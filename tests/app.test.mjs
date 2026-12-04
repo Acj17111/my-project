@@ -54,7 +54,7 @@ test('健康检查、元信息与统一错误契约', async () => {
   assert.equal(h.status, 200);
   assert.equal(h.payload.data.status, 'UP');
   const meta = await api('GET', '/api/meta');
-  assert.equal(meta.payload.data.roles.length, 6);
+  assert.equal(meta.payload.data.roles.length, 9);
   assert.equal(meta.payload.data.projectStates.length, 5);
   const miss = await api('GET', '/api/not-exists');
   assert.equal(miss.status, 401, '未登录时未知接口统一返回鉴权错误，不暴露接口清单');

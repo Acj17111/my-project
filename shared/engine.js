@@ -463,17 +463,17 @@ export class OpsEngine {  /**
     return this.groupIdsFor(p.userId);
   }
 
-  // T-09：accounts.total=201（ADMIN 复用 usr-admin，不新建第二个管理员）
+  // T-09：账号统计（M1 扩到 9 角色；ADMIN 复用 usr-admin，不新建第二个管理员）
   accountStats() {
     const ga = Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [];
-    const counts = { owner: 0, design: 0, supervisor: 0, supplier: 0, contractor: 0, admin: 0 };
-    const rk = { OWNER: 'owner', DESIGN: 'design', SUPERVISOR: 'supervisor', SUPPLIER: 'supplier', CONTRACTOR: 'contractor' };
+    const counts = { owner: 0, design: 0, supervisor: 0, supplier: 0, contractor: 0, projectAdmin: 0, aiBudget: 0, aiDoc: 0, admin: 0 };
+    const rk = { OWNER: 'owner', DESIGN: 'design', SUPERVISOR: 'supervisor', SUPPLIER: 'supplier', CONTRACTOR: 'contractor', PROJECT_ADMIN: 'projectAdmin', AI_BUDGET: 'aiBudget', AI_DOC: 'aiDoc' };
     for (const a of ga) { if (a.role === 'ADMIN') continue; if (rk[a.role]) counts[rk[a.role]] += 1; }
     const adminPool = ga.filter((a) => a.role === 'ADMIN').length;
     const adminUsers = (this.d.users || []).filter((u) => u.role === 'ADMIN').length;
     counts.admin = adminPool > 0 ? adminPool : (adminUsers || 1);
-    if (!ga.length) Object.assign(counts, { owner: 30, design: 10, supervisor: 10, supplier: 8, contractor: 8, admin: 1 });
-    counts.total = counts.owner + counts.design + counts.supervisor + counts.supplier + counts.contractor + counts.admin;
+    if (!ga.length) Object.assign(counts, { owner: 30, design: 10, supervisor: 10, supplier: 8, contractor: 8, projectAdmin: 30, aiBudget: 5, aiDoc: 5, admin: 1 });
+    counts.total = counts.owner + counts.design + counts.supervisor + counts.supplier + counts.contractor + counts.projectAdmin + counts.aiBudget + counts.aiDoc + counts.admin;
     return counts;
   }
 

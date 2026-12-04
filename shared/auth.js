@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
 
-export const ROLES = ['ADMIN', 'OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR'];
-export const PUBLIC_ROLES = ROLES.filter((r) => r !== 'ADMIN');
+export const ROLES = ['ADMIN', 'PROJECT_ADMIN', 'OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR', 'AI_BUDGET', 'AI_DOC'];
+// R6 修复：显式白名单，不再用 ROLES.filter(非ADMIN)——AI 角色 / PROJECT_ADMIN 不可自助注册
+export const PUBLIC_ROLES = ['OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR'];
 export const ROLE_LABELS = {
-  ADMIN: '平台管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理',
-  SUPPLIER: '材料供应商', CONTRACTOR: '施工人员',
+  ADMIN: '平台管理员', PROJECT_ADMIN: '项目管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理',
+  SUPPLIER: '材料供应商', CONTRACTOR: '施工人员', AI_BUDGET: 'AI 预算员', AI_DOC: 'AI 资料员',
 };
 
 export const PROJECT_STATES = ['DRAFT', 'ACTIVE', 'COMPLETED', 'WARRANTY', 'CLOSED'];
@@ -216,25 +217,26 @@ export const ARCHIVE_LABELS = {
 };
 
 /**
- * 9 类档案 × 6 角色「读」矩阵 —— 54 格，严格照抄产品 §5.2 / 需求纪要第 14 条 / D-03。
+ * 9 类档案 × 9 角色「读」矩阵 —— 81 格（M1 由 6 角色扩为 9 角色，Spec B §六）。
  * 结构：ARCHIVE_MATRIX[type][role]；'r' = 可查看，null = 表中「—」（不可查看，越权须 403）。
- * 合计 54 格：'r' = 31、null = 23。
- * ★ acceptance 仅 ADMIN 可读，5 个业务角色全为 null —— 禁止放宽（Q-05 / D-03）。
+ * 合计 81 格：'r' = 55、null = 26（其中原始 6 角色的 54 格保持不变：r=31 / null=23）。
+ * ★ acceptance 仅 ADMIN 可读，其余 8 角色（含 3 个新角色）全为 null —— 禁止放宽（Q-05 / D-03）。
+ * ★ 新 3 角色（PROJECT_ADMIN / AI_BUDGET / AI_DOC）对「其余 8 类」均读 'r'（Spec B §六）。
  * ★ 流程参与 ≠ 资料可见；能下载 ⊆ 能查看（F-09）。
  *
- * 注意：本常量按 type 索引，用于 54 格逐格断言；按角色取可读类型请用
+ * 注意：本常量按 type 索引；按角色取可读类型请用
  * ARCHIVE_READ_ROLES[role] / visibleArchiveTypes(role)，不要用 ARCHIVE_MATRIX[role]。
  */
 export const ARCHIVE_MATRIX = {
-  project_contract:  { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: null, SUPPLIER: null,  CONTRACTOR: null },
-  material_contract: { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: null, SUPPLIER: 'r',  CONTRACTOR: null },
-  labor_agreement:   { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: 'r'  },
-  drawings:          { ADMIN: 'r', OWNER: 'r',    DESIGN: 'r',  SUPERVISOR: 'r',  SUPPLIER: 'r',  CONTRACTOR: 'r'  },
-  documents:         { ADMIN: 'r', OWNER: 'r',    DESIGN: 'r',  SUPERVISOR: 'r',  SUPPLIER: 'r',  CONTRACTOR: 'r'  },
-  budget:            { ADMIN: 'r', OWNER: 'r',    DESIGN: 'r',  SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null },
-  settlement:        { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: null, SUPPLIER: 'r',  CONTRACTOR: 'r'  },
-  warranty:          { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: 'r',  SUPPLIER: null, CONTRACTOR: null },
-  acceptance:        { ADMIN: 'r', OWNER: null, DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null },
+  project_contract:  { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null, AI_BUDGET: 'r', AI_DOC: 'r' },
+  material_contract: { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: null, SUPERVISOR: null, SUPPLIER: 'r', CONTRACTOR: null, AI_BUDGET: 'r', AI_DOC: 'r' },
+  labor_agreement:   { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: 'r', AI_BUDGET: 'r', AI_DOC: 'r' },
+  drawings:          { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: 'r', SUPERVISOR: 'r', SUPPLIER: 'r', CONTRACTOR: 'r', AI_BUDGET: 'r', AI_DOC: 'r' },
+  documents:         { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: 'r', SUPERVISOR: 'r', SUPPLIER: 'r', CONTRACTOR: 'r', AI_BUDGET: 'r', AI_DOC: 'r' },
+  budget:            { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: 'r', SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null, AI_BUDGET: 'r', AI_DOC: 'r' },
+  settlement:        { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: null, SUPERVISOR: null, SUPPLIER: 'r', CONTRACTOR: 'r', AI_BUDGET: 'r', AI_DOC: 'r' },
+  warranty:          { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: null, SUPERVISOR: 'r', SUPPLIER: null, CONTRACTOR: null, AI_BUDGET: 'r', AI_DOC: 'r' },
+  acceptance:        { ADMIN: 'r', PROJECT_ADMIN: null, OWNER: null, DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null, AI_BUDGET: null, AI_DOC: null },
 };
 
 /** 按角色视图：role → 可读 type[]（架构 §6.1 canArchive 示例的等价数据源） */
@@ -265,11 +267,14 @@ export const ARCHIVE_WRITE_ROLES = {
 /** 按角色视图（T-13 裁决原文口径） */
 export const ARCHIVE_WRITE_BY_ROLE = {
   ADMIN: ARCHIVE_TYPES.slice(),
+  PROJECT_ADMIN: [],
   OWNER: ['project_contract', 'material_contract', 'labor_agreement'],
   DESIGN: ['drawings', 'documents', 'budget'],
   SUPERVISOR: ['documents', 'warranty'],
   SUPPLIER: ['material_contract', 'settlement'],
   CONTRACTOR: ['labor_agreement', 'settlement'],
+  AI_BUDGET: [],
+  AI_DOC: [],
 };
 
 /** 10 个主步骤（严格对齐纪要第 13 条 10 个编号，D-04 双层口径） */
@@ -314,14 +319,17 @@ export const FLOW_GUARDS = [
   { key: 'C8', stage: 'WF_12_START_REPORT_READY', description: 'acceptance 竣工验收单相关动作仅 ADMIN 域；竣工后进入 A7 封存计时', errCode: 'PERMISSION_DENIED', http: 403 },
 ];
 
-/** 六角色入口元数据（EP-05；ADMIN 不可自助注册） */
+/** 九类身份入口元数据（EP-05；ADMIN / PROJECT_ADMIN / AI 角色不可自助注册） */
 export const ROLE_ENTRIES = [
   { key: 'ADMIN', label: '平台管理员', entryRoute: '#/login?role=ADMIN', registerAllowed: false, description: '全局监管、准入审核、状态推进、封存作业与审计留痕；平台内置' },
+  { key: 'PROJECT_ADMIN', label: '项目管理员', entryRoute: '#/login?role=PROJECT_ADMIN', registerAllowed: false, description: '项目组立项审核、组级管理；平台预置，不开放自助注册' },
   { key: 'OWNER', label: '业主', entryRoute: '#/login?role=OWNER', registerAllowed: true, description: '预算协商、图纸与总价确认、合同签署、结算与维保查阅' },
   { key: 'DESIGN', label: '设计', entryRoute: '#/login?role=DESIGN', registerAllowed: true, description: '出图确认、审图算量套价、生成预算表、发送定向报价清单' },
   { key: 'SUPERVISOR', label: '监理', entryRoute: '#/login?role=SUPERVISOR', registerAllowed: true, description: '按图监督、审核施工与材料计划、维保登记' },
   { key: 'SUPPLIER', label: '材料供应', entryRoute: '#/login?role=SUPPLIER', registerAllowed: true, description: '接收定向报价清单、议价、签署材料合同、回传结算' },
   { key: 'CONTRACTOR', label: '施工人员', entryRoute: '#/login?role=CONTRACTOR', registerAllowed: true, description: '签署劳务协议、编写施工计划与方案、材料计划、形成开工报告' },
+  { key: 'AI_BUDGET', label: 'AI 预算员', entryRoute: '#/login?role=AI_BUDGET', registerAllowed: false, description: 'AI 智能体席位：三档预算初估、清单拆分；非人工席位，不开放自助注册' },
+  { key: 'AI_DOC', label: 'AI 资料员', entryRoute: '#/login?role=AI_DOC', registerAllowed: false, description: 'AI 智能体席位：资料归档、三色灯计算；非人工席位，不开放自助注册' },
 ];
 
 export const NOTIFICATION_TYPES = ['MESSAGE', 'CALL', 'SUMMON', 'FLOW', 'ARCHIVE', 'SYSTEM'];
@@ -357,16 +365,21 @@ export function canWriteArchive(role, type) {
 
 const MONEY_ARCHIVE_TYPES = ['budget', 'settlement', 'project_contract', 'material_contract', 'labor_agreement'];
 
-// 金额可见性统一按 budget 读矩阵（架构 §6.4）：ADMIN / OWNER / DESIGN
-function canMoneyArchive(role) { return canArchive(role, 'budget'); }
+// 金额可见性（Spec B §六 裁决）：显式白名单，AI_DOC 明确排除（AI 资料员不看钱）。
+// 保留 DESIGN（原 canArchive(role,'budget') 使 DESIGN 可见金额，架构 §6.4 注释明写 ADMIN/OWNER/DESIGN），
+// 追加 PROJECT_ADMIN / AI_BUDGET。注：team-lead 示例列表漏了 DESIGN，按「不回归既有行为」补回。
+function canMoneyArchive(role) { return ['ADMIN', 'OWNER', 'DESIGN', 'PROJECT_ADMIN', 'AI_BUDGET'].includes(role); }
 
 // T-10：只算「本人在该组中的角色」，不含任何他人 userId
 function selfGroupRoleOf(dm, userId) {
   if (!dm || !userId) return null;
+  if (dm.projectAdminId === userId) return 'PROJECT_ADMIN';
   if (dm.ownerId === userId) return 'OWNER';
   if (dm.designId === userId) return 'DESIGN';
   if (dm.supervisorId === userId) return 'SUPERVISOR';
   if (Array.isArray(dm.supplierIds) && dm.supplierIds.includes(userId)) return 'SUPPLIER';
   if (Array.isArray(dm.contractorIds) && dm.contractorIds.includes(userId)) return 'CONTRACTOR';
+  if (Array.isArray(dm.aiBudgetIds) && dm.aiBudgetIds.includes(userId)) return 'AI_BUDGET';
+  if (Array.isArray(dm.aiDocIds) && dm.aiDocIds.includes(userId)) return 'AI_DOC';
   return null;
 }

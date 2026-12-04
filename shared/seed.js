@@ -166,6 +166,10 @@ const ROLE_SPECS = [
   { role: 'SUPERVISOR', label: '监理', code: 'SUP', idPrefix: 'gacct-sup', userPrefix: 'sup', count: 10 },
   { role: 'SUPPLIER', label: '材料供应', code: 'MAT', idPrefix: 'gacct-mat', userPrefix: 'mat', count: 8 },
   { role: 'CONTRACTOR', label: '施工人员', code: 'CON', idPrefix: 'gacct-con', userPrefix: 'con', count: 8 },
+  // 【M1 角色扩展 6→9】末尾追加（位置索引 ROLE_SPECS[0..4] 被 seed.js:353-356 按位置引用，不可插入中间）
+  { role: 'PROJECT_ADMIN', label: '项目管理员', code: 'PMA', idPrefix: 'gacct-pma', userPrefix: 'pma', count: 30 },
+  { role: 'AI_BUDGET', label: 'AI 预算员', code: 'AIB', idPrefix: 'gacct-aib', userPrefix: 'aib', count: 5 },
+  { role: 'AI_DOC', label: 'AI 资料员', code: 'AID', idPrefix: 'gacct-aid', userPrefix: 'aid', count: 5 },
 ];
 
 // 金额类档案（shapeRecord 对这些 type 的金额字段按 budget 读矩阵裁剪）

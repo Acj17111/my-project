@@ -512,7 +512,7 @@ test('E2 验证入口与项目检索匿名可达，且不下发业务资料/会�
 
   const roles = await api('GET', '/api/portal/roles');
   assert.equal(roles.status, 200, `角色入口应 200，实得 ${roles.status}`);
-  assert.equal(roles.body?.data?.total, 6, `角色入口应为 6，实得 ${roles.body?.data?.total}`);
+  assert.equal(roles.body?.data?.total, 9, `角色入口应为 9，实得 ${roles.body?.data?.total}`);
 
   const spec = await api('GET', '/api/portal/verify');
   assert.equal(spec.status, 200, `验证入口说明应 200，实得 ${spec.status}`);
