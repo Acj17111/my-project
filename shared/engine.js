@@ -1,0 +1,1720 @@
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { JsonStore, createSeed, clone } from './store.js';
+import * as StoreV2 from './store.js';
+import {
+  ROLES, PUBLIC_ROLES, ROLE_LABELS, PROJECT_STATES, PROJECT_STATE_LABELS, PROJECT_TRANSITIONS,
+  can, hashPassword, verifyPassword, newToken, newId, maskSensitive, publicUser, shapeRecord,
+  tokenCandidates,
+} from './auth.js';
+import * as AuthV2 from './auth.js';
+import {
+  routeFlow, recordDaily, sealProject, scanSealCandidates, sealEligibility,
+  backupStatus, getBackupAdapter,
+  ARCHIVE_TYPES, ARCHIVE_LABELS, ARCHIVE_WRITE_ROLES,
+  MAIN_STEPS, SUB_STAGES, GUARDS, ROLE_ENTRIES, ATTACHMENT_CATEGORIES,
+  PLAN_KINDS, CONTRACT_TYPES, BACKUP_PROVIDER,
+  canArchive, visibleArchiveTypes, canWriteArchive, archiveLabel,
+} from './flow.js';
+import * as WindowACL from './window_acl.js';
+
+const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
+const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
+// 与 shared/flow.js 的 FILES_DIR 同源（均为 <ROOT>/archive/files），server 层亦按此约定做二次校验
+const FILES_DIR_LOCAL = path.resolve(ROOT_DIR, 'archive', 'files');
+
+export const MODULES = [
+  { key: 'overview', label: '平台桌面', icon: '◈' },
+  { key: 'projects', label: '项目资料', icon: '▣' },
+  { key: 'customers', label: '客户管理', icon: '♙' },
+  { key: 'progress', label: '施工计划与进度', icon: '▤' },
+  { key: 'budgets', label: '预算与成本', icon: '◫' },
+  { key: 'materials', label: '材料合约', icon: '▦' },
+  { key: 'changes', label: '工程变更', icon: '⇄' },
+  { key: 'messages', label: '交流窗口', icon: '✉' },
+  { key: 'warranty', label: '竣工与维保', icon: '✔' },
+  { key: 'shares', label: '分享访问', icon: '↗' },
+  { key: 'admin', label: '管理员后台', icon: '⚙', adminOnly: true },
+];
+
+const RESOURCES = {
+  projects: { prefix: 'prj', fields: ['code', 'name', 'customerId', 'address', 'area', 'status', 'budgetTotal', 'spent', 'startDate', 'endDate', 'ownerId'], required: ['name'] },
+  customers: { prefix: 'cus', fields: ['name', 'phone', 'email', 'type', 'note'], required: ['name'] },
+  progress: { prefix: 'prg', fields: ['projectId', 'node', 'planStart', 'planEnd', 'actualStart', 'actualEnd', 'percent', 'status', 'note'], required: ['projectId', 'node'] },
+  budgets: { prefix: 'bud', fields: ['projectId', 'category', 'planned', 'actual', 'note'], required: ['projectId', 'category'] },
+  materials: { prefix: 'mat', fields: ['projectId', 'name', 'spec', 'unit', 'qty', 'unitPrice', 'supplier', 'status'], required: ['projectId', 'name'] },
+  changes: { prefix: 'chg', fields: ['projectId', 'title', 'reason', 'deltaAmount', 'deltaDays', 'status'], required: ['projectId', 'title'] },
+  warranty: { prefix: 'war', fields: ['projectId', 'item', 'until', 'status', 'contact'], required: ['projectId', 'item'] },
+  messages: { prefix: 'msg', fields: ['projectId', 'content'], required: ['projectId', 'content'] },
+};
+
+const pick = (body, fields) => {
+  const out = {};
+  for (const f of fields) if (Object.prototype.hasOwnProperty.call(body, f)) out[f] = body[f];
+  return out;
+};
+
+// ---------------------------------------------------------------------------
+// v2 受控扩展：常量、兜底、统一授权收口
+// 说明：data-engineer 并行落盘 shared/{store,auth,seed}.js 期间，本节用
+// namespace 容错消费 §附录 C 冻结的导出签名；真实导出落盘后自动优先，未落盘时
+// 以本地兜底保证 engine.js 可加载、17 项 L0 回归不受影响。不写任何对方文件、不造 shim。
+// ---------------------------------------------------------------------------
+const COMPANY_CODE = 'DECOR-HZ-2026';
+const PORTAL_TTL_SECONDS = 300;
+const PORTAL_SCOPE = ['PORTAL_GROUP_READONLY'];
+
+const V2_COLLECTION_KEYS = [
+  'groups', 'groupAccounts', 'groupMembers', 'designatedMembers', 'archives', 'directMessages',
+  'notifications', 'calls', 'serviceChats', 'attachments', 'flowStates', 'flowSteps', 'quotes',
+  'contracts', 'plans', 'dailyArchives', 'sealedPackages', 'portalTickets', 'backupJobs',
+  'quoteReplies', 'quoteNegotiations',
+];
+// X-02 / A-03：ensureV2Collections 幂等「只增不覆盖」合并；data 侧未落盘时仅补空集合防崩
+const ensureV2Collections = typeof StoreV2.ensureV2Collections === 'function'
+  ? StoreV2.ensureV2Collections
+  : function localEnsureV2Collections(d) {
+    for (const k of V2_COLLECTION_KEYS) if (!Object.prototype.hasOwnProperty.call(d, k)) d[k] = [];
+    if (!d.countersV2 || typeof d.countersV2 !== 'object') d.countersV2 = {};
+    return d;
+  };
+
+// T-03 主理人裁决：禁用 application/zip；MIME 白名单不含任何压缩/可执行类型
+const UPLOAD_MIME_WHITELIST = [
+  /^image\/png$/i, /^image\/jpeg$/i, /^image\/webp$/i, /^image\/gif$/i,
+  /^application\/pdf$/i, /^application\/msword$/i,
+  /^application\/vnd\.openxmlformats-officedocument\./i,
+  /^application\/vnd\.ms-excel$/i, /^text\/plain$/i,
+];
+const extForMime = (mime) => {
+  const m = String(mime || '').toLowerCase();
+  if (m.includes('png')) return '.png';
+  if (m.includes('jpeg') || m.includes('jpg')) return '.jpg';
+  if (m.includes('webp')) return '.webp';
+  if (m.includes('gif')) return '.gif';
+  if (m.includes('pdf')) return '.pdf';
+  if (m.includes('msword')) return '.doc';
+  if (m.includes('openxmlformats')) return m.includes('spreadsheet') ? '.xlsx' : '.docx';
+  if (m.includes('ms-excel')) return '.xls';
+  if (m.includes('text/plain')) return '.txt';
+  return '.bin';
+};
+
+const PORTAL_INTRO = [
+  { key: 'platform', title: '平台介绍', body: '室内家装工程项目管理智能平台：30 个项目组、六角色准入、9 类工程档案、定向消息隔离、12 节点全流程可追溯、竣工三个月封存。' },
+  { key: 'security', title: '安全边界', body: '服务端 authorizeV2 + shapeRecord 为唯一安全边界；前端隐藏仅体验层；越权读单条返回 404，不泄露资源存在性。' },
+  { key: 'compat', title: '兼容与备份', body: '零外部依赖、本地单端口响应式；云端备份为可插拔适配层 + 本地真实落盘，本期未真实上云。' },
+];
+const FAQ = [
+  { key: 'LOGIN', question: '如何登录 / 忘记审核', answer: '演示账号见登录页；注册申请需管理员审核通过后方可登录。' },
+  { key: 'GROUP', question: '项目组编号格式', answer: '项目组编号形如 PG-001 ~ PG-090，配合公司 Code 可在验证入口做只读核验。' },
+  { key: 'ARCHIVE', question: '哪些资料我能查看', answer: '9 类工程档案按角色授权，竣工验收单仅管理员可见；越权请求会被服务端拒绝。' },
+  { key: 'UPLOAD', question: '照片与文件如何上传', answer: '客服浮窗支持照片与常见文档上传，单文件不超过 6MB，压缩包类型不允许。' },
+  { key: 'SEAL', question: '竣工资料何时封存', answer: '项目竣工满三个月后由管理员二次确认触发封存，封存包不可通过普通业务端点读取。' },
+];
+function ruleReply(content) {
+  const t = String(content || '').toLowerCase();
+  const hit = FAQ.find((f) => t.includes(f.key.toLowerCase()) || t.includes(f.question.slice(0, 2))
+    || (/登录|审核|密码/.test(t) && f.key === 'LOGIN')
+    || (/项目组|编号|pg-/.test(t) && f.key === 'GROUP')
+    || (/档案|资料|竣工/.test(t) && f.key === 'ARCHIVE')
+    || (/照片|上传|文件/.test(t) && f.key === 'UPLOAD')
+    || (/封存|三个月/.test(t) && f.key === 'SEAL'));
+  return hit ? { reply: hit.answer, ruleKey: hit.key } : { reply: '已收到您的问题，已转人工客服，请稍候。', ruleKey: null };
+}
+
+/**
+ * A-08 / 产品 §4.3 判定链七步 · 统一授权收口（所有 L1 端点强制调用，禁止散写）。
+ * 返回 null 表示通过；否则返回 ctx.fail 结果。隔离维度恒为 projectId（组 code）上下文，
+ * 严禁用 user.projectIds / groupIds 取并集。ADMIN 在定向私信上「无例外」（D-08）。
+ */
+export function authorizeV2(engine, ctx, spec = {}) {
+  const p = ctx.p;
+  if (!p) return ctx.fail(401, 'AUTH_REQUIRED', '请先登录');
+  const projectId = spec.projectId ? String(spec.projectId) : '';
+  const requireProject = spec.requireProject !== false;
+  // ① 上下文校验：projectId 存在且为 90 组之一
+  if (requireProject) {
+    if (!projectId) return ctx.fail(400, 'SCOPE_REQUIRED', '缺少 projectId 项目组上下文');
+    if (!engine.idx.groupsByProjectId.has(projectId)) return ctx.fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+  } else if (projectId && !engine.idx.groupsByProjectId.has(projectId)) {
+    return ctx.fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+  }
+  // 已封存项目：普通业务端点读/写一律拒绝（封存包不可通过普通端点读取）
+  if (projectId && spec.allowSealed !== true && engine.idx.sealedByProject.has(projectId)) {
+    return ctx.fail(410, 'SEALED', '项目已封存，原资料不可通过普通业务端点读取');
+  }
+  // ② 发起者归属：principal.userId ∈ designatedMembers(projectId)
+  //    ADMIN 仅在「档案/流程写」场景经 adminExempt 豁免；定向私信/召唤不豁免（A8 / D-08）
+  if (spec.needDesignatedMember && !engine.isDesignated(projectId, p.userId)) {
+    if (!(p.role === 'ADMIN' && spec.adminExempt === true)) {
+      return ctx.fail(403, 'NOT_GROUP_MEMBER', '非本项目组指定成员');
+    }
+  }
+  // ③ 收件人归属：toUserId ∈ designatedMembers(同一 projectId) 且 ≠ 自己
+  if (spec.toUserId) {
+    const to = String(spec.toUserId);
+    if (to === p.userId) return ctx.fail(400, 'SELF_MESSAGE_FORBIDDEN', '不能向自己发送');
+    // 不区分「不存在」与「非成员」，统一 403，防账号枚举（架构 §6.5）
+    if (!engine.isDesignated(projectId, to)) return ctx.fail(403, 'NOT_GROUP_MEMBER', '收件人非同组指定成员（或不存在）');
+  }
+  // ④ 同组约束：②③ 均基于同一 projectId 的指定成员集合，跨组天然拒绝
+  // ⑤ 单向：端点仅接受唯一 toUserId（报价清单 toUserIds 由 flow.js 逐个校验）
+  // ⑥ 结果集过滤：端点按 from===me || to===me 过滤，ADMIN 无例外
+  // ⑦ 审计：由各写端点经 engine.audit() 写元数据（内容脱敏）
+  // 9 类档案 54 格类型级 ACL（写 ⊆ 读）
+  if (spec.type) {
+    // D-09/D-10 两步判定：① 类型级（54 格「无」格）→ 403 PERMISSION_DENIED，单条端点不例外；
+    // ② 实例级（记录不存在 / 非本组不可见）→ 404 NOT_FOUND，由各单条端点在 canArchive 通过后自行判定
+    if (!engine.canArchive(p.role, spec.type)) {
+      return ctx.fail(403, 'PERMISSION_DENIED', '无权访问该类档案');
+    }
+    if (spec.action === 'w' && !engine.canWriteArchive(p.role, spec.type)) {
+      return ctx.fail(403, 'PERMISSION_DENIED', '无权写入该类档案（写 ⊆ 读 / 归口角色）');
+    }
+  }
+  // ⑧ 窗口准入（M2 · WINDOW_MATRIX · feature flag 默认关）
+  //    两层 AND：窗口层(canWindow) ∧ 档案层(canArchive/canWriteArchive)，见 Spec A §七。
+  //    旧端点不传 spec.window → 本步不触发；新端点显式传 spec.window 且 flag 打开才生效。
+  //    flag 默认关（rebuildV2 初始化 policyFlags.windowAcl=false），对现有 72 项测试零影响。
+  if (spec.window && typeof WindowACL.canWindow === 'function') {
+    if (engine.d.policyFlags && engine.d.policyFlags.windowAcl === true) {
+      const col = String(spec.window);
+      const op = spec.windowAction || spec.action || 'r';
+      if (!WindowACL.canWindow(p.role, col, op)) {
+        return ctx.fail(403, 'WINDOW_ACCESS_DENIED', `角色无权访问该窗口（${col} / ${op}）`);
+      }
+    }
+  }
+  return null; // 通过
+}
+
+// v1 主键自愈：旧 store.json 里的 counters 可能缺失或落后于既有记录（种子曾以 counters:{} 落盘），
+// 运行期 newId 会从 0 发号并撞上演示数据（如新增项目拿到 prj-001，进而误改/误删演示记录）。
+// 只升不降、幂等；仅统计 v1 集合内形如 prefix-数字 的 id，不触碰 v2 的 countersV2。
+const V1_COUNTER_COLLECTIONS = [
+  ['prj', 'projects'], ['cus', 'customers'], ['prg', 'progress'], ['bud', 'budgets'],
+  ['mat', 'materials'], ['chg', 'changes'], ['war', 'warranty'], ['msg', 'messages'],
+  ['aud', 'audit'], ['shr', 'shares'], ['usr', 'users'],
+];
+function liftLegacyCounters(d) {
+  if (!d || typeof d !== 'object') return false;
+  if (!d.counters || typeof d.counters !== 'object') { d.counters = {}; }
+  let changed = false;
+  for (const [prefix, key] of V1_COUNTER_COLLECTIONS) {
+    let max = Number(d.counters[prefix]) || 0;
+    for (const row of (Array.isArray(d[key]) ? d[key] : [])) {
+      const m = /^[A-Za-z]+-(\d+)$/.exec(String((row && row.id) || ''));
+      if (!m) continue;
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > max) max = n;
+    }
+    if (max > (Number(d.counters[prefix]) || 0)) { d.counters[prefix] = max; changed = true; }
+  }
+  return changed;
+}
+
+// v2 主键自愈（数据层评审 P1-3 / 2026-12-04）
+//
+// 为什么必须有这个函数
+// --------------------
+// countersV2 是「部分写入」事故的放大器。真实故障链：
+//   ① 云端写入时 records 成功、app_meta 失败（如 DATABASE_21000）→ countersV2 停在旧值
+//   ② 进程重启后 newV2Id('arc') 从旧值继续发号 → 重新发出已存在的 arc-N
+//   ③ upsert onConflict(collection,id) 静默覆盖 → 先前写入的行被无声销毁
+// v1 有 liftLegacyCounters 兜底，v2 此前完全没有（注释明写「不触碰 countersV2」），
+// 且对 CloudStore / countersV2 的测试覆盖为零。此函数补齐这个缺口。
+//
+// 与 liftLegacyCounters 的区别：v2 的 id 格式不统一，必须分别处理——
+//   groups          grp-001           → 取 001
+//   groupMembers    grpmem-001        → 取 001
+//   designatedMembers desig-001       → 取 001
+//   groupAccounts   gacct-own-001     → 取 001（中间是角色段，不是序号！）
+//   archives        arc-001-001       → 种子形态，组号×9+序号 折算后才等价于运行期序号
+//   flowStates      flow-001          → 取 001（注意运行期用 flw- 前缀，见下方 PREFIX 映射）
+// 若直接用 /^[a-z]+-(\d+)$/ 会在 groupAccounts 和 archives 上算出 1，比不自愈更危险。
+const V2_COUNTER_COLLECTIONS = [
+  ['grp', 'groups', 'grp'],
+  ['grpmem', 'groupMembers', 'grpmem'],
+  ['desig', 'designatedMembers', 'desig'],
+  ['gacct', 'groupAccounts', 'gacct'],
+  ['arc', 'archives', 'arc'],
+  ['flow', 'flowStates', 'flow'],
+  ['dm', 'directMessages', 'dm'],
+  ['ntf', 'notifications', 'ntf'],
+  ['call', 'calls', 'call'],
+  ['chat', 'serviceChats', 'chat'],
+  ['att', 'attachments', 'att'],
+  ['flowstep', 'flowSteps', 'flowstep'],
+  ['quote', 'quotes', 'quote'],
+  ['contract', 'contracts', 'contract'],
+  ['plan', 'plans', 'plan'],
+  ['day', 'dailyArchives', 'day'],
+  ['seal', 'sealedPackages', 'seal'],
+  ['ptk', 'portalTickets', 'ptk'],
+  ['job', 'backupJobs', 'job'],
+];
+
+/** 从一行 v2 记录的 id 中解析出该集合的「已用最大序号」；无法解析返回 0 */
+function v2SeqOf(collection, id) {
+  const s = String(id || '');
+  if (!s) return 0;
+  switch (collection) {
+    case 'archives': {
+      // 种子 arc-001-001（组号-类别序号）与运行期 arc-271（纯序号）并存。
+      // 种子按 9 类/组生成，等价序号 = (组号-1)*9 + 类别序号。取两者较大值。
+      const m = /^arc-(\d+)(?:-(\d+))?$/.exec(s);
+      if (!m) return 0;
+      const a = Number(m[1]) || 0;
+      if (m[2] === undefined) return a;
+      const b = Number(m[2]) || 0;
+      return Math.max(a, (a - 1) * 9 + b);
+    }
+    case 'groupAccounts': {
+      // gacct-own-001 / gacct-des-012 / 运行期 gacct-012
+      const m = /^gacct-(?:[a-z]+-)?(\d+)$/.exec(s);
+      return m ? Number(m[1]) || 0 : 0;
+    }
+    default: {
+      const m = /^[a-z]+-(\d+)$/.exec(s);
+      return m ? Number(m[1]) || 0 : 0;
+    }
+  }
+}
+
+/**
+ * v2 主键自愈：把 countersV2 抬到各集合实际最大序号，只升不降、幂等。
+ * @returns {boolean} 是否有改动（用于决定是否落盘）
+ */
+function liftV2Counters(d) {
+  if (!d || typeof d !== 'object') return false;
+  if (!d.countersV2 || typeof d.countersV2 !== 'object') d.countersV2 = {};
+  let changed = false;
+  for (const [prefix, key] of V2_COUNTER_COLLECTIONS) {
+    const prev = Number(d.countersV2[prefix]) || 0;
+    let max = prev;
+    // groupAccounts 特殊：id 形如 gacct-own-001 / gacct-des-012，各角色独立从 001 编号。
+    // 取「最大序号」只会得到 30（业主数），而真实池规模是 67（所有角色之和）。
+    // 因此这里用【行数】而不是最大序号——池账号只增不删，行数就是下一个可发号。
+    if (key === 'groupAccounts') {
+      max = Array.isArray(d.groupAccounts) ? d.groupAccounts.length : prev;
+    } else {
+      for (const row of (Array.isArray(d[key]) ? d[key] : [])) {
+        const n = v2SeqOf(key, row && row.id);
+        if (n > max) max = n;
+      }
+    }
+    if (max > prev) { d.countersV2[prefix] = max; changed = true; }
+  }
+  // flowStates 运行期用 flw- 前缀，种子里却只记 flow。两者都抬高，避免任一路径撞号。
+  const flowMax = Number(d.countersV2.flow) || 0;
+  if (flowMax > (Number(d.countersV2.flw) || 0)) { d.countersV2.flw = flowMax; changed = true; }
+  return changed;
+}
+
+export class OpsEngine {  /**
+   * @param {object} [opts]
+   * @param {string} [opts.dataDir]          文件持久化目录（未注入 store 时生效）
+   * @param {Function} [opts.now]            时间源
+   * @param {object} [opts.store]            已加载的存储实现（CloudStore / JsonStore 等）。
+   *                                         注入时不再新建 JsonStore；要求 store.data 为已装载文档，
+   *                                         引擎继续持有同一引用（flush 依赖 d === store.data）。
+   */
+  constructor({ dataDir = DEFAULT_DATA_DIR, now = () => new Date().toISOString(), store = null } = {}) {
+    this.store = store || new JsonStore(dataDir, createSeed);
+    // 注入 store 时数据已由调用方 await load() 装载；未装载则就地加载一次（JsonStore 为同步）
+    this.d = this.store.data || this.store.load();
+    this.now = now;
+    this.idempotency = new Map();
+    // X-02 / A-03：构造后幂等合并 v2 集合（只增不覆盖）并重建运行时索引
+    const before = Object.keys(this.d).length;
+    this.rebuildV2();
+    if (Object.keys(this.d).length !== before) this.flush();
+  }
+
+  flush() { this.store.flush(); }
+
+  // ---------------- v2 基础设施（L0 分支语义一字不改） ----------------
+  rebuildV2() {
+    // ensureV2Collections 幂等只增不覆盖；保持 this.d === store.data（flush 依赖同一引用）
+    this.d = ensureV2Collections(this.store.data) || this.store.data;
+    if (this.d !== this.store.data) this.store.data = this.d;
+    // M2 窗口准入开关：默认关（windowAcl:false），flag 关时 authorizeV2 第 8 步零影响。
+    // 只增不覆盖：已存在的 true/false 均保留，不因 rebuild 反复重置。
+    if (!this.d.policyFlags || typeof this.d.policyFlags !== 'object') this.d.policyFlags = {};
+    if (typeof this.d.policyFlags.windowAcl !== 'boolean') this.d.policyFlags.windowAcl = false;
+    // v1 计数器自愈：counters 落后于既有记录时先补齐，避免后续新增拿到重复主键
+    // v2 计数器自愈（P1-3）：countersV2 同样可能落后于既有记录（部分写入的后遗症）。
+    // 不自愈的后果不是报错而是【静默覆盖】——newV2Id 重发既有 id，upsert 静默盖掉原行。
+    // 合并成一次 flush，避免重建索引前连续落盘两次。
+    const liftedV1 = liftLegacyCounters(this.d);
+    const liftedV2 = liftV2Counters(this.d);
+    if (liftedV1 || liftedV2) this.flush();
+    this.buildRuntimeIndex();
+    this.sealCandidates = scanSealCandidates(this.d, this.now());
+  }
+
+  buildRuntimeIndex() {
+    const d = this.d;
+    const by = (arr, keyFn) => {
+      const mp = new Map();
+      for (const x of (Array.isArray(arr) ? arr : [])) { const k = keyFn(x); if (k) mp.set(String(k), x); }
+      return mp;
+    };
+    const idx = {};
+    idx.groupsByCode = by(d.groups, (g) => g.code);
+    idx.groupsById = by(d.groups, (g) => g.id);
+    idx.groupsByProjectId = idx.groupsByCode; // 隔离维度 = projectId（即组 code）
+    idx.membersByProjectId = new Map();
+    for (const gm of (Array.isArray(d.groupMembers) ? d.groupMembers : [])) {
+      const pid = gm.projectId || gm.groupCode || (idx.groupsById.get(gm.groupId) || {}).code;
+      if (pid && gm.designatedMembers) idx.membersByProjectId.set(String(pid), gm.designatedMembers);
+    }
+    // 兼容 designatedMembers 两种落盘形态：
+    //  (a) 每行一个成员：{ projectId, userId, role }（扁平成员视图）
+    //  (b) 每行一个组：{ projectId, ownerId/designId/.../memberIds }（data 侧顶层扁平视图）
+    // 仅当 groupMembers 未覆盖该 projectId 时才用 (b) 兜底，绝不把组级行的 id 当成成员 userId。
+    if (Array.isArray(d.designatedMembers)) {
+      for (const row of d.designatedMembers) {
+        const pid = row.projectId || row.groupCode;
+        if (!pid) continue;
+        const k = String(pid);
+        if (row.userId) {
+          if (!idx.membersByProjectId.has(k)) idx.membersByProjectId.set(k, { _flat: [] });
+          const cur = idx.membersByProjectId.get(k);
+          if (Array.isArray(cur._flat)) cur._flat.push(row);
+        } else if (!idx.membersByProjectId.has(k)) {
+          idx.membersByProjectId.set(k, {
+            ownerId: row.ownerId, designId: row.designId, supervisorId: row.supervisorId,
+            supplierIds: Array.isArray(row.supplierIds) ? row.supplierIds : [],
+            contractorIds: Array.isArray(row.contractorIds) ? row.contractorIds : [],
+            memberIds: Array.isArray(row.memberIds) ? row.memberIds : [],
+          });
+        }
+      }
+    }
+    idx.accountsById = by(d.groupAccounts, (a) => a.id);
+    idx.accountsByUsername = by(d.groupAccounts, (a) => a.username);
+    idx.accountsByCode = by(d.groupAccounts, (a) => a.code);
+    idx.usersById = by(d.users, (u) => u.id);
+    idx.dmById = by(d.directMessages, (x) => x.id);
+    idx.attachmentsById = by(d.attachments, (x) => x.id);
+    idx.archivesById = by(d.archives, (x) => x.id);
+    idx.notificationsById = by(d.notifications, (x) => x.id);
+    idx.sealedByProject = by(d.sealedPackages, (s) => s.projectId);
+    idx.ticketsByToken = by(d.portalTickets, (t) => t.ticket);
+    idx.flowByProject = by(d.flowStates, (f) => f.projectId);
+    idx.dailyByProjectDate = new Map();
+    for (const day of (Array.isArray(d.dailyArchives) ? d.dailyArchives : [])) {
+      idx.dailyByProjectDate.set(`${day.projectId}|${day.date}`, day);
+    }
+    this.idx = idx;
+    return idx;
+  }
+
+  resolveProjectId(idOrCode) {
+    const g = this.idx.groupsByCode.get(String(idOrCode)) || this.idx.groupsById.get(String(idOrCode));
+    return g ? String(g.code) : null;
+  }
+
+  // 归一化本组指定成员（兼容 groupMembers.designatedMembers 对象 与 designatedMembers 扁平数组）
+  designatedIds(projectId) {
+    const pid = String(projectId);
+    const dm = this.idx.membersByProjectId.get(pid);
+    const out = [];
+    const push = (uid, role, groupRole) => { if (uid) out.push({ userId: String(uid), role: role || '', groupRole: groupRole || '' }); };
+    if (dm && !Array.isArray(dm._flat)) {
+      push(dm.ownerId, 'OWNER', 'owner');
+      push(dm.designId, 'DESIGN', 'design');
+      push(dm.supervisorId, 'SUPERVISOR', 'supervisor');
+      for (const u of (Array.isArray(dm.supplierIds) ? dm.supplierIds : [])) push(u, 'SUPPLIER', 'supplier');
+      for (const u of (Array.isArray(dm.contractorIds) ? dm.contractorIds : [])) push(u, 'CONTRACTOR', 'contractor');
+      for (const u of (Array.isArray(dm.memberIds) ? dm.memberIds : [])) push(u, '', 'member');
+    } else if (dm && Array.isArray(dm._flat)) {
+      for (const r of dm._flat) push(r.userId || r.id, r.role, r.groupRole || r.role);
+    }
+    return out.filter((v, i, a) => v.userId && a.findIndex((x) => x.userId === v.userId) === i);
+  }
+
+  isDesignated(projectId, userId) {
+    return this.designatedIds(projectId).some((x) => x.userId === String(userId));
+  }
+
+  groupIdsFor(userId) {
+    const out = [];
+    for (const pid of this.idx.membersByProjectId.keys()) if (this.isDesignated(pid, userId)) out.push(String(pid));
+    return out;
+  }
+
+  groupMembersDetail(projectId) {
+    return this.designatedIds(projectId).map((x) => {
+      const acc = this.idx.accountsById.get(x.userId) || this.idx.usersById.get(x.userId);
+      const u = acc ? publicUser(acc) : {};
+      const role = x.role || (acc && acc.role) || '';
+      return { userId: x.userId, name: u.name || x.userId, role, roleLabel: ROLE_LABELS[role] || '', groupRole: x.groupRole, phone: maskSensitive(u.phone || '') };
+    });
+  }
+
+  visibleGroups(p) {
+    if (!p) return [];
+    if (p.role === 'ADMIN') return (this.d.groups || []).map((g) => String(g.code));
+    if (Array.isArray(p.groupIds) && p.groupIds.length) return p.groupIds.filter((c) => this.idx.groupsByCode.has(String(c))).map(String);
+    return this.groupIdsFor(p.userId);
+  }
+
+  // T-09：accounts.total=201（ADMIN 复用 usr-admin，不新建第二个管理员）
+  accountStats() {
+    const ga = Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [];
+    const counts = { owner: 0, design: 0, supervisor: 0, supplier: 0, contractor: 0, admin: 0 };
+    const rk = { OWNER: 'owner', DESIGN: 'design', SUPERVISOR: 'supervisor', SUPPLIER: 'supplier', CONTRACTOR: 'contractor' };
+    for (const a of ga) { if (a.role === 'ADMIN') continue; if (rk[a.role]) counts[rk[a.role]] += 1; }
+    const adminPool = ga.filter((a) => a.role === 'ADMIN').length;
+    const adminUsers = (this.d.users || []).filter((u) => u.role === 'ADMIN').length;
+    counts.admin = adminPool > 0 ? adminPool : (adminUsers || 1);
+    if (!ga.length) Object.assign(counts, { owner: 30, design: 10, supervisor: 10, supplier: 8, contractor: 8, admin: 1 });
+    counts.total = counts.owner + counts.design + counts.supervisor + counts.supplier + counts.contractor + counts.admin;
+    return counts;
+  }
+
+  accountPool() {
+    const ga = Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [];
+    const wrap = (a, source) => {
+      const u = publicUser(a);
+      delete u.credential; delete u.passwordHash; delete u.passwordSalt; delete u.machineCode;
+      // data 侧 admin 镜像带 source:'users'，其余池账号带 source:'pool'，优先采用真实值
+      return { ...u, source: a.source || source, groupIds: Array.isArray(a.groupIds) ? a.groupIds.slice() : this.groupIdsFor(a.id), roleLabel: ROLE_LABELS[a.role] || '' };
+    };
+    const pool = ga.filter((a) => a.role !== 'ADMIN').map((a) => wrap(a, 'pool'));
+    let admins = ga.filter((a) => a.role === 'ADMIN').map((a) => wrap(a, 'pool'));
+    if (!admins.length) admins = (this.d.users || []).filter((u) => u.role === 'ADMIN').map((u) => wrap(u, 'users'));
+    const items = [...pool, ...admins];
+    const byRole = {};
+    for (const it of items) byRole[it.role] = (byRole[it.role] || 0) + 1;
+    return { items, total: items.length, byRole };
+  }
+
+  newV2Id(prefix) {
+    if (!this.d.countersV2 || typeof this.d.countersV2 !== 'object') this.d.countersV2 = {};
+    return newId(prefix, this.d.countersV2);
+  }
+
+  canArchive(role, type) { return typeof AuthV2.canArchive === 'function' ? AuthV2.canArchive(role, type) : canArchive(role, type); }
+  visibleArchiveTypes(role) { return typeof AuthV2.visibleArchiveTypes === 'function' ? AuthV2.visibleArchiveTypes(role) : visibleArchiveTypes(role); }
+  canWriteArchive(role, type) { return typeof AuthV2.canWriteArchive === 'function' ? AuthV2.canWriteArchive(role, type) : canWriteArchive(role, type); }
+  authorizeV2(ctx, spec) { return authorizeV2(this, ctx, spec); }
+
+  // shapeRecord 为唯一安全边界；本地兜底保证 data 侧未扩展 v2 分支时也不泄露 diskKey/内部结构
+  shapeV2(resource, row, role) {
+    if (!row) return null;
+    let r;
+    try { r = shapeRecord(resource, row, role, { principalRole: role }); } catch { r = { ...row }; }
+    if (r == null) return null;
+    delete r.diskKey; delete r.filePath; delete r.manifestPath; delete r.passwordHash; delete r.passwordSalt; delete r.machineCode;
+    if (r.content != null) r.content = maskSensitive(r.content);
+    if (r.body != null) r.body = maskSensitive(r.body);
+    if (r.note != null) r.note = maskSensitive(r.note);
+    return r;
+  }
+
+  pageArgs(query, defSize = 20, maxSize = 100) {
+    return { page: Math.max(1, Number(query.page) || 1), size: Math.min(maxSize, Math.max(1, Number(query.size) || defSize)) };
+  }
+
+  // 附件下载可见性：能下载 ⊆ 能查看；越权一律 404（不泄露存在性）
+  fileVisible(att, p) {
+    const refType = att.refType; const refId = att.refId; const me = p.userId;
+    if (refType === 'directMessages' || refType === 'dm') {
+      const dm = this.idx.dmById.get(String(refId));
+      if (!dm) return att.ownerId === me;
+      return dm.from === me || dm.to === me; // ADMIN 无例外
+    }
+    if (refType === 'archives') {
+      const arc = this.idx.archivesById.get(String(refId));
+      if (!arc) return false;
+      return this.canArchive(p.role, arc.type);
+    }
+    if (refType === 'serviceChats' || refType === 'chat') {
+      const chat = (this.d.serviceChats || []).find((x) => x.id === refId);
+      return p.role === 'ADMIN' || att.ownerId === me || (chat && chat.ownerId === me);
+    }
+    if (refType === 'dailyArchives' || refType === 'daily') {
+      return p.role === 'ADMIN' || att.ownerId === me || this.isDesignated(att.projectId, me);
+    }
+    if (['contracts', 'quotes', 'plans'].includes(refType)) {
+      const row = (this.d[refType] || []).find((x) => x.id === refId);
+      if (!row) return att.ownerId === me;
+      const party = row.from === me || row.createdBy === me
+        || (Array.isArray(row.toUserIds) && row.toUserIds.includes(me))
+        || (Array.isArray(row.partyUserIds) && row.partyUserIds.includes(me));
+      const typeOk = this.canArchive(p.role, row.type || 'documents');
+      return party || (typeOk && p.role === 'ADMIN');
+    }
+    return att.ownerId === me || p.role === 'ADMIN';
+  }
+
+  // EP-33 / X-04：仅服务端内部调用，不注册为 HTTP 路由；不下发 diskKey/filePath 给客户端
+  authorizeFileDownload(fileId, token) {
+    const traceId = `tr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const deny = (status, errCode) => ({ ok: false, status, errCode, traceId });
+    const p = this.principal({ headers: { authorization: token ? `Bearer ${token}` : '' } });
+    if (!p) return deny(404, 'NOT_FOUND');
+    const att = this.idx.attachmentsById.get(String(fileId));
+    if (!att) return deny(404, 'NOT_FOUND');
+    // D-09 两步判定：① 类型级（54 格「无」格）→ 403 PERMISSION_DENIED
+    if (att.refType === 'archives') {
+      const arc = this.idx.archivesById.get(String(att.refId));
+      if (arc && !this.canArchive(p.role, arc.type)) return deny(403, 'PERMISSION_DENIED');
+    }
+    // ② 实例级（他人 fileId / 非收发方私信附件 / 路径越界）→ 404 NOT_FOUND，与「记录不存在」一致
+    if (!this.fileVisible(att, p)) return deny(404, 'NOT_FOUND');
+    const diskKey = att.diskKey;
+    if (!diskKey || /[\\/]/.test(String(diskKey))) return deny(404, 'NOT_FOUND');
+    const disk = path.resolve(FILES_DIR_LOCAL, String(diskKey));
+    if (!disk.startsWith(FILES_DIR_LOCAL + path.sep)) return deny(404, 'NOT_FOUND');
+    let size = Number(att.size) || 0;
+    try { size = fs.statSync(disk).size; } catch { return deny(404, 'NOT_FOUND'); }
+    return {
+      ok: true, status: 200, errCode: null, traceId,
+      diskKey: String(diskKey), fileName: att.fileName || 'download',
+      mime: att.mime || 'application/octet-stream', size,
+    };
+  }
+
+  // 写路径统一收口每日归档（覆盖率 100% 不依赖前端主动调用）
+  recordDailyAuto(spec, ctx) {
+    try { return recordDaily(this, ctx, { ...spec, trigger: spec.trigger || 'AUTO' }); } catch { return null; }
+  }
+  getSealEligibility(projectId) { return sealEligibility(this, projectId, this.now()); }
+  wouldClearCounts(projectId) {
+    const cols = ['archives', 'attachments', 'dailyArchives', 'directMessages', 'quotes', 'contracts', 'plans', 'flowSteps', 'notifications', 'calls', 'serviceChats'];
+    return Object.fromEntries(cols.map((c) => [c, (Array.isArray(this.d[c]) ? this.d[c] : []).filter((x) => x && (x.projectId === projectId || x.projectCode === projectId)).length]));
+  }
+  companyCodeValue() {
+    const g = (this.d.groups || [])[0];
+    return (g && g.companyCode) || COMPANY_CODE;
+  }
+  v2HealthExtras() {
+    return {
+      groups: (Array.isArray(this.d.groups) && this.d.groups.length) || 30,
+      accounts: this.accountStats(),
+      archives: Array.isArray(this.d.archives) ? this.d.archives.length : 0,
+      sealedPackages: Array.isArray(this.d.sealedPackages) ? this.d.sealedPackages.length : 0,
+      backupAdapter: { provider: BACKUP_PROVIDER || 'local-sim', uploadedToCloud: false },
+    };
+  }
+  v2MetaExtras() {
+    return {
+      archiveTypes: ARCHIVE_TYPES.map((t) => ({ type: t, label: ARCHIVE_LABELS[t] || t })),
+      flowStages: { mainSteps: MAIN_STEPS, subStages: SUB_STAGES, totalMain: MAIN_STEPS.length, totalSub: SUB_STAGES.length },
+      groupCount: (Array.isArray(this.d.groups) && this.d.groups.length) || 30,
+      portalEntries: ['companyCode', 'projectsSearch', 'verify'],
+      archiveWriteRoles: ARCHIVE_WRITE_ROLES,
+      planKinds: PLAN_KINDS, contractTypes: CONTRACT_TYPES,
+    };
+  }
+  loginExtras(u) {
+    const role = u.role;
+    return {
+      groupIds: this.groupIdsFor(u.id),
+      roleEntry: ROLE_ENTRIES.find((e) => e.key === role) || { key: role, label: ROLE_LABELS[role] || role, entryRoute: `#/login?role=${role}` },
+      archiveTypes: this.visibleArchiveTypes(role),
+      flowStages: { totalMain: MAIN_STEPS.length, totalSub: SUB_STAGES.length },
+    };
+  }
+
+  // ---------- v2 路由：公开端点（X-03 ①，置于「以下均需登录」之前） ----------
+  routePublicV2(ctx) {
+    const { method, path: p, body, query } = ctx;
+    const ok = (data) => ctx.ok(data);
+    const fail = (s, c, msg) => ctx.fail(s, c, msg);
+    // EP-01 公司 Code 只读展示
+    if (method === 'GET' && p === '/api/portal/company-code') {
+      return ok({ companyCode: this.companyCodeValue(), displayName: '室内家装工程项目管理智能平台 · 运营主体', hint: '只读展示，可复制；不发放会话', codeType: 'PLATFORM_OPERATOR', groupCodePattern: 'PG-\\d{3}', note: '只读展示，可复制' });
+    }
+    // EP-03 验证入口说明
+    if (method === 'GET' && p === '/api/portal/verify') {
+      return ok({ requiredFields: ['companyCode', 'groupCode'], optionalFields: ['shareToken'], ticketTtlSeconds: PORTAL_TTL_SECONDS, scope: PORTAL_SCOPE, note: '只读核验，不替代登录，不下发业务数据' });
+    }
+    // EP-04 双因子只读核验（不发放会话、不返回业务资料）
+    if (method === 'POST' && p === '/api/portal/verify') {
+      const cc = String(body.companyCode || '');
+      const gc = String(body.groupCode || '');
+      if (!cc || !gc) return fail(400, 'MISSING_FIELD', '缺少 companyCode / groupCode');
+      if (cc !== this.companyCodeValue()) return fail(401, 'INVALID_COMPANY_CODE', '公司 Code 校验失败');
+      const code = this.resolveProjectId(gc);
+      if (!code) return fail(404, 'PROJECT_NOT_FOUND', '项目组不存在');
+      if (body.shareToken) {
+        const s = (this.d.shares || []).find((x) => x.token === String(body.shareToken));
+        if (!s || s.revoked || s.expiresAt < this.now()) return fail(400, 'INVALID_ACCESS_CODE', '只读分享凭证无效或已过期');
+      }
+      const g = this.idx.groupsByCode.get(code);
+      const ticket = `ptk-${newToken().slice(0, 22)}`;
+      const expiresAt = new Date(Date.now() + PORTAL_TTL_SECONDS * 1000).toISOString();
+      if (!Array.isArray(this.d.portalTickets)) this.d.portalTickets = [];
+      this.d.portalTickets.push({ id: this.newV2Id('ptk'), ticket, companyCode: maskSensitive(cc), groupCode: code, scope: PORTAL_SCOPE.slice(), issuedAt: this.now(), expiresAt, consumedAt: null });
+      this.audit('PORTAL_VERIFY', null, code, `双因子只读核验 ${code}`);
+      this.flush();
+      this.buildRuntimeIndex();
+      return ok({
+        verified: true, ticket, expiresAt, scope: PORTAL_SCOPE,
+        group: { code: g.code, name: g.name, statusLabel: g.statusLabel || g.status || '', memberCount: this.designatedIds(code).length || g.memberCount || 0, region: g.region || '' },
+        notice: '只读核验通过：本票据不替代登录，不下发任何业务资料',
+      });
+    }
+    // EP-02 项目检索（q>=2 + companyCode，仅脱敏摘要，不接受空 q 枚举 90 组）
+    if (method === 'GET' && p === '/api/portal/projects/search') {
+      const q = String(query.q || '').trim();
+      if (q.length < 2) return fail(400, 'INVALID_QUERY', '检索词长度至少 2，且不接受空 q 枚举');
+      if (String(query.companyCode || '') !== this.companyCodeValue()) return fail(401, 'INVALID_COMPANY_CODE', '公司 Code 校验失败');
+      let rows = (this.d.groups || []).filter((g) => [g.code, g.name, g.region, g.legacyProjectId].some((v) => String(v || '').toLowerCase().includes(q.toLowerCase())));
+      rows.sort((a, b) => String(a.code || '').localeCompare(String(b.code || '')));
+      const size = Math.min(10, Math.max(1, Number(query.size) || 10));
+      const page = Math.max(1, Number(query.page) || 1);
+      const items = rows.slice((page - 1) * size, page * size).map((g) => ({ groupCode: g.code, name: g.name, statusLabel: g.statusLabel || g.status || '', region: g.region || '' }));
+      return ok({ items, total: rows.length, page, size, truncated: rows.length > page * size, notice: '仅返回脱敏摘要，明细请登录' });
+    }
+    // EP-05 六角色入口
+    if (method === 'GET' && p === '/api/portal/roles') return ok({ items: ROLE_ENTRIES, total: ROLE_ENTRIES.length });
+    // EP-06 平台介绍
+    if (method === 'GET' && p === '/api/portal/intro') return ok({ sections: PORTAL_INTRO });
+    // EP-30 静态 FAQ 规则库（公开）
+    if (method === 'GET' && p === '/api/service/faq') return ok({ items: FAQ });
+    // EP-42 流程阶段定义（公开或登录）
+    if (method === 'GET' && p === '/api/flow/stages') {
+      return ok({ mainSteps: MAIN_STEPS, totalMain: MAIN_STEPS.length, subStages: SUB_STAGES, totalSub: SUB_STAGES.length, guards: GUARDS.map((g) => (typeof g === 'string' ? g : g.key)), guardsDetail: GUARDS });
+    }
+    return null;
+  }
+
+  audit(action, p, target, detail) {
+    if (this.d.auditAvailable === false) throw Object.assign(new Error('AUDIT_WRITE_FAILED'), { code: 'AUDIT_WRITE_FAILED' });
+    this.d.audit.push({
+      id: newId('aud', this.d.counters), action,
+      principalId: p ? p.userId : 'anonymous', role: p ? p.role : 'PUBLIC',
+      target: String(target), detail: maskSensitive(String(detail)), createdAt: this.now(),
+    });
+    if (this.d.audit.length > 500) this.d.audit = this.d.audit.slice(-500);
+  }
+
+  principal(ctx) {
+    // X-05：网关可能剥离 Authorization，故按 Bearer / X-Session-Token / … 依次匹配会话
+    for (const token of tokenCandidates(ctx.headers)) {
+      const s = this.d.sessions[token];
+      if (!s || s.expiresAt < this.now()) continue;
+      // X-02：users 未命中时回退 groupAccounts（账号池）；会话过期 / status!=='APPROVED' 判定不变
+      let u = this.d.users.find((x) => x.id === s.userId);
+      if (!u && Array.isArray(this.d.groupAccounts)) u = this.d.groupAccounts.find((x) => x.id === s.userId);
+      if (!u || u.status !== 'APPROVED') continue;
+      return {
+        userId: u.id, name: u.name, role: u.role, username: u.username,
+        projectIds: Array.isArray(u.projectIds) ? u.projectIds : [],
+        groupIds: Array.isArray(u.groupIds) ? u.groupIds : (this.idx ? this.groupIdsFor(u.id) : []),
+        token,
+      };
+    }
+    return null;
+  }
+
+  visibleProjects(p) {
+    if (!p) return [];
+    if (p.role === 'ADMIN') return this.d.projects.map((x) => x.id);
+    return this.d.projects.filter((x) => p.projectIds.includes(x.id)).map((x) => x.id);
+  }
+
+  scoped(resource, p, query = {}) {
+    const allowed = this.visibleProjects(p);
+    let rows = this.d[resource] || [];
+    if (resource === 'projects') rows = rows.filter((x) => allowed.includes(x.id));
+    else if (resource === 'customers') {
+      const cids = this.d.projects.filter((x) => allowed.includes(x.id)).map((x) => x.customerId);
+      rows = rows.filter((x) => cids.includes(x.id));
+    } else rows = rows.filter((x) => allowed.includes(x.projectId));
+    if (query.projectId) rows = rows.filter((x) => (x.projectId || x.id) === query.projectId);
+    if (query.status) rows = rows.filter((x) => x.status === query.status);
+    if (query.q) {
+      const q = String(query.q).toLowerCase();
+      rows = rows.filter((x) => JSON.stringify(x).toLowerCase().includes(q));
+    }
+    return rows.map((x) => shapeRecord(resource, x, p.role));
+  }
+
+  request({ method = 'GET', path: urlPath = '/', query = {}, body = {}, headers = {} } = {}) {
+    const traceId = `tr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const ctx = {
+      method: String(method).toUpperCase(), path: urlPath, query, body: body || {}, headers,
+      p: null, traceId,
+      ok: (data, extra = {}) => ({ status: 200, body: { ok: true, data, traceId, ...extra } }),
+      fail: (status, errCode, message) => ({ status, body: { ok: false, errCode, message, traceId } }),
+    };
+    ctx.p = this.principal(ctx);
+
+    const idemKey = ctx.headers['idempotency-key'] || ctx.headers['Idempotency-Key'];
+    if (idemKey && ctx.method !== 'GET' && this.idempotency.has(idemKey)) {
+      const stored = this.idempotency.get(idemKey);
+      return { status: stored.status, body: { ...stored.body, idempotencyReplay: true, traceId } };
+    }
+
+    let result;
+    try {
+      result = this.route(ctx);
+    } catch (e) {
+      if (e && e.code === 'AUDIT_WRITE_FAILED') result = ctx.fail(422, 'AUDIT_WRITE_FAILED', '审计写入失败，按 fail-closed 拒绝本次操作');
+      else result = ctx.fail(500, 'INTERNAL_ERROR', e && e.message ? e.message : '内部错误');
+    }
+    if (idemKey && ctx.method !== 'GET' && result.status < 400) this.idempotency.set(idemKey, clone(result));
+    return result;
+  }
+
+  requireAuth(ctx, resource, action) {
+    if (!ctx.p) return ctx.fail(401, 'AUTH_REQUIRED', '请先登录');
+    if (!can(ctx.p.role, resource, action)) return ctx.fail(403, 'PERMISSION_DENIED', `角色 ${ROLE_LABELS[ctx.p.role]} 无权执行该操作`);
+    return null;
+  }
+
+  // ---------------- 定向私信辅助（EP-18~23，D-08 严格隔离） ----------------
+  dmInbox(ctx, box, query, projectId) {
+    const me = ctx.p.userId;
+    let rows = (this.d.directMessages || []).filter((x) => (box === 'sent' ? x.from === me : x.to === me));
+    if (projectId) rows = rows.filter((x) => x.projectId === projectId);
+    // 检索落在可见集合之后（防越权枚举）
+    if (query.q) { const q = String(query.q).toLowerCase(); rows = rows.filter((x) => JSON.stringify(x).toLowerCase().includes(q)); }
+    if (query.unreadOnly === 'true' || query.unreadOnly === true) rows = rows.filter((x) => !x.readAt);
+    const { page, size } = this.pageArgs(query, 20, 100);
+    const unreadCount = (this.d.directMessages || []).filter((x) => x.to === me && !x.readAt).length;
+    const items = rows.slice((page - 1) * size, page * size)
+      .map((x) => this.shapeV2('directMessages', x, ctx.p.role)).filter(Boolean);
+    // ADMIN 无例外：结果集恒为 from===me || to===me
+    return ctx.ok({ items, total: rows.length, page, size, unreadCount, box });
+  }
+
+  dmSend(ctx, spec) {
+    const projectId = String(spec.projectId || '');
+    const toUserId = String(spec.toUserId || '');
+    const content = String(spec.content || '');
+    if (!projectId) return ctx.fail(400, 'SCOPE_REQUIRED', '定向私信必须携带 projectId 上下文');
+    if (!toUserId) return ctx.fail(400, 'TOUSER_REQUIRED', '定向私信缺少 toUserId');
+    if (!content.trim()) return ctx.fail(400, 'MISSING_FIELD', '缺少 content');
+    // 判定链七步（发起者/收件人同组指定成员、单向、ADMIN 不豁免）
+    const a = this.authorizeV2(ctx, { projectId, toUserId, needDesignatedMember: true });
+    if (a) return a;
+    const target = this.idx.accountsById.get(toUserId) || this.idx.usersById.get(toUserId);
+    const attachmentIds = Array.isArray(spec.attachmentIds) ? spec.attachmentIds.map(String) : [];
+    const dm = {
+      id: this.newV2Id('dm'), from: ctx.p.userId, to: toUserId,
+      fromName: ctx.p.name, toName: target ? target.name : toUserId,
+      projectId, content: maskSensitive(content), attachmentIds,
+      createdAt: this.now(), readAt: null, traceId: ctx.traceId,
+    };
+    if (!Array.isArray(this.d.directMessages)) this.d.directMessages = [];
+    this.d.directMessages.push(dm); // 物理隔离：绝不写入 v1 messages
+    for (const fid of attachmentIds) {
+      const att = this.idx.attachmentsById.get(fid);
+      if (att) { att.refType = 'directMessages'; att.refId = dm.id; }
+    }
+    const ntf = {
+      id: this.newV2Id('ntf'), toUserId, type: 'MESSAGE', title: '新定向消息',
+      body: maskSensitive(content).slice(0, 100), fromUserId: ctx.p.userId, projectId,
+      refId: dm.id, flash: true, ring: true, createdAt: this.now(), consumedAt: null, traceId: ctx.traceId,
+    };
+    if (!Array.isArray(this.d.notifications)) this.d.notifications = [];
+    this.d.notifications.push(ntf);
+    // 当日文字/照片归档（覆盖率 100%，按 projectId 分类）
+    const photos = attachmentIds.filter((fid) => {
+      const att = this.idx.attachmentsById.get(fid);
+      return att && (att.category === 'PHOTO' || att.category === 'DAILY');
+    });
+    this.recordDailyAuto({ projectId, texts: [{ content, at: dm.createdAt }], photoFileIds: photos, trigger: 'MESSAGE' }, ctx);
+    // 审计只留元数据（内容脱敏）
+    this.audit('DM_SEND', ctx.p, projectId, `定向私信 ${dm.id} ${ctx.p.userId} → ${toUserId} / ${attachmentIds.length} 附件`);
+    this.flush();
+    this.buildRuntimeIndex();
+    return ctx.ok({ item: this.shapeV2('directMessages', dm, ctx.p.role), mode: 'direct', notificationId: ntf.id });
+  }
+
+  dmOne(ctx, id) {
+    const dm = this.idx.dmById.get(String(id));
+    const me = ctx.p.userId;
+    // 越权读单条一律 404 NOT_FOUND，不泄露存在性；ADMIN 无例外
+    if (!dm || (dm.from !== me && dm.to !== me)) return ctx.fail(404, 'NOT_FOUND', '记录不存在');
+    this.audit('DM_READ', ctx.p, dm.projectId, `读取定向私信 ${id}`);
+    this.flush();
+    return ctx.ok({ item: this.shapeV2('directMessages', dm, ctx.p.role) });
+  }
+
+  // ---------------- v2 路由：L2 叠加 + 全部需登录 L1 端点 ----------------
+  // 硬约束：所有 L1/L2 端点必须在 RESOURCES 通用 CRUD 循环之前匹配并 return
+  routeV2(ctx) {
+    const { method, path: p, body, query } = ctx;
+    const d = this.d;
+    const m = (re) => p.match(re);
+    const ok = (data, extra) => ctx.ok(data, extra);
+    const fail = (s, c, msg) => ctx.fail(s, c, msg);
+    // 统一收口：先过登录门禁（authorizeV2 单点）
+    const gate = this.authorizeV2(ctx, { requireProject: false });
+    if (gate) return gate;
+
+    // X-03 ④ / EP-42~57：flow 领域端点委派（置于通用 CRUD 循环之前）
+    if (p.startsWith('/api/flow/')) {
+      const fr = routeFlow(this, ctx);
+      if (fr) return fr;
+    }
+
+    // ===== A. L2 叠加 + 定向消息 / 通知 / 召唤（EP-18~27） =====
+    // EP-18：GET /api/messages?box=inbox|sent → 定向收发箱；无 box 返回 null 落 v1 留言板
+    if (p === '/api/messages' && method === 'GET' && query.box !== undefined) {
+      const box = String(query.box);
+      if (!['inbox', 'sent'].includes(box)) return fail(400, 'INVALID_BOX', 'box 仅支持 inbox / sent');
+      const projectId = query.projectId ? String(query.projectId) : '';
+      const a = this.authorizeV2(ctx, projectId ? { projectId, requireProject: true } : { requireProject: false });
+      if (a) return a;
+      return this.dmInbox(ctx, box, query, projectId);
+    }
+    // EP-19：POST /api/messages 仅当带 toUserId 时委派定向私信；不带则落 v1 留言板（17 项回归双打码路径）
+    if (p === '/api/messages' && method === 'POST' && body && body.toUserId) {
+      return this.dmSend(ctx, { projectId: String(body.projectId || ''), toUserId: String(body.toUserId), content: body.content, attachmentIds: body.attachmentIds });
+    }
+    // EP-20：GET /api/messages/{id} 且命中 directMessages → 定向单条可见性
+    let one = m(/^\/api\/messages\/([A-Za-z0-9_-]+)$/);
+    if (method === 'GET' && one && this.idx.dmById.has(one[1])) return this.dmOne(ctx, one[1]);
+    // PUT/DELETE /api/messages/{id} 不叠加，返回 null 落 v1
+
+    if (p === '/api/dm/messages' && method === 'GET') {
+      const box = query.box ? String(query.box) : 'inbox';
+      if (!['inbox', 'sent'].includes(box)) return fail(400, 'INVALID_BOX', 'box 仅支持 inbox / sent');
+      const projectId = query.projectId ? String(query.projectId) : '';
+      const a = this.authorizeV2(ctx, projectId ? { projectId, requireProject: true } : { requireProject: false });
+      if (a) return a;
+      return this.dmInbox(ctx, box, query, projectId);
+    }
+    if (p === '/api/dm/messages' && method === 'POST') {
+      if (!body.toUserId) return fail(400, 'TOUSER_REQUIRED', '此端点强制 toUserId，不接受留言板回落');
+      return this.dmSend(ctx, { projectId: String(body.projectId || ''), toUserId: String(body.toUserId), content: body.content, attachmentIds: body.attachmentIds });
+    }
+    let dmm = m(/^\/api\/dm\/messages\/([A-Za-z0-9_-]+)$/);
+    if (dmm) {
+      const dm = this.idx.dmById.get(dmm[1]);
+      const me = ctx.p.userId;
+      if (!dm || (dm.from !== me && dm.to !== me)) return fail(404, 'NOT_FOUND', '记录不存在');
+      if (method === 'GET') return ok({ item: this.shapeV2('directMessages', dm, ctx.p.role) });
+      if (method === 'PATCH') {
+        if (dm.to !== me) return fail(403, 'PERMISSION_DENIED', '仅收件人可标记已读');
+        if (body.read === true && !dm.readAt) dm.readAt = this.now();
+        this.audit('DM_READ', ctx.p, dm.projectId, `标记已读 ${dm.id}`);
+        this.flush();
+        return ok({ item: this.shapeV2('directMessages', dm, ctx.p.role) });
+      }
+    }
+    if (p === '/api/notifications' && method === 'GET') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const me = ctx.p.userId;
+      let rows = (d.notifications || []).filter((n) => n.toUserId === me);
+      if (query.since) rows = rows.filter((n) => String(n.createdAt) > String(query.since));
+      if (query.type) rows = rows.filter((n) => n.type === String(query.type));
+      const unreadCount = (d.notifications || []).filter((n) => n.toUserId === me && !n.consumedAt).length;
+      const { page, size } = this.pageArgs(query, 20, 100);
+      const items = rows.slice((page - 1) * size, page * size).map((n) => this.shapeV2('notifications', n, ctx.p.role)).filter(Boolean);
+      return ok({ items, total: rows.length, page, size, unreadCount, serverTime: this.now(), pollIntervalMs: 5000 });
+    }
+    if (p === '/api/notifications/ack' && method === 'POST') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
+      if (!ids.length) return fail(400, 'MISSING_FIELD', '缺少 ids');
+      const me = ctx.p.userId; const acked = [];
+      for (const n of (d.notifications || [])) if (ids.includes(n.id) && n.toUserId === me && !n.consumedAt) { n.consumedAt = this.now(); acked.push(n.id); }
+      this.audit('NOTIFY_ACK', ctx.p, '-', `确认通知 ${acked.length} 条`);
+      this.flush();
+      return ok({ acked, remaining: (d.notifications || []).filter((n) => n.toUserId === me && !n.consumedAt).length });
+    }
+    if (p === '/api/calls' && method === 'POST') {
+      const projectId = String(body.projectId || ''); const toUserId = String(body.toUserId || '');
+      if (!projectId || !toUserId) return fail(400, 'MISSING_FIELD', '缺少 projectId / toUserId');
+      const a = this.authorizeV2(ctx, { projectId, toUserId, needDesignatedMember: true }); if (a) return a;
+      const kind = ['SUMMON', 'CALL'].includes(String(body.kind || 'SUMMON')) ? String(body.kind || 'SUMMON') : 'SUMMON';
+      const ntf = { id: this.newV2Id('ntf'), toUserId, type: 'CALL', title: '召唤通知', body: maskSensitive(body.note || `${ctx.p.name} 发起召唤`), fromUserId: ctx.p.userId, projectId, refId: null, flash: true, ring: true, createdAt: this.now(), consumedAt: null, traceId: ctx.traceId };
+      const call = { id: this.newV2Id('cal'), from: ctx.p.userId, to: toUserId, projectId, kind, note: maskSensitive(body.note || ''), notificationId: ntf.id, createdAt: this.now(), traceId: ctx.traceId };
+      if (!Array.isArray(d.calls)) d.calls = [];
+      if (!Array.isArray(d.notifications)) d.notifications = [];
+      d.calls.push(call); d.notifications.push(ntf); ntf.refId = call.id;
+      this.audit('CALL_SUMMON', ctx.p, projectId, `召唤 ${toUserId}（flash+ring）`);
+      this.flush(); this.buildRuntimeIndex();
+      return ok({ call, notificationId: ntf.id, flash: true, ring: true, notice: '已向指定成员发起召唤' });
+    }
+    if (p === '/api/calls' && method === 'GET') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const me = ctx.p.userId; const dir = String(query.direction || 'in');
+      let rows = (d.calls || []).filter((c) => (dir === 'out' ? c.from === me : c.to === me));
+      if (query.projectId) rows = rows.filter((c) => c.projectId === String(query.projectId));
+      const { page, size } = this.pageArgs(query, 20, 100);
+      return ok({ items: rows.slice((page - 1) * size, page * size), total: rows.length, page, size });
+    }
+
+    // ===== B. 项目组与人员搜索（EP-13~17） =====
+    if (method === 'GET' && p === '/api/groups/stats') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const all = d.groups || [];
+      const byStatus = {}, byRole = {};
+      for (const g of all) byStatus[g.status || 'UNKNOWN'] = (byStatus[g.status || 'UNKNOWN'] || 0) + 1;
+      for (const a2 of (d.groupAccounts || [])) byRole[a2.role] = (byRole[a2.role] || 0) + 1;
+      return ok({ total: all.length || 30, byStatus, myGroups: this.visibleGroups(ctx.p).length, byRole });
+    }
+    if (p === '/api/groups' && method === 'GET') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const visible = this.visibleGroups(ctx.p);
+      let rows = (d.groups || []).filter((g) => visible.includes(String(g.code)));
+      if (query.q) { const q = String(query.q).toLowerCase(); rows = rows.filter((g) => [g.code, g.name, g.region, g.legacyProjectId].some((v) => String(v || '').toLowerCase().includes(q))); }
+      if (query.status) rows = rows.filter((g) => g.status === query.status);
+      if (query.region) rows = rows.filter((g) => String(g.region || '').includes(String(query.region)));
+      if (query.projectId) rows = rows.filter((g) => g.code === String(query.projectId) || g.id === String(query.projectId));
+      rows.sort((x, y) => String(x.code || '').localeCompare(String(y.code || '')));
+      const { page, size } = this.pageArgs(query, 20, 100);
+      const items = rows.slice((page - 1) * size, page * size).map((g) => {
+        const detail = this.designatedIds(g.code);
+        const base = {
+          id: g.id, code: g.code, name: g.name, region: g.region, status: g.status,
+          statusLabel: g.statusLabel || g.status,
+          // EP-86：组级状态与封存计时（seed 未预置时以 status 兼容，推进后由端点运行时写入）
+          groupStatus: g.groupStatus || g.status, completedAt: g.completedAt || null,
+          sealedAt: g.sealedAt || null, sealedPackageId: g.sealedPackageId || null,
+          legacyProjectId: g.legacyProjectId || null,
+          memberCount: detail.length || g.memberCount || 0, createdAt: g.createdAt,
+        };
+        if (ctx.p.role === 'ADMIN') {
+          const dm = this.idx.membersByProjectId.get(String(g.code));
+          base.designatedMembers = dm && !Array.isArray(dm._flat) ? { ...dm } : { members: detail.map((x) => ({ userId: x.userId, role: x.role, groupRole: x.groupRole })) };
+        } else {
+          // T-10：非 ADMIN 不下发他人 userId 全量，仅 memberCount + 本人角色摘要
+          const mine = detail.find((x) => x.userId === ctx.p.userId);
+          base.designatedMembers = null;
+          base.myGroupRole = mine ? mine.groupRole : null;
+        }
+        const shaped = this.shapeV2('groups', base, ctx.p.role);
+        if (shaped && ctx.p.role !== 'ADMIN') {
+          // T-10 本人角色摘要：显式覆盖，保证不依赖 data 侧 shapeRecord 的裁剪实现
+          const mine = detail.find((x) => x.userId === ctx.p.userId);
+          shaped.selfGroupRole = mine ? (mine.role || mine.groupRole) : null;
+        }
+        return shaped;
+      });
+      this.audit('GROUP_VIEW', ctx.p, '-', `查阅项目组 ${rows.length} 个`);
+      this.flush();
+      return ok({ items, total: rows.length, page, size, columns: ['code', 'name', 'region', 'status', 'statusLabel', 'memberCount', 'createdAt'] });
+    }
+    let gmem = m(/^\/api\/groups\/([A-Za-z0-9_-]+)\/members$/);
+    if (method === 'GET' && gmem) {
+      const code = this.resolveProjectId(gmem[1]);
+      if (!code) return fail(404, 'NOT_FOUND', '项目组不存在');
+      const a = this.authorizeV2(ctx, { projectId: code, requireProject: true }); if (a) return a;
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(code, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', '无权访问该项目组成员');
+      let rows = this.groupMembersDetail(code);
+      if (query.role) rows = rows.filter((x) => x.role === String(query.role).toUpperCase());
+      if (query.q) { const q = String(query.q).toLowerCase(); rows = rows.filter((x) => [x.name, x.userId, x.roleLabel].some((v) => String(v || '').toLowerCase().includes(q))); }
+      const { page, size } = this.pageArgs(query, 20, 100);
+      return ok({ items: rows.slice((page - 1) * size, page * size), total: rows.length, page, size });
+    }
+    let gone = m(/^\/api\/groups\/([A-Za-z0-9_-]+)$/);
+    if (method === 'GET' && gone) {
+      const code = this.resolveProjectId(gone[1]);
+      if (!code) return fail(404, 'NOT_FOUND', '项目组不存在');
+      const a = this.authorizeV2(ctx, { projectId: code, requireProject: true }); if (a) return a;
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(code, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', '无权访问该项目组');
+      const g = this.idx.groupsByCode.get(code);
+      // EP-14 同步补组级状态/封存计时字段（与 EP-13 一致，兼容 seed 未预置）
+      const detail = this.shapeV2('groups', {
+        ...g, groupStatus: g.groupStatus || g.status, completedAt: g.completedAt || null,
+        sealedAt: g.sealedAt || null, sealedPackageId: g.sealedPackageId || null,
+      }, ctx.p.role);
+      this.audit('GROUP_VIEW', ctx.p, code, `查看项目组 ${code}`);
+      this.flush();
+      return ok({ item: { ...detail, members: this.groupMembersDetail(code) } });
+    }
+    if (method === 'GET' && p === '/api/people/search') {
+      const projectId = String(query.projectId || query.groupId || '');
+      if (!projectId) return fail(400, 'SCOPE_REQUIRED', '人员搜索必须携带 projectId 或 groupId');
+      const code = this.resolveProjectId(projectId);
+      if (!code) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      const a = this.authorizeV2(ctx, { projectId: code, requireProject: true }); if (a) return a;
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(code, ctx.p.userId)) return fail(403, 'NOT_GROUP_MEMBER', '非本项目组指定成员');
+      // 候选集 = designatedMembers(projectId) − 自己；绝不返回全平台 201 账号、绝不跨组
+      let rows = this.groupMembersDetail(code).filter((x) => x.userId !== ctx.p.userId);
+      if (query.role) rows = rows.filter((x) => x.role === String(query.role).toUpperCase());
+      if (query.q) { const q = String(query.q).toLowerCase(); rows = rows.filter((x) => [x.name, x.userId, x.roleLabel].some((v) => String(v || '').toLowerCase().includes(q))); }
+      const { page, size } = this.pageArgs(query, 20, 100);
+      this.audit('PEOPLE_SEARCH', ctx.p, code, `人员搜索 q=${query.q || ''}`);
+      this.flush();
+      return ok({ items: rows.slice((page - 1) * size, page * size).map((x) => ({ ...x, groupCode: code })), total: rows.length, page, size, hint: '候选集=本项目组指定成员−自己' });
+    }
+
+    // ===== C. 客服浮窗 / 附件（EP-28~33） =====
+    if (p === '/api/service/chat' && method === 'GET') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const all = d.serviceChats || [];
+      let ticketId = query.ticketId ? String(query.ticketId) : null;
+      if (!ticketId) {
+        const mine = all.filter((c) => c.ownerId === ctx.p.userId);
+        ticketId = mine.length ? mine[mine.length - 1].ticketId : null;
+      } else if (ctx.p.role !== 'ADMIN' && !all.some((c) => c.ticketId === ticketId && c.ownerId === ctx.p.userId)) {
+        return fail(403, 'PERMISSION_DENIED', '无权查看该工单');
+      }
+      const rows = all.filter((c) => c.ticketId === ticketId);
+      const ticket = rows.length ? { id: ticketId, status: rows[rows.length - 1].status || 'OPEN', createdAt: rows[0].createdAt, ownerId: rows[0].ownerId } : null;
+      const { page, size } = this.pageArgs(query, 20, 100);
+      const items = rows.slice((page - 1) * size, page * size).map((c) => this.shapeV2('serviceChats', c, ctx.p.role)).filter(Boolean);
+      return ok({ ticket, items, total: rows.length, page, size });
+    }
+    if (p === '/api/service/chat' && method === 'POST') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const content = String(body.content || '');
+      if (!content.trim()) return fail(400, 'MISSING_FIELD', '缺少 content');
+      const ticketId = body.ticketId ? String(body.ticketId) : this.newV2Id('tkt');
+      const attach = Array.isArray(body.attachmentIds) ? body.attachmentIds.map(String) : [];
+      const rr = ruleReply(content);
+      const status = rr.ruleKey ? 'AUTO_REPLIED' : 'WAITING_HUMAN';
+      // QA-F02：serviceChats 落库行补 projectId（与 SEAL_COLLECTIONS 按 projectId 过滤对齐，
+      // 封存包计入 typeCounts、封存事务可清空；不带 projectId 的行为无主数据，封存自然跳过）
+      const chatPid = String(body.projectId || '');
+      const msg = { id: this.newV2Id('cht'), projectId: chatPid, ticketId, ownerId: ctx.p.userId, role: 'USER', content: maskSensitive(content), attachmentIds: attach, createdAt: this.now(), status, traceId: ctx.traceId };
+      const bot = { id: this.newV2Id('cht'), projectId: chatPid, ticketId, ownerId: ctx.p.userId, role: 'BOT', content: maskSensitive(rr.reply), attachmentIds: [], ruleKey: rr.ruleKey, createdAt: this.now(), status, auto: true, traceId: ctx.traceId };
+      if (!Array.isArray(d.serviceChats)) d.serviceChats = [];
+      d.serviceChats.push(msg, bot);
+      for (const fid of attach) { const att = this.idx.attachmentsById.get(fid); if (att) { att.refType = 'serviceChats'; att.refId = msg.id; } }
+      // 当日归档（文字/照片按 projectId）
+      if (chatPid || attach.length) {
+        this.recordDailyAuto({ projectId: chatPid, texts: [{ content, at: msg.createdAt }], photoFileIds: attach, trigger: 'SERVICE' }, ctx);
+      }
+      this.audit('SERVICE_CHAT', ctx.p, ticketId, `客服工单 ${ticketId} 规则应答 ${rr.ruleKey || 'WAITING_HUMAN'}`);
+      this.flush(); this.buildRuntimeIndex();
+      return ok({ message: this.shapeV2('serviceChats', msg, ctx.p.role), reply: { content: bot.content, ruleKey: rr.ruleKey, auto: true }, ticket: { id: ticketId, status }, notice: '规则式应答，未调用大模型' });
+    }
+    if (p === '/api/files/upload' && method === 'POST') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const { fileName, mime, size, base64, projectId, category, refType, refId } = body;
+      if (!fileName || !mime || !base64) return fail(400, 'MISSING_FIELD', '缺少 fileName / mime / base64');
+      if (!UPLOAD_MIME_WHITELIST.some((rx) => rx.test(String(mime)))) return fail(415, 'UNSUPPORTED_MEDIA_TYPE', '不支持的 MIME 类型（禁用压缩包）');
+      // base64 回环校验长度
+      let buf;
+      try { buf = Buffer.from(String(base64), 'base64'); } catch { return fail(400, 'INVALID_BASE64', 'base64 非法'); }
+      if (buf.toString('base64').replace(/=+$/, '') !== String(base64).replace(/=+$/, '')) return fail(400, 'INVALID_BASE64', 'base64 回环校验失败');
+      if (buf.length > 6 * 1024 * 1024) return fail(413, 'FILE_TOO_LARGE', '单文件超过 6MB');
+      if (Number(size) > 0 && Math.abs(Number(size) - buf.length) > Math.max(1024, buf.length * 0.05)) return fail(400, 'INVALID_BASE64', 'size 与二进制长度不一致');
+      const pid = String(projectId || '');
+      if (pid) {
+        const a2 = this.authorizeV2(ctx, { projectId: pid, requireProject: true }); if (a2) return a2;
+        if (ctx.p.role !== 'ADMIN' && !this.isDesignated(pid, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', 'projectId 不在可见组范围');
+      }
+      const cat = ATTACHMENT_CATEGORIES.includes(String(category || 'DOC')) ? String(category || 'DOC') : 'DOC';
+      const attId = this.newV2Id('att');
+      const diskKey = `${attId}${extForMime(mime)}`;
+      try { fs.mkdirSync(FILES_DIR_LOCAL, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR_LOCAL, diskKey), buf); }
+      catch { return fail(500, 'INTERNAL_ERROR', '附件落盘失败'); }
+      const att = { id: attId, fileName: maskSensitive(String(fileName)), mime: String(mime), size: buf.length, diskKey, ownerId: ctx.p.userId, projectId: pid || null, category: cat, refType: refType || null, refId: refId || null, createdAt: this.now(), traceId: ctx.traceId };
+      if (!Array.isArray(d.attachments)) d.attachments = [];
+      d.attachments.push(att);
+      this.audit('FILE_UPLOAD', ctx.p, attId, `上传 ${att.fileName} ${buf.length}字节`);
+      this.flush(); this.buildRuntimeIndex();
+      if (cat === 'PHOTO' || cat === 'DAILY') this.recordDailyAuto({ projectId: pid, texts: [], photoFileIds: [attId], trigger: 'UPLOAD' }, ctx);
+      return ok({ item: this.shapeV2('attachments', att, ctx.p.role), notice: '已落盘；下载需通过权限校验' });
+    }
+    let fone = m(/^\/api\/files\/([A-Za-z0-9_-]+)$/);
+    if (method === 'GET' && fone) {
+      const att = this.idx.attachmentsById.get(fone[1]);
+      if (!att || !this.fileVisible(att, ctx.p)) return fail(404, 'NOT_FOUND', '文件不存在');
+      return ok({ item: { ...this.shapeV2('attachments', att, ctx.p.role), downloadable: true } });
+    }
+
+    // ===== D. 9 类档案（EP-34~41，54 格 ACL + 写 ⊆ 读） =====
+    if (method === 'GET' && p === '/api/archives/types') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const allowed = this.visibleArchiveTypes(ctx.p.role);
+      return ok({ total: ARCHIVE_TYPES.length, items: ARCHIVE_TYPES.map((t) => ({ type: t, label: ARCHIVE_LABELS[t] || t, visible: allowed.includes(t) })), allowedTypes: allowed });
+    }
+    if (p === '/api/archives' && method === 'GET') {
+      const projectId = String(query.projectId || '');
+      if (!projectId) return fail(400, 'SCOPE_REQUIRED', '档案检索必须携带 projectId');
+      const a = this.authorizeV2(ctx, { projectId, requireProject: true }); if (a) return a;
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', '越出可见项目范围');
+      let rows = (d.archives || []).filter((x) => x.projectId === projectId);
+      const allowed = this.visibleArchiveTypes(ctx.p.role);
+      if (query.type) {
+        if (!this.canArchive(ctx.p.role, String(query.type))) return fail(403, 'PERMISSION_DENIED', '无权访问该类档案');
+        rows = rows.filter((x) => x.type === String(query.type));
+      } else rows = rows.filter((x) => allowed.includes(x.type));
+      if (query.status) rows = rows.filter((x) => x.status === query.status);
+      if (query.q) { const q = String(query.q).toLowerCase(); rows = rows.filter((x) => JSON.stringify(x).toLowerCase().includes(q)); }
+      rows.sort((x, y) => String(x.createdAt || '').localeCompare(String(y.createdAt || '')));
+      const { page, size } = this.pageArgs(query, 20, 100);
+      const items = rows.slice((page - 1) * size, page * size).map((x) => this.shapeV2('archives', x, ctx.p.role)).filter(Boolean);
+      this.audit('ARCHIVE_VIEW', ctx.p, projectId, `查阅档案 ${rows.length} 条`);
+      this.flush();
+      return ok({ items, total: rows.length, page, size, allowedTypes: allowed });
+    }
+    if (p === '/api/archives' && method === 'POST') {
+      const projectId = String(body.projectId || ''); const type = String(body.type || '');
+      if (!projectId || !type || !body.title) return fail(400, 'MISSING_FIELD', '缺少 projectId / type / title');
+      if (!ARCHIVE_TYPES.includes(type)) return fail(400, 'MISSING_FIELD', '档案 type 不合法');
+      const a = this.authorizeV2(ctx, { projectId, type, action: 'w', needDesignatedMember: true, adminExempt: true }); if (a) return a;
+      const version = String(body.version || 'v1');
+      if ((d.archives || []).some((x) => x.projectId === projectId && x.type === type && x.title === String(body.title) && x.version === version)) {
+        return fail(409, 'DUPLICATE_ARCHIVE', '同项目同类同版本档案已存在');
+      }
+      const arc = { id: this.newV2Id('arc'), projectId, type, title: maskSensitive(String(body.title)), version, effectiveDate: body.effectiveDate || null, note: maskSensitive(body.note || ''), fileIds: Array.isArray(body.fileIds) ? body.fileIds.map(String) : [], status: 'DRAFT', createdBy: ctx.p.userId, createdAt: this.now(), updatedAt: this.now(), sealed: false, traceId: ctx.traceId };
+      if (!Array.isArray(d.archives)) d.archives = [];
+      d.archives.push(arc);
+      this.audit('ARCHIVE_CREATE', ctx.p, projectId, `新建档案 ${arc.id} / ${type}`);
+      this.flush(); this.buildRuntimeIndex();
+      return ok({ item: this.shapeV2('archives', arc, ctx.p.role) });
+    }
+    let afiles = m(/^\/api\/archives\/([A-Za-z0-9_-]+)\/files$/);
+    if (method === 'POST' && afiles) {
+      const arc = this.idx.archivesById.get(afiles[1]);
+      if (!arc) return fail(404, 'NOT_FOUND', '档案不存在');
+      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: 'w', needDesignatedMember: true, adminExempt: true, single: true }); if (a) return a;
+      const fileIds = Array.isArray(body.fileIds) ? body.fileIds.map(String) : [];
+      arc.fileIds = [...new Set([...(arc.fileIds || []), ...fileIds])]; arc.updatedAt = this.now();
+      for (const fid of fileIds) { const att = this.idx.attachmentsById.get(fid); if (att) { att.refType = 'archives'; att.refId = arc.id; } }
+      this.audit('ARCHIVE_ATTACH', ctx.p, arc.projectId, `档案 ${arc.id} 挂载 ${fileIds.length} 附件`);
+      this.flush();
+      return ok({ item: this.shapeV2('archives', arc, ctx.p.role) });
+    }
+    let aarc = m(/^\/api\/archives\/([A-Za-z0-9_-]+)\/archive$/);
+    if (method === 'POST' && aarc) {
+      const arc = this.idx.archivesById.get(aarc[1]);
+      if (!arc) return fail(404, 'NOT_FOUND', '档案不存在');
+      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: 'w', needDesignatedMember: true, adminExempt: true, single: true }); if (a) return a;
+      if (arc.status === 'SEALED') return fail(409, 'INVALID_ARCHIVE_STATE', '已封存档案不可再归档');
+      arc.status = 'ARCHIVED'; arc.note = maskSensitive(body.note || arc.note || ''); arc.updatedAt = this.now();
+      const backup = getBackupAdapter().put(`${arc.projectId}/${arc.id}/archive.json`, { archiveId: arc.id, type: arc.type, title: arc.title }, { trigger: 'ARCHIVE', projectId: arc.projectId });
+      if (!Array.isArray(d.backupJobs)) d.backupJobs = [];
+      d.backupJobs.push({ id: this.newV2Id('bkp'), at: backup.at, provider: 'local-sim', key: backup.key, ok: backup.ok, trigger: 'ARCHIVE', payloadBytes: backup.bytes || 0, traceId: ctx.traceId });
+      this.audit('ARCHIVE_ACTION', ctx.p, arc.projectId, `档案 ${arc.id} 归档`);
+      this.flush();
+      return ok({ item: this.shapeV2('archives', arc, ctx.p.role), backup: { provider: 'local-sim', uploadedToCloud: false, key: backup.key, at: backup.at, ok: backup.ok } });
+    }
+    let aone = m(/^\/api\/archives\/([A-Za-z0-9_-]+)$/);
+    if (aone) {
+      const arc = this.idx.archivesById.get(aone[1]);
+      // D-09/D-10 两步判定：① 类型级（authorizeV2 内 54 格「无」格）→ 403；② 实例级（:1035 不存在 / :1038 非本组）→ 404
+      if (!arc) return fail(404, 'NOT_FOUND', '记录不存在');
+      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: method === 'GET' ? 'r' : 'w', needDesignatedMember: method !== 'GET' && ctx.p.role !== 'ADMIN', adminExempt: true, single: true }); if (a) return a;
+      if (method === 'GET') {
+        if (ctx.p.role !== 'ADMIN' && !this.isDesignated(arc.projectId, ctx.p.userId)) return fail(404, 'NOT_FOUND', '记录不存在');
+        this.audit('ARCHIVE_VIEW', ctx.p, arc.projectId, `查看档案 ${arc.id}`);
+        this.flush();
+        return ok({ item: this.shapeV2('archives', arc, ctx.p.role) });
+      }
+      if (method === 'PUT') {
+        if (arc.status === 'SEALED') return fail(409, 'INVALID_ARCHIVE_STATE', '已封存档案不可修改');
+        for (const f of ['title', 'version', 'status', 'note']) if (Object.prototype.hasOwnProperty.call(body, f)) arc[f] = f === 'note' ? maskSensitive(body[f]) : body[f];
+        arc.updatedAt = this.now();
+        this.audit('ARCHIVE_UPDATE', ctx.p, arc.projectId, `更新档案 ${arc.id}`);
+        this.flush();
+        return ok({ item: this.shapeV2('archives', arc, ctx.p.role) });
+      }
+      if (method === 'DELETE') {
+        if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可删除档案');
+        this.d.archives = (d.archives || []).filter((x) => x.id !== arc.id);
+        this.audit('ARCHIVE_DELETE', ctx.p, arc.projectId, `删除档案 ${arc.id}`);
+        this.flush(); this.buildRuntimeIndex();
+        return ok({ deleted: arc.id });
+      }
+    }
+
+    // ===== E. 每日归档 / 封存 / 云端备份（EP-58~63） =====
+    if (p === '/api/archive/daily' && method === 'GET') {
+      const projectId = String(query.projectId || '');
+      if (!projectId) return fail(400, 'SCOPE_REQUIRED', '归档查询必须携带 projectId');
+      const a = this.authorizeV2(ctx, { projectId, requireProject: true }); if (a) return a;
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', '越出可见项目范围');
+      let rows = (d.dailyArchives || []).filter((x) => x.projectId === projectId);
+      if (query.dateFrom) rows = rows.filter((x) => x.date >= String(query.dateFrom));
+      if (query.dateTo) rows = rows.filter((x) => x.date <= String(query.dateTo));
+      const { page, size } = this.pageArgs(query, 20, 100);
+      const items = rows.slice((page - 1) * size, page * size).map((x) => ({ id: x.id, projectId: x.projectId, date: x.date, textCount: x.textCount, photoCount: x.photoCount, diskKey: x.diskKey, backupRef: x.backupRef, createdAt: x.createdAt }));
+      return ok({ items, total: rows.length, page, size });
+    }
+    if (p === '/api/archive/daily' && method === 'POST') {
+      const projectId = String(body.projectId || '');
+      const date = String(body.date || '');
+      if (!projectId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail(400, 'MISSING_FIELD', '缺少 projectId / 合法 date(YYYY-MM-DD)');
+      const a = this.authorizeV2(ctx, { projectId, requireProject: true, needDesignatedMember: true, adminExempt: true }); if (a) return a;
+      // QA-F03：判定直接扫集合（不走 idx.dailyByProjectDate 缓存）——运行时索引不随写路径合并更新，
+      // 缓存判定会使同进程第二次显式归档误落 200 合并；直扫恒保「同项目同日仅 1 条」硬不变量
+      if ((d.dailyArchives || []).some((x) => x && x.projectId === projectId && x.date === date)) return fail(409, 'DAILY_ARCHIVE_EXISTS', '同项目同日已归档；如需追加请走写路径自动收口');
+      const r = this.recordDailyAuto({ projectId, date, texts: Array.isArray(body.texts) ? body.texts : [], photoFileIds: Array.isArray(body.photoFileIds) ? body.photoFileIds.map(String) : [], note: body.note, trigger: 'DAILY' }, ctx);
+      if (!r || !r.archive) return fail(400, 'MISSING_FIELD', '归档内容为空（需 texts 或 photoFileIds）');
+      return ok({ archive: r.archive, backup: r.backup, notice: '已本地真实落盘；未真实上云' });
+    }
+    if (p === '/api/archive/seal/preview' && method === 'POST') {
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可预览封存');
+      const projectId = String(body.projectId || '');
+      if (!projectId) return fail(400, 'MISSING_FIELD', '缺少 projectId');
+      const el = this.getSealEligibility(projectId);
+      const g = (d.groups || []).find((x) => x.code === projectId || x.id === projectId);
+      const proj = g && g.legacyProjectId ? (d.projects || []).find((x) => x.id === g.legacyProjectId) : null;
+      const would = this.wouldClearCounts(projectId);
+      let estimatedBytes = 0;
+      for (const c of Object.keys(would)) estimatedBytes += Buffer.byteLength(JSON.stringify((d[c] || []).filter((x) => x && (x.projectId === projectId || x.projectCode === projectId))), 'utf8');
+      return ok({
+        eligible: el.eligible, reason: el.reason,
+        groupStatus: g ? (g.groupStatus || g.status) : (el.completedAt ? 'COMPLETED' : 'UNKNOWN'),
+        projectStatus: proj ? proj.status : (el.completedAt ? 'COMPLETED' : 'UNKNOWN'),
+        completedAt: el.completedAt, eligibleAt: el.eligibleAt,
+        wouldClear: would, estimatedBytes, notice: 'dry-run，不执行任何写操作',
+      });
+    }
+    if (p === '/api/archive/seal' && method === 'POST') {
+      return sealProject(this, ctx, String(body.projectId || ''), { confirm: body.confirm });
+    }
+    if (p === '/api/archive/index' && method === 'GET') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      let rows = (d.sealedPackages || []).slice();
+      if (ctx.p.role !== 'ADMIN') rows = rows.filter((s) => this.isDesignated(s.projectId, ctx.p.userId));
+      if (query.projectId) rows = rows.filter((s) => s.projectId === String(query.projectId));
+      const { page, size } = this.pageArgs(query, 20, 100);
+      const items = rows.slice((page - 1) * size, page * size).map((s) => (ctx.p.role === 'ADMIN'
+        ? this.shapeV2('sealedPackages', s, ctx.p.role)
+        : { sealId: s.id, projectId: s.projectId, sealedAt: s.sealedAt, packageBytes: s.packageBytes, itemCount: s.itemCount }));
+      return ok({ items, total: rows.length, page, size });
+    }
+    if (p === '/api/archive/backup/status' && method === 'GET') {
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可查看备份状态');
+      return ok(backupStatus(d));
+    }
+
+    // ===== F. 管理员新增端点（EP-64~66 + EP-86） =====
+    // EP-86 组级状态推进：仅 ADMIN，复用 v1 PROJECT_TRANSITIONS（不新写状态机）。
+    // 组级状态/计时运行时写入 groups（v2 键），不依赖 seed 预置；data 侧日后预置同名字段亦兼容。
+    let gt = m(/^\/api\/admin\/groups\/([A-Za-z0-9_-]+)\/transition$/);
+    if (method === 'POST' && gt) {
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可推进项目组状态');
+      const code = this.resolveProjectId(gt[1]);
+      if (!code) return fail(404, 'NOT_FOUND', '项目组不存在');
+      const a = this.authorizeV2(ctx, { projectId: code, requireProject: true }); if (a) return a; // 已封存 → 410 SEALED
+      const g = this.idx.groupsByCode.get(code);
+      const from = String(g.groupStatus || g.status || 'DRAFT');
+      const to = String(body.to || '').toUpperCase();
+      if (!PROJECT_STATES.includes(to)) return fail(400, 'INVALID_STATE', '目标状态不合法');
+      if (!(PROJECT_TRANSITIONS[from] || []).includes(to)) {
+        return fail(409, 'INVALID_TRANSITION', `不允许从 ${PROJECT_STATE_LABELS[from] || from} 迁移到 ${PROJECT_STATE_LABELS[to] || to}`);
+      }
+      g.groupStatus = to; g.status = to; g.statusLabel = PROJECT_STATE_LABELS[to]; g.updatedAt = this.now();
+      // Q-17 / T-05：COMPLETED 双写组级计时两个落点；COMPLETED→ACTIVE 回退时清理，避免误触发封存
+      if (!Array.isArray(d.flowStates)) d.flowStates = [];
+      let st = d.flowStates.find((x) => x.projectId === code);
+      if (!st) {
+        st = { id: this.newV2Id('flw'), projectId: code, currentStage: null, currentOrder: 0, percent: 0, ownerPriceConfirmed: null, quoteConfirmed: false, startReportId: null, completedAt: null, createdAt: this.now(), updatedAt: this.now() };
+        d.flowStates.push(st);
+      }
+      if (to === 'COMPLETED') { g.completedAt = this.now(); st.completedAt = g.completedAt; }
+      else if (from === 'COMPLETED' && to === 'ACTIVE') { g.completedAt = null; st.completedAt = null; }
+      st.updatedAt = this.now();
+      this.audit('GROUP_TRANSITION', ctx.p, code, `${from} -> ${to}`);
+      this.flush(); this.buildRuntimeIndex();
+      return ok({
+        item: {
+          id: g.id, code: g.code, name: g.name, groupStatus: g.groupStatus, status: g.status,
+          statusLabel: g.statusLabel, completedAt: g.completedAt || null,
+          sealedAt: g.sealedAt || null, sealedPackageId: g.sealedPackageId || null,
+        },
+        from, to, statusLabel: g.statusLabel,
+      });
+    }
+    if (p === '/api/admin/archive/scan' && method === 'POST') {
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可执行封存扫描');
+      const candidates = scanSealCandidates(d, this.now());
+      const sealed = (d.sealedPackages || []).map((s) => s.projectId);
+      // D-10：skipped 的主体同步改为 90 条 groups（与 scanSealCandidates 扫描主体一致）
+      const skipped = (d.groups || [])
+        .map((g) => ({ pid: String(g.code || g.projectId || g.id || ''), g }))
+        .filter(({ pid }) => pid && !sealed.includes(pid) && !candidates.includes(pid))
+        .map(({ pid, g }) => ({ projectId: pid, reason: g.completedAt ? '未满 3 个月' : '未记录组级竣工时间' }));
+      this.sealCandidates = candidates;
+      this.audit('ARCHIVE_SCAN', ctx.p, '-', `封存扫描：候选 ${candidates.length} 组`);
+      this.flush();
+      return ok({ scanned: (d.groups || []).length, candidates, sealed, skipped, dryRun: body.dryRun !== false, notice: '仅标记候选，实际封存仍需管理员二次确认' });
+    }
+    if (p === '/api/admin/accounts' && method === 'GET') {
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可查看账号总览');
+      const { items, total, byRole } = this.accountPool();
+      let rows = items;
+      if (query.role) rows = rows.filter((x) => x.role === String(query.role).toUpperCase());
+      const { page, size } = this.pageArgs(query, 20, 100);
+      return ok({ items: rows.slice((page - 1) * size, page * size), total, byRole, page, size });
+    }
+    if (p === '/api/admin/backup/jobs' && method === 'GET') {
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可查看备份作业');
+      const rows = (d.backupJobs || []).slice().reverse();
+      const { page, size } = this.pageArgs(query, 20, 100);
+      return ok({ items: rows.slice((page - 1) * size, page * size), total: rows.length, page, size });
+    }
+
+    return null; // 未匹配：交回 v1 通用 CRUD / 状态机 / 分享 / admin / routeFlow 委派 / 404
+  }
+
+  route(ctx) {
+    const { method, path: p, body, query } = ctx;
+    const m = (re) => p.match(re);
+
+    // ---------- 公共 ----------
+    // EP-11：只追加键，users 保持 v1 语义 = 6；201 账号统计放 accounts（T-09）
+    if (method === 'GET' && p === '/api/health') return ctx.ok({ status: 'UP', schemaVersion: this.d.schemaVersion, users: this.d.users.length, projects: this.d.projects.length, ...this.v2HealthExtras() });
+    // EP-12：只追加键，roles.length===6 / projectStates.length===5 不变
+    if (method === 'GET' && p === '/api/meta') {
+      return ctx.ok({
+        name: '室内家装工程项目管理智能平台', policyVersion: this.d.policyVersion,
+        roles: ROLES.map((r) => ({ key: r, label: ROLE_LABELS[r] })), publicRoles: PUBLIC_ROLES,
+        projectStates: PROJECT_STATES.map((s) => ({ key: s, label: PROJECT_STATE_LABELS[s] })),
+        modules: MODULES, demoAccounts: this.d.users.map((u) => ({ username: u.username, role: u.role, label: ROLE_LABELS[u.role] })),
+        note: '管理员使用后台功能；其他人员注册后须经管理员审核方可进入平台',
+        ...this.v2MetaExtras(),
+      });
+    }
+
+    // X-03 ①：公开 v2 端点（portal / intro / roles / faq / flow.stages），置于「以下均需登录」之前
+    const publicV2 = this.routePublicV2(ctx);
+    if (publicV2) return publicV2;
+
+    // ---------- 认证 ----------
+    if (method === 'POST' && p === '/api/auth/register') {
+      const username = String(body.username || '').trim().toLowerCase();
+      const name = String(body.name || '').trim();
+      const role = String(body.role || '').toUpperCase();
+      const password = String(body.password || '');
+      if (!/^[a-z0-9_]{3,24}$/.test(username)) return ctx.fail(400, 'INVALID_USERNAME', '用户名需为 3–24 位小写字母、数字或下划线');
+      if (!name || name.length > 40) return ctx.fail(400, 'INVALID_NAME', '姓名不能为空且不超过 40 字');
+      if (role !== 'ADMIN' && !PUBLIC_ROLES.includes(role)) return ctx.fail(400, 'INVALID_ROLE', '角色不合法；管理员账号不可自助注册');
+      if (role === 'ADMIN') return ctx.fail(403, 'ADMIN_SELF_REGISTER_FORBIDDEN', '管理员账号由平台内置，不允许自助注册');
+      if (password.length < 8) return ctx.fail(400, 'WEAK_PASSWORD', '密码至少 8 位');
+      if (this.d.users.some((u) => u.username === username)) return ctx.fail(409, 'USERNAME_TAKEN', '该用户名已被注册');
+      const { salt, hash } = hashPassword(password);
+      const u = {
+        id: newId('usr', this.d.counters), username, passwordSalt: salt, passwordHash: hash,
+        name, role, status: 'PENDING', phone: maskSensitive(String(body.phone || '')),
+        credential: maskSensitive(String(body.credential || '')), projectIds: [],
+        createdAt: this.now(), reviewedAt: null, reviewer: null,
+      };
+      this.d.users.push(u);
+      this.audit('USER_REGISTER', null, u.id, `${u.name} 提交 ${ROLE_LABELS[role]} 认证申请`);
+      this.flush();
+      return ctx.ok({ user: publicUser(u), notice: '注册成功，请等待管理员审核通过后登录' });
+    }
+
+    if (method === 'POST' && p === '/api/auth/login') {
+      const username = String(body.username || '').trim().toLowerCase();
+      // X-01：v1 users 未命中时才回退 groupAccounts；命中 v1 用户时校验逻辑完全不变
+      let u = this.d.users.find((x) => x.username === username);
+      let isPool = false;
+      if (!u && Array.isArray(this.d.groupAccounts)) {
+        u = this.d.groupAccounts.find((x) => x.username === username);
+        isPool = !!u;
+      }
+      if (!u || !verifyPassword(String(body.password || ''), u.passwordSalt, u.passwordHash)) {
+        this.audit('LOGIN_FAILED', null, username, '用户名或密码错误');
+        this.flush();
+        return ctx.fail(401, 'INVALID_CREDENTIALS', '用户名或密码错误');
+      }
+      if (u.status === 'PENDING') return ctx.fail(403, 'CERTIFICATION_REQUIRED', '账号待管理员审核，暂不能进入平台');
+      if (u.status !== 'APPROVED') return ctx.fail(403, 'ACCOUNT_DISABLED', '账号已停用或驳回，请联系管理员');
+      const token = newToken();
+      const expiresAt = new Date(Date.now() + 12 * 3600 * 1000).toISOString();
+      this.d.sessions[token] = { userId: u.id, createdAt: this.now(), expiresAt, ...(isPool ? { accountSource: 'pool' } : {}) };
+      this.audit('LOGIN', { userId: u.id, role: u.role }, u.id, '登录成功');
+      this.flush();
+      const pub = publicUser(u);
+      if (pub) { pub.credential = maskSensitive(pub.credential || ''); delete pub.machineCode; }
+      return ctx.ok({
+        token, expiresAt, user: pub, isAdmin: u.role === 'ADMIN',
+        modules: MODULES.filter((x) => !x.adminOnly || u.role === 'ADMIN'),
+        ...this.loginExtras(u), // EP-08：只追加 groupIds / roleEntry / archiveTypes / flowStages
+      });
+    }
+
+    if (method === 'POST' && p === '/api/auth/logout') {
+      if (!ctx.p) return ctx.fail(401, 'AUTH_REQUIRED', '请先登录');
+      delete this.d.sessions[ctx.p.token];
+      this.audit('LOGOUT', ctx.p, ctx.p.userId, '退出登录');
+      this.flush();
+      return ctx.ok({ loggedOut: true });
+    }
+
+    if (method === 'GET' && p === '/api/auth/me') {
+      if (!ctx.p) return ctx.fail(401, 'AUTH_REQUIRED', '请先登录');
+      let u = this.d.users.find((x) => x.id === ctx.p.userId);
+      if (!u && Array.isArray(this.d.groupAccounts)) u = this.d.groupAccounts.find((x) => x.id === ctx.p.userId);
+      const pub = publicUser(u);
+      if (pub) { pub.credential = maskSensitive(pub.credential || ''); delete pub.machineCode; }
+      return ctx.ok({ user: pub, modules: MODULES.filter((x) => !x.adminOnly || ctx.p.role === 'ADMIN'), policyVersion: this.d.policyVersion, ...this.loginExtras(u || { id: ctx.p.userId, role: ctx.p.role }) });
+    }
+
+    // ---------- 只读分享（无需登录） ----------
+    let hit = m(/^\/api\/public\/share\/([A-Za-z0-9_-]+)$/);
+    if (method === 'GET' && hit) {
+      const s = this.d.shares.find((x) => x.token === hit[1]);
+      if (!s || s.revoked || s.expiresAt < this.now()) return ctx.fail(404, 'SHARE_NOT_FOUND', '分享链接不存在、已吊销或已过期');
+      const proj = this.d.projects.find((x) => x.id === s.projectId);
+      if (!proj) return ctx.fail(404, 'PROJECT_NOT_FOUND', '项目不存在');
+      const base = {
+        code: proj.code, name: proj.name, area: proj.area, status: proj.status,
+        statusLabel: PROJECT_STATE_LABELS[proj.status], startDate: proj.startDate, endDate: proj.endDate,
+        shareScope: s.scope, generatedAt: s.createdAt, expiresAt: s.expiresAt,
+      };
+      const nodes = this.d.progress.filter((x) => x.projectId === proj.id)
+        .map((x) => ({ node: x.node, planStart: x.planStart, planEnd: x.planEnd, percent: x.percent, status: x.status }));
+      base.progressPercent = nodes.length ? Math.round(nodes.reduce((a, b) => a + (Number(b.percent) || 0), 0) / nodes.length) : 0;
+      if (s.scope === 'PROGRESS') base.nodes = nodes;
+      this.audit('SHARE_VIEW', null, s.id, `只读分享 ${proj.code} 被访问`);
+      this.flush();
+      return ctx.ok({ project: base, notice: '只读分享：已隐藏联系方式、预算与单价等敏感字段' });
+    }
+
+    // ---------- 以下均需登录 ----------
+    if (!ctx.p) return ctx.fail(401, 'AUTH_REQUIRED', '请先登录');
+
+    // X-03 ②③：L2 叠加 + 全部 L1 端点统一置于 RESOURCES 通用 CRUD 循环之前匹配并 return
+    const v2 = this.routeV2(ctx);
+    if (v2) return v2;
+
+    // 概览图表（数据全部来自存储，不做虚构趋势）
+    if (method === 'GET' && p === '/api/overview') {
+      const ids = this.visibleProjects(ctx.p);
+      const projects = this.d.projects.filter((x) => ids.includes(x.id));
+      const progress = this.d.progress.filter((x) => ids.includes(x.projectId));
+      const budgets = this.d.budgets.filter((x) => ids.includes(x.projectId));
+      const materials = this.d.materials.filter((x) => ids.includes(x.projectId));
+      const changes = this.d.changes.filter((x) => ids.includes(x.projectId));
+      const moneyVisible = can(ctx.p.role, 'budgets', 'r');
+      const planVsActual = progress.map((x) => ({ label: x.node, actual: Number(x.percent) || 0, plan: planPercent(x, this.now()) }));
+      const budgetByCategory = budgets.map((x) => ({
+        label: x.category,
+        planned: moneyVisible ? Number(x.planned) || 0 : null,
+        actual: moneyVisible ? Number(x.actual) || 0 : null,
+      }));
+      const materialStatus = Object.entries(materials.reduce((acc, x) => { acc[x.status] = (acc[x.status] || 0) + 1; return acc; }, {}))
+        .map(([label, value]) => ({ label, value }));
+      const projectStates = Object.entries(projects.reduce((acc, x) => { acc[PROJECT_STATE_LABELS[x.status] || x.status] = (acc[PROJECT_STATE_LABELS[x.status] || x.status] || 0) + 1; return acc; }, {}))
+        .map(([label, value]) => ({ label, value }));
+      return ctx.ok({
+        kpi: {
+          projects: projects.length,
+          active: projects.filter((x) => x.status === 'ACTIVE').length,
+          budgetTotal: moneyVisible ? projects.reduce((a, b) => a + (Number(b.budgetTotal) || 0), 0) : null,
+          spent: moneyVisible ? projects.reduce((a, b) => a + (Number(b.spent) || 0), 0) : null,
+          materials: materials.length,
+          pendingChanges: changes.filter((x) => x.status === '待审批').length,
+          progressPercent: planVsActual.length ? Math.round(planVsActual.reduce((a, b) => a + b.actual, 0) / planVsActual.length) : 0,
+        },
+        planVsActual, budgetByCategory, materialStatus, projectStates,
+        changeImpact: changes.map((x) => ({ label: x.title, amount: moneyVisible ? Number(x.deltaAmount) || 0 : null, days: Number(x.deltaDays) || 0 })),
+        moneyVisible,
+      });
+    }
+
+    // 通用业务 CRUD
+    for (const [resource, def] of Object.entries(RESOURCES)) {
+      if (p === `/api/${resource}` && method === 'GET') {
+        const denied = this.requireAuth(ctx, resource, 'r');
+        if (denied) return denied;
+        const rows = this.scoped(resource, ctx.p, query);
+        const page = Math.max(1, Number(query.page) || 1);
+        const size = Math.min(200, Math.max(1, Number(query.size) || 50));
+        return ctx.ok({ items: rows.slice((page - 1) * size, page * size), total: rows.length, page, size }, { columns: def.fields });
+      }
+      if (p === `/api/${resource}` && method === 'POST') {
+        const denied = this.requireAuth(ctx, resource, 'w');
+        if (denied) return denied;
+        for (const f of def.required) if (!body[f] && body[f] !== 0) return ctx.fail(400, 'MISSING_FIELD', `缺少必填字段 ${f}`);
+        if (def.fields.includes('projectId') && ctx.p.role !== 'ADMIN' && !ctx.p.projectIds.includes(body.projectId)) {
+          return ctx.fail(403, 'PROJECT_OUT_OF_SCOPE', '只能操作自己参与的项目');
+        }
+        const row = { id: newId(def.prefix, this.d.counters), ...pick(body, def.fields), createdAt: this.now(), updatedAt: this.now() };
+        if (resource === 'messages') {
+          row.content = maskSensitive(row.content);
+          row.from = ctx.p.userId; row.fromName = ctx.p.name;
+        }
+        if (resource === 'changes' && !row.status) row.status = '待审批';
+        if (resource === 'projects' && !row.status) row.status = 'DRAFT';
+        if (resource === 'projects') row.budgetTotal = Number(row.budgetTotal) || 0, row.spent = Number(row.spent) || 0;
+        this.d[resource].push(row);
+        this.audit(`CREATE_${resource.toUpperCase()}`, ctx.p, row.id, `新增 ${def.required[0]}=${String(body[def.required[0]]).slice(0, 40)}`);
+        this.flush();
+        return ctx.ok({ item: shapeRecord(resource, row, ctx.p.role) }, { conflictType: null });
+      }
+      const one = p.match(new RegExp(`^/api/${resource}/([A-Za-z0-9_-]+)$`));
+      if (!one) continue;
+      const row = this.d[resource].find((x) => x.id === one[1]);
+      if (!row) return ctx.fail(404, 'NOT_FOUND', '记录不存在');
+      if (ctx.p.role !== 'ADMIN') {
+        const allowed = this.visibleProjects(ctx.p);
+        const inScope = resource === 'projects' ? allowed.includes(row.id)
+          : resource === 'customers' ? this.d.projects.some((x) => allowed.includes(x.id) && x.customerId === row.id)
+            : allowed.includes(row.projectId);
+        if (!inScope) return ctx.fail(403, 'PROJECT_OUT_OF_SCOPE', '无权访问该记录');
+      }
+      if (method === 'GET') {
+        const denied = this.requireAuth(ctx, resource, 'r');
+        if (denied) return denied;
+        return ctx.ok({ item: shapeRecord(resource, row, ctx.p.role) });
+      }
+      if (method === 'PUT') {
+        const denied = this.requireAuth(ctx, resource, 'w');
+        if (denied) return denied;
+        const patch = pick(body, def.fields);
+        Object.assign(row, patch, { updatedAt: this.now() });
+        if (resource === 'messages') row.content = maskSensitive(row.content);
+        this.audit(`UPDATE_${resource.toUpperCase()}`, ctx.p, row.id, `更新字段 ${Object.keys(patch).join(',') || '(空)'}`);
+        this.flush();
+        return ctx.ok({ item: shapeRecord(resource, row, ctx.p.role) });
+      }
+      if (method === 'DELETE') {
+        const denied = this.requireAuth(ctx, resource, 'd');
+        if (denied) return denied;
+        this.d[resource] = this.d[resource].filter((x) => x.id !== row.id);
+        this.audit(`DELETE_${resource.toUpperCase()}`, ctx.p, row.id, '删除记录');
+        this.flush();
+        return ctx.ok({ deleted: row.id });
+      }
+    }
+
+    // 项目状态机
+    hit = m(/^\/api\/projects\/([A-Za-z0-9_-]+)\/transition$/);
+    if (method === 'POST' && hit) {
+      if (ctx.p.role !== 'ADMIN') return ctx.fail(403, 'PERMISSION_DENIED', '仅管理员可推进项目状态');
+      const proj = this.d.projects.find((x) => x.id === hit[1]);
+      if (!proj) return ctx.fail(404, 'NOT_FOUND', '项目不存在');
+      const to = String(body.to || '').toUpperCase();
+      if (!PROJECT_STATES.includes(to)) return ctx.fail(400, 'INVALID_STATE', '目标状态不合法');
+      const allowed = PROJECT_TRANSITIONS[proj.status] || [];
+      if (!allowed.includes(to)) return ctx.fail(409, 'INVALID_TRANSITION', `不允许从 ${PROJECT_STATE_LABELS[proj.status]} 迁移到 ${PROJECT_STATE_LABELS[to]}`);
+      const from = proj.status;
+      proj.status = to; proj.updatedAt = this.now();
+      // T-05：封存计时以「组级 flowStates.completedAt」为准，不得依赖 v1 projects.status
+      // （90 组仅映射 2 个演示项目状态，据 status 触发会误封存）。此处仅在竣工时
+      // 对 legacyProjectId 演示映射补写组级计时；不改变 v1 状态机规则与返回结构。
+      if (to === 'COMPLETED') {
+        try {
+          for (const g of (this.d.groups || [])) {
+            if (!g.legacyProjectId || g.legacyProjectId !== proj.id) continue;
+            if (!Array.isArray(this.d.flowStates)) this.d.flowStates = [];
+            let st = this.d.flowStates.find((x) => x.projectId === g.code);
+            if (!st) {
+              st = { id: this.newV2Id('flw'), projectId: g.code, currentStage: 'WF_12_START_REPORT_READY', currentOrder: 12, percent: 100, ownerPriceConfirmed: null, quoteConfirmed: false, startReportId: null, completedAt: this.now(), createdAt: this.now(), updatedAt: this.now() };
+              this.d.flowStates.push(st);
+            } else st.completedAt = this.now();
+            // Q-17 / EP-86 兼容：同一处同步写回 groups.completedAt（按 g.code===projectId 定位）
+            // 扫描主体仍以 flowStates.completedAt 为首选，groups.completedAt 仅作 fallback
+            g.completedAt = this.now();
+          }
+        } catch { /* 组级计时补写失败不阻断 v1 状态迁移 */ }
+      }
+      this.audit('PROJECT_TRANSITION', ctx.p, proj.id, `${from} -> ${to}`);
+      this.flush();
+      return ctx.ok({ item: { ...proj, statusLabel: PROJECT_STATE_LABELS[to] } });
+    }
+
+    // 分享管理
+    if (p === '/api/shares' && method === 'GET') {
+      const rows = ctx.p.role === 'ADMIN' ? this.d.shares : this.d.shares.filter((x) => x.createdBy === ctx.p.userId);
+      return ctx.ok({ items: rows, total: rows.length });
+    }
+    if (p === '/api/shares' && method === 'POST') {
+      const proj = this.d.projects.find((x) => x.id === body.projectId);
+      if (!proj) return ctx.fail(404, 'NOT_FOUND', '项目不存在');
+      if (ctx.p.role !== 'ADMIN' && !ctx.p.projectIds.includes(proj.id)) return ctx.fail(403, 'PROJECT_OUT_OF_SCOPE', '无权分享该项目');
+      const scope = ['OVERVIEW', 'PROGRESS'].includes(body.scope) ? body.scope : 'OVERVIEW';
+      const hours = Math.min(24 * 30, Math.max(1, Number(body.expiresInHours) || 72));
+      const share = {
+        id: newId('shr', this.d.counters), token: newToken().slice(0, 22), projectId: proj.id,
+        scope, createdBy: ctx.p.userId, createdByName: ctx.p.name,
+        createdAt: this.now(), expiresAt: new Date(Date.now() + hours * 3600 * 1000).toISOString(), revoked: false,
+      };
+      this.d.shares.push(share);
+      this.audit('SHARE_CREATE', ctx.p, share.id, `生成只读分享 ${proj.code} / ${scope}`);
+      this.flush();
+      return ctx.ok({ share, url: `/#/share/${share.token}`, notice: '只读、限时有效，可直接转发；过期或吊销后立即失效' });
+    }
+    hit = m(/^\/api\/shares\/([A-Za-z0-9_-]+)$/);
+    if (method === 'DELETE' && hit) {
+      const s = this.d.shares.find((x) => x.id === hit[1]);
+      if (!s) return ctx.fail(404, 'NOT_FOUND', '分享不存在');
+      if (ctx.p.role !== 'ADMIN' && s.createdBy !== ctx.p.userId) return ctx.fail(403, 'PERMISSION_DENIED', '只能吊销自己创建的分享');
+      s.revoked = true; s.revokedAt = this.now();
+      this.audit('SHARE_REVOKE', ctx.p, s.id, '吊销只读分享');
+      this.flush();
+      return ctx.ok({ revoked: s.id });
+    }
+
+    // 管理员后台
+    if (p.startsWith('/api/admin/') && ctx.p.role !== 'ADMIN') return ctx.fail(403, 'ADMIN_ONLY', '仅管理员可使用后台功能');
+    if (p === '/api/admin/users' && method === 'GET') {
+      return ctx.ok({ items: this.d.users.map(publicUser), total: this.d.users.length, audit: this.d.audit.slice(-30).reverse() });
+    }
+    hit = m(/^\/api\/admin\/users\/([A-Za-z0-9_-]+)\/review$/);
+    if (method === 'POST' && hit) {
+      const u = this.d.users.find((x) => x.id === hit[1]);
+      if (!u) return ctx.fail(404, 'NOT_FOUND', '用户不存在');
+      const status = String(body.status || '').toUpperCase();
+      if (!['APPROVED', 'REJECTED'].includes(status)) return ctx.fail(400, 'INVALID_STATUS', '审核结果仅支持 APPROVED / REJECTED');
+      if (status === 'APPROVED' && Array.isArray(body.projectIds)) u.projectIds = body.projectIds.filter((x) => this.d.projects.some((p2) => p2.id === x));
+      u.status = status; u.reviewedAt = this.now(); u.reviewer = ctx.p.userId;
+      this.audit('USER_REVIEW', ctx.p, u.id, `审核 ${u.name} -> ${status}`);
+      this.flush();
+      return ctx.ok({ user: publicUser(u) });
+    }
+    hit = m(/^\/api\/admin\/users\/([A-Za-z0-9_-]+)\/suspend$/);
+    if (method === 'POST' && hit) {
+      const u = this.d.users.find((x) => x.id === hit[1]);
+      if (!u) return ctx.fail(404, 'NOT_FOUND', '用户不存在');
+      if (u.role === 'ADMIN') return ctx.fail(409, 'ADMIN_IMMUTABLE', '内置管理员不可停用');
+      u.status = body.suspended === false ? 'APPROVED' : 'SUSPENDED';
+      for (const [t, s] of Object.entries(this.d.sessions)) if (s.userId === u.id) delete this.d.sessions[t];
+      this.audit('USER_SUSPEND', ctx.p, u.id, `账号状态 -> ${u.status}，会话已回收`);
+      this.flush();
+      return ctx.ok({ user: publicUser(u) });
+    }
+    if (p === '/api/admin/audit' && method === 'GET') return ctx.ok({ items: this.d.audit.slice(-100).reverse(), total: this.d.audit.length });
+    if (p === '/api/admin/export' && method === 'GET') return ctx.ok({ snapshot: this.store.snapshot(), exportedAt: this.now() });
+    if (p === '/api/admin/import' && method === 'POST') {
+      const snap = body.snapshot;
+      if (!snap || !Array.isArray(snap.users) || !Array.isArray(snap.projects)) return ctx.fail(400, 'INVALID_SNAPSHOT', '导入数据缺少 users / projects 集合');
+      // __order 的剔除已在 CloudStore.replace() 内部统一处理（见 shared/cloud_store.js），
+      // 此处直接传原始快照即可，无需在调用方重复实现，避免多处维护。
+      this.store.replace(snap);
+      this.d = this.store.data;
+      // EP-83 / X-02：导入后必须重新合并 v2 集合并重建索引（不改变 v1 返回值）
+      this.rebuildV2();
+      this.audit('DATA_IMPORT', ctx.p, '-', `导入 ${snap.users.length} 用户 / ${snap.projects.length} 项目`);
+      this.flush();
+      return ctx.ok({ imported: true, users: this.d.users.length, projects: this.d.projects.length });
+    }
+    if (p === '/api/admin/reset' && method === 'POST') {
+      if (body.confirm !== 'RESET') return ctx.fail(400, 'CONFIRM_REQUIRED', '重置需携带 confirm=RESET，且会清空全部业务数据');
+      this.d = this.store.reset();
+      // EP-84 / X-02：重置后必须重新合并 v2 集合（90 组等须恢复）并重建索引
+      this.rebuildV2();
+      this.flush();
+      this.idempotency.clear();
+      return ctx.ok({ reset: true, users: this.d.users.length, projects: this.d.projects.length });
+    }
+    if (p === '/api/admin/audit-toggle' && method === 'POST') {
+      this.d.auditAvailable = body.available !== false;
+      this.flush();
+      return ctx.ok({ auditAvailable: this.d.auditAvailable });
+    }
+
+    // X-03 ④：末尾 routeFlow 委派（兜底；flow 端点已在 routeV2 前置匹配并 return）
+    const flowResult = routeFlow(this, ctx);
+    if (flowResult) return flowResult;
+
+    return ctx.fail(404, 'NOT_FOUND', `未匹配的接口 ${method} ${p}`);
+  }
+}
+
+function planPercent(node, nowIso) {
+  const start = Date.parse(node.planStart);
+  const end = Date.parse(node.planEnd);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return Number(node.percent) || 0;
+  const now = Date.parse(nowIso);
+  if (now <= start) return 0;
+  if (now >= end) return 100;
+  return Math.round(((now - start) / (end - start)) * 100);
+}

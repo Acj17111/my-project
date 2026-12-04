@@ -1,0 +1,907 @@
+/**
+ * shared/flow.js · v2 领域层
+ * 职责：12 子状态机(WF_01~WF_12) + 硬门禁 C1~C8、报价/合同/结算/计划/开工、
+ *       每日归档、竣工三个月封存顺序事务、可插拔 BackupAdapter。
+ *
+ * 硬约束：禁止 import ./engine.js（避免循环依赖）。所有数据经由 engine 参数传入，
+ *       本模块不持有引擎状态。仅从 ./auth.js 读取常量/纯函数（namespace 容错，
+ *       data-engineer 并行未收敛时用本地兜底，落盘后自动优先真实导出）。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as Auth from './auth.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+export const ARCHIVE_DIR = path.resolve(ROOT, 'archive');
+export const FILES_DIR = path.join(ARCHIVE_DIR, 'files');
+export const DAILY_DIR = path.join(ARCHIVE_DIR, 'daily');
+export const SEALED_DIR = path.join(ARCHIVE_DIR, 'sealed');
+export const BACKUPS_DIR = path.resolve(ROOT, 'backups');
+export const CLOUD_SIM_DIR = path.join(BACKUPS_DIR, 'cloud-sim');
+export const BACKUP_INDEX_FILE = path.join(BACKUPS_DIR, 'backup-index.jsonl');
+
+const mask = (t) => (typeof Auth.maskSensitive === 'function' ? Auth.maskSensitive(t) : String(t ?? ''));
+const labels = Auth.ROLE_LABELS || {
+  ADMIN: '平台管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理', SUPPLIER: '材料供应商', CONTRACTOR: '施工人员',
+};
+export const PROJECT_TRANSITIONS = Auth.PROJECT_TRANSITIONS || {
+  DRAFT: ['ACTIVE'], ACTIVE: ['COMPLETED'], COMPLETED: ['WARRANTY', 'ACTIVE'], WARRANTY: ['CLOSED'], CLOSED: [],
+};
+
+const safeName = (s) => String(s ?? '').replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 120);
+const ensureDir = (dir) => { fs.mkdirSync(dir, { recursive: true }); return dir; };
+
+// ---------------------------------------------------------------------------
+// 常量：优先消费 auth.js 的 v2 导出；未落盘时用按架构 §6.2 / §4.9 抄录的兜底
+// ---------------------------------------------------------------------------
+const FALLBACK_ARCHIVE_TYPES = [
+  'project_contract', 'material_contract', 'labor_agreement', 'drawings', 'documents',
+  'budget', 'settlement', 'warranty', 'acceptance',
+];
+const FALLBACK_ARCHIVE_LABELS = {
+  project_contract: '项目合同', material_contract: '材料合同', labor_agreement: '劳务协议',
+  drawings: '工程图纸', documents: '工程资料', budget: '工程预算', settlement: '工程结算',
+  warranty: '工程维保', acceptance: '竣工验收单',
+};
+// 54 格读矩阵（照抄架构 §6.2 / 需求纪要第 14 条 / D-03，禁止放宽）
+const FALLBACK_ARCHIVE_MATRIX = {
+  OWNER: ['project_contract', 'material_contract', 'labor_agreement', 'drawings', 'documents', 'budget', 'settlement', 'warranty'],
+  DESIGN: ['drawings', 'documents', 'budget'],
+  SUPERVISOR: ['drawings', 'documents', 'warranty'],
+  SUPPLIER: ['material_contract', 'drawings', 'documents', 'settlement'],
+  CONTRACTOR: ['labor_agreement', 'drawings', 'documents', 'settlement'],
+};
+// D-02 / T-13 写映射（写 ⊆ 读，acceptance 仅 ADMIN）
+const FALLBACK_WRITE_ROLES = {
+  project_contract: ['ADMIN', 'OWNER'], material_contract: ['ADMIN', 'OWNER', 'SUPPLIER'],
+  labor_agreement: ['ADMIN', 'OWNER', 'CONTRACTOR'], drawings: ['ADMIN', 'DESIGN'],
+  documents: ['ADMIN', 'DESIGN', 'SUPERVISOR'], budget: ['ADMIN', 'DESIGN'],
+  settlement: ['ADMIN', 'SUPPLIER', 'CONTRACTOR'], warranty: ['ADMIN', 'SUPERVISOR'],
+  acceptance: ['ADMIN'],
+};
+
+const FALLBACK_MAIN_STEPS = [
+  { key: 'S-01', label: '协商投入预算', actions: ['业主与设计协商投入预算'], ownerRoles: ['OWNER', 'DESIGN'], artifacts: ['budget 草稿'] },
+  { key: 'S-02', label: '调整并确认施工图纸', actions: ['调整并确认符合业主方案的施工图纸'], ownerRoles: ['DESIGN', 'OWNER'], artifacts: ['drawings 定稿'] },
+  { key: 'S-03', label: '录入施工信息与同步预算', actions: ['录入施工地址/楼层/位置/垂直运输信息，同步工程预算'], ownerRoles: ['DESIGN', 'OWNER'], artifacts: ['documents', 'budget'] },
+  { key: 'S-04', label: '生成预算表与业主总价确认', actions: ['审图、列清单、计算工程量、套单价、生成预算表', '业主总价确认'], ownerRoles: ['DESIGN', 'OWNER'], artifacts: ['budget 预算表', 'ownerPriceConfirmed'] },
+  { key: 'S-05', label: '定向发送工程量报价清单', actions: ['向指定材料供应、施工人员发送工程量报价清单'], ownerRoles: ['DESIGN', 'ADMIN'], artifacts: ['quotes'] },
+  { key: 'S-06', label: '议价、报价确定与合同签署', actions: ['回复业主、互相议价', '报价确定、合同协议签署'], ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'OWNER'], artifacts: ['contracts'] },
+  { key: 'S-07', label: '回传材料合同/劳务协议/工程结算', actions: ['回传材料合同、劳务协议和工程结算'], ownerRoles: ['SUPPLIER', 'CONTRACTOR'], artifacts: ['material_contract', 'labor_agreement', 'settlement'] },
+  { key: 'S-08', label: '编写施工计划表与施工方案', actions: ['依据施工图编写施工计划表、施工方案'], ownerRoles: ['CONTRACTOR', 'DESIGN'], artifacts: ['documents'] },
+  { key: 'S-09', label: '制定材料计划表', actions: ['按施工计划表核实材料工程量并制定材料计划表'], ownerRoles: ['CONTRACTOR', 'SUPPLIER'], artifacts: ['documents'] },
+  { key: 'S-10', label: '形成开工报告并启动工程', actions: ['形成项目开工报告后启动项目工程'], ownerRoles: ['CONTRACTOR', 'ADMIN'], artifacts: ['START_REPORT', 'DRAFT->ACTIVE'] },
+];
+const FALLBACK_SUB_STAGES = [
+  { key: 'WF_01_BUDGET_NEGOTIATION', order: 1, mainStep: 'S-01', guard: null, ownerRoles: ['OWNER', 'DESIGN', 'ADMIN'], requiredArtifacts: ['budget'] },
+  { key: 'WF_02_DRAWING_CONFIRMED', order: 2, mainStep: 'S-02', guard: null, ownerRoles: ['DESIGN', 'OWNER', 'ADMIN'], requiredArtifacts: ['drawings'] },
+  { key: 'WF_03_SITE_INFO_SYNCED', order: 3, mainStep: 'S-03', guard: null, ownerRoles: ['DESIGN', 'OWNER', 'ADMIN'], requiredArtifacts: ['documents', 'budget'] },
+  { key: 'WF_04_BUDGET_TABLE_READY', order: 4, mainStep: 'S-04a', guard: null, ownerRoles: ['DESIGN', 'ADMIN'], requiredArtifacts: ['budget'] },
+  { key: 'WF_05_OWNER_PRICE_CONFIRMED', order: 5, mainStep: 'S-04b', guard: 'C1', ownerRoles: ['OWNER', 'ADMIN'], requiredArtifacts: ['ownerPriceConfirmed'] },
+  { key: 'WF_06_QUOTE_SENT', order: 6, mainStep: 'S-05', guard: 'C1', ownerRoles: ['DESIGN', 'ADMIN'], requiredArtifacts: ['quotes'] },
+  { key: 'WF_07_NEGOTIATING', order: 7, mainStep: 'S-06a', guard: null, ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'OWNER', 'ADMIN'], requiredArtifacts: ['quotes'] },
+  { key: 'WF_08_CONTRACT_SIGNED', order: 8, mainStep: 'S-06b', guard: 'C4', ownerRoles: ['OWNER', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'], requiredArtifacts: ['contracts'] },
+  { key: 'WF_09_SETTLEMENT_RETURNED', order: 9, mainStep: 'S-07', guard: 'C5', ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'ADMIN'], requiredArtifacts: ['material_contract', 'labor_agreement', 'settlement'] },
+  { key: 'WF_10_PLAN_READY', order: 10, mainStep: 'S-08', guard: 'C6', ownerRoles: ['CONTRACTOR', 'DESIGN', 'ADMIN'], requiredArtifacts: ['documents'] },
+  { key: 'WF_11_MATERIAL_PLAN_READY', order: 11, mainStep: 'S-09', guard: 'C6', ownerRoles: ['CONTRACTOR', 'SUPPLIER', 'ADMIN'], requiredArtifacts: ['documents'] },
+  { key: 'WF_12_START_REPORT_READY', order: 12, mainStep: 'S-10', guard: 'C2', ownerRoles: ['CONTRACTOR', 'ADMIN'], requiredArtifacts: ['START_REPORT'] },
+];
+const FALLBACK_GUARDS = [
+  { key: 'C1', label: '未经业主总价确认(WF_05)不得发送工程量报价清单(S-05/WF_06)' },
+  { key: 'C2', label: '未形成项目开工报告(WF_12)不得启动工程 / DRAFT→ACTIVE' },
+  { key: 'C3', label: '报价清单收件人必须是本组 designatedMembers 中指定的供应/施工人员' },
+  { key: 'C4', label: '报价确定/合同协议签署(WF_08)未达成不得进入 S-07 回传结算' },
+  { key: 'C5', label: 'S-07 回传 3 类档案必须写入对应 RK 且可见性受 54 格约束' },
+  { key: 'C6', label: 'S-08/S-09 依赖 S-02 已确认施工图与 WF_10 施工计划表' },
+  { key: 'C7', label: '所有跨角色产出物传递必须走定向通道，不得广播' },
+  { key: 'C8', label: 'acceptance 竣工验收单相关动作仅 ADMIN 域' },
+];
+const FALLBACK_ROLE_ENTRIES = (Auth.ROLES || ['ADMIN', 'OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR'])
+  .map((key) => ({ key, label: labels[key] || key, entryRoute: `#/login?role=${key}`, registerAllowed: key !== 'ADMIN', description: `${labels[key] || key}工作台入口` }));
+
+const pickArray = (v, fb) => (Array.isArray(v) && v.length ? v : fb);
+export const ARCHIVE_TYPES = pickArray(Auth.ARCHIVE_TYPES, FALLBACK_ARCHIVE_TYPES);
+export const ARCHIVE_LABELS = (Auth.ARCHIVE_LABELS && typeof Auth.ARCHIVE_LABELS === 'object') ? Auth.ARCHIVE_LABELS : FALLBACK_ARCHIVE_LABELS;
+export const ARCHIVE_MATRIX = (Auth.ARCHIVE_MATRIX && typeof Auth.ARCHIVE_MATRIX === 'object') ? Auth.ARCHIVE_MATRIX : FALLBACK_ARCHIVE_MATRIX;
+export const ARCHIVE_WRITE_ROLES = (Auth.ARCHIVE_WRITE_ROLES && typeof Auth.ARCHIVE_WRITE_ROLES === 'object') ? Auth.ARCHIVE_WRITE_ROLES : FALLBACK_WRITE_ROLES;
+export const MAIN_STEPS = pickArray(Auth.FLOW_MAIN_STEPS, FALLBACK_MAIN_STEPS);
+export const SUB_STAGES = pickArray(Auth.FLOW_SUB_STAGES, FALLBACK_SUB_STAGES);
+export const GUARDS = pickArray(Auth.FLOW_GUARDS, FALLBACK_GUARDS);
+export const ROLE_ENTRIES = pickArray(Auth.ROLE_ENTRIES, FALLBACK_ROLE_ENTRIES);
+export const NOTIFICATION_TYPES = pickArray(Auth.NOTIFICATION_TYPES, ['MESSAGE', 'CALL', 'SUMMON', 'FLOW', 'ARCHIVE', 'SYSTEM']);
+export const ATTACHMENT_CATEGORIES = pickArray(Auth.ATTACHMENT_CATEGORIES, ['PHOTO', 'DOC', 'ARCHIVE', 'CHAT', 'DAILY']);
+export const PLAN_KINDS = pickArray(Auth.PLAN_KINDS, ['CONSTRUCTION_SCHEDULE', 'CONSTRUCTION_SCHEME', 'MATERIAL_PLAN', 'START_REPORT']);
+export const CONTRACT_TYPES = pickArray(Auth.CONTRACT_TYPES, ['project_contract', 'material_contract', 'labor_agreement', 'settlement']);
+export const BACKUP_PROVIDER = Auth.BACKUP_PROVIDER || 'local-sim';
+
+export function canArchive(role, type) {
+  if (typeof Auth.canArchive === 'function') return Auth.canArchive(role, type);
+  if (role === 'ADMIN') return ARCHIVE_TYPES.includes(type);
+  return (ARCHIVE_MATRIX[role] || []).includes(type);
+}
+export function visibleArchiveTypes(role) {
+  if (typeof Auth.visibleArchiveTypes === 'function') return Auth.visibleArchiveTypes(role);
+  return role === 'ADMIN' ? ARCHIVE_TYPES.slice() : (ARCHIVE_MATRIX[role] || []).slice();
+}
+export function canWriteArchive(role, type) {
+  if (typeof Auth.canWriteArchive === 'function') return Auth.canWriteArchive(role, type);
+  return canArchive(role, type) && (ARCHIVE_WRITE_ROLES[type] || []).includes(role);
+}
+export const archiveLabel = (type) => ARCHIVE_LABELS[type] || type;
+const stageByKey = (key) => SUB_STAGES.find((s) => s.key === key) || null;
+const stageByOrder = (n) => SUB_STAGES.find((s) => s.order === n) || null;
+
+// ---------------------------------------------------------------------------
+// BackupAdapter（A-06 / D-07）：本地真实落盘，绝不虚构已上云
+// ---------------------------------------------------------------------------
+class LocalBackupAdapter {
+  constructor() { this.name = 'local-sim'; this.configured = false; }
+
+  put(key, payload, meta = {}) {
+    const at = new Date().toISOString();
+    const rawKey = String(key || 'backup');
+    const day = at.slice(0, 10);
+    const fileName = safeName(rawKey).replace(/\.json$/i, '') + '.json';
+    const fileKey = `${day}/${fileName}`;
+    const result = { provider: 'local-sim', configured: false, key: rawKey, at, ok: false, uploadedToCloud: false };
+    try {
+      ensureDir(path.join(CLOUD_SIM_DIR, day));
+      const target = path.join(CLOUD_SIM_DIR, day, fileName);
+      const body = JSON.stringify({ key: rawKey, at, provider: 'local-sim', uploadedToCloud: false, meta, payload }, null, 2);
+      fs.writeFileSync(target, body, 'utf8');
+      // 二次校验：真实落盘且可回读
+      const check = JSON.parse(fs.readFileSync(target, 'utf8'));
+      if (!check || check.key !== rawKey) throw new Error('backup readback mismatch');
+      ensureDir(BACKUPS_DIR);
+      fs.appendFileSync(BACKUP_INDEX_FILE, JSON.stringify({
+        at, provider: 'local-sim', key: fileKey, ok: true, uploadedToCloud: false,
+        trigger: meta.trigger || 'UNKNOWN', payloadBytes: Buffer.byteLength(body, 'utf8'),
+      }) + '\n', 'utf8');
+      result.ok = true;
+      result.fileKey = fileKey;
+      result.bytes = Buffer.byteLength(body, 'utf8');
+    } catch (e) {
+      // 备份失败不阻断主写入；写失败留痕
+      try {
+        ensureDir(BACKUPS_DIR);
+        fs.appendFileSync(BACKUP_INDEX_FILE, JSON.stringify({
+          at, provider: 'local-sim', key: fileKey, ok: false, uploadedToCloud: false,
+          trigger: meta.trigger || 'UNKNOWN', error: String(e && e.message || e),
+        }) + '\n', 'utf8');
+      } catch { /* ignore */ }
+      result.ok = false;
+      result.error = String(e && e.message || e);
+    }
+    return result;
+  }
+}
+
+let _adapter = null;
+export function getBackupAdapter() {
+  if (!_adapter) _adapter = new LocalBackupAdapter();
+  return _adapter;
+}
+export const BACKUP_CONFIG_KEYS = ['BACKUP_ADAPTER', 'BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_ENDPOINT'];
+export function backupStatus(d) {
+  const jobs = (d && Array.isArray(d.backupJobs)) ? d.backupJobs : [];
+  const last = jobs.length ? jobs[jobs.length - 1] : null;
+  return {
+    provider: 'local-sim', configured: false, uploadedToCloud: false,
+    lastBackupAt: last ? last.at : null, lastKey: last ? last.key : null,
+    pendingCount: jobs.filter((j) => j && j.ok === false).length,
+    totalJobs: jobs.length,
+    note: '未配置真实对象存储凭证，本期未真实上云；本地归档目录已真实落盘',
+    configKeys: BACKUP_CONFIG_KEYS,
+    config: {
+      BACKUP_ADAPTER: process.env.BACKUP_ADAPTER || 'local-sim',
+      BACKUP_BUCKET: process.env.BACKUP_BUCKET || '', BACKUP_REGION: process.env.BACKUP_REGION || '',
+      BACKUP_ENDPOINT: process.env.BACKUP_ENDPOINT || '',
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 每日归档（F-13 / AC-07）：按 projectId + date 分类，真实落盘 + 备份留痕
+// ---------------------------------------------------------------------------
+export function recordDaily(engine, ctx, spec = {}) {
+  const d = engine.d;
+  const projectId = String(spec.projectId || '');
+  if (!projectId) return { archive: null, backup: null, skipped: 'NO_PROJECT' };
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(spec.date || '')) ? String(spec.date) : String(engine.now()).slice(0, 10);
+  const texts = Array.isArray(spec.texts) ? spec.texts.map((t) => ({
+    content: mask(typeof t === 'string' ? t : (t && t.content) || ''), at: (t && t.at) || engine.now(),
+  })) : [];
+  const photoFileIds = Array.isArray(spec.photoFileIds) ? spec.photoFileIds.map(String) : [];
+  if (!texts.length && !photoFileIds.length && !spec.note) return { archive: null, backup: null, skipped: 'EMPTY' };
+
+  const key = `${projectId}|${date}`;
+  let day = (d.dailyArchives || []).find((x) => x.projectId === projectId && x.date === date);
+  const isNew = !day;
+  if (isNew) {
+    day = {
+      id: engine.newV2Id('day'), projectId, date,
+      texts: [], photoFileIds: [], textCount: 0, photoCount: 0,
+      diskKey: `${safeName(projectId)}/${date}`, backupRef: null, createdAt: engine.now(), traceId: ctx.traceId,
+    };
+    if (!Array.isArray(d.dailyArchives)) d.dailyArchives = [];
+    d.dailyArchives.push(day);
+  }
+  // 幂等合并：同日多次写入追加，不重复计数
+  const seenP = new Set(day.photoFileIds.map(String));
+  for (const t of texts) day.texts.push(t);
+  for (const f of photoFileIds) if (!seenP.has(f)) { day.photoFileIds.push(f); seenP.add(f); }
+  day.textCount = day.texts.length; day.photoCount = day.photoFileIds.length; day.updatedAt = engine.now();
+
+  // 真实落盘：archive/daily/<projectId>/<yyyy-mm-dd>/
+  const photos = day.photoFileIds.map((fid) => {
+    const att = (d.attachments || []).find((a) => a.id === fid);
+    return att ? { fileId: fid, fileName: att.fileName, mime: att.mime, size: att.size, diskKey: att.diskKey, category: att.category } : { fileId: fid };
+  });
+  let diskOk = false;
+  try {
+    const dir = ensureDir(path.join(DAILY_DIR, safeName(projectId), date));
+    fs.writeFileSync(path.join(dir, 'texts.json'), JSON.stringify(day.texts, null, 2), 'utf8');
+    fs.writeFileSync(path.join(dir, 'photos.json'), JSON.stringify(photos, null, 2), 'utf8');
+    fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({
+      id: day.id, projectId, date, textCount: day.textCount, photoCount: day.photoCount,
+      note: mask(spec.note || ''), generatedAt: engine.now(), provider: 'local-sim', uploadedToCloud: false,
+    }, null, 2), 'utf8');
+    diskOk = true;
+  } catch (e) {
+    day.diskWriteError = String(e && e.message || e);
+  }
+
+  // 备份适配层调用（失败不阻断主写入）+ backupJobs 留痕
+  const backup = getBackupAdapter().put(`${date}/${projectId}/${day.id}.json`, {
+    projectId, date, textCount: day.textCount, photoCount: day.photoCount, texts: day.texts, photos,
+  }, { trigger: spec.trigger || 'DAILY', projectId, date });
+  day.backupRef = backup.key; day.backupOk = backup.ok; day.diskOk = diskOk;
+  if (!Array.isArray(d.backupJobs)) d.backupJobs = [];
+  d.backupJobs.push({
+    id: engine.newV2Id('bkp'), at: backup.at, provider: 'local-sim', key: backup.key,
+    ok: backup.ok, trigger: spec.trigger || 'DAILY', payloadBytes: backup.bytes || 0, traceId: ctx.traceId,
+  });
+  if (typeof engine.audit === 'function') {
+    engine.audit('DAILY_ARCHIVE', ctx.p || null, projectId,
+      `${date} 文字${texts.length}/照片${photoFileIds.length} 落盘${diskOk ? '成功' : '失败'} 备份${backup.ok ? '成功' : '失败'}`);
+  }
+  engine.flush();
+  return {
+    archive: { id: day.id, projectId, date, textCount: day.textCount, photoCount: day.photoCount, diskOk, backupOk: backup.ok },
+    backup: { provider: 'local-sim', uploadedToCloud: false, key: backup.key, at: backup.at, ok: backup.ok },
+    created: isNew,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 封存（A7 / D-07 / AC-08 / T-05）：组级 flowStates.completedAt 计时；顺序事务
+// ---------------------------------------------------------------------------
+export function monthsAfter(iso, months = 3) {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return null;
+  const dt = new Date(t); dt.setMonth(dt.getMonth() + months);
+  return dt.toISOString();
+}
+export function getCompletedAt(engine, projectId) {
+  const d = engine.d;
+  // D-10：groups.completedAt 为组级计时唯一真值源（EP-86 双写主落点）
+  const g = (d.groups || []).find((x) => x.code === projectId || x.id === projectId || x.projectId === projectId);
+  if (g && g.completedAt) return g.completedAt;
+  // fallback：flowStates.completedAt / projectCompletedAt（兼容落点，仅在组无 completedAt 时生效）
+  const st = (d.flowStates || []).find((x) => x.projectId === projectId);
+  if (st && (st.completedAt || st.projectCompletedAt)) return st.completedAt || st.projectCompletedAt;
+  // 兼容：groups.legacyProjectId 对应的 v1 project 上若显式带 completedAt 字段（不读 status）
+  if (g && g.legacyProjectId) {
+    const pr = (d.projects || []).find((x) => x.id === g.legacyProjectId);
+    if (pr && pr.completedAt) return pr.completedAt;
+  }
+  return null;
+}
+export function sealEligibility(engine, projectId, nowIso) {
+  const now = nowIso || engine.now();
+  const sealed = (engine.d.sealedPackages || []).some((s) => s.projectId === projectId);
+  if (sealed) return { eligible: false, reason: 'SEAL_ALREADY_DONE', completedAt: null, eligibleAt: null };
+  const completedAt = getCompletedAt(engine, projectId);
+  if (!completedAt) return { eligible: false, reason: 'NO_COMPLETED_AT', completedAt: null, eligibleAt: null };
+  const eligibleAt = monthsAfter(completedAt, 3);
+  return { eligible: !!eligibleAt && Date.parse(now) >= Date.parse(eligibleAt), reason: eligibleAt && Date.parse(now) < Date.parse(eligibleAt) ? 'NOT_YET_3_MONTHS' : 'ELIGIBLE', completedAt, eligibleAt };
+}
+export function scanSealCandidates(d, now) {
+  const nowIso = typeof now === 'string' ? now : (now instanceof Date ? now.toISOString() : new Date().toISOString());
+  const sealed = new Set((Array.isArray(d.sealedPackages) ? d.sealedPackages : []).map((s) => s.projectId));
+  // D-10：扫描主体为 90 条 groups（N-02）；g.completedAt 为主判据（唯一真值源）
+  const stateAt = new Map();
+  for (const s of (Array.isArray(d.flowStates) ? d.flowStates : [])) {
+    if (s && s.projectId) stateAt.set(String(s.projectId), s.completedAt || s.projectCompletedAt || null);
+  }
+  const out = [];
+  for (const g of (Array.isArray(d.groups) ? d.groups : [])) {
+    if (!g) continue;
+    const pid = String(g.code || g.projectId || g.id || '');
+    if (!pid || sealed.has(pid)) continue;
+    // 主判据 groups.completedAt；flowStates.completedAt 仅在组无 completedAt 时 fallback（D-10）
+    const at = g.completedAt || stateAt.get(pid) || null;
+    if (!at) continue;
+    const e = monthsAfter(at, 3);
+    if (e && Date.parse(nowIso) >= Date.parse(e)) out.push(pid);
+  }
+  // 去重、稳定排序
+  return [...new Set(out)].sort();
+}
+
+const SEAL_COLLECTIONS = [
+  'archives', 'attachments', 'dailyArchives', 'directMessages', 'notifications', 'calls',
+  'serviceChats', 'quotes', 'contracts', 'plans', 'flowSteps',
+];
+function buildManifest(engine, projectId) {
+  const d = engine.d;
+  const of = (name) => (Array.isArray(d[name]) ? d[name].filter((x) => x && (x.projectId === projectId || x.projectCode === projectId)) : []);
+  const archives = of('archives');
+  const typeCounts = {};
+  for (const t of ARCHIVE_TYPES) typeCounts[t] = archives.filter((a) => a.type === t).length;
+  return {
+    schema: 'SEALED_PACKAGE_V1', projectId, generatedAt: engine.now(), appendOnly: true,
+    provider: 'local-sim', uploadedToCloud: false,
+    types: ARCHIVE_TYPES.slice(), typeCounts,
+    itemCount: SEAL_COLLECTIONS.reduce((n, c) => n + of(c).length, 0),
+    collections: Object.fromEntries(SEAL_COLLECTIONS.map((c) => [c, of(c)])),
+    flowStates: of('flowStates'),
+    sealedIndexHint: '本包仅可由 /api/archive/index 与审计端点检索；普通业务端点不可读',
+  };
+}
+function writeSealedPackage(engine, projectId, sealId, manifest) {
+  const dir = ensureDir(path.join(SEALED_DIR, safeName(projectId), safeName(sealId)));
+  const manifestPath = path.join(dir, 'manifest.json');
+  const body = JSON.stringify({ ...manifest, sealId }, null, 2);
+  fs.writeFileSync(manifestPath, body, 'utf8');
+  // 校验成功（回读 + 可解析 + 关键字段一致）后才允许继续清空
+  const raw = fs.readFileSync(manifestPath, 'utf8');
+  const check = JSON.parse(raw);
+  if (!check || check.projectId !== projectId || check.sealId !== sealId || !Number.isFinite(check.itemCount)) {
+    throw Object.assign(new Error('封存包回读校验失败'), { code: 'SEAL_WRITE_FAILED' });
+  }
+  return { manifestKey: `${safeName(projectId)}/${safeName(sealId)}/manifest.json`, packageBytes: Buffer.byteLength(raw, 'utf8') };
+}
+function clearProjectCollections(d, projectId) {
+  const cleared = {};
+  for (const c of SEAL_COLLECTIONS) {
+    if (!Array.isArray(d[c])) continue;
+    const before = d[c].length;
+    d[c] = d[c].filter((x) => !(x && (x.projectId === projectId || x.projectCode === projectId)));
+    cleared[c] = before - d[c].length;
+  }
+  return cleared;
+}
+
+/**
+ * 封存顺序事务（严格）：
+ *  ① 资格 + 二次确认  ② 写 append-only 封存包并回读校验  ③ engine.flush()
+ *  ④ 写审计（失败即 422，且绝不执行清空）⑤ 再 flush  ⑥ 清空原业务资料集合
+ *  ⑦ 写封存索引 + flush  ⑧ 备份适配层调用
+ * 任一步异常立即中止且不清空原资料。
+ */
+export function sealProject(engine, ctx, projectId, opts = {}) {
+  const p = ctx.p;
+  if (!p || p.role !== 'ADMIN') return ctx.fail(403, 'ADMIN_ONLY', '仅管理员可执行封存作业');
+  if (opts.confirm !== 'SEAL') return ctx.fail(400, 'CONFIRM_REQUIRED', '封存需携带 confirm=SEAL 二次确认');
+  const eligible = sealEligibility(engine, projectId, engine.now());
+  if (eligible.reason === 'SEAL_ALREADY_DONE') return ctx.fail(409, 'SEAL_ALREADY_DONE', '该项目已封存');
+  if (!eligible.eligible) return ctx.fail(409, 'SEAL_NOT_ELIGIBLE', `不满足封存资格：${eligible.reason}`);
+
+  const d = engine.d;
+  if (!Array.isArray(d.sealedPackages)) d.sealedPackages = [];
+  const sealId = engine.newV2Id('seal');
+  const manifest = buildManifest(engine, projectId);
+
+  // ② 先写封存包（append-only）并回读校验；失败直接返回，绝不触碰原资料
+  let pkg;
+  try {
+    pkg = writeSealedPackage(engine, projectId, sealId, manifest);
+  } catch (e) {
+    return ctx.fail(500, 'SEAL_WRITE_FAILED', `封存包写入/校验失败，原资料未被清空：${e && e.message ? e.message : '未知错误'}`);
+  }
+  // ③ 落包后先持久化一次
+  engine.flush();
+
+  // ④ 写审计（auditAvailable===false 时抛 AUDIT_WRITE_FAILED → 上层 422，清空不执行）
+  let auditId = null;
+  try {
+    engine.audit('ARCHIVE_SEAL', p, projectId, `封存包已生成 ${sealId} / ${pkg.packageBytes} 字节`);
+    auditId = (d.audit && d.audit.length) ? d.audit[d.audit.length - 1].id : null;
+  } catch (e) {
+    return ctx.fail(422, 'AUDIT_WRITE_FAILED', '审计写入失败（fail-closed），封存中止，原资料未被清空');
+  }
+  // ⑤ 审计成功后再 flush
+  engine.flush();
+
+  // ⑥ 清空该项目原业务资料集合（保留 groups / flowStates / audit / sealedPackages）
+  const cleared = clearProjectCollections(d, projectId);
+  // ⑦ 写封存索引 + flush
+  const seal = {
+    id: sealId, projectId, projectCode: projectId, sealedAt: engine.now(),
+    completedAt: eligible.completedAt, eligibleAt: eligible.eligibleAt,
+    manifestKey: pkg.manifestKey, packageBytes: pkg.packageBytes,
+    itemCount: manifest.itemCount, types: ARCHIVE_TYPES.slice(), typeCounts: manifest.typeCounts,
+    backupRef: null, auditTrail: [auditId].filter(Boolean), clearedCounts: cleared, traceId: ctx.traceId,
+  };
+  d.sealedPackages.push(seal);
+  // EP-86 组级封存状态回写：groups 为 v2 键，不属于 L0 冻结 12 键；
+  // 与封存索引同一次 flush 持久化，供 EP-13/14 下发 sealedAt / sealedPackageId
+  const grp = (d.groups || []).find((x) => x.code === projectId || x.id === projectId);
+  if (grp) {
+    grp.sealedAt = seal.sealedAt;
+    grp.sealedPackageId = sealId;
+    grp.groupStatus = grp.groupStatus || 'CLOSED';
+  }
+  engine.flush();
+  // ⑧ 备份适配层（失败不阻断，仅留痕）
+  const backup = getBackupAdapter().put(`${projectId}/${sealId}/manifest.json`, {
+    sealId, projectId, manifestKey: pkg.manifestKey, itemCount: manifest.itemCount, types: seal.types,
+  }, { trigger: 'SEAL', projectId });
+  seal.backupRef = backup.key; seal.backupOk = backup.ok;
+  if (!Array.isArray(d.backupJobs)) d.backupJobs = [];
+  d.backupJobs.push({ id: engine.newV2Id('bkp'), at: backup.at, provider: 'local-sim', key: backup.key, ok: backup.ok, trigger: 'SEAL', payloadBytes: backup.bytes || 0, traceId: ctx.traceId });
+  engine.flush();
+  if (typeof engine.buildRuntimeIndex === 'function') engine.buildRuntimeIndex();
+
+  return ctx.ok({
+    seal: { id: sealId, projectId, sealedAt: seal.sealedAt, manifestKey: pkg.manifestKey, packageBytes: pkg.packageBytes, itemCount: manifest.itemCount, types: seal.types },
+    backup: { provider: 'local-sim', uploadedToCloud: false, key: backup.key, at: backup.at, ok: backup.ok },
+    cleared, auditId,
+    notice: '封存包 append-only；普通业务端点已不可读取原资料；未真实上云',
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 流程状态机（WF_01~WF_12 / C1~C8 / EP-42~57）
+// ---------------------------------------------------------------------------
+const pageOf = (query, rows, defSize = 20, maxSize = 100) => {
+  const page = Math.max(1, Number(query.page) || 1);
+  const size = Math.min(maxSize, Math.max(1, Number(query.size) || defSize));
+  return { items: rows.slice((page - 1) * size, page * size), total: rows.length, page, size };
+};
+const flowAuth = (engine, ctx, projectId, extra = {}) => {
+  const a = engine.authorizeV2(ctx, { projectId, needDesignatedMember: false, allowSealed: false, ...extra });
+  if (a) return a;
+  if (ctx.p.role !== 'ADMIN' && !engine.isDesignated(projectId, ctx.p.userId)) {
+    return ctx.fail(403, 'NOT_GROUP_MEMBER', '非本项目组指定成员');
+  }
+  return null;
+};
+const getState = (engine, projectId) => (engine.d.flowStates || []).find((x) => x.projectId === projectId) || null;
+function ensureState(engine, projectId) {
+  let st = getState(engine, projectId);
+  if (!st) {
+    st = {
+      id: engine.newV2Id('flw'), projectId, currentStage: SUB_STAGES[0].key, currentOrder: 1, percent: 0,
+      ownerPriceConfirmed: null, quoteConfirmed: false, startReportId: null, completedAt: null,
+      createdAt: engine.now(), updatedAt: engine.now(),
+    };
+    if (!Array.isArray(engine.d.flowStates)) engine.d.flowStates = [];
+    engine.d.flowStates.push(st);
+  }
+  return st;
+}
+const stepsOf = (engine, projectId) => (engine.d.flowSteps || []).filter((x) => x.projectId === projectId);
+const stepDone = (engine, projectId, stageKey) => stepsOf(engine, projectId).some((s) => s.stageKey === stageKey && s.status === 'DONE');
+
+function guardCheck(engine, projectId, stageKey) {
+  const st = getState(engine, projectId);
+  const priceConfirmed = !!(st && st.ownerPriceConfirmed && st.ownerPriceConfirmed.by)
+    || (engine.d.quotes || []).some((q) => q.projectId === projectId && (q.status === 'FINALIZED' || q.ownerPriceConfirmed));
+  const hasStartReport = (engine.d.plans || []).some((pl) => pl.projectId === projectId && pl.kind === 'START_REPORT');
+  const signedContracts = (engine.d.contracts || []).some((c) => c.projectId === projectId && c.status === 'SIGNED');
+  const map = {
+    // C1：未经业主总价确认不得发报价清单（WF_06）
+    WF_05_OWNER_PRICE_CONFIRMED: { guard: 'C1', ok: true },
+    WF_06_QUOTE_SENT: { guard: 'C1', ok: priceConfirmed, msg: 'C1 未满足：业主总价确认（WF_05）未完成，不得发送工程量报价清单' },
+    WF_08_CONTRACT_SIGNED: { guard: 'C4', ok: signedContracts || priceConfirmed, msg: 'C4 未满足：报价确定/合同签署未完成' },
+    WF_09_SETTLEMENT_RETURNED: { guard: 'C4', ok: signedContracts || stepDone(engine, projectId, 'WF_08_CONTRACT_SIGNED'), msg: 'C4 未满足：合同协议签署（WF_08）未完成，不得回传结算' },
+    WF_10_PLAN_READY: { guard: 'C6', ok: stepDone(engine, projectId, 'WF_02_DRAWING_CONFIRMED'), msg: 'C6 未满足：依赖 S-02 已确认施工图（WF_02）' },
+    WF_11_MATERIAL_PLAN_READY: { guard: 'C6', ok: stepDone(engine, projectId, 'WF_10_PLAN_READY'), msg: 'C6 未满足：依赖 WF_10 施工计划表' },
+    WF_12_START_REPORT_READY: { guard: 'C2', ok: hasStartReport, msg: 'C2 未满足：未形成项目开工报告（START_REPORT）' },
+  };
+  return map[stageKey] || { guard: null, ok: true, msg: '' };
+}
+
+function stagesPayload() {
+  return {
+    mainSteps: MAIN_STEPS, totalMain: MAIN_STEPS.length,
+    subStages: SUB_STAGES.map((s) => ({ ...s, requiredArtifacts: s.requiredArtifacts || [] })), totalSub: SUB_STAGES.length,
+    guards: GUARDS.map((g) => (typeof g === 'string' ? g : g.key)),
+    guardsDetail: GUARDS,
+  };
+}
+
+function flowStateView(engine, projectId) {
+  const st = getState(engine, projectId);
+  const steps = stepsOf(engine, projectId).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+  const currentOrder = st ? st.currentOrder : 1;
+  const currentStage = st ? st.currentStage : SUB_STAGES[0].key;
+  const next = stageByOrder(currentOrder + 1);
+  const g = next ? guardCheck(engine, projectId, next.key) : { ok: false };
+  return {
+    projectId, currentStage, currentOrder,
+    steps: steps.map((s) => ({ stageKey: s.stageKey, status: s.status, startedAt: s.startedAt, completedAt: s.completedAt, by: s.by, artifacts: s.artifacts || [], guardsChecked: s.guardsChecked || [] })),
+    percent: st ? st.percent : Math.round((steps.filter((s) => s.status === 'DONE').length / SUB_STAGES.length) * 100),
+    canAdvance: !!next && g.ok, nextStage: next ? next.key : null,
+    guardsPassed: g.ok, ownerPriceConfirmed: st ? st.ownerPriceConfirmed : null,
+    quoteConfirmed: st ? !!st.quoteConfirmed : false, startReportId: st ? st.startReportId : null,
+    completedAt: st ? st.completedAt : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// routeFlow(engine, ctx)：返回 ctx.ok/ctx.fail 结果或 null 表示未匹配
+// ---------------------------------------------------------------------------
+export function routeFlow(engine, ctx) {
+  const { method, path: p, body, query } = ctx;
+  const d = engine.d;
+  const m = (re) => p.match(re);
+  const ok = (data, extra) => ctx.ok(data, extra);
+  const fail = (status, code, msg) => ctx.fail(status, code, msg);
+
+  // EP-42 流程阶段定义（公开或登录）
+  if (method === 'GET' && p === '/api/flow/stages') return ok(stagesPayload());
+
+  // 固定路径优先，避免被 /api/flow/{projectId} 正则吞掉
+  // ---------------- EP-57 启动工程（A-07） ----------------
+  if (method === 'POST' && p === '/api/flow/start') {
+    const projectId = String(body.projectId || '');
+    if (!projectId) return fail(400, 'MISSING_FIELD', '缺少 projectId');
+    const a = flowAuth(engine, ctx, projectId);
+    if (a) return a;
+    if (body.confirm !== 'START') return fail(400, 'CONFIRM_REQUIRED', '启动工程需携带 confirm=START');
+    const plans = (d.plans || []).filter((pl) => pl.projectId === projectId && pl.kind === 'START_REPORT');
+    const report = body.startReportId ? plans.find((x) => x.id === body.startReportId) : plans[plans.length - 1];
+    // C2：未形成开工报告不得启动
+    if (!report) return fail(409, 'FLOW_STAGE_NOT_READY', 'C2 未满足：未形成项目开工报告，不得启动工程');
+    const st = ensureState(engine, projectId);
+    st.startReportId = report.id; st.updatedAt = engine.now();
+    let transitioned = false, projectStatus = null, transitionNote = '';
+    if (ctx.p.role === 'ADMIN') {
+      // 复用 v1 transition 校验逻辑，不新写状态机；仅对 legacyProjectId 演示映射生效
+      const g = (d.groups || []).find((x) => x.code === projectId || x.id === projectId);
+      const legacy = g && g.legacyProjectId;
+      const proj = legacy ? (d.projects || []).find((x) => x.id === legacy) : null;
+      if (!proj) {
+        transitionNote = '该项目组未关联 v1 演示项目，主状态推进待管理员在 v1 状态机执行';
+      } else if (proj.status === 'DRAFT' && (PROJECT_TRANSITIONS[proj.status] || []).includes('ACTIVE')) {
+        const from = proj.status;
+        proj.status = 'ACTIVE'; proj.updatedAt = engine.now();
+        engine.audit('PROJECT_TRANSITION', ctx.p, proj.id, `${from} -> ACTIVE（flow/start 复用 v1 校验）`);
+        transitioned = true; projectStatus = 'ACTIVE';
+      } else {
+        projectStatus = proj.status;
+        transitionNote = `当前主状态 ${proj.status} 不允许 DRAFT→ACTIVE 迁移`;
+      }
+    } else {
+      transitionNote = '非管理员只生成开工报告与待推进申请，不推进项目主状态（仅管理员可推进）';
+    }
+    engine.audit('FLOW_STEP_ADVANCE', ctx.p, projectId, `flow/start 开工报告 ${report.id}${transitioned ? ' 并推进 DRAFT→ACTIVE' : ''}`);
+    engine.flush();
+    return ok({
+      startReport: { id: report.id, title: report.title, createdBy: report.createdBy, createdAt: report.createdAt },
+      projectStatus, transitioned, transitionPending: !transitioned,
+      notice: transitionNote || '工程已启动',
+    });
+  }
+
+  // ---------------- EP-45/46 报价清单 ----------------
+  if (p === '/api/flow/quotes' && method === 'GET') {
+    const projectId = String(query.projectId || '');
+    if (!projectId) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 上下文');
+    const a = flowAuth(engine, ctx, projectId);
+    if (a) return a;
+    let rows = (d.quotes || []).filter((q) => q.projectId === projectId);
+    // 仅发送方 / 被指定收件方 / ADMIN / OWNER 可见（定向隔离）
+    rows = rows.filter((q) => ctx.p.role === 'ADMIN' || ctx.p.role === 'OWNER' || q.from === ctx.p.userId
+      || (Array.isArray(q.toUserIds) && q.toUserIds.includes(ctx.p.userId)));
+    if (query.status) rows = rows.filter((q) => q.status === query.status);
+    if (query.toUserId) rows = rows.filter((q) => Array.isArray(q.toUserIds) && q.toUserIds.includes(String(query.toUserId)));
+    return ok({ ...pageOf(query, rows), allowedTypes: visibleArchiveTypes(ctx.p.role) });
+  }
+  if (p === '/api/flow/quotes' && method === 'POST') {
+    const projectId = String(body.projectId || '');
+    let toUserIds = Array.isArray(body.toUserIds) ? body.toUserIds.map(String) : [];
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (!projectId || !toUserIds.length || !items.length) return fail(400, 'MISSING_FIELD', '缺少 projectId / toUserIds / items');
+    if (!['DESIGN', 'ADMIN'].includes(ctx.p.role)) return fail(403, 'FLOW_STEP_FORBIDDEN', '报价清单仅设计或管理员可发送');
+    const a = engine.authorizeV2(ctx, { projectId, needDesignatedMember: false, allowSealed: false });
+    if (a) return a;
+    // 兼容两种收件人标识：内部 userId（gacct-mat-001，EP-16 返回）与登录名（mat001，前端/QA 常传）。
+    // 统一解析为 designatedMembers 中的 userId，不改变 C3「本组指定成员」判定语义，保证 S-05 不断链。
+    toUserIds = [...new Set(toUserIds.map((v) => {
+      if (engine.isDesignated(projectId, v)) return v;
+      const acc = (d.groupAccounts || []).find((x) => x.username === v);
+      return acc && engine.isDesignated(projectId, acc.id) ? acc.id : v;
+    }))];
+    // C3：每个收件人必须是本组指定成员（且不得是自己）
+    for (const to of toUserIds) {
+      if (to === ctx.p.userId) return fail(400, 'SELF_MESSAGE_FORBIDDEN', '收件人不能是自己');
+      if (!engine.isDesignated(projectId, to)) return fail(403, 'NOT_GROUP_MEMBER', 'C3 未满足：收件人非本项目组指定成员');
+    }
+    // C1：业主总价确认未达成不得发送报价清单
+    const g1 = guardCheck(engine, projectId, 'WF_06_QUOTE_SENT');
+    if (!g1.ok) {
+      engine.audit('FLOW_GUARD_REJECT', ctx.p, projectId, 'C1 拒绝发送报价清单：业主总价确认未完成');
+      engine.flush();
+      return fail(409, 'FLOW_STAGE_NOT_READY', g1.msg);
+    }
+    // C7：定向通道，不广播
+    const st = ensureState(engine, projectId);
+    const quote = {
+      id: engine.newV2Id('quo'), projectId, from: ctx.p.userId, fromName: ctx.p.name,
+      toUserIds, items: items.map((it) => ({
+        name: String(it.name || ''), spec: String(it.spec || ''), unit: String(it.unit || ''),
+        qty: Number(it.qty) || 0, unitPrice: it.unitPrice === undefined ? null : it.unitPrice, note: mask(it.note || ''),
+      })),
+      note: mask(body.note || ''), status: 'SENT', round: 1, createdAt: engine.now(), traceId: ctx.traceId,
+    };
+    if (!Array.isArray(d.quotes)) d.quotes = [];
+    d.quotes.push(quote);
+    // 定向通知（仅被指定收件人）
+    const notifications = [];
+    for (const to of toUserIds) {
+      const n = {
+        id: engine.newV2Id('ntf'), toUserId: to, type: 'FLOW', title: '工程量报价清单',
+        body: mask(`来自 ${ctx.p.name} 的工程量报价清单（${projectId}）`), fromUserId: ctx.p.userId,
+        projectId, refId: quote.id, flash: false, ring: false, createdAt: engine.now(), consumedAt: null, traceId: ctx.traceId,
+      };
+      if (!Array.isArray(d.notifications)) d.notifications = [];
+      d.notifications.push(n); notifications.push(n.id);
+    }
+    // 报价清单归档归类到 documents（D-06），仅作流程件引用，不放宽可见范围
+    const archiveRef = { type: 'documents', id: null };
+    if (Array.isArray(d.archives)) {
+      const doc = {
+        id: engine.newV2Id('arc'), projectId, type: 'documents', title: `工程量报价清单 ${quote.id}`,
+        version: 'v1', status: 'ARCHIVED', fileIds: [], note: mask('报价清单定向流程件'),
+        createdBy: ctx.p.userId, createdAt: engine.now(), updatedAt: engine.now(), sealed: false,
+      };
+      d.archives.push(doc); archiveRef.id = doc.id;
+    }
+    st.currentStage = 'WF_06_QUOTE_SENT'; st.currentOrder = 6; st.percent = Math.round(6 / SUB_STAGES.length * 100); st.updatedAt = engine.now();
+    engine.audit('QUOTE_SEND', ctx.p, projectId, `定向报价清单 ${quote.id} → ${toUserIds.length} 名指定成员`);
+    engine.flush();
+    return ok({ quote, notifications, archiveRef });
+  }
+  let hit = m(/^\/api\/flow\/quotes\/([A-Za-z0-9_-]+)\/(reply|negotiate|finalize)$/);
+  if (method === 'POST' && hit) {
+    const q = (d.quotes || []).find((x) => x.id === hit[1]);
+    if (!q) return fail(404, 'NOT_FOUND', '报价清单不存在');
+    const projectId = q.projectId;
+    const a = flowAuth(engine, ctx, projectId);
+    if (a) return a;
+    const party = ctx.p.role === 'ADMIN' || ctx.p.role === 'OWNER' || q.from === ctx.p.userId
+      || (Array.isArray(q.toUserIds) && q.toUserIds.includes(ctx.p.userId));
+    if (!party) return fail(403, 'PERMISSION_DENIED', '非该报价参与方');
+    if (q.status === 'FINALIZED' && hit[2] !== 'finalize') return fail(409, 'QUOTE_SEALED', '报价已定价，不可再议价');
+    const action = hit[2];
+    if (action === 'reply') {
+      const reply = { id: engine.newV2Id('qrp'), quoteId: q.id, projectId, from: ctx.p.userId, toUserId: String(body.toUserId || q.from), content: mask(body.content || ''), createdAt: engine.now(), traceId: ctx.traceId };
+      if (!Array.isArray(d.quoteReplies)) d.quoteReplies = [];
+      d.quoteReplies.push(reply);
+      engine.audit('QUOTE_REPLY', ctx.p, projectId, `报价 ${q.id} 回复`);
+      engine.flush();
+      return ok({ reply });
+    }
+    if (action === 'negotiate') {
+      const round = Number(body.round) || (Number(q.round) || 1) + 1;
+      const negotiation = { id: engine.newV2Id('qng'), quoteId: q.id, projectId, by: ctx.p.userId, round, items: Array.isArray(body.items) ? body.items : [], content: mask(body.content || ''), createdAt: engine.now() };
+      if (!Array.isArray(d.quoteNegotiations)) d.quoteNegotiations = [];
+      d.quoteNegotiations.push(negotiation);
+      q.round = round; q.status = 'NEGOTIATING';
+      engine.audit('QUOTE_NEGOTIATE', ctx.p, projectId, `报价 ${q.id} 第 ${round} 轮议价`);
+      engine.flush();
+      return ok({ quote: q, round, negotiation });
+    }
+    // finalize：OWNER / ADMIN
+    if (!['OWNER', 'ADMIN'].includes(ctx.p.role)) return fail(403, 'PERMISSION_DENIED', '报价确定仅业主或管理员可执行');
+    if (body.confirmed !== true) return fail(400, 'MISSING_FIELD', 'finalize 需携带 confirmed:true');
+    q.status = 'FINALIZED'; q.totalAmount = Number(body.totalAmount) || 0; q.finalizedAt = engine.now();
+    const confirmed = { by: ctx.p.userId, at: engine.now() };
+    q.ownerPriceConfirmed = confirmed;
+    const st = ensureState(engine, projectId);
+    st.ownerPriceConfirmed = { by: ctx.p.userId, at: confirmed.at }; st.quoteConfirmed = true; st.updatedAt = engine.now();
+    engine.audit('QUOTE_FINALIZE', ctx.p, projectId, `报价 ${q.id} 定价确认，总价 ${q.totalAmount}`);
+    engine.flush();
+    return ok({ quote: q, ownerPriceConfirmed: { confirmedBy: confirmed.by, confirmedAt: confirmed.at }, nextStage: 'WF_06_QUOTE_SENT' });
+  }
+
+  // ---------------- EP-50/51/52/53 合同与结算 ----------------
+  if (p === '/api/flow/contracts' && method === 'GET') {
+    const projectId = String(query.projectId || '');
+    if (!projectId) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 上下文');
+    const a = flowAuth(engine, ctx, projectId);
+    if (a) return a;
+    let rows = (d.contracts || []).filter((c) => c.projectId === projectId && canArchive(ctx.p.role, c.type));
+    if (query.type) {
+      if (!canArchive(ctx.p.role, String(query.type))) return fail(403, 'PERMISSION_DENIED', '无权访问该类合同档案');
+      rows = rows.filter((c) => c.type === query.type);
+    }
+    if (query.status) rows = rows.filter((c) => c.status === query.status);
+    return ok({ ...pageOf(query, rows), allowedTypes: visibleArchiveTypes(ctx.p.role) });
+  }
+  if (p === '/api/flow/contracts' && method === 'POST') {
+    const projectId = String(body.projectId || '');
+    const type = String(body.type || '');
+    if (!projectId || !type || !body.title) return fail(400, 'MISSING_FIELD', '缺少 projectId / type / title');
+    if (!CONTRACT_TYPES.includes(type)) return fail(400, 'INVALID_FLOW_ACTION', '合同 type 不合法');
+    const a = engine.authorizeV2(ctx, { projectId, needDesignatedMember: true, type, action: 'w', allowSealed: false });
+    if (a) return a;
+    const c = {
+      id: engine.newV2Id('ctr'), projectId, type, quoteId: body.quoteId || null, title: String(body.title),
+      amount: body.amount === undefined ? null : Number(body.amount), partyUserIds: Array.isArray(body.partyUserIds) ? body.partyUserIds.map(String) : [],
+      fileIds: Array.isArray(body.fileIds) ? body.fileIds.map(String) : [], status: 'DRAFT', signedAt: null,
+      createdBy: ctx.p.userId, createdAt: engine.now(), traceId: ctx.traceId,
+    };
+    if (!Array.isArray(d.contracts)) d.contracts = [];
+    d.contracts.push(c);
+    engine.audit('CONTRACT_CREATE', ctx.p, projectId, `合同 ${c.id} / ${type}`);
+    engine.flush();
+    return ok({ contract: c });
+  }
+  hit = m(/^\/api\/flow\/contracts\/([A-Za-z0-9_-]+)\/(sign|return)$/);
+  if (method === 'POST' && hit) {
+    const c = (d.contracts || []).find((x) => x.id === hit[1]);
+    if (!c) return fail(404, 'NOT_FOUND', '合同不存在');
+    const projectId = c.projectId;
+    const a = flowAuth(engine, ctx, projectId, { type: c.type, action: 'w' });
+    if (a) return a;
+    const action = hit[2];
+    if (action === 'sign') {
+      if (body.signed !== true) return fail(400, 'MISSING_FIELD', 'sign 需携带 signed:true');
+      c.status = 'SIGNED'; c.signedAt = engine.now(); c.signerName = mask(body.signerName || ctx.p.name);
+      if (body.fileId) c.fileIds.push(String(body.fileId));
+      // 同步写对应 9 类档案 + 触发 WF_08
+      let archiveId = null;
+      if (canWriteArchive(ctx.p.role, c.type) && Array.isArray(d.archives)) {
+        const arc = { id: engine.newV2Id('arc'), projectId, type: c.type, title: c.title, version: 'v1', status: 'ARCHIVED', fileIds: c.fileIds.slice(), amount: c.amount, note: mask(`合同签署 ${c.id}`), createdBy: ctx.p.userId, createdAt: engine.now(), updatedAt: engine.now(), sealed: false };
+        d.archives.push(arc); archiveId = arc.id;
+      }
+      const st = ensureState(engine, projectId);
+      st.currentStage = 'WF_08_CONTRACT_SIGNED'; st.currentOrder = 8; st.percent = Math.round(8 / SUB_STAGES.length * 100); st.updatedAt = engine.now();
+      engine.audit('CONTRACT_SIGN', ctx.p, projectId, `合同 ${c.id} 签署`);
+      engine.flush();
+      return ok({ contract: c, archiveId });
+    }
+    // return：SUPPLIER / CONTRACTOR 回传材料合同/劳务协议/工程结算
+    if (!['SUPPLIER', 'CONTRACTOR', 'ADMIN'].includes(ctx.p.role)) return fail(403, 'PERMISSION_DENIED', '回传仅供应/施工/管理员可执行');
+    const g = guardCheck(engine, projectId, 'WF_09_SETTLEMENT_RETURNED');
+    if (!g.ok) return fail(409, 'FLOW_STAGE_NOT_READY', g.msg);
+    const fileIds = Array.isArray(body.fileIds) ? body.fileIds.map(String) : [];
+    c.fileIds = [...new Set([...c.fileIds, ...fileIds])]; c.status = 'RETURNED'; c.note = mask(body.note || '');
+    const archiveIds = [];
+    if (Array.isArray(d.archives) && canWriteArchive(ctx.p.role, c.type)) {
+      const arc = { id: engine.newV2Id('arc'), projectId, type: c.type, title: `${c.title}（回传）`, version: 'v1', status: 'ARCHIVED', fileIds, amount: c.amount, note: mask(`结算回传 ${c.id}`), createdBy: ctx.p.userId, createdAt: engine.now(), updatedAt: engine.now(), sealed: false };
+      d.archives.push(arc); archiveIds.push(arc.id);
+    }
+    const st = ensureState(engine, projectId);
+    st.currentStage = 'WF_09_SETTLEMENT_RETURNED'; st.currentOrder = 9; st.percent = Math.round(9 / SUB_STAGES.length * 100); st.updatedAt = engine.now();
+    engine.audit('CONTRACT_RETURN', ctx.p, projectId, `合同 ${c.id} 回传，触发 WF_09`);
+    engine.flush();
+    return ok({ contract: c, archiveIds });
+  }
+
+  // ---------------- EP-54/55/56 施工计划/方案/材料计划/开工报告 ----------------
+  if (p === '/api/flow/plans' && method === 'GET') {
+    const projectId = String(query.projectId || '');
+    if (!projectId) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 上下文');
+    const a = flowAuth(engine, ctx, projectId);
+    if (a) return a;
+    let rows = (d.plans || []).filter((pl) => pl.projectId === projectId);
+    if (query.kind) rows = rows.filter((pl) => pl.kind === query.kind);
+    return ok({ ...pageOf(query, rows), kinds: PLAN_KINDS });
+  }
+  if (p === '/api/flow/plans' && method === 'POST') {
+    const projectId = String(body.projectId || '');
+    const kind = String(body.kind || '');
+    if (!projectId || !kind || !body.title) return fail(400, 'MISSING_FIELD', '缺少 projectId / kind / title');
+    if (!PLAN_KINDS.includes(kind)) return fail(400, 'INVALID_FLOW_ACTION', 'plan.kind 不合法');
+    const a = flowAuth(engine, ctx, projectId);
+    if (a) return a;
+    // D-06：S-08/S-09 由 CONTRACTOR 发起、SUPERVISOR/ADMIN 审核；START_REPORT 由 CONTRACTOR/ADMIN 汇总
+    if (kind === 'START_REPORT') {
+      if (!['CONTRACTOR', 'ADMIN'].includes(ctx.p.role)) return fail(403, 'FLOW_STEP_FORBIDDEN', '开工报告由施工人员/管理员汇总');
+    } else if (!['CONTRACTOR', 'DESIGN', 'SUPPLIER', 'ADMIN'].includes(ctx.p.role)) {
+      return fail(403, 'FLOW_STEP_FORBIDDEN', '非该计划归口角色');
+    }
+    // C6：施工计划依赖 WF_02 图纸确认；材料计划依赖 WF_10 施工计划
+    if (kind === 'MATERIAL_PLAN' && !stepDone(engine, projectId, 'WF_10_PLAN_READY')) {
+      return fail(409, 'FLOW_STAGE_NOT_READY', 'C6 未满足：依赖 WF_10 施工计划表');
+    }
+    const pl = {
+      id: engine.newV2Id('pln'), projectId, kind, title: String(body.title), version: String(body.version || 'v1'),
+      content: mask(body.content || ''), items: Array.isArray(body.items) ? body.items : [],
+      fileIds: Array.isArray(body.fileIds) ? body.fileIds.map(String) : [], status: 'DRAFT',
+      createdBy: ctx.p.userId, createdAt: engine.now(), updatedAt: engine.now(), traceId: ctx.traceId,
+    };
+    if (!Array.isArray(d.plans)) d.plans = [];
+    d.plans.push(pl);
+    engine.audit('PLAN_CREATE', ctx.p, projectId, `计划 ${pl.id} / ${kind}`);
+    engine.flush();
+    return ok({ plan: pl });
+  }
+  hit = m(/^\/api\/flow\/plans\/([A-Za-z0-9_-]+)$/);
+  if (method === 'PUT' && hit) {
+    const pl = (d.plans || []).find((x) => x.id === hit[1]);
+    if (!pl) return fail(404, 'NOT_FOUND', '计划不存在');
+    const a = flowAuth(engine, ctx, pl.projectId);
+    if (a) return a;
+    if (pl.createdBy !== ctx.p.userId && !['ADMIN', 'SUPERVISOR'].includes(ctx.p.role)) return fail(403, 'PERMISSION_DENIED', '无权修改该计划');
+    for (const f of ['title', 'content', 'items', 'fileIds', 'version']) {
+      if (Object.prototype.hasOwnProperty.call(body, f)) pl[f] = f === 'content' ? mask(body[f]) : body[f];
+    }
+    pl.updatedAt = engine.now();
+    engine.audit('PLAN_UPDATE', ctx.p, pl.projectId, `计划 ${pl.id} 更新`);
+    engine.flush();
+    return ok({ plan: pl });
+  }
+
+  // ---------------- EP-44 子状态迁移 ----------------
+  hit = m(/^\/api\/flow\/([A-Za-z0-9_-]+)\/step$/);
+  if (method === 'POST' && hit) {
+    const projectId = hit[1];
+    const a = flowAuth(engine, ctx, projectId);
+    if (a) return a;
+    const action = String(body.action || '').toUpperCase();
+    if (!['COMPLETE', 'ADVANCE', 'REOPEN'].includes(action)) return fail(400, 'INVALID_FLOW_ACTION', 'action 仅支持 COMPLETE/ADVANCE/REOPEN');
+    const stageKey = String(body.stageKey || '');
+    const target = stageByKey(stageKey);
+    if (!target) return fail(400, 'INVALID_FLOW_STEP', 'stageKey 不是合法的 WF 子状态');
+    const st = ensureState(engine, projectId);
+    // 顺序链不可跳步
+    if ((action === 'COMPLETE' || action === 'ADVANCE') && target.order !== st.currentOrder + 1) {
+      return fail(409, 'FLOW_STAGE_NOT_READY', `顺序链不可跳步：当前 ${st.currentStage}(${st.currentOrder})，目标 ${stageKey}(${target.order})`);
+    }
+    // 归口角色
+    if (ctx.p.role !== 'ADMIN' && !(target.ownerRoles || []).includes(ctx.p.role)) {
+      return fail(403, 'FLOW_STEP_FORBIDDEN', `非 ${stageKey} 归口角色`);
+    }
+    // 门禁 C1~C8
+    const g = guardCheck(engine, projectId, stageKey);
+    if (!g.ok) {
+      engine.audit('FLOW_GUARD_REJECT', ctx.p, projectId, `${g.guard} 拒绝迁移 ${stageKey}`);
+      engine.flush();
+      return fail(409, 'FLOW_STAGE_NOT_READY', g.msg || `${g.guard} 门禁未满足`);
+    }
+    // WF_05 业主总价确认（仅 OWNER/ADMIN）
+    if (stageKey === 'WF_05_OWNER_PRICE_CONFIRMED' && !['OWNER', 'ADMIN'].includes(ctx.p.role)) {
+      return fail(403, 'FLOW_STEP_FORBIDDEN', '业主总价确认仅业主或管理员可执行');
+    }
+    const step = {
+      id: engine.newV2Id('stp'), projectId, stageKey, order: target.order, mainStep: target.mainStep,
+      status: action === 'REOPEN' ? 'REOPENED' : 'DONE',
+      startedAt: engine.now(), completedAt: action === 'REOPEN' ? null : engine.now(),
+      by: ctx.p.userId, artifacts: Array.isArray(body.artifacts) ? body.artifacts : [],
+      guardsChecked: [g.guard].filter(Boolean), note: mask(body.note || ''), traceId: ctx.traceId,
+    };
+    if (!Array.isArray(d.flowSteps)) d.flowSteps = [];
+    d.flowSteps.push(step);
+    if (stageKey === 'WF_05_OWNER_PRICE_CONFIRMED') st.ownerPriceConfirmed = { by: ctx.p.userId, at: engine.now() };
+    if (action !== 'REOPEN') {
+      st.currentStage = stageKey; st.currentOrder = target.order;
+      st.percent = Math.round(target.order / SUB_STAGES.length * 100);
+    }
+    st.updatedAt = engine.now();
+    engine.audit('FLOW_STEP_ADVANCE', ctx.p, projectId, `${action} ${stageKey}（${g.guard || '无门禁'}）`);
+    engine.flush();
+    const next = stageByOrder(target.order + 1);
+    return ok({ step, currentStage: st.currentStage, nextStage: next ? next.key : null, flowCompleted: target.order === SUB_STAGES.length, guardsChecked: [g.guard].filter(Boolean) });
+  }
+
+  // ---------------- EP-43 流程状态视图 ----------------
+  hit = m(/^\/api\/flow\/([A-Za-z0-9_-]+)$/);
+  if (method === 'GET' && hit) {
+    const projectId = hit[1];
+    // stages/quotes/contracts/plans/start 为保留字，未被上面命中则不是合法 projectId
+    if (['stages', 'quotes', 'contracts', 'plans', 'start'].includes(projectId)) return null;
+    const a = flowAuth(engine, ctx, projectId);
+    if (a) return a;
+    return ok(flowStateView(engine, projectId));
+  }
+
+  return null; // 未匹配，交回 engine 的兜底 404 / routeFlow 委派
+}

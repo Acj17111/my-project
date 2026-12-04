@@ -1,0 +1,28 @@
+# 依赖
+node_modules/
+
+# 云端凭证（含 publishableKey / resourceId，绝不提交）
+config/cloud.json
+
+# 业务数据（含账号哈希 + 明文 PII，绝不提交）
+data/store.json
+data/store.backup.json
+
+# 历史数据快照与迁移残留（含 passwordHash / audit，绝不提交）
+backups/
+archive/
+
+# 运行时产物与备份快照
+output/
+archive/sealed/
+archive/files/
+
+# 日志与临时文件
+*.log
+*.tmp
+.DS_Store
+
+# 系统与 IDE
+.workbuddy/
+.genie
+*.genie

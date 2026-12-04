@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="室内家装工程项目管理智能平台 v2">
+  <title>室内家装工程项目管理智能平台 v2</title>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d9be8"/><stop offset="1" stop-color="#1e4f86"/></linearGradient></defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <path d="M13 31 32 15l19 16v19H38V38H26v12H13z" fill="#fff" opacity=".95"/>
+  <path d="M13 31 32 15l19 16" fill="none" stroke="#bfe0ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="50" cy="50" r="10" fill="#eaf2fb"/>
+  <text x="50" y="54" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="11" font-weight="700" fill="#1e4f86">v2</text>
+</svg>

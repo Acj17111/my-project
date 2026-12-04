@@ -1,0 +1,372 @@
+import crypto from 'node:crypto';
+
+export const ROLES = ['ADMIN', 'OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR'];
+export const PUBLIC_ROLES = ROLES.filter((r) => r !== 'ADMIN');
+export const ROLE_LABELS = {
+  ADMIN: '平台管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理',
+  SUPPLIER: '材料供应商', CONTRACTOR: '施工人员',
+};
+
+export const PROJECT_STATES = ['DRAFT', 'ACTIVE', 'COMPLETED', 'WARRANTY', 'CLOSED'];
+export const PROJECT_STATE_LABELS = {
+  DRAFT: '筹备中', ACTIVE: '施工中', COMPLETED: '已竣工', WARRANTY: '维保中', CLOSED: '已归档',
+};
+export const PROJECT_TRANSITIONS = {
+  DRAFT: ['ACTIVE'], ACTIVE: ['COMPLETED'], COMPLETED: ['WARRANTY', 'ACTIVE'],
+  WARRANTY: ['CLOSED'], CLOSED: [],
+};
+
+// 权限矩阵：r=读 w=写 d=删；ADMIN 拥有全部权限
+// 仅追加 export 关键字（附录 C / 架构 §6.1 建议），键值与 v1 逐字一致（D-01 L0 冻结）。
+// v2 资源不使用本矩阵，统一走 ARCHIVE_MATRIX / canArchive / authorizeV2，避免旧端点绕过新边界。
+export const MATRIX = {
+  OWNER: { projects: 'r', customers: 'r', progress: 'r', budgets: 'r', materials: 'r', changes: 'rw', warranty: 'r', messages: 'rw' },
+  DESIGN: { projects: 'r', progress: 'r', materials: 'r', changes: 'r', messages: 'rw' },
+  SUPERVISOR: { projects: 'r', progress: 'r', materials: 'r', changes: 'r', messages: 'rw' },
+  SUPPLIER: { projects: 'r', materials: 'rw', changes: 'r', messages: 'rw' },
+  CONTRACTOR: { projects: 'r', progress: 'rw', changes: 'r', messages: 'rw' },
+};
+
+export function can(role, resource, action) {
+  if (role === 'ADMIN') return true;
+  const rule = MATRIX[role] && MATRIX[role][resource];
+  return !!rule && rule.includes(action);
+}
+
+export function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+  const hash = crypto.scryptSync(String(password), salt, 32).toString('hex');
+  return { salt, hash };
+}
+
+export function verifyPassword(password, salt, expected) {
+  try {
+    const actual = crypto.scryptSync(String(password), salt, 32);
+    const exp = Buffer.from(expected, 'hex');
+    return actual.length === exp.length && crypto.timingSafeEqual(actual, exp);
+  } catch { return false; }
+}
+
+export function newToken() { return crypto.randomBytes(24).toString('base64url'); }
+export function newId(prefix, counters) {
+  const n = (counters[prefix] = (counters[prefix] || 0) + 1);
+  return `${prefix}-${String(n).padStart(3, '0')}`;
+}
+
+// X-05：会话令牌候选值。托管/分享网关（CloudStudio Gateway）会剥离或改写入站
+// Authorization 头，导致「登录成功但后续请求 401」。因此除标准 Bearer 外，
+// 同时接受若干自定义头与 ops_token Cookie；按顺序返回全部候选，由调用方逐个匹配会话。
+// 顺序：authorization → x-session-token → x-auth-token → x-access-token → cookie(ops_token)
+const TOKEN_HEADERS = ['authorization', 'x-session-token', 'x-auth-token', 'x-access-token'];
+export const SESSION_COOKIE = 'ops_token';
+export function tokenCandidates(headers) {
+  const h = headers || {};
+  const out = [];
+  const push = (raw) => {
+    const v = String(raw).replace(/^Bearer\s+/i, '').trim();
+    if (v && !out.includes(v)) out.push(v);
+  };
+  for (const name of TOKEN_HEADERS) {
+    const raw = h[name] !== undefined ? h[name] : h[name.toUpperCase()];
+    if (raw) push(raw);
+  }
+  // Cookie 兜底（网关若连自定义头也过滤时使用）；Node 侧 headers.cookie 形如 "a=1; b=2"
+  const cookieRaw = h.cookie !== undefined ? h.cookie : h.Cookie;
+  if (cookieRaw) {
+    for (const part of String(cookieRaw).split(';')) {
+      const i = part.indexOf('=');
+      if (i < 0) continue;
+      if (part.slice(0, i).trim() !== SESSION_COOKIE) continue;
+      let v = part.slice(i + 1).trim();
+      try { v = decodeURIComponent(v); } catch { /* 保留原值 */ }
+      if (v) push(v);
+      break;
+    }
+  }
+  return out;
+}
+
+// 数字边界避免把证件号/订单号这类长数字串中的片段误判为手机号
+export const PHONE_RE = /(?<!\d)1[3-9]\d{9}(?!\d)/g;
+export const ID_RE = /(?<!\d)\d{17}[\dXx](?!\d)/g;
+export function maskPhone(text) { return String(text ?? '').replace(PHONE_RE, (m) => `${m.slice(0, 3)}****${m.slice(-4)}`); }
+export function maskId(text) { return String(text ?? '').replace(ID_RE, (m) => `${m.slice(0, 4)}**********${m.slice(-4)}`); }
+export function maskSensitive(text) { return maskId(maskPhone(text)); }
+
+export function publicUser(u) {
+  if (!u) return null;
+  const { passwordHash, passwordSalt, ...rest } = u;
+  return { ...rest, phone: maskPhone(u.phone) };
+}
+
+// 字段裁剪：服务端是唯一边界，前端拿不到的字段不参与渲染
+// v1 四分支（customers / budgets / materials / messages）逐字冻结；v2 分支只追加在后面。
+// 签名追加可选 ctx（供 T-10 本人角色摘要），v1 传 3 参调用行为完全不变。
+export function shapeRecord(resource, row, role, ctx = {}) {
+  const r = { ...row };
+  /* ---------- v1 四分支 · L0 冻结，不得改写 ---------- */
+  if (resource === 'customers' && role !== 'ADMIN') {
+    r.phone = maskPhone(r.phone);
+    r.email = '***';
+    r.masked = true;
+  }
+  if (resource === 'budgets' && role !== 'ADMIN' && role !== 'OWNER') {
+    r.planned = null; r.actual = null; r.masked = true;
+  }
+  if (resource === 'materials' && !['ADMIN', 'OWNER', 'SUPPLIER'].includes(role)) {
+    r.unitPrice = null; r.masked = true;
+  }
+  if (resource === 'messages') r.content = maskSensitive(r.content);
+
+  /* ---------- v2 追加分支（架构 §5.4 / §6.4，T-10 / T-13 / D-03） ---------- */
+  if (resource === 'directMessages') {
+    r.content = maskSensitive(r.content);
+    if (r.note) r.note = maskSensitive(r.note);
+  }
+
+  if (resource === 'archives') {
+    // ① 类型级 ACL 二次防御：不可见直接返回 null（调用方丢弃该行），越权不下发任何字段。
+    //    主防御在 route 层 canArchive() → 403 PERMISSION_DENIED（AC-06）。
+    if (!canArchive(role, r.type)) return null;
+    // ② 金额类字段按 budget 读矩阵裁剪（§6.4）：仅 ADMIN / OWNER / DESIGN 可见金额
+    if (MONEY_ARCHIVE_TYPES.includes(r.type) && !canMoneyArchive(role)) {
+      r.amount = null; r.planned = null; r.actual = null; r.unitPrice = null; r.masked = true;
+    }
+    // ③ 文本双打码
+    if (r.note) r.note = maskSensitive(r.note);
+    if (r.title) r.title = maskSensitive(r.title);
+    // ④ 服务端内部结构绝不下发
+    delete r.diskKey; delete r.filePath; delete r.manifestPath; delete r.manifestKey;
+  }
+
+  if (resource === 'attachments') {
+    delete r.diskKey; delete r.filePath;
+    if (r.fileName) r.fileName = maskSensitive(r.fileName);
+  }
+
+  if (resource === 'groups' || resource === 'groupMembers' || resource === 'designatedMembers') {
+    if (role !== 'ADMIN') {
+      // T-10：非 ADMIN 省略 designatedMembers / 他人 userId 全量，只给 memberCount + 本人角色摘要。
+      const dm = r.designatedMembers || (r.ownerId ? r : null);
+      const selfRole = selfGroupRoleOf(dm, ctx && ctx.userId);
+      delete r.designatedMembers;
+      delete r.memberIds;
+      delete r.ownerId; delete r.designId; delete r.supervisorId;
+      delete r.supplierIds; delete r.contractorIds;
+      r.memberCount = r.memberCount == null ? 7 : r.memberCount;
+      r.selfGroupRole = selfRole;
+      r.membersVisible = false;
+    }
+  }
+
+  if (resource === 'groupAccounts') {
+    delete r.passwordHash; delete r.passwordSalt;
+    r.phone = maskPhone(r.phone);
+    if (r.credential) r.credential = maskSensitive(r.credential);
+  }
+
+  if (resource === 'serviceChats' || resource === 'notifications') {
+    if (r.content) r.content = maskSensitive(r.content);
+    if (r.body) r.body = maskSensitive(r.body);
+  }
+
+  if (resource === 'quotes' || resource === 'contracts') {
+    // Q-16 / N-01：报价清单与合同是「定向流程单据」，不是 budget 档案，不受 54 格金额裁剪；
+    // 否则 SUPPLIER / CONTRACTOR（budget 读矩阵为「无」）收到的 unitPrice 会全为 null，
+    // 直接切断用户第 13 条 S-05 发送报价清单 / S-06 回复议价。
+    // 其可见性由 backend 路由层按「该单据指定收发双方 + 本组 OWNER + ADMIN」判定，此处仅做文本脱敏。
+    if (r.note) r.note = maskSensitive(r.note);
+  }
+
+  if (resource === 'plans' || resource === 'flowSteps' || resource === 'flowStates') {
+    if (r.content) r.content = maskSensitive(r.content);
+    if (r.note) r.note = maskSensitive(r.note);
+  }
+
+  if (resource === 'sealedPackages' && role !== 'ADMIN') {
+    delete r.manifestKey; delete r.backupRef; delete r.auditTrail;
+    delete r.clearedCounts; delete r.packageBytes;
+    r.summaryOnly = true;
+  }
+
+  if (resource === 'dailyArchives') {
+    delete r.diskKey; delete r.filePath;
+    if (Array.isArray(r.texts)) {
+      r.texts = r.texts.map((t) => ({ ...t, content: maskSensitive(t && t.content) }));
+    }
+  }
+
+  return r;
+}
+
+/* ==========================================================================
+ * v2 追加导出（附录 A / 架构 §6.1 / D-03 / D-04 / T-13）
+ * 全部为配置化常量与纯函数，不写死在前端；v1 既有导出一个不少、一个不改。
+ * ========================================================================== */
+
+/** 9 类档案 type 枚举（产品 RK-01~09，原样采用） */
+export const ARCHIVE_TYPES = [
+  'project_contract', 'material_contract', 'labor_agreement',
+  'drawings', 'documents', 'budget', 'settlement', 'warranty', 'acceptance',
+];
+
+export const ARCHIVE_LABELS = {
+  project_contract: '项目合同', material_contract: '材料合同', labor_agreement: '劳务协议',
+  drawings: '工程图纸', documents: '工程资料', budget: '工程预算',
+  settlement: '工程结算', warranty: '工程维保', acceptance: '竣工验收单',
+};
+
+/**
+ * 9 类档案 × 6 角色「读」矩阵 —— 54 格，严格照抄产品 §5.2 / 需求纪要第 14 条 / D-03。
+ * 结构：ARCHIVE_MATRIX[type][role]；'r' = 可查看，null = 表中「—」（不可查看，越权须 403）。
+ * 合计 54 格：'r' = 31、null = 23。
+ * ★ acceptance 仅 ADMIN 可读，5 个业务角色全为 null —— 禁止放宽（Q-05 / D-03）。
+ * ★ 流程参与 ≠ 资料可见；能下载 ⊆ 能查看（F-09）。
+ *
+ * 注意：本常量按 type 索引，用于 54 格逐格断言；按角色取可读类型请用
+ * ARCHIVE_READ_ROLES[role] / visibleArchiveTypes(role)，不要用 ARCHIVE_MATRIX[role]。
+ */
+export const ARCHIVE_MATRIX = {
+  project_contract:  { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: null, SUPPLIER: null,  CONTRACTOR: null },
+  material_contract: { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: null, SUPPLIER: 'r',  CONTRACTOR: null },
+  labor_agreement:   { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: 'r'  },
+  drawings:          { ADMIN: 'r', OWNER: 'r',    DESIGN: 'r',  SUPERVISOR: 'r',  SUPPLIER: 'r',  CONTRACTOR: 'r'  },
+  documents:         { ADMIN: 'r', OWNER: 'r',    DESIGN: 'r',  SUPERVISOR: 'r',  SUPPLIER: 'r',  CONTRACTOR: 'r'  },
+  budget:            { ADMIN: 'r', OWNER: 'r',    DESIGN: 'r',  SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null },
+  settlement:        { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: null, SUPPLIER: 'r',  CONTRACTOR: 'r'  },
+  warranty:          { ADMIN: 'r', OWNER: 'r',    DESIGN: null, SUPERVISOR: 'r',  SUPPLIER: null, CONTRACTOR: null },
+  acceptance:        { ADMIN: 'r', OWNER: null, DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null },
+};
+
+/** 按角色视图：role → 可读 type[]（架构 §6.1 canArchive 示例的等价数据源） */
+export const ARCHIVE_READ_ROLES = ROLES.reduce((acc, role) => {
+  acc[role] = ARCHIVE_TYPES.filter((t) => ARCHIVE_MATRIX[t][role] === 'r');
+  return acc;
+}, {});
+export const ARCHIVE_MATRIX_BY_ROLE = ARCHIVE_READ_ROLES;
+
+/**
+ * 写权限映射（T-13 冻结裁决 + D-02 W1~W5），配置化常量，不写死在前端。
+ * 结构：ARCHIVE_WRITE_ROLES[type] → role[]；所有写另需满足
+ * 「本组指定成员 + 正确 projectId + Idempotency-Key + 审计 fail-closed」。
+ * 全部满足「写 ⊆ 读」（由 canWriteArchive 首行强制）。
+ */
+export const ARCHIVE_WRITE_ROLES = {
+  project_contract:  ['ADMIN', 'OWNER'],
+  material_contract: ['ADMIN', 'OWNER', 'SUPPLIER'],
+  labor_agreement:   ['ADMIN', 'OWNER', 'CONTRACTOR'],
+  drawings:          ['ADMIN', 'DESIGN'],
+  documents:         ['ADMIN', 'DESIGN', 'SUPERVISOR'],
+  budget:            ['ADMIN', 'DESIGN'],
+  settlement:        ['ADMIN', 'SUPPLIER', 'CONTRACTOR'],
+  warranty:          ['ADMIN', 'SUPERVISOR'],
+  acceptance:        ['ADMIN'], // 仅 ADMIN（D-03 / W5）
+};
+
+/** 按角色视图（T-13 裁决原文口径） */
+export const ARCHIVE_WRITE_BY_ROLE = {
+  ADMIN: ARCHIVE_TYPES.slice(),
+  OWNER: ['project_contract', 'material_contract', 'labor_agreement'],
+  DESIGN: ['drawings', 'documents', 'budget'],
+  SUPERVISOR: ['documents', 'warranty'],
+  SUPPLIER: ['material_contract', 'settlement'],
+  CONTRACTOR: ['labor_agreement', 'settlement'],
+};
+
+/** 10 个主步骤（严格对齐纪要第 13 条 10 个编号，D-04 双层口径） */
+export const FLOW_MAIN_STEPS = [
+  { key: 'S-01', label: '协商投入预算', actions: ['业主与设计协商投入预算'], ownerRoles: ['OWNER', 'DESIGN'], approverRoles: ['OWNER'], artifacts: ['budget 草稿'], subStages: ['WF_01_BUDGET_NEGOTIATION'] },
+  { key: 'S-02', label: '调整并确认施工图纸', actions: ['调整并确认符合业主方案的施工图纸'], ownerRoles: ['DESIGN'], approverRoles: ['OWNER'], artifacts: ['drawings'], subStages: ['WF_02_DRAWING_CONFIRMED'] },
+  { key: 'S-03', label: '录入施工信息并同步预算', actions: ['录入施工地址/楼层/位置/垂直运输信息', '同步工程预算'], ownerRoles: ['DESIGN', 'ADMIN'], approverRoles: ['OWNER'], artifacts: ['documents', 'budget'], subStages: ['WF_03_SITE_INFO_SYNCED'] },
+  { key: 'S-04', label: '审图算量生成预算表与业主总价确认', actions: ['审图/列清单/计算工程量/套单价/生成预算表', '业主总价确认'], ownerRoles: ['DESIGN'], approverRoles: ['OWNER'], artifacts: ['budget', 'ownerPriceConfirmed'], subStages: ['WF_04_BUDGET_TABLE_READY', 'WF_05_OWNER_PRICE_CONFIRMED'] },
+  { key: 'S-05', label: '向指定成员发送工程量报价清单', actions: ['向指定材料供应/施工人员单向发送工程量报价清单'], ownerRoles: ['DESIGN', 'ADMIN'], approverRoles: [], artifacts: ['quotes', 'documents'], subStages: ['WF_06_QUOTE_SENT'] },
+  { key: 'S-06', label: '回复议价、报价确定与合同签署', actions: ['回复业主/互相议价', '报价确定/合同协议签署'], ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'OWNER'], approverRoles: ['OWNER'], artifacts: ['project_contract', 'material_contract', 'labor_agreement'], subStages: ['WF_07_NEGOTIATING', 'WF_08_CONTRACT_SIGNED'] },
+  { key: 'S-07', label: '回传材料合同/劳务协议/工程结算', actions: ['回传材料合同、劳务协议和工程结算'], ownerRoles: ['SUPPLIER', 'CONTRACTOR'], approverRoles: ['ADMIN', 'OWNER'], artifacts: ['material_contract', 'labor_agreement', 'settlement'], subStages: ['WF_09_SETTLEMENT_RETURNED'] },
+  { key: 'S-08', label: '编写施工计划表与施工方案', actions: ['依据施工图编写施工计划表、施工方案'], ownerRoles: ['CONTRACTOR', 'DESIGN'], approverRoles: ['SUPERVISOR', 'ADMIN'], artifacts: ['documents'], subStages: ['WF_10_PLAN_READY'] },
+  { key: 'S-09', label: '核实工程量并制定材料计划表', actions: ['按施工计划表核实材料工程量并制定材料计划表'], ownerRoles: ['CONTRACTOR', 'SUPPLIER'], approverRoles: ['SUPERVISOR', 'ADMIN'], artifacts: ['documents'], subStages: ['WF_11_MATERIAL_PLAN_READY'] },
+  { key: 'S-10', label: '形成开工报告后启动工程', actions: ['形成项目开工报告', '启动项目工程（DRAFT→ACTIVE 仅 ADMIN）'], ownerRoles: ['CONTRACTOR', 'ADMIN'], approverRoles: ['ADMIN'], artifacts: ['documents', 'startReport'], subStages: ['WF_12_START_REPORT_READY'] },
+];
+
+/** 12 个可独立验收的流程子状态（D-04；项目主状态机不被替代） */
+export const FLOW_SUB_STAGES = [
+  { key: 'WF_01_BUDGET_NEGOTIATION',   order: 1,  mainStep: 'S-01',  label: '预算协商',       guard: null, ownerRoles: ['OWNER', 'DESIGN'], requiredArtifacts: ['budget'] },
+  { key: 'WF_02_DRAWING_CONFIRMED',    order: 2,  mainStep: 'S-02',  label: '施工图确认',     guard: null, ownerRoles: ['DESIGN', 'OWNER'], requiredArtifacts: ['drawings'] },
+  { key: 'WF_03_SITE_INFO_SYNCED',     order: 3,  mainStep: 'S-03',  label: '施工信息同步',   guard: null, ownerRoles: ['DESIGN', 'ADMIN'], requiredArtifacts: ['documents', 'budget'] },
+  { key: 'WF_04_BUDGET_TABLE_READY',   order: 4,  mainStep: 'S-04',  label: '预算表生成',     guard: null, ownerRoles: ['DESIGN'], requiredArtifacts: ['budget'] },
+  { key: 'WF_05_OWNER_PRICE_CONFIRMED', order: 5, mainStep: 'S-04',  label: '业主总价确认',   guard: 'C1', ownerRoles: ['OWNER', 'ADMIN'], requiredArtifacts: ['ownerPriceConfirmed'] },
+  { key: 'WF_06_QUOTE_SENT',           order: 6,  mainStep: 'S-05',  label: '定向报价清单发送', guard: 'C1', ownerRoles: ['DESIGN', 'ADMIN'], requiredArtifacts: ['quotes'] },
+  { key: 'WF_07_NEGOTIATING',          order: 7,  mainStep: 'S-06',  label: '回复与议价',     guard: null, ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'OWNER'], requiredArtifacts: ['quotes'] },
+  { key: 'WF_08_CONTRACT_SIGNED',      order: 8,  mainStep: 'S-06',  label: '报价确定与合同签署', guard: 'C4', ownerRoles: ['OWNER', 'SUPPLIER', 'CONTRACTOR'], requiredArtifacts: ['contracts'] },
+  { key: 'WF_09_SETTLEMENT_RETURNED',  order: 9,  mainStep: 'S-07',  label: '结算与合同回传', guard: 'C4', ownerRoles: ['SUPPLIER', 'CONTRACTOR'], requiredArtifacts: ['settlement'] },
+  { key: 'WF_10_PLAN_READY',           order: 10, mainStep: 'S-08',  label: '施工计划与方案', guard: 'C6', ownerRoles: ['CONTRACTOR', 'DESIGN'], requiredArtifacts: ['plans'] },
+  { key: 'WF_11_MATERIAL_PLAN_READY',  order: 11, mainStep: 'S-09',  label: '材料计划表',     guard: 'C6', ownerRoles: ['CONTRACTOR', 'SUPPLIER'], requiredArtifacts: ['plans'] },
+  { key: 'WF_12_START_REPORT_READY',   order: 12, mainStep: 'S-10',  label: '项目开工报告',   guard: 'C2', ownerRoles: ['CONTRACTOR', 'ADMIN'], requiredArtifacts: ['startReport'] },
+];
+
+/** 流程硬门禁 C1~C8（产品 §6.3） */
+export const FLOW_GUARDS = [
+  { key: 'C1', stage: 'WF_05_OWNER_PRICE_CONFIRMED', description: '未经业主总价确认（WF_05），不得发送工程量报价清单（S-05/WF_06）', errCode: 'FLOW_STAGE_NOT_READY', http: 409 },
+  { key: 'C2', stage: 'WF_12_START_REPORT_READY', description: '未形成项目开工报告（WF_12），不得启动工程 / 不得 DRAFT→ACTIVE；非管理员一律 403', errCode: 'FLOW_STAGE_NOT_READY', http: 409 },
+  { key: 'C3', stage: 'WF_06_QUOTE_SENT', description: 'S-05 收件人必须是本组 designatedMembers 中指定的材料供应/施工人员，且唯一 toUserId', errCode: 'NOT_GROUP_MEMBER', http: 403 },
+  { key: 'C4', stage: 'WF_08_CONTRACT_SIGNED', description: '报价确定/合同协议签署（WF_08）未达成，不得进入 S-07 回传结算', errCode: 'FLOW_STAGE_NOT_READY', http: 409 },
+  { key: 'C5', stage: 'WF_09_SETTLEMENT_RETURNED', description: 'S-07 回传的 3 类档案必须写入对应 RK，且可见性受 54 格读矩阵约束', errCode: 'PERMISSION_DENIED', http: 403 },
+  { key: 'C6', stage: 'WF_10_PLAN_READY', description: 'S-08/S-09 依赖 S-02 已确认的施工图与 WF_10 施工计划表', errCode: 'FLOW_STAGE_NOT_READY', http: 409 },
+  { key: 'C7', stage: 'WF_06_QUOTE_SENT', description: '所有跨角色产出物传递必须走定向通道（隔离），不得广播', errCode: 'PERMISSION_DENIED', http: 403 },
+  { key: 'C8', stage: 'WF_12_START_REPORT_READY', description: 'acceptance 竣工验收单相关动作仅 ADMIN 域；竣工后进入 A7 封存计时', errCode: 'PERMISSION_DENIED', http: 403 },
+];
+
+/** 六角色入口元数据（EP-05；ADMIN 不可自助注册） */
+export const ROLE_ENTRIES = [
+  { key: 'ADMIN', label: '平台管理员', entryRoute: '#/login?role=ADMIN', registerAllowed: false, description: '全局监管、准入审核、状态推进、封存作业与审计留痕；平台内置' },
+  { key: 'OWNER', label: '业主', entryRoute: '#/login?role=OWNER', registerAllowed: true, description: '预算协商、图纸与总价确认、合同签署、结算与维保查阅' },
+  { key: 'DESIGN', label: '设计', entryRoute: '#/login?role=DESIGN', registerAllowed: true, description: '出图确认、审图算量套价、生成预算表、发送定向报价清单' },
+  { key: 'SUPERVISOR', label: '监理', entryRoute: '#/login?role=SUPERVISOR', registerAllowed: true, description: '按图监督、审核施工与材料计划、维保登记' },
+  { key: 'SUPPLIER', label: '材料供应', entryRoute: '#/login?role=SUPPLIER', registerAllowed: true, description: '接收定向报价清单、议价、签署材料合同、回传结算' },
+  { key: 'CONTRACTOR', label: '施工人员', entryRoute: '#/login?role=CONTRACTOR', registerAllowed: true, description: '签署劳务协议、编写施工计划与方案、材料计划、形成开工报告' },
+];
+
+export const NOTIFICATION_TYPES = ['MESSAGE', 'CALL', 'SUMMON', 'FLOW', 'ARCHIVE', 'SYSTEM'];
+export const ATTACHMENT_CATEGORIES = ['PHOTO', 'DOC', 'ARCHIVE', 'CHAT', 'DAILY'];
+export const PLAN_KINDS = ['CONSTRUCTION_SCHEDULE', 'CONSTRUCTION_SCHEME', 'MATERIAL_PLAN', 'START_REPORT'];
+export const CONTRACT_TYPES = ['project_contract', 'material_contract', 'labor_agreement', 'settlement'];
+/** 本期唯一备份适配器标识；返回体必须同时带 uploadedToCloud:false（D-07，不虚构上云） */
+export const BACKUP_PROVIDER = 'local-sim';
+
+/* ---------- v2 纯函数（判定收口，供 engine.js / flow.js 导入） ---------- */
+
+/** 9 类档案「读」判定：ADMIN 全读；其余严格查 54 格矩阵。未知 type 一律 false（fail-closed）。 */
+export function canArchive(role, type) {
+  if (!type || !ARCHIVE_TYPES.includes(type)) return false;
+  if (role === 'ADMIN') return true;
+  const row = ARCHIVE_MATRIX[type];
+  return !!row && row[role] === 'r';
+}
+
+/** 该角色可见的 9 类子集（EP-08 archiveTypes / EP-34 allowedTypes） */
+export function visibleArchiveTypes(role) {
+  return ARCHIVE_TYPES.filter((t) => canArchive(role, t));
+}
+
+/** 写判定：内部强制「写 ⊆ 读」（W2），再查 T-13 冻结映射；acceptance 仅 ADMIN。 */
+export function canWriteArchive(role, type) {
+  if (!canArchive(role, type)) return false;
+  const allowed = ARCHIVE_WRITE_ROLES[type] || [];
+  return allowed.includes(role);
+}
+
+/* ---------- 私有辅助（不导出） ---------- */
+
+const MONEY_ARCHIVE_TYPES = ['budget', 'settlement', 'project_contract', 'material_contract', 'labor_agreement'];
+
+// 金额可见性统一按 budget 读矩阵（架构 §6.4）：ADMIN / OWNER / DESIGN
+function canMoneyArchive(role) { return canArchive(role, 'budget'); }
+
+// T-10：只算「本人在该组中的角色」，不含任何他人 userId
+function selfGroupRoleOf(dm, userId) {
+  if (!dm || !userId) return null;
+  if (dm.ownerId === userId) return 'OWNER';
+  if (dm.designId === userId) return 'DESIGN';
+  if (dm.supervisorId === userId) return 'SUPERVISOR';
+  if (Array.isArray(dm.supplierIds) && dm.supplierIds.includes(userId)) return 'SUPPLIER';
+  if (Array.isArray(dm.contractorIds) && dm.contractorIds.includes(userId)) return 'CONTRACTOR';
+  return null;
+}

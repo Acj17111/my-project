@@ -1,0 +1,95 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createSeed, createV2Seed, V2_SEED_KEYS } from './seed.js';
+
+// 跨边界硬依赖（架构 §2.4 / §附录 C）：engine.js 第 3 行与 scripts/reset-demo.js
+// 均为 `import { JsonStore, createSeed, clone } from './store.js'`。
+// createSeed 的实现已迁至 seed.js（v1 逐字节冻结副本），此处必须再导出，
+// 否则 17 项回归全部因模块解析失败而挂。
+export { createSeed } from './seed.js';
+
+export const clone = (v) => JSON.parse(JSON.stringify(v));
+
+/**
+ * 幂等「只增不覆盖」地把 v2 新增键合并进已加载数据。
+ *
+ * 用途：旧 store.json 平滑升级、OpsEngine 构造后、reset / import / replace 之后重建。
+ * 保证：① 绝不改写任何 v1 键；② 已存在的 v2 键（哪怕是空数组 / 用户已清空）也不覆盖；
+ *      ③ 二次调用不重复、不追加、不改变任何值；④ 返回同一个 d 引用，便于链式调用。
+ *
+ * 短路优化：全部 v2 键已齐备时直接返回，不调用 createV2Seed()（零 scrypt / 零克隆开销）。
+ */
+export function ensureV2Collections(d) {
+  if (!d || typeof d !== 'object') return d;
+
+  let missing = false;
+  for (const k of V2_SEED_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(d, k)) { missing = true; break; }
+  }
+  if (!missing) return d;
+
+  const v2 = createV2Seed();
+  for (const [k, v] of Object.entries(v2)) {
+    if (!Object.prototype.hasOwnProperty.call(d, k)) d[k] = v; // 只填补缺失键
+  }
+  return d;
+}
+
+export class JsonStore {
+  constructor(dataDir, seedFactory = createSeed) {
+    this.dataDir = dataDir;
+    this.file = path.join(dataDir, 'store.json');
+    this.backup = path.join(dataDir, 'store.backup.json');
+    this.seedFactory = seedFactory;
+    this.data = null;
+  }
+
+  load() {
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    if (!fs.existsSync(this.file)) {
+      this.data = this.seedFactory();
+      this.flush(true);
+      return this.data;
+    }
+    try {
+      this.data = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+    } catch {
+      try {
+        this.data = JSON.parse(fs.readFileSync(this.backup, 'utf8'));
+      } catch {
+        this.data = this.seedFactory();
+      }
+      this.flush(true);
+    }
+    return this.data;
+  }
+
+  flush(skipBackup = false) {
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    if (!skipBackup && fs.existsSync(this.file)) {
+      try { fs.copyFileSync(this.file, this.backup); } catch { /* 备份失败不阻断写入 */ }
+    }
+    const tmp = `${this.file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), 'utf8');
+    try {
+      fs.renameSync(tmp, this.file);
+    } catch {
+      fs.copyFileSync(tmp, this.file);
+      try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+    }
+  }
+
+  replace(next) {
+    this.data = clone(next);
+    this.flush();
+    return this.data;
+  }
+
+  reset() {
+    this.data = this.seedFactory();
+    this.flush();
+    return this.data;
+  }
+
+  snapshot() { return clone(this.data); }
+}

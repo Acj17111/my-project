@@ -1,0 +1,349 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""
+Markdown → PDF（支持中文、表格、代码块）
+
+设计要点
+--------
+· 中文字体：用系统 msyh.ttc（微软雅黑）做正文字体，msyhbd.ttc（雅黑粗体）做标题
+· 报告风格：A4、合理页边距、表头带底色、代码块等宽字体带灰底
+· 表格：从 markdown 表格语法解析为 reportlab Table，支持列宽自适应
+"""
+import re
+import sys
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import mm
+from reportlab.lib import colors
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+    Preformatted, KeepTogether, HRFlowable,
+)
+
+FONT_DIR = r'C:\Windows\Fonts'
+pdfmetrics.registerFont(TTFont('YH', FONT_DIR + r'\msyh.ttc'))
+pdfmetrics.registerFont(TTFont('YHB', FONT_DIR + r'\msyhbd.ttc'))
+pdfmetrics.registerFont(TTFont('HEI', FONT_DIR + r'\simhei.ttf'))
+
+# ── 配色 ──
+C_TEXT = colors.HexColor('#1f2328')
+C_MUTED = colors.HexColor('#57606a')
+C_ACCENT = colors.HexColor('#0969da')
+C_BORDER = colors.HexColor('#d0d7de')
+C_TH_BG = colors.HexColor('#f0f4f8')
+C_CODE_BG = colors.HexColor('#f6f8fa')
+C_QUOTE_BG = colors.HexColor('#fff8e6')
+C_QUOTE_BD = colors.HexColor('#e3b341')
+
+# ── 样式 ──
+S = {}
+S['h1'] = ParagraphStyle('h1', fontName='YHB', fontSize=19, leading=26, textColor=C_TEXT, spaceBefore=0, spaceAfter=10)
+S['h2'] = ParagraphStyle('h2', fontName='YHB', fontSize=13.5, leading=19, textColor=C_ACCENT, spaceBefore=15, spaceAfter=7)
+S['h3'] = ParagraphStyle('h3', fontName='YHB', fontSize=11.5, leading=16, textColor=C_TEXT, spaceBefore=11, spaceAfter=5)
+S['body'] = ParagraphStyle('body', fontName='YH', fontSize=9.3, leading=14.6, textColor=C_TEXT, spaceAfter=5)
+S['li'] = ParagraphStyle('li', parent=S['body'], leftIndent=13, bulletIndent=3, spaceAfter=2.5)
+S['quote'] = ParagraphStyle('quote', parent=S['body'], leftIndent=9, rightIndent=6,
+                            textColor=colors.HexColor('#5c4a00'), spaceBefore=3, spaceAfter=6)
+S['th'] = ParagraphStyle('th', fontName='YHB', fontSize=8.7, leading=12.5, textColor=C_TEXT)
+S['td'] = ParagraphStyle('td', fontName='YH', fontSize=8.5, leading=12.5, textColor=C_TEXT)
+S['code'] = ParagraphStyle('code', fontName='HEI', fontSize=7.9, leading=11.6, textColor=colors.HexColor('#24292f'))
+S['caption'] = ParagraphStyle('caption', fontName='YH', fontSize=7.8, leading=11, textColor=C_MUTED)
+
+
+def esc(t):
+    """转义 reportlab 段落标记的保留字符"""
+    return t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+# emoji → ASCII 安全替换（微软雅黑等中文字体缺这些字形，直接用会渲染成方框）
+EMOJI_MAP = {
+    '✅': '[OK]',
+    '❌': '[X]',
+    '⚠️': '[!]',
+    '⚠': '[!]',
+    '👉': '->',
+    '✔': '[v]',
+    '✗': '[x]',
+    '🔴': '(红)',
+    '🟡': '(黄)',
+    '🟢': '(绿)',
+    '⭐': '*',
+    '📌': '*',
+    '💡': '*',
+    '🚀': '>>',
+    '🎯': '>',
+    '📋': '-',
+    '🐛': '!',
+    '⭐️': '*',
+}
+
+
+def replace_emoji(t):
+    for k, v in EMOJI_MAP.items():
+        t = t.replace(k, v)
+    # 兜底：清掉剩余的非 BMP emoji（避免方框）
+    out = []
+    for ch in t:
+        o = ord(ch)
+        if o > 0xFFFF or (0x1F300 <= o <= 0x1FAFF) or (0x2600 <= o <= 0x27BF and ch not in '—–·•'):
+            out.append('')
+        else:
+            out.append(ch)
+    return ''.join(out)
+
+
+def inline_md(t):
+    """处理行内 markdown：**粗体**、`代码`、[链接]() 
+
+    顺序很关键：先整体转义 → 再把 markdown 语法还原成 reportlab 标记，
+    否则先造标记再转义会把 <b> 变成 &lt;b&gt; 显示成纯文本。
+    """
+    t = replace_emoji(t)
+
+    # 1) 先转义全部特殊字符
+    t = esc(t)
+
+    # 2) 行内代码 `x`：转义后反引号仍在，替换为带样式的字体标记
+    #    代码内容已在 esc 中转义过，可安全放入
+    def code_repl(m):
+        return f'<font face="HEI" color="#953800">{m.group(1)}</font>'
+
+    t = re.sub(r'`([^`]+)`', code_repl, t)
+
+    # 3) 粗体 **x** → <b>x</b>（在转义之后做，生成的是真标记）
+    t = re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', t)
+
+    # 3b) 斜体 *x* → <i>x</i>（必须在粗体之后，否则会先吃掉粗体的星号）
+    t = re.sub(r'\*([^*\n]+)\*', r'<i>\1</i>', t)
+
+    # 4) 链接 [x](url) → x
+    t = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)
+
+    return t
+
+
+def parse_table(lines, start):
+    """解析 markdown 表格，返回 (rows, 消耗行数)"""
+    rows = []
+    i = start
+    while i < len(lines) and lines[i].strip().startswith('|'):
+        raw = lines[i].strip()
+        if not re.match(r'^\|[\s:|-]+\|$', raw):
+            cells = [c.strip() for c in raw.strip('|').split('|')]
+            rows.append(cells)
+        i += 1
+    return rows, i - start
+
+
+def build_table(rows, avail_w, is_first_section=False):
+    if not rows:
+        return None
+    ncols = max(len(r) for r in rows)
+    rows = [r + [''] * (ncols - len(r)) for r in rows]
+
+    data = []
+    for ri, r in enumerate(rows):
+        style = S['th'] if ri == 0 else S['td']
+        data.append([Paragraph(inline_md(c), style) for c in r])
+
+    # 列宽分配：按各列最大字符数加权，并给最小宽度
+    weights = []
+    for ci in range(ncols):
+        mx = max(len(rows[ri][ci]) for ri in range(len(rows)))
+        weights.append(max(mx, 4) ** 0.72)
+    total = sum(weights)
+    widths = [avail_w * w / total for w in weights]
+    # 限制最小列宽，避免某列过窄导致文字竖排
+    minw = 16 * mm
+    for i, w in enumerate(widths):
+        if w < minw:
+            widths[i] = minw
+    scale = avail_w / sum(widths)
+    widths = [w * scale for w in widths]
+
+    t = Table(data, colWidths=widths, repeatRows=1, hAlign='LEFT')
+    t.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), C_TH_BG),
+        ('TEXTCOLOR', (0, 0), (-1, 0), C_TEXT),
+        ('GRID', (0, 0), (-1, -1), 0.45, C_BORDER),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 5),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+        ('TOPPADDING', (0, 0), (-1, -1), 3.6),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 3.6),
+        # 斑马纹，仅在有数据行时
+        *([('BACKGROUND', (0, 1), (-1, -1), colors.white)] if len(rows) > 1 else []),
+        *([('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#fafbfc')])] if len(rows) > 2 else []),
+    ]))
+    return t
+
+
+def md_to_flowables(md, avail_w):
+    # 去掉 HTML 注释
+    md = re.sub(r'<!--.*?-->', '', md, flags=re.S)
+    lines = md.split('\n')
+    out = []
+    i = 0
+    in_code = False
+    code_buf = []
+    in_quote = False
+    quote_buf = []
+
+    def flush_quote():
+        nonlocal in_quote, quote_buf
+        if quote_buf:
+            txt = ' '.join(x.strip() for x in quote_buf if x.strip())
+            if txt:
+                p = Paragraph(inline_md(txt), S['quote'])
+                tq = Table([[p]], colWidths=[avail_w], hAlign='LEFT')
+                tq.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, -1), C_QUOTE_BG),
+                    ('LINEBEFORE', (0, 0), (0, -1), 2.4, C_QUOTE_BD),
+                    ('LEFTPADDING', (0, 0), (-1, -1), 8),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+                    ('TOPPADDING', (0, 0), (-1, -1), 4),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+                ]))
+                out.append(tq)
+                out.append(Spacer(1, 3))
+        in_quote = False
+        quote_buf = []
+
+    while i < len(lines):
+        ln = lines[i]
+        s = ln.strip()
+
+        # 代码块
+        if s.startswith('```'):
+            if in_code:
+                body = Preformatted(replace_emoji('\n'.join(code_buf)), S['code'])
+                tc = Table([[body]], colWidths=[avail_w], hAlign='LEFT')
+                tc.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, -1), C_CODE_BG),
+                    ('BOX', (0, 0), (-1, -1), 0.45, C_BORDER),
+                    ('LEFTPADDING', (0, 0), (-1, -1), 7),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), 7),
+                    ('TOPPADDING', (0, 0), (-1, -1), 5),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+                ]))
+                out.append(tc)
+                out.append(Spacer(1, 6))
+                in_code = False
+                code_buf = []
+            else:
+                if in_quote:
+                    flush_quote()
+                in_code = True
+            i += 1
+            continue
+
+        if in_code:
+            code_buf.append(ln)
+            i += 1
+            continue
+
+        # 引用
+        if s.startswith('>'):
+            in_quote = True
+            quote_buf.append(s.lstrip('>').strip())
+            i += 1
+            continue
+        elif in_quote:
+            flush_quote()
+
+        # 水平线
+        if re.match(r'^(-{3,}|\*{3,}|_{3,})$', s):
+            out.append(Spacer(1, 3))
+            out.append(HRFlowable(width='100%', thickness=0.7, color=C_BORDER, spaceAfter=6))
+            i += 1
+            continue
+
+        # 表格
+        if s.startswith('|'):
+            rows, used = parse_table(lines, i)
+            t = build_table(rows, avail_w)
+            if t is not None:
+                out.append(t)
+                out.append(Spacer(1, 7))
+            i += used
+            continue
+
+        # 标题
+        m = re.match(r'^(#{1,6})\s+(.*)$', s)
+        if m:
+            lvl = len(m.group(1))
+            txt = inline_md(m.group(2))
+            if lvl == 1:
+                out.append(Paragraph(txt, S['h1']))
+                out.append(HRFlowable(width='100%', thickness=1.4, color=C_ACCENT, spaceAfter=9))
+            elif lvl == 2:
+                out.append(Paragraph(txt, S['h2']))
+            else:
+                out.append(Paragraph(txt, S['h3']))
+            i += 1
+            continue
+
+        # 列表
+        m = re.match(r'^(\s*)([-*+]|\d+\.)\s+(.*)$', ln)
+        if m:
+            indent = len(m.group(1))
+            bullet = '•' if m.group(2) in '-*+' else m.group(2)
+            st = ParagraphStyle(f'li{indent}', parent=S['li'],
+                                leftIndent=13 + indent * 6, bulletIndent=3 + indent * 6)
+            out.append(Paragraph(f'<bullet>{bullet}</bullet> ' + inline_md(m.group(3)), st))
+            i += 1
+            continue
+
+        # 空行
+        if not s:
+            i += 1
+            continue
+
+        # 普通段落
+        out.append(Paragraph(inline_md(s), S['body']))
+        i += 1
+
+    if in_code and code_buf:
+        body = Preformatted(replace_emoji('\n'.join(code_buf)), S['code'])
+        out.append(body)
+    if in_quote:
+        flush_quote()
+
+    return out
+
+
+def main():
+    src, dst = sys.argv[1], sys.argv[2]
+    title = sys.argv[3] if len(sys.argv) > 3 else '变更说明'
+
+    md = open(src, encoding='utf-8').read()
+
+    doc = SimpleDocTemplate(
+        dst, pagesize=A4,
+        leftMargin=17 * mm, rightMargin=17 * mm,
+        topMargin=16 * mm, bottomMargin=15 * mm,
+        title=title, author='home-decor-platform-review',
+    )
+    avail_w = doc.width
+
+    flow = md_to_flowables(md, avail_w)
+
+    def on_page(canv, d):
+        canv.saveState()
+        canv.setFont('YH', 7.6)
+        canv.setFillColor(C_MUTED)
+        canv.drawString(17 * mm, 9 * mm, title)
+        canv.drawRightString(A4[0] - 17 * mm, 9 * mm, f'第 {d.page} 页')
+        canv.setStrokeColor(C_BORDER)
+        canv.setLineWidth(0.4)
+        canv.line(17 * mm, 12.5 * mm, A4[0] - 17 * mm, 12.5 * mm)
+        canv.restoreState()
+
+    doc.build(flow, onFirstPage=on_page, onLaterPages=on_page)
+    print(f'生成: {dst}')
+
+
+if __name__ == '__main__':
+    main()

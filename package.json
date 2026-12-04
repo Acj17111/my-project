@@ -1,0 +1,18 @@
+{
+  "name": "indoor-decoration-ops-webapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "室内家装工程项目管理智能平台 · 可运营网页应用（云数据库 / 文件双持久化）",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\" \"tests/test_*.mjs\"",
+    "reset:demo": "node scripts/reset-demo.js"
+  },
+  "dependencies": {
+    "@tencent-ai/workbuddy-cloud-sdk": "0.1.4-dev.ca27990.202610161713"
+  }
+}

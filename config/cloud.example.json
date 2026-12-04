@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "endpoint": "https://<applicationId>.app.workbuddy.host",
+  "publishableKey": "wbpk_<applicationId>_<random>",
+  "resourceId": "wbcs_<resourceId>",
+  "applicationId": "<applicationId>"
+}
