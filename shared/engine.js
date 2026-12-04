@@ -389,6 +389,9 @@ export class OpsEngine {  /**
             ownerId: row.ownerId, designId: row.designId, supervisorId: row.supervisorId,
             supplierIds: Array.isArray(row.supplierIds) ? row.supplierIds : [],
             contractorIds: Array.isArray(row.contractorIds) ? row.contractorIds : [],
+            projectAdminId: row.projectAdminId,
+            aiBudgetIds: Array.isArray(row.aiBudgetIds) ? row.aiBudgetIds : [],
+            aiDocIds: Array.isArray(row.aiDocIds) ? row.aiDocIds : [],
             memberIds: Array.isArray(row.memberIds) ? row.memberIds : [],
           });
         }
@@ -430,6 +433,9 @@ export class OpsEngine {  /**
       push(dm.supervisorId, 'SUPERVISOR', 'supervisor');
       for (const u of (Array.isArray(dm.supplierIds) ? dm.supplierIds : [])) push(u, 'SUPPLIER', 'supplier');
       for (const u of (Array.isArray(dm.contractorIds) ? dm.contractorIds : [])) push(u, 'CONTRACTOR', 'contractor');
+      push(dm.projectAdminId, 'PROJECT_ADMIN', 'pma');
+      for (const u of (Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : [])) push(u, 'AI_BUDGET', 'aib');
+      for (const u of (Array.isArray(dm.aiDocIds) ? dm.aiDocIds : [])) push(u, 'AI_DOC', 'aid');
       for (const u of (Array.isArray(dm.memberIds) ? dm.memberIds : [])) push(u, '', 'member');
     } else if (dm && Array.isArray(dm._flat)) {
       for (const r of dm._flat) push(r.userId || r.id, r.role, r.groupRole || r.role);

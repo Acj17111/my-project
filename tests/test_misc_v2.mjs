@@ -206,7 +206,7 @@ test('T-10：非 ADMIN 不下发他人 userId 全量；ADMIN 域可完整枚举'
   assert.ok(!raw.includes('gacct-mat-001'), '非 ADMIN 不得看到本组供应 userId');
   const item = asOwner.body.data.items[0];
   assert.ok(item.designatedMembers === null || item.designatedMembers === undefined, 'designatedMembers 应省略');
-  assert.equal(item.memberCount, 7);
+  assert.equal(item.memberCount, 10);
   const asAdmin = req(engine, 'GET', '/api/groups', undefined, tAdmin, { projectId: 'PG-001' });
   assert.ok(JSON.stringify(asAdmin.body.data).includes('gacct-des-001'), 'ADMIN 域应可枚举指定成员');
 });

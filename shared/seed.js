@@ -253,6 +253,8 @@ function buildV2Seed() {
     const SUP_N = cntOf('SUPERVISOR');
     const MAT_N = cntOf('SUPPLIER');
     const CON_N = cntOf('CONTRACTOR');
+    const AIB_N = cntOf('AI_BUDGET');
+    const AID_N = cntOf('AI_DOC');
 
     const ownerId = `gacct-own-${pad3(k)}`;
     const designId = `gacct-des-${pad3(((k - 1) % DES_N) + 1)}`;
@@ -265,9 +267,13 @@ function buildV2Seed() {
       `gacct-con-${pad3(((k - 1) % CON_N) + 1)}`,
       `gacct-con-${pad3((k % CON_N) + 1)}`,
     ];
-    // 1 业主 + 1 设计 + 1 监理 + 2 材料供应 + 2 施工 = 7 名指定成员
-    const memberIds = [ownerId, designId, supervisorId, ...supplierIds, ...contractorIds];
-    const dm = { ownerId, designId, supervisorId, supplierIds, contractorIds };
+    // M3 席位扩展（固定编制 D3）：1 项管（1 组 1 席锚定）+ 1 AI 预算 + 1 AI 资料（6 组共用 1 席轮转）
+    const projectAdminId = `gacct-pma-${pad3(k)}`;
+    const aiBudgetIds = [`gacct-aib-${pad3(((k - 1) % AIB_N) + 1)}`];
+    const aiDocIds = [`gacct-aid-${pad3(((k - 1) % AID_N) + 1)}`];
+    // 1 业主 + 1 设计 + 1 监理 + 2 材料供应 + 2 施工 + 1 项管 + 1 AI 预算 + 1 AI 资料 = 10 名指定成员
+    const memberIds = [ownerId, designId, supervisorId, ...supplierIds, ...contractorIds, projectAdminId, ...aiBudgetIds, ...aiDocIds];
+    const dm = { ownerId, designId, supervisorId, supplierIds, contractorIds, projectAdminId, aiBudgetIds, aiDocIds };
 
     groupMembers.push({
       id: `grpmem-${pad3(k)}`,

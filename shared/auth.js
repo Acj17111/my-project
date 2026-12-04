@@ -153,7 +153,8 @@ export function shapeRecord(resource, row, role, ctx = {}) {
       delete r.memberIds;
       delete r.ownerId; delete r.designId; delete r.supervisorId;
       delete r.supplierIds; delete r.contractorIds;
-      r.memberCount = r.memberCount == null ? 7 : r.memberCount;
+      delete r.projectAdminId; delete r.aiBudgetIds; delete r.aiDocIds; // M3 席位扩展：补删新席位 userId（T-10）
+      r.memberCount = r.memberCount == null ? 10 : r.memberCount; // M3：席位 7 → 10
       r.selfGroupRole = selfRole;
       r.membersVisible = false;
     }
