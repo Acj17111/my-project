@@ -1462,3 +1462,33 @@ body {
   padding: 0 6px;
   white-space: nowrap;
 }
+
+/* 屏 06 / 08 待办行：整行可点，选中行给淡蓝底（无选中时与普通 .sk-row 一致） */
+.sk-pick {
+  cursor: pointer;
+}
+
+.sk-pick:hover {
+  background: var(--soft);
+}
+
+.sk-pick.on {
+  background: var(--blue-100);
+  border-radius: var(--radius-xs);
+  padding-left: 6px;
+  padding-right: 6px;
+  margin-left: -6px;
+  margin-right: -6px;
+}
+
+/* 屏 05 一次性验证码：比正文大一档、等宽数字，方便管理员照着念给项目管理员 */
+.s05-code {
+  display: block;
+  margin-top: 2px;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: 5px;
+  color: var(--blue-deep);
+  font-variant-numeric: tabular-nums;
+}

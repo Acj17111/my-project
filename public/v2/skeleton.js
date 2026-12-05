@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '07', '11', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '11', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -89,7 +89,10 @@ function enter(no, el) {
   else if (no === '02') enterGroupActivation(el);
   else if (no === '03') enterMe(el);
   else if (no === '04') enterGroups(el);
+  else if (no === '05') enterCreateGroup(el);
+  else if (no === '06') enterRegistrationReview(el);
   else if (no === '07') enterAccounts(el);
+  else if (no === '08') enterGroupStart(el);
   else if (no === '11') enterMembers(el);
   else if (no === '16') enterOwnerBoard(el);
   else if (no === '17') enterArchive(el);
@@ -450,7 +453,14 @@ function pickS02Group(items) {
   const sorted = drafts.slice().sort(function (a, b) {
     const d = rank(a) - rank(b);
     if (d) return d;
-    return String(a.code || '').localeCompare(String(b.code || ''));
+    // 同优先级时**最新建组优先**，不是编号小的优先。
+    // 场景：管理员连续给同一个 PMA 建了两个组（PG-032、PG-033），两个都带未用验证码。
+    // 按编号升序会一直显示先建的 PG-032，PMA 刚拿到手的 PG-033 永远看不到 ——
+    // 而新码是刚下发的、还在 24h 有效期内，此刻最可能需要处理的就是它。
+    const ta = Date.parse(a.createdAt || '') || 0;
+    const tb = Date.parse(b.createdAt || '') || 0;
+    if (tb !== ta) return tb - ta;
+    return String(b.code || '').localeCompare(String(a.code || ''));
   });
   return sorted[0] || null;
 }
@@ -855,6 +865,990 @@ async function submitS02(el) {
     renderS02(el, {});
     showErr(errBox, s02ErrText(e));
   }
+}
+
+// ============================================================
+// 屏 05 · 新建空置项目组（POST /api/v2/admin/groups）
+// ------------------------------------------------------------
+// 【验证码只此一次】后端把明文存在 registration.code，但 groupRegistrationSummary() 只下发
+// hasPendingCode 布尔，任何读接口都取不回明文 —— 唯一一次拿到明文就是这次 POST 的响应。
+// 所以建完必须**留屏**展示 + 提供复制，绝不自动跳走，也不承诺「稍后在某处还能再查」。
+// 【组号不预测】编号由后端「现有最大 PG 序号 +1 且跳过 id 冲突」生成；提交前只写「提交后生成」，
+// 不摆一个会被后端改掉的假数字。
+// 【角色门禁】仅 ADMIN。非 ADMIN 只渲染无权限卡片，表单与按钮不出现在可见区（照屏 28 三分支写法）。
+// ============================================================
+const S05_ERR_TEXT = {
+  INVALID_PROJECT_ADMIN: '该账号不是项目管理员（PROJECT_ADMIN）。请填 pma001 这类登录名，或账号 id（gacct-pma-001）',
+  INVALID_OWNER: '业主账号无效：ownerId 必须指向一个业主（OWNER）账号；没有业主就先留空',
+  PERMISSION_DENIED: '仅平台管理员可创建项目组',
+  GROUP_SUSPENDED: '项目组已停组，暂不能变更',
+  GROUP_NOT_FOUND: '项目组不存在，请刷新后重试',
+};
+
+function s05ErrText(e) {
+  const code = e && e.code;
+  if (code && S05_ERR_TEXT[code]) return S05_ERR_TEXT[code];
+  return (e && e.message) || '创建失败，请稍后重试';
+}
+
+// 复用屏 02 的文本写入（loading=true 用灰字占位），三屏共用，避免再写一份同样的 6 行
+function sTxt(el, key, text, loading) { s02Paint(el, key, text, loading); }
+
+// 复制验证码：优先 Clipboard API（127.0.0.1 属安全上下文），失败退 textarea + execCommand
+function copyText(text) {
+  const t = String(text || '');
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+  return new Promise(function (resolve, reject) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = t;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand && document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) resolve(); else reject(new Error('copy unavailable'));
+    } catch (err) { reject(err); }
+  });
+}
+
+let s05Seq = 0;
+let s05Bound = false;
+// token 记下「这串验证码是哪个会话看到的」：换账号后不继承上一个管理员建组留下的明文
+let S05 = { role: '', total: 0, mode: 'loading', busy: false, created: null, token: '' };
+
+function enterCreateGroup(el) {
+  if (!el) return;
+  if (!s05Bound) { s05Bound = true; bindS05(el); }
+  loadS05(el);
+}
+
+function bindS05(el) {
+  const create = $('#s05-create', el);
+  if (create) {
+    create.addEventListener('click', function () {
+      if (S05.mode === 'fail') loadS05(el);
+      else submitS05(el);
+    });
+  }
+  const again = $('#s05-again', el);
+  if (again) again.addEventListener('click', function () { resetS05Form(el); });
+
+  const copy = $('#s05-copy', el);
+  if (copy) {
+    copy.addEventListener('click', function () {
+      const code = S05.created && S05.created.activationCode;
+      if (!code) return;
+      copyText(code).then(function () {
+        toast('验证码已复制，请尽快转告项目管理员');
+      }).catch(function () {
+        toast('复制失败，请手工抄写：' + code);
+      });
+    });
+  }
+
+  ['#s05-pma', '#s05-owner', '#s05-name', '#s05-region'].forEach(function (sel) {
+    const inp = $(sel, el);
+    if (!inp) return;
+    inp.addEventListener('input', function () { showErr($('#s05-err', el), ''); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitS05(el); }
+    });
+  });
+}
+
+function resetS05Form(el) {
+  S05.created = null;
+  S05.token = '';
+  S05.mode = 'form';
+  ['#s05-pma', '#s05-owner', '#s05-name', '#s05-region'].forEach(function (sel) {
+    const inp = $(sel, el);
+    if (inp) inp.value = '';
+  });
+  renderS05(el);
+  showErr($('#s05-err', el), '');
+  s02Focus(el, '#s05-pma');
+}
+
+async function loadS05(el) {
+  const seq = ++s05Seq;
+  S05.busy = false;
+  s05Loading(el);
+
+  try {
+    const res = await Promise.all([api('/api/auth/me'), fetchAllPaged('/api/groups')]);
+    if (seq !== s05Seq) return;
+    const user = (res[0] && res[0].user) || {};
+    S05.role = String(user.role || '');
+    S05.total = Number(res[1] && res[1].total) || 0;
+    // 换会话就丢掉上一个管理员看到的明文验证码（同一标签页换号也不会继承）
+    if (S05.created && S05.token !== getToken()) S05.created = null;
+    S05.mode = S05.role !== 'ADMIN' ? 'perm' : (S05.created ? 'result' : 'form');
+
+    renderS05(el);
+    showErr($('#s05-err', el), '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · /api/groups';
+  } catch (e) {
+    if (seq !== s05Seq) return;
+    if (e && e.status === 401) return;
+    S05.mode = 'fail';
+    renderS05(el);
+    showErr($('#s05-err', el), '加载失败：' + errText(e));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+function s05Loading(el) {
+  S05.mode = 'loading';
+  S05.busy = false;
+  const form = $('#s05-form-card', el);
+  const perm = $('#s05-branch-perm', el);
+  const result = $('#s05-result', el);
+  const banner = $('#s05-next-banner', el);
+  if (perm) perm.hidden = true;
+  if (result) result.hidden = true;
+  if (banner) banner.hidden = true;
+  if (form) form.hidden = false;
+  sTxt(el, 's05-form-tag', '加载中…', true);
+  sTxt(el, 's05-plan-code', '加载中…', true);
+  sTxt(el, 's05-plan-status', '加载中…', true);
+  const create = $('#s05-create', el);
+  if (create) { create.hidden = false; create.disabled = true; create.className = 'btn disabled'; create.textContent = '加载中…'; }
+  const again = $('#s05-again', el);
+  if (again) again.hidden = true;
+  const actions = $('.actions', el);
+  if (actions) actions.hidden = false;
+  sTxt(el, 's05-hint', '正在读取账号与项目组…', true);
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s05-err', el), '');
+}
+
+function renderS05(el) {
+  const mode = S05.mode;
+  const created = S05.created;
+  const form = $('#s05-form-card', el);
+  const perm = $('#s05-branch-perm', el);
+  const result = $('#s05-result', el);
+  const banner = $('#s05-next-banner', el);
+  const create = $('#s05-create', el);
+  const again = $('#s05-again', el);
+  // 非 ADMIN 时底部动作条里一个按钮都不该有；空的 .actions 仍会占一条白底，
+  // 所以整条一起隐藏（不是只藏按钮）
+  const actions = $('.actions', el);
+  if (actions) actions.hidden = mode === 'perm';
+
+  if (perm) perm.hidden = mode !== 'perm';
+  if (form) form.hidden = mode === 'perm' || mode === 'result' || mode === 'fail';
+  if (result) result.hidden = mode !== 'result';
+
+  if (mode === 'perm') {
+    const label = S02_ROLE_LABEL[S05.role] || S05.role || '未识别角色';
+    sTxt(el, 's05-perm-text',
+      '本屏仅平台系统管理员可用。当前登录角色：' + label + '（' + (S05.role || '—') + '）。'
+      + '新建项目组会同时写入组、席位与账号归属，只对管理员开放。');
+  }
+
+  if (mode === 'form' || mode === 'loading') {
+    sTxt(el, 's05-form-tag', '共 ' + S05.total + ' 组');
+    sTxt(el, 's05-plan-code', '提交后生成');
+    sTxt(el, 's05-plan-status', 'DRAFT 建组中 · 不占席位');
+  }
+
+  if (mode === 'result' && created) {
+    const g = created.group || {};
+    const r = g.registration || {};
+    const tag = $('[data-ov="s05-result-tag"]', el);
+    if (tag) tag.innerHTML = '<span class="tag green">' + esc(g.statusLabel || g.status || 'DRAFT') + '</span>';
+    sTxt(el, 's05-r-code', g.code || '—');
+    sTxt(el, 's05-r-name', g.name || '—');
+    sTxt(el, 's05-r-pma', created.pmaInput || '—');
+    sTxt(el, 's05-r-exp', fmtDateTime(r.codeExpiresAt));
+    sTxt(el, 's05-r-status', (g.statusLabel || g.status || 'DRAFT') + ' · 未激活（无席位到岗）');
+    sTxt(el, 's05-r-codev', created.activationCode || '—');
+    if (banner) {
+      // 横幅内容在这里重建：上面的 loading / fail 分支只隐藏不清空，避免把静态模板删掉
+      banner.className = 'banner amber';
+      banner.hidden = false;
+      banner.innerHTML = '<span class="bico">下一步</span><span class="grow"><b>请把验证码转告 '
+        + esc(created.pmaInput || '项目管理员') + '，由他在屏 02 完成激活</b>'
+        + '<span>激活后由该管理员填写项目全名 / 地址 / 楼层 / 面积并提交立项，'
+        + '再由平台在屏 06 审核、屏 08 启动。</span></span>';
+    }
+    if (create) create.hidden = true;
+    if (again) again.hidden = false;
+    sTxt(el, 's05-hint', '验证码只在这里出现一次（审计日志也不记明文）；离开本屏后无法再次查看。');
+  } else if (mode === 'form') {
+    if (banner) banner.hidden = true;
+    if (create) { create.hidden = false; create.disabled = false; create.className = 'btn'; create.textContent = '创建并下发验证码'; }
+    if (again) again.hidden = true;
+    sTxt(el, 's05-hint', '建组即下发一次性验证码；创建后请当场把 6 位码转告该组项目管理员，由他在屏 02 激活。');
+  } else if (mode === 'fail') {
+    if (banner) banner.hidden = true;
+    if (again) again.hidden = true;
+    if (create) { create.hidden = false; create.disabled = false; create.className = 'btn'; create.textContent = '重新加载'; }
+    sTxt(el, 's05-hint', '加载失败：请确认本地服务在运行，点「重新加载」重试');
+  } else if (mode === 'perm') {
+    if (banner) banner.hidden = true;
+    if (create) create.hidden = true;
+    if (again) again.hidden = true;
+    sTxt(el, 's05-hint', '角色不符：非平台管理员无法新建项目组，本屏不渲染表单');
+  }
+}
+
+async function submitS05(el) {
+  if (S05.busy || S05.mode !== 'form') return;
+  const errBox = $('#s05-err', el);
+  const pma = s02Val(el, '#s05-pma');
+  const owner = s02Val(el, '#s05-owner');
+  const name = s02Val(el, '#s05-name');
+  const region = s02Val(el, '#s05-region');
+
+  if (!pma) {
+    showErr(errBox, '请填写绑定的项目管理员登录名（如 pma001）');
+    s02Focus(el, '#s05-pma');
+    return;
+  }
+
+  // 只送有值的可选字段：空串会被后端当成「显式给了个空名称」，不如不给
+  const body = { projectAdminId: pma };
+  if (owner) body.ownerId = owner;
+  if (name) body.name = name;
+  if (region) body.region = region;
+
+  const seq = s05Seq;
+  S05.busy = true;
+  const btn = $('#s05-create', el);
+  if (btn) { btn.disabled = true; btn.className = 'btn disabled'; btn.textContent = '创建中…'; }
+  showErr(errBox, '');
+
+  try {
+    const res = await api('/api/v2/admin/groups', { method: 'POST', body });
+    if (seq !== s05Seq) return;
+    S05.busy = false;
+    S05.created = {
+      group: (res && res.group) || null,
+      activationCode: (res && res.activationCode) || '',
+      pmaInput: pma,
+    };
+    S05.token = getToken();
+    S05.total += 1;
+    S05.mode = 'result';
+    renderS05(el);
+
+    const code = (res && res.group && res.group.code) || '项目组';
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '已创建 · ' + code;
+    toast('已创建 ' + code + '，验证码仅显示一次');
+  } catch (e) {
+    if (seq !== s05Seq) return;
+    S05.busy = false;
+    if (e && e.status === 401) return;
+    // 只回滚按钮：输入值原样保留，一次失败不该让管理员重填四个字段
+    if (btn) { btn.disabled = false; btn.className = 'btn'; btn.textContent = '创建并下发验证码'; }
+    showErr(errBox, s05ErrText(e));
+  }
+}
+
+// ============================================================
+// 屏 06 · 立项资料审核（POST /api/v2/admin/groups/{code}/review）
+// ------------------------------------------------------------
+// 【判据只有一条】status=DRAFT 且 registration.reviewStatus=PENDING。
+// 通过 ≠ 开工：APPROVED 只写 registration，组仍是 DRAFT，启动是屏 08 的事，本屏不越界。
+// 【提交次数要单独取】GET /groups 的 registration 是 4 字段保密裁剪（activatedAt / submittedAt /
+// reviewStatus / hasPendingCode），没有 submitCount 也没有 profile。所以待审项逐条调一次
+// GET /api/v2/group/registration —— 待审队列正常是 0~2 项，代价可忽略；0 项时一次都不发。
+// 【驳回意见必填】前端先挡一层（空意见等于让人盲改），后端仍会 400 NOTE_REQUIRED，两层都要接住。
+// ============================================================
+const S06_ERR_TEXT = {
+  NOT_PENDING_REVIEW: '该组立项资料不在待审核状态（可能刚被处理或已审结），已为你刷新列表',
+  INVALID_DECISION: '审核结论无效（仅支持 APPROVED / REJECTED），请刷新后重试',
+  NOTE_REQUIRED: '驳回必须填写审核意见，请写清要改哪一项',
+  PERMISSION_DENIED: '仅平台管理员可审核立项资料',
+  GROUP_SUSPENDED: '项目组已停组，暂不能审核立项资料',
+  GROUP_NOT_FOUND: '项目组不存在，请刷新后重试',
+};
+
+function s06ErrText(e) {
+  const code = e && e.code;
+  if (code && S06_ERR_TEXT[code]) return S06_ERR_TEXT[code];
+  return (e && e.message) || '操作失败，请稍后重试';
+}
+
+let s06Seq = 0;
+let s06Bound = false;
+let S06 = {
+  role: '', pending: [], approvedCount: 0, details: {}, selected: '',
+  rejectOpen: false, busy: false, mode: 'loading', banner: null,
+};
+
+function enterRegistrationReview(el) {
+  if (!el) return;
+  if (!s06Bound) { s06Bound = true; bindS06(el); }
+  loadS06(el);
+}
+
+function bindS06(el) {
+  const reload = $('#s06-reload', el);
+  if (reload) reload.addEventListener('click', function () { S06.banner = null; loadS06(el); });
+
+  const list = $('[data-ov-rows="s06-list"]', el);
+  if (list) {
+    list.addEventListener('click', function (e) {
+      const row = e.target.closest ? e.target.closest('[data-code]') : null;
+      if (!row) return;
+      pickS06(el, row.getAttribute('data-code'));
+    });
+  }
+
+  const approve = $('#s06-approve', el);
+  if (approve) approve.addEventListener('click', function () { reviewS06(el, 'APPROVED'); });
+
+  const reject = $('#s06-reject', el);
+  if (reject) {
+    reject.addEventListener('click', function () {
+      S06.rejectOpen = true;
+      renderS06(el);
+      s02Focus(el, '#s06-note');
+    });
+  }
+
+  const cancel = $('#s06-reject-cancel', el);
+  if (cancel) {
+    cancel.addEventListener('click', function () {
+      S06.rejectOpen = false;
+      const n = $('#s06-note', el);
+      if (n) n.value = '';
+      renderS06(el);
+      showErr($('#s06-err', el), '');
+    });
+  }
+
+  const submitReject = $('#s06-reject-submit', el);
+  if (submitReject) submitReject.addEventListener('click', function () { reviewS06(el, 'REJECTED'); });
+
+  const note = $('#s06-note', el);
+  if (note) {
+    note.addEventListener('input', function () { showErr($('#s06-err', el), ''); });
+    note.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); reviewS06(el, 'REJECTED'); }
+    });
+  }
+}
+
+async function loadS06(el) {
+  const seq = ++s06Seq;
+  S06.busy = false;
+  S06.rejectOpen = false;
+  s06Loading(el);
+
+  try {
+    const meRes = await api('/api/auth/me');
+    if (seq !== s06Seq) return;
+    const user = (meRes && meRes.user) || {};
+    S06.role = String(user.role || '');
+
+    if (S06.role !== 'ADMIN') {
+      S06.pending = [];
+      S06.details = {};
+      S06.selected = '';
+      S06.mode = 'perm';
+      renderS06(el);
+      showErr($('#s06-err', el), '');
+      const stp = $('.status .st-right', el);
+      if (stp) stp.textContent = '无权限 · ' + (S06.role || '未知角色');
+      return;
+    }
+
+    const list = await fetchAllPaged('/api/groups');
+    if (seq !== s06Seq) return;
+    const items = Array.isArray(list.items) ? list.items : [];
+    const regOf = function (g) { return String((g && g.registration && g.registration.reviewStatus) || ''); };
+    S06.pending = items.filter(function (g) { return g && g.status === 'DRAFT' && regOf(g) === 'PENDING'; });
+    S06.approvedCount = items.filter(function (g) { return g && g.status === 'DRAFT' && regOf(g) === 'APPROVED'; }).length;
+    S06.selected = '';
+    S06.details = {};
+
+    await loadS06Details(S06.pending, seq);
+    if (seq !== s06Seq) return;
+
+    S06.mode = S06.pending.length ? 'list' : 'empty';
+    renderS06(el);
+    showErr($('#s06-err', el), '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + S06.pending.length + ' 项待审核';
+  } catch (e) {
+    if (seq !== s06Seq) return;
+    if (e && e.status === 401) return;
+    S06.mode = 'fail';
+    renderS06(el);
+    showErr($('#s06-err', el), '加载失败：' + errText(e));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+// 待审项逐条取明细（submitCount / profile / reviewNote）。每批 5 条并发；
+// 单条失败只让那一项退回「—」，不把整屏拖进错误态（它仍可被审核，只是明细不全）。
+async function loadS06Details(list, seq) {
+  const CHUNK = 5;
+  for (let i = 0; i < list.length; i += CHUNK) {
+    const slice = list.slice(i, i + CHUNK);
+    const res = await Promise.all(slice.map(function (g) {
+      return api('/api/v2/group/registration?groupCode=' + encodeURIComponent(g.code))
+        .then(function (r) { return (r && r.registration) || {}; })
+        .catch(function () { return null; });
+    }));
+    if (seq !== s06Seq) return;
+    res.forEach(function (r, j) { if (r) S06.details[slice[j].code] = r; });
+  }
+}
+
+async function pickS06(el, code) {
+  if (!code) return;
+  S06.selected = code;
+  S06.rejectOpen = false;
+  renderS06(el);
+  showErr($('#s06-err', el), '');
+  if (S06.details[code]) return;     // 列表加载时已取到，直接用
+
+  // 上次取明细失败（或该项是刚出现的）：点开时再取一次
+  try {
+    const r = await api('/api/v2/group/registration?groupCode=' + encodeURIComponent(code));
+    S06.details[code] = (r && r.registration) || {};
+    if (S06.selected === code) renderS06(el);
+  } catch (e) {
+    if (e && e.status === 401) return;
+    showErr($('#s06-err', el), '立项资料读取失败：' + s06ErrText(e));
+  }
+}
+
+async function reviewS06(el, decision) {
+  if (S06.busy) return;
+  const errBox = $('#s06-err', el);
+  const g = S06.pending.filter(function (x) { return x.code === S06.selected; })[0] || null;
+  if (!g) { showErr(errBox, '请先在上方列表中选中一个待审核项目组'); return; }
+
+  let note = '';
+  if (decision === 'REJECTED') {
+    note = s02Val(el, '#s06-note');
+    if (!note) {
+      showErr(errBox, '驳回必须填写审核意见，请写清要改哪一项');
+      s02Focus(el, '#s06-note');
+      return;
+    }
+  }
+
+  const seq = s06Seq;
+  S06.busy = true;
+  const btn = $(decision === 'APPROVED' ? '#s06-approve' : '#s06-reject-submit', el);
+  const oldText = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+  showErr(errBox, '');
+
+  try {
+    await api('/api/v2/admin/groups/' + encodeURIComponent(g.code) + '/review', {
+      method: 'POST',
+      body: { decision: decision, note: note || undefined },
+    });
+    if (seq !== s06Seq) return;
+    S06.busy = false;
+
+    // 就地移出待审队列：不整屏重查，避免「刚处理完它又出现在列表里」的错觉
+    S06.pending = S06.pending.filter(function (x) { return x.code !== g.code; });
+    delete S06.details[g.code];
+    if (decision === 'APPROVED') S06.approvedCount += 1;
+    S06.selected = '';
+    S06.rejectOpen = false;
+    S06.mode = S06.pending.length ? 'list' : 'empty';
+    S06.banner = decision === 'APPROVED'
+      ? { variant: 'green', badge: '已通过', title: g.code + ' 立项已通过', text: '通过 ≠ 开工：可在屏 08 启动该项目组，启动后组才变 ACTIVE' }
+      : { variant: 'amber', badge: '已驳回', title: g.code + ' 已驳回，意见已回传', text: '项目管理员可在屏 02 看到该意见；修改后重新提交会再次进入本列表' };
+    const n = $('#s06-note', el);
+    if (n) n.value = '';
+
+    renderS06(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '已处理 · ' + (decision === 'APPROVED' ? '通过' : '驳回');
+    toast(decision === 'APPROVED'
+      ? (g.code + ' 立项已通过，可在屏 08 启动')
+      : (g.code + ' 已驳回，意见已回传'));
+  } catch (e) {
+    if (seq !== s06Seq) return;
+    S06.busy = false;
+    if (e && e.status === 401) return;
+    if (btn) { btn.disabled = false; btn.textContent = oldText; }
+    showErr(errBox, s06ErrText(e));
+  }
+}
+
+function s06Loading(el) {
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) {
+    kpi.innerHTML = '<div class="cell"><span class="k"><span class="ph-load">待审核</span></span><span class="v"><span class="ph-load">—</span></span></div>'
+      + '<div class="cell"><span class="k"><span class="ph-load">待启动</span></span><span class="v"><span class="ph-load">—</span></span></div>';
+  }
+  const head = $('[data-ov="s06-head"]', el);
+  if (head) head.innerHTML = '<span class="ph-load">加载中…</span>';
+  const rows = $('[data-ov-rows="s06-list"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  const listCard = $('#s06-list-card', el);
+  if (listCard) listCard.hidden = false;
+  const empty = $('#s06-branch-empty', el);
+  if (empty) empty.hidden = true;
+  const perm = $('#s06-branch-perm', el);
+  if (perm) perm.hidden = true;
+  const detail = $('#s06-detail', el);
+  if (detail) detail.hidden = true;
+  const rejectBox = $('#s06-reject-box', el);
+  if (rejectBox) rejectBox.hidden = true;
+  ['#s06-approve', '#s06-reject'].forEach(function (sel) {
+    const b = $(sel, el);
+    if (b) b.hidden = true;
+  });
+  sTxt(el, 's06-hint', '正在读取待审核立项…', true);
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s06-err', el), '');
+}
+
+function renderS06Banner(el) {
+  const box = $('#s06-banner', el);
+  if (!box) return;
+  const b = S06.banner;
+  if (!b) { box.hidden = true; box.innerHTML = ''; return; }
+  box.className = 'banner' + (b.variant ? ' ' + b.variant : '');
+  box.hidden = false;
+  box.innerHTML = '<span class="bico">' + esc(b.badge) + '</span><span class="grow"><b>'
+    + esc(b.title) + '</b><span>' + esc(b.text) + '</span></span>';
+}
+
+function renderS06(el) {
+  const mode = S06.mode;
+  const isAdmin = S06.role === 'ADMIN';
+  const g = S06.pending.filter(function (x) { return x.code === S06.selected; })[0] || null;
+  const d = g ? (S06.details[g.code] || null) : null;
+
+  const perm = $('#s06-branch-perm', el);
+  const listCard = $('#s06-list-card', el);
+  const empty = $('#s06-branch-empty', el);
+  const detail = $('#s06-detail', el);
+  const rejectBox = $('#s06-reject-box', el);
+  const approve = $('#s06-approve', el);
+  const reject = $('#s06-reject', el);
+
+  // ---- KPI：待审核 / 立项已通过待启动（两个数都从本屏正在看的这份列表算） ----
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) {
+    kpi.innerHTML = '<div class="cell"><span class="k">待审核</span><span class="v"><span class="num'
+      + (S06.pending.length ? ' num-warn' : '') + '">' + S06.pending.length + '</span></span></div>'
+      + '<div class="cell"><span class="k">立项已通过待启动</span><span class="v"><span class="num num-ok">'
+      + S06.approvedCount + '</span></span></div>';
+  }
+
+  if (perm) perm.hidden = mode !== 'perm';
+  if (listCard) listCard.hidden = !isAdmin || !S06.pending.length;
+  if (empty) empty.hidden = !(isAdmin && mode === 'empty');
+  if (detail) detail.hidden = !(isAdmin && !!g);
+  if (rejectBox) rejectBox.hidden = !(isAdmin && !!g && S06.rejectOpen);
+  if (approve) approve.hidden = !(isAdmin && !!g && !S06.rejectOpen);
+  if (reject) reject.hidden = !(isAdmin && !!g && !S06.rejectOpen);
+
+  if (mode === 'perm') {
+    const label = S02_ROLE_LABEL[S06.role] || S06.role || '未识别角色';
+    sTxt(el, 's06-perm-text',
+      '本屏仅平台系统管理员可用。当前登录角色：' + label + '（' + (S06.role || '—') + '）。'
+      + '审核会写组状态与审核意见，只对管理员开放。');
+  }
+
+  // ---- 列表 ----
+  const head = $('[data-ov="s06-head"]', el);
+  if (head) {
+    head.innerHTML = '<span class="tag ' + (S06.pending.length ? 'amber' : 'line') + '">'
+      + S06.pending.length + ' 项</span>';
+  }
+  const rows = $('[data-ov-rows="s06-list"]', el);
+  if (rows) {
+    if (!S06.pending.length) {
+      rows.innerHTML = emptyRow('暂无待审核立项');
+    } else {
+      rows.innerHTML = S06.pending.map(function (item) {
+        const info = S06.details[item.code] || {};
+        const n = Number(info.submitCount) || 0;
+        const name = (info.profile && info.profile.fullName) || item.name || '—';
+        const when = fmtDateTime((item.registration || {}).submittedAt);
+        const nth = n > 1 ? ' · 第 ' + n + ' 次提交' : '';
+        return '<div class="sk-row sk-pick' + (item.code === S06.selected ? ' on' : '') + '" data-code="' + esc(item.code) + '">'
+          + '<span class="grow"><span class="au-l1">' + esc(item.code) + ' · ' + esc(name) + '</span>'
+          + '<span class="au-l2">提交 ' + esc(when) + esc(nth) + '</span></span>'
+          + '<span class="tag amber">待审</span></div>';
+      }).join('');
+    }
+  }
+
+  // ---- 明细 ----
+  if (g && isAdmin) {
+    const p = (d && d.profile) || null;
+    const n = d ? (Number(d.submitCount) || 0) : 0;
+    const dt = $('[data-ov="s06-detail-tag"]', el);
+    if (dt) {
+      dt.innerHTML = n > 1
+        ? '<span class="tag amber">第 ' + n + ' 次提交</span>'
+        : '<span class="tag blue">首轮提交</span>';
+    }
+    sTxt(el, 's06-d-code', g.code || '—');
+    sTxt(el, 's06-d-name', (p && p.fullName) || g.name || '—');
+    sTxt(el, 's06-d-address', (p && p.address) || '—', !p);
+    sTxt(el, 's06-d-floor', (p && p.floor) || '—', !p);
+    sTxt(el, 's06-d-area', (p && p.area) ? Number(p.area).toLocaleString('zh-CN') + ' ㎡' : '—', !p);
+    sTxt(el, 's06-d-submittedAt', fmtDateTime((g.registration || {}).submittedAt));
+    const rn = d ? String(d.reviewNote || '') : '';
+    sTxt(el, 's06-d-note', rn || '无（首轮审核）', !d);
+  }
+
+  renderS06Banner(el);
+
+  // ---- 底部说明 ----
+  let hint = '';
+  if (mode === 'perm') hint = '角色不符：非平台管理员无法审核立项资料，本屏不渲染列表与动作';
+  else if (mode === 'fail') hint = '加载失败：请确认服务在运行，点「刷新」重试';
+  else if (!S06.pending.length) hint = '待审核队列为空是常态：项目管理员在屏 02 提交后才会出现在这里';
+  else if (!g) hint = '点上方任一组查看立项资料；通过后该组转入屏 08 待启动';
+  else if (S06.rejectOpen) hint = '填写意见后点「确认驳回」；意见会回传给项目管理员，空意见后端会拒绝';
+  else hint = '通过 ≠ 开工：通过后组仍是 DRAFT，需在屏 08 启动；驳回必须填写意见';
+  sTxt(el, 's06-hint', hint);
+}
+
+// ============================================================
+// 屏 08 · 项目启动运行（POST /api/v2/admin/groups/{code}/transition {to:'ACTIVE'}）
+// ------------------------------------------------------------
+// 【判据只有一条】status=DRAFT 且 registration.reviewStatus=APPROVED。
+// 「立项通过」和「开工」是两件事：本屏是整条链路上唯一会把组推到 ACTIVE 的地方。
+// 【不可逆，所以必须二次确认】DRAFT → ACTIVE 无回退边（PROJECT_TRANSITIONS 里没有反向），
+// 故启动前摆一个屏内确认块，把「哪个组、变成什么、不能回退」写清楚，不用 window.confirm。
+// 【前置检查不伪造】「管理合同 / 平台租约 / 57 席编制 / 图纸基线」没有聚合端点，
+// 本屏只展示唯一可验证的前置条件（立项已通过），不勾四个假勾。
+// ============================================================
+const S08_ERR_TEXT = {
+  INVALID_TRANSITION: '项目组当前状态不是 DRAFT，只有建组阶段可启动（可能已经启动过）',
+  REVIEW_NOT_APPROVED: '立项资料尚未通过审核，不能启动项目；请先在屏 06 通过审核',
+  INVALID_TARGET: '目标状态非法：本期仅支持 DRAFT → ACTIVE',
+  GROUP_SUSPENDED: '项目组已停组，暂不能变更状态',
+  PERMISSION_DENIED: '仅平台管理员可启动项目组',
+  GROUP_NOT_FOUND: '项目组不存在，请刷新后重试',
+};
+
+function s08ErrText(e) {
+  const code = e && e.code;
+  if (code && S08_ERR_TEXT[code]) return S08_ERR_TEXT[code];
+  return (e && e.message) || '启动失败，请稍后重试';
+}
+
+let s08Seq = 0;
+let s08Bound = false;
+let S08 = {
+  role: '', pending: [], total: 0, details: {}, members: {}, selected: '',
+  confirmOpen: false, busy: false, mode: 'loading', banner: null,
+};
+
+function enterGroupStart(el) {
+  if (!el) return;
+  if (!s08Bound) { s08Bound = true; bindS08(el); }
+  loadS08(el);
+}
+
+function bindS08(el) {
+  const reload = $('#s08-reload', el);
+  if (reload) reload.addEventListener('click', function () { S08.banner = null; loadS08(el); });
+
+  const list = $('[data-ov-rows="s08-list"]', el);
+  if (list) {
+    list.addEventListener('click', function (e) {
+      const row = e.target.closest ? e.target.closest('[data-code]') : null;
+      if (!row) return;
+      pickS08(el, row.getAttribute('data-code'));
+    });
+  }
+
+  const start = $('#s08-start', el);
+  if (start) {
+    start.addEventListener('click', function () {
+      if (!S08.selected) return;
+      S08.confirmOpen = true;
+      renderS08(el);
+    });
+  }
+
+  const cancel = $('#s08-cancel', el);
+  if (cancel) {
+    cancel.addEventListener('click', function () {
+      S08.confirmOpen = false;
+      renderS08(el);
+      showErr($('#s08-err', el), '');
+    });
+  }
+
+  const ok = $('#s08-confirm-ok', el);
+  if (ok) ok.addEventListener('click', function () { doStartS08(el); });
+}
+
+async function loadS08(el) {
+  const seq = ++s08Seq;
+  S08.busy = false;
+  S08.confirmOpen = false;
+  s08Loading(el);
+
+  try {
+    const meRes = await api('/api/auth/me');
+    if (seq !== s08Seq) return;
+    S08.role = String((meRes && meRes.user && meRes.user.role) || '');
+
+    if (S08.role !== 'ADMIN') {
+      S08.pending = [];
+      S08.details = {};
+      S08.members = {};
+      S08.selected = '';
+      S08.mode = 'perm';
+      renderS08(el);
+      showErr($('#s08-err', el), '');
+      const stp = $('.status .st-right', el);
+      if (stp) stp.textContent = '无权限 · ' + (S08.role || '未知角色');
+      return;
+    }
+
+    const list = await fetchAllPaged('/api/groups');
+    if (seq !== s08Seq) return;
+    const items = Array.isArray(list.items) ? list.items : [];
+    S08.total = Number(list.total) || items.length;
+    S08.pending = items.filter(function (g) {
+      return g && g.status === 'DRAFT'
+        && String((g.registration && g.registration.reviewStatus) || '') === 'APPROVED';
+    });
+    S08.selected = '';
+    S08.details = {};
+    S08.members = {};
+
+    await loadS08Details(S08.pending, seq);
+    if (seq !== s08Seq) return;
+
+    S08.mode = S08.pending.length ? 'list' : 'empty';
+    renderS08(el);
+    showErr($('#s08-err', el), '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + S08.pending.length + ' 项待启动';
+  } catch (e) {
+    if (seq !== s08Seq) return;
+    if (e && e.status === 401) return;
+    S08.mode = 'fail';
+    renderS08(el);
+    showErr($('#s08-err', el), '加载失败：' + errText(e));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+// 每项要两份数据：立项资料（registration 明细）+ 项目管理员姓名（groups/{code}/members）。
+// 正常态待启动项 0~2 个；单条失败只让该格显示「—」，不影响启动动作本身。
+async function loadS08Details(list, seq) {
+  const CHUNK = 4;
+  for (let i = 0; i < list.length; i += CHUNK) {
+    const slice = list.slice(i, i + CHUNK);
+    await Promise.all(slice.map(function (g) {
+      const reg = api('/api/v2/group/registration?groupCode=' + encodeURIComponent(g.code))
+        .then(function (r) { S08.details[g.code] = (r && r.registration) || {}; })
+        .catch(function () { /* 明细缺失不阻断启动：明细只用于展示 */ });
+      const mem = api('/api/groups/' + encodeURIComponent(g.code) + '/members')
+        .then(function (r) { S08.members[g.code] = (r && Array.isArray(r.items)) ? r.items : []; })
+        .catch(function () { S08.members[g.code] = []; });
+      return Promise.all([reg, mem]);
+    }));
+    if (seq !== s08Seq) return;
+  }
+}
+
+function s08PmaName(code) {
+  const arr = Array.isArray(S08.members[code]) ? S08.members[code] : [];
+  const hit = arr.filter(function (m) { return String(m.role || '') === 'PROJECT_ADMIN'; })[0];
+  if (!hit) return '';
+  return String(hit.name || hit.userId || '');
+}
+
+async function pickS08(el, code) {
+  if (!code) return;
+  S08.selected = code;
+  S08.confirmOpen = false;
+  renderS08(el);
+  showErr($('#s08-err', el), '');
+}
+
+async function doStartS08(el) {
+  if (S08.busy) return;
+  const errBox = $('#s08-err', el);
+  const g = S08.pending.filter(function (x) { return x.code === S08.selected; })[0] || null;
+  if (!g) { showErr(errBox, '请先选中一个待启动项目组'); return; }
+
+  const seq = s08Seq;
+  S08.busy = true;
+  const btn = $('#s08-confirm-ok', el);
+  if (btn) { btn.disabled = true; btn.textContent = '启动中…'; }
+  showErr(errBox, '');
+
+  try {
+    await api('/api/v2/admin/groups/' + encodeURIComponent(g.code) + '/transition', {
+      method: 'POST',
+      body: { to: 'ACTIVE' },
+    });
+    if (seq !== s08Seq) return;
+    S08.busy = false;
+    S08.confirmOpen = false;
+    S08.banner = {
+      variant: 'green', badge: '已启动',
+      title: g.code + ' 已启动，状态 ACTIVE',
+      text: '可在屏 04 项目组总览看到；席位与预算窗口自此刻起随组状态生效',
+    };
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '已启动 · ' + g.code;
+    toast(g.code + ' 已启动，可在屏 04 项目组总览看到');
+    // 回读服务端：该组已离开「待启动」队列，列表就地刷新（不靠本地删除假装成功）
+    await loadS08(el);
+  } catch (e) {
+    if (seq !== s08Seq) return;
+    S08.busy = false;
+    if (e && e.status === 401) return;
+    if (btn) { btn.disabled = false; btn.textContent = '确认启动'; }
+    showErr(errBox, s08ErrText(e));
+  }
+}
+
+function s08Loading(el) {
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) {
+    kpi.innerHTML = '<div class="cell"><span class="k"><span class="ph-load">待启动</span></span><span class="v"><span class="ph-load">—</span></span></div>'
+      + '<div class="cell"><span class="k"><span class="ph-load">项目组总数</span></span><span class="v"><span class="ph-load">—</span></span></div>';
+  }
+  const head = $('[data-ov="s08-head"]', el);
+  if (head) head.innerHTML = '<span class="ph-load">加载中…</span>';
+  const rows = $('[data-ov-rows="s08-list"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  const listCard = $('#s08-list-card', el);
+  if (listCard) listCard.hidden = false;
+  ['#s08-branch-empty', '#s08-branch-perm', '#s08-detail', '#s08-confirm', '#s08-start'].forEach(function (sel) {
+    const b = $(sel, el);
+    if (b) b.hidden = true;
+  });
+  sTxt(el, 's08-hint', '正在读取待启动项目…', true);
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s08-err', el), '');
+}
+
+function renderS08Banner(el) {
+  const box = $('#s08-banner', el);
+  if (!box) return;
+  const b = S08.banner;
+  if (!b) { box.hidden = true; box.innerHTML = ''; return; }
+  box.className = 'banner' + (b.variant ? ' ' + b.variant : '');
+  box.hidden = false;
+  box.innerHTML = '<span class="bico">' + esc(b.badge) + '</span><span class="grow"><b>'
+    + esc(b.title) + '</b><span>' + esc(b.text) + '</span></span>';
+}
+
+function renderS08(el) {
+  const mode = S08.mode;
+  const isAdmin = S08.role === 'ADMIN';
+  const g = S08.pending.filter(function (x) { return x.code === S08.selected; })[0] || null;
+  const d = g ? (S08.details[g.code] || null) : null;
+
+  const perm = $('#s08-branch-perm', el);
+  const listCard = $('#s08-list-card', el);
+  const empty = $('#s08-branch-empty', el);
+  const detail = $('#s08-detail', el);
+  const confirm = $('#s08-confirm', el);
+  const start = $('#s08-start', el);
+
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) {
+    kpi.innerHTML = '<div class="cell"><span class="k">待启动</span><span class="v"><span class="num'
+      + (S08.pending.length ? ' num-warn' : '') + '">' + S08.pending.length + '</span></span></div>'
+      + '<div class="cell"><span class="k">项目组总数</span><span class="v"><span class="num">'
+      + S08.total + '</span></span></div>';
+  }
+
+  if (perm) perm.hidden = mode !== 'perm';
+  if (listCard) listCard.hidden = !isAdmin || !S08.pending.length;
+  if (empty) empty.hidden = !(isAdmin && mode === 'empty');
+  if (detail) detail.hidden = !(isAdmin && !!g);
+  if (confirm) confirm.hidden = !(isAdmin && !!g && S08.confirmOpen);
+  if (start) start.hidden = !(isAdmin && !!g && !S08.confirmOpen);
+
+  if (mode === 'perm') {
+    const label = S02_ROLE_LABEL[S08.role] || S08.role || '未识别角色';
+    sTxt(el, 's08-perm-text',
+      '本屏仅平台系统管理员可用。当前登录角色：' + label + '（' + (S08.role || '—') + '）。'
+      + 'DRAFT → ACTIVE 是不可逆的状态变更，只对管理员开放。');
+  }
+
+  const head = $('[data-ov="s08-head"]', el);
+  if (head) {
+    head.innerHTML = '<span class="tag ' + (S08.pending.length ? 'green' : 'line') + '">'
+      + S08.pending.length + ' 项</span>';
+  }
+
+  const rows = $('[data-ov-rows="s08-list"]', el);
+  if (rows) {
+    if (!S08.pending.length) {
+      rows.innerHTML = emptyRow('暂无待启动项目');
+    } else {
+      rows.innerHTML = S08.pending.map(function (item) {
+        const info = S08.details[item.code] || {};
+        const p = info.profile || {};
+        const name = p.fullName || item.name || '—';
+        const area = p.area ? Number(p.area).toLocaleString('zh-CN') + '㎡' : '面积—';
+        const addr = p.address || '地址—';
+        const pma = s08PmaName(item.code);
+        return '<div class="sk-row sk-pick' + (item.code === S08.selected ? ' on' : '') + '" data-code="' + esc(item.code) + '">'
+          + '<span class="grow"><span class="au-l1">' + esc(item.code) + ' · ' + esc(name) + '</span>'
+          + '<span class="au-l2">' + esc(addr) + ' · ' + esc(area)
+          + (pma ? ' · ' + esc(pma) : '') + '</span></span>'
+          + '<span class="tag green">待启动</span></div>';
+      }).join('');
+    }
+  }
+
+  if (g && isAdmin) {
+    const p = (d && d.profile) || null;
+    const pma = s08PmaName(g.code);
+    const dt = $('[data-ov="s08-detail-tag"]', el);
+    if (dt) dt.innerHTML = '<span class="tag green">立项已通过</span>';
+    sTxt(el, 's08-d-name', (p && p.fullName) || g.name || '—');
+    sTxt(el, 's08-d-address', (p && p.address) || '—', !p);
+    sTxt(el, 's08-d-floor', (p && p.floor) || '—', !p);
+    sTxt(el, 's08-d-area', (p && p.area) ? Number(p.area).toLocaleString('zh-CN') + ' ㎡' : '—', !p);
+    sTxt(el, 's08-d-pma', pma || '—', !pma);
+    sTxt(el, 's08-d-submittedAt', fmtDateTime((g.registration || {}).submittedAt));
+
+    if (S08.confirmOpen) {
+      const nm = (p && p.fullName) || g.name || g.code;
+      sTxt(el, 's08-confirm-text',
+        g.code + '「' + nm + '」将由 DRAFT 变为 ACTIVE。启动后不可回退，'
+        + '席位与预算窗口随之生效；如需停组请走停组流程。');
+    }
+  }
+
+  renderS08Banner(el);
+
+  let hint = '';
+  if (mode === 'perm') hint = '角色不符：非平台管理员无法启动项目组，本屏不渲染列表与动作';
+  else if (mode === 'fail') hint = '加载失败：请确认服务在运行，点「刷新」重试';
+  else if (!S08.pending.length) hint = '暂无待启动项目，需立项审核通过后才会出现（屏 06 通过后仍为 DRAFT）';
+  else if (!g) hint = '点上方任一组查看立项信息；启动前会要求二次确认';
+  else if (S08.confirmOpen) hint = '这是不可逆操作：确认后组状态变为 ACTIVE，不可回退';
+  else hint = '立项已通过，可启动；启动后该组从本列表消失（状态变 ACTIVE）';
+  sTxt(el, 's08-hint', hint);
 }
 
 // ============================================================

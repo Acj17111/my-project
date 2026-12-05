@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：15 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：18 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>15 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 07（账号准入）、屏 11（成员自聘）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>32 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>18 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 11（成员自聘）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>29 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -316,44 +316,80 @@
 
 <!-- ============================================================
      屏 05 · 新建空置项目组 · 角色：平台系统管理员
-     TODO: 接 POST /api/v2/admin/groups（新建，现无任何 POST /api/groups）
+     已接：GET /api/auth/me（角色门禁）+ GET /api/groups（当前组数）+ POST /api/v2/admin/groups
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 05
-     缺口：未覆盖：无组创建端点、无「空置组不占席位」状态、无验证码下发
+     一次性验证码明文只在创建响应里出现一次（后端不记明文审计、任何读接口都取不回），
+     所以本屏建完**不跳走**：把码、有效期与「转告谁去激活」一起留在结果卡上，并提供复制按钮。
+     缺口：「57 席编制预览」无端点（席位模板在 /api/v2/budget/windows 的 seatRoles，组级未下发），
+           故本屏不做席位数字预测，只提示建组后仅项目管理员到岗。
      ============================================================ -->
-<section class="unit" id="s05" data-screen="05" data-api="POST /api/v2/admin/groups（新建，现无任何 POST /api/groups）" hidden>
+<section class="unit" id="s05" data-screen="05" data-api="GET /api/auth/me、POST /api/v2/admin/groups、GET /api/groups" hidden>
   <div class="unit-head"><span class="unit-no">05</span><span class="unit-title">新建空置项目组</span><span class="unit-role">平台系统管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/groups</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">新建空置项目组</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="stack s10">
-          <div class="field"><span class="lab">自动编号</span><span class="val"><span class="ph">待接入</span></span></div>
-          <div class="field"><span class="lab">绑定项目管理员</span><span class="val"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 分支 A：无权限（非平台管理员）—— 照屏 28 的三分支写法：只给原因，不渲染表单 -->
+        <div class="card amber" id="s05-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无权新建项目组</span><span class="tag red">角色不符</span></div>
+          <div class="note"><span class="grow" data-ov="s05-perm-text">本屏仅平台系统管理员可用</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">一次性激活验证码</span><span class="ph">待接入</span></div>
+
+        <!-- 分支 B：建组表单 -->
+        <div class="card" id="s05-form-card" hidden>
+          <div class="card-head"><span class="h4">空置项目组</span><span class="rv" data-ov="s05-form-tag"><span class="ph-load">加载中…</span></span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">验证码</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">剩余有效倒计时</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">自动编号</span><span class="rv" data-ov="s05-plan-code"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">初始状态</span><span class="rv" data-ov="s05-plan-status"><span class="ph-load">加载中…</span></span></div>
           </div>
+          <div class="stack s10" style="margin-top:10px">
+            <div class="field"><span class="lab">绑定项目管理员</span><input class="val" id="s05-pma" type="text" maxlength="40" spellcheck="false" autocomplete="off" placeholder="登录名，如 pma001"></div>
+            <div class="field"><span class="lab">业主账号（可选）</span><input class="val" id="s05-owner" type="text" maxlength="40" spellcheck="false" autocomplete="off" placeholder="登录名，如 own001"></div>
+            <div class="field"><span class="lab">项目名称（可选）</span><input class="val" id="s05-name" type="text" maxlength="60" spellcheck="false" placeholder="留空则自动生成"></div>
+            <div class="field"><span class="lab">地区（可选）</span><input class="val" id="s05-region" type="text" maxlength="20" spellcheck="false" placeholder="如 杭州·滨江"></div>
+          </div>
+          <div class="note"><span class="grow">填入已有项目管理员账号（登录名或账号 id）；该管理员若已服务其他组，会同时负责多组。项目名称 / 地区留空时后端自动生成「PG-0xx 待定地区 全屋整装项目组」。</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">57 席编制预览</span><span class="ph">待接入</span></div>
+
+        <!-- 分支 C：创建结果 —— 验证码明文只此一次，必须留屏展示 -->
+        <div class="card green" id="s05-result" hidden>
+          <div class="card-head"><span class="h4">已创建 · 验证码仅显示一次</span><span class="rv" data-ov="s05-result-tag">—</span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">管理席 / 项管席 / 业主席</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">设计 / 监理 / AI×2</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">供应商 25 席 / 劳务 25 席</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">项目组编号</span><span class="rv" data-ov="s05-r-code">—</span></div>
+            <div class="sk-row"><span class="rk">项目组名称</span><span class="rv" data-ov="s05-r-name">—</span></div>
+            <div class="sk-row"><span class="rk">绑定项目管理员</span><span class="rv" data-ov="s05-r-pma">—</span></div>
+            <div class="sk-row"><span class="rk">验证码有效期至</span><span class="rv" data-ov="s05-r-exp">—</span></div>
+            <div class="sk-row"><span class="rk">当前状态</span><span class="rv" data-ov="s05-r-status">—</span></div>
           </div>
+          <div class="hair"></div>
+          <div class="row sb" style="margin-top:10px">
+            <span class="grow">
+              <span class="tiny muted">一次性激活验证码</span>
+              <span class="s05-code num" data-ov="s05-r-codev">—</span>
+            </span>
+            <button type="button" class="btn xs soft" id="s05-copy">复制</button>
+          </div>
+          <div class="note"><span class="grow">此码仅显示一次，请立即转告项目管理员；24 小时内有效，激活后立即失效。离开本屏后任何人也取不回这串数字。</span></div>
         </div>
+
+        <!-- 流转提示：建组只是链路起点，下一步在屏 02，且必须由该管理员本人操作 -->
+        <div class="banner amber" id="s05-next-banner" hidden>
+          <span class="bico">下一步</span>
+          <span class="grow"><b>请把验证码转告项目管理员，由他在屏 02 完成激活</b><span>激活后由该管理员填写项目全名 / 地址 / 楼层 / 面积并提交立项，再由平台在屏 06 审核、屏 08 启动。</span></span>
+        </div>
+
+        <div class="sk-err" id="s05-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s05-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">创建并下发验证码</button>
+          <button type="button" class="btn soft" id="s05-again" hidden>再建一个</button>
+          <button type="button" class="btn" id="s05-create" disabled>创建并下发验证码</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -363,45 +399,89 @@
 
 <!-- ============================================================
      屏 06 · 立项资料审核 · 角色：平台系统管理员
-     TODO: 接 GET /api/groups/{code}、GET /api/archives?projectId&type、POST /api/admin/groups/{code}/transition
+     已接：GET /api/auth/me（角色门禁）+ GET /api/groups（筛 DRAFT+PENDING）
+           + GET /api/v2/group/registration（profile / reviewNote / submitCount）
+           + POST /api/v2/admin/groups/{code}/review（APPROVED / REJECTED）
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 06
-     缺口：无「逐项核验」子状态、无审核意见 / 驳回补件端点、无预分配档案号字段
+     列表判据：status=DRAFT 且 registration.reviewStatus=PENDING（通过 ≠ 开工，组仍是 DRAFT）。
+     提交次数 submitCount 只在 registration 明细端点里（列表摘要只给 4 个字段），
+     故待审项逐条取一次明细 —— 正常态待审 0~3 个，代价可控。
+     缺口：业主委托函 / 身份证 / 承诺书等「逐项核验」子状态与附件无端点，本屏不伪造勾选结果；
+           预分配档案号无字段，不展示。
      ============================================================ -->
-<section class="unit" id="s06" data-screen="06" data-api="GET /api/groups/{code}、GET /api/archives?projectId&amp;type、POST /api/admin/groups/{code}/transition" hidden>
+<section class="unit" id="s06" data-screen="06" data-api="GET /api/groups、GET /api/v2/group/registration、POST /api/v2/admin/groups/{code}/review" hidden>
   <div class="unit-head"><span class="unit-no">06</span><span class="unit-title">立项资料审核</span><span class="unit-role">平台系统管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/groups</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">立项资料审核</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">立项资料逐项核验</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">业主委托函</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">身份证</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">项目承诺书</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">项目信息表</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="sk-kpi c2" data-ov-rows="kpi">
+          <div class="cell"><span class="k"><span class="ph-load">待审核</span></span><span class="v"><span class="ph-load">—</span></span></div>
+          <div class="cell"><span class="k"><span class="ph-load">待启动</span></span><span class="v"><span class="ph-load">—</span></span></div>
+        </div>
+
+        <!-- 分支 A：无权限（非平台管理员） -->
+        <div class="card amber" id="s06-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无权审核立项资料</span><span class="tag red">角色不符</span></div>
+          <div class="note"><span class="grow" data-ov="s06-perm-text">本屏仅平台系统管理员可用</span></div>
+        </div>
+
+        <!-- 分支 B：待审核列表（点一行看资料） -->
+        <div class="card" id="s06-list-card" hidden>
+          <div class="card-head"><span class="h4">待审核立项</span><span class="rv" data-ov="s06-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="s06-list">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
-        <div class="stack s10">
-          <div class="field"><span class="lab">审核意见</span><span class="val"><span class="ph">待接入</span></span></div>
+
+        <!-- 分支 C：空态（正常态：库里没有 PENDING 组） -->
+        <div class="card soft" id="s06-branch-empty" hidden>
+          <div class="card-head"><span class="h4">暂无可审核的立项</span><span class="tag line">空</span></div>
+          <div class="note"><span class="grow">暂无可审核的立项，需项目管理员在屏 02 提交后才会出现。这是常态：提交是项目管理员的事，审核是平台的事，两边不同步。</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">立项结果</span><span class="ph">待接入</span></div>
+
+        <!-- 分支 D：立项资料明细 -->
+        <div class="card" id="s06-detail" hidden>
+          <div class="card-head"><span class="h4">立项资料</span><span class="rv" data-ov="s06-detail-tag">—</span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">预分配档案号</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">项目组状态</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">项目组编号</span><span class="rv" data-ov="s06-d-code">—</span></div>
+            <div class="sk-row"><span class="rk">项目全名</span><span class="rv" data-ov="s06-d-name">—</span></div>
+            <div class="sk-row"><span class="rk">项目地址</span><span class="rv" data-ov="s06-d-address">—</span></div>
+            <div class="sk-row"><span class="rk">楼层</span><span class="rv" data-ov="s06-d-floor">—</span></div>
+            <div class="sk-row"><span class="rk">建筑面积</span><span class="rv" data-ov="s06-d-area">—</span></div>
+            <div class="sk-row"><span class="rk">提交时间</span><span class="rv" data-ov="s06-d-submittedAt">—</span></div>
+            <div class="sk-row"><span class="rk">上一轮审核意见</span><span class="rv" data-ov="s06-d-note">—</span></div>
+          </div>
+          <div class="note"><span class="grow">四项资料由本项目管理员在屏 02 填写并提交；通过后组仍为 DRAFT，需在屏 08 启动。</span></div>
+        </div>
+
+        <!-- 分支 E：驳回意见（必填，前端先挡一层） -->
+        <div class="card amber" id="s06-reject-box" hidden>
+          <div class="card-head"><span class="h4">驳回意见</span><span class="tag amber">必填</span></div>
+          <div class="field"><span class="lab">意见</span><input class="val" id="s06-note" type="text" maxlength="80" spellcheck="false" placeholder="写清要改哪一项，如：项目地址缺门牌号"></div>
+          <div class="note"><span class="grow">意见会随驳回一并回传，项目管理员在屏 02 按此修改后重新提交；空意见后端会拒绝（NOTE_REQUIRED）。</span></div>
+          <div class="btn-row" style="margin-top:10px">
+            <button type="button" class="btn xs plain" id="s06-reject-cancel">取消</button>
+            <button type="button" class="btn xs ghost" id="s06-reject-submit">确认驳回</button>
           </div>
         </div>
+
+        <!-- 审核结果横幅：通过后指向屏 08，驳回后指向屏 02 -->
+        <div class="banner" id="s06-banner" hidden><span class="bico">状态</span><span class="grow"><b data-ov="s06-banner-title">—</b><span data-ov="s06-banner-text">—</span></span></div>
+
+        <div class="sk-err" id="s06-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s06-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn ghost" data-stub="1">驳回补件</button>
-          <button type="button" class="btn" data-stub="1">通过并正式立项</button>
+          <button type="button" class="btn soft" id="s06-reload">刷新</button>
+          <button type="button" class="btn ghost" id="s06-reject" hidden>驳回</button>
+          <button type="button" class="btn" id="s06-approve" hidden>通过</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -464,41 +544,86 @@
 
 <!-- ============================================================
      屏 08 · 项目启动运行 · 角色：平台系统管理员
-     TODO: 接 POST /api/admin/groups/{code}/transition、GET /api/flow/{projectId}、GET /api/flow/contracts
+     已接：GET /api/auth/me（角色门禁）+ GET /api/groups（筛 DRAFT+APPROVED）
+           + GET /api/v2/group/registration（立项资料）+ GET /api/groups/{code}/members（项目管理员）
+           + POST /api/v2/admin/groups/{code}/transition {to:'ACTIVE'}
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 08
-     缺口：无「4 项前置检查」聚合端点、无启动后全席推送、无 AI 智能体计量
+     列表判据：status=DRAFT 且 registration.reviewStatus=APPROVED —— 立项通过 ≠ 开工，启动是本屏唯一的职责。
+     DRAFT → ACTIVE 不可逆，故启动前必须过一道二次确认（不是弹 confirm，而是屏内可读的确认块）。
+     缺口：「4 项前置检查」（管理合同 / 平台租约 / 57 席编制 / 图纸基线）无聚合端点，
+           本屏只以「立项已通过」作为唯一可验证前置条件，不伪造勾选；
+           启动后动作（全席推送 / AI 计量）同样无端点，不做假进度。
      ============================================================ -->
-<section class="unit" id="s08" data-screen="08" data-api="POST /api/admin/groups/{code}/transition、GET /api/flow/{projectId}、GET /api/flow/contracts" hidden>
+<section class="unit" id="s08" data-screen="08" data-api="GET /api/groups、GET /api/v2/group/registration、POST /api/v2/admin/groups/{code}/transition" hidden>
   <div class="unit-head"><span class="unit-no">08</span><span class="unit-title">项目启动运行</span><span class="unit-role">平台系统管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/groups</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">项目启动运行</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">前置检查</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">管理合同已签署</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">平台租约已生效</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">57 席编制齐备</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">图纸基线已锁定</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="sk-kpi c2" data-ov-rows="kpi">
+          <div class="cell"><span class="k"><span class="ph-load">待启动</span></span><span class="v"><span class="ph-load">—</span></span></div>
+          <div class="cell"><span class="k"><span class="ph-load">项目组总数</span></span><span class="v"><span class="ph-load">—</span></span></div>
+        </div>
+
+        <!-- 分支 A：无权限（非平台管理员） -->
+        <div class="card amber" id="s08-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无权启动项目组</span><span class="tag red">角色不符</span></div>
+          <div class="note"><span class="grow" data-ov="s08-perm-text">本屏仅平台系统管理员可用</span></div>
+        </div>
+
+        <!-- 分支 B：待启动列表 -->
+        <div class="card" id="s08-list-card" hidden>
+          <div class="card-head"><span class="h4">待启动项目</span><span class="rv" data-ov="s08-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="s08-list">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">启动后动作</span><span class="ph">待接入</span></div>
+
+        <!-- 分支 C：空态 -->
+        <div class="card soft" id="s08-branch-empty" hidden>
+          <div class="card-head"><span class="h4">暂无待启动项目</span><span class="tag line">空</span></div>
+          <div class="note"><span class="grow">暂无待启动项目，需立项审核通过后才会出现。审核通过后组仍是 DRAFT，只有在本屏启动才会进入 ACTIVE。</span></div>
+        </div>
+
+        <!-- 分支 D：待启动项目的立项信息 -->
+        <div class="card" id="s08-detail" hidden>
+          <div class="card-head"><span class="h4">项目信息</span><span class="rv" data-ov="s08-detail-tag">—</span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">57 席同步推送</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">AI 智能体计量（2 个）</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">项目全名</span><span class="rv" data-ov="s08-d-name">—</span></div>
+            <div class="sk-row"><span class="rk">项目地址</span><span class="rv" data-ov="s08-d-address">—</span></div>
+            <div class="sk-row"><span class="rk">楼层</span><span class="rv" data-ov="s08-d-floor">—</span></div>
+            <div class="sk-row"><span class="rk">建筑面积</span><span class="rv" data-ov="s08-d-area">—</span></div>
+            <div class="sk-row"><span class="rk">项目管理员</span><span class="rv" data-ov="s08-d-pma">—</span></div>
+            <div class="sk-row"><span class="rk">立项提交时间</span><span class="rv" data-ov="s08-d-submittedAt">—</span></div>
+          </div>
+          <div class="note"><span class="grow">立项资料已通过审核；启动后组状态由 DRAFT 变为 ACTIVE，项目进入运行阶段。</span></div>
+        </div>
+
+        <!-- 分支 E：二次确认（不可逆状态变更） -->
+        <div class="card amber" id="s08-confirm" hidden>
+          <div class="card-head"><span class="h4">确认启动？</span><span class="tag amber">不可逆</span></div>
+          <div class="note"><span class="grow" data-ov="s08-confirm-text">—</span></div>
+          <div class="btn-row" style="margin-top:10px">
+            <button type="button" class="btn xs plain" id="s08-cancel">取消</button>
+            <button type="button" class="btn xs ghost" id="s08-confirm-ok">确认启动</button>
           </div>
         </div>
+
+        <!-- 启动结果横幅：指向屏 04 -->
+        <div class="banner green" id="s08-banner" hidden><span class="bico">已启动</span><span class="grow"><b data-ov="s08-banner-title">—</b><span data-ov="s08-banner-text">—</span></span></div>
+
+        <div class="sk-err" id="s08-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s08-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">启动运行</button>
+          <button type="button" class="btn soft" id="s08-reload">刷新</button>
+          <button type="button" class="btn" id="s08-start" hidden>启动项目</button>
         </div>
       </div>
       <i class="homebar"></i>
