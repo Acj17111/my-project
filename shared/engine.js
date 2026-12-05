@@ -1158,9 +1158,17 @@ export class OpsEngine {  /**
 
       const pmaId = body.projectAdminId == null ? '' : String(body.projectAdminId).trim();
       const accounts = Array.isArray(d.groupAccounts) ? d.groupAccounts : [];
-      const pma = accounts.find((a) => a && String(a.id) === pmaId);
+      // 兼容两种标识：账号 id（gacct-pma-001）与登录名（pma001）。
+      // 平台管理员在屏 05 手填时只会知道 `pma001` 这种登录名，而 id 是内部主键；
+      // 与 quotes 端点解析 toUserIds 的做法一致，避免前端为了拿 id 而多调一次列表接口。
+      // 只认 PROJECT_ADMIN：传 own001 这类非 PMA 的登录名同样落 400，不会误绑。
+      let pma = accounts.find((a) => a && String(a.id) === pmaId);
+      if (!pma) {
+        const byName = accounts.find((a) => a && String(a.username) === pmaId);
+        if (byName && byName.role === 'PROJECT_ADMIN') pma = byName;
+      }
       if (!pmaId || !pma || pma.role !== 'PROJECT_ADMIN') {
-        return ctx.fail(400, 'INVALID_PROJECT_ADMIN', 'projectAdminId 必须指向一个项目管理员（PROJECT_ADMIN）账号');
+        return ctx.fail(400, 'INVALID_PROJECT_ADMIN', 'projectAdminId 必须指向一个项目管理员（PROJECT_ADMIN）账号（可填账号 id 或登录名 pma001）');
       }
       let ownerId = null;
       let ownerAcc = null;
@@ -1236,7 +1244,11 @@ export class OpsEngine {  /**
         ownerId: ownerId || null,
         designId: null, supervisorId: null,
         supplierIds: [], contractorIds: [],
-        projectAdminId: pmaId,
+        // 落库一律写**账号 id**（pma.id），不能写原始入参 pmaId ——
+        // 入参可能是登录名 pma001，直接落库会让「激活」端点的
+        // `dm.projectAdminId !== ctx.p.userId` 永远成立，PMA 激活不了自己的组。
+        // 这个坑是加「兼容登录名」时引入的，被同一批的测试当场抓住。
+        projectAdminId: pma.id,
         aiBudgetIds: [], aiDocIds: [],
         memberIds: memberIds.slice(), memberCount: memberIds.length,
         createdAt: at,
@@ -1246,7 +1258,7 @@ export class OpsEngine {  /**
         designatedMembers: {
           ownerId: ownerId || null, designId: null, supervisorId: null,
           supplierIds: [], contractorIds: [],
-          projectAdminId: pmaId, aiBudgetIds: [], aiDocIds: [],
+          projectAdminId: pma.id, aiBudgetIds: [], aiDocIds: [],
         },
         memberIds: memberIds.slice(), memberCount: memberIds.length,
         createdAt: at, updatedAt: at,
@@ -1276,7 +1288,7 @@ export class OpsEngine {  /**
 
       // 审计只记到期时间与归属，**不记验证码明文**（否则能读审计的人都能接管新组）
       this.audit('GROUP_CREATED', ctx.p, code, JSON.stringify({
-        groupCode: code, projectAdminId: pmaId, ownerId: ownerId || null, codeExpiresAt,
+        groupCode: code, projectAdminId: pma.id, ownerId: ownerId || null, codeExpiresAt,
       }));
       this.flush();
 

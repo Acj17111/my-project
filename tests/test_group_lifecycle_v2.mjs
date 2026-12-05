@@ -184,6 +184,18 @@ test('创建 / 权限与入参：非 ADMIN 403；projectAdminId 非法或角色�
 
   assert.equal(engine.d.groups.length, 30, '全部失败后组数不变');
   assert.equal(POST(engine, '/api/v2/admin/groups', { projectAdminId: pma.acc.id }, null).status, 401);
+
+  // 屏 05 由平台管理员手填，他只知道登录名（pma001）不知道内部主键（gacct-pma-001），
+  // 所以 projectAdminId 必须两种都认；但传非 PMA 的登录名（own001）仍要 400，不能误绑。
+  const byName = createGroup(engine, admin.token, { projectAdminId: 'pma001' });
+  assert.equal(byName.status, 200, 'projectAdminId 应兼容登录名');
+  assert.equal(byName.body.data.group.code, 'PG-031');
+  assert.equal(engine.d.designatedMembers.find((x) => x.groupCode === 'PG-031').projectAdminId, pma.acc.id,
+    '登录名要解析成真实账号 id 再落库，不能把 pma001 直接写进 projectAdminId');
+
+  const wrongName = createGroup(engine, admin.token, { projectAdminId: 'own001' });
+  assert.equal(wrongName.status, 400);
+  assert.equal(wrongName.body.errCode, 'INVALID_PROJECT_ADMIN');
 });
 
 test('创建 / 带 ownerId：业主进成员表且账号可见该组；不传 ownerId 时 ownerId 为 null', () => {
