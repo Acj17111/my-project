@@ -23,7 +23,7 @@ export const BACKUP_INDEX_FILE = path.join(BACKUPS_DIR, 'backup-index.jsonl');
 
 const mask = (t) => (typeof Auth.maskSensitive === 'function' ? Auth.maskSensitive(t) : String(t ?? ''));
 const labels = Auth.ROLE_LABELS || {
-  ADMIN: '平台管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理', SUPPLIER: '材料供应商', CONTRACTOR: '施工人员',
+  ADMIN: '平台管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理', SUPPLIER: '材料供应商', CONTRACTOR: '施工劳务员',
 };
 export const PROJECT_TRANSITIONS = Auth.PROJECT_TRANSITIONS || {
   DRAFT: ['ACTIVE'], ACTIVE: ['COMPLETED'], COMPLETED: ['WARRANTY', 'ACTIVE'], WARRANTY: ['CLOSED'], CLOSED: [],
