@@ -1387,6 +1387,58 @@ export class OpsEngine {  /**
       return ctx.ok({ group: this.groupLifecycleView(g, { detail: true }), step: 3, resubmit });
     }
 
+    // GET /api/v2/group/registration —— 立项资料只读回显（屏 02 刷新后补齐）
+    //
+    // 【为什么必须另开一个端点】GET /groups 的 registration 只投影 4 个字段，这是有意的裁剪：
+    // 能读组列表的角色很多，而 profile 里的地址是业主自家门牌。但屏 02 的「资料只读回显」
+    // 需要那四个字段 + 驳回意见，原先只能靠 POST 响应的 detail 视图补一次，一刷新就空 ——
+    // 用户看到「列表接口不返回明细」，会以为提交的数据丢了。
+    //
+    // 【权限刻意窄于「组内成员」】地址属于业主隐私，能看的只有两种人：
+    //   ① 填它的人 —— 该组 projectAdminId 本人；② 平台管理员。
+    // 本组业主/设计/监理/供应商/AI 席位一律 403 PERMISSION_DENIED —— 不是「你不是本组成员」
+    // 的归属问题，而是「这份资料不该给你看」的角色问题。判据用 designatedIds 的 PROJECT_ADMIN
+    // 席位（全平台唯一的成员口径），不在端点里另读一遍 designatedMembers 字段。
+    //
+    // 【停组不拦】这是只读查询，停组冻结的是写操作。被停组的 PMA 更需要看到自己填过什么；
+    // 口径与 GET /groups 一致 —— 那个列表在停组时同样照常下发。
+    //
+    // 【仍然不给 code / codeExpiresAt】保密约定不变。hasPendingCode 布尔就够前端判断
+    //「这一步能不能做」，码本身任何读路径都拿不到（复用 groupRegistrationSummary，不重写判据）。
+    if (method === 'GET' && p === '/api/v2/group/registration') {
+      const rawCode = query.groupCode == null ? '' : String(query.groupCode).trim();
+      if (!rawCode) return fail(400, 'SCOPE_REQUIRED', '缺少 groupCode 项目组编号');
+      const groupCode = this.resolveProjectId(rawCode);
+      if (!groupCode) return fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      const isOwnPma = this.designatedIds(groupCode)
+        .some((x) => x.role === 'PROJECT_ADMIN' && x.userId === String(ctx.p.userId));
+      if (ctx.p.role !== 'ADMIN' && !isOwnPma) {
+        // 越权一律 403 且不返回任何资料字段，不做「组存在但你没资料」这类区分
+        return fail(403, 'PERMISSION_DENIED', '仅本组项目管理员或平台管理员可查看立项资料');
+      }
+
+      const g = this.idx.groupsByCode.get(groupCode);
+      const r = (g && g.registration) || {};
+      // 4 字段口径只从 summary 取（activatedAt/submittedAt/reviewStatus/hasPendingCode）
+      const summary = this.groupRegistrationSummary(g);
+      this.audit('GROUP_REGISTRATION_VIEW', ctx.p, groupCode,
+        `查看立项资料回显（profile=${r.profile ? '有' : '无'}）`);
+      this.flush();
+      return ok({
+        groupCode: String(g.code),
+        groupName: g.name || '',
+        status: g.status || 'DRAFT',
+        registration: {
+          ...summary,
+          // 明细：只对上面那两种人下发的三个字段
+          profile: r.profile || null,        // 未提交 → null（前端据此渲染空表单，而不是报错）
+          reviewNote: r.reviewNote || '',    // 驳回意见（PMA 按它改资料）
+          submitCount: Number(r.submitCount) || 0,  // 第 N 次提交（重提后可看出改过几轮）
+        },
+      });
+    }
+
     // POST /api/v2/admin/groups/{code}/review —— 立项资料审核（屏 06）
     //
     // 【通过 ≠ 开工】APPROVED 只写 registration.reviewStatus，组的 status **仍是 DRAFT**。

@@ -1,17 +1,18 @@
 /**
  * 项目组生命周期契约测试（屏 02 激活与项目注册；屏 05 建空置组共用）
  *
- * 六个端点：
+ * 七个端点：
  *   POST /api/v2/admin/groups             建空置组（屏 05）
  *   POST /api/v2/group/activate           验证码核验（屏 02 第 1 步）
  *   POST /api/v2/group/registration       提交立项资料（屏 02 第 2 步）
+ *   GET  /api/v2/group/registration       立项资料只读回显（屏 02 刷新后回填）
  *   POST /api/v2/admin/groups/{code}/review      立项审核（屏 06）
  *   POST /api/v2/admin/groups/{code}/transition  项目启动（屏 08）
  *   GET  /api/v2/groups/{code}/members           席位与成员（屏 10）
  *
  * 四条最容易做错的地方，各有一条专门断言：
  *   ① 三步进度**不写进 PROJECT_STATES**，而是从 `group.registration` 推导（组始终 DRAFT）
- *   ② 验证码**不进审计、不进 GET /groups** —— 否则能读组列表的人都能接管别人的新组
+ *   ② 验证码**不进审计、不进 GET /groups、不进立项资料回显** —— 否则能读的人都能接管别人的新组
  *   ③ 被**驳回**的组必须能重新提交（原先「submittedAt 有值就 409」会让组永久卡死）
  *   ④ 席位口径复用 WINDOW_ROLES + designatedIds，空席返回 userId:null、绝不凭空编人
  */
@@ -403,6 +404,156 @@ test('三步推导 / 每个中间态都能从 registration 推出（组始终 DR
     assert.ok(PROJECT_STATES.includes(s), `组状态 ${s} 必须是既有枚举值，不允许新增`);
   }
   assert.equal(groupOf(engine, gc).status, 'DRAFT', '建组全过程组状态不变');
+});
+
+// ===========================================================================
+// 屏 02 · 立项资料只读回显（GET /api/v2/group/registration）
+//
+// 为什么要有这个端点：GET /groups 的 registration 只投影 4 个字段，那是有意的保密裁剪
+// （能读组列表的角色很多，而 profile 里的地址是业主家门牌）。屏 02 的「资料只读回显」
+// 却需要 profile 四字段 + 驳回意见；只靠 POST 响应补一次的话，一刷新就退化成
+// 「列表接口不返回明细」，用户会以为提交的数据丢了。
+//
+// 所以这一段的重点不是「能取到」，而是「只给该给的人」：
+//   · 填它的人（本组 PMA）与平台管理员 → 200
+//   · 本组业主/设计/监理/供应商/AI 席位、他组 PMA → 403，且响应里不出现地址原文
+//   · 停组只冻结写操作，只读回显照常（与 GET /groups 同口径）
+// ===========================================================================
+
+const readReg = (engine, token, groupCode) =>
+  GET(engine, '/api/v2/group/registration', token, groupCode ? { groupCode } : {});
+
+test('回显 / 本组 PMA 与 ADMIN 都拿到 profile 四字段与驳回意见；待用验证码仍不下发', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin');
+  const pma = mint(engine, 'pma001');
+  const gc = groupAtPendingReview(engine, { admin, pma });
+
+  const asPma = readReg(engine, pma.token, gc);
+  assert.equal(asPma.status, 200, `本组 PMA 应 200：${JSON.stringify(asPma.body)}`);
+  const d = asPma.body.data;
+  assert.deepEqual(Object.keys(d).sort(), ['groupCode', 'groupName', 'registration', 'status']);
+  assert.equal(d.groupCode, gc);
+  assert.equal(d.groupName, '鄞州王宅 128㎡', '组名已同步成资料全名');
+  assert.equal(d.status, 'DRAFT', '组建过程不改组状态');
+
+  // 字段集恰好是这 7 个：profile / reviewNote / submitCount 在，code / codeExpiresAt 不在
+  const reg = d.registration;
+  assert.deepEqual(Object.keys(reg).sort(), [
+    'activatedAt', 'hasPendingCode', 'profile', 'reviewNote', 'reviewStatus', 'submitCount', 'submittedAt',
+  ]);
+  // 核心断言：四字段与提交时逐字段一致（不是「能拿到」，是「拿到的就是当初填的」）
+  assert.deepEqual(reg.profile, {
+    fullName: '鄞州王宅 128㎡', address: '宁波市鄞州区某某路 1 号', floor: '3/18', area: 128,
+  });
+  assert.equal(reg.reviewStatus, 'PENDING');
+  assert.ok(reg.submittedAt, '提交时间要能回显（前端据此判断第 3 步）');
+  assert.ok(reg.activatedAt, '激活时间要能回显');
+  assert.equal(reg.hasPendingCode, false, '码已用掉 → 布尔为 false');
+  assert.equal(reg.reviewNote, '');
+  assert.equal(reg.submitCount, 1, '第 1 次提交');
+
+  // ADMIN 与组内视角看到同一份数据（管理员不因为角色不同看到另一套字段）
+  const asAdmin = readReg(engine, admin.token, gc);
+  assert.equal(asAdmin.status, 200, `ADMIN 应 200：${JSON.stringify(asAdmin.body)}`);
+  assert.deepEqual(asAdmin.body.data, d);
+
+  // 驳回意见必须能读回来 —— PMA 就是靠它改资料的
+  const rj = review(engine, admin.token, gc, { decision: 'REJECTED', note: '面积与实测不符，请复核' });
+  assert.equal(rj.status, 200, `驳回应成功：${JSON.stringify(rj.body)}`);
+  const rejected = readReg(engine, pma.token, gc).body.data.registration;
+  assert.equal(rejected.reviewStatus, 'REJECTED');
+  assert.equal(rejected.reviewNote, '面积与实测不符，请复核');
+  assert.deepEqual(rejected.profile, reg.profile, '驳回不改已有资料');
+
+  // 保密：整个响应里找不到验证码明文。
+  // 必须用「刚建好、码还没用掉」的组来验才有效 —— 已激活组的 code 早已清空，
+  // 拿它去断言 includesDeep 一定为 false，等于什么都没验。
+  const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
+  const gc2 = created.body.data.group.code;
+  const pending = readReg(engine, pma.token, gc2);
+  assert.equal(pending.status, 200);
+  assert.equal(pending.body.data.registration.hasPendingCode, true, '待用码的存在只体现为布尔');
+  assert.equal(includesDeep(pending.body, created.body.data.activationCode), false,
+    '未激活组的待用码明文不得随回显下发');
+  for (const r of collectRegistrations(pending.body)) {
+    assert.equal(Object.prototype.hasOwnProperty.call(r, 'code'), false, 'registration 不得含激活码');
+    assert.equal(Object.prototype.hasOwnProperty.call(r, 'codeExpiresAt'), false, 'registration 不得含过期时间');
+  }
+});
+
+test('回显权限 / 本组业主·设计·供应商·AI 与它组 PMA 一律 403 且不泄露地址；未登录 401；组不存在 404', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin');
+  const pma = mint(engine, 'pma001');           // 服务 PG-001
+  assert.equal(readReg(engine, pma.token, 'PG-001').status, 200, '本组 PMA 可读自己组');
+
+  // ① 组内其他角色：他们是 PG-001 的指定成员，但业主门牌不该给他们看
+  //    （不是「你不是本组成员」的归属问题，是「这份资料不该给你看」的角色问题）
+  for (const name of ['own001', 'des001', 'sup001', 'mat001', 'con001', 'aib001', 'aid001']) {
+    const u = mint(engine, name);
+    const r = readReg(engine, u.token, 'PG-001');
+    assert.equal(r.status, 403, `${name} 是组内成员但不是本组 PMA，不应看到业主地址`);
+    assert.equal(r.body.errCode, 'PERMISSION_DENIED');
+    assert.equal(r.body.data, undefined, '越权时连字段都不返回');
+  }
+
+  // ② 他组 PMA：A 组管理员读不到 B 组的立项资料
+  const otherPma = mint(engine, 'pma002');      // 服务 PG-002
+  const denied = readReg(engine, otherPma.token, 'PG-001');
+  assert.equal(denied.status, 403);
+  assert.equal(denied.body.errCode, 'PERMISSION_DENIED');
+
+  // ③ 有资料的组上再验一次「不泄露」：403 的响应里不能出现地址原文
+  const gc = groupAtPendingReview(engine, { admin, pma });
+  const denied2 = readReg(engine, otherPma.token, gc);
+  assert.equal(denied2.status, 403);
+  assert.equal(includesDeep(denied2.body, '宁波市鄞州区某某路 1 号'), false, '403 响应不得带出地址');
+
+  // ④ 未登录 / 缺参数 / 组不存在
+  assert.equal(readReg(engine, null, 'PG-001').status, 401);
+  const missing = readReg(engine, pma.token, null);
+  assert.equal(missing.status, 400);
+  assert.equal(missing.body.errCode, 'SCOPE_REQUIRED');
+  const nf = readReg(engine, pma.token, 'PG-999');
+  assert.equal(nf.status, 404);
+  assert.equal(nf.body.errCode, 'GROUP_NOT_FOUND');
+});
+
+test('回显 / 未提交时 profile 为 null（不是报错）；停组后仍 200（只读不拦）', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin');
+  const pma = mint(engine, 'pma001');
+
+  // ① 刚建组、连码都没验：profile 必须是 null，前端据此渲染空表单而不是报错
+  const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
+  const gc = created.body.data.group.code;
+  let r = readReg(engine, pma.token, gc);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.registration.profile, null, '未提交 → profile 为 null');
+  assert.equal(r.body.data.registration.submittedAt, null);
+  assert.equal(r.body.data.registration.reviewStatus, null);
+  assert.equal(r.body.data.registration.reviewNote, '');
+  assert.equal(r.body.data.registration.submitCount, 0);
+
+  // seed 里的老组根本没有 registration 子对象：同样 200 + null，不能 500
+  const legacy = readReg(engine, admin.token, 'PG-002');
+  assert.equal(legacy.status, 200, '旧组没有 registration 子对象也不能报错');
+  assert.equal(legacy.body.data.registration.profile, null);
+  assert.equal(legacy.body.data.registration.hasPendingCode, false, '从未分配过码 → 布尔为 false');
+
+  // ② 停组冻结的是写操作，只读回显照常 —— 被停组的 PMA 更需要看到自己填过什么
+  activate(engine, pma.token, gc, created.body.data.activationCode);
+  submit(engine, pma.token, gc);
+  const before = readReg(engine, pma.token, gc).body.data;
+  assert.ok(before.registration.profile, '前置：停组前应有资料');
+
+  groupOf(engine, gc).status = 'SUSPENDED';
+  r = readReg(engine, pma.token, gc);
+  assert.equal(r.status, 200, `停组后只读回显仍应 200：${JSON.stringify(r.body)}`);
+  assert.deepEqual(r.body.data.registration.profile, before.registration.profile,
+    '停组不影响历史资料的可见性');
+  assert.equal(readReg(engine, admin.token, gc).status, 200, '停组对管理员同样不拦');
 });
 
 // ===========================================================================
