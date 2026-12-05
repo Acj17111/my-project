@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['03', '04', '07', '11', '16', '17', '23', '24', '27', '46'];
+const AUTH_SCREENS = ['03', '04', '07', '11', '16', '17', '23', '24', '27', '28', '29', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -95,6 +95,8 @@ function enter(no, el) {
   else if (no === '23') enterDesign(el);
   else if (no === '24') enterSupervisor(el);
   else if (no === '27') enterAudit(el);
+  else if (no === '28') enterBudgetWindows(el);
+  else if (no === '29') enterTiers(el);
   else if (no === '46') enterMatrix(el);
 }
 
@@ -1607,6 +1609,267 @@ function renderAudit(el, d) {
   }).join('') + (raw.length > 10
     ? '<div class="sk-row"><span class="rk"><span class="ph-load">共 ' + total + ' 条，显示最新 ' + 10 + ' 条</span></span><span class="rv">—</span></div>'
     : '');
+}
+
+// ============================================================
+// 屏 28 · 工程预算窗口 · 总览（/api/v2/budget/windows + tiers + groups/members）
+// ------------------------------------------------------------
+// 席位构成用 seatRoleCount（设计稿口径 5/4/4），不用 seatCount（实际人数 5/5/5）。
+// exists=false 表示窗口尚未启动 → 显示「未开始」，不是错误、不是空白。
+// ============================================================
+let s28Seq = 0;
+let s28Bound = false;
+
+function enterBudgetWindows(el) {
+  if (!el) return;
+  if (!s28Bound) {
+    s28Bound = true;
+    const r = $('#s28-reload', el);
+    if (r) r.addEventListener('click', function () { loadBudgetWindows(el); });
+  }
+  loadBudgetWindows(el);
+}
+
+async function loadBudgetWindows(el) {
+  const seq = ++s28Seq;
+  const errBox = $('#s28-err', el);
+  s28Loading(el);
+
+  try {
+    const ctx = await getCtx();
+    if (!ctx.code) throw new Error('当前账号没有可见项目组');
+    const res = await Promise.all([
+      api('/api/v2/budget/windows', { query: { projectId: ctx.code } }),
+      api('/api/v2/budget/tiers'),
+      api('/api/groups/' + encodeURIComponent(ctx.code) + '/members'),
+      roleLabels(),
+    ]);
+    if (seq !== s28Seq) return;
+    renderBudgetWindows(el, ctx, res[0] || {}, res[1] || {}, res[2] || {}, res[3] || {});
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + ctx.code + ' 预算窗口';
+  } catch (e) {
+    if (seq !== s28Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    s28Fail(el);
+  }
+}
+
+function s28Loading(el) {
+  ['win-head', 'tier-head', 'book-head', 'mem-head', 'book-version', 'book-status', 'k-drawings', 'k-items'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="ph-load">加载中…</span>';
+  });
+  ['windows', 'tiers', 'members'].forEach(function (k) {
+    const c = $('[data-ov-rows="' + k + '"]', el);
+    if (c) c.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s28-err', el), '');
+}
+
+function s28Fail(el) {
+  ['win-head', 'tier-head', 'book-head', 'mem-head'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="tag red">加载失败</span>';
+  });
+  ['windows', 'tiers', 'members'].forEach(function (k) {
+    const c = $('[data-ov-rows="' + k + '"]', el);
+    if (c) c.innerHTML = failRows('预算窗口数据加载失败');
+  });
+  paint(el, 'book-version', '—');
+  paint(el, 'book-status', '—');
+}
+
+function renderBudgetWindows(el, ctx, win, tierData, mb, labels) {
+  const wins = Array.isArray(win.items) ? win.items : [];
+  const tiers = Array.isArray(tierData.tiers) ? tierData.tiers : [];
+  const members = Array.isArray(mb.items) ? mb.items : [];
+  const total = Number(win.total) || wins.length;
+
+  // ---- 窗口席位 ----
+  const wh = $('[data-ov="win-head"]', el);
+  const started = wins.filter(function (w) { return w.exists; }).length;
+  if (wh) {
+    wh.innerHTML = total
+      ? '<span class="tag ' + (started ? 'blue' : 'amber') + '">' + total + ' 个 · 已启动 ' + started + '</span>'
+      : '<span class="tag line">0 个</span>';
+  }
+  const wrows = $('[data-ov-rows="windows"]', el);
+  if (wrows) {
+    if (!total) {
+      wrows.innerHTML = emptyRow('无可访问的预算窗口（当前账号不在任何窗口席位）');
+    } else {
+      wrows.innerHTML = wins.map(function (w) {
+        const seats = (w.seatRoles || []).map(function (k) { return labels[k] || k; }).join(' / ');
+        const state = w.exists ? (w.statusLabel || w.status || '已启动') : '未开始';
+        return '<div class="sk-row" title="' + esc((w.id || '') + ' · ' + seats) + '">'
+          + '<span class="rk">' + esc(w.windowLabel || w.windowType || '—') + '</span>'
+          + '<span class="rv">' + Number(w.seatRoleCount) + ' 席 · '
+          + '<span class="' + (w.exists ? '' : 'ph-load') + '">' + esc(state) + '</span></span></div>';
+      }).join('');
+    }
+  }
+
+  // ---- 三档预算 ----
+  const th = $('[data-ov="tier-head"]', el);
+  if (th) th.innerHTML = '<span class="tag line">' + tiers.length + ' 档</span>';
+  const trows = $('[data-ov-rows="tiers"]', el);
+  if (trows) {
+    trows.innerHTML = tiers.length
+      ? tiers.map(function (t) {
+        return '<div class="sk-row"><span class="rk">' + esc(t.label || t.key) + '</span>'
+          + '<span class="rv">' + esc(fmtMoney2(t.amountTargetAtBase)) + ' · ' + esc('¥' + fmtNum(t.unitPriceTarget) + '/㎡') + '</span></div>';
+      }).join('')
+      : emptyRow('暂无档位数据');
+  }
+
+  // ---- 预算书进度（以第一个窗口为口径）----
+  const first = wins[0] || null;
+  const bh = $('[data-ov="book-head"]', el);
+  if (bh) bh.innerHTML = '<span class="tag line">' + esc(first ? (first.windowLabel || '') : '—') + '</span>';
+  paint(el, 'book-version', first && first.currentBookId ? first.currentBookId : '暂无预算书');
+  paint(el, 'book-status', first ? (first.statusLabel || first.status || '—') : '—');
+
+  // ---- 席位成员（来自 groups/members，窗口端点不含姓名）----
+  const mh = $('[data-ov="mem-head"]', el);
+  if (mh) mh.innerHTML = '<span class="tag blue">' + members.length + ' 人</span>';
+  const mrows = $('[data-ov-rows="members"]', el);
+  if (mrows) {
+    mrows.innerHTML = members.length
+      ? members.slice(0, 10).map(function (m) {
+        return '<div class="sk-row"><span class="rk">' + esc(m.name || m.userId || '—') + '</span>'
+          + '<span class="rv">' + esc(m.roleLabel || labels[m.role] || m.role || '—') + '</span></div>';
+      }).join('')
+      : emptyRow('暂无席位成员');
+  }
+
+  // ---- KPI：标准档口径的图纸/清单数（tiers[0].counts）----
+  const std = tiers.filter(function (t) { return t.key === 'standard'; })[0] || tiers[0];
+  if (std && std.counts) {
+    paint(el, 'k-drawings', (std.counts.drawings === undefined ? '—' : std.counts.drawings + ' 张'));
+    const items = (Number(std.counts.material) || 0) + (Number(std.counts.labor) || 0);
+    paint(el, 'k-items', items ? items + ' 项' : '—');
+  } else {
+    paint(el, 'k-drawings', '—');
+    paint(el, 'k-items', '—');
+  }
+}
+
+// ============================================================
+// 屏 29 · 三档预算方案与定档（/api/v2/budget/tiers）
+// ------------------------------------------------------------
+// 主数字用 amountTargetAtBase（最终总价）；面积 area 全 null → 「待测量」，128㎡ 只作参考面积。
+// 定档接口 POST /api/v2/budget/window/{code}/tier 未上线 → 按钮禁用。
+// ============================================================
+let s29Seq = 0;
+let s29Bound = false;
+let S29_TIERS = [];
+let S29_AREA = null;
+let S29_BASE_AREA = null;
+let s29Picked = '';
+
+function enterTiers(el) {
+  if (!el) return;
+  if (!s29Bound) {
+    s29Bound = true;
+    const wrap = $('[data-ov-rows="tiers"]', el);
+    if (wrap) {
+      wrap.addEventListener('click', function (e) {
+        const card = e.target.closest ? e.target.closest('[data-tier]') : null;
+        if (!card) return;
+        s29Picked = card.getAttribute('data-tier') || '';
+        renderTierCards(el); // 仅前端高亮预览，不提交
+        renderArea(el);
+      });
+    }
+  }
+  loadTiers(el);
+}
+
+async function loadTiers(el) {
+  const seq = ++s29Seq;
+  const errBox = $('#s29-err', el);
+  s29Loading(el);
+  try {
+    const ctx = await getCtx();
+    const res = await Promise.all([
+      api('/api/v2/budget/tiers'),
+      ctx.code ? api('/api/v2/budget/windows', { query: { projectId: ctx.code } }) : Promise.resolve(null),
+    ]);
+    if (seq !== s29Seq) return;
+    const tierData = res[0] || {};
+    S29_TIERS = Array.isArray(tierData.tiers) ? tierData.tiers : [];
+    const wins = (res[1] && Array.isArray(res[1].items)) ? res[1].items : [];
+    const first = wins[0] || null;
+    S29_AREA = first ? first.area : null;
+    S29_BASE_AREA = S29_TIERS.length ? S29_TIERS[0].baseArea : null;
+    renderTierCards(el);
+    renderArea(el);
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · /api/v2/budget/tiers';
+  } catch (e) {
+    if (seq !== s29Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    s29Fail(el);
+  }
+}
+
+function s29Loading(el) {
+  const wrap = $('[data-ov-rows="tiers"]', el);
+  if (wrap) wrap.innerHTML = '<div class="tier"><span class="tk"></span><span class="grow"><span class="tn"><span class="ph-load">加载中…</span></span><span class="ts">—</span></span><span class="tp"><span class="ph-load">—</span></span></div>';
+  paint(el, 'area', '加载中…', true);
+  paint(el, 'area-total', '加载中…', true);
+  const ah = $('[data-ov="area-head"]', el);
+  if (ah) ah.innerHTML = '<span class="ph-load">加载中…</span>';
+  showErr($('#s29-err', el), '');
+}
+
+function s29Fail(el) {
+  const wrap = $('[data-ov-rows="tiers"]', el);
+  if (wrap) wrap.innerHTML = '<div class="tier"><span class="tk"></span><span class="grow"><span class="tn">加载失败</span><span class="ts">点下方刷新重试</span></span></div>';
+  paint(el, 'area', '—');
+  paint(el, 'area-total', '—');
+  const ah = $('[data-ov="area-head"]', el);
+  if (ah) ah.innerHTML = '<span class="tag red">加载失败</span>';
+}
+
+function renderTierCards(el) {
+  const wrap = $('[data-ov-rows="tiers"]', el);
+  if (!wrap) return;
+  if (!S29_TIERS.length) { wrap.innerHTML = emptyRow('暂无档位数据'); return; }
+  wrap.innerHTML = S29_TIERS.map(function (t) {
+    const on = s29Picked === t.key ? ' on' : '';
+    const price = '¥' + fmtNum(t.unitPriceTarget) + '–' + fmtNum(t.unitPriceInitial) + '/㎡';
+    const cnt = t.counts ? ('材料 ' + t.counts.material + ' · 劳务 ' + t.counts.labor + ' · 图纸 ' + t.counts.drawings) : '';
+    return '<div class="tier' + on + '" data-tier="' + esc(t.key) + '">'
+      + '<span class="tk">' + (on ? '✓' : '') + '</span>'
+      + '<span class="grow"><span class="tn">' + esc(t.label || t.key) + '</span>'
+      + '<span class="ts">' + esc(price) + (cnt ? ' · ' + esc(cnt) : '') + '</span></span>'
+      + '<span class="tp"><b>' + esc(fmtMoney2(t.amountTargetAtBase)) + '</b>'
+      + '<span>' + (S29_BASE_AREA ? S29_BASE_AREA + '㎡ 参考' : '') + '</span></span></div>';
+  }).join('');
+}
+
+function renderArea(el) {
+  // 面积：area 为 null 就是「待测量」，不拿 baseArea 冒充真实面积
+  paint(el, 'area', S29_AREA === null || S29_AREA === undefined ? '待测量' : S29_AREA + ' ㎡');
+  const ah = $('[data-ov="area-head"]', el);
+  if (ah) {
+    ah.innerHTML = S29_BASE_AREA
+      ? '<span class="tag line">参考面积 ' + S29_BASE_AREA + '㎡</span>'
+      : '<span class="tag line">—</span>';
+  }
+  const picked = S29_TIERS.filter(function (t) { return t.key === s29Picked; })[0] || S29_TIERS[0];
+  if (!picked) { paint(el, 'area-total', '—'); return; }
+  const basis = (S29_AREA === null || S29_AREA === undefined)
+    ? (S29_BASE_AREA ? '（按 ' + S29_BASE_AREA + '㎡ 参考）' : '')
+    : '';
+  // 标明是哪一档的总价，避免「折算总价」看起来像已确定的数字
+  paint(el, 'area-total', (picked.label || picked.key) + ' ' + fmtMoney2(picked.amountTargetAtBase) + basis + (s29Picked ? ' · 预览未提交' : ''));
 }
 
 // ============================================================

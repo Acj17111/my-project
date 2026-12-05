@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 12 屏 —— 屏 01（登录）、屏 03（我的）、屏 04（项目组总览）、屏 07（账号准入）、屏 11（成员自聘）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>36 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 13 屏 —— 屏 01（登录）、屏 03（我的）、屏 04（项目组总览）、屏 07（账号准入）、屏 11（成员自聘）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>34 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -1388,39 +1388,50 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/v2/budget/windows</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">工程预算窗口 · 总览</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+            <div class="sbody scroll">
+        <!-- 数据：GET /api/v2/budget/windows?projectId={当前组}（3 个窗口，exists 全 false）
+             + GET /api/v2/budget/tiers（三档）+ GET /api/groups/{当前组}/members（席位成员）
+             席位构成一律用 seatRoleCount（设计稿口径 5/4/4），不用 seatCount（实际人数 5/5/5）。 -->
         <div class="card">
-          <div class="card-head"><span class="h4">窗口席位</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">窗口编号</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">席位成员（5 席）</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">可见范围</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">窗口席位</span><span class="rv" data-ov="win-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="windows">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
+          </div>
+          <div class="sk-row"><span class="rk">可见范围</span><span class="rv">仅窗口成员可见</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="h4">三档预算</span><span class="rv" data-ov="tier-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="tiers">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">三档预算</span><span class="ph">待接入</span></div>
+          <div class="card-head"><span class="h4">预算书进度</span><span class="rv" data-ov="book-head"><span class="ph-load">加载中…</span></span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">标准档</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">精致档</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">奢华档</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">当前版本</span><span class="rv" data-ov="book-version"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">审批进度</span><span class="rv" data-ov="book-status"><span class="ph-load">加载中…</span></span></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">预算书进度</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">当前版本</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">审批进度</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">席位成员</span><span class="rv" data-ov="mem-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="members">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
         <div class="sk-kpi c2">
-          <div class="cell"><span class="k">图纸张数</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">清单项数</span><span class="v"><span class="ph">待接入</span></span></div>
+          <div class="cell"><span class="k">图纸（标准档）</span><span class="v" data-ov="k-drawings"><span class="ph-load">—</span></span></div>
+          <div class="cell"><span class="k">清单（标准档）</span><span class="v" data-ov="k-items"><span class="ph-load">—</span></span></div>
+        </div>
+        <div class="sk-err" id="s28-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="win-note">三个窗口尚未启动（exists=false），状态为「待定档」；启动后由业主在各窗口内定档</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s28-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -1440,28 +1451,31 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/v2/budget/tiers</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">三档预算方案与定档</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="stack s8">
-          <div class="tier"><span class="tk"></span><span class="grow"><span class="tn">标准档</span><span class="ts">单价区间 / 折算总价</span></span><span class="tp"><span class="ph">待接入</span></span></div>
-          <div class="tier on"><span class="tk">✓</span><span class="grow"><span class="tn">精致档</span><span class="ts">单价区间 / 折算总价</span></span><span class="tp"><span class="ph">待接入</span></span></div>
-          <div class="tier"><span class="tk"></span><span class="grow"><span class="tn">奢华档</span><span class="ts">单价区间 / 折算总价</span></span><span class="tp"><span class="ph">待接入</span></span></div>
+            <div class="sbody scroll">
+        <!-- 数据：GET /api/v2/budget/tiers（三档）。
+             主数字用 amountTargetAtBase（最终总价）；amountInitialAtBase 是 AI 初估值，只在单价区间里体现。
+             面积 area 全为 null → 显示「待测量」，baseArea 128 明确标为「参考面积」。
+             POST /api/v2/budget/window/{code}/tier 未上线 → 确认按钮禁用并说明。 -->
+        <div class="stack s8" data-ov-rows="tiers">
+          <div class="tier"><span class="tk"></span><span class="grow"><span class="tn"><span class="ph-load">加载中…</span></span><span class="ts">—</span></span><span class="tp"><span class="ph-load">—</span></span></div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">面积折算</span><span class="ph">待接入</span></div>
+          <div class="card-head"><span class="h4">面积折算</span><span class="rv" data-ov="area-head"><span class="ph-load">加载中…</span></span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">建筑面积</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">折算总价</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">建筑面积</span><span class="rv" data-ov="area"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">折算总价</span><span class="rv" data-ov="area-total"><span class="ph-load">加载中…</span></span></div>
           </div>
         </div>
-        <div class="note"><span class="grow">定档后变更需自动写入预算书版本</span></div>
+        <div class="sk-err" id="s29-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="tier-note">定档后变更需自动写入预算书版本；定档接口尚未上线，本屏仅展示档位方案</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">确认档位</button>
+          <button type="button" class="btn disabled" id="s29-confirm" disabled>确认档位（接口待接入）</button>
         </div>
       </div>
       <i class="homebar"></i>
