@@ -1,5 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { JsonStore, createSeed, clone } from './store.js';
 import * as StoreV2 from './store.js';
@@ -65,6 +66,21 @@ const pick = (body, fields) => {
 // 以本地兜底保证 engine.js 可加载、17 项 L0 回归不受影响。不写任何对方文件、不造 shim。
 // ---------------------------------------------------------------------------
 const COMPANY_CODE = 'DECOR-HZ-2026';
+
+/** 激活码有效期：24 小时（屏 02 第一步） */
+const ACTIVATION_TTL_MS = 24 * 3600 * 1000;
+
+/**
+ * 6 位数字一次性激活码。
+ *
+ * 【安全取舍——照抄到生产前必读】演示环境把明文存进 `group.registration.code`，
+ * 因为管理员需要能重新查看并把码转告项目管理员。**生产环境必须存 hash 且不提供回显**，
+ * 需要重发时重新生成一个新码（并把旧码置空）。
+ * 三条硬约束在任何环境下都不变：不进审计 detail、不进日志、不进 GET /groups 的返回。
+ */
+function newActivationCode() {
+  return String(randomInt(100000, 1000000));
+}
 const PORTAL_TTL_SECONDS = 300;
 const PORTAL_SCOPE = ['PORTAL_GROUP_READONLY'];
 
@@ -651,6 +667,48 @@ export class OpsEngine {  /**
     const g = (this.d.groups || [])[0];
     return (g && g.companyCode) || COMPANY_CODE;
   }
+
+  /**
+   * 组建进度摘要 —— GET /groups 只能暴露这三个字段。
+   * 激活码/过期时间/资料明细一律不出现在列表里：任何能读组列表的角色都能看到别人的激活码，
+   * 等于把「谁能接管这个组」公开了。
+   */
+  groupRegistrationSummary(g) {
+    const r = (g && g.registration) || {};
+    return {
+      activatedAt: r.activatedAt || null,
+      submittedAt: r.submittedAt || null,
+      reviewStatus: r.reviewStatus || null,
+    };
+  }
+
+  /**
+   * 组建流程的返回视图（创建/激活/提交三个端点用）。
+   * `detail=true` 时补资料与到期时间等信息，但**永远不含 code 本身**（只给 `codeUsed` 布尔）。
+   */
+  groupLifecycleView(g, { detail = false } = {}) {
+    const r = (g && g.registration) || {};
+    const view = {
+      id: g.id, code: g.code, name: g.name, region: g.region,
+      status: g.status,
+      statusLabel: g.statusLabel || PROJECT_STATE_LABELS[g.status] || g.status,
+      memberCount: g.memberCount || 0,
+      createdAt: g.createdAt, updatedAt: g.updatedAt,
+      registration: this.groupRegistrationSummary(g),
+    };
+    if (detail) {
+      view.registration = {
+        ...view.registration,
+        codeExpiresAt: r.codeExpiresAt || null,
+        codeUsed: !!r.codeUsedAt,
+        activatedBy: r.activatedBy || null,
+        submittedBy: r.submittedBy || null,
+        profile: r.profile || null,
+        reviewNote: r.reviewNote || '',
+      };
+    }
+    return view;
+  }
   v2HealthExtras() {
     return {
       groups: (Array.isArray(this.d.groups) && this.d.groups.length) || 30,
@@ -1006,6 +1064,226 @@ export class OpsEngine {  /**
       return ok({ items: rows.slice((page - 1) * size, page * size), total: rows.length, page, size });
     }
 
+    // ===== 项目组生命周期（屏 02 激活与项目注册；屏 05 建空置组共用） =====
+    //
+    // 【为什么不新增组状态枚举】屏 02 的三步（验证码核验 / 项目与资料 / 平台审核）是
+    // **组建过程中的子状态**，不是组的生命周期状态。往 PROJECT_STATES 加值会连带
+    // PROJECT_TRANSITIONS、三色灯映射与一批既有测试，代价远超收益。
+    // 因此：组始终 status='DRAFT'（筹备中），三步进度记在 `groups[].registration` 子对象里：
+    //   activatedAt 空           → 第 1 步未完成
+    //   activatedAt 有、submittedAt 空 → 第 2 步填写中
+    //   submittedAt 有、reviewStatus='PENDING' → 第 3 步待审核
+    // 进度由数据推导，前端不自己存状态（否则刷新就丢）。
+
+    // POST /api/v2/admin/groups —— 创建空置组（屏 05「建空置组」也用这条）
+    if (method === 'POST' && p === '/api/v2/admin/groups') {
+      if (ctx.p.role !== 'ADMIN') return ctx.fail(403, 'PERMISSION_DENIED', '仅平台管理员可创建项目组');
+
+      const pmaId = body.projectAdminId == null ? '' : String(body.projectAdminId).trim();
+      const accounts = Array.isArray(d.groupAccounts) ? d.groupAccounts : [];
+      const pma = accounts.find((a) => a && String(a.id) === pmaId);
+      if (!pmaId || !pma || pma.role !== 'PROJECT_ADMIN') {
+        return ctx.fail(400, 'INVALID_PROJECT_ADMIN', 'projectAdminId 必须指向一个项目管理员（PROJECT_ADMIN）账号');
+      }
+      let ownerId = null;
+      let ownerAcc = null;
+      if (body.ownerId != null && String(body.ownerId).trim()) {
+        ownerId = String(body.ownerId).trim();
+        ownerAcc = accounts.find((a) => a && String(a.id) === ownerId) || null;
+        if (!ownerAcc || ownerAcc.role !== 'OWNER') {
+          return ctx.fail(400, 'INVALID_OWNER', 'ownerId 必须指向一个业主（OWNER）账号');
+        }
+      }
+
+      // 组编号沿用 PG-xxx 体系：取现有最大序号 +1；三个集合的 id 与之对齐，冲突则顺延
+      const groups = Array.isArray(d.groups) ? d.groups : [];
+      const usedCodes = new Set(groups.map((g) => String((g && g.code) || '')));
+      const usedIds = new Set([
+        ...groups.map((g) => String((g && g.id) || '')),
+        ...(Array.isArray(d.designatedMembers) ? d.designatedMembers : []).map((x) => String((x && x.id) || '')),
+        ...(Array.isArray(d.groupMembers) ? d.groupMembers : []).map((x) => String((x && x.id) || '')),
+      ]);
+      let seq = groups.reduce((m, g) => {
+        const mt = /^PG-(\d+)$/.exec(String((g && g.code) || ''));
+        return mt ? Math.max(m, Number(mt[1])) : m;
+      }, 0) + 1;
+      const pad = (n) => String(n).padStart(3, '0');
+      while (usedCodes.has(`PG-${pad(seq)}`)
+        || usedIds.has(`grp-${pad(seq)}`)
+        || usedIds.has(`desig-${pad(seq)}`)
+        || usedIds.has(`grpmem-${pad(seq)}`)) seq += 1;
+
+      const code = `PG-${pad(seq)}`;
+      const groupId = `grp-${pad(seq)}`;
+      const at = this.now();
+      const region = body.region == null ? '' : String(body.region).trim();
+      const name = body.name == null || String(body.name).trim() === ''
+        ? `${code} ${region || '待定地区'} 全屋整装项目组`
+        : String(body.name).trim();
+
+      const activationCode = newActivationCode();
+      const codeExpiresAt = new Date(Date.parse(at) + ACTIVATION_TTL_MS).toISOString();
+
+      // 席位：新组只有项目管理员（可选的业主），没有设计/监理/供应商/施工/AI。
+      // **不在这里发 AI 席位**：AI 账号的 groupIds 是「6 组轮转」的既有事实，
+      // 若把新组塞给 AI 席位却不改账号 groupIds，seatsOfWindow 与 windowsOfUser 会互相矛盾
+      //（前者说 AI 在席、后者说 AI 看不到这个组）。等有了「席位分配」端点再一起做。
+      const memberIds = [];
+      const pushId = (id) => { if (id && !memberIds.includes(id)) memberIds.push(id); };
+      pushId(ownerId);
+      pushId(pmaId);
+
+      const group = {
+        id: groupId, code, name, region: region || '待定地区',
+        status: 'DRAFT', statusLabel: PROJECT_STATE_LABELS.DRAFT,
+        ownerGroupId: null,
+        legacyProjectId: null,
+        companyCode: this.companyCodeValue(),
+        memberCount: memberIds.length,
+        createdAt: at, updatedAt: at,
+        registration: {
+          code: activationCode,      // 演示环境明文，见 newActivationCode() 注释
+          codeExpiresAt,
+          codeUsedAt: null,
+          activatedAt: null, activatedBy: null,
+          profile: null,
+          submittedAt: null, submittedBy: null,
+          reviewStatus: null,
+          reviewedAt: null, reviewedBy: null, reviewNote: '',
+        },
+      };
+
+      const dmRow = {
+        id: `desig-${pad(seq)}`, groupId, groupCode: code, projectId: code,
+        ownerId: ownerId || null,
+        designId: null, supervisorId: null,
+        supplierIds: [], contractorIds: [],
+        projectAdminId: pmaId,
+        aiBudgetIds: [], aiDocIds: [],
+        memberIds: memberIds.slice(), memberCount: memberIds.length,
+        createdAt: at,
+      };
+      const gmRow = {
+        id: `grpmem-${pad(seq)}`, groupId, groupCode: code, projectId: code,
+        designatedMembers: {
+          ownerId: ownerId || null, designId: null, supervisorId: null,
+          supplierIds: [], contractorIds: [],
+          projectAdminId: pmaId, aiBudgetIds: [], aiDocIds: [],
+        },
+        memberIds: memberIds.slice(), memberCount: memberIds.length,
+        createdAt: at, updatedAt: at,
+      };
+
+      groups.push(group);
+      if (!Array.isArray(d.designatedMembers)) d.designatedMembers = [];
+      d.designatedMembers.push(dmRow);
+      if (!Array.isArray(d.groupMembers)) d.groupMembers = [];
+      d.groupMembers.push(gmRow);
+
+      // 账号侧也要能看到这个组，否则项目管理员登录后 GET /groups 里没有它、也就没法激活
+      const linkGroup = (acc) => {
+        if (!acc) return;
+        if (!Array.isArray(acc.groupIds)) acc.groupIds = [];
+        if (!acc.groupIds.includes(code)) acc.groupIds.push(code);
+        if (!Array.isArray(acc.projectIds)) acc.projectIds = [];
+        if (!acc.projectIds.includes(code)) acc.projectIds.push(code);
+      };
+      linkGroup(pma);
+      linkGroup(ownerAcc);
+
+      // 运行时新建的组必须重建索引：visibleGroups() 会用 idx.groupsByCode 过滤，
+      // 不重建的话项目管理员登录后 GET /groups 里看不到自己这个组，
+      // 也就没法走「激活 → 提交立项」——整条屏 02 流程会直接断在建组之后。
+      this.buildRuntimeIndex();
+
+      // 审计只记到期时间与归属，**不记验证码明文**（否则能读审计的人都能接管新组）
+      this.audit('GROUP_CREATED', ctx.p, code, JSON.stringify({
+        groupCode: code, projectAdminId: pmaId, ownerId: ownerId || null, codeExpiresAt,
+      }));
+      this.flush();
+
+      // 验证码明文只在这一次响应里出现，管理员负责转告
+      return ctx.ok({ group: this.groupLifecycleView(group, { detail: true }), activationCode });
+    }
+
+    // POST /api/v2/group/activate —— 验证码核验（屏 02 第一步）
+    if (method === 'POST' && p === '/api/v2/group/activate') {
+      const code = body.groupCode == null ? '' : String(body.groupCode).trim();
+      const inputCode = body.code == null ? '' : String(body.code).trim();
+      const g = (Array.isArray(d.groups) ? d.groups : []).find((x) => x && String(x.code) === code);
+      if (!g) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      // 权限：该组项目管理员本人（不是任意 PMA —— 否则 A 组管理员能激活 B 组的组）
+      const dm = (Array.isArray(d.designatedMembers) ? d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === code);
+      if (!dm || String(dm.projectAdminId) !== String(ctx.p.userId)) {
+        return ctx.fail(403, 'PERMISSION_DENIED', '仅本组项目管理员可激活');
+      }
+      if (g.status !== 'DRAFT') {
+        return ctx.fail(409, 'GROUP_NOT_ACTIVATABLE', `项目组已是 ${g.statusLabel || g.status}，不在建组阶段`);
+      }
+      if (!g.registration || typeof g.registration !== 'object') g.registration = {};
+      const reg = g.registration;
+      if (reg.activatedAt) return ctx.fail(409, 'GROUP_ALREADY_ACTIVATED', '该组已激活，无需重复核验');
+      if (!reg.code || String(reg.code) !== inputCode) {
+        return ctx.fail(400, 'INVALID_CODE', '验证码不正确');
+      }
+      if (reg.codeExpiresAt && Date.parse(reg.codeExpiresAt) < Date.parse(this.now())) {
+        return ctx.fail(410, 'CODE_EXPIRED', '验证码已过期，请联系平台管理员重新生成');
+      }
+
+      const at = this.now();
+      reg.activatedAt = at;
+      reg.activatedBy = ctx.p.userId;
+      reg.codeUsedAt = at;
+      reg.code = null;              // 一次性：用过即清空，任何读路径都再也拿不到
+      g.updatedAt = at;
+
+      this.audit('GROUP_ACTIVATED', ctx.p, code, JSON.stringify({ groupCode: code, activatedBy: ctx.p.userId }));
+      this.flush();
+      return ctx.ok({ group: this.groupLifecycleView(g, { detail: true }), step: 2 });
+    }
+
+    // POST /api/v2/group/registration —— 提交立项资料（屏 02 第二步）
+    if (method === 'POST' && p === '/api/v2/group/registration') {
+      const code = body.groupCode == null ? '' : String(body.groupCode).trim();
+      const g = (Array.isArray(d.groups) ? d.groups : []).find((x) => x && String(x.code) === code);
+      if (!g) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      const dm = (Array.isArray(d.designatedMembers) ? d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === code);
+      if (!dm || String(dm.projectAdminId) !== String(ctx.p.userId)) {
+        return ctx.fail(403, 'PERMISSION_DENIED', '仅本组项目管理员可提交立项资料');
+      }
+      if (!g.registration || typeof g.registration !== 'object') g.registration = {};
+      const reg = g.registration;
+      if (!reg.activatedAt) return ctx.fail(409, 'GROUP_NOT_ACTIVATED', '请先完成验证码核验（第 1 步）');
+      if (reg.submittedAt) return ctx.fail(409, 'REGISTRATION_ALREADY_SUBMITTED', '立项资料已提交，等待平台审核');
+
+      const fullName = body.fullName == null ? '' : String(body.fullName).trim();
+      const address = body.address == null ? '' : String(body.address).trim();
+      const floor = body.floor == null ? '' : String(body.floor).trim();
+      const areaNum = Number(body.area);
+      if (!fullName || !address || !floor || !Number.isFinite(areaNum) || areaNum <= 0) {
+        return ctx.fail(400, 'MISSING_FIELD', 'fullName / address / floor 必填且 area 须为正数');
+      }
+
+      const at = this.now();
+      reg.profile = { fullName, address, floor, area: areaNum };
+      reg.submittedAt = at;
+      reg.submittedBy = ctx.p.userId;
+      reg.reviewStatus = 'PENDING';     // 第 3 步：待平台审核
+      // 组的展示名同步成填写的项目全名，否则屏 04 总览里还是「PG-0xx 待定地区 全屋整装项目组」占位名
+      g.name = fullName;
+      g.updatedAt = at;
+
+      this.audit('GROUP_REGISTRATION_SUBMITTED', ctx.p, code, JSON.stringify({
+        groupCode: code, fullName, area: areaNum, submittedBy: ctx.p.userId,
+      }));
+      this.flush();
+      return ctx.ok({ group: this.groupLifecycleView(g, { detail: true }), step: 3 });
+    }
+
     // ===== B. 项目组与人员搜索（EP-13~17） =====
     if (method === 'GET' && p === '/api/groups/stats') {
       const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
@@ -1035,6 +1313,9 @@ export class OpsEngine {  /**
           sealedAt: g.sealedAt || null, sealedPackageId: g.sealedPackageId || null,
           legacyProjectId: g.legacyProjectId || null,
           memberCount: detail.length || g.memberCount || 0, createdAt: g.createdAt,
+          // 组建进度只暴露三个字段（见 groupRegistrationSummary 注释）：
+          // 激活码与过期时间绝不下发 —— 否则任何能读组列表的角色都能接管别人的新组
+          registration: this.groupRegistrationSummary(g),
         };
         if (ctx.p.role === 'ADMIN') {
           const dm = this.idx.membersByProjectId.get(String(g.code));
