@@ -26,6 +26,7 @@
 
 import { WINDOWS, canWindow, windowSeatAllows } from './window_acl.js';
 import { ROLE_LABELS } from './auth.js';
+import { TIERS, TIER_KEYS, amountOfTier, splitSegments } from './budget_tiers.js';
 
 /** 三个窗口 key（顺序即 WINDOWS 定义顺序：工程 → 材料 → 劳务） */
 export const WINDOW_TYPES = WINDOWS.map((w) => w.key);
@@ -279,6 +280,42 @@ export function seatsOfWindow(d, groupCode, windowType) {
     }
   }
   return { ...base, seats, seatCount: seats.length };
+}
+
+/**
+ * 窗口金额与四段（屏 28/34/37 的展示口径）。
+ *
+ * **这是金额口径的唯一实现**：engine 的 GET /api/v2/budget/windows 与
+ * scripts/repair_budget_currentbook_*.mjs 的复核断言都调用它，
+ * 避免「同一口径两处算法」——本项目已因这类重复吃过两次亏。
+ *
+ * `amountBasis` 必须区分来源，因为两种情况的数字可能完全相同但含义不同：
+ *   · `measured`     按窗口实测面积算 → 可作合同依据
+ *   · `tier_default` 未测量面积，退回该档 baseArea(128) 的估算 → **仅供参考，不可当合同依据**
+ *   · `null`         未定档或窗口不存在
+ * 只给数字不给依据，前端就会把估算值当合同金额显示。
+ *
+ * @param {object|null} window budgetWindows 里的行；不存在传 null
+ * @param {string|null} tierKey 有效档位（调用方已判定非空）
+ * @returns {{amountTotal:number|null, segments:object|null, amountBasis:'measured'|'tier_default'|null}}
+ */
+export function windowAmountOf(window, tierKey) {
+  const none = { amountTotal: null, segments: null, amountBasis: null };
+  if (!window || !tierKey) return none;
+  const key = String(tierKey);
+  if (!TIER_KEYS.includes(key)) return none;
+  const tier = TIERS[key];
+  if (!tier) return none;
+  const measured = Number(window.area);
+  const hasMeasured = Number.isFinite(measured) && measured > 0;
+  const area = hasMeasured ? measured : tier.baseArea;
+  if (!area) return none;
+  const amountTotal = amountOfTier(key, area);
+  return {
+    amountTotal,
+    segments: splitSegments(amountTotal, tier.segments),
+    amountBasis: hasMeasured ? 'measured' : 'tier_default',
+  };
 }
 
 /**
