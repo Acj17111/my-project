@@ -5,23 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：只含页面结构与设计令牌，不接真实数据">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：屏 01 登录与屏 16 业主工作台已接真实接口，其余 46 屏为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
 <body>
 <!-- ============================================================
-  v2 · 48 屏路由骨架（阶段：骨架，不含任何数据请求、不含登录）
+  v2 · 48 屏路由骨架 + 垂直切片（屏 01 登录、屏 16 业主工作台已接真实数据）
   ------------------------------------------------------------
   来源：C:\Users\Administrator\Documents\Trae-CN\temp_20261201_01\index.html（只读，未修改）
   旧界面 public/index.html + public/app.js + public/styles.css 一行未改，本目录独立共存。
   每屏结构 = .unit 手机框（390×844）+ 屏号/标题/角色 + 布局区块；
-  数据位置统一用 .ph「待接入」占位，五种状态在接数据阶段再落：
-    正常 / 空 / 加载 / 错误 / 无权限（骨架阶段仅「骨架态」）。
+  · 屏 01：真实 POST /api/auth/login（见 skeleton.js 的 doLogin）
+  · 屏 16：真实 GET /api/overview（金额一律走 moneyVisible）
+  · 其余 46 屏：.ph「待接入」占位，五种状态（正常/空/加载/错误/无权限）留到接数据时落
   ============================================================ -->
 <header class="sk-top">
   <div class="inner">
-    <span class="brand">48 屏路由骨架<i>v2 · 骨架</i></span>
+    <span class="brand">48 屏路由骨架<i>v2 · 切片</i></span>
     <select id="sk-jump" aria-label="跳转到指定屏">
       <option value="">跳转…</option>
     </select>
@@ -32,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>骨架说明：</b>本页只做页面结构与路由，不发起任何接口请求、不含登录逻辑。斜纹「待接入」标记表示该位置将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>屏 01（<b>POST /api/auth/login</b>）与屏 16（<b>GET /api/overview</b>）已接真实接口，是一条完整垂直切片；其余 46 屏仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -46,23 +47,36 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">真实登录 · /api/auth/login</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">登录与身份选择</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
       <div class="sbody">
-        <div class="sk-roles">
-          <div class="role"><span class="rico">01</span><span class="grow"><span class="rn">平台管理员</span><span class="rs">身份入口</span></span></div>
-          <div class="role"><span class="rico">02</span><span class="grow"><span class="rn">项目管理员</span><span class="rs">身份入口</span></span></div>
-          <div class="role"><span class="rico">03</span><span class="grow"><span class="rn">业主</span><span class="rs">身份入口</span></span></div>
-          <div class="role"><span class="rico">04</span><span class="grow"><span class="rn">设计师</span><span class="rs">身份入口</span></span></div>
-          <div class="role"><span class="rico">05</span><span class="grow"><span class="rn">监理员</span><span class="rs">身份入口</span></span></div>
-          <div class="role"><span class="rico">06</span><span class="grow"><span class="rn">材料供应商</span><span class="rs">身份入口</span></span></div>
-          <div class="role"><span class="rico">07</span><span class="grow"><span class="rn">施工劳务员</span><span class="rs">身份入口</span></span></div>
-          <div class="role"><span class="rico">08</span><span class="grow"><span class="rn">AI 预算员</span><span class="rs">身份入口</span></span></div>
-          <div class="role"><span class="rico">09</span><span class="grow"><span class="rn">AI 资料员</span><span class="rs">身份入口</span></span></div>
+        <!-- 9 类身份卡：点击仅做高亮（真实角色以 POST /api/auth/login 返回的 user.role 为准；
+             后端当前只有 6 类角色，PROJECT_ADMIN / AI_BUDGET / AI_DOC 尚无登录实现，选中后会提示） -->
+        <div class="sk-roles" id="s01-roles">
+          <div class="role" data-role="ADMIN" role="button" tabindex="0"><span class="rico">01</span><span class="grow"><span class="rn">平台管理员</span><span class="rs">身份入口</span></span></div>
+          <div class="role" data-role="PROJECT_ADMIN" role="button" tabindex="0"><span class="rico">02</span><span class="grow"><span class="rn">项目管理员</span><span class="rs">身份入口</span></span></div>
+          <div class="role" data-role="OWNER" role="button" tabindex="0"><span class="rico">03</span><span class="grow"><span class="rn">业主</span><span class="rs">身份入口</span></span></div>
+          <div class="role" data-role="DESIGN" role="button" tabindex="0"><span class="rico">04</span><span class="grow"><span class="rn">设计师</span><span class="rs">身份入口</span></span></div>
+          <div class="role" data-role="SUPERVISOR" role="button" tabindex="0"><span class="rico">05</span><span class="grow"><span class="rn">监理员</span><span class="rs">身份入口</span></span></div>
+          <div class="role" data-role="SUPPLIER" role="button" tabindex="0"><span class="rico">06</span><span class="grow"><span class="rn">材料供应商</span><span class="rs">身份入口</span></span></div>
+          <div class="role" data-role="CONTRACTOR" role="button" tabindex="0"><span class="rico">07</span><span class="grow"><span class="rn">施工劳务员</span><span class="rs">身份入口</span></span></div>
+          <div class="role" data-role="AI_BUDGET" role="button" tabindex="0"><span class="rico">08</span><span class="grow"><span class="rn">AI 预算员</span><span class="rs">身份入口</span></span></div>
+          <div class="role" data-role="AI_DOC" role="button" tabindex="0"><span class="rico">09</span><span class="grow"><span class="rn">AI 资料员</span><span class="rs">身份入口</span></span></div>
+        </div>
+        <!-- 已登录态：localStorage 有 token 时显示，可直接继续进工作台 -->
+        <div class="card green" id="s01-signed" hidden>
+          <div class="card-head"><span class="h4">已登录</span><span class="tag green" id="s01-signed-role">—</span></div>
+          <div class="sk-rows">
+            <div class="sk-row"><span class="rk">当前账号</span><span class="rv" id="s01-signed-name">—</span></div>
+          </div>
+          <div class="btn-row" style="margin-top:10px">
+            <button type="button" class="btn sm ghost" id="s01-switch">换账号</button>
+            <button type="button" class="btn sm" id="s01-continue">继续进入</button>
+          </div>
         </div>
         <div class="card">
           <div class="card-head"><span class="h4">当前项目组上下文</span><span class="ph">待接入</span></div>
@@ -72,14 +86,16 @@
             <div class="sk-row"><span class="rk">在编席位数</span><span class="rv"><span class="ph">待接入</span></span></div>
           </div>
         </div>
+        <!-- 表单：真实 POST /api/auth/login（请求体 { username, password }） -->
         <div class="stack s10">
-          <div class="field"><span class="lab">手机号</span><span class="val"><span class="ph">待接入</span></span></div>
-          <div class="field"><span class="lab">登录口令</span><span class="val"><span class="ph">待接入</span></span></div>
+          <div class="field"><span class="lab">账号</span><input class="val" id="s01-user" type="text" autocomplete="username" spellcheck="false" placeholder="用户名，如 own001"></div>
+          <div class="field"><span class="lab">口令</span><input class="val" id="s01-pass" type="password" autocomplete="current-password" placeholder="登录口令"></div>
         </div>
+        <div class="sk-err" id="s01-err" role="alert" hidden></div>
         <div class="banner"><span class="bico">提示</span><span class="grow"><b>AI 智能体随项目组自动部署，无需人工登录；其余身份审核通过后入场</b></span></div>
         <div class="note"><span class="grow">组内数据隔离 · 字段自动打码 · 关键操作全程留痕</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">登录进入平台</button>
+          <button type="button" class="btn" id="s01-submit">登录进入平台</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -786,34 +802,36 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/overview</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">业主工作台 · AI 反馈</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody" id="s16-body">
+        <!-- 数据来自 GET /api/overview（kpi / changeImpact / moneyVisible），未登录时路由层会先跳回 #/s01 -->
         <div class="sk-kpi c3">
-          <div class="cell"><span class="k">整体进度</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">已用预算</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">待验收节点</span><span class="v"><span class="ph">待接入</span></span></div>
+          <div class="cell"><span class="k">整体进度</span><span class="v" data-ov="progress"><span class="ph">待接入</span></span></div>
+          <div class="cell"><span class="k">已用预算</span><span class="v" data-ov="spent"><span class="ph">待接入</span></span></div>
+          <div class="cell"><span class="k">待验收节点</span><span class="v" data-ov="pending"><span class="ph">待接入</span></span></div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">在办变更</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">变更单 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">变更单 2</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">在办变更</span><span class="rv" data-ov="change-count"><span class="ph">待接入</span></span></div>
+          <div class="sk-rows" data-ov-rows="changes">
+            <div class="sk-row"><span class="rk"><span class="ph">加载中…</span></span><span class="rv"><span class="ph">加载中…</span></span></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">AI 自动反馈</span><span class="ph">待接入</span></div>
+          <div class="card-head"><span class="h4">AI 自动反馈</span><span class="tag amber">无模型·占位</span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">反馈项 · 待确认</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">反馈项 · 已读</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">反馈项 · 待确认</span><span class="rv" data-ov="materials"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">反馈项 · 已读</span><span class="rv" data-ov="active"><span class="ph">待接入</span></span></div>
           </div>
         </div>
+        <div class="sk-err" id="s16-err" role="alert" hidden></div>
         <div class="actions">
           <button type="button" class="btn ghost" data-stub="1">查看全部 AI 反馈</button>
+          <button type="button" class="btn soft" id="s16-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2316,6 +2334,6 @@
 </section>
 </main>
 
-<script src="/v2/skeleton.js"></script>
+<script type="module" src="/v2/skeleton.js"></script>
 </body>
 </html>

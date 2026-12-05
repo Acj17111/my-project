@@ -1,0 +1,90 @@
+# public/v2 · 48 屏路由骨架（+ 屏 01/16 垂直切片）
+
+本目录是**独立**的第二套前端，与旧的 `public/index.html` + `app.js` + `styles.css` 完全隔离，旧文件一行未改。
+
+## 当前状态
+
+| 屏 | 状态 | 接口 |
+|---|---|---|
+| 屏 01 登录与身份选择 | **已接真实数据** | `POST /api/auth/login` |
+| 屏 16 业主工作台 · AI 反馈 | **已接真实数据** | `GET /api/overview` |
+| 其余 46 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
+
+## 访问方式
+
+```
+http://127.0.0.1:4174/v2/index.html        ← 必须是这个地址
+```
+
+> ⚠️ **不要用 `/v2/` 或 `/v2`**：`server/index.js` 的 `serveStatic` 对目录不做 index 解析，会落到
+> 「无扩展名 → 回退 `public/index.html`」分支，打出来的是**旧单页**（HTTP 200 但内容不对）。
+> 这是既有行为，本目录不改 `server/`。
+
+## 文件
+
+| 文件 | 职责 |
+|---|---|
+| `index.html` | 48 个 `<section class="unit" data-screen="NN" data-api="…">`，每屏含屏号/标题/角色 + 布局区块 |
+| `screens.css` | 从 UI 套件提取的设计令牌与通用组件（390×844 屏框、card/tag/btn/banner/tier/steps/field…） |
+| `skeleton.js` | ESM 入口：hash 路由 `#/s01`~`#/s48` + 翻页 + 屏级进入钩子（登录/取数） |
+| `api.js` | 统一 API 客户端：token 读写、`api(path, opts)`、401 回登录、角色→落地屏映射、金额格式化 |
+
+## 接下一屏的标准动作
+
+1. 在 `index.html` 里把该屏要填的位置写成 `<span data-ov="key">待接入</span>`（列表用容器 `data-ov-rows="key"`）；
+2. 在 `skeleton.js` 的 `enter(no, el)` 里加一个分支，写 `loadXxx(el)`；
+3. 数据到位前先渲染「加载中…」（用 `.ph-load`），失败渲染「加载失败 + 重试」；
+4. 需要登录的屏，把屏号加进 `AUTH_SCREENS`（未登录会被守卫打回 `#/s01`）；
+5. **金额一律走 `fmtMoney(value, moneyVisible)`**，后端已按权限裁剪，前端不要自己算、不要自己判断角色。
+
+---
+
+## 两个已经踩过的坑（批量复制 46 屏时一定会再遇到）
+
+### 坑 1：自写的选择器辅助函数参数顺序反了 → 事件绑定静默失效
+
+`skeleton.js` 里的辅助函数是：
+
+```js
+// 注意参数顺序：选择器在前、根节点在后（与文件内所有调用一致）
+const $ = function (sel, root) { return root ? root.querySelector(sel) : null; };
+```
+
+**现象**：路由、翻页、跳转下拉、屏标题全部正常，但屏上的按钮点了没反应；控制台看不到报错；
+`window.onerror` 也抓不到（因为异常发生在模块最后一行 `onRoute()` 里，属于模块求值期异常）。
+
+**原因**：如果把它写成 `function (root, sel)`，那么 `$('#s01-roles', el)` 里的 `root` 就是字符串
+`'#s01-roles'`，执行 `root.querySelector` 直接抛 `TypeError: root.querySelector is not a function`，
+`bindLogin()` 提前中断，而 `loginBound` 已经被置 `true`，于是**后续再也不重试绑定**。
+
+**排查姿势**（比看截图有效得多）：用 CDP 订阅 `Runtime.exceptionThrown` 再操作页面：
+
+```js
+await send('Runtime.enable');
+// 监听 Runtime.exceptionThrown 事件，能看到完整堆栈（含文件行号）
+```
+
+**结论**：新增屏的交互后，先确认「异常数为 0」再谈视觉。
+
+### 坑 2：自建 mock / 静态服务没发 `Cache-Control: no-store` → 浏览器缓存住旧 module
+
+**现象**：改了 `skeleton.js`，刷新页面却仍跑旧逻辑；改了没生效，反复怀疑代码。
+
+**原因**：ES module 会被 HTTP 缓存命中，`?v=` 也没加，浏览器直接复用旧字节。
+真实服务 `server/index.js` 的 `SECURITY_HEADERS` 已经带了 `Cache-Control: no-store`，**线上无此问题**；
+但任何自己起的 mock / 静态服务都要显式补上：
+
+```js
+res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+```
+
+排查时也可在无头浏览器里强制关缓存：
+`Network.enable` → `Network.setCacheDisabled({cacheDisabled:true})`，或用全新的 `--user-data-dir` 启动。
+
+---
+
+## 已知缺口（不是 bug，是本目录之外的欠账）
+
+- 屏 01「当前项目组上下文」卡仍是 3 个「待接入」：缺「当前项目组 + 席位数」端点（见 `docs/48屏与API对照表_阶段0_20261204_v1.md` 屏 01）。
+- 屏 16「AI 自动反馈」卡片挂橙色「无模型·占位」标签：AI 反馈模型后端不存在，目前用 `kpi.materials / kpi.active` 计数占位，**不要把材料数当成 AI 反馈条数**。
+- 后端现有 6 类角色（`ADMIN/OWNER/DESIGN/SUPERVISOR/SUPPLIER/CONTRACTOR`），屏 01 的 9 类身份里 `PROJECT_ADMIN / AI_BUDGET / AI_DOC` 尚无登录实现；选中只会高亮，实际落地屏一律以登录返回的 `user.role` 为准。
