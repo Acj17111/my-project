@@ -1421,6 +1421,29 @@ body {
   white-space: nowrap;
 }
 
+/* hidden 属性兜底：.btn / .actions 自带 display:flex，会盖掉 UA 的 [hidden]{display:none}，
+   导致「JS 设了 hidden 但按钮照样显示」。这里统一兜底，避免再踩。 */
+[hidden] {
+  display: none !important;
+}
+
 /* KPI 数字语义色：正常=绿，需关注=琥珀 */
 .num-ok { color: var(--green); }
 .num-warn { color: var(--amber); }
+
+/* 真实数据屏：内容可能超过 844 屏高（如屏 07 的 107 账号 + 9 类角色分布）。
+   .sbody 默认 overflow:hidden 会截断尾部内容，这里允许屏内纵向滚动，不改变手机框尺寸。 */
+.sbody.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 18px;
+}
+
+.sbody.scroll::-webkit-scrollbar {
+  width: 3px;
+}
+
+.sbody.scroll::-webkit-scrollbar-thumb {
+  background: #d7e0ec;
+  border-radius: 2px;
+}

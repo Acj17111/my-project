@@ -587,6 +587,33 @@ async function getCtx() {
   }
 }
 
+// 分页累加取全量：服务端单页 size 有硬上限（实测 100），不能假设一次拿全。
+// 判据用 total（不是 items.length === size），正好整除时不会多请求；另设页数上限防死循环。
+async function fetchAllPaged(path, query, opts) {
+  const o = opts || {};
+  const size = o.size || 100;
+  const maxPages = o.maxPages || 30;
+  let page = 1;
+  let all = [];
+  let total = null;
+  let first = null;   // 第一页原始响应：保留 byRole 这类聚合字段
+
+  while (page <= maxPages) {
+    const r = await api(path, {
+      query: Object.assign({}, query || {}, { page: String(page), size: String(size) }),
+    });
+    if (page === 1) first = r;
+    const items = (r && Array.isArray(r.items)) ? r.items : [];
+    if (Number.isFinite(Number(r && r.total))) total = Number(r.total);
+    all = all.concat(items);
+    if (!items.length) break;
+    if (total !== null && all.length >= total) break;
+    if (total === null && items.length < size) break;
+    page += 1;
+  }
+  return { items: all, total: total === null ? all.length : total, first: first };
+}
+
 // ---------- 格式化 ----------
 function fmtDate(v) {
   const s = String(v || '');
@@ -660,7 +687,7 @@ async function loadGroups(el) {
   try {
     const res = await Promise.all([
       api('/api/groups/stats'),
-      api('/api/groups', { query: { page: 1, size: 100 } }),
+      fetchAllPaged('/api/groups'),
     ]);
     if (seq !== s04Seq) return;
     const stats = res[0] || {};
@@ -797,7 +824,7 @@ async function loadArchive(el) {
     if (!ctx.code) throw new Error('当前账号没有可见项目组');
     const res = await Promise.all([
       api('/api/archives', { query: { projectId: ctx.code, type: 'drawings' } }),
-      api('/api/archives', { query: { projectId: ctx.code } }),
+      api('/api/archives', { query: { projectId: ctx.code, size: '100' } }),
     ]);
     if (seq !== s17Seq) return;
     renderArchive(el, ctx, res[0] || {}, res[1] || {});
@@ -1241,7 +1268,7 @@ function renderMe(el, meData, ntf, labels) {
 let s07Seq = 0;
 let s07Bound = false;
 let s07Page = 1;
-const S07_PAGE_SIZE = 8;   // 本地分页：一次取全量（size=100 无硬上限），每页 8 条
+const S07_PAGE_SIZE = 8;   // 本地分页：先分页累加取全量（服务端单页上限 100），每页 8 条
 let S07_ITEMS = [];
 let S07_TOTAL = 0;
 let S07_BYROLE = {};
@@ -1270,14 +1297,18 @@ async function loadAccounts(el, page) {
   try {
     const res = await Promise.all([
       // size 无硬上限：一次拿全 67 条，前端本地分页 + 本地统计，避免「每页统计不准」
-      api('/api/admin/accounts', { query: { page: '1', size: '100' } }),
+      fetchAllPaged('/api/admin/accounts'),
       roleLabels(),
     ]);
     if (seq !== s07Seq) return;
     const d = res[0] || {};
     S07_ITEMS = Array.isArray(d.items) ? d.items : [];
     S07_TOTAL = Number(d.total) || S07_ITEMS.length;
-    S07_BYROLE = d.byRole || {};
+    // byRole 只在第一页响应里有，从累加器保留的 first 取；取不到就退回本地按 role 统计
+    S07_BYROLE = (d.first && d.first.byRole) || {};
+    if (!Object.keys(S07_BYROLE).length) {
+      S07_ITEMS.forEach(function (a) { const k = a.role || '—'; S07_BYROLE[k] = (S07_BYROLE[k] || 0) + 1; });
+    }
     const pages = Math.max(1, Math.ceil(S07_TOTAL / S07_PAGE_SIZE));
     s07Page = Math.min(Math.max(1, page), pages);
     renderAccounts(el, res[1] || {});

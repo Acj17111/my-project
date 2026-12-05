@@ -183,7 +183,7 @@
         <div class="navtitle center">我的 · 账号与权限</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <!-- 数据：GET /api/auth/me（当前用户 role/roleLabel/groupIds/archiveTypes）+ GET /api/notifications（0 条 → 空态）
              合约类无端点（contracts 空集合），因此只显示项目组，不伪造「管理合同/平台租约」。 -->
         <div class="card">
@@ -385,7 +385,7 @@
         <div class="navtitle center">角色准入审核</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <!-- 数据：GET /api/admin/accounts?page&size（67 条，含 pool 账号；不是 /api/admin/users 的 6 条）
              角色名取 roleLabel，不硬编码；分页按返回的 total/page/size 计算页数。 -->
         <div class="sk-kpi auto" data-ov-rows="kpi">
@@ -580,7 +580,7 @@
         <div class="navtitle center">组内成员与业主自聘</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <!-- 数据：GET /api/groups/{code}/members（当前 7 条，迁移后自动变 10，不硬编码）
              + GET /api/people/search?projectId={code}（候选集=本组指定成员−自己，必须带 projectId） -->
         <div class="sk-kpi c3">
@@ -1350,7 +1350,7 @@
         <div class="navtitle center">平台治理 · 审计与安全</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <!-- 数据：GET /api/admin/audit → { items: audit.slice(-100).reverse(), total }
              后端已倒序（最新在前），前端不再二次排序；移动端宽度放不下四列，用「动作·详情 + 时间」两列，
              操作者/角色放在行 title 里。 -->
