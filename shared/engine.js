@@ -715,6 +715,73 @@ export class OpsEngine {  /**
     }
     return view;
   }
+  /**
+   * 组席位与成员（屏 10「席位 / 到岗」）。
+   *
+   * 【口径只复用，不新造】
+   *   · 席位模板（这个组有哪 8 个角色席位）= window_acl 的 WINDOW_ROLES ——
+   *     与屏 46「8 类窗口角色」、窗口 ACL 矩阵是同一份常量；
+   *   · 席位占位人（每个角色上坐着谁、叫什么）= groupMembersDetail → designatedIds ——
+   *     全平台唯一的「组成员」读取口。
+   *   本项目已经因为「同一口径两处实现」吃过三次亏（budget_window.js 顶部注释里记着），
+   *   所以这里**不再写第二份 role → designatedMembers 字段 的映射表**。
+   *
+   * 【两个数必须分开给】屏 10 的 KPI 是「席位 57 / 到岗 54」，两个数不同源：
+   *   seatRoleCount = 编制角色席位数（WINDOW_ROLES.length = 8）
+   *   memberCount   = 实际到岗人数（SUPPLIER / CONTRACTOR 是数组，一个角色可挂多人，
+   *                   所以真实组里 memberCount(10) > seatRoleCount(8)，这不是错）
+   *   与 seatsOfWindow 的 seatRoleCount/seatCount 是同一套取舍，只是换成「组」而不是「窗口」。
+   *
+   * 【空席绝不编人】模板里有、组里没人的角色 → userId/name 均为 null。
+   * 恒等式（测试守着）：seats 非空项数 === memberCount，空席数 === vacantCount。
+   */
+  groupSeatsView(groupCode) {
+    const code = String(groupCode);
+    const members = this.groupMembersDetail(code);
+    const seatRoles = WindowACL.WINDOW_ROLES.slice();
+
+    const byRole = new Map();
+    const unclassified = [];
+    for (const m of members) {
+      const role = String(m.role || '');
+      if (!seatRoles.includes(role)) { unclassified.push(m); continue; }
+      if (!byRole.has(role)) byRole.set(role, []);
+      byRole.get(role).push(m);
+    }
+
+    const seats = [];
+    for (const role of seatRoles) {
+      const occupants = byRole.get(role) || [];
+      if (!occupants.length) {
+        seats.push({ userId: null, name: null, role, roleLabel: ROLE_LABELS[role] || role, seatKey: `${role}#1` });
+        continue;
+      }
+      occupants.forEach((m, i) => {
+        seats.push({
+          userId: m.userId, name: m.name || m.userId, role,
+          roleLabel: m.roleLabel || ROLE_LABELS[role] || role,
+          seatKey: `${role}#${i + 1}`,
+        });
+      });
+    }
+    // 兜底：designatedMembers.memberIds 里出现了「没有任何角色字段」的人（数据异常）。
+    // 不能静默丢人 —— 否则 memberCount 与 seats 对不上，前端「到岗 54」会对不上名单。
+    unclassified.forEach((m, i) => {
+      seats.push({
+        userId: m.userId, name: m.name || m.userId, role: '',
+        roleLabel: '未归类', seatKey: `UNASSIGNED#${i + 1}`,
+      });
+    });
+
+    return {
+      groupCode: code,
+      memberCount: members.length,
+      seatRoleCount: seatRoles.length,
+      seats,
+      vacantCount: seats.filter((s) => s.userId === null).length,
+    };
+  }
+
   v2HealthExtras() {
     return {
       groups: (Array.isArray(this.d.groups) && this.d.groups.length) || 30,
@@ -1079,7 +1146,11 @@ export class OpsEngine {  /**
     //   activatedAt 空           → 第 1 步未完成
     //   activatedAt 有、submittedAt 空 → 第 2 步填写中
     //   submittedAt 有、reviewStatus='PENDING' → 第 3 步待审核
+    //   reviewStatus='REJECTED' → 退回补件，**允许重新提交**（清旧结论、重新 PENDING）
+    //   reviewStatus='APPROVED' → 屏 08 可启动（组仍是 DRAFT，通过审核 ≠ 开工）
     // 进度由数据推导，前端不自己存状态（否则刷新就丢）。
+    //
+    // 本段端点：建组(屏05) · 激活(屏02) · 提交立项(屏02) · 审核(屏06) · 启动(屏08) · 席位成员(屏10)
 
     // POST /api/v2/admin/groups —— 创建空置组（屏 05「建空置组」也用这条）
     if (method === 'POST' && p === '/api/v2/admin/groups') {
@@ -1154,6 +1225,7 @@ export class OpsEngine {  /**
           activatedAt: null, activatedBy: null,
           profile: null,
           submittedAt: null, submittedBy: null,
+          submitCount: 0,            // 「第 N 次提交」；被驳回后重提会递增（见 registration 端点）
           reviewStatus: null,
           reviewedAt: null, reviewedBy: null, reviewNote: '',
         },
@@ -1264,30 +1336,169 @@ export class OpsEngine {  /**
       if (!g.registration || typeof g.registration !== 'object') g.registration = {};
       const reg = g.registration;
       if (!reg.activatedAt) return ctx.fail(409, 'GROUP_NOT_ACTIVATED', '请先完成验证码核验（第 1 步）');
-      if (reg.submittedAt) return ctx.fail(409, 'REGISTRATION_ALREADY_SUBMITTED', '立项资料已提交，等待平台审核');
+
+      // 【重复提交判定 —— 这里原先是「submittedAt 有值就 409」的死锁】
+      // 被平台驳回的组，submittedAt 仍然有值、reviewStatus='REJECTED'，
+      // 于是 PMA 按审核意见改完资料再提交还是 409，永远出不去 —— 屏 02/06 的整条回路断死。
+      // 正确口径：只有「PENDING（等审核）」与「APPROVED（已通过）」才算真的重复提交；
+      // REJECTED 是「退回补件」，必须允许重新提交（下发重提分支，见下面 resubmit）。
+      const prevReview = String(reg.reviewStatus || '');
+      if (prevReview === 'PENDING' || prevReview === 'APPROVED') {
+        return ctx.fail(409, 'REGISTRATION_ALREADY_SUBMITTED',
+          prevReview === 'APPROVED' ? '立项资料已审核通过，无需重复提交' : '立项资料已提交，等待平台审核');
+      }
+      const resubmit = prevReview === 'REJECTED';
 
       const fullName = body.fullName == null ? '' : String(body.fullName).trim();
       const address = body.address == null ? '' : String(body.address).trim();
       const floor = body.floor == null ? '' : String(body.floor).trim();
       const areaNum = Number(body.area);
+      // 入参校验放在「清旧审核结论」之前：重提时若参数不合法，旧数据必须原样保留，
+      // 否则一次手滑就把上一轮的驳回意见和资料清空了（不可恢复）。
       if (!fullName || !address || !floor || !Number.isFinite(areaNum) || areaNum <= 0) {
         return ctx.fail(400, 'MISSING_FIELD', 'fullName / address / floor 必填且 area 须为正数');
       }
 
       const at = this.now();
+      if (resubmit) {
+        // 清掉上一轮审核结论：不清的话 reviewStatus 会带着 REJECTED 进新流程，
+        // 屏 06 会读到上一轮的意见、且审核端点会一直判「非 PENDING」。
+        reg.submittedAt = null;
+        reg.submittedBy = null;
+        reg.reviewStatus = null;
+        reg.reviewedAt = null;
+        reg.reviewedBy = null;
+        reg.reviewNote = '';
+      }
       reg.profile = { fullName, address, floor, area: areaNum };
       reg.submittedAt = at;
       reg.submittedBy = ctx.p.userId;
       reg.reviewStatus = 'PENDING';     // 第 3 步：待平台审核
+      reg.submitCount = (Number(reg.submitCount) || 0) + 1;  // 第 N 次提交（审计可见）
       // 组的展示名同步成填写的项目全名，否则屏 04 总览里还是「PG-0xx 待定地区 全屋整装项目组」占位名
       g.name = fullName;
       g.updatedAt = at;
 
       this.audit('GROUP_REGISTRATION_SUBMITTED', ctx.p, code, JSON.stringify({
         groupCode: code, fullName, area: areaNum, submittedBy: ctx.p.userId,
+        resubmit, submitCount: reg.submitCount,
       }));
       this.flush();
-      return ctx.ok({ group: this.groupLifecycleView(g, { detail: true }), step: 3 });
+      return ctx.ok({ group: this.groupLifecycleView(g, { detail: true }), step: 3, resubmit });
+    }
+
+    // POST /api/v2/admin/groups/{code}/review —— 立项资料审核（屏 06）
+    //
+    // 【通过 ≠ 开工】APPROVED 只写 registration.reviewStatus，组的 status **仍是 DRAFT**。
+    // 「立项通过」和「项目启动」是两件事：屏 06 是平台管理员核资料，屏 08 才把组推成 ACTIVE。
+    // 合进一个端点会让屏 06 的「通过」按钮顺手开工，屏 08 就没有存在意义了。
+    let grpReview = m(/^\/api\/v2\/admin\/groups\/([A-Za-z0-9_-]+)\/review$/);
+    if (method === 'POST' && grpReview) {
+      const groupCode = this.resolveProjectId(grpReview[1]);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      // 写端点顺序照既有约定：停组 → 权限 → 业务前置
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能审核立项资料');
+      }
+      const gate = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true });
+      if (gate) return gate;
+      if (ctx.p.role !== 'ADMIN') return ctx.fail(403, 'PERMISSION_DENIED', '仅平台管理员可审核立项资料');
+
+      const g = this.idx.groupsByCode.get(groupCode);
+      if (!g.registration || typeof g.registration !== 'object') g.registration = {};
+      const reg = g.registration;
+      if (String(reg.reviewStatus || '') !== 'PENDING') {
+        return ctx.fail(409, 'NOT_PENDING_REVIEW', '该组立项资料不在待审核状态（可能未提交或已审结）');
+      }
+
+      const decision = body.decision == null ? '' : String(body.decision).trim().toUpperCase();
+      if (!['APPROVED', 'REJECTED'].includes(decision)) {
+        return ctx.fail(400, 'INVALID_DECISION', 'decision 仅支持 APPROVED / REJECTED');
+      }
+      const note = body.note == null ? '' : String(body.note).trim();
+      // 驳回必须写意见：PMA 要靠它知道改哪里，空意见等于把人卡在原地（第 N 次盲改）
+      if (decision === 'REJECTED' && !note) {
+        return ctx.fail(400, 'NOTE_REQUIRED', '驳回必须填写审核意见（note）');
+      }
+
+      const at = this.now();
+      reg.reviewStatus = decision;
+      reg.reviewedAt = at;
+      reg.reviewedBy = ctx.p.userId;
+      reg.reviewNote = note;
+      g.updatedAt = at;
+
+      this.audit('GROUP_REGISTRATION_REVIEWED', ctx.p, groupCode, JSON.stringify({
+        groupCode, decision, hasNote: !!note, byAdmin: true,
+      }));
+      this.flush();
+      return ctx.ok({ group: this.groupLifecycleView(g, { detail: true }), reviewStatus: decision });
+    }
+
+    // POST /api/v2/admin/groups/{code}/transition —— 项目启动（屏 08）
+    //
+    // 本期只开 DRAFT → ACTIVE 这一条边。**状态机规则不在这里另写**：
+    // 目标状态必须在 PROJECT_STATES 内、且必须是 PROJECT_TRANSITIONS.DRAFT 的合法后继
+    //（auth.js 是唯一权威；另造一份规则就是第 4 次「同一口径两处实现」）。
+    let grpTransition = m(/^\/api\/v2\/admin\/groups\/([A-Za-z0-9_-]+)\/transition$/);
+    if (method === 'POST' && grpTransition) {
+      const groupCode = this.resolveProjectId(grpTransition[1]);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能变更状态');
+      }
+      const gate = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true });
+      if (gate) return gate;
+      if (ctx.p.role !== 'ADMIN') return ctx.fail(403, 'PERMISSION_DENIED', '仅平台管理员可启动项目组');
+
+      const to = body.to == null ? '' : String(body.to).trim().toUpperCase();
+      const successors = PROJECT_TRANSITIONS.DRAFT || [];
+      if (!PROJECT_STATES.includes(to) || !successors.includes(to)) {
+        return ctx.fail(400, 'INVALID_TARGET',
+          `目标状态非法：本期仅支持 DRAFT → ${successors.join(' / ')}（收到 ${JSON.stringify(String(body.to == null ? '' : body.to))}）`);
+      }
+
+      const g = this.idx.groupsByCode.get(groupCode);
+      if (String(g.status || '') !== 'DRAFT') {
+        return ctx.fail(409, 'INVALID_TRANSITION',
+          `项目组当前是 ${g.statusLabel || g.status}，只有 DRAFT 可启动`);
+      }
+      // 没审核通过不能开工：组还是 DRAFT 不代表资料已经核过
+      if (String((g.registration || {}).reviewStatus || '') !== 'APPROVED') {
+        return ctx.fail(409, 'REVIEW_NOT_APPROVED', '立项资料尚未通过审核，不能启动项目');
+      }
+
+      const at = this.now();
+      const from = String(g.status || '');
+      g.status = to;
+      g.statusLabel = PROJECT_STATE_LABELS[to] || to;  // 中文标签只从全量映射取，不在端点里写死
+      g.activatedToActiveAt = at;
+      g.updatedAt = at;
+
+      this.audit('GROUP_STARTED', ctx.p, groupCode, JSON.stringify({ groupCode, from, to, byAdmin: true }));
+      this.flush();
+      return ctx.ok({ group: this.groupLifecycleView(g, { detail: true }) });
+    }
+
+    // GET /api/v2/groups/{code}/members —— 组席位与成员（屏 10）
+    let grpMembersV2 = m(/^\/api\/v2\/groups\/([A-Za-z0-9_-]+)\/members$/);
+    if (method === 'GET' && grpMembersV2) {
+      const groupCode = this.resolveProjectId(grpMembersV2[1]);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+      // 停组 → 权限 → 业务前置（读端点也一致）：组冻结期间名单/席位数一并不下发。
+      // 与 M4 自洽：停组组的管理员本来就被禁登，能读到这份名单的只剩轮转账号的其他人。
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能查看席位与成员');
+      }
+      const a = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true });
+      if (a) return a;
+      // 越权一律 403 且不返回明文：他组账号既看不到名单、也数不出席位数
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(groupCode, ctx.p.userId)) {
+        return ctx.fail(403, 'PERMISSION_DENIED', '仅本项目组成员可查看席位与成员');
+      }
+      return ok(this.groupSeatsView(groupCode));
     }
 
     // ===== B. 项目组与人员搜索（EP-13~17） =====

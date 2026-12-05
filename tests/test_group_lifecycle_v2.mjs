@@ -1,11 +1,19 @@
 /**
  * 项目组生命周期契约测试（屏 02 激活与项目注册；屏 05 建空置组共用）
  *
- * 三个端点：POST /api/v2/admin/groups · /api/v2/group/activate · /api/v2/group/registration
+ * 六个端点：
+ *   POST /api/v2/admin/groups             建空置组（屏 05）
+ *   POST /api/v2/group/activate           验证码核验（屏 02 第 1 步）
+ *   POST /api/v2/group/registration       提交立项资料（屏 02 第 2 步）
+ *   POST /api/v2/admin/groups/{code}/review      立项审核（屏 06）
+ *   POST /api/v2/admin/groups/{code}/transition  项目启动（屏 08）
+ *   GET  /api/v2/groups/{code}/members           席位与成员（屏 10）
  *
- * 两条最容易做错的地方，各有一条专门断言：
+ * 四条最容易做错的地方，各有一条专门断言：
  *   ① 三步进度**不写进 PROJECT_STATES**，而是从 `group.registration` 推导（组始终 DRAFT）
  *   ② 验证码**不进审计、不进 GET /groups** —— 否则能读组列表的人都能接管别人的新组
+ *   ③ 被**驳回**的组必须能重新提交（原先「submittedAt 有值就 409」会让组永久卡死）
+ *   ④ 席位口径复用 WINDOW_ROLES + designatedIds，空席返回 userId:null、绝不凭空编人
  */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +22,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
-import { PROJECT_STATES } from '../shared/auth.js';
+import { PROJECT_STATES, PROJECT_STATE_LABELS, PROJECT_TRANSITIONS } from '../shared/auth.js';
+import { WINDOW_ROLES } from '../shared/window_acl.js';
 
 const TMP_DIRS = [];
 const makeEngine = () => {
@@ -48,6 +57,12 @@ const activate = (engine, token, groupCode, code) =>
 const submit = (engine, token, groupCode, over = {}) =>
   POST(engine, '/api/v2/group/registration',
     { groupCode, fullName: '鄞州王宅 128㎡', address: '宁波市鄞州区某某路 1 号', floor: '3/18', area: 128, ...over }, token);
+const review = (engine, token, groupCode, body) =>
+  POST(engine, `/api/v2/admin/groups/${groupCode}/review`, body, token);
+const transition = (engine, token, groupCode, to) =>
+  POST(engine, `/api/v2/admin/groups/${groupCode}/transition`, { to }, token);
+const members = (engine, token, groupCode) =>
+  GET(engine, `/api/v2/groups/${groupCode}/members`, token);
 
 const groupOf = (engine, code) => engine.d.groups.find((g) => g.code === code);
 
@@ -389,3 +404,328 @@ test('三步推导 / 每个中间态都能从 registration 推出（组始终 DR
   }
   assert.equal(groupOf(engine, gc).status, 'DRAFT', '建组全过程组状态不变');
 });
+
+// ===========================================================================
+// 屏 06 / 08 / 10：审核 · 启动 · 席位成员
+// ===========================================================================
+
+/** 建组 → 激活 → 提交立项，返回 { gc, admin, pma }。三个新端点的公共前置。 */
+function groupAtPendingReview(engine, { admin, pma }, createOpt = {}) {
+  const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id, ...createOpt });
+  assert.equal(created.status, 200, `前置建组应成功：${JSON.stringify(created.body)}`);
+  const gc = created.body.data.group.code;
+  assert.equal(activate(engine, pma.token, gc, created.body.data.activationCode).status, 200, '前置激活应成功');
+  assert.equal(submit(engine, pma.token, gc).status, 200, '前置提交应成功');
+  return gc;
+}
+
+test('驳回重提 / 被驳回的组必须能改资料重新提交（原「submittedAt 有值即 409」会把组永久卡死）', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin');
+  const pma = mint(engine, 'pma001');
+  const gc = groupAtPendingReview(engine, { admin, pma });
+
+  // 第 1 次提交：submittedAt 有值、reviewStatus=PENDING
+  let reg = groupOf(engine, gc).registration;
+  assert.equal(reg.reviewStatus, 'PENDING');
+  assert.equal(reg.submitCount, 1, '第 1 次提交');
+
+  // 平台驳回（带意见，PMA 要靠它改资料）
+  const rj = review(engine, admin.token, gc, { decision: 'REJECTED', note: '面积与实测不符，请复核' });
+  assert.equal(rj.status, 200, `驳回应成功：${JSON.stringify(rj.body)}`);
+  assert.equal(rj.body.data.reviewStatus, 'REJECTED');
+  reg = groupOf(engine, gc).registration;
+  assert.equal(reg.reviewStatus, 'REJECTED');
+  assert.equal(reg.reviewNote, '面积与实测不符，请复核');
+  // 关键：驳回后 submittedAt 仍在 —— 这正是原先的判据，所以原来会永久 409
+  assert.ok(reg.submittedAt, '被驳回时旧提交时间仍在（原判据就在这个字段上踩塌的）');
+
+  // 改资料再提交：必须成功（这就是本次修的缺陷）
+  const again = submit(engine, pma.token, gc, { fullName: '鄞州王宅 132㎡', area: 132 });
+  assert.equal(again.status, 200, `驳回后重提必须成功，实际 ${again.status} ${JSON.stringify(again.body)}`);
+  assert.equal(again.body.data.resubmit, true, '返回体要能看出这是重提');
+
+  reg = groupOf(engine, gc).registration;
+  assert.equal(reg.reviewStatus, 'PENDING', '重提后重新进入待审核');
+  assert.deepEqual(reg.profile, {
+    fullName: '鄞州王宅 132㎡', address: '宁波市鄞州区某某路 1 号', floor: '3/18', area: 132,
+  }, '写入的是新资料');
+  // 上一轮审核结论必须清干净：不清的话屏 06 会读到上一轮意见，
+  // 且审核端点会一直判「非 PENDING」（isPending 判据用的是 reviewStatus）
+  assert.equal(reg.reviewedAt, null, '上一轮审核时间必须清空');
+  assert.equal(reg.reviewedBy, null, '上一轮审核人必须清空');
+  assert.equal(reg.reviewNote, '', '上一轮驳回意见必须清空');
+  assert.equal(reg.submitCount, 2, '第 2 次提交');
+  assert.equal(groupOf(engine, gc).name, '鄞州王宅 132㎡', '组展示名跟着新资料走');
+  assert.equal(groupOf(engine, gc).status, 'DRAFT', '重提不改组状态（审核通过才轮得到启动）');
+
+  // 审计：2 条提交，第 2 条能看出是重提（detail.resubmit）
+  const subs = engine.d.audit.filter((a) => a.action === 'GROUP_REGISTRATION_SUBMITTED');
+  assert.equal(subs.length, 2, '两次提交 → 2 条审计');
+  const d1 = JSON.parse(subs[0].detail);
+  const d2 = JSON.parse(subs[1].detail);
+  assert.equal(d1.resubmit, false, '第 1 次不是重提');
+  assert.equal(d2.resubmit, true, '第 2 次必须标出 resubmit');
+  assert.equal(d2.submitCount, 2, '审计要能看出「第 N 次提交」');
+
+  // 重提后整条回路仍能闭合：可再次被审核通过
+  const approve = review(engine, admin.token, gc, { decision: 'APPROVED' });
+  assert.equal(approve.status, 200, '重提后应能再次审核通过');
+  assert.equal(groupOf(engine, gc).registration.reviewStatus, 'APPROVED');
+
+  // 已通过后再提交 → 仍是 409（只有 REJECTED 才放行重提，别把门开成常开）
+  const afterApproved = submit(engine, pma.token, gc);
+  assert.equal(afterApproved.status, 409);
+  assert.equal(afterApproved.body.errCode, 'REGISTRATION_ALREADY_SUBMITTED');
+});
+
+test('审核 / 仅 ADMIN；非 PENDING 409；驳回缺 note 400；通过后组仍是 DRAFT（通过 ≠ 开工）', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin');
+  const pma = mint(engine, 'pma001');
+
+  // 组不存在
+  assert.equal(review(engine, admin.token, 'PG-999', { decision: 'APPROVED' }).status, 404);
+
+  const gc = groupAtPendingReview(engine, { admin, pma });
+
+  // 权限：非 ADMIN 一律 403（本组 PMA 也不行 —— 审核是平台侧动作，不能自己批自己）
+  for (const name of ['pma001', 'pma002', 'own001', 'des001', 'aib001']) {
+    const u = mint(engine, name);
+    const r = review(engine, u.token, gc, { decision: 'APPROVED' });
+    assert.equal(r.status, 403, `${name} 不应能审核立项`);
+    assert.equal(r.body.errCode, 'PERMISSION_DENIED');
+  }
+  assert.equal(review(engine, null, gc, { decision: 'APPROVED' }).status, 401);
+  assert.equal(groupOf(engine, gc).registration.reviewStatus, 'PENDING', '被拒的请求不得改状态');
+
+  // 驳回缺 note → 400（PMA 要靠意见改资料，空意见等于让人盲改）
+  let r = review(engine, admin.token, gc, { decision: 'REJECTED' });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.errCode, 'NOTE_REQUIRED');
+  r = review(engine, admin.token, gc, { decision: 'REJECTED', note: '   ' });
+  assert.equal(r.status, 400, '空白 note 也算没写');
+  assert.equal(r.body.errCode, 'NOTE_REQUIRED');
+  assert.equal(groupOf(engine, gc).registration.reviewStatus, 'PENDING', '缺 note 被拒不落状态');
+
+  // 非法 decision
+  r = review(engine, admin.token, gc, { decision: 'PASS' });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.errCode, 'INVALID_DECISION');
+
+  // 通过
+  r = review(engine, admin.token, gc, { decision: 'APPROVED', note: '四份资料齐全，准予立项' });
+  assert.equal(r.status, 200, `通过应成功：${JSON.stringify(r.body)}`);
+  assert.equal(r.body.data.reviewStatus, 'APPROVED');
+  const reg = groupOf(engine, gc).registration;
+  assert.equal(reg.reviewStatus, 'APPROVED');
+  assert.ok(reg.reviewedAt);
+  assert.equal(reg.reviewedBy, admin.acc.id);
+  assert.equal(reg.reviewNote, '四份资料齐全，准予立项');
+  // ★ 通过审核 ≠ 开工：组必须仍是 DRAFT，等屏 08 的启动动作
+  assert.equal(groupOf(engine, gc).status, 'DRAFT', '审核通过后组仍是 DRAFT（等启动）');
+  assert.equal(groupOf(engine, gc).statusLabel, PROJECT_STATE_LABELS.DRAFT);
+
+  // 已审结 → 再审核 409
+  r = review(engine, admin.token, gc, { decision: 'APPROVED' });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.errCode, 'NOT_PENDING_REVIEW');
+  r = review(engine, admin.token, gc, { decision: 'REJECTED', note: '想翻案' });
+  assert.equal(r.status, 409, '已通过也不能再改判成驳回（要走重议而非静默改判）');
+  assert.equal(r.body.errCode, 'NOT_PENDING_REVIEW');
+
+  // 从没提交过的组（reviewStatus=null）同样是 409，不是 400/200
+  const created2 = createGroup(engine, admin.token, { projectAdminId: 'gacct-pma-002' });
+  const r2 = review(engine, admin.token, created2.body.data.group.code, { decision: 'APPROVED' });
+  assert.equal(r2.status, 409);
+  assert.equal(r2.body.errCode, 'NOT_PENDING_REVIEW');
+
+  // 审计
+  const audited = engine.d.audit.filter((a) => a.action === 'GROUP_REGISTRATION_REVIEWED');
+  assert.equal(audited.length, 1, '只有那次成功通过落一条审计');
+  const detail = JSON.parse(audited[0].detail);
+  assert.deepEqual(Object.keys(detail).sort(), ['byAdmin', 'decision', 'groupCode', 'hasNote'].sort());
+  assert.equal(detail.groupCode, gc);
+  assert.equal(detail.decision, 'APPROVED');
+  assert.equal(detail.hasNote, true);
+  assert.equal(detail.byAdmin, true);
+  assert.equal(audited[0].target, gc);
+});
+
+test('启动 / 未审核通过 409；to 非法 400；成功转 ACTIVE 且 statusLabel 取自映射；非 DRAFT 409', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin');
+  const pma = mint(engine, 'pma001');
+
+  assert.equal(transition(engine, admin.token, 'PG-999', 'ACTIVE').status, 404);
+
+  const gc = groupAtPendingReview(engine, { admin, pma });
+
+  // ① 未审核通过不能开工（组还是 DRAFT 不代表资料核过）
+  let r = transition(engine, admin.token, gc, 'ACTIVE');
+  assert.equal(r.status, 409);
+  assert.equal(r.body.errCode, 'REVIEW_NOT_APPROVED');
+  assert.equal(groupOf(engine, gc).status, 'DRAFT', '被拒不落状态');
+
+  // 驳回态同样不能开工（REJECTED ≠ APPROVED）
+  review(engine, admin.token, gc, { decision: 'REJECTED', note: '缺委托函' });
+  r = transition(engine, admin.token, gc, 'ACTIVE');
+  assert.equal(r.status, 409);
+  assert.equal(r.body.errCode, 'REVIEW_NOT_APPROVED');
+
+  // ② to 非法：非枚举值、非 DRAFT 合法后继、空值一律 400 INVALID_TARGET
+  //    （合法后继只认 auth.js PROJECT_TRANSITIONS.DRAFT，端点里不另写一套规则）
+  assert.deepEqual(PROJECT_TRANSITIONS.DRAFT, ['ACTIVE'], '前提：DRAFT 的唯一合法后继是 ACTIVE');
+  for (const bad of [undefined, null, '', 'FOO', 'COMPLETED', 'WARRANTY', 'CLOSED', 'SUSPENDED', 'draft ']) {
+    r = transition(engine, admin.token, gc, bad);
+    assert.equal(r.status, 400, `to=${JSON.stringify(bad)} 应 400`);
+    assert.equal(r.body.errCode, 'INVALID_TARGET');
+  }
+
+  // ③ 权限：非 ADMIN 403（含本组 PMA）
+  for (const name of ['pma001', 'pma002', 'own001', 'des001']) {
+    const u = mint(engine, name);
+    assert.equal(transition(engine, u.token, gc, 'ACTIVE').status, 403, `${name} 不应能启动项目`);
+  }
+  assert.equal(transition(engine, null, gc, 'ACTIVE').status, 401);
+
+  // ④ 审核通过后启动成功
+  //    注意：驳回态要「改完资料重新提交」才能再审核 —— 这正是上一条用例修的缺陷，
+  //    这里顺带守一遍：驳回 → 重提 → 通过 → 启动，整条回路不断。
+  assert.equal(submit(engine, pma.token, gc, { fullName: '鄞州王宅 132㎡', area: 132 }).status, 200, '驳回后重提应成功');
+  const approved = review(engine, admin.token, gc, { decision: 'APPROVED' });
+  assert.equal(approved.status, 200, `重提后审核通过应成功：${JSON.stringify(approved.body)}`);
+  const before = groupOf(engine, gc).updatedAt;
+  r = transition(engine, admin.token, gc, 'ACTIVE');
+  assert.equal(r.status, 200, `启动应成功：${JSON.stringify(r.body)}`);
+  const g = groupOf(engine, gc);
+  assert.equal(g.status, 'ACTIVE');
+  assert.equal(r.body.data.group.status, 'ACTIVE');
+  // statusLabel 必须是全量映射里的中文，不能在端点里写死「施工中」之外的字符串
+  assert.equal(g.statusLabel, PROJECT_STATE_LABELS.ACTIVE);
+  assert.equal(g.statusLabel, '施工中');
+  assert.equal(r.body.data.group.statusLabel, '施工中');
+  assert.ok(g.activatedToActiveAt, '必须留下启动时间');
+  assert.ok(g.updatedAt >= before);
+  assert.ok(PROJECT_STATES.includes(g.status), '启动后仍是既有枚举值');
+
+  // ⑤ 非 DRAFT 再启动 → 409 INVALID_TRANSITION
+  r = transition(engine, admin.token, gc, 'ACTIVE');
+  assert.equal(r.status, 409);
+  assert.equal(r.body.errCode, 'INVALID_TRANSITION');
+
+  // 种子里非 DRAFT 的组（PG-001 是 ACTIVE）同样 409，不会被动到
+  const r2 = transition(engine, admin.token, 'PG-001', 'ACTIVE');
+  assert.equal(r2.status, 409);
+  assert.equal(r2.body.errCode, 'INVALID_TRANSITION');
+
+  // 审计
+  const audited = engine.d.audit.filter((a) => a.action === 'GROUP_STARTED');
+  assert.equal(audited.length, 1, '只有那次成功启动落一条审计');
+  const detail = JSON.parse(audited[0].detail);
+  assert.equal(detail.groupCode, gc);
+  assert.equal(detail.from, 'DRAFT');
+  assert.equal(detail.to, 'ACTIVE');
+  assert.equal(audited[0].target, gc);
+});
+
+test('席位成员 / 本组 PMA 200、他组 403、ADMIN 200；空席 userId:null 且 vacantCount 与实际空席一致', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin');
+  const pma = mint(engine, 'pma001');
+  const otherPma = mint(engine, 'pma002'); // 服务 PG-002
+
+  // ① 鉴权：组不存在 404 / 他组账号 403 / 未登录 401
+  assert.equal(members(engine, admin.token, 'PG-999').status, 404);
+  assert.equal(members(engine, null, 'PG-001').status, 401);
+  const denied = members(engine, otherPma.token, 'PG-001');
+  assert.equal(denied.status, 403);
+  assert.equal(denied.body.errCode, 'PERMISSION_DENIED');
+  assert.equal(denied.body.data, undefined, '越权时不返回任何名单/席位数');
+
+  // ② 真实组 PG-001（10 人满编）：本组 PMA 200、ADMIN 200
+  const asPma = members(engine, pma.token, 'PG-001');
+  assert.equal(asPma.status, 200);
+  const data = asPma.body.data;
+  assert.deepEqual(Object.keys(data).sort(),
+    ['groupCode', 'memberCount', 'seatRoleCount', 'seats', 'vacantCount'].sort());
+  assert.equal(data.groupCode, 'PG-001');
+
+  // 口径断言：席位模板就是既有 WINDOW_ROLES（8 类组内角色），不另写一份映射
+  assert.equal(data.seatRoleCount, WINDOW_ROLES.length);
+  assert.deepEqual([...new Set(data.seats.map((s) => s.role))].sort(), [...WINDOW_ROLES].sort());
+
+  // 到岗人数 = designatedIds 人数（唯一成员口径）；SUPPLIER/CONTRACTOR 是数组，
+  // 一个角色可挂多人，所以 10 人 > 8 个角色席位 —— 不等于错，见 groupSeatsView 注释
+  const roster = engine.designatedIds('PG-001');
+  assert.equal(data.memberCount, roster.length);
+  assert.equal(data.memberCount, 10);
+  assert.ok(data.memberCount > data.seatRoleCount, '数组角色可挂多人：人数 > 角色席位数');
+  assert.equal(data.seats.filter((s) => s.userId !== null).length, data.memberCount,
+    '每个到岗的人恰好占一个席位（不重不漏）');
+
+  // 不许凭空编人：每个有人的席位都必须能在 designatedIds 里找到，角色也要对得上
+  for (const s of data.seats) {
+    if (s.userId === null) continue;
+    const hit = roster.find((x) => x.userId === s.userId);
+    assert.ok(hit, `席位上的 ${s.userId} 必须是本组成员`);
+    assert.equal(s.role, hit.role, `${s.userId} 的席位角色与 designatedIds 一致`);
+    assert.equal(s.role === '' ? '未归类' : s.roleLabel, s.roleLabel);
+  }
+  // seatKey 唯一（前端拿它做 key / 自聘目标）
+  const keys = data.seats.map((s) => s.seatKey);
+  assert.equal(new Set(keys).size, keys.length, `seatKey 必须唯一：${keys.join(',')}`);
+
+  const asAdmin = members(engine, admin.token, 'PG-001');
+  assert.equal(asAdmin.status, 200);
+  assert.deepEqual(asAdmin.body.data, data, 'ADMIN 与组内视角看到同一份席位数据');
+
+  // ③ vacantCount 与实际空席一致（空席 = 该角色在本组确实没人）
+  const checkVacancy = (resp, code) => {
+    assert.equal(resp.status, 200, `${code} 席位接口应 200：${JSON.stringify(resp.body)}`);
+    const d = resp.body.data;
+    const r = engine.designatedIds(code);
+    const vacant = d.seats.filter((s) => s.userId === null);
+    assert.equal(d.vacantCount, vacant.length, `vacantCount 必须等于空席条目数（${code}）`);
+    for (const s of vacant) {
+      assert.equal(s.userId, null);
+      assert.equal(s.name, null, '空席不许编名字');
+      assert.equal(r.filter((x) => x.role === s.role).length, 0, `空席角色 ${s.role} 在本组确实没人`);
+    }
+    // 有人的角色数 + 空席数 = 模板角色数
+    const occupiedRoles = new Set(d.seats.filter((s) => s.userId !== null && s.role).map((s) => s.role));
+    assert.equal(occupiedRoles.size + d.vacantCount, d.seatRoleCount, '有人的角色 + 空席 = 模板角色数');
+  };
+  checkVacancy(asPma, 'PG-001');
+  assert.equal(data.vacantCount, 0, 'PG-001 十人满编，没有空席');
+
+  // ④ 新建组：只有项目管理员 1 席 → 7 个空席，空席 userId 为 null
+  const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
+  const gc = created.body.data.group.code;
+  let body = members(engine, pma.token, gc);
+  assert.equal(body.status, 200, `新建组本组 PMA 应可读：${JSON.stringify(body.body)}`);
+  assert.equal(body.body.data.memberCount, 1);
+  assert.equal(body.body.data.seatRoleCount, 8);
+  assert.equal(body.body.data.vacantCount, 7);
+  assert.equal(body.body.data.seats.length, 8, '1 个到岗 + 7 个空席');
+  assert.deepEqual(body.body.data.seats.filter((s) => s.userId !== null).map((s) => s.role), ['PROJECT_ADMIN']);
+  checkVacancy(body, gc);
+
+  // 带业主建组 → 空席少 1
+  const withOwner = createGroup(engine, admin.token, { projectAdminId: 'gacct-pma-003', ownerId: 'gacct-own-009' });
+  const gc2 = withOwner.body.data.group.code;
+  body = members(engine, mint(engine, 'pma003').token, gc2);
+  assert.equal(body.status, 200);
+  assert.equal(body.body.data.memberCount, 2);
+  assert.equal(body.body.data.vacantCount, 6, '业主进席 → 空席减一');
+  checkVacancy(body, gc2);
+  // 业主本人也是本组成员，可读
+  assert.equal(members(engine, mint(engine, 'own009').token, gc2).status, 200);
+
+  // ⑤ 停组拦截：组冻结期间名单一并不下发
+  groupOf(engine, gc).status = 'SUSPENDED';
+  const suspended = members(engine, admin.token, gc);
+  assert.equal(suspended.status, 403);
+  assert.equal(suspended.body.errCode, 'GROUP_SUSPENDED');
+});
+
