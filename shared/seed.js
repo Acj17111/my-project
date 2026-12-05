@@ -239,7 +239,7 @@ function buildV2Seed() {
       ownerGroupId: null,
       legacyProjectId: legacyProjectIdFor(k),
       companyCode: COMPANY_CODE,
-      memberCount: 7,
+      memberCount: 10,   // M3：1业主+1设计+1监理+2材料+2施工+1项管+1AI预算+1AI资料
       createdAt,
       updatedAt,
     });
