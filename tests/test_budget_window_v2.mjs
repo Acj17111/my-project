@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createV2Seed } from '../shared/seed.js';
 import { ensureV2Collections } from '../shared/store.js';
+import { WINDOWS } from '../shared/window_acl.js';
 import {
   WINDOW_TYPES, WINDOW_STATUSES, windowIdOf, ensureWindow, findWindow,
   windowsOfUser, seatsOfWindow,
@@ -181,14 +182,54 @@ test('budget_window / seatsOfWindow：席位从 designatedMembers 实时取，en
 
   const labor = seatsOfWindow(d, 'PG-001', 'labor_budget');
   assert.deepEqual(labor.seats.map((s) => s.role), ['OWNER', 'CONTRACTOR', 'CONTRACTOR', 'AI_BUDGET', 'AI_DOC']);
+  assert.equal(labor.seatCount, 5);
 
-  // 未知组 → 空结构，不抛错（端点层据此返回 404，而不是崩）
+  // 两个口径必须同时给出：seatRoleCount 是模板角色数，seatCount 是实际人数
+  assert.equal(eng.seatRoleCount, 5);
+  assert.equal(mat.seatRoleCount, 4, 'mat_budget 模板 4 个角色 —— 48 屏设计稿说的「材料窗口 4 席」');
+  assert.equal(labor.seatRoleCount, 4, 'labor_budget 模板 4 个角色');
+  assert.deepEqual(mat.seatRoles, ['OWNER', 'SUPPLIER', 'AI_BUDGET', 'AI_DOC']);
+  assert.deepEqual(labor.seatRoles, ['OWNER', 'CONTRACTOR', 'AI_BUDGET', 'AI_DOC']);
+  assert.equal(eng.seatRoles.length, eng.seatRoleCount);
+
+  // 未知组 → 空结构，不抛错（端点层据此返回 404，而不是崩）；模板口径仍要给
   const none = seatsOfWindow(d, 'PG-999', 'eng_budget');
   assert.equal(none.seatCount, 0);
   assert.deepEqual(none.seats, []);
+  assert.equal(none.seatRoleCount, 5, '无成员数据时模板席位数仍应可读（屏 28 要显示构成）');
 
   // 纯查询：不得创建窗口、不得改动 d
   assert.equal(d.budgetWindows.length, 0, 'seatsOfWindow 是只读，不能顺手建窗口');
+});
+
+test('budget_window / seatsOfWindow 两个口径：seatRoleCount 对齐设计稿 5/4/4，seatCount 为实际人数', () => {
+  const d = fresh();
+
+  // 屏 28「窗口席位构成」用 seatRoleCount，屏 11 成员列表用 seatCount。
+  // 断言成一张对照表，防止有人把两者合并成一个数（无论合并成哪个都有一屏会错）。
+  const table = WINDOW_TYPES.map((wt) => {
+    const s = seatsOfWindow(d, 'PG-001', wt);
+    return { windowType: wt, seatRoleCount: s.seatRoleCount, seatCount: s.seatCount };
+  });
+  assert.deepEqual(table, [
+    { windowType: 'eng_budget', seatRoleCount: 5, seatCount: 5 },
+    { windowType: 'mat_budget', seatRoleCount: 4, seatCount: 5 },
+    { windowType: 'labor_budget', seatRoleCount: 4, seatCount: 5 },
+  ]);
+
+  // 模板口径必须与 window_acl 的模板逐项一致（唯一真源，不在本模块另写一份）
+  for (const wt of WINDOW_TYPES) {
+    const tpl = WINDOWS.find((w) => w.key === wt).seats;
+    const s = seatsOfWindow(d, 'PG-001', wt);
+    assert.deepEqual(s.seatRoles, tpl, `${wt} 的 seatRoles 必须原样取自 window_acl`);
+    assert.equal(s.seatRoleCount, tpl.length);
+  }
+
+  // 未知窗口类型：两个口径都 fail-closed 为 0，不抛错（查询无副作用的兜底路径）
+  const ghost = seatsOfWindow(d, 'PG-001', 'cost_budget');
+  assert.equal(ghost.seatRoleCount, 0);
+  assert.equal(ghost.seatCount, 0);
+  assert.deepEqual(ghost.seatRoles, []);
 });
 
 test('budget_window / seatsOfWindow 随 designatedMembers 变更实时变化（不存副本的直接后果）', () => {
@@ -204,7 +245,10 @@ test('budget_window / seatsOfWindow 随 designatedMembers 变更实时变化（�
 
   // 席位人数变化也能体现（SUPPLIER 从 2 人减到 1 人 → mat 从 5 席变 4 席）
   dm.supplierIds = ['gacct-mat-001'];
-  assert.equal(seatsOfWindow(d, 'PG-001', 'mat_budget').seatCount, 4);
+  const matOne = seatsOfWindow(d, 'PG-001', 'mat_budget');
+  assert.equal(matOne.seatCount, 4);
+  // 但模板口径不受数据影响，仍恒为 4 —— 这正是「两个口径不能混」的证据
+  assert.equal(matOne.seatRoleCount, 4, 'seatRoleCount 只看模板，不随成员增减变化');
 });
 
 test('budget_window / windowsOfUser：9 角色窗口数锁定（真实 seed），且不创建任何数据', () => {

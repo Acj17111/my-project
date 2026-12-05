@@ -211,16 +211,37 @@ export function windowsOfUser(d, user) {
  *   OWNER→ownerId / DESIGN→designId / SUPERVISOR→supervisorId / SUPPLIER→supplierIds[] /
  *   CONTRACTOR→contractorIds[] / PROJECT_ADMIN→projectAdminId / AI_BUDGET→aiBudgetIds[] / AI_DOC→aiDocIds[]
  *
- * 因此 eng_budget 恒定 5 席（OWNER/DESIGN/PROJECT_ADMIN/AI_BUDGET/AI_DOC 各 1），
- * mat_budget 为 4 个角色但 SUPPLIER 可挂多个 userId，故 seatCount 可能 > 4 —— 这是
- * 「角色席位数」与「实际人数」的差异，按设计以实际人数返回。
+ * 【两个数为什么都要给】「席位」在业务上有两个不同口径，屏 28 与屏 11 各用一个：
+ *   · seatRoleCount = 模板里的**角色席位数**（eng 5 / mat 4 / labor 4）——
+ *     48 屏设计稿说的「材料预算窗口 4 席」就是这个数，屏 28「窗口席位构成」显示它；
+ *   · seatCount     = 本组**实际人数**（eng 5 / mat 5 / labor 5）——
+ *     SUPPLIER、CONTRACTOR 在 designatedMembers 上是数组，一个角色可挂多个 userId，
+ *     屏 11 成员列表显示的是真实的人。
+ *   只给 seatCount 会让屏 28 显示「材料窗口 5 席」与设计稿的 4 席对不上；
+ *   只给 seatRoleCount 会让成员列表人数算少。故两个都返回，调用方按用途取。
  *
- * @returns {{groupCode:string, windowType:string, seats:Array<{userId:string,role:string,roleLabel:string}>, seatCount:number}}
+ * @returns {{
+ *   groupCode:string,
+ *   windowType:string,
+ *   seats:Array<{userId:string,role:string,roleLabel:string}>,
+ *   seatCount:number,
+ *   seatRoleCount:number,
+ *   seatRoles:string[]
+ * }}
  */
 export function seatsOfWindow(d, groupCode, windowType) {
+  // 模板口径与数据无关，缺 designatedMembers 时也要给（屏 28 在未建组的极端情况下仍能显示构成）
+  const w = WINDOWS.find((x) => x.key === windowType);
+  const seatRoles = w && Array.isArray(w.seats) ? w.seats.slice() : [];
+  const base = {
+    groupCode: String(groupCode),
+    windowType: String(windowType),
+    seatRoles,
+    seatRoleCount: seatRoles.length,
+  };
+
   const dm = designatedOfGroup(d, groupCode);
-  const empty = { groupCode: String(groupCode), windowType: String(windowType), seats: [], seatCount: 0 };
-  if (!dm) return empty;
+  if (!dm) return { ...base, seats: [], seatCount: 0 };
 
   const seats = [];
   const seen = new Set();
@@ -235,7 +256,7 @@ export function seatsOfWindow(d, groupCode, windowType) {
       seats.push({ userId: id, role, roleLabel: ROLE_LABELS[role] || role });
     }
   }
-  return { groupCode: String(groupCode), windowType: String(windowType), seats, seatCount: seats.length };
+  return { ...base, seats, seatCount: seats.length };
 }
 
 /**
