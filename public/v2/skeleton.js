@@ -546,14 +546,17 @@ function renderMatrix(el, d) {
 // ============================================================
 let CTX = null;
 let CTX_PENDING = null;
+let CTX_TOKEN = '';   // 缓存绑定的令牌：换账号/换 token 时必须失效，否则会拿上一个账号的角色做前端门禁
 
 function resetCtx() {
   CTX = null;
   CTX_PENDING = null;
+  CTX_TOKEN = '';
 }
 
 async function getCtx() {
-  if (CTX) return CTX;
+  const tk = getToken();
+  if (CTX && CTX_TOKEN === tk) return CTX;   // 令牌变了就不复用缓存
   if (CTX_PENDING) return CTX_PENDING;
   CTX_PENDING = (async function () {
     const me = await api('/api/auth/me');
@@ -569,6 +572,7 @@ async function getCtx() {
       const gl = await api('/api/groups', { query: { projectId: code } });
       g = (gl && gl.items && gl.items[0]) || {};
     }
+    CTX_TOKEN = tk;
     CTX = {
       code: code,
       name: g.name || '',
