@@ -1691,19 +1691,46 @@ function renderBudgetWindows(el, ctx, win, tierData, mb, labels) {
   const tiers = Array.isArray(tierData.tiers) ? tierData.tiers : [];
   const members = Array.isArray(mb.items) ? mb.items : [];
   const total = Number(win.total) || wins.length;
+  // 后端补充字段：totalAll = 本项目窗口总数（组不存在时为 null），hiddenCount = 因无席位不可见的数量
+  const totalAll = (win.totalAll === null || win.totalAll === undefined) ? null : Number(win.totalAll);
+  const hidden = (win.hiddenCount === null || win.hiddenCount === undefined) ? null : Number(win.hiddenCount);
+  const groupMissing = totalAll === null;   // 没带 projectId 或组不存在：没有「共 N 个」可参照
 
   // ---- 窗口席位 ----
   const wh = $('[data-ov="win-head"]', el);
   const started = wins.filter(function (w) { return w.exists; }).length;
   if (wh) {
-    wh.innerHTML = total
-      ? '<span class="tag ' + (started ? 'blue' : 'amber') + '">' + total + ' 个 · 已启动 ' + started + '</span>'
-      : '<span class="tag line">0 个</span>';
+    if (groupMissing) wh.innerHTML = '<span class="tag red">项目组不存在</span>';
+    else if (total) wh.innerHTML = '<span class="tag ' + (started ? 'blue' : 'amber') + '">' + total + ' 个 · 已启动 ' + started + '</span>';
+    else wh.innerHTML = '<span class="tag line">0 个</span>';
   }
+
+  // ---- 权限提示（三种情况语义不同，分开处理；文案不用「隐藏」）----
+  const hintBox = $('[data-ov="win-perm-hint"]', el);
+  if (hintBox) {
+    let hint = '';
+    if (groupMissing) {
+      hint = '';                                   // 组不存在：由上面的「项目组不存在」标签 + 空态表达
+    } else if (total === 0 && totalAll > 0) {
+      hint = '你在此项目无预算窗口席位（本项目共 ' + totalAll + ' 个窗口，仅业主/设计/AI 可见）';
+    } else if (hidden !== null && hidden > 0 && total > 0) {
+      hint = '仅显示你有席位的 ' + total + ' 个窗口（本项目共 ' + totalAll + ' 个）';
+    }
+    if (hint) {
+      hintBox.innerHTML = '<span class="grow">' + esc(hint) + '</span>';
+      hintBox.hidden = false;
+    } else {
+      hintBox.innerHTML = '';
+      hintBox.hidden = true;
+    }
+  }
+
   const wrows = $('[data-ov-rows="windows"]', el);
   if (wrows) {
-    if (!total) {
-      wrows.innerHTML = emptyRow('无可访问的预算窗口（当前账号不在任何窗口席位）');
+    if (groupMissing) {
+      wrows.innerHTML = emptyRow('项目组不存在，无预算窗口数据');
+    } else if (!total) {
+      wrows.innerHTML = emptyRow('你在此项目无预算窗口席位');
     } else {
       wrows.innerHTML = wins.map(function (w) {
         const seats = (w.seatRoles || []).map(function (k) { return labels[k] || k; }).join(' / ');
