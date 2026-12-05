@@ -77,6 +77,14 @@ const V2_COLLECTION_KEYS = [
   // 漏一处会在 data 侧未落盘时让 this.d.budgetWindows 为 undefined。
   'budgetWindows', 'budgetBooks',
 ];
+
+/** 预算书四态中文名（设计文档 §3.4；屏 32 的状态徽标用） */
+const BUDGET_BOOK_STATUS_LABELS = {
+  DRAFT: '草稿',
+  PENDING: '审批中',
+  CONFIRMED: '已确认',
+  LOCKED: '已锁定',
+};
 // X-02 / A-03：ensureV2Collections 幂等「只增不覆盖」合并；data 侧未落盘时仅补空集合防崩
 const ensureV2Collections = typeof StoreV2.ensureV2Collections === 'function'
   ? StoreV2.ensureV2Collections
@@ -1675,6 +1683,144 @@ export class OpsEngine {  /**
         window: { ...w }, tierKey, tierLabel: tier.label,
         amountAtBase: BudgetTiers.amountOfTier(tierKey, tier.baseArea), changed: true,
       });
+    }
+
+    // ---------- 预算书版本（屏 32）· 创建 + 列表 ----------
+    // 本步只做「创建 + 列表」，审批流转（ai→design→manager→owner 四步）留给下一步。
+    // 编号/字段严格按设计文档 §3.2/§3.3；金额取 unitPriceTarget（目标价），
+    // 四段用 BudgetTiers.splitSegments（第四段差额补齐），保证 sum === amountTotal。
+
+    // POST /api/v2/budget/books —— AI 出稿（生成一版预算书）
+    if (method === 'POST' && p === '/api/v2/budget/books') {
+      // 写端点：就地补键正确（本请求必然写这两个集合）
+      if (!Array.isArray(this.d.budgetWindows)) this.d.budgetWindows = [];
+      if (!Array.isArray(this.d.budgetBooks)) this.d.budgetBooks = [];
+
+      const rawGroup = body && body.projectId != null ? String(body.projectId).trim() : '';
+      if (!rawGroup) return ctx.fail(400, 'INVALID_PARAM', '缺少 projectId');
+      const windowType = body && body.windowType != null ? String(body.windowType).trim() : '';
+      if (!BudgetWindow.WINDOW_TYPES.includes(windowType)) {
+        return ctx.fail(400, 'INVALID_WINDOW_TYPE', `窗口类型非法，可选值：${BudgetWindow.WINDOW_TYPES.join(' / ')}`);
+      }
+      const groupCode = this.resolveProjectId(rawGroup);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+      // 与定档端点同口径：停组是更底层的前置条件，先于身份判定
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口');
+      }
+
+      // 权限：**AI 出稿**（设计文档 §3.5 —— 每步只能由对应角色操作，且必须是该组
+      // designatedMembers 里的具体人）。软件流程是「AI 出稿 → 设计复核 → 项管审核 → 业主确认」，
+      // 业主在最后确认，不出稿，所以这里不给 OWNER。ADMIN 豁免（代操作）。
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      const isSeatedAi = ctx.p.role === 'AI_BUDGET'
+        && !!dm && (Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String).includes(String(ctx.p.userId));
+      if (!isSeatedAi && !isAdmin) {
+        return ctx.fail(403, 'BOOK_CREATE_FORBIDDEN', '仅本组 AI 预算员可出稿（生成预算书初版）');
+      }
+
+      // 未定档不能建预算书：档位是单价与占比的唯一来源
+      const win = BudgetWindow.findWindow(this.d, groupCode, windowType);
+      if (!win || win.tierKey == null) {
+        return ctx.fail(409, 'TIER_NOT_DECIDED', '该窗口尚未定档，不能生成预算书');
+      }
+
+      const area = Number(body.area);
+      if (!Number.isFinite(area) || area <= 0) {
+        return ctx.fail(400, 'INVALID_AREA', 'area 必须为正数（单位 ㎡）');
+      }
+
+      const tier = BudgetTiers.tierOf(win.tierKey);
+      const unitPrice = tier.unitPriceTarget;                       // 目标价（§1.3）
+      const amountTotal = BudgetTiers.amountOfTier(win.tierKey, area); // = round(unitPrice × area)
+      const segments = BudgetTiers.splitSegments(amountTotal, tier.segments);
+
+      // 版本号用 max(existing)+1，不存自增计数器（计数器在并发/多进程下会撞号）
+      const existing = this.d.budgetBooks
+        .filter((b) => b && String(b.groupCode) === groupCode && String(b.windowType) === windowType);
+      const version = (existing.length ? Math.max(...existing.map((b) => Number(b.version) || 0)) : 0) + 1;
+
+      const createdAt = this.now();
+      const seq = (/^[A-Za-z]*[-_]?(\d+)$/.exec(groupCode) || [])[1] || '';
+      const bookNo = `YS-${createdAt.slice(0, 4)}-${seq.padStart(3, '0')}-v${version}`; // §3.3
+      const id = `bb-${groupCode}-${windowType}-${version}`;                            // §3.1
+
+      const book = {
+        id,
+        groupId: win.groupId,
+        groupCode,
+        windowType,
+        bookNo,
+        version,
+        status: 'DRAFT',
+        area,
+        tierKey: win.tierKey,
+        unitPrice,
+        amountTotal,
+        segments,
+        approval: {
+          ai: { by: ctx.p.userId, at: createdAt },   // 出稿人自动记为第 1 步
+          design: { by: null, at: null },
+          manager: { by: null, at: null },
+          owner: { by: null, at: null },
+        },
+        createdAt,
+        createdBy: ctx.p.userId,
+        confirmedAt: null,
+        lockedAt: null,
+        lockedBy: null,
+      };
+      this.d.budgetBooks.push(book);
+
+      // 窗口指向最新一版，并回填实测面积（面积是本次入参，属于窗口级事实）
+      win.currentBookId = id;
+      win.area = area;
+      win.updatedAt = createdAt;
+
+      this.audit('BUDGET_BOOK_CREATED', ctx.p, id, JSON.stringify({
+        groupCode, windowType, version, bookNo, tierKey: win.tierKey, area, amountTotal, byAdmin: isAdmin,
+      }));
+      this.flush();
+
+      return ctx.ok({ book, window: { ...win } });
+    }
+
+    // GET /api/v2/budget/books?projectId=&windowType= —— 版本列表（最新在前）
+    if (method === 'GET' && p === '/api/v2/budget/books') {
+      const rawGroup = query.projectId == null ? '' : String(query.projectId).trim();
+      if (!rawGroup) return ctx.fail(400, 'INVALID_PARAM', '缺少 projectId');
+      const windowType = query.windowType == null ? '' : String(query.windowType).trim();
+      if (!BudgetWindow.WINDOW_TYPES.includes(windowType)) {
+        return ctx.fail(400, 'INVALID_WINDOW_TYPE', `窗口类型非法，可选值：${BudgetWindow.WINDOW_TYPES.join(' / ')}`);
+      }
+      const groupCode = this.resolveProjectId(rawGroup);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+      // 可见性复用 window_acl 的角色层判定，不在这里另写一套规则
+      if (!WindowACL.canWindow(ctx.p.role, windowType, 'r')) {
+        return ctx.fail(403, 'PERMISSION_DENIED', `角色 ${ROLE_LABELS[ctx.p.role] || ctx.p.role} 无权查看该预算窗口`);
+      }
+
+      const items = (Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [])
+        .filter((b) => b && String(b.groupCode) === groupCode && String(b.windowType) === windowType)
+        .sort((a, b) => (Number(b.version) || 0) - (Number(a.version) || 0))  // 最新在前
+        .map((b) => ({
+          id: b.id,
+          bookNo: b.bookNo,
+          version: b.version,
+          status: b.status,
+          statusLabel: BUDGET_BOOK_STATUS_LABELS[b.status] || b.status,
+          area: b.area,
+          tierKey: b.tierKey,
+          unitPrice: b.unitPrice,
+          amountTotal: b.amountTotal,
+          segments: b.segments,
+          approval: b.approval,
+          createdAt: b.createdAt,
+          createdBy: b.createdBy,
+        }));
+      return ctx.ok({ items, total: items.length });
     }
 
     // X-03 ②③：L2 叠加 + 全部 L1 端点统一置于 RESOURCES 通用 CRUD 循环之前匹配并 return
