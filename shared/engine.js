@@ -1586,6 +1586,88 @@ export class OpsEngine {  /**
       return ctx.ok({ items, total: items.length, groupCode });
     }
 
+    // POST /api/v2/budget/window/{code}/tier —— 定档（预算窗口第一个写端点）
+    //
+    // 【权限：只有该组业主能定档】屏 29「三档预算方案与定档」的角色标注就是业主：
+    // 业主选档 → 自动写入预算书版本；设计/项管/AI 只参与商议。
+    // 因此**不能**用 canWindow(role,'eng_budget','w') 判 —— 那会放行 5 个角色
+    // （OWNER/DESIGN/PROJECT_ADMIN/AI_BUDGET/AI_DOC）。判据是席位归属：dm.ownerId === 本人。
+    // ADMIN 豁免（平台管理员可代操作），审计里记 byAdmin 以便事后区分「业主定档」与「代操作」。
+    let bwTier = m(/^\/api\/v2\/budget\/window\/([A-Za-z0-9_-]+)\/tier$/);
+    if (method === 'POST' && bwTier) {
+      // 写端点：就地补键是正确的（本请求必然写 budgetWindows）。读端点里绝不能这么做。
+      if (!Array.isArray(this.d.budgetWindows)) this.d.budgetWindows = [];
+
+      const groupCode = this.resolveProjectId(bwTier[1]);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      // 停组（SUSPENDED）拦截必须放在权限校验之前：停组是更底层的前置条件 ——
+      // 组都冻结了，业主身份也换不来操作权。这也是 M4 的必然后果：
+      // 停组禁登只拦「全部所属组都停」的账号，而设计/监理/材料是 10 账号轮转服务 30 组，
+      // 所以一个账号完全可能「登录着（服务其他正常组）→ 回头操作已停组的预算窗口」。
+      // 登录处拦不住这种情形，必须在业务写端点上再拦一次。
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口');
+      }
+
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const isOwner = !!dm && String(dm.ownerId) === String(ctx.p.userId);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      if (!isOwner && !isAdmin) return ctx.fail(403, 'TIER_DECIDE_FORBIDDEN', '仅业主可确定预算档位');
+
+      const tierKey = body && body.tierKey != null ? String(body.tierKey).trim() : null;
+      if (!BudgetTiers.TIER_KEYS.includes(tierKey)) {
+        return ctx.fail(400, 'INVALID_TIER', `档位非法，可选值：${BudgetTiers.TIER_KEYS.join(' / ')}`);
+      }
+
+      const w = BudgetWindow.ensureWindow(this.d, groupCode, 'eng_budget', { now: () => this.now() });
+      // 锁定态不可改档：预算书已确认/已拆分后，这份金额就是合同依据，改档必须新建预算书版本重走流程
+      if (w.status === 'CONFIRMED' || w.status === 'SPLIT') {
+        return ctx.fail(409, 'WINDOW_LOCKED', '预算书已确认或已拆分，不能再改档；如需调整请新建预算书版本并重走确认流程');
+      }
+
+      const previousTierKey = w.tierKey == null ? null : w.tierKey;
+      const tier = BudgetTiers.tierOf(tierKey);
+      const changed = previousTierKey !== tierKey || w.status !== 'NEGOTIATING';
+
+      if (!changed) {
+        // 幂等：重复定同一档 → 200 changed:false，不写审计、不刷 updatedAt、不动 flowStates
+        return ctx.ok({
+          window: { ...w }, tierKey, tierLabel: tier.label,
+          amountAtBase: BudgetTiers.amountOfTier(tierKey, tier.baseArea), changed: false,
+        });
+      }
+
+      w.tierKey = tierKey;
+      w.status = 'NEGOTIATING';   // DRAFT ──定档──→ NEGOTIATING（§2.3）
+      w.updatedAt = this.now();
+
+      // §2.5 单向回写：改 percent 与 updatedAt 两个字段。
+      // 绝不碰 currentStage / nextStage / currentOrder（那是 flow.js 状态机的地盘）。
+      //
+      // 【为什么 updatedAt 必须一起刷】updatedAt 的语义是「这条记录最后一次修改时间」。
+      // percent 改了就是记录被改过，只写 percent 会让这个字段撒谎；更要命的是
+      // 将来若有「按 updatedAt 拉增量」的同步/报表，这次变更会被直接漏掉。
+      // 这属于字段自洽性，不算越界改流程字段。
+      const flowRow = (Array.isArray(this.d.flowStates) ? this.d.flowStates : [])
+        .find((x) => x && String(x.projectId) === groupCode);
+      if (flowRow) {
+        flowRow.percent = 40;          // NEGOTIATING → 40
+        flowRow.updatedAt = this.now();
+      }
+
+      this.audit('BUDGET_TIER_DECIDED', ctx.p, w.id, JSON.stringify({
+        groupCode, windowType: w.windowType, tierKey, previousTierKey, byAdmin: isAdmin,
+      }));
+      this.flush();
+
+      return ctx.ok({
+        window: { ...w }, tierKey, tierLabel: tier.label,
+        amountAtBase: BudgetTiers.amountOfTier(tierKey, tier.baseArea), changed: true,
+      });
+    }
+
     // X-03 ②③：L2 叠加 + 全部 L1 端点统一置于 RESOURCES 通用 CRUD 循环之前匹配并 return
     const v2 = this.routeV2(ctx);
     if (v2) return v2;
