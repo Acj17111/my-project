@@ -1751,6 +1751,18 @@ export class OpsEngine {  /**
         return ctx.fail(400, 'INVALID_AREA', 'area 必须为正数（单位 ㎡）');
       }
 
+      // 锁定终态：该窗口已有 LOCKED 版本时不可再出稿。
+      // 注意这与设计文档 §3.4「LOCKED 后修改须新建版本」存在张力 —— 因为「重议」
+      //（CONFIRMED→NEGOTIATING + SUPERSEDED）尚未实施，此刻放行出稿只会造出一个
+      // 永远卡在 owner 步（409 WINDOW_LOCKED）的僵尸版本。等 SUPERSEDED 落地时，
+      // 这里应改为「允许出稿、并在 owner 步取代旧版本」。
+      const lockedBook = (Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [])
+        .find((b) => b && String(b.groupCode) === groupCode
+          && String(b.windowType) === windowType && b.status === 'LOCKED');
+      if (lockedBook) {
+        return ctx.fail(409, 'WINDOW_LOCKED', `该窗口已锁定（${lockedBook.bookNo}），不可再出稿；重议流程待实施`);
+      }
+
       const tier = BudgetTiers.tierOf(win.tierKey);
       const unitPrice = tier.unitPriceTarget;                       // 目标价（§1.3）
       const amountTotal = BudgetTiers.amountOfTier(win.tierKey, area); // = round(unitPrice × area)
@@ -1982,6 +1994,92 @@ export class OpsEngine {  /**
         changed: true,
         status: book.status,
         nextStep: nextStepOf(),
+      });
+    }
+
+    // POST /api/v2/budget/books/{bookId}/lock —— 锁定 + 归档（R1：只存摘要，不复制四段明细）
+    //
+    // 为什么单独一条归档而不是把预算书本身当档案：
+    //   archives 是「9 类工程档案」的统一入口（权限矩阵按 type 判读），预算书是版本化的编辑对象。
+    //   两者的读权限、列表语义、封存策略都不同，只能通过 `bookRef` 单向引用，不能互为副本。
+    //   四段明细（segments）**绝不写进 archives** —— 要明细就 bookRef 回查 budgetBooks，
+    //   否则同一个事实存两处，将来必然对不齐（本项目已因同类问题吃过两次亏）。
+    let bwLock = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/lock$/);
+    if (method === 'POST' && bwLock) {
+      const books = Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [];
+      const book = books.find((b) => b && String(b.id) === String(bwLock[1]));
+      if (!book) return ctx.fail(404, 'BOOK_NOT_FOUND', '预算书不存在');
+
+      const groupCode = String(book.groupCode);
+      // 与定档/出稿/签署同口径：停组是组级冻结，先于身份判定，ADMIN 同样拦
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口');
+      }
+
+      // 权限：本组业主（锁定自己的合同）或 ADMIN
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      const isSeatedOwner = ctx.p.role === 'OWNER' && !!dm && String(dm.ownerId) === String(ctx.p.userId);
+      if (!isAdmin && !isSeatedOwner) {
+        return ctx.fail(403, 'BOOK_LOCK_FORBIDDEN', '仅本组业主可锁定预算书');
+      }
+
+      const archives = Array.isArray(this.d.archives) ? this.d.archives : [];
+      const existingArchive = archives.find((a) => a && String(a.bookRef) === String(book.id));
+
+      // 幂等：已锁定 → changed:false，**不重复归档**（否则每点一次就多一条档案）
+      if (book.status === 'LOCKED') {
+        return ctx.ok({
+          book,
+          archive: existingArchive
+            ? { id: existingArchive.id, title: existingArchive.title, amount: existingArchive.amount, bookRef: existingArchive.bookRef }
+            : null,
+          changed: false,
+        });
+      }
+
+      if (book.status !== 'CONFIRMED') {
+        return ctx.fail(409, 'BOOK_NOT_CONFIRMED', '预算书尚未确认，不能锁定；请先完成四步审批');
+      }
+
+      const at = this.now();
+      book.status = 'LOCKED';
+      book.lockedAt = at;
+      book.lockedBy = ctx.p.userId;
+
+      // 归档只存 5 要素 + 引用：金额、版本、标题、日期、来源引用；segments 不落地
+      const archive = {
+        id: this.newV2Id('arc'),
+        projectId: groupCode,
+        type: 'budget',
+        typeLabel: ARCHIVE_LABELS.budget,                       // '工程预算'，取自 9 类档案表，不硬编码
+        title: `${groupCode} · 工程预算（${book.bookNo}）`,
+        version: `v${book.version}`,                            // 与 bookNo 的 v1 同源；历史种子是 V1.0，见下方说明
+        status: 'ARCHIVED',
+        fileIds: [],
+        effectiveDate: at.slice(0, 10),                         // YYYY-MM-DD
+        note: `由预算书 ${book.bookNo} 锁定归档；金额明细请通过 bookRef 回查`,
+        amount: book.amountTotal,
+        bookRef: book.id,                                       // ← 反向引用唯一真源
+        createdBy: ctx.p.userId,
+        createdAt: at,
+        updatedAt: at,
+        sealed: false,
+      };
+      if (!Array.isArray(this.d.archives)) this.d.archives = [];
+      this.d.archives.push(archive);
+
+      this.audit('BUDGET_BOOK_LOCKED', ctx.p, book.id, JSON.stringify({
+        bookId: book.id, groupCode, windowType: book.windowType, version: book.version,
+        bookNo: book.bookNo, amountTotal: book.amountTotal, archiveId: archive.id, byAdmin: isAdmin,
+      }));
+      this.flush();
+
+      return ctx.ok({
+        book,
+        archive: { id: archive.id, title: archive.title, amount: archive.amount, bookRef: archive.bookRef },
+        changed: true,
       });
     }
 
