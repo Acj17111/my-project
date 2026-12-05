@@ -1379,3 +1379,48 @@ body {
   color: #c6cfdb;
   margin-left: 2px;
 }
+
+/* 屏 03 头像位（无头像接口，取姓名首字） */
+.sk-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--blue-100);
+  color: var(--blue-deep);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* 屏 27 审计行：两行式（动作·操作者 + 时间 / 详情） */
+.au-l1 {
+  display: block;
+  font-size: var(--fs-small);
+  color: #33445b;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.au-l1 em {
+  font-style: normal;
+  font-weight: 500;
+  color: #7a8799;
+}
+
+.au-l2 {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--fs-micro);
+  color: #93a0b1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* KPI 数字语义色：正常=绿，需关注=琥珀 */
+.num-ok { color: var(--green); }
+.num-warn { color: var(--amber); }

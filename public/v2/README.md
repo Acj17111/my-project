@@ -7,10 +7,18 @@
 | 屏 | 状态 | 接口 |
 |---|---|---|
 | 屏 01 登录与身份选择 | **已接真实数据** | `POST /api/auth/login` |
+| 屏 03 我的 · 账号与权限 | **已接真实数据** | `GET /api/auth/me`、`GET /api/notifications` |
+| 屏 04 项目组总览 | **已接真实数据** | `GET /api/groups/stats`、`GET /api/groups` |
+| 屏 07 角色准入审核 | **已接真实数据** | `GET /api/admin/accounts`（67 条，**不是** `/api/admin/users` 的 6 条） |
+| 屏 11 组内成员与业主自聘 | **已接真实数据** | `GET /api/groups/{code}/members`、`GET /api/people/search?projectId=` |
 | 屏 16 业主工作台 · AI 反馈 | **已接真实数据** | `GET /api/overview` |
+| 屏 17 项目资料 · 版本锁定 | **已接真实数据** | `GET /api/archives?projectId=&type=drawings` |
+| 屏 23 设计工作台 | **已接真实数据** | `archives` + `GET /api/changes?projectId={旧项目id}` + `progress` |
+| 屏 24 监理验收工作台 | **已接真实数据** | `GET /api/progress?projectId={旧项目id}`、`archives?type=documents` |
+| 屏 27 平台治理 · 审计与安全 | **已接真实数据** | `GET /api/admin/audit`（最新 100 条） |
 | 屏 46 角色权限矩阵 | **已接真实数据** | `GET /api/v2/meta/permission-matrix` |
 | 屏 48 三色灯进度组件 | **纯前端组件展示**（无接口，示例值已标注） | — |
-| 其余 44 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
+| 其余 36 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
 
 ## 访问方式
 

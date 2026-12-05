@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['04', '16', '17', '23', '24', '46'];
+const AUTH_SCREENS = ['03', '04', '07', '11', '16', '17', '23', '24', '27', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -86,11 +86,15 @@ function enter(no, el) {
     return;
   }
   if (no === '01') enterLogin(el);
+  else if (no === '03') enterMe(el);
   else if (no === '04') enterGroups(el);
+  else if (no === '07') enterAccounts(el);
+  else if (no === '11') enterMembers(el);
   else if (no === '16') enterOwnerBoard(el);
   else if (no === '17') enterArchive(el);
   else if (no === '23') enterDesign(el);
   else if (no === '24') enterSupervisor(el);
+  else if (no === '27') enterAudit(el);
   else if (no === '46') enterMatrix(el);
 }
 
@@ -1076,6 +1080,502 @@ function renderSupervisor(el, ctx, pr, docs) {
     html += '<div class="sk-row"><span class="rk">现场照片</span><span class="rv"><span class="ph-load">暂无（未接入）</span></span></div>';
     evRows.innerHTML = html;
   }
+}
+
+// ============================================================
+// 共享：角色中文名（一律取 /api/meta 的 roles[].label，不硬编码）
+// ============================================================
+let ROLE_LABEL_CACHE = null;
+
+async function roleLabels() {
+  if (ROLE_LABEL_CACHE) return ROLE_LABEL_CACHE;
+  try {
+    const meta = await api('/api/meta', { auth: false });
+    const map = {};
+    (meta && Array.isArray(meta.roles) ? meta.roles : []).forEach(function (r) {
+      if (r && r.key) map[r.key] = r.label || r.key;
+    });
+    ROLE_LABEL_CACHE = map;
+  } catch (e) {
+    ROLE_LABEL_CACHE = {}; // 取不到就退回原始角色码，不编造中文名
+  }
+  return ROLE_LABEL_CACHE;
+}
+
+// 账号状态枚举 → 中文（未知值原样显示）
+const ACCOUNT_STATUS_LABEL = {
+  APPROVED: '已通过', PENDING: '待审核', REJECTED: '已驳回', DISABLED: '已禁用', SUSPENDED: '已停用',
+};
+
+function acctState(s) {
+  const k = String(s || '');
+  return ACCOUNT_STATUS_LABEL[k] || k || '—';
+}
+
+// ISO → 'MM-DD HH:mm'（审计流水时间，比完整 ISO 可读）
+function fmtTime(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || ''));
+  return m ? m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5] : fmtDate(v);
+}
+
+// ============================================================
+// 屏 03 · 我的 · 账号与权限（GET /api/auth/me + /api/notifications）
+// ============================================================
+let s03Seq = 0;
+let s03Bound = false;
+
+function enterMe(el) {
+  if (!el) return;
+  if (!s03Bound) {
+    s03Bound = true;
+    const r = $('#s03-reload', el);
+    if (r) r.addEventListener('click', function () { loadMe(el); });
+    const out = $('#s03-logout', el);
+    if (out) {
+      out.addEventListener('click', function () {
+        out.disabled = true;
+        api('/api/auth/logout', { method: 'POST' }).catch(function () { /* 会话可能已失效，忽略 */ })
+          .then(function () {
+            clearToken();
+            resetCtx();
+            toast('已退出登录');
+            go('01');
+          });
+      });
+    }
+  }
+  loadMe(el);
+}
+
+async function loadMe(el) {
+  const seq = ++s03Seq;
+  const errBox = $('#s03-err', el);
+  s03Loading(el);
+  try {
+    const res = await Promise.all([api('/api/auth/me'), api('/api/notifications'), roleLabels()]);
+    if (seq !== s03Seq) return;
+    renderMe(el, res[0] || {}, res[1] || {}, res[2] || {});
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · /api/auth/me';
+  } catch (e) {
+    if (seq !== s03Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + errText(e));
+    s03Fail(el);
+  }
+}
+
+function s03Loading(el) {
+  ['me-name', 'me-sub', 'me-role', 'me-account', 'me-groups', 'me-archives', 'me-head', 'ntf-head', 'ct-head'].forEach(function (k) {
+    paint(el, k, '加载中…', true);
+  });
+  const a = $('[data-ov="me-avatar"]', el);
+  if (a) a.textContent = '—';
+  const n = $('[data-ov-rows="notifications"]', el);
+  if (n) n.innerHTML = emptyRow('加载中…');
+  const c = $('[data-ov-rows="contracts"]', el);
+  if (c) c.innerHTML = emptyRow('加载中…');
+  showErr($('#s03-err', el), '');
+}
+
+function s03Fail(el) {
+  ['me-name', 'me-sub', 'me-role', 'me-account', 'me-groups', 'me-archives'].forEach(function (k) { paint(el, k, '失败'); });
+  const n = $('[data-ov-rows="notifications"]', el);
+  if (n) n.innerHTML = failRows('通知加载失败');
+  const c = $('[data-ov-rows="contracts"]', el);
+  if (c) c.innerHTML = failRows('项目组加载失败');
+}
+
+function renderMe(el, meData, ntf, labels) {
+  const u = (meData && meData.user) || {};
+  const role = u.role || '';
+  const avatar = $('[data-ov="me-avatar"]', el);
+  if (avatar) avatar.textContent = String(u.name || u.username || '?').slice(0, 1);
+
+  paint(el, 'me-name', u.name || u.username || '—');
+  paint(el, 'me-sub', [u.username, u.phone].filter(Boolean).join(' · ') || '—');
+  paint(el, 'me-role', u.roleLabel || labels[role] || role || '—');
+  paint(el, 'me-account', (u.username || '—') + ' · ' + acctState(u.status));
+  const gids = Array.isArray(meData.groupIds) ? meData.groupIds : (Array.isArray(u.groupIds) ? u.groupIds : []);
+  paint(el, 'me-groups', gids.length ? gids.join(' / ') : '无');
+  const at = Array.isArray(meData.archiveTypes) ? meData.archiveTypes : [];
+  paint(el, 'me-archives', at.length ? at.length + ' 类' : '无');
+
+  const head = $('[data-ov="me-head"]', el);
+  if (head) head.innerHTML = '<span class="tag ' + (u.status === 'APPROVED' ? 'green' : 'amber') + '">' + esc(acctState(u.status)) + '</span>';
+
+  // 通知：空集合就空态，不伪造条数
+  const items = Array.isArray(ntf.items) ? ntf.items : [];
+  const unread = (typeof ntf.unreadCount === 'number') ? ntf.unreadCount : 0;
+  const nh = $('[data-ov="ntf-head"]', el);
+  if (nh) nh.innerHTML = '<span class="tag ' + (items.length ? 'blue' : 'line') + '">' + (Number(ntf.total) || items.length) + ' 条 · 未读 ' + unread + '</span>';
+  const nrows = $('[data-ov-rows="notifications"]', el);
+  if (nrows) {
+    nrows.innerHTML = items.length
+      ? items.slice(0, 4).map(function (n) {
+        return '<div class="sk-row"><span class="rk">' + esc(n.title || n.content || n.action || '通知') + '</span>'
+          + '<span class="rv">' + esc(fmtTime(n.createdAt)) + '</span></div>';
+      }).join('')
+      : emptyRow('暂无通知（0 条）');
+  }
+
+  // 我的项目与合约：项目组来自 me.groupIds；合约类无端点（contracts 空集合）
+  const ch = $('[data-ov="ct-head"]', el);
+  if (ch) ch.innerHTML = '<span class="tag line">' + gids.length + ' 个组</span>';
+  const crows = $('[data-ov-rows="contracts"]', el);
+  if (crows) {
+    let html = gids.length
+      ? gids.slice(0, 3).map(function (g) {
+        return '<div class="sk-row"><span class="rk">项目组</span><span class="rv">' + esc(g) + '</span></div>';
+      }).join('')
+      : emptyRow('无所属项目组');
+    html += '<div class="sk-row"><span class="rk">管理合同 / 平台租约</span><span class="rv"><span class="ph-load">无端点</span></span></div>';
+    crows.innerHTML = html;
+  }
+}
+
+// ============================================================
+// 屏 07 · 角色准入审核（GET /api/admin/accounts，67 条，含 pool 账号）
+// ============================================================
+let s07Seq = 0;
+let s07Bound = false;
+let s07Page = 1;
+const S07_PAGE_SIZE = 8;   // 本地分页：一次取全量（size=100 无硬上限），每页 8 条
+let S07_ITEMS = [];
+let S07_TOTAL = 0;
+let S07_BYROLE = {};
+
+function enterAccounts(el) {
+  if (!el) return;
+  if (!s07Bound) {
+    s07Bound = true;
+    const r = $('#s07-reload', el);
+    if (r) r.addEventListener('click', function () { loadAccounts(el, 1); });
+    const prev = $('#s07-prev', el);
+    const next = $('#s07-next', el);
+    if (prev) prev.addEventListener('click', function () { if (s07Page > 1) loadAccounts(el, s07Page - 1); });
+    if (next) next.addEventListener('click', function () {
+      const pages = Math.max(1, Math.ceil(S07_TOTAL / S07_PAGE_SIZE));
+      if (s07Page < pages) loadAccounts(el, s07Page + 1);
+    });
+  }
+  loadAccounts(el, s07Page);
+}
+
+async function loadAccounts(el, page) {
+  const seq = ++s07Seq;
+  const errBox = $('#s07-err', el);
+  s07Loading(el);
+  try {
+    const res = await Promise.all([
+      // size 无硬上限：一次拿全 67 条，前端本地分页 + 本地统计，避免「每页统计不准」
+      api('/api/admin/accounts', { query: { page: '1', size: '100' } }),
+      roleLabels(),
+    ]);
+    if (seq !== s07Seq) return;
+    const d = res[0] || {};
+    S07_ITEMS = Array.isArray(d.items) ? d.items : [];
+    S07_TOTAL = Number(d.total) || S07_ITEMS.length;
+    S07_BYROLE = d.byRole || {};
+    const pages = Math.max(1, Math.ceil(S07_TOTAL / S07_PAGE_SIZE));
+    s07Page = Math.min(Math.max(1, page), pages);
+    renderAccounts(el, res[1] || {});
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · /api/admin/accounts';
+  } catch (e) {
+    if (seq !== s07Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + errText(e));
+    s07Fail(el);
+  }
+}
+
+function s07Loading(el) {
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) kpi.innerHTML = '<div class="cell"><span class="k"><span class="ph-load">加载中…</span></span><span class="v"><span class="ph-load">—</span></span></div>';
+  ['ac-head', 'role-head'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="ph-load">加载中…</span>';
+  });
+  const rows = $('[data-ov-rows="accounts"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  const roles = $('[data-ov-rows="roles"]', el);
+  if (roles) roles.innerHTML = emptyRow('加载中…');
+  paint(el, 'ac-page', '加载中…', true);
+  showErr($('#s07-err', el), '');
+}
+
+function s07Fail(el) {
+  const head = $('[data-ov="ac-head"]', el);
+  if (head) head.innerHTML = '<span class="tag red">加载失败</span>';
+  const rows = $('[data-ov-rows="accounts"]', el);
+  if (rows) rows.innerHTML = failRows('账号列表加载失败');
+  const roles = $('[data-ov-rows="roles"]', el);
+  if (roles) roles.innerHTML = failRows('角色分布加载失败');
+  paint(el, 'ac-page', '—');
+}
+
+function renderAccounts(el, labels) {
+  const items = S07_ITEMS;
+  const total = S07_TOTAL;
+
+  // 按状态分组统计：不把 67 条一律当「待审核」
+  const byStatus = {};
+  items.forEach(function (a) { byStatus[a.status] = (byStatus[a.status] || 0) + 1; });
+  const pending = byStatus.PENDING || 0;
+
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) {
+    let html = '<div class="cell"><span class="k">账号总数</span><span class="v"><span class="num">' + total + '</span></span></div>';
+    // 固定顺序在前，实际出现的其他状态追加在后（未知状态也显示，不会被漏掉）
+    const fixed = ['APPROVED', 'PENDING', 'REJECTED', 'DISABLED', 'SUSPENDED'];
+    const keys = fixed.filter(function (k) { return ['APPROVED', 'PENDING', 'REJECTED', 'SUSPENDED'].indexOf(k) >= 0 || byStatus[k] !== undefined; })
+      .concat(Object.keys(byStatus).filter(function (k) { return fixed.indexOf(k) < 0; }));
+    keys.forEach(function (st) {
+      const n = byStatus[st] || 0;
+      const cls = st === 'APPROVED' ? ' num-ok' : (st === 'PENDING' && n > 0 ? ' num-warn' : '');
+      html += '<div class="cell"><span class="k">' + esc(acctState(st)) + '</span>'
+        + '<span class="v"><span class="num' + cls + '">' + n + '</span></span></div>';
+    });
+    kpi.innerHTML = html;
+  }
+
+  const head = $('[data-ov="ac-head"]', el);
+  if (head) head.innerHTML = '<span class="tag blue">' + total + ' 个</span>';
+
+  const rows = $('[data-ov-rows="accounts"]', el);
+  if (rows) {
+    const slice = items.slice((s07Page - 1) * S07_PAGE_SIZE, s07Page * S07_PAGE_SIZE);
+    rows.innerHTML = slice.length
+      ? slice.map(function (a) {
+        const src = a.source === 'users' ? '自助' : (a.source === 'pool' ? '池账号' : (a.source || ''));
+        return '<div class="sk-row"><span class="rk" title="' + esc(a.username || '') + '">' + esc(a.name || a.username || a.id || '—') + '</span>'
+          + '<span class="rv">' + esc(a.roleLabel || labels[a.role] || a.role || '—')
+          + ' · ' + esc(acctState(a.status)) + (src ? ' · ' + esc(src) : '') + '</span></div>';
+      }).join('')
+      : emptyRow('暂无账号');
+  }
+
+  // 按角色分布（来自接口 byRole，不改写数字）
+  const rh = $('[data-ov="role-head"]', el);
+  const roleKeys = Object.keys(S07_BYROLE);
+  if (rh) rh.innerHTML = '<span class="tag line">' + roleKeys.length + ' 类角色</span>';
+  const rrows = $('[data-ov-rows="roles"]', el);
+  if (rrows) {
+    rrows.innerHTML = roleKeys.length
+      ? roleKeys.map(function (k) {
+        return '<div class="sk-row"><span class="rk">' + esc(labels[k] || k) + '</span>'
+          + '<span class="rv">' + Number(S07_BYROLE[k]) + ' 个</span></div>';
+      }).join('')
+      : emptyRow('暂无角色分布');
+  }
+
+  const pages = Math.max(1, Math.ceil(total / S07_PAGE_SIZE));
+  paint(el, 'ac-page', '第 ' + s07Page + ' / ' + pages + ' 页 · 共 ' + total + ' 个');
+  const prev = $('#s07-prev', el);
+  const next = $('#s07-next', el);
+  if (prev) prev.disabled = s07Page <= 1;
+  if (next) next.disabled = s07Page >= pages;
+
+  // 只有存在待审核账号才给审核按钮；否则隐藏并说明，避免「点了没反应」
+  const reject = $('#s07-reject', el);
+  const approve = $('#s07-approve', el);
+  if (reject) reject.hidden = pending === 0;
+  if (approve) approve.hidden = pending === 0;
+  const note = $('[data-ov="ac-note"]', el);
+  if (note) {
+    note.innerHTML = pending === 0
+      ? '当前 <b>0 个待审核账号</b>（' + total + ' 个：已通过 ' + (byStatus.APPROVED || 0) + '，其他状态 ' + (total - (byStatus.APPROVED || 0)) + '），无审核操作可执行；「四项核验」亦无结构化字段'
+      : '当前 <b>' + pending + ' 个待审核账号</b>；「四项核验」无结构化字段，review 仅支持 v1 users';
+  }
+}
+
+// ============================================================
+// 屏 11 · 组内成员与业主自聘（/api/groups/{code}/members + /api/people/search）
+// ============================================================
+let s11Seq = 0;
+let s11Bound = false;
+
+function enterMembers(el) {
+  if (!el) return;
+  if (!s11Bound) {
+    s11Bound = true;
+    const r = $('#s11-reload', el);
+    if (r) r.addEventListener('click', function () { loadMembers(el); });
+  }
+  loadMembers(el);
+}
+
+async function loadMembers(el) {
+  const seq = ++s11Seq;
+  const errBox = $('#s11-err', el);
+  s11Loading(el);
+  try {
+    const ctx = await getCtx();
+    if (!ctx.code) throw new Error('当前账号没有可见项目组');
+    const res = await Promise.all([
+      api('/api/groups/' + encodeURIComponent(ctx.code) + '/members'),
+      api('/api/people/search', { query: { projectId: ctx.code } }),
+      roleLabels(),
+    ]);
+    if (seq !== s11Seq) return;
+    renderMembers(el, ctx, res[0] || {}, res[1] || {}, res[2] || {});
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + ctx.code;
+  } catch (e) {
+    if (seq !== s11Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    s11Fail(el);
+  }
+}
+
+function s11Loading(el) {
+  ['k-members', 'k-candidates', 'k-group'].forEach(function (k) { paint(el, k, '加载中…', true); });
+  ['mb-head', 'cd-head'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="ph-load">加载中…</span>';
+  });
+  const m = $('[data-ov-rows="members"]', el);
+  if (m) m.innerHTML = emptyRow('加载中…');
+  const c = $('[data-ov-rows="candidates"]', el);
+  if (c) c.innerHTML = emptyRow('加载中…');
+  showErr($('#s11-err', el), '');
+}
+
+function s11Fail(el) {
+  ['k-members', 'k-candidates', 'k-group'].forEach(function (k) { paint(el, k, '失败'); });
+  const m = $('[data-ov-rows="members"]', el);
+  if (m) m.innerHTML = failRows('成员加载失败');
+  const c = $('[data-ov-rows="candidates"]', el);
+  if (c) c.innerHTML = failRows('候选人加载失败');
+}
+
+function renderMembers(el, ctx, mb, cd, labels) {
+  const members = Array.isArray(mb.items) ? mb.items : [];
+  const cands = Array.isArray(cd.items) ? cd.items : [];
+
+  paint(el, 'k-members', String(Number(mb.total) || members.length));
+  paint(el, 'k-candidates', String(Number(cd.total) || cands.length));
+  paint(el, 'k-group', ctx.code || '—');
+
+  const mh = $('[data-ov="mb-head"]', el);
+  if (mh) mh.innerHTML = '<span class="tag blue">' + (Number(mb.total) || members.length) + ' 人</span>';
+  const mrows = $('[data-ov-rows="members"]', el);
+  if (mrows) {
+    mrows.innerHTML = members.length
+      ? members.map(function (m) {
+        const rl = m.roleLabel || labels[m.role] || m.role || '—';
+        const gr = m.groupRole ? ' · ' + m.groupRole : '';
+        return '<div class="sk-row"><span class="rk">' + esc(m.name || m.userId || '—') + '</span>'
+          + '<span class="rv">' + esc(rl) + esc(gr) + '</span></div>';
+      }).join('')
+      : emptyRow('暂无成员');
+  }
+
+  const ch = $('[data-ov="cd-head"]', el);
+  if (ch) ch.innerHTML = '<span class="tag ' + (cands.length ? 'blue' : 'line') + '">' + cands.length + ' 位</span>';
+  const crows = $('[data-ov-rows="candidates"]', el);
+  if (crows) {
+    crows.innerHTML = cands.length
+      ? cands.slice(0, 6).map(function (c) {
+        const rl = c.roleLabel || labels[c.role] || c.role || '—';
+        return '<div class="sk-row"><span class="rk">' + esc(c.name || c.userId || '—') + '</span>'
+          + '<span class="rv">' + esc(rl) + '</span></div>';
+      }).join('')
+      : emptyRow('暂无候选人（候选集 = 本组指定成员 − 自己）');
+  }
+}
+
+// ============================================================
+// 屏 27 · 平台治理 · 审计与安全（GET /api/admin/audit，最新在前）
+// ============================================================
+const SENSITIVE_ACTIONS = ['DM_READ', 'ARCHIVE_VIEW', 'ARCHIVE_DOWNLOAD', 'CONTRACT_UNLOCK', 'SHARE_VIEW'];
+
+let s27Seq = 0;
+let s27Bound = false;
+
+function enterAudit(el) {
+  if (!el) return;
+  if (!s27Bound) {
+    s27Bound = true;
+    const r = $('#s27-reload', el);
+    if (r) r.addEventListener('click', function () { loadAudit(el); });
+  }
+  loadAudit(el);
+}
+
+async function loadAudit(el) {
+  const seq = ++s27Seq;
+  const errBox = $('#s27-err', el);
+  s27Loading(el);
+  try {
+    const d = await api('/api/admin/audit');
+    if (seq !== s27Seq) return;
+    renderAudit(el, d || {});
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · /api/admin/audit';
+  } catch (e) {
+    if (seq !== s27Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + errText(e));
+    s27Fail(el);
+  }
+}
+
+function s27Loading(el) {
+  ['k-total', 'k-sensitive', 'k-login'].forEach(function (k) { paint(el, k, '加载中…', true); });
+  const head = $('[data-ov="au-head"]', el);
+  if (head) head.innerHTML = '<span class="ph-load">加载中…</span>';
+  const rows = $('[data-ov-rows="audit"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  showErr($('#s27-err', el), '');
+}
+
+function s27Fail(el) {
+  ['k-total', 'k-sensitive', 'k-login'].forEach(function (k) { paint(el, k, '失败'); });
+  const head = $('[data-ov="au-head"]', el);
+  if (head) head.innerHTML = '<span class="tag red">加载失败</span>';
+  const rows = $('[data-ov-rows="audit"]', el);
+  if (rows) rows.innerHTML = failRows('审计流水加载失败');
+}
+
+function renderAudit(el, d) {
+  const raw = Array.isArray(d.items) ? d.items.slice() : [];
+  // 后端已 slice(-100).reverse()；这里再按 createdAt 倒序兜底，保证「最新在前」不随实现变化
+  raw.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+
+  const total = Number(d.total) || raw.length;
+  const sensitive = raw.filter(function (x) { return SENSITIVE_ACTIONS.indexOf(String(x.action)) >= 0; }).length;
+  const logins = raw.filter(function (x) { return String(x.action) === 'LOGIN'; }).length;
+
+  paint(el, 'k-total', String(total));
+  paint(el, 'k-sensitive', String(sensitive));
+  paint(el, 'k-login', String(logins));
+
+  const head = $('[data-ov="au-head"]', el);
+  if (head) head.innerHTML = '<span class="tag blue">' + raw.length + ' / ' + total + ' 条</span>';
+
+  const rows = $('[data-ov-rows="audit"]', el);
+  if (!rows) return;
+  if (!raw.length) { rows.innerHTML = emptyRow('暂无审计记录'); return; }
+  rows.innerHTML = raw.slice(0, 10).map(function (x) {
+    const act = String(x.action || '—');
+    const who = String(x.principalId || '—');
+    const det = String(x.detail || '');
+    const tip = [x.principalId, x.role, x.target, det].filter(Boolean).join(' | ');
+    // 两行式：第一行「动作 · 操作者 + 时间」，第二行详情（超出省略）；操作者是核心信息，不塞进 title
+    return '<div class="sk-row"><span class="grow">'
+      + '<span class="au-l1">' + esc(act) + ' <em>· ' + esc(who) + '</em></span>'
+      + '<span class="au-l2" title="' + esc(tip) + '">' + esc(det || '—') + '</span>'
+      + '</span><span class="rv">' + esc(fmtTime(x.createdAt)) + '</span></div>';
+  }).join('') + (raw.length > 10
+    ? '<div class="sk-row"><span class="rk"><span class="ph-load">共 ' + total + ' 条，显示最新 ' + 10 + ' 条</span></span><span class="rv">—</span></div>'
+    : '');
 }
 
 // ============================================================

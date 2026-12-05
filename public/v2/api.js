@@ -109,7 +109,12 @@ export async function api(path, opts) {
 
   if (!res.ok || json.ok === false) {
     const err = new ApiError(json.message || '请求失败', json.errCode, res.status);
-    if (res.status === 401 && path !== LOGIN_PATH) {
+    // 只有「带令牌的请求」被判 401 才说明会话失效，才清 token 并回登录屏。
+    // 刻意排除两类：
+    //   1) 登录接口自身 401（密码错），要留给表单展示文案；
+    //   2) auth:false 的匿名请求（如 /api/meta）——它本来就没带令牌，401 不能当作掉线，
+    //      否则一个公开接口的权限配置变动就会把用户踢下线。
+    if (res.status === 401 && path !== LOGIN_PATH && o.auth !== false && getToken()) {
       clearToken();
       goLogin();
     }

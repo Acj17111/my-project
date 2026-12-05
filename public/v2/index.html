@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 8 屏 —— 屏 01（登录）、屏 16（业主工作台）、屏 46（权限矩阵）、屏 04（项目组总览）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>40 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 12 屏 —— 屏 01（登录）、屏 03（我的）、屏 04（项目组总览）、屏 07（账号准入）、屏 11（成员自聘）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>36 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -177,38 +177,50 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/auth/me</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">我的 · 账号与权限</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
       <div class="sbody">
+        <!-- 数据：GET /api/auth/me（当前用户 role/roleLabel/groupIds/archiveTypes）+ GET /api/notifications（0 条 → 空态）
+             合约类无端点（contracts 空集合），因此只显示项目组，不伪造「管理合同/平台租约」。 -->
         <div class="card">
-          <div class="card-head"><span class="h4">账号与实名</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">实名认证状态</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">会话令牌有效期</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">敏感留痕开关</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="row" style="gap:11px">
+            <span class="sk-avatar" data-ov="me-avatar">—</span>
+            <span class="grow">
+              <span class="h3 ell" data-ov="me-name">加载中…</span>
+              <span class="tiny ell" data-ov="me-sub">—</span>
+            </span>
+            <span class="tag blue" data-ov="me-role">—</span>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">我的项目与合约</span><span class="ph">待接入</span></div>
+          <div class="card-head"><span class="h4">账号与权限</span><span class="rv" data-ov="me-head"><span class="ph-load">加载中…</span></span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">项目组</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">管理合同</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">平台租约</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">账号 / 状态</span><span class="rv" data-ov="me-account"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">所属项目组</span><span class="rv" data-ov="me-groups"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">档案可见类型</span><span class="rv" data-ov="me-archives"><span class="ph-load">加载中…</span></span></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">我的审计记录</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">最近操作流水</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">敏感读取流水</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">通知</span><span class="rv" data-ov="ntf-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="notifications">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
+        <div class="card">
+          <div class="card-head"><span class="h4">我的项目与合约</span><span class="rv" data-ov="ct-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="contracts">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
+          </div>
+        </div>
+        <div class="sk-err" id="s03-err" role="alert" hidden></div>
+        <div class="note"><span class="grow">「我的审计记录」无个人级端点（/api/admin/audit 仅管理员），本屏不展示该项</span></div>
         <div class="actions">
-          <button type="button" class="btn plain" data-stub="1">退出登录</button>
+          <button type="button" class="btn plain" id="s03-logout">退出登录</button>
+          <button type="button" class="btn soft" id="s03-reload">刷新</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -367,32 +379,40 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/admin/accounts</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">角色准入审核</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
       <div class="sbody">
+        <!-- 数据：GET /api/admin/accounts?page&size（67 条，含 pool 账号；不是 /api/admin/users 的 6 条）
+             角色名取 roleLabel，不硬编码；分页按返回的 total/page/size 计算页数。 -->
+        <div class="sk-kpi auto" data-ov-rows="kpi">
+          <div class="cell"><span class="k"><span class="ph-load">加载中…</span></span><span class="v"><span class="ph-load">—</span></span></div>
+        </div>
         <div class="card">
-          <div class="card-head"><span class="h4">资质材料在线预览</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">营业执照</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">经营许可证</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">账号列表</span><span class="rv" data-ov="ac-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="accounts">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
+          </div>
+          <div class="row sb" style="margin-top:10px">
+            <button type="button" class="btn xs ghost" id="s07-prev">上一页</button>
+            <span class="tiny" data-ov="ac-page">—</span>
+            <button type="button" class="btn xs ghost" id="s07-next">下一页</button>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">四项核验</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">实名一致性</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">证照有效期</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">经营范围</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">手机号一致性</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">按角色分布</span><span class="rv" data-ov="role-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="roles">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
+        <div class="note"><span class="grow" data-ov="ac-note">「四项核验」无结构化字段：pool 账号走不了 review（POST /api/admin/users/{id}/review 仅覆盖 v1 users）</span></div>
+        <div class="sk-err" id="s07-err" role="alert" hidden></div>
         <div class="actions">
-          <button type="button" class="btn ghost" data-stub="1">驳回</button>
-          <button type="button" class="btn" data-stub="1">通过并发放 12h 令牌</button>
+          <button type="button" class="btn ghost" id="s07-reject" data-stub="1" hidden>驳回</button>
+          <button type="button" class="btn" id="s07-approve" data-stub="1" hidden>通过并发放 12h 令牌</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -554,39 +574,36 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/groups/{code}/members</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">组内成员与业主自聘</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
       <div class="sbody">
+        <!-- 数据：GET /api/groups/{code}/members（当前 7 条，迁移后自动变 10，不硬编码）
+             + GET /api/people/search?projectId={code}（候选集=本组指定成员−自己，必须带 projectId） -->
         <div class="sk-kpi c3">
-          <div class="cell"><span class="k">席位编制</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">在岗</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">待自聘</span><span class="v"><span class="ph">待接入</span></span></div>
+          <div class="cell"><span class="k">在编成员</span><span class="v" data-ov="k-members"><span class="ph-load">—</span></span></div>
+          <div class="cell"><span class="k">可聘候选人</span><span class="v" data-ov="k-candidates"><span class="ph-load">—</span></span></div>
+          <div class="cell"><span class="k">当前项目组</span><span class="v" data-ov="k-group"><span class="ph-load">—</span></span></div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">业主自聘 · 平台推荐候选人</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">候选人 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">候选人 2</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">候选人 3</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">组内成员</span><span class="rv" data-ov="mb-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="members">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">自聘协商</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">协商价</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">到岗确认</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">业主自聘 · 推荐候选人</span><span class="rv" data-ov="cd-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="candidates">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">供应商 / 劳务到岗明细</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">供应商席（25）</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">劳务席（25）</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+        <div class="sk-err" id="s11-err" role="alert" hidden></div>
+        <div class="note"><span class="grow">自聘 / 议价 / 到岗确认无写端点（members 只读），本月不提供操作入口，避免做出点了没反应的按钮</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s11-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -1327,37 +1344,31 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/admin/audit</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">平台治理 · 审计与安全</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
       <div class="sbody">
-        <div class="sk-kpi c3">
-          <div class="cell"><span class="k">敏感读取</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">自动打码</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">按次解锁</span><span class="v"><span class="ph">待接入</span></span></div>
+        <!-- 数据：GET /api/admin/audit → { items: audit.slice(-100).reverse(), total }
+             后端已倒序（最新在前），前端不再二次排序；移动端宽度放不下四列，用「动作·详情 + 时间」两列，
+             操作者/角色放在行 title 里。 -->
+        <div class="sk-kpi c3" data-ov-rows="kpi">
+          <div class="cell"><span class="k">审计总数</span><span class="v" data-ov="k-total"><span class="ph-load">—</span></span></div>
+          <div class="cell"><span class="k">敏感读取</span><span class="v" data-ov="k-sensitive"><span class="ph-load">—</span></span></div>
+          <div class="cell"><span class="k">登录事件</span><span class="v" data-ov="k-login"><span class="ph-load">—</span></span></div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">审计写开关</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">审计可用状态</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">fail-closed 状态</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">审计流水（最新在前）</span><span class="rv" data-ov="au-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="audit">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">字段裁剪</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">裁剪生效状态</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">审计流水</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">最近审计条目</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">备份状态</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+        <div class="sk-err" id="s27-err" role="alert" hidden></div>
+        <div class="note"><span class="grow">审计写开关只有 <b>POST</b> /api/admin/audit-toggle，无 GET 查询端点；字段裁剪由服务端强制，无状态查询接口 —— 两项均不展示状态，避免编造</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s27-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
