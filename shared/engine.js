@@ -679,6 +679,12 @@ export class OpsEngine {  /**
       activatedAt: r.activatedAt || null,
       submittedAt: r.submittedAt || null,
       reviewStatus: r.reviewStatus || null,
+      // 是否存在待用验证码 —— 只给布尔，不给码本身。保密约定的边界正在这里：
+      // 前端需要知道「这一步能不能做」，但绝不需要知道码是什么。
+      // 缺这个字段的话，「平台管理员刚建好组、等着 PMA 输码」和
+      // 「seed 里的老 DRAFT 组（从来没分配过码）」在接口上长得一模一样，
+      // 后者的用户会对着输入框输任何码都失败，却看不出原因。
+      hasPendingCode: !!(r.code && !r.codeUsedAt),
     };
   }
 

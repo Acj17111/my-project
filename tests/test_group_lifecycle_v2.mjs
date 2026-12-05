@@ -318,7 +318,7 @@ test('提交立项 / 未激活 409、字段缺失 400、成功写 PENDING 并同
   assert.equal(r.body.errCode, 'REGISTRATION_ALREADY_SUBMITTED');
 });
 
-test('保密 / GET /groups 的 registration 只有三个字段，且整个响应里找不到验证码', () => {
+test('保密 / GET /groups 的 registration 只回 4 个字段（含 hasPendingCode 布尔），且整个响应里找不到验证码', () => {
   const engine = makeEngine();
   const admin = mint(engine, 'admin');
   const pma = mint(engine, 'pma001');
@@ -330,7 +330,11 @@ test('保密 / GET /groups 的 registration 只有三个字段，且整个响应
   // ADMIN 视角（信息最全的角色）
   const asAdmin = GET(engine, '/api/groups', admin.token, { projectId: gc });
   const item = asAdmin.body.data.items[0];
-  assert.deepEqual(Object.keys(item.registration).sort(), ['activatedAt', 'reviewStatus', 'submittedAt']);
+  // hasPendingCode 是布尔「有没有待用码」，不含码本身 —— 前端靠它区分
+  // 「已建组待激活」与「seed 老 DRAFT 组（从未分配过码）」，后者输任何码都会失败
+  assert.deepEqual(Object.keys(item.registration).sort(),
+    ['activatedAt', 'hasPendingCode', 'reviewStatus', 'submittedAt']);
+  assert.equal(item.registration.hasPendingCode, true, '刚建好的组应存在待用验证码');
   // 逐字段检查：响应里**每一个** registration 对象都不得含 code / codeExpiresAt
   //（注意组记录本身有顶层 `code` = 组编号 PG-031，那是正常的，不能误判成激活码）
   for (const reg of collectRegistrations(asAdmin.body)) {
@@ -342,7 +346,8 @@ test('保密 / GET /groups 的 registration 只有三个字段，且整个响应
   // 组本人视角
   const asPma = GET(engine, '/api/groups', pma.token, { projectId: gc });
   assert.equal(includesDeep(asPma.body, code), false);
-  assert.deepEqual(Object.keys(asPma.body.data.items[0].registration).sort(), ['activatedAt', 'reviewStatus', 'submittedAt']);
+  assert.deepEqual(Object.keys(asPma.body.data.items[0].registration).sort(),
+    ['activatedAt', 'hasPendingCode', 'reviewStatus', 'submittedAt']);
 
   // 审计里也不能有验证码
   const audited = JSON.stringify(engine.d.audit.filter((a) => a.action === 'GROUP_CREATED').map((a) => a.detail));
