@@ -1823,6 +1823,146 @@ export class OpsEngine {  /**
       return ctx.ok({ items, total: items.length });
     }
 
+    // POST /api/v2/budget/books/{bookId}/approve —— 四步审批流转
+    // 契约见 docs/预算书审批流转_契约裁决_20261205_v1.md（本文件逐条实现，编号对应其 §一~§八）
+    //
+    // 要点：
+    //  §一 step 白名单严格三值，`ai` 步必须 400 —— ai 步在创建时自动填，允许改签会让审批链第一环失去可信度
+    //  §二 角色 + 席位双重校验（dm.xxxId === 本人），ADMIN 豁免；席位级 = 跨组隔离
+    //  §三 顺序链式校验（design←ai / manager←design / owner←manager），不是「前序任一步」
+    //  §四 幂等：已签则 changed:false，且**不覆盖原签字人**（approval[x].by 语义是「谁签的」）
+    //  §5① design 签完 DRAFT → PENDING
+    //  §5② owner 签时若窗口已有 CONFIRMED/LOCKED 版本 → 409 WINDOW_LOCKED（不变式保护；SUPERSEDED 留待办）
+    //  §5③ 四步齐 → book/window CONFIRMED + flowStates 只写 percent/updatedAt
+    let bwApprove = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/approve$/);
+    if (method === 'POST' && bwApprove) {
+      const bookId = bwApprove[1];
+      const books = Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [];
+      const book = books.find((b) => b && String(b.id) === bookId);
+      if (!book) return ctx.fail(404, 'BOOK_NOT_FOUND', '预算书不存在');
+
+      const groupCode = String(book.groupCode);
+      // §六：停组拦截放在最前（与定档/出稿同口径，ADMIN 同样拦）
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口');
+      }
+
+      // §一：step 白名单。ai 步不可通过本端点补签/改签。
+      const step = body && body.step != null ? String(body.step).trim() : '';
+      const STEP_ROLE = { design: 'DESIGN', manager: 'PROJECT_ADMIN', owner: 'OWNER' };
+      const STEP_SEAT = { design: 'designId', manager: 'projectAdminId', owner: 'ownerId' };
+      const STEP_LABEL = { design: '设计复核', manager: '项管审核', owner: '业主确认' };
+      const STEP_ORDER = ['design', 'manager', 'owner'];
+      if (!STEP_ORDER.includes(step)) {
+        const hint = step === 'ai' ? '（ai 步在创建预算书时自动记录，不可补签或改签）' : '';
+        return ctx.fail(400, 'INVALID_STEP', `step 非法${hint}，可选值：${STEP_ORDER.join(' / ')}`);
+      }
+
+      // 终态不可再签（先于幂等分支：CONFIRMED 的书每个 at 都非空，若先走幂等会返回 changed:false 而非 409）
+      if (book.status === 'LOCKED') return ctx.fail(409, 'BOOK_LOCKED', '预算书已锁定，不可再签');
+      if (book.status === 'CONFIRMED') return ctx.fail(409, 'BOOK_CONFIRMED', '预算书已确认，不可再签；如需修改请新建版本');
+
+      // §二：角色 + 席位双重校验（席位级 = 跨组隔离），ADMIN 豁免
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      const isSeated = !!dm && String(dm[STEP_SEAT[step]]) === String(ctx.p.userId);
+      const isRoleOk = ctx.p.role === STEP_ROLE[step];
+      if (!isAdmin && !(isRoleOk && isSeated)) {
+        return ctx.fail(403, 'APPROVAL_STEP_FORBIDDEN', `「${STEP_LABEL[step]}」须由本组${ROLE_LABELS[STEP_ROLE[step]]}签署`);
+      }
+
+      const approval = book.approval && typeof book.approval === 'object' ? book.approval : {};
+      // 必须每次现读 book.approval：下面会用整体替换的方式写入新签字，
+      // 若闭包捕获上面的 approval 常量，拿到的就是替换前的旧对象，nextStep 会倒退一步。
+      const nextStepOf = () => STEP_ORDER.find(
+        (k) => !(book.approval && book.approval[k] && book.approval[k].at),
+      ) || null;
+
+      // §四 幂等：该步已签 → changed:false，不写审计、不刷 updatedAt、不覆盖原签字人
+      if (approval[step] && approval[step].at) {
+        return ctx.ok({
+          book, window: null, step,
+          changed: false,
+          status: book.status,
+          nextStep: nextStepOf(),
+        });
+      }
+
+      // §三 顺序：链式校验。报错指向「当前真正的待签步骤」，而不是直接前驱 ——
+      // 否则新书上来就点 owner，会提示「请先完成项管审核」，可项管此时也签不了（design 还没签），
+      // 前端高亮的按钮会指向一个仍然不可用的步骤。
+      const pending = nextStepOf();
+      if (pending && pending !== step) {
+        return ctx.fail(409, 'APPROVAL_OUT_OF_ORDER', `请先完成「${STEP_LABEL[pending]}」（${pending}），再进行「${STEP_LABEL[step]}」`);
+      }
+
+      // §5② owner 步：窗口已有 CONFIRMED/LOCKED 版本 → 显式拒绝（保护「最多一个 CONFIRMED」不变式）
+      if (step === 'owner') {
+        const conflicting = books.find((b) => b
+          && String(b.id) !== String(book.id)
+          && String(b.groupCode) === groupCode
+          && String(b.windowType) === String(book.windowType)
+          && (b.status === 'CONFIRMED' || b.status === 'LOCKED'));
+        if (conflicting) {
+          return ctx.fail(409, 'WINDOW_LOCKED',
+            `该窗口已有确认版本（${conflicting.bookNo}），重议需先解锁；SUPERSEDED 状态待实施`);
+        }
+      }
+
+      const at = this.now();
+      const statusBefore = book.status;
+      book.approval = { ...approval, [step]: { by: ctx.p.userId, at } };
+
+      let win = null;
+      if (step === 'design') {
+        // §5① 设计开始复核 = 进入审批中
+        book.status = 'PENDING';
+      } else if (step === 'owner') {
+        // §5③ 四步齐：连带写入范围严格按裁决执行
+        book.status = 'CONFIRMED';
+        book.confirmedAt = at;
+        const winRow = (Array.isArray(this.d.budgetWindows) ? this.d.budgetWindows : [])
+          .find((x) => x && String(x.id) === String(book.currentBookId || ''));
+        const target = winRow || (Array.isArray(this.d.budgetWindows) ? this.d.budgetWindows : [])
+          .find((x) => x && String(x.groupCode) === groupCode && String(x.windowType) === String(book.windowType));
+        if (target) {
+          target.status = 'CONFIRMED';
+          target.updatedAt = at;
+          win = { ...target };
+        }
+        // §2.5 只写 percent + updatedAt，绝不碰 currentStage / nextStage / currentOrder
+        const flowRow = (Array.isArray(this.d.flowStates) ? this.d.flowStates : [])
+          .find((x) => x && String(x.projectId) === groupCode);
+        if (flowRow) {
+          flowRow.percent = 80;   // CONFIRMED → 80
+          flowRow.updatedAt = at;
+        }
+      }
+
+      this.audit('BUDGET_BOOK_APPROVED', ctx.p, book.id, JSON.stringify({
+        bookId: book.id, groupCode, windowType: book.windowType, step, version: book.version,
+        statusBefore, statusAfter: book.status, byAdmin: isAdmin,
+      }));
+      // §5③ 终态单独一条审计，便于按动作筛
+      if (step === 'owner') {
+        this.audit('BUDGET_BOOK_CONFIRMED', ctx.p, book.id, JSON.stringify({
+          bookId: book.id, groupCode, windowType: book.windowType, version: book.version,
+          amountTotal: book.amountTotal, byAdmin: isAdmin,
+        }));
+      }
+      this.flush();
+
+      return ctx.ok({
+        book,
+        window: step === 'owner' ? win : null,   // §七：只有终态才返回窗口对象
+        step,
+        changed: true,
+        status: book.status,
+        nextStep: nextStepOf(),
+      });
+    }
+
     // X-03 ②③：L2 叠加 + 全部 L1 端点统一置于 RESOURCES 通用 CRUD 循环之前匹配并 return
     const v2 = this.routeV2(ctx);
     if (v2) return v2;
