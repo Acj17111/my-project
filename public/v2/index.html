@@ -1598,32 +1598,55 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 预算书</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">工程预算书（二稿）确认</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+            <div class="sbody scroll">
+        <!-- 数据：GET /api/v2/budget/books?projectId={组}&windowType={窗口} + POST /api/v2/budget/books/{id}/approve {step}
+             四段金额之和必须等于 amountTotal，不等则显式报错（数据完整性，不静默）。
+             审批流按 ai→design→manager→owner 固定顺序渲染（不按数据键顺序）；签署按钮由 nextStep 驱动。 -->
+        <div class="card pad12"><div class="row wrap" data-ov-rows="win-tabs">
+          <span class="tag line"><span class="ph-load">加载中…</span></span>
+        </div></div>
         <div class="card">
-          <div class="card-head"><span class="h4">预算书</span><span class="ph">待接入</span></div>
+          <div class="card-head"><span class="h4">预算书</span><span class="rv" data-ov="bk-head"><span class="ph-load">加载中…</span></span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">预算书编号</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">版本号</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">预算书编号</span><span class="rv" data-ov="bk-no"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">版本</span><span class="rv" data-ov="bk-ver"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">金额</span><span class="rv" data-ov="bk-amount"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">面积 / 档位</span><span class="rv" data-ov="bk-area"><span class="ph-load">加载中…</span></span></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">审批流</span><span class="ph">待接入</span></div>
+          <div class="card-head"><span class="h4">金额构成</span><span class="rv" data-ov="seg-head"><span class="ph-load">加载中…</span></span></div>
           <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">AI 出具</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">设计复核</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">项管审核</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">业主确认</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">基础</span><span class="rv" data-ov="seg-basic"><span class="ph-load">—</span></span></div>
+            <div class="sk-row"><span class="rk">主材</span><span class="rv" data-ov="seg-material"><span class="ph-load">—</span></span></div>
+            <div class="sk-row"><span class="rk">施工</span><span class="rv" data-ov="seg-labor"><span class="ph-load">—</span></span></div>
+            <div class="sk-row"><span class="rk">其他</span><span class="rv" data-ov="seg-other"><span class="ph-load">—</span></span></div>
           </div>
         </div>
-        <div class="note"><span class="grow">确认后锁定版本并拆分为材料 / 劳务 / 辅材清单</span></div>
+        <div class="sk-err" id="s32-seg-err" role="alert" hidden></div>
+        <div class="card">
+          <div class="card-head"><span class="h4">审批流</span><span class="rv" data-ov="ap-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="approval">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="h4">版本历史</span><span class="rv" data-ov="ver-head"><span class="ph-load">加载中…</span></span></div>
+          <div class="sk-rows" data-ov-rows="versions">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
+          </div>
+        </div>
+        <div class="sk-err" id="s32-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s32-hint">确认后锁定版本并拆分为材料 / 劳务 / 辅材清单</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">确认并锁定</button>
+          <button type="button" class="btn" id="s32-sign" hidden>签署</button>
+          <button type="button" class="btn ghost disabled" id="s32-lock" disabled>锁定并归档（接口待接入）</button>
         </div>
       </div>
       <i class="homebar"></i>

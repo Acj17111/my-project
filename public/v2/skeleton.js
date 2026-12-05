@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['03', '04', '07', '11', '16', '17', '23', '24', '27', '28', '29', '46'];
+const AUTH_SCREENS = ['03', '04', '07', '11', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -97,6 +97,7 @@ function enter(no, el) {
   else if (no === '27') enterAudit(el);
   else if (no === '28') enterBudgetWindows(el);
   else if (no === '29') enterTiers(el);
+  else if (no === '32') enterBooks(el);
   else if (no === '46') enterMatrix(el);
 }
 
@@ -1998,6 +1999,302 @@ function renderArea(el) {
   const isCurrent = S29_WINDOW && String(S29_WINDOW.tierKey || '') === String(picked.key);
   paint(el, 'area-total', (picked.label || picked.key) + ' ' + fmtMoney2(picked.amountTargetAtBase) + basis + (s29Picked && !isCurrent ? ' · 预览未提交' : ''));
   updateTierAction(el);
+}
+
+// ============================================================
+// 屏 32 · 工程预算书确认（/api/v2/budget/books + approve）
+// ------------------------------------------------------------
+// 审批流固定顺序 ai → design → manager → owner（不按数据键顺序）。
+// 签署按钮由后端 nextStep 驱动，前端不推算；服务端才是真拒绝。
+// 四段金额之和必须等于 amountTotal，不等就显式报错（数据完整性）。
+// ============================================================
+const APPROVAL_STEPS = [
+  { key: 'design', label: '设计复核', role: 'DESIGN', btn: '设计复核通过' },
+  { key: 'manager', label: '项管审核', role: 'PROJECT_ADMIN', btn: '项管审核通过' },
+  { key: 'owner', label: '业主确认', role: 'OWNER', btn: '业主确认并锁定' },
+];
+const APPROVAL_HEAD = { key: 'ai', label: 'AI 出具', role: 'AI_BUDGET' };   // 首步由 AI 自动出具，不签
+
+let s32Seq = 0;
+let s32Bound = false;
+let S32_WIN = 'eng_budget';
+let S32_WINS = [];
+let S32_BOOKS = [];
+let S32_MEMBERS = [];
+let S32_CTX = null;
+
+function enterBooks(el) {
+  if (!el) return;
+  if (!s32Bound) {
+    s32Bound = true;
+    const tabs = $('[data-ov-rows="win-tabs"]', el);
+    if (tabs) {
+      tabs.addEventListener('click', function (e) {
+        const t = e.target.closest ? e.target.closest('[data-win]') : null;
+        if (!t) return;
+        const w = t.getAttribute('data-win');
+        if (!w || w === S32_WIN) return;
+        S32_WIN = w;
+        loadBooks(el);   // 换窗口重新拉该窗口的预算书
+      });
+    }
+    const sign = $('#s32-sign', el);
+    if (sign) sign.addEventListener('click', function () { doApprove(el); });
+  }
+  loadBooks(el);
+}
+
+async function loadBooks(el) {
+  const seq = ++s32Seq;
+  const errBox = $('#s32-err', el);
+  s32Loading(el);
+  try {
+    const ctx = await getCtx();
+    if (!ctx.code) throw new Error('当前账号没有可见项目组');
+    S32_CTX = ctx;
+    const [winRes, memRes] = await Promise.all([
+      api('/api/v2/budget/windows', { query: { projectId: ctx.code } }),
+      api('/api/groups/' + encodeURIComponent(ctx.code) + '/members').catch(function () { return { items: [] }; }),
+    ]);
+    S32_WINS = (winRes && Array.isArray(winRes.items)) ? winRes.items : [];
+    S32_MEMBERS = (memRes && Array.isArray(memRes.items)) ? memRes.items : [];
+
+    // 默认窗口：优先 eng_budget（若可见），否则第一个可见窗口
+    const types = S32_WINS.map(function (w) { return w.windowType; });
+    if (types.indexOf(S32_WIN) < 0) S32_WIN = types[0] || 'eng_budget';
+
+    const bookRes = await api('/api/v2/budget/books', { query: { projectId: ctx.code, windowType: S32_WIN } });
+    if (seq !== s32Seq) return;
+    S32_BOOKS = (bookRes && Array.isArray(bookRes.items)) ? bookRes.items.slice() : [];
+    renderTabs(el);
+    renderBooks(el);
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + ctx.code + ' 预算书';
+  } catch (e) {
+    if (seq !== s32Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    s32Fail(el);
+  }
+}
+
+function s32Loading(el) {
+  ['bk-head', 'bk-no', 'bk-ver', 'bk-amount', 'bk-area', 'seg-head', 'seg-basic', 'seg-material', 'seg-labor', 'seg-other', 'ap-head', 'ver-head'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="ph-load">加载中…</span>';
+  });
+  ['approval', 'versions'].forEach(function (k) {
+    const c = $('[data-ov-rows="' + k + '"]', el);
+    if (c) c.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s32-err', el), '');
+  showErr($('#s32-seg-err', el), '');
+}
+
+function s32Fail(el) {
+  ['bk-head', 'ap-head', 'ver-head'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="tag red">加载失败</span>';
+  });
+  ['approval', 'versions'].forEach(function (k) {
+    const c = $('[data-ov-rows="' + k + '"]', el);
+    if (c) c.innerHTML = failRows('预算书加载失败');
+  });
+  const sign = $('#s32-sign', el);
+  if (sign) sign.hidden = true;
+}
+
+function memberName(userId) {
+  const hit = S32_MEMBERS.filter(function (m) { return String(m.userId) === String(userId); })[0];
+  if (hit && hit.name) return hit.name;
+  // 映射不到就退化成脱敏 userId（绝不显示完整 userId 原文）
+  const s = String(userId || '');
+  return s ? s.slice(0, 6) + '…' : '—';
+}
+
+function renderTabs(el) {
+  const box = $('[data-ov-rows="win-tabs"]', el);
+  if (!box) return;
+  if (!S32_WINS.length) { box.innerHTML = '<span class="tag line">无可见窗口</span>'; return; }
+  box.innerHTML = S32_WINS.map(function (w) {
+    const on = w.windowType === S32_WIN;
+    return '<span class="tag ' + (on ? 'blue' : 'line') + '" data-win="' + esc(w.windowType) + '">'
+      + esc(w.windowLabel || w.windowType) + '</span>';
+  }).join('');
+}
+
+function renderBooks(el) {
+  // 版本倒序：最新在上
+  const books = S32_BOOKS.slice().sort(function (a, b) { return (Number(b.version) || 0) - (Number(a.version) || 0); });
+  const win = S32_WINS.filter(function (w) { return w.windowType === S32_WIN; })[0] || null;
+
+  const bh = $('[data-ov="bk-head"]', el);
+  const apHead = $('[data-ov="ap-head"]', el);
+  const verHead = $('[data-ov="ver-head"]', el);
+  const sign = $('#s32-sign', el);
+  const hint = $('[data-ov="s32-hint"]', el);
+
+  // 未定档 / 无预算书：明确空态，不显示任何金额
+  if (!books.length) {
+    const notDecided = win && !win.exists;
+    if (bh) bh.innerHTML = '<span class="tag ' + (notDecided ? 'amber' : 'line') + '">' + (notDecided ? '未定档' : '无预算书') + '</span>';
+    ['bk-no', 'bk-ver', 'bk-amount', 'bk-area', 'seg-basic', 'seg-material', 'seg-labor', 'seg-other'].forEach(function (k) { paint(el, k, '—'); });
+    const segHead = $('[data-ov="seg-head"]', el);
+    if (segHead) segHead.innerHTML = '<span class="tag line">—</span>';
+    if (apHead) apHead.innerHTML = '<span class="tag line">—</span>';
+    if (verHead) verHead.innerHTML = '<span class="tag line">0 版</span>';
+    const ar = $('[data-ov-rows="approval"]', el);
+    if (ar) ar.innerHTML = emptyRow(notDecided ? '未定档，无预算书' : '暂无预算书');
+    const vr = $('[data-ov-rows="versions"]', el);
+    if (vr) vr.innerHTML = emptyRow(notDecided ? '该窗口尚未定档' : '暂无版本');
+    if (sign) sign.hidden = true;
+    if (hint) hint.textContent = notDecided
+      ? '该窗口尚未定档，定档后由 AI 预算员出具预算书'
+      : '该窗口暂无预算书';
+    showErr($('#s32-seg-err', el), '');
+    return;
+  }
+
+  const cur = books[0];
+  if (bh) bh.innerHTML = '<span class="tag ' + (cur.status === 'CONFIRMED' ? 'green' : 'amber') + '">' + esc(cur.statusLabel || cur.status || '—') + '</span>';
+  paint(el, 'bk-no', cur.bookNo || '—');
+  paint(el, 'bk-ver', 'v' + (cur.version === undefined ? '—' : cur.version));
+  paint(el, 'bk-amount', fmtMoney2(cur.amountTotal));
+  const tierLabel = (function () {
+    const m = { standard: '标准档', deluxe: '精致档', luxury: '奢华档' };
+    return m[cur.tierKey] || cur.tierKey || '—';
+  })();
+  paint(el, 'bk-area', (cur.area === null || cur.area === undefined ? '面积待测量' : cur.area + '㎡') + ' · ' + tierLabel);
+
+  // ---- 金额构成 + 恒等校验 ----
+  const seg = cur.segments || {};
+  const parts = ['basic', 'material', 'labor', 'other'].map(function (k) { return Number(seg[k]) || 0; });
+  paint(el, 'seg-basic', fmtMoney2(seg.basic));
+  paint(el, 'seg-material', fmtMoney2(seg.material));
+  paint(el, 'seg-labor', fmtMoney2(seg.labor));
+  paint(el, 'seg-other', fmtMoney2(seg.other));
+  const sum = parts.reduce(function (a, b) { return a + b; }, 0);
+  const total = Number(cur.amountTotal) || 0;
+  const segHead = $('[data-ov="seg-head"]', el);
+  const segErr = $('#s32-seg-err', el);
+  if (sum !== total) {
+    if (segHead) segHead.innerHTML = '<span class="tag red">不平</span>';
+    showErr(segErr, '金额构成校验失败：四段之和 ' + fmtMoney2(sum) + ' ≠ 总额 ' + fmtMoney2(total) + '，请报后端核对');
+  } else {
+    if (segHead) segHead.innerHTML = '<span class="tag green">合计相符</span>';
+    showErr(segErr, '');
+  }
+
+  // ---- 审批流（固定顺序 ai → design → manager → owner）----
+  const ap = cur.approval || {};
+  const rows = [APPROVAL_HEAD].concat(APPROVAL_STEPS);
+  const ar = $('[data-ov-rows="approval"]', el);
+  if (ar) {
+    ar.innerHTML = rows.map(function (s) {
+      const rec = ap[s.key];
+      const done = !!(rec && rec.by);
+      const who = done ? memberName(rec.by) : '待签';
+      const when = done ? fmtTime(rec.at) : '';
+      return '<div class="sk-check"><span class="box">' + (done ? '✓' : '') + '</span>'
+        + '<span class="nm">' + esc(s.label) + '</span>'
+        + '<span class="rv">' + (done ? esc(who + ' · ' + when) : '<span class="ph-load">待签</span>') + '</span></div>';
+    }).join('');
+  }
+  const signedCount = rows.filter(function (s) { return ap[s.key] && ap[s.key].by; }).length;
+  if (apHead) apHead.innerHTML = '<span class="tag ' + (signedCount === rows.length ? 'green' : 'amber') + '">' + signedCount + ' / ' + rows.length + '</span>';
+
+  // ---- 版本历史（倒序，标注当前确认版）----
+  if (verHead) verHead.innerHTML = '<span class="tag line">' + books.length + ' 版</span>';
+  const vr = $('[data-ov-rows="versions"]', el);
+  if (vr) {
+    vr.innerHTML = books.map(function (b) {
+      const isCur = b.id === cur.id;
+      return '<div class="sk-row"><span class="rk">v' + esc(b.version) + ' · ' + esc(b.bookNo || '') + '</span>'
+        + '<span class="rv">' + esc(b.statusLabel || b.status || '—')
+        + (isCur ? ' · <b>当前</b>' : '') + '</span></div>';
+    }).join('');
+  }
+
+  // ---- 签署按钮：由 nextStep 驱动 ----
+  renderSignButton(el, cur);
+}
+
+// GET /api/v2/budget/books 不返回 nextStep（只有 POST approve 的响应里有），
+// 这里按固定顺序 ai→design→manager→owner 推导第一个未签步骤；有 nextStep 时优先用服务端的。
+function pendingStepOf(book) {
+  const ORDER = ['ai', 'design', 'manager', 'owner'];
+  const ap = (book && book.approval) || {};
+  for (let i = 0; i < ORDER.length; i++) {
+    const rec = ap[ORDER[i]];
+    if (!rec || !rec.at) return ORDER[i];
+  }
+  return null;
+}
+
+function renderSignButton(el, book) {
+  const sign = $('#s32-sign', el);
+  const hint = $('[data-ov="s32-hint"]', el);
+  if (!sign) return;
+
+  const next = book.nextStep || pendingStepOf(book);
+  const role = (S32_CTX && S32_CTX.role) || '';
+
+  if (book.status === 'CONFIRMED' || !next) {
+    sign.hidden = true;
+    if (hint) hint.textContent = '已完成全部审批，预算书已确认锁定（改档/改金额需新建版本重走流程）';
+    return;
+  }
+
+  const step = APPROVAL_STEPS.filter(function (s) { return s.key === next; })[0];
+  if (!step) {
+    sign.hidden = true;
+    if (hint) hint.textContent = '当前步骤「' + next + '」未在前端定义';
+    return;
+  }
+
+  sign.hidden = false;
+  const mine = role === step.role;
+  sign.textContent = step.btn + (mine ? '' : '（需' + step.label + '角色）');
+  sign.disabled = !mine;
+  sign.className = 'btn' + (mine ? '' : ' disabled');
+  if (hint) {
+    hint.textContent = mine
+      ? '当前待签步骤：' + step.label + '，签署后流转到下一步'
+      : '当前待签步骤：' + step.label + '（需 ' + step.role + ' 角色，当前是 ' + (role || '—') + '）';
+  }
+}
+
+async function doApprove(el) {
+  const sign = $('#s32-sign', el);
+  const errBox = $('#s32-err', el);
+  const books = S32_BOOKS.slice().sort(function (a, b) { return (Number(b.version) || 0) - (Number(a.version) || 0); });
+  const cur = books[0];
+  if (!cur) return;
+  // GET 不返回 nextStep，这里与按钮态用同一个推导函数，避免「按钮能点但提交是空操作」
+  const next = cur.nextStep || pendingStepOf(cur);
+  if (!next) { showErr(errBox, '当前没有待签步骤（可能已全部签署）'); return; }
+
+  const oldText = sign.textContent;
+  sign.disabled = true;
+  sign.textContent = '提交中…';
+  showErr(errBox, '');
+
+  try {
+    const r = await api('/api/v2/budget/books/' + encodeURIComponent(cur.id) + '/approve', {
+      method: 'POST',
+      body: { step: next },
+    });
+    if (r && r.changed === false) toast('该步骤已签署，无需重复提交');
+    else toast('已签署：' + next + (r && r.nextStep ? '，下一步 ' + r.nextStep : '，全部审批完成'));
+    resetCtx();
+    await loadBooks(el);   // 回读服务端状态，不靠本地推断
+  } catch (e) {
+    if (e && e.status === 401) return;
+    showErr(errBox, '签署失败：' + ((e && e.message) || errText(e)));
+    sign.disabled = false;
+    sign.textContent = oldText;
+  }
 }
 
 // ============================================================
