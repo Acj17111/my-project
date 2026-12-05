@@ -97,7 +97,12 @@ async function serveStatic(req, res, pathname) {
   if (!filePath) { res.writeHead(403, SECURITY_HEADERS); res.end('Forbidden'); return; }
   try {
     const stat = await fs.stat(filePath);
-    if (!stat.isFile()) throw new Error('not a file');
+    // 目录路径 → 解析到该目录下的 index.html（如 /v2 或 /v2/ → public/v2/index.html）。
+    // 不加这一步时目录会进 catch 的「无扩展名回退」，命中根 public/index.html，
+    // 导致访问 /v2 看到的是旧单页而不是 v2 骨架。目录下无 index.html 时仍按原行为回退。
+    if (stat.isDirectory()) {
+      filePath = path.join(filePath, 'index.html');
+    }
     const buf = await fs.readFile(filePath);
     res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'Content-Length': buf.length });
     res.end(req.method === 'HEAD' ? undefined : buf);
