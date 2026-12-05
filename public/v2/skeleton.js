@@ -2220,10 +2220,19 @@ function renderBooks(el) {
   renderSignButton(el, cur);
 }
 
-// GET /api/v2/budget/books 不返回 nextStep（只有 POST approve 的响应里有），
-// 这里按固定顺序 ai→design→manager→owner 推导第一个未签步骤；有 nextStep 时优先用服务端的。
+// GET /api/v2/budget/books 现在会返回 nextStep（自 34ef931 起，与 POST approve 同源）。
+// pendingStepOf 仅作为「字段缺失」时的兜底，不再参与正常判定。
+//
+// 【为什么不能用 `book.nextStep || pendingStepOf(book)`】
+// 服务端用 null 表示「这版已经没有任何事要做」（VOID / SUPERSEDED / LOCKED / 四步齐），
+// 而 null 是 falsy，`||` 会掉进兜底重新推导：
+//   · 一本签了 design/manager 两步就被作废的书，兜底推出 owner
+//   · 于是 VOID 的书上又长出「待业主签署」按钮，点下去 409
+// 正确写法是只有 `undefined`（字段根本不存在）才兜底，null 要当作权威结论。
 function pendingStepOf(book) {
-  const ORDER = ['ai', 'design', 'manager', 'owner'];
+  // 与后端 BUDGET_APPROVAL_STEPS = ['design','manager','owner'] 对齐：
+  // ai 步在出稿时就已自动写入，不属于人工待签，放进来会推出一个永远签不到的步骤。
+  const ORDER = ['design', 'manager', 'owner'];
   const ap = (book && book.approval) || {};
   for (let i = 0; i < ORDER.length; i++) {
     const rec = ap[ORDER[i]];
@@ -2232,15 +2241,29 @@ function pendingStepOf(book) {
   return null;
 }
 
+const BOOK_TERMINAL = ['VOID', 'SUPERSEDED', 'LOCKED'];
+const nextStepOf = (book) => (
+  book && book.nextStep !== undefined ? book.nextStep : pendingStepOf(book)
+);
+
 function renderSignButton(el, book) {
   const sign = $('#s32-sign', el);
   const hint = $('[data-ov="s32-hint"]', el);
   if (!sign) return;
 
-  const next = book.nextStep || pendingStepOf(book);
+  const next = nextStepOf(book);
   const role = (S32_CTX && S32_CTX.role) || '';
 
-  if (book.status === 'CONFIRMED' || !next) {
+  // 终态书一律不显示签署按钮：作废/被取代/已锁定都不该再有人签
+  if (BOOK_TERMINAL.includes(String(book.status)) || !next) {
+    sign.hidden = true;
+    if (hint) hint.textContent = BOOK_TERMINAL.includes(String(book.status))
+      ? '该版本已' + (book.status === 'VOID' ? '作废' : book.status === 'SUPERSEDED' ? '被后继版本取代' : '锁定归档') + '，不可再签署'
+      : '已完成全部审批，预算书已确认锁定（改档/改金额需新建版本重走流程）';
+    return;
+  }
+
+  if (book.status === 'CONFIRMED') {
     sign.hidden = true;
     if (hint) hint.textContent = '已完成全部审批，预算书已确认锁定（改档/改金额需新建版本重走流程）';
     return;
@@ -2271,8 +2294,9 @@ async function doApprove(el) {
   const books = S32_BOOKS.slice().sort(function (a, b) { return (Number(b.version) || 0) - (Number(a.version) || 0); });
   const cur = books[0];
   if (!cur) return;
-  // GET 不返回 nextStep，这里与按钮态用同一个推导函数，避免「按钮能点但提交是空操作」
-  const next = cur.nextStep || pendingStepOf(cur);
+  // 与按钮态共用 nextStepOf：null 是服务端的权威结论（终态无待签），不能当缺失去兜底推导，
+  // 否则按钮已隐藏、提交仍会自己编出一个步骤去撞 409。
+  const next = nextStepOf(cur);
   if (!next) { showErr(errBox, '当前没有待签步骤（可能已全部签署）'); return; }
 
   const oldText = sign.textContent;
