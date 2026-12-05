@@ -1249,3 +1249,128 @@ body {
   color: #9aa6b6;
   font-size: var(--fs-tiny);
 }
+
+/* =====================================================
+   14. 屏 46 权限矩阵 / 屏 48 三色灯
+   ===================================================== */
+
+/* 表头：列名用简称，全称放 title 与表下图例 */
+.sk-matrix thead th {
+  font-size: 9.5px;
+  letter-spacing: 0;
+}
+
+.sk-matrix th.corner {
+  text-align: left;
+  padding-left: 5px;
+  white-space: nowrap;
+}
+
+/* 单元格三态：写（强调）/ 读（常规）/ 不可见（弱化） */
+.sk-matrix td.mx-w {
+  font-weight: 700;
+  color: var(--blue-ink);
+  background: #f4f8fe;
+}
+
+.sk-matrix td.mx-r {
+  color: #44536a;
+  font-weight: 500;
+}
+
+.sk-matrix td.mx-n {
+  color: #c6cfdb;
+}
+
+.sk-matrix td.mx-empty {
+  color: #98a4b5;
+  text-align: center;
+  padding: 10px 3px;
+}
+
+/* 三色灯组件形态 */
+.tl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tl-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+.tl-item.green {
+  border-color: #d9ecdf;
+  background: #f5faf7;
+}
+
+.tl-item.amber {
+  border-color: #f2e5c8;
+  background: #fdfaf1;
+}
+
+.tl-item.red {
+  border-color: #f3dada;
+  background: #fdf7f7;
+}
+
+.tl-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: #c6cfdb;
+}
+
+.tl-dot.green { background: var(--green); }
+.tl-dot.amber { background: var(--amber); }
+.tl-dot.red { background: var(--red); }
+
+.tl-item .tn {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: #2b3c54;
+}
+
+.tl-item .ts {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--fs-micro);
+  color: #93a0b1;
+}
+
+.tl-item .tpct {
+  flex: none;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #2b3c54;
+}
+
+/* 规则行里的小圆点与文字垂直居中 */
+.sk-row .rk .tl-dot {
+  margin-right: 5px;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+}
+
+/* 矩阵图例：每项不可断开，避免「图纸」被折行拆成两半 */
+.mx-lg {
+  display: inline-block;
+  white-space: nowrap;
+  margin-right: 5px;
+}
+
+.mx-lg.mx-sep {
+  color: #c6cfdb;
+  margin-left: 2px;
+}

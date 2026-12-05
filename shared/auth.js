@@ -5,7 +5,7 @@ export const ROLES = ['ADMIN', 'PROJECT_ADMIN', 'OWNER', 'DESIGN', 'SUPERVISOR',
 export const PUBLIC_ROLES = ['OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR'];
 export const ROLE_LABELS = {
   ADMIN: '平台管理员', PROJECT_ADMIN: '项目管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理',
-  SUPPLIER: '材料供应商', CONTRACTOR: '施工人员', AI_BUDGET: 'AI 预算员', AI_DOC: 'AI 资料员',
+  SUPPLIER: '材料供应商', CONTRACTOR: '施工劳务员', AI_BUDGET: 'AI 预算员', AI_DOC: 'AI 资料员',
 };
 
 export const PROJECT_STATES = ['DRAFT', 'ACTIVE', 'COMPLETED', 'WARRANTY', 'CLOSED'];
@@ -328,7 +328,7 @@ export const ROLE_ENTRIES = [
   { key: 'DESIGN', label: '设计', entryRoute: '#/login?role=DESIGN', registerAllowed: true, description: '出图确认、审图算量套价、生成预算表、发送定向报价清单' },
   { key: 'SUPERVISOR', label: '监理', entryRoute: '#/login?role=SUPERVISOR', registerAllowed: true, description: '按图监督、审核施工与材料计划、维保登记' },
   { key: 'SUPPLIER', label: '材料供应', entryRoute: '#/login?role=SUPPLIER', registerAllowed: true, description: '接收定向报价清单、议价、签署材料合同、回传结算' },
-  { key: 'CONTRACTOR', label: '施工人员', entryRoute: '#/login?role=CONTRACTOR', registerAllowed: true, description: '签署劳务协议、编写施工计划与方案、材料计划、形成开工报告' },
+  { key: 'CONTRACTOR', label: '施工劳务员', entryRoute: '#/login?role=CONTRACTOR', registerAllowed: true, description: '签署劳务协议、编写施工计划与方案、材料计划、形成开工报告' },
   { key: 'AI_BUDGET', label: 'AI 预算员', entryRoute: '#/login?role=AI_BUDGET', registerAllowed: false, description: 'AI 智能体席位：三档预算初估、清单拆分；非人工席位，不开放自助注册' },
   { key: 'AI_DOC', label: 'AI 资料员', entryRoute: '#/login?role=AI_DOC', registerAllowed: false, description: 'AI 智能体席位：资料归档、三色灯计算；非人工席位，不开放自助注册' },
 ];

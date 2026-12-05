@@ -8,14 +8,14 @@
  * 不做：不猜权限、不自己算金额（金额是否可见一律以 moneyVisible 为准）。
  */
 import {
-  login, me, overview, getToken, setToken, clearToken,
+  api, login, me, overview, getToken, setToken, clearToken,
   screenOfRole, fmtMoney,
 } from './api.js';
 
 const TOTAL = 48;
 
-// 本切片只有屏 16 需要登录；其余屏仍可自由浏览（骨架态）
-const AUTH_SCREENS = ['16'];
+// 需要登录才能看的屏：未登录一律先回 #/s01
+const AUTH_SCREENS = ['16', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -87,6 +87,7 @@ function enter(no, el) {
   }
   if (no === '01') enterLogin(el);
   else if (no === '16') enterOwnerBoard(el);
+  else if (no === '46') enterMatrix(el);
 }
 
 function go(no) {
@@ -367,6 +368,161 @@ function esc(v) {
   return String(v === null || v === undefined ? '' : v)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ============================================================
+// 屏 46 · 角色权限矩阵（GET /api/v2/meta/permission-matrix）
+// ------------------------------------------------------------
+// 契约：{ roles[], windows[], resources[], cols[], matrix{ roleKey: { colKey: 'w'|'r'|null } } }
+// 表头列名从 windows/resources 的 label 派生（简称 + title 全称 + 表下图例），角色名取 roles[].label。
+// 端点未就绪时不做任何伪装：直接进「加载失败」态，等真实端点回来再渲染。
+// ============================================================
+const COL_SHORT = {
+  eng_budget: '工程',
+  mat_budget: '材料',
+  labor_budget: '劳务',
+  drawings: '图纸',
+  build_log: '日志',
+};
+
+let s46Seq = 0;
+let s46Bound = false;
+
+function enterMatrix(el) {
+  if (!el) return;
+  if (!s46Bound) {
+    s46Bound = true;
+    const reload = $('#s46-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadMatrix(el); });
+  }
+  loadMatrix(el);
+}
+
+async function loadMatrix(el) {
+  const seq = ++s46Seq;
+  const errBox = $('#s46-err', el);
+  matrixLoading(el);
+
+  try {
+    const d = await api('/api/v2/meta/permission-matrix');
+    if (seq !== s46Seq) return; // 已切屏，丢弃过期响应
+    renderMatrix(el, d || {});
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · permission-matrix';
+  } catch (e) {
+    if (seq !== s46Seq) return;
+    if (e && e.status === 401) return; // api.js 已清 token 并回 #/s01
+    if (errBox) showErr(errBox, '加载失败：' + errText(e));
+    matrixFail(el);
+  }
+}
+
+function matrixLoading(el) {
+  const head = $('[data-ov="mx-head"]', el);
+  if (head) head.innerHTML = '<span class="ph-load">加载中…</span>';
+  const body = $('[data-ov-rows="matrix"]', el);
+  if (body) body.innerHTML = '<tr><td class="mx-empty" colspan="6"><span class="ph-load">加载中…</span></td></tr>';
+  const legend = $('[data-ov="mx-legend"]', el);
+  if (legend) legend.innerHTML = '<span class="ph-load">加载中…</span>';
+  const seatsHead = $('[data-ov="seats-head"]', el);
+  if (seatsHead) seatsHead.innerHTML = '<span class="ph-load">加载中…</span>';
+  const seats = $('[data-ov-rows="seats"]', el);
+  if (seats) seats.innerHTML = '<div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>';
+  showErr($('#s46-err', el), '');
+}
+
+function matrixFail(el) {
+  const head = $('[data-ov="mx-head"]', el);
+  if (head) head.innerHTML = '<span class="tag red">加载失败</span>';
+  const body = $('[data-ov-rows="matrix"]', el);
+  if (body) {
+    body.innerHTML = '<tr><td class="mx-empty" colspan="6"><span class="ph-load">'
+      + '矩阵加载失败：/api/v2/meta/permission-matrix 未就绪或网络异常，点下方「刷新数据」重试</span></td></tr>';
+  }
+  const legend = $('[data-ov="mx-legend"]', el);
+  if (legend) legend.innerHTML = '<span class="ph-load">—</span>';
+  const seatsHead = $('[data-ov="seats-head"]', el);
+  if (seatsHead) seatsHead.innerHTML = '<span class="tag line">—</span>';
+  const seats = $('[data-ov-rows="seats"]', el);
+  if (seats) seats.innerHTML = '<div class="sk-row"><span class="rk"><span class="ph-load">席位构成加载失败</span></span><span class="rv"><span class="ph-load">—</span></span></div>';
+}
+
+// 'w' → 写 / 'r' → 读 / 其余 → 不可见
+function mxCell(v) {
+  if (v === 'w') return '<td class="mx-w">写</td>';
+  if (v === 'r') return '<td class="mx-r">读</td>';
+  return '<td class="mx-n">—</td>';
+}
+
+function renderMatrix(el, d) {
+  const roles = Array.isArray(d.roles) ? d.roles : [];
+  const cols = Array.isArray(d.cols) ? d.cols : [];
+  const wins = Array.isArray(d.windows) ? d.windows : [];
+  const res = Array.isArray(d.resources) ? d.resources : [];
+  const matrix = d.matrix || {};
+
+  // 列 key → label（windows 与 resources 合并索引）
+  const labelOf = {};
+  wins.concat(res).forEach(function (w) {
+    if (w && w.key) labelOf[w.key] = w.label || w.key;
+  });
+  const shortOf = function (key) {
+    return COL_SHORT[key] || String(labelOf[key] || key).replace(/窗口|库$/g, '').slice(0, 2);
+  };
+
+  // 表头
+  const thead = $('#s46-matrix thead', el);
+  if (thead) {
+    thead.innerHTML = '<tr><th class="corner">角色 \\ 窗口</th>' + cols.map(function (c) {
+      return '<th title="' + esc(labelOf[c] || c) + '">' + esc(shortOf(c)) + '</th>';
+    }).join('') + '</tr>';
+  }
+
+  // 40 格
+  const body = $('[data-ov-rows="matrix"]', el);
+  if (body) {
+    if (!roles.length || !cols.length) {
+      body.innerHTML = '<tr><td class="mx-empty" colspan="' + (cols.length + 1) + '"><span class="ph-load">端点返回空矩阵</span></td></tr>';
+    } else {
+      body.innerHTML = roles.map(function (r) {
+        const row = matrix[r.key] || {};
+        return '<tr><td>' + esc(r.label || r.key) + '</td>' + cols.map(function (c) {
+          return mxCell(row[c]);
+        }).join('') + '</tr>';
+      }).join('');
+    }
+  }
+
+  const head = $('[data-ov="mx-head"]', el);
+  if (head) head.innerHTML = '<span class="tag blue">' + roles.length + ' 类角色 × ' + cols.length + ' 列</span>';
+
+  // 图例：简称 → 全称 + 三态含义（每项独立 inline-block，避免「图纸」被折行拆开）
+  const legend = $('[data-ov="mx-legend"]', el);
+  if (legend) {
+    legend.innerHTML = cols.map(function (c) {
+      return '<span class="mx-lg">' + esc(shortOf(c) + ' = ' + (labelOf[c] || c)) + '</span>';
+    }).join('·')
+      + '<span class="mx-lg mx-sep">｜</span>'
+      + '<span class="mx-lg"><b>写</b>=可写</span>'
+      + '<span class="mx-lg"><b>读</b>=只读</span>'
+      + '<span class="mx-lg">—=不可见</span>';
+  }
+
+  // 席位构成（只有 windows 有 seats；resources 无席位概念，不参与）
+  const seatsHead = $('[data-ov="seats-head"]', el);
+  if (seatsHead) seatsHead.innerHTML = '<span class="tag line">' + wins.length + ' 个预算窗口</span>';
+  const seats = $('[data-ov-rows="seats"]', el);
+  if (seats) {
+    seats.innerHTML = wins.length
+      ? wins.map(function (w) {
+        const n = Array.isArray(w.seats) ? w.seats.length : 0;
+        const names = Array.isArray(w.seats) ? w.seats.map(function (k) { return shortOf(k); }).join(' / ') : '';
+        return '<div class="sk-row"><span class="rk">' + esc(w.label || w.key) + '</span>'
+          + '<span class="rv" title="' + esc(names) + '">' + n + ' 席</span></div>';
+      }).join('')
+      : '<div class="sk-row"><span class="rk">无预算窗口数据</span><span class="rv">—</span></div>';
+  }
 }
 
 // ============================================================

@@ -1476,6 +1476,25 @@ export class OpsEngine {  /**
     // ---------- 以下均需登录 ----------
     if (!ctx.p) return ctx.fail(401, 'AUTH_REQUIRED', '请先登录');
 
+    // 平台治理元数据：角色 × 窗口权限矩阵（window_acl 首次对外；只读，需登录，不要求 projectId）
+    // 数据源全部取自 shared/window_acl.js 既有导出，此处仅做契约映射；不可见格统一映射为 null。
+    if (method === 'GET' && p === '/api/v2/meta/permission-matrix') {
+      const roles = WindowACL.WINDOW_ROLES.map((k) => ({ key: k, label: ROLE_LABELS[k] || k }));
+      const windows = WindowACL.WINDOWS.map((w) => ({ key: w.key, label: w.label, seats: Array.isArray(w.seats) ? w.seats.slice() : [] }));
+      const resources = WindowACL.RESOURCES.map((r) => ({ key: r.key, label: r.label }));
+      const cols = WindowACL.MATRIX_COLS.slice();
+      const matrix = {};
+      for (const role of WindowACL.WINDOW_ROLES) {
+        const row = WindowACL.WINDOW_MATRIX[role] || {};
+        matrix[role] = {};
+        for (const col of cols) {
+          const cell = row[col];
+          matrix[role][col] = cell === 'w' ? 'w' : cell === 'r' ? 'r' : null;
+        }
+      }
+      return ctx.ok({ roles, windows, resources, cols, matrix });
+    }
+
     // X-03 ②③：L2 叠加 + 全部 L1 端点统一置于 RESOURCES 通用 CRUD 循环之前匹配并 return
     const v2 = this.routeV2(ctx);
     if (v2) return v2;

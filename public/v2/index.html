@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>屏 01（<b>POST /api/auth/login</b>）与屏 16（<b>GET /api/overview</b>）已接真实接口，是一条完整垂直切片；其余 46 屏仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>屏 01（<b>POST /api/auth/login</b>）、屏 16（<b>GET /api/overview</b>）、屏 46（<b>GET /api/v2/meta/permission-matrix</b>）已接真实接口；屏 48 是<b>纯前端组件展示页</b>（三色灯形态+规则，示例值已标注）；其余 44 屏仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -2214,33 +2214,37 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · permission-matrix</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">角色权限矩阵</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
       <div class="sbody">
-        <div class="card pad12"><div class="card-head"><span class="h4">8 类角色 × 5 窗口</span><span class="ph">待接入</span></div>
-          <table class="sk-matrix">
-            <tr><th>角色 \ 窗口</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th><th>W5</th></tr>
-            <tr><td>业主</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td></tr>
-            <tr><td>设计</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td></tr>
-            <tr><td>监理</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td></tr>
-            <tr><td>材料供应商</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td></tr>
-            <tr><td>劳务</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td></tr>
-            <tr><td>项目管理员</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td></tr>
-            <tr><td>AI 预算员</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td></tr>
-            <tr><td>AI 资料员</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td><td class="c">?</td></tr>
+        <!-- 数据来自 GET /api/v2/meta/permission-matrix（需登录）：
+             roles[] × cols[] 的矩阵，值只有 "w"（写）/ "r"（读）/ null（不可见）。
+             列名用简称 + title 全称 + 表下图例；角色名一律取 roles[].label，不硬编码中文。 -->
+        <div class="card pad12">
+          <div class="card-head"><span class="h4">角色权限矩阵</span><span class="rv" data-ov="mx-head"><span class="ph">待接入</span></span></div>
+          <table class="sk-matrix" id="s46-matrix">
+            <thead>
+              <tr><th class="corner">角色 \ 窗口</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th><th>W5</th></tr>
+            </thead>
+            <tbody data-ov-rows="matrix">
+              <tr><td class="ph-load" colspan="6">加载中…</td></tr>
+            </tbody>
           </table>
+          <div class="note" style="margin-top:8px"><span class="grow" data-ov="mx-legend"><span class="ph">待接入</span></span></div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">窗口席位构成</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">工程预算窗口</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">材料预算窗口</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">劳务预算窗口</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">窗口席位构成</span><span class="rv" data-ov="seats-head"><span class="ph">待接入</span></span></div>
+          <div class="sk-rows" data-ov-rows="seats">
+            <div class="sk-row"><span class="rk"><span class="ph-load">加载中…</span></span><span class="rv"><span class="ph-load">—</span></span></div>
           </div>
+        </div>
+        <div class="sk-err" id="s46-err" role="alert" hidden></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s46-reload">刷新数据</button>
         </div>
         <div class="note"><span class="grow">越权直接拒绝，不返回明文（写 ⊆ 读）</span></div>
       </div>
@@ -2303,30 +2307,50 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">纯前端组件示例</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">三色灯进度组件</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
       <div class="sbody">
+        <!-- 本屏是「组件形态展示页」，不绑定任何项目 / 周卡的真实数据：
+             三张卡只演示绿/黄/红三种状态形态，百分比是示例值，全部标「示例」；
+             判定规则来自 docs/架构调整方案_以48屏UI套件为基准_20261204_v1.md §1.4（真实业务规则，静态展示）。 -->
         <div class="card">
-          <div class="card-head"><span class="h4">周施工计划卡</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">卡片 1 · 绿（超前）</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">卡片 2 · 黄（合理）</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">卡片 3 · 红（滞后）</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">周施工计划卡</span><span class="tag line" data-ov="tl-head">组件状态示例</span></div>
+          <div class="tl-list">
+            <div class="tl-item green">
+              <span class="tl-dot"></span>
+              <span class="grow"><span class="tn">施工计划卡 · 超前</span><span class="ts">示例值，不对应真实项目</span></span>
+              <span class="tpct" data-ov="tl-green">105%</span>
+              <span class="tag line">示例</span>
+            </div>
+            <div class="tl-item amber">
+              <span class="tl-dot"></span>
+              <span class="grow"><span class="tn">施工计划卡 · 合理</span><span class="ts">示例值，不对应真实项目</span></span>
+              <span class="tpct" data-ov="tl-yellow">88%</span>
+              <span class="tag line">示例</span>
+            </div>
+            <div class="tl-item red">
+              <span class="tl-dot"></span>
+              <span class="grow"><span class="tn">施工计划卡 · 滞后</span><span class="ts">示例值，不对应真实项目</span></span>
+              <span class="tpct" data-ov="tl-red">62%</span>
+              <span class="tag line">示例</span>
+            </div>
           </div>
+          <div class="note" style="margin-top:9px"><span class="grow">三张卡仅演示三种状态形态，<b>百分比为示例值</b>，不代表任何在施项目进度。</span></div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="h4">判定规则</span><span class="ph">待接入</span></div>
+          <div class="card-head"><span class="h4">判定规则</span><span class="tag green" data-ov="rule-head">真实业务规则</span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">≥100% → 绿</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">80–99% → 黄</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">&lt;80% → 红</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk"><span class="tl-dot green"></span> 完成率 ≥ 100%</span><span class="rv" data-ov="rule-green">超前 · 绿</span></div>
+            <div class="sk-row"><span class="rk"><span class="tl-dot amber"></span> 完成率 80–99%</span><span class="rv" data-ov="rule-yellow">合理 · 黄</span></div>
+            <div class="sk-row"><span class="rk"><span class="tl-dot red"></span> 完成率 &lt; 80%</span><span class="rv" data-ov="rule-red">滞后 · 红</span></div>
           </div>
         </div>
-        <div class="note"><span class="grow">由 AI 资料员自动计算，人工不可改</span></div>
+        <div class="note"><span class="grow">由 AI 资料员按周卡完成率自动计算，<b>人工不可改</b>（只读）</span></div>
+        <div class="note"><span class="grow">数据现状：<b>progress.percent 当前全为 0</b>，接入真实进度后本组件会全部判为红；本屏因此只展示组件形态与判定规则。</span></div>
       </div>
       <i class="homebar"></i>
     </div>
