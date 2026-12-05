@@ -1769,6 +1769,8 @@ let S29_TIERS = [];
 let S29_AREA = null;
 let S29_BASE_AREA = null;
 let s29Picked = '';
+let S29_CTX = null;
+let S29_WINDOW = null;
 
 function enterTiers(el) {
   if (!el) return;
@@ -1780,10 +1782,12 @@ function enterTiers(el) {
         const card = e.target.closest ? e.target.closest('[data-tier]') : null;
         if (!card) return;
         s29Picked = card.getAttribute('data-tier') || '';
-        renderTierCards(el); // 仅前端高亮预览，不提交
+        renderTierCards(el); // 仅高亮选中，提交要靠「确认档位」按钮
         renderArea(el);
       });
     }
+    const btn = $('#s29-confirm', el);
+    if (btn) btn.addEventListener('click', function () { decideTier(el); });
   }
   loadTiers(el);
 }
@@ -1803,8 +1807,12 @@ async function loadTiers(el) {
     S29_TIERS = Array.isArray(tierData.tiers) ? tierData.tiers : [];
     const wins = (res[1] && Array.isArray(res[1].items)) ? res[1].items : [];
     const first = wins[0] || null;
+    S29_CTX = ctx;
+    S29_WINDOW = first;
     S29_AREA = first ? first.area : null;
     S29_BASE_AREA = S29_TIERS.length ? S29_TIERS[0].baseArea : null;
+    // 默认选中窗口当前已定的档位（没有则空选）
+    s29Picked = (first && first.tierKey) ? String(first.tierKey) : '';
     renderTierCards(el);
     renderArea(el);
     showErr(errBox, '');
@@ -1815,6 +1823,92 @@ async function loadTiers(el) {
     if (e && e.status === 401) return;
     if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
     s29Fail(el);
+  }
+}
+
+// 定档错误码 → 用户可读文案（后端 message 更准，优先用它的）
+const TIER_ERR_TEXT = {
+  TIER_DECIDE_FORBIDDEN: '仅业主可确定预算档位',
+  INVALID_TIER: '档位无效',
+  GROUP_NOT_FOUND: '项目组不存在',
+  WINDOW_LOCKED: '预算书已确认，改档需重新走流程',
+  GROUP_SUSPENDED: '项目组已停组，暂不能操作预算窗口',
+};
+
+function tierErrText(e) {
+  const code = e && e.code;
+  if (code && TIER_ERR_TEXT[code]) return TIER_ERR_TEXT[code];
+  return (e && e.message) || '定档失败，请稍后重试';
+}
+
+// 按钮可用性：角色 + 窗口状态 + 是否选了档
+function updateTierAction(el) {
+  const btn = $('#s29-confirm', el);
+  const hintBox = $('[data-ov="action-hint"]', el);
+  if (!btn) return;
+
+  const role = (S29_CTX && S29_CTX.role) || '';
+  const canDecide = role === 'ADMIN' || role === 'OWNER';   // 服务端：该组 ownerId 或 ADMIN
+  const status = S29_WINDOW ? String(S29_WINDOW.status || '') : '';
+  const locked = status === 'CONFIRMED' || status === 'SPLIT';
+  const current = S29_WINDOW && S29_WINDOW.tierKey ? String(S29_WINDOW.tierKey) : '';
+  const pickedTier = S29_TIERS.filter(function (t) { return t.key === s29Picked; })[0];
+
+  let disabled = false;
+  let text = '确认档位';
+  let hint = '';
+
+  if (!S29_WINDOW) {
+    disabled = true; text = '确认档位'; hint = '预算窗口未加载';
+  } else if (locked) {
+    disabled = true; text = '预算书已确认，不可改档';
+    hint = '当前状态「' + (S29_WINDOW.statusLabel || status) + '」，改档需新建预算书版本并重走确认流程';
+  } else if (!canDecide) {
+    disabled = true; text = '确认档位（仅业主可操作）';
+    hint = '仅业主可确定预算档位；当前角色：' + (role || '—') + '（设计/监理/项管/AI 只参与商议）';
+  } else if (!s29Picked) {
+    disabled = true; text = '确认档位'; hint = '请先选择一档';
+  } else {
+    text = '确认档位（' + (pickedTier ? pickedTier.label : s29Picked) + '）';
+    hint = (current && current === s29Picked)
+      ? '当前已是「' + (pickedTier ? pickedTier.label : s29Picked) + '」，再次提交不会变更状态'
+      : '提交后窗口状态变为「预算中」，金额写入预算书版本';
+  }
+
+  btn.disabled = disabled;
+  btn.textContent = text;
+  btn.className = 'btn' + (disabled ? ' disabled' : '');
+  if (hintBox) hintBox.textContent = hint;
+}
+
+async function decideTier(el) {
+  const btn = $('#s29-confirm', el);
+  const errBox = $('#s29-err', el);
+  const ctx = S29_CTX;
+  if (!ctx || !ctx.code) { showErr(errBox, '缺少项目组上下文，请刷新重试'); return; }
+  if (!s29Picked) { showErr(errBox, '请先选择一档'); return; }
+
+  const oldText = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+  showErr(errBox, '');
+
+  try {
+    const r = await api('/api/v2/budget/window/' + encodeURIComponent(ctx.code) + '/tier', {
+      method: 'POST',
+      body: { tierKey: s29Picked },
+    });
+    // 不伪造成功：只有 2xx 才走到这里
+    if (r && r.changed === false) {
+      toast('当前已是「' + (r.tierLabel || s29Picked) + '」，无需变更');
+    } else {
+      toast('已定档：' + ((r && r.tierLabel) || s29Picked) + '，窗口状态转为「预算中」');
+    }
+    resetCtx();                 // 组上下文可能带旧状态，清掉重取
+    await loadTiers(el);        // 重新拉窗口，status/tierKey 会更新
+  } catch (e) {
+    if (e && e.status === 401) return;   // api.js 已清 token 并回登录屏
+    showErr(errBox, tierErrText(e));
+    if (btn) { btn.disabled = false; btn.textContent = oldText; updateTierAction(el); }
   }
 }
 
@@ -1869,7 +1963,10 @@ function renderArea(el) {
     ? (S29_BASE_AREA ? '（按 ' + S29_BASE_AREA + '㎡ 参考）' : '')
     : '';
   // 标明是哪一档的总价，避免「折算总价」看起来像已确定的数字
-  paint(el, 'area-total', (picked.label || picked.key) + ' ' + fmtMoney2(picked.amountTargetAtBase) + basis + (s29Picked ? ' · 预览未提交' : ''));
+  // 已定档的档位不再标「预览未提交」
+  const isCurrent = S29_WINDOW && String(S29_WINDOW.tierKey || '') === String(picked.key);
+  paint(el, 'area-total', (picked.label || picked.key) + ' ' + fmtMoney2(picked.amountTargetAtBase) + basis + (s29Picked && !isCurrent ? ' · 预览未提交' : ''));
+  updateTierAction(el);
 }
 
 // ============================================================
