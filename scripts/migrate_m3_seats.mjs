@@ -1,0 +1,703 @@
+#!/usr/bin/env node
+/**
+ * M3 席位增量迁移（云端 · 可重跑 / 幂等）
+ * ============================================================================
+ * 背景
+ * ----
+ * M1/M3 代码改造已把角色从 6 扩到 9（+ PROJECT_ADMIN / AI_BUDGET / AI_DOC），
+ * `designatedMembers` 的结构也已含 projectAdminId / aiBudgetIds / aiDocIds 三个字段，
+ * 但云端存量数据仍是旧种子：这三个字段存在却为 null，席位仍是 7 人。
+ * 本脚本做「填值 + 补账号」，不改结构。
+ *
+ * 本次增量（5 类，全部只增不改语义）
+ * -----------------------------------
+ *  ① groupAccounts 67 → 107：PROJECT_ADMIN×30（gacct-pma-001~030）、
+ *     AI_BUDGET×5（gacct-aib-001~005）、AI_DOC×5（gacct-aid-001~005）。
+ *     字段与哈希一律取自 shared/seed.js 的 createV2Seed()，保证与现有池账号
+ *     同一套 DEMO_PASSWORD 凭据（否则新账号登不进去）、同一套字段形态。
+ *  ② designatedMembers ×30 填 projectAdminId / aiBudgetIds / aiDocIds（原本 null）。
+ *  ③ designatedMembers ×30 的 memberIds 追加 3 个席位 → 10 个；memberCount 7 → 10。
+ *  ④ groupMembers ×30 内嵌 designatedMembers 同步 3 字段；memberIds / memberCount → 10。
+ *  ⑤ groups ×30 的 memberCount 7 → 10。
+ *
+ * 席位分配规则（与 seed 一致，k = groupCode 的数字部分）
+ * ---------------------------------------------------
+ *  projectAdminId = gacct-pma-{k}          1 组 1 席
+ *  aiBudgetIds    = [gacct-aib-{((k-1)%5)+1}]   5 个 AI 账号按组序号轮转
+ *  aiDocIds       = [gacct-aid-{((k-1)%5)+1}]
+ *  ⇒ 每个 AI 账号服务 6 个组（k, k+5, k+10, k+15, k+20, k+25），不是 30 个组。
+ *
+ * 安全约束（逐条对应验收项）
+ * -------------------------
+ *  R1 先备份：正式执行前调用 scripts/backup_cloud_snapshot.mjs 拉云端全量快照，
+ *            失败即中止（退出码 1），并打印备份路径。
+ *  R2 幂等：账号按 id 判重（已存在 gacct-pma-001 → 跳过）；席位按
+ *            「projectAdminId 已非 null 且 memberIds 已 10 个」判定，已迁移则跳过。
+ *            重复执行不产生重复行、不产生二次变更。
+ *  R3 不改现有数据：写入前对内存文档做一次「允许变更字段」白名单校验
+ *            （assertOnlyAllowedChanges），越界立刻抛错、不写库。
+ *            白名单：designatedMembers{projectAdminId,aiBudgetIds,aiDocIds,memberIds,memberCount}、
+ *                    groupMembers{designatedMembers,memberIds,memberCount}、groups{memberCount}。
+ *            其余集合（archives / audit / projects / customers …）与 67 个存量账号必须逐字节不变。
+ *  R4 --dry-run：只打印将做的变更，不写库。
+ *  R5 写完 flushNow：flush() 只有 100ms 防抖，进程被杀会丢写；这里显式
+ *            `flush()` → `await flushNow()` 并断言 dirty === false 才算成功。
+ *  R6 回滚见文件末尾「回滚手册」。
+ *
+ * 用法
+ * ----
+ *   node scripts/migrate_m3_seats.mjs --dry-run     # 只报告计划
+ *   node scripts/migrate_m3_seats.mjs               # 备份 → 迁移 → 校验
+ *   node scripts/migrate_m3_seats.mjs --verify-only # 只读校验当前云端状态
+ *
+ * 退出码
+ * ------
+ *   0  成功（dry-run 计划打印完成 / 正式迁移且 7 项校验全过）
+ *   1  任何失败（备份失败、字段白名单越界、校验不通过、云端写入失败）
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { CloudStore } from '../shared/cloud_store.js';
+import { createV2Seed } from '../shared/seed.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const CLOUD_CONFIG = path.join(ROOT, 'config', 'cloud.json');
+const BACKUP_SCRIPT = path.join(ROOT, 'scripts', 'backup_cloud_snapshot.mjs');
+
+/* ------------------------------ 迁移规格常量 ------------------------------ */
+
+const NEW_ROLES = ['PROJECT_ADMIN', 'AI_BUDGET', 'AI_DOC'];
+/** 每个新角色应补的账号数（合计 40） */
+const ROLE_PLAN = { PROJECT_ADMIN: 30, AI_BUDGET: 5, AI_DOC: 5 };
+const ACCOUNTS_BEFORE = 67;
+const ACCOUNTS_AFTER = ACCOUNTS_BEFORE + 40; // 107
+const SEATS_AFTER = 10; // 7 + 项目管理员 + AI 预算员 + AI 资料员
+const AI_ROTATION = 5; // 5 个 AI 账号轮转
+const AI_GROUPS_PER_ACCOUNT = 6; // 30 / 5
+
+/** R3 白名单：允许被本次迁移改动的字段（按集合） */
+const ALLOWED_CHANGES = {
+  designatedMembers: new Set(['projectAdminId', 'aiBudgetIds', 'aiDocIds', 'memberIds', 'memberCount']),
+  groupMembers: new Set(['designatedMembers', 'memberIds', 'memberCount']),
+  groups: new Set(['memberCount']),
+};
+/** 账号集合只允许「新增行」，不允许改任何存量行 */
+const APPEND_ONLY_ADD = new Set(['groupAccounts']);
+
+/* -------------------------------- 参数解析 -------------------------------- */
+
+const argv = process.argv.slice(2);
+const DRY_RUN = argv.includes('--dry-run');
+const VERIFY_ONLY = argv.includes('--verify-only');
+const HELP = argv.includes('--help') || argv.includes('-h');
+
+/* --------------------------------- 小工具 --------------------------------- */
+
+const pad3 = (n) => String(n).padStart(3, '0');
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function stamp() {
+  const d = new Date();
+  const p = (n, w = 2) => String(n).padStart(w, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+function readConfig() {
+  if (!fs.existsSync(CLOUD_CONFIG)) throw new Error(`未找到 ${CLOUD_CONFIG}，无法确定云端连接参数`);
+  const cfg = JSON.parse(fs.readFileSync(CLOUD_CONFIG, 'utf8'));
+  if (!cfg.endpoint || !cfg.publishableKey) throw new Error('config/cloud.json 缺少 endpoint 或 publishableKey');
+  return cfg;
+}
+
+function newStore(cfg) {
+  return new CloudStore({
+    endpoint: cfg.endpoint,
+    publishableKey: cfg.publishableKey,
+    resourceId: cfg.resourceId,
+    logger: console,
+    debounceMs: 0, // 迁移脚本不留防抖窗口，一切落盘都由 flushNow 显式驱动
+  });
+}
+
+/** 'PG-001' → 1；非法直接抛错（组序号是席位分配的唯一依据，不允许猜） */
+function groupIndex(groupCode) {
+  const m = /(\d+)\s*$/.exec(String(groupCode || ''));
+  if (!m) throw new Error(`无法从 groupCode 解析组序号：${JSON.stringify(groupCode)}`);
+  const k = Number.parseInt(m[1], 10);
+  if (!Number.isFinite(k) || k < 1 || k > 30) throw new Error(`组序号越界：${groupCode} → ${k}`);
+  return k;
+}
+
+/** 席位分配规则（与 shared/seed.js 一致） */
+function seatsFor(k) {
+  const aiIdx = pad3(((k - 1) % AI_ROTATION) + 1);
+  return {
+    projectAdminId: `gacct-pma-${pad3(k)}`,
+    aiBudgetIds: [`gacct-aib-${aiIdx}`],
+    aiDocIds: [`gacct-aid-${aiIdx}`],
+  };
+}
+
+/** 该 AI 账号应服务的 6 个组（用于校验⑥，防止「全 30 组」这类误写） */
+function aiGroupsOf(aiId) {
+  const idx = Number.parseInt(String(aiId).slice(-3), 10);
+  const out = [];
+  for (let k = idx; k <= 30; k += AI_ROTATION) out.push(`PG-${pad3(k)}`);
+  return out;
+}
+
+function eqArr(a, b) {
+  return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+/* ------------------------------- R1 备份 ------------------------------- */
+
+/**
+ * 调用既有备份脚本，产物落在 output/cloud-backup/m3-seats-<stamp>/<备份脚本自己的时间戳>/
+ * 失败（非 0 退出 / 找不到 manifest / 行数为 0）→ 抛错，调用方中止迁移。
+ */
+function runBackup() {
+  const parent = path.join(ROOT, 'output', 'cloud-backup', `m3-seats-${stamp()}`);
+  fs.mkdirSync(parent, { recursive: true });
+  console.log(`\n[R1] 备份云端全量 → ${path.relative(ROOT, parent)}`);
+  const r = spawnSync(process.execPath, [BACKUP_SCRIPT, '--out', parent], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  if (r.status !== 0) {
+    const tail = `${r.stdout || ''}\n${r.stderr || ''}`.trim().split('\n').slice(-12).join('\n');
+    throw new Error(`备份失败（退出码 ${r.status}），已中止迁移。备份输出尾部：\n${tail}`);
+  }
+  const dirs = fs
+    .readdirSync(parent, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => path.join(parent, d.name))
+    .filter((d) => fs.existsSync(path.join(d, 'manifest.json')) && fs.existsSync(path.join(d, 'cloud-full.json')))
+    .sort();
+  if (!dirs.length) throw new Error(`备份脚本成功退出但未找到 manifest.json / cloud-full.json：${parent}`);
+  const dir = dirs[dirs.length - 1];
+  const man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  if (!man.totalArrayRows) throw new Error('备份快照行数为 0，视为备份失败，已中止迁移');
+  console.log(`[R1] 备份完成：${dir}`);
+  console.log(`[R1] ${man.totalArrayRows} 行 / ${man.collectionCount} 集合 / SHA-256 ${man.sha256}`);
+  console.log(`[R1] 回滚入口：node scripts/restore_cloud_snapshot.mjs "${path.join(dir, 'cloud-full.json')}" --apply --i-understand-this-overwrites-cloud`);
+  return { dir, manifest: man };
+}
+
+/* ------------------------------ 计划构建 ------------------------------ */
+
+/**
+ * 计算本次要做的全部变更（纯函数，不写库）。
+ * 返回结构同时供 dry-run 打印与正式执行使用。
+ */
+function planMigration(data) {
+  const accounts = Array.isArray(data.groupAccounts) ? data.groupAccounts : [];
+  const existingIds = new Set(accounts.map((a) => String(a.id)));
+  const usernameOwner = new Map(accounts.map((a) => [String(a.username || '').toLowerCase(), String(a.id)]));
+  const codeOwner = new Map(accounts.map((a) => [String(a.code || ''), String(a.id)]));
+
+  /* --- ① 新账号：以 createV2Seed() 为唯一模板，保证凭据/字段与现有池一致 --- */
+  const spec = createV2Seed();
+  const specNew = (spec.groupAccounts || []).filter((a) => NEW_ROLES.includes(a.role));
+  const specCount = {};
+  for (const a of specNew) specCount[a.role] = (specCount[a.role] || 0) + 1;
+  for (const role of NEW_ROLES) {
+    if (specCount[role] !== ROLE_PLAN[role]) {
+      throw new Error(`种子规格自检失败：${role} 期望 ${ROLE_PLAN[role]} 个，实际 ${specCount[role] || 0} 个`);
+    }
+  }
+  if (specNew.length !== 40) throw new Error(`种子规格自检失败：新席位账号应为 40 个，实际 ${specNew.length} 个`);
+
+  const addAccounts = [];
+  const skippedAccounts = [];
+  for (const a of specNew) {
+    // 结构自检：id/username/code 编号必须一致
+    const n = Number.parseInt(String(a.id).slice(-3), 10);
+    const expectPrefix = { PROJECT_ADMIN: 'gacct-pma-', AI_BUDGET: 'gacct-aib-', AI_DOC: 'gacct-aid-' }[a.role];
+    if (!String(a.id).startsWith(expectPrefix) || !Number.isFinite(n)) {
+      throw new Error(`种子账号 id 形态异常：${a.id}（role=${a.role}）`);
+    }
+    if (typeof a.passwordSalt !== 'string' || typeof a.passwordHash !== 'string' || a.passwordHash.length < 64) {
+      throw new Error(`种子账号 ${a.id} 缺少可用的 passwordSalt/passwordHash`);
+    }
+    // ⑥ AI 账号必须只服务 6 个组；PROJECT_ADMIN 只服务 1 个组
+    const wantGroups = a.role === 'PROJECT_ADMIN' ? [`PG-${pad3(n)}`] : aiGroupsOf(a.id);
+    if (!eqArr(a.groupIds, wantGroups)) {
+      throw new Error(
+        `种子账号 ${a.id} 的 groupIds 不符合轮转规则：期望 ${wantGroups.length} 个（${wantGroups.join(',')}），实际 ${JSON.stringify(a.groupIds)}`,
+      );
+    }
+
+    if (existingIds.has(String(a.id))) {
+      skippedAccounts.push(a.id);
+      continue;
+    }
+    const u = usernameOwner.get(String(a.username).toLowerCase());
+    if (u && u !== String(a.id)) throw new Error(`用户名冲突：${a.username} 已被账号 ${u} 占用，拒绝创建 ${a.id}`);
+    const c = codeOwner.get(String(a.code));
+    if (c && c !== String(a.id)) throw new Error(`账号编码冲突：${a.code} 已被账号 ${c} 占用，拒绝创建 ${a.id}`);
+    addAccounts.push(clone(a));
+  }
+
+  /* --- ②③ designatedMembers 填 3 字段 + memberIds/memberCount → 10 --- */
+  const dmPatches = [];
+  const dmSkipped = [];
+  const dmRows = Array.isArray(data.designatedMembers) ? data.designatedMembers : [];
+  for (const row of dmRows) {
+    const k = groupIndex(row.groupCode);
+    const want = seatsFor(k);
+
+    // R2 幂等判定：3 字段已填 + memberIds 已 10 个 + memberCount 已 10 → 完全跳过
+    const hasSeats =
+      row.projectAdminId === want.projectAdminId &&
+      eqArr(row.aiBudgetIds, want.aiBudgetIds) &&
+      eqArr(row.aiDocIds, want.aiDocIds);
+    const hasMembers = Array.isArray(row.memberIds) && row.memberIds.length === SEATS_AFTER;
+    if (hasSeats && hasMembers && row.memberCount === SEATS_AFTER) {
+      dmSkipped.push(row.groupCode);
+      continue;
+    }
+    // 已有人工指派（非 null）但与规则不同 → 不覆盖，只告警（R3：不改现有数据）
+    if (row.projectAdminId != null && row.projectAdminId !== want.projectAdminId) {
+      dmSkipped.push(row.groupCode);
+      console.warn(`  ! ${row.groupCode} 的 projectAdminId 已为 ${row.projectAdminId}（非 null），按幂等原则跳过，不覆盖`);
+      continue;
+    }
+    if (Array.isArray(row.aiBudgetIds) && row.aiBudgetIds.length && !eqArr(row.aiBudgetIds, want.aiBudgetIds)) {
+      console.warn(`  ! ${row.groupCode} 的 aiBudgetIds 已为 ${JSON.stringify(row.aiBudgetIds)}，与规则值不同，本次仍按规则写入（原本非空则说明曾被人工改过，请复核）`);
+    }
+
+    // memberIds：保留原有顺序，仅追加 3 个新席位（不重排、不改既有成员）
+    const base = Array.isArray(row.memberIds) ? row.memberIds.map(String) : [];
+    const memberIds = [];
+    for (const id of base) if (!memberIds.includes(id)) memberIds.push(id);
+    for (const id of [want.projectAdminId, ...want.aiBudgetIds, ...want.aiDocIds]) {
+      if (!memberIds.includes(id)) memberIds.push(id);
+    }
+    if (memberIds.length !== SEATS_AFTER) {
+      throw new Error(
+        `${row.groupCode} 的 memberIds 追加后为 ${memberIds.length} 个（期望 ${SEATS_AFTER}），存量成员数与规格不符，已中止以免写坏数据`,
+      );
+    }
+    dmPatches.push({ row, k, want, memberIds, seatsDirty: !hasSeats });
+  }
+
+  /* --- ④ groupMembers 同步 --- */
+  const gmByCode = new Map();
+  for (const gm of Array.isArray(data.groupMembers) ? data.groupMembers : []) {
+    gmByCode.set(String(gm.groupCode), gm);
+  }
+  const gmPatches = [];
+  for (const p of dmPatches) {
+    const gm = gmByCode.get(String(p.row.groupCode));
+    if (!gm) {
+      throw new Error(`groupMembers 缺少 ${p.row.groupCode} 的记录，无法同步，已中止`);
+    }
+    gmPatches.push({ row: gm, dm: p.row, memberIds: p.memberIds });
+  }
+
+  /* --- ⑤ groups.memberCount → 10 --- */
+  const groupPatches = [];
+  for (const g of Array.isArray(data.groups) ? data.groups : []) {
+    if (g.memberCount === SEATS_AFTER) continue;
+    groupPatches.push({ row: g, before: g.memberCount });
+  }
+
+  return { addAccounts, skippedAccounts, dmPatches, dmSkipped, gmPatches, groupPatches, spec };
+}
+
+/* ------------------------------ 计划执行 ------------------------------ */
+
+function applyPlan(data, plan) {
+  for (const a of plan.addAccounts) data.groupAccounts.push(a);
+
+  for (const p of plan.dmPatches) {
+    p.row.projectAdminId = p.want.projectAdminId;
+    p.row.aiBudgetIds = p.want.aiBudgetIds.slice();
+    p.row.aiDocIds = p.want.aiDocIds.slice();
+    p.row.memberIds = p.memberIds.slice();
+    p.row.memberCount = p.memberIds.length;
+  }
+  for (const p of plan.gmPatches) {
+    if (!isObj(p.row.designatedMembers)) p.row.designatedMembers = {};
+    p.row.designatedMembers.projectAdminId = p.dm.projectAdminId;
+    p.row.designatedMembers.aiBudgetIds = p.dm.aiBudgetIds.slice();
+    p.row.designatedMembers.aiDocIds = p.dm.aiDocIds.slice();
+    p.row.memberIds = p.memberIds.slice();
+    p.row.memberCount = p.memberIds.length;
+  }
+  for (const p of plan.groupPatches) p.row.memberCount = SEATS_AFTER;
+}
+
+/* --------------------------------- R3 闸 --------------------------------- */
+
+/**
+ * 写入前的最后一道闸：拿「迁移前快照」逐集合比对内存文档。
+ *  · 白名单外的集合：id 集合与每行 JSON 必须完全一致；
+ *  · 白名单内的集合：只允许白名单字段变化，且行数不得减少；
+ *  · groupAccounts：只允许新增行，存量行逐字节不变。
+ * 任何越界直接抛错（此时尚未写库，云端零影响）。
+ */
+/**
+ * groupMembers.designatedMembers 的嵌套白名单：只允许新增/修改 3 个 M3 席位字段，
+ * 既有 5 个字段（ownerId/designId/supervisorId/supplierIds/contractorIds）必须原样。
+ */
+const NESTED_SEAT_FIELDS = new Set(['projectAdminId', 'aiBudgetIds', 'aiDocIds']);
+function assertNestedSeatsOnly(id, b, a) {
+  if (!isObj(a)) throw new Error(`[R3] groupMembers ${id}.designatedMembers 结构被破坏`);
+  const bObj = isObj(b) ? b : {};
+  const has = (o, f) => Object.prototype.hasOwnProperty.call(o, f);
+  for (const f of new Set([...Object.keys(bObj), ...Object.keys(a)])) {
+    const bHas = has(bObj, f);
+    const aHas = has(a, f);
+    if (bHas && !aHas) throw new Error(`[R3] groupMembers ${id}.designatedMembers.${f} 被删除`);
+    if (!bHas && aHas) {
+      if (!NESTED_SEAT_FIELDS.has(f)) throw new Error(`[R3] groupMembers ${id}.designatedMembers 新增了非席位字段 ${f}`);
+      continue;
+    }
+    if (JSON.stringify(bObj[f]) === JSON.stringify(a[f])) continue;
+    if (!NESTED_SEAT_FIELDS.has(f)) {
+      throw new Error(`[R3] groupMembers ${id}.designatedMembers.${f} 被改动，但不在席位白名单内`);
+    }
+  }
+}
+
+function assertOnlyAllowedChanges(before, after) {
+  const beforeKeys = Object.keys(before).sort();
+  const afterKeys = Object.keys(after).sort();
+  if (!eqArr(beforeKeys, afterKeys)) {
+    throw new Error(`顶层键集合发生变化：${beforeKeys.join(',')} → ${afterKeys.join(',')}`);
+  }
+
+  for (const key of beforeKeys) {
+    const b = before[key];
+    const a = after[key];
+
+    if (!Array.isArray(b)) {
+      if (JSON.stringify(b) !== JSON.stringify(a)) {
+        throw new Error(`[R3] 非数组键 ${key} 被改动（本次迁移不允许触碰）`);
+      }
+      continue;
+    }
+
+    const allowed = ALLOWED_CHANGES[key];
+    const appendOnly = APPEND_ONLY_ADD.has(key);
+
+    const bMap = new Map(b.map((row, i) => [String(row && row.id != null ? row.id : `#${i}`), row]));
+    const aMap = new Map(a.map((row, i) => [String(row && row.id != null ? row.id : `#${i}`), row]));
+
+    // 行数只能增（appendOnly）或不变
+    if (appendOnly ? aMap.size < bMap.size : aMap.size !== bMap.size) {
+      throw new Error(`[R3] 集合 ${key} 行数异常：${bMap.size} → ${aMap.size}`);
+    }
+
+    for (const [id, bRow] of bMap) {
+      if (!aMap.has(id)) throw new Error(`[R3] 集合 ${key} 的行 ${id} 消失了`);
+      const aRow = aMap.get(id);
+      if (JSON.stringify(bRow) === JSON.stringify(aRow)) continue; // 未变，OK
+      if (!allowed) {
+        throw new Error(`[R3] 集合 ${key} 的存量行 ${id} 被改动，但该集合不在本次迁移白名单内`);
+      }
+
+      // 云端存量行的 3 个 M3 字段是「键不存在」而非 null，因此本次是**新增键**。
+      // 允许：新增白名单字段 / 修改白名单字段；禁止：删字段 / 动白名单外的字段。
+      const has = (o, f) => Object.prototype.hasOwnProperty.call(o, f);
+      for (const f of new Set([...Object.keys(bRow), ...Object.keys(aRow)])) {
+        const bHas = has(bRow, f);
+        const aHas = has(aRow, f);
+        if (bHas && !aHas) throw new Error(`[R3] 集合 ${key} 行 ${id} 的字段 ${f} 被删除`);
+        if (!bHas && aHas) {
+          if (!allowed.has(f)) throw new Error(`[R3] 集合 ${key} 行 ${id} 新增了非白名单字段 ${f}`);
+          continue;
+        }
+        if (JSON.stringify(bRow[f]) === JSON.stringify(aRow[f])) continue;
+        if (!allowed.has(f)) throw new Error(`[R3] 集合 ${key} 行 ${id} 的字段 ${f} 被改动，但不在白名单内`);
+        // groupMembers.designatedMembers 是嵌套对象：再下一层只允许新增/修改 3 个席位字段
+        if (f === 'designatedMembers' && key === 'groupMembers') {
+          assertNestedSeatsOnly(id, bRow[f], aRow[f]);
+        }
+      }
+    }
+  }
+}
+
+/* -------------------------------- 校验 -------------------------------- */
+
+/** 云端状态校验（只读）。before 为迁移前快照，可为 null（--verify-only 时跳过「存量不变」项）。 */
+function verifyState(after, before) {
+  const checks = [];
+  const push = (ok, name, detail) => checks.push({ ok, name, detail });
+
+  const accounts = Array.isArray(after.groupAccounts) ? after.groupAccounts : [];
+  const accById = new Map(accounts.map((a) => [String(a.id), a]));
+
+  /* ① 账号总数与 role 分布 */
+  const dist = {};
+  for (const a of accounts) dist[a.role] = (dist[a.role] || 0) + 1;
+  const wantDist = {
+    OWNER: 30, DESIGN: 10, SUPERVISOR: 10, SUPPLIER: 8, CONTRACTOR: 8, ADMIN: 1,
+    PROJECT_ADMIN: 30, AI_BUDGET: 5, AI_DOC: 5,
+  };
+  const distOk = Object.keys(wantDist).every((r) => (dist[r] || 0) === wantDist[r])
+    && Object.keys(dist).length === Object.keys(wantDist).length;
+  push(
+    accounts.length === ACCOUNTS_AFTER && distOk,
+    '① groupAccounts 总数 107 + role 分布',
+    `总数 ${accounts.length}；分布 ${Object.entries(dist).map(([r, n]) => `${r}${n}`).join(' / ')}`,
+  );
+
+  /* ② designatedMembers[0]（PG-001）三字段 + memberCount + memberIds 长度 */
+  const dmRows = Array.isArray(after.designatedMembers) ? after.designatedMembers : [];
+  const dm1 = dmRows.find((r) => String(r.groupCode) === 'PG-001') || dmRows[0];
+  const dm1Ok = !!dm1
+    && dm1.projectAdminId === 'gacct-pma-001'
+    && eqArr(dm1.aiBudgetIds, ['gacct-aib-001'])
+    && eqArr(dm1.aiDocIds, ['gacct-aid-001'])
+    && dm1.memberCount === SEATS_AFTER
+    && Array.isArray(dm1.memberIds) && dm1.memberIds.length === SEATS_AFTER;
+  push(
+    dm1Ok,
+    '② designatedMembers PG-001：3 字段已填 / memberCount=10 / memberIds=10',
+    dm1
+      ? `pma=${dm1.projectAdminId} aib=${JSON.stringify(dm1.aiBudgetIds)} aid=${JSON.stringify(dm1.aiDocIds)} memberCount=${dm1.memberCount} memberIds=${(dm1.memberIds || []).length}`
+      : '无 designatedMembers 行',
+  );
+
+  /* ③ 全部 30 条 designatedMembers 均为 10 席 */
+  const badDm = dmRows.filter((r) => r.memberCount !== SEATS_AFTER || !Array.isArray(r.memberIds) || r.memberIds.length !== SEATS_AFTER || !r.projectAdminId || !Array.isArray(r.aiBudgetIds) || !r.aiBudgetIds.length || !Array.isArray(r.aiDocIds) || !r.aiDocIds.length);
+  push(badDm.length === 0 && dmRows.length === 30, '③ 30 条 designatedMembers 全部 10 席且 3 字段非空', badDm.length ? `异常：${badDm.map((r) => r.groupCode).join(',')}` : `${dmRows.length} 条全部通过`);
+
+  /* ④ 30 条 groupMembers 同步 + groups.memberCount 全 10 */
+  const gmRows = Array.isArray(after.groupMembers) ? after.groupMembers : [];
+  const badGm = gmRows.filter((g) => {
+    const dm = g.designatedMembers || {};
+    return g.memberCount !== SEATS_AFTER || !Array.isArray(g.memberIds) || g.memberIds.length !== SEATS_AFTER || !dm.projectAdminId || !Array.isArray(dm.aiBudgetIds) || !dm.aiBudgetIds.length || !Array.isArray(dm.aiDocIds) || !dm.aiDocIds.length;
+  });
+  const groups = Array.isArray(after.groups) ? after.groups : [];
+  const badGroups = groups.filter((g) => g.memberCount !== SEATS_AFTER);
+  push(
+    badGm.length === 0 && gmRows.length === 30 && badGroups.length === 0 && groups.length === 30,
+    '④ groupMembers 同步 + groups.memberCount=10',
+    `groupMembers ${gmRows.length} 条（异常 ${badGm.length}）；groups ${groups.length} 条（memberCount≠10 的 ${badGroups.length} 条）`,
+  );
+
+  /* ⑤ aib-001 的 groupIds 恰好 6 个组 */
+  const aib1 = accById.get('gacct-aib-001');
+  const wantAib1 = ['PG-001', 'PG-006', 'PG-011', 'PG-016', 'PG-021', 'PG-026'];
+  push(!!aib1 && eqArr(aib1.groupIds, wantAib1), '⑤ aib-001 的 groupIds = 6 个组（轮转，不是 30 个）', aib1 ? `${(aib1.groupIds || []).length} 个：${JSON.stringify(aib1.groupIds)}` : '账号不存在');
+
+  /* ⑤b 全部 AI 账号的 groupIds 数均为 6，PROJECT_ADMIN 均为 1 */
+  const badAi = accounts.filter((a) => ['AI_BUDGET', 'AI_DOC'].includes(a.role) && (!Array.isArray(a.groupIds) || a.groupIds.length !== AI_GROUPS_PER_ACCOUNT || !eqArr(a.groupIds, aiGroupsOf(a.id))));
+  const badPma = accounts.filter((a) => a.role === 'PROJECT_ADMIN' && (!Array.isArray(a.groupIds) || a.groupIds.length !== 1));
+  push(badAi.length === 0 && badPma.length === 0, '⑤b 全部 AI 账号 6 组 / 全部项目管理员 1 组', `AI 异常 ${badAi.length} 个；项目管理员异常 ${badPma.length} 个`);
+
+  /* ⑥ 席位引用的账号全部存在（防止写进不存在的 userId） */
+  const missing = [];
+  for (const dm of dmRows) {
+    const refs = [dm.projectAdminId, ...(dm.aiBudgetIds || []), ...(dm.aiDocIds || []), ...(dm.memberIds || [])];
+    for (const r of refs) if (r && !accById.has(String(r))) missing.push(`${dm.groupCode}:${r}`);
+  }
+  push(missing.length === 0, '⑥ 所有席位引用的账号都存在', missing.length ? `缺失 ${missing.length} 个：${missing.slice(0, 6).join(',')}` : '全部命中');
+
+  /* ⑦ 存量 67 个账号逐字节未变（仅正式迁移时可比） */
+  if (before) {
+    const beforeAccounts = Array.isArray(before.groupAccounts) ? before.groupAccounts : [];
+    const changed = [];
+    for (const b of beforeAccounts) {
+      const a = accById.get(String(b.id));
+      if (!a) changed.push(`${b.id}(丢失)`);
+      else if (JSON.stringify(a) !== JSON.stringify(b)) changed.push(String(b.id));
+    }
+    push(changed.length === 0, `⑦ 存量 ${beforeAccounts.length} 个账号逐字节未变`, changed.length ? `被改动：${changed.slice(0, 8).join(',')}` : '无任何改动');
+
+    // 其他集合（archives / audit / projects / customers …）必须逐字节不变
+    const dirty = [];
+    for (const key of Object.keys(before)) {
+      if (['groupAccounts', 'designatedMembers', 'groupMembers', 'groups'].includes(key)) continue;
+      if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) dirty.push(key);
+    }
+    push(dirty.length === 0, '⑦b 其余集合（archives/audit/projects/customers…）逐字节未变', dirty.length ? `被改动：${dirty.join(',')}` : '无任何改动');
+  }
+
+  return checks;
+}
+
+function printChecks(checks) {
+  let pass = 0;
+  for (const c of checks) {
+    console.log(`  ${c.ok ? '✅ PASS' : '❌ FAIL'}  ${c.name}`);
+    console.log(`          ${c.detail}`);
+    if (c.ok) pass += 1;
+  }
+  return { pass, total: checks.length, allOk: pass === checks.length };
+}
+
+/* --------------------------------- 主流程 --------------------------------- */
+
+async function main() {
+  if (HELP) {
+    console.log('用法：node scripts/migrate_m3_seats.mjs [--dry-run | --verify-only]');
+    return 0;
+  }
+  const cfg = readConfig();
+
+  if (VERIFY_ONLY) {
+    console.log('=== M3 席位迁移 · 只读校验（不写库） ===');
+    console.log(`云端：${cfg.endpoint}\n`);
+    const store = newStore(cfg);
+    const data = await store.load();
+    if (store.dirty) console.warn('[注意] 本次加载触发了 __order 自愈（既有读路径行为），非本脚本写入');
+    const checks = verifyState(data, null);
+    const r = printChecks(checks);
+    console.log(`\n${r.pass}/${r.total} 项通过`);
+    return r.allOk ? 0 : 1;
+  }
+
+  const store = newStore(cfg);
+  process.stdout.write('载入云端全量（分页）... ');
+  const data = await store.load();
+  console.log(`完成：${store.rowCount()} 行 / ${store.collectionCount()} 集合`);
+  if (store.dirty) {
+    console.warn('[注意] load() 触发了 __order 自愈（既有读路径行为），与本次迁移无关');
+  }
+
+  const before = clone(data); // R3 闸 + 校验⑦ 的比对基线（迁移前逐字节快照）
+  const plan = planMigration(data);
+
+  /* ---------------------------- 计划输出（R4） ---------------------------- */
+  console.log('\n=== 迁移计划 ===');
+  console.log(`① 新增账号 ${plan.addAccounts.length} 个（已存在跳过 ${plan.skippedAccounts.length} 个）`);
+  const addByRole = {};
+  for (const a of plan.addAccounts) addByRole[a.role] = (addByRole[a.role] || 0) + 1;
+  for (const role of NEW_ROLES) {
+    if (addByRole[role]) console.log(`     ${role.padEnd(14)} ${addByRole[role]} 个`);
+  }
+  if (plan.skippedAccounts.length) {
+    console.log(`     跳过（已存在）：${plan.skippedAccounts.join(', ')}`);
+  }
+  console.log(`②③ 修改 designatedMembers ${plan.dmPatches.length} 条（已迁移跳过 ${plan.dmSkipped.length} 条）`);
+  for (const p of plan.dmPatches.slice(0, 3)) {
+    console.log(`     ${p.row.groupCode}: pma=${p.want.projectAdminId} aib=${p.want.aiBudgetIds[0]} aid=${p.want.aiDocIds[0]} memberIds ${(p.row.memberIds || []).length}→${p.memberIds.length}`);
+  }
+  if (plan.dmPatches.length > 3) console.log(`     …共 ${plan.dmPatches.length} 条`);
+  console.log(`④ 同步 groupMembers ${plan.gmPatches.length} 条`);
+  console.log(`⑤ groups.memberCount → 10：${plan.groupPatches.length} 条` + (plan.groupPatches.length ? `（原值 ${[...new Set(plan.groupPatches.map((p) => p.before))].join('/')}）` : ''));
+  console.log(`⑥ AI 账号 groupIds：每个服务 ${AI_GROUPS_PER_ACCOUNT} 个组（5 个账号 × 6 组 = 30 组覆盖），PROJECT_ADMIN 每账号 1 组`);
+
+  const totalChanges = plan.addAccounts.length + plan.dmPatches.length + plan.gmPatches.length + plan.groupPatches.length;
+  if (totalChanges === 0) {
+    console.log('\n无需变更：云端已是 M3 目标状态（幂等）。');
+    const checks = verifyState(data, null);
+    const r = printChecks(checks);
+    console.log(`\n${r.pass}/${r.total} 项通过`);
+    return r.allOk ? 0 : 1;
+  }
+
+  if (DRY_RUN) {
+    console.log('\n=== dry-run：未写入任何数据 ===');
+    return 0;
+  }
+
+  /* ------------------------------ R1 备份 ------------------------------ */
+  let backup = null;
+  try {
+    backup = runBackup();
+  } catch (e) {
+    console.error(`\n[中止] ${e.message}`);
+    console.error('云端未做任何写入。修复备份问题后重跑。');
+    return 1;
+  }
+
+  /* ---------------------------- 执行 + R3 闸 ---------------------------- */
+  applyPlan(data, plan);
+  try {
+    assertOnlyAllowedChanges(before, store.data);
+    console.log('\n[R3] 白名单校验通过：只有 designatedMembers{3 新字段,memberIds,memberCount} / groupMembers{同上} / groups.memberCount 变更，存量账号与其余集合逐字节未变');
+  } catch (e) {
+    console.error(`\n[中止] ${e.message}`);
+    console.error('尚未写库，云端零影响。备份在：' + backup.dir);
+    return 1;
+  }
+
+  /* ------------------------------- R5 落盘 ------------------------------- */
+  console.log('\n[R5] 写入云端 ...');
+  store.flush(); // 置脏（flush 是同步签名，只有防抖）
+  const t0 = Date.now();
+  await store.flushNow(); // 取消防抖、等待在途写、直到不脏
+  if (store.dirty) {
+    console.error('[R5] flushNow 返回后仍为 dirty，写入未完成，请立即重跑并检查云端');
+    return 1;
+  }
+  console.log(`[R5] flushNow 完成：dirty=false，写批次 ${store._writes} 次，耗时 ${Date.now() - t0}ms`);
+
+  /* ------------------------------ 复核（新连接） ------------------------------ */
+  console.log('\n复核：用新连接重新拉取云端 ...');
+  const verifyStore = newStore(cfg);
+  const after = await verifyStore.load();
+  console.log(`复核读回：${verifyStore.rowCount()} 行`);
+
+  console.log('\n=== 迁移结果校验 ===');
+  const checks = verifyState(after, before);
+  const r = printChecks(checks);
+  console.log(`\n${r.pass}/${r.total} 项通过`);
+  console.log(`备份目录：${backup.dir}`);
+  console.log(`快照 SHA：${backup.manifest.sha256}`);
+  if (!r.allOk) {
+    console.error('\n[失败] 校验未全过，请按回滚手册用上述备份还原。');
+    return 1;
+  }
+  console.log('\n✅ 迁移完成。');
+  return 0;
+}
+
+main()
+  .then((code) => process.exit(code))
+  .catch((e) => {
+    console.error('\n[迁移失败]', e && e.message ? e.message : e);
+    if (e && e.stack) console.error(e.stack.split('\n').slice(0, 6).join('\n'));
+    console.error('\n云端可能处于「部分写入」状态。回滚：node scripts/restore_cloud_snapshot.mjs <备份目录>/cloud-full.json --apply --i-understand-this-overwrites-cloud');
+    process.exit(1);
+  });
+
+/* ============================================================================
+ * 回滚手册（R6）
+ * ----------------------------------------------------------------------------
+ * 每次正式执行都会先把云端全量备份到：
+ *   output/cloud-backup/m3-seats-YYYYMMDD-HHMMSS/<备份脚本时间戳>/
+ *     ├─ cloud-full.json     完整文档（与 store.json 同构，可直接还原）
+ *     ├─ manifest.json       行数 / 每集合计数 / SHA-256
+ *     ├─ cloud-full.sha256   快照自身哈希
+ *     ├─ records.ndjson      逐行原文（按行审计）
+ *     └─ app_meta.ndjson     逐键原文（含 __order / counters / sessions）
+ * 控制台会打印该路径与 SHA-256，请先记录。
+ *
+ * 回滚步骤：
+ *   1) 校验备份完整性（不联网）：
+ *        node scripts/backup_cloud_snapshot.mjs --verify "<备份目录>"
+ *   2) 干跑比对（只读，看差异）：
+ *        node scripts/restore_cloud_snapshot.mjs "<备份目录>/cloud-full.json"
+ *   3) 正式还原（不可逆，会覆盖云端行与元数据）：
+ *        node scripts/restore_cloud_snapshot.mjs "<备份目录>/cloud-full.json" \
+ *             --apply --i-understand-this-overwrites-cloud
+ *      本迁移不改变 groups 数量（30→30），因此不需要 --allow-baseline-change。
+ *   4) 重启服务并校验 /api/health；再跑 `node scripts/migrate_m3_seats.mjs --verify-only`
+ *      应回到「107 项不满足、席位仍 7 席」的迁移前状态。
+ *
+ * 回滚的能力边界（已读 cloud_store.js 源码确认，不是推测）：
+ *   · restore 走 CloudStore.replace()，按「所有权」删除多余行，只删 load() 时存在的行；
+ *     还原期间必须停写，否则并发写入的行会残留。
+ *   · audit / sealedPackages 是 APPEND_ONLY_COLLECTIONS，**还原无法清理**云端多出的行。
+ *     本次迁移不写这两个集合；但若在迁移后仅为了验证做过登录（会产生 audit/sessions 行），
+ *     回滚后这些审计行会保留，属预期行为，需要人工 SQL 处理。
+ *   · app_meta 的 __order 由 _drain 依内存数组顺序重建，备份里的 __order 仅供审计。
+ *
+ * 只回滚「这一次迁移」而不回滚整库的最小做法（不推荐，仅记录）：
+ *   把 40 个新账号 id（gacct-pma-* / gacct-aib-* / gacct-aid-*）从 groupAccounts 删除，
+ *   并把 designatedMembers / groupMembers / groups 的三字段与 memberCount 改回 null / 7。
+ *   该路径需要手工构造 diff，风险高于整库还原，优先用上面的 restore。
+ * ========================================================================== */
