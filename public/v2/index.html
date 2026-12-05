@@ -823,7 +823,7 @@
         <div class="navtitle center">业主工作台 · AI 反馈</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody" id="s16-body">
+      <div class="sbody scroll" id="s16-body">
         <!-- 数据来自 GET /api/overview（kpi / changeImpact / moneyVisible），未登录时路由层会先跳回 #/s01 -->
         <div class="sk-kpi c3">
           <div class="cell"><span class="k">整体进度</span><span class="v" data-ov="progress"><span class="ph">待接入</span></span></div>
@@ -872,7 +872,7 @@
         <div class="navtitle center">项目资料 · 版本锁定</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <!-- 数据：GET /api/archives?projectId={当前组}&type=drawings（必带 projectId，否则 400 SCOPE_REQUIRED）
              齐备度 = 该组已有档案类型数 / 当前角色可见类型数，两者都来自接口返回，不硬编码分母。 -->
         <div class="card">
@@ -1158,7 +1158,7 @@
         <div class="navtitle center">设计工作台</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <!-- 数据：archives?type=drawings（图纸）+ changes（设计变更，按 legacyProjectId 过滤）+ progress（进度节点）
              注意：changes/progress 的 projectId 是旧项目 id（prj-xxx），与项目组编号 PG-xxx 不是同一套 id，代码里做映射。 -->
         <div class="sk-kpi c3">
@@ -1210,7 +1210,7 @@
         <div class="navtitle center">监理验收工作台</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <!-- 数据：progress（验收节点，4 条，按 legacyProjectId 过滤）+ archives?type=documents（影像留证：当前仅有档案，无照片字段）
              dailyArchives 为空集合，所以「现场照片」显示空态，不伪造。 -->
         <div class="card">
@@ -2240,7 +2240,7 @@
         <div class="navtitle center">角色权限矩阵</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <!-- 数据来自 GET /api/v2/meta/permission-matrix（需登录）：
              roles[] × cols[] 的矩阵，值只有 "w"（写）/ "r"（读）/ null（不可见）。
              列名用简称 + title 全称 + 表下图例；角色名一律取 roles[].label，不硬编码中文。 -->
