@@ -85,6 +85,25 @@ const BUDGET_BOOK_STATUS_LABELS = {
   CONFIRMED: '已确认',
   LOCKED: '已锁定',
 };
+
+/**
+ * 审批流转的三步（ai 步在创建时自动填，故不在待签序列里）。
+ * **这是审批顺序的唯一真源**：POST /approve 的顺序校验与 GET /books 的 nextStep 都取自它，
+ * 前端不再自己复算。将来若插入「财务复核」步或加条件步骤，只改这一处即可，
+ * 不会出现「前端显示设计复核、服务端要项管审核、点了才 409」的错位。
+ */
+const BUDGET_APPROVAL_STEPS = ['design', 'manager', 'owner'];
+
+/**
+ * 该预算书的待签步骤：按 ai→design→manager→owner 找第一个未签的；四步齐 → null。
+ * 只看 approval[*].at 是否为空，不看 status —— 状态是结果，签字是事实；
+ * 万一出现「四步已齐但 status 未推进」的异常数据，也能算出真实的下一步。
+ */
+function budgetNextStepOf(book) {
+  const ap = book && book.approval && typeof book.approval === 'object' ? book.approval : {};
+  return BUDGET_APPROVAL_STEPS.find((k) => !(ap[k] && ap[k].at)) || null;
+}
+
 // X-02 / A-03：ensureV2Collections 幂等「只增不覆盖」合并；data 侧未落盘时仅补空集合防崩
 const ensureV2Collections = typeof StoreV2.ensureV2Collections === 'function'
   ? StoreV2.ensureV2Collections
@@ -1817,6 +1836,10 @@ export class OpsEngine {  /**
           amountTotal: b.amountTotal,
           segments: b.segments,
           approval: b.approval,
+          // 待签步骤与 POST /approve 的 nextStep 同源（budgetNextStepOf）：
+          // 刷新页面后前端也要能画出签署按钮，不能只靠刚签完那一次的响应。
+          // 四步齐 / CONFIRMED / LOCKED → null。前端不得再自行按顺序推导，避免两处规则漂移。
+          nextStep: budgetNextStepOf(b),
           createdAt: b.createdAt,
           createdBy: b.createdBy,
         }));
@@ -1852,7 +1875,7 @@ export class OpsEngine {  /**
       const STEP_ROLE = { design: 'DESIGN', manager: 'PROJECT_ADMIN', owner: 'OWNER' };
       const STEP_SEAT = { design: 'designId', manager: 'projectAdminId', owner: 'ownerId' };
       const STEP_LABEL = { design: '设计复核', manager: '项管审核', owner: '业主确认' };
-      const STEP_ORDER = ['design', 'manager', 'owner'];
+      const STEP_ORDER = BUDGET_APPROVAL_STEPS; // 顺序唯一真源，见模块顶部常量
       if (!STEP_ORDER.includes(step)) {
         const hint = step === 'ai' ? '（ai 步在创建预算书时自动记录，不可补签或改签）' : '';
         return ctx.fail(400, 'INVALID_STEP', `step 非法${hint}，可选值：${STEP_ORDER.join(' / ')}`);
@@ -1873,11 +1896,10 @@ export class OpsEngine {  /**
       }
 
       const approval = book.approval && typeof book.approval === 'object' ? book.approval : {};
-      // 必须每次现读 book.approval：下面会用整体替换的方式写入新签字，
+      // 复用模块级 budgetNextStepOf（与 GET /books 的 nextStep 同一份规则，绝不在此另写一遍）。
+      // 它每次现读 book.approval：下面用整体替换方式写入新签字，
       // 若闭包捕获上面的 approval 常量，拿到的就是替换前的旧对象，nextStep 会倒退一步。
-      const nextStepOf = () => STEP_ORDER.find(
-        (k) => !(book.approval && book.approval[k] && book.approval[k].at),
-      ) || null;
+      const nextStepOf = () => budgetNextStepOf(book);
 
       // §四 幂等：该步已签 → changed:false，不写审计、不刷 updatedAt、不覆盖原签字人
       if (approval[step] && approval[step].at) {

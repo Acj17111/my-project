@@ -37,6 +37,8 @@ function mint(engine, username) {
 
 const POST = (engine, p, body, token) =>
   engine.request({ method: 'POST', path: p, body, headers: token ? { authorization: `Bearer ${token}` } : {} });
+const GET = (engine, p, token, query) =>
+  engine.request({ method: 'GET', path: p, query: query || {}, headers: token ? { authorization: `Bearer ${token}` } : {} });
 
 const approve = (engine, bookId, step, token) =>
   POST(engine, `/api/v2/budget/books/${bookId}/approve`, { step }, token);
@@ -334,6 +336,66 @@ test('审批 / 停组与终态：SUSPENDED 403 优先于一切；LOCKED/CONFIRME
 
   // 未登录
   assert.equal(approve(engine, bookId, 'design', null).status, 401);
+});
+
+test('GET books / nextStep：四态逐级正确，且与 POST approve 的返回值完全一致', () => {
+  const engine = makeEngine();
+  const { bookId, own, aib } = prepare(engine);
+  const des = mint(engine, 'des001');
+  const pma = mint(engine, 'pma001');
+  const listNs = () => GET(engine, '/api/v2/budget/books', aib.token, {
+    projectId: 'PG-001', windowType: 'eng_budget',
+  }).body.data.items[0].nextStep;
+
+  // DRAFT（只签了 ai）→ design
+  assert.equal(listNs(), 'design', 'DRAFT 书应待设计复核');
+
+  // 每一步都要求：GET 的 nextStep 与 POST 响应里的 nextStep 对得上
+  const steps = [
+    ['design', des, 'manager'],
+    ['manager', pma, 'owner'],
+    ['owner', own, null],
+  ];
+  for (const [step, who, want] of steps) {
+    const r = approve(engine, bookId, step, who.token);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.nextStep, want, `POST ${step} 后 nextStep 应为 ${want}`);
+    assert.equal(listNs(), want, `GET 的 nextStep 必须与 POST 一致（${step} 之后）`);
+  }
+  // 四步齐 → CONFIRMED → null（前端据此隐藏签署按钮）
+  assert.equal(engine.d.budgetBooks[0].status, 'CONFIRMED');
+  assert.equal(listNs(), null);
+});
+
+test('GET books / nextStep：v2 停在 PENDING（design+manager 已签、owner 被 409 挡住）时仍为 owner', () => {
+  const engine = makeEngine();
+  const { bookId: v1, own, aib } = prepare(engine);
+  const des = mint(engine, 'des001');
+  const pma = mint(engine, 'pma001');
+
+  // v1 走到 CONFIRMED
+  approve(engine, v1, 'design', des.token);
+  approve(engine, v1, 'manager', pma.token);
+  approve(engine, v1, 'owner', own.token);
+
+  // v2：design/manager 签完，owner 被不变式挡住 → 停在 PENDING
+  const v2 = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 140 }, aib.token).body.data.book.id;
+  approve(engine, v2, 'design', des.token);
+  approve(engine, v2, 'manager', pma.token);
+  const blocked = approve(engine, v2, 'owner', own.token);
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.errCode, 'WINDOW_LOCKED');
+
+  const items = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
+  const row2 = items.find((x) => x.version === 2);
+  assert.equal(row2.status, 'PENDING');
+  assert.equal(row2.nextStep, 'owner', '这个真实状态（§5② 裁决的结果）必须仍指向 owner');
+  assert.equal(items.find((x) => x.version === 1).nextStep, null, 'CONFIRMED 版本 → null');
+
+  // LOCKED 也必须是 null（终态不再有待签步）
+  engine.d.budgetBooks.find((b) => b.id === v1).status = 'LOCKED';
+  const after = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
+  assert.equal(after.find((x) => x.version === 1).nextStep, null);
 });
 
 test('审批 / 响应契约：window 只在 owner 步返回对象，nextStep 逐级推进', () => {
