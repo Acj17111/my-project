@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['03', '04', '07', '11', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
+const AUTH_SCREENS = ['02', '03', '04', '07', '11', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -86,6 +86,7 @@ function enter(no, el) {
     return;
   }
   if (no === '01') enterLogin(el);
+  else if (no === '02') enterGroupActivation(el);
   else if (no === '03') enterMe(el);
   else if (no === '04') enterGroups(el);
   else if (no === '07') enterAccounts(el);
@@ -272,6 +273,588 @@ function showErr(box, msg) {
   if (!msg) { box.hidden = true; box.textContent = ''; return; }
   box.textContent = msg;
   box.hidden = false;
+}
+
+// ============================================================
+// 屏 02 · 项目管理员激活与项目注册
+// ------------------------------------------------------------
+// 【三步进度不存前端】页面状态 100% 由 GET /api/groups 的 registration 推导：
+//   activatedAt / submittedAt / reviewStatus / hasPendingCode（只有这 4 个字段）
+// 后端把组的 status 一直保持 DRAFT，组建过程只记在 registration 子对象里，
+// 所以刷新、换设备、换人看到的都是同一结果，前端不需要也不能自己存状态。
+//
+//   activatedAt 空 + hasPendingCode       → 输 6 位验证码（第 1 步）
+//   activatedAt 空 + !hasPendingCode      → 没凭证，**不显示输入框**。seed 里 6 个 DRAFT 组
+//                                           （PG-002/003/009/015/021/027）就是这一支：从来
+//                                           没分配过码，给输入框只会让人白输
+//   activatedAt 有 + submittedAt 空       → 立项资料表单（第 2 步）
+//   submittedAt 有 + PENDING              → 只读回显 + 等待平台审核（第 3 步）
+//   reviewStatus=REJECTED                 → 资料可编辑 + 重新提交（后端允许重提）
+//   reviewStatus=APPROVED                 → 只读 + 等待平台启动（通过 ≠ 开工）
+//
+// 【取哪个组】一个 PMA 名下可能同时挂 ACTIVE 组和 DRAFT 组，只认「DRAFT 且未通过审核」
+// 的第一个；已批复的组不占位（那是屏 08 的事）。一个都没有 → 空态。
+//
+// 【角色门禁】本屏是项目管理员的工作台：非 PROJECT_ADMIN 直接进「无权限」分支，
+// 输入框与表单一律不渲染。ADMIN 可看，但按钮置灰 —— 激活与提交都要求本组 PMA 本人，
+// 后端 POST /api/v2/group/* 对非本人一律 403 PERMISSION_DENIED。
+//
+// 【不伪造成果】成功后用 POST 响应的 detail 视图就地切状态，不回列表重查；
+// 附件上传 / 签名 / 指纹没有端点，本屏一句不提。
+// ============================================================
+const S02_ROLES = ['PROJECT_ADMIN', 'ADMIN'];
+const S02_ROLE_LABEL = {
+  ADMIN: '平台管理员', PROJECT_ADMIN: '项目管理员', OWNER: '业主', DESIGN: '设计师',
+  SUPERVISOR: '监理', SUPPLIER: '供应商', CONTRACTOR: '施工方',
+  AI_BUDGET: 'AI 预算员', AI_DOC: 'AI 资料员',
+};
+
+// 错误码 → 中文。后端 message 已写明原因，这里按「用户下一步该做什么」再落一层；
+// 未知码一律透传后端 message（不统一成「操作失败」——那等于把可用信息丢掉）。
+const S02_ERR_TEXT = {
+  INVALID_CODE: '验证码不正确，请核对平台管理员下发的 6 位数字',
+  CODE_EXPIRED: '验证码已过期，请联系平台管理员重新生成',
+  GROUP_ALREADY_ACTIVATED: '该组已激活，无需重复核验',
+  GROUP_NOT_ACTIVATED: '请先完成第 1 步验证码核验',
+  GROUP_NOT_ACTIVATABLE: '该组不在建组阶段，无法激活',
+  MISSING_FIELD: '四项资料均为必填，且建筑面积须为正数',
+  REGISTRATION_ALREADY_SUBMITTED: '立项资料已提交，请等待平台审核',
+  PERMISSION_DENIED: '仅本组项目管理员本人可执行此操作',
+  GROUP_NOT_FOUND: '项目组不存在，请刷新后重试',
+  GROUP_SUSPENDED: '项目组已停组，暂不能提交立项资料',
+  NOT_PENDING_REVIEW: '该组立项资料不在待审核状态',
+};
+
+function s02ErrText(e) {
+  const code = e && e.code;
+  // 这一个码后端会按「待审 / 已通过」给两种说法，透传原话比我们归纳更准
+  if (code === 'REGISTRATION_ALREADY_SUBMITTED' && e.message) return e.message;
+  if (code && S02_ERR_TEXT[code]) return S02_ERR_TEXT[code];
+  return (e && e.message) || '操作失败，请稍后重试';
+}
+
+// 资料明细缓存：GET /groups 的 registration 只有 4 个字段（有意的保密裁剪），
+// 明细只出现在 POST 响应的 detail 视图里。缓存只服务「刚提交完再点刷新」这一小段时间，
+// 键里带 userId，避免换账号后看到上一个账号填的地址。
+const S02_PROFILE_CACHE = {};
+
+let s02Seq = 0;
+let s02Bound = false;
+let S02 = { role: '', userId: '', group: null, profile: null, mode: 'loading', busy: false };
+
+function enterGroupActivation(el) {
+  if (!el) return;
+  if (!s02Bound) {
+    s02Bound = true;
+    bindS02(el);
+  }
+  loadS02(el);
+}
+
+function bindS02(el) {
+  const reload = $('#s02-reload', el);
+  if (reload) reload.addEventListener('click', function () { loadS02(el); });
+  const btn = $('#s02-submit', el);
+  if (btn) btn.addEventListener('click', function () { submitS02(el); });
+
+  const code = $('#s02-code', el);
+  if (code) {
+    // 只收数字，粘贴进来的杂字符当场裁掉（前端第一层挡，后端仍会独立校验）
+    code.addEventListener('input', function () {
+      const clean = String(code.value || '').replace(/\D/g, '').slice(0, 6);
+      if (code.value !== clean) code.value = clean;
+      showErr($('#s02-err', el), '');
+    });
+    code.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitS02(el); }
+    });
+  }
+
+  ['#s02-fullName', '#s02-address', '#s02-floor', '#s02-area'].forEach(function (sel) {
+    const inp = $(sel, el);
+    if (!inp) return;
+    inp.addEventListener('input', function () { showErr($('#s02-err', el), ''); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitS02(el); }
+    });
+  });
+}
+
+async function loadS02(el) {
+  const seq = ++s02Seq;
+  S02.busy = false;
+  s02Loading(el);
+
+  try {
+    const res = await Promise.all([api('/api/auth/me'), fetchAllPaged('/api/groups')]);
+    if (seq !== s02Seq) return;          // 期间已切屏，丢弃过期响应
+    const meRes = res[0] || {};
+    const list = res[1] || {};
+    const user = meRes.user || {};
+
+    S02.role = String(user.role || '');
+    S02.userId = String(user.id || '');
+    S02.group = pickS02Group(Array.isArray(list.items) ? list.items : []);
+    // 列表接口的 registration 只有 4 个字段（保密裁剪，不含业主地址），
+    // 所以选中组后再拉一次完整资料。没有这一步的话，刷新页面后
+    // 「资料只读回显」就只能显示全名，地址/楼层/面积全空，用户会以为数据丢了。
+    S02.profile = null;
+    S02.reviewNote = '';
+    if (S02.group && ['PROJECT_ADMIN', 'ADMIN'].indexOf(S02.role) >= 0) {
+      try {
+        const reg = await api('/api/v2/group/registration?groupCode=' + encodeURIComponent(S02.group.code));
+        if (seq !== s02Seq) return;
+        const r = (reg && reg.registration) || {};
+        S02.profile = r.profile || null;
+        S02.reviewNote = r.reviewNote || '';
+      } catch (e) {
+        if (seq !== s02Seq) return;
+        // 读不到不阻断主流程：退回「本次会话提交时缓存的那份」，仍没有就显示不全
+        S02.profile = S02_PROFILE_CACHE[S02.userId + '|' + S02.group.code] || null;
+      }
+    }
+    S02.mode = s02ModeOf(S02.role, S02.group);
+
+    renderS02(el, { prefill: true });
+    showErr($('#s02-err', el), '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + (S02.group ? S02.group.code : '无待办组');
+  } catch (e) {
+    if (seq !== s02Seq) return;
+    if (e && e.status === 401) return;   // api.js 已清 token 并回 #/s01
+    S02.mode = 'fail';
+    s02Loading(el);
+    s02Fail(el);
+    showErr($('#s02-err', el), '加载失败：' + s02ErrText(e));
+  }
+}
+
+// DRAFT 里挑第一个「还没立项通过」的；若全都已通过，才退回「已通过」那一个（用于展示待启动态）
+function pickS02Group(items) {
+  const drafts = items.filter(function (g) { return g && g.status === 'DRAFT'; });
+  if (!drafts.length) return null;
+
+  // 屏 02 是「我的待办」，所以要优先显示**现在能动的事**，而不是编号最小的那个。
+  // 原先直接取 open[0]（接口按 code 升序），实测被掩盖：一个 PMA 名下有 PG-032（待审核，
+  // 纯等待）和 PG-033（有未用凭证，能立刻激活）时，PG-032 会永远挡住 PG-033，
+  // 用户打开这屏看到的永远是「等待平台审核」，凭证输入框永远不出现。
+  const rank = function (g) {
+    const r = (g && g.registration) || {};
+    if (r.reviewStatus === 'APPROVED') return 9;        // 已通过：只做终态展示，排最后
+    if (r.hasPendingCode) return 0;                      // 有凭证 → 立刻能激活
+    if (r.reviewStatus === 'REJECTED') return 1;         // 被驳回 → 需要我改
+    if (r.activatedAt && !r.submittedAt) return 2;       // 已激活待填资料
+    if (r.submittedAt) return 3;                         // 待审核：纯等待
+    return 4;                                            // 既无凭证也无进度（seed 老组）
+  };
+  const sorted = drafts.slice().sort(function (a, b) {
+    const d = rank(a) - rank(b);
+    if (d) return d;
+    return String(a.code || '').localeCompare(String(b.code || ''));
+  });
+  return sorted[0] || null;
+}
+
+// 六态派生：六种页面形态一一对应上表的六个条件，没有第七种
+function s02ModeOf(role, g) {
+  if (S02_ROLES.indexOf(role) < 0) return 'perm';
+  if (!g) return 'empty';
+  const r = g.registration || {};
+  if (r.reviewStatus === 'APPROVED') return 'approved';
+  if (!r.activatedAt) return r.hasPendingCode ? 'code' : 'nocode';
+  if (r.reviewStatus === 'REJECTED') return 'form';   // 退回补件：资料可编辑，按钮变「重新提交」
+  if (!r.submittedAt) return 'form';
+  return 'pending';
+}
+
+// 步骤条：三格的 class 与状态文案全部由 mode 决定（不再写死「已完成 / 进行中」）
+function s02StepPlan(mode, r) {
+  const flat = [{ cls: '', text: '—' }, { cls: '', text: '—' }, { cls: '', text: '—' }];
+  if (mode === 'perm' || mode === 'empty' || mode === 'fail' || mode === 'loading') return flat;
+  if (mode === 'code') {
+    return [{ cls: 'on', text: '待核验' }, { cls: '', text: '待处理' }, { cls: '', text: '待处理' }];
+  }
+  if (mode === 'nocode') {
+    return [{ cls: '', text: '未分配凭证' }, { cls: '', text: '待处理' }, { cls: '', text: '待处理' }];
+  }
+  if (mode === 'form') {
+    const back = r && r.reviewStatus === 'REJECTED';
+    return [
+      { cls: 'done', text: '已完成' },
+      { cls: 'on', text: back ? '需修改' : '进行中' },
+      { cls: '', text: back ? '已驳回' : '待处理' },
+    ];
+  }
+  if (mode === 'pending') {
+    return [{ cls: 'done', text: '已完成' }, { cls: 'done', text: '已提交' }, { cls: 'on', text: '审核中' }];
+  }
+  if (mode === 'approved') {
+    return [{ cls: 'done', text: '已完成' }, { cls: 'done', text: '已提交' }, { cls: 'done', text: '已通过' }];
+  }
+  return flat;
+}
+
+function s02Steps(el, plan) {
+  plan.forEach(function (s, i) {
+    const box = $('[data-step="' + (i + 1) + '"]', el);
+    if (!box) return;
+    box.className = 'step' + (s.cls ? ' ' + s.cls : '');
+    const sp = box.querySelector('span');
+    if (sp) sp.textContent = s.text;
+  });
+}
+
+// 写入一个 data-ov 目标：loading=true 时用轻量灰字（数据还没到 / 接口没给）
+function s02Paint(el, key, text, loading) {
+  const box = $('[data-ov="' + key + '"]', el);
+  if (!box) return;
+  if (loading) {
+    box.innerHTML = '<span class="ph-load">' + esc(text) + '</span>';
+    return;
+  }
+  box.textContent = String(text === null || text === undefined || text === '' ? '—' : text);
+}
+
+function s02Branches(el, map) {
+  ['perm', 'empty', 'code', 'nocode', 'form', 'readonly'].forEach(function (k) {
+    const box = $('#s02-branch-' + k, el);
+    if (box) box.hidden = !map[k];
+  });
+}
+
+function s02Val(el, sel) {
+  const inp = $(sel, el);
+  return inp ? String(inp.value || '').trim() : '';
+}
+
+function s02Focus(el, sel) {
+  const inp = $(sel, el);
+  if (inp) inp.focus();
+}
+
+// 建组时后端把组名写成「PG-0xx 地区 全屋整装项目组」，提交立项后才同步成项目全名。
+// 重填场景只回填「看起来是项目全名」的那种，避免把占位组名灌进输入框。
+function s02AutoName(name, code) {
+  const n = String(name || '');
+  if (!n) return true;
+  if (code && n.indexOf(String(code)) === 0 && /全屋整装项目组$/.test(n)) return true;
+  return false;
+}
+
+function fmtDateTime(v) {
+  const s = String(v || '');
+  if (!s) return '—';
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return '—';
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+    + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+
+function s02CodeState(mode, r) {
+  if (mode === 'perm' || mode === 'empty' || mode === 'fail' || mode === 'loading') return '—';
+  if (mode === 'code') return '待核验（未使用）';
+  if (mode === 'nocode') return '未分配';
+  if (r && r.activatedAt) return '已使用 · ' + fmtDateTime(r.activatedAt);
+  return '—';
+}
+
+function s02Loading(el) {
+  s02Steps(el, s02StepPlan('loading', null));
+  const groupCard = $('#s02-group-card', el);
+  if (groupCard) groupCard.hidden = false;
+  const tag = $('[data-ov="s02-group-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="ph-load">加载中…</span>';
+  s02Paint(el, 's02-group-code', '加载中…', true);
+  s02Paint(el, 's02-group-name', '加载中…', true);
+  s02Paint(el, 's02-code-state', '加载中…', true);
+  s02Branches(el, {});
+  const banner = $('#s02-state-banner', el);
+  if (banner) { banner.hidden = true; banner.innerHTML = ''; }
+  const btn = $('#s02-submit', el);
+  if (btn) {
+    btn.hidden = false;
+    btn.disabled = true;
+    btn.className = 'btn disabled';
+    btn.textContent = '加载中…';
+  }
+  s02Paint(el, 's02-hint', '正在读取项目组与组建进度…', true);
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s02-err', el), '');
+}
+
+function s02Fail(el) {
+  s02Steps(el, s02StepPlan('fail', null));
+  const tag = $('[data-ov="s02-group-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="tag red">加载失败</span>';
+  s02Paint(el, 's02-group-code', '—');
+  s02Paint(el, 's02-group-name', '—');
+  s02Paint(el, 's02-code-state', '—');
+  s02Branches(el, {});
+  const banner = $('#s02-state-banner', el);
+  if (banner) { banner.hidden = true; banner.innerHTML = ''; }
+  const btn = $('#s02-submit', el);
+  if (btn) { btn.hidden = true; btn.disabled = true; }
+  s02Paint(el, 's02-hint', '加载失败：请确认服务在运行，点「刷新」重试');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载失败';
+}
+
+function renderS02(el, opts) {
+  const o = opts || {};
+  const mode = S02.mode;
+  const g = S02.group;
+  const r = (g && g.registration) || {};
+  const isAdmin = S02.role === 'ADMIN';
+  const back = mode === 'form' && r.reviewStatus === 'REJECTED';
+
+  // ---- 步骤条 ----
+  s02Steps(el, s02StepPlan(mode, r));
+
+  // ---- 待办项目组 ----
+  // 角色不符时连「当前组」都没有，整卡收起（留着三行「—」只会让人以为加载失败）
+  const groupCard = $('#s02-group-card', el);
+  if (groupCard) groupCard.hidden = (mode === 'perm');
+  const tag = $('[data-ov="s02-group-tag"]', el);
+  if (tag) {
+    if (g) {
+      const cls = mode === 'approved' ? 'green' : (mode === 'nocode' ? 'amber' : 'blue');
+      tag.innerHTML = '<span class="tag ' + cls + '">' + esc(g.code || '—') + '</span>';
+    } else if (mode === 'perm') {
+      tag.innerHTML = '<span class="tag red">角色不符</span>';
+    } else {
+      tag.innerHTML = '<span class="tag line">无待办</span>';
+    }
+  }
+  s02Paint(el, 's02-group-code', g ? (g.code || '—') : '—');
+  s02Paint(el, 's02-group-name', g ? (g.name || '—') : '—');
+  s02Paint(el, 's02-code-state', s02CodeState(mode, r));
+
+  // ---- 分支显隐 ----
+  s02Branches(el, {
+    perm: mode === 'perm',
+    empty: mode === 'empty',
+    code: mode === 'code',
+    nocode: mode === 'nocode',
+    form: mode === 'form',
+    readonly: mode === 'pending' || mode === 'approved',
+  });
+
+  // ---- 无权限分支（照屏 28 的 .note 分支写法：一段可读原因，不渲染表单） ----
+  if (mode === 'perm') {
+    const roleLabel = S02_ROLE_LABEL[S02.role] || S02.role || '未识别角色';
+    s02Paint(el, 's02-perm-text',
+      '本屏仅项目管理员可用。当前登录角色：' + roleLabel + '（' + (S02.role || '—') + '）。'
+      + '请改用项目管理员账号登录后再进入本屏。');
+  }
+
+  // ---- 表单分支：进入时按需回填（重填只回填项目全名） ----
+  if (mode === 'form') {
+    const ft = $('[data-ov="s02-form-tag"]', el);
+    if (ft) ft.innerHTML = back
+      ? '<span class="tag amber">退回补件</span>'
+      : '<span class="tag blue">第 2 步</span>';
+    s02Paint(el, 's02-form-note', back
+      ? '审核未通过，请按意见修改后重新提交；重新提交会覆盖上一轮资料并重新进入待审'
+      : '四项均必填；建筑面积须为正数（单位㎡）');
+    if (o.prefill) {
+      const f = $('#s02-fullName', el);
+      if (f) f.value = (back && !s02AutoName(g && g.name, g && g.code)) ? String(g.name || '') : '';
+      ['#s02-address', '#s02-floor', '#s02-area', '#s02-code'].forEach(function (sel) {
+        const inp = $(sel, el);
+        if (inp) inp.value = '';
+      });
+    }
+  }
+
+  // ---- 只读分支：PENDING / APPROVED ----
+  if (mode === 'pending' || mode === 'approved') {
+    const p = S02.profile;
+    // 项目全名一定能拿到：提交时后端把组名同步成了 fullName
+    s02Paint(el, 's02-ro-fullName', (p && p.fullName) ? p.fullName : (g && g.name ? g.name : '—'));
+    // 现在资料来自 GET /api/v2/group/registration（专用端点），
+    // 这里读不到只可能是「尚未提交」或「该次请求失败」，不再是「接口不返回」——
+    // 所以兜底写「—」而不是原来那句会误导人的解释。
+    s02Paint(el, 's02-ro-address', (p && p.address) ? p.address : '—', !p);
+    s02Paint(el, 's02-ro-floor', (p && p.floor) ? p.floor : '—', !p);
+    s02Paint(el, 's02-ro-area', (p && p.area) ? Number(p.area).toLocaleString('zh-CN') + ' ㎡' : '—', !p);
+    s02Paint(el, 's02-ro-submittedAt', fmtDateTime(r.submittedAt));
+
+    const rt = $('[data-ov="s02-review-tag"]', el);
+    if (rt) rt.innerHTML = mode === 'approved'
+      ? '<span class="tag green">审核已通过</span>'
+      : '<span class="tag amber">待平台审核</span>';
+
+    // 状态已由上面的横幅表达，这一行只补充「为什么明细是空的」/「下一步在哪个屏」
+    // 【注意】地址/楼层/面积现在是从 GET /api/v2/group/registration 拉到的（S02.profile），
+    // 不再依赖列表接口；只有那次请求失败时才退化成这句说明。
+    const note = mode === 'approved'
+      ? '立项通过 ≠ 开工，项目启动由平台在屏 08 执行'
+      : (S02.profile
+        ? '资料已提交，如需修改请联系平台审核人退回补件'
+        : '资料明细读取失败，需核对请联系平台审核人');
+    const reviewNote = r.reviewNote || S02.reviewNote || '';
+    s02Paint(el, 's02-ro-note', reviewNote ? ('审核意见：' + reviewNote) : note);
+  }
+
+  // ---- 状态横幅 ----
+  renderS02Banner(el, mode, r, isAdmin, back);
+
+  // ---- 主按钮 + 底部说明 ----
+  const plan = s02ButtonPlan(mode, isAdmin, back);
+  const btn = $('#s02-submit', el);
+  if (btn) {
+    btn.hidden = !!plan.hidden;
+    btn.disabled = !!plan.disabled;
+    btn.className = 'btn' + (plan.disabled ? ' disabled' : '');
+    btn.textContent = plan.text;
+  }
+  s02Paint(el, 's02-hint', s02HintText(mode, isAdmin, back));
+}
+
+function renderS02Banner(el, mode, r, isAdmin, back) {
+  const banner = $('#s02-state-banner', el);
+  if (!banner) return;
+  let b = null;
+
+  if (mode === 'pending') {
+    b = { badge: '待审核', title: '已提交，等待平台审核', text: '平台审核通过后进入项目启动（屏 08），此处无需再操作' };
+  } else if (mode === 'approved') {
+    b = { variant: 'green', badge: '已通过', title: '审核已通过，等待平台启动', text: '立项通过不等于开工，项目由平台在屏 08 启动' };
+  } else if (mode === 'form' && back) {
+    b = { variant: 'amber', badge: '已驳回', title: '审核未通过，请按意见修改后重新提交', text: '修改完点「重新提交」，资料会重新置为「待平台审核」' };
+  }
+
+  if (!b && isAdmin && (mode === 'code' || mode === 'form')) {
+    b = { variant: 'amber', badge: '只读', title: '平台管理员为查看模式，按钮已置灰', text: '激活与提交都要求本组项目管理员本人，后端对非本人返回 403' };
+  }
+
+  if (!b) { banner.hidden = true; banner.innerHTML = ''; return; }
+  banner.className = 'banner' + (b.variant ? ' ' + b.variant : '');
+  banner.hidden = false;
+  banner.innerHTML = '<span class="bico">' + esc(b.badge) + '</span><span class="grow"><b>'
+    + esc(b.title) + '</b><span>' + esc(b.text) + '</span></span>';
+}
+
+function s02ButtonPlan(mode, isAdmin, back) {
+  if (mode === 'code') {
+    return isAdmin
+      ? { text: '激活（需本组项目管理员）', disabled: true }
+      : { text: '激活项目组', disabled: false };
+  }
+  if (mode === 'form') {
+    const label = back ? '重新提交' : '提交立项';
+    return isAdmin
+      ? { text: label + '（需本组项目管理员）', disabled: true }
+      : { text: label, disabled: false };
+  }
+  if (mode === 'pending') return { text: '等待平台审核', disabled: true };
+  if (mode === 'approved') return { text: '等待平台启动', disabled: true };
+  if (mode === 'nocode') return { text: '等待平台下发凭证', disabled: true };
+  return { text: '激活', disabled: true, hidden: true };
+}
+
+function s02HintText(mode, isAdmin, back) {
+  if (mode === 'code') {
+    return isAdmin
+      ? '平台管理员只能查看：激活必须由本组项目管理员本人操作'
+      : '验证码一次性使用；激活成功后本页就地切到「项目信息」，无需刷新';
+  }
+  if (mode === 'nocode') {
+    return isAdmin
+      ? '平台管理员视角：该组从未分配过凭证，本页只做查看；需要凭证请新建项目组，再把 6 位码转告本组项目管理员'
+      : '凭证由平台管理员在建组时下发；没有凭证时输任何码都不会成功，所以这里不给输入框';
+  }
+  if (mode === 'form') {
+    if (isAdmin) return '平台管理员只能查看：提交立项必须由本组项目管理员本人操作';
+    return back
+      ? '重新提交会把资料重新置为「待平台审核」，并清空上一轮的驳回结论'
+      : '提交后平台管理员在屏 06 审核资料；列表接口不回传资料明细，故重填时只回填项目全名';
+  }
+  if (mode === 'pending') return '等待平台审核；如需修改，须由平台管理员驳回后才能重填';
+  if (mode === 'approved') return '立项已通过，下一步由平台启动项目（屏 08）';
+  if (mode === 'perm') return '角色不符：非项目管理员账号无法完成本屏流程';
+  if (mode === 'empty') return '你名下暂无待激活或待立项的项目组';
+  return '—';
+}
+
+async function submitS02(el) {
+  const mode = S02.mode;
+  const g = S02.group;
+  const errBox = $('#s02-err', el);
+  const btn = $('#s02-submit', el);
+  if (S02.busy || !g) return;
+  if (mode !== 'code' && mode !== 'form') return;
+  if (btn && btn.disabled) return;      // 只读/等待态：按钮已置灰，连请求都不发
+
+  let path = '';
+  let body = null;
+  let busyText = '';
+
+  if (mode === 'code') {
+    const input = $('#s02-code', el);
+    const val = input ? String(input.value || '').trim() : '';
+    if (!/^\d{6}$/.test(val)) {
+      showErr(errBox, '验证码须为 6 位数字');
+      if (input) input.focus();
+      return;
+    }
+    path = '/api/v2/group/activate';
+    body = { groupCode: g.code, code: val };
+    busyText = '激活中…';
+  } else {
+    const fullName = s02Val(el, '#s02-fullName');
+    const address = s02Val(el, '#s02-address');
+    const floor = s02Val(el, '#s02-floor');
+    const areaRaw = s02Val(el, '#s02-area');
+    if (!fullName) { showErr(errBox, '请填写项目全名'); s02Focus(el, '#s02-fullName'); return; }
+    if (!address) { showErr(errBox, '请填写项目地址'); s02Focus(el, '#s02-address'); return; }
+    if (!floor) { showErr(errBox, '请填写楼层'); s02Focus(el, '#s02-floor'); return; }
+    const area = Number(areaRaw);
+    if (!areaRaw || !Number.isFinite(area) || area <= 0) {
+      showErr(errBox, '建筑面积须为正数（单位㎡）');
+      s02Focus(el, '#s02-area');
+      return;
+    }
+    path = '/api/v2/group/registration';
+    body = { groupCode: g.code, fullName, address, floor, area };
+    busyText = '提交中…';
+  }
+
+  const seq = s02Seq;
+  S02.busy = true;
+  if (btn) { btn.disabled = true; btn.className = 'btn disabled'; btn.textContent = busyText; }
+  showErr(errBox, '');
+
+  try {
+    const res = await api(path, { method: 'POST', body });
+    S02.busy = false;
+    if (seq !== s02Seq) return;         // 期间已切屏，丢弃过期响应
+
+    // 就地切状态：用响应里的 detail 视图，不回列表重查、不整页重载
+    const view = (res && res.group) || null;
+    if (view) {
+      S02.group = view;
+      const reg = view.registration || {};
+      if (reg.profile) S02_PROFILE_CACHE[S02.userId + '|' + view.code] = reg.profile;
+      S02.profile = reg.profile || S02.profile;
+      S02.mode = s02ModeOf(S02.role, S02.group);
+    }
+    renderS02(el, { prefill: true });
+
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '已更新 · 第 ' + (res && res.step ? res.step : '?') + ' 步';
+    toast(mode === 'code'
+      ? '激活成功，请填写项目信息'
+      : ((res && res.resubmit) ? '已重新提交，等待平台审核' : '立项资料已提交，等待平台审核'));
+  } catch (e) {
+    S02.busy = false;
+    if (seq !== s02Seq) return;
+    if (e && e.status === 401) return;  // api.js 已清 token 并回 #/s01
+    // 只重画按钮与提示，输入值原样保留（一次失败不该让用户重填）
+    renderS02(el, {});
+    showErr(errBox, s02ErrText(e));
+  }
 }
 
 // ============================================================

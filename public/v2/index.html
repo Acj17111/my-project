@@ -105,59 +105,101 @@
 
 <!-- ============================================================
      屏 02 · 项目管理员激活与项目注册 · 角色：项目管理员
-     TODO: 接 POST /api/v2/admin/groups、POST /api/v2/group/activate、POST /api/v2/group/registration、POST /api/files/upload
+     已接：GET /api/auth/me（角色门禁）+ GET /api/groups（registration 四字段）
+           + POST /api/v2/group/activate + POST /api/v2/group/registration
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 02
-     缺口：未覆盖：无创建项目组 / 一次性激活验证码 / 立项资料逐项核验模型（现有 POST /api/auth/register 不支持 PROJECT_ADMIN）
+     步骤条不写死：由 registration 的 activatedAt / submittedAt / reviewStatus / hasPendingCode 推导。
+     缺口：立项附件上传（业主委托函 / 身份证 / 承诺书）、手写签名、指纹采集均无端点，本屏不伪造；
+           GET /groups 的 registration 只给 4 个字段，不下发资料明细与审核意见（有意的保密裁剪）。
      ============================================================ -->
-<section class="unit" id="s02" data-screen="02" data-api="POST /api/v2/admin/groups、POST /api/v2/group/activate、POST /api/v2/group/registration、POST /api/files/upload" hidden>
+<section class="unit" id="s02" data-screen="02" data-api="GET /api/auth/me、GET /api/groups、POST /api/v2/group/activate、POST /api/v2/group/registration" hidden>
   <div class="unit-head"><span class="unit-no">02</span><span class="unit-title">项目管理员激活与项目注册</span><span class="unit-role">项目管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/groups</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">项目管理员激活与项目注册</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="steps">
-          <div class="step done"><i></i><b>01 验证码核验</b><span>已完成</span></div>
-          <div class="step on"><i></i><b>02 项目与资料</b><span>进行中</span></div>
-          <div class="step"><i></i><b>03 平台审核</b><span>待处理</span></div>
+      <div class="sbody scroll">
+        <!-- 三步进度：class 与状态文案均由 JS 按 registration 改写，此处只是初始占位 -->
+        <div class="steps" id="s02-steps">
+          <div class="step" data-step="1"><i></i><b>01 验证码核验</b><span>—</span></div>
+          <div class="step" data-step="2"><i></i><b>02 项目与资料</b><span>—</span></div>
+          <div class="step" data-step="3"><i></i><b>03 平台审核</b><span>—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">激活凭证</span><span class="ph">待接入</span></div>
+
+        <div class="card" id="s02-group-card">
+          <div class="card-head"><span class="h4">待办项目组</span><span class="rv" data-ov="s02-group-tag"><span class="ph-load">加载中…</span></span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">空置项目组编号</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">一次性验证码</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">验证码剩余有效</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">项目组编号</span><span class="rv" data-ov="s02-group-code"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">项目组名称</span><span class="rv" data-ov="s02-group-name"><span class="ph-load">加载中…</span></span></div>
+            <div class="sk-row"><span class="rk">激活凭证</span><span class="rv" data-ov="s02-code-state"><span class="ph-load">加载中…</span></span></div>
           </div>
         </div>
-        <div class="stack s10">
-          <div class="field"><span class="lab">项目全名</span><span class="val"><span class="ph">待接入</span></span></div>
-          <div class="field"><span class="lab">项目地址</span><span class="val"><span class="ph">待接入</span></span></div>
-          <div class="field"><span class="lab">楼层</span><span class="val"><span class="ph">待接入</span></span></div>
-          <div class="field"><span class="lab">建筑面积</span><span class="val"><span class="ph">待接入</span></span></div>
+
+        <!-- 分支 A：无权限（非项目管理员） -->
+        <div class="card amber" id="s02-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无权执行本屏流程</span><span class="tag red">角色不符</span></div>
+          <div class="note"><span class="grow" data-ov="s02-perm-text">本屏仅项目管理员可用</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">立项资料上传（4 份）</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">业主委托函</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">身份证正反面</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">项目承诺书</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <!-- 分支 B：空态（名下没有待激活 / 待立项的 DRAFT 组） -->
+        <div class="card soft" id="s02-branch-empty" hidden>
+          <div class="card-head"><span class="h4">暂无待办</span><span class="tag line">空</span></div>
+          <div class="note"><span class="grow">暂无待激活或待立项的项目组</span></div>
+        </div>
+
+        <!-- 分支 C：有凭证 → 6 位验证码输入（第 1 步） -->
+        <div class="card" id="s02-branch-code" hidden>
+          <div class="card-head"><span class="h4">验证码核验</span><span class="tag blue">第 1 步</span></div>
+          <div class="field"><span class="lab">验证码</span><input class="val" id="s02-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" spellcheck="false" placeholder="平台下发的 6 位数字"></div>
+          <div class="note"><span class="grow">凭证一次性使用，激活成功后立即失效并进入第 2 步</span></div>
+        </div>
+
+        <!-- 分支 D：无凭证 → 不显示输入框（seed 里的老 DRAFT 组落在这一支） -->
+        <div class="card amber" id="s02-branch-nocode" hidden>
+          <div class="card-head"><span class="h4">尚未分配激活凭证</span><span class="tag amber">待平台下发</span></div>
+          <div class="note"><span class="grow">该组尚未分配激活凭证，请联系平台管理员</span></div>
+        </div>
+
+        <!-- 分支 E：激活后 → 立项资料表单（正常填写 / 驳回后重填共用） -->
+        <div class="card" id="s02-branch-form" hidden>
+          <div class="card-head"><span class="h4">项目信息</span><span class="rv" data-ov="s02-form-tag">第 2 步</span></div>
+          <div class="stack s10">
+            <div class="field"><span class="lab">项目全名</span><input class="val" id="s02-fullName" type="text" maxlength="60" spellcheck="false" placeholder="如：西溪里 3-1802 全屋整装"></div>
+            <div class="field"><span class="lab">项目地址</span><input class="val" id="s02-address" type="text" maxlength="80" spellcheck="false" placeholder="如：杭州市西湖区文一西路 969 号 3-1802"></div>
+            <div class="field"><span class="lab">楼层</span><input class="val" id="s02-floor" type="text" maxlength="20" placeholder="如：18/33 层"></div>
+            <div class="field"><span class="lab">建筑面积</span><input class="val" id="s02-area" type="text" inputmode="decimal" maxlength="10" placeholder="平方米，如 128.5"></div>
           </div>
+          <div class="note"><span class="grow" data-ov="s02-form-note">四项均必填；建筑面积须为正数（单位㎡）</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">身份核验</span><span class="ph">待接入</span></div>
+
+        <!-- 分支 F：已提交 → 资料只读回显（待审 / 已通过） -->
+        <div class="card" id="s02-branch-readonly" hidden>
+          <div class="card-head"><span class="h4">立项资料</span><span class="rv" data-ov="s02-review-tag">—</span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">手写签名（2 次）</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">指纹采集</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">项目全名</span><span class="rv" data-ov="s02-ro-fullName">—</span></div>
+            <div class="sk-row"><span class="rk">项目地址</span><span class="rv" data-ov="s02-ro-address">—</span></div>
+            <div class="sk-row"><span class="rk">楼层</span><span class="rv" data-ov="s02-ro-floor">—</span></div>
+            <div class="sk-row"><span class="rk">建筑面积</span><span class="rv" data-ov="s02-ro-area">—</span></div>
+            <div class="sk-row"><span class="rk">提交时间</span><span class="rv" data-ov="s02-ro-submittedAt">—</span></div>
           </div>
+          <div class="note"><span class="grow" data-ov="s02-ro-note">—</span></div>
         </div>
+
+        <!-- 状态横幅：待审核 / 已通过 / 已驳回 / 管理员只读 -->
+        <div class="banner" id="s02-state-banner" hidden><span class="bico">状态</span><span class="grow"><b data-ov="s02-banner-title">—</b><span data-ov="s02-banner-text">—</span></span></div>
+
+        <div class="sk-err" id="s02-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s02-hint">—</span></div>
+        <div class="note"><span class="grow">附件上传 / 手写签名 / 指纹采集暂无端点，本批次不含</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">提交平台审核</button>
+          <button type="button" class="btn soft" id="s02-reload">刷新</button>
+          <button type="button" class="btn" id="s02-submit" disabled>激活</button>
         </div>
       </div>
       <i class="homebar"></i>

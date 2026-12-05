@@ -1447,3 +1447,18 @@ body {
   background: #d7e0ec;
   border-radius: 2px;
 }
+
+/* 屏 02 的分支切换用 [hidden] 控制显隐。.banner / .btn 自身是 display:flex，
+   作者样式会盖掉 UA 的 [hidden]{display:none}，所以这两类必须显式声明一次。 */
+.banner[hidden],
+.btn[hidden] {
+  display: none;
+}
+
+/* 屏 02 状态横幅的徽标是 3 字（待审核 / 已驳回 / 无权限），30px 定宽会折成两行 */
+.banner .bico {
+  width: auto;
+  min-width: 30px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
