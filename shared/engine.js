@@ -19,6 +19,8 @@ import {
 } from './flow.js';
 import * as WindowACL from './window_acl.js';
 import * as SuspendGuard from './suspend_guard.js';
+import * as BudgetTiers from './budget_tiers.js';
+import * as BudgetWindow from './budget_window.js';
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
 const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
@@ -1505,6 +1507,83 @@ export class OpsEngine {  /**
         }
       }
       return ctx.ok({ roles, windows, resources, cols, matrix });
+    }
+
+    // ---------- 预算窗口域（屏 28–33）· 只读元数据与窗口列表 ----------
+    // 【权限边界】本组两个端点只返回「窗口可见性 + 席位构成」，**不构成预算书的写权限**。
+    // 预算书是业主确认后的合同依据，写操作必须另经 authorizeV2 + 窗口层判定（见后续写端点），
+    // 不得因为这里返回了某窗口就放行写。ADMIN 在 canWindow 上全域放行，同样只代表「能看」。
+    if (method === 'GET' && p === '/api/v2/budget/tiers') {
+      // 三档是公共业务元数据（shared/budget_tiers.js 常量，不入库），故不要求 projectId。
+      const tiers = BudgetTiers.TIER_KEYS.map((key) => {
+        const t = BudgetTiers.TIERS[key];
+        return {
+          key: t.key,
+          label: t.label,
+          order: t.order,
+          unitPriceTarget: t.unitPriceTarget,
+          unitPriceInitial: t.unitPriceInitial,
+          baseArea: t.baseArea,
+          counts: { ...t.counts },
+          segments: { ...t.segments },
+          // 按 baseArea 折算的展示值，省得前端各自乘；走 amountOfTier 保证与取整规则同源
+          amountInitialAtBase: BudgetTiers.amountOfTier(key, t.baseArea, { initial: true }),
+          amountTargetAtBase: BudgetTiers.amountOfTier(key, t.baseArea),
+        };
+      });
+      return ctx.ok({
+        tiers,
+        splitRatio: {
+          material: BudgetTiers.SPLIT_RATIO.material.slice(),
+          labor: BudgetTiers.SPLIT_RATIO.labor.slice(),
+          auxiliary: BudgetTiers.SPLIT_RATIO.auxiliary,
+        },
+      });
+    }
+
+    if (method === 'GET' && p === '/api/v2/budget/windows') {
+      // 防御旧进程/旧快照：this.d.budgetWindows 可能不存在（本集合是后加的，惰性创建）。
+      // 用浅拷贝视图把它兜成空数组，绝不在此就地补键 —— 读端点不产生写。
+      const view = Array.isArray(this.d.budgetWindows)
+        ? this.d
+        : Object.assign({}, this.d, { budgetWindows: [] });
+
+      const user = { userId: ctx.p.userId, role: ctx.p.role, groupIds: ctx.p.groupIds };
+      const rawGroup = query.projectId == null ? '' : String(query.projectId).trim();
+
+      // 可见性只走 canWindow（角色层）；席位层只用于 seatCount/seatRoles 的「实际人数」口径。
+      const visible = BudgetWindow.windowsOfUser(view, user);
+      let slots = visible;
+      let groupCode = null;
+      if (rawGroup) {
+        // 组标识兼容 groupCode('PG-001') 与 groupId('grp-001')
+        groupCode = this.resolveProjectId(rawGroup) || rawGroup;
+        // 无权/不存在 → 空数组，不 403：403 会暴露「该组存在但你看不到」
+        slots = visible.filter((s) => s.groupCode === groupCode);
+      }
+
+      const items = slots.map((slot) => {
+        const w = slot.window; // 未创建 → null（exists:false，前端显示「未开始」）
+        const status = w ? String(w.status || 'DRAFT') : 'DRAFT';
+        const seats = BudgetWindow.seatsOfWindow(view, slot.groupCode, slot.windowType);
+        return {
+          id: slot.id,
+          groupCode: slot.groupCode,
+          windowType: slot.windowType,
+          windowLabel: BudgetWindow.WINDOW_LABELS[slot.windowType] || slot.windowType,
+          status,
+          statusLabel: BudgetWindow.WINDOW_STATUS_LABELS[status] || status,
+          tierKey: w ? w.tierKey : null,
+          currentBookId: w ? w.currentBookId : null,
+          area: w ? w.area : null,
+          exists: !!w,
+          // 两个席位口径都给：seatRoleCount=模板(5/4/4) 供屏 28 显示构成，seatCount=实际人数 供成员列表
+          seatRoleCount: seats.seatRoleCount,
+          seatCount: seats.seatCount,
+          seatRoles: seats.seatRoles,
+        };
+      });
+      return ctx.ok({ items, total: items.length, groupCode });
     }
 
     // X-03 ②③：L2 叠加 + 全部 L1 端点统一置于 RESOURCES 通用 CRUD 循环之前匹配并 return

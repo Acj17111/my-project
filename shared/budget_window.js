@@ -30,8 +30,22 @@ import { ROLE_LABELS } from './auth.js';
 /** 三个窗口 key（顺序即 WINDOWS 定义顺序：工程 → 材料 → 劳务） */
 export const WINDOW_TYPES = WINDOWS.map((w) => w.key);
 
+/** 窗口中文名：{ eng_budget: '工程预算窗口', ... }（单源取自 window_acl，不在端点里另写一份） */
+export const WINDOW_LABELS = WINDOWS.reduce((acc, w) => {
+  acc[w.key] = w.label;
+  return acc;
+}, {});
+
 /** 窗口四态（§2.3），顺序即推进顺序 */
 export const WINDOW_STATUSES = ['DRAFT', 'NEGOTIATING', 'CONFIRMED', 'SPLIT'];
+
+/** 四态中文名（设计文档 §2.3 表；屏 28 的状态徽标直接用它） */
+export const WINDOW_STATUS_LABELS = {
+  DRAFT: '待定档',
+  NEGOTIATING: '预算中',
+  CONFIRMED: '已确认',
+  SPLIT: '已拆分',
+};
 
 /**
  * 角色 → designatedMembers 上的席位字段。
