@@ -8,9 +8,9 @@ export const ROLE_LABELS = {
   SUPPLIER: '材料供应商', CONTRACTOR: '施工劳务员', AI_BUDGET: 'AI 预算员', AI_DOC: 'AI 资料员',
 };
 
-export const PROJECT_STATES = ['DRAFT', 'ACTIVE', 'COMPLETED', 'WARRANTY', 'CLOSED'];
+export const PROJECT_STATES = ['DRAFT', 'ACTIVE', 'COMPLETED', 'WARRANTY', 'CLOSED', 'SUSPENDED'];
 export const PROJECT_STATE_LABELS = {
-  DRAFT: '筹备中', ACTIVE: '施工中', COMPLETED: '已竣工', WARRANTY: '维保中', CLOSED: '已归档',
+  DRAFT: '筹备中', ACTIVE: '施工中', COMPLETED: '已竣工', WARRANTY: '维保中', CLOSED: '已归档', SUSPENDED: '停组禁登',
 };
 export const PROJECT_TRANSITIONS = {
   DRAFT: ['ACTIVE'], ACTIVE: ['COMPLETED'], COMPLETED: ['WARRANTY', 'ACTIVE'],

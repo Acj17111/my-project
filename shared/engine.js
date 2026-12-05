@@ -18,6 +18,7 @@ import {
   canArchive, visibleArchiveTypes, canWriteArchive, archiveLabel,
 } from './flow.js';
 import * as WindowACL from './window_acl.js';
+import * as SuspendGuard from './suspend_guard.js';
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
 const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
@@ -1421,6 +1422,13 @@ export class OpsEngine {  /**
       }
       if (u.status === 'PENDING') return ctx.fail(403, 'CERTIFICATION_REQUIRED', '账号待管理员审核，暂不能进入平台');
       if (u.status !== 'APPROVED') return ctx.fail(403, 'ACCOUNT_DISABLED', '账号已停用或驳回，请联系管理员');
+      // M4 停组禁登：仅当账号「全部」所属组都停组时禁登；部分停组仍允许登录（轮转账号跨组服务）。
+      const suspendedGroupIds = (Array.isArray(u.groupIds) ? u.groupIds : []).filter((gid) => SuspendGuard.isGroupSuspended(this.d, gid));
+      if (SuspendGuard.isUserAllGroupsSuspended(this.d, u)) {
+        this.audit('LOGIN_BLOCKED_SUSPENDED', { userId: u.id, role: u.role }, u.id, `全部所属组停组（${suspendedGroupIds.join(',') || '-'}），拒绝登录`);
+        this.flush();
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能登录，请联系项目管理员');
+      }
       const token = newToken();
       const expiresAt = new Date(Date.now() + 12 * 3600 * 1000).toISOString();
       this.d.sessions[token] = { userId: u.id, createdAt: this.now(), expiresAt, ...(isPool ? { accountSource: 'pool' } : {}) };
@@ -1431,6 +1439,7 @@ export class OpsEngine {  /**
       return ctx.ok({
         token, expiresAt, user: pub, isAdmin: u.role === 'ADMIN',
         modules: MODULES.filter((x) => !x.adminOnly || u.role === 'ADMIN'),
+        suspendedGroupIds, // M4：该账号所属组中已停组的 groupId 列表（前端据此禁用对应组入口）
         ...this.loginExtras(u), // EP-08：只追加 groupIds / roleEntry / archiveTypes / flowStages
       });
     }
@@ -1687,14 +1696,21 @@ export class OpsEngine {  /**
     }
     hit = m(/^\/api\/admin\/users\/([A-Za-z0-9_-]+)\/suspend$/);
     if (method === 'POST' && hit) {
-      const u = this.d.users.find((x) => x.id === hit[1]);
+      // M4：先查 v1 users，再回退 groupAccounts（池账号），与登录端点 X-01 查找逻辑一致。
+      // 否则 67 个池账号（con001/own001…）不在 d.users 里，停用会误报 404「用户不存在」。
+      let u = this.d.users.find((x) => x.id === hit[1]);
+      let isPool = false;
+      if (!u && Array.isArray(this.d.groupAccounts)) {
+        u = this.d.groupAccounts.find((x) => x.id === hit[1]);
+        isPool = !!u;
+      }
       if (!u) return ctx.fail(404, 'NOT_FOUND', '用户不存在');
       if (u.role === 'ADMIN') return ctx.fail(409, 'ADMIN_IMMUTABLE', '内置管理员不可停用');
       u.status = body.suspended === false ? 'APPROVED' : 'SUSPENDED';
       for (const [t, s] of Object.entries(this.d.sessions)) if (s.userId === u.id) delete this.d.sessions[t];
-      this.audit('USER_SUSPEND', ctx.p, u.id, `账号状态 -> ${u.status}，会话已回收`);
+      this.audit('USER_SUSPEND', ctx.p, u.id, `账号状态 -> ${u.status}，会话已回收${isPool ? '（池账号）' : ''}`);
       this.flush();
-      return ctx.ok({ user: publicUser(u) });
+      return ctx.ok({ user: publicUser(u), source: isPool ? 'pool' : 'users' });
     }
     if (p === '/api/admin/audit' && method === 'GET') return ctx.ok({ items: this.d.audit.slice(-100).reverse(), total: this.d.audit.length });
     if (p === '/api/admin/export' && method === 'GET') return ctx.ok({ snapshot: this.store.snapshot(), exportedAt: this.now() });
