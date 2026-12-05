@@ -112,9 +112,12 @@ test('budget API / windows?projectId：3 条，exists 全 false，字段契约�
   const r = GET(engine, '/api/v2/budget/windows', token, { projectId: 'PG-001' });
 
   assert.equal(r.status, 200);
-  const { items, total, groupCode } = r.body.data;
+  const { items, total, totalAll, hiddenCount, groupCode } = r.body.data;
   assert.equal(groupCode, 'PG-001');
   assert.equal(total, 3);
+  // 业主占满三个窗口席位 → 没有隐藏窗口
+  assert.equal(totalAll, 3, 'totalAll = 该组窗口总数，与可见性无关');
+  assert.equal(hiddenCount, 0, '业主三个窗口都可见，隐藏数为 0');
   assert.equal(items.length, 3);
   assert.deepEqual(items.map((x) => x.windowType), ['eng_budget', 'mat_budget', 'labor_budget']);
   assert.deepEqual(items.map((x) => x.id), [
@@ -150,6 +153,8 @@ test('budget API / windows：不带 projectId 时按角色返回不同条数', (
     assert.equal(r.status, 200, `${name} 应 200`);
     assert.equal(r.body.data.total, r.body.data.items.length);
     assert.equal(r.body.data.groupCode, null, '不带 projectId 时 groupCode 为 null（多组聚合）');
+    assert.equal(r.body.data.totalAll, null, '跨组聚合时 totalAll 无意义，给 null');
+    assert.equal(r.body.data.hiddenCount, null, '跨组聚合时 hiddenCount 无意义，给 null');
     counts[acc.role] = r.body.data.total;
   }
   assert.deepEqual(counts, {
@@ -191,6 +196,48 @@ test('budget API / windows：无权组返回空数组而非 403，groupCode 别�
   const anon = GET(engine, '/api/v2/budget/windows', null, { projectId: 'PG-001' });
   assert.equal(anon.status, 401);
   assert.equal(anon.body.errCode, 'AUTH_REQUIRED');
+});
+
+test('budget API / windows：totalAll + hiddenCount 让「只看到部分窗口」可表达（DESIGN 1/3）', () => {
+  const engine = makeEngine();
+  const des = mint(engine, 'des001');
+
+  // 组内视角：设计只能进 eng_budget 一列，因此 1/3
+  const r = GET(engine, '/api/v2/budget/windows', des.token, { projectId: 'PG-001' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.total, 1);
+  assert.equal(r.body.data.totalAll, 3);
+  assert.equal(r.body.data.hiddenCount, 2);
+  assert.deepEqual(r.body.data.items.map((x) => x.windowType), ['eng_budget'],
+    'items 仍只含可见的 —— 不得为凑 totalAll 塞入不可见窗口');
+
+  // 跨组视角：des001 服务 3 个组 × 1 窗口 = 3 条，与「组内 1 个」并不矛盾
+  const all = GET(engine, '/api/v2/budget/windows', des.token);
+  assert.equal(all.body.data.total, 3);
+  assert.equal(all.body.data.totalAll, null);
+  assert.equal(all.body.data.hiddenCount, null);
+
+  // SUPERVISOR：三个预算窗口都没有席位 → 0/3/3，这才是「完全看不到」的正确表达
+  const sup = mint(engine, 'sup001');
+  const rs = GET(engine, '/api/v2/budget/windows', sup.token, { projectId: 'PG-001' });
+  assert.equal(rs.body.data.total, 0);
+  assert.equal(rs.body.data.totalAll, 3);
+  assert.equal(rs.body.data.hiddenCount, 3);
+  assert.deepEqual(rs.body.data.items, []);
+
+  // 不存在的组：不编造窗口数
+  const ghost = GET(engine, '/api/v2/budget/windows', des.token, { projectId: 'PG-999' });
+  assert.equal(ghost.status, 200);
+  assert.equal(ghost.body.data.total, 0);
+  assert.equal(ghost.body.data.totalAll, null, '组不存在时不得报「共 3 个窗口」');
+  assert.equal(ghost.body.data.hiddenCount, null);
+
+  // 恒等式：hiddenCount === totalAll - total（组存在时）
+  const own = mint(engine, 'own001');
+  for (const t of [des.token, sup.token, own.token]) {
+    const x = GET(engine, '/api/v2/budget/windows', t, { projectId: 'PG-001' }).body.data;
+    assert.equal(x.hiddenCount, x.totalAll - x.total);
+  }
 });
 
 test('budget API / windows：四态 statusLabel 映射 + exists:true 时带出业务字段', () => {

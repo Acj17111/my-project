@@ -1555,11 +1555,19 @@ export class OpsEngine {  /**
       const visible = BudgetWindow.windowsOfUser(view, user);
       let slots = visible;
       let groupCode = null;
+      // totalAll/hiddenCount 只对「单组视角」有意义；不带 projectId 是跨组聚合，两者给 null。
+      // 语义：totalAll = 该组窗口总数（与可见性无关），hiddenCount = 因无席位而不可见的个数。
+      // 用途：DESIGN/SUPPLIER 这类只有部分窗口席位的角色，屏 28 要能提示「你只看到 N 个，还有 M 个」，
+      // 否则他们会以为「本项目只有工程预算窗口」。注意 items **仍只含可见的**，不得为凑数塞入不可见项。
+      let totalAll = null;
       if (rawGroup) {
         // 组标识兼容 groupCode('PG-001') 与 groupId('grp-001')
-        groupCode = this.resolveProjectId(rawGroup) || rawGroup;
+        const resolved = this.resolveProjectId(rawGroup);
+        groupCode = resolved || rawGroup;
         // 无权/不存在 → 空数组，不 403：403 会暴露「该组存在但你看不到」
         slots = visible.filter((s) => s.groupCode === groupCode);
+        // 组不存在时不报窗口数（否则会给一个不存在的组编出「共 3 个」）
+        totalAll = resolved ? BudgetWindow.WINDOW_TYPES.length : null;
       }
 
       const items = slots.map((slot) => {
@@ -1583,7 +1591,8 @@ export class OpsEngine {  /**
           seatRoles: seats.seatRoles,
         };
       });
-      return ctx.ok({ items, total: items.length, groupCode });
+      const hiddenCount = totalAll == null ? null : totalAll - items.length;
+      return ctx.ok({ items, total: items.length, totalAll, hiddenCount, groupCode });
     }
 
     // POST /api/v2/budget/window/{code}/tier —— 定档（预算窗口第一个写端点）

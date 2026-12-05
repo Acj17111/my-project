@@ -163,6 +163,14 @@ export function ensureWindow(d, groupCode, windowType, opts = {}) {
 /**
  * 某账号可见的窗口槽位（纯查询，**不创建任何数据**）。
  *
+ * 【返回值是「组 × 窗口」的笛卡尔展开，不是单组视角】—— 很容易误判，务必注意：
+ *   同一角色的可见窗口数 = 该账号可见组数 × 该角色能进的窗口列数。
+ *   例：des001 服务 PG-001/PG-011/PG-021 三个组，而 DESIGN 只能进 eng_budget 一列，
+ *   于是返回 3 条（3 组 × 1 窗口）；但**单看 PG-001 只有 1 个窗口**，不是 3 个。
+ *   所以「des001 有 3 个窗口可见」这种说法必须先说清是跨组合计还是组内。
+ *   单组视角请用 `windowsOfUser(...).filter(x => x.groupCode === code).length`，
+ *   端点层 `GET /api/v2/budget/windows?projectId=` 就是这么收窄的。
+ *
  * 可见 = 「组可见」∧ `canWindow(role, windowType, 'r')`
  *   · 组可见：ADMIN 看全部组；否则取账号 groupIds（已存在的才算），
  *     groupIds 为空时回退到「该 userId 出现在哪些 designatedMembers 里」；
