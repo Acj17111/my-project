@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['16', '46'];
+const AUTH_SCREENS = ['04', '16', '17', '23', '24', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -86,7 +86,11 @@ function enter(no, el) {
     return;
   }
   if (no === '01') enterLogin(el);
+  else if (no === '04') enterGroups(el);
   else if (no === '16') enterOwnerBoard(el);
+  else if (no === '17') enterArchive(el);
+  else if (no === '23') enterDesign(el);
+  else if (no === '24') enterSupervisor(el);
   else if (no === '46') enterMatrix(el);
 }
 
@@ -152,6 +156,7 @@ function bindLogin(el) {
   if (btnSwitch) {
     btnSwitch.addEventListener('click', function () {
       clearToken();
+      resetCtx();
       if (userInput) userInput.value = '';
       if (passInput) passInput.value = '';
       refreshSignedCard(el);
@@ -205,6 +210,7 @@ async function doLogin(el) {
   try {
     const d = await login(username, password);
     setToken(d && d.token);
+    resetCtx(); // 换账号必须丢掉上一个账号的项目组上下文
     const role = (d && d.user && d.user.role) || '';
     const name = (d && d.user && d.user.name) || username;
 
@@ -522,6 +528,553 @@ function renderMatrix(el, d) {
           + '<span class="rv" title="' + esc(names) + '">' + n + ' 席</span></div>';
       }).join('')
       : '<div class="sk-row"><span class="rk">无预算窗口数据</span><span class="rv">—</span></div>';
+  }
+}
+
+// ============================================================
+// 共享：当前项目组上下文（第 3 批：屏 04/17/23/24）
+// ------------------------------------------------------------
+// 来源：/api/auth/me 的 groupIds[0]（管理员没有 groupIds 时退回 /api/groups 第一条）
+// 需要两套 id：项目组编号（PG-xxx，archives 用）与旧项目 id（prj-xxx，changes/progress 用）。
+// 两者不可混用：把 PG-xxx 传给 changes 会返回 0 条（后端按 projects.id 过滤）。
+// ============================================================
+let CTX = null;
+let CTX_PENDING = null;
+
+function resetCtx() {
+  CTX = null;
+  CTX_PENDING = null;
+}
+
+async function getCtx() {
+  if (CTX) return CTX;
+  if (CTX_PENDING) return CTX_PENDING;
+  CTX_PENDING = (async function () {
+    const me = await api('/api/auth/me');
+    const ids = Array.isArray(me && me.groupIds) ? me.groupIds.slice() : [];
+    let code = ids[0] || '';
+    if (!code) {
+      // 管理员通常没有 groupIds：取可见组的第一条
+      const g1 = await api('/api/groups', { query: { page: 1, size: 1 } });
+      code = (g1 && g1.items && g1.items[0] && g1.items[0].code) || '';
+    }
+    let g = {};
+    if (code) {
+      const gl = await api('/api/groups', { query: { projectId: code } });
+      g = (gl && gl.items && gl.items[0]) || {};
+    }
+    CTX = {
+      code: code,
+      name: g.name || '',
+      region: g.region || '',
+      status: g.status || '',
+      statusLabel: g.statusLabel || '',
+      memberCount: g.memberCount,
+      legacyProjectId: g.legacyProjectId || '',
+      role: (me && me.user && me.user.role) || '',
+      groupIds: ids,
+    };
+    return CTX;
+  })();
+  try {
+    return await CTX_PENDING;
+  } finally {
+    CTX_PENDING = null;
+  }
+}
+
+// ---------- 格式化 ----------
+function fmtDate(v) {
+  const s = String(v || '');
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '—';
+}
+
+function fmtNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—';
+}
+
+function fmtMoney2(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? '¥' + n.toLocaleString('zh-CN') : '—';
+}
+
+// 档案状态枚举 → 中文（未知值原样显示，便于暴露新枚举）
+const ARCHIVE_STATUS_LABEL = {
+  ARCHIVED: '已归档', ACTIVE: '生效中', DRAFT: '草稿', PENDING: '待审', SEALED: '已封存',
+};
+
+function arcState(a) {
+  if (!a) return '—';
+  if (a.sealed) return '已封存';
+  const s = String(a.status || '');
+  return ARCHIVE_STATUS_LABEL[s] || (s || '—');
+}
+
+function emptyRow(text) {
+  return '<div class="sk-row"><span class="rk"><span class="ph-load">' + esc(text) + '</span></span><span class="rv">—</span></div>';
+}
+
+function failRows(text) {
+  return '<div class="sk-row"><span class="rk"><span class="ph-load">' + esc(text) + '</span></span>'
+    + '<span class="rv"><span class="ph-load">点「刷新数据」重试</span></span></div>';
+}
+
+// ============================================================
+// 屏 04 · 项目组总览（GET /api/groups/stats + GET /api/groups）
+// ============================================================
+let s04Seq = 0;
+let s04Bound = false;
+let s04Data = null;
+let s04Filter = ''; // '' = 全部，其余为 status 原始值（不是中文名）
+
+function enterGroups(el) {
+  if (!el) return;
+  if (!s04Bound) {
+    s04Bound = true;
+    const reload = $('#s04-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadGroups(el); });
+    const chips = $('[data-ov-rows="chips"]', el);
+    if (chips) {
+      chips.addEventListener('click', function (e) {
+        const c = e.target.closest ? e.target.closest('[data-status]') : null;
+        if (!c) return;
+        s04Filter = c.getAttribute('data-status') || '';
+        renderChips(el);
+        renderGroupRows(el);
+      });
+    }
+  }
+  loadGroups(el);
+}
+
+async function loadGroups(el) {
+  const seq = ++s04Seq;
+  const errBox = $('#s04-err', el);
+  s04Loading(el);
+
+  try {
+    const res = await Promise.all([
+      api('/api/groups/stats'),
+      api('/api/groups', { query: { page: 1, size: 100 } }),
+    ]);
+    if (seq !== s04Seq) return;
+    const stats = res[0] || {};
+    const list = res[1] || {};
+    s04Data = {
+      stats: stats,
+      items: Array.isArray(list.items) ? list.items : [],
+      total: Number(list.total) || 0,
+    };
+    renderS04(el);
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · /api/groups';
+  } catch (e) {
+    if (seq !== s04Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + errText(e));
+    s04Fail(el);
+  }
+}
+
+function s04Loading(el) {
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) kpi.innerHTML = '<div class="cell"><span class="k"><span class="ph-load">加载中…</span></span><span class="v"><span class="ph-load">—</span></span></div>';
+  const chips = $('[data-ov-rows="chips"]', el);
+  if (chips) chips.innerHTML = '<span class="tag line"><span class="ph-load">加载中…</span></span>';
+  const head = $('[data-ov="gp-head"]', el);
+  if (head) head.innerHTML = '<span class="ph-load">加载中…</span>';
+  const rows = $('[data-ov-rows="groups"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  showErr($('#s04-err', el), '');
+}
+
+function s04Fail(el) {
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) kpi.innerHTML = '<div class="cell"><span class="k">项目组</span><span class="v">失败</span></div>';
+  const chips = $('[data-ov-rows="chips"]', el);
+  if (chips) chips.innerHTML = '<span class="tag line">—</span>';
+  const head = $('[data-ov="gp-head"]', el);
+  if (head) head.innerHTML = '<span class="tag red">加载失败</span>';
+  const rows = $('[data-ov-rows="groups"]', el);
+  if (rows) rows.innerHTML = failRows('项目组加载失败');
+}
+
+// 状态原始值 → 中文名：优先用列表里带的 statusLabel，避免硬编码
+function statusLabelOf(code) {
+  const items = (s04Data && s04Data.items) || [];
+  const hit = items.filter(function (g) { return g.status === code; })[0];
+  return (hit && hit.statusLabel) || code || '未知';
+}
+
+function renderS04(el) {
+  const stats = (s04Data && s04Data.stats) || {};
+  const byStatus = stats.byStatus || {};
+  const total = Number(stats.total) || (s04Data && s04Data.total) || 0;
+
+  // KPI：总数 + 各真实状态（不硬编码「运行中/待立项」这类套件口径）
+  const kpi = $('[data-ov-rows="kpi"]', el);
+  if (kpi) {
+    let html = '<div class="cell"><span class="k">项目组总数</span><span class="v"><span class="num">' + total + '</span></span></div>';
+    Object.keys(byStatus).forEach(function (code) {
+      html += '<div class="cell"><span class="k">' + esc(statusLabelOf(code)) + '</span>'
+        + '<span class="v"><span class="num">' + Number(byStatus[code]) + '</span></span></div>';
+    });
+    if (typeof stats.myGroups === 'number') {
+      html += '<div class="cell"><span class="k">我的可见组</span><span class="v"><span class="num">' + stats.myGroups + '</span></span></div>';
+    }
+    kpi.innerHTML = html;
+  }
+
+  renderChips(el);
+  renderGroupRows(el);
+
+  const head = $('[data-ov="gp-head"]', el);
+  if (head) head.innerHTML = '<span class="tag blue">' + total + ' 个</span>';
+}
+
+function renderChips(el) {
+  const chips = $('[data-ov-rows="chips"]', el);
+  if (!chips) return;
+  const byStatus = (s04Data && s04Data.stats && s04Data.stats.byStatus) || {};
+  let html = '<span class="tag ' + (s04Filter === '' ? 'blue' : 'line') + '" data-status="">全部</span>';
+  Object.keys(byStatus).forEach(function (code) {
+    html += '<span class="tag ' + (s04Filter === code ? 'blue' : 'line') + '" data-status="' + esc(code) + '">'
+      + esc(statusLabelOf(code)) + ' ' + Number(byStatus[code]) + '</span>';
+  });
+  chips.innerHTML = html;
+}
+
+function renderGroupRows(el) {
+  const rows = $('[data-ov-rows="groups"]', el);
+  if (!rows) return;
+  const all = (s04Data && s04Data.items) || [];
+  const filtered = s04Filter ? all.filter(function (g) { return g.status === s04Filter; }) : all;
+  if (!filtered.length) {
+    rows.innerHTML = emptyRow(all.length ? '该状态下暂无项目组' : '暂无项目组');
+    return;
+  }
+  const MAX = 10;
+  const shown = filtered.slice(0, MAX);
+  rows.innerHTML = shown.map(function (g) {
+    const seat = (g.memberCount === null || g.memberCount === undefined) ? '席位—' : g.memberCount + ' 席';
+    return '<div class="sk-row"><span class="rk">' + esc(g.code || '—')
+      + (g.region ? ' · ' + esc(g.region) : '') + '</span>'
+      + '<span class="rv">' + esc(g.statusLabel || g.status || '—') + ' · ' + esc(seat) + '</span></div>';
+  }).join('') + (filtered.length > MAX
+    ? '<div class="sk-row"><span class="rk"><span class="ph-load">共 ' + filtered.length + ' 个，显示前 ' + MAX + ' 个</span></span><span class="rv">—</span></div>'
+    : '');
+}
+
+// ============================================================
+// 屏 17 · 项目资料 · 版本锁定（GET /api/archives?projectId&type=drawings）
+// ============================================================
+let s17Seq = 0;
+let s17Bound = false;
+
+function enterArchive(el) {
+  if (!el) return;
+  if (!s17Bound) {
+    s17Bound = true;
+    const r = $('#s17-reload', el);
+    if (r) r.addEventListener('click', function () { loadArchive(el); });
+  }
+  loadArchive(el);
+}
+
+async function loadArchive(el) {
+  const seq = ++s17Seq;
+  const errBox = $('#s17-err', el);
+  s17Loading(el);
+
+  try {
+    const ctx = await getCtx();
+    if (!ctx.code) throw new Error('当前账号没有可见项目组');
+    const res = await Promise.all([
+      api('/api/archives', { query: { projectId: ctx.code, type: 'drawings' } }),
+      api('/api/archives', { query: { projectId: ctx.code } }),
+    ]);
+    if (seq !== s17Seq) return;
+    renderArchive(el, ctx, res[0] || {}, res[1] || {});
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + ctx.code;
+  } catch (e) {
+    if (seq !== s17Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    s17Fail(el);
+  }
+}
+
+function s17Loading(el) {
+  ['dw-version', 'dw-lock', 'dw-time'].forEach(function (k) { paint(el, k, '加载中…', true); });
+  paint(el, 'coverage', '—', true);
+  paint(el, 'gap', '—', true);
+  const head = $('[data-ov="dw-head"]', el);
+  if (head) head.innerHTML = '<span class="ph-load">加载中…</span>';
+  const arcHead = $('[data-ov="arc-head"]', el);
+  if (arcHead) arcHead.innerHTML = '<span class="ph-load">加载中…</span>';
+  const rows = $('[data-ov-rows="archives"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  showErr($('#s17-err', el), '');
+}
+
+function s17Fail(el) {
+  ['dw-version', 'dw-lock', 'dw-time', 'coverage', 'gap'].forEach(function (k) { paint(el, k, '失败'); });
+  const head = $('[data-ov="dw-head"]', el);
+  if (head) head.innerHTML = '<span class="tag red">加载失败</span>';
+  const arcHead = $('[data-ov="arc-head"]', el);
+  if (arcHead) arcHead.innerHTML = '<span class="tag line">—</span>';
+  const rows = $('[data-ov-rows="archives"]', el);
+  if (rows) rows.innerHTML = failRows('档案加载失败');
+}
+
+function renderArchive(el, ctx, dw, all) {
+  const drawings = Array.isArray(dw.items) ? dw.items : [];
+  const allItems = Array.isArray(all.items) ? all.items : [];
+  const allowed = Array.isArray(all.allowedTypes) ? all.allowedTypes : [];
+
+  const head = $('[data-ov="dw-head"]', el);
+  if (head) head.innerHTML = '<span class="tag blue">' + (Number(dw.total) || drawings.length) + ' 条图纸</span>';
+
+  const cur = drawings[0];
+  paint(el, 'dw-version', cur && cur.version ? cur.version : '暂无');
+  paint(el, 'dw-lock', cur ? (cur.sealed ? '已封存' : '未封存') : '—');
+  paint(el, 'dw-time', cur ? fmtDate(cur.updatedAt || cur.createdAt) : '—');
+
+  // 齐备度：已有类型数 / 当前角色可见类型数（分母来自接口，不写死 7 或 12）
+  const presentTypes = {};
+  allItems.forEach(function (a) { if (a && a.type) presentTypes[a.type] = 1; });
+  const have = Object.keys(presentTypes).length;
+  const need = allowed.length || 0;
+  paint(el, 'coverage', need ? have + '/' + need : String(have));
+  paint(el, 'gap', need ? String(Math.max(0, need - have)) + ' 类' : '—');
+
+  const arcHead = $('[data-ov="arc-head"]', el);
+  if (arcHead) arcHead.innerHTML = '<span class="tag line">' + (Number(all.total) || allItems.length) + ' 类档案 · ' + esc(ctx.code) + '</span>';
+
+  const rows = $('[data-ov-rows="archives"]', el);
+  if (rows) {
+    if (!allItems.length) {
+      rows.innerHTML = emptyRow('该组暂无档案');
+    } else {
+      rows.innerHTML = allItems.slice(0, 9).map(function (a) {
+        const state = arcState(a);
+        return '<div class="sk-row"><span class="rk">' + esc(a.typeLabel || a.type || '—') + '</span>'
+          + '<span class="rv">' + esc(a.version || '—') + ' · ' + esc(state) + '</span></div>';
+      }).join('');
+    }
+  }
+}
+
+// ============================================================
+// 屏 23 · 设计工作台（archives drawings + changes + progress）
+// ============================================================
+let s23Seq = 0;
+let s23Bound = false;
+
+function enterDesign(el) {
+  if (!el) return;
+  if (!s23Bound) {
+    s23Bound = true;
+    const r = $('#s23-reload', el);
+    if (r) r.addEventListener('click', function () { loadDesign(el); });
+  }
+  loadDesign(el);
+}
+
+async function loadDesign(el) {
+  const seq = ++s23Seq;
+  const errBox = $('#s23-err', el);
+  s23Loading(el);
+
+  try {
+    const ctx = await getCtx();
+    if (!ctx.code) throw new Error('当前账号没有可见项目组');
+    const legacy = ctx.legacyProjectId;
+    // changes / progress 用的是旧项目 id（prj-xxx），缺它就明确空态，不拿全量数据顶替
+    const res = await Promise.all([
+      api('/api/archives', { query: { projectId: ctx.code, type: 'drawings' } }),
+      legacy ? api('/api/changes', { query: { projectId: legacy } }) : Promise.resolve(null),
+      legacy ? api('/api/progress', { query: { projectId: legacy } }) : Promise.resolve(null),
+    ]);
+    if (seq !== s23Seq) return;
+    renderDesign(el, ctx, res[0] || {}, res[1], res[2]);
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + ctx.code;
+  } catch (e) {
+    if (seq !== s23Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    s23Fail(el);
+  }
+}
+
+function s23Loading(el) {
+  ['k-drawings', 'k-changes', 'k-progress', 'dr-version', 'dr-lock'].forEach(function (k) { paint(el, k, '加载中…', true); });
+  ['dr-head', 'ch-head'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="ph-load">加载中…</span>';
+  });
+  const rows = $('[data-ov-rows="changes"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  showErr($('#s23-err', el), '');
+}
+
+function s23Fail(el) {
+  ['k-drawings', 'k-changes', 'k-progress', 'dr-version', 'dr-lock'].forEach(function (k) { paint(el, k, '失败'); });
+  const rows = $('[data-ov-rows="changes"]', el);
+  if (rows) rows.innerHTML = failRows('设计数据加载失败');
+}
+
+function renderDesign(el, ctx, dw, ch, pr) {
+  const drawings = Array.isArray(dw.items) ? dw.items : [];
+  paint(el, 'k-drawings', String(Number(dw.total) || drawings.length));
+  paint(el, 'k-changes', ch ? String(Number(ch.total) || (ch.items || []).length) : '—');
+  paint(el, 'k-progress', pr ? String(Number(pr.total) || (pr.items || []).length) : '—');
+
+  const drHead = $('[data-ov="dr-head"]', el);
+  if (drHead) drHead.innerHTML = '<span class="tag blue">' + esc(ctx.code) + '</span>';
+  const cur = drawings[0];
+  paint(el, 'dr-version', cur ? (cur.version || '—') : '暂无');
+  paint(el, 'dr-lock', cur ? (cur.sealed ? '已封存' : '未封存') : '—');
+
+  const chHead = $('[data-ov="ch-head"]', el);
+  const changes = (ch && Array.isArray(ch.items)) ? ch.items : [];
+  if (chHead) {
+    chHead.innerHTML = !ch
+      ? '<span class="tag amber">无旧项目 id</span>'
+      : '<span class="tag ' + (changes.length ? 'blue' : 'line') + '">' + changes.length + ' 条</span>';
+  }
+
+  const rows = $('[data-ov-rows="changes"]', el);
+  if (!rows) return;
+  if (!ch) {
+    rows.innerHTML = emptyRow('该项目组未关联旧项目 id，无法查询变更');
+    return;
+  }
+  if (!changes.length) {
+    rows.innerHTML = emptyRow('暂无设计变更');
+    return;
+  }
+  rows.innerHTML = changes.slice(0, 6).map(function (c) {
+    const amt = (c.deltaAmount === null || c.deltaAmount === undefined) ? '' : ' · ' + fmtMoney2(c.deltaAmount);
+    const day = Number(c.deltaDays) || 0;
+    const days = day === 0 ? '' : ' · ' + (day > 0 ? '+' : '') + day + ' 天';
+    return '<div class="sk-row"><span class="rk">' + esc(c.title || '未命名变更') + '</span>'
+      + '<span class="rv">' + esc(c.status || '—') + esc(amt) + esc(days) + '</span></div>';
+  }).join('');
+}
+
+// ============================================================
+// 屏 24 · 监理验收工作台（progress + archives documents）
+// ============================================================
+const PROGRESS_STATUS_LABEL = {
+  DONE: '已完成', DOING: '进行中', TODO: '待开始', DELAYED: '滞后', BLOCKED: '受阻',
+};
+
+let s24Seq = 0;
+let s24Bound = false;
+
+function enterSupervisor(el) {
+  if (!el) return;
+  if (!s24Bound) {
+    s24Bound = true;
+    const r = $('#s24-reload', el);
+    if (r) r.addEventListener('click', function () { loadSupervisor(el); });
+  }
+  loadSupervisor(el);
+}
+
+async function loadSupervisor(el) {
+  const seq = ++s24Seq;
+  const errBox = $('#s24-err', el);
+  s24Loading(el);
+
+  try {
+    const ctx = await getCtx();
+    if (!ctx.code) throw new Error('当前账号没有可见项目组');
+    const legacy = ctx.legacyProjectId;
+    const res = await Promise.all([
+      legacy ? api('/api/progress', { query: { projectId: legacy } }) : Promise.resolve(null),
+      api('/api/archives', { query: { projectId: ctx.code, type: 'documents' } }),
+    ]);
+    if (seq !== s24Seq) return;
+    renderSupervisor(el, ctx, res[0], res[1] || {});
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + ctx.code;
+  } catch (e) {
+    if (seq !== s24Seq) return;
+    if (e && e.status === 401) return;
+    if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    s24Fail(el);
+  }
+}
+
+function s24Loading(el) {
+  ['nd-head', 'ev-head'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="ph-load">加载中…</span>';
+  });
+  const n = $('[data-ov-rows="nodes"]', el);
+  if (n) n.innerHTML = emptyRow('加载中…');
+  const e2 = $('[data-ov-rows="evidence"]', el);
+  if (e2) e2.innerHTML = emptyRow('加载中…');
+  showErr($('#s24-err', el), '');
+}
+
+function s24Fail(el) {
+  ['nd-head', 'ev-head'].forEach(function (k) {
+    const b = $('[data-ov="' + k + '"]', el);
+    if (b) b.innerHTML = '<span class="tag red">加载失败</span>';
+  });
+  const n = $('[data-ov-rows="nodes"]', el);
+  if (n) n.innerHTML = failRows('验收节点加载失败');
+  const e2 = $('[data-ov-rows="evidence"]', el);
+  if (e2) e2.innerHTML = failRows('影像留证加载失败');
+}
+
+function renderSupervisor(el, ctx, pr, docs) {
+  const nodes = (pr && Array.isArray(pr.items)) ? pr.items : [];
+  const ndHead = $('[data-ov="nd-head"]', el);
+  if (ndHead) {
+    ndHead.innerHTML = !pr
+      ? '<span class="tag amber">无旧项目 id</span>'
+      : '<span class="tag ' + (nodes.length ? 'blue' : 'line') + '">' + nodes.length + ' 个节点</span>';
+  }
+
+  const nodeRows = $('[data-ov-rows="nodes"]', el);
+  if (nodeRows) {
+    if (!pr) nodeRows.innerHTML = emptyRow('该项目组未关联旧项目 id，无法查询进度');
+    else if (!nodes.length) nodeRows.innerHTML = emptyRow('暂无验收节点');
+    else {
+      nodeRows.innerHTML = nodes.slice(0, 6).map(function (n) {
+        const pct = (n.percent === null || n.percent === undefined) ? '—' : n.percent + '%';
+        const label = PROGRESS_STATUS_LABEL[n.status] || n.status || '—';
+        return '<div class="sk-row"><span class="rk">' + esc(n.node || '未命名节点') + '</span>'
+          + '<span class="rv">' + esc(pct) + ' · ' + esc(label) + '</span></div>';
+      }).join('');
+    }
+  }
+
+  const items = Array.isArray(docs.items) ? docs.items : [];
+  const evHead = $('[data-ov="ev-head"]', el);
+  if (evHead) evHead.innerHTML = '<span class="tag ' + (items.length ? 'blue' : 'line') + '">'
+    + (Number(docs.total) || items.length) + ' 份文档档案</span>';
+
+  const evRows = $('[data-ov-rows="evidence"]', el);
+  if (evRows) {
+    let html = items.slice(0, 4).map(function (a) {
+      return '<div class="sk-row"><span class="rk">' + esc(a.typeLabel || a.type || '—') + '</span>'
+        + '<span class="rv">' + esc(a.version || '—') + ' · ' + esc(arcState(a)) + '</span></div>';
+    }).join('');
+    // 照片类留证来自 dailyArchives（当前 0 条），接口未接入本屏 → 明确空态，不用文档档案冒充
+    html += '<div class="sk-row"><span class="rk">现场照片</span><span class="rv"><span class="ph-load">暂无（未接入）</span></span></div>';
+    evRows.innerHTML = html;
   }
 }
 

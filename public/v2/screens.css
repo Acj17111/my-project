@@ -792,6 +792,11 @@ body {
 .sk-kpi.c2 { grid-template-columns: repeat(2, 1fr); }
 .sk-kpi.c4 { grid-template-columns: repeat(4, 1fr); }
 
+/* 自适应：格子数随数据变化时（如屏 04 的状态分布会增减）自动换行，不写死列数 */
+.sk-kpi.auto {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+}
+
 .sk-kpi .cell {
   background: #fff;
   border: 1px solid #ecf0f6;
