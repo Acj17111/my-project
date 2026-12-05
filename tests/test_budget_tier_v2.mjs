@@ -66,8 +66,12 @@ test('budget tier / OWNER 定档：窗口推进到 NEGOTIATING，返回档位与
   assert.equal(d.amountAtBase, 117760, '目标单价 920 × 128');
   assert.equal(d.changed, true);
 
-  // 窗口被惰性创建并推进
-  assert.equal(engine.d.budgetWindows.length, 1);
+  // 三个窗口被惰性创建并同时推进（重议裁决 §3.7：整屋档次是单一事实，三窗口必须同档）
+  assert.equal(engine.d.budgetWindows.length, 3);
+  assert.deepEqual(engine.d.budgetWindows.map((x) => x.windowType).sort(),
+    ['eng_budget', 'labor_budget', 'mat_budget']);
+  assert.deepEqual([...new Set(engine.d.budgetWindows.map((x) => x.tierKey))], ['standard'], '三窗口 tierKey 必须一致');
+  assert.deepEqual([...new Set(engine.d.budgetWindows.map((x) => x.status))], ['NEGOTIATING']);
   assert.equal(d.window.id, 'bw-PG-001-eng_budget');
   assert.equal(d.window.status, 'NEGOTIATING');
   assert.equal(d.window.tierKey, 'standard');
@@ -81,6 +85,19 @@ test('budget tier / OWNER 定档：窗口推进到 NEGOTIATING，返回档位与
   // 响应里的 window 必须是快照副本，改它不能影响库内数据
   d.window.status = 'SPLIT';
   assert.equal(engine.d.budgetWindows[0].status, 'NEGOTIATING');
+
+  // 定档后未传面积 → GET /windows 的金额按该档参考面积算，必须标成 tier_default（估算）
+  // 这条断言防的是「实测 128㎡」与「没量过按 128㎡ 估」金额一模一样却含义不同
+  const wl = engine.request({
+    method: 'GET',
+    path: '/api/v2/budget/windows',
+    query: { projectId: 'PG-001' },
+    headers: { authorization: `Bearer ${token}` },
+  });
+  const eng = wl.body.data.items.find((x) => x.windowType === 'eng_budget');
+  assert.equal(eng.amountTotal, 117760);
+  assert.equal(eng.area, null, '未传面积时窗口 area 仍为 null，不得被 baseArea 顶替');
+  assert.equal(eng.amountBasis, 'tier_default', '按参考面积估的金额必须标注为 tier_default，不能冒充实测');
 });
 
 test('budget tier / 权限：设计、项管、AI、供应商、施工、监理全部 403（只有业主能定档）', () => {
@@ -117,7 +134,11 @@ test('budget tier / 权限：ADMIN 豁免且审计记 byAdmin，非本组业主�
   assert.ok(entry, '应有 BUDGET_TIER_DECIDED 审计');
   const detail = JSON.parse(entry.detail);
   assert.deepEqual(detail, {
-    groupCode: 'PG-001', windowType: 'eng_budget', tierKey: 'deluxe', previousTierKey: null, byAdmin: true,
+    groupCode: 'PG-001',
+    windowType: 'eng_budget',
+    // 重议裁决 §3.7：一次定档写三个窗口，审计带上三者的 key 便于追溯
+    windowTypes: ['eng_budget', 'mat_budget', 'labor_budget'],
+    tierKey: 'deluxe', previousTierKey: null, byAdmin: true,
   });
   assert.equal(entry.principalId, admin.acc.id);
   assert.equal(entry.target, 'bw-PG-001-eng_budget');
@@ -149,7 +170,7 @@ test('budget tier / 幂等：重复定同档 changed:false，不写审计不刷 
 
   const first = decide(engine, 'PG-001', 'standard', token);
   assert.equal(first.body.data.changed, true);
-  const stamp = engine.d.budgetWindows[0].updatedAt;
+  const stamps = engine.d.budgetWindows.map((x) => x.updatedAt);
   const auditAfterFirst = engine.d.audit.filter((a) => a.action === 'BUDGET_TIER_DECIDED').length;
   assert.equal(auditAfterFirst, 1);
 
@@ -160,8 +181,8 @@ test('budget tier / 幂等：重复定同档 changed:false，不写审计不刷 
     assert.equal(again.body.data.tierKey, 'standard');
     assert.equal(again.body.data.amountAtBase, 117760);
   }
-  assert.equal(engine.d.budgetWindows.length, 1, '不得重复建窗口');
-  assert.equal(engine.d.budgetWindows[0].updatedAt, stamp, '幂等命中不得刷新 updatedAt');
+  assert.equal(engine.d.budgetWindows.length, 3, '不得重复建窗口');
+  assert.deepEqual(engine.d.budgetWindows.map((x) => x.updatedAt), stamps, '幂等命中不得刷新任何窗口的 updatedAt');
   assert.equal(
     engine.d.audit.filter((a) => a.action === 'BUDGET_TIER_DECIDED').length, 1,
     '幂等命中不得重复写审计',
@@ -288,6 +309,6 @@ test('budget tier / 旧数据防御：budgetWindows 为 undefined 时写端点�
   const r = decide(engine, 'PG-001', 'standard', token);
   assert.equal(r.status, 200, 'undefined 防御：写端点不得 500');
   assert.ok(Array.isArray(engine.d.budgetWindows), '写端点应就地补键（与读端点相反）');
-  assert.equal(engine.d.budgetWindows.length, 1);
-  assert.equal(engine.d.budgetWindows[0].tierKey, 'standard');
+  assert.equal(engine.d.budgetWindows.length, 3, '三窗口同档');
+  assert.deepEqual([...new Set(engine.d.budgetWindows.map((x) => x.tierKey))], ['standard']);
 });

@@ -204,11 +204,20 @@ test('lock / 衔接：锁定后定档 / 出稿 / 签署三条写路径全部被�
   assert.equal(r.body.errCode, 'WINDOW_LOCKED');
   assert.equal(engine.d.budgetWindows[0].tierKey, 'standard');
 
-  // ② 出稿：该窗口已有 LOCKED 版本
+  // ② 出稿：窗口仍 CONFIRMED（lock 不改窗口状态），命中新门禁「必须 NEGOTIATING」
+  //    旧断言是 WINDOW_LOCKED（窗口有 LOCKED 版即拒），重议裁决 §3.5 改为按窗口状态判定。
   r = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 140 }, aib.token);
   assert.equal(r.status, 409);
-  assert.equal(r.body.errCode, 'WINDOW_LOCKED');
+  assert.equal(r.body.errCode, 'WINDOW_NOT_NEGOTIATING');
   assert.equal(engine.d.budgetBooks.length, 1, '不得产生僵尸版本');
+
+  // ②b 对照：业主发起重议把窗口拉回 NEGOTIATING 后，出稿才放行
+  //    （证明 ② 的 409 来自窗口状态门禁，而不是「被锁死了」）
+  const reneg = POST(engine, '/api/v2/budget/window/PG-001/renegotiate', { reason: '锁定后重议演练' }, own.token);
+  assert.equal(reneg.status, 200);
+  const fresh = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 140 }, aib.token);
+  assert.equal(fresh.status, 200);
+  assert.equal(engine.d.budgetBooks.length, 2);
 
   // ③ 签署：该书已 LOCKED
   for (const step of ['design', 'manager', 'owner']) {

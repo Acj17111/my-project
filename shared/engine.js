@@ -78,12 +78,21 @@ const V2_COLLECTION_KEYS = [
   'budgetWindows', 'budgetBooks',
 ];
 
-/** 预算书四态中文名（设计文档 §3.4；屏 32 的状态徽标用） */
+/**
+ * 预算书六态中文名（设计文档 §3.4 + 重议裁决 §2.2；屏 32 的状态徽标用）
+ *
+ * 后两个是重议流程新增的**旁支终态**，与窗口状态枚举无关（窗口仍是 4 态）：
+ *  · SUPERSEDED 曾生效过、被后继版本替换（旧合同）→ 只有「同窗口新版 owner 签通过」这一事实能产生
+ *  · VOID       从未生效就被放弃（废纸）→ 只能由 void 端点产生，且仅 DRAFT/PENDING
+ * 二者不可合并：三年后甲方要问「这份 ¥117,760 是被改签了还是从没签过」，合并就答不出来。
+ */
 const BUDGET_BOOK_STATUS_LABELS = {
   DRAFT: '草稿',
   PENDING: '审批中',
   CONFIRMED: '已确认',
   LOCKED: '已锁定',
+  SUPERSEDED: '已被取代',
+  VOID: '已作废',
 };
 
 /**
@@ -1601,6 +1610,32 @@ export class OpsEngine {  /**
         const w = slot.window; // 未创建 → null（exists:false，前端显示「未开始」）
         const status = w ? String(w.status || 'DRAFT') : 'DRAFT';
         const seats = BudgetWindow.seatsOfWindow(view, slot.groupCode, slot.windowType);
+        const tierKey = w && w.tierKey != null ? String(w.tierKey) : null;
+
+        // 重议裁决 §3.7：屏 34/37 需要「材料预算总额」当分母算占比，故窗口列表要给钱。
+        // 只在「窗口已创建且已定档」时给数值；否则一律 null —— 给 0 会让屏 28/34 显示「¥0」，
+        // 比空白更具误导性（用户会以为预算真是 0 元）。
+        // 面积口径：优先窗口实测值；未测量时退回该档 baseArea（128㎡，与屏 29 的「参考面积」同源），
+        // 两者都拿不到才给 null。用的是 unitPriceTarget（目标价），与预算书一致。
+        let amountTotal = null;
+        let segments = null;
+        // 金额口径必须显式标注，不能靠前端「看到 area 为 null 再自己推」。
+        // 本项目在金额口径上已错过一次（文档写初估价 980、实现用目标价 920，被用户抓出），
+        // 而「实测 128㎡ 的 117760」与「没量过、按该档参考面积估的 117760」金额完全相同、
+        // 含义完全不同 —— 前者可直接作为合同依据，后者只是参考。前端要能区分才敢显示。
+        let amountBasis = null;   // 'measured' 实测面积 | 'tier_default' 该档参考面积（估算）| null 无金额
+        if (w && tierKey) {
+          const tier = BudgetTiers.TIER_KEYS.includes(tierKey) ? BudgetTiers.TIERS[tierKey] : null;
+          const measured = Number(w.area);
+          const hasMeasured = Number.isFinite(measured) && measured > 0;
+          const areaForAmount = hasMeasured ? measured : (tier ? tier.baseArea : null);
+          if (tier && areaForAmount) {
+            amountTotal = BudgetTiers.amountOfTier(tierKey, areaForAmount);
+            segments = BudgetTiers.splitSegments(amountTotal, tier.segments);
+            amountBasis = hasMeasured ? 'measured' : 'tier_default';
+          }
+        }
+
         return {
           id: slot.id,
           groupCode: slot.groupCode,
@@ -1608,10 +1643,15 @@ export class OpsEngine {  /**
           windowLabel: BudgetWindow.WINDOW_LABELS[slot.windowType] || slot.windowType,
           status,
           statusLabel: BudgetWindow.WINDOW_STATUS_LABELS[status] || status,
-          tierKey: w ? w.tierKey : null,
+          tierKey,
           currentBookId: w ? w.currentBookId : null,
           area: w ? w.area : null,
           exists: !!w,
+          // 金额与四段：tierKey 为空或窗口不存在时为 null（不是 0）
+          amountTotal,
+          segments,
+          // 金额依据：'measured' 按实测面积 | 'tier_default' 按该档参考面积（估算，不可当合同依据）| null
+          amountBasis,
           // 两个席位口径都给：seatRoleCount=模板(5/4/4) 供屏 28 显示构成，seatCount=实际人数 供成员列表
           seatRoleCount: seats.seatRoleCount,
           seatCount: seats.seatCount,
@@ -1657,15 +1697,33 @@ export class OpsEngine {  /**
         return ctx.fail(400, 'INVALID_TIER', `档位非法，可选值：${BudgetTiers.TIER_KEYS.join(' / ')}`);
       }
 
-      const w = BudgetWindow.ensureWindow(this.d, groupCode, 'eng_budget', { now: () => this.now() });
-      // 锁定态不可改档：预算书已确认/已拆分后，这份金额就是合同依据，改档必须新建预算书版本重走流程
-      if (w.status === 'CONFIRMED' || w.status === 'SPLIT') {
-        return ctx.fail(409, 'WINDOW_LOCKED', '预算书已确认或已拆分，不能再改档；如需调整请新建预算书版本并重走确认流程');
+      // 重议裁决 §3.7：三档是「整屋档次」这一单一事实，**三个窗口必须同档**。
+      // 若允许材料窗口单定豪装、工程窗口标装，四段占比的 basic 盘就自相矛盾，
+      // 屏 29 的单选交互也无法表达。故同一事务写三个窗口。
+      // 先「只查不建」判锁定态，避免被拒的请求顺手建出两个空窗口。
+      const existingWins = BudgetWindow.WINDOW_TYPES
+        .map((wt) => BudgetWindow.findWindow(this.d, groupCode, wt))
+        .filter(Boolean);
+      const blockedWin = existingWins.find((x) => x.status === 'CONFIRMED' || x.status === 'SPLIT');
+      if (blockedWin) {
+        return ctx.fail(409, 'WINDOW_LOCKED', '预算书已确认或已拆分，不能再改档；请先由业主发起重议，再调整档位');
       }
+
+      const at = this.now();
+      const wins = BudgetWindow.WINDOW_TYPES
+        .map((wt) => BudgetWindow.ensureWindow(this.d, groupCode, wt, { now: () => at }));
+      const w = wins.find((x) => x.windowType === 'eng_budget') || wins[0];
+
+      // 面积：整屋事实，三窗口共用（窗口 area 是「最近一次测量值」，book.area 才是该版采用值）。
+      // 入参优先；否则沿用工程窗口已有测量值；都没有就留 null（GET /windows 会退回 baseArea 展示）
+      const areaIn = body && body.area != null ? Number(body.area) : null;
+      const areaToSet = Number.isFinite(areaIn) && areaIn > 0
+        ? areaIn
+        : (Number.isFinite(Number(w.area)) && Number(w.area) > 0 ? Number(w.area) : null);
 
       const previousTierKey = w.tierKey == null ? null : w.tierKey;
       const tier = BudgetTiers.tierOf(tierKey);
-      const changed = previousTierKey !== tierKey || w.status !== 'NEGOTIATING';
+      const changed = previousTierKey !== tierKey || wins.some((x) => x.status !== 'NEGOTIATING');
 
       if (!changed) {
         // 幂等：重复定同一档 → 200 changed:false，不写审计、不刷 updatedAt、不动 flowStates
@@ -1675,9 +1733,12 @@ export class OpsEngine {  /**
         });
       }
 
-      w.tierKey = tierKey;
-      w.status = 'NEGOTIATING';   // DRAFT ──定档──→ NEGOTIATING（§2.3）
-      w.updatedAt = this.now();
+      for (const win of wins) {
+        win.tierKey = tierKey;
+        win.status = 'NEGOTIATING';   // DRAFT ──定档──→ NEGOTIATING（§2.3）
+        if (areaToSet != null) win.area = areaToSet;
+        win.updatedAt = at;
+      }
 
       // §2.5 单向回写：改 percent 与 updatedAt 两个字段。
       // 绝不碰 currentStage / nextStage / currentOrder（那是 flow.js 状态机的地盘）。
@@ -1690,11 +1751,12 @@ export class OpsEngine {  /**
         .find((x) => x && String(x.projectId) === groupCode);
       if (flowRow) {
         flowRow.percent = 40;          // NEGOTIATING → 40
-        flowRow.updatedAt = this.now();
+        flowRow.updatedAt = at;
       }
 
       this.audit('BUDGET_TIER_DECIDED', ctx.p, w.id, JSON.stringify({
-        groupCode, windowType: w.windowType, tierKey, previousTierKey, byAdmin: isAdmin,
+        groupCode, windowType: w.windowType, windowTypes: BudgetWindow.WINDOW_TYPES.slice(),
+        tierKey, previousTierKey, byAdmin: isAdmin,
       }));
       this.flush();
 
@@ -1702,6 +1764,83 @@ export class OpsEngine {  /**
         window: { ...w }, tierKey, tierLabel: tier.label,
         amountAtBase: BudgetTiers.amountOfTier(tierKey, tier.baseArea), changed: true,
       });
+    }
+
+    // POST /api/v2/budget/window/{code}/renegotiate —— 重议（唯一回退边 CONFIRMED → NEGOTIATING）
+    //
+    // 重议裁决 §3.2：定档权在业主手里，**撤回定档同意必须与同意权同主体**。
+    // 若放开给设计/项管，他们可以单方面把一份已确认的合同拉回谈判，而金额损失由业主承担。
+    // 不给 AI_BUDGET：AI 是出稿人，让它能重开窗口等于自己审自己。
+    // ADMIN 代操作留 byAdmin，否则事后分不清「业主反悔」和「平台运维介入」。
+    //
+    // 窗口状态枚举一个都没加 —— NEGOTIATING 本来就在 budget_window.js 的 WINDOW_STATUSES 里，
+    // 这里只是补一条「往回走」的边及其守卫。定档端点的 CONFIRMED/SPLIT 拦截不用改：
+    // 状态被拉回 NEGOTIATING 后自然放行改档。
+    let bwReneg = m(/^\/api\/v2\/budget\/window\/([A-Za-z0-9_-]+)\/renegotiate$/);
+    if (method === 'POST' && bwReneg) {
+      if (!Array.isArray(this.d.budgetWindows)) this.d.budgetWindows = [];
+
+      const groupCode = this.resolveProjectId(bwReneg[1]);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      // 停组前置：与定档/出稿/签署/lock 同口径，先于身份判定，ADMIN 同样拦
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口');
+      }
+
+      // 窗口类型：入参可选，默认工程预算（屏 29/32 的主体是它）
+      const windowType = body && body.windowType != null ? String(body.windowType).trim() : 'eng_budget';
+      if (!BudgetWindow.WINDOW_TYPES.includes(windowType)) {
+        return ctx.fail(400, 'INVALID_PARAM', `windowType 非法，可选值：${BudgetWindow.WINDOW_TYPES.join(' / ')}`);
+      }
+
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      const isSeatedOwner = ctx.p.role === 'OWNER' && !!dm && String(dm.ownerId) === String(ctx.p.userId);
+      if (!isAdmin && !isSeatedOwner) {
+        return ctx.fail(403, 'RENEGOTIATE_FORBIDDEN', '仅本组业主可发起重议');
+      }
+
+      const w = BudgetWindow.findWindow(this.d, groupCode, windowType);
+      if (!w) return ctx.fail(404, 'WINDOW_NOT_FOUND', '该窗口尚未创建，无可重议内容');
+      if (w.status === 'SPLIT') {
+        return ctx.fail(409, 'WINDOW_SPLIT', '窗口已拆分为材料/劳务清单，重议需先撤销清单');
+      }
+      if (w.status !== 'CONFIRMED') {
+        // DRAFT（未定档）/ NEGOTIATING（已在此状态）都没有可重议的东西 → 409，不做 changed:false
+        return ctx.fail(409, 'WINDOW_NOT_CONFIRMED', `窗口当前为 ${w.status}，没有可重议的已确认合同`);
+      }
+
+      // 理由是这条审计的唯一说明，不能空、不能一两个字
+      const reason = body && body.reason != null ? String(body.reason).trim() : '';
+      if (reason.length < 2) return ctx.fail(400, 'REASON_REQUIRED', '请填写重议理由（至少 2 个字）');
+
+      const at = this.now();
+      w.status = 'NEGOTIATING';
+      w.renegotiatedAt = at;
+      w.renegotiatedBy = ctx.p.userId;
+      w.renegotiatedReason = reason;
+      w.updatedAt = at;
+      // 不动 currentBookId：旧 LOCKED/CONFIRMED 版仍是合同依据（§2.5 组合二：
+      // 「NEGOTIATING + 存在 LOCKED 书」= 重议进行中，不能解读为合同失效）
+
+      // percent 是窗口状态的投影，状态回退它必须跟着回退（80 → 40），否则三色灯显示
+      // 「已确认 80%」而事实在重议——投影片和事实打架比不写更糟。
+      // 仍只碰 percent + updatedAt，不碰 currentStage/nextStage/currentOrder。
+      const flowRow = (Array.isArray(this.d.flowStates) ? this.d.flowStates : [])
+        .find((x) => x && String(x.projectId) === groupCode);
+      if (flowRow) {
+        flowRow.percent = 40;
+        flowRow.updatedAt = at;
+      }
+
+      this.audit('BUDGET_WINDOW_REOPENED', ctx.p, w.id, JSON.stringify({
+        groupCode, windowType, reason, previousStatus: 'CONFIRMED', byAdmin: isAdmin,
+      }));
+      this.flush();
+
+      return ctx.ok({ window: { ...w }, changed: true });
     }
 
     // ---------- 预算书版本（屏 32）· 创建 + 列表 ----------
@@ -1751,16 +1890,16 @@ export class OpsEngine {  /**
         return ctx.fail(400, 'INVALID_AREA', 'area 必须为正数（单位 ㎡）');
       }
 
-      // 锁定终态：该窗口已有 LOCKED 版本时不可再出稿。
-      // 注意这与设计文档 §3.4「LOCKED 后修改须新建版本」存在张力 —— 因为「重议」
-      //（CONFIRMED→NEGOTIATING + SUPERSEDED）尚未实施，此刻放行出稿只会造出一个
-      // 永远卡在 owner 步（409 WINDOW_LOCKED）的僵尸版本。等 SUPERSEDED 落地时，
-      // 这里应改为「允许出稿、并在 owner 步取代旧版本」。
-      const lockedBook = (Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [])
-        .find((b) => b && String(b.groupCode) === groupCode
-          && String(b.windowType) === windowType && b.status === 'LOCKED');
-      if (lockedBook) {
-        return ctx.fail(409, 'WINDOW_LOCKED', `该窗口已锁定（${lockedBook.bookNo}），不可再出稿；重议流程待实施`);
+      // 重议裁决 §3.5：出稿前置从「无 LOCKED 版本」改为「窗口必须处于 NEGOTIATING」。
+      // 旧拦截（窗口有 LOCKED 版 → 409）既与设计文档 §3.4 冲突，又会造出永远卡在 owner 步的
+      // 僵尸版本；新口径：**重议必须先由业主 renegotiate 把窗口拉回 NEGOTIATING**，
+      // AI 不能单方面在已确认窗口上造版本（否则屏 32 顶栏会被一本没签过字的草稿顶掉）。
+      if (win.status !== 'NEGOTIATING') {
+        return ctx.fail(409,
+          win.status === 'SPLIT' ? 'WINDOW_SPLIT' : 'WINDOW_NOT_NEGOTIATING',
+          win.status === 'SPLIT'
+            ? '窗口已拆分为材料/劳务清单，重出预算书需先撤销清单'
+            : '窗口当前不在预算中：首次出稿请先定档；重议请由业主发起重议后再出稿');
       }
 
       const tier = BudgetTiers.tierOf(win.tierKey);
@@ -1805,8 +1944,10 @@ export class OpsEngine {  /**
       };
       this.d.budgetBooks.push(book);
 
-      // 窗口指向最新一版，并回填实测面积（面积是本次入参，属于窗口级事实）
-      win.currentBookId = id;
+      // 只回填实测面积（整屋事实，窗口级「最近一次测量值」）。
+      // **不改 currentBookId**（重议裁决 §3.3）：它是「缓存」而非真源，
+      // 真源是「哪本书是 CONFIRMED/LOCKED」。出稿即改指针会让「已确认窗口」指向一本没签完的草稿，
+      // 任何按指针回查金额的读路径都会拿到错的金额。指针只在 owner 签通过时切换。
       win.area = area;
       win.updatedAt = createdAt;
 
@@ -1931,19 +2072,6 @@ export class OpsEngine {  /**
         return ctx.fail(409, 'APPROVAL_OUT_OF_ORDER', `请先完成「${STEP_LABEL[pending]}」（${pending}），再进行「${STEP_LABEL[step]}」`);
       }
 
-      // §5② owner 步：窗口已有 CONFIRMED/LOCKED 版本 → 显式拒绝（保护「最多一个 CONFIRMED」不变式）
-      if (step === 'owner') {
-        const conflicting = books.find((b) => b
-          && String(b.id) !== String(book.id)
-          && String(b.groupCode) === groupCode
-          && String(b.windowType) === String(book.windowType)
-          && (b.status === 'CONFIRMED' || b.status === 'LOCKED'));
-        if (conflicting) {
-          return ctx.fail(409, 'WINDOW_LOCKED',
-            `该窗口已有确认版本（${conflicting.bookNo}），重议需先解锁；SUPERSEDED 状态待实施`);
-        }
-      }
-
       const at = this.now();
       const statusBefore = book.status;
       book.approval = { ...approval, [step]: { by: ctx.p.userId, at } };
@@ -1953,18 +2081,51 @@ export class OpsEngine {  /**
         // §5① 设计开始复核 = 进入审批中
         book.status = 'PENDING';
       } else if (step === 'owner') {
-        // §5③ 四步齐：连带写入范围严格按裁决执行
+        // 重议裁决 §3.1：owner 签通过是「旧 active 版本被取代」的唯一触发点，三步同一事务：
+        //   ① 旧版置 SUPERSEDED → ② 新版置 CONFIRMED → ③ 窗口状态/指针切换
+        // 反例（为什么不在出稿/lock 时取代）：出稿即取代会让窗口出现「无 active 版本」的瞬间，
+        // 若新版被驳回或谈崩，合同凭空消失；等 lock 才取代则中间存在两个 CONFIRMED，报表翻倍。
+        //
+        // 先把窗口定位出来再动任何字段：窗口是书的父对象，取不到即数据损坏，
+        // 必须在「零写入」的状态下 500 返回，绝不能先改书再回滚（内存态已脏，下次 flush 就落库）。
+        const target = BudgetWindow.findWindow(this.d, book.groupCode, book.windowType);
+        if (!target) return ctx.fail(500, 'DATA_INTEGRITY', '预算书缺失所属窗口');
+
+        const superseded = books.filter((b) => b
+          && String(b.id) !== String(book.id)
+          && String(b.groupCode) === groupCode
+          && String(b.windowType) === String(book.windowType)
+          && (b.status === 'CONFIRMED' || b.status === 'LOCKED'));
+
+        for (const old of superseded) {
+          const wasLocked = old.status === 'LOCKED';
+          old.status = 'SUPERSEDED';
+          old.supersededAt = at;
+          old.supersededBy = book.id;   // 值 = 后继【书】id：承接时后继档案可能还不存在，存书 id 才永不悬空
+          // 旧 LOCKED 版的归档件打血缘标记：**只加两个字段，绝不动 status / amount / sealed**
+          //（改 status 会让 ?status=ARCHIVED 过滤失效、屏 17 会直接印英文 "SUPERSEDED"）
+          if (wasLocked) {
+            const arc = (Array.isArray(this.d.archives) ? this.d.archives : [])
+              .find((a) => a && String(a.bookRef) === String(old.id));
+            if (arc) {
+              arc.supersededBy = book.id;
+              arc.supersededAt = at;
+            }
+          }
+          this.audit('BUDGET_BOOK_SUPERSEDED', ctx.p, old.id, JSON.stringify({
+            bookId: old.id, supersededByBook: book.id, version: old.version,
+            wasLocked, byOperator: ctx.p.userId, byAdmin: isAdmin,
+          }));
+        }
+
         book.status = 'CONFIRMED';
         book.confirmedAt = at;
-        const winRow = (Array.isArray(this.d.budgetWindows) ? this.d.budgetWindows : [])
-          .find((x) => x && String(x.id) === String(book.currentBookId || ''));
-        const target = winRow || (Array.isArray(this.d.budgetWindows) ? this.d.budgetWindows : [])
-          .find((x) => x && String(x.groupCode) === groupCode && String(x.windowType) === String(book.windowType));
-        if (target) {
-          target.status = 'CONFIRMED';
-          target.updatedAt = at;
-          win = { ...target };
-        }
+
+        target.status = 'CONFIRMED';
+        target.currentBookId = book.id;   // §3.3 唯一改写点：与窗口状态同一事务
+        target.updatedAt = at;
+        win = { ...target };
+
         // §2.5 只写 percent + updatedAt，绝不碰 currentStage / nextStage / currentOrder
         const flowRow = (Array.isArray(this.d.flowStates) ? this.d.flowStates : [])
           .find((x) => x && String(x.projectId) === groupCode);
@@ -1995,6 +2156,62 @@ export class OpsEngine {  /**
         status: book.status,
         nextStep: nextStepOf(),
       });
+    }
+
+    // POST /api/v2/budget/books/{bookId}/void —— 作废（仅 DRAFT / PENDING）
+    //
+    // 重议裁决 §2.2：VOID = 「从未生效过就被放弃」（误出稿、参数填错、AI 重试重复稿）→ 废纸；
+    // SUPERSEDED = 「曾生效过、被后继版本替换」（合同改签）→ 旧合同。两者不可合并。
+    // 因此 void 只对 DRAFT/PENDING 开放：已生效的合同要消失，只能靠重议产生后继版本，
+    // 让旧版走 SUPERSEDED —— 这样「¥117,760 是被改签了还是从没签过」永远答得出来。
+    //
+    // 权限不含 AI_BUDGET：出稿人是它，撤销权也在它等于自己审自己。
+    let bwVoid = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/void$/);
+    if (method === 'POST' && bwVoid) {
+      const books = Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [];
+      const book = books.find((b) => b && String(b.id) === String(bwVoid[1]));
+      if (!book) return ctx.fail(404, 'BOOK_NOT_FOUND', '预算书不存在');
+
+      const groupCode = String(book.groupCode);
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口');
+      }
+
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      const isSeatedOwner = ctx.p.role === 'OWNER' && !!dm && String(dm.ownerId) === String(ctx.p.userId);
+      if (!isAdmin && !isSeatedOwner) {
+        return ctx.fail(403, 'BOOK_VOID_FORBIDDEN', '仅本组业主可作废预算书');
+      }
+
+      // 幂等：已作废 → changed:false，不重复写审计（先于理由校验，重复点不该因没填理由而报 400）
+      if (book.status === 'VOID') return ctx.ok({ book, changed: false });
+
+      if (book.status === 'CONFIRMED' || book.status === 'LOCKED') {
+        return ctx.fail(409, 'BOOK_NOT_VOIDABLE', '已生效的预算书不能作废；如需调整请由业主发起重议，产生后继版本');
+      }
+
+      const reason = body && body.reason != null ? String(body.reason).trim() : '';
+      if (reason.length < 2) return ctx.fail(400, 'REASON_REQUIRED', '请填写作废理由（至少 2 个字）');
+
+      const at = this.now();
+      // 只改状态与作废元信息，**保留 amountTotal / segments / approval 等全部原有字段**：
+      // 作废件仍是审计证据，金额与签字记录不能被抹掉（I3 的延伸）。
+      book.status = 'VOID';
+      book.voidedAt = at;
+      book.voidedBy = ctx.p.userId;
+      book.voidReason = reason;
+
+      this.audit('BUDGET_BOOK_VOIDED', ctx.p, book.id, JSON.stringify({
+        bookId: book.id, groupCode, windowType: book.windowType, version: book.version,
+        bookNo: book.bookNo, amountTotal: book.amountTotal, reason,
+        signedSteps: ['ai', 'design', 'manager', 'owner'].filter((k) => book.approval && book.approval[k] && book.approval[k].at),
+        byAdmin: isAdmin,
+      }));
+      this.flush();
+
+      return ctx.ok({ book, changed: true });
     }
 
     // POST /api/v2/budget/books/{bookId}/lock —— 锁定 + 归档（R1：只存摘要，不复制四段明细）

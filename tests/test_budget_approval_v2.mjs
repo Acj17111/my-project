@@ -266,7 +266,7 @@ test('§8.9 闭环：四步齐后再定档 → 409 WINDOW_LOCKED', () => {
   assert.equal(engine.d.budgetWindows[0].tierKey, 'standard', '被拒时档位不得变化');
 });
 
-test('§8.10 多版本不变式：窗口已有 CONFIRMED 版本时，新版本 owner 步 → 409 WINDOW_LOCKED', () => {
+test('§8.10′ 多版本不变式：重议后新版本 owner 签通过 → 旧版 SUPERSEDED，active 恒 1 条', () => {
   const engine = makeEngine();
   const { bookId: v1, own, aib } = prepare(engine);
   const des = mint(engine, 'des001');
@@ -276,25 +276,50 @@ test('§8.10 多版本不变式：窗口已有 CONFIRMED 版本时，新版本 o
   approve(engine, v1, 'design', des.token);
   approve(engine, v1, 'manager', pma.token);
   approve(engine, v1, 'owner', own.token);
+  assert.equal(engine.d.budgetBooks.find((b) => b.id === v1).status, 'CONFIRMED');
 
-  // 再出一版 v2（创建本身不受窗口 CONFIRMED 限制，改金额靠新版本）
+  // 旧契约下这里直接出稿再 409；新契约要求**先由业主重议**把窗口拉回 NEGOTIATING
+  const blocked = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 140 }, aib.token);
+  assert.equal(blocked.status, 409, '已确认窗口不得直接出稿');
+  assert.equal(blocked.body.errCode, 'WINDOW_NOT_NEGOTIATING');
+
+  const reneg = POST(engine, '/api/v2/budget/window/PG-001/renegotiate', { reason: '业主想调整主材配置' }, own.token);
+  assert.equal(reneg.status, 200);
+  assert.equal(reneg.body.data.window.status, 'NEGOTIATING');
+
   const v2 = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 140 }, aib.token).body.data.book.id;
   assert.equal(engine.d.budgetBooks.length, 2);
 
-  // v2 的 design / manager 可以签（契约只对 owner 步设不变式）
-  assert.equal(approve(engine, v2, 'design', des.token).status, 200);
-  assert.equal(approve(engine, v2, 'manager', pma.token).status, 200);
-
-  // owner 步被拒：不允许两个 CONFIRMED 并存
+  approve(engine, v2, 'design', des.token);
+  approve(engine, v2, 'manager', pma.token);
   const r = approve(engine, v2, 'owner', own.token);
-  assert.equal(r.status, 409);
-  assert.equal(r.body.errCode, 'WINDOW_LOCKED');
-  assert.match(r.body.message, /已有确认版本/);
 
-  // 不变式守住：仍只有一个 CONFIRMED
-  assert.equal(engine.d.budgetBooks.filter((b) => b.status === 'CONFIRMED').length, 1);
-  assert.equal(engine.d.budgetBooks.find((b) => b.id === v2).status, 'PENDING', '被拒的 v2 停在 PENDING');
-  assert.equal(engine.d.budgetWindows[0].status, 'CONFIRMED');
+  // 不再 409：owner 签通过是「旧版被取代」的唯一触发点
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.status, 'CONFIRMED');
+
+  const old = engine.d.budgetBooks.find((b) => b.id === v1);
+  assert.equal(old.status, 'SUPERSEDED', '旧版必须转 SUPERSEDED，不能与新版并存两个 CONFIRMED');
+  assert.equal(old.supersededBy, v2, 'supersededBy 存的是后继【书】id');
+  assert.ok(old.supersededAt);
+
+  // 不变式 I1：CONFIRMED + LOCKED 合计至多 1 条
+  const active = engine.d.budgetBooks.filter((b) => b.status === 'CONFIRMED' || b.status === 'LOCKED');
+  assert.equal(active.length, 1);
+  assert.equal(active[0].id, v2);
+
+  // 窗口指针切到新版，状态仍 CONFIRMED
+  const win = engine.d.budgetWindows.find((x) => x.windowType === 'eng_budget');
+  assert.equal(win.status, 'CONFIRMED');
+  assert.equal(win.currentBookId, v2, '§3.3 指针只在 owner 签署时切换');
+
+  // 取代审计带 byOperator（签新版的业主）——取代不是他主动做的，而是签字的后果
+  const sup = engine.d.audit.filter((a) => a.action === 'BUDGET_BOOK_SUPERSEDED').pop();
+  const detail = JSON.parse(sup.detail);
+  assert.equal(detail.bookId, v1);
+  assert.equal(detail.supersededByBook, v2);
+  assert.equal(detail.byOperator, own.acc.id);
+  assert.equal(detail.wasLocked, false);
 });
 
 test('审批 / 停组与终态：SUSPENDED 403 优先于一切；LOCKED/CONFIRMED 的书不能再签', () => {
@@ -367,7 +392,7 @@ test('GET books / nextStep：四态逐级正确，且与 POST approve 的返回�
   assert.equal(listNs(), null);
 });
 
-test('GET books / nextStep：v2 停在 PENDING（design+manager 已签、owner 被 409 挡住）时仍为 owner', () => {
+test('GET books / nextStep：重议后的 v2 停在 PENDING 时仍指向 owner；取代后 v1 为 null', () => {
   const engine = makeEngine();
   const { bookId: v1, own, aib } = prepare(engine);
   const des = mint(engine, 'des001');
@@ -378,24 +403,31 @@ test('GET books / nextStep：v2 停在 PENDING（design+manager 已签、owner �
   approve(engine, v1, 'manager', pma.token);
   approve(engine, v1, 'owner', own.token);
 
-  // v2：design/manager 签完，owner 被不变式挡住 → 停在 PENDING
+  // 重议 → v2：design/manager 签完停 PENDING（旧契约下这里会被 409 挡住，现在签完才取代）
+  POST(engine, '/api/v2/budget/window/PG-001/renegotiate', { reason: '材料配置调整' }, own.token);
   const v2 = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 140 }, aib.token).body.data.book.id;
   approve(engine, v2, 'design', des.token);
   approve(engine, v2, 'manager', pma.token);
-  const blocked = approve(engine, v2, 'owner', own.token);
-  assert.equal(blocked.status, 409);
-  assert.equal(blocked.body.errCode, 'WINDOW_LOCKED');
 
-  const items = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
-  const row2 = items.find((x) => x.version === 2);
-  assert.equal(row2.status, 'PENDING');
-  assert.equal(row2.nextStep, 'owner', '这个真实状态（§5② 裁决的结果）必须仍指向 owner');
-  assert.equal(items.find((x) => x.version === 1).nextStep, null, 'CONFIRMED 版本 → null');
+  const mid = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
+  assert.equal(mid.find((x) => x.version === 2).status, 'PENDING');
+  assert.equal(mid.find((x) => x.version === 2).nextStep, 'owner', '待业主确认时必须指向 owner');
+  // 此时 v1 仍是 CONFIRMED（合同继续按它执行），四步已齐 → null
+  assert.equal(mid.find((x) => x.version === 1).nextStep, null);
+
+  // owner 签完 → v2 CONFIRMED / v1 SUPERSEDED，两者 nextStep 都是 null（终态无待签步）
+  approve(engine, v2, 'owner', own.token);
+  const after = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
+  assert.equal(after.find((x) => x.version === 2).status, 'CONFIRMED');
+  assert.equal(after.find((x) => x.version === 2).nextStep, null);
+  assert.equal(after.find((x) => x.version === 1).status, 'SUPERSEDED');
+  assert.equal(after.find((x) => x.version === 1).nextStep, null, 'SUPERSEDED 是终态，不应再有待签步');
+  assert.equal(after.find((x) => x.version === 1).statusLabel, '已被取代');
 
   // LOCKED 也必须是 null（终态不再有待签步）
   engine.d.budgetBooks.find((b) => b.id === v1).status = 'LOCKED';
-  const after = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
-  assert.equal(after.find((x) => x.version === 1).nextStep, null);
+  const locked = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
+  assert.equal(locked.find((x) => x.version === 1).nextStep, null);
 });
 
 test('审批 / 响应契约：window 只在 owner 步返回对象，nextStep 逐级推进', () => {

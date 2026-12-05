@@ -98,11 +98,11 @@ test('budget book / AI 出稿：字段、编号、金额与四段全部锁定', 
     assert.equal(book.approval[step].at, null);
   }
 
-  // 窗口被指到最新一版，并回填面积
-  assert.equal(window.currentBookId, 'bb-PG-001-eng_budget-1');
+  // 出稿只回填面积，**不动 currentBookId**（重议裁决 §3.3：指针是缓存，真源是 CONFIRMED/LOCKED 的书）
+  assert.equal(window.currentBookId, null, '出稿不得把指针指向一本没签完的草稿');
   assert.equal(window.area, 128);
   assert.equal(engine.d.budgetBooks.length, 1);
-  assert.equal(engine.d.budgetWindows[0].currentBookId, 'bb-PG-001-eng_budget-1');
+  assert.equal(engine.d.budgetWindows.find((x) => x.windowType === 'eng_budget').currentBookId, null);
 });
 
 test('budget book / 权限：业主、设计、项管、AI 资料都不能出稿（403）', () => {
@@ -145,10 +145,13 @@ test('budget book / 未定档不能出稿：409 TIER_NOT_DECIDED', () => {
   assert.equal(r.status, 409);
   assert.equal(r.body.errCode, 'TIER_NOT_DECIDED');
 
-  // 窗口存在但 tierKey 为 null（mat_budget 从未定档）
+  // 窗口存在但 tierKey 为 null：用**另一个组**验证（重议裁决 §3.7 后一次定档写三个窗口，
+  // 同一组不可能出现「eng 已定档而 mat 未定档」，只能用没定过档的组）
   const own = mint(engine, 'own001');
-  decideTier(engine, own.token, 'standard'); // 只定了 eng_budget
-  r = createBook(engine, aib.token, { windowType: 'mat_budget' });
+  decideTier(engine, own.token, 'standard');
+  // 用 ADMIN 调（aib001 不是 PG-005 的席位 AI，会在权限检查处先 403，测不到档位门禁）
+  const admin = mint(engine, 'admin');
+  r = createBook(engine, admin.token, { windowType: 'eng_budget', projectId: 'PG-005' });
   assert.equal(r.status, 409);
   assert.equal(r.body.errCode, 'TIER_NOT_DECIDED');
   assert.equal(engine.d.budgetBooks.length, 0);
@@ -217,8 +220,8 @@ test('budget book / 多版本：version = max+1，列表按 version 倒序', () 
   assert.equal(new Set([v1.id, v2.id, v3.id]).size, 3);
   assert.equal(v3.id, 'bb-PG-001-eng_budget-3');
 
-  // 窗口 currentBookId 跟着最新版走
-  assert.equal(engine.d.budgetWindows[0].currentBookId, v3.id);
+  // 窗口指针保持 null：出稿不改指针（真源是 CONFIRMED/LOCKED 的书）
+  assert.equal(engine.d.budgetWindows.find((x) => x.windowType === 'eng_budget').currentBookId, null);
 
   const list = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' });
   assert.equal(list.status, 200);

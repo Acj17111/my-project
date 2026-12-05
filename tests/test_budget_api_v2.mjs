@@ -46,6 +46,14 @@ const GET = (engine, p, token, query) =>
     headers: token ? { authorization: `Bearer ${token}` } : {},
   });
 
+const POST = (engine, p, body, token) =>
+  engine.request({
+    method: 'POST',
+    path: p,
+    body: body || {},
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+
 after(() => {
   for (const dir of TMP_DIRS) {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* 临时目录清理失败不影响结论 */ }
@@ -133,15 +141,21 @@ test('budget API / windows?projectId：3 条，exists 全 false，字段契约�
   assert.deepEqual(items.map((x) => x.seatCount), [5, 5, 5]);
   assert.deepEqual(items[0].seatRoles, ['OWNER', 'DESIGN', 'PROJECT_ADMIN', 'AI_BUDGET', 'AI_DOC']);
 
-  // 字段集合锁定：契约只这 13 个键（新增字段须同批改本断言，避免前端静默拿到脏数据）
+  // 字段集合锁定：契约只这 16 个键（新增字段须同批改本断言，避免前端静默拿到脏数据）
+  // 重议裁决 §3.7 追加 amountTotal / segments：屏 34/37 要拿窗口总额当分母算占比
+  // amountBasis 追加理由：未测量面积时金额按该档参考面积估算，与实测金额数字相同但含义不同，
+  //   必须显式标注（'measured' | 'tier_default' | null），不许靠前端「看到 area 是 null 再自己推」
   assert.deepEqual(Object.keys(items[0]).sort(), [
-    'area', 'currentBookId', 'exists', 'groupCode', 'id', 'seatCount', 'seatRoleCount',
-    'seatRoles', 'status', 'statusLabel', 'tierKey', 'windowLabel', 'windowType',
+    'amountBasis', 'amountTotal', 'area', 'currentBookId', 'exists', 'groupCode', 'id', 'seatCount', 'seatRoleCount',
+    'seatRoles', 'segments', 'status', 'statusLabel', 'tierKey', 'windowLabel', 'windowType',
   ].sort());
-  // 未创建时三个业务字段都是 null
+  // 未创建 → 三个业务字段与金额都是 null（不是 0）
   assert.equal(items[0].tierKey, null);
   assert.equal(items[0].currentBookId, null);
   assert.equal(items[0].area, null);
+  assert.equal(items[0].amountTotal, null, '未定档窗口金额必须 null，给 0 会显示「¥0」');
+  assert.equal(items[0].segments, null);
+  assert.equal(items[0].amountBasis, null, '无金额时依据也必须是 null，不能默认值');
 });
 
 test('budget API / windows：不带 projectId 时按角色返回不同条数', () => {
@@ -238,6 +252,46 @@ test('budget API / windows：totalAll + hiddenCount 让「只看到部分窗口�
     const x = GET(engine, '/api/v2/budget/windows', t, { projectId: 'PG-001' }).body.data;
     assert.equal(x.hiddenCount, x.totalAll - x.total);
   }
+});
+
+test('budget API / windows：定档后三窗口同档且带金额四段；未定档前金额为 null 不是 0', () => {
+  const engine = makeEngine();
+  const own = mint(engine, 'own001');
+
+  // 未定档：三个窗口的金额与四段都必须是 null（给 0 会让屏 28/34 显示「¥0」）
+  const before = GET(engine, '/api/v2/budget/windows', own.token, { projectId: 'PG-001' }).body.data.items;
+  for (const it of before) {
+    assert.equal(it.amountTotal, null, `${it.windowType} 未定档时金额必须 null`);
+    assert.equal(it.segments, null);
+  }
+
+  // 定档（一次写三个窗口）
+  const decided = POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey: 'standard', area: 128 }, own.token);
+  assert.equal(decided.status, 200);
+
+  const after = GET(engine, '/api/v2/budget/windows', own.token, { projectId: 'PG-001' }).body.data.items;
+  assert.equal(after.length, 3);
+  // 三窗口同档：整屋档次是单一事实（重议裁决 §3.7）
+  assert.deepEqual([...new Set(after.map((x) => x.tierKey))], ['standard']);
+  for (const it of after) {
+    assert.equal(it.amountTotal, 920 * 128, `${it.windowType} 金额 = round(920×128)`);
+    assert.equal(it.amountTotal, 117760);
+    assert.deepEqual(it.segments, { basic: 16486, material: 23552, labor: 45926, other: 31796 });
+    const sum = it.segments.basic + it.segments.material + it.segments.labor + it.segments.other;
+    assert.equal(sum, it.amountTotal, '四段之和必须 === amountTotal');
+  }
+  // 材料/劳务窗口也有金额 —— 屏 34「本合同占材料预算比例」的分母
+  assert.equal(after.find((x) => x.windowType === 'mat_budget').amountTotal, 117760);
+
+  // 换档后金额随档位变化
+  POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey: 'luxury', area: 128 }, own.token);
+  const luxury = GET(engine, '/api/v2/budget/windows', own.token, { projectId: 'PG-001' }).body.data.items;
+  assert.deepEqual([...new Set(luxury.map((x) => x.amountTotal))], [2300 * 128]);
+
+  // 面积翻倍 → 金额翻倍（面积是整屋事实，三窗口共用）
+  POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey: 'standard', area: 256 }, own.token);
+  const doubled = GET(engine, '/api/v2/budget/windows', own.token, { projectId: 'PG-001' }).body.data.items;
+  assert.deepEqual([...new Set(doubled.map((x) => x.amountTotal))], [920 * 256]);
 });
 
 test('budget API / windows：四态 statusLabel 映射 + exists:true 时带出业务字段', () => {
