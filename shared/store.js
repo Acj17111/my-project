@@ -11,26 +11,50 @@ export { createSeed } from './seed.js';
 export const clone = (v) => JSON.parse(JSON.stringify(v));
 
 /**
+ * 惰性创建集合白名单（不属于 v2 种子）。
+ *
+ * 与 V2_SEED_KEYS 的区别：种子集合在 createV2Seed() 里带初始行；这两个集合
+ * **永远不带初始行**（预算窗口走「首次访问才创建」，见
+ * docs/预算窗口数据模型设计_20261205_v1.md §6.2），这里只保证「键存在且为空数组」，
+ * 避免任何 this.d.budgetWindows.push(...) 因 undefined 崩溃。
+ *
+ * 必须与 engine.js 的 V2_COLLECTION_KEYS 同时包含这两个键：漏一处会导致
+ * 「本地 store 有键、引擎兜底没有」或反之，表现为 undefined 崩溃。
+ */
+const LAZY_V2_COLLECTIONS = Object.freeze(['budgetWindows', 'budgetBooks']);
+
+/**
  * 幂等「只增不覆盖」地把 v2 新增键合并进已加载数据。
  *
  * 用途：旧 store.json 平滑升级、OpsEngine 构造后、reset / import / replace 之后重建。
  * 保证：① 绝不改写任何 v1 键；② 已存在的 v2 键（哪怕是空数组 / 用户已清空）也不覆盖；
  *      ③ 二次调用不重复、不追加、不改变任何值；④ 返回同一个 d 引用，便于链式调用。
  *
- * 短路优化：全部 v2 键已齐备时直接返回，不调用 createV2Seed()（零 scrypt / 零克隆开销）。
+ * 短路优化：全部 v2 键（种子键 + 惰性集合键）已齐备时直接返回，
+ * 不调用 createV2Seed()（零 scrypt / 零克隆开销）。
  */
 export function ensureV2Collections(d) {
   if (!d || typeof d !== 'object') return d;
 
+  const has = (k) => Object.prototype.hasOwnProperty.call(d, k);
   let missing = false;
   for (const k of V2_SEED_KEYS) {
-    if (!Object.prototype.hasOwnProperty.call(d, k)) { missing = true; break; }
+    if (!has(k)) { missing = true; break; }
+  }
+  if (!missing) {
+    for (const k of LAZY_V2_COLLECTIONS) {
+      if (!has(k)) { missing = true; break; }
+    }
   }
   if (!missing) return d;
 
   const v2 = createV2Seed();
   for (const [k, v] of Object.entries(v2)) {
-    if (!Object.prototype.hasOwnProperty.call(d, k)) d[k] = v; // 只填补缺失键
+    if (!has(k)) d[k] = v; // 只填补缺失键
+  }
+  // 惰性集合：每次都给一个新的空数组（不能复用同一引用，否则多个 store 会共享同一个数组）
+  for (const k of LAZY_V2_COLLECTIONS) {
+    if (!has(k)) d[k] = [];
   }
   return d;
 }

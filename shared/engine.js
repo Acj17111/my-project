@@ -71,6 +71,9 @@ const V2_COLLECTION_KEYS = [
   'notifications', 'calls', 'serviceChats', 'attachments', 'flowStates', 'flowSteps', 'quotes',
   'contracts', 'plans', 'dailyArchives', 'sealedPackages', 'portalTickets', 'backupJobs',
   'quoteReplies', 'quoteNegotiations',
+  // 预算窗口（惰性创建，无初始行）：与 store.js 的 LAZY_V2_COLLECTIONS 必须成对出现，
+  // 漏一处会在 data 侧未落盘时让 this.d.budgetWindows 为 undefined。
+  'budgetWindows', 'budgetBooks',
 ];
 // X-02 / A-03：ensureV2Collections 幂等「只增不覆盖」合并；data 侧未落盘时仅补空集合防崩
 const ensureV2Collections = typeof StoreV2.ensureV2Collections === 'function'

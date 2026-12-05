@@ -1,0 +1,248 @@
+/**
+ * 预算窗口实例（budgetWindow）—— 数据层能力：惰性创建 + 查询
+ *
+ * 依据 docs/预算窗口数据模型设计_20261205_v1.md §2、§6.2。
+ *
+ * 【三条硬边界】
+ *  ① **不存成员副本**（§2.4 / R2）
+ *     budgetWindow 里没有任何 ownerId / designId / supplierIds / memberIds 字段。
+ *     成员一律从 `designatedMembers` 实时取（seatsOfWindow）。
+ *     原因：项目已有 designatedMembers / groupMembers / groupAccounts.groupIds 三份同源
+ *     成员数据，已被数据层评审标记为「无主副本」风险，**不能再加第四份**。
+ *     代价：每次读窗口 join 一次 designatedMembers（30 条，全内存，可忽略）。
+ *
+ *  ② **确定性 id + 惰性创建**（§2.1 / §6.2）
+ *     id = `bw-{groupCode}-{windowType}`，同一组同一窗口无论创建多少次 id 都一样，
+ *     因此「首次访问创建、再次访问直接命中」天然幂等，无需迁移脚本。
+ *
+ *  ③ **纯函数，不 import engine**
+ *     本模块只吃普通对象（d / user），不持有状态、不写日志、不 flush。
+ *     落盘由调用方（端点层）在变更后自行 store.flush()。
+ *
+ * 状态机（§2.3，本步只定义取值，不实现迁移动作）：
+ *   DRAFT ──定档──→ NEGOTIATING ──预算书确认──→ CONFIRMED ──拆分清单──→ SPLIT
+ *   唯一回退：CONFIRMED → NEGOTIATING（业主发起重议，需新建一版预算书）
+ */
+
+import { WINDOWS, canWindow, windowSeatAllows } from './window_acl.js';
+import { ROLE_LABELS } from './auth.js';
+
+/** 三个窗口 key（顺序即 WINDOWS 定义顺序：工程 → 材料 → 劳务） */
+export const WINDOW_TYPES = WINDOWS.map((w) => w.key);
+
+/** 窗口四态（§2.3），顺序即推进顺序 */
+export const WINDOW_STATUSES = ['DRAFT', 'NEGOTIATING', 'CONFIRMED', 'SPLIT'];
+
+/**
+ * 角色 → designatedMembers 上的席位字段。
+ * 注意 supplierIds / contractorIds / aiBudgetIds / aiDocIds 是**数组**，其余是单值。
+ */
+const SEAT_FIELD = {
+  OWNER: 'ownerId',
+  DESIGN: 'designId',
+  SUPERVISOR: 'supervisorId',
+  SUPPLIER: 'supplierIds',
+  CONTRACTOR: 'contractorIds',
+  PROJECT_ADMIN: 'projectAdminId',
+  AI_BUDGET: 'aiBudgetIds',
+  AI_DOC: 'aiDocIds',
+};
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function nowIso(opts) {
+  const v = opts && typeof opts.now === 'function' ? opts.now() : undefined;
+  if (typeof v === 'string' && v) return v;
+  return new Date().toISOString();
+}
+
+/** 会话/账号里可能带 groupIds，但那是缓存；此处以 groups 集合为准做存在性过滤 */
+function existingGroupCodes(d, codes) {
+  const byCode = new Set(
+    (Array.isArray(d && d.groups) ? d.groups : []).map((g) => String(g && g.code)).filter(Boolean),
+  );
+  return (Array.isArray(codes) ? codes : [])
+    .map(String)
+    .filter((c) => byCode.has(c));
+}
+
+/** 按 groupCode 取组；不存在返回 null */
+function groupOfCode(d, groupCode) {
+  const code = String(groupCode);
+  const groups = Array.isArray(d && d.groups) ? d.groups : [];
+  return groups.find((g) => String(g && g.code) === code) || null;
+}
+
+/**
+ * 该组的指定成员对象（designatedMembers 为准，groupMembers 内嵌对象兜底）。
+ * 兼容两种落盘形态：顶层 designatedMembers 数组 / 只在 groupMembers[i].designatedMembers 里。
+ */
+function designatedOfGroup(d, groupCode) {
+  const code = String(groupCode);
+  const flat = Array.isArray(d && d.designatedMembers) ? d.designatedMembers : [];
+  for (const row of flat) {
+    if (!isObj(row)) continue;
+    if (String(row.groupCode) === code || String(row.projectId) === code) return row;
+  }
+  const gms = Array.isArray(d && d.groupMembers) ? d.groupMembers : [];
+  for (const gm of gms) {
+    if (!isObj(gm)) continue;
+    if (String(gm.groupCode) === code && isObj(gm.designatedMembers)) return gm.designatedMembers;
+  }
+  return null;
+}
+
+/**
+ * 确定性窗口 id：`bw-{groupCode}-{windowType}`
+ * @example windowIdOf('PG-001', 'eng_budget') === 'bw-PG-001-eng_budget'
+ */
+export function windowIdOf(groupCode, windowType) {
+  return `bw-${groupCode}-${windowType}`;
+}
+
+/**
+ * 惰性创建窗口（§6.2）。
+ *
+ * - 未知 `groupCode`（groups 里没有）→ 返回 **null**，不创建孤儿窗口；
+ * - 未知 `windowType` → **抛错**（枚举错误属编程错误，静默返回 null 会让调用方以为数据缺失）；
+ * - 已存在 → 原样返回同一条记录（不更新时间、不重置状态，幂等）。
+ *
+ * 创建出来的对象**只有 §2.2 那 10 个字段**，无任何成员字段（R2）。
+ *
+ * @param {object} d 全量数据文档（会被就地 push）
+ * @param {string} groupCode 如 'PG-001'
+ * @param {string} windowType 'eng_budget' | 'mat_budget' | 'labor_budget'
+ * @param {{now?: () => string}} [opts] 仅供测试注入时钟
+ * @returns {object|null} 窗口实例
+ */
+export function ensureWindow(d, groupCode, windowType, opts = {}) {
+  if (!isObj(d)) throw new Error('ensureWindow: 第一个参数必须是数据文档对象');
+  if (!WINDOW_TYPES.includes(windowType)) {
+    throw new Error(`未知窗口类型 windowType=${JSON.stringify(windowType)}，可选值：${WINDOW_TYPES.join(' / ')}`);
+  }
+  const group = groupOfCode(d, groupCode);
+  if (!group) return null; // 未知组 → 不产生孤儿窗口
+
+  if (!Array.isArray(d.budgetWindows)) d.budgetWindows = [];
+
+  const id = windowIdOf(groupCode, windowType);
+  const existing = d.budgetWindows.find((w) => isObj(w) && String(w.id) === id);
+  if (existing) return existing; // ← 幂等：已存在直接返回，不动 updatedAt
+
+  const at = nowIso(opts);
+  const w = {
+    id,
+    groupId: group.id,
+    groupCode: String(group.code),
+    windowType,
+    status: 'DRAFT',
+    tierKey: null,
+    currentBookId: null,
+    area: null,
+    createdAt: at,
+    updatedAt: at,
+  };
+  d.budgetWindows.push(w);
+  return w;
+}
+
+/**
+ * 某账号可见的窗口槽位（纯查询，**不创建任何数据**）。
+ *
+ * 可见 = 「组可见」∧ `canWindow(role, windowType, 'r')`
+ *   · 组可见：ADMIN 看全部组；否则取账号 groupIds（已存在的才算），
+ *     groupIds 为空时回退到「该 userId 出现在哪些 designatedMembers 里」；
+ *   · 判定只走**角色层** `canWindow`（8×5 矩阵，ADMIN 全域放行）。
+ *     席位层 `windowSeatAllows` 不参与可见性，只用于 seatsOfWindow 筛人 ——
+ *     两者语义不同：矩阵回答「这个角色能不能进这类窗口」，
+ *     席位模板回答「这个组里具体谁坐在这个窗口」。当前 8 个角色的两份判定
+ *     只在 ADMIN 上不同（ADMIN 在全域放行但不在任何 seats 模板里），
+ *     若这里也加席位判定，ADMIN 会得到 0 个窗口，与 canWindow 的裁决相悖。
+ *
+ * 返回项里 `window` 为该槽位已创建的实例，未创建则为 null；`exists` 便于前端区分。
+ * 端点层看到 exists=false 再决定是否 ensureWindow（读接口本身不应产生写）。
+ *
+ * @param {object} d 全量数据文档
+ * @param {{userId?:string, id?:string, role?:string, groupIds?:string[]}} user
+ * @returns {Array<{id:string, groupCode:string, windowType:string, window:object|null, exists:boolean}>}
+ */
+export function windowsOfUser(d, user) {
+  if (!isObj(d) || !isObj(user)) return [];
+  const role = String(user.role || '');
+
+  let codes;
+  if (role === 'ADMIN') {
+    codes = (Array.isArray(d.groups) ? d.groups : []).map((g) => String(g && g.code)).filter(Boolean);
+  } else {
+    codes = existingGroupCodes(d, user.groupIds);
+    if (!codes.length) {
+      const uid = String(user.userId || user.id || '');
+      if (uid) {
+        codes = (Array.isArray(d.designatedMembers) ? d.designatedMembers : [])
+          .filter((row) => isObj(row) && Array.isArray(row.memberIds) && row.memberIds.map(String).includes(uid))
+          .map((row) => String(row.groupCode))
+          .filter(Boolean);
+      }
+    }
+  }
+
+  const byId = new Map(
+    (Array.isArray(d.budgetWindows) ? d.budgetWindows : [])
+      .filter(isObj)
+      .map((w) => [String(w.id), w]),
+  );
+
+  const out = [];
+  for (const groupCode of [...new Set(codes)].sort()) {
+    for (const windowType of WINDOW_TYPES) {
+      if (!canWindow(role, windowType, 'r')) continue;
+      const id = windowIdOf(groupCode, windowType);
+      const w = byId.get(id) || null;
+      out.push({ id, groupCode, windowType, window: w, exists: !!w });
+    }
+  }
+  return out;
+}
+
+/**
+ * 窗口席位成员（从 designatedMembers **实时**取，不读任何窗口内副本）。
+ *
+ * 席位模板来自 window_acl 的 WINDOWS[].seats；userId 来自 designatedMembers：
+ *   OWNER→ownerId / DESIGN→designId / SUPERVISOR→supervisorId / SUPPLIER→supplierIds[] /
+ *   CONTRACTOR→contractorIds[] / PROJECT_ADMIN→projectAdminId / AI_BUDGET→aiBudgetIds[] / AI_DOC→aiDocIds[]
+ *
+ * 因此 eng_budget 恒定 5 席（OWNER/DESIGN/PROJECT_ADMIN/AI_BUDGET/AI_DOC 各 1），
+ * mat_budget 为 4 个角色但 SUPPLIER 可挂多个 userId，故 seatCount 可能 > 4 —— 这是
+ * 「角色席位数」与「实际人数」的差异，按设计以实际人数返回。
+ *
+ * @returns {{groupCode:string, windowType:string, seats:Array<{userId:string,role:string,roleLabel:string}>, seatCount:number}}
+ */
+export function seatsOfWindow(d, groupCode, windowType) {
+  const dm = designatedOfGroup(d, groupCode);
+  const empty = { groupCode: String(groupCode), windowType: String(windowType), seats: [], seatCount: 0 };
+  if (!dm) return empty;
+
+  const seats = [];
+  const seen = new Set();
+  for (const role of Object.keys(SEAT_FIELD)) {
+    if (!windowSeatAllows(role, windowType)) continue;
+    const raw = dm[SEAT_FIELD[role]];
+    const ids = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+    for (const uid of ids) {
+      const id = String(uid || '');
+      if (!id || seen.has(id)) continue; // 同一 userId 跨角色只记一次，避免重复席位
+      seen.add(id);
+      seats.push({ userId: id, role, roleLabel: ROLE_LABELS[role] || role });
+    }
+  }
+  return { groupCode: String(groupCode), windowType: String(windowType), seats, seatCount: seats.length };
+}
+
+/**
+ * 该组该窗口是否已存在（不创建）。端点层判断「读接口要不要落一条 DRAFT」时用。
+ */
+export function findWindow(d, groupCode, windowType) {
+  const id = windowIdOf(groupCode, windowType);
+  const list = Array.isArray(d && d.budgetWindows) ? d.budgetWindows : [];
+  return list.find((w) => isObj(w) && String(w.id) === id) || null;
+}
