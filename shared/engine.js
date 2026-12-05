@@ -109,7 +109,16 @@ const BUDGET_APPROVAL_STEPS = ['design', 'manager', 'owner'];
  * 万一出现「四步已齐但 status 未推进」的异常数据，也能算出真实的下一步。
  */
 function budgetNextStepOf(book) {
-  const ap = book && book.approval && typeof book.approval === 'object' ? book.approval : {};
+  // 终态书没有待签步骤 —— 必须先判 status，再按签字时间找缺步。
+  // 反例（真实发生过）：一本签了 design/manager 两步就被 void 的书，签字时间缺 owner，
+  //   若只看签字时间就会永远返回 nextStep='owner'，屏 32 画出「待业主签署」按钮，
+  //   点下去被 409 BOOK_VOID_BOOK 挡住 —— 界面上多出一个永远点不动的按钮。
+  // LOCKED 靠「四步齐」也能得到 null，但那是巧合不是设计；SUPERSEDED 同理。
+  // 三个终态显式列出，让「这版已经没有任何事要做」成为明确规则，而不是签字的副作用。
+  if (!book) return null;
+  const st = String(book.status || '');
+  if (st === 'VOID' || st === 'SUPERSEDED' || st === 'LOCKED') return null;
+  const ap = book.approval && typeof book.approval === 'object' ? book.approval : {};
   return BUDGET_APPROVAL_STEPS.find((k) => !(ap[k] && ap[k].at)) || null;
 }
 
@@ -1617,24 +1626,14 @@ export class OpsEngine {  /**
         // 比空白更具误导性（用户会以为预算真是 0 元）。
         // 面积口径：优先窗口实测值；未测量时退回该档 baseArea（128㎡，与屏 29 的「参考面积」同源），
         // 两者都拿不到才给 null。用的是 unitPriceTarget（目标价），与预算书一致。
-        let amountTotal = null;
-        let segments = null;
         // 金额口径必须显式标注，不能靠前端「看到 area 为 null 再自己推」。
         // 本项目在金额口径上已错过一次（文档写初估价 980、实现用目标价 920，被用户抓出），
         // 而「实测 128㎡ 的 117760」与「没量过、按该档参考面积估的 117760」金额完全相同、
         // 含义完全不同 —— 前者可直接作为合同依据，后者只是参考。前端要能区分才敢显示。
-        let amountBasis = null;   // 'measured' 实测面积 | 'tier_default' 该档参考面积（估算）| null 无金额
-        if (w && tierKey) {
-          const tier = BudgetTiers.TIER_KEYS.includes(tierKey) ? BudgetTiers.TIERS[tierKey] : null;
-          const measured = Number(w.area);
-          const hasMeasured = Number.isFinite(measured) && measured > 0;
-          const areaForAmount = hasMeasured ? measured : (tier ? tier.baseArea : null);
-          if (tier && areaForAmount) {
-            amountTotal = BudgetTiers.amountOfTier(tierKey, areaForAmount);
-            segments = BudgetTiers.splitSegments(amountTotal, tier.segments);
-            amountBasis = hasMeasured ? 'measured' : 'tier_default';
-          }
-        }
+        //
+        // 实现统一收在 BudgetWindow.windowAmountOf（engine 与 scripts/repair_budget_currentbook_*.mjs
+        // 的复核断言共用同一个函数），避免「同一口径两处算法」再次漂移。
+        const { amountTotal, segments, amountBasis } = BudgetWindow.windowAmountOf(w, tierKey);
 
         return {
           id: slot.id,
@@ -2211,7 +2210,9 @@ export class OpsEngine {  /**
       }));
       this.flush();
 
-      return ctx.ok({ book, changed: true });
+      // 与 approve / GET books 同源给出 nextStep：作废后必然是 null，
+      // 前端调完 void 可直接据它把签署按钮收起来，不必再拉一次列表。
+      return ctx.ok({ book, changed: true, nextStep: budgetNextStepOf(book) });
     }
 
     // POST /api/v2/budget/books/{bookId}/lock —— 锁定 + 归档（R1：只存摘要，不复制四段明细）

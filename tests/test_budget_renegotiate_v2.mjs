@@ -347,6 +347,14 @@ test('void / 仅 DRAFT / PENDING 可作废；金额与签字保留；重复作�
   assert.equal(engine.d.audit.filter((a) => a.action === 'BUDGET_BOOK_VOIDED').length, auditCount);
   assert.equal(bookOf(engine, book.id).voidedAt, voidedAt);
 
+  // 作废后不得再有「待签步骤」：它是签了 design/manager 两步才被作废的，
+  // 若只看签字时间会永远返回 nextStep='owner'，屏 32 会画出永远点不动的签署按钮
+  assert.equal(r.body.data.nextStep, null, 'void 响应里的 nextStep 必须为 null');
+  const listAfterVoid = GET(engine, '/api/v2/budget/books', own.token, { projectId: 'PG-001', windowType: 'eng_budget' });
+  const inList = (listAfterVoid.body.data.items || []).find((b) => b.id === book.id);
+  assert.ok(inList, '作废书仍应出现在列表里（作废是证据，不是删除）');
+  assert.equal(inList.nextStep, null, 'GET /books 的 nextStep 同样必须为 null');
+
   // DRAFT 同样可作废
   const d2 = prepare(engine, 'NEGOTIATING');
   const draft = createBook(engine, d2.aib.token, { area: 150 }).body.data.book;
