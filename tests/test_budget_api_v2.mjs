@@ -141,13 +141,16 @@ test('budget API / windows?projectId：3 条，exists 全 false，字段契约�
   assert.deepEqual(items.map((x) => x.seatCount), [5, 5, 5]);
   assert.deepEqual(items[0].seatRoles, ['OWNER', 'DESIGN', 'PROJECT_ADMIN', 'AI_BUDGET', 'AI_DOC']);
 
-  // 字段集合锁定：契约只这 16 个键（新增字段须同批改本断言，避免前端静默拿到脏数据）
+  // 字段集合锁定：契约只这 17 个键（新增字段须同批改本断言，避免前端静默拿到脏数据）
   // 重议裁决 §3.7 追加 amountTotal / segments：屏 34/37 要拿窗口总额当分母算占比
   // amountBasis 追加理由：未测量面积时金额按该档参考面积估算，与实测金额数字相同但含义不同，
   //   必须显式标注（'measured' | 'tier_default' | null），不许靠前端「看到 area 是 null 再自己推」
+  // amountSource 追加理由（屏 33 拆分）：拆分后 mat/labor 的金额不再是整档总额，而是
+  //   'split_material'（材料+辅材）/ 'split_labor'（劳务）；不标来源前端会把两个数并排当总额显示
   assert.deepEqual(Object.keys(items[0]).sort(), [
-    'amountBasis', 'amountTotal', 'area', 'currentBookId', 'exists', 'groupCode', 'id', 'seatCount', 'seatRoleCount',
-    'seatRoles', 'segments', 'status', 'statusLabel', 'tierKey', 'windowLabel', 'windowType',
+    'amountBasis', 'amountSource', 'amountTotal', 'area', 'currentBookId', 'exists', 'groupCode', 'id',
+    'seatCount', 'seatRoleCount', 'seatRoles', 'segments', 'status', 'statusLabel', 'tierKey',
+    'windowLabel', 'windowType',
   ].sort());
   // 未创建 → 三个业务字段与金额都是 null（不是 0）
   assert.equal(items[0].tierKey, null);
@@ -156,6 +159,7 @@ test('budget API / windows?projectId：3 条，exists 全 false，字段契约�
   assert.equal(items[0].amountTotal, null, '未定档窗口金额必须 null，给 0 会显示「¥0」');
   assert.equal(items[0].segments, null);
   assert.equal(items[0].amountBasis, null, '无金额时依据也必须是 null，不能默认值');
+  assert.equal(items[0].amountSource, null, '无金额时来源也必须是 null');
 });
 
 test('budget API / windows：不带 projectId 时按角色返回不同条数', () => {

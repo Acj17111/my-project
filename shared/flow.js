@@ -630,6 +630,30 @@ export function routeFlow(engine, ctx) {
       return fail(409, 'FLOW_STAGE_NOT_READY', g1.msg);
     }
     // C7：定向通道，不广播
+    //
+    // 【清单拆分来源（屏 33 → 屏 34/37）】设计从 book.split 的某张清单发报价时，
+    // 带 sourceBookId + listKey 指明来源。校验三件事：来源书存在、该书确实已拆且含这张清单、
+    // 书属于本组。校验通过则把新 quote.id **回填**到 lists[key].sentQuoteIds ——
+    // unsplit 的「已发送不可撤回」判定就靠它。不传则完全走原逻辑（向后兼容）。
+    const sourceBookId = body.sourceBookId ? String(body.sourceBookId) : null;
+    const listKey = body.listKey ? String(body.listKey) : null;
+    let sourceBook = null;
+    if (sourceBookId || listKey) {
+      const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+      if (!sourceBookId || !LIST_KEYS.includes(String(listKey))) {
+        return fail(400, 'INVALID_SOURCE', `sourceBookId 与 listKey（${LIST_KEYS.join(' / ')}）必须同时提供且合法`);
+      }
+      sourceBook = (Array.isArray(d.budgetBooks) ? d.budgetBooks : [])
+        .find((b) => b && String(b.id) === sourceBookId) || null;
+      if (!sourceBook) return fail(404, 'BOOK_NOT_FOUND', '来源预算书不存在');
+      if (String(sourceBook.groupCode) !== projectId) {
+        return fail(400, 'INVALID_SOURCE', '来源预算书不属于该项目组');
+      }
+      if (!sourceBook.split || !sourceBook.split.lists || !sourceBook.split.lists[listKey]) {
+        return fail(409, 'BOOK_NOT_SPLIT', '来源预算书尚未拆分，或该清单不存在');
+      }
+    }
+
     const st = ensureState(engine, projectId);
     const quote = {
       id: engine.newV2Id('quo'), projectId, from: ctx.p.userId, fromName: ctx.p.name,
@@ -638,9 +662,18 @@ export function routeFlow(engine, ctx) {
         qty: Number(it.qty) || 0, unitPrice: it.unitPrice === undefined ? null : it.unitPrice, note: mask(it.note || ''),
       })),
       note: mask(body.note || ''), status: 'SENT', round: 1, createdAt: engine.now(), traceId: ctx.traceId,
+      // 来源清单：不传时为 null（普通报价单），便于前端区分「清单报价」与「手写报价」
+      sourceBookId: sourceBook ? sourceBookId : null,
+      listKey: sourceBook ? String(listKey) : null,
     };
     if (!Array.isArray(d.quotes)) d.quotes = [];
     d.quotes.push(quote);
+    // 回填来源清单的已发送记录（unsplit 的守卫依据；同一 quote 不重复记）
+    if (sourceBook) {
+      const slot = sourceBook.split.lists[String(listKey)];
+      if (!Array.isArray(slot.sentQuoteIds)) slot.sentQuoteIds = [];
+      if (!slot.sentQuoteIds.includes(quote.id)) slot.sentQuoteIds.push(quote.id);
+    }
     // 定向通知（仅被指定收件人）
     const notifications = [];
     for (const to of toUserIds) {

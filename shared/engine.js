@@ -1633,7 +1633,16 @@ export class OpsEngine {  /**
         //
         // 实现统一收在 BudgetWindow.windowAmountOf（engine 与 scripts/repair_budget_currentbook_*.mjs
         // 的复核断言共用同一个函数），避免「同一口径两处算法」再次漂移。
-        const { amountTotal, segments, amountBasis } = BudgetWindow.windowAmountOf(w, tierKey);
+        //
+        // 拆分后 mat/labor 要显示各自清单的钱（屏 34 matTotal = 材料+辅材、屏 37 只显示劳务），
+        // 故把「该组已确认预算书的 split」传进去。「已拆」的判据是 book.split 存在
+        // （unsplit 会删掉它，自然回退整档口径），不按窗口 status 判 —— status 是投影，split 才是事实。
+        const splitBook = (Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [])
+          .find((b) => b && b.split
+            && String(b.groupCode) === String(slot.groupCode)
+            && String(b.windowType) === 'eng_budget');
+        const { amountTotal, segments, amountBasis, amountSource } = BudgetWindow
+          .windowAmountOf(w, tierKey, splitBook ? splitBook.split : null);
 
         return {
           id: slot.id,
@@ -1651,6 +1660,9 @@ export class OpsEngine {  /**
           segments,
           // 金额依据：'measured' 按实测面积 | 'tier_default' 按该档参考面积（估算，不可当合同依据）| null
           amountBasis,
+          // 金额来源：'tier_total' 整档总额 | 'split_material' 材料+辅材 | 'split_labor' 劳务
+          // 让前端能把「整屋 117760」与「材料清单 67123」在标题上区分开，不至于并排显示两个总额
+          amountSource,
           // 两个席位口径都给：seatRoleCount=模板(5/4/4) 供屏 28 显示构成，seatCount=实际人数 供成员列表
           seatRoleCount: seats.seatRoleCount,
           seatCount: seats.seatCount,
@@ -1992,6 +2004,11 @@ export class OpsEngine {  /**
           // 刷新页面后前端也要能画出签署按钮，不能只靠刚签完那一次的响应。
           // 四步齐 / CONFIRMED / LOCKED → null。前端不得再自行按顺序推导，避免两处规则漂移。
           nextStep: budgetNextStepOf(b),
+          // 拆分产物必须随列表返回：屏 33/34/37 要读三张清单的金额、项数与 sentQuoteIds。
+          // 只靠 POST /split 的响应是拿不全的——刷新页面后前端就不知道这本书拆过没有，
+          // 会重新出现「拆分按钮」（而服务端幂等返回 changed:false，用户点了没反应，
+          // 表现为「按钮坏了」）。未拆的书给 null，前端据此判断按钮状态。
+          split: b.split || null,
           createdAt: b.createdAt,
           createdBy: b.createdBy,
         }));
@@ -2157,6 +2174,133 @@ export class OpsEngine {  /**
       });
     }
 
+    // ===== 清单拆分（屏 33）=====
+    // 【为什么不建 quotes】拆分时**还不知道发给谁**，发送是设计的动作。
+    // quotes 的语义是「已定向发送的报价请求」——它强制 toUserIds、触发 C1 守卫、给收件人发通知。
+    // 拆分时就建 quotes 等于凭空造出三张「已发送但无收件人」的报价单。
+    // 故拆分结果挂在 book.split（预算书的派生数据），发送时由设计从它取数生成真正的 quote，
+    // 并把 quote.id 回填到 lists[key].sentQuoteIds（见 flow.js 的 sourceBookId 支持）。
+    // 不新建集合 —— 数据模型设计 §9.3「不新建 budgetItems 集合」的核心意图仍然遵守。
+
+    /** split/unsplit 共用的前置：书存在 → 停组 → 权限（本组 AI 预算员 + ADMIN） */
+    const budgetSplitGate = (bookId) => {
+      const books = Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [];
+      const book = books.find((b) => b && String(b.id) === String(bookId));
+      if (!book) return { err: ctx.fail(404, 'BOOK_NOT_FOUND', '预算书不存在') };
+      const groupCode = String(book.groupCode);
+      // 停组前置：与定档/出稿/签署/lock/void 同口径，ADMIN 同样拦（组级冻结不是身份问题）
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return { err: ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口') };
+      }
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      const isSeatedAi = ctx.p.role === 'AI_BUDGET'
+        && !!dm && (Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String).includes(String(ctx.p.userId));
+      if (!isSeatedAi && !isAdmin) {
+        return { err: ctx.fail(403, 'BOOK_SPLIT_FORBIDDEN', '仅本组 AI 预算员可拆分/撤回清单') };
+      }
+      return { book, groupCode, isAdmin };
+    };
+
+    // POST /api/v2/budget/books/{bookId}/split —— 三清单拆分
+    let bwSplit = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/split$/);
+    if (method === 'POST' && bwSplit) {
+      const g = budgetSplitGate(bwSplit[1]);
+      if (g.err) return g.err;
+      const { book, groupCode, isAdmin } = g;
+
+      // 只有已确认的书才能拆：DRAFT/PENDING 的金额还没生效，拆出来的清单没有合同依据
+      if (book.status !== 'CONFIRMED') {
+        return ctx.fail(409, 'BOOK_NOT_CONFIRMED', '预算书尚未确认，不能拆分；请先完成四步审批');
+      }
+      const win = BudgetWindow.findWindow(this.d, groupCode, book.windowType);
+      if (!win) return ctx.fail(500, 'DATA_INTEGRITY', '预算书缺失所属窗口');
+
+      // 幂等：窗口已是 SPLIT → changed:false，**不重复生成**（不刷 book.split.at、不再写审计）
+      if (win.status === 'SPLIT' && book.split) {
+        return ctx.ok({ book, window: { ...win }, split: book.split, changed: false });
+      }
+
+      const tier = BudgetTiers.tierOf(book.tierKey);
+      const amts = BudgetTiers.splitAmounts(book.amountTotal, book.tierKey);
+      const cnt = BudgetTiers.splitCounts(book.tierKey);
+      const at = this.now();
+      const ratio = tier.split;
+
+      book.split = {
+        at,
+        by: ctx.p.userId,
+        tierKey: book.tierKey,
+        amountTotal: book.amountTotal,
+        lists: {
+          material: { key: 'material', label: '材料清单', ratio: ratio.material, amount: amts.material, count: cnt.material, sentQuoteIds: [] },
+          labor: { key: 'labor', label: '劳务清单', ratio: ratio.labor, amount: amts.labor, count: cnt.labor, sentQuoteIds: [] },
+          auxiliary: { key: 'auxiliary', label: '施工辅材', ratio: ratio.auxiliary, amount: amts.auxiliary, count: cnt.auxiliary, sentQuoteIds: [] },
+        },
+      };
+      win.status = 'SPLIT';
+      win.splitAt = at;
+      win.updatedAt = at;
+
+      this.audit('BUDGET_BOOK_SPLIT', ctx.p, book.id, JSON.stringify({
+        bookId: book.id, groupCode, windowType: book.windowType, version: book.version,
+        tierKey: book.tierKey, amountTotal: book.amountTotal,
+        amounts: { ...amts }, counts: { ...cnt }, byAdmin: isAdmin,
+      }));
+      this.flush();
+
+      return ctx.ok({ book, window: { ...win }, split: book.split, changed: true });
+    }
+
+    // POST /api/v2/budget/books/{bookId}/unsplit —— 撤回拆分（已发出的清单不能收回）
+    let bwUnsplit = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/unsplit$/);
+    if (method === 'POST' && bwUnsplit) {
+      const g = budgetSplitGate(bwUnsplit[1]);
+      if (g.err) return g.err;
+      const { book, groupCode, isAdmin } = g;
+
+      if (!book.split) return ctx.fail(409, 'BOOK_NOT_SPLIT', '该预算书尚未拆分，无需撤回');
+
+      // 只有 CONFIRMED 的书能撤回。锁定（LOCKED）后不能再改任何东西 ——
+      // 否则会出现「书已归档不可变、窗口却被 unsplit 改回 CONFIRMED」的状态错乱，
+      // 且归档档案里 note 已经写了「已拆分」，与事实相反。
+      if (book.status !== 'CONFIRMED') {
+        return ctx.fail(409, 'BOOK_NOT_CONFIRMED',
+          `预算书当前为 ${book.status}，只有已确认（CONFIRMED）的预算书可以撤回拆分`);
+      }
+
+      // 已发出去的清单不能靠 unsplit 收回（对方已经收到报价请求），只能走重议产生后继版本
+      const sentLists = ['material', 'labor', 'auxiliary'].filter((k) => {
+        const l = book.split.lists && book.split.lists[k];
+        return l && Array.isArray(l.sentQuoteIds) && l.sentQuoteIds.length > 0;
+      });
+      if (sentLists.length) {
+        return ctx.fail(409, 'SPLIT_ALREADY_SENT',
+          `清单已发送（${sentLists.join('/')}），不能撤回拆分；如需调整请由业主发起重议产生后继版本`);
+      }
+
+      const win = BudgetWindow.findWindow(this.d, groupCode, book.windowType);
+      if (!win) return ctx.fail(500, 'DATA_INTEGRITY', '预算书缺失所属窗口');
+
+      const at = this.now();
+      const snapshotLists = Object.keys(book.split.lists || {});
+      delete book.split;               // 拆分结果整块移除（清单一律回退到整档口径）
+      book.unsplitAt = at;
+      book.unsplitBy = ctx.p.userId;
+      win.status = 'CONFIRMED';        // 回到已确认
+      delete win.splitAt;
+      win.updatedAt = at;
+
+      this.audit('BUDGET_BOOK_UNSPLIT', ctx.p, book.id, JSON.stringify({
+        bookId: book.id, groupCode, windowType: book.windowType, version: book.version,
+        lists: snapshotLists, byAdmin: isAdmin,
+      }));
+      this.flush();
+
+      return ctx.ok({ book, window: { ...win }, changed: true });
+    }
+
     // POST /api/v2/budget/books/{bookId}/void —— 作废（仅 DRAFT / PENDING）
     //
     // 重议裁决 §2.2：VOID = 「从未生效过就被放弃」（误出稿、参数填错、AI 重试重复稿）→ 废纸；
@@ -2243,6 +2387,21 @@ export class OpsEngine {  /**
         return ctx.fail(403, 'BOOK_LOCK_FORBIDDEN', '仅本组业主可锁定预算书');
       }
 
+      // 【已拆分的书同样可以锁定】——曾加过 SPLIT → 409 的守卫，现已撤销。
+      //
+      // 原来的理由是「清单已按三个口径发出去，归档会得到一份清单口径的档案」，
+      // 但这个理由不成立：归档写的是 `book.amountTotal`（整档 117,760），
+      // 不是任何一张清单的金额，与整档合同完全对得上；清单明细靠 `bookRef` 回查 `book.split`。
+      //
+      // 更要命的是它会造出一条死路：拆分后清单一发出去，unsplit 就被 409 SPLIT_ALREADY_SENT 挡住
+      // （对方已收到报价请求，本来就不该收回），于是「不许锁定 + 不许撤回」= 这本书永久卡在 SPLIT。
+      // 而「拆完发给供应商」正是拆分的正常用途，不是异常路径。
+      //
+      // 语义上也不冲突：预算书是整档预算，三张清单是它的派生用法。
+      // 锁定 = 这份整档预算不再改；窗口停在 SPLIT = 清单正在对外发包。两者正交。
+      const lockWin = BudgetWindow.findWindow(this.d, groupCode, book.windowType);
+      const lockedAfterSplit = !!(lockWin && lockWin.status === 'SPLIT' && book.split);
+
       const archives = Array.isArray(this.d.archives) ? this.d.archives : [];
       const existingArchive = archives.find((a) => a && String(a.bookRef) === String(book.id));
 
@@ -2277,7 +2436,9 @@ export class OpsEngine {  /**
         status: 'ARCHIVED',
         fileIds: [],
         effectiveDate: at.slice(0, 10),                         // YYYY-MM-DD
-        note: `由预算书 ${book.bookNo} 锁定归档；金额明细请通过 bookRef 回查`,
+        note: lockedAfterSplit
+          ? `由预算书 ${book.bookNo} 锁定归档（已拆分为材料/劳务/辅材三清单，清单金额与项数请通过 bookRef 回查 book.split）；归档金额为整档预算总额`
+          : `由预算书 ${book.bookNo} 锁定归档；金额明细请通过 bookRef 回查`,
         amount: book.amountTotal,
         bookRef: book.id,                                       // ← 反向引用唯一真源
         createdBy: ctx.p.userId,

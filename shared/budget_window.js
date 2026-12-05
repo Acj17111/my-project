@@ -285,9 +285,24 @@ export function seatsOfWindow(d, groupCode, windowType) {
 /**
  * 窗口金额与四段（屏 28/34/37 的展示口径）。
  *
- * **这是金额口径的唯一实现**：engine 的 GET /api/v2/budget/windows 与
+ * **这是金额口径的唯一实现**：engine 的 GET /api/v2/budget/windows、
  * scripts/repair_budget_currentbook_*.mjs 的复核断言都调用它，
  * 避免「同一口径两处算法」——本项目已因这类重复吃过两次亏。
+ *
+ * 【拆分后三个窗口的金额语义不同】（屏 33 拆分 → 屏 34/37 显示）
+ *   未拆：三个窗口都是「整档总额 × 面积」（因为还没拆，无从判断该显示哪部分）
+ *   已拆：eng_budget = 整屋总额；mat_budget = 材料 + 辅材；labor_budget = 劳务
+ *   依据是设计稿：屏 34 `matTotal = matAmt + auxAmt`、屏 37 只显示劳务。
+ *   「已拆」的判据是**预算书上存在 `split`**（unsplit 会把它删掉，自然回退整档口径），
+ *   而不是窗口 status —— status 是投影，`split` 才是事实。
+ *
+ * 【注意四段 segments 的口径】
+ * `segments`（basic/material/labor/other，成本构成 14/20/39/27）与
+ * `split.lists`（发包清单 50~55/38~43/7）是**两套口径**：前者「钱花在哪类成本」，
+ * 后者「钱付给谁」。因此**拆分后 mat/labor 窗口的 segments 返回 null**：
+ * 它们的金额已经是清单口径，再按四段摊一遍是双重口径套用，会得到
+ * 「材料窗口 ¥67,123，其中主材 ¥13,425」这种无人能解读的表述。
+ * `eng_budget` 拆分后仍是整屋总额（amountSource 仍为 `tier_total`），四段照常返回。
  *
  * `amountBasis` 必须区分来源，因为两种情况的数字可能完全相同但含义不同：
  *   · `measured`     按窗口实测面积算 → 可作合同依据
@@ -297,10 +312,11 @@ export function seatsOfWindow(d, groupCode, windowType) {
  *
  * @param {object|null} window budgetWindows 里的行；不存在传 null
  * @param {string|null} tierKey 有效档位（调用方已判定非空）
- * @returns {{amountTotal:number|null, segments:object|null, amountBasis:'measured'|'tier_default'|null}}
+ * @param {object|null} [split] 该组已确认预算书的 `book.split`；未拆或不适用传 null/undefined
+ * @returns {{amountTotal:number|null, segments:object|null, amountBasis:'measured'|'tier_default'|null, amountSource:'tier_total'|'split_material'|'split_labor'}}
  */
-export function windowAmountOf(window, tierKey) {
-  const none = { amountTotal: null, segments: null, amountBasis: null };
+export function windowAmountOf(window, tierKey, split = null) {
+  const none = { amountTotal: null, segments: null, amountBasis: null, amountSource: null };
   if (!window || !tierKey) return none;
   const key = String(tierKey);
   if (!TIER_KEYS.includes(key)) return none;
@@ -310,11 +326,36 @@ export function windowAmountOf(window, tierKey) {
   const hasMeasured = Number.isFinite(measured) && measured > 0;
   const area = hasMeasured ? measured : tier.baseArea;
   if (!area) return none;
-  const amountTotal = amountOfTier(key, area);
+
+  let amountTotal = amountOfTier(key, area);
+  let amountSource = 'tier_total';
+
+  // 拆分后 mat/labor 只显示各自清单的钱，eng 仍是整屋总额
+  const lists = split && split.lists && typeof split.lists === 'object' ? split.lists : null;
+  if (lists) {
+    const wt = String(window.windowType || '');
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    if (wt === 'mat_budget') {
+      const mat = num(lists.material && lists.material.amount);
+      const aux = num(lists.auxiliary && lists.auxiliary.amount);
+      if (mat != null && aux != null) { amountTotal = mat + aux; amountSource = 'split_material'; }
+    } else if (wt === 'labor_budget') {
+      const labor = num(lists.labor && lists.labor.amount);
+      if (labor != null) { amountTotal = labor; amountSource = 'split_labor'; }
+    }
+  }
+
   return {
     amountTotal,
-    segments: splitSegments(amountTotal, tier.segments),
+    // 四段只在「整屋预算」口径下有意义。
+    // 拆分后 mat/labor 的金额是「付给材料商/施工队的钱」，再按 14/20/39/27 摊一遍
+    // 就是双重口径套用：会出现「材料窗口 ¥67,123，其中主材 ¥13,425」这种没人看得懂的表述
+    // ——材料窗口里全都是材料相关支出，不存在「主材只占 20%」。
+    // 所以拆分口径下 segments 给 null，让前端画「不适用」而不是画一张错的饼图。
+    // eng_budget 拆分后仍是整屋总额，amountSource 仍是 tier_total，四段照常给。
+    segments: amountSource === 'tier_total' ? splitSegments(amountTotal, tier.segments) : null,
     amountBasis: hasMeasured ? 'measured' : 'tier_default',
+    amountSource,
   };
 }
 

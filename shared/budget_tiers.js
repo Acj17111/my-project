@@ -35,6 +35,10 @@ export const TIERS = {
       labor: 0.39,            // 施工
       other: 0.27,            // 其他
     },
+    // 拆单占比（屏 33）：设计稿给的是每档一个定点，不是区间内任取。
+    // 标准档 50/43/7 = 58,880 / 50,637 / 8,243（合计 117,760，见 §1.2.1）
+    split: { material: 0.50, labor: 0.43, auxiliary: 0.07 },
+    auxCount: 6,              // 辅材项数（设计稿「施工辅材 · 6 项」；counts 里没有这一项）
   },
   deluxe: {
     key: 'deluxe',
@@ -45,6 +49,8 @@ export const TIERS = {
     baseArea: 128,
     counts: { material: 42, labor: 18, drawings: 12 },
     segments: { basic: 0.14, material: 0.20, labor: 0.39, other: 0.27 },
+    split: { material: 0.55, labor: 0.38, auxiliary: 0.07 },
+    auxCount: 6,
   },
   luxury: {
     key: 'luxury',
@@ -55,10 +61,20 @@ export const TIERS = {
     baseArea: 128,
     counts: { material: 46, labor: 20, drawings: 14 },
     segments: { basic: 0.14, material: 0.20, labor: 0.39, other: 0.27 },
+    split: { material: 0.55, labor: 0.38, auxiliary: 0.07 },
+    auxCount: 8,
   },
 };
 
-/** 锁定后拆成材料 / 劳务 / 辅材三张清单时的占比区间（§1.2） */
+/**
+ * 锁定后拆成材料 / 劳务 / 辅材三张清单时的占比**区间**（§1.2）。
+ *
+ * 【注意：这是合法范围，不是计算依据】
+ * 实际拆分取各档 `TIERS[k].split` 里的**定点值**，区间只用于校验「某档的定点是否越界」。
+ * 曾经想按区间中值算，实测复现不出设计稿：标准档中值 0.525 × 117,760 = 61,824，
+ * 而设计稿写的是 50% = 58,880。设计稿三档定点都落在区间内（材料 0.50 或 0.55、
+ * 劳务 0.43 或 0.38），规律是「档位越高，主材占比越高、劳务占比越低」，辅材恒 7%。
+ */
 export const SPLIT_RATIO = {
   material: [0.50, 0.55],   // 材料占比区间
   labor: [0.38, 0.43],      // 劳务占比区间
@@ -148,4 +164,53 @@ export function splitTier(tierKey, area, opts = {}) {
   const unitPrice = opts && opts.initial ? tier.unitPriceInitial : tier.unitPriceTarget;
   const amountTotal = amountOfTier(tierKey, area, opts);
   return { amountTotal, unitPrice, segments: splitSegments(amountTotal, tier.segments) };
+}
+
+/**
+ * 三清单金额拆分（屏 33「报价清单拆分」）—— 与 `splitSegments` 是**两套口径**，不要混用。
+ *
+ * 【为什么会存在两套】
+ *   · `splitSegments` 四段（basic 14 / material 20 / labor 39 / other 27）回答「钱花在哪类成本上」，
+ *     材料商拿到的钱里含安装、损耗、辅料，这些在四段里分散到了 basic 和 other；
+ *   · 本函数的三清单（材料 50~55 / 劳务 38~43 / 辅材 7）回答「钱付给谁」。
+ *   所以「主材 20%」与「材料清单 55%」同时成立，差 2.5 倍不是 bug。
+ *   前端必须把两个口径的标题写清（「成本构成」vs「发包清单」），否则业主会认定算错。
+ *
+ * 【取整规则与四段一致】材料、劳务各自四舍五入，辅材用差额补齐：
+ *   不变量 material + labor + auxiliary === amountTotal，恒成立。
+ *   实测：标准档 117,760 → 58,880 / 50,637 / 8,243，三者之和精确等于总额。
+ *
+ * @param {number} amountTotal 预算书总额（元）
+ * @param {string} tierKey 档位（用哪一档的定点占比）
+ * @returns {{material:number, labor:number, auxiliary:number}}
+ */
+export function splitAmounts(amountTotal, tierKey) {
+  if (typeof amountTotal !== 'number' || !Number.isFinite(amountTotal)) {
+    throw new Error(`总额非法：${JSON.stringify(amountTotal)}`);
+  }
+  const tier = tierOf(tierKey);
+  const ratio = tier.split;
+  if (!ratio) throw new Error(`档位 ${tierKey} 缺少拆分占比 split`);
+  const total = Math.round(amountTotal);
+  const material = Math.round(total * ratio.material);
+  const labor = Math.round(total * ratio.labor);
+  const auxiliary = total - material - labor;   // ← 差额补齐，不用 ratio.auxiliary 硬乘
+  return { material, labor, auxiliary };
+}
+
+/**
+ * 三清单的项数（屏 33 的「材料清单 · 42 项」）。
+ * 材料/劳务项数取 `counts`，辅材项数取 `auxCount`（设计稿 6/6/8，counts 里没有这一项）。
+ *
+ * 【项数只用于展示与生成占位条目，不参与金额计算】
+ * 金额永远来自 `splitAmounts`，不要用「总额 ÷ 项数」反推单价 —— 那会把取整误差
+ * 平均摊到每一行，加回来对不上总额。
+ */
+export function splitCounts(tierKey) {
+  const tier = tierOf(tierKey);
+  return {
+    material: tier.counts.material,
+    labor: tier.counts.labor,
+    auxiliary: tier.auxCount,
+  };
 }
