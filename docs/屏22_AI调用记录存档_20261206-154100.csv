@@ -1,0 +1,8 @@
+﻿序号,记录ID,北京时间(UTC+8),UTC,项目组,执行智能体编号,执行智能体名称,执行角色,触发人角色,触发人ID,结果,金额(元),面积(㎡),档位,动作,traceId
+1,acall-007,2026-12-06 15:37:47,2026-12-06 07:37:47,PG-026,AIB-001,AI 预算员 001,AI_BUDGET,AI 预算员,gacct-aib-001,重算（值未变，仍计一次调用）,125440,128,standard,BUDGET_ESTIMATE,tr-mxbj49w2-grczh
+2,acall-006,2026-12-06 15:37:47,2026-12-06 07:37:47,PG-026,AIB-001,AI 预算员 001,AI_BUDGET,设计,gacct-des-006,重算（值未变，仍计一次调用）,125440,128,standard,BUDGET_ESTIMATE,tr-mxbj49to-y5l69
+3,acall-005,2026-12-06 15:37:47,2026-12-06 07:37:47,PG-005,AIB-005,AI 预算员 005,AI_BUDGET,设计,gacct-des-005,重算（值未变，仍计一次调用）,98000,100,standard,BUDGET_ESTIMATE,tr-mxbj49qz-rsl1d
+4,acall-004,2026-12-06 15:37:47,2026-12-06 07:37:47,PG-005,AIB-005,AI 预算员 005,AI_BUDGET,设计,gacct-des-005,重算（值未变，仍计一次调用）,98000,100,standard,BUDGET_ESTIMATE,tr-mxbj49qv-yq2ee
+5,acall-003,2026-12-06 15:37:38,2026-12-06 07:37:38,PG-026,AIB-001,AI 预算员 001,AI_BUDGET,平台管理员,usr-admin,新算（写入 estimate）,125440,128,standard,BUDGET_ESTIMATE,tr-mxbj437m-iv875
+6,acall-002,2026-12-06 15:37:38,2026-12-06 07:37:38,PG-026,AIB-001,AI 预算员 001,AI_BUDGET,平台管理员,usr-admin,新算（写入 estimate）,98000,100,standard,BUDGET_ESTIMATE,tr-mxbj437g-6aia2
+7,acall-001,2026-12-06 15:37:38,2026-12-06 07:37:38,PG-005,AIB-005,AI 预算员 005,AI_BUDGET,平台管理员,usr-admin,新算（写入 estimate）,98000,100,standard,BUDGET_ESTIMATE,tr-mxbj4370-6hw2d
