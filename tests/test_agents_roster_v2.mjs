@@ -1,20 +1,22 @@
 /**
  * 屏 22 · AI 智能体中心 —— 只读名册端点契约测试
  *
- *   GET /api/v2/agents              名册 + summary + notModeled（可选 ?projectId= 附本组席位）
- *   GET /api/v2/agents/actions      空集 + 未建模说明（不造假）
+ *   GET /api/v2/agents              名册 + summary + weekCalls + notModeled（可选 ?projectId= 附本组席位）
+ *   GET /api/v2/agents/actions      真实调用记录（本用例从未发起初估 → 空集）+ 口径说明
  *   POST /api/v2/agents/{id}/confirm  本期不实现 → 自然 404（无专用分支）
  *
  * 本文件守的四条硬约束：
  *   R1 只报有依据的数：10 个 AI 账号、5+5、30 组有席位、60 个席位槽全部从现有集合推导；
- *      「调用记录 / 自动反馈率 / 待确认建议」必须原样出现在 notModeled，不得编造数字。
+ *      「自动反馈率 / 待确认建议」必须原样出现在 notModeled，不得编造数字；
+ *      「调用记录」已建模，本引擎没发起过初估 → weekCalls.total 如实为 0（不是「未建模」）。
+ *      逐条调用记录的埋点口径另见 tests/test_agent_calls_v2.mjs。
  *   R2 席位归属只认 designatedMembers 反查：groupCodes 必须等于「aiBudgetIds/aiDocIds 含该 id
  *      的组集合」。account.groupIds 是种子落盘的快照，与本测试无关，不可作为判据。
  *   R3 凭据不出网关：任何条目都不得含 passwordHash / passwordSalt（服务端是唯一边界）。
  *   R4 角色门禁：OWNER / PROJECT_ADMIN / ADMIN 可见；DESIGN / CONTRACTOR 一律 403。
  *
- * 端点全为只读：不 flush、不写 audit、不建集合。因此整份测试共用一个引擎实例，
- * 既省掉重复播种的 scrypt 开销，也不存在用例间污染。
+ * 两个端点本身仍为只读：不 flush、不写 audit、不往 agentCalls 里加行。因此整份测试
+ * 共用一个引擎实例，既省掉重复播种的 scrypt 开销，也不存在用例间污染。
  */
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -118,11 +120,18 @@ test('agents · 凭据不出网关：条目不含 passwordHash / passwordSalt', 
   assert.equal(JSON.stringify(d).includes('passwordSalt'), false);
 });
 
-test('agents · 未建模指标如实标注：三条原样出现，且不携带任何编造数值', () => {
+test('agents · 未建模指标如实标注：两项原样出现；调用记录已建模且如实为 0', () => {
   const d = GET(engine, '/api/v2/agents', owner.token).body.data;
-  assert.deepEqual(d.notModeled, ['调用记录', '自动反馈率', '待确认建议']);
+  assert.deepEqual(d.notModeled, ['自动反馈率', '待确认建议'], '「调用记录」已建模，必须从 notModeled 摘掉');
   // A 方案的红线：summary 只允许 4 个有依据的键，多一个都算偷偷造数
   assert.deepEqual(Object.keys(d.summary).sort(), ['byRole', 'groupsWithSeat', 'total', 'totalSeatSlots']);
+  // 本引擎从未发起过 AI 初估，所以 0 是**真实计数**，不是「功能没做」也不是编造的数。
+  assert.ok(d.weekCalls, 'weekCalls 必须存在');
+  assert.equal(d.weekCalls.total, 0);
+  assert.equal(d.weekCalls.unattributed, 0);
+  assert.deepEqual(d.weekCalls.byAgent, {});
+  assert.match(d.weekCalls.weekStartsAt, /^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/);
+  for (const it of d.items) assert.equal(it.weekCalls, 0);
 });
 
 /* ==========================================================================
@@ -235,19 +244,22 @@ test('agents/actions · 权限与名册一致（DESIGN 403）', () => {
 });
 
 /* ==========================================================================
- * 五、GET /api/v2/agents/actions · 空集 + 未建模说明
+ * 五、GET /api/v2/agents/actions · 空集 + 调用口径说明
  * ======================================================================== */
 
-test('agents/actions · 200 且 items 为空数组、note 明说未建模（不造假数据）', () => {
+test('agents/actions · 200 且 items 为空数组、note 说明调用口径（不造假数据）', () => {
   const r = GET(engine, '/api/v2/agents/actions', owner.token);
   assert.equal(r.status, 200);
   const d = r.body.data;
 
   assert.ok(Array.isArray(d.items), 'items 必须是数组');
-  assert.equal(d.items.length, 0, '没有数据源就该是空集，不得从 audit 硬凑');
+  assert.equal(d.items.length, 0, '本引擎没发起过初估就该是空集，不得从 audit 硬凑');
+  assert.equal(d.total, 0);
   assert.equal(typeof d.note, 'string');
-  assert.match(d.note, /尚未建模/);
-  assert.match(d.note, /不记录/);
+  assert.match(d.note, /一次 AI 初估/, 'note 要说明调用口径，而不是「功能未做」');
+  assert.match(d.note, /当前无记录/);
+  // 反向兜住：调用记录已建模，note 里绝不能再出现「尚未建模」
+  assert.equal(/尚未建模/.test(d.note), false);
 });
 
 /* ==========================================================================

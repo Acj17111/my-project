@@ -92,18 +92,37 @@ const V2_COLLECTION_KEYS = [
   // 预算窗口（惰性创建，无初始行）：与 store.js 的 LAZY_V2_COLLECTIONS 必须成对出现，
   // 漏一处会在 data 侧未落盘时让 this.d.budgetWindows 为 undefined。
   'budgetWindows', 'budgetBooks',
+  // AI 调用记录（惰性创建，无初始行）：一次 AI 初估 = 一次调用。
+  // 与 budgetWindows 同理，必须同时出现在 store.js 的 LAZY_V2_COLLECTIONS 里。
+  'agentCalls',
 ];
 
 /**
- * 屏 22 · AI 智能体中心（只读名册）
+ * 屏 22 · AI 智能体中心（名册 + 真实调用记录）
  *
- * 【红线】屏 22 骨架画了 4 个 KPI，实测只有「常驻智能体」有数据源：
- *   groupAccounts 里 10 个 AI 账号（AI_BUDGET 5 + AI_DOC 5）  ✓
- *   designatedMembers.aiBudgetIds / aiDocIds 覆盖 30 组          ✓
- *   audit 里的 AI 调用记录 / 自动反馈率 / 待确认建议              ✗ 一条都没有，且定义不存在
- * 用户裁定走 A 方案：**只做名册，无依据的指标如实标「未建模」，不编数字**。
- * 因此本组端点不新建集合、不造调用记录、不接 LLM，
- * POST /api/v2/agents/{id}/confirm 也**不实现**（没有「建议」概念，让前端不显示按钮；
+ * 【口径演进】骨架画了 4 个 KPI，起初只有「常驻智能体」有数据源，其余三项如实标「未建模」。
+ * 用户随后裁定给「调用记录」建模，并定义口径：**一次 AI 初估 = 一次调用**。
+ * 于是现在的数据现实是：
+ *   常驻智能体   groupAccounts 里 10 个 AI 账号（AI_BUDGET 5 + AI_DOC 5）        ✓ 有源
+ *   本周调用     agentCalls 集合，由 POST /budget/window/{code}/estimate 成功时落  ✓ 有源
+ *   自动反馈率   ✗ 无「反馈」动作，定义不存在 → 仍在 notModeled
+ *   待确认建议   ✗ 系统没有「建议」概念       → 仍在 notModeled
+ *
+ * 【调用记录的三条硬口径】（改动前先读，别凭直觉改）
+ *  ① 只记**成功**的初估。停组 / 无权限 / 窗口未定档 / 已锁定等失败路径一律不记 ——
+ *     AI 没算成，就不该在「调用次数」里占一格。
+ *  ② `changed:false` 也记。重复算同一个值，AI 确实又执行了一遍，那是真实调用；
+ *     不因为「结果没变」就把调用抹掉。审计（BUDGET_ESTIMATE）与调用记录在这里**故意不同步**：
+ *     审计按内容去重防止刷屏，调用记录按次数如实计数。
+ *  ③ **agentId 是执行者，不是触发者**。设计提资 / 管理员代触发时，触发者是 ctx.p.userId，
+ *     但真正算价的是本组 aiBudgetIds 席位上的 AI 预算员。混了这两者，调用记录就失去意义
+ *     （会变成「DESIGN 调用了 5 次」这种错误结论）。本组席位空缺时 agentId 记 null，
+ *     绝不拿触发者顶替；这些无主记录计入 summary 的 unattributed，不摊到任何 agent 头上。
+ *
+ * Idempotency-Key 重放由引擎层 request() 统一短路（成功结果直接回放，不进路由），
+ * 因此天然不会重复落记录，本组端点不需要自己再判一次幂等键。
+ *
+ * POST /api/v2/agents/{id}/confirm 仍**不实现**（没有「建议」概念，让前端不显示按钮；
  * 请求自然落到 route() 末尾的 404，不写 501 之类多余分支）。
  *
  * 席位与角色的对应关系是**一对一**：AI_BUDGET 占 aiBudgetIds 席，AI_DOC 占 aiDocIds 席。
@@ -116,8 +135,14 @@ const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 �
 const AGENT_ROLE_TO_SEAT = { AI_BUDGET: 'aiBudgetIds', AI_DOC: 'aiDocIds' };
 const AGENT_ROLE_ORDER = ['AI_BUDGET', 'AI_DOC'];               // 名册排序：预算员在前
 const AGENT_ACCOUNT_STATUS_LABELS = { APPROVED: '已启用', PENDING: '待审核', SUSPENDED: '已停用', REJECTED: '已驳回' };
-const AGENT_NOT_MODELED = ['调用记录', '自动反馈率', '待确认建议'];
-const AGENT_ACTIONS_NOTE = 'AI 动作留痕尚未建模：系统当前不记录智能体的调用与产出';
+// 「调用记录」已建模，剩下两项仍无数据源。顺序与屏 22 的四个 KPI 从左到右一致，
+// 前端 notModeled 直接照抄，不另建一套措辞。
+const AGENT_NOT_MODELED = ['自动反馈率', '待确认建议'];
+// 唯一被建模的 AI 动作：与审计里的 BUDGET_ESTIMATE 同名，避免一个动作两套叫法。
+const AGENT_CALL_ACTION = 'BUDGET_ESTIMATE';
+const AGENT_CALL_ACTION_LABEL = 'AI 初估';
+// 空集时前端贴这句：口径说明，而不是「未建模」—— 空代表「本周没人发起过初估」，不是功能没做。
+const AGENT_ACTIONS_NOTE = '一次 AI 初估计为一次调用；记录含执行智能体、触发人、项目组与结果，按时间倒序。当前无记录。';
 
 /**
  * 预算书六态中文名（设计文档 §3.4 + 重议裁决 §2.2；屏 32 的状态徽标用）
@@ -346,6 +371,8 @@ const V2_COUNTER_COLLECTIONS = [
   ['seal', 'sealedPackages', 'seal'],
   ['ptk', 'portalTickets', 'ptk'],
   ['job', 'backupJobs', 'job'],
+  // agentCalls 用 acall-NNN；不注册的话 countersV2.acall 只在内存里，重启会从 001 重发撞主键。
+  ['acall', 'agentCalls', 'acall'],
 ];
 
 /** 从一行 v2 记录的 id 中解析出该集合的「已用最大序号」；无法解析返回 0 */
@@ -1569,7 +1596,48 @@ export class OpsEngine {  /**
     return null;
   }
 
-  // ---------------- 屏 22 · AI 智能体名册（只读） ----------------
+  // ---------------- 屏 22 · AI 智能体中心（名册 + 调用记录） ----------------
+  /**
+   * 落一条 AI 调用记录。**只允许在「AI 初估成功」时调用**，失败路径一律不进这里。
+   *
+   * 两个容易走偏的点，改动前先读文件头的三条硬口径：
+   *  · `agentId` 传的是**执行者**（本组 aiBudgetIds 席位上的账号），不是 ctx.p.userId。
+   *    触发者单独存 triggeredBy / triggeredByRole，两者不可合并。
+   *  · 席位空缺时 agentId 传 null：如实记一条无主调用，绝不拿触发者顶替。
+   *    code / name 也从账号反查，查不到就 null，不猜一个编号出来。
+   *
+   * 与 audit 的关系：审计按内容去重（防刷屏），这里按次数如实记，两者**故意不同步**。
+   */
+  recordAgentCall(ctx, spec) {
+    if (!Array.isArray(this.d.agentCalls)) this.d.agentCalls = [];
+    const agentId = spec.agentId == null ? null : String(spec.agentId);
+    const acc = agentId == null ? null
+      : (Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [])
+        .find((a) => a && String(a.id) === agentId);
+    const row = {
+      id: this.newV2Id('acall'),
+      agentId,
+      agentCode: acc && acc.code != null ? String(acc.code) : null,
+      agentName: acc && acc.name != null ? String(acc.name) : null,
+      agentRole: acc && acc.role != null ? String(acc.role) : null,
+      action: AGENT_CALL_ACTION,
+      actionLabel: AGENT_CALL_ACTION_LABEL,
+      projectId: String(spec.groupCode),
+      triggeredBy: String(ctx.p.userId),
+      triggeredByRole: String(ctx.p.role),
+      result: {
+        changed: !!spec.changed,
+        amountTotal: Number(spec.amountTotal) || 0,
+        tierKey: String(spec.tierKey || ''),
+        area: Number(spec.area) || 0,
+      },
+      at: String(spec.at),
+      traceId: String(ctx.traceId || ''),
+    };
+    this.d.agentCalls.push(row);
+    return row;
+  }
+
   /**
    * 全平台 AI 席位快照：groupCode → { aiBudgetIds:[], aiDocIds:[] }。
    *
@@ -1593,10 +1661,66 @@ export class OpsEngine {  /**
   }
 
   /**
+   * 本周 AI 调用统计（屏 22「本周调用」KPI + 名册逐条次数的唯一数据源）。
+   *
+   * 周界**复用 weekWindowOf 的 mondayOf / dateOnly**（ISO 周，周一为首，纯 UTC），
+   * 不另写一套「自然周」算法 —— 否则容器时区一变，屏 43 的周计划卡与屏 22
+   * 会对同一天算出不同的周界，用户会看到两个互相矛盾的「本周」。
+   *
+   * 无主记录（agentId 为 null，即本组 AI 预算席位空缺时的真实调用）计入 total 与
+   * unattributed，但不摊到任何 agent 头上：宁可单列，也不虚指一个执行者。
+   */
+  agentWeekCalls() {
+    const { weekStart } = this.weekWindowOf(this.now(), 1);
+    const weekStartsAt = `${weekStart}T00:00:00.000Z`;
+    const ws = Date.parse(weekStartsAt);
+    const byAgent = {};
+    let total = 0;
+    let unattributed = 0;
+    for (const c of (Array.isArray(this.d.agentCalls) ? this.d.agentCalls : [])) {
+      if (!c) continue;
+      // 用时间戳而非字符串比较：手改数据留下非 ISO 时间时如实跳过，不误判为本周。
+      const t = Date.parse(String(c.at || ''));
+      if (!Number.isFinite(t) || t < ws) continue;
+      total += 1;
+      if (c.agentId == null) { unattributed += 1; continue; }
+      const k = String(c.agentId);
+      byAgent[k] = (byAgent[k] || 0) + 1;
+    }
+    return {
+      weekStartsAt,
+      total,
+      byAgent,
+      unattributed,
+      note: '一次 AI 初估计为一次调用；本周 = 周一 00:00（UTC）起至今。',
+    };
+  }
+
+  /** 单条调用记录的对外投影：白名单，防将来往集合里加内部字段时被整行透传。 */
+  agentCallView(row) {
+    return {
+      id: row.id,
+      agentId: row.agentId,
+      agentCode: row.agentCode,
+      agentName: row.agentName,
+      agentRole: row.agentRole,
+      action: row.action,
+      actionLabel: row.actionLabel,
+      projectId: row.projectId,
+      triggeredBy: row.triggeredBy,
+      triggeredByRole: row.triggeredByRole,
+      result: { ...(row.result || {}) },
+      at: row.at,
+      traceId: row.traceId,
+    };
+  }
+
+  /**
    * GET /api/v2/agents 的投影。
-   * 只回名册事实 + 三条「未建模」声明；不掺任何推测出来的次数 / 比率。
+   * 名册事实 + 本周真实调用次数 + 两条「未建模」声明；不掺任何推测出来的比率。
    */
   agentRosterView(ctx, query) {
+    const week = this.agentWeekCalls();
     const seats = this.agentSeatSnapshot();
     const accounts = (Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [])
       .filter((a) => a && /^AI_/.test(String(a.role || '')));
@@ -1624,6 +1748,8 @@ export class OpsEngine {  /**
         seatType,
         groupCount: groupCodes.length,
         groupCodes,
+        // 本周该智能体真实执行了几次初估；从同一份 week.byAgent 取，不另算一遍。
+        weekCalls: week.byAgent[String(a.id)] || 0,
       };
     });
 
@@ -1650,7 +1776,10 @@ export class OpsEngine {  /**
 
     const data = {
       items,
+      // summary 仍是名册的 4 个有依据的键，不往里塞调用次数 —— 它是「全平台名册」口径，
+      // 与「本周」这种时间窗指标分开，避免读的人把 10 和某个周数字混为一谈。
       summary: { total: items.length, byRole, groupsWithSeat, totalSeatSlots },
+      weekCalls: week,
       notModeled: AGENT_NOT_MODELED.slice(),
     };
 
@@ -3714,7 +3843,7 @@ export class OpsEngine {  /**
       });
     }
 
-    // ---------- 屏 22 · AI 智能体中心（只读名册） ----------
+    // ---------- 屏 22 · AI 智能体中心（名册 + 真实调用记录） ----------
     // 两个端点都需登录；角色门禁 = 屏 22 的 OWNER / PROJECT_ADMIN / ADMIN。
     // actions 先判：它不是 agents 的子资源路由，但放在前面可避免将来加 /agents/{id} 时被误吃。
     if (method === 'GET' && (p === '/api/v2/agents' || p === '/api/v2/agents/actions')) {
@@ -3724,9 +3853,24 @@ export class OpsEngine {  /**
         return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员可查看智能体名册');
       }
       if (p === '/api/v2/agents/actions') {
-        // 【不造假】没有 agentAction 集合、audit 里也没有 AI 调用记录：
-        // 就如实回空集 + 一句说明，绝不从 audit 硬凑行来「让页面好看」。
-        return ok({ items: [], note: AGENT_ACTIONS_NOTE });
+        // 真实记录只认 agentCalls 集合：绝不从 audit 硬凑行来「让页面好看」。
+        // 过滤是白名单式的可选条件，不传就是全平台全时段；非法 projectId 与
+        // /agents 的 ?projectId= 同口径报 400 SCOPE_REQUIRED，不另造错误码。
+        let rows = (Array.isArray(this.d.agentCalls) ? this.d.agentCalls : []).slice();
+        const qAgentId = query && query.agentId != null ? String(query.agentId).trim() : '';
+        const qProjectId = query && query.projectId != null ? String(query.projectId).trim() : '';
+        if (qAgentId) rows = rows.filter((x) => x && String(x.agentId) === qAgentId);
+        if (qProjectId) {
+          const code = this.resolveProjectId(qProjectId);
+          if (!code) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+          rows = rows.filter((x) => x && String(x.projectId) === code);
+        }
+        // 按 at 倒序；同一时刻用 id 倒序兜底，保证顺序稳定，不依赖数组插入顺序。
+        rows.sort((x, y) => {
+          const c = String(y.at || '').localeCompare(String(x.at || ''));
+          return c !== 0 ? c : String(y.id || '').localeCompare(String(x.id || ''));
+        });
+        return ok({ items: rows.map((x) => this.agentCallView(x)), total: rows.length, note: AGENT_ACTIONS_NOTE });
       }
       return this.agentRosterView(ctx, query);
     }
@@ -4231,6 +4375,15 @@ export class OpsEngine {  /**
         return ctx.fail(403, 'ESTIMATE_FORBIDDEN', '仅本组 AI 预算员或设计可发起初估（AI 算价 / 设计提资）');
       }
 
+      // 【AI 调用记录 · 执行者口径】真正算价的是本组 aiBudgetIds 席位上的 AI 预算员，
+      // 不是 ctx.p.userId —— 设计提资、管理员代触发时，触发者是「谁点的按钮」。
+      // 两者混了就会得出「DESIGN 调用了 N 次」这种错误结论。
+      // 席位空缺时记 null（无主调用），绝不拿触发者顶替；见 recordAgentCall 注释。
+      const seatIds = (dm && Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String);
+      const executingAgentId = seatIds.includes(String(ctx.p.userId))
+        ? String(ctx.p.userId)      // AI 预算员自己发起：执行者就是本人（已在席位里）
+        : (seatIds[0] || null);     // 其他人发起：记本组在任 AI；席位空缺 → null
+
       const w = BudgetWindow.findWindow(this.d, groupCode, WINDOW_TYPE);
       if (!w) return ctx.fail(404, 'WINDOW_NOT_FOUND', '该窗口尚未创建，无可初估内容');
 
@@ -4277,6 +4430,15 @@ export class OpsEngine {  /**
       const areaToPersist = areaGiven && !(winArea > 0) ? area : null;
 
       if (sameBasis && sameAmount && areaToPersist == null) {
+        // 【调用口径】结果没变也算一次真实调用 —— AI 确实又执行了一遍，
+        // 不因为「值一样」就把这次调用抹掉。审计 BUDGET_ESTIMATE 在此**故意不写**
+        // （审计按内容去重，防刷屏），但 agentCalls 必须写：两者按各自用途计数。
+        this.recordAgentCall(ctx, {
+          groupCode, agentId: executingAgentId, changed: false,
+          amountTotal: prev.amountTotal, tierKey, area, at: this.now(),
+        });
+        // 本分支原本是「纯读早返回」，现在有写入就必须落盘，否则重启后这条调用凭空消失。
+        this.flush();
         return ctx.ok({
           window: { ...w },
           estimate: { ...prev, segments: { ...prev.segments } },
@@ -4303,6 +4465,12 @@ export class OpsEngine {  /**
         tierKey, area, amountTotal: est.amountTotal, changed: true,
         byRole: ctx.p.role, byAdmin: isAdmin,
       }));
+      // 一次成功的初估 = 一次 AI 调用。和上面 changed:false 分支共用同一个写口，
+      // 时间用 est.at（初估快照落库时刻），保证记录与快照说的是同一件事。
+      this.recordAgentCall(ctx, {
+        groupCode, agentId: executingAgentId, changed: true,
+        amountTotal: est.amountTotal, tierKey, area, at,
+      });
       this.flush();
 
       return ctx.ok({ window: { ...w }, estimate: { ...est, segments: { ...est.segments } }, changed: true });

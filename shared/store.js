@@ -13,15 +13,15 @@ export const clone = (v) => JSON.parse(JSON.stringify(v));
 /**
  * 惰性创建集合白名单（不属于 v2 种子）。
  *
- * 与 V2_SEED_KEYS 的区别：种子集合在 createV2Seed() 里带初始行；这两个集合
+ * 与 V2_SEED_KEYS 的区别：种子集合在 createV2Seed() 里带初始行；这几个集合
  * **永远不带初始行**（预算窗口走「首次访问才创建」，见
- * docs/预算窗口数据模型设计_20261205_v1.md §6.2），这里只保证「键存在且为空数组」，
- * 避免任何 this.d.budgetWindows.push(...) 因 undefined 崩溃。
+ * docs/预算窗口数据模型设计_20261205_v1.md §6.2；agentCalls 走「首次 AI 初估才落记录」），
+ * 这里只保证「键存在且为空数组」，避免任何 this.d.xxx.push(...) 因 undefined 崩溃。
  *
- * 必须与 engine.js 的 V2_COLLECTION_KEYS 同时包含这两个键：漏一处会导致
+ * 必须与 engine.js 的 V2_COLLECTION_KEYS 同时包含这几个键：漏一处会导致
  * 「本地 store 有键、引擎兜底没有」或反之，表现为 undefined 崩溃。
  */
-const LAZY_V2_COLLECTIONS = Object.freeze(['budgetWindows', 'budgetBooks']);
+const LAZY_V2_COLLECTIONS = Object.freeze(['budgetWindows', 'budgetBooks', 'agentCalls']);
 
 /**
  * 幂等「只增不覆盖」地把 v2 新增键合并进已加载数据。
