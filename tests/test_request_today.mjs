@@ -215,10 +215,10 @@ test('静态守卫 · requestToday 不许绕过 nowIso 直接读系统时间', (
  * 全局规则：Date.parse 必须显式声明时区（三份文件复用同一套扫描器）
  * ======================================================================== */
 
-test('全局规则 · engine.js / flow.js / app.js 的 Date.parse 都显式声明了时区', () => {
+test('全局规则 · engine / flow / app / server 的 Date.parse 都显式声明了时区', () => {
   // 规则实现在 tests/helpers/date_parse_guard.mjs，三份文件共用一套判据，
   // 避免各写一份各自漂移（本项目已因「同一口径两处实现」吃过三次亏）。
-  for (const key of ['shared/engine.js', 'shared/flow.js', 'public/app.js']) {
+  for (const key of ['shared/engine.js', 'shared/flow.js', 'public/app.js', 'server/index.js']) {
     const abs = fileURLToPath(new URL('../' + key, import.meta.url));
     const { offenders, scanned } = scanDateParseFile(abs, key);
     assert.ok(scanned > 0, `${key} 应扫到 Date.parse（否则本用例对它是空转）`);

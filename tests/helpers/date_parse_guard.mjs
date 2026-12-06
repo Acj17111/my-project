@@ -64,6 +64,10 @@ export const TIMESTAMP_SOURCES = {
     'e',            // scanSealCandidates：monthsAfter(at, 3) 的产出
     'at',           // groups.completedAt / flowStates.completedAt，后端生成带 Z
   ],
+  'server/index.js': [
+    // 登录响应里的票据过期时间，由 engine 的 toISOString() 产出
+    'data.expiresAt',
+  ],
   'public/app.js': [
     // app.js 只有 fmtLocalDT / fmtLocalDate 内部的 Date.parse，
     // 入参 `s` 已在调用前用 isPureDate 判过，非纯日期才走到 Date.parse。
