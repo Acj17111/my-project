@@ -6,18 +6,27 @@
  * 做法：
  *   ① 起一台隔离服务：临时 dataDir + 127.0.0.1:4177（不碰 4174 云端实例、不碰 data/）；
  *   ② 真实浏览器（Edge headless + CDP）跑三种角色：
- *      OWNER 进主内容 → 名册 10 条 / KPI 三个「未建模」/ 席位 30+60 / 本组席位 / actions 空态 note；
+ *      OWNER 进主内容 → 名册 10 条 / KPI「本周调用」真实 0 + 两项「未建模」/
+ *      席位 30+60 / 本组席位 / actions 空态 note；
  *      DESIGN → 无权限分支卡（主内容隐藏，不摆半截名册）；
  *      并断言运行时异常数 = 0（本项目踩过「$ 参数顺序反了 → 按钮点了没反应」的坑）；
  *   ③ HTTP 层补断言：权限矩阵（OWNER/PROJECT_ADMIN/ADMIN 200，DESIGN/CONTRACTOR/SUPPLIER/
- *      SUPERVISOR/AI 一律 403）、summary 恰好 4 个键、notModeled 三个词原样、排序不漂移、
- *      ?projectId= 的 currentGroup、非法 projectId 400、actions 空集 + note、confirm 自然 404；
+ *      SUPERVISOR/AI 一律 403）、summary 恰好 4 个键、notModeled 两个词原样、
+ *      weekCalls 归零且带 weekStartsAt、排序不漂移、?projectId= 的 currentGroup、
+ *      非法 projectId 400、actions 空集 + 口径 note、confirm 自然 404；
  *   ④ 云端 4174 只读核对：groups=30 / archives=271（只 GET，不写）。
  *
- * 本屏的红线是「诚实」，所以脚本里专门守三条：
- *   H1 三个无源 KPI 的**值**必须是「未建模」，不得是 0 / — / 任何数字；
+ * 【口径变更】用户裁定「一次 AI 初估 = 一次调用」后，屏 22 的「本周调用」已接真实
+ * 数据源（agentCalls 集合，由 POST /budget/window/{code}/estimate 成功时埋点）。
+ * 本脚本跑的是隔离实例、从不调用 estimate，所以 weekCalls.total 如实为 0、
+ * actions 为空集 —— 0 是**真实计数**，不是「未建模」，也不是编造的数。
+ *
+ * 本屏的红线是「诚实」，所以脚本里专门守四条：
+ *   H1 两项无源 KPI 的值必须是「未建模」，不得是 0 / — / 任何数字；
+ *      「本周调用」必须是真实数字（本脚本场景下 0），不得再是「未建模」；
  *   H2 屏上不得出现可点的「确认建议」按钮（后端没有该端点）；
- *   H3 actions 空集时只显示后端 note，不得出现空表格行。
+ *   H3 actions 空集时只显示后端 note，不画空表格行；head 标「暂无记录」而非「未建模」；
+ *   H4 后端 weekCalls 字段存在、周界是 UTC 周一，notModeled 里不再有「调用记录」。
  *
  * 用法：node scripts/verify_screen_22_agents.mjs
  * 退出码：0 = 全绿；1 = 有断言失败。
@@ -106,11 +115,12 @@ function staticChecks() {
   ok(S, sec.indexOf('不提供「确认建议」按钮') >= 0, '屏上写明「不提供确认建议按钮」及原因');
   ok(S, sec.indexOf('s22-confirm') < 0, '不存在 s22-confirm 挂点');
 
-  // 三个无源 KPI 的初值就是「未建模」，加载时也不显示 0
-  const cells = (sec.match(/data-ov="s22-k-(calls|feedback|suggest)">([^<]*)</g) || []);
-  eq(S, cells.length, 3, '三个无源 KPI 都有挂点');
-  ok(S, cells.every((c) => /未建模/.test(c)), '三个无源 KPI 初值均为「未建模」', cells.join(' | '));
-  ok(S, !/data-ov="s22-k-(calls|feedback|suggest)"[^>]*>\s*0\s*</.test(sec), '三个无源 KPI 初值不是 0');
+  // 两项无源 KPI 的初值就是「未建模」；「本周调用」初值是「—」（等真实数据），都不显示 0
+  const nmCells = (sec.match(/data-ov="s22-k-(feedback|suggest)">([^<]*)</g) || []);
+  eq(S, nmCells.length, 2, '两项无源 KPI 都有挂点');
+  ok(S, nmCells.every((c) => /未建模/.test(c)), '两项无源 KPI 初值均为「未建模」', nmCells.join(' | '));
+  ok(S, /data-ov="s22-k-calls">—</.test(sec), '「本周调用」初值是「—」（等真实数据，不是编造的 0）');
+  ok(S, !/data-ov="s22-k-(feedback|suggest)"[^>]*>\s*0\s*</.test(sec), '两项无源 KPI 初值不是 0');
 
   const AUTH = (js.match(/const AUTH_SCREENS = \[([^\]]*)\]/) || [])[1] || '';
   ok(S, AUTH.includes("'22'"), '屏 22 已加入 AUTH_SCREENS');
@@ -123,11 +133,14 @@ function staticChecks() {
 
   const block = js.slice(js.indexOf('屏 22 · AI 智能体中心（GET /api/v2/agents'), js.indexOf('// ---------- 轻提示 ----------'));
   ok(S, block.length > 0, 'skeleton.js 有屏 22 实现块');
-  // H1：值必须是「未建模」常量，不许填 0
+  // H1：两项无源指标用「未建模」常量；「本周调用」读真实 weekCalls.total
   ok(S, block.includes("const S22_NOT_MODELED_TEXT = '未建模'"), '「未建模」用常量定义（便于统一措辞）');
-  eq(S, (block.match(/S22_NOT_MODELED_TEXT\)/g) || []).length >= 3, true, '三格 KPI 都写 S22_NOT_MODELED_TEXT');
-  ok(S, block.indexOf("setOv(el, 's22-k-calls', '0')") < 0 && block.indexOf("setOv(el, 's22-k-calls', '—')") < 0,
-    'KPI 没有填 0 / 「—」的分支');
+  eq(S, (block.match(/S22_NOT_MODELED_TEXT\)/g) || []).length >= 2, true, '两格无源 KPI 都写 S22_NOT_MODELED_TEXT');
+  ok(S, block.includes("setOv(el, 's22-k-calls', String(Number(wk.total) || 0))"),
+    '「本周调用」取后端 weekCalls.total 的真实计数');
+  ok(S, block.includes('S22.weekCalls'), '屏上读取后端 weekCalls 字段');
+  ok(S, block.indexOf("setOv(el, 's22-k-calls', '0')") < 0,
+    '没有把「本周调用」写死成 0（必须是后端给的数）');
   // notModeled 用后端字段，不自己另写一套措辞
   ok(S, block.includes('S22.notModeled'), '屏上读取后端 notModeled 字段');
   // 席位两个数都要读
@@ -292,12 +305,13 @@ async function browserFlow(tokens) {
     const p0 = await cdp.eval(PROBE);
     ok(U, p0.mainVisible && !p0.permVisible, '业主视角进入主内容（不是无权限分支）');
     eq(U, p0.total, '10', 'KPI 常驻智能体 = 10（唯一有源的指标）');
-    // H1：三个无源指标必须是「未建模」，不是 0 / —
-    eq(U, p0.calls, '未建模', 'KPI 本周调用 = 未建模');
+    // H1：两项无源指标必须是「未建模」；「本周调用」是真实计数（隔离实例没调过 estimate → 0）
+    eq(U, p0.calls, '0', 'KPI 本周调用 = 真实计数 0（不是「未建模」）');
     eq(U, p0.feedback, '未建模', 'KPI 自动反馈率 = 未建模');
     eq(U, p0.suggest, '未建模', 'KPI 待确认建议 = 未建模');
-    ok(U, /系统当前不记录智能体调用与产出，这三个指标待后续建模/.test(p0.nmNote), 'KPI 下方有一行「未建模」说明', p0.nmNote);
-    ['调用记录', '自动反馈率', '待确认建议'].forEach((w) => {
+    ok(U, /一次 AI 初估计为一次调用/.test(p0.nmNote), 'KPI 下方说明调用口径', p0.nmNote);
+    ok(U, /UTC 周一/.test(p0.nmNote), '说明里点明本周起算口径（UTC 周一）', p0.nmNote);
+    ['自动反馈率', '待确认建议'].forEach((w) => {
       ok(U, p0.nmNote.indexOf(w) >= 0, `说明里的「${w}」取自后端 notModeled`);
     });
 
@@ -307,6 +321,7 @@ async function browserFlow(tokens) {
     ok(U, p0.firstRowSub.length >= 2, '每条名册有「角色 · 席位 · 服务组数」与「服务组编号」两行', JSON.stringify(p0.firstRowSub));
     ok(U, /材料预算席位/.test(p0.firstRowSub.join(' ')), 'seatType 显示为中文「材料预算席位」', p0.firstRowSub.join(' | '));
     ok(U, /服务 6 个组/.test(p0.firstRowSub.join(' ')), '显示服务组数', p0.firstRowSub.join(' | '));
+    ok(U, /本周调用 0 次/.test(p0.firstRowSub.join(' ')), '名册每条显示本周调用次数（真实计数）', p0.firstRowSub.join(' | '));
     ok(U, /PG-001/.test(p0.firstRowSub.join(' ')), '显示服务了哪些组（groupCodes）', p0.firstRowSub.join(' | '));
     ok(U, /10 条/.test(p0.rosterHead) && /AI 预算员/.test(p0.rosterHead) && /AI 资料员/.test(p0.rosterHead),
       '名册卡头显示 10 条与两类角色', p0.rosterHead);
@@ -327,10 +342,11 @@ async function browserFlow(tokens) {
     ok(U, /AIB-001 .*AI 预算员 001/.test(p0.curBudget), '材料预算席位显示本组在任 AI', p0.curBudget);
     ok(U, /AID-001 .*AI 资料员 001/.test(p0.curDoc), '资料席位显示本组在任 AI', p0.curDoc);
 
-    // H3：动作记录空态只显示后端 note，不画表格
-    eq(U, p0.actionsHead, '未建模', '动作记录区标「未建模」');
-    ok(U, /AI 动作留痕尚未建模：系统当前不记录智能体的调用与产出/.test(p0.actionsText),
-      '动作记录显示后端 note 原文', p0.actionsText);
+    // H3：空态只显示后端口径 note，不画表格；功能已建模，不能标「未建模」
+    eq(U, p0.actionsHead, '暂无记录', '动作记录区标「暂无记录」（不是「未建模」）');
+    ok(U, /一次 AI 初估计为一次调用/.test(p0.actionsText) && /当前无记录/.test(p0.actionsText),
+      '动作记录显示后端 note 原文（调用口径）', p0.actionsText);
+    ok(U, p0.actionsText.indexOf('尚未建模') < 0, 'note 不再声称功能未建模', p0.actionsText);
     eq(U, p0.actionsRows, 0, '动作记录不画行');
     eq(U, p0.tableRows, 0, '动作记录不画表格');
 
@@ -375,10 +391,10 @@ async function browserFlow(tokens) {
       const p2 = await cdp.eval(PROBE);
       ok(U, p2.mainVisible && !p2.permVisible, `${who} 进入主内容（不是无权限分支）`);
       eq(U, p2.total, '10', `${who} 的 KPI 常驻智能体 = 10`);
-      eq(U, p2.calls, '未建模', `${who} 的「本周调用」= 未建模`);
+      eq(U, p2.calls, '0', `${who} 的「本周调用」= 真实计数 0`);
       eq(U, p2.seatGroups, '30', `${who} 的席位概览：有席位组 = 30`);
       eq(U, p2.seatSlots, '60', `${who} 的席位概览：席位槽 = 60`);
-      eq(U, p2.actionsHead, '未建模', `${who} 的动作记录标「未建模」`);
+      eq(U, p2.actionsHead, '暂无记录', `${who} 的动作记录标「暂无记录」`);
       ok(U, p2.curVisible || /无可见项目组/.test(p2.text), `${who} 的本组席位卡可用或有明确说明`);
       const opts = await cdp.eval(`document.querySelectorAll('.unit[data-screen="22"] #s22-group option').length`);
       ok(U, opts > 0, `${who} 的项目组下拉有选项（本组席位可选）`, 'options=' + opts);
@@ -401,8 +417,14 @@ async function httpChecks(tokens) {
   eq(S, (d.items || []).length, 10, '名册 10 条');
   eq(S, JSON.stringify(d.summary), JSON.stringify({ total: 10, byRole: { AI_BUDGET: 5, AI_DOC: 5 }, groupsWithSeat: 30, totalSeatSlots: 60 }),
     'summary 四键口径（total / byRole / groupsWithSeat / totalSeatSlots）');
-  eq(S, JSON.stringify(d.notModeled), JSON.stringify(['调用记录', '自动反馈率', '待确认建议']),
-    'notModeled 三个词原样下发（前端直接用）');
+  eq(S, JSON.stringify(d.notModeled), JSON.stringify(['自动反馈率', '待确认建议']),
+    'notModeled 两个词原样下发（「调用记录」已建模，不再列入）');
+  ok(S, d.weekCalls && d.weekCalls.total === 0, 'weekCalls 存在且隔离实例下如实为 0');
+  ok(S, /^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/.test(d.weekCalls.weekStartsAt),
+    'weekCalls.weekStartsAt 是 UTC 周一 00:00', d.weekCalls.weekStartsAt);
+  ok(S, JSON.stringify(d.weekCalls.byAgent) === '{}' && d.weekCalls.unattributed === 0,
+    '无调用时不摊到任何 agent、也没有无主记录');
+  ok(S, (d.items || []).every((x) => x.weekCalls === 0), '名册逐条 weekCalls 归零');
   eq(S, Object.keys(d.summary).sort().join(','), 'byRole,groupsWithSeat,total,totalSeatSlots',
     'summary 键集合恰好四个（多一个「本周调用」就该红）');
   eq(S, 'currentGroup' in d, false, '不带 projectId 时不回 currentGroup');
@@ -440,8 +462,10 @@ async function httpChecks(tokens) {
   const act = await call('GET', '/api/v2/agents/actions', { token: tokens.owner });
   eq(S, act.status, 200, 'OWNER 读动作记录 → 200');
   eq(S, JSON.stringify(act.data.items), '[]', '动作记录 items 为空数组（不造假行）');
-  eq(S, act.data.note, 'AI 动作留痕尚未建模：系统当前不记录智能体的调用与产出', '动作记录 note 原文');
-  eq(S, Object.keys(act.data).sort().join(','), 'items,note', '动作记录响应只有 items + note');
+  eq(S, act.data.note, '一次 AI 初估计为一次调用；记录含执行智能体、触发人、项目组与结果，按时间倒序。当前无记录。',
+    '动作记录 note 原文（调用口径，不再说未建模）');
+  eq(S, act.data.total, 0, '动作记录 total = 0（真实计数）');
+  eq(S, Object.keys(act.data).sort().join(','), 'items,note,total', '动作记录响应 items + note + total');
 
   // confirm 不实现
   const cf = await call('POST', '/api/v2/agents/gacct-aib-001/confirm', { token: tokens.owner, body: {} });

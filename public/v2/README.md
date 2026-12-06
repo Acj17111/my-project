@@ -23,7 +23,7 @@
 | 屏 19 材料合约 · 分级解锁 | **已接真实数据**（未签=锁定态+「合约生效后可见」，签署后解锁脱敏手机号） | `GET /api/flow/contracts?type=material_contract`、`GET /api/v2/contracts/{id}/readonly`、`POST /api/v2/contracts/{id}/unlock` |
 | 屏 20 竣工验收 · 质保起算 | **已接真实数据**（`status`/`statusLabel` 是后端按 `daysLeft` 重算的展示态；两种 409 文案分开；签署后回读组状态变「已竣工」；**不调** `archives?type=acceptance`（仅 ADMIN 可读，冻结裁决 D-03/Q-05），签署结果只取 POST 返回值） | `GET /api/warranty?projectId=`、`POST /api/v2/acceptance/sign`、`POST /api/files/upload` |
 | 屏 21 项目交流 · @项目管理员 | **已接真实数据**（群消息走 v1 留言板：PMA/AI 恒 403，组内账号只读且为 0 条；私信/呼叫全角色可用） | `GET/POST /api/messages`、`GET/POST /api/dm/messages`、`POST /api/calls` |
-| 屏 22 AI 智能体中心 | **已接真实数据（名册真、三个指标标「未建模」）**：4 个 KPI 只有「常驻智能体 10」有数据源；本周调用 / 自动反馈率 / 待确认建议直接取后端 `notModeled` 的三个词、值显示「未建模」（**不填 0、不填「—」、不编数字**）；席位 `groupsWithSeat 30` 与 `totalSeatSlots 60` 成对显示并解释「60 是席位槽不是智能体数」；`actions` 的 `items` 为空 → 只显示后端 `note`，**不画空表格**；**不放「确认建议」按钮**（`POST /{id}/confirm` 未实现，自然 404）；排序由后端给，前端不重排 | `GET /api/v2/agents[?projectId=]`、`GET /api/v2/agents/actions` |
+| 屏 22 AI 智能体中心 | **已接真实数据（名册真 + 本周调用真、两项指标标「未建模」）**：「常驻智能体 10」取 `summary.total`；「本周调用」取 `weekCalls.total`（**一次 AI 初估 = 一次调用**，UTC 周一 00:00 起算，重复初估也计入），名册逐条另显 `weekCalls` 次数；「自动反馈率 / 待确认建议」仍取后端 `notModeled` 的两个词、值显示「未建模」（**不填 0、不填「—」、不编数字**）；席位 `groupsWithSeat 30` 与 `totalSeatSlots 60` 成对显示并解释「60 是席位槽不是智能体数」；`actions` 返回真实调用记录（**执行者 ≠ 触发者**），空集 → 只显示后端 `note`，**不画空表格**；**不放「确认建议」按钮**（`POST /{id}/confirm` 未实现，自然 404）；排序由后端给，前端不重排 | `GET /api/v2/agents[?projectId=]`、`GET /api/v2/agents/actions[?agentId=&projectId=]`、`POST /api/v2/budget/window/{code}/estimate`（埋点侧） |
 | 屏 23 设计工作台 | **已接真实数据** | `archives` + `GET /api/changes?projectId={旧项目id}` + `progress` |
 | 屏 24 监理验收工作台 | **已接真实数据** | `GET /api/progress?projectId={旧项目id}`、`archives?type=documents` |
 | 屏 25 材料供应工作台 | **已接真实数据**（只读清单；`unitPrice/amount` 为 null 时显示「—」**不是 0**，`totalAmount` 为 null 显示「无权查看」） | `GET /api/materials?projectId=` |
@@ -108,18 +108,27 @@ http://127.0.0.1:4174/v2/index.html        ← 必须是这个地址
 
 ---
 
-## 屏 22 的三条硬口径（最后一屏，本批新增）
+## 屏 22 的四条硬口径
 
-1. **没有数据源的指标就写「未建模」，不许填 0。** 骨架画的 4 个 KPI 只有「常驻智能体」有源
-   （`summary.total` = 10）。`audit` 里 AI 调用记录一条都没有，「自动反馈率」「待确认建议」连定义都不存在，
-   后端在 `notModeled` 里给了三个词（调用记录 / 自动反馈率 / 待确认建议）。屏上值一律是 **未建模**：
-   填 0 会被读成「这周真的一次都没调」，填「—」会被读成还在加载。用户该看到的是「功能还没做」。
-2. **席位两个数必须成对出现。** `groupsWithSeat`(30) = 有 AI 在任的组数，`totalSeatSlots`(60) = 编制容量
+1. **有源的指标显示真实数，没源的仍写「未建模」，不许填 0。** 4 个 KPI 里「常驻智能体」取
+   `summary.total`(10)、「本周调用」取 `weekCalls.total` —— 后者由
+   `POST /api/v2/budget/window/{code}/estimate` **成功**时落一条 `agentCalls` 记录，
+   **一次 AI 初估 = 一次调用**：`changed:false` 的重复初估也算（AI 确实又算了一遍），
+   失败路径不记，Idempotency-Key 重放由引擎层短路不重复记；周界复用 `weekWindowOf` 的
+   UTC 周一，不另造一套算法。「自动反馈率」「待确认建议」仍连定义都不存在，后端
+   `notModeled` 只剩这两个词，屏上值一律 **未建模**：填 0 会被读成「这周真的一次都没调」，
+   填「—」会被读成还在加载。
+2. **执行者 ≠ 触发者。** 调用记录的 `agentId` 是本组 `aiBudgetIds` 席位上的 AI 预算员
+   （不是点按钮的人），`triggeredBy` / `triggeredByRole` 单独存；席位空缺记 `null` 并计入
+   `weekCalls.unattributed`，绝不拿触发者顶替。审计 `BUDGET_ESTIMATE` 按内容去重防刷屏，
+   调用记录按次数如实计 —— 两者**故意不同步**，不要「顺手统一」。
+3. **席位两个数必须成对出现。** `groupsWithSeat`(30) = 有 AI 在任的组数，`totalSeatSlots`(60) = 编制容量
    （组数 × 2 类席位）。单看 60 会被读成「60 个智能体」，而常驻智能体只有 10 个。屏上另用
    「各 AI 服务组数合计」做自洽核对：合计 = 60 表示没有空席位槽，少了就是有空槽。
-3. **`actions` 空集、`confirm` 不存在，都是事实。** `GET /api/v2/agents/actions` 恒回 `items: []` + `note`，
-   屏上只贴 note，不画空表格、不拿 audit 的人工操作凑行；`POST /api/v2/agents/{id}/confirm` 后端没实现
-   （系统没有「建议」概念），所以屏上**没有**「确认建议」按钮 —— 摆一个点了 404 的按钮就是骗人。
+4. **`actions` 有真实数据，`confirm` 仍不存在。** `GET /api/v2/agents/actions` 从 `agentCalls`
+   读，支持 `?agentId=` / `?projectId=` 过滤、按 `at` 倒序；空集表示「还没人发起过初估」，
+   只贴 note，不画空表格、不拿 audit 的人工操作凑行；`POST /api/v2/agents/{id}/confirm` 后端
+   没实现（系统没有「建议」概念），所以屏上**没有**「确认建议」按钮 —— 摆一个点了 404 的按钮就是骗人。
 
 另：名册的 `groupCodes` 只由后端从 `designatedMembers` 反查，前端不得改用账号上的 `groupIds` 快照
 （那是种子落盘的轮转结果，席位增删后会漂移）；排序也是后端定（role → code），前端不重排。

@@ -12296,14 +12296,16 @@ async function signS20(el) {
 // 屏 22 · AI 智能体中心（GET /api/v2/agents · GET /api/v2/agents/actions）
 // ------------------------------------------------------------
 // 本屏只做一件事：把「有依据的事实」和「没有依据的指标」分开摆。
-//   ① 名册 10 条、5+5 角色分布、每条的服务组数与组编号，全部取后端投影；
+//   ① 名册 10 条、5+5 角色分布、每条的服务组数 / 组编号 / 本周调用次数，全部取后端投影；
 //      后端已按 role → code 排好序，前端**不重排、不过滤**；
 //   ② summary 的 groupsWithSeat / totalSeatSlots **成对**显示并解释：
 //      60 是「席位槽」（组数 × 2 类席位），不是「60 个智能体」；
-//   ③ notModeled 三项原样显示为「未建模」——不填 0、不填「—」、不编数字。
-//      用户看到的必须是「功能还没做」，而不是「数据是 0」；
-//   ④ actions 的 items 为空是事实、不是故障：把后端 note 原样贴出来，
-//      不画空表格、不拿 audit 里的人工操作凑行；
+//   ③ 「本周调用」现在有真实数据源：后端 weekCalls（一次 AI 初估 = 一次调用，
+//      自然周按 UTC 周一 00:00 起算）。直接显示 total 与 weekStartsAt，**不编数字**；
+//      仍无源的「自动反馈率 / 待确认建议」两项原样显示「未建模」——
+//      不填 0（会被读成「这周真的一次都没调」）、不填「—」（会被读成还在加载）；
+//   ④ actions 现在返回真实调用记录：有就画列表（执行智能体 / 触发人 / 项目组 / 结果），
+//      空集表示「还没人发起过初估」，把后端 note 原样贴出来，不拿 audit 凑行；
 //   ⑤ 不画「确认建议」按钮：POST /{id}/confirm 后端没实现（没有「建议」概念），
 //      摆一个点了 404 的按钮就是骗人。
 // 权限：OWNER / PROJECT_ADMIN / ADMIN；其余角色 403 → 无权限分支卡（后端 message 原文透传）。
@@ -12313,12 +12315,13 @@ const S22_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN'];   // 镜像后端 AGENT_R
 const S22_SEAT_LABELS = { aiBudgetIds: '材料预算席位', aiDocIds: '资料席位' };
 /** 账号状态 → 色标；文字仍取后端 statusLabel，不另建中英映射 */
 const S22_STATUS_TAG = { APPROVED: 'green', PENDING: 'amber', SUSPENDED: 'red', REJECTED: 'red' };
-/** 三个无源指标的统一文案：与后端 notModeled 的三个词一一对应，不另写措辞 */
+/** 两个无源指标的统一文案：与后端 notModeled 的两个词一一对应，不另写措辞 */
 const S22_NOT_MODELED_TEXT = '未建模';
 
 const S22 = {
   seq: 0, bound: false, meta: null, role: '', groups: [], code: '',
-  mode: 'loading', items: [], summary: null, notModeled: [], currentGroup: null,
+  mode: 'loading', items: [], summary: null, weekCalls: null,
+  notModeled: [], currentGroup: null,
   actions: null, actionsNote: '', actionsErr: null,
 };
 
@@ -12349,7 +12352,8 @@ function s22RosterRow(it) {
     + '<span class="grow">'
     + '<span class="tn">' + esc(String(it.code || '—') + ' · ' + (it.name || '未命名智能体')) + '</span>'
     + '<span class="ts">' + esc((it.roleLabel || it.role || '—') + ' · ' + seat
-      + ' · 服务 ' + (Number(it.groupCount) || 0) + ' 个组') + '</span>'
+      + ' · 服务 ' + (Number(it.groupCount) || 0) + ' 个组'
+      + ' · 本周调用 ' + (Number(it.weekCalls) || 0) + ' 次') + '</span>'
     + '<span class="ts">' + (codes.length ? esc(codes.join(' · ')) : '未在任何组任职') + '</span>'
     + '</span>'
     + '<span class="tag ' + tag + '">' + esc(it.statusLabel || st || '—') + '</span>'
@@ -12377,21 +12381,36 @@ function renderS22Actions(el) {
     return;
   }
   if (!S22.actions.length) {
-    // 【不造假】空集就是空集：只显示后端 note，不画表头、不画「0 条」的空表格
-    setHead('未建模', 'line');
+    // 空集 = 「还没人发起过 AI 初估」，不是「功能未建模」，也不是故障。
+    // 只贴后端口径说明，不画表头、不画「0 条」的空表格，更不拿 audit 凑行。
+    setHead('暂无记录', 'line');
     if (box) {
       box.innerHTML = '<div class="ph-load">'
-        + esc(S22.actionsNote || 'AI 动作留痕尚未建模：系统当前不记录智能体的调用与产出') + '</div>';
+        + esc(S22.actionsNote || '当前没有 AI 调用记录；一次 AI 初估计为一次调用。') + '</div>';
     }
     return;
   }
   setHead(S22.actions.length + ' 条', 'green');
   if (box) {
+    // 真实记录：执行者（agentCode）与触发人（triggeredByRole）分开摆，
+    // 别把「谁点的按钮」当成「谁算的价」—— 后端也是这么分开存的。
     box.innerHTML = '<div class="tl-list">' + S22.actions.map(function (a) {
-      const t = String((a && (a.at || a.createdAt)) || '');
+      const r = (a && a.result) || {};
+      const who = (a && (a.agentCode || a.agentName))
+        ? ((a.agentCode || '—') + (a.agentName ? ' ' + a.agentName : ''))
+        : '本组 AI 预算席位空缺';
+      const trigger = (a && a.triggeredByRole)
+        ? metaRoleLabel(S22.meta, a.triggeredByRole) + ' 触发' : '';
+      const t = String((a && a.at) || '');
+      const meta = [a && a.projectId, trigger, t ? fmtDT(t) : ''].filter(Boolean).join(' · ');
+      const amount = r.amountTotal != null ? fmtMoney2(r.amountTotal) : '—';
+      const detail = amount + ' · ' + (r.changed ? '新算' : '重算（值未变，仍算一次调用）')
+        + (r.area ? ' · ' + fmtNum(r.area) + '㎡' : '');
       return '<div class="tl-item"><span class="grow">'
-        + '<span class="tn">' + esc((a && (a.action || a.kind)) || '未命名动作') + '</span>'
-        + '<span class="ts">' + esc((a && (a.agentName || a.agentCode)) || '—') + (t ? ' · ' + esc(fmtDT(t)) : '') + '</span>'
+        + '<span class="tn">' + esc((a && (a.actionLabel || a.action)) || '未命名动作')
+        + ' · ' + esc(who) + '</span>'
+        + '<span class="ts">' + esc(meta) + '</span>'
+        + '<span class="ts">' + esc(detail) + '</span>'
         + '</span></div>';
     }).join('') + '</div>';
   }
@@ -12404,16 +12423,20 @@ function renderS22(el) {
   const s = S22.summary || {};
   const total = Number(s.total) || 0;
   const list = S22.items;
+  const wk = S22.weekCalls || {};
 
-  // ---------- KPI：第 1 格真实，后 3 格显式「未建模」 ----------
+  // ---------- KPI：前 2 格有真实数据源，后 2 格仍显式「未建模」 ----------
   setOv(el, 's22-k-total', String(total));
-  setOv(el, 's22-k-calls', S22_NOT_MODELED_TEXT);
+  setOv(el, 's22-k-calls', String(Number(wk.total) || 0));
   setOv(el, 's22-k-feedback', S22_NOT_MODELED_TEXT);
   setOv(el, 's22-k-suggest', S22_NOT_MODELED_TEXT);
-  // 措辞直接用后端 notModeled 的三个词，不自己另写一套
-  const nm = S22.notModeled.length ? S22.notModeled : ['调用记录', '自动反馈率', '待确认建议'];
-  setOv(el, 's22-nm-note', '系统当前不记录智能体调用与产出，这三个指标待后续建模（后端 notModeled：'
-    + nm.join(' / ') + '）。它们是「还没有数据源」，不是「数值为 0」。');
+  // 措辞直接用后端 notModeled 的两个词，不自己另写一套
+  const nm = S22.notModeled.length ? S22.notModeled : ['自动反馈率', '待确认建议'];
+  setOv(el, 's22-nm-note', '「本周调用」来自真实调用记录：一次 AI 初估计为一次调用，'
+    + '本周起算 ' + (wk.weekStartsAt ? fmtDT(wk.weekStartsAt) : '—') + '（UTC 周一），'
+    + '重复初估也计入（结果没变，AI 确实又算了一遍）。'
+    + '后端 notModeled 中仍无数据源的两项：' + nm.join(' / ')
+    + ' —— 它们是「功能还没建模」，不是「数值为 0」。');
 
   const allowed = S22_ROLES.indexOf(String(S22.role || '')) >= 0;
   setOv(el, 's22-role', '当前角色 ' + metaRoleLabel(S22.meta, S22.role) + ' · '
@@ -12488,9 +12511,10 @@ function renderS22(el) {
   }
 
   renderS22Actions(el);
-  setOv(el, 's22-hint', cur
+  setOv(el, 's22-hint', (cur
     ? '名册与席位概览来自 GET /api/v2/agents（全平台口径）；本组席位按所选项目组传 projectId 取得。'
-    : '名册已正常读取（全平台口径）；「本组席位」需要项目组上下文，当前账号没有可见项目组，故不显示该卡。');
+    : '名册已正常读取（全平台口径）；「本组席位」需要项目组上下文，当前账号没有可见项目组，故不显示该卡。')
+    + ' 动作记录来自 GET /api/v2/agents/actions，只认 AI 初估的真实调用，不用人工操作凑数。');
 }
 
 async function loadS22(el, keepCode) {
@@ -12532,6 +12556,7 @@ async function loadS22(el, keepCode) {
     if (seq !== S22.seq) return;
     S22.items = (roster && Array.isArray(roster.items)) ? roster.items : [];
     S22.summary = (roster && roster.summary) || null;
+    S22.weekCalls = (roster && roster.weekCalls) || null;
     S22.notModeled = (roster && Array.isArray(roster.notModeled)) ? roster.notModeled.slice() : [];
     S22.currentGroup = (roster && roster.currentGroup) || null;
     S22.actions = null;

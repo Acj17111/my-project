@@ -1740,15 +1740,18 @@
      屏 22 · AI 智能体中心 · 角色：业主 / 项目管理员 / 平台管理员
      接口：GET /api/v2/agents[?projectId=] · GET /api/v2/agents/actions
      【本屏的红线是「诚实」—— 四条口径，别为了整齐改回去】
-      ① 骨架画的 4 个 KPI 只有「常驻智能体」有数据源（summary.total = 10）。
-         「本周调用 / 自动反馈率 / 待确认建议」在 audit 里一条 AI 调用记录都没有，
-         后端用 notModeled 给了这三个词。本屏值一律显示「未建模」：
-         不填 0（会被读成「这周真的一次都没调」）、不填「—」（会被读成还在加载）、不编数字。
+      ① 4 个 KPI 里「常驻智能体」（summary.total = 10）与「本周调用」
+         （weekCalls.total）都有真实数据源；一次 AI 初估 = 一次调用，
+         自然周按 UTC 周一 00:00 起算，重复初估也计入。
+         「自动反馈率 / 待确认建议」仍无数据源，后端用 notModeled 给了这两个词，
+         本屏一律显示「未建模」：不填 0（会被读成「这周真的一次都没调」）、
+         不填「—」（会被读成还在加载）、不编数字。
       ② 席位两个数必须成对出现：groupsWithSeat(30) = 有 AI 在任的组数，
          totalSeatSlots(60) = 编制容量 = 组数 × 2 类席位（aiBudgetIds / aiDocIds）。
          单看 60 会被读成「60 个智能体」，而常驻智能体只有 10 个。
-      ③ GET /api/v2/agents/actions 的 items 为空是事实、不是故障：
-         直接显示后端 note，不画空表格、不拿 audit 硬凑行来「让页面好看」。
+      ③ GET /api/v2/agents/actions 返回真实调用记录（执行者 / 触发人 / 项目组 / 结果）。
+         items 为空表示「还没人发起过初估」，直接显示后端 note，
+         不画空表格、不拿 audit 硬凑行来「让页面好看」。
       ④ POST /api/v2/agents/{id}/confirm 后端没实现（系统没有「建议」这个概念），
          所以本屏不放「确认建议」按钮 —— 摆一个点了 404 的按钮就是骗人。
      ============================================================ -->
@@ -1772,14 +1775,14 @@
         </div>
 
         <div id="s22-main" hidden>
-          <!-- KPI：只有第 1 格有数据源，后 3 格显式标「未建模」 -->
+          <!-- KPI：前 2 格有真实数据源，后 2 格显式标「未建模」 -->
           <div class="sk-kpi c4">
             <div class="cell"><span class="k">常驻智能体</span><span class="v" data-ov="s22-k-total">—</span></div>
-            <div class="cell"><span class="k">本周调用</span><span class="v" data-ov="s22-k-calls">未建模</span></div>
+            <div class="cell"><span class="k">本周调用</span><span class="v" data-ov="s22-k-calls">—</span></div>
             <div class="cell"><span class="k">自动反馈率</span><span class="v" data-ov="s22-k-feedback">未建模</span></div>
             <div class="cell"><span class="k">待确认建议</span><span class="v" data-ov="s22-k-suggest">未建模</span></div>
           </div>
-          <div class="note"><span class="grow" data-ov="s22-nm-note">系统当前不记录智能体调用与产出，这三个指标待后续建模。</span></div>
+          <div class="note"><span class="grow" data-ov="s22-nm-note">「本周调用」来自真实调用记录；其余两项待后续建模。</span></div>
           <div class="note"><span class="grow" data-ov="s22-role">—</span></div>
 
           <div class="card">
@@ -1812,7 +1815,7 @@
           <div class="card">
             <div class="card-head"><span class="h4">动作记录</span><span class="tag line" data-ov="s22-actions-head">—</span></div>
             <div data-ov-rows="s22-actions"></div>
-            <div class="note"><span class="grow">本屏<b>不提供「确认建议」按钮</b>：后端没有「建议」这个概念，POST /api/v2/agents/{id}/confirm 未实现（请求会自然 404）。不摆一个点了没反应的按钮，也不用 audit 里的人工操作顶替 AI 动作。</span></div>
+            <div class="note"><span class="grow">记录口径：一次 AI 初估 = 一次调用，执行者取本组 AI 预算席位上的账号（不是点按钮的人），重复初估也如实计入，空集表示还没人发起过初估。本屏<b>不提供「确认建议」按钮</b>：后端没有「建议」这个概念，POST /api/v2/agents/{id}/confirm 未实现（请求会自然 404）。不摆一个点了没反应的按钮，也不用 audit 里的人工操作顶替 AI 动作。</span></div>
           </div>
         </div>
 
