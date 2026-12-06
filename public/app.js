@@ -879,8 +879,8 @@
   const V2_COMPANY_CODE = 'DECOR-HZ-2026';
   // 门户介绍（EP-06 / EP-30，前端静态渲染，不依赖端点）
   const V2_INTRO = [
-    ['90 个项目组', 'PG-001 ~ PG-090 恰好 90 组，每组显式落盘 7 名指定成员；跨组不可见、不可通信。'],
-    ['六角色准入', '管理员 / 业主 / 设计 / 监理 / 材料供应 25 位 / 施工人员 25 位，注册申请经管理员审核后生效。'],
+    ['30 个项目组', 'PG-001 ~ PG-030 恰好 30 组，每组显式落盘 10 名指定成员；跨组不可见、不可通信。'],
+    ['九角色准入', '管理员 / 业主 30 位 / 设计 10 位 / 监理 10 位 / 材料供应 8 位 / 施工人员 8 位 / 项目管理员 30 位 / AI 预算员 5 位 / AI 资料员 5 位，注册申请经管理员审核后生效。'],
     ['定向消息隔离', '指定人单向发送，仅对方可见；屏蔽第三方、非指定人员、跨组成员与管理员普通列表。'],
     ['9 类工程档案', '项目合同 / 材料合同 / 劳务协议 / 图纸 / 资料 / 预算 / 结算 / 维保 / 竣工验收单，按角色 81 格矩阵裁剪。'],
     ['12 节点全流程', '10 主步 + 12 子状态；业主总价确认（C1）与开工报告（C2）为硬门禁，未满足即禁用并给出原因。'],
@@ -909,16 +909,25 @@
     SUPERVISOR: ['drawings', 'documents', 'warranty'],
     SUPPLIER: ['material_contract', 'drawings', 'documents', 'settlement'],
     CONTRACTOR: ['labor_agreement', 'drawings', 'documents', 'settlement'],
+    // M1 角色扩展 6→9 补齐：以下三行逐类对齐 shared/auth.js 的 ARCHIVE_MATRIX（实测导出，
+    // PROJECT_ADMIN / AI_BUDGET / AI_DOC 均读 8 类，唯不读 acceptance）。
+    // 本表只是「登录未返回 archiveTypes」时的本地回退，服务端 authorizeV2 才是唯一安全边界。
+    PROJECT_ADMIN: ['project_contract', 'material_contract', 'labor_agreement', 'drawings', 'documents', 'budget', 'settlement', 'warranty'],
+    AI_BUDGET: ['project_contract', 'material_contract', 'labor_agreement', 'drawings', 'documents', 'budget', 'settlement', 'warranty'],
+    AI_DOC: ['project_contract', 'material_contract', 'labor_agreement', 'drawings', 'documents', 'budget', 'settlement', 'warranty'],
   };
 
-  // 六角色入口（EP-05：route + registerAllowed；ADMIN 不可自助注册）
+  // 九角色入口（EP-05：route + registerAllowed；ADMIN 不可自助注册）
   const ROLE_ENTRIES = [
-    { key: 'ADMIN', label: '平台管理员', icon: '⚙', route: '#/login', registerAllowed: false, desc: '平台内置；认证审核、审计、90 组监控、封存与备份作业。' },
+    { key: 'ADMIN', label: '平台管理员', icon: '⚙', route: '#/login', registerAllowed: false, desc: '平台内置；认证审核、审计、30 组监控、封存与备份作业。' },
     { key: 'OWNER', label: '业主', icon: '⌂', route: '#/login', registerAllowed: true, desc: '协商预算、图纸与总价确认、合同签署，可见 8 类档案。' },
     { key: 'DESIGN', label: '设计', icon: '✎', route: '#/login', registerAllowed: true, desc: '出图、算量套价、预算表与定向报价清单，可见 3 类档案。' },
     { key: 'SUPERVISOR', label: '监理', icon: '✔', route: '#/login', registerAllowed: true, desc: '按图监督、审核施工与材料计划、维保登记，可见 3 类档案。' },
-    { key: 'SUPPLIER', label: '材料供应', icon: '▦', route: '#/login', registerAllowed: true, desc: '25 位账号；接收定向报价清单、议价、签材料合同、回传结算。' },
-    { key: 'CONTRACTOR', label: '施工人员', icon: '⚒', route: '#/login', registerAllowed: true, desc: '25 位账号；施工计划表、施工方案、材料计划表、开工报告。' },
+    { key: 'SUPPLIER', label: '材料供应', icon: '▦', route: '#/login', registerAllowed: true, desc: '8 位账号；接收定向报价清单、议价、签材料合同、回传结算。' },
+    { key: 'CONTRACTOR', label: '施工人员', icon: '⚒', route: '#/login', registerAllowed: true, desc: '8 位账号；施工计划表、施工方案、材料计划表、开工报告。' },
+    { key: 'PROJECT_ADMIN', label: '项目管理员', icon: '◆', route: '#/login', registerAllowed: true, desc: '30 位账号（1 组 1 席）；激活项目组、提交立项资料、席位与到岗管理，可见 8 类档案。' },
+    { key: 'AI_BUDGET', label: 'AI 预算员', icon: '◇', route: '#/login', registerAllowed: false, desc: '5 位账号（多组轮转共用席位）；AI 初估与调用记录，可见 8 类档案。' },
+    { key: 'AI_DOC', label: 'AI 资料员', icon: '▤', route: '#/login', registerAllowed: false, desc: '5 位账号（多组轮转共用席位）；资料归集与归档，可见 8 类档案。' },
   ];
 
   // 10 主步 + 12 子状态（D-04 双层口径，严格对齐纪要第 13 条）
@@ -970,7 +979,12 @@
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   ];
 
-  const V2_ROLE_LABELS = { ADMIN: '管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理', SUPPLIER: '材料供应', CONTRACTOR: '施工人员' };
+  const V2_ROLE_LABELS = {
+    ADMIN: '管理员', OWNER: '业主', DESIGN: '设计', SUPERVISOR: '监理',
+    SUPPLIER: '材料供应', CONTRACTOR: '施工人员',
+    // M1 角色扩展 6→9：与后端枚举同步，否则 v2Label() 会退化成显示英文 code
+    PROJECT_ADMIN: '项目管理员', AI_BUDGET: 'AI 预算员', AI_DOC: 'AI 资料员',
+  };
 
   function v2Role() { return (state.user && state.user.role) || ''; }
   function v2IsAdmin() { return v2Role() === 'ADMIN'; }
@@ -1368,7 +1382,7 @@
   }
   // ==========================================================================
   // V2 · C：在线客服浮窗（EP-06~11 / EP-24 / EP-26 / EP-28~33）
-  //   六角色能力完全一致，不按角色裁剪；界面注明「规则式应答 · 非智能体」
+  //   各角色能力完全一致，不按角色裁剪；界面注明「规则式应答 · 非智能体」
   // ==========================================================================
   function dockHtml() {
     let caps;
@@ -1393,11 +1407,11 @@
           <button class="btn sm soft" data-action="v2-download" data-id="${esc(f.id)}" data-name="${esc(f.fileName || 'file')}">下载（带凭证）</button></div>`).join('')
       : v2Empty('上传照片或打开「工程档案」后可在此下载附件');
     return `<div class="svc-dock">
-      <button class="svc-launcher" data-action="v2-dock-toggle" aria-label="打开在线客服" title="在线客服 · 六角色能力一致">☎<span>在线客服</span>${state.notify.unread ? `<i class="svc-unread">${state.notify.unread}</i>` : ''}</button>
+      <button class="svc-launcher" data-action="v2-dock-toggle" aria-label="打开在线客服" title="在线客服 · 各角色能力一致">☎<span>在线客服</span>${state.notify.unread ? `<i class="svc-unread">${state.notify.unread}</i>` : ''}</button>
       ${state.dockOpen ? `<div class="svc-panel" role="dialog" aria-label="在线客服浮窗">
-        <div class="svc-head"><div><b>在线客服</b><div class="muted">${roleTip} · 六角色能力完全一致</div></div>
+        <div class="svc-head"><div><b>在线客服</b><div class="muted">${roleTip} · 各角色能力完全一致</div></div>
           <div class="ops"><button class="btn sm ghost" data-action="v2-dock-toggle">收起</button></div></div>
-        <div class="svc-note">规则式应答（EP-28/29），<b>未调用大模型 · 非智能体</b>。以下 7 项能力对六角色完全一致、不裁剪；本浮窗不提供群发 / 抄送 / 全组广播入口，发定向消息须从「项目组人员搜索」结果选收件人并强制携带 toUserId + projectId（A+ 接受条件）。</div>
+        <div class="svc-note">规则式应答（EP-28/29），<b>未调用大模型 · 非智能体</b>。以下 7 项能力对各角色完全一致、不裁剪；本浮窗不提供群发 / 抄送 / 全组广播入口，发定向消息须从「项目组人员搜索」结果选收件人并强制携带 toUserId + projectId（A+ 接受条件）。</div>
         <div class="svc-capbar svc-seven">
           <span class="cap ok">① 文字输入</span><span class="cap ok">② 语音转文字输入（zh-CN）</span>
           <span class="cap ok">③ 照片上传（类型/大小校验）</span><span class="cap ok">④ 文件下载（带 token）</span>
@@ -1569,7 +1583,7 @@
     toast('当前环境不支持自动复制，请手动选中复制：' + String(text));
   }
   // ==========================================================================
-  // V2 · D：前台内容（首页三入口 / 平台介绍 / 六角色入口）与页面注册
+  // V2 · D：前台内容（首页三入口 / 平台介绍 / 角色入口）与页面注册
   // ==========================================================================
   function v2RoleCards(compact) {
     return `<div class="v2-role-grid${compact ? ' compact' : ''}">${ROLE_ENTRIES.map((r) => `
@@ -1614,14 +1628,14 @@
       </div></div>
       <div class="v2-section"><div class="v2-section-head"><h2>平台介绍</h2><span class="hint">EP-06 / EP-30 · <a href="#/intro">查看完整介绍与常见问题 →</a></span></div>
         <div class="v2-intro-grid">${intro}</div></div>
-      <div class="v2-section"><div class="v2-section-head"><h2>六个角色入口</h2><span class="hint">EP-05 · 各自 route 与 registerAllowed · <a href="#/roles">查看全部 →</a></span></div>
+      <div class="v2-section"><div class="v2-section-head"><h2>九个角色入口</h2><span class="hint">EP-05 · 各自 route 与 registerAllowed · <a href="#/roles">查看全部 →</a></span></div>
         ${v2RoleCards(true)}
-        <p class="muted">管理员为平台内置、不可自助注册；其余五类角色提交注册申请后进入 PENDING，需管理员审核通过方可登录。六角色的在线客服浮窗能力完全一致。</p></div>`;
+        <p class="muted">管理员为平台内置、不可自助注册；其余八类角色提交注册申请后进入 PENDING，需管理员审核通过方可登录。各角色的在线客服浮窗能力完全一致。</p></div>`;
   }
   function v2RegisterStripHtml() {
-    return `<div class="card v2-section" style="margin-top:16px"><div class="card-head"><h3>六个角色入口（EP-05）</h3><span class="hint">注册申请按角色分流</span></div>
+    return `<div class="card v2-section" style="margin-top:16px"><div class="card-head"><h3>九个角色入口（EP-05）</h3><span class="hint">注册申请按角色分流</span></div>
       ${v2RoleCards(true)}
-      <p class="muted">申请角色下拉框仅列出可自助注册的五类角色；管理员由平台内置，不开放自助注册。</p></div>`;
+      <p class="muted">申请角色下拉框仅列出可自助注册的八类角色；管理员由平台内置，不开放自助注册。</p></div>`;
   }
   function v2FrontPage(hash) {
     const h = hash || '#/portal';
@@ -1633,7 +1647,7 @@
         <div class="card"><div class="card-head"><h3>常见问题（规则库）</h3><span class="hint">静态规则 · 非智能体</span></div>
         ${V2_FAQ.map(([q, a]) => `<div class="v2-faq"><b>${esc(q)}</b><p class="muted">${esc(a)}</p></div>`).join('')}</div></div>`;
     } else if (h === '#/roles') {
-      body = `<div class="v2-section"><div class="v2-section-head"><h2>六个角色入口</h2><span class="hint">EP-05 · 元数据可经 /api/portal/roles 刷新</span></div>
+      body = `<div class="v2-section"><div class="v2-section-head"><h2>九个角色入口</h2><span class="hint">EP-05 · 元数据可经 /api/portal/roles 刷新</span></div>
         ${v2RoleCards(false)}
         <div class="toolbar"><button class="btn sm soft" data-action="v2-load-roles">刷新角色入口</button><a class="btn sm ghost" href="#/register">前往注册申请</a></div>
         <div id="v2-roles-hint" class="muted"></div></div>`;
@@ -1653,7 +1667,7 @@
     }
     return `<header class="hero"><div class="hero-nav"><div class="brand"><span class="brand-mark">⌂</span><span>室内家装工程项目管理智能平台</span></div>
       <div class="links"><a class="btn ghost" href="#/home">首页</a><a class="btn ghost" href="#/intro">平台介绍</a>
-        <a class="btn ghost" href="#/portal">门户入口</a><a class="btn ghost" href="#/roles">六角色入口</a>
+        <a class="btn ghost" href="#/portal">门户入口</a><a class="btn ghost" href="#/roles">角色入口</a>
         <a class="btn ghost" href="#/login">登录</a><a class="btn" href="#/register">注册申请</a></div></div>
       <div class="hero-body"><div class="hero-kicker">INDOOR DECORATION · PROJECT OPS · V2</div>
         <h1>一个平台，串起项目、客户、进度、预算与材料</h1>
@@ -1662,17 +1676,17 @@
       <div class="v2-front-wrap">${body}</div>
       <div class="footer">在线演示环境 · 文件持久化 · 演示数据请勿用于生产</div>`;
   }
-  // 管理员后台追加：90 组监控 / 封存触发 / 备份作业（静态卡片，交互走 click，避免渲染期请求）
+  // 管理员后台追加：30 组监控 / 封存触发 / 备份作业（静态卡片，交互走 click，避免渲染期请求）
   function v2AdminExtraHtml() {
     if (!v2IsAdmin()) return '';
-    return `<div class="card"><div class="card-head"><h3>90 项目组监控与账号池</h3><span class="hint">EP-13 / EP-17 / EP-65 · v2 新增</span></div>
-      <p class="muted">项目组恰好 90 个（PG-001~090）、账号合计 201（业主 90 / 设计 30 / 监理 30 / 材料 25 / 施工 25 / 管理员 1）。非管理员仅可见自己参与的项目组，且不下发他人 userId 全量（T-10）。</p>
+    return `<div class="card"><div class="card-head"><h3>30 项目组监控与账号池</h3><span class="hint">EP-13 / EP-17 / EP-65 · v2 新增</span></div>
+      <p class="muted">项目组恰好 30 个（PG-001~030）、账号合计 107（业主 30 / 设计 10 / 监理 10 / 材料 8 / 施工 8 / 项目管理员 30 / AI 预算 5 / AI 资料 5 / 管理员 1）。非管理员仅可见自己参与的项目组，且不下发他人 userId 全量（T-10）。</p>
       <div class="toolbar"><button class="btn sm soft" data-action="v2-admin-accounts">查看账号池</button>
-        <button class="btn sm soft" data-action="v2-admin-groups">90 组统计</button>
+        <button class="btn sm soft" data-action="v2-admin-groups">30 组统计</button>
         <a class="btn sm ghost" href="#/app/groups">项目组列表</a></div>
       <div id="v2-admin-accounts-result" class="muted"></div></div>
       <div class="card"><div class="card-head"><h3>封存触发与备份作业</h3><span class="hint">EP-60~64 / EP-63 / EP-66 · v2 新增</span></div>
-        <p class="muted">组级状态推进（EP-86，仅 ADMIN）是封存计时唯一来源：推进到 COMPLETED 写 groups.completedAt；v1 projects.status 不作用于 90 组（N-02）。满三个月后管理员二次确认触发封存：生成 append-only 封存包、按 projectId 隔离清空 v2 原业务资料、保留索引与审计留痕。云端备份状态明确显示「本地模拟 · 未实际上云」。</p>
+        <p class="muted">组级状态推进（EP-86，仅 ADMIN）是封存计时唯一来源：推进到 COMPLETED 写 groups.completedAt；v1 projects.status 不作用于 30 组（N-02）。满三个月后管理员二次确认触发封存：生成 append-only 封存包、按 projectId 隔离清空 v2 原业务资料、保留索引与审计留痕。云端备份状态明确显示「本地模拟 · 未实际上云」。</p>
         <div class="toolbar"><a class="btn sm soft" href="#/app/groups">前往项目组列表执行 EP-86 组状态推进</a></div>
         <div class="toolbar"><button class="btn sm soft" data-action="v2-backup-status">备份状态</button>
           <button class="btn sm soft" data-action="v2-backup-jobs">备份作业</button>
@@ -1687,7 +1701,7 @@
     let h = _v2Hero(active);
     try {
       h = h.replace('<a class="btn ghost" href="#/home">首页</a>',
-        '<a class="btn ghost" href="#/home">首页</a><a class="btn ghost" href="#/intro">平台介绍</a><a class="btn ghost" href="#/portal">门户入口</a><a class="btn ghost" href="#/roles">六角色入口</a>');
+        '<a class="btn ghost" href="#/home">首页</a><a class="btn ghost" href="#/intro">平台介绍</a><a class="btn ghost" href="#/portal">门户入口</a><a class="btn ghost" href="#/roles">角色入口</a>');
     } catch (_) { /* 保持原文 */ }
     return h;
   };
@@ -1719,7 +1733,7 @@
   PAGES.messages.fn = async function () {
     let h = await _v2MessagesFn();
     try {
-      h = `<div class="notice warn"><b>v1 L0 兼容留言板 · 不属于本期定向私信验收范围</b>：本页为既有「协同消息」广播台账，仅为 17 项既有回归保留。六角色定向私信请前往 <a href="#/app/dm">定向消息</a>——其发送界面强制携带 <code>toUserId</code> + <code>projectId</code>，不提供不带收件人 / 群发 / 抄送 / 全组广播入口；S-05 工程量报价清单走 EP-46 定向通道（C7），不落留言板。兼容端点保留 ≠ 新界面暴露。</div>` + h;
+      h = `<div class="notice warn"><b>v1 L0 兼容留言板 · 不属于本期定向私信验收范围</b>：本页为既有「协同消息」广播台账，仅为 17 项既有回归保留。各角色定向私信请前往 <a href="#/app/dm">定向消息</a>——其发送界面强制携带 <code>toUserId</code> + <code>projectId</code>，不提供不带收件人 / 群发 / 抄送 / 全组广播入口；S-05 工程量报价清单走 EP-46 定向通道（C7），不落留言板。兼容端点保留 ≠ 新界面暴露。</div>` + h;
     } catch (_) { /* 保持原文 */ }
     return h;
   };
@@ -1731,10 +1745,10 @@
   );
 
   // ---- PAGES 追加：新工作台页面（fn 为函数声明，已提升，可被 render 直接调用）----
-  PAGES.groups = { label: '项目组', sub: '90 个工程项目组 · 分页 / 详情 / 成员 / 统计（EP-13~17）', fn: v2PageGroups };
+  PAGES.groups = { label: '项目组', sub: '30 个工程项目组 · 分页 / 详情 / 成员 / 统计（EP-13~17）', fn: v2PageGroups };
   PAGES.people = { label: '人员搜索', sub: '本项目组指定成员检索（EP-16，必须带 projectId）', fn: v2PagePeople };
   PAGES.dm = { label: '定向消息', sub: '指定人单向发送 · 仅对方可见（EP-18~23）', fn: v2PageDm };
-  PAGES.service = { label: '在线客服', sub: '六角色能力一致的规则式客服与 7 项能力', fn: v2PageService };
+  PAGES.service = { label: '在线客服', sub: '各角色能力一致的规则式客服与 7 项能力', fn: v2PageService };
   PAGES.archives = { label: '工程档案', sub: '9 类档案按角色 81 格矩阵可见（EP-34~41）', fn: v2PageArchives };
   PAGES.flow = { label: '业务流程', sub: '10 主步 · 12 子状态 · C1/C2 硬门禁（EP-42~57）', fn: v2PageFlow };
   PAGES.archive = { label: '归档封存', sub: '每日归档 / 云端备份状态 / 竣工三个月封存（EP-58~66）', fn: v2PageArchive };
@@ -1745,7 +1759,7 @@
     const g = state.groups;
     const d = await v2Get('/api/groups?page=' + g.page + '&size=' + g.size + '&q=' + encodeURIComponent(g.q || ''), { items: [], total: 0, page: g.page, size: g.size });
     g.items = d.items || []; g.total = d.total || 0;
-    // 用可见组的 code 填充上下文候选：ADMIN 的 login.groupIds 可能为空数组，但可见全部 90 组，
+    // 用可见组的 code 填充上下文候选：ADMIN 的 login.groupIds 可能为空数组，但可见全部 30 组，
     // 否则顶部「项目组上下文」下拉无选项，会阻断发消息 / 搜索 / 上传 / 下载等关键旅程。
     try {
       const codes = g.items.map((x) => x.code || x.id).filter(Boolean);
@@ -1775,7 +1789,7 @@
           <button class="btn sm ghost" data-action="v2-set-project" data-id="${esc(x.code || x.id)}">设为当前组</button>
           ${v2IsAdmin() ? `<button class="btn sm ghost" data-action="v2-group-transition" data-id="${esc(x.id || x.code)}" data-code="${esc(x.code || x.id)}">组状态推进（EP-86）</button>` : ''}</div></td></tr>`;
     }).join('');
-    return `<div class="notice">项目组恰好 90 个（PG-001~090），列表分页（默认每页 20，最大 100）；服务端先按可见性收窄再分页。<b>组级状态读 groups.groupStatus</b>，不得读 v1 <code>projects.status</code>；<code>groups.completedAt</code> 是封存计时唯一来源，每组独立，由管理员经 <b>EP-86</b>（POST /api/admin/groups/{id}/transition，仅 ADMIN）推进（N-02 / Q-17）。T-10：<code>/api/groups</code> 对非 ADMIN <b>不下发全量成员列表</b>，只给 memberCount + 本人角色摘要；成员明细（含可用于 toUserId 的 userId）只走 EP-15 / EP-16，且必须在当前 projectId 上下文内。</div>
+    return `<div class="notice">项目组恰好 30 个（PG-001~030），列表分页（默认每页 20，最大 100）；服务端先按可见性收窄再分页。<b>组级状态读 groups.groupStatus</b>，不得读 v1 <code>projects.status</code>；<code>groups.completedAt</code> 是封存计时唯一来源，每组独立，由管理员经 <b>EP-86</b>（POST /api/admin/groups/{id}/transition，仅 ADMIN）推进（N-02 / Q-17）。T-10：<code>/api/groups</code> 对非 ADMIN <b>不下发全量成员列表</b>，只给 memberCount + 本人角色摘要；成员明细（含可用于 toUserId 的 userId）只走 EP-15 / EP-16，且必须在当前 projectId 上下文内。</div>
       ${d.__error ? v2ErrCard('项目组列表', d) : ''}
       <div class="card"><div class="card-head"><h3>项目组列表（EP-13）</h3><span class="hint">共 ${g.total} 组 · 第 ${g.page} / ${pages} 页</span></div>
         <div class="toolbar"><input id="v2-groups-q" placeholder="按编号 / 名称 / 区域检索" value="${esc(g.q || '')}">
@@ -1797,7 +1811,7 @@
       <td>${esc(p.groupCode || pid)}</td><td>${esc(p.phone || '—')}</td>
       <td><div class="ops"><button class="btn sm soft" data-action="v2-summon" data-user="${esc(p.userId)}" data-name="${esc(p.name)}">召唤</button>
         <button class="btn sm ghost" data-action="v2-dm-from-person" data-user="${esc(p.userId)}" data-name="${esc(p.name)}">发定向消息</button></div></td></tr>`).join('');
-    return `<div class="notice">人员搜索（EP-16）：候选集 = <b>本项目组指定成员 − 自己</b>，必须携带 projectId；不得返回全平台 201 账号、不得跨组（隔离维度是项目组上下文，不是账号全局 groupIds 并集）。T-10 明确：EP-15 / EP-16 <b>在当前 projectId 上下文内返回可用于 toUserId 的 userId 明细</b>，这是 F-10/F-11/F-12/S-05 可执行的前提；<code>/api/groups</code> 对非 ADMIN 不下发全量成员列表，二者不矛盾。</div>
+    return `<div class="notice">人员搜索（EP-16）：候选集 = <b>本项目组指定成员 − 自己</b>，必须携带 projectId；不得返回全平台 107 账号、不得跨组（隔离维度是项目组上下文，不是账号全局 groupIds 并集）。T-10 明确：EP-15 / EP-16 <b>在当前 projectId 上下文内返回可用于 toUserId 的 userId 明细</b>，这是 F-10/F-11/F-12/S-05 可执行的前提；<code>/api/groups</code> 对非 ADMIN 不下发全量成员列表，二者不矛盾。</div>
       <div class="card"><div class="card-head"><h3>同组指定成员检索</h3><span class="hint">当前项目组：${esc(pid || '未选择')}</span></div>
         <div class="toolbar"><input id="v2-people-q" placeholder="姓名 / 角色" value="${esc(state.dm.q || '')}">
           <button class="btn sm soft" data-action="v2-people-search">搜索</button>
@@ -1847,7 +1861,7 @@
     const pid = v2EnsureProject();
     let caps;
     try { caps = detectCaps(); } catch (_) { caps = {}; }
-    return `<div class="notice">在线客服浮窗（EP-06~11 / EP-28~33）：<b>六角色能力完全一致，不按角色裁剪</b>。① 文字输入 ② 语音转文字输入（Web Speech API，lang='zh-CN'，不支持即手动输入降级）③ 照片上传（类型 / 大小校验）④ 文件下载（带 token）⑤ 项目组人员搜索（EP-16，必带 projectId）⑥ 召唤（EP-26）⑦ 闪烁 + 铃声通知（EP-24，5s 短轮询）。</div>
+    return `<div class="notice">在线客服浮窗（EP-06~11 / EP-28~33）：<b>各角色能力完全一致，不按角色裁剪</b>。① 文字输入 ② 语音转文字输入（Web Speech API，lang='zh-CN'，不支持即手动输入降级）③ 照片上传（类型 / 大小校验）④ 文件下载（带 token）⑤ 项目组人员搜索（EP-16，必带 projectId）⑥ 召唤（EP-26）⑦ 闪烁 + 铃声通知（EP-24，5s 短轮询）。</div>
       <div class="notice warn">规则式应答（EP-28/29），<b>未调用大模型 · 非智能体</b>；界面与文档均不 pretend 为智能客服。</div>
       <div class="split">
         <div class="card"><div class="card-head"><h3>七项能力自检</h3><span class="hint">能力守卫 + try/catch + 降级</span></div>
@@ -1944,7 +1958,7 @@
     const c2Reason = gate.c2 ? '' : (GUARD_TEXT.C2 + '（按钮已禁用）');
     const startDisabled = (!gate.c2 || !v2IsAdmin()) ? ' disabled' : '';
     const startReason = !gate.c2 ? c2Reason : (!v2IsAdmin() ? '仅管理员可推进项目状态 DRAFT→ACTIVE（A-07 / 既有契约）' : '');
-    return `<div class="notice">业务流程（需求第 13 条 / D-04）：<b>10 主步 + 12 个可验收子状态</b>，顺序链不可跳步。组级主状态 <code>groups.groupStatus</code>（DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED）由 <b>EP-86 仅 ADMIN</b> 推进，是封存计时唯一来源；v1 <code>projects.status</code> 只作用于 2 条演示项目，不作 90 组扫描 / 计时源（N-02）。12 子状态不替代组级主状态。<b>N-01</b>：报价清单为定向流程单据，指定参与方可见完整 unitPrice / 金额，前端不置 null、不套用 81 格读矩阵；完整清单只留在 quotes 定向上下文，documents 归档仅脱敏摘要。<b>两条通道分开</b>：quotes / contracts / plans 按定向参与方判定，archives 仍按 81 格；<b>SUPPLIER / CONTRACTOR 仍不可读 <code>budget</code> 档案</b>，N-01 不放宽矩阵。S-05 报价清单走 EP-46 定向通道（C7），不落 v1 留言板、不提供群发 / 抄送 / 全组广播入口。</div>
+    return `<div class="notice">业务流程（需求第 13 条 / D-04）：<b>10 主步 + 12 个可验收子状态</b>，顺序链不可跳步。组级主状态 <code>groups.groupStatus</code>（DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED）由 <b>EP-86 仅 ADMIN</b> 推进，是封存计时唯一来源；v1 <code>projects.status</code> 只作用于 2 条演示项目，不作 30 组扫描 / 计时源（N-02）。12 子状态不替代组级主状态。<b>N-01</b>：报价清单为定向流程单据，指定参与方可见完整 unitPrice / 金额，前端不置 null、不套用 81 格读矩阵；完整清单只留在 quotes 定向上下文，documents 归档仅脱敏摘要。<b>两条通道分开</b>：quotes / contracts / plans 按定向参与方判定，archives 仍按 81 格；<b>SUPPLIER / CONTRACTOR 仍不可读 <code>budget</code> 档案</b>，N-01 不放宽矩阵。S-05 报价清单走 EP-46 定向通道（C7），不落 v1 留言板、不提供群发 / 抄送 / 全组广播入口。</div>
       <div class="card"><div class="card-head"><h3>10 主步（S-01 ~ S-10）</h3><span class="hint">EP-42 · 严格对齐纪要原文动作</span></div>
         <div class="v2-main-grid">${mainHtml}</div></div>
       <div class="card"><div class="card-head"><h3>12 子状态步骤条（WF_01 ~ WF_12）</h3><span class="hint">当前 ${esc(cur || '未开始')} · 进度 ${esc(view.percent || 0)}% · 第 ${order} 步</span></div>
@@ -2039,7 +2053,7 @@
       <div class="card"><div class="card-head"><h3>当日归档索引</h3><span class="hint">共 ${daily.total || 0} 条</span></div>
         ${dailyRows ? `<div class="table-wrap"><table><thead><tr><th>日期</th><th>项目组</th><th>文字数</th><th>照片数</th><th>创建时间</th></tr></thead><tbody>${dailyRows}</tbody></table></div>` : v2Empty('暂无归档记录')}</div>
       <div class="card"><div class="card-head"><h3>竣工三个月封存（EP-60~62 / EP-64）</h3><span class="hint">append-only · 不可逆清空</span></div>
-        <p class="muted">计时起点 = 组级 <code>groups.completedAt</code>（管理员经 <b>EP-86</b> 把该组 groupStatus 推进到 COMPLETED 时写入），<b>每组独立</b>、不读 <code>projects.status</code>、不因 legacyProjectId 复用而串组（N-02 / Q-17）。扫描主体是 90 个 v2 groups，不是 L0 冻结的 2 条 projects。满三个月后管理员<b>二次确认</b>触发：生成 append-only 封存包 → 写审计（失败即 422 且不清空）→ 按 projectId 隔离清空该组 v2 集合（<b>不触碰 L0 冻结集合与其它 89 组</b>）→ 写封存索引。封存包不可通过普通业务端点读取（404 / 410 SEALED）。EP-60 dry-run 返回 eligible / reason / groupStatus / projectStatus / completedAt / eligibleAt / wouldClear / estimatedBytes / notice。</p>
+        <p class="muted">计时起点 = 组级 <code>groups.completedAt</code>（管理员经 <b>EP-86</b> 把该组 groupStatus 推进到 COMPLETED 时写入），<b>每组独立</b>、不读 <code>projects.status</code>、不因 legacyProjectId 复用而串组（N-02 / Q-17）。扫描主体是 30 个 v2 groups，不是 L0 冻结的 2 条 projects。满三个月后管理员<b>二次确认</b>触发：生成 append-only 封存包 → 写审计（失败即 422 且不清空）→ 按 projectId 隔离清空该组 v2 集合（<b>不触碰 L0 冻结集合与其它 29 组</b>）→ 写封存索引。封存包不可通过普通业务端点读取（404 / 410 SEALED）。EP-60 dry-run 返回 eligible / reason / groupStatus / projectStatus / completedAt / eligibleAt / wouldClear / estimatedBytes / notice。</p>
         ${v2IsAdmin() ? `<div class="toolbar"><button class="btn sm soft" data-action="v2-seal-preview">封存预览（dry-run）</button>
           <button class="btn sm soft" data-action="v2-seal-scan">扫描可封存项目</button></div>
           <form data-form="v2-seal-run" class="v2-inline-form">
@@ -2114,7 +2128,7 @@
   }
   async function v2LoadRoles() {
     const d = await v2Get('/api/portal/roles', { items: [], total: 0 });
-    if (d.__error) { v2SetHtml('v2-roles-hint', '端点暂不可用，已展示前端内置六角色入口元数据（EP-05）。'); return; }
+    if (d.__error) { v2SetHtml('v2-roles-hint', '端点暂不可用，已展示前端内置角色入口元数据（EP-05）。'); return; }
     state.portal.roles = d;
     const rows = (d.items || []).map((r) => `<tr><td>${esc(r.key)}</td><td>${esc(r.label)}</td><td>${esc(r.entryRoute)}</td><td>${r.registerAllowed ? '是' : '否'}</td></tr>`).join('');
     v2SetHtml('v2-roles-hint', `<div class="table-wrap"><table><thead><tr><th>key</th><th>角色</th><th>entryRoute</th><th>registerAllowed</th></tr></thead><tbody>${rows}</tbody></table></div><div class="muted">共 ${esc(d.total || 6)} 个角色入口。</div>`);
@@ -2305,7 +2319,7 @@
       }
       case 'v2-admin-accounts': {
         const d = await v2Get('/api/admin/accounts?size=100', { items: [] });
-        v2ModalTable('201 账号池（EP-65）', d.items || [], ['code', 'username', 'name', 'role', 'source', 'status']); break;
+        v2ModalTable('107 账号池（EP-65）', d.items || [], ['code', 'username', 'name', 'role', 'source', 'status']); break;
       }
       case 'v2-admin-groups': {
         const d = await v2Get('/api/groups/stats', {});
@@ -2354,7 +2368,7 @@
         state.portal.search = d;
         const rows = (d.items || []).map((x) => `<tr><td>${esc(x.groupCode || '—')}</td><td>${esc(x.name || '—')}</td><td>${esc(x.statusLabel || '—')}</td><td>${esc(x.region || '—')}</td></tr>`).join('');
         v2SetHtml('v2-portal-search-result', `<div class="notice">${esc(d.notice || '仅返回脱敏摘要，明细请登录')} · 共 ${esc(d.total || 0)} 条${d.truncated ? '（结果已截断）' : ''}</div>
-          ${rows ? `<div class="table-wrap"><table><thead><tr><th>项目编号</th><th>项目名称</th><th>状态</th><th>区域</th></tr></thead><tbody>${rows}</tbody></table></div>` : v2Empty('无匹配项目（空 q 不会枚举 90 组）')}
+          ${rows ? `<div class="table-wrap"><table><thead><tr><th>项目编号</th><th>项目名称</th><th>状态</th><th>区域</th></tr></thead><tbody>${rows}</tbody></table></div>` : v2Empty('无匹配项目（空 q 不会枚举 30 组）')}
           <div class="toolbar"><a class="btn sm" href="#/login">前往登录查看明细</a></div>`);
         break;
       }
