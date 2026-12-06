@@ -23,6 +23,7 @@
 | 屏 19 材料合约 · 分级解锁 | **已接真实数据**（未签=锁定态+「合约生效后可见」，签署后解锁脱敏手机号） | `GET /api/flow/contracts?type=material_contract`、`GET /api/v2/contracts/{id}/readonly`、`POST /api/v2/contracts/{id}/unlock` |
 | 屏 20 竣工验收 · 质保起算 | **已接真实数据**（`status`/`statusLabel` 是后端按 `daysLeft` 重算的展示态；两种 409 文案分开；签署后回读组状态变「已竣工」；**不调** `archives?type=acceptance`（仅 ADMIN 可读，冻结裁决 D-03/Q-05），签署结果只取 POST 返回值） | `GET /api/warranty?projectId=`、`POST /api/v2/acceptance/sign`、`POST /api/files/upload` |
 | 屏 21 项目交流 · @项目管理员 | **已接真实数据**（群消息走 v1 留言板：PMA/AI 恒 403，组内账号只读且为 0 条；私信/呼叫全角色可用） | `GET/POST /api/messages`、`GET/POST /api/dm/messages`、`POST /api/calls` |
+| 屏 22 AI 智能体中心 | **已接真实数据（名册真、三个指标标「未建模」）**：4 个 KPI 只有「常驻智能体 10」有数据源；本周调用 / 自动反馈率 / 待确认建议直接取后端 `notModeled` 的三个词、值显示「未建模」（**不填 0、不填「—」、不编数字**）；席位 `groupsWithSeat 30` 与 `totalSeatSlots 60` 成对显示并解释「60 是席位槽不是智能体数」；`actions` 的 `items` 为空 → 只显示后端 `note`，**不画空表格**；**不放「确认建议」按钮**（`POST /{id}/confirm` 未实现，自然 404）；排序由后端给，前端不重排 | `GET /api/v2/agents[?projectId=]`、`GET /api/v2/agents/actions` |
 | 屏 23 设计工作台 | **已接真实数据** | `archives` + `GET /api/changes?projectId={旧项目id}` + `progress` |
 | 屏 24 监理验收工作台 | **已接真实数据** | `GET /api/progress?projectId={旧项目id}`、`archives?type=documents` |
 | 屏 25 材料供应工作台 | **已接真实数据**（只读清单；`unitPrice/amount` 为 null 时显示「—」**不是 0**，`totalAmount` 为 null 显示「无权查看」） | `GET /api/materials?projectId=` |
@@ -48,7 +49,9 @@
 | 屏 46 角色权限矩阵 | **已接真实数据** | `GET /api/v2/meta/permission-matrix` |
 | 屏 47 文档签署与只读权限 | **已接真实数据**（签署记录读 `signatures[]`，**不读**顶层 `signerName`；水印/截屏/冻结标「未建模」） | `GET /api/flow/contracts?type=material_contract\|labor_agreement`、`GET /api/v2/contracts/{id}/readonly` |
 | 屏 48 三色灯进度组件 | **纯前端组件展示**（无接口，示例值已标注） | — |
-| 屏 22 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
+
+**统计：48 屏中 47 屏已接真实数据**，仅屏 48（三色灯进度组件）为纯前端展示、无接口可接。
+下表按「接口已在本目录落地」逐屏列出；屏 02 / 05 / 06 / 08 / 32 在早期批次接入，未单列条目。
 
 ## 访问方式
 
@@ -99,6 +102,24 @@ http://127.0.0.1:4174/v2/index.html        ← 必须是这个地址
   **「本项目组未绑定旧工程账套」**，不写「暂无数据」。
 - PG-001 的 `eng_budget` 窗口在云端是 `CONFIRMED`：此时 estimate / iterations 都会 409 `WINDOW_LOCKED`，
   屏 30/31 显示「已确认，需业主发起重议才能再议」——这是设计意图，不是故障。
+
+---
+
+## 屏 22 的三条硬口径（最后一屏，本批新增）
+
+1. **没有数据源的指标就写「未建模」，不许填 0。** 骨架画的 4 个 KPI 只有「常驻智能体」有源
+   （`summary.total` = 10）。`audit` 里 AI 调用记录一条都没有，「自动反馈率」「待确认建议」连定义都不存在，
+   后端在 `notModeled` 里给了三个词（调用记录 / 自动反馈率 / 待确认建议）。屏上值一律是 **未建模**：
+   填 0 会被读成「这周真的一次都没调」，填「—」会被读成还在加载。用户该看到的是「功能还没做」。
+2. **席位两个数必须成对出现。** `groupsWithSeat`(30) = 有 AI 在任的组数，`totalSeatSlots`(60) = 编制容量
+   （组数 × 2 类席位）。单看 60 会被读成「60 个智能体」，而常驻智能体只有 10 个。屏上另用
+   「各 AI 服务组数合计」做自洽核对：合计 = 60 表示没有空席位槽，少了就是有空槽。
+3. **`actions` 空集、`confirm` 不存在，都是事实。** `GET /api/v2/agents/actions` 恒回 `items: []` + `note`，
+   屏上只贴 note，不画空表格、不拿 audit 的人工操作凑行；`POST /api/v2/agents/{id}/confirm` 后端没实现
+   （系统没有「建议」概念），所以屏上**没有**「确认建议」按钮 —— 摆一个点了 404 的按钮就是骗人。
+
+另：名册的 `groupCodes` 只由后端从 `designatedMembers` 反查，前端不得改用账号上的 `groupIds` 快照
+（那是种子落盘的轮转结果，席位增删后会漂移）；排序也是后端定（role → code），前端不重排。
 
 ---
 

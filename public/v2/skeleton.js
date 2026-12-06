@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -106,6 +106,7 @@ function enter(no, el) {
   else if (no === '19') enterS19(el);
   else if (no === '20') enterS20(el);
   else if (no === '21') enterMessages(el);
+  else if (no === '22') enterS22(el);
   else if (no === '23') enterDesign(el);
   else if (no === '24') enterSupervisor(el);
   else if (no === '25') enterS25(el);
@@ -12288,6 +12289,296 @@ async function signS20(el) {
       return;
     }
     showErr(errBox, errLine('签署失败', e));
+  }
+}
+
+// ============================================================
+// 屏 22 · AI 智能体中心（GET /api/v2/agents · GET /api/v2/agents/actions）
+// ------------------------------------------------------------
+// 本屏只做一件事：把「有依据的事实」和「没有依据的指标」分开摆。
+//   ① 名册 10 条、5+5 角色分布、每条的服务组数与组编号，全部取后端投影；
+//      后端已按 role → code 排好序，前端**不重排、不过滤**；
+//   ② summary 的 groupsWithSeat / totalSeatSlots **成对**显示并解释：
+//      60 是「席位槽」（组数 × 2 类席位），不是「60 个智能体」；
+//   ③ notModeled 三项原样显示为「未建模」——不填 0、不填「—」、不编数字。
+//      用户看到的必须是「功能还没做」，而不是「数据是 0」；
+//   ④ actions 的 items 为空是事实、不是故障：把后端 note 原样贴出来，
+//      不画空表格、不拿 audit 里的人工操作凑行；
+//   ⑤ 不画「确认建议」按钮：POST /{id}/confirm 后端没实现（没有「建议」概念），
+//      摆一个点了 404 的按钮就是骗人。
+// 权限：OWNER / PROJECT_ADMIN / ADMIN；其余角色 403 → 无权限分支卡（后端 message 原文透传）。
+// ============================================================
+const S22_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN'];   // 镜像后端 AGENT_ROSTER_ROLES，仅用于屏上说明
+/** seatType → 中文（后端一对一：aiBudgetIds = 材料预算席位，aiDocIds = 资料席位） */
+const S22_SEAT_LABELS = { aiBudgetIds: '材料预算席位', aiDocIds: '资料席位' };
+/** 账号状态 → 色标；文字仍取后端 statusLabel，不另建中英映射 */
+const S22_STATUS_TAG = { APPROVED: 'green', PENDING: 'amber', SUSPENDED: 'red', REJECTED: 'red' };
+/** 三个无源指标的统一文案：与后端 notModeled 的三个词一一对应，不另写措辞 */
+const S22_NOT_MODELED_TEXT = '未建模';
+
+const S22 = {
+  seq: 0, bound: false, meta: null, role: '', groups: [], code: '',
+  mode: 'loading', items: [], summary: null, notModeled: [], currentGroup: null,
+  actions: null, actionsNote: '', actionsErr: null,
+};
+
+function enterS22(el) {
+  if (!el) return;
+  if (!S22.bound) {
+    S22.bound = true;
+    const reload = $('#s22-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS22(el, S22.code); });
+  }
+  loadS22(el);
+}
+
+function s22Visible(el, perm, main) {
+  const p = $('#s22-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s22-main', el);
+  if (m) m.hidden = !main;
+}
+
+/** 名册一条：编号 + 名称 / 角色 · 席位类型 · 服务组数 / 服务组编号 / 状态标 */
+function s22RosterRow(it) {
+  const seat = S22_SEAT_LABELS[String(it.seatType || '')] || '席位类型未定义';
+  const codes = Array.isArray(it.groupCodes) ? it.groupCodes : [];
+  const st = String(it.status || '');
+  const tag = S22_STATUS_TAG[st] || 'line';
+  return '<div class="tl-item">'
+    + '<span class="grow">'
+    + '<span class="tn">' + esc(String(it.code || '—') + ' · ' + (it.name || '未命名智能体')) + '</span>'
+    + '<span class="ts">' + esc((it.roleLabel || it.role || '—') + ' · ' + seat
+      + ' · 服务 ' + (Number(it.groupCount) || 0) + ' 个组') + '</span>'
+    + '<span class="ts">' + (codes.length ? esc(codes.join(' · ')) : '未在任何组任职') + '</span>'
+    + '</span>'
+    + '<span class="tag ' + tag + '">' + esc(it.statusLabel || st || '—') + '</span>'
+    + '</div>';
+}
+
+/** 动作记录区：空集 → 只贴后端 note，不画空表格 */
+function renderS22Actions(el) {
+  const box = $('[data-ov-rows="s22-actions"]', el);
+  const head = $('[data-ov="s22-actions-head"]', el);
+  const setHead = function (t, cls) {
+    if (!head) return;
+    head.textContent = t;
+    head.className = 'tag ' + (cls || 'line');
+  };
+
+  if (S22.actionsErr) {
+    setHead('读取失败', 'red');
+    if (box) box.innerHTML = '<div class="ph-load">' + esc(errLine('动作记录读取失败', S22.actionsErr)) + '</div>';
+    return;
+  }
+  if (!Array.isArray(S22.actions)) {
+    setHead('加载中…', 'line');
+    if (box) box.innerHTML = '<div class="ph-load">加载中…</div>';
+    return;
+  }
+  if (!S22.actions.length) {
+    // 【不造假】空集就是空集：只显示后端 note，不画表头、不画「0 条」的空表格
+    setHead('未建模', 'line');
+    if (box) {
+      box.innerHTML = '<div class="ph-load">'
+        + esc(S22.actionsNote || 'AI 动作留痕尚未建模：系统当前不记录智能体的调用与产出') + '</div>';
+    }
+    return;
+  }
+  setHead(S22.actions.length + ' 条', 'green');
+  if (box) {
+    box.innerHTML = '<div class="tl-list">' + S22.actions.map(function (a) {
+      const t = String((a && (a.at || a.createdAt)) || '');
+      return '<div class="tl-item"><span class="grow">'
+        + '<span class="tn">' + esc((a && (a.action || a.kind)) || '未命名动作') + '</span>'
+        + '<span class="ts">' + esc((a && (a.agentName || a.agentCode)) || '—') + (t ? ' · ' + esc(fmtDT(t)) : '') + '</span>'
+        + '</span></div>';
+    }).join('') + '</div>';
+  }
+}
+
+function renderS22(el) {
+  if (S22.mode !== 'ok') return;
+  s22Visible(el, false, true);
+
+  const s = S22.summary || {};
+  const total = Number(s.total) || 0;
+  const list = S22.items;
+
+  // ---------- KPI：第 1 格真实，后 3 格显式「未建模」 ----------
+  setOv(el, 's22-k-total', String(total));
+  setOv(el, 's22-k-calls', S22_NOT_MODELED_TEXT);
+  setOv(el, 's22-k-feedback', S22_NOT_MODELED_TEXT);
+  setOv(el, 's22-k-suggest', S22_NOT_MODELED_TEXT);
+  // 措辞直接用后端 notModeled 的三个词，不自己另写一套
+  const nm = S22.notModeled.length ? S22.notModeled : ['调用记录', '自动反馈率', '待确认建议'];
+  setOv(el, 's22-nm-note', '系统当前不记录智能体调用与产出，这三个指标待后续建模（后端 notModeled：'
+    + nm.join(' / ') + '）。它们是「还没有数据源」，不是「数值为 0」。');
+
+  const allowed = S22_ROLES.indexOf(String(S22.role || '')) >= 0;
+  setOv(el, 's22-role', '当前角色 ' + metaRoleLabel(S22.meta, S22.role) + ' · '
+    + (allowed ? '可查看智能体名册' : '不在名册可见角色内')
+    + ' · 名册是全平台口径（' + total + ' 个 AI 账号），不随项目组变化');
+
+  // ---------- 名册：按角色分段，段序 = 后端 items 的先后（不重排） ----------
+  const roster = $('[data-ov-rows="s22-roster"]', el);
+  const order = [];
+  list.forEach(function (it) {
+    const r = String(it.role || '');
+    if (order.indexOf(r) < 0) order.push(r);
+  });
+  setOv(el, 's22-roster-head', list.length
+    ? total + ' 条 · ' + order.map(function (r) {
+      const rows = list.filter(function (x) { return String(x.role) === r; });
+      return (rows[0] || {}).roleLabel || r;
+    }).join(' / ')
+    : '0 条');
+  if (roster) {
+    if (!list.length) {
+      roster.innerHTML = '<div class="ph-load">名册为空：groupAccounts 里没有 AI_ 前缀的账号。</div>';
+    } else {
+      roster.innerHTML = '<div class="stack s10">' + order.map(function (r) {
+        const rows = list.filter(function (x) { return String(x.role) === r; });
+        const lb = (rows[0] || {}).roleLabel || r;
+        const seat = S22_SEAT_LABELS[String((rows[0] || {}).seatType || '')] || '—';
+        return '<div>'
+          + '<div class="sk-row"><span class="rk"><b>' + esc(lb) + '</b></span>'
+          + '<span class="rv">' + esc(rows.length + ' 个 · ' + seat) + '</span></div>'
+          + '<div class="tl-list">' + rows.map(s22RosterRow).join('') + '</div>'
+          + '</div>';
+      }).join('') + '</div>';
+    }
+  }
+
+  // ---------- 席位概览：两个数成对出现，并用「在任合计」自洽核对 ----------
+  const withSeat = Number(s.groupsWithSeat) || 0;
+  const slots = Number(s.totalSeatSlots) || 0;
+  const inService = list.reduce(function (a, it) { return a + (Number(it.groupCount) || 0); }, 0);
+  setOv(el, 's22-seat-head', withSeat + ' 组有席位 / ' + slots + ' 席位槽');
+  setOv(el, 's22-seat-groups', String(withSeat));
+  setOv(el, 's22-seat-slots', String(slots));
+  setOv(el, 's22-seat-note', withSeat + ' 个组都配了 AI 席位，编制容量 ' + slots + ' 个席位槽'
+    + '（= 项目组数 × 2 类席位）。' + slots + ' 是席位槽、不是智能体数：常驻智能体只有 ' + total + ' 个，'
+    + '每个 AI 同时在多个组任职，各 AI 服务组数合计 ' + inService + ' 个'
+    + (inService === slots
+      ? '，与编制容量相等 —— 当前没有空席位槽。'
+      : '，比编制容量少 ' + (slots - inService) + ' 个 —— 说明有空席位槽。'));
+
+  // ---------- 本组席位：只有传了 projectId 后端才回 currentGroup ----------
+  const cur = S22.currentGroup;
+  const card = $('#s22-current', el);
+  if (card) card.hidden = !cur;
+  const picker = $('#s22-group', el);
+  if (picker && !S22.groups.length) {
+    picker.innerHTML = '<option value="">（当前账号无可见项目组）</option>';
+    picker.disabled = true;
+  }
+  if (cur) {
+    const nameOf = function (id) {
+      const hit = list.filter(function (x) { return String(x.id) === String(id); })[0];
+      return hit ? (String(hit.code || '') + ' ' + (hit.name || '')).trim() : String(id);
+    };
+    const b = (Array.isArray(cur.aiBudgetIds) ? cur.aiBudgetIds : []).map(nameOf);
+    const d = (Array.isArray(cur.aiDocIds) ? cur.aiDocIds : []).map(nameOf);
+    setOv(el, 's22-cur-code', cur.groupCode || S22.code || '—');
+    setOv(el, 's22-cur-budget', b.length ? b.join(' / ') : '空缺（本组无 AI 预算员在任）');
+    setOv(el, 's22-cur-doc', d.length ? d.join(' / ') : '空缺（本组无 AI 资料员在任）');
+    setOv(el, 's22-cur-note', '席位归属由后端从 designatedMembers 反查，不读账号上的 groupIds 快照'
+      + '（那是种子落盘的轮转结果，席位增删后会漂移，反查才是「此刻谁在本组任职」）。');
+  }
+
+  renderS22Actions(el);
+  setOv(el, 's22-hint', cur
+    ? '名册与席位概览来自 GET /api/v2/agents（全平台口径）；本组席位按所选项目组传 projectId 取得。'
+    : '名册已正常读取（全平台口径）；「本组席位」需要项目组上下文，当前账号没有可见项目组，故不显示该卡。');
+}
+
+async function loadS22(el, keepCode) {
+  const seq = ++S22.seq;
+  S22.mode = 'loading';
+  S22.actionsErr = null;
+  s22Visible(el, false, true);
+  fillOv(el, ['s22-k-total', 's22-k-calls', 's22-k-feedback', 's22-k-suggest', 's22-nm-note', 's22-role',
+    's22-roster-head', 's22-seat-head', 's22-seat-groups', 's22-seat-slots', 's22-seat-note',
+    's22-cur-code', 's22-cur-budget', 's22-cur-doc', 's22-cur-note', 's22-actions-head', 's22-hint'], '加载中…');
+  const rb = $('[data-ov-rows="s22-roster"]', el);
+  if (rb) rb.innerHTML = '<div class="ph-load">加载中…</div>';
+  const ab = $('[data-ov-rows="s22-actions"]', el);
+  if (ab) ab.innerHTML = '<div class="ph-load">加载中…</div>';
+  showErr($('#s22-err', el), '');
+  const st0 = $('.status .st-right', el);
+  if (st0) st0.textContent = '加载中…';
+
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S22.seq) return;
+    S22.meta = meta;
+    S22.role = String(((meRes || {}).user || {}).role || '');
+    S22.groups = groups;
+
+    // 选组：只为「本组席位」传 projectId —— 名册本身是全平台口径，与项目组无关
+    let code = keepCode || S22.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(((groups[0] || {}).code) || '');
+    }
+    if (seq !== S22.seq) return;
+    S22.code = code || '';
+    if (groups.length) fillGroupPickerShort($('#s22-group', el), groups, S22.code, function (v) { loadS22(el, v); });
+
+    const roster = await api('/api/v2/agents', S22.code ? { query: { projectId: S22.code } } : undefined);
+    if (seq !== S22.seq) return;
+    S22.items = (roster && Array.isArray(roster.items)) ? roster.items : [];
+    S22.summary = (roster && roster.summary) || null;
+    S22.notModeled = (roster && Array.isArray(roster.notModeled)) ? roster.notModeled.slice() : [];
+    S22.currentGroup = (roster && roster.currentGroup) || null;
+    S22.actions = null;
+    S22.mode = 'ok';
+    renderS22(el);
+
+    const st1 = $('.status .st-right', el);
+    if (st1) st1.textContent = '实时 · ' + S22.items.length + ' 个智能体';
+
+    // 动作记录单独取：两个端点、两种数据现实，它失败不该把名册一起拖黑
+    try {
+      const act = await api('/api/v2/agents/actions');
+      if (seq !== S22.seq) return;
+      S22.actions = (act && Array.isArray(act.items)) ? act.items : [];
+      S22.actionsNote = String((act && act.note) || '');
+    } catch (e2) {
+      if (seq !== S22.seq) return;
+      if (e2 && e2.status === 401) return;
+      S22.actionsErr = e2;
+    }
+    renderS22Actions(el);
+  } catch (e) {
+    if (seq !== S22.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S22.mode = 'perm';
+      s22Visible(el, true, false);
+      // 占位回到「—」而不是留在「加载中…」：无权限是终态，不该看起来还在等数据。
+      // 也**不能**写成 0 —— 0 会被读成「有 0 个智能体」。
+      fillOv(el, ['s22-k-total', 's22-k-calls', 's22-k-feedback', 's22-k-suggest', 's22-nm-note', 's22-role',
+        's22-roster-head', 's22-seat-head', 's22-seat-groups', 's22-seat-slots', 's22-seat-note',
+        's22-cur-code', 's22-cur-budget', 's22-cur-doc', 's22-cur-note'], '—');
+      setOv(el, 's22-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（HTTP 403 · ' + (e.code || '') + '）。本屏仅业主 / 项目管理员 / 平台管理员可查看智能体名册；'
+        + '设计 / 施工 / 监理 / 供应商与 AI 账号一律 403。');
+      setOv(el, 's22-hint', '名册数据未读取：本屏不显示任何占位数字，避免把「看不到」误读成「没有」。');
+      const st2 = $('.status .st-right', el);
+      if (st2) st2.textContent = '无权限 · 403';
+      return;
+    }
+    S22.mode = 'fail';
+    s22Visible(el, false, false);
+    setOv(el, 's22-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s22-err', el), errLine('加载失败', e)
+      + (e && e.code === 'SCOPE_REQUIRED' ? '（projectId 上下文无效）' : ''));
+    const st3 = $('.status .st-right', el);
+    if (st3) st3.textContent = '加载失败';
   }
 }
 

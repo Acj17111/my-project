@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：46 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：47 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>46 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 18（施工计划）、屏 19（合约解锁）、屏 20（竣工验收）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 25（材料供应）、屏 26（现场施工）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 30（设计提资）、屏 31（四方商议）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 41（停组禁登）、屏 42（材料签收）、屏 43（施工日报）、屏 44（周进度看板）、屏 45（设计变更）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>1 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>47 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 18（施工计划）、屏 19（合约解锁）、屏 20（竣工验收）、屏 21（项目交流）、屏 22（AI 智能体）、屏 23（设计工作台）、屏 24（监理工作台）、屏 25（材料供应）、屏 26（现场施工）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 30（设计提资）、屏 31（四方商议）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 41（停组禁登）、屏 42（材料签收）、屏 43（施工日报）、屏 44（周进度看板）、屏 45（设计变更）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>1 屏</b>为纯组件展示（屏 48），斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -1737,46 +1737,89 @@
 </section>
 
 <!-- ============================================================
-     屏 22 · AI 智能体中心 · 角色：项目管理员 / 业主
-     TODO: 接 GET /api/v2/agents、GET /api/v2/agents/actions、POST /api/v2/agents/{id}/confirm（整体新建）
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 22
-     缺口：未覆盖：无 AI 角色、无 agentAction / agentOutput 集合、无大模型或规则编排，整个 AI 域 0→1
+     屏 22 · AI 智能体中心 · 角色：业主 / 项目管理员 / 平台管理员
+     接口：GET /api/v2/agents[?projectId=] · GET /api/v2/agents/actions
+     【本屏的红线是「诚实」—— 四条口径，别为了整齐改回去】
+      ① 骨架画的 4 个 KPI 只有「常驻智能体」有数据源（summary.total = 10）。
+         「本周调用 / 自动反馈率 / 待确认建议」在 audit 里一条 AI 调用记录都没有，
+         后端用 notModeled 给了这三个词。本屏值一律显示「未建模」：
+         不填 0（会被读成「这周真的一次都没调」）、不填「—」（会被读成还在加载）、不编数字。
+      ② 席位两个数必须成对出现：groupsWithSeat(30) = 有 AI 在任的组数，
+         totalSeatSlots(60) = 编制容量 = 组数 × 2 类席位（aiBudgetIds / aiDocIds）。
+         单看 60 会被读成「60 个智能体」，而常驻智能体只有 10 个。
+      ③ GET /api/v2/agents/actions 的 items 为空是事实、不是故障：
+         直接显示后端 note，不画空表格、不拿 audit 硬凑行来「让页面好看」。
+      ④ POST /api/v2/agents/{id}/confirm 后端没实现（系统没有「建议」这个概念），
+         所以本屏不放「确认建议」按钮 —— 摆一个点了 404 的按钮就是骗人。
      ============================================================ -->
-<section class="unit" id="s22" data-screen="22" data-api="GET /api/v2/agents、GET /api/v2/agents/actions、POST /api/v2/agents/{id}/confirm（整体新建）" hidden>
+<section class="unit" id="s22" data-screen="22" data-api="GET /api/v2/agents、GET /api/v2/agents/actions" hidden>
   <div class="unit-head"><span class="unit-no">22</span><span class="unit-title">AI 智能体中心</span><span class="unit-role">项目管理员 / 业主</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 智能体名册</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">AI 智能体中心</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c4">
-          <div class="cell"><span class="k">常驻智能体</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">本周调用</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">自动反馈率</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">待确认建议</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 无权限分支（403）：主内容一并隐藏，不摆半截名册 -->
+        <div class="card amber" id="s22-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法查看智能体名册</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s22-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">智能体</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">AI 预算员</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">AI 资料员</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s22-main" hidden>
+          <!-- KPI：只有第 1 格有数据源，后 3 格显式标「未建模」 -->
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">常驻智能体</span><span class="v" data-ov="s22-k-total">—</span></div>
+            <div class="cell"><span class="k">本周调用</span><span class="v" data-ov="s22-k-calls">未建模</span></div>
+            <div class="cell"><span class="k">自动反馈率</span><span class="v" data-ov="s22-k-feedback">未建模</span></div>
+            <div class="cell"><span class="k">待确认建议</span><span class="v" data-ov="s22-k-suggest">未建模</span></div>
+          </div>
+          <div class="note"><span class="grow" data-ov="s22-nm-note">系统当前不记录智能体调用与产出，这三个指标待后续建模。</span></div>
+          <div class="note"><span class="grow" data-ov="s22-role">—</span></div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">智能体名册</span><span class="rv" data-ov="s22-roster-head">—</span></div>
+            <div data-ov-rows="s22-roster"></div>
+            <div class="note"><span class="grow">排序由后端给（先按角色：AI 预算员在 AI 资料员之前，同角色内按编号升序），前端不重排、不过滤。条目只含名册字段；口令散列与盐由服务端剔除，本页不展示也无法展示。</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">AI 席位概览</span><span class="rv" data-ov="s22-seat-head">—</span></div>
+            <div class="sk-kpi c2">
+              <div class="cell"><span class="k">有 AI 在任的项目组</span><span class="v" data-ov="s22-seat-groups">—</span></div>
+              <div class="cell"><span class="k">编制席位槽</span><span class="v" data-ov="s22-seat-slots">—</span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s22-seat-note">—</span></div>
+          </div>
+
+          <div class="card" id="s22-current" hidden>
+            <div class="card-head"><span class="h4">本组席位</span><span class="rv" data-ov="s22-cur-code">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s22-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">材料预算席位</span><span class="rv" data-ov="s22-cur-budget">—</span></div>
+              <div class="sk-row"><span class="rk">资料席位</span><span class="rv" data-ov="s22-cur-doc">—</span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s22-cur-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">动作记录</span><span class="tag line" data-ov="s22-actions-head">—</span></div>
+            <div data-ov-rows="s22-actions"></div>
+            <div class="note"><span class="grow">本屏<b>不提供「确认建议」按钮</b>：后端没有「建议」这个概念，POST /api/v2/agents/{id}/confirm 未实现（请求会自然 404）。不摆一个点了没反应的按钮，也不用 audit 里的人工操作顶替 AI 动作。</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">智能体日志</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">输入 / 输出</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">人工确认态</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
+
+        <div class="sk-err" id="s22-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s22-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn ghost" data-stub="1">确认建议</button>
+          <button type="button" class="btn soft" id="s22-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
