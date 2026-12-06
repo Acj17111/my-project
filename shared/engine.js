@@ -450,6 +450,49 @@ function dateOnly(value) {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
 }
 
+/**
+ * 严格校验一个「用户本地今天」的 'YYYY-MM-DD'：格式对、且确实是个存在的日期。
+ *
+ * 【为什么必须严格】这个值会直接当「今天」参与红绿灯/剩余天数计算，
+ * 一旦放过 '2026-13-45' 或 '2026-02-31' 这类字符串，后续 daysBetween 会静默给出
+ * 莫名其妙的偏移，错得没有痕迹。所以宁可退回服务端日期，也不接受可疑输入。
+ */
+function strictDateOnly(value) {
+  if (typeof value !== 'string') return '';
+  const s = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const t = Date.parse(`${s}T00:00:00Z`);
+  if (!Number.isFinite(t)) return '';
+  // 回读必须与输入完全一致，挡掉 2026-02-31（会被 Date.parse 解析成 3 月 3 日）
+  return new Date(t).toISOString().slice(0, 10) === s ? s : '';
+}
+
+/**
+ * 请求口径的「今天」。
+ *
+ * 【为什么不直接用服务端时间】后端存 UTC，`dateOnly(this.now())` 取的是 **UTC 今天**：
+ *   · 服务器在东八区 → 00:00–08:00 之间会给出「昨天」，周排产/红绿灯/维保剩余天数全偏一天；
+ *   · 服务器在 UTC   → 东八区用户在 00:00–08:00 看到的是「昨天」，同样不是他以为的今天。
+ * 两种部署都偏，方向不同而已。真正正确的「今天」只有浏览器知道。
+ *
+ * 所以由前端把 `todayLocalDate()` 通过 `?today=` 带上来；缺失或非法时退回服务端日期
+ * （宁可差一天，也不要因为一个可疑参数把计算搞坏——见 strictDateOnly 的注释）。
+ *
+ * 【入参必须带 nowIso，不能在此处直接 new Date()】引擎的时钟是可注入的
+ * （new OpsEngine({ now: () => NOW })），测试靠它把「今天」钉死。若这里绕过 this.now()
+ * 直接读系统时间，测试时钟就失效了——断言会在「计划结束日前后几天」随机变红，
+ * 那种测试会养成「重跑一次就好」的坏习惯。所以退回分支一律用调用方给的时间。
+ *
+ * 【注意】本函数只回答「今天是哪天」。所有日期运算（addDays / addYears / mondayOf /
+ * daysBetween）仍按 UTC 纯日期算，**一行不改**——它们算的是「两个日期差几天」，
+ * 与「今天是哪天」是两件事，混在一起改会让每个日期整体前移一天。
+ */
+function requestToday(query, nowIso) {
+  const fromClient = strictDateOnly(query && query.today);
+  if (fromClient) return fromClient;
+  return dateOnly(nowIso) || dateOnly(new Date().toISOString());
+}
+
 /** 日期字符串 ± 天数（纯 UTC 计算，输出 'YYYY-MM-DD'） */
 function addDays(dateStr, days) {
   const t = Date.parse(`${dateStr}T00:00:00Z`);
@@ -809,9 +852,22 @@ export class OpsEngine {  /**
    * 本周窗口（周施工计划卡 / 屏 43·44 用）。
    * 周一为一周之首（工地排产口径），weeks 为跨度周数（1..12，防「查三年」把服务拖死）。
    * 日期全部按 UTC 的 'YYYY-MM-DD' 计算：容器时区不同不会让同一份数据算出不同的周界。
+   *
+   * today 由调用方决定：传 'YYYY-MM-DD' 时直接用它（前端已按本地时区算好），
+   * 否则退回按 nowIso 取。**窗口推演（mondayOf / addDays）始终按 UTC 纯日期算**，
+   * 只有「今天是哪天」这一步可能来自浏览器。
    */
   weekWindowOf(nowIso, weeks) {
-    const today = dateOnly(nowIso) || dateOnly(new Date().toISOString());
+    // 先判断是不是「纯日期」形态：是则严格校验（挡掉 2026-02-31 这类），
+    // 校验失败时**退回本引擎时钟**，不是退回系统时间——否则测试注入的 now 会失效。
+    let today = '';
+    if (typeof nowIso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(nowIso.trim())) {
+      today = strictDateOnly(nowIso);
+    } else {
+      today = dateOnly(nowIso);
+    }
+    if (!today) today = dateOnly(this.now()) || dateOnly(new Date().toISOString());
+
     const span = Math.min(12, Math.max(1, Math.trunc(Number(weeks)) || 1));
     const weekStart = mondayOf(today);
     return { today, weekStart, weekEnd: addDays(weekStart, span * 7 - 1), weeks: span };
@@ -1672,8 +1728,8 @@ export class OpsEngine {  /**
    * 无主记录（agentId 为 null，即本组 AI 预算席位空缺时的真实调用）计入 total 与
    * unattributed，但不摊到任何 agent 头上：宁可单列，也不虚指一个执行者。
    */
-  agentWeekCalls() {
-    const { weekStart } = this.weekWindowOf(this.now(), 1);
+  agentWeekCalls(today) {
+    const { weekStart } = this.weekWindowOf(today || this.now(), 1);
     const weekStartsAt = `${weekStart}T00:00:00.000Z`;
     const ws = Date.parse(weekStartsAt);
     const byAgent = {};
@@ -1722,7 +1778,7 @@ export class OpsEngine {  /**
    * 名册事实 + 本周真实调用次数 + 两条「未建模」声明；不掺任何推测出来的比率。
    */
   agentRosterView(ctx, query) {
-    const week = this.agentWeekCalls();
+    const week = this.agentWeekCalls(requestToday(query, this.now()));
     const seats = this.agentSeatSnapshot();
     const accounts = (Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [])
       .filter((a) => a && /^AI_/.test(String(a.role || '')));
@@ -2383,7 +2439,7 @@ export class OpsEngine {  /**
       if (a) return a;
 
       const legacyProjectId = this.legacyProjectIdOf(groupCode);
-      const win = this.weekWindowOf(this.now(), query.weeks);
+      const win = this.weekWindowOf(requestToday(query, this.now()), query.weeks);
       // 组未绑定旧项目（种子 PG-003 起）→ 返回空 cards，**不报错**：
       // 「这个组还没有施工进度」是正常业务态，不是 404/500。
       const rows = legacyProjectId ? this.progressRowsOf(groupCode) : [];
@@ -2456,7 +2512,7 @@ export class OpsEngine {  /**
       const a = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true });
       if (a) return a;
 
-      const today = dateOnly(this.now()) || dateOnly(new Date().toISOString());
+      const today = requestToday(query, this.now());
       const rows = this.progressRowsOf(groupCode);
       const byTrade = new Map();
       const summary = { total: rows.length, green: 0, amber: 0, red: 0, grey: 0 };
@@ -3672,7 +3728,7 @@ export class OpsEngine {  /**
     const roleName = (role) => ROLE_LABELS[role] || role;
     const isSuspended = (groupCode) => SuspendGuard.isGroupSuspended(this.d, groupCode);
     const suspendedFail = () => fail(403, 'GROUP_SUSPENDED', '项目组已停组，业务已冻结，请联系项目管理员');
-    const todayOf = () => dateOnly(this.now()) || dateOnly(new Date().toISOString());
+    const todayOf = () => requestToday(query, this.now());
     const refOf = (value) => {
       const s = String(value == null ? '' : value).trim();
       return s ? this.resolveProjectRef(s) : null;

@@ -11374,7 +11374,7 @@ async function loadS41(el, keepCode) {
     // 停组自检：读一次周卡，停组时后端 403 GROUP_SUSPENDED —— 用真实错误码解释「为什么点了没反应」
     S41.probe = '读请求未执行';
     try {
-      const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards');
+      const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards', { query: { today: todayLocalDate() } });
       const n = (wc && Array.isArray(wc.cards)) ? wc.cards.length : 0;
       S41.probe = 'HTTP 200 · 返回 ' + n + ' 张卡（组未冻结，未拦截）';
     } catch (pe) {
@@ -11627,7 +11627,7 @@ async function loadS43(el, keepCode) {
     S43.code = code;
     fillGroupPickerShort($('#s43-group', el), groups, code, function (v) { loadS43(el, v); });
 
-    const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards');
+    const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards', { query: { today: todayLocalDate() } });
     if (seq !== S43.seq) return;
     S43.cards = (wc && Array.isArray(wc.cards)) ? wc.cards : [];
     S43.summary = (wc && wc.summary) || null;
@@ -11914,12 +11914,12 @@ async function loadS44(el, keepCode) {
     fillGroupPickerShort($('#s44-group', el), groups, code, function (v) { loadS44(el, v); });
 
     // traffic-light 必须带 projectId：缺了后端 400 SCOPE_REQUIRED（本屏不给缺省分支）
-    const tl = await api('/api/v2/progress/traffic-light', { query: { projectId: code } });
+    const tl = await api('/api/v2/progress/traffic-light', { query: { projectId: code, today: todayLocalDate() } });
     if (seq !== S44.seq) return;
     S44.items = (tl && Array.isArray(tl.items)) ? tl.items : [];
     S44.summary = (tl && tl.summary) || null;
 
-    const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards')
+    const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards', { query: { today: todayLocalDate() } })
       .catch(function (e) { return { cards: [], error: e }; });
     const pr = await api('/api/progress', { query: { projectId: code } })
       .catch(function (e) { return { items: [], error: e }; });
@@ -12171,7 +12171,7 @@ async function loadS20(el, keepCode) {
     S20.code = code;
     fillGroupPickerShort($('#s20-group', el), groups, code, function (v) { loadS20(el, v); });
 
-    const w = await api('/api/warranty', { query: { projectId: code } });
+    const w = await api('/api/warranty', { query: { projectId: code, today: todayLocalDate() } });
     if (seq !== S20.seq) return;
     S20.items = (w && Array.isArray(w.items)) ? w.items : [];
     S20.summary = (w && w.summary) || null;
@@ -12659,7 +12659,7 @@ async function loadS22(el, keepCode) {
     S22.code = code || '';
     if (groups.length) fillGroupPickerShort($('#s22-group', el), groups, S22.code, function (v) { loadS22(el, v); });
 
-    const roster = await api('/api/v2/agents', S22.code ? { query: { projectId: S22.code } } : undefined);
+    const roster = await api('/api/v2/agents', { query: S22.code ? { projectId: S22.code, today: todayLocalDate() } : { today: todayLocalDate() } });
     if (seq !== S22.seq) return;
     S22.items = (roster && Array.isArray(roster.items)) ? roster.items : [];
     S22.summary = (roster && roster.summary) || null;
