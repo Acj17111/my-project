@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '11', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -93,6 +93,8 @@ function enter(no, el) {
   else if (no === '06') enterRegistrationReview(el);
   else if (no === '07') enterAccounts(el);
   else if (no === '08') enterGroupStart(el);
+  else if (no === '09') enterArchives(el);
+  else if (no === '10') enterWorkbench(el);
   else if (no === '11') enterMembers(el);
   else if (no === '16') enterOwnerBoard(el);
   else if (no === '17') enterArchive(el);
@@ -3005,6 +3007,965 @@ function renderAccounts(el, labels) {
       ? '当前 <b>0 个待审核账号</b>（' + total + ' 个：已通过 ' + (byStatus.APPROVED || 0) + '，其他状态 ' + (total - (byStatus.APPROVED || 0)) + '），无审核操作可执行；「四项核验」亦无结构化字段'
       : '当前 <b>' + pending + ' 个待审核账号</b>；「四项核验」无结构化字段，review 仅支持 v1 users';
   }
+}
+
+// ============================================================
+// 屏 09 · 归档查核与一键清理（ADMIN 视角）
+// ------------------------------------------------------------
+// 【不存在「一键清理」端点，也不需要】
+//   封存本身就是「打包 + 清理」的原子操作（shared/flow.js sealProject）：
+//     ① 写封存包并回读校验 → ② 写审计 ARCHIVE_SEAL（失败即 fail-closed 中止，不动原资料）
+//     → ③ clearProjectCollections → ④ 写 sealedPackages 索引 + 回写 groups.sealedAt
+//   所以本屏：打包核验 = POST /api/archive/seal/preview；一键清理 = POST /api/archive/seal
+//   （必须带 confirm:'SEAL'）。**绝不自己拼「先删数据再封存」**——那会绕开 fail-closed。
+//
+// 【12 类是错的】ARCHIVE_TYPES 实际 9 类，本屏按 /api/archives/types 下发的清单渲染。
+//
+// 【强二次确认】必须手动输入组号（如 PG-001）才解锁执行按钮；执行前先 preview 把
+//   「将清空哪些集合 / 多少条 / 多少字节」摆出来。不用「确定/取消」一点就过的弹窗。
+//
+// 【错误码分开】SEAL_NOT_ELIGIBLE（未满 3 个月等）/ SEAL_ALREADY_DONE /
+//   CONFIRM_REQUIRED / AUDIT_WRITE_FAILED(422，必须明说「原资料未被清空」)。
+// ============================================================
+const S09_COLLECTION_LABEL = {
+  archives: '档案', attachments: '附件', dailyArchives: '每日归档', directMessages: '定向私信',
+  quotes: '报价清单', contracts: '合同', plans: '计划 / 开工报告', flowSteps: '流程步骤',
+  notifications: '通知', calls: '召唤', serviceChats: '客服工单',
+};
+const S09_REASON_LABEL = {
+  ELIGIBLE: '具备封存资格',
+  NOT_YET_3_MONTHS: '未满 3 个月（竣工未满 3 个月）',
+  NO_COMPLETED_AT: '未记录组级竣工时间',
+  SEAL_ALREADY_DONE: '已封存，不能重复封存',
+};
+
+let s09Seq = 0;
+let s09Bound = false;
+let S09 = {
+  mode: 'loading', role: '', groups: [], code: '', types: [], archives: [],
+  preview: null, scanned: null, confirmOpen: false, busy: false, sealed: null,
+};
+
+function enterArchives(el) {
+  if (!el) return;
+  if (!s09Bound) {
+    s09Bound = true;
+    const scan = $('#s09-scan', el);
+    if (scan) scan.addEventListener('click', function () { runS09Scan(el); });
+    const verify = $('#s09-verify', el);
+    if (verify) verify.addEventListener('click', function () { verifyS09(el); });
+    const clean = $('#s09-clean', el);
+    if (clean) clean.addEventListener('click', function () { openS09Confirm(el); });
+    const sel = $('#s09-group', el);
+    if (sel) {
+      sel.addEventListener('change', function () {
+        S09.code = String(sel.value || '');
+        S09.confirmOpen = false;
+        closeS09Confirm(el);
+        loadS09Group(el);
+      });
+    }
+    // 强二次确认：输入必须**逐字符等于组号**才解锁执行按钮。
+    // 刻意不做「输入包含 / 忽略大小写」—— 组号是 PG-xxx，大小写固定。
+    const cf = $('#s09-confirm', el);
+    if (cf) {
+      cf.addEventListener('input', function () { syncS09Exec(el); });
+      cf.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); if (s09ConfirmMatches(el)) execS09(el); }
+      });
+    }
+    const cancel = $('#s09-cancel', el);
+    if (cancel) cancel.addEventListener('click', function () { closeS09Confirm(el); });
+    const exec = $('#s09-exec', el);
+    if (exec) exec.addEventListener('click', function () { execS09(el); });
+  }
+  loadS09(el);
+}
+
+function s09SetVisible(el, perm, main) {
+  const p = $('#s09-branch-perm', el);
+  const m = $('#s09-main', el);
+  if (p) p.hidden = !perm;
+  if (m) m.hidden = !main;
+  // 危险动作在无权限时整条隐藏（不是只置灰）。
+  // 必须按 id 取底部动作条：#s09-confirm-card 里还有一个 .actions，
+  // `$('.actions', el)` 命中的是那个（DOM 顺序在前），会把按钮留在屏幕上。
+  const actions = $('#s09-actions', el);
+  if (actions) actions.hidden = !!perm;
+}
+
+async function loadS09(el) {
+  const seq = ++s09Seq;
+  const errBox = $('#s09-err', el);
+  s09Loading(el);
+  try {
+    const meRes = await api('/api/auth/me');
+    if (seq !== s09Seq) return;
+    const user = (meRes && meRes.user) || {};
+    const role = String(user.role || '');
+    S09.role = role;
+
+    // 角色门禁：本屏是 ADMIN 视角（封存会清空整组业务资料），非管理员不渲染列表与动作
+    if (role !== 'ADMIN') {
+      S09.mode = 'perm';
+      S09.groups = [];
+      renderS09(el);
+      showErr(errBox, '');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S02_ROLE_LABEL[role] || role || '未识别角色');
+      return;
+    }
+
+    // 30 组默认分页只给 20 条 → 必须用 fetchAllPaged 拿全
+    const list = await fetchAllPaged('/api/groups');
+    if (seq !== s09Seq) return;
+    S09.groups = Array.isArray(list.items) ? list.items : [];
+    S09.mode = 'ok';
+    renderS09GroupPicker(el);
+
+    if (!S09.code || !S09.groups.some(function (g) { return g.code === S09.code; })) {
+      S09.code = pickS09Group(S09.groups);
+    }
+    const sel = $('#s09-group', el);
+    if (sel && S09.code) sel.value = S09.code;
+    renderS09(el);
+    showErr(errBox, '');
+    await loadS09Group(el);
+  } catch (e) {
+    if (seq !== s09Seq) return;
+    if (e && e.status === 401) return;
+    S09.mode = 'fail';
+    renderS09(el);
+    showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+// 默认目标组：优先「看起来已竣工」的组（COMPLETED / WARRANTY / CLOSED），
+// 因为封存作业的作业对象就是这些组；其余按组号升序。
+function pickS09Group(groups) {
+  const arr = (groups || []).slice();
+  if (!arr.length) return '';
+  const rank = function (g) {
+    const s = String(g.groupStatus || g.status || '');
+    if (g.sealedAt) return 9;                       // 已封存：只作参考，排最后
+    if (g.completedAt) return 0;
+    if (s === 'COMPLETED') return 1;
+    if (s === 'WARRANTY' || s === 'CLOSED') return 2;
+    return 5;
+  };
+  arr.sort(function (a, b) {
+    const d = rank(a) - rank(b);
+    if (d) return d;
+    return String(a.code).localeCompare(String(b.code));
+  });
+  return arr[0] ? String(arr[0].code) : '';
+}
+
+function renderS09GroupPicker(el) {
+  const sel = $('#s09-group', el);
+  if (!sel) return;
+  const cur = S09.code;
+  sel.innerHTML = S09.groups.map(function (g) {
+    const st = g.statusLabel || g.status || '';
+    const seal = g.sealedAt ? ' · 已封存' : '';
+    return '<option value="' + esc(g.code) + '">' + esc(g.code + ' · ' + (g.name || '') + ' · ' + st + seal) + '</option>';
+  }).join('');
+  if (cur) sel.value = cur;
+}
+
+async function loadS09Group(el) {
+  const seq = ++s09Seq;
+  const errBox = $('#s09-err', el);
+  const code = String(S09.code || '');
+  if (!code) {
+    S09.mode = 'empty';
+    renderS09(el);
+    sTxt(el, 's09-hint', '暂无可查核的项目组');
+    return;
+  }
+  s09GroupLoading(el);
+  try {
+    // 三路并发：类型清单（固定 9 类） / 该组档案 / 封存 dry-run 预览
+    const res = await Promise.all([
+      api('/api/archives/types').catch(function () { return null; }),
+      fetchAllPaged('/api/archives', { projectId: code }).catch(function (e) {
+        // 已封存的组：普通业务端点一律 410 SEALED，档案列表为空是预期行为（不是错误）
+        if (e && (e.status === 410 || e.code === 'SEALED')) return { items: [], total: 0, sealed: true };
+        throw e;
+      }),
+      api('/api/archive/seal/preview', { method: 'POST', body: { projectId: code } }),
+    ]);
+    if (seq !== s09Seq) return;
+
+    const typesRes = res[0] || {};
+    S09.types = Array.isArray(typesRes.items) ? typesRes.items : [];
+    S09.archives = Array.isArray(res[1] && res[1].items) ? res[1].items : [];
+    S09.archivesTotal = Number(res[1] && res[1].total) || S09.archives.length;
+    S09.archivesSealed = !!(res[1] && res[1].sealed);
+    S09.preview = res[2] || null;
+    S09.mode = 'ok';
+    renderS09(el);
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== s09Seq) return;
+    if (e && e.status === 401) return;
+    S09.mode = 'fail';
+    renderS09(el);
+    showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+function s09Loading(el) {
+  S09.mode = 'loading';
+  s09SetVisible(el, false, true);
+  sTxt(el, 's09-perm-text', '正在校验角色…', true);
+  ['s09-g-status', 's09-g-completed', 's09-g-eligible-at', 's09-g-eligible',
+    's09-k-types', 's09-k-items', 's09-k-bytes', 's09-type-head', 's09-clear-head'].forEach(function (k) {
+    paint(el, k, '加载中…', true);
+  });
+  const t = $('[data-ov-rows="s09-types"]', el);
+  if (t) t.innerHTML = emptyRow('加载中…');
+  const c = $('[data-ov-rows="s09-clear"]', el);
+  if (c) c.innerHTML = emptyRow('加载中…');
+  sTxt(el, 's09-hint', '正在读取归档口径与封存资格…', true);
+  closeS09Confirm(el);
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s09-err', el), '');
+}
+
+function s09GroupLoading(el) {
+  ['s09-g-status', 's09-g-completed', 's09-g-eligible-at', 's09-g-eligible',
+    's09-k-types', 's09-k-items', 's09-k-bytes', 's09-type-head', 's09-clear-head'].forEach(function (k) {
+    paint(el, k, '加载中…', true);
+  });
+  const t = $('[data-ov-rows="s09-types"]', el);
+  if (t) t.innerHTML = emptyRow('加载中…');
+  const c = $('[data-ov-rows="s09-clear"]', el);
+  if (c) c.innerHTML = emptyRow('加载中…');
+  showErr($('#s09-err', el), '');
+}
+
+function s09FmtBytes(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) return '—';
+  if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+
+function s09ClearSummary(wouldClear) {
+  const rows = [];
+  const wc = wouldClear || {};
+  Object.keys(wc).forEach(function (k) {
+    const n = Number(wc[k]) || 0;
+    if (n > 0) rows.push({ key: k, label: S09_COLLECTION_LABEL[k] || k, n: n });
+  });
+  rows.sort(function (a, b) { return b.n - a.n; });
+  const total = Object.keys(wc).reduce(function (s, k) { return s + (Number(wc[k]) || 0); }, 0);
+  return { rows: rows, total: total };
+}
+
+function renderS09(el) {
+  const mode = S09.mode;
+  const roleLabel = S02_ROLE_LABEL[S09.role] || S09.role || '未识别角色';
+
+  if (mode === 'perm') {
+    s09SetVisible(el, true, false);
+    // 非管理员进来时把上一位管理员留下的组列表 / 预览行清掉：
+    // 隐藏只是体验层，DOM 里不该继续留着 30 个组号和上一组的清理明细。
+    const sel = $('#s09-group', el);
+    if (sel) sel.innerHTML = '';
+    const t = $('[data-ov-rows="s09-types"]', el);
+    if (t) t.innerHTML = '';
+    const c = $('[data-ov-rows="s09-clear"]', el);
+    if (c) c.innerHTML = '';
+    const sc = $('#s09-scan-card', el);
+    if (sc) sc.hidden = true;
+    // 结果卡里是上一个管理员刚封存出来的包号 / 审计号，非管理员不该在 DOM 里读到
+    const res = $('#s09-result', el);
+    if (res) res.hidden = true;
+    ['s09-r-id', 's09-r-bytes', 's09-r-items', 's09-r-cleared', 's09-r-audit', 's09-r-note'].forEach(function (k) {
+      sTxt(el, k, '—');
+    });
+    const rtag = $('[data-ov="s09-r-tag"]', el);
+    if (rtag) rtag.textContent = '—';
+    closeS09Confirm(el);
+    sTxt(el, 's09-perm-text',
+      '本屏仅平台系统管理员可用。当前登录角色：' + roleLabel + '（' + (S09.role || '—') + '）。'
+      + '封存会清空整个项目组的业务资料且不可恢复，只对平台系统管理员开放。');
+    sTxt(el, 's09-hint', '角色不符：非平台系统管理员无法执行归档封存，本屏不渲染列表与动作。');
+    return;
+  }
+  if (mode !== 'ok') {
+    s09SetVisible(el, false, true);
+    if (mode === 'fail') {
+      ['s09-k-types', 's09-k-items', 's09-k-bytes'].forEach(function (k) { paint(el, k, '失败'); });
+      const t = $('[data-ov-rows="s09-types"]', el);
+      if (t) t.innerHTML = failRows('归档类型加载失败');
+      const c = $('[data-ov-rows="s09-clear"]', el);
+      if (c) c.innerHTML = failRows('清理预览加载失败');
+      sTxt(el, 's09-hint', '加载失败：请点「打包核验」重试，或确认本地服务在运行');
+    } else if (mode === 'empty') {
+      sTxt(el, 's09-hint', '暂无可查核的项目组');
+    }
+    return;
+  }
+
+  s09SetVisible(el, false, true);
+
+  const code = S09.code || '—';
+  const pv = S09.preview || {};
+  const reason = String(pv.reason || '');
+  const eligible = pv.eligible === true;
+
+  // ---- 目标组与封存资格 ----
+  sTxt(el, 's09-g-status', (pv.groupStatus || '—') + (pv.projectStatus ? ' · 项目 ' + pv.projectStatus : ''));
+  sTxt(el, 's09-g-completed', pv.completedAt ? fmtDate(pv.completedAt) : '未记录');
+  sTxt(el, 's09-g-eligible-at', pv.eligibleAt ? fmtDate(pv.eligibleAt) : '—');
+  const elBox = $('[data-ov="s09-g-eligible"]', el);
+  if (elBox) {
+    const cls = eligible ? 'green' : (reason === 'SEAL_ALREADY_DONE' ? 'line' : 'amber');
+    elBox.innerHTML = '<span class="tag ' + cls + '">' + esc(S09_REASON_LABEL[reason] || reason || '未知') + '</span>';
+  }
+
+  // ---- KPI：完整性 / 档案条数 / 预计清理体积 ----
+  const typeCount = {};
+  S09.archives.forEach(function (a) { if (a && a.type) typeCount[a.type] = (typeCount[a.type] || 0) + 1; });
+  const allTypes = S09.types.length ? S09.types : [];
+  const have = allTypes.filter(function (t) { return typeCount[t.type] > 0; }).length;
+  paint(el, 's09-k-types', (allTypes.length ? have + ' / ' + allTypes.length : String(have)) + ' 类');
+  paint(el, 's09-k-items', (Number(S09.archivesTotal) || 0) + ' 条');
+  paint(el, 's09-k-bytes', s09FmtBytes(pv.estimatedBytes));
+
+  // ---- 9 类归档包清单（真实 9 类，不凑 12）----
+  const typeHead = $('[data-ov="s09-type-head"]', el);
+  if (typeHead) {
+    typeHead.innerHTML = '<span class="tag ' + (allTypes.length && have === allTypes.length ? 'green' : 'line') + '">'
+      + have + ' / ' + (allTypes.length || 9) + ' 类齐备</span>';
+  }
+  const typeRows = $('[data-ov-rows="s09-types"]', el);
+  if (typeRows) {
+    if (!allTypes.length) {
+      typeRows.innerHTML = emptyRow('类型清单未取到（GET /api/archives/types）');
+    } else {
+      typeRows.innerHTML = allTypes.map(function (t) {
+        const n = typeCount[t.type] || 0;
+        return '<div class="sk-check"><span class="box' + (n ? ' on' : '') + '">' + (n ? '✓' : '') + '</span>'
+          + '<span class="nm">' + esc(t.label || t.type) + '</span>'
+          + '<span class="rv">' + (n
+            ? '<span class="tag green">' + n + ' 条</span>'
+            : '<span class="tag line">缺</span>') + '</span></div>';
+      }).join('');
+    }
+  }
+
+  // ---- 清理预览（dry-run）----
+  const sum = s09ClearSummary(pv.wouldClear);
+  const clearHead = $('[data-ov="s09-clear-head"]', el);
+  if (clearHead) {
+    clearHead.innerHTML = '<span class="tag ' + (sum.total ? 'amber' : 'line') + '">'
+      + sum.total + ' 条 · ' + s09FmtBytes(pv.estimatedBytes) + '</span>';
+  }
+  const clearRows = $('[data-ov-rows="s09-clear"]', el);
+  if (clearRows) {
+    clearRows.innerHTML = sum.rows.length
+      ? sum.rows.map(function (r) {
+        return '<div class="sk-row"><span class="rk">' + esc(r.label) + '</span>'
+          + '<span class="rv">' + r.n + ' 条</span></div>';
+      }).join('')
+      : emptyRow('该组已无业务记录（可能已封存）');
+  }
+
+  if (S09.archivesSealed) {
+    sTxt(el, 's09-hint', '该组已封存：原资料普通端点已不可读（410 SEALED），封存包只经归档索引与审计可查。');
+  } else {
+    sTxt(el, 's09-hint',
+      '当前 ' + code + '：' + (S09_REASON_LABEL[reason] || reason || '资格未知')
+      + '；封存将清空上面列出的 ' + sum.total + ' 条记录。执行前会再取一次 preview。');
+  }
+
+  // 扫描结果卡
+  renderS09Scan(el);
+}
+
+function renderS09Scan(el) {
+  const card = $('#s09-scan-card', el);
+  const sc = S09.scanned;
+  if (!card) return;
+  if (!sc) { card.hidden = true; return; }
+  card.hidden = false;
+  const head = $('[data-ov="s09-scan-head"]', el);
+  if (head) {
+    head.innerHTML = '<span class="tag ' + (sc.candidates.length ? 'green' : 'line') + '">候选 '
+      + sc.candidates.length + ' / 扫描 ' + sc.scanned + ' 组</span>';
+  }
+  const rows = $('[data-ov-rows="s09-scan"]', el);
+  if (!rows) return;
+  const out = [];
+  sc.candidates.slice(0, 5).forEach(function (c) {
+    out.push('<div class="sk-row"><span class="rk">' + esc(c) + '</span><span class="rv"><span class="tag green">可封存</span></span></div>');
+  });
+  if (!sc.candidates.length) {
+    out.push('<div class="sk-row"><span class="rk">无具备封存条件的组</span><span class="rv">—</span></div>');
+  }
+  if (sc.sealed.length) {
+    out.push('<div class="sk-row"><span class="rk">已封存</span><span class="rv">' + sc.sealed.length + ' 组</span></div>');
+  }
+  if (sc.skipped.length) {
+    const byReason = {};
+    sc.skipped.forEach(function (s) { byReason[s.reason] = (byReason[s.reason] || 0) + 1; });
+    Object.keys(byReason).forEach(function (r) {
+      out.push('<div class="sk-row"><span class="rk">跳过 · ' + esc(r) + '</span><span class="rv">' + byReason[r] + ' 组</span></div>');
+    });
+  }
+  rows.innerHTML = out.join('');
+}
+
+function s09ConfirmMatches(el) {
+  const inp = $('#s09-confirm', el);
+  return !!inp && String(inp.value || '').trim() === String(S09.code || '');
+}
+
+function syncS09Exec(el) {
+  const btn = $('#s09-exec', el);
+  if (!btn) return;
+  const okv = s09ConfirmMatches(el);
+  btn.disabled = !okv;
+  btn.className = 'btn' + (okv ? '' : ' disabled');
+}
+
+function closeS09Confirm(el) {
+  S09.confirmOpen = false;
+  const card = $('#s09-confirm-card', el);
+  if (card) card.hidden = true;
+  const inp = $('#s09-confirm', el);
+  if (inp) inp.value = '';
+  const btn = $('#s09-exec', el);
+  if (btn) { btn.disabled = true; btn.className = 'btn disabled'; btn.textContent = '执行封存并清理'; }
+  const banner = $('#s09-cf-banner', el);
+  if (banner) banner.hidden = true;
+  sTxt(el, 's09-cf-tip', '请输入上方项目组编号本身（区分大小写）才可点执行；这是一次性写操作，无「确定/取消」快捷确认。');
+}
+
+// 打包核验 = preview（只读）。把「会清哪些集合 / 多少条 / 多少字节 / 是否 eligible」摆给用户看。
+async function verifyS09(el) {
+  const errBox = $('#s09-err', el);
+  const code = String(S09.code || '');
+  if (!code) { showErr(errBox, '请先选择目标项目组'); return; }
+  const btn = $('#s09-verify', el);
+  if (btn) { btn.disabled = true; btn.textContent = '核验中…'; }
+  try {
+    const pv = await api('/api/archive/seal/preview', { method: 'POST', body: { projectId: code } });
+    S09.preview = pv || null;
+    renderS09(el);
+    showErr(errBox, '');
+    const sum = s09ClearSummary(pv && pv.wouldClear);
+    toast(pv && pv.eligible
+      ? '核验完成：' + code + ' 具备封存资格 · 将清空 ' + sum.total + ' 条 / ' + s09FmtBytes(pv.estimatedBytes)
+      : '核验完成：' + code + ' 不具备封存资格（' + (S09_REASON_LABEL[pv && pv.reason] || (pv && pv.reason) || '未知') + '）');
+  } catch (e) {
+    if (e && e.status === 401) return;
+    showErr(errBox, '打包核验失败：' + (e && e.message ? e.message : errText(e)));
+    toast('打包核验失败');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '打包核验'; }
+  }
+}
+
+// 一键清理 = 打开强二次确认（先取一次最新 preview，再要求手打组号）
+async function openS09Confirm(el) {
+  const errBox = $('#s09-err', el);
+  const code = String(S09.code || '');
+  if (!code) { showErr(errBox, '请先选择目标项目组'); return; }
+  if (S09.busy) return;
+  const btn = $('#s09-clean', el);
+  if (btn) { btn.disabled = true; btn.textContent = '取预览中…'; }
+  try {
+    const pv = await api('/api/archive/seal/preview', { method: 'POST', body: { projectId: code } });
+    S09.preview = pv || null;
+    const reason = String((pv && pv.reason) || '');
+    // 资格不足就直接说明原因，不进入确认面板（避免「点了才报错」的假流程）
+    if (!pv || pv.eligible !== true) {
+      const txt = reason === 'NOT_YET_3_MONTHS'
+        ? '该项目组未满 3 个月，不能封存：竣工 ' + fmtDate(pv && pv.completedAt)
+          + '，可封存日 ' + fmtDate(pv && pv.eligibleAt) + '。'
+        : reason === 'SEAL_ALREADY_DONE'
+          ? '该项目组已封存，不能重复执行（一个组只允许一个封存包）。'
+          : reason === 'NO_COMPLETED_AT'
+            ? '该项目组未记录组级竣工时间（groups.completedAt 为空），不满足封存资格。'
+            : '该项目组不满足封存资格：' + (S09_REASON_LABEL[reason] || reason || '未知原因');
+      showErr(errBox, txt);
+      renderS09(el);           // 先把最新 preview 反映到卡片
+      sTxt(el, 's09-hint', txt);
+      toast('不具备封存资格，已说明原因');
+      return;
+    }
+
+    const sum = s09ClearSummary(pv.wouldClear);
+    const g = S09.groups.find(function (x) { return x.code === code; }) || {};
+    S09.confirmOpen = true;
+    const card = $('#s09-confirm-card', el);
+    if (card) card.hidden = false;
+    sTxt(el, 's09-cf-group', code + (g.statusLabel ? '（' + g.statusLabel + '）' : ''));
+    sTxt(el, 's09-cf-sum', sum.total + ' 条 · ' + sum.rows.map(function (r) { return r.label + ' ' + r.n; }).join('、'));
+    sTxt(el, 's09-cf-bytes', s09FmtBytes(pv.estimatedBytes));
+    const inp = $('#s09-confirm', el);
+    if (inp) { inp.value = ''; inp.focus(); }
+    syncS09Exec(el);
+    showErr(errBox, '');
+    // 结果卡收起（避免上一次成功的绿卡与本次确认混淆）
+    const res = $('#s09-result', el);
+    if (res) res.hidden = true;
+    if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
+    toast('已取最新预览：请手动输入 ' + code + ' 解锁执行');
+  } catch (e) {
+    if (e && e.status === 401) return;
+    showErr(errBox, '取预览失败：' + (e && e.message ? e.message : errText(e)));
+    toast('取预览失败');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '一键清理'; }
+  }
+}
+
+function s09SealErrText(e) {
+  const code = e && e.code;
+  if (code === 'SEAL_NOT_ELIGIBLE') {
+    const r = e.message || '';
+    if (/NOT_YET_3_MONTHS/.test(r)) return '不具备封存资格：竣工未满 3 个月（需满 3 个月才能封存）。原资料未被清空。';
+    if (/NO_COMPLETED_AT/.test(r)) return '不具备封存资格：该项目组未记录组级竣工时间（groups.completedAt 为空）。原资料未被清空。';
+    return '不具备封存资格：' + r + '。原资料未被清空。';
+  }
+  if (code === 'SEAL_ALREADY_DONE') return '该项目组已封存，不能重复封存（一个组只允许一个封存包）。';
+  if (code === 'CONFIRM_REQUIRED') return '请求缺 confirm=SEAL 二次确认（前端漏传，本屏正常路径不会出现）。';
+  // fail-closed：审计写失败时封存中止、**清空不执行**，必须明确告知，否则用户以为数据没了
+  if (code === 'AUDIT_WRITE_FAILED') return '审计写入失败（fail-closed）：封存已中止，原资料未被清空。请检查审计开关后重试。';
+  if (code === 'SEAL_WRITE_FAILED') return '封存包写入/回读校验失败：封存中止，原资料未被清空。';
+  if (code === 'ADMIN_ONLY' || code === 'PERMISSION_DENIED') return '仅平台系统管理员可执行封存。';
+  return (e && e.message) || '封存失败，请稍后重试';
+}
+
+async function execS09(el) {
+  if (S09.busy) return;
+  if (!s09ConfirmMatches(el)) {
+    showErr($('#s09-err', el), '组号不一致：请逐字符输入 ' + S09.code + ' 才能执行。');
+    return;
+  }
+  const code = String(S09.code || '');
+  const btn = $('#s09-exec', el);
+  let done = false;
+  S09.busy = true;
+  if (btn) { btn.disabled = true; btn.textContent = '执行中…'; }
+  try {
+    const r = await api('/api/archive/seal', { method: 'POST', body: { projectId: code, confirm: 'SEAL' } });
+    S09.sealed = r || {};
+    done = true;
+    closeS09Confirm(el);
+    renderS09Result(el, r || {});
+    showErr($('#s09-err', el), '');
+    toast('封存完成：' + code + ' 已打包并清理');
+    // 下拉里的组标记也要跟上，否则封存完仍有用户看到「未封存」而重复尝试
+    const gg = S09.groups.find(function (x) { return x.code === code; });
+    if (gg) gg.sealedAt = (S09.sealed.seal && S09.sealed.seal.sealedAt) || new Date().toISOString();
+    renderS09GroupPicker(el);
+    const sel = $('#s09-group', el);
+    if (sel) sel.value = code;
+    // 封存后重新取一次该组状态（archives 现在 410、preview 变 SEAL_ALREADY_DONE）
+    await loadS09Group(el);
+  } catch (e) {
+    if (e && e.status === 401) return;
+    const txt = s09SealErrText(e);
+    showErr($('#s09-err', el), txt);
+    // 文案同时落到提示行，避免用户只看到一闪而过的错误条
+    sTxt(el, 's09-hint', txt);
+    const banner = $('#s09-cf-banner', el);
+    if (banner && e && (e.code === 'AUDIT_WRITE_FAILED' || e.code === 'SEAL_WRITE_FAILED')) {
+      banner.hidden = false;
+      sTxt(el, 's09-cf-banner-title', e.code === 'AUDIT_WRITE_FAILED'
+        ? '审计写入失败 → 封存已中止，原资料未被清空'
+        : '封存包写入失败 → 封存已中止，原资料未被清空');
+      sTxt(el, 's09-cf-banner-sub', '这是 fail-closed 保护：审计/落包任一步失败都不会执行清空。修正后可重试。');
+      sTxt(el, 's09-cf-tip', '原资料未被清空，可重复提交；请先排查审计开关或磁盘写入。');
+    }
+    if (btn) { btn.disabled = false; btn.className = 'btn'; }
+    toast('封存失败：' + (e && e.code ? e.code : '错误'));
+  } finally {
+    S09.busy = false;
+    // 按钮文案只在 finally 里定一次：成功走 close（已重置），失败给「重试执行」，
+    // 否则 catch 里写的文案会被 finally 覆盖成「执行封存并清理」，用户看不出该重试。
+    if (btn && !done && !btn.disabled) btn.textContent = '重试执行';
+  }
+}
+
+function renderS09Result(el, r) {
+  const card = $('#s09-result', el);
+  if (!card) return;
+  const seal = r.seal || {};
+  const cleared = r.cleared || {};
+  card.hidden = false;
+  const tag = $('[data-ov="s09-r-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="tag green">' + esc(seal.projectId || '') + '</span>';
+  sTxt(el, 's09-r-id', seal.id || '—');
+  sTxt(el, 's09-r-bytes', s09FmtBytes(seal.packageBytes));
+  sTxt(el, 's09-r-items', (seal.itemCount === undefined ? '—' : seal.itemCount + ' 条'));
+  const clearedRows = s09ClearSummary(cleared).rows;
+  sTxt(el, 's09-r-cleared', clearedRows.length
+    ? clearedRows.map(function (x) { return x.label + ' ' + x.n; }).join('、')
+    : '无（该组已无业务记录）');
+  sTxt(el, 's09-r-audit', r.auditId || '—');
+  sTxt(el, 's09-r-note',
+    (r.notice || '封存包 append-only；普通业务端点已不可读取原资料。')
+    + (r.backup ? ' 备份适配层：' + (r.backup.provider || 'local-sim') + ' · 上云 ' + (r.backup.uploadedToCloud ? '是' : '未真实上云') : ''));
+}
+
+// 扫描候选 = POST /api/admin/archive/scan {dryRun:true}；有候选就自动切到第一个候选组
+async function runS09Scan(el) {
+  const errBox = $('#s09-err', el);
+  const btn = $('#s09-scan', el);
+  if (btn) { btn.disabled = true; btn.textContent = '扫描中…'; }
+  try {
+    const r = await api('/api/admin/archive/scan', { method: 'POST', body: { dryRun: true } });
+    S09.scanned = {
+      scanned: Number(r && r.scanned) || 0,
+      candidates: Array.isArray(r && r.candidates) ? r.candidates : [],
+      sealed: Array.isArray(r && r.sealed) ? r.sealed : [],
+      skipped: Array.isArray(r && r.skipped) ? r.skipped : [],
+    };
+    renderS09Scan(el);
+    showErr(errBox, '');
+    toast('扫描 ' + S09.scanned.scanned + ' 组：候选 ' + S09.scanned.candidates.length
+      + '，已封存 ' + S09.scanned.sealed.length + '，跳过 ' + S09.scanned.skipped.length);
+    if (S09.scanned.candidates.length) {
+      S09.code = String(S09.scanned.candidates[0]);
+      const sel = $('#s09-group', el);
+      if (sel) sel.value = S09.code;
+      await loadS09Group(el);
+    }
+  } catch (e) {
+    if (e && e.status === 401) return;
+    showErr(errBox, '扫描失败：' + (e && e.message ? e.message : errText(e)));
+    toast('扫描失败');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '扫描候选'; }
+  }
+}
+
+// ============================================================
+// 屏 10 · 项目组工作台（PMA 视角）
+// ------------------------------------------------------------
+// 接口：GET /api/groups?projectId= · GET /api/v2/groups/{code}/members
+//       GET /api/notifications   · GET /api/flow/{projectId}
+//
+// 【席位口径 · 这是本屏最容易写错的地方】
+//   seatRoleCount = 编制角色席位数 = WINDOW_ROLES.length = 8（8 类角色）
+//   memberCount   = 实际到岗人数（SUPPLIER / CONTRACTOR 是数组，一个角色可挂多人）
+//   PG-001 实测：memberCount=10 / seatRoleCount=8 / seats 10 项 / vacantCount=0
+//   → 「到岗 10 人 / 编制 8 席」是同屏并列的两个口径，不是「10/8 = 125% 到岗率」。
+//   原套件标题「57 席」是 90 组基线数字，30 组下不可达，**本屏不出现 57**。
+//
+// 【AI 反馈】GET /api/v2/agents 本期未实现 → 固定「本期未接入」，不编任何数字。
+// ============================================================
+let s10Seq = 0;
+let s10Bound = false;
+let S10 = { mode: 'loading', role: '', group: null, groupTotal: 0, sealedOnly: false };
+
+function enterWorkbench(el) {
+  if (!el) return;
+  if (!s10Bound) {
+    s10Bound = true;
+    const r = $('#s10-reload', el);
+    if (r) r.addEventListener('click', function () { loadWorkbench(el); });
+  }
+  loadWorkbench(el);
+}
+
+// 选组规则（对齐屏 02 pickS02Group 的思路）：工作台是「干活的地方」，
+// 优先 ACTIVE；筹备中（DRAFT）的组没有业务数据可看，排最后；已封存组不可读，直接排除。
+function pickS10Group(items) {
+  const live = (items || []).filter(function (g) { return g && g.code && !g.sealedAt; });
+  if (!live.length) return null;
+  const rank = function (g) {
+    const s = String(g.groupStatus || g.status || '');
+    if (s === 'ACTIVE') return 0;
+    if (s === 'COMPLETED' || s === 'WARRANTY') return 1;
+    if (s === 'CLOSED') return 2;
+    if (s === 'DRAFT') return 4;        // 筹备中：既没资料也没进度
+    return 3;
+  };
+  const sorted = live.slice().sort(function (a, b) {
+    const d = rank(a) - rank(b);
+    if (d) return d;
+    return String(a.code).localeCompare(String(b.code));
+  });
+  return sorted[0] || null;
+}
+
+async function loadWorkbench(el) {
+  const seq = ++s10Seq;
+  const errBox = $('#s10-err', el);
+  s10Loading(el);
+  try {
+    const meRes = await api('/api/auth/me');
+    if (seq !== s10Seq) return;
+    const user = (meRes && meRes.user) || {};
+    const role = String(user.role || '');
+    S10.role = role;
+
+    // 角色门禁：本屏是 PMA 的工作台，ADMIN 也放行**只读**。
+    // 理由：平台管理员要巡检各组运行情况（席位是否齐、进度是否卡住），
+    // 不给看等于让运维瞎眼。屏 10 本身没有写操作，只读不涉及越权改数据。
+    // 其他角色（业主/设计/监理/供应商/施工/AI）一律无权限。
+    const S10_ROLES = ['PROJECT_ADMIN', 'ADMIN'];
+    if (S10_ROLES.indexOf(role) < 0) {
+      S10.mode = 'perm';
+      S10.group = null;
+      renderWorkbench(el, {}, {}, {}, null);
+      showErr(errBox, '');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S02_ROLE_LABEL[role] || role || '未识别角色');
+      return;
+    }
+
+    const list = await fetchAllPaged('/api/groups');
+    if (seq !== s10Seq) return;
+    const items = Array.isArray(list.items) ? list.items : [];
+    S10.groupTotal = items.length;
+    const g = pickS10Group(items);
+    S10.group = g;
+    // 名下有组但全被排除（已封存）→ 空态文案要说清是「已封存」而不是「没有组」
+    S10.sealedOnly = !g && items.some(function (x) { return x && x.sealedAt; });
+    if (!g) {
+      S10.mode = 'empty';
+      renderWorkbench(el, {}, {}, {}, null);
+      showErr(errBox, '');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '空 · 无在办项目组';
+      return;
+    }
+
+    const code = String(g.code);
+    // 四路并发取数：席位与成员 / 今日待办来源 / 整体进度 / 阶段定义（只为把 stage key 翻成中文）
+    const res = await Promise.all([
+      api('/api/v2/groups/' + encodeURIComponent(code) + '/members'),
+      // 待办列表同样走 fetchAllPaged：默认分页只给 20 条，未读数在每页回包里都有（取第一页的 unreadCount）
+      fetchAllPaged('/api/notifications', {}, { size: 50, maxPages: 4 }),
+      api('/api/flow/' + encodeURIComponent(code)),
+      api('/api/flow/stages').catch(function () { return null; }),
+    ]);
+    if (seq !== s10Seq) return;
+
+    const nt = res[1] || {};
+    const ntView = {
+      items: Array.isArray(nt.items) ? nt.items : [],
+      total: Number(nt.total) || (Array.isArray(nt.items) ? nt.items.length : 0),
+      unreadCount: Number(nt.first && nt.first.unreadCount) || 0,
+    };
+    S10.mode = 'ok';
+    renderWorkbench(el, g, res[0] || {}, ntView, res[2] || {}, res[3]);
+    showErr(errBox, '');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== s10Seq) return;
+    if (e && e.status === 401) return;      // api.js 已清 token 并回 #/s01
+    S10.mode = 'fail';
+    renderWorkbench(el, {}, {}, {}, null);
+    // 已封存的组：普通业务端点统一 410 SEALED，这里要把原因说清楚，而不是「加载失败」
+    if (e && e.status === 410) {
+      showErr(errBox, '该项目组已封存，原资料不可通过普通业务端读取（封存包仅审计与归档索引可查）');
+    } else {
+      showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
+    }
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+function s10SetVisible(el, perm, empty, main) {
+  const p = $('#s10-branch-perm', el);
+  const e2 = $('#s10-branch-empty', el);
+  const m = $('#s10-main', el);
+  if (p) p.hidden = !perm;
+  if (e2) e2.hidden = !empty;
+  if (m) m.hidden = !main;
+  const actions = $('#s10-actions', el);
+  if (actions) actions.hidden = !!(perm || empty);
+}
+
+function s10Loading(el) {
+  S10.mode = 'loading';
+  s10SetVisible(el, false, false, true);
+  ['s10-g-name', 's10-g-code', 's10-g-status', 's10-g-count', 's10-g-tag',
+    's10-k-onboard', 's10-k-seats', 's10-k-progress', 's10-k-todo',
+    's10-pg-head', 's10-pg-stage', 's10-pg-steps', 's10-pg-next',
+    's10-td-head', 's10-seat-head'].forEach(function (k) { paint(el, k, '加载中…', true); });
+  const todos = $('[data-ov-rows="s10-todos"]', el);
+  if (todos) todos.innerHTML = emptyRow('加载中…');
+  const seats = $('[data-ov-rows="s10-seats"]', el);
+  if (seats) seats.innerHTML = emptyRow('加载中…');
+  sTxt(el, 's10-ai', '加载中…', true);
+  sTxt(el, 's10-seat-note', '加载中…', true);
+  sTxt(el, 's10-hint', '正在读取席位、进度与待办…', true);
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s10-err', el), '');
+}
+
+// 席位按角色聚合：8 类角色各一行，供应商 / 劳务显示「2 人」并列出姓名。
+// 这样「到岗 10 > 编制 8」在现场是一眼可解释的，而不是靠一句注释辩解。
+function s10SeatRows(mb) {
+  const seats = Array.isArray(mb.seats) ? mb.seats : [];
+  const byRole = {};
+  seats.forEach(function (s) {
+    const role = String((s && s.role) || '') || 'UNASSIGNED';
+    if (!byRole[role]) byRole[role] = { label: s.roleLabel || S02_ROLE_LABEL[role] || '未归类', people: [] };
+    byRole[role].people.push(s.userId ? (s.name || s.userId) : null);
+  });
+  return Object.keys(byRole).map(function (role) {
+    const g = byRole[role];
+    const filled = g.people.filter(Boolean);
+    return { role: role, label: g.label, filled: filled, n: filled.length };
+  });
+}
+
+function renderWorkbench(el, g, mb, nt, fl, stages) {
+  const mode = S10.mode;
+  const roleLabel = S02_ROLE_LABEL[S10.role] || S10.role || '未识别角色';
+
+  if (mode === 'perm') {
+    s10SetVisible(el, true, false, false);
+    sTxt(el, 's10-perm-text',
+      '本屏仅项目管理员可用。当前登录角色：' + roleLabel + '（' + (S10.role || '—') + '）。'
+      + '席位、进度与待办属项目组内部信息，其他角色请从对应工作台进入。');
+    sTxt(el, 's10-hint', '角色不符：非项目管理员无法进入项目组工作台，本屏不渲染席位、进度与待办。');
+    return;
+  }
+  if (mode === 'empty') {
+    s10SetVisible(el, false, true, false);
+    sTxt(el, 's10-empty-text', S10.sealedOnly
+      ? '名下项目组均已封存：封存后原资料普通端点不可读（410 SEALED），工作台没有可展示的业务数据。'
+      : '当前项目管理员账号名下没有可进入的项目组。请先在屏 02 完成激活与立项，或在建组后由平台在屏 08 启动。');
+    sTxt(el, 's10-hint', '空态：该账号名下无在办项目组，无数据可显示。');
+    return;
+  }
+  if (mode !== 'ok') {
+    // 加载中 / 失败：主体区块保留骨架（.ph-load），不闪空屏
+    s10SetVisible(el, false, false, true);
+    if (mode === 'fail') {
+      ['s10-k-onboard', 's10-k-seats', 's10-k-progress', 's10-k-todo'].forEach(function (k) { paint(el, k, '失败'); });
+      const todos = $('[data-ov-rows="s10-todos"]', el);
+      if (todos) todos.innerHTML = failRows('待办加载失败');
+      const seats = $('[data-ov-rows="s10-seats"]', el);
+      if (seats) seats.innerHTML = failRows('席位加载失败');
+      sTxt(el, 's10-ai', 'AI 反馈本期未接入（与加载失败无关）');
+      sTxt(el, 's10-hint', '点「刷新数据」重试');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '加载失败';
+    }
+    return;
+  }
+
+  s10SetVisible(el, false, false, true);
+
+  // ---- 组头 ----
+  const gname = $('[data-ov="s10-g-name"]', el);
+  if (gname) gname.textContent = g.name || g.code || '—';
+  const gtag = $('[data-ov="s10-g-tag"]', el);
+  if (gtag) gtag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+  sTxt(el, 's10-g-code', g.code || '—');
+  sTxt(el, 's10-g-status', (g.statusLabel || g.status || '—') + ' · ' + (g.region || '—'));
+  // 组数用真实条数（PMA 可能服务多个组），不做「1 个」硬编码
+  sTxt(el, 's10-g-count', (Number(S10.groupTotal) || 1) + ' 个' + ((Number(S10.groupTotal) || 1) > 1 ? '（本屏聚焦 ' + (g.code || '—') + '）' : ''));
+
+  // ---- KPI：到岗人数 vs 编制角色席位（两个口径并列，绝不相除）----
+  const memberCount = Number(mb.memberCount) || 0;
+  const seatRoleCount = Number(mb.seatRoleCount) || 0;
+  const vacantCount = Number(mb.vacantCount) || 0;
+  paint(el, 's10-k-onboard', memberCount + ' 人');
+  paint(el, 's10-k-seats', seatRoleCount + ' 席');
+  const pc = Number(fl && fl.percent);
+  paint(el, 's10-k-progress', Number.isFinite(pc) ? pc + '%' : '—');
+  const unread = Number(nt && nt.unreadCount) || 0;
+  paint(el, 's10-k-todo', unread + ' 项');
+
+  // ---- 整体进度 ----
+  const subMap = {};
+  if (stages && Array.isArray(stages.subStages)) {
+    stages.subStages.forEach(function (s) { if (s && s.key) subMap[s.key] = s.label || s.key; });
+  }
+  const totalSub = stages && Number(stages.totalSub) ? Number(stages.totalSub) : 12;
+  const stepList = Array.isArray(fl && fl.steps) ? fl.steps : [];
+  const done = stepList.filter(function (s) { return s && s.status === 'DONE'; }).length;
+  const pgHead = $('[data-ov="s10-pg-head"]', el);
+  if (pgHead) {
+    pgHead.innerHTML = '<span class="tag ' + (pc >= 100 ? 'green' : 'blue') + '">'
+      + (Number.isFinite(pc) ? pc + '%' : '—') + '</span>';
+  }
+  // currentStage 为 null = 还没走过任何子阶段（seed 现状），说「未开工」比显示 null 诚实
+  const cur = fl && fl.currentStage ? (subMap[fl.currentStage] || fl.currentStage) : '未开工（未走过子阶段）';
+  sTxt(el, 's10-pg-stage', cur);
+  sTxt(el, 's10-pg-steps', done + ' / ' + totalSub + ' 个');
+  const nextKey = fl && fl.nextStage;
+  sTxt(el, 's10-pg-next', nextKey ? (subMap[nextKey] || nextKey) : '全部完成');
+  if (fl && fl.completedAt) sTxt(el, 's10-pg-next', '已竣工 · ' + fmtDate(fl.completedAt));
+
+  // ---- 今日待办（来源：GET /api/notifications 的 unreadCount + items）----
+  const items = Array.isArray(nt && nt.items) ? nt.items : [];
+  const tdHead = $('[data-ov="s10-td-head"]', el);
+  if (tdHead) {
+    tdHead.innerHTML = '<span class="tag ' + (unread ? 'amber' : 'line') + '">未读 ' + unread + ' 条</span>';
+  }
+  const todoRows = $('[data-ov-rows="s10-todos"]', el);
+  if (todoRows) {
+    if (!items.length) {
+      todoRows.innerHTML = emptyRow('今日无待办通知（/api/notifications 返回 0 条）');
+    } else {
+      todoRows.innerHTML = items.slice(0, 6).map(function (n) {
+        const unreadOne = !n.consumedAt;
+        const title = n.title || n.body || n.content || (n.type || '通知');
+        return '<div class="sk-row"><span class="rk">' + esc(String(title).slice(0, 24)) + '</span>'
+          + '<span class="rv">' + (unreadOne ? '<span class="tag amber">未读</span>' : '<span class="tag line">已读</span>')
+          + ' ' + esc(fmtDate(n.createdAt)) + '</span></div>';
+      }).join('');
+    }
+  }
+
+  // ---- 席位与到岗（按 8 类角色聚合，解释「人数可大于席位数」）----
+  const seatHead = $('[data-ov="s10-seat-head"]', el);
+  if (seatHead) {
+    seatHead.innerHTML = '<span class="tag blue">' + memberCount + ' 人 / ' + seatRoleCount + ' 席</span>';
+  }
+  const seatRows = s10SeatRows(mb);
+  const seatBox = $('[data-ov-rows="s10-seats"]', el);
+  if (seatBox) {
+    seatBox.innerHTML = seatRows.length
+      ? seatRows.map(function (r) {
+        const names = r.filled.length ? r.filled.join('、') : '空席';
+        return '<div class="sk-row"><span class="rk">' + esc(r.label) + '</span>'
+          + '<span class="rv" title="' + esc(names) + '">' + (r.n ? r.n + ' 人' : '<span class="tag line">空席</span>') + '</span></div>';
+      }).join('')
+      : emptyRow('暂无席位数据');
+  }
+  sTxt(el, 's10-seat-note',
+    '编制 ' + seatRoleCount + ' 席 = 8 类角色席位（业主/设计/监理/供应商/劳务/项管/AI 预算/AI 资料）；'
+    + '到岗 ' + memberCount + ' 人 = 实际挂在该组的人。供应商与劳务是数组型角色，一个角色可挂多人，'
+    + '所以「人数 > 席位数」不是数据错，也不能拿席位数当分母算到岗率。'
+    + (vacantCount ? '当前空席 ' + vacantCount + ' 个。' : '当前无空席。'));
+
+  // ---- AI 反馈：接口不存在就写明「本期未接入」，一个数字都不编 ----
+  sTxt(el, 's10-ai',
+    '本期未接入：AI 反馈模型（GET /api/v2/agents）尚未实现，后端无 agentAction / 待确认建议数据。'
+    + '本卡不显示条数，也不拿材料数、变更数等旁证数字顶替。');
+  sTxt(el, 's10-hint',
+    '数据口径：席位与成员取 /api/v2/groups/' + (g.code || '') + '/members，进度取 /api/flow/' + (g.code || '')
+    + '，待办取 /api/notifications 未读数。到岗人数与编制席位数同名不同源，已在卡片内标注。');
 }
 
 // ============================================================

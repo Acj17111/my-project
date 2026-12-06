@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：18 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：20 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>18 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 11（成员自聘）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>29 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>20 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>27 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -633,41 +633,121 @@
 
 <!-- ============================================================
      屏 09 · 归档查核与一键清理 · 角色：平台系统管理员
-     TODO: 接 GET /api/archives、POST /api/admin/archive/scan、POST /api/archive/seal/preview、POST /api/v2/archive/clean
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 09
-     缺口：归档类型 9 类≠12 类；无归档包完整性 N/12 聚合；无一键清理端点（现仅封存 dry-run）
+     接口：GET /api/archives/types · GET /api/archives?projectId=
+           POST /api/admin/archive/scan {dryRun:true}   → 候选 / 已封存 / 跳过
+           POST /api/archive/seal/preview {projectId}   → 会清哪些集合 / 多少字节 / 是否 eligible
+           POST /api/archive/seal {projectId,confirm:'SEAL'} → 执行（不可逆）
+     【没有「一键清理」端点，也不需要】封存本身就是「打包 + 清理」的原子操作
+       （shared/flow.js sealProject：写包并回读校验 → 写审计 ARCHIVE_SEAL（失败即 fail-closed 中止）
+        → clearProjectCollections → 写 sealedPackages + 回写 groups.sealedAt）。
+       屏上「一键清理」= 调 seal，**不自己拼「先删数据再封存」**（那会绕开 fail-closed 保护）。
+     【12 类归档包是错的】ARCHIVE_TYPES 实际 9 类，本屏按接口下发的 9 类渲染，不凑数。
+     【强二次确认】必须手动输入组号（如 PG-001）才能点执行；执行前先 preview 展示将清空的内容。
      ============================================================ -->
-<section class="unit" id="s09" data-screen="09" data-api="GET /api/archives、POST /api/admin/archive/scan、POST /api/archive/seal/preview、POST /api/v2/archive/clean" hidden>
+<section class="unit" id="s09" data-screen="09" data-api="GET /api/archives/types、GET /api/archives?projectId=、POST /api/admin/archive/scan、POST /api/archive/seal/preview、POST /api/archive/seal" hidden>
   <div class="unit-head"><span class="unit-no">09</span><span class="unit-title">归档查核与一键清理</span><span class="unit-role">平台系统管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/groups</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">归档查核与一键清理</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c3">
-          <div class="cell"><span class="k">归档包完整性</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">文件总数</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">总体积</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 分支 A：无权限（非平台系统管理员）—— 不渲染列表与危险动作 -->
+        <div class="card amber" id="s09-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无权执行归档封存</span><span class="tag red">角色不符</span></div>
+          <div class="note"><span class="grow" data-ov="s09-perm-text">本屏仅平台系统管理员可用</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">12 类归档包</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">类型 1–4</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">类型 5–8</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">类型 9–12</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">四方签认单</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s09-main" hidden>
+          <div class="card">
+            <div class="card-head">
+              <span class="h4">目标项目组</span>
+              <span class="rv"><button type="button" class="btn xs ghost" id="s09-scan">扫描候选</button></span>
+            </div>
+            <div class="field"><span class="lab">项目组</span><select class="val" id="s09-group"></select><span class="tiny muted" aria-hidden="true">▾</span></div>
+            <div class="sk-rows" style="margin-top:8px">
+              <div class="sk-row"><span class="rk">组状态</span><span class="rv" data-ov="s09-g-status">—</span></div>
+              <div class="sk-row"><span class="rk">竣工时间</span><span class="rv" data-ov="s09-g-completed">—</span></div>
+              <div class="sk-row"><span class="rk">可封存日（竣工 +3 个月）</span><span class="rv" data-ov="s09-g-eligible-at">—</span></div>
+              <div class="sk-row"><span class="rk">封存资格</span><span class="rv" data-ov="s09-g-eligible">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">归档包完整性</span><span class="v" data-ov="s09-k-types">—</span></div>
+            <div class="cell"><span class="k">档案条数</span><span class="v" data-ov="s09-k-items">—</span></div>
+            <div class="cell"><span class="k">预计清理体积</span><span class="v" data-ov="s09-k-bytes">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">9 类归档包</span><span class="rv" data-ov="s09-type-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s09-types"></div>
+            <div class="note"><span class="grow">类型清单由 GET /api/archives/types 下发（ARCHIVE_TYPES 共 9 类）。缺哪类右侧直接标「缺」，不虚构类型凑数。</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">清理预览（dry-run）</span><span class="rv" data-ov="s09-clear-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s09-clear"></div>
+            <div class="note"><span class="grow">来源 POST /api/archive/seal/preview，只读不写；「执行封存」时会真实清空这些集合。</span></div>
+          </div>
+
+          <div class="card" id="s09-scan-card" hidden>
+            <div class="card-head"><span class="h4">封存候选扫描</span><span class="rv" data-ov="s09-scan-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s09-scan"></div>
+          </div>
+
+          <div class="banner amber">
+            <span class="bico">不可逆</span>
+            <span class="grow"><b>封存 = 打包 + 清理的原子操作，清理不可撤销</b><span>执行后原业务集合（档案/附件/私信/报价/合同/计划…）全部清空，只保留 append-only 封存包；groups 与 archives 索引仍在，但原资料普通端点读不到。</span></span>
           </div>
         </div>
-        <div class="banner"><span class="bico">提示</span><span class="grow"><b>二次确认后一键清理；归档未完成时返回 409 ARCHIVE_INCOMPLETE</b></span></div>
-        <div class="actions">
-          <button type="button" class="btn ghost" data-stub="1">打包核验</button>
-          <button type="button" class="btn" data-stub="1">一键清理</button>
+
+        <!-- 分支 C：强二次确认（必须手打组号） -->
+        <div class="card amber" id="s09-confirm-card" hidden>
+          <div class="card-head"><span class="h4">二次确认 · 执行封存并清理</span><span class="tag red">不可恢复</span></div>
+          <div class="sk-rows">
+            <div class="sk-row"><span class="rk">目标项目组</span><span class="rv" data-ov="s09-cf-group">—</span></div>
+            <div class="sk-row"><span class="rk">将清空的记录</span><span class="rv" data-ov="s09-cf-sum">—</span></div>
+            <div class="sk-row"><span class="rk">预计体积</span><span class="rv" data-ov="s09-cf-bytes">—</span></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <span class="lab">输入组号</span>
+            <input class="val" id="s09-confirm" type="text" spellcheck="false" autocomplete="off" placeholder="手动输入，如 PG-001">
+          </div>
+          <div class="note"><span class="grow" data-ov="s09-cf-tip">请输入上方项目组编号本身（区分大小写）才可点执行；这是一次性写操作，无「确定/取消」快捷确认。</span></div>
+          <div class="banner amber" id="s09-cf-banner" hidden>
+            <span class="bico">注意</span>
+            <span class="grow"><b data-ov="s09-cf-banner-title">—</b><span data-ov="s09-cf-banner-sub"></span></span>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn soft" id="s09-cancel">取消</button>
+            <button type="button" class="btn disabled" id="s09-exec" disabled>执行封存并清理</button>
+          </div>
+        </div>
+
+        <!-- 分支 D：执行结果 -->
+        <div class="card green" id="s09-result" hidden>
+          <div class="card-head"><span class="h4">已封存</span><span class="rv" data-ov="s09-r-tag">—</span></div>
+          <div class="sk-rows">
+            <div class="sk-row"><span class="rk">封存包编号</span><span class="rv" data-ov="s09-r-id">—</span></div>
+            <div class="sk-row"><span class="rk">包体积</span><span class="rv" data-ov="s09-r-bytes">—</span></div>
+            <div class="sk-row"><span class="rk">打包记录数</span><span class="rv" data-ov="s09-r-items">—</span></div>
+            <div class="sk-row"><span class="rk">已清空集合</span><span class="rv" data-ov="s09-r-cleared">—</span></div>
+            <div class="sk-row"><span class="rk">审计编号</span><span class="rv" data-ov="s09-r-audit">—</span></div>
+          </div>
+          <div class="note"><span class="grow" data-ov="s09-r-note">—</span></div>
+        </div>
+
+        <div class="sk-err" id="s09-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s09-hint">—</span></div>
+        <div class="actions" id="s09-actions">
+          <button type="button" class="btn ghost" id="s09-verify">打包核验</button>
+          <button type="button" class="btn" id="s09-clean">一键清理</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -676,52 +756,90 @@
 </section>
 
 <!-- ============================================================
-     屏 10 · 项目组工作台 · 57 席 · 角色：项目管理员
-     TODO: 接 GET /api/groups/{code}、GET /api/groups/{code}/members、GET /api/notifications、GET /api/flow/{projectId}
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 10
-     缺口：实测 7 席/组≠57 席；无今日待办聚合、无 AI 反馈模型、成员无到岗状态字段
+     屏 10 · 项目组工作台 · 角色：项目管理员（PMA 视角）
+     接口：GET /api/groups?projectId=  ·  GET /api/v2/groups/{code}/members
+           GET /api/notifications    ·  GET /api/flow/{projectId}
+     【席位口径 · 不许写 57】原套件「57 席」是 90 组基线的数字，30 组下不可达。
+       后端给两个不同源的口径：
+         seatRoleCount = 编制角色席位数（WINDOW_ROLES.length = 8 类角色）
+         memberCount   = 实际到岗人数（PG-001 实测 10）—— SUPPLIER / CONTRACTOR 是数组，
+                         一个角色可挂 2 人，所以 人数(10) > 角色席位数(8) 不是错。
+       因此本屏写「到岗 10 人 / 编制 8 席」，**不拿 8 当分母算到岗率**（10/8=125% 会荒唐）。
+     【AI 反馈】GET /api/v2/agents 本期未实现 → 卡片固定写「本期未接入」，绝不编数字。
      ============================================================ -->
-<section class="unit" id="s10" data-screen="10" data-api="GET /api/groups/{code}、GET /api/groups/{code}/members、GET /api/notifications、GET /api/flow/{projectId}" hidden>
-  <div class="unit-head"><span class="unit-no">10</span><span class="unit-title">项目组工作台 · 57 席</span><span class="unit-role">项目管理员</span></div>
+<section class="unit" id="s10" data-screen="10" data-api="GET /api/groups?projectId=、GET /api/v2/groups/{code}/members、GET /api/notifications、GET /api/flow/{projectId}" hidden>
+  <div class="unit-head"><span class="unit-no">10</span><span class="unit-title">项目组工作台</span><span class="unit-role">项目管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/groups</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
-        <div class="navtitle center">项目组工作台 · 57 席</div>
+        <div class="navtitle center">项目组工作台</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c4">
-          <div class="cell"><span class="k">席位 / 到岗</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">整体进度</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">今日待办</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">AI 反馈</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 分支 A：无权限（非项目管理员）—— 只给原因，KPI / 列表 / 按钮一律不渲染 -->
+        <div class="card amber" id="s10-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无权进入项目组工作台</span><span class="tag red">角色不符</span></div>
+          <div class="note"><span class="grow" data-ov="s10-perm-text">本屏仅项目管理员可用</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">今日待办</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">待办项 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">待办项 2</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">待办项 3</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <!-- 分支 B：空态（角色对，但名下没有可干活的项目组） -->
+        <div class="card" id="s10-branch-empty" hidden>
+          <div class="card-head"><span class="h4">暂无在办项目组</span><span class="tag line">空</span></div>
+          <div class="note"><span class="grow" data-ov="s10-empty-text">当前账号名下没有项目组，无法进入工作台。</span></div>
+        </div>
+
+        <!-- 分支 C：工作台主体（四块：席位/到岗 · 整体进度 · 今日待办 · AI 反馈） -->
+        <div id="s10-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s10-g-name">加载中…</span><span class="rv" data-ov="s10-g-tag">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">项目组编号</span><span class="rv" data-ov="s10-g-code">—</span></div>
+              <div class="sk-row"><span class="rk">组状态</span><span class="rv" data-ov="s10-g-status">—</span></div>
+              <div class="sk-row"><span class="rk">本人服务组数</span><span class="rv" data-ov="s10-g-count">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c2">
+            <div class="cell"><span class="k">到岗人数</span><span class="v" data-ov="s10-k-onboard">—</span></div>
+            <div class="cell"><span class="k">编制角色席位</span><span class="v" data-ov="s10-k-seats">—</span></div>
+            <div class="cell"><span class="k">整体进度</span><span class="v" data-ov="s10-k-progress">—</span></div>
+            <div class="cell"><span class="k">今日待办</span><span class="v" data-ov="s10-k-todo">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">整体进度</span><span class="rv" data-ov="s10-pg-head">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前阶段</span><span class="rv" data-ov="s10-pg-stage">—</span></div>
+              <div class="sk-row"><span class="rk">已完成子阶段</span><span class="rv" data-ov="s10-pg-steps">—</span></div>
+              <div class="sk-row"><span class="rk">下一节点</span><span class="rv" data-ov="s10-pg-next">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">今日待办</span><span class="rv" data-ov="s10-td-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s10-todos"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">席位与到岗</span><span class="rv" data-ov="s10-seat-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s10-seats"></div>
+            <div class="note"><span class="grow" data-ov="s10-seat-note">—</span></div>
+          </div>
+
+          <div class="card amber">
+            <div class="card-head"><span class="h4">AI 反馈（含待确认）</span><span class="tag line">本期未接入</span></div>
+            <div class="note"><span class="grow" data-ov="s10-ai">—</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">AI 反馈（含待确认）</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">反馈项 · 待确认</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">反馈项 · 已采纳</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">成员到岗状态</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">项目管理员</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">业主 / 设计 / 监理</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">供应商 / 劳务</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+
+        <div class="sk-err" id="s10-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s10-hint">—</span></div>
+        <div class="actions" id="s10-actions">
+          <button type="button" class="btn soft" id="s10-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
