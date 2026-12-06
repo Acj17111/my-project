@@ -736,13 +736,21 @@ test('启动 / 未审核通过 409；to 非法 400；成功转 ACTIVE 且 status
   assert.equal(r.status, 409);
   assert.equal(r.body.errCode, 'REVIEW_NOT_APPROVED');
 
-  // ② to 非法：非枚举值、非 DRAFT 合法后继、空值一律 400 INVALID_TARGET
-  //    （合法后继只认 auth.js PROJECT_TRANSITIONS.DRAFT，端点里不另写一套规则）
+  // ② to 非法分两种，别混成一个码：
+  //    · 枚举里根本没有的值 → 400 INVALID_TARGET（客户端参数错）
+  //    · 枚举里有、但当前状态转不过去 → 409 INVALID_TRANSITION（状态冲突）
   assert.deepEqual(PROJECT_TRANSITIONS.DRAFT, ['ACTIVE'], '前提：DRAFT 的唯一合法后继是 ACTIVE');
-  for (const bad of [undefined, null, '', 'FOO', 'COMPLETED', 'WARRANTY', 'CLOSED', 'SUSPENDED', 'draft ']) {
+  for (const bad of [undefined, null, '', 'FOO']) {
     r = transition(engine, admin.token, gc, bad);
-    assert.equal(r.status, 400, `to=${JSON.stringify(bad)} 应 400`);
+    assert.equal(r.status, 400, `to=${JSON.stringify(bad)} 应 400（规范化后仍不在枚举内）`);
     assert.equal(r.body.errCode, 'INVALID_TARGET');
+  }
+  // 'draft ' 会被 trim + toUpperCase 规范成 DRAFT —— 这是有意的大小写/空格容错，
+  // 规范化后是合法枚举，只是 DRAFT 转不到 DRAFT，所以落 409 而不是 400
+  for (const bad of ['COMPLETED', 'WARRANTY', 'CLOSED', 'SUSPENDED', 'draft ']) {
+    r = transition(engine, admin.token, gc, bad);
+    assert.equal(r.status, 409, `to=${JSON.stringify(bad)} 应 409（规范化后是枚举内，但 DRAFT 转不过去）`);
+    assert.equal(r.body.errCode, 'INVALID_TRANSITION');
   }
 
   // ③ 权限：非 ADMIN 403（含本组 PMA）
@@ -892,3 +900,48 @@ test('席位成员 / 本组 PMA 200、他组 403、ADMIN 200；空席 userId:nul
   assert.equal(suspended.body.errCode, 'GROUP_SUSPENDED');
 });
 
+
+test('状态流转 / 完整链 ACTIVE→COMPLETED→WARRANTY→CLOSED；终态不可再转', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin');
+  const g0 = engine.d.groups.find((g) => g.status === 'ACTIVE');
+  assert.ok(g0, '前置：种子里应有 ACTIVE 组');
+  const code = g0.code;
+
+  const go = (to) => transition(engine, admin.token, code, to);
+  const st = () => groupOf(engine, code).status;
+
+  // 以前这里硬编码 PROJECT_TRANSITIONS.DRAFT，只开了 DRAFT→ACTIVE 一条边，
+  // 屏 14（竣工归档）/屏 20（竣工验收）调 ACTIVE→COMPLETED 会撞 400，
+  // 且报「目标状态非法」，看起来像参数错 —— 极难查。
+  let r = go('COMPLETED');
+  assert.equal(r.status, 200, `ACTIVE→COMPLETED 应成功：${JSON.stringify(r.body)}`);
+  assert.equal(st(), 'COMPLETED');
+  assert.equal(groupOf(engine, code).statusLabel, PROJECT_STATE_LABELS.COMPLETED);
+
+  r = go('WARRANTY');
+  assert.equal(r.status, 200, 'COMPLETED→WARRANTY 应成功');
+  assert.equal(st(), 'WARRANTY');
+
+  r = go('CLOSED');
+  assert.equal(r.status, 200, 'WARRANTY→CLOSED 应成功');
+  assert.equal(st(), 'CLOSED');
+
+  // CLOSED 是终态：PROJECT_TRANSITIONS.CLOSED 为空数组，任何目标都转不过去
+  assert.deepEqual(PROJECT_TRANSITIONS.CLOSED, [], '前提：CLOSED 无合法后继');
+  for (const to of ['ACTIVE', 'COMPLETED', 'WARRANTY', 'DRAFT']) {
+    r = go(to);
+    assert.equal(r.status, 409, `CLOSED→${to} 应 409`);
+    assert.equal(r.body.errCode, 'INVALID_TRANSITION');
+    assert.equal(st(), 'CLOSED', '被拒后状态不变');
+  }
+
+  // 审计：首次 DRAFT→ACTIVE 之外的状态变更落 GROUP_STATUS_CHANGED，与「启动」区分开
+  const changed = engine.d.audit.filter((a) => a.action === 'GROUP_STATUS_CHANGED');
+  assert.equal(changed.length, 3, 'ACTIVE→COMPLETED→WARRANTY→CLOSED 三次变更');
+  const d0 = JSON.parse(changed[0].detail);
+  assert.equal(d0.from, 'ACTIVE');
+  assert.equal(d0.to, 'COMPLETED');
+  assert.equal(engine.d.audit.filter((a) => a.action === 'GROUP_STARTED').length, 0,
+    '本次没有 DRAFT→ACTIVE，不应落 GROUP_STARTED');
+});

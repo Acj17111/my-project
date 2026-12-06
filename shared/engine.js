@@ -1518,30 +1518,46 @@ export class OpsEngine {  /**
       if (ctx.p.role !== 'ADMIN') return ctx.fail(403, 'PERMISSION_DENIED', '仅平台管理员可启动项目组');
 
       const to = body.to == null ? '' : String(body.to).trim().toUpperCase();
-      const successors = PROJECT_TRANSITIONS.DRAFT || [];
-      if (!PROJECT_STATES.includes(to) || !successors.includes(to)) {
+      const g = this.idx.groupsByCode.get(groupCode);
+
+      // 【按当前状态取合法后继，而不是硬编码 DRAFT】
+      // 早先这里写死 `PROJECT_TRANSITIONS.DRAFT`，等于只开了 DRAFT→ACTIVE 一条边，
+      // 而状态机本来有 DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED 整条链。
+      // 屏 14（竣工归档）要把组推成 COMPLETED、屏 20（竣工验收）要推 WARRANTY，
+      // 硬编码会让它们撞 400 —— 而原因看起来像「目标状态非法」，极难查。
+      const from = String(g.status || '');
+      const successors = PROJECT_TRANSITIONS[from] || [];
+      // 两种失败要分开，别都塞成 400：
+      //   · 目标状态根本不存在（'FOO' / 空 / 小写带空格）→ 400 INVALID_TARGET，客户端参数错
+      //   · 目标状态存在但当前状态转不过去（ACTIVE→ACTIVE、DRAFT→COMPLETED）
+      //     → 409 INVALID_TRANSITION，这是状态冲突不是参数错，前端该提示「当前状态不允许」
+      if (!PROJECT_STATES.includes(to)) {
         return ctx.fail(400, 'INVALID_TARGET',
-          `目标状态非法：本期仅支持 DRAFT → ${successors.join(' / ')}（收到 ${JSON.stringify(String(body.to == null ? '' : body.to))}）`);
+          `目标状态不在枚举内：${JSON.stringify(String(body.to == null ? '' : body.to))}（可选 ${PROJECT_STATES.join(' / ')}）`);
+      }
+      if (!successors.includes(to)) {
+        return ctx.fail(409, 'INVALID_TRANSITION',
+          `${from} 不能直接转到 ${to}（当前合法后继：${successors.join(' / ') || '无，已是终态'}）`);
       }
 
-      const g = this.idx.groupsByCode.get(groupCode);
-      if (String(g.status || '') !== 'DRAFT') {
-        return ctx.fail(409, 'INVALID_TRANSITION',
-          `项目组当前是 ${g.statusLabel || g.status}，只有 DRAFT 可启动`);
-      }
-      // 没审核通过不能开工：组还是 DRAFT 不代表资料已经核过
-      if (String((g.registration || {}).reviewStatus || '') !== 'APPROVED') {
-        return ctx.fail(409, 'REVIEW_NOT_APPROVED', '立项资料尚未通过审核，不能启动项目');
+      // 各转移的业务前置只加在真正需要的地方，其余交给调用方的业务端点保证：
+      //   · DRAFT → ACTIVE：必须立项审核通过（组还是 DRAFT 不代表资料已核过）
+      //   · 其余转移（竣工/维保/归档）由各自的业务动作（验收签署、归档）驱动，
+      //     在这里加条件会让「谁有权让项目竣工」变成端点里的隐藏规则
+      if (from === 'DRAFT' && to === 'ACTIVE') {
+        if (String((g.registration || {}).reviewStatus || '') !== 'APPROVED') {
+          return ctx.fail(409, 'REVIEW_NOT_APPROVED', '立项资料尚未通过审核，不能启动项目');
+        }
       }
 
       const at = this.now();
-      const from = String(g.status || '');
       g.status = to;
       g.statusLabel = PROJECT_STATE_LABELS[to] || to;  // 中文标签只从全量映射取，不在端点里写死
-      g.activatedToActiveAt = at;
+      if (from === 'DRAFT' && to === 'ACTIVE') g.activatedToActiveAt = at;
       g.updatedAt = at;
 
-      this.audit('GROUP_STARTED', ctx.p, groupCode, JSON.stringify({ groupCode, from, to, byAdmin: true }));
+      this.audit(from === 'DRAFT' ? 'GROUP_STARTED' : 'GROUP_STATUS_CHANGED', ctx.p, groupCode,
+        JSON.stringify({ groupCode, from, to, byAdmin: true }));
       this.flush();
       return ctx.ok({ group: this.groupLifecycleView(g, { detail: true }) });
     }
