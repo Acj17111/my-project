@@ -437,7 +437,11 @@ def convert(md_path):
 
     os.makedirs(OUT, exist_ok=True)
     html_path = os.path.join(OUT, name + '.html')
-    open(html_path, 'w', encoding='utf-8').write('\n'.join(parts))
+    # newline='\n'：Windows 下文本模式默认把 \n 转成 \r\n，会让产物在 git diff 里
+    # 显示成整篇变更。仓库已用 .gitattributes 固定 LF（*.md text eol=lf），
+    # 脚本产出的中间 HTML 也应一致。
+    with open(html_path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(parts))
     return html_path, title
 
 

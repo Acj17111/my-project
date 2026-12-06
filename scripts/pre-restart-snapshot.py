@@ -178,7 +178,10 @@ def main():
         "total_bytes": total_bytes,
         "files": records,
     }
-    man_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    # newline="\n" 与下面 sha256 保持一致：Windows 文本模式默认写 \r\n，
+    # 会让同一份快照在不同机器上产出不同字节，manifest 的哈希也因此对不上。
+    with open(man_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(manifest, ensure_ascii=False, indent=2))
 
     # 快照自身哈希（严格 LF 换行，保证 sha256sum -c 可直接校验）
     zh = sha256_of(zip_path)

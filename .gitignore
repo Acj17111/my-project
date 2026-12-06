@@ -26,3 +26,7 @@ archive/files/
 .workbuddy/
 .genie
 *.genie
+
+# Python 缓存（py_compile / 导入时生成）
+__pycache__/
+*.pyc
