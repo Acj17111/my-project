@@ -8,6 +8,18 @@
 > **代码基线实测**：`shared/auth.js`、`shared/store.js`、`shared/engine.js`、`server/index.js`、`public/app.js`、`tests/app.test.mjs`、`tests/ui.test.mjs`、`package.json`、`public/index.html`、`public/styles.css`
 > **文档定位**：本文是 Phase 2 三名工程成员（data / backend / frontend）与 Phase 3（qa）的**唯一共享输入**；§4 接口契约写到可直接编码粒度。
 > **纪律声明**：只做架构侧产出，不写实现代码（仅接口示例 JSON、伪代码、配置骨架），不改任何实现文件；不确定项一律标【待确认】并给默认假设；性能/工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。
+>
+> **【现状提示 · 2026-12-06 追加：54 格已扩为 81 格】**
+> 本文全篇按「**6 角色 × 9 类档案 = 54 格**」描述权限矩阵，这是 Phase 1 编制时（6 角色）的口径。
+> 后续 **M1 角色扩展 6→9** 已实际落地（见 `docs/Spec_B_身份与窗口角色枚举_20261204_v1.md` 第 5 项
+> 「`ARCHIVE_MATRIX` 6 角色列 → 9 角色列」），因此权限矩阵现为 **9 角色 × 9 类档案 = 81 格**。
+>
+> **已实测确认**（`import { ARCHIVE_MATRIX } from "shared/auth.js"`）：类型 9、角色 9、合计 **81 格**，
+> 其中可读 55 格、不可读（null）26 格。
+>
+> 阅读时请注意：文中所有「54 格」「6 角色」「31 r / 23 —」均为**当时口径**；
+> 涉及权限判定实现时，一律以 `shared/auth.js` 的 `ARCHIVE_MATRIX` / `canArchive` / `authorizeV2` 为准。
+> 正文数字保持原样不改 —— 本文件是 Phase 1 的架构决策记录。
 
 ---
 
