@@ -405,6 +405,22 @@ function addDays(dateStr, days) {
   return new Date(t + days * 86400000).toISOString().slice(0, 10);
 }
 
+/**
+ * 日期字符串 + N 年（纯 UTC，输出 'YYYY-MM-DD'；2 月 29 日在平年回退到 2 月 28 日）。
+ * 【为什么不用 addDays(d, 365*N)】闰年会让「+5 年」漂成 2031-12-05 / 2031-12-06 两种结果，
+ * 同一份合同签在 2 月 29 日与 3 月 1 日会算出不同质保到期日——质保到期日是打官司要用的日期。
+ */
+function addYears(dateStr, years) {
+  const t = Date.parse(`${dateStr}T00:00:00Z`);
+  if (!Number.isFinite(t)) return dateStr;
+  const src = new Date(t);
+  const day = src.getUTCDate();
+  const d = new Date(Date.UTC(src.getUTCFullYear() + Math.trunc(Number(years) || 0), src.getUTCMonth(), 1));
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, lastDay));
+  return d.toISOString().slice(0, 10);
+}
+
 /** 该日期所在周的周一（ISO 周口径：周一为一周之首，家装工地的排产口径） */
 function mondayOf(dateStr) {
   const t = Date.parse(`${dateStr}T00:00:00Z`);
@@ -488,7 +504,7 @@ function worstLightOf(lights) {
 }
 
 // ---------------------------------------------------------------------------
-// 屏 18 / 25 / 26 / 42 / 45：v1 三子域（progress / materials / changes）的状态口径
+// 屏 18 / 20 / 25 / 26 / 42 / 45：v1 三子域 + 维保（warranty）的状态口径
 //
 // 【全平台唯一实现，禁止各端点自写一份】本项目已因「同一口径两处实现」吃过三次亏
 // （见 budget_window.js 顶部注释）。三个域的中文↔英文映射只此一张表：
@@ -505,10 +521,51 @@ const V1_STATUS_LABELS = {
   progress: { TODO: '待开始', DOING: '进行中', DONE: '已完成' },
   materials: { PENDING: '待下单', ORDERED: '已下单', DELIVERED: '已配送', ACCEPTED: '已验收' },
   changes: { PENDING: '待审批', APPROVED: '已批准', REJECTED: '已驳回' },
+  // 屏 20 维保：存量 warranty.status 落盘恒为「维保中」（seed 两条），
+  // 「即将到期 / 已过期」不是落盘值，而是**按 until 距今天数实时重算**的展示态
+  // （见 WARRANTY_EXPIRING_DAYS 与 warrantyStatusOf）。放进同一张表只为让
+  // 「英文枚举 ↔ 中文标签」全平台仍只有一处真源，不另起一张 warranty 映射。
+  warranty: { ACTIVE: '维保中', EXPIRING: '即将到期', EXPIRED: '已过期' },
 };
 
 /** 材料状态机顺序（严格一格一格前进）：直接取自上面的标签表，不另立一份顺序数组。 */
 const MATERIAL_FLOW = Object.keys(V1_STATUS_LABELS.materials);
+
+/**
+ * 「即将到期」阈值（天）——**定义只此一处**，端点、summary 与测试共用。
+ *
+ * 取值 90 天的依据：质保到期前留一个季度做终检与整改（家装惯例是提前 1~3 个月约复检，
+ * 90 天让业主/监理有时间排期，又不至于把「刚起算 5 年」的项目也亮成黄灯）。
+ * 边界口径（含端点在测试里已钉住）：daysLeft ∈ [0, 90] → EXPIRING；> 90 → ACTIVE；< 0 → EXPIRED。
+ * 若日后产品要改成 30/60 天，只改这个常量，表与 summary 自动跟随。
+ */
+const WARRANTY_EXPIRING_DAYS = 90;
+
+/**
+ * 竣工验收后自动起算质保的「主要分项」清单（屏 20 主操作的产出）。
+ *
+ * 年限口径：**统一 5 年**，这是平台既有口径而非拍脑袋——
+ * data 里 seed 的唯一两份质保（war-001 水电隐蔽工程 / war-002 防水工程）就是
+ * `createdAt = 2026-11-03`、`until = 2031-11-03`，即「起算日 + 5 年」。
+ * 法规只给下限（《住宅室内装饰装修管理办法》建设部令第 110 号第三十二条：
+ * 家装工程最低保修期 2 年，有防水要求的厨房/卫生间/外墙面防渗漏最低 5 年），
+ * 合同可另行约定；**本端点不读合同**，故统一按平台默认 5 年，并在档案 note 里
+ * 明写「按平台默认 5 年，另有合同约定的以合同为准」——不假装读过合同。
+ * 新增/删除分项只改这张表，测试与响应自动跟随。
+ */
+const WARRANTY_YEARS = 5;
+const WARRANTY_START_ITEMS = ['水电隐蔽工程', '防水工程', '泥瓦工程', '木作工程', '油漆涂料工程'];
+
+/** 维保联系电话：与存量 warranty.contact 一致（平台维保热线，非个人手机号） */
+const WARRANTY_CONTACT = '400-800-0123';
+
+/**
+ * 竣工验收签署资格（屏 20）：业主验收 + 监理核验 + 平台管理员兜底。
+ * 设计 / 供应商 / 施工无资格——他们是被验收方，不能自己签自己。
+ * 注意：这张白名单判的是「谁能签验收」，**不是** ARCHIVE_WRITE_ROLES.acceptance
+ * （那张表判「谁能手工往档案柜放一张竣工验收单」，仍只有 ADMIN）。
+ */
+const ACCEPTANCE_SIGN_ROLES = ['OWNER', 'SUPERVISOR', 'ADMIN'];
 
 /** 中文历史值 / 英文枚举 → 英文枚举。反向索引由 V1_STATUS_LABELS 派生，不手写第二份映射。 */
 const V1_STATUS_ENUM = (() => {
@@ -527,7 +584,7 @@ const V1_STATUS_ENUM = (() => {
 /**
  * 存量状态值（中文或英文）→ 英文枚举。
  * 无法识别 → null（**不猜**：绝不把未知值伪造成某个合法枚举，由调用方决定回显还是 409）。
- * @param {'progress'|'materials'|'changes'} domain
+ * @param {'progress'|'materials'|'changes'|'warranty'} domain
  * @param {string} raw 存量值或英文枚举
  * @returns {string|null}
  */
@@ -540,7 +597,7 @@ export function v1StatusToEnum(domain, raw) {
 
 /**
  * 英文枚举 → 存量中文标签（响应里的 statusLabel）；未知枚举返回 null。
- * @param {'progress'|'materials'|'changes'} domain
+ * @param {'progress'|'materials'|'changes'|'warranty'} domain
  * @param {string} enumValue
  * @returns {string|null}
  */
@@ -3266,6 +3323,278 @@ export class OpsEngine {  /**
     return null; // 不是本方法的端点，交回后续路由
   }
 
+  /* =======================================================================
+   * 屏 20：竣工验收 · 质保起算
+   *   GET  /api/warranty?projectId=      维保清单（天数为准的展示态 + summary）
+   *   POST /api/v2/acceptance/sign       验收签署 → 组 COMPLETED → 质保自动起算
+   *
+   * 【为什么 warranty 也必须新端点接管】
+   *   /api/warranty 现在走 RESOURCES 通用 CRUD：它能按 projectId 过滤，但不会
+   *   ① 归一 PG-001 / prj-001（存量 warranty.projectId 是 prj-001）；
+   *   ② 算 daysLeft —— v1 只有 until 一个日期字符串，前端各算一遍必有偏差；
+   *   ③ 按 daysLeft 重算展示态 —— 存量 status 恒为「维保中」，按它算永远没有过期项。
+   *   和 progress / materials / changes 当初的处境一模一样，所以走同一套分流规则。
+   *
+   * 【v1 兼容（唯一例外，复用既有判断，不新写一份）】
+   *   v1 前端（public/app.js）的通用列表页发 `GET /api/warranty?size=200`，**没有
+   *   projectId 概念**；v2 屏（组账号池）不带 projectId 必须 400。分流判定直接复用
+   *   isV1DemoAccount()（与本文件三子域同一个方法，没有第二份实现）。
+   *
+   * 【验收签署的两个已知取舍，写在这里免得后面的人重新踩】
+   *   ① 档案写权限：ARCHIVE_WRITE_ROLES.acceptance 只有 ADMIN（T-13 冻结 / D-03），
+   *      但屏 20 的签署人是业主 / 监理。本端点**不是**用户态「手工往档案柜放一张单」，
+   *      而是「签署动作带出的存档」——所以写档案绕过 canWriteArchive，改由本端点自己的
+   *      角色白名单（ACCEPTANCE_SIGN_ROLES）把关。档案内容仍受读矩阵约束（见 7-风险）。
+   *   ② 判定顺序：已签署(409 ACCEPTANCE_ALREADY_SIGNED) **先于** 组状态(409
+   *      NOT_IN_CONSTRUCTION)。因为签署本身就把组推到 COMPLETED，若先判 ACTIVE，
+   *      第二次签署永远得到「未处于施工中」而不是「已签署」——两个都是 409，但幂等
+   *      语义要求先报「已签署」。组存在 404 → 停组 403 → 权限 403 的顺序不变。
+   * ======================================================================= */
+
+  /**
+   * 该组的维保行。与 progressRowsOf 同理：**存储层口径是 prj-***，按组查必须先归一。
+   * 同时接受组 code 命中的行：未绑定旧项目的组（seed 只有 PG-001/PG-002 有 legacyProjectId）
+   * 签署后只能落到组 code 上，若读取端只认 prj-*，这些行会「写进去却查不回来」——
+   * 那正是 progress 曾经踩过的坑（灯全灰、看板全空，不报错不告警）。
+   */
+  warrantyRowsOf(ref) {
+    const keys = [ref && ref.legacyProjectId, ref && ref.groupCode]
+      .filter(Boolean).map((x) => String(x));
+    if (!keys.length) return [];
+    return (Array.isArray(this.d.warranty) ? this.d.warranty : [])
+      .filter((x) => x && keys.includes(String(x.projectId)));
+  }
+
+  /** daysLeft → 展示态枚举；until 非法（daysLeft=null）返回 null，由调用方回显原值，不猜。 */
+  warrantyStatusOf(daysLeft) {
+    if (daysLeft === null || daysLeft === undefined || !Number.isFinite(Number(daysLeft))) return null;
+    const n = Number(daysLeft);
+    if (n < 0) return 'EXPIRED';
+    if (n <= WARRANTY_EXPIRING_DAYS) return 'EXPIRING';
+    return 'ACTIVE';
+  }
+
+  /**
+   * warranty 行 → 屏 20 契约项。
+   * status / statusLabel 是**按 until 距今天数重算**的展示态，不是落盘 status
+   * （落盘 status 恒为「维保中」，见 V1_STATUS_LABELS.warranty 注释）。
+   */
+  warrantyItemView(row, today) {
+    const until = dateOnly(row.until);
+    const daysLeft = until ? daysBetween(today, until) : null;
+    const status = this.warrantyStatusOf(daysLeft)
+      || v1StatusToEnum('warranty', row.status)     // until 非法时退回归一后的存量值（仍同一张表）
+      || String(row.status || '');
+    return {
+      id: String(row.id),
+      item: String(row.item || ''),
+      until: until || (row.until == null ? null : String(row.until)),
+      status,
+      statusLabel: enumToV1Status('warranty', status) || status,
+      contact: maskSensitive(String(row.contact || '')),
+      daysLeft,
+      createdAt: row.createdAt || null,
+    };
+  }
+
+  /**
+   * 本组**已签署**的验收档案（没有则 null）。
+   *
+   * 【判定必须带 signedAt，不能只认 type==='acceptance'】seed 给 30 个组各预置了一条
+   * acceptance 演示占位档案（arc-xxx-009「竣工验收单 · 演示件」，无 signedAt）。
+   * 若把占位档案当作「已签署」，屏 20 在演示数据上永远 409，整个功能不可用。
+   * 因此「已签署」的事实标记是本端点写入的 signedAt（source='ACCEPTANCE_SIGN'）。
+   */
+  acceptanceOf(groupCode) {
+    return (Array.isArray(this.d.archives) ? this.d.archives : [])
+      .find((a) => a && String(a.projectId) === String(groupCode)
+        && a.type === 'acceptance' && !!a.signedAt) || null;
+  }
+
+  routeWarrantyAcceptance(ctx) {
+    const { method, path: p, body, query } = ctx;
+    const m = (re) => p.match(re);
+    const ok = (data) => ctx.ok(data);
+    const fail = (s, code, message) => ctx.fail(s, code, message);
+    const roleName = (role) => ROLE_LABELS[role] || role;
+    const isSuspended = (groupCode) => SuspendGuard.isGroupSuspended(this.d, groupCode);
+    const suspendedFail = () => fail(403, 'GROUP_SUSPENDED', '项目组已停组，业务已冻结，请联系项目管理员');
+    const todayOf = () => dateOnly(this.now()) || dateOnly(new Date().toISOString());
+    const refOf = (value) => {
+      const s = String(value == null ? '' : value).trim();
+      return s ? this.resolveProjectRef(s) : null;
+    };
+
+    // ---------------------------------------------------------------- 维保读
+    // GET /api/warranty?projectId=PG-001|prj-001 —— 屏 20
+    if (method === 'GET' && p === '/api/warranty') {
+      const rawProject = String(query.projectId == null ? '' : query.projectId).trim();
+      // v1 兼容：v1 通用列表页（无 projectId）交回 RESOURCES CRUD —— 与三子域同一条分流规则
+      if (!rawProject && this.isV1DemoAccount(ctx.p.userId)) return null;
+      // 没有组上下文就无从判「你能看哪一组」，更绝不能退化成「把全平台维保都给你」
+      if (!rawProject) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 项目组上下文');
+      const ref = refOf(rawProject);
+      if (!ref) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      if (isSuspended(ref.groupCode)) return suspendedFail();
+      const a = this.authorizeV2(ctx, {
+        projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+      });
+      if (a) return a;
+
+      const today = todayOf();
+      const items = this.warrantyRowsOf(ref).map((row) => this.warrantyItemView(row, today));
+      // 最紧急的在前：已过期（负数）→ 即将到期 → 远未到期；until 非法的行排末尾
+      items.sort((x, y) => {
+        const l = Number.isFinite(x.daysLeft) ? x.daysLeft : Number.POSITIVE_INFINITY;
+        const r = Number.isFinite(y.daysLeft) ? y.daysLeft : Number.POSITIVE_INFINITY;
+        if (l === r) return 0;
+        return l < r ? -1 : 1;
+      });
+      const summary = { total: items.length, active: 0, expiring: 0, expired: 0 };
+      for (const it of items) {
+        if (it.status === 'ACTIVE') summary.active += 1;
+        else if (it.status === 'EXPIRING') summary.expiring += 1;
+        else if (it.status === 'EXPIRED') summary.expired += 1;
+      }
+      return ok({ projectId: ref.groupCode, legacyProjectId: ref.legacyProjectId, items, summary });
+    }
+
+    // ---------------------------------------------------------------- 验收签署
+    // POST /api/v2/acceptance/sign —— 屏 20 主操作：验收通过 → 质保起算
+    // 幂等：引擎层 request() 已按 Idempotency-Key 缓存成功结果（重放返回同一 acceptance，
+    // 不重复建档）；即使换一个 key 重签，也会被下面的「已签署」判定挡成 409，不会产生第二份。
+    if (method === 'POST' && p === '/api/v2/acceptance/sign') {
+      const rawProject = String(body.projectId != null ? body.projectId
+        : (query.projectId != null ? query.projectId : '')).trim();
+      if (!rawProject) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 项目组上下文');
+      // ① 上下文：组存在 → 停组 → 权限（与三子域一致，ADMIN 经 adminExempt 豁免指定成员）
+      const ref = refOf(rawProject);
+      if (!ref) return fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+      if (isSuspended(ref.groupCode)) return suspendedFail();
+      const a = this.authorizeV2(ctx, {
+        projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+      });
+      if (a) return a;
+      // 资格：业主验收、监理核验、管理员兜底；设计 / 供应商 / 施工无资格签认
+      if (!ACCEPTANCE_SIGN_ROLES.includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', `角色 ${roleName(ctx.p.role)} 无资格签署竣工验收（仅业主 / 监理 / 平台管理员）`);
+      }
+
+      // ② 幂等：已签署不再覆盖（先于状态判定，理由见方法头注释 ②）
+      const signed = this.acceptanceOf(ref.groupCode);
+      if (signed) {
+        return fail(409, 'ACCEPTANCE_ALREADY_SIGNED', `本项目已于 ${signed.signedAt} 完成竣工验收签署，不重复签署（如需更正请联系平台管理员）`);
+      }
+
+      // ③ 施工中才能验收：DRAFT / COMPLETED / WARRANTY / CLOSED 一律 409
+      const g = this.idx.groupsByCode.get(ref.groupCode);
+      const from = String((g && (g.groupStatus || g.status)) || 'DRAFT');
+      if (from !== 'ACTIVE') {
+        return fail(409, 'NOT_IN_CONSTRUCTION', `项目组当前为「${PROJECT_STATE_LABELS[from] || from}」，未处于施工中，不能验收`);
+      }
+      // 状态迁移只走 PROJECT_TRANSITIONS（不新写状态机）；ACTIVE→COMPLETED 是已放开的边
+      if (!(PROJECT_TRANSITIONS[from] || []).includes('COMPLETED')) {
+        return fail(409, 'INVALID_TRANSITION', `不允许从 ${PROJECT_STATE_LABELS[from] || from} 迁移到 ${PROJECT_STATE_LABELS.COMPLETED}`);
+      }
+
+      const at = this.now();
+      const today = todayOf();
+      const noteText = body.note == null ? '' : maskSensitive(String(body.note).trim());
+      const fileIds = body.fileId ? [String(body.fileId)] : [];
+
+      // ④ 验收档案：**签署带出的存档，不走用户态写权限**（ARCHIVE_WRITE_ROLES.acceptance 仅 ADMIN）。
+      //    字段形状与 POST /api/archives 的建档行一致（同为本文件的既有写法，如预算书锁定归档），
+      //    只多 signedAt / signedBy / source 三个追溯字段。
+      const archive = {
+        id: this.newV2Id('arc'),
+        projectId: ref.groupCode,                       // 档案口径：组 code（v2）
+        type: 'acceptance',
+        typeLabel: ARCHIVE_LABELS.acceptance,           // '竣工验收单'，取自 9 类档案表，不硬编码
+        title: `${ref.groupCode} · ${ARCHIVE_LABELS.acceptance}`,
+        version: 'v1',
+        status: 'ARCHIVED',
+        fileIds,
+        effectiveDate: today,
+        note: noteText || `竣工验收签署（${roleName(ctx.p.role)} ${ctx.p.name || ctx.p.userId}）`
+          + `；质保自 ${today} 起算 ${WARRANTY_YEARS} 年（平台默认口径，另有合同约定的以合同为准）`,
+        createdBy: ctx.p.userId,
+        createdAt: at, updatedAt: at,
+        sealed: false,
+        signedAt: at, signedBy: ctx.p.userId, source: 'ACCEPTANCE_SIGN',
+        traceId: ctx.traceId,
+      };
+      if (!Array.isArray(this.d.archives)) this.d.archives = [];
+      this.d.archives.push(archive);
+      for (const fid of fileIds) {
+        const att = this.idx.attachmentsById.get(fid);
+        if (att) { att.refType = 'archives'; att.refId = archive.id; }
+      }
+
+      // ⑤ 组状态 ACTIVE → COMPLETED（组级计时与 EP-86 双写同一落点：
+      //    flowStates.completedAt 是 A7 封存扫描的唯一计时源，漏写会永远封存不了）
+      g.groupStatus = 'COMPLETED';
+      g.status = 'COMPLETED';
+      g.statusLabel = PROJECT_STATE_LABELS.COMPLETED;
+      g.completedAt = at;
+      g.updatedAt = at;
+      if (!Array.isArray(this.d.flowStates)) this.d.flowStates = [];
+      let st = this.d.flowStates.find((x) => x && String(x.projectId) === ref.groupCode);
+      if (!st) {
+        st = {
+          id: this.newV2Id('flw'), projectId: ref.groupCode, currentStage: null, currentOrder: 0,
+          percent: 0, ownerPriceConfirmed: null, quoteConfirmed: false, startReportId: null,
+          completedAt: null, createdAt: at, updatedAt: at,
+        };
+        this.d.flowStates.push(st);
+      }
+      st.completedAt = at;
+      st.updatedAt = at;
+
+      // ⑥ 质保自动起算：主要分项各一条，until = 今天 + WARRANTY_YEARS 年
+      const storageProjectId = ref.legacyProjectId || ref.groupCode;
+      if (!Array.isArray(this.d.warranty)) this.d.warranty = [];
+      const warrantyRows = WARRANTY_START_ITEMS.map((item) => {
+        const row = {
+          id: newId('war', this.d.counters),
+          projectId: storageProjectId,                  // 存储口径：prj-*（无旧项目号的组落到组 code）
+          item,
+          until: addYears(today, WARRANTY_YEARS),
+          status: '维保中',                              // 存量原值口径，展示态由读侧重算
+          contact: WARRANTY_CONTACT,
+          createdAt: at,
+          acceptanceId: archive.id,                     // 追溯：由哪次验收带出
+          signedAt: at,
+        };
+        this.d.warranty.push(row);
+        return row;
+      });
+
+      this.audit('ACCEPTANCE_SIGN', ctx.p, ref.groupCode, JSON.stringify({
+        acceptanceId: archive.id, groupCode: ref.groupCode, legacyProjectId: ref.legacyProjectId,
+        from, to: 'COMPLETED', signedAt: at, fileIds,
+        warranties: warrantyRows.map((x) => x.id), note: noteText,
+      }));
+      this.flush();
+      this.buildRuntimeIndex();   // 新档案进 idx，GET /api/archives?type=acceptance 立即可见
+
+      return ok({
+        acceptance: {
+          id: archive.id, projectId: ref.groupCode,
+          signedAt: at, signedBy: ctx.p.userId, note: noteText,
+        },
+        group: {
+          id: g.id, code: g.code, name: g.name,
+          groupStatus: g.groupStatus, status: g.status, statusLabel: g.statusLabel,
+          completedAt: g.completedAt || null,
+          sealedAt: g.sealedAt || null, sealedPackageId: g.sealedPackageId || null,
+        },
+        warranties: warrantyRows.map((row) => this.warrantyItemView(row, today)),
+      });
+    }
+
+    return null; // 不是本方法的端点，交回后续路由
+  }
+
   route(ctx) {
     const { method, path: p, body, query } = ctx;
     const m = (re) => p.match(re);
@@ -4554,6 +4883,10 @@ export class OpsEngine {  /**
     // 必须早于 RESOURCES 通用 CRUD：同为 /api/progress 等路径，慢一步就被旧 CRUD 接走。
     const v1Domain = this.routeProgressMaterialChange(ctx);
     if (v1Domain) return v1Domain;
+
+    // 屏 20：竣工验收 · 质保起算（GET /api/warranty 与 RESOURCES 同路径，必须早于通用 CRUD）
+    const v1Warranty = this.routeWarrantyAcceptance(ctx);
+    if (v1Warranty) return v1Warranty;
 
     // X-03 ②③：L2 叠加 + 全部 L1 端点统一置于 RESOURCES 通用 CRUD 循环之前匹配并 return
     const v2 = this.routeV2(ctx);
