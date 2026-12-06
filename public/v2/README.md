@@ -9,7 +9,7 @@
 | 屏 01 登录与身份选择 | **已接真实数据** | `POST /api/auth/login` |
 | 屏 03 我的 · 账号与权限 | **已接真实数据** | `GET /api/auth/me`、`GET /api/notifications` |
 | 屏 04 项目组总览 | **已接真实数据** | `GET /api/groups/stats`、`GET /api/groups` |
-| 屏 07 角色准入审核 | **已接真实数据** | `GET /api/admin/accounts`（67 条，**不是** `/api/admin/users` 的 6 条） |
+| 屏 07 角色准入审核 | **已接真实数据** | `GET /api/admin/accounts`（账号池全集，随角色扩展增长；**不是** `/api/admin/users` 固定的 6 条 v1 冻结账号） |
 | 屏 09 归档查核与一键清理 | **已接真实数据**（封存链路在隔离实例验证，4174 云端未执行） | `GET /api/archives/types`、`GET /api/archives?projectId=`、`POST /api/admin/archive/scan`、`POST /api/archive/seal/preview`、`POST /api/archive/seal`（**无 clean 端点**，封存=打包+清理） |
 | 屏 10 项目组工作台 | **已接真实数据** | `GET /api/groups?projectId=`、`GET /api/v2/groups/{code}/members`、`GET /api/notifications`、`GET /api/flow/{projectId}` |
 | 屏 11 组内成员与业主自聘 | **已接真实数据** | `GET /api/groups/{code}/members`、`GET /api/people/search?projectId=` |

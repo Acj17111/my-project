@@ -39,6 +39,8 @@
  *            白名单：designatedMembers{projectAdminId,aiBudgetIds,aiDocIds,memberIds,memberCount}、
  *                    groupMembers{designatedMembers,memberIds,memberCount}、groups{memberCount}。
  *            其余集合（archives / audit / projects / customers …）与 67 个存量账号必须逐字节不变。
+ *            【历史口径】67 是该迁移执行时（M3，6 角色编制）的账号数；
+ *            此后 M1 角色扩展到 9 个、账号池增至 107，本脚本已是一次性归档，不再重跑。
  *  R4 --dry-run：只打印将做的变更，不写库。
  *  R5 写完 flushNow：flush() 只有 100ms 防抖，进程被杀会丢写；这里显式
  *            `flush()` → `await flushNow()` 并断言 dirty === false 才算成功。
@@ -504,7 +506,7 @@ function verifyState(after, before) {
   }
   push(missing.length === 0, '⑥ 所有席位引用的账号都存在', missing.length ? `缺失 ${missing.length} 个：${missing.slice(0, 6).join(',')}` : '全部命中');
 
-  /* ⑦ 存量 67 个账号逐字节未变（仅正式迁移时可比） */
+  /* ⑦ 存量 67 个账号逐字节未变（仅正式迁移时可比；67 为 M3 执行时的历史口径） */
   if (before) {
     const beforeAccounts = Array.isArray(before.groupAccounts) ? before.groupAccounts : [];
     const changed = [];

@@ -5409,7 +5409,7 @@ export class OpsEngine {  /**
     hit = m(/^\/api\/admin\/users\/([A-Za-z0-9_-]+)\/suspend$/);
     if (method === 'POST' && hit) {
       // M4：先查 v1 users，再回退 groupAccounts（池账号），与登录端点 X-01 查找逻辑一致。
-      // 否则 67 个池账号（con001/own001…）不在 d.users 里，停用会误报 404「用户不存在」。
+      // 否则池账号（con001/own001…，数量随角色扩展增长）不在 d.users 里，停用会误报 404「用户不存在」。
       let u = this.d.users.find((x) => x.id === hit[1]);
       let isPool = false;
       if (!u && Array.isArray(this.d.groupAccounts)) {

@@ -2889,7 +2889,7 @@ function renderMe(el, meData, ntf, labels) {
 }
 
 // ============================================================
-// 屏 07 · 角色准入审核（GET /api/admin/accounts，67 条，含 pool 账号）
+// 屏 07 · 角色准入审核（GET /api/admin/accounts，账号池全集，含 pool 账号；数量随角色扩展增长，不写死）
 // ============================================================
 let s07Seq = 0;
 let s07Bound = false;
@@ -2922,7 +2922,7 @@ async function loadAccounts(el, page) {
   s07Loading(el);
   try {
     const res = await Promise.all([
-      // size 无硬上限：一次拿全 67 条，前端本地分页 + 本地统计，避免「每页统计不准」
+      // size 无硬上限：一次拿全（当前 107 条，随角色扩展增长），前端本地分页 + 本地统计，避免「每页统计不准」
       fetchAllPaged('/api/admin/accounts'),
       roleLabels(),
     ]);
@@ -2978,7 +2978,7 @@ function renderAccounts(el, labels) {
   const items = S07_ITEMS;
   const total = S07_TOTAL;
 
-  // 按状态分组统计：不把 67 条一律当「待审核」
+  // 按状态分组统计：不把全部账号一律当「待审核」
   const byStatus = {};
   items.forEach(function (a) { byStatus[a.status] = (byStatus[a.status] || 0) + 1; });
   const pending = byStatus.PENDING || 0;
