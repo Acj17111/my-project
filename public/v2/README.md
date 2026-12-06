@@ -7,9 +7,13 @@
 | 屏 | 状态 | 接口 |
 |---|---|---|
 | 屏 01 登录与身份选择 | **已接真实数据** | `POST /api/auth/login` |
+| 屏 02 项目管理员激活与项目注册 | **已接真实数据**（三步进度 100% 由 `GET /api/groups` 的 `registration` 推导，前端不存状态） | `GET /api/auth/me`、`GET /api/groups`、`GET /api/v2/group/registration`、`POST /api/v2/group/registration` |
 | 屏 03 我的 · 账号与权限 | **已接真实数据** | `GET /api/auth/me`、`GET /api/notifications` |
 | 屏 04 项目组总览 | **已接真实数据** | `GET /api/groups/stats`、`GET /api/groups` |
+| 屏 05 新建空置项目组 | **已接真实数据** | `POST /api/v2/admin/groups` |
+| 屏 06 立项资料审核 | **已接真实数据** | `POST /api/v2/admin/groups/{code}/review` |
 | 屏 07 角色准入审核 | **已接真实数据** | `GET /api/admin/accounts`（账号池全集，随角色扩展增长；**不是** `/api/admin/users` 固定的 6 条 v1 冻结账号） |
+| 屏 08 项目启动运行 | **已接真实数据** | `POST /api/v2/admin/groups/{code}/transition`（`to:"ACTIVE"`） |
 | 屏 09 归档查核与一键清理 | **已接真实数据**（封存链路在隔离实例验证，4174 云端未执行） | `GET /api/archives/types`、`GET /api/archives?projectId=`、`POST /api/admin/archive/scan`、`POST /api/archive/seal/preview`、`POST /api/archive/seal`（**无 clean 端点**，封存=打包+清理） |
 | 屏 10 项目组工作台 | **已接真实数据** | `GET /api/groups?projectId=`、`GET /api/v2/groups/{code}/members`、`GET /api/notifications`、`GET /api/flow/{projectId}` |
 | 屏 11 组内成员与业主自聘 | **已接真实数据** | `GET /api/groups/{code}/members`、`GET /api/people/search?projectId=` |
@@ -33,6 +37,7 @@
 | 屏 29 三档预算方案与定档 | **已接真实数据（定档写入未上线）** | `GET /api/v2/budget/tiers` |
 | 屏 30 设计提资与 AI 初估 | **已接真实数据**（初估单价 980/1800/2450 ≠ 定档目标价 920/1720/2300，屏上并排列出；未定档 / 已确认窗口按钮置灰并说明前置；`changed:false` 提示「数值未变化」而非「已重新计算」） | `POST /api/v2/budget/window/{code}/estimate`、`GET /api/v2/budget/windows`、`GET /api/v2/budget/tiers`、`GET /api/archives?type=drawings`、`GET/POST /api/flow/plans`、`POST /api/files/upload` |
 | 屏 31 四方商议 · 方案迭代 | **已接真实数据**（迭代不改生效金额：生效行恒为档位×面积，迭代表只列每轮提议 + 与生效金额差额；每轮追加不去重；`unitPrice` 正数 / `note` ≥2 字前端先挡） | `POST /api/v2/budget/window/{code}/iterations`、`POST /api/flow/quotes/{id}/negotiate`、`GET /api/changes`、`GET /api/flow/quotes` |
+| 屏 32 工程预算书确认 | **已接真实数据** | `/api/v2/budget/books`、`.../approve` |
 | 屏 33 报价清单拆分与查漏 | **已接真实数据**（真实库无 CONFIRMED 预算书 → 空态是常态；拆分 AI、发送 DESIGN） | `GET /api/v2/budget/books`、`POST /{id}/(split|unsplit)`、`POST /api/flow/quotes` |
 | 屏 34 材料预算窗口 · 协商 | **已接真实数据**（金额按 `amountSource` 分口径，`segments=null` 时不画四段） | `GET /api/v2/budget/windows`、`GET/POST /api/flow/quotes`、`POST /{id}/negotiate` |
 | 屏 35 材料合同 · AI 拟稿与签署 | **已接真实数据**（AI 资料员只读：建单/签署按 `archiveWriteRoles` 置灰；逐方 `signature` 到齐才生效） | `GET/POST /api/flow/contracts?type=material_contract`、`POST /api/v2/contracts/{id}/signature` |
@@ -41,8 +46,8 @@
 | 屏 38 劳务协议 · AI 拟稿与签署 | **已接真实数据**（与屏 35 同一份实现，只换 `type=labor_agreement`；应签方业主 + 施工方） | `GET/POST /api/flow/contracts?type=labor_agreement`、`POST /api/v2/contracts/{id}/signature` |
 | 屏 39 劳务协议档案 · 只读 | **已接真实数据**（与屏 36 同一份实现，只换 `type`） | `GET /api/v2/contracts/{id}/readonly`、`GET /api/flow/contracts?type=labor_agreement` |
 | 屏 40 开工流程与开工报告 | **已接真实数据**（C2 门禁 409 原文透传；报告归 CONTRACTOR/ADMIN、图纸归 ADMIN/DESIGN） | `GET /api/flow/{projectId}`、`GET/POST /api/flow/plans?kind=START_REPORT`、`POST /api/flow/start`、`POST /api/archives` |
-| 屏 42 材料到场 · 拍照与签收 | **已接真实数据**（状态机只给「下一格」按钮，跳格 409 原文透传；`ACCEPTED` 只有业主/管理员可点，供应商看到「等待业主验收」；照片 `category=PHOTO` ≤6MB） | `GET /api/materials?projectId=`、`PUT /api/materials/{id}`、`POST /api/files/upload` |
 | 屏 41 未签约 · 停组与禁登 | **已接真实数据**（PMA 视角停组/恢复置灰 + 「停组由平台管理员执行」；两维度显示「施工中 · 已停组」；停组期间用一次真实读请求把 403 `GROUP_SUSPENDED` 摆出来） | `POST /api/v2/group/{code}/(suspend|resume)`（仅 ADMIN）、`GET /api/flow/contracts?type=labor_agreement`、`GET /api/groups/{code}` |
+| 屏 42 材料到场 · 拍照与签收 | **已接真实数据**（状态机只给「下一格」按钮，跳格 409 原文透传；`ACCEPTED` 只有业主/管理员可点，供应商看到「等待业主验收」；照片 `category=PHOTO` ≤6MB） | `GET /api/materials?projectId=`、`PUT /api/materials/{id}`、`POST /api/files/upload` |
 | 屏 43 施工日报 · 三色灯卡片 | **已接真实数据**（四色灯 GREEN/AMBER/RED/**GREY=已完成**；进卡 = 本周相交 ∪ 逾期遗留，前端不二次过滤；`AHEAD`/`NOT_STARTED` 当前不产出、界面不虚构；日报 `POST /api/archive/daily` 同日重复 409 原文透传） | `GET /api/v2/group/{code}/week-cards`、`PUT /api/progress/{id}`、`POST /api/archive/daily`、`GET /api/progress?projectId=`、`POST /api/files/upload` |
 | 屏 44 周进度看板 · 三色灯 | **已接真实数据**（必须带 `projectId`，缺了 400 `SCOPE_REQUIRED`；与屏 43 共用后端 `trafficLightOf`，前端只展示 `worstLight`/`lights` 不重算；overview 对本角色可见范围 0 时如实说明，不当成「没进度」） | `GET /api/v2/progress/traffic-light?projectId=`、`GET /api/v2/group/{code}/week-cards`、`GET /api/overview`、`GET /api/progress?projectId=` |
 | 屏 45 监理现场与设计变更 | **已接真实数据**（驳回空意见前端先挡 + 后端 `DECISION_NOTE_REQUIRED`；已审批单据按钮消失、只留结论与意见；改单仅提出人本人且待审批） | `GET/POST /api/changes`、`PUT /api/changes/{id}`、`POST /api/v2/changes/{id}/flow`、`GET /api/progress?projectId=` |
@@ -54,7 +59,7 @@
 
 > 口径说明：屏 01 是登录前的开屏引导，不调业务接口，所以不计入「已接接口」；
 > 屏 48 是纯前端组件演示。其余 46 屏（02–47）都接的是真实接口。
-下表按「接口已在本目录落地」逐屏列出；屏 02 / 05 / 06 / 08 / 32 在早期批次接入，未单列条目。
+下表按「接口已在本目录落地」逐屏列出。全部 48 屏均已列出，无遗漏。
 
 ## 访问方式
 
