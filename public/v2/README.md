@@ -13,16 +13,25 @@
 | 屏 09 归档查核与一键清理 | **已接真实数据**（封存链路在隔离实例验证，4174 云端未执行） | `GET /api/archives/types`、`GET /api/archives?projectId=`、`POST /api/admin/archive/scan`、`POST /api/archive/seal/preview`、`POST /api/archive/seal`（**无 clean 端点**，封存=打包+清理） |
 | 屏 10 项目组工作台 | **已接真实数据** | `GET /api/groups?projectId=`、`GET /api/v2/groups/{code}/members`、`GET /api/notifications`、`GET /api/flow/{projectId}` |
 | 屏 11 组内成员与业主自聘 | **已接真实数据** | `GET /api/groups/{code}/members`、`GET /api/people/search?projectId=` |
+| 屏 12 管理合同与平台租约 | **已接真实数据**（PMA 只读：写归口 ADMIN/OWNER） | `GET/POST /api/flow/contracts?type=project_contract`、`/{id}/sign` |
+| 屏 13 在线交易与多方议价 | **已接真实数据**（PMA 恒空：C7 定向隔离；发送归口 DESIGN/ADMIN） | `GET/POST /api/flow/quotes`、`/{id}/(reply|negotiate|finalize)` |
+| 屏 14 竣工归档申请 | **已接真实数据**（建档归 9 类写矩阵，PMA 提交走工单） | `GET /api/archives`、`POST /api/archives`、`POST /api/service/chat` |
+| 屏 15 平台协同 · @工单 | **已接真实数据**（@ 只是正文文本，无 mentions 字段） | `GET/POST /api/service/chat`、`GET /api/notifications` |
 | 屏 16 业主工作台 · AI 反馈 | **已接真实数据** | `GET /api/overview` |
 | 屏 17 项目资料 · 版本锁定 | **已接真实数据** | `GET /api/archives?projectId=&type=drawings` |
+| 屏 21 项目交流 · @项目管理员 | **已接真实数据**（群消息走 v1 留言板：PMA/AI 恒 403，组内账号只读且为 0 条；私信/呼叫全角色可用） | `GET/POST /api/messages`、`GET/POST /api/dm/messages`、`POST /api/calls` |
 | 屏 23 设计工作台 | **已接真实数据** | `archives` + `GET /api/changes?projectId={旧项目id}` + `progress` |
 | 屏 24 监理验收工作台 | **已接真实数据** | `GET /api/progress?projectId={旧项目id}`、`archives?type=documents` |
 | 屏 27 平台治理 · 审计与安全 | **已接真实数据** | `GET /api/admin/audit`（最新 100 条） |
 | 屏 28 工程预算窗口 · 总览 | **已接真实数据** | `GET /api/v2/budget/windows?projectId=`、`/api/v2/budget/tiers` |
 | 屏 29 三档预算方案与定档 | **已接真实数据（定档写入未上线）** | `GET /api/v2/budget/tiers` |
+| 屏 33 报价清单拆分与查漏 | **已接真实数据**（真实库无 CONFIRMED 预算书 → 空态是常态；拆分 AI、发送 DESIGN） | `GET /api/v2/budget/books`、`POST /{id}/(split|unsplit)`、`POST /api/flow/quotes` |
+| 屏 34 材料预算窗口 · 协商 | **已接真实数据**（金额按 `amountSource` 分口径，`segments=null` 时不画四段） | `GET /api/v2/budget/windows`、`GET/POST /api/flow/quotes`、`POST /{id}/negotiate` |
+| 屏 37 劳务预算窗口 · 协商 | **已接真实数据**（与屏 34 同一份实现，只换 `windowType`） | 同上 |
+| 屏 40 开工流程与开工报告 | **已接真实数据**（C2 门禁 409 原文透传；报告归 CONTRACTOR/ADMIN、图纸归 ADMIN/DESIGN） | `GET /api/flow/{projectId}`、`GET/POST /api/flow/plans?kind=START_REPORT`、`POST /api/flow/start`、`POST /api/archives` |
 | 屏 46 角色权限矩阵 | **已接真实数据** | `GET /api/v2/meta/permission-matrix` |
 | 屏 48 三色灯进度组件 | **纯前端组件展示**（无接口，示例值已标注） | — |
-| 其余 32 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
+| 其余 23 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
 
 ## 访问方式
 
@@ -101,7 +110,7 @@ res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Co
 
 - 屏 01「当前项目组上下文」卡仍是 3 个「待接入」：缺「当前项目组 + 席位数」端点（见 `docs/48屏与API对照表_阶段0_20261204_v1.md` 屏 01）。
 - 屏 16「AI 自动反馈」卡片挂橙色「无模型·占位」标签：AI 反馈模型后端不存在，目前用 `kpi.materials / kpi.active` 计数占位，**不要把材料数当成 AI 反馈条数**。
-- 后端现有 6 类角色（`ADMIN/OWNER/DESIGN/SUPERVISOR/SUPPLIER/CONTRACTOR`），屏 01 的 9 类身份里 `PROJECT_ADMIN / AI_BUDGET / AI_DOC` 尚无登录实现；选中只会高亮，实际落地屏一律以登录返回的 `user.role` 为准。
+- 屏 01 的九类身份卡选中只高亮，不决定权限：实际落地屏与所有按钮能力一律以登录返回的 `user.role` 为准。（M1 已补齐 `PROJECT_ADMIN / AI_BUDGET / AI_DOC` 三类账号，均可正常登录；本目录 21/33/34/37/40 五屏即按这三类角色实测。）
 
 ## 一条口径约定：`unit-role` 不等于角色枚举
 

@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '21', '23', '24', '27', '28', '29', '32', '33', '34', '37', '40', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -102,12 +102,17 @@ function enter(no, el) {
   else if (no === '15') enterServiceChat(el);
   else if (no === '16') enterOwnerBoard(el);
   else if (no === '17') enterArchive(el);
+  else if (no === '21') enterMessages(el);
   else if (no === '23') enterDesign(el);
   else if (no === '24') enterSupervisor(el);
   else if (no === '27') enterAudit(el);
   else if (no === '28') enterBudgetWindows(el);
   else if (no === '29') enterTiers(el);
   else if (no === '32') enterBooks(el);
+  else if (no === '33') enterSplit(el);
+  else if (no === '34') enterNegotiation(el, 's34', 'mat_budget');
+  else if (no === '37') enterNegotiation(el, 's37', 'labor_budget');
+  else if (no === '40') enterStart(el);
   else if (no === '46') enterMatrix(el);
 }
 
@@ -6129,6 +6134,1705 @@ async function sendChat(el) {
     busyBtn(btn, false);
     if (e && e.status === 401) return;
     showErr(errBox, '发送失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+// ============================================================
+// 批 B · 屏 21 / 33 / 34 / 37 / 40
+// ------------------------------------------------------------
+// 【能力从哪里来 —— 与批 A 同一口径：一律从后端推导，前端不写死角色表】
+//   · 报价单发送（屏 33）→ GET /api/meta 的 flowStages.mainSteps[S-05].ownerRoles
+//   · 开工报告（屏 40）  → GET /api/meta 的 flowStages.subStages[WF_12].ownerRoles
+//   · 图纸建档（屏 40）  → GET /api/meta 的 archiveWriteRoles.drawings
+//   · 预算书拆分（屏 33）→ 端点判的是「席位」（designatedMembers.aiBudgetIds 是否含本人），
+//     无元数据可查 → 用 GET /api/groups/{code}/members 的真实成员表判「本人是否以 AI_BUDGET 入席」，
+//     ADMIN 豁免。这比写死 role 更准：同为 AI_BUDGET，不在本组席位的人一样拆不了。
+//   · 会话可见（屏 21）  → 服务端只返回「本人是发件人/收件人」的记录，前端不再叠加过滤。
+// 【本批反复踩到的三处「看着像 bug 其实是契约」】
+//   ① 屏 21 群消息对 PROJECT_ADMIN / AI_* 恒 403（auth.js ROLE_ACL.messages 不含这三个角色）；
+//   ② 屏 33 全库没有 CONFIRMED 预算书（PG-001 v1=LOCKED、v2=VOID）→ 空态是常态；
+//   ③ 屏 34/37 未拆分时三个窗口金额完全相同，是同一笔整档预算的三个视角，不能相加。
+// ============================================================
+
+const SEG_LABEL = { basic: '基础', material: '主材', labor: '施工', other: '其他' };
+const SEG_KEYS = ['basic', 'material', 'labor', 'other'];
+
+// 金额来源 → 标题与徽标。**这是屏 34/37 唯一的标题口径**，不允许别处再写「预算金额」。
+const AMOUNT_SOURCE = {
+  tier_total: { title: '整档预算总额（未拆分）', tag: '整档口径', cls: 'amber' },
+  split_material: { title: '材料 + 辅材清单金额', tag: '清单口径', cls: 'blue' },
+  split_labor: { title: '劳务清单金额', tag: '清单口径', cls: 'blue' },
+};
+
+function amountSourceOf(src) {
+  return AMOUNT_SOURCE[String(src || '')] || { title: '暂无预算金额', tag: '未定档', cls: 'line' };
+}
+
+function basisText(basis, area) {
+  if (basis === 'measured') return '实测面积' + (area ? ' ' + area + '㎡' : '') + ' · 可作合同依据';
+  if (basis === 'tier_default') return '按档位参考面积估算 · 仅供参考，不可作合同依据';
+  return '未定档，无金额依据';
+}
+
+// 本人是否以某角色在本组入席（取自真实成员表，不猜角色）
+function isSeatedAs(members, meId, role) {
+  if (!meId) return false;
+  return (members || []).some(function (m) { return m && m.userId === meId && m.role === role; });
+}
+
+function metaStageLabel(meta, key) {
+  const subs = ((meta && meta.flowStages) || {}).subStages || [];
+  const hit = subs.filter(function (s) { return s && s.key === key; })[0];
+  return (hit && hit.label) || key || '—';
+}
+
+function metaStageOf(meta, key) {
+  const subs = ((meta && meta.flowStages) || {}).subStages || [];
+  return subs.filter(function (s) { return s && s.key === key; })[0] || null;
+}
+
+function stageRolesOf(meta, key) {
+  const s = metaStageOf(meta, key);
+  return (s && Array.isArray(s.ownerRoles)) ? s.ownerRoles : [];
+}
+
+function roleLabelsText(meta, roles) {
+  const list = (roles || []).map(function (r) { return metaRoleLabel(meta, r); });
+  return list.length ? list.join(' / ') : '（后端未配置）';
+}
+
+async function loadGroupMembers(code) {
+  try {
+    const r = await api('/api/groups/' + encodeURIComponent(code) + '/members');
+    return Array.isArray(r && r.items) ? r.items : [];
+  } catch (e) {
+    return [];   // 成员表读不到不阻断主流程，@ 候选与席位提示降级为空
+  }
+}
+
+// 组选择器：共用 fillGroupPicker 的 option 文本是 code + name，而 name 本身已含 code
+// （「PG-001 杭州·滨江 全屋整装项目组」），显示成「PG-001 · PG-001 杭州…」。
+// 本批五屏用这个窄版：去掉 name 里重复的 code 前缀，其余行为与共用函数一致。
+function fillGroupPickerShort(sel, groups, current, onPick) {
+  if (!sel) return;
+  sel.innerHTML = (groups || []).map(function (g) {
+    const code = String(g.code || '');
+    const name = String(g.name || '').replace(new RegExp('^' + code + '\\s*'), '') || '未命名组';
+    const st = String(g.statusLabel || g.status || '');
+    return '<option value="' + esc(code) + '">'
+      + esc(code + ' · ' + name + (st ? ' · ' + st : '')) + '</option>';
+  }).join('');
+  if (current && (groups || []).some(function (g) { return g.code === current; })) sel.value = current;
+  sel.onchange = function () { onPick(String(sel.value || '')); };
+}
+
+function fillMemberPicker(sel, members, meId, placeholder) {
+  if (!sel) return;
+  const list = (members || []).filter(function (m) { return m && m.userId && m.userId !== meId; });
+  sel.innerHTML = (list.length ? '' : '<option value="">（本组无其他成员）</option>')
+    + list.map(function (m) {
+      return '<option value="' + esc(m.userId) + '">'
+        + esc((m.name || m.userId) + ' · ' + (m.roleLabel || m.role || '') + (placeholder ? ' · ' + placeholder : ''))
+        + '</option>';
+    }).join('');
+  if (list.length) sel.value = list[0].userId;
+}
+
+// ============================================================
+// 屏 21 · 项目交流（GET/POST /api/messages · /api/dm/messages · /api/calls）
+// ============================================================
+const S21 = {
+  seq: 0, bound: false, busy: false, mode: 'loading',
+  meta: null, role: '', me: '', meProjectIds: [], groups: [], code: '', members: [],
+  board: { ok: true, err: '', items: [] }, dm: [], calls: [],
+  dmDir: 'in', callDir: 'in', focus: '',
+};
+
+function enterMessages(el) {
+  if (!el) return;
+  if (!S21.bound) {
+    S21.bound = true;
+    const reload = $('#s21-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadMessages(el); });
+    const send = $('#s21-board-send', el);
+    if (send) send.addEventListener('click', function () { sendBoard(el); });
+    const dmSend = $('#s21-dm-send', el);
+    if (dmSend) dmSend.addEventListener('click', function () { sendDm(el); });
+    const callSend = $('#s21-call-send', el);
+    if (callSend) callSend.addEventListener('click', function () { sendCall(el); });
+    const dir = $('#s21-call-dir', el);
+    if (dir) dir.addEventListener('click', function () {
+      S21.callDir = S21.callDir === 'in' ? 'out' : 'in';
+      loadMessages(el, S21.code);
+    });
+    // 私信同样分收/发：发出去的不会出现在收件箱里，没有切换就等于「发完看不出变化」
+    const ddir = $('#s21-dm-dir', el);
+    if (ddir) ddir.addEventListener('click', function () {
+      S21.dmDir = S21.dmDir === 'in' ? 'out' : 'in';
+      loadMessages(el, S21.code);
+    });
+    // @ 提及：点标签把「@姓名」写进最近聚焦的输入框（后端无 mentions 字段，只是正文文本）
+    const mn = $('[data-ov-rows="s21-mention"]', el);
+    if (mn) {
+      mn.addEventListener('click', function (e) {
+        const t = e.target.closest ? e.target.closest('[data-mention]') : null;
+        if (!t) return;
+        insertMentionS21(el, t.getAttribute('data-mention') || '');
+      });
+    }
+    ['s21-board-text', 's21-dm-text'].forEach(function (id) {
+      const box = $('#' + id, el);
+      if (box) box.addEventListener('focus', function () { S21.focus = id; });
+    });
+  }
+  loadMessages(el);
+}
+
+// 屏 21 的 @ 插入：与屏 15 同形但目标输入框不同（群消息 / 私信），单独一个名字避免重名
+function insertMentionS21(el, text) {
+  const id = S21.focus === 's21-dm-text' ? 's21-dm-text' : 's21-board-text';
+  const ta = $('#' + id, el);
+  if (!ta) return;
+  const sep = ta.value && !/\s$/.test(ta.value) ? ' ' : '';
+  ta.value = ta.value + sep + text + ' ';
+  ta.focus();
+}
+
+function s21SetVisible(el, perm, main) {
+  const p = $('#s21-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s21-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s21Loading(el) {
+  S21.mode = 'loading';
+  s21SetVisible(el, false, true);
+  fillOv(el, ['s21-g-name', 's21-g-tag', 's21-role', 's21-scope', 's21-board-head',
+    's21-board-note', 's21-dm-head', 's21-dm-note', 's21-call-head', 's21-call-note',
+    's21-mention-note', 's21-hint'], '加载中…');
+  ['s21-k-board', 's21-k-dm', 's21-k-call'].forEach(function (k) { paint(el, k, '…', true); });
+  ['s21-board', 's21-dm', 's21-call', 's21-mention'].forEach(function (k) {
+    const box = $('[data-ov-rows="' + k + '"]', el);
+    if (box) box.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s21-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadMessages(el, keepCode) {
+  const seq = ++S21.seq;
+  s21Loading(el);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S21.seq) return;
+    S21.meta = meta;
+    S21.role = String(((meRes || {}).user || {}).role || '');
+    S21.me = String(((meRes || {}).user || {}).id || '');
+    S21.meProjectIds = Array.isArray(((meRes || {}).user || {}).projectIds)
+      ? ((meRes || {}).user || {}).projectIds.map(String) : [];
+    S21.groups = groups;
+
+    if (!groups.length) {
+      S21.mode = 'nogroup';
+      s21SetVisible(el, false, false);
+      setOv(el, 's21-hint', '空态：当前账号没有可见项目组，没有会话可显示。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S21.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S21.code = code;
+    fillGroupPickerShort($('#s21-group', el), groups, code, function (v) { loadMessages(el, v); });
+
+    S21.members = await loadGroupMembers(code);
+    if (seq !== S21.seq) return;
+
+    // 三条通道分开取：群消息可能 403（PMA / AI_*），不能因此让私信与呼叫一起失败。
+    // 【刻意不带 projectId】v1 留言板的读路径是 scoped()：先按 visibleProjects 裁剪
+    // （= v1 projects.id ∩ 本人 projectIds），再看 projectId 查询参数。v2 组账号的 projectIds 是
+    // PG-xxx，而 v1 projects 只有 prj-xxx，交集为空 → 无论传不传 projectId 都是 0 条。
+    // 带 PG-xxx 去 POST 更糟：scope 校验只比 projectIds，能写进去，但写进去的行永远读不回来。
+    const board = { ok: true, err: '', items: [] };
+    try {
+      const b = await api('/api/messages', { query: { page: 1, size: 20 } });
+      board.items = Array.isArray(b && b.items) ? b.items : [];
+    } catch (e) {
+      if (e && e.status === 401) return;
+      board.ok = false;
+      board.err = (e && e.message) || errText(e);
+    }
+
+    const dm = await fetchAllPaged('/api/dm/messages', { box: S21.dmDir === 'in' ? 'inbox' : 'sent', projectId: code });
+    const calls = await api('/api/calls', { query: { direction: S21.callDir, projectId: code } });
+    if (seq !== S21.seq) return;
+
+    S21.board = board;
+    S21.dm = Array.isArray(dm.items) ? dm.items : [];
+    S21.calls = Array.isArray(calls && calls.items) ? calls.items : [];
+    S21.mode = 'ok';
+    renderS21(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S21.seq) return;
+    if (e && e.status === 401) return;
+    S21.mode = 'perm';
+    s21SetVisible(el, true, false);
+    setOv(el, 's21-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+      + '（当前角色 ' + metaRoleLabel(S21.meta, S21.role) + '）');
+    setOv(el, 's21-hint', '读取被拒：' + ((e && e.message) || errText(e)));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '无权限 · ' + (S21.role || '');
+  }
+}
+
+function renderS21(el) {
+  if (S21.mode !== 'ok') return;
+  s21SetVisible(el, false, true);
+
+  const g = S21.groups.filter(function (x) { return x.code === S21.code; })[0] || {};
+  setOv(el, 's21-g-name', g.name || S21.code || '未命名项目组');
+  const tag = $('[data-ov="s21-g-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+  setOv(el, 's21-role', metaRoleLabel(S21.meta, S21.role));
+  setOv(el, 's21-scope', '只收发件人或收件人是本人的会话（本组 ' + S21.members.length + ' 名成员）');
+
+  paint(el, 's21-k-board', S21.board.ok ? String(S21.board.items.length) : '无权限');
+  paint(el, 's21-k-dm', String(S21.dm.length));
+  paint(el, 's21-k-call', String(S21.calls.length));
+
+  // ---- 项目群消息 ----
+  const bh = $('[data-ov="s21-board-head"]', el);
+  if (bh) bh.innerHTML = S21.board.ok
+    ? '<span class="tag ' + (S21.board.items.length ? 'blue' : 'line') + '">' + S21.board.items.length + ' 条</span>'
+    : '<span class="tag red">403 无权限</span>';
+
+  const legacy = String(g.legacyProjectId || '');
+  // 能不能往留言板写：后端 POST 的 scope 校验是「body.projectId ∈ 本人 projectIds」，
+  // 而读路径又要求该 projectId ∈ v1 projects。两条同时成立 ⇔ 本人 projectIds 含本组的 v1 项目 id。
+  // 这个判据完全由数据推出（projectIds + legacyProjectId），不写死角色。
+  const canPostBoard = S21.board.ok && !!legacy && S21.meProjectIds.indexOf(legacy) >= 0;
+
+  const rows = $('[data-ov-rows="s21-board"]', el);
+  if (rows) {
+    if (!S21.board.ok) {
+      rows.innerHTML = '<div class="sk-row"><span class="rk">项目群消息不可读</span>'
+        + '<span class="rv"><span class="tag red long">' + esc(S21.board.err) + '</span></span></div>';
+    } else if (!S21.board.items.length) {
+      rows.innerHTML = emptyRow('留言板可见范围内暂无消息');
+    } else {
+      rows.innerHTML = S21.board.items.slice(0, 8).map(function (m) {
+        return '<div class="chat-msg">' + esc(m.content || '—')
+          + '<span class="cm-meta">' + esc((m.fromName || m.from || '—') + ' · ' + fmtDT(m.createdAt)) + '</span></div>';
+      }).join('');
+    }
+  }
+  const boardSend = $('#s21-board-send', el);
+  const boardText = $('#s21-board-text', el);
+  if (boardSend) { boardSend.disabled = !canPostBoard; boardSend.className = 'btn' + (canPostBoard ? '' : ' disabled'); }
+  if (boardText) boardText.disabled = !canPostBoard;
+
+  let boardNote;
+  if (!S21.board.ok) {
+    boardNote = '「' + S21.board.err + '」——v1 留言板 messages 模块的读写矩阵（auth.js ROLE_ACL）只含'
+      + '业主/设计/监理/材料/施工/管理员，不含项目管理员与 AI 角色，因此本项目群消息对 PMA 恒为 403。'
+      + '私信与呼叫不受影响（走 authorizeV2 + 定向通道），下方两张卡照常可用。';
+  } else if (canPostBoard) {
+    boardNote = '可读可写：写入 v1 留言板（messages 集合），按 v1 项目 id「' + legacy + '」归属本组'
+      + '（v1 读路径 scoped() 先按「v1 projects.id ∩ 本人 projectIds」裁剪，只有 ADMIN 的 projectIds 覆盖 prj-xxx）。'
+      + '手机号/证件号由 maskSensitive 自动打码并写审计。';
+  } else {
+    boardNote = '只读且为空：v1 留言板的可见范围是「v1 projects.id ∩ 本人 projectIds」。'
+      + '本组是 v2 项目组（' + (legacy ? '关联 v1 项目 ' + legacy : '没有关联 v1 项目') + '），'
+      + '而我的 projectIds 是 ' + (S21.meProjectIds.join('/') || '空')
+      + '，与 v1 projects（prj-xxx）没有交集 → 读不到任何留言，'
+      + '往这里 POST 也只会写进一条自己永远读不回来的行，所以发送按钮置灰。'
+      + '组内沟通请用下方「定向私信」与「呼叫」——那是 authorizeV2 的定向通道，收发双方都读得到。';
+  }
+  setOv(el, 's21-board-note', boardNote);
+
+  // ---- 私信 ----
+  const dh = $('[data-ov="s21-dm-head"]', el);
+  if (dh) {
+    dh.innerHTML = '<span class="tag ' + (S21.dm.length ? 'blue' : 'line') + '">' + S21.dm.length + ' 条'
+      + (S21.dmDir === 'in' ? '收件' : '已发出') + '</span>';
+  }
+  const dmDirBtn = $('#s21-dm-dir', el);
+  if (dmDirBtn) dmDirBtn.textContent = S21.dmDir === 'in' ? '看发出的' : '看收到的';
+  const drow = $('[data-ov-rows="s21-dm"]', el);
+  if (drow) {
+    if (!S21.dm.length) {
+      drow.innerHTML = emptyRow(S21.dmDir === 'in' ? '暂无发给本人的私信' : '暂无本人发出的私信');
+    } else {
+      drow.innerHTML = S21.dm.slice(0, 6).map(function (m) {
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(m.fromName || m.from || '—')
+          + ' → ' + esc(m.toName || m.to || '—') + '</b><em>' + esc(m.content || '—') + '</em></span>'
+          + '<span class="rv"><span class="tag ' + (m.readAt ? 'line' : 'amber') + '">'
+          + (m.readAt ? '已读' : '未读') + '</span></span></div>';
+      }).join('');
+    }
+  }
+  fillMemberPicker($('#s21-dm-to', el), S21.members, S21.me);
+  fillMemberPicker($('#s21-call-to', el), S21.members, S21.me);
+  setOv(el, 's21-dm-note', '收件人取自本组指定成员（GET /api/groups/{code}/members 的真实人员），'
+    + '服务端只允许发给同组指定成员，发给非成员会 403 NOT_GROUP_MEMBER。');
+
+  // ---- 呼叫 ----
+  const ch = $('[data-ov="s21-call-head"]', el);
+  if (ch) {
+    ch.innerHTML = '<span class="tag line">' + (S21.callDir === 'in' ? '收到的' : '发出的')
+      + ' · ' + S21.calls.length + ' 条</span>';
+  }
+  const crow = $('[data-ov-rows="s21-call"]', el);
+  if (crow) {
+    if (!S21.calls.length) {
+      crow.innerHTML = emptyRow(S21.callDir === 'in' ? '暂无收到呼叫' : '暂无发出呼叫');
+    } else {
+      crow.innerHTML = S21.calls.slice(0, 6).map(function (c) {
+        const peer = S21.callDir === 'in'
+          ? (c.from || '—') + ' → 我'
+          : '我 → ' + (c.to || '—');
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(c.kind || 'SUMMON') + ' · ' + esc(peer) + '</b>'
+          + '<em>' + esc((c.note || '无说明') + ' · ' + fmtDT(c.createdAt)) + '</em></span>'
+          + '<span class="rv"><span class="tag amber">flash+ring</span></span></div>';
+      }).join('');
+    }
+  }
+  const dirBtn = $('#s21-call-dir', el);
+  if (dirBtn) dirBtn.textContent = S21.callDir === 'in' ? '看发出的' : '看收到的';
+  setOv(el, 's21-call-note', '呼叫会同时落一条 RING 通知给收件人（ring/flash），'
+    + '与私信是两个通道：呼叫是「打断式」，私信不打断。');
+
+  // ---- @ 提及 ----
+  const mn = $('[data-ov-rows="s21-mention"]', el);
+  if (mn) {
+    const others = S21.members.filter(function (m) { return m.userId !== S21.me; });
+    mn.innerHTML = others.length
+      ? '<div class="row wrap">' + others.slice(0, 8).map(function (m) {
+        const text = '@' + (m.name || m.userId);
+        return '<span class="tag blue" data-mention="' + esc(text) + '" role="button" tabindex="0">'
+          + esc(text) + '<i class="mn-role">' + esc(m.roleLabel || m.role || '') + '</i></span>';
+      }).join('') + (others.length > 8 ? '<span class="tag line">另 ' + (others.length - 8) + ' 人</span>' : '')
+        + '</div>'
+      : '<div class="sk-row"><span class="rk">无 @ 候选</span><span class="rv"><span class="ph-load">本组无其他成员</span></span></div>';
+  }
+  setOv(el, 's21-mention-note',
+    '点标签把「@姓名」插入最近点击的输入框（群消息或私信）。后端 messages / directMessages 均无 mentions 字段、'
+    + '不做提及解析、不发定向通知——@ 只是正文文本，收件人靠「发给谁」而不是靠 @ 决定。');
+
+  setOv(el, 's21-hint', '群消息 ' + (S21.board.ok
+    ? S21.board.items.length + ' 条（' + (canPostBoard ? '可读可写' : '只读') + '）'
+    : '无权限（403，见上方原文）')
+    + ' · 私信' + (S21.dmDir === 'in' ? '收件 ' : '已发出 ') + S21.dm.length
+    + ' 条 · 呼叫 ' + (S21.callDir === 'in' ? '收到 ' : '发出 ') + S21.calls.length + ' 条。'
+    + 'v2 项目组没有组内留言集合：群消息只能借 v1 留言板，而它的读路径按 v1 项目 id 裁剪，'
+    + '所以组内账号看到的就是 0 条 —— 这是数据模型现状，不是加载失败。');
+}
+
+async function sendBoard(el) {
+  if (S21.busy) return;
+  const errBox = $('#s21-err', el);
+  const btn = $('#s21-board-send', el);
+  const ta = $('#s21-board-text', el);
+  const content = String((ta || {}).value || '').trim();
+  if (!content) { showErr(errBox, '请填写群消息内容（后端必填 content）'); return; }
+  const g = S21.groups.filter(function (x) { return x.code === S21.code; })[0] || {};
+  const legacy = String(g.legacyProjectId || '');
+  if (!legacy) { showErr(errBox, '本组没有关联 v1 项目，留言板无处可写；请用定向私信或呼叫'); return; }
+  S21.busy = true;
+  busyBtn(btn, true, '发送中…');
+  showErr(errBox, '');
+  try {
+    // 必须写 v1 项目 id：写 PG-xxx 会被 scope 校验放过，但读路径永远看不到这一行
+    await api('/api/messages', { method: 'POST', body: { projectId: legacy, content: content } });
+    toast('群消息已发送');
+    if (ta) ta.value = '';
+    S21.busy = false;
+    busyBtn(btn, false);
+    await loadMessages(el, S21.code);
+  } catch (e) {
+    S21.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '发送失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+async function sendDm(el) {
+  if (S21.busy) return;
+  const errBox = $('#s21-err', el);
+  const btn = $('#s21-dm-send', el);
+  const ta = $('#s21-dm-text', el);
+  const to = String(($('#s21-dm-to', el) || {}).value || '');
+  const content = String((ta || {}).value || '').trim();
+  if (!to) { showErr(errBox, '本组没有可选的收件成员'); return; }
+  if (!content) { showErr(errBox, '请填写私信内容（后端必填 content）'); return; }
+  S21.busy = true;
+  busyBtn(btn, true, '发送中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/dm/messages', { method: 'POST', body: { projectId: S21.code, toUserId: to, content: content } });
+    toast('私信已发送');
+    if (ta) ta.value = '';
+    S21.busy = false;
+    busyBtn(btn, false);
+    await loadMessages(el, S21.code);
+  } catch (e) {
+    S21.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '发送失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+async function sendCall(el) {
+  if (S21.busy) return;
+  const errBox = $('#s21-err', el);
+  const btn = $('#s21-call-send', el);
+  const to = String(($('#s21-call-to', el) || {}).value || '');
+  const note = String(($('#s21-call-note', el) || {}).value || '').trim();
+  if (!to) { showErr(errBox, '本组没有可呼叫的成员'); return; }
+  S21.busy = true;
+  busyBtn(btn, true, '呼叫中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/calls', { method: 'POST', body: { projectId: S21.code, toUserId: to, kind: 'SUMMON', note: note } });
+    toast((r && r.notice) || '已发起呼叫');
+    S21.busy = false;
+    busyBtn(btn, false);
+    await loadMessages(el, S21.code);
+  } catch (e) {
+    S21.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '呼叫失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+// ============================================================
+// 屏 33 · 报价清单拆分（GET /api/v2/budget/books · POST /{id}/split · /unsplit · POST /api/flow/quotes）
+// ------------------------------------------------------------
+// 【拆分 vs 发送是两个角色】拆分 = 本组 AI 预算员 + ADMIN；发送清单 = POST /flow/quotes 的
+// S-05 归口（DESIGN / ADMIN）。同一屏上放两个按钮，按能力分别置灰，绝不「先点了再 403」。
+// ============================================================
+const WINDOW_TYPES = ['eng_budget', 'mat_budget', 'labor_budget'];
+const WINDOW_TYPE_LABEL = { eng_budget: '工程预算窗口', mat_budget: '材料预算窗口', labor_budget: '劳务预算窗口' };
+const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+const LIST_LABEL = { material: '材料清单', labor: '劳务清单', auxiliary: '施工辅材' };
+
+const S33 = {
+  seq: 0, bound: false, busy: false, mode: 'loading',
+  meta: null, role: '', me: '', groups: [], code: '', members: [],
+  books: [], sel: '', listKey: 'material', denied: {},
+};
+
+function enterSplit(el) {
+  if (!el) return;
+  if (!S33.bound) {
+    S33.bound = true;
+    const reload = $('#s33-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadSplit(el); });
+    const rows = $('[data-ov-rows="s33-books"]', el);
+    if (rows) {
+      rows.addEventListener('click', function (e) {
+        const r = e.target.closest ? e.target.closest('[data-book]') : null;
+        if (!r) return;
+        S33.sel = r.getAttribute('data-book') || '';
+        renderS33(el);
+      });
+    }
+    const btn = $('#s33-split', el);
+    if (btn) btn.addEventListener('click', function () { doSplit(el, 'split'); });
+    const un = $('#s33-unsplit', el);
+    if (un) un.addEventListener('click', function () { doSplit(el, 'unsplit'); });
+    const send = $('#s33-send', el);
+    if (send) send.addEventListener('click', function () { sendList(el); });
+    const lk = $('#s33-list-key', el);
+    if (lk) lk.addEventListener('change', function () { S33.listKey = String(lk.value || 'material'); renderS33(el); });
+  }
+  loadSplit(el);
+}
+
+function s33SetVisible(el, perm, main) {
+  const p = $('#s33-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s33-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s33Loading(el) {
+  S33.mode = 'loading';
+  s33SetVisible(el, false, true);
+  fillOv(el, ['s33-g-name', 's33-g-tag', 's33-role', 's33-send-right', 's33-books-head',
+    's33-books-note', 's33-split-head', 's33-split-note', 's33-send-tag', 's33-send-note', 's33-hint'], '加载中…');
+  ['s33-k-cand', 's33-k-split', 's33-k-lists'].forEach(function (k) { paint(el, k, '…', true); });
+  ['s33-books', 's33-lists'].forEach(function (k) {
+    const box = $('[data-ov-rows="' + k + '"]', el);
+    if (box) box.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s33-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadSplit(el, keepCode) {
+  const seq = ++S33.seq;
+  s33Loading(el);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S33.seq) return;
+    S33.meta = meta;
+    S33.role = String(((meRes || {}).user || {}).role || '');
+    S33.me = String(((meRes || {}).user || {}).id || '');
+    S33.groups = groups;
+
+    if (!groups.length) {
+      S33.mode = 'nogroup';
+      s33SetVisible(el, false, false);
+      setOv(el, 's33-hint', '空态：当前账号没有可见项目组，没有预算书可拆分。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S33.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S33.code = code;
+    fillGroupPickerShort($('#s33-group', el), groups, code, function (v) { loadSplit(el, v); });
+
+    S33.members = await loadGroupMembers(code);
+    if (seq !== S33.seq) return;
+
+    // 三个窗口的书分别取：无权读的窗口（如 PMA 读材料/劳务）记 403，不阻断整屏
+    const denied = {};
+    const all = [];
+    for (const wt of WINDOW_TYPES) {
+      try {
+        const r = await api('/api/v2/budget/books', { query: { projectId: code, windowType: wt } });
+        const items = Array.isArray(r && r.items) ? r.items : [];
+        items.forEach(function (b) { if (b) all.push(Object.assign({}, b, { windowType: b.windowType || wt })); });
+      } catch (e) {
+        if (e && e.status === 401) return;
+        denied[wt] = (e && e.message) || errText(e);
+      }
+    }
+    if (seq !== S33.seq) return;
+
+    all.sort(function (a, b) {
+      const wa = WINDOW_TYPES.indexOf(a.windowType);
+      const wb = WINDOW_TYPES.indexOf(b.windowType);
+      if (wa !== wb) return wa - wb;
+      return (Number(b.version) || 0) - (Number(a.version) || 0);
+    });
+    S33.books = all;
+    S33.denied = denied;
+
+    const keep = all.filter(function (b) { return b.id === S33.sel; })[0];
+    if (!keep) {
+      const first = all.filter(function (b) { return b.status === 'CONFIRMED' && b.split; })[0]
+        || all.filter(function (b) { return b.status === 'CONFIRMED'; })[0]
+        || all[0];
+      S33.sel = first ? first.id : '';
+    }
+    const selBook = all.filter(function (b) { return b.id === S33.sel; })[0];
+    const keysInSplit = selBook && selBook.split && selBook.split.lists
+      ? LIST_KEYS.filter(function (k) { return selBook.split.lists[k]; }) : [];
+    if (keysInSplit.length && keysInSplit.indexOf(S33.listKey) < 0) S33.listKey = keysInSplit[0];
+
+    S33.mode = 'ok';
+    renderS33(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S33.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S33.mode = 'perm';
+      s33SetVisible(el, true, false);
+      setOv(el, 's33-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（当前角色 ' + metaRoleLabel(S33.meta, S33.role) + '）');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S33.role || '');
+      return;
+    }
+    S33.mode = 'fail';
+    s33SetVisible(el, false, false);
+    setOv(el, 's33-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s33-err', el), '加载失败：' + ((e && e.message) || errText(e)));
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '加载失败';
+  }
+}
+
+function splitListKeys(book) {
+  if (!book || !book.split || !book.split.lists) return [];
+  return LIST_KEYS.filter(function (k) { return book.split.lists[k]; });
+}
+
+function sentIdsOf(book, key) {
+  const l = book && book.split && book.split.lists ? book.split.lists[key] : null;
+  return (l && Array.isArray(l.sentQuoteIds)) ? l.sentQuoteIds : [];
+}
+
+function renderS33(el) {
+  if (S33.mode !== 'ok') return;
+  s33SetVisible(el, false, true);
+
+  const g = S33.groups.filter(function (x) { return x.code === S33.code; })[0] || {};
+  setOv(el, 's33-g-name', g.name || S33.code || '未命名项目组');
+  const tag = $('[data-ov="s33-g-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+
+  // 拆分权：ADMIN 豁免，否则必须「本组 AI 预算员席位」（与 budgetSplitGate 同一判据）
+  const seatedAi = isSeatedAs(S33.members, S33.me, 'AI_BUDGET');
+  const canSplit = S33.role === 'ADMIN' || (S33.role === 'AI_BUDGET' && seatedAi);
+  const canSendList = roleCanSendQuote(S33.meta, S33.role);
+  const sendRoles = ((S33.meta.flowStages || {}).mainSteps || [])
+    .filter(function (s) { return s && s.key === 'S-05'; })[0];
+
+  setOv(el, 's33-role', metaRoleLabel(S33.meta, S33.role) + ' · '
+    + (canSplit ? '可拆分 / 可撤回' : '不可拆分'));
+  setOv(el, 's33-send-right', roleLabelsText(S33.meta, (sendRoles && sendRoles.ownerRoles) || []));
+
+  const cand = S33.books.filter(function (b) { return b.status === 'CONFIRMED' && !b.split; });
+  const splitted = S33.books.filter(function (b) { return b.split; });
+  paint(el, 's33-k-cand', String(cand.length));
+  paint(el, 's33-k-split', String(splitted.length));
+  paint(el, 's33-k-lists', String(splitted.length ? LIST_KEYS.length : 0));
+
+  // ---- 预算书版本 ----
+  const bh = $('[data-ov="s33-books-head"]', el);
+  if (bh) bh.innerHTML = '<span class="tag ' + (S33.books.length ? 'blue' : 'line') + '">'
+    + S33.books.length + ' 本 · 可拆 ' + cand.length + '</span>';
+
+  const rows = $('[data-ov-rows="s33-books"]', el);
+  if (rows) {
+    if (!S33.books.length) {
+      rows.innerHTML = '<div class="sk-row"><span class="rk">当前没有已确认的预算书可拆分</span>'
+        + '<span class="rv"><span class="ph-load">需先完成工程预算的四步审批</span></span></div>';
+    } else {
+      rows.innerHTML = S33.books.map(function (b) {
+        const on = b.id === S33.sel;
+        const stTag = b.status === 'CONFIRMED'
+          ? (b.split ? 'green' : 'blue')
+          : (b.status === 'VOID' ? 'red' : 'line');
+        const hint = b.status === 'CONFIRMED'
+          ? (b.split ? '已拆分' : '可拆分')
+          : (b.status === 'LOCKED' ? '已锁定·不可拆' : b.statusLabel || b.status);
+        return '<div class="sk-row doc-row sk-pick' + (on ? ' on' : '') + '" data-book="' + esc(b.id) + '">'
+          + '<span class="rk"><b>' + esc((b.bookNo || b.id) + ' · ' + (WINDOW_TYPE_LABEL[b.windowType] || b.windowType)) + '</b>'
+          + '<em>' + esc('v' + (b.version || 1) + ' · ' + fmtMoney2(b.amountTotal)
+            + ' · ' + (b.area ? b.area + '㎡' : '面积—') + ' · ' + (b.tierKey || '未定档')) + '</em></span>'
+          + '<span class="rv"><span class="tag ' + stTag + '">' + esc(hint) + '</span></span>'
+          + '</div>';
+      }).join('');
+    }
+  }
+
+  const deniedKeys = Object.keys(S33.denied);
+  setOv(el, 's33-books-note', S33.books.length
+    ? '拆分只认「已确认（CONFIRMED）」的预算书：DRAFT / PENDING 的金额还没生效，拆出来的清单没有合同依据；'
+      + 'LOCKED 已归档不可变；VOID 是废纸。' + (deniedKeys.length
+        ? '（当前角色读不到 ' + deniedKeys.map(function (k) { return WINDOW_TYPE_LABEL[k] || k; }).join(' / ')
+          + ' 的预算书：' + (S33.denied[deniedKeys[0]] || '') + '）' : '')
+    : '空态：当前没有已确认的预算书可拆分，需先完成工程预算的四步审批'
+      + '（AI 出稿 → 设计复核 → 项管审核 → 业主确认）。'
+      + '本组现有 ' + S33.books.length + ' 本预算书，全部未到 CONFIRMED，因此本屏三张清单为空——这是数据现状，不是加载失败。'
+      + (deniedKeys.length ? ' 另外当前角色读不到 '
+        + deniedKeys.map(function (k) { return WINDOW_TYPE_LABEL[k] || k; }).join(' / ') + '。' : ''));
+
+  // ---- 三张清单 ----
+  const book = S33.books.filter(function (b) { return b.id === S33.sel; })[0] || null;
+  const keys = splitListKeys(book);
+  const sh = $('[data-ov="s33-split-head"]', el);
+  if (sh) sh.innerHTML = book
+    ? (keys.length
+      ? '<span class="tag green">' + keys.length + ' 张 · ' + esc(book.bookNo || book.id) + '</span>'
+      : '<span class="tag line">未拆分</span>')
+    : '<span class="tag line">未选中</span>';
+
+  const lrows = $('[data-ov-rows="s33-lists"]', el);
+  if (lrows) {
+    if (!book) {
+      lrows.innerHTML = S33.books.length
+        ? emptyRow('未选中预算书')
+        : '<div class="sk-row"><span class="rk">当前没有已确认的预算书可拆分</span>'
+          + '<span class="rv"><span class="ph-load">需先完成工程预算的四步审批</span></span></div>';
+    } else if (!keys.length) {
+      lrows.innerHTML = '<div class="sk-row"><span class="rk">该预算书尚未拆分</span>'
+        + '<span class="rv"><span class="ph-load">点「拆分为三张清单」</span></span></div>';
+    } else {
+      lrows.innerHTML = keys.map(function (k) {
+        const l = book.split.lists[k];
+        const sent = Array.isArray(l.sentQuoteIds) ? l.sentQuoteIds.length : 0;
+        const ratio = Number(l.ratio);
+        return '<div class="sk-row doc-row">'
+          + '<span class="rk"><b>' + esc(l.label || LIST_LABEL[k] || k) + '</b>'
+          + '<em>' + esc('占比 ' + (Number.isFinite(ratio) ? Math.round(ratio * 100) + '%' : '—')
+            + ' · ' + (l.count === undefined || l.count === null ? '项数—' : l.count + ' 项')
+            + ' · ' + (sent ? '已发送 ' + sent + ' 张报价单' : '未发送')) + '</em></span>'
+          + '<span class="rv"><span class="tag ' + (sent ? 'green' : 'line') + '">' + fmtMoney2(l.amount) + '</span></span>'
+          + '</div>';
+      }).join('');
+    }
+  }
+
+  const hasSent = keys.some(function (k) { return sentIdsOf(book, k).length > 0; });
+  setOv(el, 's33-split-note', book
+    ? (keys.length
+      ? '口径：三清单按「钱付给谁」拆分（材料 / 劳务 / 辅材），与预算书四段（基础/主材/施工/其他，'
+        + '「钱花在哪类成本」）是两套口径，不可混用。' + (hasSent
+          ? ' 已有清单发出报价单，撤回拆分会被 409 SPLIT_ALREADY_SENT 挡住（对方已收到报价请求）。'
+          : ' 三张清单都还没发出，此时可以撤回拆分。')
+      : '拆分动作把整档金额按该档位定点占比切成三张清单（标准档 50% / 43% / 7%），'
+        + '并只回填窗口状态与金额，不新建报价单——因为拆分时还不知道发给谁，发给谁是设计在下一步的动作。')
+    : '—');
+
+  const splitBtn = $('#s33-split', el);
+  if (splitBtn) {
+    const usable = canSplit && !!book && book.status === 'CONFIRMED' && !keys.length;
+    splitBtn.disabled = !usable;
+    splitBtn.className = 'btn sm' + (usable ? '' : ' disabled');
+  }
+  const unBtn = $('#s33-unsplit', el);
+  if (unBtn) {
+    const usable = canSplit && !!book && keys.length > 0;
+    unBtn.disabled = !usable;
+    unBtn.className = 'btn ghost sm' + (usable ? '' : ' disabled');
+  }
+
+  // ---- 发送清单 ----
+  const stTag = $('[data-ov="s33-send-tag"]', el);
+  if (stTag) stTag.innerHTML = '<span class="tag ' + (canSendList ? 'green' : 'line') + '">'
+    + (canSendList ? '可发送' : '不可发送') + '</span>';
+  const lkSel = $('#s33-list-key', el);
+  if (lkSel) {
+    const usableKeys = keys.length ? keys : LIST_KEYS;
+    lkSel.innerHTML = usableKeys.map(function (k) {
+      return '<option value="' + esc(k) + '">' + esc(LIST_LABEL[k] || k) + '</option>';
+    }).join('');
+    lkSel.value = usableKeys.indexOf(S33.listKey) >= 0 ? S33.listKey : usableKeys[0];
+  }
+  const sendBtn = $('#s33-send', el);
+  const usableSend = canSendList && !!book && keys.length > 0;
+  if (sendBtn) { sendBtn.disabled = !usableSend; sendBtn.className = 'btn' + (usableSend ? '' : ' disabled'); }
+  ['s33-to', 's33-items'].forEach(function (id) {
+    const f = $('#' + id, el);
+    if (f) f.disabled = !usableSend;
+  });
+
+  const senderLabels = roleLabelsText(S33.meta, (sendRoles && sendRoles.ownerRoles) || []);
+  setOv(el, 's33-send-note', canSendList
+    ? (keys.length
+      ? '发送会把来源预算书（sourceBookId）与清单键（listKey）一起带上，服务端把新报价单 id 回填到'
+        + ' split.lists[listKey].sentQuoteIds——「已发送不可撤回」的判据就是它。'
+        + 'C1 未过（业主总价未确认）会 409 FLOW_STAGE_NOT_READY。'
+      : '请先拆分出清单再发送（未拆分时没有清单可发）。')
+    : '清单发送由设计执行：POST /api/flow/quotes 的白名单是 S-05 的归口角色 ' + senderLabels
+      + '，当前角色（' + metaRoleLabel(S33.meta, S33.role) + '）不在其中。'
+      + '拆分是 AI 预算员的事，把清单发给供应商是设计的事——两个权限不在一处，按钮因此分开置灰。');
+
+  setOv(el, 's33-hint', S33.books.length
+    ? '本组 ' + S33.books.length + ' 本预算书：可拆分 ' + cand.length + ' 本、已拆分 ' + splitted.length
+      + ' 本。选中一本后按状态决定按钮是否可用（CONFIRMED 才能拆）。'
+    : '空态是常态：种子里全库没有一本 CONFIRMED 预算书（PG-001 的 v1=LOCKED、v2=VOID），'
+      + '所以本屏在真实环境上就是「没有可拆的预算书」。空态文案已写明前置条件，不用假数据填充。');
+}
+
+async function doSplit(el, action) {
+  if (S33.busy) return;
+  const book = S33.books.filter(function (b) { return b.id === S33.sel; })[0];
+  const errBox = $('#s33-err', el);
+  if (!book) { showErr(errBox, '请先选中一本预算书'); return; }
+  const btn = $(action === 'split' ? '#s33-split' : '#s33-unsplit', el);
+  S33.busy = true;
+  busyBtn(btn, true, action === 'split' ? '拆分中…' : '撤回中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/v2/budget/books/' + encodeURIComponent(book.id) + '/' + action, { method: 'POST', body: {} });
+    toast(action === 'split' ? '已拆分为三张清单' : '已撤回拆分，回退整档口径');
+    S33.busy = false;
+    busyBtn(btn, false);
+    await loadSplit(el, S33.code);   // 回读服务端状态，不在本地改
+  } catch (e) {
+    S33.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    // 409 BOOK_NOT_CONFIRMED / BOOK_NOT_SPLIT / SPLIT_ALREADY_SENT 的 message 是唯一解释，原样透传
+    showErr(errBox, (action === 'split' ? '拆分失败：' : '撤回失败：') + ((e && e.message) || errText(e)));
+    if (e && e.code) setOv(el, 's33-split-note', '后端返回 ' + e.status + ' ' + e.code + '：' + e.message);
+  }
+}
+
+function parseQuoteItemsStrict(text) {
+  const rows = String(text || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+  const out = [];
+  for (const r of rows) {
+    const p = r.split(/[,，]/).map(function (x) { return x.trim(); });
+    if (p.length < 4) return { err: '每条至少 4 列：名称,规格,单位,数量[,单价] → 出错行：' + r };
+    const qty = Number(p[3]);
+    if (!Number.isFinite(qty) || qty <= 0) return { err: '数量必须是正数 → 出错行：' + r };
+    const up = p.length >= 5 && p[4] !== '' ? Number(p[4]) : undefined;
+    if (up !== undefined && !Number.isFinite(up)) return { err: '单价必须是数字 → 出错行：' + r };
+    out.push({ name: p[0], spec: p[1], unit: p[2], qty: qty, unitPrice: up });
+  }
+  if (!out.length) return { err: '请至少填一条清单条目' };
+  return { items: out };
+}
+
+async function sendList(el) {
+  if (S33.busy) return;
+  const errBox = $('#s33-err', el);
+  const book = S33.books.filter(function (b) { return b.id === S33.sel; })[0];
+  const keys = splitListKeys(book);
+  if (!book) { showErr(errBox, '请先选中一本已拆分的预算书'); return; }
+  if (!keys.length) { showErr(errBox, '该预算书尚未拆分，没有清单可发'); return; }
+  const listKey = String(($('#s33-list-key', el) || {}).value || S33.listKey);
+  const toRaw = String(($('#s33-to', el) || {}).value || '').trim();
+  if (!toRaw) { showErr(errBox, '请填写收件方（本组材料/施工登录名）'); return; }
+  const toUserIds = toRaw.split(/[,，\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  const parsed = parseQuoteItemsStrict(($('#s33-items', el) || {}).value);
+  if (parsed.err) { showErr(errBox, parsed.err); return; }
+
+  const btn = $('#s33-send', el);
+  S33.busy = true;
+  busyBtn(btn, true, '发送中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/flow/quotes', {
+      method: 'POST',
+      body: {
+        projectId: S33.code, toUserIds: toUserIds, items: parsed.items,
+        sourceBookId: book.id, listKey: listKey,
+        note: '清单报价：' + (book.bookNo || book.id) + ' / ' + (LIST_LABEL[listKey] || listKey),
+      },
+    });
+    const qid = r && r.quote ? r.quote.id : '';
+    toast('已发送清单报价单 ' + (qid || ''));
+    S33.busy = false;
+    busyBtn(btn, false);
+    await loadSplit(el, S33.code);
+  } catch (e) {
+    S33.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '发送失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+// ============================================================
+// 屏 34 / 37 · 预算窗口协商（材料 / 劳务）
+// ------------------------------------------------------------
+// 【一份实现，两次挂载】两屏只差 windowType，公共逻辑全部收在 NEGO[prefix] 里，
+// 用 enterNegotiation(el, 's34', 'mat_budget') / ('s37', 'labor_budget') 挂载。
+// 本项目已因「同一口径两处实现」吃过多次亏（金额口径两次、审批顺序两次），不复制第二份。
+// ------------------------------------------------------------
+// 【金额三口径，标题必须跟着 amountSource 变】
+//   tier_total     → 「整档预算总额（未拆分）」  segments 有四段（14/20/39/27）
+//   split_material → 「材料 + 辅材清单金额」      segments 为 null（再摊四段是双重口径）
+//   split_labor    → 「劳务清单金额」            segments 为 null
+// 【三个窗口不能相加】未拆分时三个都是同一笔整档预算（如都是 ¥117,760）的三个视角；
+// 拆分后「材料窗口（材料+辅材）+ 劳务窗口 = 整档总额」，关系由服务端金额直接推出，前端不重算。
+// ============================================================
+const NEGO = {};
+
+function negoInit(prefix, windowType) {
+  if (!NEGO[prefix]) {
+    NEGO[prefix] = {
+      prefix: prefix, windowType: windowType,
+      seq: 0, bound: false, busy: false, mode: 'loading',
+      meta: null, role: '', me: '', groups: [], code: '', members: [],
+      wins: [], totalAll: null, hidden: null, target: null,
+      quotes: [], sel: '', lists: null, listsNote: '',
+    };
+  }
+  return NEGO[prefix];
+}
+
+function enterNegotiation(el, prefix, windowType) {
+  const N = negoInit(prefix, windowType);
+  if (!el) return;
+  if (!N.bound) {
+    N.bound = true;
+    const reload = $('#' + prefix + '-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadNegotiation(el, N); });
+    const rows = $('[data-ov-rows="' + prefix + '-quotes"]', el);
+    if (rows) {
+      rows.addEventListener('click', function (e) {
+        const r = e.target.closest ? e.target.closest('[data-quote]') : null;
+        if (!r) return;
+        N.sel = r.getAttribute('data-quote') || '';
+        renderNegotiation(el, N);
+      });
+    }
+    const nego = $('#' + prefix + '-nego', el);
+    if (nego) nego.addEventListener('click', function () { doNegotiate(el, N); });
+  }
+  loadNegotiation(el, N);
+}
+
+function negoVisible(el, N, perm, main) {
+  const p = $('#' + N.prefix + '-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#' + N.prefix + '-main', el);
+  if (m) m.hidden = !main;
+}
+
+function negoLoading(el, N) {
+  const p = N.prefix;
+  N.mode = 'loading';
+  negoVisible(el, N, false, true);
+  fillOv(el, [p + '-g-name', p + '-g-tag', p + '-win-label', p + '-win-status', p + '-win-seats',
+    p + '-role', p + '-amount-title', p + '-amount-tag', p + '-amount', p + '-basis', p + '-area',
+    p + '-tier', p + '-amount-note', p + '-share-tag', p + '-share-note', p + '-list-title',
+    p + '-list-head', p + '-list-note', p + '-q-head', p + '-q-note', p + '-hint'], '加载中…');
+  [p + '-segments', p + '-share', p + '-list', p + '-quotes'].forEach(function (k) {
+    const box = $('[data-ov-rows="' + k + '"]', el);
+    if (box) box.innerHTML = emptyRow('加载中…');
+  });
+  const act = $('#' + p + '-act', el);
+  if (act) act.hidden = true;
+  showErr($('#' + p + '-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadNegotiation(el, N, keepCode) {
+  const p = N.prefix;
+  const seq = ++N.seq;
+  negoLoading(el, N);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== N.seq) return;
+    N.meta = meta;
+    N.role = String(((meRes || {}).user || {}).role || '');
+    N.me = String(((meRes || {}).user || {}).id || '');
+    N.groups = groups;
+
+    if (!groups.length) {
+      N.mode = 'nogroup';
+      negoVisible(el, N, false, false);
+      setOv(el, p + '-hint', '空态：当前账号没有可见项目组，没有预算窗口可协商。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || N.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    N.code = code;
+    fillGroupPickerShort($('#' + p + '-group', el), groups, code, function (v) { loadNegotiation(el, N, v); });
+
+    N.members = await loadGroupMembers(code);
+    const winRes = await api('/api/v2/budget/windows', { query: { projectId: code } });
+    const quoteRes = await fetchAllPaged('/api/flow/quotes', { projectId: code });
+    if (seq !== N.seq) return;
+
+    N.wins = Array.isArray(winRes && winRes.items) ? winRes.items : [];
+    N.totalAll = (winRes && winRes.totalAll !== null && winRes.totalAll !== undefined) ? Number(winRes.totalAll) : null;
+    N.hidden = (winRes && winRes.hiddenCount !== null && winRes.hiddenCount !== undefined) ? Number(winRes.hiddenCount) : null;
+    N.target = N.wins.filter(function (w) { return w && w.windowType === N.windowType; })[0] || null;
+    N.quotes = Array.isArray(quoteRes.items) ? quoteRes.items : [];
+    if (!N.quotes.some(function (q) { return q.id === N.sel; })) N.sel = '';
+
+    // 清单明细：只有能读「工程预算窗口」的角色才拿得到 split.lists（材料窗口金额 = material+auxiliary）
+    N.lists = null;
+    N.listsNote = '';
+    try {
+      const eng = await api('/api/v2/budget/books', { query: { projectId: code, windowType: 'eng_budget' } });
+      const books = Array.isArray(eng && eng.items) ? eng.items : [];
+      const splitBook = books.filter(function (b) { return b && b.split; })[0] || null;
+      N.lists = splitBook ? splitBook.split : null;
+      if (!N.lists) N.listsNote = '本组工程预算书尚未拆分，没有清单明细。';
+    } catch (e) {
+      if (e && e.status === 401) return;
+      N.listsNote = '当前角色读不到工程预算窗口的预算书（' + ((e && e.message) || errText(e))
+        + '），因此拿不到三清单明细；本窗口金额仍以 /api/v2/budget/windows 的口径为准。';
+    }
+    if (seq !== N.seq) return;
+
+    N.mode = 'ok';
+    renderNegotiation(el, N);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== N.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      N.mode = 'perm';
+      negoVisible(el, N, true, false);
+      setOv(el, p + '-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（当前角色 ' + metaRoleLabel(N.meta, N.role) + '）');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (N.role || '');
+      return;
+    }
+    N.mode = 'fail';
+    negoVisible(el, N, false, false);
+    setOv(el, p + '-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#' + p + '-err', el), '加载失败：' + ((e && e.message) || errText(e)));
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '加载失败';
+  }
+}
+
+function renderNegotiation(el, N) {
+  if (N.mode !== 'ok') return;
+  const p = N.prefix;
+  negoVisible(el, N, false, true);
+
+  const g = N.groups.filter(function (x) { return x.code === N.code; })[0] || {};
+  setOv(el, p + '-g-name', g.name || N.code || '未命名项目组');
+  const tag = $('[data-ov="' + p + '-g-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+
+  const t = N.target;
+  setOv(el, p + '-role', metaRoleLabel(N.meta, N.role));
+
+  if (!t) {
+    // 窗口不可见（无席位 / 无该窗口读权限）
+    setOv(el, p + '-win-label', WINDOW_TYPE_LABEL[N.windowType] || N.windowType);
+    setOv(el, p + '-win-status', '不可见');
+    setOv(el, p + '-win-seats', '—');
+    setOv(el, p + '-amount-title', '暂无预算金额');
+    const at0 = $('[data-ov="' + p + '-amount-tag"]', el);
+    if (at0) at0.innerHTML = '<span class="tag line">窗口不可见</span>';
+    paint(el, p + '-amount', '—');
+    setOv(el, p + '-basis', '—');
+    setOv(el, p + '-area', '—');
+    setOv(el, p + '-tier', '—');
+    const sg0 = $('[data-ov-rows="' + p + '-segments"]', el);
+    if (sg0) sg0.innerHTML = emptyRow('窗口不可见，无金额构成');
+    setOv(el, p + '-amount-note', '当前角色在本项目没有' + (WINDOW_TYPE_LABEL[N.windowType] || '该窗口')
+      + '的读权限' + (N.totalAll !== null ? '（本项目共 ' + N.totalAll + ' 个窗口，对你可见的只有 '
+        + N.wins.length + ' 个）' : '') + '。这不是加载失败：窗口按角色做物理隔离，非成员看不到金额。');
+    const sh0 = $('[data-ov-rows="' + p + '-share"]', el);
+    if (sh0) sh0.innerHTML = emptyRow('无可见窗口');
+    setOv(el, p + '-share-tag', '—');
+    setOv(el, p + '-share-note', '—');
+    const l0 = $('[data-ov-rows="' + p + '-list"]', el);
+    if (l0) l0.innerHTML = emptyRow('无可见窗口');
+    setOv(el, p + '-list-head', '—');
+    setOv(el, p + '-list-note', '—');
+    renderNegoQuotes(el, N);
+    setOv(el, p + '-hint', '窗口不可见：当前角色（' + metaRoleLabel(N.meta, N.role) + '）不在'
+      + (WINDOW_TYPE_LABEL[N.windowType] || '该窗口') + '的可见范围内。');
+    return;
+  }
+
+  // ---- 窗口抬头 ----
+  setOv(el, p + '-win-label', t.windowLabel || WINDOW_TYPE_LABEL[N.windowType] || N.windowType);
+  const stTag = $('[data-ov="' + p + '-win-status"]', el);
+  if (stTag) {
+    const cls = t.status === 'CONFIRMED' ? 'green' : (t.status === 'SPLIT' ? 'blue' : (t.status === 'DRAFT' ? 'line' : 'amber'));
+    stTag.innerHTML = '<span class="tag ' + cls + '">' + esc(t.statusLabel || t.status || '—') + '</span>';
+  }
+  const seatNames = (t.seatRoles || []).map(function (r) { return metaRoleLabel(N.meta, r); }).join('/');
+  // 一行放不下「4 席 · 业主/材料供应商/AI 预算员/AI 资料员（实际 5 人）」：
+  // 席位构成放进值区（会自动折行），label 只留「席位」两个字，避免 label 被 ellipsis 掉
+  setOv(el, p + '-win-seats', seatNames || '—');
+
+  // ---- 金额（标题随 amountSource） ----
+  const src = amountSourceOf(t.amountSource);
+  // tier_total 的标题默认是「整档预算总额（未拆分）」；若该窗口本身已拆分（工程窗口拆完仍是整档金额），
+  // 用「整屋口径」表述，避免标题与窗口状态打架。
+  const amountTitle = (t.amountSource === 'tier_total' && t.status === 'SPLIT')
+    ? '整档预算总额（整屋口径）' : src.title;
+  setOv(el, p + '-amount-title', t.amountTotal === null || t.amountTotal === undefined ? '暂无预算金额' : amountTitle);
+  const at = $('[data-ov="' + p + '-amount-tag"]', el);
+  if (at) at.innerHTML = '<span class="tag ' + src.cls + '">' + esc(src.tag) + '</span>';
+  paint(el, p + '-amount', t.amountTotal === null || t.amountTotal === undefined ? '—' : fmtMoney2(t.amountTotal));
+  setOv(el, p + '-basis', basisText(t.amountBasis, t.area));
+  setOv(el, p + '-area', t.area ? t.area + '㎡（实测）' : '未测量');
+  setOv(el, p + '-tier', t.tierKey ? t.tierKey : '未定档');
+
+  // ---- 四段：只有整档口径才有；拆分口径明确写「不适用」 ----
+  const segBox = $('[data-ov-rows="' + p + '-segments"]', el);
+  if (segBox) {
+    if (t.segments && typeof t.segments === 'object') {
+      const sum = SEG_KEYS.reduce(function (s, k) { return s + (Number(t.segments[k]) || 0); }, 0);
+      segBox.innerHTML = SEG_KEYS.map(function (k) {
+        const v = Number(t.segments[k]) || 0;
+        const pct = sum ? Math.round((v / sum) * 100) : 0;
+        return '<div class="sk-row"><span class="rk">' + esc(SEG_LABEL[k]) + '</span>'
+          + '<span class="rv">' + esc(fmtMoney2(v) + ' · ' + pct + '%') + '</span></div>';
+      }).join('');
+    } else {
+      segBox.innerHTML = '<div class="sk-row"><span class="rk">四段构成</span>'
+        + '<span class="rv"><span class="tag line">已按发包口径拆分，四段不适用</span></span></div>';
+    }
+  }
+  setOv(el, p + '-amount-note',
+    t.amountSource === 'tier_total'
+      ? '这是整档预算总额（单价 × 面积），四段 14% / 20% / 39% / 27% 回答「钱花在哪类成本」。'
+        + (t.amountBasis === 'tier_default'
+          ? ' 注意面积未实测，金额是按档位参考面积估的，只能参考，不能当合同金额。'
+          : ' 面积已实测，可作为合同依据。')
+      : '这是清单口径金额（钱付给谁），不是整档预算。' + (t.amountSource === 'split_material'
+        ? '材料窗口 = 材料清单 + 辅材清单；四段（基础/主材/施工/其他）不适用——'
+          + '再按 14/20/39/27 摊一遍就是双重口径套用，会出现「材料窗口里主材只占 20%」这种没人能解读的表述。'
+        : '劳务窗口 = 劳务清单；辅材已并入材料窗口，四段不适用。')
+        + (t.amountBasis === 'tier_default' ? ' 面积未实测，金额为估算值。' : ''));
+
+  // ---- 三个窗口的关系（不能并排当三个总额） ----
+  const shareBox = $('[data-ov-rows="' + p + '-share"]', el);
+  const allTier = N.wins.length > 0 && N.wins.every(function (w) { return w.amountSource === 'tier_total'; });
+  const anySplit = N.wins.some(function (w) { return w.amountSource === 'split_material' || w.amountSource === 'split_labor'; });
+  if (shareBox) {
+    shareBox.innerHTML = N.wins.length
+      ? N.wins.map(function (w) {
+        const s = amountSourceOf(w.amountSource);
+        const on = w.windowType === N.windowType;
+        // 工程窗口拆分后仍是整档总额（amountSource 仍为 tier_total），但窗口状态已变成「已拆分」。
+        // 直接拼「整档预算总额（未拆分）· 已拆分」会自相矛盾，这里用短口径名，状态另列。
+        const shortTitle = w.amountSource === 'tier_total' ? '整档口径（整屋总额）'
+          : (w.amountSource === 'split_material' ? '材料 + 辅材清单'
+            : (w.amountSource === 'split_labor' ? '劳务清单' : s.title));
+        return '<div class="sk-row doc-row' + (on ? ' sk-pick on' : '') + '">'
+          + '<span class="rk"><b>' + esc(w.windowLabel || w.windowType) + '</b>'
+          + '<em>' + esc(shortTitle + ' · ' + (w.statusLabel || w.status || '—')) + '</em></span>'
+          + '<span class="rv"><span class="tag ' + s.cls + '">'
+          + esc(w.amountTotal === null || w.amountTotal === undefined ? '—' : fmtMoney2(w.amountTotal))
+          + '</span></span></div>';
+      }).join('')
+      : emptyRow('无可见窗口');
+  }
+  const shareTag = $('[data-ov="' + p + '-share-tag"]', el);
+  if (shareTag) shareTag.innerHTML = '<span class="tag ' + (anySplit ? 'blue' : 'amber') + '">'
+    + (anySplit ? '已拆分 · 三种口径' : '未拆分 · 同一笔钱') + '</span>';
+
+  const matW = N.wins.filter(function (w) { return w.windowType === 'mat_budget'; })[0];
+  const labW = N.wins.filter(function (w) { return w.windowType === 'labor_budget'; })[0];
+  const engW = N.wins.filter(function (w) { return w.windowType === 'eng_budget'; })[0];
+  let shareNote;
+  if (allTier) {
+    const same = matW && labW && engW && matW.amountTotal === labW.amountTotal && labW.amountTotal === engW.amountTotal;
+    shareNote = '当前三个窗口都还是「整档口径」' + (same
+      ? '，金额完全相同（' + fmtMoney2(engW.amountTotal) + '）——同一笔整档预算的三个视角，不是三笔钱，不能相加。'
+      : '。')
+      + '预算书拆分之后，材料窗口会变成「材料 + 辅材清单金额」、劳务窗口变成「劳务清单金额」，'
+      + '那时三者才是不相等的三个口径。';
+  } else if (matW && labW && engW && matW.amountTotal !== null && labW.amountTotal !== null && engW.amountTotal !== null) {
+    const sum = Number(matW.amountTotal) + Number(labW.amountTotal);
+    shareNote = '已拆分：材料窗口 ' + fmtMoney2(matW.amountTotal) + '（材料 + 辅材）'
+      + ' + 劳务窗口 ' + fmtMoney2(labW.amountTotal) + ' = ' + fmtMoney2(sum)
+      + '，正好等于整档总额 ' + fmtMoney2(engW.amountTotal)
+      + '——这是「同一笔钱按付给谁切的两种切法」，不是两笔预算。';
+  } else {
+    shareNote = '当前角色只能看到 ' + N.wins.length + ' 个窗口'
+      + (N.totalAll !== null ? '（本项目共 ' + N.totalAll + ' 个）' : '')
+      + '，看不到全部窗口时无法做「同一笔钱」的对照，只显示能读到的金额。';
+  }
+  setOv(el, p + '-share-note', shareNote);
+
+  // ---- 清单构成 ----
+  const listTitle = $('[data-ov="' + p + '-list-title"]', el);
+  if (listTitle) {
+    listTitle.textContent = N.windowType === 'mat_budget' ? '材料清单 + 辅材清单' : '劳务清单';
+  }
+  const listBox = $('[data-ov-rows="' + p + '-list"]', el);
+  const keys = N.windowType === 'mat_budget' ? ['material', 'auxiliary'] : ['labor'];
+  const lists = N.lists && N.lists.lists ? N.lists.lists : null;
+  if (listBox) {
+    if (lists) {
+      const present = keys.filter(function (k) { return lists[k]; });
+      listBox.innerHTML = present.length
+        ? present.map(function (k) {
+          const l = lists[k];
+          return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(l.label || LIST_LABEL[k]) + '</b>'
+            + '<em>' + esc((l.count === undefined || l.count === null ? '项数—' : l.count + ' 项')
+              + ' · 占比 ' + Math.round((Number(l.ratio) || 0) * 100) + '%') + '</em></span>'
+            + '<span class="rv"><span class="tag line">' + esc(fmtMoney2(l.amount)) + '</span></span></div>';
+        }).join('')
+        : emptyRow('拆分结果里没有该窗口的清单');
+    } else {
+      listBox.innerHTML = emptyRow(t.amountSource === 'tier_total'
+        ? '未拆分，暂无清单明细' : '清单明细不可读');
+    }
+  }
+  const lh = $('[data-ov="' + p + '-list-head"]', el);
+  if (lh) lh.innerHTML = '<span class="tag ' + (lists ? 'blue' : 'line') + '">'
+    + (lists ? esc(N.lists.tierKey || '') + ' · 拆于 ' + esc(fmtDT(N.lists.at)) : (t.amountSource === 'tier_total' ? '未拆分' : '不可读'))
+    + '</span>';
+  setOv(el, p + '-list-note', lists
+    ? '清单项数与占比来自 split.lists（拆分时服务端写入），金额与上方窗口金额同源，前端不重算。'
+    : (N.listsNote || '暂无清单明细。'));
+
+  renderNegoQuotes(el, N);
+
+  setOv(el, p + '-hint', t.amountTotal === null || t.amountTotal === undefined
+    ? '窗口已建立但还没定档：没有档位就没有单价与占比，金额一律为 null（不是 0）。'
+      + '定档由业主在屏 29 执行，定档后本屏才有金额。'
+    : '金额口径：' + src.title + '（' + (t.amountSource || '—') + '）· 依据：'
+      + basisText(t.amountBasis, t.area) + '。'
+      + '议价只改报价单的轮次与状态，不改窗口金额——窗口金额只在预算书确认/拆分时变化。');
+}
+
+function negoQuoteInWindow(N, q) {
+  if (!q) return false;
+  if (!q.listKey) return true;   // 手写报价单：不属于任何清单，但属于本组可见范围
+  if (N.windowType === 'mat_budget') return q.listKey === 'material' || q.listKey === 'auxiliary';
+  return q.listKey === 'labor';
+}
+
+function renderNegoQuotes(el, N) {
+  const p = N.prefix;
+  const mine = N.quotes.filter(function (q) { return negoQuoteInWindow(N, q); });
+  const head = $('[data-ov="' + p + '-q-head"]', el);
+  if (head) head.innerHTML = '<span class="tag ' + (mine.length ? 'blue' : 'line') + '">'
+    + mine.length + ' 张 · ' + (N.windowType === 'mat_budget' ? '材料/辅材清单' : '劳务清单') + '</span>';
+
+  const box = $('[data-ov-rows="' + p + '-quotes"]', el);
+  if (box) {
+    if (!mine.length) {
+      box.innerHTML = '<div class="sk-row"><span class="rk">本窗口暂无报价单</span>'
+        + '<span class="rv"><span class="ph-load">清单发送由设计执行</span></span></div>';
+    } else {
+      box.innerHTML = mine.slice().sort(function (a, b) {
+        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      }).map(function (q) {
+        const st = quoteState(q.status);
+        const on = q.id === N.sel;
+        const n = Array.isArray(q.items) ? q.items.length : 0;
+        return '<div class="sk-row doc-row sk-pick' + (on ? ' on' : '') + '" data-quote="' + esc(q.id) + '">'
+          + '<span class="rk"><b>' + esc(q.id + ' · ' + n + ' 条目') + '</b>'
+          + '<em>' + esc((q.listKey ? '清单 ' + (LIST_LABEL[q.listKey] || q.listKey) : '手写报价')
+            + ' · ' + (q.fromName || q.from || '—') + ' · 第 ' + (q.round || 1) + ' 轮 · ' + fmtDT(q.createdAt)) + '</em></span>'
+          + '<span class="rv"><span class="tag ' + st.c + '">' + esc(st.t) + '</span></span>'
+          + '</div>';
+      }).join('');
+    }
+  }
+
+  const act = $('#' + p + '-act', el);
+  const q = N.quotes.filter(function (x) { return x.id === N.sel; })[0];
+  if (act) act.hidden = !q;
+  if (q) {
+    const st = quoteState(q.status);
+    setOv(el, p + '-sel-title', q.id);
+    setOv(el, p + '-sel-route', (q.fromName || q.from || '—') + ' → '
+      + ((q.toUserIds || []).join(', ') || '—'));
+    const n = Array.isArray(q.items) ? q.items.length : 0;
+    setOv(el, p + '-sel-meta', n + ' 条目 · 第 ' + (q.round || 1) + ' 轮 · ' + st.t
+      + ' · 合计 ' + fmtMoney2(quoteTotal(q)));
+    setOv(el, p + '-sel-note', q.status === 'FINALIZED'
+      ? '已定价：报价已封存，再议价会被后端 409 QUOTE_SEALED 拒绝（确认定价可重复调用，幂等）。'
+      : '议价由报价参与方发起（收发双方 / 业主 / 管理员），服务端判定；被拒时下方显示后端原文。'
+        + '议价只改报价单轮次与状态（round+1、status→NEGOTIATING），不改窗口金额。');
+  }
+  const qn = $('[data-ov="' + p + '-q-note"]', el);
+  if (qn) qn.textContent = '可见范围由服务端定向隔离决定（发送方 / 被指定收件方 / 业主 / 管理员），'
+    + '本屏不叠加前端过滤。带「清单 X」标记的报价单来自屏 33 的拆分结果（listKey），'
+    + '「手写报价」没有清单来源。';
+}
+
+async function doNegotiate(el, N) {
+  if (N.busy) return;
+  const p = N.prefix;
+  const errBox = $('#' + p + '-err', el);
+  const q = N.quotes.filter(function (x) { return x.id === N.sel; })[0];
+  if (!q) { showErr(errBox, '请先点选一张报价单'); return; }
+  const txt = String(($('#' + p + '-text', el) || {}).value || '').trim();
+  if (!txt) { showErr(errBox, '请填写议价说明'); return; }
+  const btn = $('#' + p + '-nego', el);
+  N.busy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/flow/quotes/' + encodeURIComponent(q.id) + '/negotiate', {
+      method: 'POST', body: { content: txt },
+    });
+    toast('已发起议价（轮次 +1）');
+    const ta = $('#' + p + '-text', el);
+    if (ta) ta.value = '';
+    N.busy = false;
+    busyBtn(btn, false);
+    await loadNegotiation(el, N, N.code);
+  } catch (e) {
+    N.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '议价失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+// ============================================================
+// 屏 40 · 开工流程与开工报告（GET /api/flow/{id} · plans · start · archives）
+// ------------------------------------------------------------
+// 【先读再放按钮】currentStage / currentOrder / nextStage / startReportId 决定「现在处在哪一步」，
+// 阶段中文名与归口角色取 meta.flowStages.subStages，不硬编码 WF_ 键。
+// 【两处必置灰】开工报告 = CONTRACTOR / ADMIN 汇总（S-10 归口）；图纸建档 = ADMIN / DESIGN
+// （archiveWriteRoles.drawings）→ PMA 两者都置灰并写明归口，不放必然 403 的按钮。
+// 【409 不吞】C2 拒绝时后端 message 是「还差什么」的唯一说明，原样进错误条。
+// ============================================================
+const S40 = {
+  seq: 0, bound: false, busy: false, mode: 'loading',
+  meta: null, role: '', me: '', groups: [], code: '', members: [],
+  flow: null, reports: [], drawings: [],
+};
+
+function enterStart(el) {
+  if (!el) return;
+  if (!S40.bound) {
+    S40.bound = true;
+    const reload = $('#s40-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadStart(el); });
+    const rep = $('#s40-report', el);
+    if (rep) rep.addEventListener('click', function () { submitReport(el); });
+    const draw = $('#s40-draw', el);
+    if (draw) draw.addEventListener('click', function () { uploadDrawing(el); });
+    const startBtn = $('#s40-start', el);
+    if (startBtn) startBtn.addEventListener('click', function () { startProject(el); });
+  }
+  loadStart(el);
+}
+
+function s40SetVisible(el, perm, main) {
+  const p = $('#s40-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s40-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s40Loading(el) {
+  S40.mode = 'loading';
+  s40SetVisible(el, false, true);
+  fillOv(el, ['s40-g-name', 's40-g-tag', 's40-cur-stage', 's40-next-stage', 's40-guard',
+    's40-price', 's40-steps-head', 's40-report-head', 's40-report-note', 's40-draw-tag',
+    's40-draw-note', 's40-start-tag', 's40-start-note', 's40-hint'], '加载中…');
+  ['s40-percent', 's40-k-report', 's40-k-drawings'].forEach(function (k) { paint(el, k, '…', true); });
+  ['s40-steps', 's40-reports', 's40-drawings'].forEach(function (k) {
+    const box = $('[data-ov-rows="' + k + '"]', el);
+    if (box) box.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s40-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadStart(el, keepCode) {
+  const seq = ++S40.seq;
+  s40Loading(el);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S40.seq) return;
+    S40.meta = meta;
+    S40.role = String(((meRes || {}).user || {}).role || '');
+    S40.me = String(((meRes || {}).user || {}).id || '');
+    S40.groups = groups;
+
+    if (!groups.length) {
+      S40.mode = 'nogroup';
+      s40SetVisible(el, false, false);
+      setOv(el, 's40-hint', '空态：当前账号没有可见项目组，没有开工流程可读。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S40.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S40.code = code;
+    fillGroupPickerShort($('#s40-group', el), groups, code, function (v) { loadStart(el, v); });
+
+    S40.members = await loadGroupMembers(code);
+    const flow = await api('/api/flow/' + encodeURIComponent(code));
+    const plans = await fetchAllPaged('/api/flow/plans', { projectId: code, kind: 'START_REPORT' });
+    const arcs = await fetchAllPaged('/api/archives', { projectId: code, type: 'drawings' }).catch(function () { return { items: [] }; });
+    if (seq !== S40.seq) return;
+
+    S40.flow = flow || {};
+    S40.reports = Array.isArray(plans.items) ? plans.items : [];
+    S40.drawings = Array.isArray(arcs.items) ? arcs.items : [];
+    S40.mode = 'ok';
+    renderS40(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S40.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S40.mode = 'perm';
+      s40SetVisible(el, true, false);
+      setOv(el, 's40-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（当前角色 ' + metaRoleLabel(S40.meta, S40.role) + '）');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S40.role || '');
+      return;
+    }
+    S40.mode = 'fail';
+    s40SetVisible(el, false, false);
+    setOv(el, 's40-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s40-err', el), '加载失败：' + ((e && e.message) || errText(e)));
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '加载失败';
+  }
+}
+
+function renderS40(el) {
+  if (S40.mode !== 'ok') return;
+  s40SetVisible(el, false, true);
+
+  const f = S40.flow || {};
+  const g = S40.groups.filter(function (x) { return x.code === S40.code; })[0] || {};
+  setOv(el, 's40-g-name', g.name || S40.code || '未命名项目组');
+  const tag = $('[data-ov="s40-g-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+
+  const curKey = f.currentStage || null;
+  const nextKey = f.nextStage || null;
+  setOv(el, 's40-cur-stage', curKey
+    ? metaStageLabel(S40.meta, curKey) + '（' + (f.currentOrder || 0) + '/12）'
+    : '尚未开始（0/12）');
+  setOv(el, 's40-next-stage', nextKey
+    ? metaStageLabel(S40.meta, nextKey) + '（' + (metaStageOf(S40.meta, nextKey) || {}).order + '/12）'
+    : '全部完成');
+  const guardTag = $('[data-ov="s40-guard"]', el);
+  if (guardTag) guardTag.innerHTML = '<span class="tag ' + (f.guardsPassed ? 'green' : 'amber') + '">'
+    + (f.guardsPassed ? '下一步门禁已满足' : '下一步门禁未满足') + '</span>';
+  const price = f.ownerPriceConfirmed || {};
+  setOv(el, 's40-price', (price.confirmed || price.by ? '业主已确认' : '业主未确认')
+    + ' / 报价' + (f.quoteConfirmed ? '已确定' : '未确定'));
+
+  paint(el, 's40-percent', (Number(f.percent) || 0) + '%');
+  paint(el, 's40-k-report', String(S40.reports.length));
+  paint(el, 's40-k-drawings', String(S40.drawings.length));
+
+  // ---- 12 步流程（阶段名取 meta.subStages）----
+  const subs = (((S40.meta || {}).flowStages || {}).subStages || []).slice()
+    .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0); });
+  const doneSet = {};
+  (Array.isArray(f.steps) ? f.steps : []).forEach(function (s) {
+    if (s && s.status === 'DONE') doneSet[s.stageKey] = 1;
+  });
+  const nextOrder = nextKey ? (metaStageOf(S40.meta, nextKey) || {}).order : null;
+  const stepBox = $('[data-ov-rows="s40-steps"]', el);
+  if (stepBox) {
+    stepBox.innerHTML = subs.length
+      ? subs.map(function (s) {
+        const done = !!doneSet[s.key];
+        const on = !done && nextOrder !== null && Number(s.order) === Number(nextOrder);
+        const cls = done ? ' green' : (on ? ' amber' : '');
+        const dot = done ? 'green' : (on ? 'amber' : '');
+        const state = done ? '已完成' : (on ? '当前 · 待推进' : '未开始');
+        const roles = roleLabelsText(S40.meta, s.ownerRoles || []);
+        const guard = s.guard ? ' · 门禁 ' + s.guard : '';
+        return '<div class="tl-item' + cls + '">'
+          + '<span class="tl-dot ' + dot + '"></span>'
+          + '<span class="grow"><span class="tn">' + esc((s.order < 10 ? '0' : '') + s.order + ' ' + (s.label || s.key)) + '</span>'
+          + '<span class="ts">' + esc(state + ' · ' + roles + guard) + '</span></span>'
+          + '<span class="tpct">' + (done ? '✓' : (on ? '›' : '')) + '</span>'
+          + '</div>';
+      }).join('')
+      : emptyRow('后端未下发流程阶段定义');
+  }
+  const stepsHead = $('[data-ov="s40-steps-head"]', el);
+  if (stepsHead) stepsHead.innerHTML = '<span class="tag ' + (nextKey ? 'blue' : 'green') + '">'
+    + (nextKey ? '下一步 ' + esc(metaStageLabel(S40.meta, nextKey)) : '流程已完成') + '</span>';
+
+  // ---- 开工报告 ----
+  const rh = $('[data-ov="s40-report-head"]', el);
+  if (rh) rh.innerHTML = '<span class="tag ' + (S40.reports.length ? 'blue' : 'line') + '">'
+    + S40.reports.length + ' 份</span>';
+  const rbox = $('[data-ov-rows="s40-reports"]', el);
+  if (rbox) {
+    if (!S40.reports.length) {
+      rbox.innerHTML = '<div class="sk-row"><span class="rk">尚无开工报告</span>'
+        + '<span class="rv"><span class="ph-load">C2 未满足，不能开工</span></span></div>';
+    } else {
+      rbox.innerHTML = S40.reports.slice().sort(function (a, b) {
+        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      }).map(function (r) {
+        const isCur = f.startReportId && r.id === f.startReportId;
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(r.title || r.id) + '</b>'
+          + '<em>' + esc((r.kind || '') + ' · ' + (r.version || 'v1') + ' · ' + fmtDT(r.createdAt)
+            + (r.content ? ' · ' + r.content : '')) + '</em></span>'
+          + '<span class="rv"><span class="tag ' + (isCur ? 'green' : 'line') + '">'
+          + (isCur ? '已用于开工' : (r.status || 'DRAFT')) + '</span></span></div>';
+      }).join('');
+    }
+  }
+
+  const reportRoles = stageRolesOf(S40.meta, 'WF_12_START_REPORT_READY');
+  const canReport = reportRoles.indexOf(S40.role) >= 0;
+  const repBtn = $('#s40-report', el);
+  if (repBtn) { repBtn.disabled = !canReport; repBtn.className = 'btn' + (canReport ? '' : ' disabled'); }
+  ['s40-report-title', 's40-report-text'].forEach(function (id) {
+    const n = $('#' + id, el);
+    if (n) n.disabled = !canReport;
+  });
+  setOv(el, 's40-report-note', canReport
+    ? '开工报告归「项目开工报告（WF_12 / S-10）」，本角色在归口内。提交后 C2 门禁即满足，可启动工程。'
+    : '开工报告由施工人员或管理员汇总：POST /api/flow/plans?kind=START_REPORT 的白名单是 S-10 的归口角色 '
+      + roleLabelsText(S40.meta, reportRoles) + '，当前角色（' + metaRoleLabel(S40.meta, S40.role)
+      + '）不在其中，按钮置灰而不是等 403。项目管理员在开工流程里是「读进度 + 归档图纸」的看护角色。');
+
+  // ---- 图纸上传 ----
+  const drawRoles = writeRolesOf(S40.meta, 'drawings');
+  const canDraw = roleCanWriteType(S40.meta, S40.role, 'drawings');
+  const dt = $('[data-ov="s40-draw-tag"]', el);
+  if (dt) dt.innerHTML = '<span class="tag ' + (canDraw ? 'green' : 'line') + '">'
+    + (canDraw ? '可建档' : '只读') + '</span>';
+  const dbox = $('[data-ov-rows="s40-drawings"]', el);
+  if (dbox) {
+    if (!S40.drawings.length) {
+      dbox.innerHTML = emptyRow('本组暂无图纸档案');
+    } else {
+      dbox.innerHTML = S40.drawings.slice(0, 6).map(function (a) {
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(a.title || '未命名图纸') + '</b>'
+          + '<em>' + esc((a.version || 'v1') + ' · ' + arcState(a) + ' · ' + fmtDate(a.updatedAt || a.createdAt)) + '</em></span>'
+          + '<span class="rv"><span class="tag ' + (a.sealed ? 'green' : 'line') + '">'
+          + (a.sealed ? '已封存' : '未封存') + '</span></span></div>';
+      }).join('');
+    }
+  }
+  const drawBtn = $('#s40-draw', el);
+  if (drawBtn) { drawBtn.disabled = !canDraw; drawBtn.className = 'btn' + (canDraw ? '' : ' disabled'); }
+  ['s40-draw-title', 's40-draw-ver'].forEach(function (id) {
+    const n = $('#' + id, el);
+    if (n) n.disabled = !canDraw;
+  });
+  setOv(el, 's40-draw-note', canDraw
+    ? '建档走 POST /api/archives（type=drawings），同项目同类同版本重名会 409 DUPLICATE_ARCHIVE。'
+      + '注意：这里建的是档案元数据（标题/版本），附件二进制要再走 /api/archives/{id}/files 挂载。'
+    : '图纸归口 ' + roleLabelsText(S40.meta, drawRoles) + '：archiveWriteRoles.drawings 里没有「'
+      + metaRoleLabel(S40.meta, S40.role) + '」，POST /api/archives 会 403。'
+      + '项目管理员对图纸只读，按钮置灰并写明归口，不放一个点了就 403 的按钮。');
+
+  // ---- 开工 ----
+  // 【为什么这里不禁用】C2 的判定是「有没有开工报告」，而「差什么」的唯一解释是后端 409 的 message。
+  // 把按钮禁掉，用户就永远看不到那句话。故按钮保持可点：满足 C2 时正常开工，
+  // 不满足时后端 409 FLOW_STAGE_NOT_READY，原文直接进错误条（下方 doStart 里透传，不吞不改写）。
+  const hasReport = S40.reports.length > 0;
+  const stTag2 = $('[data-ov="s40-start-tag"]', el);
+  if (stTag2) stTag2.innerHTML = '<span class="tag ' + (hasReport ? 'green' : 'amber') + '">'
+    + (hasReport ? 'C2 已满足' : 'C2 未满足') + '</span>';
+  const startBtn = $('#s40-start', el);
+  if (startBtn) { startBtn.disabled = false; startBtn.className = 'btn'; }
+  setOv(el, 's40-start-note', hasReport
+    ? '开工走 POST /api/flow/start（必须带 confirm=START）。非管理员只生成开工报告与待推进申请，'
+      + '项目主状态 DRAFT→ACTIVE 仅平台管理员可推进。'
+    : 'C2 未满足时点「启动工程」，后端会 409 FLOW_STAGE_NOT_READY 并说明差什么。'
+      + '这里故意不把按钮禁掉：那句 message 是「还差什么条件」的唯一说明，禁掉就等于把它藏起来。');
+
+  setOv(el, 's40-hint', (nextKey
+    ? '当前处在「' + metaStageLabel(S40.meta, curKey || '') + '」，下一步是「' + metaStageLabel(S40.meta, nextKey) + '」，'
+      + '归口 ' + roleLabelsText(S40.meta, stageRolesOf(S40.meta, nextKey)) + '。'
+    : '流程 12 个阶段已全部完成。')
+    + ' 门禁判定来自 GET /api/flow/{projectId} 的 guardsPassed，门禁名与阶段名同源（meta.flowStages.subStages）。');
+}
+
+async function submitReport(el) {
+  if (S40.busy) return;
+  const errBox = $('#s40-err', el);
+  const btn = $('#s40-report', el);
+  const title = String(($('#s40-report-title', el) || {}).value || '').trim();
+  const content = String(($('#s40-report-text', el) || {}).value || '').trim();
+  if (!title) { showErr(errBox, '请填写报告标题（后端必填 title）'); return; }
+  S40.busy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/flow/plans', {
+      method: 'POST',
+      body: { projectId: S40.code, kind: 'START_REPORT', title: title, content: content },
+    });
+    toast('开工报告已提交 ' + ((r && r.plan && r.plan.id) || ''));
+    const t = $('#s40-report-title', el); if (t) t.value = '';
+    const c = $('#s40-report-text', el); if (c) c.value = '';
+    S40.busy = false;
+    busyBtn(btn, false);
+    await loadStart(el, S40.code);
+  } catch (e) {
+    S40.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '提交失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+async function uploadDrawing(el) {
+  if (S40.busy) return;
+  const errBox = $('#s40-err', el);
+  const btn = $('#s40-draw', el);
+  const title = String(($('#s40-draw-title', el) || {}).value || '').trim();
+  const ver = String(($('#s40-draw-ver', el) || {}).value || '').trim() || 'v1';
+  if (!title) { showErr(errBox, '请填写图纸名称（后端必填 title）'); return; }
+  S40.busy = true;
+  busyBtn(btn, true, '建档中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/archives', {
+      method: 'POST',
+      body: { projectId: S40.code, type: 'drawings', title: title, version: ver },
+    });
+    toast('图纸档案已建立（' + ver + '）');
+    const t = $('#s40-draw-title', el); if (t) t.value = '';
+    const v = $('#s40-draw-ver', el); if (v) v.value = '';
+    S40.busy = false;
+    busyBtn(btn, false);
+    await loadStart(el, S40.code);
+  } catch (e) {
+    S40.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '建档失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+async function startProject(el) {
+  if (S40.busy) return;
+  const errBox = $('#s40-err', el);
+  const btn = $('#s40-start', el);
+  S40.busy = true;
+  busyBtn(btn, true, '启动中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/flow/start', {
+      method: 'POST',
+      body: { projectId: S40.code, confirm: 'START' },
+    });
+    toast((r && r.notice) || '工程已启动');
+    S40.busy = false;
+    busyBtn(btn, false);
+    await loadStart(el, S40.code);
+  } catch (e) {
+    S40.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    // 409 的 message 就是「还差什么条件」的唯一说明，原样显示，不吞、不改写
+    showErr(errBox, '开工被拒：' + ((e && e.message) || errText(e))
+      + (e && e.code ? '（' + e.status + ' ' + e.code + '）' : ''));
+    setOv(el, 's40-start-note', '后端拒绝原文已显示在错误条里。门禁不满足时不会「部分成功」：'
+      + '既不会写入 startReportId，也不会推进项目主状态。');
   }
 }
 

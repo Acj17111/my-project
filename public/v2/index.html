@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：24 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：29 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>24 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>23 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>29 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 37（劳务窗口）、屏 40（开工流程）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>18 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -1481,9 +1481,18 @@
 
 <!-- ============================================================
      屏 21 · 项目交流 · @项目管理员 · 角色：全体角色
-     TODO: 接 GET/POST /api/messages、GET/POST /api/dm/messages、POST /api/calls
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 21
-     缺口：定向私信主链路已覆盖；增强：无 @ 提及解析、无按角色频道
+     接口：GET/POST /api/messages（项目群消息 / v1 留言板）
+           GET/POST /api/dm/messages（定向私信）
+           POST /api/calls（召唤）+ GET /api/calls
+     【三条实测口径，必须照实呈现】
+      ① 项目群消息走 v1 留言板 msgs，读写受 auth.js ROLE_ACL 的 messages 分支约束：
+         OWNER / DESIGN / SUPERVISOR / SUPPLIER / CONTRACTOR / ADMIN 可读可写；
+         **PROJECT_ADMIN / AI_BUDGET / AI_DOC 一律 403 PERMISSION_DENIED**。
+         本屏因此对 PMA 拆成「群消息无权限（后端原文）+ 私信/呼叫正常」两个区，不假装可读。
+      ② 私信与呼叫是全角色可用（authorizeV2 + needDesignatedMember），
+         且只返回「发件人/收件人是本人」的会话——这就是「只看自己参与的会话」的服务端实现。
+      ③ @ 提及没有结构化字段（directMessages / messages 均无 mentions），
+         本屏只把 @姓名 当正文文本插入，不伪造解析、不发定向通知。
      ============================================================ -->
 <section class="unit" id="s21" data-screen="21" data-api="GET/POST /api/messages、GET/POST /api/dm/messages、POST /api/calls" hidden>
   <div class="unit-head"><span class="unit-no">21</span><span class="unit-title">项目交流 · @项目管理员</span><span class="unit-role">全体角色</span></div>
@@ -1491,34 +1500,89 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/messages</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">项目交流 · @项目管理员</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card pad12"><div class="row wrap">
-          <span class="tag blue">全部</span>
-          <span class="tag line">平台</span>
-          <span class="tag line">项管</span>
-          <span class="tag line">设计</span>
-          <span class="tag line">监理</span>
-          <span class="tag line">供应</span>
-        </div></div>
-        <div class="card">
-          <div class="card-head"><span class="h4">消息流</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">消息 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">@项目管理员 消息</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">消息 3</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 分支 A：整个会话域都读不到（非本组 / 组冻结）—— 原因取后端 message -->
+        <div class="card amber" id="s21-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取项目会话</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s21-perm-text">—</span></div>
+        </div>
+
+        <div id="s21-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s21-g-name">加载中…</span><span class="rv" data-ov="s21-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s21-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s21-role">—</span></div>
+              <div class="sk-row"><span class="rk">会话可见范围</span><span class="rv" data-ov="s21-scope">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">群消息</span><span class="v" data-ov="s21-k-board">—</span></div>
+            <div class="cell"><span class="k">私信</span><span class="v" data-ov="s21-k-dm">—</span></div>
+            <div class="cell"><span class="k">呼叫</span><span class="v" data-ov="s21-k-call">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">项目群消息</span><span class="rv" data-ov="s21-board-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s21-board"></div>
+            <div class="stack s10">
+              <div class="field area"><span class="lab">群消息内容</span><textarea class="val" id="s21-board-text" rows="2" maxlength="200" placeholder="如：@项目管理员 水电点位请安排复核"></textarea></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s21-board-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s21-board-send">发送群消息</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">定向私信</span><span class="rv" data-ov="s21-dm-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s21-dm"></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">收件人</span><select class="val" id="s21-dm-to"></select></div>
+              <div class="field area"><span class="lab">私信内容</span><textarea class="val" id="s21-dm-text" rows="2" maxlength="200" placeholder="如：@项目管理员 材料进场需要你到场确认"></textarea></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s21-dm-note">—</span></div>
+            <div class="btn-row">
+              <button type="button" class="btn ghost sm" id="s21-dm-dir">看发出的</button>
+              <button type="button" class="btn sm" id="s21-dm-send">发送私信</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">呼叫 · 召唤</span><span class="rv" data-ov="s21-call-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s21-call"></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">呼叫对象</span><select class="val" id="s21-call-to"></select></div>
+              <div class="field"><span class="lab">呼叫说明</span><input class="val" id="s21-call-note" type="text" maxlength="60" placeholder="可空，如：现场急需决策" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s21-call-note">—</span></div>
+            <div class="btn-row">
+              <button type="button" class="btn ghost sm" id="s21-call-dir">切换收/发</button>
+              <button type="button" class="btn sm" id="s21-call-send">发起呼叫</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">@ 提及</span><span class="tag line">正文文本</span></div>
+            <div class="sk-rows" data-ov-rows="s21-mention"></div>
+            <div class="note"><span class="grow" data-ov="s21-mention-note">—</span></div>
           </div>
         </div>
-        <div class="stack s10">
-          <div class="field"><span class="lab">@ 提及</span><span class="val"><span class="ph">待接入</span></span></div>
-          <div class="field"><span class="lab">消息内容</span><span class="val"><span class="ph">待接入</span></span></div>
+
+        <div class="sk-err" id="s21-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s21-hint">—</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s21-reload">刷新数据</button>
         </div>
-        <div class="note"><span class="grow">手机号 / 证件号自动打码并写审计（现由 maskSensitive 完成）</span></div>
       </div>
       <i class="homebar"></i>
     </div>
@@ -2089,38 +2153,101 @@
 
 <!-- ============================================================
      屏 33 · 报价清单拆分与查漏 · 角色：AI 预算员
-     TODO: 接 POST /api/v2/budget/books/{id}/split、POST /api/flow/quotes（items[]）
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 33
-     缺口：items[] 可表达清单项；无材料 / 劳务 / 辅材三类拆分与占比、无清单版本、无交叉比对查漏
+     接口：GET /api/v2/budget/books?projectId=&windowType=（拿 CONFIRMED 书 + split 结果）
+           POST /api/v2/budget/books/{id}/split（拆分）/ unsplit（撤回）
+           POST /api/flow/quotes（发送清单 → 报价单，⚠️ 白名单 DESIGN / ADMIN）
+     【两个必须写清的事实】
+      ① 拆分权限 = 本组 AI 预算员 + ADMIN（engine.js budgetSplitGate 判席位 aiBudgetIds）；
+         发送清单权限 = POST /flow/quotes 的 S-05 归口 DESIGN / ADMIN。
+         → AI 预算员能拆、不能发：「发送清单」按钮对 AI 置灰，写明「清单发送由设计执行」。
+         归口角色取自 GET /api/meta 的 flowStages.mainSteps[S-05].ownerRoles，不硬编码。
+      ② 全库没有一本 CONFIRMED 预算书（PG-001 v1=LOCKED、v2=VOID）→ 本屏在真实数据下是空态，
+         不是 bug。空态文案指向「先完成工程预算四步审批」，并把现有书的状态逐条列出来解释为什么不能拆。
+     【segments 与 split.lists 是两套口径】四段（basic/material/labor/other）回答「钱花在哪类成本」，
+       三清单（材料 50% / 劳务 43% / 辅材 7%）回答「钱付给谁」，本屏只显示后者，不混用。
      ============================================================ -->
-<section class="unit" id="s33" data-screen="33" data-api="POST /api/v2/budget/books/{id}/split、POST /api/flow/quotes（items[]）" hidden>
+<section class="unit" id="s33" data-screen="33" data-api="GET /api/v2/budget/books、POST /api/v2/budget/books/{id}/split、POST /api/v2/budget/books/{id}/unsplit、POST /api/flow/quotes" hidden>
   <div class="unit-head"><span class="unit-no">33</span><span class="unit-title">报价清单拆分与查漏</span><span class="unit-role">AI 预算员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/v2/budget/books</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">报价清单拆分与查漏</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c3">
-          <div class="cell"><span class="k">材料清单</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">劳务清单</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">辅材清单</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 分支 A：403 —— 非本组 AI 预算员（BOOK_SPLIT_FORBIDDEN）/ 停组 / 越界 -->
+        <div class="card amber" id="s33-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取预算书</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s33-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">交叉比对查漏</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">缺项</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">重复项</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">单价异常</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s33-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s33-g-name">加载中…</span><span class="rv" data-ov="s33-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s33-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">角色 · 拆分权限</span><span class="rv" data-ov="s33-role">—</span></div>
+              <div class="sk-row"><span class="rk">清单发送归口</span><span class="rv" data-ov="s33-send-right">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">可拆分书</span><span class="v" data-ov="s33-k-cand">—</span></div>
+            <div class="cell"><span class="k">已拆分</span><span class="v" data-ov="s33-k-split">—</span></div>
+            <div class="cell"><span class="k">清单张数</span><span class="v" data-ov="s33-k-lists">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">预算书版本</span><span class="rv" data-ov="s33-books-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s33-books"></div>
+            <div class="note"><span class="grow" data-ov="s33-books-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">三张清单</span><span class="rv" data-ov="s33-split-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s33-lists"></div>
+            <div class="note"><span class="grow" data-ov="s33-split-note">—</span></div>
+            <div class="btn-row">
+              <button type="button" class="btn sm" id="s33-split">拆分为三张清单</button>
+              <button type="button" class="btn ghost sm" id="s33-unsplit">撤回拆分</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">发送清单给供应商</span><span class="rv" data-ov="s33-send-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">清单来源</span><select class="val" id="s33-list-key"></select></div>
+              <div class="field"><span class="lab">收件方</span><input class="val" id="s33-to" type="text" maxlength="80" placeholder="本组登录名，逗号分隔，如：mat001,con001" /></div>
+              <div class="field area"><span class="lab">报价条目</span><textarea class="val" id="s33-items" rows="2" maxlength="400" placeholder="每行：名称,规格,单位,数量,单价 —— 如：瓷砖,800×800,片,60,58"></textarea></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s33-send-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s33-send">发送清单（生成报价单）</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">交叉比对查漏</span><span class="tag line">后端未建模</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">缺项</span><span class="rv"><span class="tag line">无字段</span></span></div>
+              <div class="sk-row"><span class="rk">重复项</span><span class="rv"><span class="tag line">无字段</span></span></div>
+              <div class="sk-row"><span class="rk">单价异常</span><span class="rv"><span class="tag line">无字段</span></span></div>
+            </div>
+            <div class="note"><span class="grow">拆分只产出三张清单的金额与项数（split.lists），没有清单行明细、没有历史比价基线，
+              因此「缺项 / 重复项 / 单价异常」无从判定。本屏不拿空表冒充查漏结果。</span></div>
           </div>
         </div>
+
+        <div class="sk-err" id="s33-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s33-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">生成材料 / 劳务清单</button>
+          <button type="button" class="btn soft" id="s33-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2130,9 +2257,18 @@
 
 <!-- ============================================================
      屏 34 · 材料预算窗口 · 协商 · 角色：业主 / 供应商 / AI
-     TODO: 接 GET /api/v2/budget/windows、GET/POST /api/flow/quotes、POST /api/flow/quotes/{id}/negotiate
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 34
-     缺口：议价链有；无「仅窗口成员可见」隔离层（需 window_acl）；无协商条款结构
+     接口：GET /api/v2/budget/windows（窗口 + 金额分口径）
+           GET/POST /api/flow/quotes、POST /api/flow/quotes/{id}/negotiate
+     【金额必须分口径渲染，不能一律写「预算金额」】windows 每项带 4 个金额字段：
+       amountTotal / segments / amountBasis / amountSource，amountSource 三值决定标题与四段：
+         tier_total     整档总额（未拆分）        → 四段有，标题「整档预算总额（未拆分）」
+         split_material 材料 + 辅材（拆分后）     → segments 为 null，标题「材料 + 辅材清单金额」
+         split_labor    劳务（拆分后）           → segments 为 null，标题「劳务清单金额」
+       `segments` 为 null 时不画四段：拆分后的钱是「付给材料商/施工队的」，再按 14/20/39/27
+       摊一遍是双重口径套用。页面写「已按发包口径拆分，四段不适用」。
+     【三个窗口不能并排当三个总额】未拆分时三个都是同一笔整档预算（117,760）的三个视角，
+       相加没有意义；拆分后才是三个不同口径的数。本屏用「同一笔钱的三种切法」区单独讲这件事。
+     【amountBasis】measured = 实测面积，可作合同依据；tier_default = 按档位参考面积估算，仅供参考。
      ============================================================ -->
 <section class="unit" id="s34" data-screen="34" data-api="GET /api/v2/budget/windows、GET/POST /api/flow/quotes、POST /api/flow/quotes/{id}/negotiate" hidden>
   <div class="unit-head"><span class="unit-no">34</span><span class="unit-title">材料预算窗口 · 协商</span><span class="unit-role">业主 / 供应商 / AI</span></div>
@@ -2140,39 +2276,81 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/v2/budget/windows</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">材料预算窗口 · 协商</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">窗口可见范围</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">窗口成员（4 席）</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">非成员</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s34-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取材料预算窗口</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s34-perm-text">—</span></div>
+        </div>
+
+        <div id="s34-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s34-g-name">加载中…</span><span class="rv" data-ov="s34-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s34-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">窗口</span><span class="rv" data-ov="s34-win-label">—</span></div>
+              <div class="sk-row"><span class="rk">窗口状态</span><span class="rv" data-ov="s34-win-status">—</span></div>
+              <div class="sk-row"><span class="rk">席位</span><span class="rv" data-ov="s34-win-seats">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s34-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s34-amount-title">预算金额</span><span class="rv" data-ov="s34-amount-tag">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row hero"><span class="rk">金额</span><span class="rv" data-ov="s34-amount">—</span></div>
+              <div class="sk-row"><span class="rk">金额依据</span><span class="rv" data-ov="s34-basis">—</span></div>
+              <div class="sk-row"><span class="rk">计价面积</span><span class="rv" data-ov="s34-area">—</span></div>
+              <div class="sk-row"><span class="rk">档位</span><span class="rv" data-ov="s34-tier">—</span></div>
+            </div>
+            <div class="sk-rows" data-ov-rows="s34-segments"></div>
+            <div class="note"><span class="grow" data-ov="s34-amount-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">同一笔钱的三种切法</span><span class="rv" data-ov="s34-share-tag">—</span></div>
+            <div class="sk-rows" data-ov-rows="s34-share"></div>
+            <div class="note"><span class="grow" data-ov="s34-share-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s34-list-title">清单构成</span><span class="rv" data-ov="s34-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s34-list"></div>
+            <div class="note"><span class="grow" data-ov="s34-list-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">报价与议价</span><span class="rv" data-ov="s34-q-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s34-quotes"></div>
+            <div id="s34-act" hidden>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">选中报价</span><span class="rv" data-ov="s34-sel-title">—</span></div>
+                <div class="sk-row"><span class="rk">报价方 → 收件方</span><span class="rv" data-ov="s34-sel-route">—</span></div>
+                <div class="sk-row"><span class="rk">条目 / 轮次 / 状态</span><span class="rv" data-ov="s34-sel-meta">—</span></div>
+              </div>
+              <div class="stack s10">
+                <div class="field area"><span class="lab">议价说明</span><textarea class="val" id="s34-text" rows="2" maxlength="200" placeholder="如：瓷砖单价可降至 46 元/片，付款改 4:4:2"></textarea></div>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn" id="s34-nego">发起议价</button>
+              </div>
+              <div class="note"><span class="grow" data-ov="s34-sel-note">—</span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s34-q-note">—</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">材料清单</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">主材</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">定制设备</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">辅材</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">协商条款</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">价格与付款比例</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">品牌与样板</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">检验报告</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">供货时间</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
+
+        <div class="sk-err" id="s34-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s34-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">提交协商意见</button>
+          <button type="button" class="btn soft" id="s34-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2281,9 +2459,11 @@
 
 <!-- ============================================================
      屏 37 · 劳务预算窗口 · 协商 · 角色：业主 / 劳务 / AI
-     TODO: 接 GET /api/v2/budget/windows、GET/POST /api/flow/quotes、POST /api/flow/quotes/{id}/negotiate
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 37
-     缺口：同屏 34：议价链有；无窗口隔离层、无协商条款结构
+     接口：与屏 34 完全相同，只有 windowType 从 mat_budget 换成 labor_budget。
+     【公共逻辑抽成一个函数】renderNegotiationScreen(el, 'labor_budget') —— 屏 34/37 共用同一份
+       渲染、加载、议价代码（本项目已因「同一口径两处实现」吃过多次亏，不再复制第二份）。
+     【劳务口径只有一张清单】amountSource=split_labor 时金额 = split.lists.labor.amount，
+       不含辅材（辅材并入材料窗口 = 屏 34 的 split_material）；segments 为 null，四段不适用。
      ============================================================ -->
 <section class="unit" id="s37" data-screen="37" data-api="GET /api/v2/budget/windows、GET/POST /api/flow/quotes、POST /api/flow/quotes/{id}/negotiate" hidden>
   <div class="unit-head"><span class="unit-no">37</span><span class="unit-title">劳务预算窗口 · 协商</span><span class="unit-role">业主 / 劳务 / AI</span></div>
@@ -2291,39 +2471,81 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/v2/budget/windows</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">劳务预算窗口 · 协商</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">窗口可见范围</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">窗口成员（4 席）</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">非成员</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s37-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取劳务预算窗口</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s37-perm-text">—</span></div>
+        </div>
+
+        <div id="s37-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s37-g-name">加载中…</span><span class="rv" data-ov="s37-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s37-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">窗口</span><span class="rv" data-ov="s37-win-label">—</span></div>
+              <div class="sk-row"><span class="rk">窗口状态</span><span class="rv" data-ov="s37-win-status">—</span></div>
+              <div class="sk-row"><span class="rk">席位</span><span class="rv" data-ov="s37-win-seats">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s37-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s37-amount-title">预算金额</span><span class="rv" data-ov="s37-amount-tag">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row hero"><span class="rk">金额</span><span class="rv" data-ov="s37-amount">—</span></div>
+              <div class="sk-row"><span class="rk">金额依据</span><span class="rv" data-ov="s37-basis">—</span></div>
+              <div class="sk-row"><span class="rk">计价面积</span><span class="rv" data-ov="s37-area">—</span></div>
+              <div class="sk-row"><span class="rk">档位</span><span class="rv" data-ov="s37-tier">—</span></div>
+            </div>
+            <div class="sk-rows" data-ov-rows="s37-segments"></div>
+            <div class="note"><span class="grow" data-ov="s37-amount-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">同一笔钱的三种切法</span><span class="rv" data-ov="s37-share-tag">—</span></div>
+            <div class="sk-rows" data-ov-rows="s37-share"></div>
+            <div class="note"><span class="grow" data-ov="s37-share-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s37-list-title">清单构成</span><span class="rv" data-ov="s37-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s37-list"></div>
+            <div class="note"><span class="grow" data-ov="s37-list-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">报价与议价</span><span class="rv" data-ov="s37-q-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s37-quotes"></div>
+            <div id="s37-act" hidden>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">选中报价</span><span class="rv" data-ov="s37-sel-title">—</span></div>
+                <div class="sk-row"><span class="rk">报价方 → 收件方</span><span class="rv" data-ov="s37-sel-route">—</span></div>
+                <div class="sk-row"><span class="rk">条目 / 轮次 / 状态</span><span class="rv" data-ov="s37-sel-meta">—</span></div>
+              </div>
+              <div class="stack s10">
+                <div class="field area"><span class="lab">议价说明</span><textarea class="val" id="s37-text" rows="2" maxlength="200" placeholder="如：泥工人工按 320 元/工日结算，工期不变"></textarea></div>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn" id="s37-nego">发起议价</button>
+              </div>
+              <div class="note"><span class="grow" data-ov="s37-sel-note">—</span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s37-q-note">—</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">劳务清单</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">工种 1 / 占比</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">工种 2 / 占比</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">工种 3 / 占比</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">协商条款</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">价格与付款比例</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">技术交底</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">安全责任</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">验收标准</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
+
+        <div class="sk-err" id="s37-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s37-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">提交协商意见</button>
+          <button type="button" class="btn soft" id="s37-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2419,9 +2641,18 @@
 
 <!-- ============================================================
      屏 40 · 开工流程与开工报告 · 角色：项目管理员 / 业主
-     TODO: 接 POST /api/flow/plans?kind=START_REPORT、POST /api/flow/start（C2 门禁）、POST /api/archives?type=drawings、GET /api/flow/{projectId}
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 40
-     缺口：主链路已覆盖；增强：无「业主签署图纸」独立动作、无全席推送
+     接口：GET /api/flow/{projectId}（当前阶段 / 下一步 / 门禁）
+           GET/POST /api/flow/plans?kind=START_REPORT（开工报告）
+           POST /api/flow/start（⚠️ C2 门禁，不满足 409）+ POST /api/archives?type=drawings
+     【先读流程再放按钮】currentStage / currentOrder / nextStage / startReportId 决定「现在处在哪一步、
+       下一步是什么」，按钮只在该步可用时放开；阶段名与归口角色一律取 GET /api/meta 的
+       flowStages.subStages（label / guard / ownerRoles），前端不硬编码 12 个 WF_ 键的中文名。
+     【两条实测权限，必须置灰而不是等 403】
+       · 开工报告：POST /api/flow/plans?kind=START_REPORT 白名单 = CONTRACTOR / ADMIN
+         → PMA / 业主持有该按钮时置灰，写明「开工报告由施工人员或管理员汇总（S-10 归口）」。
+       · 图纸上传：POST /api/archives?type=drawings 写归口 = ADMIN / DESIGN（archiveWriteRoles.drawings）
+         → PMA 一律 403，按钮置灰并写明归口 DESIGN。
+     【409 不吞】「开工」被 C2 拒绝时，后端 message 是「还差什么条件」的唯一说明，原样显示在错误条里。
      ============================================================ -->
 <section class="unit" id="s40" data-screen="40" data-api="POST /api/flow/plans?kind=START_REPORT、POST /api/flow/start（C2 门禁）、POST /api/archives?type=drawings、GET /api/flow/{projectId}" hidden>
   <div class="unit-head"><span class="unit-no">40</span><span class="unit-title">开工流程与开工报告</span><span class="unit-role">项目管理员 / 业主</span></div>
@@ -2429,29 +2660,82 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/flow/{projectId}</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">开工流程与开工报告</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="steps">
-          <div class="step done"><i></i><b>01 业主签署图纸</b><span>已完成</span></div>
-          <div class="step done"><i></i><b>02 工期计划</b><span>已完成</span></div>
-          <div class="step on"><i></i><b>03 开工报告批准</b><span>进行中</span></div>
-          <div class="step"><i></i><b>04 57 席进场通知</b><span>待处理</span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s40-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取开工流程</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s40-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">开工报告汇总</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">图纸签署状态</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">工期计划</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">门禁 C2</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s40-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s40-g-name">加载中…</span><span class="rv" data-ov="s40-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s40-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前阶段</span><span class="rv" data-ov="s40-cur-stage">—</span></div>
+              <div class="sk-row"><span class="rk">下一步</span><span class="rv" data-ov="s40-next-stage">—</span></div>
+              <div class="sk-row"><span class="rk">门禁判定</span><span class="rv" data-ov="s40-guard">—</span></div>
+              <div class="sk-row"><span class="rk">业主总价确认 / 报价确定</span><span class="rv" data-ov="s40-price">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">流程进度</span><span class="v" data-ov="s40-percent">—</span></div>
+            <div class="cell"><span class="k">开工报告</span><span class="v" data-ov="s40-k-report">—</span></div>
+            <div class="cell"><span class="k">图纸档案</span><span class="v" data-ov="s40-k-drawings">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">流程阶段</span><span class="rv" data-ov="s40-steps-head">—</span></div>
+            <div class="tl-list" data-ov-rows="s40-steps"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">开工报告</span><span class="rv" data-ov="s40-report-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s40-reports"></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">报告标题</span><input class="val" id="s40-report-title" type="text" maxlength="60" placeholder="如：PG-001 开工报告 v1" /></div>
+              <div class="field area"><span class="lab">报告内容</span><textarea class="val" id="s40-report-text" rows="2" maxlength="200" placeholder="如：图纸已确认、施工计划已排、材料首批到场"></textarea></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s40-report-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s40-report">提交开工报告</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">图纸上传</span><span class="rv" data-ov="s40-draw-tag">—</span></div>
+            <div class="sk-rows" data-ov-rows="s40-drawings"></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">图纸名称</span><input class="val" id="s40-draw-title" type="text" maxlength="60" placeholder="如：施工图 v2" /></div>
+              <div class="field"><span class="lab">版本号</span><input class="val" id="s40-draw-ver" type="text" maxlength="12" placeholder="如：v2" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s40-draw-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s40-draw">上传图纸（建档）</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">开工</span><span class="rv" data-ov="s40-start-tag">—</span></div>
+            <div class="note"><span class="grow" data-ov="s40-start-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s40-start">启动工程（C2 门禁）</button>
+            </div>
           </div>
         </div>
+
+        <div class="sk-err" id="s40-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s40-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">批准开工</button>
+          <button type="button" class="btn soft" id="s40-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>

@@ -1664,3 +1664,49 @@ body {
   color: #a9b5c5;
   font-weight: 400;
 }
+
+/* =====================================================
+   15. 批 B（屏 21 项目交流 / 33 清单拆分 / 34·37 预算窗口协商 / 40 开工流程）
+   -----------------------------------------------------
+   只补三处真实缺口，不新增配色体系：
+     ① 群消息气泡进 .sk-rows（.sk-rows 无 gap，.chat-flow 才有纵向间距）
+     ② 后端 403 原文很长，右侧值区要能换行
+     ③ 屏 34/37 的金额是本屏焦点，比普通值行放大一档
+   ===================================================== */
+
+/* ① 屏 21：消息气泡直接排进 .sk-rows（data-ov-rows 的容器就是它），补行间距 */
+.sk-rows > .chat-msg {
+  margin-top: 6px;
+}
+
+.sk-rows > .chat-msg:first-child {
+  margin-top: 0;
+}
+
+/* ② 错误原文（如「角色 项目管理员 无权执行该操作」）不截断、不撑破手机框 */
+.sk-row .rv .tag.long {
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.5;
+  text-align: right;
+  max-width: 152px;
+}
+
+/* ③ 屏 34/37：整档 / 清单口径的金额是标题的答案，放大到 KPI 同级的字号 */
+.sk-row.hero {
+  align-items: baseline;
+}
+
+.sk-row.hero .rk {
+  flex: none;
+  color: #7b8798;
+}
+
+.sk-row.hero .rv {
+  flex: 1;
+  text-align: right;
+  font-size: var(--fs-h4);
+  font-weight: 600;
+  color: #2b3c54;
+  letter-spacing: -0.2px;
+}
