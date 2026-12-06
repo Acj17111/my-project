@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：29 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：35 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>29 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 37（劳务窗口）、屏 40（开工流程）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>18 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>35 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 19（合约解锁）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>12 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -1393,37 +1393,84 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 19
      缺口：未覆盖：无 unlockToken / 5 分钟 TTL / 联系信息分级字段；合同不存联系人字段；无按次解锁审计
      ============================================================ -->
-<section class="unit" id="s19" data-screen="19" data-api="POST /api/v2/contracts/{id}/unlock、GET /api/flow/contracts?type=material_contract、GET /api/archives?type=material_contract" hidden>
+<!-- ============================================================
+     屏 19 · 材料合约 · 分级解锁 · 角色：业主
+     接口：GET  /api/flow/contracts?type=material_contract  合同列表（读矩阵 r 才可见）
+           GET  /api/v2/contracts/{id}/readonly            当事方姓名（供锁定行说明「这是谁的联系方式」）
+           POST /api/v2/contracts/{id}/unlock              { level: 2 } → contacts[].phoneMasked
+     【分级口径照后端实现写，不自行加戏】
+       · 一级 · 公开信息：标题 / 类型 / 状态 / 当事方姓名 —— 有读权限即可见，无需解锁
+       · 二级 · 联系方式：合同 status 必须 = SIGNED，否则后端 409 CONTRACT_NOT_EFFECTIVE。
+         所以未签时本屏把二级行渲染成「锁定态 + 合约生效后可见」，**不调接口、不当报错**。
+       · 三级 · 按次解锁：本期后端只接受 level=2（其它值 400 INVALID_LEVEL），标注「后续版本」，不投放按钮。
+       · 手机号由后端脱敏下发（138****1234），前端不还原、不拼接、不二次加工。
+     ============================================================ -->
+<section class="unit" id="s19" data-screen="19" data-api="GET /api/flow/contracts?type=material_contract、GET /api/v2/contracts/{id}/readonly、POST /api/v2/contracts/{id}/unlock" hidden>
   <div class="unit-head"><span class="unit-no">19</span><span class="unit-title">材料合约 · 分级解锁</span><span class="unit-role">业主</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 合同域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">材料合约 · 分级解锁</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">联系信息分级</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">一级：公开信息</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">二级：合约生效后可见</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">三级：仅业主按次解锁</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 分支 A：403（非 54 格读者 / 非本组指定成员 / 组冻结）—— 原因取后端 message -->
+        <div class="card amber" id="s19-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取材料合约</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s19-perm-text">—</span></div>
+        </div>
+
+        <div id="s19-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s19-g-name">加载中…</span><span class="rv" data-ov="s19-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s19-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色 · 解锁能力</span><span class="rv" data-ov="s19-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">材料合约</span><span class="rv" data-ov="s19-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s19-list"></div>
+          </div>
+
+          <div id="s19-detail" hidden>
+            <div class="card">
+              <div class="card-head"><span class="h4">合同概览</span><span class="rv" data-ov="s19-c-status">—</span></div>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">合同名称</span><span class="rv" data-ov="s19-c-title">—</span></div>
+                <div class="sk-row"><span class="rk">合同金额</span><span class="rv" data-ov="s19-c-amount">—</span></div>
+                <div class="sk-row"><span class="rk">签署时间</span><span class="rv" data-ov="s19-c-signed">—</span></div>
+                <div class="sk-row"><span class="rk">当事方</span><span class="rv" data-ov="s19-c-parties">—</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="h4">联系信息分级</span><span class="tag line" data-ov="s19-lv-tag">—</span></div>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">一级 · 公开信息</span><span class="rv" data-ov="s19-lv1">—</span></div>
+              </div>
+              <div class="sk-rows" data-ov-rows="s19-contacts"></div>
+              <div class="note"><span class="grow" data-ov="s19-lv3">—</span></div>
+            </div>
+
+            <div class="actions">
+              <button type="button" class="btn" id="s19-unlock">解锁二级联系方式</button>
+            </div>
+            <div class="note"><span class="grow" data-ov="s19-unlock-note">—</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">解锁令牌</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">令牌有效期</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">解锁次数</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="banner"><span class="bico">提示</span><span class="grow"><b>合约未生效时解锁返回 403 CONTRACT_NOT_ACTIVE；解锁强同步写审计</b></span></div>
+
+        <div class="sk-err" id="s19-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s19-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">按次解锁联系信息</button>
+          <button type="button" class="btn soft" id="s19-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2364,45 +2411,94 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 35
      缺口：合同创建 + 签署有；无 AI 拟稿、无 CA 时间戳、无 SHA-256 文件密钥、无电子签章 PDF
      ============================================================ -->
-<section class="unit" id="s35" data-screen="35" data-api="POST /api/v2/contracts/{id}/signature、POST /api/flow/contracts、POST /api/flow/contracts/{id}/sign" hidden>
+<!-- ============================================================
+     屏 35 · 材料合同 · AI 拟稿与签署 · 角色：AI 资料员
+     接口：GET  /api/flow/contracts?type=material_contract  合同列表（含 signatures[]）
+           POST /api/flow/contracts                建单（⚠️ 写归口 = archiveWriteRoles.material_contract，AI_DOC 403）
+           POST /api/v2/contracts/{id}/signature   逐方登记签署（应签方到齐才置 SIGNED）
+     【不是 sign 的别名】sign = 整份一次性标记已签、只留一个 signerName；
+       signature = 逐方登记（幂等键 = signerRole），到齐才 SIGNED，并同步写 1 条 9 类档案。
+     【能力从后端来，不在前端写角色表】写权限取 GET /api/meta 的 archiveWriteRoles.material_contract；
+       无写权限（如 AI 资料员）时建单与签署按钮一律置灰并写明归口，不制造「点了才 403」。
+     【应签方】后端按 type（业主 + 材料供应商）+ 当事方席位推导，首次渲染用同口径默认值，
+       登记一次后改用回包的 requiredSignRoles。
+     ============================================================ -->
+<section class="unit" id="s35" data-screen="35" data-api="GET/POST /api/flow/contracts?type=material_contract、POST /api/v2/contracts/{id}/signature" hidden>
   <div class="unit-head"><span class="unit-no">35</span><span class="unit-title">材料合同 · AI 拟稿与签署</span><span class="unit-role">AI 资料员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 合同域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">材料合同 · AI 拟稿与签署</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">合同要素</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">合同金额</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">付款方式</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">供货时间</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">质保与违约</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s35-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取材料合同</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s35-perm-text">—</span></div>
+        </div>
+
+        <div id="s35-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s35-g-name">加载中…</span><span class="rv" data-ov="s35-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s35-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色 · 写权限</span><span class="rv" data-ov="s35-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">材料合同</span><span class="v" data-ov="s35-k-total">—</span></div>
+            <div class="cell"><span class="k">待签</span><span class="v" data-ov="s35-k-pending">—</span></div>
+            <div class="cell"><span class="k">已生效</span><span class="v" data-ov="s35-k-signed">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">材料合同列表</span><span class="rv" data-ov="s35-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s35-list"></div>
+          </div>
+
+          <div class="card" id="s35-create-card">
+            <div class="card-head"><span class="h4">建单（拟稿要素）</span><span class="rv" data-ov="s35-create-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">合同名称</span><input class="val" id="s35-title" type="text" maxlength="60" placeholder="如：PG-001 业主 ↔ 材料供应 材料合同" /></div>
+              <div class="field"><span class="lab">合同金额（可空）</span><input class="val" id="s35-amount" type="text" inputmode="numeric" maxlength="12" placeholder="如：128000" /></div>
+            </div>
+            <div class="note"><span class="grow">当事方（写入 partyUserIds，屏 19 解二级联系信息 / 屏 36·39 当事方名单都依赖它）</span></div>
+            <div class="sk-rows" data-ov-rows="s35-parties"></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s35-create">建单（DRAFT ≠ 已生效）</button>
+            </div>
+            <div class="note"><span class="grow" data-ov="s35-create-note">—</span></div>
+          </div>
+
+          <div class="card" id="s35-sign-card" hidden>
+            <div class="card-head"><span class="h4" data-ov="s35-sign-head">逐方签署</span><span class="tag line">signature</span></div>
+            <div class="sk-rows" data-ov-rows="s35-signs"></div>
+            <div class="banner green" id="s35-active" hidden></div>
+            <div class="note"><span class="grow" data-ov="s35-sign-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">AI 拟稿 · 后端缺口</span><span class="tag line">未建模</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">AI 拟稿版本 / 草稿正文</span><span class="rv"><span class="tag line">无字段</span></span></div>
+              <div class="sk-row"><span class="rk">CA 时间戳 / 电子签章 PDF</span><span class="rv"><span class="tag line">无端点</span></span></div>
+              <div class="sk-row"><span class="rk">SHA-256 文件密钥</span><span class="rv"><span class="tag line">无端点</span></span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s35-draft-note">—</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">AI 拟稿</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">拟稿版本</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">拟稿状态</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">电子签署</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">签署方</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">CA 时间戳</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">文件密钥</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
+
+        <div class="sk-err" id="s35-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s35-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">电子签署</button>
+          <button type="button" class="btn soft" id="s35-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2416,40 +2512,88 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 36
      缺口：可读合同；无只读冻结态、无禁止下载（C-04 安全缺口）、无水印、无设备级访问日志
      ============================================================ -->
-<section class="unit" id="s36" data-screen="36" data-api="GET /api/v2/contracts/{id}/readonly、GET /api/flow/contracts?type=material_contract、GET /api/archives/{id}" hidden>
+<!-- ============================================================
+     屏 36 · 材料合同档案 · 只读 · 角色：业主 / 供应商
+     接口：GET /api/flow/contracts?type=material_contract   合同列表（读矩阵无 → 403，落无权限分支卡）
+           GET /api/v2/contracts/{id}/readonly   只读档案视图（**GET**；48 屏 data-api 标的 POST 是笔误，
+                                                 抓错方法后端返回 405 而不是 404，便于排查）
+     【三条硬口径】
+       · files[].downloadable 恒 false —— 本屏**不画下载按钮**，也不调 GET /api/files/{id}；
+       · 后端原文「只读档案：禁止下载、转发、截图」必须显式展示给用户，而不是默默不给按钮；
+       · canSign 恒 false，签署入口在屏 35，本屏不投放签署按钮。
+     缺口：水印 / 截屏检测 / 设备级访问日志后端均无端点，本屏按「未建模」展示，不伪造拦截。
+     ============================================================ -->
+<section class="unit" id="s36" data-screen="36" data-api="GET /api/v2/contracts/{id}/readonly（GET，不是 POST）、GET /api/flow/contracts?type=material_contract" hidden>
   <div class="unit-head"><span class="unit-no">36</span><span class="unit-title">材料合同档案 · 只读</span><span class="unit-role">业主 / 供应商</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 合同域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">材料合同档案 · 只读</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="banner"><span class="bico">提示</span><span class="grow"><b>只读档案：禁止下载、转发、截图；文件密钥 + 备份 3 副本</b></span></div>
-        <div class="card">
-          <div class="card-head"><span class="h4">档案文件</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">合同正文</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">附件清单</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s36-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取材料合同档案</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s36-perm-text">—</span></div>
+        </div>
+
+        <div id="s36-main" hidden>
+          <div class="banner amber"><span class="bico">只读</span><span class="grow"><b data-ov="s36-notice">只读档案：禁止下载、转发、截图</b></span></div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s36-g-name">加载中…</span><span class="rv" data-ov="s36-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s36-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色 · 读权限</span><span class="rv" data-ov="s36-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">材料合同档案</span><span class="rv" data-ov="s36-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s36-list"></div>
+          </div>
+
+          <div id="s36-detail" hidden>
+            <div class="card">
+              <div class="card-head"><span class="h4">合同信息</span><span class="rv" data-ov="s36-c-status">—</span></div>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">类型</span><span class="rv" data-ov="s36-c-type">—</span></div>
+                <div class="sk-row"><span class="rk">合同名称</span><span class="rv" data-ov="s36-c-title">—</span></div>
+                <div class="sk-row"><span class="rk">合同金额</span><span class="rv" data-ov="s36-c-amount">—</span></div>
+                <div class="sk-row"><span class="rk">签署时间</span><span class="rv" data-ov="s36-c-signed">—</span></div>
+                <div class="sk-row"><span class="rk">当事方</span><span class="rv" data-ov="s36-c-parties">—</span></div>
+                <div class="sk-row"><span class="rk">建档人 / 时间</span><span class="rv" data-ov="s36-c-creator">—</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="h4">档案文件</span><span class="rv" data-ov="s36-files-head">—</span></div>
+              <div class="sk-rows" data-ov-rows="s36-files"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="h4">只读约束</span><span class="tag red">禁止下载</span></div>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">只读阅读</span><span class="rv" data-ov="s36-limit-read">—</span></div>
+                <div class="sk-row"><span class="rk">下载</span><span class="rv" data-ov="s36-limit-download">—</span></div>
+                <div class="sk-row"><span class="rk">转发</span><span class="rv" data-ov="s36-limit-share">—</span></div>
+                <div class="sk-row"><span class="rk">截图</span><span class="rv" data-ov="s36-limit-shot">—</span></div>
+                <div class="sk-row"><span class="rk">签署能力（canSign）</span><span class="rv" data-ov="s36-can-sign">—</span></div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">密钥与备份</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">文件密钥</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">备份副本</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">访问日志</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">访问设备 / 时间</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">访问者身份</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+
+        <div class="sk-err" id="s36-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s36-hint">—</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s36-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2559,39 +2703,94 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 38
      缺口：同屏 35；额外缺「未签署 → 停组禁登」联动（见屏 41，C-05）
      ============================================================ -->
-<section class="unit" id="s38" data-screen="38" data-api="POST /api/v2/contracts/{id}/signature、POST /api/flow/contracts（labor_agreement）、POST /api/flow/contracts/{id}/sign" hidden>
+<!-- ============================================================
+     屏 38 · 劳务协议 · AI 拟稿与签署 · 角色：AI 资料员
+     接口：GET  /api/flow/contracts?type=labor_agreement  合同列表（含 signatures[]）
+           POST /api/flow/contracts                建单（⚠️ 写归口 = archiveWriteRoles.labor_agreement，AI_DOC 403）
+           POST /api/v2/contracts/{id}/signature   逐方登记签署（应签方到齐才置 SIGNED）
+     【不是 sign 的别名】sign = 整份一次性标记已签、只留一个 signerName；
+       signature = 逐方登记（幂等键 = signerRole），到齐才 SIGNED，并同步写 1 条 9 类档案。
+     【能力从后端来，不在前端写角色表】写权限取 GET /api/meta 的 archiveWriteRoles.labor_agreement；
+       无写权限（如 AI 资料员）时建单与签署按钮一律置灰并写明归口，不制造「点了才 403」。
+     【应签方】后端按 type（业主 + 施工方）+ 当事方席位推导，首次渲染用同口径默认值，
+       登记一次后改用回包的 requiredSignRoles。
+     ============================================================ -->
+<section class="unit" id="s38" data-screen="38" data-api="GET/POST /api/flow/contracts?type=labor_agreement、POST /api/v2/contracts/{id}/signature" hidden>
   <div class="unit-head"><span class="unit-no">38</span><span class="unit-title">劳务协议 · AI 拟稿与签署</span><span class="unit-role">AI 资料员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 合同域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">劳务协议 · AI 拟稿与签署</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">协议要素</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">协议金额</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">工期</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">付款方式</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">安全责任</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">验收标准</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s38-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取劳务协议</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s38-perm-text">—</span></div>
+        </div>
+
+        <div id="s38-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s38-g-name">加载中…</span><span class="rv" data-ov="s38-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s38-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色 · 写权限</span><span class="rv" data-ov="s38-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">劳务协议</span><span class="v" data-ov="s38-k-total">—</span></div>
+            <div class="cell"><span class="k">待签</span><span class="v" data-ov="s38-k-pending">—</span></div>
+            <div class="cell"><span class="k">已生效</span><span class="v" data-ov="s38-k-signed">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">劳务协议列表</span><span class="rv" data-ov="s38-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s38-list"></div>
+          </div>
+
+          <div class="card" id="s38-create-card">
+            <div class="card-head"><span class="h4">建单（拟稿要素）</span><span class="rv" data-ov="s38-create-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">合同名称</span><input class="val" id="s38-title" type="text" maxlength="60" placeholder="如：PG-001 业主 ↔ 材料供应 材料合同" /></div>
+              <div class="field"><span class="lab">合同金额（可空）</span><input class="val" id="s38-amount" type="text" inputmode="numeric" maxlength="12" placeholder="如：128000" /></div>
+            </div>
+            <div class="note"><span class="grow">当事方（写入 partyUserIds，屏 19 解二级联系信息 / 屏 36·39 当事方名单都依赖它）</span></div>
+            <div class="sk-rows" data-ov-rows="s38-parties"></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s38-create">建单（DRAFT ≠ 已生效）</button>
+            </div>
+            <div class="note"><span class="grow" data-ov="s38-create-note">—</span></div>
+          </div>
+
+          <div class="card" id="s38-sign-card" hidden>
+            <div class="card-head"><span class="h4" data-ov="s38-sign-head">逐方签署</span><span class="tag line">signature</span></div>
+            <div class="sk-rows" data-ov-rows="s38-signs"></div>
+            <div class="banner green" id="s38-active" hidden></div>
+            <div class="note"><span class="grow" data-ov="s38-sign-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">AI 拟稿 · 后端缺口</span><span class="tag line">未建模</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">AI 拟稿版本 / 草稿正文</span><span class="rv"><span class="tag line">无字段</span></span></div>
+              <div class="sk-row"><span class="rk">CA 时间戳 / 电子签章 PDF</span><span class="rv"><span class="tag line">无端点</span></span></div>
+              <div class="sk-row"><span class="rk">SHA-256 文件密钥</span><span class="rv"><span class="tag line">无端点</span></span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s38-draft-note">—</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">AI 拟稿与签署</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">拟稿版本</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">签署方</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="banner amber"><span class="bico">提示</span><span class="grow"><b>未签署劳务协议将触发停组与禁登（需新增联动）</b></span></div>
+
+        <div class="sk-err" id="s38-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s38-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">电子签署</button>
+          <button type="button" class="btn soft" id="s38-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2605,33 +2804,88 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 39
      缺口：同屏 36；额外缺水印含访问者身份
      ============================================================ -->
-<section class="unit" id="s39" data-screen="39" data-api="GET /api/v2/contracts/{id}/readonly、GET /api/flow/contracts?type=labor_agreement、GET /api/archives/{id}" hidden>
+<!-- ============================================================
+     屏 39 · 劳务协议档案 · 只读 · 角色：业主 / 劳务方
+     接口：GET /api/flow/contracts?type=labor_agreement   合同列表（读矩阵无 → 403，落无权限分支卡）
+           GET /api/v2/contracts/{id}/readonly   只读档案视图（**GET**；48 屏 data-api 标的 POST 是笔误，
+                                                 抓错方法后端返回 405 而不是 404，便于排查）
+     【三条硬口径】
+       · files[].downloadable 恒 false —— 本屏**不画下载按钮**，也不调 GET /api/files/{id}；
+       · 后端原文「只读档案：禁止下载、转发、截图」必须显式展示给用户，而不是默默不给按钮；
+       · canSign 恒 false，签署入口在屏 38，本屏不投放签署按钮。
+     缺口：水印（含访问者身份）后端无端点，本屏按「未建模」展示。
+     ============================================================ -->
+<section class="unit" id="s39" data-screen="39" data-api="GET /api/v2/contracts/{id}/readonly（GET，不是 POST）、GET /api/flow/contracts?type=labor_agreement" hidden>
   <div class="unit-head"><span class="unit-no">39</span><span class="unit-title">劳务协议档案 · 只读</span><span class="unit-role">业主 / 劳务方</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 合同域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">劳务协议档案 · 只读</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="banner"><span class="bico">提示</span><span class="grow"><b>只读档案：禁下载 / 转发 / 截图；水印绑定访问者身份</b></span></div>
-        <div class="card">
-          <div class="card-head"><span class="h4">档案文件</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">协议正文</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">附件清单</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s39-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取劳务协议档案</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s39-perm-text">—</span></div>
+        </div>
+
+        <div id="s39-main" hidden>
+          <div class="banner amber"><span class="bico">只读</span><span class="grow"><b data-ov="s39-notice">只读档案：禁止下载、转发、截图</b></span></div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s39-g-name">加载中…</span><span class="rv" data-ov="s39-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s39-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色 · 读权限</span><span class="rv" data-ov="s39-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">劳务协议档案</span><span class="rv" data-ov="s39-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s39-list"></div>
+          </div>
+
+          <div id="s39-detail" hidden>
+            <div class="card">
+              <div class="card-head"><span class="h4">合同信息</span><span class="rv" data-ov="s39-c-status">—</span></div>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">类型</span><span class="rv" data-ov="s39-c-type">—</span></div>
+                <div class="sk-row"><span class="rk">合同名称</span><span class="rv" data-ov="s39-c-title">—</span></div>
+                <div class="sk-row"><span class="rk">合同金额</span><span class="rv" data-ov="s39-c-amount">—</span></div>
+                <div class="sk-row"><span class="rk">签署时间</span><span class="rv" data-ov="s39-c-signed">—</span></div>
+                <div class="sk-row"><span class="rk">当事方</span><span class="rv" data-ov="s39-c-parties">—</span></div>
+                <div class="sk-row"><span class="rk">建档人 / 时间</span><span class="rv" data-ov="s39-c-creator">—</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="h4">档案文件</span><span class="rv" data-ov="s39-files-head">—</span></div>
+              <div class="sk-rows" data-ov-rows="s39-files"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="h4">只读约束</span><span class="tag red">禁止下载</span></div>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">只读阅读</span><span class="rv" data-ov="s39-limit-read">—</span></div>
+                <div class="sk-row"><span class="rk">下载</span><span class="rv" data-ov="s39-limit-download">—</span></div>
+                <div class="sk-row"><span class="rk">转发</span><span class="rv" data-ov="s39-limit-share">—</span></div>
+                <div class="sk-row"><span class="rk">截图</span><span class="rv" data-ov="s39-limit-shot">—</span></div>
+                <div class="sk-row"><span class="rk">签署能力（canSign）</span><span class="rv" data-ov="s39-can-sign">—</span></div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">水印与日志</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">水印身份</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">访问日志</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+
+        <div class="sk-err" id="s39-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s39-hint">—</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s39-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -3036,35 +3290,85 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 47
      缺口：签署有；无只读冻结标记、无禁止下载（C-04）、无截图检测 / 水印、无「二次违规冻结账号」联动
      ============================================================ -->
-<section class="unit" id="s47" data-screen="47" data-api="POST /api/v2/contracts/{id}/readonly、POST /api/flow/contracts/{id}/sign、GET /api/archives/{id}" hidden>
+<!-- ============================================================
+     屏 47 · 文档签署与只读权限 · 角色：AI 资料员
+     接口：GET /api/flow/contracts?type=material_contract|labor_agreement  合同 + signatures[]
+           GET /api/v2/contracts/{id}/readonly                             只读视图（canSign / downloadable / notice）
+     【签署记录怎么读】只读 signatures[]（每方一条：signerRole / signerName / signedAt / signatureFileId）。
+       **不读合同顶层 signerName** —— 走 signature 逐方登记的合同该字段恒为 null（只有整份 sign 才写），
+       读它会得到「明明签了却显示未签」的假空态。
+     【只读权限照实展示】downloadable 全 false = 后端已封死取内容通道；禁止截图 / 水印 / 违规冻结
+       后端没有端点（本屏标「未建模」，不假装有拦截能力）。
+     ============================================================ -->
+<section class="unit" id="s47" data-screen="47" data-api="GET /api/flow/contracts?type=material_contract|labor_agreement、GET /api/v2/contracts/{id}/readonly" hidden>
   <div class="unit-head"><span class="unit-no">47</span><span class="unit-title">文档签署与只读权限</span><span class="unit-role">AI 资料员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 合同域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">文档签署与只读权限</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="banner"><span class="bico">提示</span><span class="grow"><b>签署即冻结：仅可阅读，禁止下载 / 转发 / 截图，接口层同步拦截</b></span></div>
-        <div class="card">
-          <div class="card-head"><span class="h4">签署后权限</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">只读阅读</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">禁止下载</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">禁止转发</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">水印绑定身份</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="banner"><span class="bico">提示</span><span class="grow"><b>签署即冻结：仅可阅读，禁止下载 / 转发 / 截图（后端 downloadable 恒 false）</b></span></div>
+
+        <div class="card amber" id="s47-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取合同档案</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s47-perm-text">—</span></div>
+        </div>
+
+        <div id="s47-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s47-g-name">加载中…</span><span class="rv" data-ov="s47-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s47-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色 · 读权限</span><span class="rv" data-ov="s47-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">合同与协议</span><span class="rv" data-ov="s47-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s47-type-filter"></div>
+            <div class="sk-rows" data-ov-rows="s47-list"></div>
+          </div>
+
+          <div id="s47-detail" hidden>
+            <div class="card">
+              <div class="card-head"><span class="h4">签署记录</span><span class="rv" data-ov="s47-sig-head">—</span></div>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">合同</span><span class="rv" data-ov="s47-c-title">—</span></div>
+                <div class="sk-row"><span class="rk">类型 / 状态</span><span class="rv" data-ov="s47-c-type">—</span></div>
+                <div class="sk-row"><span class="rk">应签方</span><span class="rv" data-ov="s47-req">—</span></div>
+              </div>
+              <div class="sk-rows" data-ov-rows="s47-signs"></div>
+              <div class="note"><span class="grow" data-ov="s47-sig-note">—</span></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><span class="h4">只读权限</span><span class="tag line" data-ov="s47-ro-files">—</span></div>
+              <div class="sk-rows">
+                <div class="sk-row"><span class="rk">只读阅读</span><span class="rv" data-ov="s47-ro-read">—</span></div>
+                <div class="sk-row"><span class="rk">禁止下载</span><span class="rv" data-ov="s47-ro-download">—</span></div>
+                <div class="sk-row"><span class="rk">禁止转发</span><span class="rv" data-ov="s47-ro-share">—</span></div>
+                <div class="sk-row"><span class="rk">水印绑定访问者身份</span><span class="rv" data-ov="s47-ro-mark">—</span></div>
+                <div class="sk-row"><span class="rk">截屏检测审计</span><span class="rv" data-ov="s47-ro-shot">—</span></div>
+                <div class="sk-row"><span class="rk">二次违规冻结账号</span><span class="rv" data-ov="s47-ro-freeze">—</span></div>
+                <div class="sk-row"><span class="rk">canSign（只读视图）</span><span class="rv" data-ov="s47-can-sign">—</span></div>
+              </div>
+              <div class="note"><span class="grow" data-ov="s47-ro-notice">—</span></div>
+            </div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">违规处置</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">截屏检测审计</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">二次违规冻结账号</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+
+        <div class="sk-err" id="s47-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s47-hint">—</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s47-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>

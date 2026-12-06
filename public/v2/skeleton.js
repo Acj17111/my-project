@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '21', '23', '24', '27', '28', '29', '32', '33', '34', '37', '40', '46'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '19', '21', '23', '24', '27', '28', '29', '32', '33', '34', '35', '36', '37', '38', '39', '40', '46', '47'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -102,6 +102,7 @@ function enter(no, el) {
   else if (no === '15') enterServiceChat(el);
   else if (no === '16') enterOwnerBoard(el);
   else if (no === '17') enterArchive(el);
+  else if (no === '19') enterS19(el);
   else if (no === '21') enterMessages(el);
   else if (no === '23') enterDesign(el);
   else if (no === '24') enterSupervisor(el);
@@ -111,9 +112,14 @@ function enter(no, el) {
   else if (no === '32') enterBooks(el);
   else if (no === '33') enterSplit(el);
   else if (no === '34') enterNegotiation(el, 's34', 'mat_budget');
+  else if (no === '35') enterCtrSign(el, S35);
+  else if (no === '36') enterCtrRead(el, S36);
   else if (no === '37') enterNegotiation(el, 's37', 'labor_budget');
+  else if (no === '38') enterCtrSign(el, S38);
+  else if (no === '39') enterCtrRead(el, S39);
   else if (no === '40') enterStart(el);
   else if (no === '46') enterMatrix(el);
+  else if (no === '47') enterS47(el);
 }
 
 function go(no) {
@@ -7834,6 +7840,1134 @@ async function startProject(el) {
     setOv(el, 's40-start-note', '后端拒绝原文已显示在错误条里。门禁不满足时不会「部分成功」：'
       + '既不会写入 startReportId，也不会推进项目主状态。');
   }
+}
+
+// ============================================================
+// 批 F · 屏 19 / 35 · 36 / 38 · 39 / 47（合同域六屏）
+// ------------------------------------------------------------
+// 【三条新端点分工，必须分清，不能互相顶替】
+//   GET  /api/v2/contracts/{id}/readonly   只读档案视图；files[].downloadable 恒 false；错用 POST 返回 405
+//   POST /api/v2/contracts/{id}/signature  逐方登记（幂等键 = signerRole），应签方到齐才置 SIGNED
+//   POST /api/v2/contracts/{id}/unlock     只支持 level=2，且合同必须已 SIGNED（未签 409 CONTRACT_NOT_EFFECTIVE）
+//
+// 【能力来源，不硬编码角色表】
+//   · 写权限（建单 / 登记签署）→ GET /api/meta 的 archiveWriteRoles[type]（= 服务端 authorizeV2 用的同一份）
+//   · 读权限（列表 / 只读视图）→ /api/meta 不暴露 54 格读矩阵，采用「先读列表，403 落无权限分支卡」；
+//     因此本批不会出现「点了按钮才 403」的假入口：按钮只在「写矩阵允许 + 席位一致」时放开。
+//   · 应签方：后端按 type + 当事方席位推导（contractRequiredSignRoles），首次渲染用同口径默认值，
+//     登记一次后改用回包的 requiredSignRoles。
+// ============================================================
+
+const SIGN_ROLE_ORDER = ['OWNER', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'];
+
+const CTR_META = {
+  material_contract: { label: '材料合同', signScreen: '35', readScreen: '36', roles: ['OWNER', 'SUPPLIER'], where: '需先在屏 13 完成报价议价并转合同' },
+  labor_agreement: { label: '劳务协议', signScreen: '38', readScreen: '39', roles: ['OWNER', 'CONTRACTOR'], where: '需先在屏 37 完成劳务议价并转协议' },
+};
+
+function ctrTypeLabel(meta, type) {
+  const hit = metaArchiveTypes(meta).filter(function (t) { return t && t.type === type; })[0];
+  return (hit && hit.label) || (CTR_META[type] && CTR_META[type].label) || type || '—';
+}
+
+function ctrRequiredDefault(c) {
+  const cfg = CTR_META[c && c.type];
+  return (cfg ? cfg.roles : ['OWNER']).slice();
+}
+
+function ctrSignatures(c) {
+  return (c && Array.isArray(c.signatures)) ? c.signatures.filter(Boolean) : [];
+}
+
+function ctrSignedRoles(c) {
+  return ctrSignatures(c).map(function (s) { return String(s.signerRole || ''); });
+}
+
+// 应签方：默认（type）+ 已登记过的角色（防后端追加了 ADMIN 等席位后行数对不上）
+function ctrRequiredRoles(c) {
+  const set = ctrRequiredDefault(c);
+  ctrSignedRoles(c).forEach(function (r) { if (r && set.indexOf(r) < 0) set.push(r); });
+  return SIGN_ROLE_ORDER.filter(function (r) { return set.indexOf(r) >= 0; })
+    .concat(set.filter(function (r) { return SIGN_ROLE_ORDER.indexOf(r) < 0; }));
+}
+
+function ctrSelected(items, sel) {
+  return items.filter(function (c) { return c && c.id === sel; })[0] || null;
+}
+
+function ctrStatusTag(c) {
+  const st = contractState(c && c.status);
+  return '<span class="tag ' + st.c + '">' + esc(st.t) + '</span>';
+}
+
+function ctrRow(c, extra) {
+  const money = (c.amount === null || c.amount === undefined) ? '未填金额' : fmtMoney(c.amount, true);
+  const bits = [c.id, money];
+  if (c.signedAt) bits.push('签署 ' + fmtDT(c.signedAt));
+  else bits.push('创建 ' + fmtDT(c.createdAt));
+  return '<div class="sk-row doc-row" data-contract="' + esc(c.id) + '" role="button" tabindex="0">'
+    + '<span class="rk"><b>' + esc(c.title || '未命名合同') + '</b><em>' + esc(bits.join(' · ')) + '</em></span>'
+    + '<span class="rv">' + (extra || '') + ctrStatusTag(c) + '</span>'
+    + '</div>';
+}
+
+function ctrListEmpty(meta, type) {
+  const writers = writeRolesOf(meta, type).map(function (r) { return metaRoleLabel(meta, r); }).join(' / ') || '归口角色';
+  const cfg = CTR_META[type] || {};
+  return '<div class="sk-row"><span class="rk">本组还没有' + esc(ctrTypeLabel(meta, type)) + '</span>'
+    + '<span class="rv"><span class="ph-load">' + esc(cfg.where || '等待归口角色建单') + '</span></span></div>'
+    + '<div class="sk-row"><span class="rk">建档归口（archiveWriteRoles）</span><span class="rv">' + esc(writers) + '</span></div>';
+}
+
+// 合同列表：默认分页 20 条会漏，统一 fetchAllPaged
+async function loadContractList(projectId, type) {
+  const r = await fetchAllPaged('/api/flow/contracts', { projectId: projectId, type: type });
+  return (r.items || []).filter(function (c) { return c && c.type === type; });
+}
+
+function ctrCounts(items) {
+  return {
+    total: items.length,
+    pending: items.filter(function (c) { return c.status !== 'SIGNED'; }).length,
+    signed: items.filter(function (c) { return c.status === 'SIGNED'; }).length,
+  };
+}
+
+// ============================================================
+// 屏 19 · 材料合约 · 分级解锁（POST /api/v2/contracts/{id}/unlock）
+// ------------------------------------------------------------
+// 分级展示的核心是「把锁画出来」：未生效时二级行是锁定态 + 原因，不是空白、不是报错。
+// ============================================================
+const S19 = { seq: 0, bound: false, meta: null, role: '', groups: [], code: '', items: [], sel: '', view: null, unlocked: null, mode: 'loading', busy: false };
+
+function enterS19(el) {
+  if (!el) return;
+  if (!S19.bound) {
+    S19.bound = true;
+    const reload = $('#s19-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS19(el); });
+    const list = $('[data-ov-rows="s19-list"]', el);
+    if (list) {
+      list.addEventListener('click', function (e) {
+        const row = e.target.closest ? e.target.closest('[data-contract]') : null;
+        if (!row) return;
+        const id = row.getAttribute('data-contract') || '';
+        if (!id || id === S19.sel) return;
+        S19.sel = id; S19.view = null; S19.unlocked = null;   // 换合同必须清解锁结果，避免 A 的号码挂在 B 上
+        renderS19(el);
+        loadS19View(el);
+      });
+    }
+    const unlock = $('#s19-unlock', el);
+    if (unlock) unlock.addEventListener('click', function () { doUnlockS19(el); });
+  }
+  loadS19(el);
+}
+
+function s19Visible(el, perm, main) {
+  const p = $('#s19-branch-perm', el); if (p) p.hidden = !perm;
+  const m = $('#s19-main', el); if (m) m.hidden = !main;
+}
+
+async function loadS19(el, keepCode) {
+  const seq = ++S19.seq;
+  showErr($('#s19-err', el), '');
+  S19.mode = 'loading';
+  renderS19(el);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S19.seq) return;
+    S19.meta = meta;
+    S19.role = String(((meRes || {}).user || {}).role || '');
+    S19.groups = groups;
+
+    if (!groups.length) {
+      S19.mode = 'nogroup';
+      renderS19(el);
+      return;
+    }
+    let code = keepCode || S19.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    if (seq !== S19.seq) return;
+    S19.code = code;
+    fillGroupPicker($('#s19-group', el), groups, code, function (v) {
+      S19.code = v; S19.sel = ''; S19.view = null; S19.unlocked = null;
+      loadS19(el, v);
+    });
+
+    const items = await loadContractList(code, 'material_contract');
+    if (seq !== S19.seq) return;
+    S19.items = items;
+    if (!items.some(function (c) { return c.id === S19.sel; })) {
+      S19.sel = items.length ? items[0].id : '';
+      S19.view = null; S19.unlocked = null;
+    }
+    S19.mode = 'ok';
+    renderS19(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code + ' · ' + items.length + ' 份';
+    if (S19.sel) loadS19View(el);
+  } catch (e) {
+    if (seq !== S19.seq) return;
+    if (e && e.status === 401) return;
+    S19.mode = 'perm';
+    renderS19(el);
+    setOv(el, 's19-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+      + '（当前角色 ' + (S19.role || '—') + '）。材料合同的读矩阵对设计 / 监理为「无」，不是本屏没接。');
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '无权限 · ' + (S19.role || '');
+  }
+}
+
+// 只读视图只用来取「当事方姓名」：锁定行要写清是谁的联系方式，不能只写「联系人 1」
+async function loadS19View(el) {
+  const seq = S19.seq;
+  const id = S19.sel;
+  if (!id) return;
+  try {
+    const d = await api('/api/v2/contracts/' + encodeURIComponent(id) + '/readonly');
+    if (seq !== S19.seq || id !== S19.sel) return;
+    S19.view = d || null;
+  } catch (e) {
+    if (seq !== S19.seq) return;
+    if (e && e.status === 401) return;
+    S19.view = null;
+    showErr($('#s19-err', el), '当事方姓名读取失败：' + ((e && e.message) || errText(e)) + '（不影响解锁操作）');
+  }
+  renderS19(el);
+}
+
+function renderS19(el) {
+  if (S19.mode === 'loading') {
+    s19Visible(el, false, true);
+    fillOv(el, ['s19-g-name', 's19-role', 's19-list-head'], '加载中…');
+    const rows = $('[data-ov-rows="s19-list"]', el); if (rows) rows.innerHTML = emptyRow('加载中…');
+    const det = $('#s19-detail', el); if (det) det.hidden = true;
+    setOv(el, 's19-hint', '正在读取材料合同…');
+    return;
+  }
+  if (S19.mode === 'perm') { s19Visible(el, true, false); return; }
+  if (S19.mode === 'nogroup') {
+    s19Visible(el, false, false);
+    setOv(el, 's19-hint', '空态：当前账号没有可见项目组，无材料合同可解锁。');
+    return;
+  }
+  s19Visible(el, false, true);
+
+  const g = S19.groups.filter(function (x) { return x.code === S19.code; })[0] || {};
+  setOv(el, 's19-g-name', g.name || S19.code || '未命名项目组');
+  const gTag = $('[data-ov="s19-g-tag"]', el);
+  if (gTag) gTag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+  setOv(el, 's19-role', metaRoleLabel(S19.meta, S19.role) + ' · 二级解锁需「合同已生效」');
+  setOv(el, 's19-list-head', S19.items.length + ' 份');
+
+  const rows = $('[data-ov-rows="s19-list"]', el);
+  if (rows) {
+    rows.innerHTML = S19.items.length
+      ? S19.items.map(function (c) {
+        return ctrRow(c, c.id === S19.sel ? '<span class="tag blue">当前</span>' : '');
+      }).join('')
+      : ctrListEmpty(S19.meta, 'material_contract');
+  }
+
+  const c = ctrSelected(S19.items, S19.sel);
+  const det = $('#s19-detail', el);
+  if (det) det.hidden = !c;
+  if (!c) {
+    setOv(el, 's19-hint', '空态：本组还没有材料合同。合同为 0 条时二级联系信息同样无内容可解锁，'
+      + '需先在屏 13 完成报价议价并转合同。');
+    return;
+  }
+
+  const v = (S19.view && S19.view.contract) ? S19.view.contract : null;
+  const signed = c.status === 'SIGNED';
+  const parties = (v && Array.isArray(v.partyNames)) ? v.partyNames.filter(Boolean) : [];
+  const contacts = (S19.unlocked && Array.isArray(S19.unlocked.contacts)) ? S19.unlocked.contacts : [];
+
+  setOv(el, 's19-c-title', c.title || '未命名合同');
+  setOv(el, 's19-c-amount', (c.amount === null || c.amount === undefined) ? '未填金额' : fmtMoney(c.amount, true));
+  setOv(el, 's19-c-signed', signed ? fmtDT(c.signedAt || (v && v.signedAt)) : '尚未签署生效');
+  setOv(el, 's19-c-parties', parties.length ? parties.join(' · ') : '后端未返回当事方姓名（该合同 partyUserIds 为空）');
+  const cTag = $('[data-ov="s19-c-status"]', el);
+  if (cTag) cTag.innerHTML = ctrStatusTag(c);
+
+  setOv(el, 's19-lv1', '标题 / 类型 / 状态 / 当事方姓名：恒公开（有读权限即可见，无需解锁）');
+  const lvTag = $('[data-ov="s19-lv-tag"]', el);
+  if (lvTag) lvTag.innerHTML = contacts.length
+    ? '<span class="tag green">二级已解锁</span>'
+    : '<span class="tag amber">二级锁定</span>';
+
+  const cRows = $('[data-ov-rows="s19-contacts"]', el);
+  if (cRows) {
+    if (contacts.length) {
+      cRows.innerHTML = contacts.map(function (p) {
+        return '<div class="sk-row doc-row" data-unlocked="1">'
+          + '<span class="rk"><b>' + esc(p.name || '—') + '</b><em>'
+          + esc(metaRoleLabel(S19.meta, p.role) + ' · 二级联系方式') + '</em></span>'
+          + '<span class="rv"><span class="phone-mask" data-phone="' + esc(p.phoneMasked || '') + '">'
+          + esc(p.phoneMasked || '—') + '</span><span class="tag green">已解锁</span></span></div>';
+      }).join('');
+    } else if (parties.length) {
+      // 锁定态：写明「是谁的」+「为什么看不见」+「什么时候能看见」，不留空白
+      cRows.innerHTML = parties.map(function (n) {
+        return '<div class="sk-row doc-row locked" data-lock="1">'
+          + '<span class="rk"><b>' + esc(n) + '</b><em>二级 · 联系方式（手机号）</em></span>'
+          + '<span class="rv"><span class="tag amber">合约生效后可见</span></span></div>';
+      }).join('');
+    } else {
+      cRows.innerHTML = '<div class="sk-row locked" data-lock="1"><span class="rk"><b>二级 · 当事方联系方式</b><em>'
+        + (signed ? '合同已生效，点击下方「解锁」后展示脱敏手机号' : '合同尚未签署生效，内容不下发')
+        + '</em></span><span class="rv"><span class="tag amber">合约生效后可见</span></span></div>';
+    }
+  }
+
+  setOv(el, 's19-lv3', '三级（仅业主按次解锁）：本期后端只接受 level=2（其它值 400 INVALID_LEVEL），'
+    + '无解锁令牌 / TTL / 按次审计字段 —— 本屏不投放三级按钮，也不伪造令牌有效期。');
+
+  const btn = $('#s19-unlock', el);
+  const can = signed && !S19.busy && contacts.length === 0;
+  if (btn) {
+    btn.disabled = !can;
+    btn.className = 'btn' + (can ? '' : ' disabled');
+    btn.textContent = contacts.length ? '已解锁（本次会话）' : (signed ? '解锁二级联系方式' : '合约生效后可解锁');
+  }
+  setOv(el, 's19-unlock-note', signed
+    ? (contacts.length
+      ? '已解锁 ' + contacts.length + ' 位当事方联系方式；后端写 CONTRACT_UNLOCK 审计（幂等，重复解锁不重复写）。'
+      : '合同已生效：点击解锁 → POST /api/v2/contracts/{id}/unlock { level: 2 }，手机号由后端脱敏下发。')
+    : '锁定态说明：合同状态为「' + contractState(c.status).t + '」，二级联系方式按规则不可见'
+      + '（后端未签时返回 409 CONTRACT_NOT_EFFECTIVE）。本屏此时不发起解锁请求，签署完成后按钮自动放开。');
+
+  const cnt = ctrCounts(S19.items);
+  setOv(el, 's19-hint', cnt.total
+    ? '本组 ' + cnt.total + ' 份材料合同（已生效 ' + cnt.signed + ' / 未生效 ' + cnt.pending + '）。'
+      + '只有已生效合同能解锁二级联系方式；手机号全程脱敏。'
+    : '空态：本组还没有材料合同。需先在屏 13 完成报价议价并转合同，签署生效后才谈得上解锁二级联系信息。');
+}
+
+async function doUnlockS19(el) {
+  const c = ctrSelected(S19.items, S19.sel);
+  if (!c || S19.busy) return;
+  // 按钮已按 SIGNED 置灰；这里再守一道，绝不主动制造 409
+  if (c.status !== 'SIGNED') return;
+  const errBox = $('#s19-err', el);
+  const btn = $('#s19-unlock', el);
+  S19.busy = true;
+  busyBtn(btn, true, '解锁中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/v2/contracts/' + encodeURIComponent(c.id) + '/unlock', { method: 'POST', body: { level: 2 } });
+    S19.unlocked = r || null;
+    S19.busy = false;
+    renderS19(el);
+    const n = (r && Array.isArray(r.contacts)) ? r.contacts.length : 0;
+    toast(n ? '已解锁 ' + n + ' 位当事方脱敏手机号' : '已解锁（该合同无当事方联系方式可下发）');
+  } catch (e) {
+    S19.busy = false;
+    if (e && e.status === 401) return;
+    showErr(errBox, '解锁失败：' + ((e && e.message) || errText(e))
+      + (e && e.code ? '（' + e.status + ' ' + e.code + '）' : ''));
+    S19.busy = false;
+    renderS19(el);
+  }
+}
+
+// ============================================================
+// 屏 35 / 38 · AI 拟稿与逐方签署（POST /api/flow/contracts + /api/v2/contracts/{id}/signature）
+// ------------------------------------------------------------
+// 两屏共用同一份实现，只差 type —— 不再复制第二份（本项目已因「同一口径两处实现」多次吃亏）。
+// ============================================================
+function makeCtrSignState(no, type) {
+  return {
+    no: no, p: 's' + no, type: type, seq: 0, bound: false,
+    meta: null, role: '', groups: [], code: '', items: [], sel: '',
+    seats: [], required: {}, archiveIds: {}, mode: 'loading', busy: false,
+  };
+}
+
+const S35 = makeCtrSignState('35', 'material_contract');
+const S38 = makeCtrSignState('38', 'labor_agreement');
+
+function sId(st, name) { return '#' + st.p + '-' + name; }
+
+function enterCtrSign(el, st) {
+  if (!el) return;
+  if (!st.bound) {
+    st.bound = true;
+    const reload = $(sId(st, 'reload'), el);
+    if (reload) reload.addEventListener('click', function () { loadCtrSign(el, st); });
+    const list = $('[data-ov-rows="' + st.p + '-list"]', el);
+    if (list) {
+      list.addEventListener('click', function (e) {
+        const row = e.target.closest ? e.target.closest('[data-contract]') : null;
+        if (!row) return;
+        st.sel = row.getAttribute('data-contract') || '';
+        renderCtrSign(el, st);
+      });
+    }
+    const signs = $('[data-ov-rows="' + st.p + '-signs"]', el);
+    if (signs) {
+      signs.addEventListener('click', function (e) {
+        const b = e.target.closest ? e.target.closest('[data-sign-role]') : null;
+        if (!b) return;
+        doSignature(el, st, b.getAttribute('data-sign-role'));
+      });
+    }
+    const create = $(sId(st, 'create'), el);
+    if (create) create.addEventListener('click', function () { createCtrContract(el, st); });
+  }
+  loadCtrSign(el, st);
+}
+
+async function loadCtrSign(el, st, keepCode) {
+  const seq = ++st.seq;
+  showErr($(sId(st, 'err'), el), '');
+  st.mode = 'loading';
+  renderCtrSign(el, st);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== st.seq) return;
+    st.meta = meta;
+    st.role = String(((meRes || {}).user || {}).role || '');
+    st.groups = groups;
+
+    if (!groups.length) {
+      st.mode = 'nogroup';
+      renderCtrSign(el, st);
+      return;
+    }
+    let code = keepCode || st.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    if (seq !== st.seq) return;
+    st.code = code;
+    fillGroupPicker($(sId(st, 'group'), el), groups, code, function (v) {
+      st.code = v; st.sel = ''; st.required = {}; st.archiveIds = {};
+      loadCtrSign(el, st, v);
+    });
+
+    const items = await loadContractList(code, st.type);
+    if (seq !== st.seq) return;
+    st.items = items;
+    if (!items.some(function (c) { return c.id === st.sel; })) st.sel = items.length ? items[0].id : '';
+
+    // 当事方候选人 = 组席位（OWNER / SUPPLIER / CONTRACTOR）；建单时写入 partyUserIds。
+    // 没有当事方名单 → 屏 19 解不出联系人、屏 36/39 当事方为空，所以建单卡把这一步显式摆出来。
+    try {
+      const mb = await api('/api/v2/groups/' + encodeURIComponent(code) + '/members');
+      if (seq !== st.seq) return;
+      st.seats = (mb && Array.isArray(mb.seats)) ? mb.seats.filter(function (s) { return s && s.userId; }) : [];
+    } catch (e2) {
+      if (seq !== st.seq) return;
+      st.seats = [];   // 席位读不到不影响建单，只是默认不勾人
+    }
+
+    st.mode = 'ok';
+    renderCtrSign(el, st);
+    const stat = $('.status .st-right', el);
+    if (stat) stat.textContent = '实时 · ' + code + ' · ' + items.length + ' 份';
+  } catch (e) {
+    if (seq !== st.seq) return;
+    if (e && e.status === 401) return;
+    st.mode = 'perm';
+    renderCtrSign(el, st);
+    setOv(el, st.p + '-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+      + '（当前角色 ' + (st.role || '—') + '）');
+    const stat = $('.status .st-right', el);
+    if (stat) stat.textContent = '无权限 · ' + (st.role || '');
+  }
+}
+
+function signBlockReason(st, c, role, canWrite, writers) {
+  if (c.status === 'SIGNED') return '合同已生效，不可再登记（后端 409 CONTRACT_ALREADY_SIGNED）';
+  if (!canWrite) {
+    return '当前角色（' + metaRoleLabel(st.meta, st.role) + '）无 ' + ctrTypeLabel(st.meta, st.type)
+      + ' 写权限：归口 ' + writers + '，点了必定 403，故置灰';
+  }
+  if (st.role !== 'ADMIN' && st.role !== role) {
+    return '席位一致性：本账号为 ' + metaRoleLabel(st.meta, st.role) + '，只能登记本席位签署（后端会校验 signerRole）';
+  }
+  return '';
+}
+
+function renderCtrSign(el, st) {
+  const perm = $(sId(st, 'branch-perm'), el);
+  const main = $(sId(st, 'main'), el);
+  const set = function (p, m) { if (perm) perm.hidden = !p; if (main) main.hidden = !m; };
+
+  if (st.mode === 'loading') {
+    set(false, true);
+    fillOv(el, [st.p + '-g-name', st.p + '-role', st.p + '-list-head', st.p + '-create-note', st.p + '-sign-head', st.p + '-hint', st.p + '-draft-note'], '加载中…');
+    [st.p + '-k-total', st.p + '-k-pending', st.p + '-k-signed'].forEach(function (k) { paint(el, k, '…', true); });
+    const rows = $('[data-ov-rows="' + st.p + '-list"]', el); if (rows) rows.innerHTML = emptyRow('加载中…');
+    const signRows = $('[data-ov-rows="' + st.p + '-signs"]', el); if (signRows) signRows.innerHTML = emptyRow('加载中…');
+    const partyRows = $('[data-ov-rows="' + st.p + '-parties"]', el); if (partyRows) partyRows.innerHTML = emptyRow('加载中…');
+    const panel = $(sId(st, 'sign-card'), el); if (panel) panel.hidden = true;
+    const active = $(sId(st, 'active'), el); if (active) active.hidden = true;
+    return;
+  }
+  if (st.mode === 'perm') { set(true, false); return; }
+  if (st.mode === 'nogroup') {
+    set(false, false);
+    setOv(el, st.p + '-hint', '空态：当前账号没有可见项目组，无合同上下文。');
+    return;
+  }
+  set(false, true);
+
+  const typeLabel = ctrTypeLabel(st.meta, st.type);
+  const g = st.groups.filter(function (x) { return x.code === st.code; })[0] || {};
+  const canWrite = roleCanWriteType(st.meta, st.role, st.type);
+  const writers = writeRolesOf(st.meta, st.type).map(function (r) { return metaRoleLabel(st.meta, r); }).join(' / ') || '（后端未配置）';
+
+  setOv(el, st.p + '-g-name', g.name || st.code || '未命名项目组');
+  const gTag = $('[data-ov="' + st.p + '-g-tag"]', el);
+  if (gTag) gTag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+  setOv(el, st.p + '-role', metaRoleLabel(st.meta, st.role) + ' · ' + (canWrite ? '可建单 / 可登记签署' : '只读（无写权限）'));
+
+  const cnt = ctrCounts(st.items);
+  paint(el, st.p + '-k-total', String(cnt.total));
+  paint(el, st.p + '-k-pending', String(cnt.pending));
+  paint(el, st.p + '-k-signed', String(cnt.signed));
+  setOv(el, st.p + '-list-head', cnt.total + ' 份');
+
+  const rows = $('[data-ov-rows="' + st.p + '-list"]', el);
+  if (rows) {
+    rows.innerHTML = st.items.length
+      ? st.items.map(function (c) {
+        const sigN = ctrSignatures(c).length;
+        const reqN = ctrRequiredRoles(c).length;
+        return ctrRow(c, '<span class="tag ' + (c.status === 'SIGNED' ? 'green' : 'line') + '">'
+          + sigN + '/' + reqN + '</span>' + (c.id === st.sel ? '<span class="tag blue">当前</span>' : ''));
+      }).join('')
+      : ctrListEmpty(st.meta, st.type);
+  }
+
+  // ---- 建单卡：按写矩阵开关，不按角色硬编码 ----
+  const createTag = $('[data-ov="' + st.p + '-create-tag"]', el);
+  if (createTag) createTag.innerHTML = '<span class="tag ' + (canWrite ? 'green' : 'line') + '">' + (canWrite ? '可写' : '只读') + '</span>';
+  const btn = $(sId(st, 'create'), el);
+  if (btn) { btn.disabled = !canWrite; btn.className = 'btn' + (canWrite ? '' : ' disabled'); }
+  [st.p + '-title', st.p + '-amount'].forEach(function (k) {
+    const inp = $('#' + k, el);
+    if (inp) inp.disabled = !canWrite;
+  });
+  setOv(el, st.p + '-create-note', canWrite
+    ? '写归口 ' + writers + '。建单后 status=DRAFT（≠ 已生效），必须走逐方 signature 到齐才 SIGNED。'
+    : '当前角色「' + metaRoleLabel(st.meta, st.role) + '」无 ' + typeLabel + ' 写权限：'
+      + 'POST /api/flow/contracts 由 archiveWriteRoles 归口 ' + writers + ' 创建，AI 资料员实测 403。'
+      + '（口径更正：合同由「管理员 / 业主 / 供应商（劳务为施工方）」创建；设计 / 监理对该类型写矩阵为空。本屏按后端矩阵置灰，不制造点了才 403 的按钮。）');
+
+  // ---- 当事方勾选 ----
+  const wantRoles = ctrRequiredDefault({ type: st.type });
+  const cands = st.seats.filter(function (s) { return wantRoles.indexOf(String(s.role)) >= 0; });
+  const defaults = [];
+  wantRoles.forEach(function (r) {
+    const first = cands.filter(function (s) { return String(s.role) === r; })[0];
+    if (first) defaults.push(String(first.userId));
+  });
+  const partyRows = $('[data-ov-rows="' + st.p + '-parties"]', el);
+  if (partyRows) {
+    partyRows.innerHTML = cands.length
+      ? cands.map(function (s) {
+        const on = defaults.indexOf(String(s.userId)) >= 0;
+        return '<label class="sk-check"><input type="checkbox" data-party value="' + esc(s.userId) + '"'
+          + (on ? ' checked' : '') + (canWrite ? '' : ' disabled') + ' />'
+          + '<span class="nm">' + esc(s.name || s.userId) + '</span>'
+          + '<span class="rv">' + esc(metaRoleLabel(st.meta, s.role)) + '</span></label>';
+      }).join('')
+      : emptyRow('组席位未返回当事方候选人（不影响建单，但屏 19 将没有可解锁的联系人）');
+  }
+
+  // ---- 逐方签署 ----
+  const c = ctrSelected(st.items, st.sel);
+  const panel = $(sId(st, 'sign-card'), el);
+  if (panel) panel.hidden = !c;
+  if (!c) {
+    setOv(el, st.p + '-hint', cnt.total
+      ? '已选中 0 份：请点上面列表中的合同查看签署进度。'
+      : '空态：本组还没有' + typeLabel + '。' + (CTR_META[st.type] ? CTR_META[st.type].where : '') + '。');
+    return;
+  }
+
+  const signedRoles = ctrSignedRoles(c);
+  const req = (st.required[c.id] && st.required[c.id].length) ? st.required[c.id] : ctrRequiredRoles(c);
+  const allSigned = c.status === 'SIGNED' || req.every(function (r) { return signedRoles.indexOf(r) >= 0; });
+  setOv(el, st.p + '-sign-head', (c.title || '未命名合同') + ' · ' + typeLabel);
+
+  const signRows = $('[data-ov-rows="' + st.p + '-signs"]', el);
+  if (signRows) {
+    signRows.innerHTML = req.map(function (role) {
+      const roleLabel = metaRoleLabel(st.meta, role);
+      const sig = ctrSignatures(c).filter(function (s) { return String(s.signerRole) === role; })[0];
+      if (sig) {
+        const bits = ['已签 · ' + fmtDT(sig.signedAt)];
+        if (sig.signerName) bits.push(sig.signerName);
+        if (sig.signatureFileId) bits.push('签名文件 ' + sig.signatureFileId);
+        return '<div class="sk-row doc-row" data-signed-role="' + esc(role) + '">'
+          + '<span class="rk"><b>' + esc(roleLabel) + '</b><em>' + esc(bits.join(' · ')) + '</em></span>'
+          + '<span class="rv"><span class="tag green">已签</span></span></div>';
+      }
+      const reason = signBlockReason(st, c, role, canWrite, writers);
+      return '<div class="sk-row doc-row" data-pending-role="' + esc(role) + '">'
+        + '<span class="rk"><b>' + esc(roleLabel) + '</b><em>待签 · 幂等键 signerRole=' + esc(role) + '</em></span>'
+        + '<span class="rv"><button type="button" class="btn xs ghost" data-sign-role="' + esc(role) + '"'
+        + (reason ? ' disabled title="' + esc(reason) + '"' : '') + '>登记签署</button></span></div>';
+    }).join('');
+  }
+
+  const active = $(sId(st, 'active'), el);
+  if (active) {
+    active.hidden = !allSigned;
+    if (allSigned) {
+      const arc = st.archiveIds[c.id];
+      active.innerHTML = '<span class="bico">生效</span><span class="grow"><b>合同已生效：应签方（'
+        + esc(req.map(function (r) { return metaRoleLabel(st.meta, r); }).join(' / ')) + '）全部登记完成</b>'
+        + '（status=SIGNED · ' + esc(fmtDT(c.signedAt)) + (arc ? ' · 同步写入档案 ' + esc(arc) : '') + '）</span>';
+    }
+  }
+
+  const pendingRoles = req.filter(function (r) { return signedRoles.indexOf(r) < 0; });
+  setOv(el, st.p + '-sign-note', allSigned
+    ? '应签方到齐后后端已置 SIGNED，并按 sign 的同一段副作用写 1 条 9 类档案（一份合同一条档案，不是每方一条）。'
+    : '逐方登记：每方一个按钮 → POST /api/v2/contracts/{id}/signature { signerRole }；'
+      + '同角色重复提交返回 409 SIGNATURE_DUPLICATED，到齐才置 SIGNED。待签：'
+      + pendingRoles.map(function (r) { return metaRoleLabel(st.meta, r); }).join(' / ')
+      + (canWrite ? '' : '。本账号无写权限，签署按钮全部置灰。'));
+
+  setOv(el, st.p + '-draft-note', '本屏只做「要素登记 + 逐方签署登记」：AI 拟稿正文 / 版本、CA 时间戳、'
+    + '电子签章 PDF、SHA-256 文件密钥后端均无字段与端点，故不投放「AI 拟稿」按钮，避免做出点了没结果的假动作。'
+    + '建单失败 / 签署失败一律透传后端 message（含 errCode 与 HTTP 状态）。');
+
+  setOv(el, st.p + '-hint', cnt.total
+    ? '本组 ' + cnt.total + ' 份' + typeLabel + '：待签 ' + cnt.pending + ' / 已生效 ' + cnt.signed
+      + '。签署按「席位角色」计（同一角色重复登记被 409 挡住）。'
+    : '空态：本组还没有' + typeLabel + '。' + (CTR_META[st.type] ? CTR_META[st.type].where : '') + '。');
+}
+
+async function createCtrContract(el, st) {
+  if (st.busy) return;
+  const errBox = $(sId(st, 'err'), el);
+  const btn = $(sId(st, 'create'), el);
+  const title = String(($(sId(st, 'title'), el) || {}).value || '').trim();
+  const amountRaw = String(($(sId(st, 'amount'), el) || {}).value || '').trim();
+  if (!title) { showErr(errBox, '请填写合同名称（后端必填 title）'); return; }
+  if (amountRaw && !/^\d+(\.\d{1,2})?$/.test(amountRaw)) { showErr(errBox, '金额只能是数字（可带两位小数），或留空'); return; }
+  const parties = Array.prototype.slice.call(el.querySelectorAll('[data-party]'))
+    .filter(function (i) { return i.checked; })
+    .map(function (i) { return i.value; });
+
+  st.busy = true;
+  busyBtn(btn, true, '建单中…');
+  showErr(errBox, '');
+  try {
+    const body = { projectId: st.code, type: st.type, title: title, partyUserIds: parties };
+    if (amountRaw) body.amount = Number(amountRaw);
+    const r = await api('/api/flow/contracts', { method: 'POST', body: body });
+    const cid = r && r.contract ? r.contract.id : '';
+    st.busy = false;
+    busyBtn(btn, false);
+    const t = $(sId(st, 'title'), el); if (t) t.value = '';
+    const a = $(sId(st, 'amount'), el); if (a) a.value = '';
+    toast('已建单 ' + (cid || '') + '（DRAFT，待逐方签署）');
+    st.sel = cid || st.sel;
+    await loadCtrSign(el, st, st.code);
+  } catch (e) {
+    st.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '建单失败：' + ((e && e.message) || errText(e))
+      + (e && e.code ? '（' + e.status + ' ' + e.code + '）' : ''));
+  }
+}
+
+async function doSignature(el, st, role) {
+  const c = ctrSelected(st.items, st.sel);
+  if (!c || !role || st.busy) return;
+  const errBox = $(sId(st, 'err'), el);
+  const btn = $('[data-sign-role="' + role + '"]', el);
+  st.busy = true;
+  busyBtn(btn, true, '登记中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/v2/contracts/' + encodeURIComponent(c.id) + '/signature', {
+      method: 'POST',
+      body: { signerRole: role },
+    });
+    st.busy = false;
+    if (r && Array.isArray(r.requiredSignRoles)) st.required[c.id] = r.requiredSignRoles.map(String);
+    if (r && r.archiveId) st.archiveIds[c.id] = r.archiveId;
+    toast(r && r.allSigned ? '应签方到齐，合同已生效' : '已登记 ' + metaRoleLabel(st.meta, role) + ' 席位签署');
+    await loadCtrSign(el, st, st.code);   // 回读服务端状态，不在本地改 status
+  } catch (e) {
+    st.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '签署登记失败：' + ((e && e.message) || errText(e))
+      + (e && e.code ? '（' + e.status + ' ' + e.code + '）' : ''));
+  }
+}
+
+// ============================================================
+// 屏 36 / 39 · 合同档案只读（GET /api/v2/contracts/{id}/readonly）
+// ------------------------------------------------------------
+// 三条不可越线：
+//   ① files[].downloadable 恒 false → 不画下载按钮、不调 /api/files/{id}
+//   ② 后端原文 notice 必须显式展示（约束要让用户看见，而不是默默少一个按钮）
+//   ③ canSign 恒 false → 本屏不放签署入口
+// ============================================================
+function makeCtrReadState(no, type) {
+  return {
+    no: no, p: 's' + no, type: type, seq: 0, bound: false,
+    meta: null, role: '', groups: [], code: '', items: [], sel: '', view: null, mode: 'loading',
+  };
+}
+
+const S36 = makeCtrReadState('36', 'material_contract');
+const S39 = makeCtrReadState('39', 'labor_agreement');
+
+function enterCtrRead(el, st) {
+  if (!el) return;
+  if (!st.bound) {
+    st.bound = true;
+    const reload = $(sId(st, 'reload'), el);
+    if (reload) reload.addEventListener('click', function () { loadCtrRead(el, st); });
+    const list = $('[data-ov-rows="' + st.p + '-list"]', el);
+    if (list) {
+      list.addEventListener('click', function (e) {
+        const row = e.target.closest ? e.target.closest('[data-contract]') : null;
+        if (!row) return;
+        const id = row.getAttribute('data-contract') || '';
+        if (!id || id === st.sel) return;
+        st.sel = id; st.view = null;
+        renderCtrRead(el, st);
+        loadCtrReadView(el, st);
+      });
+    }
+  }
+  loadCtrRead(el, st);
+}
+
+async function loadCtrRead(el, st, keepCode) {
+  const seq = ++st.seq;
+  showErr($(sId(st, 'err'), el), '');
+  st.mode = 'loading';
+  renderCtrRead(el, st);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== st.seq) return;
+    st.meta = meta;
+    st.role = String(((meRes || {}).user || {}).role || '');
+    st.groups = groups;
+
+    if (!groups.length) {
+      st.mode = 'nogroup';
+      renderCtrRead(el, st);
+      return;
+    }
+    let code = keepCode || st.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    if (seq !== st.seq) return;
+    st.code = code;
+    fillGroupPicker($(sId(st, 'group'), el), groups, code, function (v) {
+      st.code = v; st.sel = ''; st.view = null;
+      loadCtrRead(el, st, v);
+    });
+
+    const items = await loadContractList(code, st.type);
+    if (seq !== st.seq) return;
+    st.items = items;
+    if (!items.some(function (c) { return c.id === st.sel; })) st.sel = items.length ? items[0].id : '';
+    st.mode = 'ok';
+    renderCtrRead(el, st);
+    const stat = $('.status .st-right', el);
+    if (stat) stat.textContent = '实时 · ' + code + ' · ' + items.length + ' 份';
+    if (st.sel) loadCtrReadView(el, st);
+  } catch (e) {
+    if (seq !== st.seq) return;
+    if (e && e.status === 401) return;
+    st.mode = 'perm';
+    renderCtrRead(el, st);
+    const why = e && e.code === 'PERMISSION_DENIED'
+      ? '（54 格读矩阵判定为「无」：设计与监理对材料合同 / 劳务协议均不可读）'
+      : '';
+    setOv(el, st.p + '-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+      + why + '（当前角色 ' + (st.role || '—') + '）');
+    const stat = $('.status .st-right', el);
+    if (stat) stat.textContent = '无权限 · ' + (st.role || '');
+  }
+}
+
+async function loadCtrReadView(el, st) {
+  const seq = st.seq;
+  const id = st.sel;
+  if (!id) return;
+  try {
+    // ⚠️ 只读视图是 GET；POST 会被后端显式 405（48 屏 data-api 标的 POST 是笔误）
+    const d = await api('/api/v2/contracts/' + encodeURIComponent(id) + '/readonly', { method: 'GET' });
+    if (seq !== st.seq || id !== st.sel) return;
+    st.view = d || null;
+  } catch (e) {
+    if (seq !== st.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      st.mode = 'perm';
+      renderCtrRead(el, st);
+      setOv(el, st.p + '-perm-text', '只读视图被拒：' + ((e && e.message) || errText(e)) + '（当前角色 ' + (st.role || '—') + '）');
+      return;
+    }
+    st.view = null;
+    showErr($(sId(st, 'err'), el), '只读视图读取失败：' + ((e && e.message) || errText(e))
+      + (e && e.code ? '（' + e.status + ' ' + e.code + '）' : ''));
+  }
+  renderCtrRead(el, st);
+}
+
+function renderCtrRead(el, st) {
+  const perm = $(sId(st, 'branch-perm'), el);
+  const main = $(sId(st, 'main'), el);
+  const set = function (p, m) { if (perm) perm.hidden = !p; if (main) main.hidden = !m; };
+  const typeLabel = ctrTypeLabel(st.meta, st.type);
+
+  if (st.mode === 'loading') {
+    set(false, true);
+    fillOv(el, [st.p + '-g-name', st.p + '-role', st.p + '-list-head', st.p + '-files-head', st.p + '-hint'], '加载中…');
+    const rows = $('[data-ov-rows="' + st.p + '-list"]', el); if (rows) rows.innerHTML = emptyRow('加载中…');
+    const files = $('[data-ov-rows="' + st.p + '-files"]', el); if (files) files.innerHTML = emptyRow('加载中…');
+    const det = $(sId(st, 'detail'), el); if (det) det.hidden = true;
+    return;
+  }
+  if (st.mode === 'perm') { set(true, false); return; }
+  if (st.mode === 'nogroup') {
+    set(false, false);
+    setOv(el, st.p + '-hint', '空态：当前账号没有可见项目组，无档案可打开。');
+    return;
+  }
+  set(false, true);
+
+  const g = st.groups.filter(function (x) { return x.code === st.code; })[0] || {};
+  setOv(el, st.p + '-g-name', g.name || st.code || '未命名项目组');
+  const gTag = $('[data-ov="' + st.p + '-g-tag"]', el);
+  if (gTag) gTag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+  setOv(el, st.p + '-role', metaRoleLabel(st.meta, st.role) + ' · 只读（无写权限）');
+  setOv(el, st.p + '-list-head', st.items.length + ' 份');
+
+  const rows = $('[data-ov-rows="' + st.p + '-list"]', el);
+  if (rows) {
+    rows.innerHTML = st.items.length
+      ? st.items.map(function (c) {
+        return ctrRow(c, c.id === st.sel ? '<span class="tag blue">当前</span>' : '');
+      }).join('')
+      : ctrListEmpty(st.meta, st.type);
+  }
+
+  const c = ctrSelected(st.items, st.sel) || {};
+  const v = st.view || {};
+  const det = $(sId(st, 'detail'), el);
+  if (det) det.hidden = !(v.contract || c.id);
+  if (!c.id) {
+    setOv(el, st.p + '-hint', '空态：本组还没有' + typeLabel + '。'
+      + (CTR_META[st.type] ? CTR_META[st.type].where : '') + '；合同为 0 条时没有可只读打开的档案。');
+    return;
+  }
+
+  const vc = v.contract || c;
+  const files = Array.isArray(v.files) ? v.files : [];
+  const readyFiles = files.filter(function (f) { return f.viewable !== false; });
+  const downloadable = files.filter(function (f) { return f.downloadable === true; });
+  const notice = v.readonlyNotice || '只读档案：禁止下载、转发、截图';
+
+  setOv(el, st.p + '-notice', notice);
+  setOv(el, st.p + '-c-type', vc.typeLabel || typeLabel);
+  setOv(el, st.p + '-c-title', vc.title || c.title || '未命名合同');
+  setOv(el, st.p + '-c-amount', (vc.amount === null || vc.amount === undefined) ? '未填金额' : fmtMoney(vc.amount, true));
+  setOv(el, st.p + '-c-signed', vc.status === 'SIGNED' ? fmtDT(vc.signedAt) : '尚未签署生效');
+  setOv(el, st.p + '-c-parties', (Array.isArray(vc.partyNames) && vc.partyNames.length)
+    ? vc.partyNames.join(' · ')
+    : '后端未返回当事方姓名（该合同 partyUserIds 为空）');
+  setOv(el, st.p + '-c-creator', (vc.createdBy || '—') + ' · ' + fmtDT(vc.createdAt));
+  const cTag = $('[data-ov="' + st.p + '-c-status"]', el);
+  if (cTag) cTag.innerHTML = ctrStatusTag(vc);
+
+  setOv(el, st.p + '-files-head', files.length + ' 个文件 · 可下载 ' + downloadable.length);
+  const fileBox = $('[data-ov-rows="' + st.p + '-files"]', el);
+  if (fileBox) {
+    fileBox.innerHTML = readyFiles.length
+      ? readyFiles.map(function (f) {
+        const size = Number(f.size) || 0;
+        const kb = size ? (size >= 1024 * 1024 ? (size / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(size / 1024)) + ' KB') : '大小未知';
+        // 刻意不生成 <button>/<a>：files[].downloadable 恒 false，界面上就不该存在下载入口
+        return '<div class="sk-row doc-row" data-file="' + esc(f.id) + '">'
+          + '<span class="rk"><b>' + esc(f.fileName || '未命名文件') + '</b><em>'
+          + esc((f.mime || '未知类型') + ' · ' + kb) + '</em></span>'
+          + '<span class="rv"><span class="tag line">只读 · 不可下载</span></span></div>';
+      }).join('')
+      : '<div class="sk-row"><span class="rk">该合同暂无附件</span><span class="rv"><span class="ph-load">fileIds 为空</span></span></div>';
+  }
+
+  setOv(el, st.p + '-limit-read', '允许（只读视图已通过读权限校验）');
+  setOv(el, st.p + '-limit-download', downloadable.length
+    ? '后端返回 ' + downloadable.length + ' 个可下载文件（异常，需排查）'
+    : '禁止 · ' + files.length + ' 个文件 downloadable 全为 false，前端不提供下载入口');
+  setOv(el, st.p + '-limit-share', '禁止 · 平台无转发 / 分享端点（不是本屏藏了按钮）');
+  setOv(el, st.p + '-limit-shot', '禁止 · 声明性约束：后端无截屏检测 / 水印端点，本屏不假装有技术拦截');
+  setOv(el, st.p + '-can-sign', 'false（只读视图恒不可签；签署入口在屏 ' + (CTR_META[st.type] ? CTR_META[st.type].signScreen : '35') + '）');
+
+  setOv(el, st.p + '-hint', '本组 ' + st.items.length + ' 份' + typeLabel + '。'
+    + '后端原文「' + notice + '」已在本屏顶部固定展示；档案文件只给文件名 / 类型 / 大小等元信息，'
+    + '不给 diskKey、不给下载通道。');
+}
+
+// ============================================================
+// 屏 47 · 文档签署与只读权限（AI 资料员）
+// ------------------------------------------------------------
+// 签署记录只读 signatures[]：走 signature 逐方登记的合同，顶层 signerName 恒为 null。
+// 只读权限照实展示：downloadable 全 false 是已实现；水印 / 截屏检测 / 违规冻结后端未建模。
+// ============================================================
+const S47 = { seq: 0, bound: false, meta: null, role: '', groups: [], code: '', items: [], sel: '', view: null, filter: '', mode: 'loading' };
+
+function enterS47(el) {
+  if (!el) return;
+  if (!S47.bound) {
+    S47.bound = true;
+    const reload = $('#s47-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS47(el); });
+    const list = $('[data-ov-rows="s47-list"]', el);
+    if (list) {
+      list.addEventListener('click', function (e) {
+        const row = e.target.closest ? e.target.closest('[data-contract]') : null;
+        if (!row) return;
+        const id = row.getAttribute('data-contract') || '';
+        if (!id || id === S47.sel) return;
+        S47.sel = id; S47.view = null;
+        renderS47(el);
+        loadS47View(el);
+      });
+    }
+    const chips = $('[data-ov-rows="s47-type-filter"]', el);
+    if (chips) {
+      chips.addEventListener('click', function (e) {
+        const c = e.target.closest ? e.target.closest('[data-type]') : null;
+        if (!c) return;
+        S47.filter = c.getAttribute('data-type') || '';
+        renderS47(el);
+      });
+    }
+  }
+  loadS47(el);
+}
+
+async function loadS47(el, keepCode) {
+  const seq = ++S47.seq;
+  showErr($('#s47-err', el), '');
+  S47.mode = 'loading';
+  renderS47(el);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S47.seq) return;
+    S47.meta = meta;
+    S47.role = String(((meRes || {}).user || {}).role || '');
+    S47.groups = groups;
+
+    if (!groups.length) {
+      S47.mode = 'nogroup';
+      renderS47(el);
+      return;
+    }
+    let code = keepCode || S47.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    if (seq !== S47.seq) return;
+    S47.code = code;
+    fillGroupPicker($('#s47-group', el), groups, code, function (v) {
+      S47.code = v; S47.sel = ''; S47.view = null;
+      loadS47(el, v);
+    });
+
+    // 两类合同各自 403 互不影响：一类的读矩阵为「无」时，另一类仍要能看
+    const box = await Promise.all([
+      fetchAllPaged('/api/flow/contracts', { projectId: code, type: 'material_contract' })
+        .then(function (r) { return { type: 'material_contract', items: r.items || [] }; })
+        .catch(function (e) { return { type: 'material_contract', items: [], error: e }; }),
+      fetchAllPaged('/api/flow/contracts', { projectId: code, type: 'labor_agreement' })
+        .then(function (r) { return { type: 'labor_agreement', items: r.items || [] }; })
+        .catch(function (e) { return { type: 'labor_agreement', items: [], error: e }; }),
+    ]);
+    if (seq !== S47.seq) return;
+    const errs = box.filter(function (b) { return b.error; });
+    if (errs.length === box.length) throw errs[0].error;
+    S47.items = box.reduce(function (a, b) { return a.concat(b.items); }, []);
+    if (!S47.items.some(function (c) { return c.id === S47.sel; })) {
+      S47.sel = S47.items.length ? S47.items[0].id : '';
+      S47.view = null;
+    }
+    S47.mode = 'ok';
+    renderS47(el);
+    const stat = $('.status .st-right', el);
+    if (stat) stat.textContent = '实时 · ' + code + ' · ' + S47.items.length + ' 份';
+    if (S47.sel) loadS47View(el);
+  } catch (e) {
+    if (seq !== S47.seq) return;
+    if (e && e.status === 401) return;
+    S47.mode = 'perm';
+    renderS47(el);
+    setOv(el, 's47-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+      + '（当前角色 ' + (S47.role || '—') + '）');
+    const stat = $('.status .st-right', el);
+    if (stat) stat.textContent = '无权限 · ' + (S47.role || '');
+  }
+}
+
+async function loadS47View(el) {
+  const seq = S47.seq;
+  const id = S47.sel;
+  if (!id) return;
+  try {
+    const d = await api('/api/v2/contracts/' + encodeURIComponent(id) + '/readonly', { method: 'GET' });
+    if (seq !== S47.seq || id !== S47.sel) return;
+    S47.view = d || null;
+  } catch (e) {
+    if (seq !== S47.seq) return;
+    if (e && e.status === 401) return;
+    S47.view = null;
+    showErr($('#s47-err', el), '只读视图读取失败：' + ((e && e.message) || errText(e))
+      + (e && e.code ? '（' + e.status + ' ' + e.code + '）' : ''));
+  }
+  renderS47(el);
+}
+
+function renderS47(el) {
+  const perm = $('#s47-branch-perm', el);
+  const main = $('#s47-main', el);
+  const set = function (p, m) { if (perm) perm.hidden = !p; if (main) main.hidden = !m; };
+
+  if (S47.mode === 'loading') {
+    set(false, true);
+    fillOv(el, ['s47-g-name', 's47-role', 's47-list-head', 's47-c-title', 's47-c-type', 's47-sig-head',
+      's47-req', 's47-sig-note', 's47-ro-files', 's47-ro-notice', 's47-hint'], '加载中…');
+    const rows = $('[data-ov-rows="s47-list"]', el); if (rows) rows.innerHTML = emptyRow('加载中…');
+    const signs = $('[data-ov-rows="s47-signs"]', el); if (signs) signs.innerHTML = emptyRow('加载中…');
+    const det = $('#s47-detail', el); if (det) det.hidden = true;
+    return;
+  }
+  if (S47.mode === 'perm') { set(true, false); return; }
+  if (S47.mode === 'nogroup') {
+    set(false, false);
+    setOv(el, 's47-hint', '空态：当前账号没有可见项目组，无合同可查看。');
+    return;
+  }
+  set(false, true);
+
+  const g = S47.groups.filter(function (x) { return x.code === S47.code; })[0] || {};
+  setOv(el, 's47-g-name', g.name || S47.code || '未命名项目组');
+  const gTag = $('[data-ov="s47-g-tag"]', el);
+  if (gTag) gTag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+  setOv(el, 's47-role', metaRoleLabel(S47.meta, S47.role) + ' · 可读材料合同 / 劳务协议（写权限不在此屏）');
+
+  const chips = $('[data-ov-rows="s47-type-filter"]', el);
+  if (chips) {
+    const defs = [
+      { k: '', t: '全部', n: S47.items.length },
+      { k: 'material_contract', t: '材料合同', n: S47.items.filter(function (c) { return c.type === 'material_contract'; }).length },
+      { k: 'labor_agreement', t: '劳务协议', n: S47.items.filter(function (c) { return c.type === 'labor_agreement'; }).length },
+    ];
+    chips.innerHTML = '<div class="row wrap">' + defs.map(function (d) {
+      return '<span class="tag ' + (S47.filter === d.k ? 'blue' : 'line') + '" data-type="' + esc(d.k) + '" role="button" tabindex="0">'
+        + esc(d.t + ' ' + d.n) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  const visible = S47.items.filter(function (c) { return !S47.filter || c.type === S47.filter; });
+  setOv(el, 's47-list-head', visible.length + ' / ' + S47.items.length + ' 份');
+  const rows = $('[data-ov-rows="s47-list"]', el);
+  if (rows) {
+    rows.innerHTML = visible.length
+      ? visible.map(function (c) {
+        const sigN = ctrSignatures(c).length;
+        const reqN = ctrRequiredRoles(c).length;
+        return ctrRow(c, '<span class="tag line">' + esc(ctrTypeLabel(S47.meta, c.type)) + '</span>'
+          + '<span class="tag ' + (c.status === 'SIGNED' ? 'green' : 'line') + '">' + sigN + '/' + reqN + '</span>');
+      }).join('')
+      : '<div class="sk-row"><span class="rk">本组还没有合同 / 协议</span>'
+        + '<span class="rv"><span class="ph-load">需先在屏 13 / 37 完成议价并转合同</span></span></div>';
+  }
+
+  const c = ctrSelected(S47.items, S47.sel);
+  const det = $('#s47-detail', el);
+  if (det) det.hidden = !c;
+  if (!c) {
+    setOv(el, 's47-hint', S47.items.length
+      ? '当前筛选下没有合同，切换上方类型标签查看。'
+      : '空态：本组还没有材料合同 / 劳务协议。需先在屏 13（材料）/ 屏 37（劳务）完成议价并转合同，才有签署记录与只读权限可看。');
+    return;
+  }
+
+  const sigs = ctrSignatures(c);
+  const signedRoles = ctrSignedRoles(c);
+  const req = ctrRequiredRoles(c);
+  setOv(el, 's47-c-title', c.title || '未命名合同');
+  setOv(el, 's47-c-type', ctrTypeLabel(S47.meta, c.type) + ' · ' + contractState(c.status).t);
+  setOv(el, 's47-req', req.map(function (r) { return metaRoleLabel(S47.meta, r); }).join(' / ')
+    + '（已签 ' + req.filter(function (r) { return signedRoles.indexOf(r) >= 0; }).length + '/' + req.length + '）');
+
+  const signBox = $('[data-ov-rows="s47-signs"]', el);
+  if (signBox) {
+    signBox.innerHTML = sigs.length
+      ? sigs.map(function (s) {
+        const bits = [fmtDT(s.signedAt)];
+        if (s.signatureFileId) bits.push('签名文件 ' + s.signatureFileId);
+        bits.push('userId ' + (s.signerUserId || '—'));
+        return '<div class="sk-row doc-row" data-sig-role="' + esc(s.signerRole || '') + '">'
+          + '<span class="rk"><b>' + esc(metaRoleLabel(S47.meta, s.signerRole)) + ' · '
+          + esc(s.signerName || '（未记录姓名）') + '</b><em>' + esc(bits.join(' · ')) + '</em></span>'
+          + '<span class="rv"><span class="tag green">已签</span></span></div>';
+      }).join('')
+      : '<div class="sk-row"><span class="rk">该合同还没有签署记录</span>'
+        + '<span class="rv"><span class="ph-load">未走 signature 逐方登记</span></span></div>';
+  }
+  setOv(el, 's47-sig-head', sigs.length + ' 条');
+  setOv(el, 's47-sig-note', '记录取自合同记录的 signatures[]（每方一条：角色 / 姓名 / 时间 / 签名文件）。'
+    + '刻意不读合同顶层 signerName —— 走 signature 逐方登记的合同该字段恒为 null（只有整份一次性 sign 才写），'
+    + '读它会出现「明明签了却显示未签」的假空态。');
+
+  const v = S47.view || {};
+  const files = Array.isArray(v.files) ? v.files : [];
+  const downloadable = files.filter(function (f) { return f.downloadable === true; });
+  setOv(el, 's47-ro-files', files.length + ' 个文件');
+  setOv(el, 's47-ro-read', v.contract ? '允许（只读视图已通过读权限校验）' : '读取只读视图失败，见下方错误条');
+  setOv(el, 's47-ro-download', '禁止 · ' + files.length + ' 个文件里 downloadable=true 的有 ' + downloadable.length + ' 个');
+  setOv(el, 's47-ro-share', '禁止 · 平台无转发 / 分享端点，只读视图也不返回 diskKey');
+  setOv(el, 's47-ro-mark', '未建模 · 后端无水印字段 / 水印渲染端点');
+  setOv(el, 's47-ro-shot', '未建模 · 后端无截屏检测或设备级访问日志端点');
+  setOv(el, 's47-ro-freeze', '未建模 · 无「二次违规冻结账号」联动端点（停组/停用是另外的端点）');
+  setOv(el, 's47-can-sign', v.canSign === true ? 'true（异常：只读视图不应可签）' : 'false（只读视图恒不可签）');
+  setOv(el, 's47-ro-notice', v.readonlyNotice
+    ? '后端原文：' + v.readonlyNotice
+    : '尚未取到只读视图（无附件或接口未返回）。');
+
+  setOv(el, 's47-hint', '本组 ' + S47.items.length + ' 份合同 / 协议，筛选后 ' + visible.length + ' 份。'
+    + '签署记录与只读权限分开展示：签署看 signatures[]（逐方），下载看 files[].downloadable（恒 false）。');
 }
 
 // ============================================================

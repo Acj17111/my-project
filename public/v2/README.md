@@ -19,6 +19,7 @@
 | 屏 15 平台协同 · @工单 | **已接真实数据**（@ 只是正文文本，无 mentions 字段） | `GET/POST /api/service/chat`、`GET /api/notifications` |
 | 屏 16 业主工作台 · AI 反馈 | **已接真实数据** | `GET /api/overview` |
 | 屏 17 项目资料 · 版本锁定 | **已接真实数据** | `GET /api/archives?projectId=&type=drawings` |
+| 屏 19 材料合约 · 分级解锁 | **已接真实数据**（未签=锁定态+「合约生效后可见」，签署后解锁脱敏手机号） | `GET /api/flow/contracts?type=material_contract`、`GET /api/v2/contracts/{id}/readonly`、`POST /api/v2/contracts/{id}/unlock` |
 | 屏 21 项目交流 · @项目管理员 | **已接真实数据**（群消息走 v1 留言板：PMA/AI 恒 403，组内账号只读且为 0 条；私信/呼叫全角色可用） | `GET/POST /api/messages`、`GET/POST /api/dm/messages`、`POST /api/calls` |
 | 屏 23 设计工作台 | **已接真实数据** | `archives` + `GET /api/changes?projectId={旧项目id}` + `progress` |
 | 屏 24 监理验收工作台 | **已接真实数据** | `GET /api/progress?projectId={旧项目id}`、`archives?type=documents` |
@@ -27,11 +28,16 @@
 | 屏 29 三档预算方案与定档 | **已接真实数据（定档写入未上线）** | `GET /api/v2/budget/tiers` |
 | 屏 33 报价清单拆分与查漏 | **已接真实数据**（真实库无 CONFIRMED 预算书 → 空态是常态；拆分 AI、发送 DESIGN） | `GET /api/v2/budget/books`、`POST /{id}/(split|unsplit)`、`POST /api/flow/quotes` |
 | 屏 34 材料预算窗口 · 协商 | **已接真实数据**（金额按 `amountSource` 分口径，`segments=null` 时不画四段） | `GET /api/v2/budget/windows`、`GET/POST /api/flow/quotes`、`POST /{id}/negotiate` |
+| 屏 35 材料合同 · AI 拟稿与签署 | **已接真实数据**（AI 资料员只读：建单/签署按 `archiveWriteRoles` 置灰；逐方 `signature` 到齐才生效） | `GET/POST /api/flow/contracts?type=material_contract`、`POST /api/v2/contracts/{id}/signature` |
+| 屏 36 材料合同档案 · 只读 | **已接真实数据**（`downloadable` 恒 false → 不画下载按钮；`readonlyNotice` 显式展示） | `GET /api/v2/contracts/{id}/readonly`（**GET**，POST 返回 405）、`GET /api/flow/contracts?type=material_contract` |
 | 屏 37 劳务预算窗口 · 协商 | **已接真实数据**（与屏 34 同一份实现，只换 `windowType`） | 同上 |
+| 屏 38 劳务协议 · AI 拟稿与签署 | **已接真实数据**（与屏 35 同一份实现，只换 `type=labor_agreement`；应签方业主 + 施工方） | `GET/POST /api/flow/contracts?type=labor_agreement`、`POST /api/v2/contracts/{id}/signature` |
+| 屏 39 劳务协议档案 · 只读 | **已接真实数据**（与屏 36 同一份实现，只换 `type`） | `GET /api/v2/contracts/{id}/readonly`、`GET /api/flow/contracts?type=labor_agreement` |
 | 屏 40 开工流程与开工报告 | **已接真实数据**（C2 门禁 409 原文透传；报告归 CONTRACTOR/ADMIN、图纸归 ADMIN/DESIGN） | `GET /api/flow/{projectId}`、`GET/POST /api/flow/plans?kind=START_REPORT`、`POST /api/flow/start`、`POST /api/archives` |
 | 屏 46 角色权限矩阵 | **已接真实数据** | `GET /api/v2/meta/permission-matrix` |
+| 屏 47 文档签署与只读权限 | **已接真实数据**（签署记录读 `signatures[]`，**不读**顶层 `signerName`；水印/截屏/冻结标「未建模」） | `GET /api/flow/contracts?type=material_contract\|labor_agreement`、`GET /api/v2/contracts/{id}/readonly` |
 | 屏 48 三色灯进度组件 | **纯前端组件展示**（无接口，示例值已标注） | — |
-| 其余 23 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
+| 其余 17 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
 
 ## 访问方式
 
