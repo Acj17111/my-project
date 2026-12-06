@@ -95,6 +95,31 @@ const V2_COLLECTION_KEYS = [
 ];
 
 /**
+ * 屏 22 · AI 智能体中心（只读名册）
+ *
+ * 【红线】屏 22 骨架画了 4 个 KPI，实测只有「常驻智能体」有数据源：
+ *   groupAccounts 里 10 个 AI 账号（AI_BUDGET 5 + AI_DOC 5）  ✓
+ *   designatedMembers.aiBudgetIds / aiDocIds 覆盖 30 组          ✓
+ *   audit 里的 AI 调用记录 / 自动反馈率 / 待确认建议              ✗ 一条都没有，且定义不存在
+ * 用户裁定走 A 方案：**只做名册，无依据的指标如实标「未建模」，不编数字**。
+ * 因此本组端点不新建集合、不造调用记录、不接 LLM，
+ * POST /api/v2/agents/{id}/confirm 也**不实现**（没有「建议」概念，让前端不显示按钮；
+ * 请求自然落到 route() 末尾的 404，不写 501 之类多余分支）。
+ *
+ * 席位与角色的对应关系是**一对一**：AI_BUDGET 占 aiBudgetIds 席，AI_DOC 占 aiDocIds 席。
+ * 名册里的 groupCodes 一律从 designatedMembers 反查，不读 account.groupIds ——
+ * groupIds 是种子里「显式落盘的轮转结果」，一旦席位表被改（增删席位），两者会漂移；
+ * 反查才是「此刻谁在本组任职」的唯一事实。
+ */
+const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; // 屏 22 三个可见角色
+const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 类席位 = 60 席
+const AGENT_ROLE_TO_SEAT = { AI_BUDGET: 'aiBudgetIds', AI_DOC: 'aiDocIds' };
+const AGENT_ROLE_ORDER = ['AI_BUDGET', 'AI_DOC'];               // 名册排序：预算员在前
+const AGENT_ACCOUNT_STATUS_LABELS = { APPROVED: '已启用', PENDING: '待审核', SUSPENDED: '已停用', REJECTED: '已驳回' };
+const AGENT_NOT_MODELED = ['调用记录', '自动反馈率', '待确认建议'];
+const AGENT_ACTIONS_NOTE = 'AI 动作留痕尚未建模：系统当前不记录智能体的调用与产出';
+
+/**
  * 预算书六态中文名（设计文档 §3.4 + 重议裁决 §2.2；屏 32 的状态徽标用）
  *
  * 后两个是重议流程新增的**旁支终态**，与窗口状态枚举无关（窗口仍是 4 态）：
@@ -1542,6 +1567,103 @@ export class OpsEngine {  /**
     }
 
     return null;
+  }
+
+  // ---------------- 屏 22 · AI 智能体名册（只读） ----------------
+  /**
+   * 全平台 AI 席位快照：groupCode → { aiBudgetIds:[], aiDocIds:[] }。
+   *
+   * 唯一读取口是 designatedIds()（已兼容 groupMembers.designatedMembers 对象形态
+   * 与 designatedMembers 扁平形态），本方法不自己 filter 集合 —— 与
+   * 「全平台只留一个成员读取口」的既有约定一致，避免第二种解析方式漂移。
+   * 30 组 × 一次成员归一化的开销可忽略，故不做缓存（缓存要处理失效，得不偿失）。
+   */
+  agentSeatSnapshot() {
+    const out = new Map();
+    for (const g of (Array.isArray(this.d.groups) ? this.d.groups : [])) {
+      const code = String(g.code);
+      const seats = { aiBudgetIds: [], aiDocIds: [] };
+      for (const m of this.designatedIds(code)) {
+        if (m.role === 'AI_BUDGET') seats.aiBudgetIds.push(String(m.userId));
+        else if (m.role === 'AI_DOC') seats.aiDocIds.push(String(m.userId));
+      }
+      out.set(code, seats);
+    }
+    return out;
+  }
+
+  /**
+   * GET /api/v2/agents 的投影。
+   * 只回名册事实 + 三条「未建模」声明；不掺任何推测出来的次数 / 比率。
+   */
+  agentRosterView(ctx, query) {
+    const seats = this.agentSeatSnapshot();
+    const accounts = (Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [])
+      .filter((a) => a && /^AI_/.test(String(a.role || '')));
+
+    const items = accounts.map((a) => {
+      const role = String(a.role);
+      // 席位类型由角色推导（一对一）；角色到席位的映射放在常量里，不散落字面量。
+      const seatType = AGENT_ROLE_TO_SEAT[role] || null;
+      const groupCodes = [];
+      if (seatType) {
+        for (const [code, s] of seats) if (s[seatType].includes(String(a.id))) groupCodes.push(code);
+      }
+      groupCodes.sort();
+      // 服务端是唯一边界：shapeV2('groupAccounts') 会删 passwordHash / passwordSalt、
+      // 打码 phone / credential。这里只投影名册白名单字段，绝不整行透传。
+      const safe = this.shapeV2('groupAccounts', a, ctx.p.role) || {};
+      return {
+        id: a.id,
+        code: a.code,
+        name: safe.name != null ? safe.name : a.name,
+        role,
+        roleLabel: ROLE_LABELS[role] || role,
+        status: a.status,
+        statusLabel: AGENT_ACCOUNT_STATUS_LABELS[a.status] || a.status,
+        seatType,
+        groupCount: groupCodes.length,
+        groupCodes,
+      };
+    });
+
+    // 先按角色（AI_BUDGET 在前），再按 code；两边都取稳定值，避免 Map 迭代顺序影响输出。
+    items.sort((x, y) => {
+      const rx = AGENT_ROLE_ORDER.indexOf(x.role);
+      const ry = AGENT_ROLE_ORDER.indexOf(y.role);
+      const ox = rx === -1 ? AGENT_ROLE_ORDER.length : rx;
+      const oy = ry === -1 ? AGENT_ROLE_ORDER.length : ry;
+      if (ox !== oy) return ox - oy;
+      return String(x.code).localeCompare(String(y.code));
+    });
+
+    const byRole = {};
+    for (const it of items) byRole[it.role] = (byRole[it.role] || 0) + 1;
+
+    // groupsWithSeat：至少有一类 AI 席位在任的组数（空席位不算，宁可少报也不虚报）。
+    let groupsWithSeat = 0;
+    for (const s of seats.values()) if (s.aiBudgetIds.length || s.aiDocIds.length) groupsWithSeat += 1;
+
+    // totalSeatSlots 是「编制容量」而非「在任人数」：全组数 × 2 类席位。
+    // 30 组 × 2 = 60，与 groupsWithSeat 一起看才能暴露「有组缺席位」。
+    const totalSeatSlots = seats.size * AGENT_SEAT_TYPES.length;
+
+    const data = {
+      items,
+      summary: { total: items.length, byRole, groupsWithSeat, totalSeatSlots },
+      notModeled: AGENT_NOT_MODELED.slice(),
+    };
+
+    // 可选 ?projectId=：额外回该组的席位归属（哪些 AI 在本组任职）。
+    // 非法上下文一律 400 SCOPE_REQUIRED，与 authorizeV2 的口径同一句话，不另造错误码。
+    if (query && query.projectId != null && String(query.projectId).trim() !== '') {
+      const code = this.resolveProjectId(String(query.projectId).trim());
+      if (!code) return ctx.fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      const s = seats.get(code) || { aiBudgetIds: [], aiDocIds: [] };
+      data.currentGroup = { groupCode: code, aiBudgetIds: s.aiBudgetIds.slice(), aiDocIds: s.aiDocIds.slice() };
+    }
+
+    return ctx.ok(data);
   }
 
   // ---------------- v2 路由：L2 叠加 + 全部需登录 L1 端点 ----------------
@@ -3591,6 +3713,26 @@ export class OpsEngine {  /**
         warranties: warrantyRows.map((row) => this.warrantyItemView(row, today)),
       });
     }
+
+    // ---------- 屏 22 · AI 智能体中心（只读名册） ----------
+    // 两个端点都需登录；角色门禁 = 屏 22 的 OWNER / PROJECT_ADMIN / ADMIN。
+    // actions 先判：它不是 agents 的子资源路由，但放在前面可避免将来加 /agents/{id} 时被误吃。
+    if (method === 'GET' && (p === '/api/v2/agents' || p === '/api/v2/agents/actions')) {
+      const a = this.authorizeV2(ctx, { requireProject: false });
+      if (a) return a;
+      if (!AGENT_ROSTER_ROLES.includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员可查看智能体名册');
+      }
+      if (p === '/api/v2/agents/actions') {
+        // 【不造假】没有 agentAction 集合、audit 里也没有 AI 调用记录：
+        // 就如实回空集 + 一句说明，绝不从 audit 硬凑行来「让页面好看」。
+        return ok({ items: [], note: AGENT_ACTIONS_NOTE });
+      }
+      return this.agentRosterView(ctx, query);
+    }
+    // 屏 22 骨架里的 POST /api/v2/agents/{id}/confirm 不在本期实现：
+    // 系统没有「建议」这个概念，确认动作无从谈起。此处**故意不写分支**，
+    // 让它自然落到 route() 末尾的 404，前端据此不显示该按钮。
 
     return null; // 不是本方法的端点，交回后续路由
   }
