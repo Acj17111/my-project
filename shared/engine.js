@@ -3040,6 +3040,236 @@ export class OpsEngine {  /**
       return ctx.ok({ window: { ...w }, changed: true });
     }
 
+    // ---------- 屏 30 · 设计提资与 AI 初估（过程留痕，不推进状态） ----------
+    //
+    // POST /api/v2/budget/window/{code}/estimate
+    //
+    // 【与「定档」的区别（本域最容易混淆的一处口径）】
+    //   定档（/tier）改 `tierKey` 并 DRAFT → NEGOTIATING，是**状态推进**，决定「这份预算按哪档单价算」；
+    //   初估（本端点）只回答「按当前档位算一遍初估价是多少」，**不改 status、不改 tierKey**。
+    //   业务顺序是：屏 30 设计提资 → AI 先给初估 → 屏 29 业主定档 → 屏 32 AI 出稿。
+    //   所以初估值是「提资阶段的参考数」，不是合同金额：本端点写的是 `w.estimate`（派生快照），
+    //   生效金额仍由 `windowAmountOf`（档位 × 面积，用目标单价）唯一决定，两者不可互相顶替。
+    //
+    // 【单价取哪一档】初估一律用 `unitPriceInitial`（980 / 1800 / 2450），
+    //   与预算书/GET windows 的 `unitPriceTarget`（920 / 1720 / 2300）**不同但都对**：
+    //   初估是「还没谈过，先给业主一个上限感受」，定档与出稿才是目标价。
+    //   本项目曾把这两处写混（文档写 980、实现用 920），故此处显式传 `{ initial: true }`。
+    //
+    // 【为什么 windowType 不开放】屏 30/31 的主体是工程预算窗口（整屋档次在这里谈），
+    //   材料/劳务窗口的金额是拆分产物（见 windowAmountOf 的 amountSource），
+    //   在拆分前给它们做「初估」等于把整屋初估价贴到材料窗口上，口径错。故固定 eng_budget。
+    let bwEstimate = m(/^\/api\/v2\/budget\/window\/([A-Za-z0-9_-]+)\/estimate$/);
+    if (method === 'POST' && bwEstimate) {
+      // 写端点：就地补键正确（本请求可能写 budgetWindows）
+      if (!Array.isArray(this.d.budgetWindows)) this.d.budgetWindows = [];
+      const WINDOW_TYPE = 'eng_budget';
+
+      const groupCode = this.resolveProjectId(bwEstimate[1]);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      // 停组前置：与定档/重议/出稿/签署/lock 同口径，先于身份判定，ADMIN 同样拦
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口');
+      }
+
+      // 权限：本组 AI 预算员（算的人）+ 本组设计（提资的人）+ ADMIN。
+      // 【不能复用 canWindow(role,'eng_budget','w')】—— 它放行 OWNER / PROJECT_ADMIN / AI_DOC 共 5 个角色，
+      // 而业主在这里只是「等着看初估」，项管管流程不管算价。判据落到席位归属（dm 上的具体人），
+      // 这样「他组的 AI/设计」也能被挡住（角色对但席位不在本组）。
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      const isSeatedAi = ctx.p.role === 'AI_BUDGET' && !!dm
+        && (Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String).includes(String(ctx.p.userId));
+      const isSeatedDesign = ctx.p.role === 'DESIGN' && !!dm
+        && String(dm.designId) === String(ctx.p.userId);
+      if (!isAdmin && !isSeatedAi && !isSeatedDesign) {
+        return ctx.fail(403, 'ESTIMATE_FORBIDDEN', '仅本组 AI 预算员或设计可发起初估（AI 算价 / 设计提资）');
+      }
+
+      const w = BudgetWindow.findWindow(this.d, groupCode, WINDOW_TYPE);
+      if (!w) return ctx.fail(404, 'WINDOW_NOT_FOUND', '该窗口尚未创建，无可初估内容');
+
+      // 【已确认/拆分/锁定的窗口不能再重算初估】
+      // 初估是「定档前给业主一个参考价」，CONFIRMED 意味着业主已经认了这个数并出了预算书。
+      // 此时再算一遍初估，屏 30 会显示一个与屏 32 生效金额不同的数字，用户无从判断哪个作数。
+      // 要改只能由业主发起重议（renegotiate）回到 NEGOTIATING 再谈 —— 与定档端点的守卫同口径。
+      if (['CONFIRMED', 'SPLIT', 'LOCKED'].includes(String(w.status || ''))) {
+        return ctx.fail(409, 'WINDOW_LOCKED',
+          '窗口已确认/拆分/锁定，不能重算初估；如需调整请由业主发起重议');
+      }
+
+      // 未定档就没有单价，算不出初估。非法 tierKey 同口径拦（防御手改数据），不让它走到 splitTier 抛 500。
+      const tierKey = w.tierKey == null ? null : String(w.tierKey);
+      if (tierKey == null || !BudgetTiers.TIER_KEYS.includes(tierKey)) {
+        return ctx.fail(409, 'TIER_NOT_SET', '该窗口尚未定档，缺少档位单价，无法计算初估；请先由业主定档');
+      }
+
+      // 面积：入参优先，否则用窗口既有面积。两者都拿不到才算非法 ——
+      // 【语义】这里的 area 是「本次初估采用的面积」，会连同金额一起存进 w.estimate，
+      // 前端并排显示「按 100㎡ 初估」与「按 128㎡ 定档」时才分得清。
+      const areaGiven = body != null && body.area != null;
+      const winArea = Number(w.area);
+      const area = areaGiven ? Number(body.area) : winArea;
+      if (!Number.isFinite(area) || area <= 0) {
+        return ctx.fail(400, 'INVALID_AREA', 'area 必须为正数（单位 ㎡）；未传时取窗口既有面积，当前窗口面积为空');
+      }
+
+      const r = BudgetTiers.splitTier(tierKey, area, { initial: true });
+
+      // 幂等：设计改了图纸就要重算，所以**允许反复算并覆盖** w.estimate；
+      // 但审计不能跟着刷 —— 同一个 tierKey + area 重复算，结果必然一模一样，
+      // 每次都写一条 BUDGET_ESTIMATE 只会把审计记录变成点击日志。
+      // 比对口径用 w.estimate 里已落的值（金额也算进去：将来若调了常量单价，金额变了就该算一次变更）。
+      const prev = w.estimate && typeof w.estimate === 'object' ? w.estimate : null;
+      const sameBasis = !!prev
+        && String(prev.tierKey) === tierKey
+        && Number(prev.area) === area;
+      const sameAmount = !!prev
+        && Number(prev.unitPrice) === r.unitPrice
+        && Number(prev.amountTotal) === r.amountTotal;
+      // 面积是窗口既有字段：入参带面积而窗口还是空的时候顺带落库，
+      // 否则后续所有金额口径（GET windows / 预算书 / 迭代）都缺「依据的面积」。
+      const areaToPersist = areaGiven && !(winArea > 0) ? area : null;
+
+      if (sameBasis && sameAmount && areaToPersist == null) {
+        return ctx.ok({
+          window: { ...w },
+          estimate: { ...prev, segments: { ...prev.segments } },
+          changed: false,
+        });
+      }
+
+      const at = this.now();
+      if (areaToPersist != null) w.area = areaToPersist; // 只补空值，绝不覆盖已测量面积
+      const est = {
+        unitPrice: r.unitPrice,                 // 初估单价（980 / 1800 / 2450）
+        amountTotal: r.amountTotal,             // 初估总额 = round(初估单价 × area)
+        segments: { ...r.segments },            // 初估四段（差额补齐，和恒等于 amountTotal）
+        area,
+        tierKey,
+        at,
+        by: ctx.p.userId,
+      };
+      w.estimate = est;
+      w.updatedAt = at; // estimate 变了就是记录变了，updatedAt 必须跟着说真话
+
+      this.audit('BUDGET_ESTIMATE', ctx.p, w.id, JSON.stringify({
+        windowId: w.id, groupCode, windowType: WINDOW_TYPE,
+        tierKey, area, amountTotal: est.amountTotal, changed: true,
+        byRole: ctx.p.role, byAdmin: isAdmin,
+      }));
+      this.flush();
+
+      return ctx.ok({ window: { ...w }, estimate: { ...est, segments: { ...est.segments } }, changed: true });
+    }
+
+    // ---------- 屏 31 · 四方商议（方案迭代留痕，不改生效金额） ----------
+    //
+    // POST /api/v2/budget/window/{code}/iterations
+    //
+    // 【两个必须说清的口径】
+    //  ① 迭代**不改窗口金额**。GET /budget/windows 的 amountTotal 永远来自 `windowAmountOf`
+    //     （档位目标单价 × 面积）；本端点只往 `w.iterations` 追加「谁在第几轮提了多少钱」，
+    //     前端拿它和档位目标价对比算超支额。若在这里写 `w.estimate.amountTarget`，
+    //     就会造出「第二个金额真源」，同一份窗口出现两个总额，必然对不齐。
+    //  ② 每轮新增、**不去重**：同一人连提两次就是两轮真实商议过程，不合并、不改历史轮次。
+    //     重放保护交给 Idempotency-Key（引擎层 request() 已统一处理），不靠内容比对。
+    //
+    // 权限＝四方：本组业主 / 设计 / 项管(PROJECT_ADMIN) / AI 预算员 + ADMIN。
+    //   不含 SUPPLIER / CONTRACTOR —— 这两方谈的是拆分后的材料/劳务清单（屏 34/37），
+    //   不是整屋档次；在整档商议里给他们席位会让「材料商对整屋总价投票」，越界。
+    let bwIterations = m(/^\/api\/v2\/budget\/window\/([A-Za-z0-9_-]+)\/iterations$/);
+    if (method === 'POST' && bwIterations) {
+      if (!Array.isArray(this.d.budgetWindows)) this.d.budgetWindows = [];
+      const WINDOW_TYPE = 'eng_budget';
+
+      const groupCode = this.resolveProjectId(bwIterations[1]);
+      if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能操作预算窗口');
+      }
+
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === groupCode);
+      const me = String(ctx.p.userId);
+      const isAdmin = ctx.p.role === 'ADMIN';
+      const seatRole = (() => {
+        if (!dm) return null;
+        if (ctx.p.role === 'OWNER' && String(dm.ownerId) === me) return 'OWNER';
+        if (ctx.p.role === 'DESIGN' && String(dm.designId) === me) return 'DESIGN';
+        if (ctx.p.role === 'PROJECT_ADMIN' && String(dm.projectAdminId) === me) return 'PROJECT_ADMIN';
+        if (ctx.p.role === 'AI_BUDGET'
+          && (Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String).includes(me)) return 'AI_BUDGET';
+        return null;
+      })();
+      if (!isAdmin && !seatRole) {
+        return ctx.fail(403, 'ITERATION_FORBIDDEN', '仅本组业主 / 设计 / 项管 / AI 预算员可提交方案迭代');
+      }
+      // 审计里的 byRole 一律记**实际身份**：ADMIN 代提也记 ADMIN（区别「业主自己改口」与「运维代改」）
+      const byRole = ctx.p.role;
+
+      const w = BudgetWindow.findWindow(this.d, groupCode, WINDOW_TYPE);
+      if (!w) return ctx.fail(404, 'WINDOW_NOT_FOUND', '该窗口尚未创建，无可商议内容');
+
+      // 【已生效的窗口不能再提方案】与 estimate 同口径。
+      // CONFIRMED 之后业主已经认了金额并出了预算书，此时再录一轮「我提议改成 X 万」，
+      // 会变成一条永远无法落地、却看起来像待办的历史记录。要改走重议。
+      if (['CONFIRMED', 'SPLIT', 'LOCKED'].includes(String(w.status || ''))) {
+        return ctx.fail(409, 'WINDOW_LOCKED',
+          '窗口已确认/拆分/锁定，不能提交新方案；如需调整请由业主发起重议');
+      }
+
+      const tierKey = w.tierKey == null ? null : String(w.tierKey);
+      if (tierKey == null || !BudgetTiers.TIER_KEYS.includes(tierKey)) {
+        return ctx.fail(409, 'TIER_NOT_SET', '该窗口尚未定档，缺少档位目标价，无从比较迭代方案；请先定档');
+      }
+
+      const unitPrice = body != null && body.unitPrice != null ? Number(body.unitPrice) : NaN;
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        return ctx.fail(400, 'INVALID_UNIT_PRICE', 'unitPrice 必须为正数（元/㎡）');
+      }
+      const note = body != null && body.note != null ? String(body.note).trim() : '';
+      if (note.length < 2) {
+        return ctx.fail(400, 'NOTE_REQUIRED', '请填写本轮改了什么（至少 2 个字）');
+      }
+
+      // 面积口径与 windowAmountOf 保持一致：优先窗口实测面积，未测量退回该档 baseArea。
+      // 迭代金额只用于「和档位目标价对比」，若这里用 0 或 null 算，超支额就无从算起。
+      const tier = BudgetTiers.tierOf(tierKey);
+      const measured = Number(w.area);
+      const area = Number.isFinite(measured) && measured > 0 ? measured : tier.baseArea;
+
+      if (!Array.isArray(w.iterations)) w.iterations = [];
+      const round = w.iterations.length + 1;
+      const at = this.now();
+      const entry = {
+        round,
+        unitPrice,
+        amountTotal: Math.round(unitPrice * area),
+        note,
+        by: me,
+        byRole,
+        at,
+      };
+      w.iterations.push(entry); // 只追加，永不改写历史轮次
+      w.updatedAt = at;
+
+      this.audit('BUDGET_ITERATION', ctx.p, w.id, JSON.stringify({
+        windowId: w.id, groupCode, windowType: WINDOW_TYPE,
+        round, unitPrice, amountTotal: entry.amountTotal, byRole,
+      }));
+      this.flush();
+
+      return ctx.ok({
+        window: { ...w },
+        iterations: w.iterations.map((x) => ({ ...x })),
+        round,
+      });
+    }
+
     // ---------- 预算书版本（屏 32）· 创建 + 列表 ----------
     // 本步只做「创建 + 列表」，审批流转（ai→design→manager→owner 四步）留给下一步。
     // 编号/字段严格按设计文档 §3.2/§3.3；金额取 unitPriceTarget（目标价），
