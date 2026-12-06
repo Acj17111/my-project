@@ -360,34 +360,54 @@ class GuideDoc(BaseDocTemplate):
             self.canv.addOutlineEntry(text, key, level=level, closed=False)
 
 
-def on_page(canv, doc):
-    canv.saveState()
-    canv.setFont('CN', 7.8)
-    canv.setFillColor(C_MUTED)
-    canv.drawString(LEFT_M, PAGE_H - 14 * mm,
-                    'G0 / S2-C  |  PostgreSQL 17 服务故障自动恢复 · 管理员使用说明')
-    canv.drawRightString(PAGE_W - RIGHT_M, 12 * mm, '第 %d 页' % doc.page)
-    canv.setStrokeColor(C_LINE)
-    canv.setLineWidth(0.5)
-    canv.line(LEFT_M, PAGE_H - 16 * mm, PAGE_W - RIGHT_M, PAGE_H - 16 * mm)
-    canv.line(LEFT_M, 16 * mm, PAGE_W - RIGHT_M, 16 * mm)
-    canv.restoreState()
+def _doc_title(md_path):
+    """取 md 第一个一级标题作为文档标题（原先这里硬编码成 S2-C 那份的标题）"""
+    try:
+        for ln in io.open(md_path, 'r', encoding='utf-8'):
+            m = re.match(r'^#\s+(.+)$', ln.strip())
+            if m:
+                return re.sub(r'[`*]', '', m.group(1)).strip()
+    except Exception:
+        pass
+    return os.path.splitext(os.path.basename(str(md_path)))[0]
+
+
+def make_on_page(head_text):
+    """生成页眉回调。
+
+    原先页眉、title、author、subject 四处都写死成
+    「G0 / S2-C | PostgreSQL 17 服务故障自动恢复」，导致 31 份 PDF 的
+    页眉全印着另一份文档的名字。改为由 md 标题驱动。
+    """
+    def on_page(canv, doc):
+        canv.saveState()
+        canv.setFont('CN', 7.8)
+        canv.setFillColor(C_MUTED)
+        canv.drawString(LEFT_M, PAGE_H - 14 * mm, head_text[:58])
+        canv.drawRightString(PAGE_W - RIGHT_M, 12 * mm, '第 %d 页' % doc.page)
+        canv.setStrokeColor(C_LINE)
+        canv.setLineWidth(0.5)
+        canv.line(LEFT_M, PAGE_H - 16 * mm, PAGE_W - RIGHT_M, PAGE_H - 16 * mm)
+        canv.line(LEFT_M, 16 * mm, PAGE_W - RIGHT_M, 16 * mm)
+        canv.restoreState()
+    return on_page
 
 
 def build(md_path, pdf_path):
+    title = _doc_title(md_path)
     text = io.open(md_path, 'r', encoding='utf-8').read()
     story = parse(text)
     doc = GuideDoc(
         pdf_path, pagesize=A4,
         leftMargin=LEFT_M, rightMargin=RIGHT_M,
         topMargin=TOP_M, bottomMargin=BOT_M,
-        title='PostgreSQL 17 服务故障自动恢复（S2-C）管理员使用说明',
-        author='G0 / S2-C',
-        subject='S2-C 故障自动恢复策略配置 · 管理员使用说明 v1',
+        title=title,
+        author='室内家装工程项目智能管理平台',
+        subject=title,
         creator='WorkBuddy Markdown-to-PDF exporter (reportlab)',
     )
     frame = Frame(LEFT_M, BOT_M, AVAIL_W, PAGE_H - TOP_M - BOT_M, id='body')
-    doc.addPageTemplates([PageTemplate(id='main', frames=[frame], onPage=on_page)])
+    doc.addPageTemplates([PageTemplate(id='main', frames=[frame], onPage=make_on_page(title))])
     n_flowables = len(story)
     doc.build(story)          # reportlab consumes the flowable list in place
     return n_flowables
