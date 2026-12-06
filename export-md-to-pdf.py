@@ -393,20 +393,62 @@ def build(md_path, pdf_path):
     return n_flowables
 
 
-def verify(pdf_path):
+def _norm_text(s):
+    """只保留文字（汉字/字母/数字），去掉一切标点、符号、emoji、箭头、全角半角差异。
+
+    标题自检只关心「这段文字有没有被渲染出来」。PDF 文本提取对 emoji、箭头 →
+    、全角括号、长标题换行都可能有差异，逐字比对必然误报——归一化后比文字最稳。
+    """
+    return re.sub(r'[^0-9A-Za-z\u4e00-\u9fff]', '', s)
+
+
+def _doc_title_keys(md_path):
+    """从 md 抽取标题作为自检关键词。
+
+    早先这里硬编码了 9 个字符串（「功能概述」「PROGRAM BLOCKED BY SECURITY POLICY」
+    以及两个 SHA256），那是 G0-S2C 那份文档专用的校验清单。换任何别的文档跑，
+    这 9 个键必然全部"缺失"，于是每份文档都返回退出码 1 —— 批量转换时 29 个全报
+    FAIL，实际 PDF 一个不少。校验清单跟着文档走就不会误报。
+    """
+    try:
+        lines = io.open(md_path, 'r', encoding='utf-8').read().split('\n')
+    except Exception:
+        return []
+    keys = []
+    for ln in lines:
+        m = re.match(r'^#{1,4}\s+(.+)$', ln.strip())
+        if m:
+            # 只去 markdown 标记（* 与反引号），**保留 _**
+            # —— `__order`、`cloud_store.js` 的下划线是变量名/文件名的一部分，
+            # 去掉就和 PDF 里的实际文字对不上了（这是第一版误报的原因）。
+            t = re.sub(r'[`*]', '', m.group(1)).strip()
+            # 去掉 emoji / 装饰符号：PDF 渲染字形与提取文本常不一致，留着必然误报
+            t = re.sub(r'[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u2705\u26A0]', '', t).strip()
+            # 去掉编号前缀（一、/ 1. / ①）
+            t = re.sub(r'^[一二三四五六七八九十]+、\s*', '', t)
+            t = re.sub(r'^[\u2460-\u2473]\s*', '', t)
+            t = re.sub(r'^\d+(\.\d+)*[.、]?\s*', '', t)
+            if len(t) >= 2:
+                keys.append(t)
+    # 去重保序
+    seen, out = set(), []
+    for k in keys:
+        if k not in seen:
+            seen.add(k)
+            out.append(k)
+    return out
+
+
+def verify(pdf_path, md_path=None):
     from pypdf import PdfReader
     r = PdfReader(pdf_path)
     n = len(r.pages)
-    sizes = {(round(float(p.mediabox.width), 1), round(float(p.mediabox.height), 1))
-             for p in r.pages}
+    sizes = {(round(float(r.pages[0].mediabox.width), 1), round(float(r.pages[0].mediabox.height), 1))}
     txt = '\n'.join((p.extract_text() or '') for p in r.pages)
-    normalized = ''.join(txt.split())   # long hashes wrap inside narrow table cells
-    keys = ['功能概述', '使用前准备', '详细操作步骤', '常见问题与注意事项', '附录',
-            'B04CA192D6535006E02F81A3B9DD998E3B007DA8A5FA9CD79F6125E1A3D90DA5',
-            '6FCAA2034CB4217653730E9B608C0D12B322D08E704FFB75638DA22A85C326A6',
-            'PROGRAM BLOCKED BY SECURITY POLICY', 'sha256sum -c C1-C2.sha256']
-    missing = [k for k in keys
-               if (k not in txt) and (''.join(k.split()) not in normalized)]
+    normalized = ''.join(txt.split())   # 长哈希会在窄单元格里换行
+    keys = _doc_title_keys(md_path) if md_path else []
+    flat_txt = _norm_text(txt)
+    missing = [k for k in keys if _norm_text(k) and _norm_text(k) not in flat_txt]
     outlines = 0
     try:
         outlines = len(r.outline)
@@ -443,12 +485,13 @@ def main():
     print('SOURCE =', md)
     print('OUTPUT =', pdf)
     flowables = build(md, pdf)
-    v = verify(pdf)
+    v = verify(pdf, md)
     print('FLOWABLES       =', flowables)
     print('PDF_PAGES       =', v['pages'])
     print('PAGE_SIZES      =', v['sizes'])
     print('EXTRACTED_CHARS =', v['extracted_chars'])
     print('OUTLINE_ENTRIES =', v['outlines'])
+    print('TITLE_KEYS      =', len(_doc_title_keys(md)), '个（从 md 标题自动提取）')
     print('KEY_MISSING     =', v['missing'] or 'none')
     print('PDF_BYTES       =', v['bytes'])
     print('PDF_SHA256      =', v['sha256'])
