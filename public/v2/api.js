@@ -145,8 +145,14 @@ export const ROLE_SCREEN = {
   SUPERVISOR: '#/s24',
   SUPPLIER: '#/s25',
   CONTRACTOR: '#/s26',
-  AI_BUDGET: '#/s22',
-  AI_DOC: '#/s22',
+  // 【AI 角色没有专属落地页】
+  // 原先映射到 #/s22（AI 智能体中心），但屏 22 的白名单是 OWNER/PROJECT_ADMIN/ADMIN，
+  // AI 账号进去只会看到一张「无权限」卡 —— 比骨架态更糟，因为它看起来像出错。
+  // AI 在系统里是「执行者」而不是「看板用户」：它的动作发生在报价拆分、合同拟稿这些
+  // 具体业务端点里，没有一个属于它的首页。落到项目列表（#/s03）是诚实的默认值：
+  // 能看到自己在哪些组任职，再自己进对应业务屏。
+  AI_BUDGET: '#/s03',
+  AI_DOC: '#/s03',
 };
 
 export function screenOfRole(role) {
