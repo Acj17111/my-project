@@ -4,6 +4,10 @@
 > **唯一权威输入**：`docs/需求纪要.md`（主理人高屋建 Phase 0 转录，用户原始需求逐条 + 技术假设 A1~A8 + 既有基线契约）
 > **辅助参考**：`shared/auth.js`（v1 权限矩阵 MATRIX / shapeRecord）、`shared/engine.js`（OpsEngine 既有能力边界）
 > **文档定位**：需求侧定义，供 Phase 2（数据/后端/前端）、Phase 3（五维测试）直接引用编号 F-xx / AC-xx / S-xx / C-x / Q-xx。
+>
+> **【现状提示 · 2026-12-06 追加】** 本文件是 Phase 1 的产品需求快照，其中「材料供应恰好 25、施工工人恰好 25」「6 个角色」等硬指标**已被后续变更取代**：
+> 现状为 **30 个项目组**、账号池 107（owner 30 / design 10 / supervisor 10 / supplier 8 / contractor 8 / project_admin 30 / ai_budget 5 / ai_doc 5 / admin 1）、**9 个角色**（M1 扩展）、6 个项目状态。
+> 当前口径以 `GET /api/health`、`GET /api/meta` 与 `public/v2/README.md` 为准；正文数字保持原样不改。
 > **纪律声明**：本文只做产品侧定义，不写代码、不改动实现文件、不做技术选型（技术选型与兼容策略由 system-architect 裁决）。用户原始需求 3~15 条逐条覆盖、不缩减；第 14 条角色资料可见范围为**硬约束**，不为实现方便放宽。不确定项一律标【待确认】并给出默认假设，不编造事实；工期/人力只给相对顺序。
 > **v1.1 对齐状态**：已与 `docs/phase1_decisions.md`（D-02~D-08 生效裁决）及 `docs/phase1_architecture.md`（EP-* 接口契约）逐项核对；本文 AC-03 / AC-05 / AC-06 / §5.4 / 第 11 章 / 第 12 章已同步修订。**裁决优先于本文原「默认假设」表述**，映射见 11.0 节；与架构方案的核对结论见 12.3 节。
 
