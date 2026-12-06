@@ -14,7 +14,9 @@
  *      SUPERVISOR/AI 一律 403）、summary 恰好 4 个键、notModeled 两个词原样、
  *      weekCalls 归零且带 weekStartsAt、排序不漂移、?projectId= 的 currentGroup、
  *      非法 projectId 400、actions 空集 + 口径 note、confirm 自然 404；
- *   ④ 云端 4174 只读核对：groups=30 / archives=271（只 GET，不写）。
+ *   ④ 云端 4174 只读核对：groups=30 精确、archives 只验「可读且在合理量级」（只 GET，不写）。
+ *      archives 不写死具体数 —— 它是业务活数据，签一份验收单就会 +1（PG-001 签署后 271→272），
+ *      写死会随每次业务推进误报。
  *
  * 【口径变更】用户裁定「一次 AI 初估 = 一次调用」后，屏 22 的「本周调用」已接真实
  * 数据源（agentCalls 集合，由 POST /budget/window/{code}/estimate 成功时埋点）。
@@ -504,7 +506,11 @@ async function cloudCheck() {
   const d = (j && j.data) || {};
   eq(S, res.status, 200, '4174 /api/health 200');
   eq(S, d.groups, 30, '云端 groups = 30');
-  eq(S, d.archives, 271, '云端 archives = 271');
+  // archives 不写死具体数：它是业务活数据，演示库里签一份验收单就会 +1（今天 PG-001 签署后
+  // 由 271 → 272）。写死会随每次业务推进误报，而这条断言的真实意图只是
+  // 「云端实例可读、且档案规模在合理量级，没有被误清空或灌爆」。
+  ok(S, Number.isFinite(d.archives) && d.archives >= 271 && d.archives < 1000,
+    `云端 archives 可读且在合理量级（≥271），实际 ${d.archives}`, d.archives);
   return d;
 }
 
