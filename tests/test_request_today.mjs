@@ -264,6 +264,38 @@ test('monthsAfter · 跨容器时区结果一致（封存资格不能随部署�
   assert.equal(monthsAfter(null, 3), null);
 });
 
+test('monthsAfter · 边界：months 为 0 / 负数 / 小数 / 非数字', async () => {
+  const { monthsAfter } = await import('../shared/flow.js');
+  const iso = '2026-12-06T16:30:00.000Z';
+
+  // 0 个月 → 原样返回（时刻不变）
+  assert.equal(monthsAfter(iso, 0), iso);
+  // 负数减月
+  assert.equal(monthsAfter(iso, -1), '2026-11-06T16:30:00.000Z');
+  assert.equal(monthsAfter(iso, -12), '2025-12-06T16:30:00.000Z');
+  // 小数按 Math.trunc 截断（1.9 → 1），不是四舍五入
+  assert.equal(monthsAfter(iso, 1.9), '2027-01-06T16:30:00.000Z');
+  // 非数字按 0 处理（Number(x)||0），不抛、不返回 NaN
+  for (const bad of ['abc', null, NaN]) {
+    assert.equal(monthsAfter(iso, bad), iso, `months=${String(bad)} 应等价于 0`);
+  }
+  // 省略 → 默认 3 个月
+  assert.equal(monthsAfter(iso), '2027-03-06T16:30:00.000Z');
+  assert.equal(monthsAfter(iso, undefined), '2027-03-06T16:30:00.000Z');
+});
+
+test('monthsAfter · 边界：月末与跨年夹取', async () => {
+  const { monthsAfter } = await import('../shared/flow.js');
+  // 1-31 +1 → 2-28（平年），不落 3-03
+  assert.equal(monthsAfter('2026-01-31T00:00:00.000Z', 1), '2026-02-28T00:00:00.000Z');
+  // 3-31 -1 → 2-28
+  assert.equal(monthsAfter('2026-03-31T00:00:00.000Z', -1), '2026-02-28T00:00:00.000Z');
+  // 跨年：12-31 +1 → 次年 1-31
+  assert.equal(monthsAfter('2026-12-31T00:00:00.000Z', 1), '2027-01-31T00:00:00.000Z');
+  // 闰年 2-29 +12 → 次年 2-28（平年夹取）
+  assert.equal(monthsAfter('2028-02-29T00:00:00.000Z', 12), '2029-02-28T00:00:00.000Z');
+});
+
 test('monthsAfter · 在子进程里换三个时区跑，结果必须逐字节相同', async () => {
   // 同进程改 TZ 无效（V8 会缓存），必须起子进程。
   const { execFileSync } = await import('node:child_process');
