@@ -50,16 +50,8 @@ export function isUserAllGroupsSuspended(d, user) {
   return gids.every((gid) => isGroupSuspended(d, gid));
 }
 
-/**
- * v2 的 projectId 即 groupCode：把 projectId（组 code 或组 id）归一化为组 code。
- * @param {object} d 引擎数据
- * @param {string} projectId 组 code 或组 id
- * @returns {string|null} 组不存在返回 null
- */
-export function groupOfProject(d, projectId) {
-  if (!d || !projectId) return null;
-  const g = (Array.isArray(d.groups) ? d.groups : []).find(
-    (x) => String(x.code) === String(projectId) || String(x.id) === String(projectId),
-  );
-  return g ? String(g.code) : null;
-}
+// 【已删除 · 2026-12-06】原 export function groupOfProject(d, projectId)
+// 功能：把 projectId（组 code 或组 id）归一化为组 code。
+// 删除原因：与 OpsEngine.resolveProjectId() 功能完全重复，且全库零引用（死代码）。
+// 需要这个能力请用 engine.resolveProjectId(idOrCode) —— 它走 idx 索引，比这里
+// 每次 Array.find 更快；且引擎侧已是全项目唯一入口，不该有第二份。

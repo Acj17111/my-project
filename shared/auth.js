@@ -225,8 +225,13 @@ export const ARCHIVE_LABELS = {
  * ★ 新 3 角色（PROJECT_ADMIN / AI_BUDGET / AI_DOC）对「其余 8 类」均读 'r'（Spec B §六）。
  * ★ 流程参与 ≠ 资料可见；能下载 ⊆ 能查看（F-09）。
  *
- * 注意：本常量按 type 索引；按角色取可读类型请用
- * ARCHIVE_READ_ROLES[role] / visibleArchiveTypes(role)，不要用 ARCHIVE_MATRIX[role]。
+ * 注意：本常量按 type 索引。
+ * 【按角色取可读类型请用 `visibleArchiveTypes(role)`】—— 它内部走 canArchive，
+ * 与真正的权限判定同一入口，是当前全项目唯一在用的方式。
+ *
+ * 本文件另有一个 `ARCHIVE_READ_ROLES`（见下），是启动时算好的 role→type[] 快照。
+ * 它**代码零引用、也不再推荐使用**：快照在矩阵动态变化时会失真，而函数版每次现算。
+ * 保留它只是为了「按角色一眼看全貌」的查阅用途，勿在新代码里依赖。
  */
 export const ARCHIVE_MATRIX = {
   project_contract:  { ADMIN: 'r', PROJECT_ADMIN: 'r', OWNER: 'r', DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null, AI_BUDGET: 'r', AI_DOC: 'r' },
@@ -240,12 +245,20 @@ export const ARCHIVE_MATRIX = {
   acceptance:        { ADMIN: 'r', PROJECT_ADMIN: null, OWNER: null, DESIGN: null, SUPERVISOR: null, SUPPLIER: null, CONTRACTOR: null, AI_BUDGET: null, AI_DOC: null },
 };
 
-/** 按角色视图：role → 可读 type[]（架构 §6.1 canArchive 示例的等价数据源） */
+/**
+ * 按角色视图：role → 可读 type[]（启动时一次性算好的快照）。
+ *
+ * 【保留但不在代码中使用 —— 2026-12-06 核查】全库零引用，实际判定一律走
+ * visibleArchiveTypes(role)（内部 canArchive，与权限判定同一入口）。
+ * 保留用途：仅作「按角色一眼看全貌」的查阅表；**新代码请勿依赖**，
+ * 因为它是启动快照，矩阵若在运行期变化（如按租户定制）会失真。
+ *
+ * 原别名为 `ARCHIVE_MATRIX_BY_ROLE`，因与本职完全重复且零引用，已删除。
+ */
 export const ARCHIVE_READ_ROLES = ROLES.reduce((acc, role) => {
   acc[role] = ARCHIVE_TYPES.filter((t) => ARCHIVE_MATRIX[t][role] === 'r');
   return acc;
 }, {});
-export const ARCHIVE_MATRIX_BY_ROLE = ARCHIVE_READ_ROLES;
 
 /**
  * 写权限映射（T-13 冻结裁决 + D-02 W1~W5），配置化常量，不写死在前端。
@@ -265,7 +278,15 @@ export const ARCHIVE_WRITE_ROLES = {
   acceptance:        ['ADMIN'], // 仅 ADMIN（D-03 / W5）
 };
 
-/** 按角色视图（T-13 裁决原文口径） */
+/**
+ * 按角色视图（T-13 裁决原文口径）：role → 可写 type[]。
+ *
+ * 【保留但代码不引用 —— 2026-12-06 核查】全库零引用，实际写判定走
+ * canWriteArchive(role, type)（内部先强制「写 ⊆ 读」W2，再查 ARCHIVE_WRITE_ROLES）。
+ * 保留用途：它是 T-13 冻结裁决的**完整表格化表达**，九个角色一眼可见谁可写哪类，
+ * 删掉反而丢失这份可核对的信息。**新代码请用 canWriteArchive，勿直接查本表** ——
+ * 直接查会绕过「写 ⊆ 读」的前置校验。
+ */
 export const ARCHIVE_WRITE_BY_ROLE = {
   ADMIN: ARCHIVE_TYPES.slice(),
   PROJECT_ADMIN: [],
