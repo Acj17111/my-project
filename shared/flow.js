@@ -532,6 +532,38 @@ function flowStateView(engine, projectId) {
   };
 }
 
+/**
+ * 合同「已签署」的副作用唯一实现（供两处复用，禁止各写一份）。
+ *
+ * 职责（保持与原 sign 分支逐字等价）：
+ *   ① 当前角色可写该类档案时 → 同步追加一条 9 类档案（type = 合同类型，fileIds 随合同）
+ *   ② 推进流程子状态 WF_08_CONTRACT_SIGNED
+ *
+ * **不含** status / signedAt / signerName 置位 —— 那两个端点的语义不同，由调用方各自负责：
+ *   POST /api/flow/contracts/{id}/sign     「整份一次性标记已签」，只留一个 signerName
+ *   POST /api/v2/contracts/{id}/signature  「逐方登记签署」，应签方到齐后才置 SIGNED
+ * 若把置位也塞进来，「逐方」就会被压平成「一次性」，两者会退化成同一个端点。
+ *
+ * 返回新建档案 id（未写档案时为 null）。
+ */
+export function writeContractSignedEffects(engine, ctx, c) {
+  const d = engine.d;
+  let archiveId = null;
+  if (canWriteArchive(ctx.p.role, c.type) && Array.isArray(d.archives)) {
+    const arc = {
+      id: engine.newV2Id('arc'), projectId: c.projectId, type: c.type, title: c.title, version: 'v1',
+      status: 'ARCHIVED', fileIds: (Array.isArray(c.fileIds) ? c.fileIds : []).slice(), amount: c.amount,
+      note: mask(`合同签署 ${c.id}`), createdBy: ctx.p.userId, createdAt: engine.now(),
+      updatedAt: engine.now(), sealed: false,
+    };
+    d.archives.push(arc); archiveId = arc.id;
+  }
+  const st = ensureState(engine, c.projectId);
+  st.currentStage = 'WF_08_CONTRACT_SIGNED'; st.currentOrder = 8;
+  st.percent = Math.round(8 / SUB_STAGES.length * 100); st.updatedAt = engine.now();
+  return archiveId;
+}
+
 // ---------------------------------------------------------------------------
 // routeFlow(engine, ctx)：返回 ctx.ok/ctx.fail 结果或 null 表示未匹配
 // ---------------------------------------------------------------------------
@@ -788,14 +820,8 @@ export function routeFlow(engine, ctx) {
       if (body.signed !== true) return fail(400, 'MISSING_FIELD', 'sign 需携带 signed:true');
       c.status = 'SIGNED'; c.signedAt = engine.now(); c.signerName = mask(body.signerName || ctx.p.name);
       if (body.fileId) c.fileIds.push(String(body.fileId));
-      // 同步写对应 9 类档案 + 触发 WF_08
-      let archiveId = null;
-      if (canWriteArchive(ctx.p.role, c.type) && Array.isArray(d.archives)) {
-        const arc = { id: engine.newV2Id('arc'), projectId, type: c.type, title: c.title, version: 'v1', status: 'ARCHIVED', fileIds: c.fileIds.slice(), amount: c.amount, note: mask(`合同签署 ${c.id}`), createdBy: ctx.p.userId, createdAt: engine.now(), updatedAt: engine.now(), sealed: false };
-        d.archives.push(arc); archiveId = arc.id;
-      }
-      const st = ensureState(engine, projectId);
-      st.currentStage = 'WF_08_CONTRACT_SIGNED'; st.currentOrder = 8; st.percent = Math.round(8 / SUB_STAGES.length * 100); st.updatedAt = engine.now();
+      // 同步写对应 9 类档案 + 触发 WF_08（唯一实现，见 writeContractSignedEffects）
+      const archiveId = writeContractSignedEffects(engine, ctx, c);
       engine.audit('CONTRACT_SIGN', ctx.p, projectId, `合同 ${c.id} 签署`);
       engine.flush();
       return ok({ contract: c, archiveId });

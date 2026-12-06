@@ -6,13 +6,13 @@ import { JsonStore, createSeed, clone } from './store.js';
 import * as StoreV2 from './store.js';
 import {
   ROLES, PUBLIC_ROLES, ROLE_LABELS, PROJECT_STATES, PROJECT_STATE_LABELS, PROJECT_TRANSITIONS,
-  can, hashPassword, verifyPassword, newToken, newId, maskSensitive, publicUser, shapeRecord,
+  can, hashPassword, verifyPassword, newToken, newId, maskSensitive, maskPhone, publicUser, shapeRecord,
   tokenCandidates,
 } from './auth.js';
 import * as AuthV2 from './auth.js';
 import {
   routeFlow, recordDaily, sealProject, scanSealCandidates, sealEligibility,
-  backupStatus, getBackupAdapter,
+  backupStatus, getBackupAdapter, writeContractSignedEffects,
   ARCHIVE_TYPES, ARCHIVE_LABELS, ARCHIVE_WRITE_ROLES,
   MAIN_STEPS, SUB_STAGES, GUARDS, ROLE_ENTRIES, ATTACHMENT_CATEGORIES,
   PLAN_KINDS, CONTRACT_TYPES, BACKUP_PROVIDER,
@@ -1030,6 +1030,220 @@ export class OpsEngine {  /**
     return ctx.ok({ item: this.shapeV2('directMessages', dm, ctx.p.role) });
   }
 
+  // ---------------------------------------------------------------------------
+  // v2 合同补充端点（屏 19 / 35 · 36 / 38 · 39 / 47）
+  //
+  // 三条端点读写的是同一批 flow.js contracts 记录，但**都不是 sign 的别名**：
+  //   GET  /api/v2/contracts/{id}/readonly   只读档案视图，downloadable 恒 false
+  //   POST /api/v2/contracts/{id}/signature  逐方签署登记（sign = 整份一次性标记已签）
+  //   POST /api/v2/contracts/{id}/unlock     联系信息分级解锁（R2：合同生效后才可解锁）
+  //
+  // 口径复用（不新造）：
+  //   · 类型级 ACL = canArchive / canWriteArchive（经 authorizeV2 spec.type 判定，与 54 格同源）
+  //   · 组成员 = designatedIds（全平台唯一成员读取口）
+  //   · 脱敏 = maskPhone / maskSensitive（A2：手机号一律脱敏，信封不外泄）
+  // ---------------------------------------------------------------------------
+
+  /** 合同对外的轻量投影（readonly / unlock 共用；不含 traceId / quoteId 等内部字段） */
+  contractV2View(c) {
+    const nameOf = (uid) => {
+      const acc = this.idx.accountsById.get(String(uid)) || this.idx.usersById.get(String(uid));
+      return acc ? acc.name : null;
+    };
+    return {
+      id: c.id, type: c.type, typeLabel: ARCHIVE_LABELS[c.type] || c.type,
+      title: c.title, amount: c.amount == null ? null : c.amount, status: c.status,
+      signedAt: c.signedAt || null, signerName: c.signerName || null,
+      partyNames: (Array.isArray(c.partyUserIds) ? c.partyUserIds : []).map(nameOf).filter(Boolean),
+      createdBy: c.createdBy, createdAt: c.createdAt,
+    };
+  }
+
+  /**
+   * 应签方推导（signature 端点用）。
+   *
+   * 【为什么按「席位角色」而不按「人」】本组通常有 2 名 SUPPLIER 席位
+   * （seed：supplierIds 两人）。若要求每个人都签，1 份材料合同就要凑 4 个签名，
+   * 与「业主签 OWNER、供应商签 SUPPLIER」的业务口径不符。故粒度 = 角色，
+   * 同一角色重复登记由 SIGNATURE_DUPLICATED 挡住。
+   *
+   * 【简化说明】partyUserIds 只用于「补充应签角色」，不用于反推具体是哪一位供应商；
+   * 要精确到人需要 contract 记录新增 signerUserIds 字段，本期不做。
+   * 另外只接纳 SIGNER_ROLES 白名单内的席位角色 —— 否则 partyUserIds 里若混进 DESIGN /
+   * SUPERVISOR / AI 席位，会出现「永远凑不齐」的死合同（他们无该类档案写权限，签不了）。
+   */
+  contractRequiredSignRoles(c) {
+    const SIGNER_ROLES = ['OWNER', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'];
+    const BY_TYPE = { material_contract: ['OWNER', 'SUPPLIER'], labor_agreement: ['OWNER', 'CONTRACTOR'] };
+    const roles = new Set(BY_TYPE[c.type] || ['OWNER']);
+    const seats = this.designatedIds(c.projectId);
+    for (const uid of (Array.isArray(c.partyUserIds) ? c.partyUserIds : [])) {
+      const seat = seats.find((x) => x.userId === String(uid));
+      if (seat && SIGNER_ROLES.includes(seat.role)) roles.add(seat.role);
+    }
+    return [...roles];
+  }
+
+  /** 该合同当事方的联系信息（仅 level 2 解锁后下发；手机号恒脱敏） */
+  contractContacts(c) {
+    const seats = this.designatedIds(c.projectId);
+    const out = [];
+    for (const uid of (Array.isArray(c.partyUserIds) ? c.partyUserIds : [])) {
+      const acc = this.idx.accountsById.get(String(uid)) || this.idx.usersById.get(String(uid));
+      if (!acc) continue;
+      const seat = seats.find((x) => x.userId === String(uid));
+      out.push({
+        role: (seat && seat.role) || acc.role || '',
+        name: acc.name,
+        // maskPhone 幂等：种子里的占位串（138****0001）不会被二次改写，明文号则被中间四位替换
+        phoneMasked: maskPhone(acc.phone || ''),
+      });
+    }
+    return out;
+  }
+
+  contractV2Route(ctx) {
+    const { method, path: p, body } = ctx;
+    const d = this.d;
+    const ok = (data) => ctx.ok(data);
+    const fail = (s, code, msg) => ctx.fail(s, code, msg);
+
+    const hit = p.match(/^\/api\/v2\/contracts\/([A-Za-z0-9_-]+)\/(readonly|signature|unlock)$/);
+    if (!hit) return null;
+    const action = hit[2];
+    const need = { readonly: 'GET', signature: 'POST', unlock: 'POST' }[action];
+    // 显式 405：48 屏的 data-api 把 readonly 写成了 POST，抓错方法时若不拦会静默 404，
+    // 前端只能看到「接口不存在」而查不出是方法写错。这里把坑点直接说出来。
+    if (method !== need) return fail(405, 'METHOD_NOT_ALLOWED', `${action} 仅支持 ${need}（不是另一种方法名）`);
+
+    // 实例级 404 先于类型级 403：合同不存在时拿不到 type，无法判定 54 格
+    const c = (d.contracts || []).find((x) => x.id === hit[1]);
+    if (!c) return fail(404, 'CONTRACT_NOT_FOUND', '合同不存在');
+    const projectId = c.projectId;
+
+    /* ---------------- ① 只读档案视图（屏 36 / 39 / 47） ---------------- */
+    if (action === 'readonly') {
+      // 与 GET /api/flow/contracts?type= 同口径：类型级 ACL 交由 authorizeV2 判（403 PERMISSION_DENIED）
+      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'r', allowSealed: false });
+      if (a) return a;
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) {
+        return fail(403, 'NOT_GROUP_MEMBER', '非本项目组指定成员');
+      }
+      const files = [];
+      for (const fid of (Array.isArray(c.fileIds) ? c.fileIds : [])) {
+        const att = this.idx.attachmentsById.get(String(fid));
+        if (!att) continue;
+        // 【这里刻意不套 fileVisible】
+        // fileVisible 的默认规则是「refType 为空时只有上传者与 ADMIN 可见」，那是给
+        // 通用附件设计的。套在合同上会出一个荒唐结果：业主打开自己签的合同，
+        // 因为正文是供应商上传的，文件列表就是空的 —— 屏 36/39「合同档案只读」直接瘫掉。
+        // 合同附件的可见性应当由「能否读这份合同」决定（上一行 authorizeV2 已经判过），
+        // 而不是由「谁上传的」决定。
+        // 放宽过滤不泄露内容：这里只给元信息（文件名/大小/类型），不给 diskKey、
+        // 不给下载通道，且 downloadable 恒 false 已经封死了取内容的路径。
+        files.push({
+          id: att.id, fileName: maskSensitive(att.fileName || ''), mime: att.mime || '',
+          size: Number(att.size) || 0,
+          viewable: true,
+          // 原稿：只读档案禁止下载、转发、截图。此处恒 false —— 前端据此不画下载按钮，
+          // 与 GET /api/files/{id} 的 downloadable:true 是两条不同用途的通道，不可混用。
+          downloadable: false,
+        });
+      }
+      // 审计只记 contractId，不记金额（金额属商务域，审计日志按 R1 不做资金线索）
+      this.audit('CONTRACT_READONLY_VIEW', ctx.p, c.id, `只读查看合同 ${c.id}`);
+      this.flush();
+      return ok({
+        contract: this.contractV2View(c),
+        files,
+        readonlyNotice: '只读档案：禁止下载、转发、截图',
+        canSign: false, // 只读视图恒为 false；签署走屏 35 / 38
+      });
+    }
+
+    /* ---------------- ② 逐方签署登记（屏 35 / 38） ---------------- */
+    if (action === 'signature') {
+      const SIGNER_ROLES = ['OWNER', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'];
+      const signerRole = String(body.signerRole || '').toUpperCase();
+      if (!SIGNER_ROLES.includes(signerRole)) {
+        return fail(400, 'INVALID_SIGNER_ROLE', `signerRole 仅支持 ${SIGNER_ROLES.join(' / ')}`);
+      }
+      // 类型级「可写」判定：与 sign 同一口径（写 ⊆ 读 / 归口角色）
+      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'w', allowSealed: false });
+      if (a) return a;
+      if (ctx.p.role !== 'ADMIN') {
+        // 席位一致性：业主只能签 OWNER、供应商只能签 SUPPLIER。ADMIN 代为签署时可为任意角色。
+        const seat = this.designatedIds(projectId).find((x) => x.userId === ctx.p.userId);
+        if (!seat) return fail(403, 'NOT_GROUP_MEMBER', '非本项目组指定成员');
+        if (seat.role !== signerRole) {
+          return fail(403, 'PERMISSION_DENIED', `签署席位不一致：本组席位为 ${seat.role || '未归类'}，入参 signerRole 为 ${signerRole}`);
+        }
+      }
+      if (c.status === 'SIGNED') return fail(409, 'CONTRACT_ALREADY_SIGNED', '合同已签署完成，不可再登记签署');
+      if (!Array.isArray(c.signatures)) c.signatures = [];
+      // 幂等键 = signerRole：重复提交同角色一律 409，绝不静默覆盖既有签署时间与签名文件
+      if (c.signatures.some((s) => s && s.signerRole === signerRole)) {
+        return fail(409, 'SIGNATURE_DUPLICATED', `该合同 ${signerRole} 席位已登记签署，不重复写入`);
+      }
+      const signatureFileId = body.signatureFileId ? String(body.signatureFileId) : null;
+      if (signatureFileId) {
+        const att = this.idx.attachmentsById.get(signatureFileId);
+        // 不可见 / 不存在统一 404：不泄露他人 fileId 的存在性
+        if (!att || !this.fileVisible(att, ctx.p)) return fail(404, 'NOT_FOUND', '签名文件不存在');
+      }
+      const acc = this.idx.accountsById.get(ctx.p.userId) || this.idx.usersById.get(ctx.p.userId);
+      const signature = {
+        signerRole, signerUserId: ctx.p.userId,
+        signerName: maskSensitive(body.signerName || (acc && acc.name) || ctx.p.name || ''),
+        signatureFileId, signedAt: this.now(),
+      };
+      c.signatures.push(signature);
+
+      const required = this.contractRequiredSignRoles(c);
+      const allSigned = required.every((role) => c.signatures.some((s) => s && s.signerRole === role));
+      let archiveId = null;
+      if (allSigned) {
+        // 应签方到齐：整份合同转为已签，并按 sign 的同一段副作用同步写**一条** 9 类档案
+        // （不是每方各写一条 —— 一份合同对应一条档案，档案里的 fileIds 是整份的附件集）
+        c.status = 'SIGNED'; c.signedAt = this.now();
+        archiveId = writeContractSignedEffects(this, ctx, c);
+      }
+      const pendingRoles = required.filter((r) => !c.signatures.some((s) => s && s.signerRole === r));
+      this.audit('CONTRACT_SIGNATURE', ctx.p, c.id,
+        `合同 ${c.id} ${signerRole} 席位登记签署${allSigned ? '，应签方到齐已生效' : `（待签 ${pendingRoles.join('/')}）`}`);
+      this.flush();
+      return ok({ contract: c, signatures: c.signatures, allSigned, requiredSignRoles: required, archiveId });
+    }
+
+    /* ---------------- ③ 联系信息分级解锁（屏 19） ---------------- */
+    if (action === 'unlock') {
+      // 读权限即可（R1：设计/监理对 material_contract / labor_agreement 读矩阵为「无」→ 自动 403）
+      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'r', allowSealed: false });
+      if (a) return a;
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) {
+        return fail(403, 'NOT_GROUP_MEMBER', '非本项目组指定成员');
+      }
+      const level = Number(body.level);
+      // 本期只到 2 级：1 级恒公开（无需解锁），3 级留待后续
+      if (level !== 2) return fail(400, 'INVALID_LEVEL', '本期仅支持 level=2（1 级恒公开，无需解锁；3 级留待后续）');
+      // 「合约生效后可见」= 必须已签署。与 sign / signature 的置位口径一致
+      if (c.status !== 'SIGNED') {
+        return fail(409, 'CONTRACT_NOT_EFFECTIVE', '合同未生效（尚未签署完成），二级联系信息不可见');
+      }
+      if (!Array.isArray(c.unlockedLevels)) c.unlockedLevels = [];
+      const already = c.unlockedLevels.some((x) => x && Number(x.level) === level);
+      // 幂等：已解锁过不重复写，避免审计与解锁记录随刷新次数膨胀
+      if (!already) c.unlockedLevels.push({ level, by: ctx.p.userId, at: this.now() });
+      const contacts = this.contractContacts(c);
+      // 审计只记合同与级别，不记手机号（脱敏兜底在 audit 内，但不主动写入更安全）
+      this.audit('CONTRACT_UNLOCK', ctx.p, c.id, `合同 ${c.id} 解锁 level=${level}${already ? '（重复解锁，幂等返回）' : ''}`);
+      this.flush();
+      return ok({ contract: this.contractV2View(c), level, contacts });
+    }
+
+    return null;
+  }
+
   // ---------------- v2 路由：L2 叠加 + 全部需登录 L1 端点 ----------------
   // 硬约束：所有 L1/L2 端点必须在 RESOURCES 通用 CRUD 循环之前匹配并 return
   routeV2(ctx) {
@@ -1046,6 +1260,13 @@ export class OpsEngine {  /**
     if (p.startsWith('/api/flow/')) {
       const fr = routeFlow(this, ctx);
       if (fr) return fr;
+    }
+
+    // 屏 19 / 35 · 36 / 38 · 39 / 47：v2 合同补充端点（readonly / signature / unlock）
+    // 独立前缀，不进 flow 委派，也不落通用 CRUD 循环
+    if (p.startsWith('/api/v2/contracts/')) {
+      const cr = this.contractV2Route(ctx);
+      if (cr) return cr;
     }
 
     // ===== A. L2 叠加 + 定向消息 / 通知 / 召唤（EP-18~27） =====
