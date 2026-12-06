@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Markdown → DOCX 批量转换（走 workbuddy-docx 的 HTML 链路）
+
+为什么写这个：docs/ 下有 31 份对外文档要统一成「md + docx + pdf」三件套。
+每份手写一份符合 html_rules 的 HTML 不现实（31 次重复劳动，且样式必然漂移）。
+
+本脚本只做「md → 合规 HTML」这一层，转换仍交给官方 convert_doc.py，
+这样样式与官方链路一致，出问题也能对回规范。
+
+用法：
+    python3 scripts/md2docx_batch.py "docs/xxx_v1.md" ["docs/yyy_v1.md" ...]
+    python3 scripts/md2docx_batch.py --all-a-b          # 按 A+B 名单批量
+
+产物：
+    docs/<同名>.docx          （与 md 同目录）
+    output/md2docx/<同名>.html（中间产物，便于排查）
+"""
+
+import os
+import re
+import sys
+import json
+import html
+import subprocess
+
+ROOT = r'D:\workbuddy\2026-11-13-19-31-51'
+DOCS = os.path.join(ROOT, 'docs')
+OUT = os.path.join(ROOT, 'output', 'md2docx')
+PLUGIN = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\workbuddy-docx\5.12.3-wb.45538627.gecf7b820.hab444e380f8a'
+
+# A+B 名单里需要转的（C 类排除）
+EXCLUDE = {
+    '48屏与API对照表_阶段0_20261204_v1.md',
+    'phase1_architecture.md', 'phase1_decisions.md', 'phase1_product.md',
+    '提交历史索引_20261205_v1.md', '新端点接入规范_window_acl_20261205_v1.md',
+    '组合Skill清单.md', '需求纪要.md',
+    # 已有手工精排的三件套（封面+目录+彩色表头），批量脚本会覆盖掉，排除
+    '未做事项_v1三域入口下线_20261206_v1.md',
+}
+
+CSS = """
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --margin-page: 2.5cm;
+  --page-content-width: 16cm;
+}
+@page { @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: 6pt 8pt; text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: 6pt 8pt; vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: 8pt 10pt; line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: 7pt 10pt; text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+"""
+
+
+def md_inline(s):
+    """行内元素：粗体 / 行内代码 / 链接 / 转义"""
+    s = html.escape(s, quote=False)
+    s = re.sub(r'`([^`]+)`', r'<code>\1</code>', s)
+    s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
+    s = re.sub(r'(?<!\*)\*([^*\n]+)\*(?!\*)', r'<em>\1</em>', s)
+    return s
+
+
+def parse_table(lines):
+    """解析 markdown 表格 → (headers, rows, has_header)"""
+    def cells(line):
+        line = line.strip()
+        if line.startswith('|'):
+            line = line[1:]
+        if line.endswith('|'):
+            line = line[:-1]
+        # 拆单元格，忽略转义的 \|
+        out, buf, i = [], '', 0
+        while i < len(line):
+            if line[i] == '\\' and i + 1 < len(line) and line[i + 1] == '|':
+                buf += '|'
+                i += 2
+                continue
+            if line[i] == '|':
+                out.append(buf.strip())
+                buf = ''
+                i += 1
+                continue
+            buf += line[i]
+            i += 1
+        out.append(buf.strip())
+        return out
+
+    headers = cells(lines[0])
+    rows = []
+    for ln in lines[2:]:
+        if not ln.strip() or set(ln.strip()) <= set('|-: '):
+            continue
+        r = cells(ln)
+        # 补齐/截断到表头列数
+        r = (r + [''] * len(headers))[:len(headers)]
+        rows.append(r)
+
+    # 空表头（markdown 里用 `| | |` + 分隔行做 KV 表）→ 表头行本身是数据
+    has_header = any(h.strip() for h in headers)
+    if not has_header:
+        first = headers
+        if any(c.strip() for c in first):
+            rows.insert(0, first)
+    return headers, rows, has_header
+
+
+def convert(md_path):
+    name = os.path.splitext(os.path.basename(md_path))[0]
+    raw = open(md_path, encoding='utf-8').read()
+    lines = raw.split('\n')
+
+    # ---- 提取标题（第一处 # 或文档头）----
+    title = name
+    for ln in lines:
+        m = re.match(r'^#\s+(.+)$', ln.strip())
+        if m:
+            title = re.sub(r'[`*]', '', m.group(1)).strip()
+            break
+
+    blocks = []          # 正文块 (type, payload)
+    toc = []             # [(level, text, anchor)]
+    front_meta = []      # 文档头引用块里的键值
+    i = 0
+    n = len(lines)
+    in_front = True      # 是否为开头的元信息引用块
+    while i < n:
+        ln = lines[i]
+        s = ln.strip()
+
+        if not s:
+            i += 1
+            continue
+
+        # 代码块
+        if s.startswith('```'):
+            i += 1
+            buf = []
+            while i < n and not lines[i].strip().startswith('```'):
+                buf.append(lines[i])
+                i += 1
+            i += 1
+            blocks.append(('code', '\n'.join(buf)))
+            continue
+
+        # 分隔线
+        if re.match(r'^(\-{3,}|\*{3,}|_{3,})$', s):
+            i += 1
+            continue
+
+        # 标题
+        m = re.match(r'^(#{1,4})\s+(.+)$', s)
+        if m:
+            lv = len(m.group(1))
+            txt = re.sub(r'[`*]', '', m.group(2)).strip()
+            if lv == 1 and txt == title and not blocks:
+                # 文档标题交给封面，正文不重复
+                i += 1
+                continue
+            anchor = f'section-{len([t for t in toc if t[0] == lv]) + 1}'
+            toc.append((lv, txt, anchor))
+            blocks.append(('h', (lv, txt, anchor)))
+            in_front = False
+            i += 1
+            continue
+
+        # 表格
+        if s.startswith('|') and i + 1 < n and re.match(r'^\|[\s\-:|]+\|?$', lines[i + 1].strip()):
+            tbl = [lines[i], lines[i + 1]]
+            i += 2
+            while i < n and lines[i].strip().startswith('|'):
+                tbl.append(lines[i])
+                i += 1
+            blocks.append(('table', parse_table(tbl)))
+            in_front = False
+            continue
+
+        # 列表
+        if re.match(r'^([-*+]|\d+\.)\s+', s):
+            ordered = bool(re.match(r'^\d+\.\s+', s))
+            items = []
+            while i < n and re.match(r'^([-*+]|\d+\.)\s+', lines[i].strip()):
+                items.append(re.sub(r'^([-*+]|\d+\.)\s+', '', lines[i].strip()))
+                i += 1
+            blocks.append(('ol' if ordered else 'ul', items))
+            in_front = False
+            continue
+
+        # 引用块
+        if s.startswith('>'):
+            buf = []
+            while i < n and lines[i].strip().startswith('>'):
+                buf.append(re.sub(r'^>\s?', '', lines[i].strip()))
+                i += 1
+            text = ' '.join(buf)
+            if in_front and not blocks:
+                # 文档头元信息：抽 "键：值"
+                for part in re.split(r'\s*[｜|]\s*|\s{2,}', text):
+                    mm = re.match(r'\*\*([^*]+)\*\*[：:]\s*(.+)', part.strip())
+                    if mm:
+                        front_meta.append((mm.group(1), mm.group(2).strip()))
+                if not front_meta:
+                    blocks.append(('quote', text))
+            else:
+                blocks.append(('quote', text))
+            continue
+
+        # 普通段落
+        blocks.append(('p', s))
+        in_front = False
+        i += 1
+
+    # ---- 组装 HTML ----
+    # 【层级归一化】不同文档用不同层级作章级：有的用 #，有的用 ##。
+    # 以文档中最浅的标题级别为 h1，否则会出现「全是 h2、没有 h1」→ 目录不生成。
+    min_lv = min([t[0] for t in toc], default=1)
+
+    def norm(lv):
+        d = lv - min_lv
+        return 'h1' if d <= 0 else ('h2' if d == 1 else 'h3')
+
+    h1_count = sum(1 for t in toc if norm(t[0]) == 'h1')
+    use_toc = h1_count >= 3
+
+    parts = []
+    parts.append('<!DOCTYPE html>\n<html lang="zh-CN">\n<head>')
+    parts.append('<meta charset="UTF-8">')
+    parts.append('<meta name="docx-page-size" content="A4">')
+    parts.append(f'<title>{html.escape(title)}</title>')
+    parts.append(f'<style>{CSS}</style>')
+    parts.append('</head>\n<body>')
+
+    # 封面
+    parts.append('<section role="cover">')
+    parts.append(f'<p class="cover-title">{html.escape(title)}</p>')
+    if front_meta:
+        sub = next((v for k, v in front_meta if '类型' in k), '')
+        if sub:
+            parts.append(f'<p class="cover-sub">{md_inline(sub)}</p>')
+        meta_lines = [f'{k}：<strong>{md_inline(v)}</strong>' if j == 0 else f'{k}：{md_inline(v)}'
+                      for j, (k, v) in enumerate(front_meta[:4])]
+        parts.append('<p class="cover-meta">' + '<br>'.join(meta_lines) + '</p>')
+    else:
+        # 无元信息：用文件名里的日期做一行说明，不留空白段落
+        dm = re.search(r'(20\d{2})(\d{2})(\d{2})', title + os.path.basename(md_path))
+        dstr = f'{dm.group(1)}-{dm.group(2)}-{dm.group(3)}' if dm else ''
+        if dstr:
+            parts.append(f'<p class="cover-meta">编制日期：{dstr}</p>')
+    parts.append('</section>')
+
+    # 目录
+    if use_toc:
+        parts.append('<section role="cover">')
+        parts.append('<nav class="doc-toc" aria-label="文档目录">')
+        parts.append('<p class="toc-title">目录</p>')
+        parts.append('<ol class="toc-list">')
+        open_sub = False
+        for lv, txt, anc in toc:
+            tag = norm(lv)
+            if tag == 'h1':
+                if open_sub:
+                    parts.append('</ol></li>')
+                    open_sub = False
+                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a></li>')
+            elif tag == 'h2':
+                if not open_sub:
+                    parts.append('<li><ol class="toc-list">')
+                    open_sub = True
+                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a></li>')
+        if open_sub:
+            parts.append('</ol></li>')
+        parts.append('</ol>')
+        parts.append('</nav>')
+        parts.append('</section>')
+
+    # 正文
+    parts.append('<section role="body" data-page-restart="1">')
+    for kind, payload in blocks:
+        if kind == 'h':
+            lv, txt, anc = payload
+            tag = norm(lv)
+            parts.append(f'<{tag} id="{anc}">{md_inline(txt)}</{tag}>')
+        elif kind == 'p':
+            parts.append(f'<p>{md_inline(payload)}</p>')
+        elif kind == 'quote':
+            parts.append(f'<p class="quote">{md_inline(payload)}</p>')
+        elif kind == 'ul':
+            parts.append('<ul>' + ''.join(f'<li>{md_inline(x)}</li>' for x in payload) + '</ul>')
+        elif kind == 'ol':
+            parts.append('<ol>' + ''.join(f'<li>{md_inline(x)}</li>' for x in payload) + '</ol>')
+        elif kind == 'table':
+            headers, rows, has_header = payload
+            parts.append('<table>')
+            if has_header:
+                parts.append('<thead><tr>' + ''.join(f'<th>{md_inline(h)}</th>' for h in headers) + '</tr></thead>')
+            parts.append('<tbody>')
+            for r in rows:
+                parts.append('<tr>' + ''.join(f'<td>{md_inline(c)}</td>' for c in r) + '</tr>')
+            parts.append('</tbody></table>')
+        elif kind == 'code':
+            code_rows = payload.split('\n')
+            parts.append('<table class="code"><tbody><tr><td>')
+            parts.append('<br>'.join(html.escape(x) if x.strip() else '&nbsp;' for x in code_rows))
+            parts.append('</td></tr></tbody></table>')
+    parts.append('</section>')
+    parts.append('</body>\n</html>')
+
+    os.makedirs(OUT, exist_ok=True)
+    html_path = os.path.join(OUT, name + '.html')
+    open(html_path, 'w', encoding='utf-8').write('\n'.join(parts))
+    return html_path, title
+
+
+def build(md_path, do_convert=True):
+    name = os.path.splitext(os.path.basename(md_path))[0]
+    html_path, title = convert(md_path)
+    docx_path = os.path.join(DOCS, name + '.docx')
+
+    # 门禁
+    rv = subprocess.run(
+        [sys.executable, os.path.join(PLUGIN, 'skills/html-review/scripts/review_html.py'),
+         '--html', html_path, '--genre', 'general', '--require-page-furniture'],
+        capture_output=True, text=True, encoding='utf-8', errors='replace')
+    gate = 'PASS' if rv.returncode == 0 else f'FAIL({rv.returncode})'
+    # 门禁 FAIL 时区分「结构硬伤」与「软性建议」：
+    # TQ-03（标题后直接跟子标题、无导语）是文档原有排版习惯，Word 里完全正常，
+    # 补导语就等于往正文里编内容——不能为过门禁而改事实。此类只记 WARN，继续转换。
+    if rv.returncode != 0:
+        try:
+            fb = (json.loads(rv.stdout[rv.stdout.find('{'):]).get('actionable_feedback') or [])
+        except Exception:
+            fb = []
+        if fb and all(x.startswith('[TQ-03]') for x in fb):
+            gate = f'WARN({len(fb)}条TQ-03)'
+
+    if not do_convert:
+        return {'name': name, 'gate': gate, 'html': html_path, 'docx': None}
+
+    cv = subprocess.run(
+        [sys.executable, os.path.join(PLUGIN, 'skills/html-to-doc/scripts/convert_doc.py'),
+         '--html', html_path, '--output', docx_path, '--require-page-furniture'],
+        capture_output=True, text=True, encoding='utf-8', errors='replace')
+    out = cv.stdout or ''
+
+    # 【关键】转换器不解析 HTML 实体，&amp;/&lt;/&gt; 会原样进 docx。
+    # 这里转换后立刻修正，否则 Word 里看到的是实体字面量。
+    fixed_n = 0
+    if os.path.exists(docx_path):
+        try:
+            from fix_docx_entities import fix_docx
+            fixed_n = fix_docx(docx_path)
+        except Exception as e:
+            print('      实体修正失败:', type(e).__name__, e)
+
+    # 转换器自带的 verify 会因实体问题误报"内容缺失"，不作为成败依据；
+    # 以「文件已生成 + 覆盖率」为准。
+    ok = os.path.exists(docx_path) and os.path.getsize(docx_path) > 2000
+
+    # 解析转换器自带的 verify，拿到「标题样式绑定 / 目录域 / 内容缺失」
+    verify = {}
+    try:
+        data = json.loads(out[out.find('{'):]) if '{' in out else {}
+        verify = data.get('verify', {}) or {}
+    except Exception:
+        pass
+    st = verify.get('structure', {}) or {}
+    content = verify.get('content', {}) or {}
+    heading_bound = st.get('heading_style_bound', '?')
+    toc_field = st.get('toc_field', '?')
+    missing = content.get('missing_count', '?')
+
+    # 文本覆盖率：docx 纯文本 / md 去格式文本，低于 85% 视为可能丢内容
+    cover = None
+    try:
+        import zipfile
+        z = zipfile.ZipFile(docx_path)
+        xml = z.read('word/document.xml').decode('utf-8')
+        doc_text = ''.join(re.findall(r'<w:t[^>]*>([^<]*)</w:t>', xml))
+        md_text = re.sub(r'[#*|>\-\s`]', '', open(md_path, encoding='utf-8').read())
+        if md_text:
+            cover = round(len(doc_text) / len(md_text) * 100)
+    except Exception:
+        pass
+
+    if cover is not None and cover < 90:
+        ok = False
+
+    return {'name': name, 'gate': gate, 'html': html_path,
+            'docx': docx_path if ok else None,
+            'heading': heading_bound, 'toc': toc_field, 'missing': missing,
+            'cover': cover, 'fixed': fixed_n,
+            'err': None if ok else f'覆盖率 {cover}% 或文件异常'}
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    if not args:
+        print(__doc__)
+        sys.exit(1)
+
+    if args[0] == '--all-a-b':
+        files = sorted(f for f in os.listdir(DOCS)
+                       if f.endswith('.md') and f not in EXCLUDE)
+        targets = [os.path.join(DOCS, f) for f in files]
+    else:
+        targets = [a if os.path.isabs(a) else os.path.join(ROOT, a) for a in args]
+
+    dry = '--dry' in args
+    results = []
+    for t in targets:
+        if not t.endswith('.md'):
+            continue
+        try:
+            r = build(t, do_convert=not dry)
+            results.append(r)
+            extra = ''
+            if r.get('docx'):
+                extra = f"  标题绑定 {r.get('heading')}  目录域 {r.get('toc')}  缺失 {r.get('missing')}  覆盖 {r.get('cover')}%"
+            print(f"[{r['gate']:>8}] {r['name']}{extra}" + ('' if r['docx'] or dry else '  ← 转换失败'))
+            if r.get('err'):
+                print('         ', r['err'].replace('\n', ' ')[:200])
+        except Exception as e:
+            print(f"[   ERROR] {os.path.basename(t)}: {type(e).__name__}: {e}")
+            results.append({'name': os.path.basename(t), 'gate': 'ERROR', 'docx': None})
+
+    ok = sum(1 for r in results if r.get('docx'))
+    print(f"\n合计 {len(results)} 个，成功转换 {ok} 个，门禁失败 {sum(1 for r in results if r['gate'].startswith('FAIL'))} 个")
