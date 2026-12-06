@@ -134,8 +134,17 @@ test('普通角色：可见工作台但无管理员后台，字段裁剪体现�
   assert.match(ov, /当前角色无预算金额查看权限/);
   const blocked = await renderAt('#/app/admin', t);
   assert.match(blocked, /无权访问该页面/);
+  // 【2026-12 变更】materials 已迁至新版（屏 25），v1 此页改为迁移提示页，
+  // 不再渲染表格，所以「无写权限不显示新增按钮」这条改到 budgets 上验——
+  // 它仍是 resourceHtml 驱动的通用页，设计角色对它没有写权限。
+  // 详见 docs/v1变更材料表单下线方案_20261206_v1.md
+  const budgets = await renderAt('#/app/budgets', t);
+  assert.ok(!budgets.includes('新增'), '无写权限角色不显示新增按钮');
+
+  // materials 现在应当给出迁移指引，而不是继续渲染旧表格
   const mats = await renderAt('#/app/materials', t);
-  assert.ok(!mats.includes('新增'), '无写权限角色不显示新增按钮');
+  assert.match(mats, /已迁移/, '迁移后的资源应显示迁移提示');
+  assert.match(mats, /屏 25/, '迁移提示应指明去新版哪一屏');
 });
 
 test('只读分享页免登录渲染，且不含敏感字段', async () => {

@@ -145,9 +145,13 @@
     },
   };
 
+  // 【阶段 1：v1 变更/材料/进度已迁移至新版】
+  // 这三个域在 v1 只保留只读访问，写权限一律收掉。
+  // 对应 v2 屏：progress → 屏 18/26、materials → 屏 25/42、changes → 屏 18/45。
+  // 详见 docs/v1变更材料表单下线方案_20261206_v1.md
   const WRITABLE = {
-    OWNER: ['changes', 'messages'], DESIGN: ['messages'], SUPERVISOR: ['messages'],
-    SUPPLIER: ['materials', 'messages'], CONTRACTOR: ['progress', 'messages'],
+    OWNER: ['messages'], DESIGN: ['messages'], SUPERVISOR: ['messages'],
+    SUPPLIER: ['messages'], CONTRACTOR: ['messages'],
   };
   const canWrite = (key) => state.user && (state.user.role === 'ADMIN' || (WRITABLE[state.user.role] || []).includes(key));
   const canDelete = () => state.user && state.user.role === 'ADMIN';
@@ -412,7 +416,9 @@
   // ---------- 登录后框架 ----------
   const NAV = [
     { g: '工作台', items: [['overview', '平台桌面', '◈'], ['projects', '项目资料', '▣'], ['customers', '客户管理', '♙']] },
-    { g: '工程业务', items: [['progress', '施工计划与进度', '▤'], ['budgets', '预算与成本', '◫'], ['materials', '材料合约', '▦'], ['changes', '工程变更', '⇄'], ['warranty', '竣工与维保', '✔']] },
+    // 【阶段 1】progress / materials / changes 已迁至新版，导航里不再出现，
+    // 避免新流量继续进入 v1 页面。直接输 URL 访问仍可达，但只给迁移提示（见 PAGES）。
+    { g: '工程业务', items: [['budgets', '预算与成本', '◫'], ['warranty', '竣工与维保', '✔']] },
     { g: '协同与访问', items: [['messages', '交流窗口', '✉'], ['shares', '分享访问', '↗']] },
   ];
 
@@ -556,14 +562,30 @@
         </tbody></table></div></div>`;
   }
 
+  /**
+   * 【阶段 1】已迁移资源的落地页。
+   * 导航里已经不给入口了，但用户可能从收藏夹/历史记录直接打开 URL。
+   * 与其渲染一个「只能看不能改」的旧页面（会让人以为功能坏了），不如明确告诉他去哪。
+   */
+  function migratedHtml(key, screen) {
+    const names = { progress: '施工计划与进度', materials: '材料合约', changes: '工程变更' };
+    return `<div class="card"><div class="card-head"><h3>${names[key] || key} 已迁移</h3>
+      <span class="hint">旧版此页已停止维护</span></div>
+      <div style="padding:18px;line-height:1.9">
+        <p>该功能已迁移至新版界面的 <b>屏 ${screen}</b>，支持完整的提交与审批操作。</p>
+        <p style="margin-top:12px"><a class="btn" href="/v2/#/s${screen}">前往新版 →</a></p>
+        <p class="hint" style="margin-top:12px">旧版此页仅保留历史数据只读查看；录入、编辑与提交请使用新版。</p>
+      </div></div>`;
+  }
+
   const PAGES = {
     overview: { label: '平台桌面', sub: '关键指标与组合图表，数据来自当前账号可见项目', fn: overviewHtml },
     projects: { label: '项目资料', sub: '项目主档与状态跟踪', fn: () => resourceHtml('projects') },
     customers: { label: '客户管理', sub: '客户档案，字段按角色裁剪', fn: () => resourceHtml('customers') },
-    progress: { label: '施工计划与进度', sub: '计划前后对比与节点状态', fn: () => resourceHtml('progress') },
+    progress: { label: '施工计划与进度', sub: '已迁移至新版', fn: () => migratedHtml('progress', 26) },
     budgets: { label: '预算与成本', sub: '分类预算与实际支出', fn: () => resourceHtml('budgets') },
-    materials: { label: '材料合约', sub: '材料台账与到货验收状态', fn: () => resourceHtml('materials') },
-    changes: { label: '工程变更', sub: '变更申请、审批与影响', fn: () => resourceHtml('changes') },
+    materials: { label: '材料合约', sub: '已迁移至新版', fn: () => migratedHtml('materials', 25) },
+    changes: { label: '工程变更', sub: '已迁移至新版', fn: () => migratedHtml('changes', 45) },
     warranty: { label: '竣工与维保', sub: '竣工资料与维保期限', fn: () => resourceHtml('warranty') },
     messages: { label: '交流窗口', sub: '按项目隔离的协同消息', fn: () => resourceHtml('messages') },
     shares: { label: '分享访问', sub: '生成限时只读分享链接并管理', fn: sharesHtml },
