@@ -8,7 +8,8 @@
  *   ① 起一台隔离服务：临时 dataDir + 127.0.0.1:4176（不碰 4174 云端实例、不碰 data/）；
  *   ② 按「每屏前端真实发出的请求顺序」逐条断言（登录 → 列表 → 写 → 回读）；
  *   ③ 加一层静态断言：index.html 的 DOM 挂点、skeleton.js 的路由/函数/AUTH_SCREENS；
- *   ④ 云端 4174 只读核对：groups=30 / archives=271（只 GET，不写）。
+ *   ④ 云端 4174 只读核对：groups=30 精确、archives 只验「可读且在合理量级」（只 GET，不写）。
+ *      archives 不写死具体数 —— 签一份验收单或合同就会 +1（271→272→274），写死会随业务推进误报。
  *
  * 用法：node scripts/verify_screens_18_25_26_42_45.mjs
  * 退出码：0 = 全绿；1 = 有断言失败。
@@ -431,7 +432,11 @@ async function cloudCheck() {
   const d = (j && j.data) || {};
   eq(S, res.status, 200, '4174 /api/health 200');
   eq(S, d.groups, 30, '云端 groups = 30');
-  eq(S, d.archives, 271, '云端 archives = 271');
+  // archives 不写死具体数：它是业务活数据（签验收单、签合同都会 +1，271→272→274）。
+  // 这条断言的真实意图只是「云端实例可读、档案规模在合理量级、未被误清空或灌爆」，
+  // 精确数值既无必要，也会随每次业务推进而误报。
+  ok(S, Number.isFinite(d.archives) && d.archives >= 271 && d.archives < 1000,
+    `云端 archives 可读且在合理量级（≥271），实际 ${d.archives}`, d.archives);
   return d;
 }
 

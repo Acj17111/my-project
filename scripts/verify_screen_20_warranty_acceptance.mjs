@@ -10,7 +10,8 @@
  *      断言运行时异常数 = 0（本项目踩过「$ 参数顺序反了 → 按钮点了没反应」的坑）；
  *   ③ HTTP 层补断言：非 ACTIVE 组 409 / 设计角色 403 / 档案读 403 的坑 /
  *      warranty 的三种 daysLeft 归类（造 30 天 / 100 天 / 已过期三条）+ 90 天边界；
- *   ④ 云端 4174 只读核对：groups=30 / archives=271（只 GET，不写）。
+ *   ④ 云端 4174 只读核对：groups=30 精确、archives 只验「可读且在合理量级」（只 GET，不写）。
+ *      archives 不写死具体数 —— 签一份验收单或合同就会 +1（271→272→274），写死会随业务推进误报。
  *
  * 用法：node scripts/verify_screen_20_warranty_acceptance.mjs
  * 退出码：0 = 全绿；1 = 有断言失败。
@@ -435,7 +436,11 @@ async function cloudCheck() {
   const d = (j && j.data) || {};
   eq(S, res.status, 200, '4174 /api/health 200');
   eq(S, d.groups, 30, '云端 groups = 30');
-  eq(S, d.archives, 271, '云端 archives = 271');
+  // archives 不写死具体数：它是业务活数据（签验收单、签合同都会 +1，271→272→274）。
+  // 这条断言的真实意图只是「云端实例可读、档案规模在合理量级、未被误清空或灌爆」，
+  // 精确数值既无必要，也会随每次业务推进而误报。
+  ok(S, Number.isFinite(d.archives) && d.archives >= 271 && d.archives < 1000,
+    `云端 archives 可读且在合理量级（≥271），实际 ${d.archives}`, d.archives);
   return d;
 }
 
