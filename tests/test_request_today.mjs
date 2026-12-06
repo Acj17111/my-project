@@ -21,8 +21,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OpsEngine } from '../shared/engine.js';
 import { JsonStore } from '../shared/store.js';
+import {
+  scanDateParse, scanDateParseFile, extractParseArgs,
+} from './helpers/date_parse_guard.mjs';
 
 const TMP = [];
 function makeEngine(now = '2026-12-09T03:00:00.000Z') {
@@ -208,93 +212,73 @@ test('静态守卫 · requestToday 不许绕过 nowIso 直接读系统时间', (
 });
 
 /* ==========================================================================
- * 全局规则：engine.js 里所有 Date.parse 都必须显式声明时区
+ * 全局规则：Date.parse 必须显式声明时区（三份文件复用同一套扫描器）
  * ======================================================================== */
 
-test('全局规则 · engine.js 的 Date.parse 一律显式带时区（Z 或偏移量）', () => {
-  // 【规则意图】Date.parse('2026-12-06') 按 ES 规范当 UTC，看似没事；
-  // 但一旦入参带上时刻（'2026-12-06 08:00'），无后缀会被当成**本地时区**，
-  // 结果随部署环境漂移。显式写 Z / +08:00，意图不靠记忆传递。
-  //
-  // 【为什么不能一刀切】入参分两类：
-  //   ① 已知是纯日期的变量/模板 → 必须拼 T00:00:00(Z)
-  //   ② 完整时间戳（this.now() / c.at / reg.codeExpiresAt）→ 自身已带 Z，
-  //      再要求加后缀反而是错的（会变成 '2026-12-06T01:00:00Z' 再加 '+08:00'）
-  // 所以规则是：能静态判定为「纯日期」的，必须显式锚定；其余要求「来源本身带时区」。
-  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
-
-  // 已知的纯日期字段名（出现这些名字却直接 parse，就是漏了锚定）
-  const PURE_DATE_FIELDS = [
-    'planStart', 'planEnd', 'actualStart', 'actualEnd',
-    'until', 'date', 'completedAt', 'signedAt', 'sealedAt',
-  ];
-
-  const lines = src.split('\n')
-    .map((text, i) => ({ text, no: i + 1 }))
-    .filter((l) => /Date\.parse\s*\(/.test(l.text))
-    .filter((l) => !/^\s*(\/\*|\*|\/\/)/.test(l.text));   // 排除注释
-
-  assert.ok(lines.length > 0, 'engine.js 里应有 Date.parse 调用');
-
-  const offenders = [];
-  for (const { text, no } of lines) {
-    // 已显式带时区（Z / ±HH:MM）或拼了模板 → 通过
-    if (/T00:00:00(\.000)?Z/.test(text)) continue;
-    if (/Z['"`]|\.000Z|\+\d{2}:\d{2}/.test(text)) continue;
-
-    // 兜底：入参里出现已知纯日期字段，却没有锚定 → 记为违规
-    for (const f of PURE_DATE_FIELDS) {
-      if (new RegExp(`\\b${f}\\b`).test(text)) {
-        offenders.push(`engine.js:${no}  ${text.trim()}   （字段 ${f} 是纯日期，须拼 T00:00:00Z）`);
-        break;
-      }
-    }
+test('全局规则 · engine.js / flow.js / app.js 的 Date.parse 都显式声明了时区', () => {
+  // 规则实现在 tests/helpers/date_parse_guard.mjs，三份文件共用一套判据，
+  // 避免各写一份各自漂移（本项目已因「同一口径两处实现」吃过三次亏）。
+  for (const key of ['shared/engine.js', 'shared/flow.js', 'public/app.js']) {
+    const abs = fileURLToPath(new URL('../' + key, import.meta.url));
+    const { offenders, scanned } = scanDateParseFile(abs, key);
+    assert.ok(scanned > 0, `${key} 应扫到 Date.parse（否则本用例对它是空转）`);
+    assert.deepEqual(offenders, [], `\n${key} 有未声明时区的 Date.parse：\n${offenders.join('\n')}`);
   }
-
-  assert.deepEqual(offenders, [], '以下 Date.parse 未显式声明时区：\n' + offenders.join('\n'));
 });
 
-test('全局规则 · 每个 Date.parse 的入参都必须来自「自带时区」的来源', () => {
-  // 与上一条互补：上一条查「纯日期字段漏锚定」，这条查「新增调用是否值得复核」。
-  //
-  // 【必须逐个 Date.parse 检查，不能整行判断】一行里可能有两个调用，例如：
-  //   Date.parse(reg.codeExpiresAt) < Date.parse(this.now())
-  // 整行 contains 白名单会让同一行的未知来源蒙混过关（实测发生过）。
-  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+test('全局规则 · 扫描器自身行为（逐个表达式判断，不按行）', () => {
+  // 这条守的是「规则实现得对不对」，不是业务代码。
+  // 一行两个调用时，第二处未知来源也必须被抓到——按行 contains 会漏。
+  const line = 'if (Date.parse(reg.codeExpiresAt) < Date.parse(mystery)) {}';
+  const args = extractParseArgs(line).map((x) => x.arg);
+  assert.deepEqual(args, ['reg.codeExpiresAt', 'mystery'], '应抠出两个独立入参');
 
-  const KNOWN_TIMESTAMP_SOURCES = [
-    'weekStartsAt',      // agentWeekCalls：已拼好 '...T00:00:00.000Z'
-    'c.at',              // agentCalls 记录时间，后端生成即带 Z
-    'at',                // 同上（局部别名）
-    'reg.codeExpiresAt', // 验证码过期时间，生成时 toISOString()
-    'this.now()',        // 引擎时钟，toISOString()
-    'nowIso',            // 调用方传入的时间戳
-  ];
+  const src = [
+    "const a = Date.parse(node.planStart);",            // 纯日期未锚定 → 违规
+    "const b = Date.parse(`${s}T00:00:00Z`);",          // 已锚定 → 通过
+    "const c = Date.parse(this.now());",                // 白名单 → 通过
+    "if (Date.parse(reg.codeExpiresAt) < Date.parse(nope)) {}", // 第二个未知 → 违规
+    "// Date.parse(whatever) 注释里的不算",             // 注释 → 跳过
+  ].join('\n');
+  const { offenders, scanned } = scanDateParse(src, 'shared/engine.js');
+  assert.equal(scanned, 5, '应扫到 5 处（注释里的不算）');
+  assert.equal(offenders.length, 2, `应报 2 条，实际：\n${offenders.join('\n')}`);
+  assert.match(offenders[0], /planStart/);
+  assert.match(offenders[1], /nope/);
+});
 
-  // 逐行把每个 Date.parse( ... ) 的**入参**抠出来（按括号配对，支持嵌套一层）
-  const offenders = [];
-  src.split('\n').forEach((line, i) => {
-    if (!/Date\.parse\s*\(/.test(line)) return;
-    if (/^\s*(\/\*|\*|\/\/)/.test(line)) return;
-    let idx = 0;
-    while ((idx = line.indexOf('Date.parse', idx)) >= 0) {
-      const open = line.indexOf('(', idx);
-      if (open < 0) break;
-      let depth = 0, end = -1;
-      for (let k = open; k < line.length; k += 1) {
-        if (line[k] === '(') depth += 1;
-        else if (line[k] === ')') { depth -= 1; if (depth === 0) { end = k; break; } }
-      }
-      const arg = end > 0 ? line.slice(open + 1, end).trim() : '';
-      idx = (end > 0 ? end : open) + 1;
+test('monthsAfter · 跨容器时区结果一致（封存资格不能随部署漂移）', async () => {
+  // 【这条是为一个真实 bug 补的】原实现用 dt.setMonth(dt.getMonth()+n)，
+  // 那是本地时区 getter/setter：同一输入在东八区给 11-30、在 UTC 给 12-01。
+  // 而这个值决定「竣工满 3 个月能否封存」。修完必须跨时区一致。
+  const { monthsAfter } = await import('../shared/flow.js');
+  // 期望值写死（不动态推算，否则等于自己跟自己比）
+  assert.equal(monthsAfter('2026-12-06T16:30:00.000Z', 3), '2027-03-06T16:30:00.000Z');
+  assert.equal(monthsAfter('2026-08-31T16:30:00.000Z', 3), '2026-11-30T16:30:00.000Z');
+  // 月末夹取：1-31 + 3 月不能落到 5-01
+  assert.equal(monthsAfter('2026-01-31T12:00:00.000Z', 3), '2026-04-30T12:00:00.000Z');
+  // 闰日 + 3 月 → 5-29（不是 5-01，也不报错）
+  assert.equal(monthsAfter('2028-02-29T00:00:00.000Z', 3), '2028-05-29T00:00:00.000Z');
+  // 非法输入 → null，不抛
+  assert.equal(monthsAfter('not-a-date', 3), null);
+  assert.equal(monthsAfter(null, 3), null);
+});
 
-      // 已显式锚定 → 通过
-      if (/T00:00:00(\.000)?Z/.test(arg)) continue;
-      const hit = KNOWN_TIMESTAMP_SOURCES.some((s) => arg.includes(s));
-      if (!hit) offenders.push(`engine.js:${i + 1}  Date.parse(${arg})`);
-    }
+test('monthsAfter · 在子进程里换三个时区跑，结果必须逐字节相同', async () => {
+  // 同进程改 TZ 无效（V8 会缓存），必须起子进程。
+  const { execFileSync } = await import('node:child_process');
+  // Windows 路径不能直接放进 ESM 的 import（需要 file:// URL）
+  const flowUrl = pathToFileURL(fileURLToPath(new URL('../shared/flow.js', import.meta.url))).href;
+  const script = `
+    import { monthsAfter } from ${JSON.stringify(flowUrl)};
+    const cases = ['2026-12-06T16:30:00.000Z','2026-08-31T16:30:00.000Z','2026-01-31T12:00:00.000Z'];
+    process.stdout.write(JSON.stringify(cases.map((c) => monthsAfter(c, 3))));
+  `;
+  const run = (tz) => execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    env: { ...process.env, TZ: tz }, encoding: 'utf8',
   });
-
-  assert.deepEqual(offenders, [],
-    '以下 Date.parse 的入参来源不在已知「自带时区」清单内，请复核：\n' + offenders.join('\n'));
+  const results = ['Asia/Shanghai', 'UTC', 'America/New_York'].map(run);
+  assert.equal(new Set(results).size, 1,
+    '不同时区结果不一致：' + ['Asia/Shanghai', 'UTC', 'America/New_York'].map((tz, k) => tz + ' -> ' + results[k]).join(' | '));
+  assert.equal(results[0], '["2027-03-06T16:30:00.000Z","2026-11-30T16:30:00.000Z","2026-04-30T12:00:00.000Z"]');
 });

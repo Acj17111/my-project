@@ -277,10 +277,32 @@ export function recordDaily(engine, ctx, spec = {}) {
 // ---------------------------------------------------------------------------
 // 封存（A7 / D-07 / AC-08 / T-05）：组级 flowStates.completedAt 计时；顺序事务
 // ---------------------------------------------------------------------------
+/**
+ * 时间戳 + N 个月（返回 ISO 时间戳）。
+ *
+ * 【为什么不能用 dt.setMonth(dt.getMonth() + months)】那是**本地时区**的 getter/setter。
+ * 实测同一输入在不同容器时区下给出不同结果：
+ *     monthsAfter('2026-08-31T16:30:00.000Z', 3)
+ *       TZ=Asia/Shanghai → 2026-11-30T16:30:00.000Z
+ *       TZ=UTC           → 2026-12-01T16:30:00.000Z   ← 差一天
+ * 东八区下 16:30Z 已经是次日 00:30，「+3 月」作用在了「次日」上。
+ * 而这个值决定**封存资格**（竣工满 3 个月才能封存）——同一份数据在不同部署下
+ * 得出不同答案，是不可接受的。
+ *
+ * 改为全程 UTC：用 getUTC* / setUTC*，只对「月」做加法，日按目标月末夹取
+ * （与 engine.js 的 addYears 同一手法，避免 1-31 + 1 月落到 3 月）。
+ */
 export function monthsAfter(iso, months = 3) {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return null;
-  const dt = new Date(t); dt.setMonth(dt.getMonth() + months);
+  const src = new Date(t);
+  const day = src.getUTCDate();
+  const m = Math.trunc(Number(months) || 0);
+  // 先落到目标月的 1 号，再取该月最后一天，把日夹到不超过月末
+  const dt = new Date(Date.UTC(src.getUTCFullYear(), src.getUTCMonth() + m, 1,
+    src.getUTCHours(), src.getUTCMinutes(), src.getUTCSeconds(), src.getUTCMilliseconds()));
+  const lastDay = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+  dt.setUTCDate(Math.min(day, lastDay));
   return dt.toISOString();
 }
 export function getCompletedAt(engine, projectId) {
