@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '21', '23', '24', '25', '26', '27', '28', '29', '32', '33', '34', '35', '36', '37', '38', '39', '40', '42', '45', '46', '47'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '21', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -112,6 +112,8 @@ function enter(no, el) {
   else if (no === '27') enterAudit(el);
   else if (no === '28') enterBudgetWindows(el);
   else if (no === '29') enterTiers(el);
+  else if (no === '30') enterS30(el);
+  else if (no === '31') enterS31(el);
   else if (no === '32') enterBooks(el);
   else if (no === '33') enterSplit(el);
   else if (no === '34') enterNegotiation(el, 's34', 'mat_budget');
@@ -121,7 +123,10 @@ function enter(no, el) {
   else if (no === '38') enterCtrSign(el, S38);
   else if (no === '39') enterCtrRead(el, S39);
   else if (no === '40') enterStart(el);
+  else if (no === '41') enterS41(el);
   else if (no === '42') enterS42(el);
+  else if (no === '43') enterS43(el);
+  else if (no === '44') enterS44(el);
   else if (no === '45') enterS45(el);
   else if (no === '46') enterMatrix(el);
   else if (no === '47') enterS47(el);
@@ -10424,6 +10429,1511 @@ document.addEventListener('click', function (e) {
     toast('骨架阶段不接数据：本屏待接入 ' + (api || '—'));
   }
 });
+
+// ============================================================
+// 屏 30 / 31 / 41 / 43 / 44：预算窗口商议 · 停组 · 三色灯
+// ------------------------------------------------------------
+// 三条贯穿五屏的口径（均在屏上显式写出，不靠用户猜）：
+//   ① 能力判断不硬编码角色表：席位 / 写矩阵 / 计划类型一律读 GET /api/meta 与窗口 seatRoles；
+//      ADMIN 是平台级常量（与屏 08/28/40 的 GROUP_TRANSITION_ROLES 同源），不是业务角色表。
+//   ② 金额只做「展示级差值与格式化」，生效金额永远取后端 amountTotal（档位 × 面积），
+//      迭代 / 初估都不改它。
+//   ③ 灯色一律用后端下发的 light / worstLight，前端不重算（后端 trafficLightOf 是唯一实现）。
+// ============================================================
+
+function isPlatformAdmin(role) {
+  return String(role || '') === 'ADMIN';
+}
+
+/** 错误 → '标签：后端原文（HTTP xxx · ERRCODE）'，后端 message 一律原文透传，不翻译 */
+function errLine(label, e) {
+  const msg = (e && e.message) || errText(e);
+  const bits = [];
+  if (e && e.status) bits.push('HTTP ' + e.status);
+  if (e && e.code) bits.push(String(e.code));
+  return (label ? label + '：' : '') + msg + (bits.length ? '（' + bits.join(' · ') + '）' : '');
+}
+
+// ---------- 三色灯（light 只有四态，GREY=已完成，不是异常） ----------
+const SK_LIGHT = {
+  GREEN: { dot: 'green', word: '绿灯', desc: '正常推进', cls: 'green', tag: 'green' },
+  AMBER: { dot: 'amber', word: '黄灯', desc: '临期预警', cls: 'amber', tag: 'amber' },
+  RED: { dot: 'red', word: '红灯', desc: '逾期未完工', cls: 'red', tag: 'red' },
+  GREY: { dot: '', word: '灰灯', desc: '已完成', cls: '', tag: 'line' },
+};
+
+function lightOf(light) { return SK_LIGHT[String(light || '')] || SK_LIGHT.GREY; }
+
+function lightTag(light) {
+  const m = lightOf(light);
+  return '<span class="tag ' + m.tag + '">' + esc(m.word) + '</span>';
+}
+
+/** 卡片行：tl-item + 圆点 + 标题/副标题 + 右侧灯标签（样式全部取自 screens.css，未新增 css 文件） */
+function lightRow(light, title, sub, right) {
+  const m = lightOf(light);
+  return '<div class="tl-item ' + m.cls + '" data-light="' + esc(String(light || '')) + '">'
+    + '<span class="tl-dot ' + m.dot + '"></span>'
+    + '<span class="grow"><span class="tn">' + esc(title || '未命名节点') + '</span>'
+    + '<span class="ts">' + esc(sub || '') + '</span></span>'
+    + (right || lightTag(light))
+    + '</div>';
+}
+
+/** week-cards 的 status：后端当前只会产出 DONE / BEHIND / ON_TRACK（AHEAD / NOT_STARTED 判据未定） */
+const SK_CARD_STATUS = { DONE: '已完成', BEHIND: '逾期未完工', ON_TRACK: '按计划' };
+
+function cardStatusLabel(s) {
+  const k = String(s || '');
+  return SK_CARD_STATUS[k] || (k || '—');
+}
+
+// ---------- 预算窗口与档位（屏 30 / 31 共用，不各写一份） ----------
+async function budgetWindowOf(code, windowType) {
+  const r = await api('/api/v2/budget/windows', { query: { projectId: code } });
+  const items = Array.isArray(r && r.items) ? r.items : [];
+  let hit = null;
+  for (let i = 0; i < items.length; i += 1) {
+    if (String(items[i].windowType || '') === String(windowType)) hit = items[i];
+  }
+  return { all: items, win: hit };
+}
+
+async function budgetTiers() {
+  const r = await api('/api/v2/budget/tiers');
+  const list = Array.isArray(r && r.tiers) ? r.tiers : [];
+  const map = {};
+  list.forEach(function (t) { map[String(t.key || '')] = t; });
+  return { list: list, map: map };
+}
+
+function tierText(tiers, key) {
+  const t = tiers && tiers.map ? tiers.map[String(key || '')] : null;
+  if (!t) return key ? esc(String(key)) + '（元数据缺失）' : '未定档';
+  return t.label + ' · ' + String(t.key);
+}
+
+/** meta.planKinds 只下发 key（无 label），这里补展示名；未知 key 原样显示，便于暴露新枚举 */
+const SK_PLAN_KIND = {
+  CONSTRUCTION_SCHEDULE: '施工进度计划',
+  CONSTRUCTION_SCHEME: '施工方案',
+  MATERIAL_PLAN: '材料计划',
+  START_REPORT: '开工报告',
+};
+
+function planKindLabel(kind) {
+  const k = String(kind || '');
+  return SK_PLAN_KIND[k] || (k || '—');
+}
+
+/** 组的两维度：生命周期 status + 冻结态 groupStatus（停组只写后者） */
+function groupFrozen(g) { return String((g && g.groupStatus) || '') === 'SUSPENDED'; }
+
+function groupLifecycleTag(g) {
+  const st = String((g && g.status) || '');
+  let cls = 'line';
+  if (st === 'ACTIVE') cls = 'blue';
+  else if (st === 'COMPLETED' || st === 'WARRANTY') cls = 'amber';
+  else if (st === 'CLOSED') cls = 'line';
+  else if (st === 'DRAFT') cls = 'line';
+  return '<span class="tag ' + cls + '">' + esc((g && g.statusLabel) || st || '—') + '</span>';
+}
+
+function groupFrozenTag(g) {
+  return groupFrozen(g)
+    ? '<span class="tag red">已停组</span>'
+    : '<span class="tag green">未冻结</span>';
+}
+
+// ============================================================
+// 屏 30 · 设计提资与 AI 初估（POST /api/v2/budget/window/{code}/estimate）
+// ------------------------------------------------------------
+// 三个必须说在屏上的事实：
+//   ① 前置：窗口必须已定档（tierKey 非空），否则 409 TIER_NOT_SET —— 定档在屏 29，由业主做；
+//   ② 初估单价（980/1800/2450）≠ 定档目标单价（920/1720/2300），并排给出差额；
+//   ③ 同一 tierKey + area 重算返回 changed:false → 提示「数值未变化」，不是「已重新计算」。
+// 另外 CONFIRMED / SPLIT / LOCKED 窗口会被守卫 409 WINDOW_LOCKED（设计意图，不是故障）。
+// ============================================================
+const S30 = {
+  seq: 0, bound: false, meta: null, role: '', me: '', groups: [], code: '',
+  mode: 'loading', win: null, tiers: { list: [], map: {} },
+  drawings: [], plans: [], estimate: null, changedNote: '', busy: false,
+};
+
+function enterS30(el) {
+  if (!el) return;
+  if (!S30.bound) {
+    S30.bound = true;
+    const reload = $('#s30-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS30(el); });
+    const est = $('#s30-estimate', el);
+    if (est) est.addEventListener('click', function () { runEstimate(el); });
+    const up = $('#s30-upload', el);
+    if (up) up.addEventListener('click', function () { uploadS30(el); });
+  }
+  loadS30(el);
+}
+
+function s30Visible(el, perm, main) {
+  const p = $('#s30-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s30-main', el);
+  if (m) m.hidden = !main;
+}
+
+async function loadS30(el, keepCode) {
+  const seq = ++S30.seq;
+  S30.mode = 'loading';
+  s30Visible(el, false, true);
+  fillOv(el, ['s30-g-name', 's30-g-tag', 's30-tier', 's30-area', 's30-win-state', 's30-role',
+    's30-draw-head', 's30-draw-note', 's30-est-head', 's30-p-initial', 's30-p-target', 's30-p-diff',
+    's30-est-state', 's30-est-total', 's30-est-basis', 's30-est-at', 's30-est-note',
+    's30-seg-basic', 's30-seg-material', 's30-seg-labor', 's30-seg-other', 's30-hint'], '加载中…');
+  ['s30-drawings', 's30-plans'].forEach(function (k) {
+    const b = $('[data-ov-rows="' + k + '"]', el);
+    if (b) b.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s30-err', el), '');
+  const st0 = $('.status .st-right', el);
+  if (st0) st0.textContent = '加载中…';
+
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S30.seq) return;
+    S30.meta = meta;
+    S30.role = String(((meRes || {}).user || {}).role || '');
+    S30.me = String(((meRes || {}).user || {}).id || '');
+    S30.groups = groups;
+
+    if (!groups.length) {
+      S30.mode = 'nogroup';
+      s30Visible(el, false, false);
+      setOv(el, 's30-hint', '空态：当前账号没有可见项目组，没有预算窗口可初估。');
+      const st1 = $('.status .st-right', el);
+      if (st1) st1.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S30.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S30.code = code;
+    fillGroupPickerShort($('#s30-group', el), groups, code, function (v) {
+      S30.estimate = null; S30.changedNote = '';
+      loadS30(el, v);
+    });
+
+    const tiers = await budgetTiers();
+    const bw = await budgetWindowOf(code, 'eng_budget');
+    const dw = await fetchAllPaged('/api/archives', { projectId: code, type: 'drawings' })
+      .catch(function (e) { return { items: [], error: e }; });
+    const pl = await fetchAllPaged('/api/flow/plans', { projectId: code })
+      .catch(function (e) { return { items: [], error: e }; });
+    if (seq !== S30.seq) return;
+
+    S30.tiers = tiers;
+    S30.win = bw.win;
+    S30.drawings = Array.isArray(dw.items) ? dw.items : [];
+    S30.plans = Array.isArray(pl.items) ? pl.items : [];
+    S30.mode = 'ok';
+    renderS30(el);
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '实时 · ' + code + ' · ' + tierText(tiers, bw.win && bw.win.tierKey);
+  } catch (e) {
+    if (seq !== S30.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S30.mode = 'perm';
+      s30Visible(el, true, false);
+      setOv(el, 's30-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（HTTP ' + (e.status || '') + ' ' + (e.code || '') + ' · 当前角色 ' + metaRoleLabel(S30.meta, S30.role) + '）');
+      const st3 = $('.status .st-right', el);
+      if (st3) st3.textContent = '无权限 · ' + (S30.role || '');
+      return;
+    }
+    S30.mode = 'fail';
+    s30Visible(el, false, false);
+    setOv(el, 's30-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s30-err', el), errLine('加载失败', e));
+    const st4 = $('.status .st-right', el);
+    if (st4) st4.textContent = '加载失败';
+  }
+}
+
+/** 初估前置门禁：tierKey 缺失 / 窗口已确认，都在这里给出「为什么点不了」 */
+function s30Gate(win) {
+  if (!win) {
+    return { blocked: true, text: '本组工程预算窗口尚未创建（GET /budget/windows 返回 exists:false），没有可初估的对象。'
+      + '需先在屏 28 / 29 建立并定档工程预算窗口。' };
+  }
+  const status = String(win.status || '');
+  if (!win.tierKey) {
+    return { blocked: true, text: '窗口尚未定档（tierKey 为空），没有档位单价就算不出初估。'
+      + '请先由业主在屏 29「三档预算方案与定档」定档，再回到本屏（后端会返回 409 TIER_NOT_SET）。' };
+  }
+  if (['CONFIRMED', 'SPLIT', 'LOCKED'].indexOf(status) >= 0) {
+    return { blocked: true, text: '窗口当前为「' + ((win.statusLabel) || status) + '」：后端守卫对 estimate 返回 409 WINDOW_LOCKED。'
+      + '这是设计意图——已确认的金额旁边不该再出现一个「初估」，否则用户无从判断哪个作数。'
+      + '要改金额，需由业主在屏 29 发起重议（回到预算中）后再算 / 再议。' };
+  }
+  return { blocked: false, text: '' };
+}
+
+function renderS30(el) {
+  if (S30.mode !== 'ok') return;
+  s30Visible(el, false, true);
+
+  const g = S30.groups.filter(function (x) { return x.code === S30.code; })[0] || {};
+  setOv(el, 's30-g-name', g.name || S30.code || '未命名项目组');
+  const gt = $('[data-ov="s30-g-tag"]', el);
+  if (gt) gt.innerHTML = groupLifecycleTag(g) + ' ' + groupFrozenTag(g);
+
+  const win = S30.win;
+  const t = win && win.tierKey ? S30.tiers.map[String(win.tierKey)] : null;
+  setOv(el, 's30-tier', win ? tierText(S30.tiers, win.tierKey) : '无窗口');
+  const area = win && win.area != null ? Number(win.area) : null;
+  setOv(el, 's30-area', area ? fmtNum(area) + ' ㎡（' + (win.amountBasis === 'tier_default' ? '按该档参考面积，未实测' : '实测') + '）' : '未填写面积');
+  setOv(el, 's30-win-state', win ? ((win.statusLabel || win.status || '—') + (win.exists ? '' : '（未创建）')) : '无窗口');
+  setOv(el, 's30-role', metaRoleLabel(S30.meta, S30.role)
+    + (isPlatformAdmin(S30.role) ? ' · 平台管理员可代算' : ' · 初估归口：本组 AI 预算员 / 设计'));
+
+  const gate = s30Gate(win);
+  const gateBox = $('#s30-gate', el);
+  if (gateBox) gateBox.hidden = !gate.blocked;
+  if (gate.blocked) setOv(el, 's30-gate-text', gate.text);
+  const estBtn = $('#s30-estimate', el);
+  if (estBtn) {
+    estBtn.disabled = !!gate.blocked;
+    if (gate.blocked) estBtn.classList.add('disabled');
+    else estBtn.classList.remove('disabled');
+  }
+
+  // ---- 设计提资 ----
+  setOv(el, 's30-draw-head', S30.drawings.length + ' 张施工图 · ' + S30.plans.length + ' 份计划');
+  const dwBox = $('[data-ov-rows="s30-drawings"]', el);
+  if (dwBox) {
+    if (!S30.drawings.length) {
+      dwBox.innerHTML = '<div class="sk-row"><span class="rk">本组还没有施工图档案</span>'
+        + '<span class="rv"><span class="ph-load">archives?type=drawings 返回 0 条</span></span></div>';
+    } else {
+      dwBox.innerHTML = S30.drawings.slice(0, 6).map(function (a) {
+        const bits = [arcState(a), a.version || 'v1', fmtDate(a.createdAt)].filter(Boolean).join(' · ');
+        return '<div class="sk-row"><span class="rk"><b>' + esc(a.title || '未命名图纸') + '</b><em>' + esc(bits) + '</em></span>'
+          + '<span class="rv"><span class="tag line">' + esc(a.type || 'drawings') + '</span></span></div>';
+      }).join('');
+    }
+  }
+  const plBox = $('[data-ov-rows="s30-plans"]', el);
+  if (plBox) {
+    if (!S30.plans.length) {
+      plBox.innerHTML = '<div class="sk-row"><span class="rk">本组还没有计划 / 方案</span>'
+        + '<span class="rv"><span class="ph-load">plans 返回 0 条（不伪造「工程量清单初稿」）</span></span></div>';
+    } else {
+      plBox.innerHTML = S30.plans.slice(0, 6).map(function (p) {
+        const bits = [planKindLabel(p.kind), p.version || 'v1', fmtDate(p.createdAt)].join(' · ');
+        return '<div class="sk-row"><span class="rk"><b>' + esc(p.title || '未命名计划') + '</b><em>' + esc(bits) + '</em></span>'
+          + '<span class="rv"><span class="tag ' + (String(p.status) === 'DRAFT' ? 'line' : 'blue') + '">'
+          + esc(p.status || '—') + '</span></span></div>';
+      }).join('');
+    }
+  }
+  const canUp = roleCanWriteType(S30.meta, S30.role, 'drawings');
+  const upBtn = $('#s30-upload', el);
+  if (upBtn) {
+    upBtn.disabled = !canUp;
+    if (canUp) upBtn.classList.remove('disabled');
+    else upBtn.classList.add('disabled');
+  }
+  setOv(el, 's30-draw-note', canUp
+    ? '可上传：meta.archiveWriteRoles.drawings 含当前角色（' + S30.role + '）。文件走 POST /api/files/upload，category=DOC、refType=drawings。'
+    : '不可上传：meta.archiveWriteRoles.drawings = [' + writeRolesOf(S30.meta, 'drawings').join(' / ') + ']，当前角色 '
+      + S30.role + ' 不在其中（后端同口径 403）。');
+
+  // ---- 单价对比 ----
+  if (t) {
+    setOv(el, 's30-p-initial', fmtMoney2(t.unitPriceInitial) + ' /㎡');
+    setOv(el, 's30-p-target', fmtMoney2(t.unitPriceTarget) + ' /㎡');
+    const diff = Number(t.unitPriceInitial) - Number(t.unitPriceTarget);
+    setOv(el, 's30-p-diff', diff > 0
+      ? '初估高 ' + fmtMoney2(diff) + ' /㎡（按 ' + fmtNum(area || t.baseArea) + ' ㎡ 约多 '
+        + fmtMoney2(diff * Number(area || t.baseArea)) + '）'
+      : '初估低于目标价 ' + fmtMoney2(Math.abs(diff)) + ' /㎡');
+  } else {
+    setOv(el, 's30-p-initial', '待定档后可知');
+    setOv(el, 's30-p-target', '待定档后可知');
+    setOv(el, 's30-p-diff', '—');
+  }
+
+  // ---- 初估结果 ----
+  const est = S30.estimate;
+  setOv(el, 's30-est-head', est ? '已按 ' + fmtNum(est.area) + ' ㎡ 初估' : '尚未初估');
+  if (est) {
+    setOv(el, 's30-est-state', '初估已就绪');
+    setOv(el, 's30-est-total', fmtMoney2(est.amountTotal));
+    setOv(el, 's30-est-basis', '初估单价 ' + fmtMoney2(est.unitPrice) + ' /㎡ × ' + fmtNum(est.area) + ' ㎡ · 档位 '
+      + tierText(S30.tiers, est.tierKey));
+    setOv(el, 's30-est-at', fmtDT(est.at) + ' · ' + (est.by || '—'));
+    const seg = est.segments || {};
+    setOv(el, 's30-seg-basic', fmtMoney(seg.basic, true));
+    setOv(el, 's30-seg-material', fmtMoney(seg.material, true));
+    setOv(el, 's30-seg-labor', fmtMoney(seg.labor, true));
+    setOv(el, 's30-seg-other', fmtMoney(seg.other, true));
+    setOv(el, 's30-est-note', S30.changedNote || '初估是提资阶段的参考上限，不是合同金额；生效金额仍看窗口档位 × 面积。');
+  } else {
+    setOv(el, 's30-est-state', gate.blocked ? '前置未满足' : '待计算');
+    setOv(el, 's30-est-total', '—');
+    setOv(el, 's30-est-basis', '—');
+    setOv(el, 's30-est-at', '—');
+    ['s30-seg-basic', 's30-seg-material', 's30-seg-labor', 's30-seg-other'].forEach(function (k) { setOv(el, k, '—'); });
+    setOv(el, 's30-est-note', gate.blocked
+      ? '前置未满足，四段金额暂无可算依据。'
+      : '点上方「按当前档位算初估」才会产生 w.estimate；本屏不预填任何估算数字。');
+  }
+
+  setOv(el, 's30-hint', '当前窗口：' + tierText(S30.tiers, win && win.tierKey)
+    + ' · ' + (win && win.area ? fmtNum(win.area) + ' ㎡' : '面积未填')
+    + ' · 生效金额 ' + (win && win.amountTotal != null ? fmtMoney2(win.amountTotal) : '未定档，无金额')
+    + '。初估与定档价并排展示，避免把两套单价混成一个数。');
+}
+
+async function runEstimate(el) {
+  if (S30.busy) return;
+  const errBox = $('#s30-err', el);
+  const btn = $('#s30-estimate', el);
+  const areaRaw = String((($('#s30-area-input', el) || {}).value) || '').trim();
+  const body = {};
+  if (areaRaw) {
+    const n = Number(areaRaw);
+    if (!Number.isFinite(n) || n <= 0) { showErr(errBox, '本次初估面积必须为正数（单位 ㎡）'); return; }
+    body.area = n;
+  }
+  S30.busy = true;
+  busyBtn(btn, true, '计算中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/v2/budget/window/' + encodeURIComponent(S30.code) + '/estimate', { method: 'POST', body: body });
+    S30.estimate = (r && r.estimate) || null;
+    if (r && r.window) {
+      S30.win = Object.assign({}, S30.win || {}, {
+        area: r.window.area, status: r.window.status, tierKey: r.window.tierKey,
+        updatedAt: r.window.updatedAt,
+      });
+    }
+    S30.changedNote = (r && r.changed === false)
+      ? '数值未变化：同一档位 + 同一面积重算，结果与上次完全一致，后端未写新记录、未刷审计（changed:false）。'
+      : '已重算并落库 w.estimate（审计记一条 BUDGET_ESTIMATE；窗口 status / tierKey 未变）。';
+    toast((r && r.changed === false) ? '数值未变化' : '初估已更新');
+    renderS30(el);
+  } catch (e) {
+    if (e && e.status === 401) { S30.busy = false; busyBtn(btn, false); return; }
+    showErr(errBox, errLine('初估未完成', e));
+    setOv(el, 's30-est-note', '后端拒绝原文：' + ((e && e.message) || errText(e))
+      + '（HTTP ' + (e && e.status) + ' ' + (e && e.code) + '）');
+  }
+  S30.busy = false;
+  busyBtn(btn, false);
+}
+
+async function uploadS30(el) {
+  const errBox = $('#s30-err', el);
+  const btn = $('#s30-upload', el);
+  const input = $('#s30-draw-file', el);
+  const file = input && input.files && input.files[0];
+  if (!file) { showErr(errBox, '请先选择要上传的施工图文件'); return; }
+  if (file.size > 6 * 1024 * 1024) { showErr(errBox, '单文件超过 6MB（后端 FILE_TOO_LARGE）'); return; }
+  busyBtn(btn, true, '上传中…');
+  showErr(errBox, '');
+  try {
+    const base64 = await readFileBase64(file);
+    const r = await api('/api/files/upload', {
+      method: 'POST',
+      body: {
+        fileName: file.name, mime: file.type || 'application/octet-stream', size: file.size, base64: base64,
+        projectId: S30.code, category: 'DOC', refType: 'drawings',
+      },
+    });
+    const item = (r && r.item) || {};
+    if (input) input.value = '';
+    toast('已上传 ' + (item.id || ''));
+    setOv(el, 's30-draw-note', '已上传：' + (file.name || '') + '（' + (item.id || '') + '）。'
+      + '注意：附件上传不等于建档 —— 图纸档案（GET /archives?type=drawings）仍需在屏 17 建档后才出现在上方列表。');
+  } catch (e) {
+    if (e && e.status === 401) { busyBtn(btn, false); return; }
+    showErr(errBox, errLine('上传失败', e));
+  }
+  busyBtn(btn, false);
+}
+
+// ============================================================
+// 屏 31 · 四方商议 · 方案迭代（POST /api/v2/budget/window/{code}/iterations）
+// ------------------------------------------------------------
+// 两条最容易做错的：
+//   ① 迭代**不改窗口生效金额**（amountTotal 恒来自档位 × 面积）→ 屏上「当前生效金额」独立成行，
+//      迭代表只列「某轮提议金额」+ 与生效金额的差；
+//   ② 每轮**追加不去重**：同一人连提两次就是两轮。
+// 已知缺口：iterations 只在 POST 响应里下发，GET /budget/windows 不含该字段，
+//   因此刷新后无法回放历史轮次 —— 本屏照实说明，不用假数据补。
+// ============================================================
+const S31 = {
+  seq: 0, bound: false, meta: null, role: '', me: '', groups: [], code: '',
+  mode: 'loading', win: null, tiers: { list: [], map: {} }, iterations: [],
+  quotes: [], quoteSel: '', changes: [], busy: false, quoteBusy: false,
+};
+
+function enterS31(el) {
+  if (!el) return;
+  if (!S31.bound) {
+    S31.bound = true;
+    const reload = $('#s31-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS31(el); });
+    const sub = $('#s31-submit', el);
+    if (sub) sub.addEventListener('click', function () { submitIteration(el); });
+    const neg = $('#s31-negotiate', el);
+    if (neg) neg.addEventListener('click', function () { submitNegotiate(el); });
+    const qsel = $('#s31-quote', el);
+    if (qsel) qsel.addEventListener('change', function () { S31.quoteSel = String(qsel.value || ''); renderS31(el); });
+  }
+  loadS31(el);
+}
+
+function s31Visible(el, perm, main) {
+  const p = $('#s31-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s31-main', el);
+  if (m) m.hidden = !main;
+}
+
+async function loadS31(el, keepCode) {
+  const seq = ++S31.seq;
+  S31.mode = 'loading';
+  s31Visible(el, false, true);
+  fillOv(el, ['s31-g-name', 's31-g-tag', 's31-tier', 's31-effective', 's31-role', 's31-round-head',
+    's31-iter-head', 's31-iter-note', 's31-quote-head', 's31-quote-note-row', 's31-chg-head', 's31-hint'], '加载中…');
+  ['s31-iterations', 's31-changes'].forEach(function (k) {
+    const b = $('[data-ov-rows="' + k + '"]', el);
+    if (b) b.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s31-err', el), '');
+  const st0 = $('.status .st-right', el);
+  if (st0) st0.textContent = '加载中…';
+
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S31.seq) return;
+    S31.meta = meta;
+    S31.role = String(((meRes || {}).user || {}).role || '');
+    S31.me = String(((meRes || {}).user || {}).id || '');
+    S31.groups = groups;
+
+    if (!groups.length) {
+      S31.mode = 'nogroup';
+      s31Visible(el, false, false);
+      setOv(el, 's31-hint', '空态：当前账号没有可见项目组，无方案可商议。');
+      const st1 = $('.status .st-right', el);
+      if (st1) st1.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S31.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S31.code = code;
+    fillGroupPickerShort($('#s31-group', el), groups, code, function (v) {
+      S31.iterations = []; S31.quoteSel = '';
+      loadS31(el, v);
+    });
+
+    const tiers = await budgetTiers();
+    const bw = await budgetWindowOf(code, 'eng_budget');
+    const quotes = await fetchAllPaged('/api/flow/quotes', { projectId: code })
+      .catch(function (e) { return { items: [], error: e }; });
+    const changes = await fetchAllPaged('/api/changes', { projectId: code })
+      .catch(function (e) { return { items: [], error: e }; });
+    if (seq !== S31.seq) return;
+
+    S31.tiers = tiers;
+    S31.win = bw.win;
+    S31.quotes = Array.isArray(quotes.items) ? quotes.items : [];
+    S31.changes = Array.isArray(changes.items) ? changes.items : [];
+    if (!S31.quoteSel || !S31.quotes.some(function (q) { return q.id === S31.quoteSel; })) {
+      S31.quoteSel = S31.quotes.length ? S31.quotes[0].id : '';
+    }
+    S31.mode = 'ok';
+    renderS31(el);
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '实时 · ' + code + ' · ' + S31.iterations.length + ' 轮方案';
+  } catch (e) {
+    if (seq !== S31.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S31.mode = 'perm';
+      s31Visible(el, true, false);
+      setOv(el, 's31-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（HTTP ' + (e.status || '') + ' ' + (e.code || '') + ' · 当前角色 ' + metaRoleLabel(S31.meta, S31.role) + '）');
+      const st3 = $('.status .st-right', el);
+      if (st3) st3.textContent = '无权限 · ' + (S31.role || '');
+      return;
+    }
+    S31.mode = 'fail';
+    s31Visible(el, false, false);
+    setOv(el, 's31-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s31-err', el), errLine('加载失败', e));
+    const st4 = $('.status .st-right', el);
+    if (st4) st4.textContent = '加载失败';
+  }
+}
+
+/** 与屏 30 同口径的窗口门禁（未定档 / 已确认锁定），文案按「商议」语境说 */
+function s31Gate(win) {
+  if (!win) {
+    return { blocked: true, text: '本组工程预算窗口尚未创建，没有可商议的窗口对象。' };
+  }
+  const status = String(win.status || '');
+  if (!win.tierKey) {
+    return { blocked: true, text: '窗口尚未定档（tierKey 为空）：迭代需要档位目标价作比较基准。'
+      + '请先由业主在屏 29 定档，再回本屏提方案（后端 409 TIER_NOT_SET）。' };
+  }
+  if (['CONFIRMED', 'SPLIT', 'LOCKED'].indexOf(status) >= 0) {
+    return { blocked: true, text: '窗口当前为「' + ((win.statusLabel) || status) + '」：后端对 iterations 返回 409 WINDOW_LOCKED。'
+      + '已确认的金额不接受新的提议轮次——否则会留下一条永远无法落地的「待办」。'
+      + '需业主在屏 29 发起重议回到预算中，才能继续议。' };
+  }
+  return { blocked: false, text: '' };
+}
+
+function renderS31(el) {
+  if (S31.mode !== 'ok') return;
+  s31Visible(el, false, true);
+
+  const g = S31.groups.filter(function (x) { return x.code === S31.code; })[0] || {};
+  setOv(el, 's31-g-name', g.name || S31.code || '未命名项目组');
+  const gt = $('[data-ov="s31-g-tag"]', el);
+  if (gt) gt.innerHTML = groupLifecycleTag(g) + ' ' + groupFrozenTag(g);
+
+  const win = S31.win;
+  const area = win && win.area != null ? Number(win.area) : null;
+  setOv(el, 's31-tier', tierText(S31.tiers, win && win.tierKey)
+    + (area ? ' · ' + fmtNum(area) + ' ㎡' : ' · 面积未填'));
+  setOv(el, 's31-effective', win && win.amountTotal != null
+    ? fmtMoney2(win.amountTotal) + '（' + (win.statusLabel || win.status || '—') + '）'
+    : '未定档 / 无金额');
+  setOv(el, 's31-role', metaRoleLabel(S31.meta, S31.role)
+    + ' · 可提方案：本组业主 / 设计 / 项管 / AI 预算员' + (isPlatformAdmin(S31.role) ? ' / 平台管理员' : ''));
+
+  const gate = s31Gate(win);
+  const gateBox = $('#s31-gate', el);
+  if (gateBox) gateBox.hidden = !gate.blocked;
+  if (gate.blocked) setOv(el, 's31-gate-text', gate.text);
+  const btn = $('#s31-submit', el);
+  if (btn) {
+    btn.disabled = !!gate.blocked || S31.busy;
+    if (btn.disabled) btn.classList.add('disabled');
+    else btn.classList.remove('disabled');
+  }
+
+  const rounds = S31.iterations.length;
+  setOv(el, 's31-round-head', '已提交 ' + rounds + ' 轮 · 下一轮为第 ' + (rounds + 1) + ' 轮');
+
+  setOv(el, 's31-iter-head', rounds ? rounds + ' 轮' : '0 轮');
+  const box = $('[data-ov-rows="s31-iterations"]', el);
+  if (box) {
+    if (!rounds) {
+      box.innerHTML = '<div class="sk-row"><span class="rk">还没有任何提议轮次</span>'
+        + '<span class="rv"><span class="ph-load">提交后此处按轮次列出</span></span></div>';
+    } else {
+      const base = win && win.amountTotal != null ? Number(win.amountTotal) : null;
+      box.innerHTML = S31.iterations.map(function (it) {
+        const diff = base == null ? null : Number(it.amountTotal) - base;
+        const diffTxt = diff == null ? '无基准'
+          : (diff === 0 ? '与生效金额一致' : (diff > 0 ? '高 ' : '低 ') + fmtMoney2(Math.abs(diff)));
+        const diffCls = diff == null ? 'line' : (diff > 0 ? 'amber' : (diff < 0 ? 'green' : 'line'));
+        return '<div class="sk-row" data-round="' + esc(it.round) + '">'
+          + '<span class="rk"><b>第 ' + esc(it.round) + ' 轮 · ' + fmtMoney2(it.unitPrice) + ' /㎡</b>'
+          + '<em>' + esc(metaRoleLabel(S31.meta, it.byRole) + ' · ' + (it.by || '—') + ' · ' + fmtDT(it.at)) + '</em>'
+          + '<em>' + esc(it.note || '') + '</em></span>'
+          + '<span class="rv">' + fmtMoney2(it.amountTotal)
+          + '<br><span class="tag ' + diffCls + '">' + esc(diffTxt) + '</span></span></div>';
+      }).join('');
+    }
+  }
+  setOv(el, 's31-iter-note', '基准 = 当前生效金额 ' + (win && win.amountTotal != null ? fmtMoney2(win.amountTotal) : '—')
+    + '（档位目标单价 × 面积）。迭代只留痕、不改这一行。'
+    + '已知：iterations 仅随 POST 响应下发，GET /budget/windows 不含该字段，刷新后无法回放历史轮次（不编造补位）。');
+
+  // ---- 报价清单议价 ----
+  setOv(el, 's31-quote-head', S31.quotes.length + ' 张报价单');
+  const qsel = $('#s31-quote', el);
+  if (qsel) {
+    qsel.innerHTML = S31.quotes.length
+      ? S31.quotes.map(function (q) {
+        const r2 = Number(q.round) || 1;
+        return '<option value="' + esc(q.id) + '">'
+          + esc(q.id + ' · ' + (q.fromName || q.from || '—') + ' · 第 ' + r2 + ' 轮 · ' + (q.status || '—')) + '</option>';
+      }).join('')
+      : '<option value="">本组暂无报价单</option>';
+    if (S31.quoteSel) qsel.value = S31.quoteSel;
+    qsel.disabled = !S31.quotes.length;
+  }
+  const q = S31.quotes.filter(function (x) { return x.id === S31.quoteSel; })[0] || null;
+  const negBtn = $('#s31-negotiate', el);
+  if (negBtn) {
+    const can = !!q && String(q.status || '') !== 'FINALIZED';
+    negBtn.disabled = !can || S31.quoteBusy;
+    if (negBtn.disabled) negBtn.classList.add('disabled');
+    else negBtn.classList.remove('disabled');
+  }
+  setOv(el, 's31-quote-note-row', q
+    ? ('当前报价单 ' + q.id + ' · 已到第 ' + (Number(q.round) || 1) + ' 轮 · 状态 ' + (q.status || '—')
+      + (String(q.status) === 'FINALIZED' ? '（已定价，不可再议，后端 409 QUOTE_SEALED）' : '')
+      + '。议价明细无 GET 端点，本轮提交后此处显示后端返回的回合号。')
+    : '本组还没有报价单：需先在屏 33 拆分并发送报价清单（POST /api/flow/quotes，仅设计 / 管理员）。');
+
+  // ---- 变更单影响 ----
+  setOv(el, 's31-chg-head', S31.changes.length + ' 张');
+  const cbox = $('[data-ov-rows="s31-changes"]', el);
+  if (cbox) {
+    cbox.innerHTML = S31.changes.length
+      ? S31.changes.slice(0, 8).map(function (c) {
+        const amt = (c.deltaAmount === null || c.deltaAmount === undefined) ? '无金额' : fmtMoney2(c.deltaAmount);
+        return '<div class="sk-row"><span class="rk"><b>' + esc(c.title || '未命名变更') + '</b>'
+          + '<em>' + esc((c.statusLabel || c.status || '—') + ' · 增减工期 ' + (Number(c.deltaDays) || 0) + ' 天') + '</em></span>'
+          + '<span class="rv">' + esc(amt) + '</span></div>';
+      }).join('')
+      : '<div class="sk-row"><span class="rk">本组还没有变更单</span>'
+        + '<span class="rv"><span class="ph-load">changes 返回 0 条</span></span></div>';
+  }
+
+  setOv(el, 's31-hint', '四方都能提方案：每轮追加不去重（同一人两次就是两轮）。'
+    + '单价必填正数、说明必填 ≥2 字 —— 改了什么都不说，下一轮没人看得懂。');
+}
+
+async function submitIteration(el) {
+  if (S31.busy) return;
+  const errBox = $('#s31-err', el);
+  const btn = $('#s31-submit', el);
+  const unit = Number((($('#s31-unit', el) || {}).value || '').trim());
+  const note = String((($('#s31-note', el) || {}).value) || '').trim();
+  if (!Number.isFinite(unit) || unit <= 0) { showErr(errBox, '提议单价必须为正数（元/㎡）'); return; }
+  if (note.length < 2) { showErr(errBox, '请填写本轮改了什么（至少 2 个字）'); return; }
+
+  S31.busy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/v2/budget/window/' + encodeURIComponent(S31.code) + '/iterations', {
+      method: 'POST', body: { unitPrice: unit, note: note },
+    });
+    S31.iterations = Array.isArray(r && r.iterations) ? r.iterations : S31.iterations;
+    if (r && r.window) {
+      S31.win = Object.assign({}, S31.win || {}, {
+        area: r.window.area, status: r.window.status, tierKey: r.window.tierKey,
+      });
+    }
+    const input = $('#s31-unit', el); if (input) input.value = '';
+    const ninput = $('#s31-note', el); if (ninput) ninput.value = '';
+    toast('已提交第 ' + ((r && r.round) || S31.iterations.length) + ' 轮方案');
+    renderS31(el);
+  } catch (e) {
+    if (e && e.status === 401) { S31.busy = false; busyBtn(btn, false); return; }
+    showErr(errBox, errLine('提交失败', e));
+  }
+  S31.busy = false;
+  busyBtn(btn, false);
+  renderS31(el);
+}
+
+async function submitNegotiate(el) {
+  if (S31.quoteBusy) return;
+  const errBox = $('#s31-err', el);
+  const btn = $('#s31-negotiate', el);
+  const q = S31.quotes.filter(function (x) { return x.id === S31.quoteSel; })[0];
+  if (!q) { showErr(errBox, '请先选择一张报价单'); return; }
+  const note = String((($('#s31-quote-note', el) || {}).value) || '').trim();
+  if (note.length < 2) { showErr(errBox, '请填写本轮议价说明（至少 2 个字）'); return; }
+
+  S31.quoteBusy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/flow/quotes/' + encodeURIComponent(q.id) + '/negotiate', {
+      method: 'POST', body: { round: (Number(q.round) || 1) + 1, content: note },
+    });
+    const round = (r && r.round) || (Number(q.round) || 1) + 1;
+    q.round = round; q.status = 'NEGOTIATING';
+    const ninput = $('#s31-quote-note', el); if (ninput) ninput.value = '';
+    setOv(el, 's31-quote-note-row', '已提交报价 ' + q.id + ' 第 ' + round + ' 轮议价（POST /quote/{id}/negotiate 返回 round=' + round + '）。'
+      + '议价明细无 GET 端点，界面不编造历史回合内容。');
+    toast('已提交第 ' + round + ' 轮议价');
+    renderS31(el);
+  } catch (e) {
+    if (e && e.status === 401) { S31.quoteBusy = false; busyBtn(btn, false); return; }
+    showErr(errBox, errLine('议价提交失败', e));
+  }
+  S31.quoteBusy = false;
+  busyBtn(btn, false);
+}
+
+// ============================================================
+// 屏 41 · 未签约 · 停组与禁登（suspend / resume 仅 ADMIN）
+// ------------------------------------------------------------
+// 三件事必须在屏上说清：
+//   ① 本屏角色是 PMA → 停组 / 恢复按钮置灰并说明「停组由平台管理员执行」；
+//   ② 停组写 groupStatus、不动 status → 显示「施工中 · 已停组」两个维度；
+//   ③ 停组期间写操作 403 GROUP_SUSPENDED → 用一次真实读请求把错误码摆出来，解释「点了没反应」。
+// 未签约名单来源：GET /flow/contracts?type=labor_agreement，前端只做 status!=='SIGNED' 过滤。
+// ============================================================
+const S41 = {
+  seq: 0, bound: false, meta: null, role: '', me: '', groups: [], code: '',
+  mode: 'loading', group: null, contracts: [], members: [], probe: '', busy: false,
+};
+
+function enterS41(el) {
+  if (!el) return;
+  if (!S41.bound) {
+    S41.bound = true;
+    const reload = $('#s41-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS41(el); });
+    const sus = $('#s41-suspend', el);
+    if (sus) sus.addEventListener('click', function () { doSuspend(el); });
+    const res = $('#s41-resume', el);
+    if (res) res.addEventListener('click', function () { doResume(el); });
+  }
+  loadS41(el);
+}
+
+function s41Visible(el, perm, main) {
+  const p = $('#s41-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s41-main', el);
+  if (m) m.hidden = !main;
+}
+
+async function loadS41(el, keepCode) {
+  const seq = ++S41.seq;
+  S41.mode = 'loading';
+  s41Visible(el, false, true);
+  fillOv(el, ['s41-g-name', 's41-g-tag', 's41-life', 's41-freeze', 's41-two-dim', 's41-role',
+    's41-k-unsigned', 's41-k-signed', 's41-k-con', 's41-list-head', 's41-list-note',
+    's41-op-head', 's41-op-note', 's41-probe', 's41-hint'], '加载中…');
+  ['s41-unsigned'].forEach(function (k) {
+    const b = $('[data-ov-rows="' + k + '"]', el);
+    if (b) b.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s41-err', el), '');
+  const st0 = $('.status .st-right', el);
+  if (st0) st0.textContent = '加载中…';
+
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S41.seq) return;
+    S41.meta = meta;
+    S41.role = String(((meRes || {}).user || {}).role || '');
+    S41.me = String(((meRes || {}).user || {}).id || '');
+    S41.groups = groups;
+
+    if (!groups.length) {
+      S41.mode = 'nogroup';
+      s41Visible(el, false, false);
+      setOv(el, 's41-hint', '空态：当前账号没有可见项目组，无停组信息可读。');
+      const st1 = $('.status .st-right', el);
+      if (st1) st1.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S41.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S41.code = code;
+    fillGroupPickerShort($('#s41-group', el), groups, code, function (v) { loadS41(el, v); });
+
+    const detail = await api('/api/groups/' + encodeURIComponent(code));
+    const ctr = await fetchAllPaged('/api/flow/contracts', { projectId: code, type: 'labor_agreement' })
+      .catch(function (e) { return { items: [], error: e }; });
+    const members = await loadGroupMembers(code);
+    if (seq !== S41.seq) return;
+
+    S41.group = (detail && detail.item) || {};
+    S41.contracts = Array.isArray(ctr.items) ? ctr.items : [];
+    S41.members = members;
+
+    // 停组自检：读一次周卡，停组时后端 403 GROUP_SUSPENDED —— 用真实错误码解释「为什么点了没反应」
+    S41.probe = '读请求未执行';
+    try {
+      const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards');
+      const n = (wc && Array.isArray(wc.cards)) ? wc.cards.length : 0;
+      S41.probe = 'HTTP 200 · 返回 ' + n + ' 张卡（组未冻结，未拦截）';
+    } catch (pe) {
+      if (pe && pe.status === 401) return;
+      S41.probe = 'HTTP ' + (pe && pe.status) + ' ' + (pe && pe.code) + ' · ' + ((pe && pe.message) || errText(pe));
+    }
+
+    S41.mode = 'ok';
+    renderS41(el);
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '实时 · ' + code + ' · ' + (groupFrozen(S41.group) ? '已停组' : '未冻结');
+  } catch (e) {
+    if (seq !== S41.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S41.mode = 'perm';
+      s41Visible(el, true, false);
+      setOv(el, 's41-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（HTTP ' + (e.status || '') + ' ' + (e.code || '') + ' · 当前角色 ' + metaRoleLabel(S41.meta, S41.role) + '）');
+      const st3 = $('.status .st-right', el);
+      if (st3) st3.textContent = '无权限 · ' + (S41.role || '');
+      return;
+    }
+    S41.mode = 'fail';
+    s41Visible(el, false, false);
+    setOv(el, 's41-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s41-err', el), errLine('加载失败', e));
+    const st4 = $('.status .st-right', el);
+    if (st4) st4.textContent = '加载失败';
+  }
+}
+
+function renderS41(el) {
+  if (S41.mode !== 'ok') return;
+  s41Visible(el, false, true);
+
+  const g = S41.group || {};
+  setOv(el, 's41-g-name', g.name || S41.code || '未命名项目组');
+  const gt = $('[data-ov="s41-g-tag"]', el);
+  if (gt) gt.innerHTML = groupLifecycleTag(g) + ' ' + groupFrozenTag(g);
+
+  const frozen = groupFrozen(g);
+  setOv(el, 's41-life', (g.statusLabel || g.status || '—') + '（' + (g.status || '') + '）· 生命周期状态，停组不动它');
+  setOv(el, 's41-freeze', frozen
+    ? 'SUSPENDED（已停组）'
+    : String(g.groupStatus || g.status || '—') + '（未冻结）');
+  setOv(el, 's41-two-dim', frozen
+    ? (g.statusLabel || g.status) + ' · 已停组 —— 两个维度：业务还在这个生命周期，只是被横向冻结'
+    : (g.statusLabel || g.status) + ' · 未停组');
+  setOv(el, 's41-role', metaRoleLabel(S41.meta, S41.role)
+    + (isPlatformAdmin(S41.role) ? ' · 可执行停组 / 恢复' : ' · 停组 / 恢复归平台管理员'));
+
+  // ---- 未签约统计 ----
+  const unsigned = S41.contracts.filter(function (c) { return String(c.status || '') !== 'SIGNED'; });
+  const signed = S41.contracts.filter(function (c) { return String(c.status || '') === 'SIGNED'; });
+  const cons = S41.members.filter(function (m) { return String(m.role || '') === 'CONTRACTOR'; });
+  setOv(el, 's41-k-unsigned', unsigned.length + ' 条');
+  setOv(el, 's41-k-signed', signed.length + ' 条');
+  setOv(el, 's41-k-con', cons.length + ' 人');
+
+  const nameOf = function (uid) {
+    const hit = S41.members.filter(function (m) { return String(m.userId) === String(uid); })[0];
+    return hit ? (hit.name || uid) : String(uid || '');
+  };
+
+  setOv(el, 's41-list-head', unsigned.length + ' / ' + S41.contracts.length + ' 条未签');
+  const box = $('[data-ov-rows="s41-unsigned"]', el);
+  if (box) {
+    if (!S41.contracts.length) {
+      box.innerHTML = '<div class="sk-row"><span class="rk">本组还没有劳务协议记录</span>'
+        + '<span class="rv"><span class="ph-load">contracts?type=labor_agreement 返回 0 条</span></span></div>';
+    } else if (!unsigned.length) {
+      box.innerHTML = '<div class="sk-row"><span class="rk">全部劳务协议均已签署</span>'
+        + '<span class="rv"><span class="tag green">' + signed.length + ' 条 SIGNED</span></span></div>';
+    } else {
+      box.innerHTML = unsigned.map(function (c) {
+        const parties = Array.isArray(c.partyUserIds) && c.partyUserIds.length
+          ? c.partyUserIds.map(nameOf).join(' · ')
+          : '当事方未登记（partyUserIds 为空）';
+        const st = contractState(c.status);
+        return '<div class="sk-row" data-contract="' + esc(c.id) + '">'
+          + '<span class="rk"><b>' + esc(c.title || '未命名劳务协议') + '</b>'
+          + '<em>' + esc(parties) + '</em>'
+          + '<em>' + esc('创建 ' + fmtDate(c.createdAt) + ' · ' + c.id) + '</em></span>'
+          + '<span class="rv"><span class="tag ' + st.c + '">' + esc(st.t) + '</span></span></div>';
+      }).join('');
+    }
+  }
+  setOv(el, 's41-list-note', '名单口径：未签 = type=labor_agreement 且 status≠SIGNED（本组共 ' + S41.contracts.length
+    + ' 条协议）。本组施工人员 ' + cons.length + ' 人、已签协议 ' + signed.length + ' 条。'
+    + '「0 条未签协议」不等于「全员已签」—— 协议记录为空时本屏无从推断人员签署状态，故不编造人数。');
+
+  // ---- 停组 / 恢复（前端置灰只是体验层，服务端同口径拦） ----
+  const admin = isPlatformAdmin(S41.role);
+  setOv(el, 's41-op-head', admin ? '平台管理员 · 可执行' : '只读 · 需平台管理员');
+  setOv(el, 's41-op-note', admin
+    ? (frozen ? '当前已停组：恢复 = 删除 groupStatus，status 原值不动（历史 suspendedAt / 原因保留）。'
+      : '当前未停组：停组写 groupStatus=SUSPENDED，不动 status；已 CLOSED 的组再停会 409 GROUP_TERMINAL。')
+    : '停组由平台管理员执行：当前角色 ' + metaRoleLabel(S41.meta, S41.role)
+      + ' 的两个按钮均置灰。后端同样拦：403 PERMISSION_DENIED「仅平台管理员可停组」。');
+
+  const susBtn = $('#s41-suspend', el);
+  const resBtn = $('#s41-resume', el);
+  if (susBtn) {
+    const off = !admin || frozen || S41.busy;
+    susBtn.disabled = off;
+    if (off) susBtn.classList.add('disabled');
+    else susBtn.classList.remove('disabled');
+  }
+  if (resBtn) {
+    const off = !admin || !frozen || S41.busy;
+    resBtn.disabled = off;
+    if (off) resBtn.classList.add('disabled');
+    else resBtn.classList.remove('disabled');
+  }
+  const reason = $('#s41-reason', el);
+  if (reason) reason.disabled = !admin || frozen;
+
+  setOv(el, 's41-probe', S41.probe || '—');
+  setOv(el, 's41-hint', '两个维度分开显示：' + (frozen ? '「' + (g.statusLabel || g.status) + ' · 已停组」' : '「' + (g.statusLabel || g.status) + '」')
+    + '。停组期间本组写操作（进度上报 / 预算 / 签约 / 归档）会收到 403 GROUP_SUSPENDED，恢复后自动放行。');
+}
+
+async function doSuspend(el) {
+  if (S41.busy) return;
+  const errBox = $('#s41-err', el);
+  const btn = $('#s41-suspend', el);
+  const reason = String((($('#s41-reason', el) || {}).value) || '').trim();
+  if (reason.length < 2) { showErr(errBox, '停组必须填写原因（至少 2 个字），会写进审计'); return; }
+  S41.busy = true;
+  busyBtn(btn, true, '停组中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/v2/group/' + encodeURIComponent(S41.code) + '/suspend', { method: 'POST', body: { reason: reason } });
+    if (r && r.group) S41.group = Object.assign({}, S41.group, r.group);
+    toast('已停组');
+    S41.busy = false;
+    busyBtn(btn, false);
+    await loadS41(el, S41.code);
+  } catch (e) {
+    S41.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, errLine('停组失败', e));
+  }
+}
+
+async function doResume(el) {
+  if (S41.busy) return;
+  const errBox = $('#s41-err', el);
+  const btn = $('#s41-resume', el);
+  S41.busy = true;
+  busyBtn(btn, true, '恢复中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/v2/group/' + encodeURIComponent(S41.code) + '/resume', { method: 'POST', body: {} });
+    if (r && r.group) S41.group = Object.assign({}, S41.group, r.group);
+    toast('已恢复项目组');
+    S41.busy = false;
+    busyBtn(btn, false);
+    await loadS41(el, S41.code);
+  } catch (e) {
+    S41.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, errLine('恢复失败', e));
+  }
+}
+
+// ============================================================
+// 屏 43 · 施工日报 · 三色灯卡片（GET week-cards / PUT progress / POST archive/daily）
+// ------------------------------------------------------------
+// 三条口径：
+//   ① 进卡规则 = 本周相交 ∪ 逾期遗留：卡片数可能大于「本周计划」，前端不再按周过滤；
+//   ② light 四态，GREY = 已完成不参与红黄绿，别当异常；
+//   ③ status 的 AHEAD / NOT_STARTED 当前不产出（判据未定），界面不假装有这两态。
+// ============================================================
+const S43 = {
+  seq: 0, bound: false, meta: null, role: '', me: '', groups: [], code: '',
+  mode: 'loading', legacy: '', cards: [], summary: null, weekStart: '', weekEnd: '',
+  nodes: [], busy: false, dailyBusy: false, photos: [], note: '',
+};
+
+function enterS43(el) {
+  if (!el) return;
+  if (!S43.bound) {
+    S43.bound = true;
+    const reload = $('#s43-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS43(el); });
+    const rep = $('#s43-report', el);
+    if (rep) rep.addEventListener('click', function () { submitProgressS43(el); });
+    const daily = $('#s43-daily', el);
+    if (daily) daily.addEventListener('click', function () { submitDailyS43(el); });
+    const node = $('#s43-node', el);
+    if (node) node.addEventListener('change', function () { syncS43Node(el); });
+  }
+  const d = $('#s43-date', el);
+  if (d && !d.value) d.value = new Date().toISOString().slice(0, 10);
+  loadS43(el);
+}
+
+function s43Visible(el, perm, main) {
+  const p = $('#s43-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s43-main', el);
+  if (m) m.hidden = !main;
+}
+
+async function loadS43(el, keepCode) {
+  const seq = ++S43.seq;
+  S43.mode = 'loading';
+  s43Visible(el, false, true);
+  fillOv(el, ['s43-g-name', 's43-g-tag', 's43-legacy', 's43-week', 's43-role',
+    's43-k-total', 's43-k-red', 's43-k-grey', 's43-card-head', 's43-card-note',
+    's43-rep-head', 's43-rep-note-row', 's43-daily-head', 's43-photo-note', 's43-hint'], '加载中…');
+  ['s43-cards'].forEach(function (k) {
+    const b = $('[data-ov-rows="' + k + '"]', el);
+    if (b) b.innerHTML = '<div class="ph-load">加载中…</div>';
+  });
+  showErr($('#s43-err', el), '');
+  const st0 = $('.status .st-right', el);
+  if (st0) st0.textContent = '加载中…';
+
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S43.seq) return;
+    S43.meta = meta;
+    S43.role = String(((meRes || {}).user || {}).role || '');
+    S43.me = String(((meRes || {}).user || {}).id || '');
+    S43.groups = groups;
+
+    if (!groups.length) {
+      S43.mode = 'nogroup';
+      s43Visible(el, false, false);
+      setOv(el, 's43-hint', '空态：当前账号没有可见项目组，无施工日报可提交。');
+      const st1 = $('.status .st-right', el);
+      if (st1) st1.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S43.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S43.code = code;
+    fillGroupPickerShort($('#s43-group', el), groups, code, function (v) { loadS43(el, v); });
+
+    const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards');
+    if (seq !== S43.seq) return;
+    S43.cards = (wc && Array.isArray(wc.cards)) ? wc.cards : [];
+    S43.summary = (wc && wc.summary) || null;
+    S43.legacy = (wc && wc.legacyProjectId) || '';
+    S43.weekStart = (wc && wc.weekStart) || '';
+    S43.weekEnd = (wc && wc.weekEnd) || '';
+
+    const pr = await api('/api/progress', { query: { projectId: code } })
+      .catch(function (e) { return { items: [], error: e }; });
+    if (seq !== S43.seq) return;
+    S43.nodes = Array.isArray(pr.items) ? pr.items : [];
+
+    S43.mode = 'ok';
+    renderS43(el);
+    fillNodePickerS43(el);
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '实时 · ' + code + ' · ' + S43.cards.length + ' 张卡';
+  } catch (e) {
+    if (seq !== S43.seq) return;
+    if (e && e.status === 401) return;
+    if (e && (e.status === 403 || e.code === 'GROUP_SUSPENDED')) {
+      S43.mode = 'perm';
+      s43Visible(el, true, false);
+      setOv(el, 's43-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（HTTP ' + (e.status || '') + ' ' + (e.code || '') + '）'
+        + (e.code === 'GROUP_SUSPENDED' ? '。停组期间进度看板一并冻结，属设计行为；需平台管理员恢复项目组。' : ''));
+      const st3 = $('.status .st-right', el);
+      if (st3) st3.textContent = '无权限 · ' + (e.code || S43.role || '');
+      return;
+    }
+    S43.mode = 'fail';
+    s43Visible(el, false, false);
+    setOv(el, 's43-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s43-err', el), errLine('加载失败', e));
+    const st4 = $('.status .st-right', el);
+    if (st4) st4.textContent = '加载失败';
+  }
+}
+
+function fillNodePickerS43(el) {
+  const sel = $('#s43-node', el);
+  if (!sel) return;
+  if (!S43.nodes.length) {
+    sel.innerHTML = '<option value="">无可用节点</option>';
+    sel.disabled = true;
+    return;
+  }
+  sel.disabled = false;
+  sel.innerHTML = S43.nodes.map(function (n) {
+    return '<option value="' + esc(n.id) + '">'
+      + esc((n.node || '未命名节点') + ' · ' + (n.statusLabel || n.status || '—') + ' · ' + (Number(n.percent) || 0) + '%')
+      + '</option>';
+  }).join('');
+  syncS43Node(el);
+}
+
+function syncS43Node(el) {
+  const sel = $('#s43-node', el);
+  const pct = $('#s43-percent', el);
+  if (!sel || !pct) return;
+  const n = S43.nodes.filter(function (x) { return x.id === String(sel.value || ''); })[0];
+  pct.placeholder = n ? String(Number(n.percent) || 0) : '0';
+}
+
+function renderS43(el) {
+  if (S43.mode !== 'ok') return;
+  s43Visible(el, false, true);
+
+  const g = S43.groups.filter(function (x) { return x.code === S43.code; })[0] || {};
+  setOv(el, 's43-g-name', g.name || S43.code || '未命名项目组');
+  const gt = $('[data-ov="s43-g-tag"]', el);
+  if (gt) gt.innerHTML = groupLifecycleTag(g) + ' ' + groupFrozenTag(g);
+  setOv(el, 's43-legacy', S43.legacy || '未绑定（结构上没有施工数据）');
+  setOv(el, 's43-week', S43.weekStart ? (S43.weekStart + ' ~ ' + S43.weekEnd) : '—');
+  setOv(el, 's43-role', metaRoleLabel(S43.meta, S43.role)
+    + ' · 报进度：施工人员（后端白名单 CONTRACTOR / SUPERVISOR / ADMIN）');
+
+  const s = S43.summary || { total: 0, red: 0, grey: 0 };
+  setOv(el, 's43-k-total', String(Number(s.total) || 0));
+  setOv(el, 's43-k-red', String(Number(s.red) || 0));
+  setOv(el, 's43-k-grey', String(Number(s.grey) || 0));
+
+  setOv(el, 's43-card-head', S43.cards.length + ' 张');
+  const box = $('[data-ov-rows="s43-cards"]', el);
+  if (box) {
+    if (!S43.legacy) {
+      box.innerHTML = '<div class="ph-load">' + esc(domLegacyHint('施工进度')) + '</div>';
+    } else if (!S43.cards.length) {
+      box.innerHTML = '<div class="ph-load">账套 ' + esc(S43.legacy) + ' 已绑定，但本周没有进卡节点（无相交、无逾期遗留）</div>';
+    } else {
+      box.innerHTML = S43.cards.map(function (c) {
+        const pct = Number(c.percent) || 0;
+        const sub = (c.trade || '其他') + ' · 计划结束 ' + fmtDate(c.planEnd) + ' · ' + pct + '%'
+          + ' · ' + cardStatusLabel(c.status) + (c.note ? ' · ' + c.note : '');
+        return lightRow(c.light, c.node || '未命名节点', sub, lightTag(c.light));
+      }).join('');
+    }
+  }
+  const cs = S43.summary || {};
+  setOv(el, 's43-card-note', S43.legacy
+    ? ('四色分布：绿 ' + (Number(cs.green) || 0) + ' · 黄 ' + (Number(cs.amber) || 0)
+      + ' · 红 ' + (Number(cs.red) || 0) + ' · 灰 ' + (Number(cs.grey) || 0)
+      + '（灰=已完成，不参与红黄绿）。进卡 = 本周相交 ∪ 逾期遗留，故卡数可能大于本周计划。')
+    : domLegacyHint('施工进度'));
+
+  setOv(el, 's43-rep-head', S43.nodes.length + ' 个节点');
+  setOv(el, 's43-rep-note-row', S43.nodes.length
+    ? 'PUT /api/progress/{id}：percent 只收 0–100 整数；置 DONE 会被后端强制 100；DONE 退回时若未显式给 percent 会降到 99。提交后本屏回读后端结果，前端不算。'
+    : domLegacyHint('施工进度节点'));
+
+  setOv(el, 's43-daily-head', '按日期归档');
+  setOv(el, 's43-photo-note', S43.photos.length
+    ? ('本次已上传 ' + S43.photos.length + ' 张：' + S43.photos.map(function (p) { return p.id; }).join('、') + '（category=PHOTO，自动并入日归档）')
+    : '照片可选：上传后按 category=PHOTO 落盘；日报正文至少一条，否则后端 MISSING_FIELD。');
+
+  setOv(el, 's43-hint', '提醒：节点状态只有 待开始 / 进行中 / 已完成 三态，'
+    + '「超前(AHEAD)」「未开始(NOT_STARTED)」判据未定、后端当前不产出，本屏不虚构。');
+}
+
+async function submitProgressS43(el) {
+  if (S43.busy) return;
+  const errBox = $('#s43-err', el);
+  const btn = $('#s43-report', el);
+  const id = String((($('#s43-node', el) || {}).value) || '');
+  const pctRaw = String((($('#s43-percent', el) || {}).value) || '').trim();
+  const statusRaw = String((($('#s43-status', el) || {}).value) || '').trim();
+  const noteRaw = String((($('#s43-rep-note', el) || {}).value) || '').trim();
+  if (!id) { showErr(errBox, '请先选择施工节点（本组未绑定旧账套时无节点可报）'); return; }
+  if (!pctRaw && !statusRaw && !noteRaw) { showErr(errBox, '至少填写 percent / 状态 / 现场说明 之一'); return; }
+  const body = {};
+  if (pctRaw) {
+    const n = Number(pctRaw);
+    if (!Number.isInteger(n) || n < 0 || n > 100) { showErr(errBox, 'percent 必须是 0–100 的整数'); return; }
+    body.percent = n;
+  }
+  if (statusRaw) body.status = statusRaw;
+  if (noteRaw) body.note = noteRaw;
+
+  S43.busy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/progress/' + encodeURIComponent(id), { method: 'PUT', body: body });
+    const ch = (r && r.changed) === true;
+    toast(ch ? '进度已更新' : '与现值一致，未产生变更');
+    S43.busy = false;
+    busyBtn(btn, false);
+    await loadS43(el, S43.code);
+    setOv(el, 's43-rep-note-row', ch
+      ? '已提交并回读：后端记录本次变更（changed:true）。'
+      : '提交内容与现值一致（changed:false），后端未写审计 —— 不是失败，是没有变化。');
+  } catch (e) {
+    S43.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, errLine('进度提交失败', e));
+  }
+}
+
+async function submitDailyS43(el) {
+  if (S43.dailyBusy) return;
+  const errBox = $('#s43-err', el);
+  const btn = $('#s43-daily', el);
+  const date = String((($('#s43-date', el) || {}).value) || '');
+  const text = String((($('#s43-text', el) || {}).value) || '').trim();
+  const fileInput = $('#s43-photo', el);
+  const file = fileInput && fileInput.files && fileInput.files[0];
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { showErr(errBox, '请选择合法日期（YYYY-MM-DD）'); return; }
+  if (!text && !file) { showErr(errBox, '日报正文与照片至少填一项，否则归档内容为空（后端 MISSING_FIELD）'); return; }
+  if (file && file.size > 6 * 1024 * 1024) { showErr(errBox, '单张照片超过 6MB（后端 FILE_TOO_LARGE）'); return; }
+
+  S43.dailyBusy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    const photoIds = [];
+    if (file) {
+      const base64 = await readFileBase64(file);
+      const up = await api('/api/files/upload', {
+        method: 'POST',
+        body: {
+          fileName: file.name, mime: file.type || 'image/jpeg', size: file.size, base64: base64,
+          projectId: S43.code, category: 'PHOTO', refType: 'daily',
+        },
+      });
+      const item = (up && up.item) || {};
+      if (item.id) photoIds.push(String(item.id));
+      S43.photos.push({ id: String(item.id || ''), name: String(file.name || '照片') });
+      if (fileInput) fileInput.value = '';
+    }
+    const r = await api('/api/archive/daily', {
+      method: 'POST',
+      body: { projectId: S43.code, date: date, texts: text ? [text] : [], photoFileIds: photoIds },
+    });
+    const arc = (r && r.archive) || {};
+    toast('日报已归档 ' + (arc.id || ''));
+    setOv(el, 's43-photo-note', '已归档：' + (arc.id || '—') + ' · 正文 ' + (Number(arc.textCount) || 0)
+      + ' 条 · 照片 ' + (Number(arc.photoCount) || 0) + ' 张。' + ((r && r.notice) || ''));
+    const t = $('#s43-text', el); if (t) t.value = '';
+    S43.dailyBusy = false;
+    busyBtn(btn, false);
+  } catch (e) {
+    S43.dailyBusy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, errLine('日报提交失败', e)
+      + (e && e.code === 'DAILY_ARCHIVE_EXISTS' ? '（同一项目同一天只能归档一次）' : ''));
+  }
+}
+
+// ============================================================
+// 屏 44 · 周进度看板 · 三色灯（GET /api/v2/progress/traffic-light）
+// ------------------------------------------------------------
+// 与屏 43 共用后端同一套灯色判定：本屏只展示后端下发的 worstLight / lights，不重算。
+// 必须带 projectId：缺了后端 400 SCOPE_REQUIRED —— 本屏永远从选择器取组 code，不省略。
+// overview 的可见范围对 PMA 为空（v1 项目未映射到 PMA 视角），故 KPI 以 traffic-light summary 为准。
+// ============================================================
+const S44 = {
+  seq: 0, bound: false, meta: null, role: '', me: '', groups: [], code: '',
+  mode: 'loading', items: [], summary: null, cards: [], nodes: [], ov: null, legacy: '',
+};
+
+function enterS44(el) {
+  if (!el) return;
+  if (!S44.bound) {
+    S44.bound = true;
+    const reload = $('#s44-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS44(el); });
+  }
+  loadS44(el);
+}
+
+function s44Visible(el, perm, main) {
+  const p = $('#s44-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s44-main', el);
+  if (m) m.hidden = !main;
+}
+
+async function loadS44(el, keepCode) {
+  const seq = ++S44.seq;
+  S44.mode = 'loading';
+  s44Visible(el, false, true);
+  fillOv(el, ['s44-g-name', 's44-g-tag', 's44-legacy', 's44-week', 's44-role',
+    's44-k-green', 's44-k-amber', 's44-k-red', 's44-k-grey', 's44-trade-head',
+    's44-card-head', 's44-node-head', 's44-ov-head', 's44-ov-projects', 's44-ov-percent',
+    's44-ov-note', 's44-hint'], '加载中…');
+  ['s44-trades', 's44-nodes'].forEach(function (k) {
+    const b = $('[data-ov-rows="' + k + '"]', el);
+    if (b) b.innerHTML = emptyRow('加载中…');
+  });
+  const cb = $('[data-ov-rows="s44-cards"]', el);
+  if (cb) cb.innerHTML = '<div class="ph-load">加载中…</div>';
+  showErr($('#s44-err', el), '');
+  const st0 = $('.status .st-right', el);
+  if (st0) st0.textContent = '加载中…';
+
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S44.seq) return;
+    S44.meta = meta;
+    S44.role = String(((meRes || {}).user || {}).role || '');
+    S44.me = String(((meRes || {}).user || {}).id || '');
+    S44.groups = groups;
+
+    if (!groups.length) {
+      S44.mode = 'nogroup';
+      s44Visible(el, false, false);
+      setOv(el, 's44-hint', '空态：当前账号没有可见项目组，无进度看板可看。');
+      const st1 = $('.status .st-right', el);
+      if (st1) st1.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S44.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S44.code = code;
+    fillGroupPickerShort($('#s44-group', el), groups, code, function (v) { loadS44(el, v); });
+
+    // traffic-light 必须带 projectId：缺了后端 400 SCOPE_REQUIRED（本屏不给缺省分支）
+    const tl = await api('/api/v2/progress/traffic-light', { query: { projectId: code } });
+    if (seq !== S44.seq) return;
+    S44.items = (tl && Array.isArray(tl.items)) ? tl.items : [];
+    S44.summary = (tl && tl.summary) || null;
+
+    const wc = await api('/api/v2/group/' + encodeURIComponent(code) + '/week-cards')
+      .catch(function (e) { return { cards: [], error: e }; });
+    const pr = await api('/api/progress', { query: { projectId: code } })
+      .catch(function (e) { return { items: [], error: e }; });
+    const ov = await api('/api/overview').catch(function (e) { return { error: e }; });
+    if (seq !== S44.seq) return;
+    S44.cards = (wc && Array.isArray(wc.cards)) ? wc.cards : [];
+    S44.legacy = (wc && wc.legacyProjectId) || '';
+    S44.nodes = (pr && Array.isArray(pr.items)) ? pr.items : [];
+    S44.ov = ov || null;
+
+    S44.mode = 'ok';
+    renderS44(el);
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '实时 · ' + code + ' · ' + S44.items.length + ' 个工种';
+  } catch (e) {
+    if (seq !== S44.seq) return;
+    if (e && e.status === 401) return;
+    if (e && (e.status === 403 || e.code === 'GROUP_SUSPENDED')) {
+      S44.mode = 'perm';
+      s44Visible(el, true, false);
+      setOv(el, 's44-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（HTTP ' + (e.status || '') + ' ' + (e.code || '') + '）'
+        + (e.code === 'GROUP_SUSPENDED' ? '。停组期间看板与屏 43 一并冻结。' : ''));
+      const st3 = $('.status .st-right', el);
+      if (st3) st3.textContent = '无权限 · ' + (e.code || S44.role || '');
+      return;
+    }
+    S44.mode = 'fail';
+    s44Visible(el, false, false);
+    setOv(el, 's44-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s44-err', el), errLine('加载失败', e)
+      + (e && e.code === 'SCOPE_REQUIRED' ? '（traffic-light 必须带 projectId）' : ''));
+    const st4 = $('.status .st-right', el);
+    if (st4) st4.textContent = '加载失败';
+  }
+}
+
+function renderS44(el) {
+  if (S44.mode !== 'ok') return;
+  s44Visible(el, false, true);
+
+  const g = S44.groups.filter(function (x) { return x.code === S44.code; })[0] || {};
+  setOv(el, 's44-g-name', g.name || S44.code || '未命名项目组');
+  const gt = $('[data-ov="s44-g-tag"]', el);
+  if (gt) gt.innerHTML = groupLifecycleTag(g) + ' ' + groupFrozenTag(g);
+  setOv(el, 's44-legacy', S44.legacy || '未绑定（结构上没有施工数据）');
+  setOv(el, 's44-week', S44.cards.length ? ('按本周窗口 · ' + S44.cards.length + ' 张卡') : '无进卡节点');
+  setOv(el, 's44-role', metaRoleLabel(S44.meta, S44.role) + ' · 看板归口：本组指定成员 + 平台管理员');
+
+  const s = S44.summary || { total: 0, green: 0, amber: 0, red: 0, grey: 0 };
+  setOv(el, 's44-k-green', String(Number(s.green) || 0));
+  setOv(el, 's44-k-amber', String(Number(s.amber) || 0));
+  setOv(el, 's44-k-red', String(Number(s.red) || 0));
+  setOv(el, 's44-k-grey', String(Number(s.grey) || 0));
+
+  setOv(el, 's44-trade-head', S44.items.length + ' 个工种 · 共 ' + (Number(s.total) || 0) + ' 个节点');
+  const tb = $('[data-ov-rows="s44-trades"]', el);
+  if (tb) {
+    tb.innerHTML = S44.items.length
+      ? S44.items.map(function (t) {
+        const lights = Array.isArray(t.lights) ? t.lights : [];
+        const dots = lights.map(function (l) {
+          const m = lightOf(l);
+          return '<span class="tl-dot ' + m.dot + '"></span>';
+        }).join('');
+        return '<div class="sk-row">'
+          + '<span class="rk"><b>' + esc(t.trade || '其他') + '</b>'
+          + '<em>' + esc((Number(t.nodes) || 0) + ' 个节点 · 平均 ' + (Number(t.avgPercent) || 0) + '%') + '</em></span>'
+          + '<span class="rv">' + lightTag(t.worstLight) + ' ' + dots + '</span></div>';
+      }).join('')
+      : '<div class="sk-row"><span class="rk">' + esc(S44.legacy ? '账套 ' + S44.legacy + ' 已绑定，但没有进度节点' : domLegacyHint('施工进度'))
+        + '</span><span class="rv"><span class="ph-load">traffic-light 返回 0 行</span></span></div>';
+  }
+
+  setOv(el, 's44-card-head', S44.cards.length + ' 张');
+  const cb = $('[data-ov-rows="s44-cards"]', el);
+  if (cb) {
+    if (!S44.legacy) {
+      cb.innerHTML = '<div class="ph-load">' + esc(domLegacyHint('施工进度')) + '</div>';
+    } else if (!S44.cards.length) {
+      cb.innerHTML = '<div class="ph-load">账套 ' + esc(S44.legacy) + ' 已绑定，但本周没有进卡节点</div>';
+    } else {
+      cb.innerHTML = S44.cards.map(function (c) {
+        const pct = Number(c.percent) || 0;
+        const sub = (c.trade || '其他') + ' · 计划结束 ' + fmtDate(c.planEnd) + ' · ' + pct + '% · ' + cardStatusLabel(c.status);
+        return lightRow(c.light, c.node || '未命名节点', sub, lightTag(c.light));
+      }).join('');
+    }
+  }
+
+  setOv(el, 's44-node-head', S44.nodes.length + ' 个');
+  const nb = $('[data-ov-rows="s44-nodes"]', el);
+  if (nb) {
+    nb.innerHTML = S44.nodes.length
+      ? S44.nodes.map(function (n) {
+        const bits = [n.planStart ? fmtDate(n.planStart) : '—', n.planEnd ? fmtDate(n.planEnd) : '—'].join(' → ');
+        return '<div class="sk-row"><span class="rk"><b>' + esc(n.node || '未命名节点') + '</b>'
+          + '<em>' + esc(bits + ' · ' + (n.statusLabel || n.status || '—')) + '</em></span>'
+          + '<span class="rv">' + (Number(n.percent) || 0) + '%</span></div>';
+      }).join('')
+      : '<div class="sk-row"><span class="rk">' + esc(S44.legacy ? '账套已绑定但无节点' : domLegacyHint('施工进度')) + '</span>'
+        + '<span class="rv">—</span></div>';
+  }
+
+  const ov = S44.ov || {};
+  const kpi = ov.kpi || {};
+  setOv(el, 's44-ov-head', ov.error ? '读取失败' : '已读取');
+  setOv(el, 's44-ov-projects', ov.error ? ('—（' + ((ov.error && ov.error.message) || errText(ov.error)) + '）')
+    : ((Number(kpi.projects) || 0) + ' 个 · 在施 ' + (Number(kpi.active) || 0)));
+  setOv(el, 's44-ov-percent', ov.error ? '—' : ((Number(kpi.progressPercent) || 0) + '%'));
+  setOv(el, 's44-ov-note', ov.error
+    ? 'overview 不可用，KPI 仍以 traffic-light summary 为准。'
+    : ((Number(kpi.projects) || 0) === 0
+      ? 'overview 对本角色可见范围为 0（v1 项目未映射到项目管理员视角），所以「0 个项目 / 0%」不是本组没进度 —— 本屏 KPI 一律取 traffic-light summary。'
+      : 'overview 为跨项目聚合口径，与本屏单组看板不同源，仅作对照。'));
+
+  setOv(el, 's44-hint', '本屏与屏 43 的灯色同源（后端 trafficLightOf）：同一节点在两屏颜色必然一致。'
+    + '灰灯 ' + (Number(s.grey) || 0) + ' 个是「已完成」，不计入红黄绿。');
+}
 
 // ---------- 轻提示 ----------
 let toastEl = null;

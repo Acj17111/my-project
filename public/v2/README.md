@@ -29,6 +29,8 @@
 | 屏 27 平台治理 · 审计与安全 | **已接真实数据** | `GET /api/admin/audit`（最新 100 条） |
 | 屏 28 工程预算窗口 · 总览 | **已接真实数据** | `GET /api/v2/budget/windows?projectId=`、`/api/v2/budget/tiers` |
 | 屏 29 三档预算方案与定档 | **已接真实数据（定档写入未上线）** | `GET /api/v2/budget/tiers` |
+| 屏 30 设计提资与 AI 初估 | **已接真实数据**（初估单价 980/1800/2450 ≠ 定档目标价 920/1720/2300，屏上并排列出；未定档 / 已确认窗口按钮置灰并说明前置；`changed:false` 提示「数值未变化」而非「已重新计算」） | `POST /api/v2/budget/window/{code}/estimate`、`GET /api/v2/budget/windows`、`GET /api/v2/budget/tiers`、`GET /api/archives?type=drawings`、`GET/POST /api/flow/plans`、`POST /api/files/upload` |
+| 屏 31 四方商议 · 方案迭代 | **已接真实数据**（迭代不改生效金额：生效行恒为档位×面积，迭代表只列每轮提议 + 与生效金额差额；每轮追加不去重；`unitPrice` 正数 / `note` ≥2 字前端先挡） | `POST /api/v2/budget/window/{code}/iterations`、`POST /api/flow/quotes/{id}/negotiate`、`GET /api/changes`、`GET /api/flow/quotes` |
 | 屏 33 报价清单拆分与查漏 | **已接真实数据**（真实库无 CONFIRMED 预算书 → 空态是常态；拆分 AI、发送 DESIGN） | `GET /api/v2/budget/books`、`POST /{id}/(split|unsplit)`、`POST /api/flow/quotes` |
 | 屏 34 材料预算窗口 · 协商 | **已接真实数据**（金额按 `amountSource` 分口径，`segments=null` 时不画四段） | `GET /api/v2/budget/windows`、`GET/POST /api/flow/quotes`、`POST /{id}/negotiate` |
 | 屏 35 材料合同 · AI 拟稿与签署 | **已接真实数据**（AI 资料员只读：建单/签署按 `archiveWriteRoles` 置灰；逐方 `signature` 到齐才生效） | `GET/POST /api/flow/contracts?type=material_contract`、`POST /api/v2/contracts/{id}/signature` |
@@ -38,11 +40,14 @@
 | 屏 39 劳务协议档案 · 只读 | **已接真实数据**（与屏 36 同一份实现，只换 `type`） | `GET /api/v2/contracts/{id}/readonly`、`GET /api/flow/contracts?type=labor_agreement` |
 | 屏 40 开工流程与开工报告 | **已接真实数据**（C2 门禁 409 原文透传；报告归 CONTRACTOR/ADMIN、图纸归 ADMIN/DESIGN） | `GET /api/flow/{projectId}`、`GET/POST /api/flow/plans?kind=START_REPORT`、`POST /api/flow/start`、`POST /api/archives` |
 | 屏 42 材料到场 · 拍照与签收 | **已接真实数据**（状态机只给「下一格」按钮，跳格 409 原文透传；`ACCEPTED` 只有业主/管理员可点，供应商看到「等待业主验收」；照片 `category=PHOTO` ≤6MB） | `GET /api/materials?projectId=`、`PUT /api/materials/{id}`、`POST /api/files/upload` |
+| 屏 41 未签约 · 停组与禁登 | **已接真实数据**（PMA 视角停组/恢复置灰 + 「停组由平台管理员执行」；两维度显示「施工中 · 已停组」；停组期间用一次真实读请求把 403 `GROUP_SUSPENDED` 摆出来） | `POST /api/v2/group/{code}/(suspend|resume)`（仅 ADMIN）、`GET /api/flow/contracts?type=labor_agreement`、`GET /api/groups/{code}` |
+| 屏 43 施工日报 · 三色灯卡片 | **已接真实数据**（四色灯 GREEN/AMBER/RED/**GREY=已完成**；进卡 = 本周相交 ∪ 逾期遗留，前端不二次过滤；`AHEAD`/`NOT_STARTED` 当前不产出、界面不虚构；日报 `POST /api/archive/daily` 同日重复 409 原文透传） | `GET /api/v2/group/{code}/week-cards`、`PUT /api/progress/{id}`、`POST /api/archive/daily`、`GET /api/progress?projectId=`、`POST /api/files/upload` |
+| 屏 44 周进度看板 · 三色灯 | **已接真实数据**（必须带 `projectId`，缺了 400 `SCOPE_REQUIRED`；与屏 43 共用后端 `trafficLightOf`，前端只展示 `worstLight`/`lights` 不重算；overview 对本角色可见范围 0 时如实说明，不当成「没进度」） | `GET /api/v2/progress/traffic-light?projectId=`、`GET /api/v2/group/{code}/week-cards`、`GET /api/overview`、`GET /api/progress?projectId=` |
 | 屏 45 监理现场与设计变更 | **已接真实数据**（驳回空意见前端先挡 + 后端 `DECISION_NOTE_REQUIRED`；已审批单据按钮消失、只留结论与意见；改单仅提出人本人且待审批） | `GET/POST /api/changes`、`PUT /api/changes/{id}`、`POST /api/v2/changes/{id}/flow`、`GET /api/progress?projectId=` |
 | 屏 46 角色权限矩阵 | **已接真实数据** | `GET /api/v2/meta/permission-matrix` |
 | 屏 47 文档签署与只读权限 | **已接真实数据**（签署记录读 `signatures[]`，**不读**顶层 `signerName`；水印/截屏/冻结标「未建模」） | `GET /api/flow/contracts?type=material_contract\|labor_agreement`、`GET /api/v2/contracts/{id}/readonly` |
 | 屏 48 三色灯进度组件 | **纯前端组件展示**（无接口，示例值已标注） | — |
-| 其余 12 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
+| 屏 20 / 22 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
 
 ## 访问方式
 
@@ -70,6 +75,29 @@ http://127.0.0.1:4174/v2/index.html        ← 必须是这个地址
 3. 数据到位前先渲染「加载中…」（用 `.ph-load`），失败渲染「加载失败 + 重试」；
 4. 需要登录的屏，把屏号加进 `AUTH_SCREENS`（未登录会被守卫打回 `#/s01`）；
 5. **金额一律走 `fmtMoney(value, moneyVisible)`**，后端已按权限裁剪，前端不要自己算、不要自己判断角色。
+
+
+## 屏 30/31/41/43/44 五条必须知道的口径（本批新增）
+
+1. **初估 ≠ 定档价**：`estimate` 用 `unitPriceInitial`（980 / 1800 / 2450），`GET /budget/windows` 与预算书用
+   `unitPriceTarget`（920 / 1720 / 2300）。屏 30 把两个单价与差额并排显示，避免把两个数混成一个。
+2. **初估不改窗口状态**：`estimate` / `iterations` 只写 `w.estimate` / `w.iterations`，`amountTotal` 永远来自
+   「档位 × 面积」。屏 31 因此把「当前生效金额」独立成行，迭代表只给「某轮提议 + 差额」。
+3. **迭代只在 POST 响应里下发**：`GET /budget/windows` 不含 `iterations`，刷新后无法回放历史轮次。
+   屏 31 在表格下方照实说明（会用「提交后按轮次列出」），**不补假数据**。
+4. **停组写 `groupStatus`、不动 `status`**：屏 41 显示「施工中 · 已停组」两个维度。`suspend`/`resume` 仅 ADMIN，
+   PMA 视角两个按钮置灰并写明「停组由平台管理员执行」；停组期间写操作 403 `GROUP_SUSPENDED`，
+   屏 41 用一次真实读请求（week-cards）把该错误码摆出来，解释「点了没反应」。
+5. **四色灯 GREY = 已完成**：不进红黄绿统计。进卡规则 = 本周相交 ∪ 逾期遗留（逾期越久越要看得见），
+   卡片数可能大于「本周计划」，前端不再按周过滤。`AHEAD` / `NOT_STARTED` 判据未定、后端不产出，界面不虚构。
+   屏 43 / 44 的灯色同源（后端 `trafficLightOf`），同一节点两屏必然一致。
+
+两条数据现实（演示时会遇到）：
+
+- 只有 PG-001 / PG-002 绑了 `legacyProjectId`，其余组 week-cards 返回空 `cards` → 空态文案用
+  **「本项目组未绑定旧工程账套」**，不写「暂无数据」。
+- PG-001 的 `eng_budget` 窗口在云端是 `CONFIRMED`：此时 estimate / iterations 都会 409 `WINDOW_LOCKED`，
+  屏 30/31 显示「已确认，需业主发起重议才能再议」——这是设计意图，不是故障。
 
 ---
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：40 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：45 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>40 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 18（施工计划）、屏 19（合约解锁）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 25（材料供应）、屏 26（现场施工）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 42（材料签收）、屏 45（设计变更）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>7 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>45 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 18（施工计划）、屏 19（合约解锁）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 25（材料供应）、屏 26（现场施工）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 30（设计提资）、屏 31（四方商议）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 41（停组禁登）、屏 42（材料签收）、屏 43（施工日报）、屏 44（周进度看板）、屏 45（设计变更）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>2 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -2141,35 +2141,89 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 预算域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">设计提资与 AI 初估</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">设计提资</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">施工图（12 张）</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">工程量清单初稿</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s30-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法发起初估</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s30-perm-text">—</span></div>
+        </div>
+
+        <div id="s30-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s30-g-name">加载中…</span><span class="rv" data-ov="s30-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s30-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">档位（业主在屏 29 定档）</span><span class="rv" data-ov="s30-tier">—</span></div>
+              <div class="sk-row"><span class="rk">计价面积</span><span class="rv" data-ov="s30-area">—</span></div>
+              <div class="sk-row"><span class="rk">窗口状态</span><span class="rv" data-ov="s30-win-state">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s30-role">—</span></div>
+            </div>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">AI 总价初估</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">初估版本</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">初估总价</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+          <div class="card amber" id="s30-gate" hidden>
+            <div class="card-head"><span class="h4">初估前置未满足</span><span class="tag amber">只读</span></div>
+            <div class="note"><span class="grow" data-ov="s30-gate-text">—</span></div>
           </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">设计提资</span><span class="rv" data-ov="s30-draw-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s30-drawings"></div>
+            <div class="sk-rows" data-ov-rows="s30-plans"></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">补充施工图（图片 / PDF，≤6MB）</span><input class="val" id="s30-draw-file" type="file" accept="image/*,.pdf" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s30-draw-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn ghost" id="s30-upload">上传施工图</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">AI 总价初估</span><span class="rv" data-ov="s30-est-head">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">初估单价 · unitPriceInitial</span><span class="rv" data-ov="s30-p-initial">—</span></div>
+              <div class="sk-row"><span class="rk">定档目标单价 · unitPriceTarget</span><span class="rv" data-ov="s30-p-target">—</span></div>
+              <div class="sk-row"><span class="rk">两者差额（元/㎡）</span><span class="rv" data-ov="s30-p-diff">—</span></div>
+            </div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">本次初估面积（㎡，留空则用窗口既有面积）</span><input class="val" id="s30-area-input" type="number" min="1" step="1" placeholder="128" /></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn" id="s30-estimate">按当前档位算初估</button>
+            </div>
+          </div>
+
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">基础</span><span class="v" data-ov="s30-seg-basic">—</span></div>
+            <div class="cell"><span class="k">主材</span><span class="v" data-ov="s30-seg-material">—</span></div>
+            <div class="cell"><span class="k">施工</span><span class="v" data-ov="s30-seg-labor">—</span></div>
+            <div class="cell"><span class="k">其他</span><span class="v" data-ov="s30-seg-other">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">初估结果</span><span class="rv" data-ov="s30-est-state">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">初估总价</span><span class="rv" data-ov="s30-est-total">—</span></div>
+              <div class="sk-row"><span class="rk">初估依据</span><span class="rv" data-ov="s30-est-basis">—</span></div>
+              <div class="sk-row"><span class="rk">生成时间 · 操作人</span><span class="rv" data-ov="s30-est-at">—</span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s30-est-note">—</span></div>
+          </div>
+
+          <div class="note"><span class="grow">口径：初估用初估单价（980 / 1800 / 2450），定档与预算书用目标单价（920 / 1720 / 2300）；<b>初估不是定档价</b>，也不改窗口 status / tierKey。</span></div>
         </div>
-        <div class="sk-kpi c4">
-          <div class="cell"><span class="k">基础</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">主材</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">施工</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">其他</span><span class="v"><span class="ph">待接入</span></span></div>
-        </div>
+
+        <div class="sk-err" id="s30-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s30-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">发布初估到窗口</button>
+          <button type="button" class="btn soft" id="s30-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -2189,39 +2243,78 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 预算域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">四方商议 · 方案迭代</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">目标 vs 初估</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">目标档位单价</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">当前初估单价</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">超支额</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s31-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法参与商议</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s31-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">AI 迭代建议</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">建议 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">建议 2</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">建议 3</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s31-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s31-g-name">加载中…</span><span class="rv" data-ov="s31-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s31-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">档位 · 计价面积</span><span class="rv" data-ov="s31-tier">—</span></div>
+              <div class="sk-row"><span class="rk">当前生效金额（档位 × 面积）</span><span class="rv" data-ov="s31-effective">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s31-role">—</span></div>
+            </div>
+            <div class="note"><span class="grow">生效金额恒由「档位 × 面积」决定；下表每一轮只是<b>协商留痕</b>，不会改写这一行。</span></div>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">四方意见</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">业主意见</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">设计意见</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">项管意见</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+          <div class="card amber" id="s31-gate" hidden>
+            <div class="card-head"><span class="h4">当前不可提交新方案</span><span class="tag amber">只读</span></div>
+            <div class="note"><span class="grow" data-ov="s31-gate-text">—</span></div>
           </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">提交本轮方案</span><span class="rv" data-ov="s31-round-head">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">提议单价（元/㎡，必填正数）</span><input class="val" id="s31-unit" type="number" min="1" step="1" placeholder="880" /></div>
+              <div class="field"><span class="lab">本轮改了什么（必填，≥2 字）</span><input class="val" id="s31-note" type="text" maxlength="120" placeholder="例：木作改用生态板，单价下调 40 元/㎡" /></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn" id="s31-submit">提交方案</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">迭代轮次对比</span><span class="rv" data-ov="s31-iter-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s31-iterations"></div>
+            <div class="note"><span class="grow" data-ov="s31-iter-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">报价清单议价回合</span><span class="rv" data-ov="s31-quote-head">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">选择报价单</span><select class="val" id="s31-quote"></select></div>
+              <div class="field"><span class="lab">本轮议价说明</span><input class="val" id="s31-quote-note" type="text" maxlength="120" placeholder="例：主材部分希望再让 3%" /></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn ghost" id="s31-negotiate">提交议价回合</button>
+            </div>
+            <div class="note"><span class="grow" data-ov="s31-quote-note-row">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">变更单影响</span><span class="rv" data-ov="s31-chg-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s31-changes"></div>
+          </div>
+
+          <div class="note"><span class="grow">每轮<b>追加不去重</b>：同一人连提两次就是两轮，那是真实商议过程。金额一律由后端算，前端不推算。</span></div>
         </div>
+
+        <div class="sk-err" id="s31-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s31-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">生成二稿预算书</button>
+          <button type="button" class="btn soft" id="s31-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -3108,32 +3201,72 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 组状态</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">未签约 · 停组与禁登</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">停组条件</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">未签署劳务协议人数</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">自动 STOP 时间</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s41-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法查看本组停组信息</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s41-perm-text">—</span></div>
+        </div>
+
+        <div id="s41-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s41-g-name">加载中…</span><span class="rv" data-ov="s41-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s41-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">生命周期状态 · status</span><span class="rv" data-ov="s41-life">—</span></div>
+              <div class="sk-row"><span class="rk">冻结状态 · groupStatus</span><span class="rv" data-ov="s41-freeze">—</span></div>
+              <div class="sk-row"><span class="rk">两维度合并读法</span><span class="rv" data-ov="s41-two-dim">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s41-role">—</span></div>
+            </div>
+            <div class="note"><span class="grow">停组写的是 <b>groupStatus</b>，不动 <b>status</b>：一个组可以「施工中 · 已停组」，恢复后回到原生命周期。</span></div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">未签劳务协议</span><span class="v" data-ov="s41-k-unsigned">—</span></div>
+            <div class="cell"><span class="k">已签劳务协议</span><span class="v" data-ov="s41-k-signed">—</span></div>
+            <div class="cell"><span class="k">本组施工人员</span><span class="v" data-ov="s41-k-con">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">未签约名单</span><span class="rv" data-ov="s41-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s41-unsigned"></div>
+            <div class="note"><span class="grow" data-ov="s41-list-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">停组 / 恢复</span><span class="rv" data-ov="s41-op-head">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">停组原因（≥2 字，会写进审计）</span><input class="val" id="s41-reason" type="text" maxlength="200" placeholder="例：3 名施工人员未签劳务协议" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s41-op-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn ghost" id="s41-resume">恢复项目组</button>
+              <button type="button" class="btn" id="s41-suspend">立即停组</button>
+            </div>
+          </div>
+
+          <div class="card amber">
+            <div class="card-head"><span class="h4">停组期间的写操作</span><span class="tag amber">403</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">错误码</span><span class="rv">GROUP_SUSPENDED（403）</span></div>
+              <div class="sk-row"><span class="rk">影响范围</span><span class="rv">本组全部写操作 + 进度看板读</span></div>
+              <div class="sk-row"><span class="rk">自检：读一次周卡</span><span class="rv" data-ov="s41-probe">—</span></div>
+            </div>
+            <div class="note"><span class="grow">不是按钮坏了：组被冻结后，后端在写端点首行就返回 403。恢复后自动放行，无需前端特判。</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">未签约人员</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">人员 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">人员 2</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">人员 3</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="banner amber"><span class="bico">提示</span><span class="grow"><b>停组期间禁止写日志与计量；补签后自动恢复</b></span></div>
+
+        <div class="sk-err" id="s41-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s41-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn ghost" data-stub="1">补签后恢复</button>
-          <button type="button" class="btn" data-stub="1">立即停组</button>
+          <button type="button" class="btn soft" id="s41-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -3238,32 +3371,82 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 施工域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">施工日报 · 三色灯卡片</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c3">
-          <div class="cell"><span class="k">上报人数</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">现场照片</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">今日工序</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s43-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法提交施工日报</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s43-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">周施工计划卡（AI 生成）</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">计划卡 1 · 超前</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">计划卡 2 · 合理</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">计划卡 3 · 滞后</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s43-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s43-g-name">加载中…</span><span class="rv" data-ov="s43-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s43-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">旧工程账套</span><span class="rv" data-ov="s43-legacy">—</span></div>
+              <div class="sk-row"><span class="rk">本周窗口</span><span class="rv" data-ov="s43-week">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s43-role">—</span></div>
+            </div>
           </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">本周卡</span><span class="v" data-ov="s43-k-total">—</span></div>
+            <div class="cell"><span class="k">红灯 · 逾期</span><span class="v" data-ov="s43-k-red">—</span></div>
+            <div class="cell"><span class="k">灰灯 · 已完成</span><span class="v" data-ov="s43-k-grey">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">周施工计划卡（三色灯）</span><span class="rv" data-ov="s43-card-head">—</span></div>
+            <div class="tl-list" data-ov-rows="s43-cards"></div>
+            <div class="note"><span class="grow" data-ov="s43-card-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">上报进度</span><span class="rv" data-ov="s43-rep-head">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">施工节点</span><select class="val" id="s43-node"></select></div>
+              <div class="field"><span class="lab">完成百分比（0–100 整数）</span><input class="val" id="s43-percent" type="number" min="0" max="100" step="1" placeholder="70" /></div>
+              <div class="field"><span class="lab">节点状态（留空则不改）</span><select class="val" id="s43-status">
+                <option value="">不改状态</option>
+                <option value="DOING">进行中</option>
+                <option value="DONE">已完成</option>
+              </select></div>
+              <div class="field"><span class="lab">现场说明（可选）</span><input class="val" id="s43-rep-note" type="text" maxlength="120" placeholder="例：主卫墙砖完成，明日贴地砖" /></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn ghost" id="s43-report">提交进度</button>
+            </div>
+            <div class="note"><span class="grow" data-ov="s43-rep-note-row">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">今日施工日报</span><span class="rv" data-ov="s43-daily-head">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">日期</span><input class="val" id="s43-date" type="date" /></div>
+              <div class="field area"><span class="lab">今日工序（至少填一条，否则归档为空）</span><textarea class="val" id="s43-text" rows="2" placeholder="例：水电点位复核 12 处，泥木进场"></textarea></div>
+              <div class="field"><span class="lab">现场照片（可选，≤6MB/张）</span><input class="val" id="s43-photo" type="file" accept="image/*" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s43-photo-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s43-daily">提交日报归档</button>
+            </div>
+          </div>
+
+          <div class="note"><span class="grow">进卡规则 = <b>本周相交 ∪ 逾期遗留</b>：逾期未完工的节点即使不在本周窗口也会出现，所以卡片数可能大于「本周计划」。前端不再按周过滤一遍。</span></div>
+          <div class="note"><span class="grow">四色灯：绿 = 正常推进 · 黄 = 临期预警（≤7 天且 &lt;80%）· 红 = 逾期未完工 · <b>灰 = 已完成，不参与红黄绿</b>（不是异常）。</span></div>
         </div>
-        <div class="sk-kpi c2">
-          <div class="cell"><span class="k">已完成卡片</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">三色灯判定</span><span class="v"><span class="ph">待接入</span></span></div>
-        </div>
+
+        <div class="sk-err" id="s43-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s43-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">提交今日日报</button>
+          <button type="button" class="btn soft" id="s43-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -3283,38 +3466,70 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 进度看板</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">周进度看板 · 三色灯</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c3">
-          <div class="cell"><span class="k">本周计划</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">已完成</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">完成率</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s44-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法查看进度看板</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s44-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">按工种三色灯</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">水电 · 灯色</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">瓦木 · 灯色</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">油漆 · 灯色</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s44-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s44-g-name">加载中…</span><span class="rv" data-ov="s44-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组（本屏必须带项目组上下文）</span><select class="val" id="s44-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">旧工程账套</span><span class="rv" data-ov="s44-legacy">—</span></div>
+              <div class="sk-row"><span class="rk">本周窗口</span><span class="rv" data-ov="s44-week">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s44-role">—</span></div>
+            </div>
           </div>
+
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">绿灯</span><span class="v" data-ov="s44-k-green">—</span></div>
+            <div class="cell"><span class="k">黄灯</span><span class="v" data-ov="s44-k-amber">—</span></div>
+            <div class="cell"><span class="k">红灯</span><span class="v" data-ov="s44-k-red">—</span></div>
+            <div class="cell"><span class="k">灰灯</span><span class="v" data-ov="s44-k-grey">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">按工种三色灯</span><span class="rv" data-ov="s44-trade-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s44-trades"></div>
+            <div class="note"><span class="grow">一行取<b>最差灯</b>（红 &gt; 黄 &gt; 绿 &gt; 灰）：一个节点彻底逾期，整个工种就红，不用平均值稀释。</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">本周计划卡明细</span><span class="rv" data-ov="s44-card-head">—</span></div>
+            <div class="tl-list" data-ov-rows="s44-cards"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">节点明细（原始进度）</span><span class="rv" data-ov="s44-node-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s44-nodes"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">平台对照（overview）</span><span class="rv" data-ov="s44-ov-head">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">可见项目数 · 在施</span><span class="rv" data-ov="s44-ov-projects">—</span></div>
+              <div class="sk-row"><span class="rk">overview 平均进度</span><span class="rv" data-ov="s44-ov-percent">—</span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s44-ov-note">—</span></div>
+          </div>
+
+          <div class="note"><span class="grow">灯色由后端唯一判定：本屏 traffic-light 与屏 43 的周卡<b>共用同一函数</b>，同一节点两屏灯色必然一致，前端不自己再算一遍。</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">周完成对比</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">本周 vs 上周</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">AI 进度建议</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">建议 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">建议 2</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+
+        <div class="sk-err" id="s44-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s44-hint">—</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s44-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
