@@ -57,16 +57,26 @@ const h = await api('GET', '/api/health');
 ck('健康检查 UP', h.status === 200 && h.data?.status === 'UP', brief(h));
 ck('v1 users 冻结 = 6', h.data?.users === 6, String(h.data?.users));
 ck('项目组恰好 30', h.data?.groups === 30, String(h.data?.groups));
-ck('账号池 total = 67', h.data?.accounts?.total === 67, String(h.data?.accounts?.total));
-ck('材料供应恰好 25', h.data?.accounts?.supplier === 25, String(h.data?.accounts?.supplier));
-ck('施工人员恰好 25', h.data?.accounts?.contractor === 25, String(h.data?.accounts?.contractor));
+// 【口径更新】账号池规模随 M1 角色扩展（6→9）变化，不是固定 67：
+//   OWNER 30 + DESIGN 10 + SUPERVISOR 10 + SUPPLIER 8 + CONTRACTOR 8
+//   + PROJECT_ADMIN 30 + AI_BUDGET 5 + AI_DOC 5 + ADMIN 1 = 107
+// 这里改为「按角色规格求和」自校验，而不是写死一个数：
+// 角色扩容时只要 seed 同步改，断言自动跟随；若两处不一致（漏改一边）会立刻红。
+const ROLE_SPEC_COUNTS = { owner: 30, design: 10, supervisor: 10, supplier: 8, contractor: 8, project_admin: 30, ai_budget: 5, ai_doc: 5, admin: 1 };
+const expectedPoolTotal = Object.values(ROLE_SPEC_COUNTS).reduce((a, b) => a + b, 0);
+ck(`账号池 total = ${expectedPoolTotal}（各角色求和，M1 扩展后口径）`,
+  h.data?.accounts?.total === expectedPoolTotal, String(h.data?.accounts?.total));
+ck('材料供应 = 8（不是旧口径 25）', h.data?.accounts?.supplier === 8, String(h.data?.accounts?.supplier));
+ck('施工人员 = 8（不是旧口径 25）', h.data?.accounts?.contractor === 8, String(h.data?.accounts?.contractor));
 ck('云端备份未虚构上云', h.data?.backupAdapter?.uploadedToCloud === false, brief(h));
 
 const cc = await api('GET', '/api/portal/company-code');
 const companyCode = cc.data?.companyCode;
 ck('首页入口① 公司 Code', cc.status === 200 && !!companyCode, brief(cc));
 const roles = await api('GET', '/api/portal/roles');
-ck('六个角色入口', roles.status === 200 && roles.data?.total === 6, brief(roles));
+// 公开角色入口随 M1 扩展为 9 个（ADMIN / PROJECT_ADMIN / OWNER / DESIGN / SUPERVISOR
+// / SUPPLIER / CONTRACTOR / AI_BUDGET / AI_DOC），不是旧口径的 6 个。
+ck('九个角色入口（M1 扩展后）', roles.status === 200 && roles.data?.total === 9, brief(roles));
 const ps = await api('GET', `/api/portal/projects/search?q=PG-001&companyCode=${encodeURIComponent(companyCode || '')}`);
 ck('首页入口② 项目搜索（脱敏摘要）',
   ps.status === 200 && Array.isArray(ps.data?.items) && !JSON.stringify(ps.data).includes('unitPrice'), brief(ps));
@@ -93,7 +103,8 @@ for (const [role, username, password] of creds) {
   if (r.data?.token) tokens[role] = r.data.token;
 }
 const accounts = await api('GET', '/api/admin/accounts', { token: tokens.ADMIN });
-ck('ADMIN 后台账号池 total = 67（自助注册不计入）', accounts.status === 200 && accounts.data?.total === 67, brief(accounts));
+ck(`ADMIN 后台账号池 total = ${expectedPoolTotal}（自助注册不计入）`,
+  accounts.status === 200 && accounts.data?.total === expectedPoolTotal, brief(accounts));
 
 // ---------- 3. 54 格权限矩阵（D-09 类型级 403） ----------
 console.log('\n[3] 9 类档案 × 6 角色 = 54 格权限矩阵');

@@ -27,41 +27,41 @@ console.log('[F02] serviceChats 落库补 projectId（封存计入 typeCounts/co
 {
   const { engine, dataDir } = makeEngine('wb_f02_');
   const tAdmin = login(engine, 'admin', 'Admin@12345');
-  const tOwner90 = login(engine, 'own090', 'Demo@12345');
+  const tOwner029 = login(engine, 'own029', 'Demo@12345');
 
   // ① 带 projectId 的工单：msg + bot 两行均落 projectId
-  const chat = req(engine, 'POST', '/api/service/chat', { projectId: 'PG-090', content: 'F02 验证工单' }, tOwner90);
+  const chat = req(engine, 'POST', '/api/service/chat', { projectId: 'PG-029', content: 'F02 验证工单' }, tOwner029);
   ck('POST /api/service/chat 200', chat.status === 200, JSON.stringify(chat.body).slice(0, 160));
-  const withPid = engine.d.serviceChats.filter((x) => x.projectId === 'PG-090');
+  const withPid = engine.d.serviceChats.filter((x) => x.projectId === 'PG-029');
   ck('落库行带 projectId（msg+bot 两行）', withPid.length === 2, JSON.stringify(withPid.map((x) => x.id)));
 
   // ② 不带 projectId 的工单：行为无主数据（不写 projectId 字段值）
-  const orphan = req(engine, 'POST', '/api/service/chat', { content: '无项目上下文工单' }, tOwner90);
+  const orphan = req(engine, 'POST', '/api/service/chat', { content: '无项目上下文工单' }, tOwner029);
   ck('无 projectId 工单仍可创建（无主数据）', orphan.status === 200, JSON.stringify(orphan.body).slice(0, 160));
   const orphanRows = engine.d.serviceChats.filter((x) => !x.projectId);
   ck('无主数据行落库存在', orphanRows.length >= 2, String(orphanRows.length));
 
   // ③ 封存预览：wouldClearCounts.serviceChats 计入
-  const g90 = engine.d.groups.find((g) => g.code === 'PG-090');
-  g90.completedAt = new Date(Date.now() - 130 * 24 * 3600 * 1000).toISOString();
+  const g29 = engine.d.groups.find((g) => g.code === 'PG-029');
+  g29.completedAt = new Date(Date.now() - 130 * 24 * 3600 * 1000).toISOString();
   engine.buildRuntimeIndex();
-  const counts = engine.wouldClearCounts('PG-090');
+  const counts = engine.wouldClearCounts('PG-029');
   ck('封存预览 wouldClearCounts.serviceChats = 2（计入）', counts.serviceChats === 2, JSON.stringify(counts.serviceChats));
 
   // ④ 正式封存：serviceChats 被清空、封存包 manifest 收录两行；无主数据行不清
-  const seal = req(engine, 'POST', '/api/archive/seal', { projectId: 'PG-090', confirm: 'SEAL' }, tAdmin);
+  const seal = req(engine, 'POST', '/api/archive/seal', { projectId: 'PG-029', confirm: 'SEAL' }, tAdmin);
   ck('封存 200', seal.status === 200, JSON.stringify(seal.body).slice(0, 200));
   const cleared = seal.body.data.cleared || seal.body.data.seal.clearedCounts || {};
   ck('封存事务 cleared.serviceChats = 2（清空）', cleared.serviceChats === 2, JSON.stringify(cleared));
-  ck('封存后 PG-090 的 serviceChats 行 = 0', engine.d.serviceChats.filter((x) => x.projectId === 'PG-090').length === 0);
+  ck('封存后 PG-029 的 serviceChats 行 = 0', engine.d.serviceChats.filter((x) => x.projectId === 'PG-029').length === 0);
   ck('无主数据行不被误清', engine.d.serviceChats.filter((x) => !x.projectId).length >= 2, String(engine.d.serviceChats.filter((x) => !x.projectId).length));
   const sealData = seal.body.data.seal || {};
-  const manifestPath = path.join(ROOT, 'archive', 'sealed', 'PG-090', sealData.id, 'manifest.json');
+  const manifestPath = path.join(ROOT, 'archive', 'sealed', 'PG-029', sealData.id, 'manifest.json');
   let manifestOk = false, manifestChatCount = -1;
   try {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     manifestChatCount = (manifest.collections && manifest.collections.serviceChats || []).length;
-    manifestOk = manifest.projectId === 'PG-090' && manifest.appendOnly === true;
+    manifestOk = manifest.projectId === 'PG-029' && manifest.appendOnly === true;
   } catch { /* leave defaults */ }
   ck('封存包 manifest 落盘且收录 serviceChats 两行', manifestOk && manifestChatCount === 2, `manifestChatCount=${manifestChatCount}`);
   ck('manifest.itemCount 计入 serviceChats', Number.isFinite(sealData.itemCount) && sealData.itemCount >= 2, String(sealData.itemCount));
@@ -73,18 +73,18 @@ console.log('[F02] serviceChats 落库补 projectId（封存计入 typeCounts/co
 console.log('[F03] /api/archive/daily 同项目同日第二次显式归档 → 409 DAILY_ARCHIVE_EXISTS');
 {
   const { engine, dataDir } = makeEngine('wb_f03_');
-  const tOwner89 = login(engine, 'own089', 'Demo@12345');
+  const tOwner030 = login(engine, 'own030', 'Demo@12345');
   const day = '2026-06-01';
-  const first = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-089', date: day, texts: [{ content: 'F03 首次显式归档' }] }, tOwner89, undefined, { 'idempotency-key': 'f03-1' });
+  const first = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-030', date: day, texts: [{ content: 'F03 首次显式归档' }] }, tOwner030, undefined, { 'idempotency-key': 'f03-1' });
   ck('第一次显式归档 200', first.status === 200, JSON.stringify(first.body).slice(0, 160));
   // 修复前：idx.dailyByProjectDate 未随写入重建 → 第二次落 200 合并；修复后：直扫集合命中 → 409
-  const second = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-089', date: day, texts: [{ content: 'F03 第二次（应 409）' }] }, tOwner89, undefined, { 'idempotency-key': 'f03-2' });
+  const second = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-030', date: day, texts: [{ content: 'F03 第二次（应 409）' }] }, tOwner030, undefined, { 'idempotency-key': 'f03-2' });
   ck('第二次显式归档 409 DAILY_ARCHIVE_EXISTS', second.status === 409 && second.body.errCode === 'DAILY_ARCHIVE_EXISTS', JSON.stringify({ status: second.status, errCode: second.body.errCode }));
-  const third = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-089', date: day, texts: [{ content: 'F03 第三次（应仍 409）' }] }, tOwner89, undefined, { 'idempotency-key': 'f03-3' });
+  const third = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-030', date: day, texts: [{ content: 'F03 第三次（应仍 409）' }] }, tOwner030, undefined, { 'idempotency-key': 'f03-3' });
   ck('第三次仍稳定 409', third.status === 409 && third.body.errCode === 'DAILY_ARCHIVE_EXISTS', JSON.stringify({ status: third.status, errCode: third.body.errCode }));
-  ck('硬不变量：同项目同日仅 1 条归档记录', engine.d.dailyArchives.filter((x) => x.projectId === 'PG-089' && x.date === day).length === 1);
+  ck('硬不变量：同项目同日仅 1 条归档记录', engine.d.dailyArchives.filter((x) => x.projectId === 'PG-030' && x.date === day).length === 1);
   // 运行时索引滞后场景：写路径自动收口（如再次 200 的日期）不误伤 —— 另一日期首次仍 200
-  const other = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-089', date: '2026-06-02', texts: [{ content: 'F03 另一日期' }] }, tOwner89, undefined, { 'idempotency-key': 'f03-4' });
+  const other = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-030', date: '2026-06-02', texts: [{ content: 'F03 另一日期' }] }, tOwner030, undefined, { 'idempotency-key': 'f03-4' });
   ck('另一日期首次归档仍 200（直扫不误伤）', other.status === 200, JSON.stringify(other.body).slice(0, 160));
 
   fs.rmSync(dataDir, { recursive: true, force: true });
