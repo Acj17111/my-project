@@ -380,6 +380,113 @@ function liftV2Counters(d) {
   return changed;
 }
 
+// ---------------------------------------------------------------------------
+// 屏 41 / 43 / 44：施工进度三色灯 —— 全平台**唯一**的灯色判定实现
+//
+// 【为什么集中在这里，而不是两个端点各写一遍】
+// 屏 43 的周施工计划卡（GET /api/v2/group/{code}/week-cards）与屏 44 的按工种灯
+// （GET /api/v2/progress/traffic-light）是同一套规则的两种粒度：单节点 vs 工种聚合。
+// 若各写一份，「同一条 progress 在两张屏上颜色不同」这类 bug 会静默存在很久——
+// 本项目已在「同一口径两处实现」上吃过三次亏（见 budget_window.js 顶部注释）。
+// 因此判定函数只此一份，两个端点都必须调它（trafficLightOf / worstLightOf）。
+// ---------------------------------------------------------------------------
+
+/** 'YYYY-MM-DD'（按 UTC 取，不随容器时区漂移）；非法/缺失返回 '' */
+function dateOnly(value) {
+  const s = String(value || '');
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+}
+
+/** 日期字符串 ± 天数（纯 UTC 计算，输出 'YYYY-MM-DD'） */
+function addDays(dateStr, days) {
+  const t = Date.parse(`${dateStr}T00:00:00Z`);
+  if (!Number.isFinite(t)) return dateStr;
+  return new Date(t + days * 86400000).toISOString().slice(0, 10);
+}
+
+/** 该日期所在周的周一（ISO 周口径：周一为一周之首，家装工地的排产口径） */
+function mondayOf(dateStr) {
+  const t = Date.parse(`${dateStr}T00:00:00Z`);
+  if (!Number.isFinite(t)) return dateStr;
+  const dow = new Date(t).getUTCDay();          // 0=周日 … 6=周六
+  return addDays(dateStr, -((dow + 6) % 7));
+}
+
+/** to − from 的天数（同为 'YYYY-MM-DD'；任一非法返回 null） */
+function daysBetween(from, to) {
+  const a = Date.parse(`${from}T00:00:00Z`);
+  const b = Date.parse(`${to}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.round((b - a) / 86400000);
+}
+
+/**
+ * 工种推断：从 progress.node 的中文节点名反推工种（屏 43 卡片 / 屏 44 聚合的键）。
+ *
+ * 【这是字段缺失下的权宜，不是业务真源】progress 集合没有 trade 字段，
+ * 只能按节点名关键词匹配。映射规则取自屏 44 骨架文案列出的三行「水电 / 瓦木 / 油漆」，
+ * 其余节点一律归「其他」。**待业务确认**：正解是 progress 增加受控 trade 枚举，
+ * 那时只改本函数（端点与会话契约都不用动）。
+ */
+function tradeOfNode(node) {
+  const s = String(node || '');
+  if (s.includes('水电')) return '水电';
+  if (s.includes('泥木') || s.includes('瓷砖')) return '瓦木';
+  if (s.includes('油漆')) return '油漆';
+  return '其他';
+}
+
+/** 工种展示顺序（屏 44 表格自上而下；未知工种排在最后，不因 Map 插入序而在屏上乱跳） */
+const TRADE_ORDER = ['水电', '瓦木', '油漆', '其他'];
+
+/** 灯的「差→好」序（worstLightOf 用；数值越大越差） */
+const TRAFFIC_LIGHT_RANK = { RED: 3, AMBER: 2, GREEN: 1, GREY: 0 };
+
+/**
+ * 单条进度 → { status, light }。
+ *
+ * 【假设·待业务确认】**三条阈值与判定顺序都是工程侧补的假设**，来源只有屏 43/44 骨架
+ * 文案里的「无 percent→颜色规则」「无 80 / 100 阈值判定」与屏 44 的「80 / 100 阈值」：
+ *   ① percent >= 100                        → DONE     / GREY  已完成不参与红黄绿
+ *   ② today > planEnd 且 percent < 100      → BEHIND   / RED   逾期未完工
+ *   ③ planEnd − today <= 7 天 且 percent<80 → ON_TRACK / AMBER 临期预警
+ *   ④ 其余                                  → ON_TRACK / GREEN
+ * 顺序有意义：①必须先判（已完工的节点不该因为「计划结束日已过」被判红灯）；
+ * ②必须先于③（逾期优先于临期）。改口径只改本函数 + TRAFFIC_LIGHT_RANK。
+ *
+ * 【两点如实说明】
+ *   · status 枚举里还有 AHEAD / NOT_STARTED，但上述四条分支**不会产出**它们
+ *     （percent=0 的未来节点落在 ④ 绿灯）。保留枚举是为了将来接入「实际 vs 计划」
+ *     进度差时不必改前端契约，此处不自行发明第五、第六条规则。
+ *   · planEnd 缺失/非法时无法判逾期与临期，按 ④ 处理（不拿「没有计划日期」当逾期）。
+ *
+ * @param {{percent:number, planEnd:string}} item progress 行
+ * @param {string} today 'YYYY-MM-DD'
+ */
+function trafficLightOf(item, today) {
+  const percent = Number(item && item.percent) || 0;
+  if (percent >= 100) return { status: 'DONE', light: 'GREY' };
+  const end = dateOnly(item && item.planEnd);
+  if (end && today > end) return { status: 'BEHIND', light: 'RED' };
+  if (end) {
+    const left = daysBetween(today, end);
+    if (left !== null && left >= 0 && left <= 7 && percent < 80) {
+      return { status: 'ON_TRACK', light: 'AMBER' };
+    }
+  }
+  return { status: 'ON_TRACK', light: 'GREEN' };
+}
+
+/** 取最差的一盏灯（RED > AMBER > GREEN > GREY）；空数组返回 GREY（无节点=不告警） */
+function worstLightOf(lights) {
+  let worst = 'GREY';
+  for (const l of (Array.isArray(lights) ? lights : [])) {
+    if ((TRAFFIC_LIGHT_RANK[l] || 0) > (TRAFFIC_LIGHT_RANK[worst] || 0)) worst = l;
+  }
+  return worst;
+}
+
 export class OpsEngine {  /**
    * @param {object} [opts]
    * @param {string} [opts.dataDir]          文件持久化目录（未注入 store 时生效）
@@ -486,6 +593,42 @@ export class OpsEngine {  /**
   resolveProjectId(idOrCode) {
     const g = this.idx.groupsByCode.get(String(idOrCode)) || this.idx.groupsById.get(String(idOrCode));
     return g ? String(g.code) : null;
+  }
+
+  /** 组的旧项目 id（prj-0xx）；未绑定旧项目返回 null（种子组可能没有，见 seed 的 legacyProjectIdFor） */
+  legacyProjectIdOf(groupCode) {
+    const g = this.idx.groupsByCode.get(String(groupCode));
+    return g && g.legacyProjectId ? String(g.legacyProjectId) : null;
+  }
+
+  /**
+   * 某组的施工进度行（progress 集合）。
+   *
+   * 【必踩的坑，写在这里以免第 N 次踩】progress.projectId 存的是**旧项目 id**
+   * （prj-001），不是组 code（PG-001）。两套 id 靠 groups[].legacyProjectId 映射。
+   * 屏 23/24 曾各自 `progress.filter(p => p.projectId === groupCode)` 直接用组 code 查，
+   * 结果恒为空数组——不报错、不告警，只是灯全灰、看板全空。
+   * 所以**全平台只留这一个读取口**，任何按组查进度的代码都必须经它，禁止自己 filter。
+   *
+   * 组未绑定旧项目 → 返回 []（不是报错：种子 PG-003 以后就没有 legacyProjectId）。
+   */
+  progressRowsOf(groupCode) {
+    const legacy = this.legacyProjectIdOf(groupCode);
+    if (!legacy) return [];
+    return (Array.isArray(this.d.progress) ? this.d.progress : [])
+      .filter((p) => p && String(p.projectId) === legacy);
+  }
+
+  /**
+   * 本周窗口（周施工计划卡 / 屏 43·44 用）。
+   * 周一为一周之首（工地排产口径），weeks 为跨度周数（1..12，防「查三年」把服务拖死）。
+   * 日期全部按 UTC 的 'YYYY-MM-DD' 计算：容器时区不同不会让同一份数据算出不同的周界。
+   */
+  weekWindowOf(nowIso, weeks) {
+    const today = dateOnly(nowIso) || dateOnly(new Date().toISOString());
+    const span = Math.min(12, Math.max(1, Math.trunc(Number(weeks)) || 1));
+    const weekStart = mondayOf(today);
+    return { today, weekStart, weekEnd: addDays(weekStart, span * 7 - 1), weeks: span };
   }
 
   // 归一化本组指定成员（兼容 groupMembers.designatedMembers 对象 与 designatedMembers 扁平数组）
@@ -715,6 +858,29 @@ export class OpsEngine {  /**
     }
     return view;
   }
+  /**
+   * 停组视图（屏 41 的返回体）。
+   *
+   * 在 groupLifecycleView 之上补出冻结字段：前端要显示「当前是停组 / 谁在何时因何停的」，
+   * 而 groupLifecycleView 是组建流程的视图（创建/激活/提交三个端点共用），
+   * 不该为了屏 41 往里塞停组字段——那样会让另外三个端点的返回体也带上无关字段。
+   *
+   * `status`（生命周期）与 `groupStatus`（冻结态）**一起给**：
+   * 停组不改 status，屏 41 要同时说清「项目本身在施工中」和「它被临时冻结了」。
+   */
+  groupSuspendView(g) {
+    return {
+      ...this.groupLifecycleView(g, { detail: true }),
+      groupStatus: g.groupStatus || g.status,
+      suspended: SuspendGuard.isGroupSuspended(this.d, g.code),
+      suspendedAt: g.suspendedAt || null,
+      suspendedBy: g.suspendedBy || null,
+      suspendedReason: g.suspendedReason || '',
+      resumedAt: g.resumedAt || null,
+      resumedBy: g.resumedBy || null,
+    };
+  }
+
   /**
    * 组席位与成员（屏 10「席位 / 到岗」）。
    *
@@ -1800,6 +1966,227 @@ export class OpsEngine {  /**
         return ctx.fail(403, 'PERMISSION_DENIED', '仅本项目组成员可查看席位与成员');
       }
       return ok(this.groupSeatsView(groupCode));
+    }
+
+    // =========================================================================
+    // 屏 41 / 43 / 44：停组（横向冻结）与施工进度三色灯
+    //
+    //   GET  /api/v2/group/{code}/week-cards   周施工计划卡（屏 43 / 44 共用）—— 纯读聚合，不写库
+    //   GET  /api/v2/progress/traffic-light    按工种三色灯（屏 44，比卡片粗一级）—— 纯读聚合
+    //   POST /api/v2/group/{code}/suspend      停组（屏 41）—— 仅 ADMIN
+    //   POST /api/v2/group/{code}/resume       恢复（屏 41）—— 仅 ADMIN
+    //
+    // 【灯色规则只此一份】见文件顶部 trafficLightOf / worstLightOf，两个读端点共用。
+    // =========================================================================
+
+    // GET /api/v2/group/{code}/week-cards —— 本周施工计划卡（屏 43 施工日报 / 屏 44 周看板）
+    //
+    // 【这是纯读聚合：不写库、不写审计】读接口写审计会把「谁看了看看板」灌进审计流，
+    // 500 条上限的审计环很快被浏览行为挤掉，真正的写事件（停组、签约、封存）反而查不到。
+    let weekCards = m(/^\/api\/v2\/group\/([A-Za-z0-9_-]+)\/week-cards$/);
+    if (method === 'GET' && weekCards) {
+      const groupCode = this.resolveProjectId(weekCards[1]);
+      if (!groupCode) return fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+      // 停组期间看板一并冻结：与 GET /groups/{code}/members 同口径（组冻结 → 业务数据不下发）
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能查看施工进度');
+      }
+      // 本组指定成员 + ADMIN（needDesignatedMember 内部即 isDesignated；adminExempt 只放 ADMIN）
+      const a = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true });
+      if (a) return a;
+
+      const legacyProjectId = this.legacyProjectIdOf(groupCode);
+      const win = this.weekWindowOf(this.now(), query.weeks);
+      // 组未绑定旧项目（种子 PG-003 起）→ 返回空 cards，**不报错**：
+      // 「这个组还没有施工进度」是正常业务态，不是 404/500。
+      const rows = legacyProjectId ? this.progressRowsOf(groupCode) : [];
+
+      // 进卡规则 = ① ∪ ②：
+      //   ① 计划区间与 [weekStart, weekEnd] 相交 —— 本周要干的活
+      //   ② 未完成且 planEnd 早于本周 —— 逾期遗留节点继续留在看板上
+      // 【为什么必须有 ②】红灯规则是「今天 > planEnd 且 percent < 100」。若只保留 ①，
+      // 逾期节点一进入下一周就从看板消失：逾期越久越看不见，红灯只能在「计划结束日恰好
+      // 落在本周中间」的那几天亮一下 —— 等于把最该被看见的问题藏起来。
+      const inWindow = (row) => {
+        const s = dateOnly(row.planStart);
+        const e = dateOnly(row.planEnd);
+        const percent = Number(row.percent) || 0;
+        if (!s && !e) return true;                       // 起止都缺失：无法证明不在本周，保留
+        if (!e) return s <= win.weekEnd;                 // 只有开始：还没开始过就还没到
+        if (percent < 100 && e < win.weekStart) return true;  // ② 逾期未完工
+        if (!s) return e >= win.weekStart;
+        return s <= win.weekEnd && e >= win.weekStart;   // ① 本周相交
+      };
+
+      // done = status 为 DONE 的卡片数（屏 43 的「已完成卡片」KPI）；
+      // 当前规则下 DONE 恒为 GREY，故 done 与 grey 数值相同——但语义不同：
+      // 将来若出现「已取消」之类的灰灯，两者就会分开，届时不改契约也不会算错。
+      const summary = { total: 0, done: 0, green: 0, amber: 0, red: 0, grey: 0 };
+      // 展示序：planEnd 升序（最紧急的排最前），无 planEnd 的排末尾。
+      // 这只是渲染顺序，不影响任何判定——灯色在入卡时已算好，不随排序变化。
+      const cards = rows.filter(inWindow).map((row) => {
+        const tl = trafficLightOf(row, win.today);
+        const percent = Number(row.percent) || 0;
+        summary.total += 1;
+        if (tl.status === 'DONE') summary.done += 1;
+        if (tl.light === 'GREEN') summary.green += 1;
+        else if (tl.light === 'AMBER') summary.amber += 1;
+        else if (tl.light === 'RED') summary.red += 1;
+        else summary.grey += 1;
+        return {
+          id: row.id,
+          node: String(row.node || ''),
+          trade: tradeOfNode(row.node),
+          percent,
+          planEnd: row.planEnd || null,
+          status: tl.status,
+          light: tl.light,
+          note: maskSensitive(String(row.note || '')),
+        };
+      }).sort((x, y) => String(x.planEnd || '9999-99-99').localeCompare(String(y.planEnd || '9999-99-99')));
+
+      return ok({
+        groupCode, legacyProjectId,
+        weekStart: win.weekStart, weekEnd: win.weekEnd, weeks: win.weeks,
+        cards, summary,
+      });
+    }
+
+    // GET /api/v2/progress/traffic-light —— 按工种聚合的三色灯（屏 44）
+    //
+    // 比 week-cards 粗一级：同一工种的多条 progress 收成一行，屏 44 的「水电 / 瓦木 / 油漆」
+    // 三行表格就是它。判定仍走 trafficLightOf（与卡片同源），只是多了 avg 与「取最差」。
+    if (method === 'GET' && p === '/api/v2/progress/traffic-light') {
+      const raw = query.projectId == null ? '' : String(query.projectId).trim();
+      // 必须带 projectId（= groupCode）：没有组上下文就无从判「你能看哪一组」，
+      // 也绝不能退化成「把全平台进度都给你」。
+      if (!raw) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 项目组上下文（= groupCode）');
+      const groupCode = this.resolveProjectId(raw);
+      if (!groupCode) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能查看施工进度');
+      }
+      const a = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true });
+      if (a) return a;
+
+      const today = dateOnly(this.now()) || dateOnly(new Date().toISOString());
+      const rows = this.progressRowsOf(groupCode);
+      const byTrade = new Map();
+      const summary = { total: rows.length, green: 0, amber: 0, red: 0, grey: 0 };
+      for (const row of rows) {
+        const trade = tradeOfNode(row.node);
+        const tl = trafficLightOf(row, today);
+        if (!byTrade.has(trade)) byTrade.set(trade, { trade, nodes: 0, sumPercent: 0, lights: [] });
+        const bucket = byTrade.get(trade);
+        bucket.nodes += 1;
+        bucket.sumPercent += Number(row.percent) || 0;
+        bucket.lights.push(tl.light);
+        if (tl.light === 'GREEN') summary.green += 1;
+        else if (tl.light === 'AMBER') summary.amber += 1;
+        else if (tl.light === 'RED') summary.red += 1;
+        else summary.grey += 1;
+      }
+      const rank = (t) => { const i = TRADE_ORDER.indexOf(t); return i < 0 ? TRADE_ORDER.length : i; };
+      const items = [...byTrade.values()]
+        .sort((x, y) => rank(x.trade) - rank(y.trade))
+        .map((b) => ({
+          trade: b.trade,
+          nodes: b.nodes,
+          // 均值为整数（屏 44 展示「完成率 %」，小数位没有业务含义）
+          avgPercent: b.nodes ? Math.round(b.sumPercent / b.nodes) : 0,
+          // 最差灯：RED > AMBER > GREEN > GREY。一行里只要有一个节点逾期，整个工种就是红灯——
+          // 取平均会把「2 个节点里 1 个彻底逾期」稀释成黄色，正是要避免的误报平安。
+          worstLight: worstLightOf(b.lights),
+          lights: b.lights,
+        }));
+      return ok({ groupCode, items, summary });
+    }
+
+    // POST /api/v2/group/{code}/suspend —— 停组（屏 41）· 仅 ADMIN
+    //
+    // 【关键设计：写 groupStatus，不动 status】
+    // PROJECT_TRANSITIONS 里没有 SUSPENDED 的进/出边（DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED），
+    // 停组是「横向冻结」而不是生命周期的一步。若写 status='SUSPENDED'：
+    //   · 组的生命周期状态丢失 —— 一个 ACTIVE 组恢复时不知道该回 ACTIVE 还是 DRAFT；
+    //   · 恢复只能在端点里硬编码「回 ACTIVE」，WARRANTY 组一停一恢复就被改成 ACTIVE。
+    // 而 SuspendGuard 本来就读 `g.groupStatus || g.status`（优先 groupStatus），
+    // 这条既有路径让「停组」与「生命周期」两个事实各存一列、互不覆盖。
+    let grpSuspend = m(/^\/api\/v2\/group\/([A-Za-z0-9_-]+)\/suspend$/);
+    if (method === 'POST' && grpSuspend) {
+      const groupCode = this.resolveProjectId(grpSuspend[1]);
+      if (!groupCode) return fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+      // 上下文校验（不传 needDesignatedMember：停组是平台动作，不要求操作者是本组成员）。
+      // allowSealed: true —— 已封存组的停/恢复只写 groups 行的冻结字段，不碰封存包内容；
+      // 不放开会先撞 410 SEALED，把真正的语义（已 CLOSED → 409 GROUP_TERMINAL）盖掉。
+      const gate2 = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true, allowSealed: true });
+      if (gate2) return gate2;
+      // 仅 ADMIN：屏 41 的角色是项目管理员（PMA），前端会把按钮置灰并说明，
+      // 但服务端必须自己拦 —— 前端置灰只是体验层（架构 §安全边界）。
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'PERMISSION_DENIED', '仅平台管理员可停组');
+
+      const g = this.idx.groupsByCode.get(groupCode);
+      // 终态保护先于幂等判定：CLOSED 组的「已停」与否都无所谓，它是归档终态，不该被再冻结一次。
+      if (String(g.status || '') === 'CLOSED') {
+        return fail(409, 'GROUP_TERMINAL', '项目组已归档（CLOSED），不能再停组');
+      }
+      // 幂等：已停组再停 → 409（不重复写、不刷新 suspendedAt，否则「停了多久」会被反复重置）
+      if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return fail(409, 'ALREADY_SUSPENDED', '项目组已处于停组状态');
+      }
+      const reason = body && body.reason != null ? String(body.reason).trim() : '';
+      if (!reason) return fail(400, 'REASON_REQUIRED', '停组必须填写原因（reason）');
+      if (reason.length < 2) return fail(400, 'REASON_TOO_SHORT', '停组原因至少 2 个字');
+      // 200 字上限：reason 会进审计 detail 与组行，防止一条请求把库和审计撑坏
+      const reasonCut = reason.slice(0, 200);
+
+      const at = this.now();
+      g.groupStatus = 'SUSPENDED';
+      g.suspendedAt = at;
+      g.suspendedBy = ctx.p.userId;
+      g.suspendedReason = reasonCut;
+      // g.status / g.statusLabel 一律不动（见上方注释）：恢复时才回得去原本的生命周期
+      g.updatedAt = at;
+
+      this.audit('GROUP_SUSPENDED', ctx.p, groupCode, JSON.stringify({
+        groupCode, reason: reasonCut, byAdmin: true, lifecycleStatus: String(g.status || ''),
+      }));
+      this.flush();
+      return ok({ group: this.groupSuspendView(g), suspended: true });
+    }
+
+    // POST /api/v2/group/{code}/resume —— 恢复（屏 41）· 仅 ADMIN
+    //
+    // 恢复 = 删掉 groupStatus（回到「无冻结态」），因此 SuspendGuard 自动回落到 status。
+    // 不写 groupStatus='ACTIVE'：把冻结态写成 ACTIVE 会让「这个组从来没被停过」
+    // 与「停过又恢复了」在数据上完全同形，且 ACTIVE 是生命周期值、不是冻结态值。
+    let grpResume = m(/^\/api\/v2\/group\/([A-Za-z0-9_-]+)\/resume$/);
+    if (method === 'POST' && grpResume) {
+      const groupCode = this.resolveProjectId(grpResume[1]);
+      if (!groupCode) return fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
+      const gate3 = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true, allowSealed: true });
+      if (gate3) return gate3;
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'PERMISSION_DENIED', '仅平台管理员可恢复项目组');
+
+      const g = this.idx.groupsByCode.get(groupCode);
+      if (!SuspendGuard.isGroupSuspended(this.d, groupCode)) {
+        return fail(409, 'NOT_SUSPENDED', '项目组当前不在停组状态');
+      }
+      const at = this.now();
+      // delete 而不是置空串：SuspendGuard 用 `g.groupStatus || g.status` 取值，
+      // 空串会 falsy 回落到 status（结果也对），但留着空串会让「是否有冻结记录」变得不可判。
+      delete g.groupStatus;
+      g.resumedAt = at;
+      g.resumedBy = ctx.p.userId;
+      // 保留 suspendedAt/suspendedBy/suspendedReason 作为历史痕迹（屏 41 事后追溯用），
+      // 也保留 status 原值：它从头到尾没被动过。
+      g.updatedAt = at;
+
+      this.audit('GROUP_RESUMED', ctx.p, groupCode, JSON.stringify({
+        groupCode, byAdmin: true, lifecycleStatus: String(g.status || ''),
+        suspendedAt: g.suspendedAt || null, suspendedReason: g.suspendedReason || '',
+      }));
+      this.flush();
+      return ok({ group: this.groupSuspendView(g), suspended: false });
     }
 
     // ===== B. 项目组与人员搜索（EP-13~17） =====
