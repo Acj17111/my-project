@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：45 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：46 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>45 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 18（施工计划）、屏 19（合约解锁）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 25（材料供应）、屏 26（现场施工）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 30（设计提资）、屏 31（四方商议）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 41（停组禁登）、屏 42（材料签收）、屏 43（施工日报）、屏 44（周进度看板）、屏 45（设计变更）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>2 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>46 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 18（施工计划）、屏 19（合约解锁）、屏 20（竣工验收）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 25（材料供应）、屏 26（现场施工）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 30（设计提资）、屏 31（四方商议）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 41（停组禁登）、屏 42（材料签收）、屏 43（施工日报）、屏 44（周进度看板）、屏 45（设计变更）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>1 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -1524,45 +1524,101 @@
 
 <!-- ============================================================
      屏 20 · 竣工验收 · 质保起算 · 角色：业主 / 监理
-     TODO: 接 POST /api/v2/acceptance/sign、GET /api/archives?type=acceptance、GET /api/warranty、POST /api/admin/groups/{code}/transition
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 20
-     缺口：硬冲突：acceptance 现仅 ADMIN 可读写，与「业主 / 监理签认」矛盾；无四方签认子状态；无质保自动起算联动
+     接口：GET /api/warranty?projectId=      （维保清单：daysLeft 重算的展示态 + summary）
+           POST /api/v2/acceptance/sign      （验收签署 → 组 COMPLETED → 质保自动起算）
+           POST /api/files/upload            （验收单附件，可选）
+     【五条后端已定口径，前端照做，不许"优化"】
+      ① status / statusLabel 是后端按 daysLeft **重算的展示态**，不是存量字段。
+         存量 warranty.status 恒为「维保中」——读库字段或按分项名猜，永远不会出现过期项。
+         <0 → EXPIRED（红）· 0–90 → EXPIRING（琥珀）· >90 → ACTIVE（绿）。
+      ② 「已签署」与「非施工中」是两个不同的 409，文案必须分开：
+         ACCEPTANCE_ALREADY_SIGNED / NOT_IN_CONSTRUCTION。
+      ③ 签署成功后组状态变 COMPLETED，本屏必须回读 /api/groups 同步刷新组状态。
+      ④ **绝不调用 GET /api/archives?type=acceptance**：ARCHIVE_MATRIX.acceptance 仅 ADMIN 可读
+         （冻结裁决 D-03/Q-05），业主/监理查档案会稳定 403。签署结果只取 POST 返回值。
+      ⑤ 后端只有「一次签署」，没有四方签认子状态模型（谁已签/谁待签未建模），不虚构「2/4 已签」。
      ============================================================ -->
-<section class="unit" id="s20" data-screen="20" data-api="POST /api/v2/acceptance/sign、GET /api/archives?type=acceptance、GET /api/warranty、POST /api/admin/groups/{code}/transition" hidden>
+<section class="unit" id="s20" data-screen="20" data-api="GET /api/warranty、POST /api/v2/acceptance/sign、POST /api/files/upload" hidden>
   <div class="unit-head"><span class="unit-no">20</span><span class="unit-title">竣工验收 · 质保起算</span><span class="unit-role">业主 / 监理</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 竣工验收</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">竣工验收 · 质保起算</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c2">
-          <div class="cell"><span class="k">必备资料</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">四方签认</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 无权限分支（403 / 停组）：主内容一并隐藏，避免摆半截数据 -->
+        <div class="card amber" id="s20-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取竣工验收与质保</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s20-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">四方签认单</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">业主</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">设计</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">监理</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">施工</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s20-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s20-g-name">加载中…</span><span class="rv" data-ov="s20-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s20-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">旧工程账套</span><span class="rv" data-ov="s20-legacy">—</span></div>
+              <div class="sk-row"><span class="rk">组状态</span><span class="rv" data-ov="s20-g-state">—</span></div>
+              <div class="sk-row"><span class="rk">竣工时间</span><span class="rv" data-ov="s20-completed">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色 / 签署资格</span><span class="rv" data-ov="s20-role">—</span></div>
+            </div>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">质保</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">质保年限</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">质保起算日</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">维保项</span><span class="v" data-ov="s20-k-total">—</span></div>
+            <div class="cell"><span class="k">维保中</span><span class="v" data-ov="s20-k-active">—</span></div>
+            <div class="cell"><span class="k">即将到期</span><span class="v" data-ov="s20-k-expiring">—</span></div>
+            <div class="cell"><span class="k">已过期</span><span class="v" data-ov="s20-k-expired">—</span></div>
           </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">验收签署</span><span class="rv" data-ov="s20-sign-head">—</span></div>
+            <div class="stack s10">
+              <div class="field area"><span class="lab">验收意见</span><textarea class="val" id="s20-note" rows="2" maxlength="200" placeholder="可选，≤200 字，如：验收通过"></textarea></div>
+              <div class="field"><span class="lab">附件</span><input class="val" id="s20-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" /></div>
+            </div>
+            <div class="note"><span class="grow">附件可选：≤6MB，仅图片 / PDF（后端白名单，压缩包 415）；上传后随签署挂到验收档案上。</span></div>
+            <div class="note"><span class="grow" data-ov="s20-sign-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s20-sign">验收通过并起算质保</button>
+            </div>
+            <div class="note"><span class="grow">签署即把项目组推到「已竣工」，并按 <b>5 个主要分项</b>各起一条 <b>5 年</b>质保（按年进位，不是 +365×5 天）；不可撤销，更正需联系平台管理员。</span></div>
+          </div>
+
+          <!-- 本次签署结果：唯一数据源是 POST /api/v2/acceptance/sign 的返回值（不复查档案列表） -->
+          <div class="card green" id="s20-result" hidden>
+            <div class="card-head"><span class="h4">本次验收签署结果</span><span class="tag green">已签署</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">验收单号</span><span class="rv" data-ov="s20-r-id">—</span></div>
+              <div class="sk-row"><span class="rk">签署时间</span><span class="rv" data-ov="s20-r-at">—</span></div>
+              <div class="sk-row"><span class="rk">组状态</span><span class="rv" data-ov="s20-r-group">—</span></div>
+              <div class="sk-row"><span class="rk">自动起算质保</span><span class="rv" data-ov="s20-r-count">—</span></div>
+            </div>
+            <div class="sk-rows" data-ov-rows="s20-r-wars"></div>
+            <div class="note"><span class="grow">验收单已归档，<b>归档后仅平台管理员可查阅</b>（档案读矩阵 acceptance 仅 ADMIN，冻结裁决 D-03/Q-05）。本卡展示的是签署端点返回值，不查档案列表 —— 业主/监理去查档案会稳定 403。</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">质保清单</span><span class="rv" data-ov="s20-items-head">—</span></div>
+            <div class="tl-list" data-ov-rows="s20-items"></div>
+            <div class="note"><span class="grow" data-ov="s20-items-note">—</span></div>
+          </div>
+
+          <div class="note"><span class="grow">状态色标由后端按 <b>daysLeft</b> 重算：&lt;0 已过期（红）· 0–90 天即将到期（琥珀）· &gt;90 天维保中（绿）。存量 status 落盘恒为「维保中」，前端不读库字段、不按分项名猜。</span></div>
+          <div class="note"><span class="grow">口径限制：后端只有「一次签署」，<b>无四方签认子状态</b>（谁已签/谁待签未建模）；故本屏不虚构「2/4 已签」，也不显示「必备资料 5/6」这类无落点的计数。</span></div>
         </div>
+
+        <div class="sk-err" id="s20-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s20-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">验收通过并起算质保</button>
+          <button type="button" class="btn soft" id="s20-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>

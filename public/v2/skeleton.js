@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '21', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46', '47'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -104,6 +104,7 @@ function enter(no, el) {
   else if (no === '17') enterArchive(el);
   else if (no === '18') enterS18(el);
   else if (no === '19') enterS19(el);
+  else if (no === '20') enterS20(el);
   else if (no === '21') enterMessages(el);
   else if (no === '23') enterDesign(el);
   else if (no === '24') enterSupervisor(el);
@@ -11933,6 +11934,361 @@ function renderS44(el) {
 
   setOv(el, 's44-hint', '本屏与屏 43 的灯色同源（后端 trafficLightOf）：同一节点在两屏颜色必然一致。'
     + '灰灯 ' + (Number(s.grey) || 0) + ' 个是「已完成」，不计入红黄绿。');
+}
+
+// ============================================================
+// 屏 20 · 竣工验收 · 质保起算（GET /api/warranty · POST /api/v2/acceptance/sign）
+// ------------------------------------------------------------
+// 四条后端已定口径，本屏只做展示与透传，不做「聪明」的二次判断：
+//   ① 维保 status / statusLabel 是后端按 daysLeft **重算的展示态**（存量落盘恒为「维保中」）。
+//      <0 → EXPIRED（红）· 0–90 → EXPIRING（琥珀）· >90 → ACTIVE（绿）。
+//      本屏只按 status 决定配色，文案一律取 statusLabel —— 不建第二张中英映射表。
+//   ② 两个 409 是两件事，文案分开：
+//      ACCEPTANCE_ALREADY_SIGNED（已签，带签署时间）/ NOT_IN_CONSTRUCTION（组不在施工中）。
+//   ③ 签署成功 → 组变 COMPLETED：本屏回读 /api/groups 同步组状态，不停留在「施工中」。
+//   ④ **绝不调 GET /api/archives?type=acceptance**：acceptance 档案仅 ADMIN 可读（D-03/Q-05），
+//      业主/监理查档案稳定 403。签署结果只取 POST 返回值；「历史上是否签过」只由 409 推断。
+// ============================================================
+
+/**
+ * 签署资格：镜像 shared/engine.js 的 ACCEPTANCE_SIGN_ROLES（业主验收 / 监理核验 / 管理员兜底）。
+ * /api/meta 没有下发这张白名单（它判的是「谁能签验收」，不是档案写权限），
+ * 与 GROUP_TRANSITION_ROLES 同一处理方式：只用于按钮态，最终一律以后端 403 为准。
+ */
+const ACCEPTANCE_SIGN_ROLES = ['OWNER', 'SUPERVISOR', 'ADMIN'];
+
+/** 维保展示态 → 配色（只决定颜色；文字仍取后端 statusLabel） */
+const S20_STATUS_STYLE = {
+  ACTIVE: { row: 'green', dot: 'green', tag: 'green' },
+  EXPIRING: { row: 'amber', dot: 'amber', tag: 'amber' },
+  EXPIRED: { row: 'red', dot: 'red', tag: 'red' },
+};
+
+const S20 = {
+  seq: 0, bound: false, meta: null, role: '', me: '', groups: [], code: '',
+  mode: 'loading', items: [], summary: null, legacy: '', group: null,
+  signResult: null, already: null, signDenied: '', busy: false,
+};
+
+function enterS20(el) {
+  if (!el) return;
+  if (!S20.bound) {
+    S20.bound = true;
+    const reload = $('#s20-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS20(el); });
+    const sign = $('#s20-sign', el);
+    if (sign) sign.addEventListener('click', function () { signS20(el); });
+  }
+  loadS20(el);
+}
+
+function s20Visible(el, perm, main) {
+  const p = $('#s20-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s20-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s20CanSign(role) { return ACCEPTANCE_SIGN_ROLES.indexOf(String(role || '')) >= 0; }
+
+/** 维保行：色标 = 后端 status，文案 = 后端 statusLabel，天数 = 后端 daysLeft（前端不再算一遍） */
+function s20ItemRow(it) {
+  const st = String((it && it.status) || '');
+  const style = S20_STATUS_STYLE[st] || { row: '', dot: '', tag: 'line' };
+  const left = Number(it && it.daysLeft);
+  let days = '到期日无效';
+  if (Number.isFinite(left)) {
+    if (left < 0) days = '已过期 ' + Math.abs(left) + ' 天';
+    else if (left === 0) days = '今天到期';
+    else days = '剩余 ' + left + ' 天';
+  }
+  const sub = '到期 ' + fmtDate(it && it.until) + ' · ' + days
+    + ((it && it.contact) ? ' · ' + it.contact : '');
+  return '<div class="tl-item ' + style.row + '">'
+    + '<span class="tl-dot ' + style.dot + '"></span>'
+    + '<span class="grow"><span class="tn">' + esc((it && it.item) || '未命名分项') + '</span>'
+    + '<span class="ts">' + esc(sub) + '</span></span>'
+    + '<span class="tag ' + style.tag + '">' + esc((it && it.statusLabel) || st || '—') + '</span>'
+    + '</div>';
+}
+
+/** 从 409 原文取签署时间（后端 message：「本项目已于 2026-…Z 完成竣工验收签署」） */
+function s20SignedAtOf(msg) {
+  const m = /(\d{4}-\d{2}-\d{2}T[\d:.]+\d?Z?)/.exec(String(msg || ''));
+  return m ? m[1] : '';
+}
+
+async function loadS20(el, keepCode) {
+  const seq = ++S20.seq;
+  S20.mode = 'loading';
+  S20.signDenied = '';
+  s20Visible(el, false, true);
+  fillOv(el, ['s20-g-name', 's20-g-tag', 's20-legacy', 's20-g-state', 's20-completed', 's20-role',
+    's20-k-total', 's20-k-active', 's20-k-expiring', 's20-k-expired',
+    's20-sign-head', 's20-sign-note', 's20-items-head', 's20-items-note', 's20-hint'], '加载中…');
+  const ib = $('[data-ov-rows="s20-items"]', el);
+  if (ib) ib.innerHTML = '<div class="ph-load">加载中…</div>';
+  const rb = $('[data-ov-rows="s20-r-wars"]', el);
+  if (rb) rb.innerHTML = '';
+  showErr($('#s20-err', el), '');
+  const st0 = $('.status .st-right', el);
+  if (st0) st0.textContent = '加载中…';
+
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S20.seq) return;
+    S20.meta = meta;
+    S20.role = String(((meRes || {}).user || {}).role || '');
+    S20.me = String(((meRes || {}).user || {}).id || '');
+    S20.groups = groups;
+
+    if (!groups.length) {
+      S20.mode = 'nogroup';
+      s20Visible(el, false, false);
+      setOv(el, 's20-hint', '空态：当前账号没有可见项目组，无竣工验收可办。');
+      const st1 = $('.status .st-right', el);
+      if (st1) st1.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S20.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    // 换组必须清掉上一组的签署结果：否则会把「A 组的验收单号」显示在 B 组卡上
+    if (S20.code !== code) { S20.signResult = null; S20.already = null; }
+    S20.code = code;
+    fillGroupPickerShort($('#s20-group', el), groups, code, function (v) { loadS20(el, v); });
+
+    const w = await api('/api/warranty', { query: { projectId: code } });
+    if (seq !== S20.seq) return;
+    S20.items = (w && Array.isArray(w.items)) ? w.items : [];
+    S20.summary = (w && w.summary) || null;
+    S20.legacy = (w && w.legacyProjectId) || '';
+
+    S20.group = groups.filter(function (g) { return g.code === code; })[0] || null;
+    S20.mode = 'ok';
+    renderS20(el);
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '实时 · ' + S20.items.length + ' 条维保';
+  } catch (e) {
+    if (seq !== S20.seq) return;
+    if (e && e.status === 401) return;
+    if (e && (e.status === 403 || e.code === 'GROUP_SUSPENDED')) {
+      S20.mode = 'perm';
+      s20Visible(el, true, false);
+      setOv(el, 's20-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（HTTP ' + (e.status || '') + ' ' + (e.code || '') + '）'
+        + (e.code === 'GROUP_SUSPENDED' ? '。停组期间竣工验收与质保查询一并冻结，属设计行为；需平台管理员恢复项目组。' : ''));
+      const st3 = $('.status .st-right', el);
+      if (st3) st3.textContent = '无权限 · ' + (e.code || S20.role || '');
+      return;
+    }
+    S20.mode = 'fail';
+    s20Visible(el, false, false);
+    setOv(el, 's20-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s20-err', el), errLine('加载失败', e)
+      + (e && e.code === 'SCOPE_REQUIRED' ? '（warranty 必须带 projectId）' : ''));
+    const st4 = $('.status .st-right', el);
+    if (st4) st4.textContent = '加载失败';
+  }
+}
+
+function renderS20(el) {
+  if (S20.mode !== 'ok') return;
+  s20Visible(el, false, true);
+
+  const g = S20.group || {};
+  const gst = String(g.status || '');
+  const gLabel = g.statusLabel || gst || '未知';
+  setOv(el, 's20-g-name', g.name || S20.code || '未命名项目组');
+  const gt = $('[data-ov="s20-g-tag"]', el);
+  if (gt) gt.innerHTML = groupLifecycleTag(g) + ' ' + groupFrozenTag(g);
+  setOv(el, 's20-legacy', S20.legacy || '未绑定（签署后质保落在组编号上）');
+  setOv(el, 's20-g-state', gLabel + (gst ? '（' + gst + '）' : ''));
+  setOv(el, 's20-completed', g.completedAt ? fmtDT(g.completedAt) : '—（未竣工）');
+
+  const eligible = s20CanSign(S20.role);
+  setOv(el, 's20-role', metaRoleLabel(S20.meta, S20.role)
+    + ' · ' + (eligible ? '可签署验收' : '无签署资格（仅业主 / 监理 / 平台管理员）'));
+
+  const s = S20.summary || { total: 0, active: 0, expiring: 0, expired: 0 };
+  setOv(el, 's20-k-total', String(Number(s.total) || 0));
+  setOv(el, 's20-k-active', String(Number(s.active) || 0));
+  setOv(el, 's20-k-expiring', String(Number(s.expiring) || 0));
+  setOv(el, 's20-k-expired', String(Number(s.expired) || 0));
+
+  setOv(el, 's20-items-head', S20.items.length + ' 条');
+  const ib = $('[data-ov-rows="s20-items"]', el);
+  if (ib) {
+    if (!S20.items.length) {
+      ib.innerHTML = '<div class="ph-load">本组暂无质保记录：签署验收后自动生成 5 条（5 年）质保。'
+        + (S20.legacy ? '' : '本组未绑定旧工程账套，新记录会落在组编号上。') + '</div>';
+    } else {
+      ib.innerHTML = S20.items.map(s20ItemRow).join('');
+    }
+  }
+  setOv(el, 's20-items-note', '汇总：维保中 ' + (Number(s.active) || 0)
+    + ' · 即将到期 ' + (Number(s.expiring) || 0) + ' · 已过期 ' + (Number(s.expired) || 0)
+    + '。排序由后端给（最紧急的在前），前端不再过滤或重排。');
+
+  // ---------- 签署卡：两种 409 的文案在这里分开 ----------
+  const signBtn = $('#s20-sign', el);
+  let head = '可签署';
+  let note = '';
+  let on = true;
+  if (!eligible) {
+    head = '无签署资格';
+    note = '当前角色「' + metaRoleLabel(S20.meta, S20.role)
+      + '」不在签署白名单内（仅业主 / 监理 / 平台管理员）。设计 / 供应商 / 施工是被验收方，'
+      + '不能自己签自己；强行调用后端返回 403 PERMISSION_DENIED。';
+    on = false;
+  } else if (S20.signDenied) {
+    head = '签署被拒';
+    note = S20.signDenied;
+    on = false;
+  } else if (S20.signResult) {
+    head = '本次已签署';
+    note = '本次签署已生效：验收单 ' + (S20.signResult.acceptance || {}).id
+      + ' · ' + fmtDT((S20.signResult.acceptance || {}).signedAt)
+      + '。再点一次可验证后端 409 ACCEPTANCE_ALREADY_SIGNED 文案（不会重复起算）。';
+  } else if (S20.already) {
+    head = '已完成验收';
+    const at = S20.already.signedAt;
+    note = at
+      ? '本项目已完成验收，验收单已于 ' + fmtDT(at) + ' 签署。再签会被 409 ACCEPTANCE_ALREADY_SIGNED 挡回，不会重复起算质保。'
+      : '本项目已完成验收（已签署）。再签会被 409 ACCEPTANCE_ALREADY_SIGNED 挡回。后端原文见下方错误行 —— '
+        + '验收单归档后仅平台管理员可查阅，本页拿不到签署时间。';
+  } else if (gst !== 'ACTIVE') {
+    head = '不可签署';
+    note = gst === 'COMPLETED'
+      // 已竣工 = 可能刚签完，也可能是管理员直接推进的：前端不按「档案存在」猜已签
+      ? '组状态已是「已竣工」：既可能已完成验收（后端 409 ACCEPTANCE_ALREADY_SIGNED），'
+        + '也可能是管理员直接推进的状态（后端 409 NOT_IN_CONSTRUCTION）。以提交后返回的错误码为准 —— '
+        + '前端不调档案接口、不按档案存在与否猜「已签」。'
+      : '当前组状态是「' + gLabel + '」，只有施工中的项目才能验收'
+        + '（后端 409 NOT_IN_CONSTRUCTION）。这与会话里的「已签署」是两个不同的 409。';
+  } else {
+    head = '待签署 · 组状态「' + gLabel + '」';
+    note = '签署后组状态立即变「已竣工」，并按 5 个主要分项各起一条 5 年质保。签署不可撤销。';
+  }
+  setOv(el, 's20-sign-head', head);
+  setOv(el, 's20-sign-note', note);
+  if (signBtn) {
+    signBtn.disabled = !on;
+    signBtn.textContent = on ? '验收通过并起算质保' : '无签署资格 / 暂不可签';
+  }
+
+  // ---------- 本次签署结果（只来自 POST 返回值） ----------
+  const card = $('#s20-result', el);
+  const r = S20.signResult;
+  if (card) card.hidden = !r;
+  if (r) {
+    const acc = r.acceptance || {};
+    const grp = r.group || {};
+    const wars = Array.isArray(r.warranties) ? r.warranties : [];
+    setOv(el, 's20-r-id', acc.id || '—');
+    setOv(el, 's20-r-at', fmtDT(acc.signedAt));
+    setOv(el, 's20-r-group', (grp.statusLabel || grp.status || '—')
+      + (grp.completedAt ? ' · ' + fmtDT(grp.completedAt) : ''));
+    setOv(el, 's20-r-count', wars.length + ' 条（' + (acc.id ? 'acceptanceId=' + acc.id : '—') + '）');
+    const rb = $('[data-ov-rows="s20-r-wars"]', el);
+    if (rb) {
+      rb.innerHTML = wars.length
+        ? wars.map(s20ItemRow).join('')
+        : '<div class="sk-row"><span class="rk">签署响应未返回质保行</span><span class="rv">—</span></div>';
+    }
+  }
+
+  setOv(el, 's20-hint', '数据现状：warranty 目前只有 PG-001 有 2 条存量记录，其余组签署后才有；'
+    + '30 个组各有一条无 signedAt 的 acceptance 演示占位档案，后端按 signedAt 判已签，'
+    + '所以演示数据不会被误判成「已签过」。');
+}
+
+async function signS20(el) {
+  if (S20.busy) return;
+  const errBox = $('#s20-err', el);
+  const btn = $('#s20-sign', el);
+  const noteEl = $('#s20-note', el);
+  const fileEl = $('#s20-file', el);
+  const note = String((noteEl || {}).value || '').trim();
+  const file = fileEl && fileEl.files && fileEl.files[0];
+
+  if (!S20.code) { showErr(errBox, '缺少项目组上下文'); return; }
+  if (!s20CanSign(S20.role)) {
+    showErr(errBox, '当前角色无签署资格（仅业主 / 监理 / 平台管理员），后端会返回 403 PERMISSION_DENIED');
+    return;
+  }
+  if (file && file.size > 6 * 1024 * 1024) { showErr(errBox, '验收单附件超过 6MB（后端 FILE_TOO_LARGE）'); return; }
+
+  S20.busy = true;
+  S20.signDenied = '';
+  busyBtn(btn, true, '签署中…');
+  showErr(errBox, '');
+  try {
+    let fileId = '';
+    if (file) {
+      const base64 = await readFileBase64(file);
+      const up = await api('/api/files/upload', {
+        method: 'POST',
+        body: {
+          fileName: file.name, mime: file.type || 'application/pdf', size: file.size, base64: base64,
+          projectId: S20.code, category: 'DOC', refType: 'acceptance',
+        },
+      });
+      fileId = String((((up || {}).item) || {}).id || '');
+    }
+    const r = await api('/api/v2/acceptance/sign', {
+      method: 'POST',
+      body: { projectId: S20.code, note: note || undefined, fileId: fileId || undefined },
+    });
+    S20.signResult = r || {};
+    S20.already = null;
+    toast('验收已签署 ' + ((((r || {}).acceptance) || {}).id || ''));
+    if (noteEl) noteEl.value = '';
+    if (fileEl) fileEl.value = '';
+    S20.busy = false;
+    busyBtn(btn, false);
+    await loadS20(el, S20.code);   // 回读：组状态变「已竣工」+ 质保清单新增 5 条
+  } catch (e) {
+    S20.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    // ① 已签署：与「非施工中」分开写文案
+    if (e && e.code === 'ACCEPTANCE_ALREADY_SIGNED') {
+      const at = (S20.signResult && (S20.signResult.acceptance || {}).signedAt) || s20SignedAtOf(e.message);
+      S20.already = { signedAt: at, message: e.message };
+      const line = '已签署：' + (at
+        ? '本项目已完成验收，验收单已于 ' + fmtDT(at) + ' 签署。'
+        : '本项目已完成验收（已签署）。')
+        + '后端原文：' + (e.message || '') + '（HTTP ' + (e.status || '') + ' · ACCEPTANCE_ALREADY_SIGNED）';
+      await loadS20(el, S20.code);   // 同步组状态（此时通常已是 COMPLETED）
+      showErr(errBox, line);         // loadS20 会清错误行，这里补回后端原文
+      return;
+    }
+    // ② 非施工中：另一条 409
+    if (e && e.code === 'NOT_IN_CONSTRUCTION') {
+      const line = '非施工中：' + (e.message || '当前项目组不在施工中，不能验收')
+        + '（HTTP ' + e.status + ' · NOT_IN_CONSTRUCTION）。这与「已签署」是两个不同的 409。';
+      await loadS20(el, S20.code);
+      showErr(errBox, line);
+      return;
+    }
+    // ③ 权限：403 走无权限分支卡（但保留主内容 —— 本角色读质保清单的权限是另一条 ACL）
+    if (e && e.status === 403) {
+      S20.signDenied = '后端拒绝签署：' + ((e && e.message) || errText(e))
+        + '（HTTP 403 · ' + (e.code || '') + '）。签署白名单：业主 / 监理 / 平台管理员。';
+      s20Visible(el, true, true);
+      setOv(el, 's20-perm-text', S20.signDenied);
+      showErr(errBox, S20.signDenied);
+      renderS20(el);
+      return;
+    }
+    showErr(errBox, errLine('签署失败', e));
+  }
 }
 
 // ---------- 轻提示 ----------

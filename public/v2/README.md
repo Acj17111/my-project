@@ -21,6 +21,7 @@
 | 屏 17 项目资料 · 版本锁定 | **已接真实数据** | `GET /api/archives?projectId=&type=drawings` |
 | 屏 18 施工计划与 AI 偏差 | **已接真实数据**（偏差=actualEnd>planEnd 或逾期未完成，按后端字段现算，**不造偏差分**；AI 归因标「规则判定」） | `GET /api/progress?projectId=`、`PUT /api/progress/{id}`（监理核定/退回）、`GET /api/changes?projectId=` |
 | 屏 19 材料合约 · 分级解锁 | **已接真实数据**（未签=锁定态+「合约生效后可见」，签署后解锁脱敏手机号） | `GET /api/flow/contracts?type=material_contract`、`GET /api/v2/contracts/{id}/readonly`、`POST /api/v2/contracts/{id}/unlock` |
+| 屏 20 竣工验收 · 质保起算 | **已接真实数据**（`status`/`statusLabel` 是后端按 `daysLeft` 重算的展示态；两种 409 文案分开；签署后回读组状态变「已竣工」；**不调** `archives?type=acceptance`（仅 ADMIN 可读，冻结裁决 D-03/Q-05），签署结果只取 POST 返回值） | `GET /api/warranty?projectId=`、`POST /api/v2/acceptance/sign`、`POST /api/files/upload` |
 | 屏 21 项目交流 · @项目管理员 | **已接真实数据**（群消息走 v1 留言板：PMA/AI 恒 403，组内账号只读且为 0 条；私信/呼叫全角色可用） | `GET/POST /api/messages`、`GET/POST /api/dm/messages`、`POST /api/calls` |
 | 屏 23 设计工作台 | **已接真实数据** | `archives` + `GET /api/changes?projectId={旧项目id}` + `progress` |
 | 屏 24 监理验收工作台 | **已接真实数据** | `GET /api/progress?projectId={旧项目id}`、`archives?type=documents` |
@@ -47,7 +48,7 @@
 | 屏 46 角色权限矩阵 | **已接真实数据** | `GET /api/v2/meta/permission-matrix` |
 | 屏 47 文档签署与只读权限 | **已接真实数据**（签署记录读 `signatures[]`，**不读**顶层 `signerName`；水印/截屏/冻结标「未建模」） | `GET /api/flow/contracts?type=material_contract\|labor_agreement`、`GET /api/v2/contracts/{id}/readonly` |
 | 屏 48 三色灯进度组件 | **纯前端组件展示**（无接口，示例值已标注） | — |
-| 屏 20 / 22 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
+| 屏 22 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
 
 ## 访问方式
 
@@ -98,6 +99,24 @@ http://127.0.0.1:4174/v2/index.html        ← 必须是这个地址
   **「本项目组未绑定旧工程账套」**，不写「暂无数据」。
 - PG-001 的 `eng_budget` 窗口在云端是 `CONFIRMED`：此时 estimate / iterations 都会 409 `WINDOW_LOCKED`，
   屏 30/31 显示「已确认，需业主发起重议才能再议」——这是设计意图，不是故障。
+
+---
+
+## 屏 20 的三条硬口径（本批新增）
+
+1. **维保状态按天数重算，不读存量字段**：`warranty.status` 落盘恒为「维保中」，响应里的
+   `status`/`statusLabel` 是后端按 `daysLeft` 现算的展示态（`<0` 已过期 / `0–90` 即将到期 / `>90` 维保中）。
+   前端只按 `status` 上色、取 `statusLabel` 做文案，**不建第二张中英映射**、不按分项名猜。
+2. **两个 409 文案必须分开**：`ACCEPTANCE_ALREADY_SIGNED`（已签，带签署时间）与
+   `NOT_IN_CONSTRUCTION`（组不在施工中）。签署本身会把组推到 `COMPLETED`，所以后端把「已签署」
+   判在「非施工中」之前——屏上不要合并成一句「不能签署」。
+3. **不要用档案列表显示验收单**：`ARCHIVE_MATRIX.acceptance` 仅 ADMIN 可读（冻结裁决 D-03/Q-05），
+   业主/监理调 `GET /api/archives?type=acceptance` 会稳定 403。屏 20 的签署结果只取
+   `POST /api/v2/acceptance/sign` 返回值；「历史上是否签过」只能由 409 推断。
+   屏上已写明「验收单归档后仅平台管理员可查阅」，不让用户点了没反应。
+
+另：后端只有「一次签署」，**没有四方签认子状态模型**（谁已签/谁待签未建模），
+所以屏 20 不显示「2/4 已签」「必备资料 5/6」这类无落点的计数。
 
 ---
 
