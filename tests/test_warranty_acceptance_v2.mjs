@@ -218,11 +218,28 @@ test('acceptance · 业主签 ACTIVE 组：200，组变 COMPLETED，质保 5 条
   const st = engine.d.flowStates.find((x) => x.projectId === 'PG-001');
   assert.equal(st.completedAt, NOW, '漏写 flowStates.completedAt 会永远封存不了');
 
-  // ③ 质保自动起算
-  assert.equal(d.warranties.length, 5, '主要分项各起一条');
-  assert.equal(engine.d.warranty.length, before + 5);
+  // ③ 质保自动起算（**按分项名去重**：只补缺的分项）
+  // 本用例 seed 里 PG-001 已有 war-001/002（水电、防水），因此签署只补建另外 3 项。
+  assert.equal(d.warranties.length, 3, '只补建缺失分项：泥瓦 / 木作 / 油漆涂料');
+  assert.equal(engine.d.warranty.length, before + 3, '全库只增 3 条，不重复建同名分项');
   assert.deepEqual(d.warranties.map((x) => x.item),
-    ['水电隐蔽工程', '防水工程', '泥瓦工程', '木作工程', '油漆涂料工程']);
+    ['泥瓦工程', '木作工程', '油漆涂料工程']);
+
+  // ③-b 去重正确性：全库同名分项必须各有且仅有 1 条
+  const byItem = {};
+  for (const w of engine.d.warranty) {
+    if (String(w.projectId) !== 'prj-001') continue;
+    byItem[w.item] = (byItem[w.item] || 0) + 1;
+  }
+  for (const item of ['水电隐蔽工程', '防水工程', '泥瓦工程', '木作工程', '油漆涂料工程']) {
+    assert.equal(byItem[item], 1, `分项「${item}」必须恰好 1 条（去重后不应同名并存）`);
+  }
+  assert.equal(engine.d.warranty.length, 5,
+    'PG-001 全库质保 = 2 条 seed + 3 条补建 = 5（修复前为 7，水电/防水各重复一条）');
+  // 已有的 seed 条目不得被改写（只补不改）
+  const seedWar = engine.d.warranty.find((x) => x.id === 'war-001');
+  assert.equal(seedWar.until, '2031-11-03', 'seed 的 war-001 到期日保持原值，不被签署覆盖');
+  assert.equal(seedWar.acceptanceId, undefined, 'seed 条目不得被挂上本次 acceptanceId');
   for (const w of d.warranties) {
     assert.equal(w.until, '2031-12-06', '今天 + 5 年（不是 +365*5 天）');
     assert.equal(w.status, 'ACTIVE');
@@ -231,7 +248,7 @@ test('acceptance · 业主签 ACTIVE 组：200，组变 COMPLETED，质保 5 条
   }
   // 存储口径：仍挂 prj-001，不动存量口径
   const stored = engine.d.warranty.filter((x) => x.acceptanceId === arc.id);
-  assert.equal(stored.length, 5);
+  assert.equal(stored.length, 3, '本次签署只生成 3 条（水电/防水已存在，被去重跳过）');
   assert.ok(stored.every((x) => x.projectId === 'prj-001'));
   assert.ok(stored.every((x) => x.status === '维保中'), '落盘 status 保持存量原值，展示态由读侧重算');
 
@@ -352,8 +369,9 @@ test('acceptance · 验签后 GET /api/warranty 能读到新生成的记录', ()
   assert.equal(signed.status, 200);
 
   const d = GET(engine, '/api/warranty', own.token, { projectId: 'PG-001' }).body.data;
-  assert.equal(d.items.length, 7, '2 条存量 + 5 条新起算');
-  assert.deepEqual(d.summary, { total: 7, active: 7, expiring: 0, expired: 0 });
+  // 去重后：2 条存量（水电/防水）+ 3 条补建（泥瓦/木作/油漆涂料）= 5 条
+  assert.equal(d.items.length, 5, '2 条存量 + 3 条补建（水电/防水已存在，不重复生成）');
+  assert.deepEqual(d.summary, { total: 5, active: 5, expiring: 0, expired: 0 });
   // 新记录按 id 出现在清单里，item / until 与签署响应一致
   const byId = Object.fromEntries(d.items.map((x) => [x.id, x]));
   for (const w of signed.body.data.warranties) {

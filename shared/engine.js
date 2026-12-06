@@ -3802,9 +3802,27 @@ export class OpsEngine {  /**
       st.updatedAt = at;
 
       // ⑥ 质保自动起算：主要分项各一条，until = 今天 + WARRANTY_YEARS 年
+      //
+      // 【去重：只补齐缺的分项，不重复建已有的】
+      // 曾经这里是无条件 `WARRANTY_START_ITEMS.map(...)` 全量新建，理由是「还没验收过的组
+      // 自然没有质保」。这个假设在真实生命周期里成立，但**不是不变量**：
+      //   · 演示库 seed 给 PG-001 预置了 war-001/002（水电、防水），签署后同名两条并存；
+      //   · 更实际的：重议流程已实现，「重议后重新验收」一旦落地，同样会重复。
+      // 重复的直接后果是屏 20 质保条数翻倍、同名分项出现两个不同起算日，
+      // 而 warrantyRowsOf 会如实把两批都返回 —— 用户无从判断哪条作数。
+      //
+      // 判据用「该存储口径下是否已有同名 item」，与读取端 warrantyRowsOf 同口径
+      // （storageProjectId = legacyProjectId || groupCode），保证「写进去的」与「读出来的」一致：
+      // 若按组 code 判断而读取按 prj-*，就会出现「判断说没有、读出来却有」的错位。
       const storageProjectId = ref.legacyProjectId || ref.groupCode;
       if (!Array.isArray(this.d.warranty)) this.d.warranty = [];
-      const warrantyRows = WARRANTY_START_ITEMS.map((item) => {
+      const existingItems = new Set(
+        this.d.warranty
+          .filter((x) => x && String(x.projectId) === String(storageProjectId))
+          .map((x) => String(x.item || '')),
+      );
+      const missingItems = WARRANTY_START_ITEMS.filter((item) => !existingItems.has(item));
+      const warrantyRows = missingItems.map((item) => {
         const row = {
           id: newId('war', this.d.counters),
           projectId: storageProjectId,                  // 存储口径：prj-*（无旧项目号的组落到组 code）
