@@ -505,7 +505,15 @@ function guardCheck(engine, projectId, stageKey) {
   return map[stageKey] || { guard: null, ok: true, msg: '' };
 }
 
-function stagesPayload() {
+/**
+ * EP-42 流程阶段定义载荷 —— **本函数是 /api/flow/stages 的唯一实现来源**。
+ *
+ * 【为什么必须导出】engine.js 的 routePublicV2 里曾内联过一份等价逻辑
+ * （直接返回 SUB_STAGES，不做 requiredArtifacts 兜底）。两份实现当前输出相同，
+ * 但会分叉：若将来某条 SUB_STAGE 漏写 requiredArtifacts，内联版会下发 undefined，
+ * 前端按数组用时出错；本版兜底成 []。故 engine 改为调用本函数，逻辑只留一处。
+ */
+export function stagesPayload() {
   return {
     mainSteps: MAIN_STEPS, totalMain: MAIN_STEPS.length,
     subStages: SUB_STAGES.map((s) => ({ ...s, requiredArtifacts: s.requiredArtifacts || [] })), totalSub: SUB_STAGES.length,

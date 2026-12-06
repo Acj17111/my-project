@@ -14,7 +14,7 @@ import {
   routeFlow, recordDaily, sealProject, scanSealCandidates, sealEligibility,
   backupStatus, getBackupAdapter, writeContractSignedEffects,
   ARCHIVE_TYPES, ARCHIVE_LABELS, ARCHIVE_WRITE_ROLES,
-  MAIN_STEPS, SUB_STAGES, GUARDS, ROLE_ENTRIES, ATTACHMENT_CATEGORIES,
+  MAIN_STEPS, SUB_STAGES, GUARDS, ROLE_ENTRIES, ATTACHMENT_CATEGORIES, stagesPayload,
   PLAN_KINDS, CONTRACT_TYPES, BACKUP_PROVIDER,
   canArchive, visibleArchiveTypes, canWriteArchive, archiveLabel,
 } from './flow.js';
@@ -1221,9 +1221,11 @@ export class OpsEngine {  /**
     // EP-30 静态 FAQ 规则库（公开）
     if (method === 'GET' && p === '/api/service/faq') return ok({ items: FAQ });
     // EP-42 流程阶段定义（公开或登录）
-    if (method === 'GET' && p === '/api/flow/stages') {
-      return ok({ mainSteps: MAIN_STEPS, totalMain: MAIN_STEPS.length, subStages: SUB_STAGES, totalSub: SUB_STAGES.length, guards: GUARDS.map((g) => (typeof g === 'string' ? g : g.key)), guardsDetail: GUARDS });
-    }
+    // 【单一实现】载荷由 flow.js 的 stagesPayload() 提供，此处不再内联复制。
+    // 曾有两份等价实现（本处直接返回 SUB_STAGES，flow 版做 requiredArtifacts 兜底），
+    // 当前输出相同但会分叉：若某条 SUB_STAGE 漏写 requiredArtifacts，内联版会下发
+    // undefined 而 flow 版兜底成 []。故统一走 flow 版，逻辑只留一处。
+    if (method === 'GET' && p === '/api/flow/stages') return ok(stagesPayload());
     return null;
   }
 

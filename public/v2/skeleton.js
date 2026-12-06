@@ -335,6 +335,14 @@ function showErr(box, msg) {
 // 附件上传 / 签名 / 指纹没有端点，本屏一句不提。
 // ============================================================
 const S02_ROLES = ['PROJECT_ADMIN', 'ADMIN'];
+// 【兜底用途，非主数据源】
+// 角色中文名的主源是后端 /api/meta 的 roles[].label，统一走 metaRoleLabel(meta, role)。
+// 本表只在这些场景兜底：① getMeta() 尚未返回时的首屏同步渲染；
+// ② 无权限分支（本屏没有 meta 上下文，且该路径本身即异常态）；
+// ③ metaRoleLabel 自身的最末级 fallback。
+// 注意：本表 3 项与后端措辞不同（DESIGN 设计/设计师、SUPPLIER 供应商/材料供应商、
+// CONTRACTOR 施工方/施工劳务员）—— 因为它们只在兜底时出现，正常路径一律由后端覆盖。
+// 若将来要消除这处差异，须改为异步取 meta 或在页面初始化时预填，不要在同步路径里强取。
 const S02_ROLE_LABEL = {
   ADMIN: '平台管理员', PROJECT_ADMIN: '项目管理员', OWNER: '业主', DESIGN: '设计师',
   SUPERVISOR: '监理', SUPPLIER: '供应商', CONTRACTOR: '施工方',
@@ -372,7 +380,7 @@ const S02_PROFILE_CACHE = {};
 
 let s02Seq = 0;
 let s02Bound = false;
-let S02 = { role: '', userId: '', group: null, profile: null, mode: 'loading', busy: false };
+let S02 = { meta: null, role: '', userId: '', group: null, profile: null, mode: 'loading', busy: false };
 
 function enterGroupActivation(el) {
   if (!el) return;
@@ -418,12 +426,13 @@ async function loadS02(el) {
   s02Loading(el);
 
   try {
-    const res = await Promise.all([api('/api/auth/me'), fetchAllPaged('/api/groups')]);
+    const res = await Promise.all([api('/api/auth/me'), fetchAllPaged('/api/groups'), getMeta()]);
     if (seq !== s02Seq) return;          // 期间已切屏，丢弃过期响应
     const meRes = res[0] || {};
     const list = res[1] || {};
     const user = meRes.user || {};
 
+    S02.meta = res[2] || null;
     S02.role = String(user.role || '');
     S02.userId = String(user.id || '');
     S02.group = pickS02Group(Array.isArray(list.items) ? list.items : []);
@@ -681,7 +690,7 @@ function renderS02(el, opts) {
 
   // ---- 无权限分支（照屏 28 的 .note 分支写法：一段可读原因，不渲染表单） ----
   if (mode === 'perm') {
-    const roleLabel = S02_ROLE_LABEL[S02.role] || S02.role || '未识别角色';
+    const roleLabel = metaRoleLabel(S02.meta, S02.role);
     s02Paint(el, 's02-perm-text',
       '本屏仅项目管理员可用。当前登录角色：' + roleLabel + '（' + (S02.role || '—') + '）。'
       + '请改用项目管理员账号登录后再进入本屏。');
@@ -946,7 +955,7 @@ function copyText(text) {
 let s05Seq = 0;
 let s05Bound = false;
 // token 记下「这串验证码是哪个会话看到的」：换账号后不继承上一个管理员建组留下的明文
-let S05 = { role: '', total: 0, mode: 'loading', busy: false, created: null, token: '' };
+let S05 = { meta: null, role: '', total: 0, mode: 'loading', busy: false, created: null, token: '' };
 
 function enterCreateGroup(el) {
   if (!el) return;
@@ -1007,9 +1016,10 @@ async function loadS05(el) {
   s05Loading(el);
 
   try {
-    const res = await Promise.all([api('/api/auth/me'), fetchAllPaged('/api/groups')]);
+    const res = await Promise.all([api('/api/auth/me'), fetchAllPaged('/api/groups'), getMeta()]);
     if (seq !== s05Seq) return;
     const user = (res[0] && res[0].user) || {};
+    S05.meta = res[2] || null;
     S05.role = String(user.role || '');
     S05.total = Number(res[1] && res[1].total) || 0;
     // 换会话就丢掉上一个管理员看到的明文验证码（同一标签页换号也不会继承）
@@ -1076,7 +1086,7 @@ function renderS05(el) {
   if (result) result.hidden = mode !== 'result';
 
   if (mode === 'perm') {
-    const label = S02_ROLE_LABEL[S05.role] || S05.role || '未识别角色';
+    const label = metaRoleLabel(S05.meta, S05.role);
     sTxt(el, 's05-perm-text',
       '本屏仅平台系统管理员可用。当前登录角色：' + label + '（' + (S05.role || '—') + '）。'
       + '新建项目组会同时写入组、席位与账号归属，只对管理员开放。');
@@ -1210,7 +1220,7 @@ function s06ErrText(e) {
 
 let s06Seq = 0;
 let s06Bound = false;
-let S06 = {
+let S06 = { meta: null,
   role: '', pending: [], approvedCount: 0, details: {}, selected: '',
   rejectOpen: false, busy: false, mode: 'loading', banner: null,
 };
@@ -1276,9 +1286,10 @@ async function loadS06(el) {
   s06Loading(el);
 
   try {
-    const meRes = await api('/api/auth/me');
+    const [meRes, metaRes] = await Promise.all([api('/api/auth/me'), getMeta()]);
     if (seq !== s06Seq) return;
     const user = (meRes && meRes.user) || {};
+    S06.meta = metaRes || null;
     S06.role = String(user.role || '');
 
     if (S06.role !== 'ADMIN') {
@@ -1488,7 +1499,7 @@ function renderS06(el) {
   if (reject) reject.hidden = !(isAdmin && !!g && !S06.rejectOpen);
 
   if (mode === 'perm') {
-    const label = S02_ROLE_LABEL[S06.role] || S06.role || '未识别角色';
+    const label = metaRoleLabel(S06.meta, S06.role);
     sTxt(el, 's06-perm-text',
       '本屏仅平台系统管理员可用。当前登录角色：' + label + '（' + (S06.role || '—') + '）。'
       + '审核会写组状态与审核意见，只对管理员开放。');
@@ -1579,7 +1590,7 @@ function s08ErrText(e) {
 
 let s08Seq = 0;
 let s08Bound = false;
-let S08 = {
+let S08 = { meta: null,
   role: '', pending: [], total: 0, details: {}, members: {}, selected: '',
   confirmOpen: false, busy: false, mode: 'loading', banner: null,
 };
@@ -1632,8 +1643,9 @@ async function loadS08(el) {
   s08Loading(el);
 
   try {
-    const meRes = await api('/api/auth/me');
+    const [meRes, metaRes] = await Promise.all([api('/api/auth/me'), getMeta()]);
     if (seq !== s08Seq) return;
+    S08.meta = metaRes || null;
     S08.role = String((meRes && meRes.user && meRes.user.role) || '');
 
     if (S08.role !== 'ADMIN') {
@@ -1815,7 +1827,7 @@ function renderS08(el) {
   if (start) start.hidden = !(isAdmin && !!g && !S08.confirmOpen);
 
   if (mode === 'perm') {
-    const label = S02_ROLE_LABEL[S08.role] || S08.role || '未识别角色';
+    const label = metaRoleLabel(S08.meta, S08.role);
     sTxt(el, 's08-perm-text',
       '本屏仅平台系统管理员可用。当前登录角色：' + label + '（' + (S08.role || '—') + '）。'
       + 'DRAFT → ACTIVE 是不可逆的状态变更，只对管理员开放。');
@@ -3081,7 +3093,7 @@ const S09_REASON_LABEL = {
 
 let s09Seq = 0;
 let s09Bound = false;
-let S09 = {
+let S09 = { meta: null,
   mode: 'loading', role: '', groups: [], code: '', types: [], archives: [],
   preview: null, scanned: null, confirmOpen: false, busy: false, sealed: null,
 };
@@ -3139,10 +3151,11 @@ async function loadS09(el) {
   const errBox = $('#s09-err', el);
   s09Loading(el);
   try {
-    const meRes = await api('/api/auth/me');
+    const [meRes, metaRes] = await Promise.all([api('/api/auth/me'), getMeta()]);
     if (seq !== s09Seq) return;
     const user = (meRes && meRes.user) || {};
     const role = String(user.role || '');
+    S09.meta = metaRes || null;
     S09.role = role;
 
     // 角色门禁：本屏是 ADMIN 视角（封存会清空整组业务资料），非管理员不渲染列表与动作
@@ -3314,7 +3327,7 @@ function s09ClearSummary(wouldClear) {
 
 function renderS09(el) {
   const mode = S09.mode;
-  const roleLabel = S02_ROLE_LABEL[S09.role] || S09.role || '未识别角色';
+  const roleLabel = metaRoleLabel(S09.meta, S09.role);
 
   if (mode === 'perm') {
     s09SetVisible(el, true, false);
@@ -3713,7 +3726,7 @@ async function runS09Scan(el) {
 // ============================================================
 let s10Seq = 0;
 let s10Bound = false;
-let S10 = { mode: 'loading', role: '', group: null, groupTotal: 0, sealedOnly: false };
+let S10 = { meta: null, mode: 'loading', role: '', group: null, groupTotal: 0, sealedOnly: false };
 
 function enterWorkbench(el) {
   if (!el) return;
@@ -3751,10 +3764,11 @@ async function loadWorkbench(el) {
   const errBox = $('#s10-err', el);
   s10Loading(el);
   try {
-    const meRes = await api('/api/auth/me');
+    const [meRes, metaRes] = await Promise.all([api('/api/auth/me'), getMeta()]);
     if (seq !== s10Seq) return;
     const user = (meRes && meRes.user) || {};
     const role = String(user.role || '');
+    S10.meta = metaRes || null;
     S10.role = role;
 
     // 角色门禁：本屏是 PMA 的工作台，ADMIN 也放行**只读**。
@@ -3876,7 +3890,7 @@ function s10SeatRows(mb) {
 
 function renderWorkbench(el, g, mb, nt, fl, stages) {
   const mode = S10.mode;
-  const roleLabel = S02_ROLE_LABEL[S10.role] || S10.role || '未识别角色';
+  const roleLabel = metaRoleLabel(S10.meta, S10.role);
 
   if (mode === 'perm') {
     s10SetVisible(el, true, false, false);
