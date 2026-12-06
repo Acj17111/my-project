@@ -2228,6 +2228,19 @@ async function fetchAllPaged(path, query, opts) {
 }
 
 // ---------- 格式化 ----------
+/**
+ * 日期格式化：**只接受纯日期 'YYYY-MM-DD'（或取其前 10 位）**，不做时区转换。
+ *
+ * 【何时该用它 / 何时不该】这是全站时区口径最容易踩的一处，改前先读：
+ *   ✓ 该用：progress.planStart / planEnd、warranty.until 这类**本身就是纯日期**的字段。
+ *           它们没有时刻、没有时区含义，截前 10 位正好是恒等变换。
+ *   ✗ 不该用：任何 **UTC 时间戳**（形如 2026-12-06T16:30:00.000Z）。
+ *           直接切片等于把 UTC 当本地时间，北京时间 16:00 之后产生的记录会**日期错一天**，
+ *           跨年时**年份错一年**。时间戳请用 fmtLocalDate（只到日）或 fmtLocalDT（到分）。
+ *
+ * 历史：本函数曾是全站唯一的日期格式化入口，时间戳与纯日期混用，导致大面积显示偏差。
+ * 现已按「时间戳走 fmtLocal*、纯日期走 fmtDate」拆分，请勿再把时间戳传进来。
+ */
 function fmtDate(v) {
   const s = String(v || '');
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '—';
@@ -2486,7 +2499,7 @@ function renderArchive(el, ctx, dw, all) {
   const cur = drawings[0];
   paint(el, 'dw-version', cur && cur.version ? cur.version : '暂无');
   paint(el, 'dw-lock', cur ? (cur.sealed ? '已封存' : '未封存') : '—');
-  paint(el, 'dw-time', cur ? fmtDate(cur.updatedAt || cur.createdAt) : '—');
+  paint(el, 'dw-time', cur ? fmtLocalDate(cur.updatedAt || cur.createdAt) : '—');
 
   // 齐备度：已有类型数 / 当前角色可见类型数（分母来自接口，不写死 7 或 12）
   const presentTypes = {};
@@ -3354,8 +3367,8 @@ function renderS09(el) {
 
   // ---- 目标组与封存资格 ----
   sTxt(el, 's09-g-status', (pv.groupStatus || '—') + (pv.projectStatus ? ' · 项目 ' + pv.projectStatus : ''));
-  sTxt(el, 's09-g-completed', pv.completedAt ? fmtDate(pv.completedAt) : '未记录');
-  sTxt(el, 's09-g-eligible-at', pv.eligibleAt ? fmtDate(pv.eligibleAt) : '—');
+  sTxt(el, 's09-g-completed', pv.completedAt ? fmtLocalDate(pv.completedAt) : '未记录');
+  sTxt(el, 's09-g-eligible-at', pv.eligibleAt ? fmtLocalDate(pv.eligibleAt) : '—');
   const elBox = $('[data-ov="s09-g-eligible"]', el);
   if (elBox) {
     const cls = eligible ? 'green' : (reason === 'SEAL_ALREADY_DONE' ? 'line' : 'amber');
@@ -3521,8 +3534,8 @@ async function openS09Confirm(el) {
     // 资格不足就直接说明原因，不进入确认面板（避免「点了才报错」的假流程）
     if (!pv || pv.eligible !== true) {
       const txt = reason === 'NOT_YET_3_MONTHS'
-        ? '该项目组未满 3 个月，不能封存：竣工 ' + fmtDate(pv && pv.completedAt)
-          + '，可封存日 ' + fmtDate(pv && pv.eligibleAt) + '。'
+        ? '该项目组未满 3 个月，不能封存：竣工 ' + fmtLocalDate(pv && pv.completedAt)
+          + '，可封存日 ' + fmtLocalDate(pv && pv.eligibleAt) + '。'
         : reason === 'SEAL_ALREADY_DONE'
           ? '该项目组已封存，不能重复执行（一个组只允许一个封存包）。'
           : reason === 'NO_COMPLETED_AT'
@@ -3941,7 +3954,7 @@ function renderWorkbench(el, g, mb, nt, fl, stages) {
   sTxt(el, 's10-pg-steps', done + ' / ' + totalSub + ' 个');
   const nextKey = fl && fl.nextStage;
   sTxt(el, 's10-pg-next', nextKey ? (subMap[nextKey] || nextKey) : '全部完成');
-  if (fl && fl.completedAt) sTxt(el, 's10-pg-next', '已竣工 · ' + fmtDate(fl.completedAt));
+  if (fl && fl.completedAt) sTxt(el, 's10-pg-next', '已竣工 · ' + fmtLocalDate(fl.completedAt));
 
   // ---- 今日待办（来源：GET /api/notifications 的 unreadCount + items）----
   const items = Array.isArray(nt && nt.items) ? nt.items : [];
@@ -3959,7 +3972,7 @@ function renderWorkbench(el, g, mb, nt, fl, stages) {
         const title = n.title || n.body || n.content || (n.type || '通知');
         return '<div class="sk-row"><span class="rk">' + esc(String(title).slice(0, 24)) + '</span>'
           + '<span class="rv">' + (unreadOne ? '<span class="tag amber">未读</span>' : '<span class="tag line">已读</span>')
-          + ' ' + esc(fmtDate(n.createdAt)) + '</span></div>';
+          + ' ' + esc(fmtLocalDate(n.createdAt)) + '</span></div>';
       }).join('');
     }
   }
@@ -4971,6 +4984,63 @@ function fmtDT(v) {
   return /^\d{4}-\d{2}-\d{2}T/.test(s) ? s.slice(0, 16).replace('T', ' ') : (fmtDate(v) === '—' ? '—' : fmtDate(v));
 }
 
+/* ============================================================
+ * 时区口径：时间戳一律转「浏览器本地时区」再显示
+ * ------------------------------------------------------------
+ * 【为什么必须分两个函数】
+ *   后端所有时间都由 `new Date().toISOString()` 生成，即 **UTC**（形如
+ *   2026-12-06T07:37:47.282Z）。前端此前用 fmtDT / fmtDate 做**纯字符串切片**，
+ *   等于直接把 UTC 当本地时间显示，在北京时间（UTC+8）下：
+ *     · fmtDT    → 恒偏 8 小时（下午 3 点造的记录，屏上写 07:37）；
+ *     · fmtDate  → 每天本地 16:00 之后产生的记录**日期错一天**，
+ *                  跨年时（UTC 12-31 20:00 → 本地次年 01-01 04:00）**年份错一年**。
+ *   合同签署日、竣工验收日、质保起算日都在这条线上，不能含糊。
+ *
+ * 【绝不能一刀切】库里另有一类**纯日期字段**（progress.planStart/planEnd、
+ *   warranty.until 等）本身就是 'YYYY-MM-DD'，没有时刻、没有时区含义。
+ *   对它们做 -8h 偏移会把 '2026-11-02' 变成 '2026-11-01'，**把对的改成错的**。
+ *   所以纯日期继续走 fmtDate（它只截前 10 位，对纯日期恰好是恒等变换），
+ *   时间戳才走下面的 fmtLocal*。
+ *
+ * 【脏数据兼容】不可解析的值不产出 'Invalid Date' 这种鬼东西：
+ *   · 空值 → '—'（与全站空态一致）
+ *   · 能解析但不是合法 Date（脏串/手改数据）→ **原样回显**，便于暴露问题
+ *   宁可让人看到 '2026-13-45' 这种原始脏值，也不要静默显示成一个看似正常的日期。
+ * ============================================================ */
+
+/**
+ * UTC 时间戳 → 本地 'YYYY-MM-DD HH:mm'。
+ * 接受 ISO 时间戳；纯日期（无 T/无时刻）退回 fmtDate，不做时区偏移。
+ */
+function fmtLocalDT(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '—';
+  // 纯日期（'YYYY-MM-DD'）没有时刻，偏移会改错日子；直接按日期显示。
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const t = Date.parse(s);
+  if (!Number.isFinite(t)) {
+    // 脏数据：能被 fmtDate 认出来就按日期显示，否则原样回显（不造 Invalid Date）
+    return fmtDate(s) === '—' ? s : fmtDate(s);
+  }
+  const d = new Date(t);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+    + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+
+/**
+ * UTC 时间戳 → 本地 'YYYY-MM-DD'。
+ * **只用于时间戳**；纯日期字段请继续用 fmtDate，不要换成这个。
+ */
+function fmtLocalDate(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '—';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; // 纯日期恒等返回，拒绝偏移
+  const t = Date.parse(s);
+  if (!Number.isFinite(t)) return fmtDate(s) === '—' ? s : fmtDate(s);
+  const d = new Date(t);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
 // 提交中态：按钮文本 + disabled，避免连点产生重复单据
 function busyBtn(btn, on, label) {
   if (!btn) return;
@@ -5230,8 +5300,8 @@ function renderS12List(el) {
     const st = contractState(c.status);
     const money = c.amount === null || c.amount === undefined ? '未填金额' : fmtMoney(c.amount, true);
     const meta = [c.id, money];
-    if (c.signedAt) meta.push('签署 ' + fmtDT(c.signedAt));
-    else meta.push('创建 ' + fmtDT(c.createdAt));
+    if (c.signedAt) meta.push('签署 ' + fmtLocalDT(c.signedAt));
+    else meta.push('创建 ' + fmtLocalDT(c.createdAt));
     if (c.quoteId) meta.push('源报价 ' + c.quoteId);
     const act = (canWrite && c.status !== 'SIGNED')
       ? '<button type="button" class="btn xs ghost" data-sign="' + esc(c.id) + '">签署</button>'
@@ -5476,7 +5546,7 @@ function renderS13List(el) {
     const on = S13.sel === q.id;
     return '<div class="sk-row doc-row sk-pick' + (on ? ' on' : '') + '" data-quote="' + esc(q.id) + '">'
       + '<span class="rk"><b>' + esc(q.id + ' · ' + n + ' 条目 → ' + to + ' 名收件方') + '</b>'
-      + '<em>' + esc((q.fromName || q.from || '—') + ' · 第 ' + (q.round || 1) + ' 轮 · ' + fmtDT(q.createdAt)) + '</em></span>'
+      + '<em>' + esc((q.fromName || q.from || '—') + ' · 第 ' + (q.round || 1) + ' 轮 · ' + fmtLocalDT(q.createdAt)) + '</em></span>'
       + '<span class="rv"><span class="tag ' + st.c + '">' + esc(st.t) + '</span></span>'
       + '</div>';
   }).join('');
@@ -5782,7 +5852,7 @@ function renderS14(el) {
       + (done ? '已竣工' : (apply ? '待平台确认竣工' : '未提交')) + '</span>';
   }
   setOv(el, 's14-app-state', apply
-    ? '已提交 ' + fmtDT(apply.createdAt) + (S14.ticketId ? ' · 工单 ' + S14.ticketId : '')
+    ? '已提交 ' + fmtLocalDT(apply.createdAt) + (S14.ticketId ? ' · 工单 ' + S14.ticketId : '')
     : '未提交（点下方按钮发起）');
   setOv(el, 's14-close-state', isAdmin
     ? (done ? '已是 ' + (g.statusLabel || status) + '，无需再推进' : status + ' → COMPLETED（可推进）')
@@ -5832,7 +5902,7 @@ function renderS14List(el) {
       : '';
     return '<div class="sk-row doc-row">'
       + '<span class="rk"><b>' + esc(a.title || '未命名档案') + '</b>'
-      + '<em>' + esc((labels[a.type] || a.type || '—') + ' · ' + (a.version || 'v1') + ' · ' + fmtDT(a.createdAt || a.updatedAt)) + '</em></span>'
+      + '<em>' + esc((labels[a.type] || a.type || '—') + ' · ' + (a.version || 'v1') + ' · ' + fmtLocalDT(a.createdAt || a.updatedAt)) + '</em></span>'
       + '<span class="rv"><span class="tag ' + tagCls + '">' + esc(tagTxt) + '</span>' + act + '</span>'
       + '</div>';
   }).join('');
@@ -6066,7 +6136,7 @@ function renderS15(el) {
       }).map(function (c) {
         const me = c.role === 'USER';
         return '<div class="chat-msg' + (me ? ' me' : '') + '">' + esc(c.content || '—')
-          + '<span class="cm-meta">' + esc((me ? '我' : '平台') + ' · ' + fmtDT(c.createdAt)
+          + '<span class="cm-meta">' + esc((me ? '我' : '平台') + ' · ' + fmtLocalDT(c.createdAt)
             + (c.ruleKey ? ' · 规则 ' + c.ruleKey : '')) + '</span></div>';
       }).join('');
     }
@@ -6102,7 +6172,7 @@ function renderS15(el) {
     } else {
       nt.innerHTML = S15.notif.slice(0, 5).map(function (n) {
         return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(n.title || n.type || '通知') + '</b>'
-          + '<em>' + esc((n.type || '') + ' · ' + fmtDT(n.createdAt)) + '</em></span>'
+          + '<em>' + esc((n.type || '') + ' · ' + fmtLocalDT(n.createdAt)) + '</em></span>'
           + '<span class="rv">' + (n.consumedAt ? '<span class="tag line">已读</span>' : '<span class="tag amber">未读</span>') + '</span>'
           + '</div>';
       }).join('');
@@ -6451,7 +6521,7 @@ function renderS21(el) {
     } else {
       rows.innerHTML = S21.board.items.slice(0, 8).map(function (m) {
         return '<div class="chat-msg">' + esc(m.content || '—')
-          + '<span class="cm-meta">' + esc((m.fromName || m.from || '—') + ' · ' + fmtDT(m.createdAt)) + '</span></div>';
+          + '<span class="cm-meta">' + esc((m.fromName || m.from || '—') + ' · ' + fmtLocalDT(m.createdAt)) + '</span></div>';
       }).join('');
     }
   }
@@ -6521,7 +6591,7 @@ function renderS21(el) {
           ? (c.from || '—') + ' → 我'
           : '我 → ' + (c.to || '—');
         return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(c.kind || 'SUMMON') + ' · ' + esc(peer) + '</b>'
-          + '<em>' + esc((c.note || '无说明') + ' · ' + fmtDT(c.createdAt)) + '</em></span>'
+          + '<em>' + esc((c.note || '无说明') + ' · ' + fmtLocalDT(c.createdAt)) + '</em></span>'
           + '<span class="rv"><span class="tag amber">flash+ring</span></span></div>';
       }).join('');
     }
@@ -7392,7 +7462,7 @@ function renderNegotiation(el, N) {
   }
   const lh = $('[data-ov="' + p + '-list-head"]', el);
   if (lh) lh.innerHTML = '<span class="tag ' + (lists ? 'blue' : 'line') + '">'
-    + (lists ? esc(N.lists.tierKey || '') + ' · 拆于 ' + esc(fmtDT(N.lists.at)) : (t.amountSource === 'tier_total' ? '未拆分' : '不可读'))
+    + (lists ? esc(N.lists.tierKey || '') + ' · 拆于 ' + esc(fmtLocalDT(N.lists.at)) : (t.amountSource === 'tier_total' ? '未拆分' : '不可读'))
     + '</span>';
   setOv(el, p + '-list-note', lists
     ? '清单项数与占比来自 split.lists（拆分时服务端写入），金额与上方窗口金额同源，前端不重算。'
@@ -7437,7 +7507,7 @@ function renderNegoQuotes(el, N) {
         return '<div class="sk-row doc-row sk-pick' + (on ? ' on' : '') + '" data-quote="' + esc(q.id) + '">'
           + '<span class="rk"><b>' + esc(q.id + ' · ' + n + ' 条目') + '</b>'
           + '<em>' + esc((q.listKey ? '清单 ' + (LIST_LABEL[q.listKey] || q.listKey) : '手写报价')
-            + ' · ' + (q.fromName || q.from || '—') + ' · 第 ' + (q.round || 1) + ' 轮 · ' + fmtDT(q.createdAt)) + '</em></span>'
+            + ' · ' + (q.fromName || q.from || '—') + ' · 第 ' + (q.round || 1) + ' 轮 · ' + fmtLocalDT(q.createdAt)) + '</em></span>'
           + '<span class="rv"><span class="tag ' + st.c + '">' + esc(st.t) + '</span></span>'
           + '</div>';
       }).join('');
@@ -7691,7 +7761,7 @@ function renderS40(el) {
       }).map(function (r) {
         const isCur = f.startReportId && r.id === f.startReportId;
         return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(r.title || r.id) + '</b>'
-          + '<em>' + esc((r.kind || '') + ' · ' + (r.version || 'v1') + ' · ' + fmtDT(r.createdAt)
+          + '<em>' + esc((r.kind || '') + ' · ' + (r.version || 'v1') + ' · ' + fmtLocalDT(r.createdAt)
             + (r.content ? ' · ' + r.content : '')) + '</em></span>'
           + '<span class="rv"><span class="tag ' + (isCur ? 'green' : 'line') + '">'
           + (isCur ? '已用于开工' : (r.status || 'DRAFT')) + '</span></span></div>';
@@ -7726,7 +7796,7 @@ function renderS40(el) {
     } else {
       dbox.innerHTML = S40.drawings.slice(0, 6).map(function (a) {
         return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(a.title || '未命名图纸') + '</b>'
-          + '<em>' + esc((a.version || 'v1') + ' · ' + arcState(a) + ' · ' + fmtDate(a.updatedAt || a.createdAt)) + '</em></span>'
+          + '<em>' + esc((a.version || 'v1') + ' · ' + arcState(a) + ' · ' + fmtLocalDate(a.updatedAt || a.createdAt)) + '</em></span>'
           + '<span class="rv"><span class="tag ' + (a.sealed ? 'green' : 'line') + '">'
           + (a.sealed ? '已封存' : '未封存') + '</span></span></div>';
       }).join('');
@@ -7915,8 +7985,8 @@ function ctrStatusTag(c) {
 function ctrRow(c, extra) {
   const money = (c.amount === null || c.amount === undefined) ? '未填金额' : fmtMoney(c.amount, true);
   const bits = [c.id, money];
-  if (c.signedAt) bits.push('签署 ' + fmtDT(c.signedAt));
-  else bits.push('创建 ' + fmtDT(c.createdAt));
+  if (c.signedAt) bits.push('签署 ' + fmtLocalDT(c.signedAt));
+  else bits.push('创建 ' + fmtLocalDT(c.createdAt));
   return '<div class="sk-row doc-row" data-contract="' + esc(c.id) + '" role="button" tabindex="0">'
     + '<span class="rk"><b>' + esc(c.title || '未命名合同') + '</b><em>' + esc(bits.join(' · ')) + '</em></span>'
     + '<span class="rv">' + (extra || '') + ctrStatusTag(c) + '</span>'
@@ -8104,7 +8174,7 @@ function renderS19(el) {
 
   setOv(el, 's19-c-title', c.title || '未命名合同');
   setOv(el, 's19-c-amount', (c.amount === null || c.amount === undefined) ? '未填金额' : fmtMoney(c.amount, true));
-  setOv(el, 's19-c-signed', signed ? fmtDT(c.signedAt || (v && v.signedAt)) : '尚未签署生效');
+  setOv(el, 's19-c-signed', signed ? fmtLocalDT(c.signedAt || (v && v.signedAt)) : '尚未签署生效');
   setOv(el, 's19-c-parties', parties.length ? parties.join(' · ') : '后端未返回当事方姓名（该合同 partyUserIds 为空）');
   const cTag = $('[data-ov="s19-c-status"]', el);
   if (cTag) cTag.innerHTML = ctrStatusTag(c);
@@ -8423,7 +8493,7 @@ function renderCtrSign(el, st) {
       const roleLabel = metaRoleLabel(st.meta, role);
       const sig = ctrSignatures(c).filter(function (s) { return String(s.signerRole) === role; })[0];
       if (sig) {
-        const bits = ['已签 · ' + fmtDT(sig.signedAt)];
+        const bits = ['已签 · ' + fmtLocalDT(sig.signedAt)];
         if (sig.signerName) bits.push(sig.signerName);
         if (sig.signatureFileId) bits.push('签名文件 ' + sig.signatureFileId);
         return '<div class="sk-row doc-row" data-signed-role="' + esc(role) + '">'
@@ -8445,7 +8515,7 @@ function renderCtrSign(el, st) {
       const arc = st.archiveIds[c.id];
       active.innerHTML = '<span class="bico">生效</span><span class="grow"><b>合同已生效：应签方（'
         + esc(req.map(function (r) { return metaRoleLabel(st.meta, r); }).join(' / ')) + '）全部登记完成</b>'
-        + '（status=SIGNED · ' + esc(fmtDT(c.signedAt)) + (arc ? ' · 同步写入档案 ' + esc(arc) : '') + '）</span>';
+        + '（status=SIGNED · ' + esc(fmtLocalDT(c.signedAt)) + (arc ? ' · 同步写入档案 ' + esc(arc) : '') + '）</span>';
     }
   }
 
@@ -8709,11 +8779,11 @@ function renderCtrRead(el, st) {
   setOv(el, st.p + '-c-type', vc.typeLabel || typeLabel);
   setOv(el, st.p + '-c-title', vc.title || c.title || '未命名合同');
   setOv(el, st.p + '-c-amount', (vc.amount === null || vc.amount === undefined) ? '未填金额' : fmtMoney(vc.amount, true));
-  setOv(el, st.p + '-c-signed', vc.status === 'SIGNED' ? fmtDT(vc.signedAt) : '尚未签署生效');
+  setOv(el, st.p + '-c-signed', vc.status === 'SIGNED' ? fmtLocalDT(vc.signedAt) : '尚未签署生效');
   setOv(el, st.p + '-c-parties', (Array.isArray(vc.partyNames) && vc.partyNames.length)
     ? vc.partyNames.join(' · ')
     : '后端未返回当事方姓名（该合同 partyUserIds 为空）');
-  setOv(el, st.p + '-c-creator', (vc.createdBy || '—') + ' · ' + fmtDT(vc.createdAt));
+  setOv(el, st.p + '-c-creator', (vc.createdBy || '—') + ' · ' + fmtLocalDT(vc.createdAt));
   const cTag = $('[data-ov="' + st.p + '-c-status"]', el);
   if (cTag) cTag.innerHTML = ctrStatusTag(vc);
 
@@ -8947,7 +9017,7 @@ function renderS47(el) {
   if (signBox) {
     signBox.innerHTML = sigs.length
       ? sigs.map(function (s) {
-        const bits = [fmtDT(s.signedAt)];
+        const bits = [fmtLocalDT(s.signedAt)];
         if (s.signatureFileId) bits.push('签名文件 ' + s.signatureFileId);
         bits.push('userId ' + (s.signerUserId || '—'));
         return '<div class="sk-row doc-row" data-sig-role="' + esc(s.signerRole || '') + '">'
@@ -9296,7 +9366,7 @@ function renderS18(el, g, roleLabel) {
     } else {
       chBox.innerHTML = S18.changes.slice(0, 5).map(function (c) {
         return '<div class="sk-row"><span class="rk">' + esc(c.title || '未命名变更')
-          + '<em class="tiny muted">' + esc(' · ' + (c.createdByName || '—') + ' · ' + fmtDate(c.createdAt)) + '</em></span>'
+          + '<em class="tiny muted">' + esc(' · ' + (c.createdByName || '—') + ' · ' + fmtLocalDate(c.createdAt)) + '</em></span>'
           + '<span class="rv">' + domStatusTag(c) + '</span></div>';
       }).join('');
     }
@@ -10192,10 +10262,10 @@ function renderS45(el, g, roleLabel) {
         const st = String(c.status || '');
         const mine = S45.me && String(c.createdBy || '') === S45.me;
         const decided = st !== 'PENDING';
-        const meta = [c.createdByName || '—', fmtDate(c.createdAt), domDeltaText(c)].join(' · ');
+        const meta = [c.createdByName || '—', fmtLocalDate(c.createdAt), domDeltaText(c)].join(' · ');
         const decidedText = decided
           ? ((c.decisionNote ? '意见：' + c.decisionNote : '意见：（无）')
-            + (c.decidedAt ? ' · ' + fmtDT(c.decidedAt) : ''))
+            + (c.decidedAt ? ' · ' + fmtLocalDT(c.decidedAt) : ''))
           : '待审批';
         // 已审批的单据不再给按钮，只留结论与意见（避免「还能再批一次」的错觉）
         const btn = (!decided && (mine || S45.role === 'ADMIN'))
@@ -10723,7 +10793,7 @@ function renderS30(el) {
         + '<span class="rv"><span class="ph-load">archives?type=drawings 返回 0 条</span></span></div>';
     } else {
       dwBox.innerHTML = S30.drawings.slice(0, 6).map(function (a) {
-        const bits = [arcState(a), a.version || 'v1', fmtDate(a.createdAt)].filter(Boolean).join(' · ');
+        const bits = [arcState(a), a.version || 'v1', fmtLocalDate(a.createdAt)].filter(Boolean).join(' · ');
         return '<div class="sk-row"><span class="rk"><b>' + esc(a.title || '未命名图纸') + '</b><em>' + esc(bits) + '</em></span>'
           + '<span class="rv"><span class="tag line">' + esc(a.type || 'drawings') + '</span></span></div>';
       }).join('');
@@ -10736,7 +10806,7 @@ function renderS30(el) {
         + '<span class="rv"><span class="ph-load">plans 返回 0 条（不伪造「工程量清单初稿」）</span></span></div>';
     } else {
       plBox.innerHTML = S30.plans.slice(0, 6).map(function (p) {
-        const bits = [planKindLabel(p.kind), p.version || 'v1', fmtDate(p.createdAt)].join(' · ');
+        const bits = [planKindLabel(p.kind), p.version || 'v1', fmtLocalDate(p.createdAt)].join(' · ');
         return '<div class="sk-row"><span class="rk"><b>' + esc(p.title || '未命名计划') + '</b><em>' + esc(bits) + '</em></span>'
           + '<span class="rv"><span class="tag ' + (String(p.status) === 'DRAFT' ? 'line' : 'blue') + '">'
           + esc(p.status || '—') + '</span></span></div>';
@@ -10778,7 +10848,7 @@ function renderS30(el) {
     setOv(el, 's30-est-total', fmtMoney2(est.amountTotal));
     setOv(el, 's30-est-basis', '初估单价 ' + fmtMoney2(est.unitPrice) + ' /㎡ × ' + fmtNum(est.area) + ' ㎡ · 档位 '
       + tierText(S30.tiers, est.tierKey));
-    setOv(el, 's30-est-at', fmtDT(est.at) + ' · ' + (est.by || '—'));
+    setOv(el, 's30-est-at', fmtLocalDT(est.at) + ' · ' + (est.by || '—'));
     const seg = est.segments || {};
     setOv(el, 's30-seg-basic', fmtMoney(seg.basic, true));
     setOv(el, 's30-seg-material', fmtMoney(seg.material, true));
@@ -11059,7 +11129,7 @@ function renderS31(el) {
         const diffCls = diff == null ? 'line' : (diff > 0 ? 'amber' : (diff < 0 ? 'green' : 'line'));
         return '<div class="sk-row" data-round="' + esc(it.round) + '">'
           + '<span class="rk"><b>第 ' + esc(it.round) + ' 轮 · ' + fmtMoney2(it.unitPrice) + ' /㎡</b>'
-          + '<em>' + esc(metaRoleLabel(S31.meta, it.byRole) + ' · ' + (it.by || '—') + ' · ' + fmtDT(it.at)) + '</em>'
+          + '<em>' + esc(metaRoleLabel(S31.meta, it.byRole) + ' · ' + (it.by || '—') + ' · ' + fmtLocalDT(it.at)) + '</em>'
           + '<em>' + esc(it.note || '') + '</em></span>'
           + '<span class="rv">' + fmtMoney2(it.amountTotal)
           + '<br><span class="tag ' + diffCls + '">' + esc(diffTxt) + '</span></span></div>';
@@ -11357,7 +11427,7 @@ function renderS41(el) {
         return '<div class="sk-row" data-contract="' + esc(c.id) + '">'
           + '<span class="rk"><b>' + esc(c.title || '未命名劳务协议') + '</b>'
           + '<em>' + esc(parties) + '</em>'
-          + '<em>' + esc('创建 ' + fmtDate(c.createdAt) + ' · ' + c.id) + '</em></span>'
+          + '<em>' + esc('创建 ' + fmtLocalDate(c.createdAt) + ' · ' + c.id) + '</em></span>'
           + '<span class="rv"><span class="tag ' + st.c + '">' + esc(st.t) + '</span></span></div>';
       }).join('');
     }
@@ -12110,7 +12180,7 @@ function renderS20(el) {
   if (gt) gt.innerHTML = groupLifecycleTag(g) + ' ' + groupFrozenTag(g);
   setOv(el, 's20-legacy', S20.legacy || '未绑定（签署后质保落在组编号上）');
   setOv(el, 's20-g-state', gLabel + (gst ? '（' + gst + '）' : ''));
-  setOv(el, 's20-completed', g.completedAt ? fmtDT(g.completedAt) : '—（未竣工）');
+  setOv(el, 's20-completed', g.completedAt ? fmtLocalDT(g.completedAt) : '—（未竣工）');
 
   const eligible = s20CanSign(S20.role);
   setOv(el, 's20-role', metaRoleLabel(S20.meta, S20.role)
@@ -12154,13 +12224,13 @@ function renderS20(el) {
   } else if (S20.signResult) {
     head = '本次已签署';
     note = '本次签署已生效：验收单 ' + (S20.signResult.acceptance || {}).id
-      + ' · ' + fmtDT((S20.signResult.acceptance || {}).signedAt)
+      + ' · ' + fmtLocalDT((S20.signResult.acceptance || {}).signedAt)
       + '。再点一次可验证后端 409 ACCEPTANCE_ALREADY_SIGNED 文案（不会重复起算）。';
   } else if (S20.already) {
     head = '已完成验收';
     const at = S20.already.signedAt;
     note = at
-      ? '本项目已完成验收，验收单已于 ' + fmtDT(at) + ' 签署。再签会被 409 ACCEPTANCE_ALREADY_SIGNED 挡回，不会重复起算质保。'
+      ? '本项目已完成验收，验收单已于 ' + fmtLocalDT(at) + ' 签署。再签会被 409 ACCEPTANCE_ALREADY_SIGNED 挡回，不会重复起算质保。'
       : '本项目已完成验收（已签署）。再签会被 409 ACCEPTANCE_ALREADY_SIGNED 挡回。后端原文见下方错误行 —— '
         + '验收单归档后仅平台管理员可查阅，本页拿不到签署时间。';
   } else if (gst !== 'ACTIVE') {
@@ -12192,9 +12262,9 @@ function renderS20(el) {
     const grp = r.group || {};
     const wars = Array.isArray(r.warranties) ? r.warranties : [];
     setOv(el, 's20-r-id', acc.id || '—');
-    setOv(el, 's20-r-at', fmtDT(acc.signedAt));
+    setOv(el, 's20-r-at', fmtLocalDT(acc.signedAt));
     setOv(el, 's20-r-group', (grp.statusLabel || grp.status || '—')
-      + (grp.completedAt ? ' · ' + fmtDT(grp.completedAt) : ''));
+      + (grp.completedAt ? ' · ' + fmtLocalDT(grp.completedAt) : ''));
     setOv(el, 's20-r-count', wars.length + ' 条（' + (acc.id ? 'acceptanceId=' + acc.id : '—') + '）');
     const rb = $('[data-ov-rows="s20-r-wars"]', el);
     if (rb) {
@@ -12263,7 +12333,7 @@ async function signS20(el) {
       const at = (S20.signResult && (S20.signResult.acceptance || {}).signedAt) || s20SignedAtOf(e.message);
       S20.already = { signedAt: at, message: e.message };
       const line = '已签署：' + (at
-        ? '本项目已完成验收，验收单已于 ' + fmtDT(at) + ' 签署。'
+        ? '本项目已完成验收，验收单已于 ' + fmtLocalDT(at) + ' 签署。'
         : '本项目已完成验收（已签署）。')
         + '后端原文：' + (e.message || '') + '（HTTP ' + (e.status || '') + ' · ACCEPTANCE_ALREADY_SIGNED）';
       await loadS20(el, S20.code);   // 同步组状态（此时通常已是 COMPLETED）
@@ -12402,7 +12472,7 @@ function renderS22Actions(el) {
       const trigger = (a && a.triggeredByRole)
         ? metaRoleLabel(S22.meta, a.triggeredByRole) + ' 触发' : '';
       const t = String((a && a.at) || '');
-      const meta = [a && a.projectId, trigger, t ? fmtDT(t) : ''].filter(Boolean).join(' · ');
+      const meta = [a && a.projectId, trigger, t ? fmtLocalDT(t) : ''].filter(Boolean).join(' · ');
       const amount = r.amountTotal != null ? fmtMoney2(r.amountTotal) : '—';
       const detail = amount + ' · ' + (r.changed ? '新算' : '重算（值未变，仍算一次调用）')
         + (r.area ? ' · ' + fmtNum(r.area) + '㎡' : '');
@@ -12433,7 +12503,7 @@ function renderS22(el) {
   // 措辞直接用后端 notModeled 的两个词，不自己另写一套
   const nm = S22.notModeled.length ? S22.notModeled : ['自动反馈率', '待确认建议'];
   setOv(el, 's22-nm-note', '「本周调用」来自真实调用记录：一次 AI 初估计为一次调用，'
-    + '本周起算 ' + (wk.weekStartsAt ? fmtDT(wk.weekStartsAt) : '—') + '（UTC 周一），'
+    + '本周起算 ' + (wk.weekStartsAt ? fmtLocalDT(wk.weekStartsAt) : '—') + '（UTC 周一），'
     + '重复初估也计入（结果没变，AI 确实又算了一遍）。'
     + '后端 notModeled 中仍无数据源的两项：' + nm.join(' / ')
     + ' —— 它们是「功能还没建模」，不是「数值为 0」。');
