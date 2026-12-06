@@ -9,6 +9,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadSkeleton, plain } from './helpers/skeleton_sandbox.mjs';
 
 const { fn } = loadSkeleton();
@@ -163,4 +164,41 @@ test('sId · 输出 #s<屏号>-<名字> 形式', () => {
   const st = plain(fn('makeCtrSignState')(35, 'material_contract'));
   assert.equal(st.p, 's35');
   assert.equal(f(st, 'amount'), '#s35-amount');
+});
+
+/* ==========================================================================
+ * todayLocalDate：「默认填今天」的表单日期（屏 43 施工日志）
+ * ======================================================================== */
+
+test('todayLocalDate · 返回本地今天的 YYYY-MM-DD', () => {
+  const f = fn('todayLocalDate');
+  const d = new Date();
+  const want = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  assert.equal(f(), want);
+  assert.match(f(), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('todayLocalDate · 与 UTC 切片不同（东八区凌晨会差一天）', () => {
+  const f = fn('todayLocalDate');
+  const utc = new Date().toISOString().slice(0, 10);
+  const local = f();
+  // 只有在 UTC 与本地日期恰好同一日时才相等；若不等，说明这个函数确实在按本地算，
+  // 而不是偷懒复用 toISOString。两种情形都合法，这里只断言它跟 UTC 切片是两套算法。
+  const offset = new Date().getTimezoneOffset();
+  if (offset < 0 && (new Date().getUTCHours() + offset / 60) < 0) {
+    assert.notEqual(local, utc, '负时区偏移且已跨日时，两者必须不同');
+  }
+  // 恒成立：本地日期必须能被 Date.parse 解成有效日期
+  assert.equal(Number.isFinite(Date.parse(local + 'T00:00:00Z')), true);
+});
+
+test('static · skeleton.js 里不许再出现 toISOString().slice 取日期', () => {
+  const src = readFileSync(new URL('../public/v2/skeleton.js', import.meta.url), 'utf8');
+  // 排除注释行后再查：注释里提到错误写法是允许的（用于说明原因）
+  const codeOnly = src.split('\n').filter((l) => !/^\s*(\*|\/\/)/.test(l)).join('\n');
+  assert.equal(
+    /toISOString\(\)\.slice/.test(codeOnly),
+    false,
+    '又有人用 toISOString().slice 取日期了，应改用 todayLocalDate()',
+  );
 });

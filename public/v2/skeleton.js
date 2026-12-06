@@ -5062,6 +5062,16 @@ function fmtLocalDate(v) {
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
 
+/**
+ * 「本地今天」的 'YYYY-MM-DD'。
+ * 不能写 new Date().toISOString().slice(0,10)：那是 UTC 日期，东八区 00:00–08:00
+ * 之间会给出昨天。凡是「默认填今天」的表单（屏 43 施工日志等）都必须走这里。
+ */
+function todayLocalDate() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
 // 提交中态：按钮文本 + disabled，避免连点产生重复单据
 function busyBtn(btn, on, label) {
   if (!btn) return;
@@ -11562,7 +11572,9 @@ function enterS43(el) {
     if (node) node.addEventListener('change', function () { syncS43Node(el); });
   }
   const d = $('#s43-date', el);
-  if (d && !d.value) d.value = new Date().toISOString().slice(0, 10);
+  // 默认填「本地今天」。不能用 toISOString().slice(0,10)——那是 UTC 日期，
+  // 东八区 00:00–08:00 之间会填成昨天，用户一不留神就把施工日志记到前一天。
+  if (d && !d.value) d.value = todayLocalDate();
   loadS43(el);
 }
 

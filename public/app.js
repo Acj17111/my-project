@@ -882,7 +882,7 @@
     ['90 个项目组', 'PG-001 ~ PG-090 恰好 90 组，每组显式落盘 7 名指定成员；跨组不可见、不可通信。'],
     ['六角色准入', '管理员 / 业主 / 设计 / 监理 / 材料供应 25 位 / 施工人员 25 位，注册申请经管理员审核后生效。'],
     ['定向消息隔离', '指定人单向发送，仅对方可见；屏蔽第三方、非指定人员、跨组成员与管理员普通列表。'],
-    ['9 类工程档案', '项目合同 / 材料合同 / 劳务协议 / 图纸 / 资料 / 预算 / 结算 / 维保 / 竣工验收单，按角色 54 格矩阵裁剪。'],
+    ['9 类工程档案', '项目合同 / 材料合同 / 劳务协议 / 图纸 / 资料 / 预算 / 结算 / 维保 / 竣工验收单，按角色 81 格矩阵裁剪。'],
     ['12 节点全流程', '10 主步 + 12 子状态；业主总价确认（C1）与开工报告（C2）为硬门禁，未满足即禁用并给出原因。'],
     ['每日归档与封存', '文字 / 照片按项目分类归档；竣工三个月后封存全部资料并清空原件，封存包 append-only。'],
   ];
@@ -895,7 +895,7 @@
     ['客服是智能体吗？', '不是。在线客服为规则式应答（EP-28/29），未调用大模型，界面已明确标注「非智能体」。'],
   ];
 
-  // 9 类档案定义（RK-01~09）与 54 格矩阵本地回退（§6.2 / D-03）
+  // 9 类档案定义（RK-01~09）与 81 格矩阵本地回退（§6.2 / D-03）
   const ARCHIVE_DEFS = {
     project_contract: '项目合同', material_contract: '材料合同', labor_agreement: '劳务协议',
     drawings: '工程图纸', documents: '工程资料', budget: '工程预算',
@@ -977,7 +977,7 @@
   function v2Label(k) { return V2_ROLE_LABELS[k] || k || '—'; }
   function v2ArchiveLabel(t) { return ARCHIVE_DEFS[t] || t || '—'; }
 
-  // 可见档案类型：优先登录返回的 archiveTypes，回退本地 54 格矩阵；acceptance 仅 ADMIN（D-03）
+  // 可见档案类型：优先登录返回的 archiveTypes，回退本地 81 格矩阵；acceptance 仅 ADMIN（D-03）
   function visibleArchiveTypes() {
     const role = v2Role();
     let list;
@@ -1002,8 +1002,8 @@
   }
 
   // D-09 / N-03：越权返回码按「权限层级」二分（最终裁决否决按端点形态二分）
-  //   类型级（54 格 ACL / canArchive 不通过） → 403 PERMISSION_DENIED
-  //     注：C-01 已统一 54 格「无」格为 PERMISSION_DENIED，ARCHIVE_TYPE_FORBIDDEN 已废弃，
+  //   类型级（81 格 ACL / canArchive 不通过） → 403 PERMISSION_DENIED
+  //     注：C-01 已统一 81 格「无」格为 PERMISSION_DENIED，ARCHIVE_TYPE_FORBIDDEN 已废弃，
   //         下方仍保留该旧码作兼容兜底，不作为下发依据。
   //   实例级（具体 id / 收发方 / 附件实例不通过） → 404 NOT_FOUND（不泄露存在性）
   //   越权写 → 403；已封存 → 410 SEALED；审计写失败 → 422 AUDIT_WRITE_FAILED
@@ -1735,7 +1735,7 @@
   PAGES.people = { label: '人员搜索', sub: '本项目组指定成员检索（EP-16，必须带 projectId）', fn: v2PagePeople };
   PAGES.dm = { label: '定向消息', sub: '指定人单向发送 · 仅对方可见（EP-18~23）', fn: v2PageDm };
   PAGES.service = { label: '在线客服', sub: '六角色能力一致的规则式客服与 7 项能力', fn: v2PageService };
-  PAGES.archives = { label: '工程档案', sub: '9 类档案按角色 54 格矩阵可见（EP-34~41）', fn: v2PageArchives };
+  PAGES.archives = { label: '工程档案', sub: '9 类档案按角色 81 格矩阵可见（EP-34~41）', fn: v2PageArchives };
   PAGES.flow = { label: '业务流程', sub: '10 主步 · 12 子状态 · C1/C2 硬门禁（EP-42~57）', fn: v2PageFlow };
   PAGES.archive = { label: '归档封存', sub: '每日归档 / 云端备份状态 / 竣工三个月封存（EP-58~66）', fn: v2PageArchive };
   // ==========================================================================
@@ -1886,8 +1886,8 @@
       <td>${esc(String(a.createdAt || '').slice(0, 10))}</td>
       <td><div class="ops"><button class="btn sm soft" data-action="v2-archive-detail" data-id="${esc(a.id)}">详情</button>
         ${(a.fileIds || []).length ? `<button class="btn sm ghost" data-action="v2-download" data-id="${esc(a.fileIds[0])}" data-name="${esc(a.title || 'archive')}">下载</button>` : ''}</div></td></tr>`).join('');
-    return `<div class="notice">9 类档案统一管理（EP-34~41）：项目合同 / 材料合同 / 劳务协议 / 图纸 / 资料 / 预算 / 结算 / 维保 / 竣工验收单。当前角色可见 <b>${visible.length}</b> 类。${esc(allNote)} 前端隐藏只是体验层，服务端 shapeRecord + authorizeV2 为唯一安全边界。<b>N-01 两条可见性通道严格分开</b>：本页 archives 是静态档案库，仍按 54 格读矩阵；quotes / contracts / plans 是定向流程单据，按参与方判定。N-01 不放宽矩阵——SUPPLIER / CONTRACTOR 对 <code>budget</code> 档案仍为「无」，不可通过档案库读到工程预算；报价清单的 unitPrice 只在定向流程单据上下文可见，不是绕过档案库的旁路。</div>
-      <div class="card"><div class="card-head"><h3>可见档案类型菜单</h3><span class="hint">来自登录 archiveTypes / ARCHIVE_MATRIX（54 格）</span></div>
+    return `<div class="notice">9 类档案统一管理（EP-34~41）：项目合同 / 材料合同 / 劳务协议 / 图纸 / 资料 / 预算 / 结算 / 维保 / 竣工验收单。当前角色可见 <b>${visible.length}</b> 类。${esc(allNote)} 前端隐藏只是体验层，服务端 shapeRecord + authorizeV2 为唯一安全边界。<b>N-01 两条可见性通道严格分开</b>：本页 archives 是静态档案库，仍按 81 格读矩阵；quotes / contracts / plans 是定向流程单据，按参与方判定。N-01 不放宽矩阵——SUPPLIER / CONTRACTOR 对 <code>budget</code> 档案仍为「无」，不可通过档案库读到工程预算；报价清单的 unitPrice 只在定向流程单据上下文可见，不是绕过档案库的旁路。</div>
+      <div class="card"><div class="card-head"><h3>可见档案类型菜单</h3><span class="hint">来自登录 archiveTypes / ARCHIVE_MATRIX（81 格）</span></div>
         <div class="toolbar"><button class="btn sm ${state.archives.type ? 'soft' : ''}" data-action="v2-archive-type" data-type="">全部</button>${types}</div>
         <div class="toolbar"><label class="muted">项目组上下文：</label><select id="v2-archives-ctx" data-action="v2-ctx-change">${v2ProjectOptions()}</select>
           <span class="muted">当前：${esc(pid || '未选择')}</span></div>
@@ -1944,7 +1944,7 @@
     const c2Reason = gate.c2 ? '' : (GUARD_TEXT.C2 + '（按钮已禁用）');
     const startDisabled = (!gate.c2 || !v2IsAdmin()) ? ' disabled' : '';
     const startReason = !gate.c2 ? c2Reason : (!v2IsAdmin() ? '仅管理员可推进项目状态 DRAFT→ACTIVE（A-07 / 既有契约）' : '');
-    return `<div class="notice">业务流程（需求第 13 条 / D-04）：<b>10 主步 + 12 个可验收子状态</b>，顺序链不可跳步。组级主状态 <code>groups.groupStatus</code>（DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED）由 <b>EP-86 仅 ADMIN</b> 推进，是封存计时唯一来源；v1 <code>projects.status</code> 只作用于 2 条演示项目，不作 90 组扫描 / 计时源（N-02）。12 子状态不替代组级主状态。<b>N-01</b>：报价清单为定向流程单据，指定参与方可见完整 unitPrice / 金额，前端不置 null、不套用 54 格读矩阵；完整清单只留在 quotes 定向上下文，documents 归档仅脱敏摘要。<b>两条通道分开</b>：quotes / contracts / plans 按定向参与方判定，archives 仍按 54 格；<b>SUPPLIER / CONTRACTOR 仍不可读 <code>budget</code> 档案</b>，N-01 不放宽矩阵。S-05 报价清单走 EP-46 定向通道（C7），不落 v1 留言板、不提供群发 / 抄送 / 全组广播入口。</div>
+    return `<div class="notice">业务流程（需求第 13 条 / D-04）：<b>10 主步 + 12 个可验收子状态</b>，顺序链不可跳步。组级主状态 <code>groups.groupStatus</code>（DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED）由 <b>EP-86 仅 ADMIN</b> 推进，是封存计时唯一来源；v1 <code>projects.status</code> 只作用于 2 条演示项目，不作 90 组扫描 / 计时源（N-02）。12 子状态不替代组级主状态。<b>N-01</b>：报价清单为定向流程单据，指定参与方可见完整 unitPrice / 金额，前端不置 null、不套用 81 格读矩阵；完整清单只留在 quotes 定向上下文，documents 归档仅脱敏摘要。<b>两条通道分开</b>：quotes / contracts / plans 按定向参与方判定，archives 仍按 81 格；<b>SUPPLIER / CONTRACTOR 仍不可读 <code>budget</code> 档案</b>，N-01 不放宽矩阵。S-05 报价清单走 EP-46 定向通道（C7），不落 v1 留言板、不提供群发 / 抄送 / 全组广播入口。</div>
       <div class="card"><div class="card-head"><h3>10 主步（S-01 ~ S-10）</h3><span class="hint">EP-42 · 严格对齐纪要原文动作</span></div>
         <div class="v2-main-grid">${mainHtml}</div></div>
       <div class="card"><div class="card-head"><h3>12 子状态步骤条（WF_01 ~ WF_12）</h3><span class="hint">当前 ${esc(cur || '未开始')} · 进度 ${esc(view.percent || 0)}% · 第 ${order} 步</span></div>
@@ -2148,7 +2148,7 @@
       v2Get('/api/flow/contracts?projectId=' + encodeURIComponent(pid) + '&size=20', { items: [] }),
       v2Get('/api/flow/plans?projectId=' + encodeURIComponent(pid) + '&size=20', { items: [] }),
     ]);
-    // N-01：quotes 是定向流程单据，不受 54 格读矩阵裁剪。
+    // N-01：quotes 是定向流程单据，不受 81 格读矩阵裁剪。
     // 指定收发双方 / 本组 OWNER / ADMIN 可见完整 unitPrice 与 totalAmount；
     // 前端「不得自行置 null」——仅在字段确实缺失时显示 —，绝不主动裁剪金额。
     const quoteRows = (q.items || []).slice(0, 8).map((x) => {
@@ -2249,7 +2249,7 @@
         if (d.__error || !d.item) { toast(d.__error || '档案详情不可用', true); break; }
         const a = d.item;
         const files = (a.fileIds || []).map((f) => `<button class="btn sm soft" data-action="v2-download" data-id="${esc(f)}" data-name="${esc(a.title || 'archive')}">下载 ${esc(f)}</button>`).join(' ');
-        openModal('档案详情 · ' + esc(v2ArchiveLabel(a.type)), `<div class="notice">越权读单条返回 404（不泄露存在性）；附件下载继承 54 格读矩阵（能下载 ⊆ 能查看）。</div>
+        openModal('档案详情 · ' + esc(v2ArchiveLabel(a.type)), `<div class="notice">越权读单条返回 404（不泄露存在性）；附件下载继承 81 格读矩阵（能下载 ⊆ 能查看）。</div>
           <div class="table-wrap"><table><tbody><tr><td>类型</td><td>${esc(v2ArchiveLabel(a.type))}</td></tr><tr><td>标题</td><td>${esc(a.title || '—')}</td></tr>
           <tr><td>版本</td><td>${esc(a.version || '—')}</td></tr><tr><td>状态</td><td>${esc(a.status || '—')}</td></tr><tr><td>项目组</td><td>${esc(a.projectId || '—')}</td></tr></tbody></table></div>
           <div class="toolbar" style="margin-top:12px">${files || '<span class="muted">暂无附件</span>'}</div>`);
