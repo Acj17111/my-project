@@ -487,6 +487,83 @@ function worstLightOf(lights) {
   return worst;
 }
 
+// ---------------------------------------------------------------------------
+// 屏 18 / 25 / 26 / 42 / 45：v1 三子域（progress / materials / changes）的状态口径
+//
+// 【全平台唯一实现，禁止各端点自写一份】本项目已因「同一口径两处实现」吃过三次亏
+// （见 budget_window.js 顶部注释）。三个域的中文↔英文映射只此一张表：
+//   · progress.status 落盘已是英文（TODO/DOING/DONE），表里给的是展示标签；
+//   · materials.status / changes.status 存量落盘是中文（已配送 / 已批准 …）。
+//     **不迁移存量数据**（迁移会污染演示数据与既有断言），改为「读侧归一」：
+//     v1StatusToEnum() 把中文历史值翻成英文枚举，enumToV1Status() 反查中文标签，
+//     响应同时下发 status（英文）与 statusLabel（中文）。
+//   · 写侧只接受英文枚举；中文标签一律不认 —— 写侧透传中文，状态机就形同虚设。
+//   · materials 的键顺序即状态机顺序（PENDING→ORDERED→DELIVERED→ACCEPTED），
+//     别处不得再排一遍「下一格是谁」。
+// ---------------------------------------------------------------------------
+const V1_STATUS_LABELS = {
+  progress: { TODO: '待开始', DOING: '进行中', DONE: '已完成' },
+  materials: { PENDING: '待下单', ORDERED: '已下单', DELIVERED: '已配送', ACCEPTED: '已验收' },
+  changes: { PENDING: '待审批', APPROVED: '已批准', REJECTED: '已驳回' },
+};
+
+/** 材料状态机顺序（严格一格一格前进）：直接取自上面的标签表，不另立一份顺序数组。 */
+const MATERIAL_FLOW = Object.keys(V1_STATUS_LABELS.materials);
+
+/** 中文历史值 / 英文枚举 → 英文枚举。反向索引由 V1_STATUS_LABELS 派生，不手写第二份映射。 */
+const V1_STATUS_ENUM = (() => {
+  const out = {};
+  for (const domain of Object.keys(V1_STATUS_LABELS)) {
+    const map = new Map();
+    for (const [enumValue, label] of Object.entries(V1_STATUS_LABELS[domain])) {
+      map.set(enumValue, enumValue);
+      map.set(label, enumValue);
+    }
+    out[domain] = map;
+  }
+  return out;
+})();
+
+/**
+ * 存量状态值（中文或英文）→ 英文枚举。
+ * 无法识别 → null（**不猜**：绝不把未知值伪造成某个合法枚举，由调用方决定回显还是 409）。
+ * @param {'progress'|'materials'|'changes'} domain
+ * @param {string} raw 存量值或英文枚举
+ * @returns {string|null}
+ */
+export function v1StatusToEnum(domain, raw) {
+  const map = V1_STATUS_ENUM[domain];
+  if (!map) throw new Error(`V1_STATUS_DOMAIN_UNKNOWN: ${domain}`);
+  const key = String(raw == null ? '' : raw).trim();
+  return key && map.has(key) ? map.get(key) : null;
+}
+
+/**
+ * 英文枚举 → 存量中文标签（响应里的 statusLabel）；未知枚举返回 null。
+ * @param {'progress'|'materials'|'changes'} domain
+ * @param {string} enumValue
+ * @returns {string|null}
+ */
+export function enumToV1Status(domain, enumValue) {
+  const table = V1_STATUS_LABELS[domain];
+  if (!table) throw new Error(`V1_STATUS_DOMAIN_UNKNOWN: ${domain}`);
+  return table[String(enumValue == null ? '' : enumValue).trim()] || null;
+}
+
+/** 入参是否为「存量中文标签」（用于识别 v1 写路径；英文枚举不算；未知值也不算） */
+function isV1StatusLabelInput(domain, raw) {
+  const en = v1StatusToEnum(domain, raw);
+  return en !== null && String(raw == null ? '' : raw).trim() !== en;
+}
+
+/** { status, statusLabel } 成对产出；无法识别时原样回显，不伪造合法枚举 */
+function v1StatusPair(domain, raw) {
+  const en = v1StatusToEnum(domain, raw);
+  if (en) return { status: en, statusLabel: enumToV1Status(domain, en) || en };
+  const asIs = String(raw == null ? '' : raw);
+  return { status: asIs, statusLabel: asIs };
+}
+
 export class OpsEngine {  /**
    * @param {object} [opts]
    * @param {string} [opts.dataDir]          文件持久化目录（未注入 store 时生效）
@@ -2594,6 +2671,601 @@ export class OpsEngine {  /**
     return null; // 未匹配：交回 v1 通用 CRUD / 状态机 / 分享 / admin / routeFlow 委派 / 404
   }
 
+  /* =======================================================================
+   * 屏 18 / 25 / 26 / 42 / 45：施工进度 / 材料 / 工程变更（v1 存储 · v2 契约）
+   *
+   * 【为什么集中在一个方法】三个域共用同一套横切规则：
+   *   ① projectId 归一：入参既可能是组 code（PG-001）、组 id（grp-001），
+   *      也可能是存储层的旧项目 id（prj-001）—— 存储层永远是 prj-*，不改存量；
+   *   ② 中文↔英文状态映射（V1_STATUS_LABELS 唯一实现）；
+   *   ③ 停组冻结、本组指定成员归属校验、角色白名单；
+   *   ④ 写侧审计（读侧不写审计：浏览行为会把 500 条审计环挤爆，真正的写事件反而查不到）。
+   * 拆成三个方法就要把这四条复制三遍，正是「同一口径两处实现」的老路。
+   *
+   * 【基线兼容，三处，均已如实标注】
+   *   ① 三个 GET 端点：v1 演示账号（d.users，public/app.js 那套前端）不带 projectId 时
+   *      交回 v1 通用 CRUD —— 它没有组上下文概念，打 400 会把 /#/app/progress 等列表页打死；
+   *      组账号池（v2 屏）不带 projectId 仍一律 400 SCOPE_REQUIRED。
+   *   ② GET  /api/materials 同一路径的 v1 列表契约还承担 total / q 模糊搜索 / 按角色裁单价；
+   *   ③ PUT  /api/materials/{id} 由 ADMIN 提交**中文**状态 → 交回 v1 通用 CRUD（app.test.mjs
+   *      覆盖了「待下单 → 已验收」这种 v1 直写）。只放 ADMIN：若对任意角色放开，
+   *      供应商就能用中文「已验收」绕开 ACCEPT_ONLY_BY_OWNER。
+   * 其余请求一律走本方法（严格状态机）。
+   * ======================================================================= */
+
+  /**
+   * 入参 projectId 归一：组 code / 组 id / 旧项目 id 都接受。
+   * 复用 resolveProjectId（code / id），只追加 legacyProjectId 一条查找路径，
+   * 不改 resolveProjectId 的既有语义（其他端点对 prj-* 仍是「无效上下文」）。
+   * @returns {{groupCode: string, legacyProjectId: string|null}|null}
+   */
+  resolveProjectRef(idOrCode) {
+    const direct = this.resolveProjectId(idOrCode);
+    if (direct) return { groupCode: direct, legacyProjectId: this.legacyProjectIdOf(direct) };
+    const legacy = String(idOrCode == null ? '' : idOrCode).trim();
+    if (!legacy) return null;
+    const g = (Array.isArray(this.d.groups) ? this.d.groups : [])
+      .find((x) => x && String(x.legacyProjectId || '') === legacy);
+    return g ? { groupCode: String(g.code), legacyProjectId: legacy } : null;
+  }
+
+  /** 调用方用户 id → 展示名（组账号池优先，回退 v1 users；都没有就回显 id，不编名字） */
+  displayNameOf(userId) {
+    if (!userId) return null;
+    const uid = String(userId);
+    const acc = this.idx.accountsById.get(uid) || this.idx.usersById.get(uid);
+    return acc ? String(acc.name || uid) : uid;
+  }
+
+  /**
+   * 是否 v1 演示账号（d.users：admin / owner / designer …）。
+   * 【只有这一处用】v1 前端（public/app.js）的通用列表页发的是 `GET /api/{key}?size=200`，
+   * **没有 projectId 概念**；v2 屏一律用组账号池（groupAccounts）并必带 projectId。
+   * 两条契约共用同一个路径，所以「缺 projectId」时按账号来源分流：
+   * v1 演示账号 → 交回 v1 通用 CRUD（基线兼容）；组账号池 → 400 SCOPE_REQUIRED。
+   * 这不是「同一口径两处实现」，而是一条明确的分流规则，仅本方法的三处读端点使用。
+   */
+  isV1DemoAccount(userId) {
+    const uid = String(userId || '');
+    return !!uid && (Array.isArray(this.d.users) ? this.d.users : []).some((u) => u.id === uid);
+  }
+
+  /** progress 行 → 屏 18/26 契约项 */
+  progressItemView(row) {
+    const pair = v1StatusPair('progress', row.status);
+    return {
+      id: String(row.id),
+      node: String(row.node || ''),
+      planStart: row.planStart || null,
+      planEnd: row.planEnd || null,
+      actualStart: row.actualStart || null,
+      actualEnd: row.actualEnd || null,
+      percent: Number(row.percent) || 0,
+      status: pair.status,
+      statusLabel: pair.statusLabel,
+      note: maskSensitive(String(row.note || '')),
+      updatedAt: row.updatedAt || null,
+    };
+  }
+
+  /**
+   * 材料单价可见性：**复用 v1 shapeRecord（auth.js）这一唯一口径**，本处不再写角色白名单。
+   * 否则「同一份单价在两处各判一次」——挪一个角色就会一边可见一边不可见。
+   */
+  materialMoneyVisible(role) {
+    const probe = shapeRecord('materials', { id: 'probe', unitPrice: 1 }, role);
+    return probe.unitPrice !== null && probe.unitPrice !== undefined;
+  }
+
+  /** materials 行 → 屏 25/42 契约项（amount 由端点算好，前端不再各算一遍） */
+  materialItemView(row, role) {
+    const shaped = shapeRecord('materials', row, role) || {};
+    const pair = v1StatusPair('materials', row.status);
+    const qty = Number(row.qty) || 0;
+    const unitPrice = shaped.unitPrice === undefined ? null : shaped.unitPrice;
+    return {
+      id: String(row.id),
+      name: String(row.name || ''),
+      spec: String(row.spec || ''),
+      unit: String(row.unit || ''),
+      qty,
+      unitPrice,
+      // 单价不可见时 amount 也必须为 null：只藏单价却给总额，等于把价格算回来
+      amount: unitPrice === null ? null : Math.round(qty * Number(unitPrice) * 100) / 100,
+      supplier: String(row.supplier || ''),
+      status: pair.status,
+      statusLabel: pair.statusLabel,
+      updatedAt: row.updatedAt || null,
+    };
+  }
+
+  /** changes 行 → 屏 18/45 契约项 */
+  changeItemView(row) {
+    const pair = v1StatusPair('changes', row.status);
+    return {
+      id: String(row.id),
+      title: maskSensitive(String(row.title || '')),
+      reason: maskSensitive(String(row.reason || '')),
+      deltaAmount: Number(row.deltaAmount) || 0,
+      deltaDays: Number(row.deltaDays) || 0,
+      status: pair.status,
+      statusLabel: pair.statusLabel,
+      createdBy: row.createdBy || null,
+      createdByName: this.displayNameOf(row.createdBy),
+      createdAt: row.createdAt || null,
+      decidedAt: row.decidedAt || null,
+      decidedBy: row.decidedBy || null,
+      decisionNote: row.decisionNote == null ? null : maskSensitive(String(row.decisionNote)),
+    };
+  }
+
+  routeProgressMaterialChange(ctx) {
+    const { method, path: p, body, query } = ctx;
+    const m = (re) => p.match(re);
+    const ok = (data) => ctx.ok(data);
+    const fail = (s, code, message) => ctx.fail(s, code, message);
+    // 「字段是否提交」按 hasOwnProperty 判：percent:0 / status:'' 也是提交，不能靠真值判空
+    const has = (key) => Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined;
+    const roleName = (role) => ROLE_LABELS[role] || role;
+    const isSuspended = (groupCode) => SuspendGuard.isGroupSuspended(this.d, groupCode);
+    const suspendedFail = () => fail(403, 'GROUP_SUSPENDED', '项目组已停组，业务已冻结，请联系项目管理员');
+    const refOf = (value) => {
+      const s = String(value == null ? '' : value).trim();
+      return s ? this.resolveProjectRef(s) : null;
+    };
+
+    // ---------------------------------------------------------------- 进度读
+    // GET /api/progress?projectId=PG-001|prj-001 —— 屏 18 / 26
+    if (method === 'GET' && p === '/api/progress') {
+      // 必须带 projectId：没有组上下文就无从判「你能看哪一组」，
+      // 更绝不能退化成「把全平台进度都给你」。
+      // 例外只有 v1 演示账号（public/app.js 的通用列表页，无组上下文概念）→ 交回旧契约。
+      if (!String(query.projectId == null ? '' : query.projectId).trim()) {
+        if (this.isV1DemoAccount(ctx.p.userId)) return null;
+        return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 项目组上下文');
+      }
+      const ref = refOf(query.projectId);
+      if (!ref) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      if (isSuspended(ref.groupCode)) return suspendedFail();
+      const a = this.authorizeV2(ctx, {
+        projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+      });
+      if (a) return a;
+
+      // 组未绑定旧项目 → 空列表且 summary 全 0（「还没有进度」是正常业务态，不是 404）
+      const rows = ref.legacyProjectId ? this.progressRowsOf(ref.groupCode) : [];
+      // 施工有先后：planStart 升序；缺 planStart 的排末尾（不因缺失日期而在屏上乱跳）
+      const items = rows
+        .map((row) => this.progressItemView(row))
+        .sort((x, y) => String(x.planStart || '9999-99-99').localeCompare(String(y.planStart || '9999-99-99')));
+      const summary = { total: items.length, done: 0, doing: 0, todo: 0 };
+      for (const it of items) {
+        if (it.status === 'DONE') summary.done += 1;
+        else if (it.status === 'DOING') summary.doing += 1;
+        else if (it.status === 'TODO') summary.todo += 1;
+      }
+      return ok({ projectId: ref.groupCode, legacyProjectId: ref.legacyProjectId, items, summary });
+    }
+
+    // ---------------------------------------------------------------- 进度写
+    // PUT /api/progress/{id} —— 屏 18 / 26 / 43 / 44（施工报进度、监理核）
+    const hitProgress = m(/^\/api\/progress\/([A-Za-z0-9_-]+)$/);
+    if (method === 'PUT' && hitProgress) {
+      const row = (Array.isArray(this.d.progress) ? this.d.progress : []).find((x) => x.id === hitProgress[1]);
+      if (!row) return fail(404, 'NOT_FOUND', '进度记录不存在');
+      const ref = refOf(row.projectId);
+      // 归属先于角色：外组施工员不能因为「角色对」就改进别组的进度
+      if (ref) {
+        if (isSuspended(ref.groupCode)) return suspendedFail();
+        const a = this.authorizeV2(ctx, {
+          projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+        });
+        if (a) return a;
+      } else if (ctx.p.role !== 'ADMIN') {
+        return fail(403, 'PROJECT_OUT_OF_SCOPE', '该进度未绑定项目组，仅平台管理员可修改');
+      }
+      // 角色：施工报进度、监理核、管理员兜底；业主/设计/供应商不得自行改进度
+      if (!['CONTRACTOR', 'SUPERVISOR', 'ADMIN'].includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', `角色 ${roleName(ctx.p.role)} 无权修改施工进度`);
+      }
+      if (!has('percent') && !has('status') && !has('note')) {
+        return fail(400, 'MISSING_FIELD', '至少需要提交 percent / status / note 之一');
+      }
+
+      const before = {
+        status: v1StatusToEnum('progress', row.status) || String(row.status || ''),
+        percent: Number(row.percent) || 0,
+        actualStart: row.actualStart || null,
+        actualEnd: row.actualEnd || null,
+        note: String(row.note || ''),
+      };
+      let percent = before.percent;
+      if (has('percent')) {
+        const n = Number(body.percent);
+        if (!Number.isInteger(n) || n < 0 || n > 100) {
+          return fail(400, 'INVALID_PERCENT', 'percent 必须为 0–100 的整数');
+        }
+        percent = n;
+      }
+      let toStatus = before.status;
+      if (has('status')) {
+        // 写侧只认英文枚举（大写归一）；中文「已完成」不属于本端点入参
+        const wanted = String(body.status == null ? '' : body.status).trim().toUpperCase();
+        if (!V1_STATUS_LABELS.progress[wanted]) {
+          return fail(400, 'INVALID_STATUS', 'status 只能是 TODO / DOING / DONE');
+        }
+        toStatus = wanted;
+      }
+
+      const now = this.now();
+      const changes = {};
+      if (toStatus !== before.status) {
+        // TODO → DOING：实际开工时间自动补（现场先干起来再补录是常态）
+        if (before.status === 'TODO' && toStatus === 'DOING' && !before.actualStart) {
+          row.actualStart = now;
+          changes.actualStart = [null, now];
+        }
+        if (toStatus === 'DONE') {
+          // 已完成就必须是 100%：调用方同时传 62% 属自相矛盾，以「已完成」为准
+          if (!before.actualEnd) {
+            row.actualEnd = now;
+            changes.actualEnd = [null, now];
+          }
+          percent = 100;
+        }
+        if (before.status === 'DONE') {
+          // 退回：清掉完工时间 —— 保留一个假的完工时间会污染「实际工期」全部统计
+          if (before.actualEnd) {
+            row.actualEnd = null;
+            changes.actualEnd = [before.actualEnd, null];
+          }
+          // 自洽修正：DONE 时 percent 被强制成 100，退回后若仍为 100，
+          // 屏 43/44 的灯色（按 percent>=100 判 DONE）会继续显示「已完成」。
+          // 只在调用方没显式给 percent 时修正，显式传值以调用方为准。
+          if (!has('percent') && percent >= 100) percent = toStatus === 'TODO' ? 0 : 99;
+        }
+        row.status = toStatus;
+        changes.status = [before.status, toStatus];
+      } else if (before.status === 'DONE' && percent !== 100) {
+        // 已是 DONE 的行：不接受把已完成改成 50%（否则 status 与 percent 打架）
+        percent = 100;
+      }
+      if (percent !== before.percent) {
+        changes.percent = [before.percent, percent];
+        row.percent = percent;
+      }
+      if (has('note')) {
+        const note = String(body.note == null ? '' : body.note);
+        if (note !== before.note) {
+          changes.note = [before.note, note];
+          row.note = note;
+        }
+      }
+
+      const changed = Object.keys(changes).length > 0;
+      // 空补丁（提交内容与现值一致）不写审计：审计流只留真正的状态变化
+      if (changed) {
+        row.updatedAt = now;
+        row.updatedBy = ctx.p.userId;
+        this.audit('PROGRESS_UPDATE', ctx.p, row.id, JSON.stringify({
+          progressId: row.id, node: row.node, projectId: row.projectId, changes,
+        }));
+        this.flush();
+      }
+      return ok({ item: this.progressItemView(row), changed });
+    }
+
+    // ---------------------------------------------------------------- 材料读
+    // GET /api/materials?projectId= —— 屏 25（供应链：材料/业主/监理/设计可看，施工不可）
+    if (method === 'GET' && p === '/api/materials') {
+      const rawProject = String(query.projectId == null ? '' : query.projectId).trim();
+      // 基线兼容①：v1 演示账号的通用列表页（带 size/q、不带 projectId）交回 v1 通用 CRUD
+      // （tests/app.test.mjs「设计看不到单价 / 供应商可见单价 / total=1」与 ui.test.mjs 依赖它）
+      if (!rawProject && this.isV1DemoAccount(ctx.p.userId)) return null;
+      if (!rawProject) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 项目组上下文');
+      const ref = refOf(rawProject);
+      if (!ref) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      if (isSuspended(ref.groupCode)) return suspendedFail();
+      const a = this.authorizeV2(ctx, {
+        projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+      });
+      if (a) return a;
+      if (!['SUPPLIER', 'OWNER', 'SUPERVISOR', 'DESIGN', 'ADMIN'].includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', `角色 ${roleName(ctx.p.role)} 无权查看材料清单`);
+      }
+
+      const rows = ref.legacyProjectId
+        ? (Array.isArray(this.d.materials) ? this.d.materials : []).filter((x) => String(x.projectId) === ref.legacyProjectId)
+        : [];
+      const items = rows.map((row) => this.materialItemView(row, ctx.p.role));
+      const moneyVisible = this.materialMoneyVisible(ctx.p.role);
+      const summary = { total: items.length, pending: 0, ordered: 0, delivered: 0, accepted: 0, totalAmount: 0 };
+      let amountSum = 0;
+      for (const it of items) {
+        if (it.status === 'PENDING') summary.pending += 1;
+        else if (it.status === 'ORDERED') summary.ordered += 1;
+        else if (it.status === 'DELIVERED') summary.delivered += 1;
+        else if (it.status === 'ACCEPTED') summary.accepted += 1;
+        amountSum += Number(it.amount) || 0;
+      }
+      // 金额不可见时总额也置 null：给出总额等于把单价乘回去
+      summary.totalAmount = moneyVisible ? Math.round(amountSum * 100) / 100 : null;
+      return ok({ projectId: ref.groupCode, legacyProjectId: ref.legacyProjectId, items, summary });
+    }
+
+    // ---------------------------------------------------------------- 材料写
+    // PUT /api/materials/{id} —— 屏 42 到场签收（供应商标配送，业主签收）
+    const hitMaterial = m(/^\/api\/materials\/([A-Za-z0-9_-]+)$/);
+    if (method === 'PUT' && hitMaterial) {
+      // 基线兼容②：ADMIN + 中文状态 → 交回 v1 通用 CRUD（只放 ADMIN，见方法头注释）
+      if (has('status') && ctx.p.role === 'ADMIN' && isV1StatusLabelInput('materials', body.status)) return null;
+
+      const row = (Array.isArray(this.d.materials) ? this.d.materials : []).find((x) => x.id === hitMaterial[1]);
+      if (!row) return fail(404, 'NOT_FOUND', '材料记录不存在');
+      const ref = refOf(row.projectId);
+      if (ref) {
+        if (isSuspended(ref.groupCode)) return suspendedFail();
+        const a = this.authorizeV2(ctx, {
+          projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+        });
+        if (a) return a;
+      } else if (ctx.p.role !== 'ADMIN') {
+        return fail(403, 'PROJECT_OUT_OF_SCOPE', '该材料未绑定项目组，仅平台管理员可修改');
+      }
+      // 角色：供应商标记配送、业主签收、管理员兜底（监理/设计/施工只读）
+      if (!['SUPPLIER', 'OWNER', 'ADMIN'].includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', `角色 ${roleName(ctx.p.role)} 无权变更材料状态`);
+      }
+      if (!has('status') && !has('qty')) {
+        return fail(400, 'MISSING_FIELD', '至少需要提交 status / qty 之一');
+      }
+
+      const current = v1StatusToEnum('materials', row.status);
+      if (!current) {
+        return fail(409, 'INVALID_MATERIAL_TRANSITION', `材料当前状态「${row.status}」无法识别，请先由管理员校对`);
+      }
+      const currentLabel = enumToV1Status('materials', current);
+      const changes = {};
+      let nextStatus = current;
+      if (has('status')) {
+        const wanted = String(body.status == null ? '' : body.status).trim().toUpperCase();
+        if (!V1_STATUS_LABELS.materials[wanted]) {
+          return fail(400, 'INVALID_STATUS', 'status 只能是 PENDING / ORDERED / DELIVERED / ACCEPTED（中文状态仅存量读侧使用）');
+        }
+        // 重复置同一状态不算幂等成功：静默成功会让前端以为「又推进了一格」
+        if (wanted === current) {
+          return fail(409, 'INVALID_MATERIAL_TRANSITION', `当前已是${currentLabel}（${current}），不能重复置同一状态`);
+        }
+        // 签收权在业主：供应商不得自称「已验收」
+        if (wanted === 'ACCEPTED' && !['OWNER', 'ADMIN'].includes(ctx.p.role)) {
+          return fail(403, 'ACCEPT_ONLY_BY_OWNER', '「已验收」只能由业主或平台管理员确认，供应商不得自行置为已验收');
+        }
+        const expect = MATERIAL_FLOW[MATERIAL_FLOW.indexOf(current) + 1] || null;
+        if (wanted !== expect) {
+          const expectText = expect ? `${enumToV1Status('materials', expect)}（${expect}）` : '（无，已是最后一格）';
+          return fail(409, 'INVALID_MATERIAL_TRANSITION', `当前是${currentLabel}（${current}），下一格只能是 ${expectText}，不能跳到 ${enumToV1Status('materials', wanted)}（${wanted}）`);
+        }
+        nextStatus = wanted;
+      }
+      // 数量锁：以「本次变更后的状态」判定 —— 与 status 同批提交时不能一边标配送一边改数量
+      if (has('qty')) {
+        if (['DELIVERED', 'ACCEPTED'].includes(nextStatus)) {
+          return fail(409, 'QTY_LOCKED', `材料已${enumToV1Status('materials', nextStatus)}，数量已与现场实物锁定，不能再改`);
+        }
+        const q = Number(body.qty);
+        if (!Number.isFinite(q) || q <= 0) return fail(400, 'INVALID_QTY', 'qty 必须为大于 0 的数字');
+        if (q !== Number(row.qty)) {
+          changes.qty = [Number(row.qty) || 0, q];
+          row.qty = q;
+        }
+      }
+      if (nextStatus !== current) {
+        changes.status = [current, nextStatus];
+        row.status = nextStatus;
+      }
+
+      const changed = Object.keys(changes).length > 0;
+      if (changed) {
+        const now = this.now();
+        row.updatedAt = now;
+        row.updatedBy = ctx.p.userId;
+        this.audit('MATERIAL_UPDATE', ctx.p, row.id, JSON.stringify({
+          materialId: row.id, name: row.name, projectId: row.projectId, changes,
+        }));
+        this.flush();
+      }
+      return ok({ item: this.materialItemView(row, ctx.p.role), changed });
+    }
+
+    // ---------------------------------------------------------------- 变更读
+    // GET /api/changes?projectId= —— 屏 18 / 45
+    if (method === 'GET' && p === '/api/changes') {
+      // 与 progress 同一条分流规则：v1 演示账号无组上下文 → 旧列表契约；组账号池 → 必须带 projectId
+      if (!String(query.projectId == null ? '' : query.projectId).trim()) {
+        if (this.isV1DemoAccount(ctx.p.userId)) return null;
+        return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 项目组上下文');
+      }
+      const ref = refOf(query.projectId);
+      if (!ref) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      if (isSuspended(ref.groupCode)) return suspendedFail();
+      const a = this.authorizeV2(ctx, {
+        projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+      });
+      if (a) return a;
+
+      const rows = ref.legacyProjectId
+        ? (Array.isArray(this.d.changes) ? this.d.changes : []).filter((x) => String(x.projectId) === ref.legacyProjectId)
+        : [];
+      // 新的在上：屏 45 待办默认先看最近提交的变更单
+      const items = rows
+        .map((row) => this.changeItemView(row))
+        .sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
+      const summary = { total: items.length, pending: 0, approved: 0, rejected: 0, totalDeltaAmount: 0 };
+      for (const it of items) {
+        if (it.status === 'PENDING') summary.pending += 1;
+        else if (it.status === 'APPROVED') summary.approved += 1;
+        else if (it.status === 'REJECTED') summary.rejected += 1;
+        summary.totalDeltaAmount += Number(it.deltaAmount) || 0;
+      }
+      summary.totalDeltaAmount = Math.round(summary.totalDeltaAmount * 100) / 100;
+      return ok({ projectId: ref.groupCode, legacyProjectId: ref.legacyProjectId, items, summary });
+    }
+
+    // ---------------------------------------------------------------- 变更提报
+    // POST /api/changes —— 屏 18 / 23 / 45（现场谁都能提，这是常态）
+    if (method === 'POST' && p === '/api/changes') {
+      const rawProject = query.projectId != null ? query.projectId : body.projectId;
+      if (!String(rawProject == null ? '' : rawProject).trim()) {
+        return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 项目组上下文');
+      }
+      const ref = refOf(rawProject);
+      if (!ref) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      if (isSuspended(ref.groupCode)) return suspendedFail();
+      const a = this.authorizeV2(ctx, {
+        projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+      });
+      if (a) return a;
+      if (!['OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'].includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', `角色 ${roleName(ctx.p.role)} 无权提交工程变更`);
+      }
+      // 存储层永远是 prj-*：组未绑定旧项目则无处落库，明确拒绝而不是写一条查不回来的记录
+      if (!ref.legacyProjectId) {
+        return fail(400, 'SCOPE_REQUIRED', '该组未绑定旧项目编号（legacyProjectId），暂不能提交变更单');
+      }
+      const title = String(body.title == null ? '' : body.title).trim();
+      const reason = String(body.reason == null ? '' : body.reason).trim();
+      if (!title) return fail(400, 'MISSING_FIELD', 'title 不能为空');
+      if (!reason) return fail(400, 'MISSING_FIELD', 'reason 不能为空');
+      let deltaAmount = 0;
+      if (body.deltaAmount !== undefined && body.deltaAmount !== null && body.deltaAmount !== '') {
+        deltaAmount = Number(body.deltaAmount);
+        if (!Number.isFinite(deltaAmount)) return fail(400, 'INVALID_AMOUNT', 'deltaAmount 必须为数字');
+        deltaAmount = Math.round(deltaAmount * 100) / 100;
+      }
+      let deltaDays = 0;
+      if (body.deltaDays !== undefined && body.deltaDays !== null && body.deltaDays !== '') {
+        deltaDays = Number(body.deltaDays);
+        if (!Number.isFinite(deltaDays)) return fail(400, 'INVALID_AMOUNT', 'deltaDays 必须为数字');
+      }
+
+      const now = this.now();
+      const row = {
+        id: newId('chg', this.d.counters),
+        projectId: ref.legacyProjectId,        // 存储口径：prj-*
+        title, reason, deltaAmount, deltaDays,
+        status: 'PENDING',                     // 写侧统一英文枚举
+        createdBy: ctx.p.userId, createdAt: now, updatedAt: now,
+      };
+      if (!Array.isArray(this.d.changes)) this.d.changes = [];
+      this.d.changes.push(row);
+      this.audit('CHANGE_CREATE', ctx.p, row.id, JSON.stringify({
+        changeId: row.id, projectId: row.projectId, title: row.title,
+        deltaAmount: row.deltaAmount, deltaDays: row.deltaDays,
+      }));
+      this.flush();
+      return ok({ item: this.changeItemView(row) });
+    }
+
+    // ---------------------------------------------------------------- 变更修改
+    // PUT /api/changes/{id} —— 仅提出人本人（+ ADMIN），且必须仍在待审批
+    const hitChange = m(/^\/api\/changes\/([A-Za-z0-9_-]+)$/);
+    if (method === 'PUT' && hitChange) {
+      const row = (Array.isArray(this.d.changes) ? this.d.changes : []).find((x) => x.id === hitChange[1]);
+      if (!row) return fail(404, 'NOT_FOUND', '变更单不存在');
+      // 权限先判：非本人不泄露「这张单现在是什么状态」
+      if (ctx.p.role !== 'ADMIN' && String(row.createdBy || '') !== String(ctx.p.userId)) {
+        return fail(403, 'PERMISSION_DENIED', '只有变更提出人本人或平台管理员可以修改');
+      }
+      const ref = refOf(row.projectId);
+      if (ref && isSuspended(ref.groupCode)) return suspendedFail();
+      const cur = v1StatusToEnum('changes', row.status);
+      if (cur !== 'PENDING') {
+        return fail(409, 'CHANGE_ALREADY_DECIDED', `变更单已${enumToV1Status('changes', cur) || row.status}，不能再修改；如需调整请另提一张`);
+      }
+      const hasAny = ['title', 'reason', 'deltaAmount', 'deltaDays'].some((k) => has(k));
+      if (!hasAny) return fail(400, 'MISSING_FIELD', '至少需要提交 title / reason / deltaAmount / deltaDays 之一');
+
+      const changes = {};
+      if (has('title')) {
+        const title = String(body.title == null ? '' : body.title).trim();
+        if (!title) return fail(400, 'MISSING_FIELD', 'title 不能为空');
+        if (title !== String(row.title || '')) { changes.title = [row.title, title]; row.title = title; }
+      }
+      if (has('reason')) {
+        const reason = String(body.reason == null ? '' : body.reason).trim();
+        if (!reason) return fail(400, 'MISSING_FIELD', 'reason 不能为空');
+        if (reason !== String(row.reason || '')) { changes.reason = [row.reason, reason]; row.reason = reason; }
+      }
+      if (has('deltaAmount')) {
+        const n = Number(body.deltaAmount);
+        if (!Number.isFinite(n)) return fail(400, 'INVALID_AMOUNT', 'deltaAmount 必须为数字');
+        const v = Math.round(n * 100) / 100;
+        if (v !== Number(row.deltaAmount || 0)) { changes.deltaAmount = [Number(row.deltaAmount) || 0, v]; row.deltaAmount = v; }
+      }
+      if (has('deltaDays')) {
+        const n = Number(body.deltaDays);
+        if (!Number.isFinite(n)) return fail(400, 'INVALID_AMOUNT', 'deltaDays 必须为数字');
+        if (n !== Number(row.deltaDays || 0)) { changes.deltaDays = [Number(row.deltaDays) || 0, n]; row.deltaDays = n; }
+      }
+
+      if (Object.keys(changes).length > 0) {
+        row.updatedAt = this.now();
+        this.audit('CHANGE_UPDATE', ctx.p, row.id, JSON.stringify({ changeId: row.id, changes }));
+        this.flush();
+      }
+      return ok({ item: this.changeItemView(row), changed: Object.keys(changes).length > 0 });
+    }
+
+    // ---------------------------------------------------------------- 变更审批
+    // POST /api/v2/changes/{id}/flow —— 屏 45（业主拍板、监理复核，ADMIN 可代批）
+    const hitChangeFlow = m(/^\/api\/v2\/changes\/([A-Za-z0-9_-]+)\/flow$/);
+    if (method === 'POST' && hitChangeFlow) {
+      const row = (Array.isArray(this.d.changes) ? this.d.changes : []).find((x) => x.id === hitChangeFlow[1]);
+      if (!row) return fail(404, 'NOT_FOUND', '变更单不存在');
+      const ref = refOf(row.projectId);
+      if (ref) {
+        if (isSuspended(ref.groupCode)) return suspendedFail();
+        const a = this.authorizeV2(ctx, {
+          projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+        });
+        if (a) return a;
+      } else if (ctx.p.role !== 'ADMIN') {
+        return fail(403, 'PROJECT_OUT_OF_SCOPE', '该变更单未绑定项目组，仅平台管理员可审批');
+      }
+      if (!['OWNER', 'SUPERVISOR', 'ADMIN'].includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', '工程变更由业主拍板、监理复核；其它角色不能审批');
+      }
+      const action = String(body.action == null ? '' : body.action).trim().toUpperCase();
+      // 前置判定先于入参校验：已决单不再讨论 action 合不合法，统一 409 ——
+      // 否则「已审批」的单会因拼错 action 返回 400，前端会以为还有机会重试。
+      const cur = v1StatusToEnum('changes', row.status);
+      if (cur !== 'PENDING') {
+        return fail(409, 'CHANGE_ALREADY_DECIDED', `变更单已${enumToV1Status('changes', cur) || row.status}，不能重复审批`);
+      }
+      if (!['APPROVE', 'REJECT'].includes(action)) {
+        return fail(400, 'INVALID_ACTION', 'action 只能是 APPROVE / REJECT');
+      }
+      const note = body.note == null ? '' : String(body.note).trim();
+      // 驳回必须写理由：不然提出人不知道该改什么，只会原样再提一次
+      if (action === 'REJECT' && !note) {
+        return fail(400, 'DECISION_NOTE_REQUIRED', '驳回必须填写审批意见（note），否则提出人不知道该改什么');
+      }
+      const now = this.now();
+      row.status = action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+      row.decidedAt = now;
+      row.decidedBy = ctx.p.userId;
+      row.decisionNote = note;
+      row.updatedAt = now;
+      this.audit('CHANGE_DECIDED', ctx.p, row.id, JSON.stringify({
+        changeId: row.id, action, from: cur, to: row.status, note,
+      }));
+      this.flush();
+      return ok({ item: this.changeItemView(row) });
+    }
+
+    return null; // 不是本方法的端点，交回后续路由
+  }
+
   route(ctx) {
     const { method, path: p, body, query } = ctx;
     const m = (re) => p.match(re);
@@ -3877,6 +4549,11 @@ export class OpsEngine {  /**
         changed: true,
       });
     }
+
+    // 屏 18/25/26/42/45：v1 三子域（progress / materials / changes）的 v2 契约。
+    // 必须早于 RESOURCES 通用 CRUD：同为 /api/progress 等路径，慢一步就被旧 CRUD 接走。
+    const v1Domain = this.routeProgressMaterialChange(ctx);
+    if (v1Domain) return v1Domain;
 
     // X-03 ②③：L2 叠加 + 全部 L1 端点统一置于 RESOURCES 通用 CRUD 循环之前匹配并 return
     const v2 = this.routeV2(ctx);
