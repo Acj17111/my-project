@@ -296,6 +296,38 @@ test('monthsAfter · 边界：月末与跨年夹取', async () => {
   assert.equal(monthsAfter('2028-02-29T00:00:00.000Z', 12), '2029-02-28T00:00:00.000Z');
 });
 
+test('sealEligibility · completedAt 格式非法时给准确 reason，不返回自相矛盾的 ELIGIBLE', async () => {
+  // 【这个缺陷长什么样】monthsAfter 对非法输入返回 null，原先三元退化到 'ELIGIBLE'，
+  // 于是出现 eligible:false + reason:'ELIGIBLE'。dry-run 原样透出，
+  // 屏 09 会念「具备封存资格」，真实封存的报错文案变成「不满足封存资格：ELIGIBLE」。
+  const { sealEligibility } = await import('../shared/flow.js');
+  const mkEngine = (completedAt) => ({
+    d: { groups: [{ code: 'PG-001', completedAt }], sealedPackages: [], flowStates: [], projects: [] },
+    now: () => '2027-06-01T00:00:00.000Z',
+  });
+
+  const bad = sealEligibility(mkEngine('garbage'), 'PG-001', '2027-06-01T00:00:00.000Z');
+  assert.equal(bad.eligible, false);
+  assert.equal(bad.reason, 'INVALID_COMPLETED_AT', '不得给出 ELIGIBLE');
+  assert.equal(bad.eligibleAt, null);
+  assert.equal(bad.completedAt, 'garbage', '回显原始值，便于排查');
+
+  // 正常路径不受影响
+  const ok = sealEligibility(mkEngine('2026-01-01T00:00:00.000Z'), 'PG-001', '2027-06-01T00:00:00.000Z');
+  assert.equal(ok.eligible, true);
+  assert.equal(ok.reason, 'ELIGIBLE');
+  assert.equal(ok.eligibleAt, '2026-04-01T00:00:00.000Z');
+
+  // 未满 3 个月
+  const early = sealEligibility(mkEngine('2026-01-01T00:00:00.000Z'), 'PG-001', '2026-02-01T00:00:00.000Z');
+  assert.equal(early.eligible, false);
+  assert.equal(early.reason, 'NOT_YET_3_MONTHS');
+
+  // 缺 completedAt
+  const none = sealEligibility(mkEngine(null), 'PG-001', '2027-06-01T00:00:00.000Z');
+  assert.equal(none.reason, 'NO_COMPLETED_AT');
+});
+
 test('monthsAfter · 在子进程里换三个时区跑，结果必须逐字节相同', async () => {
   // 同进程改 TZ 无效（V8 会缓存），必须起子进程。
   const { execFileSync } = await import('node:child_process');

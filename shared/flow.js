@@ -327,6 +327,10 @@ export function sealEligibility(engine, projectId, nowIso) {
   const completedAt = getCompletedAt(engine, projectId);
   if (!completedAt) return { eligible: false, reason: 'NO_COMPLETED_AT', completedAt: null, eligibleAt: null };
   const eligibleAt = monthsAfter(completedAt, 3);
+  // completedAt 存在但格式非法时 monthsAfter 返回 null。此时不能落到下面的三元：
+  // 那会得出 eligible:false 配 reason:'ELIGIBLE' 的自相矛盾结果，dry-run 与报错文案
+  // 都会把「具备封存资格」念给用户听。单独给一个准确的原因。
+  if (!eligibleAt) return { eligible: false, reason: 'INVALID_COMPLETED_AT', completedAt, eligibleAt: null };
   return { eligible: !!eligibleAt && Date.parse(now) >= Date.parse(eligibleAt), reason: eligibleAt && Date.parse(now) < Date.parse(eligibleAt) ? 'NOT_YET_3_MONTHS' : 'ELIGIBLE', completedAt, eligibleAt };
 }
 export function scanSealCandidates(d, now) {

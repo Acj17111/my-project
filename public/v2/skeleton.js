@@ -3098,6 +3098,7 @@ const S09_REASON_LABEL = {
   ELIGIBLE: '具备封存资格',
   NOT_YET_3_MONTHS: '未满 3 个月（竣工未满 3 个月）',
   NO_COMPLETED_AT: '未记录组级竣工时间',
+  INVALID_COMPLETED_AT: '组级竣工时间格式非法',
   SEAL_ALREADY_DONE: '已封存，不能重复封存',
 };
 
