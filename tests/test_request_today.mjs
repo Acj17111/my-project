@@ -206,3 +206,95 @@ test('静态守卫 · requestToday 不许绕过 nowIso 直接读系统时间', (
   const naked = /return\s+dateOnly\(\s*new Date\(\)\.toISOString\(\)\s*\)\s*;/.test(body);
   assert.equal(naked, false, 'requestToday 不能直接用系统时间兜底，应先尝试 dateOnly(nowIso)');
 });
+
+/* ==========================================================================
+ * 全局规则：engine.js 里所有 Date.parse 都必须显式声明时区
+ * ======================================================================== */
+
+test('全局规则 · engine.js 的 Date.parse 一律显式带时区（Z 或偏移量）', () => {
+  // 【规则意图】Date.parse('2026-12-06') 按 ES 规范当 UTC，看似没事；
+  // 但一旦入参带上时刻（'2026-12-06 08:00'），无后缀会被当成**本地时区**，
+  // 结果随部署环境漂移。显式写 Z / +08:00，意图不靠记忆传递。
+  //
+  // 【为什么不能一刀切】入参分两类：
+  //   ① 已知是纯日期的变量/模板 → 必须拼 T00:00:00(Z)
+  //   ② 完整时间戳（this.now() / c.at / reg.codeExpiresAt）→ 自身已带 Z，
+  //      再要求加后缀反而是错的（会变成 '2026-12-06T01:00:00Z' 再加 '+08:00'）
+  // 所以规则是：能静态判定为「纯日期」的，必须显式锚定；其余要求「来源本身带时区」。
+  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+
+  // 已知的纯日期字段名（出现这些名字却直接 parse，就是漏了锚定）
+  const PURE_DATE_FIELDS = [
+    'planStart', 'planEnd', 'actualStart', 'actualEnd',
+    'until', 'date', 'completedAt', 'signedAt', 'sealedAt',
+  ];
+
+  const lines = src.split('\n')
+    .map((text, i) => ({ text, no: i + 1 }))
+    .filter((l) => /Date\.parse\s*\(/.test(l.text))
+    .filter((l) => !/^\s*(\/\*|\*|\/\/)/.test(l.text));   // 排除注释
+
+  assert.ok(lines.length > 0, 'engine.js 里应有 Date.parse 调用');
+
+  const offenders = [];
+  for (const { text, no } of lines) {
+    // 已显式带时区（Z / ±HH:MM）或拼了模板 → 通过
+    if (/T00:00:00(\.000)?Z/.test(text)) continue;
+    if (/Z['"`]|\.000Z|\+\d{2}:\d{2}/.test(text)) continue;
+
+    // 兜底：入参里出现已知纯日期字段，却没有锚定 → 记为违规
+    for (const f of PURE_DATE_FIELDS) {
+      if (new RegExp(`\\b${f}\\b`).test(text)) {
+        offenders.push(`engine.js:${no}  ${text.trim()}   （字段 ${f} 是纯日期，须拼 T00:00:00Z）`);
+        break;
+      }
+    }
+  }
+
+  assert.deepEqual(offenders, [], '以下 Date.parse 未显式声明时区：\n' + offenders.join('\n'));
+});
+
+test('全局规则 · 每个 Date.parse 的入参都必须来自「自带时区」的来源', () => {
+  // 与上一条互补：上一条查「纯日期字段漏锚定」，这条查「新增调用是否值得复核」。
+  //
+  // 【必须逐个 Date.parse 检查，不能整行判断】一行里可能有两个调用，例如：
+  //   Date.parse(reg.codeExpiresAt) < Date.parse(this.now())
+  // 整行 contains 白名单会让同一行的未知来源蒙混过关（实测发生过）。
+  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+
+  const KNOWN_TIMESTAMP_SOURCES = [
+    'weekStartsAt',      // agentWeekCalls：已拼好 '...T00:00:00.000Z'
+    'c.at',              // agentCalls 记录时间，后端生成即带 Z
+    'at',                // 同上（局部别名）
+    'reg.codeExpiresAt', // 验证码过期时间，生成时 toISOString()
+    'this.now()',        // 引擎时钟，toISOString()
+    'nowIso',            // 调用方传入的时间戳
+  ];
+
+  // 逐行把每个 Date.parse( ... ) 的**入参**抠出来（按括号配对，支持嵌套一层）
+  const offenders = [];
+  src.split('\n').forEach((line, i) => {
+    if (!/Date\.parse\s*\(/.test(line)) return;
+    if (/^\s*(\/\*|\*|\/\/)/.test(line)) return;
+    let idx = 0;
+    while ((idx = line.indexOf('Date.parse', idx)) >= 0) {
+      const open = line.indexOf('(', idx);
+      if (open < 0) break;
+      let depth = 0, end = -1;
+      for (let k = open; k < line.length; k += 1) {
+        if (line[k] === '(') depth += 1;
+        else if (line[k] === ')') { depth -= 1; if (depth === 0) { end = k; break; } }
+      }
+      const arg = end > 0 ? line.slice(open + 1, end).trim() : '';
+      idx = (end > 0 ? end : open) + 1;
+
+      // 已显式锚定 → 通过
+      if (/T00:00:00(\.000)?Z/.test(arg)) continue;
+      const hit = KNOWN_TIMESTAMP_SOURCES.some((s) => arg.includes(s));
+      if (!hit) offenders.push(`engine.js:${i + 1}  Date.parse(${arg})`);
+    }
+  });
+
+  assert.deepEqual(offenders, [],
+    '以下 Date.parse 的入参来源不在已知「自带时区」清单内，请复核：\n' + offenders.join('\n'));
+});

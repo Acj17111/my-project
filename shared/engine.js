@@ -5521,8 +5521,12 @@ export class OpsEngine {  /**
 }
 
 function planPercent(node, nowIso) {
-  const start = Date.parse(node.planStart);
-  const end = Date.parse(node.planEnd);
+  // planStart / planEnd 是纯日期 'YYYY-MM-DD'。补 'T00:00:00Z' 显式锚到 UTC 午夜：
+  // ES 规范确实规定纯日期按 UTC 解析，所以原先不冲突；但那是**依赖默认行为**——
+  // 一旦有人把字段改成带时刻（'2026-12-06 08:00'），无后缀会按本地时区解析，
+  // 进度百分比会静默偏移且很难发现。显式写出来，意图也就不靠记忆传递。
+  const start = Date.parse(`${dateOnly(node.planStart)}T00:00:00Z`);
+  const end = Date.parse(`${dateOnly(node.planEnd)}T00:00:00Z`);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return Number(node.percent) || 0;
   const now = Date.parse(nowIso);
   if (now <= start) return 0;
