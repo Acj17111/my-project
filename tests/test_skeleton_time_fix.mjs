@@ -1,0 +1,166 @@
+/**
+ * 补充测试：fmtTime 时区、S04 状态标签、组状态标签、屏号前缀
+ *
+ * 本文件诞生于一次真实的漏网 bug：
+ *   上一轮「时区修复 42 处」把 fmtDT / fmtDate 的调用点全换成了 fmtLocal*，
+ *   但 **fmtTime 本身没换**（它不在那轮的 grep 名单里），于是它对 3 处用户可见时间
+ *   （通知时间、操作日志时间、预算审批签字时间）仍在按 UTC 切片显示，整差一天。
+ *   教训：修「一类函数」时要按**语义**找，不能只按函数名找。
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadSkeleton, plain } from './helpers/skeleton_sandbox.mjs';
+
+const { fn } = loadSkeleton();
+
+const pad = (n) => String(n).padStart(2, '0');
+const localMMDDHHmm = (iso) => {
+  const d = new Date(iso);
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+/* ==========================================================================
+ * fmtTime：本次修复的核心
+ * ======================================================================== */
+
+test('fmtTime · 按本地时区输出 MM-DD HH:mm（不再按 UTC 切片）', () => {
+  const f = fn('fmtTime');
+  const iso = '2026-12-06T07:37:47.282Z';
+  assert.equal(f(iso), localMMDDHHmm(iso));
+  // 关键断言：绝不能等于 UTC 原文切片
+  assert.notEqual(f(iso), '12-06 07:37');
+});
+
+test('fmtTime · 跨日边界：UTC 16:30 在东八区是次日 00:30', () => {
+  const f = fn('fmtTime');
+  const iso = '2026-12-06T16:30:00.000Z';
+  const got = f(iso);
+  assert.equal(got, localMMDDHHmm(iso));
+  assert.notEqual(got, '12-06 16:30', '这正是修复前的错误输出');
+});
+
+test('fmtTime · 纯日期不做偏移，仍走 fmtDate', () => {
+  const f = fn('fmtTime');
+  assert.equal(f('2026-12-06'), '2026-12-06');
+});
+
+test('fmtTime · 脏数据不产出 Invalid / undefined', () => {
+  const f = fn('fmtTime');
+  for (const bad of ['', null, undefined, 'not-a-date', '2026-13-45T99:99Z', {}]) {
+    const out = f(bad);
+    assert.equal(typeof out, 'string');
+    assert.equal(/Invalid|undefined|NaN/.test(out), false, `${JSON.stringify(bad)} → ${out}`);
+  }
+  assert.equal(f(''), '—');
+  assert.equal(f(null), '—');
+});
+
+test('fmtTime · 与 fmtLocalDT 对同一时间戳给出同一天（两函数不许分叉）', () => {
+  const fmtTime = fn('fmtTime');
+  const fmtLocalDT = fn('fmtLocalDT');
+  for (const iso of [
+    '2026-12-06T07:37:47.282Z',
+    '2026-12-06T16:30:00.000Z',
+    '2026-01-01T00:00:00.000Z',
+    '2026-06-15T23:59:59.000Z',
+  ]) {
+    const mmdd = fmtTime(iso);
+    const full = fmtLocalDT(iso);
+    // fmtLocalDT 是 'YYYY-MM-DD HH:mm'，后 5 位与 fmtTime 的 'HH:mm' 必须一致
+    assert.equal(mmdd.slice(-5), full.slice(-5), `${iso}: ${mmdd} vs ${full}`);
+    // 月日也要一致
+    assert.equal(mmdd.slice(0, 5), full.slice(5, 10), `${iso}: ${mmdd} vs ${full}`);
+  }
+});
+
+/* ==========================================================================
+ * fmtDateTime：本来就是本地时区实现，补测锁住它别被改坏
+ * ======================================================================== */
+
+test('fmtDateTime · 也是本地时区（用 getter 而非切片）', () => {
+  const f = fn('fmtDateTime');
+  const iso = '2026-12-06T16:30:00.000Z';
+  const d = new Date(iso);
+  const want = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  assert.equal(f(iso), want);
+  assert.equal(f(''), '—');
+  assert.equal(f('abc'), '—');
+  assert.equal(f(null), '—');
+});
+
+/* ==========================================================================
+ * statusLabelOf：屏 04 的状态中文名（依赖全局 s04Data）
+ * ======================================================================== */
+
+test('statusLabelOf · 从 s04Data 取中文名，取不到原样返回 code', () => {
+  const { evalIn } = loadSkeleton();
+  const f = fn('statusLabelOf');
+  evalIn('s04Data = { items: [{ status: "ONGOING", statusLabel: "进行中" }] };');
+  assert.equal(f('ONGOING'), '进行中');
+  // 元数据里没有该状态 → 原样返回 code，不吞成「未知」
+  assert.equal(f('NEW_STATUS'), 'NEW_STATUS');
+  // 空 → 「未知」
+  assert.equal(f(''), '未知');
+  assert.equal(f(null), '未知');
+});
+
+test('statusLabelOf · s04Data 未加载时不崩，退化为原样返回', () => {
+  const { evalIn } = loadSkeleton();
+  const f = fn('statusLabelOf');
+  evalIn('s04Data = null;');
+  assert.equal(f('ONGOING'), 'ONGOING');
+});
+
+/* ==========================================================================
+ * 组状态两维度：lifecycle status 与冻结态 groupStatus 是分开的
+ * ======================================================================== */
+
+test('groupFrozen · 只认 groupStatus=SUSPENDED（不看 status）', () => {
+  const f = fn('groupFrozen');
+  assert.equal(f({ groupStatus: 'SUSPENDED' }), true);
+  assert.equal(f({ groupStatus: 'ACTIVE' }), false);
+  // status 是另一维度，不能混用
+  assert.equal(f({ status: 'SUSPENDED' }), false, 'status 与 groupStatus 是两个维度，不能混判');
+  assert.equal(f({}), false);
+  assert.equal(f(null), false);
+});
+
+test('groupFrozenTag · 停组红、未冻绿', () => {
+  const f = fn('groupFrozenTag');
+  assert.match(f({ groupStatus: 'SUSPENDED' }), /tag red">已停组/);
+  assert.match(f({ groupStatus: 'ACTIVE' }), /tag green">未冻结/);
+  assert.match(f(null), /未冻结/, '缺数据时按未冻结显示，不误报停组');
+});
+
+test('groupLifecycleTag · 生命周期四档色标 + 未知退中性', () => {
+  const f = fn('groupLifecycleTag');
+  const clsOf = (s) => /class="tag (\w+)"/.exec(f({ status: s }))[1];
+  assert.equal(clsOf('ACTIVE'), 'blue');
+  assert.equal(clsOf('COMPLETED'), 'amber');
+  assert.equal(clsOf('WARRANTY'), 'amber');
+  assert.equal(clsOf('CLOSED'), 'line');
+  assert.equal(clsOf('DRAFT'), 'line');
+  assert.equal(clsOf('WEIRD'), 'line');
+});
+
+test('groupLifecycleTag · 优先 statusLabel，其次枚举，最后 —，且做转义', () => {
+  const f = fn('groupLifecycleTag');
+  assert.match(f({ status: 'ACTIVE', statusLabel: '进行中' }), /进行中/);
+  assert.match(f({ status: 'ACTIVE' }), /ACTIVE/);
+  assert.match(f({}), /—/);
+  assert.match(f({ status: 'ACTIVE', statusLabel: '<b>' }), /&lt;b&gt;/);
+});
+
+/* ==========================================================================
+ * sId：DOM 元素 id 拼装（前缀约定不能错，否则绑不到事件）
+ * ======================================================================== */
+
+test('sId · 输出 #s<屏号>-<名字> 形式', () => {
+  const f = fn('sId');
+  assert.equal(f({ p: 's35' }, 'reload'), '#s35-reload');
+  assert.equal(f({ p: 's36' }, 'list'), '#s36-list');
+  // 与 makeCtrSignState 的 p 拼接约定一致
+  const st = plain(fn('makeCtrSignState')(35, 'material_contract'));
+  assert.equal(st.p, 's35');
+  assert.equal(f(st, 'amount'), '#s35-amount');
+});

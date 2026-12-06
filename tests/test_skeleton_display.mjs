@@ -1,0 +1,385 @@
+/**
+ * 屏 20/22 展示、预算审批步、状态映射、展示工具 纯函数测试
+ *
+ * 这一组是「错了不致命但会误导」的层级：状态映射串了色、天数文案错了、
+ * 审批步骤指错人，都不会崩，但用户会按错的信息做决定。
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadSkeleton, plain } from './helpers/skeleton_sandbox.mjs';
+
+const { fn, val } = loadSkeleton();
+
+/* ==========================================================================
+ * pendingStepOf：预算审批当前该谁签
+ * ======================================================================== */
+
+test('pendingStepOf · 按 design → manager → owner 顺序找第一个未签', () => {
+  const f = fn('pendingStepOf');
+  assert.equal(f({ approval: {} }), 'design', '全空 → 设计师');
+  assert.equal(f({ approval: { design: { at: '2026-12-01' } } }), 'manager');
+  assert.equal(f({ approval: { design: { at: '2026-12-01' }, manager: { at: '2026-12-02' } } }), 'owner');
+});
+
+test('pendingStepOf · 三步都签完 → null（不返回一个永远签不到的步骤）', () => {
+  const f = fn('pendingStepOf');
+  const all = { design: { at: 'x' }, manager: { at: 'x' }, owner: { at: 'x' } };
+  assert.equal(f({ approval: all }), null);
+});
+
+test('pendingStepOf · ai 步不计入（出稿即自动写入，放进来会推错步骤）', () => {
+  const f = fn('pendingStepOf');
+  // 只有 ai 已签、人工全未签 → 仍应指向 design
+  assert.equal(f({ approval: { ai: { at: '2026-12-01' } } }), 'design');
+});
+
+test('pendingStepOf · 有记录但 at 为空 → 视为未签（不能用空对象当已签）', () => {
+  const f = fn('pendingStepOf');
+  assert.equal(f({ approval: { design: {} } }), 'design');
+  assert.equal(f({ approval: { design: { at: null } } }), 'design');
+  assert.equal(f({ approval: { design: { at: '' } } }), 'design');
+});
+
+test('pendingStepOf · book 缺失/null 不崩', () => {
+  const f = fn('pendingStepOf');
+  for (const bad of [null, undefined, {}]) assert.equal(f(bad), 'design');
+});
+
+/* ==========================================================================
+ * S20 质保：到期天数与签署时间提取
+ * ======================================================================== */
+
+test('s20ItemRow · 剩余/今天到期/已过期三种天数文案', () => {
+  const f = fn('s20ItemRow');
+  assert.match(f({ item: 'X', status: 'ACTIVE', daysLeft: 30, until: '2026-12-31' }), /剩余 30 天/);
+  assert.match(f({ item: 'X', status: 'ACTIVE', daysLeft: 0, until: '2026-12-31' }), /今天到期/);
+  assert.match(f({ item: 'X', status: 'EXPIRED', daysLeft: -5, until: '2026-12-31' }), /已过期 5 天/);
+});
+
+test('s20ItemRow · daysLeft 缺失/非数字 → 「到期日无效」（不显示 NaN 天）', () => {
+  const f = fn('s20ItemRow');
+  for (const bad of [null, undefined, 'abc', NaN]) {
+    const html = f({ item: 'X', daysLeft: bad });
+    assert.match(html, /到期日无效/, `daysLeft=${String(bad)}`);
+    assert.equal(/NaN/.test(html), false);
+  }
+});
+
+test('s20ItemRow · 状态色标三档 + 未知状态退中性色', () => {
+  const f = fn('s20ItemRow');
+  const rowCls = (s) => /class="tl-item (\w*)"/.exec(f({ status: s }))[1];
+  assert.equal(rowCls('ACTIVE'), 'green');
+  assert.equal(rowCls('EXPIRING'), 'amber');
+  assert.equal(rowCls('EXPIRED'), 'red');
+  assert.equal(rowCls('WEIRD'), '', '未知状态不加色，退中性');
+});
+
+test('s20ItemRow · 分项名缺失显示「未命名分项」，且做 HTML 转义', () => {
+  const f = fn('s20ItemRow');
+  assert.match(f({ status: 'ACTIVE' }), /未命名分项/);
+  assert.match(f({ item: '<script>x</script>' }), /&lt;script&gt;/);
+  assert.equal(/<script>/.test(f({ item: '<script>x</script>' })), false);
+});
+
+test('s20ItemRow · 有 contact 才拼联系人，没有不留尾巴', () => {
+  const f = fn('s20ItemRow');
+  assert.match(f({ item: 'X', contact: '张工 138****0000' }), /张工/);
+  const noContact = f({ item: 'X', contact: '' });
+  assert.equal(/·\s*<\/span>/.test(noContact), false, '无联系人时不能留一个「·」');
+});
+
+test('s20SignedAtOf · 从文案里抽 ISO 时间戳（签署时间藏在提示语里）', () => {
+  const f = fn('s20SignedAtOf');
+  assert.equal(
+    f('已于 2026-12-06T07:37:47.282Z 签署'),
+    '2026-12-06T07:37:47.282Z',
+  );
+  // 不带毫秒
+  assert.equal(f('签署时间 2026-12-06T07:37:47Z'), '2026-12-06T07:37:47Z');
+});
+
+test('s20SignedAtOf · 抽不到就返回空串（不返回 null，调用方按真值判）', () => {
+  const f = fn('s20SignedAtOf');
+  for (const bad of ['', '没有时间', null, undefined]) {
+    assert.equal(f(bad), '');
+  }
+});
+
+/* ==========================================================================
+ * S22 AI 名册行
+ * ======================================================================== */
+
+test('s22RosterRow · 席位类型翻中文，未知类型点明「未定义」', () => {
+  const f = fn('s22RosterRow');
+  assert.match(f({ seatType: 'aiBudgetIds', code: 'AIB-001', name: 'AI 预算员' }), /材料预算席位/);
+  assert.match(f({ seatType: 'aiDocIds', code: 'AID-001', name: 'AI 资料员' }), /资料席位/);
+  assert.match(f({ seatType: 'unknownType', code: 'AIX-001' }), /席位类型未定义/);
+});
+
+test('s22RosterRow · 未任职任何组时明确说明，不留空', () => {
+  const f = fn('s22RosterRow');
+  assert.match(f({ code: 'AIB-001', groupCodes: [] }), /未在任何组任职/);
+  assert.match(f({ code: 'AIB-001' }), /未在任何组任职/);
+  assert.match(f({ code: 'AIB-001', groupCodes: ['PG-001', 'PG-002'] }), /PG-001 · PG-002/);
+});
+
+test('s22RosterRow · 调用次数 0 显示 0 次而不是空（0 是有意义的实测值）', () => {
+  const f = fn('s22RosterRow');
+  assert.match(f({ code: 'A', weekCalls: 0 }), /本周调用 0 次/);
+  assert.match(f({ code: 'A' }), /本周调用 0 次/, '缺字段按 0 次');
+  assert.match(f({ code: 'A', weekCalls: 12 }), /本周调用 12 次/);
+});
+
+test('s22RosterRow · 服务组数缺省 0，且有中文兜底名', () => {
+  const f = fn('s22RosterRow');
+  assert.match(f({ code: 'A' }), /服务 0 个组/);
+  assert.match(f({ code: 'A' }), /未命名智能体/);
+});
+
+test('S22_SEAT_LABELS / S22_STATUS_TAG 常量：席位与状态映射不许悄悄增减', () => {
+  assert.deepEqual(plain(val('S22_SEAT_LABELS')), { aiBudgetIds: '材料预算席位', aiDocIds: '资料席位' });
+  assert.deepEqual(plain(val('S22_STATUS_TAG')), {
+    APPROVED: 'green', PENDING: 'amber', SUSPENDED: 'red', REJECTED: 'red',
+  });
+});
+
+/* ==========================================================================
+ * 状态映射：arcState / acctState / contractState / quoteState
+ * ======================================================================== */
+
+test('arcState · sealed 优先于 status（已封存就是终态）', () => {
+  const f = fn('arcState');
+  assert.equal(f({ sealed: true, status: 'ACTIVE' }), '已封存');
+  assert.equal(f({ status: 'ARCHIVED' }), '已归档');
+  assert.equal(f({ status: 'ACTIVE' }), '生效中');
+});
+
+test('arcState · 未知状态原样返回（暴露新枚举），空值 —', () => {
+  const f = fn('arcState');
+  assert.equal(f({ status: 'NEW_STATE' }), 'NEW_STATE');
+  assert.equal(f({}), '—');
+  assert.equal(f(null), '—');
+});
+
+test('acctState · 五个已知状态 + 未知原样', () => {
+  const f = fn('acctState');
+  assert.equal(f('APPROVED'), '已通过');
+  assert.equal(f('PENDING'), '待审核');
+  assert.equal(f('REJECTED'), '已驳回');
+  assert.equal(f('DISABLED'), '已禁用');
+  assert.equal(f('SUSPENDED'), '已停用');
+  assert.equal(f('BRAND_NEW'), 'BRAND_NEW');
+  assert.equal(f(null), '—');
+});
+
+test('contractState / quoteState · 都返回 {t, c} 形状，未知退 line', () => {
+  const cs = fn('contractState');
+  assert.deepEqual(plain(cs('SIGNED')), { t: '已签', c: 'green' });
+  assert.deepEqual(plain(cs('WEIRD')), { t: 'WEIRD', c: 'line' });
+  assert.equal(cs(null).t, '—');
+
+  const qs = fn('quoteState');
+  assert.deepEqual(plain(qs('SENT')), { t: '待回复', c: 'amber' });
+  assert.deepEqual(plain(qs('WEIRD')), { t: 'WEIRD', c: 'line' });
+  assert.equal(qs(null).t, '—');
+});
+
+test('lightOf · 未知灯色退灰灯（不能因为后端多一个值就不显示）', () => {
+  const f = fn('lightOf');
+  assert.equal(f('GREEN').word, '绿灯');
+  assert.equal(f('AMBER').word, '黄灯');
+  assert.equal(f('RED').word, '红灯');
+  assert.equal(f('GREY').word, '灰灯');
+  assert.equal(f('PURPLE').word, '灰灯');
+  assert.equal(f(null).word, '灰灯');
+});
+
+test('lightTag / lightRow · 输出带 esc，标题里的标签不能注入', () => {
+  const lt = fn('lightTag');
+  assert.match(lt('GREEN'), /<span class="tag green">绿灯<\/span>/);
+  const lr = fn('lightRow');
+  const html = lr('RED', '<b>恶意</b>', 'sub');
+  assert.equal(/<b>/.test(html), false);
+  assert.match(html, /&lt;b&gt;/);
+  assert.match(html, /data-light="RED"/);
+});
+
+test('planKindLabel / cardStatusLabel · 已知翻译、未知原样、空值 —', () => {
+  const pk = fn('planKindLabel');
+  assert.equal(pk('START_REPORT'), '开工报告');
+  assert.equal(pk('MATERIAL_PLAN'), '材料计划');
+  assert.equal(pk('NEW_KIND'), 'NEW_KIND');
+  assert.equal(pk(null), '—');
+
+  const cs = fn('cardStatusLabel');
+  assert.equal(cs('DONE'), '已完成');
+  assert.equal(cs('BEHIND'), '逾期未完工');
+  assert.equal(cs('ON_TRACK'), '按计划');
+  assert.equal(cs('NEW_STATUS'), 'NEW_STATUS');
+  assert.equal(cs(''), '—');
+});
+
+test('amountSourceOf · 三种金额口径 + 未定档兜底', () => {
+  const f = fn('amountSourceOf');
+  assert.equal(f('tier_total').tag, '整档口径');
+  assert.equal(f('split_material').tag, '清单口径');
+  assert.equal(f('split_labor').tag, '清单口径');
+  const none = plain(f('unknown'));
+  assert.equal(none.title, '暂无预算金额');
+  assert.equal(none.tag, '未定档');
+  assert.equal(none.cls, 'line');
+});
+
+test('basisText · 只有实测面积可作合同依据（这条口径不能松）', () => {
+  const f = fn('basisText');
+  assert.match(f('measured', 120), /实测面积 120㎡/);
+  assert.match(f('measured', 120), /可作合同依据/);
+  assert.match(f('tier_default'), /不可作合同依据/, '档位参考面积不能当合同依据');
+  assert.match(f('unknown'), /未定档/);
+});
+
+test('tierText · 有档位显示「label · key」，缺元数据点明缺失，未定档另一句', () => {
+  const f = fn('tierText');
+  const tiers = { map: { TIER_A: { key: 'TIER_A', label: 'A 档' } } };
+  assert.equal(f(tiers, 'TIER_A'), 'A 档 · TIER_A');
+  assert.match(f(tiers, 'TIER_X'), /TIER_X（元数据缺失）/);
+  assert.equal(f(tiers, null), '未定档');
+  assert.equal(f(null, 'TIER_A'), 'TIER_A（元数据缺失）');
+});
+
+/* ==========================================================================
+ * 展示工具：errText / errLine / esc / mxCell / emptyRow / failRows
+ * ======================================================================== */
+
+test('errText · 登录类错误码都有中文，未知退 message 再退兜底', () => {
+  const f = fn('errText');
+  assert.equal(f({ code: 'INVALID_CREDENTIALS' }), '用户名或密码错误');
+  assert.equal(f({ code: 'CERTIFICATION_REQUIRED' }), '账号待管理员审核，暂不能进入平台');
+  assert.equal(f({ code: 'ACCOUNT_DISABLED' }), '账号已停用或驳回，请联系管理员');
+  assert.equal(f({ code: 'NETWORK_UNAVAILABLE' }), '网络不可用，请确认本地服务已启动');
+  assert.equal(f({ code: 'AUTH_REQUIRED' }), '登录已过期，请重新登录');
+  assert.equal(f({ code: 'NEW', message: '后端话' }), '后端话');
+  assert.equal(f(null), '请求失败，请稍后重试');
+});
+
+test('errLine · 附带 HTTP 状态与业务码，方便对日志', () => {
+  const f = fn('errLine');
+  const t = f('加载失败', { message: '出问题了', status: 500, code: 'BOOM' });
+  assert.match(t, /^加载失败：出问题了/);
+  assert.match(t, /HTTP 500/);
+  assert.match(t, /BOOM/);
+  // 无 label / 无状态码时不留空括号
+  const bare = f('', { message: 'x' });
+  assert.equal(bare, 'x');
+  assert.equal(/（）/.test(bare), false, '不能出现空括号');
+});
+
+test('esc · 五个 HTML 特殊字符全覆盖，null/undefined 转空串', () => {
+  const f = fn('esc');
+  assert.equal(f('<a href="x">\'&'), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;');
+  assert.equal(f(null), '');
+  assert.equal(f(undefined), '');
+  assert.equal(f(0), '0');
+  assert.equal(f(false), 'false');
+});
+
+test('mxCell · 权限矩阵单元格三态：写 / 读 / 无', () => {
+  const f = fn('mxCell');
+  assert.match(f('w'), /mx-w">写/);
+  assert.match(f('r'), /mx-r">读/);
+  assert.match(f(''), /mx-n">—/);
+  assert.match(f(null), /mx-n/);
+  assert.match(f('x'), /mx-n/, '未知值按无权处理（fail-closed）');
+});
+
+test('emptyRow / failRows · 都转义用户可见文本，失败态给出下一步', () => {
+  const er = fn('emptyRow');
+  assert.match(er('<img>'), /&lt;img&gt;/);
+  assert.match(er('暂无数据'), /暂无数据/);
+
+  const fr = fn('failRows');
+  assert.match(fr('加载失败'), /加载失败/);
+  assert.match(fr('加载失败'), /刷新数据/, '失败态必须给出可操作下一步');
+});
+
+test('normalize · 屏号规范化：非法/越界一律回 01，个位数补 0', () => {
+  const f = fn('normalize');
+  assert.equal(f(1), '01');
+  assert.equal(f('7'), '07');
+  assert.equal(f(48), '48');
+  assert.equal(f(0), '01');
+  assert.equal(f(49), '01');
+  assert.equal(f(-1), '01');
+  assert.equal(f('abc'), '01');
+  assert.equal(f(null), '01');
+  assert.equal(f(undefined), '01');
+});
+
+test('normalize · 上界跟着 TOTAL 走（48 屏），改了屏数这条会先红', () => {
+  const f = fn('normalize');
+  const total = val('TOTAL');
+  assert.equal(total, 48, '若屏数变化，需同步 docs 与验收脚本');
+  assert.equal(f(total), '48');
+  assert.equal(f(total + 1), '01');
+});
+
+test('memberName · 映射不到就脱敏 userId（绝不显示完整 id）', () => {
+  const f = fn('memberName');
+  const long = 'user-abcdefghijklmnop';
+  const out = f(long);
+  assert.notEqual(out, long, '不能原样露出完整 userId');
+  assert.match(out, /…$/);
+  assert.equal(out.length, 7, '前 6 位 + 省略号');
+  assert.equal(f(''), '—');
+  assert.equal(f(null), '—');
+});
+
+test('splitListKeys / sentIdsOf · 三清单键筛选与已发报价 id', () => {
+  const sl = fn('splitListKeys');
+  assert.deepEqual(plain(sl(null)), []);
+  assert.deepEqual(plain(sl({})), []);
+  assert.deepEqual(
+    plain(sl({ split: { lists: { material: {}, labor: null, auxiliary: {} } } })),
+    ['material', 'auxiliary'],
+    '只挑有值的清单，且按 LIST_KEYS 固定顺序',
+  );
+
+  const si = fn('sentIdsOf');
+  assert.deepEqual(plain(si(null, 'material')), []);
+  assert.deepEqual(plain(si({ split: { lists: { material: { sentQuoteIds: ['Q1', 'Q2'] } } } }, 'material')), ['Q1', 'Q2']);
+  assert.deepEqual(plain(si({ split: { lists: { material: {} } } }, 'material')), []);
+  assert.deepEqual(plain(si({ split: { lists: {} } }, 'labor')), []);
+});
+
+test('LIST_KEYS 常量：三清单键固定顺序，顺序影响展示', () => {
+  assert.deepEqual(plain(val('LIST_KEYS')), ['material', 'labor', 'auxiliary']);
+});
+
+/* ==========================================================================
+ * 错误文案函数族：s05/s06/s08/tier 一套模式，确认没有哪个漏了兜底
+ * ======================================================================== */
+
+test('s05ErrText / s06ErrText / s08ErrText / tierErrText · 未知码都退 message 再退兜底', () => {
+  const cases = [
+    ['s05ErrText', '创建失败，请稍后重试'],
+    ['s06ErrText', '操作失败，请稍后重试'],
+    ['s08ErrText', '启动失败，请稍后重试'],
+    ['tierErrText', '定档失败，请稍后重试'],
+  ];
+  for (const [name, fallback] of cases) {
+    const f = fn(name);
+    assert.equal(f(null), fallback, `${name}(null)`);
+    assert.equal(f({}), fallback, `${name}({})`);
+    assert.equal(f({ code: 'X', message: '后端原话' }), '后端原话', `${name} 应透传 message`);
+    const out = f({ code: 'X' });
+    assert.equal(typeof out, 'string');
+    assert.equal(/undefined/.test(out), false, `${name} 不能输出 undefined`);
+  }
+});
+
+test('s05ErrText 已知码走本地表（抽查一条，防止整表被清空）', () => {
+  const f = fn('s05ErrText');
+  const table = plain(val('S05_ERR_TEXT'));
+  const firstKey = Object.keys(table)[0];
+  assert.equal(f({ code: firstKey }), table[firstKey]);
+});
