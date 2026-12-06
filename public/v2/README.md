@@ -19,10 +19,13 @@
 | 屏 15 平台协同 · @工单 | **已接真实数据**（@ 只是正文文本，无 mentions 字段） | `GET/POST /api/service/chat`、`GET /api/notifications` |
 | 屏 16 业主工作台 · AI 反馈 | **已接真实数据** | `GET /api/overview` |
 | 屏 17 项目资料 · 版本锁定 | **已接真实数据** | `GET /api/archives?projectId=&type=drawings` |
+| 屏 18 施工计划与 AI 偏差 | **已接真实数据**（偏差=actualEnd>planEnd 或逾期未完成，按后端字段现算，**不造偏差分**；AI 归因标「规则判定」） | `GET /api/progress?projectId=`、`PUT /api/progress/{id}`（监理核定/退回）、`GET /api/changes?projectId=` |
 | 屏 19 材料合约 · 分级解锁 | **已接真实数据**（未签=锁定态+「合约生效后可见」，签署后解锁脱敏手机号） | `GET /api/flow/contracts?type=material_contract`、`GET /api/v2/contracts/{id}/readonly`、`POST /api/v2/contracts/{id}/unlock` |
 | 屏 21 项目交流 · @项目管理员 | **已接真实数据**（群消息走 v1 留言板：PMA/AI 恒 403，组内账号只读且为 0 条；私信/呼叫全角色可用） | `GET/POST /api/messages`、`GET/POST /api/dm/messages`、`POST /api/calls` |
 | 屏 23 设计工作台 | **已接真实数据** | `archives` + `GET /api/changes?projectId={旧项目id}` + `progress` |
 | 屏 24 监理验收工作台 | **已接真实数据** | `GET /api/progress?projectId={旧项目id}`、`archives?type=documents` |
+| 屏 25 材料供应工作台 | **已接真实数据**（只读清单；`unitPrice/amount` 为 null 时显示「—」**不是 0**，`totalAmount` 为 null 显示「无权查看」） | `GET /api/materials?projectId=` |
+| 屏 26 现场施工工作台 | **已接真实数据**（PUT 只改本组节点；`→DONE` 强制 100、`DONE 退回` 降到 99 一律**提交后回读**，前端不算） | `GET /api/progress?projectId=`、`PUT /api/progress/{id}` |
 | 屏 27 平台治理 · 审计与安全 | **已接真实数据** | `GET /api/admin/audit`（最新 100 条） |
 | 屏 28 工程预算窗口 · 总览 | **已接真实数据** | `GET /api/v2/budget/windows?projectId=`、`/api/v2/budget/tiers` |
 | 屏 29 三档预算方案与定档 | **已接真实数据（定档写入未上线）** | `GET /api/v2/budget/tiers` |
@@ -34,10 +37,12 @@
 | 屏 38 劳务协议 · AI 拟稿与签署 | **已接真实数据**（与屏 35 同一份实现，只换 `type=labor_agreement`；应签方业主 + 施工方） | `GET/POST /api/flow/contracts?type=labor_agreement`、`POST /api/v2/contracts/{id}/signature` |
 | 屏 39 劳务协议档案 · 只读 | **已接真实数据**（与屏 36 同一份实现，只换 `type`） | `GET /api/v2/contracts/{id}/readonly`、`GET /api/flow/contracts?type=labor_agreement` |
 | 屏 40 开工流程与开工报告 | **已接真实数据**（C2 门禁 409 原文透传；报告归 CONTRACTOR/ADMIN、图纸归 ADMIN/DESIGN） | `GET /api/flow/{projectId}`、`GET/POST /api/flow/plans?kind=START_REPORT`、`POST /api/flow/start`、`POST /api/archives` |
+| 屏 42 材料到场 · 拍照与签收 | **已接真实数据**（状态机只给「下一格」按钮，跳格 409 原文透传；`ACCEPTED` 只有业主/管理员可点，供应商看到「等待业主验收」；照片 `category=PHOTO` ≤6MB） | `GET /api/materials?projectId=`、`PUT /api/materials/{id}`、`POST /api/files/upload` |
+| 屏 45 监理现场与设计变更 | **已接真实数据**（驳回空意见前端先挡 + 后端 `DECISION_NOTE_REQUIRED`；已审批单据按钮消失、只留结论与意见；改单仅提出人本人且待审批） | `GET/POST /api/changes`、`PUT /api/changes/{id}`、`POST /api/v2/changes/{id}/flow`、`GET /api/progress?projectId=` |
 | 屏 46 角色权限矩阵 | **已接真实数据** | `GET /api/v2/meta/permission-matrix` |
 | 屏 47 文档签署与只读权限 | **已接真实数据**（签署记录读 `signatures[]`，**不读**顶层 `signerName`；水印/截屏/冻结标「未建模」） | `GET /api/flow/contracts?type=material_contract\|labor_agreement`、`GET /api/v2/contracts/{id}/readonly` |
 | 屏 48 三色灯进度组件 | **纯前端组件展示**（无接口，示例值已标注） | — |
-| 其余 17 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
+| 其余 12 屏 | 骨架（`.ph「待接入」`占位） | 见 `index.html` 每屏注释里的 `TODO: 接 …` |
 
 ## 访问方式
 
@@ -117,6 +122,18 @@ res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Co
 - 屏 01「当前项目组上下文」卡仍是 3 个「待接入」：缺「当前项目组 + 席位数」端点（见 `docs/48屏与API对照表_阶段0_20261204_v1.md` 屏 01）。
 - 屏 16「AI 自动反馈」卡片挂橙色「无模型·占位」标签：AI 反馈模型后端不存在，目前用 `kpi.materials / kpi.active` 计数占位，**不要把材料数当成 AI 反馈条数**。
 - 屏 01 的九类身份卡选中只高亮，不决定权限：实际落地屏与所有按钮能力一律以登录返回的 `user.role` 为准。（M1 已补齐 `PROJECT_ADMIN / AI_BUDGET / AI_DOC` 三类账号，均可正常登录；本目录 21/33/34/37/40 五屏即按这三类角色实测。）
+
+## 施工域（屏 18/25/26/42/45）两条必须知道的数据现实
+
+1. **只有 PG-001、PG-002 有 `legacyProjectId`**，而 progress / materials / changes 的存量数据全挂在 `prj-001`。
+   所以这五屏**只在 PG-001 下有内容**，其余 28 组是空态、写操作会被后端 400 `SCOPE_REQUIRED` 拒绝。
+2. **空态必须分两种，文案不许合并**：
+   - 结构上没有 → 「本项目组未绑定旧工程账套，施工数据不可用」（`legacyProjectId` 为空）；
+   - 有账套但没录 → 「账套 prj-001 已绑定，但还没有进度节点 / 材料记录 / 变更单」。
+   写成「暂无数据」会让人以为是没录，实际是结构上就没绑。
+
+三个子域的状态一律显示后端下发的 `statusLabel`（中文），**前端不建中英映射表**：存量 status 落盘是中文、
+写侧只收英文枚举，映射只在 `shared/engine.js` 的 `V1_STATUS_LABELS` 一处实现。
 
 ## 一条口径约定：`unit-role` 不等于角色枚举
 

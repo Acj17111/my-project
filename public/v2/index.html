@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：35 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：40 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>35 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 19（合约解锁）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>12 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>40 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 18（施工计划）、屏 19（合约解锁）、屏 21（项目交流）、屏 23（设计工作台）、屏 24（监理工作台）、屏 25（材料供应）、屏 26（现场施工）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 33（清单拆分）、屏 34（材料窗口）、屏 35（材料合同）、屏 36（合同档案）、屏 37（劳务窗口）、屏 38（劳务协议）、屏 39（协议档案）、屏 40（开工流程）、屏 42（材料签收）、屏 45（设计变更）、屏 47（文档签署）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>7 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -1344,42 +1344,86 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 18
      缺口：无基线冻结字段；无 AI 偏差归因；planPercent 是时间线性插值，非真实完成度
      ============================================================ -->
-<section class="unit" id="s18" data-screen="18" data-api="GET /api/progress、PUT /api/progress/{id}、GET/POST /api/flow/plans?kind=CONSTRUCTION_SCHEDULE、GET /api/changes、GET /api/overview" hidden>
+<!-- ============================================================
+     屏 18 · 施工计划与 AI 偏差 · 角色：业主 / 监理
+     接口：GET  /api/progress?projectId=   节点 + summary{total,done,doing,todo}
+           PUT  /api/progress/{id}          { percent?, status?, note? }（施工/监理/ADMIN）
+           GET  /api/changes?projectId=     设计变更侧栏
+     【偏差怎么算】只用后端四个日期字段，不造「偏差分」：
+       · 已完成 且 actualEnd > planEnd          → 超期 N 天
+       · 未完成 且 planEnd 早于今天              → 逾期 N 天未完成
+       · 其余                                    → 按计划 / 未到期
+       AI 归因模型不存在：本屏标「规则判定」，不给置信度、不给建议。
+     【空态两种】legacyProjectId 为空 = 结构上没绑旧账套（数据不可用）；
+       绑了但列表为空 = 真的还没录。两者文案不同，不合并成「暂无数据」。
+     ============================================================ -->
+<section class="unit" id="s18" data-screen="18" data-api="GET /api/progress、PUT /api/progress/{id}、GET /api/changes" hidden>
   <div class="unit-head"><span class="unit-no">18</span><span class="unit-title">施工计划与 AI 偏差</span><span class="unit-role">业主 / 监理</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 施工域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">施工计划与 AI 偏差</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">计划基线</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">节点数</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">计划工期</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">基线冻结状态</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s18-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法查看施工计划</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s18-perm-text">—</span></div>
+        </div>
+
+        <div id="s18-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s18-g-name">加载中…</span><span class="rv" data-ov="s18-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s18-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">旧工程账套</span><span class="rv" data-ov="s18-legacy">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">节点</span><span class="v" data-ov="s18-k-total">—</span></div>
+            <div class="cell"><span class="k">已完成</span><span class="v" data-ov="s18-k-done">—</span></div>
+            <div class="cell"><span class="k">偏差节点</span><span class="v" data-ov="s18-k-dev">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">计划基线</span><span class="rv" data-ov="s18-base-head">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">计划区间</span><span class="rv" data-ov="s18-base-range">—</span></div>
+              <div class="sk-row"><span class="rk">进行中 / 待开始</span><span class="rv" data-ov="s18-base-doing">—</span></div>
+              <div class="sk-row"><span class="rk">逾期未完成</span><span class="rv" data-ov="s18-base-overdue">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">计划 vs 实际</span><span class="rv" data-ov="s18-node-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s18-nodes"></div>
+            <div class="note"><span class="grow">偏差只用 planEnd / actualEnd 判定；监理可在此核定完成或退回，业主只读</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">偏差归因</span><span class="tag amber">规则判定</span></div>
+            <div class="sk-rows" data-ov-rows="s18-dev"></div>
+            <div class="note"><span class="grow">AI 归因模型未落地：本卡只汇总日期字段，不输出置信度与整改建议</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">设计变更</span><span class="rv" data-ov="s18-ch-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s18-changes"></div>
+            <div class="note"><span class="grow">侧栏只读；发起与审批在屏 45</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">计划 vs 实际</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">节点 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">节点 2</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">节点 3</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">AI 偏差归因</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">依据：施工日志</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">依据：变更单</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">依据：复测记录</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+
+        <div class="sk-err" id="s18-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s18-hint">—</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s18-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -1784,45 +1828,60 @@
 
 <!-- ============================================================
      屏 25 · 材料供应工作台 · 角色：供应商
-     TODO: 接 GET /api/flow/quotes、GET/POST /api/flow/contracts、GET /api/materials、POST /api/files/upload
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 25
-     缺口：materials.status 是自由字符串，无「下单→配送→到场→验收→结算」状态机；无本月结算聚合
+     接口：GET /api/materials?projectId=  清单 + summary{pending,ordered,delivered,accepted,totalAmount}
+     【金额口径】unitPrice / amount 由后端按 v1 shapeRecord 裁：设计、监理拿到 null。
+       null 一律显示「—」，**不显示 0**（0 会被当成「这块材料不要钱」）。
+       summary.totalAmount 同口径为 null → 显示「无权查看」。
+     【本屏只读】材料状态推进（下单一格一格往前）在屏 42 到场签收，这里不放写按钮，避免两屏两套状态机。
      ============================================================ -->
-<section class="unit" id="s25" data-screen="25" data-api="GET /api/flow/quotes、GET/POST /api/flow/contracts、GET /api/materials、POST /api/files/upload" hidden>
+<section class="unit" id="s25" data-screen="25" data-api="GET /api/materials" hidden>
   <div class="unit-head"><span class="unit-no">25</span><span class="unit-title">材料供应工作台</span><span class="unit-role">供应商</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 材料域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">材料供应工作台</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c4">
-          <div class="cell"><span class="k">待下单</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">待配送</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">待验收</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">待结算</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s25-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法查看材料清单</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s25-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">在供合约</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">材料合约 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">材料合约 2</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s25-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s25-g-name">加载中…</span><span class="rv" data-ov="s25-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s25-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">旧工程账套</span><span class="rv" data-ov="s25-legacy">—</span></div>
+              <div class="sk-row"><span class="rk">清单总额</span><span class="rv" data-ov="s25-amount">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">待下单</span><span class="v" data-ov="s25-k-pending">—</span></div>
+            <div class="cell"><span class="k">已下单</span><span class="v" data-ov="s25-k-ordered">—</span></div>
+            <div class="cell"><span class="k">已配送</span><span class="v" data-ov="s25-k-delivered">—</span></div>
+            <div class="cell"><span class="k">已验收</span><span class="v" data-ov="s25-k-accepted">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">材料清单</span><span class="rv" data-ov="s25-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s25-list"></div>
+            <div class="note"><span class="grow">单价 / 金额对设计、监理为 null，显示「—」而不是 0；状态推进在屏 42</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">配送与结算节点</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">配送节点</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">结算节点</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
+
+        <div class="sk-err" id="s25-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s25-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn ghost" data-stub="1">上传检测报告</button>
+          <button type="button" class="btn soft" id="s25-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -1832,43 +1891,83 @@
 
 <!-- ============================================================
      屏 26 · 现场施工工作台 · 角色：施工
-     TODO: 接 GET /api/progress、PUT /api/progress/{id}、GET/POST /api/flow/plans、POST /api/archive/daily、POST /api/files/upload
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 26
-     缺口：无进场门禁校验（劳务协议未生效也能写 progress）；无出勤人数 / 工时 / 工序字段
+     接口：GET /api/progress?projectId=   本组节点 + summary
+           PUT /api/progress/{id}          { percent?, status?, note? }
+     【三条硬约束】
+       1. PUT 只允许改**自己组**的节点：外组节点后端 403 PROJECT_OUT_OF_SCOPE，前端不自己判归属；
+       2. `→DONE` 后端强制 percent=100；`DONE 退回` 后端把 percent 降到 99 —— 前端一律不自己算，
+          **提交后回读** GET 再渲染（否则屏上会出现「99% 显示已完成」这类打架状态）；
+       3. 进场门禁（劳务协议生效 / 拆改验收）后端无校验端点：未生效也能写 progress，
+          本屏明说「未建模」，不假装有拦截。
      ============================================================ -->
-<section class="unit" id="s26" data-screen="26" data-api="GET /api/progress、PUT /api/progress/{id}、GET/POST /api/flow/plans、POST /api/archive/daily、POST /api/files/upload" hidden>
+<section class="unit" id="s26" data-screen="26" data-api="GET /api/progress、PUT /api/progress/{id}" hidden>
   <div class="unit-head"><span class="unit-no">26</span><span class="unit-title">现场施工工作台</span><span class="unit-role">施工</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 施工域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">现场施工工作台</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">进场门禁</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">劳务协议生效</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">拆改验收合格</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s26-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法上报施工进度</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s26-perm-text">—</span></div>
+        </div>
+
+        <div id="s26-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s26-g-name">加载中…</span><span class="rv" data-ov="s26-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s26-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">旧工程账套</span><span class="rv" data-ov="s26-legacy">—</span></div>
+              <div class="sk-row"><span class="rk">上报权限</span><span class="rv" data-ov="s26-role">—</span></div>
+            </div>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">今日任务</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">工序 1</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">工序 2</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">已完成</span><span class="v" data-ov="s26-k-done">—</span></div>
+            <div class="cell"><span class="k">进行中</span><span class="v" data-ov="s26-k-doing">—</span></div>
+            <div class="cell"><span class="k">待开始</span><span class="v" data-ov="s26-k-todo">—</span></div>
           </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">本组施工节点</span><span class="rv" data-ov="s26-node-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s26-nodes"></div>
+            <div class="note"><span class="grow">只能改本组节点：外组由后端 403 拒绝；百分比由后端最终裁定</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">进度上报</span><span class="rv" data-ov="s26-form-head">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">节点</span><select class="val" id="s26-node"></select></div>
+              <div class="field"><span class="lab">完成度 %（0–100）</span><input class="val" id="s26-percent" type="number" min="0" max="100" step="1" placeholder="不填则不改" /></div>
+              <div class="field"><span class="lab">状态</span><select class="val" id="s26-status">
+                <option value="">不改状态</option>
+                <option value="DOING">进行中（DOING）</option>
+                <option value="DONE">已完成（DONE）</option>
+                <option value="TODO">退回待开始（TODO）</option>
+              </select></div>
+              <div class="field area"><span class="lab">备注</span><textarea class="val" id="s26-note" rows="2" maxlength="200" placeholder="如：水电管线敷设完成，待打压试验"></textarea></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s26-form-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s26-submit">提交进度</button>
+            </div>
+          </div>
+
+          <div class="note"><span class="grow">进场门禁未建模：后端不校验劳务协议生效 / 拆改验收即写 progress，本屏如实标注、不假装拦截</span></div>
         </div>
-        <div class="stack s10">
-          <div class="field"><span class="lab">进度回填</span><span class="val"><span class="ph">待接入</span></span></div>
-          <div class="field"><span class="lab">出勤人数 / 工时</span><span class="val"><span class="ph">待接入</span></span></div>
-        </div>
+
+        <div class="sk-err" id="s26-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s26-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">提交施工日志</button>
+          <button type="button" class="btn soft" id="s26-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -3044,42 +3143,83 @@
 
 <!-- ============================================================
      屏 42 · 材料到场 · 拍照与签收 · 角色：材料供应商 / 业主
-     TODO: 接 POST /api/files/upload、POST /api/archive/daily、PUT /api/materials/{id}、GET /api/archives?type=material_contract
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 42
-     缺口：有拍照 + 归档 + 状态字段；缺节点沟通结构、缺签收单（谁签收）、缺「签收 → 自动归档」联动
+     接口：GET  /api/materials?projectId=   在供材料 + 当前状态
+           PUT  /api/materials/{id}          { status?, qty? }  严格逐格
+           POST /api/files/upload            照片（category=PHOTO，base64，≤6MB）
+     【状态机只能一格一格挪】待下单 → 已下单 → 已配送 → 已验收。
+       本屏只渲染「下一格」那一个按钮，从根上不给人跳格的机会；
+       真的被跳到（数据被别人改过）时后端 409，前端把「当前是 X，下一格只能是 Y」原文透传。
+     【验收权在业主】ACCEPTED 只有 OWNER / ADMIN 能置；供应商拿到的是「标记已配送」，
+       且 403 ACCEPT_ONLY_BY_OWNER 也照原文显示（不翻译成「操作失败」）。
+     【不伪造签收单】后端无签收人 / 车牌 / 卸货时长字段，本屏一句不提，只展示真实字段。
      ============================================================ -->
-<section class="unit" id="s42" data-screen="42" data-api="POST /api/files/upload、POST /api/archive/daily、PUT /api/materials/{id}、GET /api/archives?type=material_contract" hidden>
+<section class="unit" id="s42" data-screen="42" data-api="GET /api/materials、PUT /api/materials/{id}、POST /api/files/upload" hidden>
   <div class="unit-head"><span class="unit-no">42</span><span class="unit-title">材料到场 · 拍照与签收</span><span class="unit-role">材料供应商 / 业主</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 材料域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">材料到场 · 拍照与签收</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">节点沟通</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">车牌号</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">卸货时长</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s42-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法进行到场签收</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s42-perm-text">—</span></div>
+        </div>
+
+        <div id="s42-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s42-g-name">加载中…</span><span class="rv" data-ov="s42-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s42-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">旧工程账套</span><span class="rv" data-ov="s42-legacy">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色 · 可推进到</span><span class="rv" data-ov="s42-role">—</span></div>
+            </div>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">到场拍照</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">外包装</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">批次标签</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">质检报告</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">待下单</span><span class="v" data-ov="s42-k-pending">—</span></div>
+            <div class="cell"><span class="k">已下单</span><span class="v" data-ov="s42-k-ordered">—</span></div>
+            <div class="cell"><span class="k">已配送</span><span class="v" data-ov="s42-k-delivered">—</span></div>
+            <div class="cell"><span class="k">已验收</span><span class="v" data-ov="s42-k-accepted">—</span></div>
           </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">到场材料</span><span class="rv" data-ov="s42-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s42-list"></div>
+            <div class="note"><span class="grow">只能逐格前进；「已验收」只有业主 / 管理员可点，供应商只到「已配送」</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">到场拍照</span><span class="rv" data-ov="s42-photo-head">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">照片分类</span><span class="rv">PHOTO（自动写入日归档）</span></div>
+              <div class="sk-row"><span class="rk">已上传（本次会话）</span><span class="rv" data-ov="s42-photo-count">0 张</span></div>
+            </div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">对应材料</span><select class="val" id="s42-photo-mat"></select></div>
+              <div class="field"><span class="lab">照片文件（图片，≤6MB）</span><input class="val" id="s42-photo" type="file" accept="image/*" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s42-photo-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s42-upload">上传照片</button>
+            </div>
+          </div>
+
+          <div class="note"><span class="grow">签收结果由后端记录操作人与时间（updatedAt / updatedBy）；签收单样式、车牌、卸货时长后端未建模</span></div>
         </div>
-        <div class="stack s10">
-          <div class="field"><span class="lab">收货单签收人</span><span class="val"><span class="ph">待接入</span></span></div>
+
+        <div class="sk-err" id="s42-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s42-hint">—</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s42-reload">刷新数据</button>
         </div>
-        <div class="note"><span class="grow">业主签收后自动归档，并作为付款 / 质保依据</span></div>
       </div>
       <i class="homebar"></i>
     </div>
@@ -3184,48 +3324,98 @@
 
 <!-- ============================================================
      屏 45 · 监理现场与设计变更 · 角色：监理员
-     TODO: 接 POST /api/v2/changes/{id}/flow、POST /api/changes、GET /api/changes、PUT /api/changes/{id}、POST /api/files/upload
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 45
-     缺口：changes 有基础字段；无「监理发起 → 业主确认 → 劳务议价 → 归档」审批链、无品牌核对 / 交底留痕模型
+     接口：GET  /api/changes?projectId=        变更列表 + summary{pending,approved,rejected}
+           POST /api/changes                  { title, reason, deltaAmount?, deltaDays? }（六角色都能提）
+           PUT  /api/changes/{id}             { title?, reason?, deltaAmount?, deltaDays? }（创建人本人 · 仅待审批）
+           POST /api/v2/changes/{id}/flow     { action:'APPROVE'|'REJECT', note? }（业主/监理/ADMIN）
+           GET  /api/progress?projectId=      现场监督节点（同一批施工节点）
+     【审批口径】
+       · 驳回必须填意见：前端先挡（空意见不发请求），后端 400 DECISION_NOTE_REQUIRED 也照原文显示；
+       · 已审批的单据：按钮消失，改显示结论（statusLabel）+ 审批意见 + 决定时间；
+       · 403 说明不是「你没登录」，而是「这个动作不归你的角色」→ 走无权限分支，把后端原文摆出来。
+     【状态标签】一律显示后端 statusLabel（已批准 / 已驳回 / 待审批），前端不自己映射枚举。
      ============================================================ -->
-<section class="unit" id="s45" data-screen="45" data-api="POST /api/v2/changes/{id}/flow、POST /api/changes、GET /api/changes、PUT /api/changes/{id}、POST /api/files/upload" hidden>
+<section class="unit" id="s45" data-screen="45" data-api="GET /api/changes、POST /api/changes、PUT /api/changes/{id}、POST /api/v2/changes/{id}/flow、GET /api/progress" hidden>
   <div class="unit-head"><span class="unit-no">45</span><span class="unit-title">监理现场与设计变更</span><span class="unit-role">监理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · 变更域</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">监理现场与设计变更</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">现场监督节点</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">承重墙</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">放线</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">闭水试验</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s45-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取变更单</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s45-perm-text">—</span></div>
+        </div>
+
+        <div id="s45-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s45-g-name">加载中…</span><span class="rv" data-ov="s45-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s45-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">旧工程账套</span><span class="rv" data-ov="s45-legacy">—</span></div>
+              <div class="sk-row"><span class="rk">当前角色 · 审批权</span><span class="rv" data-ov="s45-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c3">
+            <div class="cell"><span class="k">待审批</span><span class="v" data-ov="s45-k-pending">—</span></div>
+            <div class="cell"><span class="k">已批准</span><span class="v" data-ov="s45-k-approved">—</span></div>
+            <div class="cell"><span class="k">已驳回</span><span class="v" data-ov="s45-k-rejected">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">设计变更单</span><span class="rv" data-ov="s45-ch-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s45-changes"></div>
+            <div class="note"><span class="grow">本人提交且仍在待审批的单据可改；已审批的只留结论与意见</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">发起变更</span><span class="rv" data-ov="s45-form-mode">新建</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">变更标题</span><input class="val" id="s45-title" type="text" maxlength="60" placeholder="如：主卫增加壁龛" /></div>
+              <div class="field area"><span class="lab">变更原因</span><textarea class="val" id="s45-reason" rows="2" maxlength="200" placeholder="如：业主现场确认需增加收纳空间"></textarea></div>
+              <div class="field"><span class="lab">增减金额（元，可空）</span><input class="val" id="s45-amount" type="number" step="0.01" placeholder="如：2600" /></div>
+              <div class="field"><span class="lab">增减工期（天，可空）</span><input class="val" id="s45-days" type="number" step="1" placeholder="如：1" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s45-form-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s45-create">提交变更单</button>
+              <button type="button" class="btn plain" id="s45-cancel" hidden>取消编辑</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">审批</span><span class="rv" data-ov="s45-flow-head">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">待审批单</span><select class="val" id="s45-pick"></select></div>
+              <div class="field area"><span class="lab">审批意见（驳回必填）</span><textarea class="val" id="s45-note" rows="2" maxlength="200" placeholder="如：同意，按变更单施工"></textarea></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s45-flow-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s45-approve">批准</button>
+              <button type="button" class="btn ghost" id="s45-reject">驳回</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">现场监督节点</span><span class="rv" data-ov="s45-node-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s45-nodes"></div>
+            <div class="note"><span class="grow">品牌核对 / 技术交底 / 安全交底留痕后端未建模，本卡只摆施工节点实况</span></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">核对与交底</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">材料品牌核对</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">技术交底</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">安全交底</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">设计变更单</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">变更单 1 · 待业主确认</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">变更单 2 · 待劳务议价</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
+
+        <div class="sk-err" id="s45-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s45-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">发起设计变更</button>
+          <button type="button" class="btn soft" id="s45-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>

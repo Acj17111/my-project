@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '19', '21', '23', '24', '27', '28', '29', '32', '33', '34', '35', '36', '37', '38', '39', '40', '46', '47'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '21', '23', '24', '25', '26', '27', '28', '29', '32', '33', '34', '35', '36', '37', '38', '39', '40', '42', '45', '46', '47'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -102,10 +102,13 @@ function enter(no, el) {
   else if (no === '15') enterServiceChat(el);
   else if (no === '16') enterOwnerBoard(el);
   else if (no === '17') enterArchive(el);
+  else if (no === '18') enterS18(el);
   else if (no === '19') enterS19(el);
   else if (no === '21') enterMessages(el);
   else if (no === '23') enterDesign(el);
   else if (no === '24') enterSupervisor(el);
+  else if (no === '25') enterS25(el);
+  else if (no === '26') enterS26(el);
   else if (no === '27') enterAudit(el);
   else if (no === '28') enterBudgetWindows(el);
   else if (no === '29') enterTiers(el);
@@ -118,6 +121,8 @@ function enter(no, el) {
   else if (no === '38') enterCtrSign(el, S38);
   else if (no === '39') enterCtrRead(el, S39);
   else if (no === '40') enterStart(el);
+  else if (no === '42') enterS42(el);
+  else if (no === '45') enterS45(el);
   else if (no === '46') enterMatrix(el);
   else if (no === '47') enterS47(el);
 }
@@ -8968,6 +8973,1411 @@ function renderS47(el) {
 
   setOv(el, 's47-hint', '本组 ' + S47.items.length + ' 份合同 / 协议，筛选后 ' + visible.length + ' 份。'
     + '签署记录与只读权限分开展示：签署看 signatures[]（逐方），下载看 files[].downloadable（恒 false）。');
+}
+
+// ============================================================
+// 屏 18 / 25 / 26 / 42 / 45 共用：施工域三子域（progress / materials / changes）
+// ------------------------------------------------------------
+// 与后端 routeProgressMaterialChange 一一对应的四条共用规则：
+//   ① projectId 只传组 code（PG-001）：后端自己归一成存储层的 prj-*，前端不拼旧 id；
+//   ② 状态中文一律用后端 statusLabel，前端**不建中英映射表**（存量是中文、写侧是英文，映射只在后端一处）；
+//   ③ 空态两分：legacyProjectId 空 = 结构上没绑旧账套（数据不可用）；绑了但列表空 = 真的还没录；
+//   ④ 403 走无权限卡；409 透传后端原文（逐格状态机 / 已审批），不翻译成「操作失败」。
+// ============================================================
+
+/** 「结构上没有」的标准文案：不要说「暂无数据」，那会让人以为是没录 */
+function domLegacyHint(what) {
+  return '本项目组未绑定旧工程账套，' + what + '不可用';
+}
+
+/** 'YYYY-MM-DD…' → UTC 日序号；不可解析返回 null（缺日期就不参与判定，不按 0 补） */
+function domDayNum(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000;
+}
+
+/** 今天（本地日期）的日序号：与 planEnd 同为 'YYYY-MM-DD' 口径 */
+function domToday() {
+  const d = new Date();
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+}
+
+/**
+ * 偏差口径（**只用后端四个日期字段，不造偏差分**）：
+ *   · 已完成 且 actualEnd > planEnd          → 超期 N 天
+ *   · 未完成 且 planEnd 早于今天              → 逾期 N 天未完成
+ *   · 其余（含日期缺失）                      → 按计划 / 未到期
+ */
+function domDeviation(it, today) {
+  const pe = domDayNum(it && it.planEnd);
+  const ae = domDayNum(it && it.actualEnd);
+  const st = String((it && it.status) || '');
+  if (st === 'DONE') {
+    if (pe !== null && ae !== null && ae > pe) return { late: true, days: ae - pe, text: '超期 ' + (ae - pe) + ' 天' };
+    return { late: false, days: 0, text: '按计划' };
+  }
+  if (pe !== null && today > pe) return { late: true, days: today - pe, text: '逾期 ' + (today - pe) + ' 天未完成' };
+  return { late: false, days: 0, text: '未到期' };
+}
+
+/** 'MM-DD'（屏上窄，年份省掉；缺失显示「—」） */
+function domMd(v) {
+  const s = String(v || '');
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(5, 10) : '—';
+}
+
+/** 金额：null 显示「—」，**绝不当 0**（后端按 v1 口径把设计/监理的单价、金额裁成 null） */
+function domMoney(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v);
+  return Number.isFinite(n) ? fmtMoney2(n) : '—';
+}
+
+/** 状态标签：颜色按枚举、**文字取后端 statusLabel**；未知枚举原样显示（便于暴露新状态） */
+function domStatusTag(it) {
+  const s = String((it && it.status) || '');
+  const cls = (s === 'DONE' || s === 'ACCEPTED' || s === 'APPROVED') ? 'green'
+    : (s === 'REJECTED' ? 'red'
+      : (s === 'ORDERED' ? 'amber' : (s === 'DOING' || s === 'DELIVERED' ? 'blue' : 'line')));
+  return '<span class="tag ' + cls + '">' + esc((it && it.statusLabel) || s || '—') + '</span>';
+}
+
+/** 变更的增减额 / 增减工期展示（0 表示不变，不显示成 +0） */
+function domDeltaText(c) {
+  const parts = [];
+  const amt = Number(c && c.deltaAmount);
+  if (Number.isFinite(amt) && amt !== 0) parts.push((amt > 0 ? '+' : '−') + fmtMoney2(Math.abs(amt)).slice(1) + ' 元');
+  const days = Number(c && c.deltaDays);
+  if (Number.isFinite(days) && days !== 0) parts.push((days > 0 ? '+' : '') + days + ' 天');
+  return parts.length ? parts.join(' · ') : '金额/工期不变';
+}
+
+/** 角色中文名（取 /api/meta 的 roles[].label；取不到就回显枚举，不编中文） */
+async function domRoleLabel(role) {
+  const map = await roleLabels().catch(function () { return {}; });
+  return (map && map[role]) || role || '—';
+}
+
+// ============================================================
+// 屏 18 · 施工计划与 AI 偏差（GET /api/progress + GET /api/changes）
+// ------------------------------------------------------------
+// 业主 / 监理两用：监理可核定（→DONE）或退回（→DOING），业主只读。
+// 后端 PUT 的白名单是 施工 / 监理 / ADMIN，业主点了也会 403 —— 所以按钮只给监理，不是「猜权限」，
+// 而是把后端白名单前置成 UI，省一次无意义的 403。
+// 偏差卡标题写「规则判定」：AI 归因模型不存在，不给置信度、不给建议。
+// ============================================================
+const S18 = {
+  seq: 0, bound: false, code: '', legacy: '', role: '',
+  items: [], summary: null, changes: [], chSummary: null, mode: 'load', busy: false,
+};
+
+function enterS18(el) {
+  if (!el) return;
+  if (!S18.bound) {
+    S18.bound = true;
+    const reload = $('#s18-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS18(el); });
+    // 行内动作走事件委托：列表每次重渲染都会换掉按钮节点，逐个绑定必漏
+    const box = $('[data-ov-rows="s18-nodes"]', el);
+    if (box) {
+      box.addEventListener('click', function (e) {
+        const b = e.target && e.target.closest ? e.target.closest('[data-pact]') : null;
+        if (!b) return;
+        const id = b.getAttribute('data-pid');
+        const act = b.getAttribute('data-pact');
+        if (act === 'done') putS18(el, id, { status: 'DONE' }, '核定完成');
+        else if (act === 'back') putS18(el, id, { status: 'DOING' }, '退回进行中');
+      });
+    }
+  }
+  loadS18(el);
+}
+
+function s18SetVisible(el, perm, main) {
+  const p = $('#s18-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s18-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s18Loading(el) {
+  s18SetVisible(el, false, true);
+  fillOv(el, ['s18-g-name', 's18-g-tag', 's18-legacy', 's18-base-head', 's18-base-range',
+    's18-base-doing', 's18-base-overdue', 's18-node-head', 's18-ch-head', 's18-hint'], '加载中…');
+  ['s18-k-total', 's18-k-done', 's18-k-dev'].forEach(function (k) { paint(el, k, '…', true); });
+  ['s18-nodes', 's18-dev', 's18-changes'].forEach(function (k) {
+    const box = $('[data-ov-rows="' + k + '"]', el);
+    if (box) box.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s18-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadS18(el, keepCode) {
+  const seq = ++S18.seq;
+  s18Loading(el);
+  let roleLabel = '';
+  try {
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S18.seq) return;
+    S18.role = String(((meRes || {}).user || {}).role || '');
+    roleLabel = await domRoleLabel(S18.role);
+
+    if (!groups.length) {
+      S18.mode = 'nogroup';
+      s18SetVisible(el, false, false);
+      setOv(el, 's18-hint', '空态：当前账号没有可见项目组，没有施工计划可读。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S18.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S18.code = code;
+    const g = groups.filter(function (x) { return x.code === code; })[0] || {};
+    S18.legacy = String(g.legacyProjectId || '');
+    fillGroupPickerShort($('#s18-group', el), groups, code, function (v) { loadS18(el, v); });
+
+    // 两个列表都必须带 projectId：不带会 400 SCOPE_REQUIRED（v1 演示账号除外，本目录不用那套）
+    const res = await Promise.all([
+      fetchAllPaged('/api/progress', { projectId: code }),
+      fetchAllPaged('/api/changes', { projectId: code }),
+    ]);
+    if (seq !== S18.seq) return;
+
+    S18.items = res[0].items;
+    S18.summary = (res[0].first && res[0].first.summary) || null;
+    S18.changes = res[1].items;
+    S18.chSummary = (res[1].first && res[1].first.summary) || null;
+    S18.mode = 'ok';
+    renderS18(el, g, roleLabel);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S18.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S18.mode = 'perm';
+      s18SetVisible(el, true, false);
+      setOv(el, 's18-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（当前角色 ' + roleLabel + '）');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S18.role || '');
+      return;
+    }
+    S18.mode = 'fail';
+    s18SetVisible(el, false, false);
+    setOv(el, 's18-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s18-err', el), '加载失败：' + ((e && e.message) || errText(e)));
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '加载失败';
+  }
+}
+
+function renderS18(el, g, roleLabel) {
+  if (S18.mode !== 'ok') return;
+  s18SetVisible(el, false, true);
+  const today = domToday();
+
+  setOv(el, 's18-g-name', g.name || S18.code || '未命名项目组');
+  const gtag = $('[data-ov="s18-g-tag"]', el);
+  if (gtag) {
+    gtag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+      + esc(g.statusLabel || g.status || '—') + '</span>';
+  }
+  setOv(el, 's18-legacy', S18.legacy
+    ? S18.legacy + '（旧工程账套已绑定）'
+    : '未绑定（本组无施工数据：进度 / 材料 / 变更全部为空，写操作会被后端 400 SCOPE_REQUIRED 拒绝）');
+
+  const sum = S18.summary || { total: 0, done: 0, doing: 0, todo: 0 };
+  const devs = S18.items.map(function (it) { return domDeviation(it, today); });
+  const lateCount = devs.filter(function (d) { return d.late; }).length;
+
+  paint(el, 's18-k-total', String(sum.total || 0));
+  paint(el, 's18-k-done', String(sum.done || 0));
+  paint(el, 's18-k-dev', String(lateCount));
+
+  // 计划基线：只摆后端真有的事实（区间用 planStart / planEnd 现算，基线冻结状态无端点 → 不编）
+  const baseHead = $('[data-ov="s18-base-head"]', el);
+  if (baseHead) {
+    baseHead.innerHTML = S18.legacy
+      ? '<span class="tag blue">' + esc(S18.legacy) + '</span>'
+      : '<span class="tag amber">无旧账套</span>';
+  }
+  const starts = S18.items.map(function (x) { return domDayNum(x.planStart); }).filter(function (n) { return n !== null; });
+  const ends = S18.items.map(function (x) { return domDayNum(x.planEnd); }).filter(function (n) { return n !== null; });
+  if (starts.length && ends.length) {
+    const lo = Math.min.apply(null, starts); const hi = Math.max.apply(null, ends);
+    setOv(el, 's18-base-range', S18.items.length
+      ? ((ends.length && starts.length) ? (hi - lo + 1) + ' 天（' + domMd(S18.items[0].planStart) + ' → ' + domMd(S18.items[S18.items.length - 1].planEnd) + '）' : '—')
+      : '—');
+  } else {
+    setOv(el, 's18-base-range', '—');
+  }
+  setOv(el, 's18-base-doing', (sum.doing || 0) + ' / ' + (sum.todo || 0));
+  setOv(el, 's18-base-overdue', lateCount
+    ? lateCount + ' 个节点偏差（累计 ' + devs.reduce(function (a, d) { return a + d.days; }, 0) + ' 天）'
+    : '无偏差节点');
+
+  // 节点清单：偏差文字放进副行，右列只留状态与按钮（右列 max-width 46%，塞三个元素会挤爆）
+  const rows = $('[data-ov-rows="s18-nodes"]', el);
+  const canCheck = ['SUPERVISOR', 'ADMIN'].indexOf(S18.role) >= 0;
+  const nodeHead = $('[data-ov="s18-node-head"]', el);
+  if (nodeHead) {
+    nodeHead.innerHTML = '<span class="tag ' + (S18.items.length ? 'blue' : 'line') + '">'
+      + S18.items.length + ' 节点</span>';
+  }
+  if (rows) {
+    if (!S18.items.length) {
+      rows.innerHTML = emptyRow(S18.legacy
+        ? '账套 ' + S18.legacy + ' 已绑定，但还没有录入进度节点'
+        : domLegacyHint('施工进度'));
+    } else {
+      rows.innerHTML = S18.items.map(function (it, i) {
+        const dev = devs[i];
+        const actual = it.actualEnd
+          ? '实际 ' + domMd(it.actualEnd)
+          : (it.actualStart ? '实际 ' + domMd(it.actualStart) + ' 起' : '未开工');
+        const em = '计划 ' + domMd(it.planStart) + '→' + domMd(it.planEnd)
+          + ' · ' + actual + ' · ' + (Number(it.percent) || 0) + '% · ' + dev.text;
+        const btn = canCheck
+          ? '<button type="button" class="btn xs" data-pact="' + (String(it.status) === 'DONE' ? 'back' : 'done')
+            + '" data-pid="' + esc(it.id) + '">' + (String(it.status) === 'DONE' ? '退回' : '核定完成') + '</button>'
+          : '';
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(it.node || '未命名节点') + '</b>'
+          + '<em>' + esc(em) + '</em></span>'
+          + '<span class="rv">' + domStatusTag(it) + btn + '</span></div>';
+      }).join('');
+    }
+  }
+
+  // 偏差归因（规则判定）：只汇总，不造分、不给建议
+  const devBox = $('[data-ov-rows="s18-dev"]', el);
+  if (devBox) {
+    const worst = S18.items.map(function (it, i) { return { it: it, d: devs[i] }; })
+      .filter(function (x) { return x.d.late; })
+      .sort(function (a, b) { return b.d.days - a.d.days; })[0];
+    const totalDays = devs.reduce(function (a, d) { return a + d.days; }, 0);
+    devBox.innerHTML = '<div class="sk-row"><span class="rk">偏差节点</span><span class="rv">'
+      + lateCount + ' / ' + S18.items.length + '</span></div>'
+      + '<div class="sk-row"><span class="rk">累计偏差天数</span><span class="rv">' + totalDays + ' 天</span></div>'
+      + '<div class="sk-row"><span class="rk">最需关注</span><span class="rv">'
+      + esc(worst ? ((worst.it.node || '未命名节点') + '（' + worst.d.text + '）') : '无') + '</span></div>'
+      + '<div class="sk-row"><span class="rk">判定依据</span><span class="rv">planStart / planEnd / actualStart / actualEnd</span></div>';
+  }
+
+  // 设计变更侧栏（只读）
+  const chHead = $('[data-ov="s18-ch-head"]', el);
+  const chSum = S18.chSummary || { pending: 0 };
+  if (chHead) {
+    chHead.innerHTML = '<span class="tag ' + (S18.changes.length ? 'blue' : 'line') + '">'
+      + S18.changes.length + ' 条 · 待审批 ' + (chSum.pending || 0) + '</span>';
+  }
+  const chBox = $('[data-ov-rows="s18-changes"]', el);
+  if (chBox) {
+    if (!S18.changes.length) {
+      chBox.innerHTML = emptyRow(S18.legacy
+        ? '账套 ' + S18.legacy + ' 已绑定，暂无设计变更'
+        : domLegacyHint('变更数据'));
+    } else {
+      chBox.innerHTML = S18.changes.slice(0, 5).map(function (c) {
+        return '<div class="sk-row"><span class="rk">' + esc(c.title || '未命名变更')
+          + '<em class="tiny muted">' + esc(' · ' + (c.createdByName || '—') + ' · ' + fmtDate(c.createdAt)) + '</em></span>'
+          + '<span class="rv">' + domStatusTag(c) + '</span></div>';
+      }).join('');
+    }
+  }
+
+  setOv(el, 's18-hint', S18.items.length
+    ? ('本组 ' + S18.items.length + ' 个施工节点，偏差 ' + lateCount + ' 个。'
+      + (canCheck ? '监理可在节点行核定完成或退回（PUT /api/progress/{id}）。' : '业主只读：进度由上报表单与监理核定推进。'))
+    : (S18.legacy ? '账套已绑定但暂无节点。' : domLegacyHint('施工进度')));
+}
+
+async function putS18(el, id, body, label) {
+  if (S18.busy) return;
+  S18.busy = true;
+  const errBox = $('#s18-err', el);
+  showErr(errBox, '');
+  try {
+    await api('/api/progress/' + encodeURIComponent(id), { method: 'PUT', body: body });
+    toast(label + '成功，正在回读后端值…');
+  } catch (e) {
+    if (e && e.status === 401) { S18.busy = false; return; }
+    showErr(errBox, label + '失败：' + ((e && e.message) || errText(e)));
+  } finally {
+    S18.busy = false;
+  }
+  // 无论成功失败都回读：成功要拿后端裁定的 percent（DONE 强制 100 / 退回降到 99），失败要还原现场
+  await loadS18(el, S18.code);
+}
+
+// ============================================================
+// 屏 25 · 材料供应工作台（GET /api/materials）
+// ------------------------------------------------------------
+// 只读清单。金额口径完全交给后端：unitPrice / amount 为 null 时显示「—」，
+// summary.totalAmount 为 null 时显示「无权查看」。**不显示 0**：0 会被读成「免费」。
+// ============================================================
+const S25 = {
+  seq: 0, bound: false, code: '', legacy: '', role: '',
+  items: [], summary: null, mode: 'load',
+};
+
+function enterS25(el) {
+  if (!el) return;
+  if (!S25.bound) {
+    S25.bound = true;
+    const reload = $('#s25-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS25(el); });
+  }
+  loadS25(el);
+}
+
+function s25SetVisible(el, perm, main) {
+  const p = $('#s25-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s25-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s25Loading(el) {
+  s25SetVisible(el, false, true);
+  fillOv(el, ['s25-g-name', 's25-g-tag', 's25-legacy', 's25-amount', 's25-list-head', 's25-hint'], '加载中…');
+  ['s25-k-pending', 's25-k-ordered', 's25-k-delivered', 's25-k-accepted'].forEach(function (k) { paint(el, k, '…', true); });
+  const box = $('[data-ov-rows="s25-list"]', el);
+  if (box) box.innerHTML = emptyRow('加载中…');
+  showErr($('#s25-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadS25(el, keepCode) {
+  const seq = ++S25.seq;
+  s25Loading(el);
+  let roleLabel = '';
+  try {
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S25.seq) return;
+    S25.role = String(((meRes || {}).user || {}).role || '');
+    roleLabel = await domRoleLabel(S25.role);
+
+    if (!groups.length) {
+      S25.mode = 'nogroup';
+      s25SetVisible(el, false, false);
+      setOv(el, 's25-hint', '空态：当前账号没有可见项目组，没有材料清单可读。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S25.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S25.code = code;
+    const g = groups.filter(function (x) { return x.code === code; })[0] || {};
+    S25.legacy = String(g.legacyProjectId || '');
+    fillGroupPickerShort($('#s25-group', el), groups, code, function (v) { loadS25(el, v); });
+
+    const res = await fetchAllPaged('/api/materials', { projectId: code });
+    if (seq !== S25.seq) return;
+    S25.items = res.items;
+    S25.summary = (res.first && res.first.summary) || null;
+    S25.mode = 'ok';
+    renderS25(el, g);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S25.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S25.mode = 'perm';
+      s25SetVisible(el, true, false);
+      setOv(el, 's25-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（当前角色 ' + roleLabel + '；材料清单仅供应 / 业主 / 监理 / 设计 / 管理员可见）');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S25.role || '');
+      return;
+    }
+    S25.mode = 'fail';
+    s25SetVisible(el, false, false);
+    setOv(el, 's25-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s25-err', el), '加载失败：' + ((e && e.message) || errText(e)));
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '加载失败';
+  }
+}
+
+function renderS25(el, g) {
+  if (S25.mode !== 'ok') return;
+  s25SetVisible(el, false, true);
+
+  setOv(el, 's25-g-name', g.name || S25.code || '未命名项目组');
+  const gtag = $('[data-ov="s25-g-tag"]', el);
+  if (gtag) {
+    gtag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+      + esc(g.statusLabel || g.status || '—') + '</span>';
+  }
+  setOv(el, 's25-legacy', S25.legacy
+    ? S25.legacy + '（旧工程账套已绑定）'
+    : '未绑定（本组无材料数据：清单为空，写操作会被后端 400 SCOPE_REQUIRED 拒绝）');
+
+  const sum = S25.summary || { total: 0, pending: 0, ordered: 0, delivered: 0, accepted: 0, totalAmount: null };
+  // totalAmount === null 是后端「金额不可见」的明确信号，不是「0 元」
+  setOv(el, 's25-amount', sum.totalAmount === null ? '无权查看（后端已按权限裁剪金额）' : domMoney(sum.totalAmount));
+  paint(el, 's25-k-pending', String(sum.pending || 0));
+  paint(el, 's25-k-ordered', String(sum.ordered || 0));
+  paint(el, 's25-k-delivered', String(sum.delivered || 0));
+  paint(el, 's25-k-accepted', String(sum.accepted || 0));
+
+  const head = $('[data-ov="s25-list-head"]', el);
+  if (head) {
+    head.innerHTML = '<span class="tag ' + (S25.items.length ? 'blue' : 'line') + '">'
+      + S25.items.length + ' 条</span>';
+  }
+  const box = $('[data-ov-rows="s25-list"]', el);
+  if (box) {
+    if (!S25.items.length) {
+      box.innerHTML = emptyRow(S25.legacy
+        ? '账套 ' + S25.legacy + ' 已绑定，但还没有材料记录'
+        : domLegacyHint('材料数据'));
+    } else {
+      box.innerHTML = S25.items.map(function (m) {
+        const em = [m.spec || '无规格', (Number(m.qty) || 0) + ' ' + (m.unit || ''),
+          '单价 ' + domMoney(m.unitPrice), '金额 ' + domMoney(m.amount),
+          m.supplier || '未填供应商'].join(' · ');
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(m.name || '未命名材料') + '</b>'
+          + '<em>' + esc(em) + '</em></span>'
+          + '<span class="rv">' + domStatusTag(m) + '</span></div>';
+      }).join('');
+    }
+  }
+
+  setOv(el, 's25-hint', S25.items.length
+    ? ('本组 ' + S25.items.length + ' 种材料（待下单 ' + (sum.pending || 0) + ' / 已下单 ' + (sum.ordered || 0)
+      + ' / 已配送 ' + (sum.delivered || 0) + ' / 已验收 ' + (sum.accepted || 0) + '）。'
+      + '单价与金额为 null 的行显示「—」，那是权限裁剪，不是 0 元。')
+    : (S25.legacy ? '账套已绑定但暂无材料记录。' : domLegacyHint('材料数据')));
+}
+
+// ============================================================
+// 屏 26 · 现场施工工作台（GET/PUT /api/progress）
+// ------------------------------------------------------------
+// 三条不许越界的规矩：
+//   ① 只改本组节点（后端按行归属判 403，前端不猜）；
+//   ② `→DONE` 后端强制 percent=100；`DONE 退回` 后端把 percent 降到 99 ——
+//      前端**不算这个值**，提交后统一回读 GET（否则屏上会显示 99% 却标「已完成」）；
+//   ③ 至少提交 percent / status / note 之一（后端 MISSING_FIELD）。
+// ============================================================
+const S26 = {
+  seq: 0, bound: false, code: '', legacy: '', role: '',
+  items: [], summary: null, mode: 'load', busy: false,
+};
+
+function enterS26(el) {
+  if (!el) return;
+  if (!S26.bound) {
+    S26.bound = true;
+    const reload = $('#s26-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS26(el); });
+    const submit = $('#s26-submit', el);
+    if (submit) submit.addEventListener('click', function () { submitS26(el); });
+  }
+  loadS26(el);
+}
+
+function s26SetVisible(el, perm, main) {
+  const p = $('#s26-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s26-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s26Loading(el) {
+  s26SetVisible(el, false, true);
+  fillOv(el, ['s26-g-name', 's26-g-tag', 's26-legacy', 's26-role', 's26-node-head',
+    's26-form-head', 's26-form-note', 's26-hint'], '加载中…');
+  ['s26-k-done', 's26-k-doing', 's26-k-todo'].forEach(function (k) { paint(el, k, '…', true); });
+  const box = $('[data-ov-rows="s26-nodes"]', el);
+  if (box) box.innerHTML = emptyRow('加载中…');
+  showErr($('#s26-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadS26(el, keepCode) {
+  const seq = ++S26.seq;
+  s26Loading(el);
+  let roleLabel = '';
+  try {
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S26.seq) return;
+    S26.role = String(((meRes || {}).user || {}).role || '');
+    roleLabel = await domRoleLabel(S26.role);
+
+    if (!groups.length) {
+      S26.mode = 'nogroup';
+      s26SetVisible(el, false, false);
+      setOv(el, 's26-hint', '空态：当前账号没有可见项目组，没有施工节点可上报。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S26.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S26.code = code;
+    const g = groups.filter(function (x) { return x.code === code; })[0] || {};
+    S26.legacy = String(g.legacyProjectId || '');
+    fillGroupPickerShort($('#s26-group', el), groups, code, function (v) { loadS26(el, v); });
+
+    const res = await fetchAllPaged('/api/progress', { projectId: code });
+    if (seq !== S26.seq) return;
+    S26.items = res.items;
+    S26.summary = (res.first && res.first.summary) || null;
+    S26.mode = 'ok';
+    renderS26(el, g, roleLabel);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S26.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S26.mode = 'perm';
+      s26SetVisible(el, true, false);
+      setOv(el, 's26-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（当前角色 ' + roleLabel + '）');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S26.role || '');
+      return;
+    }
+    S26.mode = 'fail';
+    s26SetVisible(el, false, false);
+    setOv(el, 's26-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s26-err', el), '加载失败：' + ((e && e.message) || errText(e)));
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '加载失败';
+  }
+}
+
+function renderS26(el, g, roleLabel) {
+  if (S26.mode !== 'ok') return;
+  s26SetVisible(el, false, true);
+  const today = domToday();
+
+  setOv(el, 's26-g-name', g.name || S26.code || '未命名项目组');
+  const gtag = $('[data-ov="s26-g-tag"]', el);
+  if (gtag) {
+    gtag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+      + esc(g.statusLabel || g.status || '—') + '</span>';
+  }
+  setOv(el, 's26-legacy', S26.legacy
+    ? S26.legacy + '（旧工程账套已绑定）'
+    : '未绑定（本组无施工节点：上报会被后端 400 SCOPE_REQUIRED 拒绝）');
+
+  // PUT 白名单：施工 / 监理 / 管理员。本屏是施工工作台，非白名单角色按钮直接置灰
+  const canWrite = ['CONTRACTOR', 'SUPERVISOR', 'ADMIN'].indexOf(S26.role) >= 0;
+  setOv(el, 's26-role', canWrite
+    ? roleLabel + ' · 可上报'
+    : roleLabel + ' · 只读（PUT 白名单：施工 / 监理 / 管理员）');
+
+  const sum = S26.summary || { total: 0, done: 0, doing: 0, todo: 0 };
+  paint(el, 's26-k-done', String(sum.done || 0));
+  paint(el, 's26-k-doing', String(sum.doing || 0));
+  paint(el, 's26-k-todo', String(sum.todo || 0));
+
+  const head = $('[data-ov="s26-node-head"]', el);
+  if (head) {
+    head.innerHTML = '<span class="tag ' + (S26.items.length ? 'blue' : 'line') + '">'
+      + S26.items.length + ' 节点</span>';
+  }
+  const box = $('[data-ov-rows="s26-nodes"]', el);
+  if (box) {
+    if (!S26.items.length) {
+      box.innerHTML = emptyRow(S26.legacy
+        ? '账套 ' + S26.legacy + ' 已绑定，但还没有进度节点'
+        : domLegacyHint('施工进度'));
+    } else {
+      box.innerHTML = S26.items.map(function (it) {
+        const dev = domDeviation(it, today);
+        const em = '计划 ' + domMd(it.planStart) + '→' + domMd(it.planEnd)
+          + ' · ' + (Number(it.percent) || 0) + '% · ' + dev.text
+          + (it.note ? ' · ' + it.note : '');
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(it.node || '未命名节点') + '</b>'
+          + '<em>' + esc(em) + '</em></span>'
+          + '<span class="rv">' + domStatusTag(it) + '</span></div>';
+      }).join('');
+    }
+  }
+
+  // 节点下拉：只列本组节点（外组节点后端 403，列表里也不给选）
+  const sel = $('#s26-node', el);
+  if (sel) {
+    const keep = String(sel.value || '');
+    sel.innerHTML = S26.items.length
+      ? S26.items.map(function (it) {
+        return '<option value="' + esc(it.id) + '">'
+          + esc((it.node || it.id) + ' · ' + (it.statusLabel || it.status || '') + ' · ' + (Number(it.percent) || 0) + '%')
+          + '</option>';
+      }).join('')
+      : '<option value="">（本组无节点可上报）</option>';
+    if (keep && S26.items.some(function (it) { return it.id === keep; })) sel.value = keep;
+  }
+
+  const formHead = $('[data-ov="s26-form-head"]', el);
+  if (formHead) {
+    formHead.innerHTML = canWrite
+      ? '<span class="tag green">可上报</span>'
+      : '<span class="tag amber">只读</span>';
+  }
+  const formNote = $('[data-ov="s26-form-note"]', el);
+  if (formNote) {
+    formNote.textContent = canWrite
+      ? ('提交后回读后端值：→DONE 后端强制 100%；DONE 退回未显式给百分比时后端降到 99%（不是前端算的）。'
+        + '只能改本组节点，外组由后端 403 PROJECT_OUT_OF_SCOPE 拒绝。')
+      : ('当前角色（' + roleLabel + '）不可上报：PUT /api/progress/{id} 白名单是 施工 / 监理 / 管理员。');
+  }
+  const submit = $('#s26-submit', el);
+  if (submit) {
+    submit.disabled = !canWrite || !S26.items.length;
+    submit.className = 'btn' + (canWrite && S26.items.length ? '' : ' disabled');
+  }
+  ['s26-percent', 's26-status', 's26-note', 's26-node'].forEach(function (id) {
+    const n = $('#' + id, el);
+    if (n) n.disabled = !canWrite || !S26.items.length;
+  });
+
+  setOv(el, 's26-hint', S26.items.length
+    ? ('本组 ' + S26.items.length + ' 个节点：已完成 ' + (sum.done || 0) + ' / 进行中 ' + (sum.doing || 0)
+      + ' / 待开始 ' + (sum.todo || 0) + '。上报即写审计，提交后自动回读。')
+    : (S26.legacy ? '账套已绑定但暂无节点。' : domLegacyHint('施工进度')));
+}
+
+async function submitS26(el) {
+  if (S26.busy) return;
+  const errBox = $('#s26-err', el);
+  const btn = $('#s26-submit', el);
+  const id = String(($('#s26-node', el) || {}).value || '');
+  const pctRaw = String(($('#s26-percent', el) || {}).value || '').trim();
+  const status = String(($('#s26-status', el) || {}).value || '').trim();
+  const note = String(($('#s26-note', el) || {}).value || '').trim();
+
+  if (!id) { showErr(errBox, '请先选择要上报的施工节点'); return; }
+  const body = {};
+  if (pctRaw !== '') {
+    const n = Number(pctRaw);
+    if (!Number.isInteger(n) || n < 0 || n > 100) {
+      showErr(errBox, '完成度必须是 0–100 的整数（后端 INVALID_PERCENT）');
+      return;
+    }
+    body.percent = n;
+  }
+  if (status) body.status = status;
+  if (note !== '') body.note = note;
+  // 前端先挡一次：空补丁后端会 400 MISSING_FIELD，没必要发这一趟
+  if (!Object.keys(body).length) {
+    showErr(errBox, '完成度 / 状态 / 备注至少填一项（后端 MISSING_FIELD）');
+    return;
+  }
+
+  S26.busy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/progress/' + encodeURIComponent(id), { method: 'PUT', body: body });
+    toast('进度已提交，正在回读后端裁定值…');
+    ['s26-percent', 's26-note'].forEach(function (k) { const n = $('#' + k, el); if (n) n.value = ''; });
+    const st = $('#s26-status', el);
+    if (st) st.value = '';
+  } catch (e) {
+    S26.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '提交失败：' + ((e && e.message) || errText(e)));
+    return;
+  }
+  S26.busy = false;
+  busyBtn(btn, false);
+  await loadS26(el, S26.code);   // 回读：percent 由后端裁定，前端不自己算
+}
+
+// ============================================================
+// 屏 42 · 材料到场 · 拍照与签收（GET/PUT /api/materials + POST /api/files/upload）
+// ------------------------------------------------------------
+// 【逐格状态机】PENDING → ORDERED → DELIVERED → ACCEPTED，本屏只渲染「下一格」一个按钮，
+//   跳格由后端 409 INVALID_MATERIAL_TRANSITION 拒绝，前端把「当前是 X，下一格只能是 Y」原文透传。
+// 【验收权在业主】ACCEPTED 只有 OWNER / ADMIN 能置；供应商在这一格看到的是「等待业主验收」，
+//   真去点后端会给 403 ACCEPT_ONLY_BY_OWNER，同样原文展示。
+// 【照片】走 POST /api/files/upload（category=PHOTO，base64，≤6MB，MIME 白名单）；
+//   材料记录本身没有照片字段，照片靠 attachments.refType=materials / refId 归档。
+// ============================================================
+const MATERIAL_NEXT = {
+  PENDING: { to: 'ORDERED', label: '标记已下单' },
+  ORDERED: { to: 'DELIVERED', label: '标记已配送' },
+  DELIVERED: { to: 'ACCEPTED', label: '验收（业主）' },
+};
+
+const S42 = {
+  seq: 0, bound: false, code: '', legacy: '', role: '',
+  items: [], summary: null, mode: 'load', busy: false,
+  photos: [], photoUploading: false,
+};
+
+function enterS42(el) {
+  if (!el) return;
+  if (!S42.bound) {
+    S42.bound = true;
+    const reload = $('#s42-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS42(el); });
+    const box = $('[data-ov-rows="s42-list"]', el);
+    if (box) {
+      box.addEventListener('click', function (e) {
+        const b = e.target && e.target.closest ? e.target.closest('[data-mnext]') : null;
+        if (!b) return;
+        advanceS42(el, b.getAttribute('data-mid'), b.getAttribute('data-mnext'));
+      });
+    }
+    const up = $('#s42-upload', el);
+    if (up) up.addEventListener('click', function () { uploadS42(el); });
+  }
+  loadS42(el);
+}
+
+function s42SetVisible(el, perm, main) {
+  const p = $('#s42-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s42-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s42Loading(el) {
+  s42SetVisible(el, false, true);
+  fillOv(el, ['s42-g-name', 's42-g-tag', 's42-legacy', 's42-role', 's42-list-head',
+    's42-photo-head', 's42-photo-note', 's42-hint'], '加载中…');
+  ['s42-k-pending', 's42-k-ordered', 's42-k-delivered', 's42-k-accepted'].forEach(function (k) { paint(el, k, '…', true); });
+  const box = $('[data-ov-rows="s42-list"]', el);
+  if (box) box.innerHTML = emptyRow('加载中…');
+  showErr($('#s42-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadS42(el, keepCode) {
+  const seq = ++S42.seq;
+  s42Loading(el);
+  let roleLabel = '';
+  try {
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S42.seq) return;
+    S42.role = String(((meRes || {}).user || {}).role || '');
+    roleLabel = await domRoleLabel(S42.role);
+
+    if (!groups.length) {
+      S42.mode = 'nogroup';
+      s42SetVisible(el, false, false);
+      setOv(el, 's42-hint', '空态：当前账号没有可见项目组，没有材料可签收。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S42.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S42.code = code;
+    const g = groups.filter(function (x) { return x.code === code; })[0] || {};
+    S42.legacy = String(g.legacyProjectId || '');
+    fillGroupPickerShort($('#s42-group', el), groups, code, function (v) { loadS42(el, v); });
+
+    const res = await fetchAllPaged('/api/materials', { projectId: code });
+    if (seq !== S42.seq) return;
+    S42.items = res.items;
+    S42.summary = (res.first && res.first.summary) || null;
+    if (keepCode && keepCode !== S42.photosCode) S42.photos = [];
+    S42.photosCode = code;
+    S42.mode = 'ok';
+    renderS42(el, g, roleLabel);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S42.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S42.mode = 'perm';
+      s42SetVisible(el, true, false);
+      setOv(el, 's42-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（当前角色 ' + roleLabel + '；到场签收归供应 / 业主 / 管理员）');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S42.role || '');
+      return;
+    }
+    S42.mode = 'fail';
+    s42SetVisible(el, false, false);
+    setOv(el, 's42-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s42-err', el), '加载失败：' + ((e && e.message) || errText(e)));
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '加载失败';
+  }
+}
+
+function renderS42(el, g, roleLabel) {
+  if (S42.mode !== 'ok') return;
+  s42SetVisible(el, false, true);
+
+  setOv(el, 's42-g-name', g.name || S42.code || '未命名项目组');
+  const gtag = $('[data-ov="s42-g-tag"]', el);
+  if (gtag) {
+    gtag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+      + esc(g.statusLabel || g.status || '—') + '</span>';
+  }
+  setOv(el, 's42-legacy', S42.legacy
+    ? S42.legacy + '（旧工程账套已绑定）'
+    : '未绑定（本组无材料数据：无单可签收，写操作会被后端 400 SCOPE_REQUIRED 拒绝）');
+
+  const canAccept = ['OWNER', 'ADMIN'].indexOf(S42.role) >= 0;
+  const canAdvance = ['SUPPLIER', 'OWNER', 'ADMIN'].indexOf(S42.role) >= 0;
+  setOv(el, 's42-role', canAccept
+    ? roleLabel + ' · 可验收（ACCEPTED 只有业主 / 管理员能置）'
+    : (canAdvance ? roleLabel + ' · 可推进到「已配送」，验收由业主确认'
+      : roleLabel + ' · 只读（PUT 白名单：供应商 / 业主 / 管理员）'));
+
+  const sum = S42.summary || { pending: 0, ordered: 0, delivered: 0, accepted: 0 };
+  paint(el, 's42-k-pending', String(sum.pending || 0));
+  paint(el, 's42-k-ordered', String(sum.ordered || 0));
+  paint(el, 's42-k-delivered', String(sum.delivered || 0));
+  paint(el, 's42-k-accepted', String(sum.accepted || 0));
+
+  const head = $('[data-ov="s42-list-head"]', el);
+  if (head) {
+    head.innerHTML = '<span class="tag ' + (S42.items.length ? 'blue' : 'line') + '">'
+      + S42.items.length + ' 种材料</span>';
+  }
+  const box = $('[data-ov-rows="s42-list"]', el);
+  if (box) {
+    if (!S42.items.length) {
+      box.innerHTML = emptyRow(S42.legacy
+        ? '账套 ' + S42.legacy + ' 已绑定，但还没有材料记录'
+        : domLegacyHint('材料数据'));
+    } else {
+      box.innerHTML = S42.items.map(function (m) {
+        const next = MATERIAL_NEXT[String(m.status)];
+        const em = [(Number(m.qty) || 0) + ' ' + (m.unit || ''), m.supplier || '未填供应商',
+          '单价 ' + domMoney(m.unitPrice), '金额 ' + domMoney(m.amount)].join(' · ');
+        let btn = '';
+        if (next && canAdvance) {
+          // 逐格：只给「下一格」一个按钮，不给下拉让人挑，从 UI 上就跳不了格
+          if (next.to === 'ACCEPTED' && !canAccept) {
+            btn = '<span class="tag line">等待业主验收</span>';
+          } else {
+            btn = '<button type="button" class="btn xs" data-mnext="' + esc(next.to)
+              + '" data-mid="' + esc(m.id) + '">' + esc(next.label) + '</button>';
+          }
+        }
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(m.name || '未命名材料') + '</b>'
+          + '<em>' + esc(em) + '</em></span>'
+          + '<span class="rv">' + domStatusTag(m) + btn + '</span></div>';
+      }).join('');
+    }
+  }
+
+  // 拍照材料下拉
+  const mats = $('#s42-photo-mat', el);
+  if (mats) {
+    const keep = String(mats.value || '');
+    mats.innerHTML = S42.items.length
+      ? S42.items.map(function (m) {
+        return '<option value="' + esc(m.id) + '">'
+          + esc((m.name || m.id) + ' · ' + (m.statusLabel || m.status || '')) + '</option>';
+      }).join('')
+      : '<option value="">（本组无材料可拍）</option>';
+    if (keep && S42.items.some(function (m) { return m.id === keep; })) mats.value = keep;
+  }
+  const phHead = $('[data-ov="s42-photo-head"]', el);
+  if (phHead) {
+    phHead.innerHTML = '<span class="tag ' + (S42.photos.length ? 'green' : 'line') + '">'
+      + S42.photos.length + ' 张已上传</span>';
+  }
+  const phCount = $('[data-ov="s42-photo-count"]', el);
+  if (phCount) phCount.textContent = S42.photos.length + ' 张';
+  setOv(el, 's42-photo-note', S42.photos.length
+    ? ('本次已上传：' + S42.photos.map(function (p) { return p.name + '（' + p.id + '）'; }).join('、')
+      + '。照片按 category=PHOTO 落盘并写日归档；材料记录本身不含照片字段，关联靠 attachments.refType/refId。')
+    : '照片不会自动改变材料状态：先上传留证，再由业主在材料行点「验收」。单张 ≤6MB，只收图片。');
+
+  setOv(el, 's42-hint', S42.items.length
+    ? ('本组 ' + S42.items.length + ' 种材料：待下单 ' + (sum.pending || 0) + ' / 已下单 ' + (sum.ordered || 0)
+      + ' / 已配送 ' + (sum.delivered || 0) + ' / 已验收 ' + (sum.accepted || 0)
+      + '。状态只能逐格前进，跳格后端 409 会说明「当前是 X，下一格只能是 Y」。')
+    : (S42.legacy ? '账套已绑定但暂无材料记录。' : domLegacyHint('材料数据')));
+}
+
+async function advanceS42(el, id, next) {
+  if (S42.busy) return;
+  S42.busy = true;
+  const errBox = $('#s42-err', el);
+  const label = { ORDERED: '已下单', DELIVERED: '已配送', ACCEPTED: '已验收' }[String(next)] || String(next);
+  showErr(errBox, '');
+  try {
+    await api('/api/materials/' + encodeURIComponent(id), { method: 'PUT', body: { status: next } });
+    toast('已推进到「' + label + '」');
+  } catch (e) {
+    S42.busy = false;
+    if (e && e.status === 401) return;
+    // 409（跳格 / 重复置同一状态）与 403（供应商自称已验收）一律原文透传：
+    // 后端的文案已经写明「当前是 X，下一格只能是 Y」，改写只会让人更糊涂
+    showErr(errBox, '推进失败：' + ((e && e.message) || errText(e)));
+    await loadS42(el, S42.code);
+    return;
+  }
+  S42.busy = false;
+  await loadS42(el, S42.code);   // 回读：状态以后端为准
+}
+
+/** File → base64（不带 data: 前缀，后端按纯 base64 解） */
+function readFileBase64(file) {
+  return new Promise(function (resolve, reject) {
+    const rd = new FileReader();
+    rd.onerror = function () { reject(new Error('文件读取失败')); };
+    rd.onload = function () {
+      const s = String(rd.result || '');
+      const i = s.indexOf(',');
+      resolve(i >= 0 ? s.slice(i + 1) : s);
+    };
+    rd.readAsDataURL(file);
+  });
+}
+
+async function uploadS42(el) {
+  if (S42.photoUploading) return;
+  const errBox = $('#s42-err', el);
+  const btn = $('#s42-upload', el);
+  const input = $('#s42-photo', el);
+  const matSel = $('#s42-photo-mat', el);
+  const file = input && input.files && input.files[0];
+  const mid = String((matSel || {}).value || '');
+
+  if (!mid) { showErr(errBox, '请先选择这张照片对应的材料'); return; }
+  if (!file) { showErr(errBox, '请先选择照片文件'); return; }
+  if (!/^image\//.test(String(file.type || ''))) {
+    showErr(errBox, '只能上传图片（后端 MIME 白名单，禁用压缩包）');
+    return;
+  }
+  if (file.size > 6 * 1024 * 1024) { showErr(errBox, '单文件超过 6MB（后端 FILE_TOO_LARGE）'); return; }
+
+  S42.photoUploading = true;
+  busyBtn(btn, true, '上传中…');
+  showErr(errBox, '');
+  try {
+    const base64 = await readFileBase64(file);
+    const r = await api('/api/files/upload', {
+      method: 'POST',
+      body: {
+        fileName: file.name, mime: file.type, size: file.size, base64: base64,
+        projectId: S42.code, category: 'PHOTO', refType: 'materials', refId: mid,
+      },
+    });
+    const item = (r && r.item) || {};
+    S42.photos.push({ id: String(item.id || ''), name: String(file.name || '照片'), matId: mid });
+    if (input) input.value = '';
+    toast('照片已上传 ' + (item.id || ''));
+    // 只重画照片计数与提示：材料列表依赖后端状态，等 loadS42 回读后再统一刷新
+    const phHead = $('[data-ov="s42-photo-head"]', el);
+    if (phHead) {
+      phHead.innerHTML = '<span class="tag green">' + S42.photos.length + ' 张已上传</span>';
+    }
+    const phCount = $('[data-ov="s42-photo-count"]', el);
+    if (phCount) phCount.textContent = S42.photos.length + ' 张';
+    setOv(el, 's42-photo-note', '本次已上传：'
+      + S42.photos.map(function (p) { return p.name + '（' + p.id + '）'; }).join('、')
+      + '。照片按 category=PHOTO 落盘并写日归档；材料记录本身不含照片字段，关联靠 attachments.refType/refId。');
+  } catch (e) {
+    if (e && e.status === 401) { S42.photoUploading = false; busyBtn(btn, false); return; }
+    showErr(errBox, '上传失败：' + ((e && e.message) || errText(e)));
+  }
+  S42.photoUploading = false;
+  busyBtn(btn, false);
+  // 上传只影响附件与日归档，不改变材料状态；但仍回读一次，保证「已上传」与后端一致
+  await loadS42(el, S42.code);
+}
+
+// ============================================================
+// 屏 45 · 监理现场与设计变更（GET/POST /api/changes + PUT 改单 + POST 审批流 + progress 监督节点）
+// ------------------------------------------------------------
+// 审批三条：
+//   ① 驳回必须填意见 —— 前端先挡（空意见不发请求），后端 400 DECISION_NOTE_REQUIRED 也原文显示；
+//   ② 已审批（APPROVED / REJECTED）的单据：按钮消失，显示结论 + 意见 + 决定时间；
+//   ③ 审批白名单 业主 / 监理 / 管理员：其它角色按钮置灰，真发也会 403。
+// 改单（PUT）只允许提出人本人且仍在待审批 —— 后端先判权限再判状态，前端按 createdBy 决定是否给「编辑」。
+// ============================================================
+const S45 = {
+  seq: 0, bound: false, code: '', legacy: '', role: '', me: '',
+  items: [], summary: null, nodes: [], mode: 'load', busy: false, editId: '',
+};
+
+function enterS45(el) {
+  if (!el) return;
+  if (!S45.bound) {
+    S45.bound = true;
+    const reload = $('#s45-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadS45(el); });
+    const create = $('#s45-create', el);
+    if (create) create.addEventListener('click', function () { saveS45(el); });
+    const cancel = $('#s45-cancel', el);
+    if (cancel) cancel.addEventListener('click', function () { setEditS45(el, ''); });
+    const app = $('#s45-approve', el);
+    if (app) app.addEventListener('click', function () { decideS45(el, 'APPROVE'); });
+    const rej = $('#s45-reject', el);
+    if (rej) rej.addEventListener('click', function () { decideS45(el, 'REJECT'); });
+    const box = $('[data-ov-rows="s45-changes"]', el);
+    if (box) {
+      box.addEventListener('click', function (e) {
+        const b = e.target && e.target.closest ? e.target.closest('[data-cedit]') : null;
+        if (!b) return;
+        setEditS45(el, b.getAttribute('data-cedit'));
+      });
+    }
+  }
+  loadS45(el);
+}
+
+function s45SetVisible(el, perm, main) {
+  const p = $('#s45-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s45-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s45Loading(el) {
+  s45SetVisible(el, false, true);
+  fillOv(el, ['s45-g-name', 's45-g-tag', 's45-legacy', 's45-role', 's45-ch-head',
+    's45-flow-head', 's45-flow-note', 's45-form-note', 's45-hint', 's45-node-head'], '加载中…');
+  ['s45-k-pending', 's45-k-approved', 's45-k-rejected'].forEach(function (k) { paint(el, k, '…', true); });
+  ['s45-changes', 's45-nodes'].forEach(function (k) {
+    const box = $('[data-ov-rows="' + k + '"]', el);
+    if (box) box.innerHTML = emptyRow('加载中…');
+  });
+  showErr($('#s45-err', el), '');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+}
+
+async function loadS45(el, keepCode) {
+  const seq = ++S45.seq;
+  s45Loading(el);
+  let roleLabel = '';
+  try {
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S45.seq) return;
+    S45.role = String(((meRes || {}).user || {}).role || '');
+    S45.me = String(((meRes || {}).user || {}).id || '');
+    roleLabel = await domRoleLabel(S45.role);
+    S45.roleLabel = roleLabel;
+
+    if (!groups.length) {
+      S45.mode = 'nogroup';
+      s45SetVisible(el, false, false);
+      setOv(el, 's45-hint', '空态：当前账号没有可见项目组，没有变更单可读。');
+      const st0 = $('.status .st-right', el);
+      if (st0) st0.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S45.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S45.code = code;
+    const g = groups.filter(function (x) { return x.code === code; })[0] || {};
+    S45.group = g;
+    S45.legacy = String(g.legacyProjectId || '');
+    fillGroupPickerShort($('#s45-group', el), groups, code, function (v) { loadS45(el, v); });
+
+    const res = await Promise.all([
+      fetchAllPaged('/api/changes', { projectId: code }),
+      fetchAllPaged('/api/progress', { projectId: code }).catch(function () { return { items: [] }; }),
+    ]);
+    if (seq !== S45.seq) return;
+    S45.items = res[0].items;
+    S45.summary = (res[0].first && res[0].first.summary) || null;
+    S45.nodes = res[1].items;
+    if (S45.editId && !S45.items.some(function (c) { return c.id === S45.editId; })) S45.editId = '';
+    S45.mode = 'ok';
+    renderS45(el, g, roleLabel);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S45.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S45.mode = 'perm';
+      s45SetVisible(el, true, false);
+      setOv(el, 's45-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+        + '（当前角色 ' + roleLabel + '）');
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S45.role || '');
+      return;
+    }
+    S45.mode = 'fail';
+    s45SetVisible(el, false, false);
+    setOv(el, 's45-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr($('#s45-err', el), '加载失败：' + ((e && e.message) || errText(e)));
+    const st2 = $('.status .st-right', el);
+    if (st2) st2.textContent = '加载失败';
+  }
+}
+
+function renderS45(el, g, roleLabel) {
+  if (S45.mode !== 'ok') return;
+  s45SetVisible(el, false, true);
+
+  setOv(el, 's45-g-name', g.name || S45.code || '未命名项目组');
+  const gtag = $('[data-ov="s45-g-tag"]', el);
+  if (gtag) {
+    gtag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+      + esc(g.statusLabel || g.status || '—') + '</span>';
+  }
+  const canFlow = ['OWNER', 'SUPERVISOR', 'ADMIN'].indexOf(S45.role) >= 0;
+  const canCreate = ['OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'].indexOf(S45.role) >= 0;
+  setOv(el, 's45-legacy', S45.legacy
+    ? S45.legacy + '（旧工程账套已绑定）'
+    : '未绑定（本组无变更单：提交会被后端 400 SCOPE_REQUIRED 拒绝，因为数据无处落库）');
+  setOv(el, 's45-role', canFlow
+    ? roleLabel + ' · 可审批（业主拍板 / 监理复核）'
+    : roleLabel + ' · 不可审批（白名单：业主 / 监理 / 管理员）');
+
+  const sum = S45.summary || { total: 0, pending: 0, approved: 0, rejected: 0 };
+  paint(el, 's45-k-pending', String(sum.pending || 0));
+  paint(el, 's45-k-approved', String(sum.approved || 0));
+  paint(el, 's45-k-rejected', String(sum.rejected || 0));
+
+  const head = $('[data-ov="s45-ch-head"]', el);
+  if (head) {
+    head.innerHTML = '<span class="tag ' + (S45.items.length ? 'blue' : 'line') + '">'
+      + S45.items.length + ' 张</span>';
+  }
+
+  const box = $('[data-ov-rows="s45-changes"]', el);
+  if (box) {
+    if (!S45.items.length) {
+      box.innerHTML = emptyRow(S45.legacy
+        ? '账套 ' + S45.legacy + ' 已绑定，暂无设计变更'
+        : domLegacyHint('变更数据'));
+    } else {
+      box.innerHTML = S45.items.map(function (c) {
+        const st = String(c.status || '');
+        const mine = S45.me && String(c.createdBy || '') === S45.me;
+        const decided = st !== 'PENDING';
+        const meta = [c.createdByName || '—', fmtDate(c.createdAt), domDeltaText(c)].join(' · ');
+        const decidedText = decided
+          ? ((c.decisionNote ? '意见：' + c.decisionNote : '意见：（无）')
+            + (c.decidedAt ? ' · ' + fmtDT(c.decidedAt) : ''))
+          : '待审批';
+        // 已审批的单据不再给按钮，只留结论与意见（避免「还能再批一次」的错觉）
+        const btn = (!decided && (mine || S45.role === 'ADMIN'))
+          ? '<button type="button" class="btn xs" data-cedit="' + esc(c.id) + '">编辑</button>'
+          : '';
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(c.title || '未命名变更') + '</b>'
+          + '<em>' + esc(meta + ' · ' + decidedText) + '</em></span>'
+          + '<span class="rv">' + domStatusTag(c) + btn + '</span></div>';
+      }).join('');
+    }
+  }
+
+  // 待审批下拉
+  const pending = S45.items.filter(function (c) { return String(c.status) === 'PENDING'; });
+  const pick = $('#s45-pick', el);
+  if (pick) {
+    const keep = String(pick.value || '');
+    pick.innerHTML = pending.length
+      ? pending.map(function (c) {
+        return '<option value="' + esc(c.id) + '">'
+          + esc(c.id + ' · ' + (c.title || '未命名变更') + ' · ' + domDeltaText(c)) + '</option>';
+      }).join('')
+      : '<option value="">（无待审批单据）</option>';
+    if (keep && pending.some(function (c) { return c.id === keep; })) pick.value = keep;
+  }
+  const flowHead = $('[data-ov="s45-flow-head"]', el);
+  if (flowHead) {
+    flowHead.innerHTML = '<span class="tag ' + (pending.length ? 'amber' : 'line') + '">'
+      + pending.length + ' 张待审批</span>';
+  }
+  setOv(el, 's45-flow-note', canFlow
+    ? (pending.length
+      ? '批准可不填意见；驳回必须填意见（空意见前端不发请求，后端也会 400 DECISION_NOTE_REQUIRED）。'
+      : '当前没有待审批单据，审批按钮不可用。')
+    : ('当前角色（' + roleLabel + '）不可审批：POST /api/v2/changes/{id}/flow 白名单是 业主 / 监理 / 管理员。'));
+  [['s45-approve', 'btn'], ['s45-reject', 'btn ghost']].forEach(function (pair) {
+    const b = $('#' + pair[0], el);
+    if (!b) return;
+    const ok = canFlow && pending.length > 0;
+    b.disabled = !ok;
+    b.className = pair[1] + (ok ? '' : ' disabled');
+  });
+
+  // 发起变更：只读角色（本屏没有）与未绑账套时置灰 —— 未绑账套后端必 400，别让人白填
+  const canSubmit = canCreate && !!S45.legacy && !S45.busy;
+  const createBtn = $('#s45-create', el);
+  if (createBtn) {
+    createBtn.disabled = !canSubmit;
+    createBtn.className = 'btn' + (canSubmit ? '' : ' disabled');
+    createBtn.textContent = S45.editId ? '保存修改' : '提交变更单';
+  }
+  ['s45-title', 's45-reason', 's45-amount', 's45-days'].forEach(function (id) {
+    const n = $('#' + id, el);
+    if (n) n.disabled = !canSubmit;
+  });
+  const cancel = $('#s45-cancel', el);
+  if (cancel) cancel.hidden = !S45.editId;
+  setOv(el, 's45-form-mode', S45.editId ? ('编辑 ' + S45.editId) : '新建');
+  setOv(el, 's45-form-note', !S45.legacy
+    ? domLegacyHint('变更数据') + '：本组提交变更会被后端拒绝（缺 legacyProjectId）。'
+    : (S45.editId
+      ? '改单只允许提出人本人，且必须仍在待审批（后端 409 CHANGE_ALREADY_DECIDED 表示已批/已驳）。'
+      : '标题与原因必填；金额 / 工期可空（后端按 0 处理，不传即不变）。六类角色都能提。'));
+
+  // 现场监督节点（同一批施工节点，只读实况）
+  const nHead = $('[data-ov="s45-node-head"]', el);
+  if (nHead) {
+    nHead.innerHTML = '<span class="tag ' + (S45.nodes.length ? 'blue' : 'line') + '">'
+      + S45.nodes.length + ' 节点</span>';
+  }
+  const nBox = $('[data-ov-rows="s45-nodes"]', el);
+  if (nBox) {
+    if (!S45.nodes.length) {
+      nBox.innerHTML = emptyRow(S45.legacy ? '账套 ' + S45.legacy + ' 已绑定，暂无施工节点' : domLegacyHint('施工进度'));
+    } else {
+      nBox.innerHTML = S45.nodes.map(function (it) {
+        const em = '计划 ' + domMd(it.planStart) + '→' + domMd(it.planEnd) + ' · ' + (Number(it.percent) || 0) + '%';
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(it.node || '未命名节点') + '</b>'
+          + '<em>' + esc(em) + '</em></span>'
+          + '<span class="rv">' + domStatusTag(it) + '</span></div>';
+      }).join('');
+    }
+  }
+
+  setOv(el, 's45-hint', S45.items.length
+    ? ('本组 ' + S45.items.length + ' 张变更单：待审批 ' + (sum.pending || 0) + ' / 已批准 ' + (sum.approved || 0)
+      + ' / 已驳回 ' + (sum.rejected || 0) + '。已审批的单据按钮消失，只留结论与意见。')
+    : (S45.legacy ? '账套已绑定但暂无变更单。' : domLegacyHint('变更数据')));
+}
+
+/** 进入 / 退出编辑态：填表单、切文案、清错误 */
+function setEditS45(el, id) {
+  S45.editId = String(id || '');
+  const t = $('#s45-title', el); const r = $('#s45-reason', el);
+  const a = $('#s45-amount', el); const d = $('#s45-days', el);
+  const c = S45.editId ? S45.items.filter(function (x) { return x.id === S45.editId; })[0] : null;
+  if (t) t.value = c ? String(c.title || '') : '';
+  if (r) r.value = c ? String(c.reason || '') : '';
+  if (a) a.value = c && Number(c.deltaAmount) ? String(Number(c.deltaAmount)) : '';
+  if (d) d.value = c && Number(c.deltaDays) ? String(Number(c.deltaDays)) : '';
+  showErr($('#s45-err', el), '');
+  // 只重画表单相关文案与按钮态：不重新请求，避免点「编辑」时整屏闪一次加载
+  renderS45(el, S45.group || { name: '', status: '', statusLabel: '' }, S45.roleLabel || S45.role);
+}
+
+async function saveS45(el) {
+  if (S45.busy) return;
+  const errBox = $('#s45-err', el);
+  const btn = $('#s45-create', el);
+  const title = String(($('#s45-title', el) || {}).value || '').trim();
+  const reason = String(($('#s45-reason', el) || {}).value || '').trim();
+  const amountRaw = String(($('#s45-amount', el) || {}).value || '').trim();
+  const daysRaw = String(($('#s45-days', el) || {}).value || '').trim();
+
+  // 前端先挡：后端 title / reason 必填，空提交只会换回一条 400
+  if (!title) { showErr(errBox, '请填写变更标题（后端必填 title）'); return; }
+  if (!reason) { showErr(errBox, '请填写变更原因（后端必填 reason）'); return; }
+  const body = { title: title, reason: reason };
+  if (amountRaw !== '') {
+    if (!Number.isFinite(Number(amountRaw))) { showErr(errBox, '增减金额必须是数字（后端 INVALID_AMOUNT）'); return; }
+    body.deltaAmount = Number(amountRaw);
+  }
+  if (daysRaw !== '') {
+    if (!Number.isFinite(Number(daysRaw))) { showErr(errBox, '增减工期必须是数字（后端 INVALID_AMOUNT）'); return; }
+    body.deltaDays = Number(daysRaw);
+  }
+  if (!S45.legacy) { showErr(errBox, domLegacyHint('变更数据') + '：提交会被后端拒绝'); return; }
+
+  S45.busy = true;
+  busyBtn(btn, true, S45.editId ? '保存中…' : '提交中…');
+  showErr(errBox, '');
+  try {
+    if (S45.editId) {
+      await api('/api/changes/' + encodeURIComponent(S45.editId), { method: 'PUT', body: body });
+      toast('变更单已修改 ' + S45.editId);
+    } else {
+      // projectId 走 query：后端 POST /api/changes 从 query 或 body 取，两者都认
+      await api('/api/changes', { method: 'POST', query: { projectId: S45.code }, body: body });
+      toast('变更单已提交，等待业主 / 监理审批');
+    }
+    S45.busy = false;
+    busyBtn(btn, false);
+    setEditS45(el, '');
+    await loadS45(el, S45.code);
+  } catch (e) {
+    S45.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, (S45.editId ? '修改失败：' : '提交失败：') + ((e && e.message) || errText(e)));
+  }
+}
+
+async function decideS45(el, action) {
+  if (S45.busy) return;
+  const errBox = $('#s45-err', el);
+  const btn = $('#s45-' + (action === 'APPROVE' ? 'approve' : 'reject'), el);
+  const id = String(($('#s45-pick', el) || {}).value || '');
+  const note = String(($('#s45-note', el) || {}).value || '').trim();
+
+  if (!id) { showErr(errBox, '当前没有待审批单据'); return; }
+  // 驳回必填意见：前端先挡，一次无意义的 400 都不发
+  if (action === 'REJECT' && !note) {
+    showErr(errBox, '驳回必须填写审批意见（后端 DECISION_NOTE_REQUIRED）：否则提出人不知道该改什么');
+    return;
+  }
+
+  S45.busy = true;
+  busyBtn(btn, true, action === 'APPROVE' ? '批准中…' : '驳回中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/v2/changes/' + encodeURIComponent(id) + '/flow', {
+      method: 'POST',
+      body: { action: action, note: note },
+    });
+    toast(action === 'APPROVE' ? ('已批准 ' + id) : ('已驳回 ' + id));
+    const n = $('#s45-note', el);
+    if (n) n.value = '';
+  } catch (e) {
+    S45.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    // 409 CHANGE_ALREADY_DECIDED / 403 PERMISSION_DENIED 原文透传：是谁被拒、为什么被拒都在文案里
+    showErr(errBox, '审批失败：' + ((e && e.message) || errText(e)));
+    await loadS45(el, S45.code);
+    return;
+  }
+  S45.busy = false;
+  busyBtn(btn, false);
+  await loadS45(el, S45.code);   // 回读：结论与意见以后端为准
 }
 
 // ============================================================
