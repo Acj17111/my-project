@@ -13,6 +13,50 @@
   const fmtDate = (v) => v ? String(v).slice(0, 10) : '—';
   const fmtNum = (v) => (v === null || v === undefined || v === '') ? '—' : Number(v || 0).toLocaleString('zh-CN');
 
+  // ---------------------------------------------------------------------------
+  // 时区：时间戳一律转「浏览器本地时区」再显示
+  // ---------------------------------------------------------------------------
+  // 后端所有时间都由 new Date().toISOString() 生成，即 UTC。直接 String(v).slice(0,10)
+  // 等于按 UTC 显示，东八区 00:00–08:00 之间会把「今天」显示成昨天，整差一天。
+  //
+  // 实现与 public/v2/skeleton.js 的 fmtLocalDT / fmtLocalDate / todayLocalDate 保持同语义。
+  // 【为什么照抄而不是另写】本项目已在「同一口径两处实现」上吃过三次亏
+  // （见 shared/budget_window.js 顶部注释）——两套实现必然分叉。
+  //
+  // 与 v2 的一处差异：v2 的 fmtDate 认不出脏值返回 '—'，本文件的 fmtDate 会原样返回
+  // （fmtDate('abc') === 'abc'），所以这里不能靠 fmtDate 判断脏值，改为 Date.parse 独立判断。
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const isPureDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+  /** 时间戳 → 本地 'YYYY-MM-DD HH:mm'；纯日期原样返回；脏值返回 '—' */
+  const fmtLocalDT = (v) => {
+    const s = String(v === null || v === undefined ? '' : v).trim();
+    if (!s) return '—';
+    if (isPureDate(s)) return s;            // 纯日期没有时刻，偏移会改错日子
+    const t = Date.parse(s);
+    if (!Number.isFinite(t)) return '—';    // 脏值不造 Invalid Date / undefined
+    const d = new Date(t);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+      + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  };
+
+  /** 时间戳 → 本地 'YYYY-MM-DD'；纯日期原样返回；脏值返回 '—' */
+  const fmtLocalDate = (v) => {
+    const s = String(v === null || v === undefined ? '' : v).trim();
+    if (!s) return '—';
+    if (isPureDate(s)) return s;
+    const t = Date.parse(s);
+    if (!Number.isFinite(t)) return '—';
+    const d = new Date(t);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  };
+
+  /** 「本地今天」'YYYY-MM-DD'——不要用 toISOString().slice(0,10)，那是 UTC 日期 */
+  const todayLocalDate = () => {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  };
+
   // 纯 SVG 组合图表：柱 + 折线双系列，数据全部来自服务端聚合
   function comboChart(cfg) {
     const W = 680, H = cfg.height || 236;
@@ -336,7 +380,7 @@
       <div class="table-wrap" style="margin-top:12px"><table><tbody>
         <tr><td>用户名</td><td>${esc(r.username || '—')}</td></tr>
         <tr><td>申请角色</td><td>${esc(v2Label(r.role) || '—')}</td></tr>
-        <tr><td>提交时间</td><td>${esc(r.at ? String(r.at).slice(0, 19).replace('T', ' ') : '—')}</td></tr>
+        <tr><td>提交时间</td><td>${esc(fmtLocalDT(r.at))}</td></tr>
       </tbody></table></div>
       <h4 style="margin-top:16px">接下来会发生什么</h4>
       <ol class="muted" style="padding-left:18px;margin:0">
@@ -558,7 +602,7 @@
       </div></div>
       <div class="card" id="admin-audit"><div class="card-head"><h3>最近审计</h3><span class="hint">共 ${a.total} 条</span></div>
         <div class="table-wrap"><table><thead><tr><th>时间</th><th>动作</th><th>操作者</th><th>角色</th><th>对象</th><th>说明</th></tr></thead><tbody>
-        ${(a.items || []).slice(0, 20).map((x) => `<tr><td>${esc(String(x.createdAt).slice(0, 19).replace('T', ' '))}</td><td>${esc(x.action)}</td><td>${esc(x.principalId)}</td><td>${esc(x.role)}</td><td>${esc(x.target)}</td><td class="muted">${esc(x.detail)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">暂无审计记录</td></tr>'}
+        ${(a.items || []).slice(0, 20).map((x) => `<tr><td>${esc(fmtLocalDT(x.createdAt))}</td><td>${esc(x.action)}</td><td>${esc(x.principalId)}</td><td>${esc(x.role)}</td><td>${esc(x.target)}</td><td class="muted">${esc(x.detail)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">暂无审计记录</td></tr>'}
         </tbody></table></div></div>`;
   }
 
@@ -745,7 +789,8 @@
         const d = await api('GET', '/api/admin/export');
         const blob = new Blob([JSON.stringify(d.snapshot, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = '家装平台快照_' + fmtDate(new Date().toISOString()) + '.json';
+        // 文件名里的日期用本地今天：管理员按日期找备份，用 UTC 会差一天（东八区 0–8 点）
+        a.href = URL.createObjectURL(blob); a.download = '家装平台快照_' + todayLocalDate() + '.json';
         a.click(); URL.revokeObjectURL(a.href); toast('快照已导出');
       } catch (e) { toast(e.message, true); }
       return;
@@ -1395,7 +1440,7 @@
     const people = state.svc.people || [];
     const files = state.svc.files || [];
     const chatBody = msgs.length
-      ? msgs.map((m) => `<div class="svc-msg ${m.role === 'USER' ? 'me' : 'bot'}"><div class="meta">${m.role === 'USER' ? '我' : (m.role === 'ADMIN' ? '人工客服' : '规则应答')} · ${esc(String(m.createdAt || '').slice(0, 16).replace('T', ' '))}</div><div>${esc(m.content)}</div>${m.ruleKey ? `<div class="meta">ruleKey: ${esc(m.ruleKey)}</div>` : ''}</div>`).join('')
+      ? msgs.map((m) => `<div class="svc-msg ${m.role === 'USER' ? 'me' : 'bot'}"><div class="meta">${m.role === 'USER' ? '我' : (m.role === 'ADMIN' ? '人工客服' : '规则应答')} · ${esc(fmtLocalDT(m.createdAt))}</div><div>${esc(m.content)}</div>${m.ruleKey ? `<div class="meta">ruleKey: ${esc(m.ruleKey)}</div>` : ''}</div>`).join('')
       : v2Empty('暂无会话记录；发送一条消息试试（规则式应答）');
     const peopleBody = people.length
       ? people.map((p) => `<div class="svc-person"><div><b>${esc(p.name || '—')}</b> <span class="badge blue">${esc(p.roleLabel || v2Label(p.role))}</span><div class="muted">${esc(p.groupCode || pid || '')} · ${esc(p.phone || '')}</div></div>
@@ -1783,7 +1828,7 @@
       return `<tr><td>${esc(x.code || x.id)}</td><td>${esc(x.name || '—')}</td><td>${esc(x.region || '—')}</td>
         <td><span class="badge blue">${esc(x.statusLabel || x.groupStatus || '—')}</span>
           <div class="muted">groupStatus: ${esc(x.groupStatus || x.status || '—')}</div>
-          ${x.completedAt ? `<div class="muted">completedAt: ${esc(String(x.completedAt).slice(0, 10))}</div>` : ''}</td>
+          ${x.completedAt ? `<div class="muted">封存计时起点: ${esc(fmtLocalDate(x.completedAt))}</div>` : ''}</td>
         <td>${esc(memberCell)}</td><td>${esc(x.legacyProjectId || '—')}</td>
         <td><div class="ops"><button class="btn sm soft" data-action="v2-group-detail" data-id="${esc(x.id || x.code)}">详情与成员</button>
           <button class="btn sm ghost" data-action="v2-set-project" data-id="${esc(x.code || x.id)}">设为当前组</button>
@@ -1824,7 +1869,7 @@
     const box = state.dm.box;
     const d = await v2Get('/api/dm/messages?box=' + box + '&size=20&page=' + state.dm.page + (pid ? '&projectId=' + encodeURIComponent(pid) : ''), { items: [], total: 0, unreadCount: 0 });
     state.dm.items = d.items || []; state.dm.total = d.total || 0;
-    const lines = state.dm.items.map((m) => `<div class="msg"><div class="meta">${esc(m.fromName || m.from || '—')} → ${esc(m.toName || m.to || '—')} · ${esc(String(m.createdAt || '').slice(0, 16).replace('T', ' '))} · ${esc(m.projectId || '—')}${m.readAt ? ' · 已读' : ''}</div>
+    const lines = state.dm.items.map((m) => `<div class="msg"><div class="meta">${esc(m.fromName || m.from || '—')} → ${esc(m.toName || m.to || '—')} · ${esc(fmtLocalDT(m.createdAt))} · ${esc(m.projectId || '—')}${m.readAt ? ' · 已读' : ''}</div>
       <div>${esc(m.content || '')}</div>${(m.attachmentIds || []).length ? `<div class="muted">附件 ${m.attachmentIds.length} 个</div>` : ''}</div>`).join('');
     const picked = state.dm.toUserId;
     return `<div class="notice">定向消息（需求第 9 条 / EP-18~23 / A+ 接受条件）：<b>指定人单向发送，仅对方可见</b>，屏蔽第三方与非指定人员。<b>发送强制携带 toUserId</b>——收件人字段只读 + required，未从「同组人员搜索」结果选择时发送按钮 disabled；不提供不带收件人 / 群发 / 抄送 / 全组广播入口。收件人只能从同组指定成员候选集中选择，发送必带 toUserId + projectId。v1 广播留言板仅作 17 项回归的 L0 兼容路径，不在本页与客服浮窗暴露；S-05 报价清单走 EP-46 定向通道（C7）。</div>
@@ -1897,7 +1942,7 @@
     state.archives.items = d.items || []; state.archives.total = d.total || 0;
     const rows = state.archives.items.map((a) => `<tr><td>${esc(v2ArchiveLabel(a.type))}</td><td>${esc(a.title || '—')}</td>
       <td>${esc(a.version || '—')}</td><td><span class="badge blue">${esc(a.status || '—')}</span></td>
-      <td>${esc(String(a.createdAt || '').slice(0, 10))}</td>
+      <td>${esc(fmtLocalDate(a.createdAt))}</td>
       <td><div class="ops"><button class="btn sm soft" data-action="v2-archive-detail" data-id="${esc(a.id)}">详情</button>
         ${(a.fileIds || []).length ? `<button class="btn sm ghost" data-action="v2-download" data-id="${esc(a.fileIds[0])}" data-name="${esc(a.title || 'archive')}">下载</button>` : ''}</div></td></tr>`).join('');
     return `<div class="notice">9 类档案统一管理（EP-34~41）：项目合同 / 材料合同 / 劳务协议 / 图纸 / 资料 / 预算 / 结算 / 维保 / 竣工验收单。当前角色可见 <b>${visible.length}</b> 类。${esc(allNote)} 前端隐藏只是体验层，服务端 shapeRecord + authorizeV2 为唯一安全边界。<b>N-01 两条可见性通道严格分开</b>：本页 archives 是静态档案库，仍按 81 格读矩阵；quotes / contracts / plans 是定向流程单据，按参与方判定。N-01 不放宽矩阵——SUPPLIER / CONTRACTOR 对 <code>budget</code> 档案仍为「无」，不可通过档案库读到工程预算；报价清单的 unitPrice 只在定向流程单据上下文可见，不是绕过档案库的旁路。</div>
@@ -2024,8 +2069,8 @@
     const daily = pid ? await v2Get('/api/archive/daily?projectId=' + encodeURIComponent(pid) + '&size=20', { items: [], total: 0 }) : { items: [], total: 0 };
     const index = await v2Get('/api/archive/index?size=20', { items: [], total: 0 });
     state.daily.backup = backup; state.daily.items = daily.items || []; state.daily.sealIndex = index.items || [];
-    const dailyRows = state.daily.items.map((x) => `<tr><td>${esc(x.date || '—')}</td><td>${esc(x.projectId || '—')}</td><td>${esc(x.textCount || 0)}</td><td>${esc(x.photoCount || 0)}</td><td>${esc(String(x.createdAt || '').slice(0, 16).replace('T', ' '))}</td></tr>`).join('');
-    const sealRows = state.daily.sealIndex.map((x) => `<tr><td>${esc(x.projectCode || x.projectId || '—')}</td><td>${esc(String(x.sealedAt || '').slice(0, 10))}</td><td>${esc(x.itemCount || 0)}</td><td>${esc(x.packageBytes || 0)}</td><td>${esc((x.types || []).map(v2ArchiveLabel).join('、') || '—')}</td></tr>`).join('');
+    const dailyRows = state.daily.items.map((x) => `<tr><td>${esc(x.date || '—')}</td><td>${esc(x.projectId || '—')}</td><td>${esc(x.textCount || 0)}</td><td>${esc(x.photoCount || 0)}</td><td>${esc(fmtLocalDT(x.createdAt))}</td></tr>`).join('');
+    const sealRows = state.daily.sealIndex.map((x) => `<tr><td>${esc(x.projectCode || x.projectId || '—')}</td><td>${esc(fmtLocalDate(x.sealedAt))}</td><td>${esc(x.itemCount || 0)}</td><td>${esc(x.packageBytes || 0)}</td><td>${esc((x.types || []).map(v2ArchiveLabel).join('、') || '—')}</td></tr>`).join('');
     return `<div class="notice warn">云端备份状态（EP-63）：<b>本地模拟 · 未实际上云</b>。本期仅本地归档目录真实落盘 + 可插拔备份适配层（本地模拟实现 + 配置位），返回体强制 uploadedToCloud:false，不得虚构已上云。</div>
       <div class="split">
         <div class="card"><div class="card-head"><h3>备份适配器状态</h3><span class="hint">provider: local-sim</span></div>
@@ -2043,7 +2088,7 @@
         <div class="card"><div class="card-head"><h3>每日文字 / 照片归档（EP-58 / EP-59）</h3><span class="hint">按 projectId + 日期分类</span></div>
           <form data-form="v2-daily-add" class="v2-inline-form">
             <div class="field"><label>项目组 *</label><input name="projectId" required value="${esc(pid)}"></div>
-            <div class="field"><label>日期 YYYY-MM-DD *</label><input name="date" required value="${esc(new Date().toISOString().slice(0, 10))}"></div>
+            <div class="field"><label>日期 YYYY-MM-DD *</label><input name="date" required value="${esc(todayLocalDate())}"></div>
             <div class="field"><label>文字记录（每行一条）</label><textarea name="texts" rows="3" placeholder="水电点位复核完成"></textarea></div>
             <div class="field"><label>照片 fileIds（逗号分隔）</label><input name="photoFileIds" placeholder="att-018"></div>
             <button class="btn sm" type="submit">按项目归档</button></form>
@@ -2139,7 +2184,7 @@
     const m = await v2Get('/api/groups/' + encodeURIComponent(id) + '/members?size=50', { items: [] });
     const g = d.item;
     const members = (m.items || []).map((x) => `<tr><td>${esc(x.name || '—')}</td><td>${esc(x.roleLabel || v2Label(x.role))}</td><td>${esc(x.groupRole || '—')}</td><td>${esc(x.phone || '—')}</td></tr>`).join('');
-    v2SetHtml('v2-group-detail', `<div class="notice">${esc(g.code || '')} · ${esc(g.name || '')} · ${esc(g.statusLabel || g.groupStatus || '')} · ${esc(g.region || '')} · groupStatus: <b>${esc(g.groupStatus || g.status || '—')}</b> · completedAt(封存计时): ${esc(g.completedAt ? String(g.completedAt).slice(0, 10) : '—')} · 成员 ${esc(g.memberCount !== undefined ? g.memberCount : (m.total || 0))} 人（EP-14/15 本组指定成员明细，含可用于 toUserId 的 userId）</div>
+    v2SetHtml('v2-group-detail', `<div class="notice">${esc(g.code || '')} · ${esc(g.name || '')} · ${esc(g.statusLabel || g.groupStatus || '')} · ${esc(g.region || '')} · groupStatus: <b>${esc(g.groupStatus || g.status || '—')}</b> · 封存计时起点: ${esc(g.completedAt ? fmtLocalDate(g.completedAt) : '—')} · 成员 ${esc(g.memberCount !== undefined ? g.memberCount : (m.total || 0))} 人（EP-14/15 本组指定成员明细，含可用于 toUserId 的 userId）</div>
       ${members ? `<div class="table-wrap"><table><thead><tr><th>姓名</th><th>角色</th><th>组内职责</th><th>联系电话（打码）</th></tr></thead><tbody>${members}</tbody></table></div>` : v2Empty('成员明细暂不可用')}`);
   }
   async function v2DmPeopleSearch(targetId, actionPrefix) {
@@ -2356,7 +2401,7 @@
         try { closeModal(); } catch (_) { /* ignore */ }
         const it = (r.data && r.data.item) || {};
         toast('组状态已推进：' + (it.groupStatus || it.status || to)
-          + (it.completedAt ? ' · completedAt=' + String(it.completedAt).slice(0, 10) : ''));
+          + (it.completedAt ? ' · 封存计时起点 ' + fmtLocalDate(it.completedAt) : ''));
         render(); break;
       }
       case 'v2-portal-search': {
@@ -2390,7 +2435,7 @@
             <tr><td>状态</td><td>${esc(g.statusLabel || '—')}</td></tr>
             <tr><td>成员数</td><td>${esc(g.memberCount === undefined ? '—' : g.memberCount)}</td></tr>
             <tr><td>区域</td><td>${esc(g.region || '—')}</td></tr>
-            <tr><td>票据时效</td><td>${esc(String(d.expiresAt || '').slice(0, 19).replace('T', ' '))}（默认 300s）</td></tr>
+            <tr><td>票据时效</td><td>${esc(String(d.expiresAt || '').slice(0, 19).replace('T', ' '))} UTC（默认 300s）</td></tr>
             <tr><td>scope</td><td>${esc((d.scope || []).join(', ') || 'PORTAL_GROUP_READONLY')}</td></tr>
           </tbody></table></div>
           <p class="muted">${esc(d.notice || '只读核验通过：本票据不替代登录，不下发任何业务资料')}</p>
@@ -2544,5 +2589,7 @@
     v2PageGroups, v2PagePeople, v2PageDm, v2PageService, v2PageArchives, v2PageFlow, v2PageArchive,
     v2FrontPage, v2ErrCard, v2ApiError, v2LazyImages, V2_INTRO, V2_FAQ, V2_ARCHIVE_MATRIX,
     V2_COMPANY_CODE, V2_ALLOWED_MIME, NAV,
+    // 时区工具（供 QA 验证本地换算；语义与 v2 skeleton.js 同名函数一致）
+    fmtLocalDT, fmtLocalDate, todayLocalDate,
   };
 })();

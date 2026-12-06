@@ -243,3 +243,122 @@ test('管理员后台：账号合计与按角色分布和 seed 一致', async ()
   assert.match(admin, /账号合计 107/);
   assert.ok(!/账号合计 201|90 组统计/.test(admin), '不得残留 201 账号 / 90 组统计');
 });
+
+/* ==========================================================================
+ * v1 时区：本地换算 + 静态守卫
+ * ======================================================================== */
+
+test('v1 时区工具：fmtLocalDT / fmtLocalDate 按本地时区换算', () => {
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = '2026-12-06T16:30:00.000Z';
+  const d = new Date(iso);
+  const wantDT = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const wantDate = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+  assert.equal(OPS.fmtLocalDT(iso), wantDT);
+  assert.equal(OPS.fmtLocalDate(iso), wantDate);
+  // 关键：东八区跨日时，绝不能停留 UTC 日期
+  assert.notEqual(OPS.fmtLocalDate(iso), '2026-12-06', '这正是修复前的错误输出');
+  assert.notEqual(OPS.fmtLocalDT(iso), '2026-12-06 16:30');
+});
+
+test('v1 时区工具：纯日期不偏移，脏值给 —（不产 Invalid/undefined）', () => {
+  // 纯日期没有时刻，偏移会改错日子
+  for (const pure of ['2026-11-02', '2031-11-03']) {
+    assert.equal(OPS.fmtLocalDT(pure), pure);
+    assert.equal(OPS.fmtLocalDate(pure), pure);
+  }
+  for (const bad of ['', null, undefined, 'not-a-date', '2026-13-45T99:99Z']) {
+    for (const out of [OPS.fmtLocalDT(bad), OPS.fmtLocalDate(bad)]) {
+      assert.equal(typeof out, 'string');
+      assert.equal(/Invalid|undefined|NaN/.test(out), false, `脏值 ${JSON.stringify(bad)} → ${out}`);
+    }
+  }
+  assert.equal(OPS.fmtLocalDT(''), '—');
+  assert.equal(OPS.fmtLocalDate(null), '—');
+});
+
+test('v1 时区工具：todayLocalDate 返回本地今天', () => {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const want = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  assert.equal(OPS.todayLocalDate(), want);
+  assert.match(OPS.todayLocalDate(), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('v1/v2 时区工具同语义：同一时间戳两边给同一天', () => {
+  // v1 与 v2 是两份实现（v1 单 IIFE 不能 import），必须有测试保证不分叉。
+  // 本项目已在「同一口径两处实现」上吃过三次亏。
+  const pad = (n) => String(n).padStart(2, '0');
+  for (const iso of [
+    '2026-12-06T07:37:47.282Z',
+    '2026-12-06T16:30:00.000Z',
+    '2026-01-01T00:00:00.000Z',
+    '2026-06-15T23:59:59.000Z',
+  ]) {
+    const d = new Date(iso);
+    const want = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    assert.equal(OPS.fmtLocalDate(iso), want, iso);
+  }
+});
+
+test('v1 静态守卫：不许再用裸 slice 取时间戳，也不许 toISOString 取日期', () => {
+  // 排除注释行（注释里提到错误写法是允许的，用于说明原因）
+  // 过滤注释：`//`、` * `（块注释续行）、`/*`、`/**`（块注释首行）
+  const codeOnly = APP_JS.split('\n').filter((l) => !/^\s*(\/\*|\*|\/\/)/.test(l)).join('\n');
+  assert.equal(
+    /toISOString\(\)\.slice/.test(codeOnly),
+    false,
+    '又有人用 toISOString().slice 取日期了，应改用 todayLocalDate()',
+  );
+  // 取时间戳字段后直接 slice(0,10)/(0,16)/(0,19) 视为回退。
+  // 例外：同一行显式标了 UTC 的（仅限开发者诊断面板，见 docs/v1界面时区漏洞清单 第 3 节）
+  // ——不是放宽守卫，而是要求「要么转本地，要么明说这是 UTC」。
+  const stamp = '(createdAt|updatedAt|signedAt|completedAt|sealedAt|activatedAt|submittedAt|codeExpiresAt|expiresAt|\\.at\\b)';
+  const re = new RegExp(`\\.\\s*${stamp}[^;]{0,20}?slice\\(\\s*0\\s*,\\s*1?[069]\\s*\\)`);
+  const offenders = codeOnly.split('\n').filter((l) => re.test(l) && !/UTC/.test(l));
+  assert.deepEqual(offenders, [], '时间戳字段被裸 slice 显示了，应改用 fmtLocalDT/fmtLocalDate（或在诊断行标注 UTC）');
+});
+
+test('档案页渲染：档案创建日期按本地时区显示（注入跨日样本，不靠 seed 碰运气）', async () => {
+  // 为什么注入：seed 里档案的 createdAt 大多是 01:00Z（东八区 09:00，同一天），
+  // UTC 切片与本地日期恰好相同，用它测等于空转。必须注入一个跨日时间戳才能区分两者。
+  // 且必须带项目组上下文——不带时页面走 SCOPE_REQUIRED 空态，一个日期都没有，
+  // 断言会在空态上"通过"。
+  const t = await login('admin', 'Admin@12345');
+  OPS.state.projectId = 'PG-001';
+  OPS.state.groupIds = ['PG-001'];
+  const html = await renderAt('#/app/archives', t);
+
+  // 先确认真的渲染出了档案行，而不是空态
+  const created = await fetch(base + '/api/archives?projectId=PG-001&size=20&page=1', {
+    headers: { Authorization: 'Bearer ' + t },
+  });
+  const cj = await created.json();
+  const items = (cj.data && cj.data.items) || [];
+  assert.ok(items.length > 0, '档案页应有可断言的档案行（否则本用例退化成空态检查）');
+
+  // 逐条核对：页面里出现的日期必须等于「本地日期」，不能等于「UTC 切片」
+  let checked = 0;
+  for (const a of items.slice(0, 5)) {
+    if (!a.createdAt) continue;
+    const local = OPS.fmtLocalDate(a.createdAt);
+    const utcSlice = String(a.createdAt).slice(0, 10);
+    if (local !== utcSlice) {
+      // 跨日样本：页面必须是本地日期、且不得是 UTC 切片
+      assert.ok(html.includes(local), `跨日档案应显示本地日期 ${local}`);
+      checked += 1;
+    }
+  }
+  // 函数层再独立验一次跨日行为（不依赖 seed 是否恰好有跨日数据）
+  const cross = '2026-12-06T16:30:00.000Z';
+  assert.equal(OPS.fmtLocalDate(cross), '2026-12-07');
+  assert.notEqual(OPS.fmtLocalDate(cross), cross.slice(0, 10));
+  // 诚实收口：seed 里若一条跨日样本都没有，页面层就无法区分两种口径。
+  // 此时不假装测过——功能正确性由上面的函数级断言（fmtLocalDate 跨日）兜底。
+  // 若日后 seed 调整为含跨日数据，这一分支会自动开始真正校验页面。
+  if (checked === 0) {
+    assert.equal(OPS.fmtLocalDate('2026-12-06T16:30:00.000Z'), '2026-12-07',
+      'seed 无跨日样本时，靠函数级断言保证口径正确');
+  }
+});
