@@ -15,7 +15,7 @@ import {
 const TOTAL = 48;
 
 // 需要登录才能看的屏：未登录一律先回 #/s01
-const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
+const AUTH_SCREENS = ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '23', '24', '27', '28', '29', '32', '46'];
 
 // ---------- 屏索引：从 DOM 里读，避免再造一份 48 屏清单 ----------
 const units = Array.prototype.slice.call(document.querySelectorAll('.unit[data-screen]'));
@@ -96,6 +96,10 @@ function enter(no, el) {
   else if (no === '09') enterArchives(el);
   else if (no === '10') enterWorkbench(el);
   else if (no === '11') enterMembers(el);
+  else if (no === '12') enterContracts(el);
+  else if (no === '13') enterQuotes(el);
+  else if (no === '14') enterCompletion(el);
+  else if (no === '15') enterServiceChat(el);
   else if (no === '16') enterOwnerBoard(el);
   else if (no === '17') enterArchive(el);
   else if (no === '23') enterDesign(el);
@@ -4856,6 +4860,1275 @@ async function doApprove(el) {
     showErr(errBox, '签署失败：' + ((e && e.message) || errText(e)));
     sign.disabled = false;
     sign.textContent = oldText;
+  }
+}
+
+// ============================================================
+// 批 A · 屏 12 / 13 / 14 / 15（合同 · 议价 · 竣工归档 · @工单）
+// ------------------------------------------------------------
+// 【能力从哪里来】四屏都不在前端写死角色表，能力一律从后端元数据推导：
+//   · 合同 / 档案的写权限 → GET /api/meta 的 archiveWriteRoles[type]（= auth.js 的
+//     ARCHIVE_WRITE_ROLES，服务端 authorizeV2 用的就是这一份，口径唯一）
+//   · 报价单发送权限 → GET /api/meta 的 flowStages.mainSteps 中 S-05 的 ownerRoles
+//   · 组状态推进 → 端点硬约束 ADMIN（engine.js: routeV2 transition 首行 ctx.p.role !== 'ADMIN'
+//     即 403），没有可查的元数据，故 GROUP_TRANSITION_ROLES 只镜像这一条硬约束
+// 好处：后端调整写矩阵后前端自动跟随，不会出现「前端放开、后端 403」的双写口径。
+// ============================================================
+const META = { data: null, pending: null };
+
+function getMeta() {
+  if (META.data) return Promise.resolve(META.data);
+  if (META.pending) return META.pending;
+  META.pending = api('/api/meta', { auth: false }).then(function (d) {
+    META.data = d || {};
+    return META.data;
+  }).catch(function (e) {
+    META.pending = null;   // 失败不缓存，下次进入重试
+    throw e;
+  }).then(function (v) {
+    META.pending = null;
+    return v;
+  });
+  return META.pending;
+}
+
+// 组状态推进：唯一硬约束（transition 端点首行就是 role !== 'ADMIN' → 403 ADMIN_ONLY/PERMISSION_DENIED）
+const GROUP_TRANSITION_ROLES = ['ADMIN'];
+
+function writeRolesOf(meta, type) {
+  const m = (meta && meta.archiveWriteRoles) || {};
+  return Array.isArray(m[type]) ? m[type].slice() : [];
+}
+
+function roleCanWriteType(meta, role, type) {
+  if (!role || !type) return false;
+  return writeRolesOf(meta, type).indexOf(role) >= 0;
+}
+
+function roleCanSendQuote(meta, role) {
+  const steps = ((meta && meta.flowStages) || {}).mainSteps || [];
+  const s05 = steps.filter(function (s) { return s && s.key === 'S-05'; })[0];
+  const roles = (s05 && Array.isArray(s05.ownerRoles)) ? s05.ownerRoles : [];
+  return !!role && roles.indexOf(role) >= 0;
+}
+
+function roleCanTransitionGroup(role) {
+  return GROUP_TRANSITION_ROLES.indexOf(role) >= 0;
+}
+
+// 角色 → 中文：优先 meta.roles（与后端枚举同源），再退页面内的静态表
+function metaRoleLabel(meta, role) {
+  const roles = (meta && meta.roles) || [];
+  const hit = roles.filter(function (r) { return r && r.key === role; })[0];
+  return (hit && hit.label) || S02_ROLE_LABEL[role] || role || '未识别角色';
+}
+
+function metaStateLabel(meta, key) {
+  const st = (meta && meta.projectStates) || [];
+  const hit = st.filter(function (s) { return s && s.key === key; })[0];
+  return (hit && hit.label) || key || '—';
+}
+
+function metaArchiveTypes(meta) {
+  const t = (meta && meta.archiveTypes) || [];
+  return Array.isArray(t) ? t.slice() : [];
+}
+
+// 文本写入 data-ov（用 textContent，天然免转义）
+function setOv(el, key, text) {
+  const box = $('[data-ov="' + key + '"]', el);
+  if (!box) return;
+  box.textContent = String(text === null || text === undefined || text === '' ? '—' : text);
+}
+
+function fillOv(el, keys, text) { keys.forEach(function (k) { setOv(el, k, text); }); }
+
+function fmtDT(v) {
+  const s = String(v || '');
+  return /^\d{4}-\d{2}-\d{2}T/.test(s) ? s.slice(0, 16).replace('T', ' ') : (fmtDate(v) === '—' ? '—' : fmtDate(v));
+}
+
+// 提交中态：按钮文本 + disabled，避免连点产生重复单据
+function busyBtn(btn, on, label) {
+  if (!btn) return;
+  if (on) {
+    btn.dataset.idle = btn.textContent;
+    btn.textContent = label || '提交中…';
+    btn.disabled = true;
+    if (btn.className.indexOf('disabled') < 0) btn.className += ' disabled';
+  } else {
+    btn.disabled = false;
+    btn.className = btn.className.replace(/\s*disabled/g, '');
+    if (btn.dataset.idle) btn.textContent = btn.dataset.idle;
+  }
+}
+
+async function loadMyGroups() {
+  const list = await fetchAllPaged('/api/groups');
+  return Array.isArray(list.items) ? list.items.filter(function (g) { return g && g.code; }) : [];
+}
+
+function fillGroupPicker(sel, groups, current, onPick) {
+  if (!sel) return;
+  sel.innerHTML = groups.map(function (g) {
+    const st = String(g.statusLabel || g.status || '');
+    return '<option value="' + esc(g.code) + '">'
+      + esc(g.code + ' · ' + (g.name || '未命名组') + (st ? ' · ' + st : '')) + '</option>';
+  }).join('');
+  if (current && groups.some(function (g) { return g.code === current; })) sel.value = current;
+  sel.onchange = function () { onPick(String(sel.value || '')); };
+}
+
+// ============================================================
+// 屏 12 · 管理合同与平台租约（GET/POST /api/flow/contracts · /{id}/(sign|return)）
+// ============================================================
+const CONTRACT_STATUS = {
+  DRAFT: { t: '待签', c: 'amber' },
+  SIGNED: { t: '已签', c: 'green' },
+  RETURNED: { t: '已退回', c: 'red' },
+};
+function contractState(s) {
+  const k = String(s || '');
+  return CONTRACT_STATUS[k] || { t: k || '—', c: 'line' };
+}
+
+const S12 = { seq: 0, bound: false, role: '', meta: null, groups: [], code: '', items: [], filter: '', mode: 'loading', busy: false };
+
+function enterContracts(el) {
+  if (!el) return;
+  if (!S12.bound) {
+    S12.bound = true;
+    const reload = $('#s12-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadContracts(el); });
+    const chips = $('[data-ov-rows="s12-filter"]', el);
+    if (chips) {
+      chips.addEventListener('click', function (e) {
+        const c = e.target.closest ? e.target.closest('[data-status]') : null;
+        if (!c) return;
+        S12.filter = c.getAttribute('data-status') || '';
+        renderS12Filter(el);
+        renderS12List(el);
+      });
+    }
+    const list = $('[data-ov-rows="s12-list"]', el);
+    if (list) {
+      list.addEventListener('click', function (e) {
+        const b = e.target.closest ? e.target.closest('[data-sign]') : null;
+        if (!b) return;
+        signContract(el, b.getAttribute('data-sign'));
+      });
+    }
+    const create = $('#s12-create', el);
+    if (create) create.addEventListener('click', function () { createContract(el); });
+  }
+  loadContracts(el);
+}
+
+function s12SetVisible(el, perm, main) {
+  const p = $('#s12-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s12-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s12Loading(el) {
+  S12.mode = 'loading';
+  s12SetVisible(el, false, true);
+  fillOv(el, ['s12-g-name', 's12-g-tag'],
+    '加载中…');
+  ['s12-k-total', 's12-k-signed', 's12-k-pending', 's12-k-returned'].forEach(function (k) { paint(el, k, '…', true); });
+  fillOv(el, ['s12-g-role', 's12-list-head', 's12-lease-tag', 's12-lease-count', 's12-lease-note', 's12-create-tag', 's12-create-note'], '加载中…');
+  const chips = $('[data-ov-rows="s12-filter"]', el);
+  if (chips) chips.innerHTML = '';
+  const rows = $('[data-ov-rows="s12-list"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  setOv(el, 's12-hint', '正在读取合同列表…');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s12-err', el), '');
+}
+
+async function loadContracts(el, keepCode) {
+  const seq = ++S12.seq;
+  const errBox = $('#s12-err', el);
+  s12Loading(el);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S12.seq) return;
+    S12.meta = meta;
+    S12.role = String(((meRes || {}).user || {}).role || '');
+    S12.groups = groups;
+
+    if (!groups.length) {
+      S12.mode = 'nogroup';
+      renderS12(el);
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '空 · 无可见项目组';
+      return;
+    }
+
+    let code = keepCode || S12.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || String(groups[0].code);
+    }
+    S12.code = code;
+    fillGroupPicker($('#s12-group', el), groups, code, function (v) {
+      S12.code = v;
+      loadContracts(el, v);
+    });
+
+    // 默认分页 20 条会漏，统一 fetchAllPaged
+    const list = await fetchAllPaged('/api/flow/contracts', { projectId: code, type: 'project_contract' });
+    if (seq !== S12.seq) return;
+    S12.items = (list.items || []).filter(function (x) { return x && x.type === 'project_contract'; });
+    S12.mode = 'ok';
+    renderS12(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S12.seq) return;
+    if (e && e.status === 401) return;
+    S12.mode = 'perm';
+    renderS12(el);
+    // 透传后端 message（403 PERMISSION_DENIED / NOT_GROUP_MEMBER / 410 SEALED 各有不同原因）
+    sTxt(el, 's12-perm-text', '后端拒绝：' + ((e && e.message) || errText(e)) + '（当前角色 ' + (S12.role || '—') + '）');
+    setOv(el, 's12-hint', '读取被拒：' + ((e && e.message) || errText(e)));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '无权限 · ' + (S12.role || '');
+  }
+}
+
+function renderS12(el) {
+  if (S12.mode !== 'ok') {
+    s12SetVisible(el, S12.mode === 'perm', false);
+    if (S12.mode === 'nogroup') {
+      s12SetVisible(el, false, false);
+      setOv(el, 's12-hint', '空态：当前账号没有可见项目组，无合同可显示。');
+    }
+    return;
+  }
+  s12SetVisible(el, false, true);
+
+  const g = S12.groups.filter(function (x) { return x.code === S12.code; })[0] || {};
+  const role = S12.role;
+  const canWrite = roleCanWriteType(S12.meta, role, 'project_contract');
+  const writers = writeRolesOf(S12.meta, 'project_contract')
+    .map(function (r) { return metaRoleLabel(S12.meta, r); }).join(' / ') || '（后端未配置）';
+
+  setOv(el, 's12-g-name', g.name || S12.code || '未命名项目组');
+  const stTag = $('[data-ov="s12-g-tag"]', el);
+  if (stTag) stTag.innerHTML = '<span class="tag ' + (String(g.status) === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || g.status || '—') + '</span>';
+  setOv(el, 's12-g-role', metaRoleLabel(S12.meta, role) + ' · ' + (canWrite ? '可新建/签署' : '只读'));
+
+  const all = S12.items;
+  const signed = all.filter(function (c) { return c.status === 'SIGNED'; }).length;
+  const pending = all.filter(function (c) { return c.status === 'DRAFT'; }).length;
+  const returned = all.filter(function (c) { return c.status === 'RETURNED'; }).length;
+  paint(el, 's12-k-total', String(all.length));
+  paint(el, 's12-k-signed', String(signed));
+  paint(el, 's12-k-pending', String(pending));
+  paint(el, 's12-k-returned', String(returned));
+  setOv(el, 's12-list-head', all.length + ' 份 · 写归口：' + writers);
+
+  renderS12Filter(el);
+  renderS12List(el);
+
+  // 平台租约：无独立类型字段，按标题/备注识别，识别不到就说识别不到
+  const leases = all.filter(function (c) { return /租约|lease/i.test(String(c.title || '') + String(c.note || '')); });
+  const lt = $('[data-ov="s12-lease-tag"]', el);
+  if (lt) lt.innerHTML = '<span class="tag ' + (leases.length ? 'blue' : 'line') + '">'
+    + (leases.length ? leases.length + ' 份租约' : '暂无租约') + '</span>';
+  setOv(el, 's12-lease-count', String(leases.length) + ' 份');
+  setOv(el, 's12-lease-note',
+    '口径：后端没有「平台租约」独立合同类型，租约归入 project_contract，本卡按标题/备注含「租约」计数；'
+    + '席位租用费、交易服务费率、本期应付、管理费率均无字段，三方盖章无端点——不是本屏没接，是后端未建模。');
+
+  // 新建：按能力开关，不按角色硬编码
+  const cTag = $('[data-ov="s12-create-tag"]', el);
+  if (cTag) cTag.innerHTML = '<span class="tag ' + (canWrite ? 'green' : 'line') + '">' + (canWrite ? '可写' : '只读') + '</span>';
+  const createBtn = $('#s12-create', el);
+  if (createBtn) {
+    createBtn.disabled = !canWrite;
+    createBtn.className = 'btn' + (canWrite ? '' : ' disabled');
+  }
+  const titleInput = $('#s12-title', el);
+  const amountInput = $('#s12-amount', el);
+  if (titleInput) titleInput.disabled = !canWrite;
+  if (amountInput) amountInput.disabled = !canWrite;
+  setOv(el, 's12-create-note', canWrite
+    ? '新建后状态为 DRAFT（待签），签署走 POST /api/flow/contracts/{id}/sign。'
+    : '当前角色（' + metaRoleLabel(S12.meta, role) + '）无 project_contract 写权限：'
+      + '该类型归口 ' + writers + '，本屏只做查阅与状态跟踪。这不是前端限制，是服务端写矩阵（archiveWriteRoles）的结论。');
+
+  setOv(el, 's12-hint', all.length
+    ? '合同共 ' + all.length + ' 份：待签 ' + pending + ' / 已签 ' + signed + ' / 已退回 ' + returned + '。'
+    : '空态：本组尚无 project_contract 合同。管理合同与平台租约都由该类型承载，'
+      + (canWrite ? '可在下方新建第一份。' : '需由 ' + writers + ' 归口创建。'));
+}
+
+function renderS12Filter(el) {
+  const box = $('[data-ov-rows="s12-filter"]', el);
+  if (!box) return;
+  const all = S12.items;
+  const defs = [
+    { k: '', t: '全部', n: all.length },
+    { k: 'DRAFT', t: '待签', n: all.filter(function (c) { return c.status === 'DRAFT'; }).length },
+    { k: 'SIGNED', t: '已签', n: all.filter(function (c) { return c.status === 'SIGNED'; }).length },
+    { k: 'RETURNED', t: '已退回', n: all.filter(function (c) { return c.status === 'RETURNED'; }).length },
+  ];
+  box.innerHTML = '<div class="row wrap">' + defs.map(function (d) {
+    const on = S12.filter === d.k;
+    return '<span class="tag ' + (on ? 'blue' : 'line') + '" data-status="' + esc(d.k) + '" role="button" tabindex="0">'
+      + esc(d.t + ' ' + d.n) + '</span>';
+  }).join('') + '</div>';
+}
+
+function renderS12List(el) {
+  const box = $('[data-ov-rows="s12-list"]', el);
+  if (!box) return;
+  const canWrite = roleCanWriteType(S12.meta, S12.role, 'project_contract');
+  const rows = S12.items.filter(function (c) { return !S12.filter || c.status === S12.filter; });
+
+  if (!rows.length) {
+    box.innerHTML = S12.items.length
+      ? '<div class="sk-row"><span class="rk">该状态下没有合同</span><span class="rv">—</span></div>'
+      : '<div class="sk-row"><span class="rk">本组还没有管理合同 / 平台租约</span>'
+        + '<span class="rv"><span class="ph-load">由 ' + esc(writeRolesOf(S12.meta, 'project_contract')
+          .map(function (r) { return metaRoleLabel(S12.meta, r); }).join('/') || '归口角色') + ' 创建</span></span></div>';
+    return;
+  }
+
+  rows.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+  box.innerHTML = rows.map(function (c) {
+    const st = contractState(c.status);
+    const money = c.amount === null || c.amount === undefined ? '未填金额' : fmtMoney(c.amount, true);
+    const meta = [c.id, money];
+    if (c.signedAt) meta.push('签署 ' + fmtDT(c.signedAt));
+    else meta.push('创建 ' + fmtDT(c.createdAt));
+    if (c.quoteId) meta.push('源报价 ' + c.quoteId);
+    const act = (canWrite && c.status !== 'SIGNED')
+      ? '<button type="button" class="btn xs ghost" data-sign="' + esc(c.id) + '">签署</button>'
+      : '';
+    return '<div class="sk-row doc-row">'
+      + '<span class="rk"><b>' + esc(c.title || '未命名合同') + '</b><em>' + esc(meta.join(' · ')) + '</em></span>'
+      + '<span class="rv"><span class="tag ' + st.c + '">' + esc(st.t) + '</span>' + act + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+async function signContract(el, id) {
+  if (!id || S12.busy) return;
+  const errBox = $('#s12-err', el);
+  const btn = $('[data-sign="' + id + '"]', el);
+  S12.busy = true;
+  busyBtn(btn, true, '签署中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/flow/contracts/' + encodeURIComponent(id) + '/sign', {
+      method: 'POST',
+      body: { signed: true },
+    });
+    toast('已签署 ' + id);
+    S12.busy = false;
+    await loadContracts(el, S12.code);   // 回读服务端状态，不本地改
+  } catch (e) {
+    S12.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '签署失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+async function createContract(el) {
+  if (S12.busy) return;
+  const errBox = $('#s12-err', el);
+  const btn = $('#s12-create', el);
+  const title = String(($('#s12-title', el) || {}).value || '').trim();
+  const amountRaw = String(($('#s12-amount', el) || {}).value || '').trim();
+  if (!title) { showErr(errBox, '请填写合同名称（后端必填 title）'); return; }
+  if (amountRaw && !/^\d+(\.\d{1,2})?$/.test(amountRaw)) { showErr(errBox, '金额只能是数字（可带两位小数），或留空'); return; }
+  S12.busy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    const body = { projectId: S12.code, type: 'project_contract', title: title };
+    if (amountRaw) body.amount = Number(amountRaw);
+    const r = await api('/api/flow/contracts', { method: 'POST', body: body });
+    const cid = r && r.contract ? r.contract.id : '';
+    toast('已新建合同 ' + (cid || '') + '（待签）');
+    const t = $('#s12-title', el); if (t) t.value = '';
+    const a = $('#s12-amount', el); if (a) a.value = '';
+    S12.busy = false;
+    busyBtn(btn, false);
+    await loadContracts(el, S12.code);
+  } catch (e) {
+    S12.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '新建失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+// ============================================================
+// 屏 13 · 在线交易与多方议价（GET/POST /api/flow/quotes · /{id}/(reply|negotiate|finalize)）
+// ------------------------------------------------------------
+// reply / negotiate / finalize 的权限各不相同（被指定收件方 / 多方 / 发送方·业主·管理员），
+// 前端**不写死**任何一条：按钮一律渲染，403 时把后端 message 原样显示。
+// ============================================================
+const QUOTE_STATUS = {
+  SENT: { t: '待回复', c: 'amber' },
+  NEGOTIATING: { t: '议价中', c: 'blue' },
+  FINALIZED: { t: '已定价', c: 'green' },
+};
+function quoteState(s) {
+  const k = String(s || '');
+  return QUOTE_STATUS[k] || { t: k || '—', c: 'line' };
+}
+
+const S13 = { seq: 0, bound: false, role: '', meta: null, code: '', items: [], sel: '', mode: 'loading', busy: false };
+
+function enterQuotes(el) {
+  if (!el) return;
+  if (!S13.bound) {
+    S13.bound = true;
+    const reload = $('#s13-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadQuotes(el); });
+    const list = $('[data-ov-rows="s13-list"]', el);
+    if (list) {
+      list.addEventListener('click', function (e) {
+        const r = e.target.closest ? e.target.closest('[data-quote]') : null;
+        if (!r) return;
+        S13.sel = r.getAttribute('data-quote') || '';
+        renderS13List(el);
+        renderS13Act(el);
+      });
+    }
+    const reply = $('#s13-reply', el);
+    if (reply) reply.addEventListener('click', function () { quoteAction(el, 'reply'); });
+    const nego = $('#s13-nego', el);
+    if (nego) nego.addEventListener('click', function () { quoteAction(el, 'negotiate'); });
+    const fin = $('#s13-final', el);
+    if (fin) fin.addEventListener('click', function () { quoteAction(el, 'finalize'); });
+    const send = $('#s13-send', el);
+    if (send) send.addEventListener('click', function () { sendQuote(el); });
+  }
+  loadQuotes(el);
+}
+
+function s13SetVisible(el, perm, main) {
+  const p = $('#s13-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s13-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s13Loading(el) {
+  S13.mode = 'loading';
+  s13SetVisible(el, false, true);
+  fillOv(el, ['s13-g-name', 's13-g-tag', 's13-role', 's13-visible-rule', 's13-list-head',
+    's13-new-tag', 's13-new-note', 's13-hint'], '加载中…');
+  ['s13-k-total', 's13-k-sent', 's13-k-nego', 's13-k-final'].forEach(function (k) { paint(el, k, '…', true); });
+  const rows = $('[data-ov-rows="s13-list"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  const act = $('#s13-act-card', el);
+  if (act) act.hidden = true;
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s13-err', el), '');
+}
+
+async function loadQuotes(el) {
+  const seq = ++S13.seq;
+  const errBox = $('#s13-err', el);
+  s13Loading(el);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    if (seq !== S13.seq) return;
+    S13.meta = meta;
+    S13.role = String(((meRes || {}).user || {}).role || '');
+    const ctx = await getCtx();
+    if (seq !== S13.seq) return;
+    S13.code = (ctx && ctx.code) || '';
+    if (!S13.code) {
+      S13.mode = 'nogroup';
+      s13SetVisible(el, false, false);
+      setOv(el, 's13-hint', '空态：当前账号没有可见项目组，无报价上下文。');
+      return;
+    }
+    const list = await fetchAllPaged('/api/flow/quotes', { projectId: S13.code });
+    if (seq !== S13.seq) return;
+    S13.items = Array.isArray(list.items) ? list.items : [];
+    if (!S13.items.some(function (q) { return q.id === S13.sel; })) S13.sel = '';
+    S13.mode = 'ok';
+    renderS13(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + S13.code + ' · ' + S13.items.length + ' 条';
+  } catch (e) {
+    if (seq !== S13.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S13.mode = 'perm';
+      s13SetVisible(el, true, false);
+      sTxt(el, 's13-perm-text', '后端拒绝：' + ((e && e.message) || errText(e)) + '（当前角色 ' + (S13.role || '—') + '）');
+      setOv(el, 's13-hint', '读取被拒：' + ((e && e.message) || errText(e)));
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S13.role || '');
+      return;
+    }
+    S13.mode = 'fail';
+    s13SetVisible(el, false, false);
+    setOv(el, 's13-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    showErr(errBox, '加载失败：' + ((e && e.message) || errText(e)));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+function renderS13(el) {
+  if (S13.mode !== 'ok') return;
+  s13SetVisible(el, false, true);
+  const role = S13.role;
+  const canSend = roleCanSendQuote(S13.meta, role);
+
+  setOv(el, 's13-g-name', S13.code || '未命名项目组');
+  const tag = $('[data-ov="s13-g-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="tag ' + (S13.items.length ? 'blue' : 'line') + '">' + S13.items.length + ' 条报价</span>';
+  setOv(el, 's13-role', metaRoleLabel(S13.meta, role));
+  setOv(el, 's13-visible-rule', '发送方 / 被指定收件方 / 管理员 / 业主可见；其余角色（含项目管理员）不可见');
+
+  const sent = S13.items.filter(function (q) { return q.status === 'SENT'; }).length;
+  const nego = S13.items.filter(function (q) { return q.status === 'NEGOTIATING'; }).length;
+  const fin = S13.items.filter(function (q) { return q.status === 'FINALIZED'; }).length;
+  paint(el, 's13-k-total', String(S13.items.length));
+  paint(el, 's13-k-sent', String(sent));
+  paint(el, 's13-k-nego', String(nego));
+  paint(el, 's13-k-final', String(fin));
+  setOv(el, 's13-list-head', S13.items.length ? S13.items.length + ' 条 · 定向可见' : '0 条');
+
+  renderS13List(el);
+  renderS13Act(el);
+
+  // 新建报价单：S-05 ownerRoles 说了算（DESIGN / ADMIN），PMA 置灰并说明归口
+  const label = $('[data-ov="s13-new-tag"]', el);
+  if (label) label.innerHTML = '<span class="tag ' + (canSend ? 'green' : 'line') + '">' + (canSend ? '可发送' : '不可发送') + '</span>';
+  const btn = $('#s13-send', el);
+  if (btn) { btn.disabled = !canSend; btn.className = 'btn' + (canSend ? '' : ' disabled'); }
+  ['s13-to', 's13-items'].forEach(function (id) {
+    const f = $('#' + id, el);
+    if (f) f.disabled = !canSend;
+  });
+  const senders = ((S13.meta.flowStages || {}).mainSteps || [])
+    .filter(function (s) { return s && s.key === 'S-05'; })[0];
+  const senderLabels = ((senders && senders.ownerRoles) || [])
+    .map(function (r) { return metaRoleLabel(S13.meta, r); }).join(' / ') || '（后端未配置）';
+  setOv(el, 's13-new-note', canSend
+    ? '发送后进入 WF_06，报价单定向送达指定成员（C3：收件人必须是本组指定成员）；C1 未过会返回 409 FLOW_STAGE_NOT_READY。'
+    : '报价单由设计侧发送：POST /api/flow/quotes 的白名单是流程 S-05 的归口角色 ' + senderLabels
+      + '，当前角色（' + metaRoleLabel(S13.meta, role) + '）不在其中，按钮置灰而不是等它 403。');
+
+  setOv(el, 's13-hint', S13.items.length
+    ? '点任意一条报价可展开回复 / 议价 / 确认定价；权限以服务端判定为准，403 会把原文显示在下方。'
+    : '空态：当前角色在 ' + S13.code + ' 看不到任何报价单。定向隔离（C7）下，报价只对发送方与被指定收件方可见，'
+      + '项目管理员不在定向通道内，因此本屏对 PMA 恒为空——这是设计使然，不是加载失败。');
+}
+
+function renderS13List(el) {
+  const box = $('[data-ov-rows="s13-list"]', el);
+  if (!box) return;
+  if (!S13.items.length) {
+    box.innerHTML = '<div class="sk-row"><span class="rk">无可显示的报价单</span>'
+      + '<span class="rv"><span class="ph-load">定向通道内无本人</span></span></div>';
+    return;
+  }
+  const rows = S13.items.slice().sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+  box.innerHTML = rows.map(function (q) {
+    const st = quoteState(q.status);
+    const n = Array.isArray(q.items) ? q.items.length : 0;
+    const to = Array.isArray(q.toUserIds) ? q.toUserIds.length : 0;
+    const on = S13.sel === q.id;
+    return '<div class="sk-row doc-row sk-pick' + (on ? ' on' : '') + '" data-quote="' + esc(q.id) + '">'
+      + '<span class="rk"><b>' + esc(q.id + ' · ' + n + ' 条目 → ' + to + ' 名收件方') + '</b>'
+      + '<em>' + esc((q.fromName || q.from || '—') + ' · 第 ' + (q.round || 1) + ' 轮 · ' + fmtDT(q.createdAt)) + '</em></span>'
+      + '<span class="rv"><span class="tag ' + st.c + '">' + esc(st.t) + '</span></span>'
+      + '</div>';
+  }).join('');
+}
+
+function renderS13Act(el) {
+  const card = $('#s13-act-card', el);
+  const q = S13.items.filter(function (x) { return x.id === S13.sel; })[0];
+  if (!card) return;
+  if (!q) { card.hidden = true; return; }
+  card.hidden = false;
+  const st = quoteState(q.status);
+  setOv(el, 's13-sel-title', q.id);
+  const tg = $('[data-ov="s13-sel-tag"]', el);
+  if (tg) tg.innerHTML = '<span class="tag ' + st.c + '">' + esc(st.t) + '</span>';
+  setOv(el, 's13-sel-route', (q.fromName || q.from || '—') + ' → ' + ((q.toUserIds || []).join(', ') || '—'));
+  const n = Array.isArray(q.items) ? q.items.length : 0;
+  setOv(el, 's13-sel-meta', n + ' 条目 · 第 ' + (q.round || 1) + ' 轮 · ' + st.t + ' · 合计 ' + fmtMoney2(quoteTotal(q)));
+  setOv(el, 's13-sel-note', q.status === 'FINALIZED'
+    ? '已定价：报价已封存，回复与议价会被后端 409 QUOTE_SEALED 拒绝；确认定价可重复调用（幂等）。'
+    : '三项动作的授权主体不同（收件方 / 多方 / 发送方·业主·管理员），前端不预判；若后端返回 403，'
+      + '下方会显示服务端原文，例如「报价确定仅业主或管理员可执行」。');
+}
+
+function quoteTotal(q) {
+  const items = Array.isArray(q && q.items) ? q.items : [];
+  return items.reduce(function (sum, it) {
+    const qty = Number(it && it.qty);
+    const up = Number(it && it.unitPrice);
+    if (!Number.isFinite(qty) || !Number.isFinite(up)) return sum;
+    return sum + qty * up;
+  }, 0);
+}
+
+async function quoteAction(el, action) {
+  if (S13.busy) return;
+  const q = S13.items.filter(function (x) { return x.id === S13.sel; })[0];
+  const errBox = $('#s13-err', el);
+  if (!q) { showErr(errBox, '请先点选一条报价单'); return; }
+  const txt = String(($('#s13-text', el) || {}).value || '').trim();
+  if (action !== 'finalize' && !txt) { showErr(errBox, action === 'reply' ? '请填写回复内容' : '请填写议价说明'); return; }
+  const btn = $('#s13-' + (action === 'reply' ? 'reply' : action === 'negotiate' ? 'nego' : 'final'), el);
+  S13.busy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    const body = action === 'finalize'
+      ? { confirmed: true, totalAmount: quoteTotal(q) }
+      : { content: txt };
+    await api('/api/flow/quotes/' + encodeURIComponent(q.id) + '/' + action, { method: 'POST', body: body });
+    const ta = $('#s13-text', el); if (ta) ta.value = '';
+    toast(action === 'reply' ? '已回复' : action === 'negotiate' ? '已发起议价' : '已确认定价');
+    S13.busy = false;
+    busyBtn(btn, false);
+    await loadQuotes(el);
+  } catch (e) {
+    S13.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    // 透传：QUOTE_SEALED / PERMISSION_DENIED / MISSING_FIELD 各自原因不同，不统一成「操作失败」
+    showErr(errBox, (action === 'reply' ? '回复失败：' : action === 'negotiate' ? '议价失败：' : '确认定价失败：')
+      + ((e && e.message) || errText(e)));
+  }
+}
+
+function parseQuoteItems(raw) {
+  return String(raw || '').split(/\n+/).map(function (line) {
+    const s = line.trim();
+    if (!s) return null;
+    const p = s.split(/[,，]/).map(function (x) { return x.trim(); });
+    if (!p[0]) return null;
+    return {
+      name: p[0],
+      spec: p[1] || '',
+      unit: p[2] || '',
+      qty: Number(p[3]) || 0,
+      unitPrice: p[4] === undefined || p[4] === '' ? null : Number(p[4]),
+    };
+  }).filter(Boolean);
+}
+
+async function sendQuote(el) {
+  if (S13.busy) return;
+  const errBox = $('#s13-err', el);
+  const btn = $('#s13-send', el);
+  const toRaw = String(($('#s13-to', el) || {}).value || '').trim();
+  const itemsRaw = String(($('#s13-items', el) || {}).value || '').trim();
+  const to = toRaw.split(/[,，\s]+/).filter(Boolean);
+  const items = parseQuoteItems(itemsRaw);
+  if (!to.length) { showErr(errBox, '请填写指定收件方（后端必填 toUserIds）'); return; }
+  if (!items.length) { showErr(errBox, '请至少填写一条报价条目（后端必填 items）'); return; }
+  S13.busy = true;
+  busyBtn(btn, true, '发送中…');
+  showErr(errBox, '');
+  try {
+    const r = await api('/api/flow/quotes', {
+      method: 'POST',
+      body: { projectId: S13.code, toUserIds: to, items: items },
+    });
+    const qid = r && r.quote ? r.quote.id : '';
+    toast('已发送报价清单 ' + (qid || ''));
+    const t = $('#s13-items', el); if (t) t.value = '';
+    S13.busy = false;
+    busyBtn(btn, false);
+    await loadQuotes(el);
+  } catch (e) {
+    S13.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    // FLOW_STEP_FORBIDDEN / NOT_GROUP_MEMBER（C3）/ FLOW_STAGE_NOT_READY（C1）/ SELF_MESSAGE_FORBIDDEN
+    showErr(errBox, '发送失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+// ============================================================
+// 屏 14 · 竣工归档申请（POST /api/archives · /{id}/archive · transition → COMPLETED）
+// ------------------------------------------------------------
+// 第二处权限矛盾的落地方式：
+//   · ADMIN  → 直接「确认竣工（→ COMPLETED）」，调 /api/v2/admin/groups/{code}/transition
+//   · 非 ADMIN（含 PMA）→ 只给「提交竣工申请」，申请以工单形式真实落库（POST /api/service/chat），
+//     屏 15 可回读；「待平台确认竣工」由「存在竣工申请工单 + 组状态未 COMPLETED」推导，
+//     不写死在本地内存，刷新/换设备后仍然成立。
+// ============================================================
+const S14 = { seq: 0, bound: false, role: '', meta: null, groups: [], code: '', group: null, archives: [], chat: [], ticketId: '', mode: 'loading', busy: false };
+const S14_APPLY_MARK = '【竣工申请】';
+
+function enterCompletion(el) {
+  if (!el) return;
+  if (!S14.bound) {
+    S14.bound = true;
+    const reload = $('#s14-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadCompletion(el); });
+    const create = $('#s14-create', el);
+    if (create) create.addEventListener('click', function () { createArchive(el); });
+    const close = $('#s14-close', el);
+    if (close) close.addEventListener('click', function () { doClose(el); });
+    const list = $('[data-ov-rows="s14-list"]', el);
+    if (list) {
+      list.addEventListener('click', function (e) {
+        const b = e.target.closest ? e.target.closest('[data-archive]') : null;
+        if (!b) return;
+        archiveOne(el, b.getAttribute('data-archive'));
+      });
+    }
+    const typeSel = $('#s14-type', el);
+    if (typeSel) typeSel.addEventListener('change', function () { renderS14New(el); });
+  }
+  loadCompletion(el);
+}
+
+function s14SetVisible(el, perm, main) {
+  const p = $('#s14-branch-perm', el);
+  if (p) p.hidden = !perm;
+  const m = $('#s14-main', el);
+  if (m) m.hidden = !main;
+}
+
+function s14Loading(el) {
+  S14.mode = 'loading';
+  s14SetVisible(el, false, true);
+  fillOv(el, ['s14-g-name', 's14-g-tag', 's14-g-status', 's14-g-rule', 's14-list-head',
+    's14-new-tag', 's14-new-note', 's14-close-tag', 's14-app-state', 's14-close-state',
+    's14-close-note', 's14-hint'], '加载中…');
+  ['s14-k-arc', 's14-k-archived', 's14-k-draft', 's14-k-confirm'].forEach(function (k) { paint(el, k, '…', true); });
+  const rows = $('[data-ov-rows="s14-list"]', el);
+  if (rows) rows.innerHTML = emptyRow('加载中…');
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s14-err', el), '');
+}
+
+async function loadCompletion(el, keepCode) {
+  const seq = ++S14.seq;
+  const errBox = $('#s14-err', el);
+  s14Loading(el);
+  try {
+    const meta = await getMeta();
+    const meRes = await api('/api/auth/me');
+    const groups = await loadMyGroups();
+    if (seq !== S14.seq) return;
+    S14.meta = meta;
+    S14.role = String(((meRes || {}).user || {}).role || '');
+    S14.groups = groups;
+
+    if (!groups.length) {
+      S14.mode = 'nogroup';
+      s14SetVisible(el, false, false);
+      setOv(el, 's14-hint', '空态：当前账号没有可见项目组，无竣工归档上下文。');
+      return;
+    }
+
+    // 竣工是「逐组」动作：优先当前上下文组，其次挑一个 ACTIVE 组
+    let code = keepCode || S14.code;
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const ctx = await getCtx();
+      code = (ctx && ctx.code) || '';
+    }
+    if (!code || !groups.some(function (g) { return g.code === code; })) {
+      const active = groups.filter(function (g) { return String(g.status) === 'ACTIVE'; })[0];
+      code = String((active || groups[0]).code);
+    }
+    S14.code = code;
+    S14.group = groups.filter(function (g) { return g.code === code; })[0] || {};
+    fillGroupPicker($('#s14-group', el), groups, code, function (v) {
+      S14.code = v;
+      loadCompletion(el, v);
+    });
+
+    // 类型下拉：9 类档案（meta.archiveTypes），保留已选
+    fillS14Types(el);
+
+    const [arcList, chatList] = await Promise.all([
+      fetchAllPaged('/api/archives', { projectId: code }),
+      fetchAllPaged('/api/service/chat', {}, { size: 50, maxPages: 6 }),
+    ]);
+    if (seq !== S14.seq) return;
+    S14.archives = Array.isArray(arcList.items) ? arcList.items : [];
+    S14.chat = Array.isArray(chatList.items) ? chatList.items : [];
+    S14.ticketId = (chatList.first && chatList.first.ticket && chatList.first.ticket.id) || '';
+    S14.mode = 'ok';
+    renderS14(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · ' + code;
+  } catch (e) {
+    if (seq !== S14.seq) return;
+    if (e && e.status === 401) return;
+    if (e && e.status === 403) {
+      S14.mode = 'perm';
+      s14SetVisible(el, true, false);
+      sTxt(el, 's14-perm-text', '后端拒绝：' + ((e && e.message) || errText(e)) + '（当前角色 ' + (S14.role || '—') + '）');
+      setOv(el, 's14-hint', '读取被拒：' + ((e && e.message) || errText(e)));
+      const st = $('.status .st-right', el);
+      if (st) st.textContent = '无权限 · ' + (S14.role || '');
+      return;
+    }
+    S14.mode = 'fail';
+    s14SetVisible(el, false, false);
+    showErr(errBox, '加载失败：' + ((e && e.message) || errText(e)));
+    setOv(el, 's14-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+function fillS14Types(el) {
+  const sel = $('#s14-type', el);
+  if (!sel) return;
+  const types = metaArchiveTypes(S14.meta);
+  const prev = sel.value;
+  sel.innerHTML = types.map(function (t) {
+    return '<option value="' + esc(t.type) + '">' + esc(t.type + ' · ' + t.label) + '</option>';
+  }).join('');
+  if (prev && types.some(function (t) { return t.type === prev; })) sel.value = prev;
+  else {
+    // 默认选 documents（竣工归档最常见），没有就第一条
+    const d = types.filter(function (t) { return t.type === 'documents'; })[0];
+    if (d) sel.value = 'documents';
+  }
+}
+
+function s14ApplyOf(code) {
+  const hits = S14.chat.filter(function (c) {
+    return c && String(c.content || '').indexOf(S14_APPLY_MARK) >= 0
+      && (!c.projectId || String(c.projectId) === String(code));
+  });
+  hits.sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+  return hits[0] || null;
+}
+
+function renderS14(el) {
+  if (S14.mode !== 'ok') return;
+  s14SetVisible(el, false, true);
+  const g = S14.group || {};
+  const role = S14.role;
+  const status = String(g.status || '');
+  const isAdmin = roleCanTransitionGroup(role);
+  const apply = s14ApplyOf(S14.code);
+  const done = ['COMPLETED', 'WARRANTY', 'CLOSED'].indexOf(status) >= 0;
+
+  setOv(el, 's14-g-name', g.name || S14.code || '未命名项目组');
+  const tag = $('[data-ov="s14-g-tag"]', el);
+  if (tag) tag.innerHTML = '<span class="tag ' + (done ? 'green' : status === 'ACTIVE' ? 'blue' : 'line') + '">'
+    + esc(g.statusLabel || status || '—') + '</span>';
+  setOv(el, 's14-g-status', (g.statusLabel || status || '—') + '（' + (status || '—') + '）');
+  setOv(el, 's14-g-rule',
+    '竣工 = 组状态 COMPLETED；按 PROJECT_TRANSITIONS 只能从 ACTIVE 转，且只有平台管理员能推');
+
+  const archived = S14.archives.filter(function (a) { return a.status === 'ARCHIVED'; }).length;
+  const draft = S14.archives.filter(function (a) { return a.status === 'DRAFT'; }).length;
+  paint(el, 's14-k-arc', String(S14.archives.length));
+  paint(el, 's14-k-archived', String(archived));
+  paint(el, 's14-k-draft', String(draft));
+  paint(el, 's14-k-confirm', done ? '已竣工' : (apply ? '待平台确认' : '未申请'));
+  setOv(el, 's14-list-head', S14.archives.length + ' 件 · 已归档 ' + archived);
+
+  renderS14List(el);
+  renderS14New(el);
+
+  // ---- 竣工申请 / 竣工确认 ----
+  const closeTag = $('[data-ov="s14-close-tag"]', el);
+  if (closeTag) {
+    closeTag.innerHTML = '<span class="tag ' + (done ? 'green' : (apply ? 'amber' : 'line')) + '">'
+      + (done ? '已竣工' : (apply ? '待平台确认竣工' : '未提交')) + '</span>';
+  }
+  setOv(el, 's14-app-state', apply
+    ? '已提交 ' + fmtDT(apply.createdAt) + (S14.ticketId ? ' · 工单 ' + S14.ticketId : '')
+    : '未提交（点下方按钮发起）');
+  setOv(el, 's14-close-state', isAdmin
+    ? (done ? '已是 ' + (g.statusLabel || status) + '，无需再推进' : status + ' → COMPLETED（可推进）')
+    : (done ? '已是 ' + (g.statusLabel || status) : status + ' · 待平台管理员在后台确认竣工'));
+
+  const btn = $('#s14-close', el);
+  if (btn) {
+    const disable = done;
+    btn.disabled = disable;
+    btn.className = 'btn' + (disable ? ' disabled' : (isAdmin ? '' : ' ghost'));
+    btn.textContent = disable ? '已竣工' : (isAdmin ? '确认竣工（→ COMPLETED）' : '提交竣工申请');
+  }
+  setOv(el, 's14-close-note', isAdmin
+    ? '管理员路径：POST /api/v2/admin/groups/{code}/transition {to:"COMPLETED"}；'
+      + '目标不在枚举 → 400 INVALID_TARGET，当前状态转不过去 → 409 INVALID_TRANSITION，两种错误都原样显示后端 message。'
+    : '竣工状态由平台管理员在后台确认（transition 端点硬约束 ADMIN，项目管理员调用必然 403）。'
+      + '本按钮提交的是一张真实工单（后端无独立竣工申请端点），屏 15 可回读；平台确认后这里自动变「已竣工」。');
+
+  setOv(el, 's14-hint', '归档件 ' + S14.archives.length + ' 条（已归档 ' + archived + ' / 草稿 ' + draft + '）。'
+    + (done ? '组已竣工，后续进入维保与封存流程。'
+      : '竣工前请先把竣工资料归档到位；状态推进归平台管理员。'));
+}
+
+function renderS14List(el) {
+  const box = $('[data-ov-rows="s14-list"]', el);
+  if (!box) return;
+  const labels = {};
+  metaArchiveTypes(S14.meta).forEach(function (t) { labels[t.type] = t.label; });
+  if (!S14.archives.length) {
+    box.innerHTML = '<div class="sk-row"><span class="rk">本组尚无竣工归档件</span>'
+      + '<span class="rv"><span class="ph-load">归档件为空是常态</span></span></div>';
+    return;
+  }
+  const rows = S14.archives.slice().sort(function (a, b) {
+    const s = String(a.status || '') === 'ARCHIVED' ? 1 : 0;
+    const t = String(b.status || '') === 'ARCHIVED' ? 1 : 0;
+    if (s !== t) return s - t;   // 草稿优先露出（待办在前）
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+  box.innerHTML = rows.map(function (a) {
+    const st = String(a.status || '');
+    const tagCls = st === 'ARCHIVED' ? 'green' : st === 'SEALED' ? 'line' : 'amber';
+    const tagTxt = st === 'ARCHIVED' ? '已归档' : st === 'SEALED' ? '已封存' : (st === 'DRAFT' ? '草稿' : (st || '—'));
+    const canWrite = roleCanWriteType(S14.meta, S14.role, a.type);
+    const act = (canWrite && st !== 'ARCHIVED' && st !== 'SEALED')
+      ? '<button type="button" class="btn xs ghost" data-archive="' + esc(a.id) + '">归档</button>'
+      : '';
+    return '<div class="sk-row doc-row">'
+      + '<span class="rk"><b>' + esc(a.title || '未命名档案') + '</b>'
+      + '<em>' + esc((labels[a.type] || a.type || '—') + ' · ' + (a.version || 'v1') + ' · ' + fmtDT(a.createdAt || a.updatedAt)) + '</em></span>'
+      + '<span class="rv"><span class="tag ' + tagCls + '">' + esc(tagTxt) + '</span>' + act + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+function renderS14New(el) {
+  const sel = $('#s14-type', el);
+  const type = sel ? String(sel.value || '') : '';
+  const canWrite = roleCanWriteType(S14.meta, S14.role, type);
+  const writers = writeRolesOf(S14.meta, type).map(function (r) { return metaRoleLabel(S14.meta, r); }).join(' / ') || '（无）';
+  const btn = $('#s14-create', el);
+  if (btn) { btn.disabled = !canWrite; btn.className = 'btn' + (canWrite ? '' : ' disabled'); }
+  const titleInput = $('#s14-title', el);
+  if (titleInput) titleInput.disabled = !canWrite;
+  const tg = $('[data-ov="s14-new-tag"]', el);
+  if (tg) tg.innerHTML = '<span class="tag ' + (canWrite ? 'green' : 'line') + '">' + (canWrite ? '可建档' : '只读') + '</span>';
+  setOv(el, 's14-new-note', canWrite
+    ? '建档后为 DRAFT，再点行内「归档」变 ARCHIVED；建档与归档都要通过 archiveWriteRoles 校验。'
+    : '当前角色（' + metaRoleLabel(S14.meta, S14.role) + '）对「' + (type || '该类型')
+      + '」无写权限：归口 ' + writers + '。这不是前端限制，是服务端 archiveWriteRoles 的结论——'
+      + 'PROJECT_ADMIN 在 9 类档案上的写集合为空，故 PMA 只能查阅。');
+}
+
+async function createArchive(el) {
+  if (S14.busy) return;
+  const errBox = $('#s14-err', el);
+  const btn = $('#s14-create', el);
+  const type = String(($('#s14-type', el) || {}).value || '');
+  const title = String(($('#s14-title', el) || {}).value || '').trim();
+  if (!type || !title) { showErr(errBox, '请选择档案类型并填写名称（后端必填 type / title）'); return; }
+  S14.busy = true;
+  busyBtn(btn, true, '提交中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/archives', { method: 'POST', body: { projectId: S14.code, type: type, title: title, version: 'v1' } });
+    toast('已建档（DRAFT）');
+    const t = $('#s14-title', el); if (t) t.value = '';
+    S14.busy = false;
+    busyBtn(btn, false);
+    await loadCompletion(el, S14.code);
+  } catch (e) {
+    S14.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    // DUPLICATE_ARCHIVE 409 / PERMISSION_DENIED 403 / MISSING_FIELD 400 原样透出
+    showErr(errBox, '建档失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+async function archiveOne(el, id) {
+  if (!id || S14.busy) return;
+  const errBox = $('#s14-err', el);
+  const btn = $('[data-archive="' + id + '"]', el);
+  S14.busy = true;
+  busyBtn(btn, true, '归档中…');
+  showErr(errBox, '');
+  try {
+    await api('/api/archives/' + encodeURIComponent(id) + '/archive', { method: 'POST', body: { note: '竣工归档' } });
+    toast('已归档 ' + id);
+    S14.busy = false;
+    busyBtn(btn, false);
+    await loadCompletion(el, S14.code);
+  } catch (e) {
+    S14.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '归档失败：' + ((e && e.message) || errText(e)));
+  }
+}
+
+async function doClose(el) {
+  if (S14.busy) return;
+  const errBox = $('#s14-err', el);
+  const btn = $('#s14-close', el);
+  const isAdmin = roleCanTransitionGroup(S14.role);
+  const code = S14.code;
+  if (!code) return;
+  S14.busy = true;
+  showErr(errBox, '');
+  busyBtn(btn, true, isAdmin ? '推进中…' : '提交中…');
+  try {
+    if (isAdmin) {
+      const r = await api('/api/v2/admin/groups/' + encodeURIComponent(code) + '/transition', {
+        method: 'POST',
+        body: { to: 'COMPLETED' },
+      });
+      // v2 端点回的是 { group }（groupLifecycleView），没有 from/to 字段；
+      // 文案用「推进前组状态 → 回包里的新状态」，不要假设不存在的字段
+      const before = S14.group ? (S14.group.statusLabel || S14.group.status || '—') : '—';
+      const after = (r && r.group && (r.group.statusLabel || r.group.status)) || '已竣工';
+      toast('组状态已推进：' + before + ' → ' + after);
+    } else {
+      const arcs = S14.archives.length;
+      const archived = S14.archives.filter(function (a) { return a.status === 'ARCHIVED'; }).length;
+      const r = await api('/api/service/chat', {
+        method: 'POST',
+        body: {
+          projectId: code,
+          content: S14_APPLY_MARK + ' ' + code + ' 竣工归档资料已就绪（归档件 ' + arcs + ' 条，其中已归档 ' + archived + ' 条），'
+            + '申请确认竣工状态。提交人：' + (S14.role || '') + '。',
+        },
+      });
+      const tid = (r && r.ticket && r.ticket.id) || '';
+      toast('竣工申请已提交' + (tid ? '（工单 ' + tid + '）' : '') + '，待平台确认');
+    }
+    S14.busy = false;
+    busyBtn(btn, false);
+    await loadCompletion(el, code);
+  } catch (e) {
+    S14.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    // INVALID_TARGET / INVALID_TRANSITION / REVIEW_NOT_APPROVED / PERMISSION_DENIED 一律原样显示
+    showErr(errBox, (isAdmin ? '推进失败：' : '提交失败：') + ((e && e.message) || errText(e)));
+  }
+}
+
+// ============================================================
+// 屏 15 · 平台协同 · @ 工单（GET/POST /api/service/chat · GET /api/notifications）
+// ============================================================
+const S15 = { seq: 0, bound: false, role: '', code: '', ticket: null, items: [], notif: [], unread: 0, members: [], mode: 'loading', busy: false };
+
+function enterServiceChat(el) {
+  if (!el) return;
+  if (!S15.bound) {
+    S15.bound = true;
+    const reload = $('#s15-reload', el);
+    if (reload) reload.addEventListener('click', function () { loadServiceChat(el); });
+    const send = $('#s15-send', el);
+    if (send) send.addEventListener('click', function () { sendChat(el); });
+    const menu = $('[data-ov-rows="s15-mentions"]', el);
+    if (menu) {
+      menu.addEventListener('click', function (e) {
+        const b = e.target.closest ? e.target.closest('[data-mention]') : null;
+        if (!b) return;
+        insertMention(el, b.getAttribute('data-mention') || '');
+      });
+    }
+    const msg = $('#s15-msg', el);
+    if (msg) {
+      msg.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendChat(el); }
+      });
+    }
+  }
+  loadServiceChat(el);
+}
+
+function s15Loading(el) {
+  S15.mode = 'loading';
+  fillOv(el, ['s15-ticket', 's15-status-tag', 's15-count', 's15-flow-head', 's15-mention-head',
+    's15-mention-note', 's15-notif-head', 's15-history', 's15-hint'], '加载中…');
+  const flow = $('[data-ov-rows="s15-flow"]', el);
+  if (flow) flow.innerHTML = emptyRow('加载中…');
+  const nt = $('[data-ov-rows="s15-notif"]', el);
+  if (nt) nt.innerHTML = emptyRow('加载中…');
+  const mn = $('[data-ov-rows="s15-mentions"]', el);
+  if (mn) mn.innerHTML = '';
+  const st = $('.status .st-right', el);
+  if (st) st.textContent = '加载中…';
+  showErr($('#s15-err', el), '');
+}
+
+async function loadServiceChat(el) {
+  const seq = ++S15.seq;
+  const errBox = $('#s15-err', el);
+  s15Loading(el);
+  try {
+    const meRes = await api('/api/auth/me');
+    if (seq !== S15.seq) return;
+    S15.role = String(((meRes || {}).user || {}).role || '');
+    const ctx = await getCtx();
+    if (seq !== S15.seq) return;
+    S15.code = (ctx && ctx.code) || '';
+
+    // 两个列表都走 fetchAllPaged：默认 20 条会漏
+    const [chat, notif] = await Promise.all([
+      fetchAllPaged('/api/service/chat', {}, { size: 50, maxPages: 6 }),
+      fetchAllPaged('/api/notifications', {}, { size: 50, maxPages: 4 }),
+    ]);
+    if (seq !== S15.seq) return;
+    S15.items = Array.isArray(chat.items) ? chat.items : [];
+    S15.ticket = (chat.first && chat.first.ticket) || null;
+    S15.notif = Array.isArray(notif.items) ? notif.items : [];
+    S15.unread = Number(notif.first && notif.first.unreadCount) || 0;
+
+    // @ 候选 = 本组指定成员（真实人员，不是编出来的名字）
+    S15.members = [];
+    if (S15.code) {
+      try {
+        const mb = await api('/api/groups/' + encodeURIComponent(S15.code) + '/members');
+        const meId = ((meRes || {}).user || {}).id || '';
+        S15.members = (Array.isArray(mb && mb.items) ? mb.items : [])
+          .filter(function (m) { return m && m.userId && m.userId !== meId; });
+      } catch (e) { S15.members = []; }
+    }
+    if (seq !== S15.seq) return;
+    S15.mode = 'ok';
+    renderS15(el);
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '实时 · 工单 ' + ((S15.ticket && S15.ticket.id) || '未创建');
+  } catch (e) {
+    if (seq !== S15.seq) return;
+    if (e && e.status === 401) return;
+    S15.mode = 'fail';
+    showErr(errBox, '加载失败：' + ((e && e.message) || errText(e)));
+    setOv(el, 's15-hint', '加载失败：' + ((e && e.message) || errText(e)));
+    const st = $('.status .st-right', el);
+    if (st) st.textContent = '加载失败';
+  }
+}
+
+function renderS15(el) {
+  if (S15.mode !== 'ok') return;
+  const t = S15.ticket;
+  setOv(el, 's15-ticket', t ? ('工单 ' + t.id) : '暂无工单');
+  const tg = $('[data-ov="s15-status-tag"]', el);
+  const st = t ? String(t.status || '') : '';
+  const stTxt = st === 'AUTO_REPLIED' ? '规则应答' : st === 'WAITING_HUMAN' ? '待人工' : st === 'OPEN' ? '打开' : (st || '未创建');
+  if (tg) tg.innerHTML = '<span class="tag ' + (st === 'WAITING_HUMAN' ? 'amber' : st ? 'green' : 'line') + '">' + esc(stTxt) + '</span>';
+  setOv(el, 's15-count', S15.items.length + ' 条' + (S15.unread ? ' · 未读通知 ' + S15.unread : ''));
+
+  // 对话流
+  const flow = $('[data-ov-rows="s15-flow"]', el);
+  if (flow) {
+    if (!S15.items.length) {
+      flow.innerHTML = '<div class="chat-empty">还没有工单消息。发送第一条即自动开工单，平台按关键词规则应答（未接大模型）。</div>';
+    } else {
+      flow.innerHTML = S15.items.slice().sort(function (a, b) {
+        return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+      }).map(function (c) {
+        const me = c.role === 'USER';
+        return '<div class="chat-msg' + (me ? ' me' : '') + '">' + esc(c.content || '—')
+          + '<span class="cm-meta">' + esc((me ? '我' : '平台') + ' · ' + fmtDT(c.createdAt)
+            + (c.ruleKey ? ' · 规则 ' + c.ruleKey : '')) + '</span></div>';
+      }).join('');
+    }
+  }
+  const fh = $('[data-ov="s15-flow-head"]', el);
+  if (fh) fh.innerHTML = '<span class="tag ' + (S15.items.length ? 'blue' : 'line') + '">' + S15.items.length + ' 条</span>';
+
+  // @ 提及候选
+  const mn = $('[data-ov-rows="s15-mentions"]', el);
+  if (mn) {
+    const pick = S15.members.slice(0, 6);
+    mn.innerHTML = pick.length
+      ? '<div class="row wrap">' + pick.map(function (m) {
+        const text = '@' + (m.name || m.userId);
+        return '<span class="tag blue" data-mention="' + esc(text) + '" role="button" tabindex="0">'
+          + esc(text) + '<i class="mn-role">' + esc(m.roleLabel || m.role || '') + '</i></span>';
+      }).join('') + (S15.members.length > pick.length
+        ? '<span class="tag line">另 ' + (S15.members.length - pick.length) + ' 人</span>' : '')
+        + '</div>'
+      : '<div class="sk-row"><span class="rk">无 @ 候选</span><span class="rv"><span class="ph-load">本组无其他成员</span></span></div>';
+  }
+  const mh = $('[data-ov="s15-mention-head"]', el);
+  if (mh) mh.innerHTML = '<span class="tag line">' + S15.members.length + ' 名本组成员</span>';
+  setOv(el, 's15-mention-note',
+    '口径：@ 只是消息正文里的约定文本（点上方标签把「@姓名」写进输入框），'
+    + '后端 serviceChats 没有 mentions 字段、不做提及解析与定向通知，也不产出 SLA——本屏不假装有。');
+
+  // 待办通知
+  const nt = $('[data-ov-rows="s15-notif"]', el);
+  if (nt) {
+    if (!S15.notif.length) {
+      nt.innerHTML = '<div class="sk-row"><span class="rk">暂无待办通知</span><span class="rv">0 条</span></div>';
+    } else {
+      nt.innerHTML = S15.notif.slice(0, 5).map(function (n) {
+        return '<div class="sk-row doc-row"><span class="rk"><b>' + esc(n.title || n.type || '通知') + '</b>'
+          + '<em>' + esc((n.type || '') + ' · ' + fmtDT(n.createdAt)) + '</em></span>'
+          + '<span class="rv">' + (n.consumedAt ? '<span class="tag line">已读</span>' : '<span class="tag amber">未读</span>') + '</span>'
+          + '</div>';
+      }).join('');
+    }
+  }
+  const nh = $('[data-ov="s15-notif-head"]', el);
+  if (nh) nh.innerHTML = '<span class="tag ' + (S15.unread ? 'amber' : 'line') + '">未读 ' + S15.unread + ' / 共 ' + S15.notif.length + '</span>';
+
+  setOv(el, 's15-history', 'GET /api/service/chat 只返回「我最近的一个工单」（或按 ticketId 取单个），'
+    + '没有「我的工单列表」端点，因此历史工单列表无法渲染——这是后端缺口，不是本屏没做。');
+  setOv(el, 's15-hint', S15.items.length
+    ? '当前工单 ' + ((t && t.id) || '—') + ' · ' + S15.items.length + ' 条消息；Ctrl/Cmd + Enter 快捷发送。'
+    : '空态：还没有工单。给平台发一条消息即自动开单，平台按关键词规则应答。');
+}
+
+function insertMention(el, text) {
+  const ta = $('#s15-msg', el);
+  if (!ta) return;
+  const sep = ta.value && !/\s$/.test(ta.value) ? ' ' : '';
+  ta.value = ta.value + sep + text + ' ';
+  ta.focus();
+}
+
+async function sendChat(el) {
+  if (S15.busy) return;
+  const errBox = $('#s15-err', el);
+  const btn = $('#s15-send', el);
+  const ta = $('#s15-msg', el);
+  const content = String((ta || {}).value || '').trim();
+  if (!content) { showErr(errBox, '请输入消息内容（后端必填 content）'); return; }
+  S15.busy = true;
+  busyBtn(btn, true, '发送中…');
+  showErr(errBox, '');
+  try {
+    const body = { content: content };
+    if (S15.code) body.projectId = S15.code;
+    if (S15.ticket && S15.ticket.id) body.ticketId = S15.ticket.id;
+    const r = await api('/api/service/chat', { method: 'POST', body: body });
+    const rk = r && r.reply && r.reply.ruleKey;
+    toast(rk ? '已发送，平台按规则「' + rk + '」应答' : '已发送，等待人工处理');
+    if (ta) ta.value = '';
+    S15.busy = false;
+    busyBtn(btn, false);
+    await loadServiceChat(el);
+  } catch (e) {
+    S15.busy = false;
+    busyBtn(btn, false);
+    if (e && e.status === 401) return;
+    showErr(errBox, '发送失败：' + ((e && e.message) || errText(e)));
   }
 }
 

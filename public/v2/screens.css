@@ -1515,3 +1515,152 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* =====================================================
+   14. 批 A（屏 12 合同 / 13 议价 / 14 竣工归档 / 15 @工单）
+   -----------------------------------------------------
+   只补这四屏真正缺的三类样式：
+     ① 单据行（标题 + 次行元信息 + 右侧状态/动作）
+     ② 工单对话气泡
+     ③ .field 里的多行输入（textarea）
+   ===================================================== */
+
+/* ① 单据行：.sk-row 默认是「左标签 / 右值」单行，合同、报价、档案需要两行 + 行内按钮 */
+.doc-row {
+  align-items: flex-start;
+}
+
+.doc-row .rk {
+  display: block;
+  min-width: 0;
+}
+
+.doc-row .rk b {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: #2f4158;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-row .rk em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: var(--fs-micro);
+  line-height: 1.5;
+  color: #93a0b1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-row .rv {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 46%;
+  justify-content: flex-end;
+}
+
+.doc-row .rv .tag {
+  white-space: nowrap;
+}
+
+.doc-row .rv .btn.xs {
+  flex: none;
+  padding: 3px 8px;
+}
+
+/* 可点标签（筛选 chip / @ 提及候选）：.tag 本身是 inline，补交互态 */
+.tag[data-status],
+.tag[data-mention] {
+  cursor: pointer;
+  user-select: none;
+}
+
+.tag[data-status]:focus-visible,
+.tag[data-mention]:focus-visible {
+  outline: 2px solid #b9cdea;
+  outline-offset: 1px;
+}
+
+/* ② 工单对话流：自己发的是右对齐蓝底，平台应答是左对齐浅底 */
+.chat-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-msg {
+  max-width: 84%;
+  align-self: flex-start;
+  padding: 7px 10px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--soft);
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: #2f4158;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.chat-msg.me {
+  align-self: flex-end;
+  background: var(--blue-100);
+  color: var(--blue-deep);
+  border-radius: 12px 12px 3px 12px;
+}
+
+.chat-msg .cm-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--fs-micro);
+  color: #8d9aab;
+}
+
+.chat-msg.me .cm-meta {
+  color: #5a779e;
+}
+
+.chat-empty {
+  padding: 10px 2px;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: #98a4b5;
+}
+
+/* @ 候选标签里的角色小字：跟在本名后面，弱化处理 */
+.tag .mn-role {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: var(--fs-micro);
+  opacity: 0.72;
+}
+
+/* ③ 多行输入：.field.area 是 64px 定高的展示态，textarea 需要可换行、可滚动 */
+.field.area textarea.val {
+  height: 44px;
+  border: 0;
+  background: transparent;
+  outline: none;
+  resize: none;
+  overflow-y: auto;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #2f4158;
+  white-space: pre-wrap;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+.field.area textarea.val::placeholder {
+  color: #a9b5c5;
+  font-weight: 400;
+}

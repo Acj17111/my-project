@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3e6dae">
 <title>48 屏路由骨架 · 室内家装工程项目智能管理平台（v2）</title>
-<meta name="description" content="48 屏 UI 套件的可运行路由骨架：20 屏已接真实接口，其余为骨架">
+<meta name="description" content="48 屏 UI 套件的可运行路由骨架：24 屏已接真实接口，其余为骨架">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/v2/screens.css">
 </head>
@@ -33,7 +33,7 @@
 </header>
 
 <main class="sk-stage">
-  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>20 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>27 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
+  <p class="sk-hint"><b>当前进度：</b>已接真实接口 <b>24 屏</b> —— 屏 01（登录）、屏 02（激活与立项）、屏 03（我的）、屏 04（项目组总览）、屏 05（新建空置组）、屏 06（立项审核）、屏 07（账号准入）、屏 08（项目启动）、屏 09（归档清理）、屏 10（组工作台）、屏 11（成员自聘）、屏 12（管理合同）、屏 13（多方议价）、屏 14（竣工归档）、屏 15（平台协同）、屏 16（业主工作台）、屏 17（资料版本）、屏 23（设计工作台）、屏 24（监理工作台）、屏 27（审计）、屏 28（预算窗口总览）、屏 29（三档定档）、屏 32（预算书四步审批）、屏 46（权限矩阵）；屏 48 为纯前端组件展示页（示例值已标注）；其余 <b>23 屏</b>仍为骨架，斜纹「待接入」标记表示将来由对应接口填充，接口见每屏 HTML 注释与 <b>docs/48屏与API对照表_阶段0_20261204_v1.md</b>。</p>
 
 <!-- ============================================================
      屏 01 · 登录与身份选择 · 角色：9 类身份
@@ -898,9 +898,15 @@
 
 <!-- ============================================================
      屏 12 · 管理合同与平台租约 · 角色：项目管理员
-     TODO: 接 GET/POST /api/flow/contracts?type=project_contract、POST /api/flow/contracts/{id}/sign
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 12
-     缺口：无「平台租约」合同主体；无管理费率 / 席位租用费 / 交易服务费 / 本期应付商务字段；无三方盖章
+     接口：GET/POST /api/flow/contracts?projectId=&type=project_contract
+           POST /api/flow/contracts/{id}/(sign|return)
+     【权限口径 · 不写死角色，能力全部取自 GET /api/meta 的 archiveWriteRoles】
+       project_contract 的写归口 = ADMIN / OWNER（archiveWriteRoles.project_contract）。
+       PROJECT_ADMIN 不在其中 → 本屏对 PMA 是「只读 + 状态跟踪」，新建/签署按钮置灰并写明归口角色，
+       不放一个点了必然 403 的按钮。若后端日后把 PMA 加进写矩阵，前端无需改代码即自动放开。
+     【空态是常态】30 组种子里没有 project_contract 合同，空态文案必须能解释「为什么空」。
+     【平台租约】后端无独立类型，租约归在 project_contract 下、按标题/备注识别；
+       管理费率/席位租用费/交易服务费率/本期应付/三方盖章均无字段与端点，如实标注「后端未建模」。
      ============================================================ -->
 <section class="unit" id="s12" data-screen="12" data-api="GET/POST /api/flow/contracts?type=project_contract、POST /api/flow/contracts/{id}/sign" hidden>
   <div class="unit-head"><span class="unit-no">12</span><span class="unit-title">管理合同与平台租约</span><span class="unit-role">项目管理员</span></div>
@@ -908,38 +914,71 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/flow/contracts</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">管理合同与平台租约</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">业主 ↔ 项管 管理合同</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">管理费率</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">签署状态</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <!-- 分支 A：403 无权限（非 54 格读者 / 非本组指定成员）—— 原因取后端 message -->
+        <div class="card amber" id="s12-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取管理合同</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s12-perm-text">—</span></div>
+        </div>
+
+        <div id="s12-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s12-g-name">加载中…</span><span class="rv" data-ov="s12-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s12-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色 · 合同写权限</span><span class="rv" data-ov="s12-g-role">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">合同总数</span><span class="v" data-ov="s12-k-total">—</span></div>
+            <div class="cell"><span class="k">已签</span><span class="v" data-ov="s12-k-signed">—</span></div>
+            <div class="cell"><span class="k">待签</span><span class="v" data-ov="s12-k-pending">—</span></div>
+            <div class="cell"><span class="k">已退回</span><span class="v" data-ov="s12-k-returned">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">管理合同列表</span><span class="rv" data-ov="s12-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s12-filter"></div>
+            <div class="sk-rows" data-ov-rows="s12-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">平台租约 · 商务条款</span><span class="tag line" data-ov="s12-lease-tag">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">租约类合同（按标题识别）</span><span class="rv" data-ov="s12-lease-count">—</span></div>
+              <div class="sk-row"><span class="rk">席位租用费 / 交易服务费率</span><span class="rv"><span class="tag line">后端未建模</span></span></div>
+              <div class="sk-row"><span class="rk">本期应付 / 管理费率</span><span class="rv"><span class="tag line">后端未建模</span></span></div>
+              <div class="sk-row"><span class="rk">三方盖章（业主/项管/平台）</span><span class="rv"><span class="tag line">无独立端点</span></span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s12-lease-note">—</span></div>
+          </div>
+
+          <div class="card" id="s12-create-card">
+            <div class="card-head"><span class="h4">新建管理合同</span><span class="rv" data-ov="s12-create-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">合同名称</span><input class="val" id="s12-title" type="text" maxlength="60" placeholder="如：PG-004 业主 ↔ 项管 管理合同" /></div>
+              <div class="field"><span class="lab">合同金额（可空）</span><input class="val" id="s12-amount" type="text" inputmode="numeric" maxlength="12" placeholder="如：128000" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s12-create-note">—</span></div>
+            <div class="actions" id="s12-create-actions">
+              <button type="button" class="btn" id="s12-create">新建合同（DRAFT）</button>
+            </div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">项管 ↔ 平台 平台租约</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">席位租用费 / 月</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">交易服务费率</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">本期应付</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">三方盖章</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">业主方</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">项管方</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">平台方</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
+
+        <div class="sk-err" id="s12-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s12-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">三方盖章</button>
+          <button type="button" class="btn soft" id="s12-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -949,9 +988,14 @@
 
 <!-- ============================================================
      屏 13 · 在线交易与多方议价 · 角色：项目管理员
-     TODO: 接 GET/POST /api/flow/quotes、POST /api/flow/quotes/{id}/reply、/negotiate、/finalize、POST /api/flow/contracts
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 13
-     缺口：主链路已覆盖；非阻断增强：无匿名比价、无业主预算上限字段、无资金存管
+     接口：GET/POST /api/flow/quotes、POST /api/flow/quotes/{id}/(reply|negotiate|finalize)、POST /api/flow/contracts
+     【权限矛盾 ①：新建报价单】服务端 POST /api/flow/quotes 的白名单是 S-05 的 ownerRoles（DESIGN / ADMIN）。
+       PMA 视角下按钮置灰并写「报价单由设计侧发送」，不放会 403 的按钮；
+       白名单取自 GET /api/meta 的 flowStages.mainSteps[S-05].ownerRoles，不在前端写死角色。
+       若登录是 DESIGN / ADMIN，按钮自动可用（同一份代码，按角色渲染）。
+     【权限矛盾 ②：PMA 看不到报价】GET /api/flow/quotes 按「发送方 / 被指定收件方 / ADMIN / OWNER」过滤（C7 定向隔离），
+       PROJECT_ADMIN 不在其中 → PMA 恒为空列表。这是设计使然，不是加载失败，空态文案必须讲清楚。
+     【reply / negotiate / finalize 各自权限不同】前端一律不写死：按钮照常渲染，403 原样透传后端 message。
      ============================================================ -->
 <section class="unit" id="s13" data-screen="13" data-api="GET/POST /api/flow/quotes、POST /api/flow/quotes/{id}/reply、/negotiate、/finalize、POST /api/flow/contracts" hidden>
   <div class="unit-head"><span class="unit-no">13</span><span class="unit-title">在线交易与多方议价</span><span class="unit-role">项目管理员</span></div>
@@ -959,37 +1003,73 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/flow/quotes</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">在线交易与多方议价</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="card">
-          <div class="card-head"><span class="h4">同场报价（25 席）</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">报价方 A · 匿名</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">报价方 B · 匿名</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">报价方 C · 匿名</span><span class="rv"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s13-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取报价清单</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s13-perm-text">—</span></div>
+        </div>
+
+        <div id="s13-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s13-g-name">加载中…</span><span class="rv" data-ov="s13-g-tag">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">当前角色</span><span class="rv" data-ov="s13-role">—</span></div>
+              <div class="sk-row"><span class="rk">定向通道</span><span class="rv" data-ov="s13-visible-rule">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">可见报价</span><span class="v" data-ov="s13-k-total">—</span></div>
+            <div class="cell"><span class="k">待回复</span><span class="v" data-ov="s13-k-sent">—</span></div>
+            <div class="cell"><span class="k">议价中</span><span class="v" data-ov="s13-k-nego">—</span></div>
+            <div class="cell"><span class="k">已定价</span><span class="v" data-ov="s13-k-final">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">报价清单</span><span class="rv" data-ov="s13-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s13-list"></div>
+          </div>
+
+          <div class="card" id="s13-act-card" hidden>
+            <div class="card-head"><span class="h4" data-ov="s13-sel-title">—</span><span class="rv" data-ov="s13-sel-tag">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">报价方 → 收件方</span><span class="rv" data-ov="s13-sel-route">—</span></div>
+              <div class="sk-row"><span class="rk">条目 / 轮次 / 状态</span><span class="rv" data-ov="s13-sel-meta">—</span></div>
+            </div>
+            <div class="stack s10">
+              <div class="field area"><span class="lab">回复或议价说明</span><textarea class="val" id="s13-text" rows="2" maxlength="200" placeholder="如：瓷砖单价可降至 46 元/片"></textarea></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn ghost sm" id="s13-reply">回复</button>
+              <button type="button" class="btn ghost sm" id="s13-nego">发起议价</button>
+              <button type="button" class="btn sm" id="s13-final">确认定价</button>
+            </div>
+            <div class="note"><span class="grow" data-ov="s13-sel-note">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">新建报价单</span><span class="rv" data-ov="s13-new-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">指定收件方（本组材料/施工登录名，逗号分隔）</span><input class="val" id="s13-to" type="text" maxlength="80" placeholder="如：mat004,con004" /></div>
+              <div class="field area"><span class="lab">报价条目（每行：名称,规格,单位,数量,单价）</span><textarea class="val" id="s13-items" rows="2" maxlength="400" placeholder="瓷砖,800×800,片,60,58"></textarea></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s13-new-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s13-send">发送工程量报价清单</button>
+            </div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">议价轮次</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">第 1 轮</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">第 2 轮</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">成交条件</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">业主预算上限</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">资金存管</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
-        </div>
+
+        <div class="sk-err" id="s13-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s13-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn" data-stub="1">双方确认成交并生成合同</button>
+          <button type="button" class="btn soft" id="s13-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -999,39 +1079,89 @@
 
 <!-- ============================================================
      屏 14 · 竣工归档申请 · 角色：项目管理员
-     TODO: 接 POST /api/archives、POST /api/archives/{id}/archive、POST /api/admin/groups/{code}/transition
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 14
-     缺口：无 12 类归档包清单聚合、无实际工期 / 结算金额聚合、无二次确认打包端点
+     接口：POST /api/archives、POST /api/archives/{id}/archive、POST /api/v2/admin/groups/{code}/transition
+     【权限矛盾 ②：谁能把组推成 COMPLETED】transition 端点硬约束 ADMIN。
+       · ADMIN 视角：直接给「确认竣工（→ COMPLETED）」按钮，409/400 原样透传后端 message。
+       · PMA 视角：按钮为「提交竣工申请」。
+         申请**不是假的本地状态**——它真的落一条工单消息（POST /api/service/chat，后端已存在、可回读），
+         屏 15 能看到这条申请；本屏「待平台确认竣工」由「存在竣工申请工单 && 组状态未 COMPLETED」推导，
+         平台在后台确认后自动变「已竣工」，不靠前端记忆。
+     【写权限】POST /api/archives 与 /archive 都要 canWriteArchive(role,type)。
+       PROJECT_ADMIN 在 archiveWriteRoles 里是空集 → PMA 无「新建/归档档案」权限，
+       表单与行内归档按钮置灰并写明归口角色；能力取自 GET /api/meta，不写死。
+     【空态是常态】种子 30 组基本没有归档申请件，空态要说明「本组尚无竣工归档件」。
      ============================================================ -->
-<section class="unit" id="s14" data-screen="14" data-api="POST /api/archives、POST /api/archives/{id}/archive、POST /api/admin/groups/{code}/transition" hidden>
+<section class="unit" id="s14" data-screen="14" data-api="POST /api/archives、POST /api/archives/{id}/archive、POST /api/v2/admin/groups/{code}/transition" hidden>
   <div class="unit-head"><span class="unit-no">14</span><span class="unit-title">竣工归档申请</span><span class="unit-role">项目管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/archives</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">竣工归档申请</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
-        <div class="sk-kpi c2">
-          <div class="cell"><span class="k">实际工期 / 偏差</span><span class="v"><span class="ph">待接入</span></span></div>
-          <div class="cell"><span class="k">结算金额</span><span class="v"><span class="ph">待接入</span></span></div>
+      <div class="sbody scroll">
+        <div class="card amber" id="s14-branch-perm" hidden>
+          <div class="card-head"><span class="h4">无法读取竣工归档资料</span><span class="tag red">无权限</span></div>
+          <div class="note"><span class="grow" data-ov="s14-perm-text">—</span></div>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="h4">12 类归档包清单</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-check"><span class="box"></span><span class="nm">类型 1–4</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">类型 5–8</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-check"><span class="box"></span><span class="nm">类型 9–12</span><span class="rv"><span class="ph">待接入</span></span></div>
+
+        <div id="s14-main" hidden>
+          <div class="card">
+            <div class="card-head"><span class="h4" data-ov="s14-g-name">加载中…</span><span class="rv" data-ov="s14-g-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">项目组</span><select class="val" id="s14-group"></select></div>
+            </div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">组状态</span><span class="rv" data-ov="s14-g-status">—</span></div>
+              <div class="sk-row"><span class="rk">竣工口径</span><span class="rv" data-ov="s14-g-rule">—</span></div>
+            </div>
+          </div>
+
+          <div class="sk-kpi c4">
+            <div class="cell"><span class="k">归档件</span><span class="v" data-ov="s14-k-arc">—</span></div>
+            <div class="cell"><span class="k">已归档</span><span class="v" data-ov="s14-k-archived">—</span></div>
+            <div class="cell"><span class="k">草稿</span><span class="v" data-ov="s14-k-draft">—</span></div>
+            <div class="cell"><span class="k">竣工状态</span><span class="v" data-ov="s14-k-confirm">—</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">竣工归档件清单</span><span class="rv" data-ov="s14-list-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s14-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="h4">新建归档件</span><span class="rv" data-ov="s14-new-tag">—</span></div>
+            <div class="stack s10">
+              <div class="field"><span class="lab">档案类型</span><select class="val" id="s14-type"></select></div>
+              <div class="field"><span class="lab">档案名称</span><input class="val" id="s14-title" type="text" maxlength="60" placeholder="如：PG-004 竣工验收记录" /></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s14-new-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s14-create">建档（DRAFT）</button>
+            </div>
+          </div>
+
+          <div class="card" id="s14-close-card">
+            <div class="card-head"><span class="h4">竣工确认</span><span class="rv" data-ov="s14-close-tag">—</span></div>
+            <div class="sk-rows">
+              <div class="sk-row"><span class="rk">竣工申请</span><span class="rv" data-ov="s14-app-state">—</span></div>
+              <div class="sk-row"><span class="rk">状态推进</span><span class="rv" data-ov="s14-close-state">—</span></div>
+            </div>
+            <div class="note"><span class="grow" data-ov="s14-close-note">—</span></div>
+            <div class="actions">
+              <button type="button" class="btn" id="s14-close">提交竣工申请</button>
+            </div>
           </div>
         </div>
-        <div class="banner"><span class="bico">提示</span><span class="grow"><b>一键打包上传后二次确认提交查核</b></span></div>
+
+        <div class="sk-err" id="s14-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s14-hint">—</span></div>
         <div class="actions">
-          <button type="button" class="btn ghost" data-stub="1">一键打包上传</button>
-          <button type="button" class="btn" data-stub="1">提交竣工查核</button>
+          <button type="button" class="btn soft" id="s14-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
@@ -1041,9 +1171,13 @@
 
 <!-- ============================================================
      屏 15 · 平台协同 · @ 工单 · 角色：项目管理员
-     TODO: 接 GET/POST /api/service/chat、GET /api/notifications
-     见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 15
-     缺口：无直属上下级关系字段、无 SLA 倒计时字段、无 @ 提及解析
+     接口：GET/POST /api/service/chat、GET /api/notifications
+     【@ 提及的真实边界】后端 serviceChats 不做 @ 解析（无 mentions 字段，回复是 ruleReply 关键词规则）。
+       所以「@」在本屏只是**消息正文里的约定文本**：点提及按钮把「@平台管理员」写进输入框，
+       落库后原文可回读；不假装有提及通知、不假装有 SLA。页面上如实标注这一点。
+     【工单粒度】GET /api/service/chat 只给「我最近的一个工单」或按 ticketId 取单个工单，
+       没有「我的工单列表」端点 → 历史工单列表不渲染，改为说明缺口，避免编造。
+     【空态是常态】种子 serviceChats 为空，首次进入必须有可读空态。
      ============================================================ -->
 <section class="unit" id="s15" data-screen="15" data-api="GET/POST /api/service/chat、GET /api/notifications" hidden>
   <div class="unit-head"><span class="unit-no">15</span><span class="unit-title">平台协同 · @ 工单</span><span class="unit-role">项目管理员</span></div>
@@ -1051,38 +1185,52 @@
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
       <div class="island"></div>
-      <div class="status"><span class="time">9:41</span><span class="st-right">骨架态 · 待接入</span></div>
+      <div class="status"><span class="time">9:41</span><span class="st-right">待加载 · /api/service/chat</span></div>
       <div class="navbar">
         <button type="button" class="iconbtn" data-nav="prev" aria-label="上一屏">‹</button>
         <div class="navtitle center">平台协同 · @ 工单</div>
         <button type="button" class="iconbtn" data-nav="next" aria-label="下一屏">›</button>
       </div>
-      <div class="sbody">
+      <div class="sbody scroll">
         <div class="card">
-          <div class="card-head"><span class="h4">工单</span><span class="ph">待接入</span></div>
+          <div class="card-head"><span class="h4" data-ov="s15-ticket">工单</span><span class="rv" data-ov="s15-status-tag">—</span></div>
           <div class="sk-rows">
-            <div class="sk-row"><span class="rk">工单号</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">SLA 剩余</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">处理状态</span><span class="rv"><span class="ph">待接入</span></span></div>
+            <div class="sk-row"><span class="rk">消息条数</span><span class="rv" data-ov="s15-count">—</span></div>
+            <div class="sk-row"><span class="rk">应答方式</span><span class="rv">规则式应答 · 未调用大模型</span></div>
           </div>
         </div>
+
         <div class="card">
-          <div class="card-head"><span class="h4">对话流</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">直属上级 / 下级消息</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">@平台系统管理员 消息</span><span class="rv"><span class="ph">待接入</span></span></div>
+          <div class="card-head"><span class="h4">对话流</span><span class="rv" data-ov="s15-flow-head">—</span></div>
+          <div class="chat-flow" data-ov-rows="s15-flow"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="h4">@ 提及</span><span class="rv" data-ov="s15-mention-head">—</span></div>
+          <div class="sk-rows" data-ov-rows="s15-mentions"></div>
+          <div class="stack s10">
+            <div class="field area"><span class="lab">消息内容</span><textarea class="val" id="s15-msg" rows="3" maxlength="300" placeholder="如：@平台管理员 请协助确认 PG-004 竣工归档"></textarea></div>
+          </div>
+          <div class="note"><span class="grow" data-ov="s15-mention-note">—</span></div>
+          <div class="actions">
+            <button type="button" class="btn" id="s15-send">发送</button>
           </div>
         </div>
-        <div class="stack s10">
-          <div class="field"><span class="lab">@ 提及对象</span><span class="val"><span class="ph">待接入</span></span></div>
-          <div class="field"><span class="lab">消息内容</span><span class="val"><span class="ph">待接入</span></span></div>
-        </div>
+
         <div class="card">
-          <div class="card-head"><span class="h4">历史工单</span><span class="ph">待接入</span></div>
-          <div class="sk-rows">
-            <div class="sk-row"><span class="rk">已关闭工单</span><span class="rv"><span class="ph">待接入</span></span></div>
-            <div class="sk-row"><span class="rk">处理中工单</span><span class="rv"><span class="ph">待接入</span></span></div>
-          </div>
+          <div class="card-head"><span class="h4">待办通知</span><span class="rv" data-ov="s15-notif-head">—</span></div>
+          <div class="sk-rows" data-ov-rows="s15-notif"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="h4">历史工单</span><span class="tag line">端点缺失</span></div>
+          <div class="note"><span class="grow" data-ov="s15-history">—</span></div>
+        </div>
+
+        <div class="sk-err" id="s15-err" role="alert" hidden></div>
+        <div class="note"><span class="grow" data-ov="s15-hint">—</span></div>
+        <div class="actions">
+          <button type="button" class="btn soft" id="s15-reload">刷新数据</button>
         </div>
       </div>
       <i class="homebar"></i>
