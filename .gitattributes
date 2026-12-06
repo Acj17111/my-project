@@ -1,0 +1,46 @@
+# ---------------------------------------------------------------------------
+# 行尾统一：文本文件一律 LF，二进制文件禁止自动转换
+# ---------------------------------------------------------------------------
+# 【为什么需要】本机 core.autocrlf=true，用编辑器 / 脚本（尤其 Python 文本模式）
+# 改一个只有几处措辞的 md，会把整篇 LF 转成 CRLF。提交时 git 虽会自动归一化，
+# 但 diff 视图、`diff` 命令、以及非 git 的比对工具都会被 365 行「全文件差异」
+# 淹没，真正的内容改动淹在里面看不见。2026-12-06 就踩过一次。
+#
+# 【为什么用 eol=lf 而不是 text=auto】text=auto 依赖各人本机的 autocrlf 设置，
+# 换一台机器行为就变。eol=lf 是仓库级约定：不管谁检出、用什么系统，工作区都是 LF。
+
+# ---- 文本：强制 LF ----
+*.md       text eol=lf
+*.mjs      text eol=lf
+*.js       text eol=lf
+*.cjs      text eol=lf
+*.py       text eol=lf
+*.ps1      text eol=lf
+*.bat      text eol=lf
+*.sh       text eol=lf
+*.json     text eol=lf
+*.txt      text eol=lf
+*.html     text eol=lf
+*.css      text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+*.sha256   text eol=lf
+*.body     text eol=lf
+.gitignore text eol=lf
+
+# ---- 二进制：不做行尾转换，也不做 diff ----
+*.docx     binary
+*.pdf      binary
+*.xlsx     binary
+*.xls      binary
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.ico      binary
+*.zip      binary
+*.genie    binary
+
+# ---- 生成物：docx/pdf 由 md 导出，diff 无意义；标记 linguist 便于统计 ----
+docs/*.docx linguist-generated=true
+docs/*.pdf  linguist-generated=true
