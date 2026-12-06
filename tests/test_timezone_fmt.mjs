@@ -167,9 +167,16 @@ test('T3 · 脏数据优先原样回显（宁可暴露问题，也不静默显�
 
 const CODE_LINES = JS.split('\n').filter((l) => !/^\s*(\*|\/\/)/.test(l));
 
-test('T4 · fmtDT 调用已清零，只剩函数定义本身', () => {
-  const calls = (JS.match(/\bfmtDT\s*\(/g) || []).length;
-  assert.equal(calls, 1, `fmtDT 应只剩定义 1 处，实际 ${calls}（有调用点回退了）`);
+test('T4 · fmtDT 已彻底移除（死代码清理后调用与定义都为 0）', () => {
+  // 演变：① 修复时把 31 处调用换成 fmtLocalDT，只剩定义 → 曾断言 === 1；
+  //       ② 后来确认定义也已零引用，按死代码删掉 → 断言改为 === 0。
+  // 这里守的是「不许再冒出一个按 UTC 切片的同名函数」。
+  // 注意：注释里提到 fmtDT（历史说明）不算，所以排除行内 comment 行后再数。
+  const live = CODE_LINES.join('\n');
+  const defs = (live.match(/\bfunction\s+fmtDT\s*\(/g) || []).length;
+  const calls = (live.match(/\bfmtDT\s*\(/g) || []).length;
+  assert.equal(defs, 0, `不该再有 fmtDT 定义（实际 ${defs} 处）`);
+  assert.equal(calls, defs, `fmtDT 只剩定义才允许；定义 ${defs}、总出现 ${calls}`);
 });
 
 test('T4 · B 组纯日期调用恰好 5 处（planEnd×2 / planStart / planEnd / until）', () => {

@@ -2777,10 +2777,20 @@ function acctState(s) {
   return ACCOUNT_STATUS_LABEL[k] || k || '—';
 }
 
-// ISO → 'MM-DD HH:mm'（审计流水时间，比完整 ISO 可读）
+// 时间戳 → 'MM-DD HH:mm'（审计流水时间，比完整 ISO 可读）
+// 【必须是本地时区】原先这里是纯字符串切片，等于按 UTC 显示：
+// 后端存 UTC，'2026-12-06T16:30:00Z' 在东八区应是 12-07 00:30，切片却显示 12-06 16:30，
+// 整差一天。这与 fmtLocalDT 是同一类 bug（见其注释），此处一并修正。
+// 纯日期（无 T）仍走 fmtDate，不做偏移。
 function fmtTime(v) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || ''));
-  return m ? m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5] : fmtDate(v);
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '—';
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(s)) return fmtDate(s);
+  const t = Date.parse(s);
+  if (!Number.isFinite(t)) return fmtDate(s);   // 脏数据：能认出日期就显示日期
+  const d = new Date(t);
+  return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+    + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 }
 
 // ============================================================
@@ -3874,7 +3884,9 @@ function s10Loading(el) {
 // 席位按角色聚合：8 类角色各一行，供应商 / 劳务显示「2 人」并列出姓名。
 // 这样「到岗 10 > 编制 8」在现场是一眼可解释的，而不是靠一句注释辩解。
 function s10SeatRows(mb) {
-  const seats = Array.isArray(mb.seats) ? mb.seats : [];
+  // mb 本身也要判空：renderWorkbench 目前固定传 {}，但函数既已对 mb.seats 做了
+  // Array.isArray 防御，就该把 mb 一起守住，否则防御只做了一半、null 时照样抛。
+  const seats = Array.isArray(mb && mb.seats) ? mb.seats : [];
   const byRole = {};
   seats.forEach(function (s) {
     const role = String((s && s.role) || '') || 'UNASSIGNED';
@@ -4992,11 +5004,6 @@ function setOv(el, key, text) {
 }
 
 function fillOv(el, keys, text) { keys.forEach(function (k) { setOv(el, k, text); }); }
-
-function fmtDT(v) {
-  const s = String(v || '');
-  return /^\d{4}-\d{2}-\d{2}T/.test(s) ? s.slice(0, 16).replace('T', ' ') : (fmtDate(v) === '—' ? '—' : fmtDate(v));
-}
 
 /* ============================================================
  * 时区口径：时间戳一律转「浏览器本地时区」再显示
@@ -12080,7 +12087,11 @@ function s20CanSign(role) { return ACCEPTANCE_SIGN_ROLES.indexOf(String(role || 
 function s20ItemRow(it) {
   const st = String((it && it.status) || '');
   const style = S20_STATUS_STYLE[st] || { row: '', dot: '', tag: 'line' };
-  const left = Number(it && it.daysLeft);
+  // daysLeft === null 是后端明确的「算不出来」信号（warrantyItemView：until 非法时置 null，
+  // 并回显原值）。必须先拦掉 null，否则 Number(null) === 0 会被这里读成「今天到期」——
+  // 把「到期日无效」错报成「今天到期」，用户会去处理一件不存在的紧急事项。
+  const rawLeft = it && it.daysLeft;
+  const left = (rawLeft === null || rawLeft === undefined) ? NaN : Number(rawLeft);
   let days = '到期日无效';
   if (Number.isFinite(left)) {
     if (left < 0) days = '已过期 ' + Math.abs(left) + ' 天';
