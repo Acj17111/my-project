@@ -263,7 +263,28 @@ function run(cmd, args, opts = {}) {
   }
 }
 
-// ── 9. 全量测试（可跳过） ────────────────────────────────
+// ── 9. 依赖版本（以 dist-tags 为准） ──────────────────────
+// 为什么要并进体检：本项目曾因「看 package.json 推断」误判过有没有正式版，
+// 把待办挂成了「阻塞在外部」。这条检查把「判断版本必须先查 dist-tags」的规则
+// 变成每次体检的固定动作，不依赖人记得。
+// 退出码约定见脚本头部：0 健康 / 1 需处理 / 2 检查没跑起来（区别于依赖问题）。
+{
+  const r = run('node', ['scripts/check_deps_version.mjs'], { timeout: 120000 });
+  if (r.code === 0) {
+    const m = r.out.match(/结论：全部健康（(.+?)）/);
+    record('依赖版本', 'PASS', m ? m[1] : '与 dist-tags.latest 一致');
+  } else if (r.code === 1) {
+    // 提取每个需要处理的项，便于直接定位
+    const items = [...r.out.matchAll(/·\s+(\S+):\s*(\S+)/g)].map((x) => `${x[1]}（${x[2]}）`);
+    record('依赖版本', 'WARN', items.length ? items.join(' | ') : '存在偏差',
+      'node scripts/check_deps_version.mjs 查看明细；升级前务必先比对代码差异');
+  } else {
+    record('依赖版本', 'WARN', '检查未跑起来（非依赖问题）',
+      '可能无网络；可先 node scripts/check_deps_version.mjs --offline 核对本地三处一致性');
+  }
+}
+
+// ── 10. 全量测试（可跳过） ───────────────────────────────
 if (SKIP_TESTS) {
   record('全量测试', 'SKIP', '已用 --skip-tests 跳过');
 } else {

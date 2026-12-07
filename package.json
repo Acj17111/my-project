@@ -13,7 +13,9 @@
     "reset:demo": "node scripts/reset-demo.js",
     "verify": "node scripts/verify_all_20261207.mjs",
     "verify:quick": "node scripts/verify_all_20261207.mjs --skip-tests",
-    "verify:defs": "node scripts/check_same_defs_20261207.mjs"
+    "verify:defs": "node scripts/check_same_defs_20261207.mjs",
+    "check:deps": "node scripts/check_deps_version.mjs",
+    "check:deps:offline": "node scripts/check_deps_version.mjs --offline"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
