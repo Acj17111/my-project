@@ -79,7 +79,7 @@ CSS = """
   --pad-code-h: 10pt;
   --pad-quote-v: 7pt;
   --pad-quote-h: 10pt;
-  --margin-page: 2.5cm;
+  --margin-page: 17mm;
   --page-content-width: 16cm;
 }
 @page { @bottom-center { content: counter(page); } }
