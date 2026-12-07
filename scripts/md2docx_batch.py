@@ -135,9 +135,12 @@ p {
   text-align: justify;
 }
 p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: 8pt 0 0; }
+table.stamp td { height: 96pt; border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: 4pt; }
 figure { margin: 12pt 0 14pt; text-align: center; page-break-inside: avoid; }
 figure img { max-width: 100%; height: auto; }
-figcaption { font-size: 9pt; color: #666; margin-top: 4pt; text-align: center; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: 4pt; text-align: center; }
 table {
   width: 100%; border-collapse: collapse;
   font-family: var(--ff-body); font-size: var(--fs-small);
@@ -295,6 +298,14 @@ def convert(md_path):
                 i += 1
             i += 1
             blocks.append(('code', '\n'.join(buf)))
+            continue
+
+        # 盖章区标记 [[STAMP|说明]]
+        m_stamp = re.match(r'^\[\[STAMP(?:\|([^\]]*))?\]\]$', s)
+        if m_stamp:
+            blocks.append(('stamp', (m_stamp.group(1) or '公章').strip()))
+            in_front = False
+            i += 1
             continue
 
         # 分隔线
@@ -459,6 +470,14 @@ def convert(md_path):
             for r in rows:
                 parts.append('<tr>' + ''.join(f'<td>{md_inline(c)}</td>' for c in r) + '</tr>')
             parts.append('</tbody></table>')
+        elif kind == 'stamp':
+            label = payload
+            # 用单格表格模拟盖章框：高度约 34mm，宽度撑满
+            parts.append(
+                '<table class="stamp"><tbody><tr><td>'
+                f'&nbsp;</td></tr></tbody></table>'
+                f'<p class="stamp-cap">{html.escape(label)}</p>'
+            )
         elif kind == 'img':
             alt, rel = payload
             img_src = _resolve_img(rel, md_path)

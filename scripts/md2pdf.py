@@ -302,16 +302,12 @@ def md_to_flowables(md, avail_w, base_dir=None):
         if m_stamp:
             label = (m_stamp.group(1) or '公章').strip()
             from reportlab.platypus import Table as _T, TableStyle as _TS
-            box_h = 32 * mm
-            box_w = 80 * mm
-            side = max(0, (avail_w - box_w) / 2.0)
-            holder = _T([['', '', '']], colWidths=[side, box_w, side], rowHeights=[box_h])
+            # 框宽 = 版心宽（avail_w），与正文左右边界对齐
+            box_h = 34 * mm
+            box_w = avail_w
+            holder = _T([['']], colWidths=[box_w], rowHeights=[box_h])
             holder.setStyle(_TS([
-                # 只给中间格画框
-                ('BOX', (1, 0), (1, 0), 1.0, C_BORDER),
-                # 左右两侧无边框
-                ('LINEBEFORE', (0, 0), (0, -1), 0, colors.white),
-                ('LINEAFTER', (2, 0), (2, -1), 0, colors.white),
+                ('BOX', (0, 0), (-1, -1), 1.0, C_BORDER),
                 ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
                 ('TOPPADDING', (0, 0), (-1, -1), 0),
                 ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
