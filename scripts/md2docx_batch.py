@@ -68,6 +68,11 @@ CSS = """
   --spacing-paragraph: 0.7em;
   --spacing-section: 1.8em;
   --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
   --margin-page: 2.5cm;
   --page-content-width: 16cm;
 }
@@ -135,12 +140,12 @@ p {
   text-align: justify;
 }
 p.plain { text-indent: 0; }
-table.stamp { width: 100%; border-collapse: collapse; margin: 8pt 0 0; }
-table.stamp td { height: 96pt; border: 1px solid var(--color-border); }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
 p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: 4pt; }
-figure { margin: 12pt 0 14pt; text-align: center; page-break-inside: avoid; }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
 figure img { max-width: 100%; height: auto; }
-figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: 4pt; text-align: center; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
 table {
   width: 100%; border-collapse: collapse;
   font-family: var(--ff-body); font-size: var(--fs-small);
