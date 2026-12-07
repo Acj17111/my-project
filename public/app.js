@@ -1633,7 +1633,7 @@
   function v2RoleCards(compact) {
     return `<div class="v2-role-grid${compact ? ' compact' : ''}">${ROLE_ENTRIES.map((r) => `
       <div class="v2-role-card" data-rk="${esc(r.key)}">
-        <div class="v2-role-ic">${r.icon}</div>
+        <div class="v2-role-ic">${esc(r.icon)}</div>
         <h4>${esc(r.label)} <span class="badge ${r.registerAllowed ? 'blue' : 'gray'}">${r.registerAllowed ? '可申请注册' : '平台内置'}</span></h4>
         <p class="muted">${esc(r.desc)}</p>
         <div class="ops"><a class="btn sm" href="${esc(r.route)}">登录入口</a>

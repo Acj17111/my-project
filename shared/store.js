@@ -110,7 +110,12 @@ export class JsonStore {
   }
 
   reset() {
-    this.data = this.seedFactory();
+    // 必须补 v2 集合：默认 seedFactory 是 createSeed（v1 种子，无 groups 等 24 个 v2 键），
+    // 只调 seedFactory 会产出「残缺库」——npm run reset:demo 后 30 个项目组全部消失，
+    // 且脚本只打印 v1 的 users/projects/materials，看不出丢了东西。
+    // CloudStore.reset() 一直有这一步，本地模式漏了，两套存储行为不一致。
+    // ensureV2Collections 幂等只增不覆盖，对已含 v2 键的种子无副作用。
+    this.data = ensureV2Collections(this.seedFactory());
     this.flush();
     return this.data;
   }

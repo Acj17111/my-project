@@ -178,17 +178,26 @@ test('todayLocalDate · 返回本地今天的 YYYY-MM-DD', () => {
   assert.match(f(), /^\d{4}-\d{2}-\d{2}$/);
 });
 
-test('todayLocalDate · 与 UTC 切片不同（东八区凌晨会差一天）', () => {
+test('todayLocalDate · 与 UTC 切片是两套算法（不能简单复用 toISOString）', () => {
   const f = fn('todayLocalDate');
   const utc = new Date().toISOString().slice(0, 10);
   const local = f();
-  // 只有在 UTC 与本地日期恰好同一日时才相等；若不等，说明这个函数确实在按本地算，
-  // 而不是偷懒复用 toISOString。两种情形都合法，这里只断言它跟 UTC 切片是两套算法。
-  const offset = new Date().getTimezoneOffset();
-  if (offset < 0 && (new Date().getUTCHours() + offset / 60) < 0) {
-    assert.notEqual(local, utc, '负时区偏移且已跨日时，两者必须不同');
+
+  // 【不要靠小时数推算「此刻应不应该不同」】原先的条件是
+  //   offset < 0 && (getUTCHours() + offset/60) < 0
+  // 在「UTC 刚过 00:00、本地已 08:00」这种时刻两者恰好同一天，
+  // 条件却仍成立，于是断言「必须不同」直接失败——是判据错了，不是函数错了。
+  //
+  // 正确做法：直接问「这两个日期一样吗」，只在确实不同时才反过来验函数取的是本地。
+  if (local !== utc) {
+    // 不同 → 函数必须等于本地日期，而不是 UTC 切片
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const realLocal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    assert.equal(local, realLocal, '跨日本地日期应取本地值而非 UTC 值');
   }
-  // 恒成立：本地日期必须能被 Date.parse 解成有效日期
+  // 恒成立：返回的必须是合法日期，且格式正确
+  assert.match(local, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(Number.isFinite(Date.parse(local + 'T00:00:00Z')), true);
 });
 
