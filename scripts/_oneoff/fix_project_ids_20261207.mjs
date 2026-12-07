@@ -21,7 +21,9 @@ import { fileURLToPath } from 'node:url';
 
 const TEST_SET = new Set(['PG-031', 'PG-032', 'PG-033', 'PG-034', 'PG-035', 'PG-036', 'PG-037']);
 const APPLY = process.argv.includes('--apply');
-const dataDir = fileURLToPath(new URL('../data/', import.meta.url));
+// 【2026-12-07 归档修正】本脚本原在 scripts/ 下，路径是 '../data/'。
+// 移入 scripts/_oneoff/ 后需多退一级，否则会找 scripts/data/ 而报「找不到」。
+const dataDir = fileURLToPath(new URL('../../data/', import.meta.url));
 const storePath = path.join(dataDir, 'store.json');
 
 if (!fs.existsSync(storePath)) {
