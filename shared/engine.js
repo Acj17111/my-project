@@ -743,7 +743,15 @@ export class OpsEngine {  /**
     // ensureV2Collections 幂等只增不覆盖；保持 this.d === store.data（flush 依赖同一引用）
     this.d = ensureV2Collections(this.store.data) || this.store.data;
     if (this.d !== this.store.data) this.store.data = this.d;
-    // M2 窗口准入开关：默认关（windowAcl:false），flag 关时 authorizeV2 第 8 步零影响。
+    // M2 窗口准入开关：代码默认关（windowAcl:false）。
+    //
+    // 【2026-12-07 决定】默认值保持 false，启用只通过「云端存量值」这一个入口做。
+    // 理由：试过把默认改成 true，立即有 6 个测试变红 —— 它们锁定的正是
+    // 「监理/设计可读材料清单」这类**启用后被收紧的行为**。默认值一变，
+    // 所有新建库（含每个测试的临时库）都会立刻收紧，等于让测试为开关让步。
+    // 改法应是「按环境显式启用」，而不是把开关焊死在代码默认值里：
+    //   启用/回滚 → scripts/enable_window_acl_20261207.mjs --apply / --disable
+    //
     // 只增不覆盖：已存在的 true/false 均保留，不因 rebuild 反复重置。
     if (!this.d.policyFlags || typeof this.d.policyFlags !== 'object') this.d.policyFlags = {};
     if (typeof this.d.policyFlags.windowAcl !== 'boolean') this.d.policyFlags.windowAcl = false;
