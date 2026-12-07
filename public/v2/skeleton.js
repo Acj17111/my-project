@@ -3169,7 +3169,103 @@ let s09Bound = false;
 let S09 = { meta: null,
   mode: 'loading', role: '', groups: [], code: '', types: [], archives: [],
   preview: null, scanned: null, confirmOpen: false, busy: false, sealed: null,
+  trash: { items: [], total: 0, loadedFor: '', busy: false },
 };
+
+// ---------- 屏 9 · 档案回收站（软删除配套） ----------
+// 后端：GET /api/archives/trash?projectId=  、POST /api/archives/{id}/restore
+// 两者都是 ADMIN_ONLY，与本屏其余动作同权，所以不加额外的角色判断。
+//
+// 不需要 projectId 场景：本屏已有组选择器（S09.code），回收站跟随同一个组。
+async function loadS09Trash(el) {
+  const code = S09.code;
+  if (!code) return;
+  S09.trash.busy = true;
+  renderS09Trash(el);
+  try {
+    const d = await api('/api/archives/trash?projectId=' + encodeURIComponent(code));
+    S09.trash.items = Array.isArray(d && d.items) ? d.items : [];
+    S09.trash.total = Number((d && d.total) || S09.trash.items.length);
+    S09.trash.loadedFor = code;
+  } catch (e) {
+    // 失败不清空旧列表：避免网络抖动时用户以为「回收站空了」
+    S09.trash.items = [];
+    S09.trash.total = 0;
+    showErr($('#s09-err', el), '回收站加载失败：' + errText(e));
+  } finally {
+    S09.trash.busy = false;
+    renderS09Trash(el);
+  }
+}
+
+function renderS09Trash(el) {
+  const totalEl = $('[data-ov="s09-trash-total"]', el);
+  if (totalEl) totalEl.textContent = S09.trash.loadedFor === S09.code
+    ? String(S09.trash.total) + ' 条' : '—';
+  const grpEl = $('[data-ov="s09-trash-group"]', el);
+  if (grpEl) grpEl.textContent = S09.code || '—';
+
+  const rows = $('[data-ov-rows="s09-trash"]', el);
+  if (!rows) return;
+  rows.innerHTML = '';
+
+  if (!S09.code) {
+    const r = document.createElement('div');
+    r.className = 'sk-row';
+    r.innerHTML = '<span class="rk">请先选择项目组</span><span class="rv">—</span>';
+    rows.appendChild(r);
+    return;
+  }
+  if (S09.trash.busy) {
+    const r = document.createElement('div');
+    r.className = 'sk-row';
+    r.innerHTML = '<span class="rk">加载中…</span><span class="rv">—</span>';
+    rows.appendChild(r);
+    return;
+  }
+  if (!S09.trash.items.length) {
+    const r = document.createElement('div');
+    r.className = 'sk-row';
+    r.innerHTML = '<span class="rk">回收站为空</span><span class="rv">没有已删档案</span>';
+    rows.appendChild(r);
+    return;
+  }
+  S09.trash.items.forEach(function (it) {
+    const row = document.createElement('div');
+    row.className = 'sk-row';
+    const left = document.createElement('span');
+    left.className = 'rk';
+    // 只拼文本节点，不把 title 塞进 innerHTML（档案标题是用户输入，避免 XSS）
+    left.textContent = (it.type || '?') + ' · ' + (it.title || it.id || '');
+    const right = document.createElement('span');
+    right.className = 'rv';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn xs ghost';
+    btn.textContent = '恢复';
+    btn.addEventListener('click', function () { restoreS09Trash(el, it.id, btn); });
+    right.appendChild(btn);
+    row.appendChild(left);
+    row.appendChild(right);
+    rows.appendChild(row);
+  });
+}
+
+async function restoreS09Trash(el, id, btn) {
+  if (!id) return;
+  // 恢复是写操作，防连点：按钮先禁用，无论成败最后都靠重新渲染复位
+  if (btn) { btn.disabled = true; btn.textContent = '恢复中…'; }
+  try {
+    await api('/api/archives/' + encodeURIComponent(id) + '/restore', { method: 'POST', body: {} });
+    toast('已恢复：' + id);
+    await loadS09Trash(el);
+    // 档案列表也要刷新 —— 恢复后它应重新出现在「9 类归档包/清理预览」里
+    if (typeof loadS09Group === 'function') loadS09Group(el);
+  } catch (e) {
+    showErr($('#s09-err', el), '恢复失败：' + errText(e));
+    if (btn) { btn.disabled = false; btn.textContent = '恢复'; }
+  }
+}
 
 function enterArchives(el) {
   if (!el) return;
@@ -3188,8 +3284,11 @@ function enterArchives(el) {
         S09.confirmOpen = false;
         closeS09Confirm(el);
         loadS09Group(el);
+        loadS09Trash(el);   // 回收站跟随同一个组切换
       });
     }
+    const trashReload = $('#s09-trash-reload', el);
+    if (trashReload) trashReload.addEventListener('click', function () { loadS09Trash(el); });
     // 强二次确认：输入必须**逐字符等于组号**才解锁执行按钮。
     // 刻意不做「输入包含 / 忽略大小写」—— 组号是 PG-xxx，大小写固定。
     const cf = $('#s09-confirm', el);
@@ -3257,6 +3356,8 @@ async function loadS09(el) {
     renderS09(el);
     showErr(errBox, '');
     await loadS09Group(el);
+    // 回收站与档案列表并行拉：两者互不依赖，串行会让首屏多等一个来回
+    loadS09Trash(el);
   } catch (e) {
     if (seq !== s09Seq) return;
     if (e && e.status === 401) return;

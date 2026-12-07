@@ -644,7 +644,7 @@
      【12 类归档包是错的】ARCHIVE_TYPES 实际 9 类，本屏按接口下发的 9 类渲染，不凑数。
      【强二次确认】必须手动输入组号（如 PG-001）才能点执行；执行前先 preview 展示将清空的内容。
      ============================================================ -->
-<section class="unit" id="s09" data-screen="09" data-api="GET /api/archives/types、GET /api/archives?projectId=、POST /api/admin/archive/scan、POST /api/archive/seal/preview、POST /api/archive/seal" hidden>
+<section class="unit" id="s09" data-screen="09" data-api="GET /api/archives/types、GET /api/archives?projectId=、GET /api/archives/trash、POST /api/archives/{id}/restore、POST /api/admin/archive/scan、POST /api/archive/seal/preview、POST /api/archive/seal" hidden>
   <div class="unit-head"><span class="unit-no">09</span><span class="unit-title">归档查核与一键清理</span><span class="unit-role">平台系统管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
@@ -688,6 +688,20 @@
             <div class="card-head"><span class="h4">9 类归档包</span><span class="rv" data-ov="s09-type-head">—</span></div>
             <div class="sk-rows" data-ov-rows="s09-types"></div>
             <div class="note"><span class="grow">类型清单由 GET /api/archives/types 下发（ARCHIVE_TYPES 共 9 类）。缺哪类右侧直接标「缺」，不虚构类型凑数。</span></div>
+          </div>
+
+          <!-- 回收站：软删除的档案（2026-12-07 起 DELETE 只打标记，不物理抹除） -->
+          <div class="card" id="s09-trash-card">
+            <div class="card-head">
+              <span class="h4">档案回收站</span>
+              <span class="rv"><button type="button" class="btn xs ghost" id="s09-trash-reload">刷新</button></span>
+            </div>
+            <div class="sk-kpi c2">
+              <div class="cell"><span class="k">已删档案</span><span class="v" data-ov="s09-trash-total">—</span></div>
+              <div class="cell"><span class="k">当前组</span><span class="v" data-ov="s09-trash-group">—</span></div>
+            </div>
+            <div class="sk-rows" data-ov-rows="s09-trash"></div>
+            <div class="note"><span class="grow">删除只是打标记（deletedAt），记录仍在库中。恢复后立即回到档案列表；不占「同类同版本」唯一性，删掉后可重新建同名档案。</span></div>
           </div>
 
           <div class="card">
