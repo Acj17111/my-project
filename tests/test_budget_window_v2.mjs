@@ -261,7 +261,7 @@ test('budget_window / windowsOfUser：9 角色窗口数锁定（真实 seed）�
     OWNER: 3,           // 1 组 × 3 窗口
     DESIGN: 3,          // 3 组 × eng_budget
     SUPERVISOR: 0,      // 8×5 矩阵里三个预算窗口全是 null
-    SUPPLIER: 7,        // 7 组 × mat_budget
+    SUPPLIER: 14,       // 7 组 × 2 窗口（2026-12-07：labor_budget 由 null 改 w）
     CONTRACTOR: 7,      // 7 组 × labor_budget
     AI_BUDGET: 18,      // 6 组 × 3 窗口
     AI_DOC: 18,         // 6 组 × 3 窗口
@@ -277,7 +277,8 @@ test('budget_window / windowsOfUser：9 角色窗口数锁定（真实 seed）�
   const owner = windowsOfUser(d, accountOf(d, 'OWNER'));
   assert.deepEqual([...new Set(owner.map((x) => x.windowType))].sort(), ['eng_budget', 'labor_budget', 'mat_budget']);
   const supplier = windowsOfUser(d, accountOf(d, 'SUPPLIER'));
-  assert.deepEqual([...new Set(supplier.map((x) => x.windowType))], ['mat_budget']);
+  // 2026-12-07：SUPPLIER.labor_budget 由 null 改 w（结算写授权），故多一个劳务窗口
+  assert.deepEqual([...new Set(supplier.map((x) => x.windowType))].sort(), ['labor_budget', 'mat_budget']);
 
   // 未创建的槽位 window=null / exists=false；只读函数不得落数据
   assert.equal(owner.every((x) => x.window === null && x.exists === false), true);

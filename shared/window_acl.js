@@ -55,11 +55,19 @@ export const MATRIX_COLS = [...WINDOWS.map((w) => w.key), ...RESOURCES.map((r) =
 // ---------------------------------------------------------------------------
 // 四、WINDOW_MATRIX（8 角色 × 5 列，直接落库）—— Spec A §三.2 权威数据
 //    'w'=写（⊇ 读） 'r'=只读 null=不可见
-//    合计 40 格：'w'=19、'r'=12、null=9。
-//    【2026-12-07】原为 r=10 / null=11（与 Spec A 表一致，与屏 46 设计稿一致）。
-//    因 PROJECT_ADMIN 的 mat_budget / labor_budget 由 null 改 'r'，变成 r=12 / null=9。
-//    本次修正以 Spec_B §六 的档案读权限裁决为准（PMA 读 8 类全开），
-//    屏 46 那两格画「—」属设计稿与 Spec_B 不一致，待设计稿侧同步。
+//    合计 40 格：'w'=20、'r'=12、null=8。
+//    【2026-12-07】原为 w=19 / r=10 / null=11（与 Spec A 表、屏 46 设计稿一致）。
+//    两次修正，均以「档案层裁决优先于窗口层汇总」为原则：
+//      ① PROJECT_ADMIN 的 mat_budget / labor_budget：null → 'r'
+//         依据 Spec_B §六（PMA 对除 acceptance 外 8 类档案均可读）
+//      ② SUPPLIER 的 labor_budget：null → 'w'
+//         依据 ARCHIVE_WRITE_ROLES.settlement 含 SUPPLIER（auth.js:276），
+//         只给 'r' 会让该写授权变死授权（canWindow 拦），故必须 'w'
+//    现 w=20 / r=12 / null=8。
+//    ⚠️ 与屏 46 设计稿共 3 格不一致（PMA 材料/劳务、供应商劳务）：
+//       屏 46 画「—」，代码是「r / r / w」。属设计稿滞后，待设计稿侧同步。
+//       代码以两份 Spec 的书面裁决为准 —— 设计稿的 8×5 是汇总视图，
+//       汇总时漏掉了「档案层已授予的权限」。
 //    注意：工程预算窗口是【一列】eng_budget，不是「工程+预算」两列（Spec A 裁决）。
 // ---------------------------------------------------------------------------
 export const WINDOW_MATRIX = {
@@ -69,12 +77,22 @@ export const WINDOW_MATRIX = {
   // PROJECT_ADMIN 对除 acceptance 外的 8 类档案均可读（含 material_contract /
   // labor_agreement / settlement）。若窗口层为 null，启用 windowAcl 后
   // canWindow ∧ canArchive 会把 PMA 对这三类档案的读权限收紧成不可见——
-  // 与 Spec_B 的书面裁决矛盾。两格改 'r' 后冲突清零（仅剩 SUPPLIER×settlement，
-  // 那条应反向收紧 ARCHIVE_MATRIX，不属本处）。
+  // 与 Spec_B 的书面裁决矛盾。两格改 'r' 后，该类冲突清零。
+  // （当时还剩 SUPPLIER×settlement 一条，已由下方 SUPPLIER 行的修正一并解决。）
   PROJECT_ADMIN: { eng_budget: 'w', mat_budget: 'r', labor_budget: 'r', drawings: 'r', build_log: 'w' },
   DESIGN:        { eng_budget: 'w', mat_budget: null, labor_budget: null, drawings: 'w', build_log: 'r' },
   SUPERVISOR:    { eng_budget: null, mat_budget: null, labor_budget: null, drawings: 'r', build_log: 'w' },
-  SUPPLIER:      { eng_budget: null, mat_budget: 'w', labor_budget: null, drawings: 'r', build_log: 'r' },
+  // 【2026-12-07 修正】labor_budget 由 null 改 'w'（不是 'r'）。
+  // 依据链：
+  //   ① ARCHIVE_WRITE_ROLES.settlement 含 SUPPLIER（auth.js:276）—— 显式授予写权限
+  //   ② ARCHIVE_MATRIX.settlement.SUPPLIER = 'r'（auth.js:243）—— 可读
+  //   ③ settlement 按 Spec_A:117 归 labor_budget
+  // 若窗口只给 'r'，canWindow(role,col,'w') 为 false，①的写授权会变成死授权
+  // （canWriteArchive 过、canWindow 拦），供应商实际写不进结算。
+  // 给 'w' 后该写授权才生效；且不失控 —— 同窗口的 labor_agreement 在
+  // ARCHIVE_MATRIX 里对 SUPPLIER 是 null，档案层会挡住。
+  // 与 CONTRACTOR 一致：两者都是 settlement 的写者，都在劳务窗口持 'w'。
+  SUPPLIER:      { eng_budget: null, mat_budget: 'w', labor_budget: 'w', drawings: 'r', build_log: 'r' },
   CONTRACTOR:    { eng_budget: null, mat_budget: null, labor_budget: 'w', drawings: 'r', build_log: 'w' },
   AI_BUDGET:     { eng_budget: 'w', mat_budget: 'w', labor_budget: 'w', drawings: 'r', build_log: 'r' },
   AI_DOC:        { eng_budget: 'w', mat_budget: 'w', labor_budget: 'w', drawings: 'w', build_log: 'w' },

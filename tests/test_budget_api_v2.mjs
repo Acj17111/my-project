@@ -179,7 +179,7 @@ test('budget API / windows：不带 projectId 时按角色返回不同条数', (
     OWNER: 3,            // 1 组 × 3 窗口
     DESIGN: 3,           // 3 组 × eng_budget
     SUPERVISOR: 0,       // 三个预算窗口在 8×5 矩阵里全 null
-    SUPPLIER: 7,         // 7 组 × mat_budget
+    SUPPLIER: 14,        // 7 组 × 2 窗口（2026-12-07：labor_budget 由 null 改 w）
     CONTRACTOR: 7,       // 7 组 × labor_budget
     PROJECT_ADMIN: 3,    // 1 组 × 3 窗口（2026-12-07：mat/labor 由 null 改 r）
     AI_BUDGET: 18,       // 6 组 × 3 窗口
