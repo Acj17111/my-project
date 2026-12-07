@@ -1007,7 +1007,7 @@
     C2: 'C2 未满足：未形成项目开工报告（WF_12），不得启动工程 / DRAFT→ACTIVE',
     C3: 'C3 未满足：收件人必须是本项目组指定成员且唯一 toUserId',
     C4: 'C4 未满足：报价确定 / 合同协议签署（WF_08）未完成',
-    C5: 'C5 未满足：3 类档案须写入对应 RK 且符合可见性',
+    C5: 'C5 未满足：档案须写入对应 RK 且符合可见性（S-07 的 3 类由各角色分工回传，非单人回全）',
     C6: 'C6 未满足：依赖 S-02 已确认施工图与 WF_10 施工计划表',
     C7: 'C7 未满足：跨角色产出物必须走定向通道，不得广播',
     C8: 'C8 未满足：竣工验收单相关动作仅 ADMIN 域',
@@ -2509,7 +2509,8 @@
         if (!cid) { toast('合同 / 结算编号必填', true); break; }
         const r = await v2Post('/api/flow/contracts/' + encodeURIComponent(cid) + '/return', { fileIds: v2SplitIds(val('fileIds')), note: '回传材料合同 / 劳务协议 / 工程结算' });
         if (!r.ok) { toast(r.error, true); break; }
-        toast('回传完成 → 3 类档案入库（WF_09）'); render(); break;
+        // 不写「3 类」：一次回传只落本角色的档案（供应商→材料合同+结算，施工→劳务协议+结算）
+        toast('回传完成 → 档案已入库（WF_09）'); render(); break;
       }
       case 'v2-flow-plan': {
         const body = { projectId: val('projectId') || v2EnsureProject(), kind: val('kind'), title: val('title'), content: val('content') };
