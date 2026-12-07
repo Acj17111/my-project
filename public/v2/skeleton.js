@@ -1,11 +1,20 @@
 /**
- * 48 屏 UI 套件 · v2 路由骨架 + 垂直切片（屏 01 登录 / 屏 16 业主工作台）
+ * 48 屏 UI 套件 · v2 前端（路由 + 屏级取数）
  * ------------------------------------------------------------
- * 路由：hash #/s01 ~ #/s48，只渲染当前屏。
- * 数据：只有屏 01（POST /api/auth/login）和屏 16（GET /api/overview）接真实接口，
- *       其余 46 屏保持骨架，业务按钮点击只弹「待接入」提示。
+ * 路由：hash #/s01 ~ #/s48，只渲染当前屏（见 go() / enter()）。
+ *
+ * 数据：**47 屏已接真实接口**（屏 01~47，enter() 每屏一个分支，共 47 个）；
+ *       分支映射到 44 个 enterXxx 函数 —— 屏 33/37 共用 enterNegotiation、
+ *       屏 35/38 共用 enterCtrSign、屏 36/39 共用 enterCtrRead（同构屏复用）。
+ *       屏 48 是三色灯纯展示组件，无需取数。
+ *       每屏调哪些接口，以 index.html 该屏的 data-api 属性为准，
+ *       由 `npm run check:v2api` 校验其与后端路由一致。
+ *
  * 凭据：登录成功把 token 写 localStorage['ops_token']（见 api.js），刷新后仍有效。
  * 不做：不猜权限、不自己算金额（金额是否可见一律以 moneyVisible 为准）。
+ *
+ * ⚠️ 本注释曾长期停留在早期状态（「只有 01/16 接数据，其余 46 屏骨架」），
+ *    与实际实现不符，已按现状更正。改动屏级取数时请同步更新此段。
  */
 import {
   api, login, me, overview, getToken, setToken, clearToken,
