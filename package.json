@@ -10,7 +10,10 @@
   "scripts": {
     "start": "node server/index.js",
     "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\" \"tests/test_*.mjs\"",
-    "reset:demo": "node scripts/reset-demo.js"
+    "reset:demo": "node scripts/reset-demo.js",
+    "verify": "node scripts/verify_all_20261207.mjs",
+    "verify:quick": "node scripts/verify_all_20261207.mjs --skip-tests",
+    "verify:defs": "node scripts/check_same_defs_20261207.mjs"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4-dev.ca27990.202610161713"

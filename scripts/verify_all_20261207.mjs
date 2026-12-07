@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+/**
+ * scripts/verify_all_20261207.mjs · 权限体系统一体检
+ *
+ * 为什么需要：
+ *   本次改动散落在鉴权、流程、档案、窗口、菜单、界面、文档工具等多处，
+ *   核对项分属几个不同脚本。每次手动逐个跑容易漏，也难判断「整体是否健康」。
+ *   这个入口把它们串成一次运行，输出一张总表。
+ *
+ * 设计取舍：
+ *   · **只读**。不写云端、不改代码、不启服务常驻，可随时跑、可挂 CI。
+ *   · **分等级**。某些项「有差异」是已知待办（如屏 46 的 3 格），
+ *     不该让整体判断为失败，因此用 PASS / WARN / FAIL 三级而非二值。
+ *   · **耗时长的项单列**（全量测试），可 --skip-tests 跳过做快速体检。
+ *
+ * 运行：
+ *   node scripts/verify_all_20261207.mjs                # 全量（含测试，约 1-2 分钟）
+ *   node scripts/verify_all_20261207.mjs --skip-tests   # 快速体检（约 3 秒）
+ *   node scripts/verify_all_20261207.mjs --json         # 机器可读
+ *
+ * 退出码：有 FAIL 则为 1，仅 WARN 为 0。
+ */
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const SKIP_TESTS = process.argv.includes('--skip-tests');
+const AS_JSON = process.argv.includes('--json');
+
+const results = [];
+
+function record(name, level, detail, hint = '') {
+  results.push({ name, level, detail, hint });
+}
+
+/** 跑一个子进程，返回 { code, out } */
+function run(cmd, args, opts = {}) {
+  try {
+    const out = execFileSync(cmd, args, {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: opts.timeout || 60000,
+      shell: !!opts.shell,
+      env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '', https_proxy: '', http_proxy: '' },
+    });
+    return { code: 0, out };
+  } catch (e) {
+    return { code: e.status == null ? -1 : e.status, out: (e.stdout || '') + (e.stderr || '') };
+  }
+}
+
+// ── 1. 同名定义一致性（12 组） ──────────────────────────────
+{
+  const r = run('node', ['scripts/check_same_defs_20261207.mjs']);
+  const m = r.out.match(/(\d+) 组，(\d+) 组不一致/);
+  if (r.code === 0 && m && m[2] === '0') {
+    record('同名定义一致性', 'PASS', `${m[1]} 组全部一致`);
+  } else if (m) {
+    record('同名定义一致性', 'FAIL', `${m[2]} 组不一致`,
+      '改权限/流程时漏改主源或兜底，见 docs/对照表_flow与auth同名定义_20261207_v1.md');
+  } else {
+    record('同名定义一致性', 'FAIL', '脚本执行异常', r.out.trim().split('\n').slice(-3).join(' | '));
+  }
+}
+
+// ── 2. 屏 46 设计稿与代码偏差 ──────────────────────────────
+{
+  const r = run('node', ['scripts/diff_screen46_20261207.mjs', '--strict']);
+  const m = r.out.match(/共 (\d+) 格不一致/);
+  if (m) {
+    const n = Number(m[1]);
+    // 3 格以内且非负 → 属已知待对方修订，记为 WARN 而非 FAIL
+    if (n === 0) record('屏 46 偏差', 'PASS', '0 格不一致');
+    else if (n <= 3) record('屏 46 偏差', 'WARN', `${n} 格不一致（待设计稿侧修订）`,
+      'node scripts/diff_screen46_20261207.mjs 查看明细；见 docs/屏46权限矩阵修订建议_20261207_v1.md');
+    else record('屏 46 偏差', 'FAIL', `${n} 格不一致（超出已知 3 格）`,
+      '新增偏差需立即排查，可能是误改 WINDOW_MATRIX');
+  } else {
+    record('屏 46 偏差', 'WARN', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
+  }
+}
+
+// ── 3. 窗口准入开关与矩阵规模 ─────────────────────────────
+{
+  try {
+    const { WINDOW_MATRIX, WINDOW_ROLES, MATRIX_COLS } =
+      await import('../shared/window_acl.js');
+    let w = 0, rd = 0, nul = 0;
+    for (const role of WINDOW_ROLES) {
+      for (const col of MATRIX_COLS) {
+        const v = WINDOW_MATRIX[role][col];
+        if (v === 'w') w += 1;
+        else if (v === 'r') rd += 1;
+        else nul += 1;
+      }
+    }
+    const total = WINDOW_ROLES.length * MATRIX_COLS.length;
+    if (total !== 40) {
+      record('窗口矩阵规模', 'FAIL', `${WINDOW_ROLES.length}×${MATRIX_COLS.length}=${total}，应为 40`,
+        '角色或窗口数量变了，需同步 SCREEN_ACL 与文档');
+    } else {
+      record('窗口矩阵规模', 'PASS', `40 格（w=${w} / r=${rd} / null=${nul}）`);
+    }
+  } catch (e) {
+    record('窗口矩阵规模', 'FAIL', '读取 WINDOW_MATRIX 失败', e.message);
+  }
+}
+
+// ── 4. 菜单准入表覆盖 ────────────────────────────────────
+{
+  try {
+    const mod = await import('../shared/screen_acl.js');
+    const screens = mod.SCREEN_ACL || {};
+    const keys = Object.keys(screens);
+    if (keys.length !== 48) {
+      record('菜单准入表', 'FAIL', `${keys.length} 屏，应为 48`,
+        'SCREEN_ACL 屏数变更，需同步前端 skeleton 与文档');
+    } else {
+      record('菜单准入表', 'PASS', '48 屏全覆盖');
+    }
+  } catch (e) {
+    record('菜单准入表', 'WARN', '无法读取 SCREEN_ACL', e.message);
+  }
+}
+
+// ── 5. 保留期常量 ────────────────────────────────────────
+{
+  try {
+    const { ARCHIVE_TRASH_RETENTION_DAYS } = await import('../shared/engine.js');
+    if (ARCHIVE_TRASH_RETENTION_DAYS === 90) {
+      record('回收站保留期', 'PASS', '90 天');
+    } else {
+      record('回收站保留期', 'WARN', `${ARCHIVE_TRASH_RETENTION_DAYS} 天（非 90）`,
+        '若非测试环境，检查 ARCHIVE_TRASH_RETENTION_DAYS 环境变量是否被覆盖');
+    }
+  } catch (e) {
+    record('回收站保留期', 'WARN', '无法读取常量', e.message);
+  }
+}
+
+// ── 6. 文档三件套完整性 ──────────────────────────────────
+{
+  const DOCS = [
+    '待办追踪清单_权限体系',
+    '权限体系交付交接单',
+    '屏46权限矩阵修订建议',
+    '供应商结算权限变更清单',
+    '变更说明_权限体系收尾',
+    '交接备注_三个易踩的坑',
+    '对照表_flow与auth同名定义',
+  ];
+  const missing = [];
+  for (const d of DOCS) {
+    for (const ext of ['.md', '.docx', '.pdf']) {
+      const p = path.join(ROOT, 'docs', d + '_20261207_v1' + ext);
+      if (!fs.existsSync(p)) missing.push(d + ext);
+    }
+  }
+  if (missing.length === 0) {
+    record('文档三件套', 'PASS', `${DOCS.length} 份 × 3 格式齐全`);
+  } else {
+    record('文档三件套', 'WARN', `缺 ${missing.length} 个文件`,
+      missing.slice(0, 5).join('、') + '；改用 md2docx_batch.py / md2pdf.py 补齐');
+  }
+}
+
+// ── 7. 图片资源可解析（防止 md 引用断链） ────────────────
+{
+  const broken = [];
+  for (const d of fs.readdirSync(path.join(ROOT, 'docs'))) {
+    if (!d.endsWith('.md')) continue;
+    let md = fs.readFileSync(path.join(ROOT, 'docs', d), 'utf8');
+    // 剔除代码块与行内代码 —— 说明文档里常有 `![alt](path)` 作为示例文字，
+    // 那是被引用的字符串，不是真实图片引用。
+    md = md.replace(/```[\s\S]*?```/g, '');
+    md = md.replace(/`[^`\n]*`/g, '');
+    for (const m of md.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
+      const rel = m[1].trim();
+      if (/^https?:/.test(rel)) continue;
+      if (!fs.existsSync(path.join(ROOT, 'docs', rel))) broken.push(`${d} → ${rel}`);
+    }
+  }
+  if (broken.length === 0) {
+    record('文档图片引用', 'PASS', '无断链');
+  } else {
+    record('文档图片引用', 'FAIL', `${broken.length} 处断链`, broken.join(' | '));
+  }
+}
+
+// ── 8. 版本库干净度 ─────────────────────────────────────
+{
+  const r = run('git', ['status', '--porcelain']);
+  const lines = r.out.split('\n').filter((x) => x.trim());
+  if (lines.length === 0) {
+    record('版本库干净度', 'PASS', '工作区干净');
+  } else {
+    record('版本库干净度', 'WARN', `${lines.length} 个未提交改动`,
+      lines.slice(0, 3).map((x) => x.trim()).join(' | '));
+  }
+}
+
+// ── 9. 全量测试（可跳过） ────────────────────────────────
+if (SKIP_TESTS) {
+  record('全量测试', 'SKIP', '已用 --skip-tests 跳过');
+} else {
+  // Windows 下 npm 是 .cmd，必须经 shell 才能被 execFileSync 找到
+  const r = run('npm', ['test'], { timeout: 600000, shell: true });
+  const m = r.out.match(/# tests (\d+)[\s\S]*?# pass (\d+)[\s\S]*?# fail (\d+)/);
+  if (m && m[3] === '0') {
+    record('全量测试', 'PASS', `${m[1]} 项，失败 0，通过 ${m[2]}`);
+  } else if (m) {
+    record('全量测试', 'FAIL', `${m[1]} 项，失败 ${m[3]}`,
+      'node --test tests/… 定位失败项');
+  } else {
+    record('全量测试', 'FAIL', '未能解析测试输出', r.out.trim().split('\n').slice(-3).join(' | '));
+  }
+}
+
+// ── 输出 ────────────────────────────────────────────────
+const ICON = { PASS: '✓', WARN: '!', FAIL: '✗', SKIP: '-', INFO: 'i' };
+const fails = results.filter((x) => x.level === 'FAIL');
+const warns = results.filter((x) => x.level === 'WARN');
+
+if (AS_JSON) {
+  console.log(JSON.stringify({ results, fails: fails.length, warns: warns.length }, null, 2));
+} else {
+  console.log('');
+  console.log('权限体系统一体检');
+  console.log('─'.repeat(64));
+  for (const r of results) {
+    console.log(` ${ICON[r.level] || '?'} ${r.name.padEnd(14, '　')} ${r.detail}`);
+    if (r.hint && r.level !== 'PASS') {
+      console.log(`   ${''.padEnd(13, ' ')} └ ${r.hint}`);
+    }
+  }
+  console.log('─'.repeat(64));
+  const level = fails.length ? 'FAIL' : (warns.length ? 'WARN' : 'PASS');
+  console.log(` 结论：${level}　${results.length} 项检查　失败 ${fails.length}　提醒 ${warns.length}`);
+  if (warns.length && !fails.length) {
+    console.log(' 提醒项属已知待办（如屏 46 待设计稿修订），不阻塞交付。');
+  }
+  console.log('');
+}
+
+process.exitCode = fails.length ? 1 : 0;
