@@ -76,12 +76,24 @@ const groupsToDel = (d.groups || []).filter(hitGroup);
 const desigToDel = (d.designatedMembers || []).filter((x) => hitGroup(x) || TEST_SET.has(String(x.groupCode)) || hitById(x, ['desig']));
 const membersToDel = (d.groupMembers || []).filter((x) => hitGroup(x) || TEST_SET.has(String(x.groupCode)) || hitById(x, ['grpmem']));
 
-// 账号：只摘 groupIds，不删账号本身
+// 账号：摘 groupIds 与 projectIds，不删账号本身
+//
+// 【2026-12-07 修正】原版只摘 groupIds，漏了 projectIds —— 2026-12-05 实际执行后
+// 5 个 pma 账号的 projectIds 仍挂着已删的 PG-031~037，靠 fix_cloud_project_ids 补修。
+// 两个字段都要清：groupIds 管「我的项目组」列表，projectIds 管端点白名单
+// （engine.js:1320 / :5342 / :5438），只清一个就留下悬空引用。
 const accChanges = [];
 for (const a of (d.groupAccounts || [])) {
-  const keep = (a.groupIds || []).filter((c) => !TEST_SET.has(String(c)));
-  if (keep.length !== (a.groupIds || []).length) {
-    accChanges.push({ id: a.id, username: a.username, role: a.role, before: (a.groupIds || []).slice(), after: keep });
+  const gBefore = (a.groupIds || []).slice();
+  const pBefore = (a.projectIds || []).slice();
+  const gAfter = gBefore.filter((c) => !TEST_SET.has(String(c)));
+  const pAfter = pBefore.filter((c) => !TEST_SET.has(String(c)));
+  if (gAfter.length !== gBefore.length || pAfter.length !== pBefore.length) {
+    accChanges.push({
+      id: a.id, username: a.username, role: a.role,
+      before: gBefore, after: gAfter,
+      pBefore, pAfter,
+    });
   }
 }
 
@@ -90,9 +102,15 @@ console.log(`  groups              ${groupsToDel.length}  ${groupsToDel.map((g) 
 console.log(`  designatedMembers   ${desigToDel.length}`);
 console.log(`  groupMembers        ${membersToDel.length}`);
 console.log('');
-console.log('【待摘 groupIds 的账号】');
+console.log('【待摘 groupIds / projectIds 的账号】');
 for (const c of accChanges) {
-  console.log(`  ${c.username.padEnd(10)} ${c.role.padEnd(14)} ${c.before.join(',')}  →  ${c.after.join(',') || '(空)'}`);
+  console.log(`  ${c.username.padEnd(10)} ${c.role.padEnd(14)}`);
+  if (c.after.length !== c.before.length) {
+    console.log(`    groupIds    ${c.before.join(',')}  →  ${c.after.join(',') || '(空)'}`);
+  }
+  if (c.pAfter.length !== c.pBefore.length) {
+    console.log(`    projectIds  ${c.pBefore.join(',')}  →  ${c.pAfter.join(',') || '(空)'}`);
+  }
 }
 console.log('');
 console.log('【保留不动】');
@@ -142,7 +160,7 @@ d.designatedMembers = (d.designatedMembers || []).filter((x) => !desigToDel.incl
 d.groupMembers = (d.groupMembers || []).filter((x) => !membersToDel.includes(x));
 for (const c of accChanges) {
   const a = (d.groupAccounts || []).find((x) => x.id === c.id);
-  if (a) a.groupIds = c.after;
+  if (a) { a.groupIds = c.after; a.projectIds = c.pAfter; }
 }
 
 // 审计只追加：记清「谁、何时、删了哪些、为什么」
@@ -218,6 +236,22 @@ allOk = allOk && remain.length === 0;
 const accLeft = (v.groupAccounts || []).filter((a) => (a.groupIds || []).some((c) => TEST_SET.has(String(c))));
 console.log(`  ${accLeft.length === 0 ? '✓' : '✗'} 账号 groupIds 残留    ${accLeft.length === 0 ? '无' : accLeft.map((a) => a.username).join(',')}`);
 allOk = allOk && accLeft.length === 0;
+
+const accLeftP = (v.groupAccounts || []).filter((a) => (a.projectIds || []).some((c) => TEST_SET.has(String(c))));
+console.log(`  ${accLeftP.length === 0 ? '✓' : '✗'} 账号 projectIds 残留  ${accLeftP.length === 0 ? '无' : accLeftP.map((a) => a.username).join(',')}`);
+allOk = allOk && accLeftP.length === 0;
+
+// 兜底体检：任何账号的 projectIds / groupIds 若指向不存在的组，一并报出来
+const liveCodes = new Set((v.groups || []).map((g) => String(g.code)));
+const dangling = [];
+for (const a of (v.groupAccounts || [])) {
+  const badP = (a.projectIds || []).filter((c) => !liveCodes.has(String(c)));
+  const badG = (a.groupIds || []).filter((c) => !liveCodes.has(String(c)));
+  if (badP.length || badG.length) dangling.push({ u: a.username, badP, badG });
+}
+console.log(`  ${dangling.length === 0 ? '✓' : '✗'} 悬空组引用（任意）    ${dangling.length === 0 ? '无' : dangling.map((x) => x.u).join(',')}`);
+for (const x of dangling) console.log(`      ${x.u}: projectIds${JSON.stringify(x.badP)} groupIds${JSON.stringify(x.badG)}`);
+allOk = allOk && dangling.length === 0;
 
 console.log('');
 console.log(allOk ? '✅ 清理完成，已回到 30 组基线（archives / budgetBooks 未被波及）' : '✗ 复核未通过，请检查上面的 ✗ 项');
