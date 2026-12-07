@@ -2919,7 +2919,18 @@ export class OpsEngine {  /**
       const arc = this.idx.archivesById.get(aone[1]);
       // D-09/D-10 两步判定：① 类型级（authorizeV2 内 54 格「无」格）→ 403；② 实例级（:1035 不存在 / :1038 非本组）→ 404
       if (!arc) return fail(404, 'NOT_FOUND', '记录不存在');
-      // 窗口准入（M2）：单条档案读/删按 arc.type 取窗口（2026-12-07 补）
+      // 窗口准入（M2）：单条档案按 arc.type 取窗口，windowAction 跟 method 走
+      //（GET → 'r'，DELETE → 'w'）。
+      //
+      // ⚠️ 当前 DELETE 分支的窗口检查**不可达**，但这不代表该参数可以省：
+      //    DELETE 在 authorizeV2 之后还有一道 ADMIN_ONLY 硬拦截（见下方 "仅管理员可删除档案"，
+      //    docs/phase1_architecture.md:754 EP-41 契约）。
+      //      · 非 ADMIN → 永远 ADMIN_ONLY，走不到窗口层
+      //      · ADMIN    → canWindow 内 ADMIN 短路 return true，窗口层也不拒
+      //    两侧都观测不到窗口层，故 windowAction: 'w' 现在是**预留**而非生效逻辑。
+      //    一旦 EP-41 的「仅 ADMIN」放开（如让 OWNER 删本组档案），这行会立即成为
+      //    真正的第二道闸门 —— 那时若它是写死的 'r'，DELETE 就会拿读权限去判写操作。
+      //    所以按 method 三元取值，不要简化为常量。
       const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: method === 'GET' ? 'r' : 'w', needDesignatedMember: method !== 'GET' && ctx.p.role !== 'ADMIN', adminExempt: true, single: true,
         window: WindowACL.windowForArchiveType(arc.type), windowAction: method === 'GET' ? 'r' : 'w' }); if (a) return a;
       if (method === 'GET') {
