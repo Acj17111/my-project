@@ -2572,6 +2572,13 @@ export class OpsEngine {  /**
       if (String(g.status || '') === 'CLOSED') {
         return fail(409, 'GROUP_TERMINAL', '项目组已归档（CLOSED），不能再停组');
       }
+      // 封存保护：封存包里是该组全部业务资料的最终快照，停组会改变组的可访问性口径，
+      // 等于在快照之外制造一个「封存时未记录」的状态。封存是不可逆动作，此后再改访问权限
+      // 会让「封存时刻的系统状态」无法复现 —— 所以封存组一律拒绝停组。
+      // 注意：这条必须放在 allowSealed:true 的闸门之后、幂等判定之前，否则会被 410 抢先。
+      if (g.sealedPackageId) {
+        return fail(409, 'GROUP_SEALED', '项目组已封存，不可停组');
+      }
       // 幂等：已停组再停 → 409（不重复写、不刷新 suspendedAt，否则「停了多久」会被反复重置）
       if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
         return fail(409, 'ALREADY_SUSPENDED', '项目组已处于停组状态');
@@ -2611,6 +2618,11 @@ export class OpsEngine {  /**
       if (ctx.p.role !== 'ADMIN') return fail(403, 'PERMISSION_DENIED', '仅平台管理员可恢复项目组');
 
       const g = this.idx.groupsByCode.get(groupCode);
+      // 封存保护（与 suspend 对称）：封存组不允许恢复。恢复会 delete groupStatus，
+      // 改变组的可访问性，同样破坏「封存时刻的系统状态可复现」这一前提。
+      if (g.sealedPackageId) {
+        return fail(409, 'GROUP_SEALED', '项目组已封存，不可恢复');
+      }
       if (!SuspendGuard.isGroupSuspended(this.d, groupCode)) {
         return fail(409, 'NOT_SUSPENDED', '项目组当前不在停组状态');
       }

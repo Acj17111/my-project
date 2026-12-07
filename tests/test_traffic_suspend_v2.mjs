@@ -406,6 +406,35 @@ test('suspend：终态组（CLOSED）→ 409 GROUP_TERMINAL（自停保护）', 
   assert.equal(isGroupSuspended(engine.d, 'PG-011'), false);
 });
 
+test('suspend：已封存组 → 409 GROUP_SEALED（封存后不可改访问口径）', () => {
+  const engine = makeEngine();
+  const token = mint(engine, 'usr-admin');
+  // 封存只写 sealedAt / sealedPackageId，**不改 status**（flow.js:459-460），
+  // 所以组仍是 COMPLETED —— 上面的 CLOSED 判断拦不住它，必须单独拦。
+  const g = groupOf(engine, 'PG-001');
+  g.sealedAt = NOW;
+  g.sealedPackageId = 'seal-test';
+  engine.d.sealedPackages = [{ id: 'seal-test', projectId: 'PG-001', sealedAt: NOW }];
+  engine.rebuildV2();
+
+  const r = POST(engine, '/api/v2/group/PG-001/suspend', token, { reason: '封存后还想停' });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.errCode, 'GROUP_SEALED');
+  // 关键：不能写任何冻结字段
+  assert.equal(isGroupSuspended(engine.d, 'PG-001'), false);
+  assert.equal(groupOf(engine, 'PG-001').groupStatus, undefined);
+});
+
+test('suspend：未封存组照常可停（封存保护不得误伤）', () => {
+  const engine = makeEngine();
+  const token = mint(engine, 'usr-admin');
+  assert.equal(groupOf(engine, 'PG-001').sealedPackageId, undefined);
+
+  const r = POST(engine, '/api/v2/group/PG-001/suspend', token, { reason: '常规停组' });
+  assert.equal(r.status, 200);
+  assert.equal(isGroupSuspended(engine.d, 'PG-001'), true);
+});
+
 /* =========================================================================
  * 四、POST /api/v2/group/{code}/resume
  * ========================================================================= */
@@ -438,6 +467,27 @@ test('resume：清除 groupStatus，isGroupSuspended 为 false，status 仍是�
   assert.ok(row, '应写一条 GROUP_RESUMED 审计');
   assert.equal(row.target, 'PG-008');
   assert.match(row.detail, /"byAdmin":true/);
+});
+
+test('resume：已封存组 → 409 GROUP_SEALED（与 suspend 对称）', () => {
+  const engine = makeEngine();
+  const token = mint(engine, 'usr-admin');
+  // 先正常停组，再给组打上封存标记：模拟「停组后又被封存」的历史数据
+  assert.equal(POST(engine, '/api/v2/group/PG-001/suspend', token, { reason: '先停' }).status, 200);
+  assert.equal(isGroupSuspended(engine.d, 'PG-001'), true);
+
+  const g = groupOf(engine, 'PG-001');
+  g.sealedAt = NOW;
+  g.sealedPackageId = 'seal-test';
+  engine.d.sealedPackages = [{ id: 'seal-test', projectId: 'PG-001', sealedAt: NOW }];
+  engine.rebuildV2();
+
+  const r = POST(engine, '/api/v2/group/PG-001/resume', token, {});
+  assert.equal(r.status, 409);
+  assert.equal(r.body.errCode, 'GROUP_SEALED');
+  // 关键：冻结态必须原样保留，不能被 delete
+  assert.equal(isGroupSuspended(engine.d, 'PG-001'), true, 'resume 被拒后不得删除 groupStatus');
+  assert.ok(groupOf(engine, 'PG-001').suspendedReason, '停组痕迹仍在');
 });
 
 test('resume：未停组就恢复 → 409 NOT_SUSPENDED', () => {
