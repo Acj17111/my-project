@@ -73,6 +73,12 @@ CSS = """
   --spacing-caption: 4pt;
   --spacing-stamp: 8pt;
   --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
   --margin-page: 2.5cm;
   --page-content-width: 16cm;
 }
@@ -142,7 +148,7 @@ p {
 p.plain { text-indent: 0; }
 table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
 table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
-p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: 4pt; }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
 figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
 figure img { max-width: 100%; height: auto; }
 figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
@@ -156,12 +162,12 @@ th {
   font-weight: var(--fw-bold); color: var(--color-white);
   background-color: var(--color-primary);
   border: 1px solid var(--color-border);
-  padding: 6pt 8pt; text-align: left;
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
 }
 td {
   font-size: var(--fs-small); color: var(--color-text);
   border: 1px solid var(--color-border);
-  padding: 6pt 8pt; vertical-align: top; line-height: 1.6;
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
 }
 ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
 ul li, ol li {
@@ -177,14 +183,14 @@ table.code td {
   font-family: var(--ff-mono); font-size: var(--fs-mono);
   background-color: var(--color-code-bg);
   border: 1px solid var(--color-border);
-  padding: 8pt 10pt; line-height: 1.7; text-indent: 0;
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
 }
 p.quote {
   font-family: var(--ff-body); font-size: var(--fs-small);
   color: var(--color-muted);
   border-left: 3px solid var(--color-border);
   background-color: var(--color-bg);
-  padding: 7pt 10pt; text-indent: 0; line-height: 1.7;
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
 }
 code {
   font-family: var(--ff-mono); font-size: var(--fs-mono);
