@@ -37,7 +37,7 @@ test('window_acl / WINDOWS+RESOURCES：3 窗口 + 2 资源，MATRIX_COLS 为二�
 test('window_acl / WINDOW_MATRIX：8×5=40 格，逐行 w/r/null 计数锁定', () => {
   const expected = {
     OWNER: [3, 2, 0],
-    PROJECT_ADMIN: [2, 1, 2],
+    PROJECT_ADMIN: [2, 3, 0],
     DESIGN: [2, 1, 2],
     SUPERVISOR: [1, 1, 3],
     SUPPLIER: [1, 2, 2],
@@ -57,7 +57,7 @@ test('window_acl / WINDOW_MATRIX：8×5=40 格，逐行 w/r/null 计数锁定', 
     w += rw; r += rr; n += rn;
   }
   assert.equal(w + r + n, 40, `总格数必须为 40，实得 ${w + r + n}`);
-  assert.deepEqual([w, r, n], [19, 10, 11], `合计应为 w=19/r=10/null=11，实得 ${w}/${r}/${n}`);
+  assert.deepEqual([w, r, n], [19, 12, 9], `合计应为 w=19/r=12/null=9，实得 ${w}/${r}/${n}`);
 });
 
 test('window_acl / canWindow：ADMIN 短路、写⊇读、未知列/角色 fail-closed', () => {

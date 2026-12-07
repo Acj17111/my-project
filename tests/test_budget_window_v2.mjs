@@ -257,7 +257,7 @@ test('budget_window / windowsOfUser：9 角色窗口数锁定（真实 seed）�
   // 期望值 = 该账号可见组数 × 该角色可进的窗口列数
   const expected = {
     ADMIN: 90,          // 30 组 × 3 窗口（canWindow 对 ADMIN 全域放行）
-    PROJECT_ADMIN: 1,   // 1 组 × eng_budget
+    PROJECT_ADMIN: 3,   // 1 组 × 3 窗口（2026-12-07：mat/labor 由 null 改 r）
     OWNER: 3,           // 1 组 × 3 窗口
     DESIGN: 3,          // 3 组 × eng_budget
     SUPERVISOR: 0,      // 8×5 矩阵里三个预算窗口全是 null

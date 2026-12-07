@@ -55,12 +55,23 @@ export const MATRIX_COLS = [...WINDOWS.map((w) => w.key), ...RESOURCES.map((r) =
 // ---------------------------------------------------------------------------
 // 四、WINDOW_MATRIX（8 角色 × 5 列，直接落库）—— Spec A §三.2 权威数据
 //    'w'=写（⊇ 读） 'r'=只读 null=不可见
-//    合计 40 格：'w'=19、'r'=10、null=11（已逐格核对，与 Spec A 表一致）。
+//    合计 40 格：'w'=19、'r'=12、null=9。
+//    【2026-12-07】原为 r=10 / null=11（与 Spec A 表一致，与屏 46 设计稿一致）。
+//    因 PROJECT_ADMIN 的 mat_budget / labor_budget 由 null 改 'r'，变成 r=12 / null=9。
+//    本次修正以 Spec_B §六 的档案读权限裁决为准（PMA 读 8 类全开），
+//    屏 46 那两格画「—」属设计稿与 Spec_B 不一致，待设计稿侧同步。
 //    注意：工程预算窗口是【一列】eng_budget，不是「工程+预算」两列（Spec A 裁决）。
 // ---------------------------------------------------------------------------
 export const WINDOW_MATRIX = {
   OWNER:         { eng_budget: 'w', mat_budget: 'w', labor_budget: 'w', drawings: 'r', build_log: 'r' },
-  PROJECT_ADMIN: { eng_budget: 'w', mat_budget: null, labor_budget: null, drawings: 'r', build_log: 'w' },
+  // 【2026-12-07 修正】mat_budget / labor_budget 由 null 改为 'r'。
+  // 原值与 Spec_B §六「新增 3 角色在档案矩阵里的权限」冲突：那里裁决
+  // PROJECT_ADMIN 对除 acceptance 外的 8 类档案均可读（含 material_contract /
+  // labor_agreement / settlement）。若窗口层为 null，启用 windowAcl 后
+  // canWindow ∧ canArchive 会把 PMA 对这三类档案的读权限收紧成不可见——
+  // 与 Spec_B 的书面裁决矛盾。两格改 'r' 后冲突清零（仅剩 SUPPLIER×settlement，
+  // 那条应反向收紧 ARCHIVE_MATRIX，不属本处）。
+  PROJECT_ADMIN: { eng_budget: 'w', mat_budget: 'r', labor_budget: 'r', drawings: 'r', build_log: 'w' },
   DESIGN:        { eng_budget: 'w', mat_budget: null, labor_budget: null, drawings: 'w', build_log: 'r' },
   SUPERVISOR:    { eng_budget: null, mat_budget: null, labor_budget: null, drawings: 'r', build_log: 'w' },
   SUPPLIER:      { eng_budget: null, mat_budget: 'w', labor_budget: null, drawings: 'r', build_log: 'r' },
