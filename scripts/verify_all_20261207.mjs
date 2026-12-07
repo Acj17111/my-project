@@ -158,6 +158,8 @@ function run(cmd, args, opts = {}) {
     '变更说明_权限体系收尾',
     '交接备注_三个易踩的坑',
     '对照表_flow与auth同名定义',
+    '体检命令手册',
+    '三档判定模式_可复用指南',
   ];
   const missing = [];
   for (const d of DOCS) {
