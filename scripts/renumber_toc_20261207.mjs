@@ -14,6 +14,12 @@
  * 做法：
  *   1. 清单表按出现顺序重编号（第 0 行「本目录」固定为 0）
  *   2. 末尾说明里的编号，按文档名反查真实编号后替换
+ *
+ * 【2026-12-07 修复的三个 bug】
+ *   ① 拼出双竖线「| 1 || **文档**」—— rest 本身以 '|' 开头，模板又加了一个
+ *   ② 切割位置错—— indexOf('|', 2) 在 '| 1 | ...' 里会命中位置 0 的竖线
+ *   ③ '3b' 这类编号不匹配—— 原正则只认「纯数字」或「字母+数字」
+ *   修复后已用「制造 3b → 重排 → 检查无双竖线」做反向验证。
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -43,17 +49,24 @@ const name2no = {};
 
 for (let i = startIdx; i < endIdx; i++) {
   const ln = lines[i];
-  const m = ln.match(/^\| (\d+|[A-Za-z]+\d*\d) \| (.+?) \|/);
+  // 编号可能是 1 / 12 / 1b / 3b 这类形式（手工插入时常出现），
+  // 统一按「数字开头的非竖线串」匹配，避免 3b 漏掉不重排。
+  const m = ln.match(/^\| (\d[^\s|]*) \| (.+?) \|/);
   if (!m) continue;
 
   const oldNo = m[1];
-  const rest = ln.slice(ln.indexOf('|', 2));
+  // 从编号后面的第一个 '|' 开始取，保留「| 文档 | 行数 | ...」这部分。
+  // 不能用 indexOf('|', 2)：'| 1 | ...' 中位置 2 是空格，会命中位置 0 的那个竖线，
+  // 导致 rest 包含整个原行，拼出来就成了「| 1 || **文档**」。
+  const afterNo = ln.indexOf('|', ln.indexOf('|') + 1);
+  const rest = ln.slice(afterNo);
 
   // 第 0 行（本目录自身）固定不动
   if (oldNo === '0') { name2no['交付文档总目录'] = 0; continue; }
 
   counter += 1;
-  const newLn = `| ${counter} |` + rest;
+  // rest 以 '|' 开头（如 "| **文档** | ..."），所以这里只补 "| N "，不能再加结尾竖线
+  const newLn = `| ${counter} ` + rest;
   if (oldNo !== String(counter)) {
     changes.push({ name: m[2].replace(/\*+/g, '').trim(), oldNo, newNo: counter });
   }
