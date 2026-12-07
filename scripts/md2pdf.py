@@ -296,6 +296,39 @@ def md_to_flowables(md, avail_w, base_dir=None):
                 i += 1
                 continue
 
+        # 盖章区标记：单独一行写 [[STAMP:高mm|文字]]，渲染为矩形框
+        # 为什么不用 markdown 表格画框：表格空单元格没有行高，会塌成一条线
+        m_stamp = re.match(r'^\[\[STAMP(?:\|([^\]]*))?\]\]$', s)
+        if m_stamp:
+            label = (m_stamp.group(1) or '公章').strip()
+            from reportlab.platypus import Table as _T, TableStyle as _TS
+            box_h = 32 * mm
+            box_w = 80 * mm
+            side = max(0, (avail_w - box_w) / 2.0)
+            holder = _T([['', '', '']], colWidths=[side, box_w, side], rowHeights=[box_h])
+            holder.setStyle(_TS([
+                # 只给中间格画框
+                ('BOX', (1, 0), (1, 0), 1.0, C_BORDER),
+                # 左右两侧无边框
+                ('LINEBEFORE', (0, 0), (0, -1), 0, colors.white),
+                ('LINEAFTER', (2, 0), (2, -1), 0, colors.white),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ('TOPPADDING', (0, 0), (-1, -1), 0),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+                ('LEFTPADDING', (0, 0), (-1, -1), 0),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ]))
+            out.append(Spacer(1, 6))
+            out.append(holder)
+            if label:
+                from reportlab.platypus import Paragraph as _P
+                out.append(Spacer(1, 3))
+                out.append(_P(esc(label),
+                              ParagraphStyle('stampcap', parent=S['caption'], alignment=1)))
+            out.append(Spacer(1, 10))
+            i += 1
+            continue
+
         # 水平线
         if re.match(r'^(-{3,}|\*{3,}|_{3,})$', s):
             out.append(Spacer(1, 3))
