@@ -7,6 +7,8 @@ config/cloud.json
 # 业务数据（含账号哈希 + 明文 PII，绝不提交）
 data/store.json
 data/store.backup.json
+# 数据修复脚本生成的原始值备份（如 projectIds 回滚依据）
+data/cloud_projectids_backup_*.json
 
 # 历史数据快照与迁移残留（含 passwordHash / audit，绝不提交）
 backups/
