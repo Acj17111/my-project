@@ -174,6 +174,60 @@ function run(cmd, args, opts = {}) {
   }
 }
 
+// ── 6b. 盖章版完整性 ────────────────────────────────────
+{
+  // 盖章版命名是「<名称>_盖章版_20261207_v1.pdf」，与普通三件套不同，
+  // 上面的三件套检查扫不到它 —— 曾因此漏过一份盖章版缺件。
+  // 这里单独扫：每份带「签发信息」章节的 md，都应有对应的盖章版 pdf。
+  const STAMP_SUFFIX = '_盖章版_20261207_v1.pdf';
+  const docsDir = path.join(ROOT, 'docs');
+  const entries = fs.readdirSync(docsDir);
+
+  // 1) 找出所有盖章版 pdf
+  const stampPdfs = entries.filter((f) => f.endsWith(STAMP_SUFFIX));
+
+  // 2) 找出「应该有盖章版」的 md
+  //    不能只搜关键词 —— 「编制日期」也会出现在正文举例里（如 CSS 速查表解释
+  //    --fs-cover-meta 时提到「封面元信息（编制日期等）」），会误判。
+  //    改为：签发栏特征必须出现在文末 30% 区间，且至少命中一个强特征。
+  const STRONG = ['签发信息', '[[STAMP', '加盖公章'];  // 基本只出现在签发栏
+  const WEAK = ['编制日期', '编制单位', '签发日期'];    // 也可能出现在正文
+  const needStamp = [];
+  for (const f of entries) {
+    if (!f.endsWith('_20261207_v1.md')) continue;
+    const txt = fs.readFileSync(path.join(docsDir, f), 'utf-8');
+    const tailStart = Math.floor(txt.length * 0.7);
+    const tail = txt.slice(tailStart);
+    const hit = STRONG.some((m) => tail.includes(m))
+             || WEAK.filter((m) => tail.includes(m)).length >= 2;
+    if (hit) needStamp.push(f.replace('_20261207_v1.md', ''));
+  }
+
+  const missingStamp = needStamp.filter(
+    (d) => !stampPdfs.includes(d + STAMP_SUFFIX)
+  );
+
+  // 3) 反向：有盖章版 pdf 但正文已无签发信息的（可能改名遗留）
+  const orphan = stampPdfs
+    .map((f) => f.replace(STAMP_SUFFIX, ''))
+    .filter((d) => !needStamp.includes(d));
+
+  if (missingStamp.length === 0 && orphan.length === 0) {
+    record('盖章版完整性', 'PASS',
+      `${stampPdfs.length} 份盖章版齐全（${needStamp.length} 份需盖章的已全覆盖）`);
+  } else {
+    const msgs = [];
+    if (missingStamp.length) {
+      msgs.push(`缺 ${missingStamp.length} 份：` + missingStamp.slice(0, 3).join('、'));
+    }
+    if (orphan.length) {
+      msgs.push(`多余 ${orphan.length} 份：` + orphan.slice(0, 3).join('、'));
+    }
+    record('盖章版完整性', 'WARN', msgs.join('；'),
+      '盖章版用 md2pdf.py 生成后改名加「_盖章版」；缺件时补生成，多余时确认是否清理');
+  }
+}
+
 // ── 7. 图片资源可解析（防止 md 引用断链） ────────────────
 {
   const broken = [];
