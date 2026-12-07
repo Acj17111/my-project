@@ -82,8 +82,8 @@ CSS = """
   --margin-page: 17mm;
   --page-content-width: 16cm;
 }
-@page { @bottom-center { content: counter(page); } }
-@page cover { @bottom-center { content: none; } }
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
 section[role="cover"] { page: cover; }
 body {
   max-width: var(--page-content-width);
