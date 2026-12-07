@@ -816,6 +816,13 @@ export class OpsEngine {  /**
     idx.dmById = by(d.directMessages, (x) => x.id);
     idx.attachmentsById = by(d.attachments, (x) => x.id);
     idx.archivesById = by(d.archives, (x) => x.id);
+    // 软删除（2026-12-07）：archivesById 保留全部记录（含已删），
+    // 供「已删档案的附件/审计回溯」使用；业务查询一律走 this.activeArchives()。
+    //
+    // 【为什么集中成一个索引】
+    // 软删除最大的风险是「漏掉某个读取点 → 已删档案重新出现」。
+    // 逐个给 14 处 (d.archives||[]).filter(...) 加条件极易漏，且后续新增读取点时
+    // 没人会记得加。改为：写时打标记，读时统一走这个已过滤的数组。
     idx.notificationsById = by(d.notifications, (x) => x.id);
     idx.sealedByProject = by(d.sealedPackages, (s) => s.projectId);
     idx.ticketsByToken = by(d.portalTickets, (t) => t.ticket);
@@ -1203,7 +1210,9 @@ export class OpsEngine {  /**
     return {
       groups: (Array.isArray(this.d.groups) && this.d.groups.length) || 30,
       accounts: this.accountStats(),
-      archives: Array.isArray(this.d.archives) ? this.d.archives.length : 0,
+      // 软删除后统计口径取「活跃档案」，与业务查询一致（已删的算在 trashArchives）
+      archives: this.activeArchives().length,
+      trashArchives: (Array.isArray(this.d.archives) ? this.d.archives.length : 0) - this.activeArchives().length,
       sealedPackages: Array.isArray(this.d.sealedPackages) ? this.d.sealedPackages.length : 0,
       backupAdapter: { provider: BACKUP_PROVIDER || 'local-sim', uploadedToCloud: false },
     };
@@ -2853,7 +2862,7 @@ export class OpsEngine {  /**
         window: query.type ? WindowACL.windowForArchiveType(String(query.type)) : undefined,
         windowAction: 'r' }); if (a) return a;
       if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', '越出可见项目范围');
-      let rows = (d.archives || []).filter((x) => x.projectId === projectId);
+      let rows = this.activeArchives().filter((x) => x.projectId === projectId);
       const allowed = this.visibleArchiveTypes(ctx.p.role);
       if (query.type) {
         rows = rows.filter((x) => x.type === String(query.type));
@@ -2875,7 +2884,8 @@ export class OpsEngine {  /**
       const a = this.authorizeV2(ctx, { projectId, type, action: 'w', needDesignatedMember: true, adminExempt: true,
         window: WindowACL.windowForArchiveType(type), windowAction: 'w' }); if (a) return a;
       const version = String(body.version || 'v1');
-      if ((d.archives || []).some((x) => x.projectId === projectId && x.type === type && x.title === String(body.title) && x.version === version)) {
+      // 已软删的档案不参与「同类同版本重复」判定 —— 否则删掉后无法重建同名档案
+      if (this.activeArchives().some((x) => x.projectId === projectId && x.type === type && x.title === String(body.title) && x.version === version)) {
         return fail(409, 'DUPLICATE_ARCHIVE', '同项目同类同版本档案已存在');
       }
       const arc = { id: this.newV2Id('arc'), projectId, type, title: maskSensitive(String(body.title)), version, effectiveDate: body.effectiveDate || null, note: maskSensitive(body.note || ''), fileIds: Array.isArray(body.fileIds) ? body.fileIds.map(String) : [], status: 'DRAFT', createdBy: ctx.p.userId, createdAt: this.now(), updatedAt: this.now(), sealed: false, traceId: ctx.traceId };
@@ -2888,7 +2898,8 @@ export class OpsEngine {  /**
     let afiles = m(/^\/api\/archives\/([A-Za-z0-9_-]+)\/files$/);
     if (method === 'POST' && afiles) {
       const arc = this.idx.archivesById.get(afiles[1]);
-      if (!arc) return fail(404, 'NOT_FOUND', '档案不存在');
+      // 软删除后对已删档案不可再操作（404 而非 403：它在该资源空间里「已不存在」）
+      if (!arc || arc.deletedAt) return fail(404, 'NOT_FOUND', '档案不存在');
       // 窗口准入（M2）：挂附件属写档案，按 arc.type 取窗口（2026-12-07 补）
       const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: 'w', needDesignatedMember: true, adminExempt: true, single: true,
         window: WindowACL.windowForArchiveType(arc.type), windowAction: 'w' }); if (a) return a;
@@ -2902,7 +2913,7 @@ export class OpsEngine {  /**
     let aarc = m(/^\/api\/archives\/([A-Za-z0-9_-]+)\/archive$/);
     if (method === 'POST' && aarc) {
       const arc = this.idx.archivesById.get(aarc[1]);
-      if (!arc) return fail(404, 'NOT_FOUND', '档案不存在');
+      if (!arc || arc.deletedAt) return fail(404, 'NOT_FOUND', '档案不存在');
       // 窗口准入（M2）：归档属写档案，按 arc.type 取窗口（2026-12-07 补）
       const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: 'w', needDesignatedMember: true, adminExempt: true, single: true,
         window: WindowACL.windowForArchiveType(arc.type), windowAction: 'w' }); if (a) return a;
@@ -2915,11 +2926,50 @@ export class OpsEngine {  /**
       this.flush();
       return ok({ item: this.shapeV2('archives', arc, ctx.p.role), backup: { provider: 'local-sim', uploadedToCloud: false, key: backup.key, at: backup.at, ok: backup.ok } });
     }
+    // ---- 档案回收站（软删除配套）----
+    //
+    // GET  /api/archives/trash?projectId=      列出本组已删档案
+    // POST /api/archives/{id}/restore          恢复某条已删档案
+    //
+    // 都限 ADMIN：删除本身是 ADMIN_ONLY（EP-41），恢复必须同权，
+    // 否则会出现「业务角色能恢复、却不能删除」的不对称。
+    //
+    // 路由位置注意：必须早于 aone 正则（/^\/api\/archives\/([A-Za-z0-9_-]+)$/），
+    // 否则 'trash' 会被当成档案 id 去查（虽然查不到会 404，但语义错误）。
+    if (method === 'GET' && p === '/api/archives/trash') {
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可查看回收站');
+      const projectId = String(query.projectId || '');
+      if (!projectId) return fail(400, 'SCOPE_REQUIRED', '回收站查询必须携带 projectId');
+      const rows = (Array.isArray(d.archives) ? d.archives : [])
+        .filter((x) => x && x.deletedAt && String(x.projectId) === projectId)
+        .sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)));
+      const { page, size } = this.pageArgs(query, 20, 100);
+      const items = rows.slice((page - 1) * size, page * size).map((x) => ({
+        id: x.id, type: x.type, title: x.title, version: x.version,
+        deletedAt: x.deletedAt, deletedBy: x.deletedBy || null,
+      }));
+      return ok({ items, total: rows.length, page, size });
+    }
+    let arestore = m(/^\/api\/archives\/([A-Za-z0-9_-]+)\/restore$/);
+    if (method === 'POST' && arestore) {
+      if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可恢复档案');
+      const arc = this.idx.archivesById.get(arestore[1]);
+      if (!arc) return fail(404, 'NOT_FOUND', '档案不存在');
+      if (!arc.deletedAt) return fail(409, 'NOT_DELETED', '该档案未被删除，无需恢复');
+      delete arc.deletedAt;
+      delete arc.deletedBy;
+      arc.updatedAt = this.now();
+      this.audit('ARCHIVE_RESTORE', ctx.p, arc.projectId, `恢复档案 ${arc.id}`);
+      this.flush(); this.buildRuntimeIndex();
+      return ok({ item: this.shapeV2('archives', arc, ctx.p.role), restored: arc.id });
+    }
+
     let aone = m(/^\/api\/archives\/([A-Za-z0-9_-]+)$/);
     if (aone) {
       const arc = this.idx.archivesById.get(aone[1]);
-      // D-09/D-10 两步判定：① 类型级（authorizeV2 内 54 格「无」格）→ 403；② 实例级（:1035 不存在 / :1038 非本组）→ 404
-      if (!arc) return fail(404, 'NOT_FOUND', '记录不存在');
+      // D-09/D-10 两步判定：① 类型级（authorizeV2 内 54 格「无」格）→ 403；② 实例级（不存在 / 非本组）→ 404
+      // 软删除后已删档案一律按 404 处理：对调用方而言它「不存在」，但记录仍留痕可审计
+      if (!arc || arc.deletedAt) return fail(404, 'NOT_FOUND', '记录不存在');
       // 窗口准入（M2）：单条档案按 arc.type 取窗口，windowAction 跟 method 走
       //（GET → 'r'，DELETE → 'w'）。
       //
@@ -2950,10 +3000,23 @@ export class OpsEngine {  /**
       }
       if (method === 'DELETE') {
         if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可删除档案');
-        this.d.archives = (d.archives || []).filter((x) => x.id !== arc.id);
-        this.audit('ARCHIVE_DELETE', ctx.p, arc.projectId, `删除档案 ${arc.id}`);
+        // 软删除（2026-12-07 起）：不物理移除，打 deletedAt/deletedBy 标记。
+        //
+        // 【为什么改】
+        // 原来是 d.archives.filter(x => x.id !== arc.id) —— 一次性物理抹除。
+        // 档案含合同、结算、验收单等法律凭证，误删不可恢复，且审计链（attachment /
+        // audit 里的 archiveId）会指向一个不存在的对象。
+        //
+        // 【为什么保留 id 在 archivesById 里】
+        // 已删档案的附件仍挂在 attachments.refType='archives' 上；
+        // 若索引也删除，附件归属判定会失配（engine.js:1000 直接 return false）。
+        // 业务查询走 this.activeArchives()，不受影响。
+        arc.deletedAt = this.now();
+        arc.deletedBy = ctx.p.userId;
+        arc.updatedAt = this.now();
+        this.audit('ARCHIVE_DELETE', ctx.p, arc.projectId, `删除档案 ${arc.id}（软删除）`);
         this.flush(); this.buildRuntimeIndex();
-        return ok({ deleted: arc.id });
+        return ok({ deleted: arc.id, softDeleted: true, deletedAt: arc.deletedAt });
       }
     }
 
@@ -3775,8 +3838,25 @@ export class OpsEngine {  /**
    * 若把占位档案当作「已签署」，屏 20 在演示数据上永远 409，整个功能不可用。
    * 因此「已签署」的事实标记是本端点写入的 signedAt（source='ACCEPTANCE_SIGN'）。
    */
+  /**
+   * 活跃档案（未软删除）。
+   *
+   * 软删除（2026-12-07）后，所有业务查询都应走这里，而不是 (d.archives||[])。
+   *
+   * 【为什么是方法而不是 idx 上的数组】
+   * 最初写成 idx.activeArchives（在 buildRuntimeIndex 里算好），
+   * 但有的调用路径（例如测试直接 new OpsEngine 后立刻用）还没跑过
+   * buildRuntimeIndex，idx 上是 undefined → 查到空列表。
+   * 改成方法后每次按需计算，不依赖索引构建时序，且与 d.archives 永远一致。
+   * 数组规模在百级，filter 开销可忽略；若将来上万条再考虑缓存。
+   */
+  activeArchives() {
+    const rows = Array.isArray(this.d.archives) ? this.d.archives : [];
+    return rows.filter((x) => x && !x.deletedAt);
+  }
+
   acceptanceOf(groupCode) {
-    return (Array.isArray(this.d.archives) ? this.d.archives : [])
+    return this.activeArchives()
       .find((a) => a && String(a.projectId) === String(groupCode)
         && a.type === 'acceptance' && !!a.signedAt) || null;
   }
@@ -5009,7 +5089,7 @@ export class OpsEngine {  /**
           // 旧 LOCKED 版的归档件打血缘标记：**只加两个字段，绝不动 status / amount / sealed**
           //（改 status 会让 ?status=ARCHIVED 过滤失效、屏 17 会直接印英文 "SUPERSEDED"）
           if (wasLocked) {
-            const arc = (Array.isArray(this.d.archives) ? this.d.archives : [])
+            const arc = this.activeArchives()
               .find((a) => a && String(a.bookRef) === String(old.id));
             if (arc) {
               arc.supersededBy = book.id;
@@ -5290,7 +5370,7 @@ export class OpsEngine {  /**
       const lockWin = BudgetWindow.findWindow(this.d, groupCode, book.windowType);
       const lockedAfterSplit = !!(lockWin && lockWin.status === 'SPLIT' && book.split);
 
-      const archives = Array.isArray(this.d.archives) ? this.d.archives : [];
+      const archives = this.activeArchives();
       const existingArchive = archives.find((a) => a && String(a.bookRef) === String(book.id));
 
       // 幂等：已锁定 → changed:false，**不重复归档**（否则每点一次就多一条档案）
