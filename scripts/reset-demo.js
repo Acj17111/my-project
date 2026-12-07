@@ -1,5 +1,30 @@
 import { fileURLToPath } from 'node:url';
+import net from 'node:net';
 import { JsonStore, createSeed } from '../shared/store.js';
+
+const PORT = Number(process.env.PORT) || 4174;
+
+/** 探测服务是否在监听（只连不发数据，2s 超时） */
+function isServing(port) {
+  return new Promise((resolve) => {
+    const sock = net.connect({ port, host: '127.0.0.1' });
+    const done = (v) => { sock.destroy(); resolve(v); };
+    sock.once('connect', () => done(true));
+    sock.once('error', () => done(false));
+    sock.setTimeout(2000, () => done(false));
+  });
+}
+
+if (await isServing(PORT)) {
+  // 服务只在启动时 load 一次，之后全走内存（server/index.js 无 fs.watch）。
+  // 所以重置磁盘文件对它不生效，而且它下一次写操作会把内存里的旧数据整体 flush 回来，
+  // 覆盖掉刚重置的结果——「跑完提示已恢复，实际什么都没变，之后还被反噬」。
+  console.error(`\n⚠️  检测到 127.0.0.1:${PORT} 有服务在运行，重置不会生效：`);
+  console.error('   1. 服务在启动时已把 store.json 读入内存，之后不再读文件');
+  console.error('   2. 它下一次写操作会把内存里的旧数据写回，覆盖本次重置');
+  console.error(`\n   请先停服务，再重新执行本命令；或改用 POST /api/admin/reset（服务内重置，会自愈 v2 集合）。\n`);
+  process.exit(1);
+}
 
 const dataDir = fileURLToPath(new URL('../data/', import.meta.url));
 const store = new JsonStore(dataDir, createSeed);
