@@ -194,32 +194,30 @@ function run(cmd, args, opts = {}) {
   const stampPdfs = entries.filter((f) => f.endsWith(STAMP_SUFFIX));
 
   // 2) 找出「应该有盖章版」的 md
-  //    不能只搜关键词 —— 「编制日期」也会出现在正文举例里（如 CSS 速查表解释
-  //    --fs-cover-meta 时提到「封面元信息（编制日期等）」），会误判。
-  //    改为：签发栏特征必须出现在文末 30% 区间，且至少命中一个强特征。
-  const STRONG = ['签发信息', '[[STAMP', '加盖公章'];  // 基本只出现在签发栏
-  const WEAK = ['编制日期', '编制单位', '签发日期'];    // 也可能出现在正文
-  // 判定前先剥掉「讨论规则的文字」—— 代码块、行内代码、表格行、引用块。
-  // 起因：体检命令手册里有一节解释盖章版检测规则，正文写着
-  //   「强特征（签发信息 / [[STAMP / 加盖公章）…」
-  // 该节被 3.5 节推到文末 30% 后，整份文档被误判为「需盖章」，
-  // 报出「缺 1 份盖章版」。规则说明不是签发栏。
-  const stripNonContent = (t) => t
-    .replace(/```[\s\S]*?```/g, '')      // 围栏代码块
-    .replace(/`[^`\n]*`/g, '')            // 行内代码
-    .replace(/^\s*\|.*\|\s*$/gm, '')     // 表格行
-    .replace(/^\s*>.*$/gm, '');           // 引用块
+  //
+  // 判定演进（三次修正，每次都因误判）：
+  //   ① 只搜「签发信息」关键词          → 漏判（体检报告写的是「编制日期」）
+  //   ② 加上「编制日期」等弱特征         → 误判（CSS 速查表正文提到该词）
+  //   ③ 文末 30% 区间 + 强特征           → 仍误判（体检命令手册里有一节
+  //      解释本检测规则，正文写着「强特征（签发信息 / [[STAMP / 加盖公章）…」，
+  //      该节被后续新增章节推到文末后，规则说明被当成了签发栏）
+  //   ④ 剥离代码块/表格/引用后再判        → 仍不够：那段规则说明是普通段落
+  //
+  // 现在的判据：**只看文末是否有真正的签发标记**，不再全文搜关键词。
+  // 真签发栏的两种实际写法（已核对本仓库所有带盖章版的文档）：
+  //   · 对外沟通话术8版 → 「## 签发信息」小节 + 表格
+  //   · 权限体系体检报告 → 「**签发**」+ [[STAMP|（此处加盖公章）]]
+  // 共同特征：文末出现 `[[STAMP|`（带竖线的完整标记），或有独立的签发小节标题。
+  // 正文讨论规则时只会写 `[[STAMP`（无竖线）或纯文字，不会命中这两种。
+  const STAMP_MARK = /\[\[STAMP\s*\|/;                        // 完整占位标记
+  const STAMP_HEADING = /^#{1,3}\s*(签发信息|签发)\s*$/m;        // 独立签发小节
   const needStamp = [];
   for (const f of entries) {
     if (!f.endsWith('_20261207_v1.md')) continue;
     const raw = fs.readFileSync(path.join(docsDir, f), 'utf-8');
-    // 长度与切片都基于「剥掉规则说明后」的文本，避免整体被撑长而错位
-    const txt = stripNonContent(raw);
-    const tailStart = Math.floor(txt.length * 0.7);
-    const tail = txt.slice(tailStart);
-    const hit = STRONG.some((m) => tail.includes(m))
-             || WEAK.filter((m) => tail.includes(m)).length >= 2;
-    if (hit) needStamp.push(f.replace('_20261207_v1.md', ''));
+    if (STAMP_MARK.test(raw) || STAMP_HEADING.test(raw)) {
+      needStamp.push(f.replace('_20261207_v1.md', ''));
+    }
   }
 
   const missingStamp = needStamp.filter(
