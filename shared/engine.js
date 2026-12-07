@@ -1542,7 +1542,9 @@ export class OpsEngine {  /**
     /* ---------------- ① 只读档案视图（屏 36 / 39 / 47） ---------------- */
     if (action === 'readonly') {
       // 与 GET /api/flow/contracts?type= 同口径：类型级 ACL 交由 authorizeV2 判（403 PERMISSION_DENIED）
-      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'r', allowSealed: false });
+      // 窗口准入（M2）：按合同 type 取窗口（2026-12-07 补）
+      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'r', allowSealed: false,
+        window: WindowACL.windowForArchiveType(c.type), windowAction: 'r' });
       if (a) return a;
       if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) {
         return fail(403, 'NOT_GROUP_MEMBER', '非本项目组指定成员');
@@ -1587,7 +1589,9 @@ export class OpsEngine {  /**
         return fail(400, 'INVALID_SIGNER_ROLE', `signerRole 仅支持 ${SIGNER_ROLES.join(' / ')}`);
       }
       // 类型级「可写」判定：与 sign 同一口径（写 ⊆ 读 / 归口角色）
-      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'w', allowSealed: false });
+      // 窗口准入（M2）：按合同 type 取窗口，与 canArchive 同层 AND（2026-12-07 补）
+      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'w', allowSealed: false,
+        window: WindowACL.windowForArchiveType(c.type), windowAction: 'w' });
       if (a) return a;
       if (ctx.p.role !== 'ADMIN') {
         // 席位一致性：业主只能签 OWNER、供应商只能签 SUPPLIER。ADMIN 代为签署时可为任意角色。
@@ -1636,7 +1640,9 @@ export class OpsEngine {  /**
     /* ---------------- ③ 联系信息分级解锁（屏 19） ---------------- */
     if (action === 'unlock') {
       // 读权限即可（R1：设计/监理对 material_contract / labor_agreement 读矩阵为「无」→ 自动 403）
-      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'r', allowSealed: false });
+      // 窗口准入（M2）：按合同 type 取窗口（2026-12-07 补）
+      const a = this.authorizeV2(ctx, { projectId, type: c.type, action: 'r', allowSealed: false,
+        window: WindowACL.windowForArchiveType(c.type), windowAction: 'r' });
       if (a) return a;
       if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) {
         return fail(403, 'NOT_GROUP_MEMBER', '非本项目组指定成员');
@@ -2882,7 +2888,9 @@ export class OpsEngine {  /**
     if (method === 'POST' && afiles) {
       const arc = this.idx.archivesById.get(afiles[1]);
       if (!arc) return fail(404, 'NOT_FOUND', '档案不存在');
-      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: 'w', needDesignatedMember: true, adminExempt: true, single: true }); if (a) return a;
+      // 窗口准入（M2）：挂附件属写档案，按 arc.type 取窗口（2026-12-07 补）
+      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: 'w', needDesignatedMember: true, adminExempt: true, single: true,
+        window: WindowACL.windowForArchiveType(arc.type), windowAction: 'w' }); if (a) return a;
       const fileIds = Array.isArray(body.fileIds) ? body.fileIds.map(String) : [];
       arc.fileIds = [...new Set([...(arc.fileIds || []), ...fileIds])]; arc.updatedAt = this.now();
       for (const fid of fileIds) { const att = this.idx.attachmentsById.get(fid); if (att) { att.refType = 'archives'; att.refId = arc.id; } }
@@ -2894,7 +2902,9 @@ export class OpsEngine {  /**
     if (method === 'POST' && aarc) {
       const arc = this.idx.archivesById.get(aarc[1]);
       if (!arc) return fail(404, 'NOT_FOUND', '档案不存在');
-      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: 'w', needDesignatedMember: true, adminExempt: true, single: true }); if (a) return a;
+      // 窗口准入（M2）：归档属写档案，按 arc.type 取窗口（2026-12-07 补）
+      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: 'w', needDesignatedMember: true, adminExempt: true, single: true,
+        window: WindowACL.windowForArchiveType(arc.type), windowAction: 'w' }); if (a) return a;
       if (arc.status === 'SEALED') return fail(409, 'INVALID_ARCHIVE_STATE', '已封存档案不可再归档');
       arc.status = 'ARCHIVED'; arc.note = maskSensitive(body.note || arc.note || ''); arc.updatedAt = this.now();
       const backup = getBackupAdapter().put(`${arc.projectId}/${arc.id}/archive.json`, { archiveId: arc.id, type: arc.type, title: arc.title }, { trigger: 'ARCHIVE', projectId: arc.projectId });
@@ -2909,7 +2919,9 @@ export class OpsEngine {  /**
       const arc = this.idx.archivesById.get(aone[1]);
       // D-09/D-10 两步判定：① 类型级（authorizeV2 内 54 格「无」格）→ 403；② 实例级（:1035 不存在 / :1038 非本组）→ 404
       if (!arc) return fail(404, 'NOT_FOUND', '记录不存在');
-      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: method === 'GET' ? 'r' : 'w', needDesignatedMember: method !== 'GET' && ctx.p.role !== 'ADMIN', adminExempt: true, single: true }); if (a) return a;
+      // 窗口准入（M2）：单条档案读/删按 arc.type 取窗口（2026-12-07 补）
+      const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: method === 'GET' ? 'r' : 'w', needDesignatedMember: method !== 'GET' && ctx.p.role !== 'ADMIN', adminExempt: true, single: true,
+        window: WindowACL.windowForArchiveType(arc.type), windowAction: method === 'GET' ? 'r' : 'w' }); if (a) return a;
       if (method === 'GET') {
         if (ctx.p.role !== 'ADMIN' && !this.isDesignated(arc.projectId, ctx.p.userId)) return fail(404, 'NOT_FOUND', '记录不存在');
         this.audit('ARCHIVE_VIEW', ctx.p, arc.projectId, `查看档案 ${arc.id}`);

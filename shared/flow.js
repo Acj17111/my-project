@@ -872,7 +872,9 @@ export function routeFlow(engine, ctx) {
     const c = (d.contracts || []).find((x) => x.id === hit[1]);
     if (!c) return fail(404, 'NOT_FOUND', '合同不存在');
     const projectId = c.projectId;
-    const a = flowAuth(engine, ctx, projectId, { type: c.type, action: 'w' });
+    // 窗口准入（M2）：签署/回传属写合同，按 c.type 取窗口（2026-12-07 补）
+    const a = flowAuth(engine, ctx, projectId, { type: c.type, action: 'w',
+      window: windowForArchiveType(c.type), windowAction: 'w' });
     if (a) return a;
     const action = hit[2];
     if (action === 'sign') {
