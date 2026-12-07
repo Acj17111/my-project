@@ -135,6 +135,9 @@ p {
   text-align: justify;
 }
 p.plain { text-indent: 0; }
+figure { margin: 12pt 0 14pt; text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: 9pt; color: #666; margin-top: 4pt; text-align: center; }
 table {
   width: 100%; border-collapse: collapse;
   font-family: var(--ff-body); font-size: var(--fs-small);
@@ -235,6 +238,27 @@ def parse_table(lines):
     return headers, rows, has_header
 
 
+def _resolve_img(rel, md_path):
+    """把 md 里的相对图片路径解析为 data URI，避免中间 HTML 移动后丢图。"""
+    cands = []
+    if os.path.isabs(rel):
+        cands.append(rel)
+    else:
+        base = os.path.dirname(os.path.abspath(md_path))
+        cands.append(os.path.join(base, rel))
+        cands.append(os.path.join('docs', rel))
+    for c in cands:
+        if os.path.exists(c):
+            import base64
+            ext = os.path.splitext(c)[1].lower().lstrip('.')
+            mime = {'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg',
+                    'gif': 'image/gif', 'svg': 'image/svg+xml'}.get(ext, 'image/png')
+            with open(c, 'rb') as f:
+                b64 = base64.b64encode(f.read()).decode('ascii')
+            return f'data:{mime};base64,{b64}'
+    return None
+
+
 def convert(md_path):
     name = os.path.splitext(os.path.basename(md_path))[0]
     raw = open(md_path, encoding='utf-8').read()
@@ -290,6 +314,14 @@ def convert(md_path):
             anchor = f'section-{len([t for t in toc if t[0] == lv]) + 1}'
             toc.append((lv, txt, anchor))
             blocks.append(('h', (lv, txt, anchor)))
+            in_front = False
+            i += 1
+            continue
+
+        # 图片（![alt](path)）
+        m_img = re.match(r'^!\[([^\]]*)\]\(([^)]+)\)\s*$', s)
+        if m_img:
+            blocks.append(('img', (m_img.group(1), m_img.group(2).strip())))
             in_front = False
             i += 1
             continue
@@ -427,6 +459,16 @@ def convert(md_path):
             for r in rows:
                 parts.append('<tr>' + ''.join(f'<td>{md_inline(c)}</td>' for c in r) + '</tr>')
             parts.append('</tbody></table>')
+        elif kind == 'img':
+            alt, rel = payload
+            img_src = _resolve_img(rel, md_path)
+            if img_src:
+                parts.append(f'<figure><img src="{img_src}" alt="{html.escape(alt)}" style="width:100%;max-width:640px">')
+                if alt:
+                    parts.append(f'<figcaption>{html.escape(alt)}</figcaption>')
+                parts.append('</figure>')
+            else:
+                parts.append(f'<p class="quote">[图片缺失：{html.escape(rel)}]</p>')
         elif kind == 'code':
             code_rows = payload.split('\n')
             parts.append('<table class="code"><tbody><tr><td>')

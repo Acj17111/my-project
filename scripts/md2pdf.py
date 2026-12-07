@@ -9,6 +9,7 @@ Markdown → PDF（支持中文、表格、代码块）
 · 报告风格：A4、合理页边距、表头带底色、代码块等宽字体带灰底
 · 表格：从 markdown 表格语法解析为 reportlab Table，支持列宽自适应
 """
+import os
 import re
 import sys
 from reportlab.lib.pagesizes import A4
@@ -180,7 +181,7 @@ def build_table(rows, avail_w, is_first_section=False):
     return t
 
 
-def md_to_flowables(md, avail_w):
+def md_to_flowables(md, avail_w, base_dir=None):
     # 去掉 HTML 注释
     md = re.sub(r'<!--.*?-->', '', md, flags=re.S)
     lines = md.split('\n')
@@ -252,6 +253,48 @@ def md_to_flowables(md, avail_w):
             continue
         elif in_quote:
             flush_quote()
+
+        # 图片（![alt](path)，路径相对 md 所在目录）
+        m_img = re.match(r'^!\[([^\]]*)\]\(([^)]+)\)\s*$', s)
+        if m_img:
+            alt, rel = m_img.group(1), m_img.group(2).strip()
+            img_path = rel
+            if not os.path.isabs(img_path):
+                cand = os.path.join(base_dir or '.', rel)
+                if os.path.exists(cand):
+                    img_path = cand
+                else:
+                    cand2 = os.path.join('docs', rel)
+                    if os.path.exists(cand2):
+                        img_path = cand2
+            if os.path.exists(img_path):
+                try:
+                    from reportlab.platypus import Image as RLImage
+                    from reportlab.lib.utils import ImageReader
+                    iw, ih = ImageReader(img_path).getSize()
+                    draw_w = min(avail_w, avail_w)
+                    draw_h = draw_w * ih / iw
+                    max_h = 190 * mm
+                    if draw_h > max_h:
+                        draw_h = max_h
+                        draw_w = draw_h * iw / ih
+                    out.append(Spacer(1, 4))
+                    out.append(RLImage(img_path, width=draw_w, height=draw_h))
+                    if alt:
+                        cap = ParagraphStyle('imgcap', parent=S['caption'],
+                                             alignment=1, spaceBefore=3)
+                        out.append(Paragraph(inline_md(alt), cap))
+                    out.append(Spacer(1, 8))
+                    i += 1
+                    continue
+                except Exception as e:
+                    out.append(Paragraph(esc(f'[图片渲染失败: {alt} — {e}]'), S['body']))
+                    i += 1
+                    continue
+            else:
+                out.append(Paragraph(esc(f'[图片缺失: {rel}]'), S['body']))
+                i += 1
+                continue
 
         # 水平线
         if re.match(r'^(-{3,}|\*{3,}|_{3,})$', s):
@@ -328,7 +371,8 @@ def main():
     )
     avail_w = doc.width
 
-    flow = md_to_flowables(md, avail_w)
+    import os as _os
+    flow = md_to_flowables(md, avail_w, base_dir=_os.path.dirname(_os.path.abspath(src)))
 
     def on_page(canv, d):
         canv.saveState()
