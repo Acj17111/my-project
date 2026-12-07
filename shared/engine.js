@@ -2837,16 +2837,18 @@ export class OpsEngine {  /**
     if (p === '/api/archives' && method === 'GET') {
       const projectId = String(query.projectId || '');
       if (!projectId) return fail(400, 'SCOPE_REQUIRED', '档案检索必须携带 projectId');
-// 窗口准入（M2）：/api/archives 是单端点按 type 分流，窗口必须按 type 动态取。
-      // type 缺省时 windowOf 无对应列 → 传 undefined，第 ⑧ 步跳过（保持原有「按可见类型过滤」语义）。
+      // 窗口准入（M2）：/api/archives 是单端点按 type 分流，窗口必须按 type 动态取。
+      // type 缺省时不传 window（返回该用户可见的全部类型，无法定单一窗口）。
+      // 同时把 type 传给 authorizeV2，让第 ⑦ 步（档案层）先于第 ⑧ 步（窗口层）生效 ——
+      // 否则同一请求对不同角色会给出不同 errCode（档案层被跳过时只有窗口层能拦）。
       const a = this.authorizeV2(ctx, { projectId, requireProject: true,
+        type: query.type ? String(query.type) : undefined,
         window: query.type ? WindowACL.windowForArchiveType(String(query.type)) : undefined,
         windowAction: 'r' }); if (a) return a;
       if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', '越出可见项目范围');
       let rows = (d.archives || []).filter((x) => x.projectId === projectId);
       const allowed = this.visibleArchiveTypes(ctx.p.role);
       if (query.type) {
-        if (!this.canArchive(ctx.p.role, String(query.type))) return fail(403, 'PERMISSION_DENIED', '无权访问该类档案');
         rows = rows.filter((x) => x.type === String(query.type));
       } else rows = rows.filter((x) => allowed.includes(x.type));
       if (query.status) rows = rows.filter((x) => x.status === query.status);

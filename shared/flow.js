@@ -828,14 +828,18 @@ export function routeFlow(engine, ctx) {
   if (p === '/api/flow/contracts' && method === 'GET') {
     const projectId = String(query.projectId || '');
     if (!projectId) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 上下文');
-// 窗口准入（M2）：/api/flow/contracts 单端点按 type 分流；
-    // type 缺省时返回该用户可见的全部类型，无法定单一窗口 → 不传 window，保持原有 canArchive 过滤
+    // 窗口准入（M2）：/api/flow/contracts 单端点按 type 分流。
+    // type 缺省时返回该用户可见的全部类型，无法定单一窗口 → 不传 window，保持原有 canArchive 过滤。
+    //
+    // 【2026-12-07】同时把 type 传给 authorizeV2，让第 ⑦ 步（档案层）先于第 ⑧ 步（窗口层）生效。
+    // 不传 type 时档案层被跳过，只有窗口层会拦 —— 导致同一请求对 DESIGN 报
+    // WINDOW_ACCESS_DENIED、对 SUPPLIER 报 PERMISSION_DENIED（SUPPLIER 窗口层过得去，
+    // 落到下面 :838 的 canArchive 才被拦）。错误码不统一，排查时难判断是哪层拦的。
     const a = flowAuth(engine, ctx, projectId, query.type
-      ? { window: windowForArchiveType(String(query.type)), windowAction: 'r' } : {});
+      ? { type: String(query.type), window: windowForArchiveType(String(query.type)), windowAction: 'r' } : {});
     if (a) return a;
     let rows = (d.contracts || []).filter((c) => c.projectId === projectId && canArchive(ctx.p.role, c.type));
     if (query.type) {
-      if (!canArchive(ctx.p.role, String(query.type))) return fail(403, 'PERMISSION_DENIED', '无权访问该类合同档案');
       rows = rows.filter((c) => c.type === query.type);
     }
     if (query.status) rows = rows.filter((c) => c.status === query.status);
