@@ -16,6 +16,8 @@ archive/
 
 # 运行时产物与备份快照
 output/
+# 历史产物归档（2026-12-07 起，output/ 的旧内容移到这里，不删只归档）
+output-archive/
 archive/sealed/
 archive/files/
 
