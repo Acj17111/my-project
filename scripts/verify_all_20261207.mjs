@@ -150,29 +150,27 @@ function run(cmd, args, opts = {}) {
 
 // ── 6. 文档三件套完整性 ──────────────────────────────────
 {
-  const DOCS = [
-    '待办追踪清单_权限体系',
-    '权限体系交付交接单',
-    '屏46权限矩阵修订建议',
-    '供应商结算权限变更清单',
-    '变更说明_权限体系收尾',
-    '交接备注_三个易踩的坑',
-    '对照表_flow与auth同名定义',
-    '体检命令手册',
-    '三档判定模式_可复用指南',
-  ];
+  // 扫描 docs/ 下所有 *_20261207_v1.md，逐个要求同名 docx / pdf 存在。
+  // 不维护硬编码清单 —— 原来那样每加一份文档都要来改脚本，必然漏。
+  // 例外：项目长期记忆是内部技术记录，不要求三件套。
+  const EXEMPT = new Set(['项目长期记忆']);
+  const mdFiles = fs.readdirSync(path.join(ROOT, 'docs'))
+    .filter((f) => f.endsWith('_20261207_v1.md'))
+    .map((f) => f.replace('_20261207_v1.md', ''))
+    .filter((d) => !EXEMPT.has(d));
+
   const missing = [];
-  for (const d of DOCS) {
-    for (const ext of ['.md', '.docx', '.pdf']) {
+  for (const d of mdFiles) {
+    for (const ext of ['.docx', '.pdf']) {
       const p = path.join(ROOT, 'docs', d + '_20261207_v1' + ext);
       if (!fs.existsSync(p)) missing.push(d + ext);
     }
   }
   if (missing.length === 0) {
-    record('文档三件套', 'PASS', `${DOCS.length} 份 × 3 格式齐全`);
+    record('文档三件套', 'PASS', `${mdFiles.length} 份 × 3 格式齐全`);
   } else {
     record('文档三件套', 'WARN', `缺 ${missing.length} 个文件`,
-      missing.slice(0, 5).join('、') + '；改用 md2docx_batch.py / md2pdf.py 补齐');
+      missing.slice(0, 5).join('、') + '；用 md2docx_batch.py / md2pdf.py 补齐');
   }
 }
 
