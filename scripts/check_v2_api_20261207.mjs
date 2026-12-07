@@ -16,14 +16,20 @@
  *   实测 89 个请求里 10 个 404，全部是占位符造成的假阳性。
  *   静态扫描源码零网络、零假阳性。
  *
- * 后端路由的三类来源（漏一类就大批误报，务必看全）：
+ * 后端路由的四类来源（漏一类就大批误报，务必看全）：
  *   ① 字符串字面量   if (method === 'GET' && p === '/api/archives/trash')
  *   ② 正则字面量     m(/^\/api\/archives\/([A-Za-z0-9_-]+)$/)
  *                   p.match(/^\/api\/v2\/contracts\/([A-Za-z0-9_-]+)\/(readonly|signature|unlock)$/)
  *   ③ RESOURCES 循环 for (const [r] of Object.entries(RESOURCES)) → /api/{r}、/api/{r}/{id}
+ *   ④ endsWith 后缀  p.endsWith('/api/v2/xxx/yyy') —— 以后缀收尾也算一条路由
  * 且分散在多个文件（engine / flow / window_acl / index）—— 只扫 engine.js 会漏掉全部 /api/flow/*。
  *
- * ⚠️ 维护提示：若后端新增第四种写法（如 p.endsWith(...)、pathToRegexp 路由表），
+ * 刻意不支持的写法：
+ *   · startsWith —— 本项目里它是「前缀委派」（如 if (p.startsWith('/api/flow/')) routeFlow(...)），
+ *     表示交给子模块，本身不是完整路由。若当成路由，任何 /api/flow/xxx 都会通过，
+ *     反而漏报真实缺失的接口。
+ *
+ * ⚠️ 维护提示：若后端引入新写法（如 pathToRegexp 路由表、正则动态拼接），
  *    本脚本会漏抓 → 产生误报。新增路由写法时请同步更新 extractRoutes()。
  *
  * 运行：
@@ -87,6 +93,21 @@ function extractRoutes(files) {
         staticSet.add(`/api/${r}`);
         rawRegex.add(`/api/${r}/([A-Za-z0-9_-]+)`);
       }
+    }
+
+    // ④ endsWith 写法：p.endsWith('/api/v2/xxx/yyy')
+    //    语义是「以后缀结尾即命中」，同样能定义路由（如按动作名收尾的一组端点）。
+    //    转成正则时用 [^/]* 允许「可选的单段前缀」（endsWith 不限定前面是什么），
+    //    但不接受多段前缀 —— 实测 /x/api/... 与 /api/.../extra 都不会误命中。
+    //    注意：不可把 startsWith 也当成路由 —— 它在本项目里是「前缀委派」，
+    //    表示「交给子模块处理」（如 if (p.startsWith('/api/flow/')) routeFlow(...)），
+    //    本身不是一条完整路由。把它算成路由会让任何 /api/flow/xxx 都通过，漏报真实缺失。
+    for (const m of src.matchAll(/\.endsWith\(\s*'(?<suf>\/api\/[^']*)'\s*\)/g)) {
+      const suf = m.groups.suf.split('?')[0];
+      if (!suf.startsWith('/api')) continue;
+      // 后缀里若含正则特殊字符，逐个转义后再当正则片段用
+      const esc = suf.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      rawRegex.add(`[^/]*${esc.replace(/\//g, '\\/')}`);
     }
   }
 
