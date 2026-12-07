@@ -102,6 +102,35 @@ test('子路径 · GET/DELETE /api/archives/{id}：DELETE 同样走档案层', (
   );
 });
 
+test('DELETE /api/archives/{id}：ADMIN_ONLY 前置，窗口层不可观测（断言实现事实）', () => {
+  // 【为什么不能像 GET 那样篡改矩阵验证】
+  // DELETE 分支在 authorizeV2 之后还有一道硬拦截：
+  //     if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可删除档案');
+  //   · 非 ADMIN → 永远 ADMIN_ONLY，走不到窗口层就返回了
+  //   · ADMIN     → canWindow 对 ADMIN 直接 return true（短路），窗口层也不拒
+  // 两侧都观测不到窗口层，所以「篡改矩阵 → 期望 WINDOW_ACCESS_DENIED」在本端点上不可能成立。
+  //
+  // 【改断言什么】
+  // 断言端点确实给 authorizeV2 传了 windowAction: 'w' —— 这是可以静态核验的实现事实，
+  // 也是将来若放开 ADMIN_ONLY 时窗口层能正确生效的前提。
+  // 用源码级断言而非行为断言，是因为行为层面本端点不存在可区分路径。
+  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+  const i = src.indexOf('if (ctx.p.role !== \'ADMIN\') return fail(403, \'ADMIN_ONLY\', \'仅管理员可删除档案\')');
+  assert.ok(i > 0, '应能找到 DELETE 的 ADMIN_ONLY 拦截');
+  // 往前找最近的 authorizeV2 调用（同一 aone 路由块内）
+  const block = src.slice(Math.max(0, i - 1200), i);
+  assert.ok(block.includes('window: WindowACL.windowForArchiveType(arc.type)'),
+    'DELETE 所在的 aone 路由块应传 window');
+  assert.ok(block.includes("windowAction: method === 'GET' ? 'r' : 'w'"),
+    'windowAction 应按 method 区分：GET→r / DELETE→w');
+
+  // 行为层兜底：非 ADMIN 确为 ADMIN_ONLY（不是权限不足，而是职责限制）
+  const id = seedArchiveId(1, 'documents');
+  const r = req(engine, 'DELETE', `/api/archives/${id}`, {}, tokens.DESIGN);
+  assert.equal(r.status, 403);
+  assert.equal(r.body.errCode, 'ADMIN_ONLY', 'DESIGN 删档应报 ADMIN_ONLY（职责限制），而非权限层拒绝');
+});
+
 // 种子不带合同，需自建。OWNER 是 PG-001 的 designatedMember，可创建。
 // 注意：ADMIN 虽是平台管理员，但 POST /api/flow/contracts 要求 needDesignatedMember，
 // ADMIN 不在 designatedMembers 里 → 403 NOT_GROUP_MEMBER。故用 OWNER 建。
