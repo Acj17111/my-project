@@ -168,3 +168,108 @@ test('health 统计口径：archives 只算活跃，trashArchives 为已删数',
     assert.equal(stat.trashArchives, engine.d.archives.length - active, 'trashArchives 应为已删数');
   }
 });
+
+// ── 保留期清理（90 天）────────────────────────────────────────────
+import { ARCHIVE_TRASH_RETENTION_DAYS } from '../shared/engine.js';
+
+const daysAgo = (n) => new Date(Date.now() - n * 24 * 3600 * 1000).toISOString();
+
+test('保留期常量：默认 90 天', () => {
+  assert.equal(ARCHIVE_TRASH_RETENTION_DAYS, 90);
+});
+
+test('purgeExpiredArchives：只清超过保留期的，未过期的保留', () => {
+  const { engine: e, dataDir: dir } = makeEngine('wb_purge_');
+  try {
+    const rows = e.d.archives.slice(0, 3);
+    rows[0].deletedAt = daysAgo(91); rows[0].deletedBy = 'x';  // 过期
+    rows[1].deletedAt = daysAgo(200); rows[1].deletedBy = 'x'; // 过期
+    rows[2].deletedAt = daysAgo(10); rows[2].deletedBy = 'x';  // 未过期
+    const keepId = rows[2].id;
+    const before = e.d.archives.length;
+
+    const r = e.purgeExpiredArchives();
+    assert.equal(r.purged, 2, '应清 2 条过期档案');
+    assert.equal(e.d.archives.length, before - 2, '物理记录应减 2');
+    assert.ok(e.d.archives.some((x) => x.id === keepId), '未过期的必须保留');
+    assert.ok(!e.d.archives.some((x) => x.id === rows[0].id), '过期记录应被移除');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('purgeExpiredArchives：未删除的档案绝不被清（即使很老）', () => {
+  const { engine: e, dataDir: dir } = makeEngine('wb_purge2_');
+  try {
+    const active = e.d.archives.find((x) => !x.deletedAt);
+    active.createdAt = daysAgo(1000);  // 很老但没删
+    const before = e.d.archives.length;
+    const r = e.purgeExpiredArchives();
+    assert.equal(r.purged, 0, '没有已删档案时不应清除任何东西');
+    assert.equal(e.d.archives.length, before);
+    assert.ok(e.d.archives.some((x) => x.id === active.id), '未删档案必须保留');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('purgeExpiredArchives：级联清除指向该档案的附件', () => {
+  const { engine: e, dataDir: dir } = makeEngine('wb_purge3_');
+  try {
+    const arc = e.d.archives[0];
+    arc.deletedAt = daysAgo(120); arc.deletedBy = 'x';
+    // 造两条附件：一条指向它，一条指向别的档案
+    const other = e.d.archives[1];
+    e.d.attachments.push({ id: 'att-t1', refType: 'archives', refId: arc.id, name: 'a.txt' });
+    e.d.attachments.push({ id: 'att-t2', refType: 'archives', refId: other.id, name: 'b.txt' });
+
+    e.purgeExpiredArchives();
+    assert.ok(!e.d.attachments.some((x) => x.id === 'att-t1'), '指向已清档案的附件应级联删除');
+    assert.ok(e.d.attachments.some((x) => x.id === 'att-t2'), '指向其他档案的附件必须保留');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('purgeExpiredArchives：写 ARCHIVE_PURGE 审计，含条数与 id', () => {
+  const { engine: e, dataDir: dir } = makeEngine('wb_purge4_');
+  try {
+    const arc = e.d.archives[0];
+    arc.deletedAt = daysAgo(100); arc.deletedBy = 'x';
+    e.purgeExpiredArchives();
+    const log = e.d.audit.filter((a) => a.action === 'ARCHIVE_PURGE');
+    assert.equal(log.length, 1, '应有一条清理审计');
+    assert.ok(log[0].detail.includes(arc.id), '审计应含被清档案 id');
+    assert.ok(log[0].detail.includes('90'), '审计应含保留期天数');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('回收站列表与恢复都遵守保留期（口径一致）', () => {
+  const { engine: e, dataDir: dir } = makeEngine('wb_purge5_');
+  try {
+    const adminT = login(e, 'admin', 'Admin@12345');
+    const expired = e.d.archives.find((x) => x.projectId === 'PG-003');
+    const fresh = e.d.archives.find((x) => x.projectId === 'PG-003' && x.id !== expired.id);
+    expired.deletedAt = daysAgo(95); expired.deletedBy = 'x';
+    fresh.deletedAt = daysAgo(5); fresh.deletedBy = 'x';
+
+    const trash = req(e, 'GET', '/api/archives/trash', undefined, adminT, { projectId: 'PG-003' });
+    assert.equal(trash.status, 200);
+    const ids = trash.body.data.items.map((x) => x.id);
+    assert.ok(ids.includes(fresh.id), '未过期的应出现在回收站');
+    assert.ok(!ids.includes(expired.id), '过期的即使还没物理清理也不应列出');
+
+    // 过期档案不可恢复
+    const r = req(e, 'POST', `/api/archives/${expired.id}/restore`, {}, adminT);
+    assert.equal(r.status, 410, '过期档案恢复应 410');
+    assert.equal(r.body.errCode, 'RETENTION_EXPIRED');
+
+    // 未过期的可正常恢复
+    const ok = req(e, 'POST', `/api/archives/${fresh.id}/restore`, {}, adminT);
+    assert.equal(ok.status, 200, '未过期档案应可恢复');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

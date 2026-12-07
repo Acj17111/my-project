@@ -337,6 +337,27 @@ export function reportStoreMatrix(store, logger = console) {
 export function start({ port = Number(process.env.PORT) || 4174, host = process.env.HOST || '0.0.0.0', engine, storeMode } = {}) {
   const appEngine = engine || new OpsEngine();
   const mode = storeMode || (appEngine.store && appEngine.store.mode) || 'file';
+  // 回收站保留期清理：已删超过 N 天（默认 90）的档案物理清除。
+  //
+  // 【为什么放在启动时而不是定时器】
+  // 本项目没有常驻定时任务，且服务是「启动时一次性 load 进内存」的模型。
+  // 启动时清一次，配合运维按日重启即可；即使长期不重启，也不会错误保留
+  // —— 前端回收站列表按 deletedAt 实时算，逾期记录只是「还没被清掉」，
+  // 不会重新变成可见档案（activeArchives 仍按 deletedAt 过滤）。
+  //
+  // 【为什么先清再 listen】
+  // 清理会重建索引并 flush。放在 listen 之前，保证对外服务时索引已是清理后的状态，
+  // 避免「刚启动的头几个请求读到含过期档案的旧索引」。
+  try {
+    const purged = appEngine.purgeExpiredArchives && appEngine.purgeExpiredArchives();
+    if (purged && purged.purged > 0) {
+      console.log(`[家装平台] 回收站清理：物理清除 ${purged.purged} 条超过保留期的已删档案`);
+    }
+  } catch (e) {
+    // 清理失败不能阻止服务启动 —— 档案回收站是次要功能，
+    // 因它导致整个平台起不来是本末倒置。记录后继续。
+    console.error('[家装平台] 回收站清理失败（不影响启动）：' + (e && e.message));
+  }
   const server = createAppServer(appEngine);
   return new Promise((resolve, reject) => {
     server.once('error', reject);

@@ -68,6 +68,18 @@ const pick = (body, fields) => {
 // ---------------------------------------------------------------------------
 const COMPANY_CODE = 'DECOR-HZ-2026';
 
+/**
+ * 回收站保留期（天）：已删档案超过这个天数即物理清除。
+ *
+ * 依据：档案是法律凭证，删除后需保留可找回的窗口期；90 天足够覆盖
+ * 「误删后过一阵才发现」的常见情形，又不会让 d.archives 无限膨胀。
+ * 可用环境变量覆盖（便于测试与临时调整）。
+ */
+export const ARCHIVE_TRASH_RETENTION_DAYS = (() => {
+  const n = Number(process.env.ARCHIVE_TRASH_RETENTION_DAYS);
+  return Number.isFinite(n) && n > 0 ? n : 90;
+})();
+
 /** 激活码有效期：24 小时（屏 02 第一步） */
 const ACTIVATION_TTL_MS = 24 * 3600 * 1000;
 
@@ -2940,8 +2952,12 @@ export class OpsEngine {  /**
       if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可查看回收站');
       const projectId = String(query.projectId || '');
       if (!projectId) return fail(400, 'SCOPE_REQUIRED', '回收站查询必须携带 projectId');
+      // 保留期过滤：已删超过 N 天的记录即使尚未被物理清理，也不再列出。
+      // 这样「回收站里能看到什么」与「保留期」永远一致 —— 不依赖清理是否已执行。
+      const cutoff = new Date(Date.parse(this.now()) - ARCHIVE_TRASH_RETENTION_DAYS * 24 * 3600 * 1000).toISOString();
       const rows = (Array.isArray(d.archives) ? d.archives : [])
-        .filter((x) => x && x.deletedAt && String(x.projectId) === projectId)
+        .filter((x) => x && x.deletedAt && String(x.deletedAt) >= cutoff
+          && String(x.projectId) === projectId)
         .sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)));
       const { page, size } = this.pageArgs(query, 20, 100);
       const items = rows.slice((page - 1) * size, page * size).map((x) => ({
@@ -2956,6 +2972,13 @@ export class OpsEngine {  /**
       const arc = this.idx.archivesById.get(arestore[1]);
       if (!arc) return fail(404, 'NOT_FOUND', '档案不存在');
       if (!arc.deletedAt) return fail(409, 'NOT_DELETED', '该档案未被删除，无需恢复');
+      // 超过保留期不可恢复：否则会出现「列表里看不到、却能靠 id 恢复」的口径分裂。
+      // 用 410 而非 404 —— 记录确实存在过且曾可恢复，只是窗口已过，语义更准确。
+      const rc = new Date(Date.parse(this.now()) - ARCHIVE_TRASH_RETENTION_DAYS * 24 * 3600 * 1000).toISOString();
+      if (String(arc.deletedAt) < rc) {
+        return fail(410, 'RETENTION_EXPIRED',
+          `该档案已删除超过 ${ARCHIVE_TRASH_RETENTION_DAYS} 天，超出回收站保留期`);
+      }
       delete arc.deletedAt;
       delete arc.deletedBy;
       arc.updatedAt = this.now();
@@ -3853,6 +3876,50 @@ export class OpsEngine {  /**
   activeArchives() {
     const rows = Array.isArray(this.d.archives) ? this.d.archives : [];
     return rows.filter((x) => x && !x.deletedAt);
+  }
+
+  /**
+   * 回收站保留期清理：已删超过 RETENTION_DAYS 天的档案物理移除。
+   *
+   * 【为什么要做】
+   * 软删除只打标记，若不清理，d.archives 只增不减 —— 长期运行后单集合膨胀，
+   * 每次 load/filter 都在为早已无意义的记录付成本。
+   *
+   * 【为什么是 90 天】
+   * 产品定义：档案是法律凭证，删除后保留 90 天以便误删找回；
+   * 超过 90 天视为确实不需要，物理清除。
+   *
+   * 【清除时同时做什么】
+   * · 移除 attachments 里 refType='archives' 且 refId 指向它的记录
+   *   —— 否则附件成为孤儿，且 engine.js 的附件归属判定会指向不存在的档案
+   * · 写一条 ARCHIVE_PURGE 审计，注明清除条数与涉及 id（审计本身不随档案删除）
+   *
+   * 【返回值】{ purged: n, ids: [...] }，供调用方记录/展示
+   */
+  purgeExpiredArchives(retentionDays) {
+    const days = Number.isFinite(retentionDays) ? retentionDays : ARCHIVE_TRASH_RETENTION_DAYS;
+    const cutoff = new Date(Date.parse(this.now()) - days * 24 * 3600 * 1000).toISOString();
+    const rows = Array.isArray(this.d.archives) ? this.d.archives : [];
+    const expired = rows.filter((x) => x && x.deletedAt && String(x.deletedAt) < cutoff);
+    if (!expired.length) return { purged: 0, ids: [] };
+
+    const ids = expired.map((x) => String(x.id));
+    const idSet = new Set(ids);
+
+    // 先清附件（含 meta），避免孤儿
+    if (Array.isArray(this.d.attachments)) {
+      this.d.attachments = this.d.attachments.filter(
+        (a) => !(a && a.refType === 'archives' && idSet.has(String(a.refId))),
+      );
+    }
+    // archives 物理移除
+    this.d.archives = rows.filter((x) => !(x && x.id && idSet.has(String(x.id))));
+
+    this.audit('ARCHIVE_PURGE', { userId: null, name: 'system', role: 'ADMIN' }, null,
+      `回收站清理：清除 ${ids.length} 条超过 ${days} 天的已删档案（${ids.join(',')}）`);
+    this.flush();
+    this.buildRuntimeIndex();
+    return { purged: ids.length, ids };
   }
 
   acceptanceOf(groupCode) {
