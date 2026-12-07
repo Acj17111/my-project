@@ -19,6 +19,7 @@ import {
   canArchive, visibleArchiveTypes, canWriteArchive, archiveLabel,
 } from './flow.js';
 import * as WindowACL from './window_acl.js';
+import { screensOf, SCREEN_ACL } from './screen_acl.js';
 import * as SuspendGuard from './suspend_guard.js';
 import * as BudgetTiers from './budget_tiers.js';
 import * as BudgetWindow from './budget_window.js';
@@ -4161,6 +4162,30 @@ export class OpsEngine {  /**
         }
       }
       return ctx.ok({ roles, windows, resources, cols, matrix });
+    }
+
+    // 48 屏菜单准入：按「当前登录角色」返回可进屏列表，供前端导航过滤。
+    //
+    // 【为什么做成端点而不是前端内置一份】
+    // shared/screen_acl.js 是服务端模块，浏览器取不到；且它是按 WINDOW_MATRIX
+    // 推导的 —— 前端若各存一份，窗口矩阵一改就两边不一致。
+    // 由服务端计算后下发，保证「菜单能进」与「后端能过」同源。
+    //
+    // 【为什么只返回自己角色的】
+    // 不暴露全角色准入表：普通角色无需知道别人的菜单边界（也少一处信息泄露面）。
+    // 屏 46「角色权限矩阵」另有端点展示完整矩阵，那是产品明确要展示的。
+    if (method === 'GET' && p === '/api/v2/meta/my-screens') {
+      const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;
+      const list = screensOf(ctx.p.role);
+      return ctx.ok({
+        role: ctx.p.role,
+        total: list.length,
+        screens: list,
+        // 附带判定依据，便于排查「某屏为什么我进不去」
+        basis: Object.fromEntries(
+          list.map((no) => [no, SCREEN_ACL[no] && SCREEN_ACL[no].grant ? Object.keys(SCREEN_ACL[no].grant)[0] : 'unknown']),
+        ),
+      });
     }
 
     // ---------- 预算窗口域（屏 28–33）· 只读元数据与窗口列表 ----------

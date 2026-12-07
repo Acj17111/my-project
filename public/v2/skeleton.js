@@ -9,7 +9,7 @@
  */
 import {
   api, login, me, overview, getToken, setToken, clearToken,
-  screenOfRole, fmtMoney,
+  screenOfRole, fmtMoney, myScreens,
 } from './api.js';
 
 const TOTAL = 48;
@@ -50,6 +50,59 @@ function titleOf(el) {
   return t ? t.textContent : '';
 }
 
+// ---------- 菜单准入（按角色过滤导航） ----------
+// 准入表由服务端下发（GET /api/v2/meta/my-screens），不在前端内置：
+// 那份表是按 WINDOW_MATRIX 推导的，前端各存一份必然与后端漂移。
+//
+// 三态：null = 尚未取到（此时不过滤，保持旧行为，避免刷新瞬间菜单闪空）
+//       []   = 已确认无任何屏（理论上不会，兜底也不过滤掉全部，见下面判断）
+//       [..] = 正常白名单
+let allowedScreens = null;
+
+function isScreenAllowed(no) {
+  if (allowedScreens === null) return true;      // 未取到：不过滤
+  if (!allowedScreens.length) return true;       // 空集合：宁可不过滤，也不把菜单清空
+  return allowedScreens.indexOf(parseInt(no, 10)) !== -1;
+}
+
+/** 取当前角色可进的屏；失败静默（不打扰用户），保持不过滤 */
+function loadAllowedScreens() {
+  if (!getToken()) { allowedScreens = null; return Promise.resolve(); }
+  return myScreens().then(function (d) {
+    const list = (d && d.screens) || [];
+    allowedScreens = list.map(Number);
+    syncJumpOptions();
+  }).catch(function () {
+    allowedScreens = null;
+  });
+}
+
+/** 按准入结果重建 jump 下拉（已过滤掉的屏不再出现） */
+function syncJumpOptions() {
+  if (!elJump) return;
+  const prev = elJump.value;
+  elJump.innerHTML = '';
+  units.forEach(function (el) {
+    const no = el.getAttribute('data-screen');
+    if (!isScreenAllowed(no)) return;
+    const opt = document.createElement('option');
+    opt.value = no;
+    opt.textContent = no + ' · ' + titleOf(el);
+    elJump.appendChild(opt);
+  });
+  if (prev) elJump.value = prev;
+}
+
+/** 前进/后退时跳过无权屏；无可去方向则返回 null */
+function neighborScreen(fromNo, dir) {
+  let n = parseInt(fromNo, 10) + dir;
+  while (n >= 1 && n <= TOTAL) {
+    if (isScreenAllowed(n)) return pad2(n);
+    n += dir;
+  }
+  return null;
+}
+
 // ---------- 渲染当前屏 ----------
 function render(no, opts) {
   const el = byNo[no];
@@ -64,13 +117,17 @@ function render(no, opts) {
   document.title = '屏 ' + no + ' / ' + TOTAL + ' · ' + (title || '48 屏路由骨架');
 
   const idx = parseInt(no, 10);
-  if (elPrev) elPrev.disabled = idx <= 1;
-  if (elNext) elNext.disabled = idx >= TOTAL;
+  // 前进/后退按「准入后的相邻屏」判断可达性，而不是简单 ±1：
+  // 否则监理在屏 24 点「下一屏」会跳到屏 25（它无权进入）并撞 403。
+  const prevNo = neighborScreen(no, -1);
+  const nextNo = neighborScreen(no, 1);
+  if (elPrev) elPrev.disabled = !prevNo;
+  if (elNext) elNext.disabled = !nextNo;
   if (elJump && elJump.value !== no) elJump.value = no;
 
   Array.prototype.forEach.call(el.querySelectorAll('[data-nav]'), function (b) {
     const dir = b.getAttribute('data-nav');
-    b.disabled = (dir === 'prev' && idx <= 1) || (dir === 'next' && idx >= TOTAL);
+    b.disabled = (dir === 'prev' && !prevNo) || (dir === 'next' && !nextNo);
   });
 
   if (stage && !o.keepScroll) window.scrollTo(0, 0);
@@ -142,7 +199,9 @@ function go(no) {
 
 function step(delta) {
   const cur = normalize(readHash() || '01');
-  go(parseInt(cur, 10) + delta);
+  // 跳过无权屏：监理在屏 24 点「下一屏」应到屏 43，而不是撞屏 25 的 403
+  const target = neighborScreen(cur, delta);
+  if (target) go(parseInt(target, 10));
 }
 
 // ============================================================
@@ -261,6 +320,9 @@ async function doLogin(el) {
       toast('登录成功：' + name);
     }
     if (passInput) passInput.value = '';
+    // 先取准入表再跳转：否则 screenOfRole 给出的屏可能是该角色无权进的，
+    // 跳过去会撞 403。await 保证导航按已过滤的白名单计算。
+    await loadAllowedScreens();
     go(screenOfRole(role).replace('#/s', ''));
   } catch (e) {
     showErr(errBox, errText(e));
@@ -10496,18 +10558,18 @@ if (elPrev) elPrev.addEventListener('click', function () { step(-1); });
 if (elNext) elNext.addEventListener('click', function () { step(1); });
 
 if (elJump) {
-  units.forEach(function (el) {
-    const no = el.getAttribute('data-screen');
-    const opt = document.createElement('option');
-    opt.value = no;
-    opt.textContent = no + ' · ' + titleOf(el);
-    elJump.appendChild(opt);
-  });
+  // 初次按「未取到准入表」构建全量（allowedScreens === null 时不过滤），
+  // 登录成功后由 loadAllowedScreens() 重建过滤版。
+  syncJumpOptions();
   elJump.addEventListener('change', function () {
     if (elJump.value) go(elJump.value);
     elJump.blur();
   });
 }
+
+// 启动时若已有 token（刷新页面），先取一次准入表再渲染首屏，
+// 否则首屏可能停在无权屏上。失败不阻塞。
+if (getToken()) loadAllowedScreens();
 
 document.addEventListener('keydown', function (e) {
   const t = e.target;

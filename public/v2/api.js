@@ -132,6 +132,20 @@ export function me() {
   return api('/api/auth/me');
 }
 
+/**
+ * 当前角色可进的屏号列表（菜单门禁）。
+ *
+ * 【为什么从服务端取而不在前端内置一份】
+ * 准入表由 shared/screen_acl.js 按 WINDOW_MATRIX 推导。前端若各存一份，
+ * 窗口矩阵一改就会两边不一致 —— 菜单放行的屏后端未必放行。由服务端下发保证同源。
+ *
+ * 返回 { role, total, screens:[1,3,...], basis:{1:'all',...} }
+ * 未登录时 api() 会抛 AUTH_REQUIRED（调用方应 try/catch 后按「无任何屏」降级）。
+ */
+export function myScreens() {
+  return api('/api/v2/meta/my-screens');
+}
+
 export function overview() {
   return api('/api/overview');
 }

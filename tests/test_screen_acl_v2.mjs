@@ -105,3 +105,53 @@ test('每条 CONFLICTS 都对应真实登记的屏，且写明裁决理由', () 
     assert.ok(c.why && c.why.length > 20, `屏 ${c.no} 的裁决理由过短`);
   }
 });
+
+// ── 端点：GET /api/v2/meta/my-screens ────────────────────────────────────
+import { makeEngine, req, login } from './helpers_v2.mjs';
+import fs from 'node:fs';
+
+test('端点 my-screens：按当前角色返回屏列表，与 screensOf 一致', () => {
+  const { engine, dataDir } = makeEngine('wb_my_screens_');
+  try {
+    const cases = [
+      ['admin', 'Admin@12345', 'ADMIN'],
+      ['own001', 'Demo@12345', 'OWNER'],
+      ['des001', 'Demo@12345', 'DESIGN'],
+      ['sup001', 'Demo@12345', 'SUPERVISOR'],
+      ['mat001', 'Demo@12345', 'SUPPLIER'],
+      ['con001', 'Demo@12345', 'CONTRACTOR'],
+    ];
+    for (const [u, p, role] of cases) {
+      const t = login(engine, u, p);
+      const r = req(engine, 'GET', '/api/v2/meta/my-screens', undefined, t);
+      assert.equal(r.status, 200, `${u} 应 200`);
+      assert.equal(r.body.data.role, role, `${u} 角色应为 ${role}`);
+      assert.deepEqual(r.body.data.screens, screensOf(role), `${u} 屏列表应与 screensOf(${role}) 一致`);
+      assert.equal(r.body.data.total, screensOf(role).length);
+    }
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('端点 my-screens：未登录 401；只下发本角色的屏（不泄露他角色边界）', () => {
+  const { engine, dataDir } = makeEngine('wb_my_screens2_');
+  try {
+    const anon = req(engine, 'GET', '/api/v2/meta/my-screens');
+    assert.equal(anon.status, 401, '未登录应 401');
+    assert.equal(anon.body.errCode, 'AUTH_REQUIRED');
+
+    const t = login(engine, 'des001', 'Demo@12345');
+    const r = req(engine, 'GET', '/api/v2/meta/my-screens', undefined, t);
+    assert.equal(r.body.data.role, 'DESIGN');
+    // 不得包含只有 ADMIN 能进的屏
+    assert.ok(!r.body.data.screens.includes(4), 'DESIGN 不应拿到 ADMIN 专属屏 4');
+    assert.ok(!r.body.data.screens.includes(27), 'DESIGN 不应拿到 ADMIN 专属屏 27');
+    // basis 只覆盖自己可进的屏，不暴露全量表
+    const basisKeys = Object.keys(r.body.data.basis).map(Number);
+    assert.deepEqual(basisKeys.sort((a, b) => a - b), [...r.body.data.screens].sort((a, b) => a - b),
+      'basis 的键应恰为自己可进的屏');
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
