@@ -28,6 +28,13 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SKIP_TESTS = process.argv.includes('--skip-tests');
 const AS_JSON = process.argv.includes('--json');
+// 结果留档：默认写入 output/verify/，便于事后抽查。
+// --no-save 关闭；--save-dir <path> 指定目录。
+const NO_SAVE = process.argv.includes('--no-save');
+const saveDirIdx = process.argv.indexOf('--save-dir');
+const SAVE_DIR = saveDirIdx >= 0 && process.argv[saveDirIdx + 1]
+  ? path.resolve(ROOT, process.argv[saveDirIdx + 1])
+  : path.join(ROOT, 'output', 'verify');
 
 const results = [];
 
@@ -305,6 +312,69 @@ if (SKIP_TESTS) {
 const ICON = { PASS: '✓', WARN: '!', FAIL: '✗', SKIP: '-', INFO: 'i' };
 const fails = results.filter((x) => x.level === 'FAIL');
 const warns = results.filter((x) => x.level === 'WARN');
+const level = fails.length ? 'FAIL' : (warns.length ? 'WARN' : 'PASS');
+
+// ── 结果留档 ────────────────────────────────────────────
+// 为什么存文件：体检结论需要能被事后抽查 —— 「上次是什么时候跑的、当时什么状态」。
+// 只留在终端里，关掉窗口就没了；出问题时无法证明当时的基线。
+// 每次生成两份：带时间戳的明细（不覆盖，留历史）+ latest.json（固定名，方便程序读）。
+if (!NO_SAVE) {
+  try {
+    fs.mkdirSync(SAVE_DIR, { recursive: true });
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`
+      + `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const payload = {
+      generatedAt: now.toISOString(),
+      generatedAtLocal: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} `
+        + `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+      level,
+      total: results.length,
+      failCount: fails.length,
+      warnCount: warns.length,
+      skippedTests: SKIP_TESTS,
+      node: process.version,
+      platform: process.platform,
+      cwd: ROOT,
+      results,
+    };
+    const json = JSON.stringify(payload, null, 2);
+    fs.writeFileSync(path.join(SAVE_DIR, `verify-${stamp}.json`), json, 'utf8');
+    fs.writeFileSync(path.join(SAVE_DIR, 'latest.json'), json, 'utf8');
+
+    // 人读版：只列非 PASS 项，一屏能看完
+    const lines = [
+      `体检结果留档  ${payload.generatedAtLocal}`,
+      `结论：${level}　${results.length} 项　失败 ${fails.length}　提醒 ${warns.length}`,
+      `环境：node ${process.version} / ${process.platform}${SKIP_TESTS ? ' / 已跳过全量测试' : ''}`,
+      '',
+    ];
+    for (const r of results) {
+      lines.push(`${ICON[r.level] || '?'} ${r.name}：${r.detail}`);
+      if (r.hint && r.level !== 'PASS') lines.push(`    └ ${r.hint}`);
+    }
+    fs.writeFileSync(path.join(SAVE_DIR, `verify-${stamp}.txt`), lines.join('\n') + '\n', 'utf8');
+
+    // 只保留最近 N 次带时间戳的记录，避免目录无限膨胀。
+    // latest.json 不受影响，始终代表最近一次。
+    const KEEP = 30;
+    const stamped = fs.readdirSync(SAVE_DIR)
+      .filter((f) => /^verify-\d{8}-\d{6}\.json$/.test(f))
+      .sort()
+      .reverse();
+    for (const f of stamped.slice(KEEP)) {
+      const base = f.replace(/\.json$/, '');
+      for (const ext of ['.json', '.txt']) {
+        const fp = path.join(SAVE_DIR, base + ext);
+        if (fs.existsSync(fp)) fs.unlinkSync(fp);
+      }
+    }
+  } catch (e) {
+    // 存盘失败不影响体检结论本身，只提示
+    console.error(`[verify] 结果未能留档（不影响本次结论）：${e && e.message ? e.message : e}`);
+  }
+}
 
 if (AS_JSON) {
   console.log(JSON.stringify({ results, fails: fails.length, warns: warns.length }, null, 2));
@@ -319,7 +389,6 @@ if (AS_JSON) {
     }
   }
   console.log('─'.repeat(64));
-  const level = fails.length ? 'FAIL' : (warns.length ? 'WARN' : 'PASS');
   console.log(` 结论：${level}　${results.length} 项检查　失败 ${fails.length}　提醒 ${warns.length}`);
   if (warns.length && !fails.length) {
     console.log(' 提醒项属已知待办（如屏 46 待设计稿修订），不阻塞交付。');
