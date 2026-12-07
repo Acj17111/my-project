@@ -80,6 +80,31 @@ http://127.0.0.1:4174/v2/index.html        ← 必须是这个地址
 | `skeleton.js` | ESM 入口：hash 路由 `#/s01`~`#/s48` + 翻页 + 屏级进入钩子（登录/取数） |
 | `api.js` | 统一 API 客户端：token 读写、`api(path, opts)`、401 回登录、角色→落地屏映射、金额格式化 |
 
+### `data-api` 的写法约定
+
+`data-api` 是**机器可读的接口契约**，由体检脚本 `npm run verify` 解析。
+必须只放 `METHOD /path`，多条用「、」分隔：
+
+```html
+<!-- 正确 -->
+data-api="GET /api/archives?projectId=、POST /api/archives"
+
+<!-- 错误：说明文字混进 data-api，体检会报 FAIL -->
+data-api="GET /api/v2/contracts/{id}/readonly（GET，不是 POST）"
+```
+
+需要补充说明时，另开 `data-api-note` 属性：
+
+```html
+data-api="GET /api/v2/meta/permission-matrix"
+data-api-note="现无窗口维度；仅有 5×8 资源矩阵 + 9×6 档案矩阵"
+```
+
+**为什么严格**：`data-api` 一旦混入说明，所有自动校验（接口存在性、屏-接口对照）
+都无法解析，等于把这个契约废掉。2026-12-07 曾混入 5 处，已全部迁到 `data-api-note`。
+
+---
+
 ## 接下一屏的标准动作
 
 1. 在 `index.html` 里把该屏要填的位置写成 `<span data-ov="key">待接入</span>`（列表用容器 `data-ov-rows="key"`）；

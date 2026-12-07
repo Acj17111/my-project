@@ -2831,7 +2831,7 @@
        · canSign 恒 false，签署入口在屏 35，本屏不投放签署按钮。
      缺口：水印 / 截屏检测 / 设备级访问日志后端均无端点，本屏按「未建模」展示，不伪造拦截。
      ============================================================ -->
-<section class="unit" id="s36" data-screen="36" data-api="GET /api/v2/contracts/{id}/readonly（GET，不是 POST）、GET /api/flow/contracts?type=material_contract" hidden>
+<section class="unit" id="s36" data-screen="36" data-api="GET /api/v2/contracts/{id}/readonly、GET /api/flow/contracts?type=material_contract" data-api-note="GET，不是 POST" hidden>
   <div class="unit-head"><span class="unit-no">36</span><span class="unit-title">材料合同档案 · 只读</span><span class="unit-role">业主 / 供应商</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
@@ -3123,7 +3123,7 @@
        · canSign 恒 false，签署入口在屏 38，本屏不投放签署按钮。
      缺口：水印（含访问者身份）后端无端点，本屏按「未建模」展示。
      ============================================================ -->
-<section class="unit" id="s39" data-screen="39" data-api="GET /api/v2/contracts/{id}/readonly（GET，不是 POST）、GET /api/flow/contracts?type=labor_agreement" hidden>
+<section class="unit" id="s39" data-screen="39" data-api="GET /api/v2/contracts/{id}/readonly、GET /api/flow/contracts?type=labor_agreement" data-api-note="GET，不是 POST" hidden>
   <div class="unit-head"><span class="unit-no">39</span><span class="unit-title">劳务协议档案 · 只读</span><span class="unit-role">业主 / 劳务方</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
@@ -3216,7 +3216,7 @@
          → PMA 一律 403，按钮置灰并写明归口 DESIGN。
      【409 不吞】「开工」被 C2 拒绝时，后端 message 是「还差什么条件」的唯一说明，原样显示在错误条里。
      ============================================================ -->
-<section class="unit" id="s40" data-screen="40" data-api="POST /api/flow/plans?kind=START_REPORT、POST /api/flow/start（C2 门禁）、POST /api/archives?type=drawings、GET /api/flow/{projectId}" hidden>
+<section class="unit" id="s40" data-screen="40" data-api="POST /api/flow/plans?kind=START_REPORT、POST /api/flow/start、POST /api/archives?type=drawings、GET /api/flow/{projectId}" data-api-note="C2 门禁" hidden>
   <div class="unit-head"><span class="unit-no">40</span><span class="unit-title">开工流程与开工报告</span><span class="unit-role">项目管理员 / 业主</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
@@ -3760,7 +3760,7 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 46
      缺口：未覆盖：现有矩阵不是「窗口 8×5」；无席位构成、无矩阵查询端点
      ============================================================ -->
-<section class="unit" id="s46" data-screen="46" data-api="GET /api/v2/meta/permission-matrix（现无窗口维度；仅有 5×8 资源矩阵 + 9×6 档案矩阵）" hidden>
+<section class="unit" id="s46" data-screen="46" data-api="GET /api/v2/meta/permission-matrix" data-api-note="现无窗口维度；仅有 5×8 资源矩阵 + 9×6 档案矩阵" hidden>
   <div class="unit-head"><span class="unit-no">46</span><span class="unit-title">角色权限矩阵</span><span class="unit-role">平台治理</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
@@ -3903,7 +3903,7 @@
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 48
      缺口：未覆盖：无颜色常量、无计算函数、无 weekCard 集合、无「AI 计算人工只读」约束
      ============================================================ -->
-<section class="unit" id="s48" data-screen="48" data-api="GET /api/v2/progress/traffic-light、GET/POST /api/v2/group/{code}/week-cards（三色灯规则无任何落点）" hidden>
+<section class="unit" id="s48" data-screen="48" data-api="GET /api/v2/progress/traffic-light、GET/POST /api/v2/group/{code}/week-cards" data-api-note="三色灯规则无任何落点" hidden>
   <div class="unit-head"><span class="unit-no">48</span><span class="unit-title">三色灯进度组件</span><span class="unit-role">项目管理员</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>

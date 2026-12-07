@@ -282,7 +282,65 @@ function run(cmd, args, opts = {}) {
   }
 }
 
-// ── 9. 依赖版本（以 dist-tags 为准） ──────────────────────
+// ── 9. v2 前端骨架完整性 ───────────────────────────────
+// 为什么要查：public/v2/ 有 19,024 行、48 屏、全部已接真实数据，
+// 但此前 11 项体检一项都没覆盖它 —— 前端坏了体检照样 PASS。
+// 这里只查「结构契约」，不查渲染效果（那需要浏览器，慢且脆）：
+//   · 48 个 section.unit 是否齐全
+//   · 每屏的 unit-no / unit-title / unit-role 是否都有
+//   · data-api 是否纯接口（不能混入括号说明，否则机器读不了）
+{
+  const v2Path = path.join(ROOT, 'public', 'v2', 'index.html');
+  if (!fs.existsSync(v2Path)) {
+    record('v2 骨架完整性', 'FAIL', '缺少 public/v2/index.html');
+  } else {
+    const html = fs.readFileSync(v2Path, 'utf-8');
+    const secs = [...html.matchAll(/<section[^>]*class="unit"[^>]*>/g)].map((m) => m[0]);
+    const problems = [];
+
+    // ① 屏数
+    if (secs.length !== 48) problems.push(`section 数 ${secs.length}，应为 48`);
+
+    // ② 每屏四要素（no / title / role / api）
+    //    注意必须用「整段 section」判断 —— 只取开标签的话，
+    //    section 内部的 div 一个都看不到，会误报「全部缺 unit-no」。
+    //    （初版就这么写的，实测报 48 屏全缺，属检查器自身的 bug）
+    const fullSecs = [...html.matchAll(/<section[^>]*class="unit"[^>]*>[\s\S]*?<\/section>/g)].map((m) => m[0]);
+    if (fullSecs.length !== 48) problems.push(`完整 section 段 ${fullSecs.length}，应为 48`);
+    const noNo = [], noTitle = [], noRole = [], noApi = [];
+    for (const full of fullSecs) {
+      const no = (full.match(/data-screen="([^"]*)"/) || [, '?'])[1];
+      if (!/class="unit-no"[^>]*>[^<\s]/.test(full)) noNo.push(no);
+      if (!/class="unit-title"[^>]*>[^<\s]/.test(full)) noTitle.push(no);
+      if (!/class="unit-role"[^>]*>[^<\s]/.test(full)) noRole.push(no);
+      if (!/data-api="[^"]+"/.test(full)) noApi.push(no);
+    }
+    if (noNo.length) problems.push(`缺屏号 ${noNo.length} 屏：${noNo.slice(0, 5).join(',')}`);
+    if (noTitle.length) problems.push(`缺标题 ${noTitle.length} 屏：${noTitle.slice(0, 5).join(',')}`);
+    if (noRole.length) problems.push(`缺角色 ${noRole.length} 屏：${noRole.slice(0, 5).join(',')}`);
+    if (noApi.length) problems.push(`缺 data-api ${noApi.length} 屏：${noApi.slice(0, 5).join(',')}`);
+
+    // ③ data-api 必须是纯接口 —— 混入括号说明会让所有自动校验失效
+    //    说明文字应放 data-api-note。（2026-12-07 曾混入 5 处）
+    const dirtyApi = [...html.matchAll(/data-api="([^"]*)"/g)]
+      .map((m) => m[1])
+      .filter((v) => /[（）()；;]/.test(v));
+    if (dirtyApi.length) {
+      problems.push(`data-api 混入说明文字 ${dirtyApi.length} 处（应移到 data-api-note）`);
+    }
+
+    if (!problems.length) {
+      const noteN = (html.match(/data-api-note="/g) || []).length;
+      record('v2 骨架完整性', 'PASS',
+        `${secs.length} 屏齐全（标题/角色/接口声明全有${noteN ? `，${noteN} 屏带补充说明` : ''}）`);
+    } else {
+      record('v2 骨架完整性', 'FAIL', problems.join('；'),
+        'public/v2/index.html 结构异常；说明文字请放 data-api-note，勿写入 data-api');
+    }
+  }
+}
+
+// ── 10. 依赖版本（以 dist-tags 为准） ─────────────────────
 // 为什么要并进体检：本项目曾因「看 package.json 推断」误判过有没有正式版，
 // 把待办挂成了「阻塞在外部」。这条检查把「判断版本必须先查 dist-tags」的规则
 // 变成每次体检的固定动作，不依赖人记得。
@@ -303,7 +361,7 @@ function run(cmd, args, opts = {}) {
   }
 }
 
-// ── 10. 全量测试（可跳过） ───────────────────────────────
+// ── 11. 全量测试（可跳过） ───────────────────────────────
 if (SKIP_TESTS) {
   record('全量测试', 'SKIP', '已用 --skip-tests 跳过');
 } else {
