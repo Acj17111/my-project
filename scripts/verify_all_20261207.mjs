@@ -55,14 +55,21 @@ function run(cmd, args, opts = {}) {
 // ── 1. 同名定义一致性（12 组） ──────────────────────────────
 {
   const r = run('node', ['scripts/check_same_defs_20261207.mjs']);
-  const m = r.out.match(/(\d+) 组，(\d+) 组不一致/);
-  if (r.code === 0 && m && m[2] === '0') {
-    record('同名定义一致性', 'PASS', `${m[1]} 组全部一致`);
-  } else if (m) {
-    record('同名定义一致性', 'FAIL', `${m[2]} 组不一致`,
-      '改权限/流程时漏改主源或兜底，见 docs/对照表_flow与auth同名定义_20261207_v1.md');
+  // 该脚本用三档退出码：0=全一致 / 1=内容分叉 / 2=走了兜底（或执行异常）
+  const m = r.out.match(/(\d+) 组：主源 (\d+)，走兜底 (\d+)，内容分叉 (\d+)/);
+  if (r.code === 0 && m) {
+    record('同名定义一致性', 'PASS', `${m[1]} 组全部走主源`);
+  } else if (r.code === 1 && m) {
+    record('同名定义一致性', 'FAIL', `${m[4]} 组内容分叉`,
+      '主源与兜底不同步，见 docs/对照表_flow与auth同名定义_20261207_v1.md');
+  } else if (r.code === 2 && m) {
+    record('同名定义一致性', 'WARN', `${m[3]} 组走了兜底`,
+      'auth.js 中对应主源为空/null，已回退到兜底常量；确认是否为预期');
+  } else if (r.code === 2) {
+    record('同名定义一致性', 'FAIL', '脚本执行异常（退出码 2）',
+      r.out.trim().split('\n').slice(-3).join(' | '));
   } else {
-    record('同名定义一致性', 'FAIL', '脚本执行异常', r.out.trim().split('\n').slice(-3).join(' | '));
+    record('同名定义一致性', 'FAIL', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
   }
 }
 
