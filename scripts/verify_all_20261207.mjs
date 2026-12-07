@@ -361,6 +361,28 @@ function run(cmd, args, opts = {}) {
   }
 }
 
+// ── 10b. v2 接口存在性 ──────────────────────────────────
+// 为什么要查：public/v2/index.html 每屏用 data-api 声明要调的接口。
+// 声明写错（写了后端没有的路径）不会让测试变红 —— 测试不读 HTML 声明。
+// 2026-12-07 实测发现 2 处：屏 17 的 /api/files/{id}/download、
+// 屏 32 的 books/{id}/confirm（后端是 approve）。
+// 用静态提取而不是发请求：黑盒无法区分「路由不存在」与「占位符查无资源」。
+{
+  const r = run('node', ['scripts/check_v2_api_20261207.mjs'], { timeout: 60000 });
+  if (r.code === 0) {
+    const m = r.out.match(/全部匹配（(\d+) \/ \d+）/);
+    record('v2 接口存在性', 'PASS', m ? `${m[1]} 个声明路径全部有对应路由` : '全部匹配');
+  } else if (r.code === 1) {
+    // 提取每条不匹配的路径
+    const bad = [...r.out.matchAll(/✗ (\S+)/g)].map((x) => x[1]);
+    record('v2 接口存在性', 'WARN', `${bad.length} 条声明找不到后端路由：${bad.slice(0, 3).join('、')}`,
+      'node scripts/check_v2_api_20261207.mjs 看明细；前端写错就改 data-api，后端用了第四种写法就更新脚本');
+  } else {
+    record('v2 接口存在性', 'WARN', '检查未跑起来（非接口问题）',
+      'node scripts/check_v2_api_20261207.mjs 单独运行看报错');
+  }
+}
+
 // ── 11. 全量测试（可跳过） ───────────────────────────────
 if (SKIP_TESTS) {
   record('全量测试', 'SKIP', '已用 --skip-tests 跳过');

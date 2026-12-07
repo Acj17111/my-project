@@ -1303,11 +1303,11 @@
 
 <!-- ============================================================
      屏 17 · 项目资料 · 版本锁定 · 角色：业主 / 设计 / 监理
-     TODO: 接 GET /api/archives?type=drawings、POST /api/archives、PUT /api/archives/{id}、GET /api/files/{id}/download
+     TODO: 接 GET /api/archives?type=drawings、POST /api/archives、PUT /api/archives/{id}
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 17
      缺口：archives 无 locked 字段，PUT 可直接改 version → 锁定可被覆盖；无资料齐备度聚合；无「新版本须附变更单」门禁
      ============================================================ -->
-<section class="unit" id="s17" data-screen="17" data-api="GET /api/archives?type=drawings、POST /api/archives、PUT /api/archives/{id}、GET /api/files/{id}/download" hidden>
+<section class="unit" id="s17" data-screen="17" data-api="GET /api/archives?type=drawings、POST /api/archives、PUT /api/archives/{id}" hidden>
   <div class="unit-head"><span class="unit-no">17</span><span class="unit-title">项目资料 · 版本锁定</span><span class="unit-role">业主 / 设计 / 监理</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
@@ -2440,11 +2440,11 @@
 
 <!-- ============================================================
      屏 32 · 工程预算书（二稿）确认 · 角色：业主
-     TODO: 接 POST /api/v2/budget/books、POST /api/v2/budget/books/{id}/confirm、GET /api/budgets
+     TODO: 接 POST /api/v2/budget/books、POST /api/v2/budget/books/{id}/approve、GET /api/budgets
      见 docs/48屏与API对照表_阶段0_20261204_v1.md 屏 32
      缺口：未覆盖：无 budgetBook 版本表 + 审批流；budgets 无版本、无多级状态
      ============================================================ -->
-<section class="unit" id="s32" data-screen="32" data-api="POST /api/v2/budget/books、POST /api/v2/budget/books/{id}/confirm、GET /api/budgets" hidden>
+<section class="unit" id="s32" data-screen="32" data-api="POST /api/v2/budget/books、POST /api/v2/budget/books/{id}/approve、GET /api/budgets" hidden>
   <div class="unit-head"><span class="unit-no">32</span><span class="unit-title">工程预算书（二稿）确认</span><span class="unit-role">业主</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>

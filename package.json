@@ -16,7 +16,8 @@
     "verify:defs": "node scripts/check_same_defs_20261207.mjs",
     "check:deps": "node scripts/check_deps_version.mjs",
     "check:deps:offline": "node scripts/check_deps_version.mjs --offline",
-    "verify:last": "node scripts/verify_last.mjs"
+    "verify:last": "node scripts/verify_last.mjs",
+    "check:v2api": "node scripts/check_v2_api_20261207.mjs"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
