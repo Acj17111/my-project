@@ -11,6 +11,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Auth from './auth.js';
+// 窗口准入映射（M2）：window_acl 是零依赖的纯常量模块，不 import engine，
+// 引入它不破坏本文件「禁止 import ./engine.js」的循环依赖约束。
+import { windowOf, windowForArchiveType } from './window_acl.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const ARCHIVE_DIR = path.resolve(ROOT, 'archive');
@@ -665,7 +668,8 @@ export function routeFlow(engine, ctx) {
   if (p === '/api/flow/quotes' && method === 'GET') {
     const projectId = String(query.projectId || '');
     if (!projectId) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 上下文');
-    const a = flowAuth(engine, ctx, projectId);
+// 窗口准入（M2）：quotes 列表归 eng_budget（只读）
+    const a = flowAuth(engine, ctx, projectId, { window: windowOf('/api/flow/quotes'), windowAction: 'r' });
     if (a) return a;
     let rows = (d.quotes || []).filter((q) => q.projectId === projectId);
     // 仅发送方 / 被指定收件方 / ADMIN / OWNER 可见（定向隔离）
@@ -681,7 +685,10 @@ export function routeFlow(engine, ctx) {
     const items = Array.isArray(body.items) ? body.items : [];
     if (!projectId || !toUserIds.length || !items.length) return fail(400, 'MISSING_FIELD', '缺少 projectId / toUserIds / items');
     if (!['DESIGN', 'ADMIN'].includes(ctx.p.role)) return fail(403, 'FLOW_STEP_FORBIDDEN', '报价清单仅设计或管理员可发送');
-    const a = engine.authorizeV2(ctx, { projectId, needDesignatedMember: false, allowSealed: false });
+    // 窗口准入（M2）：quotes 归 eng_budget（window_acl PATHNAME_WINDOW）。
+    // flag 关时第 ⑧ 步不触发，行为不变。
+    const a = engine.authorizeV2(ctx, { projectId, needDesignatedMember: false, allowSealed: false,
+      window: windowOf('/api/flow/quotes'), windowAction: 'w' });
     if (a) return a;
     // 兼容两种收件人标识：内部 userId（gacct-mat-001，EP-16 返回）与登录名（mat001，前端/QA 常传）。
     // 统一解析为 designatedMembers 中的 userId，不改变 C3「本组指定成员」判定语义，保证 S-05 不断链。
@@ -778,7 +785,8 @@ export function routeFlow(engine, ctx) {
     const q = (d.quotes || []).find((x) => x.id === hit[1]);
     if (!q) return fail(404, 'NOT_FOUND', '报价清单不存在');
     const projectId = q.projectId;
-    const a = flowAuth(engine, ctx, projectId);
+// 窗口准入（M2）：报价单详情归 eng_budget（只读）
+    const a = flowAuth(engine, ctx, projectId, { window: windowOf('/api/flow/quotes'), windowAction: 'r' });
     if (a) return a;
     const party = ctx.p.role === 'ADMIN' || ctx.p.role === 'OWNER' || q.from === ctx.p.userId
       || (Array.isArray(q.toUserIds) && q.toUserIds.includes(ctx.p.userId));
@@ -820,7 +828,10 @@ export function routeFlow(engine, ctx) {
   if (p === '/api/flow/contracts' && method === 'GET') {
     const projectId = String(query.projectId || '');
     if (!projectId) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 上下文');
-    const a = flowAuth(engine, ctx, projectId);
+// 窗口准入（M2）：/api/flow/contracts 单端点按 type 分流；
+    // type 缺省时返回该用户可见的全部类型，无法定单一窗口 → 不传 window，保持原有 canArchive 过滤
+    const a = flowAuth(engine, ctx, projectId, query.type
+      ? { window: windowForArchiveType(String(query.type)), windowAction: 'r' } : {});
     if (a) return a;
     let rows = (d.contracts || []).filter((c) => c.projectId === projectId && canArchive(ctx.p.role, c.type));
     if (query.type) {
@@ -835,7 +846,10 @@ export function routeFlow(engine, ctx) {
     const type = String(body.type || '');
     if (!projectId || !type || !body.title) return fail(400, 'MISSING_FIELD', '缺少 projectId / type / title');
     if (!CONTRACT_TYPES.includes(type)) return fail(400, 'INVALID_FLOW_ACTION', '合同 type 不合法');
-    const a = engine.authorizeV2(ctx, { projectId, needDesignatedMember: true, type, action: 'w', allowSealed: false });
+    // 窗口准入（M2）：/api/flow/contracts 与 /api/archives 同为「单端点按 type 分流」，
+    // 窗口必须按 type 动态取（material_contract→mat_budget / labor_agreement→labor_budget 等）。
+    const a = engine.authorizeV2(ctx, { projectId, needDesignatedMember: true, type, action: 'w', allowSealed: false,
+      window: windowForArchiveType(type), windowAction: 'w' });
     if (a) return a;
     const c = {
       id: engine.newV2Id('ctr'), projectId, type, quoteId: body.quoteId || null, title: String(body.title),
@@ -889,7 +903,8 @@ export function routeFlow(engine, ctx) {
   if (p === '/api/flow/plans' && method === 'GET') {
     const projectId = String(query.projectId || '');
     if (!projectId) return fail(400, 'SCOPE_REQUIRED', '缺少 projectId 上下文');
-    const a = flowAuth(engine, ctx, projectId);
+// 窗口准入（M2）：plans 列表归 build_log（只读）
+    const a = flowAuth(engine, ctx, projectId, { window: windowOf('/api/flow/plans'), windowAction: 'r' });
     if (a) return a;
     let rows = (d.plans || []).filter((pl) => pl.projectId === projectId);
     if (query.kind) rows = rows.filter((pl) => pl.kind === query.kind);
@@ -900,7 +915,8 @@ export function routeFlow(engine, ctx) {
     const kind = String(body.kind || '');
     if (!projectId || !kind || !body.title) return fail(400, 'MISSING_FIELD', '缺少 projectId / kind / title');
     if (!PLAN_KINDS.includes(kind)) return fail(400, 'INVALID_FLOW_ACTION', 'plan.kind 不合法');
-    const a = flowAuth(engine, ctx, projectId);
+// 窗口准入（M2）：plans 新建归 build_log（写）
+    const a = flowAuth(engine, ctx, projectId, { window: windowOf('/api/flow/plans'), windowAction: 'w' });
     if (a) return a;
     // D-06：S-08/S-09 由 CONTRACTOR 发起、SUPERVISOR/ADMIN 审核；START_REPORT 由 CONTRACTOR/ADMIN 汇总
     if (kind === 'START_REPORT') {

@@ -2829,7 +2829,11 @@ export class OpsEngine {  /**
     if (p === '/api/archives' && method === 'GET') {
       const projectId = String(query.projectId || '');
       if (!projectId) return fail(400, 'SCOPE_REQUIRED', '档案检索必须携带 projectId');
-      const a = this.authorizeV2(ctx, { projectId, requireProject: true }); if (a) return a;
+// 窗口准入（M2）：/api/archives 是单端点按 type 分流，窗口必须按 type 动态取。
+      // type 缺省时 windowOf 无对应列 → 传 undefined，第 ⑧ 步跳过（保持原有「按可见类型过滤」语义）。
+      const a = this.authorizeV2(ctx, { projectId, requireProject: true,
+        window: query.type ? WindowACL.windowForArchiveType(String(query.type)) : undefined,
+        windowAction: 'r' }); if (a) return a;
       if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', '越出可见项目范围');
       let rows = (d.archives || []).filter((x) => x.projectId === projectId);
       const allowed = this.visibleArchiveTypes(ctx.p.role);
@@ -2850,7 +2854,9 @@ export class OpsEngine {  /**
       const projectId = String(body.projectId || ''); const type = String(body.type || '');
       if (!projectId || !type || !body.title) return fail(400, 'MISSING_FIELD', '缺少 projectId / type / title');
       if (!ARCHIVE_TYPES.includes(type)) return fail(400, 'MISSING_FIELD', '档案 type 不合法');
-      const a = this.authorizeV2(ctx, { projectId, type, action: 'w', needDesignatedMember: true, adminExempt: true }); if (a) return a;
+// 窗口准入（M2）：按 type 动态取列（POST 必经 type 校验，此处必非空）
+      const a = this.authorizeV2(ctx, { projectId, type, action: 'w', needDesignatedMember: true, adminExempt: true,
+        window: WindowACL.windowForArchiveType(type), windowAction: 'w' }); if (a) return a;
       const version = String(body.version || 'v1');
       if ((d.archives || []).some((x) => x.projectId === projectId && x.type === type && x.title === String(body.title) && x.version === version)) {
         return fail(409, 'DUPLICATE_ARCHIVE', '同项目同类同版本档案已存在');
@@ -2921,7 +2927,9 @@ export class OpsEngine {  /**
     if (p === '/api/archive/daily' && method === 'GET') {
       const projectId = String(query.projectId || '');
       if (!projectId) return fail(400, 'SCOPE_REQUIRED', '归档查询必须携带 projectId');
-      const a = this.authorizeV2(ctx, { projectId, requireProject: true }); if (a) return a;
+// 窗口准入（M2）：dailyArchives 归 build_log
+      const a = this.authorizeV2(ctx, { projectId, requireProject: true,
+        window: WindowACL.windowOf('/api/archive/daily'), windowAction: 'r' }); if (a) return a;
       if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) return fail(403, 'PROJECT_OUT_OF_SCOPE', '越出可见项目范围');
       let rows = (d.dailyArchives || []).filter((x) => x.projectId === projectId);
       if (query.dateFrom) rows = rows.filter((x) => x.date >= String(query.dateFrom));
@@ -2934,7 +2942,9 @@ export class OpsEngine {  /**
       const projectId = String(body.projectId || '');
       const date = String(body.date || '');
       if (!projectId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail(400, 'MISSING_FIELD', '缺少 projectId / 合法 date(YYYY-MM-DD)');
-      const a = this.authorizeV2(ctx, { projectId, requireProject: true, needDesignatedMember: true, adminExempt: true }); if (a) return a;
+// 窗口准入（M2）：dailyArchives 归 build_log（写）
+      const a = this.authorizeV2(ctx, { projectId, requireProject: true, needDesignatedMember: true, adminExempt: true,
+        window: WindowACL.windowOf('/api/archive/daily'), windowAction: 'w' }); if (a) return a;
       // QA-F03：判定直接扫集合（不走 idx.dailyByProjectDate 缓存）——运行时索引不随写路径合并更新，
       // 缓存判定会使同进程第二次显式归档误落 200 合并；直扫恒保「同项目同日仅 1 条」硬不变量
       if ((d.dailyArchives || []).some((x) => x && x.projectId === projectId && x.date === date)) return fail(409, 'DAILY_ARCHIVE_EXISTS', '同项目同日已归档；如需追加请走写路径自动收口');
@@ -3205,8 +3215,10 @@ export class OpsEngine {  /**
       const ref = refOf(query.projectId);
       if (!ref) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
       if (isSuspended(ref.groupCode)) return suspendedFail();
+      // 窗口准入（M2）：progress 归 build_log（window_acl PATHNAME_WINDOW）
       const a = this.authorizeV2(ctx, {
         projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+        window: WindowACL.windowOf('/api/progress'), windowAction: 'r',
       });
       if (a) return a;
 
@@ -3344,8 +3356,11 @@ export class OpsEngine {  /**
       const ref = refOf(rawProject);
       if (!ref) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
       if (isSuspended(ref.groupCode)) return suspendedFail();
+      // 窗口准入（M2）：materials 归 mat_budget（window_acl PATHNAME_WINDOW）。
+      // flag 关时第 ⑧ 步不触发，行为与接入前一致。
       const a = this.authorizeV2(ctx, {
         projectId: ref.groupCode, requireProject: true, needDesignatedMember: true, adminExempt: true,
+        window: WindowACL.windowOf('/api/materials'), windowAction: 'r',
       });
       if (a) return a;
       if (!['SUPPLIER', 'OWNER', 'SUPERVISOR', 'DESIGN', 'ADMIN'].includes(ctx.p.role)) {
