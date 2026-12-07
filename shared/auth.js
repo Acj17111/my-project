@@ -335,7 +335,7 @@ export const FLOW_GUARDS = [
   { key: 'C2', stage: 'WF_12_START_REPORT_READY', description: '未形成项目开工报告（WF_12），不得启动工程 / 不得 DRAFT→ACTIVE；非管理员一律 403', errCode: 'FLOW_STAGE_NOT_READY', http: 409 },
   { key: 'C3', stage: 'WF_06_QUOTE_SENT', description: 'S-05 收件人必须是本组 designatedMembers 中指定的材料供应/施工人员，且唯一 toUserId', errCode: 'NOT_GROUP_MEMBER', http: 403 },
   { key: 'C4', stage: 'WF_08_CONTRACT_SIGNED', description: '报价确定/合同协议签署（WF_08）未达成，不得进入 S-07 回传结算', errCode: 'FLOW_STAGE_NOT_READY', http: 409 },
-  { key: 'C5', stage: 'WF_09_SETTLEMENT_RETURNED', description: 'S-07 回传的 3 类档案必须写入对应 RK，且可见性受 54 格读矩阵约束', errCode: 'PERMISSION_DENIED', http: 403 },
+  { key: 'C5', stage: 'WF_09_SETTLEMENT_RETURNED', description: 'S-07 回传的 3 类档案必须写入对应 RK，且可见性受 54 格读矩阵约束（按 ownerRoles 分别回传，非单一角色回全 3 类）', errCode: 'PERMISSION_DENIED', http: 403 },
   { key: 'C6', stage: 'WF_10_PLAN_READY', description: 'S-08/S-09 依赖 S-02 已确认的施工图与 WF_10 施工计划表', errCode: 'FLOW_STAGE_NOT_READY', http: 409 },
   { key: 'C7', stage: 'WF_06_QUOTE_SENT', description: '所有跨角色产出物传递必须走定向通道（隔离），不得广播', errCode: 'PERMISSION_DENIED', http: 403 },
   { key: 'C8', stage: 'WF_12_START_REPORT_READY', description: 'acceptance 竣工验收单相关动作仅 ADMIN 域；竣工后进入 A7 封存计时', errCode: 'PERMISSION_DENIED', http: 403 },

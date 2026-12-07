@@ -92,7 +92,14 @@ const FALLBACK_GUARDS = [
   { key: 'C2', label: '未形成项目开工报告(WF_12)不得启动工程 / DRAFT→ACTIVE' },
   { key: 'C3', label: '报价清单收件人必须是本组 designatedMembers 中指定的供应/施工人员' },
   { key: 'C4', label: '报价确定/合同协议签署(WF_08)未达成不得进入 S-07 回传结算' },
-  { key: 'C5', label: 'S-07 回传 3 类档案必须写入对应 RK 且可见性受 54 格约束' },
+  // C5 的「3 类档案」是 S-07 这一步的产出物集合，**不是**要求单一角色回全 3 类：
+  // S-07 的 ownerRoles = [SUPPLIER, CONTRACTOR]，两人分工回传
+  //   · SUPPLIER   → material_contract + settlement（flow.js:52 artifacts）
+  //   · CONTRACTOR → labor_agreement + settlement   （flow.js:53 artifacts）
+  // 依据 ARCHIVE_MATRIX：SUPPLIER reads/writes material_contract 与 settlement，
+  // 对 labor_agreement 是 null；CONTRACTOR 反之。若误读成「每人都要回 3 类」，
+  // 会以为 SUPPLIER 该能写劳务协议 —— 那是业务上说不通的（供应商不签劳务协议）。
+  { key: 'C5', label: 'S-07 回传的 3 类档案必须写入对应 RK，且可见性受 54 格约束（按 ownerRoles 分别回传，非单一角色回全 3 类）' },
   { key: 'C6', label: 'S-08/S-09 依赖 S-02 已确认施工图与 WF_10 施工计划表' },
   { key: 'C7', label: '所有跨角色产出物传递必须走定向通道，不得广播' },
   { key: 'C8', label: 'acceptance 竣工验收单相关动作仅 ADMIN 域' },
