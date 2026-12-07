@@ -199,10 +199,22 @@ function run(cmd, args, opts = {}) {
   //    改为：签发栏特征必须出现在文末 30% 区间，且至少命中一个强特征。
   const STRONG = ['签发信息', '[[STAMP', '加盖公章'];  // 基本只出现在签发栏
   const WEAK = ['编制日期', '编制单位', '签发日期'];    // 也可能出现在正文
+  // 判定前先剥掉「讨论规则的文字」—— 代码块、行内代码、表格行、引用块。
+  // 起因：体检命令手册里有一节解释盖章版检测规则，正文写着
+  //   「强特征（签发信息 / [[STAMP / 加盖公章）…」
+  // 该节被 3.5 节推到文末 30% 后，整份文档被误判为「需盖章」，
+  // 报出「缺 1 份盖章版」。规则说明不是签发栏。
+  const stripNonContent = (t) => t
+    .replace(/```[\s\S]*?```/g, '')      // 围栏代码块
+    .replace(/`[^`\n]*`/g, '')            // 行内代码
+    .replace(/^\s*\|.*\|\s*$/gm, '')     // 表格行
+    .replace(/^\s*>.*$/gm, '');           // 引用块
   const needStamp = [];
   for (const f of entries) {
     if (!f.endsWith('_20261207_v1.md')) continue;
-    const txt = fs.readFileSync(path.join(docsDir, f), 'utf-8');
+    const raw = fs.readFileSync(path.join(docsDir, f), 'utf-8');
+    // 长度与切片都基于「剥掉规则说明后」的文本，避免整体被撑长而错位
+    const txt = stripNonContent(raw);
     const tailStart = Math.floor(txt.length * 0.7);
     const tail = txt.slice(tailStart);
     const hit = STRONG.some((m) => tail.includes(m))
