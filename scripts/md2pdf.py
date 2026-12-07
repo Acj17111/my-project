@@ -13,11 +13,15 @@ import os
 import re
 import sys
 from reportlab.lib.pagesizes import A4
+
 from reportlab.lib.units import mm
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+
+# 页边距四边统一 17mm，与 md2docx_batch.py 的 --margin-page 对齐
+PAGE_MARGIN = 17 * mm
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
     Preformatted, KeepTogether, HRFlowable,
@@ -392,10 +396,12 @@ def main():
 
     md = open(src, encoding='utf-8').read()
 
+    # 页边距四边统一 17mm，与 md2docx_batch.py 的 --margin-page 保持一致。
+    # 曾为 top 16 / bottom 15（给页码留位），与 Word 差 1–2mm，2026-12-07 统一。
     doc = SimpleDocTemplate(
         dst, pagesize=A4,
-        leftMargin=17 * mm, rightMargin=17 * mm,
-        topMargin=16 * mm, bottomMargin=15 * mm,
+        leftMargin=PAGE_MARGIN, rightMargin=PAGE_MARGIN,
+        topMargin=PAGE_MARGIN, bottomMargin=PAGE_MARGIN,
         title=title, author='home-decor-platform-review',
     )
     avail_w = doc.width

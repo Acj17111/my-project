@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+/**
+ * 比对 Word 与 PDF 的版心是否一致
+ *
+ * 用法：node scripts/check_margins_20261207.mjs [docx路径] [pdf路径]
+ *      不带参数时抽查全部三件套
+ *
+ * 原理：
+ *   Word —— 读 word/document.xml 的 <w:pgMarg>，单位 twip（1/1440 英寸），精确值
+ *   PDF  —— 读 md2pdf.py 的 PAGE_MARGIN 常量 + 用 pypdfium2 测量文字实际落点
+ *
+ * 为什么 PDF 不能直接读页边距：PDF 标准里没有"页边距"字段，
+ * 只有内容（文字/图形）的坐标。边距是"内容边界到页边界的距离"，
+ * 所以要么从生成参数取，要么从字形坐标反推。本脚本两者都做。
+ */
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import zlib from 'node:zlib';
+
+const ROOT = process.cwd();
+const MM_PER_INCH = 25.4;
+const TWIP_PER_INCH = 1440;
+
+/** 读 Word 的页边距（mm） */
+function readWordMargin(docxPath) {
+  // docx 是 zip，需借助 node 的 zlib 手工解压太麻烦，改调 python 更稳
+  const py = `
+import zipfile, re, json, sys
+z = zipfile.ZipFile(${JSON.stringify(docxPath)})
+xml = z.read('word/document.xml').decode('utf-8')
+m = re.search(r'<w:pgMar[^/]*/>', xml)
+if not m:
+    print(json.dumps({'error': 'no pgMar'})); sys.exit()
+v = dict(re.findall(r'w:(\\w+)="(\\d+)"', m.group(0)))
+s = re.search(r'<w:pgSz[^/]*/>', xml)
+sv = dict(re.findall(r'w:(\\w+)="(\\d+)"', s.group(0)))
+mm = 25.4 / 1440
+out = {k: round(int(v[k]) * mm, 2) for k in ('top','bottom','left','right') if k in v}
+out['page_w'] = round(int(sv['w']) * mm, 1)
+out['page_h'] = round(int(sv['h']) * mm, 1)
+print(json.dumps(out))
+`;
+  const raw = execFileSync('python3', ['-c', py], { encoding: 'utf-8' });
+  return JSON.parse(raw.trim());
+}
+
+/** 读 PDF 生成参数里的 PAGE_MARGIN（mm） */
+function readPdfMarginConst() {
+  const s = readFileSync(path.join(ROOT, 'scripts/md2pdf.py'), 'utf-8');
+  const m = s.match(/PAGE_MARGIN\s*=\s*([\d.]+)\s*\*\s*mm/);
+  return m ? parseFloat(m[1]) : null;
+}
+
+/** 用 pypdfium2 测 PDF 文字的落点（mm），取正文页极值 */
+function measurePdfText(pdfPath) {
+  const py = `
+import pypdfium2 as pdfium, json, sys
+pdf = pdfium.PdfDocument(${JSON.stringify(pdfPath)})
+mm = 25.4 / 72
+x0 = []; x1 = []; y0 = []; y1 = []
+for pno in range(1, len(pdf)):     # 跳过封面
+    page = pdf[pno]
+    w, h = page.get_size()
+    tp = page.get_textpage()
+    for i in range(tp.count_chars()):
+        l, b, r, t = tp.get_charbox(i)
+        x0.append(l); x1.append(w - r)
+        y0.append(b); y1.append(h - t)
+if not x0:
+    print(json.dumps({'error': 'no text'})); sys.exit()
+print(json.dumps({
+  'pages': len(pdf),
+  'text_left':   round(min(x0) * mm, 1),
+  'text_right':  round(min(x1) * mm, 1),
+  'text_bottom': round(min(y0) * mm, 1),
+  'text_top':    round(min(y1) * mm, 1),
+}))
+`;
+  const raw = execFileSync('python3', ['-c', py], { encoding: 'utf-8' });
+  return JSON.parse(raw.trim());
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  let pairs = [];
+
+  if (args.length >= 2) {
+    pairs.push({ docx: args[0], pdf: args[1] });
+  } else {
+    const docs = readdirSync(path.join(ROOT, 'docs'))
+      .filter((f) => f.endsWith('_20261207_v1.docx'))
+      .map((f) => {
+        const base = f.replace('_20261207_v1.docx', '');
+        return {
+          docx: path.join(ROOT, 'docs', base + '_20261207_v1.docx'),
+          pdf: path.join(ROOT, 'docs', base + '_20261207_v1.pdf'),
+          name: base,
+        };
+      })
+      .filter((p) => existsSync(p.pdf));
+    pairs = docs;
+  }
+
+  const pdfConst = readPdfMarginConst();
+  console.log('='.repeat(74));
+  console.log(`PDF 生成参数 PAGE_MARGIN = ${pdfConst} mm（四边统一）`);
+  console.log('='.repeat(74));
+  console.log();
+
+  let bad = 0;
+  const rows = [];
+
+  for (const p of pairs) {
+    if (!existsSync(p.docx)) {
+      console.log(`✗ 缺 docx: ${path.basename(p.docx)}`);
+      bad++;
+      continue;
+    }
+    let w, pdfM;
+    try {
+      w = readWordMargin(p.docx);
+      pdfM = measurePdfText(p.pdf);
+    } catch (e) {
+      console.log(`✗ ${p.name || path.basename(p.docx)} 读取失败: ${e.message}`);
+      bad++;
+      continue;
+    }
+    if (w.error || pdfM.error) {
+      console.log(`✗ ${p.name || path.basename(p.docx)} 数据异常: ${JSON.stringify({ w, pdfM })}`);
+      bad++;
+      continue;
+    }
+
+    const wordW = +(w.page_w - w.left - w.right).toFixed(1);
+    const wordH = +(w.page_h - w.top - w.bottom).toFixed(1);
+    const pdfW = +(210 - 2 * pdfConst).toFixed(1);
+    const pdfH = +(297 - 2 * pdfConst).toFixed(1);
+
+    const ok = Math.abs(w.left - pdfConst) < 0.1 &&
+               Math.abs(w.right - pdfConst) < 0.1 &&
+               Math.abs(w.top - pdfConst) < 0.1 &&
+               Math.abs(w.bottom - pdfConst) < 0.1;
+
+    rows.push({
+      name: p.name || path.basename(p.docx, '.docx'),
+      word: `${w.top}/${w.bottom}/${w.left}/${w.right}`,
+      pdf: `${pdfConst}/${pdfConst}/${pdfConst}/${pdfConst}`,
+      core: `${wordW}×${wordH}`,
+      pdfCore: `${pdfW}×${pdfH}`,
+      ok,
+      pdfText: pdfM,
+    });
+    if (!ok) bad++;
+  }
+
+  if (rows.length) {
+    console.log('上/下/左/右（mm）                    版心（mm）');
+    console.log('-'.repeat(74));
+    for (const r of rows) {
+      console.log(
+        `${r.ok ? '✓' : '✗'} ${r.name.padEnd(30).slice(0, 30)} ` +
+        `Word ${r.word.padEnd(24)} ${r.core}`
+      );
+      console.log(
+        `${' '.repeat(2)}${''.padEnd(30).slice(0, 30)} ` +
+        `PDF  ${r.pdf.padEnd(24)} ${r.pdfCore}`
+      );
+    }
+    console.log('-'.repeat(74));
+    console.log();
+    console.log('说明：');
+    console.log('  · Word 的四个值直接从 pgMar 换算，是精确值');
+    console.log('  · PDF 没有「页边距」字段，上用生成参数 PAGE_MARGIN，');
+    console.log('    版心由 A4 减去两侧边距算出');
+    console.log('  · PDF 文字实测落点（受段落间距/页码影响，仅作参考）：');
+    const t = rows[0].pdfText;
+    console.log(`    左 ${t.text_left} / 右 ${t.text_right} / 上 ${t.text_top} / 下 ${t.text_bottom} mm`);
+  }
+
+  console.log();
+  console.log(`结果：${rows.length - bad} 份一致，${bad} 份不一致`);
+  process.exitCode = bad > 0 ? 1 : 0;
+}
+
+main();
