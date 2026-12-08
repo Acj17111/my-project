@@ -32,6 +32,11 @@ MM = 17                 # 目标边距，与 md2pdf.py 的 PAGE_MARGIN 一致
 TWIPS_PER_MM = 1440 / 25.4
 TARGET = 963    # 17mm=963.8 twips，向下取整与既有 ✓ 文档一致；差 1 twip = 0.0013mm，检查器容差 0.1mm
 
+# 页脚距（w:footer）。默认 None = 不改，保持原值。
+# 2026-12-08 用户要求统一为 12.5mm（= 709 twips），使页码距页底在不同渲染器下一致。
+FOOTER_MM = None
+FOOTER_TARGET = None
+
 
 def read_margin(xml: str):
     m = re.search(r'<w:pgMar\b[^/]*/>', xml)
@@ -39,7 +44,7 @@ def read_margin(xml: str):
         return None
     tag = m.group(0)
     vals = {}
-    for k in ('top', 'right', 'bottom', 'left'):
+    for k in ('top', 'right', 'bottom', 'left', 'header', 'footer'):
         v = re.search(r'w:%s="(-?\d+)"' % k, tag)
         vals[k] = int(v.group(1)) if v else None
     return tag, vals
@@ -58,16 +63,21 @@ def rewrite(path: str, dry: bool):
         return 'skip', '无 pgMar（可能不是 A4 文档）'
     tag, vals = got
 
-    if all(vals[k] == TARGET for k in ('top', 'right', 'bottom', 'left')):
-        return 'ok', f'已是 {TARGET} twips'
+    need = {'top': TARGET, 'right': TARGET, 'bottom': TARGET, 'left': TARGET}
+    if FOOTER_TARGET is not None:
+        need['footer'] = FOOTER_TARGET
+    if all(vals.get(k) == v for k, v in need.items()):
+        return 'ok', '已是目标值'
 
     new_tag = tag
     for k in ('top', 'right', 'bottom', 'left'):
         new_tag = re.sub(r'w:%s="-?\d+"' % k, 'w:%s="%d"' % (k, TARGET), new_tag)
+    if FOOTER_TARGET is not None:
+        new_tag = re.sub(r'w:footer="-?\d+"', 'w:footer="%d"' % FOOTER_TARGET, new_tag)
     new_xml = xml.replace(tag, new_tag, 1)
 
     if dry:
-        return 'would', f'{vals["top"]}/{vals["right"]}/{vals["bottom"]}/{vals["left"]} → {TARGET}'
+        return 'would', f'top/right/bottom/left → {TARGET}' + (f' footer → {FOOTER_TARGET}' if FOOTER_TARGET is not None else '')
 
     # 重写 zip：保留其它条目原样，只替换 document.xml
     tmp = path + '.tmp'
@@ -78,12 +88,17 @@ def rewrite(path: str, dry: bool):
             else:
                 z.writestr(n, others[n])
     os.replace(tmp, path)
-    return 'fixed', f'{vals["top"]}/{vals["right"]}/{vals["bottom"]}/{vals["left"]} → {TARGET}'
+    return 'fixed', f'top/right/bottom/left → {TARGET}' + (f' footer → {FOOTER_TARGET}' if FOOTER_TARGET is not None else '')
 
 
 def main():
+    global FOOTER_MM, FOOTER_TARGET
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     dry = '--dry' in sys.argv
+    for a in sys.argv[1:]:
+        if a.startswith('--footer-mm='):
+            FOOTER_MM = float(a.split('=', 1)[1])
+            FOOTER_TARGET = round(FOOTER_MM * TWIPS_PER_MM)
 
     if args:
         targets = [a if os.path.isabs(a) else os.path.join(ROOT, a) for a in args]
@@ -93,7 +108,10 @@ def main():
         )
 
     stat = {'ok': 0, 'fixed': 0, 'would': 0, 'skip': 0}
-    print(f'目标边距：{TARGET} twips（{MM} mm）｜共 {len(targets)} 份\n')
+    tip = f'目标边距：{TARGET} twips（{MM} mm）'
+    if FOOTER_TARGET is not None:
+        tip += f'｜页脚距：{FOOTER_TARGET} twips（{FOOTER_MM} mm）'
+    print(f'{tip}｜共 {len(targets)} 份\n')
     for t in targets:
         if not os.path.exists(t):
             print(f'  ? {os.path.basename(t)} 不存在')

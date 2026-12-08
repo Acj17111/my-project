@@ -22,6 +22,13 @@ from reportlab.pdfbase.ttfonts import TTFont
 
 # 页边距四边统一 17mm，与 md2docx_batch.py 的 --margin-page 对齐
 PAGE_MARGIN = 17 * mm
+
+# 页脚（页码）距页底的距离。
+# 2026-12-08：统一为 12.5mm，与 docx 的 w:footer=709 twips 对齐，
+# 使不同渲染器下页码位置一致。此前为 9mm，与 docx 的 17.5mm 相差 8.5mm。
+FOOTER_Y = 12.5 * mm
+# 页码上方的分隔线，位于页码之上 3.2mm
+FOOTER_RULE_Y = FOOTER_Y + 3.2 * mm
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
     Preformatted, KeepTogether, HRFlowable,
@@ -424,11 +431,11 @@ def main():
         canv.saveState()
         canv.setFont('YH', 7.6)
         canv.setFillColor(C_MUTED)
-        canv.drawString(17 * mm, 9 * mm, title)
-        canv.drawRightString(A4[0] - 17 * mm, 9 * mm, f'第 {d.page} 页')
+        canv.drawString(PAGE_MARGIN, FOOTER_Y, title)
+        canv.drawRightString(A4[0] - PAGE_MARGIN, FOOTER_Y, f'第 {d.page} 页')
         canv.setStrokeColor(C_BORDER)
         canv.setLineWidth(0.4)
-        canv.line(17 * mm, 12.5 * mm, A4[0] - 17 * mm, 12.5 * mm)
+        canv.line(PAGE_MARGIN, FOOTER_RULE_Y, A4[0] - PAGE_MARGIN, FOOTER_RULE_Y)
         canv.restoreState()
 
     doc.build(flow, onFirstPage=on_page, onLaterPages=on_page)

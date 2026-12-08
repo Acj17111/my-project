@@ -37,7 +37,7 @@ v = dict(re.findall(r'w:(\\w+)="(\\d+)"', m.group(0)))
 s = re.search(r'<w:pgSz[^/]*/>', xml)
 sv = dict(re.findall(r'w:(\\w+)="(\\d+)"', s.group(0)))
 mm = 25.4 / 1440
-out = {k: round(int(v[k]) * mm, 2) for k in ('top','bottom','left','right') if k in v}
+out = {k: round(int(v[k]) * mm, 2) for k in ('top','bottom','left','right','footer') if k in v}
 out['page_w'] = round(int(sv['w']) * mm, 1)
 out['page_h'] = round(int(sv['h']) * mm, 1)
 print(json.dumps(out))
@@ -160,29 +160,39 @@ function main() {
                Math.abs(w.top - pdfConst) < 0.1 &&
                Math.abs(w.bottom - pdfConst) < 0.1;
 
+    // 页脚距：2026-12-08 起要求 12.5mm，使页码在 docx / pdf 下位置一致。
+    // 此前不校验，导致 docx 17.5mm 与 pdf 9mm 长期不一致却无人发现。
+    const FOOTER_MM = 12.5;
+    const footerOk = w.footer == null || Math.abs(w.footer - FOOTER_MM) < 0.1;
+    const allOk = ok && footerOk;
+
     rows.push({
       name: p.name || path.basename(p.docx, '.docx'),
       word: `${w.top}/${w.bottom}/${w.left}/${w.right}`,
       pdf: `${pdfConst}/${pdfConst}/${pdfConst}/${pdfConst}`,
       core: `${wordW}×${wordH}`,
       pdfCore: `${pdfW}×${pdfH}`,
-      ok,
+      ok: allOk,
+      footer: w.footer,
+      footerOk,
       pdfText: pdfM,
     });
-    if (!ok) bad++;
+    if (!allOk) bad++;
   }
 
   if (rows.length) {
-    console.log('上/下/左/右（mm）                    版心（mm）');
+    console.log('上/下/左/右（mm）                    版心（mm）        页脚距（mm）');
     console.log('-'.repeat(74));
     for (const r of rows) {
+      const ft = r.footer == null ? '—' : `${r.footer}`;
+      const ftMark = r.footerOk ? '' : '  ← 页脚距应为 12.5';
       console.log(
         `${r.ok ? '✓' : '✗'} ${r.name.padEnd(30).slice(0, 30)} ` +
         `Word ${r.word.padEnd(24)} ${r.core}`
       );
       console.log(
         `${' '.repeat(2)}${''.padEnd(30).slice(0, 30)} ` +
-        `PDF  ${r.pdf.padEnd(24)} ${r.pdfCore}`
+        `PDF  ${r.pdf.padEnd(24)} ${r.pdfCore}   页脚 ${ft}${ftMark}`
       );
     }
     console.log('-'.repeat(74));
