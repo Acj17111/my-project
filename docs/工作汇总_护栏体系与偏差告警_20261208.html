@@ -163,20 +163,36 @@ footer{
   h1{font-size:22px}
   .wrap{padding:0 16px}
   header{padding:32px 0 28px}
-  /* 窄屏：统计卡降到 2 列，避免第 4、5 张被挤出视口 */
+  /* 窄屏：统计卡降到 2 列 */
   .stats{grid-template-columns:repeat(2,1fr);gap:10px}
   .stat{padding:14px 16px}
   .stat .num{font-size:22px}
-  /* 窄屏：表格保持最小可读列宽，由容器横向滚动，不硬挤成竖排 */
-  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .tbl{font-size:12.5px;min-width:560px}
-  .tbl th,.tbl td{padding:9px 12px}
+  /* 表格横向滚动：容器必须 min-width:0，否则 max-width:100% 不生效、整页横向溢出 */
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;min-width:0}
+  .tbl{font-size:12.5px;min-width:480px}
+  .tbl th,.tbl td{padding:9px 11px}
   .tbl th{white-space:nowrap}
   .rule-desc{font-size:12.5px}
   .grid{grid-template-columns:1fr}
+  /* 卡片内的表格同样不能撑破父容器 */
+  .card{min-width:0}
+  .callout{font-size:13px}
 }
-@media (max-width:400px){
+@media (max-width:420px){
+  /* 375px 这类窄屏：统计卡单列，避免长文案被切 */
   .stats{grid-template-columns:1fr}
+  .stat{display:flex;align-items:baseline;gap:12px;padding:12px 16px}
+  .stat .num{font-size:20px;min-width:52px}
+  .stat .lbl{margin-top:0}
+  /* 表格不再强制最小宽度：让列按内容自适应，避免只剩三列可见 + 文字逐字竖排 */
+  .tbl{min-width:0;width:100%;table-layout:auto}
+  .tbl th,.tbl td{padding:8px 6px;font-size:12px;word-break:break-word}
+  .tbl th{white-space:normal}
+  .tbl code{font-size:11px;padding:1px 3px;word-break:break-all}
+  .tl-item{padding-bottom:14px}
+  /* 提交条目：哈希与类型标签允许换行，避免被挤成一列 */
+  .tl-msg{display:block;margin-top:4px;line-height:1.55}
+  .tl-type{margin-left:0;font-size:10.5px}
 }
 </style>
 </head>
