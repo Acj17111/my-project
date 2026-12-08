@@ -67,6 +67,7 @@ import { createV2Seed } from '../shared/seed.js';
 import {
   CHANGE, diffGroupCount, readBaseline, writeBaseline, watchGroupCount, extractGroupCodes,
 } from '../shared/group_count_guard.js';
+import { buildExitAlert, deliverAlert, shouldSendAlert } from '../shared/exit_alert.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLOUD_CONFIG = path.join(ROOT, 'config', 'cloud.json');
@@ -1106,12 +1107,92 @@ async function main() {
   return 0;
 }
 
+/* ============================== 退出告警 ==============================
+ *
+ * 【为什么在入口捕获 stderr】
+ * 告警内容要含「简要错误信息」，而错误信息是散落在各处的 console.error。
+ * 与其在每个 return 前手动拼消息（易漏、易漂移），不如在入口统一截获
+ * process.stderr.write，攒住最后几行，退出时一并交给告警模块。
+ *
+ * 【只在 --watch-groups 模式告警】
+ * 迁移模式（无参数 / --dry-run）的退出码语义完全不同（0=成功 1=失败），
+ * 套用监测的映射表会误报。故仅监测模式启用。
+ *
+ * 【告警不影响退出码】
+ * 告警只是旁路。投递失败（网络、命令不存在）只打 stderr，绝不改变进程退出码 ——
+ * 否则调度器会把「告警没发出去」误判成「监测失败」。
+ */
+const ALERT_ENABLED = WATCH_GROUPS;
+const ALERT_SCRIPT_NAME = 'migrate_m3_seats.mjs';
+const STDERR_KEEP_LINES = 40;
+const _stderrTail = [];
+
+if (ALERT_ENABLED) {
+  /* 截获 stderr：既照常输出（人要看得见），也留一份给告警用 */
+  const origWrite = process.stderr.write.bind(process.stderr);
+  process.stderr.write = (chunk, ...rest) => {
+    try {
+      const text = typeof chunk === 'string' ? chunk : String(chunk);
+      for (const line of text.split('\n')) {
+        if (line.trim()) _stderrTail.push(line);
+      }
+      if (_stderrTail.length > STDERR_KEEP_LINES) {
+        _stderrTail.splice(0, _stderrTail.length - STDERR_KEEP_LINES);
+      }
+    } catch { /* 记录失败不影响正常输出 */ }
+    return origWrite(chunk, ...rest);
+  };
+}
+
+/**
+ * 退出前统一处理告警。永不抛错、永不改变退出码。
+ * @param {number} code 进程将返回的退出码
+ */
+async function emitExitAlert(code) {
+  if (!ALERT_ENABLED) return;
+  try {
+    const alert = buildExitAlert({
+      scriptName: ALERT_SCRIPT_NAME,
+      code,
+      stderrTail: _stderrTail.join('\n'),
+    });
+
+    /* 退出码 0（组数未变）在 shouldSendAlert 里直接返回 send=false，
+       但仍会写进告警归档文件吗？——不写。否则每 15 分钟一条「未变」，
+       归档文件很快就没价值了。只有 shouldNotify 的才落盘。 */
+    const gate = shouldSendAlert({
+      stateFile: path.join(ROOT, 'output', '.alert-state.json'),
+      alert,
+    });
+
+    if (!gate.send) {
+      if (alert.shouldNotify) {
+        process.stderr.write(`[alert] 已抑制重复告警：${gate.reason}\n`);
+      }
+      return;
+    }
+
+    const r = await deliverAlert({
+      alert,
+      alertFile: path.join(ROOT, 'output', 'alerts.ndjson'),
+    });
+    process.stderr.write(`[alert] ${alert.level} ${alert.title}（退出码 ${alert.exitCode}）已投递：${r.channels.join(',') || '无通道'}\n`);
+  } catch (e) {
+    /* 告警自身出错绝不影响主流程 */
+    process.stderr.write(`[alert] 告警处理异常（已忽略）：${e && e.message}\n`);
+  }
+}
+
 main()
-  .then((code) => process.exit(code))
-  .catch((e) => {
+  .then(async (code) => {
+    await emitExitAlert(code);
+    process.exit(code);
+  })
+  .catch(async (e) => {
     console.error('\n[迁移失败]', e && e.message ? e.message : e);
     if (e && e.stack) console.error(e.stack.split('\n').slice(0, 6).join('\n'));
     console.error('\n云端可能处于「部分写入」状态。回滚：node scripts/restore_cloud_snapshot.mjs <备份目录>/cloud-full.json --apply --i-understand-this-overwrites-cloud');
+    await emitExitAlert(1);
     process.exit(1);
   });
 
