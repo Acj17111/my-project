@@ -280,6 +280,36 @@ def _resolve_img(rel, md_path):
     return None
 
 
+def make_anchor(used, base='section'):
+    """生成唯一且稳定的 HTML 锚点 id。
+
+    @param used  已占用的 id 集合（set）；会被本函数加入新 id
+    @param base  前缀
+    @returns     形如 'section-1' 的唯一 id
+
+    【为什么要去重】
+    旧实现是 `section-{同层级已出现个数+1}`，同一层级的第 3 个标题恒得
+    'section-3' —— 不同章节撞号。目录里点后一个，浏览器跳到前一个同名 id，
+    表现为「点目录跳错位置」。实测某 55 标题文档只产生 26 个唯一 id。
+
+    【为什么按全局序号而不是按标题 slug】
+    slug 化（把标题文字转成 id）可读性更好，但需处理中文、标点、重复标题
+    等一堆分支；本脚本的 id 只服务于同文档内的目录跳转，读者看不到 id 本身。
+    全局递增零歧义、无边界情况，是最稳的选择。
+
+    【稳定性】
+    按标题出现顺序递增，同一份 md 每次生成的 id 完全一致（不做哈希、不依赖
+    dict 顺序），因此重复转换不会让 docx 出现无谓 diff。
+    """
+    n = 1
+    while True:
+        aid = f'{base}-{n}'
+        if aid not in used:
+            used.add(aid)
+            return aid
+        n += 1
+
+
 def convert(md_path):
     name = os.path.splitext(os.path.basename(md_path))[0]
     raw = open(md_path, encoding='utf-8').read()
@@ -295,6 +325,7 @@ def convert(md_path):
 
     blocks = []          # 正文块 (type, payload)
     toc = []             # [(level, text, anchor)]
+    used_anchors = set() # 已生成的锚点 id，供 make_anchor 去重
     front_meta = []      # 文档头引用块里的键值
     i = 0
     n = len(lines)
@@ -340,12 +371,8 @@ def convert(md_path):
                 # 文档标题交给封面，正文不重复
                 i += 1
                 continue
-            # 【已知缺陷】anchor 按「同层级已出现个数 + 1」生成，同一层级不同章节
-            # 会撞号（两个 h2 都得到 section-3）。后果：目录中点后一个会跳到前一个
-            # 同名锚点。实测本仓库某 54 标题文档只生成 26 个唯一 id。
-            # 修法：改为全局递增计数或对标题做 slug 化去重。改前请先确认目录渲染处
-            # 与正文 id 用的是同一个 anc 值（是），否则会连带失效。
-            anchor = f'section-{len([t for t in toc if t[0] == lv]) + 1}'
+            # 锚点：交给 make_anchor 保唯一（旧实现在此按同层级计数，会撞号）
+            anchor = make_anchor(used_anchors)
             toc.append((lv, txt, anchor))
             blocks.append(('h', (lv, txt, anchor)))
             in_front = False
