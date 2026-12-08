@@ -558,6 +558,27 @@ def build(md_path, do_convert=True):
         except Exception as e:
             print('      实体修正失败:', type(e).__name__, e)
 
+    # 【必须】统一页脚距。convert_doc.py 不接收该参数，会写死成库默认 992 twips
+    # （=17.5mm），与 md2pdf.py 的页脚布局对不上。
+    # 试过改 CSS 的 @page 也不行 —— 转换器不读页脚距。只能生成后改 XML。
+    # 目标 709 twips = 12.51mm，见 docs/文档版式参数对照表_20261208_v1.md 第 6 项。
+    if os.path.exists(docx_path):
+        try:
+            import re as _re, zipfile as _zip
+            with _zip.ZipFile(docx_path) as _z:
+                _names = _z.namelist()
+                _doc = _z.read('word/document.xml').decode('utf-8')
+                _others = {n: _z.read(n) for n in _names if n != 'word/document.xml'}
+            _new = _re.sub(r'w:footer="\d+"', 'w:footer="709"', _doc)
+            if _new != _doc:
+                with _zip.ZipFile(docx_path + '.t', 'w', _zip.ZIP_DEFLATED) as _zo:
+                    for _n, _d in _others.items():
+                        _zo.writestr(_n, _d)
+                    _zo.writestr('word/document.xml', _new.encode('utf-8'))
+                os.replace(docx_path + '.t', docx_path)
+        except Exception as e:
+            print('      页脚距修正失败:', type(e).__name__, e)
+
     # 转换器自带的 verify 会因实体问题误报"内容缺失"，不作为成败依据；
     # 以「文件已生成 + 覆盖率」为准。
     ok = os.path.exists(docx_path) and os.path.getsize(docx_path) > 2000
