@@ -23,12 +23,14 @@ from reportlab.pdfbase.ttfonts import TTFont
 # 页边距四边统一 17mm，与 md2docx_batch.py 的 --margin-page 对齐
 PAGE_MARGIN = 17 * mm
 
-# 页脚（页码）距页底的距离。
-# 2026-12-08：统一为 12.5mm，与 docx 的 w:footer=709 twips 对齐，
-# 使不同渲染器下页码位置一致。此前为 9mm，与 docx 的 17.5mm 相差 8.5mm。
-FOOTER_Y = 12.5 * mm
-# 页码上方的分隔线，位于页码之上 3.2mm
-FOOTER_RULE_Y = FOOTER_Y + 3.2 * mm
+# 页脚布局（2026-12-08 定稿）：
+#   页码基线 9mm，分隔线 12.5mm —— 分隔线在页码之上 3.5mm。
+# 分隔线位置是既有视觉基准，固定不动；页码让位于其下。
+# docx 侧 w:footer = 709 twips（12.51mm），与分隔线高度一致；
+# Word 在页脚框内自上而下排版，页码文字实际落点由行距决定，
+# 与 PDF 的 9mm 不保证逐点相同 —— 两者是各自的渲染约定。
+FOOTER_Y = 9 * mm
+FOOTER_RULE_Y = 12.5 * mm
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
     Preformatted, KeepTogether, HRFlowable,
