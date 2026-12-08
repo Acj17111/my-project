@@ -99,26 +99,110 @@ const DRY_RUN = argv.includes('--dry-run');
 const VERIFY_ONLY = argv.includes('--verify-only');
 const HELP = argv.includes('--help') || argv.includes('-h');
 
-/* ---- 组数监测（--watch-groups）----
- * 独立模式：只观测云端组数变化，绝不执行迁移、绝不写云端。
- *   --watch-groups            启动定期监测（默认每 5 分钟）
- *   --watch-groups --once     只检测一次（适合外部 cron 调用）
- *   --interval=<秒>           自定义轮询间隔，最小 30 秒
- *   --baseline=<路径>         自定义基线文件（默认 output/.group-count-baseline.json）
+/* ---- 组数监测参数（--watch-groups / --interval）----
+ *
+ * 两个参数都**可选**、都有默认值，不传不影响原有任何行为。
+ *
+ *  ┌────────────────┬──────┬──────────────────┬──────┬──────────┐
+ *  │ 参数            │ 类型 │ 取值格式          │ 必填 │ 默认值    │
+ *  ├────────────────┼──────┼──────────────────┼──────┼──────────┤
+ *  │ --watch-groups │ 开关 │ 无值（布尔标志）   │ 否   │ 关闭      │
+ *  │ --interval     │ 整数 │ --interval=<秒>   │ 否   │ 300 秒    │
+ *  └────────────────┴──────┴──────────────────┴──────┴──────────┘
+ *
+ * 【--watch-groups】开关，不带值。
+ *   开启后进入「监测模式」：只读云端组数、比对基线、报告变化，
+ *   **不进入迁移逻辑、不写云端**。不传则维持原有迁移行为。
+ *   监听范围 = 云端 groups 集合的**全部**组编号，不做按组筛选 ——
+ *   要判断的是「总量是否变化」，筛选过的子集看不出增删。
+ *
+ * 【--interval】整数，单位秒，格式必须为 --interval=<正整数>。
+ *   只控制监测模式下的轮询间隔：上次探测结束到下次开始的等待时长。
+ *   下限 30 秒（更低会持续打云端，也拿不到有意义的增量）。
+ *   不传则用默认 300 秒（5 分钟）。
+ *   非监测模式下传了它，不报错也不生效（兼容：便于脚本统一携带参数）。
+ *
+ * 【校验策略：非法输入报错退出，不静默回退】
+ *   改造前的两个问题，在这里一并修掉：
+ *     ① `--interval=abc` 静默退回 300 秒 —— 用户以为设了，实际没设
+ *     ② `parseInt('60x')` 得 60 —— 非法值被当合法
+ *   现在：格式不匹配、或值不在 30..86400 内，直接报错退出。
+ *   宁可让用户看到错误，也不要让配置悄悄失效。
  */
+const BASELINE_ARG_PREFIX = '--baseline=';
+const INTERVAL_ARG_PREFIX = '--interval=';
+
+/** 轮询间隔合法区间（秒）：下限 30（避免打爆云端），上限 1 天（超过就不算轮询） */
+const INTERVAL_MIN_SEC = 30;
+const INTERVAL_MAX_SEC = 86400;
+const INTERVAL_DEFAULT_SEC = 300;
+
 const WATCH_GROUPS = argv.includes('--watch-groups');
 const WATCH_ONCE = argv.includes('--once');
-const INTERVAL_ARG = argv.find((a) => a.startsWith('--interval='));
-const BASELINE_ARG = argv.find((a) => a.startsWith('--baseline='));
+const BASELINE_ARG = argv.find((a) => a.startsWith(BASELINE_ARG_PREFIX));
 
-/** 默认 5 分钟。低于 30 秒会频繁打云端，强制兜底。 */
-const WATCH_INTERVAL_MS = (() => {
-  const def = 5 * 60 * 1000;
-  if (!INTERVAL_ARG) return def;
-  const sec = Number.parseInt(INTERVAL_ARG.split('=')[1], 10);
-  if (!Number.isFinite(sec) || sec <= 0) return def;
-  return Math.max(30, sec) * 1000;
-})();
+/**
+ * 解析 --interval。只接受 `--interval=<十进制正整数>`，其余一律报错。
+ *
+ * @param {string[]} list 原始 argv
+ * @returns {{ok:true, sec:number, explicit:boolean} | {ok:false, error:string}}
+ *   explicit=true 表示用户显式传了（用于区分「默认 300」与「显式 300」）
+ */
+function parseIntervalArg(list) {
+  const hit = list.filter((a) => a === '--interval' || a.startsWith(INTERVAL_ARG_PREFIX));
+
+  if (hit.length === 0) return { ok: true, sec: INTERVAL_DEFAULT_SEC, explicit: false };
+
+  if (hit.length > 1) {
+    return { ok: false, error: `--interval 只能指定一次，实际传了 ${hit.length} 次：${hit.join(' ')}` };
+  }
+
+  const raw = hit[0];
+  if (raw === '--interval') {
+    return { ok: false, error: '--interval 必须带值，格式为 --interval=<秒>，例如 --interval=600（单位：秒）。' };
+  }
+
+  const value = raw.slice(INTERVAL_ARG_PREFIX.length);
+
+  /* 必须是纯十进制数字：拒绝 '60x'、'1e3'、'1.5'、'+60'、' 60' */
+  if (!/^\d+$/.test(value)) {
+    return {
+      ok: false,
+      error: `--interval 的值必须是十进制正整数（单位秒），收到 "${value}"。`
+        + '\n  正确示例：--interval=600'
+        + '\n  常见错误：--interval=10m（不支持单位后缀，请换算成秒）',
+    };
+  }
+
+  const sec = Number(value);
+  if (!Number.isFinite(sec)) return { ok: false, error: `--interval 的值过大，无法解析："${value}"` };
+
+  if (sec < INTERVAL_MIN_SEC) {
+    return {
+      ok: false,
+      error: `--interval 不能小于 ${INTERVAL_MIN_SEC} 秒，收到 ${sec} 秒。`
+        + `\n  低于 ${INTERVAL_MIN_SEC} 秒会持续请求云端，且拿不到有意义的增量信息。`
+        + '\n  若只需检测一次，请用 --watch-groups --once（此时 --interval 无意义）。',
+    };
+  }
+  if (sec > INTERVAL_MAX_SEC) {
+    return {
+      ok: false,
+      error: `--interval 不能大于 ${INTERVAL_MAX_SEC} 秒（1 天），收到 ${sec} 秒。`
+        + '\n  若只要每天检查一次，建议用 --watch-groups --once 配合系统 cron。',
+    };
+  }
+
+  return { ok: true, sec, explicit: true };
+}
+
+const INTERVAL_PARSED = parseIntervalArg(argv);
+/** 解析失败的错误文本；main() 统一打印并退出 1 */
+const ARG_ERROR = INTERVAL_PARSED.ok ? null : INTERVAL_PARSED.error;
+/** 轮询间隔（毫秒）。非法时先给默认值保证常量可用，实际会被 ARG_ERROR 拦住 */
+const WATCH_INTERVAL_MS = (INTERVAL_PARSED.ok ? INTERVAL_PARSED.sec : INTERVAL_DEFAULT_SEC) * 1000;
+/** 用户是否显式指定间隔 */
+const INTERVAL_EXPLICIT = INTERVAL_PARSED.ok && INTERVAL_PARSED.explicit;
 
 /* --------------------------------- 小工具 --------------------------------- */
 
@@ -730,7 +814,12 @@ async function runGroupCountWatch() {
   console.log('=== 项目组数监测 ===');
   console.log(`云端：${cfg.endpoint}`);
   console.log(`基线：${path.relative(ROOT, baselineFile)}`);
-  console.log(`间隔：${WATCH_ONCE ? '单次检测（--once）' : `${WATCH_INTERVAL_MS / 1000} 秒`}\n`);
+  /* 打印时区分「默认 300」与「显式传了 300」——
+     否则用户会分不清自己的参数到底生效了没有，正是这次要消除的歧义。 */
+  const intervalText = WATCH_ONCE
+    ? '单次检测（--once）'
+    : `${WATCH_INTERVAL_MS / 1000} 秒${INTERVAL_EXPLICIT ? '（--interval 指定）' : '（默认值，可用 --interval 调整）'}`;
+  console.log(`间隔：${intervalText}\n`);
 
   /** 探测：只读拉 groups */
   const probe = async () => {
@@ -812,29 +901,74 @@ async function runGroupCountWatch() {
 
 /* --------------------------------- 主流程 --------------------------------- */
 
+/** --help 输出。参数表格与代码里的校验规则必须一致，改一处要改两处。 */
+function printUsage() {
+  const L = (s = '') => console.log(s);
+
+  L('用法：node scripts/migrate_m3_seats.mjs [模式] [选项]');
+  L();
+  L('模式（三者互斥，默认第一个）：');
+  L('  （无参数）        备份 → 迁移 → 校验');
+  L('  --dry-run         只打印迁移计划，不写库');
+  L('  --verify-only     只读校验当前云端状态');
+  L('  --watch-groups    组数监测（只读，绝不执行迁移、绝不写云端）');
+  L();
+  L('组数监测参数：');
+  L();
+  L('  --watch-groups');
+  L('      类型   ：开关（布尔标志，不带值）');
+  L('      取值格式：--watch-groups');
+  L('      必填   ：否');
+  L('      默认值 ：关闭（不传则保持原有迁移行为）');
+  L('      作用   ：进入监测模式。每轮只读拉取云端 groups 集合，');
+  L('               与基线比对组数是否变化，并在变化时报告差异、');
+  L('               判定本迁移是否仍适用、写变更日志。');
+  L('               监听范围 = 全部组编号，不做按组筛选。');
+  L();
+  L('  --interval=<秒>');
+  L('      类型   ：整数（十进制的秒数，不带单位后缀）');
+  L('      取值格式：--interval=<正整数>，如 --interval=600');
+  L('      必填   ：否');
+  L('      默认值 ：300 秒（5 分钟）');
+  L(`      合法范围：${INTERVAL_MIN_SEC} ~ ${INTERVAL_MAX_SEC} 秒`);
+  L('      作用   ：监测模式下的轮询间隔，即上次探测结束到下次开始的等待时长。');
+  L('               非监测模式下传了不报错也不生效（便于脚本统一带参数）。');
+  L();
+  L('  辅助选项：');
+  L('  --once            配合 --watch-groups，只检测一次即退出（适合系统 cron）');
+  L('  --baseline=<路径> 自定义基线文件，默认 output/.group-count-baseline.json');
+  L();
+  L('示例：');
+  L('  node scripts/migrate_m3_seats.mjs --watch-groups --once');
+  L('  node scripts/migrate_m3_seats.mjs --watch-groups');
+  L('  node scripts/migrate_m3_seats.mjs --watch-groups --interval=600');
+  L('  node scripts/migrate_m3_seats.mjs --dry-run');
+  L('  node scripts/migrate_m3_seats.mjs --verify-only');
+  L();
+  L('退出码：');
+  L('  迁移模式  0=成功  1=失败');
+  L('  监测模式  0=未变  2=已变化  3=数据异常  1=连接失败或参数错误');
+}
+
 async function main() {
+  /* 帮助优先于一切校验：用户打 --help 时不该被别的参数错误挡住 */
+  if (HELP) {
+    printUsage();
+    return 0;
+  }
+
+  /* 参数校验：必须在任何实际动作之前。
+     非法输入一律报错退出，不静默回退 —— 这是本次改造的核心诉求。 */
+  if (ARG_ERROR) {
+    console.error(`\n[参数错误] ${ARG_ERROR}`);
+    console.error('\n用 --help 查看完整用法。');
+    return 1;
+  }
+
   /* 组数监测模式：完全独立，不进入任何迁移逻辑 */
   if (WATCH_GROUPS) {
     const code = await runGroupCountWatch();
     return code;
-  }
-
-  if (HELP) {
-    console.log('用法：node scripts/migrate_m3_seats.mjs [模式]');
-    console.log('');
-    console.log('迁移模式（原有功能，未改动）：');
-    console.log('  （无参数）        备份 → 迁移 → 校验');
-    console.log('  --dry-run         只打印迁移计划，不写库');
-    console.log('  --verify-only     只读校验当前云端状态');
-    console.log('');
-    console.log('组数监测模式（独立，绝不执行迁移、绝不写云端）：');
-    console.log('  --watch-groups            定期监测组数变化（默认每 5 分钟）');
-    console.log('  --watch-groups --once     只检测一次，适合外部 cron 调用');
-    console.log('  --interval=<秒>           自定义间隔（最小 30 秒）');
-    console.log('  --baseline=<路径>         自定义基线文件');
-    console.log('');
-    console.log('组数监测退出码：0=未变  2=已变化  3=数据异常  1=连接失败');
-    return 0;
   }
   const cfg = readConfig();
 
