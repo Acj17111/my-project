@@ -548,13 +548,17 @@ def build(md_path, do_convert=True):
         capture_output=True, text=True, encoding='utf-8', errors='replace')
     out = cv.stdout or ''
 
-    # 【关键】转换器不解析 HTML 实体，&amp;/&lt;/&gt; 会原样进 docx。
-    # 这里转换后立刻修正，否则 Word 里看到的是实体字面量。
+    # 【关键】转换器写 XML 时，若原文本已含 HTML 实体，会**再转义一次**形成双层
+    # （&gt; 变 &amp;gt;），Word 里显示成实体字面量。这里转换后立刻修正。
+    # 注意：单层 &gt; 是合法的 XML，Word 正常显示为 >，不需要也不应该改。
     fixed_n = 0
+    fixed_detail = None
     if os.path.exists(docx_path):
         try:
             from fix_docx_entities import fix_docx
-            fixed_n = fix_docx(docx_path)
+            fix_result = fix_docx(docx_path)
+            fixed_n = fix_result['changed']      # 实际替换的节点数
+            fixed_detail = fix_result            # 含 scanned / samples，便于排查
         except Exception as e:
             print('      实体修正失败:', type(e).__name__, e)
 
@@ -615,7 +619,7 @@ def build(md_path, do_convert=True):
     return {'name': name, 'gate': gate, 'html': html_path,
             'docx': docx_path if ok else None,
             'heading': heading_bound, 'toc': toc_field, 'missing': missing,
-            'cover': cover, 'fixed': fixed_n,
+            'cover': cover, 'fixed': fixed_n, 'fixedDetail': fixed_detail,
             'err': None if ok else f'覆盖率 {cover}% 或文件异常'}
 
 
