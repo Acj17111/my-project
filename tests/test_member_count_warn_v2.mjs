@@ -117,25 +117,29 @@ test('处理方式：onWarn 回调被调用一次，且回调抛错不影响主�
   });
 });
 
-test('处理方式：兜底值保持 number 10，契约不变（不得变 null）', async () => {
+test('方案 B：三处存量全部清空，仍按席位算出真实人数（无兜底）', async () => {
   _resetWarnState();
   const engine = mkEngine();
   const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'own001', password: 'Demo@12345' }, headers: {} });
   const tk = login.body.data.token;
 
-  /* 清空 PG-001 的 memberCount，模拟数据缺失 */
+  /* 把三处存量 memberCount 全部清空 —— 这是「兜底值会不会冒出来」的最强检验：
+     若还有任何后备值，这里就会返回魔法数字；B 之下应当返回真实席位数。 */
   engine.d.groups.find((x) => x.code === 'PG-001').memberCount = undefined;
+  engine.d.designatedMembers.find((x) => x.groupCode === 'PG-001').memberCount = undefined;
+  engine.d.groupMembers.find((x) => x.groupCode === 'PG-001').memberCount = undefined;
 
-  /* 必须走 EP-14 单条详情：列表端点 /api/groups 的 memberCount 取自
-     designatedIds().length（engine.js:2807），数据缺失时会被席位算出的真值覆盖，
-     根本进不到 auth.js 的兜底分支。只有单条详情（engine.js:2851）把整个组记录
-     展开传给 shapeV2，才会暴露「groups.memberCount 缺失」。 */
+  const expected = engine.designatedIds('PG-001').length;
+  assert.ok(expected > 0, '对照组：PG-001 应有席位');
+
   const r = engine.request({ method: 'GET', path: '/api/groups/PG-001', headers: { authorization: 'Bearer ' + tk } });
   const row = r.body.data.item;
   assert.ok(row, '业主应能看到自己的组详情');
-  assert.equal(typeof row.memberCount, 'number', '必须是 number，不能是 null —— 否则前端 skeleton.js:4127 会显示「0 人」');
-  assert.equal(row.memberCount, LEGACY_MEMBER_FALLBACK);
-  assert.equal(row.memberCountFallback, true, '须带兜底标记，让调用方能区分真实 10 与兜底 10');
+  assert.equal(typeof row.memberCount, 'number', '必须是 number，不能是 null');
+  assert.equal(row.memberCount, expected, '必须等于真实席位数，而不是任何常量兜底');
+  assert.equal(row.memberCountFallback, undefined, 'B 之下不存在兜底，不得带兜底标记');
+  assert.equal(engine.d.audit.filter((a) => a.action === WARN_ACTION).length, 0,
+    '正常链路不应告警（数据缺失已由实时计算消化，不再需要兜底告警）');
 });
 
 test('处理方式：数据正常时不得误报，也不得带兜底标记', async () => {
@@ -164,27 +168,24 @@ test('处理方式：数据正常时不得误报，也不得带兜底标记', as
   assert.equal(auditAfter, auditBefore, '数据正常时不得产生任何告警审计（误报比不报更糟）');
 });
 
-test('处理方式：缺失时写入审计，且 30 行只落 1 条（去重生效）', async () => {
+test('方案 B：数据缺失不再写兜底审计，实时计算直接给出真值', async () => {
   _resetWarnState();
   const engine = mkEngine();
   const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'own001', password: 'Demo@12345' }, headers: {} });
   const tk = login.body.data.token;
 
-  /* 清空业主可见的那一组 */
   engine.d.groups.find((x) => x.code === 'PG-001').memberCount = undefined;
+  const expected = engine.designatedIds('PG-001').length;
 
   const before = engine.d.audit.filter((a) => a.action === WARN_ACTION).length;
-  engine.request({ method: 'GET', path: '/api/groups/PG-001', headers: { authorization: 'Bearer ' + tk } });
-  /* 再请求一次，验证去重（TTL 内不应新增） */
-  engine.request({ method: 'GET', path: '/api/groups/PG-001', headers: { authorization: 'Bearer ' + tk } });
+  /* 连续两次请求：B 之下不出告警，故也不存在「去重」问题 */
+  const r1 = engine.request({ method: 'GET', path: '/api/groups/PG-001', headers: { authorization: 'Bearer ' + tk } });
+  const r2 = engine.request({ method: 'GET', path: '/api/groups/PG-001', headers: { authorization: 'Bearer ' + tk } });
 
-  const hits = engine.d.audit.filter((a) => a.action === WARN_ACTION);
-  assert.equal(hits.length - before, 1, '两次请求只应产生 1 条告警审计（去重 10 分钟）');
-
-  const last = hits[hits.length - 1];
-  assert.equal(last.target, 'PG-001', '审计 target 应为组编号');
-  assert.ok(String(last.detail).includes('fallback=10'), 'detail 应含兜底值');
-  assert.ok(String(last.detail).includes('source=shared/auth.js'), 'detail 应含来源，便于定位');
+  assert.equal(r1.body.data.item.memberCount, expected);
+  assert.equal(r2.body.data.item.memberCount, expected, '两次请求结果必须稳定');
+  const after = engine.d.audit.filter((a) => a.action === WARN_ACTION).length;
+  assert.equal(after, before, 'B 之下正常链路不应产生任何兜底告警审计');
 });
 
 test('处理方式：ADMIN 不受影响——管理员始终看到真实 memberCount，不触发告警', async () => {
@@ -209,10 +210,14 @@ test('处理方式：ADMIN 不受影响——管理员始终看到真实 memberC
  * 四、真实 HTTP 链路（确认非 ADMIN 分支在真实请求下也生效）
  * ============================================================ */
 
-test('真实 HTTP：业主请求 /api/groups，缺失时返回 10 + 兜底标记', async () => {
+test('真实 HTTP：三处存量清空后，详情端点仍返回真实席位数且无兜底标记', async () => {
   _resetWarnState();
   const engine = mkEngine();
+
   engine.d.groups.find((x) => x.code === 'PG-001').memberCount = undefined;
+  engine.d.designatedMembers.find((x) => x.groupCode === 'PG-001').memberCount = undefined;
+  engine.d.groupMembers.find((x) => x.groupCode === 'PG-001').memberCount = undefined;
+  const expected = engine.designatedIds('PG-001').length;
 
   const srv = createAppServer(engine);
   const port = await new Promise((res) => srv.listen(0, '127.0.0.1', () => res(srv.address().port)));
@@ -228,8 +233,8 @@ test('真实 HTTP：业主请求 /api/groups，缺失时返回 10 + 兜底标记
     const row = j.data.item;
 
     assert.equal(r.status, 200);
-    assert.equal(row.memberCount, 10);
-    assert.equal(row.memberCountFallback, true, '真实 HTTP 链路上兜底标记也必须存在');
+    assert.equal(row.memberCount, expected, '真实 HTTP 链路上也必须是实时算出的真值');
+    assert.equal(row.memberCountFallback, undefined, '不得带兜底标记');
     assert.equal(row.membersVisible, false);
   } finally {
     srv.close();

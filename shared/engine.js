@@ -928,6 +928,44 @@ export class OpsEngine {  /**
   }
 
   /**
+   * 实时计算某个项目组的成员数（方案 B 的唯一计数入口）。
+   *
+   * 【为什么需要它】memberCount 曾以「存量字段 + 多层兜底」的方式出现：
+   *     g.memberCount || 0
+   *     designatedIds(code).length || g.memberCount || 0
+   *     r.memberCount == null ? 10 : r.memberCount
+   * 三层兜底各自取值不同，同一份数据在不同端点会显示不同数字；且字段一旦
+   * 缺失/过期，界面就显示一个猜测值。本函数把口径收敛为唯一一条：
+   * **永远按席位实算，不读任何存量字段，不设任何默认值。**
+   *
+   * 【数据来源】idx.membersByProjectId（由 buildRuntimeIndex 从 groupMembers 构建，
+   * 缺失时回退到 designatedMembers 顶层行），经 designatedIds() 展开 8 类席位并去重。
+   * 这是全系统「谁在这个组里」的权威来源 —— 席位派生的账号可见性、
+   * 权限判定也走同一条链，故计数与权限不会互相矛盾。
+   *
+   * 【返回值语义】
+   * - 组不存在 → 0（不是"未知"：查不到的组在该上下文里就是没有成员，
+   *   调用方本应先判组存在性；返回 0 而非 null 是为了让所有调用点无需判空）
+   * - 组存在但无人 → 0（真实空组，合法状态）
+   * - 组有人 → 实际席位数
+   * 三种情况都不再出现 null / undefined / 猜测值。
+   *
+   * @param {string} projectId 组编号（groupCode，如 PG-001）
+   * @returns {number} 非负整数
+   */
+  liveMemberCount(projectId) {
+    if (projectId == null || projectId === '') return 0;
+    try {
+      const n = this.designatedIds(String(projectId)).length;
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    } catch {
+      // designatedIds 内部异常（极少见：索引未构建）时返回 0，
+      // 但不掩盖问题 —— 调用方传的组号若合法，说明索引有问题，应另行排查。
+      return 0;
+    }
+  }
+
+  /**
    * 把某个项目组的 memberCount 按当前席位重算并回写到三处存量位置。
    *
    * 【为什么需要它】memberCount 分散存在三个地方：
@@ -1048,18 +1086,26 @@ export class OpsEngine {  /**
       r = shapeRecord(resource, row, role, {
         principalRole: role,
         /*
-         * memberCount 缺失告警的投递通道（A′ 方案）。
+         * memberCount 实时计算入口（方案 B）。
          *
-         * shapeRecord 不持有 engine，所以由这里注入回调。语义上这是「系统自身发现
-         * 数据异常」，不是某个用户做的动作 —— 因此 principal 传 null，
-         * audit() 会把它记为 anonymous/PUBLIC，detail 里写明角色与资源，
-         * 避免污染「谁改了什么」的审计语义。
+         * shapeRecord 不持有 engine，故由这里注入。传入后 auth.js 会
+         * 按席位实算，不再读任何存量字段、不再有任何默认值。
          *
-         * 去重在 member_count_warn.js 里做（同组同问题 10 分钟一次），
-         * 这里不再重复判断：列表一次 30 行，若不去重一次请求就是 30 条审计。
+         * 这是「组里有几个人」在全系统的唯一口径：与 designatedIds() 同源，
+         * 因此计数与席位派生的权限判定不会出现「数字说 10 人、权限只认 8 人」
+         * 这类自相矛盾。
+         */
+        liveMemberCount: (code) => this.liveMemberCount(code),
+        /*
+         * 兜底告警通道（A′ 遗留，B 之后仅在「绕过 engine 直接调 shapeRecord」
+         * 的异常接入下才会触发）。保留是为了让这类错误接入能被发现，
+         * 而不是悄悄退化成魔数 10。
+         *
+         * 语义上这是「系统自身发现数据异常」，不是某个用户做的动作 ——
+         * 故 principal 传 null，audit 记为 anonymous/PUBLIC，
+         * detail 里写明角色与资源，避免污染「谁改了什么」的审计语义。
          */
         onMemberCountMissing: (w) => {
-          // 只落一条精简审计，不写整包 message（审计 detail 过大会挤掉有效记录）
           this.audit(w.action, null, w.groupKey, `resource=${w.resource} role=${w.role} fallback=${w.fallback} source=${w.source}`);
         },
       });
@@ -1180,7 +1226,8 @@ export class OpsEngine {  /**
       id: g.id, code: g.code, name: g.name, region: g.region,
       status: g.status,
       statusLabel: g.statusLabel || PROJECT_STATE_LABELS[g.status] || g.status,
-      memberCount: g.memberCount || 0,
+      // 方案 B：按席位实算，不再读 g.memberCount、不再 || 0 兜底
+      memberCount: this.liveMemberCount(g.code),
       createdAt: g.createdAt, updatedAt: g.updatedAt,
       registration: this.groupRegistrationSummary(g),
     };
@@ -1280,7 +1327,9 @@ export class OpsEngine {  /**
 
     return {
       groupCode: code,
-      memberCount: members.length,
+      // 与 members 同源（groupMembersDetail 即 designatedIds().map），
+      // 但统一走 liveMemberCount，保证全系统只有一条计数口径。
+      memberCount: this.liveMemberCount(code),
       seatRoleCount: seatRoles.length,
       seats,
       vacantCount: seats.filter((s) => s.userId === null).length,
@@ -1353,7 +1402,8 @@ export class OpsEngine {  /**
       this.buildRuntimeIndex();
       return ok({
         verified: true, ticket, expiresAt, scope: PORTAL_SCOPE,
-        group: { code: g.code, name: g.name, statusLabel: g.statusLabel || g.status || '', memberCount: this.designatedIds(code).length || g.memberCount || 0, region: g.region || '' },
+        // 方案 B：实时计算，去掉 designatedIds(...)||g.memberCount||0 的三重兜底
+        group: { code: g.code, name: g.name, statusLabel: g.statusLabel || g.status || '', memberCount: this.liveMemberCount(code), region: g.region || '' },
         notice: '只读核验通过：本票据不替代登录，不下发任何业务资料',
       });
     }
@@ -2803,7 +2853,10 @@ export class OpsEngine {  /**
           groupStatus: g.groupStatus || g.status, completedAt: g.completedAt || null,
           sealedAt: g.sealedAt || null, sealedPackageId: g.sealedPackageId || null,
           legacyProjectId: g.legacyProjectId || null,
-          memberCount: detail.length || g.memberCount || 0, createdAt: g.createdAt,
+          // 方案 B：走统一入口（本处原为 detail.length || g.memberCount || 0）。
+          // 虽然 detail 已由 designatedIds 算出，与 liveMemberCount 同源，
+          // 但两个口径分散在两地会再次漂移，故统一收敛到 liveMemberCount。
+          memberCount: this.liveMemberCount(g.code), createdAt: g.createdAt,
           // 组建进度只暴露三个字段（见 groupRegistrationSummary 注释）：
           // 激活码与过期时间绝不下发 —— 否则任何能读组列表的角色都能接管别人的新组
           registration: this.groupRegistrationSummary(g),

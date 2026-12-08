@@ -157,37 +157,45 @@ export function shapeRecord(resource, row, role, ctx = {}) {
       delete r.projectAdminId; delete r.aiBudgetIds; delete r.aiDocIds; // M3 席位扩展：补删新席位 userId（T-10）
 
       /*
-       * memberCount 兜底（A′ 方案）。
+       * memberCount 实时计算（方案 B）。
        *
-       * 【原来的写法】
-       *   r.memberCount = r.memberCount == null ? 10 : r.memberCount;
-       * 问题不在「兜底」本身 —— 非管理员看不到成员明细，若这里返回 null，
-       * 界面就彻底无从显示。问题在于：
-       *   ① 10 是散落的魔数，席位规则改成 11 时这行不会跟着变；
-       *   ② 缺失被静默伪装成正常值，监控与排查都发现不了。
-       * 故改为：常量集中定义 + 缺失时告警，返回值保持不变（仍是 10），
-       * 契约不变、前端零改动，但缺失不再无声。
+       * 【演进历史，写清来龙去脉避免回退】
+       *   V0：r.memberCount = r.memberCount == null ? 10 : r.memberCount
+       *       —— 魔数兜底，席位规则改了不会跟着变，缺失被静默伪装成正常值
+       *   A′：常量 + 缺失告警，返回值仍为 10
+       *       —— 让问题可见，但兜底值仍可能不等于真实人数
+       *   B ：走 ctx.liveMemberCount 实时计算，**彻底不再读存量字段**
+       *       —— 组里有几个人，就按当前席位算几个人，无默认值、无后备值
        *
-       * 【为什么返回值必须是「数字」而不是 null】
-       * 前端 public/app.js:2436 判的是 `=== undefined`、public/v2/skeleton.js:4127
-       * 是 `Number(x) || 0`。若这里返回 null：前者会渲染出 "null" 字样，
-       * 后者会显示「0 人」——把「未知」错报成「确认为零」，比显示 10 更糟。
-       * A′ 方案正是为了避开这次契约变更，故保持 number。
+       * 【为什么必须由 ctx 注入】
+       * shapeRecord 是纯脱敏函数，不持有 engine、也拿不到 idx。
+       * 计数口径（designatedIds）只存在于 engine 侧，硬编码到这里会造成第二份实现。
+       * 故由 engine.shapeV2 注入 ctx.liveMemberCount，本函数只负责调用。
+       *
+       * 【拿不到实时计算器时怎么办】
+       * 保留 warnIfMissing 分支作为**可观测的降级**，而不是静默给一个数字：
+       * 该分支只应在「有人绕过 engine.shapeV2 直接调用 shapeRecord」时触发，
+       * 属于接入错误。此时仍然返回一个安全值保证接口不返回 null（前端兼容），
+       * 但会发告警，让这类调用立刻暴露出来。正常链路下这条分支永远不会走到。
        */
-      if (r.memberCount == null) {
+      const liveCount = ctx && typeof ctx.liveMemberCount === 'function' ? ctx.liveMemberCount : null;
+      if (liveCount) {
+        const groupKey = r.code || r.groupCode || r.projectId || r.id;
+        const n = liveCount(groupKey);
+        r.memberCount = Number.isFinite(n) && n >= 0 ? n : 0;
+        // 实时值即真实值，不存在"兜底"语义，故显式清掉可能残留的标记
+        delete r.memberCountFallback;
+      } else {
         const groupKey = r.code || r.groupCode || r.projectId || r.id || '(unknown)';
         warnIfMissing({
           groupKey,
           resource,
           role,
           actualValue: LEGACY_MEMBER_FALLBACK,
-          source: 'shared/auth.js:shapeRecord',
+          source: 'shared/auth.js:shapeRecord(no liveMemberCount)',
           onWarn: ctx && ctx.onMemberCountMissing,
         });
         r.memberCount = LEGACY_MEMBER_FALLBACK;
-        // 标记本次是兜底值。放在响应里而不是只打日志，
-        // 让调用方（含自动化测试、前端排障面板）能区分「真实 10 人」与「缺失兜底 10」。
-        // 非枚举字段不影响既有 JSON 序列化契约，但 Object.keys 可见。
         r.memberCountFallback = true;
       }
       r.selfGroupRole = selfRole;
