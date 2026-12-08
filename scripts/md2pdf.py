@@ -110,18 +110,29 @@ def inline_md(t):
     # 1) 先转义全部特殊字符
     t = esc(t)
 
-    # 2) 行内代码 `x`：转义后反引号仍在，替换为带样式的字体标记
-    #    代码内容已在 esc 中转义过，可安全放入
-    def code_repl(m):
-        return f'<font face="HEI" color="#953800">{m.group(1)}</font>'
+    # 2) 行内代码 `x`：先换成占位符，**不能直接换成 <font> 标记**。
+    #    起因：`**只扫 engine.js 会漏掉全部 `/api/flow/*`。**` 这种「粗体包代码」，
+    #    若先把代码变成 <font>…</font>，粗体正则会把标记一起吃进去，
+    #    产出 <b>…<font>…</b></font> —— 标签交叉，reportlab 直接报
+    #    "saw </i> instead of expected </font>"，整份 PDF 生成失败。
+    #    改为占位符：粗体/斜体处理完再回填，谁包谁都不会错配。
+    codes = []
 
-    t = re.sub(r'`([^`]+)`', code_repl, t)
+    def code_stash(m):
+        codes.append(f'<font face="HEI" color="#953800">{m.group(1)}</font>')
+        return f'\x00CODE{len(codes) - 1}\x00'
+
+    t = re.sub(r'`([^`]+)`', code_stash, t)
 
     # 3) 粗体 **x** → <b>x</b>（在转义之后做，生成的是真标记）
     t = re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', t)
 
     # 3b) 斜体 *x* → <i>x</i>（必须在粗体之后，否则会先吃掉粗体的星号）
     t = re.sub(r'\*([^*\n]+)\*', r'<i>\1</i>', t)
+
+    # 3c) 回填行内代码
+    for i, code in enumerate(codes):
+        t = t.replace(f'\x00CODE{i}\x00', code)
 
     # 4) 链接 [x](url) → x
     t = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)
