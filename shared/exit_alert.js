@@ -117,8 +117,12 @@ export function resolveExitAlert(code) {
  * @param {string} [p.at]        执行时间（ISO），默认取当前
  * @returns {object} 结构化告警
  */
-export function buildExitAlert({ scriptName, code, stderrTail = '', at = new Date().toISOString() }) {
-  const def = resolveExitAlert(code);
+export function buildExitAlert({ scriptName, code, stderrTail = '', at = new Date().toISOString(), definition = null }) {
+  /* definition 用于测试注入自定义退出码定义（例如 summary 为空，验证 title 兜底）。
+     生产调用不传，行为完全不变。 */
+  const def = definition
+    ? { ...definition, code: Number.isFinite(Number(code)) ? Number(code) : -1 }
+    : resolveExitAlert(code);
 
   /* 从 stderr 里挑一行最有信息量的作为「简要错误信息」。
      优先级：[参数错误] / [失败] / [数据异常] / [中止] 开头，其次取最后非空行。 */
@@ -133,25 +137,30 @@ export function buildExitAlert({ scriptName, code, stderrTail = '', at = new Dat
   /* 去掉方括号前缀与过长内容，控制在一行内 */
   const brief = keyLine.replace(/^\[[^\]]+\]\s*/, '').slice(0, 200);
 
+  /*
+   * brief 的取值链（**无空字符串兜底**）：
+   *   ① 有 stderr  → 真实错误行（信息量最高，能直接定位）
+   *   ② 无 stderr  → 该退出码的 summary（一句话要点）
+   *   ③ 都没有     → 退回 title（一定存在，如「组数已变化」）
+   *
+   * 【为什么去掉原来的 `|| ''`】
+   * 空字符串是「无信息」的兜底：下游若拿 brief 做去重 key 或直接展示，
+   * 空值会让两条不同告警退化成同一个 key，也会在界面上留白。
+   * title 是恒定存在的字段，用它收尾比空串更有意义，且不引入新的判断分支。
+   *
+   * 【为什么不回退到 detail】
+   * 早先实现里 brief 回退到 detail，导致退出码 2（组数已变化）这类
+   * 「正常业务分支、不写 stderr」的告警出现 brief === detail —— 两个字段
+   * 内容一模一样，读者得不到任何分层信息。
+   * summary 专为「一句话概括」而生，与 detail 的「展开说明」职责分离。
+   */
   return {
     at,
     script: scriptName,
     exitCode: def.code,
     level: def.level,
     title: def.title,
-    /*
-     * brief 的三级取值：
-     *   ① 有 stderr → 用真实错误行（信息量最高，能直接定位）
-     *   ② 无 stderr → 用该退出码的 summary（一句话要点）
-     *   ③ 兜底 → 空字符串（不应发生）
-     *
-     * 【为什么不回退到 detail】
-     * 早先实现里 brief 回退到 detail，导致退出码 2（组数已变化）这类
-     * 「正常业务分支、不写 stderr」的告警出现 brief === detail —— 两个字段
-     * 内容一模一样，读者得不到任何分层信息。
-     * summary 专为「一句话概括」而生，与 detail 的「展开说明」职责分离。
-     */
-    brief: brief || def.summary || '',
+    brief: brief || def.summary || def.title,
     detail: def.detail,
     // 便于外部系统做分级路由
     shouldNotify: def.notify,

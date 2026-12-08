@@ -123,6 +123,99 @@ test('所有退出码：无 stderr 时 brief 与 detail 都必须不同', () => 
   }
 });
 
+/* ---- brief 取值链：三档分支逐一覆盖，且不得有「空字符串兜底」 ---- */
+
+test('brief 分支①：有 stderr → 用真实错误行（优先级最高）', () => {
+  const a = buildExitAlert({
+    scriptName: 'x.mjs', code: 1,
+    stderrTail: '[失败] 无法读取云端：ECONNREFUSED',
+  });
+  assert.equal(a.brief, '无法读取云端：ECONNREFUSED', '应取 stderr 中的错误行（已去掉方括号前缀）');
+});
+
+test('brief 分支①：有 stderr 时即便 summary 存在，也优先用 stderr', () => {
+  const a = buildExitAlert({
+    scriptName: 'x.mjs', code: 2,
+    stderrTail: '[中止] 检测到组数减少 PG-031',
+  });
+  assert.ok(a.brief.includes('PG-031'), '真实错误行应压过通用 summary');
+  assert.notEqual(a.brief, '云端项目组数量与基线不再一致', '不应回退到 summary');
+});
+
+test('brief 分支②：无 stderr → 用该退出码的 summary', () => {
+  const a = buildExitAlert({ scriptName: 'x.mjs', code: 2, stderrTail: '' });
+  assert.equal(a.brief, '云端项目组数量与基线不再一致', '应使用码 2 的 summary');
+  assert.notEqual(a.brief, a.detail, 'summary 与 detail 必须是不同内容');
+});
+
+test('brief 分支②：每个退出码无 stderr 时都取到非空 summary', () => {
+  for (const code of [0, 1, 2, 3]) {
+    const a = buildExitAlert({ scriptName: 'x.mjs', code, stderrTail: '' });
+    assert.ok(a.brief.length > 0, `退出码 ${code} 的 brief 不应为空`);
+    assert.ok(!a.brief.includes('\n'), 'brief 必须是单行');
+  }
+});
+
+test('brief 分支③：无 stderr 且 summary 为空 → 回退到 title', () => {
+  const a = buildExitAlert({
+    scriptName: 'x.mjs', code: 99, stderrTail: '',
+    definition: { level: 'WARN', notify: true, title: '自定义标题', summary: '', detail: '展开说明内容' },
+  });
+  assert.equal(a.brief, '自定义标题', 'summary 为空时应回退到 title');
+  assert.equal(a.exitCode, 99, '注入定义时 exitCode 仍应保留');
+});
+
+test('brief 永不为空字符串、永不为 undefined —— 不存在空值兜底', () => {
+  /* 这是「移除 || '' 兜底」的核心验证：
+     无论哪种组合，brief 都必须是一个有内容的字符串。 */
+  const cases = [
+    { stderrTail: '[失败] 真实错误', code: 1 },
+    { stderrTail: '', code: 1 },
+    { stderrTail: '', code: 2 },
+    { stderrTail: '', code: 3 },
+    { stderrTail: '', code: 0 },
+    { stderrTail: '', code: 137 },
+    { stderrTail: '\n\n   \n', code: 2 },
+    {
+      stderrTail: '', code: 99,
+      definition: { level: 'WARN', notify: true, title: '仅剩标题', summary: '', detail: '' },
+    },
+  ];
+
+  for (const c of cases) {
+    const a = buildExitAlert({ scriptName: 'x.mjs', ...c });
+    assert.equal(typeof a.brief, 'string', `code=${c.code} 的 brief 应为字符串`);
+    assert.notEqual(a.brief, '', `code=${c.code} 的 brief 不得为空字符串`);
+    assert.ok(a.brief.length > 0, `code=${c.code} 的 brief 应有内容`);
+  }
+});
+
+test('brief 分支③：detail 也为空时仍不影响 brief 的可用性', () => {
+  const a = buildExitAlert({
+    scriptName: 'x.mjs', code: 98, stderrTail: '',
+    definition: { level: 'WARN', notify: true, title: '兜底标题', summary: '', detail: '' },
+  });
+  assert.equal(a.brief, '兜底标题');
+  assert.equal(a.detail, '');
+});
+
+test('brief 三档分支的取值互斥：不该同时命中多个来源', () => {
+  /* stderr 优先 → summary → title。用三个能区分的输入验证互斥关系。 */
+  const withStderr = buildExitAlert({ scriptName: 'x.mjs', code: 2, stderrTail: '[中止] 特定错误串' });
+  const withSummary = buildExitAlert({ scriptName: 'x.mjs', code: 2, stderrTail: '' });
+  const withTitle = buildExitAlert({
+    scriptName: 'x.mjs', code: 2, stderrTail: '',
+    definition: { level: 'WARN', notify: true, title: '唯一标题', summary: '', detail: 'd' },
+  });
+
+  assert.ok(withStderr.brief.includes('特定错误串'));
+  assert.equal(withSummary.brief, '云端项目组数量与基线不再一致');
+  assert.equal(withTitle.brief, '唯一标题');
+
+  const set = new Set([withStderr.brief, withSummary.brief, withTitle.brief]);
+  assert.equal(set.size, 3, '三种来源应产生三个不同结果');
+});
+
 test('brief 是精炼概括（短），detail 是展开说明（长）', () => {
   for (const code of [1, 2, 3]) {
     const a = buildExitAlert({ scriptName: 'x.mjs', code, stderrTail: '' });
