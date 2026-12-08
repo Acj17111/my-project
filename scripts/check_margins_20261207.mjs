@@ -30,16 +30,25 @@ function readWordMargin(docxPath) {
 import zipfile, re, json, sys
 z = zipfile.ZipFile(${JSON.stringify(docxPath)})
 xml = z.read('word/document.xml').decode('utf-8')
-m = re.search(r'<w:pgMar[^/]*/>', xml)
-if not m:
+# 取**所有**节的 pgMar。一个 docx 可有多节，各节边距独立；
+# 只读第一个曾导致第 2~N 节改了没改看不出来（2026-12-08 踩到）。
+mgs = re.findall(r'<w:pgMar\\b[^/]*/>', xml)
+if not mgs:
     print(json.dumps({'error': 'no pgMar'})); sys.exit()
-v = dict(re.findall(r'w:(\\w+)="(\\d+)"', m.group(0)))
+# 逐节收集，**不能互相覆盖** —— 否则只要最后一节合规就报通过，
+# 前面的节再乱也发现不了（2026-12-08 反向验证时踩到）。
+sects = [dict(re.findall(r'w:(\\w+)="(\\d+)"', mg)) for mg in mgs]
+v = sects[0]
+# 任一节与第一节不一致时，把各节值并列输出，便于定位
+sect_diff = [x for x in sects if any(x.get(k) != v.get(k) for k in ('top','right','bottom','left','footer') if k in v or k in x)]
 s = re.search(r'<w:pgSz[^/]*/>', xml)
 sv = dict(re.findall(r'w:(\\w+)="(\\d+)"', s.group(0)))
 mm = 25.4 / 1440
 out = {k: round(int(v[k]) * mm, 2) for k in ('top','bottom','left','right','footer') if k in v}
 out['page_w'] = round(int(sv['w']) * mm, 1)
 out['page_h'] = round(int(sv['h']) * mm, 1)
+out['sect_count'] = len(sects)
+out['sect_diff'] = len(sect_diff)
 print(json.dumps(out))
 `;
   const raw = execFileSync('python3', ['-c', py], { encoding: 'utf-8' });
@@ -164,7 +173,9 @@ function main() {
     // 此前不校验，导致 docx 17.5mm 与 pdf 9mm 长期不一致却无人发现。
     const FOOTER_MM = 12.5;
     const footerOk = w.footer == null || Math.abs(w.footer - FOOTER_MM) < 0.1;
-    const allOk = ok && footerOk;
+    // 多节文档：任一节与第一节不一致即判失败
+    const sectOk = (w.sect_diff || 0) === 0;
+    const allOk = ok && footerOk && sectOk;
 
     rows.push({
       name: p.name || path.basename(p.docx, '.docx'),
@@ -175,6 +186,7 @@ function main() {
       ok: allOk,
       footer: w.footer,
       footerOk,
+      sectDiff: w.sect_diff || 0,
       pdfText: pdfM,
     });
     if (!allOk) bad++;
@@ -185,7 +197,8 @@ function main() {
     console.log('-'.repeat(74));
     for (const r of rows) {
       const ft = r.footer == null ? '—' : `${r.footer}`;
-      const ftMark = r.footerOk ? '' : '  ← 页脚距应为 12.5';
+      const ftMark = (r.footerOk ? '' : '  ← 页脚距应为 12.5') +
+                     (r.sectDiff ? '  ← 多节设置不一致' : '');
       console.log(
         `${r.ok ? '✓' : '✗'} ${r.name.padEnd(30).slice(0, 30)} ` +
         `Word ${r.word.padEnd(24)} ${r.core}`

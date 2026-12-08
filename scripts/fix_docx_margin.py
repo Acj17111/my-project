@@ -38,19 +38,25 @@ FOOTER_MM = None
 FOOTER_TARGET = None
 
 
-def read_margin(xml: str):
-    m = re.search(r'<w:pgMar\b[^/]*/>', xml)
-    if not m:
-        return None
-    tag = m.group(0)
-    vals = {}
-    for k in ('top', 'right', 'bottom', 'left', 'header', 'footer'):
-        v = re.search(r'w:%s="(-?\d+)"' % k, tag)
-        vals[k] = int(v.group(1)) if v else None
-    return tag, vals
+def read_margins(xml):
+    """返回文档中**所有** <w:pgMar> 节点（一个 docx 可以有多节，每节各有一份）。
+
+    2026-12-08 修正：原实现用 re.search 只取第一个，导致多节文档里
+    第 2~N 节的 pgMar 从未被改过。实测 70 份文档全部是 3 节，
+    只改第 1 节后 check_margins 仍报「一致」（它也只读第一节），问题被掩盖。
+    """
+    out = []
+    for m in re.finditer(r'<w:pgMar\b[^/]*/>', xml):
+        tag = m.group(0)
+        vals = {}
+        for k in ('top', 'right', 'bottom', 'left', 'header', 'footer'):
+            v = re.search(r'w:%s="(-?\d+)"' % k, tag)
+            vals[k] = int(v.group(1)) if v else None
+        out.append((tag, vals))
+    return out
 
 
-def rewrite(path: str, dry: bool):
+def rewrite(path, dry):
     with zipfile.ZipFile(path) as z:
         names = z.namelist()
         if 'word/document.xml' not in names:
@@ -58,26 +64,32 @@ def rewrite(path: str, dry: bool):
         xml = z.read('word/document.xml').decode('utf-8')
         others = {n: z.read(n) for n in names if n != 'word/document.xml'}
 
-    got = read_margin(xml)
-    if not got:
+    found = read_margins(xml)
+    if not found:
         return 'skip', '无 pgMar（可能不是 A4 文档）'
-    tag, vals = got
 
     need = {'top': TARGET, 'right': TARGET, 'bottom': TARGET, 'left': TARGET}
     if FOOTER_TARGET is not None:
         need['footer'] = FOOTER_TARGET
-    if all(vals.get(k) == v for k, v in need.items()):
-        return 'ok', '已是目标值'
 
-    new_tag = tag
-    for k in ('top', 'right', 'bottom', 'left'):
-        new_tag = re.sub(r'w:%s="-?\d+"' % k, 'w:%s="%d"' % (k, TARGET), new_tag)
-    if FOOTER_TARGET is not None:
-        new_tag = re.sub(r'w:footer="-?\d+"', 'w:footer="%d"' % FOOTER_TARGET, new_tag)
-    new_xml = xml.replace(tag, new_tag, 1)
+    new_xml = xml
+    changed_any = False
+    for tag, vals in found:
+        if all(vals.get(k) == v for k, v in need.items()):
+            continue
+        new_tag = tag
+        for k in ('top', 'right', 'bottom', 'left'):
+            new_tag = re.sub(r'w:%s="-?\d+"' % k, 'w:%s="%d"' % (k, TARGET), new_tag)
+        if FOOTER_TARGET is not None:
+            new_tag = re.sub(r'w:footer="-?\d+"', 'w:footer="%d"' % FOOTER_TARGET, new_tag)
+        new_xml = new_xml.replace(tag, new_tag, 1)
+        changed_any = True
+
+    if not changed_any:
+        return 'ok', '已是目标值（%d 节）' % len(found)
 
     if dry:
-        return 'would', f'top/right/bottom/left → {TARGET}' + (f' footer → {FOOTER_TARGET}' if FOOTER_TARGET is not None else '')
+        return 'would', f'{len(found)} 节 top/right/bottom/left → {TARGET}' + (f' footer → {FOOTER_TARGET}' if FOOTER_TARGET is not None else '')
 
     # 重写 zip：保留其它条目原样，只替换 document.xml
     tmp = path + '.tmp'
