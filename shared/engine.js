@@ -1044,7 +1044,26 @@ export class OpsEngine {  /**
   shapeV2(resource, row, role) {
     if (!row) return null;
     let r;
-    try { r = shapeRecord(resource, row, role, { principalRole: role }); } catch { r = { ...row }; }
+    try {
+      r = shapeRecord(resource, row, role, {
+        principalRole: role,
+        /*
+         * memberCount 缺失告警的投递通道（A′ 方案）。
+         *
+         * shapeRecord 不持有 engine，所以由这里注入回调。语义上这是「系统自身发现
+         * 数据异常」，不是某个用户做的动作 —— 因此 principal 传 null，
+         * audit() 会把它记为 anonymous/PUBLIC，detail 里写明角色与资源，
+         * 避免污染「谁改了什么」的审计语义。
+         *
+         * 去重在 member_count_warn.js 里做（同组同问题 10 分钟一次），
+         * 这里不再重复判断：列表一次 30 行，若不去重一次请求就是 30 条审计。
+         */
+        onMemberCountMissing: (w) => {
+          // 只落一条精简审计，不写整包 message（审计 detail 过大会挤掉有效记录）
+          this.audit(w.action, null, w.groupKey, `resource=${w.resource} role=${w.role} fallback=${w.fallback} source=${w.source}`);
+        },
+      });
+    } catch { r = { ...row }; }
     if (r == null) return null;
     delete r.diskKey; delete r.filePath; delete r.manifestPath; delete r.passwordHash; delete r.passwordSalt; delete r.machineCode;
     if (r.content != null) r.content = maskSensitive(r.content);
