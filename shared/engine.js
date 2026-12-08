@@ -23,6 +23,7 @@ import { screensOf, SCREEN_ACL } from './screen_acl.js';
 import * as SuspendGuard from './suspend_guard.js';
 import * as BudgetTiers from './budget_tiers.js';
 import * as BudgetWindow from './budget_window.js';
+import * as EstimateDeviation from './estimate_deviation_warn.js';
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
 const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
@@ -5100,6 +5101,44 @@ export class OpsEngine {  /**
       const unitPrice = tier.unitPriceTarget;                       // 目标价（§1.3）
       const amountTotal = BudgetTiers.amountOfTier(win.tierKey, area); // = round(unitPrice × area)
       const segments = BudgetTiers.splitSegments(amountTotal, tier.segments);
+
+      /* 初估 vs 实稿偏差告警（阈值 8%，见 shared/estimate_deviation_warn.js）
+       *
+       * 【为什么放在这里】
+       * 此刻 amountTotal 已算出、book 尚未入库 —— 是纯读判断的最佳位置：
+       *   · 若放到 book 入库之后，告警就得跟着写库逻辑走，回滚时还要撤告警
+       *   · 若放到权限判定之前，无权用户也能触发告警
+       * 放在这里：只有真正走到出稿、且金额已确定时才判断。
+       *
+       * 【为什么不是拦截】
+       * 告警只报告不阻断。初估与实稿本就不同口径（980/1800/2450 vs 920/1720/2300），
+       * 差距是常态；8% 只是「明显偏离」的信号，不该阻止合法的出稿。
+       *
+       * 【为什么 w.estimate 可能为空】
+       * 初估是可选的：设计提资后 AI 可能直接出稿而没跑过 /estimate。
+       * 此时 estimateTotal 为 undefined，模块内部返回 null，静默跳过 —— 不报错。
+       *
+       * 【审计 principal 传 ctx.p】
+       * 与 onMemberCountMissing 不同：那里的告警是「系统发现数据异常」，principal 传 null；
+       * 这里的告警是「某人在某组出稿时金额偏离」，属于用户动作的伴生事件，
+       * 记 ctx.p 才能回答「是出稿导致的偏离还是别人」。 */
+      if (win.estimate && typeof win.estimate === 'object') {
+        EstimateDeviation.warnIfDeviation({
+          groupKey: groupCode,   // 本端点内变量名为 groupCode（非 groupKey）
+          windowType,
+          estimateTotal: win.estimate.amountTotal,
+          bookTotal: amountTotal,
+          /* bookNo 这里是「即将生成的版本号」，与下方真正的 bookNo 同一推算依据
+             （existing.length + 1），但下方要用 version 变量，取值时机在此之后。
+             为避免两处算法漂移，这里只传版本号，完整 bookNo 由下方审计记录承担。 */
+          bookNo: `v${(this.d.budgetBooks || []).filter((b) => b && String(b.groupCode) === groupCode && String(b.windowType) === windowType).length + 1}`,
+          onWarn: (w) => {
+            this.audit(w.action, ctx.p, groupCode,
+              `windowType=${windowType} estimate=${w.estimateTotal} book=${w.bookTotal} `
+              + `dev=${w.deviationPercent}% threshold=${(w.threshold * 100).toFixed(0)}% area=${area}`);
+          },
+        });
+      }
 
       // 版本号用 max(existing)+1，不存自增计数器（计数器在并发/多进程下会撞号）
       const existing = this.d.budgetBooks
