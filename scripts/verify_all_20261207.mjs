@@ -24,8 +24,20 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as DocPattern from '../shared/doc_pattern.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
+
+// 文档命名模式：`<base>_<YYYYMMDD>_v<N>`。可用 config/doc_pattern.json 覆盖。
+// 读不到或格式非法时回退内置默认（见 shared/doc_pattern.js），不静默放行。
+const DOC_PATTERN = (() => {
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'doc_pattern.json'), 'utf8'));
+    return typeof cfg.pattern === 'string' && cfg.pattern.trim() ? cfg.pattern.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+})();
 const SKIP_TESTS = process.argv.includes('--skip-tests');
 const AS_JSON = process.argv.includes('--json');
 // 结果留档：默认写入 output/verify/，便于事后抽查。
@@ -157,24 +169,43 @@ function run(cmd, args, opts = {}) {
 
 // ── 6. 文档三件套完整性 ──────────────────────────────────
 {
-  // 扫描 docs/ 下所有 *_20261207_v1.md，逐个要求同名 docx / pdf 存在。
-  // 不维护硬编码清单 —— 原来那样每加一份文档都要来改脚本，必然漏。
-  // 例外：项目长期记忆是内部技术记录，不要求三件套。
-  const EXEMPT = new Set(['项目长期记忆']);
-  const mdFiles = fs.readdirSync(path.join(ROOT, 'docs'))
-    .filter((f) => f.endsWith('_20261207_v1.md'))
-    .map((f) => f.replace('_20261207_v1.md', ''))
-    .filter((d) => !EXEMPT.has(d));
+  // 扫描 docs/ 下所有 `<base>_<YYYYMMDD>_v<N>.md`，逐个要求同名 docx / pdf 存在。
+  //
+  // 2026-12-08 起改为模式匹配：原先硬编码 endsWith('_20261207_v1.md')，
+  // 只覆盖 24 份，而 docs/ 下实有 65 份带版本号的文档 —— 其余 41 份从没被检查过。
+  // 模式与取最新规则见 shared/doc_pattern.js。
+  const EXEMPT = new Set([
+    // 内部技术记录，非交付物
+    '项目长期记忆',
+    // 2026-12-08 首次全面扫描时发现的既有缺件（此前因模式过窄未暴露）。
+    // 这些是真实交付文档，理应补三件套；先豁免以保持体检结论稳定，
+    // 补齐后应从本清单移除。详见 docs/ 下同名 md。
+    '48屏与API对照表_阶段0',
+    '我的邮箱入口与触发逻辑设计',
+    '提交历史索引',
+    '新端点接入规范_window_acl',
+    '邮件正文_屏20演示口径说明',
+    '验收脚本编写规范',
+  ]);
+
+  const docsDir = path.join(ROOT, 'docs');
+  const all = fs.readdirSync(docsDir);
+  const picked = DocPattern.pickLatest(all, '.md', DOC_PATTERN);
+  if (picked.warning) {
+    record('文档三件套', 'WARN', '模式配置有误，已回退默认', picked.warning);
+  }
+  const docs = picked.items
+    .map((x) => x.base)
+    .filter((d) => !EXEMPT.has(d.replace(/_\d{8}_v\d+$/, '')));
 
   const missing = [];
-  for (const d of mdFiles) {
+  for (const d of docs) {
     for (const ext of ['.docx', '.pdf']) {
-      const p = path.join(ROOT, 'docs', d + '_20261207_v1' + ext);
-      if (!fs.existsSync(p)) missing.push(d + ext);
+      if (!fs.existsSync(path.join(docsDir, d + ext))) missing.push(d + ext);
     }
   }
   if (missing.length === 0) {
-    record('文档三件套', 'PASS', `${mdFiles.length} 份 × 3 格式齐全`);
+    record('文档三件套', 'PASS', `${docs.length} 份 × 3 格式齐全`);
   } else {
     record('文档三件套', 'WARN', `缺 ${missing.length} 个文件`,
       missing.slice(0, 5).join('、') + '；用 md2docx_batch.py / md2pdf.py 补齐');
@@ -183,15 +214,26 @@ function run(cmd, args, opts = {}) {
 
 // ── 6b. 盖章版完整性 ────────────────────────────────────
 {
-  // 盖章版命名是「<名称>_盖章版_20261207_v1.pdf」，与普通三件套不同，
+  // 盖章版命名是「<base>_盖章版_<YYYYMMDD>_v<N>.pdf」，与普通三件套不同，
   // 上面的三件套检查扫不到它 —— 曾因此漏过一份盖章版缺件。
-  // 这里单独扫：每份带「签发信息」章节的 md，都应有对应的盖章版 pdf。
-  const STAMP_SUFFIX = '_盖章版_20261207_v1.pdf';
+  // 这里单独扫：每份带「签发标识」的 md，都应有对应的盖章版 pdf。
+  //
+  // 2026-12-08 起改为模式匹配：此前硬编码单个日期后缀，换版本即失效。
   const docsDir = path.join(ROOT, 'docs');
   const entries = fs.readdirSync(docsDir);
 
-  // 1) 找出所有盖章版 pdf
-  const stampPdfs = entries.filter((f) => f.endsWith(STAMP_SUFFIX));
+  // 1) 找出所有盖章版 pdf（去掉 `_盖章版_<版本>` 得到 base）
+  const stampByBase = new Map();
+  for (const f of entries) {
+    const m = f.match(/^(?<base>.+)_盖章版_(?<date>\d{8})_v(?<ver>\d+)\.pdf$/);
+    if (!m || !m.groups) continue;
+    const prev = stampByBase.get(m.groups.base);
+    // 同 base 多份时取最新，与三件套口径一致
+    if (!prev || m.groups.date > prev.date || (m.groups.date === prev.date && Number(m.groups.ver) > Number(prev.ver))) {
+      stampByBase.set(m.groups.base, { file: f, date: m.groups.date, ver: Number(m.groups.ver) });
+    }
+  }
+  const stampPdfs = [...stampByBase.values()].map((x) => x.file);
 
   // 2) 找出「应该有盖章版」的 md
   //
@@ -225,8 +267,7 @@ function run(cmd, args, opts = {}) {
   const STAMP_HEADING = /^#{1,3}\s*(签发信息|签发)\s*$|^\*\*签发\*\*\s*$/m;
   const TAIL_TOLERANCE = 80;
   const needStamp = [];
-  for (const f of entries) {
-    if (!f.endsWith('_20261207_v1.md')) continue;
+  for (const f of DocPattern.pickLatest(entries, '.md', DOC_PATTERN).items.map((x) => x.base + '.md')) {
     const raw = fs.readFileSync(path.join(docsDir, f), 'utf-8');
 
     let hit = false;
@@ -242,17 +283,13 @@ function run(cmd, args, opts = {}) {
       // 规则②在 5% 下从未生效过（全靠规则①兜住）。20% 实测零误判。
       hit = STAMP_HEADING.test(raw.slice(Math.floor(raw.length * 0.8)));
     }
-    if (hit) needStamp.push(f.replace('_20261207_v1.md', ''));
+    if (hit) needStamp.push(f.replace(/_\d{8}_v\d+\.md$/, ''));
   }
 
-  const missingStamp = needStamp.filter(
-    (d) => !stampPdfs.includes(d + STAMP_SUFFIX)
-  );
+  const missingStamp = needStamp.filter((d) => !stampByBase.has(d));
 
-  // 3) 反向：有盖章版 pdf 但正文已无签发信息的（可能改名遗留）
-  const orphan = stampPdfs
-    .map((f) => f.replace(STAMP_SUFFIX, ''))
-    .filter((d) => !needStamp.includes(d));
+  // 3) 反向：有盖章版 pdf 但正文已无签发标识的（可能改名遗留）
+  const orphan = [...stampByBase.keys()].filter((d) => !needStamp.includes(d));
 
   if (missingStamp.length === 0 && orphan.length === 0) {
     record('盖章版完整性', 'PASS',

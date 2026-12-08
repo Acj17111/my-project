@@ -14,6 +14,7 @@
  * 所以要么从生成参数取，要么从字形坐标反推。本脚本两者都做。
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import * as DocPattern from '../shared/doc_pattern.js';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -88,16 +89,14 @@ function main() {
   if (args.length >= 2) {
     pairs.push({ docx: args[0], pdf: args[1] });
   } else {
-    const docs = readdirSync(path.join(ROOT, 'docs'))
-      .filter((f) => f.endsWith('_20261207_v1.docx'))
-      .map((f) => {
-        const base = f.replace('_20261207_v1.docx', '');
-        return {
-          docx: path.join(ROOT, 'docs', base + '_20261207_v1.docx'),
-          pdf: path.join(ROOT, 'docs', base + '_20261207_v1.pdf'),
-          name: base,
-        };
-      })
+    // 2026-12-08 起改为模式匹配：原先硬编码 '_20261207_v1.docx'，
+    // 其它日期的文档完全扫不到。规则见 shared/doc_pattern.js。
+    const picked = DocPattern.pickLatest(readdirSync(path.join(ROOT, 'docs')), '.docx');
+    const docs = picked.items.map((x) => ({
+      docx: path.join(ROOT, 'docs', x.base + '.docx'),
+      pdf: path.join(ROOT, 'docs', x.base + '.pdf'),
+      name: x.base,
+    }))
       .filter((p) => existsSync(p.pdf));
     pairs = docs;
   }
