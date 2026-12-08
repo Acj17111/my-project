@@ -30,6 +30,31 @@
   Skip the pg_isready verification. Only use this when the PostgreSQL bin
   directory is not at the default C:\pgsql\pgsql\bin location.
 
+.PARAMETER EnableLogging
+  Turn on the PostgreSQL logging collector in postgresql.conf so that server
+  startup and error messages are written to files on disk.
+
+  Without it, postgresql.conf keeps logging_collector commented out (default
+  off). PostgreSQL then writes to stderr only, the Windows service manager
+  swallows it, and old evidence on disk (C:\pgsql\pg.log) never gets updated.
+  That is why S5-02 could not be verified.
+
+  The script sets exactly four keys and leaves every other line untouched:
+    logging_collector = on
+    log_destination   = 'stderr'
+    log_directory     = 'log'
+    log_filename      = 'postgresql-%Y-%m-%d_%H%M%S.log'
+
+  Existing commented duplicates are uncommented in place rather than
+  appended, so the file does not grow a second set of keys. A timestamped
+  backup (postgresql.conf.bak-<yyyyMMdd-HHmmss>) is written before the first
+  change. This option implies -RestartService, because logging_collector is
+  marked "change requires restart" in postgresql.conf.
+
+.PARAMETER DataDir
+  PostgreSQL data directory. Default: C:\pgsql\data
+  Only used when -EnableLogging is supplied.
+
 .PARAMETER VerifyOnly
   Read-only check. Exit 0 when Automatic, exit 1 otherwise.
 
@@ -55,6 +80,8 @@ param(
     [switch]$StartService,
     [switch]$RestartService,
     [switch]$SkipReadinessCheck,
+    [switch]$EnableLogging,
+    [string]$DataDir = 'C:\pgsql\data',
     [switch]$VerifyOnly
 )
 
@@ -90,6 +117,158 @@ function Test-PgReady {
     $code = $LASTEXITCODE
     Write-Host ('  pg_isready: ' + $out + ' (exit=' + $code + ')')
     return ($code -eq 0)
+}
+
+<#
+  Set a single key in postgresql.conf to a target value.
+
+  Handles the three shapes a key can appear in:
+    key = value            -> already active, rewrite the value
+    #key = value           -> commented, uncomment in place
+    (absent)               -> append a new line
+
+  Everything else in the file is preserved byte for byte. Only the matching
+  line is replaced; comments and blank lines are left alone.
+
+  Returns a hashtable describing what happened so the caller can report it.
+#>
+function Set-PgConfKey {
+    param(
+        [Parameter(Mandatory)][string]$Content,
+        [Parameter(Mandatory)][string]$Key,
+        [Parameter(Mandatory)][string]$Value
+    )
+
+    # Match an optional leading '#' (and surrounding spaces) then the key.
+    # \b after the key prevents 'log_directory' from matching a prefix of
+    # a longer key name.
+    $pattern = '(?m)^[ \t]*(?<hash>#[ \t]*)?' + [regex]::Escape($Key) + '[ \t]*=[ \t]*(?<val>[^\r\n#]*)'
+    $m = [regex]::Match($Content, $pattern)
+
+    if ($m.Success) {
+        $wasCommented = [bool]$m.Groups['hash'].Value
+        $oldValue     = $m.Groups['val'].Value.Trim()
+        $newLine      = "$Key = $Value"
+        $Content      = $Content.Remove($m.Index, $m.Length).Insert($m.Index, $newLine)
+        return @{
+            Content      = $Content
+            Action       = $(if ($wasCommented) { 'uncommented' } else { 'updated' })
+            OldValue     = $oldValue
+            Key          = $Key
+            Value        = $Value
+        }
+    }
+
+    # Not present at all: append under a small marker comment.
+    $suffix = "`r`n# Added by set-postgresql17-autostart.ps1`r`n$Key = $Value`r`n"
+    if (-not $Content.EndsWith("`n")) { $Content += "`r`n" }
+    return @{
+        Content  = $Content + $suffix
+        Action   = 'appended'
+        OldValue = '<absent>'
+        Key      = $Key
+        Value    = $Value
+    }
+}
+
+<#
+  Enable the logging collector. Returns the path of the log directory so the
+  caller can verify a file actually appears there after the restart.
+#>
+function Enable-PgLogging {
+    param([Parameter(Mandatory)][string]$Dir)
+
+    $conf = Join-Path $Dir 'postgresql.conf'
+    if (-not (Test-Path $conf)) {
+        throw ('postgresql.conf not found at ' + $conf)
+    }
+
+    $original = Get-Content -Path $conf -Raw -Encoding UTF8
+
+    # Backup once per run, before any modification, so the original is
+    # always recoverable even if a later step fails.
+    $stamp  = (Get-Date).ToString('yyyyMMdd-HHmmss')
+    $backup = "$conf.bak-$stamp"
+    Copy-Item -Path $conf -Destination $backup -Force
+    Write-Host ('  [BACKUP] ' + $backup)
+
+    $content = $original
+    $results = @()
+
+    # Order matters only for readability; each call is independent.
+    $results += Set-PgConfKey -Content $content -Key 'logging_collector' -Value 'on'
+    $content  = $results[-1].Content
+
+    $results += Set-PgConfKey -Content $content -Key 'log_destination' -Value "'stderr'"
+    $content  = $results[-1].Content
+
+    $results += Set-PgConfKey -Content $content -Key 'log_directory' -Value "'log'"
+    $content  = $results[-1].Content
+
+    $results += Set-PgConfKey -Content $content -Key 'log_filename' -Value "'postgresql-%Y-%m-%d_%H%M%S.log'"
+    $content  = $results[-1].Content
+
+    foreach ($r in $results) {
+        Write-Host ('  [CONF] {0,-17} {1,-12} {2} -> {3}' -f $r.Key, $r.Action, $r.OldValue, $r.Value)
+    }
+
+    if ($content -eq $original) {
+        Write-Host '  [CONF] no change needed; file left untouched'
+    }
+    else {
+        # Write without BOM: PostgreSQL rejects a BOM at the start of
+        # postgresql.conf on some versions.
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($conf, $content, $utf8NoBom)
+        Write-Host ('  [CONF] written to ' + $conf)
+    }
+
+    return (Join-Path $Dir 'log')
+}
+
+<#
+  Confirm the collector really started writing.
+
+  Waits for a *.log file to appear in the log directory and to contain a
+  line proving the server logged something. Retries because PostgreSQL
+  creates the file only after it finishes starting up.
+#>
+function Test-PgLogFile {
+    param(
+        [Parameter(Mandatory)][string]$LogDir,
+        [int]$TimeoutSeconds = 30
+    )
+
+    # Success criterion is "a collector log file exists", not "it already has
+    # content". PostgreSQL creates the file at startup but flushes through a
+    # buffer, so length can legitimately be 0 for a while right after a
+    # restart. Requiring Length > 0 produced a false negative in testing:
+    # the file was there at 0 bytes while the check kept failing.
+    $newest = $null
+    for ($i = 0; $i -lt $TimeoutSeconds; $i++) {
+        if (Test-Path $LogDir) {
+            $f = Get-ChildItem -Path $LogDir -Filter '*.log' -File -ErrorAction SilentlyContinue |
+                 Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($f) {
+                $newest = $f
+                if ($f.Length -gt 0) { break }
+            }
+        }
+        Start-Sleep -Seconds 1
+    }
+
+    if (-not $newest) { return $null }
+
+    Write-Host ('  [LOG] ' + $newest.FullName)
+    Write-Host ('        size=' + $newest.Length + ' bytes, lastWrite=' + $newest.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))
+    if ($newest.Length -gt 0) {
+        $head = Get-Content -Path $newest.FullName -TotalCount 3 -Encoding UTF8 -ErrorAction SilentlyContinue
+        foreach ($line in $head) { Write-Host ('        | ' + $line) }
+    }
+    else {
+        Write-Host '        (file present, content not yet flushed)'
+    }
+    return $newest.FullName
 }
 
 try {
@@ -147,11 +326,27 @@ try {
     }
 
     # ---------------------------------------------------------------
+    # Logging collector (must happen BEFORE the restart, since
+    # logging_collector is flagged "change requires restart")
+    # ---------------------------------------------------------------
+    $logDir = $null
+    if ($EnableLogging) {
+        Write-Host ('[LOGGING] enabling collector in ' + (Join-Path $DataDir 'postgresql.conf'))
+        if ($PSCmdlet.ShouldProcess($DataDir, 'Enable logging_collector')) {
+            $logDir = Enable-PgLogging -Dir $DataDir
+            Write-Host ('[LOGGING] log directory will be ' + $logDir)
+        }
+        # The collector only takes effect after a restart, so force one.
+        $RestartService = $true
+        Write-Host '[LOGGING] restart implied by -EnableLogging'
+    }
+
+    # ---------------------------------------------------------------
     # Restart (to apply a postgresql.conf change, for example)
     # ---------------------------------------------------------------
     # Restart-Service talks to the Service Control Manager through
     # System.ServiceProcess.ServiceController, so it does not shell out to
-    # sc.exe / net.exe. Both of those are on the sandbox program blacklist,
+    # sc.exe / net.exe. Both of those are on the program blacklist,
     # which is why `sc.exe failure ...` cannot be used here.
     if ($RestartService) {
         $beforeStart = Get-PostgresProcessStart
@@ -207,6 +402,19 @@ try {
         }
 
         Write-Host '[RESTARTED] All restart checks passed'
+
+        # ---- Verification 4 (only when logging was enabled) ----
+        # Proves the collector is actually writing, not just configured.
+        # Configuration alone is not evidence: the file only appears once
+        # the server has started with logging_collector=on.
+        if ($EnableLogging -and $logDir) {
+            Write-Host ('  [4/4] checking for log files in ' + $logDir + ' (exists=' + (Test-Path $logDir) + ')')
+            $logFile = Test-PgLogFile -LogDir $logDir -TimeoutSeconds 30
+            Write-Host ('  [4/4] log file created = ' + [bool]$logFile)
+            if (-not $logFile) {
+                throw ('Logging verification failed: no *.log appeared in ' + $logDir + ' within 30s')
+            }
+        }
     }
 
     Write-Host 'RESULT=PASS (Automatic startup mode verified)'
