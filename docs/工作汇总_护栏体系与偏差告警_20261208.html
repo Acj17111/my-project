@@ -184,15 +184,51 @@ footer{
   .stat{display:flex;align-items:baseline;gap:12px;padding:12px 16px}
   .stat .num{font-size:20px;min-width:52px}
   .stat .lbl{margin-top:0}
-  /* 表格不再强制最小宽度：让列按内容自适应，避免只剩三列可见 + 文字逐字竖排 */
-  .tbl{min-width:0;width:100%;table-layout:auto}
-  .tbl th,.tbl td{padding:8px 6px;font-size:12px;word-break:break-word}
-  .tbl th{white-space:normal}
-  .tbl code{font-size:11px;padding:1px 3px;word-break:break-all}
   .tl-item{padding-bottom:14px}
   /* 提交条目：哈希与类型标签允许换行，避免被挤成一列 */
   .tl-msg{display:block;margin-top:4px;line-height:1.55}
   .tl-type{margin-left:0;font-size:10.5px}
+}
+
+/* ── 表格：横向滚动模式 ─────────────────────────────────────
+   取舍说明：窄屏放不下完整 4 列，两种做法各有代价
+     A 自适应挤压 → 代码名断成 ARCHIVE_MAT / RIX，标识符读不出来
+     B 横向滚动   → 需要左右滑，但标识符完整
+   选 B：标识符完整可读优先于「一屏看全」。
+   实现要点：
+     1) .tbl 给 min-width，内容宽度撑开，由 .tbl-wrap 滚动
+     2) 代码名一律 nowrap + 不 break，绝不切断
+     3) 滚动容器补 min-width:0，否则 max-width:100% 在 grid/flex 子项失效
+     4) 加滚动条样式与右侧渐隐，提示「还有内容可滑」            */
+.tbl-wrap{
+  overflow-x:auto; overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  max-width:100%; min-width:0;
+  scrollbar-width:thin;
+}
+.tbl-wrap::-webkit-scrollbar{height:8px}
+.tbl-wrap::-webkit-scrollbar-thumb{
+  background:var(--border); border-radius:4px;
+}
+.tbl-wrap::-webkit-scrollbar-thumb:hover{background:var(--faint)}
+.tbl-wrap::-webkit-scrollbar-track{background:transparent}
+
+/* 标识符永不断行：代码、路径、哈希、条款号 */
+.tbl code,
+.tbl .ident,
+.rule-code,
+.tl-hash{
+  white-space:nowrap;
+  word-break:keep-all;
+  overflow-wrap:normal;
+}
+
+@media (max-width:640px){
+  /* 窄屏表格：给足宽度让 4 列内容完整，超出部分横向滚动 */
+  .tbl{min-width:620px; table-layout:auto}
+  .tbl th,.tbl td{white-space:nowrap}
+  /* 例外：说明性文字列允许换行，否则整表会过宽、滚动距离过长 */
+  .tbl td.allow-wrap{white-space:normal; min-width:150px}
 }
 </style>
 </head>
@@ -240,25 +276,25 @@ footer{
             <td><strong>MATRIX</strong><br><span style="color:var(--faint);font-size:12px">旧·资源 CRUD</span></td>
             <td><code>auth.js:23</code></td>
             <td>5 角色 × 8 资源</td>
-            <td>v1 通用 CRUD</td>
+            <td class="allow-wrap">v1 通用 CRUD</td>
           </tr>
           <tr>
             <td><strong>ARCHIVE_MATRIX</strong></td>
             <td><code>auth.js:279</code></td>
             <td>9 档案 × 9 角色<br><span style="color:var(--faint);font-size:12px">81 格</span></td>
-            <td>档案类端点 · 读</td>
+            <td class="allow-wrap">档案类端点 · 读</td>
           </tr>
           <tr>
             <td><strong>ARCHIVE_WRITE_ROLES</strong></td>
             <td><code>auth.js:312</code></td>
             <td>9 档案 → 可写角色</td>
-            <td>档案类端点 · 写</td>
+            <td class="allow-wrap">档案类端点 · 写</td>
           </tr>
           <tr>
             <td><strong>WINDOW_MATRIX</strong></td>
             <td><code>window_acl.js:73</code></td>
             <td>8 角色 × 5 窗口<br><span style="color:var(--faint);font-size:12px">40 格</span></td>
-            <td>带 spec.window 的端点</td>
+            <td class="allow-wrap">带 spec.window 的端点</td>
           </tr>
         </tbody>
       </table>
@@ -355,11 +391,11 @@ footer{
         <table class="tbl">
           <thead><tr><th>偏差</th><th>含义</th><th>告警</th></tr></thead>
           <tbody>
-            <tr><td><code>8.000%</code></td><td>正好等于阈值</td><td><span class="tag ok">不告警</span></td></tr>
-            <tr><td><code>8.001%</code></td><td>刚超过</td><td><span class="tag warn">告警</span></td></tr>
-            <tr><td><code>7.999%</code></td><td>差一点</td><td><span class="tag ok">不告警</span></td></tr>
-            <tr><td><code>-8.001%</code></td><td>反方向超过</td><td><span class="tag warn">告警</span></td></tr>
-            <tr><td><code>-6.12%</code></td><td>standard 固有差距</td><td><span class="tag ok">不告警</span></td></tr>
+            <tr><td><code>8.000%</code></td><td class="allow-wrap">正好等于阈值</td><td><span class="tag ok">不告警</span></td></tr>
+            <tr><td><code>8.001%</code></td><td class="allow-wrap">刚超过</td><td><span class="tag warn">告警</span></td></tr>
+            <tr><td><code>7.999%</code></td><td class="allow-wrap">差一点</td><td><span class="tag ok">不告警</span></td></tr>
+            <tr><td><code>-8.001%</code></td><td class="allow-wrap">反方向超过</td><td><span class="tag warn">告警</span></td></tr>
+            <tr><td><code>-6.12%</code></td><td class="allow-wrap">standard 固有差距</td><td><span class="tag ok">不告警</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -380,20 +416,20 @@ footer{
         <thead><tr><th>编号</th><th>事项</th><th>决策</th><th>状态</th></tr></thead>
         <tbody>
           <tr>
-            <td><code>T-8a</code></td><td>是否保留偏差监控</td>
+            <td><code>T-8a</code></td><td class="allow-wrap">是否保留偏差监控</td>
             <td><strong>保留</strong></td><td><span class="tag ok">已落地</span></td>
           </tr>
           <tr>
-            <td><code>T-8b</code></td><td>告警是否外发</td>
-            <td><strong>暂不外发</strong>，先观察</td><td><span class="tag info">已锁定</span></td>
+            <td><code>T-8b</code></td><td class="allow-wrap">告警是否外发</td>
+            <td class="allow-wrap"><strong>暂不外发</strong>，先观察</td><td><span class="tag info">已锁定</span></td>
           </tr>
           <tr>
-            <td><code>T-8c</code></td><td>偏差口径</td>
-            <td><strong>维持</strong> (实稿-初估)/初估</td><td><span class="tag info">已锁定</span></td>
+            <td><code>T-8c</code></td><td class="allow-wrap">偏差口径</td>
+            <td class="allow-wrap"><strong>维持</strong> (实稿-初估)/初估</td><td><span class="tag info">已锁定</span></td>
           </tr>
           <tr>
-            <td><code>T-8d</code></td><td>8% 阈值</td>
-            <td><strong>维持</strong> 8%，后续数据校准</td><td><span class="tag info">已锁定</span></td>
+            <td><code>T-8d</code></td><td class="allow-wrap">8% 阈值</td>
+            <td class="allow-wrap"><strong>维持</strong> 8%，后续数据校准</td><td><span class="tag info">已锁定</span></td>
           </tr>
         </tbody>
       </table>
@@ -479,29 +515,29 @@ footer{
         <thead><tr><th>编号</th><th>问题</th><th>影响</th><th>触发条件</th></tr></thead>
         <tbody>
           <tr>
-            <td><code>L-1</code></td><td>去重表为进程内 Map</td>
-            <td>多实例时同一告警各报一次</td>
-            <td>水平扩展前需改共享存储</td>
+            <td><code>L-1</code></td><td class="allow-wrap">去重表为进程内 Map</td>
+            <td class="allow-wrap">多实例时同一告警各报一次</td>
+            <td class="allow-wrap">水平扩展前需改共享存储</td>
           </tr>
           <tr>
-            <td><code>L-2</code></td><td>无白名单机制</td>
-            <td>特殊户型合理大偏差无法豁免</td>
-            <td>出现长期噪音时</td>
+            <td><code>L-2</code></td><td class="allow-wrap">无白名单机制</td>
+            <td class="allow-wrap">特殊户型合理大偏差无法豁免</td>
+            <td class="allow-wrap">出现长期噪音时</td>
           </tr>
           <tr>
-            <td><code>L-3</code></td><td>同步/异步不匹配</td>
-            <td>直接外发会静默丢告警</td>
-            <td>重启 T-8b 时必须先设计异步投递</td>
+            <td><code>L-3</code></td><td class="allow-wrap">同步/异步不匹配</td>
+            <td class="allow-wrap">直接外发会静默丢告警</td>
+            <td class="allow-wrap">重启 T-8b 时必须先设计异步投递</td>
           </tr>
           <tr>
-            <td><code>N-1</code></td><td>仅在出稿后告警</td>
-            <td>未在初估阶段预警</td>
-            <td>产品提出前置提示需求</td>
+            <td><code>N-1</code></td><td class="allow-wrap">仅在出稿后告警</td>
+            <td class="allow-wrap">未在初估阶段预警</td>
+            <td class="allow-wrap">产品提出前置提示需求</td>
           </tr>
           <tr>
-            <td><code>N-2</code></td><td>未在屏 30/31/32 展示</td>
-            <td>偏差提示仅存于审计</td>
-            <td>需要前端可视化时</td>
+            <td><code>N-2</code></td><td class="allow-wrap">未在屏 30/31/32 展示</td>
+            <td class="allow-wrap">偏差提示仅存于审计</td>
+            <td class="allow-wrap">需要前端可视化时</td>
           </tr>
         </tbody>
       </table>
