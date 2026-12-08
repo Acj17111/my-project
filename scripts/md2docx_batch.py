@@ -3,15 +3,17 @@
 """
 Markdown → DOCX 批量转换（走 workbuddy-docx 的 HTML 链路）
 
-为什么写这个：docs/ 下有 31 份对外文档要统一成「md + docx + pdf」三件套。
-每份手写一份符合 html_rules 的 HTML 不现实（31 次重复劳动，且样式必然漂移）。
+为什么写这个：docs/ 下有大量对外文档要统一成「md + docx + pdf」三件套
+（初版写作时为 31 份，现已增至近百份，见 --all-a-b 的实际范围）。
+每份手写一份符合 html_rules 的 HTML 不现实。
 
 本脚本只做「md → 合规 HTML」这一层，转换仍交给官方 convert_doc.py，
 这样样式与官方链路一致，出问题也能对回规范。
 
 用法：
     python3 scripts/md2docx_batch.py "docs/xxx_v1.md" ["docs/yyy_v1.md" ...]
-    python3 scripts/md2docx_batch.py --all-a-b          # 按 A+B 名单批量
+    python3 scripts/md2docx_batch.py --all-a-b          # docs/ 下全部 md 减去 EXCLUDE
+    python3 scripts/md2docx_batch.py --dry <文件...>    # 只生成 HTML 并过门禁，不转 docx
 
 产物：
     docs/<同名>.docx          （与 md 同目录）
@@ -30,7 +32,8 @@ DOCS = os.path.join(ROOT, 'docs')
 OUT = os.path.join(ROOT, 'output', 'md2docx')
 PLUGIN = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\workbuddy-docx\5.12.3-wb.45538627.gecf7b820.hab444e380f8a'
 
-# A+B 名单里需要转的（C 类排除）
+# 批量模式（--all-a-b）要**跳过**的文件：docs/ 下除这些之外的所有 *.md 都转。
+# 注意：这**不是**一份「A+B 名单」白名单，而是黑名单。历史命名沿用至今。
 EXCLUDE = {
     '48屏与API对照表_阶段0_20261204_v1.md',
     'phase1_architecture.md', 'phase1_decisions.md', 'phase1_product.md',
@@ -200,7 +203,11 @@ code {
 
 
 def md_inline(s):
-    """行内元素：粗体 / 行内代码 / 链接 / 转义"""
+    """行内元素：粗体 / 斜体 / 行内代码。
+
+    【不做的事】不处理链接（[text](url) 会原样保留）、不处理反斜杠转义。
+    如需支持，应在此处补 re.sub 分支，而不是改调用方。
+    """
     s = html.escape(s, quote=False)
     s = re.sub(r'`([^`]+)`', r'<code>\1</code>', s)
     s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
@@ -333,6 +340,11 @@ def convert(md_path):
                 # 文档标题交给封面，正文不重复
                 i += 1
                 continue
+            # 【已知缺陷】anchor 按「同层级已出现个数 + 1」生成，同一层级不同章节
+            # 会撞号（两个 h2 都得到 section-3）。后果：目录中点后一个会跳到前一个
+            # 同名锚点。实测本仓库某 54 标题文档只生成 26 个唯一 id。
+            # 修法：改为全局递增计数或对标题做 slug 化去重。改前请先确认目录渲染处
+            # 与正文 id 用的是同一个 anc 值（是），否则会连带失效。
             anchor = f'section-{len([t for t in toc if t[0] == lv]) + 1}'
             toc.append((lv, txt, anchor))
             blocks.append(('h', (lv, txt, anchor)))
@@ -403,6 +415,7 @@ def convert(md_path):
         d = lv - min_lv
         return 'h1' if d <= 0 else ('h2' if d == 1 else 'h3')
 
+    # 【目录门槛】h1 至少 3 个才生成目录，否则短文档不值一页目录。
     h1_count = sum(1 for t in toc if norm(t[0]) == 'h1')
     use_toc = h1_count >= 3
 
@@ -421,6 +434,7 @@ def convert(md_path):
         sub = next((v for k, v in front_meta if '类型' in k), '')
         if sub:
             parts.append(f'<p class="cover-sub">{md_inline(sub)}</p>')
+        # 封面元信息只取前 4 条（多则排版溢出），首条加粗作主字段
         meta_lines = [f'{k}：<strong>{md_inline(v)}</strong>' if j == 0 else f'{k}：{md_inline(v)}'
                       for j, (k, v) in enumerate(front_meta[:4])]
         parts.append('<p class="cover-meta">' + '<br>'.join(meta_lines) + '</p>')
@@ -433,6 +447,8 @@ def convert(md_path):
     parts.append('</section>')
 
     # 目录
+    # 【已知限制】只渲染 h1 与 h2，h3 及更深不进目录（正文仍有 <h3> 锚点）。
+    # 若文档 h3 层级承载重要章节，目录会看不到 —— 这是刻意的取舍，不是遗漏。
     if use_toc:
         parts.append('<section role="cover">')
         parts.append('<nav class="doc-toc" aria-label="文档目录">')
@@ -583,8 +599,10 @@ def build(md_path, do_convert=True):
         except Exception as e:
             print('      页脚距修正失败:', type(e).__name__, e)
 
-    # 转换器自带的 verify 会因实体问题误报"内容缺失"，不作为成败依据；
-    # 以「文件已生成 + 覆盖率」为准。
+    # 转换器自带的 verify 会因实体问题误报「内容缺失」，因此**不参与 ok 判定**
+    # （ok 只看「文件已生成 + 大小 + 覆盖率」）。但其 structure 字段
+    # （heading_style_bound / toc_field）与 content.missing_count 仍被读到并输出，
+    # 作为人工排查的参考值 —— 是诊断信息，不是门禁。
     ok = os.path.exists(docx_path) and os.path.getsize(docx_path) > 2000
 
     # 解析转换器自带的 verify，拿到「标题样式绑定 / 目录域 / 内容缺失」
@@ -600,7 +618,7 @@ def build(md_path, do_convert=True):
     toc_field = st.get('toc_field', '?')
     missing = content.get('missing_count', '?')
 
-    # 文本覆盖率：docx 纯文本 / md 去格式文本，低于 85% 视为可能丢内容
+    # 文本覆盖率：docx 纯文本 / md 去格式文本。**低于 90% 判为可能丢内容**（cover < 90）。
     cover = None
     try:
         import zipfile
