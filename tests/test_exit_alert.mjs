@@ -105,10 +105,56 @@ test('brief 去掉方括号前缀，且长度受控', () => {
   assert.ok(a.brief.length <= 200);
 });
 
-test('无 stderr 时 brief 回退到默认说明，不为空', () => {
+test('无 stderr 时 brief 回退到 summary，不为空且不等于 detail', () => {
   const a = buildExitAlert({ scriptName: 'x.mjs', code: 3, stderrTail: '' });
   assert.ok(a.brief.length > 0, 'brief 不应为空');
-  assert.equal(a.brief, a.detail, '无 stderr 时回退到 detail');
+  assert.notEqual(a.brief, a.detail, 'brief 与 detail 必须承担不同职责，不能相同');
+});
+
+test('所有退出码：无 stderr 时 brief 与 detail 都必须不同', () => {
+  /* 这是本文件最重要的一条 —— 修的就是「brief === detail」这个缺陷。
+     退出码 2 走正常业务分支、不写 stderr，最容易触发该问题。 */
+  for (const code of [0, 1, 2, 3, 4, 9, 137]) {
+    const a = buildExitAlert({ scriptName: 'x.mjs', code, stderrTail: '' });
+    assert.notEqual(
+      a.brief, a.detail,
+      `导出码 ${code} 的 brief 与 detail 相同（均为「${a.brief}」），信息层级丢失`,
+    );
+  }
+});
+
+test('brief 是精炼概括（短），detail 是展开说明（长）', () => {
+  for (const code of [1, 2, 3]) {
+    const a = buildExitAlert({ scriptName: 'x.mjs', code, stderrTail: '' });
+    assert.ok(a.brief.length <= 60, `退出码 ${code} 的 brief 应简短（实际 ${a.brief.length} 字）`);
+    assert.ok(
+      a.detail.length > a.brief.length,
+      `退出码 ${code} 的 detail 应比 brief 更详细（brief ${a.brief.length} 字 / detail ${a.detail.length} 字）`,
+    );
+  }
+});
+
+test('detail 应含可操作的排查指引，而非空泛描述', () => {
+  const a1 = buildExitAlert({ scriptName: 'x.mjs', code: 1, stderrTail: '' });
+  assert.ok(a1.detail.includes('代理') || a1.detail.includes('cloud.json'), '退出码 1 应指向具体排查点');
+
+  const a2 = buildExitAlert({ scriptName: 'x.mjs', code: 2, stderrTail: '' });
+  assert.ok(a2.detail.includes('30'), '退出码 2 应说明规格常量按 30 组写死');
+  assert.ok(a2.detail.includes('group-count-changes.ndjson'), '应指向变更明细文件');
+
+  const a3 = buildExitAlert({ scriptName: 'x.mjs', code: 3, stderrTail: '' });
+  assert.ok(a3.detail.includes('重复') || a3.detail.includes('code'), '退出码 3 应说明具体数据问题');
+});
+
+test('有 stderr 时 brief 用真实错误行，detail 仍是该退出码的展开说明', () => {
+  const a = buildExitAlert({
+    scriptName: 'x.mjs', code: 1,
+    stderrTail: '[失败] 无法读取云端：ECONNREFUSED',
+  });
+  assert.ok(a.brief.includes('ECONNREFUSED'), 'brief 应为真实错误');
+  assert.ok(!a.detail.includes('ECONNREFUSED'), 'detail 不该混入本次偶发信息');
+  assert.ok(a.detail.includes('代理') || a.detail.includes('cloud.json'), 'detail 仍是通用排查指引');
+  assert.notEqual(a.brief, a.detail);
 });
 
 test('shouldNotify 与映射一致', () => {

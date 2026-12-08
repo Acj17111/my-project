@@ -23,26 +23,59 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** 退出码 → 告警定义。键必须与 migrate_m3_seats.mjs 的 return 值一致。 */
+/**
+ * 退出码 → 告警定义。键必须与 migrate_m3_seats.mjs 的 return 值一致。
+ *
+ * 【summary 与 detail 的分工】
+ *   summary —— 一句话核心要点。用作 brief 的兜底（stderr 为空时）。
+ *              控制在 60 字内，扫一眼就懂「发生了什么」。
+ *   detail  —— 展开说明：为什么会这样、意味着什么、该怎么查。
+ *              用作 detail 字段，给需要深入排查的人看。
+ * 两者不能相同：相同就等于丢了信息，读者不知道该看哪句。
+ */
 export const EXIT_ALERT_MAP = {
-  0: { level: 'OK', notify: false, title: '组数未变', detail: '监测正常结束' },
+  0: {
+    level: 'OK',
+    notify: false,
+    title: '组数未变',
+    summary: '组数与基线一致，无需处理',
+    detail: '本轮监测正常结束。当前组数等于基线记录值，未检测到新增或移除。',
+  },
   1: {
     level: 'ERROR',
     notify: true,
     title: '监测执行失败',
-    detail: '无法读取云端或参数非法。检查网络、代理变量、config/cloud.json',
+    summary: '无法连接云端或启动参数非法',
+    detail: '脚本在读取云端全量数据前就退出了，本轮未产生任何判定结果。'
+      + '常见原因：① 网络不可达或 DNS 解析失败；② 本机设置了 HTTPS_PROXY / HTTP_PROXY，'
+      + '请求被代理拦截；③ config/cloud.json 的 endpoint / publishableKey 缺失或有误；'
+      + '④ 命令行参数格式错误（如 --interval 传了非正整数，此类会在参数校验阶段直接拦截）。'
+      + '排查顺序：先看上面 brief 里的具体错误行，再检查代理变量与 cloud.json。',
   },
   2: {
     level: 'WARN',
     notify: true,
     title: '组数已变化',
-    detail: '检测到项目组增删。需人工确认，并评估迁移脚本是否仍适用（规格常量按 30 组写死）',
+    summary: '云端项目组数量与基线不再一致',
+    detail: '监测发现 groups 集合的组编号集合相比上次基线发生了变化（新增、移除或换组）。'
+      + '这是业务事件而非故障 —— 平台上新建空置组或删除组都会触发。'
+      + '但需要注意：migrate_m3_seats.mjs 的迁移规格按「30 组」写死'
+      + '（ROLE_PLAN.PROJECT_ADMIN=30、groupIndex 的 k>30 越界、verifyState 的 length===30），'
+      + '组数一旦不是 30，正式迁移会写坏数据。'
+      + `具体增删了哪些组，见同目录 group-count-changes.ndjson 最近一条记录。`
+      + '确认是预期变更后，基线会自动前移到新值，后续不再重复告警。',
   },
   3: {
     level: 'ERROR',
     notify: true,
     title: '数据异常',
-    detail: '云端 groups 存在重复编号或缺编号，已跳过判定。需先修数据',
+    summary: '云端 groups 存在重复编号或缺编号',
+    detail: '云端 groups 集合的组编号无法构成一个合法集合，监测器主动跳过了本轮判定'
+      + '（不基于脏数据下结论，避免误报组数变化）。'
+      + '常见成因：① 并发建组时编号分配冲突，产生两条相同 code 的记录；'
+      + '② 某条记录的 code 字段为空或被清空；③ 手工改库时漏填 code。'
+      + '处理方式：先修数据（去重 / 补 code），修好后监测器下一轮会自动恢复判定，'
+      + '无需重置基线。',
   },
 };
 
@@ -51,7 +84,11 @@ export const EXIT_ALERT_UNKNOWN = {
   level: 'CRITICAL',
   notify: true,
   title: '未预期退出',
-  detail: '退出码不在约定范围内，可能进程被信号杀死或脚本内部异常',
+  summary: '退出码不在约定范围内',
+  detail: '脚本返回了一个不在 0/1/2/3 之内的退出码。这通常意味着进程没有正常走完 main()：'
+    + '可能被信号杀死（如 OOM killer 的 137、SIGTERM 的 143）、'
+    + '或脚本内部抛出了未被捕获的异常。'
+    + '排查：查看 cron 日志与系统 dmesg，确认是否发生过 OOM 或手工 kill。',
 };
 
 /** 同一告警的静默窗口：30 分钟。避免 cron 高频重复报同一件事。 */
@@ -102,7 +139,19 @@ export function buildExitAlert({ scriptName, code, stderrTail = '', at = new Dat
     exitCode: def.code,
     level: def.level,
     title: def.title,
-    brief: brief || def.detail,
+    /*
+     * brief 的三级取值：
+     *   ① 有 stderr → 用真实错误行（信息量最高，能直接定位）
+     *   ② 无 stderr → 用该退出码的 summary（一句话要点）
+     *   ③ 兜底 → 空字符串（不应发生）
+     *
+     * 【为什么不回退到 detail】
+     * 早先实现里 brief 回退到 detail，导致退出码 2（组数已变化）这类
+     * 「正常业务分支、不写 stderr」的告警出现 brief === detail —— 两个字段
+     * 内容一模一样，读者得不到任何分层信息。
+     * summary 专为「一句话概括」而生，与 detail 的「展开说明」职责分离。
+     */
+    brief: brief || def.summary || '',
     detail: def.detail,
     // 便于外部系统做分级路由
     shouldNotify: def.notify,
