@@ -60,7 +60,11 @@ import pypdfium2 as pdfium, json, sys
 pdf = pdfium.PdfDocument(${JSON.stringify(pdfPath)})
 mm = 25.4 / 72
 x0 = []; x1 = []; y0 = []; y1 = []
-for pno in range(1, len(pdf)):     # 跳过封面
+# 跳过封面；但**单页文档无封面可跳** —— 否则 range(1,1) 为空，
+# 报「no text」，把 1 页的正常 PDF 误判成无文字。
+# 实测：变更摘要_时区全链路收尾、误报排查说明_PDF自检 都是 1 页且有 900~1400 字，
+# 却被报数据异常。
+for pno in range(1 if len(pdf) > 1 else 0, len(pdf)):
     page = pdf[pno]
     w, h = page.get_size()
     tp = page.get_textpage()
