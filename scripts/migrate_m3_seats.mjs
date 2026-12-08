@@ -191,6 +191,62 @@ function runBackup() {
   return { dir, manifest: man };
 }
 
+/* ------------------------------ 前置检查 ------------------------------ */
+
+/**
+ * E-1 前置检查：groups.memberCount 是否处于「M3 之前」的可迁移状态。
+ *
+ * 【为什么需要这道闸】
+ * 本迁移的 ⑤ 步会把 groups.memberCount 一律改成 SEATS_AFTER(=10)。
+ * 那个 10 来自「7 席 + 项目管理员 + AI 预算员 + AI 资料员」的历史假设，
+ * **不是按实际席位算出来的**。
+ *
+ * 因此如果有任何一个组的 memberCount ≠ 10，说明它不在本次迁移的预期
+ * 起点上（例如 M3 之后新建的组只有 1 人），此时强行写成 10 会产生
+ * 「存量字段 = 10、真实席位 = 1」的数据不一致。
+ *
+ * 原本这个判断埋在 planMigration 的 ⑤ 步里，只用来「挑选要改的行」，
+ * 而没有把它当作「能不能改」的准入条件 —— 于是 1 人组也会被改成 10。
+ * 现在把它前置成独立的准入检查：只要存在 memberCount ∉ {10, 7} 的组，
+ * 就在动任何数据之前中止。
+ *
+ * 【检查条件】沿用原有条件，不新增口径：
+ * - 允许 10：已是 M3 目标态（幂等重跑时会出现）
+ * - 允许 7 ：M3 之前的席位口径（正常迁移起点）
+ * - 其余值 → 中止（含 undefined / 1 / 8 / 9 等）
+ *
+ * 【失败行为】与脚本其余前置检查一致：throw new Error(中文说明)，
+ * 由 main() 的调用点捕获并打印「云端未做任何写入」，退出码 1。
+ *
+ * @param {object} data 云端全量数据
+ * @returns {{ok:boolean, offenders:Array<{code:string, memberCount:*}>}}
+ */
+function assertGroupMemberCountMigratable(data) {
+  const LEGACY_SEATS = 7; // M3 之前的席位数，见文件头 ③ ④ ⑤ 的说明
+  const groups = Array.isArray(data.groups) ? data.groups : [];
+
+  const offenders = groups.filter((g) => {
+    const n = g && g.memberCount;
+    return n !== SEATS_AFTER && n !== LEGACY_SEATS;
+  }).map((g) => ({ code: String((g && g.code) || '(no-code)'), memberCount: g && g.memberCount }));
+
+  if (offenders.length) {
+    const detail = offenders
+      .slice(0, 10)
+      .map((o) => `${o.code}=${o.memberCount === undefined ? 'undefined' : o.memberCount}`)
+      .join(', ');
+    const more = offenders.length > 10 ? `…共 ${offenders.length} 组` : '';
+    throw new Error(
+      `groups.memberCount 前置检查未通过：${offenders.length} 个组的 memberCount 既不是 ${LEGACY_SEATS}（M3 前）也不是 ${SEATS_AFTER}（M3 后）。`
+      + `\n  受影响：${detail}${more}`
+      + `\n  本迁移的 ⑤ 步会把它们一律写成 ${SEATS_AFTER}，与真实席位数不一致。`
+      + `\n  这些组多半是 M3 之后新建的（例如只有项目管理员 1 人），不在本迁移的适用范围。`
+      + `\n  处理：确认这些组是否应参与本次迁移；若不应，请先移除或单独处理，再重跑。`,
+    );
+  }
+  return { ok: true, offenders: [] };
+}
+
 /* ------------------------------ 计划构建 ------------------------------ */
 
 /**
@@ -303,7 +359,15 @@ function planMigration(data) {
     gmPatches.push({ row: gm, dm: p.row, memberIds: p.memberIds });
   }
 
-  /* --- ⑤ groups.memberCount → 10 --- */
+  /* --- ⑤ groups.memberCount → 10 ---
+   *
+   * 准入判断已前置到 assertGroupMemberCountMigratable()，这里**不再重复判定
+   * 「值合不合法」**，只做「列出需要改的行」这一件事 —— 两个职责分开：
+   *   · 前置检查：能不能迁移（不合法就中止）
+   *   · 此处    ：要改哪些行（挑出仍是旧值的，7 → 10）
+   *
+   * 走到这里时，每个组的 memberCount 必为 7 或 10（前置已保证），
+   * 故 continue 条件只需判断「是否已是目标值」。 */
   const groupPatches = [];
   for (const g of Array.isArray(data.groups) ? data.groups : []) {
     if (g.memberCount === SEATS_AFTER) continue;
@@ -557,6 +621,16 @@ async function main() {
     const checks = verifyState(data, null);
     const r = printChecks(checks);
     console.log(`\n${r.pass}/${r.total} 项通过`);
+
+    /* 只读模式下不阻断（保持原有退出码语义），但把「若正式执行会被前置检查拦下」
+       这件事明确告知 —— verify-only 的常用目的就是「先看看能不能跑」。 */
+    try {
+      assertGroupMemberCountMigratable(data);
+    } catch (e) {
+      console.warn('\n[提示] 若正式执行，会被 groups.memberCount 前置检查中止：');
+      console.warn('  ' + e.message.split('\n').join('\n  '));
+    }
+
     return r.allOk ? 0 : 1;
   }
 
@@ -566,6 +640,21 @@ async function main() {
   console.log(`完成：${store.rowCount()} 行 / ${store.collectionCount()} 集合`);
   if (store.dirty) {
     console.warn('[注意] load() 触发了 __order 自愈（既有读路径行为），与本次迁移无关');
+  }
+
+  /* -------------------------- E-1 前置检查（R0） --------------------------
+   * 必须在 clone / planMigration / 备份 / applyPlan **之前**完成：
+   * 此时只读了云端、尚未产生任何写入，检查失败即可零成本退出。
+   * 放在 clone 之前还保证失败路径不会留下无用的内存快照。 */
+  process.stdout.write('groups.memberCount 前置检查 ... ');
+  try {
+    assertGroupMemberCountMigratable(data);
+    console.log('通过');
+  } catch (e) {
+    console.log('未通过');
+    console.error(`\n[中止] ${e.message}`);
+    console.error('云端未做任何写入。处理后重跑。');
+    return 1;
   }
 
   const before = clone(data); // R3 闸 + 校验⑦ 的比对基线（迁移前逐字节快照）
