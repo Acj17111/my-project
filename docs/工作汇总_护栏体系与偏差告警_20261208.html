@@ -213,6 +213,27 @@ footer{
 .tbl-wrap::-webkit-scrollbar-thumb:hover{background:var(--faint)}
 .tbl-wrap::-webkit-scrollbar-track{background:transparent}
 
+/* 键盘聚焦可见轮廓：容器带 tabindex 后必须让用户看见焦点在哪
+   （去掉 outline 而不给替代样式是常见的可访问性缺陷） */
+.tbl-wrap:focus-visible{
+  outline:2px solid var(--primary);
+  outline-offset:2px;
+  border-radius:10px;
+}
+
+/* 防止拖动表格时误选一大片文字（与横向滚动冲突）。
+   但代码标识符必须可选中复制 —— 这是本页面的核心诉求之一，
+   所以只对普通文字禁用选择，代码元素单独恢复为 text。 */
+.tbl-wrap table{
+  -webkit-user-select:none;
+  user-select:none;
+}
+.tbl-wrap table code,
+.tbl-wrap table .ident{
+  -webkit-user-select:text;
+  user-select:text;
+}
+
 /* 标识符永不断行：代码、路径、哈希、条款号 */
 .tbl code,
 .tbl .ident,
@@ -266,7 +287,7 @@ footer{
   <section>
     <h2>权限体系的四套矩阵</h2>
     <p class="sec-desc">各自管辖不同范围，互不叠加。最容易出的错是「去错矩阵查权限」。</p>
-    <div class="tbl-wrap">
+    <div class="tbl-wrap" tabindex="0" role="region" aria-label="权限体系四套矩阵对照表，可横向滚动">
       <table class="tbl">
         <thead>
           <tr><th>矩阵</th><th>位置</th><th>维度</th><th>管辖范围</th></tr>
@@ -369,7 +390,7 @@ footer{
         <span class="card-title">阈值为什么是 8%</span>
         <span class="tag info">DEVIATION_THRESHOLD = 0.08</span>
       </div>
-      <div class="tbl-wrap" style="margin-top:8px">
+      <div class="tbl-wrap" style="margin-top:8px" tabindex="0" role="region" aria-label="三档单价与固有差距表，可横向滚动">
         <table class="tbl">
           <thead><tr><th>档位</th><th>初估单价</th><th>目标价</th><th>固有差距</th></tr></thead>
           <tbody>
@@ -387,7 +408,7 @@ footer{
         <span class="card-title">边界判定实测</span>
         <span class="tag ok">36 项测试通过</span>
       </div>
-      <div class="tbl-wrap" style="margin-top:8px">
+      <div class="tbl-wrap" style="margin-top:8px" tabindex="0" role="region" aria-label="偏差边界判定实测表，可横向滚动">
         <table class="tbl">
           <thead><tr><th>偏差</th><th>含义</th><th>告警</th></tr></thead>
           <tbody>
@@ -411,7 +432,7 @@ footer{
   <section>
     <h2>T-8 四项决策（已锁定）</h2>
     <p class="sec-desc">这四项并非互斥方案，而是同一功能的四个不同维度，各自独立决策。</p>
-    <div class="tbl-wrap">
+    <div class="tbl-wrap" tabindex="0" role="region" aria-label="T-8 四项决策表，可横向滚动">
       <table class="tbl">
         <thead><tr><th>编号</th><th>事项</th><th>决策</th><th>状态</th></tr></thead>
         <tbody>
@@ -510,7 +531,7 @@ footer{
   <section>
     <h2>遗留问题</h2>
     <p class="sec-desc">已识别、暂不处理，附触发重新评估的信号。</p>
-    <div class="tbl-wrap">
+    <div class="tbl-wrap" tabindex="0" role="region" aria-label="遗留问题清单，可横向滚动">
       <table class="tbl">
         <thead><tr><th>编号</th><th>问题</th><th>影响</th><th>触发条件</th></tr></thead>
         <tbody>
