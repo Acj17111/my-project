@@ -203,21 +203,43 @@ function run(cmd, args, opts = {}) {
   //      该节被后续新增章节推到文末后，规则说明被当成了签发栏）
   //   ④ 剥离代码块/表格/引用后再判        → 仍不够：那段规则说明是普通段落
   //
-  // 现在的判据：**只看文末是否有真正的签发标记**，不再全文搜关键词。
-  // 真签发栏的两种实际写法（已核对本仓库所有带盖章版的文档）：
-  //   · 对外沟通话术8版 → 「## 签发信息」小节 + 表格
-  //   · 权限体系体检报告 → 「**签发**」+ [[STAMP|（此处加盖公章）]]
-  // 共同特征：文末出现 `[[STAMP|`（带竖线的完整标记），或有独立的签发小节标题。
-  // 正文讨论规则时只会写 `[[STAMP`（无竖线）或纯文字，不会命中这两种。
-  const STAMP_MARK = /\[\[STAMP\s*\|/;                        // 完整占位标记
-  const STAMP_HEADING = /^#{1,3}\s*(签发信息|签发)\s*$/m;        // 独立签发小节
+  // 现在的判据：**取最后一处签发标记，且其后几乎无内容**。
+  //
+  // 演进到这一步的原因（第六次修正）：
+  //   「只认 [[STAMP|」仍不够 —— 任何文档只要把这套规则完整写出来，
+  //   正文里就会出现 `[[STAMP|`，等于自己给自己发了盖章要求。
+  //   本次这份命令手册就因此误报过一次。
+  //
+  // 真正的区分点：签发栏是文档的**收尾**。
+  //   实测：两份真盖章版，最后一处 [[STAMP| 之后只剩「（此处加盖公章」几字；
+  //         讨论规则的文档，标记之后还有上千字符（后文继续讲别的）。
+  //
+  // 判据：
+  //   ① 取文中**最后一处** [[STAMP|  ，若其后剩余实质字符 ≤ 80 → 需盖章
+  //   ② 备用：文末 5% 内出现独立的「## 签发信息 / ## 签发 / **签发**」标题
+  //
+  // 为什么用「最后一处」而不是「第一处」：
+  //   对外沟通话术8版 的 [[STAMP| 在文档最末，前面是**签发**标题+表格，
+  //   若按「第一处标记起算」会把中间 400 多字表格算进剩余，导致漏判（实测踩到）。
+  const STAMP_MARK = /\[\[STAMP\s*\|/g;
+  const STAMP_HEADING = /^#{1,3}\s*(签发信息|签发)\s*$|^\*\*签发\*\*\s*$/m;
+  const TAIL_TOLERANCE = 80;
   const needStamp = [];
   for (const f of entries) {
     if (!f.endsWith('_20261207_v1.md')) continue;
     const raw = fs.readFileSync(path.join(docsDir, f), 'utf-8');
-    if (STAMP_MARK.test(raw) || STAMP_HEADING.test(raw)) {
-      needStamp.push(f.replace('_20261207_v1.md', ''));
+
+    let hit = false;
+    let lastIdx = -1;
+    for (const m of raw.matchAll(STAMP_MARK)) lastIdx = m.index;
+    if (lastIdx >= 0) {
+      const after = raw.slice(lastIdx).replace(/[\]\[()（）\s]+/g, '');
+      hit = after.length <= TAIL_TOLERANCE;
     }
+    if (!hit) {
+      hit = STAMP_HEADING.test(raw.slice(Math.floor(raw.length * 0.95)));
+    }
+    if (hit) needStamp.push(f.replace('_20261207_v1.md', ''));
   }
 
   const missingStamp = needStamp.filter(
