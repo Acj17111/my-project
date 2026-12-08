@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>护栏体系与初估偏差告警 · 工作汇总</title>
+<style>
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --border:#e4e7ec;
+  --text:#1a1d23; --muted:#6b7280; --faint:#9ca3af;
+  --primary:#1f4e79; --primary-light:#e8f0f8;
+  --ok:#0d7a5f; --ok-bg:#e6f4ef;
+  --warn:#b45309; --warn-bg:#fef3e2;
+  --danger:#b3261e; --danger-bg:#fdecea;
+  --mono:'SFMono-Regular',Consolas,'Courier New',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14161a; --surface:#1c1f26; --border:#2c313a;
+    --text:#e6e8ec; --muted:#9aa3b0; --faint:#6b7280;
+    --primary:#7aa9d6; --primary-light:#1e2a38;
+    --ok:#4ade80; --ok-bg:#14301f;
+    --warn:#fbbf24; --warn-bg:#33270f;
+    --danger:#f87171; --danger-bg:#3a1a18;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--sans); background:var(--bg); color:var(--text);
+  line-height:1.7; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* 头部 */
+header{
+  background:var(--surface); border-bottom:1px solid var(--border);
+  padding:48px 0 40px; margin-bottom:36px;
+}
+h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.subtitle{color:var(--muted);font-size:15px;margin-bottom:22px}
+.meta{display:flex;flex-wrap:wrap;gap:10px}
+.chip{
+  font-size:12.5px;padding:5px 12px;border-radius:999px;
+  background:var(--primary-light);color:var(--primary);
+  border:1px solid transparent;font-family:var(--mono);
+}
+.chip.plain{background:transparent;color:var(--muted);border-color:var(--border)}
+
+/* 区块 */
+section{margin-bottom:44px}
+h2{
+  font-size:19px;font-weight:650;margin-bottom:6px;
+  display:flex;align-items:center;gap:10px;
+}
+h2::before{
+  content:'';width:3px;height:18px;background:var(--primary);border-radius:2px;
+}
+.sec-desc{color:var(--muted);font-size:13.5px;margin-bottom:18px;padding-left:13px}
+
+/* 统计卡 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.stat{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:18px 20px;
+}
+.stat .num{font-size:26px;font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums}
+.stat .lbl{font-size:12.5px;color:var(--muted);margin-top:3px}
+
+/* 卡片 */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:22px 24px;margin-bottom:14px;
+}
+.card-head{
+  display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--border);
+}
+.card-title{font-size:15.5px;font-weight:650}
+.tag{
+  font-size:11.5px;padding:2px 8px;border-radius:4px;
+  font-family:var(--mono);font-weight:500;
+}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.tag.danger{background:var(--danger-bg);color:var(--danger)}
+.tag.info{background:var(--primary-light);color:var(--primary)}
+.card p{font-size:14px;color:var(--muted);margin-bottom:8px}
+.card p:last-child{margin-bottom:0}
+.card strong{color:var(--text);font-weight:600}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface);
+  border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.tbl th{
+  text-align:left;font-weight:600;font-size:12.5px;color:var(--muted);
+  background:var(--bg);padding:11px 14px;border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+.tbl td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl code{font-family:var(--mono);font-size:12.5px;color:var(--primary);
+  background:var(--primary-light);padding:1px 6px;border-radius:4px}
+.tbl-wrap{overflow-x:auto;border-radius:10px;max-width:100%}
+
+/* 规则网格 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.rule{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:18px 20px;position:relative;overflow:hidden;
+}
+.rule::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary);
+}
+.rule-code{
+  font-family:var(--mono);font-size:12px;font-weight:600;color:var(--primary);
+  margin-bottom:6px;
+}
+.rule-name{font-size:14.5px;font-weight:650;margin-bottom:8px}
+.rule-desc{font-size:13px;color:var(--muted);line-height:1.65}
+.rule-desc code{
+  font-family:var(--mono);font-size:12px;background:var(--bg);
+  padding:1px 5px;border-radius:3px;color:var(--text);
+}
+
+/* 提交时间线 */
+.timeline{position:relative;padding-left:26px}
+.timeline::before{
+  content:'';position:absolute;left:7px;top:4px;bottom:4px;
+  width:2px;background:var(--border);
+}
+.tl-item{position:relative;padding-bottom:18px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{
+  content:'';position:absolute;left:-22px;top:7px;width:9px;height:9px;
+  border-radius:50%;background:var(--surface);border:2px solid var(--primary);
+}
+.tl-hash{
+  font-family:var(--mono);font-size:12px;color:var(--primary);
+  background:var(--primary-light);padding:2px 7px;border-radius:4px;
+  margin-right:8px;
+}
+.tl-msg{font-size:13.5px}
+.tl-type{
+  font-size:11px;font-family:var(--mono);color:var(--muted);
+  margin-left:8px;padding:1px 6px;border:1px solid var(--border);border-radius:3px;
+}
+
+/* 特别提示块 */
+.callout{
+  border-left:3px solid var(--warn);background:var(--warn-bg);
+  padding:14px 18px;border-radius:0 8px 8px 0;margin:14px 0;font-size:13.5px;
+}
+.callout.danger{border-color:var(--danger);background:var(--danger-bg)}
+.callout.ok{border-color:var(--ok);background:var(--ok-bg)}
+.callout strong{display:block;margin-bottom:4px}
+
+footer{
+  border-top:1px solid var(--border);padding:26px 0 48px;
+  color:var(--faint);font-size:12.5px;text-align:center;
+}
+@media (max-width:640px){
+  h1{font-size:22px}
+  .wrap{padding:0 16px}
+  header{padding:32px 0 28px}
+  /* 窄屏：统计卡降到 2 列，避免第 4、5 张被挤出视口 */
+  .stats{grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat{padding:14px 16px}
+  .stat .num{font-size:22px}
+  /* 窄屏：表格保持最小可读列宽，由容器横向滚动，不硬挤成竖排 */
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tbl{font-size:12.5px;min-width:560px}
+  .tbl th,.tbl td{padding:9px 12px}
+  .tbl th{white-space:nowrap}
+  .rule-desc{font-size:12.5px}
+  .grid{grid-template-columns:1fr}
+}
+@media (max-width:400px){
+  .stats{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>护栏体系与初估偏差告警</h1>
+    <p class="subtitle">室内家装工程项目智能管理平台 · 工作汇总</p>
+    <div class="meta">
+      <span class="chip">2026-12-08</span>
+      <span class="chip">基线 7c9dc4c</span>
+      <span class="chip plain">12 次提交</span>
+      <span class="chip plain">797 项测试</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- 统计 -->
+  <section>
+    <h2>总览</h2>
+    <p class="sec-desc">本轮工作覆盖文档体系与代码实现两条线，全部通过回归验证。</p>
+    <div class="stats">
+      <div class="stat"><div class="num">19</div><div class="lbl">护栏规则 G-01 ~ G-19</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">权限矩阵并行</div></div>
+      <div class="stat"><div class="num">797</div><div class="lbl">测试项 · 失败 0</div></div>
+      <div class="stat"><div class="num">626</div><div class="lbl">新增代码行 · 零删除</div></div>
+      <div class="stat"><div class="num">12</div><div class="lbl">提交</div></div>
+    </div>
+  </section>
+
+  <!-- 四套矩阵 -->
+  <section>
+    <h2>权限体系的四套矩阵</h2>
+    <p class="sec-desc">各自管辖不同范围，互不叠加。最容易出的错是「去错矩阵查权限」。</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>矩阵</th><th>位置</th><th>维度</th><th>管辖范围</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>MATRIX</strong><br><span style="color:var(--faint);font-size:12px">旧·资源 CRUD</span></td>
+            <td><code>auth.js:23</code></td>
+            <td>5 角色 × 8 资源</td>
+            <td>v1 通用 CRUD</td>
+          </tr>
+          <tr>
+            <td><strong>ARCHIVE_MATRIX</strong></td>
+            <td><code>auth.js:279</code></td>
+            <td>9 档案 × 9 角色<br><span style="color:var(--faint);font-size:12px">81 格</span></td>
+            <td>档案类端点 · 读</td>
+          </tr>
+          <tr>
+            <td><strong>ARCHIVE_WRITE_ROLES</strong></td>
+            <td><code>auth.js:312</code></td>
+            <td>9 档案 → 可写角色</td>
+            <td>档案类端点 · 写</td>
+          </tr>
+          <tr>
+            <td><strong>WINDOW_MATRIX</strong></td>
+            <td><code>window_acl.js:73</code></td>
+            <td>8 角色 × 5 窗口<br><span style="color:var(--faint);font-size:12px">40 格</span></td>
+            <td>带 spec.window 的端点</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>常见误判</strong>
+      「AI 预算员能读全部 9 类档案，为什么调 /api/budgets 还是 403？」<br>
+      因为它读档案走 ARCHIVE_MATRIX，调 v1 CRUD 走 MATRIX —— 后者里根本没有 AI 预算员这一项。
+    </div>
+  </section>
+
+  <!-- 权限契约 9 条 -->
+  <section>
+    <h2>权限矩阵契约 G-11 ~ G-19</h2>
+    <p class="sec-desc">按性质分三组：基础判定原则、数据视图、一致性与冲突。</p>
+    <div class="grid">
+      <div class="rule">
+        <div class="rule-code">G-11 · 基础</div>
+        <div class="rule-name">默认拒绝 fail-closed</div>
+        <div class="rule-desc">角色、资源、窗口列任一未知即拒。白名单优于黑名单 —— 漏配只是功能不可用，而非越权。</div>
+      </div>
+      <div class="rule">
+        <div class="rule-code">G-12 · 基础</div>
+        <div class="rule-name">ADMIN 全域短路</div>
+        <div class="rule-desc">查表<strong>之前</strong>直接 <code>return true</code>。三处函数必须同存，否则出现「能看档案但进不去窗口」。</div>
+      </div>
+      <div class="rule">
+        <div class="rule-code">G-13 · 基础</div>
+        <div class="rule-name">写权限包含读权限</div>
+        <div class="rule-desc"><code>op='w'</code> 要求格值为 w；<code>op='r'</code> 接受 r 或 w。仅窗口矩阵适用。</div>
+      </div>
+      <div class="rule">
+        <div class="rule-code">G-14 · 数据视图</div>
+        <div class="rule-name">档案读权限全表</div>
+        <div class="rule-desc">81 格逐格列出。唯一不可读的是「验收」—— 9 个角色中仅 ADMIN 可读。</div>
+      </div>
+      <div class="rule">
+        <div class="rule-code">G-15 · 数据视图</div>
+        <div class="rule-name">窗口读写全表</div>
+        <div class="rule-desc">40 格逐格列出。DESIGN 对图纸是 w（要上传），CONTRACTOR 只有 r。</div>
+      </div>
+      <div class="rule">
+        <div class="rule-code">G-16 · 数据视图</div>
+        <div class="rule-name">旧 MATRIX 仅 5 角色</div>
+        <div class="rule-desc">PROJECT_ADMIN / AI_BUDGET / AI_DOC 在其中<strong>没有任何条目</strong>。这是遗留边界，不是 bug。</div>
+      </div>
+      <div class="rule">
+        <div class="rule-code">G-17 · 一致性</div>
+        <div class="rule-name">ADMIN 短路三处同存</div>
+        <div class="rule-desc">验证方式：grep 计数在 auth.js 应为 2、window_acl.js 应为 1，合计 3。</div>
+      </div>
+      <div class="rule">
+        <div class="rule-code">G-18 · 一致性</div>
+        <div class="rule-name">档案层先于窗口层</div>
+        <div class="rule-desc">两层是 AND 关系，先拒先报。看 errCode 就知道卡在哪一层。</div>
+      </div>
+      <div class="rule">
+        <div class="rule-code">G-19 · 一致性</div>
+        <div class="rule-name">菜单层不得严于后端</div>
+        <div class="rule-desc">菜单是入口过滤，不是第二道闸门。若产品要求仅管理员，应改后端加鉴权。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 偏差告警 -->
+  <section>
+    <h2>初估 vs 实稿偏差告警</h2>
+    <p class="sec-desc">出稿时自动比对两个金额，偏离超过 8% 就留痕。纯只读判断，不阻断出稿。</p>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">阈值为什么是 8%</span>
+        <span class="tag info">DEVIATION_THRESHOLD = 0.08</span>
+      </div>
+      <div class="tbl-wrap" style="margin-top:8px">
+        <table class="tbl">
+          <thead><tr><th>档位</th><th>初估单价</th><th>目标价</th><th>固有差距</th></tr></thead>
+          <tbody>
+            <tr><td><code>standard</code></td><td>980</td><td>920</td><td><strong style="color:var(--warn)">-6.12%</strong></td></tr>
+            <tr><td><code>deluxe</code></td><td>1800</td><td>1720</td><td>-4.44%</td></tr>
+            <tr><td><code>luxury</code></td><td>2450</td><td>2300</td><td><strong style="color:var(--warn)">-6.12%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px">三档的初估与目标价存在<strong>固有差距</strong>，属设计使然。若阈值低于 6.1%，standard 与 luxury 会在完全正常出稿时误报。8% 留出约 1.9 个百分点余量。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">边界判定实测</span>
+        <span class="tag ok">36 项测试通过</span>
+      </div>
+      <div class="tbl-wrap" style="margin-top:8px">
+        <table class="tbl">
+          <thead><tr><th>偏差</th><th>含义</th><th>告警</th></tr></thead>
+          <tbody>
+            <tr><td><code>8.000%</code></td><td>正好等于阈值</td><td><span class="tag ok">不告警</span></td></tr>
+            <tr><td><code>8.001%</code></td><td>刚超过</td><td><span class="tag warn">告警</span></td></tr>
+            <tr><td><code>7.999%</code></td><td>差一点</td><td><span class="tag ok">不告警</span></td></tr>
+            <tr><td><code>-8.001%</code></td><td>反方向超过</td><td><span class="tag warn">告警</span></td></tr>
+            <tr><td><code>-6.12%</code></td><td>standard 固有差距</td><td><span class="tag ok">不告警</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="callout ok">
+      <strong>为什么告警不阻断出稿</strong>
+      初估与实稿本就不同口径（980/1800/2450 vs 920/1720/2300），差距是常态。8% 只是「明显偏离」的信号，不应阻止合法出稿。
+    </div>
+  </section>
+
+  <!-- T-8 决策 -->
+  <section>
+    <h2>T-8 四项决策（已锁定）</h2>
+    <p class="sec-desc">这四项并非互斥方案，而是同一功能的四个不同维度，各自独立决策。</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>编号</th><th>事项</th><th>决策</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>T-8a</code></td><td>是否保留偏差监控</td>
+            <td><strong>保留</strong></td><td><span class="tag ok">已落地</span></td>
+          </tr>
+          <tr>
+            <td><code>T-8b</code></td><td>告警是否外发</td>
+            <td><strong>暂不外发</strong>，先观察</td><td><span class="tag info">已锁定</span></td>
+          </tr>
+          <tr>
+            <td><code>T-8c</code></td><td>偏差口径</td>
+            <td><strong>维持</strong> (实稿-初估)/初估</td><td><span class="tag info">已锁定</span></td>
+          </tr>
+          <tr>
+            <td><code>T-8d</code></td><td>8% 阈值</td>
+            <td><strong>维持</strong> 8%，后续数据校准</td><td><span class="tag info">已锁定</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout danger" style="margin-top:16px">
+      <strong>T-8b 不立即外发的技术原因</strong>
+      emitWarning 是<strong>同步</strong>函数，而 deliverAlert 是<strong>异步</strong>函数。若在 onWarn 中直接调异步投递而不 await，出稿请求不等告警发完就返回，进程可能在 Promise 完成前结束 —— <strong>告警静默丢失，且无任何报错</strong>。
+    </div>
+  </section>
+
+  <!-- 修复记录 -->
+  <section>
+    <h2>本轮修复的四类缺陷</h2>
+    <p class="sec-desc">都是「看起来正常、实际没生效」这一类问题。</p>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">① 修正条数恒为 0</span>
+        <span class="tag danger">曾完全失效</span>
+      </div>
+      <p><strong>根因</strong>：<code>fixed = _xml_safe(html.unescape(inner))</code> —— 两个函数互为逆运算，净效果为零，<code>changed += 1</code> 永远执行不到。</p>
+      <p><strong>更严重</strong>：方向也是反的。该修的双层转义没修，不该动的合法单层反被改坏。</p>
+      <p><strong>修法</strong>：解到稳定 → 重新转义 → 严格比较。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">② 锚点撞号</span>
+        <span class="tag danger">目录跳转错误</span>
+      </div>
+      <p><strong>根因</strong>：<code>section-{同层级计数+1}</code> —— 两个 h2 都得到 <code>section-3</code>。</p>
+      <p><strong>实测</strong>：54 个标题只生成 26 个唯一 id，目录点 1.2 会跳到 1.1 的位置。</p>
+      <p><strong>修法</strong>：提取 <code>make_anchor()</code>，改全局递增。修复后 54/54 唯一。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">③ 8 处注释与逻辑不符</span>
+        <span class="tag warn">误导性</span>
+      </div>
+      <p>如 <code>md_inline</code> 声称支持「链接 / 转义」，实际两者都不处理；覆盖率注释写 85% 而代码是 90；EXCLUDE 注释说「需要转的」而它是排除列表。</p>
+      <p><strong>验证</strong>：修正前后生成的 HTML <strong>md5 完全一致</strong> —— 证明只改了注释。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">④ 出稿接入变量名错误</span>
+        <span class="tag danger">500 错误</span>
+      </div>
+      <p>参数写成 <code>groupKey</code>，而出稿端点内实际叫 <code>groupCode</code>。<strong>单元测试全绿</strong>（模块本身正确），只有端到端才暴露。</p>
+      <p><strong>防回归</strong>：新增集成测试专门断言「不应出现 INTERNAL_ERROR」。</p>
+    </div>
+  </section>
+
+  <!-- 提交时间线 -->
+  <section>
+    <h2>提交记录</h2>
+    <p class="sec-desc">从护栏手册 v1 到锚点重构，共 12 次提交。</p>
+    <div class="card">
+      <div class="timeline">
+        <div class="tl-item"><span class="tl-hash">7c9dc4c</span><span class="tl-msg">提取 make_anchor 并修复锚点撞号</span><span class="tl-type">refactor</span></div>
+        <div class="tl-item"><span class="tl-hash">6f419a7</span><span class="tl-msg">修正 md2docx_batch.py 中 8 处与逻辑不符的注释</span><span class="tl-type">docs</span></div>
+        <div class="tl-item"><span class="tl-hash">4556f4f</span><span class="tl-msg">修正修正条数恒为 0 与假阳性</span><span class="tl-type">fix</span></div>
+        <div class="tl-item"><span class="tl-hash">04482ec</span><span class="tl-msg">归档文档 ARC-20261208-01</span><span class="tl-type">docs</span></div>
+        <div class="tl-item"><span class="tl-hash">3569f66</span><span class="tl-msg">初估 vs 实稿偏差告警变更说明</span><span class="tl-type">docs</span></div>
+        <div class="tl-item"><span class="tl-hash">c4718a9</span><span class="tl-msg">出稿端点接入 8% 偏差告警</span><span class="tl-type">feat</span></div>
+        <div class="tl-item"><span class="tl-hash">15ed5cc</span><span class="tl-msg">新增初估 vs 实稿偏差告警，阈值 8%</span><span class="tl-type">feat</span></div>
+        <div class="tl-item"><span class="tl-hash">7bc206e</span><span class="tl-msg">T-8 三步实证排查</span><span class="tl-type">docs</span></div>
+        <div class="tl-item"><span class="tl-hash">f7f4e87</span><span class="tl-msg">AI 预算员操作说明 v2</span><span class="tl-type">docs</span></div>
+        <div class="tl-item"><span class="tl-hash">75d85da</span><span class="tl-msg">AI 预算员操作说明 v1</span><span class="tl-type">docs</span></div>
+        <div class="tl-item"><span class="tl-hash">57fba5b</span><span class="tl-msg">权限矩阵契约规则说明（团队分发件）</span><span class="tl-type">docs</span></div>
+        <div class="tl-item"><span class="tl-hash">23e3625</span><span class="tl-msg">护栏规则手册 v2，新增 G-11 ~ G-19</span><span class="tl-type">docs</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 遗留 -->
+  <section>
+    <h2>遗留问题</h2>
+    <p class="sec-desc">已识别、暂不处理，附触发重新评估的信号。</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>编号</th><th>问题</th><th>影响</th><th>触发条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>L-1</code></td><td>去重表为进程内 Map</td>
+            <td>多实例时同一告警各报一次</td>
+            <td>水平扩展前需改共享存储</td>
+          </tr>
+          <tr>
+            <td><code>L-2</code></td><td>无白名单机制</td>
+            <td>特殊户型合理大偏差无法豁免</td>
+            <td>出现长期噪音时</td>
+          </tr>
+          <tr>
+            <td><code>L-3</code></td><td>同步/异步不匹配</td>
+            <td>直接外发会静默丢告警</td>
+            <td>重启 T-8b 时必须先设计异步投递</td>
+          </tr>
+          <tr>
+            <td><code>N-1</code></td><td>仅在出稿后告警</td>
+            <td>未在初估阶段预警</td>
+            <td>产品提出前置提示需求</td>
+          </tr>
+          <tr>
+            <td><code>N-2</code></td><td>未在屏 30/31/32 展示</td>
+            <td>偏差提示仅存于审计</td>
+            <td>需要前端可视化时</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:16px">
+      <strong>锁定不等于永久禁止</strong>
+      审计中 8~9% 告警占比超过 50% → 阈值偏低；连续一个月零告警 → 阈值可能偏高或初估已废弃；产品明确要求 IM 通知 → 重启 T-8b。
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    护栏体系与初估偏差告警 · 工作汇总 · 2026-12-08 · 基线 7c9dc4c
+  </div>
+</footer>
+
+</body>
+</html>
