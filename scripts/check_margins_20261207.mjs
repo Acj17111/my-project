@@ -95,14 +95,29 @@ function main() {
   } else {
     // 2026-12-08 起改为模式匹配：原先硬编码 '_20261207_v1.docx'，
     // 其它日期的文档完全扫不到。规则见 shared/doc_pattern.js。
-    const picked = DocPattern.pickLatest(readdirSync(path.join(ROOT, 'docs')), '.docx');
+    const allFiles = readdirSync(path.join(ROOT, 'docs'));
+    const picked = DocPattern.pickLatest(allFiles, '.docx');
     const docs = picked.items.map((x) => ({
       docx: path.join(ROOT, 'docs', x.base + '.docx'),
       pdf: path.join(ROOT, 'docs', x.base + '.pdf'),
       name: x.base,
-    }))
-      .filter((p) => existsSync(p.pdf));
-    pairs = docs;
+    }));
+
+    // 另收：不带 _YYYYMMDD_vN 后缀的 docx。
+    // 它们不在三件套体系内（不进 verify 的三件套统计），但仍是对外文档，
+    // 边距同样要与 PDF 一致 —— 否则同一批文档两种版式。
+    // 2026-12-08 实测这类共 4 份，均已统一为 963 twips。
+    const covered = new Set(picked.items.map((x) => x.base + '.docx'));
+    for (const f of allFiles) {
+      if (!f.endsWith('.docx') || covered.has(f)) continue;
+      docs.push({
+        docx: path.join(ROOT, 'docs', f),
+        pdf: path.join(ROOT, 'docs', f.replace(/\.docx$/, '.pdf')),
+        name: f.replace(/\.docx$/, ''),
+      });
+    }
+    // 只比较 docx/pdf 都存在的一对
+    pairs = docs.filter((p) => existsSync(p.docx) && existsSync(p.pdf));
   }
 
   const pdfConst = readPdfMarginConst();
