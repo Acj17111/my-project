@@ -945,3 +945,129 @@ test('状态流转 / 完整链 ACTIVE→COMPLETED→WARRANTY→CLOSED；终态�
   assert.equal(engine.d.audit.filter((a) => a.action === 'GROUP_STARTED').length, 0,
     '本次没有 DRAFT→ACTIVE，不应落 GROUP_STARTED');
 });
+
+/* ============================================================
+ * memberCount 一致性回归（P1-1 / P1-2）
+ *
+ * 这两处缺陷此前未被发现，源于原测试的两个盲区：
+ *   ① 只断言了 Object.keys(gm)，没有校验 gm.designatedMembers 内部的键
+ *   ② 完全没有「席位变更后 memberCount 是否跟随」的用例
+ * 以下用例专门守这两点。断言用本文件既有的 makeEngine / mint / createGroup。
+ * ============================================================ */
+
+test('P1-1：groupMembers.designatedMembers 必须含 memberIds，且与顶层 dmRow 同构', () => {
+  const engine = makeEngine();
+  const { token } = mint(engine, 'admin');
+  const r = createGroup(engine, token);
+  assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
+  const code = r.body.data.group.code;
+
+  const gm = engine.d.groupMembers.find((x) => x.groupCode === code);
+  const dm = engine.d.designatedMembers.find((x) => x.groupCode === code);
+
+  assert.ok('memberIds' in gm.designatedMembers,
+    'gmRow.designatedMembers 缺 memberIds 会让 designatedIds() 读不到成员快照（P1-1）');
+  assert.deepEqual(gm.designatedMembers.memberIds, dm.memberIds,
+    '内嵌快照与顶层 dmRow 的 memberIds 必须一致');
+
+  // 同构：顶层 dmRow 的席位键必须全部出现在内嵌对象里，防两份字面量漂移
+  const SEAT_KEYS = ['ownerId', 'designId', 'supervisorId', 'supplierIds', 'contractorIds',
+    'projectAdminId', 'aiBudgetIds', 'aiDocIds', 'memberIds'];
+  for (const k of SEAT_KEYS) {
+    assert.equal(k in dm, true, `顶层 dmRow 应含 ${k}`);
+    assert.equal(k in gm.designatedMembers, true, `内嵌 gmRow.designatedMembers 应含 ${k}（与 dmRow 同构）`);
+  }
+});
+
+test('P1-1：传登录名 pma001 建组时，memberIds 必须落账号 id 而非登录名', () => {
+  const engine = makeEngine();
+  const { token } = mint(engine, 'admin');
+  // 刻意传登录名（屏 05 管理员手填的就是 pma001），走「兼容登录名」分支
+  const r = createGroup(engine, token, { projectAdminId: 'pma001' });
+  assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
+  const code = r.body.data.group.code;
+
+  const gm = engine.d.groupMembers.find((x) => x.groupCode === code);
+  assert.deepEqual(gm.designatedMembers.memberIds, ['gacct-pma-001'],
+    '落库必须规范化成账号 id；否则 designatedIds 按 userId 去重认不出同一人，会算成 2 人');
+  assert.deepEqual(gm.memberIds, ['gacct-pma-001']);
+  assert.equal(engine.designatedIds(code).length, 1, '只有项目管理员一人');
+  assert.equal(engine.d.groups.find((x) => x.code === code).memberCount, 1);
+});
+
+test('P1-2：recalcMemberCount() 在席位变更后把三处 memberCount 同步成同一值', () => {
+  const engine = makeEngine();
+  const { token } = mint(engine, 'admin');
+  const r = createGroup(engine, token);
+  const code = r.body.data.group.code;
+
+  const before = engine.d.groups.find((x) => x.code === code).memberCount;
+  assert.equal(before, 1);
+
+  // 模拟后续席位分配：补业主与设计
+  const gm = engine.d.groupMembers.find((x) => x.groupCode === code);
+  gm.designatedMembers.ownerId = 'gacct-own-001';
+  gm.designatedMembers.designId = 'gacct-des-001';
+  engine.buildRuntimeIndex();
+
+  assert.equal(engine.designatedIds(code).length, 3, '运行时应按席位算到 3 人');
+  assert.equal(engine.d.groups.find((x) => x.code === code).memberCount, before,
+    '前置：recalc 之前 groups.memberCount 仍是旧值，这正是 P1-2 的现象');
+
+  const res = engine.recalcMemberCount(code);
+  assert.equal(res.memberCount, 3);
+  assert.equal(res.updated, true);
+
+  const a = engine.d.groups.find((x) => x.code === code).memberCount;
+  const b = engine.d.designatedMembers.find((x) => x.groupCode === code).memberCount;
+  const c = engine.d.groupMembers.find((x) => x.groupCode === code).memberCount;
+  assert.deepEqual([a, b, c], [3, 3, 3], '三处必须同步为同一值');
+});
+
+test('P1-2：席位变更后 recalc 必须把 groups.memberCount 拉回席位口径', () => {
+  const engine = makeEngine();
+  const { token } = mint(engine, 'admin');
+  const r = createGroup(engine, token);
+  const code = r.body.data.group.code;
+
+  /* 直接改席位字段（模拟分配端点将来会做的事），但不改 memberIds。
+     此时 designatedIds 按席位算 = 3，而 groups.memberCount 仍是建组时的 1。
+     只有这样构造，才能证明 recalc 真的在「用席位口径纠正存量」。 */
+  const gm = engine.d.groupMembers.find((x) => x.groupCode === code);
+  gm.designatedMembers.ownerId = 'gacct-own-001';
+  gm.designatedMembers.designId = 'gacct-des-001';
+  engine.buildRuntimeIndex();
+
+  assert.equal(engine.designatedIds(code).length, 3);
+  const stale = engine.d.groups.find((x) => x.code === code).memberCount;
+  assert.notEqual(stale, 3, '前置：recalc 前 groups.memberCount 尚未跟随');
+
+  engine.recalcMemberCount(code);
+  assert.equal(engine.d.groups.find((x) => x.code === code).memberCount, 3,
+    'recalc 之后必须等于席位口径');
+});
+
+test('P1-2：recalcMemberCount() 幂等，且对不存在的组不抛错', () => {
+  const engine = makeEngine();
+  const { token } = mint(engine, 'admin');
+  const r = createGroup(engine, token);
+  const code = r.body.data.group.code;
+
+  const first = engine.recalcMemberCount(code);
+  assert.equal(first.updated, false, '建组已走 recalc，再调不应报告 updated');
+  assert.equal(first.memberCount, 1);
+
+  const ghost = engine.recalcMemberCount('PG-999');
+  assert.equal(ghost.updated, false, '不存在的组应返回 updated=false，不抛错');
+});
+
+test('P1-2：seed 的 30 组经 recalc 后仍为 10，未被误改', () => {
+  const engine = makeEngine();
+  const groups = engine.d.groups.filter((g) => /^PG-\d{3}$/.test(g.code));
+  assert.equal(groups.length, 30, '基准应为 30 组');
+  for (const g of groups) {
+    const res = engine.recalcMemberCount(g.code);
+    assert.equal(res.memberCount, 10, `${g.code} 席位应为 10`);
+    assert.equal(res.updated, false, `${g.code} 本就一致，不应被改写`);
+  }
+});

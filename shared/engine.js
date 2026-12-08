@@ -927,6 +927,56 @@ export class OpsEngine {  /**
     return this.designatedIds(projectId).some((x) => x.userId === String(userId));
   }
 
+  /**
+   * 把某个项目组的 memberCount 按当前席位重算并回写到三处存量位置。
+   *
+   * 【为什么需要它】memberCount 分散存在三个地方：
+   *   ① groups[].memberCount                    —— 列表页直接读它
+   *   ② designatedMembers[].memberCount         —— 组级席位快照
+   *   ③ groupMembers[].memberCount              —— 成员视图快照
+   * 建组端点只写过一次（P1-2），此后没有任何路径会回写。于是「席位变了、
+   * ① 没变」，API 列表页与运行时计数会给出不同数字。
+   *
+   * 【单一实现】计数口径只有 designatedIds()（8 类席位 + 去重），
+   * 这里不重新实现一遍，避免两套算法再次分叉。
+   *
+   * 【何时调用】任何可能改变席位组成的写操作结束后，flush() 之前。
+   * 若将来新增「席位分配 / 成员增删」端点，务必在它的写路径末尾调用本函数，
+   * 否则会重新引入 P1-2。
+   *
+   * @param {string} projectId 组编号（即 groupCode，如 PG-001）
+   * @returns {{found:boolean, updated:boolean, memberCount:number}}
+   *   found   —— 该组在三处存量里至少找到一条
+   *   updated —— 本次是否真的改写了某个值（原本就一致时为 false）
+   */
+  recalcMemberCount(projectId) {
+    const code = String(projectId);
+    const n = this.designatedIds(code).length;
+    let found = false;
+    let updated = false;
+
+    const g = (Array.isArray(this.d.groups) ? this.d.groups : []).find((x) => x && String(x.code) === code);
+    if (g) { found = true; if (g.memberCount !== n) { g.memberCount = n; updated = true; } }
+
+    const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+      .find((x) => x && String(x.groupCode || x.projectId) === code);
+    if (dm) { found = true; if (dm.memberCount !== n) { dm.memberCount = n; updated = true; } }
+
+    const gm = (Array.isArray(this.d.groupMembers) ? this.d.groupMembers : [])
+      .find((x) => x && String(x.groupCode || x.projectId) === code);
+    if (gm) {
+      found = true;
+      if (gm.memberCount !== n) { gm.memberCount = n; updated = true; }
+      // 内嵌对象的 memberCount 若存在也一并同步（它与 gm.memberCount 是两份）
+      const inner = gm.designatedMembers;
+      if (inner && typeof inner === 'object' && inner.memberCount !== undefined && inner.memberCount !== n) {
+        inner.memberCount = n; updated = true;
+      }
+    }
+
+    return { found, updated, memberCount: n };
+  }
+
   groupIdsFor(userId) {
     const out = [];
     for (const pid of this.idx.membersByProjectId.keys()) if (this.isDesignated(pid, userId)) out.push(String(pid));
@@ -2075,14 +2125,21 @@ export class OpsEngine {  /**
       const activationCode = newActivationCode();
       const codeExpiresAt = new Date(Date.parse(at) + ACTIVATION_TTL_MS).toISOString();
 
-      // 席位：新组只有项目管理员（可选的业主），没有设计/监理/供应商/施工/AI。
+      // 席位（须落库**账号 id**，与 projectAdminId 等处保持一致）：
+      // 新组只有项目管理员（可选的业主），没有设计/监理/供应商/施工/AI。
       // **不在这里发 AI 席位**：AI 账号的 groupIds 是「6 组轮转」的既有事实，
       // 若把新组塞给 AI 席位却不改账号 groupIds，seatsOfWindow 与 windowsOfUser 会互相矛盾
       //（前者说 AI 在席、后者说 AI 看不到这个组）。等有了「席位分配」端点再一起做。
+      //
+      // 【必须用 pma.id / ownerAcc.id，不能用入参 pmaId / ownerId】
+      // 入参可能是登录名（pma001），而 projectAdminId 落的是账号 id（gacct-pma-001）。
+      // memberIds 若存登录名，designatedIds() 按 userId 去重时就认不出二者是同一人，
+      // 会把一个人算成两个席位 —— 这正是加「兼容登录名」时埋下的坑，
+      // 只是此前 gmRow 缺 memberIds 而未暴露。
       const memberIds = [];
       const pushId = (id) => { if (id && !memberIds.includes(id)) memberIds.push(id); };
-      pushId(ownerId);
-      pushId(pmaId);
+      pushId(ownerAcc ? ownerAcc.id : ownerId);
+      pushId(pma.id);
 
       const group = {
         id: groupId, code, name, region: region || '待定地区',
@@ -2121,10 +2178,21 @@ export class OpsEngine {  /**
       };
       const gmRow = {
         id: `grpmem-${pad(seq)}`, groupId, groupCode: code, projectId: code,
+        // 内嵌 designatedMembers 必须与顶层 dmRow 同构，含 memberIds。
+        //
+        // 【为什么不能省 memberIds】engine.js:796 把这个对象放进
+        // idx.membersByProjectId，它是 designatedIds() 的首选数据源；
+        // 而 designatedIds() 在无 _flat 时按 dm.memberIds 取「成员快照」。
+        // 该字段缺失时，运行时只能靠 8 类席位字段临时拼，一旦后续按
+        // memberIds 增删成员就会与快照脱节（详见 P1-1）。
+        //
+        // 直接把 dmRow 的字段展开过来，而不是两份手写字面量各维护一套：
+        // 两份结构必然漂移，这次就是 gmRow 漏了 memberIds 而 dmRow 有。
         designatedMembers: {
           ownerId: ownerId || null, designId: null, supervisorId: null,
           supplierIds: [], contractorIds: [],
           projectAdminId: pma.id, aiBudgetIds: [], aiDocIds: [],
+          memberIds: memberIds.slice(),
         },
         memberIds: memberIds.slice(), memberCount: memberIds.length,
         createdAt: at, updatedAt: at,
@@ -2135,6 +2203,14 @@ export class OpsEngine {  /**
       d.designatedMembers.push(dmRow);
       if (!Array.isArray(d.groupMembers)) d.groupMembers = [];
       d.groupMembers.push(gmRow);
+
+      // 建组后立刻按统一口径重算一次，让 ①②③ 三处落成同一个数字（P1-2）。
+      // 建组时 memberIds.length 与 designatedIds().length 本应相等，
+      // 走 recalc 是为了保证「唯一计算入口」，避免这里写死算法、
+      // 日后席位规则变化时又出现一份独立实现。
+      // 必须放在 push 之后：recalc 读的是已入库的数据 + 运行时索引。
+      this.buildRuntimeIndex();
+      this.recalcMemberCount(code);
 
       // 账号侧也要能看到这个组，否则项目管理员登录后 GET /groups 里没有它、也就没法激活
       const linkGroup = (acc) => {
