@@ -237,7 +237,10 @@ function run(cmd, args, opts = {}) {
       hit = after.length <= TAIL_TOLERANCE;
     }
     if (!hit) {
-      hit = STAMP_HEADING.test(raw.slice(Math.floor(raw.length * 0.95)));
+      // 20% 而非 5%：签发标题+表格这种写法，标题会落在 89% 附近，
+      // 5% 区间根本盖不到 —— 实测「对外沟通话术8版」标题在 89.7%，
+      // 规则②在 5% 下从未生效过（全靠规则①兜住）。20% 实测零误判。
+      hit = STAMP_HEADING.test(raw.slice(Math.floor(raw.length * 0.8)));
     }
     if (hit) needStamp.push(f.replace('_20261207_v1.md', ''));
   }
