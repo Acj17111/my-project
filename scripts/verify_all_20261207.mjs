@@ -420,8 +420,11 @@ if (SKIP_TESTS) {
     // （2026-12-07 22:19 曾出现一次偶发失败，复跑两次都通过，
     //   但留档没记名字，无法定位是哪个用例不稳）
     const failedNames = [...r.out.matchAll(/^not ok \d+ - (.+)$/gm)].map((x) => x[1].trim());
+    // 附首个错误的实际内容，否则只有用例名，看不出是断言不符还是超时
+    const err = (r.out.match(/^\s*error: \|-\n\s*(.+)$/m) || [])[1];
     record('全量测试', 'FAIL', `${m[1]} 项，失败 ${m[3]}` + (failedNames.length ? `：${failedNames.slice(0, 3).join('、')}` : ''),
-      'node --test tests/… 定位失败项；偶发失败请连跑 2~3 次确认');
+      'node --test tests/… 定位失败项；偶发失败请连跑 2~3 次确认'
+      + (err ? `｜${err}` : ''));
   } else {
     record('全量测试', 'FAIL', '未能解析测试输出', r.out.trim().split('\n').slice(-3).join(' | '));
   }
