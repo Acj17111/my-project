@@ -64,6 +64,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CloudStore } from '../shared/cloud_store.js';
 import { createV2Seed } from '../shared/seed.js';
+import {
+  CHANGE, diffGroupCount, readBaseline, writeBaseline, watchGroupCount, extractGroupCodes,
+} from '../shared/group_count_guard.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLOUD_CONFIG = path.join(ROOT, 'config', 'cloud.json');
@@ -95,6 +98,27 @@ const argv = process.argv.slice(2);
 const DRY_RUN = argv.includes('--dry-run');
 const VERIFY_ONLY = argv.includes('--verify-only');
 const HELP = argv.includes('--help') || argv.includes('-h');
+
+/* ---- 组数监测（--watch-groups）----
+ * 独立模式：只观测云端组数变化，绝不执行迁移、绝不写云端。
+ *   --watch-groups            启动定期监测（默认每 5 分钟）
+ *   --watch-groups --once     只检测一次（适合外部 cron 调用）
+ *   --interval=<秒>           自定义轮询间隔，最小 30 秒
+ *   --baseline=<路径>         自定义基线文件（默认 output/.group-count-baseline.json）
+ */
+const WATCH_GROUPS = argv.includes('--watch-groups');
+const WATCH_ONCE = argv.includes('--once');
+const INTERVAL_ARG = argv.find((a) => a.startsWith('--interval='));
+const BASELINE_ARG = argv.find((a) => a.startsWith('--baseline='));
+
+/** 默认 5 分钟。低于 30 秒会频繁打云端，强制兜底。 */
+const WATCH_INTERVAL_MS = (() => {
+  const def = 5 * 60 * 1000;
+  if (!INTERVAL_ARG) return def;
+  const sec = Number.parseInt(INTERVAL_ARG.split('=')[1], 10);
+  if (!Number.isFinite(sec) || sec <= 0) return def;
+  return Math.max(30, sec) * 1000;
+})();
 
 /* --------------------------------- 小工具 --------------------------------- */
 
@@ -603,11 +627,213 @@ function printChecks(checks) {
   return { pass, total: checks.length, allOk: pass === checks.length };
 }
 
+/* ------------------------------ 组数监测 ------------------------------ */
+
+/**
+ * 组数变化时的统一处理：打印差异 → 判定迁移是否仍适用 → 落变更日志。
+ * 单次模式与持续模式共用，避免两份实现慢慢漂移。
+ *
+ * 【为什么不自动跑迁移】
+ * 本迁移的规格是 30 组写死的（ROLE_PLAN.PROJECT_ADMIN=30、groupIndex 的
+ * k>30 越界、aiGroupsOf 的 k<=30、verifyState 的 length===30）。
+ * 组数一变，迁移本身就不再成立 —— 自动跑迁移会写坏数据。
+ * 所以「自动处理」指的是：自动识别、自动判定影响、自动留档、自动给出处置建议，
+ * 而不是自动执行危险的写操作。
+ *
+ * @param {object} diff diffGroupCount 的结果
+ * @returns {{stillApplicable:boolean, logFile:string|null}}
+ */
+function logAndExplainChange(diff) {
+  const ts = new Date().toISOString();
+  console.log(`\n[${ts}] ⚠ 检测到组数变化：${diff.change}`);
+  console.log(`  ${diff.message}`);
+
+  if (Number.isFinite(diff.previousCount)) {
+    const delta = diff.currentCount - diff.previousCount;
+    console.log(`  基线 ${diff.previousCount} 组 → 当前 ${diff.currentCount} 组（差 ${delta >= 0 ? '+' : ''}${delta}）`);
+  }
+  if (diff.added.length) console.log(`  新增：${diff.added.join(', ')}`);
+  if (diff.removed.length) console.log(`  移除：${diff.removed.join(', ')}`);
+
+  const stillApplicable = diff.currentCount === 30;
+  console.log('\n  ── 对 M3 席位迁移的影响 ──');
+
+  /* 判定要同时看「当前是不是 30」和「变化方向」。
+     只看当前值会误导：基线 31 → 当前 30 时，脚本说「组数仍为 30，可以跑」，
+     但读者刚看到「减少了 1 组」，会以为没事 —— 实际上少的那个组
+     在存量数据里还留着席位，迁移会按旧编号去推算，可能对不上。
+     所以差异方向必须讲清楚。 */
+  const delta = Number.isFinite(diff.previousCount) ? diff.currentCount - diff.previousCount : 0;
+
+  if (stillApplicable && delta === 0) {
+    /* 数量没变但集合变了（换组）：不常见，但席位规则按组序号推算，需人工确认 */
+    console.log('  组数与基线持平，但编号集合变了（改组）。');
+    console.log('  迁移按组序号推算席位：新编号若无对应 gacct-pma-xxx 账号，');
+    console.log('  会在 groupIndex / seatsFor 处抛错。');
+    console.log('  建议：先跑 --dry-run 确认计划，再决定是否执行。');
+  } else if (stillApplicable && delta > 0) {
+    console.log(`  当前恢复到 30 组，但相比基线**新增了 ${delta} 组**。`);
+    console.log('  新增组的席位需要补齐，否则 recalcMemberCount 只会如实反映“缺人”。');
+    console.log('  建议：① 先跑 --dry-run 看计划；② 确认新组是否要走 M3 席位规则。');
+  } else if (stillApplicable && delta < 0) {
+    console.log(`  当前回到 30 组，但相比基线**减少了 ${-delta} 组**。`);
+    console.log('  被移除组的席位数据若仍残留在 designatedMembers / groupMembers，');
+    console.log('  迁移会按残留编号去匹配，可能对不上或被跳过。');
+    console.log('  建议：① 先跑 --dry-run 确认受影响范围；② 确认移除是否为预期。');
+  } else {
+    console.log(`  当前组数为 ${diff.currentCount}，**不再是 30**。规格常量全部失效：`);
+    console.log('    · ROLE_PLAN.PROJECT_ADMIN = 30');
+    console.log('    · groupIndex() 的 k > 30 越界');
+    console.log('    · aiGroupsOf() 的 k <= 30');
+    console.log('    · verifyState() 的 length === 30');
+    console.log('  ⚠ 此时执行正式迁移会写坏数据，请勿运行。');
+    console.log('  处理：按新组数调整规格常量，或改用 engine.recalcMemberCount 逐组回填。');
+  }
+
+  let logFile = null;
+  try {
+    logFile = path.join(ROOT, 'output', 'group-count-changes.ndjson');
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    fs.appendFileSync(logFile, JSON.stringify({
+      at: ts,
+      change: diff.change,
+      previousCount: diff.previousCount,
+      currentCount: diff.currentCount,
+      added: diff.added,
+      removed: diff.removed,
+      migrationApplicable: stillApplicable,
+    }) + '\n', 'utf8');
+    console.log(`\n  已记录变更日志：${path.relative(ROOT, logFile)}`);
+  } catch (e) {
+    console.warn(`  [警告] 变更日志写入失败：${e.message}`);
+    logFile = null;
+  }
+
+  return { stillApplicable, logFile };
+}
+
+/**
+ * --watch-groups 模式：定期监测云端组数，发现变化时自动处理。
+ *
+ * 退出码：
+ *   0 = 组数未变（或已建立基线）
+ *   2 = 组数发生变化（新增/减少/换组）—— 与「失败」区分，便于调度器分支
+ *   3 = 数据异常（重复编号 / 缺编号），无法判定
+ *   1 = 无法连接云端等硬错误
+ */
+async function runGroupCountWatch() {
+  const cfg = readConfig();
+  const baselineFile = BASELINE_ARG
+    ? path.resolve(ROOT, BASELINE_ARG.split('=')[1])
+    : path.join(ROOT, 'output', '.group-count-baseline.json');
+
+  console.log('=== 项目组数监测 ===');
+  console.log(`云端：${cfg.endpoint}`);
+  console.log(`基线：${path.relative(ROOT, baselineFile)}`);
+  console.log(`间隔：${WATCH_ONCE ? '单次检测（--once）' : `${WATCH_INTERVAL_MS / 1000} 秒`}\n`);
+
+  /** 探测：只读拉 groups */
+  const probe = async () => {
+    const store = newStore(cfg);
+    const data = await store.load();
+    return Array.isArray(data.groups) ? data.groups : [];
+  };
+
+
+  /* 单次模式：直接跑一遍，逻辑更直白，便于外部 cron 使用 */
+  if (WATCH_ONCE) {
+    let groups;
+    try {
+      groups = await probe();
+    } catch (e) {
+      console.error(`\n[失败] 无法读取云端：${e.message}`);
+      return 1;
+    }
+    const baseline = readBaseline(baselineFile);
+    const diff = diffGroupCount(baseline, groups);
+
+    if (diff.change === CHANGE.ERROR) {
+      console.error(`\n[数据异常] ${diff.message}`);
+      return 3;
+    }
+    if (diff.change === CHANGE.FIRST_RUN) {
+      const snap = writeBaseline(baselineFile, groups);
+      console.log(`✅ ${diff.message}`);
+      console.log(`   基线已写入：${snap.count} 组，${snap.codes[0]} ~ ${snap.codes[snap.codes.length - 1]}`);
+      return 0;
+    }
+    if (diff.change === CHANGE.UNCHANGED) {
+      console.log(`✅ ${diff.message}`);
+      return 0;
+    }
+
+    /* 有变化：完整处理（与持续模式共用同一个函数，避免两份实现漂移） */
+    logAndExplainChange(diff);
+    const snap = writeBaseline(baselineFile, groups);
+    console.log(`  基线已更新：${snap.count} 组`);
+    return 2; // 2 = 组数已变化，供调度器分支
+  }
+
+  /* 持续模式 */
+  let sawChange = false;
+
+  console.log('开始监测（Ctrl+C 退出）...\n');
+
+  await watchGroupCount({
+    probe,
+    intervalMs: WATCH_INTERVAL_MS,
+    onChange: (diff, groups) => {
+      sawChange = true;
+      logAndExplainChange(diff);
+      /* 变化已处理完，基线必须跟着走，否则下一轮会重复报同一件事 */
+      const snap = writeBaseline(baselineFile, groups);
+      console.log(`  基线已更新：${snap.count} 组`);
+    },
+    onUnchanged: (diff, groups) => {
+      /* 首次运行时把基线落盘。这是边界情况里最容易漏的一条：
+         若只靠 onChange 写基线，那么「一开始就是 30 组、之后一直没变」
+         的场景永远不会有基线，下一轮又会被判成 FIRST_RUN，反复自我初始化。 */
+      if (diff.change === CHANGE.FIRST_RUN) {
+        console.log(`[${new Date().toISOString()}] ${diff.message}`);
+        writeBaseline(baselineFile, groups);
+      } else {
+        console.log(`[${new Date().toISOString()}] ${diff.message}`);
+      }
+    },
+    onError: (e) => {
+      console.warn(`[${new Date().toISOString()}] [警告] ${e.message}`);
+    },
+    /* 持续模式由 Ctrl+C 终止，不主动退出 */
+    shouldContinue: () => true,
+  });
+
+  return sawChange ? 2 : 0;
+}
+
 /* --------------------------------- 主流程 --------------------------------- */
 
 async function main() {
+  /* 组数监测模式：完全独立，不进入任何迁移逻辑 */
+  if (WATCH_GROUPS) {
+    const code = await runGroupCountWatch();
+    return code;
+  }
+
   if (HELP) {
-    console.log('用法：node scripts/migrate_m3_seats.mjs [--dry-run | --verify-only]');
+    console.log('用法：node scripts/migrate_m3_seats.mjs [模式]');
+    console.log('');
+    console.log('迁移模式（原有功能，未改动）：');
+    console.log('  （无参数）        备份 → 迁移 → 校验');
+    console.log('  --dry-run         只打印迁移计划，不写库');
+    console.log('  --verify-only     只读校验当前云端状态');
+    console.log('');
+    console.log('组数监测模式（独立，绝不执行迁移、绝不写云端）：');
+    console.log('  --watch-groups            定期监测组数变化（默认每 5 分钟）');
+    console.log('  --watch-groups --once     只检测一次，适合外部 cron 调用');
+    console.log('  --interval=<秒>           自定义间隔（最小 30 秒）');
+    console.log('  --baseline=<路径>         自定义基线文件');
+    console.log('');
+    console.log('组数监测退出码：0=未变  2=已变化  3=数据异常  1=连接失败');
     return 0;
   }
   const cfg = readConfig();
