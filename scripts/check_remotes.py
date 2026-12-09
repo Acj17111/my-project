@@ -402,8 +402,11 @@ def main() -> int:
 
     # 未知参数直接报错。拼错的参数若被静默忽略，用户会以为检查跑过了，
     # 实际用的是默认设置 —— 比报错更危险。
+    # 只登记**真正实现了**的参数。--list / --stats / --all / --merge-check
+    # 曾在此白名单里但代码中并无实现，传入会被静默忽略 —— 与下面这段注释
+    # 自己说的原则相悖（静默忽略比报错更危险）。已移除，现会正常报未知参数。
     KNOWN = {'--config', '--only-git', '--only-config', '--timeout',
-             '--quiet', '-h', '--help', '--merge-check', '--list', '--stats', '--all'}
+             '--quiet', '-h', '--help'}
     unknown = []
     skip = False
     for a in args:

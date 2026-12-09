@@ -464,6 +464,177 @@ class TestCli(unittest.TestCase):
         finally:
             os.unlink(cfg)
 
+    # ---- P0：参数错误路径（6 项）------------------------------------------
+
+    def test_p0_01_config_missing_arg_exits_two(self):
+        """P0-01 --config 后面没跟路径 → 退出码 2 + 明确提示。
+
+        前置：无。
+        输入：["--config"]
+        预期：exit=2，输出含「--config 后需要跟路径」。
+        覆盖：main() 的 `if i + 1 >= len(args)` 分支。
+        """
+        code, out, _ = self.run_cli(["--config"])
+        self.assertEqual(code, 2, out[-300:])
+        self.assertIn("--config 后需要跟路径", out)
+
+    def test_p0_02_timeout_non_int_exits_two(self):
+        """P0-02 --timeout 给非整数 → 退出码 2。
+
+        前置：配置文件可加载（用示例配置回退）。
+        输入：["--timeout", "abc"]
+        预期：exit=2，输出含「--timeout 后需要跟整数秒」。
+        覆盖：`except (IndexError, ValueError)` 中的 ValueError 分支。
+        """
+        code, out, _ = self.run_cli(["--timeout", "abc"])
+        self.assertEqual(code, 2, out[-300:])
+        self.assertIn("--timeout 后需要跟整数秒", out)
+
+    def test_p0_03_timeout_missing_arg_exits_two(self):
+        """P0-03 --timeout 后面没跟值 → 退出码 2。
+
+        前置：无。
+        输入：["--timeout"]
+        预期：exit=2，输出含「--timeout 后需要跟整数秒」。
+        覆盖：`except (IndexError, ValueError)` 中的 IndexError 分支。
+        """
+        code, out, _ = self.run_cli(["--timeout"])
+        self.assertEqual(code, 2, out[-300:])
+        self.assertIn("--timeout 后需要跟整数秒", out)
+
+    def test_p0_04_unimplemented_args_rejected(self):
+        """P0-04 未实现的参数必须报未知，不得静默忽略。
+
+        背景：--list / --stats / --all / --merge-check 曾登记在 KNOWN
+        白名单里但代码无实现，传入退出码 0、行为与不传完全一样。
+        这与同文件注释「静默忽略比报错更危险」相悖，已从 KNOWN 移除。
+
+        前置：无。
+        输入：四个参数分别单独传入。
+        预期：每个 exit=2，输出含「未知参数」。
+        """
+        for arg in ("--list", "--stats", "--all", "--merge-check"):
+            with self.subTest(arg=arg):
+                code, out, _ = self.run_cli([arg])
+                self.assertEqual(code, 2,
+                                 "%s 应报错，实得 exit=%d" % (arg, code))
+                self.assertIn("未知参数", out)
+
+    def test_p0_05_no_git_installed_exits_two(self):
+        """P0-05 环境里没有 git 命令 → 退出码 2 + 明确提示。
+
+        前置：把 PATH 置空，使 shutil.which('git') 返回 None。
+        输入：[]（默认参数）
+        预期：exit=2，输出含「未找到 git 命令」。
+        覆盖：main() 的 `if not shutil.which('git')` 分支。
+        """
+        env = dict(os.environ)
+        env["PATH"] = ""                 # 让 which 找不到 git
+        p = subprocess.run([sys.executable, SCRIPT],
+                           capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", env=env)
+        self.assertEqual(p.returncode, 2, p.stdout[-300:])
+        self.assertIn("未找到 git 命令", p.stdout)
+
+    def test_p0_06_bad_json_via_cli_exits_two(self):
+        """P0-06 配置文件是坏 JSON → 退出码 2，不能崩溃。
+
+        前置：写一个内容为「{not json」的临时配置文件。
+        输入：["--config", <坏文件>]
+        预期：exit=2，输出含「[FAIL]」。
+        覆盖：main() 里 `except ValueError` 捕获 load_config 抛出的异常。
+        """
+        cfg = self._write_cfg("{not json")
+        try:
+            code, out, _ = self.run_cli(["--config", cfg])
+            self.assertEqual(code, 2, out[-300:])
+            self.assertIn("[FAIL]", out)
+        finally:
+            os.unlink(cfg)
+
+    # ---- P1：配置内容边界（4 项）------------------------------------------
+
+    def test_p1_07_config_skips_non_dict_items(self):
+        """P1-07 remotes 数组含非 dict 项 → 跳过，不崩溃。
+
+        前置：配置里 remotes = [123, "str", null, {正常项}]。
+        输入：--config 该文件
+        预期：只有正常项被检查（汇总显示「共 1 个」），exit=0。
+        覆盖：`if not isinstance(item, dict): continue` 分支。
+        """
+        cfg = self._write_cfg(
+            '{"useGitRemotes": false, "remotes": ['
+            '123, "str", null, '
+            '{"name": "ok", "url": "file:///D:/no_such_p1_07.git", '
+            '"required": false}]}')
+        try:
+            code, out, _ = self.run_cli(["--config", cfg])
+            self.assertEqual(code, 0, out[-300:])
+            self.assertIn("共 1 个", out,
+                          "非 dict 项应被跳过，只留 1 个目标")
+        finally:
+            os.unlink(cfg)
+
+    def test_p1_08_config_skips_empty_url(self):
+        """P1-08 remotes 项的 url 为空字符串 → 跳过；全空则 exit=3。
+
+        前置：配置里 remotes = [{name, url: ""}]。
+        输入：--config 该文件
+        预期：exit=3，输出含「没有可检查的远端」。
+        覆盖：`if not url: continue` 分支。
+        """
+        cfg = self._write_cfg(
+            '{"useGitRemotes": false, "remotes": ['
+            '{"name": "x", "url": ""}]}')
+        try:
+            code, out, _ = self.run_cli(["--config", cfg])
+            self.assertEqual(code, 3, out[-300:])
+            self.assertIn("没有可检查的远端", out)
+        finally:
+            os.unlink(cfg)
+
+    def test_p1_09_config_name_falls_back_to_url(self):
+        """P1-09 remotes 项缺 name → 用 url 作为显示名。
+
+        前置：配置项只有 url，没有 name。
+        输入：--config 该文件
+        预期：输出里该目标的 name 就是 url 本身。
+        覆盖：`item.get('name') or url` 的回退逻辑。
+        """
+        url = "file:///D:/no_such_p1_09.git"
+        cfg = self._write_cfg(
+            '{"useGitRemotes": false, "remotes": ['
+            '{"url": "%s", "required": false}]}' % url)
+        try:
+            code, out, _ = self.run_cli(["--config", cfg])
+            self.assertEqual(code, 0, out[-300:])
+            # 异常行会打印 [异常] <name> <url>，name 应等于 url
+            self.assertIn("[异常] %s %s" % (url, url), out,
+                          "缺 name 时应回退用 url")
+        finally:
+            os.unlink(cfg)
+
+    def test_p1_10_config_required_defaults_true(self):
+        """P1-10 remotes 项不写 required → 默认为必达（True）。
+
+        前置：配置项只有 name 与 url，没有 required 字段，且 url 不可达。
+        输入：--config 该文件
+        预期：exit=1（因为是必达项失败），汇总显示「必须 1 / 可选 0」。
+        覆盖：`bool(item.get('required', True))` 的默认值。
+        """
+        cfg = self._write_cfg(
+            '{"useGitRemotes": false, "remotes": ['
+            '{"name": "must", "url": '
+            '"file:///D:/no_such_p1_10.git"}]}')
+        try:
+            code, out, _ = self.run_cli(["--config", cfg])
+            self.assertEqual(code, 1,
+                             "required 缺省应为 True，实得 exit=%d\n%s"
+                             % (code, out[-300:]))
+            self.assertIn("必须 1", out)
+        finally:
+            os.unlink(cfg)
+
 
 
     # ---- P3：超时内部配合（a081b0b 的回归测试）----
