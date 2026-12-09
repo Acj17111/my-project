@@ -256,9 +256,7 @@ const TIMEOUT = resolveTimeout();
  * 输出层
  * ======================================================================== */
 
-const LINES = [];
 function say(line = '') {
-  LINES.push(line);
   if (!FLAG.json && !FLAG.quiet) console.log(line);
 }
 
@@ -414,14 +412,6 @@ async function health(port, timeoutMs = 2000) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function tailLines(file, n = 15) {
-  try {
-    const raw = fs.readFileSync(file, 'utf-8');
-    return raw.split('\n').filter(Boolean).slice(-n);
-  } catch {
-    return [];
-  }
-}
 
 /** 取文件从 offset 之后新增的内容（用于只看本次启动的日志）。 */
 function readFromOffset(file, offset) {

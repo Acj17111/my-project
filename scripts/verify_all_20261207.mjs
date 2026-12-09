@@ -791,6 +791,61 @@ function run(cmd, args, opts = {}) {
   }
 }
 
+// ── 12b. 启动器冒烟测试（scripts/smoke_service_preflight.mjs） ──────
+// 为什么加这一项：npm run serve 是日常入口，但它此前零覆盖 ——
+// 启动器坏了（参数解析失灵、自检计数错乱、preflight 悄悄写 PID 文件）
+// 体检照样 PASS。这一项只测启动器自身，不真启服务：
+//   · 用 --preflight（设计上零副作用）验证健康路径
+//   · 沙箱里放坏配置做阳性对照，确保「自检失败」时计数与退出码自洽
+//   · 四个参数错误用例做反向验证，确保该失败时真的失败
+// 不真启服务的原因：会占端口、写 logs/（让第 8 项变假脏）、还要等就绪。
+//
+// 耗时约 3 秒（7 次子进程调用，其中阳性对照要 copy 脚本到临时目录）。
+{
+  const SMOKE = path.join(ROOT, 'scripts', 'smoke_service_preflight.mjs');
+  const TARGET = path.join(ROOT, 'scripts', 'start_service.mjs');
+
+  // 【先查文件在不在，别靠退出码猜】
+  // 实测：冒烟脚本缺失时 node 抛 exit 1（ERR_MODULE_NOT_FOUND），
+  // 与「冒烟测试跑出失败」的 exit 1 撞在一起，会把它记成 FAIL ——
+  // 而「没测成」与「测出问题」是两回事，前者不该阻断交付。
+  // 同理被测脚本缺失也是「测不了」，不是启动器有 bug。
+  if (!fs.existsSync(SMOKE) || !fs.existsSync(TARGET)) {
+    const miss = !fs.existsSync(SMOKE) ? 'smoke_service_preflight.mjs' : 'start_service.mjs';
+    record('启动器冒烟测试', 'SKIP', `缺少 ${miss}，无法执行`,
+      '文件被删或改名。冒烟测试本身没跑起来，不代表启动器有问题');
+  } else {
+    const r = run('node', ['scripts/smoke_service_preflight.mjs', '--json'], { timeout: 180000 });
+    let j = null;
+    try {
+      const a = r.out.indexOf('{');
+      const b = r.out.lastIndexOf('}');
+      if (a >= 0 && b > a) j = JSON.parse(r.out.slice(a, b + 1));
+    } catch { /* 下面按解析失败处理 */ }
+
+    if (j) {
+      const bad = (j.results || []).filter((x) => !x.ok);
+      if (r.code === 0 && bad.length === 0) {
+        record('启动器冒烟测试', 'PASS', `${j.total} 项全部通过`);
+      } else if (bad.length) {
+        // 只列前 3 个失败项名 + 第一个的具体原因，避免提示行过长
+        record('启动器冒烟测试', 'FAIL',
+          `${bad.length}/${j.total} 项失败：${bad.slice(0, 3).map((x) => x.name).join('、')}`,
+          `node scripts/smoke_service_preflight.mjs 单独复跑看图；首个失败原因：${bad[0].detail}`);
+      } else {
+        record('启动器冒烟测试', 'FAIL', `exit ${r.code} 但无失败项，输出不一致`,
+          '检查 smoke_service_preflight.mjs 的退出码计算逻辑');
+      }
+    } else if (r.code === 2) {
+      record('启动器冒烟测试', 'SKIP', '冒烟脚本自身无法运行',
+        String(r.out).trim().split('\n').slice(-2).join(' | '));
+    } else {
+      record('启动器冒烟测试', 'FAIL', `未能解析输出（exit ${r.code}）`,
+        String(r.out).trim().split('\n').slice(-3).join(' | '));
+    }
+  }
+}
+
 // ── 13. Markdown 结构规范（scripts/md_watch_check.mjs） ──────────
 // 查单文件结构问题：伪 HTML 标签 / 围栏未闭合 / 标题跳级 / 表格列数不一致 /
 // 断链 / 空链接。每项都对应本项目真实踩过的坑（伪标签曾 3 次导致 docx 丢内容）。

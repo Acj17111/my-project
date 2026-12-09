@@ -13,6 +13,8 @@
     "serve": "node scripts/start_service.mjs",
     "serve:status": "node scripts/service_status.mjs",
     "serve:stop": "node scripts/stop_service.mjs",
+    "serve:check": "node scripts/start_service.mjs --preflight",
+    "smoke:serve": "node scripts/smoke_service_preflight.mjs",
     "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\" \"tests/test_*.mjs\"",
     "reset:demo": "node scripts/reset-demo.js",
     "verify": "node scripts/verify_all_20261207.mjs",
