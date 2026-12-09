@@ -76,9 +76,53 @@ import subprocess
 import sys
 import time
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_CFG = os.path.join(ROOT, 'config', 'remotes.json')
-FALLBACK_CFG = os.path.join(ROOT, 'config', 'remotes.example.json')
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _find_repo_root(start):
+    """
+    从 start 向上找含 .git 的目录；找不到就返回 start 的上级（兼容旧行为）。
+    为什么要自动探测：本脚本可被拷到任意位置单独运行，
+    此时「脚本上级目录」未必是 git 仓库根，硬编码会指错地方。
+    """
+    cur = start
+    for _ in range(8):
+        if os.path.isdir(os.path.join(cur, '.git')):
+            return cur
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            break
+        cur = parent
+    return os.path.dirname(start)
+
+
+ROOT = _find_repo_root(SCRIPT_DIR)
+
+
+def _cfg_candidates():
+    """
+    配置文件查找顺序（先找到先用）：
+      1 显式 --config
+      2 脚本同级目录下的 remotes.json      ← 单文件部署时放这里
+      3 当前工作目录下的 remotes.json      ← 在任意目录调用时放这里
+      4 仓库 config/remotes.json           ← 常规仓库布局
+    这样脚本拷到哪都能找到自己的配置，不必依赖仓库结构。
+    """
+    return [
+        os.path.join(SCRIPT_DIR, 'remotes.json'),
+        os.path.join(os.getcwd(), 'remotes.json'),
+        os.path.join(ROOT, 'config', 'remotes.json'),
+    ]
+
+
+def _fallback_candidates():
+    return [
+        os.path.join(SCRIPT_DIR, 'remotes.example.json'),
+        os.path.join(ROOT, 'config', 'remotes.example.json'),
+    ]
+
+
+DEFAULT_CFG = _cfg_candidates()[0]
 
 # 保留用户环境的代理配置 —— 这一点与仓库其他脚本**有意相反**。
 #
@@ -93,16 +137,56 @@ FALLBACK_CFG = os.path.join(ROOT, 'config', 'remotes.example.json')
 CLEAN_ENV = dict(os.environ)
 
 
-def load_config(path, use_fallback=True):
-    """返回 (cfg, note)。失败抛 ValueError。"""
+# 内嵌的最小默认配置：仅在「没有任何外部配置文件」时使用。
+# 目的是让单文件版拷到任意机器上也能启动、并给出明确指引，
+# 而不是一句「配置文件不存在」就退出。
+EMBEDDED_CFG = {
+    'timeoutSeconds': 15,
+    'useGitRemotes': True,
+    'excludeGitRemotes': [],
+    'remotes': [],
+}
+
+
+def _rel(p):
+    try:
+        r = os.path.relpath(p)
+        return r if not r.startswith('..') else p
+    except Exception:
+        return p
+
+
+def load_config(path, use_fallback=True, explicit=False):
+    """
+    返回 (cfg, note)。失败抛 ValueError。
+
+    explicit=True 表示用户用 --config 明确指定，此时**不做任何回退**：
+      既不在多个候选位置间查找，也不回退到示例配置。
+      原因：指定了路径却悄悄用别的文件，会让人误以为自己的配置没问题。实测踩过。
+    """
     target = path
     note = ''
-    if not os.path.exists(target):
-        if use_fallback and os.path.exists(FALLBACK_CFG):
-            target = FALLBACK_CFG
-            note = '未找到 %s，回退到示例配置' % os.path.basename(path)
+
+    if not explicit:
+        # 未显式指定：按候选顺序找第一个存在的
+        found = next((c for c in _cfg_candidates() if os.path.exists(c)), None)
+        if found:
+            target = found
+            if found != path:
+                note = '使用配置文件：%s' % _rel(found)
+        elif use_fallback:
+            fb = next((c for c in _fallback_candidates() if os.path.exists(c)), None)
+            if fb:
+                target = fb
+                note = '未找到 remotes.json，回退到示例配置（%s）' % _rel(fb)
+            else:
+                # 没有任何外部配置 —— 用内嵌配置（remotes 为空 + useGitRemotes=true），
+                # 脚本仍会去读 git remote，并在空时给出明确指引。
+                return dict(EMBEDDED_CFG), '未找到配置文件，使用内嵌默认配置（仅检查 git remote）'
         else:
             return None, '配置文件不存在：%s' % path
+    elif not os.path.exists(target):
+        return None, '配置文件不存在：%s' % path
     try:
         with open(target, encoding='utf-8') as f:
             cfg = json.load(f)
@@ -123,7 +207,7 @@ def git_remotes():
     """读本仓库 git remote -v，返回 [(name, url)]，去重。"""
     r = subprocess.run(
         ['git', '-c', 'core.quotepath=false', 'remote', '-v'],
-        cwd=ROOT, capture_output=True, text=True,
+        cwd=ROOT if os.path.isdir(ROOT) else None, capture_output=True, text=True,
         encoding='utf-8', errors='replace', env=CLEAN_ENV)
     if r.returncode != 0:
         return []
@@ -227,12 +311,23 @@ def main():
 
     # 解析参数
     cfg_path = DEFAULT_CFG
+    explicit_cfg = False
     if '--config' in args:
+        explicit_cfg = True
         i = args.index('--config')
         if i + 1 >= len(args):
             print('[FAIL] --config 后需要跟路径')
             return 2
-        cfg_path = args[i + 1] if os.path.isabs(args[i + 1]) else os.path.join(ROOT, args[i + 1])
+        raw = args[i + 1]
+        if os.path.isabs(raw):
+            cfg_path = raw
+        else:
+            # 相对路径的基准：先按**当前工作目录**解析（符合用户直觉），
+            # 不存在再退回脚本所属仓库根。
+            # 曾直接 join(ROOT)，在非仓库场景（单文件部署）会指到别的目录，
+            # 报「配置文件不存在」——而文件明明就在当前目录。实测踩过。
+            cand = os.path.join(os.getcwd(), raw)
+            cfg_path = cand if os.path.exists(cand) else os.path.join(ROOT, raw)
 
     only_git = '--only-git' in args
     only_cfg = '--only-config' in args
@@ -248,7 +343,8 @@ def main():
             # --only-config 表示「只查配置文件」，此时不该悄悄回退到示例配置
             # （曾踩过：指定一个不存在的配置，脚本回退到 example 并报 PASS，
             #  让人误以为自己的配置没问题）
-            cfg, note = load_config(cfg_path, use_fallback=not only_cfg)
+            cfg, note = load_config(cfg_path, use_fallback=not only_cfg,
+                                   explicit=bool(explicit_cfg))
         except ValueError as e:
             print('[FAIL] %s' % e)
             return 2
@@ -292,9 +388,6 @@ def main():
                 continue
             targets.append({'name': name, 'url': url,
                             'required': True, 'source': 'git'})
-
-    if note and not quiet:
-        print('[提示] %s' % note)
 
     if not targets:
         print('')
