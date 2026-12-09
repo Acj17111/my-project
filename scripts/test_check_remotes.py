@@ -701,5 +701,75 @@ class TestCli(unittest.TestCase):
                          "timeout=7 时应传 7+5=12，实得 %r"
                          % captured.get("timeout"))
 
+
+    # ---- P2：结果聚合与输出（3 项）----
+
+    def test_p2_11_multiple_targets_all_counted(self):
+        """P2-11 多远端串行：3 个目标都要计入汇总，不丢不重。
+
+        前置：配置 3 个都不可达的远端（required 均为 false）。
+        输入：--config 该文件
+        预期：汇总显示「共 3 个 · 正常 0 · 异常 3（必须 0 / 可选 3）」，
+              exit=0（全可选，不影响判定）。
+        覆盖：results 列表的累积、ok_n / bad_opt 的统计。
+        """
+        cfg = self._write_cfg(
+            '{"useGitRemotes": false, "remotes": ['
+            '{"name": "a", "url": "file:///D:/no_p2_11a.git", "required": false},'
+            '{"name": "b", "url": "file:///D:/no_p2_11b.git", "required": false},'
+            '{"name": "c", "url": "file:///D:/no_p2_11c.git", "required": false}]}')
+        try:
+            code, out, _ = self.run_cli(["--config", cfg])
+            self.assertEqual(code, 0, out[-300:])
+            self.assertIn("共 3 个", out, "3 个目标都应被统计")
+            self.assertIn("异常 3", out)
+            self.assertIn("可选 3", out)
+        finally:
+            os.unlink(cfg)
+
+    def test_p2_12_mixed_required_and_optional_exits_one(self):
+        """P2-12 必达失败 + 可选失败 → 退出码 1（必达优先，不被可选掩盖）。
+
+        前置：1 个 required=true 不可达 + 1 个 required=false 不可达。
+        输入：--config 该文件
+        预期：exit=1；汇总含「必须 1」「可选 1」；
+              输出含「有 1 个必须可达的远端检查失败」。
+        覆盖：bad_req 判定与 return 1 的短路（早于 bad_opt 的提示）。
+        """
+        cfg = self._write_cfg(
+            '{"useGitRemotes": false, "remotes": ['
+            '{"name": "req", "url": "file:///D:/no_p2_12r.git", "required": true},'
+            '{"name": "opt", "url": "file:///D:/no_p2_12o.git", "required": false}]}')
+        try:
+            code, out, _ = self.run_cli(["--config", cfg])
+            self.assertEqual(code, 1, out[-300:])
+            self.assertIn("必须 1", out)
+            self.assertIn("可选 1", out)
+            self.assertIn("有 1 个必须可达的远端检查失败", out)
+        finally:
+            os.unlink(cfg)
+
+    def test_p2_13_all_ok_prints_success(self):
+        """P2-13 全部正常 → exit=0 且打印成功提示。
+
+        前置：1 个可达的必达远端（用本仓库自身）。
+        输入：--config 该文件
+        预期：exit=0；汇总含「正常 1」「异常 0」；
+              输出含「全部必须可达的远端均正常」。
+        覆盖：ok_n > 0 的成功分支（与「没有可连通的远端」分支互斥）。
+        """
+        cfg = self._write_cfg(
+            '{"useGitRemotes": false, "remotes": ['
+            '{"name": "self", "url": "file:///%s", "required": true}]}'
+            % ROOT.replace("\\", "/"))
+        try:
+            code, out, _ = self.run_cli(["--config", cfg])
+            self.assertEqual(code, 0, out[-300:])
+            self.assertIn("正常 1", out)
+            self.assertIn("异常 0", out)
+            self.assertIn("全部必须可达的远端均正常", out)
+        finally:
+            os.unlink(cfg)
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
