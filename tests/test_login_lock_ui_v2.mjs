@@ -194,7 +194,9 @@ test('组3-1 catch 分支对 ACCOUNT_LOCKED 走专用文案', () => {
   // 而是对锁定走 lockMsg()。否则本改动的意义（动态分钟数）不成立。
   assert.match(APP_JS, /if\s*\(\s*e\.errCode\s*===\s*['"]ACCOUNT_LOCKED['"]\s*\)/,
     'catch 中应有 ACCOUNT_LOCKED 的专门分支');
-  assert.match(APP_JS, /toast\(\s*lockMsg\(/, '应为 toast(lockMsg(...)) 形式');
+  // 本轮改动：提示前缀加了锁图标、并传 warn 级（见组4-6）。
+  // 这里只断言「仍走 lockMsg()」，不锁死前缀形式，避免两处断言互相牵制。
+  assert.match(APP_JS, /toast\([^;]*lockMsg\(/, '应通过 toast 调用 lockMsg()');
 });
 
 test('组3-2 api() 会把 remainSeconds 挂到 error 上', () => {
@@ -208,4 +210,112 @@ test('组3-3 两处提示使用同一个变量名 remainSeconds', () => {
   const hits = APP_JS.match(/remainSeconds/g) || [];
   assert.ok(hits.length >= 3,
     `app.js 中 remainSeconds 应出现 ≥3 次（透传、赋值、形参），实得 ${hits.length}`);
+});
+
+/* ==========================================================================
+ * 组 4 · 四项收尾：审计文案 / 423 视觉 / 解锁按钮
+ * ======================================================================== */
+
+test('组4-1 审计文案不再出现「全部 N 条」这种歧义措辞', () => {
+  // 目的：原「全部 1 条」可能被读成「总共只有 1 条值得看」，
+  // 改为「共 N 条」，明确表达总数。
+  assert.equal(/全部\s*'\s*\+\s*auditTotal/.test(APP_JS), false,
+    '不应再拼接「全部 N 条」');
+  assert.match(APP_JS, /'共 ' \+ auditTotal \+ ' 条'/, '应使用「共 N 条」');
+});
+
+test('组4-2 截断时补「显示最近 M 条」，未截断时不啰嗦', () => {
+  // 目的：管理员需要一眼看出「有更多但没全显示」。
+  assert.match(APP_JS, /auditShown < auditTotal/, '应有截断判定');
+  assert.match(APP_JS, /显示最近 ' \+ auditShown \+ ' 条/, '应拼接可见范围');
+});
+
+test('组4-3 KPI 与快捷入口使用不同文案变量', () => {
+  // 目的：KPI 卡片空间小，只报总量；快捷入口可容长句。
+  // 两处若共用一句，要么漏总量、要么卡片被挤。
+  assert.match(APP_JS, /auditCountText/, '应存在 auditCountText');
+  assert.match(APP_JS, /auditScopeText/, '应存在 auditScopeText');
+  assert.notEqual(APP_JS.match(/s: auditCountText/), null, 'KPI 应用 auditCountText');
+  assert.notEqual(APP_JS.match(/\$\{auditScopeText\}/), null, '快捷入口应用 auditScopeText');
+});
+
+test('组4-4 toast 支持可选第三参 level，且 warn 优先于 err', () => {
+  assert.match(APP_JS, /function toast\(msg, isErr, level\)/, 'toast 应有第三参');
+  // warn 判定必须在 err 之前，否则同时成立时会落到红色
+  const m = APP_JS.match(/const cls = 'toast-item' \+ \(([^;]+)\);/);
+  assert.ok(m, '应能定位 class 计算逻辑');
+  const expr = m[1];
+  assert.ok(expr.indexOf('warn') < expr.indexOf('err'),
+    `warn 判定应早于 err，实得表达式：${expr.slice(0, 80)}`);
+});
+
+test('组4-5 CSS 定义了 .toast-item.warn（琥珀色）', () => {
+  const css = fs.readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.toast-item\.warn\s*\{[^}]*var\(--warn\)/, '应有 warn 样式且用 --warn 变量');
+});
+
+test('组4-6 锁定提示走 warn 级且带锁图标', () => {
+  // 目的：423 语义是「等待」不是「失败」，用红色会让用户反复重试。
+  assert.match(APP_JS, /toast\('🔒 ' \+ lockMsg\([^)]*\), true, 'warn'\)/,
+    '锁定提示应为 toast(\'🔒 \' + lockMsg(...), true, \'warn\')');
+});
+
+test('组4-7 解锁按钮存在，且不依赖前端拿到的锁定状态', () => {
+  // 目的：publicUser 已剥离锁定字段（防泄露）。若为显示按钮而放开，
+  // 等于把安全修正退回去。故按钮常显，由后端 wasLocked 如实告知。
+  assert.match(APP_JS, /data-action="unlock"/, '应有解锁按钮');
+  assert.match(APP_JS, /action === 'unlock'/, '应有 unlock 点击处理');
+  assert.match(APP_JS, /\/api\/admin\/unlock/, '应调用解锁端点');
+});
+
+test('组4-8 解锁处理会区分「真解锁」与「本来没锁」', () => {
+  assert.match(APP_JS, /d\.wasLocked \?/, '应根据 wasLocked 给出不同提示');
+});
+
+test('组4-9 解锁按钮不出现于 ADMIN 行', () => {
+  // 目的：内置管理员不可停用/解锁（后端 ADMIN_IMMUTABLE），前端不该给入口。
+  const m = APP_JS.match(/\$\{x\.role !== 'ADMIN' \? `<button class="btn sm ghost" data-action="unlock"/);
+  assert.ok(m, '解锁按钮应受 role !== ADMIN 守卫');
+});
+
+
+/* ==========================================================================
+ * 组 5 · 端到端：解锁按钮真的能解锁被锁账号
+ * ======================================================================== */
+
+test('组5-1 锁定后调用解锁端点，账号可立即登录', async () => {
+  const victim = 'own013';
+  for (let i = 1; i <= 5; i += 1) {
+    await sandbox.fetch(base + '/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: victim, password: 'WRONG' }),
+    });
+  }
+  // 确认已锁
+  let caught;
+  try { await OPS.api('POST', '/api/auth/login', { username: victim, password: 'Demo@12345' }); }
+  catch (e) { caught = e; }
+  assert.equal(caught && caught.errCode, 'ACCOUNT_LOCKED', '前置：应已锁定');
+
+  // 管理员解锁
+  const adminTok = await sandbox.fetch(base + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: 'Admin@12345' }),
+  }).then((r) => r.json()).then((j) => j.data.token);
+
+  const res = await sandbox.fetch(base + '/api/admin/unlock', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminTok },
+    body: JSON.stringify({ username: victim }),
+  });
+  const body = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(body));
+  assert.equal(body.data.wasLocked, true, '应报告解锁前处于锁定状态');
+
+  // 解锁后可登录
+  const ok = await sandbox.fetch(base + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: victim, password: 'Demo@12345' }),
+  });
+  assert.equal(ok.status, 200, '解锁后应能立即登录');
 });

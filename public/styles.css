@@ -151,6 +151,9 @@ td .ops { display: flex; gap: 6px; flex-wrap: wrap; }
 #toast { position: fixed; right: 20px; bottom: 20px; z-index: 90; display: grid; gap: 8px; }
 .toast-item { background: var(--blue-700); color: #fff; padding: 10px 16px; border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; max-width: 340px; }
 .toast-item.err { background: var(--danger); }
+/* warn：等待 / 注意类提示（如账号锁定）。用琥珀而非红 —— 红色暗示「失败」，
+   会让用户反复重试，但锁定期间重试无效，反而加重挫败感。 */
+.toast-item.warn { background: var(--warn); }
 @media (max-width: 860px) {
   .sidebar { width: 168px; flex-basis: 168px; }
   .auth-wrap { grid-template-columns: 1fr; }

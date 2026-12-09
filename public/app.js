@@ -231,13 +231,26 @@
   }
 
   // toast：能力守卫 + 空值防御（vm 沙箱 createElement 返回的是精简 mock）
-  function toast(msg, isErr) {
+  /**
+   * 轻提示。
+   *
+   * @param {string} msg   文案（textContent 赋值，不走 innerHTML —— 防 XSS）
+   * @param {boolean} isErr 是否错误样式
+   * @param {'warn'} [level] 可选语义级别。目前只定义 'warn'：
+   *   用于「等待 / 注意」这类非失败状态（如账号已锁定），
+   *   与 isErr 的红色「失败」区分开 —— 用户看到红色会反复重试，
+   *   但锁定期间重试多少次都没用，红色反而误导。
+   *   不传时行为与改动前完全一致（123 个既有调用点均不传）。
+   */
+  function toast(msg, isErr, level) {
     try {
       if (typeof document === 'undefined') return;
       const box = document.getElementById('toast');
       if (!box) return;
       const el = document.createElement('div');
-      try { el.className = 'toast-item' + (isErr ? ' err' : ''); } catch (_) { /* ignore */ }
+      // warn 优先于 err：两者同时成立时按「等待」呈现
+      const cls = 'toast-item' + (level === 'warn' ? ' warn' : (isErr ? ' err' : ''));
+      try { el.className = cls; } catch (_) { /* ignore */ }
       try { el.textContent = String(msg); } catch (_) { /* ignore */ }
       if (typeof box.appendChild === 'function') box.appendChild(el);
       if (typeof setTimeout !== 'undefined') {
@@ -563,14 +576,25 @@
   async function adminHtml() {
     const [u, a] = await Promise.all([api('GET', '/api/admin/users'), api('GET', '/api/admin/audit')]);
     const users = u.items || [];
-    // 审计实际返回条数（单次上限 500，后端常量 AUDIT_PAGE_MAX）。
-    // 【为何用实际条数而不是写死 500】若总记录不足 500，写「最近 500 条」
-    // 会让管理员以为还有更多；若上限将来调整，写死也会立刻过时。
+    // 审计条数（单次上限 500，后端常量 AUDIT_PAGE_MAX）。
+    //
+    // 【为何用实际条数而不是写死 500】若总记录不足上限，写「最近 500 条」
+    // 会让管理员以为还有更多；上限将来调整时写死也会立刻过时。
+    //
+    // 【两处文案为何分开】
+    //   KPI 卡片空间小 → 只报总量（auditCountText）
+    //   快捷入口可容长句 → 报总量 + 可见范围（auditScopeText）
+    // 原先两处共用一句，要么漏总量、要么卡片被挤。
+    //
+    // 【措辞取舍】原「全部 N 条」有歧义 —— 可能被读成「总共只有 N 条值得看」。
+    // 改为「共 N 条」明确是总数；截断时补「显示最近 M 条」，
+    // 让管理员一眼看出「有更多但没全显示」。
     const auditShown = (a.items || []).length;
     const auditTotal = Number(a.total) || 0;
-    const auditText = auditShown >= auditTotal
-      ? '全部 ' + auditTotal + ' 条'
-      : '最近 ' + auditShown + ' 条';
+    const auditCountText = '共 ' + auditTotal + ' 条';
+    const auditScopeText = auditShown < auditTotal
+      ? auditCountText + ' · 显示最近 ' + auditShown + ' 条'
+      : auditCountText;
     const statusBadge = (s) => `<span class="badge ${s === 'APPROVED' ? 'ok' : s === 'PENDING' ? 'warn' : 'gray'}">${esc(s)}</span>`;
     return `<div class="notice warn">后台功能仅管理员可用。数据维护中的「重置演示数据」会<b>清空全部业务数据</b>，请先导出快照备份。</div>
       <div class="card"><div class="card-head"><h3>运营快捷入口</h3><span class="hint">日常六件事集中在此，避免在侧栏里逐个找</span></div>
@@ -580,13 +604,13 @@
           <a class="v2-quick" href="#/app/groups"><b>③ 项目组与状态推进</b><span>EP-86 组状态；推进到 COMPLETED 起算封存</span></a>
           <a class="v2-quick" href="#/app/archive"><b>④ 归档与封存作业</b><span>干跑预览 → SEAL 二次确认（不可撤销）</span></a>
           <a class="v2-quick" href="#/app/shares"><b>⑤ 只读分享链接</b><span>生成 / 复制 / 吊销，敏感字段不下发</span></a>
-          <button class="v2-quick" data-action="v2-scroll" data-target="admin-audit"><b>⑥ 审计留痕</b><span>${auditText}写入记录</span></button>
+          <button class="v2-quick" data-action="v2-scroll" data-target="admin-audit"><b>⑥ 审计留痕</b><span>写入记录 ${auditScopeText}</span></button>
         </div></div>
       ${kpiHtml([
         { l: '注册用户', v: users.length, s: '含演示账号' },
         { l: '待审核', v: users.filter((x) => x.status === 'PENDING').length, s: '需处理' },
         { l: '已通过', v: users.filter((x) => x.status === 'APPROVED').length, s: '可登录' },
-        { l: '审计记录', v: auditTotal, s: auditText + '展示' },
+        { l: '审计记录', v: auditTotal, s: auditCountText },
       ])}
       <div class="card" id="admin-review"><div class="card-head"><h3>认证审核与账号管理</h3><span class="hint">审核时可分配可见项目</span></div>
         <p class="muted">「通过」会先弹出项目指派清单（默认勾选当前全部项目）；如只想开放部分项目，请取消勾选后再确认。已通过账号可随时用「指派项目」调整范围。</p>
@@ -596,6 +620,7 @@
           <td><div class="ops">
             ${x.role !== 'ADMIN' ? `<button class="btn sm soft" data-action="v2-review-open" data-id="${esc(x.id)}" data-name="${esc(x.username)}" data-projects="${esc((x.projectIds || []).join(','))}">通过</button>` : '<span class="muted">内置</span>'}
             <button class="btn sm ghost" data-action="review" data-id="${esc(x.id)}" data-status="REJECTED">驳回</button>
+            ${x.role !== 'ADMIN' ? `<button class="btn sm ghost" data-action="unlock" data-name="${esc(x.username)}">解锁</button>` : ''}
             ${x.role !== 'ADMIN' ? `<button class="btn sm ghost" data-action="v2-review-open" data-mode="assign" data-id="${esc(x.id)}" data-name="${esc(x.username)}" data-projects="${esc((x.projectIds || []).join(','))}">指派项目</button>` : ''}
             ${x.role !== 'ADMIN' ? `<button class="btn sm danger" data-action="suspend" data-id="${esc(x.id)}" data-suspended="${x.status === 'SUSPENDED' ? 'false' : 'true'}">${x.status === 'SUSPENDED' ? '恢复' : '停用'}</button>` : ''}
           </div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">暂无注册账号</td></tr>'}</tbody></table></div></div>
@@ -776,6 +801,21 @@
       } catch (e) { toast(e.message, true); }
       return;
     }
+    if (action === 'unlock') {
+      // 【为什么按钮常显、不按锁定状态隐藏】
+      // publicUser() 刻意剥离了 loginLockedUntil / loginFailCount（防信息泄露），
+      // 前端拿不到锁定状态。为显示/隐藏按钮而放开这两个字段，
+      // 等于把安全修正退回去 —— 不值当。
+      // 故按钮常显，由后端返回 wasLocked 如实告知「本来就没锁」。
+      const name = el.getAttribute('data-name');
+      if (!confirm('解除「' + name + '」的登录锁定？\n\n解锁后该账号可立即重新登录。')) return;
+      try {
+        const d = await api('POST', '/api/admin/unlock', { username: name });
+        toast(d.wasLocked ? '已解锁：' + name : name + ' 当前未被锁定');
+        render();
+      } catch (e) { toast(e.message, true); }
+      return;
+    }
     if (action === 'suspend') {
       const id = el.getAttribute('data-id');
       const suspended = el.getAttribute('data-suspended') === 'true';
@@ -909,7 +949,11 @@
       // 后端 message 已含「请 15 分钟后再试」，但与前缀「因连续登录失败」捆在一起，
       // 且分钟数按整分取整。前端用 remainSeconds 重算，能做到「剩余不足 1 分钟」也说得准。
       if (e.errCode === 'ACCOUNT_LOCKED') {
-        toast(lockMsg(e.remainSeconds), true);
+        // 用 warn 级（琥珀）而非 err 级（红）：423 的语义是「账号被保护性冻结，
+        // 请等待」，不是「你这次操作失败了」。红色会让用户以为重试有用。
+        // 「🔒」用文本前缀而非 SVG 图标 —— toast 走 textContent，
+        // 改成 innerHTML 才能插图标，那会重新引入 XSS 面。
+        toast('🔒 ' + lockMsg(e.remainSeconds), true, 'warn');
         return;
       }
       toast(e.message || '操作失败', true);
