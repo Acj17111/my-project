@@ -9,8 +9,10 @@
  *
  * 设计取舍：
  *   · **只读**。不写云端、不改代码、不启服务常驻，可随时跑、可挂 CI。
- *   · **分等级**。某些项「有差异」是已知待办（如屏 46 的 3 格），
- *     不该让整体判断为失败，因此用 PASS / WARN / FAIL 三级而非二值。
+ *   · **二值判定**。只有 PASS / FAIL 两级，不设「提醒但通过」的中间态。
+ *     2026-12-09 起取消 WARN：原三级体系下提醒不影响退出码，实际被执行时
+ *     普遍被忽略（文档三件套连 41 份从未被检查都一直是 PASS，即提醒被无视）。
+ *     现在任何偏差都算失败，退出码随之为 1。
  *   · **耗时长的项单列**（全量测试），可 --skip-tests 跳过做快速体检。
  *
  * 运行：
@@ -18,7 +20,7 @@
  *   node scripts/verify_all_20261207.mjs --skip-tests   # 快速体检（约 3 秒）
  *   node scripts/verify_all_20261207.mjs --json         # 机器可读
  *
- * 退出码：有 FAIL 则为 1，仅 WARN 为 0。
+ * 退出码：0 = 全部 PASS；1 = 存在任一 FAIL。无 WARN 中间态。
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -82,7 +84,7 @@ function run(cmd, args, opts = {}) {
     record('同名定义一致性', 'FAIL', `${m[4]} 组内容分叉`,
       '主源与兜底不同步，见 docs/对照表_flow与auth同名定义_20261207_v1.md');
   } else if (r.code === 2 && m) {
-    record('同名定义一致性', 'WARN', `${m[3]} 组走了兜底`,
+    record('同名定义一致性', 'FAIL', `${m[3]} 组走了兜底`,
       'auth.js 中对应主源为空/null，已回退到兜底常量；确认是否为预期');
   } else if (r.code === 2) {
     record('同名定义一致性', 'FAIL', '脚本执行异常（退出码 2）',
@@ -98,14 +100,14 @@ function run(cmd, args, opts = {}) {
   const m = r.out.match(/共 (\d+) 格不一致/);
   if (m) {
     const n = Number(m[1]);
-    // 3 格以内且非负 → 属已知待对方修订，记为 WARN 而非 FAIL
+    // 3 格以内 → 仍在容忍范围，标注为已知待修订，但按 FAIL 计（二值判定）
     if (n === 0) record('屏 46 偏差', 'PASS', '0 格不一致');
-    else if (n <= 3) record('屏 46 偏差', 'WARN', `${n} 格不一致（待设计稿侧修订）`,
+    else if (n <= 3) record('屏 46 偏差', 'FAIL', `${n} 格不一致（待设计稿侧修订）`,
       'node scripts/diff_screen46_20261207.mjs 查看明细；见 docs/屏46权限矩阵修订建议_20261207_v1.md');
     else record('屏 46 偏差', 'FAIL', `${n} 格不一致（超出已知 3 格）`,
       '新增偏差需立即排查，可能是误改 WINDOW_MATRIX');
   } else {
-    record('屏 46 偏差', 'WARN', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
+    record('屏 46 偏差', 'FAIL', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
   }
 }
 
@@ -148,7 +150,7 @@ function run(cmd, args, opts = {}) {
       record('菜单准入表', 'PASS', '48 屏全覆盖');
     }
   } catch (e) {
-    record('菜单准入表', 'WARN', '无法读取 SCREEN_ACL', e.message);
+    record('菜单准入表', 'FAIL', '无法读取 SCREEN_ACL', e.message);
   }
 }
 
@@ -159,11 +161,11 @@ function run(cmd, args, opts = {}) {
     if (ARCHIVE_TRASH_RETENTION_DAYS === 90) {
       record('回收站保留期', 'PASS', '90 天');
     } else {
-      record('回收站保留期', 'WARN', `${ARCHIVE_TRASH_RETENTION_DAYS} 天（非 90）`,
+      record('回收站保留期', 'FAIL', `${ARCHIVE_TRASH_RETENTION_DAYS} 天（非 90）`,
         '若非测试环境，检查 ARCHIVE_TRASH_RETENTION_DAYS 环境变量是否被覆盖');
     }
   } catch (e) {
-    record('回收站保留期', 'WARN', '无法读取常量', e.message);
+    record('回收站保留期', 'FAIL', '无法读取常量', e.message);
   }
 }
 
@@ -183,7 +185,7 @@ function run(cmd, args, opts = {}) {
   const all = fs.readdirSync(docsDir);
   const picked = DocPattern.pickLatest(all, '.md', DOC_PATTERN);
   if (picked.warning) {
-    record('文档三件套', 'WARN', '模式配置有误，已回退默认', picked.warning);
+    record('文档三件套', 'FAIL', '模式配置有误，已回退默认', picked.warning);
   }
   const docs = picked.items
     .map((x) => x.base)
@@ -198,7 +200,7 @@ function run(cmd, args, opts = {}) {
   if (missing.length === 0) {
     record('文档三件套', 'PASS', `${docs.length} 份 × 3 格式齐全`);
   } else {
-    record('文档三件套', 'WARN', `缺 ${missing.length} 个文件`,
+    record('文档三件套', 'FAIL', `缺 ${missing.length} 个文件`,
       missing.slice(0, 5).join('、') + '；用 md2docx_batch.py / md2pdf.py 补齐');
   }
 }
@@ -295,7 +297,7 @@ function run(cmd, args, opts = {}) {
     if (orphan.length) {
       msgs.push(`多余 ${orphan.length} 份：` + orphan.slice(0, 3).join('、'));
     }
-    record('盖章版完整性', 'WARN', msgs.join('；'),
+    record('盖章版完整性', 'FAIL', msgs.join('；'),
       '盖章版用 md2pdf.py 生成后改名加「_盖章版」；缺件时补生成，多余时确认是否清理');
   }
 }
@@ -309,8 +311,8 @@ function run(cmd, args, opts = {}) {
 // 检查对象：pickLatest 选中的每份 md，及其同名 .docx / .pdf
 // 判定标准：docx / pdf 的 mtime 必须 >= md 的 mtime（留 2 秒容差，
 //           避免同一批生成时文件系统时间戳精度导致的假阳性）
-// 过期处理：WARN，不阻断。附重建命令，人工确认是「忘了重生成」还是
-//           「改 md 但内容未影响交付物」（后者可 accept）
+// 过期处理：计为 FAIL，退出码 1。附重建命令。
+//           若确认改动不影响交付物，需重建以清除该失败，不接受带病通过。
 {
   const docsDir = path.join(ROOT, 'docs');
   const all = fs.readdirSync(docsDir);
@@ -349,7 +351,7 @@ function run(cmd, args, opts = {}) {
     // 按滞后时间倒序，最旧的排前面
     stale.sort((a, b) => b.lagSec - a.lagSec);
     const names = stale.slice(0, 3).map((x) => `${x.file}（早 ${x.lagText}）`);
-    record('三件套时效性', 'WARN',
+    record('三件套时效性', 'FAIL',
       `${stale.length} 个交付件早于源 md：${names.join('、')}`,
       'md 改过但 docx/pdf 未重生成。补齐：'
       + 'python3 scripts/md2docx_batch.py <md> && '
@@ -388,7 +390,7 @@ function run(cmd, args, opts = {}) {
   if (lines.length === 0) {
     record('版本库干净度', 'PASS', '工作区干净');
   } else {
-    record('版本库干净度', 'WARN', `${lines.length} 个未提交改动`,
+    record('版本库干净度', 'FAIL', `${lines.length} 个未提交改动`,
       lines.slice(0, 3).map((x) => x.trim()).join(' | '));
   }
 }
@@ -464,10 +466,10 @@ function run(cmd, args, opts = {}) {
   } else if (r.code === 1) {
     // 提取每个需要处理的项，便于直接定位
     const items = [...r.out.matchAll(/·\s+(\S+):\s*(\S+)/g)].map((x) => `${x[1]}（${x[2]}）`);
-    record('依赖版本', 'WARN', items.length ? items.join(' | ') : '存在偏差',
+    record('依赖版本', 'FAIL', items.length ? items.join(' | ') : '存在偏差',
       'node scripts/check_deps_version.mjs 查看明细；升级前务必先比对代码差异');
   } else {
-    record('依赖版本', 'WARN', '检查未跑起来（非依赖问题）',
+    record('依赖版本', 'FAIL', '检查未跑起来（非依赖问题）',
       '可能无网络；可先 node scripts/check_deps_version.mjs --offline 核对本地三处一致性');
   }
 }
@@ -486,10 +488,10 @@ function run(cmd, args, opts = {}) {
   } else if (r.code === 1) {
     // 提取每条不匹配的路径
     const bad = [...r.out.matchAll(/✗ (\S+)/g)].map((x) => x[1]);
-    record('v2 接口存在性', 'WARN', `${bad.length} 条声明找不到后端路由：${bad.slice(0, 3).join('、')}`,
+    record('v2 接口存在性', 'FAIL', `${bad.length} 条声明找不到后端路由：${bad.slice(0, 3).join('、')}`,
       'node scripts/check_v2_api_20261207.mjs 看明细；前端写错就改 data-api，后端用了第四种写法就更新脚本');
   } else {
-    record('v2 接口存在性', 'WARN', '检查未跑起来（非接口问题）',
+    record('v2 接口存在性', 'FAIL', '检查未跑起来（非接口问题）',
       'node scripts/check_v2_api_20261207.mjs 单独运行看报错');
   }
 }
@@ -505,7 +507,7 @@ function run(cmd, args, opts = {}) {
   if (r.code === 0 && summary) {
     const [, pass, , warn] = summary;
     if (Number(warn) > 0) {
-      record('规则抽查', 'WARN', `${pass} 项通过，${warn} 项告警`);
+      record('规则抽查', 'FAIL', `${pass} 项通过，${warn} 项告警`);
     } else {
       record('规则抽查', 'PASS', `${pass} 项规则全部通过`);
     }
@@ -515,7 +517,7 @@ function run(cmd, args, opts = {}) {
       `失败 ${fail} / 缺失 ${missing} / 异常 ${errors}`,
       'python3 scripts/check_rules.py --rules scripts/rules/html_a11y.json 看明细');
   } else {
-    record('规则抽查', 'WARN', `检查未跑起来（退出码 ${r.code}）`,
+    record('规则抽查', 'FAIL', `检查未跑起来（退出码 ${r.code}）`,
       String(r.out).trim().split('\n').slice(-2).join(' | '));
   }
 }
@@ -533,7 +535,7 @@ function run(cmd, args, opts = {}) {
     record('脚本 key 规范', 'FAIL', `${hits} 处非 ASCII dict key`,
       'python3 scripts/lint_no_cjk_keys.py 看位置；确属符号表的加 # lint: allow-nonascii-keys');
   } else {
-    record('脚本 key 规范', 'WARN', '检查未跑起来',
+    record('脚本 key 规范', 'FAIL', '检查未跑起来',
       String(r.out).trim().split('\n').slice(-2).join(' | '));
   }
 }
@@ -563,10 +565,13 @@ if (SKIP_TESTS) {
 }
 
 // ── 输出 ────────────────────────────────────────────────
-const ICON = { PASS: '✓', WARN: '!', FAIL: '✗', SKIP: '-', INFO: 'i' };
+// 2026-12-09：取消中间态，改为二值 PASS / FAIL。
+// 原因：原三级体系下，任何提醒都不影响退出码，实际执行时容易被忽略
+// （第 6 项文档三件套连 41 份从未被检查都一直是 PASS，就是提醒被无视的结果）。
+// 现在所有提醒一律按失败处理，退出码随之为 1。
+const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', INFO: 'i' };
 const fails = results.filter((x) => x.level === 'FAIL');
-const warns = results.filter((x) => x.level === 'WARN');
-const level = fails.length ? 'FAIL' : (warns.length ? 'WARN' : 'PASS');
+const level = fails.length ? 'FAIL' : 'PASS';
 
 // ── 结果留档 ────────────────────────────────────────────
 // 为什么存文件：体检结论需要能被事后抽查 —— 「上次是什么时候跑的、当时什么状态」。
@@ -586,7 +591,7 @@ if (!NO_SAVE) {
       level,
       total: results.length,
       failCount: fails.length,
-      warnCount: warns.length,
+      warnCount: 0,          // 兼容字段，恒为 0（无提醒级别）
       skippedTests: SKIP_TESTS,
       node: process.version,
       platform: process.platform,
@@ -600,7 +605,7 @@ if (!NO_SAVE) {
     // 人读版：只列非 PASS 项，一屏能看完
     const lines = [
       `体检结果留档  ${payload.generatedAtLocal}`,
-      `结论：${level}　${results.length} 项　失败 ${fails.length}　提醒 ${warns.length}`,
+      `结论：${level}　${results.length} 项　失败 ${fails.length}`,
       `环境：node ${process.version} / ${process.platform}${SKIP_TESTS ? ' / 已跳过全量测试' : ''}`,
       '',
     ];
@@ -631,7 +636,7 @@ if (!NO_SAVE) {
 }
 
 if (AS_JSON) {
-  console.log(JSON.stringify({ results, fails: fails.length, warns: warns.length }, null, 2));
+  console.log(JSON.stringify({ results, fails: fails.length }, null, 2));
 } else {
   console.log('');
   console.log('权限体系统一体检');
@@ -643,10 +648,7 @@ if (AS_JSON) {
     }
   }
   console.log('─'.repeat(64));
-  console.log(` 结论：${level}　${results.length} 项检查　失败 ${fails.length}　提醒 ${warns.length}`);
-  if (warns.length && !fails.length) {
-    console.log(' 提醒项属已知待办（如屏 46 待设计稿修订），不阻塞交付。');
-  }
+  console.log(` 结论：${level}　${results.length} 项检查　失败 ${fails.length}`);
   console.log('');
 }
 

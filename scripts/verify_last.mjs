@@ -13,7 +13,7 @@
  *
  * 退出码：
  *   0  上次结论为 PASS
- *   1  上次结论为 WARN 或 FAIL
+ *   1  上次结论为 FAIL
  *   2  没有留档（还没跑过体检）
  */
 
@@ -28,7 +28,7 @@ const argv = process.argv.slice(2);
 const SHOW_ALL = argv.includes('--all');
 const SHOW_HISTORY = argv.includes('--history');
 
-const ICON = { PASS: '✓', WARN: '!', FAIL: '✗', SKIP: '-', INFO: 'i' };
+const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', INFO: 'i' };
 
 function main() {
   if (SHOW_HISTORY) {
@@ -53,9 +53,9 @@ function main() {
         console.log(`  ${f}  （文件损坏，跳过）`);
         continue;
       }
-      const mark = d.level === 'PASS' ? '✓' : (d.level === 'FAIL' ? '✗' : '!');
+      const mark = d.level === 'PASS' ? '✓' : '✗';
       console.log(`  ${mark} ${d.generatedAtLocal}  ${String(d.level).padEnd(4)}  `
-        + `${d.total} 项  失败 ${d.failCount}  提醒 ${d.warnCount}`
+        + `${d.total} 项  失败 ${d.failCount}`
         + (d.skippedTests ? '  （跳过测试）' : ''));
     }
     console.log(`\n明细文件：${DIR}`);
@@ -77,7 +77,7 @@ function main() {
 
   console.log('─'.repeat(64));
   console.log(`上次体检  ${d.generatedAtLocal}`);
-  console.log(`结论：${d.level}　${d.total} 项　失败 ${d.failCount}　提醒 ${d.warnCount}`
+  console.log(`结论：${d.level}　${d.total} 项　失败 ${d.failCount}`
     + (d.skippedTests ? '　（已跳过全量测试）' : ''));
   console.log(`环境：node ${d.node} / ${d.platform}`);
   console.log('─'.repeat(64));
