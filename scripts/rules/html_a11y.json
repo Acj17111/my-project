@@ -1,0 +1,153 @@
+{
+  "_comment": "Accessibility contract for the mobile-scroll table page. Every rule here corresponds to a defect that was actually observed and fixed; keeping them as data means the check survives refactors and can be reviewed like code.",
+  "target": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+  "rules": [
+    {
+      "name": "scroll_container_count",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "<div class=\"tbl-wrap\"",
+      "expect": { "count": 5 },
+      "severity": "error"
+    },
+    {
+      "name": "all_containers_focusable",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "<div class=\"tbl-wrap\"[^>]*tabindex=\"0\"",
+      "expect": { "count": 5 },
+      "severity": "error"
+    },
+    {
+      "name": "no_negative_tabindex",
+      "op": "absent",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "tabindex=\"-[0-9]+\"",
+      "severity": "error"
+    },
+    {
+      "name": "all_containers_have_role_region",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "<div class=\"tbl-wrap\"[^>]*role=\"region\"",
+      "expect": { "count": 5 },
+      "severity": "error"
+    },
+    {
+      "name": "all_containers_have_aria_label",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "<div class=\"tbl-wrap\"[^>]*aria-label=\"[^\"]+\"",
+      "expect": { "count": 5 },
+      "severity": "error"
+    },
+    {
+      "name": "focus_visible_rule_present",
+      "op": "present",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "\\.tbl-wrap:focus-visible",
+      "severity": "error"
+    },
+    {
+      "name": "focus_outline_declared",
+      "op": "present",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "outline:\\s*2px\\s+solid",
+      "severity": "error"
+    },
+    {
+      "name": "optional_outline_not_stripped",
+      "op": "absent",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "\\.tbl-wrap[^{]*\\{[^}]*outline:\\s*none",
+      "flags": ["S"],
+      "severity": "error"
+    },
+    {
+      "name": "standard_user_select_none",
+      "op": "present",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "(?<![-a-z])user-select:\\s*none",
+      "severity": "error"
+    },
+    {
+      "name": "webkit_prefix_present",
+      "op": "present",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "-webkit-user-select:\\s*none",
+      "severity": "warn"
+    },
+    {
+      "name": "code_restores_selectable_text",
+      "op": "present",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "(?<![-a-z])user-select:\\s*text",
+      "severity": "error"
+    },
+    {
+      "name": "identifier_nowrap",
+      "op": "present",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "white-space:\\s*nowrap",
+      "severity": "error"
+    },
+    {
+      "name": "identifier_keep_all",
+      "op": "present",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "word-break:\\s*keep-all",
+      "severity": "error"
+    },
+    {
+      "name": "page_stays_script_free",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "<script\\b",
+      "flags": ["I"],
+      "expect": { "count": 0 },
+      "severity": "error"
+    },
+    {
+      "name": "no_inline_onclick",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "\\bonclick\\s*=",
+      "flags": ["I"],
+      "expect": { "count": 0 },
+      "severity": "error"
+    },
+    {
+      "name": "no_external_stylesheet",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "<link[^>]+rel=\"stylesheet\"",
+      "flags": ["I"],
+      "expect": { "count": 0 },
+      "severity": "error"
+    },
+    {
+      "name": "no_cdn_import",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "@import",
+      "flags": ["I"],
+      "expect": { "count": 0 },
+      "severity": "error"
+    },
+    {
+      "name": "html_tags_balanced",
+      "op": "balanced_tags",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "expect": { "tags": ["html", "head", "body", "style", "section", "table", "div"] },
+      "severity": "error"
+    },
+    {
+      "name": "single_h1_heading",
+      "op": "count",
+      "file": "docs/工作汇总_护栏体系与偏差告警_20261208.html",
+      "pattern": "<h1[ >]",
+      "expect": { "count": 1 },
+      "severity": "warn"
+    }
+  ]
+}
