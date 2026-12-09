@@ -55,6 +55,12 @@ export const TIMESTAMP_SOURCES = {
     'reg.codeExpiresAt', // 验证码过期时间，生成时 toISOString()
     'this.now()',        // 引擎时钟，toISOString()
     'nowIso',            // 调用方传入的时间戳
+    // 登录锁定的到期时刻：registerLoginFailure() 里由
+    // new Date(Date.now() + N*60*1000).toISOString() 产出，自带 Z
+    'loginLockedUntil',
+    // anchorIsoUtc() 的返回值：该函数**只做一件事**就是补 Z / 保留已有偏移，
+    // 见 engine.js 内该函数的注释。是「显式锚定」的集中实现点。
+    'anchorIsoUtc(',
   ],
   'shared/flow.js': [
     'iso',          // monthsAfter 入参：completedAt / eligibleAt，均为 toISOString()

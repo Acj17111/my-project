@@ -81,6 +81,70 @@ export const ARCHIVE_TRASH_RETENTION_DAYS = (() => {
   return Number.isFinite(n) && n > 0 ? n : 90;
 })();
 
+/**
+ * 登录失败保护参数。
+ *
+ * 【为何阈值是 5】常规做法。太小（如 3）会让手误的正常用户被锁；
+ * 太大（如 800）形同虚设 —— 实测 800 次全为 401、账号从未锁定，
+ * 等于对密码爆破零防护。
+ *
+ * 【为何 15 分钟】够长到让暴力尝试失去经济性（约每小时 4 次机会），
+ * 又够短到用户忘记密码时不至于长时间自锁。
+ *
+ * 可用环境变量覆盖（便于测试，避免测试等 15 分钟）。
+ */
+export const LOGIN_MAX_FAILS = (() => {
+  const n = Number(process.env.LOGIN_MAX_FAILS);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 5;
+})();
+
+export const LOGIN_LOCK_MINUTES = (() => {
+  const n = Number(process.env.LOGIN_LOCK_MINUTES);
+  return Number.isFinite(n) && n > 0 ? n : 15;
+})();
+
+/**
+ * 审计日志保留天数。
+ *
+ * 【为何改成按时间保留】原先用「最多 500 条」的硬上限（超出删最早）。
+ * 问题：攻击者只要制造足够多的无关审计事件，就能把攻击痕迹挤出窗口 ——
+ * 800 次登录失败会把 500 条上限直接刷满，最早的失败记录全部丢失。
+ * 改为按时间保留后，日志量随使用时长增长，但与「事件条数」脱钩，
+ * 不能靠刷事件把旧记录挤掉。
+ *
+ * 可用环境变量覆盖。
+ */
+export const AUDIT_RETENTION_DAYS = (() => {
+  const n = Number(process.env.AUDIT_RETENTION_DAYS);
+  return Number.isFinite(n) && n > 0 ? n : 30;
+})();
+
+/** 审计查询单次最多返回条数（用户要求：单次上限 500） */
+export const AUDIT_PAGE_MAX = 500;
+
+/**
+ * 把外部传入的时间串锚定成**显式带时区**的 ISO 串。
+ *
+ * 【为什么必须做】`Date.parse('2026-12-09 08:00')` 不带后缀时，
+ * 按 ECMAScript 规范会被当成**容器本地时区**解析 —— 同一份数据在不同
+ * 时区的机器上会差出整数小时，本项目曾因此让用户可见时间整体漂移。
+ *
+ * 处理分三种：
+ *   ① 已带 Z 或 ±HH:MM  → 原样返回
+ *   ② 纯日期 YYYY-MM-DD → 补 T00:00:00.000Z
+ *   ③ 日期 + 时刻       → 空格换 T，补 Z
+ * 其余无法识别的原样返回，由 Date.parse 返回 NaN，调用方判空跳过。
+ */
+export function anchorIsoUtc(raw) {
+  const t = String(raw == null ? '' : raw).trim();
+  if (/Z$|[+-]\d{2}:\d{2}$/.test(t)) return t;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t + 'T00:00:00.000Z';
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(t)) {
+    return t.replace(' ', 'T') + 'Z';
+  }
+  return t;
+}
+
 /** 激活码有效期：24 小时（屏 02 第一步） */
 const ACTIVATION_TTL_MS = 24 * 3600 * 1000;
 
@@ -1437,12 +1501,120 @@ export class OpsEngine {  /**
 
   audit(action, p, target, detail) {
     if (this.d.auditAvailable === false) throw Object.assign(new Error('AUDIT_WRITE_FAILED'), { code: 'AUDIT_WRITE_FAILED' });
+    const nowIso = this.now();
     this.d.audit.push({
       id: newId('aud', this.d.counters), action,
       principalId: p ? p.userId : 'anonymous', role: p ? p.role : 'PUBLIC',
-      target: String(target), detail: maskSensitive(String(detail)), createdAt: this.now(),
+      target: String(target), detail: maskSensitive(String(detail)), createdAt: nowIso,
     });
-    if (this.d.audit.length > 500) this.d.audit = this.d.audit.slice(-500);
+    // 保留规则：按时间窗口（默认 30 天），不按条数。
+    // 原先的 `slice(-500)` 会因大量无关事件把早期记录挤掉，
+    // 攻击痕迹可被稀释 —— 改为时间窗口后，条数不再决定谁被删。
+    this.pruneAudit(nowIso);
+  }
+
+  /**
+   * 按保留天数清理过期审计记录。返回被清理条数。
+   * 每次 audit() 调用时顺带执行（成本 O(n)，n 为当前条数）；
+   * 也可由管理员手动触发重建。
+   */
+  pruneAudit(nowIso) {
+    const list = this.d.audit;
+    if (!Array.isArray(list) || list.length === 0) return 0;
+    const cutoff = Date.parse(nowIso || this.now()) - AUDIT_RETENTION_DAYS * 86400 * 1000;
+    if (!Number.isFinite(cutoff)) return 0;
+    const before = list.length;
+    // 原位过滤，保持 this.d.audit 引用不变（flush 依赖同一引用）
+    const kept = list.filter((x) => {
+      const t = Date.parse(x.createdAt);
+      // 时间无法解析的记录保留（宁可多留，不可误删）
+      return !Number.isFinite(t) || t >= cutoff;
+    });
+    if (kept.length !== before) {
+      this.d.audit.length = 0;
+      this.d.audit.push(...kept);
+    }
+    return before - kept.length;
+  }
+
+  /**
+   * 返回账号当前的锁定状态。
+   *
+   * 锁定是「惰性判定 + 惰性解除」：不在后台跑定时器，
+   * 每次登录时比较 lockedUntil 与当前时间。
+   * 理由：定时器在 serverless / 多实例下不可靠，且徒增复杂度。
+   *
+   * @returns {{locked: boolean, until: string|null, remainSeconds: number}}
+   */
+  loginLockState(u) {
+    if (!u || !u.loginLockedUntil) return { locked: false, until: null, remainSeconds: 0 };
+    const untilMs = Date.parse(u.loginLockedUntil);
+    if (!Number.isFinite(untilMs)) return { locked: false, until: null, remainSeconds: 0 };
+    const remain = untilMs - Date.now();
+    if (remain <= 0) return { locked: false, until: null, remainSeconds: 0, expired: true };
+    return { locked: true, until: u.loginLockedUntil, remainSeconds: Math.ceil(remain / 1000) };
+  }
+
+  /**
+   * 记录一次登录失败，必要时触发锁定。
+   *
+   * 【并发计数为什么不丢】
+   * Node 单线程执行 JS，本方法从读计数到写计数之间没有 await，
+   * 因此同一进程内的并发请求是串行进入的，不存在读-改-写交错。
+   * 跨进程（多实例）场景下仍可能丢计数 —— 本项目单实例部署，已知边界。
+   *
+   * 【锁定期间再失败不重置倒计时】
+   * 若重置，攻击者持续尝试即可无限延长他人账号的锁定（拒绝服务）。
+   * 故 lockedUntil 一旦设定，在到期前不再被改写。
+   *
+   * @returns {{locked: boolean, until: string|null, count: number, justLocked: boolean}}
+   */
+  registerLoginFailure(u, username) {
+    if (!u) {
+      // 用户名不存在：无从计数，仅留审计（防枚举：不区分「用户不存在」与「密码错」）
+      return { locked: false, until: null, count: 0, justLocked: false };
+    }
+    const state = this.loginLockState(u);
+    if (state.locked) {
+      // 已在锁定中：不重置倒计时，不动计数
+      return { locked: true, until: state.until, count: Number(u.loginFailCount) || 0, justLocked: false };
+    }
+
+    // 若上次锁定已过期，先清零计数（新的失败周期）
+    if (state.expired) {
+      u.loginFailCount = 0;
+      u.loginLockedUntil = null;
+      u.loginLockedAt = null;
+    }
+
+    u.loginFailCount = (Number(u.loginFailCount) || 0) + 1;
+    const count = u.loginFailCount;
+
+    if (count >= LOGIN_MAX_FAILS) {
+      const until = new Date(Date.now() + LOGIN_LOCK_MINUTES * 60 * 1000).toISOString();
+      u.loginLockedUntil = until;
+      u.loginLockedAt = this.now();
+      u.loginFailCount = 0; // 计数归零：解锁后重新累计，避免「解锁即再锁」
+      this.audit('LOGIN_LOCKED', null, u.id,
+        `连续失败 ${count} 次达阈值 ${LOGIN_MAX_FAILS}，锁定至 ${until}（${LOGIN_LOCK_MINUTES} 分钟）`);
+      return { locked: true, until, count, justLocked: true };
+    }
+
+    this.audit('LOGIN_FAILED', null, username,
+      `用户名或密码错误（连续第 ${count}/${LOGIN_MAX_FAILS} 次）`);
+    return { locked: false, until: null, count, justLocked: false };
+  }
+
+  /**
+   * 登录成功后清零失败计数与锁定状态。
+   */
+  clearLoginFailures(u) {
+    if (!u) return;
+    if (u.loginFailCount || u.loginLockedUntil || u.loginLockedAt) {
+      u.loginFailCount = 0;
+      u.loginLockedUntil = null;
+      u.loginLockedAt = null;
+    }
   }
 
   principal(ctx) {
@@ -4371,9 +4543,26 @@ export class OpsEngine {  /**
         u = this.d.groupAccounts.find((x) => x.username === username);
         isPool = !!u;
       }
-      if (!u || !verifyPassword(String(body.password || ''), u.passwordSalt, u.passwordHash)) {
-        this.audit('LOGIN_FAILED', null, username, '用户名或密码错误');
+      // 【锁定校验放在密码校验之前】
+      // 若放在之后，攻击者仍能从响应差异（401 秒回 vs 423 带锁定信息）
+      // 推断「密码是否正确」，锁定形同虚设。
+      // 代价：锁定期间输入正确密码也一律 423 —— 接受，这符合锁定的本意。
+      const lockState = this.loginLockState(u);
+      if (lockState.locked) {
+        this.audit('LOGIN_BLOCKED_LOCKED', null, username,
+          `账号锁定中，剩余 ${lockState.remainSeconds} 秒（至 ${lockState.until}）`);
         this.flush();
+        return ctx.fail(423, 'ACCOUNT_LOCKED',
+          `账号因连续登录失败已锁定，请 ${Math.ceil(lockState.remainSeconds / 60)} 分钟后再试，或联系管理员解锁`);
+      }
+
+      if (!u || !verifyPassword(String(body.password || ''), u.passwordSalt, u.passwordHash)) {
+        const r = this.registerLoginFailure(u, username);
+        this.flush();
+        if (r.locked) {
+          return ctx.fail(423, 'ACCOUNT_LOCKED',
+            `账号因连续登录失败已锁定，请 ${LOGIN_LOCK_MINUTES} 分钟后再试，或联系管理员解锁`);
+        }
         return ctx.fail(401, 'INVALID_CREDENTIALS', '用户名或密码错误');
       }
       if (u.status === 'PENDING') return ctx.fail(403, 'CERTIFICATION_REQUIRED', '账号待管理员审核，暂不能进入平台');
@@ -4385,6 +4574,8 @@ export class OpsEngine {  /**
         this.flush();
         return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能登录，请联系项目管理员');
       }
+      // 登录成功：清空失败计数与锁定状态（新的失败周期从 0 开始）
+      this.clearLoginFailures(u);
       const token = newToken();
       const expiresAt = new Date(Date.now() + 12 * 3600 * 1000).toISOString();
       this.d.sessions[token] = { userId: u.id, createdAt: this.now(), expiresAt, ...(isPool ? { accountSource: 'pool' } : {}) };
@@ -5901,7 +6092,50 @@ export class OpsEngine {  /**
       this.flush();
       return ctx.ok({ user: publicUser(u), source: isPool ? 'pool' : 'users' });
     }
-    if (p === '/api/admin/audit' && method === 'GET') return ctx.ok({ items: this.d.audit.slice(-100).reverse(), total: this.d.audit.length });
+    if (p === '/api/admin/audit' && method === 'GET') {
+      // 查询参数：limit（默认 500，上限 AUDIT_PAGE_MAX=500）、action、since
+      // 说明：原先固定 slice(-100)，且数据侧只有 500 条总量上限 ——
+      // 两者叠加导致「最多只能看到 100 条，且总量 500 就会被挤掉」。
+      // 现数据侧改为按时间保留，查询侧放开到单次 500 条。
+      const q = ctx.query || {};
+      let limit = Number(q.limit);
+      if (!Number.isFinite(limit) || limit <= 0) limit = AUDIT_PAGE_MAX;
+      limit = Math.min(Math.floor(limit), AUDIT_PAGE_MAX);
+      let rows = this.d.audit.slice();
+      if (q.action) rows = rows.filter((x) => x.action === String(q.action));
+      if (q.since) {
+        // q.since 来自外部查询串，时区必须显式锚定（见 anchorIsoUtc 的注释）。
+        const sinceMs = Date.parse(anchorIsoUtc(q.since));
+        if (Number.isFinite(sinceMs)) rows = rows.filter((x) => Date.parse(x.createdAt) >= sinceMs);
+      }
+      const matched = rows.length;
+      const items = rows.slice(-limit).reverse();
+      return ctx.ok({ items, total: this.d.audit.length, matched, limit });
+    }
+    if (p === '/api/admin/audit/prune' && method === 'POST') {
+      // 管理员手动清理过期审计（日常由 audit() 自动执行，这里用于运维兜底）
+      const removed = this.pruneAudit(this.now());
+      this.audit('AUDIT_PRUNE', ctx.p, 'audit', `手动清理 ${removed} 条过期记录（保留 ${AUDIT_RETENTION_DAYS} 天）`);
+      this.flush();
+      return ctx.ok({ removed, remain: this.d.audit.length, retentionDays: AUDIT_RETENTION_DAYS });
+    }
+    if (p === '/api/admin/unlock' && method === 'POST') {
+      // 管理员手动解锁：清零失败计数并解除锁定
+      const uname = String(body.username || '').trim().toLowerCase();
+      let target = this.d.users.find((x) => x.username === uname);
+      let src = 'users';
+      if (!target && Array.isArray(this.d.groupAccounts)) {
+        target = this.d.groupAccounts.find((x) => x.username === uname);
+        src = 'pool';
+      }
+      if (!target) return ctx.fail(404, 'NOT_FOUND', '用户不存在');
+      const wasLocked = !!target.loginLockedUntil;
+      this.clearLoginFailures(target);
+      this.audit('LOGIN_UNLOCKED', ctx.p, target.id,
+        `管理员手动解锁（原锁定: ${wasLocked ? target.loginLockedUntil : '无'}）`);
+      this.flush();
+      return ctx.ok({ username: uname, source: src, wasLocked, unlocked: true });
+    }
     if (p === '/api/admin/export' && method === 'GET') return ctx.ok({ snapshot: this.store.snapshot(), exportedAt: this.now() });
     if (p === '/api/admin/import' && method === 'POST') {
       const snap = body.snapshot;

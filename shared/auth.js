@@ -96,7 +96,13 @@ export function maskSensitive(text) { return maskId(maskPhone(text)); }
 
 export function publicUser(u) {
   if (!u) return null;
-  const { passwordHash, passwordSalt, ...rest } = u;
+  // 登录保护相关的内部状态不对外输出。
+  // 原先用 `...rest` 全量展开，新增 loginFailCount 后会直接暴露给前端 ——
+  // 「该账号被尝试了多少次」属于攻击者可利用的信息（判断是否已被盯上、
+  // 离锁定还差几次），必须在服务端这一层就剥掉。
+  const { passwordHash, passwordSalt,
+          loginFailCount, loginLockedUntil, loginLockedAt,
+          ...rest } = u;
   return { ...rest, phone: maskPhone(u.phone) };
 }
 
