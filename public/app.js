@@ -2665,6 +2665,8 @@
     state, esc, fmtMoney, comboChart, RES, PAGES, tableHtml, formHtml, render, api,
     // 锁定提示文案（供 QA 验证分钟取整边界）
     lockMsg,
+    // 轻提示（供截图脚本渲染 toast 类状态：账号锁定提示等）
+    toast,
     // v2 新增导出（供 QA 参数化验证能力守卫 / 页面 / 常量）
     fmtDate, fmtNum, visibleArchiveTypes, ARCHIVE_DEFS, ROLE_ENTRIES, FLOW_MAIN, FLOW_SUB, GUARD_TEXT,
     dockHtml, renderDock, detectCaps, v2Viewport, v2DoFlash, v2DoRing, v2NotifyEffects,

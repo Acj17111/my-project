@@ -97,6 +97,23 @@ const CONFIG = {
 };
 
 /** 三个指定状态 */
+/**
+ * 状态定义。每个状态可单独指定 viewport 与注入脚本。
+ *
+ *   viewport  {width,height}  覆盖全局视口（不填则用 CONFIG.viewport）
+ *   inject    字符串，页面加载后执行的 JS；用于需要「制造某个界面状态」的场景
+ *   settleMs  覆盖全局等待时间（toast 这类短命元素需要更短或更长的等待）
+ *
+ * 【为什么视口要按状态指定】窄屏（390×844）与桌面（1440×900）是
+ * 两套完全不同的布局分支（CSS 断点 600px）。若用全局视口，一次运行只能
+ * 覆盖一种宽度；按状态指定后，同一次运行可同时产出桌面与移动端截图。
+ *
+ * 【为什么需要 inject】账号锁定提示是 toast，3.2 秒后消失，
+ * 且只在「表单提交失败」的 catch 分支触发。若靠真实提交，
+ * 需要先消耗一个账号锁 15 分钟，且 toast 可能在截图前就消失。
+ * 改为直接调 OPS.toast() 渲染 —— 验证的是「样式是否按设计呈现」，
+ * 链路正确性由 tests/test_login_lock_ui_v2.mjs 的 22 项单测保证。
+ */
 const STATES = [
   {
     key: 'guest-home',
@@ -118,6 +135,39 @@ const STATES = [
     desc: '管理员登录后进入平台桌面',
     path: '/#/app/overview',
     loggedIn: true,
+  },
+
+  /* ---- 以下为本次新增 ---- */
+
+  {
+    key: 'lock-toast',
+    file: '04-lock-toast.png',
+    desc: '账号锁定提示（🔒 琥珀色 toast）',
+    path: '/#/app/overview',
+    loggedIn: true,
+    // toast 3.2 秒后自动消失，故注入后立即截图；等待时间压到最低
+    settleMs: 300,
+    inject: `(function(){
+      if (!window.__OPS__ || typeof window.__OPS__.toast !== 'function') return 'fail:no-toast';
+      window.__OPS__.toast('🔒 账号已锁定，请 15 分钟后再试', true, 'warn');
+      return 'ok';
+    })()`,
+  },
+  {
+    key: 'mobile-guest-home',
+    file: '05-mobile-guest-home.png',
+    desc: '窄屏 390×844 · 未登录首页',
+    path: '/',
+    loggedIn: false,
+    viewport: { width: 390, height: 844 },
+  },
+  {
+    key: 'mobile-logged-in',
+    file: '06-mobile-logged-in.png',
+    desc: '窄屏 390×844 · 已登录工作台（验证侧边栏隐藏 + 底部导航）',
+    path: '/#/app/overview',
+    loggedIn: true,
+    viewport: { width: 390, height: 844 },
   },
 ];
 
@@ -329,7 +379,9 @@ async function launchBrowser({ exe, userDataDir, headed }) {
     '--hide-scrollbars',
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${userDataDir}`,
-    `--window-size=${CONFIG.viewport.width},${CONFIG.viewport.height}`,
+    // 窗口尺寸取「所有状态里的最大视口」，具体每个状态再靠
+    // Emulation.setDeviceMetricsOverride 覆盖 —— 避免窄屏状态被小窗口裁切
+    `--window-size=${Math.max(...STATES.map((st) => (st.viewport || CONFIG.viewport).width))},${Math.max(...STATES.map((st) => (st.viewport || CONFIG.viewport).height))}`,
     'about:blank',
   ].filter(Boolean);
 
@@ -358,6 +410,9 @@ async function launchBrowser({ exe, userDataDir, headed }) {
 
 async function captureState({ browserPort, state, token }) {
   const t0 = Date.now();
+  // 按状态取视口与等待时间，缺省回落到全局配置
+  const vp = state.viewport || CONFIG.viewport;
+  const settle = Number.isFinite(state.settleMs) ? state.settleMs : CONFIG.settleMs;
 
   // 新建一个空白页，避免复用带脏 localStorage 的页面。
   // 【只用 PUT】这是 CDP 的硬性要求，GET 会返回纯文本警告而非 JSON。
@@ -371,19 +426,34 @@ async function captureState({ browserPort, state, token }) {
     await ws.request('Page.enable');
     await ws.request('Runtime.enable');
     await ws.request('Emulation.setDeviceMetricsOverride', {
-      width: CONFIG.viewport.width,
-      height: CONFIG.viewport.height,
+      width: vp.width,
+      height: vp.height,
       deviceScaleFactor: 1,
-      mobile: false,
+      // 窄屏按移动端语义渲染（影响媒体查询与触控假设）
+      mobile: vp.width <= 600,
     }).catch(() => { /* 非致命 */ });
 
     const url = CONFIG.baseUrl + state.path;
 
-    // 1) 导航
-    await ws.request('Page.navigate', { url }, CONFIG.navTimeoutMs);
-    await sleep(CONFIG.settleMs);
+    // 1) 先导航到同源空白，清空 localStorage，再进目标页
+    //
+    // 【为什么必须清】localStorage 是**按源共享**的，新建标签页不会隔离。
+    // 实测踩过：lock-toast（已注入 token）之后的 mobile-guest-home 本该是
+    // 未登录态，却因 token 残留而带着登录态渲染 —— 截图看起来"成功"，
+    // 内容却是错的（底部导航本应在未登录时隐藏，却出现了）。
+    // 清空后再按 state.loggedIn 决定是否重新注入。
+    await ws.request('Page.navigate', { url: CONFIG.baseUrl + '/favicon.svg' }, CONFIG.navTimeoutMs);
+    await sleep(150);
+    await ws.request('Runtime.evaluate', {
+      expression: `(function(){ try { localStorage.clear(); sessionStorage.clear(); return 'ok'; } catch(e){ return 'fail:'+e.message; } })()`,
+      returnByValue: true,
+    });
 
-    // 2) 已登录态：注入 token 后【重新导航】，而不是 reload
+    // 2) 导航到目标页
+    await ws.request('Page.navigate', { url }, CONFIG.navTimeoutMs);
+    await sleep(settle);
+
+    // 3) 已登录态：注入 token 后【重新导航】，而不是 reload
     //
     // 【为什么不用 Page.reload】实测发现 reload 之后页面仍是访客态
     // （#app 内容 2045 字节，与未登录时完全一致，md5 都相同）。
@@ -402,10 +472,29 @@ async function captureState({ browserPort, state, token }) {
       await ws.request('Page.navigate', { url: 'about:blank' }, CONFIG.navTimeoutMs);
       await sleep(200);
       await ws.request('Page.navigate', { url }, CONFIG.navTimeoutMs);
-      await sleep(CONFIG.settleMs);
+      await sleep(settle);
     }
 
-    // 3) 校验页面至少渲染出内容（防止截到空白页却报成功）
+    // 4) 状态注入（可选）：执行该状态自定义的 JS
+    //
+    // 【为什么需要这一步】有些界面状态不是「导航到某个 URL」能达到的，
+    // 比如账号锁定提示（toast）。它只在表单提交失败时出现、3.2 秒后消失。
+    // 靠真实提交要消耗一个账号锁 15 分钟，且时序难控。
+    // 这里直接调前端暴露的 OPS.toast() 渲染，验证「样式是否按设计呈现」；
+    // 链路正确性由 tests/test_login_lock_ui_v2.mjs 的 22 项单测保证。
+    if (state.inject) {
+      const inj = await ws.request('Runtime.evaluate', {
+        expression: state.inject,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      const v = inj && inj.result && inj.result.value;
+      if (v !== 'ok') throw new Error(`状态注入失败（${state.key}）：${v}`);
+      // toast 这类元素在注入后才会出现，给它一点渲染时间
+      await sleep(Number.isFinite(state.settleMs) ? state.settleMs : 300);
+    }
+
+    // 5) 校验页面至少渲染出内容（防止截到空白页却报成功）
     const probe = await ws.request('Runtime.evaluate', {
       expression: `(function(){
         const app = document.getElementById('app');
@@ -421,7 +510,29 @@ async function captureState({ browserPort, state, token }) {
     const info = JSON.parse(probe.result.value);
     if (!info.appLen) throw new Error('页面未渲染出内容（#app 为空）');
 
-    // 4) 截图
+    // 【状态一致性断言】未登录态不允许残留 token
+    // 曾有缺陷：localStorage 跨状态共享，导致「未登录首页」实际带着前一个
+    // 状态注入的 token 渲染（底栏本应隐藏却出现）。截图看似成功、内容却是错的。
+    // 这里把它变成硬失败，而不是靠人眼发现。
+    if (state.loggedIn && !info.token) {
+      throw new Error('已登录态但页面无 token —— 注入未生效');
+    }
+    if (!state.loggedIn && info.token) {
+      throw new Error('未登录态但页面残留 token —— 状态隔离失败');
+    }
+
+    // 【状态一致性断言】未登录态不允许残留 token
+    // 曾有缺陷：localStorage 跨状态共享，导致「未登录首页」实际带着前一个
+    // 状态注入的 token 渲染（底栏本应隐藏却出现）。截图看似成功、内容却是错的。
+    // 这里把它变成硬失败，而不是靠人眼发现。
+    if (state.loggedIn && !info.token) {
+      throw new Error('已登录态但页面无 token —— 注入未生效');
+    }
+    if (!state.loggedIn && info.token) {
+      throw new Error('未登录态但页面残留 token —— 状态隔离失败');
+    }
+
+    // 6) 截图
     const shot = await ws.request('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, 30000);
     const buf = Buffer.from(shot.data, 'base64');
     if (buf.length < 5000) throw new Error(`截图过小（${buf.length} bytes），可能渲染异常`);
