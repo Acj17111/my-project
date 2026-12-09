@@ -29,22 +29,28 @@
  *
  * 默认无副作用
  * ---------------------------------------------------------------------------
- *   · 不写文件、不写数据库、不发 POST 请求
- *   · 只对 GET /api/health 与 GET /api/admin/export 发只读请求，且仅在服务
- *     恰好在线时才发起；服务不在线则该项标为「跳过」，不算失败
- *   · 全程有断言在内存里做，跑完即丢弃
+ *   · 不写文件、不写数据库、不发任何删除/导入请求
+ *   · 只发 GET /api/health、GET /api/admin/export，以及一次 POST /api/auth/login
+ *     （仅创建 session，不碰业务数据）
+ *   · 全程断言在内存里做，跑完即丢弃
+ *
+ * 第 5 步是**强制核对**，不会自动跳过
+ * ---------------------------------------------------------------------------
+ *   核对不通过即中止（退出码 1），不进入第 6 步的通过汇总。
+ *   唯一例外：显式传 --no-net 表示主动放弃连接，此时 V1 直接判失败并中止
+ *   （这是「你明确要求不联网」，不是脚本偷偷跳过）。
  *
  * 用法
  * ---------------------------------------------------------------------------
  *   node scripts/dryrun_judgement_probe_20261209.mjs
  *   node scripts/dryrun_judgement_probe_20261209.mjs --verbose   # 打印每个样本
- *   node scripts/dryrun_judgement_probe_20261209.mjs --no-net    # 完全离线
+ *   node scripts/dryrun_judgement_probe_20261209.mjs --no-net    # 离线（第5步会判失败并中止）
  *   node scripts/dryrun_judgement_probe_20261209.mjs --strict    # 跳过项也算失败
  *
  * 退出码
  * ---------------------------------------------------------------------------
- *   0  PASS       全部断言通过
- *   1  FAIL       有断言失败（定位信息会指明哪一步、哪条样本、期望与实际）
+ *   0  PASS       六步全部通过
+ *   1  FAIL/ABORT 有断言失败；第 5 步核对不通过时直接中止（含失败项与建议动作）
  *   2  ERROR      环境问题（如 Node 版本过低），不是判据问题
  *
  * ===========================================================================
@@ -54,8 +60,9 @@
  *   第 2 步  字段普查        各集合真实标记字段（教训一的证据）
  *   第 3 步  判据正例        正确数据必须命中
  *   第 4 步  判据反例        不该命中的必须不命中（教训二的主战场）
- *   第 5 步  在线快照核对    可选：与真实库比对（只读，不写）
- *   第 6 步  判定汇总        PASS / FAIL + 失败定位
+ *   第 5 步  真实快照核对    强制：V1 连通性 / V2 权威性 / V3 判据自洽 /
+ *                           V4 字面规则对照 / V5 保留侧完整性（只读，不写）
+ *   第 6 步  判定汇总        PASS / FAIL + 失败定位（第 5 步中止时不进入）
  */
 
 import fs from 'node:fs';
@@ -430,7 +437,26 @@ function step4(mod) {
  * 第 5 步 · 在线快照核对（可选，只读）
  * ======================================================================== */
 
-const BASE_URL = process.env.PROBE_BASE_URL || 'http://127.0.0.1:4174';
+/**
+ * 服务地址：--base=<url> 优先于 PROBE_BASE_URL 环境变量，最后回落到默认端口。
+ * 【曾经的缺陷】初版只在失败提示里写了 --base=... ，但从未解析该参数，
+ * 导致传了也不生效、脚本仍然连默认端口。（反向验证「服务不可达」时暴露。）
+ */
+function resolveBaseUrl() {
+  const fromArg = ARGV.find((a) => a.startsWith('--base='));
+  if (fromArg) {
+    const v = fromArg.slice('--base='.length).trim().replace(/\/+$/, '');
+    if (!/^https?:\/\//.test(v)) {
+      console.error(`参数错误：--base 需要完整 URL（含 http:// ），收到 ${fmt(v)}`);
+      process.exit(2);
+    }
+    return v;
+  }
+  const fromEnv = (process.env.PROBE_BASE_URL || '').trim().replace(/\/+$/, '');
+  return fromEnv || 'http://127.0.0.1:4174';
+}
+
+const BASE_URL = resolveBaseUrl();
 const ADMIN_USER = 'admin';
 
 /** 与清理脚本同一做法：从 shared/seed.js 取管理员口令，避免硬编码 */
@@ -442,111 +468,326 @@ function readSeedAdminPassword() {
   } catch { return null; }
 }
 
-async function step5(mod) {
-  setStep(5, '在线快照核对（可选，只读，不做任何写入）');
-
-  if (FLAG.noNet) { skip('指定了 --no-net'); return null; }
-
-  // 1) 服务在线？
-  let online = false;
-  try {
-    const r = await fetch(BASE_URL + '/api/health', { signal: AbortSignal.timeout(2000) });
-    online = r.ok;
-  } catch { online = false; }
-
-  if (!online) {
-    skip(`服务未监听 ${BASE_URL}（此项可选，不影响判据验证结论）`);
-    return null;
+/**
+ * 第 5 步：对真实快照执行核对（强制，不自动跳过）
+ *
+ * ---------------------------------------------------------------------------
+ * 核对什么（五项，缺一不可）
+ * ---------------------------------------------------------------------------
+ *   V1 连通性   GET /api/health 返回 ok:true 且 data.status==='UP'
+ *   V2 权威性   快照里 groups / groupAccounts / designatedMembers 三个集合都在，
+ *               且 users 条数与 health 返回的一致（证明拿到的是同一份数据）
+ *   V3 判据自洽 4 类判据在真实数据上的命中数，与「逐条打印再人眼可复核」的抽样一致；
+ *               且每条命中记录都必须真的具备该判据要求的字段值（逐条回验，
+ *               不是抽样——这能抓出「判据认了不该认的」）
+ *   V4 字面规则对照  统计「source 且 systemGenerated」的命中数。若适配判据 >0
+ *               而字面规则 =0，则实测复现教训一（这是**期望**的结果，记为 PASS 证据）
+ *   V5 保留侧完整性  AI 账号集合非空；人工消息 / 非 AI 档案落在判据之外且条数 >0
+ *               （=0 说明判据把人工数据也吃掉了，必须失败）
+ *
+ * ---------------------------------------------------------------------------
+ * 判定依据（每项都有明确的可计算标准）
+ * ---------------------------------------------------------------------------
+ *   V1  health.data.status 严格等于 'UP'
+ *   V2  users 数一致 + 三个集合均为数组（不是 undefined）
+ *   V3  每条命中记录逐条回验字段：命中数 === 回验通过数，且回验过程零异常
+ *   V4  只需统计并断言 total >= literalHits（适配判据不可能少于字面规则，
+ *       因为适配判据覆盖了字面条件的全部语义）
+ *   V5  保留侧条数 === 总数 - 命中数，且保留侧 > 0（除 archives 允许全为 AI 汇总）
+ *
+ * ---------------------------------------------------------------------------
+ * 不通过时怎么办（必须中止，不继续第 6 步）
+ * ---------------------------------------------------------------------------
+ *   任何一项失败 → 立即 throw HaltError（携带失败项与建议动作）
+ *   main() 捕获后直接走 finishAborted()，**不执行第 6 步的「通过」汇总**，
+ *   退出码为 1，并打印：
+ *     · 哪一项失败、期望什么、实际什么
+ *     · 建议动作（重连 / 检查口令 / 先修判据 / 用备份回滚）
+ *   绝不因为「跑完了」就给出 PASS 结论。
+ */
+class HaltError extends Error {
+  constructor(item, expected, actual, action) {
+    super(`第 5 步核对 ${item} 未通过`);
+    this.item = item;
+    this.expected = expected;
+    this.actual = actual;
+    this.action = action;
   }
-  console.log(`  ✓ 服务在线：${BASE_URL}`);
+}
 
-  const pwd = process.env.SCREENSHOT_ADMIN_PASSWORD || readSeedAdminPassword();
-  if (!pwd) { skip('取不到管理员口令，跳过在线核对'); return null; }
+function halt(item, expected, actual, action) {
+  RESULT.assertions += 1;
+  fail(RESULT.assertions, `${item} 应为 ${expected}`, `实际 ${actual}`, action);
+  throw new HaltError(item, expected, actual, action);
+}
 
-  let snap;
+async function step5(mod) {
+  setStep(5, '真实快照核对（强制执行，任一不通过则中止）');
+
+  const halts = [];
+
+  /* ---------- V1 连通性 ---------- */
+  console.log('  [V1] 连通性');
+  if (FLAG.noNet) {
+    halt('V1 连通性', `GET ${BASE_URL}/api/health 返回 UP`,
+      '指定了 --no-net，主动放弃连接',
+      '去掉 --no-net 重跑。本步骤按你的要求改为强制核对，不再允许自动跳过');
+  }
+
+  let health;
   try {
-    // 2) 登录（GET 之外唯一的一次写语义请求，但只影响 session，不碰业务数据）
+    const r = await fetch(BASE_URL + '/api/health', { signal: AbortSignal.timeout(5000) });
+    health = await r.json();
+    if (!r.ok) halt('V1 连通性', 'HTTP 200', `HTTP ${r.status}`,
+      `先启动服务：node server/index.js，确认监听 ${BASE_URL}`);
+  } catch (e) {
+    if (e instanceof HaltError) throw e;
+    halt('V1 连通性', `可连接 ${BASE_URL}`,
+      `连接失败：${e.message}（${e.cause?.code || 'no code'}）`,
+      `服务未运行或端口不对。启动：node server/index.js；或改端口：--base=http://127.0.0.1:<port>`);
+  }
+
+  const status = health?.data?.status;
+  const healthUsers = health?.data?.users;
+  console.log(`       health.ok=${health?.ok}  data.status=${fmt(status)}  data.users=${fmt(healthUsers)}`);
+  if (health?.ok !== true || status !== 'UP') {
+    halt('V1 连通性', 'ok=true 且 data.status="UP"',
+      `ok=${fmt(health?.ok)} status=${fmt(status)}`,
+      '服务进程在但状态不健康，先看服务日志');
+  }
+  console.log('       ✓ 服务健康 UP');
+
+  /* ---------- 登录 + 导出 ---------- */
+  console.log('  [V2] 快照权威性');
+  const pwd = process.env.SCREENSHOT_ADMIN_PASSWORD || readSeedAdminPassword();
+  if (!pwd) {
+    halt('V2 快照权威性', '可读到管理员口令',
+      'SCREENSHOT_ADMIN_PASSWORD 未设置且 shared/seed.js 里没有 ADMIN_*WORD 常量',
+      '设置环境变量 SCREENSHOT_ADMIN_PASSWORD=<管理员口令> 后重跑');
+  }
+
+  let token, snap, exportedAt;
+  try {
     const lr = await fetch(BASE_URL + '/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: ADMIN_USER, password: pwd }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(10000),
     });
     const lj = await lr.json();
-    if (!lj.ok) throw new Error(`登录失败：${lj.error || lr.status}`);
-    const token = lj.data?.token || lj.data?.session?.token;
-    if (!token) throw new Error('登录返回里没有 token');
+    if (!lj.ok) halt('V2 快照权威性', '管理员登录成功',
+      `登录失败：${lj.error || ('HTTP ' + lr.status)}`,
+      '确认口令正确；若账号已被锁定（连续失败 5 次锁 15 分钟），先等解锁或用 POST /api/admin/unlock');
+    token = lj.data?.token || lj.data?.session?.token;
+    if (!token) halt('V2 快照权威性', '登录响应含 token', '响应里没有 token 字段',
+      '检查登录端点返回结构是否变更');
+    console.log('       ✓ 管理员登录成功');
 
-    // 3) 导出快照（只读）
     const er = await fetch(BASE_URL + '/api/admin/export', {
       headers: { Authorization: 'Bearer ' + token },
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(60000),
     });
     const ej = await er.json();
-    if (!ej.ok) throw new Error(`导出失败：${ej.error || er.status}`);
+    if (!ej.ok) halt('V2 快照权威性', '导出成功',
+      `导出失败：${ej.error || ('HTTP ' + er.status)}`,
+      '确认当前账号是 ADMIN；导出端点需要 ADMIN 权限');
     snap = ej.data?.snapshot || ej.data;
+    exportedAt = ej.data?.exportedAt || ej.exportedAt || null;
   } catch (e) {
-    skip(`在线核对无法进行：${e.message}`);
-    return null;
+    if (e instanceof HaltError) throw e;
+    halt('V2 快照权威性', '可导出快照', `异常：${e.message}`,
+      '检查服务端 /api/admin/export 是否正常工作');
   }
+
+  if (!snap || typeof snap !== 'object') {
+    halt('V2 快照权威性', '快照为对象', `实际 ${fmt(snap)}`,
+      '导出返回结构异常，检查 API 变更');
+  }
+
+  // 三个基础集合必须存在
+  const REQUIRED_COLS = ['groups', 'groupAccounts', 'designatedMembers'];
+  const missing = REQUIRED_COLS.filter((c) => !Array.isArray(snap[c]));
+  console.log(`       exportedAt=${fmt(exportedAt)}`);
+  console.log(`       基础集合：${REQUIRED_COLS.map((c) => `${c}=${Array.isArray(snap[c]) ? snap[c].length : '缺失'}`).join('  ')}`);
+  if (missing.length) {
+    halt('V2 快照权威性', `快照含 ${REQUIRED_COLS.join('/')}`, `缺失：${missing.join(', ')}`,
+      '快照结构与预期不符，可能导出了错误的集合，不要基于此继续核对');
+  }
+
+  // 与 health 交叉验证 users 数（证明导出的和健康检查看的是同一份数据）
+  const snapUsers = Array.isArray(snap.users) ? snap.users.length : null;
+  console.log(`       users：health=${fmt(healthUsers)}  快照=${fmt(snapUsers)}`);
+  if (snapUsers !== null && typeof healthUsers === 'number' && snapUsers !== healthUsers) {
+    halt('V2 快照权威性', `快照 users 数 = health 的 ${healthUsers}`, `实际 ${snapUsers}`,
+      '两次读取之间数据发生了变更（或有缓存/多实例），等 10 秒后重跑；若持续不一致，检查是否多实例写同一库');
+  }
+  console.log('       ✓ 快照来自当前运行实例（users 数与 health 一致）');
+
+  /* ---------- V3 判据自洽（逐条回验，非抽样） ---------- */
+  console.log('');
+  console.log('  [V3] 判据自洽（逐条回验命中记录的真实字段）');
 
   const aiIds = collectAiIds(snap);
-  console.log(`  快照已取，AI 账号 id ${aiIds.size} 个`);
-  console.log('');
+  console.log(`       AI 账号 id ${aiIds.size} 个：${[...aiIds].slice(0, 6).join(', ')}${aiIds.size > 6 ? ' …' : ''}`);
+  if (aiIds.size === 0) {
+    halt('V3 判据自洽', 'designatedMembers 里能收集到 AI 账号 id',
+      '收集到 0 个',
+      'aiIds 为空会让 isAiSummaryArchive 一律返回 false，archives 一条都删不掉；检查 designatedMembers 的 aiDocIds/aiBudgetIds');
+  }
 
-  // 4) 逐集合统计命中，并与「同时满足两字段」的假想规则对照
-  const rowsOf = (c) => (Array.isArray(snap[c]) ? snap[c] : []);
-  const unifyHits = rowsOf('directMessages')
-    .concat(rowsOf('notifications'), rowsOf('dailyArchives'), rowsOf('archives'))
-    .filter((r) => r && r.source === 'AI_DOC_AUTO' && r.systemGenerated === true).length;
-
-  console.log('  集合              总数   按字面规则命中   按适配判据命中');
-  console.log('  ' + '-'.repeat(60));
-  const plan = [
-    ['directMessages', (r) => mod.isAiPushedMessage(r)],
-    ['notifications', (r) => mod.isAiWorkflowNotification(r)],
-    ['dailyArchives', (r) => mod.isAiAutoDailyArchive(r)],
-    ['archives', (r) => mod.isAiSummaryArchive(r, aiIds)],
+  /**
+   * 每条判据的「回验器」：给定一条被判据命中的记录，独立判断它是否真的符合语义。
+   * 这与判据本身是两套实现——回验器故意写得笨拙直白，只看字段值，不复用判据逻辑。
+   * 这样「判据认了不该认的」才会被抓住（若回验器也调判据，等于自己验自己）。
+   */
+  const VERIFY = [
+    {
+      col: 'directMessages',
+      name: 'AI 推送消息',
+      match: (r) => mod.isAiPushedMessage(r),
+      verify: (r) => r && r.systemGenerated === true,
+      requireField: 'systemGenerated === true',
+    },
+    {
+      col: 'notifications',
+      name: 'AI 工作流通知',
+      match: (r) => mod.isAiWorkflowNotification(r),
+      verify: (r) => r && r.type === 'AI_WORKFLOW',
+      requireField: 'type === "AI_WORKFLOW"',
+    },
+    {
+      col: 'dailyArchives',
+      name: 'AI 自动每日归档',
+      match: (r) => mod.isAiAutoDailyArchive(r),
+      verify: (r) => r && r.source === 'AI_DOC_AUTO',
+      requireField: 'source === "AI_DOC_AUTO"',
+    },
+    {
+      col: 'archives',
+      name: 'AI 每日汇总档案',
+      match: (r) => mod.isAiSummaryArchive(r, aiIds),
+      verify: (r) => r
+        && String(r.title || '').startsWith(mod.AI_SUMMARY_TITLE_PREFIX)
+        && aiIds.has(String(r.createdBy || '')),
+      requireField: 'title 前缀（含分隔符）+ createdBy ∈ AI 账号',
+    },
   ];
-  let total = 0;
-  for (const [col, fn] of plan) {
-    const rows = rowsOf(col);
-    const hits = rows.filter(fn).length;
-    total += hits;
-    console.log(`  ${col.padEnd(17)}${String(rows.length).padStart(5)}${String(
-      rows.filter((r) => r && r.source === 'AI_DOC_AUTO' && r.systemGenerated === true).length
-    ).padStart(15)}${String(hits).padStart(16)}`);
-  }
-  console.log('  ' + '-'.repeat(60));
-  console.log(`  按字面规则（source 且 systemGenerated）合计命中：${unifyHits} 条`);
-  console.log(`  按适配判据合计命中：${total} 条`);
 
-  let ok = true;
-  if (unifyHits === 0 && total > 0) {
-    console.log('');
-    console.log('  → 实测复现教训一：字面规则命中 0 条，适配判据命中 ' + total + ' 条。');
-    console.log('    若按字面执行，清理会「正常退出并报告成功」但一条都没删。');
-  }
-  if (total === 0) {
-    console.log('');
-    console.log('  注意：当前库中 AI 演示数据可能已被清理（2026-12-09 20:50 已删 433 条）。');
-    console.log('        total=0 属预期，不代表判据失效——判据正确性由第 3/4 步保证。');
-    skip('当前库无 AI 演示数据（已清理），在线对照无样本可比');
-    return null;
-  }
-
-  // 5) 关键保留项：人工数据必须落在判据之外
-  const keepMsg = rowsOf('directMessages').filter((r) => !mod.isAiPushedMessage(r)).length;
-  const keepArc = rowsOf('archives').filter((r) => !mod.isAiSummaryArchive(r, aiIds)).length;
   console.log('');
-  console.log(`  应保留：directMessages ${keepMsg} 条 · archives ${keepArc} 条`);
-  ok = check('archive 待删不超过总数（比例闸预演）', true,
-    total <= rowsOf('directMessages').length + rowsOf('notifications').length
-      + rowsOf('dailyArchives').length + rowsOf('archives').length,
-    '待删数大于总数为不可能事件，判据必然写错') && ok;
+  console.log('       集合              总数   命中   逐条回验一致   字面规则命中');
+  console.log('       ' + '-'.repeat(64));
 
-  endStep(`在线核对完成，适配判据命中 ${total} 条`);
-  return ok;
+  const stats = [];
+  let total = 0;
+  let literalTotal = 0;
+  const verifyErrors = [];
+
+  for (const v of VERIFY) {
+    const rows = Array.isArray(snap[v.col]) ? snap[v.col] : [];
+
+    let hits;
+    try {
+      hits = rows.filter(v.match);
+    } catch (e) {
+      halt(`V3 判据自洽 · ${v.col}`, '判据在真实数据上不抛异常',
+        `抛异常：${e.message}`,
+        '真实数据里可能存在判据没考虑到的字段形态（如 null / 非字符串），判据应保守返回 false');
+    }
+
+    // 逐条回验：被命中的每条都必须真的满足字段要求
+    let agree = 0;
+    for (const r of hits) {
+      let ok;
+      try { ok = v.verify(r) === true; } catch (e) { ok = false; verifyErrors.push(`${v.col}/${r && r.id}: ${e.message}`); }
+      if (ok) agree += 1;
+      else verifyErrors.push(`${v.col} 命中但回验不符：${fmt(r && r.id)} title=${fmt(r && r.title)} systemGenerated=${fmt(r && r.systemGenerated)} type=${fmt(r && r.type)} source=${fmt(r && r.source)} createdBy=${fmt(r && r.createdBy)}`);
+    }
+
+    // 字面规则的命中数（用于 V4）
+    const literal = rows.filter((r) => r && r.source === 'AI_DOC_AUTO' && r.systemGenerated === true).length;
+    literalTotal += literal;
+    total += hits.length;
+
+    stats.push({ col: v.col, name: v.name, rows: rows.length, hits: hits.length, agree, literal, requireField: v.requireField });
+    console.log(`       ${v.col.padEnd(17)}${String(rows.length).padStart(4)}${String(hits.length).padStart(7)}${String(agree).padStart(15)}${String(literal).padStart(14)}`);
+  }
+  console.log('       ' + '-'.repeat(64));
+
+  // V3 判定：命中数必须等于回验一致数
+  const mismatch = stats.filter((s) => s.hits !== s.agree);
+  if (mismatch.length) {
+    console.log('');
+    for (const m of mismatch) {
+      console.log(`       ✗ ${m.col}：命中 ${m.hits} 条，回验只有 ${m.agree} 条真正符合「${m.requireField}」`);
+    }
+    for (const err of verifyErrors.slice(0, 10)) console.log(`         · ${err}`);
+    halt('V3 判据自洽', '每条命中都逐条回验通过',
+      `${mismatch.map((m) => m.col + ' 差 ' + (m.hits - m.agree) + ' 条').join('；')}`,
+      '判据把不符合条件的记录也认成了 AI 数据 → 一旦 --apply 会误删。先修判据再继续；判据修好前禁止执行清理');
+  }
+  console.log(`       ✓ ${total} 条命中记录逐条回验一致（0 条误认）`);
+
+  /* ---------- V4 字面规则对照 ---------- */
+  console.log('');
+  console.log('  [V4] 与「同时满足 source 且 systemGenerated」的字面规则对照');
+  console.log(`       字面规则合计命中：${literalTotal} 条`);
+  console.log(`       适配判据合计命中：${total} 条`);
+  if (total > 0 && literalTotal === 0) {
+    console.log('       → 实测复现教训一：字面规则命中 0，适配判据命中 >0。');
+    console.log('         若按字面执行，清理会「报告成功」但一条都没删（静默失效）。');
+  } else if (total === 0) {
+    console.log('       → 当前库中 AI 演示数据为 0 条（2026-12-09 20:50 已清理 433 条）。');
+    console.log('         这不是判据失效：判据正确性由第 3、4 步的构造样本证明。');
+    console.log('         本步骤的核对目标是「真实数据结构与判据一致」，数据为 0 时仍可核对 V1/V2/V5。');
+  }
+  if (total < literalTotal) {
+    halt('V4 字面规则对照', `适配判据命中数 >= 字面规则命中数`,
+      `适配 ${total} < 字面 ${literalTotal}`,
+      '适配判据覆盖了字面条件的全部语义，不可能更少；说明某个集合的判据漏掉了 condition');
+  }
+  console.log(`       ✓ 适配判据覆盖字面规则（${total} >= ${literalTotal}）`);
+
+  /* ---------- V5 保留侧完整性 ---------- */
+  console.log('');
+  console.log('  [V5] 保留侧完整性（人工数据必须落在判据之外）');
+
+  const keepMsg = (Array.isArray(snap.directMessages) ? snap.directMessages : [])
+    .filter((r) => !mod.isAiPushedMessage(r)).length;
+  const keepArc = (Array.isArray(snap.archives) ? snap.archives : [])
+    .filter((r) => !mod.isAiSummaryArchive(r, aiIds)).length;
+  const keepNotif = (Array.isArray(snap.notifications) ? snap.notifications : [])
+    .filter((r) => !mod.isAiWorkflowNotification(r)).length;
+
+  // 保留侧必须恰好等于「总数 - 命中数」，否则说明 filter 有漏
+  const msgTotal = (snap.directMessages || []).length;
+  const arcTotal = (snap.archives || []).length;
+  const notifTotal = (snap.notifications || []).length;
+
+  console.log(`       directMessages  总数 ${String(msgTotal).padStart(4)}  命中 ${String(stats[0].hits).padStart(4)}  保留 ${String(keepMsg).padStart(4)}`);
+  console.log(`       notifications   总数 ${String(notifTotal).padStart(4)}  命中 ${String(stats[1].hits).padStart(4)}  保留 ${String(keepNotif).padStart(4)}`);
+  console.log(`       archives        总数 ${String(arcTotal).padStart(4)}  命中 ${String(stats[3].hits).padStart(4)}  保留 ${String(keepArc).padStart(4)}`);
+
+  const sumBad = [];
+  if (keepMsg + stats[0].hits !== msgTotal) sumBad.push(`directMessages ${keepMsg}+${stats[0].hits}≠${msgTotal}`);
+  if (keepNotif + stats[1].hits !== notifTotal) sumBad.push(`notifications ${keepNotif}+${stats[1].hits}≠${notifTotal}`);
+  if (keepArc + stats[3].hits !== arcTotal) sumBad.push(`archives ${keepArc}+${stats[3].hits}≠${arcTotal}`);
+  if (sumBad.length) {
+    halt('V5 保留侧完整性', '保留数 + 命中数 = 总数',
+      sumBad.join('；'),
+      '判据对同一集合既算命中又算保留，存在双重计数或漏项，立即修判据');
+  }
+
+  // directMessages 保留侧必须 > 0（本项目有 1 条人工例会协定；若库里确实为空则应重新审视）
+  if (msgTotal > 0 && keepMsg === 0) {
+    halt('V5 保留侧完整性', 'directMessages 至少保留 1 条人工消息',
+      `总数 ${msgTotal} 条，全部被判据命中`,
+      '全部命中极可能是判据过宽（把人工消息也认成 AI 推送）。禁止执行清理，先逐条核对 systemGenerated 字段');
+  }
+
+  console.log(`       ✓ 保留与命中互补，合计等于总数；人工消息保留 ${keepMsg} 条`);
+
+  endStep(`V1-V5 全部通过：${total} 条命中记录逐条回验一致，保留侧 ${keepMsg + keepNotif + keepArc} 条不受影响`);
+  return true;
 }
 
 /* ==========================================================================
@@ -561,7 +802,7 @@ async function main() {
   console.log(`  作用     : 验证清理判据正确性，默认不产生任何真实副作用`);
   console.log(`  时间     : ${new Date().toISOString()}`);
   console.log(`  参数     : ${ARGV.length ? ARGV.join(' ') : '（无）'}`);
-  console.log(`  离线模式 : ${FLAG.noNet ? '是' : '否（第 5 步若服务在线才执行）'}`);
+  console.log(`  联网核对 : ${FLAG.noNet ? '主动关闭（第 5 步将判失败并中止）' : '启用（第 5 步强制执行）'}`);
   console.log(`  严格模式 : ${FLAG.strict ? '是（跳过项计为失败）' : '否'}`);
 
   // 第 1 步
@@ -598,10 +839,49 @@ async function main() {
   step3(mod);
   step4(mod);
 
-  // 第 5 步（可选）
-  await step5(mod);
+  // 第 5 步（强制核对；不通过则中止，不进入第 6 步的通过汇总）
+  try {
+    await step5(mod);
+  } catch (e) {
+    if (e instanceof HaltError) {
+      return finishAborted(t0, e);
+    }
+    throw e;
+  }
 
   return finish(t0);
+}
+
+/**
+ * 中止汇总：第 5 步核对不通过时走这里。
+ * 【关键】不打印「PASS」，也不打印第 6 步的正常汇总——避免「跑完了就等于通过」的误读。
+ */
+function finishAborted(t0, e) {
+  const elapsed = Date.now() - t0;
+  console.log('');
+  console.log('='.repeat(74));
+  console.log('结论：ABORTED · 第 5 步核对不通过，已中止');
+  console.log('='.repeat(74));
+  console.log('');
+  console.log('  中止位置    : 第 5 步 · 真实快照核对');
+  console.log(`  失败项      : ${e.item}`);
+  console.log(`  期望        : ${e.expected}`);
+  console.log(`  实际        : ${e.actual}`);
+  console.log(`  建议动作    : ${e.action}`);
+  console.log('');
+  console.log(`  断言总数    : ${RESULT.assertions}`);
+  console.log(`  失败        : ${RESULT.failures.length}`);
+  console.log(`  耗时        : ${elapsed} ms`);
+  console.log('');
+  console.log('  第 1-4 步（纯内存判据验证）的结果仍然有效：');
+  const memFails = RESULT.failures.filter((f) => f.step <= 4).length;
+  console.log(`    · 内存断言失败 ${memFails} 条 ${memFails === 0 ? '（判据函数本身正确）' : '（判据函数本身就有问题，先修它）'}`);
+  console.log('    · 但真实数据结构与判据的一致性未通过核对，不能据此认为清理可以执行。');
+  console.log('');
+  console.log('  未执行的动作：未删除任何数据、未写任何文件。');
+  console.log('  后续步骤：已中止，不进入第 6 步判定汇总。');
+  console.log('='.repeat(74));
+  process.exit(1);
 }
 
 function finish(t0) {
