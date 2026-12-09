@@ -21,6 +21,36 @@
  *   node scripts/verify_all_20261207.mjs --json         # 机器可读
  *
  * 退出码：0 = 全部 PASS；1 = 存在任一 FAIL。无 WARN 中间态。
+ *
+ * §待办 · 环境故障降级（2026-12-09 标记，尚未实施）
+ * ------------------------------------------------
+ * 有 9 处分支记录的是「检查没跑起来」而非「被检对象有问题」，例如：
+ *   依赖版本      网络不通 / npm 不可用 → 「检查未跑起来（非依赖问题）」
+ *   规则抽查      子脚本退出码异常       → 「检查未跑起来（退出码 N）」
+ *   菜单准入表    import 失败            → 「无法读取 SCREEN_ACL」
+ *   回收站保留期  常量读取失败           → 「无法读取常量」
+ *   同名定义一致性 脚本异常 / 输出无法解析
+ *   屏 46 偏差    输出无法解析
+ *   v2 接口存在性 检查未跑起来
+ *   脚本 key 规范 检查未跑起来
+ *
+ * 现状：这些分支一律按 FAIL 计，退出码 1。
+ *       后果是**离线环境或工具故障时体检必然失败**，与代码质量无关。
+ *
+ * 拟改为：SKIP。理由：SKIP 不计入 fails（见输出段的 fails 过滤），
+ *         不影响退出码，语义上也更准 —— 「没测」不等于「测出问题」。
+ *
+ * 哪些不是环境故障、不应降级（降级会掩盖真实缺陷）：
+ *   同名定义一致性「组内容分叉」、屏 46「N 格不一致」、
+ *   文档三件套「缺 N 个文件」、盖章版「缺/多余 N 份」、
+ *   三件套时效性「早于源 md」、版本库干净度「N 个未提交改动」、
+ *   依赖版本「与 dist-tags 不一致」
+ *   —— 这些确实说明被检对象有问题，必须保持 FAIL。
+ *
+ * 实施时注意：这 9 处已在代码中打上 `[ENV-FAILURE]` 标记，可 grep 定位：
+ *   grep -n "ENV-FAILURE" scripts/verify_all_20261207.mjs
+ * 改动只需把对应的 record(..., 'FAIL', ...) 第二参数换成 'SKIP'，
+ * 不改任何条件判断；改完应重跑体检确认退出码回到 0。
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -87,9 +117,11 @@ function run(cmd, args, opts = {}) {
     record('同名定义一致性', 'FAIL', `${m[3]} 组走了兜底`,
       'auth.js 中对应主源为空/null，已回退到兜底常量；确认是否为预期');
   } else if (r.code === 2) {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('同名定义一致性', 'FAIL', '脚本执行异常（退出码 2）',
       r.out.trim().split('\n').slice(-3).join(' | '));
   } else {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('同名定义一致性', 'FAIL', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
   }
 }
@@ -107,6 +139,7 @@ function run(cmd, args, opts = {}) {
     else record('屏 46 偏差', 'FAIL', `${n} 格不一致（超出已知 3 格）`,
       '新增偏差需立即排查，可能是误改 WINDOW_MATRIX');
   } else {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('屏 46 偏差', 'FAIL', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
   }
 }
@@ -150,6 +183,7 @@ function run(cmd, args, opts = {}) {
       record('菜单准入表', 'PASS', '48 屏全覆盖');
     }
   } catch (e) {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('菜单准入表', 'FAIL', '无法读取 SCREEN_ACL', e.message);
   }
 }
@@ -165,6 +199,7 @@ function run(cmd, args, opts = {}) {
         '若非测试环境，检查 ARCHIVE_TRASH_RETENTION_DAYS 环境变量是否被覆盖');
     }
   } catch (e) {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('回收站保留期', 'FAIL', '无法读取常量', e.message);
   }
 }
@@ -469,6 +504,7 @@ function run(cmd, args, opts = {}) {
     record('依赖版本', 'FAIL', items.length ? items.join(' | ') : '存在偏差',
       'node scripts/check_deps_version.mjs 查看明细；升级前务必先比对代码差异');
   } else {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('依赖版本', 'FAIL', '检查未跑起来（非依赖问题）',
       '可能无网络；可先 node scripts/check_deps_version.mjs --offline 核对本地三处一致性');
   }
@@ -491,6 +527,7 @@ function run(cmd, args, opts = {}) {
     record('v2 接口存在性', 'FAIL', `${bad.length} 条声明找不到后端路由：${bad.slice(0, 3).join('、')}`,
       'node scripts/check_v2_api_20261207.mjs 看明细；前端写错就改 data-api，后端用了第四种写法就更新脚本');
   } else {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('v2 接口存在性', 'FAIL', '检查未跑起来（非接口问题）',
       'node scripts/check_v2_api_20261207.mjs 单独运行看报错');
   }
@@ -517,6 +554,7 @@ function run(cmd, args, opts = {}) {
       `失败 ${fail} / 缺失 ${missing} / 异常 ${errors}`,
       'python3 scripts/check_rules.py --rules scripts/rules/html_a11y.json 看明细');
   } else {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('规则抽查', 'FAIL', `检查未跑起来（退出码 ${r.code}）`,
       String(r.out).trim().split('\n').slice(-2).join(' | '));
   }
@@ -535,6 +573,7 @@ function run(cmd, args, opts = {}) {
     record('脚本 key 规范', 'FAIL', `${hits} 处非 ASCII dict key`,
       'python3 scripts/lint_no_cjk_keys.py 看位置；确属符号表的加 # lint: allow-nonascii-keys');
   } else {
+    // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
     record('脚本 key 规范', 'FAIL', '检查未跑起来',
       String(r.out).trim().split('\n').slice(-2).join(' | '));
   }
