@@ -72,6 +72,8 @@ def esc(t):
 
 
 # emoji → ASCII 安全替换（微软雅黑等中文字体缺这些字形，直接用会渲染成方框）
+# lint: allow-nonascii-keys  —— key 本身就是被替换的数据（emoji 字形），
+# 不经过序列化传输，属规则合理豁免；禁止用于结构性的配置 key。
 EMOJI_MAP = {
     '✅': '[OK]',
     '❌': '[X]',

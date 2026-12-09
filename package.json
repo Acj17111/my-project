@@ -18,7 +18,10 @@
     "check:deps:offline": "node scripts/check_deps_version.mjs --offline",
     "verify:last": "node scripts/verify_last.mjs",
     "check:v2api": "node scripts/check_v2_api_20261207.mjs",
-    "check:comment": "node scripts/check_comment_api_20261207.mjs"
+    "check:comment": "node scripts/check_comment_api_20261207.mjs",
+    "lint:keys": "python3 scripts/lint_no_cjk_keys.py",
+    "lint:keys:selftest": "python3 scripts/lint_no_cjk_keys.py --self-test",
+    "verify:change": "python3 scripts/verify_change.py"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
