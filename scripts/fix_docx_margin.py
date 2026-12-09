@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """
 批量统一 docx 页面边距为 17mm（与 md2pdf.py 的 PAGE_MARGIN 对齐）
 

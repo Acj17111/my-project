@@ -78,9 +78,10 @@ import shutil
 import subprocess
 import sys
 import time
+from typing import Dict, List, Optional, Tuple
 
 
-def _force_utf8_output():
+def _force_utf8_output() -> None:
     """
     强制 stdout/stderr 用 UTF-8。
 
@@ -109,7 +110,7 @@ _force_utf8_output()
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def _find_repo_root(start):
+def _find_repo_root(start: str) -> str:
     """
     从 start 向上找含 .git 的目录；找不到就返回 start 的上级（兼容旧行为）。
     为什么要自动探测：本脚本可被拷到任意位置单独运行，
@@ -129,7 +130,7 @@ def _find_repo_root(start):
 ROOT = _find_repo_root(SCRIPT_DIR)
 
 
-def _cfg_candidates():
+def _cfg_candidates() -> List[str]:
     """
     配置文件查找顺序（先找到先用）：
       1 显式 --config
@@ -145,7 +146,7 @@ def _cfg_candidates():
     ]
 
 
-def _fallback_candidates():
+def _fallback_candidates() -> List[str]:
     return [
         os.path.join(SCRIPT_DIR, 'remotes.example.json'),
         os.path.join(ROOT, 'config', 'remotes.example.json'),
@@ -184,7 +185,7 @@ EMBEDDED_CFG = {
 }
 
 
-def _rel(p):
+def _rel(p: str) -> str:
     try:
         r = os.path.relpath(p)
         return r if not r.startswith('..') else p
@@ -192,7 +193,8 @@ def _rel(p):
         return p
 
 
-def load_config(path, use_fallback=True, explicit=False):
+def load_config(path: str, use_fallback: bool = True,
+                explicit: bool = False) -> Tuple[Optional[Dict], str]:
     """
     返回 (cfg, note)。失败抛 ValueError。
 
@@ -239,7 +241,7 @@ def load_config(path, use_fallback=True, explicit=False):
     return (cfg, note) if note else (cfg, '')
 
 
-def git_remotes():
+def git_remotes() -> List[Tuple[str, str]]:
     """读本仓库 git remote -v，返回 [(name, url)]，去重。"""
     r = subprocess.run(
         ['git', '-c', 'core.quotepath=false', 'remote', '-v'],
@@ -257,7 +259,7 @@ def git_remotes():
     return list(seen.items())
 
 
-def check_one(name, url, timeout):
+def check_one(name: str, url: str, timeout: int) -> Dict:
     """
     用 git ls-remote 做真实握手。
     返回 dict: {name, url, ok, elapsed, reason, detail}
@@ -314,7 +316,7 @@ def check_one(name, url, timeout):
                 'reason': '异常：%s' % type(e).__name__, 'detail': str(e)[:160]}
 
 
-def classify(err_lines, code):
+def classify(err_lines: List[str], code: int) -> str:
     """把 git 的报错归类，给出人话原因。"""
     blob = ' '.join(err_lines).lower()
     if 'does not appear to be a git repository' in blob or 'not a git repository' in blob:
@@ -368,7 +370,7 @@ USAGE = '''用法：check-remotes [选项]
 '''
 
 
-def main():
+def main() -> int:
     args = sys.argv[1:]
 
     # --help 必须先于一切：即使其他参数写错，也先给帮助

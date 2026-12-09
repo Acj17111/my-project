@@ -5,7 +5,8 @@
   "description": "室内家装工程项目管理智能平台 · 可运营网页应用（云数据库 / 文件双持久化）",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=18",
+    "python": ">=3.6"
   },
   "scripts": {
     "start": "node server/index.js",
