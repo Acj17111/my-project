@@ -1,5 +1,10 @@
 # Phase 1 主理人裁决记录 · v2 平台升级
 
+> **⚠️ 历史快照说明（2026-12-09 补注）**
+> 本文记录的是成文时点的状态，其中「90 组 / 201 账号 / 810 档案」等数字为**当时基线，现已过时**。
+> 当前真实基线：**30 组 · 67 业务账号 · 275 档案**（端口 4174）。
+> 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。
+
 > 裁决人：高屋建（首席交付架构师）。裁决优先于成员专业产出原文；冲突时以本文件为准。
 > 状态：D-01（兼容方向）待 system-architect 回传后补裁；其余裁决已生效，Phase 2 可据此开工。
 
@@ -71,11 +76,11 @@
 ### Q-17 / N-02 裁决：封存扫描主体必须是 90 个 v2 项目组（**修订 §5.5 ④ 与 §4.10**）
 
 **事实**：`docs/phase1_architecture.md` §5.5 ④ 的伪代码为
-`scanSealCandidates(d, now) { return d.projects.filter(p => p.status === 'COMPLETED' && monthsSince(p.completedAt, now) >= 3).map(p => p.id); }`；
+`scanSealCandidates(d, now) { return d.projects.filter(p =＞ p.status === 'COMPLETED' && monthsSince(p.completedAt, now) ＞= 3).map(p =＞ p.id); }`；
 §4.10 也写「计时起点 = 项目主状态进入 `COMPLETED` 的时间戳」。但 v1 `d.projects` 只有 2 条演示记录、**种子里没有 `completedAt` 字段**，90 个 v2 项目组根本不在这个集合里。照抄将导致「竣工三个月后封存归档」对 90 组全部不可触发，用户第 12 条完全落空。
 
 **裁决**（T-05 的强制细化，优先于架构 §4.10 与 §5.5 ④ 的 v1 表述）：
-1. `scanSealCandidates(d, now)` **必须遍历 `d.groups`（90 条 `PG-001~PG-090`）**，以每条组对应的 `flowStates.completedAt`（**组级独立计时**）判定 `monthsSince(completedAt, now) >= 3`，返回组 code 列表；
+1. `scanSealCandidates(d, now)` **必须遍历 `d.groups`（90 条 `PG-001~PG-090`）**，以每条组对应的 `flowStates.completedAt`（**组级独立计时**）判定 `monthsSince(completedAt, now) ＞= 3`，返回组 code 列表；
 2. `sealProject` 的资格校验、`POST /api/archive/seal/preview` 的 `eligible/completedAt/eligibleAt` 同样取组级 `completedAt`，**不得依赖 v1 `d.projects.status`**（90 组共享 2 个演示项目状态会误触发 / 漏触发）；
 3. 清空动作按 `projectId`（组 code）隔离，只清**该组**的 v2 集合，不动其他 89 组、不动 v1 冻结集合；
 4. 封存顺序事务（先写包 → 审计 → 再清空 → 写索引，失败不清空）与 append-only 语义不变。
@@ -150,7 +155,7 @@
 
 **执行要求**：`docs/phase1_architecture.md` 中 §6.4「9 类档案『无』格（单条 / 下载）→ 404」、EP-33 错误码列、§7.3 安全口径、R-13、§附录 B 检查清单，一律改为「**类型级 403 → 实例级 404**」两步口径；R-13 明确「qa 对 23 个『无』格档案附件逐一断言 **403**，并用 ADMIN 同 id 反向对照」。`GET /api/files/{他人id}/download`（类型权限通过、实例不属本人）仍断言 404，两者不矛盾。
 
-**裁决链**：D-09 > 架构文档任何表述 > 成员默认假设。`authorizeFileDownload(fileId, token)` 内部必须先按 `attachments.refType` 找到档案类型并跑 `canArchive`，再判实例归属。
+**裁决链**：D-09 ＞ 架构文档任何表述 ＞ 成员默认假设。`authorizeFileDownload(fileId, token)` 内部必须先按 `attachments.refType` 找到档案类型并跑 `canArchive`，再判实例归属。
 
 ## 补记：架构侧 EP-86 与 Q-16 的确认
 

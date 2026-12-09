@@ -1,10 +1,15 @@
 # 云数据库接入 · 线上生效验证报告
 
+> **⚠️ 历史快照说明（2026-12-09 补注）**
+> 本文记录的是成文时点的状态，其中「90 组 / 201 账号 / 810 档案」等数字为**当时基线，现已过时**。
+> 当前真实基线：**30 组 · 67 业务账号 · 275 档案**（端口 4174）。
+> 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。
+
 - 验证人：qa-engineer（A 段 ~ C0 段）· 主理人 team-lead（B4 / C1 / D 段引用与结论；qa-engineer 因模型频率限制 429 中断，收尾验证与清理由主理人亲自执行并如实标注）
 - 验证对象：分享链接 `https://wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host`（所有请求带 `?sharecode=6XXZG27YC4`）
 - 云端应用：`applicationId = wbapp_S1WAqjSutrgZ2pCdP3rXSU`
 - 验证脚本：`scripts/verify_cloud_online.mjs`（四段子命令 A/B/C/D，可复跑）
-- 鉴权方式：`X-Session-Token: <token>`（该环境网关剥离 `Authorization`；应用侧已兼容）
+- 鉴权方式：`X-Session-Token: ＜token＞`（该环境网关剥离 `Authorization`；应用侧已兼容）
 
 ## 0. 结论
 
@@ -164,7 +169,7 @@ GET /api/projects/prj-009 → HTTP 200
 
 ### B3 云端直查确认「接口写入 = 云端行」
 
-`SELECT id, data->>'name' AS name FROM records WHERE collection='projects' ORDER BY id`：
+`SELECT id, data-＞＞'name' AS name FROM records WHERE collection='projects' ORDER BY id`：
 
 ```
 [{"id":"prj-001","name":"滨江公寓 1202 全屋整装"},
@@ -252,7 +257,7 @@ DELETE FROM public.records WHERE collection='projects' AND id NOT IN ('prj-001',
 
 ## 6. 已知限制（如实登记，非缺陷）
 
-1. **云端文件存储不可用，附件不跨重发**：对象路径强制 `users/<uid>/…` 绑定登录用户身份，服务端无云端会话，无法上传；归档附件实体仍落容器本地磁盘，重发即丢。应对：重发前导出 `archive/files/`，或后续启用云存储改用户态直传。
+1. **云端文件存储不可用，附件不跨重发**：对象路径强制 `users/＜uid＞/…` 绑定登录用户身份，服务端无云端会话，无法上传；归档附件实体仍落容器本地磁盘，重发即丢。应对：重发前导出 `archive/files/`，或后续启用云存储改用户态直传。
 2. **单实例前提**：`CloudStore` 的 `sessions`/`counters` 为单例 meta，多副本部署会互相覆盖；当前单容器部署满足前提。切云后**本地禁止再起 cloud 模式**（多写入方曾实际引发 counters 丢更新 → 主键撞号 23505），本地一律 `OPS_STORE=file`。
 3. **`kill -9` 最多丢一个防抖窗口**（100ms 防抖 + SIGINT/SIGTERM/beforeExit 强制 flushNow 的边界）；正常发布流程走容器优雅退出，不受影响。
 4. **网关环境行为**（与 phase5 登记一致）：剥离 `Authorization`（已用 `X-Session-Token` 适配）；改写 CSP `frame-ancestors`；每次请求需带 `?sharecode=`。

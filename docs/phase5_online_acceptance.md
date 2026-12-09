@@ -1,5 +1,10 @@
 # Phase 5 线上验收报告 · 室内家装工程项目管理智能平台 v2
 
+> **⚠️ 历史快照说明（2026-12-09 补注）**
+> 本文记录的是成文时点的状态，其中「90 组 / 201 账号 / 810 档案」等数字为**当时基线，现已过时**。
+> 当前真实基线：**30 组 · 67 业务账号 · 275 档案**（端口 4174）。
+> 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。
+
 > 编制：qa-engineer · 团队 `decor-platform-v2-launch` · 日期：2026-11-13（重发后复跑版）
 > 验收对象：**线上分享链接** `https://wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host/?sharecode=6XXZG27YC4`（分享网关要求每个请求带 `?sharecode=`）+ **同版本代码的本地基线**
 > 测试资产：`tests/test_online_smoke.mjs`（node --test，17 项，可对任意 baseUrl 运行）
@@ -38,7 +43,7 @@ ONLINE_BASE_URL=http://127.0.0.1:4174 node --test tests/test_online_smoke.mjs
 ONLINE_SMOKE_DM=1 ONLINE_BASE_URL="..." node --test tests/test_online_smoke.mjs
 ```
 
-> **端口隔离（消除偶发假失败）**：本套件不探测、不占用 4174 等固定端口，也不复用他人正在运行的服务。多人并行时「谁先起服务谁影响结果」会导致非空断言（如 `archives>0`）偶发失败，被误读为交付缺陷。
+> **端口隔离（消除偶发假失败）**：本套件不探测、不占用 4174 等固定端口，也不复用他人正在运行的服务。多人并行时「谁先起服务谁影响结果」会导致非空断言（如 `archives＞0`）偶发失败，被误读为交付缺陷。
 > 已实测三条：① 4174 被「恒返回 500」的假服务占用 → 套件自起 15854 并全部通过；② 连续两次运行结果一致；③ 两实例并行（15884 / 15887）结果一致。
 
 **断言分层口径**：
@@ -79,10 +84,10 @@ ONLINE_SMOKE_DM=1 ONLINE_BASE_URL="..." node --test tests/test_online_smoke.mjs
 | A1 | 静态资源 | `/app.js` `/styles.css` `/favicon.svg` 均 200、类型正确、体积达下限 | ✅ | ✅ 190,832 / 24,008 B |
 | A2 | 健康检查 | 200、`ok=true`、`status=UP` | ✅ | ✅ |
 | A2 | 项目组数 | `groups === 90` | ✅ | ✅ 90 |
-| A2 | 账号池 | `total >= 201`，六角色不低于基线 | ✅ 201 | ✅ 201 |
+| A2 | 账号池 | `total ＞= 201`，六角色不低于基线 | ✅ 201 | ✅ 201 |
 | A2 | 档案数 | 正整数（不断言具体条数） | ✅ 810 | ✅ 810 |
 | A2 | 封存包 | 非负整数 | ✅ 0 | ✅ 0 |
-| A2 | v1 用户 | `>= 6` | ✅ 6 | ✅ 6（复跑前 6；两轮 QA 跑后 8；**交付前已重置回 6**，见 §5.4） |
+| A2 | v1 用户 | `＞= 6` | ✅ 6 | ✅ 6（复跑前 6；两轮 QA 跑后 8；**交付前已重置回 6**，见 §5.4） |
 | A2 | 备份适配器 | `provider=local-sim`、`uploadedToCloud=false` | ✅ | ✅ |
 | A2 | 不泄凭据 | 无 `passwordHash`/`passwordSalt`/`machineCode` | ✅ | ✅ |
 
@@ -129,7 +134,7 @@ ONLINE_SMOKE_DM=1 ONLINE_BASE_URL="..." node --test tests/test_online_smoke.mjs
 
 | 编号 | 检查项 | 期望 | 本地 | 线上 |
 |---|---|---|---|---|
-| E1 | 创建只读分享 | 200 + `token` + `/#/share/<token>` | ✅ | ✅ `shr-001` |
+| E1 | 创建只读分享 | 200 + `token` + `/#/share/＜token＞` | ✅ | ✅ `shr-001` |
 | E1 | 匿名可达 | 200 + 项目摘要 + `shareScope` | ✅ | ✅ 200 |
 | E1 | 不含敏感字段 | 7 项敏感字段与邮箱形态均无 | ✅ 7/7 | ✅ 7/7 |
 | E1 | 吊销即失效 | 404 `SHARE_NOT_FOUND` | ✅ | ✅ |
@@ -148,7 +153,7 @@ ONLINE_SMOKE_DM=1 ONLINE_BASE_URL="..." node --test tests/test_online_smoke.mjs
 | F1 | 视口声明 | `width=device-width` + `viewport-fit=cover` | ✅ | ✅ |
 | F1 | 移动断点 | `@media (max-width: 480/600px)` | ✅ 600px | ✅ |
 | F1 | 溢出收口 | `overflow-x: hidden/auto` | ✅ | ✅ |
-| F1 | 无固定宽撑破 | 无 `min-width > 414px`（剔除 `@media` 预条件） | ✅ | ✅ |
+| F1 | 无固定宽撑破 | 无 `min-width ＞ 414px`（剔除 `@media` 预条件） | ✅ | ✅ |
 | F1 | 宽表格兜底 | `.table-wrap { overflow-x:auto }` | ✅ | ✅ |
 
 ### G. 安全冒烟
@@ -353,7 +358,7 @@ ONLINE_BASE_URL="https://wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host/?sharec
 |---|---|---|---|
 | 1 | 真实多浏览器/真机渲染 | 本环境无 Playwright 与浏览器二进制，仅能做「SPA 同头请求序列」仿真。需在 Chrome/Edge/Safari(iOS)/微信内置浏览器实际点开：登录 → 工作台 → 档案 → 后台是否正常；≤414px 分享页图表是否占满卡片、浮窗是否重叠 | 主理人 / 前端 |
 | 2 | G1 网关侧放行 | 若要恢复线上防点击劫持，需网关不再剥离 `X-Frame-Options` 且不追加 `*`；否则接受「线上无防劫持」这一现状 | devops / 平台方 |
-| 3 | 数据长期持久性 | 容器重启/重部署后 `data/store.json` 是否保留；重新发布用快照覆盖运行期数据（本次 users 6→7 即此机制） | devops |
+| 3 | 数据长期持久性 | 容器重启/重部署后 `data/store.json` 是否保留；重新发布用快照覆盖运行期数据（本次 users 6→8 即此机制） | devops |
 | 4 | 会话与并发 | 12 小时会话过期、多人同时写入的落盘一致性（单进程同步写，未做并发压测） | devops |
 | 5 | 分享链接有效期与回收 | 只读分享为限时令牌（最长 30 天），确认外发链接回收与到期提醒 | 主理人 |
 | 6 | 演示数据被访客污染 | 公开链接下访客可注册/写数据；建议确认是否启用只读演示模式或定时重置 | 主理人 / devops |

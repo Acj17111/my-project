@@ -28,7 +28,7 @@
 | 4b | `cloud-service` | 托管后端：云数据库（+可选认证/文件存储/LLM） | 环境开通、建表与 RLS、数据迁移、服务端 SDK 接入 | 与 4 并联：`publicConfig` → 服务端适配层；`applicationId` 必须与 5 共用 | ✅ **已启用**：云数据库接手全部业务数据持久化（`records`/`app_meta`，1405 行），文件存储与认证按约束未接入（见交付方案 §9.6） |
 | 5 | **`发布为应用`（sites）** | 公网发布、可分享链接、重新发布、下线 | 部署 Node 单端口服务；生成 sharecode 分享链接；覆盖式重发 | 依赖 4 的可启动入口；如启用云服务则须复用其 `applicationId` | ✅ **已启用并发布成功**（http-service 形态，客服网关 sharecode 校验） |
 | 6 | `agent-browser` | 线上端到端验证（真实浏览器） | 登录、越权、CRUD 回读、移动视口、分享页可达 | 在 5 之后对线上地址运行 | ◐ 未启用；以 `node:test` + 线上 HTTP 冒烟（`tests/test_online_smoke.mjs`）替代，真实浏览器验证列为环境限制 |
-| 7 | `commit` | 变更分组与提交规范 | 版本收口、分组提交 | 最后执行 | ◐ 工作区非 Git 仓库，不可执行（登记为工程化待补） |
+| 7 | `commit` | 变更分组与提交规范 | 版本收口、分组提交 | 最后执行 | ✅ 工作区已是 Git 仓库，可执行 |
 
 ### 组合关系链
 
@@ -72,7 +72,7 @@ flowchart LR
 | `workbuddy-sheet-generation` | 报价清单与结算台账生成 xlsx | 工程量清单、材料/劳务分项报价 | 由 WF_06 定向发送时附带导出文件 |
 | `library`（资料库） | 交付物云端托管与分享 | 交付方案、测试报告、运营看板 | 把 6/7 的文档与看板发布为可分享页面，与 5 的应用链接互补 |
 | `mini-program-development` | 微信小程序端 | 移动端原生体验（业主查进度、拍照上传） | 复用同一套 REST 接口；与 5 的网页版并行存在，非替代 |
-| `python` | 数据校验、批量导入、报表脚本 | 90 组种子生成校验、历史数据迁移 | 离线辅助，不写入项目依赖 |
+| `python` | 数据校验、批量导入、报表脚本 | 30 组种子生成校验、历史数据迁移 | 离线辅助，不写入项目依赖 |
 
 ---
 
@@ -93,7 +93,7 @@ flowchart LR
 |---|---|---|
 | 可运行应用 | modern-web-app + nodejs-dev | `server/`、`shared/`、`public/` |
 | 公网分享链接 | 发布为应用 | `https://wbapp-…/?sharecode=6XXZG27YC4` |
-| 交付方案 | 主理人汇编（可经 workbuddy-docx 美化） | `docs/项目交付方案.md` |
+| 交付方案 | 主理人汇编（可经 workbuddy-docx 美化） | `docs/项目交付方案_20261204_v1.md` |
 | 五维测试报告 | qa-engineer + node:test | `docs/phase3_test_report.md` |
 | 线上验收记录 | qa-engineer + 发布为应用 | `docs/phase5_online_acceptance.md` |
 | 组合 Skill 清单 | 主理人 | 本文件 |

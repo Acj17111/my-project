@@ -1,8 +1,13 @@
 # 室内家装工程项目管理智能平台 v2 · Phase 1 总体架构设计
 
+> **⚠️ 历史快照说明（2026-12-09 补注）**
+> 本文记录的是成文时点的状态，其中「90 组 / 201 账号 / 810 档案」等数字为**当时基线，现已过时**。
+> 当前真实基线：**30 组 · 67 业务账号 · 275 档案**（端口 4174）。
+> 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。
+
 > **编制**：梁承宇（系统架构师） · 团队 `decor-platform-v2-delivery`
 > **状态**：Phase 1 架构侧定稿（v1.3 · 已按主理人裁决收口）。**唯一裁决索引为 `docs/phase1_decisions.md`，裁决优先于本文任何原表述**；其中 **D-01 已补裁生效（采纳 A+）、D-09 最终裁决（否决「按端点形态二分」，维持类型级 403 / 实例级 404）、Q-16（报价清单归类）与 Q-17（组级封存计时）已补裁**；T-01~T-18 全部裁决完毕，架构侧无需再等待补裁。
-> **唯一裁决索引**：`docs/phase1_decisions.md`。**裁决优先于本文任何原表述**——本文与裁决冲突时一律以裁决文件为准；本文 §9 的「【待确认 T-xx】」及所有「待裁决 / 裁决前默认」措辞均为架构侧历史默认假设的决策记录，**不再是待办项**。Phase 2 实现与 Phase 3 用例一律按裁决执行，裁决链：`D-09 > 本文任何表述 > 成员默认假设`。
+> **唯一裁决索引**：`docs/phase1_decisions.md`。**裁决优先于本文任何原表述**——本文与裁决冲突时一律以裁决文件为准；本文 §9 的「【待确认 T-xx】」及所有「待裁决 / 裁决前默认」措辞均为架构侧历史默认假设的决策记录，**不再是待办项**。Phase 2 实现与 Phase 3 用例一律按裁决执行，裁决链：`D-09 ＞ 本文任何表述 ＞ 成员默认假设`。
 > **唯一权威输入**：`docs/需求纪要.md`（用户原始需求 1~15 条 + Phase 0 假设 A1~A8 + 既有基线契约）
 > **对齐输入**：`docs/phase1_product.md`（F-xx / S-xx / WF_xx / C-x / AC-xx / Q-xx / RK-xx；AC-06 已按 D-09 定稿）、`docs/phase1_decisions.md`（D-01~D-09、T-xx 逐项裁决、Q-16/Q-17 补裁、A+ 接受条件、集成硬约束 1~3）
 > **代码基线实测**：`shared/auth.js`、`shared/store.js`、`shared/engine.js`、`server/index.js`、`public/app.js`、`tests/app.test.mjs`、`tests/ui.test.mjs`、`package.json`、`public/index.html`、`public/styles.css`
@@ -242,7 +247,7 @@ flowchart TB
 
 **链路 2 · 组内协作与定向私信（最高风险）**：A 在本组上下文选 B（候选集来自 `GET /api/people/search?projectId=PG-k&q=`，服务端只返回 `designatedMembers(PG-k) − 自己`）→ `POST /api/messages` 带 `toUserId`（或 `POST /api/dm/messages`）→ `authorizeV2` 执行判定链：上下文有效 → 发起者属指定成员 → 收件人属**同一** `projectId` 指定成员且 ≠ 自己 → 单向唯一 → 写 `directMessages`（不入 `messages`）→ 生成 `notifications(type=MESSAGE)` → 审计元数据留痕（内容脱敏）→ B 轮询 `GET /api/notifications` 拿到 `flash/ring` 标志 → 前端闪烁 + 铃声。C（同组其他成员）、D（跨组）、ADMIN（普通列表）一律查不到；越权读单条返回 **404 `NOT_FOUND`**（不泄露存在性）。
 
-**链路 3 · 客服浮窗与附件**：任意已登录角色打开常驻浮窗 → 文字输入 / Web Speech（守卫失败降级手动）→ 可选照片经 `POST /api/files/upload`（base64，≤6MB 二进制）落 `archive/files/` + 元数据写 `attachments` → `POST /api/service/chat` 提交工单（规则式 FAQ 自动应答，**不调 LLM**）→ 后端同步把当日文字/照片写入 `dailyArchives` + `archive/daily/<projectId>/<date>/` 并触发 `BackupAdapter.put()` → 返回 `backup:{provider:'local-sim',uploadedToCloud:false}`。下载 `GET /api/files/{id}/download` 时，server 先调引擎内部授权（附件 `refType` 继承对应读矩阵 / 收发双方隔离），通过后才 `fs` 直读二进制。
+**链路 3 · 客服浮窗与附件**：任意已登录角色打开常驻浮窗 → 文字输入 / Web Speech（守卫失败降级手动）→ 可选照片经 `POST /api/files/upload`（base64，≤6MB 二进制）落 `archive/files/` + 元数据写 `attachments` → `POST /api/service/chat` 提交工单（规则式 FAQ 自动应答，**不调 LLM**）→ 后端同步把当日文字/照片写入 `dailyArchives` + `archive/daily/＜projectId＞/＜date＞/` 并触发 `BackupAdapter.put()` → 返回 `backup:{provider:'local-sim',uploadedToCloud:false}`。下载 `GET /api/files/{id}/download` 时，server 先调引擎内部授权（附件 `refType` 继承对应读矩阵 / 收发双方隔离），通过后才 `fs` 直读二进制。
 
 **链路 4 · 九类档案**：`POST /api/archives`（写 ⊆ 读 + 归口角色 + 指定成员 + 正确 `projectId`）→ `POST /api/archives/{id}/files` 挂附件 → `POST /api/archives/{id}/archive` 归档动作 → 查询 `GET /api/archives?projectId=&type=` 先经 `canArchive(role, type)` 过滤 54 格，再经 `shapeRecord('archives', row, role)` 裁剪金额/联系方式/`diskKey` → 下载权限继承读矩阵（能下载 ⊆ 能查看）。`acceptance` 仅 ADMIN。
 
@@ -330,10 +335,10 @@ D:/workbuddy/2026-11-13-19-31-51/
 |---|---|
 | 成功响应 | `{ ok:true, data, traceId }`，可追加 `columns` / `idempotencyReplay` 等额外字段 |
 | 失败响应 | `{ ok:false, errCode, message, traceId }` |
-| HTTP 头 | `X-Trace-Id: <traceId>` + 既有 `SECURITY_HEADERS`（`nosniff` / `SAMEORIGIN` / `no-referrer` / `no-store` / `X-Policy-Version`） |
-| 幂等 | 非 GET 且携带 `Idempotency-Key`，`status < 400` 缓存结果；重放返回 `idempotencyReplay:true`。**v2 所有写端点继承此机制，不新开旁路** |
+| HTTP 头 | `X-Trace-Id: ＜traceId＞` + 既有 `SECURITY_HEADERS`（`nosniff` / `SAMEORIGIN` / `no-referrer` / `no-store` / `X-Policy-Version`） |
+| 幂等 | 非 GET 且携带 `Idempotency-Key`，`status ＜ 400` 缓存结果；重放返回 `idempotencyReplay:true`。**v2 所有写端点继承此机制，不新开旁路** |
 | 认证准入 | `PENDING` → 403 `CERTIFICATION_REQUIRED`；其余非 `APPROVED` → 403 `ACCOUNT_DISABLED`；停用回收会话 |
-| 会话 | `Bearer <token>`，12h 过期，`principal()` 校验 `status==='APPROVED'` |
+| 会话 | `Bearer ＜token＞`，12h 过期，`principal()` 校验 `status==='APPROVED'` |
 | 字段裁剪 | `shapeRecord()` 为唯一安全边界，前端隐藏仅体验层 |
 | 审计 | 写操作必留痕；`auditAvailable===false` 抛错 → `request()` 转 422 `AUDIT_WRITE_FAILED`（fail-closed） |
 | 脱敏 | 手机号 `PHONE_RE`、证件号 `ID_RE`，**入库与下发两处** `maskSensitive()`；`publicUser()` 去 `passwordHash/passwordSalt` |
@@ -364,16 +369,16 @@ D:/workbuddy/2026-11-13-19-31-51/
 | `#/home` | `一个平台，串起项目、客户、进度、预算与材料`、`管理员使用后台功能`、`分享访问`；新增三入口与六角色入口为**追加**，不得删除上述文案 |
 | `#/login` | `账号登录`、`演示账号` |
 | `#/register` | `注册与认证申请`；不含 `value="ADMIN"` |
-| `#/app/overview` | `平台桌面`、`<svg `、`预算总额` |
+| `#/app/overview` | `平台桌面`、`＜svg `、`预算总额` |
 | 8 个资源页 | `项目资料` / `客户管理` / `施工计划与进度` / `预算与成本` / `材料合约` / `工程变更` / `竣工与维保` / `协同消息`；且不含 `页面加载失败` |
-| `#/app/messages` | `<h3>协同消息</h3>`（该文案来自 `resourceHtml('messages')` 的 card head，不是 `PAGES.messages.label`） |
+| `#/app/messages` | `＜h3＞协同消息＜/h3＞`（该文案来自 `resourceHtml('messages')` 的 card head，不是 `PAGES.messages.label`） |
 | `#/app/shares` | `生成只读分享`、`局域网内只读访问` |
 | `#/app/admin` | `认证审核与账号管理`、`数据维护`、`最近审计` |
 | 普通角色 overview | `当前角色无预算金额查看权限` |
 | 普通角色 `#/app/admin` | `无权访问该页面` |
 | 普通角色 `#/app/materials` | 不含 `新增` |
 | `#/share/:token` | 项目名 `滨江公寓 1202 全屋整装`、`只读分享`，且不含 `13800001234` / `486000` |
-| `globalThis.__OPS__` | 必须继续导出 `{ state, esc, fmtMoney, comboChart, RES, PAGES, tableHtml, formHtml, render, api }`；`esc('<img src=x onerror="1">')`、`fmtMoney(null)`、`comboChart()` 输出 `<svg `/`<rect `/`<polyline `、`tableHtml()` 转义 `<script>` 的纯函数行为不得变 |
+| `globalThis.__OPS__` | 必须继续导出 `{ state, esc, fmtMoney, comboChart, RES, PAGES, tableHtml, formHtml, render, api }`；`esc('＜img src=x onerror="1"＞')`、`fmtMoney(null)`、`comboChart()` 输出 `＜svg `/`＜rect `/`＜polyline `、`tableHtml()` 转义 `＜script＞` 的纯函数行为不得变 |
 
 ### 2.3 L1 新增层 / L2 语义叠加层
 
@@ -428,9 +433,9 @@ const row = this.d[resource].find((x) => x.id === one[1]);
 if (!row) return ctx.fail(404, 'NOT_FOUND', '记录不存在');
 ```
 
-**该正则会把任何 `/api/messages/<任意段>` 当成留言板记录 id**。因此：
+**该正则会把任何 `/api/messages/＜任意段＞` 当成留言板记录 id**。因此：
 
-- 所有 `/api/messages?box=...` 的 L2 分支、`/api/dm/*`、`/api/messages/{id}` 的定向分支，以及一切形如 `/api/<v1资源名>/<子路径>` 的新端点，**必须在进入 `RESOURCES` 通用 CRUD 循环之前完成匹配并 `return`**；
+- 所有 `/api/messages?box=...` 的 L2 分支、`/api/dm/*`、`/api/messages/{id}` 的定向分支，以及一切形如 `/api/＜v1资源名＞/＜子路径＞` 的新端点，**必须在进入 `RESOURCES` 通用 CRUD 循环之前完成匹配并 `return`**；
 - 建议 `route()` 顶部按顺序：`公开 v2 → v1 公开 → 认证 v1 → L2 叠加 → L1 全量 → 以下需登录 → v1 overview → v1 通用 CRUD → v1 状态机 → v1 分享 → v1 admin → routeFlow 委派 → 404`；
 - `/api/archives`、`/api/groups` 等不在 `RESOURCES` 中，不会被循环截获，但为一致性仍统一前置匹配；
 - 幂等、`principal`、审计、`traceId` 全部由 `request()` 统一处理，**任何 v2 端点不得自建响应对象绕过 `ctx.ok/ctx.fail`**。
@@ -520,7 +525,7 @@ constructor(...) {
 |---|---|---|---|---|
 | 运行时 | Node.js v22.22.2 ESM，零 npm 依赖 | Node 18 + 兼容层 | 基线已按 ≥18 编写，实测环境 v22；无需降级兼容层 | 本地开发/交付机为 Node ≥18 |
 | HTTP 框架 | 原生 `node:http` + 手写 `route()` 分发 | Express / Fastify / Koa | 引入 npm 依赖违背硬约束；`createAppServer(engine)` 已被 17 项测试直接实例化；单端口 ≤20 并发原生足够 | 单进程、路由规模 ≤100 条 |
-| 持久化 | `JsonStore` 原子写（tmp + rename）+ `store.backup.json` | SQLite(`better-sqlite3`) / LevelDB / lowdb | 原生编译链或 npm 依赖；90 组 + 千级记录 JSON 常驻内存足够；备份/快照/导入导出已有实现 | 数据文件 <10MB、单进程写、无多实例并发 |
+| 持久化 | `JsonStore` 原子写（tmp + rename）+ `store.backup.json` | SQLite(`better-sqlite3`) / LevelDB / lowdb | 原生编译链或 npm 依赖；90 组 + 千级记录 JSON 常驻内存足够；备份/快照/导入导出已有实现 | 数据文件 ＜10MB、单进程写、无多实例并发 |
 | 数据模型 | v1 键冻结 + v2 独立键（`ensureV2Collections` 幂等合并） | 全量重构 `store.json` schema v2 + 迁移脚本 | 会推翻 17 项回归的 `users/materials` 条数与顺序断言；本轮无历史数据迁移需求 | 演示数据可重置、无生产存量 |
 | 前端 | 原生 JS SPA（单 IIFE + hash 路由 + 手写 SVG 图表） | React/Vue + Vite 构建链 | 引入 `node_modules` 与构建步骤；`ui.test.mjs` 用 `vm.runInNewContext` 直接执行 `app.js`，ESM/JSX 会直接失败 | 11→N 个页面、无 SSR / 复杂状态机需求 |
 | 样式 | 原生 CSS + CSS 变量 + media query 断点 | Tailwind / Sass / CSS-in-JS | 需构建链；`ui.test.mjs` 断言 `Microsoft YaHei` / `#eaf2fb` / `#1e4f86` 必须存在于 `styles.css` 源文本 | 一套代码适配 PC/移动 |
@@ -531,7 +536,7 @@ constructor(...) {
 | 文件上传 | **base64-in-JSON** + `/api/files/upload` 路径白名单放宽至 8MB（≈6MB 二进制） | multipart 自研解析器 / `formidable` | multipart 需自写边界解析（违背最小改动）、或引入 npm 依赖；base64 方案复用现有 `readBody` 的 `JSON.parse`，`engine.request()` 完全不改 | 单文件 ≤6MB、低频上传、本地磁盘 |
 | 文件下载 | `server/index.js` 二进制分流 + 引擎内部授权 + `safeStaticPath()` 二次校验 | 把 base64 塞进 `{ok,data}` JSON 返回 / 直链静态目录 | 大文件 JSON 膨胀 33% 且要整体驻留内存；直链静态目录会绕过权限校验（违反「下载 ⊆ 查看」） | 需按读矩阵逐次鉴权 |
 | 云端备份 | 可插拔 `BackupAdapter` + `LocalBackupAdapter` 真实写 `backups/cloud-sim/` + 配置位 | 直连 S3/OSS/COS SDK | 无凭证，且 D-07 禁止虚构已上云；SDK 引入依赖 | 拿到真实凭证后仅替换适配器实现，不动调用方 |
-| 图表 | 手写 SVG（`comboChart` 既有纯函数） | ECharts / Chart.js / D3 | CDN 或 npm 依赖；`ui.test.mjs` 断言 `comboChart()` 输出 `<svg /<rect /<polyline ` | 柱线组合、无交互钻取 |
+| 图表 | 手写 SVG（`comboChart` 既有纯函数） | ECharts / Chart.js / D3 | CDN 或 npm 依赖；`ui.test.mjs` 断言 `comboChart()` 输出 `＜svg /＜rect /＜polyline ` | 柱线组合、无交互钻取 |
 | 测试 | `node:test` + `node:assert` + `vm` 沙箱（既有 17 项 + 新增） | Jest / Vitest / Playwright | 引入依赖与浏览器下载；既有 17 项回归必须原样保留 | 五维测试用原生脚本 + 手写报告 |
 | 可观测性 | `traceId` 响应体 + `X-Trace-Id` 头 + `audit` 集合 + `/api/admin/audit` | OpenTelemetry / 日志采集栈 | 引入依赖与外部服务；本地单进程无采集端 | 单机排障、审计留痕 |
 
@@ -567,17 +572,17 @@ constructor(...) {
 | 项 | 口径 |
 |---|---|
 | Base | 同源 `/api/*`，无版本前缀（§2.1） |
-| 请求头 | `Content-Type: application/json`；登录后 `Authorization: Bearer <token>`；**所有非 GET 写操作携带 `Idempotency-Key`**（前端 `api()` 已自动生成） |
+| 请求头 | `Content-Type: application/json`；登录后 `Authorization: Bearer ＜token＞`；**所有非 GET 写操作携带 `Idempotency-Key`**（前端 `api()` 已自动生成） |
 | 成功 | `200` + `{ ok:true, data, traceId }`，列表可追加 `columns`；重放追加 `idempotencyReplay:true` |
 | 失败 | `{ ok:false, errCode, message, traceId }`，HTTP 状态见各表；`X-Trace-Id` 头始终存在 |
 | 时间 | ISO 8601 字符串（`new Date().toISOString()`），日期字段 `YYYY-MM-DD`；前端 `fmtDate` 取前 10 位 |
 | 分页 | `page`（默认 1，最小 1）、`size`（默认 20，**最大 100**）；返回 `{ items, total, page, size }`。v1 通用 CRUD 保持其既有 `size` 默认 50 / 最大 200 不变 |
-| 检索 `q` | 大小写不敏感子串匹配；**必须落在可见集合之后过滤**（防越权枚举）；`q` 为空时列表端点按默认排序返回，`/api/portal/projects/search` 例外（要求 `q.length >= 2`） |
+| 检索 `q` | 大小写不敏感子串匹配；**必须落在可见集合之后过滤**（防越权枚举）；`q` 为空时列表端点按默认排序返回，`/api/portal/projects/search` 例外（要求 `q.length ＞= 2`） |
 | 排序 | 默认按 `code` / `createdAt` 升序或 `createdAt` 降序，保证分页稳定；不得依赖数组插入顺序做业务判定 |
 | ID | `newId(prefix, counters)` 生成 `prefix-001` 形式；v2 业务编号另用 `PG-001~090` / `OWN-*` 等 `code` 字段（种子固定） |
 | 脱敏 | 所有返回用户手机号/证件号必须 `maskSensitive()`；消息/客服/档案 `content` 类文本入库即打码；响应体不含 `passwordHash` / `passwordSalt` / `diskKey`（服务端内部路径）/ `filePath` |
 | 权限 | 服务端 `authorizeV2()` + `shapeRecord()` 唯一边界；前端隐藏仅体验层；**D-09 场景级二分（「按端点形态二分」已被裁决否决）：类型级（54 格 ACL / `canArchive` 不通过）→ 403 `PERMISSION_DENIED`；实例级（具体 id / 收发方 / 附件实例归属不通过）→ 404 `NOT_FOUND`；越权写 → 403。执行顺序必须先类型级再实例级，不得颠倒** |
-| 同步/异步 | **全部同步**（无消息队列）。`daily` 归档 / `seal` 封存 / `scan` 扫描标记为「同步作业式」（允许 >1s，前端需 loading + 幂等键）；通知为「同步拉取 + 前端 5s 轮询」 |
+| 同步/异步 | **全部同步**（无消息队列）。`daily` 归档 / `seal` 封存 / `scan` 扫描标记为「同步作业式」（允许 ＞1s，前端需 loading + 幂等键）；通知为「同步拉取 + 前端 5s 轮询」 |
 | 幂等 | 「是」= 强制建议携带（防重复投递/重复归档/重复封存）；「v1」= 沿用既有通用机制；「—」= GET 不适用 |
 | 审计 | 所有写操作 `audit(action, p, target, detail)`，`detail` 经 `maskSensitive()`；审计失败 → 422 `AUDIT_WRITE_FAILED` |
 
@@ -627,7 +632,7 @@ constructor(...) {
 | # | API | 方法 | 入参 | 出参 `data` | 权限 | 同步/异步 | 错误码 | 幂等 |
 |---|---|---|---|---|---|---|---|---|
 | EP-01 | `/api/portal/company-code` | GET | — | `{ companyCode, displayName, hint, codeType:'PLATFORM_OPERATOR', groupCodePattern:'PG-\\d{3}', note:'只读展示，可复制' }` | 公开（可带 `ticket`） | 同步 | `RATE_LIMITED` | — |
-| EP-02 | `/api/portal/projects/search` | GET | `q`(必填，`len>=2`)、`companyCode`(必填)、`ticket?`、`page`、`size`(≤10) | `{ items:[{ groupCode, name, statusLabel, region }], total, page, size, truncated, notice:'仅返回脱敏摘要，明细请登录' }` | 公开 + 公司 Code 校验；**不接受空 `q` 枚举 90 组** | 同步 | `INVALID_QUERY` / `INVALID_COMPANY_CODE` / `RATE_LIMITED` | — |
+| EP-02 | `/api/portal/projects/search` | GET | `q`(必填，`len＞=2`)、`companyCode`(必填)、`ticket?`、`page`、`size`(≤10) | `{ items:[{ groupCode, name, statusLabel, region }], total, page, size, truncated, notice:'仅返回脱敏摘要，明细请登录' }` | 公开 + 公司 Code 校验；**不接受空 `q` 枚举 90 组** | 同步 | `INVALID_QUERY` / `INVALID_COMPANY_CODE` / `RATE_LIMITED` | — |
 | EP-03 | `/api/portal/verify` | GET | — | `{ requiredFields:['companyCode','groupCode'], optionalFields:['shareToken'], ticketTtlSeconds:300, scope:['PORTAL_GROUP_READONLY'], note:'只读核验，不替代登录，不下发业务数据' }` | 公开 | 同步 | `RATE_LIMITED` | — |
 | EP-04 | `/api/portal/verify` | POST | `{ companyCode, groupCode, shareToken? }` | `{ verified:true, ticket, expiresAt, scope, group:{ code, name, statusLabel, memberCount, region }, notice }`；**不含成员明细/联系方式/金额/档案** | 公开 + 双因子校验 | 同步 | `MISSING_FIELD` / `INVALID_COMPANY_CODE` / `PROJECT_NOT_FOUND` / `INVALID_ACCESS_CODE` / `RATE_LIMITED` | 建议 |
 | EP-05 | `/api/portal/roles` | GET | — | `{ items:[{ key, label, entryRoute, registerAllowed, description }], total:6 }`（6 角色入口元数据） | 公开 | 同步 | — | — |
@@ -652,7 +657,7 @@ constructor(...) {
 
 **分页与检索口径**：
 - `GET /api/groups`：`page` 默认 1、`size` 默认 20 / 最大 100；返回 `{items,total,page,size,columns}`；**服务端先按可见性收窄再分页**（`ADMIN` → 全部 90；其他角色 → 仅 `groupMembers` 中 `designatedMembers` 含 `me` 的组），随后在可见集合内做 `q` / `status` / `region` 过滤；默认按 `code` 升序保证翻页稳定。
-- **禁止**一次性下发 90 组全量；`size>100` 钳制为 100；`q` 匹配 `code / name / region / legacyProjectId`，大小写不敏感。
+- **禁止**一次性下发 90 组全量；`size＞100` 钳制为 100；`q` 匹配 `code / name / region / legacyProjectId`，大小写不敏感。
 - **隔离维度 = `projectId`（即 `groupCode`，如 `PG-002`）上下文，不是账号全局 `groupIds` 并集**（产品 §4.4 易错点）。所有协作类端点必须同时携带 `projectId` 与 `toUserId`，`authorizeV2` 按 `designatedMembers(projectId)` 判定，禁止用 `user.projectIds` 取并集。
 - 人员搜索候选集 = `designatedMembers(projectId) − 自己`，且必须带 `projectId` 或 `groupId`；不得返回全平台 201 账号、不得跨组。
 - **人员搜索与读矩阵的关系（产品 §5.2 硬约束 4）**：EP-16 仅返回成员身份信息（`userId/name/role/roleLabel/phone(masked)`），**不含任何档案内容或档案引用**；若未来结果需携带档案引用，必须先经 `canArchive(role, type)` 过滤，保证「能搜索 ⊆ 能查看」，不得成为绕过 54 格的旁路。
@@ -797,7 +802,7 @@ if (req.method === 'GET' && /^\/api\/files\/[A-Za-z0-9_-]+\/download$/.test(path
 
 ### 4.10 每日归档 / 封存 / 云端备份（EP-58 ~ EP-66、EP-86）
 
-> **每日归档覆盖率 100% 的实现保障（F-13 / AC-07）**：不依赖前端主动调用。后端在 `POST /api/service/chat`、`POST /api/messages`（含定向）、`POST /api/files/upload`（`category='PHOTO'|'DAILY'`）等写入路径**统一收口**调用 `flow.recordDaily(engine, ctx, {projectId, texts, photoFileIds})`，按 `projectId` + `date` 幂等追加到 `dailyArchives` 与 `archive/daily/<projectId>/<yyyy-mm-dd>/`（文字 JSON + 照片实体引用/复制），并触发 `BackupAdapter.put()`；EP-59 提供显式补归档与查询。
+> **每日归档覆盖率 100% 的实现保障（F-13 / AC-07）**：不依赖前端主动调用。后端在 `POST /api/service/chat`、`POST /api/messages`（含定向）、`POST /api/files/upload`（`category='PHOTO'|'DAILY'`）等写入路径**统一收口**调用 `flow.recordDaily(engine, ctx, {projectId, texts, photoFileIds})`，按 `projectId` + `date` 幂等追加到 `dailyArchives` 与 `archive/daily/＜projectId＞/＜yyyy-mm-dd＞/`（文字 JSON + 照片实体引用/复制），并触发 `BackupAdapter.put()`；EP-59 提供显式补归档与查询。
 > **封存顺序事务（A7 / D-07 / AC-08）**：`POST /api/archive/seal` 必须严格按 `① 校验资格+confirm → ② 生成 manifest + 写封存包到 archive/sealed/ 并 flush → ③ 写审计（失败即 422，且**不执行清空**）→ ④ 清空该项目原业务资料集合并 flush → ⑤ 写封存索引` 顺序；任一步异常立即中止且**不清空**。封存包 append-only，普通业务端点读取返回 `404 NOT_FOUND` 或 `410 SEALED`，仅 `/api/archive/index` 与审计端点可见。计时起点 = **组级 `groups.completedAt`**（管理员经 EP-86 把该组 `groupStatus` 推进到 `COMPLETED` 时写入），**每组独立、不因 `legacyProjectId` 复用而串组**；启动扫描 `scanSealCandidates(d, now)` + 管理员二次确认。
 >
 > **N-02 修正（产品侧核对 / Q-17，Phase 2 必读）**：扫描主体是 **90 个 v2 `groups`**，**不是** L0 冻结的 `d.projects`（仅 2 条演示项目，且 v1 `RESOURCES.projects` 无 `completedAt` 字段，`monthsSince(undefined, now)` 为 NaN → 90 组永远不会被列为候选）。`projects` **仅作兼容演示映射，不作扫描 / 计时 / 清空源**。清空严格按 `projectId`（`PG-xxx`）隔离：只清 v2 集合中该组的数据，**绝不触碰 L0 冻结的 12 个键**（`users/sessions/customers/projects/progress/budgets/materials/changes/warranty/messages/shares/audit/counters），也不误伤其它 89 组。组级状态由 **EP-86**（仅 ADMIN）推进，复用 v1 `PROJECT_TRANSITIONS` 校验表，不新增状态机、不破坏 L0 契约。
@@ -981,11 +986,11 @@ interface BackupAdapter {
 | `audit` | data · L0 | `id, action, principalId, role, target, detail(masked), createdAt` | 数组尾插，上限 500 条滚动 | 否 | fail-closed；v2 追加 20+ action（§7.4） |
 | `customers` / `projects` / `progress` / `budgets` / `materials` / `changes` / `warranty` / `messages` / `shares` | data · **L0 冻结** | 沿用 v1 `RESOURCES` 定义 | `scoped()` 按 `projectIds` 过滤 + `q` 子串 | 是（v1 四分支） | 条数 / 顺序 / 字段值不得变；v2 集合**不得**加入 `RESOURCES` |
 | `groups` | data · v2 | `id, code('PG-001~090'), name, region, status, statusLabel, **groupStatus**(DRAFT/ACTIVE/COMPLETED/WARRANTY/CLOSED，组级主状态), **completedAt**(进入 COMPLETED 的时间戳), sealedAt?, sealedPackageId?, ownerGroupId?, legacyProjectId?, createdAt` | `idx.groupsByCode` / `idx.groupsByProjectId`（Map）；分页前按可见组收窄；`scanSealCandidates` 扫此集合 | 是（v2 摘要分支） | **恰好 90 条**；不进 `projects` 集合；**组级状态 / 竣工时间戳的权威源**，每组独立计时；v1 `projects.status` 不作 90 组的扫描 / 计时源（N-02） |
-| `groupMembers` | data · v2 | `id, groupId, projectId, designatedMembers:{ ownerId, designId, supervisorId, supplierIds:[2], contractorIds:[2] }, memberCount:7, createdAt` | `idx.membersByProjectId` / `idx.membersByUser: Map<userId, projectId[]>` | 是（非 ADMIN 不下发他人 userId 全量【T-10】） | **`designatedMembers` 显式落盘**（D-05），非运行时现算；隔离维度 = `projectId` |
+| `groupMembers` | data · v2 | `id, groupId, projectId, designatedMembers:{ ownerId, designId, supervisorId, supplierIds:[2], contractorIds:[2] }, memberCount:7, createdAt` | `idx.membersByProjectId` / `idx.membersByUser: Map＜userId, projectId[]＞` | 是（非 ADMIN 不下发他人 userId 全量【T-10】） | **`designatedMembers` 显式落盘**（D-05），非运行时现算；隔离维度 = `projectId` |
 | `groupAccounts` | data · v2 | `id, code('OWN-*'/'DES-*'/'SUP-*'/'MAT-*'/'CON-*'), username, passwordSalt, passwordHash, name, role, status:'APPROVED', phone(masked), credential(masked), groupIds[], source?, isBuiltinMirror?, createdAt` | `idx.accountsByUsername` / `idx.accountsByRole` / `idx.accountsByCode` | `publicUser()` | **201 条** = 200 业务账号（90+30+30+25+25）+ 1 条 `usr-admin` **只读镜像**（`id`/`username` 同 v1、`source:'users'`、`isBuiltinMirror:true`）；**镜像不参与登录合并查找**；`accounts.total===201` 硬指标不变，v1 `users` 仍 6 条 |
-| `archives` | data · v2 | `id, projectId, type(9枚举), title, version, status('DRAFT'/'ARCHIVED'/'SEALED'), fileIds[], effectiveDate, note, amount?, createdBy, createdAt, updatedAt` | `idx.archivesByProjectType: Map<projectId\|type, archives[]>`；`q` 在 `canArchive` 过滤后 | **是（v2 新增分支，见 §5.4）** | 54 格读矩阵 + 写 ⊆ 读；`acceptance` 仅 ADMIN |
+| `archives` | data · v2 | `id, projectId, type(9枚举), title, version, status('DRAFT'/'ARCHIVED'/'SEALED'), fileIds[], effectiveDate, note, amount?, createdBy, createdAt, updatedAt` | `idx.archivesByProjectType: Map＜projectId\|type, archives[]＞`；`q` 在 `canArchive` 过滤后 | **是（v2 新增分支，见 §5.4）** | 54 格读矩阵 + 写 ⊆ 读；`acceptance` 仅 ADMIN |
 | `attachments` | data · v2 | `id, fileName, mime, size, diskKey, ownerId, projectId, category, refType, refId, createdAt` | `idx.attachmentsById` / `idx.filesByOwner` / `idx.filesByRef` | 是（**不下发 `diskKey`**） | 元数据在 store，实体在 `archive/files/`（backend 落盘） |
-| `directMessages` | data · v2 | `id, from, to, fromName, toName, projectId, content(masked), attachmentIds[], createdAt, readAt, traceId` | `idx.dmByParticipants: Map<from\|to\|projectId, dm[]>`；列表按 `from===me` 或 `to===me` 过滤 | 是（沿用 `messages` 脱敏分支） | **物理隔离**，不进 `messages`；append-only（仅 PATCH 标已读） |
+| `directMessages` | data · v2 | `id, from, to, fromName, toName, projectId, content(masked), attachmentIds[], createdAt, readAt, traceId` | `idx.dmByParticipants: Map＜from\|to\|projectId, dm[]＞`；列表按 `from===me` 或 `to===me` 过滤 | 是（沿用 `messages` 脱敏分支） | **物理隔离**，不进 `messages`；append-only（仅 PATCH 标已读） |
 | `notifications` | data · v2 | `id, toUserId, type, title, body(masked), fromUserId, projectId, refId, flash, ring, createdAt, consumedAt` | `idx.notificationsByUser`；轮询按 `since` + `consumedAt` | 是（文本脱敏） | 前端 5s 轮询；`type=CALL` 同时 `flash+ring` |
 | `calls` | data · v2 | `id, from, to, projectId, kind, note, notificationId, createdAt` | `idx.callsByUser` | 否 | 仅本人收发可查 |
 | `serviceChats` | data · v2 | `id, ticketId, ownerId, role('USER'/'BOT'/'ADMIN'), content(masked), attachmentIds[], ruleKey?, createdAt` | `idx.chatByTicket` | 是（文本脱敏） | 规则式应答，无 LLM；工单 `status` 存 `serviceTickets`（或并入本集合首条）【待确认 T-11】 |
@@ -994,7 +999,7 @@ interface BackupAdapter {
 | `quotes` | data · v2 | `id, projectId, from, toUserIds[], items:[{name,spec,unit,qty,unitPrice,note}], status, round, totalAmount?, ownerPriceConfirmed?, createdAt, finalizedAt` | `idx.quotesByProject` / `idx.quotesByParticipant` | **定向流程单据，不属于 `budget` 档案、不受 54 格读矩阵裁剪（Q-16 已裁决）**：`items[].unitPrice` 与 `totalAmount` 仅对「该报价单**指定收发双方** + 本组 OWNER + ADMIN」可见，非参与方 / 同组其他成员 / 跨组成员一律不下发；**金额裁剪不得调用 `canArchive(role,'budget')`**；`shapeRecord('quotes')` 只做手机号 / 证件号脱敏，**不做金额置空** | **完整清单（含单价）只留 `quotes` 定向上下文，不进 9 类档案库的 `documents`**（Q-16 显式修订 D-06 归类）；EP-46 `archiveRef` 仅写脱敏摘要；54 格矩阵一格不改 |
 | `contracts` | data · v2 | `id, projectId, type(4类), quoteId?, title, amount?, partyUserIds[], fileIds[], status, signedAt, createdAt` | `idx.contractsByProject` / `byType` | **流程单据口径**：参与方（`partyUserIds` / 签署方 / 归口角色）可见 `amount` 与 `fileIds`；**归档成 `archives` 记录后**才按 54 格 | 签署/回传联动 `archives` 入库；同受 §6.4「两条独立可见性通道」原则约束 |
 | `plans` | data · v2 | `id, projectId, kind(4种), title, version, content, items?, fileIds[], status, createdBy, createdAt` | `idx.plansByProjectKind` | 是 | `kind=START_REPORT` 为 C2 门禁凭证 |
-| `dailyArchives` | data · v2 | `id, projectId, date, textCount, photoCount, texts:[{content(masked),at}], photoFileIds[], diskKey, backupRef, createdAt` | `idx.dailyByProjectDate: Map<projectId\|date, day>`（幂等去重键） | 是 | 实体在 `archive/daily/<projectId>/<date>/`；**每次文字/照片写入自动收口归档** |
+| `dailyArchives` | data · v2 | `id, projectId, date, textCount, photoCount, texts:[{content(masked),at}], photoFileIds[], diskKey, backupRef, createdAt` | `idx.dailyByProjectDate: Map＜projectId\|date, day＞`（幂等去重键） | 是 | 实体在 `archive/daily/＜projectId＞/＜date＞/`；**每次文字/照片写入自动收口归档** |
 | `sealedPackages` | data · v2 | `id(sealId), projectId, projectCode, sealedAt, completedAt, manifestKey, packageBytes, itemCount, types[], backupRef, auditTrail[], clearedCounts{}` | `idx.sealedByProject` | 是（非 ADMIN 仅摘要） | append-only；**普通业务端点不可读**；`archive/sealed/` 落盘 |
 | `portalTickets` | data · v2 | `id, ticket, companyCode(hash/掩码), groupCode, scope[], issuedAt, expiresAt, consumedAt` | `idx.ticketsByToken` | 否 | 短时效 300s；**不可用于业务端点鉴权** |
 | `backupJobs` | data · v2 | `id, at, provider, key, ok, trigger('DAILY'/'ARCHIVE'/'SEAL'/'SCAN'), payloadBytes` | 数组尾插 + `backups/backup-index.jsonl` 双留痕 | 否 | `LocalBackupAdapter.put()` 每次调用写一条 |
@@ -1261,7 +1266,7 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 | 已封存项目资料 | `410 SEALED` 或 `404 NOT_FOUND` | 封存包不可通过普通业务端点读取 |
 | 审计写失败 | `422 AUDIT_WRITE_FAILED` | fail-closed（v1） |
 
-> **执行顺序硬约束（D-09 / 裁决链：`D-09 > 本文任何表述 > 成员默认假设`）**：附件下载 / 单条读取必须**先做类型级 `canArchive` 判定（不通过即 403）→ 再做实例级归属判定（不通过 404）**，不得颠倒，否则「无」格会被误报成 404、让 23 格参数化断言假通过。`authorizeFileDownload(fileId, token)` 内部须先按 `attachments.refType` 找到档案类型并跑 `canArchive`，再判实例归属。**反向对照**：对每个「无」格先以 ADMIN 用同一 `id` 读到该记录（证明数据存在），再以业务角色读同一 `id` 得 **403**；R-13 对 23 个「无」格档案附件逐一断言 **403**（不是 404）。夹具须 9 类齐全含 `acceptance`（T-12）。
+> **执行顺序硬约束（D-09 / 裁决链：`D-09 ＞ 本文任何表述 ＞ 成员默认假设`）**：附件下载 / 单条读取必须**先做类型级 `canArchive` 判定（不通过即 403）→ 再做实例级归属判定（不通过 404）**，不得颠倒，否则「无」格会被误报成 404、让 23 格参数化断言假通过。`authorizeFileDownload(fileId, token)` 内部须先按 `attachments.refType` 找到档案类型并跑 `canArchive`，再判实例归属。**反向对照**：对每个「无」格先以 ADMIN 用同一 `id` 读到该记录（证明数据存在），再以业务角色读同一 `id` 得 **403**；R-13 对 23 个「无」格档案附件逐一断言 **403**（不是 404）。夹具须 9 类齐全含 `acceptance`（T-12）。
 
 ---
 
@@ -1276,7 +1281,7 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 | PC | `≥ 1025px`（AC-10 验证 `≥ 1280px`） | 侧栏 218px + 多列卡片 / `.chart-grid` | 常驻左侧栏（v1 既有） | 右下角固定气泡 | 完整表格 |
 
 - 保留 v1 CSS 变量与断言色值：`--blue-50:#eaf2fb`、`--blue-600:#1e4f86`、`Microsoft YaHei`（`ui.test.mjs` 断言源文本）。
-- `index.html` 已有 `<meta name="viewport" content="width=device-width, initial-scale=1">`，不得删除；建议追加 `viewport-fit=cover` 处理刘海屏【待确认 T-14】。
+- `index.html` 已有 `＜meta name="viewport" content="width=device-width, initial-scale=1"＞`，不得删除；建议追加 `viewport-fit=cover` 处理刘海屏【待确认 T-14】。
 - 新增媒体查询**只追加**，不改写既有规则，避免 6 项前端回归的 SVG / 文案断言受影响。
 
 ### 7.2 浏览器 / 视口兼容矩阵
@@ -1296,14 +1301,14 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 
 | 维度 | 目标 | 实现手段 | 验证方式 |
 |---|---|---|---|
-| **性能** | 首屏 FCP ≤ 1.0s（本机冷启动、零依赖资源 ≤ 300KB）；接口 P95 ≤ 50ms（本地单并发、store 常驻内存）；`GET /api/groups` 在 90 组满种子下 ≤ 30ms 且**分页切片**；20 并发无 5xx；附件上传 6MB ≤ 2s；归档/封存作业允许 >1s 但不占前台预算 | 运行时索引（§5.3）避免全表 `JSON.stringify` 扫描；「先按可见性收窄 → 再 `q` 过滤 → 再 `slice` 分页」；`JsonStore` 原子写 + 附件实体独立落盘（不进 `store.json`）；`fs.createReadStream` 流式下载；无构建链资源体积小 | qa-engineer 用 `node --test` + 原生 `fetch` 并发脚本测 P95 / 20 并发；`GET /api/groups?page=1&size=20` 断言 `items.length<=20` 且 `total<=90`；【待确认 T-15：压测机基线配置，本文不编造实测值】 |
+| **性能** | 首屏 FCP ≤ 1.0s（本机冷启动、零依赖资源 ≤ 300KB）；接口 P95 ≤ 50ms（本地单并发、store 常驻内存）；`GET /api/groups` 在 90 组满种子下 ≤ 30ms 且**分页切片**；20 并发无 5xx；附件上传 6MB ≤ 2s；归档/封存作业允许 ＞1s 但不占前台预算 | 运行时索引（§5.3）避免全表 `JSON.stringify` 扫描；「先按可见性收窄 → 再 `q` 过滤 → 再 `slice` 分页」；`JsonStore` 原子写 + 附件实体独立落盘（不进 `store.json`）；`fs.createReadStream` 流式下载；无构建链资源体积小 | qa-engineer 用 `node --test` + 原生 `fetch` 并发脚本测 P95 / 20 并发；`GET /api/groups?page=1&size=20` 断言 `items.length＜=20` 且 `total＜=90`；【待确认 T-15：压测机基线配置，本文不编造实测值】 |
 | **可用性** | Web Speech 不支持/拒绝授权 → 手动输入且不阻断发送；断网/服务不可达 → 明确 toast 提示而非白屏；审计 fail-closed 时写操作 422 且读操作仍可用；备份适配器失败不阻断主写入；封存误操作可 `preview` dry-run 且在清空前中止 | A-09 能力守卫 + try/catch；前端 `api()` 统一 `catch` → toast「网络不可用，请检查本地服务」；`audit()` fail-closed 既有机制；`BackupAdapter.put()` 异常捕获并写 `backupJobs(ok:false)`；封存顺序事务（§5.5） | 兼容性测试模拟能力缺失；`audit-toggle(false)` 后断言 422 且 GET 仍 200；断网模拟；封存失败注入断言原集合未被清空 |
 | **安全** | 越权 0 漏放（54 格 23 个「无」格）；私信越界可见 0 条；注入 / XSS / 路径穿越 0 可利用；敏感字段入库+下发双打码；会话停用即时失效 | `authorizeV2` 统一收口 + `shapeRecord` 唯一边界；参数白名单 `pick()`（无 SQL/无 eval）；前端 `esc()` 转义 + `X-Content-Type-Options:nosniff`；下载 `safeStaticPath()` 二次校验 + `diskKey` 安全命名；`maskSensitive()` + `publicUser()`；`sessions` 停用回收；**D-09：类型级 403 / 实例级 404，先类型级再实例级** | AC-05 / AC-06 参数化越权（**23 个「无」格档案附件逐一断言 403**，含「先 ADMIN 同 id 读到 → 再业务角色被拒得 403」反向对照）；XSS 载荷断言被 `esc()`；`/%2e%2e%2f` 穿越断言 403/404；`GET /api/files/{他人id}/download`（类型级通过、实例不属本人）断言 **404**；脱敏断言（既有 17 项已覆盖） |
-| **成本** | 外部服务费用 = 0（无云、无 LLM、无 CDN、无 npm 付费依赖）；本地磁盘：演示数据 `store.json` < 10MB（附件实体独立落盘）+ 附件/归档/封存/备份合计估计 < 500MB | 零 npm 依赖；`LocalBackupAdapter` 本地模拟；附件实体不写 `store.json`；封存后清空原集合释放空间；`audit` 上限 500 条滚动、`idempotency` Map 定期清理（技术债 §8.4） | `package.json` `dependencies:{}` 断言；`du` 检查目录体积；`GET /api/archive/backup/status` 断言 `uploadedToCloud:false`（不虚构上云）；【待确认 T-01：若未来接真实对象存储/LLM，将产生按量费用，需另评估】 |
+| **成本** | 外部服务费用 = 0（无云、无 LLM、无 CDN、无 npm 付费依赖）；本地磁盘：演示数据 `store.json` ＜10MB（附件实体独立落盘）+ 附件/归档/封存/备份合计估计 ＜500MB | 零 npm 依赖；`LocalBackupAdapter` 本地模拟；附件实体不写 `store.json`；封存后清空原集合释放空间；`audit` 上限 500 条滚动、`idempotency` Map 定期清理（技术债 §8.4） | `package.json` `dependencies:{}` 断言；`du` 检查目录体积；`GET /api/archive/backup/status` 断言 `uploadedToCloud:false`（不虚构上云）；【待确认 T-01：若未来接真实对象存储/LLM，将产生按量费用，需另评估】 |
 
 ### 7.4 可观测性（traceId / 审计）
 
-- **traceId**：`request()` 生成 `tr-<base36时间>-<随机>`，写入响应体与 `X-Trace-Id` 头（v1 已有）；v2 所有端点**不得**绕过 `ctx.ok/ctx.fail`；`directMessages` / `dailyArchives` / `sealedPackages` / `backupJobs` 记录 `traceId` 便于串联。
+- **traceId**：`request()` 生成 `tr-＜base36时间＞-＜随机＞`，写入响应体与 `X-Trace-Id` 头（v1 已有）；v2 所有端点**不得**绕过 `ctx.ok/ctx.fail`；`directMessages` / `dailyArchives` / `sealedPackages` / `backupJobs` 记录 `traceId` 便于串联。
 - **审计 action 扩展**（在 v1 `SYSTEM_INIT / USER_REGISTER / LOGIN / ... / SHARE_* / PROJECT_TRANSITION` 之外新增）：`PORTAL_VERIFY`、`GROUP_VIEW`、`PEOPLE_SEARCH`、`DM_SEND`、`DM_READ`、`CALL_SUMMON`、`NOTIFY_ACK`、`SERVICE_CHAT`、`FILE_UPLOAD`、`FILE_DOWNLOAD`、`ARCHIVE_VIEW`、`ARCHIVE_CREATE`、`ARCHIVE_ATTACH`、`ARCHIVE_ACTION`、`QUOTE_SEND`、`QUOTE_REPLY`、`QUOTE_NEGOTIATE`、`QUOTE_FINALIZE`、`CONTRACT_SIGN`、`CONTRACT_RETURN`、`PLAN_CREATE`、`FLOW_STEP_ADVANCE`、`FLOW_GUARD_REJECT`、`DAILY_ARCHIVE`、`BACKUP_PUT`、`ARCHIVE_SEAL`、`ARCHIVE_SCAN`、`SEALED_READ_DENIED`、`GROUP_TRANSITION`（EP-86 组级状态推进，N-02）。
 - **审计内容**：定向消息只留元数据（from/to/projectId/时间/traceId），**内容仍按既有契约脱敏**；审计端点仅 ADMIN（v1 `/api/admin/audit`），符合「管理员仅审计留痕」（A8 / D-08）。
 - **健康检查**：EP-11 `/api/health` 追加 90 组 / 201 账号 / 封包数 / 备份适配器状态，供 AC-03 与排障。
@@ -1313,7 +1318,7 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 
 | 项 | 预算口径 | 备注 |
 |---|---|---|
-| `store.json` | < 10MB | 附件/照片/封存包实体全部独立落盘，仅元数据入库 |
+| `store.json` | ＜10MB | 附件/照片/封存包实体全部独立落盘，仅元数据入库 |
 | `GET /api/groups` | 先收窄可见组 → `q/status/region` 过滤 → `slice`；`size` 默认 20 / max 100 | 禁止一次下发 90 组；禁止在过滤前分页 |
 | `GET /api/people/search` | 候选集 ≤ 7（本组指定成员 − 自己），O(1) | 不得扫 201 账号全表 |
 | `GET /api/archives` | `idx.archivesByProjectType` 命中后按 `canArchive` 过滤，再分页 | 54 格过滤在下发前 |
@@ -1330,11 +1335,11 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 | 触发条件 | 演进动作 | 成本估计（相对） |
 |---|---|---|
 | 当前（90 组 / 201 账号 / 单进程 / 本地单端口） | 本文 A+ 架构：JSON 单文件 + 运行时索引 + 附件独立落盘 + 5s 轮询 + 本地模拟备份 | 基线（本期） |
-| `store.json` > 10MB 或单次 `flush` P95 > 100ms | 按 `projectId` 拆分为 `data/shards/<PG-xxx>.json`，`JsonStore` 改为分片读写 + 全局索引文件；`snapshot/import/export` 适配分片 | 中（不改 API 契约，仅基础设施层） |
-| 项目组 > 900 或账号 > 2000，或 `q` 全文检索成为高频 | 引入倒排索引（内存）或**重评 SQLite**（此时才允许打破零依赖约束，需主理人 + 用户重新评审 A1） | 高（打破硬约束，须重新裁决） |
-| 并发 > 50 或多实例部署 | 会话外置（文件/Redis）、幂等 Map 外置、附件落盘加锁或改对象存储、`JsonStore` 加文件锁 | 高 |
-| 通知实时性要求 < 1s 或客户端 > 200 | 5s 轮询 → SSE（Node 原生 `text/event-stream`）/ WebSocket；改造 `server/index.js` 请求生命周期与连接表 | 中高 |
-| 附件总量 > 50GB 或需要跨设备访问 | `LocalBackupAdapter` → 真实 S3/OSS/COS 适配器（**仅替换实现，不动调用方**），补 `BACKUP_*` 凭证与合规评估 | 中（依赖 T-01 凭证） |
+| `store.json` ＞10MB 或单次 `flush` P95 ＞100ms | 按 `projectId` 拆分为 `data/shards/＜PG-xxx＞.json`，`JsonStore` 改为分片读写 + 全局索引文件；`snapshot/import/export` 适配分片 | 中（不改 API 契约，仅基础设施层） |
+| 项目组 ＞900 或账号 ＞2000，或 `q` 全文检索成为高频 | 引入倒排索引（内存）或**重评 SQLite**（此时才允许打破零依赖约束，需主理人 + 用户重新评审 A1） | 高（打破硬约束，须重新裁决） |
+| 并发 ＞50 或多实例部署 | 会话外置（文件/Redis）、幂等 Map 外置、附件落盘加锁或改对象存储、`JsonStore` 加文件锁 | 高 |
+| 通知实时性要求 ＜1s 或客户端 ＞200 | 5s 轮询 → SSE（Node 原生 `text/event-stream`）/ WebSocket；改造 `server/index.js` 请求生命周期与连接表 | 中高 |
+| 附件总量 ＞50GB 或需要跨设备访问 | `LocalBackupAdapter` → 真实 S3/OSS/COS 适配器（**仅替换实现，不动调用方**），补 `BACKUP_*` 凭证与合规评估 | 中（依赖 T-01 凭证） |
 | 需要公网发布 / 多租户 | 补域名、TLS、反向代理、WAF、认证加固、合规评估（A3 明确本期不做） | 高 |
 | 需要 LLM 能力 | 按 §3.3 闸门新增 `ModelAdapter`（超时/重试/降级/预算/审计），**不得**让模型参与权限与封存判定 | 中高 |
 | 需要多管理员 / 分级授权 | 引入 `ADMIN_ROLE` 子级与授权表，重新评审 D-05 / D-08 | 中 |
@@ -1370,7 +1375,7 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 | R-08 | 云端备份被误解为「已上云」 | 中 | **高** | A-06 / D-07：`BackupAdapter` 返回强制 `provider:'local-sim'`、`uploadedToCloud:false`；EP-63 / 文档 / UI 三处明示；AC-07 只验调用留痕 |
 | R-09 | 封存作业误清空 / 顺序错误导致数据不可恢复 | 低 | **高** | §5.5 顺序事务（先落包 flush → 审计成功 → 才清空）；`confirm:'SEAL'` + EP-60 dry-run preview + 仅 ADMIN；审计失败抛 422 且不清空；封存包 append-only；**N-02：扫描 / 计时源为 90 个 `groups`，清空仅 v2 集合且按 `projectId` 隔离、不触碰 L0 冻结 12 键与其它 89 组** |
 | R-10 | 定向私信越权 / 管理员普通列表可见他人私信 / 跨组串消息 | 中 | **高** | A-08 `authorizeV2` 单点判定链 7 步；隔离维度 = `projectId` 上下文（**不取 `groupIds` 并集**，产品 §4.4 易错点）；越权读 404；qa 对 C/D/ADMIN 三类主体做参数化断言 |
-| R-11 | 项目组/人员搜索被用作 201 账号全局枚举 | 中 | 中 | EP-16 强制 `projectId`/`groupId` + 候选集 = 本组指定成员 − 自己；EP-02 公开搜索要求 `q>=2` + 公司 Code + `size<=10` + 仅脱敏摘要 |
+| R-11 | 项目组/人员搜索被用作 201 账号全局枚举 | 中 | 中 | EP-16 强制 `projectId`/`groupId` + 候选集 = 本组指定成员 − 自己；EP-02 公开搜索要求 `q＞=2` + 公司 Code + `size＜=10` + 仅脱敏摘要 |
 | R-12 | 新端点被 `RESOURCES` 通用 CRUD 循环的 `one` 正则当成记录 id 截获 → 404 | **高** | 中 | §2.6 路由顺序硬约束：所有 L1/L2 匹配置于循环之前；backend 需为 `/api/messages/*` 等写专门测试 |
 | R-13 | 附件下载绕过读矩阵（能下载 ⊋ 能查看） | 中 | **高** | EP-33 按 `refType` **先跑 `canArchive` 继承 54 格、再判实例归属**；`diskKey` 不下发；**D-09：类型级「无」格 403 / 实例级 404，执行顺序不得颠倒**；**qa 对 23 个「无」格档案附件逐一断言 403**（不是 404），并用 ADMIN 同 `id` 反向对照防「夹具无数据」假通过；`GET /api/files/{他人id}/download`（类型级通过、实例不属本人）仍断言 404 |
 | R-14 | `acceptance` 被「业务直觉」误放宽给业主 | 中 | **高** | D-03 已裁决不放宽；`ARCHIVE_MATRIX` 常量单点；qa 参数化断言 5 个业务角色全 `—`；变更需用户重新给口径（Q-05） |
@@ -1383,13 +1388,13 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 
 | 优先级 | 技术债 | 触发重构条件 |
 |---|---|---|
-| P1 | `Idempotency-Key` Map 无 TTL / 无上限（v1 既有） | 长时运行或并发 > 50 |
-| P1 | `portalTickets` / `sessions` 无定时清理（仅靠过期判定） | 票据量 > 1000 |
-| P2 | `JsonStore.flush()` 每次全量 `JSON.stringify` | `store.json` > 10MB 或 flush P95 > 100ms（§8.1 分片） |
+| P1 | `Idempotency-Key` Map 无 TTL / 无上限（v1 既有） | 长时运行或并发 ＞50 |
+| P1 | `portalTickets` / `sessions` 无定时清理（仅靠过期判定） | 票据量 ＞1000 |
+| P2 | `JsonStore.flush()` 每次全量 `JSON.stringify` | `store.json` ＞10MB 或 flush P95 ＞100ms（§8.1 分片） |
 | P2 | 201 账号以 `groupAccounts`(201 条，含 1 条 `usr-admin` 只读镜像) 与 v1 `users`(6) 双集合表示，登录需对 200 个业务账号合并查找（镜像不参与） | 若用户确认可重构 seed 与回归基线，考虑统一账号集合 |
-| P3 | 通知 5s 轮询 | 实时性要求 < 1s（§8.1 SSE） |
+| P3 | 通知 5s 轮询 | 实时性要求 ＜1s（§8.1 SSE） |
 | P3 | `LocalBackupAdapter` 为模拟实现 | 拿到真实云凭证（T-01） |
-| P3 | 前端单 IIFE 文件随页面增长膨胀 | 页面数 > 25 或需复杂状态管理（重评前端框架，须重新裁决 A1） |
+| P3 | 前端单 IIFE 文件随页面增长膨胀 | 页面数 ＞25 或需复杂状态管理（重评前端框架，须重新裁决 A1） |
 
 ---
 
@@ -1405,7 +1410,7 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 | T-04 | `groupAccounts` 是否允许自助注册 / 修改密码 / 被停用 | D-05 / X-01 | 登录链路、AC-03 | 200 个内置指定成员账号默认 `APPROVED`、不可自助注册；**自助注册账号写入 `users` 且 `PENDING`，须管理员审核并显式指派，不得自动成为任何组 `designatedMembers`、不得计入 `accounts.total===201` 硬指标池**（否则 AC-03 被破坏）；本期不提供改密；停用仅作用于 `users` 演示账号 | 主理人 |
 | T-05 | `groups.legacyProjectId` 与 v1 `projects` 的映射关系（90 组 vs 2 个演示项目） | §2.9 / §5.1 / **N-02 / Q-17** | 状态机、封存计时、AC-08 | **已按 N-02 收口**：封存**按组独立计时**（`groups.groupStatus` + `groups.completedAt`，经 EP-86 推进）、扫描主体为 90 个 `groups`、清空按 `projectId` 隔离且只清 v2 集合；v1 `prj-001/002` **仅作演示映射，不作计时 / 扫描 / 清空源**，不触碰 L0 冻结 12 键，不因 `legacyProjectId` 复用而串组 | 已收口（产品核对确认） |
 | T-06 | 语音转文字方言 / 识别语言参数 | Q-10 / A2 | 兼容性维度 | `lang='zh-CN'`；不做方言优化、不做服务端 ASR；不支持即手动输入 | 主理人 |
-| T-07 | 通知是否允许改用 SSE / WebSocket | §3.1 / A-05 | EP-24 / server 生命周期 | 本期 5s 短轮询；实时性 < 1s 需求出现后再评估（§8.1） | 主理人 |
+| T-07 | 通知是否允许改用 SSE / WebSocket | §3.1 / A-05 | EP-24 / server 生命周期 | 本期 5s 短轮询；实时性 ＜1s 需求出现后再评估（§8.1） | 主理人 |
 | T-08 | 未来是否引入 LLM / 智能体 | A2 / §3.3 | 架构闸门 | 本期禁止；若引入须补 `ModelAdapter` + 超时/重试/降级/预算/审计，且不得参与权限与封存判定 | 用户 / 主理人 |
 | T-09 | `/api/health.users` 语义（6 个 v1 用户 vs 201 账号） | EP-11 / AC-03 | 验收断言 | `users` 保持 v1 的 6；201 账号统计放 `accounts` 新字段；QA 按 `accounts.total===201` 断言 | 主理人 + qa |
 | T-10 | `/api/groups` 是否对非 ADMIN 下发完整 `designatedMembers` userId 列表 | EP-13/14/15 / §6.4 | 人员搜索、隔离断言 | 默认**不下发全量**（仅 `memberCount` + 本人角色摘要）；成员明细走 EP-15 且限本组成员。若 QA 断言需要完整列表，由主理人裁决放宽【影响枚举风险】 | 主理人 + qa |
@@ -1473,13 +1478,13 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 
 | 提供方 | 导出 | 签名 / 结构 | 消费方 | 破坏后果 |
 |---|---|---|---|---|
-| `shared/seed.js` | `createSeed` | `() => object`（v1 12 键，冻结） | `store.js`（再导出） | 17 项回归全挂 |
-| `shared/seed.js` | `createV2Seed` | `() => object`（v2 新键） | `store.js` | 90 组 / 201 账号缺失 |
+| `shared/seed.js` | `createSeed` | `() =＞ object`（v1 12 键，冻结） | `store.js`（再导出） | 17 项回归全挂 |
+| `shared/seed.js` | `createV2Seed` | `() =＞ object`（v2 新键） | `store.js` | 90 组 / 201 账号缺失 |
 | `shared/store.js` | `JsonStore`, `createSeed`, `clone` | 与 v1 **完全一致**；追加 `ensureV2Collections` | `engine.js` | `import` 解析失败 |
 | `shared/auth.js` | v1 全部 13 个导出 | 签名不变 | `engine.js` / `store.js` | 17 项回归全挂 |
 | `shared/auth.js` | `ARCHIVE_TYPES`, `ARCHIVE_LABELS`, `ARCHIVE_MATRIX`, `FLOW_MAIN_STEPS`, `FLOW_SUB_STAGES`, `FLOW_GUARDS`, `ROLE_ENTRIES`, `ARCHIVE_WRITE_ROLES` | 常量数组/对象，见附录 A / §6.1 | `engine.js` / `flow.js` / 前端 EP-05/12/34/42 | v2 端点无法判定 |
-| `shared/auth.js` | `canArchive`, `visibleArchiveTypes`, `canWriteArchive` | `(role, type) => boolean` | `engine.js` / `flow.js` | 54 格漏放 |
-| `shared/auth.js` | `shapeRecord` | `(resource, row, role, ctx?) => object\|null`，v1 四分支冻结 + §5.4 v2 分支 | `engine.js` | 字段裁剪失效 / 越权泄露 |
+| `shared/auth.js` | `canArchive`, `visibleArchiveTypes`, `canWriteArchive` | `(role, type) =＞ boolean` | `engine.js` / `flow.js` | 54 格漏放 |
+| `shared/auth.js` | `shapeRecord` | `(resource, row, role, ctx?) =＞ object\|null`，v1 四分支冻结 + §5.4 v2 分支 | `engine.js` | 字段裁剪失效 / 越权泄露 |
 | `shared/engine.js` | `OpsEngine.request({ method, path, query, body, headers })` | 返回 `{ status, body }`，`body` 为统一响应 | `server/index.js` / `tests/app.test.mjs` | 17 项回归全挂 |
 | `shared/engine.js` | `authorizeFileDownload(fileId, token)` | `({ ok, status, errCode, traceId, diskKey, fileName, mime, size })`，**仅服务端内部调用，不注册为 HTTP 路由**；**内部必须先按 `attachments.refType` 找到档案类型并跑 `canArchive`（类型级不通过 → 403），再判实例归属（不通过 → 404），D-09 顺序不可颠倒** | `server/index.js`（EP-33 分流） | 下载越权 / `filePath` 泄露 / 层级顺序颠倒 |
 | `shared/flow.js` | `routeFlow(engine, ctx)` | 返回 `ctx.ok/ctx.fail` 结果或 `null` 表示未匹配 | `engine.js` | 流程/归档端点 404 |
