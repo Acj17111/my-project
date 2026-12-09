@@ -372,7 +372,7 @@ ONLINE_BASE_URL="https://wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host/?sharec
 | 文件 | 说明 |
 |---|---|
 | `tests/test_online_smoke.mjs`（新增） | 17 项冒烟（A 可达性 / B 账号 / C 权限 / D 后台 / E 分享与验证入口 / F 移动端 / G 安全 / H 前端运营路径）；支持 `ONLINE_BASE_URL`（含 `?sharecode=` 自动提取）；**本地模式始终随机端口自起进程内服务**，不探测固定端口；双头并发 + 单头探测；含清理（删项目 / 吊销分享 / 停用账号），主键碰撞时跳过 DELETE 保护演示数据 |
-| `docs/phase5_online_acceptance.md`（新增） | 本报告 |
+| `docs/phase5_online_acceptance_20261205_v1.md`（新增） | 本报告 |
 
 - 未修改 `shared/`、`server/`、`public/`、`scripts/`、`package.json`。
 - `npm test` 口径：该文件匹配 `tests/test_*.mjs` glob，**实测 72 项（55 + 17）/ 71 通过 / 0 失败 / 1 跳过**（跳过 = C3 默认关闭）。
