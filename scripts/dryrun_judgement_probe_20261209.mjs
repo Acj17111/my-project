@@ -51,14 +51,27 @@
  *   node scripts/dryrun_judgement_probe_20261209.mjs --verbose   # 打印每个样本
  *   node scripts/dryrun_judgement_probe_20261209.mjs --no-net    # 离线（第5步会判失败并中止）
  *
- * 参数一览
+ * 参数一览（--help 可随时查看）
  * ---------------------------------------------------------------------------
  *   --require-samples      要求真实快照必须命中样本（默认即开，写不写都一样）
  *   --no-require-samples   关闭样本要求
  *   --verbose              打印每条样本
  *   --no-net               不联网（第 5 步 V1 判失败并中止）
- *   --base=<url>           指定服务地址，默认 http://127.0.0.1:4174
+ *   --base=〈url〉           指定服务地址，默认 http://127.0.0.1:4174
  *                          （优先级：--base > 环境变量 PROBE_BASE_URL > 默认）
+ *   --help / -h            打印参数说明后退出（码 0）
+ *
+ * 未知参数校验（**最先执行，早于任何动作**）
+ * ---------------------------------------------------------------------------
+ *   拼错的参数如果被静默忽略，脚本会按默认行为跑完并给出一个「正常」的结论，
+ *   使用者却不知道自己的参数根本没生效。比报错难查得多，所以在做任何事之前拦掉。
+ *
+ *   被拒绝的输入（均 exit 2，不连接服务、不读数据、不写文件）：
+ *     · 未知参数名            → 尝试给出「是否想写 xxx」的建议（编辑距离 ≤ 2）
+ *     · 位置参数（不以 -- 开头）
+ *     · --base 不带值 / --base= 空值 / 值不是 http(s):// 开头
+ *     · 布尔开关写成 --flag=value（提示只需写 --flag）
+ *   一次报出全部问题，不是发现一个就停，便于一次性改完。
  *
  * 旧参数兼容（--strict / --no-strict）
  * ---------------------------------------------------------------------------
@@ -80,7 +93,8 @@
  *   0  PASS       六步全部通过
  *   1  FAIL/ABORT 有断言失败；第 5 步核对不通过时直接中止（含失败项与建议动作）；
  *                 或样本要求开启（默认）但真实快照里一条样本都没命中
- *   2  ERROR      环境问题（如 Node 版本过低），不是判据问题
+ *   2  ERROR      参数错误（未知参数、--base 格式错）或环境问题（Node 版本过低）；
+ *                 参数错误发生在任何动作之前，脚本不会部分执行
  *
  * 样本要求（--require-samples，默认开启）的含义
  * ---------------------------------------------------------------------------
@@ -141,6 +155,230 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
 const ARGV = process.argv.slice(2);
+
+/* --------------------------------------------------------------------------
+ * 参数顺序第 0 步：未知参数校验（**必须最先执行，早于任何解析与副作用**）
+ * --------------------------------------------------------------------------
+ * 为什么放在最前面：拼错的参数如果被静默忽略，脚本会按默认行为跑完，
+ * 使用者看到一个「正常」的结论，却不知道自己的参数根本没生效。
+ * 例：本想 --no-require-samples 关掉样本要求，误写成 --no-require-sample
+ *     （少个 s）→ 参数被忽略 → 样本要求仍是开启 → 报 FAIL，
+ *     而使用者以为是「数据没有样本」，实际是「参数没生效」。
+ * 这类问题比报错难查得多，所以在做任何事之前就拦掉。
+ *
+ * 规则：
+ *   · 只接受下面 PARAM_SPEC 里列出的参数名
+ *   · --base 需要「--base=〈值〉」形式；--base 单独出现视为缺值错误
+ *   · 其余均为布尔开关，不接受 --flag=value 形式（会被判为未知参数）
+ *   · 不以 -- 开头的位置参数一律视为未知，直接报错
+ *   · 一旦发现未知参数：立即输出错误 + 可用参数列表，exit(2)，不执行任何后续流程
+ */
+const PARAM_SPEC = {
+  '--require-samples':    { kind: 'flag',  desc: '要求真实快照必须命中样本（默认开启）', group: 'new' },
+  '--no-require-samples': { kind: 'flag',  desc: '关闭样本要求', group: 'new' },
+  '--strict':             { kind: 'flag',  desc: '（旧名）等价 --require-samples', group: 'old' },
+  '--no-strict':          { kind: 'flag',  desc: '（旧名）等价 --no-require-samples', group: 'old' },
+  '--verbose':            { kind: 'flag',  desc: '打印每条断言与样本明细' },
+  '--no-net':             { kind: 'flag',  desc: '不联网，第 5 步 V1 判失败并中止' },
+  '--base':               { kind: 'value', desc: '服务地址，写法 --base=http://host:port', placeholder: '--base=〈url〉' },
+};
+
+/** 常见拼写错 → 正确参数名。仅做「同族名字少/多一两个字符」的提示，不做自动纠正 */
+function suggestParam(token) {
+  const names = Object.keys(PARAM_SPEC);
+  const bare = token.split('=')[0];
+  // 去掉前导 -- 与连字符后比较（故 --require_sample 也能识别为拼错）
+  const norm = (x) => x.replace(/^--/, '').replace(/-/g, '').toLowerCase();
+  const target = norm(bare);
+
+  let best = null;
+  let bestDist = Infinity;
+  for (const n of names) {
+    const d = levenshtein(target, norm(n));
+    if (d < bestDist) { bestDist = d; best = n; }
+  }
+  // 距离 <= 2 才算「像」，否则不给误导性建议
+  if (best && bestDist > 0 && bestDist <= 2) return best;
+  return null;
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i += 1) {
+    const cur = [i];
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+/**
+ * 校验 argv 中的每个 token。返回错误清单；空数组表示全部合法。
+ * 单项错误结构：{ token, reason, hint }
+ */
+function validateArgs(argv) {
+  const errors = [];
+
+  for (const token of argv) {
+    // 位置参数（不以 - 开头）
+    if (!token.startsWith('-')) {
+      errors.push({
+        token,
+        reason: '不接受位置参数',
+        hint: '所有参数都必须以 -- 开头；本脚本不需要任何文件/路径实参',
+      });
+      continue;
+    }
+
+    // --base=xxx 形式
+    if (token.startsWith('--base=')) {
+      const val = token.slice('--base='.length).trim();
+      if (!val) {
+        errors.push({
+          token,
+          reason: '缺少值',
+          hint: '写法为 --base=http://host:port（必须含 http:// 或 https://）；'
+              + '若想用默认地址，直接不写这个参数',
+        });
+      } else if (!/^https?:\/\//.test(val)) {
+        errors.push({
+          token,
+          reason: `值不是合法 URL：${JSON.stringify(val)}`,
+          hint: '需要完整地址，例如 --base=http://127.0.0.1:4174',
+        });
+      }
+      continue;
+    }
+
+    const spec = PARAM_SPEC[token];
+    if (!spec) {
+      // 先看「是不是某个布尔开关被写成了 =值」——这种要给针对性提示，
+      // 否则会误报成「未知参数」，让人以为参数名本身就不对。
+      const bare = token.split('=')[0];
+      const bareSpec = PARAM_SPEC[bare];
+      if (token.includes('=') && bareSpec && bareSpec.kind === 'flag') {
+        errors.push({
+          token,
+          reason: '布尔开关不接受 =值',
+          hint: `只需写 ${bare} 本身即可。该开关是布尔值，不接受赋值形式`,
+        });
+        continue;
+      }
+
+      const sug = suggestParam(token);
+      errors.push({
+        token,
+        reason: '未知参数',
+        hint: sug
+          ? `是否想写 ${sug} ？`
+          : (token.includes('=')
+            ? '布尔开关不接受 =值 的写法，请只写参数名本身'
+            : '运行 node scripts/dryrun_judgement_probe_20261209.mjs --help 查看全部可用参数'),
+      });
+      continue;
+    }
+
+    // 已知的「需要值」的参数只写成裸名
+    if (spec.kind === 'value') {
+      errors.push({
+        token,
+        reason: '缺少值',
+        hint: `正确写法为 ${spec.placeholder}`,
+      });
+      continue;
+    }
+
+    // 布尔开关被写成了 --flag=value
+    if (token.includes('=')) {
+      errors.push({
+        token,
+        reason: '布尔开关不接受 =值',
+        hint: `只需写 ${token.split('=')[0]} 本身即可`,
+      });
+    }
+  }
+
+  return errors;
+}
+
+/** 把错误清单打印到 stderr 并退出（码 2）。不进入任何后续流程。 */
+function rejectArgs(errors) {
+  const line = '─'.repeat(74);
+  console.error('');
+  console.error(line);
+  console.error(`参数错误：共 ${errors.length} 处问题，已中止（未执行任何步骤）`);
+  console.error(line);
+  for (const e of errors) {
+    console.error(`  ✗ ${e.token}`);
+    console.error(`      原因：${e.reason}`);
+    console.error(`      提示：${e.hint}`);
+  }
+  console.error('');
+  console.error('可用参数：');
+  const groups = [
+    ['（新）', Object.entries(PARAM_SPEC).filter(([, v]) => v.group === 'new')],
+    ['（旧名，仍兼容）', Object.entries(PARAM_SPEC).filter(([, v]) => v.group === 'old')],
+    ['（通用）', Object.entries(PARAM_SPEC).filter(([, v]) => !v.group)],
+  ];
+  for (const [label, entries] of groups) {
+    if (!entries.length) continue;
+    console.error(`  ${label}`);
+    for (const [name, spec] of entries) {
+      const shown = spec.placeholder || name;
+      console.error(`    ${shown.padEnd(28)} ${spec.desc}`);
+    }
+  }
+  console.error('');
+  console.error('参数校验发生在任何实际动作之前：未连接服务、未读取数据、未写任何文件。');
+  console.error(line);
+  console.error('');
+  process.exit(2);
+}
+
+/** --help / -h：打印参数说明后正常退出（码 0），同样不进入后续流程 */
+function printHelp() {
+  const line = '─'.repeat(74);
+  console.log('');
+  console.log('判据 dry-run 最小可复现验证 · 参数说明');
+  console.log(line);
+  console.log('用法：node scripts/dryrun_judgement_probe_20261209.mjs [参数...]');
+  console.log('');
+  console.log('全部参数都是可选的；不带任何参数即最严谨的默认行为。');
+  console.log('');
+  for (const [name, spec] of Object.entries(PARAM_SPEC)) {
+    const shown = spec.placeholder || name;
+    console.log(`  ${shown.padEnd(28)} ${spec.desc}`);
+  }
+  console.log('');
+  console.log('环境变量：');
+  console.log(`  ${'PROBE_BASE_URL'.padEnd(28)} 服务地址（低于 --base，高于内置默认）`);
+  console.log(`  ${'SCREENSHOT_ADMIN_PASSWORD'.padEnd(28)} 管理员口令（为空则读 shared/seed.js）`);
+  console.log('');
+  console.log('优先级：--base > PROBE_BASE_URL > http://127.0.0.1:4174');
+  console.log('新旧参数：--require-samples ↔ --strict，--no-require-samples ↔ --no-strict；');
+  console.log('          新参数一旦出现，旧参数即被忽略（并在横幅明示）。');
+  console.log('');
+  console.log('退出码：0 通过 / 1 失败或中止 / 2 参数或环境错误');
+  console.log(line);
+  process.exit(0);
+}
+
+// ---- 校验入口：先判 help，再判未知参数，最后才进入正常解析 ----
+if (ARGV.includes('--help') || ARGV.includes('-h')) {
+  printHelp();          // 内含 exit(0)
+}
+const ARG_ERRORS = validateArgs(ARGV);
+if (ARG_ERRORS.length) {
+  rejectArgs(ARG_ERRORS);   // 内含 exit(2)
+}
+
 /* --------------------------------------------------------------------------
  * 参数解析：--require-samples / --no-require-samples（新）
  *           --strict / --no-strict（旧，保留兼容）
@@ -575,7 +813,7 @@ function step4(mod) {
  * ======================================================================== */
 
 /**
- * 服务地址：--base=<url> 优先于 PROBE_BASE_URL 环境变量，最后回落到默认端口。
+ * 服务地址：--base=〈url〉 优先于 PROBE_BASE_URL 环境变量，最后回落到默认端口。
  * 【曾经的缺陷】初版只在失败提示里写了 --base=... ，但从未解析该参数，
  * 导致传了也不生效、脚本仍然连默认端口。（反向验证「服务不可达」时暴露。）
  */
