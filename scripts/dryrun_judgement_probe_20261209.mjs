@@ -43,51 +43,78 @@
  * 用法
  * ---------------------------------------------------------------------------
  *   node scripts/dryrun_judgement_probe_20261209.mjs
- *       # 默认即严格模式：真实快照必须命中样本，命中 0 条判失败
+ *       # 默认要求命中样本：真实快照命中 0 条判失败
  *
- *   node scripts/dryrun_judgement_probe_20261209.mjs --no-strict
- *       # 显式关闭严格模式：命中 0 条也可 PASS（仅验证判据逻辑，不验证真实数据）
+ *   node scripts/dryrun_judgement_probe_20261209.mjs --no-require-samples
+ *       # 关闭样本要求：命中 0 条也可 PASS（仅验证判据逻辑，不验证真实数据）
  *
  *   node scripts/dryrun_judgement_probe_20261209.mjs --verbose   # 打印每个样本
  *   node scripts/dryrun_judgement_probe_20261209.mjs --no-net    # 离线（第5步会判失败并中止）
- *   node scripts/dryrun_judgement_probe_20261209.mjs --strict    # 与默认等价，可省略（兼容旧用法）
  *
- *   参数冲突：--strict 与 --no-strict 同时出现时，以后者为准（显式关闭优先），
- *   并在横幅里给出提示，避免「以为加了 --strict 结果还是宽松」的误解。
+ * 参数一览
+ * ---------------------------------------------------------------------------
+ *   --require-samples      要求真实快照必须命中样本（默认即开，写不写都一样）
+ *   --no-require-samples   关闭样本要求
+ *   --verbose              打印每条样本
+ *   --no-net               不联网（第 5 步 V1 判失败并中止）
+ *   --base=<url>           指定服务地址，默认 http://127.0.0.1:4174
+ *                          （优先级：--base > 环境变量 PROBE_BASE_URL > 默认）
+ *
+ * 旧参数兼容（--strict / --no-strict）
+ * ---------------------------------------------------------------------------
+ *   --strict      等价于 --require-samples（本身也与默认等价，可省略）
+ *   --no-strict   等价于 --no-require-samples
+ *   两者仍被接受，不会报错；使用时会打印迁移提示。
+ *
+ *   优先级规则——**新参数优先**：
+ *     ① 出现任一 --require-samples / --no-require-samples → 只按新参数判定，
+ *        旧参数被忽略，横幅里会打出「旧参数被忽略」的明示
+ *     ② 新参数一个都没有 → 回落到 --strict / --no-strict
+ *     ③ 同一套参数内自相矛盾（同时开与关）→ 以「关闭」为准（保守），并提示
+ *
+ *   迁移方式：把命令里的 --strict 删掉（默认即开），
+ *             把 --no-strict 改写成 --no-require-samples。
  *
  * 退出码
  * ---------------------------------------------------------------------------
  *   0  PASS       六步全部通过
  *   1  FAIL/ABORT 有断言失败；第 5 步核对不通过时直接中止（含失败项与建议动作）；
- *                 或处于严格模式（默认）但真实快照里一条样本都没命中
+ *                 或样本要求开启（默认）但真实快照里一条样本都没命中
  *   2  ERROR      环境问题（如 Node 版本过低），不是判据问题
  *
- * 严格模式（默认开启）的含义
+ * 样本要求（--require-samples，默认开启）的含义
  * ---------------------------------------------------------------------------
  *   「必须命中样本」：在真实快照上，四类字段判据的命中数合计必须 > 0。
  *
  *   为什么需要它：宽松模式下「真实库里没有 AI 数据」也会 PASS，因为此时
  *   V3/V4 的命中侧分支根本没有被执行（0 条命中 → 没有东西可回验）。
- *   这不是判据失效，但也**不能算作「真实数据已验证」**。严格模式下，
+ *   这不是判据失效，但也**不能算作「真实数据已验证」**。开启样本要求时，
  *   没有样本就明确判失败，避免用「0 命中也 PASS」冒充完整验证。
  *
  *   为什么默认开启：宽松判定是「更弱的结论」，把它设为默认等于让默认输出
  *   弱于使用者的预期。默认应该是能给出最强结论的那一档；想要弱结论必须
- *   显式写 --no-strict，留下明确的操作痕迹。
+ *   显式写 --no-require-samples，留下明确的操作痕迹。
  *
  *   典型用法：
- *     · 清理前把关（必须看到真实命中）    → 直接运行（默认严格）
- *     · 日常自查（库里可能已清空）        → 加 --no-strict
+ *     · 清理前把关（必须看到真实命中）    → 直接运行（默认开启）
+ *     · 日常自查（库里可能已清空）        → 加 --no-require-samples
  *
- *   语义沿革（三次变更，别混淆）：
+ *   参数命名的沿革（四次变更，别混淆）：
  *     ① 初版 --strict = 「跳过项计为失败」——第 5 步改强制核对后失效，已废弃
  *     ② 一版改 --strict = 「必须命中样本」，但仍需手动加
- *     ③ 本次起该语义**默认生效**，用 --no-strict 关闭
+ *     ③ 一版起该语义默认生效，用 --no-strict 关闭
+ *     ④ 本次改名：--require-samples / --no-require-samples（语义不变），
+ *        旧名 --strict / --no-strict 保留兼容
  *
- *   与项目内其他 --strict 的区别（同名不同义，务必看清是哪个脚本）：
+ *   为什么改名：项目里另有 diff_screen46 与 verify_all 两个脚本也用 --strict，
+ *   但语义分别是「有差异即退出码 1」和「已知待办计入失败」。同名不同义会让
+ *   「--strict 到底是干什么的」永远说不清。本脚本改用具名参数表达真实含义，
+ *   与另外两个彻底脱钩。
+ *
+ *   与项目内其他 --strict 的现状（本脚本已不用该名）：
  *     · diff_screen46_20261207.mjs  --strict = 有差异即退出码 1（默认关闭）
  *     · verify_all_20261207.mjs     --strict = 把「已知待办」计入失败（默认关闭）
- *     · 本脚本                       --strict = 必须命中样本（**默认开启**）
+ *     · 本脚本                       已改用 --require-samples（默认开启）
  *   三者互不相关：只影响各自脚本，不要以为设置了一处就全局生效。
  *
  * ===========================================================================
@@ -114,22 +141,87 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
 const ARGV = process.argv.slice(2);
+/* --------------------------------------------------------------------------
+ * 参数解析：--require-samples / --no-require-samples（新）
+ *           --strict / --no-strict（旧，保留兼容）
+ * --------------------------------------------------------------------------
+ * 语义：--require-samples = 「必须命中样本」，真实快照上四类字段判据的命中数
+ *       合计必须 > 0，否则判失败。**默认开启**。
+ *
+ * 新旧对应关系：
+ *   新参数                旧参数            含义
+ *   ─────────────────────────────────────────────────────────────
+ *   （默认）               （默认）          开启，命中 0 条判失败
+ *   --require-samples     --strict          开启（与默认等价，写不写都一样）
+ *   --no-require-samples  --no-strict       关闭，命中 0 条可 PASS
+ *
+ * 优先级（**新参数优先**）：
+ *   1. 先取新参数：出现 --require-samples 或 --no-require-samples 就以它为准
+ *   2. 新参数一个都没出现时，回落到旧参数 --strict / --no-strict
+ *   3. 新旧混用时用新参数，并在横幅里打出「旧参数被忽略」的提示
+ *   4. 同一套参数内出现自相矛盾的两个（如 --no-require-samples 与
+ *      --require-samples 并存），以「关闭」优先——与旧行为一致，且保守
+ *
+ * 为什么默认是「开启」：宽松判定会给出更弱的结论（0 命中也 PASS 会被误读成
+ * 「真实数据已验证」）。默认应给最强结论；要弱结论必须显式降级。
+ */
+function resolveSamplePolicy(argv) {
+  const NEW_ON   = argv.includes('--require-samples');
+  const NEW_OFF  = argv.includes('--no-require-samples');
+  const OLD_ON   = argv.includes('--strict');
+  const OLD_OFF  = argv.includes('--no-strict');
+
+  const usedNew = NEW_ON || NEW_OFF;
+  const usedOld = OLD_ON || OLD_OFF;
+
+  let enabled;
+  let source;          // 'default' | 'new' | 'old'
+  if (usedNew) {
+    enabled = !NEW_OFF;      // 关闭优先：两者并存时以 OFF 为准
+    source = 'new';
+  } else if (usedOld) {
+    enabled = !OLD_OFF;
+    source = 'old';
+  } else {
+    enabled = true;          // 默认开启
+    source = 'default';
+  }
+
+  // 精确记录「是哪个参数让它变成现在这个状态」，供横幅文案使用。
+  // （初版只看 source==='new' 就一律说成「--require-samples 显式指定」，
+  //   导致 --no-require-samples 被误标成「由旧参数等价关闭」。）
+  let explicitOn = null;    // '--require-samples' | '--strict' | null
+  let explicitOff = null;   // '--no-require-samples' | '--no-strict' | null
+  if (usedNew) {
+    if (NEW_OFF) explicitOff = '--no-require-samples';
+    else if (NEW_ON) explicitOn = '--require-samples';
+  } else if (usedOld) {
+    if (OLD_OFF) explicitOff = '--no-strict';
+    else if (OLD_ON) explicitOn = '--strict';
+  }
+
+  return {
+    enabled,
+    source,
+    usedNew,
+    usedOld,
+    explicitOn,          // 让它开启的那个参数名（默认时为 null）
+    explicitOff,         // 让它关闭的那个参数名（默认时为 null）
+    bothFamilies: usedNew && usedOld,     // 新旧混用
+    contradictory: (NEW_ON && NEW_OFF) || (OLD_ON && OLD_OFF),
+  };
+}
+
+const SAMPLE_POLICY = resolveSamplePolicy(ARGV);
+
 const FLAG = {
   verbose: ARGV.includes('--verbose'),
   noNet: ARGV.includes('--no-net'),
-  // --strict = 「必须命中样本」：真实快照上四类判据命中数合计必须 > 0，否则失败。
-  //
-  // 【默认开启（2026-12-09 变更）】
-  //   原先是「不加就宽松」，容易被忘记加，从而把「0 命中也 PASS」误读成
-  //   「真实数据已验证」。现改为默认即严格：什么都没做就是最严谨的那种判定。
-  //   要回到宽松判定必须**显式**写 --no-strict——这个动作是有意识的降级，
-  //   不是默认遗漏。
-  //
-  // 【--strict 仍被接受】为兼容既有命令与肌肉记忆，--strict 保留为可写参数
-  //   （与默认值等价，不报错）。这样老的 `... --strict` 调用照旧可用。
-  strict: !ARGV.includes('--no-strict'),
-  // 显式传 --strict 时标记出来，仅在横幅里提示「这是默认行为，可省略」
-  strictExplicit: ARGV.includes('--strict'),
+  // 是否要求「必须命中样本」（默认 true），由 resolveSamplePolicy 统一裁决
+  requireSamples: SAMPLE_POLICY.enabled,
+  // 参数来源：'default' | 'new' | 'old'，用于横幅提示与迁移提醒
+  samplesFrom: SAMPLE_POLICY.source,
+  samplesPolicy: SAMPLE_POLICY,
 };
 
 /** 断言与统计。所有失败都记录位置，最后统一汇报。 */
@@ -885,12 +977,12 @@ async function step5(mod) {
     console.log('       → 当前库中 AI 演示数据为 0 条（2026-12-09 20:50 已清理 433 条）。');
     console.log('         这不是判据失效：判据正确性由第 3、4 步的构造样本证明。');
     console.log('         本步骤的核对目标是「真实数据结构与判据一致」，数据为 0 时仍可核对 V1/V2/V5。');
-    if (FLAG.strict) {
+    if (FLAG.requireSamples) {
       console.log('');
-      console.log('       ✗ 严格模式（默认开启）：真实快照命中 0 条，不满足「必须命中样本」。');
-      console.log('         需要库里存在 AI 数据才能做严格验证。可选做法：');
+      console.log('       ✗ 样本要求已开启（默认）：真实快照命中 0 条，不满足「必须命中样本」。');
+      console.log('         需要库里存在 AI 数据才能做完整验证。可选做法：');
       console.log('           ① 恢复到有 AI 数据的状态（如从 output/backup/ 导入某份快照）后重跑；');
-      console.log('           ② 加 --no-strict 做宽松自查（只验证判据逻辑，不验证真实数据）；');
+      console.log('           ② 加 --no-require-samples 做自查（只验证判据逻辑，不验证真实数据）；');
       console.log('           ③ 用 mock 服务指向构造快照：--base=http://127.0.0.1:<port>');
     }
   }
@@ -959,21 +1051,46 @@ async function main() {
   console.log(`  时间     : ${new Date().toISOString()}`);
   console.log(`  参数     : ${ARGV.length ? ARGV.join(' ') : '（无）'}`);
   console.log(`  联网核对 : ${FLAG.noNet ? '主动关闭（第 5 步将判失败并中止）' : '启用（第 5 步强制执行）'}`);
-  if (FLAG.strict) {
-    console.log(`  严格模式 : 是（默认，必须命中样本；命中 0 条判失败）`
-      + (FLAG.strictExplicit ? '  ← 显式写了 --strict，与默认等价' : ''));
+  // 样本要求状态（横幅）——参数名用新的，附来源说明
+  const pol = FLAG.samplesPolicy;
+  if (FLAG.requireSamples) {
+    const from = pol.explicitOn === '--require-samples' ? '（--require-samples 显式指定，与默认等价）'
+      : pol.explicitOn === '--strict' ? '（由旧参数 --strict 等价开启）'
+      : '（默认，可省略）';
+    console.log(`  样本要求 : 开启${from}；真实快照命中 0 条判失败`);
   } else {
-    console.log('  严格模式 : 否（显式 --no-strict 关闭；命中 0 条也可 PASS）');
+    const from = pol.explicitOff === '--no-require-samples' ? '（--no-require-samples 显式关闭）'
+      : pol.explicitOff === '--no-strict' ? '（由旧参数 --no-strict 等价关闭）'
+      : '（已关闭）';
+    console.log(`  样本要求 : 关闭${from}；命中 0 条也可 PASS`);
   }
-  // 参数冲突：两者同现时以 --no-strict 为准，并视为可疑用法记入警告
-  if (FLAG.strictExplicit && ARGV.includes('--no-strict')) {
-    console.log('  ⚠ 同时传入 --strict 与 --no-strict，以后者为准（宽松模式）。');
-    console.log('    如需严格判定，去掉 --no-strict 即可（严格已是默认）。');
-    console.log('    注意：--strict 现在与默认值等价，加上它并不会让判定变严格。');
+
+  // ---- 旧参数兼容与迁移提示 ----
+  if (pol.usedOld && !pol.usedNew) {
+    console.log('  注       : 使用了旧参数 --strict / --no-strict，仍可用；');
+    console.log('             新参数为 --require-samples / --no-require-samples，建议迁移。');
+    console.log('             对应关系：--strict → --require-samples（与默认等价，可省略）；');
+    console.log('                       --no-strict → --no-require-samples');
   }
-  // 兼容性提示：--strict 已非必需，提示一次即可，不视为错误
-  if (FLAG.strictExplicit && !ARGV.includes('--no-strict')) {
-    console.log('  注       : --strict 与默认行为等价，今后可省略该参数');
+  // ---- 新旧参数混用：明确以新参数为准 ----
+  if (pol.bothFamilies) {
+    console.log('  ⚠ 新旧参数同时出现，**以新参数为准**，旧参数被忽略：');
+    console.log(`     旧参数：${[
+      ARGV.includes('--strict') ? '--strict' : null,
+      ARGV.includes('--no-strict') ? '--no-strict' : null,
+    ].filter(Boolean).join(' ')}  → 已忽略`);
+    console.log(`     新参数：${[
+      ARGV.includes('--require-samples') ? '--require-samples' : null,
+      ARGV.includes('--no-require-samples') ? '--no-require-samples' : null,
+    ].filter(Boolean).join(' ')}  → 生效（${FLAG.requireSamples ? '开启' : '关闭'}样本要求）`);
+  }
+  // ---- 同一套参数内自相矛盾 ----
+  if (pol.contradictory) {
+    if (pol.usedNew && ARGV.includes('--require-samples') && ARGV.includes('--no-require-samples')) {
+      console.log('  ⚠ 同时传入 --require-samples 与 --no-require-samples，以后者为准（关闭）。');
+    } else if (!pol.usedNew) {
+      console.log('  ⚠ 同时传入 --strict 与 --no-strict，以后者为准（关闭）。');
+    }
   }
 
   // 第 1 步
@@ -1081,31 +1198,31 @@ function finish(t0) {
   }
   console.log('');
 
-  // ---- 严格模式：必须命中样本（默认开启，--no-strict 关闭） ----
+  // ---- 样本要求：必须命中样本（默认开启，--no-require-samples 关闭） ----
   //
-  // 严格模式要求的「样本」= 第 5 步在真实快照上被字段判据命中的记录。
+  // 要求的「样本」= 第 5 步在真实快照上被字段判据命中的记录。
   // 命中 0 条则判失败——因为此时 V3 的逐条回验、V4 的覆盖对照都没有实际执行对象，
   // 「真实数据已验证」这个结论并不成立。
-  // 显式传 --no-strict 时允许（视为常规自查，输出会明确标注未验证真实数据）。
+  // 显式传 --no-require-samples 时允许（视为常规自查，输出会标注未验证真实数据）。
   //
   // hs 为 null 表示第 5 步没跑完（被中止），那种情况已经由 finishAborted 处理，
   // 不会走到这里；此处仍保留兜底判断。
-  let strictFail = false;
-  let strictReason = '';
-  if (FLAG.strict) {
+  let sampleFail = false;
+  let sampleReason = '';
+  if (FLAG.requireSamples) {
     if (!hs) {
-      strictFail = true;
-      strictReason = '第 5 步未完成，无法确认是否命中样本';
+      sampleFail = true;
+      sampleReason = '第 5 步未完成，无法确认是否命中样本';
     } else if (hs.total === 0) {
-      strictFail = true;
-      strictReason = '严格模式下真实快照命中 0 条样本（要求 > 0）';
+      sampleFail = true;
+      sampleReason = '已开启样本要求，但真实快照命中 0 条（要求 > 0）';
     }
   }
 
   const hardFail = failCount > 0;
 
   console.log('='.repeat(74));
-  if (hardFail || strictFail) {
+  if (hardFail || sampleFail) {
     console.log('结论：FAIL');
     console.log('='.repeat(74));
     if (hardFail) {
@@ -1118,9 +1235,9 @@ function finish(t0) {
         if (f.hint) console.log(`    提示：${f.hint}`);
       }
     }
-    if (strictFail) {
+    if (sampleFail) {
       console.log('');
-      console.log('严格模式未满足：' + strictReason);
+      console.log('样本要求未满足：' + sampleReason);
       if (hs) {
         console.log(`  各集合命中数：${hs.byCol.map(([c, n]) => c + '=' + n).join('  ')}`);
         console.log(`  字面规则（source 且 systemGenerated）命中数：${hs.literalTotal}`);
@@ -1130,7 +1247,7 @@ function finish(t0) {
       console.log('        但真实数据里没有可核对的对象，因此不能宣称「真实数据已验证」。');
       console.log('  可选处理：');
       console.log('    · 恢复有 AI 数据的状态后重跑，或');
-      console.log('    · 加 --no-strict 做宽松自查，或');
+      console.log('    · 加 --no-require-samples 做自查，或');
       console.log('    · 指向构造快照（mock 服务）后重跑（严格已是默认，不需要额外参数）');
     }
     console.log('');
@@ -1143,16 +1260,16 @@ function finish(t0) {
   if (hs && hs.total > 0) {
     sampleNote = `，真实快照命中 ${hs.total} 条样本`;
   } else if (hs) {
-    sampleNote = '，真实快照命中 0 条样本（--no-strict 宽松模式；未验证真实数据）';
+    sampleNote = '，真实快照命中 0 条样本（--no-require-samples 自查模式；未验证真实数据）';
   }
 
   console.log(`结论：PASS　${RESULT.assertions} 项断言全部通过${sampleNote}`);
   console.log('='.repeat(74));
-  if (hs && hs.total === 0 && !FLAG.strict) {
+  if (hs && hs.total === 0 && !FLAG.requireSamples) {
     console.log('');
-    console.log('提示：本次显式使用了 --no-strict（宽松模式），真实库里没有样本也判 PASS。');
+    console.log('提示：本次显式关闭了样本要求，真实库里没有样本也判 PASS。');
     console.log('      这只说明「判据逻辑与真实数据结构不冲突」，不说明「真实数据已被验证」。');
-    console.log('      要做严格把关（默认行为），去掉 --no-strict 即可。');
+    console.log('      要做完整验证（默认行为），去掉 --no-require-samples 即可。');
   }
   console.log('');
   console.log('副作用确认：未写文件、未写数据库、未修改任何数据。');

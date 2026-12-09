@@ -19,7 +19,7 @@
     "check:deps:offline": "node scripts/check_deps_version.mjs --offline",
     "verify:last": "node scripts/verify_last.mjs",
     "probe": "node scripts/dryrun_judgement_probe_20261209.mjs",
-    "probe:loose": "node scripts/dryrun_judgement_probe_20261209.mjs --no-strict",
+    "probe:loose": "node scripts/dryrun_judgement_probe_20261209.mjs --no-require-samples",
     "check:v2api": "node scripts/check_v2_api_20261207.mjs",
     "check:comment": "node scripts/check_comment_api_20261207.mjs",
     "lint:keys": "python3 scripts/lint_no_cjk_keys.py",
