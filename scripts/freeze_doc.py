@@ -54,6 +54,14 @@ DOCS = os.path.join(ROOT, 'docs')
 
 
 def sh(cmd, cwd=ROOT, check=True):
+    # 【必须】给所有 git 命令加 -c core.quotepath=false。
+    # 否则中文路径会被转义成 "\346\234\252..."，后续 basename/endswith
+    # 比对全部失配 —— 本项目已因此踩过两次：
+    #   ① verify_all 的改动文档识别：判据报「本次无改动」，而文件明明改过
+    #   ② 本脚本第 ⑤ 步的暂存区安全检查：把正常的三个文件误判为「无关文件」
+    # 统一在这里注入，避免每处调用都要记得加。
+    if cmd and cmd[0] == 'git':
+        cmd = [cmd[0], '-c', 'core.quotepath=false', *cmd[1:]]
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
                        encoding='utf-8', errors='replace')
     if check and r.returncode != 0:
@@ -256,10 +264,14 @@ def main():
     tmp = tempfile.mkdtemp(prefix='freezechk_')
     ok_all = True
     for ext in ('md', 'docx', 'pdf'):
-        blob = sh(['git', 'show', f'HEAD:{md_rel[:-3]}.{ext}'], check=False)
+        # 【必须用二进制读】sh() 是 text=True，docx/pdf 是 zip 二进制，
+        # 走文本解码再 encode 会损坏（实测报 BadZipFile: Bad magic number）。
+        r = subprocess.run(
+            ['git', '-c', 'core.quotepath=false', 'show', f'HEAD:{md_rel[:-3]}.{ext}'],
+            cwd=ROOT, capture_output=True)      # 不传 text，拿原始 bytes
         p = os.path.join(tmp, f'a.{ext}')
         with open(p, 'wb') as f:
-            f.write(blob.stdout.encode('utf-8', 'surrogateescape'))
+            f.write(r.stdout)
     rows2, bad2 = verify_three(os.path.join(tmp, 'a.md'),
                                os.path.join(tmp, 'a.docx'),
                                os.path.join(tmp, 'a.pdf'), anchors)
