@@ -43,32 +43,52 @@
  * 用法
  * ---------------------------------------------------------------------------
  *   node scripts/dryrun_judgement_probe_20261209.mjs
+ *       # 默认即严格模式：真实快照必须命中样本，命中 0 条判失败
+ *
+ *   node scripts/dryrun_judgement_probe_20261209.mjs --no-strict
+ *       # 显式关闭严格模式：命中 0 条也可 PASS（仅验证判据逻辑，不验证真实数据）
+ *
  *   node scripts/dryrun_judgement_probe_20261209.mjs --verbose   # 打印每个样本
  *   node scripts/dryrun_judgement_probe_20261209.mjs --no-net    # 离线（第5步会判失败并中止）
- *   node scripts/dryrun_judgement_probe_20261209.mjs --strict    # 必须命中样本，否则失败
+ *   node scripts/dryrun_judgement_probe_20261209.mjs --strict    # 与默认等价，可省略（兼容旧用法）
+ *
+ *   参数冲突：--strict 与 --no-strict 同时出现时，以后者为准（显式关闭优先），
+ *   并在横幅里给出提示，避免「以为加了 --strict 结果还是宽松」的误解。
  *
  * 退出码
  * ---------------------------------------------------------------------------
  *   0  PASS       六步全部通过
  *   1  FAIL/ABORT 有断言失败；第 5 步核对不通过时直接中止（含失败项与建议动作）；
- *                 或启用了 --strict 但真实快照里一条样本都没命中
+ *                 或处于严格模式（默认）但真实快照里一条样本都没命中
  *   2  ERROR      环境问题（如 Node 版本过低），不是判据问题
  *
- * --strict 的含义（2026-12-09 重新定义）
+ * 严格模式（默认开启）的含义
  * ---------------------------------------------------------------------------
  *   「必须命中样本」：在真实快照上，四类字段判据的命中数合计必须 > 0。
  *
- *   为什么需要它：默认模式下「真实库里没有 AI 数据」也会 PASS，因为此时
+ *   为什么需要它：宽松模式下「真实库里没有 AI 数据」也会 PASS，因为此时
  *   V3/V4 的命中侧分支根本没有被执行（0 条命中 → 没有东西可回验）。
- *   这不是判据失效，但也**不能算作「真实数据已验证」**。加了 --strict 之后，
+ *   这不是判据失效，但也**不能算作「真实数据已验证」**。严格模式下，
  *   没有样本就明确判失败，避免用「0 命中也 PASS」冒充完整验证。
  *
- *   典型用法：
- *     · 日常自查（库里可能已清空）        → 不加 --strict
- *     · 清理前把关（必须看到真实命中）    → 加 --strict
+ *   为什么默认开启：宽松判定是「更弱的结论」，把它设为默认等于让默认输出
+ *   弱于使用者的预期。默认应该是能给出最强结论的那一档；想要弱结论必须
+ *   显式写 --no-strict，留下明确的操作痕迹。
  *
- *   注：旧版 --strict 的含义是「跳过项计为失败」。第 5 步改为强制核对后
- *   「跳过」这个概念已不存在（skip() 已移除），旧语义无从生效，故重新定义。
+ *   典型用法：
+ *     · 清理前把关（必须看到真实命中）    → 直接运行（默认严格）
+ *     · 日常自查（库里可能已清空）        → 加 --no-strict
+ *
+ *   语义沿革（三次变更，别混淆）：
+ *     ① 初版 --strict = 「跳过项计为失败」——第 5 步改强制核对后失效，已废弃
+ *     ② 一版改 --strict = 「必须命中样本」，但仍需手动加
+ *     ③ 本次起该语义**默认生效**，用 --no-strict 关闭
+ *
+ *   与项目内其他 --strict 的区别（同名不同义，务必看清是哪个脚本）：
+ *     · diff_screen46_20261207.mjs  --strict = 有差异即退出码 1（默认关闭）
+ *     · verify_all_20261207.mjs     --strict = 把「已知待办」计入失败（默认关闭）
+ *     · 本脚本                       --strict = 必须命中样本（**默认开启**）
+ *   三者互不相关：只影响各自脚本，不要以为设置了一处就全局生效。
  *
  * ===========================================================================
  * 执行顺序（严格按此顺序，每步打印结果与关键中间状态）
@@ -98,8 +118,18 @@ const FLAG = {
   verbose: ARGV.includes('--verbose'),
   noNet: ARGV.includes('--no-net'),
   // --strict = 「必须命中样本」：真实快照上四类判据命中数合计必须 > 0，否则失败。
-  // 旧语义「跳过项计为失败」已废弃——第 5 步改强制核对后不存在跳过项。
-  strict: ARGV.includes('--strict'),
+  //
+  // 【默认开启（2026-12-09 变更）】
+  //   原先是「不加就宽松」，容易被忘记加，从而把「0 命中也 PASS」误读成
+  //   「真实数据已验证」。现改为默认即严格：什么都没做就是最严谨的那种判定。
+  //   要回到宽松判定必须**显式**写 --no-strict——这个动作是有意识的降级，
+  //   不是默认遗漏。
+  //
+  // 【--strict 仍被接受】为兼容既有命令与肌肉记忆，--strict 保留为可写参数
+  //   （与默认值等价，不报错）。这样老的 `... --strict` 调用照旧可用。
+  strict: !ARGV.includes('--no-strict'),
+  // 显式传 --strict 时标记出来，仅在横幅里提示「这是默认行为，可省略」
+  strictExplicit: ARGV.includes('--strict'),
 };
 
 /** 断言与统计。所有失败都记录位置，最后统一汇报。 */
@@ -857,11 +887,11 @@ async function step5(mod) {
     console.log('         本步骤的核对目标是「真实数据结构与判据一致」，数据为 0 时仍可核对 V1/V2/V5。');
     if (FLAG.strict) {
       console.log('');
-      console.log('       ✗ 启用了 --strict（必须命中样本）：真实快照命中 0 条，不满足要求。');
+      console.log('       ✗ 严格模式（默认开启）：真实快照命中 0 条，不满足「必须命中样本」。');
       console.log('         需要库里存在 AI 数据才能做严格验证。可选做法：');
       console.log('           ① 恢复到有 AI 数据的状态（如从 output/backup/ 导入某份快照）后重跑；');
-      console.log('           ② 去掉 --strict 做常规自查（只验证判据逻辑，不验证真实数据）；');
-      console.log('           ③ 用 mock 服务指向构造快照：--base=http://127.0.0.1:<port> --strict');
+      console.log('           ② 加 --no-strict 做宽松自查（只验证判据逻辑，不验证真实数据）；');
+      console.log('           ③ 用 mock 服务指向构造快照：--base=http://127.0.0.1:<port>');
     }
   }
   if (total < literalTotal) {
@@ -929,7 +959,22 @@ async function main() {
   console.log(`  时间     : ${new Date().toISOString()}`);
   console.log(`  参数     : ${ARGV.length ? ARGV.join(' ') : '（无）'}`);
   console.log(`  联网核对 : ${FLAG.noNet ? '主动关闭（第 5 步将判失败并中止）' : '启用（第 5 步强制执行）'}`);
-  console.log(`  严格模式 : ${FLAG.strict ? '是（必须命中样本，命中 0 条判失败）' : '否（命中 0 条可 PASS）'}`);
+  if (FLAG.strict) {
+    console.log(`  严格模式 : 是（默认，必须命中样本；命中 0 条判失败）`
+      + (FLAG.strictExplicit ? '  ← 显式写了 --strict，与默认等价' : ''));
+  } else {
+    console.log('  严格模式 : 否（显式 --no-strict 关闭；命中 0 条也可 PASS）');
+  }
+  // 参数冲突：两者同现时以 --no-strict 为准，并视为可疑用法记入警告
+  if (FLAG.strictExplicit && ARGV.includes('--no-strict')) {
+    console.log('  ⚠ 同时传入 --strict 与 --no-strict，以后者为准（宽松模式）。');
+    console.log('    如需严格判定，去掉 --no-strict 即可（严格已是默认）。');
+    console.log('    注意：--strict 现在与默认值等价，加上它并不会让判定变严格。');
+  }
+  // 兼容性提示：--strict 已非必需，提示一次即可，不视为错误
+  if (FLAG.strictExplicit && !ARGV.includes('--no-strict')) {
+    console.log('  注       : --strict 与默认行为等价，今后可省略该参数');
+  }
 
   // 第 1 步
   const env = step1();
@@ -1036,11 +1081,12 @@ function finish(t0) {
   }
   console.log('');
 
-  // ---- --strict：必须命中样本 ----
+  // ---- 严格模式：必须命中样本（默认开启，--no-strict 关闭） ----
   //
-  // 严格模式下要求的「样本」= 第 5 步在真实快照上被字段判据命中的记录。
+  // 严格模式要求的「样本」= 第 5 步在真实快照上被字段判据命中的记录。
   // 命中 0 条则判失败——因为此时 V3 的逐条回验、V4 的覆盖对照都没有实际执行对象，
-  // 「真实数据已验证」这个结论并不成立。不加 --strict 时允许（视为常规自查）。
+  // 「真实数据已验证」这个结论并不成立。
+  // 显式传 --no-strict 时允许（视为常规自查，输出会明确标注未验证真实数据）。
   //
   // hs 为 null 表示第 5 步没跑完（被中止），那种情况已经由 finishAborted 处理，
   // 不会走到这里；此处仍保留兜底判断。
@@ -1052,7 +1098,7 @@ function finish(t0) {
       strictReason = '第 5 步未完成，无法确认是否命中样本';
     } else if (hs.total === 0) {
       strictFail = true;
-      strictReason = '真实快照命中 0 条样本（--strict 要求 > 0）';
+      strictReason = '严格模式下真实快照命中 0 条样本（要求 > 0）';
     }
   }
 
@@ -1074,7 +1120,7 @@ function finish(t0) {
     }
     if (strictFail) {
       console.log('');
-      console.log('--strict 未满足：' + strictReason);
+      console.log('严格模式未满足：' + strictReason);
       if (hs) {
         console.log(`  各集合命中数：${hs.byCol.map(([c, n]) => c + '=' + n).join('  ')}`);
         console.log(`  字面规则（source 且 systemGenerated）命中数：${hs.literalTotal}`);
@@ -1084,8 +1130,8 @@ function finish(t0) {
       console.log('        但真实数据里没有可核对的对象，因此不能宣称「真实数据已验证」。');
       console.log('  可选处理：');
       console.log('    · 恢复有 AI 数据的状态后重跑，或');
-      console.log('    · 去掉 --strict 做常规自查，或');
-      console.log('    · 指向构造快照（mock 服务）+ --strict');
+      console.log('    · 加 --no-strict 做宽松自查，或');
+      console.log('    · 指向构造快照（mock 服务）后重跑（严格已是默认，不需要额外参数）');
     }
     console.log('');
     console.log('本次运行未对任何数据产生副作用。');
@@ -1097,15 +1143,16 @@ function finish(t0) {
   if (hs && hs.total > 0) {
     sampleNote = `，真实快照命中 ${hs.total} 条样本`;
   } else if (hs) {
-    sampleNote = '，真实快照命中 0 条样本（未验证真实数据，如需严格把关请加 --strict）';
+    sampleNote = '，真实快照命中 0 条样本（--no-strict 宽松模式；未验证真实数据）';
   }
 
   console.log(`结论：PASS　${RESULT.assertions} 项断言全部通过${sampleNote}`);
   console.log('='.repeat(74));
   if (hs && hs.total === 0 && !FLAG.strict) {
     console.log('');
-    console.log('提示：当前未启用 --strict，真实库里没有样本也判 PASS。');
+    console.log('提示：本次显式使用了 --no-strict（宽松模式），真实库里没有样本也判 PASS。');
     console.log('      这只说明「判据逻辑与真实数据结构不冲突」，不说明「真实数据已被验证」。');
+    console.log('      要做严格把关（默认行为），去掉 --no-strict 即可。');
   }
   console.log('');
   console.log('副作用确认：未写文件、未写数据库、未修改任何数据。');
