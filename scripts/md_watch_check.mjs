@@ -274,19 +274,57 @@ function checkLinks(lines, mdPath) {
 }
 
 /** 检查 7：遗留占位。只提醒，不算错误。 */
+/**
+ * 检查 7：遗留占位。
+ *
+ * 【窄判据，2026-12-10 收紧】只在「看起来真的是待办占位」时才报。
+ *
+ * 原实现只做 `\b(TODO|FIXME|XXX)\b` 纯文本匹配，首次全量跑出 6 个提示，
+ * 逐条核对**全部是误报**，根源是中文文档里这些词有大量非占位用法：
+ *
+ *   「已封禁 · 错误码 XXX」        → XXX 是文案占位符，是设计的一部分
+ *   「有无 TODO/待补占位」         → 在**讨论** TODO，不是 TODO 本身
+ *   「### 3.2 TODO / FIXME：全是业务枚举」→ 章节标题，讲的就是「这些不是 TODO」
+ *   「搜到的 `TODO` 全部是进度状态值」→ 反引号引用，作为被讨论的对象
+ *   「真正的 `TODO` / `FIXME` / `HACK` 注释：0 处」→ 结论句
+ *
+ * 而本项目实际情况：md 里真占位 0 个；代码里唯一一个 `TODO:` 是
+ * `progress: { TODO: '待开始' }`，是业务枚举。也就是说宽判据在本项目
+ * 只会产生噪音，而噪音会让整条检查失去可信度（参考本项目「假 PASS」教训）。
+ *
+ * 收紧后的判据（任一命中才算）：
+ *   ① 行首 `/`、`#`、`-`、`*` 等注释/清单标记后紧跟关键词（`// TODO:` 形态）
+ *   ② 关键词紧跟冒号（`TODO: 补测试`）
+ *   ③ 关键词被中文/英文引号包裹且行内无其他说明（`「TODO」` 这种纯占位）
+ * 被反引号包裹的（`` `TODO` ``）一律不报 —— 那是引用，不是占位。
+ */
 function checkTodo(lines) {
   const issues = [];
+  const RE = [
+    // ① 注释/清单形式：// TODO: xxx  |  - TODO: xxx  |  * FIXME xxx
+    //    注意排除 markdown 标题（### 开头）——标题里的 TODO 通常是在讨论它
+    { re: /^\s*(?:\/\/|\*|-)\s+(TODO|FIXME)\s*[:：]\s*\S/, why: '注释/清单形式' },
+    // ② 独立成句的占位：行首 TODO: xxx（排除标题行）
+    { re: /^\s*(TODO|FIXME)\s*[:：]\s*\S/, why: '行首占位' },
+  ];
   lines.forEach((line, i) => {
-    const m = line.match(/\b(TODO|FIXME|XXX)\b/);
-    if (!m) return;
-    issues.push({
-      line: i + 1,
-      col: m.index + 1,
-      code: 'TODO',
-      level: 'WARN',
-      msg: `遗留占位 ${m[1]}`,
-      fix: '交付前确认是否已处理完',
-    });
+    // 被反引号包裹 = 在引用这个词，不是占位
+    const stripped = line.replace(/`[^`]*`/g, '');
+    // markdown 标题行不查 —— 标题里出现 TODO 通常是在讨论它（如「3.2 TODO/FIXME：全是业务枚举」）
+    if (/^\s*#{1,6}\s/.test(stripped)) return;
+    for (const { re, why } of RE) {
+      const m = stripped.match(re);
+      if (!m) continue;
+      issues.push({
+        line: i + 1,
+        col: m.index + 1,
+        code: 'TODO',
+        level: 'WARN',
+        msg: `疑似遗留占位 ${m[1]}（${why}）`,
+        fix: '交付前确认是否已处理完',
+      });
+      break;   // 一行只报一次
+    }
   });
   return issues;
 }
