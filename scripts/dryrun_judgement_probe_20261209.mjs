@@ -45,13 +45,30 @@
  *   node scripts/dryrun_judgement_probe_20261209.mjs
  *   node scripts/dryrun_judgement_probe_20261209.mjs --verbose   # 打印每个样本
  *   node scripts/dryrun_judgement_probe_20261209.mjs --no-net    # 离线（第5步会判失败并中止）
- *   node scripts/dryrun_judgement_probe_20261209.mjs --strict    # 跳过项也算失败
+ *   node scripts/dryrun_judgement_probe_20261209.mjs --strict    # 必须命中样本，否则失败
  *
  * 退出码
  * ---------------------------------------------------------------------------
  *   0  PASS       六步全部通过
- *   1  FAIL/ABORT 有断言失败；第 5 步核对不通过时直接中止（含失败项与建议动作）
+ *   1  FAIL/ABORT 有断言失败；第 5 步核对不通过时直接中止（含失败项与建议动作）；
+ *                 或启用了 --strict 但真实快照里一条样本都没命中
  *   2  ERROR      环境问题（如 Node 版本过低），不是判据问题
+ *
+ * --strict 的含义（2026-12-09 重新定义）
+ * ---------------------------------------------------------------------------
+ *   「必须命中样本」：在真实快照上，四类字段判据的命中数合计必须 > 0。
+ *
+ *   为什么需要它：默认模式下「真实库里没有 AI 数据」也会 PASS，因为此时
+ *   V3/V4 的命中侧分支根本没有被执行（0 条命中 → 没有东西可回验）。
+ *   这不是判据失效，但也**不能算作「真实数据已验证」**。加了 --strict 之后，
+ *   没有样本就明确判失败，避免用「0 命中也 PASS」冒充完整验证。
+ *
+ *   典型用法：
+ *     · 日常自查（库里可能已清空）        → 不加 --strict
+ *     · 清理前把关（必须看到真实命中）    → 加 --strict
+ *
+ *   注：旧版 --strict 的含义是「跳过项计为失败」。第 5 步改为强制核对后
+ *   「跳过」这个概念已不存在（skip() 已移除），旧语义无从生效，故重新定义。
  *
  * ===========================================================================
  * 执行顺序（严格按此顺序，每步打印结果与关键中间状态）
@@ -80,6 +97,8 @@ const ARGV = process.argv.slice(2);
 const FLAG = {
   verbose: ARGV.includes('--verbose'),
   noNet: ARGV.includes('--no-net'),
+  // --strict = 「必须命中样本」：真实快照上四类判据命中数合计必须 > 0，否则失败。
+  // 旧语义「跳过项计为失败」已废弃——第 5 步改强制核对后不存在跳过项。
   strict: ARGV.includes('--strict'),
 };
 
@@ -88,7 +107,8 @@ const RESULT = {
   steps: [],          // [{ no, title, status, detail }]
   failures: [],       // [{ step, title, expected, actual, hint }]
   assertions: 0,
-  skipped: [],
+  // 第 5 步真实快照上的样本命中情况（供 --strict 判定使用）
+  hitSamples: null,   // null=未执行第 5 步；否则 { total, byCol: [[col,n],...] }
 };
 
 let currentStep = { no: 0, title: '(未开始)' };
@@ -133,11 +153,6 @@ function fail(idx, expected, actual, hint) {
   console.log(`      期望：${expected}`);
   console.log(`      实际：${actual}`);
   if (hint) console.log(`      提示：${hint}`);
-}
-
-function skip(reason) {
-  RESULT.skipped.push({ step: currentStep.no, title: currentStep.title, reason });
-  console.log(`  · 跳过：${reason}`);
 }
 
 /**
@@ -817,6 +832,17 @@ async function step5(mod) {
   }
   console.log(`       ✓ 被测判据与字段判断命中集完全一致（${stats.map((x) => x.col + ':' + x.implHits).join(' ')}）`);
 
+  /* ---------- 记录样本命中（供 --strict 判定） ---------- */
+  //
+  // 「样本」= 真实快照上被字段判据命中的记录。--strict 要求至少命中一条。
+  // 记在 RESULT 上而不是在这里直接抛错，是为了让 V5 仍然执行完毕（保留侧核对
+  // 有价值），最后在 finish() 里统一判定——这样输出更完整，定位更清楚。
+  RESULT.hitSamples = {
+    total,
+    byCol: stats.map((x) => [x.col, x.hits]),
+    literalTotal,
+  };
+
   /* ---------- V4 字面规则对照 ---------- */
   console.log('');
   console.log('  [V4] 与「同时满足 source 且 systemGenerated」的字面规则对照');
@@ -829,6 +855,14 @@ async function step5(mod) {
     console.log('       → 当前库中 AI 演示数据为 0 条（2026-12-09 20:50 已清理 433 条）。');
     console.log('         这不是判据失效：判据正确性由第 3、4 步的构造样本证明。');
     console.log('         本步骤的核对目标是「真实数据结构与判据一致」，数据为 0 时仍可核对 V1/V2/V5。');
+    if (FLAG.strict) {
+      console.log('');
+      console.log('       ✗ 启用了 --strict（必须命中样本）：真实快照命中 0 条，不满足要求。');
+      console.log('         需要库里存在 AI 数据才能做严格验证。可选做法：');
+      console.log('           ① 恢复到有 AI 数据的状态（如从 output/backup/ 导入某份快照）后重跑；');
+      console.log('           ② 去掉 --strict 做常规自查（只验证判据逻辑，不验证真实数据）；');
+      console.log('           ③ 用 mock 服务指向构造快照：--base=http://127.0.0.1:<port> --strict');
+    }
   }
   if (total < literalTotal) {
     halt('V4 字面规则对照', `适配判据命中数 >= 字面规则命中数`,
@@ -895,7 +929,7 @@ async function main() {
   console.log(`  时间     : ${new Date().toISOString()}`);
   console.log(`  参数     : ${ARGV.length ? ARGV.join(' ') : '（无）'}`);
   console.log(`  联网核对 : ${FLAG.noNet ? '主动关闭（第 5 步将判失败并中止）' : '启用（第 5 步强制执行）'}`);
-  console.log(`  严格模式 : ${FLAG.strict ? '是（跳过项计为失败）' : '否'}`);
+  console.log(`  严格模式 : ${FLAG.strict ? '是（必须命中样本，命中 0 条判失败）' : '否（命中 0 条可 PASS）'}`);
 
   // 第 1 步
   const env = step1();
@@ -980,16 +1014,15 @@ function finish(t0) {
   setStep(6, '判定汇总');
 
   const failCount = RESULT.failures.length;
-  const skipCount = RESULT.skipped.length;
   const elapsed = Date.now() - t0;
+  const hs = RESULT.hitSamples;
 
   console.log(`  断言总数    : ${RESULT.assertions}`);
   console.log(`  失败        : ${failCount}`);
-  console.log(`  跳过        : ${skipCount}`);
   console.log(`  耗时        : ${elapsed} ms`);
   console.log('');
 
-  // 每个集合的中间状态（便于人工复核）
+  // 各集合判据中间状态（便于人工复核）
   console.log('  各集合判据中间状态：');
   console.log(`    ${'集合'.padEnd(16)} 判据模式    依赖字段`);
   console.log('    ' + '-'.repeat(58));
@@ -1003,12 +1036,31 @@ function finish(t0) {
   }
   console.log('');
 
+  // ---- --strict：必须命中样本 ----
+  //
+  // 严格模式下要求的「样本」= 第 5 步在真实快照上被字段判据命中的记录。
+  // 命中 0 条则判失败——因为此时 V3 的逐条回验、V4 的覆盖对照都没有实际执行对象，
+  // 「真实数据已验证」这个结论并不成立。不加 --strict 时允许（视为常规自查）。
+  //
+  // hs 为 null 表示第 5 步没跑完（被中止），那种情况已经由 finishAborted 处理，
+  // 不会走到这里；此处仍保留兜底判断。
+  let strictFail = false;
+  let strictReason = '';
+  if (FLAG.strict) {
+    if (!hs) {
+      strictFail = true;
+      strictReason = '第 5 步未完成，无法确认是否命中样本';
+    } else if (hs.total === 0) {
+      strictFail = true;
+      strictReason = '真实快照命中 0 条样本（--strict 要求 > 0）';
+    }
+  }
+
   const hardFail = failCount > 0;
-  const strictFail = FLAG.strict && skipCount > 0;
 
   console.log('='.repeat(74));
   if (hardFail || strictFail) {
-    console.log(`结论：FAIL`);
+    console.log('结论：FAIL');
     console.log('='.repeat(74));
     if (hardFail) {
       console.log('');
@@ -1022,22 +1074,38 @@ function finish(t0) {
     }
     if (strictFail) {
       console.log('');
-      console.log('严格模式下跳过项计为失败：');
-      for (const s of RESULT.skipped) {
-        console.log(`  · 第 ${s.step} 步「${s.title}」：${s.reason}`);
+      console.log('--strict 未满足：' + strictReason);
+      if (hs) {
+        console.log(`  各集合命中数：${hs.byCol.map(([c, n]) => c + '=' + n).join('  ')}`);
+        console.log(`  字面规则（source 且 systemGenerated）命中数：${hs.literalTotal}`);
       }
+      console.log('');
+      console.log('  说明：判据逻辑本身可能是正确的（第 1-4 步已用构造样本证明），');
+      console.log('        但真实数据里没有可核对的对象，因此不能宣称「真实数据已验证」。');
+      console.log('  可选处理：');
+      console.log('    · 恢复有 AI 数据的状态后重跑，或');
+      console.log('    · 去掉 --strict 做常规自查，或');
+      console.log('    · 指向构造快照（mock 服务）+ --strict');
     }
     console.log('');
     console.log('本次运行未对任何数据产生副作用。');
     process.exit(1);
   }
 
-  console.log(`结论：PASS　${RESULT.assertions} 项断言全部通过${skipCount ? `，${skipCount} 项跳过` : ''}`);
+  // ---- PASS ----
+  let sampleNote = '';
+  if (hs && hs.total > 0) {
+    sampleNote = `，真实快照命中 ${hs.total} 条样本`;
+  } else if (hs) {
+    sampleNote = '，真实快照命中 0 条样本（未验证真实数据，如需严格把关请加 --strict）';
+  }
+
+  console.log(`结论：PASS　${RESULT.assertions} 项断言全部通过${sampleNote}`);
   console.log('='.repeat(74));
-  if (RESULT.skipped.length) {
+  if (hs && hs.total === 0 && !FLAG.strict) {
     console.log('');
-    console.log('跳过项（不影响判据验证结论）：');
-    for (const s of RESULT.skipped) console.log(`  · 第 ${s.step} 步：${s.reason}`);
+    console.log('提示：当前未启用 --strict，真实库里没有样本也判 PASS。');
+    console.log('      这只说明「判据逻辑与真实数据结构不冲突」，不说明「真实数据已被验证」。');
   }
   console.log('');
   console.log('副作用确认：未写文件、未写数据库、未修改任何数据。');
