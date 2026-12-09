@@ -280,7 +280,7 @@ function validateArgs(argv) {
           ? `是否想写 ${sug} ？`
           : (token.includes('=')
             ? '布尔开关不接受 =值 的写法，请只写参数名本身'
-            : '运行 node scripts/dryrun_judgement_probe_20261209.mjs --help 查看全部可用参数'),
+            : '见下方「可用参数」列表'),
       });
       continue;
     }

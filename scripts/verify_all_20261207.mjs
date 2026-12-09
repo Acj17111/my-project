@@ -514,6 +514,94 @@ function run(cmd, args, opts = {}) {
   }
 }
 
+// ── 6d. 三件套内容一致性（docx/pdf 正文是否包含 md 的新增内容） ──────
+// 为什么需要这一项（2026-12-09 实测，见 docs/需求界定_加固建议③ §7 规则 5）：
+//   上一项只比 mtime，而 mtime 在四种情形下都不可信：
+//     ① 假 PASS：git archive / clone 不保留 mtime，三件全等于提交时间 → 恒真
+//     ② 假 PASS：偏差 <= TOLERANCE_MS(2000) 被容差吞掉
+//     ③ 假 FAIL：md 被 touch 但内容未变、超 2 秒
+//     ④ 真 FAIL：生成后 md 又改（当天真实发生 4 次，前 3 次污染了入库产物）
+//   结论：mtime 既不能证明一致、也不能证明不一致。真判据只能是内容比对。
+//
+// 判定：抽取 md 的「本次新增锚文字」，在三件正文中做归一化后的存在性判定。
+//   只判存在（>=1），不判次数相等 —— 表格合并/页眉重复会让次数天然对不上。
+//
+// 弱锚点：若 md 相对 HEAD 无新增行（例如刚提交），锚点退化为标题。
+//   标题在旧产物里通常也存在，用它检查等于没检查。
+//   此时报 WARN「未验证」，**不报 PASS** —— 把「未验证」写成「通过」正是本项目反复踩的坑。
+{
+  let ok = 0;
+  const bad = [];
+  let weak = 0;
+  let skipped = 0;
+  let unavailable = null;
+  let skipReported = false;
+
+  try {
+    const { checkTriplet } = await import('../shared/doc_content_check.js');
+    // 【性能约束】单份约 1.7 秒（起 python 抽 docx+pdf），全量 120+ 份要 3 分钟以上。
+    // 而内容一致性只在「本次改动过」时才有意义 —— mtime 排序检查已覆盖静态存量。
+    // 故只查 git 里本次有改动的 md；非 git 环境或取不到时，退回「最近 1 小时内改过」。
+    let targets = [];
+    try {
+      // 必须带 -c core.quotepath=false：否则中文文件名会被 git 转义成
+      // "\346\234\252..." 形式，endsWith('.md') 全部失配，判据静默失效。
+      const GIT = ['-c', 'core.quotepath=false'];
+      const changed = execFileSync('git', [...GIT, 'diff', 'HEAD', '--name-only', '--', 'docs'], {
+        cwd: ROOT, encoding: 'utf-8', maxBuffer: 16 * 1024 * 1024,
+      }).split('\n').map((f) => f.trim()).filter((f) => f.endsWith('.md'));
+      const untracked = execFileSync('git', [...GIT, 'ls-files', '--others', '--exclude-standard', '--', 'docs'], {
+        cwd: ROOT, encoding: 'utf-8', maxBuffer: 16 * 1024 * 1024,
+      }).split('\n').map((f) => f.trim()).filter((f) => f.endsWith('.md'));
+      targets = [...new Set([...changed, ...untracked])];
+    } catch {
+      const now = Date.now();
+      targets = fs.readdirSync(path.join(ROOT, 'docs'))
+        .filter((f) => f.endsWith('.md'))
+        .map((f) => path.join('docs', f))
+        .filter((rel) => {
+          try { return now - fs.statSync(path.join(ROOT, rel)).mtimeMs < 3600e3; } catch { return false; }
+        });
+    }
+
+    if (!targets.length) {
+      record('三件套内容一致性', 'SKIP', '本次无改动的 docs/*.md，无需校验（mtime 检查已覆盖存量）');
+      skipReported = true;
+    }
+
+    for (const mdRel of (targets || [])) {
+      if (!fs.existsSync(path.join(ROOT, mdRel))) continue;
+
+      const r = checkTriplet(mdRel);
+      if (r.unavailable) { skipped += 1; continue; }
+      if (!r.strong) { weak += 1; continue; }
+      if (r.missing.length) {
+        bad.push(`${path.basename(mdRel, '.md')}（${r.missing.length}/${r.checked} 缺失：${r.missing[0]}）`);
+      } else {
+        ok += 1;
+      }
+    }
+  } catch (e) {
+    unavailable = e.message;
+  }
+
+  if (skipReported) {
+    // 已在上面记录 SKIP，不重复
+  } else if (unavailable) {
+    record('三件套内容一致性', 'WARN', `检查器不可用：${unavailable}`);
+  } else if (bad.length) {
+    record('三件套内容一致性', 'FAIL',
+      `${bad.length} 份文档的 docx/pdf 正文缺少 md 中的内容：${bad.slice(0, 3).join('、')}`,
+      '这是内容缺失，不是 mtime 问题 —— mtime 检查可能同时报 PASS。重生成：'
+      + 'python3 scripts/md2docx_batch.py <md> && python3 scripts/md2pdf.py <md> <pdf> <标题>');
+  } else {
+    const parts = [`${ok} 份已验证同源`];
+    if (weak) parts.push(`${weak} 份无新增行（弱锚点，未验证）`);
+    if (skipped) parts.push(`${skipped} 份缺件或抽取失败，跳过`);
+    record('三件套内容一致性', ok > 0 ? 'PASS' : 'WARN', parts.join('，'));
+  }
+}
+
 // ── 7. 图片资源可解析（防止 md 引用断链） ────────────────
 {
   const broken = [];
