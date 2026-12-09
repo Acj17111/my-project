@@ -46,24 +46,58 @@
 
 27 份文件报 47 处，逐份转换验证后**只有 5 处真吞内容**，误报率约 87%。
 
-所以：
-  · 扫描结果不能当缺陷清单用
-  · 必须配 `md2docx_batch.py` 的缺失数交叉验证
-  · 体检流程以转换缺失数为准（第 6 项文档三件套已覆盖）
+## 职责边界（2026-12-09 定为辅助角色）
 
-## 误报控制
+### 做什么
 
-移除代码排除后，正常的代码示例（如 `a < b`）也会被报出。
-这是**有意为之** —— 转换器确实会吞它们，属于真实缺陷，不是误报。
+  · 粗筛：把「可能被转换器当标签」的位置列出来，供人工核对
+  · 供人读：输出带行号与原文片段，方便定位
+  · 可被调用：函数 scan_file / scan_line 可被其他脚本复用做参考信息
 
-若某处确属「必须原样保留的代码」，应改用全角或文字描述，
-而不是让扫描器放过它。
+### 不做什么
+
+  · **不参与主流程决策** —— 不决定体检 PASS/FAIL
+  · **不作为门禁** —— 默认退出码恒为 0（见下）
+  · **不产生缺陷结论** —— 报出的是「可疑」，不是「有问题」
+
+### 与主流程的关系（谁是判据）
+
+    主判据（唯一可信）
+      md2docx_batch.py 的「缺失 N」
+      └─ 转换器实际跑一遍，比对源 md 与 docx 的文本段
+      └─ N > 0 表示真丢内容，可据此判定 FAIL
+
+    辅助（本脚本）
+      scan_bare_angles_md.py
+      └─ 静态粗筛，误报率约 87%
+      └─ 只在主判据报警后，用来快速定位可能的原因位置
+
+### 已知盲区：主判据也不检查内容
+
+`verify_all_20261207.mjs` 第 6 项「文档三件套」只检查**文件是否存在**，
+不检查 docx 内容是否被吞。因此：
+
+    内容被吞 + docx 文件存在  →  体检仍 PASS
+
+这是当前的真实盲区。要补上，需在第 6 项里对每份 md 跑一次转换比对，
+成本较高（101 份 × 转换耗时）。本次不处理，只在此记录。
+
+### 退出码约定
+
+| 调用方式 | 退出码 | 适用场景 |
+|---|---|---|
+| 默认 | **恒为 0** | 日常查看，不阻断任何流程 |
+| `--exit-code` | 有命中返回 1 | 显式用于「我就是要它当门禁」的场合 |
+
+默认恒 0 是**有意的** —— 误报率 87% 的工具不该决定流程成败。
+若被误接入 CI 当门禁，会因大量误报导致流程常年红。
 
 用法
 ----
-    python3 scripts/scan_bare_angles_md.py
-    python3 scripts/scan_bare_angles_md.py --all    # 含仓库根目录的 md
-    python3 scripts/scan_bare_angles_md.py --stats  # 只输出统计，不逐条列
+    python3 scripts/scan_bare_angles_md.py               # 默认：只提示，恒返回 0
+    python3 scripts/scan_bare_angles_md.py --all         # 含仓库根目录的 md
+    python3 scripts/scan_bare_angles_md.py --stats       # 只输出统计，不逐条列
+    python3 scripts/scan_bare_angles_md.py --exit-code   # 有命中即返回 1（显式启用）
 """
 
 import glob
@@ -151,6 +185,9 @@ def main():
     if '--all' in sys.argv:
         pats += ['*.md']
     stats_only = '--stats' in sys.argv
+    # 2026-12-09：改为辅助角色后，默认恒返回 0（见文件头「职责边界」）。
+    # 需要旧行为（有命中即返回 1，可作门禁）时显式加 --exit-code。
+    want_exit_code = '--exit-code' in sys.argv
 
     files = []
     for p in pats:
@@ -170,8 +207,20 @@ def main():
                     print('  L%-5d %s' % (lineno, snip))
                 print('')
 
-    print('扫描 %d 份 md，裸尖括号 %d 处（涉及 %d 份文件）' % (len(files), total, files_hit))
-    return 1 if total else 0
+    print('扫描 %d 份 md，可疑位置 %d 处（涉及 %d 份文件）'
+          % (len(files), total, files_hit))
+
+    if total:
+        print('')
+        print('【提示】以上为「可疑位置」，不是缺陷清单。')
+        print('  实测误报率约 87% —— 转换器是否真的吞内容，取决于分段渲染，')
+        print('  静态规则复现不了。请以 md2docx_batch.py 的「缺失 N」为准：')
+        print('    python3 scripts/md2docx_batch.py <md 文件>')
+        print('  若缺失 > 0，再针对该文件逐处核对。')
+
+    if want_exit_code:
+        return 1 if total else 0
+    return 0
 
 
 if __name__ == '__main__':

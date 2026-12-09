@@ -307,6 +307,12 @@ function run(cmd, args, opts = {}) {
       missing.slice(0, 5).join('、') + '；用 md2docx_batch.py / md2pdf.py 补齐');
   }
 }
+// 本项是「文件级」检查：只看 docx/pdf 是否存在，**不检查内容是否完整**。
+// 已知盲区：md 里有裸尖括号时，转换会把后续内容当 HTML 标签吞掉，
+// docx 仍然生成、文件仍然存在，本项照样 PASS。
+// 静态扫描（scripts/scan_bare_angles_md.py）误报率约 87%，不作为判据。
+// 内容级校验需对每份 md 跑一次转换比对（约 3 秒 × 101 份），
+// 成本过高未纳入体检；发现内容异常时用 md2docx_batch.py 单份排查。
 
 // ── 6b. 盖章版完整性 ────────────────────────────────────
 {
