@@ -465,5 +465,70 @@ class TestCli(unittest.TestCase):
             os.unlink(cfg)
 
 
+
+    # ---- P3：超时内部配合（a081b0b 的回归测试）----
+
+    def test_p3_14_timeout_display_not_negative(self):
+        """P3-14 超时值非正时，展示消息不得出现负数或 0。
+
+        背景：git 参数用 max(1, timeout) 保护，但展示消息曾用原始值，
+        传 -5 会打印「超时（-5s 内无响应）」，与实际使用的 1 秒不符。
+        已引入 eff_timeout 统一三处。
+
+        前置：monkeypatch subprocess.run 抛 TimeoutExpired。
+        输入：check_one(..., timeout=-5) 与 timeout=0
+        预期：两个 reason 都不含 "-5"、不含 "0s"、不含 "-";
+              应含 "1s"（eff_timeout 的结果）。
+        覆盖：eff_timeout 在展示消息上的生效。
+        """
+        orig = subprocess.run
+
+        def boom(*a, **k):
+            raise subprocess.TimeoutExpired(cmd="git", timeout=1)
+
+        subprocess.run = boom
+        try:
+            for t in (-5, 0):
+                r = cr.check_one("t", "x://y", t)
+                msg = r["reason"]
+                self.assertIn("超时", msg)
+                self.assertNotIn("-", msg,
+                                 "timeout=%d 时不得出现负号，实得 %r" % (t, msg))
+                self.assertIn("1s", msg,
+                              "应显示 max(1,timeout)=1，实得 %r" % msg)
+        finally:
+            subprocess.run = orig
+
+    def test_p3_15_subprocess_timeout_is_eff_plus_5(self):
+        """P3-15 传给 subprocess 的 timeout 必须是 eff_timeout + 5。
+
+        前置：monkeypatch subprocess.run 记录收到的 kwargs。
+        输入：check_one(..., timeout=7)
+        预期：captured['timeout'] == 12（7 + 5）。
+        覆盖：`timeout=eff_timeout + 5` 与 eff_timeout 的配合。
+        """
+        captured = {}
+
+        class _R:
+            returncode = 0
+            stdout = ""
+            stderr = ""
+
+        orig = subprocess.run
+
+        def fake(*a, **k):
+            captured.update(k)
+            return _R()
+
+        subprocess.run = fake
+        try:
+            cr.check_one("t", "file:///D:/x.git", 7)
+        finally:
+            subprocess.run = orig
+        self.assertIn("timeout", captured, "应把 timeout 传给 subprocess")
+        self.assertEqual(captured["timeout"], 12,
+                         "timeout=7 时应传 7+5=12，实得 %r"
+                         % captured.get("timeout"))
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

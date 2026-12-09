@@ -256,6 +256,10 @@ def check_one(name: str, url: str, timeout: int) -> Dict:
     返回 dict: {name, url, ok, elapsed, reason, detail}
     """
     t0 = time.time()
+    # git 参数与展示消息都必须用同一个有效值。
+    # 曾只对 git 参数做 max(1, ...)，展示层仍用原始值 ——
+    # 传 -5 会打印「超时（-5s 内无响应）」，与底层实际用的 1 秒不符。
+    eff_timeout = max(1, timeout)
     try:
         # 不加 --exit-code：它会让「仓库可连但没有任何 ref」返回 2，
         # 被误判为失败。实测确认：
@@ -268,21 +272,21 @@ def check_one(name: str, url: str, timeout: int) -> Dict:
         # 用 GIT_HTTP_LOW_SPEED_* 让它自己更早放弃，两处配合才准。
         env = dict(CLEAN_ENV)
         env['GIT_TERMINAL_PROMPT'] = '0'          # 禁止卡在交互式密码输入
-        env['GIT_SSH_COMMAND'] = 'ssh -o BatchMode=yes -o ConnectTimeout=%d' % max(1, timeout)
+        env['GIT_SSH_COMMAND'] = 'ssh -o BatchMode=yes -o ConnectTimeout=%d' % eff_timeout
         # 实测：环境变量 GIT_HTTP_LOW_SPEED_* 在 Windows 上不生效（仍耗 21s），
         # 必须用 -c 传 git 配置才有效（降到约 10s）。两者都设，取更早放弃的那个。
         # 注意：即便设了 3s，实测仍有约 10s 的固定开销（DNS + TCP 重试），
         # 这是 git/curl 的行为，脚本层无法再压缩。
         git_cfg = [
             'git',
-            '-c', 'http.connectTimeout=%d' % max(1, timeout),
+            '-c', 'http.connectTimeout=%d' % eff_timeout,
             '-c', 'http.lowSpeedLimit=1',
-            '-c', 'http.lowSpeedTime=%d' % max(1, timeout),
+            '-c', 'http.lowSpeedTime=%d' % eff_timeout,
         ]
         r = subprocess.run(
             git_cfg + ['ls-remote', url],
             capture_output=True, text=True, encoding='utf-8',
-            errors='replace', timeout=timeout + 5, env=env)
+            errors='replace', timeout=eff_timeout + 5, env=env)
         elapsed = time.time() - t0
         if r.returncode == 0:
             return {'name': name, 'url': url, 'ok': True,
@@ -297,7 +301,7 @@ def check_one(name: str, url: str, timeout: int) -> Dict:
     except subprocess.TimeoutExpired:
         return {'name': name, 'url': url, 'ok': False,
                 'elapsed': time.time() - t0,
-                'reason': '超时（%ss 内无响应）' % timeout, 'detail': ''}
+                'reason': '超时（%ss 内无响应）' % eff_timeout, 'detail': ''}
     except FileNotFoundError:
         return {'name': name, 'url': url, 'ok': False,
                 'elapsed': 0, 'reason': 'git 命令不存在', 'detail': ''}
