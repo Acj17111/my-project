@@ -25,6 +25,14 @@ import * as SuspendGuard from './suspend_guard.js';
 import * as BudgetTiers from './budget_tiers.js';
 import * as BudgetWindow from './budget_window.js';
 import * as EstimateDeviation from './estimate_deviation_warn.js';
+// AI 资料员定时工作流（纯函数：解析例会协定 / 生成两张图表 / 生成协调提示）
+//
+// 【循环依赖说明】本文件 export trafficLightOf，而 ai_doc_workflow.js 从这里 import 它。
+// ESM 的循环依赖在「只在函数体内引用、不在模块顶层求值」时是安全的：
+//   · engine.js 顶层只用 AI_DOC_WORKFLOW.xxx（在方法内调用，不在 import 时求值）
+//   · ai_doc_workflow.js 顶层只 import 符号，trafficLightOf 在函数体内才被调用
+// 因此两边都能正常加载。若将来把任一方的调用提到模块顶层，会得到 undefined —— 切勿这样做。
+import * as AI_DOC_WORKFLOW from './ai_doc_workflow.js';
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
 const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
@@ -233,6 +241,10 @@ const V2_COLLECTION_KEYS = [
   // AI 调用记录（惰性创建，无初始行）：一次 AI 初估 = 一次调用。
   // 与 budgetWindows 同理，必须同时出现在 store.js 的 LAZY_V2_COLLECTIONS 里。
   'agentCalls',
+  // AI 资料员定时工作流的执行记录（惰性创建，无初始行）：
+  // 每行 = 一次「08:30 推送」或「18:30 归档」，含 groupCode / kind / dateKey / 结果。
+  // 用途：① 同日去重（避免 setInterval 重复触发）② 失败可重试定位 ③ 供前端展示执行历史。
+  'aiWorkflowRuns',
 ];
 
 /**
@@ -713,7 +725,10 @@ const TRAFFIC_LIGHT_RANK = { RED: 3, AMBER: 2, GREEN: 1, GREY: 0 };
  * @param {{percent:number, planEnd:string}} item progress 行
  * @param {string} today 'YYYY-MM-DD'
  */
-function trafficLightOf(item, today) {
+// 【导出原因】ai_doc_workflow.js 生成周计划/材料到场图表时也要判灯色。
+// 项目原则是「三色灯全平台唯一实现，禁止各端点自写一份」——
+// 导出本函数供工作流模块调用，而不是在那边复制一套规则。
+export function trafficLightOf(item, today) {
   const percent = Number(item && item.percent) || 0;
   if (percent >= 100) return { status: 'DONE', light: 'GREY' };
   const end = dateOnly(item && item.planEnd);
@@ -725,6 +740,11 @@ function trafficLightOf(item, today) {
     }
   }
   return { status: 'ON_TRACK', light: 'GREEN' };
+}
+
+/** 灯色 → 中文标签（推送正文用；前端另有自己的色值映射，此处只要文字） */
+function lightLabel(light) {
+  return ({ RED: '滞后', AMBER: '临期', GREEN: '正常', GREY: '已完成' })[light] || String(light || '—');
 }
 
 /** 取最差的一盏灯（RED > AMBER > GREEN > GREY）；空数组返回 GREY（无节点=不告警） */
@@ -1822,6 +1842,424 @@ export class OpsEngine {  /**
    * @param {string} [opts.instanceId]    实例标识；不传则自动生成
    * @returns {{single: boolean, otherInstanceId: string|null, reason: string}}
    */
+  /**
+   * ========================================================================
+   * AI 资料员定时工作流 · 执行器
+   * ========================================================================
+   *
+   * ## 两条工作流
+   *   08:30  推送周施工计划 + 周材料到场计划，附需协调提示
+   *   18:30  收集当日交流窗口相片与文字 → 汇总 → 归档到工程资料库
+   *
+   * ## 为什么执行器放在 engine 而不是单独脚本
+   * 它要读 designatedMembers / directMessages / attachments / archives / progress，
+   * 还要写 directMessages / notifications / archives / dailyArchives / aiWorkflowRuns，
+   * 全部是 engine.d 上的集合，且必须走同一条 flush 与索引链路。
+   * 放独立脚本就要复制一遍索引逻辑，且并发写会绕过 flush 防抖。
+   *
+   * ## 幂等与去重
+   * 每次执行先查 aiWorkflowRuns 里同日同 kind 同组是否已有成功记录；
+   * 有则跳过。这保证 setInterval 重复触发、进程重启补跑都不会重复推送/归档。
+   *
+   * ## 失败隔离
+   * 单个组失败不影响其他组：每组独立 try/catch，失败记入 runs（ok:false + error），
+   * 继续处理下一组。整体返回汇总供调度器写日志。
+   */
+
+  /**
+   * 取某组的调度上下文：席位、消息、附件等。
+   * @param {string} groupCode
+   * @returns {{dm: object|null, messages: object[], attachments: object[]}}
+   */
+  aiWorkflowContext(groupCode) {
+    const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+      .find((x) => x && String(x.groupCode) === String(groupCode)) || null;
+    return {
+      dm,
+      messages: Array.isArray(this.d.directMessages) ? this.d.directMessages : [],
+      attachments: Array.isArray(this.d.attachments) ? this.d.attachments : [],
+    };
+  }
+
+  /**
+   * 把消息推给某一组成员（写 directMessages + notifications）。
+   *
+   * 【为什么直接写集合而不是复用 POST /api/v2/dm】
+   * 那个端点要 ctx.p（登录人）。定时任务没有登录态，代表的是「AI 资料员」这个席位。
+   * 若强行构造 ctx.p 再走端点，会把 RBAC 也跑一遍（而 AI 资料员推给同组成员本身是允许的），
+   * 反而绕了一圈还可能被席位判定挡住。此处直接按数据结构写入，并把 fromName
+   * 固定为「AI 资料员」，审计里记 AI_DOC_WORKFLOW_PUSH。
+   *
+   * @param {object} args
+   * @param {string} args.groupCode
+   * @param {string} args.toUserId   收件人 userId
+   * @param {string} args.content    正文
+   * @param {string} [args.title]    通知标题
+   * @returns {{dmId: string, ntfId: string}}
+   */
+  aiPushMessage({ groupCode, toUserId, content, title }) {
+    const fromName = 'AI 资料员';
+    const fromUserId = (() => {
+      const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+        .find((x) => x && String(x.groupCode) === String(groupCode));
+      const ids = dm && Array.isArray(dm.aiDocIds) ? dm.aiDocIds : [];
+      return ids.length ? String(ids[0]) : 'AI_DOC';
+    })();
+
+    const dm = {
+      id: this.newV2Id('dm'),
+      from: fromUserId,
+      to: String(toUserId),
+      fromName,
+      toName: this.userNameOf(toUserId) || String(toUserId),
+      projectId: String(groupCode),
+      content: maskSensitive(String(content)),
+      attachmentIds: [],
+      createdAt: this.now(),
+      readAt: null,
+      traceId: this.traceId,
+      // 标记来源，前端可显示「系统推送」角标，且不与人工消息混淆
+      systemGenerated: true,
+    };
+    if (!Array.isArray(this.d.directMessages)) this.d.directMessages = [];
+    this.d.directMessages.push(dm);
+    if (this.idx && Array.isArray(this.idx.dmById)) this.idx.dmById.push(dm);
+
+    const ntf = {
+      id: this.newV2Id('ntf'),
+      toUserId: String(toUserId),
+      type: 'AI_WORKFLOW',
+      title: String(title || 'AI 资料员推送'),
+      body: maskSensitive(String(content)).slice(0, 100),
+      fromUserId,
+      projectId: String(groupCode),
+      refId: dm.id,
+      flash: false,
+      ring: false,
+      createdAt: this.now(),
+      consumedAt: null,
+      traceId: this.traceId,
+    };
+    if (!Array.isArray(this.d.notifications)) this.d.notifications = [];
+    this.d.notifications.push(ntf);
+
+    return { dmId: dm.id, ntfId: ntf.id };
+  }
+
+  /** 取用户显示名（users / groupAccounts 两处都查） */
+  userNameOf(userId) {
+    const id = String(userId || '');
+    if (!id) return '';
+    const u1 = (this.d.users || []).find((x) => String(x.id) === id);
+    if (u1) return u1.name || u1.username || '';
+    const u2 = (this.d.groupAccounts || []).find((x) => String(x.id) === id);
+    if (u2) return u2.name || u2.username || '';
+    return '';
+  }
+
+  /**
+   * 判断某组今天是否已经成功执行过某类工作流。
+   * @returns {object|null} 已存在则返回那行记录
+   */
+  findWorkflowRun({ groupCode, kind, dateKey }) {
+    const rows = Array.isArray(this.d.aiWorkflowRuns) ? this.d.aiWorkflowRuns : [];
+    return rows.find((x) => x && String(x.groupCode) === String(groupCode)
+      && x.kind === kind && x.dateKey === dateKey && x.ok === true) || null;
+  }
+
+  /**
+   * 记录一次工作流执行。
+   */
+  recordWorkflowRun(rec) {
+    if (!Array.isArray(this.d.aiWorkflowRuns)) this.d.aiWorkflowRuns = [];
+    const row = {
+      id: this.newV2Id('airun'),
+      groupCode: String(rec.groupCode),
+      kind: String(rec.kind),                 // 'daily_push' | 'daily_archive'
+      dateKey: String(rec.dateKey),           // 'YYYY-MM-DD'
+      ok: rec.ok === true,
+      detail: rec.detail || {},
+      error: rec.error ? String(rec.error).slice(0, 500) : null,
+      at: this.now(),
+      traceId: this.traceId,
+    };
+    this.d.aiWorkflowRuns.push(row);
+    return row;
+  }
+
+  /**
+   * 工作流 A · 08:30 推送周计划
+   *
+   * @param {object} [opts]
+   * @param {string} [opts.groupCode]  只跑某组；不传则跑全部组
+   * @param {string} [opts.today]      'YYYY-MM-DD'，默认 this.now() 的日期
+   * @param {boolean} [opts.force]     忽略同日去重
+   * @returns {{dateKey:string, total:number, pushed:number, skipped:number, failed:number, details:object[]}}
+   */
+  runDailyPlanPush(opts = {}) {
+    const { parseWeeklyMeetingPlan, buildWeeklyPlanChart, buildMaterialArrivalChart,
+      buildCoordinationNotes, DEFAULT_PUSH_SEATS } = AI_DOC_WORKFLOW;
+
+    const nowIso = this.now();
+    const dateKey = opts.today || String(nowIso).slice(0, 10);
+    const kind = 'daily_push';
+    const summary = { dateKey, total: 0, pushed: 0, skipped: 0, failed: 0, details: [] };
+
+    const groups = opts.groupCode
+      ? [{ code: String(opts.groupCode) }]
+      : (Array.isArray(this.d.groups) ? this.d.groups : []).map((g) => ({ code: String(g.code) }));
+
+    for (const g of groups) {
+      summary.total += 1;
+      const groupCode = g.code;
+      try {
+        if (!opts.force) {
+          const done = this.findWorkflowRun({ groupCode, kind, dateKey });
+          if (done) {
+            summary.skipped += 1;
+            summary.details.push({ groupCode, status: 'skipped', reason: '今日已推送' });
+            continue;
+          }
+        }
+
+        const ctxData = this.aiWorkflowContext(groupCode);
+        if (!ctxData.dm) {
+          summary.failed += 1;
+          const row = this.recordWorkflowRun({ groupCode, kind, dateKey, ok: false, error: '该组无席位记录' });
+          summary.details.push({ groupCode, status: 'failed', reason: '该组无席位记录', runId: row.id });
+          continue;
+        }
+
+        // 解析例会协定 → 两张图表 → 文字提示
+        const plan = parseWeeklyMeetingPlan({
+          groupCode, messages: ctxData.messages, dm: ctxData.dm, today: dateKey,
+        });
+        const weekly = buildWeeklyPlanChart({ plan, today: dateKey });
+        const material = buildMaterialArrivalChart({ plan, today: dateKey });
+        const notes = buildCoordinationNotes({ weeklyChart: weekly, materialChart: material });
+
+        // 组装推送正文
+        const lines = [];
+        lines.push(`【AI 资料员 · 周计划提醒】${dateKey}`);
+        lines.push(`计划周：${weekly.weekStart} ~ ${weekly.weekEnd}（例会日 ${plan.meetingDate || '未定'}）`);
+        lines.push('');
+        lines.push(`一、施工计划（共 ${weekly.summary.total} 项，今日 ${weekly.summary.today} 项）`);
+        if (weekly.rows.length === 0) {
+          lines.push('  本周例会尚未协定施工计划。');
+        } else {
+          for (const r of weekly.rows) {
+            lines.push(`  · ${r.trade}｜${r.task}｜${r.startDate}~${r.endDate}｜${lightLabel(r.light)}`);
+          }
+        }
+        lines.push('');
+        lines.push(`二、材料到场计划（共 ${material.summary.total} 项，今日到场 ${material.summary.today} 项）`);
+        if (material.rows.length === 0) {
+          lines.push('  暂无材料到场安排。');
+        } else {
+          for (const r of material.rows) {
+            lines.push(`  · ${r.trade}｜${r.task}｜到场日 ${r.materialDay}（提前 ${r.leadDays} 天）｜${lightLabel(r.light)}`);
+          }
+        }
+        lines.push('');
+        lines.push('三、需协调相关方');
+        for (const n of notes) lines.push(`  · ${n}`);
+        if (plan.unparsed.length) {
+          lines.push('');
+          lines.push(`四、待人工复核（${plan.unparsed.length} 行格式不符）`);
+          for (const u of plan.unparsed.slice(0, 5)) lines.push(`  · ${u.by}: ${u.line}（${u.reason}）`);
+        }
+        const content = lines.join('\n');
+
+        // 收集收件人（按 DEFAULT_PUSH_SEATS 展开）
+        const recipients = new Set();
+        for (const seat of DEFAULT_PUSH_SEATS) {
+          const v = ctxData.dm[seat];
+          if (Array.isArray(v)) for (const id of v) { if (id) recipients.add(String(id)); }
+          else if (v) recipients.add(String(v));
+        }
+
+        let sent = 0;
+        const sentTo = [];
+        for (const to of recipients) {
+          if (!to) continue;
+          this.aiPushMessage({ groupCode, toUserId: to, content, title: `周计划提醒 ${dateKey}` });
+          sent += 1;
+          if (sentTo.length < 8) sentTo.push(this.userNameOf(to) || to);
+        }
+
+        const row = this.recordWorkflowRun({
+          groupCode, kind, dateKey, ok: true,
+          detail: {
+            recipients: sent, sentTo,
+            planItems: weekly.summary.total,
+            materialItems: material.summary.total,
+            coordination: notes.length,
+            unparsed: plan.unparsed.length,
+            contributors: plan.contributors,
+          },
+        });
+
+        summary.pushed += 1;
+        summary.details.push({
+          groupCode, status: 'pushed', recipients: sent,
+          planItems: weekly.summary.total, runId: row.id,
+        });
+      } catch (e) {
+        summary.failed += 1;
+        const row = this.recordWorkflowRun({
+          groupCode, kind, dateKey, ok: false, error: e && e.message ? e.message : String(e),
+        });
+        summary.details.push({ groupCode, status: 'failed', reason: String(e && e.message), runId: row.id });
+      }
+    }
+
+    this.flush();
+    return summary;
+  }
+
+  /**
+   * 工作流 B · 18:30 汇总当日交流内容并归档
+   *
+   * @param {object} [opts]
+   * @param {string} [opts.groupCode]
+   * @param {string} [opts.today]
+   * @param {boolean} [opts.force]
+   * @returns {{dateKey:string, total:number, archived:number, skipped:number, empty:number, failed:number, details:object[]}}
+   */
+  runDailyArchive(opts = {}) {
+    const { summarizeDailyWindow } = AI_DOC_WORKFLOW;
+    const nowIso = this.now();
+    const dateKey = opts.today || String(nowIso).slice(0, 10);
+    const kind = 'daily_archive';
+    const summary = { dateKey, total: 0, archived: 0, skipped: 0, empty: 0, failed: 0, details: [] };
+
+    const groups = opts.groupCode
+      ? [{ code: String(opts.groupCode) }]
+      : (Array.isArray(this.d.groups) ? this.d.groups : []).map((g) => ({ code: String(g.code) }));
+
+    for (const g of groups) {
+      summary.total += 1;
+      const groupCode = g.code;
+      try {
+        if (!opts.force) {
+          const done = this.findWorkflowRun({ groupCode, kind, dateKey });
+          if (done) {
+            summary.skipped += 1;
+            summary.details.push({ groupCode, status: 'skipped', reason: '今日已归档' });
+            continue;
+          }
+        }
+
+        const ctxData = this.aiWorkflowContext(groupCode);
+        const sum = summarizeDailyWindow({
+          groupCode, day: dateKey,
+          messages: ctxData.messages, attachments: ctxData.attachments,
+        });
+
+        // 【空日也记一条】否则「今天没人说话」会被误判为「任务没跑」
+        if (sum.isEmpty) {
+          this.recordWorkflowRun({
+            groupCode, kind, dateKey, ok: true,
+            detail: { empty: true, messageCount: 0, photoCount: 0 },
+          });
+          summary.empty += 1;
+          summary.details.push({ groupCode, status: 'empty', reason: '当日交流窗口无内容' });
+          continue;
+        }
+
+        // 找该组当天 / 当月的 documents 档案作为归档目标；没有则新建
+        const archives = Array.isArray(this.d.archives) ? this.d.archives : [];
+        let target = archives.find((a) => a && String(a.projectId) === groupCode
+          && a.type === 'documents' && !a.deletedAt
+          && String(a.title || '').includes(dateKey));
+
+        const aiDocId = (() => {
+          const ids = ctxData.dm && Array.isArray(ctxData.dm.aiDocIds) ? ctxData.dm.aiDocIds : [];
+          return ids.length ? String(ids[0]) : null;
+        })();
+
+        if (!target) {
+          target = {
+            id: this.newV2Id('arc'),
+            projectId: groupCode,
+            type: 'documents',
+            typeLabel: '工程资料',
+            title: `AI 资料员每日汇总 · ${dateKey}`,
+            version: 'V1.0',
+            status: 'DRAFT',
+            fileIds: [],
+            note: `由 AI 资料员于 ${dateKey} 18:30 自动汇总当日交流窗口内容`,
+            createdBy: aiDocId,
+            createdAt: this.now(),
+            updatedAt: this.now(),
+            deletedAt: null,
+            traceId: this.traceId,
+          };
+          if (!Array.isArray(this.d.archives)) this.d.archives = [];
+          this.d.archives.push(target);
+          if (this.idx && Array.isArray(this.idx.archivesById)) this.idx.archivesById.push(target);
+        }
+
+        // 相片挂到档案
+        const ids = new Set(Array.isArray(target.fileIds) ? target.fileIds : []);
+        for (const fid of sum.photoFileIds) ids.add(fid);
+        target.fileIds = [...ids];
+        target.updatedAt = this.now();
+
+        // 把汇总文字写成当日 dailyArchives 行（复用既有集合，不另建）
+        if (!Array.isArray(this.d.dailyArchives)) this.d.dailyArchives = [];
+        const textLines = sum.texts.map((t) => `${t.by}：${t.content}`);
+        this.d.dailyArchives.push({
+          id: this.newV2Id('day'),
+          projectId: groupCode,
+          date: dateKey,
+          texts: textLines,
+          photoFileIds: sum.photoFileIds,
+          archiveId: target.id,
+          source: 'AI_DOC_AUTO',
+          createdAt: this.now(),
+          traceId: this.traceId,
+        });
+
+        const row = this.recordWorkflowRun({
+          groupCode, kind, dateKey, ok: true,
+          detail: {
+            archiveId: target.id,
+            messageCount: sum.messageCount,
+            photoCount: sum.photoCount,
+            textCount: sum.textCount,
+            missingAttachments: sum.missingAttachments.length,
+          },
+        });
+
+        summary.archived += 1;
+        summary.details.push({
+          groupCode, status: 'archived',
+          photoCount: sum.photoCount, textCount: sum.textCount,
+          archiveId: target.id, runId: row.id,
+        });
+      } catch (e) {
+        summary.failed += 1;
+        const row = this.recordWorkflowRun({
+          groupCode, kind, dateKey, ok: false, error: e && e.message ? e.message : String(e),
+        });
+        summary.details.push({ groupCode, status: 'failed', reason: String(e && e.message), runId: row.id });
+      }
+    }
+
+    this.flush();
+    return summary;
+  }
+
+  /** 取某组最近的执行记录（供前端展示） */
+  listWorkflowRuns({ groupCode, kind, limit } = {}) {
+    let rows = Array.isArray(this.d.aiWorkflowRuns) ? this.d.aiWorkflowRuns.slice() : [];
+    if (groupCode) rows = rows.filter((x) => x && String(x.groupCode) === String(groupCode));
+    if (kind) rows = rows.filter((x) => x && x.kind === kind);
+    const n = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 50;
+    return rows.slice(-n).reverse();
+  }
+
   assertSingleInstance(opts = {}) {
     const ttl = Number.isFinite(opts.instanceTtlMs) && opts.instanceTtlMs > 0
       ? opts.instanceTtlMs : 90 * 1000;
@@ -4741,6 +5179,73 @@ export class OpsEngine {  /**
       }
       return this.agentRosterView(ctx, query);
     }
+    // ------------------------------------------------------------------
+    // AI 资料员定时工作流
+    //
+    //   GET  /api/v2/ai/workflow/runs       执行记录（按组/类型筛选）
+    //   POST /api/v2/ai/workflow/push       手动触发 08:30 推送
+    //   POST /api/v2/ai/workflow/archive    手动触发 18:30 归档
+    //
+    // 【权限】沿用智能体名册的口径：业主 / 项目管理员 / 平台管理员。
+    // AI 资料员本人也可查看自己的执行记录（它就是这个流程的执行者）。
+    //
+    // 【为什么提供手动触发】定时器只在服务运行时有效；运维在排查
+    // 「今天为什么没推送」时需要能立即跑一次并看到结果，而不是等到明天 08:30。
+    // 手动触发同样走同日去重，除非显式 force:true。
+    // ------------------------------------------------------------------
+    if (method === 'GET' && p === '/api/v2/ai/workflow/runs') {
+      const a = this.authorizeV2(ctx, { requireProject: false });
+      if (a) return a;
+      const allow = ['ADMIN', 'OWNER', 'PROJECT_ADMIN', 'AI_DOC'];
+      if (!allow.includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员 / AI 资料员可查看执行记录');
+      }
+      const qGroup = query && query.projectId != null ? String(query.projectId).trim() : '';
+      const qKind = query && query.kind != null ? String(query.kind).trim() : '';
+      let code = '';
+      if (qGroup) {
+        code = this.resolveProjectId(qGroup);
+        if (!code) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      }
+      const rows = this.listWorkflowRuns({
+        groupCode: code || null,
+        kind: ['daily_push', 'daily_archive'].includes(qKind) ? qKind : null,
+        limit: query && query.limit ? Number(query.limit) : 50,
+      });
+      return ok({
+        items: rows,
+        total: rows.length,
+        schedule: { push: '08:30', archive: '18:30' },
+        note: '每行对应一次定时或手动执行；ok=false 表示该组本次失败，error 字段为原因。',
+      });
+    }
+
+    if (method === 'POST' && (p === '/api/v2/ai/workflow/push' || p === '/api/v2/ai/workflow/archive')) {
+      const isPush = p.endsWith('/push');
+      const projectId = String((body && body.projectId) || '');
+      const a = this.authorizeV2(ctx, {
+        projectId: projectId || undefined, requireProject: false,
+      });
+      if (a) return a;
+      const allow = ['ADMIN', 'PROJECT_ADMIN', 'AI_DOC'];
+      if (!allow.includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', '仅项目管理员 / 平台管理员 / AI 资料员可手动触发');
+      }
+      let code = '';
+      if (projectId) {
+        code = this.resolveProjectId(projectId);
+        if (!code) return fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+      }
+      const force = body && body.force === true;
+      const today = body && body.date ? String(body.date).trim() : undefined;
+      const result = isPush
+        ? this.runDailyPlanPush({ groupCode: code || undefined, today, force })
+        : this.runDailyArchive({ groupCode: code || undefined, today, force });
+      this.audit(isPush ? 'AI_WORKFLOW_PUSH' : 'AI_WORKFLOW_ARCHIVE', ctx.p,
+        code || 'ALL', `手动触发，成功 ${isPush ? result.pushed : result.archived} 组`);
+      return ok(result);
+    }
+
     // 屏 22 骨架里的 POST /api/v2/agents/{id}/confirm 不在本期实现：
     // 系统没有「建议」这个概念，确认动作无从谈起。此处**故意不写分支**，
     // 让它自然落到 route() 末尾的 404，前端据此不显示该按钮。

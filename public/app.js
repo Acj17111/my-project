@@ -478,7 +478,7 @@
     { g: '工作台', items: [['overview', '平台桌面', '◈'], ['projects', '项目资料', '▣'], ['customers', '客户管理', '♙']] },
     // 【阶段 1】progress / materials / changes 已迁至新版，导航里不再出现，
     // 避免新流量继续进入 v1 页面。直接输 URL 访问仍可达，但只给迁移提示（见 PAGES）。
-    { g: '工程业务', items: [['budgets', '预算与成本', '◫'], ['warranty', '竣工与维保', '✔']] },
+    { g: '工程业务', items: [['budgets', '预算与成本', '◫'], ['warranty', '竣工与维保', '✔'], ['aiworkflow', 'AI 工作流', '◇']] },
     { g: '协同与访问', items: [['messages', '交流窗口', '✉'], ['shares', '分享访问', '↗']] },
   ];
 
@@ -502,6 +502,100 @@
 
   function kpiHtml(items) {
     return `<div class="kpi-grid">${items.map((i) => `<div class="kpi"><div class="lab">${esc(i.l)}</div><div class="val">${esc(i.v)}</div><div class="sub">${esc(i.s || '')}</div></div>`).join('')}</div>`;
+  }
+
+  /**
+   * AI 工作流页面：展示定时任务的执行记录，并提供手动触发入口。
+   *
+   * 【为什么单独一页而不是塞进管理员后台】
+   * 看这个页面的是业主 / 项目管理员 / AI 资料员三类人，
+   * 他们不都有管理员后台权限。放独立页 + 后端按角色放行更合适。
+   */
+  async function aiWorkflowHtml() {
+    const d = await api('GET', '/api/v2/ai/workflow/runs');
+    const rows = d.items || [];
+    const schedule = d.schedule || { push: '08:30', archive: '18:30' };
+
+    const pushRuns = rows.filter((x) => x.kind === 'daily_push');
+    const arcRuns = rows.filter((x) => x.kind === 'daily_archive');
+    const okCount = rows.filter((x) => x.ok).length;
+    const failCount = rows.filter((x) => !x.ok).length;
+
+    const kindLabel = (k) => (k === 'daily_push' ? '推送' : k === 'daily_archive' ? '归档' : k);
+    const statusBadge = (x) => x.ok
+      ? '<span class="badge ok">成功</span>'
+      : '<span class="badge warn">失败</span>';
+
+    const detailText = (x) => {
+      const t = x.detail || {};
+      if (x.kind === 'daily_push') {
+        const parts = [];
+        if (t.recipients) parts.push(`推送 ${t.recipients} 人`);
+        if (t.planItems != null) parts.push(`施工 ${t.planItems} 项`);
+        if (t.materialItems != null) parts.push(`材料 ${t.materialItems} 项`);
+        if (t.unparsed) parts.push(`待复核 ${t.unparsed} 行`);
+        return parts.join(' · ') || '—';
+      }
+      if (x.kind === 'daily_archive') {
+        if (t.empty) return '当日无内容';
+        const parts = [];
+        if (t.photoCount != null) parts.push(`相片 ${t.photoCount} 张`);
+        if (t.textCount != null) parts.push(`文字 ${t.textCount} 条`);
+        if (t.archiveId) parts.push(`档案 ${t.archiveId}`);
+        return parts.join(' · ') || '—';
+      }
+      return '—';
+    };
+
+    const tableRows = rows.length
+      ? rows.map((x) => `<tr>
+          <td>${esc(String(x.dateKey || ''))}</td>
+          <td>${esc(kindLabel(x.kind))}</td>
+          <td>${esc(String(x.groupCode || ''))}</td>
+          <td>${statusBadge(x)}</td>
+          <td class="muted">${esc(detailText(x))}</td>
+          <td class="muted">${esc(x.error ? String(x.error).slice(0, 60) : '—')}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" class="muted">暂无执行记录。定时任务每天 08:30 与 18:30 自动运行，也可用下方按钮手动触发。</td></tr>';
+
+    return `<div class="notice">
+        AI 资料员每天 <b>${esc(schedule.push)}</b> 推送周施工计划与材料到场计划，<b>${esc(schedule.archive)}</b> 汇总当日交流内容并归档。
+        推送对象为本组业主、项目管理员、监理、施工方；内容含需协调相关方的文字提示。
+      </div>
+      ${kpiHtml([
+        { l: '执行记录', v: rows.length, s: '最近 50 条' },
+        { l: '成功', v: okCount, s: '含推送与归档' },
+        { l: '失败', v: failCount, s: failCount ? '需查看原因' : '无异常' },
+        { l: '推送次数', v: pushRuns.length, s: `${esc(schedule.push)} 触发` },
+        { l: '归档次数', v: arcRuns.length, s: `${esc(schedule.archive)} 触发` },
+      ])}
+      <div class="card">
+        <div class="card-head"><h3>执行记录</h3><span class="hint">按时间倒序，最多 50 条</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>日期</th><th>类型</th><th>项目组</th><th>结果</th><th>明细</th><th>错误</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>手动触发</h3><span class="hint">排查用：不必等到下一个定时点</span></div>
+        <p class="muted">手动触发同样遵循「同日去重」；如需重复执行请勾选「强制」。</p>
+        <div class="form-row">
+          <label class="field"><span>操作</span>
+            <select id="aiwf-kind">
+              <option value="push">推送周计划</option>
+              <option value="archive">汇总归档</option>
+            </select>
+          </label>
+          <label class="field"><span>项目组</span>
+            <input id="aiwf-group" placeholder="留空=全部组，如 PG-001" />
+          </label>
+          <label class="field"><span>强制</span>
+            <select id="aiwf-force"><option value="0">否</option><option value="1">是</option></select>
+          </label>
+          <button class="btn" data-action="aiwf-run">执行</button>
+        </div>
+        <div id="aiwf-result" class="muted"></div>
+      </div>`;
   }
 
   async function overviewHtml() {
@@ -667,6 +761,8 @@
     materials: { label: '材料合约', sub: '已迁移至新版', fn: () => migratedHtml('materials', 25) },
     changes: { label: '工程变更', sub: '已迁移至新版', fn: () => migratedHtml('changes', 45) },
     warranty: { label: '竣工与维保', sub: '竣工资料与维保期限', fn: () => resourceHtml('warranty') },
+    // AI 资料员定时工作流：周计划推送与每日归档的执行记录
+    aiworkflow: { label: 'AI 工作流', sub: '周计划每日推送 / 每日汇总归档', fn: aiWorkflowHtml },
     messages: { label: '交流窗口', sub: '按项目隔离的协同消息', fn: () => resourceHtml('messages') },
     shares: { label: '分享访问', sub: '生成限时只读分享链接并管理', fn: sharesHtml },
     admin: { label: '管理员后台', sub: '认证审核、数据维护与审计', fn: adminHtml },
@@ -799,6 +895,37 @@
         await api('POST', '/api/admin/users/' + id + '/review', { status, projectIds: status === 'APPROVED' ? ids : [] });
         toast(status === 'APPROVED' ? '审核通过' : '已驳回'); render();
       } catch (e) { toast(e.message, true); }
+      return;
+    }
+    if (action === 'aiwf-run') {
+      const kind = (document.getElementById('aiwf-kind') || {}).value || 'push';
+      const groupRaw = String((document.getElementById('aiwf-group') || {}).value || '').trim();
+      const force = String((document.getElementById('aiwf-force') || {}).value || '0') === '1';
+      const out = document.getElementById('aiwf-result');
+      const setOut = (t) => { try { if (out) out.textContent = t; } catch (_) { /* ignore */ } };
+
+      setOut('执行中…');
+      try {
+        const body = { force };
+        if (groupRaw) body.projectId = groupRaw;
+        const path = kind === 'archive' ? '/api/v2/ai/workflow/archive' : '/api/v2/ai/workflow/push';
+        const r = await api('POST', path, body);
+        const parts = [];
+        if (kind === 'archive') {
+          parts.push(`归档 ${r.archived} 组`);
+          if (r.empty) parts.push(`无内容 ${r.empty}`);
+        } else {
+          parts.push(`推送 ${r.pushed} 组`);
+        }
+        if (r.skipped) parts.push(`跳过 ${r.skipped}`);
+        if (r.failed) parts.push(`失败 ${r.failed}`);
+        setOut(`完成：${parts.join('，')}（日期 ${r.dateKey}）`);
+        toast('执行完成');
+        render();
+      } catch (e) {
+        setOut('失败：' + (e.message || '未知错误'));
+        toast(e.message || '执行失败', true);
+      }
       return;
     }
     if (action === 'unlock') {

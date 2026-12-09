@@ -21,7 +21,7 @@ export const clone = (v) => JSON.parse(JSON.stringify(v));
  * 必须与 engine.js 的 V2_COLLECTION_KEYS 同时包含这几个键：漏一处会导致
  * 「本地 store 有键、引擎兜底没有」或反之，表现为 undefined 崩溃。
  */
-const LAZY_V2_COLLECTIONS = Object.freeze(['budgetWindows', 'budgetBooks', 'agentCalls']);
+const LAZY_V2_COLLECTIONS = Object.freeze(['budgetWindows', 'budgetBooks', 'agentCalls', 'aiWorkflowRuns']);
 
 /**
  * 幂等「只增不覆盖」地把 v2 新增键合并进已加载数据。

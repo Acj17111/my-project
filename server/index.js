@@ -262,6 +262,84 @@ export async function createEngine({ logger = console, env = process.env } = {})
 }
 
 /**
+ * AI 资料员定时工作流调度器。
+ *
+ * ## 为什么用 setInterval 而不是 cron
+ * 项目零外部依赖，引 cron 库不划算；Windows 计划任务又只适合「整点跑脚本」，
+ * 且一个任务跑 30 个组会串行到很久。进程内每分钟检查一次最直接。
+ *
+ * ## 触发语义
+ * 每到 08:30 / 18:30 之后的第一次检查即触发，同一天只触发一次
+ * （靠 engine.aiWorkflowRuns 里的 dateKey 去重，不依赖内存变量 ——
+ * 这样进程重启后即使内存丢了也不会重复推送）。
+ *
+ * ## 为什么允许「补跑」
+ * 若服务 08:30 时没在运行、10:00 才起来，第一次检查就会立刻补推一次。
+ * 用户的诉求是「每天早上收到计划」，晚两小时收到也比收不到好。
+ * 但同日已成功过的不会再推。
+ *
+ * ## 失败处理
+ * 单组失败已在 engine 内部隔离并记录；调度器只打日志，不中断定时器。
+ *
+ * ## 关闭方式
+ * 环境变量 OPS_DISABLE_AI_WORKFLOW=1 可完全关闭（测试与手工演练时需要）。
+ */
+function startAiWorkflowScheduler(engine, logger = console) {
+  if (String(process.env.OPS_DISABLE_AI_WORKFLOW || '') === '1') {
+    logger.log('[AI 工作流] 已通过 OPS_DISABLE_AI_WORKFLOW=1 关闭');
+    return null;
+  }
+  // 每分钟检查一次。60s 的粒度对 08:30 / 18:30 足够，且开销可忽略。
+  const CHECK_MS = 60 * 1000;
+  let lastPush = '';      // 仅用于减少日志噪音；真正去重在 engine.aiWorkflowRuns
+  let lastArchive = '';
+
+  const tick = () => {
+    try {
+      const nowIso = engine.now();
+      const now = new Date(nowIso);
+      if (Number.isNaN(now.getTime())) return;
+
+      const y = now.getFullYear();
+      const mo = String(now.getMonth() + 1).padStart(2, '0');
+      const da = String(now.getDate()).padStart(2, '0');
+      const dateKey = `${y}-${mo}-${da}`;
+
+      // 08:30 推送
+      const pushTarget = new Date(y, now.getMonth(), now.getDate(), 8, 30, 0, 0);
+      if (now.getTime() >= pushTarget.getTime() && lastPush !== dateKey) {
+        const r = engine.runDailyPlanPush({ today: dateKey });
+        lastPush = dateKey;
+        logger.log(`[AI 工作流] ${dateKey} 08:30 推送完成：成功 ${r.pushed} 组，跳过 ${r.skipped}，失败 ${r.failed}`);
+        if (r.failed) {
+          logger.warn(`[AI 工作流] 推送失败明细：${JSON.stringify(r.details.filter((x) => x.status === 'failed'))}`);
+        }
+      }
+
+      // 18:30 归档
+      const archiveTarget = new Date(y, now.getMonth(), now.getDate(), 18, 30, 0, 0);
+      if (now.getTime() >= archiveTarget.getTime() && lastArchive !== dateKey) {
+        const r = engine.runDailyArchive({ today: dateKey });
+        lastArchive = dateKey;
+        logger.log(`[AI 工作流] ${dateKey} 18:30 归档完成：归档 ${r.archived} 组，无内容 ${r.empty}，跳过 ${r.skipped}，失败 ${r.failed}`);
+        if (r.failed) {
+          logger.warn(`[AI 工作流] 归档失败明细：${JSON.stringify(r.details.filter((x) => x.status === 'failed'))}`);
+        }
+      }
+    } catch (e) {
+      // 定时器内任何异常都不能冒泡，否则会杀死整个进程
+      logger.error(`[AI 工作流] 调度检查失败（不影响服务）：${e && e.message}`);
+    }
+  };
+
+  const timer = setInterval(tick, CHECK_MS);
+  // 不阻止进程退出：服务关闭时定时器自然清理
+  if (timer && typeof timer.unref === 'function') timer.unref();
+  logger.log('[AI 工作流] 调度器已启动：每天 08:30 推送周计划，18:30 汇总归档');
+  return timer;
+}
+
+/**
  * 单实例探测 + 告警。
  *
  * 【为什么只在云端模式做】登录失败计数是「读-改-写」，多实例下会丢更新
@@ -401,6 +479,9 @@ export function start({ port = Number(process.env.PORT) || 4174, host = process.
       console.log(`[家装平台] store: ${mode}`);
       console.log(`[家装平台] ${lanHint}`);
       console.log(`[家装平台] ${persistHint} · 管理员 admin / 其他人员注册后需审核`);
+      // AI 资料员定时工作流：08:30 推送 / 18:30 归档
+      // 挂在这里而不是模块顶层，是因为它需要 engine 已就绪。
+      startAiWorkflowScheduler(appEngine);
       resolve({ server, port: addr.port, url: `http://127.0.0.1:${addr.port}` });
     });
   });
