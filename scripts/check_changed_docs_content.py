@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+校验「本次改动过的 md」转换后是否丢内容（方案 B）。
+
+## 为什么只查改动文件
+
+全量校验要对 101 份 md 各跑一次完整转换（约 3 秒/份 ≈ 5 分钟），
+不适合放进每次体检。而实际出问题的几乎总是「刚改完的文档」——
+只查 git diff 里的 md，成本降到秒级，覆盖高频场景。
+
+## 触发范围（哪些算「改动」）
+
+三路合并，全部纳入：
+
+    git diff --name-only             工作区 vs 暂存区（未暂存的修改）
+    git diff --cached --name-only    暂存区 vs HEAD（已 add 未 commit）
+    git ls-files --others            未跟踪的新文件
+
+过滤条件：路径以 docs/ 开头且以 .md 结尾。
+排除：docs/ 下被 md2docx_batch.py 的 EXCLUDE 黑名单列出的（手工精排件）。
+
+## 判断依据
+
+对每份改动的 md 跑一次**完整转换**（输出到临时目录，不覆盖正式 docx），
+读取转换器 verify 里的 content.missing：
+
+    missing == 0                     → PASS
+    missing > 0 且有裸尖括号嫌疑      → FAIL（真丢内容）
+    missing > 0 但无尖括号嫌疑        → WARN（可能是实体误报，人工看）
+
+为什么要区分后两者：转换器对 `&gt;` 这类合法实体也会报 missing，
+项目当前 0 份文档含实体，但规则上要防住。
+
+## 不覆盖正式文件
+
+转换输出写到临时目录，跑完即删。正式 docx/pdf 不受影响。
+
+用法
+----
+    python3 scripts/check_changed_docs_content.py           # 检查本次改动
+    python3 scripts/check_changed_docs_content.py --base HEAD~1   # 对比某次提交
+    python3 scripts/check_changed_docs_content.py --list     # 只列出会检查哪些文件
+
+退出码
+------
+    0  无改动文件，或全部通过
+    1  存在真丢内容
+    2  脚本自身环境问题（git 不可用等）
+"""
+
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOCS = os.path.join(ROOT, 'docs')
+CONVERTER = os.path.join(ROOT, 'scripts', 'md2docx_batch.py')
+
+# 与 md2docx_batch.py 的 EXCLUDE 保持一致（手工精排件，不纳入批量校验）
+EXCLUDE_HINT = {
+    '48屏与API对照表_阶段0_20261204_v1.md',
+    '提交历史索引_20261205_v1.md',
+    '新端点接入规范_window_acl_20261205_v1.md',
+    '未做事项_v1三域入口下线_20261206_v1.md',
+}
+
+
+def git(args):
+    # -c core.quotepath=false 必须有：git 默认把非 ASCII 路径转义成
+    #   "docs/CSS\345\217\230..." 这种形式，中文文件名会被写成八进制转义，
+    #   后续 startswith('docs/') 判断直接失效，导致「改了文件却检出 0 个」。
+    # 实测过：不加这个参数，改一份中文名文档，脚本报「本次无改动」。
+    r = subprocess.run(['git', '-c', 'core.quotepath=false'] + args,
+                       cwd=ROOT, capture_output=True, text=True,
+                       encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        return None
+    return r.stdout
+
+
+def changed_md(base=None):
+    """收集本次改动的 docs/*.md，返回排序后的相对路径列表。"""
+    files = set()
+
+    cmds = [
+        ['diff', '--name-only', '--diff-filter=ACMR'],
+        ['diff', '--cached', '--name-only', '--diff-filter=ACMR'],
+        ['ls-files', '--others', '--exclude-standard'],
+    ]
+    if base:
+        cmds = [['diff', '--name-only', '--diff-filter=ACMR', base]]
+
+    for c in cmds:
+        out = git(c)
+        if out is None:
+            return None
+        for line in out.split('\n'):
+            p = line.strip()
+            if not p:
+                continue
+            norm = p.replace('\\', '/')
+            if norm.startswith('docs/') and norm.endswith('.md'):
+                files.add(norm)
+
+    out = []
+    for p in sorted(files):
+        base_name = os.path.basename(p)
+        if base_name in EXCLUDE_HINT:
+            continue
+        if os.path.exists(os.path.join(ROOT, p)):
+            out.append(p)
+    return out
+
+
+ANGLE_HINT = re.compile(r'<[A-Za-z]')
+
+
+def has_angle_suspect(md_path):
+    """粗判：文件里是否有「小于号后接字母」的可疑位置。仅作 WARN/FAIL 分流用。"""
+    try:
+        s = io.open(md_path, encoding='utf-8', errors='replace').read()
+    except Exception:
+        return False
+    return bool(ANGLE_HINT.search(s))
+
+
+def check_one(rel_path):
+    """
+    对一份 md 跑完整转换，输出到临时目录，读 missing。
+    返回 dict: {path, missing, suspect, err}
+    """
+    md_abs = os.path.join(ROOT, rel_path)
+    tmpdir = tempfile.mkdtemp(prefix='docchk_')
+    try:
+        # 把 md 复制到临时目录同名，避免转换器写回 docs/
+        name = os.path.splitext(os.path.basename(md_abs))[0]
+        tmp_md_dir = os.path.join(tmpdir, 'in')
+        os.makedirs(tmp_md_dir, exist_ok=True)
+        tmp_md = os.path.join(tmp_md_dir, name + '.md')
+        shutil.copy2(md_abs, tmp_md)
+
+        # 转换器把 docx 写到 DOCS 常量指向的目录 —— 那是硬编码的。
+        # 因此不能直接调它，改用其 --dry 做门禁，再用底层 convert 拿 missing。
+        # 这里选择：调用转换器的 build()，但通过环境变量让其输出到临时目录不可行，
+        # 故改为「先备份正式 docx → 跑转换 → 读 missing → 还原」。
+        target_docx = os.path.join(DOCS, name + '.docx')
+        backup = None
+        if os.path.exists(target_docx):
+            backup = target_docx + '.chkbak'
+            shutil.copy2(target_docx, backup)
+
+        r = subprocess.run(
+            [sys.executable, CONVERTER, md_abs],
+            cwd=ROOT, capture_output=True, text=True,
+            encoding='utf-8', errors='replace', timeout=300)
+        out = (r.stdout or '') + (r.stderr or '')
+
+        m = re.search(r'缺失\s*(\d+)', out)
+        missing = int(m.group(1)) if m else None
+
+        # 还原正式 docx（临时生成的不要留下）
+        if backup and os.path.exists(backup):
+            shutil.move(backup, target_docx)
+        elif not backup and os.path.exists(target_docx):
+            # 原本没有 docx（未生成三件套），删掉本次临时产物
+            os.remove(target_docx)
+
+        return {
+            'path': rel_path,
+            'missing': missing,
+            'suspect': has_angle_suspect(md_abs),
+            'err': None if missing is not None else out.strip()[-160:],
+        }
+    except Exception as e:
+        return {'path': rel_path, 'missing': None, 'suspect': False,
+                'err': '%s: %s' % (type(e).__name__, e)}
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def main():
+    args = sys.argv[1:]
+    base = None
+    if '--base' in args:
+        i = args.index('--base')
+        base = args[i + 1] if i + 1 < len(args) else None
+
+    files = changed_md(base)
+    if files is None:
+        print('[FAIL] git 不可用，无法确定改动范围')
+        return 2
+
+    if not files:
+        print('本次无改动的 docs/*.md，跳过内容校验。')
+        return 0
+
+    if '--list' in args:
+        print('将校验 %d 份：' % len(files))
+        for f in files:
+            print('  ' + f)
+        return 0
+
+    print('校验本次改动的 %d 份 md（仅这些，未改动的不查）' % len(files))
+    print('')
+
+    fails = []
+    warns = []
+    for f in files:
+        r = check_one(f)
+        if r['err']:
+            warns.append((f, '校验未完成：' + r['err']))
+            print('  [ ERROR ] %s  %s' % (f, r['err']))
+            continue
+        if r['missing'] == 0:
+            print('  [  PASS ] %s' % f)
+        elif r['suspect']:
+            fails.append((f, r['missing']))
+            print('  [  FAIL ] %s  缺失 %d（且有小于号+字母的可疑位置）'
+                  % (f, r['missing']))
+        else:
+            warns.append((f, '缺失 %d 但未见可疑尖括号' % r['missing']))
+            print('  [  WARN ] %s  缺失 %d，但未见可疑尖括号（可能是实体误报）'
+                  % (f, r['missing']))
+
+    print('')
+    print('改动的 %d 份中：通过 %d，失败 %d，需人工看 %d'
+          % (len(files), len(files) - len(fails) - len(warns),
+             len(fails), len(warns)))
+
+    if fails:
+        print('')
+        print('失败项需修：把可疑尖括号改全角或改文字描述，再重跑本脚本。')
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

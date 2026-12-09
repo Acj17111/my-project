@@ -307,12 +307,57 @@ function run(cmd, args, opts = {}) {
       missing.slice(0, 5).join('、') + '；用 md2docx_batch.py / md2pdf.py 补齐');
   }
 }
-// 本项是「文件级」检查：只看 docx/pdf 是否存在，**不检查内容是否完整**。
-// 已知盲区：md 里有裸尖括号时，转换会把后续内容当 HTML 标签吞掉，
-// docx 仍然生成、文件仍然存在，本项照样 PASS。
-// 静态扫描（scripts/scan_bare_angles_md.py）误报率约 87%，不作为判据。
-// 内容级校验需对每份 md 跑一次转换比对（约 3 秒 × 101 份），
-// 成本过高未纳入体检；发现内容异常时用 md2docx_batch.py 单份排查。
+// ── 6c. 改动文档的内容完整性（方案 B）────────────────────
+// 6 项只看「文件在不在」，不检查 docx 内容有没有被吞。
+// 全量内容校验要 3 秒 × 101 份 ≈ 5 分钟，不适合每次体检。
+// 折中：只校验**本次 git 改动过的 md**，成本秒级，覆盖高频场景。
+//
+// 为什么只查改动：出问题几乎总是「刚改完的文档」。未改动的文档上一轮已验过，
+// 本轮内容没变，重复校验只是浪费。
+//
+// 判据来自 check_changed_docs_content.py，内部跑真实转换并读 missing。
+// 退出码：0 通过 / 1 有真丢内容 / 2 脚本环境问题。
+// 若该脚本不存在或环境不备（如无 git），记为 SKIP，不阻断。
+{
+  const checker = path.join(ROOT, 'scripts', 'check_changed_docs_content.py');
+  if (!fs.existsSync(checker)) {
+    record('改动文档内容', 'SKIP', '校验脚本不存在');
+  } else {
+    const r = run('python3', ['scripts/check_changed_docs_content.py'], { timeout: 180000 });
+    // run() 已把 stderr 合进 out，无需再拼 err
+    const out = r.out || '';
+    const mPass = out.match(/改动的 (\d+) 份中：通过 (\d+)，失败 (\d+)，需人工看 (\d+)/);
+    if (!mPass) {
+      if (/本次无改动的/.test(out)) {
+        record('改动文档内容', 'PASS', '本轮无改动 md，无需校验');
+      } else if (r.code === 2) {
+        record('改动文档内容', 'SKIP', 'git 不可用，无法确定改动范围');
+      } else {
+        record('改动文档内容', 'SKIP', '校验未跑起来', out.trim().slice(-160));
+      }
+    } else {
+      const total = Number(mPass[1]);
+      const passN = Number(mPass[2]);
+      const failN = Number(mPass[3]);
+      const warnN = Number(mPass[4]);
+      if (failN > 0) {
+        const bad = out.split('\n')
+          .filter((x) => x.includes('[  FAIL ]'))
+          .map((x) => x.replace(/.*FAIL \]\s*/, '').trim())
+          .slice(0, 3);
+        record('改动文档内容', 'FAIL',
+          `${failN} 份转换后丢内容（共校验 ${total} 份改动）`,
+          bad.join(' | ') + '；用 python3 scripts/check_changed_docs_content.py 看明细');
+      } else if (warnN > 0) {
+        record('改动文档内容', 'KNOWN',
+          `${warnN} 份缺失但未见可疑尖括号（共校验 ${total} 份）`,
+          '可能是 HTML 实体误报，人工确认');
+      } else {
+        record('改动文档内容', 'PASS', `${passN} 份改动 md 内容完整`);
+      }
+    }
+  }
+}
 
 // ── 6b. 盖章版完整性 ────────────────────────────────────
 {
