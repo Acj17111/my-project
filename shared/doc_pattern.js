@@ -8,8 +8,24 @@
  * 并返回其 base（去掉日期版本后缀的部分）。
  *
  * ## 匹配范围
- * 只匹配文件名形如 `<base>_<YYYYMMDD>_v<N>.<ext>` 的文档。
- * 无日期版本后缀的文件（如 README.md）一律不匹配 —— 它们不是交付文档。
+ * 两档，按先后顺序：
+ *
+ *   ① **带版本后缀**：`<base>_<YYYYMMDD>_v<N>` —— 严格按模式匹配。
+ *   ② **无版本后缀**：`<base>` 且 base 里**不含 8 位日期** —— 视为该 base 的
+ *      无版本 v1，日期取 `dateFallback`（调用方传入文件 mtime），ver 记 0。
+ *
+ * ② 是 2026-12-09 补的。原设计写「无日期版本后缀的一律不匹配，它们不是交付
+ * 文档」，但实测推翻了这个假设：docs/ 下有 11 份**在用文档**没有日期段
+ * （phase1_architecture、需求纪要、使用说明 等），它们因此从未被体检覆盖。
+ *
+ * 为什么用「base 含 8 位日期」做排除条件：
+ *   像 `屏22_AI调用记录存档_20261206-154100` 这类带时间戳的存档，
+ *   虽然也没有 `_vN`，但含 8 位日期，属快照而非在用文档，不应常规检查。
+ *   同理 `XX_20261208_v1` 若因故未匹配上，也因含日期而被排除，
+ *   避免把旧版误判成「无版本 v1」。
+ *
+ * ② 与 ① 若同 base 冲突（如 `试用说明` 与 `使用说明_20261205_v1`），
+ * 按日期与 ver 比较取大者；ver 0 意味着无版本文件天然让位于带版本文件。
  *
  * ## 优先级
  * 同一个 base 可能有多个版本（如 _20261207_v1 与 _20261208_v2）。
@@ -23,6 +39,18 @@
 
 /** 内置默认模式：任意 8 位日期 + v 序号，其它扩展名由调用方拼接 */
 export const DEFAULT_PATTERN = '^.+_(?<date>\\d{8})_v(?<ver>\\d+)$';
+
+/**
+ * 无版本文件的排除名单（按 base 精确匹配，不含扩展名）。
+ *
+ * 这批文件从来不是交付文档，不需要三件套。无版本文件纳入检测后
+ * （2026-12-09）必须显式排除，否则它们会被要求配 docx/pdf。
+ */
+const UNVERSIONED_EXCLUDE = new Set([
+  'README',
+  'CHANGELOG',
+  'LICENSE',
+]);
 
 /**
  * 把模式字符串编译为 { test(base), parse(base) }。
@@ -50,7 +78,7 @@ export function compilePattern(pattern) {
  * @returns {{ ok: boolean, items: Array<{base:string, date:string, ver:number}>, warning?: string }}
  *   items 按 base 去重，每 base 取最新；ok=false 表示模式不可用、已回退
  */
-export function pickLatest(files, ext, pattern) {
+export function pickLatest(files, ext, pattern, dateFallback) {
   let compiled;
   let warning;
   try {
@@ -62,14 +90,39 @@ export function pickLatest(files, ext, pattern) {
   }
 
   const byBase = new Map();
+
   for (const f of files) {
     if (!f.toLowerCase().endsWith(ext.toLowerCase())) continue;
     const base = f.slice(0, f.length - ext.length);
     const v = compiled.parse(base);
-    if (!v) continue;
-    const prev = byBase.get(base.replace(/_\d{8}_v\d+$/, ''));
-    if (!prev || v.date > prev.date || (v.date === prev.date && v.ver > prev.ver)) {
-      byBase.set(base.replace(/_\d{8}_v\d+$/, ''), { base, date: v.date, ver: v.ver });
+
+    if (v) {
+      // ① 带版本后缀：按原逻辑，取 base 去日期部分
+      const stripped = base.replace(/_\d{8}_v\d+$/, '');
+      const prev = byBase.get(stripped);
+      if (!prev || v.date > prev.date || (v.date === prev.date && v.ver > prev.ver)) {
+        byBase.set(stripped, { base, date: v.date, ver: v.ver });
+      }
+      continue;
+    }
+
+    // ② 无版本后缀：base 不含 8 位日期才视为「无版本 v1」
+    //    含日期的（如 屏22_AI调用记录存档_20261206-154100）属快照，排除
+    if (/\d{8}/.test(base)) continue;
+
+    // 非交付文档（README 之类）显式排除，否则会被要求配三件套
+    if (UNVERSIONED_EXCLUDE.has(base)) continue;
+
+    // 日期用调用方给的 mtime（YYYYMMDD），拿不到就记 '00000000'，
+    // 这样它会天然让位于任何带版本的同 base 文件。
+    let date = '00000000';
+    if (typeof dateFallback === 'function') {
+      const d = dateFallback(base + ext);
+      if (d) date = String(d);
+    }
+    const prev = byBase.get(base);
+    if (!prev || date > prev.date) {
+      byBase.set(base, { base, date, ver: 0, unversioned: true });
     }
   }
   return { ok: !warning, items: [...byBase.values()], warning };

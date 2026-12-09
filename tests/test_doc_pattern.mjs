@@ -117,3 +117,48 @@ test('真实 docs/ 目录：抽出的数量应显著多于单一日期后缀', a
   assert.ok(picked.items.length > 0, '应至少抽出一份');
   assert.ok(picked.items.length >= legacy, '新模式不应少于旧后缀能覆盖的数量');
 });
+
+// ── 无版本文件（2026-12-09 新增能力）──────────────────────
+// 背景：docs/ 下有 11 份在用文档没有 _YYYYMMDD_vN 后缀
+// （phase1_architecture、需求纪要、使用说明 等），原先一律不匹配，
+// 因此从未被体检覆盖。现改为：base 不含 8 位日期的无版本文件，
+// 视为「无版本 v1」，日期由调用方提供。
+
+test('无版本文件被纳入，日期取调用方提供的 mtime', () => {
+  const files = ['phase1_architecture.md', '需求纪要.md'];
+  const mtime = () => '20261205';
+  const r = P.pickLatest(files, '.md', undefined, mtime);
+  assert.equal(r.items.length, 2);
+  assert.deepEqual(r.items.map((x) => x.base).sort(), ['phase1_architecture', '需求纪要']);
+  assert.ok(r.items.every((x) => x.unversioned === true), '应标记 unversioned');
+  assert.ok(r.items.every((x) => x.ver === 0), '无版本文件 ver 应为 0');
+});
+
+test('含 8 位日期的无版本文件仍被排除（快照类）', () => {
+  // 屏22_..._20261206-154100 这类带时间戳的存档，不是在用交付文档
+  const files = ['屏22_AI调用记录存档_20261206-154100.md', '正常文档.md'];
+  const r = P.pickLatest(files, '.md', undefined, () => '20261205');
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].base, '正常文档');
+});
+
+test('同 base 时带版本文件优先于无版本文件', () => {
+  // ver 0 天然让位于任何带版本文件
+  const files = ['说明.md', '说明_20261210_v1.md'];
+  const r = P.pickLatest(files, '.md', undefined, () => '20261205');
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].base, '说明_20261210_v1');
+});
+
+test('README 即使无版本也仍被排除', () => {
+  const files = ['README.md', 'CHANGELOG.md', '正式文档.md'];
+  const r = P.pickLatest(files, '.md', undefined, () => '20261205');
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].base, '正式文档');
+});
+
+test('不传 mtime 时无版本文件日期退为 00000000', () => {
+  const r = P.pickLatest(['无版本.md'], '.md');
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].date, '00000000');
+});

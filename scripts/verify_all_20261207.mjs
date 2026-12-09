@@ -69,6 +69,24 @@ const DOC_PATTERN = (() => {
     return undefined;
   }
 })();
+
+/**
+ * 给无版本文件（如 phase1_architecture.md）取一个「日期」用于排序。
+ *
+ * doc_pattern 的 pickLatest 对无版本文件需要调用方提供日期 —— 它自己不碰
+ * 文件系统。这里用 mtime 转 YYYYMMDD。取不到就返回 null，pickLatest 会退回
+ * '00000000'，使其天然让位于任何带版本的同 base 文件。
+ */
+function docMtimeDate(fileName) {
+  try {
+    const st = fs.statSync(path.join(ROOT, 'docs', fileName));
+    const d = new Date(st.mtime);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  } catch {
+    return null;
+  }
+}
 const SKIP_TESTS = process.argv.includes('--skip-tests');
 const AS_JSON = process.argv.includes('--json');
 // 结果留档：默认写入 output/verify/，便于事后抽查。
@@ -218,7 +236,7 @@ function run(cmd, args, opts = {}) {
 
   const docsDir = path.join(ROOT, 'docs');
   const all = fs.readdirSync(docsDir);
-  const picked = DocPattern.pickLatest(all, '.md', DOC_PATTERN);
+  const picked = DocPattern.pickLatest(all, '.md', DOC_PATTERN, docMtimeDate);
   if (picked.warning) {
     record('文档三件套', 'FAIL', '模式配置有误，已回退默认', picked.warning);
   }
@@ -297,7 +315,7 @@ function run(cmd, args, opts = {}) {
   const STAMP_HEADING = /^#{1,3}\s*(签发信息|签发)\s*$|^\*\*签发\*\*\s*$/m;
   const TAIL_TOLERANCE = 80;
   const needStamp = [];
-  for (const f of DocPattern.pickLatest(entries, '.md', DOC_PATTERN).items.map((x) => x.base + '.md')) {
+  for (const f of DocPattern.pickLatest(entries, '.md', DOC_PATTERN, docMtimeDate).items.map((x) => x.base + '.md')) {
     const raw = fs.readFileSync(path.join(docsDir, f), 'utf-8');
 
     let hit = false;
@@ -351,7 +369,7 @@ function run(cmd, args, opts = {}) {
 {
   const docsDir = path.join(ROOT, 'docs');
   const all = fs.readdirSync(docsDir);
-  const picked = DocPattern.pickLatest(all, '.md', DOC_PATTERN);
+  const picked = DocPattern.pickLatest(all, '.md', DOC_PATTERN, docMtimeDate);
   const TOLERANCE_MS = 2000;
 
   const stale = [];
