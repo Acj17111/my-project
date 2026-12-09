@@ -1793,7 +1793,11 @@ export class OpsEngine {  /**
       method: String(method).toUpperCase(), path: urlPath, query, body: body || {}, headers,
       p: null, traceId,
       ok: (data, extra = {}) => ({ status: 200, body: { ok: true, data, traceId, ...extra } }),
-      fail: (status, errCode, message) => ({ status, body: { ok: false, errCode, message, traceId } }),
+      // extra 为可选附加数据（如锁定剩余秒数）。
+      // 默认空对象 —— 现有 311 个 3 参调用行为完全不变。
+      fail: (status, errCode, message, extra = {}) => ({
+        status, body: { ok: false, errCode, message, traceId, ...extra },
+      }),
     };
     ctx.p = this.principal(ctx);
 
@@ -4681,7 +4685,8 @@ export class OpsEngine {  /**
           `账号锁定中，剩余 ${lockState.remainSeconds} 秒（至 ${lockState.until}）`);
         this.flush();
         return ctx.fail(423, 'ACCOUNT_LOCKED',
-          `账号因连续登录失败已锁定，请 ${Math.ceil(lockState.remainSeconds / 60)} 分钟后再试，或联系管理员解锁`);
+          `账号因连续登录失败已锁定，请 ${Math.ceil(lockState.remainSeconds / 60)} 分钟后再试，或联系管理员解锁`,
+          { remainSeconds: lockState.remainSeconds, lockedUntil: lockState.until });
       }
 
       if (!u || !verifyPassword(String(body.password || ''), u.passwordSalt, u.passwordHash)) {
@@ -4689,7 +4694,8 @@ export class OpsEngine {  /**
         this.flush();
         if (r.locked) {
           return ctx.fail(423, 'ACCOUNT_LOCKED',
-            `账号因连续登录失败已锁定，请 ${LOGIN_LOCK_MINUTES} 分钟后再试，或联系管理员解锁`);
+            `账号因连续登录失败已锁定，请 ${LOGIN_LOCK_MINUTES} 分钟后再试，或联系管理员解锁`,
+            { remainSeconds: LOGIN_LOCK_MINUTES * 60, lockedUntil: r.until });
         }
         return ctx.fail(401, 'INVALID_CREDENTIALS', '用户名或密码错误');
       }

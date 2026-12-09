@@ -222,6 +222,9 @@
     if (!res.ok || json.ok === false) {
       const err = new Error(json.message || '请求失败');
       err.errCode = json.errCode; err.status = res.status;
+      // 锁定剩余秒数（仅 ACCOUNT_LOCKED 携带）：供调用方渲染「请 X 分钟后再试」。
+      // 不放在 message 里解析 —— 从文案反解数字随措辞变动就失效。
+      if (typeof json.remainSeconds === 'number') err.remainSeconds = json.remainSeconds;
       throw err;
     }
     return json.data;
@@ -894,8 +897,33 @@
         };
         toast(e.message, true); location.hash = '#/pending'; render(); return;
       }
+      // 账号锁定走专用文案与专用提示样式 ——
+      // 后端 message 已含「请 15 分钟后再试」，但与前缀「因连续登录失败」捆在一起，
+      // 且分钟数按整分取整。前端用 remainSeconds 重算，能做到「剩余不足 1 分钟」也说得准。
+      if (e.errCode === 'ACCOUNT_LOCKED') {
+        toast(lockMsg(e.remainSeconds), true);
+        return;
+      }
       toast(e.message || '操作失败', true);
     }
+  }
+
+  /**
+   * 锁定提示文案。X 为剩余分钟数（向上取整，最小 1）。
+   *
+   * 【为何向上取整且下限为 1】
+   * remainSeconds 剩 20 秒时若向下取整得 0，文案会变成「请 0 分钟后再试」——
+   * 用户会以为锁已解除。向上取整 + 最小 1 保证「总还有一个等待值」。
+   *
+   * @param {number|undefined} remainSeconds 剩余秒数；缺省时回落到通用措辞
+   * @returns {string}
+   */
+  function lockMsg(remainSeconds) {
+    if (typeof remainSeconds !== 'number' || !Number.isFinite(remainSeconds) || remainSeconds <= 0) {
+      return '账号已锁定，请稍后再试';
+    }
+    const minutes = Math.max(1, Math.ceil(remainSeconds / 60));
+    return '账号已锁定，请 ' + minutes + ' 分钟后再试';
   }
 
   document.addEventListener('click', handleClick);
@@ -2583,6 +2611,8 @@
   globalThis.__OPS__ = {
     // v1 既有导出（只增不删，逐项保留）
     state, esc, fmtMoney, comboChart, RES, PAGES, tableHtml, formHtml, render, api,
+    // 锁定提示文案（供 QA 验证分钟取整边界）
+    lockMsg,
     // v2 新增导出（供 QA 参数化验证能力守卫 / 页面 / 常量）
     fmtDate, fmtNum, visibleArchiveTypes, ARCHIVE_DEFS, ROLE_ENTRIES, FLOW_MAIN, FLOW_SUB, GUARD_TEXT,
     dockHtml, renderDock, detectCaps, v2Viewport, v2DoFlash, v2DoRing, v2NotifyEffects,
