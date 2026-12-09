@@ -321,6 +321,26 @@ function rejectArgs(errors) {
     console.error(`      提示：${e.hint}`);
   }
   console.error('');
+
+  // 只有真的出现了「未知参数」时才给这段宽松处理指引。
+  // 精确匹配 reason，避免误命中「缺少值」「布尔开关不接受 =值」等其它错误。
+  // 判断放在 for 循环之外，多次未知参数也只会输出一次。
+  if (errors.some((e) => e.reason === '未知参数')) {
+    const guidance = [
+      '关于「未知参数」的宽松处理：',
+      '  · 如果这个参数是从别处命令复制来的、本脚本并不需要它',
+      '    → 直接删掉它、原样重跑即可，不需要先查文档。',
+      '  · 如果只是拼错了 → 请改成正确的参数名后重跑：',
+      '    上面有「是否想写 …」的建议就照它改，没有就看下方「可用参数」找一个。',
+      '    不要直接删——删掉等于放弃你本来想要的行为，脚本会按默认行为跑完。',
+    ];
+    // 逐行输出：与全文件「一条调用 = 一行」的既有风格一致，也便于统一缩进。
+    for (const guidanceLine of guidance) {
+      console.error(guidanceLine);
+    }
+    console.error('');
+  }
+
   console.error('可用参数：');
   const groups = [
     ['（新）', Object.entries(PARAM_SPEC).filter(([, v]) => v.group === 'new')],
