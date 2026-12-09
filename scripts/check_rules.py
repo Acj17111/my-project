@@ -43,6 +43,22 @@ Exit codes
     1  at least one error-severity rule failed
     2  could not run (missing rule file, bad JSON, bad op, missing target)
 
+Environment variables
+---------------------
+    CHECK_RULES_FILES   Colon-separated rule files; used when --rules is absent.
+    CHECK_RULES_DIR     Directory scanned for *.json rules; used when both
+                        --rules and CHECK_RULES_FILES are absent.
+    CHECK_RULES_ROOT    Repo root for resolving relative 'file' paths.
+    CLI arguments always take precedence over environment values.
+
+When it runs
+------------
+    - Manually, during a spot-check of a change:  npm run check:rules
+    - As part of the project health check, right after the static structure
+      checks and before the full test run:  npm run verify
+    - In CI, same two entry points; a non-zero exit fails the build.
+    The script is read-only and idempotent - safe to run any number of times.
+
 Prerequisites
 -------------
     Python 3.8+ (stdlib only; no third-party packages)
@@ -55,7 +71,10 @@ import os
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Repo root used to resolve relative 'file' paths in rules. Overridable so the
+# same rule set can audit a checkout other than the one this script lives in.
+ROOT = os.environ.get("CHECK_RULES_ROOT") or os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__)))
 
 # ----- op registry ---------------------------------------------------------
 
@@ -305,7 +324,13 @@ def summarize(results):
 
 def main():
     p = argparse.ArgumentParser(
-        description="Rule-driven file auditor (replaces ad-hoc shell probes).")
+        description="Rule-driven file auditor (replaces ad-hoc shell probes).",
+        epilog=(
+            "Environment variables: "
+            "CHECK_RULES_FILES (colon-separated rule files, used when --rules is omitted); "
+            "CHECK_RULES_DIR (directory scanned for *.json rule files); "
+            "CHECK_RULES_ROOT (repo root override for resolving relative 'file' paths)."
+        ))
     p.add_argument("--rules", nargs="*", default=[],
                    help="one or more JSON rule files")
     p.add_argument("--json", action="store_true", help="emit JSON")
@@ -321,13 +346,34 @@ def main():
             print(f"  {name:<16} {doc[0] if doc else ''}")
         return 0
 
-    if not args.rules:
+    # Rule files may come from CLI or the environment. CLI wins when both
+    # are present, so an operator can always override a CI default.
+    rule_files = list(args.rules)
+    if not rule_files:
+        env_files = os.environ.get("CHECK_RULES_FILES", "").strip()
+        if env_files:
+            rule_files = [p for p in re.split(r"[:;]", env_files) if p.strip()]
+    if not rule_files:
+        env_dir = os.environ.get("CHECK_RULES_DIR", "").strip()
+        if env_dir:
+            d = env_dir if os.path.isabs(env_dir) else os.path.join(ROOT, env_dir)
+            if os.path.isdir(d):
+                rule_files = [os.path.join(d, n) for n in sorted(os.listdir(d))
+                              if n.endswith(".json")]
+            else:
+                print(f"[ERROR] CHECK_RULES_DIR is not a directory: {env_dir}",
+                      file=sys.stderr)
+                return 2
+
+    if not rule_files:
         p.print_help()
+        print("\n[ERROR] no rule files: pass --rules, or set "
+              "CHECK_RULES_FILES / CHECK_RULES_DIR", file=sys.stderr)
         return 2
 
     all_results = []
     load_errors = []
-    for rf in args.rules:
+    for rf in rule_files:
         rules, err = load_rules(rf)
         if err:
             load_errors.append(err)

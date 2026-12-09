@@ -434,7 +434,51 @@ function run(cmd, args, opts = {}) {
   }
 }
 
-// ── 11. 全量测试（可跳过） ───────────────────────────────
+// ── 11. 规则抽查（scripts/check_rules.py） ─────────────────
+// 2026-12-09 起替代手写 Bash 抽查。规则写在 scripts/rules/*.json，
+// 引擎只负责执行与报告；新增检查项改 JSON 即可，不必改脚本。
+// 退出码：0 全通过 / 1 有规则失败或缺目标 / 2 规则文件本身有问题。
+{
+  const r = run('python3', ['scripts/check_rules.py', '--rules', 'scripts/rules/html_a11y.json'],
+    { timeout: 120000 });
+  const summary = r.out.match(/passed=(\d+) failed=(\d+) warned=(\d+) missing=(\d+) errors=(\d+)/);
+  if (r.code === 0 && summary) {
+    const [, pass, , warn] = summary;
+    if (Number(warn) > 0) {
+      record('规则抽查', 'WARN', `${pass} 项通过，${warn} 项告警`);
+    } else {
+      record('规则抽查', 'PASS', `${pass} 项规则全部通过`);
+    }
+  } else if (r.code === 1 && summary) {
+    const [, , fail, , missing, errors] = summary;
+    record('规则抽查', 'FAIL',
+      `失败 ${fail} / 缺失 ${missing} / 异常 ${errors}`,
+      'python3 scripts/check_rules.py --rules scripts/rules/html_a11y.json 看明细');
+  } else {
+    record('规则抽查', 'WARN', `检查未跑起来（退出码 ${r.code}）`,
+      String(r.out).trim().split('\n').slice(-2).join(' | '));
+  }
+}
+
+// ── 12. 脚本禁止非 ASCII dict key（scripts/lint_no_cjk_keys.py） ──
+// 2026-12-09 立规：dict key 是结构性的，会经序列化/协议边界传输；
+// 曾因中文 key 在 CDP 传输中被破坏，导致探测脚本返回 None 被误判为页面缺陷。
+{
+  const r = run('python3', ['scripts/lint_no_cjk_keys.py'], { timeout: 60000 });
+  const m = r.out.match(/OK: (\d+) file\(s\) scanned/);
+  if (r.code === 0) {
+    record('脚本 key 规范', 'PASS', m ? `${m[1]} 个文件均无非 ASCII key` : '无非 ASCII key');
+  } else if (r.code === 1) {
+    const hits = (r.out.match(/non-ASCII dict literal key/g) || []).length;
+    record('脚本 key 规范', 'FAIL', `${hits} 处非 ASCII dict key`,
+      'python3 scripts/lint_no_cjk_keys.py 看位置；确属符号表的加 # lint: allow-nonascii-keys');
+  } else {
+    record('脚本 key 规范', 'WARN', '检查未跑起来',
+      String(r.out).trim().split('\n').slice(-2).join(' | '));
+  }
+}
+
+// ── 13. 全量测试（可跳过） ───────────────────────────────
 if (SKIP_TESTS) {
   record('全量测试', 'SKIP', '已用 --skip-tests 跳过');
 } else {

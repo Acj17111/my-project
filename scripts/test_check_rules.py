@@ -189,8 +189,63 @@ def test_json_output():
             check(f"result has key: {key}", key in first)
 
 
+def test_env_vars():
+    print("\n[11] environment variables")
+    rel = os.path.join("scripts", "rules", "html_a11y.json")
+
+    # CHECK_RULES_FILES supplies rule files when --rules is absent
+    env = dict(os.environ, CHECK_RULES_FILES=rel)
+    p = subprocess.run([sys.executable, SCRIPT], capture_output=True, text=True,
+                       encoding="utf-8", env=env)
+    check("CHECK_RULES_FILES works", p.returncode == 0, f"got {p.returncode}")
+    check("CHECK_RULES_FILES ran 19", "passed=19" in p.stdout, p.stdout[-120:])
+
+    # CHECK_RULES_DIR scans a directory
+    env = dict(os.environ, CHECK_RULES_DIR=os.path.join("scripts", "rules"))
+    env.pop("CHECK_RULES_FILES", None)
+    p = subprocess.run([sys.executable, SCRIPT], capture_output=True, text=True,
+                       encoding="utf-8", env=env)
+    check("CHECK_RULES_DIR works", p.returncode == 0, f"got {p.returncode}")
+    check("CHECK_RULES_DIR ran 19", "passed=19" in p.stdout, p.stdout[-120:])
+
+    # No source at all -> exit 2 with a clear message
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("CHECK_RULES_FILES", "CHECK_RULES_DIR")}
+    p = subprocess.run([sys.executable, SCRIPT], capture_output=True, text=True,
+                       encoding="utf-8", env=env)
+    check("no source -> exit 2", p.returncode == 2, f"got {p.returncode}")
+    check("no source -> clear hint", "no rule files" in p.stderr, p.stderr[-160:])
+
+    # CLI wins over env
+    env = dict(os.environ, CHECK_RULES_FILES="definitely_absent.json")
+    p = subprocess.run([sys.executable, SCRIPT, "--rules", rel],
+                       capture_output=True, text=True, encoding="utf-8", env=env)
+    check("CLI overrides env", p.returncode == 0, f"got {p.returncode}")
+
+
+def test_idempotent():
+    print("\n[12] idempotent and read-only")
+    if not os.path.exists(TARGET):
+        print("  SKIP  target page missing")
+        return
+    import hashlib
+
+    def digest():
+        with open(TARGET, "rb") as f:
+            return hashlib.md5(f.read()).hexdigest()
+
+    before = digest()
+    codes = []
+    for _ in range(3):
+        code, _, _ = run(["--rules", REAL_RULES])
+        codes.append(code)
+    after = digest()
+    check("3 runs all exit 0", codes == [0, 0, 0], f"got {codes}")
+    check("target file untouched", before == after, f"{before} -> {after}")
+
+
 def test_all_keys_english():
-    print("\n[11] no non-ASCII dict keys in the rule file")
+    print("\n[13] no non-ASCII dict keys in the rule file")
     code, out, _ = subprocess.run(
         [sys.executable, os.path.join(HERE, "lint_no_cjk_keys.py"),
          os.path.join(HERE, "check_rules.py"), REAL_RULES],
@@ -210,6 +265,8 @@ if __name__ == "__main__":
     test_warn_severity()
     test_dry_run()
     test_json_output()
+    test_env_vars()
+    test_idempotent()
     test_all_keys_english()
 
     print(f"\n{'=' * 52}")
