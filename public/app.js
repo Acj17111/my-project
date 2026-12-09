@@ -563,6 +563,14 @@
   async function adminHtml() {
     const [u, a] = await Promise.all([api('GET', '/api/admin/users'), api('GET', '/api/admin/audit')]);
     const users = u.items || [];
+    // 审计实际返回条数（单次上限 500，后端常量 AUDIT_PAGE_MAX）。
+    // 【为何用实际条数而不是写死 500】若总记录不足 500，写「最近 500 条」
+    // 会让管理员以为还有更多；若上限将来调整，写死也会立刻过时。
+    const auditShown = (a.items || []).length;
+    const auditTotal = Number(a.total) || 0;
+    const auditText = auditShown >= auditTotal
+      ? '全部 ' + auditTotal + ' 条'
+      : '最近 ' + auditShown + ' 条';
     const statusBadge = (s) => `<span class="badge ${s === 'APPROVED' ? 'ok' : s === 'PENDING' ? 'warn' : 'gray'}">${esc(s)}</span>`;
     return `<div class="notice warn">后台功能仅管理员可用。数据维护中的「重置演示数据」会<b>清空全部业务数据</b>，请先导出快照备份。</div>
       <div class="card"><div class="card-head"><h3>运营快捷入口</h3><span class="hint">日常六件事集中在此，避免在侧栏里逐个找</span></div>
@@ -572,13 +580,13 @@
           <a class="v2-quick" href="#/app/groups"><b>③ 项目组与状态推进</b><span>EP-86 组状态；推进到 COMPLETED 起算封存</span></a>
           <a class="v2-quick" href="#/app/archive"><b>④ 归档与封存作业</b><span>干跑预览 → SEAL 二次确认（不可撤销）</span></a>
           <a class="v2-quick" href="#/app/shares"><b>⑤ 只读分享链接</b><span>生成 / 复制 / 吊销，敏感字段不下发</span></a>
-          <button class="v2-quick" data-action="v2-scroll" data-target="admin-audit"><b>⑥ 审计留痕</b><span>最近 100 条写入记录</span></button>
+          <button class="v2-quick" data-action="v2-scroll" data-target="admin-audit"><b>⑥ 审计留痕</b><span>${auditText}写入记录</span></button>
         </div></div>
       ${kpiHtml([
         { l: '注册用户', v: users.length, s: '含演示账号' },
         { l: '待审核', v: users.filter((x) => x.status === 'PENDING').length, s: '需处理' },
         { l: '已通过', v: users.filter((x) => x.status === 'APPROVED').length, s: '可登录' },
-        { l: '审计记录', v: a.total, s: '最近 100 条展示' },
+        { l: '审计记录', v: auditTotal, s: auditText + '展示' },
       ])}
       <div class="card" id="admin-review"><div class="card-head"><h3>认证审核与账号管理</h3><span class="hint">审核时可分配可见项目</span></div>
         <p class="muted">「通过」会先弹出项目指派清单（默认勾选当前全部项目）；如只想开放部分项目，请取消勾选后再确认。已通过账号可随时用「指派项目」调整范围。</p>
