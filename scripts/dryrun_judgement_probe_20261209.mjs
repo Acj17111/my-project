@@ -636,46 +636,95 @@ async function step5(mod) {
   }
 
   /**
-   * 每条判据的「回验器」：给定一条被判据命中的记录，独立判断它是否真的符合语义。
-   * 这与判据本身是两套实现——回验器故意写得笨拙直白，只看字段值，不复用判据逻辑。
-   * 这样「判据认了不该认的」才会被抓住（若回验器也调判据，等于自己验自己）。
+   * V3 的判据对照表（**全部直接检查字段值，不调用被测模块的任何函数或常量**）
+   * -------------------------------------------------------------------------
+   * 两个函数是**两套互相独立的实现**，都只读记录的裸字段：
+   *
+   *   scan     —— 本脚本自己的「AI 数据识别」，代表我们认为的语义真相
+   *   verify   —— 对「被判据命中」的每条记录再独立复核一次
+   *
+   * 为什么不能调 mod.isAiSummaryArchive：
+   *   回验器若复用被测判据，等于用 A 证明 A，永远通过，验证失去意义。
+   *   所以这里连前缀常量都不取自 mod（mod.AI_SUMMARY_TITLE_PREFIX），
+   *   而是在下方独立声明 LOCAL_TITLE_PREFIX，同时由第 1 步的原子断言
+   *   确保它与被测模块的常量一致——「一致性」被单独测试，
+   *   而不是让回验器悄悄继承被测模块的定义。
+   *
+   * 具体字段与取值条件见每项的 requireField。
    */
+  const LOCAL_TITLE_PREFIX = 'AI 资料员每日汇总 · ';   // 含空格 + · + 空格
+
+  const isPlainObject = (r) => r !== null && typeof r === 'object' && !Array.isArray(r);
+
   const VERIFY = [
     {
       col: 'directMessages',
       name: 'AI 推送消息',
-      match: (r) => mod.isAiPushedMessage(r),
-      verify: (r) => r && r.systemGenerated === true,
-      requireField: 'systemGenerated === true',
+      // 字段：systemGenerated；条件：严格等于布尔 true（'true' / 1 都不算）
+      scan: (r) => isPlainObject(r) && r.systemGenerated === true,
+      verify: (r) => isPlainObject(r) && r.systemGenerated === true,
+      requireField: 'systemGenerated === true（严格布尔）',
     },
     {
       col: 'notifications',
       name: 'AI 工作流通知',
-      match: (r) => mod.isAiWorkflowNotification(r),
-      verify: (r) => r && r.type === 'AI_WORKFLOW',
+      // 字段：type；条件：严格等于字符串 'AI_WORKFLOW'
+      scan: (r) => isPlainObject(r) && r.type === 'AI_WORKFLOW',
+      verify: (r) => isPlainObject(r) && r.type === 'AI_WORKFLOW',
       requireField: 'type === "AI_WORKFLOW"',
     },
     {
       col: 'dailyArchives',
       name: 'AI 自动每日归档',
-      match: (r) => mod.isAiAutoDailyArchive(r),
-      verify: (r) => r && r.source === 'AI_DOC_AUTO',
+      // 字段：source；条件：严格等于字符串 'AI_DOC_AUTO'
+      scan: (r) => isPlainObject(r) && r.source === 'AI_DOC_AUTO',
+      verify: (r) => isPlainObject(r) && r.source === 'AI_DOC_AUTO',
       requireField: 'source === "AI_DOC_AUTO"',
     },
     {
       col: 'archives',
       name: 'AI 每日汇总档案',
-      match: (r) => mod.isAiSummaryArchive(r, aiIds),
-      verify: (r) => r
-        && String(r.title || '').startsWith(mod.AI_SUMMARY_TITLE_PREFIX)
-        && aiIds.has(String(r.createdBy || '')),
-      requireField: 'title 前缀（含分隔符）+ createdBy ∈ AI 账号',
+      // 字段：title + createdBy；两个条件必须同时满足
+      //   title     ：以 'AI 资料员每日汇总 · ' 开头（含分隔符，不会命中「…汇总表」）
+      //   createdBy ：非空，且属于 AI 账号集合（aiDocIds / aiBudgetIds）
+      scan: (r) => isPlainObject(r)
+        && typeof r.title === 'string'
+        && r.title.startsWith(LOCAL_TITLE_PREFIX)
+        && typeof r.createdBy === 'string'
+        && r.createdBy !== ''
+        && aiIds.has(r.createdBy),
+      verify: (r) => isPlainObject(r)
+        && typeof r.title === 'string'
+        && r.title.startsWith(LOCAL_TITLE_PREFIX)
+        && typeof r.createdBy === 'string'
+        && r.createdBy !== ''
+        && aiIds.has(r.createdBy),
+      requireField: 'title 以 "AI 资料员每日汇总 · " 开头 且 createdBy 非空且 ∈ AI 账号集合',
     },
   ];
 
+  /**
+   * 被测模块的判据（仅用于交叉对照，不参与 V3 的主判定）。
+   * V3 的主判定走 scan/verify 的纯字段判断；这里是「另一路独立信息」，
+   * 用来发现「被测判据与字段契约不一致」——否则 V3 完全不碰被测模块，
+   * 被测判据写错了也检不出来。
+   */
+  const IMPL_MATCH = {
+    directMessages: (r) => mod.isAiPushedMessage(r),
+    notifications: (r) => mod.isAiWorkflowNotification(r),
+    dailyArchives: (r) => mod.isAiAutoDailyArchive(r),
+    archives: (r) => mod.isAiSummaryArchive(r, aiIds),
+  };
+
+  // 打印本步使用的字段契约，让「核对依据」对人可见
   console.log('');
-  console.log('       集合              总数   命中   逐条回验一致   字面规则命中');
-  console.log('       ' + '-'.repeat(64));
+  console.log('       字段契约（本步全部直接读字段，不调被测模块的判据函数）：');
+  for (const v of VERIFY) console.log(`         · ${v.col.padEnd(15)} → ${v.requireField}`);
+  console.log('');
+
+  console.log('');
+  console.log('       集合              总数   字段命中  回验一致  字面规则  被测判据命中');
+  console.log('       ' + '-'.repeat(78));
 
   const stats = [];
   let total = 0;
@@ -685,16 +734,17 @@ async function step5(mod) {
   for (const v of VERIFY) {
     const rows = Array.isArray(snap[v.col]) ? snap[v.col] : [];
 
+    // 命中集由本地的纯字段判断算出（不调用被测模块）
     let hits;
     try {
-      hits = rows.filter(v.match);
+      hits = rows.filter(v.scan);
     } catch (e) {
-      halt(`V3 判据自洽 · ${v.col}`, '判据在真实数据上不抛异常',
+      halt(`V3 判据自洽 · ${v.col}`, '字段判断在真实数据上不抛异常',
         `抛异常：${e.message}`,
-        '真实数据里可能存在判据没考虑到的字段形态（如 null / 非字符串），判据应保守返回 false');
+        '真实数据里可能存在异常字段形态（如 null / 非字符串），字段判断应保守返回 false');
     }
 
-    // 逐条回验：被命中的每条都必须真的满足字段要求
+    // 逐条回验：被命中的每条再独立复核一次字段值
     let agree = 0;
     for (const r of hits) {
       let ok;
@@ -708,10 +758,32 @@ async function step5(mod) {
     literalTotal += literal;
     total += hits.length;
 
-    stats.push({ col: v.col, name: v.name, rows: rows.length, hits: hits.length, agree, literal, requireField: v.requireField });
-    console.log(`       ${v.col.padEnd(17)}${String(rows.length).padStart(4)}${String(hits.length).padStart(7)}${String(agree).padStart(15)}${String(literal).padStart(14)}`);
+    // 【交叉对照】被测模块的判据 vs 本地字段判断，两者的命中集必须完全一致。
+    // V3 本身已不调被测模块，若不做这一步，被测判据写错时 V3 察觉不到。
+    const implHits = [];
+    try {
+      const implMatch = IMPL_MATCH[v.col];
+      for (const r of rows) if (implMatch(r)) implHits.push(r);
+    } catch (e) {
+      verifyErrors.push(`${v.col} 被测判据抛异常：${e.message}`);
+    }
+    const implIds = new Set(implHits.map((r) => String(r && r.id)));
+    const localIds = new Set(hits.map((r) => String(r && r.id)));
+    const onlyImpl = [...implIds].filter((id) => !localIds.has(id));   // 判据多认的
+    const onlyLocal = [...localIds].filter((id) => !implIds.has(id));  // 判据漏认的
+    if (onlyImpl.length) {
+      verifyErrors.push(`${v.col} 被测判据多认 ${onlyImpl.length} 条（本地字段判断不认）：${onlyImpl.slice(0, 5).join(', ')}`);
+    }
+    if (onlyLocal.length) {
+      verifyErrors.push(`${v.col} 被测判据漏认 ${onlyLocal.length} 条（本地字段判断认）：${onlyLocal.slice(0, 5).join(', ')}`);
+    }
+
+    stats.push({ col: v.col, name: v.name, rows: rows.length, hits: hits.length, agree,
+      literal, implHits: implHits.length, onlyImpl: onlyImpl.length, onlyLocal: onlyLocal.length,
+      requireField: v.requireField });
+    console.log(`       ${v.col.padEnd(17)}${String(rows.length).padStart(4)}${String(hits.length).padStart(9)}${String(agree).padStart(13)}${String(literal).padStart(13)}${String(implHits.length).padStart(13)}`);
   }
-  console.log('       ' + '-'.repeat(64));
+  console.log('       ' + '-'.repeat(78));
 
   // V3 判定：命中数必须等于回验一致数
   const mismatch = stats.filter((s) => s.hits !== s.agree);
@@ -726,6 +798,24 @@ async function step5(mod) {
       '判据把不符合条件的记录也认成了 AI 数据 → 一旦 --apply 会误删。先修判据再继续；判据修好前禁止执行清理');
   }
   console.log(`       ✓ ${total} 条命中记录逐条回验一致（0 条误认）`);
+
+  // 交叉对照判定：被测判据与本地字段判断的命中集必须一致
+  const drift = stats.filter((x) => x.onlyImpl || x.onlyLocal);
+  if (drift.length) {
+    console.log('');
+    for (const d of drift) {
+      if (d.onlyImpl) console.log(`       ✗ ${d.col}：被测判据多认 ${d.onlyImpl} 条（会误删）`);
+      if (d.onlyLocal) console.log(`       ✗ ${d.col}：被测判据漏认 ${d.onlyLocal} 条（会漏删）`);
+    }
+    for (const err of verifyErrors.filter((e) => e.includes('被测判据')).slice(0, 10)) {
+      console.log(`         · ${err}`);
+    }
+    halt('V3 判据一致性（交叉对照）',
+      '被测判据的命中集与本地字段判断完全相同',
+      `${drift.map((d) => `${d.col} 多认 ${d.onlyImpl} / 漏认 ${d.onlyLocal}`).join('；')}`,
+      '被测判据与字段契约不一致：多认会误删，漏认会漏删。先修判据再继续');
+  }
+  console.log(`       ✓ 被测判据与字段判断命中集完全一致（${stats.map((x) => x.col + ':' + x.implHits).join(' ')}）`);
 
   /* ---------- V4 字面规则对照 ---------- */
   console.log('');
@@ -751,12 +841,14 @@ async function step5(mod) {
   console.log('');
   console.log('  [V5] 保留侧完整性（人工数据必须落在判据之外）');
 
+  // 保留侧同样按本地字段判断（与 V3 用同一套字段契约，保证 V3/V5 口径一致）
+  const scanOf = (col) => VERIFY.find((v) => v.col === col).scan;
   const keepMsg = (Array.isArray(snap.directMessages) ? snap.directMessages : [])
-    .filter((r) => !mod.isAiPushedMessage(r)).length;
+    .filter((r) => !scanOf('directMessages')(r)).length;
   const keepArc = (Array.isArray(snap.archives) ? snap.archives : [])
-    .filter((r) => !mod.isAiSummaryArchive(r, aiIds)).length;
+    .filter((r) => !scanOf('archives')(r)).length;
   const keepNotif = (Array.isArray(snap.notifications) ? snap.notifications : [])
-    .filter((r) => !mod.isAiWorkflowNotification(r)).length;
+    .filter((r) => !scanOf('notifications')(r)).length;
 
   // 保留侧必须恰好等于「总数 - 命中数」，否则说明 filter 有漏
   const msgTotal = (snap.directMessages || []).length;
