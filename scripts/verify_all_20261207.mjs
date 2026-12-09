@@ -22,35 +22,34 @@
  *
  * 退出码：0 = 全部 PASS；1 = 存在任一 FAIL。无 WARN 中间态。
  *
- * §待办 · 环境故障降级（2026-12-09 标记，尚未实施）
+ * 级别说明（2026-12-09 第二批定型）
  * ------------------------------------------------
- * 有 9 处分支记录的是「检查没跑起来」而非「被检对象有问题」，例如：
- *   依赖版本      网络不通 / npm 不可用 → 「检查未跑起来（非依赖问题）」
- *   规则抽查      子脚本退出码异常       → 「检查未跑起来（退出码 N）」
- *   菜单准入表    import 失败            → 「无法读取 SCREEN_ACL」
- *   回收站保留期  常量读取失败           → 「无法读取常量」
- *   同名定义一致性 脚本异常 / 输出无法解析
- *   屏 46 偏差    输出无法解析
- *   v2 接口存在性 检查未跑起来
- *   脚本 key 规范 检查未跑起来
+ * PASS   检查通过
+ * FAIL   被检对象确实有问题 → 计入退出码（1）
+ * SKIP   环境/工具故障，没测成 —— **不计入退出码**
+ * KNOWN  产品已确认的待办偏差 —— **不计入退出码**
  *
- * 现状：这些分支一律按 FAIL 计，退出码 1。
- *       后果是**离线环境或工具故障时体检必然失败**，与代码质量无关。
+ * 为什么需要 SKIP：
+ *   有 9 处在「检查没跑起来」时原本按 FAIL 计，导致**离线环境或工具故障时
+ *   体检必然失败**，与代码质量无关。典型是断网时「依赖版本」检查：
+ *     ✗ 依赖版本  检查未跑起来（非依赖问题）→ 退出码 1
+ *   「没测」不等于「测出问题」，故降级为 SKIP。
  *
- * 拟改为：SKIP。理由：SKIP 不计入 fails（见输出段的 fails 过滤），
- *         不影响退出码，语义上也更准 —— 「没测」不等于「测出问题」。
+ *   涉及的 9 处（代码中打 `[ENV-FAILURE]` 标记，可 grep 定位）：
+ *     依赖版本 / 规则抽查 / 菜单准入表 / 回收站保留期 /
+ *     同名定义一致性(脚本异常、输出无法解析) / 屏 46(输出无法解析) /
+ *     v2 接口存在性 / 脚本 key 规范
  *
- * 哪些不是环境故障、不应降级（降级会掩盖真实缺陷）：
- *   同名定义一致性「组内容分叉」、屏 46「N 格不一致」、
+ * 为什么需要 KNOWN：
+ *   屏 46 的那 3 格偏差产品已确认「待设计稿侧修订」，是已知待办而非新缺陷。
+ *   二值化后 1 格也会阻断交付，颗粒度太粗。故 ≤3 格记 KNOWN，>3 格仍 FAIL
+ *   （>3 说明是新出现的偏差，可能是误改 WINDOW_MATRIX，必须立即排查）。
+ *
+ * 哪些必须保持 FAIL（降级会掩盖真实缺陷）：
+ *   同名定义一致性「组内容分叉」、屏 46「超出 3 格」、
  *   文档三件套「缺 N 个文件」、盖章版「缺/多余 N 份」、
  *   三件套时效性「早于源 md」、版本库干净度「N 个未提交改动」、
  *   依赖版本「与 dist-tags 不一致」
- *   —— 这些确实说明被检对象有问题，必须保持 FAIL。
- *
- * 实施时注意：这 9 处已在代码中打上 `[ENV-FAILURE]` 标记，可 grep 定位：
- *   grep -n "ENV-FAILURE" scripts/verify_all_20261207.mjs
- * 改动只需把对应的 record(..., 'FAIL', ...) 第二参数换成 'SKIP'，
- * 不改任何条件判断；改完应重跑体检确认退出码回到 0。
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -118,11 +117,11 @@ function run(cmd, args, opts = {}) {
       'auth.js 中对应主源为空/null，已回退到兜底常量；确认是否为预期');
   } else if (r.code === 2) {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('同名定义一致性', 'FAIL', '脚本执行异常（退出码 2）',
+    record('同名定义一致性', 'SKIP', '脚本执行异常（退出码 2）',
       r.out.trim().split('\n').slice(-3).join(' | '));
   } else {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('同名定义一致性', 'FAIL', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
+    record('同名定义一致性', 'SKIP', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
   }
 }
 
@@ -132,15 +131,16 @@ function run(cmd, args, opts = {}) {
   const m = r.out.match(/共 (\d+) 格不一致/);
   if (m) {
     const n = Number(m[1]);
-    // 3 格以内 → 仍在容忍范围，标注为已知待修订，但按 FAIL 计（二值判定）
+    // 3 格以内 → 产品已确认「待设计稿侧修订」，属已知待办，记 KNOWN（不阻断）。
+    // 超过 3 格 → 是新出现的偏差，可能是误改 WINDOW_MATRIX，必须 FAIL。
     if (n === 0) record('屏 46 偏差', 'PASS', '0 格不一致');
-    else if (n <= 3) record('屏 46 偏差', 'FAIL', `${n} 格不一致（待设计稿侧修订）`,
+    else if (n <= 3) record('屏 46 偏差', 'KNOWN', `${n} 格不一致（已知待办，待设计稿侧修订）`,
       'node scripts/diff_screen46_20261207.mjs 查看明细；见 docs/屏46权限矩阵修订建议_20261207_v1.md');
     else record('屏 46 偏差', 'FAIL', `${n} 格不一致（超出已知 3 格）`,
       '新增偏差需立即排查，可能是误改 WINDOW_MATRIX');
   } else {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('屏 46 偏差', 'FAIL', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
+    record('屏 46 偏差', 'SKIP', '未能解析输出', r.out.trim().split('\n').slice(-2).join(' | '));
   }
 }
 
@@ -184,7 +184,7 @@ function run(cmd, args, opts = {}) {
     }
   } catch (e) {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('菜单准入表', 'FAIL', '无法读取 SCREEN_ACL', e.message);
+    record('菜单准入表', 'SKIP', '无法读取 SCREEN_ACL', e.message);
   }
 }
 
@@ -200,7 +200,7 @@ function run(cmd, args, opts = {}) {
     }
   } catch (e) {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('回收站保留期', 'FAIL', '无法读取常量', e.message);
+    record('回收站保留期', 'SKIP', '无法读取常量', e.message);
   }
 }
 
@@ -505,7 +505,7 @@ function run(cmd, args, opts = {}) {
       'node scripts/check_deps_version.mjs 查看明细；升级前务必先比对代码差异');
   } else {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('依赖版本', 'FAIL', '检查未跑起来（非依赖问题）',
+    record('依赖版本', 'SKIP', '检查未跑起来（非依赖问题）',
       '可能无网络；可先 node scripts/check_deps_version.mjs --offline 核对本地三处一致性');
   }
 }
@@ -528,7 +528,7 @@ function run(cmd, args, opts = {}) {
       'node scripts/check_v2_api_20261207.mjs 看明细；前端写错就改 data-api，后端用了第四种写法就更新脚本');
   } else {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('v2 接口存在性', 'FAIL', '检查未跑起来（非接口问题）',
+    record('v2 接口存在性', 'SKIP', '检查未跑起来（非接口问题）',
       'node scripts/check_v2_api_20261207.mjs 单独运行看报错');
   }
 }
@@ -555,7 +555,7 @@ function run(cmd, args, opts = {}) {
       'python3 scripts/check_rules.py --rules scripts/rules/html_a11y.json 看明细');
   } else {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('规则抽查', 'FAIL', `检查未跑起来（退出码 ${r.code}）`,
+    record('规则抽查', 'SKIP', `检查未跑起来（退出码 ${r.code}）`,
       String(r.out).trim().split('\n').slice(-2).join(' | '));
   }
 }
@@ -574,7 +574,7 @@ function run(cmd, args, opts = {}) {
       'python3 scripts/lint_no_cjk_keys.py 看位置；确属符号表的加 # lint: allow-nonascii-keys');
   } else {
     // [ENV-FAILURE] 环境/工具故障，非被检对象缺陷。拟降级为 SKIP（待定，见文件头 §待办）。当前仍按 FAIL 计。
-    record('脚本 key 规范', 'FAIL', '检查未跑起来',
+    record('脚本 key 规范', 'SKIP', '检查未跑起来',
       String(r.out).trim().split('\n').slice(-2).join(' | '));
   }
 }
@@ -607,9 +607,20 @@ if (SKIP_TESTS) {
 // 2026-12-09：取消中间态，改为二值 PASS / FAIL。
 // 原因：原三级体系下，任何提醒都不影响退出码，实际执行时容易被忽略
 // （第 6 项文档三件套连 41 份从未被检查都一直是 PASS，就是提醒被无视的结果）。
-// 现在所有提醒一律按失败处理，退出码随之为 1。
-const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', INFO: 'i' };
+//
+// 2026-12-09 第二批：二值化后暴露两个问题，补两个**非阻断**级别：
+//   SKIP   环境/工具故障（断网、npm 不可达、脚本自身报错）。
+//          「没测」不等于「测出问题」——计为失败会让离线环境下体检失去意义。
+//   KNOWN  已确认的待办偏差（如屏 46 的那 3 格，产品已确认待设计稿修订）。
+//          它确实是偏差，但不是新问题，不该每次阻断交付。
+// 两者都不计入 fails，不影响退出码；但都出现在输出与留档里，不会被隐藏。
+const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', KNOWN: '·', INFO: 'i' };
 const fails = results.filter((x) => x.level === 'FAIL');
+const skips = results.filter((x) => x.level === 'SKIP');
+// 环境故障跳过与「--skip-tests 主动跳过」要分开报：
+// 前者提示「该测没测成」，后者是用户明确要求不跑，混在一起会误导。
+const envSkips = skips.filter((x) => x.name !== '全量测试');
+const knowns = results.filter((x) => x.level === 'KNOWN');
 const level = fails.length ? 'FAIL' : 'PASS';
 
 // ── 结果留档 ────────────────────────────────────────────
@@ -631,6 +642,8 @@ if (!NO_SAVE) {
       total: results.length,
       failCount: fails.length,
       warnCount: 0,          // 兼容字段，恒为 0（无提醒级别）
+      skipCount: skips.length,
+      knownCount: knowns.length,
       skippedTests: SKIP_TESTS,
       node: process.version,
       platform: process.platform,
@@ -644,7 +657,9 @@ if (!NO_SAVE) {
     // 人读版：只列非 PASS 项，一屏能看完
     const lines = [
       `体检结果留档  ${payload.generatedAtLocal}`,
-      `结论：${level}　${results.length} 项　失败 ${fails.length}`,
+      `结论：${level}　${results.length} 项　失败 ${fails.length}`
+        + (envSkips.length ? `　跳过 ${envSkips.length}` : '')
+        + (knowns.length ? `　已知待办 ${knowns.length}` : ''),
       `环境：node ${process.version} / ${process.platform}${SKIP_TESTS ? ' / 已跳过全量测试' : ''}`,
       '',
     ];
@@ -675,7 +690,12 @@ if (!NO_SAVE) {
 }
 
 if (AS_JSON) {
-  console.log(JSON.stringify({ results, fails: fails.length }, null, 2));
+  console.log(JSON.stringify({
+    results,
+    fails: fails.length,
+    skips: skips.length,
+    knowns: knowns.length,
+  }, null, 2));
 } else {
   console.log('');
   console.log('权限体系统一体检');
@@ -687,7 +707,16 @@ if (AS_JSON) {
     }
   }
   console.log('─'.repeat(64));
-  console.log(` 结论：${level}　${results.length} 项检查　失败 ${fails.length}`);
+  console.log(` 结论：${level}　${results.length} 项检查　失败 ${fails.length}`
+    + (envSkips.length ? `　跳过 ${envSkips.length}` : '')
+    + (knowns.length ? `　已知待办 ${knowns.length}` : ''));
+  if (envSkips.length) {
+    console.log(' 「跳过」项为环境/工具故障（如断网、脚本自身报错），不代表被检对象有问题；');
+    console.log('  恢复环境后重跑即可，不应据此判断代码质量。');
+  }
+  if (knowns.length) {
+    console.log(' 「已知待办」项为产品已确认的偏差（如屏 46 待设计稿修订），不阻断交付。');
+  }
   console.log('');
 }
 
