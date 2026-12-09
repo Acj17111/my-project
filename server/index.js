@@ -256,7 +256,37 @@ export async function createEngine({ logger = console, env = process.env } = {})
     const consistent = reportStoreMatrix(store, logger);
     return { engine: null, store, mode: 'cloud', reportOnly: true, consistent };
   }
-  return { engine: new OpsEngine({ store }), store, mode: 'cloud' };
+  const engine = new OpsEngine({ store });
+  reportInstanceLease(engine, logger);
+  return { engine, store, mode: 'cloud' };
+}
+
+/**
+ * 单实例探测 + 告警。
+ *
+ * 【为什么只在云端模式做】登录失败计数是「读-改-写」，多实例下会丢更新
+ * （见 shared/engine.js 的 registerLoginFailure 注释）。文件模式（测试/单机）
+ * 每个用例自建引擎是常态，探测没有意义且会刷屏。
+ *
+ * 【为什么只 WARN 不阻断】滚动发布时新旧实例必然短暂并存，
+ * 阻断会导致发布失败。运维在扩容时需人工确认这条日志。
+ */
+function reportInstanceLease(engine, logger = console) {
+  let r;
+  try {
+    r = engine.assertSingleInstance();
+  } catch (e) {
+    // 探测本身失败不应影响启动 —— 它只是提示手段
+    logger.warn(`[家装平台] 单实例探测失败（不影响启动）：${e.message}`);
+    return;
+  }
+  if (!r.single) {
+    logger.warn(
+      `[家装平台] WARN 检测到多实例并存 —— ${r.reason}\n`
+      + '  影响：登录失败计数跨实例不共享，攻击者分散请求可绕过锁定保护。\n'
+      + '  处理：如非滚动发布期间的短暂并存，请改为单实例部署。',
+    );
+  }
 }
 
 /**

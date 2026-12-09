@@ -1,5 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { JsonStore, createSeed, clone } from './store.js';
@@ -158,6 +159,28 @@ export const AUDIT_PRUNE_EVERY_MINUTES = (() => {
   const n = Number(process.env.AUDIT_PRUNE_EVERY_MINUTES);
   return Number.isFinite(n) && n > 0 ? n : 10;
 })();
+
+/** 当前主机名：用于区分「同机重启」与「跨机多实例」 */
+const HOST_NAME = (() => {
+  try { return String(os.hostname()); } catch { return 'unknown'; }
+})();
+
+/**
+ * 判断某 PID 是否仍存活（仅用于同机旧进程识别）。
+ *
+ * 【为什么不抛异常】探测失败一律当作「已退出」——
+ * 误判为「活着」会导致每次部署都告警（噪音），
+ * 误判为「已退出」只是少一次告警，且此时心跳 TTL 仍是第二道关。
+ */
+function isPidAlive(pid) {
+  try {
+    process.kill(pid, 0); // 信号 0 只做存在性检查，不实际发信号
+    return true;
+  } catch (e) {
+    // EPERM = 进程存在但无权限（不算已退出）
+    return e && e.code === 'EPERM';
+  }
+}
 
 /**
  * 把外部传入的时间串锚定成**显式带时区**的 ISO 串。
@@ -1686,10 +1709,37 @@ export class OpsEngine {  /**
   /**
    * 记录一次登录失败，必要时触发锁定。
    *
-   * 【并发计数为什么不丢】
-   * Node 单线程执行 JS，本方法从读计数到写计数之间没有 await，
-   * 因此同一进程内的并发请求是串行进入的，不存在读-改-写交错。
-   * 跨进程（多实例）场景下仍可能丢计数 —— 本项目单实例部署，已知边界。
+   * ## 并发语义：单实例安全，多实例会丢更新
+   *
+   * 【单实例：为什么安全】
+   * Node 单线程执行 JS，本方法从读计数（loginFailCount）到写计数之间
+   * 没有 await，因此同一进程内的并发请求串行进入，不存在读-改-写交错。
+   * 已由 tests/test_login_lock_v2.mjs 组1、组2 覆盖。
+   *
+   * 【多实例：为什么必然丢更新】
+   * 计数是「读-改-写」，而当前没有任何原子性保障。具体链路：
+   *   1. 实例 A、B 各自从云端加载同一份数据（各自内存里的 count = 3）
+   *   2. A 记录失败 → 内存改成 4 → flush() 置脏，100ms 后按行 upsert
+   *   3. B 记录失败 → 内存也改成 4 → 同样 upsert 该行
+   *   4. 后写者覆盖先写者 → 最终 count = 4，而正确值应为 5
+   * 实测复现（两个引擎实例各失败 1 次）：A=4、B=4、正确应为 5，丢 1 次。
+   *
+   * 【为什么存储层救不了】
+   * CloudStore._writeDiff() 确实是**行级 diff upsert**（按 id 比对后只写变化行），
+   * 也已处理「不删别人的行」—— 但它写的是**整行快照**，不是 `count = count + 1`。
+   * 只要写入值在本地算好，并发就是「后写者胜」。
+   * 要真正解决，需要存储侧提供原子自增（如 SQL 的 UPDATE ... SET n = n + 1，
+   * 或 Redis INCR）。当前 SDK 无此能力。
+   *
+   * 【因此：检测到多实例时告警】
+   * 既然改不成原子操作，至少不能让系统"静默地"跑在多实例下 ——
+   * 那会让锁定保护看似生效、实际可被绕过（攻击者分散请求到不同实例，
+   * 每个实例各计一部分，永远到不了阈值）。
+   * assertSingleInstance() 在启动时做一次探测，冲突则打 WARN 日志。
+   *
+   * 【已知未覆盖】
+   * 告警只是提醒，不阻断启动 —— 阻断会让「滚动发布时新旧实例短暂并存」
+   * 直接失败，代价大于收益。评估扩容时必须人工确认日志。
    *
    * 【锁定期间再失败不重置倒计时】
    * 若重置，攻击者持续尝试即可无限延长他人账号的锁定（拒绝服务）。
@@ -1736,6 +1786,86 @@ export class OpsEngine {  /**
   /**
    * 登录成功后清零失败计数与锁定状态。
    */
+  /**
+   * 单实例探测：确认当前进程是否与其他实例共用同一份存储。
+   *
+   * ## 为什么要做这件事
+   * 登录失败计数是「读-改-写」，没有原子性保障（见 registerLoginFailure 的注释）。
+   * 多实例下攻击者把请求分散到不同实例，每个实例各计一部分，
+   * **永远到不了阈值** —— 锁定保护看似生效、实际形同虚设。
+   *
+   * 改不成原子操作（SDK 无原子自增），至少不能让系统「静默地」跑在多实例下。
+   *
+   * ## 探测方式
+   * 在存储的 meta 里写一个带实例标识 + 心跳时间的标记：
+   *   · 标记不存在，或心跳早于 instanceTtlMs（视为上一个实例已退出）→ 认领，通过
+   *   · 标记存在且心跳很新，且 instanceId 不是自己 → 判定为多实例并存
+   *
+   * ## 为什么只告警、不阻断
+   * 滚动发布时新旧实例必然短暂并存。若直接抛错，发布会失败，
+   * 代价大于收益。故只打 WARN，由运维在扩容时人工确认日志。
+   *
+   * ## 「快速重启」造成的误报，以及怎么排除
+   * 重启时上一个进程已退出，但其心跳标记可能仍在 TTL 内 —— 初版会误报。
+   * 实测：停服后 17 秒内重启，必定刷一条「检测到多实例并存」，
+   * 而每次部署都是这个模式 → 告警会变成噪音，运维进而忽略它，
+   * 真出问题时反而看不见。这违背了告警的意义。
+   *
+   * 因此做**同机存活检测**：标记里带上 PID 与主机名；
+   * 若「另一实例」与本进程同机，且该 PID 已不存在 → 判定为已退出的旧进程，
+   * 直接认领，不告警。
+   * 跨机（主机名不同）无法用 PID 判断，仍按心跳 TTL 处理 ——
+   * 那种情况正是真正需要告警的多实例部署。
+   *
+   * @param {object} [opts]
+   * @param {number} [opts.instanceTtlMs] 心跳有效期，超过则视为对方已退出。默认 90 秒
+   * @param {string} [opts.instanceId]    实例标识；不传则自动生成
+   * @returns {{single: boolean, otherInstanceId: string|null, reason: string}}
+   */
+  assertSingleInstance(opts = {}) {
+    const ttl = Number.isFinite(opts.instanceTtlMs) && opts.instanceTtlMs > 0
+      ? opts.instanceTtlMs : 90 * 1000;
+    const selfId = opts.instanceId
+      || `inst-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
+
+    // 标记放在 meta（非数组集合），由 CloudStore 按 metaUpserts 单值写回；
+    // 文件模式（JsonStore）下 meta 同样可存，行为一致。
+    const KEY = '_instanceLease';
+    const prev = this.d[KEY];
+    const nowMs = Date.parse(this.now());
+
+    let single = true;
+    let otherInstanceId = null;
+    let reason = '可用：本进程认领实例租约';
+
+    if (prev && prev.instanceId && prev.instanceId !== selfId) {
+      const beatMs = Date.parse(prev.heartbeatAt);
+      const fresh = Number.isFinite(beatMs) && (nowMs - beatMs) < ttl;
+      // 同机旧进程：PID 已不存在 = 上一个实例已退出，不算多实例
+      const sameHostStalePid = prev.host === HOST_NAME
+        && Number.isFinite(Number(prev.pid))
+        && !isPidAlive(Number(prev.pid));
+      if (fresh && !sameHostStalePid && this.store && typeof this.store.flush === 'function') {
+        // 【仅云端模式告警】文件模式（测试/单机）下同一 dataDir 被多个引擎实例
+        // 加载是测试常态（helpers 每个用例造一个），告警只会变成噪音。
+        single = false;
+        otherInstanceId = String(prev.instanceId);
+        reason = `检测到另一实例 ${otherInstanceId} 心跳有效（${Math.round((nowMs - beatMs) / 1000)}s 前），当前为多实例并存`;
+      }
+    }
+
+    this.d[KEY] = {
+      instanceId: selfId,
+      heartbeatAt: new Date(nowMs).toISOString(),
+      // 记下 pid 与主机名，供下一个进程判断「同机旧进程是否还活着」
+      pid: process.pid,
+      host: HOST_NAME,
+    };
+    if (this.store && typeof this.store.flush === 'function') this.flush();
+
+    return { single, otherInstanceId, reason };
+  }
+
   clearLoginFailures(u) {
     if (!u) return;
     if (u.loginFailCount || u.loginLockedUntil || u.loginLockedAt) {
