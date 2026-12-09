@@ -300,6 +300,64 @@ function run(cmd, args, opts = {}) {
   }
 }
 
+// ── 6c. 三件套时效性（docx/pdf 是否比 md 旧） ──────────────
+// 为什么需要这一项：
+//   第 6 项只查「文件是否存在」。文件在，但内容可能是几天前生成的旧版 ——
+//   实测就踩到过：phase1_architecture.pdf 一直无法生成（长代码块超出单页），
+//   体检却始终 PASS，因为旧 PDF 一直在那儿。存在性检查证明不了「内容是最新的」。
+//
+// 检查对象：pickLatest 选中的每份 md，及其同名 .docx / .pdf
+// 判定标准：docx / pdf 的 mtime 必须 >= md 的 mtime（留 2 秒容差，
+//           避免同一批生成时文件系统时间戳精度导致的假阳性）
+// 过期处理：WARN，不阻断。附重建命令，人工确认是「忘了重生成」还是
+//           「改 md 但内容未影响交付物」（后者可 accept）
+{
+  const docsDir = path.join(ROOT, 'docs');
+  const all = fs.readdirSync(docsDir);
+  const picked = DocPattern.pickLatest(all, '.md', DOC_PATTERN);
+  const TOLERANCE_MS = 2000;
+
+  const stale = [];
+  let checked = 0;
+
+  for (const item of picked.items) {
+    const base = item.base;
+    const mdPath = path.join(docsDir, base + '.md');
+    if (!fs.existsSync(mdPath)) continue;
+    const mdMtime = fs.statSync(mdPath).mtimeMs;
+
+    for (const ext of ['.docx', '.pdf']) {
+      const p = path.join(docsDir, base + ext);
+      if (!fs.existsSync(p)) continue;          // 缺件由第 6 项负责，这里不重复报
+      checked += 1;
+      const outMtime = fs.statSync(p).mtimeMs;
+      if (outMtime < mdMtime - TOLERANCE_MS) {
+        const lagSec = Math.round((mdMtime - outMtime) / 1000);
+        const lagText = lagSec < 90
+          ? `${lagSec} 秒`
+          : lagSec < 5400
+            ? `${Math.round(lagSec / 60)} 分钟`
+            : `${Math.round(lagSec / 3600)} 小时`;
+        stale.push({ file: base + ext, lagText, lagSec });
+      }
+    }
+  }
+
+  if (stale.length === 0) {
+    record('三件套时效性', 'PASS', `${checked} 个交付件均不早于源 md`);
+  } else {
+    // 按滞后时间倒序，最旧的排前面
+    stale.sort((a, b) => b.lagSec - a.lagSec);
+    const names = stale.slice(0, 3).map((x) => `${x.file}（早 ${x.lagText}）`);
+    record('三件套时效性', 'WARN',
+      `${stale.length} 个交付件早于源 md：${names.join('、')}`,
+      'md 改过但 docx/pdf 未重生成。补齐：'
+      + 'python3 scripts/md2docx_batch.py <md> && '
+      + 'python3 scripts/md2pdf.py <md> <pdf> <标题>；'
+      + '若确认改动不影响交付件内容，可接受现状但需在提交说明里注明');
+  }
+}
+
 // ── 7. 图片资源可解析（防止 md 引用断链） ────────────────
 {
   const broken = [];
