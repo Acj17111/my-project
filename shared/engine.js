@@ -1550,7 +1550,10 @@ export class OpsEngine {  /**
     if (!u || !u.loginLockedUntil) return { locked: false, until: null, remainSeconds: 0 };
     const untilMs = Date.parse(u.loginLockedUntil);
     if (!Number.isFinite(untilMs)) return { locked: false, until: null, remainSeconds: 0 };
-    const remain = untilMs - Date.now();
+    // 时间源统一走 this.now()，与本文件其余时间运算一致 ——
+    // 原先用 Date.now() 导致测试无法注入时钟验证「15 分钟到期自动解锁」，
+    // 只能真等 15 分钟。
+    const remain = untilMs - Date.parse(this.now());
     if (remain <= 0) return { locked: false, until: null, remainSeconds: 0, expired: true };
     return { locked: true, until: u.loginLockedUntil, remainSeconds: Math.ceil(remain / 1000) };
   }
@@ -1591,7 +1594,7 @@ export class OpsEngine {  /**
     const count = u.loginFailCount;
 
     if (count >= LOGIN_MAX_FAILS) {
-      const until = new Date(Date.now() + LOGIN_LOCK_MINUTES * 60 * 1000).toISOString();
+      const until = new Date(Date.parse(this.now()) + LOGIN_LOCK_MINUTES * 60 * 1000).toISOString();
       u.loginLockedUntil = until;
       u.loginLockedAt = this.now();
       u.loginFailCount = 0; // 计数归零：解锁后重新累计，避免「解锁即再锁」
