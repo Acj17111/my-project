@@ -24,7 +24,10 @@
     "verify:change": "python3 scripts/verify_change.py",
     "check:rules": "python3 scripts/check_rules.py --rules scripts/rules/html_a11y.json",
     "check:rules:self": "python3 scripts/test_check_rules.py",
-    "check:docs-diff": "python3 scripts/check_changed_docs_content.py"
+    "check:docs-diff": "python3 scripts/check_changed_docs_content.py",
+    "check:docs-merge": "python3 scripts/check_changed_docs_content.py --merge-check",
+    "install:hooks": "python3 scripts/install_merge_hook.py",
+    "hooks:status": "python3 scripts/install_merge_hook.py --check"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"

@@ -40,6 +40,7 @@
 ----
     python3 scripts/check_changed_docs_content.py           # 检查本次改动
     python3 scripts/check_changed_docs_content.py --base HEAD~1   # 对比某次提交
+    python3 scripts/check_changed_docs_content.py --merge-check   # 合并前检查（自动选基线）
     python3 scripts/check_changed_docs_content.py --list     # 只列出会检查哪些文件
 
 退出码
@@ -81,6 +82,32 @@ def git(args):
     if r.returncode != 0:
         return None
     return r.stdout
+
+
+# 候选基线，按优先级排列。
+# 为什么不是硬编码 origin/main：本仓库当前**没有任何远端**，分支叫 master，
+# origin/main 根本不存在。硬编码会让检查每次都以
+#   fatal: Needed a single revision
+# 失败，流程永远跑不通。所以改为「探测式」：有就用，没有就降级。
+BASE_CANDIDATES = ['origin/main', 'origin/master', 'master', 'main']
+
+
+def resolve_base():
+    """
+    返回 (base, note)。
+      base  可作为 git 基线的引用；None 表示无可用基线
+      note  给用户看的说明，解释选了什么、为什么
+    """
+    for cand in BASE_CANDIDATES:
+        r = subprocess.run(
+            ['git', '-c', 'core.quotepath=false', 'rev-parse', '--verify', cand],
+            cwd=ROOT, capture_output=True, text=True,
+            encoding='utf-8', errors='replace')
+        if r.returncode == 0:
+            if cand.startswith('origin/'):
+                return cand, '使用远端基线 %s' % cand
+            return cand, '无可用远端基线，降级为本地分支 %s' % cand
+    return None, '未找到任何可用基线（无 origin/main、无 master/main）'
 
 
 def changed_md(base=None):
@@ -186,9 +213,63 @@ def check_one(rel_path):
 def main():
     args = sys.argv[1:]
     base = None
+    base_note = ''
     if '--base' in args:
         i = args.index('--base')
         base = args[i + 1] if i + 1 < len(args) else None
+        base_note = '使用显式指定的基线 %s' % base
+    elif '--merge-check' in args:
+        # 合并前检查：必须与一条基线对比，而不是只看工作区
+        base, base_note = resolve_base()
+        if base is None:
+            print('[SKIP] %s，无法做合并前检查。' % base_note)
+            print('       若已有远端，先 git fetch 再重跑。')
+            return 0
+        # 【关键】必须对比「分叉点」而不是基线顶端。
+        # 若当前分支就是 master，git diff master 恒为空 —— 已提交的改动全漏掉，
+        # 而这正是「合并前」最该拦的场景。实测踩过：commit 了一份含问题的 md，
+        # 检查仍报「无改动」。
+        # 改用 merge-base 求共同祖先，再 diff 祖先..HEAD，能覆盖：
+        #   已提交未合并的改动 + 工作区改动 + 暂存区改动
+        rp = subprocess.run(
+            ['git', 'rev-parse', '--verify', '--quiet', base + '^{commit}'],
+            cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
+            errors='replace')
+        if rp.returncode != 0:
+            print('[SKIP] 基线 %s 不是有效提交' % base)
+            return 0
+        mb = subprocess.run(
+            ['git', 'merge-base', 'HEAD', base],
+            cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
+            errors='replace')
+        if mb.returncode == 0 and mb.stdout.strip():
+            fork_sha = mb.stdout.strip()
+            head_sha = subprocess.run(
+                ['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True,
+                text=True, encoding='utf-8').stdout.strip()
+            if fork_sha == head_sha:
+                # 退化情形：当前分支与基线是同一个提交（例如都在 master 上）。
+                # 此时 merge-base 就是 HEAD，diff 出来恒为空 —— 已提交的改动全漏。
+                # 退回上一个提交，才能覆盖「刚 commit、还没合并」的那一批改动。
+                prev = subprocess.run(
+                    ['git', 'rev-parse', '--verify', '--quiet', 'HEAD~1'],
+                    cwd=ROOT, capture_output=True, text=True,
+                    encoding='utf-8')
+                if prev.returncode == 0:
+                    base = prev.stdout.strip()
+                    base_note += ('（与基线同一提交，退回上一个提交 %s 比较，'
+                                  '覆盖最近一次提交的改动）' % base[:8])
+                else:
+                    base_note += '（仓库仅一个提交，无从比较）'
+            else:
+                base = fork_sha
+                base_note += '（对比分叉点 %s，覆盖已提交未合并的改动）' % fork_sha[:8]
+        else:
+            base_note += '（取不到分叉点，退回与 %s 顶端比较）' % base
+
+    if base_note:
+        print('[基线] %s' % base_note)
+        print('')
 
     files = changed_md(base)
     if files is None:
@@ -196,7 +277,10 @@ def main():
         return 2
 
     if not files:
-        print('本次无改动的 docs/*.md，跳过内容校验。')
+        if base:
+            print('与 %s 相比无改动的 docs/*.md，跳过内容校验。' % base)
+        else:
+            print('本次无改动的 docs/*.md，跳过内容校验。')
         return 0
 
     if '--list' in args:
