@@ -76,6 +76,33 @@ import subprocess
 import sys
 import time
 
+
+def _force_utf8_output():
+    """
+    强制 stdout/stderr 用 UTF-8。
+
+    为什么必须有：Windows 控制台默认 GBK，本脚本输出含 ⚠ ✓ ✗ · → 等符号，
+    GBK 编不出来会直接抛 UnicodeEncodeError 崩溃。
+    这个问题**只在 PyInstaller 打包的 exe 下暴露** ——
+    开发时用 python3 跑继承的是 UTF-8 环境，测不出来。
+    实测：dist/check-remotes.exe --help 报
+        UnicodeEncodeError: 'gbk' codec can't encode character '\u26a0'
+    修法：重配输出流编码 + errors='replace' 兜底，
+    保证任何符号在任何控制台都不会让程序崩掉。
+    """
+    for stream_name in ('stdout', 'stderr'):
+        stream = getattr(sys, stream_name, None)
+        if stream is None:
+            continue
+        try:
+            stream.reconfigure(encoding='utf-8', errors='replace')
+        except (AttributeError, ValueError, OSError):
+            # 老版本 Python 无 reconfigure，或流被重定向且不支持 —— 不致命，跳过
+            pass
+
+
+_force_utf8_output()
+
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -305,8 +332,43 @@ def classify(err_lines, code):
     return '检查失败（git 退出码 %d）' % code
 
 
+USAGE = '''用法：check-remotes [选项]
+
+检查配置的 git 远端是否可访问。
+
+选项：
+  --config PATH    指定配置文件（默认依次找：同级 remotes.json、
+                   当前目录 remotes.json、仓库 config/remotes.json）
+  --only-git       只检查本仓库 git remote -v 里配置的远端
+  --only-config    只检查配置文件里的远端（不回退到示例配置）
+  --timeout N      单个远端超时秒数（默认取配置，其次 15）
+  --quiet          只在异常时输出
+  -h, --help       显示本帮助
+
+退出码：
+  0  全部正常（或有可选远端异常但无必达项失败）
+  1  有必须可达的远端检查失败
+  2  配置或参数错误
+  3  没有任何可检查的远端
+
+示例：
+  check-remotes
+  check-remotes --config /etc/remotes.json
+  check-remotes --quiet
+  check-remotes --only-git --timeout 30
+'''
+
+
 def main():
     args = sys.argv[1:]
+
+    # --help 必须先于一切：即使其他参数写错，也先给帮助
+    # 另外 PyInstaller 打包的 exe 冒烟测试也靠 --help 判定产物是否可用，
+    # 没有它就无法确认 exe 真的能运行。
+    if '-h' in args or '--help' in args:
+        print(USAGE)
+        return 0
+
     quiet = '--quiet' in args
 
     # 解析参数
@@ -331,6 +393,26 @@ def main():
 
     only_git = '--only-git' in args
     only_cfg = '--only-config' in args
+
+    # 未知参数直接报错。拼错的参数若被静默忽略，用户会以为检查跑过了，
+    # 实际用的是默认设置 —— 比报错更危险。
+    KNOWN = {'--config', '--only-git', '--only-config', '--timeout',
+             '--quiet', '-h', '--help', '--merge-check', '--list', '--stats', '--all'}
+    unknown = []
+    skip = False
+    for a in args:
+        if skip:
+            skip = False
+            continue
+        if a in ('--config', '--timeout'):
+            skip = True
+            continue
+        if a not in KNOWN:
+            unknown.append(a)
+    if unknown:
+        print('[FAIL] 未知参数：%s' % ' '.join(unknown))
+        print('       用 --help 查看可用参数。')
+        return 2
 
     if not shutil.which('git'):
         print('[FAIL] 未找到 git 命令，无法检查远端')
