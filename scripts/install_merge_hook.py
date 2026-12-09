@@ -41,8 +41,15 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'scripts', 'hooks', 'merge-check.sh')
-HOOKS = ['pre-merge-commit', 'pre-push']
+
+# 每个 hook 对应哪个源文件。pre-merge-commit 与 pre-push 共用同一份内容，
+# post-merge 用另一份（需要不同的提示语，说明「已合并、无法阻止」）。
+HOOK_SRC = {
+    'pre-merge-commit': os.path.join(ROOT, 'scripts', 'hooks', 'merge-check.sh'),
+    'pre-push': os.path.join(ROOT, 'scripts', 'hooks', 'merge-check.sh'),
+    'post-merge': os.path.join(ROOT, 'scripts', 'hooks', 'post-merge-check.sh'),
+}
+HOOKS = ['pre-merge-commit', 'pre-push', 'post-merge']
 
 
 def hooks_dir():
@@ -65,16 +72,23 @@ def status(hd):
         else:
             try:
                 cur = open(p, encoding='utf-8', errors='replace').read()
-                want = open(SRC, encoding='utf-8', errors='replace').read()
-                out[h] = 'ok' if cur.strip() == want.strip() else 'stale'
+                src = HOOK_SRC[h]
+                if not os.path.exists(src):
+                    out[h] = 'unknown'
+                else:
+                    want = open(src, encoding='utf-8', errors='replace').read()
+                    out[h] = 'ok' if cur.strip() == want.strip() else 'stale'
             except Exception:
                 out[h] = 'unknown'
     return out
 
 
 def main():
-    if not os.path.exists(SRC):
-        print('[FAIL] 找不到 %s' % SRC)
+    missing_src = [v for v in HOOK_SRC.values() if not os.path.exists(v)]
+    if missing_src:
+        print('[FAIL] 找不到 hook 源文件：')
+        for m in sorted(set(missing_src)):
+            print('  ' + m)
         return 2
 
     hd = hooks_dir()
@@ -109,7 +123,7 @@ def main():
             continue
         if st[h] == 'stale':
             print('  %-20s 覆写旧版本' % h)
-        with open(SRC, encoding='utf-8') as f:
+        with open(HOOK_SRC[h], encoding='utf-8') as f:
             content = f.read()
         with open(dst, 'w', encoding='utf-8', newline='\n') as f:
             f.write(content)
