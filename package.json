@@ -27,7 +27,8 @@
     "check:docs-diff": "python3 scripts/check_changed_docs_content.py",
     "check:docs-merge": "python3 scripts/check_changed_docs_content.py --merge-check",
     "install:hooks": "python3 scripts/install_merge_hook.py",
-    "hooks:status": "python3 scripts/install_merge_hook.py --check"
+    "hooks:status": "python3 scripts/install_merge_hook.py --check",
+    "check:remotes": "python3 scripts/check_remotes.py"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"

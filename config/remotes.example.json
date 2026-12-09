@@ -1,0 +1,22 @@
+{
+  "_说明": "远端可达性检查配置。脚本 scripts/check_remotes.py 读取本文件。",
+  "_字段说明": {
+    "remotes": "要检查的远端列表。name 为显示用名称，url 为实际地址",
+    "remotes[].name": "显示名称，可省略（默认取 url）",
+    "remotes[].url": "git 远端地址。支持 https:// / ssh:// / git@host:path / file:///绝对路径 / 本地路径",
+    "remotes[].required": "true 表示必须可达（不可达判 FAIL）；false 表示可选（不可达判 WARN）",
+    "timeoutSeconds": "单个远端的检查超时秒数，默认 15",
+    "useGitRemotes": "true 时，自动并入本仓库 `git remote -v` 里配置的远端，无需在此重复写",
+    "excludeGitRemotes": "useGitRemotes 生效时，跳过这些名字（如指向临时仓库的调试远端）"
+  },
+  "timeoutSeconds": 15,
+  "useGitRemotes": true,
+  "excludeGitRemotes": [],
+  "remotes": [
+    {
+      "name": "说明示例-可删除",
+      "url": "file:///D:/tmp/example-remote.git",
+      "required": false
+    }
+  ]
+}
