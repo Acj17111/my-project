@@ -15,9 +15,55 @@
  *   0  上次结论为 PASS
  *   1  上次结论为 FAIL
  *   2  没有留档（还没跑过体检）
+ *
+ * 旧留档兼容（2026-12-09）
+ * ------------------------
+ * 2026-12-09 起体检取消 WARN 级别，结论只有 PASS / FAIL。
+ * 但历史留档里有 28 份 level="WARN"、failCount=0 的记录 —— 那是旧口径：
+ * 「有提醒但不影响退出码」。在新口径下，这些提醒全部算失败。
+ *
+ * 处理方式：**读取时归一化，不改写文件**。
+ *   旧 level="WARN" → 归一化为 "FAIL"
+ *   实际失败数 = failCount + warnCount（旧口径里两者分开计）
+ * 这样历史记录仍能被正确解读，且不会与「图标 ✗ 配文字 WARN」自相矛盾。
  */
 
 import fs from 'node:fs';
+
+/**
+ * 把任意版本的留档归一化为当前口径。
+ * @param {object} d 留档 JSON
+ * @returns {object} 归一化后的副本（不改原对象）
+ */
+function normalizeArchive(d) {
+  if (!d || typeof d !== 'object') return d;
+  const out = { ...d };
+  const oldLevel = out.level;
+  const warnCount = Number(out.warnCount) || 0;
+  const failCount = Number(out.failCount) || 0;
+
+  if (oldLevel === 'WARN') {
+    // 旧口径的「有提醒」在新口径下等价于失败
+    out.level = 'FAIL';
+    out.failCount = failCount + warnCount;
+    out.legacyLevel = 'WARN';   // 保留原值供显示参考
+    out.normalizedFrom = 'WARN';
+  } else {
+    out.failCount = failCount;
+  }
+
+  // 项级：旧留档里 level="WARN" 的单项，同样归一化为 FAIL
+  if (Array.isArray(out.results)) {
+    out.results = out.results.map((r) => {
+      if (!r || typeof r !== 'object') return r;
+      if (r.level === 'WARN') {
+        return { ...r, level: 'FAIL', legacyLevel: 'WARN' };
+      }
+      return r;
+    });
+  }
+  return out;
+}
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,7 +94,7 @@ function main() {
     for (const f of files) {
       let d;
       try {
-        d = JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
+        d = normalizeArchive(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')));
       } catch {
         console.log(`  ${f}  （文件损坏，跳过）`);
         continue;
@@ -56,7 +102,8 @@ function main() {
       const mark = d.level === 'PASS' ? '✓' : '✗';
       console.log(`  ${mark} ${d.generatedAtLocal}  ${String(d.level).padEnd(4)}  `
         + `${d.total} 项  失败 ${d.failCount}`
-        + (d.skippedTests ? '  （跳过测试）' : ''));
+        + (d.skippedTests ? '  （跳过测试）' : '')
+        + (d.normalizedFrom ? '  [旧口径 WARN，已按现规则折算]' : ''));
     }
     console.log(`\n明细文件：${DIR}`);
     return 0;
@@ -69,7 +116,7 @@ function main() {
 
   let d;
   try {
-    d = JSON.parse(fs.readFileSync(LATEST, 'utf8'));
+    d = normalizeArchive(JSON.parse(fs.readFileSync(LATEST, 'utf8')));
   } catch (e) {
     console.error(`latest.json 解析失败：${e.message}`);
     return 2;
@@ -79,6 +126,10 @@ function main() {
   console.log(`上次体检  ${d.generatedAtLocal}`);
   console.log(`结论：${d.level}　${d.total} 项　失败 ${d.failCount}`
     + (d.skippedTests ? '　（已跳过全量测试）' : ''));
+  if (d.normalizedFrom) {
+    console.log(`说明：该留档产生于旧口径（原 level=${d.normalizedFrom}，即「有提醒不阻断」）。`
+      + `现口径下提醒一律计为失败，故此处按 FAIL 呈现。文件本身未被修改。`);
+  }
   console.log(`环境：node ${d.node} / ${d.platform}`);
   console.log('─'.repeat(64));
 
