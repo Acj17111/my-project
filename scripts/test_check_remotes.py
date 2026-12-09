@@ -247,6 +247,80 @@ class TestLoadConfig(unittest.TestCase):
             os.unlink(f.name)
 
 
+class TestGitRemotes(unittest.TestCase):
+    """git_remotes() 读取 git remote -v 并去重。
+
+    该函数被 main() 调用两次（L470 并入远端、L488 判断是否为空），
+    但此前零测试。本仓库无 git remote，所以只能靠 monkeypatch 构造输出。
+    """
+
+    def _fake_run(self, stdout, returncode=0):
+        """返回一个替身，模拟 subprocess.run 的结果对象。"""
+        class _R:
+            pass
+
+        r = _R()
+        r.returncode = returncode
+        r.stdout = stdout
+        r.stderr = ""
+        return lambda *a, **k: r
+
+    def test_dedup_fetch_push(self):
+        """同名 remote 的 fetch/push 两行只保留**首个**（fetch）。
+
+        关键：两行 URL 必须不同，否则 setdefault 与直接覆盖结果一样，
+        测不出去重语义。实测确认过：URL 相同时把 setdefault 改成
+        `seen[name] = url` 测试仍然通过 —— 那是测试没写到位的表现。
+        """
+        out = (
+            "origin\tfile:///D:/a-fetch.git (fetch)\n"
+            "origin\tfile:///D:/a-push.git (push)\n"
+            "upstream\tfile:///D:/b.git (fetch)\n"
+        )
+        orig = subprocess.run
+        subprocess.run = self._fake_run(out)
+        try:
+            got = cr.git_remotes()
+        finally:
+            subprocess.run = orig
+        self.assertEqual(len(got), 2, "3 行应去重成 2 个，实得 %r" % (got,))
+        # 必须是先出现的那条（fetch），不能是后出现的 push
+        self.assertEqual(dict(got)["origin"], "file:///D:/a-fetch.git",
+                         "应保留首个（fetch），实得 %r" % (dict(got),))
+        self.assertEqual(dict(got)["upstream"], "file:///D:/b.git")
+
+    def test_git_failure_returns_empty(self):
+        """git 返回非 0 时必须返回空列表，不能抛异常。
+
+        注意：给非空 stdout。若给空串，破坏 returncode 检查后结果仍是 []，
+        测试会假通过（实测踩过）。必须让"忽略 returncode"产生不同结果。
+        """
+        orig = subprocess.run
+        subprocess.run = self._fake_run(
+            "origin\tfile:///D:/x.git (fetch)\n", returncode=1)
+        try:
+            got = cr.git_remotes()
+        finally:
+            subprocess.run = orig
+        self.assertEqual(got, [], "失败时不应返回任何远端，实得 %r" % (got,))
+
+    def test_skips_malformed_lines(self):
+        """空行与单字段行必须被跳过（len(parts) >= 2 的守卫）。"""
+        out = (
+            "\n"
+            "lonely\n"
+            "good\tfile:///D:/g.git (fetch)\n"
+        )
+        orig = subprocess.run
+        subprocess.run = self._fake_run(out)
+        try:
+            got = cr.git_remotes()
+        finally:
+            subprocess.run = orig
+        self.assertEqual(len(got), 1, "只应保留 normal 行，实得 %r" % (got,))
+        self.assertEqual(got[0][0], "good")
+
+
 class TestHelpers(unittest.TestCase):
     """Small pure helpers."""
 
@@ -255,9 +329,28 @@ class TestHelpers(unittest.TestCase):
                          os.path.join("a", "b"))
 
     def test_rel_outside_cwd_keeps_abs(self):
-        """Paths that escape cwd must be shown absolute, not as ../../.."""
+        """Paths that escape cwd must be shown absolute, not as ../../..
+
+        两条都必须成立。原断言写成 `isabs or not startswith("..")`，
+        而 `not startswith("..")` 对任何绝对路径恒真，
+        等于只测了"不含 .."，"保持绝对路径"这层语义完全没被验证。
+        """
         out = cr._rel(os.path.abspath(os.sep + "very_far_away"))
-        self.assertTrue(os.path.isabs(out) or not out.startswith(".."))
+        self.assertTrue(os.path.isabs(out), "必须返回绝对路径，实得 %r" % out)
+        self.assertNotIn("..", out, "不应出现 .. 相对段，实得 %r" % out)
+
+    def test_rel_nonexistent_path(self):
+        """A path that does not exist must not raise."""
+        out = cr._rel("Z:/no_such_path_xyz_deadbeef")
+        self.assertIsInstance(out, str)
+
+    def test_force_utf8_output_idempotent(self):
+        """_force_utf8_output 是 3.7+ reconfigure 且带 try/except 兜底，
+        重复调用必须安全。"""
+        cr._force_utf8_output()
+        cr._force_utf8_output()          # 第二次不能抛
+        enc = getattr(sys.stdout, "encoding", "")
+        self.assertTrue(enc, "stdout 应有编码属性")
 
     def test_find_repo_root_returns_dir_with_git(self):
         self.assertTrue(os.path.isdir(os.path.join(cr.ROOT, ".git")))
@@ -335,6 +428,33 @@ class TestCli(unittest.TestCase):
             self.assertEqual(code, 0, out[-300:])
         finally:
             os.unlink(cfg)
+
+    def test_only_git_no_remote_exits_three(self):
+        """--only-git 且本仓库无 git remote 时，targets 为空 -> 退出码 3。"""
+        code, out, _ = self.run_cli(["--only-git"])
+        self.assertEqual(code, 3, out[-300:])
+        self.assertIn("没有可检查的远端", out)
+
+    def test_only_config_missing_file_exits_two(self):
+        """--only-config 且配置文件不存在时，不得回退，退出码 2。"""
+        code, out, _ = self.run_cli(["--only-config"])
+        self.assertEqual(code, 2, out[-300:])
+        self.assertIn("配置文件不存在", out)
+
+    def test_quiet_suppresses_normal_output(self):
+        """--quiet 应与默认输出不同，且更短（静默正常项、保留异常项）。"""
+        _, loud, _ = self.run_cli([])
+        _, quiet, _ = self.run_cli(["--quiet"])
+        self.assertLess(len(quiet), len(loud),
+                        "--quiet 输出应更短\nloud=%d quiet=%d"
+                        % (len(loud), len(quiet)))
+        self.assertTrue("[异常]" in quiet or "汇总" in quiet,
+                        "--quiet 仍应保留异常或汇总信息")
+
+    def test_timeout_arg_accepted(self):
+        """--timeout 应被解析且不报错。"""
+        code, _, err = self.run_cli(["--timeout", "2"])
+        self.assertEqual(code, 0, "stderr=%r" % err[-200:])
 
     def test_empty_config_exits_three(self):
         cfg = self._write_cfg('{"useGitRemotes": false, "remotes": []}')
