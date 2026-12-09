@@ -36,9 +36,10 @@ PLUGIN = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\wor
 # 注意：这**不是**一份「A+B 名单」白名单，而是黑名单。历史命名沿用至今。
 EXCLUDE = {
     '48屏与API对照表_阶段0_20261204_v1.md',
-    'phase1_architecture.md', 'phase1_decisions.md', 'phase1_product.md',
+    'phase1_architecture_20261205_v1.md', 'phase1_decisions_20261205_v1.md',
+    'phase1_product_20261205_v1.md',
     '提交历史索引_20261205_v1.md', '新端点接入规范_window_acl_20261205_v1.md',
-    '组合Skill清单.md', '需求纪要.md',
+    '组合Skill清单_20261205_v1.md', '需求纪要_20261205_v1.md',
     # 已有手工精排的三件套（封面+目录+彩色表头），批量脚本会覆盖掉，排除
     '未做事项_v1三域入口下线_20261206_v1.md',
 }

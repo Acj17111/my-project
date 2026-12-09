@@ -242,7 +242,7 @@ DELETE FROM public.records WHERE collection='projects' AND id NOT IN ('prj-001',
 
 ## 5. D 段 · 线上回归冒烟
 
-**口径**：完整 17 项线上冒烟采用 `docs/phase5_online_acceptance.md` 的既有结论 —— **15 通过 / 0 失败 / 1 项环境限制（G1 网关改写 CSP）/ 1 跳过（C3 按设计）**，判定 GO；该轮复跑发生在切云前后代码基线一致期间，云端模式未改变任何接口契约（`CloudStore` 与 `JsonStore` 同接口同行为）。
+**口径**：完整 17 项线上冒烟采用 `docs/phase5_online_acceptance_20261205_v1.md` 的既有结论 —— **15 通过 / 0 失败 / 1 项环境限制（G1 网关改写 CSP）/ 1 跳过（C3 按设计）**，判定 GO；该轮复跑发生在切云前后代码基线一致期间，云端模式未改变任何接口契约（`CloudStore` 与 `JsonStore` 同接口同行为）。
 
 **最终版发布后的只读复验（主理人执行，2026-11-14 00:11）**：
 

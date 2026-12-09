@@ -6,7 +6,7 @@
 > 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。
 
 > 编制：qa-engineer（Phase 3 验收测试）· 团队 `decor-platform-v2-delivery` · 日期：2026-11-13
-> 断言口径：以 `docs/phase1_decisions.md`（D-01~D-10 / T-01~T-19 裁决）为唯一优先级，冲突时高于架构文档；功能范围与 AC-01~AC-11 见 `docs/phase1_product.md`。
+> 断言口径：以 `docs/phase1_decisions_20261205_v1.md`（D-01~D-10 / T-01~T-19 裁决）为唯一优先级，冲突时高于架构文档；功能范围与 AC-01~AC-11 见 `docs/phase1_product_20261205_v1.md`。
 > 测试环境：Windows 10 Home · Node v22.22.2（ESM）· AMD Ryzen 5 3500U（8 线程）· 14.9GB RAM · 本机 127.0.0.1 进程内 HTTP（undici 连接复用、串行循环模型，无并发压测）。
 > 改动边界：本轮仅新增 `tests/` 下 6 个文件与本报告，及裁决/修复落地后对专项断言与报告的同步更新（含 backend 经授权对 test_seal_v2.mjs:139-141 的最小翻转，QA 复核确认），未改 `shared/` `server/` `public/` `scripts/`。
 
@@ -81,7 +81,7 @@ node scripts/verify_qa_fixes.mjs            # QA-F02/03/04 修复证据 22 项�
 - **硬指标（AC-03）**：`groups===90`、`accounts.total===201`（90/30/30/25/25/1）、`users===6`（L0 冻结）、材料 25 / 施工 25 精确 —— 发布门禁实测通过。
 - **核心链路**：登录（六角色）→ 12 节点推进（WF_01→WF_12 顺序链全通，C1~C8 门禁逐项拒绝/放行实测）→ 业主总价确认（凭证带操作人+时间戳）→ 定向报价清单（指定收件人可见单价、非参与方 0 条）→ 议价/报价确定（FINALIZED 后 QUOTE_SEALED）→ 合同签署（同步归档 9 类档案）→ 回传结算 → 施工/材料计划 → 开工报告 → flow/start → 每日归档（写路径自动收口 + 幂等）→ EP-86 组级推进 COMPLETED（completedAt 双写）→ 竣工满 3 个月扫描 → 管理员二次确认封存（append-only 包落盘、按组隔离清空、普通端点 410 SEALED）——由 `test_flow_gates_v2` + `test_direct_isolation_v2` + `test_seal_v2` + `test_misc_v2` 组合覆盖，全部通过。
 - **D-09 验证**：23 个「无」格单条读取全部 403 `PERMISSION_DENIED`（先类型级、响应体零字段）；类型级通过后非本组实例 404 `NOT_FOUND`；不存在 id 404。附件下载同口径（OWNER 下载 acceptance 附件 403 / ADMIN 200 / 不存在 id 404）。
-- **D-10 验证**（已落地 + 已裁决，三分支口径，`docs/phase1_decisions.md` D-10 第 5 点）：① groups.completedAt 满 3 个月 → 扫进候选（主源正向）；② groups 为空、flowStates 满 3 个月 → **仍进候选**（fallback 为特性：EP-86 双写上线前存量数据兜底）；③ 两字段皆无 → 不入候选（唯一负向对照）；冲突样例（groups 未满 3 月 + flowStates 满 3 月）不被扫出（flowStates 不覆盖主源）；`scanned===90`、候选精确不串组。
+- **D-10 验证**（已落地 + 已裁决，三分支口径，`docs/phase1_decisions_20261205_v1.md` D-10 第 5 点）：① groups.completedAt 满 3 个月 → 扫进候选（主源正向）；② groups 为空、flowStates 满 3 个月 → **仍进候选**（fallback 为特性：EP-86 双写上线前存量数据兜底）；③ 两字段皆无 → 不入候选（唯一负向对照）；冲突样例（groups 未满 3 月 + flowStates 满 3 月）不被扫出（flowStates 不覆盖主源）；`scanned===90`、候选精确不串组。
 
 ---
 
@@ -209,7 +209,7 @@ node scripts/verify_qa_fixes.mjs            # QA-F02/03/04 修复证据 22 项�
 
 ---
 
-## 8. 已知风险与【待确认】清单（自 `docs/phase1_decisions.md` 摘录登记）
+## 8. 已知风险与【待确认】清单（自 `docs/phase1_decisions_20261205_v1.md` 摘录登记）
 
 | 编号 | 事项 | 状态 |
 |---|---|---|

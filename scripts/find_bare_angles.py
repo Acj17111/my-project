@@ -7,10 +7,10 @@ import re
 import sys
 
 FILES = [
-    'phase1_architecture',
-    'phase1_decisions',
-    'phase5_online_acceptance',
-    'cloud_integration_report',
+    'phase1_architecture_20261205_v1',
+    'phase1_decisions_20261205_v1',
+    'phase5_online_acceptance_20261205_v1',
+    'cloud_integration_report_20261205_v1',
 ]
 
 for name in FILES:
