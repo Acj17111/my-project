@@ -317,10 +317,16 @@ export const ARCHIVE_READ_ROLES = ROLES.reduce((acc, role) => {
  */
 export const ARCHIVE_WRITE_ROLES = {
   project_contract:  ['ADMIN', 'OWNER'],
-  material_contract: ['ADMIN', 'OWNER', 'SUPPLIER'],
-  labor_agreement:   ['ADMIN', 'OWNER', 'CONTRACTOR'],
-  drawings:          ['ADMIN', 'DESIGN'],
-  documents:         ['ADMIN', 'DESIGN', 'SUPERVISOR'],
+  // AI_DOC：材料合同「AI 拟稿与签署」的责任人（48 屏 §屏 35）——
+  // 此前该角色在《窗口层 5 列全 w》却在档案层被拦，链路断裂（见 window_acl.js 注释）。
+  material_contract: ['ADMIN', 'OWNER', 'SUPPLIER', 'AI_DOC'],
+  // AI_DOC：劳务协议「AI 拟稿与签署」（屏 38），理由同上。
+  labor_agreement:   ['ADMIN', 'OWNER', 'CONTRACTOR', 'AI_DOC'],
+  // AI_DOC：图纸库上传（屏 40 增强项点名「AI 资料员上传图纸库」）。
+  drawings:          ['ADMIN', 'DESIGN', 'AI_DOC'],
+  // AI_DOC：施工计划表 / 材料到场计划表 / 施工方案 / 开工报告，四者在数据模型上
+  // 都落在 documents 一类（9 类档案无更细粒度），故一并授权。
+  documents:         ['ADMIN', 'DESIGN', 'SUPERVISOR', 'AI_DOC'],
   budget:            ['ADMIN', 'DESIGN'],
   settlement:        ['ADMIN', 'SUPPLIER', 'CONTRACTOR'],
   warranty:          ['ADMIN', 'SUPERVISOR'],
@@ -345,7 +351,9 @@ export const ARCHIVE_WRITE_BY_ROLE = {
   SUPPLIER: ['material_contract', 'settlement'],
   CONTRACTOR: ['labor_agreement', 'settlement'],
   AI_BUDGET: [],
-  AI_DOC: [],
+  // AI_DOC：四类文书（材料合同 / 劳务协议 / 图纸 / 工程资料）。
+  // 与 ARCHIVE_WRITE_ROLES 反向一致 —— 本表仅供查阅，改动须同步另一表。
+  AI_DOC: ['material_contract', 'labor_agreement', 'drawings', 'documents'],
 };
 
 /** 10 个主步骤（严格对齐纪要第 13 条 10 个编号，D-04 双层口径） */
