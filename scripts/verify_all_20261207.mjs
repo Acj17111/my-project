@@ -791,7 +791,41 @@ function run(cmd, args, opts = {}) {
   }
 }
 
-// ── 13. 全量测试（可跳过） ───────────────────────────────
+// ── 13. Markdown 结构规范（scripts/md_watch_check.mjs） ──────────
+// 查单文件结构问题：伪 HTML 标签 / 围栏未闭合 / 标题跳级 / 表格列数不一致 /
+// 断链 / 空链接。每项都对应本项目真实踩过的坑（伪标签曾 3 次导致 docx 丢内容）。
+//
+// 耗时实测：全量 127 份 0.28 秒 —— 与真正的耗时大头无关。
+// （容易混淆：内容是 doc_content_check 要起 python 抽 docx/pdf，单份 1.67 秒；
+//   本检查只读 md 文本，纯正则，快两个数量级。）
+// 因耗时极低，这里直接跑全量，不必只查改动。
+{
+  const r = run('node', ['scripts/md_watch_check.mjs', '--all', '--quiet'], { timeout: 60000 });
+  const errMatch = r.out.match(/✗\s*(\d+)\s*个错误/);
+  const warnMatch = r.out.match(/(\d+)\s*个提醒/);
+  const okLine = /✓ 全部通过/.test(r.out);
+
+  if (r.code === 0 && okLine) {
+    record('Markdown 结构规范', 'PASS', '全部通过（无结构问题）');
+  } else if (r.code === 0) {
+    // 无错误但有 WARN（如 TODO 占位）
+    record('Markdown 结构规范', 'PASS',
+      `无结构错误${warnMatch ? `，${warnMatch[1]} 个提醒（如 TODO 占位）` : ''}`);
+  } else if (r.code === 1) {
+    const n = errMatch ? errMatch[1] : '?';
+    // 从输出里抓第一处出问题的文件与位置，便于直接定位
+    const loc = r.out.match(/■\s*(.+)\n\s*✗\s*(\d+):(\d+)\s+\[([A-Z-]+)\]/);
+    const where = loc ? `${loc[1]} 第 ${loc[2]} 行 [${loc[4]}]` : '见下方命令输出';
+    record('Markdown 结构规范', 'FAIL', `${n} 个结构错误，首个：${where}`,
+      'node scripts/md_watch_check.mjs --all 看全部位置；'
+      + '常用修复：伪标签改全角 〈〉、表格补齐列数、补代码围栏、修断链');
+  } else {
+    record('Markdown 结构规范', 'SKIP', '检查未跑起来',
+      String(r.out).trim().split('\n').slice(-2).join(' | '));
+  }
+}
+
+// ── 14. 全量测试（可跳过） ───────────────────────────────
 if (SKIP_TESTS) {
   record('全量测试', 'SKIP', '已用 --skip-tests 跳过');
 } else {
