@@ -123,6 +123,43 @@ export const AUDIT_RETENTION_DAYS = (() => {
 export const AUDIT_PAGE_MAX = 500;
 
 /**
+ * 审计清理的触发节奏：**每累计 N 次 audit() 调用，或距上次清理超过 M 分钟**，
+ * 先到者执行。
+ *
+ * 【为什么不再每次 audit() 都清理】
+ * 原实现把 pruneAudit 挂在每次 audit() 尾部。实测开销（云端现有 2831 条）：
+ *      2,831 条 → 1.44 ms/次
+ *     10,000 条 → 5.24 ms/次
+ *     30,000 条 → 14.72 ms/次
+ * 全项目 audit() 有 72 个调用点，一次请求可能触发多条（批量导入/归档），
+ * 开销会累乘。改为周期性触发后，绝大多数调用只做一次整数加/比较。
+ *
+ * 【默认值怎么定的】
+ *   N = 200 次：按「一次请求平均写 1~2 条审计」估算，200 次约等于
+ *              100 次请求；此时执行一次 O(n) 过滤，摊到每次调用的成本
+ *              约为原来的 1/200，可忽略。
+ *   M = 10 分钟：覆盖「写审计很少但服务长时间不动」的场景 ——
+ *              若只靠计数，低频服务可能几天都不清理，过期记录一直留着。
+ *              10 分钟也远小于保留期 30 天，不会造成明显的过期滞留。
+ *
+ * 【两者为何要并存】
+ *   只看计数：低频系统长期不清理（可能永久不触发）。
+ *   只看时间：高频系统在 M 分钟内堆积大量记录才清一次，
+ *            期间每次 audit() 都要面对更大的数组。
+ *
+ * 可用环境变量覆盖（便于测试用极小值快速验证）。
+ */
+export const AUDIT_PRUNE_EVERY_CALLS = (() => {
+  const n = Number(process.env.AUDIT_PRUNE_EVERY_CALLS);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 200;
+})();
+
+export const AUDIT_PRUNE_EVERY_MINUTES = (() => {
+  const n = Number(process.env.AUDIT_PRUNE_EVERY_MINUTES);
+  return Number.isFinite(n) && n > 0 ? n : 10;
+})();
+
+/**
  * 把外部传入的时间串锚定成**显式带时区**的 ISO 串。
  *
  * 【为什么必须做】`Date.parse('2026-12-09 08:00')` 不带后缀时，
@@ -808,6 +845,14 @@ export class OpsEngine {  /**
     this.d = this.store.data || this.store.load();
     this.now = now;
     this.idempotency = new Map();
+    // 审计清理的触发状态（不落盘 —— 重启后从 0 计数、「上次清理时间」置空，
+    // 首次 audit() 会立刻清一次，属于可接受的保守行为）。
+    //   0                 —— 距上次清理已累积的 audit() 次数
+    //   null              —— 上次清理时间（null 表示本进程尚未清理过）
+    //   false             —— 重入保护标记
+    this._auditPruneCalls = 0;
+    this._auditPruneAt = null;
+    this._auditPruning = false;
     // X-02 / A-03：构造后幂等合并 v2 集合（只增不覆盖）并重建运行时索引
     const before = Object.keys(this.d).length;
     this.rebuildV2();
@@ -1510,7 +1555,71 @@ export class OpsEngine {  /**
     // 保留规则：按时间窗口（默认 30 天），不按条数。
     // 原先的 `slice(-500)` 会因大量无关事件把早期记录挤掉，
     // 攻击痕迹可被稀释 —— 改为时间窗口后，条数不再决定谁被删。
-    this.pruneAudit(nowIso);
+    //
+    // 【触发方式：计数或计时，先到者执行】不再每次调用都全量过滤（见
+    // AUDIT_PRUNE_EVERY_CALLS 的注释）。这里只做 O(1) 判断。
+    this.maybePruneAudit(nowIso);
+  }
+
+  /**
+   * 条件触发审计清理：累计 N 次调用 或 距上次清理 ≥ M 分钟，先到者执行。
+   *
+   * ## 计数与计时的重置规则（三条路径各不同）
+   *
+   *   ① 正常触发（本方法内执行了清理）
+   *      计数归零、上次清理时间 = 本次时间。两者同时重置。
+   *
+   *   ② 管理员手动清理（POST /api/admin/audit/prune → pruneAudit()）
+   *      同样归零 + 刷新时间。理由：手动清理已达成目的，若不动计数，
+   *      紧接着的下一次 audit() 会因计数仍达阈值而再清一遍，属浪费。
+   *      这条重置由 pruneAudit() 自己完成（见该方法末尾），
+   *      所以两个入口的规则天然一致，不需要调用方各自记得重置。
+   *
+   *   ③ 重入被跳过（_auditPruning 为真）
+   *      **不重置**。该次调用被吞掉，既不算「已清理」也不算「已计数」，
+   *      保持原状态，交给下一个真正执行清理的调用处理。
+   *
+   * ## 为什么首调用一定会清理
+   *  _auditPruneAt 初值为 null，判定时视为「已超时」，
+   *  因此进程启动后第一次 audit() 就会执行一次。
+   *  这解决了「重启后若靠计数，前 N 次都不清理」的空窗。
+   *
+   * ## 重入与并发安全性
+   *  Node 单线程执行 JS，本方法内部无 await，**同一进程内不存在交错执行**，
+   *  重入只可能来自：
+   *    (a) pruneAudit 内部若调用 audit()（会再进本方法）
+   *    (b) 未来若 audit() 被改成异步，多个 await 点之间可能插入另一请求
+   *  对 (a)：用 _auditPruning 标记挡住 —— 执行期间再进入本方法直接返回。
+   *        注意：pruneAudit 本身不写审计，当前不存在这种调用，
+   *        这个标记是给未来改动留的护栏，成本仅一次布尔判断。
+   *  对 (b)：无 await，天然安全；若将来改成异步，需把标记改成
+   *        Promise 队列而非布尔值。
+   *
+   *  跨进程（多实例）：各进程独立计数，可能各清一次 ——
+   *  清理是幂等的（删同样的过期记录），多清几次无副作用。
+   */
+  maybePruneAudit(nowIso) {
+    if (this._auditPruning) return false;          // 重入：不计数也不重置
+
+    this._auditPruneCalls += 1;
+
+    const nowMs = Date.parse(nowIso || this.now());
+    const lastMs = this._auditPruneAt === null ? NaN : Date.parse(this._auditPruneAt);
+    // 上次清理时间不可解析时按「已超时」处理，宁可多清一次
+    const dueByTime = !Number.isFinite(lastMs)
+      || nowMs - lastMs >= AUDIT_PRUNE_EVERY_MINUTES * 60 * 1000;
+    const dueByCount = this._auditPruneCalls >= AUDIT_PRUNE_EVERY_CALLS;
+
+    if (!dueByCount && !dueByTime) return false;
+
+    this._auditPruning = true;
+    try {
+      this.pruneAudit(nowIso);   // 重置计数与时间在 pruneAudit 内部完成
+      return true;
+    } finally {
+      // 无论 pruneAudit 抛出与否都必须解锁，否则后续永远跳过清理
+      this._auditPruning = false;
+    }
   }
 
   /**
@@ -1519,10 +1628,26 @@ export class OpsEngine {  /**
    * 也可由管理员手动触发重建。
    */
   pruneAudit(nowIso) {
+    const at = nowIso || this.now();
+    // 【重置统一放在这里，而不是让调用方各自处理】
+    // 两个入口（audit() 的周期触发、POST /api/admin/audit/prune 的手动清理）
+    // 都会走到本方法，重置写在这儿就天然一致 —— 调用方不需要记得重置，
+    // 也就不会出现「一处忘了重置导致连清两次」的问题。
+    //
+    // 【为何连提前返回的路径也要重置】
+    // 空数组 / 时间不可解析时虽然没删东西，但「清理动作已发生」这一事实成立：
+    // 若不重置，计数会一直停在阈值上，之后每次 audit() 都试一次，
+    // 退化成原来的「每次都跑」。
+    this._auditPruneCalls = 0;
+    this._auditPruneAt = at;
+
     const list = this.d.audit;
     if (!Array.isArray(list) || list.length === 0) return 0;
-    const cutoff = Date.parse(nowIso || this.now()) - AUDIT_RETENTION_DAYS * 86400 * 1000;
+
+    const nowMs = Date.parse(at);
+    const cutoff = nowMs - AUDIT_RETENTION_DAYS * 86400 * 1000;
     if (!Number.isFinite(cutoff)) return 0;
+
     const before = list.length;
     // 原位过滤，保持 this.d.audit 引用不变（flush 依赖同一引用）
     const kept = list.filter((x) => {

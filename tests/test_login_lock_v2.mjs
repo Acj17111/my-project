@@ -22,6 +22,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   LOGIN_MAX_FAILS, LOGIN_LOCK_MINUTES, AUDIT_PAGE_MAX, AUDIT_RETENTION_DAYS,
+  AUDIT_PRUNE_EVERY_CALLS, AUDIT_PRUNE_EVERY_MINUTES,
 } from '../shared/engine.js';
 import { makeEngine, req } from './helpers_v2.mjs';
 
@@ -386,4 +387,163 @@ test('组4-7 审计记录不泄露锁定状态到 publicUser', () => {
     assert.equal(Object.prototype.hasOwnProperty.call(v, k), false,
       `不应下发字段 ${k}`);
   }
+});
+
+/* ==========================================================================
+ * 组 5 · 审计清理的周期触发（计数 or 计时，先到者执行）
+ * ======================================================================== */
+
+/** 造一个「刚清理过」的干净起点，隔离各用例的计数状态 */
+const primePruneState = () => {
+  engine._auditPruneCalls = 0;
+  engine._auditPruneAt = fakeNow;
+  engine._auditPruning = false;
+};
+
+test('组5-1 周期参数符合约定：200 次 / 10 分钟', () => {
+  // 目的：把默认值钉死。改动会让本用例立刻失败，强制改动者评估影响。
+  assert.equal(AUDIT_PRUNE_EVERY_CALLS, 200, '应为 200 次');
+  assert.equal(AUDIT_PRUNE_EVERY_MINUTES, 10, '应为 10 分钟');
+});
+
+test('组5-2 计数未满且时间未到 → 只加计数，不清理', () => {
+  // 目的：这是本次改造的核心 —— 绝大多数 audit() 不应做全量过滤。
+  primePruneState();
+  engine._auditPruneCalls = 5;
+  const at0 = engine._auditPruneAt;
+
+  engine.audit('TEST', null, 'x', 'd');
+
+  assert.equal(engine._auditPruneCalls, 6, '计数应 +1');
+  assert.equal(engine._auditPruneAt, at0, '清理时间不应变化');
+});
+
+test('组5-3 累计到 N 次时触发清理，计数归零', () => {
+  // 目的：计数阈值边界 —— 第 200 次必须触发。
+  // 【循环用字面量 200，不用常量】否则改大 N 时循环跟着变长，测不到真实行为。
+  primePruneState();
+  // 起点：计数差 1 就到阈值，上次清理在 1 分钟前（时间未到，只有计数能触发）
+  engine._auditPruneCalls = 199;
+  engine._auditPruneAt = new Date(Date.parse(fakeNow) - 60 * 1000).toISOString();
+  const at0 = engine._auditPruneAt;
+
+  engine.audit('TEST', null, 'x', 'd');
+
+  assert.equal(engine._auditPruneCalls, 0, '达阈值后计数应归零');
+  assert.equal(engine._auditPruneAt, fakeNow, '清理时间应刷新为本次调用时刻');
+  assert.notEqual(engine._auditPruneAt, at0, '清理时间必须与清理前不同');
+});
+
+test('组5-4 距上次清理满 M 分钟即触发，即使计数只有 1', () => {
+  // 目的：时间侧兜底 —— 低频服务不能因为计数不到就一直不清理。
+  primePruneState();
+  engine._auditPruneCalls = 0;
+  // 拨到恰好 10 分钟
+  fakeNow = new Date(Date.parse('2026-12-09T10:00:00.000Z') + 10 * 60 * 1000).toISOString();
+
+  engine.audit('TEST', null, 'x', 'd');
+
+  assert.equal(engine._auditPruneCalls, 0, '时间触发后计数也应归零');
+  assert.equal(engine._auditPruneAt, fakeNow, '清理时间应更新为本次');
+});
+
+test('组5-5 距上次清理差 1 秒不满 M 分钟 → 不触发', () => {
+  // 目的：时间边界。9分59秒 不算到，10分00秒 才算。
+  primePruneState();
+  engine._auditPruneCalls = 0;
+  fakeNow = new Date(Date.parse('2026-12-09T10:00:00.000Z') + 10 * 60 * 1000 - 1000).toISOString();
+  const at0 = engine._auditPruneAt;
+
+  engine.audit('TEST', null, 'x', 'd');
+
+  assert.equal(engine._auditPruneAt, at0, '未满 10 分钟不应清理');
+  assert.equal(engine._auditPruneCalls, 1, '但计数应 +1');
+});
+
+test('组5-6 进程启动后首次 audit() 必清理（_auditPruneAt 为 null）', () => {
+  // 目的：重启后的空窗。若靠计数，前 200 次都不清理，
+  // 过期记录会一直留着。null 视为「已超时」可避免这个空窗。
+  engine._auditPruneCalls = 0;
+  engine._auditPruneAt = null;
+  engine._auditPruning = false;
+
+  engine.audit('TEST', null, 'x', 'd');
+
+  assert.equal(engine._auditPruneAt, fakeNow, '首调用应立即清理');
+  assert.equal(engine._auditPruneCalls, 0);
+});
+
+test('组5-7 手动 pruneAudit 与周期触发遵循同一重置规则', () => {
+  // 目的：两个入口规则必须一致，否则会出现「手动清完周期触发又清一次」。
+  primePruneState();
+  engine._auditPruneCalls = 150;   // 接近阈值但未到
+  engine.pruneAudit(fakeNow);
+
+  assert.equal(engine._auditPruneCalls, 0, '手动清理后计数应归零');
+  assert.equal(engine._auditPruneAt, fakeNow, '手动清理后时间应刷新');
+});
+
+test('组5-8 空审计数组时也重置计数（不因提前返回而卡在阈值）', () => {
+  // 目的：若提前 return 不重置，计数会一直停在阈值上，
+  // 之后每次 audit() 都会试一次，退化回「每次都跑」。
+  primePruneState();
+  engine.d.audit.length = 0;
+  engine._auditPruneCalls = 199;
+
+  engine.audit('TEST', null, 'x', 'd');   // 触发清理，此时数组内只有这一条新记录
+
+  assert.equal(engine._auditPruneCalls, 0, '空/极少记录时也必须重置计数');
+});
+
+test('组5-9 重入保护：_auditPruning 为真时跳过，且不改动计数', () => {
+  // 目的：防止 pruneAudit 内部若写审计导致无限递归。
+  primePruneState();
+  engine._auditPruneCalls = 50;
+  engine._auditPruning = true;
+  const at0 = engine._auditPruneAt;
+
+  const done = engine.maybePruneAudit(fakeNow);
+
+  assert.equal(done, false, '重入时应直接返回 false');
+  assert.equal(engine._auditPruneCalls, 50, '重入不应 +1');
+  assert.equal(engine._auditPruneAt, at0, '重入不应改时间');
+  engine._auditPruning = false;
+});
+
+test('组5-10 清理抛异常时重入标记必须被解锁（finally）', () => {
+  // 目的：若解锁写在 try 末尾而非 finally，一次异常会让后续永远跳过清理。
+  primePruneState();
+  // 【必须先把计数设到阈值】否则本用例根本不会触发 pruneAudit，
+  // assert.throws 会因「没抛异常」而失败（实测踩过）。
+  engine._auditPruneCalls = AUDIT_PRUNE_EVERY_CALLS - 1;
+
+  const original = engine.pruneAudit;
+  engine.pruneAudit = () => { throw new Error('boom'); };
+  try {
+    assert.throws(() => engine.audit('TEST', null, 'x', 'd'), /boom/);
+  } finally {
+    engine.pruneAudit = original;
+  }
+  assert.equal(engine._auditPruning, false, '异常后重入标记必须复位');
+
+  // 复位后应能正常清理
+  engine._auditPruneCalls = AUDIT_PRUNE_EVERY_CALLS;
+  engine.audit('TEST', null, 'x', 'd');
+  assert.equal(engine._auditPruneCalls, 0, '复位后应恢复正常触发');
+});
+
+test('组5-11 周期触发后，过期记录确实被清掉（行为不变，只是频率变了）', () => {
+  // 目的：确认改了触发方式，清理行为本身没退化。
+  primePruneState();
+  const over = new Date(Date.parse(fakeNow) - (AUDIT_RETENTION_DAYS + 5) * 86400 * 1000).toISOString();
+  engine.d.audit.push({
+    id: 'aud-5-11-over', action: 'TEST', principalId: 'x', role: 'ADMIN',
+    target: '-', detail: '-', createdAt: over,
+  });
+  engine._auditPruneCalls = AUDIT_PRUNE_EVERY_CALLS - 1;   // 下一次即触发
+
+  engine.audit('TEST', null, 'x', 'd');
+
+  assert.equal(engine.d.audit.some((x) => x.id === 'aud-5-11-over'), false,
+    '周期触发后过期记录应被清理');
 });

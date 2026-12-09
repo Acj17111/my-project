@@ -61,6 +61,9 @@ export const TIMESTAMP_SOURCES = {
     // anchorIsoUtc() 的返回值：该函数**只做一件事**就是补 Z / 保留已有偏移，
     // 见 engine.js 内该函数的注释。是「显式锚定」的集中实现点。
     'anchorIsoUtc(',
+    // 上次审计清理时刻：注册于 pruneAudit() 内 `this._auditPruneAt = at`，
+    // 而 at = nowIso || this.now()，两者都是 toISOString() 产出，自带 Z。
+    'this._auditPruneAt',
   ],
   'shared/flow.js': [
     'iso',          // monthsAfter 入参：completedAt / eligibleAt，均为 toISOString()
