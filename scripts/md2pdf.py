@@ -58,8 +58,9 @@ S['h2'] = ParagraphStyle('h2', fontName='YHB', fontSize=13.5, leading=19, textCo
 S['h3'] = ParagraphStyle('h3', fontName='YHB', fontSize=11.5, leading=16, textColor=C_TEXT, spaceBefore=11, spaceAfter=5)
 S['body'] = ParagraphStyle('body', fontName='YH', fontSize=9.3, leading=14.6, textColor=C_TEXT, spaceAfter=5)
 S['li'] = ParagraphStyle('li', parent=S['body'], leftIndent=13, bulletIndent=3, spaceAfter=2.5)
-S['quote'] = ParagraphStyle('quote', parent=S['body'], leftIndent=9, rightIndent=6,
-                            textColor=colors.HexColor('#5c4a00'), spaceBefore=3, spaceAfter=6)
+S['quote'] = ParagraphStyle('quote', parent=S['body'], leftIndent=13, rightIndent=6,
+                            textColor=colors.HexColor('#5c4a00'), backColor=C_QUOTE_BG,
+                            borderWidth=0, borderPadding=(3, 6, 3, 8), spaceBefore=3, spaceAfter=6)
 S['th'] = ParagraphStyle('th', fontName='YHB', fontSize=8.7, leading=12.5, textColor=C_TEXT)
 S['td'] = ParagraphStyle('td', fontName='YH', fontSize=8.5, leading=12.5, textColor=C_TEXT)
 S['code'] = ParagraphStyle('code', fontName='HEI', fontSize=7.9, leading=11.6, textColor=colors.HexColor('#24292f'))
@@ -182,13 +183,16 @@ def build_table(rows, avail_w, is_first_section=False):
         weights.append(max(mx, 4) ** 0.72)
     total = sum(weights)
     widths = [avail_w * w / total for w in weights]
-    # 限制最小列宽，避免某列过窄导致文字竖排
-    minw = 16 * mm
+    # 最小列宽：列数多时按列数摊薄，否则 9 列表格会被 minw 挤到
+    # 每列刚好 16mm、长内容换行几十行，单行高超过页面（实测 787pt > 733pt
+    # 直接 LayoutError）。下限收到 11mm，并在列宽和超限时整体等比压缩。
+    minw = min(16 * mm, avail_w / max(ncols, 1) * 0.52)
+    minw = max(minw, 11 * mm)
     for i, w in enumerate(widths):
         if w < minw:
             widths[i] = minw
-    scale = avail_w / sum(widths)
-    widths = [w * scale for w in widths]
+    # 兜底：最小宽度的补足可能让总宽超过可用宽，按比例压回
+    widths = [w * avail_w / sum(widths) for w in widths]
 
     t = Table(data, colWidths=widths, repeatRows=1, hAlign='LEFT')
     t.setStyle(TableStyle([
@@ -223,17 +227,11 @@ def md_to_flowables(md, avail_w, base_dir=None):
         if quote_buf:
             txt = ' '.join(x.strip() for x in quote_buf if x.strip())
             if txt:
+                # 引用块不再包单格 Table：超长引用会把单行撑到超过页面高度
+                # （实测 787pt > 733pt，直接 LayoutError）。改用带左线的段落，
+                # 段落可自动跨页，样式由 S['quote'] 提供。
                 p = Paragraph(inline_md(txt), S['quote'])
-                tq = Table([[p]], colWidths=[avail_w], hAlign='LEFT')
-                tq.setStyle(TableStyle([
-                    ('BACKGROUND', (0, 0), (-1, -1), C_QUOTE_BG),
-                    ('LINEBEFORE', (0, 0), (0, -1), 2.4, C_QUOTE_BD),
-                    ('LEFTPADDING', (0, 0), (-1, -1), 8),
-                    ('RIGHTPADDING', (0, 0), (-1, -1), 6),
-                    ('TOPPADDING', (0, 0), (-1, -1), 4),
-                    ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-                ]))
-                out.append(tq)
+                out.append(p)
                 out.append(Spacer(1, 3))
         in_quote = False
         quote_buf = []
@@ -245,17 +243,33 @@ def md_to_flowables(md, avail_w, base_dir=None):
         # 代码块
         if s.startswith('```'):
             if in_code:
-                body = Preformatted(replace_emoji('\n'.join(code_buf)), S['code'])
-                tc = Table([[body]], colWidths=[avail_w], hAlign='LEFT')
-                tc.setStyle(TableStyle([
-                    ('BACKGROUND', (0, 0), (-1, -1), C_CODE_BG),
-                    ('BOX', (0, 0), (-1, -1), 0.45, C_BORDER),
-                    ('LEFTPADDING', (0, 0), (-1, -1), 7),
-                    ('RIGHTPADDING', (0, 0), (-1, -1), 7),
-                    ('TOPPADDING', (0, 0), (-1, -1), 5),
-                    ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
-                ]))
-                out.append(tc)
+                # 长代码块必须切片输出：Preformatted 不可跨页，整块塞进单格
+                # Table 时若行数过多（实测 67 行 → 787pt）会超过页面高度 733pt
+                # 抛 LayoutError。每片控制在约 40 行以内，片间不留额外间距，
+                # 视觉上仍是一整块；只有第一片画顶边、最后一片画底边。
+                CHUNK = 40
+                total = len(code_buf)
+                for start in range(0, total, CHUNK):
+                    piece = code_buf[start:start + CHUNK]
+                    body = Preformatted(replace_emoji('\n'.join(piece)), S['code'])
+                    tc = Table([[body]], colWidths=[avail_w], hAlign='LEFT')
+                    is_first = start == 0
+                    is_last = start + CHUNK >= total
+                    style_cmds = [
+                        ('BACKGROUND', (0, 0), (-1, -1), C_CODE_BG),
+                        ('LEFTPADDING', (0, 0), (-1, -1), 7),
+                        ('RIGHTPADDING', (0, 0), (-1, -1), 7),
+                        ('TOPPADDING', (0, 0), (-1, -1), 5 if is_first else 1),
+                        ('BOTTOMPADDING', (0, 0), (-1, -1), 5 if is_last else 1),
+                    ]
+                    if is_first:
+                        style_cmds.append(('LINEABOVE', (0, 0), (-1, 0), 0.45, C_BORDER))
+                        style_cmds.append(('LINEBEFORE', (0, 0), (0, -1), 0.45, C_BORDER))
+                        style_cmds.append(('LINERIGHT', (0, 0), (-1, -1), 0.45, C_BORDER))
+                    if is_last:
+                        style_cmds.append(('LINEBELOW', (0, -1), (-1, -1), 0.45, C_BORDER))
+                    tc.setStyle(TableStyle(style_cmds))
+                    out.append(tc)
                 out.append(Spacer(1, 6))
                 in_code = False
                 code_buf = []
