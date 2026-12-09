@@ -50,8 +50,11 @@
  * 哪些必须保持 FAIL（降级会掩盖真实缺陷）：
  *   同名定义一致性「组内容分叉」、屏 46「超出 3 格」、
  *   文档三件套「缺 N 个文件」、盖章版「缺/多余 N 份」、
- *   三件套时效性「早于源 md」、版本库干净度「N 个未提交改动」、
- *   依赖版本「与 dist-tags 不一致」
+ *   三件套时效性「早于源 md」、依赖版本「与 dist-tags 不一致」
+ *
+ * 哪些是 KNOWN（已确认待办，默认不阻断，--strict 下阻断）：
+ *   屏 46「N 格不一致（N 不超过 3）」  产品已确认待设计稿修订
+ *   版本库干净度「N 个未提交改动」      过程状态，不是缺陷
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -486,7 +489,12 @@ function run(cmd, args, opts = {}) {
   if (lines.length === 0) {
     record('版本库干净度', 'PASS', '工作区干净');
   } else {
-    record('版本库干净度', 'FAIL', `${lines.length} 个未提交改动`,
+    // KNOWN 而非 FAIL：未提交是**过程状态**，不是被检对象的缺陷。
+    // 同一个文件提交前后内容一样，只因 git status 不同就判失败并不合理。
+    // 实测依据：历史留档 31 份中 27 份（87%）版本库不干净 ——
+    // 一项 87% 时间都在失败的检查，只会让人学会「先提交再验证」或直接忽略。
+    // 发布前要卡这道，加 --strict 即可（KNOWN 计入退出码）。
+    record('版本库干净度', 'KNOWN', `${lines.length} 个未提交改动`,
       lines.slice(0, 3).map((x) => x.trim()).join(' | '));
   }
 }
