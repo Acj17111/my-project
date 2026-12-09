@@ -19,15 +19,17 @@
  *   node scripts/verify_all_20261207.mjs                # 全量（含测试，约 1-2 分钟）
  *   node scripts/verify_all_20261207.mjs --skip-tests   # 快速体检（约 3 秒）
  *   node scripts/verify_all_20261207.mjs --json         # 机器可读
+ *   node scripts/verify_all_20261207.mjs --strict       # 严格模式：KNOWN 也计入失败
  *
- * 退出码：0 = 全部 PASS；1 = 存在任一 FAIL。无 WARN 中间态。
+ * 退出码：0 = 通过；1 = 存在失败项；2 = 参数用法错误（如拼错 --strict）。
+ *         「失败项」默认只含 FAIL；加 --strict 时含 FAIL + KNOWN。无 WARN 中间态。
  *
- * 级别说明（2026-12-09 第二批定型）
+ * 级别说明（2026-12-09 第二批定型，第三批加 --strict）
  * ------------------------------------------------
  * PASS   检查通过
  * FAIL   被检对象确实有问题 → 计入退出码（1）
- * SKIP   环境/工具故障，没测成 —— **不计入退出码**
- * KNOWN  产品已确认的待办偏差 —— **不计入退出码**
+ * SKIP   环境/工具故障，没测成 —— 不计入退出码，--strict 下也不计入
+ * KNOWN  产品已确认的待办偏差 —— 默认不计入；--strict 下计入（1）
  *
  * 为什么需要 SKIP：
  *   有 9 处在「检查没跑起来」时原本按 FAIL 计，导致**离线环境或工具故障时
@@ -96,6 +98,47 @@ const saveDirIdx = process.argv.indexOf('--save-dir');
 const SAVE_DIR = saveDirIdx >= 0 && process.argv[saveDirIdx + 1]
   ? path.resolve(ROOT, process.argv[saveDirIdx + 1])
   : path.join(ROOT, 'output', 'verify');
+
+// ── 严格模式 ────────────────────────────────────────────
+// 默认：KNOWN 级不计入退出码（已知待办不阻断交付）。
+// --strict：KNOWN 视同 FAIL，一并计入退出码。
+//
+// 用途分工：
+//   日常开发 / 快速体检    不加 --strict —— 改完代码想验证时不必先提交
+//   发布前 / CI 把关       加 --strict    —— 已知待办也必须清零才能放行
+//
+// 只影响 KNOWN，不影响 SKIP（环境故障在严格模式下依然是 SKIP：
+// 断网不等于代码有问题，把它算失败只会让严格模式在离线时不可用）。
+const STRICT = process.argv.includes('--strict');
+
+// ── 参数校验 ────────────────────────────────────────────
+// 项目原先没有未知参数检查。拼错参数（如 --stict）会静默失效 ——
+// 使用者以为开了严格模式，实际没有。这里显式拒绝。
+const KNOWN_FLAGS = new Set([
+  '--skip-tests', '--json', '--no-save', '--strict',
+]);
+const KNOWN_VALUE_FLAGS = new Set(['--save-dir']);
+
+{
+  const unknown = [];
+  for (let i = 2; i < process.argv.length; i += 1) {
+    const a = process.argv[i];
+    if (!a.startsWith('-')) continue;            // 参数值，跳过
+    if (KNOWN_FLAGS.has(a)) continue;
+    if (KNOWN_VALUE_FLAGS.has(a)) {
+      i += 1;                                     // 连带跳过它的值
+      continue;
+    }
+    unknown.push(a);
+  }
+  if (unknown.length) {
+    console.error(`[verify] 未知参数：${unknown.join('、')}`);
+    console.error('[verify] 可用参数：--skip-tests  --json  --no-save  --strict  --save-dir <path>');
+    console.error('[verify] 若是想开严格模式，参数是 --strict（不是 --strict-mode / --stict）');
+    // 立即退出，不跑体检 —— 参数错了跑出来的结果不可信，也浪费时间
+    process.exit(2);   // 2 = 用法错误，与 1 = 体检失败区分开
+  }
+}
 
 const results = [];
 
@@ -631,7 +674,10 @@ if (SKIP_TESTS) {
 //          「没测」不等于「测出问题」——计为失败会让离线环境下体检失去意义。
 //   KNOWN  已确认的待办偏差（如屏 46 的那 3 格，产品已确认待设计稿修订）。
 //          它确实是偏差，但不是新问题，不该每次阻断交付。
-// 两者都不计入 fails，不影响退出码；但都出现在输出与留档里，不会被隐藏。
+// 两者都不计入 fails；但都出现在输出与留档里，不会被隐藏。
+//
+// 2026-12-09 第三批：加 --strict。KNOWN 在严格模式下视同 FAIL 计入退出码。
+// SKIP 不受严格模式影响 —— 断网不等于代码有问题，否则严格模式在离线时不可用。
 const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', KNOWN: '·', INFO: 'i' };
 const fails = results.filter((x) => x.level === 'FAIL');
 const skips = results.filter((x) => x.level === 'SKIP');
@@ -639,7 +685,10 @@ const skips = results.filter((x) => x.level === 'SKIP');
 // 前者提示「该测没测成」，后者是用户明确要求不跑，混在一起会误导。
 const envSkips = skips.filter((x) => x.name !== '全量测试');
 const knowns = results.filter((x) => x.level === 'KNOWN');
-const level = fails.length ? 'FAIL' : 'PASS';
+// 严格模式下参与退出码判定的集合 = FAIL + KNOWN。
+// 单独取名，便于输出时区分「真失败」与「严格模式算进来的待办」。
+const blocking = STRICT ? [...fails, ...knowns] : fails;
+const level = blocking.length ? 'FAIL' : 'PASS';
 
 // ── 结果留档 ────────────────────────────────────────────
 // 为什么存文件：体检结论需要能被事后抽查 —— 「上次是什么时候跑的、当时什么状态」。
@@ -662,6 +711,8 @@ if (!NO_SAVE) {
       warnCount: 0,          // 兼容字段，恒为 0（无提醒级别）
       skipCount: skips.length,
       knownCount: knowns.length,
+      strict: STRICT,        // 该次是否以严格模式运行，便于事后判断结论口径
+      blockingCount: blocking.length,  // 实际计入退出码的项数（非严格=FAIL数）
       skippedTests: SKIP_TESTS,
       node: process.version,
       platform: process.platform,
@@ -677,7 +728,8 @@ if (!NO_SAVE) {
       `体检结果留档  ${payload.generatedAtLocal}`,
       `结论：${level}　${results.length} 项　失败 ${fails.length}`
         + (envSkips.length ? `　跳过 ${envSkips.length}` : '')
-        + (knowns.length ? `　已知待办 ${knowns.length}` : ''),
+        + (knowns.length ? `　已知待办 ${knowns.length}` : '')
+        + (STRICT ? '　[严格模式]' : ''),
       `环境：node ${process.version} / ${process.platform}${SKIP_TESTS ? ' / 已跳过全量测试' : ''}`,
       '',
     ];
@@ -710,9 +762,12 @@ if (!NO_SAVE) {
 if (AS_JSON) {
   console.log(JSON.stringify({
     results,
+    level,
+    strict: STRICT,
     fails: fails.length,
     skips: skips.length,
     knowns: knowns.length,
+    blocking: blocking.length,
   }, null, 2));
 } else {
   console.log('');
@@ -727,15 +782,22 @@ if (AS_JSON) {
   console.log('─'.repeat(64));
   console.log(` 结论：${level}　${results.length} 项检查　失败 ${fails.length}`
     + (envSkips.length ? `　跳过 ${envSkips.length}` : '')
-    + (knowns.length ? `　已知待办 ${knowns.length}` : ''));
+    + (knowns.length ? `　已知待办 ${knowns.length}` : '')
+    + (STRICT && knowns.length ? '　[严格模式]' : ''));
   if (envSkips.length) {
     console.log(' 「跳过」项为环境/工具故障（如断网、脚本自身报错），不代表被检对象有问题；');
     console.log('  恢复环境后重跑即可，不应据此判断代码质量。');
   }
   if (knowns.length) {
-    console.log(' 「已知待办」项为产品已确认的偏差（如屏 46 待设计稿修订），不阻断交付。');
+    if (STRICT) {
+      console.log(' [严格模式] 「已知待办」项已计入失败，退出码为 1。');
+      console.log('  要达到放行标准，需先清掉这些待办（不走 --strict 可只做提示）。');
+    } else {
+      console.log(' 「已知待办」项为产品已确认的偏差（如屏 46 待设计稿修订），不阻断交付。');
+      console.log('  发布前把关可加 --strict，把待办一并计入失败。');
+    }
   }
   console.log('');
 }
 
-process.exitCode = fails.length ? 1 : 0;
+process.exitCode = blocking.length ? 1 : 0;
