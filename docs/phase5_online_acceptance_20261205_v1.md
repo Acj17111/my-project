@@ -51,7 +51,7 @@ ONLINE_SMOKE_DM=1 ONLINE_BASE_URL="..." node --test tests/test_online_smoke.mjs
 | 层级 | 范围 | 强度 |
 |---|---|---|
 | 契约级 | 状态码、`errCode`、响应结构、权限矩阵、安全响应头、上传白名单、主键唯一性、登录后 token 可用性 | 严格断言，不放宽 |
-| 数据级 | `groups` 严格 =90；`accounts` 按「>= 基线」；`archives`/`users`/`sealedPackages` 只断言类型与非空 | 容错断言，实测值打日志 |
+| 数据级 | `groups` 严格 =90；`accounts` 按「＞= 基线」；`archives`/`users`/`sealedPackages` 只断言类型与非空 | 容错断言，实测值打日志 |
 | 环境级 | 逐跳头（`Connection`）、代理改写的 `CSP`、跨代理不可观测项 | 明确记为「环境限制」，不伪装成通过 |
 
 ---

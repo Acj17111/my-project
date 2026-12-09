@@ -210,7 +210,7 @@ GET /api/designatedMembers→ 404（不在 RESOURCES）
 | `auth.js` 停用实时计算（退回兜底） | **6 项红** |
 | 第一次尝试：`designatedIds().length \|\| g.memberCount` | **未抓到** |
 
-**第三次没抓到的原因值得记录**：`designatedIds().length` 恒 > 0，`||` 右侧**永远不被求值**，注入的兜底是死代码。
+**第三次没抓到的原因值得记录**：`designatedIds().length` 恒 ＞ 0，`||` 右侧**永远不被求值**，注入的兜底是死代码。
 
 换成「优先读存量」后立刻生效。这说明——**破坏点必须能真正改变输出，否则反向验证本身是无效的**。
 
