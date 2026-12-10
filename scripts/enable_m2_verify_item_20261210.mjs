@@ -161,6 +161,57 @@ function gitDirty() {
 }
 
 /** 状态判定：返回 A/B/C/D */
+/**
+ * 检查 M-2 脚本「是否真的可用」（不只是存在）。
+ *
+ * 【为什么必须有这一步 — 2026-12-10 实测缺陷】
+ * 原判据只有 `fs.existsSync(M2_SCRIPT)`。用一个语法错误的桩测试时，脚本被判为
+ * 「状态 B · 就绪」，于是**执行了取消注释**，把 verify_all 改成 23 项 ——
+ * 一个跑都跑不起来的 M-2 被接进了体检链。虽然最后「该项等级为 PASS」拦住了并报 exit 1，
+ * 但「不该改文件的时候改了文件」是设计缺陷，靠事后兜底救不回来。
+ *
+ * 【判据设计】分三层，任一层不通过都算「不可用」：
+ *   ① 语法：node --check 必须通过（拦语法错、模块解析错）
+ *   ② 可执行：实际跑一次，退出码必须是 0 或 1
+ *      - 0 = 全部合规，1 = 有缺失，两者都是「正常工作」
+ *      - 2 = 它自己说「没跑起来」→ 不可用
+ *      - 超时/被杀（-1）→ 不可用
+ *   ③ 有输出：stdout 非空（拦「跑通了但啥也没说」的空壳）
+ *
+ * 【为什么不只看 exit code】exit 0 也可能是个 `process.exit(0)` 的空壳，
+ * 所以再加一条 stdout 非空。三条都过才算真就绪。
+ *
+ * @returns {{usable: boolean, reason: string, code: number|null}}
+ */
+function checkM2Usable() {
+  if (!fs.existsSync(M2_SCRIPT)) {
+    return { usable: false, reason: '文件不存在', code: null };
+  }
+
+  // ① 语法检查
+  const syn = run('node', ['--check', M2_SCRIPT]);
+  if (syn.code !== 0) {
+    const first = syn.out.trim().split('\n').filter(Boolean).slice(0, 2).join(' | ');
+    return { usable: false, reason: `语法错误：${first}`, code: syn.code };
+  }
+
+  // ② 实际试跑（超时 60s，M-2 是纯文件扫描，正常远低于此）
+  const r = run('node', [M2_SCRIPT], { timeout: 60000 });
+  if (r.code === 2) {
+    return { usable: false, reason: '脚本自报「没跑起来」（退出码 2）', code: 2 };
+  }
+  if (r.code !== 0 && r.code !== 1) {
+    return { usable: false, reason: `退出码 ${r.code} 不是 0/1（超时、被杀或崩溃）`, code: r.code };
+  }
+
+  // ③ 有输出：空壳过不了
+  if (!r.out || !r.out.trim()) {
+    return { usable: false, reason: '执行成功但没有任何输出（可能是空壳脚本）', code: r.code };
+  }
+
+  return { usable: true, reason: `可用（退出码 ${r.code}，有输出）`, code: r.code };
+}
+
 function detectState() {
   const m2Exists = fs.existsSync(M2_SCRIPT);
   const src = fs.readFileSync(VERIFY_ALL, 'utf8');
@@ -173,10 +224,16 @@ function detectState() {
   const active = activeRe.test(src);
   const count = readCount();
 
-  if (!m2Exists) return { state: 'A', m2Exists, headIdx, headLine, active, count };
-  if (!active) return { state: 'B', m2Exists, headIdx, headLine, active, count };
-  if (count.ok && count.total === TARGET_COUNT) return { state: 'D', m2Exists, headIdx, headLine, active, count };
-  return { state: 'C', m2Exists, headIdx, headLine, active, count };
+  // 【就绪 = 存在 且 可用】—— 2026-12-10 修：原只看 existsSync，导致语法错的 M-2
+  // 也被判就绪并改写了 verify_all。现在不可用的一律归状态 A（未就绪），不动任何文件。
+  const m2 = checkM2Usable();
+  const base = { m2Exists, m2, headIdx, headLine, active, count };
+
+  if (!m2Exists) return { state: 'A', ...base };
+  if (!m2.usable) return { state: 'A', ...base };   // ← 关键：存在但不可用也归 A
+  if (!active) return { state: 'B', ...base };
+  if (count.ok && count.total === TARGET_COUNT) return { state: 'D', ...base };
+  return { state: 'C', ...base };
 }
 
 /**
@@ -233,16 +290,31 @@ function main() {
 
   const st = detectState();
   log('pre', 'INFO', `M-2 脚本（${path.basename(M2_SCRIPT)}）：${st.m2Exists ? '已存在' : '不存在'}`);
+  if (st.m2Exists) {
+    // 把「可用性」当场报出来，而不是等到状态判定时才说 —— 三件事一次看清：
+    // 文件在不在 / 能不能跑 / 为什么不能跑
+    log('pre', st.m2.usable ? 'OK' : 'FAIL', `可用性检查：${st.m2.reason}`);
+  }
   log('pre', 'INFO', `占位位：${st.headLine >= 0 ? `位于第 ${st.headLine} 行` : '未找到'}`);
   log('pre', 'INFO', `接入代码当前：${st.active ? '已启用（未注释）' : '仍为注释（未启用）'}`);
 
   // ── 第 1 步：触发条件判定 ────────────────────────────────────────────
   section('第 1 步 · 触发条件判定');
   if (st.state === 'A') {
-    log('gate', 'SKIP', '状态 A · 未就绪：M-2 脚本不存在，不做任何改动');
-    log('gate', 'INFO', `预期路径：${M2_SCRIPT}`);
-    log('gate', 'INFO', '下一步：先完成 M-2 交付物 1（实现该脚本），再重跑本脚本');
-    return finish(3, 'NOT_READY：M-2 尚未落地');
+    // 未就绪有两种成因，必须区分 —— 「文件没写」与「写了但跑不起来」的处置完全不同：
+    // 前者去实现，后者去修 bug。若混成一句「不存在」，会让人白找一通。
+    if (!st.m2Exists) {
+      log('gate', 'SKIP', '状态 A · 未就绪：M-2 脚本不存在，不做任何改动');
+      log('gate', 'INFO', `预期路径：${M2_SCRIPT}`);
+      log('gate', 'INFO', '下一步：先完成 M-2 交付物 1（实现该脚本），再重跑本脚本');
+      return finish(3, 'NOT_READY：M-2 尚未落地');
+    }
+    log('gate', 'SKIP', `状态 A · 未就绪：M-2 脚本存在但**不可用**，不做任何改动`);
+    log('gate', 'FAIL', `不可用原因：${st.m2.reason}`);
+    log('gate', 'INFO', `路径：${M2_SCRIPT}`);
+    log('gate', 'INFO', '下一步：先修好该脚本（能跑、退出码 0/1、有输出），再重跑本脚本');
+    log('gate', 'INFO', '注意：本次**未修改 verify_all**，也**未取消任何注释** —— 坏脚本不会被接进体检链');
+    return finish(3, `NOT_READY：M-2 存在但不可用（${st.m2.reason}）`);
   }
   log('gate', 'OK', `状态 ${st.state} · ${{
     B: '就绪未启用，可执行升级',
