@@ -38,8 +38,24 @@
  *   同变量名 ≥2 处且内容相同 → WARN（建议合并到单一真源）
  *   仅 1 处                  → 不报
  *
- * 只解析**单行字面量数组**。跨行数组或非纯字面量（含展开/变量引用）一律
- * 记为「无法解析」并跳过 —— 宁可漏报也不瞎猜内容。
+ * 解析范围：单行与**跨行**的字面量数组都支持（跨行的两个主角正是
+ * SCREEN_ROLES / WINDOW_ROLES —— 48 屏菜单准入与 40 格窗口矩阵，
+ * 权限体系的两大真源，初版只解析单行等于把核心跳过了）。
+ * 元素可带空格、引号、行内注释、行尾逗号。
+ * **非纯字面量**（含变量、表达式、函数调用、展开 `...`、嵌套数组/对象）
+ * 一律记为「无法解析」并跳过 —— 宁可漏报也不瞎猜内容；
+ * 且「无法解析」逐条如实输出，不静默忽略（静默忽略正是 P-1 的失误方式：
+ * 以为扫过了，其实没扫到）。
+ *
+ * 【已知盲区：改名后的镜像常量抓不到】
+ * 本检查按「同名分组」判重复。但 public/v2/skeleton.js:12732 的 S22_ROLES
+ * （注释自称「镜像后端 AGENT_ROSTER_ROLES」）与 shared/engine.js:310 内容相同却改了名，
+ * 按本条规则永远抓不到。
+ * 这类「同一真源、两份拷贝、其中一份改名」是最危险的形态 —— 只改一处就会出现
+ * 「前端说明与后端门禁不一致」，正是 M-1 要防的「菜单放行 ∧ 后端 403」。
+ * 要覆盖它需要「内容指纹」判据（同内容不同名也报），误报面大幅上升，另立一项再议。
+ * 另注：本检查当前只扫 shared/ 与 server/，public/v2/ 前端常量不在范围内
+ * （skeleton.js 里还有 S02_ROLES / S10_ROLES / GROUP_TRANSITION_ROLES / SEG_KEYS 等）。
  *
  * ── 退出码的取舍（重要） ──────────────────────────────────────
  * 原有 12 组判定：内容分叉 → 1，走兜底 → 2，全一致 → 0，语义不变。
@@ -104,37 +120,221 @@ const PAIRS = [
 const SCAN_DIRS = ['shared', 'server'];
 
 /**
- * 角色名单类常量的声明行。捕获组 1 是变量名，捕获组 2 是 `[` 之后的整行剩余内容。
+ * 角色名单类常量的声明。捕获组 1 是变量名；`=` 右侧的内容由 matchArrayLiteral() 解析。
  *
- * 为什么变量名字符集用 `[A-Z][A-Z0-9_]*`：任务卡原文是 `[A-Z_]+`，不含数字，
- * 会漏掉 V2_SEED_KEYS 这类名字。这里放宽到含数字，只为不漏扫；
- * 命名约定本身由 `npm run lint:keys` 负责，不靠本正则约束。
+ * 为什么变量名字符集用 `[A-Z][A-Z0-9_]*`（对任务卡原文 `[A-Z_]+` 的刻意偏离）：
+ * 原文不含数字，会漏掉 V2_SEED_KEYS / V2_COLLECTION_KEYS 这类名字。
+ * 这里放宽到含数字，**只为不漏扫**——命名约定本身由 `npm run lint:keys` 负责，
+ * 不靠本正则约束。偏离是刻意的：宁可多扫几个再看能不能解析，也不要漏。
+ *
+ * 用 `^[ \t]*` + m 旗标，确保只认「行首（可缩进）的声明」，
+ * 不会匹配到字符串正文或注释里出现的 `const X = [`。
  */
-const DECL_RE = /^[ \t]*(?:export\s+)?(?:const|let|var)[ \t]+([A-Z][A-Z0-9_]*_(?:ROLES|LIST|KEYS))[ \t]*=[ \t]*(\[[^\n]*)$/;
+const DECL_RE = /^[ \t]*(?:export[ \t]+)?(?:const|let|var)[ \t]+([A-Z][A-Z0-9_]*_(?:ROLES|LIST|KEYS))[ \t]*=/gm;
+
+/** 单个数组元素：只接受简单字符串字面量（单引号/双引号，允许反斜杠转义）。 */
+const STRING_LITERAL_RE = /^(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")$/;
 
 /**
- * 把单行字面量数组解析成规范化字符串数组。
+ * 从 `text[openIdx] === '['` 开始按括号配平找到数组字面量的收尾 `]`。
  *
- * @param {string} rest 从 `[` 开始的整行剩余内容
- * @returns {string[]|null} 解析成功返回元素数组（去引号去空格），无法解析返回 null
+ * 必须跳过字符串与注释，否则 `// 与 store.js 的 LAZY_V2_COLLECTIONS 必须成对出现`
+ * 这类注释里的字符会被当成代码，导致配平错位。
+ *
+ * @param {string} text 整个文件内容
+ * @param {number} openIdx `[` 的下标
+ * @returns {number} 收尾 `]` 的下标；找不到（文件被截断）返回 -1
  */
-function parseInlineArray(rest) {
-  // 允许结尾的 `;` 与行尾注释。`.*` 贪婪匹配到最后一个 `]`，
-  // 覆盖元素内部含 `]` 的极端情况（角色名不会有，但不必假设）。
-  const m = rest.match(/^\[(.*)\]\s*;?\s*(?:(?:\/\/|\/\*).*)?$/);
-  if (!m) return null;
+function matchArrayLiteral(text, openIdx) {
+  let i = openIdx;
+  let depth = 0;
+  let quote = '';
 
-  const inner = m[1].trim();
-  if (inner === '') return [];
+  while (i < text.length) {
+    const ch = text[i];
+
+    if (quote) {
+      if (ch === '\\') { i += 2; continue; }
+      if (ch === quote) quote = '';
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '/') {
+      const nl = text.indexOf('\n', i);
+      if (nl === -1) return -1;
+      i = nl + 1;
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '*') {
+      const close = text.indexOf('*/', i + 2);
+      if (close === -1) return -1;
+      i = close + 2;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; i += 1; continue; }
+    if (ch === '[') { depth += 1; i += 1; continue; }
+    if (ch === ']') {
+      depth -= 1;
+      if (depth === 0) return i;
+      i += 1;
+      continue;
+    }
+    i += 1;
+  }
+  return -1;
+}
+
+/**
+ * 把注释替换成等长空白（保留换行），字符串内容原样保留。
+ * 这样后续按逗号切分时，注释里的中英文逗号不会把元素切断。
+ *
+ * @param {string} src 源码片段
+ * @returns {string} 长度与 src 相同、注释被抹白的片段
+ */
+function stripComments(src) {
+  let out = '';
+  let i = 0;
+  let quote = '';
+
+  while (i < src.length) {
+    const ch = src[i];
+
+    if (quote) {
+      if (ch === '\\') { out += src.slice(i, i + 2); i += 2; continue; }
+      out += ch;
+      if (ch === quote) quote = '';
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '/') {
+      const nl = src.indexOf('\n', i);
+      const end = nl === -1 ? src.length : nl; // 保留换行本身
+      out += ' '.repeat(end - i);
+      i = end;
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '*') {
+      const close = src.indexOf('*/', i + 2);
+      const end = close === -1 ? src.length : close + 2;
+      out += src.slice(i, end).replace(/[^\n]/g, ' ');
+      i = end;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+/**
+ * 按顶层逗号切分数组内容（不切括号/花括号内的逗号，不切字符串内的逗号）。
+ *
+ * @param {string} body 已去注释的数组体（不含首尾方括号）
+ * @returns {string[]} 各元素原文（未 trim）
+ */
+function splitTopLevel(body) {
+  const parts = [];
+  let cur = '';
+  let quote = '';
+  let depth = 0;
+
+  for (let i = 0; i < body.length; i += 1) {
+    const ch = body[i];
+
+    if (quote) {
+      cur += ch;
+      if (ch === '\\') { cur += body[i + 1] ?? ''; i += 1; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; cur += ch; continue; }
+    if (ch === '[' || ch === '{' || ch === '(') { depth += 1; cur += ch; continue; }
+    if (ch === ']' || ch === '}' || ch === ')') { depth -= 1; cur += ch; continue; }
+    if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  parts.push(cur);
+  return parts;
+}
+
+/**
+ * 解析数组字面量内容为规范化字符串数组。
+ *
+ * 支持单行与**跨行**两种写法，元素可带空格、引号、行内注释与行尾逗号。
+ * 但**只接受纯字面量**：任一元素是变量、表达式、函数调用、展开 `...`、
+ * 嵌套数组/对象，则整个数组判为「无法解析」并返回 null —— 不猜内容。
+ *
+ * @param {string} body 数组体（`[` 与 `]` 之间的原文）
+ * @returns {string[]|null} 去引号后的元素数组；无法解析返回 null
+ */
+function parseArrayBody(body) {
+  const cleaned = stripComments(body);
+  const parts = splitTopLevel(cleaned);
 
   const items = [];
-  for (const raw of inner.split(',')) {
-    const item = raw.trim().replace(/^['"`]/, '').replace(/['"`]$/, '').trim();
-    // 空元素、残留括号/花括号、展开运算符 → 不是纯字面量，判为无法解析
-    if (item === '' || /[[\]{}]/.test(item) || item.includes('...')) return null;
-    items.push(item);
+  for (let i = 0; i < parts.length; i += 1) {
+    const raw = parts[i].trim();
+
+    if (raw === '') {
+      // 只允许「最后一个空段」= 行尾逗号，例如 ['A', 'B',]
+      if (i === parts.length - 1) continue;
+      return null;
+    }
+    if (!STRING_LITERAL_RE.test(raw)) return null; // 变量/表达式/展开/嵌套 → 不猜
+    items.push(raw.slice(1, -1));
   }
   return items;
+}
+
+/** 计算下标 idx 所在的行号（1 起）。 */
+function lineAt(text, idx) {
+  let line = 1;
+  for (let i = 0; i < idx; i += 1) {
+    if (text.charCodeAt(i) === 10) line += 1;
+  }
+  return line;
+}
+
+/**
+ * 从一份源码里抽出所有角色名单类常量声明（含解析结果）。
+ *
+ * @param {string} text 文件内容
+ * @param {string} relPath 相对项目根的路径，用于报告
+ * @returns {Array<{name:string,file:string,line:number,items:string[]|null,reason:string}>}
+ */
+function collectDecls(text, relPath) {
+  const out = [];
+  DECL_RE.lastIndex = 0; // 共享正则，重置游标，避免上一文件残留
+  let m = DECL_RE.exec(text);
+
+  while (m !== null) {
+    let i = m.index + m[0].length;
+    while (i < text.length && /\s/.test(text[i])) i += 1; // 允许 `=` 与 `[` 之间有换行
+
+    let items = null;
+    let reason = '';
+
+    if (text[i] !== '[') {
+      // 扫到了名字但右侧不是数组：可能是「键→角色[]」对象映射、别名或函数调用。
+      // 这类仍是权限真源，只是形状不同，必须如实记「未校验」，不能当没看见。
+      reason = text[i] === '{'
+        ? '右侧是对象映射，非数组字面量'
+        : '右侧是别名/函数调用/表达式，非字面量';
+    } else {
+      const close = matchArrayLiteral(text, i);
+      if (close === -1) {
+        reason = '数组字面量未闭合，无法解析';
+      } else {
+        items = parseArrayBody(text.slice(i + 1, close));
+        if (items === null) reason = '含变量/表达式/展开，非纯字面量';
+      }
+    }
+
+    out.push({ name: m[1], file: relPath, line: lineAt(text, m.index), items, reason });
+    m = DECL_RE.exec(text);
+  }
+  return out;
 }
 
 /** 把目录下的 .js 文件列出（非递归，跳过 node_modules）。 */
@@ -172,17 +372,7 @@ function scanRoleConstDups() {
         continue; // 读不了就跳过，但计过文件数，便于发现异常
       }
       fileCount += 1;
-      const lines = text.split('\n');
-      for (let i = 0; i < lines.length; i += 1) {
-        const m = lines[i].match(DECL_RE);
-        if (!m) continue;
-        decls.push({
-          name: m[1],
-          file: relPath,
-          line: i + 1,
-          items: parseInlineArray(m[2]),
-        });
-      }
+      decls.push(...collectDecls(text, relPath));
     }
   }
 
@@ -288,7 +478,7 @@ try {
 
   const dupGroups = scan.fails.length + scan.warns.length;
   const skipNote = scan.unparsed.length > 0
-    ? `，${scan.unparsed.length} 个无法解析（跨行数组，未计入判定）`
+    ? `，${scan.unparsed.length} 个无法解析（未计入判定）`
     : '';
   console.log(`\n[verify:defs] 角色常量扫描：扫 ${scan.files} 个文件，` +
               `找到 ${scan.decls.length} 个角色名单常量，其中重复 ${dupGroups} 组${skipNote}`);
@@ -300,8 +490,7 @@ try {
     console.log(`  WARN  ${w.name.padEnd(22)} ${w.desc}（内容相同，建议合并到单一真源）`);
   }
   for (const u of scan.unparsed) {
-    console.log(`  跳过  ${u.name.padEnd(22)} ${u.file}:${u.line}` +
-                '（跨行数组或非纯字面量，无法解析，未校验）');
+    console.log(`  跳过  ${u.name.padEnd(22)} ${u.file}:${u.line}（${u.reason}；未校验）`);
   }
 
   if (scan.fails.length > 0) {
