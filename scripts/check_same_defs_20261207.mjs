@@ -147,7 +147,13 @@ const SCAN_DIRS = ['shared', 'server'];
  * 用 `^[ \t]*` + m 旗标，确保只认「行首（可缩进）的声明」，
  * 不会匹配到字符串正文或注释里出现的 `const X = [`。
  */
-const DECL_RE = /^[ \t]*(?:export[ \t]+)?(?:const|let|var)[ \t]+([A-Z][A-Z0-9_]*_(?:ROLES|LIST|KEYS))[ \t]*=/gm;
+// 【为什么还要放行无后缀的 ROLES / IDENTITIES】2026-12-10 补（QA 复验 P3）。
+// 早先只匹配 `XXX_ROLES|XXX_LIST|XXX_KEYS`，于是 shared/auth.js:4 的
+// `export const ROLES = [...9 角色]` —— 整个权限体系的总表 —— 一个字都扫不到。
+// 「把 ROLES 复制一份到别的文件」是最典型的重复真源形态，本检查看不见它。
+// 只放行这两个**确切名字**（不放宽成任意 `_LIST` 之类的泛化后缀），
+// 实测全仓当前各只有 1 处，加进来不会产生新 WARN。
+const DECL_RE = /^[ \t]*(?:export[ \t]+)?(?:const|let|var)[ \t]+((?:[A-Z][A-Z0-9_]*_(?:ROLES|LIST|KEYS))|ROLES|IDENTITIES)[ \t]*=/gm;
 
 /** 单个数组元素：只接受简单字符串字面量（单引号/双引号，允许反斜杠转义）。 */
 const STRING_LITERAL_RE = /^(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")$/;
@@ -330,8 +336,16 @@ function lineAt(text, idx) {
  */
 function collectDecls(text, relPath) {
   const out = [];
+  // 【必须在"注释已抹白"的文本上找声明】2026-12-10 补（QA 复验 P2）。
+  // DECL_RE 只靠 `^[ \t]*` 卡行首：`//` 单行注释天然安全（行首是 `/`），
+  // 但 /* */ 块注释里的 `const X_ROLES = [...]` 照样命中 ——
+  // 实测把一段被注释掉的旧 WINDOW_ROLES 放进 shared/ 某文件，
+  // 会被判成「与真源内容不同」→ FAIL → verify 直接红。
+  // stripComments 把注释替换成等长空白（保留换行），所以偏移量与行号都不变，
+  // 下面用 scrubbed 找位置、用原文取数组内容，两者下标一一对应。
+  const scrubbed = stripComments(text);
   DECL_RE.lastIndex = 0; // 共享正则，重置游标，避免上一文件残留
-  let m = DECL_RE.exec(text);
+  let m = DECL_RE.exec(scrubbed);
 
   while (m !== null) {
     let i = m.index + m[0].length;

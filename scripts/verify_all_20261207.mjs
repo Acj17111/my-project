@@ -368,6 +368,16 @@ function run(cmd, args, opts = {}) {
     // run() 已把 stderr 合进 out，无需再拼 err
     const out = r.out || '';
     const mPass = out.match(/改动的 (\d+) 份中：通过 (\d+)，失败 (\d+)，需人工看 (\d+)/);
+
+    // 【交付物 2 的 WARN 必须进主表】2026-12-10 补。
+    // check_changed_docs_content.py 新增了「断言类措辞须附实测证据」检查，级别 WARN、
+    // 不改退出码。它只打到自己的 stdout，而本项早先只解析「改动的 N 份中：…」那一行，
+    // 于是「扫出 N 处无证据断言」在体检报告里完全看不见 ——
+    // 这正好复刻了今天要消灭的盲区（检查器做了，主表不体现，验收时分不清做了没做）。
+    // 与第 1 项「同名定义一致性」的处理保持一致：解析出来拼进 detail，不改 level。
+    const mAssert = out.match(/\[WARN\] 断言类措辞未附实测证据：(\d+) 处/);
+    const assertNote = mAssert ? `；另 ${mAssert[1]} 处断言类措辞未附实测证据（WARN，不阻断）` : '';
+
     if (!mPass) {
       if (/本次无改动的/.test(out)) {
         record('改动文档内容', 'PASS', '本轮无改动 md，无需校验');
@@ -391,10 +401,13 @@ function run(cmd, args, opts = {}) {
           bad.join(' | ') + '；用 python3 scripts/check_changed_docs_content.py 看明细');
       } else if (warnN > 0) {
         record('改动文档内容', 'KNOWN',
-          `${warnN} 份缺失但未见可疑尖括号（共校验 ${total} 份）`,
-          '可能是 HTML 实体误报，人工确认');
+          `${warnN} 份缺失但未见可疑尖括号（共校验 ${total} 份）${assertNote}`,
+          '可能是 HTML 实体误报，人工确认'
+          + (mAssert ? '；断言 WARN 用 python3 scripts/check_changed_docs_content.py 看具体行' : ''));
       } else {
-        record('改动文档内容', 'PASS', `${passN} 份改动 md 内容完整`);
+        record('改动文档内容', 'PASS', `${passN} 份改动 md 内容完整${assertNote}`,
+          mAssert ? '要求：这类句子下的是权限结论，须附「HTTP 状态码 · errCode」形式的实测结果。'
+            + 'python3 scripts/check_changed_docs_content.py 看具体行' : '');
       }
     }
   }
