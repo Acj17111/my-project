@@ -57,6 +57,23 @@
  * 另注：本检查当前只扫 shared/ 与 server/，public/v2/ 前端常量不在范围内
  * （skeleton.js 里还有 S02_ROLES / S10_ROLES / GROUP_TRANSITION_ROLES / SEG_KEYS 等）。
  *
+ * 【为什么本检查不比对「主源 vs 兜底」】
+ * flow.js 的兜底常量（FALLBACK_WRITE_ROLES / FALLBACK_ARCHIVE_MATRIX 等）在当前代码下
+ * **永远不会生效**：取值条件 `Auth.X && typeof Auth.X === 'object'` 对对象映射恒为真。
+ * 实测 flow.ARCHIVE_WRITE_ROLES === auth.ARCHIVE_WRITE_ROLES 为 true。
+ *
+ * 所以 FALLBACK_WRITE_ROLES 少 4 处 AI_DOC、FALLBACK_ARCHIVE_MATRIX 形状与主源完全不同
+ * （主源 [type][role]，兜底 [role]=[type]，一旦启用必然崩），都是**死代码的内部不一致**，
+ * 不影响运行时。不做比对，避免用 8 组假差异淹没真问题。
+ *
+ * 【若将来要把兜底改成活代码】先删掉它、或者让取值条件能真正 fallback，
+ * 再启用本比对 —— 那时 FALLBACK_* 与主源必须逐项一致。
+ *
+ * ── 未校验项的两档标记（别混着报） ────────────────────────────
+ *   跳过  是权限真源，但本判据校验不了（对象映射、数组含变量/展开）→ 需人工确认
+ *   略过  名字像名单，但其实不是声明（Object.keys()/reduce()/别名/三元）→ 可忽略
+ * 混成一档会让运维每次重新判断哪条该管，工具就没人用了。
+ *
  * ── 退出码的取舍（重要） ──────────────────────────────────────
  * 原有 12 组判定：内容分叉 → 1，走兜底 → 2，全一致 → 0，语义不变。
  * 新增的角色常量扫描：WARN 一律**不影响**退出码（首跑基线就是「PASS + WARN」）。
@@ -299,9 +316,17 @@ function lineAt(text, idx) {
 /**
  * 从一份源码里抽出所有角色名单类常量声明（含解析结果）。
  *
+ * `kind` 用于把「未校验」分成两类，因为这两类对运维的意义完全不同：
+ *   'array' —— 成功解析为字符串数组，可参与重复判定
+ *   'map'   —— 右侧是对象映射 {档案类型: [角色]}，**是权限真源**，但本判据校验不了
+ *              → 输出标记 `跳过`，意思是「要人看」
+ *   'alias' —— 右侧是计算/别名/三元引用，**名字像名单但其实不是声明**
+ *              → 输出标记 `略过`，意思是「可忽略」
+ * 混在一起报会迫使运维每次重新判断哪条该管，工具就没人用了。
+ *
  * @param {string} text 文件内容
  * @param {string} relPath 相对项目根的路径，用于报告
- * @returns {Array<{name:string,file:string,line:number,items:string[]|null,reason:string}>}
+ * @returns {Array<{name:string,file:string,line:number,items:string[]|null,kind:string,reason:string}>}
  */
 function collectDecls(text, relPath) {
   const out = [];
@@ -313,28 +338,56 @@ function collectDecls(text, relPath) {
     while (i < text.length && /\s/.test(text[i])) i += 1; // 允许 `=` 与 `[` 之间有换行
 
     let items = null;
+    let kind = 'array';
     let reason = '';
 
-    if (text[i] !== '[') {
-      // 扫到了名字但右侧不是数组：可能是「键→角色[]」对象映射、别名或函数调用。
-      // 这类仍是权限真源，只是形状不同，必须如实记「未校验」，不能当没看见。
-      reason = text[i] === '{'
-        ? '右侧是对象映射，非数组字面量'
-        : '右侧是别名/函数调用/表达式，非字面量';
+    if (text[i] === '{') {
+      // 「键→角色[]」对象映射：仍是权限真源，只是形状不同 → 跳过（要人看）
+      kind = 'map';
+      reason = /^FALLBACK_/.test(m[1])
+        ? '对象映射，权限真源兜底；未校验'
+        : '对象映射，权限真源；未校验，见下方说明';
+    } else if (text[i] !== '[') {
+      // 计算 / 别名 / 三元引用：名字像名单，但不是名单声明 → 略过（可忽略）
+      kind = 'alias';
+      reason = describeNonLiteral(text.slice(i, i + 200));
     } else {
       const close = matchArrayLiteral(text, i);
       if (close === -1) {
-        reason = '数组字面量未闭合，无法解析';
+        // 声明是数组但读不到收尾 —— 可能是文件被截断，属真问题，按「跳过」报
+        kind = 'map';
+        reason = '数组字面量未闭合，需人工确认';
       } else {
         items = parseArrayBody(text.slice(i + 1, close));
-        if (items === null) reason = '含变量/表达式/展开，非纯字面量';
+        if (items === null) {
+          // 是数组但含变量/表达式/展开 → 解析不了，可能是真名单 → 跳过
+          kind = 'map';
+          reason = '数组含变量/表达式/展开，非纯字面量；未校验';
+        }
       }
     }
 
-    out.push({ name: m[1], file: relPath, line: lineAt(text, m.index), items, reason });
+    out.push({ name: m[1], file: relPath, line: lineAt(text, m.index), items, kind, reason });
     m = DECL_RE.exec(text);
   }
   return out;
+}
+
+/**
+ * 给「右侧不是数组字面量」的声明一句人话原因，便于运维一眼判断要不要管。
+ *
+ * @param {string} rhs `=` 右侧的源码片段（截断到 200 字符）
+ * @returns {string} 形如 `Object.keys() 计算得出，非名单声明`
+ */
+function describeNonLiteral(rhs) {
+  const head = rhs.split('\n')[0].trim();
+  if (/^Object\.keys\s*\(/.test(head)) return 'Object.keys() 计算得出，非名单声明';
+  if (/^Object\.(entries|values)\s*\(/.test(head)) return 'Object.entries/values() 计算得出，非名单声明';
+  if (/\.reduce\s*\(/.test(rhs)) return 'reduce() 计算得出，非名单声明';
+  if (head.includes('?')) return '三元兜底引用，非名单声明';
+  if (/^[A-Za-z_$][\w$]*\s*\(/.test(head)) return '函数调用得出，非名单声明';
+  if (/^[A-Za-z_$][\w$.]*\s*(?:;|$)/.test(head)) return '别名引用，非名单声明';
+  return '表达式计算得出，非名单声明';
 }
 
 /** 把目录下的 .js 文件列出（非递归，跳过 node_modules）。 */
@@ -388,7 +441,11 @@ function scanRoleConstDups() {
   // 「无法解析」逐条如实记录，不分组：单条也要记，否则 SCREEN_ROLES /
   // WINDOW_ROLES 这类跨行数组会被静默跳过 —— 那正是 P-1 的失误方式
   // （以为扫过了，其实没扫到）。记录不代表判定，不影响退出码。
-  const unparsed = decls.filter((d) => !Array.isArray(d.items));
+  // 排序：需人工确认的「跳过」在前，「略过」在后；同档内按文件/行号，输出稳定
+  const unparsed = decls
+    .filter((d) => !Array.isArray(d.items))
+    .sort((a, b) => (a.kind === 'alias' ? 1 : 0) - (b.kind === 'alias' ? 1 : 0)
+      || a.file.localeCompare(b.file) || a.line - b.line);
 
   for (const [name, list] of byName) {
     if (list.length < 2) continue; // 仅出现 1 处：不报重复
@@ -477,9 +534,15 @@ try {
   roleFails = scan.fails.length;
 
   const dupGroups = scan.fails.length + scan.warns.length;
-  const skipNote = scan.unparsed.length > 0
-    ? `，${scan.unparsed.length} 个无法解析（未计入判定）`
-    : '';
+  const nSkip = scan.unparsed.filter((u) => u.kind !== 'alias').length;
+  const nPass = scan.unparsed.filter((u) => u.kind === 'alias').length;
+  let skipNote = '';
+  if (scan.unparsed.length > 0) {
+    const parts = [];
+    if (nSkip > 0) parts.push(`跳过 ${nSkip}`);
+    if (nPass > 0) parts.push(`略过 ${nPass}`);
+    skipNote = `，另有 ${scan.unparsed.length} 个未校验（${parts.join(' / ')}）`;
+  }
   console.log(`\n[verify:defs] 角色常量扫描：扫 ${scan.files} 个文件，` +
               `找到 ${scan.decls.length} 个角色名单常量，其中重复 ${dupGroups} 组${skipNote}`);
 
@@ -489,8 +552,20 @@ try {
   for (const w of scan.warns) {
     console.log(`  WARN  ${w.name.padEnd(22)} ${w.desc}（内容相同，建议合并到单一真源）`);
   }
+  // 分两档输出：「跳过」要人看，「略过」可忽略 —— 混在一起运维每次都得重新判断
   for (const u of scan.unparsed) {
-    console.log(`  跳过  ${u.name.padEnd(22)} ${u.file}:${u.line}（${u.reason}；未校验）`);
+    const tag = u.kind === 'alias' ? '略过' : '跳过';
+    console.log(`  ${tag}  ${u.name.padEnd(22)} ${u.file}:${u.line}（${u.reason}）`);
+  }
+
+  if (scan.unparsed.length > 0) {
+    console.log('图例：跳过 = 是权限真源但本判据校验不了，需人工确认；'
+              + '略过 = 名字像名单但不是声明，可忽略。');
+    if (nSkip > 0) {
+      console.log('待办：对象映射形态（键→角色[]）的权限真源本判据不解析。'
+                + 'flow.js 的 FALLBACK_* 兜底在当前代码下永不生效，故不与主源比对，'
+                + '详见本文件头部【为什么本检查不比对「主源 vs 兜底」】。');
+    }
   }
 
   if (scan.fails.length > 0) {
