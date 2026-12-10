@@ -3058,11 +3058,27 @@ export class OpsEngine {  /**
     // 30 组 × 2 = 60，与 groupsWithSeat 一起看才能暴露「有组缺席位」。
     const totalSeatSlots = seats.size * AGENT_SEAT_TYPES.length;
 
+    // 【席位占位自检】名义上实际占位应等于 totalSeatSlots，但有一个已知边界：
+    // agentSeatSnapshot 走 designatedIds，而它在 :1143 按 userId 去重 ——
+    // 若某个账号同时占同组的 aiBudgetIds 与 aiDocIds，只会保留第一条，
+    // 该组另一类席位变空，于是实际占位 < 编制容量，而 totalSeatSlots 仍是 组数×2。
+    // 当前数据未触发（5 个 aib 账号与 5 个 aid 账号完全分离），但该状态一旦出现是**静默的**：
+    // 不报错、不崩溃，只是 totalSeatSlots 看起来合理却是假的。
+    // 故这里如实算一遍实际占位，对不上就在 summary 里显式多给一个 seatMismatch，
+    // 把「静默」变成「可观测」。正常情况（对齐）不输出该键，不改变既有 summary 形状。
+    let actualSeats = 0;
+    for (const s of seats.values()) actualSeats += s.aiBudgetIds.length + s.aiDocIds.length;
+
     const data = {
       items,
       // summary 仍是名册的 4 个有依据的键，不往里塞调用次数 —— 它是「全平台名册」口径，
       // 与「本周」这种时间窗指标分开，避免读的人把 10 和某个周数字混为一谈。
-      summary: { total: items.length, byRole, groupsWithSeat, totalSeatSlots },
+      // 唯一例外是 seatMismatch：它不是新指标，而是「上面那 4 个键之间不自洽」的告警，
+      // 只在真的对不上时才出现。
+      summary: {
+        total: items.length, byRole, groupsWithSeat, totalSeatSlots,
+        ...(actualSeats !== totalSeatSlots ? { seatMismatch: totalSeatSlots - actualSeats } : {}),
+      },
       weekCalls: week,
       notModeled: AGENT_NOT_MODELED.slice(),
     };

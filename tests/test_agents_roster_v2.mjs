@@ -296,3 +296,37 @@ test('agents · 只读端点不写 audit / 不改集合长度', () => {
   assert.equal(engine.d.groupAccounts.length, before.groupAccounts);
   assert.equal(engine.d.designatedMembers.length, before.designatedMembers);
 });
+
+/* ==========================================================================
+ * 五、席位占位自检（seatMismatch）
+ *
+ * 【为什么需要这条】totalSeatSlots = 组数 × 2 是「编制容量」，名义上实际占位应等于它。
+ * 但 agentSeatSnapshot 走 designatedIds，而它在 engine.js:1143 按 userId 去重 ——
+ * 若某个账号同时占同组的 aiBudgetIds 与 aiDocIds，只会保留第一条，该组另一类席位变空。
+ * 此时实际占位 < 编制容量，而 totalSeatSlots 仍是 组数×2，**静默**地虚高。
+ *
+ * 当前种子数据不触发（5 个 aib 账号与 5 个 aid 账号完全分离），所以必须手工构造，
+ * 否则这段防御代码等于没被人验证过。
+ * ========================================================================== */
+test('agents · 同账号占两类席位时，summary 必须显式给出 seatMismatch（而不是静默虚高）', () => {
+  const e = makeEngine();
+  const a = mint(e, 'admin');
+
+  // 基线：种子数据满编，不应有 seatMismatch
+  const base = GET(e, '/api/v2/agents', a.token).body.data.summary;
+  assert.equal(base.totalSeatSlots, 60, '30 组 × 2 类 = 60');
+  assert.equal(Object.prototype.hasOwnProperty.call(base, 'seatMismatch'), false,
+    '对齐时不得输出 seatMismatch —— 否则正常数据也带告警，等于没告警');
+
+  // 构造缺陷：让 PG-001 的 aiDocIds 指向 aiBudgetIds 里已有的那个账号
+  // 【注意必须改索引】designatedIds 从 idx.membersByProjectId 读，不是直接读 d.designatedMembers
+  const row = e.idx.membersByProjectId.get('PG-001');
+  assert.ok(row && row.aiBudgetIds.length, 'PG-001 应有 AI 预算席位');
+  row.aiDocIds = [row.aiBudgetIds[0]];
+
+  const bad = GET(e, '/api/v2/agents', a.token).body.data.summary;
+  assert.equal(bad.totalSeatSlots, 60, '编制容量仍按组数×2 算，不受影响');
+  assert.equal(bad.seatMismatch, 1, '实际占位比容量少 1（同账号双席被去重吞掉一个）');
+  // 证明这不是「数字变小」而是「容量与实际不符」：totalSeatSlots 没变
+  assert.equal(bad.seatMismatch, bad.totalSeatSlots - 59, '差值应等于 容量 - 实际占位');
+});
