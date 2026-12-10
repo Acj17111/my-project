@@ -315,11 +315,44 @@ const AGENT_ACCOUNT_STATUS_LABELS = { APPROVED: '已启用', PENDING: '待审核
 // 「调用记录」已建模，剩下两项仍无数据源。顺序与屏 22 的四个 KPI 从左到右一致，
 // 前端 notModeled 直接照抄，不另建一套措辞。
 const AGENT_NOT_MODELED = ['自动反馈率', '待确认建议'];
-// 唯一被建模的 AI 动作：与审计里的 BUDGET_ESTIMATE 同名，避免一个动作两套叫法。
-const AGENT_CALL_ACTION = 'BUDGET_ESTIMATE';
-const AGENT_CALL_ACTION_LABEL = 'AI 初估';
-// 空集时前端贴这句：口径说明，而不是「未建模」—— 空代表「本周没人发起过初估」，不是功能没做。
-const AGENT_ACTIONS_NOTE = '一次 AI 初估计为一次调用；记录含执行智能体、触发人、项目组与结果，按时间倒序。当前无记录。';
+// AI 预算员的四类真实动作。key 与审计 action 同名，避免一个动作两套叫法。
+// 注意：只有 BUDGET_ESTIMATE 的动作名与审计完全一致；其余三个的审计动作名
+// 分别是 BUDGET_BOOK_CREATED / BUDGET_BOOK_SPLIT / BUDGET_ITERATION，
+// 但 agentCalls 里统一记 BUDGET_* 的短名（见下），不要在这里写审计名。
+// 【为什么初估叫 BUDGET_ESTIMATE 而出稿叫 BUDGET_BOOK_CREATE】审计里两者是不同集合
+// （BUDGET_ESTIMATE 落 estimate 快照，BUDGET_BOOK_CREATED 落 book 主键），
+// agentCalls 只回答「AI 做了几次什么动作」，故统一用 BUDGET_ 前缀的短名，
+// 需要回查细节时靠 traceId 对回审计，不靠动作名逐字相同。
+const AGENT_CALL_ACTIONS = {
+  BUDGET_ESTIMATE:    'AI 初估',
+  BUDGET_ITERATION:   '方案迭代',
+  BUDGET_BOOK_CREATE: '预算书出稿',
+  BUDGET_BOOK_SPLIT:  '清单拆分',
+};
+// 空集时前端贴这句：口径说明，而不是「未建模」—— 空代表「本周没人发起过 AI 动作」，不是功能没做。
+// 【措辞】从「一次 AI 初估计为一次调用」改为「一次 AI 动作记为一次调用」：
+// 落 agentCalls 的动作已不止初估（还有迭代/出稿/拆分），旧措辞会让屏 22 的 KPI 口径说错话。
+const AGENT_ACTIONS_NOTE = '一次 AI 动作记为一次调用：一次 AI 初估、一轮方案迭代、一版出稿、'
+  + '一次清单拆分各记一次；记录含执行智能体、触发人、项目组与结果，按时间倒序。当前无记录。';
+
+/**
+ * 「未传即未知」的数值转换：null / undefined / 空串 / 布尔 / 非有限数一律得 null，**不给 0**。
+ *
+ * 【为什么不能用 `Number(x) || 0`】0 与「未知」在屏 22 上是两件事：0 会被画成「¥0」，
+ * 让「这次动作没有金额」看起来像「算出来是 0 元」。前端把 null 渲染成「—」，语义才对得上。
+ * 它还会把 NaN、空串一并吞成 0，掩盖上游漏传。
+ *
+ * 【为什么空串要单独判】`Number('')` 是 0（不是 NaN），所以只判 isFinite 的话空串会变成 0；
+ * 而 `Number('  ')` 同样是 0。字段「空着」和「值就是 0」必须分开，这正是本函数存在的理由。
+ * 布尔同理（`Number(true) === 1`）：金额/面积传 true 只会是上游写错了，不该被当成 1。
+ */
+const numOrNull = (v) => {
+  if (v == null) return null;
+  if (typeof v === 'string' && v.trim() === '') return null;
+  if (typeof v === 'boolean') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
 
 /**
  * 预算书六态中文名（设计文档 §3.4 + 重议裁决 §2.2；屏 32 的状态徽标用）
@@ -2801,7 +2834,10 @@ export class OpsEngine {  /**
 
   // ---------------- 屏 22 · AI 智能体中心（名册 + 调用记录） ----------------
   /**
-   * 落一条 AI 调用记录。**只允许在「AI 初估成功」时调用**，失败路径一律不进这里。
+   * 落一条 AI 调用记录。**只允许在「AI 动作成功」时调用**，失败路径一律不进这里。
+   *
+   * 动作由 spec.action 指定（见 AGENT_CALL_ACTIONS 四类）；不传则按初估记，
+   * 这样两处最早的 estimate 调用点不改也能照旧工作。
    *
    * 两个容易走偏的点，改动前先读文件头的三条硬口径：
    *  · `agentId` 传的是**执行者**（本组 aiBudgetIds 席位上的账号），不是 ctx.p.userId。
@@ -2814,6 +2850,9 @@ export class OpsEngine {  /**
   recordAgentCall(ctx, spec) {
     if (!Array.isArray(this.d.agentCalls)) this.d.agentCalls = [];
     const agentId = spec.agentId == null ? null : String(spec.agentId);
+    // 【动作白名单兜底】取不到就退回初估，而不是让 actionLabel 变 undefined ——
+    // undefined 会一路透到屏 22，画出一行「未命名动作」的空白记录，比记错动作更难查。
+    const action = spec.action && AGENT_CALL_ACTIONS[spec.action] ? spec.action : 'BUDGET_ESTIMATE';
     const acc = agentId == null ? null
       : (Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [])
         .find((a) => a && String(a.id) === agentId);
@@ -2823,16 +2862,17 @@ export class OpsEngine {  /**
       agentCode: acc && acc.code != null ? String(acc.code) : null,
       agentName: acc && acc.name != null ? String(acc.name) : null,
       agentRole: acc && acc.role != null ? String(acc.role) : null,
-      action: AGENT_CALL_ACTION,
-      actionLabel: AGENT_CALL_ACTION_LABEL,
+      action,
+      actionLabel: AGENT_CALL_ACTIONS[action],
       projectId: String(spec.groupCode),
       triggeredBy: String(ctx.p.userId),
       triggeredByRole: String(ctx.p.role),
       result: {
         changed: !!spec.changed,
-        amountTotal: Number(spec.amountTotal) || 0,
+        // 金额/面积「未传即 null」，不吞成 0 —— 见 numOrNull 的注释。
+        amountTotal: numOrNull(spec.amountTotal),
         tierKey: String(spec.tierKey || ''),
-        area: Number(spec.area) || 0,
+        area: numOrNull(spec.area),
       },
       at: String(spec.at),
       traceId: String(ctx.traceId || ''),
@@ -2872,20 +2912,44 @@ export class OpsEngine {  /**
    *
    * 无主记录（agentId 为 null，即本组 AI 预算席位空缺时的真实调用）计入 total 与
    * unattributed，但不摊到任何 agent 头上：宁可单列，也不虚指一个执行者。
+   *
+   * 两个额外的分组口径（为了让人能自己核对，而不是只能相信 total）：
+   *  · byAction：四类动作分项，四个键恒存在（值为 0 也给），屏 22 拿到的键集合才稳定；
+   *  · scanned / skipped：扫描总数与三种跳过原因（非法时间戳 / 跨周 / 记录本身不是对象），
+   *    满足 scanned === total + invalid + beforeWeek + malformed；对不上说明数据被手改过。
    */
   agentWeekCalls(today) {
     const { weekStart } = this.weekWindowOf(today || this.now(), 1);
     const weekStartsAt = `${weekStart}T00:00:00.000Z`;
     const ws = Date.parse(weekStartsAt);
     const byAgent = {};
+    // byAction 预置 AGENT_CALL_ACTIONS 的全部四个键（值为 0）：屏 22 要的是**稳定键集合**，
+    // 若只回「有数据的动作」，前端就得自己补齐缺失的键，两边一起漂。
+    const byAction = {};
+    for (const k of Object.keys(AGENT_CALL_ACTIONS)) byAction[k] = 0;
+    const rows = Array.isArray(this.d.agentCalls) ? this.d.agentCalls : [];
+    let scanned = 0;
     let total = 0;
     let unattributed = 0;
-    for (const c of (Array.isArray(this.d.agentCalls) ? this.d.agentCalls : [])) {
-      if (!c) continue;
+    // 三种跳过原因必须分开计数，否则运维会按错的方向查数据：
+    let skippedInvalid = 0;      // 有记录、但不是合法时间戳：数据被手改过，值得报警
+    let skippedBeforeWeek = 0;   // 时间戳合法但不属本周：正常过滤，不是异常
+    let skippedMalformed = 0;    // 连记录本身都不是对象：根本没有时间戳可言
+    for (const c of rows) {
+      scanned += 1;
+      // 【为什么不把坏行算进 invalid】invalid 的字面含义是「有时间戳但时间戳非法」，
+      // 而 null / 非对象是「根本没这条记录」。混在一起会让运维拿着 invalid 去翻时间戳，
+      // 白费工夫 —— 这正是本次要把两个跳过原因拆开的初衷。
+      if (!c || typeof c !== 'object') { skippedMalformed += 1; continue; }
       // 用时间戳而非字符串比较：手改数据留下非 ISO 时间时如实跳过，不误判为本周。
       const t = Date.parse(String(c.at || ''));
-      if (!Number.isFinite(t) || t < ws) continue;
+      if (!Number.isFinite(t)) { skippedInvalid += 1; continue; }
+      if (t < ws) { skippedBeforeWeek += 1; continue; }
       total += 1;
+      // 动作归组同样走白名单兜底：手改数据留下的未知 action 计入初估，
+      // 与 recordAgentCall 的兜底口径一致，避免同一个动作在两处被归到不同的桶。
+      const act = c.action && AGENT_CALL_ACTIONS[c.action] ? c.action : 'BUDGET_ESTIMATE';
+      byAction[act] += 1;
       if (c.agentId == null) { unattributed += 1; continue; }
       const k = String(c.agentId);
       byAgent[k] = (byAgent[k] || 0) + 1;
@@ -2895,7 +2959,14 @@ export class OpsEngine {  /**
       total,
       byAgent,
       unattributed,
-      note: '一次 AI 初估计为一次调用；本周 = 周一 00:00（UTC）起至今。',
+      byAction,
+      // scanned / skipped 是为了让「统计数字对不上」能被发现：过去非法时间戳被静默跳过，
+      // 数据被手改后本周调用会莫名少算，却没有任何线索。三个跳过原因必须分开看 ——
+      // beforeWeek 是正常的跨周过滤，跟着它去查数据只会白费功夫；
+      // malformed 是记录本身坏了（该去查集合怎么被写坏的），不是时间戳问题。
+      scanned,
+      skipped: { invalid: skippedInvalid, beforeWeek: skippedBeforeWeek, malformed: skippedMalformed },
+      note: '一次 AI 动作记为一次调用；本周 = 周一 00:00（UTC）起至今。',
     };
   }
 
@@ -5925,6 +5996,11 @@ export class OpsEngine {  /**
       // 初估是「定档前给业主一个参考价」，CONFIRMED 意味着业主已经认了这个数并出了预算书。
       // 此时再算一遍初估，屏 30 会显示一个与屏 32 生效金额不同的数字，用户无从判断哪个作数。
       // 要改只能由业主发起重议（renegotiate）回到 NEGOTIATING 再谈 —— 与定档端点的守卫同口径。
+      // 【LOCKED 不属窗口态，此处为防御手改数据】
+      // 窗口只有 4 态：DRAFT / NEGOTIATING / CONFIRMED / SPLIT（见 budget_window.js:41 WINDOW_STATUSES）。
+      // LOCKED 是**预算书**的状态。全文件 w.status= 只有 NEGOTIATING / CONFIRMED / SPLIT 三个赋值，
+      // 所以正常情况下这个分支对 LOCKED 永不命中；保留它是为了挡住手工改数据造出的非法值。
+      // 不要因为"看起来多余"就删掉这个判断。
       if (['CONFIRMED', 'SPLIT', 'LOCKED'].includes(String(w.status || ''))) {
         return ctx.fail(409, 'WINDOW_LOCKED',
           '窗口已确认/拆分/锁定，不能重算初估；如需调整请由业主发起重议');
@@ -5953,6 +6029,11 @@ export class OpsEngine {  /**
       // 每次都写一条 BUDGET_ESTIMATE 只会把审计记录变成点击日志。
       // 比对口径用 w.estimate 里已落的值（金额也算进去：将来若调了常量单价，金额变了就该算一次变更）。
       const prev = w.estimate && typeof w.estimate === 'object' ? w.estimate : null;
+      // 【注意 NaN 语义】prev.area 若是 undefined/非数字，Number(prev.area) 得 NaN，
+      // 而 NaN === area 恒为 false → 判为「基准不同」→ 走重算分支。
+      // 行为是正确的（宁可多算一次也不误判为已算过），但正确性依赖 NaN !== NaN。
+      // 请勿改成 Object.is 或加 `?? 0` 兜底 —— 那会让「面积未知」被当成「面积 0」，
+      // 反而可能命中幂等、跳过本该执行的计算。
       const sameBasis = !!prev
         && String(prev.tierKey) === tierKey
         && Number(prev.area) === area;
@@ -6056,12 +6137,21 @@ export class OpsEngine {  /**
       // 审计里的 byRole 一律记**实际身份**：ADMIN 代提也记 ADMIN（区别「业主自己改口」与「运维代改」）
       const byRole = ctx.p.role;
 
+      // 【AI 调用记录 · 执行者口径】与 estimate 端点逐字同口径，见 engine.js:5912 的注释：
+      // 真正做方案的是本组 aiBudgetIds 席位上的 AI 预算员，不是 ctx.p.userId。
+      // 业主改口 / 设计提资 / 项管代提时，触发者另存 triggeredBy；席位空缺记 null（无主调用）。
+      const seatIds = (dm && Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String);
+      const executingAgentId = seatIds.includes(String(ctx.p.userId))
+        ? String(ctx.p.userId)      // AI 预算员自己发起：执行者就是本人（已在席位里）
+        : (seatIds[0] || null);     // 其他人发起：记本组在任 AI；席位空缺 → null
+
       const w = BudgetWindow.findWindow(this.d, groupCode, WINDOW_TYPE);
       if (!w) return ctx.fail(404, 'WINDOW_NOT_FOUND', '该窗口尚未创建，无可商议内容');
 
       // 【已生效的窗口不能再提方案】与 estimate 同口径。
       // CONFIRMED 之后业主已经认了金额并出了预算书，此时再录一轮「我提议改成 X 万」，
       // 会变成一条永远无法落地、却看起来像待办的历史记录。要改走重议。
+      // LOCKED 不属窗口态，此分支同样只是防御手改数据 —— 理由见上面 estimate 端点的长注释。
       if (['CONFIRMED', 'SPLIT', 'LOCKED'].includes(String(w.status || ''))) {
         return ctx.fail(409, 'WINDOW_LOCKED',
           '窗口已确认/拆分/锁定，不能提交新方案；如需调整请由业主发起重议');
@@ -6106,6 +6196,13 @@ export class OpsEngine {  /**
         windowId: w.id, groupCode, windowType: WINDOW_TYPE,
         round, unitPrice, amountTotal: entry.amountTotal, byRole,
       }));
+      // 一轮方案迭代 = 一次 AI 动作。金额记**本轮迭代金额**（unitPrice × area），
+      // 不是窗口生效金额 —— 迭代本来就不改窗口生效金额，记生效金额等于什么都没记。
+      this.recordAgentCall(ctx, {
+        groupCode, agentId: executingAgentId, changed: true,
+        amountTotal: entry.amountTotal, tierKey, area, at,
+        action: 'BUDGET_ITERATION',
+      });
       this.flush();
 
       return ctx.ok({
@@ -6264,6 +6361,22 @@ export class OpsEngine {  /**
       this.audit('BUDGET_BOOK_CREATED', ctx.p, id, JSON.stringify({
         groupCode, windowType, version, bookNo, tierKey: win.tierKey, area, amountTotal, byAdmin: isAdmin,
       }));
+      // 出一版预算书 = 一次 AI 动作。
+      // 【执行者口径与 estimate / iterations 一致】
+      // agentId 记的是「哪个席位上的 AI 执行了这次动作」，不是「谁点的按钮」——
+      // 后者由 triggeredBy / triggeredByRole 承担（ADMIN 代操作时这里会是 ADMIN）。
+      // 两者不可合并：合并后 agentId 会出现非 AI 账号（如 usr-admin），
+      // agentRosterView 只遍历 role 匹配 /^AI_/ 的账号，名册里就查不到这一行，
+      // 于是 weekCalls.byAgent 多出孤儿键、逐条之和与 total 对不上 —— R3 用例锁的就是这条契约。
+      const seatIds = (dm && Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String);
+      const executingAgentId = seatIds.includes(String(ctx.p.userId))
+        ? String(ctx.p.userId)      // 席位 AI 自己出稿：执行者即本人
+        : (seatIds[0] || null);     // ADMIN 代操作：记本组在任 AI；席位空缺 → null（不拿 ADMIN 顶替）
+      this.recordAgentCall(ctx, {
+        groupCode, agentId: executingAgentId, changed: true,
+        amountTotal, tierKey: win.tierKey, area, at: createdAt,
+        action: 'BUDGET_BOOK_CREATE',
+      });
       this.flush();
 
       return ctx.ok({ book, window: { ...win } });
@@ -6499,7 +6612,9 @@ export class OpsEngine {  /**
       if (!isSeatedAi && !isAdmin) {
         return { err: ctx.fail(403, 'BOOK_SPLIT_FORBIDDEN', '仅本组 AI 预算员可拆分/撤回清单') };
       }
-      return { book, groupCode, isAdmin };
+      // dm 一并返回：拆分埋点要用它算「席位上的执行者」（见 split 端点）。
+      // gate 里已经查过一次成员表，调用方不必重复查 —— 重复查还会让人以为两处口径可以不同。
+      return { book, groupCode, isAdmin, dm };
     };
 
     // POST /api/v2/budget/books/{bookId}/split —— 三清单拆分
@@ -6507,7 +6622,7 @@ export class OpsEngine {  /**
     if (method === 'POST' && bwSplit) {
       const g = budgetSplitGate(bwSplit[1]);
       if (g.err) return g.err;
-      const { book, groupCode, isAdmin } = g;
+      const { book, groupCode, isAdmin, dm } = g;
 
       // 只有已确认的书才能拆：DRAFT/PENDING 的金额还没生效，拆出来的清单没有合同依据
       if (book.status !== 'CONFIRMED') {
@@ -6532,6 +6647,13 @@ export class OpsEngine {  /**
       // SUPERSEDED 的书也保留 split，但状态不是 CONFIRMED，会被上面 6513 行前置拦成
       // BOOK_NOT_CONFIRMED，不会走到这里 —— 修 P1 时特意核对过这一点。
       if (book.status === 'CONFIRMED' && book.split) {
+        // 【这条幂等分支同时承担「保护已发出清单」的职责 —— 不要轻易移除】
+        // unsplit 有显式守卫 SPLIT_ALREADY_SENT（清单已发不能撤回），但 split 没有对应守卫；
+        // 它之所以安全，是因为重复调用会先命中这里直接返回，永远不会走到下面重建 book.split
+        // 的那段代码，也就不会覆盖 lists[*].sentQuoteIds。
+        // 若将来把这里改成「允许强制重拆」，必须同时补一条「有 sentQuoteIds 时 409」的显式守卫。
+        // 【为什么不记 AI 调用】这一支是纯读返回：AI 没有执行任何新动作，只是再问了一次结果，
+        // 记一条就是虚报工作量 —— 与 estimate 的 changed:false 不同，那里 AI 确实重算了一遍。
         return ctx.ok({ book, window: { ...win }, split: book.split, changed: false });
       }
 
@@ -6561,6 +6683,25 @@ export class OpsEngine {  /**
         tierKey: book.tierKey, amountTotal: book.amountTotal,
         amounts: { ...amts }, counts: { ...cnt }, byAdmin: isAdmin,
       }));
+      // 一次三清单拆分 = 一次 AI 动作。金额记 **整档总额 book.amountTotal**，
+      // 不是任何一张清单的金额 —— 与 book.split.amountTotal、lock 归档的口径一致；
+      // 记清单金额会让「拆一次」看起来像「算了个小数目」，与迭代/出稿无法横向比较。
+      // 【执行者口径与 estimate / iterations / 出稿一致】agentId 是「席位上的 AI」，
+      // 不是点按钮的人：ADMIN 代拆时 triggeredByRole='ADMIN' 已经说清了代操作，
+      // agentId 仍记本组在任 AI —— 记成 usr-admin 会让名册 byAgent 出现查不到人的孤儿键。
+      // area 传窗口原值，由 recordAgentCall 的 numOrNull 转成 null/数字 ——
+      // 若在这里写 `Number(win.area) || 0`，窗口面积未知就会被记成「0 ㎡」，
+      // 与 P2-2 的「未知 ≠ 0」口径冲突。
+      const seatIds = (dm && Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String);
+      const executingAgentId = seatIds.includes(String(ctx.p.userId))
+        ? String(ctx.p.userId)      // 席位 AI 自己拆：执行者即本人
+        : (seatIds[0] || null);     // ADMIN 代拆：记本组在任 AI；席位空缺 → null（不拿 ADMIN 顶替）
+      this.recordAgentCall(ctx, {
+        groupCode, agentId: executingAgentId, changed: true,
+        amountTotal: book.amountTotal, tierKey: book.tierKey,
+        area: win.area, at,
+        action: 'BUDGET_BOOK_SPLIT',
+      });
       this.flush();
 
       return ctx.ok({ book, window: { ...win }, split: book.split, changed: true });

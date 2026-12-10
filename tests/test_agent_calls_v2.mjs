@@ -1,8 +1,9 @@
 /**
  * 屏 22 · AI 调用记录契约测试
  *
- * 口径由用户裁定：**一次 AI 初估 = 一次调用**。
- * 埋点位置：POST /api/v2/budget/window/{code}/estimate 的成功路径。
+ * 口径由用户裁定：**一次 AI 动作 = 一次调用**（四类动作：初估 / 方案迭代 / 出稿 / 清单拆分，
+ * 见 engine.js 的 AGENT_CALL_ACTIONS；旧口径只记初估，M 组用例锁住新扩的三类）。
+ * 埋点位置：estimate / iterations / POST books / split 四条**成功**路径。
  * 读取位置：GET /api/v2/agents/actions（逐条）/ GET /api/v2/agents（weekCalls 汇总）。
  *
  * 本文件锁住六组最容易走偏的口径：
@@ -402,4 +403,271 @@ test('R6 · POST /agents/{id}/confirm 仍自然 404（没有「建议」概念�
   const r = req(engine, 'POST', '/api/v2/agents/gacct-aib-001/confirm', {}, owner.token);
   assert.equal(r.status, 404);
   assert.equal(r.body.errCode, 'NOT_FOUND');
+});
+
+/* ==========================================================================
+ * 七、M 组 · 多动作埋点（P2-1 / P2-2 / P2-3）
+ *
+ * 旧实现只有一个常量 AGENT_CALL_ACTION = 'BUDGET_ESTIMATE'，四类动作里只有初估落库，
+ * 屏 22 的「本周调用」把「出了一版稿」和「按了下初估」算成同一件事。
+ * 这一组锁住扩成多动作后的四件事：
+ *   ① 出稿 / 拆分 / 迭代各自落一条记录，action 与 actionLabel 对得上；
+ *   ② 拆分记的是**整档总额**，不是任何一张清单的金额（口径与 lock 归档一致）；
+ *   ③ 拆分幂等重复调用**不**新增记录（那是纯读返回，AI 没执行新动作）；
+ *   ④ byAction 恒含四个键（值为 0 也给），且分项之和 === total；脏数据必须被计数而不是静默跳过。
+ * ======================================================================== */
+
+/** 建一本 CONFIRMED 的书：出稿（AI）→ 设计复核 → 项管审核 → 业主确认 */
+function confirmedBook(h, area = 128) {
+  const created = req(h.engine, 'POST', '/api/v2/budget/books',
+    { projectId: 'PG-001', windowType: 'eng_budget', area }, h.ai.token);
+  assert.equal(created.status, 200, `出稿失败：${JSON.stringify(created.body).slice(0, 200)}`);
+  const book = created.body.data.book;
+  const pma = mint(h.engine, 'pma001');
+  const steps = [['design', h.design.token], ['manager', pma.token], ['owner', h.owner.token]];
+  for (const [step, token] of steps) {
+    const a = req(h.engine, 'POST', `/api/v2/budget/books/${book.id}/approve`, { step }, token);
+    assert.equal(a.status, 200, `approve ${step} 失败：${JSON.stringify(a.body).slice(0, 200)}`);
+  }
+  return book;
+}
+
+const iterate = (h, token, body = {}) =>
+  req(h.engine, 'POST', '/api/v2/budget/window/PG-001/iterations', body, token);
+const splitBook = (h, id, token) =>
+  req(h.engine, 'POST', `/api/v2/budget/books/${id}/split`, {}, token);
+
+test('M1 · 出稿落一条 BUDGET_BOOK_CREATE，执行者=出稿人，金额=整档总额', () => {
+  const h = ready();
+  const book = confirmedBook(h);
+
+  const calls = h.engine.d.agentCalls;
+  assert.equal(calls.length, 1, '出稿必须落一条调用记录（旧实现这里是 0 条）');
+  const c = calls[0];
+  assert.equal(c.action, 'BUDGET_BOOK_CREATE');
+  assert.equal(c.actionLabel, '预算书出稿');
+  // 出稿端点只放行本组席位 AI 或 ADMIN，故执行者直接用 ctx.p.userId —— 这里正是席位 AI
+  assert.equal(c.agentId, h.ai.acc.id);
+  assert.equal(c.agentRole, 'AI_BUDGET');
+  assert.equal(c.triggeredBy, h.ai.acc.id);
+  assert.equal(c.result.changed, true);
+  assert.equal(c.result.amountTotal, 117760, '920（目标单价）× 128');
+  assert.equal(c.result.tierKey, 'standard');
+  assert.equal(c.result.area, 128);
+  assert.equal(c.projectId, 'PG-001');
+  assert.equal(c.at, NOW);
+  // 审计与调用记录各写各的：动作名不同（BUDGET_BOOK_CREATED vs BUDGET_BOOK_CREATE）
+  assert.equal(auditCount(h.engine, 'BUDGET_BOOK_CREATED'), 1);
+  assert.equal(book.amountTotal, 117760);
+});
+
+test('M2 · 拆分落一条 BUDGET_BOOK_SPLIT，金额是整档总额而不是任一张清单', () => {
+  const h = ready();
+  const book = confirmedBook(h);
+  const before = h.engine.d.agentCalls.length;      // 出稿那条
+
+  const r = splitBook(h, book.id, h.ai.token);
+  assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
+  assert.equal(r.body.data.changed, true);
+
+  const calls = h.engine.d.agentCalls;
+  assert.equal(calls.length, before + 1, '拆分是新增动作，必须多一条记录');
+  const c = calls[calls.length - 1];
+  assert.equal(c.action, 'BUDGET_BOOK_SPLIT');
+  assert.equal(c.actionLabel, '清单拆分');
+  assert.equal(c.agentId, h.ai.acc.id);
+  assert.equal(c.result.amountTotal, 117760, '整档总额：与 book.split.amountTotal、lock 归档同口径');
+  // 三张清单金额（58880 / 50637 / 8243）任一个出现都说明记错了口径
+  for (const wrong of [58880, 50637, 8243]) {
+    assert.notEqual(c.result.amountTotal, wrong, '不能记成某一张清单的金额');
+  }
+  assert.equal(c.result.tierKey, 'standard');
+  assert.equal(c.result.area, 128);
+  assert.equal(auditCount(h.engine, 'BUDGET_BOOK_SPLIT'), 1);
+});
+
+test('M3 · 拆分幂等重复调用不新增调用记录（纯读返回，AI 没执行新动作）', () => {
+  const h = ready();
+  const book = confirmedBook(h);
+  splitBook(h, book.id, h.ai.token);
+  const afterFirst = h.engine.d.agentCalls.length;
+
+  const again = splitBook(h, book.id, h.ai.token);
+  assert.equal(again.status, 200);
+  assert.equal(again.body.data.changed, false, '第二次是幂等返回');
+  assert.equal(h.engine.d.agentCalls.length, afterFirst,
+    '幂等分支只是再问一次结果，记一条就是虚报工作量');
+  assert.equal(auditCount(h.engine, 'BUDGET_BOOK_SPLIT'), 1, '审计也不许跟着刷');
+
+  // 三清单的 sentQuoteIds 不被重建覆盖 —— 这条幂等分支同时是「已发出清单」的保护
+  const L = h.engine.d.budgetBooks.find((b) => b.id === book.id).split.lists;
+  L.material.sentQuoteIds = ['q-1'];
+  splitBook(h, book.id, h.ai.token);
+  assert.deepEqual(h.engine.d.budgetBooks.find((b) => b.id === book.id).split.lists.material.sentQuoteIds,
+    ['q-1'], '重复 split 绝不能重建 lists，否则已发出的清单会被清空');
+});
+
+test('M4 · 方案迭代落一条 BUDGET_ITERATION；执行者是本组席位 AI，不是提交人', () => {
+  const h = ready();
+  // 由业主改口：触发者是 OWNER，但真正做方案的是本组 aiBudgetIds 席位上的 AI
+  const r = iterate(h, h.owner.token, { unitPrice: 900, note: '业主改口：按 900 元/㎡ 重谈' });
+  assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
+
+  const calls = h.engine.d.agentCalls;
+  assert.equal(calls.length, 1, '迭代必须落一条调用记录（旧实现这里是 0 条）');
+  const c = calls[0];
+  assert.equal(c.action, 'BUDGET_ITERATION');
+  assert.equal(c.actionLabel, '方案迭代');
+  assert.equal(c.agentId, 'gacct-aib-001', '执行者是席位 AI');
+  assert.equal(c.agentRole, 'AI_BUDGET');
+  assert.equal(c.triggeredBy, h.owner.acc.id, '触发者单独存');
+  assert.equal(c.triggeredByRole, 'OWNER');
+  assert.notEqual(c.agentId, c.triggeredBy);
+  assert.equal(c.result.changed, true);
+  // 窗口未实测面积 → 迭代退回该档 baseArea 128；金额是本轮迭代金额，不是窗口生效金额
+  assert.equal(c.result.amountTotal, 115200, '900 × 128');
+  assert.equal(c.result.tierKey, 'standard');
+  assert.equal(c.result.area, 128);
+  assert.equal(auditCount(h.engine, 'BUDGET_ITERATION'), 1);
+});
+
+test('M5 · weekCalls.byAction 恒含四个动作键（值为 0 也给），分项之和 === total', () => {
+  const h = ready();
+  const empty = roster(h.engine, h.owner.token).body.data.weekCalls;
+  assert.deepEqual(Object.keys(empty.byAction).sort(), [
+    'BUDGET_BOOK_CREATE', 'BUDGET_BOOK_SPLIT', 'BUDGET_ESTIMATE', 'BUDGET_ITERATION',
+  ], '键集合必须稳定，否则屏 22 前端得自己补零');
+  assert.deepEqual(empty.byAction, {
+    BUDGET_ESTIMATE: 0, BUDGET_ITERATION: 0, BUDGET_BOOK_CREATE: 0, BUDGET_BOOK_SPLIT: 0,
+  });
+
+  // 四类动作各来一次，分项与 total 必须自洽。
+  // 顺序有讲究：split 会把窗口推到 SPLIT，而迭代/出稿都要求窗口在 NEGOTIATING，
+  // 所以迭代必须排在拆分之前 —— 否则第四类动作会被 409 WINDOW_LOCKED 挡住，只剩三条。
+  estimate(h.engine, h.design.token);
+  const it = iterate(h, h.owner.token, { unitPrice: 900, note: '凑满四类动作' });
+  assert.equal(it.status, 200, JSON.stringify(it.body).slice(0, 200));
+  const book = confirmedBook(h);
+  splitBook(h, book.id, h.ai.token);
+
+  const wk = roster(h.engine, h.owner.token).body.data.weekCalls;
+  assert.equal(wk.total, 4);
+  assert.equal(wk.byAction.BUDGET_ESTIMATE, 1);
+  assert.equal(wk.byAction.BUDGET_BOOK_CREATE, 1);
+  assert.equal(wk.byAction.BUDGET_BOOK_SPLIT, 1);
+  assert.equal(wk.byAction.BUDGET_ITERATION, 1);
+  const sum = Object.values(wk.byAction).reduce((a, n) => a + n, 0);
+  assert.equal(sum, wk.total, '分项之和必须等于 total');
+  assert.equal(wk.scanned, 4);
+  assert.deepEqual(wk.skipped, { invalid: 0, beforeWeek: 0, malformed: 0 });
+});
+
+test('M6 · 手改数据造出的非法时间戳计入 skipped.invalid，空行单独计入 malformed', () => {
+  const h = ready();
+  estimate(h.engine, h.design.token);
+  const seed = h.engine.d.agentCalls[0];
+  // 手工塞三条脏数据，三种「不是本周正常记录」的原因各一条：
+  h.engine.d.agentCalls.push({ ...seed, id: 'acall-bad-1', at: 'not-a-date' });  // 时间戳乱写
+  h.engine.d.agentCalls.push({ ...seed, id: 'acall-old-1', at: LAST_WEEK });      // 上周，正常过滤
+  h.engine.d.agentCalls.push(null);                                               // 记录本身坏了
+
+  const wk = roster(h.engine, h.owner.token).body.data.weekCalls;
+  assert.equal(wk.scanned, 4);
+  assert.equal(wk.total, 1);
+  assert.deepEqual(wk.skipped, { invalid: 1, beforeWeek: 1, malformed: 1 },
+    '三种原因必须分开计数：invalid 是时间戳坏了（查数据）、beforeWeek 是正常过滤（别查）、'
+    + 'malformed 是记录本身坏了（查集合怎么被写坏的）');
+  assert.equal(wk.total + wk.skipped.invalid + wk.skipped.beforeWeek + wk.skipped.malformed,
+    wk.scanned, 'scanned = total + invalid + beforeWeek + malformed，统计要能对账');
+});
+
+test('M7 · 金额/面积未传时记 null，不吞成 0（0 与「未知」在屏 22 上不是一回事）', () => {
+  const h = ready();
+  // 直接调写口，绕开端点：锁住 recordAgentCall 自身的 null 语义
+  const ctx = { p: { userId: h.ai.acc.id, role: 'AI_BUDGET' }, traceId: 'tr-m7' };
+  const row = h.engine.recordAgentCall(ctx, {
+    groupCode: 'PG-001', agentId: h.ai.acc.id, changed: true,
+    amountTotal: undefined, tierKey: 'standard', area: undefined, at: NOW,
+  });
+  assert.equal(row.result.amountTotal, null, 'Number(undefined) || 0 会把「未知」画成 ¥0');
+  assert.equal(row.result.area, null);
+  assert.equal(row.action, 'BUDGET_ESTIMATE', '不传 action 时按初估记，保持向后兼容');
+  assert.equal(row.actionLabel, 'AI 初估');
+  // 非有限数同样归 null
+  const row2 = h.engine.recordAgentCall(ctx, {
+    groupCode: 'PG-001', agentId: h.ai.acc.id, changed: true,
+    amountTotal: NaN, tierKey: 'standard', area: Infinity, at: NOW,
+  });
+  assert.equal(row2.result.amountTotal, null);
+  assert.equal(row2.result.area, null);
+  // 合法 0 是真实值，必须保留（不能把「算出来是 0」也变成「未知」）
+  const row3 = h.engine.recordAgentCall(ctx, {
+    groupCode: 'PG-001', agentId: h.ai.acc.id, changed: true,
+    amountTotal: 0, tierKey: 'standard', area: 0, at: NOW,
+  });
+  assert.equal(row3.result.amountTotal, 0);
+  assert.equal(row3.result.area, 0);
+  // 未知 action 走白名单兜底，不让 actionLabel 变 undefined
+  const row4 = h.engine.recordAgentCall(ctx, {
+    groupCode: 'PG-001', agentId: h.ai.acc.id, changed: true,
+    amountTotal: 1, tierKey: 'standard', area: 1, at: NOW, action: 'BUDGET_UNKNOWN',
+  });
+  assert.equal(row4.action, 'BUDGET_ESTIMATE');
+  assert.equal(row4.actionLabel, 'AI 初估');
+  // 空串/纯空白/布尔：Number('') === 0、Number(true) === 1，不单独判就会被当成「值就是 0/1」
+  for (const v of ['', '   ', true, false]) {
+    const r = h.engine.recordAgentCall(ctx, {
+      groupCode: 'PG-001', agentId: h.ai.acc.id, changed: true,
+      amountTotal: v, tierKey: 'standard', area: v, at: NOW,
+    });
+    assert.equal(r.result.amountTotal, null, `amountTotal=${JSON.stringify(v)} 应视为未传`);
+    assert.equal(r.result.area, null, `area=${JSON.stringify(v)} 应视为未传`);
+  }
+  // 但数值字符串是合法值，必须照常转换（别把空串修复做过头）
+  const row5 = h.engine.recordAgentCall(ctx, {
+    groupCode: 'PG-001', agentId: h.ai.acc.id, changed: true,
+    amountTotal: '98000', tierKey: 'standard', area: '100', at: NOW,
+  });
+  assert.equal(row5.result.amountTotal, 98000);
+  assert.equal(row5.result.area, 100);
+});
+
+test('M8 · ADMIN 代出稿/代拆分：agentId 仍是本组席位 AI，triggeredByRole 才是 ADMIN', () => {
+  const h = ready();
+  // 代出稿：管理员不在任何 aiBudgetIds 里，agentId 必须落回本组在任 AI
+  const created = req(h.engine, 'POST', '/api/v2/budget/books',
+    { projectId: 'PG-001', windowType: 'eng_budget', area: 128 }, h.admin.token);
+  assert.equal(created.status, 200, JSON.stringify(created.body).slice(0, 200));
+  const book = created.body.data.book;
+
+  const c1 = h.engine.d.agentCalls[0];
+  assert.equal(c1.action, 'BUDGET_BOOK_CREATE');
+  assert.equal(c1.agentId, 'gacct-aib-001', '执行者是席位 AI，绝不是 usr-admin');
+  assert.notEqual(c1.agentId, c1.triggeredBy, '执行者与触发者不可合并（与 R3 的 estimate 同一条契约）');
+  assert.equal(c1.triggeredBy, h.admin.acc.id);
+  assert.equal(c1.triggeredByRole, 'ADMIN', '「运维代出稿」由 triggeredByRole 表达，不靠污染 agentId');
+
+  // 签名走到 CONFIRMED，再由 ADMIN 代拆分
+  const pma = mint(h.engine, 'pma001');
+  for (const [step, token] of [['design', h.design.token], ['manager', pma.token], ['owner', h.owner.token]]) {
+    assert.equal(req(h.engine, 'POST', `/api/v2/budget/books/${book.id}/approve`, { step }, token).status, 200,
+      `approve ${step} 失败`);
+  }
+  const sp = req(h.engine, 'POST', `/api/v2/budget/books/${book.id}/split`, {}, h.admin.token);
+  assert.equal(sp.status, 200, JSON.stringify(sp.body).slice(0, 200));
+  const last = h.engine.d.agentCalls[h.engine.d.agentCalls.length - 1];
+  assert.equal(last.action, 'BUDGET_BOOK_SPLIT');
+  assert.equal(last.agentId, 'gacct-aib-001');
+  assert.notEqual(last.agentId, h.admin.acc.id);
+  assert.equal(last.triggeredByRole, 'ADMIN');
+
+  // 名册侧证据：byAgent 里不许出现非 AI 的孤儿键，且逐条之和 === total
+  const d = roster(h.engine, h.owner.token).body.data;
+  assert.deepEqual(Object.keys(d.weekCalls.byAgent), ['gacct-aib-001'],
+    'agentId 若记成 usr-admin，名册里查不到这个账号，byAgent 会多出孤儿键');
+  assert.equal(d.weekCalls.unattributed, 0, 'ADMIN 代操作不是「席位空缺」，不该进 unattributed');
+  assert.equal(d.weekCalls.byAction.BUDGET_BOOK_CREATE, 1);
+  assert.equal(d.weekCalls.byAction.BUDGET_BOOK_SPLIT, 1);
+  assert.equal(d.items.reduce((a, it) => a + it.weekCalls, 0), d.weekCalls.total,
+    '名册逐条之和必须等于 total');
 });

@@ -10844,6 +10844,18 @@ function enterS30(el) {
     if (reload) reload.addEventListener('click', function () { loadS30(el); });
     const est = $('#s30-estimate', el);
     if (est) est.addEventListener('click', function () { runEstimate(el); });
+    // 面积输入框变化后立刻重算门禁：s30Gate 会读这个框（窗口面积为空时，填了正数就不该再拦），
+    // 若只在 renderS30 时算一次，用户填完面积按钮仍是灰的 —— 等于把门禁变成一个死锁。
+    // 只在 mode==='ok' 时刷：加载中/无权限时 main 区是隐藏的，不该被这个事件改写文案。
+    // S30.busy 时直接返回：计算中按钮由 busyBtn 接管（文案「计算中…」+ 禁用），
+    // 这里再刷一次会把按钮重新 enable 却留着「计算中…」，纯视觉不一致。
+    const areaInput = $('#s30-area-input', el);
+    if (areaInput) {
+      areaInput.addEventListener('input', function () {
+        if (S30.busy) return;
+        if (S30.mode === 'ok') applyS30Gate(el);
+      });
+    }
     const up = $('#s30-upload', el);
     if (up) up.addEventListener('click', function () { uploadS30(el); });
   }
@@ -10940,8 +10952,13 @@ async function loadS30(el, keepCode) {
   }
 }
 
-/** 初估前置门禁：tierKey 缺失 / 窗口已确认，都在这里给出「为什么点不了」 */
-function s30Gate(win) {
+/**
+ * 初估前置门禁：tierKey 缺失 / 窗口面积为空 / 窗口已确认，都在这里给出「为什么点不了」。
+ *
+ * @param {object|null} win  GET /budget/windows 给的窗口投影
+ * @param {Element} [el]     本屏根节点；用于读「本次初估面积」输入框（见下）
+ */
+function s30Gate(win, el) {
   if (!win) {
     return { blocked: true, text: '本组工程预算窗口尚未创建（GET /budget/windows 返回 exists:false），没有可初估的对象。'
       + '需先在屏 28 / 29 建立并定档工程预算窗口。' };
@@ -10951,12 +10968,56 @@ function s30Gate(win) {
     return { blocked: true, text: '窗口尚未定档（tierKey 为空），没有档位单价就算不出初估。'
       + '请先由业主在屏 29「三档预算方案与定档」定档，再回到本屏（后端会返回 409 TIER_NOT_SET）。' };
   }
+  // 后端还有第四道拦截：400 INVALID_AREA —— 入参 area 无效**且**窗口 area 为空。
+  // 它发生在定档之后，所以必须放在 tierKey 判断之后。
+  // 实测路径：业主在屏 29 定档时不填面积 → 窗口 area 为 null、tierKey 有值 → 走到这里。
+  // 【为什么不无条件拦】后端取「入参优先，否则窗口既有面积」（engine.js:5942-5947）：
+  // 用户在本屏填了合法正数时后端算得出来，此时若还禁用按钮就是**新增**一个 bug ——
+  // 挡掉一次本该成功的操作。所以这里要读面积输入框，只在「窗口无面积且用户也没填」时拦。
+  // 判据用 `!(Number(x) > 0)` 而不是 `!x`：后者对 0 与 NaN 都为真，但语义模糊，
+  // 也无法区分「面积 0」和「面积字符串拼错」。
+  if (!(Number(win.area) > 0)) {
+    const typedRaw = el ? String((($('#s30-area-input', el) || {}).value) || '').trim() : '';
+    const typed = Number(typedRaw);
+    if (!(typedRaw !== '' && Number.isFinite(typed) && typed > 0)) {
+      return { blocked: true, text: '窗口已定档但面积为空：后端算不出初估（400 INVALID_AREA）。'
+        + '请在上方「本次初估面积」填一个正数后点击计算，或由业主在屏 29 补录实测面积。' };
+    }
+  }
+  // 【与后端的顺序差异，已知且无害】后端先判 status 后判 area（engine.js:5924 → 5939），
+  // 所以「CONFIRMED 且面积为空」这种手改数据在后端返回的是 WINDOW_LOCKED，
+  // 而这里会先命中上面那条「面积为空」。二者都拦，只是文案不同；
+  // 正常流程下不可能出现该组合（出稿要求 area>0 且会回写 win.area），故不为它加分支。
   if (['CONFIRMED', 'SPLIT', 'LOCKED'].indexOf(status) >= 0) {
     return { blocked: true, text: '窗口当前为「' + ((win.statusLabel) || status) + '」：后端守卫对 estimate 返回 409 WINDOW_LOCKED。'
       + '这是设计意图——已确认的金额旁边不该再出现一个「初估」，否则用户无从判断哪个作数。'
       + '要改金额，需由业主在屏 29 发起重议（回到预算中）后再算 / 再议。' };
   }
   return { blocked: false, text: '' };
+}
+
+/**
+ * 把 s30Gate 的结论刷到界面上（提示条 + 按钮禁用态），并回传 gate 供调用方写文案。
+ *
+ * 抽成独立函数的原因：有两处必须调用 —— renderS30（数据加载完）与面积输入框的 input 事件
+ * （窗口面积为空时，用户一填上正数就该立刻解锁按钮）。若只在渲染时算一次，
+ * 按钮会一直灰着直到下次重新加载，门禁就变成了死锁。
+ *
+ * @param {Element} el 本屏根节点
+ * @returns {{blocked: boolean, text: string}}
+ */
+function applyS30Gate(el) {
+  const gate = s30Gate(S30.win, el);
+  const gateBox = $('#s30-gate', el);
+  if (gateBox) gateBox.hidden = !gate.blocked;
+  if (gate.blocked) setOv(el, 's30-gate-text', gate.text);
+  const estBtn = $('#s30-estimate', el);
+  if (estBtn) {
+    estBtn.disabled = !!gate.blocked;
+    if (gate.blocked) estBtn.classList.add('disabled');
+    else estBtn.classList.remove('disabled');
+  }
+  return gate;
 }
 
 function renderS30(el) {
@@ -10977,16 +11038,7 @@ function renderS30(el) {
   setOv(el, 's30-role', metaRoleLabel(S30.meta, S30.role)
     + (isPlatformAdmin(S30.role) ? ' · 平台管理员可代算' : ' · 初估归口：本组 AI 预算员 / 设计'));
 
-  const gate = s30Gate(win);
-  const gateBox = $('#s30-gate', el);
-  if (gateBox) gateBox.hidden = !gate.blocked;
-  if (gate.blocked) setOv(el, 's30-gate-text', gate.text);
-  const estBtn = $('#s30-estimate', el);
-  if (estBtn) {
-    estBtn.disabled = !!gate.blocked;
-    if (gate.blocked) estBtn.classList.add('disabled');
-    else estBtn.classList.remove('disabled');
-  }
+  const gate = applyS30Gate(el);
 
   // ---- 设计提资 ----
   setOv(el, 's30-draw-head', S30.drawings.length + ' 张施工图 · ' + S30.plans.length + ' 份计划');
@@ -11105,13 +11157,18 @@ async function runEstimate(el) {
     toast((r && r.changed === false) ? '数值未变化' : '初估已更新');
     renderS30(el);
   } catch (e) {
-    if (e && e.status === 401) { S30.busy = false; busyBtn(btn, false); return; }
+    if (e && e.status === 401) { S30.busy = false; busyBtn(btn, false); applyS30Gate(el); return; }
     showErr(errBox, errLine('初估未完成', e));
     setOv(el, 's30-est-note', '后端拒绝原文：' + ((e && e.message) || errText(e))
       + '（HTTP ' + (e && e.status) + ' ' + (e && e.code) + '）');
   }
   S30.busy = false;
   busyBtn(btn, false);
+  // 【收尾必须最后刷一次门禁】busyBtn(false) 会无条件把按钮 enable（它不认识 gate），
+  // 所以上面 setOv 里若有遗留的"计算中…"文案、或用户在 busy 期间清空了面积输入框，
+  // 按钮会停在「可点但与当前输入不符」的状态 —— 点下去只会换来一次 400。
+  // 放在 busyBtn(false) 之后，保证按钮最终态由 gate 唯一决定。
+  applyS30Gate(el);
 }
 
 async function uploadS30(el) {
@@ -12580,7 +12637,8 @@ async function signS20(el) {
 //      后端已按 role → code 排好序，前端**不重排、不过滤**；
 //   ② summary 的 groupsWithSeat / totalSeatSlots **成对**显示并解释：
 //      60 是「席位槽」（组数 × 2 类席位），不是「60 个智能体」；
-//   ③ 「本周调用」现在有真实数据源：后端 weekCalls（一次 AI 初估 = 一次调用，
+//   ③ 「本周调用」现在有真实数据源：后端 weekCalls（一次 AI 动作 = 一次调用，
+//      初估 / 迭代 / 出稿 / 拆分四类，分项见 byAction；
 //      自然周按 UTC 周一 00:00 起算）。直接显示 total 与 weekStartsAt，**不编数字**；
 //      仍无源的「自动反馈率 / 待确认建议」两项原样显示「未建模」——
 //      不填 0（会被读成「这周真的一次都没调」）、不填「—」（会被读成还在加载）；
@@ -12666,7 +12724,7 @@ function renderS22Actions(el) {
     setHead('暂无记录', 'line');
     if (box) {
       box.innerHTML = '<div class="ph-load">'
-        + esc(S22.actionsNote || '当前没有 AI 调用记录；一次 AI 初估计为一次调用。') + '</div>';
+        + esc(S22.actionsNote || '当前没有 AI 调用记录；一次 AI 动作记为一次调用（初估 / 迭代 / 出稿 / 拆分）。') + '</div>';
     }
     return;
   }
@@ -12684,7 +12742,13 @@ function renderS22Actions(el) {
       const t = String((a && a.at) || '');
       const meta = [a && a.projectId, trigger, t ? fmtLocalDT(t) : ''].filter(Boolean).join(' · ');
       const amount = r.amountTotal != null ? fmtMoney2(r.amountTotal) : '—';
-      const detail = amount + ' · ' + (r.changed ? '新算' : '重算（值未变，仍算一次调用）')
+      // 【一句「新算/重算」只对初估成立】出稿、拆分、迭代的金额不是「算出来」的，
+      // 而是把已有金额落库/拆开；沿用旧文案会让一条「清单拆分 ¥117,760 新算」读起来像重算了价。
+      // 只有 estimate 会带 changed:false（AI 又算了一遍、结果没变），其余三类落库时恒为 true。
+      const changedText = a && a.action === 'BUDGET_ESTIMATE'
+        ? (r.changed ? '新算' : '重算（值未变，仍算一次调用）')
+        : (r.changed ? '已执行' : '未产生变更');
+      const detail = amount + ' · ' + changedText
         + (r.area ? ' · ' + fmtNum(r.area) + '㎡' : '');
       return '<div class="tl-item"><span class="grow">'
         + '<span class="tn">' + esc((a && (a.actionLabel || a.action)) || '未命名动作')
@@ -12712,7 +12776,9 @@ function renderS22(el) {
   setOv(el, 's22-k-suggest', S22_NOT_MODELED_TEXT);
   // 措辞直接用后端 notModeled 的两个词，不自己另写一套
   const nm = S22.notModeled.length ? S22.notModeled : ['自动反馈率', '待确认建议'];
-  setOv(el, 's22-nm-note', '「本周调用」来自真实调用记录：一次 AI 初估计为一次调用，'
+  setOv(el, 's22-nm-note', '「本周调用」来自真实调用记录：一次 AI 动作记为一次调用'
+    + '（AI 初估 / 方案迭代 / 预算书出稿 / 清单拆分各记一次，'
+    + '可看后端 weekCalls.byAction 的分项），'
     + '本周起算 ' + (wk.weekStartsAt ? fmtLocalDT(wk.weekStartsAt) : '—') + '（UTC 周一），'
     + '重复初估也计入（结果没变，AI 确实又算了一遍）。'
     + '后端 notModeled 中仍无数据源的两项：' + nm.join(' / ')

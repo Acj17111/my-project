@@ -70,7 +70,11 @@ export const SCREEN_ACL = {
   19: { grant: { roles: ['OWNER', 'SUPPLIER'] }, note: '材料合约 · 分级解锁（material_contract → mat_budget）' },
   20: { grant: { roles: ['OWNER', 'SUPERVISOR'] }, note: '竣工验收 · 质保起算（warranty 不在窗口矩阵）' },
   21: { grant: { all: true }, note: '项目交流 @项目管理员。全体角色' },
-  22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER'] }, note: 'AI 智能体中心' },
+  22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER'] }, note: 'AI 智能体中心。与后端 AGENT_ROSTER_ROLES'
+    + '（OWNER / PROJECT_ADMIN / ADMIN）同口径。ADMIN 不列在 roles 里不是漏写 —— canEnterScreen 对 ADMIN'
+    + '全域放行（engine 侧 canWindow/canArchive 同款短路），不靠白名单列举。'
+    + '⚠️ AI_BUDGET / AI_DOC 暂不给：后端 GET /api/v2/agents 与 /agents/actions 均过 AGENT_ROSTER_ROLES'
+    + '（engine.js:5333），给入口只会造出「看得见点不动」的 403。要放开须同时改后端白名单与本表。' },
 
   // ── 屏 23–27：各角色工作台 ──────────────────────────────────────
   23: { grant: { roles: ['DESIGN'] }, note: '设计工作台。⚠️ 见 CONFLICTS #3（工作台只给本职，不用窗口宽判）' },
@@ -110,6 +114,10 @@ export const SCREEN_ACL = {
 /**
  * 与设计稿 unit-role 的冲突逐条裁决
  * 原则：以「后端实际能否通过」为准（否则菜单给了也撞 403），设计稿文字作为意图参考。
+ *
+ * 【编号约定】屏注释里的「CONFLICTS #N」指**本数组第 N 条**（1 起），不是屏号 ——
+ * 屏号看每条自己的 no 字段。条目按发现顺序追加，故 no 不单调（历史上先追加 14/18/23…，
+ * 后补 10/24/25/26/46），这是有意保留的：重排会让所有屏注释的 #N 同时失效。
  */
 export const CONFLICTS = [
   {

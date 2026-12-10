@@ -1,0 +1,169 @@
+/**
+ * 线上验证 P2-1：agentCalls 多动作
+ *
+ * 在真实运行的服务上跑一遍完整链路，确认四类动作各落一条调用记录：
+ *   初估 → 迭代 → 出稿 → 四步审批 → 拆分
+ * 并核对 byAction / scanned / skipped 三个新字段。
+ *
+ * ⚠️⚠️ 本脚本会**修改线上数据** ⚠️⚠️
+ * ---------------------------------------------------------------
+ * 它对**运行中的实例**（默认 127.0.0.1:4174）执行真实写操作：
+ *   业主定档 → AI 出稿 → 四步审批 → 拆分 → 重复拆分
+ * 跑完之后目标组（默认 PG-006）的 eng_budget 窗口会被推到 **SPLIT** 态。
+ *
+ * 还原方法（两步，顺序不能反）：
+ *   1. AI 撤回拆分：POST /api/v2/budget/books/{bookId}/unsplit（aib001 身份）
+ *      —— 必须先把 split 删掉，否则下一步 renegotiate 会 409 WINDOW_SPLIT
+ *   2. 业主重议回预算中：POST /api/v2/budget/window/{group}/renegotiate
+ *      —— 不做这步，窗口停在 CONFIRMED，后续出稿会 409 WINDOW_NOT_NEGOTIATING
+ *
+ * 为什么保留这个脚本：它是唯一能从外部证明「多动作埋点在真实服务上生效」的证据，
+ * 单元测试只能证明代码逻辑对，证明不了服务加载了这份代码。
+ * 但它不该出现在 CI 里 —— 它是有副作用的冒烟脚本，须人工执行。
+ *
+ * 用法：node scripts/verify_p21_agent_actions_live_20261210.mjs
+ */
+const BASE = 'http://127.0.0.1:4174';
+const GROUP = 'PG-006';
+
+async function login(username) {
+  const r = await fetch(`${BASE}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password: 'Demo@12345' }),
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(`登录失败 ${username}: ${j.errCode}`);
+  return j.data.token;
+}
+
+async function api(method, path, token, body, key) {
+  const headers = { 'Content-Type': 'application/json', 'x-session-token': token };
+  if (key) headers['Idempotency-Key'] = key;
+  const r = await fetch(`${BASE}${path}`, {
+    method, headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  return { status: r.status, ok: j.ok, code: j.errCode, data: j.data, message: j.message };
+}
+
+let pass = 0, fail = 0;
+const check = (cond, label, extra) => {
+  if (cond) { pass += 1; console.log(`  [OK]   ${label}`); }
+  else { fail += 1; console.log(`  [FAIL] ${label}${extra ? ' — ' + extra : ''}`); }
+};
+
+const countByAction = async (tok) => {
+  const r = await api('GET', '/api/v2/agents/actions?size=200', tok);
+  const items = (r.data && r.data.items) || [];
+  const by = {};
+  for (const it of items) by[it.action] = (by[it.action] || 0) + 1;
+  return { items, by, total: (r.data && r.data.total) || 0 };
+};
+
+const main = async () => {
+  console.log('='.repeat(64));
+  console.log('线上验证 P2-1：agentCalls 多动作（PG-006）');
+  console.log('='.repeat(64));
+
+  const aib = await login('aib001');
+  const own = await login('own006');
+  const des = await login('des006');
+  const pma = await login('pma006');
+  const admin = await login('admin').catch(async () => {
+    const r = await fetch(`${BASE}/api/auth/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'Admin@12345' }),
+    });
+    return (await r.json()).data.token;
+  });
+
+  const before = await countByAction(admin);
+  console.log(`\n基线：total=${before.total}  ${JSON.stringify(before.by)}`);
+
+  const stamp = Date.now();
+
+  // ---- ① 初估（若已有则重算一次，changed 无所谓） ----
+  const est = await api('POST', `/api/v2/budget/window/${GROUP}/estimate`, aib, { area: 128 }, `p21-est-${stamp}`);
+  check(est.status === 200, '初估成功', `status=${est.status} code=${est.code}`);
+
+  // ---- ② 迭代 ----
+  const iter = await api('POST', `/api/v2/budget/window/${GROUP}/iterations`, own,
+    { unitPrice: 900, note: 'P2-1 线上验证用迭代' }, `p21-iter-${stamp}`);
+  check(iter.status === 200, '方案迭代成功', `status=${iter.status} code=${iter.code}`);
+
+  // ---- ③ 出稿 ----
+  const book = await api('POST', '/api/v2/budget/books', aib,
+    { projectId: GROUP, windowType: 'eng_budget', area: 128 }, `p21-book-${stamp}`);
+  check(book.status === 200, '出稿成功', `status=${book.status} code=${book.code}`);
+  if (book.status !== 200) { console.log(JSON.stringify(book).slice(0, 300)); process.exit(1); }
+  const bookId = book.data.book.id;
+  console.log(`  新书 ${bookId}`);
+
+  // ---- ④ 四步审批 ----
+  for (const [step, tok, label] of [['design', des, '设计复核'], ['manager', pma, '项管审核'], ['owner', own, '业主确认']]) {
+    const r = await api('POST', `/api/v2/budget/books/${bookId}/approve`, tok, { step }, `p21-apv-${step}-${stamp}`);
+    check(r.status === 200, `${label}通过`, `status=${r.status} code=${r.code}`);
+  }
+
+  // ---- ⑤ 拆分 ----
+  const sp = await api('POST', `/api/v2/budget/books/${bookId}/split`, aib, {}, `p21-split-${stamp}`);
+  check(sp.status === 200 && sp.data.changed === true, '拆分成功', `status=${sp.status} code=${sp.code}`);
+
+  // ---- ⑥ 拆分幂等重调（不得新增记录）----
+  const midCount = (await countByAction(admin)).by.BUDGET_BOOK_SPLIT || 0;
+  const sp2 = await api('POST', `/api/v2/budget/books/${bookId}/split`, aib, {}, `p21-split2-${stamp}`);
+  const afterIdem = await countByAction(admin);
+  check(sp2.status === 200 && sp2.data.changed === false, '重复拆分 changed:false');
+  check((afterIdem.by.BUDGET_BOOK_SPLIT || 0) === midCount, '幂等重调不新增调用记录',
+    `before=${midCount} after=${afterIdem.by.BUDGET_BOOK_SPLIT || 0}`);
+
+  // ---- ⑦ 汇总核对 ----
+  const after = afterIdem;
+  console.log(`\n改动后：total=${after.total}  ${JSON.stringify(after.by)}`);
+  console.log(`  增量：total +${after.total - before.total}，` +
+    `CREATE +${(after.by.BUDGET_BOOK_CREATE || 0) - (before.by.BUDGET_BOOK_CREATE || 0)}，` +
+    `SPLIT +${(after.by.BUDGET_BOOK_SPLIT || 0) - (before.by.BUDGET_BOOK_SPLIT || 0)}，` +
+    `ITER +${(after.by.BUDGET_ITERATION || 0) - (before.by.BUDGET_ITERATION || 0)}`);
+
+  check((after.by.BUDGET_BOOK_CREATE || 0) > (before.by.BUDGET_BOOK_CREATE || 0), '出稿动作已记录 BUDGET_BOOK_CREATE');
+  check((after.by.BUDGET_BOOK_SPLIT || 0) > (before.by.BUDGET_BOOK_SPLIT || 0), '拆分动作已记录 BUDGET_BOOK_SPLIT');
+  check((after.by.BUDGET_ITERATION || 0) > (before.by.BUDGET_ITERATION || 0), '迭代动作已记录 BUDGET_ITERATION');
+
+  // ---- ⑧ 拆分的金额必须是整档总额，不是清单金额 ----
+  const splitRec = after.items.filter((x) => x.action === 'BUDGET_BOOK_SPLIT')[0];
+  if (splitRec) {
+    const amt = splitRec.result.amountTotal;
+    console.log(`\n拆分记录金额：${amt}`);
+    check(amt === 117760, '拆分记录金额 = 整档总额 117760', `实际 ${amt}`);
+    check(![58880, 50637, 8243].includes(amt), '拆分记录金额不等于任何一张清单金额');
+  }
+
+  // ---- ⑨ agentWeekCalls 新字段 ----
+  const ag = await api('GET', '/api/v2/agents', aib);
+  const wk = ag.data.weekCalls;
+  console.log(`\nweekCalls: total=${wk.total} byAction=${JSON.stringify(wk.byAction)} scanned=${wk.scanned} skipped=${JSON.stringify(wk.skipped)}`);
+  const KEYS = ['BUDGET_ESTIMATE', 'BUDGET_ITERATION', 'BUDGET_BOOK_CREATE', 'BUDGET_BOOK_SPLIT'];
+  check(KEYS.every((k) => Object.prototype.hasOwnProperty.call(wk.byAction || {}, k)),
+    'byAction 四个键齐全（值为 0 也在）', JSON.stringify(Object.keys(wk.byAction || {})));
+  const sum = KEYS.reduce((a, k) => a + ((wk.byAction || {})[k] || 0), 0);
+  check(sum === wk.total, 'byAction 分项之和 === total', `${sum} vs ${wk.total}`);
+  check(typeof wk.scanned === 'number', 'scanned 已返回', String(wk.scanned));
+  check(wk.skipped && typeof wk.skipped.invalid === 'number' && typeof wk.skipped.beforeWeek === 'number',
+    'skipped 分 invalid/beforeWeek 两项', JSON.stringify(wk.skipped));
+  check(wk.scanned === wk.total + (wk.skipped.invalid || 0) + (wk.skipped.beforeWeek || 0),
+    '对账式 scanned === total + invalid + beforeWeek',
+    `${wk.scanned} vs ${wk.total}+${wk.skipped.invalid}+${wk.skipped.beforeWeek}`);
+
+  // ---- ⑩ AI 预算员能否进屏 22（P3-2）----
+  const aibAgents = await api('GET', '/api/v2/agents', aib);
+  check(aibAgents.status === 200, 'AI_BUDGET 可读 /api/v2/agents（P3-2 后端本就不拦）');
+
+  console.log('\n' + '='.repeat(64));
+  console.log(`结果：pass=${pass} fail=${fail}`);
+  console.log('='.repeat(64));
+  process.exit(fail === 0 ? 0 : 1);
+};
+
+main().catch((e) => { console.error('脚本异常：', e.message); process.exit(1); });
