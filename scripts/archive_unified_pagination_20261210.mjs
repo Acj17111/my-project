@@ -122,6 +122,19 @@ const MAX_PER_GROUP = Math.max(1, Number(getVal('--max-per-group', 5000)) || 500
 /** 自测开关：把指定组的阈值降到「实际条数-2」以真实触发截断。 */
 const SIMULATE = getVal('--simulate-truncate', null);
 
+/**
+ * 【自测模式输出前缀】
+ *
+ * 为什么需要：自测模式会人为制造截断缺口（PG-001 实际 13 条、阈值降到 11），
+ * 输出里会出现「截断缺口 2 条」。若不加区分，看日志的人会误以为
+ * 生产数据丢了 2 条 —— 实际是测试夹具。
+ *
+ * 格式统一为 `[自测] `（带尾空格），只作用于自测模式的 stdout。
+ * 正常模式 TAG 为空串，所有输出**逐字节不变**。
+ * JSON 输出不加前缀（JSON 必须可解析），改为在 json 里保留 simulate 字段标识。
+ */
+const TAG = SIMULATE ? '[自测] ' : '';
+
 /* ==========================================================================
  * HTTP
  * ======================================================================== */
@@ -316,11 +329,14 @@ async function main() {
 
   if (!JSON_ONLY) {
     console.log('');
-    console.log('档案统一分页（全局 30 条/页，只读）');
+    console.log(`${TAG}档案统一分页（全局 ${PAGE_SIZE} 条/页，只读）`);
     console.log('─'.repeat(70));
-    console.log(`  目标服务     ${BASE}`);
-    console.log(`  每页固定     ${PAGE_SIZE} 条`);
-    console.log(`  分页方式     全局统一分页（不按组切页）`);
+    console.log(`${TAG}  目标服务     ${BASE}`);
+    console.log(`${TAG}  每页固定     ${PAGE_SIZE} 条`);
+    console.log(`${TAG}  分页方式     全局统一分页（不按组切页）`);
+    if (SIMULATE) {
+      console.log(`${TAG}  ⚠ 这是自测模式：会人为制造截断缺口，数字不代表生产状态`);
+    }
     console.log('─'.repeat(70));
     console.log('');
   }
@@ -337,7 +353,7 @@ async function main() {
 
   /* ---------------- 阶段 1：取数 ---------------- */
   const codes = await fetchAllGroupCodes(token);
-  if (!JSON_ONLY) console.log(`  阶段 1  取数：${codes.length} 个组`);
+  if (!JSON_ONLY) console.log(`${TAG}  阶段 1  取数：${codes.length} 个组`);
 
   // 自测模式：先探目标组实际条数，再把阈值降到「实际-2」以真实触发截断
   let simCode = null;
@@ -355,7 +371,7 @@ async function main() {
     }
     simCode = SIMULATE;
     simLimit = realTotal - 2;
-    if (!JSON_ONLY) console.log(`          自测：${SIMULATE} 实际 ${realTotal} 条，临时阈值 ${simLimit} 条`);
+    if (!JSON_ONLY) console.log(`${TAG}          自测：${SIMULATE} 实际 ${realTotal} 条，临时阈值 ${simLimit} 条`);
   }
 
   const allRows = [];
@@ -390,14 +406,14 @@ async function main() {
   const fetchMismatch = perGroupStat.filter((x) => !x.truncated && x.got !== x.expected);
   const sumFetched = allRows.length;
   if (!JSON_ONLY) {
-    console.log(`          取到 ${sumFetched} 条（权威总数 ${healthTotal}${truncationGap ? `，截断缺口 ${truncationGap} 条` : ''}）`);
+    console.log(`${TAG}          取到 ${sumFetched} 条（权威总数 ${healthTotal}${truncationGap ? `，因截断未取 ${truncationGap} 条` : ''}）`);
     console.log('');
   }
 
   /* ---------------- 阶段 2：全局分页 ---------------- */
   const pg = paginate(allRows, PAGE_SIZE);
   if (!JSON_ONLY) {
-    console.log(`  阶段 2  分页：${pg.pageCount} 页（${pg.total} 条 ÷ ${PAGE_SIZE}）`);
+    console.log(`${TAG}  阶段 2  分页：${pg.pageCount} 页（${pg.total} 条 ÷ ${PAGE_SIZE}）`);
     console.log('');
   }
 
@@ -501,14 +517,14 @@ async function main() {
     // 截断提示（2026-12-10 从 guard 合并）
     if (truncatedGroups.length) {
       console.log('');
-      console.log('  ⚠ 被截断的组');
-      for (const t of truncatedGroups) console.log(`    · ${t.group}：${t.reason}`);
-      console.log('    说明：这些组只保留前若干条，剩余数据未处理。');
-      console.log('          若属预期，可调大 --max-per-group 重跑；若非预期，说明数据异常需人工核查。');
+      console.log(`${TAG}  ⚠ 被截断的组`);
+      for (const t of truncatedGroups) console.log(`${TAG}    · ${t.group}：${t.reason}`);
+      console.log(`${TAG}    说明：这些组只保留前若干条，剩余数据未处理。`);
+      console.log(`${TAG}          若属预期，可调大 --max-per-group 重跑；若非预期，说明数据异常需人工核查。`);
     }
 
     console.log('');
-    console.log(`  总数 ${pg.total} 条 ÷ ${PAGE_SIZE} 条/页 = ${pg.pageCount} 页`);
+    console.log(`${TAG}  总数 ${pg.total} 条 ÷ ${PAGE_SIZE} 条/页 = ${pg.pageCount} 页`);
 
     if (SHOW_PAGES) {
       console.log('');
