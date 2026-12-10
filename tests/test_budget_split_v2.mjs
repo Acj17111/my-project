@@ -486,3 +486,127 @@ test('split / 幂等判据看本书而非窗口：窗口状态与书不一致时
   // 幂等分支只读不写：窗口状态不应被这次调用"顺手"改回 SPLIT
   assert.equal(winOf(engine).status, 'CONFIRMED', '幂等分支不得写窗口状态');
 });
+
+/* ===========================================================================
+ * 查漏（屏 33 标题「报价清单拆分**与查漏**」的轻量版 · #2-A）
+ *
+ * 【轻量到什么程度】`book.split.lists[*]` 只有 {ratio, amount, count}，没有条目明细，
+ * 所以查不了「少了哪个条目」—— 那要先建清单条目模型，属独立功能。
+ * 这里只查「钱和项对不对得上」：三清单之和 === 整档总额、项数 === 档位配置、
+ * 且与当前算法复算一致、差额补齐落在辅材。
+ *
+ * 【为什么 checks 只在响应里】它是纯派生计算，落库会造出第二个真源
+ * （档位常量一改，库里的 checks 就是「上一次算过的结论」）。故：
+ *   ① 响应带 checks；② book.split 的结构与落盘内容一个字都不许多。
+ * =========================================================================== */
+test('查漏 / split 响应带 checks 四项全过；checks 只在响应里，book.split 结构不变', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+
+  const r = splitBook(engine, book.id, aib.token);
+  assert.equal(r.status, 200);
+  const d = r.body.data;
+  assert.ok(d.checks, 'split 响应必须带 checks');
+  assert.equal(d.checks.ok, true);
+  assert.equal(d.checks.items.length, 4);
+  assert.deepEqual(d.checks.items.map((x) => x.code), ['C1', 'C2', 'C3', 'C4']);
+  for (const it of d.checks.items) {
+    assert.equal(it.ok, true, `${it.code} 应通过：${it.detail}`);
+    assert.ok(it.label && it.detail, `${it.code} 必须带人能读懂的 label 与 detail`);
+  }
+  // 典型 detail 之一：辅材差额补齐的具体数字（屏 33 直接展示这句话）
+  assert.match(d.checks.items.find((x) => x.code === 'C4').detail, /58880.*50637.*8243/);
+
+  // ---- 不落库：响应里的 book.split 与磁盘上的 book.split 都不许出现 checks ----
+  assert.equal(Object.prototype.hasOwnProperty.call(d.book.split, 'checks'), false,
+    'checks 是派生数据，写进 book.split 就成了第二个真源');
+  const persisted = bookOf(engine, book.id).split;
+  assert.equal(Object.prototype.hasOwnProperty.call(persisted, 'checks'), false);
+  assert.deepEqual(Object.keys(persisted).sort(), ['amountTotal', 'at', 'by', 'lists', 'tierKey'],
+    'book.split 的结构必须与改动前完全一致（只加响应字段，不改持久化结构）');
+  // GET /books 走的也是 book.split 本身，故它同样不该带 checks
+  const listed = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' })
+    .body.data.items.find((b) => b.id === book.id);
+  assert.equal(Object.prototype.hasOwnProperty.call(listed.split, 'checks'), false);
+});
+
+test('查漏 / C1 能发现三清单金额对不上总额；幂等分支（changed:false）也带 checks', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+  splitBook(engine, book.id, aib.token);
+
+  // 手改数据：材料清单金额 +1，三清单之和不再等于整档总额
+  bookOf(engine, book.id).split.lists.material.amount += 1;
+
+  // 命中幂等分支（本书 CONFIRMED 且已有 split）—— 顺带验证幂等分支确实带 checks
+  const again = splitBook(engine, book.id, aib.token);
+  assert.equal(again.status, 200);
+  assert.equal(again.body.data.changed, false);
+  assert.ok(again.body.data.checks,
+    '幂等分支不带 checks 的话，重复点拆分时屏 33 会闪回「未包含查漏结果」');
+  assert.equal(again.body.data.checks.ok, false);
+  const c1 = again.body.data.checks.items.find((x) => x.code === 'C1');
+  assert.equal(c1.ok, false, '金额被改错必须被 C1 抓到');
+  assert.match(c1.detail, /差 1/);
+});
+
+test('查漏 / C3 能发现存量 split 与当前档位算法的漂移（换 tierKey 复算对不上）', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+  splitBook(engine, book.id, aib.token);
+
+  // 模拟「拆分之后档位被改过」：书的 tierKey 换成奢华档，而 split 里还是标准档的数字。
+  // 这类漂移不会报错，只会在对账时吓人一跳，所以要能查出来。
+  bookOf(engine, book.id).tierKey = 'luxury';
+  const again = splitBook(engine, book.id, aib.token);
+  assert.equal(again.status, 200);
+  const checks = again.body.data.checks;
+  assert.equal(checks.ok, false);
+  const c3 = checks.items.find((x) => x.code === 'C3');
+  assert.equal(c3.ok, false, '复算不一致必须被 C3 抓到');
+  assert.match(c3.detail, /不一致/);
+  // C1 仍然成立（三清单之和还是那个总额）—— 说明四项确实是各查一件事，不是一红全红
+  assert.equal(checks.items.find((x) => x.code === 'C1').ok, true);
+});
+
+/* ===========================================================================
+ * 查漏 · GET /books 也带 checks（刷新页面后仍能看到查漏结论）
+ *
+ * 【为什么需要这条】POST /split 的响应只在「刚拆完那一刻」存在。用户刷新页面时
+ * 屏 33 只能靠 GET /books 取数，若列表不带 checks，界面会显示「未包含查漏结果」——
+ * 明明刚拆过、明明查过，看起来像功能坏了。
+ *
+ * 【为什么服务端现算而不落库】落库会变成「上一次算过的结论」：档位常量一改，
+ * 库里的 checks 还是旧的，界面却当它是当前的。现算 4 次整数比较，成本可忽略。
+ * =========================================================================== */
+test('查漏 / GET /books 对已拆的书现算 checks；未拆的书给 null 而不是假装通过', () => {
+  const engine = makeEngine();
+  const { book, own, aib } = confirmedBook(engine);
+  const booksOf = (token) => GET(engine, '/api/v2/budget/books', token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
+
+  // 拆之前：未拆 → checks 必须是 null（前端据此显示「未校验」）
+  const pre = booksOf(own.token).find((b) => b.id === book.id);
+  assert.equal(pre.split, null, '未拆时 split 为 null');
+  assert.equal(pre.checks, null, '未拆时 checks 必须为 null —— 不能给一个「通过」骗前端');
+
+  // 拆之后：列表必须带 checks，且与 POST 响应里的一致
+  splitBook(engine, book.id, aib.token);
+  const post = booksOf(own.token).find((b) => b.id === book.id);
+  assert.ok(post.checks, '已拆的书，GET /books 必须带 checks，否则刷新后看不到结论');
+  assert.equal(post.checks.ok, true, '正常拆分应四项全过');
+  assert.equal(post.checks.items.length, 4, '四项检查');
+  assert.deepEqual(post.checks.items.map((x) => x.code), ['C1', 'C2', 'C3', 'C4']);
+
+  // 现算的证据：数据库里的 book.split 仍然没有 checks（没有被落库污染）
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(bookOf(engine, book.id).split, 'checks'),
+    false,
+    'checks 不得落库 —— 它必须是现算的派生值',
+  );
+
+  // 撤回后：split 没了，checks 也应回到 null
+  unsplitBook(engine, book.id, aib.token);
+  const after = booksOf(own.token).find((b) => b.id === book.id);
+  assert.equal(after.split, null);
+  assert.equal(after.checks, null, '撤回后 checks 必须回 null');
+});

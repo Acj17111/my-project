@@ -315,8 +315,8 @@ const AGENT_ACCOUNT_STATUS_LABELS = { APPROVED: '已启用', PENDING: '待审核
 // 「调用记录」已建模，剩下两项仍无数据源。顺序与屏 22 的四个 KPI 从左到右一致，
 // 前端 notModeled 直接照抄，不另建一套措辞。
 const AGENT_NOT_MODELED = ['自动反馈率', '待确认建议'];
-// AI 预算员的四类真实动作。key 与审计 action 同名，避免一个动作两套叫法。
-// 注意：只有 BUDGET_ESTIMATE 的动作名与审计完全一致；其余三个的审计动作名
+// AI 预算员的五类真实动作。key 与审计 action 同名，避免一个动作两套叫法。
+// 注意：只有 BUDGET_ESTIMATE / BUDGET_BOOK_UNSPLIT 的动作名与审计完全一致；其余三个的审计动作名
 // 分别是 BUDGET_BOOK_CREATED / BUDGET_BOOK_SPLIT / BUDGET_ITERATION，
 // 但 agentCalls 里统一记 BUDGET_* 的短名（见下），不要在这里写审计名。
 // 【为什么初估叫 BUDGET_ESTIMATE 而出稿叫 BUDGET_BOOK_CREATE】审计里两者是不同集合
@@ -328,12 +328,19 @@ const AGENT_CALL_ACTIONS = {
   BUDGET_ITERATION:   '方案迭代',
   BUDGET_BOOK_CREATE: '预算书出稿',
   BUDGET_BOOK_SPLIT:  '清单拆分',
+  // 【为什么要单独立一个「撤回」】split 一直落 agentCalls，unsplit 原来只写审计 ——
+  // 同一对互逆操作的口径不一致，屏 22 会出现「清单拆分 ×2」却看不出中间撤回过一次，
+  // 等于把「拆了又撤、再拆一次」记成两次净新增工作量。撤回同样是 AI 执行的一次动作
+  // （它改了窗口状态与 book.split），按「一次 AI 动作 = 一次调用」的口径必须计数。
+  // 注意这是**新增动作键**，不是改 BUDGET_BOOK_SPLIT 的语义：前端若要区分
+  // 「净拆分次数」，应自行用 byAction 的 split 减 unsplit，而不是让后端把撤回藏进拆分里。
+  BUDGET_BOOK_UNSPLIT: '清单撤回',
 };
 // 空集时前端贴这句：口径说明，而不是「未建模」—— 空代表「本周没人发起过 AI 动作」，不是功能没做。
 // 【措辞】从「一次 AI 初估计为一次调用」改为「一次 AI 动作记为一次调用」：
-// 落 agentCalls 的动作已不止初估（还有迭代/出稿/拆分），旧措辞会让屏 22 的 KPI 口径说错话。
+// 落 agentCalls 的动作已不止初估（还有迭代/出稿/拆分/撤回），旧措辞会让屏 22 的 KPI 口径说错话。
 const AGENT_ACTIONS_NOTE = '一次 AI 动作记为一次调用：一次 AI 初估、一轮方案迭代、一版出稿、'
-  + '一次清单拆分各记一次；记录含执行智能体、触发人、项目组与结果，按时间倒序。当前无记录。';
+  + '一次清单拆分、一次清单撤回各记一次；记录含执行智能体、触发人、项目组与结果，按时间倒序。当前无记录。';
 
 /**
  * 「未传即未知」的数值转换：null / undefined / 空串 / 布尔 / 非有限数一律得 null，**不给 0**。
@@ -2914,7 +2921,8 @@ export class OpsEngine {  /**
    * unattributed，但不摊到任何 agent 头上：宁可单列，也不虚指一个执行者。
    *
    * 两个额外的分组口径（为了让人能自己核对，而不是只能相信 total）：
-   *  · byAction：四类动作分项，四个键恒存在（值为 0 也给），屏 22 拿到的键集合才稳定；
+   *  · byAction：各动作分项，键数恒等于 AGENT_CALL_ACTIONS 的键数（值为 0 也给），
+   *    屏 22 拿到的键集合才稳定；
    *  · scanned / skipped：扫描总数与三种跳过原因（非法时间戳 / 跨周 / 记录本身不是对象），
    *    满足 scanned === total + invalid + beforeWeek + malformed；对不上说明数据被手改过。
    */
@@ -2923,8 +2931,10 @@ export class OpsEngine {  /**
     const weekStartsAt = `${weekStart}T00:00:00.000Z`;
     const ws = Date.parse(weekStartsAt);
     const byAgent = {};
-    // byAction 预置 AGENT_CALL_ACTIONS 的全部四个键（值为 0）：屏 22 要的是**稳定键集合**，
+    // byAction 预置 AGENT_CALL_ACTIONS 的全部键（值为 0）：屏 22 要的是**稳定键集合**，
     // 若只回「有数据的动作」，前端就得自己补齐缺失的键，两边一起漂。
+    // 【加动作键时必须同步改测试】新增键会让「键集合固定」的断言失败 —— 那是断言在起作用，
+    // 不是回归。屏 22 前端不硬编码键名，直接遍历 byAction，故不必改前端。
     const byAction = {};
     for (const k of Object.keys(AGENT_CALL_ACTIONS)) byAction[k] = 0;
     const rows = Array.isArray(this.d.agentCalls) ? this.d.agentCalls : [];
@@ -6421,6 +6431,13 @@ export class OpsEngine {  /**
           // 会重新出现「拆分按钮」（而服务端幂等返回 changed:false，用户点了没反应，
           // 表现为「按钮坏了」）。未拆的书给 null，前端据此判断按钮状态。
           split: b.split || null,
+          // 查漏结果也必须随列表返回 —— 与上面 split 同一个理由（注释见上）。
+          // 【为什么现算而不落库】checks 是 split 的派生计算（三清单金额/项数是否自洽）。
+          // 落库就会变成「上一次算过的结论」：将来档位常量一改，库里的 checks 还是旧的，
+          // 界面却当它是当前的 —— 这正是本项目反复避开的「同一事实存两处」。
+          // 现算的成本是 4 次整数比较，可忽略；换来的是「刷新后结论与当前算法一致」。
+          // 未拆的书没有 split，给 null（前端据此显示「未校验」而不是「通过」）。
+          checks: b.split ? BudgetTiers.splitChecks(b.split, b) : null,
           createdAt: b.createdAt,
           createdBy: b.createdBy,
         }));
@@ -6654,7 +6671,14 @@ export class OpsEngine {  /**
         // 若将来把这里改成「允许强制重拆」，必须同时补一条「有 sentQuoteIds 时 409」的显式守卫。
         // 【为什么不记 AI 调用】这一支是纯读返回：AI 没有执行任何新动作，只是再问了一次结果，
         // 记一条就是虚报工作量 —— 与 estimate 的 changed:false 不同，那里 AI 确实重算了一遍。
-        return ctx.ok({ book, window: { ...win }, split: book.split, changed: false });
+        // 【为什么幂等分支也要带 checks】前端拿 checks 只依赖「最近一次 split 响应」；
+        // 重复点拆分时若这一支不带，屏 33 的查漏区块会闪回「未包含查漏结果」，
+        // 看起来像查漏功能坏了。这里只是复算一次纯函数，不落库、不刷新 split.at。
+        return ctx.ok({
+          book, window: { ...win }, split: book.split,
+          checks: BudgetTiers.splitChecks(book.split, book),
+          changed: false,
+        });
       }
 
       const tier = BudgetTiers.tierOf(book.tierKey);
@@ -6704,7 +6728,17 @@ export class OpsEngine {  /**
       });
       this.flush();
 
-      return ctx.ok({ book, window: { ...win }, split: book.split, changed: true });
+      // 【查漏（屏 33 标题里的「与查漏」）只放在**响应**里，不写进 book.split】
+      // 它是纯派生计算（三清单金额/项数对账），落库就会造出第二个真源：
+      // 以后档位常量一改，库里的 checks 会变成「上一次算过的结论」，
+      // 与本书当前 split 不再是同一时刻的事实。项目既有原则是「不存副本」——
+      // 需要时现算，代价是每次 split 多算 4 条加法，可以忽略。
+      // 另：book.split 的结构保持不变，老前端读 split.lists[*] 不受影响。
+      return ctx.ok({
+        book, window: { ...win }, split: book.split,
+        checks: BudgetTiers.splitChecks(book.split, book),
+        changed: true,
+      });
     }
 
     // POST /api/v2/budget/books/{bookId}/unsplit —— 撤回拆分（已发出的清单不能收回）
@@ -6712,7 +6746,10 @@ export class OpsEngine {  /**
     if (method === 'POST' && bwUnsplit) {
       const g = budgetSplitGate(bwUnsplit[1]);
       if (g.err) return g.err;
-      const { book, groupCode, isAdmin } = g;
+      // dm 必须一起取出：撤回也要落一条 agentCalls，而「执行者是谁」只能靠本组席位表算
+      //（与 split 完全同一口径，见下面 recordAgentCall 前的注释）。
+      // gate 已经查过成员表，这里不再重复查 —— 重复查会让人以为两处口径可以不同。
+      const { book, groupCode, isAdmin, dm } = g;
 
       if (!book.split) return ctx.fail(409, 'BOOK_NOT_SPLIT', '该预算书尚未拆分，无需撤回');
 
@@ -6750,6 +6787,29 @@ export class OpsEngine {  /**
         bookId: book.id, groupCode, windowType: book.windowType, version: book.version,
         lists: snapshotLists, byAdmin: isAdmin,
       }));
+      // 一次撤回清单 = 一次 AI 动作。
+      // 【为什么现在才补】split 一直记、unsplit 一直没记 —— 同一对互逆操作口径不一致，
+      // 屏 22 会显示「清单拆分 ×2」而看不出中间撤回过一次，等于工作量虚高。
+      // 【与 audit 是两本不同的账】audit 记「谁在何时做了什么」（按内容去重），
+      // agentCalls 记「AI 执行了几次动作」（按次数如实计），故这里两条都写，不是重复记账。
+      // 【金额口径与 split 一致】记整档总额 book.amountTotal，不是任何一张清单的金额 ——
+      // 撤回的是「拆分」这个动作，不是某个金额；book.amountTotal 在 delete book.split 之后
+      // 依然存在（它是预算书自身的字段，split 只是它的派生数据），故这里取得到。
+      // 【执行者口径与 split 一致】unsplit 的 budgetSplitGate 已返回 dm（split 补记时加过），
+      // 照 split 的写法算 executingAgentId：席位 AI 自己撤 → 记本人；ADMIN 代撤 → 记本组在任 AI；
+      // 席位空缺 → null（绝不拿 ADMIN 顶替，否则名册里会出现查不到人的孤儿键）。
+      const seatIds = (dm && Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String);
+      const executingAgentId = seatIds.includes(String(ctx.p.userId))
+        ? String(ctx.p.userId)
+        : (seatIds[0] || null);
+      this.recordAgentCall(ctx, {
+        groupCode, agentId: executingAgentId, changed: true,
+        amountTotal: book.amountTotal, tierKey: book.tierKey,
+        // area 传窗口原值，由 recordAgentCall 内的 numOrNull 转 null/数字 ——
+        // 不要写 `Number(win.area) || 0`：那会把「面积未知」记成「0 ㎡」，与 P2-2 口径冲突。
+        area: win.area, at,
+        action: 'BUDGET_BOOK_UNSPLIT',
+      });
       this.flush();
 
       return ctx.ok({ book, window: { ...win }, changed: true });

@@ -214,3 +214,107 @@ export function splitCounts(tierKey) {
     auxiliary: tier.auxCount,
   };
 }
+
+/**
+ * 三清单自洽性校验（屏 33 标题「报价清单拆分**与查漏**」里的查漏，轻量版）
+ *
+ * 【为什么叫「查漏」却只查自洽】当前拆分的 `book.split.lists[*]` 只有 `{ratio, amount, count}`，
+ * 没有条目明细（见 splitAmounts 的注释：纯比例计算）。所以查不了「少了哪个条目」——
+ * 那需要先建「清单条目」数据模型，属独立功能，本次不做。
+ * 这里能查的是「钱和项有没有漏」：三张清单加起来必须等于整档总额，项数必须等于档位配置。
+ * 差额对不上就说明有漏；对得上至少说明「拆分这一步没有丢钱」。
+ *
+ * 【为什么 C3/C4 要复算而不是直接信 amount】lists 里的 amount 是拆分那一刻算的，
+ * 若之后档位常量被改过（历史上改过 unitPrice），旧 split 的 amount 会与新算法不一致。
+ * 复算能发现这种「存量数据与当前算法漂移」—— 这类问题不会报错，只会在对账时吓人一跳。
+ *
+ * 【为什么返回 items 而不是只返回 ok】屏 33 要逐条显示「哪一项没过」。
+ * 只给一个布尔值，运维只能看到红点却不知道是金额漏了还是项数漏了，等于没查。
+ *
+ * 【调用方注意】本函数是纯函数，不落库。派生数据一旦入库就会变成第二个真源
+ * （与项目「不存副本」原则冲突），需要时现算即可 —— 4 条加法，代价可忽略。
+ *
+ * @param {object} split book.split（含 lists）
+ * @param {object} book  预算书（取 amountTotal / tierKey）
+ * @returns {{ok: boolean, items: Array<{code:string,label:string,ok:boolean,detail:string}>}}
+ */
+export function splitChecks(split, book) {
+  const items = [];
+  const add = (code, label, ok, detail) => items.push({ code, label, ok, detail });
+
+  if (!split || !split.lists || !book) {
+    add('C0', '拆分数据完整性', false, '缺少 split.lists 或 book');
+    return { ok: false, items };
+  }
+
+  const L = split.lists;
+  // 金额字段缺失按 0 参与求和：这样「字段被手改没了」会表现成 C1 对不上，
+  // 而不是让整个函数抛错、屏 33 只显示一句「复算失败」。
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const m = num(L.material && L.material.amount);
+  const l = num(L.labor && L.labor.amount);
+  const a = num(L.auxiliary && L.auxiliary.amount);
+  const total = num(book.amountTotal);
+
+  // C1 三清单金额之和 === 整档总额（splitAmounts 的不变量：辅材用差额补齐）
+  const sum = m + l + a;
+  add('C1', '三清单金额之和 = 整档总额', sum === total,
+    `${m} + ${l} + ${a} = ${sum}，总额 ${total}` + (sum === total ? '' : `（差 ${sum - total}）`));
+
+  // C2 项数之和 === 档位配置总项数（项数只用于展示，但漏了同样是「漏」）
+  let c2ok = true;
+  let c2detail = '';
+  try {
+    const cnt = splitCounts(book.tierKey);
+    const cs = num(L.material && L.material.count)
+      + num(L.labor && L.labor.count)
+      + num(L.auxiliary && L.auxiliary.count);
+    const ct = cnt.material + cnt.labor + cnt.auxiliary;
+    c2ok = cs === ct;
+    c2detail = `清单 ${cs} 项，档位配置 ${ct} 项` + (c2ok ? '' : `（差 ${cs - ct}）`);
+  } catch (e) {
+    c2ok = false;
+    c2detail = `档位 ${book.tierKey} 无法取项数配置：${e.message}`;
+  }
+  add('C2', '三清单项数之和 = 档位配置', c2ok, c2detail);
+
+  // C3 各清单金额与当前算法复算一致（发现存量数据与算法漂移）
+  let c3ok = true;
+  let c3detail = '';
+  try {
+    const re = splitAmounts(total, book.tierKey);
+    const diff = [];
+    if (re.material !== m) diff.push(`材料 ${m}→${re.material}`);
+    if (re.labor !== l) diff.push(`劳务 ${l}→${re.labor}`);
+    if (re.auxiliary !== a) diff.push(`辅材 ${a}→${re.auxiliary}`);
+    c3ok = diff.length === 0;
+    c3detail = c3ok ? '与当前算法一致' : `与当前算法不一致：${diff.join('，')}`;
+  } catch (e) {
+    c3ok = false;
+    c3detail = `复算失败：${e.message}`;
+  }
+  add('C3', '各清单金额与当前算法一致', c3ok, c3detail);
+
+  // C4 差额补齐落在辅材（材料+劳务按比例四舍五入，辅材兜底）
+  // 与 C3 数字同源，但表述不同：C3 回答「有没有漂移」，C4 回答「取整差额记在谁头上」。
+  // 拆开是为了让屏 33 的失败项能直接指出「差额没落在辅材」这种具体错法。
+  let c4ok = true;
+  let c4detail = '';
+  try {
+    const ratio = tierOf(book.tierKey).split;
+    const rounded = Math.round(total);
+    const em = Math.round(rounded * ratio.material);
+    const el = Math.round(rounded * ratio.labor);
+    const ea = rounded - em - el;
+    c4ok = m === em && l === el && a === ea;
+    c4detail = c4ok
+      ? `材料 ${em} / 劳务 ${el} / 辅材 ${ea}（差额补齐）`
+      : `期望 材料 ${em} / 劳务 ${el} / 辅材 ${ea}，实际 ${m} / ${l} / ${a}`;
+  } catch (e) {
+    c4ok = false;
+    c4detail = `取档位比例失败：${e.message}`;
+  }
+  add('C4', '差额补齐落在辅材', c4ok, c4detail);
+
+  return { ok: items.every((x) => x.ok), items };
+}

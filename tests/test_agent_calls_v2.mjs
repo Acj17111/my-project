@@ -1,9 +1,9 @@
 /**
  * 屏 22 · AI 调用记录契约测试
  *
- * 口径由用户裁定：**一次 AI 动作 = 一次调用**（四类动作：初估 / 方案迭代 / 出稿 / 清单拆分，
- * 见 engine.js 的 AGENT_CALL_ACTIONS；旧口径只记初估，M 组用例锁住新扩的三类）。
- * 埋点位置：estimate / iterations / POST books / split 四条**成功**路径。
+ * 口径由用户裁定：**一次 AI 动作 = 一次调用**（五类动作：初估 / 方案迭代 / 出稿 / 清单拆分 /
+ * 清单撤回，见 engine.js 的 AGENT_CALL_ACTIONS；旧口径只记初估，M 组用例锁住新扩的四类）。
+ * 埋点位置：estimate / iterations / POST books / split / unsplit 五条**成功**路径。
  * 读取位置：GET /api/v2/agents/actions（逐条）/ GET /api/v2/agents（weekCalls 汇总）。
  *
  * 本文件锁住六组最容易走偏的口径：
@@ -436,6 +436,8 @@ const iterate = (h, token, body = {}) =>
   req(h.engine, 'POST', '/api/v2/budget/window/PG-001/iterations', body, token);
 const splitBook = (h, id, token) =>
   req(h.engine, 'POST', `/api/v2/budget/books/${id}/split`, {}, token);
+const unsplitBook = (h, id, token) =>
+  req(h.engine, 'POST', `/api/v2/budget/books/${id}/unsplit`, {}, token);
 
 test('M1 · 出稿落一条 BUDGET_BOOK_CREATE，执行者=出稿人，金额=整档总额', () => {
   const h = ready();
@@ -531,17 +533,21 @@ test('M4 · 方案迭代落一条 BUDGET_ITERATION；执行者是本组席位 AI
   assert.equal(auditCount(h.engine, 'BUDGET_ITERATION'), 1);
 });
 
-test('M5 · weekCalls.byAction 恒含四个动作键（值为 0 也给），分项之和 === total', () => {
+test('M5 · weekCalls.byAction 恒含全部动作键（值为 0 也给），分项之和 === total', () => {
   const h = ready();
   const empty = roster(h.engine, h.owner.token).body.data.weekCalls;
+  // 键集合必须与 AGENT_CALL_ACTIONS 一一对应：新增动作键时这里要同步加，
+  // 否则屏 22 的 byAction 会缺一项而前端无从得知。
   assert.deepEqual(Object.keys(empty.byAction).sort(), [
-    'BUDGET_BOOK_CREATE', 'BUDGET_BOOK_SPLIT', 'BUDGET_ESTIMATE', 'BUDGET_ITERATION',
+    'BUDGET_BOOK_CREATE', 'BUDGET_BOOK_SPLIT', 'BUDGET_BOOK_UNSPLIT',
+    'BUDGET_ESTIMATE', 'BUDGET_ITERATION',
   ], '键集合必须稳定，否则屏 22 前端得自己补零');
   assert.deepEqual(empty.byAction, {
-    BUDGET_ESTIMATE: 0, BUDGET_ITERATION: 0, BUDGET_BOOK_CREATE: 0, BUDGET_BOOK_SPLIT: 0,
+    BUDGET_ESTIMATE: 0, BUDGET_ITERATION: 0, BUDGET_BOOK_CREATE: 0,
+    BUDGET_BOOK_SPLIT: 0, BUDGET_BOOK_UNSPLIT: 0,
   });
 
-  // 四类动作各来一次，分项与 total 必须自洽。
+  // 四类动作各来一次（本组不撤回，故 BUDGET_BOOK_UNSPLIT 保持 0），分项与 total 必须自洽。
   // 顺序有讲究：split 会把窗口推到 SPLIT，而迭代/出稿都要求窗口在 NEGOTIATING，
   // 所以迭代必须排在拆分之前 —— 否则第四类动作会被 409 WINDOW_LOCKED 挡住，只剩三条。
   estimate(h.engine, h.design.token);
@@ -556,6 +562,7 @@ test('M5 · weekCalls.byAction 恒含四个动作键（值为 0 也给），分�
   assert.equal(wk.byAction.BUDGET_BOOK_CREATE, 1);
   assert.equal(wk.byAction.BUDGET_BOOK_SPLIT, 1);
   assert.equal(wk.byAction.BUDGET_ITERATION, 1);
+  assert.equal(wk.byAction.BUDGET_BOOK_UNSPLIT, 0, '没撤回过就不能凭空出现撤回次数');
   const sum = Object.values(wk.byAction).reduce((a, n) => a + n, 0);
   assert.equal(sum, wk.total, '分项之和必须等于 total');
   assert.equal(wk.scanned, 4);
@@ -670,4 +677,79 @@ test('M8 · ADMIN 代出稿/代拆分：agentId 仍是本组席位 AI，triggere
   assert.equal(d.weekCalls.byAction.BUDGET_BOOK_SPLIT, 1);
   assert.equal(d.items.reduce((a, it) => a + it.weekCalls, 0), d.weekCalls.total,
     '名册逐条之和必须等于 total');
+});
+
+/* ==========================================================================
+ * M9 · 撤回清单的埋点（#3）
+ *
+ * 【为什么必须补】split 一直落 agentCalls，unsplit 原来只写审计。
+ * 「拆 → 撤 → 再拆」在屏 22 上会显示「清单拆分 ×2」，看不出中间撤回过一次 ——
+ * 这不是少记一条日志的问题，是把**净新增的工作量**算多了。
+ *
+ * 同时锁住两条不能走偏的口径：
+ *  ① 金额记整档总额，与 split 一致（撤回的是「拆分」这个动作，不是某张清单的金额）；
+ *  ② 执行者仍是席位 AI，ADMIN 代撤记 triggeredByRole —— 与 M8 的拆分口径完全同构。
+ * 另附失败路径不落记录（与 R1 同一条：只记成功）。
+ * ======================================================================== */
+test('M9 · 撤回清单落一条 BUDGET_BOOK_UNSPLIT；拆-撤-拆 记 2 拆 1 撤，不是 3 拆', () => {
+  const h = ready();
+  const book = confirmedBook(h);
+
+  splitBook(h, book.id, h.ai.token);
+  const beforeUnsplit = h.engine.d.agentCalls.length;   // 出稿 + 拆分
+
+  const un = unsplitBook(h, book.id, h.ai.token);
+  assert.equal(un.status, 200, JSON.stringify(un.body).slice(0, 200));
+  assert.equal(un.body.data.changed, true);
+
+  const calls = h.engine.d.agentCalls;
+  assert.equal(calls.length, beforeUnsplit + 1, '撤回也是一次 AI 动作，必须落一条（旧实现这里是 0 条）');
+  const c = calls[calls.length - 1];
+  assert.equal(c.action, 'BUDGET_BOOK_UNSPLIT');
+  assert.equal(c.actionLabel, '清单撤回');
+  assert.equal(c.agentId, h.ai.acc.id, '执行者是席位 AI 本人');
+  assert.equal(c.agentRole, 'AI_BUDGET');
+  assert.equal(c.triggeredBy, h.ai.acc.id);
+  assert.equal(c.result.changed, true);
+  assert.equal(c.result.amountTotal, 117760, '与 split 同口径：记整档总额');
+  for (const wrong of [58880, 50637, 8243]) {
+    assert.notEqual(c.result.amountTotal, wrong, '不能记成某一张清单的金额');
+  }
+  assert.equal(c.result.tierKey, 'standard');
+  assert.equal(c.result.area, 128, 'area 取窗口原值，缺面积时才是 null，绝不写 0');
+  assert.equal(c.at, NOW);
+  // 审计照旧写（两本账：audit 记操作流水，agentCalls 记 AI 工作量，故意不同步）
+  assert.equal(auditCount(h.engine, 'BUDGET_BOOK_UNSPLIT'), 1);
+  assert.equal(auditCount(h.engine, 'BUDGET_BOOK_SPLIT'), 1);
+
+  // 失败路径不落记录：已经撤回过，再撤一次是 409，不能再记一条
+  const beforeBad = h.engine.d.agentCalls.length;
+  const bad = unsplitBook(h, book.id, h.ai.token);
+  assert.equal(bad.status, 409);
+  assert.equal(bad.body.errCode, 'BOOK_NOT_SPLIT');
+  assert.equal(h.engine.d.agentCalls.length, beforeBad, '失败路径一条都不许落');
+
+  // 再拆一次：拆-撤-拆 = 2 拆 + 1 撤（旧实现会算成 2 拆 0 撤，看着像两次净新增）
+  assert.equal(splitBook(h, book.id, h.ai.token).status, 200);
+  const wk = roster(h.engine, h.owner.token).body.data.weekCalls;
+  assert.equal(wk.byAction.BUDGET_BOOK_SPLIT, 2);
+  assert.equal(wk.byAction.BUDGET_BOOK_UNSPLIT, 1);
+  assert.equal(wk.byAction.BUDGET_BOOK_CREATE, 1);
+  assert.equal(wk.total, 4);
+  assert.equal(Object.values(wk.byAction).reduce((a, n) => a + n, 0), wk.total, '分项之和 === total');
+
+  // ADMIN 代撤：执行者仍是本组席位 AI，ADMIN 只体现在 triggeredByRole
+  const un2 = unsplitBook(h, book.id, h.admin.token);
+  assert.equal(un2.status, 200, JSON.stringify(un2.body).slice(0, 200));
+  const c2 = h.engine.d.agentCalls[h.engine.d.agentCalls.length - 1];
+  assert.equal(c2.action, 'BUDGET_BOOK_UNSPLIT');
+  assert.equal(c2.agentId, 'gacct-aib-001', '执行者是席位 AI，绝不是 usr-admin');
+  assert.equal(c2.triggeredBy, h.admin.acc.id);
+  assert.equal(c2.triggeredByRole, 'ADMIN');
+  assert.notEqual(c2.agentId, c2.triggeredBy, '执行者与触发者不可合并');
+
+  // 名册 byAgent 不许多出孤儿键
+  const d = roster(h.engine, h.owner.token).body.data;
+  assert.deepEqual(Object.keys(d.weekCalls.byAgent), ['gacct-aib-001']);
+  assert.equal(d.weekCalls.byAction.BUDGET_BOOK_UNSPLIT, 2);
 });

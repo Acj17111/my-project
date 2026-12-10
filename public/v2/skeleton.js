@@ -6926,6 +6926,12 @@ const S33 = {
   seq: 0, bound: false, busy: false, mode: 'loading',
   meta: null, role: '', me: '', groups: [], code: '', members: [],
   books: [], sel: '', listKey: 'material', denied: {},
+  // 查漏结果（#2-A）：来自响应，后端不落库（派生数据不存副本）。两个来源：
+  //   ① POST /split 的响应（刚拆完那一刻）
+  //   ② GET /books 里每本已拆书现算的 checks（刷新/换组/换书后）
+  // 因此它天然与「哪本书、哪一次拆分响应」绑定：checksBookId 不匹配就不展示，
+  // 绝不把上一本书的查漏结论挂到当前选中的书上（那比不显示更危险）。
+  checks: null, checksBookId: '',
 };
 
 function enterSplit(el) {
@@ -6964,11 +6970,16 @@ function s33SetVisible(el, perm, main) {
 
 function s33Loading(el) {
   S33.mode = 'loading';
+  // 换项目组 / 重新加载都把上一次的查漏结论丢掉：它只对「那本书的那一次拆分响应」有效。
+  // 留着会让「查漏通过」跟着页面漂到别的项目组去，是假结论。
+  S33.checks = null;
+  S33.checksBookId = '';
   s33SetVisible(el, false, true);
   fillOv(el, ['s33-g-name', 's33-g-tag', 's33-role', 's33-send-right', 's33-books-head',
-    's33-books-note', 's33-split-head', 's33-split-note', 's33-send-tag', 's33-send-note', 's33-hint'], '加载中…');
+    's33-books-note', 's33-split-head', 's33-split-note', 's33-checks-head', 's33-checks-note',
+    's33-send-tag', 's33-send-note', 's33-hint'], '加载中…');
   ['s33-k-cand', 's33-k-split', 's33-k-lists'].forEach(function (k) { paint(el, k, '…', true); });
-  ['s33-books', 's33-lists'].forEach(function (k) {
+  ['s33-books', 's33-lists', 's33-checks'].forEach(function (k) {
     const box = $('[data-ov-rows="' + k + '"]', el);
     if (box) box.innerHTML = emptyRow('加载中…');
   });
@@ -7042,6 +7053,12 @@ async function loadSplit(el, keepCode) {
       S33.sel = first ? first.id : '';
     }
     const selBook = all.filter(function (b) { return b.id === S33.sel; })[0];
+    // 【查漏结果跟着书走】GET /books 现在对已拆的书现算 checks 一并返回（同一套
+    // BudgetTiers.splitChecks，不落库）。不接这一句的话，刷新页面后屏 33 会显示
+    // 「本次响应未包含查漏结果」—— 明明刚拆过、明明查过，看起来像功能坏了。
+    // 未拆的书 b.checks 为 null，保持 null（前端据此显示「未校验」，绝不写「通过」）。
+    S33.checks = (selBook && selBook.checks) || null;
+    S33.checksBookId = selBook ? String(selBook.id) : '';
     const keysInSplit = selBook && selBook.split && selBook.split.lists
       ? LIST_KEYS.filter(function (k) { return selBook.split.lists[k]; }) : [];
     if (keysInSplit.length && keysInSplit.indexOf(S33.listKey) < 0) S33.listKey = keysInSplit[0];
@@ -7185,6 +7202,62 @@ function renderS33(el) {
     }
   }
 
+  // ---- 查漏结果（#2-A 轻量版：三清单金额/项数自洽校验）----
+  // 【为什么可能没有】checks 只存在于 split 的**响应**里（后端不落库：派生数据不存副本），
+  // 但 GET /books 也会现算返回（同一套 splitChecks），所以刷新/换组/换书后仍能看到 ——
+  // 只是后端不存它，每次都是按当前算法重新算的。
+  // 这里如实写「本次响应未包含查漏结果」，**绝不按 lists 自己算一遍冒充后端结论** ——
+  // 前端重算就是第二个真源，将来后端改口径，这里会安静地继续给出旧结论。
+  // 也绝不因为「没数据」就显示「通过」：没校验过 ≠ 校验通过。
+  const ck = (book && S33.checks && S33.checksBookId === book.id) ? S33.checks : null;
+  const ckItems = (ck && Array.isArray(ck.items)) ? ck.items : [];
+  const ckBad = ckItems.filter(function (x) { return !x.ok; }).length;
+  const ckHead = $('[data-ov="s33-checks-head"]', el);
+  if (ckHead) {
+    ckHead.innerHTML = !ck
+      ? '<span class="tag line">未校验</span>'
+      // 【必须同时判 ckItems.length】否则 checks={ok:true, items:[]} 时头部会画成绿色的
+      // 「0 项全部一致」，而下面的 rows 分支写的是「结果为空 / 未校验」—— 同一张卡片自相矛盾，
+      // 且把「空」呈现成了「通过」。空数组必须与「无 checks」同样处理：未校验。
+      : (ckBad === 0 && ckItems.length > 0
+        ? '<span class="tag green">' + ckItems.length + ' 项全部一致</span>'
+        : (ckItems.length === 0
+          ? '<span class="tag line">未校验</span>'
+          : '<span class="tag red">' + ckBad + ' 项异常</span>'));
+  }
+  const ckRows = $('[data-ov-rows="s33-checks"]', el);
+  if (ckRows) {
+    if (!ck) {
+      ckRows.innerHTML = '<div class="sk-row"><span class="rk">本次响应未包含查漏结果</span>'
+        + '<span class="rv"><span class="tag line">未校验</span></span></div>';
+    } else if (!ckItems.length) {
+      // 后端理论上至少给 C0/C1..C4；给空数组说明契约变了，如实说而不是假装通过
+      ckRows.innerHTML = '<div class="sk-row"><span class="rk">查漏结果为空（后端未返回任何校验项）</span>'
+        + '<span class="rv"><span class="tag line">未校验</span></span></div>';
+    } else {
+      const headRow = ckBad === 0
+        ? '<div class="sk-row"><span class="rk"><b>查漏通过：' + ckItems.length + ' 项全部一致</b>'
+          + '<em>三清单金额与项数都能与整档总额、档位配置对上</em></span>'
+          + '<span class="rv"><span class="tag green">通过</span></span></div>'
+        : '<div class="sk-row"><span class="rk"><b>查漏发现 ' + ckBad + ' 项异常</b>'
+          + '<em>金额或项数与档位配置对不上：先按下面标红项核对数据，再发清单</em></span>'
+          + '<span class="rv"><span class="tag red">异常</span></span></div>';
+      ckRows.innerHTML = headRow + ckItems.map(function (x) {
+        return '<div class="sk-row doc-row">'
+          + '<span class="rk"><b>' + (x.ok ? '✓' : '✗') + ' ' + esc(x.label || x.code) + '</b>'
+          + '<em>' + esc(x.detail || '—') + '</em></span>'
+          + '<span class="rv"><span class="tag ' + (x.ok ? 'green' : 'red') + '">'
+          + (x.ok ? '通过' : '异常') + '</span></span></div>';
+      }).join('');
+    }
+  }
+  setOv(el, 's33-checks-note', !ck
+    ? '查漏结果是派生校验（三清单金额与项数是否自洽），服务端不落库、每次都现算——'
+      + '刚拆完从拆分响应拿，刷新或切换项目组时由 GET /books 现算返回。这里不会替后端算一遍再冒充结论，也不会把「没校验」写成「通过」。'
+    : '轻量版查漏只查「钱和项对不对得上」：① 三清单金额之和 = 整档总额；② 项数之和 = 档位配置；'
+      + '③ 与当前算法复算一致（能发现档位常量改过之后的存量漂移）；④ 取整差额补齐落在辅材。'
+      + '它查不了「缺了哪个条目」——split 里只有金额与项数、没有条目明细，那需要先建清单条目数据模型，属独立功能。');
+
   const hasSent = keys.some(function (k) { return sentIdsOf(book, k).length > 0; });
   setOv(el, 's33-split-note', book
     ? (keys.length
@@ -7257,11 +7330,19 @@ async function doSplit(el, action) {
   busyBtn(btn, true, action === 'split' ? '拆分中…' : '撤回中…');
   showErr(errBox, '');
   try {
-    await api('/api/v2/budget/books/' + encodeURIComponent(book.id) + '/' + action, { method: 'POST', body: {} });
+    // 查漏结果只在 split 的响应里（后端不落库），所以必须接住它 ——
+    // 下面的 loadSplit 走 GET /books，那条路径也有 checks（后端现算），
+    // 但它会在 s33Loading 里被清空 —— 所以顺序必须是：先 loadSplit，再把本次响应挂上。
+    const r = await api('/api/v2/budget/books/' + encodeURIComponent(book.id) + '/' + action, { method: 'POST', body: {} });
     toast(action === 'split' ? '已拆分为三张清单' : '已撤回拆分，回退整档口径');
     S33.busy = false;
     busyBtn(btn, false);
     await loadSplit(el, S33.code);   // 回读服务端状态，不在本地改
+    // 【顺序很重要】loadSplit → s33Loading 会清空 checks，所以只能挂在它之后。
+    // 撤回时清单已不存在，查漏无意义 → 一并清掉，避免旧结论留在屏上。
+    S33.checks = (action === 'split' && r && r.checks) ? r.checks : null;
+    S33.checksBookId = S33.checks ? book.id : '';
+    if (S33.mode === 'ok') renderS33(el);
   } catch (e) {
     S33.busy = false;
     busyBtn(btn, false);

@@ -150,11 +150,21 @@ const main = async () => {
   const ag = await api('GET', '/api/v2/agents', admin);
   const wk = ag.data.weekCalls;
   console.log(`\nweekCalls: total=${wk.total} byAction=${JSON.stringify(wk.byAction)} scanned=${wk.scanned} skipped=${JSON.stringify(wk.skipped)}`);
-  const KEYS = ['BUDGET_ESTIMATE', 'BUDGET_ITERATION', 'BUDGET_BOOK_CREATE', 'BUDGET_BOOK_SPLIT'];
-  check(KEYS.every((k) => Object.prototype.hasOwnProperty.call(wk.byAction || {}, k)),
-    'byAction 四个键齐全（值为 0 也在）', JSON.stringify(Object.keys(wk.byAction || {})));
-  const sum = KEYS.reduce((a, k) => a + ((wk.byAction || {})[k] || 0), 0);
-  check(sum === wk.total, 'byAction 分项之和 === total', `${sum} vs ${wk.total}`);
+  // 【不硬编码键名】原写死 4 个 KEYS 再断言「分项之和 === total」。
+  // 2026-12-10 加了第五个动作（BUDGET_BOOK_UNSPLIT / 清单撤回）后：
+  //   · 若本脚本跑过 unsplit，同周会多一条 UNSPLIT 记录，而 KEYS 里没有它 →
+  //     sum < total → 这条 check 假 FAIL（代码没问题，是脚本侧口径没跟上）。
+  // 改成直接遍历 byAction 的**实际键**求和，新增动作不需要改脚本。
+  // 「四个键齐全」一并改成「至少包含核心四类」，避免再次因新增而脆。
+  const CORE_KEYS = ['BUDGET_ESTIMATE', 'BUDGET_ITERATION', 'BUDGET_BOOK_CREATE', 'BUDGET_BOOK_SPLIT'];
+  const byAction = wk.byAction || {};
+  const actualKeys = Object.keys(byAction);
+  check(CORE_KEYS.every((k) => Object.prototype.hasOwnProperty.call(byAction, k)),
+    'byAction 含核心四类动作（值为 0 也在）', JSON.stringify(actualKeys));
+  const sum = actualKeys.reduce((a, k) => a + (Number(byAction[k]) || 0), 0);
+  check(sum === wk.total,
+    'byAction 全部分项之和 === total（按实际键求和，新增动作也不会漏算）',
+    `${sum} vs ${wk.total}；键=${actualKeys.join('/')}`);
   check(typeof wk.scanned === 'number', 'scanned 已返回', String(wk.scanned));
   check(wk.skipped && typeof wk.skipped.invalid === 'number' && typeof wk.skipped.beforeWeek === 'number',
     'skipped 分 invalid/beforeWeek 两项', JSON.stringify(wk.skipped));
