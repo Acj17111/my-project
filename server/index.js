@@ -330,7 +330,13 @@ function startAiWorkflowScheduler(engine, logger = console) {
             pushRetryCount = 0;
           }
         }
-        logger.log(`[AI 工作流] ${dateKey} 08:30 推送完成：成功 ${r.pushed} 组，跳过 ${r.skipped}，失败 ${r.failed}`);
+        // 【N4-D】措辞修正：补「落盘异步」提示。
+        // engine 末尾调的是 this.flush()，而 flush() 只「置脏 + 100ms 防抖」，
+        // 立即返回、不保证已写入云端（见 cloud_store.js:423 注释）。
+        // 若此刻进程被杀，日志会显示「成功 30 组」而云端可能一条都没有。
+        // 不改 flush 为 await flushNow() 是因为那要把本方法链改成 async，
+        // 连带影响调度器、手动触发端点与 32 项测试，超出最小改动范围。
+        logger.log(`[AI 工作流] ${dateKey} 08:30 推送完成：成功 ${r.pushed} 组，跳过 ${r.skipped}，失败 ${r.failed}（落盘异步，杀进程可能丢失）`);
         if (r.failed) {
           logger.warn(`[AI 工作流] 推送失败明细：${JSON.stringify(r.details.filter((x) => x.status === 'failed'))}`);
         }
@@ -341,7 +347,8 @@ function startAiWorkflowScheduler(engine, logger = console) {
       if (now.getTime() >= archiveTarget.getTime() && lastArchive !== dateKey) {
         const r = engine.runDailyArchive({ today: dateKey });
         lastArchive = dateKey;
-        logger.log(`[AI 工作流] ${dateKey} 18:30 归档完成：归档 ${r.archived} 组，无内容 ${r.empty}，跳过 ${r.skipped}，失败 ${r.failed}`);
+        // 【N4-D】同推送分支，措辞补「落盘异步」提示。
+        logger.log(`[AI 工作流] ${dateKey} 18:30 归档完成：归档 ${r.archived} 组，无内容 ${r.empty}，跳过 ${r.skipped}，失败 ${r.failed}（落盘异步，杀进程可能丢失）`);
         if (r.failed) {
           logger.warn(`[AI 工作流] 归档失败明细：${JSON.stringify(r.details.filter((x) => x.status === 'failed'))}`);
         }
