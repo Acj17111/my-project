@@ -29,6 +29,7 @@
     "check:comment": "node scripts/check_comment_api_20261207.mjs",
     "check:aclclaim": "node scripts/check_acl_claim_20261210.mjs",
     "check:sideeffect": "node scripts/check_script_sideeffects_20261210.mjs",
+    "check:sideeffect:selftest": "node scripts/selftest_sideeffect_checker_20261210.mjs",
     "selftest:aclclaim": "node scripts/test_check_acl_claim_20261210.mjs",
     "lint:keys": "python3 scripts/lint_no_cjk_keys.py",
     "lint:keys:selftest": "python3 scripts/lint_no_cjk_keys.py --self-test",

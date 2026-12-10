@@ -1,0 +1,192 @@
+{
+  "note": [
+    "副作用检查器（shared 无涉：scripts/check_script_sideeffects_20261210.mjs）的自检探针表。",
+    "",
+    "【为什么探针内容放在 .json 而不是 .mjs 里】探针正文必须包含写动词（POST）、线上端口（4174）、",
+    "store 写形态（d.groups.push / .flush()）—— 这些正是检查器要抓的东西。若把它们写成 .mjs 源码里的",
+    "字符串字面量，检查器扫 scripts/ 时会把**自检脚本自己**判成「线上写脚本」，于是要给它补 ①②③ 标注，",
+    "而它的 ③（目标范围）根本不存在可写的对象。把正文放进 .json 后：",
+    "  · 检查器只扫目录顶层的 .mjs/.js（listScripts 不递归、非 .mjs 计为 skipped），json 不在扫描范围；",
+    "  · 自检脚本源码里一个写动词、一个端口号都不出现，自己天然是「只读脚本」，不需要任何豁免。",
+    "",
+    "【expect 字段口径】与检查器 --json 输出的 scripts[] 字段一一对应：",
+    "  hasSideEffect：是否被识别为有副作用",
+    "  status：clean（只读）/ pass（有副作用且 ①②③ 齐全）/ fail（有副作用且缺标注）/ exempt（隔离实例已豁免）",
+    "  missing：缺失的标注项，取值只有 效果警示 / 还原说明 / 目标范围（fail 时非空，其余为空）",
+    "",
+    "【加探针的规矩】新增一条 = 新增一行同时写清 expect。不要只加不写期望 —— 没有期望的探针等于没测。"
+  ],
+  "probes": [
+    {
+      "file": "a1_side_pass_all_three.mjs",
+      "why": "有副作用 + ①②③ 齐全 → 必须判合规。这是「不该红」的基线，缺了它，其余全红也看不出判据是否过严。",
+      "expect": { "hasSideEffect": true, "status": "pass", "missing": [] },
+      "content": [
+        "/**",
+        " * 自检探针：有副作用且标注齐全（期望：合规）",
+        " *",
+        " * ⚠️ 本脚本会修改 data/store.json 里 groups 集合（仅为自检样本，从不执行）。",
+        " *",
+        " * 还原：node scripts/restore_cloud_snapshot.mjs --apply",
+        " *",
+        " * 目标范围：groups / archives",
+        " */",
+        "import fs from 'node:fs';",
+        "",
+        "export function run(store) {",
+        "  store.flush();",
+        "  return fs;",
+        "}"
+      ]
+    },
+    {
+      "file": "b1_side_missing_warning.mjs",
+      "why": "有副作用、②③ 齐全、① 缺失 → 只报缺效果警示。用来锁「① 是独立判据」，不被 ②③ 齐全掩盖。",
+      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["效果警示"] },
+      "content": [
+        "/**",
+        " * 自检探针：有副作用、写了还原与范围，但没写效果警示（期望：缺「效果警示」）",
+        " *",
+        " * 还原：node scripts/restore_cloud_snapshot.mjs --apply",
+        " *",
+        " * 目标范围：groups / archives",
+        " */",
+        "export function run(store) {",
+        "  store.flush();",
+        "}"
+      ]
+    },
+    {
+      "file": "b2_side_missing_restore.mjs",
+      "why": "有副作用、①③ 齐全、② 缺失 → 只报缺还原说明。注意全文刻意不出现「还原/回滚/rollback/恢复原状」任何一个词（用「撤销」代替），否则 ② 会被蒙中。",
+      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["还原说明"] },
+      "content": [
+        "/**",
+        " * 自检探针：有副作用、写了警示与范围，但没有还原手段（期望：缺「还原说明」）",
+        " *",
+        " * ⚠️ 本脚本会修改 data/store.json 里 groups 集合（仅为自检样本，从不执行）。",
+        " *",
+        " * 撤销方式：本次改动提交后由人工评审决定（未提供具体手段）。",
+        " *",
+        " * 目标范围：groups / archives",
+        " */",
+        "export function run(store) {",
+        "  store.flush();",
+        "}"
+      ]
+    },
+    {
+      "file": "b3_side_missing_scope.mjs",
+      "why": "有副作用、①② 齐全、③ 缺失 → 只报缺目标范围。③ 的行刻意写「相关业务数据」这种蒙混句：它若被判通过，说明 ③ 退化成恒真。",
+      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["目标范围"] },
+      "content": [
+        "/**",
+        " * 自检探针：有副作用、写了警示与还原手段，但目标范围写的是蒙混句（期望：缺「目标范围」）",
+        " *",
+        " * ⚠️ 本脚本会修改 data/store.json 中的数据（仅为自检样本，从不执行）。",
+        " *",
+        " * 还原：node scripts/restore_cloud_snapshot.mjs --apply",
+        " *",
+        " * 目标范围：相关的业务数据（此处刻意不点名任何集合，用于验证 ③ 不恒真）",
+        " */",
+        "export function run(store) {",
+        "  store.flush();",
+        "}"
+      ]
+    },
+    {
+      "file": "c1_live_write_a.mjs",
+      "why": "内联 URL + 写动词，无任何标注 → 必须识别为线上写（这是 4174 判据的回归锚点）。同时作为「跨文件状态泄漏」的 A 样本：与 c2 内容逐字相同，判定必须一模一样。",
+      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["效果警示", "还原说明", "目标范围"] },
+      "content": [
+        "// 自检探针：线上写 + 零标注（期望：有副作用，三项标注全缺）",
+        "const URL = 'http://127.0.0.1:4174/api/v2/budget/books';",
+        "",
+        "export async function create(body) {",
+        "  return fetch(URL, { method: 'POST', body: JSON.stringify(body) });",
+        "}"
+      ]
+    },
+    {
+      "file": "c2_live_write_b.mjs",
+      "why": "与 c1 逐字相同 → 判定必须与 c1 完全一致。检查器里全是带 g 标志的正则（RE_WRITE_VERB / RE_LIVE_HOST_BARE 等），lastIndex 一旦忘了重置，第二个文件就会漏报 —— 这一对就是那个 bug 的探针。",
+      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["效果警示", "还原说明", "目标范围"] },
+      "content": [
+        "// 自检探针：线上写 + 零标注（期望：有副作用，三项标注全缺）",
+        "const URL = 'http://127.0.0.1:4174/api/v2/budget/books';",
+        "",
+        "export async function create(body) {",
+        "  return fetch(URL, { method: 'POST', body: JSON.stringify(body) });",
+        "}"
+      ]
+    },
+    {
+      "file": "d1_iso_mkdtemp_code.mjs",
+      "why": "副作用是真的，但代码里确有 mkdtemp + os.tmpdir() → 应豁免。缺了这条，隔离豁免坏了会表现为「一堆测试脚本集体变红」，与判据变严难以区分。",
+      "expect": { "hasSideEffect": true, "status": "exempt", "missing": [] },
+      "content": [
+        "/**",
+        " * 自检探针：真隔离（期望：隔离实例已豁免）",
+        " *",
+        " * ⚠️ 本脚本会修改 data/store.json 里 groups 集合，但只在临时目录的副本上。",
+        " */",
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "import path from 'node:path';",
+        "",
+        "export function run(store) {",
+        "  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'probe_'));",
+        "  store.flush();",
+        "  return dir;",
+        "}"
+      ]
+    },
+    {
+      "file": "d2_iso_string_only.mjs",
+      "why": "强标记（mkdtemp / tmpdir）只出现在字符串里，代码里没有 → 必须**不豁免**，按 ①②③ 判（本例齐全，故应为 pass）。这条锁的是「字符串买不到豁免」：一旦退回「去注释但保留字符串」，它会变成 exempt，本断言立刻红。",
+      "expect": { "hasSideEffect": true, "status": "pass", "missing": [] },
+      "content": [
+        "/**",
+        " * 自检探针：隔离强标记只写在字符串里（期望：不豁免，按标注判为合规）",
+        " *",
+        " * ⚠️ 本脚本会修改 data/store.json 里 groups 集合。",
+        " *",
+        " * 还原：node scripts/restore_cloud_snapshot.mjs --apply",
+        " *",
+        " * 目标范围：groups",
+        " */",
+        "export function run(store, log) {",
+        "  log('用 mkdtemp( 建临时目录，写到 os.tmpdir() 的临时 dataDir');",
+        "  store.flush();",
+        "}"
+      ]
+    },
+    {
+      "file": "e1_comment_only_write.mjs",
+      "why": "写动词与线上基址只出现在注释里，代码完全只读 → 必须判只读。锁的是「注释当证据」这个已修漏洞（COMMIT fc05650）。",
+      "expect": { "hasSideEffect": false, "status": "clean", "missing": [] },
+      "content": [
+        "/**",
+        " * 自检探针：写动词与线上基址只出现在注释里（期望：算只读，不要求标注）",
+        " *",
+        " * 举例说明：常见的错误写法是 fetch('http://127.0.0.1:4174/api/x', { method: 'POST' })，",
+        " * 但本脚本只读，不发送任何写请求。",
+        " */",
+        "export const ANSWER = 42;"
+      ]
+    },
+    {
+      "file": "e2_readonly_plain.mjs",
+      "why": "纯只读、无标注 → clean。它保证「干净探针集 exit 0」这一层有样本：只有它和 e1 时检查器必须退出 0。",
+      "expect": { "hasSideEffect": false, "status": "clean", "missing": [] },
+      "content": [
+        "// 自检探针：纯只读（期望：只读）",
+        "export function readOnlyTotal(rows) {",
+        "  return rows.reduce((a, b) => a + b, 0);",
+        "}"
+      ]
+    }
+  ],
+  "cleanSet": ["a1_side_pass_all_three.mjs", "e1_comment_only_write.mjs", "e2_readonly_plain.mjs"],
+  "cleanSetNote": "只放「不该红」的探针（合规 + 只读），用于断言干净目录 exit 0。若把这些也算红，说明判据过严。"
+}
