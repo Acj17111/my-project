@@ -291,7 +291,14 @@ function startAiWorkflowScheduler(engine, logger = console) {
   }
   // 每分钟检查一次。60s 的粒度对 08:30 / 18:30 足够，且开销可忽略。
   const CHECK_MS = 60 * 1000;
-  let lastPush = '';      // 仅用于减少日志噪音；真正去重在 engine.aiWorkflowRuns
+  // 推送失败后当天最多重试几次（每分钟一次）。
+  // 上限存在的理由：若失败是持续性的（如 config 坏了），无限重试只会刷日志。
+  const PUSH_MAX_RETRY = 5;
+  // 语义修正：lastPush 现在表示「今天已经无需再推」，
+  // 只有「全部组都成功」或「重试次数用尽」时才会被设为 dateKey。
+  // 原注释说它「仅用于减少日志噪音」是不准确的——它实际控制当天是否还会重试。
+  let lastPush = '';
+  let pushRetryCount = 0;   // 当天已重试次数，与 lastPush 配对复位
   let lastArchive = '';
 
   const tick = () => {
@@ -309,7 +316,20 @@ function startAiWorkflowScheduler(engine, logger = console) {
       const pushTarget = new Date(y, now.getMonth(), now.getDate(), 8, 30, 0, 0);
       if (now.getTime() >= pushTarget.getTime() && lastPush !== dateKey) {
         const r = engine.runDailyPlanPush({ today: dateKey });
-        lastPush = dateKey;
+        // 【P0 修复：有失败时不设 lastPush，让下一分钟能自动重试】
+        // 原实现无条件 lastPush = dateKey，导致任一组的失败当天被永久放弃。
+        // 有失败时留给下面的重试计数控制，避免无限重试。
+        if (r.failed === 0) {
+          lastPush = dateKey;
+          pushRetryCount = 0;
+        } else {
+          pushRetryCount += 1;
+          if (pushRetryCount >= PUSH_MAX_RETRY) {
+            lastPush = dateKey;
+            logger.warn(`[AI 工作流] ${dateKey} 推送已重试 ${PUSH_MAX_RETRY} 次仍有 ${r.failed} 组失败，今日停止重试`);
+            pushRetryCount = 0;
+          }
+        }
         logger.log(`[AI 工作流] ${dateKey} 08:30 推送完成：成功 ${r.pushed} 组，跳过 ${r.skipped}，失败 ${r.failed}`);
         if (r.failed) {
           logger.warn(`[AI 工作流] 推送失败明细：${JSON.stringify(r.details.filter((x) => x.status === 'failed'))}`);

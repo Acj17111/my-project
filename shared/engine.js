@@ -2087,6 +2087,29 @@ export class OpsEngine {  /**
           if (sentTo.length < 8) sentTo.push(this.userNameOf(to) || to);
         }
 
+        // 【P0 修复：零收件人不得记为成功】
+        // 原实现无论 sent 是多少都记 ok:true。若该组 5 个席位全为空，
+        // 收件循环一次不执行（sent=0），却仍被标记为「今日已推送」，
+        // 导致该组当天被永久跳过、实际一条都没发出，且无法自动重试。
+        // 席位为空属于配置缺失，与「网络抖动」不同 —— 后者会抛异常走 catch，
+        // 前者静默通过，是更危险的一类失败。
+        if (sent === 0) {
+          summary.failed += 1;
+          const row = this.recordWorkflowRun({
+            groupCode, kind, dateKey, ok: false,
+            error: '该组无可推送的收件人（席位为空）',
+            detail: {
+              recipients: 0,
+              seatKeys: DEFAULT_PUSH_SEATS.join(','),
+              planItems: weekly.summary.total,
+            },
+          });
+          summary.details.push({
+            groupCode, status: 'failed', reason: '该组无可推送的收件人（席位为空）', runId: row.id,
+          });
+          continue;
+        }
+
         const row = this.recordWorkflowRun({
           groupCode, kind, dateKey, ok: true,
           detail: {
