@@ -41,7 +41,10 @@
     "hooks:status": "python3 scripts/install_merge_hook.py --check",
     "check:remotes": "python3 scripts/check_remotes.py",
     "check:remotes:self": "python3 scripts/test_check_remotes.py",
-    "build:standalone": "python3 scripts/build_standalone.py"
+    "build:standalone": "python3 scripts/build_standalone.py",
+    "heartbeat": "node scripts/start_heartbeat.mjs",
+    "heartbeat:status": "node scripts/start_heartbeat.mjs --status",
+    "heartbeat:stop": "node scripts/start_heartbeat.mjs --stop"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
