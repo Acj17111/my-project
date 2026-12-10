@@ -493,7 +493,7 @@ test('split / 幂等判据看本书而非窗口：窗口状态与书不一致时
  * 【轻量到什么程度】`book.split.lists[*]` 只有 {ratio, amount, count}，没有条目明细，
  * 所以查不了「少了哪个条目」—— 那要先建清单条目模型，属独立功能。
  * 这里只查「钱和项对不对得上」：三清单之和 === 整档总额、项数 === 档位配置、
- * 且与当前算法复算一致、差额补齐落在辅材。
+ * 与当前算法复算一致、清单恰为 3 张（不多不少）。
  *
  * 【为什么 checks 只在响应里】它是纯派生计算，落库会造出第二个真源
  * （档位常量一改，库里的 checks 就是「上一次算过的结论」）。故：
@@ -514,8 +514,11 @@ test('查漏 / split 响应带 checks 四项全过；checks 只在响应里，bo
     assert.equal(it.ok, true, `${it.code} 应通过：${it.detail}`);
     assert.ok(it.label && it.detail, `${it.code} 必须带人能读懂的 label 与 detail`);
   }
-  // 典型 detail 之一：辅材差额补齐的具体数字（屏 33 直接展示这句话）
-  assert.match(d.checks.items.find((x) => x.code === 'C4').detail, /58880.*50637.*8243/);
+  // C4 是「清单数量恰为 3 张」，detail 应点名三张清单
+  // 【2026-12-10 改】C4 原本是「差额补齐落在辅材」，与 C3 完全等价（穷举 4380 组零分歧），
+  // 已替换为「清单数量」检查 —— 它能抓住「lists 多出第 4 张清单」这个旧实现四项全过的盲区。
+  // 断言随之从「detail 含三个金额」改为「detail 点名三张清单」。
+  assert.match(d.checks.items.find((x) => x.code === 'C4').detail, /material.*labor.*auxiliary/);
 
   // ---- 不落库：响应里的 book.split 与磁盘上的 book.split 都不许出现 checks ----
   assert.equal(Object.prototype.hasOwnProperty.call(d.book.split, 'checks'), false,
@@ -609,4 +612,47 @@ test('查漏 / GET /books 对已拆的书现算 checks；未拆的书给 null �
   const after = booksOf(own.token).find((b) => b.id === book.id);
   assert.equal(after.split, null);
   assert.equal(after.checks, null, '撤回后 checks 必须回 null');
+});
+
+/* ===========================================================================
+ * 查漏 · C4「清单数量恰为 3 张」
+ *
+ * 【为什么补这条】C4 原本是「差额补齐落在辅材」，与 C3 完全等价 ——
+ * 两者都是 splitAmounts 那四行算术的复述，穷举 4380 组分歧 0 次。
+ * 后果有二：① 屏 33 写「4 项全部一致」，实际只有 3 个独立事实；
+ * ② 它抓不住「lists 多出第 4 张清单」——旧 C1 只把写死的三个键相加，
+ *    多出来的那张清单里的钱在 C1/C2/C3 里完全不可见，四项全过。
+ * 换成「清单数量」后，这个盲区被补上了。
+ * =========================================================================== */
+test('查漏 / C4 清单数量：多出第 4 张清单或多/缺清单都能被抓到', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+  splitBook(engine, book.id, aib.token);
+
+  const reSplit = () => splitBook(engine, book.id, aib.token);   // 走幂等分支拿 checks
+
+  // 基线：正常三张 → C4 绿
+  let ck = reSplit().body.data.checks;
+  assert.equal(ck.items.find((x) => x.code === 'C4').ok, true, '正常三张清单 C4 应通过');
+  assert.match(ck.items.find((x) => x.code === 'C4').detail, /material.*labor.*auxiliary/);
+
+  // ---- 关键：多出第 4 张带金额的清单 ----
+  // 这是旧 C4 抓不住、且旧 C1/C2/C3 也全都看不见的盲区
+  const sp = bookOf(engine, book.id).split;
+  sp.lists.extra = { key: 'extra', label: '第四张', ratio: 0, amount: 500, count: 0 };
+  ck = reSplit().body.data.checks;
+  const c4 = ck.items.find((x) => x.code === 'C4');
+  assert.equal(c4.ok, false, '多出第 4 张清单必须被 C4 抓到（这正是替换旧 C4 的理由）');
+  assert.match(c4.detail, /多出.*extra/, 'detail 要点名多出的键');
+  assert.equal(ck.ok, false, '整体结论必须变红');
+  // C1 仍然成立：它只累加三个写死的键，500 元不在其中
+  assert.equal(ck.items.find((x) => x.code === 'C1').ok, true, 'C1 只加三键，看不到第 4 张的钱');
+
+  // ---- 缺清单 ----
+  delete sp.lists.extra;
+  delete sp.lists.auxiliary;
+  ck = reSplit().body.data.checks;
+  const c4b = ck.items.find((x) => x.code === 'C4');
+  assert.equal(c4b.ok, false, '缺 auxiliary 必须被 C4 抓到');
+  assert.match(c4b.detail, /缺.*auxiliary/, 'detail 要点明缺哪张');
 });

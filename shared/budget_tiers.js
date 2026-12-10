@@ -295,26 +295,35 @@ export function splitChecks(split, book) {
   }
   add('C3', '各清单金额与当前算法一致', c3ok, c3detail);
 
-  // C4 差额补齐落在辅材（材料+劳务按比例四舍五入，辅材兜底）
-  // 与 C3 数字同源，但表述不同：C3 回答「有没有漂移」，C4 回答「取整差额记在谁头上」。
-  // 拆开是为了让屏 33 的失败项能直接指出「差额没落在辅材」这种具体错法。
+  // C4 清单数量恰为 3 张（material / labor / auxiliary），不多不少
+  //
+  // 【2026-12-10 替换说明】原来的 C4 是「差额补齐落在辅材」，与 C3 完全等价：
+  // C3 用 splitAmounts(total, tierKey) 复算三个金额，而 splitAmounts 内部就是
+  //   rounded = Math.round(total); em = round(rounded*r.m); el = round(rounded*r.l); ea = rounded-em-el
+  // 这四行 —— 旧 C4 把它们又原样抄了一遍，同一输入同一算术，必然同真同假。
+  // 穷举 4380 组（三档 × 总额 0~20 万）实测分歧 0 次，且它的失败分支在原理上不可单独触发，
+  // 导致：① 屏 33 写「4 项全部一致」，实际只有 3 个独立事实；② 这条的失败分支零测试覆盖。
+  //
+  // 换成「清单数量」后补上一个真实盲区：原来 C1 只把写死的三个键相加，
+  // 若 lists 里多出第四张清单（带金额），那笔钱在 C1/C2/C3 里完全不可见 —— 四项全过。
+  // 现在多出来的键会被点名报出。缺键同理（旧 C1 也抓得到，但报的是「金额对不上」，
+  // 不如直接说「缺 auxiliary 清单」准确）。
   let c4ok = true;
   let c4detail = '';
-  try {
-    const ratio = tierOf(book.tierKey).split;
-    const rounded = Math.round(total);
-    const em = Math.round(rounded * ratio.material);
-    const el = Math.round(rounded * ratio.labor);
-    const ea = rounded - em - el;
-    c4ok = m === em && l === el && a === ea;
-    c4detail = c4ok
-      ? `材料 ${em} / 劳务 ${el} / 辅材 ${ea}（差额补齐）`
-      : `期望 材料 ${em} / 劳务 ${el} / 辅材 ${ea}，实际 ${m} / ${l} / ${a}`;
-  } catch (e) {
-    c4ok = false;
-    c4detail = `取档位比例失败：${e.message}`;
+  const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+  const actualKeys = Object.keys(L);
+  const extraKeys = actualKeys.filter((k) => !LIST_KEYS.includes(k));
+  const missingKeys = LIST_KEYS.filter((k) => !actualKeys.includes(k));
+  c4ok = extraKeys.length === 0 && missingKeys.length === 0;
+  if (c4ok) {
+    c4detail = `恰为 3 张：${LIST_KEYS.join(' / ')}`;
+  } else {
+    const parts = [];
+    if (missingKeys.length) parts.push(`缺 ${missingKeys.join('、')}`);
+    if (extraKeys.length) parts.push(`多出 ${extraKeys.join('、')}（金额未计入 C1，可能是漏记或脏数据）`);
+    c4detail = parts.join('；');
   }
-  add('C4', '差额补齐落在辅材', c4ok, c4detail);
+  add('C4', '清单数量恰为 3 张', c4ok, c4detail);
 
   return { ok: items.every((x) => x.ok), items };
 }
