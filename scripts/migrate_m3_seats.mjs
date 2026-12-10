@@ -29,6 +29,8 @@
  *
  * 安全约束（逐条对应验收项）
  * -------------------------
+ *  ⚠️ 本脚本会**修改线上数据**：新增 40 个席位账号，并把 30 个组的
+ *     designatedMembers / groupMembers / groups.memberCount 从 7 席改写为 10 席。
  *  R1 先备份：正式执行前调用 scripts/backup_cloud_snapshot.mjs 拉云端全量快照，
  *            失败即中止（退出码 1），并打印备份路径。
  *  R2 幂等：账号按 id 判重（已存在 gacct-pma-001 → 跳过）；席位按

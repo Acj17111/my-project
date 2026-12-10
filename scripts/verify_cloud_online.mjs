@@ -12,9 +12,16 @@
  *   D 回归：ONLINE_BASE_URL 指向线上，跑 tests/test_online_smoke.mjs 并归一化通过数
  *
  * 约束（纪律）：
+ *   ⚠️ A/B 段会**修改线上数据**：在**真实云端部署**上创建两个标记项目（POST /api/projects），
+ *      并重发容器；C 段会真删（DELETE /api/projects/:id）。目标由 ONLINE_BASE_URL 决定，
+ *      不设时默认打到线上分享链接 —— 跑错 URL 就是改线上数据。
  *   - 所有写操作都可通过 C 段清理；脚本本身不在线上留账号；
  *   - A/B 两段之间**不做自动清理**（否则就失去「重新发布后仍在」的证据）；
  *   - 若 B 段读回 404 → 判定线上仍是文件持久化旧版本，脚本以退出码 2 明确失败，不尝试修复。
+ *
+ * 还原路径：`node scripts/verify_cloud_online.mjs C --ids prj-003,prj-004`
+ *   —— 走 DELETE 接口删掉 A/B 段建的标记项目，再逐个 GET 读回 404，即恢复原状。
+ *   A/B 段建的标记项目名带 `QA-CLOUD-MARKER-<ts>` 前缀，云端 records 表里可肉眼找到。
  *
  * 用法：
  *   # A. 切换前基线（会创建标记项目，先别删）

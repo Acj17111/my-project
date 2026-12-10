@@ -1,6 +1,18 @@
 /**
  * 一次性清理：删除屏 02 联调时产生的 7 个测试项目组（PG-031 ~ PG-037）
  *
+ * ⚠️ 本脚本会**修改线上数据**：--apply 时真删 groups / groupMembers /
+ *    designatedMembers / budgetBooks / flowStates 里这 7 个组的相关行，并追加一条审计。
+ *    不加 --apply 时是 dry-run，只打印不写盘。
+ *
+ * 还原路径（本脚本**不自带备份**，删了就是删了）：执行前必须先用
+ *    `node scripts/backup_cloud_snapshot.mjs` 拉一份云端全量快照。
+ *    还原命令（整份恢复云端原状）：
+ *    `node scripts/restore_cloud_snapshot.mjs <cloud-full.json> --apply
+ *    --i-understand-this-overwrites-cloud`
+ *    只想撤销这 7 个组的删除、不想整份还原时：用快照里的 groups 行按原 code 重新建组，
+ *    再按快照回填 groupMembers / designatedMembers。
+ *
  * 【为什么要脚本而不是手改】用户要求「回到 30 组干净基线」，这是对云端生产数据
  * 的结构性删除，必须可审计、可回滚、可重跑。手改一个 0.3MB 的 JSON 没有任何保障。
  *

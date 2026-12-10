@@ -1,3 +1,16 @@
+/**
+ * scripts/reset-demo.js · 把演示数据整份重置为种子（npm run reset:demo）
+ *
+ * ⚠️ 本脚本会**修改数据**：`store.reset()` → `flush()` 会把 data/store.json
+ *    整份覆盖成 createSeed() + ensureV2Collections() 的种子内容，
+ *    演示期间造的业务数据（项目组、档案、私信、审计……）全部丢失。
+ *    目标是仓库内 data/ 目录，不是临时目录。
+ *
+ * 还原路径：`flush()` 覆盖前会先把原文件备份为 **data/store.backup.json**
+ *    （shared/store.js:91-95）。需要回滚时：停服务 →
+ *    `cp data/store.backup.json data/store.json` → 重启服务，即恢复原状。
+ *    ⚠️ 备份只有一份，连续 reset 两次会把备份也换成种子，回滚机会只有一次。
+ */
 import { fileURLToPath } from 'node:url';
 import net from 'node:net';
 import { JsonStore, createSeed } from '../shared/store.js';

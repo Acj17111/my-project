@@ -1,6 +1,14 @@
 /**
  * 补清云端 groupAccounts.projectIds 里的已删测试组引用（PG-031~PG-037）
  *
+ * ⚠️ 本脚本会**修改线上数据**：--apply 时把 5 条 groupAccounts.projectIds 里的
+ *    PG-031~PG-037 引用剔除后写回云端（只改这一个数组字段）。
+ *    不加 --apply 时是 dry-run，只打印不写盘。
+ *
+ * 还原路径：--apply 时先把受影响账号的**原始 projectIds** 落盘为
+ *    data/cloud_projectids_backup_<时间戳>.json（含每个 username 的 before 数组），
+ *    需要回滚时按该备份把 projectIds 逐账号写回（即恢复原状）。
+ *
  * 为什么不用 /api/admin/import：
  *   该端点走 store.replace() → 全量重写 1902 行。实测提交 412KB 请求体后
  *   服务进程被静默终止（日志无堆栈），导入未落库（DATA_IMPORT 审计为 0）。

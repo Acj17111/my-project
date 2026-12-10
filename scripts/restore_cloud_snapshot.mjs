@@ -1,6 +1,13 @@
 /**
  * 云端全量还原脚本（配合 backup_cloud_snapshot.mjs 使用）
  *
+ * ⚠️ 本脚本会**修改线上数据**，且是**全量整份替换**：CloudStore.replace(doc) 会把云端
+ *    全部集合覆盖成快照内容，云端多出的行按「所有权」删除。跑之前必须确认快照是最新的。
+ *    还原前必须先停写（否则停写期间别人写的行会残留）。
+ *
+ * 还原路径：这本身就是还原脚本；要撤销一次还原，只能用**另一份更旧的快照再还原一次**
+ *    （先 `node scripts/backup_cloud_snapshot.mjs` 备一份当前状态，才有回头路）。
+ *
  * 用途
  * ----
  * 把 backup_cloud_snapshot.mjs 产出的 cloud-full.json 完整写回云端，

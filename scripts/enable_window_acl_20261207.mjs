@@ -1,6 +1,12 @@
 /**
  * 启用窗口准入开关（policyFlags.windowAcl = true）
  *
+ * ⚠️ 本脚本会**修改线上数据**：--apply 时写入 policyFlags.windowAcl（只改这一个字段）。
+ *    不加 --apply 时是 dry-run，只打印不写盘。
+ *
+ * 还原路径：`node scripts/enable_window_acl_20261207.mjs --disable --apply`
+ *    —— 把 windowAcl 写回 false，即恢复原状（本脚本自带反向开关，不需要备份快照）。
+ *
  * 为什么需要脚本：engine.js 的默认值只在「字段不是布尔值」时生效，
  * 云端存量已是 false，改代码默认值影响不到它。必须显式写库。
  *
