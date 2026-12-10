@@ -27,8 +27,12 @@
  * ============================================================================
  *   L0 语法：`node --check`。⚠️ 只挡语法错误，**不是健康证明**（见第一节）。留着只为
  *            在「连语法都没过」时给出比 exit 2 更直白的提示。
- *   L1 健康：退出码必须是 0 或 1；出现 exit 2 / `读文件失败` 一律先报「检查器自身异常」。
- *            这一层的存在，是为了让后来人**不再把「检查器崩了」误读成「被扫文件有问题」**。
+ *   L1 门禁：**在任何探针之前**，先拿一个**空目录**跑检查器（`--dir <空临时目录>`）。
+ *            正确行为是 `脚本 0 / 有副作用 0 / …` + exit 0 + stderr 空。
+ *            只要退出码非 0、stderr 非空、或输出含 `is not defined` / `Cannot read` /
+ *            `退出码 2` 等崩溃特征，就打印「检查器自身不可用」+ stderr 原文并以 **exit 2**
+ *            退出，**后面一个探针都不跑** —— 那种状态下的判据比对全是噪声。
+ *            门禁之后，混编目录跑出 exit 2 / `读文件失败` 同样判「检查器自身异常」并跳过后面的比对。
  *   L2 逐探针：每个探针的 hasSideEffect / status / missing 三项与期望逐项比对，
  *            不一致要指名是哪个探针、哪一项、期望什么、实际什么。
  *   L3 汇总：① JSON summary 与「由探针期望推导出的数」逐个相等；② 输出里的不变式
@@ -37,6 +41,10 @@
  *            「JSON 说 3 个缺失、人读行说 2 个」会让两拨人对着两个真源吵架。
  *   L4 稳定性：同目录连跑两次结果必须逐字节一致（带 g 标志的正则 lastIndex 泄漏会让第二次跑出不同答案）；
  *            且内容逐字相同的两个探针判定必须完全一致（跨文件状态泄漏同理）。
+ *
+ * 输出末尾打印**被测检查器的 md5 与字节数**：2026-12-10 那次事故最难的地方不是修，
+ * 是「四个人手里四个版本」（20:21 / 20:26 / 27faee68 / e5b8ad20 / 73a888ba），
+ * 谁也无法确认对方跑的是哪一份。有了 md5，一句「我跑过了」就能对上号。
  *
  * ============================================================================
  * 三、为什么探针正文放在 .json 而不是本文件里
@@ -48,17 +56,19 @@
  * 附带好处：探针是「数据」不是「代码」，加一条探针只改 json，不动本文件。
  *
  * ============================================================================
- * 四、退出码
+ * 四、退出码（三种状态要能一眼分开，不靠读输出猜）
  * ============================================================================
  *   0  全部断言通过
- *   1  有断言不通过（逐条打印期望 vs 实际）
- * 不用 2：「自检自身异常」与「检查器自身异常」都归 1，但报错文案分开写清，不靠退出码区分。
+ *   1  判据/行为与期望不符（去看是判据变了还是期望该改）
+ *   2  **检查器自身不可用**（空目录冒烟就崩）—— 去修检查器，别去改探针
+ * 自检脚本自身抛异常归 1，但失败项里会写「自检自身异常：<栈>」，能区分。
  */
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -161,6 +171,9 @@ function checkerUnhealthy(r) {
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sideeffect_selftest_'));
 let exitCode = 0;
+// 探针数与断言数都要打印：只报「51 条断言」而不报「10 个探针」，看的人无法核对
+// 「51 是怎么来的」（实际是 10 探针 × 多项字段 + 汇总 + 稳定性）。两个数都给，才对得上账。
+let probeCount = 0;
 
 try {
   /* ---- L0 语法前置（明确标注：不是健康证明） ---- */
@@ -172,11 +185,57 @@ try {
       + '    ※ 这一项只能挡语法错误。未定义标识符（今天两次事故的形态）它一律放行，看 L1。',
   );
 
-  /* ---- 准备探针 ---- */
-  const fixture = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
-  const probes = fixture.probes || [];
-  const cleanSet = new Set(fixture.cleanSet || []);
-  check(probes.length >= 8, 'L2 探针表规模', `只有 ${probes.length} 个探针，至少要有 8 个才覆盖得住各判据`);
+  /* ==========================================================================
+   * L1 门禁：空目录冒烟（**不测判据，只测「这个进程能不能正常启动并打出汇总行」**）
+   *
+   * 【为什么用空目录，且必须在任何探针之前】今天两次事故（RE_NEGATION / LIVE_CTX_UP
+   * 不存在）的共同形态是：进程能启动、每个被扫文件都抛同一个错、exit 2。
+   * 那种状态下再跑 10 个探针毫无意义 —— 只会产出 30 条「判据不符」把根因埋掉。
+   * 空目录是成本最低的探针：正确行为是 `脚本 0 / 有副作用 0 / …` + exit 0 + stderr 空。
+   * 连这个都做不到，就说明检查器坏了，直接退出码 2，后面一概不跑。
+   *
+   * 【退出码 2 与 1 的分工】2 = 检查器自身不可用（去修检查器）；1 = 判据/行为与期望不符
+   * （去改判据或改期望）。两者要能一眼分开，否则又要靠人读输出猜。
+   * ========================================================================== */
+  probeFlow: {
+    const emptyDir = path.join(tmpRoot, 'empty');
+    fs.mkdirSync(emptyDir, { recursive: true });
+    const smoke = runChecker(emptyDir);
+    const smokeSummary = smoke.stdout.match(RE_SUMMARY);
+    const crashMarker = /is not defined|Cannot read|Cannot access|is not a function|退出码 2/;
+    const smokeProblems = [];
+    if (smoke.status !== 0) smokeProblems.push(`退出码 ${smoke.status}（空目录应为 0）`);
+    if (smoke.stderr.trim() !== '') smokeProblems.push('stderr 非空');
+    if (!smokeSummary) smokeProblems.push('stdout 里没有可解析的汇总行');
+    if (crashMarker.test(smoke.stderr) || crashMarker.test(smoke.stdout)) {
+      smokeProblems.push('输出里有崩溃特征（is not defined / Cannot read / 退出码 2 …）');
+    }
+
+    if (smokeProblems.length > 0) {
+      exitCode = 2;
+      console.error('[selftest] 检查器自身不可用 —— 后面 10 个探针一个都没跑（跑了也没意义）');
+      for (const p of smokeProblems) console.error(`  ✗ ${p}`);
+      console.error(`  ※ 空目录冒烟：node <检查器> --dir <空临时目录>，「脚本 0 / 有副作用 0 / …」+ exit 0`);
+      console.error(`  ※ 被测文件：${CHECKER}`);
+      console.error('  ---- stderr 原文 ----');
+      for (const line of (smoke.stderr.trim() || '(空)').split('\n').slice(0, 12)) console.error(`  ${line}`);
+      console.error('  ---- stdout 原文 ----');
+      for (const line of (smoke.stdout.trim() || '(空)').split('\n').slice(0, 6)) console.error(`  ${line}`);
+      break probeFlow;
+    }
+    // 空目录的汇总必须全是 0：它同时证明「计数起点干净」，否则后面的数全都不可信
+    check(
+      smokeSummary[1] === '0' && smokeSummary[2] === '0',
+      'L1 空目录冒烟：脚本 0 / 有副作用 0',
+      `实际 ${smokeSummary[1]} / ${smokeSummary[2]}`,
+    );
+
+    /* ---- 准备探针 ---- */
+    const fixture = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+    const probes = fixture.probes || [];
+    probeCount = probes.length;
+    const cleanSet = new Set(fixture.cleanSet || []);
+    check(probes.length >= 8, 'L2 探针表规模', `只有 ${probes.length} 个探针，至少要有 8 个才覆盖得住各判据`);
 
   const mixedDir = path.join(tmpRoot, 'mixed');
   const cleanDir = path.join(tmpRoot, 'clean');
@@ -356,9 +415,10 @@ try {
     } catch {
       check(false, 'L4 确定性', '第二次跑的 --json 无法解析');
     }
-  } else {
-    check(false, 'L4 确定性', `两次退出码不同：${mixed.status} → ${again.status}`);
-  }
+    } else {
+      check(false, 'L4 确定性', `两次退出码不同：${mixed.status} → ${again.status}`);
+    }
+  } // ← probeFlow 结束（L1 门禁不通过时 break 到这里，上面一个探针都不会跑）
 } catch (e) {
   failures.push(`自检自身异常：${e && e.stack ? e.stack.split('\n').slice(0, 4).join('\n    ') : String(e)}`);
 } finally {
@@ -373,13 +433,31 @@ try {
  * 输出
  * ======================================================================== */
 
-if (failures.length === 0) {
-  console.log(`[selftest] PASS ${passes.length} 条断言 / 5 层（L0 语法 · L1 健康 · L2 逐探针 · L3 汇总 · L4 稳定性）`);
+/** 被测检查器的 md5 与字节数：解决「四个人四个版本，谁也不知道对方跑的是哪份」 */
+function checkerFingerprint() {
+  const buf = fs.readFileSync(CHECKER);
+  return { md5: createHash('md5').update(buf).digest('hex'), size: buf.length };
+}
+
+if (exitCode === 2) {
+  // 门禁已在上面打印了全部细节，这里只补一句「没有结论」，绝不写 PASS/FAIL 让人误解
+  const fp = checkerFingerprint();
+  console.error(`[selftest] 结论：没有结论（检查器自身不可用，未执行任何判据比对）`);
+  console.error(`[selftest] 检查器 md5: ${fp.md5}  文件大小: ${fp.size} 字节`);
+} else if (failures.length === 0) {
+  const fp = checkerFingerprint();
+  console.log(
+    `[selftest] PASS ${probeCount} 个探针 / ${passes.length} 条断言 / 5 层`
+      + `（L0 语法 · L1 健康 · L2 逐探针 · L3 汇总 · L4 稳定性）`,
+  );
+  console.log(`[selftest] 检查器 md5: ${fp.md5}  文件大小: ${fp.size} 字节`);
   console.log('[selftest] 检查器行为与探针期望一致；探针正文见 tests/fixtures/sideeffect_selftest_probes.json');
   console.log(`[selftest] 被测文件：${path.relative(ROOT, CHECKER) || CHECKER}`);
 } else {
-  console.error(`[selftest] FAIL ${failures.length} 条不通过（通过 ${passes.length} 条）`);
+  const fp = checkerFingerprint();
+  console.error(`[selftest] FAIL ${failures.length} 条不通过（通过 ${passes.length} 条 / ${probeCount} 个探针）`);
   for (const f of failures) console.error(`  ✗ ${f}`);
+  console.error(`[selftest] 检查器 md5: ${fp.md5}  文件大小: ${fp.size} 字节`);
   console.error(`[selftest] 被测文件：${path.relative(ROOT, CHECKER) || CHECKER}`);
   console.error('[selftest] 先看有没有 L1 —— 若 L1 挂了，先修检查器，别去改探针。');
   exitCode = 1;

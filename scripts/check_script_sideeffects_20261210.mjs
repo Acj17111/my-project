@@ -123,12 +123,116 @@
  *    都有一段「云端 4174 只读核对」（GET /api/health），见 4174 就失效会把这三个
  *    正确豁免的脚本打成误报。所以要求「4174 所在行的窗口内出现写动词」才失效。
  *
- * ⑦ 已知边界（**故意不修**，不是漏的）
- *    · 端口不从字面量来的写法认不到（如从 config/cloud.json 读端口），
+ * ⑦ 第五轮（QA 终审）补的三个洞
+ *    · S1「算出来了却不用」：liveHits 早就算出「4174 上有写动词」，但只用来解豁免，
+ *      **没参与「有没有副作用」的判定**。于是一个真打 4174 的脚本，只要写请求附近有更近的
+ *      CDP/登录 URL，就被 classifyWriteSite 归成 cdp/login → 不计入 evidence →
+ *      status=clean、报告里连一行都看不到（比第一轮的 P1 更静默）。
+ *      现在 liveHits 直接进 evidence，`hasSideEffect` 也认它。
+ *    · S2「字符串买到豁免」：stripComments 只抹注释、保留字符串，而强标记在 code 上匹配，
+ *      于是一行日志文案 `'mkdtemp( 建临时目录'` 就换来豁免（豁免跳过 ①②③ 全部三项）。
+ *      现在强标记只在 codeNoStr（注释 + 字符串内容都抹掉）上匹配。
+ *      对照实验：把强标记清空后，那 7 个「豁免」脚本全部变成有副作用 —— 说明它们当时
+ *      唯一的合规理由就是豁免，一个可伪造的豁免 = 判据对它们完全失效。
+ *    · S6/S7「否定句读成肯定句」：② 曾靠 `还原命令`/`重置`/`--apply` 这类元词与开关词过检，
+ *      于是「还原命令：git checkout -- x.mjs」「还原：无需重置」「还原：无法还原，只能再
+ *      --apply 一次」「本项目不保留任何 _backup 文件」四句假还原全过；
+ *      ③ 曾把「**而不是**容器内的 data/store.json」「'audit' **永不删除**」当成范围证据 ——
+ *      两句方向都与「我改了什么」相反。现在 ② 换成就近否定判定，③ 用整行否定判定。
+ *      代价：③ 的并列句可能被整行误伤（「不改 A，但改 B」）。这是**故意的**取舍——
+ *      误伤会变成可见的红，作者补一句就修；漏判是静默放行，正是本判据要防的。
+ *
+ * ⑧ 已知边界（**故意不修**，不是漏的；每条都在 47 个探针里留了用例）
+ *    · S10 端口不从字面量来的写法认不到（如从 config/cloud.json 读端口），
  *      要兜住它得上「读配置即要求标注」的更宽规则，会误伤合法脚本，仓库当前 0 命中。
  *      详见 RE_LIVE_HOST 上方注释里的处置建议。
- *    · 只认大写写动词字面量：小写 `method: 'post'`、`axios.post()`、方法名藏在变量里
+ *    · S5 只认大写写动词字面量：小写 `method: 'post'`、`axios.post()`、方法名藏在变量里
  *      等写法不在判定内（仓库 grep 0 命中）。见 findSideEffects 的 TODO。
+ *    · A2 覆盖范围（第六轮更新）：除了 `.flush(` / `flushNow(` / `d.<集合>.push(` /
+ *      `store.replace(` / `store.reset(`，还认「**直接落盘**」这一支：
+ *      `writeFile` / `writeFileSync` 且路径里出现 `data` 或 `store.json`（见
+ *      STORE_WRITE_PATTERNS 的 fileWrite）。
+ *      **仍然看不见**的三族（都是真缺口，别以为补了这条就没事了）：
+ *      ① **路径经变量中转**：`const P = path.join(ROOT,'data','store.json'); fs.writeFileSync(P,…)`
+ *         —— 正则认不到，要上数据流；
+ *      ② `splice(` / `unshift(` / 直接赋值 `d.x = []` 这类「改数组但不 flush」的写法只在小脚本里
+ *         出现，当前仓库 0 命中。加 `\.splice\(` 会误伤普通的数组切片，故不加。
+ *    · 【SDK 写云端，判据完全看不见 —— 在库真实漏判，不是理论缺口】
+ *      `migrate_to_cloud.mjs` 通过 `createWorkBuddyCloud()`（`@tencent-ai/…-cloud-sdk`）写云端，
+ *      文件里既没有写动词字面量（`'POST'` 等），也没有 `store.flush()` / `writeFileSync('data/…')`，
+ *      A1/A2 全部不命中 → 判 **clean（只读脚本）**。**现状是错的**，写在这里是为了让它可见，
+ *      不是"已知就没问题"。
+ *      仅靠静态扫描不易覆盖（SDK 方法名可变）。若要兜，需另加「import 了云 SDK 且脚本名含
+ *      migrate/sync/push」这类启发式，误报风险需单独评估 —— 未做。
+ *    · 【事实更正】第六轮之前这一节写过「`migrate_to_cloud.mjs` / `start_service.mjs` 都
+ *      `path.join(ROOT,'data','store.json')` 并写文件」——**这句是错的**，已逐个核对源码：
+ *      `start_service.mjs` 只 `existsSync/statSync` 那个路径（读），写的是 PID 文件与日志；
+ *      `migrate_to_cloud.mjs` 只 `readFile(STORE_PATH)`（读），写的是**云端**（见上一条 SDK）。
+ *      两者被判「只读」的原因完全不同：前者**判得对**（它不写项目数据），后者是**漏判**。
+ *    · 窗口是启发式：线上基址的窗口已从「上 6 / 下 2」加宽到「上 6 / 下 6」
+ *      （否则「常量在上、写请求在 5 行后」会漏），但仍不是数据流分析 ——
+ *      相隔几十行的写法仍认不到（探针 B10 就是这类）。
+ *    · 【为什么不猜「同行 host」：一个试过又撤掉的方案】
+ *      早期版本试过「写动词行自带非 4174 的显式主机 → 不是线上写」，用来消除下面那类误报
+ *      （「只读核对 4174 + 就近写自己的隔离实例」）。**已经撤掉**，原因有三：
+ *        ① **同行任何 host 都能当挡箭牌**：`headers: { origin: 'http://localhost:4300' }`、
+ *           `catch(e => console.log('见 http://example.com', e))`、同行再写一个隔离实例的 fetch ——
+ *           实测都能让一个**真写 4174** 的脚本变成 `clean/exempt`（探针 C2/C4/C1b）；
+ *        ② 想堵①就得追「端口变量指向哪个值」，于是要处理 `const P = … || 4174`、裸赋值
+ *           `P = 4174`、`Number('4174')`、`4_174` 等写法 —— 复杂度迅速超过它能带来的价值，
+ *           而且这条路今天已经回退过一次（把 d/e 两族打回 exempt）；
+ *        ③ **误报是可见的，绕过是不可见的**：误报会红在明处，作者补一句标注就过；
+ *           绕过是静默 `clean`，运维以为没问题，直到它改了线上数据。
+ *      **结论：不做。宁可要 4 个吵闹的红，不要 1 个安静的白。**
+ *      下列脚本含「只读核对 4174 + 写自己隔离实例」，仅当两者相距 ≤6 行时会误报。
+ *      当前三处距离分别是 57 / 27 / 16 行，**均超出窗口，实际是 ⊘ 豁免，不误报**：
+ *        · `verify_screen_20_warranty_acceptance.mjs`  4174@430 写动@373  距离 57
+ *        · `verify_screen_22_agents.mjs`               4174@500 写动@473  距离 27
+ *        · `verify_screens_18_25_26_42_45.mjs`         4174@426 写动@410  距离 16
+ *      若将来有人在这三处的 4174 行 ±6 行内新增写动词，它们会变红 —— 那时补标注即可，
+ *      **不要去调窗口**（DOWN=3 只治距离远的那一族，治不了这类）。
+ *      危险区分别是 [424,436] / [494,506] / [420,432]，区间内当前 0 个写动词。
+ *    · 【只读核对 + 近距离写自己的实例 会被连坐】h3/h4 形态：
+ *      4174 只做 `GET /api/health`，6 行内写隔离端口 4300（`'http://127.0.0.1:' + P`），
+ *      当前判为「有副作用」（`liveBase=true`）→ **误报**，按上一条的裁决接受。
+ *      当前仓库 0 命中（真实的三处只读核对离写动词 16~57 行，见上）。
+ *    · 【liveHits 的定位：启发式，不精确】**别在它上面加规则。**
+ *      它靠「4174 行 ±6 行内有写动词」来判定「这个脚本往线上写了」。局限：
+ *      · 抓到的可能是**巧合** —— 如 `verify_gaps_live` 的 `verbLine=17`，实际是文件顶部
+ *        `api()` 辅助函数定义内的 `method: 'POST'`，与它真正打的第 56/64/69/90 行无关；
+ *      · 也可能**漏** —— URL 与调用相距 >6 行（S4）。
+ *      它只用于「解豁免」（`isolated = strong && !liveBase`），**不当作「有没有副作用」的
+ *      主证据** —— 主证据是三份 `evidence`（业务写 / 写 store / 显式声明）+ A1 的 URL 归类。
+ *      所以那几个脚本 pass 得对，靠的是 evidence 里的真实业务写；liveHits 只是恰好也在。
+ *      它现在既能蒙对、也能误判（W2）、还能被绕过，信噪比不够高；但当前仓库 0 误报，
+ *      且它是唯一能解豁免的手段，故**保留不动**。要改就往 A1 的数据流走，别调窗口。
+ *    · 扫描范围外的东西会**报数**（见 main 里的「已跳过 N 个（原因）」）：子目录、非 js 文件、
+ *      检查器自身、`_offline|_simulate` 命名的脚本。S9 的教训是「静默跳过 = 绿灯不可信」。
+ *
+ * ⑨ 已知缺口：以下写法**判不出来**，属刻意构造，不在判据范围内
+ *    （每条都有对应探针，见 `_probe`；当前真实仓库 0 命中）
+ *    1. `P = Number(process.env.PORT || '4174')` —— 端口值包成字符串：两档都不认，
+ *       而且**外层根本没「4174 行」**，后面的变量追溯压根不会被调用（探针 J2）。
+ *    2. `4_174` / `0x104e` / `4000 + 174` —— 数字字面量的其他合法写法（探针 J3/J4/J5）。
+ *    3. URL 与调用相距 > 6 行（`LIVE_CTX_DOWN=6` 之外，探针 B10 相距 40 行）。
+ *    4. `writeFileSync('output/store.json')` **会误报** —— A2 的 writeFile 支见 `store.json`
+ *       就命中，即便路径里没有 `data`（备份副本不是线上 store，探针 P5）。
+ *    5. `appendFileSync('data/store.json')` **会漏判** —— A2 只收 `writeFile`/`writeFileSync`，
+ *       改成 append 写同一文件会静默判「只读」（探针 P6）。
+ *    **注意：`let P = 4300; P = 4174;`（裸赋值）不是缺口** —— 现版本里 `P = 4174;` 那一行
+ *    本身就是 4174 基址，会被正常命中（探针 K2 → fail）。曾短暂列为缺口，那是「同行 host
+ *    排除」那一版才有的事；那一版已整段撤掉，别照着旧结论去"修"一个不存在的问题。
+ *
+ *    【为什么到此为止】以上全部是**刻意构造**才触发的写法；而已堵住的那些才是常态写法
+ *    （`process.env.PORT || 4174` 端口拼接、`headers.origin` 带别的主机、CDP/登录遮蔽、
+ *    字符串里假装 mkdtemp、② 的元词与否定句…）。**判据在此处停止收敛** ——
+ *    继续追下去，改坏已堵项的风险大于新堵一个洞的收益：今天「同行 host 排除」那一版
+ *    就把已经堵好的 d/e 两族打回过一次，最后整段撤掉。
+ *    再往下要动，请先读本节的 ①②③ 三条理由，并准备好覆盖 `_probe` 全部探针的对照数据。
+ *
+ *    【保守分支 ≠ 判据漏洞】端口变量追不到赋值时（跨文件 import / 函数返回值 / 配置对象
+ *    深层属性），本判据一律**按线上写处理**（多要一次标注）。这个方向是安全的，
+ *    属「已知误报面」，不需要修。
  *
  * ============================================================================
  * 四、扫描范围
@@ -180,6 +284,10 @@ const HEADER_LINES = 40;
 const CTX_UP = 6;
 const CTX_DOWN = 2;
 
+/** 线上基址（4174）的窗口：基址常写成常量放在前面，写请求在后面几行，所以比 A1 窗口更宽 */
+const LIVE_CTX_UP = 6;
+const LIVE_CTX_DOWN = 6;
+
 /* ==========================================================================
  * 判据常量（正则集中在这里，便于日后单独调整而不动流程）
  * ======================================================================== */
@@ -193,7 +301,20 @@ const RE_CDP_MARK = /webSocketDebuggerUrl|\/devtools\/|CDP|Chrome DevTools/;
 const RE_LOGIN_URL = /\/api\/auth\/(?:login|refresh)/;
 const RE_URL_TOKEN = /\/api\/[^\s'"`),]*|\/json\/[^\s'"`),]*|https?:\/\/[^\s'"`),]+/;
 
-/** A2：直接写 store 的五种形态 */
+/**
+ * A2：直接写 store 的形态。
+ *
+ * 前五条是「经由 store API 写」，第六条是「绕过 API 直接落盘」——
+ * 一个 `fs.writeFileSync('data/store.json', …)` 的脚本不调任何 `.flush()`，
+ * 前五条一条都看不到它。判据只认**写到项目数据目录**的写：
+ *   · 命中 `writeFile` / `writeFileSync`（**不**收 appendFile / mkdir / rm 等）；
+ *   · 路径里必须出现 `data` 或 `store.json` / `store.backup.json`；
+ *   · 刻意**不**命中临时目录：`\bdata\b` 有词边界，`AppData\Local\Temp\…` 里的 "Data"
+ *     前一字符是 `p`（同为词字符）→ 不构成边界 → 不算；`os.tmpdir()` 更不含 data。
+ * 已知局限（写在这里免得后人以为它能兜住）：路径经变量中转就认不到 ——
+ *   `const P = path.join(ROOT,'data','store.json'); fs.writeFileSync(P, …)` 命中不了。
+ *   仓库当前 0 命中，属「写临时文件」以外的真实缺口，但不是本轮能靠正则解决的。
+ */
 const STORE_WRITE_PATTERNS = [
   { kind: 'flush', re: /\.\s*flush\s*\(/g, label: '.flush()' },
   { kind: 'flushNow', re: /\bflushNow\s*\(/g, label: 'flushNow()' },
@@ -206,6 +327,13 @@ const STORE_WRITE_PATTERNS = [
   },
   { kind: 'replace', re: /\bstore\.replace\s*\(/g, label: 'store.replace()' },
   { kind: 'reset', re: /\bstore\.reset\s*\(/g, label: 'store.reset()' },
+  {
+    kind: 'fileWrite',
+    // writeFileSync('data/store.json', …) / writeFile(path.join(ROOT,'data','store.json'), …)
+    // 三条并列：① 参数里直接出现 store.json；② 引号包住 data 目录；③ path.join(…,'data',…)
+    re: /\bwriteFile(?:Sync)?\s*\([^;\n]*?(?:\bstore\.json\b|\bstore\.backup\.json\b|['"`](?:\.\.?\/)?data\/['"`]|path\s*\.\s*(?:resolve|join)\s*\([^;\n]*?['"`]data['"`])/g,
+    label: 'writeFile*(… data/store.json …)',
+  },
 ];
 
 /** A3：显式声明副作用 */
@@ -214,11 +342,14 @@ const RE_DECLARED = /会修改线上数据|会变更线上数据/;
 /**
  * 隔离实例识别（第二层 ②）
  *
- * ⚠️ 强标记只认**代码行**（调用/字面量），必须在剥离注释后的源码里匹配。
+ * ⚠️ 强标记只认**代码**（调用/字面量），并且要在「去掉注释**且去掉字符串内容**」的源码上匹配
+ * （见 stripStrings）。两个坑都踩过：
+ *   · 只在原文上匹配 → 注释里的否命题被当证据；
+ *   · 只去注释、保留字符串 → 一行日志文案 `'mkdtemp( 建临时目录'` 就买到豁免。
  * 为什么：QA 复验时用一个「注释里写着『本文件没有任何 mkdtemp / tmpdir / :4176，
  * 它是隔离实例，不碰 4174』」的探针脚本，就骗到了豁免 —— 检查器把注释里的**否命题**
  * 当成了证据，一个真建 PG-999 并 flush() 写盘的脚本拿到了退出码 0。
- * 所以：强标记在 code 上匹配，且「自我声明」降为弱标记（见 ISOLATION_WEAK）。
+ * 所以：强标记在 codeNoStr 上匹配，且「自我声明」降为弱标记（见 ISOLATION_WEAK）。
  */
 const ISOLATION_STRONG = [
   { re: /\bmkdtemp\w*\s*\(/, label: 'mkdtemp 临时目录' },
@@ -245,12 +376,24 @@ const ISOLATION_WEAK = [/临时 dataDir|隔离实例|不碰 4174/, /\bdataDir\b/
  * 现在改为对**代码行里的 4174 字面量**生效，再用同一套上下文窗口判断：
  * 窗口内出现写动词 → 该处是线上写，豁免失效；只有只读 GET → 豁免保持。
  *
- * ⚠️ 不要求冒号（`/\b4174\b/` 而不是 `/:4174\b/`）。这是第四轮补的窟窿：
- * 端口被当**裸数字**传入的写法全都绕过过 ——
- *   `const PORT = process.env.PORT || 4174` + `'http://127.0.0.1:' + PORT`
- *   `const p = 4174` + `'127.0.0.1:' + p`
- *   `http.request({ host:'127.0.0.1', port: 4174, method:'POST' })`
- * 三者实测都能让一个真打 4174 的脚本被当成「隔离实例」拿到退出码 0。
+ * ⚠️ 「怎么认 4174」分两档，**不是**无脑 `/\b4174\b/`（第五轮修正，见下）：
+ *
+ *   档一 `RE_LIVE_HOST_COLON = /:4174\b/`  —— 冒号紧跟端口的形态，**字符串里也算**。
+ *        这是基址的主流写法：`'http://127.0.0.1:4174/api/…'`、模板串、`LOCAL + ':4174'`。
+ *        （注释已在 stripComments 抹掉，所以散文不会走到这里。）
+ *
+ *   档二 裸数字 `4174` —— **只在代码位算**（不在引号/模板串内）。覆盖端口被当裸数字传的三类：
+ *        `const PORT = process.env.PORT || 4174` + `'http://127.0.0.1:' + PORT`
+ *        `const p = 4174` + `'127.0.0.1:' + p`
+ *        `http.request({ host:'127.0.0.1', port: 4174, method:'POST' })`
+ *        三者实测都能让一个真打 4174 的脚本被当成「隔离实例」拿到退出码 0。
+ *
+ * 【为什么档二要排除字符串内】第四轮曾经直接上 `/\b4174\b/`，QA 立刻用一个反向探针证明
+ * 它会把「警示语」当证据：脚本里写一行 `console.log('本脚本不会碰 4174，只写临时目录')`
+ * 就足以让豁免失效 —— 一个**声明自己不碰线上**的脚本反而被判不合规。判据把「提到 4174」
+ * 当成「写 4174」，方向是错的。字符串里的 4174 只有在它是**基址**（档一：裸端口紧跟冒号）
+ * 时才可信；散文里的裸数字不算。
+ *
  * 放宽的只是「怎么认 4174」，**没有放宽「写才算」** ——
  * 只读 GET 的窗口里没有写动词，照样豁免（三个验收脚本由自测守住）。
  *
@@ -266,29 +409,172 @@ const ISOLATION_WEAK = [/临时 dataDir|隔离实例|不碰 4174/, /\bdataDir\b/
  * 不是漏掉的 —— 若将来出现「从配置读端口 + 写库」的脚本，请在 ISOLATION_STRONG
  * 里加一条针对该写法的强标记，而不是放宽 4174 的匹配。
  */
-const RE_LIVE_HOST = /\b4174\b/;
+const RE_LIVE_HOST_COLON = /:4174\b/;
 
-/** 其它线上证据（在代码里出现即算）：线上基址环境变量、仓库真实数据目录 */
-const RE_LIVE_EXTRA = /ONLINE_BASE_URL|['"`]\.\.\/data\/['"`]/;
+/** 档二：裸数字 4174（只在代码位算，见 lineMentionsLiveHost） */
+const RE_LIVE_HOST_BARE = /\b4174\b/g;
+
+/**
+ * 该行是否提到「线上基址」——两档判据的入口（见 RE_LIVE_HOST_COLON 上方注释）。
+ *
+ * @param {string} line 剥离注释后的一行代码
+ * @returns {boolean}
+ */
+function lineMentionsLiveHost(line) {
+  if (!line || line.indexOf('4174') < 0) return false;
+  // 档一：`:4174` 出现在哪儿都算（它是 URL 的端口，不是散文）
+  if (RE_LIVE_HOST_COLON.test(line)) return true;
+  // 档二：裸数字。三处例外地判为「算」——
+  //   ① 不在引号里（`port: 4174` / `|| 4174` / `const p = 4174`）；
+  //   ② 落在**主机类字符串**里（`http://127.0.0.1:` + … 的模板串，见 B7 探针：
+  //      `\`http://127.0.0.1:${process.env.PORT || 4174}\`` —— 4174 在 ${…} 里，
+  //      是代码不是散文，但它确实在字符串的字符范围之内）；
+  //   ③ 其余（散文/日志文案里的裸 4174）一律不算 —— 否则「本脚本不会碰 4174」
+  //      这种**声明自己不碰线上**的句子会被当成线上写证据（W1 探针）。
+  RE_LIVE_HOST_BARE.lastIndex = 0;
+  let m = RE_LIVE_HOST_BARE.exec(line);
+  while (m !== null) {
+    const span = stringSpanAt(line, m.index);
+    if (!span) return true;
+    if (RE_HOST_LIKE.test(span.text)) return true;
+    m = RE_LIVE_HOST_BARE.exec(line);
+  }
+  return false;
+}
+
+/** 主机类字符串：有 scheme 或是回环地址 —— 只有这类串里的裸端口才当基址用 */
+const RE_HOST_LIKE = /:\/\/|127\.0\.0\.1|localhost/i;
+
+/**
+ * 取 idx 所在的字符串字面量（同行的最小跨度），不在字符串里则返回 null。
+ *
+ * 【为什么要它】区分「代码位 4174」与「散文里的 4174」只能靠引号状态。
+ * 跨行字符串在本仓库 scripts/ 0 命中（都是单行 URL），故不做跨行跟踪；
+ * 单行判错的最坏后果是漏一个裸数字命中（档一 `:4174` 仍然兜底）。
+ *
+ * @param {string} line
+ * @param {number} idx
+ * @returns {{start:number, text:string}|null} text 为引号之间的内容
+ */
+function stringSpanAt(line, idx) {
+  let quote = null;
+  let quoteStart = -1;
+  for (let i = 0; i < idx; i += 1) {
+    const c = line[i];
+    if (quote) {
+      if (c === '\\') { i += 1; continue; }
+      if (c === quote) { quote = null; quoteStart = -1; }
+      continue;
+    }
+    if (c === '"' || c === "'" || c === '`') { quote = c; quoteStart = i; }
+  }
+  if (!quote) return null;
+  let j = idx;
+  while (j < line.length) {
+    if (line[j] === '\\') { j += 2; continue; }
+    if (line[j] === quote) return { start: quoteStart, text: line.slice(quoteStart + 1, j) };
+    j += 1;
+  }
+  // 未闭合（多行模板串等）：取到行尾即可，用于「像不像主机串」的粗判
+  return { start: quoteStart, text: line.slice(quoteStart + 1) };
+}
+
+/**
+ * 其它线上证据（在代码里出现即算）：线上基址环境变量、仓库真实数据目录。
+ *
+ * 第三项是 S3：只看 `'../data/'` 字面量太窄，`path.resolve('./data')` / `path.join(ROOT,'data')`
+ * 这类拿到真实 data 目录的写法绕过去了（先豁免、再写真 data/）。
+ *
+ * ⚠️ 取 `path.*( … 'data')` 时**不能**用 `[^)]*` 跨参数：`path.resolve(path.dirname(x), 'data')`
+ * 这种带嵌套括号的自然写法（从 import.meta.url 推仓库根再拼 data）会被漏掉 —— 而这正是
+ * 「拿到真实 data 目录」最规范的写法，漏它等于 S3 只堵了一半。故改成 `[^;\n]{0,120}?`：
+ * 允许跨括号，但不跨语句（`;`）与行，长度封顶 120 防病态回溯。
+ * 代价：`path.join(tmp, 'data')`（临时目录下的 data）也会被当成真实数据目录 → 少给一次豁免。
+ * 影响面比"临时目录"更宽，如实写清：**任何** `path.(resolve|join)(…, 'data')` 都算线上写入，
+ * 包括 `path.resolve('output','data')`（只是备份输出目录）—— 方向仍是保守（多要一次标注），
+ * 不靠「参数里出现 tmp/mkdtemp/tmpdir 就豁免」压窄：那等于要求作者给变量起特定名字才不算
+ * 线上写，又变成「伺候判据」。
+ * 这个方向是对的：**宁可让隔离脚本补标注，也不要让写真实 data 的脚本蒙过**。
+ */
+const RE_LIVE_EXTRA =
+  /ONLINE_BASE_URL|['"`]\.\.\/data\/['"`]|path\.(?:resolve|join)\s*\([^;\n]{0,120}?['"`]\.?\/?data\/?['"`]/;
 
 /** 合规判据 ①：文件头 40 行内的效果警示 */
 const RE_WARNING = /⚠️|⚠|会修改|会变更/;
 
 /**
- * 合规判据 ②：还原说明 = 有「还原语义」+ 有「具体手段」。
+ * 合规判据 ②：还原说明 = 有「还原语义」+ 有**具体手段**，且该句不是否定句。
  *
- * ⚠️ 「手段」词表刻意收窄：原来含 `恢复`，「恢复原状」一句话就能同时满足
- * 「有还原词」和「有手段」两支，判据被自己架空（QA 实测 d_vague_restore 过检）。
- * 现在只认**可执行的具体动作**：接口端点、脚本名、命令行开关、备份文件名。
+ * 词表演进：
+ *   · 第一版含 `恢复` —— 「恢复原状」一句话同时满足「还原词」与「手段」两支，判据自我架空；
+ *   · 第二版去掉 `恢复`，但保留了 `还原命令` / `重置` / `--apply` / `--ids` 这类
+ *     **元词与开关词**，于是三句假还原全过（S6）：
+ *        还原命令：git checkout -- x.mjs      ← 靠 `还原命令` 这个元词过
+ *        还原：无需重置                        ← 靠 `重置` 过
+ *        还原：无法还原，只能再 --apply 一次    ← 靠 `--apply` 过
+ *   · 现版：只认**能作用于被改数据的具体动作**（脚本名/接口端点/反向开关/备份文件/cp），
+ *     并对**否定句**整句排除（见 RE_NEGATION）。
  */
 const RE_RESTORE_WORD = /还原|回滚|rollback|恢复原状/i;
 /**
  * 「具体手段」词表：只认**能作用于被改数据的动作**。
- * 刻意不收 `git checkout`：它恢复的是源码文件，不是这些脚本写进云端 / data/*.json 的数据，
- * 「还原：git checkout -- package.json」是典型的假还原路径（QA 的 a_pkgpath 探针）。
+ * 刻意不收：`git checkout`（恢复的是源码不是数据）、`还原命令`（元词，说什么都能带）、
+ * `--apply` / `--ids`（开关/参数，不是还原动作本身）、`重置`（太泛，且被「无需重置」利用）。
  */
 const RE_RESTORE_MEANS =
-  /unsplit|renegotiate|重置|还原命令|--disable|--apply|--ids|restore_cloud_snapshot|backup_cloud_snapshot|\bcp\s|store\.backup|_backup|\.backup\.|(?:DELETE|POST|PUT|PATCH)\s+\/api\/[\w/${}.-]+/i;
+  /unsplit|renegotiate|--disable|node\s+scripts\/[\w.-]+\.m?js|restore_cloud_snapshot|backup_cloud_snapshot|\bcp\s|store\.backup|\.backup|_backup|(?:DELETE|POST|PUT|PATCH)\s+\/api\/[\w/${}.-]+/i;
+
+/**
+ * 否定词（S6/S7 共用）。
+ *
+ * 判法：**就近**判定 —— 只看证据命中位置前后各 12 个字符里有没有否定词，
+ * 而不是整行有「不」就废掉整行。为什么不整行：
+ *   「不改 groups，但会改 archives」这种并列句里，整行判定会把真证据一起废掉。
+ *
+ * 为什么必须有它（三个真实反例）：
+ *   「还原：无需重置，改错了重新跑一遍即可」        —— 在说没法还原
+ *   「本项目不保留任何 _backup 文件，出问题只能手工处理」—— 在说没有备份
+ *   「本脚本不会碰 'audit' 这一集合」/「'audit' 永不删除」—— 方向与「我改了什么」相反
+ */
+const RE_NEGATION_NEAR = /不|無|无|没|沒|勿|别|別/;
+/** ③ 用整行判定（理由见 detectScope 里的注释） */
+const RE_NEGATION_LINE = /不|無|无|没|沒|勿|别|別|非|未/;
+/** 就近窗口（字符数）。12 够覆盖「本项目不保留任何 」这类前置定语。 */
+const NEG_WINDOW = 12;
+
+/**
+ * 元话语（meta-discourse）：**不是在否定证据本身，而是在描述操作顺序/注意事项**。
+ *
+ * 为什么必须单列（QA 终审的 p21 误伤）：`verify_p21_agent_actions_live_20261210` 的还原说明是
+ *   「还原方法（两步，**顺序不能反**）：1. … POST /api/v2/budget/books/{id}/unsplit」
+ * 句子里的「不」否的是「顺序」，不是「unsplit 能不能还原」。就近窗口（±12 字）会把
+ * 这种**紧邻的元话语**读成否定，把同段真正的手段句一起废掉 —— 脚本明明是合规的却被判红。
+ * 这与「无法还原」「不保留任何 _backup」方向相反：那两句否的正是证据本身。
+ *
+ * 判法：把这些片语在**等长抹掉**后再做否定词扫描（长度不变 → 命中下标不用换算）。
+ */
+const RE_NEG_META = /顺序不能反|顺序不可反|不能反|不要忘|别忘了|务必记/g;
+
+/** 抹掉元话语（等长空格替换，保证下标不变） */
+function stripMetaDiscourse(text) {
+  return text.replace(RE_NEG_META, (m) => ' '.repeat(m.length));
+}
+
+/**
+ * 证据命中处是否处于否定语境（前后各 NEG_WINDOW 字符内有否定词）。
+ *
+ * @param {string} text 一行文本
+ * @param {number} idx 命中起始下标
+ * @param {number} len 命中长度
+ * @returns {boolean}
+ */
+function isNegatedNear(text, idx, len) {
+  const lo = Math.max(0, idx - NEG_WINDOW);
+  const hi = Math.min(text.length, idx + len + NEG_WINDOW);
+  // 先抹元话语再判否定：「顺序不能反」不算否定证据（见 RE_NEG_META）
+  const scan = stripMetaDiscourse(text.slice(lo, hi));
+  return RE_NEGATION_NEAR.test(scan);
+}
 
 /**
  * 合规判据 ③：目标范围。
@@ -338,6 +624,17 @@ const RE_SCOPE_PATH_SRC = '(?:data|config|docs|logs|archive|public)\\/[\\w./$\\-
 const RE_BACKUP_FILE = /\.backup\.|_backup/i;
 
 const RE_SCOPE_COLLECTION_PLAIN = new RegExp('\\b(?:' + COLLECTION_PLAIN.join('|') + ')\\b');
+/**
+ * M1：「常用词 + **集合 / 集合名**」也算代码化上下文。
+ *
+ * 为什么：`projects` / `users` / `audit` 这类词同时也是英文常用词，③ 原来只认
+ * 「引号包裹」或「点号访问」，于是中文作者最自然的写法 `projects 集合` 反而不被识别 ——
+ * 作者只能加反引号才能过检，那是在**伺候判据**，不是在写注释。
+ * 「X 集合」这个中文词尾本身就是强标记（散文里不会写「CHANGELOG 的 changes 集合」），
+ * 故放宽到中文词尾；QA 的 `b_word_changes`（「changes 一节」）仍然不认 —— 词尾不同。
+ */
+const RE_SCOPE_COLLECTION_CJK =
+  new RegExp('\\b(?:' + COLLECTION_AMBIGUOUS.join('|') + ')\\s*集(?:合|合名)');
 const RE_SCOPE_COLLECTION_CODE = new RegExp(
   [
     '[' + QUOTE_CHARS + '](?:' + COLLECTION_NAMES.join('|') + ')[' + QUOTE_CHARS + ']',
@@ -351,6 +648,29 @@ const RE_SCOPE_COLLECTION_AMBIGUOUS_CODE = new RegExp(
     '\\.(?:' + COLLECTION_AMBIGUOUS.join('|') + ')\\b',
   ].join('|'),
 );
+
+/** 判断「这一行是否本来有 ③ 证据」，仅用于把被否定排除的行记进 skipped 供审计 */
+const RE_SCOPE_PATH_SRC_RE = new RegExp(RE_SCOPE_PATH_SRC);
+const RE_SCOPE_COLLECTION_ANY = new RegExp(
+  '\\b(?:' + COLLECTION_NAMES.join('|') + ')\\b|\\bPG-\\d{3}\\b',
+  'i',
+);
+
+/**
+ * 把一行按**中文标点**切成子句（M2 分句作废用）。
+ *
+ * 为什么只切中文标点、**不切 ASCII 逗号**：
+ *   `APPEND_ONLY_COLLECTIONS = {'audit','sealedPackages'} 永不删除` 这句里，
+ *   ASCII 逗号是**代码列表分隔符**，不是句子分隔；若按它切，`'audit'` 会和
+ *   「永不删除」分开，于是 `'audit'` 那一支会变成实证据 —— 而这正是要拒的反向句。
+ *   中文标点没有这个歧义：它出现在注释散文里，不会出现在代码列表中。
+ *
+ * @param {string} line
+ * @returns {string[]} 子句数组（保留原顺序，空子句由调用方忽略）
+ */
+function splitClauses(line) {
+  return String(line).split(/[，、；。（）]/);
+}
 
 /**
  * 判据 ③ 的实判函数（比一条大正则更可控：路径要能逐个过滤掉备份文件）。
@@ -387,45 +707,123 @@ function detectScope(text) {
   const pg = text.match(RE_SCOPE_PG);
   if (pg) return { ok: true, reason: `PG 编号 ${pg[0]}`, paths: [], skippedBackupPaths: [] };
 
-  // 数据路径：**逐行**判定，两类都不算范围证据
+  // 数据路径：**逐子句**判定，三类都不算范围证据
   //   ① 文件名本身是备份产物（.backup. / _backup）
-  //   ② 该行讲的是备份/还原（「还原路径：cp A B」里的 B 是还原目的地，属手段不属范围）
+  //   ② 该子句讲的是备份/还原（「还原路径：cp A B」里的 B 是还原目的地，属手段不属范围）
+  //   ③ 该子句是**否定句**（S7）—— 仓库里有两处真实误判：
+  //        verify_cloud_online：「业务数据确实来自云数据库，**而不是**容器内的 data/store.json」
+  //        restore_cloud_snapshot：「APPEND_ONLY_COLLECTIONS = {'audit', …} **永不删除**」
+  //      两句的方向都与「我改了什么」相反，靠它们过 ③ 等于判据没看懂就放行。
+  //
+  // 【M2：作废单位从「整行」改成「子句」】原先是整行否定 → 整行作废。
+  // 代价是**最规范的写法反而被拒**（QA 的 L1/L2 探针）：
+  //     「目标范围：data/store.json（不动 groups、不改 users）」→ 整行被「不动」废掉
+  //     「目标范围：directMessages 与 notifications（不影响 audit、不改 users）」→ 同上
+  //     以及 lead 给的措辞「…线上 `projects` 集合（…）。本脚本不写其他集合。」→ 被「不写」废掉
+  // 这三句恰恰是运维最想看到的句子（同时说清"改什么"和"不碰什么"）。作者为了过检只能
+  // 把限定语拆到另一行、或干脆不写 —— 那是让判据去规定人怎么写注释，方向错了。
+  // 现在按中文标点切子句，只废掉含否定词的那个子句；两处真实反向句**仍然被拒**，
+  // 因为否定词与证据落在**同一子句**里（见 splitClauses 的注释：不切 ASCII 逗号是关键）。
   const kept = [];
   const skipped = [];
+  const positiveClauses = [];
+  const pathRe = new RegExp(RE_SCOPE_PATH_SRC, 'g');
   for (const line of text.split('\n')) {
     const isBackupOrRestoreLine = /备份|还原|回滚|restore|backup/i.test(line);
-    const paths = line.match(new RegExp(RE_SCOPE_PATH_SRC, 'g')) || [];
-    for (const p of paths) {
-      if (RE_BACKUP_FILE.test(p)) {
-        skipped.push(`${p}（备份产物）`);
+    for (const clause of splitClauses(line)) {
+      if (RE_NEGATION_LINE.test(clause)) {
+        if (RE_SCOPE_PATH_SRC_RE.test(clause) || RE_SCOPE_COLLECTION_ANY.test(clause)) {
+          const hit = clause.trim().slice(0, 60);
+          skipped.push(`否定子句，已排除：${hit}`);
+        }
         continue;
       }
-      if (isBackupOrRestoreLine) {
-        skipped.push(`${p}（出现在备份/还原语义行，属手段）`);
-        continue;
+      if (!clause.trim()) continue;
+      positiveClauses.push(clause);
+      pathRe.lastIndex = 0;
+      let m = pathRe.exec(clause);
+      while (m !== null) {
+        const p = m[0];
+        if (RE_BACKUP_FILE.test(p)) {
+          skipped.push(`${p}（备份产物）`);
+        } else if (isBackupOrRestoreLine) {
+          skipped.push(`${p}（出现在备份/还原语义行，属手段）`);
+        } else {
+          kept.push(p);
+        }
+        if (m.index === pathRe.lastIndex) pathRe.lastIndex += 1;
+        m = pathRe.exec(clause);
       }
-      kept.push(p);
     }
   }
   if (kept.length > 0) {
     return { ok: true, reason: `被修改的数据路径 ${kept[0]}`, paths: kept, skippedBackupPaths: skipped };
   }
 
-  // 集合名（有辨识度的裸词 / 常用词要求代码化上下文）
-  const plain = text.match(RE_SCOPE_COLLECTION_PLAIN);
+  // 集合名同理：只在**非否定子句**里认
+  const positiveText = positiveClauses.join('\n');
+  const plain = positiveText.match(new RegExp(RE_SCOPE_COLLECTION_PLAIN.source, 'i'));
   if (plain) {
     return { ok: true, reason: `集合名 ${plain[0]}`, paths: kept, skippedBackupPaths: skipped };
   }
-  const amb = text.match(RE_SCOPE_COLLECTION_AMBIGUOUS_CODE);
+  const cjk = positiveText.match(new RegExp(RE_SCOPE_COLLECTION_CJK.source, 'i'));
+  if (cjk) {
+    return { ok: true, reason: `集合名（中文词尾）${cjk[0]}`, paths: kept, skippedBackupPaths: skipped };
+  }
+  const amb = positiveText.match(new RegExp(RE_SCOPE_COLLECTION_AMBIGUOUS_CODE.source, 'i'));
   if (amb) {
     return { ok: true, reason: `集合名（代码上下文）${amb[0]}`, paths: kept, skippedBackupPaths: skipped };
   }
-  const coded = text.match(RE_SCOPE_COLLECTION_CODE);
+  const coded = positiveText.match(new RegExp(RE_SCOPE_COLLECTION_CODE.source, 'i'));
   if (coded) {
     return { ok: true, reason: `集合名（代码上下文）${coded[0]}`, paths: kept, skippedBackupPaths: skipped };
   }
 
   return { ok: false, reason: null, paths: kept, skippedBackupPaths: skipped };
+}
+
+/**
+ * 判据 ②：还原说明。语义是「有一处**非否定**的具体动作，落在谈论还原/回滚的上下文附近」。
+ *
+ * 为什么必须排除否定语境（S6）：全文 `test()` 的写法被三句假还原全过 ——
+ *     「还原命令：git checkout -- x.mjs」（靠 `还原命令` 这个元词）
+ *     「还原：无需重置」（靠 `重置`，而「无需」正好否定它）
+ *     「还原：无法还原，只能再 --apply 一次」（靠 `--apply` 这个开关）
+ *     「本项目不保留任何 _backup 文件，出问题只能手工处理」（靠 `_backup` 这个词）
+ *   共同点：句子在说「**没有**办法还原」，判据却读成了「有办法」。
+ *
+ * 判法：证据命中处所在**行或相邻一行**内出现了还原语义，且命中处不处于否定语境。
+ * 允许「相邻一行」是因为最常见的排版是「还原路径：\n  `node scripts/xxx.mjs`」。
+ *
+ * @param {string} src 原文（还原说明写在注释里，所以读原文）
+ * @returns {{ok: boolean, word: boolean, means: boolean, line: number|null, negatedLines: number[]}}
+ */
+function detectRestore(src) {
+  const lines = src.split(/\r?\n/);
+  const word = RE_RESTORE_WORD.test(src);
+  const meansGlobal = new RegExp(RE_RESTORE_MEANS.source, 'gi');
+  let meansLine = null;
+  const negatedLines = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    // 该行（或相邻一行）在谈还原/回滚（含英文 rollback/restore）。
+    // 取 −1/+1 三行：最常见的排版是「还原方法（两步…）：」（上一行标题）
+    // 后面紧跟「1. … POST /api/…/unsplit」，只向上看一行会漏掉这种「标题 + 列表」写法。
+    const context = `${lines[i - 1] || ''}\n${line}\n${lines[i + 1] || ''}`;
+    if (!RE_RESTORE_WORD.test(context)) continue;
+    meansGlobal.lastIndex = 0;
+    let m = meansGlobal.exec(line);
+    while (m !== null) {
+      if (isNegatedNear(line, m.index, m[0].length)) {
+        negatedLines.push(i + 1); // 记下行号，输出里能说清「这句被当成否定了」
+      } else if (meansLine === null) {
+        meansLine = i + 1;
+      }
+      if (m.index === meansGlobal.lastIndex) meansGlobal.lastIndex += 1;
+      m = meansGlobal.exec(line);
+    }
+  }
+  return { ok: word && meansLine !== null, word, means: meansLine !== null, line: meansLine, negatedLines };
 }
 
 /* ==========================================================================
@@ -506,6 +904,56 @@ function stripComments(src) {
       continue;
     }
 
+    i += 1;
+  }
+  return out.join('');
+}
+
+/**
+ * 把源码里的**字符串/模板串内容**抹成等长空格（行号与偏移不变）。
+ *
+ * 【为什么需要它】`stripComments` 只抹注释、**保留字符串内容**，而隔离强标记（ISOLATION_STRONG）
+ * 是在「没有注释的代码」上匹配的 —— 于是字符串里的同形文字会被当成调用证据。QA 的探针：
+ *     const msg = 'mkdtemp( 建临时目录';   // 一行日志文案
+ *     await store.flush();                // 真实写盘
+ * 就凭这行文案拿到豁免（豁免会跳过 ①②③ 全部三项），退出码 0。
+ * 判据可以接受「代码里真的建了临时目录」，但不能接受「日志里写了临时目录四个字」。
+ *
+ * 【为什么不干脆连 stripComments 一起改】A3「显式声明副作用」必须读注释（那是它的全部意义），
+ * 弱的自我声明也要读原文；所以保留三份视图：
+ *     raw（原文）/ code（去注释）/ codeNoStr（去注释 + 去字符串内容）。
+ * 三份都等长，行号一致，互相对照不会串行。
+ *
+ * 模板串里的 `${…}` 也一并抹掉：本仓库 scripts/ 0 命中「模板串内插值里建临时目录」，
+ * 抹掉的最坏后果是漏一个强标记（会退化成「要求标注」），不会误判成「有副作用」。
+ *
+ * @param {string} src
+ * @returns {string} 与 src 等长、字符串内容被空格覆盖的字符串
+ */
+function stripStrings(src) {
+  const out = src.split('');
+  const blank = (i) => {
+    if (i < out.length && out[i] !== '\n' && out[i] !== '\r') out[i] = ' ';
+  };
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === '`') {
+      const quote = c;
+      blank(i); // 起始引号也抹：否则 /'mkdtemp('/ 这类残留仍可能被标记正则蒙到
+      let j = i + 1;
+      while (j < n) {
+        if (src[j] === '\\') { blank(j); blank(j + 1); j += 2; continue; }
+        if (src[j] === quote) { blank(j); j += 1; break; }
+        // 单双引号不跨行（跨行说明源码有语法错，按行终止，避免整份被吃掉）
+        if (quote !== '`' && src[j] === '\n') break;
+        blank(j);
+        j += 1;
+      }
+      i = j;
+      continue;
+    }
     i += 1;
   }
   return out.join('');
@@ -668,7 +1116,8 @@ function findSideEffects(code, raw, codeLines, starts, rawLines) {
 }
 
 /**
- * 线上写入识别：代码里出现 `:4174` 的行，用上下文窗口看有没有写动词。
+ * 线上写入识别：代码行里提到 4174（两档判据，见 lineMentionsLiveHost），
+ * 再用上下文窗口看有没有写动词。
  * 只读 GET 不算（三个验收脚本都有 `GET /api/health` 的 4174 只读核对）。
  * @param {string[]} codeLines 剥离注释后的行
  * @param {number[]} verbLines 代码里写动词所在行（0-based）
@@ -677,9 +1126,12 @@ function findSideEffects(code, raw, codeLines, starts, rawLines) {
 function detectLiveWrites(codeLines, verbLines) {
   const hits = [];
   for (let i = 0; i < codeLines.length; i += 1) {
-    if (!RE_LIVE_HOST.test(codeLines[i])) continue;
-    const lo = Math.max(0, i - CTX_UP);
-    const hi = Math.min(codeLines.length - 1, i + CTX_DOWN);
+    if (!lineMentionsLiveHost(codeLines[i])) continue;
+    // 线上基址的窗口比 A1 分类窗口更宽（下探 6 行）：基址常写成常量放在文件头，
+    // 写请求在 3~5 行后才出现（QA 的 G6：LIVE 常量 → BOOKS → cdpInfo → opts{method:'POST'} → fetch）。
+    // 只读场景不受影响：窗口里没有写动词照样不算（三个验收脚本由此守住）。
+    const lo = Math.max(0, i - LIVE_CTX_UP);
+    const hi = Math.min(codeLines.length - 1, i + LIVE_CTX_DOWN);
     const inWindow = verbLines.filter((ln) => ln >= lo && ln <= hi);
     if (inWindow.length > 0) hits.push({ line: i + 1, verbLine: inWindow[0] + 1 });
   }
@@ -689,14 +1141,20 @@ function detectLiveWrites(codeLines, verbLines) {
 /**
  * 隔离实例识别（第二层 ②）。
  *
- * @param {string} code 剥离注释后的源码（强标记只在这里找）
+ * ⚠️ 强标记只在 **codeNoStr**（去注释 + 去字符串内容）上匹配。两个坑都踩过：
+ *   · 只去注释 → 注释里的否命题被当证据（第一轮，见 ISOLATION_STRONG 注释）；
+ *   · 去了注释但保留字符串 → 一行日志文案 `'mkdtemp( 建临时目录'` 就能买到豁免
+ *     （第五轮，QA 探针 G3）。豁免跳过 ①②③ 三项，代价太高，不能靠字符串成立。
+ *
+ * @param {string} code 剥离注释后的源码（弱标记 / 线上写入识别用）
+ * @param {string} codeNoStr 剥离注释**且**抹掉字符串内容（强标记只在这里找）
  * @param {string} raw 原文（弱标记「孤立声明」只能作为佐证）
  * @param {string[]} codeLines
  * @param {number[]} verbLines
  * @returns {{isolated: boolean, reasons: string[], liveBase: boolean, liveHits: Array}}
  */
-function detectIsolation(code, raw, codeLines, verbLines) {
-  const strong = ISOLATION_STRONG.filter((mk) => mk.re.test(code)).map((mk) => mk.label);
+function detectIsolation(code, codeNoStr, raw, codeLines, verbLines) {
+  const strong = ISOLATION_STRONG.filter((mk) => mk.re.test(codeNoStr)).map((mk) => mk.label);
   const weak = ISOLATION_WEAK.filter((re) => re.test(raw) || re.test(code));
   const liveHits = detectLiveWrites(codeLines, verbLines);
   const liveExtra = RE_LIVE_EXTRA.test(code);
@@ -761,10 +1219,11 @@ function checkCompliance(src, lines) {
     if (idx >= 0) warningOutside = idx + 1;
   }
 
-  // ② 还原说明（"有还原语义" 且 "有具体手段"）
-  const restoreWord = RE_RESTORE_WORD.test(src);
-  const restoreMeans = RE_RESTORE_MEANS.test(src);
-  const hasRestore = restoreWord && restoreMeans;
+  // ② 还原说明（"有还原语义" 且 "有具体手段"，且该行不是否定句）
+  const restoreR = detectRestore(src);
+  const restoreWord = restoreR.word;
+  const restoreMeans = restoreR.means;
+  const hasRestore = restoreR.ok;
 
   // ③ 目标范围（只认文件头 40 行，且剔除 import 路径）
   const scope = headerForScope(lines);
@@ -786,6 +1245,8 @@ function checkCompliance(src, lines) {
       restoreWord,
       restoreMeans,
       hasRestore,
+      restoreMeansLine: restoreR.line,
+      restoreNegatedSkips: restoreR.negatedLines,
       hasScope,
       scopeReason: scopeR.reason,
       scopePaths: scopeR.paths,
@@ -806,18 +1267,33 @@ function analyzeFile(fileName, src) {
   const { lines, starts } = splitLines(src);
   // 代码行：把注释抹成空格（等长，行号不变），A1/A2 与隔离识别都只看这里
   const code = stripComments(src);
+  // 再抹掉字符串内容：隔离强标记只能认真正的调用，不能被日志文案骗到（见 stripStrings）
+  const codeNoStr = stripStrings(code);
   const { lines: codeLines } = splitLines(code);
 
   const eff = findSideEffects(code, src, codeLines, starts, lines);
   const bizSites = eff.http.filter((s) => s.verdict === 'business');
-  const iso = detectIsolation(code, src, codeLines, eff.verbLines);
+  const iso = detectIsolation(code, codeNoStr, src, codeLines, eff.verbLines);
 
   const evidence = [];
   for (const s of bizSites) evidence.push(`业务写请求 ${s.verb}（第 ${s.line} 行${s.url ? ' → ' + s.url : ''}）`);
+  // 【必须把线上写算进证据】liveHits 是「4174 基址 + 附近有写动词」，但那条写请求可能被
+  // classifyWriteSite 归成 cdp / login（附近更近的一行是 CDP 或登录 URL），于是不进 bizSites。
+  // 第五轮之前只看 evidence（= bizSites + store + declared），结果一个**真打 4174 写库**的脚本
+  // status=clean、evidence=[]、exit 0 —— liveBase 明明已经是 true，却只用来解豁免，不用来定结论。
+  // 一句话：判据自己算出了「这是线上写」，却没让它参与「有没有副作用」的判定。
+  // 同一处写（同一行）若已作为业务写记录，就不再重复列一条。
+  const bizLines = new Set(bizSites.map((s) => s.line));
+  for (const h of iso.liveHits) {
+    if (bizLines.has(h.verbLine)) continue;
+    evidence.push(`线上写请求（第 ${h.verbLine} 行写动词 + 第 ${h.line} 行 4174 基址，最近的 URL 归不到业务写）`);
+  }
   for (const s of eff.store) evidence.push(`写 store ${s.label}（第 ${s.line} 行）`);
   for (const s of eff.declared) evidence.push(`显式声明副作用（第 ${s.line} 行）`);
 
-  const hasSideEffect = evidence.length > 0;
+  // liveHits 已经进了 evidence（见上），这里再 OR 一次是**冗余保护**：
+  // 将来若有人改动 evidence 的组装顺序/过滤条件，不至于把「判据自己算出的线上写」又丢掉（S1 就是这么丢的）。
+  const hasSideEffect = evidence.length > 0 || iso.liveHits.length > 0;
 
   const result = {
     file: fileName,
@@ -906,22 +1382,45 @@ function usageText() {
 
 /**
  * 列出待扫描文件：根目录 .mjs / .js，排除自身与明确排除项。
+ *
+ * 【S9】排除项必须**如实报数**，不能静默跳过。理由：一个检查器「少扫了谁」如果不可见，
+ * 它的绿灯就不可信 —— 运维无从判断「这 59 个就是全部」还是「有 3 个被悄悄漏了」。
+ * 所以这里返回 skipped 明细，由 main 打印一行「跳过 N 个（原因分布）」。
+ *
  * @param {string} dir
- * @returns {string[]} 文件名（不带路径，已排序）
+ * @returns {{names: string[], skipped: Array<{name: string, reason: string}>}}
  */
 function listScripts(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   const names = [];
+  const skipped = [];
   for (const e of entries) {
-    if (!e.isFile()) continue; // 子目录（hooks/ lib/ _oneoff/ rules/ __pycache__）不扫
+    if (e.isDirectory()) {
+      skipped.push({ name: e.name + '/', reason: '子目录（不递归）' });
+      continue;
+    }
+    if (!e.isFile()) {
+      // 符号链接等：Dirent.isFile() 对 symlink 为 false，原来被**静默**跳过
+      skipped.push({ name: e.name, reason: '非普通文件（符号链接等）' });
+      continue;
+    }
     const n = e.name;
-    if (!/\.(?:mjs|js)$/i.test(n)) continue;
-    if (n === SELF_FILE) continue; // 见文件头「扫描范围」
-    if (/_offline|_simulate/i.test(n)) continue; // 任务卡排除项
+    if (!/\.(?:mjs|js)$/i.test(n)) {
+      skipped.push({ name: n, reason: '非 .mjs/.js' });
+      continue;
+    }
+    if (n === SELF_FILE) {
+      skipped.push({ name: n, reason: '检查器自身' });
+      continue;
+    }
+    if (/_offline|_simulate/i.test(n)) {
+      skipped.push({ name: n, reason: '文件名含 _offline/_simulate（任务卡排除项）' });
+      continue;
+    }
     names.push(n);
   }
   names.sort((a, b) => a.localeCompare(b));
-  return names;
+  return { names, skipped };
 }
 
 /**
@@ -973,8 +1472,11 @@ function main() {
 
   // ---- 读文件（任一读取/分析失败 → 2）----
   let names;
+  let skipped = [];
   try {
-    names = listScripts(opts.dir);
+    const listed = listScripts(opts.dir);
+    names = listed.names;
+    skipped = listed.skipped;
   } catch (e) {
     const msg = `读取目录失败：${e.message}`;
     if (opts.json) {
@@ -1038,6 +1540,7 @@ function main() {
       generatedAt: new Date().toISOString(),
       dir: opts.dir,
       summary,
+      skipped,
       scripts: results,
       errors: [],
     };
@@ -1051,6 +1554,13 @@ function main() {
     `[sideeffect] 扫描 ${results.length} 个脚本，识别有副作用 ${judged.length} 个` +
       `（另有 ${exempted.length} 个隔离实例已豁免）`,
   );
+  // 【S9】跳过项如实报数：绿灯必须能自证「我扫过的就是全部」
+  if (skipped.length > 0) {
+    const byReason = new Map();
+    for (const s of skipped) byReason.set(s.reason, (byReason.get(s.reason) || 0) + 1);
+    const detail = [...byReason.entries()].map(([reason, n]) => `${reason} ${n}`).join('；');
+    out.push(`  （已跳过 ${skipped.length} 个：${detail}）`);
+  }
 
   const width = results.reduce((mx, r) => Math.max(mx, r.file.length), 0);
   const pad = (s) => s + ' '.repeat(Math.max(0, width - s.length));

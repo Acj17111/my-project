@@ -10,6 +10,10 @@
  *
  * 用途
  * ----
+ * 影响范围：云端全部集合被快照整份替换（CloudStore.replace），重点包括
+ *   groups / groupMembers / groupAccounts / designatedMembers / budgetBooks /
+ *   archives / audit / flowStates / sealedPackages 等。
+ *
  * 把 backup_cloud_snapshot.mjs 产出的 cloud-full.json 完整写回云端，
  * 用于「迁移失败/数据损坏」时的回滚。这是迁移前必须准备好的救命手段。
  *

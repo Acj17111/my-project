@@ -19,6 +19,9 @@
  *   - A/B 两段之间**不做自动清理**（否则就失去「重新发布后仍在」的证据）；
  *   - 若 B 段读回 404 → 判定线上仍是文件持久化旧版本，脚本以退出码 2 明确失败，不尝试修复。
  *
+ * 影响范围：线上 projects 集合 —— 只动本脚本自己建的两个标记项目
+ *   （POST /api/projects 新建、DELETE /api/projects/:id 收尾），不改其他集合。
+ *
  * 还原路径：`node scripts/verify_cloud_online.mjs C --ids prj-003,prj-004`
  *   —— 走 DELETE 接口删掉 A/B 段建的标记项目，再逐个 GET 读回 404，即恢复原状。
  *   A/B 段建的标记项目名带 `QA-CLOUD-MARKER-<ts>` 前缀，云端 records 表里可肉眼找到。
