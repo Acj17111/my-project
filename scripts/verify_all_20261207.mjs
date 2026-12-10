@@ -190,16 +190,37 @@ function run(cmd, args, opts = {}) {
   }
 }
 
-// ── 1. 同名定义一致性（12 组） ──────────────────────────────
+// ── 1. 同名定义一致性（12 组 + 角色常量扫描） ──────────────
 {
   const r = run('node', ['scripts/check_same_defs_20261207.mjs']);
   // 该脚本用三档退出码：0=全一致 / 1=内容分叉 / 2=走了兜底（或执行异常）
   const m = r.out.match(/(\d+) 组：主源 (\d+)，走兜底 (\d+)，内容分叉 (\d+)/);
+
+  // 【第二项检查的结果必须进主表，否则等于没做】
+  // 2026-12-10 补：该脚本在 12 组之外还扫「角色名单类常量」的重复定义，
+  // 结论是 WARN（不改变退出码）。早先只输出到脚本自己的 stdout，
+  // 而主表这一行只取 12 组的数字 —— 于是「扫了 2 条 WARN」在体检报告里完全看不见。
+  // 这正是本次要修的盲区：检查器做了，但主表不体现，验收时就分不清「做了」与「没做」。
+  // 故把 WARN 摘要并入 detail。WARN 不影响 level（仍是 PASS），只让结论可读。
+  const warnHits = [...r.out.matchAll(/^\s+WARN\s+(\S+)/gm)].map((x) => x[1]);
+  const warnNote = warnHits.length ? `；角色常量 ${warnHits.length} 条 WARN（${warnHits.join('、')}）` : '；角色常量无误';
+
   if (r.code === 0 && m) {
-    record('同名定义一致性', 'PASS', `${m[1]} 组全部走主源`);
+    record('同名定义一致性', 'PASS', `${m[1]} 组全部走主源${warnNote}`,
+      warnHits.length ? 'WARN 不阻断。建议合并到单一真源，'
+        + 'node scripts/check_same_defs_20261207.mjs 看具体位置' : '');
   } else if (r.code === 1 && m) {
-    record('同名定义一致性', 'FAIL', `${m[4]} 组内容分叉`,
-      '主源与兜底不同步，见 docs/对照表_flow与auth同名定义_20261207_v1.md');
+    // 【必须分两种情形】退出码 1 现在有两个来源：12 组内容分叉（m[4]>0）
+    // 或角色常量内容分叉（roleFails>0，此时 m[4] 仍是 0）。
+    // 早先只写 `${m[4]} 组内容分叉`，角色常量分叉时会显示「0 组内容分叉」——
+    // 明明是红的，文字却说 0，运维会以为误报而去忽略。
+    const roleFails = [...r.out.matchAll(/^\s+FAIL\s+(\S+)/gm)].map((x) => x[1]);
+    const parts = [];
+    if (Number(m[4]) > 0) parts.push(`${m[4]} 组主源/兜底内容分叉`);
+    if (roleFails.length) parts.push(`角色常量 ${roleFails.length} 条分叉（${roleFails.join('、')}）`);
+    record('同名定义一致性', 'FAIL', parts.join('；') || '退出码 1 但未解析出分叉项',
+      '主源与兜底不同步，见 docs/对照表_flow与auth同名定义_20261207_v1.md；'
+      + '角色常量分叉见 node scripts/check_same_defs_20261207.mjs 输出');
   } else if (r.code === 2 && m) {
     record('同名定义一致性', 'FAIL', `${m[3]} 组走了兜底`,
       'auth.js 中对应主源为空/null，已回退到兜底常量；确认是否为预期');
