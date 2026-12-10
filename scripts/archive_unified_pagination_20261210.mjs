@@ -64,15 +64,20 @@ const ADMIN_PASS = 'Admin@12345';
  * ======================================================================== */
 
 const ARGV = process.argv.slice(2);
-const KNOWN = new Set(['--page-size', '--show-pages', '--json', '--help']);
+const KNOWN = new Set([
+  '--page-size', '--show-pages', '--json', '--help',
+  // 2026-12-10 从 guard 合并：截断保护相关
+  '--max-per-group', '--simulate-truncate',
+]);
 {
   const bad = [];
+  const takesValue = new Set(['--page-size', '--max-per-group', '--simulate-truncate']);
   for (let i = 0; i < ARGV.length; i += 1) {
     const a = ARGV[i];
     if (!a.startsWith('-')) continue;
     const bare = a.split('=')[0];
     if (!KNOWN.has(bare)) { bad.push(a); continue; }
-    if (bare === '--page-size' && !a.includes('=')) i += 1;
+    if (takesValue.has(bare) && !a.includes('=')) i += 1;
   }
   if (bad.length) {
     console.error(`未知参数：${bad.join('、')}`);
@@ -85,9 +90,11 @@ if (ARGV.includes('--help')) {
   console.log(`
 用法：node scripts/archive_unified_pagination_20261210.mjs [选项]
 
-  --page-size <n>   每页固定条数，默认 30
-  --show-pages      逐页打印条数（用于核对边界）
-  --json            只输出 JSON
+  --page-size <n>            每页固定条数，默认 30
+  --max-per-group <n>        单组条数上限，超过即截断，默认 5000
+  --simulate-truncate <code> 自测：把该组阈值降到「实际条数-2」以触发截断
+  --show-pages               逐页打印条数（用于核对边界）
+  --json                     只输出 JSON
 
 只读：仅发 GET /api/archives、GET /api/groups、POST /api/auth/login。
 `);
@@ -104,6 +111,16 @@ const getVal = (k, def) => {
 const PAGE_SIZE = Math.max(1, Number(getVal('--page-size', 30)) || 30);
 const SHOW_PAGES = ARGV.includes('--show-pages');
 const JSON_ONLY = ARGV.includes('--json');
+
+/**
+ * 【2026-12-10 从 guard 合并】单组条数上限，超过即截断。
+ * 默认 5000 = 50 页 × 100 条。正常单组 9~13 条，远超时说明数据异常，
+ * 继续翻页可能打挂服务，应人工核查。
+ */
+const MAX_PER_GROUP = Math.max(1, Number(getVal('--max-per-group', 5000)) || 5000);
+
+/** 自测开关：把指定组的阈值降到「实际条数-2」以真实触发截断。 */
+const SIMULATE = getVal('--simulate-truncate', null);
 
 /* ==========================================================================
  * HTTP
@@ -168,26 +185,91 @@ async function fetchAllGroupCodes(token) {
 }
 
 /**
- * 取某组的全部档案。
+ * 取某组的全部档案（含三重保护）。
  *
- * size 用服务端上限 100（engine.js:4023 `pageArgs(query, 20, 100)`）。
- * 实测单组最多 13 条，一次必满。但仍保留翻页以防未来某组变大：
- * 终止条件 = 已取 >= total，或本页 0 条。
+ * 【2026-12-10 从 archive_pagination_guard 合并进来的保护】
+ *   保护 1 截断：单组 total 超过 limit 时保留前 limit 条并停止翻页
+ *   保护 2 去重：翻页中按 id 去重，第一时间发现分页错位
+ *   保护 3 超限页检测：单页返回 > 服务端上限时记录
+ *
+ * 原实现（无保护）：page<=50 硬循环 + 直接累加。两个缺口——
+ *   · 循环用尽仍未取满时静默退出，只留一个少算的总数，难以定位
+ *   · 分页错位导致的重复要等最后的 id 查重才暴露，位置不对
+ *
+ * @returns {{
+ *   rows: object[], expected: number, fetched: number,
+ *   truncated: boolean, truncateReason: string|null,
+ *   duplicateIds: number, oversizedPages: object[], pagesUsed: number
+ * }}
  */
-async function fetchGroupArchives(token, code) {
+async function fetchGroupArchives(token, code, limit) {
   const rows = [];
+  const seenIds = new Set();
   let expected = null;
-  for (let page = 1; page <= 50; page += 1) {
-    const r = await apiGet(token, `/api/archives?projectId=${encodeURIComponent(code)}&page=${page}&size=100`);
+  let duplicateIds = 0;
+  const oversizedPages = [];
+  let pagesUsed = 0;
+  let truncated = false;
+  let truncateReason = null;
+
+  // 服务端单页上限 100（engine.js:4023 pageArgs(query, 20, 100)）
+  const SERVER_PAGE_MAX = 100;
+  const maxPages = Math.ceil(limit / SERVER_PAGE_MAX) + 1;   // 留 1 页余量以便发现超限
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const r = await apiGet(
+      token,
+      `/api/archives?projectId=${encodeURIComponent(code)}&page=${page}&size=${SERVER_PAGE_MAX}`,
+    );
     if (!r.body?.ok) throw new Error(`${code} p${page} 失败：${r.body?.errCode || r.status}`);
+    pagesUsed = page;
+
     const d = r.body.data;
     if (expected === null) expected = Number(d.total) || 0;
     const items = Array.isArray(d.items) ? d.items : [];
-    for (const it of items) rows.push(it);
-    if (rows.length >= expected) break;
-    if (items.length === 0) break;
+
+    // 保护 3：单页条数超过服务端上限 → 记录（不改流程）
+    if (items.length > SERVER_PAGE_MAX) oversizedPages.push({ page, count: items.length });
+
+    // 保护 1：截断判定（在累加之前，保证「保留前 limit 条」语义精确）
+    //
+    // 【为什么不「只扫本页前 remain 条」】
+    // 曾这么写。但若这 remain 条恰是重复项（分页错位时重复项就在页首），
+    // 跳过之后名额没用满，最终只收到 limit-dup 条 —— 自测中上限 12 只收到 10 条。
+    // 改为「扫完本页直到名额用满」，吃掉重复后继续填补，语义符合直觉。
+    if (rows.length + items.length > limit) {
+      for (const it of items) {
+        if (rows.length >= limit) break;
+        if (it && it.id && seenIds.has(it.id)) { duplicateIds += 1; continue; }
+        if (it && it.id) seenIds.add(it.id);
+        rows.push(it);
+      }
+      truncated = true;
+      truncateReason = `该组 total=${expected}，超过上限 ${limit}，已保留前 ${rows.length} 条并停止翻页`;
+      break;   // 停止，不再处理剩余数据
+    }
+
+    // 保护 2：同页内 id 去重，只保留第一次
+    for (const it of items) {
+      if (it && it.id && seenIds.has(it.id)) { duplicateIds += 1; continue; }
+      if (it && it.id) seenIds.add(it.id);
+      rows.push(it);
+    }
+
+    if (rows.length >= expected) break;   // 已取满
+    if (items.length === 0) break;        // 空页兜底
   }
-  return { rows, expected: expected ?? 0 };
+
+  // 未触发显式截断，但循环用尽仍未取满 → 也是截断（页数上限导致）
+  if (!truncated && expected !== null && rows.length < expected) {
+    truncated = true;
+    truncateReason = `翻页用尽（${pagesUsed} 页）仍未取满：${rows.length}/${expected}`;
+  }
+
+  return {
+    rows, expected: expected ?? 0, fetched: rows.length,
+    truncated, truncateReason, duplicateIds, oversizedPages, pagesUsed,
+  };
 }
 
 /* ==========================================================================
@@ -257,18 +339,58 @@ async function main() {
   const codes = await fetchAllGroupCodes(token);
   if (!JSON_ONLY) console.log(`  阶段 1  取数：${codes.length} 个组`);
 
-  const allRows = [];
-  const perGroupStat = [];
-  for (const code of codes) {
-    const { rows, expected } = await fetchGroupArchives(token, code);
-    perGroupStat.push({ group: code, expected, got: rows.length });
-    for (const r of rows) allRows.push(r);
+  // 自测模式：先探目标组实际条数，再把阈值降到「实际-2」以真实触发截断
+  let simCode = null;
+  let simLimit = null;
+  if (SIMULATE) {
+    const probe = await apiGet(token, `/api/archives?projectId=${encodeURIComponent(SIMULATE)}&page=1&size=1`);
+    if (!probe.body?.ok) {
+      console.error(`自测目标组 ${SIMULATE} 不可访问，终止。`);
+      return 2;
+    }
+    const realTotal = Number(probe.body.data.total) || 0;
+    if (realTotal < 3) {
+      console.error(`自测目标组 ${SIMULATE} 仅 ${realTotal} 条，不足以演示截断（需 >= 3）。`);
+      return 2;
+    }
+    simCode = SIMULATE;
+    simLimit = realTotal - 2;
+    if (!JSON_ONLY) console.log(`          自测：${SIMULATE} 实际 ${realTotal} 条，临时阈值 ${simLimit} 条`);
   }
 
-  const fetchMismatch = perGroupStat.filter((x) => x.got !== x.expected);
+  const allRows = [];
+  const perGroupStat = [];
+  const truncatedGroups = [];
+  const oversizedAll = [];
+  let totalDuplicates = 0;
+
+  for (const code of codes) {
+    const limit = (simCode && code === simCode) ? simLimit : MAX_PER_GROUP;
+    const st = await fetchGroupArchives(token, code, limit);
+
+    perGroupStat.push({
+      group: code,
+      expected: st.expected,
+      got: st.fetched,
+      truncated: st.truncated,
+      reason: st.truncateReason,
+      duplicates: st.duplicateIds,
+      pages: st.pagesUsed,
+    });
+    for (const r of st.rows) allRows.push(r);
+    totalDuplicates += st.duplicateIds;
+    for (const o of st.oversizedPages) oversizedAll.push({ group: code, ...o });
+    if (st.truncated) {
+      truncatedGroups.push({ group: code, expected: st.expected, fetched: st.fetched, reason: st.truncateReason });
+    }
+  }
+
+  // 有截断时，期望数要扣掉缺口，否则 A 会误报
+  const truncationGap = truncatedGroups.reduce((a, t) => a + (t.expected - t.fetched), 0);
+  const fetchMismatch = perGroupStat.filter((x) => !x.truncated && x.got !== x.expected);
   const sumFetched = allRows.length;
   if (!JSON_ONLY) {
-    console.log(`          取到 ${sumFetched} 条（权威总数 ${healthTotal}）`);
+    console.log(`          取到 ${sumFetched} 条（权威总数 ${healthTotal}${truncationGap ? `，截断缺口 ${truncationGap} 条` : ''}）`);
     console.log('');
   }
 
@@ -282,9 +404,15 @@ async function main() {
   /* ---------------- 校验 ---------------- */
   const checks = {};
 
-  // A. 取数完整性
-  checks.A_fetchSumMatchesHealth = sumFetched === healthTotal;
+  // A. 取数完整性（有截断时，要求「已取 + 缺口 == 权威总数」而非简单相等）
+  checks.A_fetchSumMatchesHealth = sumFetched + truncationGap === healthTotal;
   checks.A2_eachGroupMatchesTotal = fetchMismatch.length === 0;
+
+  // A3. 无截断（2026-12-10 从 guard 合并）
+  checks.A3_noTruncation = truncatedGroups.length === 0;
+
+  // A4. 无超限单页（从 guard 合并）
+  checks.A4_noOversizedPage = oversizedAll.length === 0;
 
   // B. 分页总数守恒：所有页条数之和 === 原始总数
   const sumPageCounts = pg.pages.reduce((a, p) => a + p.count, 0);
@@ -324,6 +452,13 @@ async function main() {
     base: BASE,
     pageSize: PAGE_SIZE,
     mode: 'unified-global-pagination',
+    // 2026-12-10 从 guard 合并：截断保护配置与结果
+    maxPerGroup: MAX_PER_GROUP,
+    simulate: simCode ? { group: simCode, limit: simLimit } : null,
+    truncationGap,
+    truncatedGroups,
+    oversizedPages: oversizedAll,
+    duplicateIds: totalDuplicates,
     groupsFetched: codes.length,
     healthTotal,
     sumFetched,
@@ -332,6 +467,7 @@ async function main() {
     elapsedSec: Number(elapsed),
     checks,
     fetchMismatch,
+    perGroup: perGroupStat,
     pages: pg.pages.map((p) => ({
       page: p.page, offset: p.offset, count: p.count, isLast: p.isLast,
       groups: [...new Set(p.items.map((x) => x.projectId))],
@@ -350,15 +486,26 @@ async function main() {
     console.log(' 校验结果');
     console.log('─'.repeat(70));
     const mark = (b) => (b ? '✓ 通过' : '✗ 失败');
-    console.log(`  A  取数总数 == 权威总数            ${mark(checks.A_fetchSumMatchesHealth)}  (${sumFetched} vs ${healthTotal})`);
+    console.log(`  A  取数 + 截断缺口 == 权威总数      ${mark(checks.A_fetchSumMatchesHealth)}  (${sumFetched}${truncationGap ? ` + ${truncationGap}` : ''} vs ${healthTotal})`);
     console.log(`  A2 每组累计 == 该组 total          ${mark(checks.A2_eachGroupMatchesTotal)}${fetchMismatch.length ? `  (${fetchMismatch.length} 组不符)` : ''}`);
+    console.log(`  A3 无截断                          ${mark(checks.A3_noTruncation)}${truncatedGroups.length ? `  (${truncatedGroups.length} 组被截断)` : ''}`);
+    console.log(`  A4 无超限单页                      ${mark(checks.A4_noOversizedPage)}`);
     console.log(`  B  各页条数之和 == 总数            ${mark(checks.B_pageSumMatchesTotal)}  (${sumPageCounts} vs ${pg.total})`);
     console.log(`  C  除末页外每页 == ${PAGE_SIZE} 条${' '.repeat(Math.max(0, 10 - String(PAGE_SIZE).length))}${mark(checks.C_allPagesExceptLastFull)}`);
     console.log(`  D  末页条数正确                    ${mark(checks.D_lastPageCorrect)}  (末页 ${lastCount} 条)`);
     console.log(`  E  无空页                          ${mark(checks.E_noEmptyPage)}`);
     console.log(`  F  页数 == ceil(总数/${PAGE_SIZE})       ${mark(checks.F_pageCountCorrect)}  (${pg.pageCount} 页)`);
-    console.log(`  G  档案 id 无重复                  ${mark(checks.G_noDuplicateId)}`);
+    console.log(`  G  档案 id 无重复                  ${mark(checks.G_noDuplicateId)}${totalDuplicates ? `  (${totalDuplicates} 次重复)` : ''}`);
     console.log(`  H  每行都落在某页                  ${mark(checks.H_everyRowInSomePage)}`);
+
+    // 截断提示（2026-12-10 从 guard 合并）
+    if (truncatedGroups.length) {
+      console.log('');
+      console.log('  ⚠ 被截断的组');
+      for (const t of truncatedGroups) console.log(`    · ${t.group}：${t.reason}`);
+      console.log('    说明：这些组只保留前若干条，剩余数据未处理。');
+      console.log('          若属预期，可调大 --max-per-group 重跑；若非预期，说明数据异常需人工核查。');
+    }
 
     console.log('');
     console.log(`  总数 ${pg.total} 条 ÷ ${PAGE_SIZE} 条/页 = ${pg.pageCount} 页`);
