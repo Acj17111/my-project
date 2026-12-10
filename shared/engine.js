@@ -168,6 +168,33 @@ export const AUDIT_PRUNE_EVERY_MINUTES = (() => {
   return Number.isFinite(n) && n > 0 ? n : 10;
 })();
 
+/**
+ * 【N2】aiWorkflowRuns 的保留天数。
+ *
+ * 为什么需要清理：该集合只增不删，30 组 × 2 类（推送/归档）× 365 天
+ * ≈ 21,900 条/年，而 findWorkflowRun 是全表线性查找，每次推送要对
+ * 全部记录扫 30 遍（每组一次）。一年后单次推送的查找量达 60 万次比较。
+ *
+ * 为什么保留 30 天就够：去重只需要「今天有没有推过」，排查通常看近几天。
+ * 超过 30 天的记录对业务与排障都没有价值。
+ *
+ * 与 AUDIT_RETENTION_DAYS 保持同样的环境变量可覆盖风格。
+ */
+export const AI_RUNS_RETENTION_DAYS = (() => {
+  const n = Number(process.env.AI_RUNS_RETENTION_DAYS);
+  return Number.isFinite(n) && n > 0 ? n : 30;
+})();
+
+/**
+ * 【N2】每累计多少次写入才触发一次清理。
+ *
+ * 为什么不用「每次写入都清理」：清理本身要遍历全表，若每次 recordWorkflowRun
+ * 都扫一遍，反而比不清理更慢。用计数器把开销摊薄到 1/50。
+ * 为什么是 50：一次推送 30 组会产生 30 次写入（每组一条），
+ * 50 意味着大约每两轮工作流清理一次，频率适中。
+ */
+export const AI_RUNS_PRUNE_EVERY_WRITES = 50;
+
 /** 当前主机名：用于区分「同机重启」与「跨机多实例」 */
 const HOST_NAME = (() => {
   try { return String(os.hostname()); } catch { return 'unknown'; }
@@ -1981,10 +2008,64 @@ export class OpsEngine {  /**
       detail: rec.detail || {},
       error: rec.error ? String(rec.error).slice(0, 500) : null,
       at: this.now(),
+      // 【N3】本地时间，供排查时与日志对齐。
+      // 背景：dateKey 由调度器按本地日期生成（'2026-12-10'），而 at 是 UTC ISO
+      // （'2026-12-10T00:30:08Z' 实为北京 08:30）。两者日期在 00:00-08:00 会不一致，
+      // 2026-12-10 排查时曾因此差点误判。
+      // 不改 dateKey 的理由：它已写入大量历史记录，改成 UTC 会导致新旧数据无法对比。
+      // 加字段是零风险做法 —— 老记录没有这个字段，读方按可选处理即可。
+      atLocal: (() => {
+        const d = new Date(this.now());
+        if (Number.isNaN(d.getTime())) return null;
+        const p = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} `
+          + `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+      })(),
       traceId: this.traceId,
     };
     this.d.aiWorkflowRuns.push(row);
+
+    // 【N2】按写入次数摊薄触发的清理。
+    // 只增不删会让集合一年长到 2 万条，而 findWorkflowRun 是全表线性查找。
+    // 用计数器而非「每次都清」，避免清理本身成为新的性能负担。
+    this._aiRunsWrites = (this._aiRunsWrites || 0) + 1;
+    if (this._aiRunsWrites >= AI_RUNS_PRUNE_EVERY_WRITES) {
+      this._aiRunsWrites = 0;
+      this.pruneAiWorkflowRuns();
+    }
+
     return row;
+  }
+
+  /**
+   * 【N2】清理超过保留期的 aiWorkflowRuns 记录。
+   *
+   * 判定依据是 dateKey（'YYYY-MM-DD'）而非 at 时间戳 —— 因为 dateKey 是
+   * 业务日期（本地时区），去掉重时用的也是它，两者口径必须一致。
+   *
+   * 安全性：即使清理逻辑出错，最坏后果是「旧记录被删」，
+   * 不影响当天去重（当天记录必然在保留期内）。因此不需要 dry-run。
+   *
+   * @returns {number} 删除的条数
+   */
+  pruneAiWorkflowRuns() {
+    if (!Array.isArray(this.d.aiWorkflowRuns) || this.d.aiWorkflowRuns.length === 0) return 0;
+
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - AI_RUNS_RETENTION_DAYS);
+    const p = (n) => String(n).padStart(2, '0');
+    const cutoffKey = `${cutoff.getFullYear()}-${p(cutoff.getMonth() + 1)}-${p(cutoff.getDate())}`;
+
+    const before = this.d.aiWorkflowRuns.length;
+    // 保留 dateKey >= cutoffKey 的记录；dateKey 缺失或非法的保守保留（宁可多留不误删）
+    this.d.aiWorkflowRuns = this.d.aiWorkflowRuns.filter((r) => {
+      if (!r || !r.dateKey) return true;
+      const k = String(r.dateKey);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return true;
+      return k >= cutoffKey;   // 字符串比较对 YYYY-MM-DD 等价于日期比较
+    });
+    const removed = before - this.d.aiWorkflowRuns.length;
+    return removed;
   }
 
   /**
@@ -2072,10 +2153,16 @@ export class OpsEngine {  /**
 
         // 收集收件人（按 DEFAULT_PUSH_SEATS 展开）
         const recipients = new Set();
+        // 【N1】同时记录「哪些席位是空的」。
+        // 原实现只收集非空座位，事后无法区分「该组本来就只有 2 个收件人」
+        // 与「另外 2 个席位缺失了」—— 这两种情况对运维的意义完全不同。
+        const emptySeats = [];
         for (const seat of DEFAULT_PUSH_SEATS) {
           const v = ctxData.dm[seat];
-          if (Array.isArray(v)) for (const id of v) { if (id) recipients.add(String(id)); }
-          else if (v) recipients.add(String(v));
+          let added = 0;
+          if (Array.isArray(v)) for (const id of v) { if (id) { recipients.add(String(id)); added += 1; } }
+          else if (v) { recipients.add(String(v)); added += 1; }
+          if (added === 0) emptySeats.push(seat);
         }
 
         let sent = 0;
@@ -2114,6 +2201,12 @@ export class OpsEngine {  /**
           groupCode, kind, dateKey, ok: true,
           detail: {
             recipients: sent, sentTo,
+            // 【N1】空席位清单。非空表示「部分成功」——有人没收到，但已收到的不重复推。
+            // 为什么不把部分成功记成 ok:false：findWorkflowRun 只认 ok===true，
+            // 记 false 会导致下一分钟重试，把已收到的人再推一遍。
+            // 重复推送比漏发更扰民，且漏发可从 emptySeats 里发现并人工补发。
+            emptySeats,
+            partial: emptySeats.length > 0,
             planItems: weekly.summary.total,
             materialItems: material.summary.total,
             coordination: notes.length,
@@ -2125,6 +2218,7 @@ export class OpsEngine {  /**
         summary.pushed += 1;
         summary.details.push({
           groupCode, status: 'pushed', recipients: sent,
+          emptySeats, partial: emptySeats.length > 0,
           planItems: weekly.summary.total, runId: row.id,
         });
       } catch (e) {
