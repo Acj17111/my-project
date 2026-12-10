@@ -244,25 +244,47 @@ $argLine  = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command " +
 $action = New-ScheduledTaskAction -Execute $psExe -Argument $argLine -WorkingDirectory $WorkingDir
 
 # ----------------------------------------------------------------------
-# 触发器：开机延迟启动 + 启动后周期复查
+# 触发器：开机延迟启动 + 周期复查（双触发器）
 #
-# 【为什么要加 Repetition】
-# 旧配置只有 BootTrigger，意味着任务一辈子只跑一次。服务一旦被杀死，
-# 没有任何机制把它拉回来 —— 实测当天服务被杀了 6 次，每次都要人工介入。
+# 【2026-12-10 重要修复】原实现在这里有个致命缺陷
 #
-# 【为什么 Repetition 挂在 BootTrigger 上而不是另加一个 TIME 触发器】
-# BootTrigger 的 Repetition 语义是「开机触发之后，每隔 N 分钟再触发」，
-# 正好符合「开机后持续看护」的需求。若改用固定时间表（如每 5 分钟一次
-# TIME 触发器），则不管机器开没开机都会跑，还会产生大量无意义的触发记录。
+# 旧写法：
+#   $repetition = New-ScheduledTaskTrigger -Once -At <date> `
+#       -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
+#   $trigger.Repetition = $repetition.Repetition
 #
-# Duration 用 Indefinitely：不设截止，长期有效。
+# **只给了 -RepetitionInterval，没给 -RepetitionDuration。**
+# PowerShell 在缺 Duration 时把 Repetition.Duration 置为 null，
+# BootTrigger 挂一个 Duration=null 的 Repetition，Windows 调度器
+# 不会持续重复 —— 实测 104.6 分钟内应有 20 次触发，实际 0 次，
+# NextRunTime 恒为空。托管完全失效，服务死后无人拉起。
+#
+# 当时第 258 行注释写「Duration 用 Indefinitely：不设截止」，
+# 但代码从未设置 Duration。注释与实现不符是缺陷的直接来源。
+#
+# 现在改为：
+#   ① TIME 触发器：StartBoundary=现在，Interval=N分钟，**Duration 显式给 10 年**
+#   ② BOOT 触发器：开机延迟 45s 跑一次
+# 两个触发器职责分离，不再让 BootTrigger 承载 Repetition。
+#
+# 【为什么 Duration 用 10 年而不是「无限」】
+# PowerShell 没有 Indefinitely 常量。10 年（3650 天）远超机器寿命，
+# 是「近似无限」的通行做法，且比「不设 Duration」正确得多。
 # ----------------------------------------------------------------------
-$trigger = New-ScheduledTaskTrigger -AtStartup
-$trigger.Delay = ('PT' + $BootDelaySeconds + 'S')
-$repetition = New-ScheduledTaskTrigger -Once -At ((Get-Date).Date) `
-    -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
-# 把 Repetition 挂到 BootTrigger 上（PS 5.1 里直接赋值即可）
-$trigger.Repetition = $repetition.Repetition
+$repetitionDuration = New-TimeSpan -Days 3650
+$repetitionInterval = New-TimeSpan -Minutes $IntervalMinutes
+
+$timeTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date) `
+    -RepetitionInterval $repetitionInterval `
+    -RepetitionDuration $repetitionDuration
+
+$bootTrigger = New-ScheduledTaskTrigger -AtStartup
+$bootTrigger.Delay = ('PT' + $BootDelaySeconds + 'S')
+
+# 构建后立刻自检：Duration 必须非空，否则后面注册出来还是废的
+if (-not $timeTrigger.Repetition -or -not $timeTrigger.Repetition.Duration) {
+    throw 'TIME trigger built without Repetition.Duration — refusing to register a broken supervisor'
+}
 
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
 
@@ -285,10 +307,10 @@ if ($existing) {
 
 Register-ScheduledTask -TaskName $TaskName `
     -Action $action `
-    -Trigger $trigger `
+    -Trigger @($timeTrigger, $bootTrigger) `
     -Principal $principal `
     -Settings $settings `
-    -Description ('Supervise the node backend (server/index.js, port 4174). Checks every ' + $IntervalMinutes + ' minute(s) after boot; starts it only when /api/health is not OK. No resident process.') `
+    -Description ('Supervise the node backend (server/index.js, port 4174). TIME trigger every ' + $IntervalMinutes + ' minute(s) with explicit Duration; BOOT trigger fires once ' + $BootDelaySeconds + 's after startup. Starts it only when /api/health is not OK. No resident process.') `
     -Force | Out-Null
 
 Write-Host ('[REGISTERED] ' + $TaskName)
@@ -307,12 +329,30 @@ if ($t.Principal.UserId -ne 'SYSTEM') {
 if ($t.Principal.RunLevel -ne 'Highest') {
     $failures += ('RunLevel expected Highest, actual ' + $t.Principal.RunLevel)
 }
-if ($t.Triggers.Count -eq 0 -or $t.Triggers[0].CimClass.CimClassName -notmatch 'BootTrigger') {
-    $failures += 'First trigger is not a boot trigger'
+
+# 【2026-12-10 修复】触发器断言改为双触发器 + Duration 非空 + NextRunTime 非空
+#
+# 旧断言只看 $t.Triggers[0] 的类型与 Repetition.Interval，
+# **没检查 Duration** —— 这正是本次缺陷能溜过验证的原因：
+# Interval 有值、类型是 BootTrigger，旧断言全过，但实际根本不重复。
+$hasTime = $t.Triggers | Where-Object { $_.CimClass.CimClassName -match 'TimeTrigger' }
+$hasBoot = $t.Triggers | Where-Object { $_.CimClass.CimClassName -match 'BootTrigger' }
+if (-not $hasTime) { $failures += 'No TIME trigger present (repetition will not run)' }
+if (-not $hasBoot) { $failures += 'No Boot trigger present' }
+
+$timeRep = if ($hasTime) { $hasTime.Repetition } else { $null }
+if (-not $timeRep -or -not $timeRep.Interval) {
+    $failures += 'TIME trigger has no repetition interval (service would not be re-checked)'
 }
-if (-not $t.Triggers[0].Repetition -or -not $t.Triggers[0].Repetition.Interval) {
-    $failures += 'Boot trigger has no repetition interval (service would not be re-checked)'
+if (-not $timeRep -or -not $timeRep.Duration) {
+    $failures += 'TIME trigger Repetition.Duration is NULL — scheduler will NOT repeat (2026-12-10 defect)'
 }
+
+$taskInfo = Get-ScheduledTaskInfo -TaskName $TaskName -ErrorAction SilentlyContinue
+if ($taskInfo -and -not $taskInfo.NextRunTime) {
+    $failures += 'NextRunTime is empty — scheduler has no pending run'
+}
+
 if ($t.Actions[0].WorkingDirectory -ne $WorkingDir) {
     $failures += ('WorkingDirectory mismatch: ' + $t.Actions[0].WorkingDirectory)
 }
@@ -324,9 +364,18 @@ Write-Host ('TaskName   : ' + $t.TaskName)
 Write-Host ('State      : ' + $t.State)
 Write-Host ('UserId     : ' + $t.Principal.UserId)
 Write-Host ('RunLevel   : ' + $t.Principal.RunLevel)
-Write-Host ('Trigger    : ' + $t.Triggers[0].CimClass.CimClassName +
-            ' delay=' + $t.Triggers[0].Delay +
-            ' repeat=' + $t.Triggers[0].Repetition.Interval)
+Write-Host ('Triggers   : ' + $t.Triggers.Count)
+foreach ($tr in $t.Triggers) {
+    $iv = if ($tr.Repetition) { $tr.Repetition.Interval } else { $null }
+    $du = if ($tr.Repetition) { $tr.Repetition.Duration } else { $null }
+    Write-Host ('  ' + $tr.CimClass.CimClassName +
+                ' delay=' + $tr.Delay +
+                ' repeat=' + $(if ($iv) { $iv.ToString() } else { '<null>' }) +
+                ' duration=' + $(if ($du) { $du.ToString() } else { '<null>' }))
+}
+if ($taskInfo) {
+    Write-Host ('NextRun    : ' + $(if ($taskInfo.NextRunTime) { $taskInfo.NextRunTime } else { '<EMPTY>' }))
+}
 Write-Host ('Action     : ' + $t.Actions[0].Execute)
 Write-Host ('Arguments  : ' + $t.Actions[0].Arguments)
 Write-Host ('WorkDir    : ' + $t.Actions[0].WorkingDirectory)
