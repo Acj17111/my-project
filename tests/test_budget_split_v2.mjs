@@ -442,3 +442,47 @@ test('GET /books 返回 split：刷新页面后前端仍知道已拆（否则拆
   const undone = booksOf(own.token).find((b) => b.id === book.id);
   assert.equal(undone.split, null, '撤回后 split 必须回到 null');
 });
+
+/* ===========================================================================
+ * 回归：幂等判据必须看「本书」状态，不能看「窗口」状态
+ *
+ * 【为什么补这条】2026-12-10 修正前，split 的幂等分支写的是：
+ *     if (win.status === 'SPLIT' && book.split) → changed:false
+ * 它把窗口级投影当成了书级判据。现有 12 条测试**没有一条能抓到这个错误** ——
+ * 因为所有用例里窗口 SPLIT 与本书 split 总是同时成立，两个判据结果一致。
+ *
+ * 这里用「篡改数据法」制造分歧：手工把窗口置为 SPLIT，
+ * 但让本书处于 CONFIRMED 且尚未拆分（= 真实可能出现的状态：别的书拆过，这本没拆）。
+ *
+ *   旧判据：window=SPLIT 且 book.split 为 undefined → `win.status==='SPLIT' && book.split`
+ *           因 book.split 为假 → 仍走重建路径，**实际也能通过**。
+ *   所以还要造第二种分歧：窗口 SPLIT，本书 CONFIRMED 且**已有 split**（= 已拆过的书），
+ *   但把窗口改成 CONFIRMED（模拟「窗口状态是投影、可能与书不一致」）。
+ *       旧判据：win.status!=='SPLIT' → 跳过幂等 → 重建 split，**覆盖原 split.at 并重写审计**。
+ *       新判据：book.status==='CONFIRMED' && book.split → 命中幂等，changed:false。
+ * =========================================================================== */
+test('split / 幂等判据看本书而非窗口：窗口状态与书不一致时仍不得重建', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+
+  const first = splitBook(engine, book.id, aib.token);
+  assert.equal(first.body.data.changed, true);
+  const splitAt = bookOf(engine, book.id).split.at;
+  const auditCount = engine.d.audit.filter((a) => a.action === 'BUDGET_BOOK_SPLIT').length;
+
+  // 篡改：把窗口状态改回 CONFIRMED，模拟「窗口状态是投影、与书不同步」
+  //（本项目实测出现过 PG-001 窗口 CONFIRMED 却没有 CONFIRMED 书的情形）
+  winOf(engine).status = 'CONFIRMED';
+
+  const again = splitBook(engine, book.id, aib.token);
+  assert.equal(again.status, 200);
+  assert.equal(again.body.data.changed, false, '本书已拆，无论窗口状态如何都必须 changed:false');
+  assert.equal(bookOf(engine, book.id).split.at, splitAt, 'split.at 不得被刷新');
+  assert.equal(
+    engine.d.audit.filter((a) => a.action === 'BUDGET_BOOK_SPLIT').length,
+    auditCount,
+    '不得重复写 BUDGET_BOOK_SPLIT 审计',
+  );
+  // 幂等分支只读不写：窗口状态不应被这次调用"顺手"改回 SPLIT
+  assert.equal(winOf(engine).status, 'CONFIRMED', '幂等分支不得写窗口状态');
+});

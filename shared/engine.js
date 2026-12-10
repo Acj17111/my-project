@@ -6516,8 +6516,22 @@ export class OpsEngine {  /**
       const win = BudgetWindow.findWindow(this.d, groupCode, book.windowType);
       if (!win) return ctx.fail(500, 'DATA_INTEGRITY', '预算书缺失所属窗口');
 
-      // 幂等：窗口已是 SPLIT → changed:false，**不重复生成**（不刷 book.split.at、不再写审计）
-      if (win.status === 'SPLIT' && book.split) {
+      // 幂等：本书已拆过 → changed:false，**不重复生成**（不刷 book.split.at、不再写审计）
+      //
+      // 【2026-12-10 修正：判据从窗口状态改为书自身状态】
+      // 原判据是 `win.status === 'SPLIT' && book.split`，把**窗口级**投影和**书级**数据混用，
+      // 有两个后果：
+      //   ① `win.status` 是投影不是真源。本项目已实测出现「窗口 CONFIRMED 但无 CONFIRMED 书」
+      //      （PG-001：v1=LOCKED、v2=VOID）—— 这类数据一旦带上 split，幂等分支不会被命中，
+      //      会走进重建路径，把已发出的 `sentQuoteIds` 覆盖掉。
+      //   ② 窗口 SPLIT 是**某本书**造成的，不是「这本书」造成的。用它当判据，
+      //      等于让 A 书的状态去回答 B 书的问题。
+      // 现在改为只看本书：`book.status === 'CONFIRMED' && book.split`。
+      // 若窗口已 SPLIT 却对**另一本无 split 的书**调用本端点，会正常走重建路径（这是对的 ——
+      // 它确实还没拆过），而不是被窗口状态误判成「已拆过」。
+      // SUPERSEDED 的书也保留 split，但状态不是 CONFIRMED，会被上面 6513 行前置拦成
+      // BOOK_NOT_CONFIRMED，不会走到这里 —— 修 P1 时特意核对过这一点。
+      if (book.status === 'CONFIRMED' && book.split) {
         return ctx.ok({ book, window: { ...win }, split: book.split, changed: false });
       }
 
