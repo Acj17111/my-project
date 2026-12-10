@@ -141,7 +141,13 @@ const main = async () => {
   }
 
   // ---- ⑨ agentWeekCalls 新字段 ----
-  const ag = await api('GET', '/api/v2/agents', aib);
+  //
+  // 【注意用 admin 而不是 aib】GET /api/v2/agents 有 AGENT_ROSTER_ROLES 门禁
+  // （engine.js:310 / 5345，白名单 OWNER/PROJECT_ADMIN/ADMIN），AI_BUDGET 访问是 403。
+  // 403 响应体是 {ok:false,errCode,message,traceId}，没有 data —— 用 aib 取 ag.data.weekCalls
+  // 会抛 TypeError: Cannot read properties of undefined。
+  // 这里检查的是「统计口径」（weekCalls 的字段结构），与「谁能看」无关，所以用有权限的 admin。
+  const ag = await api('GET', '/api/v2/agents', admin);
   const wk = ag.data.weekCalls;
   console.log(`\nweekCalls: total=${wk.total} byAction=${JSON.stringify(wk.byAction)} scanned=${wk.scanned} skipped=${JSON.stringify(wk.skipped)}`);
   const KEYS = ['BUDGET_ESTIMATE', 'BUDGET_ITERATION', 'BUDGET_BOOK_CREATE', 'BUDGET_BOOK_SPLIT'];
@@ -156,9 +162,19 @@ const main = async () => {
     '对账式 scanned === total + invalid + beforeWeek',
     `${wk.scanned} vs ${wk.total}+${wk.skipped.invalid}+${wk.skipped.beforeWeek}`);
 
-  // ---- ⑩ AI 预算员能否进屏 22（P3-2）----
+  // ---- ⑩ AI 预算员能否进屏 22 ----
+  //
+  // 【2026-12-10 更正】这里原本断言「AI_BUDGET 可读 /api/v2/agents」（期望 200），
+  // 那是 P3-2 作废前的错误结论 —— P3-2 当时以为「后端无角色限制」，实际后端有
+  // AGENT_ROSTER_ROLES = ['OWNER','PROJECT_ADMIN','ADMIN']（engine.js:310 / 5345）。
+  // 实测 AI_BUDGET 返回 403 PERMISSION_DENIED，所以旧断言永远 FAIL。
+  //
+  // 现在改为断言真实行为：AI_BUDGET 被拒（403）。这条同时充当「屏 22 门禁仍然生效」
+  // 的回归保护 —— 若哪天有人把门禁放开又没同步菜单，这里会红。
   const aibAgents = await api('GET', '/api/v2/agents', aib);
-  check(aibAgents.status === 200, 'AI_BUDGET 可读 /api/v2/agents（P3-2 后端本就不拦）');
+  check(aibAgents.status === 403 && aibAgents.code === 'PERMISSION_DENIED',
+    'AI_BUDGET 访问 /api/v2/agents 应被 403 拒绝（AGENT_ROSTER_ROLES 门禁生效）',
+    `实际 status=${aibAgents.status} code=${aibAgents.code}`);
 
   console.log('\n' + '='.repeat(64));
   console.log(`结果：pass=${pass} fail=${fail}`);

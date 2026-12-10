@@ -1,0 +1,185 @@
+/**
+ * scripts/lib/acl_claim_cases_20261210.mjs
+ * 权限断言案例表 + 角色登录凭据（M-1 交付物 2）
+ *
+ * ---------------------------------------------------------------------------
+ * 为什么把「数据」单独抽成一个文件
+ * ---------------------------------------------------------------------------
+ * 这张表被两处消费：
+ *   ① scripts/check_acl_claim_20261210.mjs        —— 逐条实测比对
+ *   ② scripts/test_check_acl_claim_20261210.mjs   —— 反向验证时篡改其中一条，确认校验器会报错
+ *
+ * 抽成纯数据文件后，反向验证可以「只改数据、不动校验逻辑」。这样能证明
+ * 校验器真的在读这张表，而不是把自己的期望写死在代码里 —— 后者会让
+ * 「篡改案例表 → 应当报错」这条自检变成永真，等于没测。
+ *
+ * ---------------------------------------------------------------------------
+ * 为什么每条 expect 都必须实测过才写进来
+ * ---------------------------------------------------------------------------
+ * 本次 P-1 的根因正是「凭读代码断言后端无鉴权，实际有门禁」。
+ * 若案例表的 expect 也是猜的，校验器只是在复述猜测，反而给错误结论盖了章。
+ * 因此每条都带 measured 字段，记录实测时间、身份与实测结果（2026-12-10 · 127.0.0.1:4174）。
+ * 改 expect 之前请先重测，并把 measured 一起改掉。
+ *
+ * ---------------------------------------------------------------------------
+ * ⚠️ 本表只允许「零写入」的案例
+ * ---------------------------------------------------------------------------
+ * 本表会被 npm run verify 每轮执行。混入写操作会把「体检」变成「会改数据的体检」。故：
+ *   · 拒绝类（403）：请求在权限判定处就被挡回，天然不写数据；
+ *   · 放行类：一律用「能过门禁、但入参非法」的请求触达。
+ *     例：定档传一个不存在的档位 → 400 INVALID_TIER。
+ *     端点内的判定顺序是「权限 → 入参校验」，拿到 400 就证明权限已放行，
+ *     又没有真的改档（见 shared/engine.js:5779-5782 与 5784-5786 的先后顺序）。
+ * 代价是「放行」这一侧只能用 400 表达，不能用 200 表达。这是刻意的取舍，已在
+ * check_acl_claim_20261210.mjs 与交付报告里说明。
+ */
+
+/**
+ * 默认服务地址。
+ * 可被环境变量 ACL_CLAIM_BASE 或 CLI 参数 --base= 覆盖（场景③「服务不可达」靠它）。
+ */
+export const BASE = 'http://127.0.0.1:4174';
+
+/**
+ * 角色 → 登录凭据。
+ *
+ * 口令区分业务账号与管理员账号：业务账号 Demo@12345，管理员 Admin@12345。
+ * 这里只收「有实测需要」的角色。未登记的角色不是「不支持」，
+ * 而是「还没人为它写断言」—— 加断言时同时在这里补凭据即可。
+ */
+export const ROLE_ACCOUNTS = {
+  OWNER: { username: 'own001', password: 'Demo@12345' },
+  AI_BUDGET: { username: 'aib001', password: 'Demo@12345' },
+  ADMIN: { username: 'admin', password: 'Admin@12345' },
+  PROJECT_ADMIN: { username: 'pma001', password: 'Demo@12345' },
+  DESIGN: { username: 'des001', password: 'Demo@12345' },
+};
+
+/**
+ * 断言案例表。
+ *
+ * 字段说明：
+ *   id          案例标识，反向验证按 id 定位（test_check_acl_claim 篡改的就是它）
+ *   endpoint    请求路径。可含占位符：
+ *                 {projectId}  用本条 projectId 替换
+ *                 {bookId}     用 resolveBook 动态解析出的真实预算书 id 替换
+ *   method      HTTP 方法
+ *   role        用哪个角色的 token 发请求（查 ROLE_ACCOUNTS）
+ *   projectId   项目组编码；同时用于替换 endpoint 里的 {projectId}
+ *   body        请求体（undefined 表示不发 body）
+ *   expect      期望 HTTP 状态码
+ *   expectCode  期望 errCode；null 表示不校验错误码
+ *   resolveBook 需要 {bookId} 时，用它去 GET /api/v2/budget/books 解析一本真书
+ *               （书不存在时端点会在权限判定前就 404 BOOK_NOT_FOUND，
+ *                那样测到的就不是权限边界了，所以必须是真书）
+ *   measured    实测记录（时间 · 身份 · 结果）
+ *   source      断言出处（代码行或文档），便于 QA 复核「这条断言凭什么存在」
+ */
+export const CASES = [
+  // ── 第 1 组 · 屏 22（/api/v2/agents）：OWNER 200 / AI_BUDGET 403 ──────────
+  {
+    id: 'screen22-owner-ok',
+    endpoint: '/api/v2/agents',
+    method: 'GET',
+    role: 'OWNER',
+    projectId: null,
+    body: undefined,
+    expect: 200,
+    expectCode: null,
+    resolveBook: null,
+    measured: '2026-12-10 · own001 · HTTP 200',
+    source: 'shared/engine.js:310 AGENT_ROSTER_ROLES 含 OWNER；shared/screen_acl.js:73 屏 22 roles 含 OWNER',
+  },
+  {
+    id: 'screen22-aib-denied',
+    endpoint: '/api/v2/agents',
+    method: 'GET',
+    role: 'AI_BUDGET',
+    projectId: null,
+    body: undefined,
+    expect: 403,
+    expectCode: 'PERMISSION_DENIED',
+    resolveBook: null,
+    measured: '2026-12-10 · aib001 · HTTP 403 PERMISSION_DENIED',
+    // 这条就是 P-1 的核心证据：文档曾断言「无角色限制」，实测为 403。
+    source: 'docs/AI预算员_P2P3问题清单_20261210.md §P3-2（2026-12-10 14:40 更正：实测 403）',
+  },
+
+  // ── 第 2 组 · 预算定档（/tier）：仅本组业主 ───────────────────────────────
+  {
+    id: 'tier-owner-gatepass',
+    endpoint: '/api/v2/budget/window/{projectId}/tier',
+    method: 'POST',
+    role: 'OWNER',
+    projectId: 'PG-001',
+    // 故意传不存在的档位：只为证明「权限放行」，不为真的改档（零写入）
+    body: { tierKey: 'NO_SUCH_TIER' },
+    expect: 400,
+    expectCode: 'INVALID_TIER',
+    resolveBook: null,
+    measured: '2026-12-10 · own001（PG-001 业主）· HTTP 400 INVALID_TIER',
+    source: 'shared/engine.js:5779-5782 权限（isOwner||isAdmin）在 5785 档位校验之前',
+  },
+  {
+    id: 'tier-aib-denied',
+    endpoint: '/api/v2/budget/window/{projectId}/tier',
+    method: 'POST',
+    role: 'AI_BUDGET',
+    projectId: 'PG-001',
+    // 传合法档位：若权限判定不存在，这条会真的改档 —— 正是它必须 403 的原因
+    body: { tierKey: 'standard' },
+    expect: 403,
+    expectCode: 'TIER_DECIDE_FORBIDDEN',
+    resolveBook: null,
+    measured: '2026-12-10 · aib001 · HTTP 403 TIER_DECIDE_FORBIDDEN',
+    source: 'shared/engine.js:5779「仅业主可确定预算档位」；screen_acl.js:88 屏 29 仅 OWNER',
+  },
+
+  // ── 第 3 组 · 预算出稿（POST /books）：仅本组 AI 预算员 ────────────────────
+  {
+    id: 'books-owner-denied',
+    endpoint: '/api/v2/budget/books',
+    method: 'POST',
+    role: 'OWNER',
+    projectId: 'PG-001',
+    body: { projectId: 'PG-001', windowType: 'eng_budget', area: 128 },
+    expect: 403,
+    expectCode: 'BOOK_CREATE_FORBIDDEN',
+    resolveBook: null,
+    measured: '2026-12-10 · own001 · HTTP 403 BOOK_CREATE_FORBIDDEN',
+    source: 'shared/engine.js:6247-6252「仅本组 AI 预算员可出稿」，业主在最后确认、不出稿',
+  },
+
+  // ── 第 4 组 · 预算拆分（/split）：仅本组 AI 预算员 ────────────────────────
+  {
+    id: 'split-owner-denied',
+    endpoint: '/api/v2/budget/books/{bookId}/split',
+    method: 'POST',
+    role: 'OWNER',
+    projectId: 'PG-001',
+    body: {},
+    expect: 403,
+    expectCode: 'BOOK_SPLIT_FORBIDDEN',
+    // 权限判定在书存在性之后，故必须用一本真实存在的书（否则先撞 404，测不到权限）
+    resolveBook: { projectId: 'PG-001', windowType: 'eng_budget' },
+    measured: '2026-12-10 · own001 · bb-PG-001-eng_budget-1 · HTTP 403 BOOK_SPLIT_FORBIDDEN',
+    source: 'shared/engine.js:6598-6618 budgetSplitGate「仅本组 AI 预算员可拆分/撤回清单」',
+  },
+
+  // ── 第 5 组 · 作废（/void）：仅本组业主 ──────────────────────────────────
+  {
+    id: 'void-aib-denied',
+    endpoint: '/api/v2/budget/books/{bookId}/void',
+    method: 'POST',
+    role: 'AI_BUDGET',
+    projectId: 'PG-001',
+    // 理由写足 2 个字：让请求在必要处失败于「权限」而不是「理由太短」，
+    // 否则测到的是入参校验，不是权限边界
+    body: { reason: '权限断言实测（只读探测，期望被拒）' },
+    expect: 403,
+    expectCode: 'BOOK_VOID_FORBIDDEN',
+    resolveBook: { projectId: 'PG-001', windowType: 'eng_budget' },
+    measured: '2026-12-10 · aib001 · bb-PG-001-eng_budget-1 · HTTP 403 BOOK_VOID_FORBIDDEN',
+    source: 'shared/engine.js:6778-6781「仅本组业主可作废预算书」',
+  },
+];
