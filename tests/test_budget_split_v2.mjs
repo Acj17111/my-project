@@ -701,29 +701,63 @@ function checkByCode(checks, code) {
   return it;
 }
 
-test('查漏 / C5 比例之和：合成 1 才通过；辅材 ratio 被改小 → C5 红而 C1/C3 仍绿', () => {
+test('查漏 / C5 比例逐项 = 档位配置：换档比例（和仍为 1）也要抓到', () => {
   // 基线：真实数据七项全过（含 C5）
   const base = splitChecks(mkStandardSplit(), mkStandardBook());
   assert.equal(base.ok, true, `基线应全过：${base.items.filter((x) => !x.ok).map((x) => x.code).join(',')}`);
   assert.deepEqual(base.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6']);
   const c5base = checkByCode(base, 'C5');
-  assert.equal(c5base.ok, true, '标准档 0.50 + 0.43 + 0.07 应恰好为 1');
-  assert.match(c5base.detail, /比例之和 1/);
+  assert.equal(c5base.ok, true, '标准档 0.50 / 0.43 / 0.07 应与档位配置逐项相等');
+  assert.match(c5base.detail, /材料 0\.5 \/ 劳务 0\.43 \/ 辅材 0\.07/);
 
-  // 篡改：辅材占比 0.07 → 0.1（模拟「档位常量改过后，旧 split 的 ratio 没跟着变」）
+  // ── 用例 1：和变化（0.07 → 0.1，和变成 1.03）──
   // 只改 ratio 不改 amount：金额仍是真实拆分结果，所以 C1/C3 必须保持绿 —— 这正是盲区的定义。
   const sp = mkStandardSplit();
   sp.lists.auxiliary.ratio = 0.1;
   const ck = splitChecks(sp, mkStandardBook());
   const c5 = checkByCode(ck, 'C5');
-  assert.equal(c5.ok, false, '比例之和 1.03 ≠ 1，C5 必须抓到');
-  assert.match(c5.detail, /差/, 'detail 必须写出与 1 的偏差，否则运维只知道不对、不知道差多少');
+  assert.equal(c5.ok, false, '辅材 0.1 ≠ 配置 0.07，C5 必须抓到');
+  assert.match(c5.detail, /辅材 0\.1，应为 0\.07/, 'detail 必须点名是哪张清单错、应是多少');
   assert.equal(ck.ok, false, '整体结论必须变红');
 
   // 金额与项数都没动 → C1/C2/C2b/C3/C4/C6 全绿，证明 C5 是唯一抓到它的那一项
   for (const code of ['C1', 'C2', 'C2b', 'C3', 'C4', 'C6']) {
     assert.equal(checkByCode(ck, code).ok, true, `${code} 不该被 ratio 篡改影响（金额/项数未变）`);
   }
+
+  // ── 用例 2（关键，2026-12-10 补）：「和仍为 1」但逐项不符 ──
+  // 三档 split 各自之和恒为 1（standard 0.50/0.43/0.07，deluxe 与 luxury 同为 0.55/0.38/0.07），
+  // 所以「旧 split 的比例被换成另一档」或「档位漂移」这类错法**和仍为 1**。
+  // 初版判据只查和 = 1，对此必然放行 —— 已实测：换成 deluxe 比例后 7 项全绿，
+  // 而屏 33 会显示「材料占比 55%」、金额实际是 50%。这条用例专门锁死该回归。
+  const sp2 = mkStandardSplit();
+  sp2.lists.material.ratio = 0.55;   // standard 的 0.50 → deluxe 的 0.55
+  sp2.lists.labor.ratio = 0.38;      // standard 的 0.43 → deluxe 的 0.38
+  // 0.55 + 0.38 + 0.07 = 1.00 —— 和一点没变，旧的「和 = 1」判据抓不到
+  const sum = sp2.lists.material.ratio + sp2.lists.labor.ratio + sp2.lists.auxiliary.ratio;
+  assert.equal(Math.abs(sum - 1) <= 1e-9, true, '前置条件：本例比例之和必须仍为 1，否则测不到「和不变」的漏检');
+
+  const ck2 = splitChecks(sp2, mkStandardBook());
+  const c5b = checkByCode(ck2, 'C5');
+  assert.equal(c5b.ok, false, '比例之和仍为 1，但逐项不符 —— C5 必须抓到（这是初版的漏检场景）');
+  assert.match(c5b.detail, /材料 0\.55，应为 0\.5/, 'detail 必须点名材料清单');
+  assert.match(c5b.detail, /劳务 0\.38，应为 0\.43/, 'detail 必须点名劳务清单');
+  assert.equal(c5b.detail.split('；').length, 2, '两处不符都应逐条列出，不能报一条就停');
+  assert.equal(ck2.ok, false, '整体结论必须变红');
+  // 其余六项仍然全绿 —— 金额/项数/清单数都没动，证明这是真正的静默盲区
+  for (const code of ['C1', 'C2', 'C2b', 'C3', 'C4', 'C6']) {
+    assert.equal(checkByCode(ck2, code).ok, true, `${code} 不该受影响（金额/项数未变）`);
+  }
+
+  // ── 用例 3：档位漂移 ──
+  // split 是 standard 的比例，但书被改成 luxury 档（两者比例同为 0.55/0.38/0.07，和都是 1）。
+  // 这条证明判据取的是「当前档位的配置」而不是「和为 1」。
+  const sp3 = mkStandardSplit();
+  const driftBook = { ...mkStandardBook(), tierKey: 'luxury' };
+  const ck3 = splitChecks(sp3, driftBook);
+  const c5c = checkByCode(ck3, 'C5');
+  assert.equal(c5c.ok, false, '书是 luxury 档、split 是 standard 比例，C5 必须抓到档位漂移');
+  assert.match(c5c.detail, /应为 0\.55/, 'detail 要给出 luxury 档的应有比例');
 });
 
 test('查漏 / C2b 逐清单条数：材料 -1、辅材 +1（总和不变）→ C2 仍绿而 C2b 红', () => {

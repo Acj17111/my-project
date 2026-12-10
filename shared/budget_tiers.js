@@ -367,22 +367,47 @@ export function splitChecks(split, book) {
   }
   add('C4', '清单数量恰为 3 张', c4ok, c4detail);
 
-  // C5 三个 ratio 之和必须为 1（±1e-9 容差）
+  // C5 各清单 ratio 必须与档位配置逐项相等（±1e-9 容差）
   //
   // 【为什么必须有】ratio 存下来是给屏 33 显示「占比 X%」的（public/v2/skeleton.js:7193、:7739），
   // 但它从未被任何校验读过。档位常量 tier.split 历史上改过（unitPrice 也改过），
   // 旧 split 的 ratio 不会跟着变 —— 于是金额按新算法算、占比按旧比例显示，两者互相矛盾，
   // 而 C1/C2/C3 全都抓不到。这是唯一会「把错误数字显示给用户」的盲区。
   //
-  // 【容差用 1e-9 而不是严格 === 1】比例是小数相加，0.55+0.38+0.07 这类在 IEEE754 下
-  // 未必恰好等于 1。用 1e-9 满足「显示层四舍五入到 1%」的精度需求，同时不误报。
+  // 【2026-12-10 修正：判据从「三项之和 = 1」改为「逐项等于档位配置」】
+  // 初版只查和 = 1，这是**必要条件而非充分条件**，无法覆盖它自己声称要堵的场景：
+  // 三档的 split 各自之和**恒为 1**（standard 0.50/0.43/0.07、deluxe 与 luxury 同为 0.55/0.38/0.07），
+  // 所以「档位漂移 / 比例被换成另一档的比例」这类错法**和仍为 1**，初版必然放行。
+  // 已实测复现：ratio 换成 deluxe 的 0.55/0.38/0.07、金额仍是 standard 算出的
+  // 58880/50637/8243 → 初版 7 项全绿，而屏 33 会显示「材料占比 55%」、金额实际是 50%。
+  // 逐项比对才能真正回答「这个占比是不是按当前档位算的」。
+  //
+  // 【容差用 1e-9 而不是严格 ===】ratio 是小数字面量，同档配置读同一常量本应严格相等，
+  // 但为兼容历史上手写小数（以及将来可能引入的计算值），用 1e-9 容差；
+  // 显示层只用到 1%（Math.round(r*100)），1e-9 远小于该精度，不会漏报有意义的偏差。
   // 取值走 num()，与 C1 同口径：非有限数按 0 计，让「字段被手改坏」表现为本项失败而不是抛错。
-  const rSum = num(L.material && L.material.ratio)
-             + num(L.labor && L.labor.ratio)
-             + num(L.auxiliary && L.auxiliary.ratio);
-  const c5ok = Math.abs(rSum - 1) <= 1e-9;
-  add('C5', '三清单比例之和 = 1', c5ok,
-    `比例之和 ${rSum}` + (c5ok ? '' : `（与 1 差 ${rSum - 1}）`));
+  let c5ok = true;
+  const c5Parts = [];
+  try {
+    const want = tierOf(book.tierKey).split;
+    for (const k of LIST_KEYS) {
+      const got = num(L[k] && L[k].ratio);
+      const exp = num(want[k]);
+      if (Math.abs(got - exp) > 1e-9) {
+        // 去掉浮点尾巴再展示：手改/相加出来的值常带 0.9299999999999999 这样的尾数，
+        // 判据仍用原值（1e-9 容差），但运维读的是 detail，不该被尾数干扰。
+        c5Parts.push(`${LIST_LABELS[k]} ${Number(got.toFixed(6))}，应为 ${Number(exp.toFixed(6))}`);
+      }
+    }
+    c5ok = c5Parts.length === 0;
+  } catch (e) {
+    c5ok = false;
+    c5Parts.push(`档位 ${book.tierKey} 无法取比例配置：${e.message}`);
+  }
+  add('C5', '各清单比例 = 档位配置', c5ok,
+    c5ok
+      ? `材料 ${L.material.ratio} / 劳务 ${L.labor.ratio} / 辅材 ${L.auxiliary.ratio}`
+      : c5Parts.join('；'));
 
   // C6 三清单金额均须 > 0
   //
@@ -395,15 +420,23 @@ export function splitChecks(split, book) {
   // 混为一谈，而这里要报的正是「金额不是正数」，必须区分，否则运维不知道该去补字段还是查算法。
   let c6ok = true;
   const c6Parts = [];
+  const c6NotNumber = [];
   for (const k of LIST_KEYS) {
     const v = L[k] && L[k].amount;
-    if (!(typeof v === 'number' && Number.isFinite(v) && v > 0)) {
-      c6Parts.push(`${LIST_LABELS[k]} ${v === undefined ? '(缺失)' : v}`);
+    if (typeof v !== 'number' || !Number.isFinite(v)) {
+      // 「不是数字」与「是数字但不是正数」是两种不同的毛病，运维要去的地方也不同，
+      // 分开报：前者查字段有没有被写坏/漏写，后者查算法有没有算出 0 或负数。
+      c6NotNumber.push(`${LIST_LABELS[k]} ${v === undefined ? '(缺失)' : JSON.stringify(v)}`);
+    } else if (v <= 0) {
+      c6Parts.push(`${LIST_LABELS[k]} ${v}`);
     }
   }
-  c6ok = c6Parts.length === 0;
+  c6ok = c6Parts.length === 0 && c6NotNumber.length === 0;
+  const c6Bad = [];
+  if (c6Parts.length) c6Bad.push(`非正数 ${c6Parts.join('、')}`);
+  if (c6NotNumber.length) c6Bad.push(`非数字 ${c6NotNumber.join('、')}`);
   add('C6', '各清单金额均为正数', c6ok,
-    c6ok ? '三张清单金额均 > 0' : `非正数：${c6Parts.join('、')}`);
+    c6ok ? '三张清单金额均 > 0' : c6Bad.join('；'));
 
   return { ok: items.every((x) => x.ok), items };
 }
