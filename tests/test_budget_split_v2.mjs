@@ -18,7 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
-import { TIERS, splitAmounts, splitCounts } from '../shared/budget_tiers.js';
+import { TIERS, splitAmounts, splitCounts, splitChecks } from '../shared/budget_tiers.js';
 
 const TMP_DIRS = [];
 const makeEngine = () => {
@@ -499,7 +499,7 @@ test('split / 幂等判据看本书而非窗口：窗口状态与书不一致时
  * （档位常量一改，库里的 checks 就是「上一次算过的结论」）。故：
  *   ① 响应带 checks；② book.split 的结构与落盘内容一个字都不许多。
  * =========================================================================== */
-test('查漏 / split 响应带 checks 四项全过；checks 只在响应里，book.split 结构不变', () => {
+test('查漏 / split 响应带 checks 七项全过；checks 只在响应里，book.split 结构不变', () => {
   const engine = makeEngine();
   const { book, aib } = confirmedBook(engine);
 
@@ -508,8 +508,10 @@ test('查漏 / split 响应带 checks 四项全过；checks 只在响应里，bo
   const d = r.body.data;
   assert.ok(d.checks, 'split 响应必须带 checks');
   assert.equal(d.checks.ok, true);
-  assert.equal(d.checks.items.length, 4);
-  assert.deepEqual(d.checks.items.map((x) => x.code), ['C1', 'C2', 'C3', 'C4']);
+  // 2026-12-11 起为 7 项：C1 → C2 → C2b → C3 → C4 → C5 → C6
+  //（新增 C2b 逐清单条数、C5 比例之和、C6 金额为正，见 shared/budget_tiers.js 注释）
+  assert.equal(d.checks.items.length, 7);
+  assert.deepEqual(d.checks.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6']);
   for (const it of d.checks.items) {
     assert.equal(it.ok, true, `${it.code} 应通过：${it.detail}`);
     assert.ok(it.label && it.detail, `${it.code} 必须带人能读懂的 label 与 detail`);
@@ -596,9 +598,9 @@ test('查漏 / GET /books 对已拆的书现算 checks；未拆的书给 null �
   splitBook(engine, book.id, aib.token);
   const post = booksOf(own.token).find((b) => b.id === book.id);
   assert.ok(post.checks, '已拆的书，GET /books 必须带 checks，否则刷新后看不到结论');
-  assert.equal(post.checks.ok, true, '正常拆分应四项全过');
-  assert.equal(post.checks.items.length, 4, '四项检查');
-  assert.deepEqual(post.checks.items.map((x) => x.code), ['C1', 'C2', 'C3', 'C4']);
+  assert.equal(post.checks.ok, true, '正常拆分应七项全过');
+  assert.equal(post.checks.items.length, 7, '七项检查');
+  assert.deepEqual(post.checks.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6']);
 
   // 现算的证据：数据库里的 book.split 仍然没有 checks（没有被落库污染）
   assert.equal(
@@ -655,4 +657,135 @@ test('查漏 / C4 清单数量：多出第 4 张清单或多/缺清单都能被�
   const c4b = ck.items.find((x) => x.code === 'C4');
   assert.equal(c4b.ok, false, '缺 auxiliary 必须被 C4 抓到');
   assert.match(c4b.detail, /缺.*auxiliary/, 'detail 要点明缺哪张');
+});
+
+/* ===========================================================================
+ * 查漏 · 三个盲区（2026-12-11 补）
+ *
+ * 三条都是「现有 C1/C2/C3/C4 全绿、问题却真实存在」的场景：
+ *   1. 单清单条数不符：C2 只比三项**之和**，材料 -1 / 辅材 +1 总和不变 → 问题逃逸；
+ *   2. 金额 ≤ 0：原来没有任何「金额必须为正」的断言；
+ *   3. 比例未被校验：lists[*].ratio 存了却从未被读过，而屏 33 用它显示「占比 X%」。
+ *
+ * 【为什么直接测纯函数】splitChecks(split, book) 只读传入的两个对象，不落库、不查索引，
+ * 端点路径（幂等分支现算）已被上面两条测试覆盖。这里要精确控制「单键改一个数」，
+ * 直接造对象最省事也最不容易被别的校验（如 C1 的金额求和）连带干扰。
+ * =========================================================================== */
+
+/** 造一份「标准档真实拆分出来」的 split（数字取自 splitAmounts / splitCounts，不手写） */
+function mkStandardSplit() {
+  const total = 117760;
+  const amts = splitAmounts(total, 'standard');
+  const cnt = splitCounts('standard');
+  const ratio = TIERS.standard.split;
+  return {
+    at: '2026-12-11T00:00:00.000Z',
+    by: 'gacct-aib-001',
+    tierKey: 'standard',
+    amountTotal: total,
+    lists: {
+      material: { key: 'material', label: '材料清单', ratio: ratio.material, amount: amts.material, count: cnt.material, sentQuoteIds: [] },
+      labor: { key: 'labor', label: '劳务清单', ratio: ratio.labor, amount: amts.labor, count: cnt.labor, sentQuoteIds: [] },
+      auxiliary: { key: 'auxiliary', label: '施工辅材', ratio: ratio.auxiliary, amount: amts.auxiliary, count: cnt.auxiliary, sentQuoteIds: [] },
+    },
+  };
+}
+
+/** 与 mkStandardSplit 配套的 book（splitChecks 只读 amountTotal / tierKey） */
+const mkStandardBook = () => ({ id: 'bb-PG-001-eng_budget-1', tierKey: 'standard', amountTotal: 117760, status: 'CONFIRMED' });
+
+/** 按 code 取某一项；取不到直接断言失败，避免 undefined.ok 那种「假红/假绿」 */
+function checkByCode(checks, code) {
+  const it = checks.items.find((x) => x.code === code);
+  assert.ok(it, `checks 里必须有 ${code} 这一项（实际：${checks.items.map((x) => x.code).join(',')}）`);
+  return it;
+}
+
+test('查漏 / C5 比例之和：合成 1 才通过；辅材 ratio 被改小 → C5 红而 C1/C3 仍绿', () => {
+  // 基线：真实数据七项全过（含 C5）
+  const base = splitChecks(mkStandardSplit(), mkStandardBook());
+  assert.equal(base.ok, true, `基线应全过：${base.items.filter((x) => !x.ok).map((x) => x.code).join(',')}`);
+  assert.deepEqual(base.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6']);
+  const c5base = checkByCode(base, 'C5');
+  assert.equal(c5base.ok, true, '标准档 0.50 + 0.43 + 0.07 应恰好为 1');
+  assert.match(c5base.detail, /比例之和 1/);
+
+  // 篡改：辅材占比 0.07 → 0.1（模拟「档位常量改过后，旧 split 的 ratio 没跟着变」）
+  // 只改 ratio 不改 amount：金额仍是真实拆分结果，所以 C1/C3 必须保持绿 —— 这正是盲区的定义。
+  const sp = mkStandardSplit();
+  sp.lists.auxiliary.ratio = 0.1;
+  const ck = splitChecks(sp, mkStandardBook());
+  const c5 = checkByCode(ck, 'C5');
+  assert.equal(c5.ok, false, '比例之和 1.03 ≠ 1，C5 必须抓到');
+  assert.match(c5.detail, /差/, 'detail 必须写出与 1 的偏差，否则运维只知道不对、不知道差多少');
+  assert.equal(ck.ok, false, '整体结论必须变红');
+
+  // 金额与项数都没动 → C1/C2/C2b/C3/C4/C6 全绿，证明 C5 是唯一抓到它的那一项
+  for (const code of ['C1', 'C2', 'C2b', 'C3', 'C4', 'C6']) {
+    assert.equal(checkByCode(ck, code).ok, true, `${code} 不该被 ratio 篡改影响（金额/项数未变）`);
+  }
+});
+
+test('查漏 / C2b 逐清单条数：材料 -1、辅材 +1（总和不变）→ C2 仍绿而 C2b 红', () => {
+  const sp = mkStandardSplit();
+  const book = mkStandardBook();
+  // 材料 38 → 37、辅材 6 → 7：三项之和 60 不变，C2 那套「只比总和」的判据一定通过
+  sp.lists.material.count -= 1;
+  sp.lists.auxiliary.count += 1;
+
+  const ck = splitChecks(sp, book);
+
+  // 核心断言：这就是盲区 1 —— 总和没变，C2 看不出问题
+  const c2 = checkByCode(ck, 'C2');
+  assert.equal(c2.ok, true, 'C2 只比总和，本例总和不变，必须仍通过（这正是盲区）');
+  assert.match(c2.detail, /清单 60 项，档位配置 60 项/);
+
+  const c2b = checkByCode(ck, 'C2b');
+  assert.equal(c2b.ok, false, '逐清单比才能抓到「材料少 1、辅材多 1」');
+  assert.match(c2b.detail, /材料 37 项，应为 38/, 'detail 必须点名材料清单差多少');
+  assert.match(c2b.detail, /辅材 7 项，应为 6/, 'detail 必须点名辅材清单差多少');
+  // 两张清单都要报出来，不能只报第一张就停
+  assert.equal(c2b.detail.split('；').length, 2, '两处不符都应逐条列出');
+  assert.equal(ck.ok, false, '整体结论必须变红');
+
+  // 反向：只改劳务（也是总和不变的另一半）—— C2b 同样要抓
+  const sp2 = mkStandardSplit();
+  sp2.lists.labor.count += 2;
+  sp2.lists.material.count -= 2;
+  const ck2 = splitChecks(sp2, mkStandardBook());
+  assert.equal(checkByCode(ck2, 'C2').ok, true, '总和仍不变，C2 照旧绿');
+  assert.equal(checkByCode(ck2, 'C2b').ok, false, '材料 -2 / 劳务 +2 也必须被 C2b 抓到');
+});
+
+test('查漏 / C6 金额为正：某一清单金额 0 或字段缺失 → C6 红（缺失与 0 要能区分）', () => {
+  // 基线全过
+  const base = splitChecks(mkStandardSplit(), mkStandardBook());
+  const c6base = checkByCode(base, 'C6');
+  assert.equal(c6base.ok, true, '正常三张清单金额均 > 0');
+  assert.match(c6base.detail, /均 > 0/);
+
+  // 篡改 1：辅材金额置 0（API 层造不出，只有手改 store 或档位常量被改成 0 才会出现）
+  const sp = mkStandardSplit();
+  sp.lists.auxiliary.amount = 0;
+  const ck = splitChecks(sp, mkStandardBook());
+  const c6 = checkByCode(ck, 'C6');
+  assert.equal(c6.ok, false, '金额为 0 必须被 C6 抓到');
+  assert.match(c6.detail, /非正数/);
+  assert.match(c6.detail, /辅材 0/, 'detail 要点名是哪张清单、值是多少');
+  assert.equal(ck.ok, false, '整体结论必须变红');
+
+  // 篡改 2：负数
+  const spNeg = mkStandardSplit();
+  spNeg.lists.labor.amount = -1;
+  const c6neg = checkByCode(splitChecks(spNeg, mkStandardBook()), 'C6');
+  assert.equal(c6neg.ok, false, '负数必须被 C6 抓到');
+  assert.match(c6neg.detail, /劳务 -1/);
+
+  // 篡改 3：字段被删（缺失）—— 与「金额为 0」是两种问题，detail 必须能区分
+  // 这验证 C6 用原始值判断而非 num()：num 会把缺失当 0，两种问题就混成一条报错了。
+  const spMiss = mkStandardSplit();
+  delete spMiss.lists.material.amount;
+  const c6miss = checkByCode(splitChecks(spMiss, mkStandardBook()), 'C6');
+  assert.equal(c6miss.ok, false, '字段缺失必须被 C6 抓到');
+  assert.match(c6miss.detail, /材料 \(缺失\)/, '缺失要报 (缺失)，不能报成 0');
 });

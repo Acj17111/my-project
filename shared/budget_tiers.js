@@ -251,6 +251,13 @@ export function splitChecks(split, book) {
   // 金额字段缺失按 0 参与求和：这样「字段被手改没了」会表现成 C1 对不上，
   // 而不是让整个函数抛错、屏 33 只显示一句「复算失败」。
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+  // 三清单的键与中文名：C2b / C4 / C5 / C6 共用，声明在此处而不是各自就近声明。
+  // 【为什么必须提到最前】`const` 有 TDZ：C2b 在 C4 之前执行，若 LIST_KEYS 仍留在 C4 处声明，
+  // C2b 里访问它会抛 "Cannot access 'LIST_KEYS' before initialization"，
+  // 整个 splitChecks 抛错 → 屏 33 只显示「复算失败」。声明位置前移，内容与顺序不变。
+  const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+  const LIST_LABELS = { material: '材料', labor: '劳务', auxiliary: '辅材' };
   const m = num(L.material && L.material.amount);
   const l = num(L.labor && L.labor.amount);
   const a = num(L.auxiliary && L.auxiliary.amount);
@@ -277,6 +284,41 @@ export function splitChecks(split, book) {
     c2detail = `档位 ${book.tierKey} 无法取项数配置：${e.message}`;
   }
   add('C2', '三清单项数之和 = 档位配置', c2ok, c2detail);
+
+  // C2b 逐清单条数 === 档位配置（C2 只比**总和**，单项错了总和可能不变）
+  //
+  // 【为什么单列一项而不是塞进 C2】C2 的 detail 已有固定格式（「清单 N 项，档位配置 M 项」），
+  // 混进来会让「总和不对」和「单项不对」两种问题共用一条报错，运维看不出是哪种。
+  // 逐项比才能直接说「材料清单 37 项，应为 38」。
+  //
+  // 【堵的是什么盲区】材料少 1、辅材多 1 → 三项之和不变 → C1/C2/C3 全绿，
+  // 「某张清单漏了一条」整体逃逸。这是三处盲区里最容易真实发生的一处
+  // （项数来自 counts/auxCount，历史改过：luxury 的 auxCount 从 6 调成 8）。
+  let c2bok = true;
+  const c2bParts = [];
+  // 逐项配置单独存变量：catch 分支下它保持 null，供后面拼 detail 时判空，
+  // 绝不把 try 内的 `cnt` 直接拿到 try 外引用（那会在异常路径上抛 ReferenceError，
+  // 把「本来只想报一项不过」变成「整屏复算失败」）。
+  let perListCounts = null;
+  try {
+    perListCounts = splitCounts(book.tierKey);
+    for (const k of LIST_KEYS) {
+      const actual = num(L[k] && L[k].count);
+      if (actual !== perListCounts[k]) {
+        c2bParts.push(`${LIST_LABELS[k]} ${actual} 项，应为 ${perListCounts[k]}`);
+      }
+    }
+  } catch (e) {
+    perListCounts = null;
+    c2bParts.push(`档位 ${book.tierKey} 无法取项数配置：${e.message}`);
+  }
+  c2bok = c2bParts.length === 0;
+  add('C2b', '各清单项数 = 档位配置', c2bok,
+    c2bok
+      ? (perListCounts
+        ? `材料 ${perListCounts.material} / 劳务 ${perListCounts.labor} / 辅材 ${perListCounts.auxiliary}`
+        : '逐清单项数与档位配置一致')
+      : c2bParts.join('；'));
 
   // C3 各清单金额与当前算法复算一致（发现存量数据与算法漂移）
   let c3ok = true;
@@ -310,7 +352,7 @@ export function splitChecks(split, book) {
   // 不如直接说「缺 auxiliary 清单」准确）。
   let c4ok = true;
   let c4detail = '';
-  const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+  // LIST_KEYS 已在函数开头声明（C2b 也要用），此处直接复用，不重复声明。
   const actualKeys = Object.keys(L);
   const extraKeys = actualKeys.filter((k) => !LIST_KEYS.includes(k));
   const missingKeys = LIST_KEYS.filter((k) => !actualKeys.includes(k));
@@ -324,6 +366,44 @@ export function splitChecks(split, book) {
     c4detail = parts.join('；');
   }
   add('C4', '清单数量恰为 3 张', c4ok, c4detail);
+
+  // C5 三个 ratio 之和必须为 1（±1e-9 容差）
+  //
+  // 【为什么必须有】ratio 存下来是给屏 33 显示「占比 X%」的（public/v2/skeleton.js:7193、:7739），
+  // 但它从未被任何校验读过。档位常量 tier.split 历史上改过（unitPrice 也改过），
+  // 旧 split 的 ratio 不会跟着变 —— 于是金额按新算法算、占比按旧比例显示，两者互相矛盾，
+  // 而 C1/C2/C3 全都抓不到。这是唯一会「把错误数字显示给用户」的盲区。
+  //
+  // 【容差用 1e-9 而不是严格 === 1】比例是小数相加，0.55+0.38+0.07 这类在 IEEE754 下
+  // 未必恰好等于 1。用 1e-9 满足「显示层四舍五入到 1%」的精度需求，同时不误报。
+  // 取值走 num()，与 C1 同口径：非有限数按 0 计，让「字段被手改坏」表现为本项失败而不是抛错。
+  const rSum = num(L.material && L.material.ratio)
+             + num(L.labor && L.labor.ratio)
+             + num(L.auxiliary && L.auxiliary.ratio);
+  const c5ok = Math.abs(rSum - 1) <= 1e-9;
+  add('C5', '三清单比例之和 = 1', c5ok,
+    `比例之和 ${rSum}` + (c5ok ? '' : `（与 1 差 ${rSum - 1}）`));
+
+  // C6 三清单金额均须 > 0
+  //
+  // 【前置已双保险，但要补】前置有 area > 0（engine.js:6047 / :6284）与恒正 unitPrice
+  // （920 / 1720 / 2300）双保险，API 层造不出负数金额；实际触发路径只有「手改 store」
+  // 与「档位常量被改成 0 或负数」。成本一行，顺带补上 —— 但它是三处里触发概率最低的，
+  // 不要把它当成主要防线。
+  //
+  // 【为什么用原始值判断而不是 num()】num 把非法值当 0，会把「字段缺失」和「金额为 0」
+  // 混为一谈，而这里要报的正是「金额不是正数」，必须区分，否则运维不知道该去补字段还是查算法。
+  let c6ok = true;
+  const c6Parts = [];
+  for (const k of LIST_KEYS) {
+    const v = L[k] && L[k].amount;
+    if (!(typeof v === 'number' && Number.isFinite(v) && v > 0)) {
+      c6Parts.push(`${LIST_LABELS[k]} ${v === undefined ? '(缺失)' : v}`);
+    }
+  }
+  c6ok = c6Parts.length === 0;
+  add('C6', '各清单金额均为正数', c6ok,
+    c6ok ? '三张清单金额均 > 0' : `非正数：${c6Parts.join('、')}`);
 
   return { ok: items.every((x) => x.ok), items };
 }
