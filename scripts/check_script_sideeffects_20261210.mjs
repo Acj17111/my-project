@@ -235,20 +235,100 @@ const COLLECTION_NAMES = [
   'aiWorkflowRuns', 'serviceChats', 'agentCalls', 'progress', 'materials', 'changes',
   'calls', 'flowStates', 'files', 'audit', 'users', 'projects',
 ];
-const SCOPE_COLLECTIONS = COLLECTION_NAMES.join('|');
-const QUOTE_CHARS = '`"\''; // 反引号 / 双引号 / 单引号
-const RE_SCOPE = new RegExp(
+
+/**
+ * 集合名分两档（裁决结果：见下方「备份路径不算范围」）：
+ *  · 有辨识度的名字（directMessages / policyFlags / groupAccounts …）——散文里几乎不会出现，
+ *    裸词出现即算范围证据。
+ *  · 也是英文常用词的名字（changes / files / calls / progress / users / projects / audit …）——
+ *    必须出现在代码化上下文（引号包裹或点号访问）才算，
+ *    否则「变更历史见 CHANGELOG 的 changes 一节」这种散文就会蒙中（QA 的 b_word_changes 探针）。
+ */
+const COLLECTION_PLAIN = [
+  'groups', 'groupMembers', 'groupAccounts', 'designatedMembers', 'budgetBooks', 'policyFlags',
+  'directMessages', 'notifications', 'archives', 'dailyArchives', 'aiWorkflowRuns',
+  'serviceChats', 'agentCalls', 'flowStates', 'warranty', 'budgets',
+];
+const COLLECTION_AMBIGUOUS = ['changes', 'files', 'calls', 'progress', 'materials', 'users', 'projects', 'audit'];
+
+const RE_SCOPE_PG = /\bPG-\d{3}\b/;
+/** 反引号 / 双引号 / 单引号（用于「引号包裹」这一支） */
+const QUOTE_CHARS = '`"\'';
+/**
+ * 数据路径：只认**被修改的对象**所在的目录。
+ * ⚠️ 裁决结果：`output` / `backups` **不在白名单里** ——
+ * 「备份写到 output/backup/snap.json」只说明了手段，没说明动了什么数据，
+ * 运维拿这句话仍不知道要恢复哪些集合。③ 要的正是「你动了什么」。
+ * 也不接受 `<时间戳>` 这类示意占位符（注释里的示意路径不算证据）。
+ */
+const RE_SCOPE_PATH_SRC = '(?:data|config|docs|logs|archive|public)\\/[\\w./$\\-{}]*\\.[a-z]+';
+/** 备份目的地不算范围：data/store.backup.json、data/cloud_projectids_backup_<ts>.json 都属此类 */
+const RE_BACKUP_FILE = /\.backup\.|_backup/i;
+
+const RE_SCOPE_COLLECTION_PLAIN = new RegExp('\\b(?:' + COLLECTION_PLAIN.join('|') + ')\\b');
+const RE_SCOPE_COLLECTION_CODE = new RegExp(
   [
-    '\\bPG-\\d{3}\\b',
-    // 集合名：反引号/引号包裹（`groups`）、点号访问（d.groups）、或被点号访问（policyFlags.windowAcl）
-    '[' + QUOTE_CHARS + '](?:' + SCOPE_COLLECTIONS + ')[' + QUOTE_CHARS + ']',
-    '\\.(?:' + SCOPE_COLLECTIONS + ')\\b',
-    '\\b(?:' + SCOPE_COLLECTIONS + ')\\.[\\w$]+',
-    // 路径：已知数据目录 + 目录分隔 + 扩展名（不含模块 import 路径）。
-    // 尾部允许占位符与中文（如 output/backup/<时间戳>.json），因为那确实是写盘目标。
-    '(?:data|config|docs|logs|output|backups|archive|public)\\/[^\\s\'"`，。、（）()]*\\.[a-z]+',
+    '[' + QUOTE_CHARS + '](?:' + COLLECTION_NAMES.join('|') + ')[' + QUOTE_CHARS + ']',
+    '\\.(?:' + COLLECTION_NAMES.join('|') + ')\\b',
+    '\\b(?:' + COLLECTION_NAMES.join('|') + ')\\.[\\w$]+',
   ].join('|'),
 );
+const RE_SCOPE_COLLECTION_AMBIGUOUS_CODE = new RegExp(
+  [
+    '[' + QUOTE_CHARS + '](?:' + COLLECTION_AMBIGUOUS.join('|') + ')[' + QUOTE_CHARS + ']',
+    '\\.(?:' + COLLECTION_AMBIGUOUS.join('|') + ')\\b',
+  ].join('|'),
+);
+
+/**
+ * 判据 ③ 的实判函数（比一条大正则更可控：路径要能逐个过滤掉备份文件）。
+ * @param {string} text 文件头 40 行（已剔除 import/require 行）
+ * @returns {{ok: boolean, reason: string|null, paths: string[], skippedBackupPaths: string[]}}
+ */
+function detectScope(text) {
+  const pg = text.match(RE_SCOPE_PG);
+  if (pg) return { ok: true, reason: `PG 编号 ${pg[0]}`, paths: [], skippedBackupPaths: [] };
+
+  // 数据路径：**逐行**判定，两类都不算范围证据
+  //   ① 文件名本身是备份产物（.backup. / _backup）
+  //   ② 该行讲的是备份/还原（「还原路径：cp A B」里的 B 是还原目的地，属手段不属范围）
+  const kept = [];
+  const skipped = [];
+  for (const line of text.split('\n')) {
+    const isBackupOrRestoreLine = /备份|还原|回滚|restore|backup/i.test(line);
+    const paths = line.match(new RegExp(RE_SCOPE_PATH_SRC, 'g')) || [];
+    for (const p of paths) {
+      if (RE_BACKUP_FILE.test(p)) {
+        skipped.push(`${p}（备份产物）`);
+        continue;
+      }
+      if (isBackupOrRestoreLine) {
+        skipped.push(`${p}（出现在备份/还原语义行，属手段）`);
+        continue;
+      }
+      kept.push(p);
+    }
+  }
+  if (kept.length > 0) {
+    return { ok: true, reason: `被修改的数据路径 ${kept[0]}`, paths: kept, skippedBackupPaths: skipped };
+  }
+
+  // 集合名（有辨识度的裸词 / 常用词要求代码化上下文）
+  const plain = text.match(RE_SCOPE_COLLECTION_PLAIN);
+  if (plain) {
+    return { ok: true, reason: `集合名 ${plain[0]}`, paths: kept, skippedBackupPaths: skipped };
+  }
+  const amb = text.match(RE_SCOPE_COLLECTION_AMBIGUOUS_CODE);
+  if (amb) {
+    return { ok: true, reason: `集合名（代码上下文）${amb[0]}`, paths: kept, skippedBackupPaths: skipped };
+  }
+  const coded = text.match(RE_SCOPE_COLLECTION_CODE);
+  if (coded) {
+    return { ok: true, reason: `集合名（代码上下文）${coded[0]}`, paths: kept, skippedBackupPaths: skipped };
+  }
+
+  return { ok: false, reason: null, paths: kept, skippedBackupPaths: skipped };
+}
 
 /* ==========================================================================
  * 工具函数
@@ -590,8 +670,8 @@ function checkCompliance(src, lines) {
 
   // ③ 目标范围（只认文件头 40 行，且剔除 import 路径）
   const scope = headerForScope(lines);
-  const hasScope = RE_SCOPE.test(scope.text);
-  void header;
+  const scopeR = detectScope(scope.text);
+  const hasScope = scopeR.ok;
 
   const missing = [];
   if (!hasWarning) missing.push('效果警示');
@@ -609,6 +689,9 @@ function checkCompliance(src, lines) {
       restoreMeans,
       hasRestore,
       hasScope,
+      scopeReason: scopeR.reason,
+      scopePaths: scopeR.paths,
+      scopeSkippedBackupPaths: scopeR.skippedBackupPaths,
       scopeRemovedImportLines: scope.removed.length,
     },
   };
