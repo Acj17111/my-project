@@ -74,7 +74,12 @@ const argv = process.argv.slice(2);
 const SHOW_ALL = argv.includes('--all');
 const SHOW_HISTORY = argv.includes('--history');
 
-const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', INFO: 'i' };
+// 【SKIP-BLOCKING 与 KNOWN 必须在这里出现】
+// verify_all 从 2026-12-10 起会产出这两种等级（「不完整」= 部分对象无法实测，计入失败；
+// 「已知待办」= 产品已确认的偏差）。它们不是 PASS/SKIP/FAIL 三者之一，
+// 若不登记就会落到 fallback 的 '?' —— 事后抽查时看不出「失败 0 但不完整 1」与「真全绿」的差别，
+// 而这正是留档要解决的核心问题。
+const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', 'SKIP-BLOCKING': '!', KNOWN: '·', INFO: 'i' };
 
 function main() {
   if (SHOW_HISTORY) {
@@ -125,6 +130,9 @@ function main() {
   console.log('─'.repeat(64));
   console.log(`上次体检  ${d.generatedAtLocal}`);
   console.log(`结论：${d.level}　${d.total} 项　失败 ${d.failCount}`
+    // 「不完整」必须单独显示：它是「失败 0 但没验全」，与真全绿在数字上无法区分，
+    // 不显示就会被读成「0 失败 = 全部通过」。
+    + (d.incompleteCount ? `　不完整 ${d.incompleteCount}` : '')
     + (d.skippedTests ? '　（已跳过全量测试）' : ''));
   if (d.normalizedFrom) {
     console.log(`说明：该留档产生于旧口径（原 level=${d.normalizedFrom}，即「有提醒不阻断」）。`

@@ -22,14 +22,31 @@
  *   node scripts/verify_all_20261207.mjs --strict       # 严格模式：KNOWN 也计入失败
  *
  * 退出码：0 = 通过；1 = 存在失败项；2 = 参数用法错误（如拼错 --strict）。
- *         「失败项」默认只含 FAIL；加 --strict 时含 FAIL + KNOWN。无 WARN 中间态。
+ *         「失败项」默认含 FAIL + SKIP-BLOCKING（不完整）；
+ *         加 --strict 时再并入 KNOWN。无 WARN 中间态。
  *
- * 级别说明（2026-12-09 第二批定型，第三批加 --strict）
+ * 级别说明（2026-12-09 第二批定型，第三批加 --strict，2026-12-10 第四批加 SKIP-BLOCKING）
  * ------------------------------------------------
  * PASS   检查通过
  * FAIL   被检对象确实有问题 → 计入退出码（1）
  * SKIP   环境/工具故障，没测成 —— 不计入退出码，--strict 下也不计入
  * KNOWN  产品已确认的待办偏差 —— 默认不计入；--strict 下计入（1）
+ * SKIP-BLOCKING
+ *        检查**跑起来了**，但**有对象没测到**（部分无法实测）—— **始终**计入退出码（1）
+ *
+ * 为什么 SKIP 还不够、必须再加一个 SKIP-BLOCKING（也可理解为 INCOMPLETE）：
+ *   SKIP 的语义是「整个检查一条都没跑」（服务不可达、脚本崩溃、依赖加载失败）。
+ *   这时信息为零，用户一眼就知道「这轮没验」，不会被误导 —— 所以不该阻断离线体检。
+ *
+ *   但「跑了 12 条里 2 条无法实测」不是这种情况：它输出了 `失败 0`，
+ *   人看到的是一张全绿的表，而结论其实是「10 条验过、2 条不知道」。
+ *   **验了一部分就说全绿，比完全没验更危险** —— 它给出虚假的安全感。
+ *   典型场景就是下面第 15 项：真实预算书被清空 → 2 条断言无实测对象 →
+ *   校验器退出码 0 + `失败 0 / 无法实测 2`，若只记 PASS 就整轮静默通过。
+ *
+ *   两者触发条件不同、对可信度的影响也不同，故拆成两个子类，不能合并：
+ *     SKIP            完全没跑 → 不计入（保持既有 9 处 [ENV-FAILURE] 行为不变）
+ *     SKIP-BLOCKING   跑了一部分 → 计入（默认就阻断，不等 --strict）
  *
  * 为什么需要 SKIP：
  *   有 9 处在「检查没跑起来」时原本按 FAIL 计，导致**离线环境或工具故障时
@@ -55,6 +72,9 @@
  * 哪些是 KNOWN（已确认待办，默认不阻断，--strict 下阻断）：
  *   屏 46「N 格不一致（N 不超过 3）」  产品已确认待设计稿修订
  *   版本库干净度「N 个未提交改动」      过程状态，不是缺陷
+ *
+ * 哪些是 SKIP-BLOCKING（跑了一部分，默认就阻断）：
+ *   权限断言实测「N 条中 M 条无法实测」  输出看着像全绿，实际没验全
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -966,6 +986,110 @@ if (SKIP_TESTS) {
   }
 }
 
+// ── 15. 权限断言实测（M-1） ───────────────────────────────
+//
+// 被检对象是 scripts/check_acl_claim_20261210.mjs：它把权限断言写成案例表，
+// 每轮对真实服务发真实请求，比对「文档/代码断言」与「实测结果」。
+// 它存在的理由就是本次 P-1 —— 凭读代码断言「无鉴权」而代码里有白名单。
+//
+// 【判定只认退出码三态，不解析失败数】—— 明确要求，也是本项的关键设计。
+//   code 0 = 全部一致
+//   code 1 = 有断言不符 / 越权可见
+//   code 2 = 检查没跑起来（服务不可达、凭据失效、案例表加载失败）
+//
+// 为什么不能只按摘要行的「失败 N」判：
+//   该校验器在「部分用例无法实测」时同样输出 `失败 0`（例：12 条里 2 条 SKIP，
+//   因为真实预算书被清空，/split 与 /void 找不到书）。此时
+//     · 只看数字 → 失败 0 → 记 PASS → 整轮静默通过，而 2 条断言这轮根本没验
+//     · 看退出码 → 0（校验器认为「已测部分都一致」）
+//   数字和退出码都分不出「全部通过」与「验了一部分」，所以两条都不够 ——
+//   必须把「无法实测 N」单独拎出来，一旦 N > 0 就降级为 SKIP-BLOCKING。
+//   这正是「无法实测 ≠ 通过」这条项目底线在聚合层的落实。
+//
+// 也不能反过来「只信退出码、忽略 skipN」：那样 12 条里 2 条没测到依然全绿，
+// 就是用户点名要修的第 1 条遗留问题。故本项的两个判据是分工的：
+//   退出码 → 决定 PASS / FAIL / SKIP（结论性质）
+//   摘要行数字 → 只用于文案与 SKIP-BLOCKING 降级（信息完整度），不参与 PASS/FAIL 判定
+{
+  const r = run('node', ['scripts/check_acl_claim_20261210.mjs'], { timeout: 120000 });
+  // 摘要行固定格式（校验器文件头 :42-50 有约定）：
+  //   [acl-claim] 断言 N 条 / 通过 a / 失败 b / 无法实测 c，且恒有 a + b + c === N
+  const m = r.out.match(/\[acl-claim\]\s*断言\s*(\d+)\s*条\s*\/\s*通过\s*(\d+)\s*\/\s*失败\s*(\d+)\s*\/\s*无法实测\s*(\d+)/);
+  const total = m ? Number(m[1]) : null;
+  const passN = m ? Number(m[2]) : null;
+  const failN = m ? Number(m[3]) : null;
+  const skipN = m ? Number(m[4]) : null;
+  // 输出尾部留作 hint：校验器把「哪几条没测到 / 服务地址 / 报错原因」打在这里
+  const tail = r.out.trim().split('\n')
+    .filter((l) => l.trim() && !/^[=\-]+$/.test(l.trim()))
+    .slice(-2).join(' | ');
+
+  if (r.code === 0 && m && skipN > 0) {
+    // 跑起来了、无失败，但有对象没测到 —— 结论不完整，必须阻断（见文件头 SKIP-BLOCKING）
+    record('权限断言实测', 'SKIP-BLOCKING',
+      `${total} 条断言中 ${skipN} 条无法实测（通过 ${passN} / 失败 0），本轮结论不完整`,
+      '看上方「-」行确认是哪几条没测到；常见原因：真实预算书被清空、排查后请求参数失效。'
+      + ' 补齐后重跑 node scripts/check_acl_claim_20261210.mjs --verbose');
+  } else if (r.code === 0 && m && failN > 0) {
+    // 【退出码与摘要自相矛盾：子进程说「exit 0」但明细里有失败】
+    // 正常情况不会出现（校验器 :440 保证 failN>0 时返回 1）。但一旦出现，
+    // 说明校验器自己有 bug（提前 return、算错计数、被外部短路）。
+    // 此时**绝不能**记 PASS 并宣称「全部一致」—— 那等于聚合层替子进程圆谎，
+    // 把一条真实失败洗成绿色。宁可报不完整让人来查，也不给假全绿。
+    // 归 SKIP-BLOCKING 而不是 FAIL：失败到底算不算数无法判定（可能是校验器算错），
+    // 但「有东西不对」是确定的，所以必须阻断。
+    record('权限断言实测', 'SKIP-BLOCKING',
+      `退出码与明细矛盾：退出码 0 但摘要记 ${failN} 条失败，本轮结论不可信`,
+      '校验器自身可能有问题（提前返回/计数错误）。直接跑 '
+      + 'node scripts/check_acl_claim_20261210.mjs --verbose 核对实际差异后修校验器');
+  } else if (r.code === 0 && m) {
+    record('权限断言实测', 'PASS', `${total} 条断言全部一致（含菜单×后端对齐）`);
+  } else if (r.code === 1) {
+    record('权限断言实测', 'FAIL',
+      (failN > 0 ? `断言不符 ${failN} 条` : '存在不一致（明细见子脚本输出）')
+      + (skipN > 0 ? `，另 ${skipN} 条无法实测` : ''),
+      'node scripts/check_acl_claim_20261210.mjs --verbose 看差异明细；'
+      + '断言写错就改案例表 expect，门禁变宽/变窄要报裁定，不要为了让检查变绿而改代码');
+  } else if (r.code === 2) {
+    // 整个检查没跑起来（服务不可达 / 凭据失效 / 案例表加载失败）——
+    // 保持既有 SKIP 语义：没测 ≠ 测出问题，不因此让离线体检必然失败。
+    // 注意此处**不能**因为摘要行写了「无法实测 12」就记 SKIP-BLOCKING：
+    // 那是「一条都没跑」，与「跑了一部分」是两回事，混淆会让离线体检全红。
+    //
+    // 【但摘要里若写着有失败，就不是「单纯没跑起来」】校验器判 2 的三种原因里
+    // （服务不可达 / 凭据失效 / 依赖加载失败）都不该产生失败项。若出现，
+    // 说明它的分类也错了 —— 同样归 SKIP-BLOCKING，不静默放过。
+    if (m && failN > 0) {
+      record('权限断言实测', 'SKIP-BLOCKING',
+        `退出码与明细矛盾：退出码 2（应为「没跑起来」）但摘要记 ${failN} 条失败`,
+        '校验器把「有失败」误判成「没跑起来」了。直接跑 '
+        + 'node scripts/check_acl_claim_20261210.mjs --verbose 核对后修校验器');
+    } else {
+      record('权限断言实测', 'SKIP', '检查未跑起来（退出码 2）', tail);
+    }
+  } else {
+    // -1（超时/被杀）或其它 —— 同样属环境/工具问题
+    record('权限断言实测', 'SKIP', `脚本异常（退出码 ${r.code}）`, tail);
+  }
+}
+
+// ── 16. 脚本副作用标注（M-2，暂未启用） ────────────────────
+//
+// 【占位，不登记任何结果】scripts/check_script_sideeffects_20261210.mjs 属任务卡 M-2，
+// 尚未开工。这里只留下接入位置与判定口径，避免 M-2 落地后又要重新设计一遍：
+//   · 同样**只认退出码三态**（0 合规 / 1 有缺失 / 2 没跑起来），不解析数字；
+//   · 部分对象无法判定时同样记 SKIP-BLOCKING（而不是 SKIP），与第 15 项口径统一。
+//
+// 为什么现在不 record 一条 SKIP：SKIP 会计入「跳过 N」，让汇总看起来像「环境有问题」；
+// 而真相是「这项还不存在」。凭空登记一个占位项等于虚增项数，也会掩盖 M-2 的进度。
+// 故此处只留注释，M-2 落地后把下面 5 行取消注释，项数自然 22 → 23。
+//
+// const se = run('node', ['scripts/check_script_sideeffects_20261210.mjs'], { timeout: 120000 });
+// if (se.code === 0) record('脚本副作用标注', 'PASS', '全部脚本均标注副作用等级');
+// else if (se.code === 1) record('脚本副作用标注', 'FAIL', '存在未标注副作用的脚本',
+//   'node scripts/check_script_sideeffects_20261210.mjs 看缺失清单');
+// else record('脚本副作用标注', 'SKIP', `检查未跑起来（退出码 ${se.code}）`);
+
 // ── 输出 ────────────────────────────────────────────────
 // 2026-12-09：取消中间态，改为二值 PASS / FAIL。
 // 原因：原三级体系下，任何提醒都不影响退出码，实际执行时容易被忽略
@@ -980,16 +1104,23 @@ if (SKIP_TESTS) {
 //
 // 2026-12-09 第三批：加 --strict。KNOWN 在严格模式下视同 FAIL 计入退出码。
 // SKIP 不受严格模式影响 —— 断网不等于代码有问题，否则严格模式在离线时不可用。
-const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', KNOWN: '·', INFO: 'i' };
+//
+// 2026-12-10 第四批：加 SKIP-BLOCKING（不完整）。它**默认就计入退出码**，
+// 不等 --strict —— 理由见文件头：它比 KNOWN 严重，是「虚假全绿」而非「已确认待办」。
+const ICON = { PASS: '✓', FAIL: '✗', SKIP: '-', KNOWN: '·', 'SKIP-BLOCKING': '!', INFO: 'i' };
 const fails = results.filter((x) => x.level === 'FAIL');
 const skips = results.filter((x) => x.level === 'SKIP');
 // 环境故障跳过与「--skip-tests 主动跳过」要分开报：
 // 前者提示「该测没测成」，后者是用户明确要求不跑，混在一起会误导。
 const envSkips = skips.filter((x) => x.name !== '全量测试');
 const knowns = results.filter((x) => x.level === 'KNOWN');
-// 严格模式下参与退出码判定的集合 = FAIL + KNOWN。
-// 单独取名，便于输出时区分「真失败」与「严格模式算进来的待办」。
-const blocking = STRICT ? [...fails, ...knowns] : fails;
+// 不完整：检查跑起来了，但有对象没测到。与 skips 互斥（不同 level），不会被重复统计。
+const incomplete = results.filter((x) => x.level === 'SKIP-BLOCKING');
+// 参与退出码判定的集合：
+//   默认     = FAIL + 不完整     （不完整是虚假全绿，必须阻断）
+//   严格模式 = 上面 + KNOWN      （待办也一并清零才能放行）
+// 单独取名，便于输出时区分「真失败」「不完整」与「严格模式算进来的待办」。
+const blocking = STRICT ? [...fails, ...knowns, ...incomplete] : [...fails, ...incomplete];
 const level = blocking.length ? 'FAIL' : 'PASS';
 
 // ── 结果留档 ────────────────────────────────────────────
@@ -1013,8 +1144,11 @@ if (!NO_SAVE) {
       warnCount: 0,          // 兼容字段，恒为 0（无提醒级别）
       skipCount: skips.length,
       knownCount: knowns.length,
+      // 不完整项单列：事后抽查时要能分清「失败 0 且真的全绿」与「失败 0 但有 N 项没测到」，
+      // 混进 skipCount 会让留档看不出区别（这正是本次要修的遗留问题）。
+      incompleteCount: incomplete.length,
       strict: STRICT,        // 该次是否以严格模式运行，便于事后判断结论口径
-      blockingCount: blocking.length,  // 实际计入退出码的项数（非严格=FAIL数）
+      blockingCount: blocking.length,  // 实际计入退出码的项数（非严格=FAIL数+不完整数）
       skippedTests: SKIP_TESTS,
       node: process.version,
       platform: process.platform,
@@ -1029,6 +1163,7 @@ if (!NO_SAVE) {
     const lines = [
       `体检结果留档  ${payload.generatedAtLocal}`,
       `结论：${level}　${results.length} 项　失败 ${fails.length}`
+        + (incomplete.length ? `　不完整 ${incomplete.length}` : '')
         + (envSkips.length ? `　跳过 ${envSkips.length}` : '')
         + (knowns.length ? `　已知待办 ${knowns.length}` : '')
         + (STRICT ? '　[严格模式]' : ''),
@@ -1069,6 +1204,7 @@ if (AS_JSON) {
     fails: fails.length,
     skips: skips.length,
     knowns: knowns.length,
+    incomplete: incomplete.length,
     blocking: blocking.length,
   }, null, 2));
 } else {
@@ -1083,9 +1219,14 @@ if (AS_JSON) {
   }
   console.log('─'.repeat(64));
   console.log(` 结论：${level}　${results.length} 项检查　失败 ${fails.length}`
+    + (incomplete.length ? `　不完整 ${incomplete.length}` : '')
     + (envSkips.length ? `　跳过 ${envSkips.length}` : '')
     + (knowns.length ? `　已知待办 ${knowns.length}` : '')
     + (STRICT && knowns.length ? '　[严格模式]' : ''));
+  if (incomplete.length) {
+    console.log(' 「不完整」项为「部分对象无法实测」—— 输出看起来像通过，实际没验全，已计入失败。');
+    console.log('  与「跳过」的区别：「跳过」是完全没跑（离线等环境问题），「不完整」是跑了一部分。');
+  }
   if (envSkips.length) {
     console.log(' 「跳过」项为环境/工具故障（如断网、脚本自身报错），不代表被检对象有问题；');
     console.log('  恢复环境后重跑即可，不应据此判断代码质量。');
