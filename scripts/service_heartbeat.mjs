@@ -333,6 +333,60 @@ async function main() {
   console.log(`  监控时长     ${DURATION ? `${DURATION}ms` : '不限（Ctrl+C 结束）'}`);
   console.log(`  记录文件     ${JSONL}`);
   console.log(`  当前状态     ${STATE}`);
+
+  /* --------------------------------------------------------------------------
+   * 【启动时目标有效性预检】2026-12-10 加
+   *
+   * 实测踩到：PID 文件记的是 16020（已死），而 4174 实际由 3768（旧机制启动）
+   * 在服务。心跳照旧监控 16020，立刻判 DEAD 并一直 DEAD 下去 ——
+   * 屏幕上写着「服务已死」，但用户在浏览器里访问得好好的。
+   *
+   * 这种「监控对象选错了」比监控不到更糟：它输出的是**错误结论**。
+   * 所以启动时必须核对三件事，不一致就大声说清楚：
+   *   ① PID 文件里的 PID 是否存活
+   *   ② 端口上是否有别的进程在听
+   *   ③ 若 ①② 不一致，明确提示「PID 文件过期，实际监听者是 X」
+   * ------------------------------------------------------------------------ */
+  const preAlive = isAlive(boot.pid);
+  const preListen = await isListening(PORT);
+  let preOwner = null;
+  if (preListen) {
+    try {
+      const { execFileSync } = await import('node:child_process');
+      const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
+        `(Get-NetTCPConnection -LocalPort ${PORT} -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess`,
+      ], { encoding: 'utf-8', timeout: 8000 }).trim();
+      if (/^\d+$/.test(out)) preOwner = Number(out);
+    } catch { /* ignore */ }
+  }
+
+  console.log('─'.repeat(64));
+
+  if (!preAlive) {
+    console.log('');
+    console.log(`  ⚠ 监控对象 PID ${boot.pid} 已不存在（PID 文件过期）。`);
+    if (preOwner && preOwner !== boot.pid) {
+      console.log(`    但端口 ${PORT} 正由 PID ${preOwner} 监听，且有服务在响应。`);
+      console.log(`    说明：有一个「不是本三件套启动」的实例在跑（很可能是计划任务用旧 ps1 拉起的）。`);
+      console.log('');
+      console.log('    可选做法：');
+      console.log(`      · 想监控那个实例 → 先停掉它，再用 npm run serve 接管`);
+      console.log(`      · 只想看它死没死 → 手动改 PID 文件为 ${preOwner} 后重启心跳`);
+      console.log('      · 想统一机制    → 执行方案 A（重新注册计划任务指向新启动器）');
+    } else if (!preListen) {
+      console.log(`    端口 ${PORT} 也没有监听 —— 服务确实没在跑。`);
+      console.log('    心跳将继续监控，服务一旦起来即可捕获。');
+    }
+    console.log('');
+  } else if (preOwner && preOwner !== boot.pid) {
+    // PID 活着但端口被别人占 —— 极罕见，通常是两个实例打架
+    console.log('');
+    console.log(`  ⚠ PID ${boot.pid} 存活，但端口 ${PORT} 被 PID ${preOwner} 占用。`);
+    console.log('    两个实例可能在抢端口，建议先停掉一个。');
+    console.log('');
+  }
+
+  console.log('');
   console.log('─'.repeat(64));
   console.log('');
 

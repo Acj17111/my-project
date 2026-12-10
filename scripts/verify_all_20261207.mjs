@@ -846,6 +846,68 @@ function run(cmd, args, opts = {}) {
   }
 }
 
+// ── 12c. 心跳与 PID 文件一致性 ───────────────────────────
+// 为什么加这一项：2026-12-10 实测踩到两次「状态不可信」——
+//   ① logs/service.pid 记的是已死的 16020，而 4174 实际由 3768（旧机制）在听
+//   ② 心跳进程 21596 自己被外部杀掉后，heartbeat.pid 残留，无人察觉
+// 两者共同后果：任何基于 PID 文件的判断都会得出错误结论。
+//
+// 这一项**不要求心跳必须在跑**（它是有意可选的后台工具），只查「文件与事实是否一致」：
+//   · 若 heartbeat.pid 存在 → 那个进程必须真的活着
+//   · 若 service.pid 存在   → 那个 PID 必须活着
+//   · 若 service.pid 的 PID 已死但端口仍被占用 → 明确报出「实例身份不明」
+// 这样不阻断正常开发（不起心跳也不失败），但一旦状态失真就会亮出来。
+{
+  const pidF = path.join(ROOT, 'logs', 'service.pid');
+  const hbF = path.join(ROOT, 'logs', 'heartbeat.pid');
+  const problems = [];
+  const info = [];
+
+  const procAlive = (n) => {
+    if (!Number.isInteger(n) || n <= 0) return false;
+    try { process.kill(n, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+  };
+
+  // ① service.pid 一致性
+  let svcPid = null;
+  if (fs.existsSync(pidF)) {
+    try {
+      const o = JSON.parse(fs.readFileSync(pidF, 'utf-8'));
+      svcPid = typeof o.pid === 'number' ? o.pid : null;
+    } catch { problems.push('service.pid 不是合法 JSON'); }
+  }
+  if (svcPid && !procAlive(svcPid)) {
+    // PID 死了，看端口上是不是有别的实例
+    const net = run('powershell', ['-NoProfile', '-NonInteractive', '-Command',
+      "(Get-NetTCPConnection -LocalPort 4174 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess"]);
+    const owner = /^\d+$/.test(net.out.trim()) ? Number(net.out.trim()) : null;
+    if (owner) {
+      problems.push(`service.pid 记的 ${svcPid} 已死，但 4174 由 ${owner} 监听（实例身份与 PID 文件不符）`);
+    } else {
+      info.push(`service.pid 记的 ${svcPid} 已死，端口空闲`);
+    }
+  } else if (svcPid) {
+    info.push(`service.pid ${svcPid} 存活`);
+  }
+
+  // ② heartbeat.pid 一致性（不要求存在）
+  if (fs.existsSync(hbF)) {
+    const n = Number(fs.readFileSync(hbF, 'utf-8').trim());
+    if (!procAlive(n)) {
+      problems.push(`heartbeat.pid 记的 ${n} 已死（残留文件，会让人误以为心跳在跑）`);
+    } else {
+      info.push(`心跳 ${n} 存活`);
+    }
+  }
+
+  if (problems.length) {
+    record('心跳与PID一致性', 'FAIL', problems[0],
+      problems.slice(1).join('｜') + '｜处置：npm run heartbeat:status 清理残留；若 service.pid 与实际不符，用 npm run serve 接管');
+  } else {
+    record('心跳与PID一致性', 'PASS', info.length ? info.join('，') : '无 PID 文件，无冲突');
+  }
+}
+
 // ── 13. Markdown 结构规范（scripts/md_watch_check.mjs） ──────────
 // 查单文件结构问题：伪 HTML 标签 / 围栏未闭合 / 标题跳级 / 表格列数不一致 /
 // 断链 / 空链接。每项都对应本项目真实踩过的坑（伪标签曾 3 次导致 docx 丢内容）。

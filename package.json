@@ -44,7 +44,8 @@
     "build:standalone": "python3 scripts/build_standalone.py",
     "heartbeat": "node scripts/start_heartbeat.mjs",
     "heartbeat:status": "node scripts/start_heartbeat.mjs --status",
-    "heartbeat:stop": "node scripts/start_heartbeat.mjs --stop"
+    "heartbeat:stop": "node scripts/start_heartbeat.mjs --stop",
+    "heartbeat:ensure": "node scripts/start_heartbeat.mjs --ensure"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"

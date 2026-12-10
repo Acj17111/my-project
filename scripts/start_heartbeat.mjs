@@ -55,8 +55,8 @@ const ARGV = process.argv.slice(2);
  * ======================================================================== */
 
 const KNOWN = new Set([
-  '--interval', '--timeout', '--fail-threshold', '--stop-on-dead',
-  '--status', '--stop', '--foreground', '--help',
+  '--interval', '--timeout', '--fail-threshold', '--stop-on-dead', '--duration',
+  '--status', '--stop', '--ensure', '--foreground', '--help',
 ]);
 
 {
@@ -67,7 +67,8 @@ const KNOWN = new Set([
     const bare = a.split('=')[0];
     if (!KNOWN.has(bare)) { bad.push(a); continue; }
     // 取值型参数吃掉下一个 token
-    if (['--interval', '--timeout', '--fail-threshold'].includes(bare) && !a.includes('=')) i += 1;
+    // 取值型参数要连它的值一起跳过，否则值会被当成未知参数
+    if (['--interval', '--timeout', '--fail-threshold', '--duration'].includes(bare) && !a.includes('=')) i += 1;
   }
   if (bad.length) {
     console.error(`[heartbeat] 未知参数：${bad.join('、')}`);
@@ -78,6 +79,7 @@ const KNOWN = new Set([
 
 const WANT_STATUS = ARGV.includes('--status');
 const WANT_STOP = ARGV.includes('--stop');
+const WANT_ENSURE = ARGV.includes('--ensure');
 const FOREGROUND = ARGV.includes('--foreground');
 
 if (ARGV.includes('--help')) {
@@ -89,9 +91,12 @@ if (ARGV.includes('--help')) {
   console.log('  --interval <ms>       采样间隔，默认 2000');
   console.log('  --timeout <ms>        单次健康检查超时，默认 800');
   console.log('  --fail-threshold <n>  连续失败几次判定死亡，默认 1');
+  console.log('  --duration <ms>       监控时长，默认 0=不限');
   console.log('  --stop-on-dead        检测到死亡即退出');
   console.log('  --status              查当前心跳进程状态');
   console.log('  --stop                停止心跳监控');
+  console.log('  --ensure              幂等启动：活着就静默退出 0，死了才拉起');
+  console.log('                        （供看门狗/计划任务调用）');
   console.log('  --foreground          前台运行（调试）');
   console.log('');
   console.log('产物：logs/heartbeat.pid / .out.log / .jsonl / -state.json');
@@ -136,6 +141,14 @@ if (WANT_STATUS) {
   const alive = pid ? isAlive(pid) : false;
   const st = readState();
 
+  // 【残留 PID 文件要顺手清掉】
+  // 2026-12-10 实测：心跳 21596 被外部杀掉后，heartbeat.pid 一直留着 21596。
+  // 下次 --status 会显示「已停止（PID 文件残留）」，虽不算错但会让人困惑，
+  // 更麻烦的是会让脚本以为「曾经有过心跳」。清理后状态才干净。
+  if (pid && !alive) {
+    try { fs.unlinkSync(PID_F); } catch { /* ignore */ }
+  }
+
   // 【为什么要读心跳进程自己的启动时间】
   // state 文件只在「状态变化」时更新，服务一直 ALIVE 时它就不动。
   // 实测 08:43:22 起的采样时刻在 20 秒后仍是 08:43:22 —— 看起来像心跳卡死了，
@@ -157,13 +170,15 @@ if (WANT_STATUS) {
 
   console.log('');
   console.log('── 心跳监控状态 ' + '─'.repeat(40));
-  if (pid) {
-    console.log(`  ${alive ? '● 运行中' : '○ 已停止'}    PID ${pid}${alive ? '' : '（进程不存在，PID 文件残留）'}`);
+  if (pid && alive) {
+    console.log(`  ● 运行中    PID ${pid}`);
     if (hbUptime) {
       const started = new Date(hbUptime.replace(' ', 'T'));
       const sec = Math.round((Date.now() - started.getTime()) / 1000);
       console.log(`  心跳启动于     ${hbUptime}（已运行 ${sec} 秒）`);
     }
+  } else if (pid) {
+    console.log(`  ○ 已停止    PID ${pid}（进程不存在，残留 PID 文件已清理）`);
   } else {
     console.log('  ○ 未运行（无 PID 文件）');
   }
@@ -187,7 +202,7 @@ if (WANT_STATUS) {
   }
   console.log('─'.repeat(50));
   console.log('');
-  process.exit(0);
+  process.exit(alive ? 0 : 1);
 }
 
 /* ==========================================================================
@@ -234,6 +249,15 @@ if (!fs.existsSync(SCRIPT)) {
 // 已有实例则拒绝重复启动
 const existing = readPid();
 if (existing && isAlive(existing)) {
+  if (WANT_ENSURE) {
+    // 【--ensure 是幂等语义，专供看门狗/计划任务调用】
+    // 活着就静默成功（退出 0），不报错、不重复启动。
+    // 与默认行为（退出 2 并提示）的区别：
+    //   默认 = 人手动启动，重复了要提醒他；
+    //   --ensure = 机器定期检查，活着是本该如此，报错只会制造噪音。
+    console.log(`[ensure] 心跳已在运行 PID ${existing}，无需操作`);
+    process.exit(0);
+  }
   console.log(`心跳监控已在运行（PID ${existing}）。要重启请先 --stop。`);
   process.exit(2);
 }
@@ -245,7 +269,7 @@ fs.mkdirSync(LOGS, { recursive: true });
 
 // 组装子进程参数
 const childArgs = [SCRIPT];
-for (const k of ['--interval', '--timeout', '--fail-threshold']) {
+for (const k of ['--interval', '--timeout', '--fail-threshold', '--duration']) {
   const v = getVal(k);
   if (v !== undefined) childArgs.push(k, String(v));
 }
