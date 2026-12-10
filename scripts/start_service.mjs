@@ -56,6 +56,19 @@
  *   2  拒绝启动（已在运行 / 端口被占 / 参数错误）
  *   3  环境自检不通过（缺依赖 / 配置非法）—— 与「启动后失败」区分开，
  *      因为这类问题重试没有意义，必须改环境
+ *
+ * ============================================================================
+ * 五、--quiet 的语义
+ * ============================================================================
+ *   --quiet 只压「过程输出」（环境清单、逐项检查、等待提示），
+ *   **不压结论块** —— 成功/失败/拒绝的判定、失败原因、怎么修，照样打印。
+ *
+ *   为什么：早期版本把结论一起压掉了，--quiet 下启动失败时终端完全空白，
+ *   只剩一个非零退出码，人看不到任何线索。这跟「未知参数静默忽略」
+ *   是同一个错误 —— 静默会让人以为运行顺利。
+ *
+ *   判据：如果这一行缺失会让人无法判断「成没成、为什么没成」，就不受 --quiet 影响。
+ *   --json 是例外：它抑制所有人类可读输出，结论改走 JSON 的 status/exitCode 字段。
  */
 
 import fs from 'node:fs';
@@ -95,7 +108,7 @@ const PARAM_SPEC = {
   '--force': { kind: 'flag', desc: '已在运行时先停止再启动' },
   '--preflight': { kind: 'flag', desc: '只做启动前检查，不实际启动' },
   '--json': { kind: 'flag', desc: '输出机器可读 JSON' },
-  '--quiet': { kind: 'flag', desc: '静默（仅错误可见）' },
+  '--quiet': { kind: 'flag', desc: '静默过程输出；结论块与失败原因仍会打印' },
   '--port': { kind: 'value', desc: '监听端口，写法 --port 4180', placeholder: '--port 〈数字〉' },
   '--timeout': { kind: 'value', desc: '健康检查等待毫秒，写法 --timeout 30000', placeholder: '--timeout 〈毫秒〉' },
   '--help': { kind: 'flag', alias: ['-h'], desc: '显示本帮助' },
@@ -253,11 +266,30 @@ const HOST = process.env.HOST || '0.0.0.0';
 const TIMEOUT = resolveTimeout();
 
 /* ==========================================================================
- * 输出层
- * ======================================================================== */
+ * 输出层：两条通道，抑制规则不同
+ * ==========================================================================
+ * 【为什么要分两条通道，而不是一条 --quiet 管到底】
+ * 原实现只有 say() 一个出口，--quiet 一开把**所有**输出都压掉，
+ * 包括「启动失败 + 失败原因 + 怎么修」。结果是 --quiet 下启动失败时
+ * 终端完全空白，只剩一个非零退出码 —— 人看不到任何线索。
+ *
+ * 这跟本项目早前对「未知参数静默忽略」的结论是同一个错误：
+ * 静默会让人以为运行顺利。所以拆开：
+ *
+ *   say()        过程输出（环境清单、检查项、等待提示）→ 受 --quiet 抑制
+ *   result()     结论块（成功/失败/拒绝 + 原因 + 修法）  → 只受 --json 抑制
+ *
+ * 判据：**如果这一行缺失会让人无法判断「成没成、为什么没成」，它就走 result()。**
+ * ------------------------------------------------------------------------ */
 
+/** 过程输出：--quiet 时静默。 */
 function say(line = '') {
   if (!FLAG.json && !FLAG.quiet) console.log(line);
+}
+
+/** 结论输出：--quiet 时**仍然**打印，只有 --json 时静默（改走 JSON）。 */
+function result(line = '') {
+  if (!FLAG.json) console.log(line);
 }
 
 /** 一条「标签 : 值」，标签定宽便于竖向扫读。 */
@@ -265,13 +297,29 @@ function field(label, value, level) {
   say(`  ${c(String(label).padEnd(16, ' '), level || 'dim')} ${value}`);
 }
 
+/** 结论区的一条「标签 : 值」。与 field() 唯一区别是不受 --quiet 抑制。 */
+function resultField(label, value, level) {
+  result(`  ${c(String(label).padEnd(16, ' '), level || 'dim')} ${value}`);
+}
+
 function section(title) {
   say('');
   say(c(`── ${title} ${'─'.repeat(Math.max(0, 60 - title.length))}`, 'bold'));
 }
 
+/** 结论区的小节标题。空行也一起走 result()，避免 --quiet 下标题贴顶难看。 */
+function resultSection(title) {
+  result('');
+  result(c(`── ${title} ${'─'.repeat(Math.max(0, 60 - title.length))}`, 'bold'));
+}
+
 function bullet(text) {
   say(`    · ${text}`);
+}
+
+/** 结论区的列表项（失败修法、下一步建议）。 */
+function resultBullet(text) {
+  result(`    · ${text}`);
 }
 
 /** 检查项三态：PASS / WARN / FAIL。返回布尔（该项是否放行启动）。 */
@@ -788,9 +836,13 @@ async function main() {
   }
 
   if (Number.isNaN(PORT)) {
-    if (!FLAG.json) {
-      console.log(c(`端口非法：${ARG_VALUES['--port'] ?? process.env.PORT}（需 1-65535 的整数）`, 'red'));
-    }
+    // 走 result() 而非裸 console.log：这是结论（「没启动成，因为端口非法」），
+    // 与其它拒绝分支保持同一通道，--json 下也不会混进人类可读文本。
+    resultSection(c('参数错误：端口非法', 'red'));
+    resultField('收到的值', String(ARG_VALUES['--port'] ?? process.env.PORT));
+    resultField('要求', '1-65535 之间的整数');
+    resultField('退出码', '2');
+    resultField('建议', '换个端口：--port 4180；或去掉 --port 用默认 4174');
     return 2;
   }
 
@@ -814,30 +866,31 @@ async function main() {
 
   const preflightOk = envOk && cfgOk && depsOk;
 
-  section('启动前检查结论');
-  field('通过', `${CHECK.pass} 项`, 'green');
-  if (CHECK.warn) field('警告', `${CHECK.warn} 项（不阻断）`, 'yellow');
-  field('失败', `${CHECK.fail} 项`, CHECK.fail ? 'red' : 'green');
-  field('存储模式', cfgInfo.mode === 'cloud' ? 'cloud（云端）' : 'file（本地文件）');
-  field('目标地址', `http://${HOST}:${Number.isNaN(PORT) ? '?' : PORT}`);
+  // 自检汇总本身就是结论：--quiet 下必须看得到「几项过、几项没过」
+  resultSection('启动前检查结论');
+  resultField('通过', `${CHECK.pass} 项`, 'green');
+  if (CHECK.warn) resultField('警告', `${CHECK.warn} 项（不阻断）`, 'yellow');
+  resultField('失败', `${CHECK.fail} 项`, CHECK.fail ? 'red' : 'green');
+  resultField('存储模式', cfgInfo.mode === 'cloud' ? 'cloud（云端）' : 'file（本地文件）');
+  resultField('目标地址', `http://${HOST}:${Number.isNaN(PORT) ? '?' : PORT}`);
 
   if (!preflightOk) {
-    section(c('环境自检不通过', 'red'));
-    field('状态', c('✗ 未启动进程', 'red'));
-    field('退出码', '3');
-    field('说明', '这类问题重试无效，需先修环境或配置再跑');
-    say('');
-    say(c('  下一步：', 'bold'));
-    say('    · 上面的 ✗ 项逐条按提示修');
-    say('    · 只想先看一眼配置而不启动：加 --preflight');
-    say('    · 只用本地文件、绕开云端：OPS_STORE=file');
+    resultSection(c('环境自检不通过', 'red'));
+    resultField('状态', c('✗ 未启动进程', 'red'));
+    resultField('退出码', '3');
+    resultField('说明', '这类问题重试无效，需先修环境或配置再跑');
+    result('');
+    result(c('  下一步：', 'bold'));
+    resultBullet('上面的 ✗ 项逐条按提示修（--quiet 下这些项不会显示，去掉 --quiet 可看明细）');
+    resultBullet('只想先看一眼配置而不启动：加 --preflight');
+    resultBullet('只用本地文件、绕开云端：OPS_STORE=file');
     return finish(3, { status: 'preflight-failed', pass: CHECK.pass, fail: CHECK.fail, warn: CHECK.warn });
   }
 
   if (FLAG.preflight) {
-    section(c('自检通过（--preflight 模式，未启动）', 'green'));
-    field('结论', '环境与配置均满足启动条件');
-    field('下一步', '去掉 --preflight 即真正启动');
+    resultSection(c('自检通过（--preflight 模式，未启动）', 'green'));
+    resultField('结论', '环境与配置均满足启动条件');
+    resultField('下一步', '去掉 --preflight 即真正启动');
     return finish(0, { status: 'preflight-ok', pass: CHECK.pass, warn: CHECK.warn });
   }
 
@@ -855,14 +908,16 @@ async function main() {
     field('其日志', prev.log?.out || OUT_LOG);
 
     if (!FLAG.force) {
-      section(c('拒绝重复启动', 'yellow'));
-      field('原因', 'PID 文件显示已有本脚本管理的实例在运行');
-      field('退出码', '2');
-      say('');
-      say(c('  你的选择：', 'bold'));
-      say('    · 想重启  → 加 --force（会先停旧的再起新的）');
-      say('    · 想看状态 → node scripts/service_status.mjs');
-      say('    · 想停止   → node scripts/stop_service.mjs');
+      // 这是「没启动成」的结论，--quiet 下必须可见，否则用户以为启动成功了
+      resultSection(c('拒绝重复启动', 'yellow'));
+      resultField('原因', 'PID 文件显示已有本脚本管理的实例在运行');
+      resultField('已在运行', `PID ${prev.pid}（端口 ${prev.port ?? PORT}）`);
+      resultField('退出码', '2');
+      result('');
+      result(c('  你的选择：', 'bold'));
+      resultBullet('想重启  → 加 --force（会先停旧的再起新的）');
+      resultBullet('想看状态 → node scripts/service_status.mjs');
+      resultBullet('想停止   → node scripts/stop_service.mjs');
       return finish(2, { status: 'already-running', pid: prev.pid, port: prev.port ?? PORT });
     }
 
@@ -881,8 +936,10 @@ async function main() {
     }
     field('旧实例', isAlive(prev.pid) ? c('✗ 停止失败', 'red') : c('✓ 已停止', 'green'));
     if (isAlive(prev.pid)) {
-      field('退出码', '1');
-      field('建议', `taskkill /PID ${prev.pid} /T /F 手动处理后重试`);
+      resultSection(c('--force 停止旧实例失败', 'red'));
+      resultField('旧实例', `PID ${prev.pid} 仍在运行，未继续启动`);
+      resultField('退出码', '1');
+      resultField('建议', `taskkill /PID ${prev.pid} /T /F 手动处理后重试`);
       return finish(1, { status: 'force-stop-failed', pid: prev.pid });
     }
     try { fs.unlinkSync(PID_FILE); } catch { /* ignore */ }
@@ -901,32 +958,32 @@ async function main() {
     const h = await health(PORT);
     const isOurEntry = ownerCmd ? /server[\\/]index\.js/.test(ownerCmd) : false;
 
-    section(c('端口已被占用', 'yellow'));
-    field('端口', `${HOST}:${PORT}`);
-    field('占用者 PID', owner ? String(owner) : '（查不到，可能需要管理员权限）');
-    if (ownerCmd) field('占用者命令行', ownerCmd.length > 100 ? ownerCmd.slice(0, 100) + '…' : ownerCmd);
-    field('健康检查', h.ok ? c(`✓ 正常（${h.detail}）`, 'green') : `✗ ${h.detail}`);
-    field('判断', isOurEntry
+    resultSection(c('端口已被占用', 'yellow'));
+    resultField('端口', `${HOST}:${PORT}`);
+    resultField('占用者 PID', owner ? String(owner) : '（查不到，可能需要管理员权限）');
+    if (ownerCmd) resultField('占用者命令行', ownerCmd.length > 100 ? ownerCmd.slice(0, 100) + '…' : ownerCmd);
+    resultField('健康检查', h.ok ? c(`✓ 正常（${h.detail}）`, 'green') : `✗ ${h.detail}`);
+    resultField('判断', isOurEntry
       ? '是本项目的服务（命令行含 server/index.js），但未经本脚本启动'
       : h.ok
         ? '有服务在响应 /api/health，但不是本项目的入口'
         : '占用者既不健康也不是本项目服务');
 
     if (h.ok && isOurEntry) {
-      field('退出码', '2');
-      say('');
-      say(c('  这个实例可用，不需要再起一个：', 'bold'));
-      say(`    确认它是谁：tasklist /FI "PID eq ${owner}"`);
-      say(`    想交给本脚本管理：先停止它 → taskkill /PID ${owner} /T /F，再跑本脚本`);
-      say(`    只想换个端口并存：--port ${PORT + 1}`);
+      resultField('退出码', '2');
+      result('');
+      result(c('  这个实例可用，不需要再起一个：', 'bold'));
+      resultBullet(`确认它是谁：tasklist /FI "PID eq ${owner}"`);
+      resultBullet(`想交给本脚本管理：先停止它 → taskkill /PID ${owner} /T /F，再跑本脚本`);
+      resultBullet(`只想换个端口并存：--port ${PORT + 1}`);
       return finish(2, { status: 'port-busy-ours', port: PORT, ownerPid: owner, adopted: false });
     }
 
-    field('退出码', '2');
-    say('');
-    say(c('  处理方式：', 'bold'));
-    say(`    · 停掉占用者：taskkill /PID ${owner || '<pid>'} /T /F`);
-    say(`    · 或换端口：--port ${PORT + 1}`);
+    resultField('退出码', '2');
+    result('');
+    result(c('  处理方式：', 'bold'));
+    resultBullet(`停掉占用者：taskkill /PID ${owner || '<pid>'} /T /F`);
+    resultBullet(`或换端口：--port ${PORT + 1}`);
     return finish(2, { status: 'port-busy', port: PORT, ownerPid: owner, healthy: h.ok });
   }
   field('端口可用', c(`✓ ${HOST}:${PORT} 未被占用`, 'green'));
@@ -946,12 +1003,13 @@ async function main() {
       env: { ...process.env, PORT: String(PORT), HOST },
     });
     const code = await new Promise((r) => child.on('exit', (cd) => r(cd)));
-    say('');
+    resultSection(code === 0 ? c('前台运行结束', 'green') : c('前台运行异常退出', 'red'));
     if (code === 0) {
-      field('退出', c('正常退出（code 0）', 'green'));
+      resultField('退出', c('正常退出（code 0）', 'green'));
       return finish(0, { status: 'foreground-exit', code });
     }
-    field('退出', c(`异常退出（code ${code}）`, 'red'));
+    resultField('退出', c(`异常退出（code ${code}）`, 'red'));
+    resultField('提示', '前台模式下日志已直接打印在上方，按上面的报错修');
     return finish(1, { status: 'foreground-exit', code });
   }
 
@@ -984,7 +1042,10 @@ async function main() {
 
   const pid = child.pid;
   if (!pid) {
-    field('状态', c('✗ spawn 未返回 PID', 'red'));
+    resultSection(c('启动失败：无法派生进程', 'red'));
+    resultField('状态', c('✗ spawn 未返回 PID', 'red'));
+    resultField('退出码', '1');
+    resultField('建议', '通常是 Node 可执行文件不可执行或系统资源不足；单独跑 node server/index.js 看具体报错');
     return finish(1, { status: 'spawn-failed' });
   }
 
@@ -1038,44 +1099,44 @@ async function main() {
 
   // ---- 失败 A：进程已退出 ----
   if (!healthOk && (exited || !isAlive(pid))) {
-    section(c('启动失败：进程已退出', 'red'));
-    field('服务 PID', `${pid}（已不存在）`, 'red');
-    field('退出码', exited ? String(exited.code) : '（未捕获）', 'red');
-    if (exited?.sig) field('信号', exited.sig, 'red');
-    field('最后探测', lastDetail);
-    field('监听日志', sawListening ? '出现过 listening on' : '从未出现 listening on');
+    resultSection(c('启动失败：进程已退出', 'red'));
+    resultField('服务 PID', `${pid}（已不存在）`, 'red');
+    resultField('退出码', exited ? String(exited.code) : '（未捕获）', 'red');
+    if (exited?.sig) resultField('信号', exited.sig, 'red');
+    resultField('最后探测', lastDetail);
+    resultField('监听日志', sawListening ? '出现过 listening on' : '从未出现 listening on');
 
     // ---- ⑤ 归因 ----
     const d = diagnose(newErr + '\n' + newOut, PORT);
-    section('失败归因');
+    resultSection('失败归因');
     if (d) {
-      field('判断', c(d.title, 'red'));
-      say('');
-      say(`  ${c('为什么：', 'bold')}${d.why}`);
-      say('');
-      say(`  ${c('怎么修：', 'bold')}`);
-      d.fix.forEach((f) => say(`    · ${f}`));
+      resultField('判断', c(d.title, 'red'));
+      result('');
+      result(`  ${c('为什么：', 'bold')}${d.why}`);
+      result('');
+      result(`  ${c('怎么修：', 'bold')}`);
+      d.fix.forEach((f) => resultBullet(f));
     } else {
-      field('判断', '未匹配到已知失败模式，请看下方日志');
+      resultField('判断', '未匹配到已知失败模式，请看下方日志');
     }
 
     const errTail = newErr.split('\n').filter(Boolean).slice(-15);
     if (errTail.length) {
-      section(`错误日志（本次新增，共 ${errTail.length} 行）`);
-      errTail.forEach((l) => say('  ' + c(l, 'dim')));
+      resultSection(`错误日志（本次新增，共 ${errTail.length} 行）`);
+      errTail.forEach((l) => result('  ' + c(l, 'dim')));
     } else {
-      section('错误日志');
-      say('  ' + c('（本次启动没有写入 stderr）', 'dim'));
+      resultSection('错误日志');
+      result('  ' + c('（本次启动没有写入 stderr）', 'dim'));
       const outTail = newOut.split('\n').filter(Boolean).slice(-15);
       if (outTail.length) {
-        say('  stdout 尾部：');
-        outTail.forEach((l) => say('  ' + c(l, 'dim')));
+        result('  stdout 尾部：');
+        outTail.forEach((l) => result('  ' + c(l, 'dim')));
       }
     }
 
     try { fs.unlinkSync(PID_FILE); } catch { /* ignore */ }
-    field('PID 文件', '已删除（不留失效 PID 误导下次启动）');
-    field('退出码', '1');
+    resultField('PID 文件', '已删除（不留失效 PID 误导下次启动）');
+    resultField('退出码', '1');
     return finish(1, {
       status: 'crashed', pid, code: exited?.code ?? null,
       detail: lastDetail, diagnosis: d ? d.title : null,
@@ -1084,64 +1145,64 @@ async function main() {
 
   // ---- 失败 B：进程活着但没响应 ----
   if (!healthOk) {
-    section(c('启动异常：进程在但未响应', 'yellow'));
-    field('服务 PID', `${pid}（仍在运行）`);
-    field('最后探测', lastDetail);
-    field('监听日志', sawListening ? '已出现 listening on（端口在听，但 /api/health 不通）' : '未出现 listening on（可能卡在 store.load）');
-    field('PID 文件', '已保留（供排查）');
+    resultSection(c('启动异常：进程在但未响应', 'yellow'));
+    resultField('服务 PID', `${pid}（仍在运行）`);
+    resultField('最后探测', lastDetail);
+    resultField('监听日志', sawListening ? '已出现 listening on（端口在听，但 /api/health 不通）' : '未出现 listening on（可能卡在 store.load）');
+    resultField('PID 文件', '已保留（供排查）');
 
     const d = diagnose(newErr + '\n' + newOut, PORT);
-    say('');
+    result('');
     if (sawListening) {
-      say(`  ${c('判断：', 'bold')}端口已在监听但健康检查失败 —— 通常是启动初期的数据加载还没完成`);
-      say('    · 给它更多时间：--timeout 60000');
-      say('    · 或用文件模式排除云端因素：OPS_STORE=file');
+      result(`  ${c('判断：', 'bold')}端口已在监听但健康检查失败 —— 通常是启动初期的数据加载还没完成`);
+      resultBullet('给它更多时间：--timeout 60000');
+      resultBullet('或用文件模式排除云端因素：OPS_STORE=file');
     } else if (d) {
-      say(`  ${c('判断：', 'bold')}${d.title}`);
-      say(`  ${c('为什么：', 'bold')}${d.why}`);
-      say(`  ${c('怎么修：', 'bold')}`);
-      d.fix.forEach((f) => say(`    · ${f}`));
+      result(`  ${c('判断：', 'bold')}${d.title}`);
+      result(`  ${c('为什么：', 'bold')}${d.why}`);
+      result(`  ${c('怎么修：', 'bold')}`);
+      d.fix.forEach((f) => resultBullet(f));
     } else {
-      say(`  ${c('判断：', 'bold')}最可能是卡在 store.load()（云端慢或网络抖动）`);
-      say('    · 看日志确认停在哪一步');
-      say('    · 加大等待：--timeout 60000');
+      result(`  ${c('判断：', 'bold')}最可能是卡在 store.load()（云端慢或网络抖动）`);
+      resultBullet('看日志确认停在哪一步');
+      resultBullet('加大等待：--timeout 60000');
     }
 
-    say('');
-    say(c('  排查命令：', 'bold'));
-    say(`    ${process.platform === 'win32' ? 'Get-Content' : 'tail -n 40'} "${ERR_LOG}"`);
-    say(`    netstat -ano | findstr :${PORT}`);
-    say('    node scripts/service_status.mjs');
-    say('    node scripts/stop_service.mjs');
+    result('');
+    result(c('  排查命令：', 'bold'));
+    result(`    ${process.platform === 'win32' ? 'Get-Content' : 'tail -n 40'} "${ERR_LOG}"`);
+    result(`    netstat -ano | findstr :${PORT}`);
+    result('    node scripts/service_status.mjs');
+    result('    node scripts/stop_service.mjs');
 
-    field('退出码', '1');
+    resultField('退出码', '1');
     return finish(1, { status: 'unhealthy', pid, detail: lastDetail, sawListening });
   }
 
   // ---- 成功 ----
   const hs = await health(PORT, 2000);
-  section(c('启动成功', 'green'));
-  field('服务 PID', c(String(pid), 'green'));
-  field('监听地址', `http://${HOST}:${PORT}`);
-  field('本机访问', `http://127.0.0.1:${PORT}`);
+  resultSection(c('启动成功', 'green'));
+  resultField('服务 PID', c(String(pid), 'green'));
+  resultField('监听地址', `http://${HOST}:${PORT}`);
+  resultField('本机访问', `http://127.0.0.1:${PORT}`);
   if (HOST === '0.0.0.0') {
     const lan = Object.values(os.networkInterfaces()).flat()
       .find((i) => i && i.family === 'IPv4' && !i.internal);
-    if (lan) field('局域网访问', `http://${lan.address}:${PORT}`);
+    if (lan) resultField('局域网访问', `http://${lan.address}:${PORT}`);
   }
-  field('存储模式', cfgInfo.mode === 'cloud' ? `cloud（${cfgInfo.cloudCfg?.resourceId || '?'}）` : 'file');
-  field('健康状态', c(`✓ ${lastDetail}`, 'green'));
-  if (hs.summary) field('数据规模', hs.summary);
-  field('PID 文件', PID_FILE);
-  field('日志（out）', OUT_LOG);
-  field('日志（err）', ERR_LOG);
+  resultField('存储模式', cfgInfo.mode === 'cloud' ? `cloud（${cfgInfo.cloudCfg?.resourceId || '?'}）` : 'file');
+  resultField('健康状态', c(`✓ ${lastDetail}`, 'green'));
+  if (hs.summary) resultField('数据规模', hs.summary);
+  resultField('PID 文件', PID_FILE);
+  resultField('日志（out）', OUT_LOG);
+  resultField('日志（err）', ERR_LOG);
 
-  say('');
-  say(c('  常用命令：', 'bold'));
-  say(`    看日志   ${process.platform === 'win32' ? `Get-Content -Wait "${OUT_LOG}"` : `tail -f "${OUT_LOG}"`}`);
-  say('    看状态   node scripts/service_status.mjs');
-  say('    停止     node scripts/stop_service.mjs');
-  say('    重启     node scripts/start_service.mjs --force');
+  result('');
+  result(c('  常用命令：', 'bold'));
+  result(`    看日志   ${process.platform === 'win32' ? `Get-Content -Wait "${OUT_LOG}"` : `tail -f "${OUT_LOG}"`}`);
+  result('    看状态   node scripts/service_status.mjs');
+  result('    停止     node scripts/stop_service.mjs');
+  result('    重启     node scripts/start_service.mjs --force');
 
   return finish(0, {
     status: 'started', pid, port: PORT, host: HOST,
