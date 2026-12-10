@@ -147,6 +147,122 @@ def changed_md(base=None):
 ANGLE_HINT = re.compile(r'<[A-Za-z]')
 
 
+# ── 断言类措辞须附实测证据（M-3 交付物 2） ─────────────────────────
+#
+# 【为什么加这一段】P-1 的错误结论**先写进了两份文档**，然后才被代码实测推翻。
+# 说明文档也是错误传播载体：只校验代码不够，还得盯住"文档里下了权限结论却没给证据"。
+#
+# 【为什么只报 WARN 不阻断】文档表述千变万化，强制阻断必然大量误报；
+# 先用提示建立习惯，等误报率足够低再考虑升级。
+#
+# 【为什么按"句"判断而不是按"文件"或"全文"】
+#   · 按全文：一份文档里只要某处贴了 HTTP 状态码，全篇放行 —— 漏报最多。
+#   · 不判断证据：只要出现触发词就报 —— 现存 17 份文档全中，天天红，等于没有。
+#   · 按句 + 就近 2 行：既能抓住"下了结论没给证据"的真问题，又不至于把
+#     已经写对证据的句子一起罚。证据写在很远的章节里会漏，这是刻意的取舍：
+#     宁可漏报（人还会看图），不要误报（人会关掉这个检查）。
+#
+# 【为什么排除纠正性语境】现存文档里大量触发词出现在**纠正**句子中：
+#     "原文称「X 无角色限制」——与事实相反"
+#     "P3-2 作废"
+#     "~~GET /api/v2/agents 端点无角色限制~~"
+# 这些不是新断言，是**推翻旧断言**的记录。把它们报出来会淹没真正需要补证据的句子。
+ASSERT_WORDS = ('无鉴权', '无角色限制', '登录即可', '返回 200', '返回 403')
+
+# 证据词：出现任一即认为「这句话给了实测结果」
+EVIDENCE_RE = re.compile(
+    r'HTTP\s*(?:状态码\s*)?[245]\d\d'      # HTTP 200 / HTTP 403 / HTTP 状态码 403
+    r'|errCode'                            # errCode 字段名
+    r'|PERMISSION_DENIED|WINDOW_ACCESS_DENIED|ADMIN_ONLY|SCOPE_REQUIRED'  # 本项目错误码常量
+    r'|\b[A-Z][A-Z_]{6,}\b'                # 其他全大写错误码常量（READONLY_FORBIDDEN / CERTIFICATION_…）
+    r'|实测|\d+/\d+\s*(?:返回|通过|一致)'   # 「实测：…」「2/2 返回 200」这类已给结果
+    r'|curl\s'                             # 贴了 curl 命令
+    r'|\d{3}\s*·\s*[A-Z_]{4,}'             # "403 · PERMISSION_DENIED" 紧凑写法
+)
+
+# 纠正性 / 非断言语境：同一行出现这些词 → 不是在「下新结论」
+CORRECTION_RE = re.compile(
+    r'与事实相反|事实并非|作废|已更正|属误判|~~|而非|不是无|并不是|原先|原文称|曾错误'
+    r'|当初|误套|误判|回顾|事后'            # 回顾性叙述：「我当初把…误套到…」
+    r'|^\s*\|.*\|\s*$'                     # 表格行里作为「规则/词表」列举（见下方说明）
+    r'|次数|计数|统计'                      # 指标定义（「返回 200 的次数」不是断言）
+    r'|必须|应当|不得|禁止|不允许|才能说|之前先'  # 规则陈述：「断言 X 之前必须实测一次」
+    r'|若返回|如果返回|当返回'                 # 条件分支（「若返回 200 且名称一致 → …」）
+    r'|写明|指出|引用'                        # 转述他人结论
+)
+
+# 【为什么要排除"表格行"和"指标定义"】
+# 实测存量 145 份文档时发现两类高发误报：
+#   ① 规则表：任务卡里 `| 无角色限制 / 无鉴权 / 登录即可 |` 是在**列举触发词**，
+#      不是在断言某个端点。这类行往往整行都是词表。
+#   ② 指标定义：「返回 200 的次数」是统计口径，不是结论。
+# 两者都不该要求补证据。用"行里触发词占比很高"和"紧跟数量词"来识别。
+# 这是启发式，会漏掉少数真问题 —— 可接受：WARN 本就是建立习惯，不是判据。
+
+# 证据可就近在命中行的上下 2 行内（表格/列表里证据常写在同一行的下一行）
+EVIDENCE_WINDOW = 2
+
+
+def _is_wordlist_row(text, words):
+    """
+    判断这一行是不是在「列举词表/规则」而不是下断言。
+
+    典型误报形态（存量文档实测）：
+      | `无角色限制` / `无鉴权` / `登录即可` | 「端点无角色限制」 |
+    特征是：多个触发词并列 + 大量分隔符，且句子很短。
+    """
+    if len(words) < 2:
+        return False
+    # 触发词总长 / 整行长度 —— 词表行里触发词占比很高
+    cover = sum(len(w) for w in words) / max(1, len(text))
+    seps = text.count('/') + text.count('|') + text.count('、')
+    return cover > 0.18 and seps >= 2
+
+
+def scan_assertions_without_evidence(md_path):
+    """
+    扫一份 md，返回「下了权限结论但没给实测证据」的行。
+
+    返回 list[dict]：{line, text, words}
+      words = 该行命中的触发词（去重保序）
+
+    只报 WARN，不影响退出码 —— 调用方决定怎么呈现。
+    """
+    hits = []
+    try:
+        lines = io.open(md_path, encoding='utf-8', errors='replace').read().split('\n')
+    except Exception:
+        return hits
+
+    for i, raw in enumerate(lines):
+        text = raw.strip()
+        if not text:
+            continue
+
+        # 1) 命中触发词？（按出现顺序记下来，便于提示里点名）
+        words = [w for w in ASSERT_WORDS if w in text]
+        if not words:
+            continue
+
+        # 2) 纠正性语境 → 不是新断言，跳过
+        if CORRECTION_RE.search(text):
+            continue
+
+        # 2b) 词表行（列举规则而非下断言）→ 跳过
+        if _is_wordlist_row(text, words):
+            continue
+
+        # 3) 就近找证据（本行 + 上下各 2 行）
+        lo = max(0, i - EVIDENCE_WINDOW)
+        hi = min(len(lines), i + EVIDENCE_WINDOW + 1)
+        nearby = '\n'.join(lines[lo:hi])
+        if EVIDENCE_RE.search(nearby):
+            continue
+
+        hits.append({'line': i + 1, 'text': text[:120], 'words': words})
+    return hits
+
+
 def has_angle_suspect(md_path):
     """粗判：文件里是否有「小于号后接字母」的可疑位置。仅作 WARN/FAIL 分流用。"""
     try:
@@ -291,6 +407,23 @@ def main():
 
     print('校验本次改动的 %d 份 md（仅这些，未改动的不查）' % len(files))
     print('')
+
+    # ── 断言类措辞须附实测证据（M-3 交付物 2）──
+    # 放在转换校验之前：它只读文件、不起转换器，秒级完成，先给人看。
+    # 【不影响退出码】WARN 不阻断 —— 理由见 ASSERT_WORDS 上方那段注释。
+    assert_hits = []
+    for f in files:
+        for h in scan_assertions_without_evidence(os.path.join(ROOT, f)):
+            assert_hits.append((f, h))
+
+    if assert_hits:
+        print('[WARN] 断言类措辞未附实测证据：%d 处' % len(assert_hits))
+        for f, h in assert_hits:
+            print('   %s:%d  「%s」' % (f, h['line'], '、'.join(h['words'])))
+            print('      %s' % h['text'])
+        print('   要求：这类句子下的是权限结论，须附「HTTP 状态码 · errCode」形式的实测结果')
+        print('         （例：HTTP 403 · PERMISSION_DENIED）。仅提示，不阻断。')
+        print('')
 
     fails = []
     warns = []
