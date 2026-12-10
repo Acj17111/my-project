@@ -156,53 +156,182 @@ const STORE_WRITE_PATTERNS = [
 /** A3：显式声明副作用 */
 const RE_DECLARED = /会修改线上数据|会变更线上数据/;
 
-/** 隔离实例识别（第二层 ②） */
-const ISOLATION_MARKERS = [
-  { re: /mkdtemp/, label: 'mkdtemp 临时目录' },
+/**
+ * 隔离实例识别（第二层 ②）
+ *
+ * ⚠️ 强标记只认**代码行**（调用/字面量），必须在剥离注释后的源码里匹配。
+ * 为什么：QA 复验时用一个「注释里写着『本文件没有任何 mkdtemp / tmpdir / :4176，
+ * 它是隔离实例，不碰 4174』」的探针脚本，就骗到了豁免 —— 检查器把注释里的**否命题**
+ * 当成了证据，一个真建 PG-999 并 flush() 写盘的脚本拿到了退出码 0。
+ * 所以：强标记在 code 上匹配，且「自我声明」降为弱标记（见 ISOLATION_WEAK）。
+ */
+const ISOLATION_STRONG = [
+  { re: /\bmkdtemp\w*\s*\(/, label: 'mkdtemp 临时目录' },
   { re: /\bmakeEngine\s*\(/, label: '测试 helper makeEngine()' },
   { re: /\btmpdir\s*\(\s*\)/, label: 'os.tmpdir()' },
-  { re: /127\.0\.0\.1:4176|:4176\b/, label: '隔离端口 :4176' },
-  { re: /临时 dataDir|隔离实例|不碰 4174/, label: '源码声明「临时 dataDir / 隔离实例 / 不碰 4174」' },
+  // 隔离端口：4176 起（4174 是云端主实例，4175/4176/4177 是各屏验收用的隔离端口）
+  { re: /:\s*417[5-9]\b/, label: '隔离端口 :4176' },
 ];
 
 /**
- * 弱标记：`dataDir` 单独出现**不能**证明是隔离实例。
- * `scripts/reset-demo.js` 就写了 `const dataDir = …'../data/'` —— 那是仓库真实数据目录，
- * 它 `store.reset()` 会把演示数据整份重写。把裸 dataDir 当隔离证据会直接漏掉这个「一键清空」脚本。
- * 因此 dataDir 只在**已有强标记**（mkdtemp / tmpdir / makeEngine）时作为佐证使用。
+ * 弱标记（**不得单独成立**，只作佐证/说明用）：
+ *   · 「隔离实例 / 临时 dataDir / 不碰 4174」——纯自我声明，注释里写什么都行，不能当证据；
+ *   · `dataDir` 变量名——`scripts/reset-demo.js` 写的是 `const dataDir = …'../data/'`，
+ *     那是仓库真实数据目录，把裸 dataDir 当隔离证据会直接漏掉这个「一键清空」脚本。
  */
-const RE_WEAK_TEMPDIR = /\bdataDir\b/;
+const ISOLATION_WEAK = [/临时 dataDir|隔离实例|不碰 4174/, /\bdataDir\b/];
 
-/** 反向保护：文件里出现「指向线上 4174 的基址」或「仓库真实数据目录」时，隔离豁免失效 */
-const RE_LIVE_BASE =
-  /(?:^|[^\w$])(?:[\w$]*(?:base|BASE|url|URL)[\w$]*)\s*=\s*['"`][^'"`]*:4174|ONLINE_BASE_URL|['"`]\.\.\/data\/['"`]/;
+/**
+ * 线上写入识别（反向保护，替代原来「靠变量名 base/url 认基址」的做法）。
+ *
+ * 原来按 `const xxxBase = 'http://…:4174'` 这种赋值形态匹配，QA 实测两种绕过：
+ *   · 内联 URL：`fetch('http://127.0.0.1:4174/api/v2/budget/books', { method:'POST' })`
+ *   · 变量名不叫 base/url：`const HOST = 'http://127.0.0.1:4174'`
+ * 现在改为对**代码行里的 `:4174` 字面量**生效，再用同一套上下文窗口判断：
+ * 窗口内出现写动词 → 该处是线上写，豁免失效；只有只读 GET → 豁免保持。
+ *
+ * 为什么必须区分「只读 GET」：verify_screen_20 / verify_screen_22 /
+ * verify_screens_18_25_26_42_45 三个脚本都有一段「云端 4174 只读核对」（GET /api/health），
+ * 见 4174 就失效会把这三个正确豁免的脚本打成误报。
+ */
+const RE_LIVE_HOST = /:4174\b/;
+
+/** 其它线上证据（在代码里出现即算）：线上基址环境变量、仓库真实数据目录 */
+const RE_LIVE_EXTRA = /ONLINE_BASE_URL|['"`]\.\.\/data\/['"`]/;
 
 /** 合规判据 ①：文件头 40 行内的效果警示 */
 const RE_WARNING = /⚠️|⚠|会修改|会变更/;
 
-/** 合规判据 ②：还原说明 = 有「还原语义」+ 有「具体手段」 */
+/**
+ * 合规判据 ②：还原说明 = 有「还原语义」+ 有「具体手段」。
+ *
+ * ⚠️ 「手段」词表刻意收窄：原来含 `恢复`，「恢复原状」一句话就能同时满足
+ * 「有还原词」和「有手段」两支，判据被自己架空（QA 实测 d_vague_restore 过检）。
+ * 现在只认**可执行的具体动作**：接口端点、脚本名、命令行开关、备份文件名。
+ */
 const RE_RESTORE_WORD = /还原|回滚|rollback|恢复原状/i;
-const RE_RESTORE_MEANS = /unsplit|renegotiate|重置|恢复|还原命令/i;
+/**
+ * 「具体手段」词表：只认**能作用于被改数据的动作**。
+ * 刻意不收 `git checkout`：它恢复的是源码文件，不是这些脚本写进云端 / data/*.json 的数据，
+ * 「还原：git checkout -- package.json」是典型的假还原路径（QA 的 a_pkgpath 探针）。
+ */
+const RE_RESTORE_MEANS =
+  /unsplit|renegotiate|重置|还原命令|--disable|--apply|--ids|restore_cloud_snapshot|backup_cloud_snapshot|\bcp\s|store\.backup|_backup|\.backup\.|(?:DELETE|POST|PUT|PATCH)\s+\/api\/[\w/${}.-]+/i;
 
-/** 合规判据 ③：目标范围 */
+/**
+ * 合规判据 ③：目标范围。
+ *
+ * ⚠️ 原来有一支是「任意 `xxx.json` / `data/` 路径」，结果**近乎恒真**：
+ * 每个真实脚本都有 `import … from '../shared/engine.js'`，import 的模块路径
+ * 就把「文件路径」这支满足了（QA 实测 c_nothing 探针只报缺警示/缺还原，没报缺范围）。
+ * 现在把路径一支收紧为「已知数据目录 + 含目录分隔 + 带扩展名」，并在取 header 文本时
+ * 剔除 import / export-from / require 行（见 headerForScope）。
+ * 集合名一支也要求出现在代码化上下文（反引号/引号包裹、或 `d.groups` 这种点号访问），
+ * 避免散文里的英文单词（如 CHANGELOG 的 changes）蒙中。
+ */
 const COLLECTION_NAMES = [
   'groups', 'groupMembers', 'groupAccounts', 'designatedMembers', 'budgetBooks', 'budgets',
   'archives', 'dailyArchives', 'warranty', 'policyFlags', 'directMessages', 'notifications',
   'aiWorkflowRuns', 'serviceChats', 'agentCalls', 'progress', 'materials', 'changes',
   'calls', 'flowStates', 'files', 'audit', 'users', 'projects',
 ];
+const SCOPE_COLLECTIONS = COLLECTION_NAMES.join('|');
+const QUOTE_CHARS = '`"\''; // 反引号 / 双引号 / 单引号
 const RE_SCOPE = new RegExp(
   [
     '\\bPG-\\d{3}\\b',
-    `\\b(?:${COLLECTION_NAMES.join('|')})\\b`,
-    '[\\w./-]+\\.(?:mjs|js|json|md|csv|log|sql)\\b',
-    '(?:data|config|docs|logs|shared|server|tests)/',
+    // 集合名：反引号/引号包裹（`groups`）、点号访问（d.groups）、或被点号访问（policyFlags.windowAcl）
+    '[' + QUOTE_CHARS + '](?:' + SCOPE_COLLECTIONS + ')[' + QUOTE_CHARS + ']',
+    '\\.(?:' + SCOPE_COLLECTIONS + ')\\b',
+    '\\b(?:' + SCOPE_COLLECTIONS + ')\\.[\\w$]+',
+    // 路径：已知数据目录 + 目录分隔 + 扩展名（不含模块 import 路径）。
+    // 尾部允许占位符与中文（如 output/backup/<时间戳>.json），因为那确实是写盘目标。
+    '(?:data|config|docs|logs|output|backups|archive|public)\\/[^\\s\'"`，。、（）()]*\\.[a-z]+',
   ].join('|'),
 );
 
 /* ==========================================================================
  * 工具函数
  * ======================================================================== */
+
+/**
+ * 剥离注释，把注释字符替换成空格（**保持字符偏移与换行不变**，这样行号、正则下标都还能用）。
+ *
+ * 为什么必须剥：检查器原来直接在原文上匹配，注释里的文字就成了证据 ——
+ *   · P1：注释写「本文件没有 mkdtemp，它是隔离实例」→ 检查器把**否命题**当强标记，
+ *     一个真写盘的探针脚本被豁免成退出码 0；
+ *   · P6：A2 的证据行号经常指向「注释里提到 store.replace()」的那一行。
+ * 剥完之后只认代码行，两类问题一起消失。
+ *
+ * 实现要点：单引号 / 双引号 / 模板字符串内的 `//` 不能被当注释起点
+ * （本项目脚本里有大量 `'http://127.0.0.1:4174/...'`、模板串里嵌 CDP page-eval），
+ * 所以要做一个最小状态机：normal / 'string' / "string" / `template` / // 行注释 / 块注释。
+ * 状态机只处理「哪种状态」不解析语义，对目的（去掉注释）够用。
+ *
+ * @param {string} src
+ * @returns {string} 与 src 等长、注释位置被空格覆盖的字符串
+ */
+function stripComments(src) {
+  const out = src.split('');
+  const blank = (i) => {
+    if (i < out.length && out[i] !== '\n' && out[i] !== '\r') out[i] = ' ';
+  };
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    const next = src[i + 1];
+
+    // 行注释
+    if (c === '/' && next === '/') {
+      let j = i;
+      while (j < n && src[j] !== '\n') {
+        blank(j);
+        j += 1;
+      }
+      i = j;
+      continue;
+    }
+
+    // 块注释
+    if (c === '/' && next === '*') {
+      let j = i;
+      while (j < n && !(src[j] === '*' && src[j + 1] === '/')) {
+        blank(j);
+        j += 1;
+      }
+      // 收尾的 `*/` 也抹掉
+      blank(j);
+      blank(j + 1);
+      i = j + 2;
+      continue;
+    }
+
+    // 字符串 / 模板串：整体跳过内容，避免把字符串里的 // 当注释
+    if (c === '"' || c === "'" || c === '`') {
+      const quote = c;
+      let j = i + 1;
+      while (j < n) {
+        if (src[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (src[j] === quote) {
+          j += 1;
+          break;
+        }
+        // 单双引号字符串不跨行（跨行说明是语法错，按行终止，避免整份源码被吃掉）
+        if (quote !== '`' && src[j] === '\n') break;
+        j += 1;
+      }
+      i = j;
+      continue;
+    }
+
+    i += 1;
+  }
+  return out.join('');
+}
 
 /**
  * 把源码切成行数组（保留原行号 1-based 语义）。
@@ -284,27 +413,32 @@ function classifyWriteSite(lines, lineIdx) {
 /**
  * 判断脚本是否「有写副作用」，返回证据清单。
  *
- * TODO（保留，不在本次实现）：若将来出现 `fs.writeFile('data/…')` 直写脚本，
- * 在这里补一条 A2 模式；实测当前仓库 0 命中，写了就是死代码。
+ * TODO（已知边界，不实现）：本判据只认大写写动词字面量（'POST'/'PUT'/…）。
+ *   小写 `method: 'post'`、`axios.post()`、`http.request({method})` 走变量传值等写法
+ *   不在判定范围内。当前仓库 grep 0 命中，属未来风险；出现时在这里补模式。
  *
- * @param {string} src
- * @param {string[]} lines
+ * @param {string} code      剥离注释后的源码（A1/A2 只在这里找证据）
+ * @param {string} raw       原文（A3「显式声明」必须读注释，所以用原文）
+ * @param {string[]} codeLines
  * @param {number[]} starts
- * @returns {{http: Array, store: Array, declared: Array}}
+ * @param {string[]} rawLines
+ * @returns {{http: Array, store: Array, declared: Array, verbLines: number[]}}
  */
-function findSideEffects(src, lines, starts) {
+function findSideEffects(code, raw, codeLines, starts, rawLines) {
   const http = [];
   const store = [];
   const declared = [];
   const seen = new Set();
+  const verbLines = [];
 
-  // A1 写请求
+  // A1 写请求（只认代码里的写动词字面量，注释里的不算）
   RE_WRITE_VERB.lastIndex = 0;
-  let m = RE_WRITE_VERB.exec(src);
+  let m = RE_WRITE_VERB.exec(code);
   while (m !== null) {
     const lineIdx = lineIndexAt(starts, m.index);
-    const cls = classifyWriteSite(lines, lineIdx);
+    const cls = classifyWriteSite(codeLines, lineIdx);
     const key = `http|${m[1]}|${lineIdx + 1}`;
+    if (!verbLines.includes(lineIdx)) verbLines.push(lineIdx);
     if (!seen.has(key)) {
       seen.add(key);
       http.push({
@@ -314,16 +448,16 @@ function findSideEffects(src, lines, starts) {
         verdict: cls.verdict,
         url: cls.url,
         evidenceLine: cls.evidenceLine,
-        text: (lines[lineIdx] || '').trim(),
+        text: (codeLines[lineIdx] || '').trim(),
       });
     }
-    m = RE_WRITE_VERB.exec(src);
+    m = RE_WRITE_VERB.exec(code);
   }
 
-  // A2 写 store
+  // A2 写 store（同样只认代码，注释里提到 store.replace() 不再算证据）
   for (const p of STORE_WRITE_PATTERNS) {
     p.re.lastIndex = 0;
-    let sm = p.re.exec(src);
+    let sm = p.re.exec(code);
     while (sm !== null) {
       const lineIdx = lineIndexAt(starts, sm.index);
       const key = `store|${p.kind}|${lineIdx + 1}`;
@@ -333,40 +467,99 @@ function findSideEffects(src, lines, starts) {
           kind: p.kind,
           label: p.label,
           line: lineIdx + 1,
-          text: (lines[lineIdx] || '').trim(),
+          text: (codeLines[lineIdx] || '').trim(),
         });
       }
       // 零宽匹配保护：正常不会发生，防死循环
       if (sm.index === p.re.lastIndex) p.re.lastIndex += 1;
-      sm = p.re.exec(src);
+      sm = p.re.exec(code);
     }
   }
 
-  // A3 显式声明
+  // A3 显式声明（这一支的意义就是「人在注释里写明了」，所以读原文）
+  const { starts: rawStarts } = splitLines(raw);
   const declRe = new RegExp(RE_DECLARED.source, 'g');
-  let dm = declRe.exec(src);
+  let dm = declRe.exec(raw);
   while (dm !== null) {
-    const lineIdx = lineIndexAt(starts, dm.index);
-    declared.push({ kind: 'declared', line: lineIdx + 1, text: (lines[lineIdx] || '').trim() });
-    dm = declRe.exec(src);
+    const lineIdx = lineIndexAt(rawStarts, dm.index);
+    declared.push({ kind: 'declared', line: lineIdx + 1, text: (rawLines[lineIdx] || '').trim() });
+    dm = declRe.exec(raw);
   }
 
-  return { http, store, declared };
+  return { http, store, declared, verbLines };
+}
+
+/**
+ * 线上写入识别：代码里出现 `:4174` 的行，用上下文窗口看有没有写动词。
+ * 只读 GET 不算（三个验收脚本都有 `GET /api/health` 的 4174 只读核对）。
+ * @param {string[]} codeLines 剥离注释后的行
+ * @param {number[]} verbLines 代码里写动词所在行（0-based）
+ * @returns {Array<{line:number, verbLine:number}>}
+ */
+function detectLiveWrites(codeLines, verbLines) {
+  const hits = [];
+  for (let i = 0; i < codeLines.length; i += 1) {
+    if (!RE_LIVE_HOST.test(codeLines[i])) continue;
+    const lo = Math.max(0, i - CTX_UP);
+    const hi = Math.min(codeLines.length - 1, i + CTX_DOWN);
+    const inWindow = verbLines.filter((ln) => ln >= lo && ln <= hi);
+    if (inWindow.length > 0) hits.push({ line: i + 1, verbLine: inWindow[0] + 1 });
+  }
+  return hits;
 }
 
 /**
  * 隔离实例识别（第二层 ②）。
- * @param {string} src
- * @returns {{isolated: boolean, reasons: string[], liveBase: boolean}}
+ *
+ * @param {string} code 剥离注释后的源码（强标记只在这里找）
+ * @param {string} raw 原文（弱标记「孤立声明」只能作为佐证）
+ * @param {string[]} codeLines
+ * @param {number[]} verbLines
+ * @returns {{isolated: boolean, reasons: string[], liveBase: boolean, liveHits: Array}}
  */
-function detectIsolation(src) {
-  const reasons = ISOLATION_MARKERS.filter((mk) => mk.re.test(src)).map((mk) => mk.label);
-  const liveBase = RE_LIVE_BASE.test(src);
-  // dataDir 只作佐证（弱标记），单独出现不算隔离证据 —— 见 RE_WEAK_TEMPDIR 处的说明
-  if (reasons.length > 0 && RE_WEAK_TEMPDIR.test(src)) reasons.push('临时 dataDir');
-  // 反向保护：有线上基址/真实数据目录时豁免失效（防「隔离引擎 + 线上写入」混写脚本被兜掉）
-  const isolated = reasons.length > 0 && !liveBase;
-  return { isolated, reasons, liveBase };
+function detectIsolation(code, raw, codeLines, verbLines) {
+  const strong = ISOLATION_STRONG.filter((mk) => mk.re.test(code)).map((mk) => mk.label);
+  const weak = ISOLATION_WEAK.filter((re) => re.test(raw) || re.test(code));
+  const liveHits = detectLiveWrites(codeLines, verbLines);
+  const liveExtra = RE_LIVE_EXTRA.test(code);
+  const liveBase = liveHits.length > 0 || liveExtra;
+
+  // 强标记必须至少有一个；弱标记（自我声明 / dataDir）只作佐证，不能单独成立
+  const reasons = strong.slice();
+  if (strong.length > 0) {
+    if (weak.some((re) => /dataDir/.test(String(re)))) reasons.push('临时 dataDir');
+    if (/临时 dataDir|隔离实例|不碰 4174/.test(raw)) reasons.push('源码声明「临时 dataDir / 隔离实例 / 不碰 4174」');
+  }
+
+  const isolated = strong.length > 0 && !liveBase;
+  return { isolated, reasons, liveBase, liveHits };
+}
+
+/**
+ * 取用于判据 ③ 的文件头文本：前 40 行，但剔除模块加载语句。
+ *
+ * 为什么剔除：`import { OpsEngine } from '../shared/engine.js'` 的模块路径
+ * 会让「文件路径」那一支恒真 —— 任何真实脚本都会 import 本地模块。
+ * @param {string[]} lines 原文行
+ * @returns {{text: string, removed: string[]}}
+ */
+function headerForScope(lines) {
+  const removed = [];
+  const kept = [];
+  for (const line of lines.slice(0, HEADER_LINES)) {
+    const isModuleLoad =
+      /^\s*import\b/.test(line) ||
+      /^\s*\}?\s*from\s+['"]/.test(line) ||
+      /^\s*export\s+[^;]*\bfrom\s+['"]/.test(line) ||
+      /\brequire\s*\(\s*['"]/.test(line);
+    if (isModuleLoad) {
+      removed.push(line.trim());
+      continue;
+    }
+    // 兜底：把 `from '…'` 这种尾巴抹掉（单行 import 的变体）
+    kept.push(line.replace(/\bfrom\s+['"][^'"]*['"]/g, ' '));
+  }
+  return { text: kept.join('\n'), removed };
 }
 
 /**
@@ -379,7 +572,7 @@ function checkCompliance(src, lines) {
   const header = lines.slice(0, HEADER_LINES).join('\n');
   const headerArr = lines.slice(0, HEADER_LINES);
 
-  // ① 效果警示（只认文件头 40 行）
+  // ① 效果警示（只认文件头 40 行；这一支读原文，因为 ⚠️ 本来就写在注释里）
   const headerHit = headerArr.find((l) => RE_WARNING.test(l));
   const warnLine = headerArr.indexOf(headerHit) >= 0 ? headerArr.indexOf(headerHit) + 1 : null;
   const hasWarning = Boolean(headerHit);
@@ -395,8 +588,10 @@ function checkCompliance(src, lines) {
   const restoreMeans = RE_RESTORE_MEANS.test(src);
   const hasRestore = restoreWord && restoreMeans;
 
-  // ③ 目标范围（只认文件头 40 行）
-  const hasScope = RE_SCOPE.test(header);
+  // ③ 目标范围（只认文件头 40 行，且剔除 import 路径）
+  const scope = headerForScope(lines);
+  const hasScope = RE_SCOPE.test(scope.text);
+  void header;
 
   const missing = [];
   if (!hasWarning) missing.push('效果警示');
@@ -414,6 +609,7 @@ function checkCompliance(src, lines) {
       restoreMeans,
       hasRestore,
       hasScope,
+      scopeRemovedImportLines: scope.removed.length,
     },
   };
 }
@@ -425,10 +621,15 @@ function checkCompliance(src, lines) {
  * @returns {Object}
  */
 function analyzeFile(fileName, src) {
+  // 原文行：供判据 ①②③（标注都写在注释里）与 A3 使用
   const { lines, starts } = splitLines(src);
-  const eff = findSideEffects(src, lines, starts);
+  // 代码行：把注释抹成空格（等长，行号不变），A1/A2 与隔离识别都只看这里
+  const code = stripComments(src);
+  const { lines: codeLines } = splitLines(code);
+
+  const eff = findSideEffects(code, src, codeLines, starts, lines);
   const bizSites = eff.http.filter((s) => s.verdict === 'business');
-  const iso = detectIsolation(src);
+  const iso = detectIsolation(code, src, codeLines, eff.verbLines);
 
   const evidence = [];
   for (const s of bizSites) evidence.push(`业务写请求 ${s.verb}（第 ${s.line} 行${s.url ? ' → ' + s.url : ''}）`);
@@ -445,6 +646,7 @@ function analyzeFile(fileName, src) {
     isolated: iso.isolated,
     isolationReasons: iso.reasons,
     liveBase: iso.liveBase,
+    liveHits: iso.liveHits,
     compliant: null,
     missing: [],
     detail: null,
