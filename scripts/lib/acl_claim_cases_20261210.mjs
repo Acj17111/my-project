@@ -182,4 +182,77 @@ export const CASES = [
     measured: '2026-12-10 · aib001 · bb-PG-001-eng_budget-1 · HTTP 403 BOOK_VOID_FORBIDDEN',
     source: 'shared/engine.js:6778-6781「仅本组业主可作废预算书」',
   },
+
+  // ── 第 6 组 · 锁定（/lock）：仅本组业主 —— 2026-12-11 补 ──────────────────
+  //
+  // 补这条的理由：M-1-C 要求「至少 10 条」，原表只有 7 条。
+  // 挑 lock 是因为它与已覆盖的 void 构成「同为业主专属、但错误码不同」的一对：
+  // 作废与锁定是两个独立端点、两个独立错误码，只测 void 不能推出 lock 也有门禁。
+  {
+    id: 'lock-aib-denied',
+    endpoint: '/api/v2/budget/books/{bookId}/lock',
+    method: 'POST',
+    role: 'AI_BUDGET',
+    projectId: 'PG-001',
+    // 空 body 是刻意的：lock 没有入参校验，权限判定就是第一道关。
+    // 若门禁被误删，这条会**真的锁定**预算书 —— 但那正是它必须存在的原因。
+    body: {},
+    expect: 403,
+    expectCode: 'BOOK_LOCK_FORBIDDEN',
+    resolveBook: { projectId: 'PG-001', windowType: 'eng_budget' },
+    measured: '2026-12-11 · aib001 · bb-PG-001-eng_budget-1 / -2 / bb-PG-006-eng_budget-1 三本均 HTTP 403 BOOK_LOCK_FORBIDDEN（换书、换组结论不变）',
+    source: 'shared/engine.js:6917「仅本组业主可锁定预算书」（LOCK 端点权限判定先于状态判定）',
+  },
+
+  // ── 第 7 组 · 初估（/estimate）：仅本组席位上的 AI 预算员 / 设计 ────────────
+  //
+  // 补这条的理由：它是全表**唯一**一条判据落在「席位归属」而非「角色」的案例。
+  // engine.js:5995-6006 的注释明确写了不能复用 canWindow（那会放行业主/项管），
+  // 而是查 dm.aiBudgetIds / dm.designId。用 OWNER 测正好卡在这个差异上：
+  // 业主在别的预算端点（定档、作废、锁定）都是放行方，唯独这里被拒。
+  // 只测「AI 预算员能做什么」推不出「业主不能做什么」。
+  {
+    id: 'estimate-owner-denied',
+    endpoint: '/api/v2/budget/window/{projectId}/estimate',
+    method: 'POST',
+    role: 'OWNER',
+    projectId: 'PG-001',
+    body: {},
+    expect: 403,
+    expectCode: 'ESTIMATE_FORBIDDEN',
+    resolveBook: null,
+    measured: '2026-12-11 · own001 · PG-001 与 PG-006 均 HTTP 403 ESTIMATE_FORBIDDEN',
+    source: 'shared/engine.js:5995-6006 席位判定（isSeatedAi / isSeatedDesign），「业主只是等着看初估」',
+  },
+
+  // ── 第 8 组 · 材料清单（/api/materials）：窗口层准入 ─────────────────────
+  //
+  // 补这条的理由：全表**唯一**覆盖「窗口层」（WINDOW_MATRIX）而非「档案层」的案例。
+  // 前 7 条的错误码全是 *_FORBIDDEN 或 PERMISSION_DENIED，
+  // 这条是唯一会返回 WINDOW_ACCESS_DENIED 的 —— 两层是独立机制，
+  // 只测档案层无法证明窗口层也接上了（engine.js:516-521 ⑧ 步）。
+  //
+  // 【为什么用 DESIGN 而不是 CONTRACTOR】两者在 mat_budget 列都是 null，
+  // 但 DESIGN 在角色白名单内（['SUPPLIER','OWNER','SUPERVISOR','DESIGN','ADMIN']），
+  // 所以对 DESIGN 而言**只有窗口层能拦住它** —— 这才能证明窗口层真的在工作。
+  // 用 CONTRACTOR 的话两层都会拒，即使窗口层失效也照样 403，断言就失去了区分力。
+  //
+  // ⚠️ 本条依赖运行时配置 policyFlags.windowAcl === true。
+  //    flag 关闭时第 ⑧ 步整段不执行，DESIGN 会走角色白名单 → 200 且返回数据。
+  //    这是已知的环境依赖，不是断言写错；若未来默认关闭，请先确认再改本条。
+  {
+    id: 'materials-design-window-denied',
+    endpoint: '/api/materials?projectId={projectId}',
+    method: 'GET',
+    role: 'DESIGN',
+    projectId: 'PG-001',
+    body: undefined,
+    expect: 403,
+    expectCode: 'WINDOW_ACCESS_DENIED',
+    resolveBook: null,
+    measured: '2026-12-11 · des001 · HTTP 403 WINDOW_ACCESS_DENIED（mat_budget / r）；重复 2 次结果一致',
+    source: 'shared/engine.js:516-521 第 ⑧ 步 canWindow(DESIGN, mat_budget, r)；'
+      + 'shared/window_acl.js WINDOW_MATRIX mat_budget 列 DESIGN=null',
+  },
 ];
+
