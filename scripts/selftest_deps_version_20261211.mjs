@@ -186,14 +186,28 @@ try {
  * 铺迷你项目 + 跑一次
  * ======================================================================== */
 
-/** 子进程环境：清代理；除非本探针要注入，否则删掉 DEPS_VIEW_INJECT（防外层残留串味） */
+/**
+ * 注入点环境变量名。2026-12-11 从 `DEPS_VIEW_INJECT` 改名为带项目前缀的版本
+ * （原名过于通用，撞名概率不低）。被测脚本仍接受旧名（会额外警告），
+ * 但自检**只用新名**，这样顺带验证了改名后的路径是通的。
+ */
+const INJECT_VAR = 'WB_SELFTEST_DEPS_VIEW_INJECT';
+
+/**
+ * 子进程环境：清代理；两个注入变量名都先删掉，只在本探针要注入时才设新名。
+ *
+ * 【为什么两个都删】外层若残留任意一个，不带 inject 的探针会静默走注入 ——
+ * 那测的就不是真实路径了，而且失败信息会指向错误的地方。旧名也要删，
+ * 因为被测脚本对旧名是兼容接受的。
+ */
 function childEnv(injectPath) {
   const env = { ...process.env };
   for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy', 'ALL_PROXY', 'all_proxy']) {
     delete env[k];
   }
-  delete env.DEPS_VIEW_INJECT;
-  if (injectPath) env.DEPS_VIEW_INJECT = injectPath;
+  delete env[INJECT_VAR];
+  delete env.DEPS_VIEW_INJECT;   // 旧名：被测脚本仍兼容接受，必须一并删掉
+  if (injectPath) env[INJECT_VAR] = injectPath;
   return env;
 }
 
@@ -252,16 +266,16 @@ try {
   gateFlow: {
     /* ---- 门禁 ①：必须带注入点，否则 5 个 verdict 一个都测不到，而本自检不联网 ---- */
     const src = fs.readFileSync(CHECKER, 'utf8');
-    if (!src.includes('DEPS_VIEW_INJECT')) {
+    if (!src.includes(INJECT_VAR)) {
       exitCode = 2;
-      console.error('[selftest] 检查器自身不可用 —— 没有 DEPS_VIEW_INJECT 注入点（版本不对？）');
-      console.error(`  ✗ ${CHECKER} 里找不到 DEPS_VIEW_INJECT`);
+      console.error(`[selftest] 检查器自身不可用 —— 没有 ${INJECT_VAR} 注入点（版本不对？）`);
+      console.error(`  ✗ ${CHECKER} 里找不到 ${INJECT_VAR}`);
       console.error('  ※ 没有它，OK / NOT_EXACT / DRIFT / NO_LATEST / UNKNOWN 五种判定只能靠联网触达，');
       console.error('    而本自检**绝不联网**。这不是判据问题，是检查器版本问题 —— 别去改夹具。');
       console.error('  ※ 见 docs/检查器自检判据说明_六检查器_20261211.md 2.5（注入点是对被测脚本的改动，须单列变更清单）');
       break gateFlow;
     }
-    check(true, 'L1 门禁：检查器带 DEPS_VIEW_INJECT 注入点（仅自检用，不设变量时行为不变）');
+    check(true, `L1 门禁：检查器带 ${INJECT_VAR} 注入点（仅自检用，不设变量时行为不变）`);
 
     /* ---- 门禁 ②：最小迷你项目冒烟 ---- */
     let smoke;
@@ -378,6 +392,31 @@ try {
         + '    ※ 这条红了说明有判定分支一条夹具都没碰到（或注入点被删了）。'
         + '\n      不要把它改成「允许未覆盖」—— 缺口可见才有补的动力。',
     );
+
+    /* ---- L3 注入标记的可见性（2026-12-11 加防护后新增） ----
+     *
+     * 两条必须同时成立，否则「注入能被一眼看见」这个防护是假的：
+     *   ① 注入生效时，输出必须**出现**井号框标记（否则误触发时人看不出数据是假的）；
+     *   ② 注入未生效时，输出**不得出现**该标记（否则真实数据被误标，人会怀疑自己的环境）。
+     *
+     * 为什么要在自检里锁：标记逻辑是一段纯展示代码，最容易在某次「精简输出」里被顺手删掉，
+     * 而删掉它不会有任何功能退化 —— 正是那种「删了也没人发现」的防护。 */
+    const injProbe = probes.find((x) => x.id === 'ok_online');
+    const noInjProbe = probes.find((x) => x.id === 'offline_consistent');
+    if (injProbe && noInjProbe) {
+      const rInj = runProbe(injProbe);
+      const rNo = runProbe(noInjProbe);
+      check(
+        rInj.stdout.includes('使用注入数据') && rInj.stdout.includes(INJECT_VAR),
+        'L3 注入生效时输出带显著标记',
+        `注入探针 ok_online 的输出里没有注入标记。stdout 前 300 字：\n${(rInj.stdout || '').slice(0, 300)}`,
+      );
+      check(
+        !rNo.stdout.includes('使用注入数据'),
+        'L3 未注入时输出不带标记（真实数据不得被误标）',
+        '未注入探针 offline_consistent 的输出里出现了注入标记 —— 说明标记条件写反了（判的是「有没有注入」而不是「变量是否被设」）。',
+      );
+    }
 
     /* ---- L4 稳定性 ---- */
     const first = probes.find((x) => x.id === 'offline_consistent');

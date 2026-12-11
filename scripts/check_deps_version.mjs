@@ -78,9 +78,13 @@ function locateNpmCli() {
 const NPM_CLI = locateNpmCli();
 
 /**
- * 【仅供自检的注入点】环境变量 `DEPS_VIEW_INJECT` 指向一个 JSON 文件时，
- * 用该文件的记录**代替** `npm view` 的返回值；不设该变量时本脚本行为与原版逐字节一致
- * （默认关闭，CI / 日常使用都不设它 —— 见 docs/检查器自检判据说明_六检查器_20261211.md 2.5）。
+ * 【仅供自检的注入点】环境变量 `WB_SELFTEST_DEPS_VIEW_INJECT` 指向一个 JSON 文件时，
+ * 用该文件的记录**代替** `npm view` 的返回值；不设该变量时本脚本行为与原版逐字节一致。
+ *
+ * ⚠️ CI / 生产环境**禁止**设置该变量。若出现，视为配置错误。
+ *    它能把 latest 伪造成任意值 —— 体检会把伪造值当真而报出假 PASS。
+ *    为此 `scripts/verify_all_20261207.mjs` 调用本脚本时**主动剥离这两个变量**
+ *    （见该文件 run() 的 stripEnv 参数），所以体检那条路结构上不受影响。
  *
  * 为什么需要：`OK` / `NOT_EXACT` / `DRIFT` / `NO_LATEST` / `UNKNOWN` 五种判定都要求
  * `distTags.latest` 有值（或查询抛错），而 `--offline` 会在取到 latest 之前就短路成
@@ -91,13 +95,27 @@ const NPM_CLI = locateNpmCli();
  * 注入的边界（刻意收紧）：
  *   · 只替换「`npm view` 返回什么字符串」，**判定逻辑一行都不动**；
  *   · 注入文件按包名索引，形状 `{ "<pkg>": { distTags, time, unpackedSize, error } }`，
- *     `error` 非空即模拟查询失败（用于触达 `UNKNOWN`）。
+ *     `error` 非空即模拟查询失败（用于触达 `UNKNOWN`）；
+ *   · 生效时会在输出里打显著标记（见 main 开头），让误触发**一眼可见**；
  *   · 不设环境变量时，本文件下方 `npmView()` 走的仍是原来那条 execFileSync。
+ *
+ * 【为什么名字带 WB_SELFTEST_ 前缀】原名叫 DEPS_VIEW_INJECT，过于通用，
+ * 与外部环境变量撞名的概率不低。加前缀后误触发的可能性趋近于零。
+ * 旧名仍被接受（见下方 legacy），避免历史自检/文档立刻失效，但会额外警告。
  */
+function resolveInjectPath() {
+  const cur = process.env.WB_SELFTEST_DEPS_VIEW_INJECT;
+  if (cur) return { path: cur, legacy: false };
+  const old = process.env.DEPS_VIEW_INJECT;
+  if (old) return { path: old, legacy: true };
+  return { path: null, legacy: false };
+}
+
+const INJECT = resolveInjectPath();
 let VIEW_INJECT = null;
-if (process.env.DEPS_VIEW_INJECT) {
+if (INJECT.path) {
   try {
-    VIEW_INJECT = JSON.parse(fs.readFileSync(process.env.DEPS_VIEW_INJECT, 'utf8'));
+    VIEW_INJECT = JSON.parse(fs.readFileSync(INJECT.path, 'utf8'));
   } catch (e) {
     // 注入文件读不到是「自检自己配错了」，按环境异常退出，不与依赖问题混淆
     console.error(`[deps] DEPS_VIEW_INJECT 读取失败：${e && e.message ? e.message : e}`);
@@ -229,6 +247,21 @@ function main() {
   console.log('='.repeat(62));
   console.log('依赖版本检查' + (OFFLINE ? '（离线模式：跳过 dist-tags 查询）' : ''));
   console.log('='.repeat(62));
+
+  // 【注入生效时必须一眼可见】否则误触发时人只会看到「latest=9.9.9」这种可疑数字，
+  // 却不明白为什么和 package.json 对不上。用井号框起来，避免被当成普通说明行略过。
+  if (VIEW_INJECT) {
+    console.log('');
+    console.log('#'.repeat(62));
+    console.log('## ⚠ 使用注入数据（WB_SELFTEST_DEPS_VIEW_INJECT），不是真实上游状态');
+    console.log(`## 注入文件：${INJECT.path}`);
+    if (INJECT.legacy) {
+      console.log('## ⚠ 你用的是旧变量名 DEPS_VIEW_INJECT，请改用 WB_SELFTEST_DEPS_VIEW_INJECT');
+    }
+    console.log('## 本输出仅用于自检；CI / 生产环境看到这几行即为配置错误。');
+    console.log('#'.repeat(62));
+    console.log('');
+  }
   console.log('规则：判断版本一律以 npm dist-tags 为准，');
   console.log('      package.json / node_modules 仅作「项目当前状态」用于对比。\n');
 

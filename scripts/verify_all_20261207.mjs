@@ -173,8 +173,21 @@ function record(name, level, detail, hint = '') {
   results.push({ name, level, detail, hint });
 }
 
-/** 跑一个子进程，返回 { code, out } */
+/**
+ * 跑一个子进程，返回 { code, out }
+ *
+ * opts.stripEnv —— 额外要从子进程环境里删掉的环境变量名数组。
+ *
+ * 【为什么需要】`check_deps_version.mjs` 有一个仅供自检用的注入点
+ * `WB_SELFTEST_DEPS_VIEW_INJECT`：设了它就绕开真实 `npm view`、改用注入文件里的记录。
+ * 那对自检是必需的（否则 OK/NOT_EXACT/DRIFT/NO_LATEST/UNKNOWN 五个判定一个都触达不到），
+ * 但对体检是**毒药** —— 实测证实注入能把 latest 伪造成任意值，体检会照信不误地报假 PASS。
+ * 所以在体检这一侧主动剥离它，让「体检永远拿真实上游数据」成为结构上的保证，
+ * 而不是靠「没人会设这个变量」的假设。
+ */
 function run(cmd, args, opts = {}) {
+  const env = { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '', https_proxy: '', http_proxy: '' };
+  for (const k of opts.stripEnv || []) delete env[k];
   try {
     const out = execFileSync(cmd, args, {
       cwd: ROOT,
@@ -182,7 +195,7 @@ function run(cmd, args, opts = {}) {
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: opts.timeout || 60000,
       shell: !!opts.shell,
-      env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '', https_proxy: '', http_proxy: '' },
+      env,
     });
     return { code: 0, out };
   } catch (e) {
@@ -760,7 +773,10 @@ function run(cmd, args, opts = {}) {
 // 变成每次体检的固定动作，不依赖人记得。
 // 退出码约定见脚本头部：0 健康 / 1 需处理 / 2 检查没跑起来（区别于依赖问题）。
 {
-  const r = run('node', ['scripts/check_deps_version.mjs'], { timeout: 120000 });
+  // 【必须剥离自检注入点】否则注入能把 latest 伪造成任意值，本项会照信不误地报假 PASS。
+  // 体检这一侧永远拿真实上游数据；注入只对 check:deps:selftest 生效。
+  const r = run('node', ['scripts/check_deps_version.mjs'],
+    { timeout: 120000, stripEnv: ['WB_SELFTEST_DEPS_VIEW_INJECT', 'DEPS_VIEW_INJECT'] });
   if (r.code === 0) {
     const m = r.out.match(/结论：全部健康（(.+?)）/);
     record('依赖版本', 'PASS', m ? m[1] : '与 dist-tags.latest 一致');

@@ -750,6 +750,53 @@ def html_artifact(name):
     return os.path.join(ROOT, 'output', 'md2docx', name + '.html')
 
 
+# 本自检产物的统一前缀。两个目录共用：
+#   output/md2docx/  ← 转换器的中间 HTML
+#   docs/            ← check_one 备份/还原时可能落下的 docx
+# 用前缀识别归属，是因为自检要能安全删掉「上次自己留下的」文件而绝不误伤真实文档。
+STALE_PREFIX = '_selftest_docchk_'
+
+
+def sweep_stale_artifacts():
+    """
+    清掉**上次运行遗留**的本自检产物，返回被删的文件名列表（用于打印）。
+
+    【为什么必须有这一步】`layer2_slow_probes` 的 finally 只删「本次新产生」的文件
+    （判据是 `not preexisting`）。若上一次运行被中断、或与另一个转换进程并行，
+    产物会留在共享目录里，而它**永远不会进 to_clean** —— 于是残留永久累积，
+    且 L3 断言每次都红，自检无法自愈。2026-12-11 实际踩到，只能手工 rm。
+
+    【为什么可以放心按前缀删】`_selftest_docchk_` 只由 `html_artifact()` 与
+    fixture 里的 `fileName` 生成，真实文档不会用这个前缀（docs/ 下真实文件都是
+    中文名 + 日期编号）。删错的风险为零。
+
+    【为什么不删非本前缀的东西】`output/md2docx/` 里还有别人正常转换的产物，
+    一律不碰 —— 这个函数只负责收拾自检自己的垃圾。
+    """
+    removed = []
+    targets = [
+        (os.path.join(ROOT, 'output', 'md2docx'), '.html'),
+        (os.path.join(ROOT, 'docs'), '.docx'),
+    ]
+    for d, ext in targets:
+        if not os.path.isdir(d):
+            continue
+        try:
+            names = os.listdir(d)
+        except Exception:
+            continue
+        for n in names:
+            if not n.startswith(STALE_PREFIX) or not n.endswith(ext):
+                continue
+            try:
+                os.remove(os.path.join(d, n))
+                removed.append(n)
+            except Exception:
+                # 删不掉（被占用）不该让自检崩，但要让它可见 —— 下面的断言会红
+                pass
+    return sorted(removed)
+
+
 RETRIED = []
 
 
@@ -778,7 +825,40 @@ def layer2_slow_probes(mod, fixture):
     section('[L2-g] 慢例：真实转换（约 3 秒/份），验证 check_one 的原料')
     probes = fixture['slowProbes']
     tmp = new_tmp('docchk_slow_')
+
+    # 【必须先把上次遗留的垃圾清掉，再拍 before 快照】
+    #
+    # 2026-12-11 踩到：自检在 finally 里清理时用的是 `not html_preexisting`，
+    # 即「跑之前不存在才删」。于是**上一次运行留下的** `_selftest_docchk_*.html`
+    # 永远进不了 to_clean、永远删不掉；而下面那条 L3 断言只看「目录里有没有这个前缀」，
+    # 不区分是不是本次产生的 —— 结果**一次残留会永久污染之后每一次运行**，
+    # 自检自己无法自愈，只能用 `rm` 手工解决。
+    #
+    # 这比红更糟：它会让这个自检长期红灯 → 人开始无视它 → 真问题也被无视。
+    # 根源是转换器把中间产物写进**共享的** output/md2docx/，并行跑或进程被中断就会留残。
+    #
+    # 所以：这里主动清场。`_selftest_docchk_` 是本自检专用的文件名前缀
+    # （见 html_artifact 与 fixture 的 fileName），不会误删真实文档产物。
+    # 清理数量会打印出来 —— 如果经常非 0，说明上游有进程在中断，值得查。
+    swept = sweep_stale_artifacts()
+    if swept:
+        print('  ※ 清掉了上次遗留的 %d 个中间产物：%s'
+              % (len(swept), '、'.join(swept)))
+    else:
+        print('  上次无遗留中间产物（正常）')
+
     before = snapshot_docs_docx()
+    # 两个「开跑时」的产物名快照，供末尾断言比较「本次是否多出东西」。
+    # 必须在 sweep 之后拍 —— 否则会把刚清掉的上次遗留也算进基线，等于白清。
+    before_docx_names = {n for n in before if n.startswith(STALE_PREFIX)}
+    before_html_names = set()
+    _out_dir0 = os.path.join(ROOT, 'output', 'md2docx')
+    if os.path.isdir(_out_dir0):
+        try:
+            before_html_names = {n for n in os.listdir(_out_dir0)
+                                 if n.startswith(STALE_PREFIX)}
+        except Exception:
+            before_html_names = set()
     results = {}
     to_clean = []          # 本次自检新产生的文件（原本不存在的），跑完一律删掉
     old_paths = patch_real_paths(mod)
@@ -829,16 +909,29 @@ def layer2_slow_probes(mod, fixture):
 
     # 残留检查必须放在 before/after 比对之后：残留本身就是「变了」，上面已经报过。
     # 这里再单独说一句，是为了区分「内容被改」和「多出文件」两种事故。
-    check('L3 慢例没有在 docs/ 留下临时 docx',
-          not any(n.startswith('_selftest_docchk_') for n in after),
-          '残留：%s' % [n for n in after if n.startswith('_selftest_docchk_')])
+    #
+    # 【判据是「不得比开跑时多」，不是「目录里不许有」】2026-12-11 修正。
+    # 原写法查「目录里有没有 _selftest_docchk_ 前缀」，不区分归属 —— 上次中断
+    # 留下的垃圾会让本次永久报红，且自检无法自愈。现在开跑前已 sweep 过，
+    # 所以「跑完比开跑多出来的」才真的是本次没清理干净。
+    docx_new = sorted(set(after) - set(before_docx_names))
+    docx_new_stale = [n for n in docx_new if n.startswith(STALE_PREFIX)]
+    check('L3 慢例没有在 docs/ 留下临时 docx', not docx_new_stale,
+          '本次新增残留：%s（开跑前已 sweep 掉上次遗留 %d 个）'
+          % (docx_new_stale, len(swept)))
 
+    # output/ 侧同理：与开跑前的快照比较，而不是「目录里有没有这个前缀」。
     out_dir = os.path.join(ROOT, 'output', 'md2docx')
-    html_left = []
+    html_now = set()
     if os.path.isdir(out_dir):
-        html_left = [n for n in os.listdir(out_dir) if n.startswith('_selftest_docchk_')]
-    check('L3 慢例没有在 output/md2docx 留下 HTML 中间产物', not html_left,
-          '残留：%s' % html_left)
+        try:
+            html_now = {n for n in os.listdir(out_dir) if n.startswith(STALE_PREFIX)}
+        except Exception:
+            html_now = set()
+    html_new = sorted(html_now - before_html_names)
+    check('L3 慢例没有在 output/md2docx 留下 HTML 中间产物', not html_new,
+          '本次新增残留：%s（开跑前已 sweep 掉上次遗留 %d 个）'
+          % (html_new, len(swept)))
     return probes, results
 
 
