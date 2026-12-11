@@ -64,7 +64,9 @@
     "heartbeat:stop": "node scripts/start_heartbeat.mjs --stop",
     "heartbeat:ensure": "node scripts/start_heartbeat.mjs --ensure",
     "acl:dedup": "node scripts/dedup_acl_claims_20261211.mjs",
-    "acl:dedup:json": "node scripts/dedup_acl_claims_20261211.mjs --json"
+    "acl:dedup:json": "node scripts/dedup_acl_claims_20261211.mjs --json",
+    "verify:gsuspend": "node scripts/verify_group_suspended_20261211.mjs",
+    "verify:gsuspend:apply": "node scripts/verify_group_suspended_20261211.mjs --apply"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
