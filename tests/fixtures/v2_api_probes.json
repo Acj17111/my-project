@@ -1,0 +1,172 @@
+{
+  "_note": "scripts/selftest_v2_api_20261211.mjs 的夹具真源。判据见 docs/检查器自检判据说明_六检查器_20261211.md 第三节。夹具正文含「假路由 / 缺文件 / 裸前缀」这类坏样本，所以放 json 不入脚本字面量（会被同仓库其他检查器扫到误判）。",
+  "checker": "scripts/check_v2_api_20261207.mjs",
+  "gate": {
+    "id": "smoke_gate",
+    "note": "L1 门禁：四份后端文件都在但内容为空 + HTML 有 unit 段但没有 data-api。正确行为是「精确 0 + 正则 0 / 声明 0」+ 结论全部匹配（0 / 0）+ exit 0。连这个都做不到就是检查器坏了，后面一个夹具都不该跑。",
+    "files": {
+      "shared/engine.js": "",
+      "shared/flow.js": "",
+      "shared/window_acl.js": "",
+      "server/index.js": ""
+    },
+    "html": "<section class=\"unit\" data-screen=\"01\">本屏暂未声明接口</section>",
+    "expect": {
+      "exit": 0,
+      "declaredCount": 0,
+      "staticCount": 0,
+      "patternCount": 0,
+      "missPaths": []
+    }
+  },
+  "probes": [
+    {
+      "id": "four_sources",
+      "note": "判据 3.2「四类合并」：字符串字面量 / 正则字面量 / RESOURCES 循环 / endsWith 后缀，四个来源各放一条，单独存在时都必须被提取。漏掉任何一类都会让真仓库里对应的声明全部变成 miss（大批误报）。RESOURCES 那条同时验证「展开出 /api/ccc 与 /api/ccc/{id} 两条」。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { handle(); }\nconst m = (re) => re;\nm(/^\\/api\\/bbb\\/([A-Za-z0-9_-]+)$/);\nconst RESOURCES = {\n  ccc: { prefix: 'c' },\n};\n",
+        "shared/flow.js": "if (p.endsWith('/api/ddd/eee')) { allow(); }\n",
+        "shared/window_acl.js": "",
+        "server/index.js": ""
+      },
+      "html": "<section class=\"unit\" data-screen=\"01\" data-api=\"GET /api/aaa、GET /api/bbb/X、GET /api/ccc、DELETE /api/ccc/X、POST /api/ddd/eee\">",
+      "expect": {
+        "exit": 0,
+        "declaredCount": 5,
+        "staticCount": 2,
+        "patternCount": 3,
+        "missPaths": [],
+        "hitPaths": ["/api/aaa", "/api/bbb/X", "/api/ccc", "/api/ccc/X", "/api/ddd/eee"]
+      }
+    },
+    {
+      "id": "four_sources_clone",
+      "note": "与 four_sources 逐字节相同的另一份夹具，用于 L4「内容相同的两份夹具判定一致」。夹具 id 不同、内容相同，检查器输出必须逐字节相同（等价于跨文件/跨次状态泄漏检测）。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { handle(); }\nconst m = (re) => re;\nm(/^\\/api\\/bbb\\/([A-Za-z0-9_-]+)$/);\nconst RESOURCES = {\n  ccc: { prefix: 'c' },\n};\n",
+        "shared/flow.js": "if (p.endsWith('/api/ddd/eee')) { allow(); }\n",
+        "shared/window_acl.js": "",
+        "server/index.js": ""
+      },
+      "html": "<section class=\"unit\" data-screen=\"01\" data-api=\"GET /api/aaa、GET /api/bbb/X、GET /api/ccc、DELETE /api/ccc/X、POST /api/ddd/eee\">",
+      "expect": {
+        "exit": 0,
+        "declaredCount": 5,
+        "staticCount": 2,
+        "patternCount": 3,
+        "missPaths": [],
+        "hitPaths": ["/api/aaa", "/api/bbb/X", "/api/ccc", "/api/ccc/X", "/api/ddd/eee"]
+      }
+    },
+    {
+      "id": "startswith_not_route",
+      "note": "判据 3.3.1（最关键反例）：startsWith 在本项目里是「前缀委派」，不是路由。只写了 if (p.startsWith('/api/flow/')) 时，声明 GET /api/flow/ghost 必须报 miss 且退出码 1。若把 startsWith 当路由，任何 /api/flow/xxx 都会通过 → 真实缺失被漏报，这条断言就是从 0 变 1 的红灯。",
+      "files": {
+        "shared/engine.js": "if (p.startsWith('/api/flow/')) { routeFlow(p); }\n"
+      },
+      "html": "<section class=\"unit\" data-screen=\"01\" data-api=\"GET /api/flow/ghost\">",
+      "expect": {
+        "exit": 1,
+        "declaredCount": 1,
+        "staticCount": 0,
+        "patternCount": 0,
+        "missPaths": ["/api/flow/ghost"],
+        "missScreens": { "/api/flow/ghost": "01" }
+      }
+    },
+    {
+      "id": "endsWith_prefix_boundary",
+      "note": "endsWith 的边界（判据 3.2「多段前缀不算命中」）。实测当前实现把后缀转成 ^[^/]*\\/api\\/x$，[^/]* 不能含斜杠，而绝对路径以 / 开头，所以「前缀」恒为空 —— 带前导斜杠的 /prefix/api/ddd/eee 与多段的 /a/b/api/ddd/eee 都是 miss，只有 /api/ddd/eee 命中。★ 这与判据文档 3.2 表格里「/prefix/api/x/y 也算命中」的举例不符，实测为 miss；自检锁的是实测行为（窄语义，不会过宽），已在汇报里单列。",
+      "files": {
+        "shared/window_acl.js": "if (p.endsWith('/api/ddd/eee')) { allow(); }\n"
+      },
+      "html": "<section class=\"unit\" data-screen=\"01\" data-api=\"GET /api/ddd/eee、GET /prefix/api/ddd/eee、GET /a/b/api/ddd/eee\">",
+      "expect": {
+        "exit": 1,
+        "declaredCount": 3,
+        "staticCount": 0,
+        "patternCount": 1,
+        "missPaths": ["/a/b/api/ddd/eee", "/prefix/api/ddd/eee"]
+      }
+    },
+    {
+      "id": "regex_placeholder_and_dollar",
+      "note": "判据 3.3.2 + 3.3.3 一起锁：① 正则末尾的 $ 必须被剥掉一条（来源列若出现两个 $ 说明没剥，$$ 在 JS 里行为等价、只能靠来源列判，故用 expectRaw 逐字锁）；② 占位符必须换成真正则片段 [A-Za-z0-9_-]+，若换成 {X} 则 /api/v2/contracts/X/readonly 全部失配（实测）。",
+      "files": {
+        "shared/engine.js": "p.match(/^\\/api\\/v2\\/contracts\\/([A-Za-z0-9_-]+)\\/(readonly|signature)$/);\n"
+      },
+      "html": "<section class=\"unit\" data-screen=\"28\" data-api=\"POST /api/v2/contracts/X/readonly\">",
+      "expect": {
+        "exit": 0,
+        "declaredCount": 1,
+        "staticCount": 0,
+        "patternCount": 1,
+        "missPaths": [],
+        "hitPaths": ["/api/v2/contracts/X/readonly"],
+        "expectRaw": {
+          "/api/v2/contracts/X/readonly": "/api/v2/contracts/([A-Za-z0-9_-]+)/(readonly|signature)"
+        }
+      }
+    },
+    {
+      "id": "declared_parse_count",
+      "note": "判据 3.3.4：data-api 里混进说明文字 / 裸路径时该条被「跳过而不是报 miss」，但要能靠声明数发现「跳过太多」。这里 4 段里只有 2 段是合法的「方法名 + 路径」（含 GET/POST 写法，判据 3.3.6），声明数必须是 2 —— 若方法名正则退化导致全跳过，会变成 0 声明 + 结论全部匹配（假通过），这条断言把它顶红。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { }\nif (p === '/api/x') { }\n"
+      },
+      "html": "<section class=\"unit\" data-screen=\"01\" data-api=\"GET /api/aaa、/api/junk、说明文字 /api/zzz、GET/POST /api/x\">",
+      "expect": {
+        "exit": 0,
+        "declaredCount": 2,
+        "staticCount": 2,
+        "patternCount": 0,
+        "missPaths": [],
+        "hitPaths": ["/api/aaa", "/api/x"]
+      }
+    },
+    {
+      "id": "screens_dedupe",
+      "note": "判据 3.3.5：同一路径出现在多屏时 declared 的 value 是 Set —— 屏号去重但路径只算一条；miss 时要把全部屏号列出来（否则没人知道去改哪几屏）。/api/aaa 在屏 01、02 且后端存在；/api/ghost 在屏 02、03 且后端没有。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { }\n"
+      },
+      "html": "<section class=\"unit\" data-screen=\"01\" data-api=\"GET /api/aaa\"></section>\n<section class=\"unit\" data-screen=\"02\" data-api=\"GET /api/aaa、GET /api/ghost\"></section>\n<section class=\"unit\" data-screen=\"03\" data-api=\"POST /api/ghost\"></section>",
+      "expect": {
+        "exit": 1,
+        "declaredCount": 2,
+        "staticCount": 1,
+        "patternCount": 0,
+        "missPaths": ["/api/ghost"],
+        "missScreens": { "/api/ghost": "02, 03" }
+      }
+    },
+    {
+      "id": "missing_route_files",
+      "note": "判据 3.2「后端文件缺失」：ROUTE_FILES 里 4 个文件只存在 1 个，其余必须被静默跳过、不崩。这里只给 shared/flow.js（endsWith 来源），声明的那条必须照常命中并 exit 0。",
+      "files": {
+        "shared/flow.js": "if (p.endsWith('/api/ddd/eee')) { allow(); }\n"
+      },
+      "html": "<section class=\"unit\" data-screen=\"01\" data-api=\"GET /api/ddd/eee\">",
+      "expect": {
+        "exit": 0,
+        "declaredCount": 1,
+        "staticCount": 0,
+        "patternCount": 1,
+        "missPaths": []
+      }
+    },
+    {
+      "id": "missing_html",
+      "note": "判据 3.2「HTML 缺失」：public/v2/index.html 不存在时必须退出码 2 且 stderr 说「找不到」。静默通过（exit 0）是最危险的形态 —— 体检会永远绿着而契约根本没被检查。同时断言 stdout 里没有「结论」二字：崩之前不该打出任何结论行。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { }\n"
+      },
+      "html": null,
+      "expect": {
+        "exit": 2,
+        "stderrContains": ["找不到", "public/v2/index.html"],
+        "stdoutOmits": ["结论"]
+      }
+    }
+  ]
+}

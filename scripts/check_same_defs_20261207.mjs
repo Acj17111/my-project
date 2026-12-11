@@ -382,7 +382,13 @@ function collectDecls(text, relPath) {
     }
 
     out.push({ name: m[1], file: relPath, line: lineAt(text, m.index), items, kind, reason });
-    m = DECL_RE.exec(text);
+    // 【必须继续在 scrubbed 上找】2026-12-11 补（写自检时实测发现的残余缺口）。
+    // 上一行把首个匹配改成在 scrubbed 上找之后，这里若仍用 `text`，DECL_RE.lastIndex 会
+    // 接着在**原文**上往后找 —— 于是「同一文件里排在真声明之后的块注释声明」照样命中：
+    // 把 `const X_ROLES = [...]` 先写真声明、再在 /* */ 里写一段旧值，会被判成 FAIL，
+    // 正是 QA 复验 P2 要修的那种假 FAIL（只是换了个出现顺序）。
+    // scrubbed 与 text 等长、偏移一一对应，改成 scrubbed 对真仓库输出逐字节无变化（已实测 diff）。
+    m = DECL_RE.exec(scrubbed);
   }
   return out;
 }

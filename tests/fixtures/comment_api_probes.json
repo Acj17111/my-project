@@ -1,0 +1,193 @@
+{
+  "_note": "scripts/selftest_comment_api_20261211.mjs 的夹具真源。判据见 docs/检查器自检判据说明_六检查器_20261211.md 第四节。夹具正文含「通配符注释 / 裸路径 / 代码行尾注释」这类样本，放 json 以免被同仓库其他检查器扫到误判。",
+  "checker": "scripts/check_comment_api_20261207.mjs",
+  "gate": {
+    "id": "smoke_gate",
+    "note": "L1 门禁：两个目标文件都在但内容为空、后端路由文件一个都没有。正确行为是「0 处引用」+「未在注释中发现接口引用」+ exit 0 + stderr 空。连这个都做不到就是检查器坏了，后面一个夹具都不该跑。",
+    "files": {
+      "public/v2/skeleton.js": "",
+      "public/v2/api.js": ""
+    },
+    "expect": {
+      "exit": 0,
+      "foundCount": 0,
+      "missPaths": [],
+      "stdoutContains": ["未在注释中发现接口引用"]
+    }
+  },
+  "probes": [
+    {
+      "id": "line_and_block",
+      "note": "判据 4.2「行注释」+「块注释起止」：// 行被扫到；/* 起到含 */ 的行都算注释（含续行）；/* … */ 写在同一行时立即结束、且它后面那行代码不算注释。三条路径都要命中，行号必须准（1 / 3 / 7）——行号错了会把人指到无关代码。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { }\nif (p === '/api/bbb') { }\nif (p === '/api/files/upload') { }\n",
+        "public/v2/skeleton.js": "// GET /api/aaa\n/*\n * POST /api/bbb\n * 说明文字\n */\nconst a = 1;\n/* GET /api/files/upload */\nconst b = 2;\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 3,
+        "missPaths": [],
+        "hitEntries": {
+          "public/v2/skeleton.js:1": "/api/aaa",
+          "public/v2/skeleton.js:3": "/api/bbb",
+          "public/v2/skeleton.js:7": "/api/files/upload"
+        }
+      }
+    },
+    {
+      "id": "block_end_code_line",
+      "note": "判据 4.2「块注释结束后」+ 4.3.2：块注释一结束，紧随其后的**代码行**不得被当注释 —— 即使行尾挂着 // GET /api/ghost。若 inBlock 状态没清，或者把「行内有 //」当注释，这里就会多出 1 处引用并变成 miss。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { }\n",
+        "public/v2/skeleton.js": "/*\n * 说明：本屏只读\n */\nconst x = fetch('/api/x'); // GET /api/ghost\nconst y = 2;\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 0,
+        "missPaths": [],
+        "stdoutContains": ["未在注释中发现接口引用"]
+      }
+    },
+    {
+      "id": "wildcard_skipped",
+      "note": "判据 4.2「通配符跳过」+ 4.3.1（最易回归的一条）：POST /api/v2/group/* 表示「这一族端点」，不是具体路径，必须跳过不计。★ 关键在字符集要含 '*'：若不含，正则会停在 '*' 之前抓到残段 /api/v2/group/，includes('*') 永远不成立 → 守卫失效 → 报 miss 并 exit 1（实测踩过）。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/v2/group') { }\n",
+        "public/v2/skeleton.js": "// POST /api/v2/group/*\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 0,
+        "missPaths": [],
+        "stdoutContains": ["未在注释中发现接口引用"]
+      }
+    },
+    {
+      "id": "bare_path_skipped",
+      "note": "判据 4.2「无方法的裸路径」：注释里不带方法名的 /api/flow 多为叙述（「交给 /api/flow 处理」），必须不计入，否则大量误报。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/flow') { }\n",
+        "public/v2/skeleton.js": "// 交给 /api/flow 处理\n// /api/flow\n// 说明：见 /api/flow/xxx 的子模块\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 0,
+        "missPaths": [],
+        "stdoutContains": ["未在注释中发现接口引用"]
+      }
+    },
+    {
+      "id": "trailing_punct",
+      "note": "判据 4.2「尾部中文/标点」：路径字符集必须收窄，否则会吞掉全角括号、中文逗号、顿号、分号。四条都要抠出干净的 /api/... 并全部命中：吞了标点就会变成 miss（误报）。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/files/upload') { }\nif (p === '/api/archive/seal/preview') { }\nif (p === '/api/aaa') { }\nif (p === '/api/bbb') { }\n",
+        "public/v2/skeleton.js": "// POST /api/files/upload（category=PHOTO）\n// POST /api/archive/seal/preview；一键清理\n// GET /api/aaa，说明\n// GET /api/bbb、说明\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 4,
+        "missPaths": [],
+        "hitEntries": {
+          "public/v2/skeleton.js:1": "/api/files/upload",
+          "public/v2/skeleton.js:2": "/api/archive/seal/preview",
+          "public/v2/skeleton.js:3": "/api/aaa",
+          "public/v2/skeleton.js:4": "/api/bbb"
+        }
+      }
+    },
+    {
+      "id": "code_line_known_loss",
+      "note": "判据 4.3.3「已知取舍」：const url = '/api/x'; // GET /api/y —— 行首不是 //，当前实现按「行首」判注释，所以 /api/y 会被漏。这里刻意锁住「本行不算注释（0 处引用）」，防有人为了「多抓一点」改成 includes('//') 而引入成片误报。要真覆盖这类写法，得单独立任务做词法级扫描，不在本轮。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/x') { }\n",
+        "public/v2/skeleton.js": "const url = '/api/x'; // GET /api/y\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 0,
+        "missPaths": [],
+        "stdoutContains": ["未在注释中发现接口引用"]
+      }
+    },
+    {
+      "id": "query_strip",
+      "note": "路径字符集里含 ?/=/& ，注释里带 query 的写法会整段抓下来，比对前必须按 ? 截断 —— 否则后端明明有 /api/items 也会报 miss。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/items') { }\n",
+        "public/v2/skeleton.js": "// GET /api/items?page=1&size=20\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 1,
+        "missPaths": [],
+        "hitEntries": {
+          "public/v2/skeleton.js:1": "/api/items"
+        }
+      }
+    },
+    {
+      "id": "missing_targets",
+      "note": "判据 4.3.4：COMMENT_TARGETS 里的文件不存在时（两个都不在），必须返回空数组、不崩、退出码 0，并明说「未在注释中发现接口引用」。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { }\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 0,
+        "missPaths": [],
+        "stdoutContains": ["未在注释中发现接口引用"]
+      }
+    },
+    {
+      "id": "missing_route_file",
+      "note": "反向：注释里写了 /api/aaa 但后端路由文件一个都不存在（ROUTE_FILES 全体缺失），必须如实报 1 处 miss、退出码 1、并指名文件与行号 —— 不能因为「后端扫不到」就静默放过。",
+      "files": {
+        "public/v2/skeleton.js": "// GET /api/aaa\n"
+      },
+      "expect": {
+        "exit": 1,
+        "foundCount": 1,
+        "missPaths": ["/api/aaa"],
+        "missEntries": {
+          "public/v2/skeleton.js:1": "/api/aaa"
+        }
+      }
+    },
+    {
+      "id": "two_target_files",
+      "note": "两个目标文件内容逐字相同时必须各自独立判定、合计 2 处 —— 用于 L4「内容相同的两份夹具/两处引用判定一致」，也能抓出跨文件的 lastIndex / 状态泄漏。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { }\n",
+        "public/v2/skeleton.js": "// GET /api/aaa\n",
+        "public/v2/api.js": "// GET /api/aaa\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 2,
+        "missPaths": [],
+        "hitEntries": {
+          "public/v2/skeleton.js:1": "/api/aaa",
+          "public/v2/api.js:1": "/api/aaa"
+        }
+      }
+    },
+    {
+      "id": "line_and_block_clone",
+      "note": "与 line_and_block 逐字节相同的另一份夹具（id 不同），L4 用来验证「内容相同 → 输出逐字节相同」。",
+      "files": {
+        "shared/engine.js": "if (p === '/api/aaa') { }\nif (p === '/api/bbb') { }\nif (p === '/api/files/upload') { }\n",
+        "public/v2/skeleton.js": "// GET /api/aaa\n/*\n * POST /api/bbb\n * 说明文字\n */\nconst a = 1;\n/* GET /api/files/upload */\nconst b = 2;\n"
+      },
+      "expect": {
+        "exit": 0,
+        "foundCount": 3,
+        "missPaths": [],
+        "hitEntries": {
+          "public/v2/skeleton.js:1": "/api/aaa",
+          "public/v2/skeleton.js:3": "/api/bbb",
+          "public/v2/skeleton.js:7": "/api/files/upload"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+  "_note": "scripts/selftest_same_defs_20261211.mjs 的夹具真源。判据见 docs/检查器自检判据说明_六检查器_20261211.md 第五节（5.2 通过/失败条件、5.3 边界）。夹具正文含「被注释掉的旧常量 / 未闭合数组 / 展开运算符」这类坏样本，且被测检查器会把 shared/*.js 当源码扫，写成 json 才不会被同仓库其他检查器误判。",
+  "checker": "scripts/check_same_defs_20261207.mjs",
+  "_base_note": "每个探针 = base.files ∪ probe.files，再按 patch 逐条替换、按 omit 删文件。base 是「12 组全部同一引用」的最小可运行仓库：flow.js 用 Auth.X 引用，引用相等 → 计入主源。",
+  "base": {
+    "files": {
+      "shared/auth.js": "export const ARCHIVE_TYPES = ['T1', 'T2'];\nexport const ARCHIVE_LABELS = { T1: 'a', T2: 'b' };\nexport const ARCHIVE_MATRIX = { T1: ['A'], T2: ['B'] };\nexport const ARCHIVE_WRITE_ROLES = ['A', 'B'];\nexport const FLOW_MAIN_STEPS = ['S1'];\nexport const FLOW_SUB_STAGES = ['SS1'];\nexport const FLOW_GUARDS = ['G1'];\nexport const ROLE_ENTRIES = ['R1'];\nexport const NOTIFICATION_TYPES = ['N1'];\nexport const ATTACHMENT_CATEGORIES = ['C1'];\nexport const PLAN_KINDS = ['P1'];\nexport const CONTRACT_TYPES = ['X1'];\n",
+      "shared/flow.js": "import * as Auth from './auth.js';\nexport const ARCHIVE_TYPES = Auth.ARCHIVE_TYPES;\nexport const ARCHIVE_LABELS = Auth.ARCHIVE_LABELS;\nexport const ARCHIVE_MATRIX = Auth.ARCHIVE_MATRIX;\nexport const ARCHIVE_WRITE_ROLES = Auth.ARCHIVE_WRITE_ROLES;\nexport const MAIN_STEPS = Auth.FLOW_MAIN_STEPS;\nexport const SUB_STAGES = Auth.FLOW_SUB_STAGES;\nexport const GUARDS = Auth.FLOW_GUARDS;\nexport const ROLE_ENTRIES = Auth.ROLE_ENTRIES;\nexport const NOTIFICATION_TYPES = Auth.NOTIFICATION_TYPES;\nexport const ATTACHMENT_CATEGORIES = Auth.ATTACHMENT_CATEGORIES;\nexport const PLAN_KINDS = Auth.PLAN_KINDS;\nexport const CONTRACT_TYPES = Auth.CONTRACT_TYPES;\n"
+    }
+  },
+  "gate": {
+    "id": "gate",
+    "note": "L1 门禁：12 组全部同一引用、没有任何多余角色常量。正确行为是摘要行逐字 `12 组：主源 12，走兜底 0，内容分叉 0` + exit 0 + stderr 空。连这个都做不到就是检查器坏了（比如模块解析、DECL_RE 未定义），后面一个夹具都不该跑。",
+    "files": {},
+    "expect": {
+      "exit": 0,
+      "summary": { "total": 12, "main": 12, "fallback": 0, "fork": 0 },
+      "summaryLineExact": "12 组：主源 12，走兜底 0，内容分叉 0",
+      "scan": { "files": 2, "decls": 2, "dupGroups": 0 },
+      "stderrClean": true
+    }
+  },
+  "probes": [
+    {
+      "id": "all_same",
+      "note": "判据 5.2「12 组全部同一引用」+「摘要行格式」：摘要行必须逐字等于 `12 组：主源 12，走兜底 0，内容分叉 0`（verify_all 用正则解析这一行，格式漂移=体检解析不到），退出码 0。同时锁住「角色常量扫描」在 0 重复时的措辞。",
+      "expect": {
+        "exit": 0,
+        "summary": { "total": 12, "main": 12, "fallback": 0, "fork": 0 },
+        "summaryLineExact": "12 组：主源 12，走兜底 0，内容分叉 0",
+        "fails": [],
+        "warns": [],
+        "skip": [],
+        "pass": ["ARCHIVE_WRITE_ROLES"],
+        "scan": { "files": 2, "decls": 2, "dupGroups": 0 },
+        "stdoutContains": ["角色常量扫描：扫 2 个文件，找到 2 个角色名单常量，其中重复 0 组"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "fallback_used",
+      "note": "判据 5.2「走兜底」：值相同但引用不同（flow.js 用了自己的字面量而不是 Auth.X）→ 计入走兜底，退出码 2（配置/环境异常档），并打印 `走兜底项：`。注意这里 flow 的字面量与 auth 逐字相同 —— 因此「用 JSON 值比对」的写法会误判成一致，本夹具专门防这个。",
+      "patch": {
+        "shared/flow.js": [
+          ["export const ARCHIVE_TYPES = Auth.ARCHIVE_TYPES;", "export const ARCHIVE_TYPES = ['T1', 'T2'];"]
+        ]
+      },
+      "expect": {
+        "exit": 2,
+        "summary": { "total": 12, "main": 11, "fallback": 1, "fork": 0 },
+        "fallbackItems": ["ARCHIVE_TYPES"],
+        "forked": [],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "forked",
+      "note": "判据 5.2「内容分叉」：值不同 → 计入内容分叉，退出码 1，且必须列出分叉项（只说「有分叉」而不说是哪一组，人还要自己去翻 12 行）。",
+      "patch": {
+        "shared/flow.js": [
+          ["export const ARCHIVE_TYPES = Auth.ARCHIVE_TYPES;", "export const ARCHIVE_TYPES = ['T1', 'T9'];"]
+        ]
+      },
+      "expect": {
+        "exit": 1,
+        "summary": { "total": 12, "main": 11, "fallback": 0, "fork": 1 },
+        "forked": ["ARCHIVE_TYPES"],
+        "stdoutContains": ["分叉项：ARCHIVE_TYPES"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "fork_beats_fallback",
+      "note": "判据 5.2「1 与 2 同时命中 → 取 1」：一组分叉 + 一组走兜底。退出码必须是 1（确定的代码问题优先于环境异常），走兜底那一组仍要计进摘要的「走兜底 1」，但 `走兜底项：` 那行**不打印** —— 这不是漏报，是「一个确定的代码问题不该被环境异常盖掉」的显式取舍（见检查器文件头）。",
+      "patch": {
+        "shared/flow.js": [
+          ["export const ARCHIVE_TYPES = Auth.ARCHIVE_TYPES;", "export const ARCHIVE_TYPES = ['T1', 'T9'];"],
+          ["export const PLAN_KINDS = Auth.PLAN_KINDS;", "export const PLAN_KINDS = ['P1'];"]
+        ]
+      },
+      "expect": {
+        "exit": 1,
+        "summary": { "total": 12, "main": 10, "fallback": 1, "fork": 1 },
+        "forked": ["ARCHIVE_TYPES"],
+        "stdoutOmits": ["走兜底项："],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "role_const_fail",
+      "note": "判据 5.2「同名不同内容 → FAIL，退出码 1」：两个文件各声明一份 SCREEN_ROLES，内容不同。12 组本身全绿（摘要仍是 12/0/0），退出码只能由角色常量扫描抬到 1 —— 这条同时防「角色分叉被 12 组的 0 盖掉」。",
+      "files": {
+        "shared/r1.js": "export const SCREEN_ROLES = ['A', 'B'];\n",
+        "shared/r2.js": "export const SCREEN_ROLES = ['A', 'C'];\n"
+      },
+      "expect": {
+        "exit": 1,
+        "summary": { "total": 12, "main": 12, "fallback": 0, "fork": 0 },
+        "fails": ["SCREEN_ROLES"],
+        "warns": [],
+        "scan": { "files": 4, "decls": 4, "dupGroups": 1 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "role_const_warn",
+      "note": "判据 5.2「同名同内容 → WARN 且退出码不变」：两份内容逐字相同。首跑基线就是「PASS + WARN」，若 WARN 也抬退出码，这项一上线就会在真仓库里常红，人就会直接关掉它。",
+      "files": {
+        "shared/r1.js": "export const SCREEN_ROLES = ['A', 'B'];\n",
+        "shared/r2.js": "export const SCREEN_ROLES = ['A', 'B'];\n"
+      },
+      "expect": {
+        "exit": 0,
+        "warns": ["SCREEN_ROLES"],
+        "fails": [],
+        "scan": { "files": 4, "decls": 4, "dupGroups": 1 },
+        "stdoutContains": ["不阻断（退出码不受影响）"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "role_const_single",
+      "note": "判据 5.2「仅 1 处 → 不报」：只在一个文件里声明。单处定义不是重复真源，报出来只会让清单里全是噪声。",
+      "files": {
+        "shared/r1.js": "export const SCREEN_ROLES = ['A', 'B'];\n"
+      },
+      "expect": {
+        "exit": 0,
+        "fails": [],
+        "warns": [],
+        "scan": { "files": 3, "decls": 3, "dupGroups": 0 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "block_comment_ignored",
+      "note": "判据 5.2「块注释里的声明不得被判为声明」+ 5.3.2。这是 QA 复验修过的 P2 bug：DECL_RE 只靠行首 `^[ \\t]*` 卡，`/* */` 里的 const X_ROLES = [...] 照样命中，真仓库里会造成假 FAIL。r1 故意把块注释写在**真声明之后**（2026-12-11 实测：只把首个匹配改成 scrubbed、循环里仍用原文时会在这里假 FAIL），r3 整份文件只有块注释一条声明（应一条都扫不到）。",
+      "files": {
+        "shared/r1.js": "export const GHOST_ROLES = ['A', 'B'];\n/*\nexport const GHOST_ROLES = ['A', 'Z'];\n*/\n",
+        "shared/r2.js": "export const GHOST_ROLES = ['A', 'B'];\n",
+        "shared/r3.js": "/*\nexport const ONLY_COMMENT_ROLES = ['X'];\n*/\n"
+      },
+      "expect": {
+        "exit": 0,
+        "fails": [],
+        "warns": ["GHOST_ROLES"],
+        "skip": [],
+        "pass": ["ARCHIVE_WRITE_ROLES"],
+        "scan": { "files": 5, "decls": 4, "dupGroups": 1 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "cross_line_array",
+      "note": "判据 5.2「跨行数组能被解析」：SCREEN_ROLES / WINDOW_ROLES 这类 48 屏菜单准入真源天然是跨行写的，初版只解析单行等于把核心跳过了。能解析的证据是它出现在 WARN 里（未解析的只进「跳过」，永远进不了 WARN/FAIL）。",
+      "files": {
+        "shared/r1.js": "export const SCREEN_ROLES = [\n  'A',\n  'B',\n];\n",
+        "shared/r2.js": "export const SCREEN_ROLES = [\n  'A',\n  'B',\n];\n"
+      },
+      "expect": {
+        "exit": 0,
+        "warns": ["SCREEN_ROLES"],
+        "fails": [],
+        "skip": [],
+        "scan": { "files": 4, "decls": 4, "dupGroups": 1 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "spread_skipped",
+      "note": "判据 5.2「含变量/展开的数组 → 判跳过（kind='map'），不猜内容」：`[...BASE, 'A']` 里 BASE 是变量，猜内容就会猜错，进而造成假 FAIL。标记必须是「跳过」（要人看），不是「略过」（可忽略）。",
+      "files": {
+        "shared/r1.js": "const BASE = ['Z'];\nexport const SCREEN_ROLES = [...BASE, 'A'];\n"
+      },
+      "expect": {
+        "exit": 0,
+        "skip": ["SCREEN_ROLES"],
+        "pass": ["ARCHIVE_WRITE_ROLES"],
+        "stdoutContains": ["数组含变量/表达式/展开，非纯字面量；未校验"],
+        "scan": { "files": 3, "decls": 3, "dupGroups": 0 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "exact_names",
+      "note": "判据 5.2「ROLES / IDENTITIES 两个无后缀的确切名字也要被扫到」：P-1 事故的根因之一 —— shared/auth.js 的 `export const ROLES` 是整个权限体系的总表，早期正则只认 XXX_ROLES/XXX_LIST/XXX_KEYS，一个字都扫不到。这里用「找到的常量数 = 2（base）+ 2（这两个）」来锁，扫不到就是 2。",
+      "files": {
+        "shared/r1.js": "export const ROLES = ['A', 'B'];\nexport const IDENTITIES = ['C'];\n"
+      },
+      "expect": {
+        "exit": 0,
+        "fails": [],
+        "warns": [],
+        "skip": [],
+        "pass": ["ARCHIVE_WRITE_ROLES"],
+        "scan": { "files": 3, "decls": 4, "dupGroups": 0 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "object_map",
+      "note": "判据 5.2「对象映射 {type: [roles]} → 跳过，不是略过」：这类映射是权限真源（WINDOW_ROLES / ARCHIVE_WRITE_ROLES 都是），只是形状不同解析不了。报成「略过」会让人以为可忽略，实际它正是 M-1 事故里那类真源。",
+      "files": {
+        "shared/r1.js": "export const WINDOW_ROLES = {\n  '01': ['A'],\n  '02': ['B'],\n};\n"
+      },
+      "expect": {
+        "exit": 0,
+        "skip": ["WINDOW_ROLES"],
+        "pass": ["ARCHIVE_WRITE_ROLES"],
+        "stdoutContains": ["对象映射，权限真源；未校验，见下方说明"],
+        "scan": { "files": 3, "decls": 3, "dupGroups": 0 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "alias_like",
+      "note": "判据 5.2「Object.keys() / reduce() / 三元 / 别名 → 略过」：名字像名单但其实不是声明。四类都要落进「略过」（可忽略）而不是「跳过」（要人看）；混成一档会让运维每次重新判断哪条该管。",
+      "files": {
+        "shared/r1.js": "const BASE = { a: 1 };\nexport const A_LIST = Object.keys(BASE);\nexport const B_KEYS = BASE.reduce((s, k) => s + k, '');\nexport const C_ROLES = FLAG ? ['A'] : ['B'];\nexport const D_ROLES = SOME_CONST;\n"
+      },
+      "expect": {
+        "exit": 0,
+        "skip": [],
+        "pass": ["A_LIST", "B_KEYS", "C_ROLES", "D_ROLES", "ARCHIVE_WRITE_ROLES"],
+        "fails": [],
+        "warns": [],
+        "scan": { "files": 3, "decls": 6, "dupGroups": 0 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "trailing_comma_ok",
+      "note": "判据 5.3.4「行尾逗号合法」：`['A', 'B',]` 的最后一段为空，应视为合法并解析出 2 个元素。能进 WARN 就说明它被成功解析成数组了（解析不了只能进「跳过」）。",
+      "files": {
+        "shared/r1.js": "export const P_LIST = ['A', 'B',];\n",
+        "shared/r2.js": "export const P_LIST = ['A', 'B',];\n"
+      },
+      "expect": {
+        "exit": 0,
+        "warns": ["P_LIST"],
+        "skip": [],
+        "scan": { "files": 4, "decls": 4, "dupGroups": 1 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "middle_empty_bad",
+      "note": "判据 5.3.4「中间为空判无法解析」：`['A',, 'B']` 中间多一个逗号。只允许「最后一段为空」（行尾逗号），中间为空必须判无法解析并进「跳过」—— 若当成 3 个元素里有一个空串，就会把两个真源判成不同内容（假 FAIL）。",
+      "files": {
+        "shared/r1.js": "export const Q_LIST = ['A',, 'B'];\n"
+      },
+      "expect": {
+        "exit": 0,
+        "skip": ["Q_LIST"],
+        "warns": [],
+        "fails": [],
+        "scan": { "files": 3, "decls": 3, "dupGroups": 0 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "unclosed_array",
+      "note": "判据 5.3.5「数组未闭合 → 跳过，不得当 0 个元素」：文件被截断时若当成 0 个元素，会与其他真源「内容不同」→ 假 FAIL，且提示完全不指向真正的原因（文件截断）。",
+      "files": {
+        "shared/r1.js": "export const U_ROLES = ['A', 'B'\n"
+      },
+      "expect": {
+        "exit": 0,
+        "skip": ["U_ROLES"],
+        "stdoutContains": ["数组字面量未闭合，需人工确认"],
+        "scan": { "files": 3, "decls": 3, "dupGroups": 0 },
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "import_failure",
+      "note": "判据 5.3.6「模块导入失败 → 退出码 2，不得报成定义不一致」：少了 shared/flow.js。若报成 1，CI 会让人去查权限表，实际只是依赖坏了。同时要求 stdout 不出现任何「组：主源 / 内容分叉」结论 —— 那种状态下给结论就是误导。",
+      "omit": ["shared/flow.js"],
+      "expect": {
+        "exit": 2,
+        "stderrContains": ["无法加载模块"],
+        "stdoutOmits": ["组：主源", "内容分叉", "分叉项"],
+        "summary": null
+      }
+    },
+    {
+      "id": "export_missing",
+      "note": "判据 5.3.6 的另一半：模块能导入，但 12 组里某个导出缺失（auth.js 没有 CONTRACT_TYPES）。这是「检查跑不起来」，退出码 2；同样不得给出分叉结论。",
+      "patch": {
+        "shared/auth.js": [
+          ["export const CONTRACT_TYPES = ['X1'];\n", ""]
+        ]
+      },
+      "expect": {
+        "exit": 2,
+        "stderrContains": ["导出缺失"],
+        "stdoutOmits": ["内容分叉", "分叉项"],
+        "summary": null
+      }
+    },
+    {
+      "id": "all_same_clone",
+      "note": "L4 用：与 all_same 内容逐字相同、id 不同。两份内容相同的夹具必须给出完全相同的输出（跨夹具状态泄漏的典型形态是 DECL_RE.lastIndex 没重置）。",
+      "expect": {
+        "exit": 0,
+        "summaryLineExact": "12 组：主源 12，走兜底 0，内容分叉 0",
+        "stderrClean": true
+      }
+    }
+  ]
+}

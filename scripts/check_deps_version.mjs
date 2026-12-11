@@ -77,6 +77,51 @@ function locateNpmCli() {
 
 const NPM_CLI = locateNpmCli();
 
+/**
+ * 【仅供自检的注入点】环境变量 `DEPS_VIEW_INJECT` 指向一个 JSON 文件时，
+ * 用该文件的记录**代替** `npm view` 的返回值；不设该变量时本脚本行为与原版逐字节一致
+ * （默认关闭，CI / 日常使用都不设它 —— 见 docs/检查器自检判据说明_六检查器_20261211.md 2.5）。
+ *
+ * 为什么需要：`OK` / `NOT_EXACT` / `DRIFT` / `NO_LATEST` / `UNKNOWN` 五种判定都要求
+ * `distTags.latest` 有值（或查询抛错），而 `--offline` 会在取到 latest 之前就短路成
+ * `LOCAL_ONLY`。也就是说**离线模式一条都测不到**它们 —— 而「`NOT_EXACT` 优先于 `DRIFT`」
+ * 恰恰是本检查最容易写反的判据（写反了提示的处置动作就是错的）。
+ * 本地假 registry 不可行（`npm view` 由 npm 自己实现），所以在「查上游」这一步开一个口子。
+ *
+ * 注入的边界（刻意收紧）：
+ *   · 只替换「`npm view` 返回什么字符串」，**判定逻辑一行都不动**；
+ *   · 注入文件按包名索引，形状 `{ "<pkg>": { distTags, time, unpackedSize, error } }`，
+ *     `error` 非空即模拟查询失败（用于触达 `UNKNOWN`）。
+ *   · 不设环境变量时，本文件下方 `npmView()` 走的仍是原来那条 execFileSync。
+ */
+let VIEW_INJECT = null;
+if (process.env.DEPS_VIEW_INJECT) {
+  try {
+    VIEW_INJECT = JSON.parse(fs.readFileSync(process.env.DEPS_VIEW_INJECT, 'utf8'));
+  } catch (e) {
+    // 注入文件读不到是「自检自己配错了」，按环境异常退出，不与依赖问题混淆
+    console.error(`[deps] DEPS_VIEW_INJECT 读取失败：${e && e.message ? e.message : e}`);
+    process.exit(EXIT_UNEXPECTED);
+  }
+}
+
+/**
+ * 用注入文件里的记录伪造一次 `npm view` 的 stdout（形态与真 npm 一致：JSON 或纯文本）。
+ *
+ * @param {string[]} args 与 npmView 收到的参数一致：['view', 包名, 字段, '--json'?]
+ * @returns {string} 伪造成 npm 的 stdout（已 trim）
+ */
+function injectedView(args) {
+  const [, name, field] = args;
+  const entry = VIEW_INJECT[name];
+  if (!entry) throw new Error(`DEPS_VIEW_INJECT 里没有 ${name} 的记录（自检夹具漏了一条）`);
+  if (entry.error) throw new Error(entry.error);
+  if (field === 'dist-tags') return JSON.stringify(entry.distTags || {});
+  if (field === 'time') return JSON.stringify(entry.time || {});
+  if (field === 'dist.unpackedSize') return entry.unpackedSize == null ? '' : String(entry.unpackedSize);
+  throw new Error(`DEPS_VIEW_INJECT 不认识字段 ${field}`);
+}
+
 /** 跑 npm 命令并返回 stdout；失败抛错（由上层转成退出码 2） */
 function npmView(args, timeout = 45000) {
   // npm view 在某些环境会因代理变量报错，这里显式剔除
@@ -84,6 +129,7 @@ function npmView(args, timeout = 45000) {
   for (const k of ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'npm_config_proxy', 'npm_config_https_proxy']) {
     delete env[k];
   }
+  if (VIEW_INJECT) return injectedView(args); // ← 仅自检用；不设 DEPS_VIEW_INJECT 时不会走到这里
   if (!NPM_CLI) {
     throw new Error('找不到 npm-cli.js，无法执行 npm view（可用 --offline 跳过联网检查）');
   }

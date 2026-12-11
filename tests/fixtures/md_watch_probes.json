@@ -1,0 +1,175 @@
+{
+  "checker": "scripts/md_watch_check.mjs",
+  "spec": "docs/检查器自检判据说明_六检查器_20261211.md 第七节 7.2 / 7.3",
+  "whyJson": "夹具正文含伪 HTML 标签（<url> <file> <div>）与假断链，写成自检脚本里的字符串字面量会被同仓库的 md_watch_check --all 扫到误判。json 不是它的扫描范围，且夹具是数据不是代码。",
+  "expectSemantics": {
+    "codes": "本次调研「实际报出的 code 集合」必须与之逐字相等（排序去重后比较）。反例给空数组。",
+    "lines": "可选。每个 code 的【首条】问题的行号期望值；用于锁住 maskCode 的行号对齐。",
+    "level": "可选。每个 code 的 level 期望值；不写则按 CODE_LEVEL 常量（TODO=WARN，其余 ERROR）。"
+  },
+  "probes": [
+    {
+      "id": "bare_angle_prose_hit",
+      "note": "正文里的伪标签必须报。项目 3 次因它导致 docx 丢内容。",
+      "md": "# 标题\n\n正文里有一个伪标签 <url> 需要改成全角。\n",
+      "expect": { "codes": ["BARE-ANGLE"], "lines": { "BARE-ANGLE": 3 } }
+    },
+    {
+      "id": "bare_angle_two_tags",
+      "note": "同一行两个伪标签 → 两个 issue（不是一行只报一次）。",
+      "md": "# 标题\n\n两个伪标签 <url> 与 <file> 同一行。\n",
+      "expect": { "codes": ["BARE-ANGLE"], "lines": { "BARE-ANGLE": 3 } }
+    },
+    {
+      "id": "bare_angle_whitelist",
+      "note": "7.2 白名单：<br> <b> <code> <pre> <w:p> 是真正的 HTML，正文里直接写不算错。",
+      "md": "# 标题\n\n换行用 <br>，加粗用 <b>，行内标签 <code> 与 <pre>，Word 域 <w:p> 与 <w:t>。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "bare_angle_in_fence",
+      "note": "7.2/7.3④：代码块里的 <div> 是示例，maskCode 已挖空 → 不报。这是本项目最高频的假阳性来源。",
+      "md": "# 标题\n\n下面是 HTML 示例：\n\n```html\n<div class=\"unit\"><span>x</span></div>\n```\n\n以上是代码块。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "bare_angle_inline_code",
+      "note": "7.2：行内代码里的 <div> 不报（maskCode 的 `xxx` 分支）。",
+      "md": "# 标题\n\n写成 `<div>` 这样的行内代码就不算伪标签。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "bare_angle_cjk_gap",
+      "note": "【已记档缺口 2026-12-11】BARE-ANGLE 的正则只匹配 <[A-Za-z]，`<对应 cmd>` 这种 < 后接汉字的写法抓不到。本探针锁住【当前行为】（不报）。判据修正另立任务，修好后本探针应从「不报」改成「报」，改判据的人必须同步改这里，避免缺口被悄悄放大或悄悄修掉都没人知道。",
+      "md": "# 标题\n\n正文里有汉字尖括号 <对应 cmd> 的写法。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "mask_keeps_line_numbers",
+      "note": "7.3①：maskCode 用等量空格/换行占位，行号必须与原文对齐。代码块占 3-5 行，伪标签在第 7 行 → 报 7 而不是 4。",
+      "md": "# 标题\n\n```\n<div>x</div>\n```\n\n正文里的 <file> 在第 7 行。\n",
+      "expect": { "codes": ["BARE-ANGLE"], "lines": { "BARE-ANGLE": 7 } }
+    },
+    {
+      "id": "fence_unclosed",
+      "note": "7.2：未闭合必须报，且报【未闭合那一行】的行号（后续内容会被整段吞进代码块）。",
+      "md": "# 标题\n\n```js\nconst a = 1;\n\n## 这一节会被吞掉\n",
+      "expect": { "codes": ["FENCE"], "lines": { "FENCE": 3 } }
+    },
+    {
+      "id": "fence_paired",
+      "note": "7.2：成对闭合 → 不报。",
+      "md": "# 标题\n\n```js\nconst a = 1;\n```\n\n正文。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "fence_mixed_markers",
+      "note": "7.2：``` 与 ~~~ 交替出现不算未闭合（checkFence 只在同标记出现时才关）。",
+      "md": "# 标题\n\n```js\nconst a = 1;\n```\n\n~~~text\n示例\n~~~\n\n正文。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "heading_jump",
+      "note": "7.2：H1 直接跳到 H3 必须报（目录生成会错层）。",
+      "md": "# 一\n\n### 三\n\n正文。\n",
+      "expect": { "codes": ["HEADING"], "lines": { "HEADING": 3 } }
+    },
+    {
+      "id": "heading_ok_first_h2",
+      "note": "7.2：首个标题是 ## 合法；逐级下探也合法。",
+      "md": "## 甲\n\n### 乙\n\n## 丙\n\n正文。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "table_escaped_pipe",
+      "note": "7.3③：单元格里转义的 \\| 必须先换占位符再数列，否则 4 列被数成 5 列。实测踩过（eng_budget \\| mat_budget \\| labor_budget）。",
+      "md": "# 标题\n\n| 列A | 列B | 列C | 列D |\n|---|---|---|---|\n| 1 | `a` \\| `b` | 3 | 4 |\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "table_trailing_space",
+      "note": "7.3②：表格行尾多一个空格会被算成多 1 列（假阳性）—— cols() 必须先 trim。注意第 5 行末尾真的有一个空格。",
+      "md": "# 标题\n\n| 甲 | 乙 | 丙 | 丁 |\n|---|---|---|---|\n| 1 | 2 | 3 | 4 | \n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "table_extra_col",
+      "note": "7.2：列数与表头不一致必须报，并报出多一列的那一行。",
+      "md": "# 标题\n\n| 甲 | 乙 | 丙 |\n|---|---|---|\n| 1 | 2 | 3 | 4 |\n",
+      "expect": { "codes": ["TABLE"], "lines": { "TABLE": 5 } }
+    },
+    {
+      "id": "link_existing_relative",
+      "note": "7.2：指向存在的相对路径 → 不报。夹具同时铺了 sub/target.md。",
+      "md": "# 标题\n\n见 [目标](sub/target.md) 一节。\n",
+      "files": { "sub/target.md": "# 目标\n" },
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "link_missing_relative",
+      "note": "7.2：指向不存在的文件必须报（断链）。",
+      "md": "# 标题\n\n见 [不存在](no_such_zzz_file.md) 一节。\n",
+      "expect": { "codes": ["LINK"], "lines": { "LINK": 3 } }
+    },
+    {
+      "id": "link_special_schemes",
+      "note": "7.2：外链 / 锚点 / mailto: / tel: 一律不算断链。",
+      "md": "# 标题\n\n[外链](https://example.com/a) [锚点](#第二节) [邮件](mailto:a@example.com) [电话](tel:123456)。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "empty_link",
+      "note": "7.2：![]() 与 [文字]() 都要报，且两条都算（不是一行只报一次）。",
+      "md": "# 标题\n\n空图片 ![]() 与空链接 [文字]() 各一条。\n",
+      "expect": { "codes": ["EMPTY-LINK"], "lines": { "EMPTY-LINK": 3 } }
+    },
+    {
+      "id": "todo_list_form_hit",
+      "note": "7.2：`- TODO: xxx` 必须报，level 是 WARN（只提醒不算错）。",
+      "md": "# 标题\n\n- TODO: 补上实测证据\n",
+      "expect": { "codes": ["TODO"], "lines": { "TODO": 3 }, "level": { "TODO": "WARN" } }
+    },
+    {
+      "id": "todo_fullwidth_colon_hit",
+      "note": "7.2：`TODO：xxx`（全角冒号）必须报 —— 中文文档里这个形态比半角更常见。",
+      "md": "# 标题\n\nTODO：补上实测证据\n",
+      "expect": { "codes": ["TODO"], "lines": { "TODO": 3 }, "level": { "TODO": "WARN" } }
+    },
+    {
+      "id": "todo_heading_line",
+      "note": "7.3⑤：标题行里的 TODO 是在【讨论它】，不报。原文形态：「### 3.2 TODO / FIXME：全是业务枚举」。宽判据在这里产生过误报。注意这里刻意铺成 H1→H2→H3 逐级下探，避免顺带触发 HEADING 把结论混掉。",
+      "md": "# 标题\n\n## 一\n\n### 3.2 TODO / FIXME：全是业务枚举\n\n正文。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "todo_backticked",
+      "note": "7.3⑤：反引号包裹 = 在引用这个词，不是占位，不报。原文形态：「搜到的 `TODO` 全部是进度状态值」。",
+      "md": "# 标题\n\n搜到的 `TODO` 全部是进度状态值。\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "todo_discussion_tone",
+      "note": "7.3⑤：讨论语气不报。原文形态：「- 有无 TODO/待补占位」（没有冒号 → 不构成占位形态）。",
+      "md": "# 标题\n\n- 有无 TODO/待补占位\n- 真正的 `TODO` / `FIXME` / `HACK` 注释：0 处\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "todo_error_code_placeholder",
+      "note": "7.3⑤：XXX 是文案占位符（「已封禁 · 错误码 XXX」），说明里根本没写 XXX 的注释形态，不报。",
+      "md": "# 标题\n\n已封禁 · 错误码 XXX\n",
+      "expect": { "codes": [] }
+    },
+    {
+      "id": "dup_probe_a",
+      "note": "L4 跨文件独立性：与 dup_probe_b 逐字节相同，判定必须完全一致（不一致说明检查器在文件之间留了状态，典型是可复用正则的 lastIndex 没重置）。",
+      "md": "# 同内容\n\n伪标签 <url> 在第三行。\n\n| 甲 | 乙 |\n|---|---|\n| 1 | 2 | 3 |\n",
+      "expect": { "codes": ["BARE-ANGLE", "TABLE"], "lines": { "BARE-ANGLE": 3, "TABLE": 7 } }
+    },
+    {
+      "id": "dup_probe_b",
+      "note": "见 dup_probe_a。",
+      "md": "# 同内容\n\n伪标签 <url> 在第三行。\n\n| 甲 | 乙 |\n|---|---|\n| 1 | 2 | 3 |\n",
+      "expect": { "codes": ["BARE-ANGLE", "TABLE"], "lines": { "BARE-ANGLE": 3, "TABLE": 7 } }
+    }
+  ]
+}

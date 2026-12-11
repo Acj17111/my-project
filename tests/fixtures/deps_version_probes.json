@@ -1,0 +1,248 @@
+{
+  "_note": "scripts/selftest_deps_version_20261211.mjs 的夹具真源。判据见 docs/检查器自检判据说明_六检查器_20261211.md 第二节（2.3 通过/失败条件、2.4 边界）。每个探针是一个「迷你项目」：package.json / package-lock.json / node_modules/<pkg>/package.json。被测检查器的 ROOT 硬编码为自身目录的上一级，所以自检把检查器复制到临时目录、夹具铺在同级。",
+  "_inject_note": "inject 里的记录代替 `npm view` 的返回值（检查器的 DEPS_VIEW_INJECT 注入点，仅自检用）。没有 inject 的探针走 --offline，绝不联网。",
+  "checker": "scripts/check_deps_version.mjs",
+  "gate": {
+    "id": "gate",
+    "note": "L1 门禁：一个依赖、四处一致、离线跑。正确行为是 exit 0 + 「– 仅本地」+「结论：全部健康」。连这个都做不到就是检查器坏了（比如 verdict 分支写漏、汇总行崩），后面一个夹具都不跑。",
+    "files": {
+      "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+      "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "1.0.0" } } },
+      "node_modules/pkg-a/package.json": { "version": "1.0.0" }
+    },
+    "args": ["--offline"],
+    "expect": { "exit": 0, "badges": { "pkg-a": "– 仅本地" }, "conclusion": "all_healthy" }
+  },
+  "probes": [
+    {
+      "id": "offline_consistent",
+      "note": "判据 2.3「健康仓库（离线）」：三处一致 → 离线只能判 LOCAL_ONLY（不去比 latest），徽标「– 仅本地」，退出码 0 +「全部健康」。这一条防「离线且一致也报需要处理」的过度报警。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "1.0.0" } } },
+        "node_modules/pkg-a/package.json": { "version": "1.0.0" }
+      },
+      "args": ["--offline"],
+      "expect": {
+        "exit": 0,
+        "badges": { "pkg-a": "– 仅本地" },
+        "conclusion": "all_healthy",
+        "verdicts": { "pkg-a": "LOCAL_ONLY" },
+        "stdoutContains": ["本地一致（离线模式未校验是否等于 latest）", "离线模式：跳过 dist-tags 查询"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "offline_lock_mismatch",
+      "note": "判据 2.3「LOCK_MISMATCH 在离线模式也必须判」+ 2.4.1：这是 2026-12-07 修过的**真实回归** —— 原实现只在 verdict === 'OK' 的分支里升级，离线时 verdict 是 LOCAL_ONLY，于是三处不一致却报「全部健康」。这条断言就是那段回归的钉子。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "0.9.0" } } },
+        "node_modules/pkg-a/package.json": { "version": "0.9.0" }
+      },
+      "args": ["--offline"],
+      "expect": {
+        "exit": 1,
+        "badges": { "pkg-a": "⚠ 不一致" },
+        "conclusion": "needs_work",
+        "verdicts": { "pkg-a": "LOCK_MISMATCH" },
+        "needsWork": [1, 1],
+        "stdoutContains": ["三处不一致：声明 1.0.0 / lock 0.9.0 / 实装 0.9.0"],
+        "stdoutOmits": ["全部健康"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "not_exact_beats_drift",
+      "note": "判据 2.4.2「NOT_EXACT 优先于 DRIFT」：声明 `^0.9.0`、latest `0.9.0` —— 两个条件同时成立，必须报「⚠ 非精确」而不是「⚠ 落后」。报成落后的话提示的处置动作就是错的（该去把 range 改成精确版本，不是去升级）。这里刻意不给 lock/实装，让三处一致性判定不介入（否则会升级成 LOCK_MISMATCH，见 offline_lock_mismatch）。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "^0.9.0" } }
+      },
+      "args": [],
+      "inject": {
+        "pkg-a": { "distTags": { "latest": "0.9.0" }, "time": {}, "unpackedSize": 1024 }
+      },
+      "expect": {
+        "exit": 1,
+        "badges": { "pkg-a": "⚠ 非精确" },
+        "verdicts": { "pkg-a": "NOT_EXACT" },
+        "needsWork": [1, 1],
+        "stdoutContains": ["声明为 ^0.9.0（含 range 符号 ^）"],
+        "stdoutOmits": ["落后"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "drift",
+      "note": "判据 2.3「DRIFT 路径」：精确版本但落后于 latest → 徽标「⚠ 落后」、退出码 1。这一条要求 npm view 的返回，离线不可达，靠注入点触达。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "0.9.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "0.9.0" } } },
+        "node_modules/pkg-a/package.json": { "version": "0.9.0" }
+      },
+      "args": [],
+      "inject": {
+        "pkg-a": { "distTags": { "latest": "1.0.0" }, "time": { "1.0.0": "2026-12-01T00:00:00.000Z" }, "unpackedSize": 100 }
+      },
+      "expect": {
+        "exit": 1,
+        "badges": { "pkg-a": "⚠ 落后" },
+        "verdicts": { "pkg-a": "DRIFT" },
+        "needsWork": [1, 1],
+        "stdoutContains": ["声明 0.9.0 ≠ latest 1.0.0"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "ok_online",
+      "note": "判据 2.3「OK 路径」：声明 = latest = lock = 实装 → 徽标「✓ 健康」、退出码 0。这一条是「判定以上游 dist-tags 为准」的正向证据：离线永远到不了 OK，只有拿到 latest 才可能。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "1.0.0" } } },
+        "node_modules/pkg-a/package.json": { "version": "1.0.0" }
+      },
+      "args": [],
+      "inject": {
+        "pkg-a": { "distTags": { "latest": "1.0.0" }, "time": {}, "unpackedSize": 100 }
+      },
+      "expect": {
+        "exit": 0,
+        "badges": { "pkg-a": "✓ 健康" },
+        "verdicts": { "pkg-a": "OK" },
+        "conclusion": "all_healthy",
+        "stdoutContains": ["均等于 dist-tags.latest 且三处一致"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "no_latest",
+      "note": "判据 2.3「NO_LATEST」：dist-tags 里没有 latest（只有 dev/beta 之类的包就是这种形态）→ 不得报健康，徽标「⚠ 无 latest」、退出码 1。历史上正是「按 package.json 推断、没查 dist-tags」造成过一次误判。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "1.0.0" } } },
+        "node_modules/pkg-a/package.json": { "version": "1.0.0" }
+      },
+      "args": [],
+      "inject": {
+        "pkg-a": { "distTags": { "dev": "1.0.1-dev.3" }, "time": {}, "unpackedSize": null }
+      },
+      "expect": {
+        "exit": 1,
+        "badges": { "pkg-a": "⚠ 无 latest" },
+        "verdicts": { "pkg-a": "NO_LATEST" },
+        "needsWork": [1, 1],
+        "stdoutOmits": ["全部健康", "✓ 健康"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "unknown_keeps_verdict",
+      "note": "判据 2.4.3「UNKNOWN 不被 LOCK_MISMATCH 覆盖」：查询失败 + 三处不一致同时存在时，必须仍然报「✗ 查询失败」、退出码 2，且**不打印**三处不一致的处置建议。叠加两层结论会让根因混乱：人以为是依赖装错了，实际是根本查不到上游。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "0.9.0" } } },
+        "node_modules/pkg-a/package.json": { "version": "0.9.0" }
+      },
+      "args": [],
+      "inject": { "pkg-a": { "error": "模拟查询失败（注入）" } },
+      "expect": {
+        "exit": 2,
+        "badges": { "pkg-a": "✗ 查询失败" },
+        "stdoutOmits": ["LOCK_MISMATCH", "三处不一致", "全部健康"],
+        "stderrContains": ["不是依赖有问题", "若为网络问题，可先用 --offline"],
+        "stderrClean": false
+      }
+    },
+    {
+      "id": "no_deps",
+      "note": "判据 2.3「无依赖 → 退出码 0 +「无需检查」」：空的 package.json。若这里崩或报红，任何新建的空项目都会被这一项挡住。",
+      "files": { "package.json": {} },
+      "args": ["--offline"],
+      "expect": {
+        "exit": 0,
+        "stdoutContains": ["没有依赖，无需检查"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "pkg_not_found",
+      "note": "判据 2.3「--pkg 不存在 → 退出码 2 + 列出已有依赖」：退出码必须是 2（环境/用法问题），不能是 1（会被当成「依赖版本有问题」去改版本号）；并且必须列出实际有哪些依赖，否则人只能去翻 package.json。",
+      "files": { "package.json": { "dependencies": { "pkg-a": "1.0.0" } } },
+      "args": ["--offline", "--pkg", "nope"],
+      "expect": {
+        "exit": 2,
+        "stdoutOmits": ["全部健康", "需要处理"],
+        "stderrContains": ["package.json 里没有依赖 nope", "现有依赖：pkg-a"]
+      }
+    },
+    {
+      "id": "pkg_no_value",
+      "note": "判据 2.4.4「`--pkg` 后没给值（argv[idx+1] 为 undefined）」：不得把 undefined 当包名去查，也不得静默变成「检查全部」以外的怪行为 —— 按「过滤为 undefined」处理即等于全查。两个「不得」都要锁：输出里不能出现 undefined，且要真的把 pkg-a 查出来。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "1.0.0" } } },
+        "node_modules/pkg-a/package.json": { "version": "1.0.0" }
+      },
+      "args": ["--offline", "--pkg"],
+      "expect": {
+        "exit": 0,
+        "badges": { "pkg-a": "– 仅本地" },
+        "stdoutOmits": ["undefined", "里没有依赖"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "dev_only",
+      "note": "判据 2.4.5「package.json 缺 devDependencies 不崩」的另一半：只有 devDependencies、连 dependencies 键都没有。两个字段在 main() 里都是 `Object.keys(pkg[field] || {})`，任一缺失都必须当空处理。",
+      "files": {
+        "package.json": { "devDependencies": { "pkg-dev": "2.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-dev": { "version": "2.0.0" } } },
+        "node_modules/pkg-dev/package.json": { "version": "2.0.0" }
+      },
+      "args": ["--offline"],
+      "expect": {
+        "exit": 0,
+        "badges": { "pkg-dev": "– 仅本地" },
+        "conclusion": "all_healthy",
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "not_installed",
+      "note": "边界：声明与 lock 都在、node_modules 里没装。这不算不一致（三处里只有两处有值），但必须提示「node_modules 中未安装，执行 npm install」，否则人会以为已经装好了。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "1.0.0" } } }
+      },
+      "args": ["--offline"],
+      "expect": {
+        "exit": 0,
+        "badges": { "pkg-a": "– 仅本地" },
+        "stdoutContains": ["node_modules 中未安装，执行 npm install"],
+        "stderrClean": true
+      }
+    },
+    {
+      "id": "no_package_json",
+      "note": "边界：连 package.json 都没有 → 退出码 2 +「找不到 package.json」。绝不能静默当 0（空仓库也能「通过」是这个检查器最危险的坏法）。",
+      "files": {},
+      "args": ["--offline"],
+      "expect": {
+        "exit": 2,
+        "stdoutOmits": ["全部健康"],
+        "stderrContains": ["找不到 package.json"]
+      }
+    },
+    {
+      "id": "offline_consistent_clone",
+      "note": "L4 用：与 offline_consistent 内容逐字相同、id 不同。内容相同的两个探针输出必须完全一致（跨探针状态泄漏的典型形态是模块级变量没重置）。",
+      "files": {
+        "package.json": { "dependencies": { "pkg-a": "1.0.0" } },
+        "package-lock.json": { "packages": { "node_modules/pkg-a": { "version": "1.0.0" } } },
+        "node_modules/pkg-a/package.json": { "version": "1.0.0" }
+      },
+      "args": ["--offline"],
+      "expect": { "exit": 0, "badges": { "pkg-a": "– 仅本地" }, "conclusion": "all_healthy" }
+    }
+  ]
+}

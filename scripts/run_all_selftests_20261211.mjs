@@ -92,6 +92,36 @@ const SELFTESTS = [
     checks: 'lint_no_cjk_keys.py',
     args: ['python3', 'scripts/lint_no_cjk_keys.py', '--self-test'],
   },
+  {
+    cmd: 'check:v2api:selftest',
+    checks: 'check_v2_api_20261207.mjs',
+    args: ['node', 'scripts/selftest_v2_api_20261211.mjs'],
+  },
+  {
+    cmd: 'check:comment:selftest',
+    checks: 'check_comment_api_20261207.mjs',
+    args: ['node', 'scripts/selftest_comment_api_20261211.mjs'],
+  },
+  {
+    cmd: 'md:check:selftest',
+    checks: 'md_watch_check.mjs',
+    args: ['node', 'scripts/selftest_md_watch_20261211.mjs'],
+  },
+  {
+    cmd: 'check:docs-diff:selftest',
+    checks: 'check_changed_docs_content.py',
+    args: ['python3', 'scripts/test_changed_docs_content.py'],
+  },
+  {
+    cmd: 'verify:defs:selftest',
+    checks: 'check_same_defs_20261207.mjs',
+    args: ['node', 'scripts/selftest_same_defs_20261211.mjs'],
+  },
+  {
+    cmd: 'check:deps:selftest',
+    checks: 'check_deps_version.mjs',
+    args: ['node', 'scripts/selftest_deps_version_20261211.mjs'],
+  },
 ];
 
 /**
@@ -100,15 +130,11 @@ const SELFTESTS = [
  * 列出来的意义：缺口可见。「有 11 个检查器」听起来没问题，
  * 「5 个有自检、6 个没有」才知道该干什么。
  * 每补一个，从本表移到 SELFTESTS。
+ *
+ * 2026-12-11 已清空：verify:defs 与 check:deps 补上自检后，6 个检查器全部有自检。
+ * 新增检查器时若一时没写自检，请把它加回本表（**别让它悄悄变成「覆盖率 100%」**）。
  */
-const MISSING = [
-  { cmd: 'verify:defs', checks: 'check_same_defs_20261207.mjs' },
-  { cmd: 'check:v2api', checks: 'check_v2_api_20261207.mjs' },
-  { cmd: 'check:comment', checks: 'check_comment_api_20261207.mjs' },
-  { cmd: 'check:deps', checks: 'check_deps_version.mjs' },
-  { cmd: 'check:docs-diff', checks: 'check_changed_docs_content.py' },
-  { cmd: 'md:check', checks: 'md_watch_check.mjs' },
-];
+const MISSING = [];
 
 function runOne(item) {
   const [cmd, ...rest] = item.args;

@@ -1,0 +1,1026 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm run check:docs-diff:selftest`
+
+⚠️ 本脚本会写文件：
+   · 临时目录：`tempfile.mkdtemp()`（即系统临时目录，**不是** `/tmp/`，理由见第四节坑 1）
+     下建若干临时 git 仓库与临时 md；
+   · **真实目录**：最后 3 条慢例会调用真实转换器，而转换器把 docx 写死在 `docs/` 里
+     （`md2docx_batch.py` 的 `ROOT` 是硬编码的），所以跑完 `docs/` 里会短暂出现
+     `_selftest_docchk_*.docx`。`check_one()` 自己会删掉它们；本脚本另在 finally 里
+     兜底再删一次，并在开始前拍下 `docs/*.docx` 的 md5 快照、结束后逐个比对
+     （这正是判据说明 6.3⑤ 要求的「跑完之后 docs/ 里的 docx 与跑之前逐字节相同」）。
+     另外转换器还会写 `output/md2docx/<同名>.html`（中间产物，`check_one` 不管它），
+     本脚本一并删掉并断言没残留 —— 否则跑一次自检就在 `output/` 里留 4 个垃圾文件。
+
+============================================================================
+一、为什么需要这个东西
+============================================================================
+`check_changed_docs_content.py` 是「文档改动后有没有被转换器吞内容」的最后一道闸。
+它自己坏掉有四种形态，其中两种**不会变红**：
+
+  ① `changed_md()` 漏收文件 —— 最常见的根因是 git 缺 `-c core.quotepath=false`，
+     中文文件名被转成 `docs/CSS\\345\\217\\230...`，`startswith('docs/')` 直接失配。
+     症状是「改了文档，脚本说本次无改动」→ **静默跳过，绿灯**。本项目实测踩过。
+  ② `EXCLUDE_HINT` 与转换器 `EXCLUDE` 不一致 → 检查器要查一份转换器不生成的文件 →
+     永远「校验未完成」→ 天天飘黄，人开始无视。
+  ③ `scan_assertions_without_evidence()` 的判据被改宽 → 存量 17 份文档全中 → 天天红 →
+     人把它关掉（这就是本项目「假 PASS」教训的镜像：**红到没人看等于没有检查**）。
+  ④ `ANGLE_HINT` 只匹配 `<[A-Za-z]`，`<对应 cmd>` 这种 `<` 后接汉字的**真丢内容**
+     只报 WARN 不报 FAIL（2026-12-11 记档缺口）。这条不修，自检也**必须锁住**它，
+     否则「缺口被悄悄放大」和「缺口被悄悄修好但期望没跟上」都没人知道。
+
+前两种是「绿灯但没干活」，光看退出码发现不了 —— 只有反向验证（改坏一条判据、确认自检变红）
+能证明这些断言真的在起作用。
+
+============================================================================
+二、五层各判什么
+============================================================================
+  L0 语法：`py_compile` 被测脚本。只挡语法错误，**不是健康证明**（未定义名字到运行时才炸）。
+  L1 门禁：`import` 被测模块（模块无副作用，顶层只有常量），并要求它导出本自检要测的
+           全部函数 / 常量。任一条不过 → **exit 2，后面一个夹具都不跑**
+           （那种状态下逐条比对全是噪声，只会把根因埋掉）。
+           另加环境前置：git 可用、转换器文件存在、`os.path.join(ROOT, 绝对临时路径)` 确实得到
+           绝对路径（慢例靠这个把临时 md 传给 check_one，见坑 2）。
+  L2 逐夹具：
+           · 断言类 18 条（纯函数，快）：触发词命中 / 证据 ±2 行内不报 / ±3 行报 /
+             纠正性语境 / 词表行 / 指标定义 / 规则陈述 / 条件分支 / 各种证据词；
+           · `_is_wordlist_row()` 直接单测 5 条（含「只有 1 个分隔符不算词表」）；
+           · `ANGLE_HINT` 已知缺口 2 条（`<url>` 命中、`<对应 cmd>` 不命中）；
+           · `EXCLUDE_HINT ⊆ EXCLUDE` 一致性；
+           · `changed_md()` 用**临时 git 仓库**实测：三路收集 + `docs/` + `.md` 过滤 +
+             EXCLUDE_HINT 排除 + 中文路径（含 quotepath 的反向对照）；
+           · `main()` 的 PASS/FAIL/WARN/ERROR 四路分级与退出码：用**桩转换器**
+             （打印 `缺失 N`，不真转换）驱动真实 `main()`，每条 <0.1s；
+           · 慢例 3 条走**真实转换**（约 3 秒/份）：missing==0 → PASS、假标签 → FAIL、
+             汉字尖括号 → WARN（缺口）。
+  L3 汇总与同源：正例数/反例数与夹具表推导值一致；实际命中总数与夹具推导值一致；
+           `PASS/FAIL/WARN` 三态在慢例里各至少 1 条；`--list` 不真的跑转换；
+           `docs/` 里 docx 逐字节不变（6.3⑤）。
+  L4 确定性：同一份夹具连跑两次结果一致（`changed_md` / `scan_assertions` / 真实转换各一遍）；
+           内容相同的两份临时 md 判定一致。
+
+============================================================================
+三、退出码三态（与 docs/检查器自检判据说明_六检查器_20261211.md 1.2 同口径）
+============================================================================
+  0  全部断言通过
+  1  判据 / 行为与期望不符（去看是判据变了，还是期望该改）
+  2  **被测检查器自身不可用 / 环境缺失**：语法不过、import 失败、缺函数、
+     git 不可用、转换器文件缺失、真实转换跑不出 `缺失 N`。
+     —— 去修检查器或环境，**别改夹具**。自检脚本自身抛异常也归 2。
+
+============================================================================
+四、踩过的坑（每个都真实发生过）
+============================================================================
+  1. **临时目录不能用 `/tmp/`**。Windows 上 `/tmp` 是 Git Bash 的虚拟路径（映射到
+     `<Git 安装目录>/tmp`），Python / Node 是原生程序，看不到这层映射。
+     一律 `tempfile.mkdtemp()`（跟随 `%TEMP%`）。
+  2. **`check_one()` 的 `rel_path` 传绝对路径**。它算 `md_abs = os.path.join(ROOT, rel_path)`；
+     Windows 的 `os.path.join` 遇到带盘符的第二个参数会丢弃第一个参数，所以传
+     `C:\\Users\\...\\Temp\\xxx.md` 能得到原样绝对路径（`ntpath.join` 语义）。
+     这是「不改造被测脚本」也能测真实转换的关键 —— 不用给检查器加 `--root`。
+     L1 里有一条断言专门锁住这个前提成立，免得将来换实现后静默失效。
+  3. **`main()` 里 `--list` 必须在转换之前返回**。若有人把 `--list` 挪到转换后面，
+     输出看着照样是「将校验 N 份」，但已经偷偷跑了 N 次 3 秒的转换。自检用桩转换器的
+     调用日志来判定：`--list` 时日志必须是空的。
+  4. **中文路径必须验证**。这是本项目踩过的真坑：不带 `-c core.quotepath=false` 时
+     `git diff --name-only` 输出 `"docs/CSS\\345\\217\\230..."`，`startswith('docs/')` 全失配。
+     自检除了断言「带参数时能收到中文名」，还跑一次**不带参数**的原始 git 命令，
+     断言它确实吐出反斜杠转义 —— 这样「参数被删掉」会被立刻抓住，而不是靠人记得。
+  5. **`<对应 cmd>` 是已记档缺口**。`ANGLE_HINT = re.compile(r'<[A-Za-z]')` 只认字母，
+     汉字尖括号探测不到 → 真丢内容只报 WARN。自检**锁住当前行为**
+     （`ANGLE_HINT.search('<对应 cmd>') is None`，且慢例的 level 是 WARN 不是 FAIL），
+     并在夹具 note 里写明「判据修正另立任务」。锁住缺口不是认可它，而是让改变被看见。
+  6. **慢例偶发「缺失 ?」必须重试一次，不能直接判环境不可用**。实测：单独跑连过 5 次，
+     放进 `npm run selftest`（11 个自检串起来跑）时偶发拿到 `缺失 ?`（转换器内层没吐
+     verify JSON）→ 被判「检查器自身不可用」→ exit 2，把「别人同时在转换文档」误报成
+     「检查器坏了」。根因是转换器把中间产物写进**共享的** `output/md2docx/` 与 `docs/`。
+     所以 `check_one_with_retry()` 会重试一次；两次都失败才 block（缺依赖这类真环境问题
+     重试也不会好）。
+
+用法
+----
+    python3 scripts/test_changed_docs_content.py
+    # 反向验证（指向改坏的副本，常规使用 / CI 不要设）：
+    DOCS_CONTENT_CHECKER=<副本路径> python3 scripts/test_changed_docs_content.py
+"""
+
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import py_compile
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'docs_content_probes.json')
+
+# 被测检查器。允许用环境变量指向副本，唯一用途是「反向验证」（在副本上改坏一条判据，
+# 确认自检会红）。为什么不改真文件：这个检查器可能正被别人同时修改。
+CHECKER = os.environ.get('DOCS_CONTENT_CHECKER') or os.path.join(
+    HERE, 'check_changed_docs_content.py')
+CHECKER = os.path.abspath(CHECKER)
+
+# 转换器（真实 md→docx）。慢例要用；缺失即环境问题 → exit 2。
+# 【注意用 ROOT 而不是 HERE】HERE 是「本自检脚本所在目录」，反向验证时被测检查器会被指向
+# 临时副本，但转换器仍是仓库里那一份（它是环境，不是被测对象）。用 HERE 会算成
+# `<临时目录>/md2docx_batch.py` → 不存在 → 连基线都 BLOCK。
+CONVERTER = os.path.join(ROOT, 'scripts', 'md2docx_batch.py')
+
+# L1 门禁：自检要用到的全部名字。少一个就没法测，属于「检查器自身不可用」。
+REQUIRED_ATTRS = [
+    'changed_md',                    # 三路 git 收集
+    'scan_assertions_without_evidence',   # M-3 交付物 2
+    '_is_wordlist_row',              # 词表行启发式
+    'check_one',                     # 真实转换
+    'has_angle_suspect',             # WARN/FAIL 分流的原料
+    'main',                          # PASS/FAIL/WARN 分级
+    'EXCLUDE_HINT', 'ANGLE_HINT', 'ASSERT_WORDS', 'EVIDENCE_WINDOW',
+    'EVIDENCE_RE', 'CORRECTION_RE',
+]
+
+# 每条 issue 级输出标签（main() 打印的固定形态，含两个空格 —— 与项目既有输出一致）
+LABEL_PASS = '[  PASS ]'
+LABEL_FAIL = '[  FAIL ]'
+LABEL_WARN = '[  WARN ]'
+LABEL_ERROR = '[ ERROR ]'
+
+PASSED = []
+FAILED = []
+BLOCKED = []
+
+TMPDIRS = []
+
+
+# ---------------------------------------------------------------------------
+# 断言与输出
+# ---------------------------------------------------------------------------
+
+def check(name, cond, detail=''):
+    """记一条断言。失败时把「期望 vs 实际」打在同一行，省一次来回。"""
+    if cond:
+        PASSED.append(name)
+        print('  PASS  ' + name)
+        return True
+    FAILED.append((name, detail))
+    print('  FAIL  ' + name + (('  [' + str(detail) + ']') if detail else ''))
+    return False
+
+
+def block(reason):
+    """记一条「环境 / 检查器不可用」的原因。有任意一条 → 最终 exit 2。"""
+    BLOCKED.append(reason)
+    print('  BLOCK ' + reason)
+
+
+def section(title):
+    print('\n' + title)
+
+
+def md5_of(path):
+    with open(path, 'rb') as f:
+        return hashlib.md5(f.read()).hexdigest()
+
+
+def new_tmp(prefix):
+    d = tempfile.mkdtemp(prefix=prefix)
+    TMPDIRS.append(d)
+    return d
+
+
+# ---------------------------------------------------------------------------
+# git 辅助
+# ---------------------------------------------------------------------------
+
+def git_ok():
+    """git 是否可用。不可用 → 环境问题，走 exit 2。"""
+    try:
+        r = subprocess.run(['git', '--version'], capture_output=True, text=True)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def git(cwd, args, quote_path=True):
+    """
+    跑一条 git，返回 (returncode, stdout)。
+
+    quote_path=True 时带 `-c core.quotepath=false`（被测脚本的做法）；
+    传 False 只用于反面对照 —— 证明「不带这个参数，中文名会被转义」。
+    """
+    base = ['git']
+    if quote_path:
+        base += ['-c', 'core.quotepath=false']
+    r = subprocess.run(base + args, cwd=cwd, capture_output=True, text=True,
+                       encoding='utf-8', errors='replace')
+    return r.returncode, r.stdout
+
+
+def git_init(repo):
+    os.makedirs(repo, exist_ok=True)
+    git(repo, ['init', '-q'])
+    git(repo, ['config', 'user.email', 'selftest@example.com'])
+    git(repo, ['config', 'user.name', 'selftest'])
+    git(repo, ['config', 'commit.gpgsign', 'false'])
+    return repo
+
+
+def write(path, content):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with io.open(path, 'w', encoding='utf-8') as f:
+        f.write(content)
+
+
+def git_commit_all(repo, msg):
+    git(repo, ['add', '-A'])
+    git(repo, ['commit', '-q', '-m', msg])
+
+
+# ---------------------------------------------------------------------------
+# 加载被测模块
+# ---------------------------------------------------------------------------
+
+def load_module(path):
+    """按文件路径 import 被测模块（不走包导入，避免同名冲突）。"""
+    spec = importlib.util.spec_from_file_location('docchk_under_test', path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules['docchk_under_test'] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def patch_root(mod, repo):
+    """把被测模块的 ROOT / DOCS 指到临时仓库。函数内部读的是模块全局，patch 有效。"""
+    old = (mod.ROOT, mod.DOCS)
+    mod.ROOT = repo
+    mod.DOCS = os.path.join(repo, 'docs')
+    return old
+
+
+def restore_root(mod, old):
+    mod.ROOT, mod.DOCS = old
+
+
+def patch_real_paths(mod):
+    """
+    把被测模块的 ROOT / DOCS / CONVERTER 指回**真仓库**。
+
+    【为什么慢例必须这么做，而不是直接用被测脚本自己算出来的值】
+    被测脚本的 `ROOT` 是 `dirname(dirname(__file__))` 推导的。反向验证时它的副本躺在
+    临时目录里，于是它自己算出来的 `CONVERTER` 是 `<临时目录>/../scripts/md2docx_batch.py`
+    —— 不存在，慢例全变成「真实转换跑不出缺失 N」，自检给 exit 2。
+    那测的就不是**判据**，而是副本的路径推导。
+
+    慢例要验的是 `check_one()` 的判定逻辑（跑转换、读 `缺失 N`、判 suspect、备份还原），
+    所以路径必须先摆正到真仓库。`--root` 参数不存在，这已是「不改造被测脚本」下的等价做法。
+    """
+    old = (mod.ROOT, mod.DOCS, mod.CONVERTER)
+    mod.ROOT = ROOT
+    mod.DOCS = os.path.join(ROOT, 'docs')
+    mod.CONVERTER = CONVERTER
+    return old
+
+
+def restore_real_paths(mod, old):
+    mod.ROOT, mod.DOCS, mod.CONVERTER = old
+
+
+# ---------------------------------------------------------------------------
+# 桩转换器：冒充 md2docx_batch.py，只打印 `缺失 N`，不真转换
+# ---------------------------------------------------------------------------
+
+STUB_SOURCE = '''# -*- coding: utf-8 -*-
+"""自检用的桩转换器：只打印 `缺失 N`，不做任何真实转换。"""
+import os
+import sys
+
+log = os.environ.get('DOCCHK_STUB_LOG', '')
+if log:
+    with open(log, 'a', encoding='utf-8') as f:
+        f.write(os.path.basename(sys.argv[1]) + '\\n')
+
+mode = os.environ.get('DOCCHK_STUB_MODE', 'zero')
+if mode == 'zero':
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 0  覆盖 100%')
+elif mode == 'one':
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 1  覆盖 60%')
+else:
+    print('转换失败：桩转换器被要求失败')
+'''
+
+
+def make_stub(dirpath):
+    p = os.path.join(dirpath, 'stub_converter.py')
+    write(p, STUB_SOURCE)
+    return p
+
+
+def make_proj(parent, name, files, dirty=True):
+    """
+    造一个临时项目（git 仓库 + docs/）。
+
+    dirty=True：文件作为【未跟踪新文件】留下 → 三路收集里的 `ls-files --others` 命中；
+    dirty=False：全部提交 → 工作区干净，`changed_md()` 应返回 []。
+
+    files 既可以是 dict（常规写法），也可以是 (相对路径, 正文) 的列表。
+    【为什么接受列表】中文文件名的用例必须写字面量，而 `{'docs/清.md': ...}` 这种
+    非 ASCII dict key 会被 `npm run lint:keys` 拦下（项目规则：脚本里的 dict key 一律 ASCII）。
+    用列表 + 局部变量可以把中文留在变量值里，同时不放松 lint 规则。
+    """
+    pairs = files.items() if hasattr(files, 'items') else files
+    repo = git_init(os.path.join(parent, name))
+    for rel, body in pairs:
+        write(os.path.join(repo, rel.replace('/', os.sep)), body)
+    if not dirty:
+        git_commit_all(repo, 'fixture')
+    return repo
+
+
+def run_main(mod, repo, stub, args, stub_mode='zero'):
+    """
+    驱动真实的 `main()`：ROOT/DOCS/CONVERTER 指到临时项目 + 桩转换器，捕获 stdout。
+
+    返回 (退出码, stdout)。
+    """
+    old_root = patch_root(mod, repo)
+    old_conv = mod.CONVERTER
+    mod.CONVERTER = stub
+    old_argv = sys.argv
+    old_mode = os.environ.get('DOCCHK_STUB_MODE')
+    sys.argv = ['check_changed_docs_content.py'] + list(args)
+    os.environ['DOCCHK_STUB_MODE'] = stub_mode
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            code = mod.main()
+    finally:
+        sys.argv = old_argv
+        mod.CONVERTER = old_conv
+        restore_root(mod, old_root)
+        if old_mode is None:
+            os.environ.pop('DOCCHK_STUB_MODE', None)
+        else:
+            os.environ['DOCCHK_STUB_MODE'] = old_mode
+    return code, buf.getvalue()
+
+
+def spec_level(missing, suspect, err):
+    """
+    按判据说明 6.2 表格把 (missing, suspect, err) 映射成 main() 会打印的标签。
+
+    【为什么这里还要写一遍】这不是「重复实现被测逻辑」：main() 的真实分级已由 G1-G5
+    用**真实 main()** 逐条验过（那五条才是判据的断言）；这个函数只把慢例里 check_one()
+    的**原料**翻译成同一个词表，好让慢例也能断言「三态各至少 1 条」。
+    若两者不一致，G1-G5 会先红。
+    """
+    if err:
+        return 'ERROR'
+    if missing == 0:
+        return 'PASS'
+    return 'FAIL' if suspect else 'WARN'
+
+
+# ===========================================================================
+# L0 语法
+# ===========================================================================
+
+def layer0_syntax():
+    section('[L0] 语法：被测脚本能否被解析')
+    cf = os.path.join(new_tmp('docchk_pyc_'), 'docchk.pyc')
+    try:
+        py_compile.compile(CHECKER, cfile=cf, doraise=True)
+        ok, detail = True, ''
+    except py_compile.PyCompileError as e:
+        ok, detail = False, str(e).split('\n')[0]
+    except Exception as e:                     # 文件不存在等
+        ok, detail = False, '%s: %s' % (type(e).__name__, e)
+    if not check('L0 py_compile 通过', ok, detail):
+        block('被测脚本语法不过：%s' % detail)
+    print('        ※ 这一项只挡语法错误。未定义名字要运行时才炸，看 L1。')
+
+
+# ===========================================================================
+# L1 门禁
+# ===========================================================================
+
+def layer1_gate():
+    section('[L1] 门禁：能不能 import、该有的函数在不在、环境前置是否成立')
+    mod = None
+    try:
+        mod = load_module(CHECKER)
+        check('L1 被测脚本可 import（模块无副作用）', True)
+    except Exception as e:
+        block('import 失败：%s: %s' % (type(e).__name__, e))
+        return None
+
+    missing = [a for a in REQUIRED_ATTRS if not hasattr(mod, a)]
+    if not check('L1 导出了自检要测的全部名字', not missing,
+                 '缺少：' + ', '.join(missing)):
+        block('被测脚本缺少必需的名字：' + ', '.join(missing))
+        return None
+
+    check('L1 要测的确实都是可调用的', all(callable(getattr(mod, a)) for a in
+                                        ('changed_md', 'scan_assertions_without_evidence',
+                                         '_is_wordlist_row', 'check_one', 'main')),
+          '有函数不是 callable')
+
+    # 环境前置 1：git
+    if not check('L1 环境：git 可用', git_ok(), 'git --version 失败'):
+        block('git 不可用，无法测 changed_md')
+
+    # 环境前置 2：真实转换器存在
+    conv_ok = os.path.exists(CONVERTER)
+    if not check('L1 环境：转换器存在', conv_ok, '缺 %s' % CONVERTER):
+        block('转换器缺失，慢例无法执行')
+
+    # 环境前置 3：把绝对临时路径传给 check_one 时，join 必须原样保留
+    # （见文件头坑 2；这条断言是慢例成立的前提，失效就必须立刻知道）
+    probe_abs = os.path.join(tempfile.gettempdir(), 'docchk_probe_join', 'x.md')
+    joined = os.path.join(ROOT, probe_abs)
+    join_ok = os.path.isabs(joined) and os.path.normcase(joined) == os.path.normcase(probe_abs)
+    if not check('L1 环境：绝对临时路径经 os.path.join(ROOT, …) 不被改写', join_ok,
+                 'join 得到 %s，期望 %s' % (joined, probe_abs)):
+        block('慢例的路径前提不成立，无法调用 check_one 测真实转换')
+
+    return mod
+
+
+# ===========================================================================
+# L2-a 断言类探针（纯函数）
+# ===========================================================================
+
+def layer2_assertion_probes(mod, fixture):
+    section('[L2-a] scan_assertions_without_evidence：触发词 + 证据窗口 + 三道闸')
+    probes = fixture['assertionProbes']
+    tmp = new_tmp('docchk_assert_')
+    actual_total = 0
+    expected_total = 0
+    for p in probes:
+        fp = os.path.join(tmp, p['id'] + '.md')
+        write(fp, '\n'.join(p['lines']))
+        got = [{'line': h['line'], 'words': list(h['words'])}
+               for h in mod.scan_assertions_without_evidence(fp)]
+        exp = p['expectHits']
+        actual_total += len(got)
+        expected_total += len(exp)
+        ok = got == exp
+        check('L2 %s 命中行与触发词' % p['id'], ok,
+              '期望 %s，实际 %s' % (json.dumps(exp, ensure_ascii=False),
+                                    json.dumps(got, ensure_ascii=False)))
+    return probes, actual_total, expected_total
+
+
+def layer2_wordlist_units(mod, fixture):
+    section('[L2-b] _is_wordlist_row：直接单测（多触发词 + 分隔符≥2 + 覆盖率>0.18）')
+    probes = fixture['wordlistUnitProbes']
+    for p in probes:
+        got = mod._is_wordlist_row(p['text'], p['words'])
+        check('L2_b %s 是否词表行' % p['id'], got == p['expect'],
+              '期望 %s，实际 %s' % (p['expect'], got))
+    return probes
+
+
+def layer2_angle_gap(mod):
+    section('[L2-c] ANGLE_HINT 已知缺口（锁当前行为，判据修正另立任务）')
+    check("L2_c ANGLE_HINT 命中 '<url>'（< 后接字母）",
+          mod.ANGLE_HINT.search('<url>') is not None,
+          '连字母尖括号都探测不到，说明正则被改坏了')
+    # 【2026-12-11 已记档缺口】只匹配 <[A-Za-z]，< 后接汉字抓不到 →
+    # 真实丢内容只报 WARN。这里断言「探测不到」= 锁住当前行为。
+    check("L2_c ANGLE_HINT 探测不到 '<对应 cmd>'（已记档缺口，当前行为）",
+          mod.ANGLE_HINT.search('<对应 cmd>') is None,
+          '被改动为能探测到汉字尖括号了 —— 这是好事，但必须同步更新本断言与'
+          '夹具 cjk_angle_warn_known_gap 的 level 期望')
+
+
+def layer2_exclude_consistency(mod):
+    section('[L2-d] EXCLUDE_HINT 与转换器 EXCLUDE 的一致性')
+    try:
+        conv = load_module(CONVERTER)
+    except Exception as e:
+        block('无法 import 转换器读取 EXCLUDE：%s: %s' % (type(e).__name__, e))
+        return
+    if not hasattr(conv, 'EXCLUDE'):
+        block('转换器没有 EXCLUDE 常量，无法比对')
+        return
+    excl = set(conv.EXCLUDE)
+    hint = set(mod.EXCLUDE_HINT)
+    check('L2_d EXCLUDE_HINT ⊆ EXCLUDE（检查器跳过的一定是转换器也不批量生成的）',
+          hint <= excl,
+          '只在 EXCLUDE_HINT 里、转换器不排除的：%s' % sorted(hint - excl))
+    check('L2_d EXCLUDE_HINT 非空（防止被误清空成空集而「永远一致」）',
+          len(hint) >= 4, '只有 %d 条' % len(hint))
+    # 【不是失败，只是让人看见】差集方向：转换器排除但检查器没排除——
+    # check_one 是「显式传单个文件」调用，不经 EXCLUDE 分支，所以不会空跑；
+    # 但两边名单长期漂移会让人误以为它们是一份东西。
+    delta = sorted(excl - hint)
+    print('        参考：转换器 EXCLUDE 有 %d 条、EXCLUDE_HINT 有 %d 条；'
+          '仅转换器排除的 %d 条 = %s'
+          % (len(excl), len(hint), len(delta), '、'.join(delta) if delta else '(无)'))
+
+
+# ===========================================================================
+# L2-e changed_md：临时 git 仓库
+# ===========================================================================
+
+def layer2_changed_md(mod):
+    section('[L2-e] changed_md：三路收集 + docs/ + .md 过滤 + EXCLUDE_HINT + 中文路径')
+    tmp = new_tmp('docchk_git_')
+    repo = git_init(os.path.join(tmp, 'repo'))
+    docs = os.path.join(repo, 'docs')
+
+    # 基线与全部文件一次提交，后面才有「已跟踪被改动」可用
+    write(os.path.join(docs, '已提交_被改动.md'), '# 旧\n')
+    write(os.path.join(docs, '已提交_未改动.md'), '# 未改\n')
+    write(os.path.join(docs, '提交历史索引_20261205_v1.md'), '# 排除名单\n')
+    write(os.path.join(docs, '将被删除.md'), '# 删\n')
+    write(os.path.join(repo, 'README.md'), '# 根\n')
+    git_commit_all(repo, 'c1')
+
+    # ① 已跟踪被改动（git diff）
+    write(os.path.join(docs, '已提交_被改动.md'), '# 新\n')
+    # ② 暂存未提交（git diff --cached）
+    write(os.path.join(docs, '已暂存_新文件.md'), '# 暂存\n')
+    git(repo, ['add', 'docs/已暂存_新文件.md'])
+    # ③ 未跟踪（git ls-files --others）
+    write(os.path.join(docs, '未跟踪_新文件.md'), '# 新文件\n')
+    # ④ 干扰项：非 md、非 docs/、EXCLUDE_HINT 里的、被删除的
+    write(os.path.join(docs, '说明.txt'), 'not markdown\n')
+    write(os.path.join(repo, 'README.md'), '# 根改了\n')
+    write(os.path.join(docs, '提交历史索引_20261205_v1.md'), '# 排除名单改了\n')
+    git(repo, ['rm', '-q', 'docs/将被删除.md'])
+
+    old = patch_root(mod, repo)
+    try:
+        got = mod.changed_md()
+        again = mod.changed_md()
+    finally:
+        restore_root(mod, old)
+
+    expected = sorted([
+        'docs/已提交_被改动.md',
+        'docs/已暂存_新文件.md',
+        'docs/未跟踪_新文件.md',
+    ])
+    check('L2_e changed_md 收集结果（三路 + 过滤 + 排除）', got == expected,
+          '期望 %s，实际 %s' % (expected, got))
+    if got is not None:
+        check('L2_e 中文路径没有被转义（带 -c core.quotepath=false）',
+              all('\\' not in p for p in got),
+              '有被转义的路径：%s' % [p for p in got if '\\' in p])
+        check('L2_e EXCLUDE_HINT 里的文件被排除',
+              'docs/提交历史索引_20261205_v1.md' not in got,
+              '结果里出现了排除名单里的文件')
+    check('L2_e 连跑两次结果一致（L4 顺带）', got == again,
+          '第一次 %s，第二次 %s' % (got, again))
+
+    # 反面对照：不带 core.quotepath=false 时中文名确实被八进制转义 ——
+    # 这条证明「参数不是可有可无」，将来有人删掉参数会被立刻抓住。
+    rc, raw_out = git(repo, ['diff', '--name-only', '--diff-filter=ACMR'], quote_path=False)
+    check('L2_e 反面对照：不带 quotepath=false 时中文名被转义（证明参数必要）',
+          rc == 0 and '\\' in raw_out,
+          '原始输出没有反斜杠转义，反面对照失效：%r' % raw_out[:120])
+
+    # --base 分支：对比指定基线（单条 diff 命令，不走三路）
+    repo2 = git_init(os.path.join(tmp, 'repo_base'))
+    write(os.path.join(repo2, 'docs', 'a.md'), '# v1\n')
+    git_commit_all(repo2, 'c1')
+    write(os.path.join(repo2, 'docs', 'a.md'), '# v2\n')
+    git_commit_all(repo2, 'c2')
+    old = patch_root(mod, repo2)
+    try:
+        got_base = mod.changed_md('HEAD~1')
+    finally:
+        restore_root(mod, old)
+    check('L2_e changed_md(base) 只报基线以来的改动', got_base == ['docs/a.md'],
+          '期望 [docs/a.md]，实际 %s' % got_base)
+
+    # 干净仓库 → []
+    cn_md = 'docs/' + '\u6e05' + '.md'   # 中文文件名：验证 quotepath 关闭后仍能识别（非 ASCII dict key 会被 lint:keys 拦，故用变量）
+    repo3 = make_proj(tmp, 'repo_clean', [(cn_md, '# 清\n')], dirty=False)
+    old = patch_root(mod, repo3)
+    try:
+        got_clean = mod.changed_md()
+    finally:
+        restore_root(mod, old)
+    check('L2_e 工作区干净时返回空列表（无改动 → 退出码 0 的前提）', got_clean == [],
+          '期望 []，实际 %s' % got_clean)
+
+    # git 不可用（git() 返回 None）→ changed_md 必须返回 None，让 main() 报 exit 2
+    # 而不是静默返回空列表（那会把「查不了」伪装成「没改动」）。
+    old_git = mod.git
+    mod.git = lambda args: None
+    old = patch_root(mod, repo)
+    try:
+        got_none = mod.changed_md()
+    finally:
+        mod.git = old_git
+        restore_root(mod, old)
+    check('L2_e git 出错时返回 None（不得伪装成「无改动」）', got_none is None,
+          '实际 %s' % got_none)
+
+
+# ===========================================================================
+# L2-f main() 四路分级（桩转换器，快）
+# ===========================================================================
+
+def layer2_main_grading(mod):
+    section('[L2-f] main() 分级与退出码：PASS / FAIL / WARN / ERROR / --list / 无改动')
+    tmp = new_tmp('docchk_main_')
+    stub = make_stub(tmp)
+    log = os.path.join(tmp, 'stub_calls.log')
+    old_log = os.environ.get('DOCCHK_STUB_LOG')
+    os.environ['DOCCHK_STUB_LOG'] = log
+    try:
+        # G1 missing==0 → PASS + 退出码 0
+        flat_md = 'docs/' + '\u5e73' + '.md'   # 同上：中文文件名用变量，避免非 ASCII dict key
+        repo = make_proj(tmp, 'g1', [(flat_md, '# 平\n\n普通正文。\n')])
+        code, out = run_main(mod, repo, stub, [], 'zero')
+        check('L2_f G1 missing==0 → [  PASS ]', LABEL_PASS in out, out.strip()[:160])
+        check('L2_f G1 missing==0 → 退出码 0', code == 0, '实得 %s' % code)
+
+        # G2 missing>0 + 疑尖括号 → FAIL + 退出码 1
+        repo = make_main_repo(tmp, 'g2', '# 尖\n\n伪标签 <url> 在这里。\n')
+        code, out = run_main(mod, repo, stub, [], 'one')
+        check('L2_f G2 missing>0 且有尖括号 → [  FAIL ]', LABEL_FAIL in out, out.strip()[:160])
+        check('L2_f G2 missing>0 且有尖括号 → 退出码 1', code == 1, '实得 %s' % code)
+
+        # G3 missing>0 但无尖括号 → WARN + 退出码 0（实体误报不该阻断）
+        repo = make_main_repo(tmp, 'g3', '# 无尖\n\n这行没有任何尖括号。\n')
+        code, out = run_main(mod, repo, stub, [], 'one')
+        check('L2_f G3 missing>0 无尖括号 → [  WARN ]', LABEL_WARN in out, out.strip()[:160])
+        check('L2_f G3 missing>0 无尖括号 → 退出码 0', code == 0, '实得 %s' % code)
+
+        # G4 触发词 + 无证据 → 打印 WARN 提示，但退出码不变
+        assert_md = 'docs/' + '\u65ad\u8a00' + '.md'   # 同上
+        repo = make_proj(tmp, 'g4', [(assert_md, '# 断言\n\n该端点无角色限制。\n')])
+        code, out = run_main(mod, repo, stub, [], 'zero')
+        check('L2_f G4 断言类措辞提示已打印（6.2）',
+              '断言类措辞未附实测证据' in out, out.strip()[:200])
+        check('L2_f G4 断言类措辞 WARN 不抬退出码', code == 0, '实得 %s' % code)
+
+        # G5 转换器跑不出 `缺失 N` → ERROR（记 WARN，不记 FAIL）
+        repo = make_main_repo(tmp, 'g5', '# 坏\n\n正文。\n')
+        code, out = run_main(mod, repo, stub, [], 'none')
+        check('L2_f G5 转换未完成 → [ ERROR ]（不是 FAIL）', LABEL_ERROR in out, out.strip()[:160])
+        check('L2_f G5 转换未完成 → 退出码 0（记人工看，不阻断）', code == 0, '实得 %s' % code)
+
+        # G6 --list 只列文件、不跑转换（用桩的调用日志判定）
+        if os.path.exists(log):
+            os.remove(log)
+        repo = make_main_repo(tmp, 'g6', '# 列\n\n正文。\n')
+        code, out = run_main(mod, repo, stub, ['--list'], 'zero')
+        check('L2_f G6 --list 列出待校验文件', '将校验 1 份' in out, out.strip()[:160])
+        check('L2_f G6 --list 退出码 0', code == 0, '实得 %s' % code)
+        called = os.path.exists(log) and os.path.getsize(log) > 0
+        check('L2_f G6 --list 没有真的跑转换（桩未被调用）', not called,
+              '桩被调用了，转换被偷偷执行：%s' % (io.open(log, encoding='utf-8').read()[:120]
+                                                  if called else ''))
+
+        # G7 无改动 → 跳过内容校验 + 退出码 0
+        clean_md = 'docs/' + '\u5e72\u51c0' + '.md'   # 同上
+        repo = make_proj(tmp, 'g7', [(clean_md, '# 干净\n')], dirty=False)
+        code, out = run_main(mod, repo, stub, [], 'zero')
+        check('L2_f G7 无改动 md → 提示跳过内容校验', '跳过内容校验' in out, out.strip()[:160])
+        check('L2_f G7 无改动 md → 退出码 0', code == 0, '实得 %s' % code)
+
+        # G8 只有 EXCLUDE_HINT 里的文件改动 → 同样跳过
+        repo = git_init(os.path.join(tmp, 'g8'))
+        write(os.path.join(repo, 'docs', '提交历史索引_20261205_v1.md'), '# v1\n')
+        git_commit_all(repo, 'c1')
+        write(os.path.join(repo, 'docs', '提交历史索引_20261205_v1.md'), '# v2\n')
+        code, out = run_main(mod, repo, stub, [], 'zero')
+        check('L2_f G8 EXCLUDE_HINT 文件改动 → 不纳入（跳过内容校验）',
+              '跳过内容校验' in out, out.strip()[:160])
+        check('L2_f G8 EXCLUDE_HINT 文件改动 → 退出码 0', code == 0, '实得 %s' % code)
+    finally:
+        if old_log is None:
+            os.environ.pop('DOCCHK_STUB_LOG', None)
+        else:
+            os.environ['DOCCHK_STUB_LOG'] = old_log
+
+
+def make_main_repo(parent, name, md_body):
+    """造一个「改动过的 docs/ 单文件」项目：先提交一版，再改一版 → git diff 命中。"""
+    repo = git_init(os.path.join(parent, name))
+    path = os.path.join(repo, 'docs', 'case.md')
+    write(path, '# v1\n\n旧正文。\n')
+    git_commit_all(repo, 'c1')
+    write(path, md_body)
+    return repo
+
+
+# ===========================================================================
+# L2-g 慢例：真实转换
+# ===========================================================================
+
+def snapshot_docs_docx():
+    """docs/ 下所有 docx 的 md5 快照（判据说明 6.3⑤ 要求跑完逐字节相同）。"""
+    d = os.path.join(ROOT, 'docs')
+    out = {}
+    if not os.path.isdir(d):
+        return out
+    for f in sorted(os.listdir(d)):
+        if f.lower().endswith('.docx'):
+            p = os.path.join(d, f)
+            try:
+                out[f] = md5_of(p)
+            except Exception:
+                out[f] = '(读不到)'
+    return out
+
+
+def html_artifact(name):
+    """
+    转换器的中间产物路径：`output/md2docx/<name>.html`。
+
+    【为什么要管它】`md2docx_batch.py` 每次转换都会写这个 HTML（便于排查），而
+    `check_one()` 只负责还原/删除 `docs/` 里的 docx，不管它。慢例跑几轮就在
+    `output/md2docx/` 里堆一堆 `_selftest_docchk_*.html`。自检要自己收拾干净，
+    否则「跑一次自检多 4 个垃圾文件」会让人不敢跑它。
+    """
+    return os.path.join(ROOT, 'output', 'md2docx', name + '.html')
+
+
+RETRIED = []
+
+
+def check_one_with_retry(mod, md_path, label):
+    """
+    跑一次 `check_one()`；拿不到 `缺失 N` 时**重试一次**再判定为环境问题。
+
+    【为什么必须重试，而不是一次不成就 exit 2】踩过：
+      单独跑本自检连过 5 次；放进 `npm run selftest`（11 个自检串起来跑）时，
+      慢例偶发拿到 `缺失 ?`（即转换器内层没吐 verify JSON）→ 被判「检查器不可用」→ exit 2。
+      根因是转换器依赖外部 docx 插件、且把中间产物写进**共享的** `output/md2docx/`
+      与 `docs/`：与别的转换进程（别人的 `md2docx`、另一个自检）撞上时会偶发丢 verify 输出。
+      一次偶发就报「检查器坏了」会让人去查一个不存在的问题 —— 所以重试一次；
+      两次都拿不到才认定环境真的不可用（那种情况重试也不会好，例如缺 python 依赖）。
+    """
+    r = mod.check_one(md_path)
+    if r.get('err') is not None:
+        time.sleep(0.8)
+        r = mod.check_one(md_path)
+        r['retried'] = True
+        RETRIED.append(label)
+    return r
+
+
+def layer2_slow_probes(mod, fixture):
+    section('[L2-g] 慢例：真实转换（约 3 秒/份），验证 check_one 的原料')
+    probes = fixture['slowProbes']
+    tmp = new_tmp('docchk_slow_')
+    before = snapshot_docs_docx()
+    results = {}
+    to_clean = []          # 本次自检新产生的文件（原本不存在的），跑完一律删掉
+    old_paths = patch_real_paths(mod)
+    try:
+        for p in probes:
+            name = p['fileName']
+            md_path = os.path.join(tmp, name + '.md')
+            write(md_path, p['md'])
+            target_docx = os.path.join(ROOT, 'docs', name + '.docx')
+            html = html_artifact(name)
+            preexisting = os.path.exists(target_docx)
+            html_preexisting = os.path.exists(html)
+            r = check_one_with_retry(mod, md_path, p['id'])
+            results[p['id']] = r
+
+            if not preexisting and os.path.exists(target_docx):
+                to_clean.append(target_docx)
+            if not html_preexisting and os.path.exists(html):
+                to_clean.append(html)
+
+            if r['err'] is not None:
+                block('真实转换跑不出「缺失 N」（%s）：%s' % (p['id'], r['err']))
+                continue
+
+            exp = p['expect']
+            check('L2_g %s 转换器给出 missing %s' % (p['id'], '== 0' if exp['missingIsZero'] else '> 0'),
+                  (r['missing'] == 0) if exp['missingIsZero'] else (r['missing'] > 0),
+                  '实际 missing=%s' % r['missing'])
+            check('L2_g %s suspect=%s（ANGLE_HINT 粗判）' % (p['id'], exp['suspect']),
+                  r['suspect'] == exp['suspect'], '实际 %s' % r['suspect'])
+            lv = spec_level(r['missing'], r['suspect'], r['err'])
+            check('L2_g %s 分级应为 %s（6.2 表格）' % (p['id'], exp['level']),
+                  lv == exp['level'], '实际 %s' % lv)
+    finally:
+        restore_real_paths(mod, old_paths)
+        # 兜底：check_one 的还原分支若被改坏，别把临时 docx 留在 docs/ 里；
+        # 顺带清掉转换器写的 HTML 中间产物。
+        for f in to_clean:
+            try:
+                os.remove(f)
+            except Exception:
+                pass
+
+    after = snapshot_docs_docx()
+    check('L3 docs/ 里的 docx 跑完逐字节不变（6.3⑤ 备份/还原）', before == after,
+          '有 docx 被改动或残留：前 %d 个 / 后 %d 个；差异 %s'
+          % (len(before), len(after), sorted(set(after) - set(before)) or '内容变化'))
+
+    # 残留检查必须放在 before/after 比对之后：残留本身就是「变了」，上面已经报过。
+    # 这里再单独说一句，是为了区分「内容被改」和「多出文件」两种事故。
+    check('L3 慢例没有在 docs/ 留下临时 docx',
+          not any(n.startswith('_selftest_docchk_') for n in after),
+          '残留：%s' % [n for n in after if n.startswith('_selftest_docchk_')])
+
+    out_dir = os.path.join(ROOT, 'output', 'md2docx')
+    html_left = []
+    if os.path.isdir(out_dir):
+        html_left = [n for n in os.listdir(out_dir) if n.startswith('_selftest_docchk_')]
+    check('L3 慢例没有在 output/md2docx 留下 HTML 中间产物', not html_left,
+          '残留：%s' % html_left)
+    return probes, results
+
+
+def layer4_conversion_determinism(mod, fixture, results):
+    section('[L4] 确定性：同一份 md 再跑一次真实转换，结论必须一致')
+    if not results:
+        check('L4 真实转换可重复', False, '慢例一条都没跑成（见 L2-g 的 BLOCK）')
+        return
+    p = fixture['slowProbes'][0]
+    tmp = new_tmp('docchk_repeat_')
+    md_path = os.path.join(tmp, p['fileName'] + '_r2.md')
+    write(md_path, p['md'])
+    target_docx = os.path.join(ROOT, 'docs', p['fileName'] + '_r2.docx')
+    html = html_artifact(p['fileName'] + '_r2')
+    old_paths = patch_real_paths(mod)
+    try:
+        r2 = check_one_with_retry(mod, md_path, p['fileName'] + '_r2')
+    finally:
+        restore_real_paths(mod, old_paths)
+        for f in (target_docx, html):
+            if os.path.exists(f):
+                try:
+                    os.remove(f)
+                except Exception:
+                    pass
+    r1 = results.get(p['id'])
+    if r1 is None:
+        check('L4 真实转换可重复', False, '首轮结果缺失')
+        return
+    same = (r1['missing'] == r2['missing'] and r1['suspect'] == r2['suspect']
+            and r2['err'] is None)
+    check('L4 真实转换连跑两次结论一致', same,
+          '第一次 missing=%s suspect=%s；第二次 missing=%s suspect=%s err=%s'
+          % (r1['missing'], r1['suspect'], r2['missing'], r2['suspect'], r2['err']))
+
+    # 内容相同的两份临时 md 判定一致
+    a = os.path.join(tmp, 'same_a.md')
+    b = os.path.join(tmp, 'same_b.md')
+    write(a, '# 同\n\n该端点无角色限制。\n')
+    write(b, '# 同\n\n该端点无角色限制。\n')
+    ha = mod.scan_assertions_without_evidence(a)
+    hb = mod.scan_assertions_without_evidence(b)
+    check('L4 内容相同的两份 md 判定一致（无跨文件状态残留）',
+          [(h['line'], h['words']) for h in ha] == [(h['line'], h['words']) for h in hb],
+          'a=%s b=%s' % (ha, hb))
+
+
+# ===========================================================================
+# L3 汇总
+# ===========================================================================
+
+def layer3_aggregates(assert_probes, actual_total, expected_total,
+                      wordlist_probes, slow_probes):
+    section('[L3] 汇总：数字与夹具表推导值一致')
+    pos = [p for p in assert_probes if p['expectHits']]
+    neg = [p for p in assert_probes if not p['expectHits']]
+    check('L3 正例 + 反例 = 断言类夹具总数',
+          len(pos) + len(neg) == len(assert_probes),
+          '%d + %d ≠ %d' % (len(pos), len(neg), len(assert_probes)))
+    check('L3 正例数 ≥ 5', len(pos) >= 5, '只有 %d 个' % len(pos))
+    check('L3 反例数 ≥ 10', len(neg) >= 10, '只有 %d 个' % len(neg))
+    check('L3 实际命中总数 = 夹具表推导值', actual_total == expected_total,
+          '实际 %d，期望 %d' % (actual_total, expected_total))
+    check('L3 词表单测 ≥ 4 条', len(wordlist_probes) >= 4,
+          '只有 %d 条' % len(wordlist_probes))
+    levels = set(p['expect']['level'] for p in slow_probes)
+    check('L3 慢例覆盖 PASS / FAIL / WARN 三态', {'PASS', 'FAIL', 'WARN'} <= levels,
+          '只覆盖了 %s' % sorted(levels))
+
+
+# ===========================================================================
+# main
+# ===========================================================================
+
+def fingerprint():
+    try:
+        data = open(CHECKER, 'rb').read()
+        return hashlib.md5(data).hexdigest(), len(data)
+    except Exception:
+        return '(读不到)', -1
+
+
+def shown_checker_path():
+    """
+    给人看的被测文件路径：优先相对仓库根。
+
+    【为什么套一层 try】反向验证时被测文件是临时目录里的副本，而 Windows 上临时目录在
+    C: 盘、仓库在 D: 盘 —— `os.path.relpath` 跨盘直接抛
+    `ValueError: path is on mount 'C:', start on mount 'D:'`。
+    这一行本来只是打印用，抛异常会把「自检已经给出 PASS/FAIL」的结论冲成 exit 2
+    （实测踩过：明明全过，最后却以「没有结论」收场）。
+    """
+    try:
+        return os.path.relpath(CHECKER, ROOT)
+    except Exception:
+        return CHECKER
+
+
+def main():
+    print('检查器自检：check_changed_docs_content.py（check:docs-diff）')
+    print('被测文件：%s' % CHECKER)
+    print('判据真源：docs/检查器自检判据说明_六检查器_20261211.md 第六节')
+
+    fixture = None
+    try:
+        with io.open(FIXTURE, encoding='utf-8') as f:
+            fixture = json.load(f)
+    except Exception as e:
+        block('夹具表读不到（%s）：%s: %s' % (FIXTURE, type(e).__name__, e))
+
+    fixture_count = 0
+    layer0_syntax()
+    mod = None
+    if not BLOCKED:
+        mod = layer1_gate()
+
+    if mod is not None and fixture is not None and not BLOCKED:
+        assert_probes, actual_total, expected_total = layer2_assertion_probes(mod, fixture)
+        wordlist_probes = layer2_wordlist_units(mod, fixture)
+        layer2_angle_gap(mod)
+        layer2_exclude_consistency(mod)
+        layer2_changed_md(mod)
+        layer2_main_grading(mod)
+        slow_probes, results = layer2_slow_probes(mod, fixture)
+
+        # 夹具总数 = 断言类 18 + 词表单测 5 + 慢例 3 + 场景型 11
+        #   （场景型 11：changed_md 的 3 个临时仓库（含 base / 干净仓库）+ main() 的 G1-G8 共 8 个）
+        # 只报「断言 79 条」而不报「夹具 37 个」，看的人无法核对 79 是怎么来的。
+        fixture_count = (len(assert_probes) + len(wordlist_probes)
+                         + len(fixture['slowProbes']) + 11)
+
+        layer3_aggregates(assert_probes, actual_total, expected_total,
+                          wordlist_probes, fixture['slowProbes'])
+        layer4_conversion_determinism(mod, fixture, results)
+
+    # ---- 收尾输出 ----
+    for d in TMPDIRS:
+        shutil.rmtree(d, ignore_errors=True)
+
+    md5, size = fingerprint()
+    total = len(PASSED) + len(FAILED)
+
+    if BLOCKED:
+        print('\n[selftest] 结论：没有结论（检查器自身不可用 / 环境缺失，判据比对不完整）')
+        for b in BLOCKED:
+            print('  ✗ %s' % b)
+        print('[selftest] 检查器 md5: %s  文件大小: %d 字节' % (md5, size))
+        print('[selftest] 被测文件：%s' % shown_checker_path())
+        return 2
+
+    if FAILED:
+        print('\n[selftest] FAIL %d 条不通过（通过 %d 条 / %d 个夹具）'
+              % (len(FAILED), len(PASSED), fixture_count))
+        for name, detail in FAILED:
+            print('  ✗ %s —— %s' % (name, detail))
+        print('[selftest] 检查器 md5: %s  文件大小: %d 字节' % (md5, size))
+        print('[selftest] 被测文件：%s' % shown_checker_path())
+        print('[selftest] 先看有没有 L1/BLOCK —— 若门禁挂了，先修检查器或环境，别改夹具。')
+        return 1
+
+    print('\n[selftest] PASS %d 个夹具 / %d 条断言 / 5 层'
+          '（L0 语法 · L1 门禁 · L2 逐夹具 · L3 汇总 · L4 确定性）'
+          % (fixture_count, total))
+    print('[selftest] 检查器 md5: %s  文件大小: %d 字节' % (md5, size))
+    print('[selftest] 被测文件：%s' % shown_checker_path())
+    print("[selftest] 已记档缺口：ANGLE_HINT 只匹配 <[A-Za-z]，'<对应 cmd>' 这类汉字尖括号"
+          '探测不到 → 真丢内容只报 WARN（判据修正另立任务；自检锁当前行为）')
+    if RETRIED:
+        print('[selftest] 注意：%d 个慢例首次没拿到「缺失 N」、重试后成功（转换器共享目录并发所致，'
+              '不是检查器问题）：%s' % (len(RETRIED), '、'.join(RETRIED)))
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        md5, size = fingerprint()
+        print('[selftest] 结论：没有结论（自检自身异常）')
+        print('[selftest] 检查器 md5: %s  文件大小: %d 字节' % (md5, size))
+        sys.exit(2)
