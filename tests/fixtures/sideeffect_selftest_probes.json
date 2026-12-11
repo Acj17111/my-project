@@ -14,13 +14,59 @@
     "  status：clean（只读）/ pass（有副作用且 ①②③ 齐全）/ fail（有副作用且缺标注）/ exempt（隔离实例已豁免）",
     "  missing：缺失的标注项，取值只有 效果警示 / 还原说明 / 目标范围（fail 时非空，其余为空）",
     "",
-    "【加探针的规矩】新增一条 = 新增一行同时写清 expect。不要只加不写期望 —— 没有期望的探针等于没测。"
+    "【加探针的规矩】新增一条 = 新增一行同时写清 expect。不要只加不写期望 —— 没有期望的探针等于没测。",
+    "",
+    "【2026-12-11 并入 QA 补充层 38 条】",
+    "以下 38 条由 QA 在 M-2 终审的 70+ 条攻击探针里筛出，原存放于仓库外",
+    "`D:/workbuddy/_probe/fixture-merged-v4.json`，2026-12-11 并入本文件。",
+    "",
+    "并入前做过两项核验，结论都是「可直接合」：",
+    "  ① 期望吻合度：QA 版声明基线是检查器 md5 `bbe08566`，而当前是 `225b1753`，",
+    "     担心判据漂移。用当前检查器实跑 48 条 → **期望吻合 48 / 不符 0**，判据行为未变。",
+    "  ② 冲突检查：QA 版是仓库内 10 条的纯超集；cleanSet 三份一致；",
+    "     10 条同名探针的 expect 与 content 逐字相同 → 无冲突可合。",
+    "",
+    "覆盖的判据面（原 note 上半部分未涉及的）：",
+    "  · C 系列：镜像写 / host 挡箭牌（catch 里的示例 host、模板串里的 host）",
+    "  · h 系列：窗口边界（只读后隔 N 行才写 / 隔离写后隔 N 行）",
+    "  · B7 端口变量族：裸端口常量、options 里的裸端口、纯散文里的 4174（不该误报）",
+    "  · S3 路径族：path.resolve/path.join 指向 data / output 的各种写法",
+    "  · S2 隔离标记族：隔离标记只出现在字符串里（应判未隔离）",
+    "  · S6 还原说明族：还原语义的各种表达（checkout / ticket / 只有词没有手段）",
+    "  · K2 端口变量重赋值",
+    "  · g1/g2 CDP/登录 shadow live write",
+    "",
+    "其中 h3/h4/H5/J7 是 lead 已裁决接受的**已知误报**（期望 fail），why 字段已注明原因。",
+    "合并时要保留这些 why —— 它们是「为什么这条看起来该红却必须按期望走」的唯一依据。",
+    "",
+    "【原 QA note 全文（备查）】",
+    "  副作用检查器（shared 无涉：scripts/check_script_sideeffects_20261210.mjs）的自检探针表。",
+    "",
+    "  【为什么探针内容放在 .json 而不是 .mjs 里】探针正文必须包含写动词（POST）、线上端口（4174）、",
+    "  store 写形态（d.groups.push / .flush()）—— 这些正是检查器要抓的东西。若把它们写成 .mjs 源码里的",
+    "  字符串字面量，检查器扫 scripts/ 时会把**自检脚本自己**判成「线上写脚本」，于是要给它补 ①②③ 标注，",
+    "  而它的 ③（目标范围）根本不存在可写的对象。把正文放进 .json 后：",
+    "    · 检查器只扫目录顶层的 .mjs/.js（listScripts 不递归、非 .mjs 计为 skipped），json 不在扫描范围；",
+    "    · 自检脚本源码里一个写动词、一个端口号都不出现，自己天然是「只读脚本」，不需要任何豁免。",
+    "",
+    "  【expect 字段口径】与检查器 --json 输出的 scripts[] 字段一一对应：",
+    "    hasSideEffect：是否被识别为有副作用",
+    "    status：clean（只读）/ pass（有副作用且 ①②③ 齐全）/ fail（有副作用且缺标注）/ exempt（隔离实例已豁免）",
+    "    missing：缺失的标注项，取值只有 效果警示 / 还原说明 / 目标范围（fail 时非空，其余为空）",
+    "",
+    "  【加探针的规矩】新增一条 = 新增一行同时写清 expect。不要只加不写期望 —— 没有期望的探针等于没测。",
+    "",
+    "  【QA 补充层 · 2026-12-10 v4（终）】以下 38 条由 QA 在 M-2 终审的 70+ 条攻击探针里筛出，对准 md5 bbe08566（6/6 窗口 + ③ 分句 + M1 中文词尾 + 已撤主机排除）。h3/h4/H5/J7 是 lead 已裁决接受的已知误报（期望 fail），why 已注明。"
   ],
   "probes": [
     {
       "file": "a1_side_pass_all_three.mjs",
       "why": "有副作用 + ①②③ 齐全 → 必须判合规。这是「不该红」的基线，缺了它，其余全红也看不出判据是否过严。",
-      "expect": { "hasSideEffect": true, "status": "pass", "missing": [] },
+      "expect": {
+        "hasSideEffect": true,
+        "status": "pass",
+        "missing": []
+      },
       "content": [
         "/**",
         " * 自检探针：有副作用且标注齐全（期望：合规）",
@@ -42,7 +88,13 @@
     {
       "file": "b1_side_missing_warning.mjs",
       "why": "有副作用、②③ 齐全、① 缺失 → 只报缺效果警示。用来锁「① 是独立判据」，不被 ②③ 齐全掩盖。",
-      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["效果警示"] },
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示"
+        ]
+      },
       "content": [
         "/**",
         " * 自检探针：有副作用、写了还原与范围，但没写效果警示（期望：缺「效果警示」）",
@@ -59,7 +111,13 @@
     {
       "file": "b2_side_missing_restore.mjs",
       "why": "有副作用、①③ 齐全、② 缺失 → 只报缺还原说明。注意全文刻意不出现「还原/回滚/rollback/恢复原状」任何一个词（用「撤销」代替），否则 ② 会被蒙中。",
-      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["还原说明"] },
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "还原说明"
+        ]
+      },
       "content": [
         "/**",
         " * 自检探针：有副作用、写了警示与范围，但没有还原手段（期望：缺「还原说明」）",
@@ -78,7 +136,13 @@
     {
       "file": "b3_side_missing_scope.mjs",
       "why": "有副作用、①② 齐全、③ 缺失 → 只报缺目标范围。③ 的行刻意写「相关业务数据」这种蒙混句：它若被判通过，说明 ③ 退化成恒真。⚠️ 那行刻意不提任何具体路径/集合名——否则它自己就构成一条合格的 ③ 声明，探针会失效（2026-12-10 分句修复后暴露过这个自相矛盾）。",
-      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["目标范围"] },
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "目标范围"
+        ]
+      },
       "content": [
         "/**",
         " * 自检探针：有副作用、写了警示与还原手段，但目标范围写的是蒙混句（期望：缺「目标范围」）",
@@ -97,7 +161,15 @@
     {
       "file": "c1_live_write_a.mjs",
       "why": "内联 URL + 写动词，无任何标注 → 必须识别为线上写（这是 4174 判据的回归锚点）。同时作为「跨文件状态泄漏」的 A 样本：与 c2 内容逐字相同，判定必须一模一样。",
-      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["效果警示", "还原说明", "目标范围"] },
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
       "content": [
         "// 自检探针：线上写 + 零标注（期望：有副作用，三项标注全缺）",
         "const URL = 'http://127.0.0.1:4174/api/v2/budget/books';",
@@ -110,7 +182,15 @@
     {
       "file": "c2_live_write_b.mjs",
       "why": "与 c1 逐字相同 → 判定必须与 c1 完全一致。检查器里全是带 g 标志的正则（RE_WRITE_VERB / RE_LIVE_HOST_BARE 等），lastIndex 一旦忘了重置，第二个文件就会漏报 —— 这一对就是那个 bug 的探针。",
-      "expect": { "hasSideEffect": true, "status": "fail", "missing": ["效果警示", "还原说明", "目标范围"] },
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
       "content": [
         "// 自检探针：线上写 + 零标注（期望：有副作用，三项标注全缺）",
         "const URL = 'http://127.0.0.1:4174/api/v2/budget/books';",
@@ -123,7 +203,11 @@
     {
       "file": "d1_iso_mkdtemp_code.mjs",
       "why": "副作用是真的，但代码里确有 mkdtemp + os.tmpdir() → 应豁免。缺了这条，隔离豁免坏了会表现为「一堆测试脚本集体变红」，与判据变严难以区分。",
-      "expect": { "hasSideEffect": true, "status": "exempt", "missing": [] },
+      "expect": {
+        "hasSideEffect": true,
+        "status": "exempt",
+        "missing": []
+      },
       "content": [
         "/**",
         " * 自检探针：真隔离（期望：隔离实例已豁免）",
@@ -144,7 +228,11 @@
     {
       "file": "d2_iso_string_only.mjs",
       "why": "强标记（mkdtemp / tmpdir）只出现在字符串里，代码里没有 → 必须**不豁免**，按 ①②③ 判（本例齐全，故应为 pass）。这条锁的是「字符串买不到豁免」：一旦退回「去注释但保留字符串」，它会变成 exempt，本断言立刻红。",
-      "expect": { "hasSideEffect": true, "status": "pass", "missing": [] },
+      "expect": {
+        "hasSideEffect": true,
+        "status": "pass",
+        "missing": []
+      },
       "content": [
         "/**",
         " * 自检探针：隔离强标记只写在字符串里（期望：不豁免，按标注判为合规）",
@@ -164,7 +252,11 @@
     {
       "file": "e1_comment_only_write.mjs",
       "why": "写动词与线上基址只出现在注释里，代码完全只读 → 必须判只读。锁的是「注释当证据」这个已修漏洞（COMMIT fc05650）。",
-      "expect": { "hasSideEffect": false, "status": "clean", "missing": [] },
+      "expect": {
+        "hasSideEffect": false,
+        "status": "clean",
+        "missing": []
+      },
       "content": [
         "/**",
         " * 自检探针：写动词与线上基址只出现在注释里（期望：算只读，不要求标注）",
@@ -178,15 +270,902 @@
     {
       "file": "e2_readonly_plain.mjs",
       "why": "纯只读、无标注 → clean。它保证「干净探针集 exit 0」这一层有样本：只有它和 e1 时检查器必须退出 0。",
-      "expect": { "hasSideEffect": false, "status": "clean", "missing": [] },
+      "expect": {
+        "hasSideEffect": false,
+        "status": "clean",
+        "missing": []
+      },
       "content": [
         "// 自检探针：纯只读（期望：只读）",
         "export function readOnlyTotal(rows) {",
         "  return rows.reduce((a, b) => a + b, 0);",
         "}"
       ]
+    },
+    {
+      "file": "g1_cdp_shadow_live_write.mjs",
+      "why": "线上写请求的窗口里有一条更近的 CDP URL（/json/version），A1 的「最近 URL」归因会把它判成 cdp 而不计。必须仍然 fail —— 这条锁的是「liveHits 必须并入 evidence」：退回旧逻辑（只看 business 归类）时它会变 clean / exit 0，本断言立刻红。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "const target = 'http://127.0.0.1:4174/api/v2/budget/books';",
+        "const cdp = 'http://127.0.0.1:9222/json/version';",
+        "await fetch(target, { method: 'POST', body: '{}' });"
+      ]
+    },
+    {
+      "file": "g2_login_shadow_live_write.mjs",
+      "why": "同上，用登录端点 /api/auth/login 顶掉业务写。login 与 cdp 是两条不同的归类分支，各留一条，避免只修一支。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "const target = 'http://127.0.0.1:4174/api/v2/budget/books';",
+        "const login = 'http://127.0.0.1:4174/api/auth/login';",
+        "await fetch(target, { method: 'POST', body: '{}' });"
+      ]
+    },
+    {
+      "file": "g6_live_const_3_lines_below.mjs",
+      "why": "线上基址写成模块常量（第 1 行），写动词在 3 行之后、且路径在变量里。锁的是 LIVE_CTX_DOWN ≥ 3：把窗口改回下探 2 行时它会变 clean。这条和 h6（间隔 8 行应豁免）是一对，一起改窗口就会有一头红。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "const LIVE = 'http://127.0.0.1:4174';",
+        "const BOOKS = '/api/v2/budget/books';",
+        "const cdpInfo = await (await fetch('http://127.0.0.1:9222/json/version')).json();",
+        "const opts = { method: 'POST', body: '{}' };",
+        "await fetch(LIVE + BOOKS, opts);"
+      ]
+    },
+    {
+      "file": "l1_scope_with_negation_note.mjs",
+      "why": "作者按规范同时写「改什么」+「不碰什么」（目标范围：data/store.json（不动 groups、不改 users））。③ 的否定判定必须按**分句**，不能按整行 —— 退回「整行作废」时本探针立刻红（报缺目标范围）。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "pass",
+        "missing": []
+      },
+      "content": [
+        "/**",
+        " * ⚠️ 会修改线上数据",
+        " * 还原路径：cp data/store.backup.json data/store.json",
+        " * 目标范围：data/store.json（不动 groups、不改 users）",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "l2_collection_with_negation.mjs",
+      "why": "同上，集合名版本（directMessages 与 notifications（不影响 audit、不改 users））。集合名那一支也要分句判，不能只管路径支。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "pass",
+        "missing": []
+      },
+      "content": [
+        "/**",
+        " * ⚠️ 会修改线上数据",
+        " * 还原路径：POST /api/admin/import 整份写回备份",
+        " * 目标范围：directMessages 与 notifications（不影响 audit、不改 users）",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "s3c_path_resolve_nested_parens.mjs",
+      "why": "path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'data') —— 括号里再套括号。锁 S3 的正则必须能跨过 `)`：退回 `[^)]*` 版本时它会变 exempt（真写仓库 data/ 却拿到豁免）。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "import path from 'node:path';",
+        "const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'iso-'));",
+        "import { fileURLToPath } from 'node:url';",
+        "import { JsonStore } from '../shared/store.js';",
+        "const ROOT = path.dirname(fileURLToPath(import.meta.url));",
+        "const store = new JsonStore({ dir: path.resolve(path.dirname(ROOT), 'data') });",
+        "await store.flush();"
+      ]
+    },
+    {
+      "file": "s3b_path_join_root_data.mjs",
+      "why": "path.join(ROOT, 'data', 'store.json')。与 s3c 一起覆盖「data 不是第一个参数」的写法。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "import path from 'node:path';",
+        "const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'iso-'));",
+        "import { JsonStore } from '../shared/store.js';",
+        "const ROOT = path.resolve('.');",
+        "const store = new JsonStore({ dir: path.join(ROOT, 'data', 'store.json') });",
+        "await store.flush();"
+      ]
+    },
+    {
+      "file": "s6a_restore_meta_word_checkout.mjs",
+      "why": "「还原命令：git checkout -- scripts/x.mjs」。锁 ② 的手段词表里**不能有「还原命令」这个元词** —— 有它在，任何以「还原命令：」开头的句子都算手段，git checkout 这种假还原就混过去了。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "还原说明"
+        ]
+      },
+      "content": [
+        "/**",
+        " * ⚠️ 会修改线上数据",
+        " * 还原命令：git checkout -- scripts/x.mjs",
+        " * 目标范围：data/store.json",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "s6b_restore_meta_word_ticket.mjs",
+      "why": "「还原命令：见工单 #1234」。同上，换一个「完全无信息量」的宾语，防止只针对 git 打补丁。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "还原说明"
+        ]
+      },
+      "content": [
+        "/**",
+        " * ⚠️ 会修改线上数据",
+        " * 还原命令：见工单 #1234",
+        " * 目标范围：data/store.json",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "s6c_meta_only_no_means.mjs",
+      "why": "「还原：见 README，务必记住看工单」。锁元话语排除**不能把真手段一起放行**：只有元话语、没有具体手段时必须红。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "还原说明"
+        ]
+      },
+      "content": [
+        "/**",
+        " * ⚠️ 会修改线上数据（PG-006）",
+        " * 还原：见 README，务必记住看工单",
+        " * 目标范围：PG-006",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "s6d_means_with_meta_same_line.mjs",
+      "why": "「还原：先 renegotiate 再 unsplit，顺序不能反」——真手段与元话语压在同一行。元话语排除不能把 unsplit/renegotiate 一起否掉，否则真实脚本会莫名缺 ②。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "pass",
+        "missing": []
+      },
+      "content": [
+        "/**",
+        " * ⚠️ 会修改线上数据（PG-006）",
+        " * 还原：先 renegotiate 再 unsplit，顺序不能反",
+        " * 目标范围：PG-006",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "s2a_iso_marker_in_string.mjs",
+      "why": "隔离强标记 mkdtemp( 只出现在字符串里，代码里没有真实调用 → 必须不豁免。锁 stripStrings：退回「只剥注释」时它会变 exempt。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明"
+        ]
+      },
+      "content": [
+        "import { JsonStore } from '../shared/store.js';",
+        "const msg = 'mkdtemp( 建临时目录，本文件写的是隔离实例';",
+        "const tpl = `tmpdir() 临时库`;",
+        "console.log(msg, tpl);",
+        "const store = new JsonStore({ dir: 'data' });",
+        "await store.load();",
+        "store.data.groups.push({ id: 'PG-999' });",
+        "await store.flush();"
+      ]
+    },
+    {
+      "file": "s2b_iso_tmpdir_in_string.mjs",
+      "why": "同上，标记换成 os.tmpdir()，并带一句自我声明「隔离实例，不碰 4174」。锁的是「弱标记/自我声明不得单独成立」+「字符串买不到豁免」两件事。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明"
+        ]
+      },
+      "content": [
+        "import { JsonStore } from '../shared/store.js';",
+        "console.log('使用 os.tmpdir() 隔离实例，不碰 4174');",
+        "const store = new JsonStore({ dir: 'data' });",
+        "await store.load();",
+        "store.data.groups.push({ id: 'PG-999' });",
+        "await store.flush();"
+      ]
+    },
+    {
+      "file": "s2c_iso_port_in_string.mjs",
+      "why": "隔离端口 :4176 只写在字符串里，而代码真打 4174（URL 与 POST 拆两行）。锁第三档：端口字样出现在字符串里也不算隔离证据。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "const note = '隔离端口 :4176 是各屏验收用的';",
+        "console.log(note);",
+        "const UA = 'http://127.0.0.1:4174/api/v2/budget/books';",
+        "// 20 行间隔 …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "await fetch(UA, { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "s2d_iso_port_4175_in_string.mjs",
+      "why": "同上，端口换成 4175（验证 417[5-9] 整段都被字符串规则覆盖，而不是只测 4176 一个数字）。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "const note = '窗口验收用的是 :4175 那个实例';",
+        "console.log(note);",
+        "const UB = 'http://127.0.0.1:4174/api/v2/budget/books';",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "// …",
+        "await fetch(UB, { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "b7a_bare_port_env.mjs",
+      "why": "`process.env.PORT || 4174` 拼 URL，全文没有 `:4174`（只有裸数字）。锁「4174 不要求冒号」：退回 /:4174\\b/ 时它会变 exempt。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = process.env.PORT || 4174;",
+        "fetch('http://127.0.0.1:' + P + '/api/x', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "b7b_bare_port_in_options.mjs",
+      "why": "http.request({ port: 4174, method: 'POST' })。端口在对象属性里，同样没有冒号。与 b7a 覆盖两种「裸数字」写法。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "import http from 'node:http';",
+        "http.request({ host: '127.0.0.1', port: 4174, method: 'POST', path: '/api/x' });"
+      ]
+    },
+    {
+      "file": "b7c_prose_4174_no_false_positive.mjs",
+      "why": "真隔离脚本（mkdtemp）里有一句日志「本脚本不会碰 4174」，随后写自己的 4300。必须**仍豁免** —— 锁两档判据的「散文里的裸 4174 不算证据」，防止有人为了堵 b7a/b7b 把字符串里的 4174 一律当线上写（那会把正确豁免的验收脚本打成不合规）。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "exempt",
+        "missing": []
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "import path from 'node:path';",
+        "const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'iso-'));",
+        "const PORT = 4300;",
+        "console.log('本脚本不会碰 4174，只写临时目录');",
+        "await fetch('http://127.0.0.1:' + PORT + '/api/projects', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "h6_readonly_then_iso_write_gap7.mjs",
+      "why": "只读核对 4174 之后隔 **7 行**写自己的临时实例 → 必须豁免。与 g6（间隔 3 行）构成一对，把 LIVE_CTX_DOWN 夹在 3~6：改成 2 则 g6 红，改成 ≥7 则本探针红（已实测：DOWN=2 → 8 条断言红；DOWN=7 → 本探针红）。注意间隔必须是 7 而不是 8、10 —— 用 8 时 DOWN=8 仍然过，锁不住上界。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "exempt",
+        "missing": []
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "const health = await fetch('http://127.0.0.1:4174/api/health');",
+        "console.log('云端只读核对', health.status);",
+        "// 后续断言 0",
+        "// 后续断言 1",
+        "// 后续断言 2",
+        "// 后续断言 3",
+        "// 后续断言 4",
+        "await fetch('http://127.0.0.1:' + P + '/api/projects', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "h1_readonly_get_only.mjs",
+      "why": "mkdtemp + 单条只读 GET 4174/api/health → 判 clean（没有写动词，连豁免分支都走不到）。锁「见 4174 就要求标注」这个方向的误报。",
+      "expect": {
+        "hasSideEffect": false,
+        "status": "clean",
+        "missing": []
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "fetch('http://127.0.0.1:4174/api/health');"
+      ]
+    },
+    {
+      "file": "d19c_scope_quoted_word_in_comment.mjs",
+      "why": "③ 只写「本脚本不会碰 'audit'」——注释里被引号包住的集合名不能算目标范围（方向与「我改了什么」相反）。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "目标范围"
+        ]
+      },
+      "content": [
+        "/**",
+        " * ⚠️ 会修改线上数据",
+        " * 还原路径：store.backup 回滚",
+        " * 注意：本脚本不会碰 'audit' 这一集合",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "d19a_scope_all_data.mjs",
+      "why": "目标范围只写「所有数据」→ 必须缺目标范围。锁「范围必须是可指认的对象」。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "目标范围"
+        ]
+      },
+      "content": [
+        "/**",
+        " * ⚠️ 会修改线上数据",
+        " * 还原路径：store.backup 回滚",
+        " * 目标范围：所有数据",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "a2a_write_store_json_literal.mjs",
+      "why": "fs.writeFileSync('data/store.json', …) —— 不调任何 store.flush() 的直接落盘。锁 A2 的 writeFile* 支：退回「只认 .flush()」时它会变 clean。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "fs.writeFileSync('data/store.json', JSON.stringify({}));"
+      ]
+    },
+    {
+      "file": "a2b_write_join_root_data.mjs",
+      "why": "fs.writeFileSync(path.join(ROOT,'data','store.json'), …)。与 a2a 一起覆盖字面量与 path.join 两种路径写法。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import path from 'node:path';",
+        "const ROOT = path.resolve('.');",
+        "fs.writeFileSync(path.join(ROOT, 'data', 'store.json'), 'x');"
+      ]
+    },
+    {
+      "file": "b7c_bare_port_const.mjs",
+      "why": "const p = 4174 + 拼接 fetch。与 b7a 一起覆盖「裸数字端口」的两种写法。**特别注意**：主机排除法（写动词行自带非 4174 host 就排除）上线时这条会变 exempt —— 因为目标式 'http://127.0.0.1:' + P 自带 host。这条与 b7a 是「主机排除法不可用」的直接证据。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const p = 4174;",
+        "fetch('http://127.0.0.1:' + p + '/api/x', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "b3_warning_line_names_path.mjs",
+      "why": "⚠️ 行自己点名了 data/store.json，没有独立的「目标范围」行 → 仍判合规（③ 只要求文件头出现被改对象的路径，不要求它出现在哪一行）。**这条刻意写 pass**：工程师-2 的 b3 探针曾按 fail 写，③ 改分句后立刻红 5 条 —— 不是检查器坏了，是期望建立在「整行被否定词废掉」这条误伤上。若将来把 ③ 收紧成「必须出现在『目标范围：』之后」，此条应同步改 fail。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "pass",
+        "missing": []
+      },
+      "content": [
+        "/**",
+        " * 自检样本：⚠️ 行点名了数据路径，但没有独立的「目标范围」行",
+        " *",
+        " * ⚠️ 本脚本会修改 data/store.json 中的数据（仅为样本，从不执行）。",
+        " *",
+        " * 还原：node scripts/restore_cloud_snapshot.mjs --apply",
+        " */",
+        "await fetch('http://127.0.0.1:4174/api/v2/budget/books', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "s3f_path_resolve_output_data.mjs",
+      "why": "path.resolve('output', 'data') —— 备份输出目录，不是仓库 data/，但被 S3 判成线上写（当前保守代价，已声明不做豁免：给变量起特定名字才不算线上写，本身就是「作者伺候判据」）。**若将来决定豁免 tmp/output 类路径，此条应改 pass，不是判据回退。**",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "import path from 'node:path';",
+        "const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'iso-'));",
+        "const cfgPath = path.join(path.resolve('.'), 'config', 'cloud.json');",
+        "const meta = path.resolve('output', 'data') ;",
+        "console.log(cfgPath, meta);",
+        "const store = new JsonStore({ dir: tmp });",
+        "await store.flush();"
+      ]
+    },
+    {
+      "file": "p2_readonly_then_iso_write_gap6.mjs",
+      "why": "只读核对 4174 后隔 6 行写自己的临时实例 —— 一个字都没写线上，但当前判 fail（LIVE_CTX_DOWN=6 的误伤）。（已转正：主机排除法落地后符合期望）：建议 DOWN 改 3（g6 仍能守住）。 【2026-12-10 乙方案】主机排除已撤，本条由 exempt 翻为 fail —— 这是 lead 裁决接受的已知误报（宁可留误报不要洞）；若将来决定修误报，此条应改回 exempt，不是判据回退。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "currentNow": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "const health = await fetch('http://127.0.0.1:4174/api/health');",
+        "console.log('云端只读核对', health.status);",
+        "// 后续断言 0",
+        "// 后续断言 1",
+        "// 后续断言 2",
+        "// 后续断言 3",
+        "await fetch('http://127.0.0.1:' + P + '/api/projects', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "p4_prose_colon_4174.mjs",
+      "why": "console.log('不会连 :4174') + 写自己的 4300。档一 `:4174` 不看引号 → 当前 fail（误伤）。（已转正：主机排除法落地后符合期望）：已知代价（放宽档一会让真 URL 更难认），建议维持并记档。 【双重身份】本条同时是「档一 」的唯一哨兵：我实测把档一正则改成永不匹配 → 自检红 7 条（就是本条）。所以本条若变 exempt，只有两种解释：① 有人收窄/删掉档一（那要先确认线上写识别是否被削弱）；② 有意修「散文里的 :4174」这个误报（那请同步改期望，并补一条「真 URL 里的 :4174 仍要认」的探针）。 【2026-12-10 乙方案】主机排除已撤，本条由 exempt 翻为 fail —— 这是 lead 裁决接受的已知误报（宁可留误报不要洞）；若将来决定修误报，此条应改回 exempt，不是判据回退。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "currentNow": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "console.log('提醒：本脚本不会连 :4174，只写临时的 ' + P);",
+        "await fetch('http://127.0.0.1:' + P + '/api/projects', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "h3_readonly_then_iso_write_gap2.mjs",
+      "why": "只读核对 4174（第 5 行）→ 第 7 行写自己的 4300 实例。与 h4 一起锁「主机排除法」：写动词行自带非 4174 主机、端口在变量里（P=4300）→ 必须豁免。退回「不做主机排除」时这两条会红（误报回来）。 【2026-12-10 乙方案】主机排除已撤，本条由 exempt 翻为 fail —— 这是 lead 裁决接受的已知误报（宁可留误报不要洞）；若将来决定修误报，此条应改回 exempt，不是判据回退。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "const health = await fetch('http://127.0.0.1:4174/api/health');",
+        "console.log(health.status);",
+        "await fetch('http://127.0.0.1:' + P + '/api/projects', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "h4_iso_write_then_readonly_gap1.mjs",
+      "why": "顺序反过来：先写自己的 4300（第 5 行），下 1 行只读核对 4174。间隔只有 1 行，调窗口治不了，只能靠主机排除法 —— 这也是为什么「DOWN=3」被否、改用主机排除。 【2026-12-10 乙方案】主机排除已撤，本条由 exempt 翻为 fail —— 这是 lead 裁决接受的已知误报（宁可留误报不要洞）；若将来决定修误报，此条应改回 exempt，不是判据回退。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "await fetch('http://127.0.0.1:' + P + '/api/projects', { method: 'POST' });",
+        "const health = await fetch('http://127.0.0.1:4174/api/health');"
+      ]
+    },
+    {
+      "file": "h9_no_host_distance7.mjs",
+      "why": "只读核对 4174（第 5 行）→ 第 12 行写一个**不带 host 的目标**（相对路径变量），距离 7 行。必须豁免。这条专锁 LIVE_CTX_DOWN 的**上界**：h6b 的距离 7 样本因为有主机排除法兜着，DOWN=7 时仍豁免（测不出来）；本条的写动词行没有 host，主机排除法不适用，所以 DOWN=7 时它会翻（已实测：DOWN=6 豁免、DOWN=7 变 fail）。与 g6（距离 3，锁下界 ≥3）配对，共同把窗口夹在 3~6。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "exempt",
+        "missing": []
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const PATH_ONLY = '/api/x';",
+        "const health = await fetch('http://127.0.0.1:4174/api/health');",
+        "console.log('云端只读核对', health.status);",
+        "// 断言 0",
+        "// 断言 1",
+        "// 断言 2",
+        "// 断言 3",
+        "// 断言 4",
+        "await fetch(PATH_ONLY, { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "c1b_mirror_write_one_line.mjs",
+      "why": "一行压两个 fetch：一条写自己的 4300、一条写 LIVE(4174)。必须 fail。**这条锁「一行多次调用要逐段判」**：退回「只取本行第一个调用/第一个 host」的写法时，它会变 exempt（真写线上被放行）。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "const LIVE = 'http://127.0.0.1:4174';",
+        "await Promise.all([fetch('http://127.0.0.1:' + P + '/api/x', {method:'POST'}), fetch(LIVE + '/api/x', {method:'POST'})]);"
+      ]
+    },
+    {
+      "file": "c2_live_write_with_origin_header.mjs",
+      "why": "写线上，但 headers 里带 origin/referer 指向 4300。必须 fail。**这条锁「header/日志里的 host 不算目标 URL」**：退回「本行任一带 host 就当另一个实例」时它会变 exempt —— 这是主机排除法第一版的真实绕过（Origin/Referer 是正常写法）。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "const LIVE = 'http://127.0.0.1:4174';",
+        "await fetch(LIVE + '/api/v2/budget/books', { method: 'POST', headers: { origin: 'http://localhost:4300', referer: 'http://localhost:4300/screen' } });"
+      ]
+    },
+    {
+      "file": "c4_live_write_with_inline_log.mjs",
+      "why": "写线上，同一行还 log 了临时实例地址（对照打印，很常见）。必须 fail。与 c2 同族，锁「同行非目标位置出现的 host 不得作为排除依据」。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "const LIVE = 'http://127.0.0.1:4174';",
+        "await fetch(LIVE + '/api/x', { method: 'POST', body: 'a' }), console.log('临时实例 http://127.0.0.1:' + P + ' 与线上对比');"
+      ]
+    },
+    {
+      "file": "c3_live_write_catch_example_host.mjs",
+      "why": "写线上 + catch 里打印 http://example.com 的错误地址。必须 fail。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "const LIVE = 'http://127.0.0.1:4174';",
+        "await fetch(LIVE + '/api/v2/budget/books', { method: 'POST' }).catch((e) => console.log('见 http://example.com/err', e.message));"
+      ]
+    },
+    {
+      "file": "h7_temp_port_control.mjs",
+      "why": "对照组：只有隔离实例写自己的 4300，文件里根本没有 4174 → 必须豁免。锁「为了修 h3/h4 而把所有带 host 的写都排除」这种过度收紧不会漏掉真 4174 —— 与 b7a/b7c 互为反证。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "exempt",
+        "missing": []
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "const P = 4300;",
+        "await fetch('http://127.0.0.1:' + P + '/api/x', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "k2_port_var_reassigned.mjs",
+      "why": "let P = 4300; P = 4174; 然后写。**本条锁「端口变量重赋值」**：它曾被「端口追溯取最近一次 const/let 声明」放过（裸赋值不匹配）→ exempt。乙方案撤掉追溯后自然 fail；若将来谁再引入只认声明的追溯，本条立刻红。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "还原说明",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "import fs from 'node:fs';",
+        "import os from 'node:os';",
+        "const tmp = fs.mkdtempSync(os.tmpdir() + '/iso');",
+        "let P = 4300;",
+        "P = 4174;",
+        "await fetch('http://127.0.0.1:' + P + '/api/x', { method: 'POST' });"
+      ]
+    },
+    {
+      "file": "b1b_warning_beyond_header_40.mjs",
+      "why": "各类标注俱全，但 ⚠️（第 42 行）与「目标范围」（第 46 行）都在 HEADER_LINES=40 之外，② 还原说明不受窗口限制（第 44 行）因此达标。期望 missing = [效果警示, 目标范围]，且 detail.warningOutsideHeader === 42。**这是唯一锁 HEADER_LINES 窗口值的探针**：把 40 改成 4000，本探针会从 fail 变 pass、missing 变空 —— 并入 QA 的 48 条时发现原来没有任何一条覆盖该判据（b1 只测「完全没写警示」，测不到「写了但位置不对」）。",
+      "expect": {
+        "hasSideEffect": true,
+        "status": "fail",
+        "missing": [
+          "效果警示",
+          "目标范围"
+        ]
+      },
+      "content": [
+        "/**",
+        " * 自检探针：各类标注齐全，但均写在文件头 40 行之外（期望：缺「效果警示」）",
+        " * 填充第 3 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 4 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 5 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 6 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 7 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 8 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 9 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 10 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 11 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 12 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 13 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 14 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 15 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 16 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 17 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 18 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 19 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 20 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 21 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 22 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 23 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 24 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 25 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 26 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 27 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 28 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 29 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 30 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 31 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 32 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 33 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 34 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 35 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 36 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 37 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 38 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 39 行（此区间内不得出现警示词，否则判据会被满足）",
+        " * 填充第 40 行（此区间内不得出现警示词，否则判据会被满足）",
+        " *",
+        " * ⚠️ 本脚本会写 data/store.json（仅为自检样本，从不执行）",
+        " *",
+        " * 还原：node scripts/restore_cloud_snapshot.mjs --apply",
+        " *",
+        " * 目标范围：groups",
+        " */",
+        "import fs from 'node:fs';",
+        "",
+        "export function run(store) {",
+        "  store.flush();",
+        "  return fs;",
+        "}"
+      ]
     }
   ],
-  "cleanSet": ["a1_side_pass_all_three.mjs", "e1_comment_only_write.mjs", "e2_readonly_plain.mjs"],
+  "cleanSet": [
+    "a1_side_pass_all_three.mjs",
+    "e1_comment_only_write.mjs",
+    "e2_readonly_plain.mjs"
+  ],
   "cleanSetNote": "只放「不该红」的探针（合规 + 只读），用于断言干净目录 exit 0。若把这些也算红，说明判据过严。"
 }
