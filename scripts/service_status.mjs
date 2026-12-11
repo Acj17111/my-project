@@ -19,10 +19,13 @@ import path from 'node:path';
 import net from 'node:net';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+// service.pid 的读取收口到 scripts/lib/service_pid.mjs（2026-12-11）。
+// 原来 scripts/ 下有 4 份逐字相同的 readPid()，格式一变漏改一处就会
+// 出现「两个脚本对同一个 PID 文件给出相反判断且不报错」。
+import { PID_FILE, readPid } from './lib/service_pid.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-const PID_FILE = path.join(ROOT, 'logs', 'service.pid');
 const OUT_LOG = path.join(ROOT, 'logs', 'service.out.log');
 const ERR_LOG = path.join(ROOT, 'logs', 'service.err.log');
 
@@ -34,13 +37,6 @@ const c = (s, k) => (color ? C[k] + s + C.reset : s);
 function isAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
-}
-
-function readPid() {
-  try {
-    const o = JSON.parse(fs.readFileSync(PID_FILE, 'utf-8'));
-    return o && typeof o.pid === 'number' ? o : null;
-  } catch { return null; }
 }
 
 function portOwner(port) {

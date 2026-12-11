@@ -100,11 +100,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+// service.pid 的读取收口到 scripts/lib/service_pid.mjs（2026-12-11）。
+// 原来 scripts/ 下有 4 份逐字相同的 readPid()，格式一变漏改一处就会
+// 出现「两个脚本对同一个 PID 文件给出相反判断且不报错」。
+// 注意：本脚本自身仍会写心跳日志（JSONL / STATE），那是它的业务功能；
+// 收口的只是「读 PID」这一件事，模块本身零写操作。
+import { PID_FILE, readPid } from './lib/service_pid.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const LOGS = path.join(ROOT, 'logs');
-const PID_FILE = path.join(LOGS, 'service.pid');
 const JSONL = path.join(LOGS, 'heartbeat.jsonl');
 const STATE = path.join(LOGS, 'heartbeat-state.json');
 
@@ -233,16 +238,6 @@ function localStamp(d = new Date()) {
 function localClock(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-
-/** 读 PID 文件。返回 {pid, port, startedAt, ...} 或 null。 */
-function readPid() {
-  try {
-    const o = JSON.parse(fs.readFileSync(PID_FILE, 'utf-8'));
-    return o && typeof o.pid === 'number' ? o : null;
-  } catch {
-    return null;
-  }
 }
 
 /** ① PID 存活探测。signal 0 只探测不发送。EPERM 表示存在但无权限，仍算活。 */

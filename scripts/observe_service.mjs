@@ -52,11 +52,16 @@ import path from 'node:path';
 import net from 'node:net';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+// service.pid 的读取收口到 scripts/lib/service_pid.mjs（2026-12-11）。
+// 原来 scripts/ 下有 4 份逐字相同的 readPid()，格式一变漏改一处就会
+// 出现「两个脚本对同一个 PID 文件给出相反判断且不报错」。
+// 注意：本脚本自身仍会写观测日志（JSONL / SUMMARY），那是它的业务功能；
+// 收口的只是「读 PID」这一件事，模块本身零写操作。
+import { PID_FILE, readPid } from './lib/service_pid.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const LOGS = path.join(ROOT, 'logs');
-const PID_FILE = path.join(LOGS, 'service.pid');
 const ERR_LOG = path.join(LOGS, 'service.err.log');
 
 /* ==========================================================================
@@ -146,13 +151,6 @@ function localIso(d = new Date()) {
 function isAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
-}
-
-function readPid() {
-  try {
-    const o = JSON.parse(fs.readFileSync(PID_FILE, 'utf-8'));
-    return o && typeof o.pid === 'number' ? o : null;
-  } catch { return null; }
 }
 
 function isListening(port) {
