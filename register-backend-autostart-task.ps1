@@ -1,8 +1,8 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
   Register / remove a scheduled task that starts the backend at boot, so
-  nobody has to run start-backend-service.ps1 by hand.
+  nobody has to run the launcher by hand.
 
 .DESCRIPTION
   Counterpart of register-pg-autostart-task.ps1. Same structure, same
@@ -44,7 +44,14 @@
     - StartWhenAvailable: if the machine was off at trigger time, run later.
 
 .PARAMETER TargetScript
-  Script to schedule. Default: start-backend-service.ps1 next to this file.
+  Script to schedule. Default: start-backend-via-launcher.ps1 next to this file.
+  
+  【2026-12-11 改】原来是 start-backend-service.ps1 —— 那是旧机制：自己用
+  cmd + WMI 拉 node，写 logs\backend-service.pid 与 backend-service.log，
+  与手工启动的 start_service.mjs 各写一套 PID，stop_service.mjs 管不到开机
+  自启的那个实例。包装脚本 start-backend-via-launcher.ps1 已改为全部委托
+  start_service.mjs，共用 logs\service.pid。默认值必须跟着改，否则任何人
+  重跑一次本注册脚本，就会把任务改回旧机制、冲掉统一成果。
 
 .PARAMETER TaskName
   Scheduled task name. Default: Backend-HTTP-Autostart-Ensure
@@ -81,7 +88,7 @@ $ErrorActionPreference = 'Stop'
 # PowerShell 5.1, so resolve the directory after binding.
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $ScriptDir) { $ScriptDir = (Get-Location).Path }
-if (-not $TargetScript) { $TargetScript = Join-Path $ScriptDir 'start-backend-service.ps1' }
+if (-not $TargetScript) { $TargetScript = Join-Path $ScriptDir 'start-backend-via-launcher.ps1' }
 
 $LogDir  = Join-Path $ScriptDir 'logs'
 $LogFile = Join-Path $LogDir 'backend-autostart-task.log'
@@ -242,7 +249,7 @@ Register-ScheduledTask -TaskName $TaskName `
     -Trigger $trigger `
     -Principal $principal `
     -Settings $settings `
-    -Description 'Start the node backend (server/index.js, port 4174) at boot if it is not already healthy. Runs start-backend-service.ps1 once, no resident process.' `
+    -Description 'Start the node backend (server/index.js, port 4174) at boot if it is not already healthy. Runs start-backend-via-launcher.ps1 once (delegates to scripts/start_service.mjs), no resident process.' `
     -Force | Out-Null
 
 Write-Host ('[REGISTERED] ' + $TaskName)
