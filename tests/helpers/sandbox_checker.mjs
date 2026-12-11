@@ -181,7 +181,14 @@ export function makeSandbox(tag = 'misc') {
     }
   };
 
-  return { root, write, copyFrom, read, exec, cleanup };
+  return {
+    root, write,
+    copyFrom,          // 语义化名：把一个绝对路径的文件复制进沙箱
+    copy: copyFrom,    // 别名：2026-12-11 合并 route_sandbox 时加的，
+                       // 那边的方法叫 copy，两个自检（comment/v2api）用的是这个名字。
+                       // 同一实现两个名字，避免为了改名去动那两个自检的调用点。
+    read, exec, cleanup,
+  };
 }
 
 /**

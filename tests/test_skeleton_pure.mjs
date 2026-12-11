@@ -22,63 +22,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+// 沙箱与 sanitize 收口到 helpers/skeleton_sandbox.mjs（2026-12-11）——
+// 本地原有一份逐字相同的实现，sanitize 连注释都一样。
+import { makeSandbox, sanitize } from './helpers/skeleton_sandbox.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const RAW = fs.readFileSync(path.join(ROOT, 'public/v2/skeleton.js'), 'utf8');
 
-/** 把浏览器脚本裁成「只有声明、没有副作用」的可加载版本 */
-function sanitize(src) {
-  let s = src;
-  // ① 去掉顶部 ESM import（换成同名桩，保证函数体里的引用不报 ReferenceError）
-  s = s.replace(/^import\s*\{[\s\S]*?\}\s*from\s*'[^']*';\s*$/m, '');
-  // ② 去掉末尾的路由启动（否则加载即渲染）
-  s = s.replace(/window\.addEventListener\('hashchange',\s*onRoute\);\s*onRoute\(\);\s*$/, '');
-  return s;
-}
-
-/** 建沙箱：最小 DOM 桩 + api 桩，只为了让顶层声明能求值 */
-function makeSandbox() {
-  const noop = () => {};
-  const fakeEl = {
-    innerHTML: '', textContent: '', value: '', className: '', hidden: false,
-    children: [], style: {}, dataset: {}, classList: { add: noop, remove: noop, toggle: noop },
-    appendChild: noop, removeChild: noop, setAttribute: noop, getAttribute: () => null,
-    addEventListener: noop, removeEventListener: noop, querySelector: () => null,
-    querySelectorAll: () => [], closest: () => null, focus: noop, click: noop,
-  };
-  const doc = {
-    querySelector: () => null, querySelectorAll: () => [],
-    getElementById: () => null, createElement: () => fakeEl,
-    addEventListener: noop, body: fakeEl, documentElement: fakeEl,
-  };
-  const sandbox = {
-    window: {
-      addEventListener: noop, removeEventListener: noop, location: { hash: '', href: '' },
-      history: { replaceState: noop }, localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
-      matchMedia: () => ({ matches: false, addEventListener: noop }),
-      setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, clearInterval: noop,
-    },
-    document: doc,
-    console,
-    setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, clearInterval: noop,
-    // api.js 的桩：单测不碰网络
-    api: async () => ({}),
-    login: async () => ({}),
-    me: async () => ({}),
-    overview: async () => ({}),
-    getToken: () => '',
-    setToken: () => {},
-    clearToken: () => {},
-    screenOfRole: () => '01',
-    fmtMoney: (v) => (v == null ? '—' : String(v)),
-    // 浏览器全局
-    localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
-    fetch: async () => ({ ok: true, json: async () => ({}) }),
-    URLSearchParams, URL, TextEncoder, TextDecoder,
-  };
-  sandbox.globalThis = sandbox;
-  return sandbox;
-}
 
 // 加载一次，复用
 const ctx = vm.createContext(makeSandbox());
