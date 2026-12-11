@@ -254,5 +254,82 @@ export const CASES = [
     source: 'shared/engine.js:516-521 第 ⑧ 步 canWindow(DESIGN, mat_budget, r)；'
       + 'shared/window_acl.js WINDOW_MATRIX mat_budget 列 DESIGN=null',
   },
+
+  // ── 第 9 组 · 跨组越权（PROJECT_OUT_OF_SCOPE）—— 2026-12-11 第二轮补 ───────
+  //
+  // 【这三条（9/10/11 组）补的不是"更多角色"，而是三种此前没有的**判据形态**】
+  //
+  // 前 8 条全部是「某角色 → 403」，形态单一。它有个盲区：
+  // 如果某个端点的门禁写反了（该拒的放、该放的拒），单看 403 是看不出来的。
+  // 下面三条分别引入，跨组维度 / 放行侧 / 同端点对照。
+  //
+  // 本条测**组归属**而非角色：own001 只属于 PG-001。
+  // 与第 10 组（同账号访问自家 PG-001 → 200）构成**同角色、同端点、同账号、
+  // 仅 projectId 不同**的对照 —— 这是全表区分力最强的一对，
+  // 因为除了"组归属"之外的所有因素都被排除掉了。
+  {
+    id: 'cross-group-owner-denied',
+    endpoint: '/api/groups/{projectId}/members',
+    method: 'GET',
+    role: 'OWNER',
+    projectId: 'PG-006',     // own001 不属于 PG-006
+    body: undefined,
+    expect: 403,
+    expectCode: 'PROJECT_OUT_OF_SCOPE',
+    resolveBook: null,
+    measured: '2026-12-11 · own001（仅属 PG-001）· 对 PG-006 / PG-011 / PG-030 均 HTTP 403 PROJECT_OUT_OF_SCOPE',
+    source: 'shared/engine.js:3977 isDesignated(PG-006, own001)=false → PROJECT_OUT_OF_SCOPE',
+  },
+
+  // ── 第 10 组 · 同一账号访问自家组（放行侧对照）──────────────────────────
+  //
+  // 与第 9 组严格配对：同账号、同端点、同方法，只把 projectId 换成自己所属的 PG-001。
+  // 期望 200 —— 这是全表**唯一一条**"跨组判据的放行侧"。
+  //
+  // 【为什么必须有这一条】只测第 9 组的 403，无法区分下面两种情况：
+  //   ① isDesignated 判断正确 → 跨组拒、自家放（要的行为）
+  //   ② 端点对所有非 ADMIN 一律 403（门禁写死了）→ 也会让第 9 组变绿
+  // 加了本条，② 会在这里暴露成 FAIL。这是"拒绝类断言必须配放行对照"的一般道理。
+  //
+  // 本条不需要 resolveBook、不写数据，只读一次成员列表。
+  {
+    id: 'cross-group-owner-ok',
+    endpoint: '/api/groups/{projectId}/members',
+    method: 'GET',
+    role: 'OWNER',
+    projectId: 'PG-001',     // own001 就是 PG-001 的业主
+    body: undefined,
+    expect: 200,
+    expectCode: null,
+    resolveBook: null,
+    measured: '2026-12-11 · own001 · 对自家 PG-001 HTTP 200',
+    source: 'shared/engine.js:3977 同一判据的放行分支（isDesignated 为真则继续）',
+  },
+
+  // ── 第 11 组 · ADMIN 豁免（放行侧，用非法入参表达「已过门禁」）─────────────
+  //
+  // 前 10 条里没有任何一条测 ADMIN。而 ADMIN 恰恰是权限系统里**唯一有豁免权**的角色
+  // （engine.js 里大量 `ctx.p.role === 'ADMIN' ||` 短路）。
+  // 全表缺 ADMIN 意味着：如果豁免逻辑被误删，全部 10 条照样绿。
+  //
+  // 为什么不用 200 表达放行：定档是写操作，真改档会污染数据（本表禁止写入）。
+  // 端点的判定顺序是「权限 → 入参校验」（engine.js:5808 权限在 5814 档位校验之前），
+  // 所以传一个不存在的档位拿到 400 INVALID_TIER，就证明**权限已放行**且没真改档。
+  // 这与第 2 组 tier-owner-gatepass 用的是同一手法，区别只是角色换成 ADMIN。
+  {
+    id: 'tier-admin-gatepass',
+    endpoint: '/api/v2/budget/window/{projectId}/tier',
+    method: 'POST',
+    role: 'ADMIN',
+    projectId: 'PG-001',
+    body: { tierKey: 'NO_SUCH_TIER' },
+    expect: 400,
+    expectCode: 'INVALID_TIER',
+    resolveBook: null,
+    measured: '2026-12-11 · admin · PG-001 与 PG-006 均 HTTP 400 INVALID_TIER（重复 2 次一致）',
+    source: 'shared/engine.js:5808 `if (!isOwner && !isAdmin)` —— ADMIN 走豁免分支放行，'
+      + '落到 5814 档位校验返回 400',
+  },
 ];
+
 
