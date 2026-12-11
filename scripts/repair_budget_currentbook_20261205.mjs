@@ -48,9 +48,11 @@ import { fileURLToPath } from 'node:url';
 import { CloudStore } from '../shared/cloud_store.js';
 import { maskSensitive } from '../shared/auth.js';
 import { WINDOW_TYPES, windowIdOf, ensureWindow, windowsOfUser, windowAmountOf } from '../shared/budget_window.js';
+// 云端配置的读取与校验收口到 scripts/lib/cloud_config.mjs（2026-12-11）。
+// 原来 scripts/ 下有 4 份逻辑相同的 readConfig()，只有错误文案有细微分叉。
+import { readCloudConfig } from './lib/cloud_config.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CLOUD_CONFIG = path.join(ROOT, 'config', 'cloud.json');
 const BACKUP_SCRIPT = path.join(ROOT, 'scripts', 'backup_cloud_snapshot.mjs');
 
 const APPLY = process.argv.slice(2).includes('--apply');
@@ -72,10 +74,9 @@ function stamp() {
 }
 
 function readConfig() {
-  if (!fs.existsSync(CLOUD_CONFIG)) throw new Error(`未找到 ${CLOUD_CONFIG}`);
-  const cfg = JSON.parse(fs.readFileSync(CLOUD_CONFIG, 'utf8'));
-  if (!cfg.endpoint || !cfg.publishableKey) throw new Error('config/cloud.json 缺少 endpoint 或 publishableKey');
-  return cfg;
+  // 薄包装：调用点写的是 readConfig()，改名牵动更多地方而收益为零。
+  // 真正实现在 lib/cloud_config.mjs（2026-12-11 收口，原 4 份同逻辑实现之一）。
+  return readCloudConfig();
 }
 
 const newStore = (cfg) => new CloudStore({

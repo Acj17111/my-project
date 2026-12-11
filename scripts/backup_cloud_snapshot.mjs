@@ -37,9 +37,11 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { CloudStore } from '../shared/cloud_store.js';
+// 云端配置的读取与校验收口到 scripts/lib/cloud_config.mjs（2026-12-11）。
+// 原来 scripts/ 下有 4 份逻辑相同的 readConfig()，只有错误文案有细微分叉。
+import { readCloudConfig } from './lib/cloud_config.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CLOUD_CONFIG = path.join(ROOT, 'config', 'cloud.json');
 
 function sha256(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
@@ -52,14 +54,9 @@ function stamp() {
 }
 
 function readConfig() {
-  if (!fs.existsSync(CLOUD_CONFIG)) {
-    throw new Error(`未找到 ${CLOUD_CONFIG}，无法确定云端连接参数`);
-  }
-  const cfg = JSON.parse(fs.readFileSync(CLOUD_CONFIG, 'utf8'));
-  if (!cfg.endpoint || !cfg.publishableKey) {
-    throw new Error('config/cloud.json 缺少 endpoint 或 publishableKey');
-  }
-  return cfg;
+  // 薄包装：调用点写的是 readConfig()，改名牵动更多地方而收益为零。
+  // 真正实现在 lib/cloud_config.mjs。
+  return readCloudConfig();
 }
 
 /** 只校验已有快照，不联网 */
