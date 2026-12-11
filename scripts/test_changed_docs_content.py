@@ -27,9 +27,9 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
      永远「校验未完成」→ 天天飘黄，人开始无视。
   ③ `scan_assertions_without_evidence()` 的判据被改宽 → 存量 17 份文档全中 → 天天红 →
      人把它关掉（这就是本项目「假 PASS」教训的镜像：**红到没人看等于没有检查**）。
-  ④ `ANGLE_HINT` 只匹配 `<[A-Za-z]`，`<对应 cmd>` 这种 `<` 后接汉字的**真丢内容**
-     只报 WARN 不报 FAIL（2026-12-11 记档缺口）。这条不修，自检也**必须锁住**它，
-     否则「缺口被悄悄放大」和「缺口被悄悄修好但期望没跟上」都没人知道。
+  ④ ~~`ANGLE_HINT` 只匹配 `<[A-Za-z]`~~ → **2026-12-11 已修**：放宽到「ASCII ∪ 汉字」，
+     `<对应 cmd>` 这类汉字尖括号现在能探测到，正确判 FAIL。自检翻转为「断言能命中」，
+     并保留全角 `〈〉` / `<1>` 的反向断言防放宽过头。
 
 前两种是「绿灯但没干活」，光看退出码发现不了 —— 只有反向验证（改坏一条判据、确认自检变红）
 能证明这些断言真的在起作用。
@@ -47,7 +47,7 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
            · 断言类 18 条（纯函数，快）：触发词命中 / 证据 ±2 行内不报 / ±3 行报 /
              纠正性语境 / 词表行 / 指标定义 / 规则陈述 / 条件分支 / 各种证据词；
            · `_is_wordlist_row()` 直接单测 5 条（含「只有 1 个分隔符不算词表」）；
-           · `ANGLE_HINT` 已知缺口 2 条（`<url>` 命中、`<对应 cmd>` 不命中）；
+           · `ANGLE_HINT` 4 条（`<url>` 命中、`<对应 cmd>` 命中、全角 `〈〉` 不命中、`<1>`/`< b` 不命中）；
            · `EXCLUDE_HINT ⊆ EXCLUDE` 一致性；
            · `changed_md()` 用**临时 git 仓库**实测：三路收集 + `docs/` + `.md` 过滤 +
              EXCLUDE_HINT 排除 + 中文路径（含 quotepath 的反向对照）；
@@ -88,10 +88,10 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
      `git diff --name-only` 输出 `"docs/CSS\\345\\217\\230..."`，`startswith('docs/')` 全失配。
      自检除了断言「带参数时能收到中文名」，还跑一次**不带参数**的原始 git 命令，
      断言它确实吐出反斜杠转义 —— 这样「参数被删掉」会被立刻抓住，而不是靠人记得。
-  5. **`<对应 cmd>` 是已记档缺口**。`ANGLE_HINT = re.compile(r'<[A-Za-z]')` 只认字母，
-     汉字尖括号探测不到 → 真丢内容只报 WARN。自检**锁住当前行为**
-     （`ANGLE_HINT.search('<对应 cmd>') is None`，且慢例的 level 是 WARN 不是 FAIL），
-     并在夹具 note 里写明「判据修正另立任务」。锁住缺口不是认可它，而是让改变被看见。
+  5. **~~`<对应 cmd>` 缺口~~ → 2026-12-11 已修**。原 `ANGLE_HINT = re.compile(r'<[A-Za-z]')`
+     只认字母，汉字尖括号探测不到 → 真丢内容只报 WARN。现放宽到 `<[A-Za-z\u4e00-\u9fff]`，
+     自检从「断言探测不到」翻转为「断言能探测到」，慢例 `cjk_angle_fail` 的 level 从 WARN 改 FAIL。
+     **这类「锁住缺口」的断言，修好时必须一起翻转 —— 否则修了也看不出来。**
   6. **慢例偶发「缺失 ?」必须重试一次，不能直接判环境不可用**。实测：单独跑连过 5 次，
      放进 `npm run selftest`（11 个自检串起来跑）时偶发拿到 `缺失 ?`（转换器内层没吐
      verify JSON）→ 被判「检查器自身不可用」→ exit 2，把「别人同时在转换文档」误报成
@@ -489,16 +489,25 @@ def layer2_wordlist_units(mod, fixture):
 
 
 def layer2_angle_gap(mod):
-    section('[L2-c] ANGLE_HINT 已知缺口（锁当前行为，判据修正另立任务）')
-    check("L2_c ANGLE_HINT 命中 '<url>'（< 后接字母）",
+    section('[L2-c] ANGLE_HINT：ASCII 与汉字尖括号都要认（2026-12-11 缺口已修）')
+    check("L2_c ANGLE_HINT 命中 '<url>'（< 后接 ASCII 字母）",
           mod.ANGLE_HINT.search('<url>') is not None,
           '连字母尖括号都探测不到，说明正则被改坏了')
-    # 【2026-12-11 已记档缺口】只匹配 <[A-Za-z]，< 后接汉字抓不到 →
-    # 真实丢内容只报 WARN。这里断言「探测不到」= 锁住当前行为。
-    check("L2_c ANGLE_HINT 探测不到 '<对应 cmd>'（已记档缺口，当前行为）",
-          mod.ANGLE_HINT.search('<对应 cmd>') is None,
-          '被改动为能探测到汉字尖括号了 —— 这是好事，但必须同步更新本断言与'
-          '夹具 cjk_angle_warn_known_gap 的 level 期望')
+    # 【2026-12-11 缺口已修】原来是 /<[A-Za-z]/，`<对应 cmd>` 这类汉字尖括号探测不到
+    # → missing>0 时只报 WARN，而内容是**真被转换器吞掉了**，应该 FAIL。
+    # 现在正则放宽到「ASCII 字母 ∪ 汉字」。本断言从「断言探测不到」翻转为「断言能探测到」。
+    check("L2_c ANGLE_HINT 命中 '<对应 cmd>'（汉字尖括号，原已记档缺口，已修）",
+          mod.ANGLE_HINT.search('<对应 cmd>') is not None,
+          '回退到只认 ASCII 了 —— 汉字占位符又会被静默吞掉。'
+          '必须同步把夹具 cjk_angle_fail 的 level 期望改回 WARN')
+    # 边界：全角尖括号不是 ASCII 的 < ，不该被这个正则命中（否则合法写法会被误报）
+    check("L2_c ANGLE_HINT 不命中全角 '〈对应 cmd〉'（U+3008 ≠ U+003C）",
+          mod.ANGLE_HINT.search('〈对应 cmd〉') is None,
+          '全角尖括号是合法写法，被命中会导致误报')
+    # 边界：<1> / < b 不是标签，不该命中
+    check("L2_c ANGLE_HINT 不命中 '<1>' 与 '< b'（后面既非字母也非汉字）",
+          mod.ANGLE_HINT.search('<1>') is None and mod.ANGLE_HINT.search('< b') is None,
+          '放宽过头了')
 
 
 def layer2_angle_suspect(mod):
@@ -558,6 +567,28 @@ def layer2_angle_suspect(mod):
     check("L2_c2 '<span>' 在反引号外 → 不可疑（真 HTML）",
           suspect_of('用 <span> 包住') is False,
           'span/div/figure 等都是真 HTML，与 br 同类')
+
+    # ⑥ 汉字占位符（2026-12-11 修的 ANGLE_HINT 缺口，真正生效的是 RE_ANY_TAG）
+    check("L2_c2 裸 '<对应 cmd>' → 可疑（汉字占位符，会被转换器吞）",
+          suspect_of('正文 <对应 cmd> 写法') is True,
+          '回退到只认 ASCII 了。注意：真正生效的是 RE_ANY_TAG，不是 ANGLE_HINT')
+    check("L2_c2 裸 '<口令>' → 可疑（汉字占位符，无空格）",
+          suspect_of('password <口令> 处') is True,
+          '同上')
+    check("L2_c2 反引号内 '<对应 cmd>' → 不可疑（字面量示例）",
+          suspect_of('参数 `<对应 cmd>`') is False,
+          '汉字占位符包进反引号就是合法的，不该报')
+    check("L2_c2 全角 '〈对应 cmd〉' → 不可疑（U+3008 ≠ U+003C）",
+          suspect_of('用 〈对应 cmd〉 表示') is False,
+          '全角尖括号是中文文档的合法写法，被命中会是大量误报')
+
+    # ⑦ RE_ANY_TAG 的分支边界（2026-12-11 拆两支的关键约束）
+    #    ASCII 分支**不收空格**，否则 `<div class="x">` 会被当成标签名
+    #    "div class=..." 而绕过 ALLOW_HTML（白名单里只有 'div'）
+    check("L2_c2 '<div class=\"x\">' → 不可疑（ASCII 分支不收空格，白名单能认出 div）",
+          suspect_of('<div class="x">y</div>') is False,
+          '若 RE_ANY_TAG 的 ASCII 分支收了空格，这里会被误判成可疑 —— '
+          '因为标签名变成 \'div class="x"\'，不在 ALLOW_HTML 里')
 
 
 def layer2_exclude_consistency(mod):
@@ -946,7 +977,7 @@ def layer2_slow_probes(mod, fixture):
             check('L2_g %s 转换器给出 missing %s' % (p['id'], '== 0' if exp['missingIsZero'] else '> 0'),
                   (r['missing'] == 0) if exp['missingIsZero'] else (r['missing'] > 0),
                   '实际 missing=%s' % r['missing'])
-            check('L2_g %s suspect=%s（ANGLE_HINT 粗判）' % (p['id'], exp['suspect']),
+            check('L2_g %s suspect=%s（has_angle_suspect 判定）' % (p['id'], exp['suspect']),
                   r['suspect'] == exp['suspect'], '实际 %s' % r['suspect'])
             lv = spec_level(r['missing'], r['suspect'], r['err'])
             check('L2_g %s 分级应为 %s（6.2 表格）' % (p['id'], exp['level']),
@@ -1157,8 +1188,10 @@ def main():
           % (fixture_count, total))
     print('[selftest] 检查器 md5: %s  文件大小: %d 字节' % (md5, size))
     print('[selftest] 被测文件：%s' % shown_checker_path())
-    print("[selftest] 已记档缺口：ANGLE_HINT 只匹配 <[A-Za-z]，'<对应 cmd>' 这类汉字尖括号"
-          '探测不到 → 真丢内容只报 WARN（判据修正另立任务；自检锁当前行为）')
+    print('[selftest] 已修缺口：ANGLE_HINT 原只匹配 <[A-Za-z]，\'<对应 cmd>\' 这类汉字尖括号'
+          '探测不到 → 真丢内容只报 WARN。2026-12-11 已放宽到「ASCII ∪ 汉字」，现正确判 FAIL。')
+    print('[selftest] 仍存的口径差：转换器 md2docx_batch.py 仍会把 <br> 字面量算进「缺失」，'
+          '故含 <br> 的文档 missing>0；判定层已排除 br 白名单 → 只报 WARN 不报 FAIL。')
     if RETRIED:
         print('[selftest] 注意：%d 个慢例首次没拿到「缺失 N」、重试后成功（转换器共享目录并发所致，'
               '不是检查器问题）：%s' % (len(RETRIED), '、'.join(RETRIED)))

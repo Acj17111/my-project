@@ -308,15 +308,15 @@
       }
     },
     {
-      "id": "cjk_angle_warn_known_gap",
+      "id": "cjk_angle_fail",
       "fileName": "_selftest_docchk_cjkangle",
-      "note": "【已记档缺口 2026-12-11】真实的丢内容（<对应 cmd> 被吞），但 ANGLE_HINT 只匹配 <[A-Za-z]，suspect=False → 只报 WARN、退出码 0。本探针锁住【当前行为】，判据修正另立任务；修好后本探针的 expect 会失败，改判据的人必须同步改这里。",
+      "note": "【2026-12-11 缺口已修】真实的丢内容（<对应 cmd> 被转换器吞），ANGLE_HINT 原来只匹配 <[A-Za-z] → suspect=False → 只报 WARN。现在正则放宽到「ASCII 字母 ∪ 汉字」→ suspect=True → 正确判 FAIL。本夹具从「锁 WARN」翻转为「锁 FAIL」：若有人把正则改回只认 ASCII，这里会变红。",
       "md": "# 探针文档\n\n正文里有一个汉字尖括号 <对应 cmd> 的写法。\n\n## 第二节\n\n| 甲 | 乙 |\n|---|---|\n| 1 | 2 |\n",
       "expect": {
         "missingIsZero": false,
-        "suspect": false,
-        "level": "WARN",
-        "exit": 0
+        "suspect": true,
+        "level": "FAIL",
+        "exit": 1
       }
     },
     {
