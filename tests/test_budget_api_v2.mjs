@@ -12,23 +12,22 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 
-import { mint } from './helpers_v2.mjs';
+import { mint, makeIsolatedEngine } from './helpers_v2.mjs';
 const TMP_DIRS = [];
+
+// 本地 makeEngine 保留为薄包装：调用点写的是 TMP_DIRS 登记 + 裸 engine 返回，
+// 实际构造统一走 helpers_v2.makeIsolatedEngine（2026-12-11 收口）。
+function makeEngine(nowArg) {
+  return makeIsolatedEngine('bw_api_', nowArg || undefined, (d) => TMP_DIRS.push(d));
+}
 
 // 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
 // 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
 // 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
 const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
-function makeEngine() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw_api_'));
-  TMP_DIRS.push(dir);
-  return new OpsEngine({ store: new JsonStore(dir) });
-}
 
 
 const GET = (engine, p, token, query) =>

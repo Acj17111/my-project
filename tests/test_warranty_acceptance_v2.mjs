@@ -18,24 +18,23 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 
-import { mint } from './helpers_v2.mjs';
+import { mint, makeIsolatedEngine } from './helpers_v2.mjs';
 const NOW = '2026-12-06T10:00:00.000Z';
 const NOW_EXPIRES = '2099-01-01T00:00:00.000Z';   // mint 用：必须晚于 NOW，否则 principal() 判过期
 const TODAY = '2026-12-06';
 
 const TMP_DIRS = [];
 
-function makeEngine() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'war_acc_v2_'));
-  TMP_DIRS.push(dir);
-  return new OpsEngine({ store: new JsonStore(dir), now: () => NOW });
-}
 
+
+// 本地 makeEngine 保留为薄包装：调用点写的是 TMP_DIRS 登记 + 裸 engine 返回，
+// 实际构造统一走 helpers_v2.makeIsolatedEngine（2026-12-11 收口）。
+function makeEngine(nowArg) {
+  return makeIsolatedEngine('war_acc_v2_', nowArg || NOW, (d) => TMP_DIRS.push(d));
+}
 
 const req = (engine, method, p, token, body, query, headers) => engine.request({
   method, path: p, body: body || {}, query: query || {},

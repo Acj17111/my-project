@@ -23,24 +23,22 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { OpsEngine } from '../shared/engine.js';
 
-import { mint } from './helpers_v2.mjs';
+import { mint, makeClockEngine } from './helpers_v2.mjs';
 const NOW = '2026-12-06T10:00:00.000Z';          // 周日；所属周起点 2026-11-30（周一）
 const NOW_EXPIRES = '2099-01-01T00:00:00.000Z';   // mint 用：必须晚于 NOW，否则 principal() 判过期
 const LAST_WEEK = '2026-11-29T10:00:00.000Z';    // 上周日；所属周起点 2026-11-23
 const WEEK_START = '2026-11-30T00:00:00.000Z';
 const TMP_DIRS = [];
 
-/** 每个用例一个独立引擎；clock 可在用例内推进，用来造跨周 / 倒序数据 */
+/**
+ * 每个用例一个独立引擎；clock 可在用例内推进，用来造跨周 / 倒序数据。
+ * 2026-12-11 收口：实际构造走 helpers_v2.makeClockEngine，
+ * 本地只保留两个默认值（前缀 + 起始时刻）。
+ */
 function makeEngine(startNow = NOW) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent_calls_v2_'));
-  TMP_DIRS.push(dir);
-  let clock = startNow;
-  const engine = new OpsEngine({ dataDir: dir, now: () => clock });
-  return { engine, dir, setClock: (v) => { clock = v; } };
+  return makeClockEngine('agent_calls_v2_', startNow, (d) => TMP_DIRS.push(d));
 }
 
 

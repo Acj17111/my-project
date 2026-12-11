@@ -19,21 +19,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OpsEngine } from '../shared/engine.js';
 import { JsonStore } from '../shared/store.js';
+import { makeIsolatedEngine } from './helpers_v2.mjs';
 import {
   scanDateParse, scanDateParseFile, extractParseArgs,
 } from './helpers/date_parse_guard.mjs';
 
 const TMP = [];
-function makeEngine(now = '2026-12-09T03:00:00.000Z') {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'today_'));
-  TMP.push(dir);
-  return new OpsEngine({ store: new JsonStore(dir), now: () => now });
+// 本地 makeEngine 保留为薄包装：调用点写的是 TMP 登记 + 裸 engine 返回，
+// 实际构造统一走 helpers_v2.makeIsolatedEngine（2026-12-11 收口）。
+function makeEngine(nowArg) {
+  return makeIsolatedEngine('today_', nowArg || '2026-12-09T03:00:00.000Z', (d) => TMP.push(d));
 }
+
 process.on('exit', () => {
   for (const d of TMP) { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* ignore */ } }
 });

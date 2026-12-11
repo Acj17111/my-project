@@ -21,10 +21,77 @@ export function tmpDataDir(prefix = 'wb_v2_') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix + Date.now() + '_'));
 }
 
+/**
+ * 建一个隔离的引擎实例，返回 { engine, dataDir }。
+ *
+ * 【接口说明】返回的是**对象而非 engine 本身** —— 有 11 个测试文件写的是
+ * `const { engine, dataDir } = makeEngine(...)`，需要 dataDir 来检查落盘产物。
+ * 若把返回值改成裸 engine，这 11 个文件全要改，且它们再也拿不到 dataDir。
+ *
+ * 【那 210 处 `const engine = makeEngine(...)` 怎么办】见下面的 makeIsolatedEngine()：
+ * 它返回裸 engine，专供「不需要 dataDir」的调用方。
+ *
+ * @param {string} [prefix] 临时目录前缀（便于出错时认出是哪个测试留下的）
+ * @param {() => string} [now] 时钟函数；不传则用引擎默认的真实时钟
+ */
 export function makeEngine(prefix, now) {
   const dataDir = tmpDataDir(prefix);
   return { engine: new OpsEngine({ dataDir, ...(now ? { now } : {}) }), dataDir };
 }
+
+/**
+ * 建一个隔离的引擎实例，**直接返回 OpsEngine**（不包一层对象）。
+ *
+ * 2026-12-11 新增。原因：13 个测试文件原先各自写了一份本地 makeEngine，
+ * 全部返回裸 engine，调用点写的是 `const engine = makeEngine()`（共 210 处），
+ * 甚至直接 `makeEngine().d.xxx`。把这些调用点全部改成解构 `{ engine } = ...`
+ * 要动 210 行，收益为零、风险不小。
+ *
+ * 所以两种形态各留一个入口：要 dataDir 用 makeEngine，只要 engine 用本函数。
+ *
+ * @param {string} [prefix] 临时目录前缀
+ * @param {() => string | string} [now] 时钟。**接受函数或字符串**：
+ *        13 处本地实现里两者都有（`now: () => NOW` 与 `now: now` 各半），
+ *        统一在这里归一化，避免调用方每次都包一层箭头函数。
+ * @param {(dir: string) => void} [trackDir] 可选：把临时目录登记到调用方的清理数组。
+ *        各测试文件用的是各自的 TMP_DIRS / TMP 数组，命名不统一，
+ *        无法在此硬编码；传个回调用最少的耦合度解决。
+ * @returns {OpsEngine}
+ */
+export function makeIsolatedEngine(prefix, now, trackDir) {
+  const dataDir = tmpDataDir(prefix);
+  if (typeof trackDir === 'function') trackDir(dataDir);
+
+  // now 归一化：字符串包装成函数，函数原样用，都不传则交给引擎默认（真实时间）。
+  const nowFn = typeof now === 'string' ? () => now : now;
+  return new OpsEngine({ dataDir, ...(nowFn ? { now: nowFn } : {}) });
+}
+
+/**
+ * 建一个**时钟可变**的隔离引擎，返回 { engine, dir, setClock }。
+ *
+ * 2026-12-11 新增。供需要在测试中途改时间的用例（例如 verif
+ * 「同一周期内两次动作的排序」必须在运行期把 clock 往前推）。
+ *
+ * 【为什么不并进 makeIsolatedEngine】那边返回裸 engine，调用方写
+ * `const engine = makeEngine()`。要让 setClock 可用就得返回对象，
+ * 这会改变返回类型 —— 210 处调用全要改。所以单独一个入口，
+ * 只有真正需要拨钟的文件用它。
+ *
+ * @param {string} [prefix]
+ * @param {string|(() => string)} [startNow] 起始时刻
+ * @param {(dir: string) => void} [trackDir]
+ * @returns {{engine: OpsEngine, dir: string, setClock: (v: string) => void}}
+ */
+export function makeClockEngine(prefix, startNow, trackDir) {
+  const dir = tmpDataDir(prefix);
+  if (typeof trackDir === 'function') trackDir(dir);
+
+  let clock = typeof startNow === 'string' ? startNow : (startNow ? startNow() : new Date().toISOString());
+  const engine = new OpsEngine({ dataDir: dir, now: () => clock });
+  return { engine, dir, setClock: (v) => { clock = v; } };
+}
+
 
 /** 进程内直连引擎（不走 HTTP 层） */
 export function req(engine, method, p, body, token, query, headers) {

@@ -13,21 +13,20 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 import { ensureWindow } from '../shared/budget_window.js';
 
-import { mint } from './helpers_v2.mjs';
+import { mint, makeIsolatedEngine } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 
-function makeEngine() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw_est_iter_'));
-  TMP_DIRS.push(dir);
-  return new OpsEngine({ store: new JsonStore(dir) });
-}
 
+
+// 本地 makeEngine 保留为薄包装：调用点写的是 TMP_DIRS 登记 + 裸 engine 返回，
+// 实际构造统一走 helpers_v2.makeIsolatedEngine（2026-12-11 收口）。
+function makeEngine(nowArg) {
+  return makeIsolatedEngine('bw_est_iter_', nowArg || undefined, (d) => TMP_DIRS.push(d));
+}
 
 const auth = (token, extra) => ({ ...(token ? { authorization: `Bearer ${token}` } : {}), ...(extra || {}) });
 

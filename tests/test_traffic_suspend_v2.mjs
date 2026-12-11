@@ -19,14 +19,19 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 import { isGroupSuspended } from '../shared/suspend_guard.js';
 import { TIER_KEYS } from '../shared/budget_tiers.js';
 
+import { makeIsolatedEngine } from './helpers_v2.mjs';
 const TMP_DIRS = [];
+
+// 本地 makeEngine 保留为薄包装：调用点写的是 TMP_DIRS 登记 + 裸 engine 返回，
+// 实际构造统一走 helpers_v2.makeIsolatedEngine（2026-12-11 收口）。
+function makeEngine(nowArg) {
+  return makeIsolatedEngine('traffic_suspend_', nowArg || NOW, (d) => TMP_DIRS.push(d));
+}
 
 // 固定时钟：2026-12-09（周三）→ 该周周一 = 2026-12-07、周日 = 2026-12-13。
 // 固定时钟是必须的：灯色规则依赖「今天」与 planEnd 的天数差，用系统时钟会让断言在
@@ -41,11 +46,6 @@ after(() => {
   }
 });
 
-function makeEngine(now = NOW) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'traffic_suspend_'));
-  TMP_DIRS.push(dir);
-  return new OpsEngine({ store: new JsonStore(dir), now: () => now });
-}
 
 /** 会话令牌直接写入（不走登录：登录还涉及口令与轮转，与本组契约无关） */
 function mint(engine, userId) {
