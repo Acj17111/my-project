@@ -278,6 +278,12 @@ function copyFileInto(srcAbs, dstAbs, why) {
  * @param {string} why 这个目录用来做什么
  */
 function copyDirInto(srcAbs, dstAbs, why) {
+  // ⚠️ 底层用的是 fs.cpSync（整体递归复制）。
+  //    请勿改成「readdirSync + 逐个 copyFileSync 循环」——
+  //    那等于把沙箱依赖清单硬编码进代码，start_service 以后新增一个模块
+  //    就会漏一次，而漏的表现是 MODULE_NOT_FOUND / 「未能解析 JSON（exit 1）」，
+  //    看起来像被测脚本坏了，排查方向会被带偏。
+  //    cpSync 一次复制整个目录，目录里多什么就带什么，不需要维护清单。
   if (!fs.existsSync(srcAbs)) {
     throw new SandboxPrepareError(
       `源目录不存在（${why}）：${srcAbs}\n`
@@ -285,6 +291,8 @@ function copyDirInto(srcAbs, dstAbs, why) {
       + '可同步删掉本处复制；若是新增 import 则说明夹具还没跟上。');
   }
   try {
+    // ← 实际复制就这一行：整个目录递归拷过去。
+    //   recursive: true 是复制目录的前提（不加会报 ERR_FS_CP_EINVAL "src must be a file"）。
     fs.cpSync(srcAbs, dstAbs, { recursive: true });
   } catch (e) {
     // recursive 缺失会 ERR_FS_CP_EINVAL（"src must be a file"）；
