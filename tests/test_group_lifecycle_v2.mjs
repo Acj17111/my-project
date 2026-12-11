@@ -28,6 +28,10 @@ import { WINDOW_ROLES } from '../shared/window_acl.js';
 
 import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
+// 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
+// 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
+// 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
+const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
 const makeEngine = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grp_life_'));
   TMP_DIRS.push(dir);
@@ -85,8 +89,8 @@ after(() => {
 
 test('创建 / 默认编号沿用 PG-xxx 体系并递增；组记录与三张成员表结构完整', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   assert.equal(engine.d.groups.length, 30);
 
   const r1 = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
@@ -151,11 +155,11 @@ test('创建 / 默认编号沿用 PG-xxx 体系并递增；组记录与三张成
 
 test('创建 / 权限与入参：非 ADMIN 403；projectAdminId 非法或角色不对 400；ownerId 非法 400', () => {
   const engine = makeEngine();
-  const pma = mint(engine, 'pma001');
-  const admin = mint(engine, 'admin');
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
 
   for (const name of ['pma001', 'own001', 'des001', 'aib001']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = createGroup(engine, u.token);
     assert.equal(r.status, 403, `${name} 不应能建组`);
   }
@@ -189,7 +193,7 @@ test('创建 / 权限与入参：非 ADMIN 403；projectAdminId 非法或角色�
 
 test('创建 / 带 ownerId：业主进成员表且账号可见该组；不传 ownerId 时 ownerId 为 null', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const withOwner = createGroup(engine, admin.token, { projectAdminId: 'gacct-pma-001', ownerId: 'gacct-own-009' });
   assert.equal(withOwner.status, 200);
   const dm = engine.d.designatedMembers.find((x) => x.groupCode === 'PG-031');
@@ -204,20 +208,20 @@ test('创建 / 带 ownerId：业主进成员表且账号可见该组；不传 ow
 
 test('激活 / 正确码 200 且清空 code；错码 400；重复激活 409；非本组 PMA 403；非 DRAFT 409', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
   const gc = created.body.data.group.code;
   const code = created.body.data.activationCode;
 
   // 非本组项目管理员（pma002 服务 PG-002）
-  const otherPma = mint(engine, 'pma002');
+  const otherPma = mint(engine, 'pma002', { expiresAt: TOKEN_EXPIRES });
   let r = activate(engine, otherPma.token, gc, code);
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'PERMISSION_DENIED');
   // 其他角色更不行
   for (const name of ['des001', 'aib001', 'own001']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     assert.equal(activate(engine, u.token, gc, code).status, 403);
   }
 
@@ -246,15 +250,15 @@ test('激活 / 正确码 200 且清空 code；错码 400；重复激活 409；�
   // 非 DRAFT 组不可激活
   const g2 = createGroup(engine, admin.token, { projectAdminId: 'gacct-pma-003' });
   groupOf(engine, g2.body.data.group.code).status = 'ACTIVE';
-  r = activate(engine, mint(engine, 'pma003').token, g2.body.data.group.code, g2.body.data.activationCode);
+  r = activate(engine, mint(engine, 'pma003', { expiresAt: TOKEN_EXPIRES }).token, g2.body.data.group.code, g2.body.data.activationCode);
   assert.equal(r.status, 409);
   assert.equal(r.body.errCode, 'GROUP_NOT_ACTIVATABLE');
 });
 
 test('激活 / 验证码一次性：成功后 code 清空，且任何读路径都拿不到', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
   const gc = created.body.data.group.code;
   const code = created.body.data.activationCode;
@@ -275,8 +279,8 @@ test('激活 / 验证码一次性：成功后 code 清空，且任何读路径�
 
 test('激活 / 过期：410 CODE_EXPIRED（把有效期改到过去）', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
   const gc = created.body.data.group.code;
   const code = created.body.data.activationCode;
@@ -290,8 +294,8 @@ test('激活 / 过期：410 CODE_EXPIRED（把有效期改到过去）', () => {
 
 test('提交立项 / 未激活 409、字段缺失 400、成功写 PENDING 并同步组名', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
   const gc = created.body.data.group.code;
 
@@ -303,7 +307,7 @@ test('提交立项 / 未激活 409、字段缺失 400、成功写 PENDING 并同
   activate(engine, pma.token, gc, created.body.data.activationCode);
 
   // 权限：非本组 PMA
-  const otherPma = mint(engine, 'pma002');
+  const otherPma = mint(engine, 'pma002', { expiresAt: TOKEN_EXPIRES });
   assert.equal(submit(engine, otherPma.token, gc).status, 403);
 
   // 字段缺失（含 area 非正数）
@@ -337,8 +341,8 @@ test('提交立项 / 未激活 409、字段缺失 400、成功写 PENDING 并同
 
 test('保密 / GET /groups 的 registration 只回 4 个字段（含 hasPendingCode 布尔），且整个响应里找不到验证码', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
   assert.equal(created.status, 200, `前置建组应成功：${JSON.stringify(created.body)}`);
   const gc = created.body.data.group.code;
@@ -374,8 +378,8 @@ test('保密 / GET /groups 的 registration 只回 4 个字段（含 hasPendingC
 
 test('三步推导 / 每个中间态都能从 registration 推出（组始终 DRAFT）', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
   const gc = created.body.data.group.code;
   const reg = () => groupOf(engine, gc).registration;
@@ -426,8 +430,8 @@ const readReg = (engine, token, groupCode) =>
 
 test('回显 / 本组 PMA 与 ADMIN 都拿到 profile 四字段与驳回意见；待用验证码仍不下发', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const gc = groupAtPendingReview(engine, { admin, pma });
 
   const asPma = readReg(engine, pma.token, gc);
@@ -485,14 +489,14 @@ test('回显 / 本组 PMA 与 ADMIN 都拿到 profile 四字段与驳回意见�
 
 test('回显权限 / 本组业主·设计·供应商·AI 与它组 PMA 一律 403 且不泄露地址；未登录 401；组不存在 404', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');           // 服务 PG-001
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });           // 服务 PG-001
   assert.equal(readReg(engine, pma.token, 'PG-001').status, 200, '本组 PMA 可读自己组');
 
   // ① 组内其他角色：他们是 PG-001 的指定成员，但业主门牌不该给他们看
   //    （不是「你不是本组成员」的归属问题，是「这份资料不该给你看」的角色问题）
   for (const name of ['own001', 'des001', 'sup001', 'mat001', 'con001', 'aib001', 'aid001']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = readReg(engine, u.token, 'PG-001');
     assert.equal(r.status, 403, `${name} 是组内成员但不是本组 PMA，不应看到业主地址`);
     assert.equal(r.body.errCode, 'PERMISSION_DENIED');
@@ -500,7 +504,7 @@ test('回显权限 / 本组业主·设计·供应商·AI 与它组 PMA 一律 40
   }
 
   // ② 他组 PMA：A 组管理员读不到 B 组的立项资料
-  const otherPma = mint(engine, 'pma002');      // 服务 PG-002
+  const otherPma = mint(engine, 'pma002', { expiresAt: TOKEN_EXPIRES });      // 服务 PG-002
   const denied = readReg(engine, otherPma.token, 'PG-001');
   assert.equal(denied.status, 403);
   assert.equal(denied.body.errCode, 'PERMISSION_DENIED');
@@ -523,8 +527,8 @@ test('回显权限 / 本组业主·设计·供应商·AI 与它组 PMA 一律 40
 
 test('回显 / 未提交时 profile 为 null（不是报错）；停组后仍 200（只读不拦）', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
 
   // ① 刚建组、连码都没验：profile 必须是 null，前端据此渲染空表单而不是报错
   const created = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
@@ -573,8 +577,8 @@ function groupAtPendingReview(engine, { admin, pma }, createOpt = {}) {
 
 test('驳回重提 / 被驳回的组必须能改资料重新提交（原「submittedAt 有值即 409」会把组永久卡死）', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const gc = groupAtPendingReview(engine, { admin, pma });
 
   // 第 1 次提交：submittedAt 有值、reviewStatus=PENDING
@@ -633,8 +637,8 @@ test('驳回重提 / 被驳回的组必须能改资料重新提交（原「submi
 
 test('审核 / 仅 ADMIN；非 PENDING 409；驳回缺 note 400；通过后组仍是 DRAFT（通过 ≠ 开工）', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
 
   // 组不存在
   assert.equal(review(engine, admin.token, 'PG-999', { decision: 'APPROVED' }).status, 404);
@@ -643,7 +647,7 @@ test('审核 / 仅 ADMIN；非 PENDING 409；驳回缺 note 400；通过后组�
 
   // 权限：非 ADMIN 一律 403（本组 PMA 也不行 —— 审核是平台侧动作，不能自己批自己）
   for (const name of ['pma001', 'pma002', 'own001', 'des001', 'aib001']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = review(engine, u.token, gc, { decision: 'APPROVED' });
     assert.equal(r.status, 403, `${name} 不应能审核立项`);
     assert.equal(r.body.errCode, 'PERMISSION_DENIED');
@@ -706,8 +710,8 @@ test('审核 / 仅 ADMIN；非 PENDING 409；驳回缺 note 400；通过后组�
 
 test('启动 / 未审核通过 409；to 非法 400；成功转 ACTIVE 且 statusLabel 取自映射；非 DRAFT 409', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
 
   assert.equal(transition(engine, admin.token, 'PG-999', 'ACTIVE').status, 404);
 
@@ -744,7 +748,7 @@ test('启动 / 未审核通过 409；to 非法 400；成功转 ACTIVE 且 status
 
   // ③ 权限：非 ADMIN 403（含本组 PMA）
   for (const name of ['pma001', 'pma002', 'own001', 'des001']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     assert.equal(transition(engine, u.token, gc, 'ACTIVE').status, 403, `${name} 不应能启动项目`);
   }
   assert.equal(transition(engine, null, gc, 'ACTIVE').status, 401);
@@ -791,9 +795,9 @@ test('启动 / 未审核通过 409；to 非法 400；成功转 ACTIVE 且 status
 
 test('席位成员 / 本组 PMA 200、他组 403、ADMIN 200；空席 userId:null 且 vacantCount 与实际空席一致', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const pma = mint(engine, 'pma001');
-  const otherPma = mint(engine, 'pma002'); // 服务 PG-002
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
+  const otherPma = mint(engine, 'pma002', { expiresAt: TOKEN_EXPIRES }); // 服务 PG-002
 
   // ① 鉴权：组不存在 404 / 他组账号 403 / 未登录 401
   assert.equal(members(engine, admin.token, 'PG-999').status, 404);
@@ -874,13 +878,13 @@ test('席位成员 / 本组 PMA 200、他组 403、ADMIN 200；空席 userId:nul
   // 带业主建组 → 空席少 1
   const withOwner = createGroup(engine, admin.token, { projectAdminId: 'gacct-pma-003', ownerId: 'gacct-own-009' });
   const gc2 = withOwner.body.data.group.code;
-  body = members(engine, mint(engine, 'pma003').token, gc2);
+  body = members(engine, mint(engine, 'pma003', { expiresAt: TOKEN_EXPIRES }).token, gc2);
   assert.equal(body.status, 200);
   assert.equal(body.body.data.memberCount, 2);
   assert.equal(body.body.data.vacantCount, 6, '业主进席 → 空席减一');
   checkVacancy(body, gc2);
   // 业主本人也是本组成员，可读
-  assert.equal(members(engine, mint(engine, 'own009').token, gc2).status, 200);
+  assert.equal(members(engine, mint(engine, 'own009', { expiresAt: TOKEN_EXPIRES }).token, gc2).status, 200);
 
   // ⑤ 停组拦截：组冻结期间名单一并不下发
   groupOf(engine, gc).status = 'SUSPENDED';
@@ -892,7 +896,7 @@ test('席位成员 / 本组 PMA 200、他组 403、ADMIN 200；空席 userId:nul
 
 test('状态流转 / 完整链 ACTIVE→COMPLETED→WARRANTY→CLOSED；终态不可再转', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const g0 = engine.d.groups.find((g) => g.status === 'ACTIVE');
   assert.ok(g0, '前置：种子里应有 ACTIVE 组');
   const code = g0.code;
@@ -946,7 +950,7 @@ test('状态流转 / 完整链 ACTIVE→COMPLETED→WARRANTY→CLOSED；终态�
 
 test('P1-1：groupMembers.designatedMembers 必须含 memberIds，且与顶层 dmRow 同构', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const r = createGroup(engine, token);
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
   const code = r.body.data.group.code;
@@ -970,7 +974,7 @@ test('P1-1：groupMembers.designatedMembers 必须含 memberIds，且与顶层 d
 
 test('P1-1：传登录名 pma001 建组时，memberIds 必须落账号 id 而非登录名', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   // 刻意传登录名（屏 05 管理员手填的就是 pma001），走「兼容登录名」分支
   const r = createGroup(engine, token, { projectAdminId: 'pma001' });
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
@@ -986,7 +990,7 @@ test('P1-1：传登录名 pma001 建组时，memberIds 必须落账号 id 而非
 
 test('P1-2：recalcMemberCount() 在席位变更后把三处 memberCount 同步成同一值', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const r = createGroup(engine, token);
   const code = r.body.data.group.code;
 
@@ -1015,7 +1019,7 @@ test('P1-2：recalcMemberCount() 在席位变更后把三处 memberCount 同步�
 
 test('P1-2：席位变更后 recalc 必须把 groups.memberCount 拉回席位口径', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const r = createGroup(engine, token);
   const code = r.body.data.group.code;
 
@@ -1038,7 +1042,7 @@ test('P1-2：席位变更后 recalc 必须把 groups.memberCount 拉回席位口
 
 test('P1-2：recalcMemberCount() 幂等，且对不存在的组不抛错', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const r = createGroup(engine, token);
   const code = r.body.data.group.code;
 

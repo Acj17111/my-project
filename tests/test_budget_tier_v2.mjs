@@ -18,6 +18,10 @@ import { OpsEngine } from '../shared/engine.js';
 import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 
+// 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
+// 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
+// 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
+const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
 function makeEngine() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw_tier_'));
   TMP_DIRS.push(dir);
@@ -43,7 +47,7 @@ after(() => {
 
 test('budget tier / OWNER 定档：窗口推进到 NEGOTIATING，返回档位与基准金额', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   assert.equal(engine.d.budgetWindows.length, 0);
 
   const r = decide(engine, 'PG-001', 'standard', token);
@@ -94,7 +98,7 @@ test('budget tier / 权限：设计、项管、AI、供应商、施工、监理�
   const engine = makeEngine();
   // 逐个角色试，确保没有「w 权限就放行」的漏网
   for (const name of ['des001', 'pma001', 'aib001', 'aid001', 'mat001', 'con001', 'sup001']) {
-    const { token, acc } = mint(engine, name);
+    const { token, acc } = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = decide(engine, 'PG-001', 'standard', token);
     assert.equal(r.status, 403, `${acc.role} 不应能定档`);
     assert.equal(r.body.errCode, 'TIER_DECIDE_FORBIDDEN');
@@ -108,13 +112,13 @@ test('budget tier / 权限：ADMIN 豁免且审计记 byAdmin，非本组业主�
   const engine = makeEngine();
 
   // own009 是 PG-009 的业主，不是 PG-001 的 → 403（席位归属比角色更细）
-  const other = mint(engine, 'own009');
+  const other = mint(engine, 'own009', { expiresAt: TOKEN_EXPIRES });
   const denied = decide(engine, 'PG-001', 'standard', other.token);
   assert.equal(denied.status, 403);
   assert.equal(denied.body.errCode, 'TIER_DECIDE_FORBIDDEN');
 
   // ADMIN 代操作
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const r = decide(engine, 'PG-001', 'deluxe', admin.token);
   assert.equal(r.status, 200);
   assert.equal(r.body.data.changed, true);
@@ -136,7 +140,7 @@ test('budget tier / 权限：ADMIN 豁免且审计记 byAdmin，非本组业主�
 
 test('budget tier / 参数校验：非法 tierKey 400，未登录 401，未知组 404', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   for (const bad of ['vip', '', null, undefined, 123, 'STANDARD']) {
     const r = decide(engine, 'PG-001', bad, token);
@@ -156,7 +160,7 @@ test('budget tier / 参数校验：非法 tierKey 400，未登录 401，未知�
 
 test('budget tier / 幂等：重复定同档 changed:false，不写审计不刷 updatedAt 不动 percent 之外字段', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   const first = decide(engine, 'PG-001', 'standard', token);
   assert.equal(first.body.data.changed, true);
@@ -181,7 +185,7 @@ test('budget tier / 幂等：重复定同档 changed:false，不写审计不刷 
 
 test('budget tier / 换档：changed:true，审计带上 previousTierKey', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   decide(engine, 'PG-001', 'standard', token);
   const r = decide(engine, 'PG-001', 'luxury', token);
@@ -205,7 +209,7 @@ test('budget tier / 换档：changed:true，审计带上 previousTierKey', () =>
 
 test('budget tier / 锁定：CONFIRMED 或 SPLIT 后定档 409 WINDOW_LOCKED', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   decide(engine, 'PG-001', 'standard', token);
 
   for (const locked of ['CONFIRMED', 'SPLIT']) {
@@ -224,7 +228,7 @@ test('budget tier / 锁定：CONFIRMED 或 SPLIT 后定档 409 WINDOW_LOCKED', (
 
 test('budget tier / flowStates 回写：percent=40 + updatedAt 刷新，currentStage/nextStage/currentOrder 一字不动', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   const before = JSON.parse(JSON.stringify(flowOf(engine, 'PG-001')));
   assert.equal(before.percent, 0);
@@ -254,7 +258,7 @@ test('budget tier / flowStates 回写：percent=40 + updatedAt 刷新，currentS
 
 test('budget tier / 停组拦截：SUSPENDED 组的业主定档 → 403 GROUP_SUSPENDED（优先于业主判定）', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const group = engine.d.groups.find((x) => String(x.code) === 'PG-001');
   group.status = 'SUSPENDED';
 
@@ -265,19 +269,19 @@ test('budget tier / 停组拦截：SUSPENDED 组的业主定档 → 403 GROUP_SU
   assert.equal(flowOf(engine, 'PG-001').percent, 0, '停组不得回写 flowStates');
 
   // 停组是组级冻结，不是身份问题 → ADMIN 同样被拦
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const ra = decide(engine, 'PG-001', 'standard', admin.token);
   assert.equal(ra.status, 403);
   assert.equal(ra.body.errCode, 'GROUP_SUSPENDED');
 
   // 停组判定优先于「非业主 403」：设计来打也是 GROUP_SUSPENDED 而非 TIER_DECIDE_FORBIDDEN
-  const des = mint(engine, 'des001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
   const rd = decide(engine, 'PG-001', 'standard', des.token);
   assert.equal(rd.status, 403);
   assert.equal(rd.body.errCode, 'GROUP_SUSPENDED');
 
   // 其他正常组不受影响
-  const own2 = mint(engine, 'own002');
+  const own2 = mint(engine, 'own002', { expiresAt: TOKEN_EXPIRES });
   const ok = decide(engine, 'PG-002', 'standard', own2.token);
   assert.equal(ok.status, 200);
   assert.equal(ok.body.data.changed, true);
@@ -292,7 +296,7 @@ test('budget tier / 停组拦截：SUSPENDED 组的业主定档 → 403 GROUP_SU
 
 test('budget tier / 旧数据防御：budgetWindows 为 undefined 时写端点就地补键并正常工作', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   delete engine.d.budgetWindows;
   assert.equal(Object.prototype.hasOwnProperty.call(engine.d, 'budgetWindows'), false);
 

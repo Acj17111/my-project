@@ -18,6 +18,10 @@ import { OpsEngine } from '../shared/engine.js';
 import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 
+// 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
+// 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
+// 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
+const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
 function makeEngine() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bb_ap_'));
   TMP_DIRS.push(dir);
@@ -37,8 +41,8 @@ const sign = (engine, bookId, step, token) => approve(engine, bookId, step, toke
 
 /** 定档 + 出稿，返回 bookId。默认 PG-001 / eng_budget / 128㎡ / standard。 */
 function prepare(engine, code = 'PG-001', ownerName = 'own001', aiName = 'aib001') {
-  const own = mint(engine, ownerName);
-  const aib = mint(engine, aiName);
+  const own = mint(engine, ownerName, { expiresAt: TOKEN_EXPIRES });
+  const aib = mint(engine, aiName, { expiresAt: TOKEN_EXPIRES });
   POST(engine, `/api/v2/budget/window/${code}/tier`, { tierKey: 'standard' }, own.token);
   const r = POST(engine, '/api/v2/budget/books', { projectId: code, windowType: 'eng_budget', area: 128 }, aib.token);
   assert.equal(r.status, 200, '前置：出稿应成功');
@@ -81,8 +85,8 @@ test('§8.1 approve / step 白名单：ai 与未知值一律 400 INVALID_STEP', 
 test('§8.2 顺序链式校验：跳步一律 409 APPROVAL_OUT_OF_ORDER 且指明待签步骤', () => {
   const engine = makeEngine();
   const { bookId } = prepare(engine);
-  const pma = mint(engine, 'pma001');
-  const own = mint(engine, 'own001');
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   // design 未签就 manager
   let r = approve(engine, bookId, 'manager', pma.token);
@@ -97,7 +101,7 @@ test('§8.2 顺序链式校验：跳步一律 409 APPROVAL_OUT_OF_ORDER 且指�
   assert.match(r.body.message, /设计复核/);
 
   // manager 未签就 owner（这是「链式而非前序任一步」的关键反例）
-  const des = mint(engine, 'des001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
   assert.equal(approve(engine, bookId, 'design', des.token).status, 200);
   r = approve(engine, bookId, 'owner', own.token);
   assert.equal(r.status, 409);
@@ -110,13 +114,13 @@ test('§8.3 席位级跨组隔离：des001 签 PG-002 的 design → 403', () =>
   prepare(engine); // PG-001
   const { bookId: book2 } = prepare(engine, 'PG-002', 'own002', 'aib002'); // aib002 服务 PG-002
 
-  const des1 = mint(engine, 'des001'); // 服务 PG-001/011/021，不含 PG-002
+  const des1 = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES }); // 服务 PG-001/011/021，不含 PG-002
   const r = approve(engine, book2, 'design', des1.token);
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'APPROVAL_STEP_FORBIDDEN');
 
   // 反过来：des002 也不该能签 PG-001
-  const des2 = mint(engine, 'des002');
+  const des2 = mint(engine, 'des002', { expiresAt: TOKEN_EXPIRES });
   const book1 = engine.d.budgetBooks.find((b) => String(b.groupCode) === 'PG-001');
   const r2 = approve(engine, book1.id, 'design', des2.token);
   assert.equal(r2.status, 403);
@@ -126,9 +130,9 @@ test('§8.3 席位级跨组隔离：des001 签 PG-002 的 design → 403', () =>
 test('§8.4 角色不符：own001 签 design、des001 签 owner 均 403', () => {
   const engine = makeEngine();
   const { bookId } = prepare(engine);
-  const own = mint(engine, 'own001');
-  const des = mint(engine, 'des001');
-  const aib = mint(engine, 'aib001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const aib = mint(engine, 'aib001', { expiresAt: TOKEN_EXPIRES });
 
   for (const [step, who] of [['design', own], ['manager', own], ['owner', des], ['design', aib], ['owner', aib]]) {
     const r = approve(engine, bookId, step, who.token);
@@ -141,7 +145,7 @@ test('§8.4 角色不符：own001 签 design、des001 签 owner 均 403', () => 
 test('§8.5 幂等（同一人）：重复签 changed:false，不写审计、不刷 updatedAt', () => {
   const engine = makeEngine();
   const { bookId } = prepare(engine);
-  const des = mint(engine, 'des001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
 
   const first = approve(engine, bookId, 'design', des.token);
   assert.equal(first.status, 200);
@@ -166,8 +170,8 @@ test('§8.5 幂等（同一人）：重复签 changed:false，不写审计、不
 test('§8.6 幂等（换人，ADMIN 代签）：changed:false 且不覆盖原签字人', () => {
   const engine = makeEngine();
   const { bookId } = prepare(engine);
-  const des = mint(engine, 'des001');
-  const admin = mint(engine, 'admin');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
 
   approve(engine, bookId, 'design', des.token);
   const auditBefore = auditCount(engine, 'BUDGET_BOOK_APPROVED');
@@ -185,11 +189,11 @@ test('§8.7 PENDING 触发点：design 签完才转 PENDING，之前保持 DRAFT
   const { bookId } = prepare(engine);
   assert.equal(engine.d.budgetBooks[0].status, 'DRAFT', '出稿后是 DRAFT（未被访问即「审批中」语义不实）');
 
-  const des = mint(engine, 'des001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
   const r = approve(engine, bookId, 'design', des.token);
   assert.equal(r.body.data.status, 'PENDING');
 
-  const pma = mint(engine, 'pma001');
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const r2 = approve(engine, bookId, 'manager', pma.token);
   assert.equal(r2.body.data.status, 'PENDING', 'manager 签完仍是 PENDING（只有 owner 才 CONFIRMED）');
 });
@@ -197,9 +201,9 @@ test('§8.7 PENDING 触发点：design 签完才转 PENDING，之前保持 DRAFT
 test('§8.8 四步齐：book/window CONFIRMED + flowStates.percent=80 + 流程字段不动', () => {
   const engine = makeEngine();
   const { bookId } = prepare(engine);
-  const des = mint(engine, 'des001');
-  const pma = mint(engine, 'pma001');
-  const own = mint(engine, 'own001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const flowBefore = JSON.parse(JSON.stringify(engine.d.flowStates.find((x) => String(x.projectId) === 'PG-001')));
 
   approve(engine, bookId, 'design', des.token);
@@ -241,8 +245,8 @@ test('§8.8 四步齐：book/window CONFIRMED + flowStates.percent=80 + 流程�
 test('§8.9 闭环：四步齐后再定档 → 409 WINDOW_LOCKED', () => {
   const engine = makeEngine();
   const { bookId, own } = prepare(engine);
-  const des = mint(engine, 'des001');
-  const pma = mint(engine, 'pma001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
 
   approve(engine, bookId, 'design', des.token);
   approve(engine, bookId, 'manager', pma.token);
@@ -259,8 +263,8 @@ test('§8.9 闭环：四步齐后再定档 → 409 WINDOW_LOCKED', () => {
 test('§8.10′ 多版本不变式：重议后新版本 owner 签通过 → 旧版 SUPERSEDED，active 恒 1 条', () => {
   const engine = makeEngine();
   const { bookId: v1, own, aib } = prepare(engine);
-  const des = mint(engine, 'des001');
-  const pma = mint(engine, 'pma001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
 
   // v1 走到 CONFIRMED
   approve(engine, v1, 'design', des.token);
@@ -315,8 +319,8 @@ test('§8.10′ 多版本不变式：重议后新版本 owner 签通过 → 旧�
 test('审批 / 停组与终态：SUSPENDED 403 优先于一切；LOCKED/CONFIRMED 的书不能再签', () => {
   const engine = makeEngine();
   const { bookId } = prepare(engine);
-  const des = mint(engine, 'des001');
-  const admin = mint(engine, 'admin');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
 
   // 停组：ADMIN 同样被拦（组级冻结，不是身份问题）
   engine.d.groups.find((g) => String(g.code) === 'PG-001').status = 'SUSPENDED';
@@ -356,8 +360,8 @@ test('审批 / 停组与终态：SUSPENDED 403 优先于一切；LOCKED/CONFIRME
 test('GET books / nextStep：四态逐级正确，且与 POST approve 的返回值完全一致', () => {
   const engine = makeEngine();
   const { bookId, own, aib } = prepare(engine);
-  const des = mint(engine, 'des001');
-  const pma = mint(engine, 'pma001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   const listNs = () => GET(engine, '/api/v2/budget/books', aib.token, {
     projectId: 'PG-001', windowType: 'eng_budget',
   }).body.data.items[0].nextStep;
@@ -385,8 +389,8 @@ test('GET books / nextStep：四态逐级正确，且与 POST approve 的返回�
 test('GET books / nextStep：重议后的 v2 停在 PENDING 时仍指向 owner；取代后 v1 为 null', () => {
   const engine = makeEngine();
   const { bookId: v1, own, aib } = prepare(engine);
-  const des = mint(engine, 'des001');
-  const pma = mint(engine, 'pma001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
 
   // v1 走到 CONFIRMED
   approve(engine, v1, 'design', des.token);
@@ -423,9 +427,9 @@ test('GET books / nextStep：重议后的 v2 停在 PENDING 时仍指向 owner�
 test('审批 / 响应契约：window 只在 owner 步返回对象，nextStep 逐级推进', () => {
   const engine = makeEngine();
   const { bookId } = prepare(engine);
-  const des = mint(engine, 'des001');
-  const pma = mint(engine, 'pma001');
-  const own = mint(engine, 'own001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   const steps = [
     ['design', des, 'manager'],

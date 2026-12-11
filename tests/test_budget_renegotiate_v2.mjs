@@ -19,6 +19,10 @@ import { OpsEngine } from '../shared/engine.js';
 
 import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
+// 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
+// 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
+// 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
+const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
 const makeEngine = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bb_rg_'));
   TMP_DIRS.push(dir);
@@ -49,10 +53,10 @@ const flowOf = (engine, code = 'PG-001') => engine.d.flowStates.find((x) => Stri
 
 /** 定档 + 出稿；可选推到 CONFIRMED / LOCKED */
 function prepare(engine, status = 'NEGOTIATING') {
-  const own = mint(engine, 'own001');
-  const aib = mint(engine, 'aib001');
-  const des = mint(engine, 'des001');
-  const pma = mint(engine, 'pma001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
+  const aib = mint(engine, 'aib001', { expiresAt: TOKEN_EXPIRES });
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   decideTier(engine, own.token);
   const book = createBook(engine, aib.token).body.data.book;
   if (status === 'NEGOTIATING') return { book, own, aib, des, pma };
@@ -133,7 +137,7 @@ test('renegotiate / 前置：SPLIT → 409 WINDOW_SPLIT；DRAFT / NEGOTIATING �
   assert.equal(engine.d.audit.filter((a) => a.action === 'BUDGET_WINDOW_REOPENED').length, 0);
 
   // 窗口不存在 → 404（用 ADMIN 调，绕开「非本组业主先 403」）
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   r = renegotiate(engine, admin.token, { reason: '试试' }, 'PG-009');
   assert.equal(r.status, 404);
   assert.equal(r.body.errCode, 'WINDOW_NOT_FOUND');
@@ -158,7 +162,7 @@ test('renegotiate / 权限：仅本组业主 + ADMIN；设计/项管/AI/他组�
   prepare(engine, 'CONFIRMED');
 
   for (const name of ['des001', 'pma001', 'aib001', 'aid001', 'mat001', 'con001', 'own002']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = renegotiate(engine, u.token);
     assert.equal(r.status, 403, `${name} 不应能重议`);
     assert.equal(r.body.errCode, 'RENEGOTIATE_FORBIDDEN');
@@ -166,7 +170,7 @@ test('renegotiate / 权限：仅本组业主 + ADMIN；设计/项管/AI/他组�
   assert.equal(winOf(engine).status, 'CONFIRMED');
 
   // ADMIN 豁免 + byAdmin 标记
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const ok = renegotiate(engine, admin.token, { reason: '平台代业主发起' });
   assert.equal(ok.status, 200);
   const detail = JSON.parse(engine.d.audit.filter((a) => a.action === 'BUDGET_WINDOW_REOPENED').pop().detail);
@@ -182,7 +186,7 @@ test('renegotiate / 停组：业主与 ADMIN 都被拦（403 GROUP_SUSPENDED，�
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'GROUP_SUSPENDED');
 
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   r = renegotiate(engine, admin.token);
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'GROUP_SUSPENDED');
@@ -375,12 +379,12 @@ test('void / CONFIRMED 与 LOCKED 不可作废（409 BOOK_NOT_VOIDABLE）；AI_B
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'BOOK_VOID_FORBIDDEN');
   for (const name of ['des001', 'pma001', 'aid001']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     assert.equal(voidBook(engine, pending.book.id, u.token).status, 403, `${name} 不应能作废`);
   }
 
   // 他组业主也不行
-  const other = mint(engine, 'own002');
+  const other = mint(engine, 'own002', { expiresAt: TOKEN_EXPIRES });
   assert.equal(voidBook(engine, pending.book.id, other.token).status, 403);
 
   // 理由必填

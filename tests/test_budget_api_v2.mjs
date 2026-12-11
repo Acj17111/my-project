@@ -20,6 +20,10 @@ import { OpsEngine } from '../shared/engine.js';
 import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 
+// 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
+// 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
+// 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
+const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
 function makeEngine() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw_api_'));
   TMP_DIRS.push(dir);
@@ -51,7 +55,7 @@ after(() => {
 
 test('budget API / tiers：3 档 + 六个基准金额与设计稿逐位一致', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const r = GET(engine, '/api/v2/budget/tiers', token);
 
   assert.equal(r.status, 200);
@@ -83,7 +87,7 @@ test('budget API / tiers：3 档 + 六个基准金额与设计稿逐位一致', 
 
 test('budget API / tiers：splitRatio 契约 + 无需 projectId + 未登录 401', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   // 不带 projectId 也能调（三档是公共元数据）
   const r = GET(engine, '/api/v2/budget/tiers', token);
@@ -105,7 +109,7 @@ test('budget API / tiers：splitRatio 契约 + 无需 projectId + 未登录 401'
 
 test('budget API / windows?projectId：3 条，exists 全 false，字段契约锁定', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const r = GET(engine, '/api/v2/budget/windows', token, { projectId: 'PG-001' });
 
   assert.equal(r.status, 200);
@@ -155,7 +159,7 @@ test('budget API / windows：不带 projectId 时按角色返回不同条数', (
   const engine = makeEngine();
   const counts = {};
   for (const name of ['own001', 'des001', 'sup001', 'mat001', 'con001', 'pma001', 'aib001', 'aid001', 'admin']) {
-    const { token, acc } = mint(engine, name);
+    const { token, acc } = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = GET(engine, '/api/v2/budget/windows', token);
     assert.equal(r.status, 200, `${name} 应 200`);
     assert.equal(r.body.data.total, r.body.data.items.length);
@@ -179,7 +183,7 @@ test('budget API / windows：不带 projectId 时按角色返回不同条数', (
 
 test('budget API / windows：无权组返回空数组而非 403，groupCode 别名可用', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001'); // own001 只属于 PG-001
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES }); // own001 只属于 PG-001
 
   // 别的组：空数组 + 200（403 会暴露「该组存在但你看不到」）
   const other = GET(engine, '/api/v2/budget/windows', token, { projectId: 'PG-002' });
@@ -207,7 +211,7 @@ test('budget API / windows：无权组返回空数组而非 403，groupCode 别�
 
 test('budget API / windows：totalAll + hiddenCount 让「只看到部分窗口」可表达（DESIGN 1/3）', () => {
   const engine = makeEngine();
-  const des = mint(engine, 'des001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
 
   // 组内视角：设计只能进 eng_budget 一列，因此 1/3
   const r = GET(engine, '/api/v2/budget/windows', des.token, { projectId: 'PG-001' });
@@ -225,7 +229,7 @@ test('budget API / windows：totalAll + hiddenCount 让「只看到部分窗口�
   assert.equal(all.body.data.hiddenCount, null);
 
   // SUPERVISOR：三个预算窗口都没有席位 → 0/3/3，这才是「完全看不到」的正确表达
-  const sup = mint(engine, 'sup001');
+  const sup = mint(engine, 'sup001', { expiresAt: TOKEN_EXPIRES });
   const rs = GET(engine, '/api/v2/budget/windows', sup.token, { projectId: 'PG-001' });
   assert.equal(rs.body.data.total, 0);
   assert.equal(rs.body.data.totalAll, 3);
@@ -240,7 +244,7 @@ test('budget API / windows：totalAll + hiddenCount 让「只看到部分窗口�
   assert.equal(ghost.body.data.hiddenCount, null);
 
   // 恒等式：hiddenCount === totalAll - total（组存在时）
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   for (const t of [des.token, sup.token, own.token]) {
     const x = GET(engine, '/api/v2/budget/windows', t, { projectId: 'PG-001' }).body.data;
     assert.equal(x.hiddenCount, x.totalAll - x.total);
@@ -249,7 +253,7 @@ test('budget API / windows：totalAll + hiddenCount 让「只看到部分窗口�
 
 test('budget API / windows：定档后三窗口同档且带金额四段；未定档前金额为 null 不是 0', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   // 未定档：三个窗口的金额与四段都必须是 null（给 0 会让屏 28/34 显示「¥0」）
   const before = GET(engine, '/api/v2/budget/windows', own.token, { projectId: 'PG-001' }).body.data.items;
@@ -289,7 +293,7 @@ test('budget API / windows：定档后三窗口同档且带金额四段；未定
 
 test('budget API / windows：四态 statusLabel 映射 + exists:true 时带出业务字段', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const at = '2026-12-05T08:00:00.000Z';
 
   // 直接注入四条窗口记录（模拟已定档/已确认/已拆分），只测读契约
@@ -327,7 +331,7 @@ test('budget API / windows：四态 statusLabel 映射 + exists:true 时带出�
 
 test('budget API / windows：只读端点不创建任何数据（连调两次长度不变）', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'own001');
+  const { token } = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
   assert.equal(engine.d.budgetWindows.length, 0);
   GET(engine, '/api/v2/budget/windows', token);

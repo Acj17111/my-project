@@ -22,6 +22,10 @@ import { TIERS, splitAmounts, splitCounts, splitChecks } from '../shared/budget_
 
 import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
+// 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
+// 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
+// 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
+const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
 const makeEngine = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bb_sp_'));
   TMP_DIRS.push(dir);
@@ -46,10 +50,10 @@ const windowItems = (engine, token) =>
 
 /** 建一本 CONFIRMED 的书（定档 → 出稿 → 四步签完） */
 function confirmedBook(engine, tierKey = 'standard') {
-  const own = mint(engine, 'own001');
-  const aib = mint(engine, 'aib001');
-  const des = mint(engine, 'des001');
-  const pma = mint(engine, 'pma001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
+  const aib = mint(engine, 'aib001', { expiresAt: TOKEN_EXPIRES });
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES });
   POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey, area: 128 }, own.token);
   const book = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 128 }, aib.token).body.data.book;
   approve(engine, book.id, 'design', des.token);
@@ -106,7 +110,7 @@ test('split / 权限：本组 AI 预算员与 ADMIN 可拆；业主/设计/项�
 
   // 出稿人是 AI，但拆分的权限只给「本组席位 AI」——他组 aib003 不行
   for (const name of ['own001', 'des001', 'pma001', 'mat001', 'con001', 'aid001', 'aib003']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = splitBook(engine, book.id, u.token);
     assert.equal(r.status, 403, `${name} 不应能拆分`);
     assert.equal(r.body.errCode, 'BOOK_SPLIT_FORBIDDEN');
@@ -115,13 +119,13 @@ test('split / 权限：本组 AI 预算员与 ADMIN 可拆；业主/设计/项�
   assert.equal(winOf(engine).status, 'CONFIRMED');
 
   // 本组 AI 可以
-  const aib = mint(engine, 'aib001');
+  const aib = mint(engine, 'aib001', { expiresAt: TOKEN_EXPIRES });
   assert.equal(splitBook(engine, book.id, aib.token).status, 200);
 
   // ADMIN 也可以，审计记 byAdmin
   const engine2 = makeEngine();
   const b2 = confirmedBook(engine2);
-  const admin = mint(engine2, 'admin');
+  const admin = mint(engine2, 'admin', { expiresAt: TOKEN_EXPIRES });
   const r2 = splitBook(engine2, b2.book.id, admin.token);
   assert.equal(r2.status, 200);
   const detail = JSON.parse(engine2.d.audit.filter((a) => a.action === 'BUDGET_BOOK_SPLIT').pop().detail);
@@ -137,7 +141,7 @@ test('split / 停组：AI 预算员与 ADMIN 都被拦（403 GROUP_SUSPENDED）'
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'GROUP_SUSPENDED');
 
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   r = splitBook(engine, book.id, admin.token);
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'GROUP_SUSPENDED');
@@ -146,9 +150,9 @@ test('split / 停组：AI 预算员与 ADMIN 都被拦（403 GROUP_SUSPENDED）'
 
 test('split / 前置：DRAFT、PENDING 不能拆（409 BOOK_NOT_CONFIRMED）', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
-  const aib = mint(engine, 'aib001');
-  const des = mint(engine, 'des001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
+  const aib = mint(engine, 'aib001', { expiresAt: TOKEN_EXPIRES });
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
   POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey: 'standard', area: 128 }, own.token);
   const draft = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 128 }, aib.token).body.data.book;
 
@@ -278,7 +282,7 @@ test('unsplit / 权限与停组：与 split 同口径', () => {
   splitBook(engine, book.id, aib.token);
 
   for (const name of ['own001', 'des001', 'pma001', 'aib003']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = unsplitBook(engine, book.id, u.token);
     assert.equal(r.status, 403, `${name} 不应能撤回`);
     assert.equal(r.body.errCode, 'BOOK_SPLIT_FORBIDDEN');

@@ -27,6 +27,10 @@ import { OpsEngine, v1StatusToEnum, enumToV1Status } from '../shared/engine.js';
 import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 
+// 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
+// 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
+// 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
+const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
 function makeEngine() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmc_v2_'));
   TMP_DIRS.push(dir);
@@ -57,7 +61,7 @@ after(() => {
 
 test('progress · GET 本组成员：4 条按 planStart 升序，summary 三项计数正确', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const r = GET(engine, '/api/progress', own.token, { projectId: 'PG-001' });
   assert.equal(r.status, 200);
   const d = r.body.data;
@@ -73,7 +77,7 @@ test('progress · GET 本组成员：4 条按 planStart 升序，summary 三项�
 
 test('progress · GET 缺 projectId → 400 SCOPE_REQUIRED', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const r = GET(engine, '/api/progress', own.token);
   assert.equal(r.status, 400);
   assert.equal(r.body.errCode, 'SCOPE_REQUIRED');
@@ -82,7 +86,7 @@ test('progress · GET 缺 projectId → 400 SCOPE_REQUIRED', () => {
 test('progress · GET 非本组成员 → 403 NOT_GROUP_MEMBER', () => {
   const engine = makeEngine();
   // own002 是 PG-002 的业主，不在 PG-001 指定成员内
-  const outsider = mint(engine, 'own002');
+  const outsider = mint(engine, 'own002', { expiresAt: TOKEN_EXPIRES });
   const r = GET(engine, '/api/progress', outsider.token, { projectId: 'PG-001' });
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'NOT_GROUP_MEMBER');
@@ -90,7 +94,7 @@ test('progress · GET 非本组成员 → 403 NOT_GROUP_MEMBER', () => {
 
 test('progress · GET projectId 吃 PG-001 与 prj-001，结果完全等价', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const byCode = GET(engine, '/api/progress', own.token, { projectId: 'PG-001' });
   const byLegacy = GET(engine, '/api/progress', own.token, { projectId: 'prj-001' });
   assert.equal(byCode.status, 200);
@@ -103,9 +107,9 @@ test('progress · GET projectId 吃 PG-001 与 prj-001，结果完全等价', ()
 
 test('progress · PUT 施工 200、监理 200、业主 403', () => {
   const engine = makeEngine();
-  const con = mint(engine, 'con001');
-  const sup = mint(engine, 'sup001');
-  const own = mint(engine, 'own001');
+  const con = mint(engine, 'con001', { expiresAt: TOKEN_EXPIRES });
+  const sup = mint(engine, 'sup001', { expiresAt: TOKEN_EXPIRES });
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   assert.equal(PUT(engine, '/api/progress/prg-003', con.token, { percent: 20 }).status, 200);
   assert.equal(PUT(engine, '/api/progress/prg-003', sup.token, { note: '已复核' }).status, 200);
   const denied = PUT(engine, '/api/progress/prg-003', own.token, { percent: 30 });
@@ -116,7 +120,7 @@ test('progress · PUT 施工 200、监理 200、业主 403', () => {
 
 test('progress · PUT TODO→DOING 自动补 actualStart，并写 PROGRESS_UPDATE 审计', () => {
   const engine = makeEngine();
-  const con = mint(engine, 'con001');
+  const con = mint(engine, 'con001', { expiresAt: TOKEN_EXPIRES });
   const r = PUT(engine, '/api/progress/prg-004', con.token, { status: 'DOING' });
   assert.equal(r.status, 200);
   assert.equal(r.body.data.changed, true);
@@ -135,7 +139,7 @@ test('progress · PUT TODO→DOING 自动补 actualStart，并写 PROGRESS_UPDAT
 
 test('progress · PUT →DONE 强制 percent=100 且写 actualEnd（传 62% 也不采信）', () => {
   const engine = makeEngine();
-  const con = mint(engine, 'con001');
+  const con = mint(engine, 'con001', { expiresAt: TOKEN_EXPIRES });
   const r = PUT(engine, '/api/progress/prg-002', con.token, { status: 'DONE', percent: 62 });
   assert.equal(r.status, 200);
   assert.equal(r.body.data.item.status, 'DONE');
@@ -145,7 +149,7 @@ test('progress · PUT →DONE 强制 percent=100 且写 actualEnd（传 62% 也�
 
 test('progress · PUT DONE 退回：清 actualEnd，percent 回落到 100 以下', () => {
   const engine = makeEngine();
-  const sup = mint(engine, 'sup001');
+  const sup = mint(engine, 'sup001', { expiresAt: TOKEN_EXPIRES });
   const before = engine.d.progress.find((x) => x.id === 'prg-001');
   assert.equal(before.status, 'DONE');
   assert.ok(before.actualEnd);
@@ -160,7 +164,7 @@ test('progress · PUT DONE 退回：清 actualEnd，percent 回落到 100 以下
 
 test('progress · PUT percent 越界 / 非整数 → 400 INVALID_PERCENT', () => {
   const engine = makeEngine();
-  const con = mint(engine, 'con001');
+  const con = mint(engine, 'con001', { expiresAt: TOKEN_EXPIRES });
   for (const bad of [101, -1, 62.5, 'abc']) {
     const r = PUT(engine, '/api/progress/prg-002', con.token, { percent: bad });
     assert.equal(r.status, 400, `percent=${bad} 应被拒`);
@@ -171,7 +175,7 @@ test('progress · PUT percent 越界 / 非整数 → 400 INVALID_PERCENT', () =>
 
 test('progress · PUT status 非法（未知枚举 / 中文）→ 400 INVALID_STATUS', () => {
   const engine = makeEngine();
-  const con = mint(engine, 'con001');
+  const con = mint(engine, 'con001', { expiresAt: TOKEN_EXPIRES });
   for (const bad of ['FINISHED', '已完成', 'done-ish']) {
     const r = PUT(engine, '/api/progress/prg-002', con.token, { status: bad });
     assert.equal(r.status, 400, `status=${bad} 应被拒`);
@@ -183,12 +187,12 @@ test('progress · PUT status 非法（未知枚举 / 中文）→ 400 INVALID_ST
 
 test('progress · PUT 空补丁 → 400，外组施工员 → 403', () => {
   const engine = makeEngine();
-  const con = mint(engine, 'con001');
+  const con = mint(engine, 'con001', { expiresAt: TOKEN_EXPIRES });
   const empty = PUT(engine, '/api/progress/prg-002', con.token, {});
   assert.equal(empty.status, 400);
   assert.equal(empty.body.errCode, 'MISSING_FIELD');
   // con005 服务的组是 PG-004/PG-005，不在 PG-001
-  const outsider = mint(engine, 'con005');
+  const outsider = mint(engine, 'con005', { expiresAt: TOKEN_EXPIRES });
   const cross = PUT(engine, '/api/progress/prg-002', outsider.token, { percent: 10 });
   assert.equal(cross.status, 403);
   assert.equal(cross.body.errCode, 'NOT_GROUP_MEMBER');
@@ -202,12 +206,12 @@ test('progress · PUT 空补丁 → 400，外组施工员 → 403', () => {
 test('materials · GET 供应商/业主/监理/设计 均 200，施工 403', () => {
   const engine = makeEngine();
   for (const [who, role] of [['mat001', 'SUPPLIER'], ['own001', 'OWNER'], ['sup001', 'SUPERVISOR'], ['des001', 'DESIGN']]) {
-    const u = mint(engine, who);
+    const u = mint(engine, who, { expiresAt: TOKEN_EXPIRES });
     const r = GET(engine, '/api/materials', u.token, { projectId: 'PG-001' });
     assert.equal(r.status, 200, `${role} 应可读材料清单`);
     assert.equal(r.body.data.items.length, 4);
   }
-  const con = mint(engine, 'con001');
+  const con = mint(engine, 'con001', { expiresAt: TOKEN_EXPIRES });
   const denied = GET(engine, '/api/materials', con.token, { projectId: 'PG-001' });
   assert.equal(denied.status, 403);
   assert.equal(denied.body.errCode, 'PERMISSION_DENIED');
@@ -215,7 +219,7 @@ test('materials · GET 供应商/业主/监理/设计 均 200，施工 403', () 
 
 test('materials · GET amount = qty × unitPrice，summary 汇总正确', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const d = GET(engine, '/api/materials', own.token, { projectId: 'PG-001' }).body.data;
   const mat1 = d.items.find((x) => x.id === 'mat-001');
   assert.equal(mat1.qty, 96);
@@ -231,7 +235,7 @@ test('materials · GET amount = qty × unitPrice，summary 汇总正确', () => 
 
 test('materials · GET 金额可见性沿用 v1 唯一口径（设计/监理看不到单价，amount 同步为 null）', () => {
   const engine = makeEngine();
-  const des = mint(engine, 'des001');
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
   const d = GET(engine, '/api/materials', des.token, { projectId: 'PG-001' }).body.data;
   assert.equal(d.items[0].unitPrice, null, '设计角色看不到单价（与 v1 shapeRecord 同源）');
   assert.equal(d.items[0].amount, null, '只藏单价却给总额，等于把价格算回来');
@@ -241,7 +245,7 @@ test('materials · GET 金额可见性沿用 v1 唯一口径（设计/监理看�
 
 test('materials · GET projectId 吃 PG-001 与 prj-001，结果等价', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const a = GET(engine, '/api/materials', own.token, { projectId: 'PG-001' });
   const b = GET(engine, '/api/materials', own.token, { projectId: 'prj-001' });
   assert.deepEqual(b.body.data, a.body.data);
@@ -250,7 +254,7 @@ test('materials · GET projectId 吃 PG-001 与 prj-001，结果等价', () => {
 
 test('materials · PUT 跳格 → 409，错误信息写清当前与下一格', () => {
   const engine = makeEngine();
-  const mat = mint(engine, 'mat001');
+  const mat = mint(engine, 'mat001', { expiresAt: TOKEN_EXPIRES });
   // mat-004 现在是「待下单」，却想直接跳到「已配送」
   const r = PUT(engine, '/api/materials/mat-004', mat.token, { status: 'DELIVERED' });
   assert.equal(r.status, 409);
@@ -262,7 +266,7 @@ test('materials · PUT 跳格 → 409，错误信息写清当前与下一格', (
 
 test('materials · PUT 正常逐格前进 200，写英文枚举 + 中文 statusLabel', () => {
   const engine = makeEngine();
-  const mat = mint(engine, 'mat001');
+  const mat = mint(engine, 'mat001', { expiresAt: TOKEN_EXPIRES });
   const r1 = PUT(engine, '/api/materials/mat-004', mat.token, { status: 'ORDERED' });
   assert.equal(r1.status, 200);
   assert.equal(r1.body.data.changed, true);
@@ -280,7 +284,7 @@ test('materials · PUT 正常逐格前进 200，写英文枚举 + 中文 statusL
 
 test('materials · PUT 重复置同一状态 → 409（不静默成功）', () => {
   const engine = makeEngine();
-  const mat = mint(engine, 'mat001');
+  const mat = mint(engine, 'mat001', { expiresAt: TOKEN_EXPIRES });
   assert.equal(PUT(engine, '/api/materials/mat-004', mat.token, { status: 'ORDERED' }).status, 200);
   const again = PUT(engine, '/api/materials/mat-004', mat.token, { status: 'ORDERED' });
   assert.equal(again.status, 409, '静默成功会让前端以为又推进了一格');
@@ -290,8 +294,8 @@ test('materials · PUT 重复置同一状态 → 409（不静默成功）', () =
 
 test('materials · PUT ACCEPTED 只有业主/管理员能置：供应商 403，业主 200', () => {
   const engine = makeEngine();
-  const mat = mint(engine, 'mat001');
-  const own = mint(engine, 'own001');
+  const mat = mint(engine, 'mat001', { expiresAt: TOKEN_EXPIRES });
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   // mat-001 已是「已配送」，供应商想自己签收
   const denied = PUT(engine, '/api/materials/mat-001', mat.token, { status: 'ACCEPTED' });
   assert.equal(denied.status, 403);
@@ -305,7 +309,7 @@ test('materials · PUT ACCEPTED 只有业主/管理员能置：供应商 403，�
 
 test('materials · PUT 已配送后改 qty → 409 QTY_LOCKED；下单阶段可改', () => {
   const engine = makeEngine();
-  const mat = mint(engine, 'mat001');
+  const mat = mint(engine, 'mat001', { expiresAt: TOKEN_EXPIRES });
   const locked = PUT(engine, '/api/materials/mat-001', mat.token, { qty: 20 });
   assert.equal(locked.status, 409);
   assert.equal(locked.body.errCode, 'QTY_LOCKED');
@@ -323,7 +327,7 @@ test('materials · PUT 已配送后改 qty → 409 QTY_LOCKED；下单阶段可�
 
 test('changes · POST 六种角色都能提变更，初始 PENDING + createdBy + 审计', () => {
   const engine = makeEngine();
-  const tokens = ['own001', 'des001', 'sup001', 'mat001', 'con001', 'admin'].map((n) => mint(engine, n).token);
+  const tokens = ['own001', 'des001', 'sup001', 'mat001', 'con001', 'admin'].map((n) => mint(engine, n, { expiresAt: TOKEN_EXPIRES }).token);
   for (const token of tokens) {
     const r = POST(engine, '/api/changes', token, { title: '现场调整', reason: '尺寸实测偏差' }, { projectId: 'PG-001' });
     assert.equal(r.status, 200, '现场谁都能提变更，这是常态');
@@ -339,7 +343,7 @@ test('changes · POST 六种角色都能提变更，初始 PENDING + createdBy +
 
 test('changes · GET 存量中文状态被映射成英文枚举，statusLabel 为中文', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const d = GET(engine, '/api/changes', own.token, { projectId: 'PG-001' }).body.data;
   assert.equal(d.items.length, 2);
   const c1 = d.items.find((x) => x.id === 'chg-001');
@@ -356,7 +360,7 @@ test('changes · GET 存量中文状态被映射成英文枚举，statusLabel �
 
 test('changes · GET projectId 吃 PG-001 与 prj-001，结果等价', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const a = GET(engine, '/api/changes', own.token, { projectId: 'PG-001' });
   const b = GET(engine, '/api/changes', own.token, { projectId: 'prj-001' });
   assert.deepEqual(b.body.data, a.body.data);
@@ -364,9 +368,9 @@ test('changes · GET projectId 吃 PG-001 与 prj-001，结果等价', () => {
 
 test('changes · PUT 创建人可改；他人 403；已审批再改 409', () => {
   const engine = makeEngine();
-  const mat = mint(engine, 'mat001');
-  const des = mint(engine, 'des001');
-  const own = mint(engine, 'own001');
+  const mat = mint(engine, 'mat001', { expiresAt: TOKEN_EXPIRES });
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const created = POST(engine, '/api/changes', mat.token, { title: '换地板', reason: '色差' }, { projectId: 'PG-001' });
   const id = created.body.data.item.id;
 
@@ -387,9 +391,9 @@ test('changes · PUT 创建人可改；他人 403；已审批再改 409', () => 
 
 test('changes · flow 业主批 200、监理批 200、设计 403', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
-  const sup = mint(engine, 'sup001');
-  const des = mint(engine, 'des001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
+  const sup = mint(engine, 'sup001', { expiresAt: TOKEN_EXPIRES });
+  const des = mint(engine, 'des001', { expiresAt: TOKEN_EXPIRES });
 
   const r1 = POST(engine, '/api/v2/changes/chg-002/flow', own.token, { action: 'APPROVE', note: '同意升级' });
   assert.equal(r1.status, 200, '业主拍板');
@@ -412,7 +416,7 @@ test('changes · flow 业主批 200、监理批 200、设计 403', () => {
 
 test('changes · flow REJECT 缺 note → 400，带 note 才落 decidedBy/decisionNote', () => {
   const engine = makeEngine();
-  const sup = mint(engine, 'sup001');
+  const sup = mint(engine, 'sup001', { expiresAt: TOKEN_EXPIRES });
   const missing = POST(engine, '/api/v2/changes/chg-002/flow', sup.token, { action: 'REJECT' });
   assert.equal(missing.status, 400, '驳回没理由，提出人不知道该改什么');
   assert.equal(missing.body.errCode, 'DECISION_NOTE_REQUIRED');
@@ -430,7 +434,7 @@ test('changes · flow REJECT 缺 note → 400，带 note 才落 decidedBy/decisi
 
 test('changes · flow 已批再批 → 409 CHANGE_ALREADY_DECIDED', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   assert.equal(POST(engine, '/api/v2/changes/chg-002/flow', own.token, { action: 'APPROVE' }).status, 200);
   const again = POST(engine, '/api/v2/changes/chg-002/flow', own.token, { action: 'REJECT', note: '反悔' });
   assert.equal(again.status, 409);
@@ -441,7 +445,7 @@ test('changes · flow 已批再批 → 409 CHANGE_ALREADY_DECIDED', () => {
 
 test('changes · flow 非法 action → 400 INVALID_ACTION', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const r = POST(engine, '/api/v2/changes/chg-002/flow', own.token, { action: 'MAYBE' });
   assert.equal(r.status, 400);
   assert.equal(r.body.errCode, 'INVALID_ACTION');
@@ -453,8 +457,8 @@ test('changes · flow 非法 action → 400 INVALID_ACTION', () => {
 
 test('跨域 · v1 演示账号缺 projectId 仍走旧列表契约；组账号池缺 projectId 一律 400', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');      // v1 演示账号（d.users，public/app.js 用它登录）
-  const own = mint(engine, 'own001');       // 组账号池（gacct-*，v2 屏用它登录）
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });      // v1 演示账号（d.users，public/app.js 用它登录）
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });       // 组账号池（gacct-*，v2 屏用它登录）
   // v1 通用列表页的真实请求形状：GET /api/{key}?size=200，没有 projectId
   for (const [p, total] of [['/api/progress', 4], ['/api/materials', 4], ['/api/changes', 2]]) {
     const legacy = GET(engine, p, admin.token, { size: 200 });
@@ -468,7 +472,7 @@ test('跨域 · v1 演示账号缺 projectId 仍走旧列表契约；组账号�
 
 test('跨域 · 三域 projectId 都能吃 PG-001 与 prj-001（存储层保持 prj-*）', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const pairs = [
     ['/api/progress', '/api/progress'],
     ['/api/materials', '/api/materials'],
@@ -502,7 +506,7 @@ test('跨域 · 三域共用同一份中文↔英文映射函数（含反向标�
 
   // 端点行为与函数口径一致：三个域的响应里 status 恒为英文枚举、statusLabel 恒为中文
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
   const progress = GET(engine, '/api/progress', own.token, { projectId: 'PG-001' }).body.data;
   const materials = GET(engine, '/api/materials', own.token, { projectId: 'PG-001' }).body.data;
   const changes = GET(engine, '/api/changes', own.token, { projectId: 'PG-001' }).body.data;

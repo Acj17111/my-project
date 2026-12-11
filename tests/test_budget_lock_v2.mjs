@@ -18,6 +18,10 @@ import { OpsEngine } from '../shared/engine.js';
 import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 
+// 会话 token 的过期时间：显式固定，不再用 `new Date(Date.now()+3600*1000)`。
+// 原来那个写法依赖「跑测试那天的真实时钟」，且与本文件 engine 的 clock 无关 ——
+// 属于「测试结果取决于今天是几号」的脆弱性。固定成远期值后行为确定。
+const TOKEN_EXPIRES = '2099-01-01T00:00:00.000Z';
 function makeEngine() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bb_lock_'));
   TMP_DIRS.push(dir);
@@ -33,12 +37,12 @@ const approve = (engine, bookId, step, token) => POST(engine, `/api/v2/budget/bo
 
 /** 出稿并推到指定状态：'DRAFT' | 'PENDING'(design) | 'CONFIRMED'(四步齐) */
 function bookAt(engine, status = 'CONFIRMED', code = 'PG-001', ownName = 'own001', aiName = 'aib001') {
-  const own = mint(engine, ownName);
-  const aib = mint(engine, aiName);
+  const own = mint(engine, ownName, { expiresAt: TOKEN_EXPIRES });
+  const aib = mint(engine, aiName, { expiresAt: TOKEN_EXPIRES });
   const desName = code === 'PG-001' ? 'des001' : 'des002';
   const pmaName = code === 'PG-001' ? 'pma001' : 'pma002';
-  const des = mint(engine, desName);
-  const pma = mint(engine, pmaName);
+  const des = mint(engine, desName, { expiresAt: TOKEN_EXPIRES });
+  const pma = mint(engine, pmaName, { expiresAt: TOKEN_EXPIRES });
   POST(engine, `/api/v2/budget/window/${code}/tier`, { tierKey: 'standard' }, own.token);
   const book = POST(engine, '/api/v2/budget/books', { projectId: code, windowType: 'eng_budget', area: 128 }, aib.token).body.data.book;
   if (status === 'DRAFT') return { book, own, aib, des, pma };
@@ -151,14 +155,14 @@ test('lock / 权限：设计、项管、AI 与非本组业主均 403；ADMIN 豁
   const { book } = bookAt(engine, 'CONFIRMED');
 
   for (const name of ['des001', 'pma001', 'aib001', 'mat001', 'con001', 'own002']) {
-    const u = mint(engine, name);
+    const u = mint(engine, name, { expiresAt: TOKEN_EXPIRES });
     const r = lock(engine, book.id, u.token);
     assert.equal(r.status, 403, `${name} 不应能锁定`);
     assert.equal(r.body.errCode, 'BOOK_LOCK_FORBIDDEN');
   }
   assert.equal(archivesOf(engine).length, 270, '无权限时不得留下档案');
 
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   const ok = lock(engine, book.id, admin.token);
   assert.equal(ok.status, 200);
   assert.equal(ok.body.data.changed, true);
@@ -175,7 +179,7 @@ test('lock / 停组：SUSPENDED 组的业主与 ADMIN 都被拦（403 GROUP_SUSP
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'GROUP_SUSPENDED');
 
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
   r = lock(engine, book.id, admin.token);
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'GROUP_SUSPENDED');
@@ -211,7 +215,7 @@ test('lock / 衔接：锁定后定档 / 出稿 / 签署三条写路径全部被�
 
   // ③ 签署：该书已 LOCKED
   for (const step of ['design', 'manager', 'owner']) {
-    const who = step === 'design' ? des : step === 'manager' ? mint(engine, 'pma001') : own;
+    const who = step === 'design' ? des : step === 'manager' ? mint(engine, 'pma001', { expiresAt: TOKEN_EXPIRES }) : own;
     r = approve(engine, book.id, step, who.token);
     assert.equal(r.status, 409, `锁定后签 ${step} 应 409`);
     assert.equal(r.body.errCode, 'BOOK_LOCKED');
