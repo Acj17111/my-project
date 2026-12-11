@@ -131,9 +131,15 @@ export function makeSandbox(tag = 'misc') {
   };
 
   const copyFrom = (srcAbsPath, relPath) => {
+    // ⚠️ 底层用的是 fs.copyFileSync（含 stat + 内容拷贝的一体操作）。
+    //    请勿改成「readFileSync + writeFileSync」——
+    //    那会丢掉源文件的 mode/权限位与 mtime。
+    //    本函数复制的是**被测检查器脚本**（check_*.mjs），随后会由 exec() 用
+    //    spawn 执行；权限位丢了在 Unix 上会 EACCES，报错看起来像
+    //    「检查器自身不可用」，排查方向会被带偏。
     const abs = inside(relPath);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.copyFileSync(srcAbsPath, abs);
+    fs.copyFileSync(srcAbsPath, abs);   // ← 实际复制就这一行
     return abs;
   };
 
