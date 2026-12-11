@@ -218,8 +218,22 @@ function run(cmd, args, opts = {}) {
   const warnHits = [...r.out.matchAll(/^\s+WARN\s+(\S+)/gm)].map((x) => x[1]);
   const warnNote = warnHits.length ? `；角色常量 ${warnHits.length} 条 WARN（${warnHits.join('、')}）` : '；角色常量无误';
 
+  // 【第三项：对象映射不变式（2026-12-11 新增）必须也进主表】
+  // 同一个坑再踩一次就难看了：检查器做了第三项，但它只输出到自己的 stdout，
+  // 主表只取 12 组数字 + WARN 名单 —— 那样「对象映射校验了没有」在体检里看不见，
+  // 验收时又分不清「做了」与「没做」。故把它的结论一并并入 detail。
+  const objMapOk = /✓ 键集合与 ARCHIVE_TYPES 一致/.test(r.out);
+  const objMapSkip = r.out.match(/-\s*跳过：(.+?)（不影响退出码/);
+  const objMapBad = [...r.out.matchAll(/^\s+分叉\s+(.+)$/gm)].map((x) => x[1])
+    .filter((s) => !/组/.test(s)); // 排除 12 组的「分叉」行，只留对象映射的
+  let objMapNote;
+  if (objMapBad.length) objMapNote = `；对象映射 ${objMapBad.length} 条不变式被违反`;
+  else if (objMapOk) objMapNote = '；对象映射 4 条不变式成立';
+  else if (objMapSkip) objMapNote = `；对象映射跳过（${objMapSkip[1].trim().slice(0, 30)}）`;
+  else objMapNote = '；对象映射结论未解析';
+
   if (r.code === 0 && m) {
-    record('同名定义一致性', 'PASS', `${m[1]} 组全部走主源${warnNote}`,
+    record('同名定义一致性', 'PASS', `${m[1]} 组全部走主源${warnNote}${objMapNote}`,
       warnHits.length ? 'WARN 不阻断。建议合并到单一真源，'
         + 'node scripts/check_same_defs_20261207.mjs 看具体位置' : '');
   } else if (r.code === 1 && m) {
@@ -231,9 +245,16 @@ function run(cmd, args, opts = {}) {
     const parts = [];
     if (Number(m[4]) > 0) parts.push(`${m[4]} 组主源/兜底内容分叉`);
     if (roleFails.length) parts.push(`角色常量 ${roleFails.length} 条分叉（${roleFails.join('、')}）`);
+    if (objMapBad.length) parts.push(`对象映射不变式 ${objMapBad.length} 条被违反（${objMapBad.join('；')}）`);
     record('同名定义一致性', 'FAIL', parts.join('；') || '退出码 1 但未解析出分叉项',
-      '主源与兜底不同步，见 docs/对照表_flow与auth同名定义_20261207_v1.md；'
-      + '角色常量分叉见 node scripts/check_same_defs_20261207.mjs 输出');
+      (Number(m[4]) > 0
+        ? '主源与兜底不同步，见 docs/对照表_flow与auth同名定义_20261207_v1.md；'
+        : '')
+      + (roleFails.length ? '角色常量分叉见 node scripts/check_same_defs_20261207.mjs 输出；' : '')
+      + (objMapBad.length
+        ? '对象映射不变式被违反：查 shared/auth.js 的 ARCHIVE_WRITE_ROLES / ARCHIVE_MATRIX，'
+          + '或跑 npm run verify:objmap:break 看是哪条不变式'
+        : ''));
   } else if (r.code === 2 && m) {
     record('同名定义一致性', 'FAIL', `${m[3]} 组走了兜底`,
       'auth.js 中对应主源为空/null，已回退到兜底常量；确认是否为预期');

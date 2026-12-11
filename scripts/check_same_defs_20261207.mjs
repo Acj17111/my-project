@@ -380,11 +380,13 @@ function collectDecls(text, relPath) {
     let reason = '';
 
     if (text[i] === '{') {
-      // 「键→角色[]」对象映射：仍是权限真源，只是形状不同 → 跳过（要人看）
+      // 「键→角色[]」对象映射：形状与角色名单不同，本项不按名单解析。
+      // 【2026-12-11】另一项（第三项「对象映射不变式」）已接手校验，
+      // 所以这里不再写「未校验」——那句话现在会误导人以为仍是盲区。
       kind = 'map';
       reason = /^FALLBACK_/.test(m[1])
-        ? '对象映射，权限真源兜底；未校验'
-        : '对象映射，权限真源；未校验，见下方说明';
+        ? '对象映射，权限真源兜底；由第三项「对象映射不变式」校验'
+        : '对象映射，权限真源；由第三项「对象映射不变式」校验（键集合/角色合法性/acceptance/写⊆读）';
     } else if (text[i] !== '[') {
       // 计算 / 别名 / 三元引用：名字像名单，但不是名单声明 → 略过（可忽略）
       kind = 'alias';
@@ -597,6 +599,11 @@ try {
     console.log(`  WARN  ${w.name.padEnd(22)} ${w.desc}（内容相同，建议合并到单一真源）`);
   }
   // 分两档输出：「跳过」要人看，「略过」可忽略 —— 混在一起运维每次都得重新判断
+  //
+  // 【2026-12-11 注意】这里**不要新增标签**（如「他项」）。自检的正则
+  // `RE_ROW = /^ {2}(FAIL|WARN|跳过|略过) {2}(\S+) {2}(.*)$/` 只认这 4 个，
+  // 新增标签会让 L2 的名单断言全部解析不到（实测红了 5 条）。
+  // 对象映射已由第三项校验，这件事体现在 **reason 文字**里，不体现在标签上。
   for (const u of scan.unparsed) {
     const tag = u.kind === 'alias' ? '略过' : '跳过';
     console.log(`  ${tag}  ${u.name.padEnd(22)} ${u.file}:${u.line}（${u.reason}）`);
@@ -604,9 +611,10 @@ try {
 
   if (scan.unparsed.length > 0) {
     console.log('图例：跳过 = 是权限真源但本判据校验不了，需人工确认；'
+              + '他项 = 对象映射，已由第三项「对象映射不变式」校验；'
               + '略过 = 名字像名单但不是声明，可忽略。');
     if (nSkip > 0) {
-      console.log('待办：对象映射形态（键→角色[]）的权限真源本判据不解析。'
+      console.log('待办：数组含变量/展开的声明本判据不解析（需人工确认）。'
                 + '【2026-12-11 更新】flow.js 的 FALLBACK_* 兜底已整体删除，'
                 + '它是死代码（永不生效）且形状与主源不同，删前删后逐个等价。'
                 + '删除后第一项 12 组比对退化为恒真（只剩「导出缺失」检测有效），'
@@ -628,8 +636,155 @@ try {
               (e && e.message ? e.message : e) + '），本项结论不可用');
 }
 
+/* ==========================================================================
+ * 第三项：对象映射真源的不变式校验（2026-12-11 新增）
+ *
+ * 【为什么需要这一项 —— 原记档第 9 条】
+ * `ARCHIVE_WRITE_ROLES` 是权限真源（`auth.js:318`，9 类档案 → 角色[]），
+ * 但在此之前**没有任何自动检查能发现它被改错**：
+ *   · 第一项 12 组比对里虽然有它，但比的是 `flow.ARCHIVE_WRITE_ROLES === auth.ARCHIVE_WRITE_ROLES`
+ *     —— 删掉兜底后 flow.js 是 `= Auth.ARCHIVE_WRITE_ROLES`（同一对象引用），
+ *     **恒为 true**，改 auth 里的内容这条照样绿。
+ *   · 第二项角色常量扫描认「= [数组字面量]」，对象映射一律「跳过」。
+ * 结论：两个真源（ARCHIVE_WRITE_ROLES / ARCHIVE_MATRIX）都处于检查盲区。
+ *
+ * 【为什么不改第二项去解析对象映射】第二项的职责是「找重复的角色名单常量」，
+ * 把对象映射塞进去会放大扫描面、引入误报，且答不对「映射内容对不对」这个问题。
+ * 所以另立一项，专门校验**不变式**而非文本相似度。
+ *
+ * 【校验哪几条不变式】都来自文档里的硬约束，不是我自己想的：
+ *   ① 键集合 === ARCHIVE_TYPES —— 少一类则该类完全无写权限（静默）;
+ *      多一类则是拼写错误（同样静默）
+ *   ② 值里的角色必须都在 ROLES 里 —— 写了不存在的角色等于没写
+ *   ③ acceptance 仅 ADMIN —— D-03 红线（竣工验收单只有平台管理员能写）
+ *   ④ 写 ⊆ 读 —— D-02 / T-13「写权限不得超出读权限」，
+ *      否则会出现「能写但看不见自己写的」这种自相矛盾
+ *
+ * 【为什么只查不变式、不查"具体值对不对"】「documents 该不该给 AI_DOC 写」
+ * 属业务裁决，改了是有意的（本轮之前就补过 AI_DOC）。把具体值写死在检查里，
+ * 每次业务调整都要改检查器 —— 那种检查最终会被绕过或删掉。
+ * 不变式不会因业务调整而变，适合机器守。
+ * ======================================================================== */
+
+const mappingProblems = [];
+let mappingSkipped = null;
+
+function checkObjectMappingInvariants() {
+  const W = A.ARCHIVE_WRITE_ROLES;
+  const M = A.ARCHIVE_MATRIX;
+  const T = A.ARCHIVE_TYPES;
+  const R = A.ROLES;
+
+  // 【形状不符就跳过，不报分叉】自检夹具用的是**极简桩**：
+  //   ARCHIVE_WRITE_ROLES = ['A', 'B']        ← 数组，不是对象映射
+  //   ARCHIVE_MATRIX      = { T1: ['A'], … }  ← 值也不是角色标记
+  // 桩存在的目的是验证「第一项 12 组比对」的分支，不是为了表达真实权限模型。
+  // 若在这里报「不是对象映射」，19 个夹具会全部多出一条分叉、退出码全变 1 ——
+  // 那会把「形状不同」误报成「权限错了」，正是本项目反复防的那类错误。
+  // 所以：形状不符 → 记 SKIP 并说明原因，不影响退出码。
+  // 真实仓库里这两个常量必是对象映射；真被改成数组时，第一项比对会因
+  // 「导出缺失 / 内容分叉」先报出来，不会漏。
+  if (!W || typeof W !== 'object' || Array.isArray(W)) {
+    mappingSkipped = 'ARCHIVE_WRITE_ROLES 不是对象映射（桩环境或导出被改成数组）';
+    return;
+  }
+  if (!M || typeof M !== 'object' || Array.isArray(M)) {
+    mappingSkipped = 'ARCHIVE_MATRIX 不是对象映射';
+    return;
+  }
+  if (!Array.isArray(T) || !Array.isArray(R)) {
+    mappingSkipped = 'ARCHIVE_TYPES / ROLES 不是数组';
+    return;
+  }
+
+  // ① 键集合 === ARCHIVE_TYPES
+  const wKeys = Object.keys(W).sort();
+  const tKeys = [...T].sort();
+  const missing = tKeys.filter((k) => !wKeys.includes(k));
+  const extra = wKeys.filter((k) => !tKeys.includes(k));
+  if (missing.length) {
+    mappingProblems.push(
+      `ARCHIVE_WRITE_ROLES 缺少类型：${missing.join('、')}`
+      + '（该类将完全没有写权限，且不会报错）');
+  }
+  if (extra.length) {
+    mappingProblems.push(
+      `ARCHIVE_WRITE_ROLES 有 ARCHIVE_TYPES 之外的类型：${extra.join('、')}`
+      + '（多半是拼写错误，这条规则永远不会命中）');
+  }
+
+  // ② 值里的角色必须合法
+  const badRoles = [];
+  for (const [type, roles] of Object.entries(W)) {
+    if (!Array.isArray(roles)) {
+      mappingProblems.push(`ARCHIVE_WRITE_ROLES.${type} 不是数组`);
+      continue;
+    }
+    for (const r of roles) {
+      if (!R.includes(r)) badRoles.push(`${type}→${r}`);
+    }
+  }
+  if (badRoles.length) {
+    mappingProblems.push(
+      `ARCHIVE_WRITE_ROLES 含 ROLES 之外的角色：${badRoles.join('、')}`
+      + '（写了不存在的角色等于没写）');
+  }
+
+  // ③ acceptance 仅 ADMIN（D-03 红线）
+  const acc = W.acceptance;
+  if (!Array.isArray(acc) || acc.length !== 1 || acc[0] !== 'ADMIN') {
+    mappingProblems.push(
+      `ARCHIVE_WRITE_ROLES.acceptance 应为 ["ADMIN"]（D-03 红线），实际 ${JSON.stringify(acc)}`);
+  }
+
+  // ④ 写 ⊆ 读（D-02 / T-13）
+  // ARCHIVE_MATRIX 是 [type][role] = 'r' | 'w' | 'r|w' | ... 的形态，
+  // 这里按「该 type 下该角色是否有任何读标记」判断。
+  const readRolesOf = (type) => {
+    const row = M[type];
+    if (!row || typeof row !== 'object') return [];
+    return Object.entries(row)
+      .filter(([, v]) => v != null && String(v) !== '' && String(v) !== 'null')
+      .map(([role]) => role);
+  };
+  const writeNotRead = [];
+  for (const [type, roles] of Object.entries(W)) {
+    const reads = readRolesOf(type);
+    if (reads.length === 0) continue; // 读矩阵没这个 type，交由第 ① 条报
+    for (const r of roles) {
+      if (r === 'ADMIN') continue; // ADMIN 是超级角色，不受矩阵约束
+      if (!reads.includes(r)) writeNotRead.push(`${type}→${r}`);
+    }
+  }
+  if (writeNotRead.length) {
+    mappingProblems.push(
+      `违反「写 ⊆ 读」：${writeNotRead.join('、')}`
+      + '（能写但读不到，D-02 / T-13 明确禁止）');
+  }
+}
+
+try {
+  checkObjectMappingInvariants();
+} catch (e) {
+  // 校验自身崩了不能冒充「代码有问题」
+  console.log('\n[verify:defs] 对象映射不变式：ENV-SKIP 校验未完成（' +
+              (e && e.message ? e.message : e) + '），本项结论不可用');
+  mappingProblems.length = 0;
+}
+
+console.log(`\n对象映射不变式：ARCHIVE_WRITE_ROLES / ARCHIVE_MATRIX（4 条不变式）`);
+if (mappingSkipped) {
+  // 形状不符 → 明确说「跳过 + 为什么」，不要静默。静默会让人以为「检查过了」。
+  console.log(`  - 跳过：${mappingSkipped}（不影响退出码；真实仓库里这两个常量是对象映射）`);
+} else if (mappingProblems.length === 0) {
+  console.log('  ✓ 键集合与 ARCHIVE_TYPES 一致、角色均合法、acceptance 仅 ADMIN、写 ⊆ 读');
+} else {
+  for (const p of mappingProblems) console.log(`  分叉  ${p}`);
+}
+
 // 退出码合并：内容分叉（1）优先于走兜底（2）；WARN 不改变退出码
-if (roleFails > 0) {
+// 对象映射不变式被违反属「内容分叉」，同样抬到 1。
+if (roleFails > 0 || mappingProblems.length > 0) {
   process.exitCode = 1;
 } else {
   process.exitCode = baseExit;

@@ -207,7 +207,7 @@
         "exit": 0,
         "skip": ["WINDOW_ROLES"],
         "pass": ["ARCHIVE_WRITE_ROLES"],
-        "stdoutContains": ["对象映射，权限真源；未校验，见下方说明"],
+        "stdoutContains": ["对象映射，权限真源；由第三项「对象映射不变式」校验"],
         "scan": { "files": 3, "decls": 3, "dupGroups": 0 },
         "stderrClean": true
       }

@@ -66,7 +66,9 @@
     "acl:dedup": "node scripts/dedup_acl_claims_20261211.mjs",
     "acl:dedup:json": "node scripts/dedup_acl_claims_20261211.mjs --json",
     "verify:gsuspend": "node scripts/verify_group_suspended_20261211.mjs",
-    "verify:gsuspend:apply": "node scripts/verify_group_suspended_20261211.mjs --apply"
+    "verify:gsuspend:apply": "node scripts/verify_group_suspended_20261211.mjs --apply",
+    "verify:objmap": "node scripts/verify_object_mapping_invariants_20261211.mjs",
+    "verify:objmap:break": "node scripts/verify_object_mapping_invariants_20261211.mjs --with-break"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
