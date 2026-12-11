@@ -43,6 +43,21 @@
       health polling, so 5 minutes is a backstop against a wedged interpreter.
     - StartWhenAvailable: if the machine was off at trigger time, run later.
 
+  Triggers (two, both required):
+    1. Boot, delay PT45S  — start at machine startup.
+    2. Time, every PT5M for P3650D — WATCHDOG. Re-runs the launcher every
+       5 minutes; if /api/health is DOWN it starts the backend, if UP it
+       exits immediately. Without it, a backend that crashes mid-run stays
+       down until the next reboot.
+
+    【2026-12-11 补第 2 个】原来本脚本只建 Boot 触发器，而线上那份任务
+    其实是「Boot + 每 5 分钟巡检」——巡检是别人手工加的，脚本不知道。
+    重跑本脚本（-Force 先 Unregister 再 Register）就把巡检静默抹掉了：
+    任务照样 Ready、结果照样 0，但服务崩了不再自愈。
+    实测 logs/backend-autostart-task.log 里 425 次 "already running" 巡检
+    对应 4 次真正拉起 —— 巡检器的价值全在这份自愈能力上。
+    现在两个触发器都由本脚本创建，且 Verify 段会断言巡检存在且间隔 PT5M。
+
 .PARAMETER TargetScript
   Script to schedule. Default: start-backend-via-launcher.ps1 next to this file.
   
@@ -224,8 +239,25 @@ $action = New-ScheduledTaskAction -Execute $psExe -Argument $argLine -WorkingDir
 
 # 45s delay: the backend loads the whole dataset from the cloud at startup
 # (about 6-7s in testing) and should not compete with service start-up.
-$trigger = New-ScheduledTaskTrigger -AtStartup
-$trigger.Delay = 'PT45S'
+$bootTrigger = New-ScheduledTaskTrigger -AtStartup
+$bootTrigger.Delay = 'PT45S'
+
+# 【2026-12-11 补 · 巡检触发器】原来只建 Boot 触发器，任务只在开机时跑一次。
+# 而实际线上跑的这份任务**还有**一个每 5 分钟重复的 Time 触发器 —— 那是手工加的，
+# 本脚本从来不知道它的存在。后果：任何人重跑一次本脚本（-Force 会先 Unregister
+# 再 Register），巡检触发器就被静默抹掉，「开机自启」退化成「只在开机时启一次」，
+# 服务中途崩了不会自愈。
+#
+# 实测依据（logs/backend-autostart-task.log）：425 次 "already running" 巡检
+# 对应 4 次真正拉起 —— 巡检器的价值全在这 5 分钟一次的自愈上。
+#
+# repetition duration 3650 天：PowerShell 的 -RepetitionDuration 不接受无限，
+# 取 10 年为事实上限（与手工加的那份一致）。到期后重跑本脚本即可续。
+$watchTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date `
+    -RepetitionInterval (New-TimeSpan -Minutes 5) `
+    -RepetitionDuration (New-TimeSpan -Days 3650)
+
+$trigger = @($bootTrigger, $watchTrigger)
 
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
 
@@ -271,6 +303,15 @@ if ($t.Principal.RunLevel -ne 'Highest') {
 if ($t.Triggers.Count -eq 0 -or $t.Triggers[0].CimClass.CimClassName -notmatch 'BootTrigger') {
     $failures += 'Trigger is not a boot trigger'
 }
+# 【2026-12-11 补】必须同时有巡检触发器（Time + 每 5 分钟重复）。
+# 只验 Boot 的话，「巡检被抹掉」这类回归验不出来 —— 而这正是本轮实际踩到的坑
+# （重跑脚本后 Time 触发器消失，任务仍 Ready、结果仍 0，看起来一切正常）。
+$watch = @($t.Triggers) | Where-Object { $_.CimClass.CimClassName -match 'TimeTrigger' }
+if (-not $watch) {
+    $failures += 'Missing watchdog (Time) trigger: service will not self-heal after a mid-run crash'
+} elseif ($watch[0].Repetition.Interval -ne 'PT5M') {
+    $failures += ('Watchdog repetition expected PT5M, actual ' + $watch[0].Repetition.Interval)
+}
 if ($t.Actions[0].Execute -notmatch 'powershell\.exe$') {
     $failures += ('Unexpected interpreter: ' + $t.Actions[0].Execute)
 }
@@ -294,7 +335,10 @@ Write-Host ('TaskName   : ' + $t.TaskName)
 Write-Host ('State      : ' + $t.State)
 Write-Host ('UserId     : ' + $t.Principal.UserId)
 Write-Host ('RunLevel   : ' + $t.Principal.RunLevel)
-Write-Host ('Trigger    : ' + $(if ($t.Triggers.Count) { $t.Triggers[0].CimClass.CimClassName + ' delay=' + $t.Triggers[0].Delay } else { '<none>' }))
+foreach ($tr in $t.Triggers) {
+    $rep = if ($tr.Repetition -and $tr.Repetition.Interval) { ' repeat=' + $tr.Repetition.Interval } else { '' }
+    Write-Host ('Trigger    : ' + $tr.CimClass.CimClassName + ' delay=' + $tr.Delay + $rep)
+}
 Write-Host ('Action     : ' + $t.Actions[0].Execute)
 Write-Host ('Arguments  : ' + $t.Actions[0].Arguments)
 
