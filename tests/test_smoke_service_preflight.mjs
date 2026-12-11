@@ -64,16 +64,32 @@ test('L1 两个脚本语法均可解析（node --check）', () => {
   }
 });
 
-test('L1 冒烟脚本沙箱里复制了 scripts/lib/（本轮缺陷的直接回归）', () => {
+test('L1 冒烟脚本沙箱里准备了 scripts/lib/（本轮缺陷的直接回归）', () => {
   const src = fs.readFileSync(SMOKE, 'utf8');
-  // 判据：源码里必须出现对 scripts/lib 的复制动作。
-  // 接受两种写法：fs.cpSync(..., 'lib', ...) 或 cpSync 整个 lib 目录。
-  const hasLibCopy = /cpSync\s*\([^)]*scripts['"],\s*['"]lib|cpSync\s*\([^)]*\blib\b/.test(src);
-  assert.ok(hasLibCopy,
-    '冒烟脚本的沙箱里没有复制 scripts/lib/ ——\n'
-    + '  start_service.mjs 现在 import ./lib/cloud_config.mjs，缺这个目录会 MODULE_NOT_FOUND，\n'
+  // 判据：源码里必须出现对 scripts/lib 的**准备动作**。
+  //
+  // 【为什么不只认 fs.cpSync】2026-12-11 第二次踩到：
+  // 把 fs.cpSync 换成封装的 copyDirInto(src, dst, why) 之后，
+  // 原先只匹配 `cpSync(...)` 的正则就失配了 —— 功能是对的（L3 实跑绿），
+  // 但 L1/L2 变红。检测规则绑死 API 名，就会被「换个写法」这种正常重构误伤。
+  //
+  // 现在改为认「目录名 'lib' 出现在一个文件操作调用里」，覆盖：
+  //   fs.cpSync(..., 'lib', ...) / copyDirInto(..., 'lib', ...) /
+  //   fs.mkdirSync(..., 'lib') / 任意 (src, dst, why) 形式的封装
+  const inFileOpCall = (dirName) => {
+    const esc = dirName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // ① 直接 API：cpSync / copyFileSync / mkdirSync 的括号内出现 'lib'
+    const direct = new RegExp(`(?:cpSync|copyDirInto|copyFileInto|mkdirSync|ensureDir)\\s*\\([^)]*['"]${esc}['"]`);
+    // ② 封装函数：(..., <任意内容含 'lib' 字符串>, ...) —— 允许第三参 why
+    const wrapped = new RegExp(`(?:copyDirInto|ensureDir|copyFileInto)\\s*\\([\\s\\S]{0,300}?['"]${esc}['"]`);
+    return direct.test(src) || wrapped.test(src);
+  };
+
+  assert.ok(inFileOpCall('lib'),
+    '冒烟脚本的沙箱里没有准备 scripts/lib/ ——\n'
+    + '  start_service.mjs import 了 ./lib/cloud_config.mjs，缺这个目录会 MODULE_NOT_FOUND，\n'
     + '  表现为「自检失败时计数一致」变红且提示「未能解析 JSON（exit 1）」。\n'
-    + '  修法：在 runPositiveControl() 里加一行 fs.cpSync(ROOT/scripts/lib → sandbox/scripts/lib, {recursive:true})。');
+    + '  修法：在 runPositiveControl() 的沙箱准备段调用 copyDirInto(ROOT/scripts/lib → sandbox/scripts/lib)。');
 });
 
 /* ==========================================================================
@@ -109,13 +125,18 @@ test('L2 start_service 的每个本地相对 import，冒烟沙箱都能满足',
     const topDir = norm.split('/')[0];        // 'lib' 或 'shared'
     const isFile = norm === topDir;           // 直接 import 文件（如 '../shared/x.js' 的 topDir 是 'shared'）
 
-    // 判据：冒烟脚本里出现对这个目录名的复制/创建动作
-    // 注意转义，目录名里可能有特殊字符
-    const dirRe = new RegExp(`['"]${topDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`);
-    const createsDir = new RegExp(`mkdirSync\\s*\\([^)]*['"]${topDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`).test(smokeSrc);
-    const copiesDir = new RegExp(`cpSync\\s*\\([^)]*${topDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(smokeSrc);
+    // 判据：冒烟脚本里出现对这个目录名的**准备动作**。
+    //
+    // 【为什么不绑死 fs.cpSync】见 L1 里的注释：换成封装函数后，
+    // 只匹配 `cpSync(` 的正则会失配，把正常重构误判成缺陷。
+    // 这里认「目录名出现在任一文件操作调用的参数里」，覆盖直接 API 与封装两种写法。
+    const esc = topDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // ① 直接 API：ensureDir(sandbox, 'lib') / fs.mkdirSync(..., 'lib')
+    const directApi = new RegExp(`(?:cpSync|mkdirSync|copyDirInto|copyFileInto|ensureDir)\\s*\\([^)]*['"]${esc}['"]`).test(smokeSrc);
+    // ② 封装函数带第三参（why）：copyDirInto(src, dst, '...lib...') —— 允许跨行
+    const wrappedCall = new RegExp(`(?:copyDirInto|ensureDir)\\s*\\([\\s\\S]{0,300}?['"]${esc}['"]`).test(smokeSrc);
 
-    if (!createsDir && !copiesDir) {
+    if (!directApi && !wrappedCall) {
       missing.push({ rel, need: topDir, isFile });
     }
   }

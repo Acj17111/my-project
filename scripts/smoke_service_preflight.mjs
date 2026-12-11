@@ -195,31 +195,176 @@ const pidBefore = fs.existsSync(PID_FILE);
  *
  * 【沙箱需要什么】
  *   scripts/start_service.mjs   被测对象
+ *   scripts/lib/                被测对象 import 的本地模块（cloud_config.mjs 等）
+ *                               ★ 这一项曾漏掉，导致 MODULE_NOT_FOUND、表现为「exit 1」
  *   server/index.js             入口（--check 与 import 预检要它存在）
  *   config/cloud.json           故意做坏的配置
  * 不需要 node_modules —— 缺 SDK 只会记 WARN，不影响本用例。
+ *
+ * 【依赖清单为什么会漏】
+ *   这份清单是**手写**的，而 start_service.mjs 的 import 会变。
+ *   每多一个本地相对 import，这里就得多铺一样东西 —— 而新增 import 的人
+ *   不会记得回来改。tests/test_smoke_service_preflight.mjs 的 L2 用例
+ *   把这条隐式契约变成了可判定的断言：静态解析 start_service 的 import，
+ *   反查沙箱有没有铺对应路径，缺了直接指名。
  */
+
+/* ==========================================================================
+ * 沙箱准备 · 统一的错误处理
+ * ========================================================================== */
+
+/**
+ * 沙箱准备失败。用独立 Error 子类，便于在 catch 里与其他异常区分。
+ *
+ * 【为什么需要区分】沙箱准备阶段可能抛三类错：
+ *   ① 源文件/目录不存在（ENOENT）—— 仓库本身缺东西，是**夹具**问题
+ *   ② 权限不足（EACCES/EPERM）—— 环境问题
+ *   ③ 磁盘满 / 句柄耗尽 —— 环境问题
+ * 而后续执行阶段也会抛错（超时、被测脚本崩溃）。若混在一起，
+ * 报错信息会指向「被测脚本坏了」，实际是沙箱没搭起来 —— 排查方向会被带偏。
+ */
+class SandboxPrepareError extends Error {
+  constructor(message, cause) {
+    super(message);
+    this.name = 'SandboxPrepareError';
+    this.cause = cause;
+  }
+}
+
+/**
+ * 递归建目录。幂等 —— 目录已存在不报错，父目录缺失会一并创建。
+ *
+ * @param {string} dirAbs 绝对路径
+ * @param {string} why 这块目录用来做什么（写进错误信息，便于定位）
+ */
+function ensureDir(dirAbs, why) {
+  try {
+    fs.mkdirSync(dirAbs, { recursive: true });
+  } catch (e) {
+    throw new SandboxPrepareError(
+      `建目录失败（${why}）：${dirAbs} —— ${e.code || e.message}`, e);
+  }
+}
+
+/**
+ * 把一个文件复制进沙箱。源不存在时抛出带上下文的错，而不是裸 ENOENT。
+ *
+ * @param {string} srcAbs 源绝对路径
+ * @param {string} dstAbs 目标绝对路径
+ * @param {string} why 这个文件用来做什么
+ */
+function copyFileInto(srcAbs, dstAbs, why) {
+  if (!fs.existsSync(srcAbs)) {
+    throw new SandboxPrepareError(
+      `源文件不存在（${why}）：${srcAbs}\n`
+      + '  这属于测试夹具问题，不是被测脚本的 bug。先确认该文件在仓库里存在。');
+  }
+  try {
+    fs.copyFileSync(srcAbs, dstAbs);
+  } catch (e) {
+    throw new SandboxPrepareError(
+      `复制文件失败（${why}）：${srcAbs} → ${dstAbs} —— ${e.code || e.message}`, e);
+  }
+}
+
+/**
+ * 把整个目录递归复制进沙箱。
+ *
+ * 【为什么用 cpSync 而不用逐个 copyFileSync】需要复制的是「一整目录」，
+ * 且以后会新增文件。逐文件复制等于把清单硬编码 —— 新增一个模块就漏一次。
+ *
+ * @param {string} srcAbs 源目录绝对路径
+ * @param {string} dstAbs 目标目录绝对路径（父目录须已存在）
+ * @param {string} why 这个目录用来做什么
+ */
+function copyDirInto(srcAbs, dstAbs, why) {
+  if (!fs.existsSync(srcAbs)) {
+    throw new SandboxPrepareError(
+      `源目录不存在（${why}）：${srcAbs}\n`
+      + '  这属于测试夹具问题。若 start_service.mjs 删掉了对应 import，'
+      + '可同步删掉本处复制；若是新增 import 则说明夹具还没跟上。');
+  }
+  try {
+    fs.cpSync(srcAbs, dstAbs, { recursive: true });
+  } catch (e) {
+    // recursive 缺失会 ERR_FS_CP_EINVAL（"src must be a file"）；
+    // 目标父目录不存在会 ENOENT；磁盘满会 ENOSPC。
+    throw new SandboxPrepareError(
+      `复制目录失败（${why}）：${srcAbs} → ${dstAbs} —— ${e.code || e.message}`, e);
+  }
+}
+
+/**
+ * 往沙箱里写一个文件（自动建父目录）。
+ *
+ * @param {string} abs 目标绝对路径
+ * @param {string} content 内容
+ * @param {string} why 用途
+ */
+function writeFileInto(abs, content, why) {
+  try {
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content, 'utf8');
+  } catch (e) {
+    throw new SandboxPrepareError(
+      `写文件失败（${why}）：${abs} —— ${e.code || e.message}`, e);
+  }
+}
+
 function runPositiveControl() {
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-preflight-'));
   try {
-    for (const d of ['scripts', 'config', 'server']) {
-      fs.mkdirSync(path.join(sandbox, d), { recursive: true });
-    }
-    fs.copyFileSync(TARGET, path.join(sandbox, 'scripts', 'start_service.mjs'));
-    // 【必须连 scripts/lib/ 一起复制】2026-12-11 补。
-    // start_service.mjs 现在 import './lib/cloud_config.mjs'（云端配置路径收口），
-    // 沙箱里缺这个目录就会 MODULE_NOT_FOUND —— 表现为「未能解析 JSON（exit 1）」，
-    // 而不是它想验的「自检失败时计数一致」。
-    // 用递归复制整个 lib/ 而不是逐个文件：以后 lib/ 再加模块不用回来改这里。
-    fs.cpSync(path.join(ROOT, 'scripts', 'lib'), path.join(sandbox, 'scripts', 'lib'), { recursive: true });
-    fs.copyFileSync(path.join(ROOT, 'server', 'index.js'), path.join(sandbox, 'server', 'index.js'));
-    // 缺 publishableKey 与 resourceId —— 必然让 checkConfig 记 FAIL
-    fs.writeFileSync(
-      path.join(sandbox, 'config', 'cloud.json'),
-      JSON.stringify({ enabled: true, endpoint: 'http://127.0.0.1:1' }, null, 2),
-      'utf8',
-    );
+    /* ---- 沙箱准备：任何一步失败都记成一条失败项，而不是让进程崩掉 ---- */
+    //
+    // 【为什么不用 throw 直接冒出】本脚本的模式是「每项都进 RESULTS，
+    // 最后统计 9 项」。若准备阶段直接抛异常，RESULTS 里会少一项，
+    // 总数变成 8，而输出里的 `结论：FAIL 8 项` 会让人以为是「少跑了一项」，
+    // 而不是「沙箱没搭起来」。记成一条失败项能保持总数恒为 9，差异可读。
+    try {
+      for (const d of ['scripts', 'config', 'server']) {
+        ensureDir(path.join(sandbox, d), `沙箱骨架 ${d}/`);
+      }
 
+      copyFileInto(TARGET, path.join(sandbox, 'scripts', 'start_service.mjs'), '被测对象');
+
+      // start_service 的本地相对 import 全部在这里铺好。
+      // 新增 import 时，tests/test_smoke_service_preflight.mjs 的 L2 会红并指名缺什么。
+      copyDirInto(
+        path.join(ROOT, 'scripts', 'lib'),
+        path.join(sandbox, 'scripts', 'lib'),
+        'start_service 的本地依赖',
+      );
+
+      copyFileInto(
+        path.join(ROOT, 'server', 'index.js'),
+        path.join(sandbox, 'server', 'index.js'),
+        '服务入口（--check 与 import 预检需要）',
+      );
+
+      // 缺 publishableKey 与 resourceId —— 必然让 checkConfig 记 FAIL
+      writeFileInto(
+        path.join(sandbox, 'config', 'cloud.json'),
+        JSON.stringify({ enabled: true, endpoint: 'http://127.0.0.1:1' }, null, 2),
+        '故意做坏的配置',
+      );
+    } catch (e) {
+      if (e instanceof SandboxPrepareError) {
+        // 沙箱没搭起来 → 这条用例的结论是「无法判定」，不是「通过」也不是「被测脚本坏了」。
+        add('自检失败时计数一致', false,
+          `沙箱准备失败：${e.message.split('\n')[0]}`,
+          `后续步骤未执行。这是**测试夹具**问题，不是 start_service.mjs 的 bug。\n`
+          + `    完整信息：${e.message}`
+          + (e.cause ? `\n    底层错误：${e.cause.code || e.cause.message}` : ''));
+        return;
+      }
+      // 非预期异常（不是文件系统问题）——仍记成失败项，但标注「未预期」
+      add('自检失败时计数一致', false,
+        `沙箱准备阶段出现未预期异常：${e && e.message ? e.message : e}`,
+        '这是冒烟脚本自身的 bug，请把此条连同完整信息一起反馈');
+      return;
+    }
+
+    /* ---- 执行被测脚本 ---- */
     let code;
     let out;
     try {
@@ -267,8 +412,21 @@ function runPositiveControl() {
     add('自检失败时计数一致', true,
       `exit 3 且 fail=${checks.fail}，计数与退出码一致`);
   } finally {
-    // 无论成败都要删，避免临时目录堆积
-    try { fs.rmSync(sandbox, { recursive: true, force: true }); } catch { /* ignore */ }
+    // 无论成败都要删，避免临时目录堆积。
+    //
+    // 【为什么这里只 console.error 而不 add() 失败项】
+    // 清理失败意味着「临时目录残留」，它**不影响本用例的判定结论** ——
+    // 被测脚本该跑的都跑完了。把它算成一项失败会让「结论：FAIL」出现
+    // 一个与业务无关的原因，人还要去分辨「到底是自检不过还是磁盘满了」。
+    // 但也不能完全静默：Windows 上 spawnSync 刚结束的子进程可能仍持有目录句柄，
+    // 残留会真实发生，留一行 stderr 便于事后判断是不是这种情形。
+    //
+    // force:true 已经能吞掉「目录不存在」，这里兜住的是 EBUSY / EPERM。
+    try {
+      fs.rmSync(sandbox, { recursive: true, force: true });
+    } catch (e) {
+      console.error(`[冒烟] 临时目录清理失败（残留无害，不影响结论）：${sandbox} —— ${e.code || e.message}`);
+    }
   }
 }
 
