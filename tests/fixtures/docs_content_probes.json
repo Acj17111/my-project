@@ -7,38 +7,87 @@
     {
       "id": "hit_basic",
       "note": "6.2：触发词 + 无证据 → 命中。这是唯一应该报的形态。",
-      "lines": ["## 结论", "", "该端点无角色限制。", "", "正文继续。"],
-      "expectHits": [{ "line": 3, "words": ["无角色限制"] }]
+      "lines": [
+        "## 结论",
+        "",
+        "该端点无角色限制。",
+        "",
+        "正文继续。"
+      ],
+      "expectHits": [
+        {
+          "line": 3,
+          "words": [
+            "无角色限制"
+          ]
+        }
+      ]
     },
     {
       "id": "evidence_same_line",
       "note": "6.2：证据写在同一行 → 不报。",
-      "lines": ["## 结论", "", "该端点无角色限制（实测：HTTP 403 · PERMISSION_DENIED）。"],
+      "lines": [
+        "## 结论",
+        "",
+        "该端点无角色限制（实测：HTTP 403 · PERMISSION_DENIED）。"
+      ],
       "expectHits": []
     },
     {
       "id": "evidence_minus2",
       "note": "6.2 / 6.3⑥：证据在【上方 2 行】→ 不报（EVIDENCE_WINDOW=2）。",
-      "lines": ["实测：HTTP 403 · PERMISSION_DENIED", "", "该端点无角色限制。"],
+      "lines": [
+        "实测：HTTP 403 · PERMISSION_DENIED",
+        "",
+        "该端点无角色限制。"
+      ],
       "expectHits": []
     },
     {
       "id": "evidence_plus2",
       "note": "6.2 / 6.3⑥：证据在【下方 2 行】→ 不报。表格/列表里证据常紧跟结论的下一行。",
-      "lines": ["该端点无角色限制。", "", "实测：HTTP 403 · PERMISSION_DENIED"],
+      "lines": [
+        "该端点无角色限制。",
+        "",
+        "实测：HTTP 403 · PERMISSION_DENIED"
+      ],
       "expectHits": []
     },
     {
       "id": "evidence_plus3_boundary",
       "note": "6.3⑥：证据在【下方 3 行】→ 超出窗口，必须报。这条锁住「±2 行是刻意取舍」这个边界，别让人以为是 bug 而放宽窗口（放宽会漏报真问题）。",
-      "lines": ["该端点无角色限制。", "", "", "实测：HTTP 403 · PERMISSION_DENIED"],
-      "expectHits": [{ "line": 1, "words": ["无角色限制"] }]
+      "lines": [
+        "该端点无角色限制。",
+        "",
+        "",
+        "实测：HTTP 403 · PERMISSION_DENIED"
+      ],
+      "expectHits": [
+        {
+          "line": 1,
+          "words": [
+            "无角色限制"
+          ]
+        }
+      ]
     },
     {
       "id": "evidence_minus3_boundary",
       "note": "6.3⑥：证据在【上方 3 行】→ 超出窗口，必须报（上下对称）。",
-      "lines": ["实测：HTTP 403 · PERMISSION_DENIED", "", "", "该端点无角色限制。"],
-      "expectHits": [{ "line": 4, "words": ["无角色限制"] }]
+      "lines": [
+        "实测：HTTP 403 · PERMISSION_DENIED",
+        "",
+        "",
+        "该端点无角色限制。"
+      ],
+      "expectHits": [
+        {
+          "line": 4,
+          "words": [
+            "无角色限制"
+          ]
+        }
+      ]
     },
     {
       "id": "correction_context",
@@ -55,67 +104,129 @@
     {
       "id": "wordlist_row",
       "note": "6.2：词表行 → 不报。注意这里【刻意不用表格形态】，因为 CORRECTION_RE 已先按表格行把 | … | 拦掉了；用内联形态才能真的测到 _is_wordlist_row（多触发词并列 + 分隔符 ≥2 + 覆盖率 > 0.18）。",
-      "lines": ["## 措辞清单", "", "无角色限制/无鉴权/登录即可 —— 三种措辞都必须附证据"],
+      "lines": [
+        "## 措辞清单",
+        "",
+        "无角色限制/无鉴权/登录即可 —— 三种措辞都必须附证据"
+      ],
       "expectHits": []
     },
     {
       "id": "table_row_wording",
       "note": "6.2：表格行作为词表列举 → 不报（CORRECTION_RE 的 ^\\s*\\|.*\\|\\s*$ 分支）。",
-      "lines": ["| 触发词 | 说明 |", "|---|---|", "| `无角色限制` / `无鉴权` | 需补证据的措辞 |"],
+      "lines": [
+        "| 触发词 | 说明 |",
+        "|---|---|",
+        "| `无角色限制` / `无鉴权` | 需补证据的措辞 |"
+      ],
       "expectHits": []
     },
     {
       "id": "metric_definition",
       "note": "6.2：指标定义（「返回 200 的次数」）是统计口径不是结论 → 不报。",
-      "lines": ["## 指标", "", "返回 200 的次数共 12 次，占 60%。"],
+      "lines": [
+        "## 指标",
+        "",
+        "返回 200 的次数共 12 次，占 60%。"
+      ],
       "expectHits": []
     },
     {
       "id": "rule_statement",
       "note": "6.2：规则陈述（「断言…之前必须先实测」）是在讲方法，不是下结论 → 不报。",
-      "lines": ["## 方法", "", "断言「无角色限制」之前必须先实测一次并贴出来。"],
+      "lines": [
+        "## 方法",
+        "",
+        "断言「无角色限制」之前必须先实测一次并贴出来。"
+      ],
       "expectHits": []
     },
     {
       "id": "conditional_branch",
       "note": "6.2：条件分支（「若返回 200 且名称一致 → …」）不是断言 → 不报。",
-      "lines": ["## 判据", "", "若返回 200 且名称一致 → 判通过。"],
+      "lines": [
+        "## 判据",
+        "",
+        "若返回 200 且名称一致 → 判通过。"
+      ],
       "expectHits": []
     },
     {
       "id": "evidence_uppercase_const",
       "note": "证据词：本项目错误码常量（PERMISSION_DENIED 等）也算证据 → 不报。",
-      "lines": ["该端点无鉴权。", "", "2/2 返回 PERMISSION_DENIED"],
+      "lines": [
+        "该端点无鉴权。",
+        "",
+        "2/2 返回 PERMISSION_DENIED"
+      ],
       "expectHits": []
     },
     {
       "id": "evidence_errcode_field",
       "note": "证据词：errCode 字段名也算证据 → 不报。",
-      "lines": ["该端点无角色限制。", "errCode=WINDOW_ACCESS_DENIED"],
+      "lines": [
+        "该端点无角色限制。",
+        "errCode=WINDOW_ACCESS_DENIED"
+      ],
       "expectHits": []
     },
     {
       "id": "evidence_curl",
       "note": "证据词：贴了 curl 命令 → 不报。",
-      "lines": ["该端点登录即可访问。", "curl -s -H 'x-token: t' http://127.0.0.1:4174/api/v2/x"],
+      "lines": [
+        "该端点登录即可访问。",
+        "curl -s -H 'x-token: t' http://127.0.0.1:4174/api/v2/x"
+      ],
       "expectHits": []
     },
     {
       "id": "single_word_not_wordlist",
       "note": "_is_wordlist_row 的反向保险：只有【一个】触发词的行不会被当词表放过（len(words) < 2 → False）。否则「无角色限制」单独成行就永远不报了。",
-      "lines": ["无角色限制"],
-      "expectHits": [{ "line": 1, "words": ["无角色限制"] }]
+      "lines": [
+        "无角色限制"
+      ],
+      "expectHits": [
+        {
+          "line": 1,
+          "words": [
+            "无角色限制"
+          ]
+        }
+      ]
     },
     {
       "id": "two_hits",
       "note": "6.2：一行一条，两条都要报（不是每份文件只报一次）。",
-      "lines": ["## 两条结论", "", "A 端点无角色限制。", "", "B 端点无鉴权。"],
-      "expectHits": [{ "line": 3, "words": ["无角色限制"] }, { "line": 5, "words": ["无鉴权"] }]
+      "lines": [
+        "## 两条结论",
+        "",
+        "A 端点无角色限制。",
+        "",
+        "B 端点无鉴权。"
+      ],
+      "expectHits": [
+        {
+          "line": 3,
+          "words": [
+            "无角色限制"
+          ]
+        },
+        {
+          "line": 5,
+          "words": [
+            "无鉴权"
+          ]
+        }
+      ]
     },
     {
       "id": "no_trigger",
       "note": "反例：不含任何触发词 → 不报。",
-      "lines": ["## 背景", "", "这段文字不含任何触发词。"],
+      "lines": [
+        "## 背景",
+        "",
+        "这段文字不含任何触发词。"
+      ],
       "expectHits": []
     }
   ],
@@ -123,35 +234,50 @@
     {
       "id": "two_words_no_sep",
       "text": "该端点无角色限制且无鉴权，需要补实测证据后再下结论",
-      "words": ["无角色限制", "无鉴权"],
+      "words": [
+        "无角色限制",
+        "无鉴权"
+      ],
       "expect": false,
       "note": "两个触发词但分隔符 0 个（不足 2）→ 不是词表行。"
     },
     {
       "id": "three_words_with_seps",
       "text": "无角色限制/无鉴权/登录即可 —— 三种措辞都要附证据",
-      "words": ["无角色限制", "无鉴权", "登录即可"],
+      "words": [
+        "无角色限制",
+        "无鉴权",
+        "登录即可"
+      ],
       "expect": true,
       "note": "三词并列 + 两个 / → 覆盖率 12/27≈0.44 > 0.18 且 分隔符 2 ≥ 2 → 词表行。"
     },
     {
       "id": "single_word",
       "text": "无角色限制",
-      "words": ["无角色限制"],
+      "words": [
+        "无角色限制"
+      ],
       "expect": false,
       "note": "len(words) < 2 直接 False。"
     },
     {
       "id": "two_words_low_coverage",
       "text": "经过复核确认该端点确实无角色限制并且也没有做任何鉴权校验，所以任何人无鉴权即可读取",
-      "words": ["无角色限制", "无鉴权"],
+      "words": [
+        "无角色限制",
+        "无鉴权"
+      ],
       "expect": false,
       "note": "两词 + 0 分隔符 + 覆盖率很低 → 长句断言，不是词表。"
     },
     {
       "id": "one_sep_only",
       "text": "无角色限制、无鉴权",
-      "words": ["无角色限制", "无鉴权"],
+      "words": [
+        "无角色限制",
+        "无鉴权"
+      ],
       "expect": false,
       "note": "覆盖率很高（8/10）但分隔符只有 1 个（「、」）→ 不满足 seps>=2，判【不是】词表行。锁住「两个条件都要满足」，别让人只留覆盖率一条。"
     }
@@ -162,21 +288,48 @@
       "fileName": "_selftest_docchk_plain",
       "note": "6.2：missing==0 → PASS、退出码 0。含全角竖线 ｜ 以确认它不会被当表格分隔符。",
       "md": "# 探针文档\n\n这是一段普通正文，含全角竖线 ｜ 的样本。\n\n## 第二节\n\n| 甲 | 乙 |\n|---|---|\n| 1 | 2 |\n",
-      "expect": { "missingIsZero": true, "suspect": false, "level": "PASS", "exit": 0 }
+      "expect": {
+        "missingIsZero": true,
+        "suspect": false,
+        "level": "PASS",
+        "exit": 0
+      }
     },
     {
       "id": "bare_ascii_tag_fail",
       "fileName": "_selftest_docchk_baretag",
       "note": "6.2：missing>0 且有裸尖括号嫌疑 → FAIL、退出码 1。这是「真丢内容」的形态：<url> 被转换器当标签吞掉。",
       "md": "# 探针文档\n\n正文里有一个伪标签 <url> 需要改成全角。\n\n## 第二节\n\n| 甲 | 乙 |\n|---|---|\n| 1 | 2 |\n",
-      "expect": { "missingIsZero": false, "suspect": true, "level": "FAIL", "exit": 1 }
+      "expect": {
+        "missingIsZero": false,
+        "suspect": true,
+        "level": "FAIL",
+        "exit": 1
+      }
     },
     {
       "id": "cjk_angle_warn_known_gap",
       "fileName": "_selftest_docchk_cjkangle",
       "note": "【已记档缺口 2026-12-11】真实的丢内容（<对应 cmd> 被吞），但 ANGLE_HINT 只匹配 <[A-Za-z]，suspect=False → 只报 WARN、退出码 0。本探针锁住【当前行为】，判据修正另立任务；修好后本探针的 expect 会失败，改判据的人必须同步改这里。",
       "md": "# 探针文档\n\n正文里有一个汉字尖括号 <对应 cmd> 的写法。\n\n## 第二节\n\n| 甲 | 乙 |\n|---|---|\n| 1 | 2 |\n",
-      "expect": { "missingIsZero": false, "suspect": false, "level": "WARN", "exit": 0 }
+      "expect": {
+        "missingIsZero": false,
+        "suspect": false,
+        "level": "WARN",
+        "exit": 0
+      }
+    },
+    {
+      "id": "br_tag_warn_not_fail",
+      "fileName": "_selftest_docchk_brtag",
+      "note": "【2026-12-11 修 br 标签双重身份】表格里用 <br> 换行是真 HTML（md_watch_check 的 ALLOW 放行），但转换器把字面量 <br> 算成缺失内容 → missing=1。修正前 has_angle_suspect 不区分语境，把 <br> 也判可疑 → FAIL；修正后判不可疑 → WARN。本探针锁住「不该 FAIL」这个结论：若有人把 ALLOW_HTML 里的 br 删掉，这里会变 FAIL。",
+      "md": "# 探针文档\n\n| 列 | 接口 |\n|---|---|\n| 01 | `GET /api/auth/me`<br>`GET /api/portal/roles` |\n\n## 第二节\n\n正文。\n",
+      "expect": {
+        "missingIsZero": false,
+        "suspect": false,
+        "level": "WARN",
+        "exit": 0
+      }
     }
   ]
 }

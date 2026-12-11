@@ -146,6 +146,56 @@ def changed_md(base=None):
 
 ANGLE_HINT = re.compile(r'<[A-Za-z]')
 
+# ── 裸尖括号「可疑」的排除规则（2026-12-11 补 · 修 br 标签双重身份） ──────
+#
+# 【问题】原本 has_angle_suspect 只看「有没有 `<字母`」，不区分语境。
+# 于是含 `<br>` 的文档一律判可疑 → missing>0 时判 FAIL。
+# 实测确认（2026-12-11）：一份含 `第一行<br>第二行` 的 md，missing=1、suspect=True → FAIL。
+# 而 `md_watch_check.mjs` 认为 `<br>` 是**合法 HTML**（在 ALLOW 白名单里，不报 BARE-ANGLE）。
+# 两条判据对同一份文档给出相反结论 —— 这就是记档已久的「br 标签双重身份」。
+#
+# 【修复取向：只修判定层，不动转换器】
+# 根因其实在转换器（`md2docx_batch.py` 把 `<br>` 字面量算成缺失内容）。
+# 但改转换器影响面大（三件套全部重生成），而这里要解决的是**判定误报**。
+# 所以：让 suspect 只对「真正可疑的写法」成立，把合法 HTML 与字面量示例排除掉。
+#
+# 【排除哪些 —— 与 md_watch_check 的口径对齐，不另立一套】
+#   ① 反引号/围栏代码块里的：那是**字面量示例**，本来就不该转换，md_watch 也是挖空后不查
+#   ② ALLOW_HTML 白名单里的：真正的 HTML，文档有意写的（与 md_watch_check 的 ALLOW 同源）
+#
+# 【为什么不干脆返回 False】
+# 保留了「裸占位符」的可疑性：`<projectId>` / `<url>` / `<path>` 这类若**没包进反引号**，
+# 转换器真会吞掉它们。全库实测有约 20 个这类写法（`<yyyy-mm-dd>` / `<key>` / `<hash>` 等），
+# 它们是**真问题**，不能因为修 br 就把它们一起放过。
+ALLOW_HTML = frozenset([
+    'w:p', 'w:t', 'w:r', 'br', 'b', 'i', 'u', 'code', 'pre',
+    # 以下在 md_watch_check 的 ALLOW 之外，但它们同样是真 HTML 或 Word XML，
+    # 出现在反引号外时不该被判成「会被转换器吞掉的伪标签」。
+    'span', 'div', 'p', 'a', 'em', 'strong', 'sub', 'sup',
+    'table', 'tr', 'td', 'th', 'img', 'hr',
+    'figure', 'figcaption', 'script', 'style',
+    'w:pgMar', 'w:tbl', 'w:tr', 'w:tc', 'w:sectPr',
+])
+
+# 反引号内联代码 / 围栏代码块 —— 与 md_watch_check.mjs 的 maskCode() 同口径。
+RE_INLINE_CODE = re.compile(r'`[^`\n]*`')
+RE_FENCE = re.compile(r'(^|\n)(```|~~~)[\s\S]*?\n\2[^\n]*')
+
+# 任意裸尖括号标签（不限是否白名单），用于逐个判断
+RE_ANY_TAG = re.compile(r'<([a-zA-Z][a-zA-Z0-9:_-]{0,20})>')
+
+
+def _mask_code(text):
+    """
+    把代码块与行内代码「挖空」（只留空格，保持长度与行结构）。
+
+    与 md_watch_check.mjs 的 maskCode() 同一做法、同一目的：
+    反引号里的是**字面量示例**，不该参与「裸尖括号」判定。
+    """
+    out = RE_FENCE.sub(lambda m: (m.group(1) or '') + ' ' * (len(m.group(0)) - len(m.group(1) or '')), text)
+    out = RE_INLINE_CODE.sub(lambda m: ' ' * len(m.group(0)), out)
+    return out
+
 
 # ── 断言类措辞须附实测证据（M-3 交付物 2） ─────────────────────────
 #
@@ -264,12 +314,32 @@ def scan_assertions_without_evidence(md_path):
 
 
 def has_angle_suspect(md_path):
-    """粗判：文件里是否有「小于号后接字母」的可疑位置。仅作 WARN/FAIL 分流用。"""
+    """
+    粗判：文件里是否有「小于号后接字母」的**可疑**位置。仅作 WARN/FAIL 分流用。
+
+    【2026-12-11 修正】原来只看「有没有 `<字母`」，不区分语境，导致含 `<br>` 的文档
+    被判可疑 → missing>0 时判 FAIL，与 `md_watch_check` 把 `<br>` 当合法 HTML 的口径冲突。
+
+    现在排除两类**确定不是问题**的：
+      ① 反引号 / 围栏代码块内的（字面量示例，本来就是给人看源码的）
+      ② ALLOW_HTML 白名单里的（真 HTML / Word XML，文档有意写）
+
+    仍然保留可疑的：`<projectId>` / `<url>` / `<path>` / `<yyyy-mm-dd>` 这类**裸占位符**
+    —— 它们没包进反引号，转换器真会把它们吞掉。全库约 20 个，是真问题。
+
+    【为什么不是「有白名单就当没可疑」】一份文档可能既有 `<br>` 也有裸 `<projectId>`。
+    所以逐个标签判：只要还剩**一个**非白名单的裸标签，就仍算可疑。
+    """
     try:
         s = io.open(md_path, encoding='utf-8', errors='replace').read()
     except Exception:
         return False
-    return bool(ANGLE_HINT.search(s))
+    # 先挖掉代码块与行内代码 —— 那里面的是字面量，不算
+    masked = _mask_code(s)
+    for m in RE_ANY_TAG.finditer(masked):
+        if m.group(1) not in ALLOW_HTML:
+            return True
+    return False
 
 
 def check_one(rel_path):

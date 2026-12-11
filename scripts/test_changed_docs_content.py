@@ -501,6 +501,65 @@ def layer2_angle_gap(mod):
           '夹具 cjk_angle_warn_known_gap 的 level 期望')
 
 
+def layer2_angle_suspect(mod):
+    """
+    has_angle_suspect 的语境判定（2026-12-11 修 br 标签双重身份时补）。
+
+    【为什么必须单独测】原来这个函数只有一行 `bool(ANGLE_HINT.search(s))`，
+    不区分语境，于是含 `<br>` 的文档被判可疑 → FAIL。修好后它要做三件事：
+      ① 挖掉代码块与行内代码
+      ② 排除 ALLOW_HTML 白名单
+      ③ 但仍对裸占位符（`<projectId>`）判可疑
+    任何一条错了都不会抛异常，只会让判定悄悄偏 —— 所以逐条锁住。
+    """
+    section('[L2-c2] has_angle_suspect 语境判定（br 标签双重身份修复）')
+    import tempfile
+
+    def suspect_of(text):
+        fd, p = tempfile.mkstemp(suffix='.md')
+        try:
+            with io.open(fd, 'w', encoding='utf-8') as f:
+                f.write(text)
+            return mod.has_angle_suspect(p)
+        finally:
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
+
+    # ① 白名单里的合法 HTML —— 不该可疑
+    check("L2_c2 '<br>' 在反引号外 → 不可疑（它是合法 HTML，md_watch 也放行）",
+          suspect_of('| a | b<br>c |') is False,
+          '这正是「br 标签双重身份」的根因：判可疑会让含 br 的文档 FAIL')
+
+    # ② 反引号内 / 代码块内 —— 字面量示例，不该可疑
+    check("L2_c2 反引号内的 '<projectId>' → 不可疑（字面量示例）",
+          suspect_of('参数 `<projectId>`') is False,
+          '反引号里是给人看源码的，与 md_watch 的 maskCode 同口径')
+    check("L2_c2 围栏代码块内的 '<div>' → 不可疑",
+          suspect_of('```html\n<div>x</div>\n```') is False,
+          '代码块内同理')
+
+    # ③ 裸占位符 —— 仍是真问题，必须可疑
+    check("L2_c2 裸 '<url>' → 仍可疑（没包反引号，转换器会吞）",
+          suspect_of('见 <url> 处') is True,
+          '修 br 不能把真占位符一起放过')
+    check("L2_c2 裸 '<projectId>' → 仍可疑",
+          suspect_of('传入 <projectId> 即可') is True,
+          '同上')
+
+    # ④ 混合：同一个文件里既有 br 又有裸占位符 —— 仍要可疑
+    check("L2_c2 '<br>' 与裸 '<projectId>' 并存 → 仍可疑",
+          suspect_of('a<br>b 与 <projectId>') is True,
+          '逐个标签判，只要还剩一个非白名单的裸标签就算可疑；'
+          '若这里判 False，说明实现被简化成「有白名单就当没可疑」了')
+
+    # ⑤ 白名单外的真 HTML（span 等）—— 不该可疑
+    check("L2_c2 '<span>' 在反引号外 → 不可疑（真 HTML）",
+          suspect_of('用 <span> 包住') is False,
+          'span/div/figure 等都是真 HTML，与 br 同类')
+
+
 def layer2_exclude_consistency(mod):
     section('[L2-d] EXCLUDE_HINT 与转换器 EXCLUDE 的一致性')
     try:
@@ -1052,6 +1111,7 @@ def main():
         assert_probes, actual_total, expected_total = layer2_assertion_probes(mod, fixture)
         wordlist_probes = layer2_wordlist_units(mod, fixture)
         layer2_angle_gap(mod)
+        layer2_angle_suspect(mod)
         layer2_exclude_consistency(mod)
         layer2_changed_md(mod)
         layer2_main_grading(mod)
