@@ -19,6 +19,7 @@ import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 import { ensureWindow } from '../shared/budget_window.js';
 
+import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 
 function makeEngine() {
@@ -27,18 +28,6 @@ function makeEngine() {
   return new OpsEngine({ store: new JsonStore(dir) });
 }
 
-/** 以 seed 账号池里的账号直接铸一个会话 token（不走登录，避免密码耦合） */
-function mint(engine, username) {
-  const acc = engine.d.groupAccounts.find((a) => a.username === username);
-  assert.ok(acc, `seed 里应有账号 ${username}`);
-  const token = `tok-${username}-${Math.random().toString(36).slice(2, 8)}`;
-  engine.d.sessions[token] = {
-    userId: acc.id,
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
-  };
-  return { token, acc };
-}
 
 const auth = (token, extra) => ({ ...(token ? { authorization: `Bearer ${token}` } : {}), ...(extra || {}) });
 
@@ -48,7 +37,7 @@ function post(engine, p, body, token, extraHeaders) {
 
 /** 业主定档（estimate/iterations 的前置），返回业主 token */
 function decideTier(engine, { tier = 'standard', area, code = 'PG-001' } = {}) {
-  const { token } = mint(engine, code === 'PG-001' ? 'own001' : 'own002');
+  const { token } = mint(engine, code === 'PG-001' ? 'own001' : 'own002', { uniqueToken: true });
   const body = area == null ? { tierKey: tier } : { tierKey: tier, area };
   const r = post(engine, `/api/v2/budget/window/${code}/tier`, body, token);
   assert.equal(r.status, 200, `定档前置失败：${JSON.stringify(r.body).slice(0, 200)}`);
@@ -95,7 +84,7 @@ test('estimate / 权限：AI 预算员、设计、ADMIN 成功；业主/供应�
   decideTier(engine, { tier: 'standard', area: 128 });
 
   // AI 是算的人 → 成功；初估单价必须是 unitPriceInitial 980，不是目标价 920
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
   const r = estimate(engine, ai.token, {});
   assert.equal(r.status, 200);
   assert.equal(r.body.data.changed, true);
@@ -105,7 +94,7 @@ test('estimate / 权限：AI 预算员、设计、ADMIN 成功；业主/供应�
   assert.equal(r.body.data.estimate.tierKey, 'standard');
 
   // 设计是提资的人 → 成功（换面积重算，故 changed:true；但不得覆盖已测量的 w.area）
-  const des = mint(engine, 'des001');
+  const des = mint(engine, 'des001', { uniqueToken: true });
   const rd = estimate(engine, des.token, { area: 100 });
   assert.equal(rd.status, 200);
   assert.equal(rd.body.data.changed, true);
@@ -114,21 +103,21 @@ test('estimate / 权限：AI 预算员、设计、ADMIN 成功；业主/供应�
   assert.equal(winOf(engine).area, 128, '入参面积只用于本次初估，不得覆盖已测量的窗口面积');
 
   // ADMIN 代操作
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { uniqueToken: true });
   const ra = estimate(engine, admin.token, { area: 128 });
   assert.equal(ra.status, 200);
   assert.equal(ra.body.data.changed, true);
 
   // 业主只是等着看初估，不是算价的人 → 403
   for (const name of ['own001', 'mat001', 'con001', 'sup001', 'aid001']) {
-    const { token, acc } = mint(engine, name);
+    const { token, acc } = mint(engine, name, { uniqueToken: true });
     const denied = estimate(engine, token, {});
     assert.equal(denied.status, 403, `${acc.role} 不应能发起初估`);
     assert.equal(denied.body.errCode, 'ESTIMATE_FORBIDDEN');
   }
 
   // 他组 AI：角色对、席位不在本组 → 403（席位判定比角色判定更细）
-  const otherAi = mint(engine, 'aib002');
+  const otherAi = mint(engine, 'aib002', { uniqueToken: true });
   const cross = estimate(engine, otherAi.token, {});
   assert.equal(cross.status, 403);
   assert.equal(cross.body.errCode, 'ESTIMATE_FORBIDDEN');
@@ -139,26 +128,26 @@ test('estimate / 停组拦截：SUSPENDED 组 403 GROUP_SUSPENDED（优先于身
   decideTier(engine, { tier: 'standard', area: 128 });
   engine.d.groups.find((g) => String(g.code) === 'PG-001').status = 'SUSPENDED';
 
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
   const r = estimate(engine, ai.token, {});
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'GROUP_SUSPENDED');
 
-  const admin = mint(engine, 'admin');
+  const admin = mint(engine, 'admin', { uniqueToken: true });
   const ra = estimate(engine, admin.token, {});
   assert.equal(ra.status, 403);
   assert.equal(ra.body.errCode, 'GROUP_SUSPENDED');
 
   // 其他正常组不受影响
   decideTier(engine, { tier: 'standard', area: 90, code: 'PG-002' });
-  const ai2 = mint(engine, 'aib002');
+  const ai2 = mint(engine, 'aib002', { uniqueToken: true });
   const ok = estimate(engine, ai2.token, {}, { code: 'PG-002' });
   assert.equal(ok.status, 200);
 });
 
 test('estimate / 前置：组不存在 404、窗口不存在 404 WINDOW_NOT_FOUND、未定档 409 TIER_NOT_SET', () => {
   const engine = makeEngine();
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
 
   const ghost = estimate(engine, ai.token, {}, { code: 'PG-999' });
   assert.equal(ghost.status, 404);
@@ -181,7 +170,7 @@ test('estimate / 前置：组不存在 404、窗口不存在 404 WINDOW_NOT_FOUN
 test('estimate / area 非法 400 INVALID_AREA（入参非法、以及不传且窗口面积为空）', () => {
   const engine = makeEngine();
   decideTier(engine, { tier: 'standard' }); // 不传面积 → 窗口 area 仍为 null
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
 
   assert.equal(winOf(engine).area, null);
   for (const bad of ['abc', 0, -5, null]) {
@@ -197,7 +186,7 @@ test('estimate / area 非法 400 INVALID_AREA（入参非法、以及不传且�
 test('estimate / 面积落库：入参带 area 且窗口 area 为空时顺带写入窗口', () => {
   const engine = makeEngine();
   decideTier(engine, { tier: 'deluxe' });
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
   assert.equal(winOf(engine).area, null);
 
   const r = estimate(engine, ai.token, { area: 110 });
@@ -209,7 +198,7 @@ test('estimate / 面积落库：入参带 area 且窗口 area 为空时顺带写
 test('estimate / 幂等：同 tierKey+area 重复算 changed:false 且审计不增；换 area 后 changed:true 且审计 +1', () => {
   const engine = makeEngine();
   decideTier(engine, { tier: 'standard', area: 128 });
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
 
   const first = estimate(engine, ai.token, { area: 128 });
   assert.equal(first.body.data.changed, true);
@@ -240,12 +229,12 @@ test('estimate / 幂等：同 tierKey+area 重复算 changed:false 且审计不�
   assert.equal(detail.amountTotal, 125440);
   assert.equal(detail.changed, true);
   assert.equal(entries[0].target, 'bw-PG-001-eng_budget');
-  assert.equal(entries[0].principalId, mint(engine, 'aib001').acc.id);
+  assert.equal(entries[0].principalId, mint(engine, 'aib001', { uniqueToken: true }).acc.id);
 });
 
 test('estimate / 三档初估金额都等于 unitPriceInitial × area（125440 / 230400 / 313600）', () => {
   const engine = makeEngine();
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
   const owner = decideTier(engine, { tier: 'standard', area: 128 });
 
   const cases = [
@@ -290,7 +279,7 @@ test('iterations / 四方各成功一次且 byRole 正确；供应商/施工/监
   let i = 0;
   for (const [name, role] of expectRoles) {
     i += 1;
-    const { token } = mint(engine, name);
+    const { token } = mint(engine, name, { uniqueToken: true });
     const r = iterate(engine, token, { unitPrice: 1000 - i * 10, note: `第 ${i} 轮：按 ${role} 意见调整` });
     assert.equal(r.status, 200, `${role} 应可提交迭代：${JSON.stringify(r.body).slice(0, 160)}`);
     assert.equal(r.body.data.round, i);
@@ -301,7 +290,7 @@ test('iterations / 四方各成功一次且 byRole 正确；供应商/施工/监
 
   // 四方之外的组内成员与「他组同角色」都不许进
   for (const name of ['mat001', 'con001', 'sup001', 'aid001', 'own009', 'aib002']) {
-    const { token, acc } = mint(engine, name);
+    const { token, acc } = mint(engine, name, { uniqueToken: true });
     const denied = iterate(engine, token, { unitPrice: 900, note: '越权尝试' });
     assert.equal(denied.status, 403, `${acc.username}(${acc.role}) 不应能提交迭代`);
     assert.equal(denied.body.errCode, 'ITERATION_FORBIDDEN');
@@ -311,7 +300,7 @@ test('iterations / 四方各成功一次且 byRole 正确；供应商/施工/监
 
 test('iterations / 参数与前置：未定档 409、note 缺失 400、unitPrice 非法 400、窗口不存在 404', () => {
   const engine = makeEngine();
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
 
   // 窗口不存在（未定档 → 三窗口未创建）
   const noWin = iterate(engine, ai.token, { unitPrice: 900, note: '先提一版' });
@@ -360,7 +349,7 @@ test('iterations / 连提 3 轮：round 为 1/2/3，窗口 status 与生效 amou
   const actors = ['own001', 'des001', 'pma001'];
   const prices = [1000, 940, 960];
   for (let k = 0; k < 3; k += 1) {
-    const { token } = mint(engine, actors[k]);
+    const { token } = mint(engine, actors[k], { uniqueToken: true });
     const r = iterate(engine, token, { unitPrice: prices[k], note: `第 ${k + 1} 轮：压到 ${prices[k]} 元/㎡` });
     assert.equal(r.status, 200);
     assert.equal(r.body.data.round, k + 1);
@@ -399,7 +388,7 @@ test('iterations / 连提 3 轮：round 为 1/2/3，窗口 status 与生效 amou
 test('iterations / Idempotency-Key 重放：返回同一轮，不产生第 4 轮、不新增审计', () => {
   const engine = makeEngine();
   decideTier(engine, { tier: 'standard', area: 128 });
-  const ai = mint(engine, 'aib001');
+  const ai = mint(engine, 'aib001', { uniqueToken: true });
 
   iterate(engine, ai.token, { unitPrice: 1000, note: '第 1 轮：初版' });
   iterate(engine, ai.token, { unitPrice: 980, note: '第 2 轮：微调' });
@@ -429,8 +418,8 @@ test('iterations / Idempotency-Key 重放：返回同一轮，不产生第 4 轮
 test('守卫：窗口已确认后不能再重算初估、也不能再提新方案（409 WINDOW_LOCKED）', () => {
   const engine = makeEngine();
   const ownTok = decideTier(engine, { tier: 'standard', area: 128 });
-  const aib = mint(engine, 'aib001');
-  const des = mint(engine, 'des001');
+  const aib = mint(engine, 'aib001', { uniqueToken: true });
+  const des = mint(engine, 'des001', { uniqueToken: true });
 
   // 未确认前都能做
   assert.equal(estimate(engine, aib.token, {}).status, 200, '前置：NEGOTIATING 下可初估');

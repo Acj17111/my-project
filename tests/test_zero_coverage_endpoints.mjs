@@ -26,7 +26,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { OpsEngine } from '../shared/engine.js';
 
+import { mint } from './helpers_v2.mjs';
 const NOW = '2026-12-06T10:00:00.000Z';
+const NOW_EXPIRES = '2099-01-01T00:00:00.000Z';   // mint 用：必须晚于 NOW，否则 principal() 判过期
 const TMP = [];
 
 function makeEngine() {
@@ -35,14 +37,6 @@ function makeEngine() {
   return new OpsEngine({ dataDir: dir, now: () => NOW });
 }
 
-function mint(engine, username) {
-  const acc = engine.d.groupAccounts.find((a) => a.username === username)
-    || engine.d.users.find((u) => u.username === username);
-  assert.ok(acc, `seed 里应有账号 ${username}`);
-  const token = `tok-${username}-${Math.random().toString(36).slice(2, 8)}`;
-  engine.d.sessions[token] = { userId: acc.id, createdAt: NOW, expiresAt: '2099-01-01T00:00:00.000Z' };
-  return { token, acc };
-}
 
 const req = (engine, method, p, body, token, query) => engine.request({
   method, path: p, body: body || {}, query: query || {},
@@ -57,7 +51,7 @@ after(() => {
 
 test('groups/stats · 返回统计且与 groups 集合自洽', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = req(engine, 'GET', '/api/groups/stats', null, token);
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
   const d = r.body.data;
@@ -80,7 +74,7 @@ test('groups/stats · 未登录 401', () => {
 
 test('archives/types · 返回 9 类档案类型（编制事实，可写死）', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = req(engine, 'GET', '/api/archives/types', null, token);
   assert.equal(r.status, 200);
   const d = r.body.data;
@@ -99,7 +93,7 @@ test('archives/types · 返回 9 类档案类型（编制事实，可写死）',
 
 test('archive/index · 返回索引结构（不写死条数）', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = req(engine, 'GET', '/api/archive/index', null, token);
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
   const d = r.body.data;
@@ -113,8 +107,8 @@ test('archive/index · 返回索引结构（不写死条数）', () => {
 
 test('admin/backup/jobs · ADMIN 可读，非 ADMIN 403', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const design = mint(engine, 'des001');
+  const admin = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const design = mint(engine, 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
 
   const okRes = req(engine, 'GET', '/api/admin/backup/jobs', null, admin.token);
   assert.equal(okRes.status, 200, JSON.stringify(okRes.body).slice(0, 200));
@@ -127,7 +121,7 @@ test('admin/backup/jobs · ADMIN 可读，非 ADMIN 403', () => {
 
 test('admin/backup/jobs · 明确未上云（backupAdapter 不虚构）', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = req(engine, 'GET', '/api/admin/backup/jobs', null, token);
   const flat = JSON.stringify(r.body.data);
   // 本项目备份是 local-sim，不应声称已上传云端
@@ -138,7 +132,7 @@ test('admin/backup/jobs · 明确未上云（backupAdapter 不虚构）', () => 
 
 test('permission-matrix · 屏 46 的 5 列 = 3 窗口 + 2 资源', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = req(engine, 'GET', '/api/v2/meta/permission-matrix', null, token);
   assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 200));
   const d = r.body.data;
@@ -165,7 +159,7 @@ test('permission-matrix · 未登录 401', () => {
 
 test('notifications/ack · 缺 ids → 400 MISSING_FIELD（不静默成功）', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = req(engine, 'POST', '/api/notifications/ack', {}, token);
   assert.equal(r.status, 400);
   assert.equal(r.body.errCode, 'MISSING_FIELD');
@@ -173,7 +167,7 @@ test('notifications/ack · 缺 ids → 400 MISSING_FIELD（不静默成功）', 
 
 test('notifications/ack · 空数组同样 400（不是「确认了 0 条」的假成功）', () => {
   const engine = makeEngine();
-  const { token } = mint(engine, 'admin');
+  const { token } = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = req(engine, 'POST', '/api/notifications/ack', { ids: [] }, token);
   assert.equal(r.status, 400);
   assert.equal(r.body.errCode, 'MISSING_FIELD');
@@ -181,8 +175,8 @@ test('notifications/ack · 空数组同样 400（不是「确认了 0 条」的�
 
 test('notifications/ack · 只确认属于本人的通知，他人的不动', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const design = mint(engine, 'des001');
+  const admin = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const design = mint(engine, 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
 
   // 造两条通知：一条给 admin，一条给 design
   engine.d.notifications.push(
@@ -207,7 +201,7 @@ test('notifications/ack · 只确认属于本人的通知，他人的不动', ()
 
 test('logout · 200 且 token 真正失效（不只是返回成功）', () => {
   const engine = makeEngine();
-  const { token, acc } = mint(engine, 'admin');
+  const { token, acc } = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
 
   // 前置：登出前 token 可用
   const before = req(engine, 'GET', '/api/auth/me', null, token);

@@ -27,7 +27,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { OpsEngine } from '../shared/engine.js';
 
+import { mint } from './helpers_v2.mjs';
 const NOW = '2026-12-06T10:00:00.000Z';          // 周日；所属周起点 2026-11-30（周一）
+const NOW_EXPIRES = '2099-01-01T00:00:00.000Z';   // mint 用：必须晚于 NOW，否则 principal() 判过期
 const LAST_WEEK = '2026-11-29T10:00:00.000Z';    // 上周日；所属周起点 2026-11-23
 const WEEK_START = '2026-11-30T00:00:00.000Z';
 const TMP_DIRS = [];
@@ -41,17 +43,6 @@ function makeEngine(startNow = NOW) {
   return { engine, dir, setClock: (v) => { clock = v; } };
 }
 
-/** 直接铸会话（口令校验不是本组端点的关注点，登录链路另有测试覆盖） */
-function mint(engine, username) {
-  const acc = engine.d.groupAccounts.find((a) => a.username === username)
-    || engine.d.users.find((u) => u.username === username);
-  assert.ok(acc, `seed 里应有账号 ${username}`);
-  const token = `tok-${username}-${Math.random().toString(36).slice(2, 8)}`;
-  engine.d.sessions[token] = {
-    userId: acc.id, createdAt: NOW, expiresAt: '2099-01-01T00:00:00.000Z',
-  };
-  return { token, acc };
-}
 
 function req(engine, method, p, body, token, opts = {}) {
   return engine.request({
@@ -78,10 +69,10 @@ function estimate(engine, token, opts = {}) {
 /** 从零搭一个「已定档、可初估」的上下文 */
 function ready(opts = {}) {
   const h = makeEngine(opts.now || NOW);
-  const owner = mint(h.engine, opts.owner || 'own001');
-  const design = mint(h.engine, opts.design || 'des001');
-  const ai = mint(h.engine, 'aib001');
-  const admin = mint(h.engine, 'admin');
+  const owner = mint(h.engine, opts.owner || 'own001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const design = mint(h.engine, opts.design || 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const ai = mint(h.engine, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const admin = mint(h.engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const t = tier(h.engine, owner.token, opts.code || 'PG-001');
   assert.equal(t.status, 200, `定档前置失败：${JSON.stringify(t.body).slice(0, 200)}`);
   return { ...h, owner, design, ai, admin };
@@ -136,7 +127,7 @@ test('初始 · /agents 的 weekCalls 归零、notModeled 缩为两项、summary
 
 test('R1 · 无权限（CONTRACTOR）发起初估 → 403 且不落记录', () => {
   const { engine } = ready();
-  const con = mint(engine, 'con001');
+  const con = mint(engine, 'con001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = estimate(engine, con.token);
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'ESTIMATE_FORBIDDEN');
@@ -145,8 +136,8 @@ test('R1 · 无权限（CONTRACTOR）发起初估 → 403 且不落记录', () =
 
 test('R1 · 未定档 → 失败且不落记录（连窗口都没有时同样不记）', () => {
   const h = makeEngine();
-  const owner = mint(h.engine, 'own001');
-  const design = mint(h.engine, 'des001');
+  const owner = mint(h.engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const design = mint(h.engine, 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const r = estimate(h.engine, design.token);
   assert.ok(r.status >= 400, `预期失败，实际 ${r.status}`);
   assert.equal(h.engine.d.agentCalls.length, 0, 'AI 没算成，就不能占一格调用次数');
@@ -278,7 +269,7 @@ test('R5 · actions 按 at 倒序（同一时刻用 id 兜底，顺序稳定）'
 test('actions · ?agentId= 精确过滤，且不把别的智能体算进来', () => {
   const { engine, design, owner, admin } = ready();
   estimate(engine, design.token);                                   // PG-001 → aib-001
-  const own2 = mint(engine, 'own002');
+  const own2 = mint(engine, 'own002', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   assert.equal(tier(engine, own2.token, 'PG-002').status, 200);
   assert.equal(estimate(engine, admin.token, { code: 'PG-002' }).status, 200); // PG-002 → aib-002
 
@@ -294,7 +285,7 @@ test('actions · ?agentId= 精确过滤，且不把别的智能体算进来', ()
 test('actions · ?projectId= 过滤兼容组 id，非法上下文 400 SCOPE_REQUIRED', () => {
   const { engine, design, owner, admin } = ready();
   estimate(engine, design.token);
-  const own2 = mint(engine, 'own002');
+  const own2 = mint(engine, 'own002', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   tier(engine, own2.token, 'PG-002');
   estimate(engine, admin.token, { code: 'PG-002' });
 
@@ -387,11 +378,11 @@ test('R4 · 落盘后重建引擎：记录仍在，且主键不重发（counters
 
   const engine2 = new OpsEngine({ dataDir: h.dir, now: () => NOW });
   assert.equal(engine2.d.agentCalls.length, 1, '重启后调用记录不能凭空消失');
-  const owner2 = mint(engine2, 'own001');
+  const owner2 = mint(engine2, 'own001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   assert.equal(actions(engine2, owner2.token).body.data.total, 1);
   assert.equal(roster(engine2, owner2.token).body.data.weekCalls.total, 1);
 
-  const design2 = mint(engine2, 'des001');
+  const design2 = mint(engine2, 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   assert.equal(estimate(engine2, design2.token).status, 200);
   const ids = engine2.d.agentCalls.map((x) => x.id);
   assert.equal(new Set(ids).size, 2, 'acall 计数器必须注册进 V2_COUNTER_COLLECTIONS，否则重启会从 001 重发撞主键');
@@ -423,7 +414,7 @@ function confirmedBook(h, area = 128) {
     { projectId: 'PG-001', windowType: 'eng_budget', area }, h.ai.token);
   assert.equal(created.status, 200, `出稿失败：${JSON.stringify(created.body).slice(0, 200)}`);
   const book = created.body.data.book;
-  const pma = mint(h.engine, 'pma001');
+  const pma = mint(h.engine, 'pma001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   const steps = [['design', h.design.token], ['manager', pma.token], ['owner', h.owner.token]];
   for (const [step, token] of steps) {
     const a = req(h.engine, 'POST', `/api/v2/budget/books/${book.id}/approve`, { step }, token);
@@ -655,7 +646,7 @@ test('M8 · ADMIN 代出稿/代拆分：agentId 仍是本组席位 AI，triggere
   assert.equal(c1.triggeredByRole, 'ADMIN', '「运维代出稿」由 triggeredByRole 表达，不靠污染 agentId');
 
   // 签名走到 CONFIRMED，再由 ADMIN 代拆分
-  const pma = mint(h.engine, 'pma001');
+  const pma = mint(h.engine, 'pma001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
   for (const [step, token] of [['design', h.design.token], ['manager', pma.token], ['owner', h.owner.token]]) {
     assert.equal(req(h.engine, 'POST', `/api/v2/budget/books/${book.id}/approve`, { step }, token).status, 200,
       `approve ${step} 失败`);

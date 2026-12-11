@@ -25,7 +25,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { OpsEngine } from '../shared/engine.js';
 
+import { mint } from './helpers_v2.mjs';
 const NOW = '2026-12-06T10:00:00.000Z';
+const NOW_EXPIRES = '2099-01-01T00:00:00.000Z';   // mint 用：必须晚于 NOW，否则 principal() 判过期
 const TMP_DIRS = [];
 
 function makeEngine() {
@@ -34,15 +36,6 @@ function makeEngine() {
   return new OpsEngine({ dataDir: dir, now: () => NOW });
 }
 
-/** 直接铸会话（口令校验不是本组端点的关注点，登录链路另有测试覆盖） */
-function mint(engine, username) {
-  const acc = engine.d.groupAccounts.find((a) => a.username === username)
-    || engine.d.users.find((u) => u.username === username);
-  assert.ok(acc, `seed 里应有账号 ${username}`);
-  const token = `tok-${username}`;
-  engine.d.sessions[token] = { userId: acc.id, createdAt: NOW, expiresAt: '2099-01-01T00:00:00.000Z' };
-  return { token, acc };
-}
 
 const GET = (engine, p, token, query) => engine.request({
   method: 'GET', path: p, body: {}, query: query || {},
@@ -50,11 +43,11 @@ const GET = (engine, p, token, query) => engine.request({
 });
 
 const engine = makeEngine();
-const owner = mint(engine, 'own001');       // OWNER
-const pma = mint(engine, 'pma001');         // PROJECT_ADMIN
-const admin = mint(engine, 'admin');        // ADMIN
-const design = mint(engine, 'des001');      // DESIGN → 403
-const contractor = mint(engine, 'con001');  // CONTRACTOR → 403
+const owner = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });       // OWNER
+const pma = mint(engine, 'pma001', { now: NOW, expiresAt: NOW_EXPIRES });         // PROJECT_ADMIN
+const admin = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES });        // ADMIN
+const design = mint(engine, 'des001', { now: NOW, expiresAt: NOW_EXPIRES });      // DESIGN → 403
+const contractor = mint(engine, 'con001', { now: NOW, expiresAt: NOW_EXPIRES });  // CONTRACTOR → 403
 
 const aiAccounts = engine.d.groupAccounts.filter((a) => /^AI_/.test(String(a.role)));
 
@@ -310,7 +303,7 @@ test('agents · 只读端点不写 audit / 不改集合长度', () => {
  * ========================================================================== */
 test('agents · 同账号占两类席位时，summary 必须显式给出 seatMismatch（而不是静默虚高）', () => {
   const e = makeEngine();
-  const a = mint(e, 'admin');
+  const a = mint(e, 'admin', { now: NOW, expiresAt: NOW_EXPIRES });
 
   // 基线：种子数据满编，不应有 seatMismatch
   const base = GET(e, '/api/v2/agents', a.token).body.data.summary;

@@ -23,7 +23,9 @@ import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 
+import { mint } from './helpers_v2.mjs';
 const NOW = '2026-12-06T10:00:00.000Z';
+const NOW_EXPIRES = '2099-01-01T00:00:00.000Z';   // mint 用：必须晚于 NOW，否则 principal() 判过期
 const TODAY = '2026-12-06';
 
 const TMP_DIRS = [];
@@ -34,19 +36,6 @@ function makeEngine() {
   return new OpsEngine({ store: new JsonStore(dir), now: () => NOW });
 }
 
-/** 直接铸会话（不走登录：口令校验不是本组端点的关注点，登录链路另有测试覆盖） */
-function mint(engine, username) {
-  const acc = engine.d.groupAccounts.find((a) => a.username === username)
-    || engine.d.users.find((u) => u.username === username);
-  assert.ok(acc, `seed 里应有账号 ${username}`);
-  const token = `tok-${username}`;
-  engine.d.sessions[token] = {
-    userId: acc.id,
-    createdAt: NOW,
-    expiresAt: '2099-01-01T00:00:00.000Z',
-  };
-  return { token, acc };
-}
 
 const req = (engine, method, p, token, body, query, headers) => engine.request({
   method, path: p, body: body || {}, query: query || {},
@@ -70,7 +59,7 @@ after(() => {
 
 test('warranty · 本组成员：2 条存量，daysLeft/statusLabel 按 until 重算，summary 正确', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const r = GET(engine, '/api/warranty', own.token, { projectId: 'PG-001' });
   assert.equal(r.status, 200);
   const d = r.body.data;
@@ -93,7 +82,7 @@ test('warranty · 本组成员：2 条存量，daysLeft/statusLabel 按 until �
 
 test('warranty · 缺 projectId → 400 SCOPE_REQUIRED（组账号池没有「全平台维保」这种上下文）', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const r = GET(engine, '/api/warranty', own.token);
   assert.equal(r.status, 400);
   assert.equal(r.body.errCode, 'SCOPE_REQUIRED');
@@ -101,7 +90,7 @@ test('warranty · 缺 projectId → 400 SCOPE_REQUIRED（组账号池没有「�
 
 test('warranty · projectId 无效 → 400 SCOPE_REQUIRED', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const r = GET(engine, '/api/warranty', own.token, { projectId: 'PG-999' });
   assert.equal(r.status, 400);
   assert.equal(r.body.errCode, 'SCOPE_REQUIRED');
@@ -110,7 +99,7 @@ test('warranty · projectId 无效 → 400 SCOPE_REQUIRED', () => {
 test('warranty · 非本组成员 → 403 NOT_GROUP_MEMBER', () => {
   const engine = makeEngine();
   // own002 是 PG-002 的业主，不在 PG-001 指定成员内
-  const outsider = mint(engine, 'own002');
+  const outsider = mint(engine, 'own002', { now: NOW, expiresAt: NOW_EXPIRES });
   const r = GET(engine, '/api/warranty', outsider.token, { projectId: 'PG-001' });
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'NOT_GROUP_MEMBER');
@@ -118,7 +107,7 @@ test('warranty · 非本组成员 → 403 NOT_GROUP_MEMBER', () => {
 
 test('warranty · PG-001 与 prj-001 完全等价，且存量 projectId 不被改写', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const byCode = GET(engine, '/api/warranty', own.token, { projectId: 'PG-001' });
   const byLegacy = GET(engine, '/api/warranty', own.token, { projectId: 'prj-001' });
   assert.equal(byCode.status, 200);
@@ -129,7 +118,7 @@ test('warranty · PG-001 与 prj-001 完全等价，且存量 projectId 不被�
 
 test('warranty · daysLeft 正负与 expiring/expired 归类（-10 / 30 / 100 天）', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const base = { projectId: 'prj-001', status: '维保中', contact: '400-800-0123', createdAt: NOW };
   engine.d.warranty.push(
     { id: 'war-exp', until: '2026-11-26', item: '已过期分项', ...base },   // -10 天
@@ -161,7 +150,7 @@ test('warranty · daysLeft 正负与 expiring/expired 归类（-10 / 30 / 100 �
 
 test('warranty · expiring 边界钉死：90 天含在 EXPIRING，91 天回到 ACTIVE', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const base = { projectId: 'prj-001', status: '维保中', contact: '400-800-0123', createdAt: NOW };
   engine.d.warranty.push(
     { id: 'war-90', until: '2027-03-06', item: '整 90 天', ...base },
@@ -182,7 +171,7 @@ test('warranty · expiring 边界钉死：90 天含在 EXPIRING，91 天回到 A
 
 test('acceptance · 业主签 ACTIVE 组：200，组变 COMPLETED，质保 5 条自动起算', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   // 先确认「seed 预置的 acceptance 演示占位档案」不会把签署挡成 409（signedAt 为空即未签署）
   assert.ok(archivesOf(engine, 'acceptance').some((a) => a.projectId === 'PG-001' && !a.signedAt));
 
@@ -262,7 +251,7 @@ test('acceptance · 业主签 ACTIVE 组：200，组变 COMPLETED，质保 5 条
 
 test('acceptance · 已有验收再签 → 409 ACCEPTANCE_ALREADY_SIGNED，且不重复建档/起算', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   assert.equal(POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001' }).status, 200);
 
   const arcsAfterFirst = engine.d.archives.length;
@@ -278,7 +267,7 @@ test('acceptance · 已有验收再签 → 409 ACCEPTANCE_ALREADY_SIGNED，且�
 
 test('acceptance · Idempotency-Key 重放返回同一结果，不重复建档', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const headers = { 'idempotency-key': 'sign-PG-001-once' };
 
   const first = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001' }, {}, headers);
@@ -296,7 +285,7 @@ test('acceptance · Idempotency-Key 重放返回同一结果，不重复建档',
 
 test('acceptance · 非 ACTIVE 组 → 409 NOT_IN_CONSTRUCTION（PG-002 是 DRAFT）', () => {
   const engine = makeEngine();
-  const own2 = mint(engine, 'own002');
+  const own2 = mint(engine, 'own002', { now: NOW, expiresAt: NOW_EXPIRES });
   const r = POST(engine, '/api/v2/acceptance/sign', own2.token, { projectId: 'PG-002' });
   assert.equal(r.status, 409);
   assert.equal(r.body.errCode, 'NOT_IN_CONSTRUCTION');
@@ -310,7 +299,7 @@ test('acceptance · 设计 / 供应商 / 施工无资格 → 403 PERMISSION_DENI
   const engine = makeEngine();
   // 注意账号前缀：des=设计、mat=材料供应、con=施工（sup 是**监理**，与 supplier 无关）
   for (const [who, username] of [['设计', 'des001'], ['供应商', 'mat001'], ['施工', 'con001']]) {
-    const u = mint(engine, username);
+    const u = mint(engine, username, { now: NOW, expiresAt: NOW_EXPIRES });
     const r = POST(engine, '/api/v2/acceptance/sign', u.token, { projectId: 'PG-001' });
     assert.equal(r.status, 403, `${who} 必须被拒`);
     assert.equal(r.body.errCode, 'PERMISSION_DENIED');
@@ -324,7 +313,7 @@ test('acceptance · 设计 / 供应商 / 施工无资格 → 403 PERMISSION_DENI
 test('acceptance · 非本组成员 → 403 NOT_GROUP_MEMBER（归属先于角色）', () => {
   const engine = makeEngine();
   // own002 角色是 OWNER（资格对），但它在 PG-002，不在 PG-001
-  const own2 = mint(engine, 'own002');
+  const own2 = mint(engine, 'own002', { now: NOW, expiresAt: NOW_EXPIRES });
   const r = POST(engine, '/api/v2/acceptance/sign', own2.token, { projectId: 'PG-001' });
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'NOT_GROUP_MEMBER');
@@ -332,8 +321,8 @@ test('acceptance · 非本组成员 → 403 NOT_GROUP_MEMBER（归属先于角�
 
 test('acceptance · 停组 → 403 GROUP_SUSPENDED（即便是业主本人）', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');
-  const own = mint(engine, 'own001');
+  const admin = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES });
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   assert.equal(POST(engine, '/api/v2/group/PG-001/suspend', admin.token, { reason: '材料合同未签约' }).status, 200);
   const r = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001' });
   assert.equal(r.status, 403);
@@ -343,7 +332,7 @@ test('acceptance · 停组 → 403 GROUP_SUSPENDED（即便是业主本人）', 
 
 test('acceptance · 组不存在 404 / 缺 projectId 400', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const missing = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-999' });
   assert.equal(missing.status, 404);
   assert.equal(missing.body.errCode, 'GROUP_NOT_FOUND');
@@ -354,7 +343,7 @@ test('acceptance · 组不存在 404 / 缺 projectId 400', () => {
 
 test('acceptance · 监理可签（核验），且 prj-001 入参等价于 PG-001', () => {
   const engine = makeEngine();
-  const sup = mint(engine, 'sup001');
+  const sup = mint(engine, 'sup001', { now: NOW, expiresAt: NOW_EXPIRES });
   const r = POST(engine, '/api/v2/acceptance/sign', sup.token, { projectId: 'prj-001' });
   assert.equal(r.status, 200);
   assert.equal(r.body.data.acceptance.projectId, 'PG-001', '响应口径统一为组 code');
@@ -364,7 +353,7 @@ test('acceptance · 监理可签（核验），且 prj-001 入参等价于 PG-00
 
 test('acceptance · 验签后 GET /api/warranty 能读到新生成的记录', () => {
   const engine = makeEngine();
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const signed = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001' });
   assert.equal(signed.status, 200);
 
@@ -388,7 +377,7 @@ test('acceptance · 验签后 GET /api/warranty 能读到新生成的记录', ()
 
 test('v1 兼容 · GET /api/warranty?size=200 无 projectId 仍走 v1 通用 CRUD（200 + total）', () => {
   const engine = makeEngine();
-  const admin = mint(engine, 'admin');   // v1 演示账号（d.users，public/app.js 用它登录）
+  const admin = mint(engine, 'admin', { now: NOW, expiresAt: NOW_EXPIRES });   // v1 演示账号（d.users，public/app.js 用它登录）
   const legacy = GET(engine, '/api/warranty', admin.token, { size: 200 });
   assert.equal(legacy.status, 200, 'v1 列表页不得被打死');
   assert.equal(legacy.body.data.total, 2, 'v1 旧契约仍返回 total');
@@ -399,7 +388,7 @@ test('v1 兼容 · GET /api/warranty?size=200 无 projectId 仍走 v1 通用 CRU
   assert.equal(legacy.body.data.items[0].daysLeft, undefined);
 
   // 同一个路径，组账号池不带 projectId 仍必须 400（分流规则没有放宽）
-  const own = mint(engine, 'own001');
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const v2 = GET(engine, '/api/warranty', own.token, { size: 200 });
   assert.equal(v2.status, 400);
   assert.equal(v2.body.errCode, 'SCOPE_REQUIRED');

@@ -48,6 +48,54 @@ export function login(engine, username, password) {
   return r.body.data.token;
 }
 
+/**
+ * 铸造一个会话 token（绕过登录，直接写 engine.d.sessions）。
+ *
+ * 为什么不走 login()：login 需要明文口令，而测试不该依赖 demo 口令 ——
+ * 口令一改全部测试都挂，且会把密码带进测试代码。直接写 sessions 只依赖
+ * 「账号存在」这一事实，与口令无关。
+ *
+ * 【为什么抽到 helpers】2026-12-11 合并。此前 14 个测试文件各写了一份 mint()，
+ * 差异只在三处（见下面三个可选参数）。7 份甚至是逐字相同。
+ * 分散的危害不是行数，而是**语义漂移**：这是安全相关逻辑（token 格式、
+ * 过期时间），某次只改了一份（例如统一 token 格式或修正过期判定），
+ * 其余 13 份仍用旧逻辑 —— 各自都能通过，但测的已不是同一件事。
+ *
+ * @param {object} engine   OpsEngine 实例
+ * @param {string} username 账号用户名（在 groupAccounts 或 users 里查）
+ * @param {object} [opts]
+ * @param {string} [opts.now]        会话创建时间。默认 new Date().toISOString()。
+ *                                   固定时钟的测试要传，否则 createdAt 随真实时间漂移。
+ * @param {string} [opts.expiresAt]  过期时间。默认 now + 1 小时。
+ *                                   固定时钟的测试必须显式传一个远期值，
+ *                                   否则 principal() 会判过期。
+ * @param {boolean} [opts.uniqueToken] 是否在 token 里加随机后缀。默认 false。
+ *                                   需要「同一账号铸造多个不同会话」时传 true
+ *                                   （例如测试多会话隔离、或避免复用同一 token 掩盖 bug）。
+ * @returns {{token: string, acc: object}}
+ * @throws {Error} 账号不存在 —— 这是测试夹具错误，必须立刻失败而不是返回 undefined
+ */
+export function mint(engine, username, opts = {}) {
+  const { now, expiresAt, uniqueToken = false } = opts;
+
+  // 两处查找：普通账号在 groupAccounts，管理员等可能在 users。
+  // 顺序不能反 —— groupAccounts 是业务账号的主表。
+  const acc = engine.d.groupAccounts.find((a) => a.username === username)
+    || engine.d.users.find((u) => u.username === username);
+  if (!acc) {
+    throw new Error(`seed 里应有账号 ${username}`);
+  }
+
+  const createdAt = now || new Date().toISOString();
+  const expires = expiresAt || new Date(Date.now() + 3600 * 1000).toISOString();
+  const token = uniqueToken
+    ? `tok-${username}-${Math.random().toString(36).slice(2, 8)}`
+    : `tok-${username}`;
+
+  engine.d.sessions[token] = { userId: acc.id, createdAt, expiresAt: expires };
+  return { token, acc };
+}
+
 /* ---------------- 工作区落盘产物的快照与恢复 ---------------- */
 
 const ARTIFACT_DIRS = [

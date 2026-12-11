@@ -20,6 +20,7 @@ import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 import { TIERS, splitAmounts, splitCounts, splitChecks } from '../shared/budget_tiers.js';
 
+import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 const makeEngine = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bb_sp_'));
@@ -27,17 +28,6 @@ const makeEngine = () => {
   return new OpsEngine({ store: new JsonStore(dir) });
 };
 
-function mint(engine, username) {
-  const acc = engine.d.groupAccounts.find((a) => a.username === username);
-  assert.ok(acc, `seed 里应有账号 ${username}`);
-  const token = `tok-${username}`;
-  engine.d.sessions[token] = {
-    userId: acc.id,
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
-  };
-  return { token, acc };
-}
 
 const POST = (engine, p, body, token) =>
   engine.request({ method: 'POST', path: p, body: body || {}, headers: token ? { authorization: `Bearer ${token}` } : {} });

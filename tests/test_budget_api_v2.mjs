@@ -17,6 +17,7 @@ import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 
+import { mint } from './helpers_v2.mjs';
 const TMP_DIRS = [];
 
 function makeEngine() {
@@ -25,18 +26,6 @@ function makeEngine() {
   return new OpsEngine({ store: new JsonStore(dir) });
 }
 
-/** 铸造一个会话 token（engine.principal 只认 sessions[token] + 账号 APPROVED） */
-function mint(engine, username) {
-  const acc = engine.d.groupAccounts.find((a) => a.username === username);
-  assert.ok(acc, `seed 里应有账号 ${username}`);
-  const token = `tok-${username}`;
-  engine.d.sessions[token] = {
-    userId: acc.id,
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
-  };
-  return { token, acc };
-}
 
 const GET = (engine, p, token, query) =>
   engine.request({
