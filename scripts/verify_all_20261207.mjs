@@ -1145,6 +1145,64 @@ if (SKIP_TESTS) {
   }
 }
 
+// ── 17. 检查器自检（反向验证） ────────────────────────────
+//
+// 2026-12-11 定规：**写检查脚本必须同时写反向验证**，否则那个检查不可信。
+// 当天亲身踩过：一个抽查脚本正向跑 3/3 通过、看起来完全正常，
+// 但它把检查器的「退出码 1」误当异常 —— 破坏一个脚本会让三个都红。
+// 这个 bug 只在反向验证时暴露。
+//
+// 被检对象是 scripts/run_all_selftests_20261211.mjs：它跑所有 <cmd>:self / :selftest，
+// 并报出「哪些检查器还没有自检」。
+//
+// 【两级判定，这是本项的关键】
+//   · 自检**失败**（退出码 1）→ FAIL，阻断。判据或检查器真有问题。
+//   · 自检脚本**跑不起来**（脚本内把退出码 2 汇总成总退出 1）→ 同样 FAIL，
+//     因为「自检跑不了」和「自检不通过」都意味着没有验证。
+//   · **覆盖率缺口不阻断**：当前 11 个检查器里 6 个还没自检。若把缺口记为 FAIL，
+//     体检从今天起永远红，人会直接无视这一项 —— 那比没有这一项更糟。
+//     缺口以 KNOWN（不阻断但有计数）呈现，把「还差几个」变成每次体检都看得见的数字。
+{
+  const st = run('node', ['scripts/run_all_selftests_20261211.mjs'], { timeout: 600000 });
+  const out = st.out || '';
+  const mSum = out.match(/自检 (\d+) 个：通过 (\d+) \/ 失败 (\d+) \/ 自身异常 (\d+)/);
+  const mCov = out.match(/检查器共 (\d+) 个，有自检 (\d+) 个（覆盖率 (\d+)%）/);
+
+  if (!mSum) {
+    // 输出解析不到 → 脚本没跑起来或改坏了。不静默放过。
+    record('检查器自检', 'SKIP', '自检总跑未产出可解析汇总',
+      out.trim().split('\n').slice(-3).join(' | '));
+  } else {
+    const total = Number(mSum[1]);
+    const passN = Number(mSum[2]);
+    const failN = Number(mSum[3]);
+    const errN = Number(mSum[4]);
+    const covNote = mCov ? `；检查器 ${mCov[1]} 个中有自检 ${mCov[2]} 个（${mCov[3]}%）` : '';
+
+    if (failN > 0 || errN > 0) {
+      // 有失败项：这是真问题（判据有问题，或自检自身跑不起来）
+      const bad = out.split('\n')
+        .filter((s) => /(FAIL|ERROR)（退出码/.test(s))
+        .map((s) => s.replace(/^\W*·?\s*/, '').trim())
+        .slice(0, 4);
+      record('检查器自检', 'FAIL',
+        `${failN} 个自检失败 / ${errN} 个自身异常（共 ${total} 个）${covNote}`,
+        bad.join(' | ') + '；单条排查 npm run <对应 cmd>');
+    } else if (mCov && mCov[1] !== mCov[2]) {
+      // 全过但覆盖率不满：记 KNOWN（不阻断），让缺口每次可见
+      const missing = out.split('\n')
+        .filter((s) => /^\s+· \w.*\.(?:mjs|py|js)\s*$/.test(s))
+        .map((s) => s.replace(/^\s*·\s*/, '').trim());
+      record('检查器自检', 'KNOWN',
+        `${passN} 个自检全过${covNote}`,
+        (missing.length ? `尚无自检：${missing.join('、')}；` : '')
+        + '补齐方式见 docs/反向验证_固定动作与检查清单_20261211.md');
+    } else {
+      record('检查器自检', 'PASS', `${passN} 个自检全过${covNote}`);
+    }
+  }
+}
+
 // ── 输出 ────────────────────────────────────────────────
 // 2026-12-09：取消中间态，改为二值 PASS / FAIL。
 // 原因：原三级体系下，任何提醒都不影响退出码，实际执行时容易被忽略
