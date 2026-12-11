@@ -7057,6 +7057,25 @@ export class OpsEngine {  /**
         if (def.fields.includes('projectId') && ctx.p.role !== 'ADMIN' && !ctx.p.projectIds.includes(body.projectId)) {
           return ctx.fail(403, 'PROJECT_OUT_OF_SCOPE', '只能操作自己参与的项目');
         }
+        // 【停组闸门 · 2026-12-11 补】G-05 停组禁登要求「拒绝该组相关写操作」。
+        // 在此之前，通用 CRUD 的 POST 只做了 requireAuth + 必填 + 项目范围，
+        // **没有停组判断** —— 于是停组期间仍能新建施工进度 / 材料 / 维保等记录
+        // （实测 POST /api/progress、POST /api/materials 返回 200 并落库）。
+        // 同资源的专用端点（GET 4562/4566、PUT 4595/4604）都已有该判断，
+        // 唯独这里漏了，属实现遗漏而非设计取舍。
+        //
+        // 【为什么放在项目范围检查之后】顺序与专用端点一致：先确认「这个组你有权碰」
+        // （PROJECT_OUT_OF_SCOPE），再报「这个组被冻结了」（GROUP_SUSPENDED）。
+        // 反过来的话，一个完全无关的组也能探出「它是否被停组」，泄露组状态。
+        //
+        // 【只对绑 projectId 的资源生效】projects / customers 不带 projectId，
+        // 没有「组」的概念，不能拿业务参数去猜一个组来判停组。
+        if (def.fields.includes('projectId')) {
+          const ref = this.resolveProjectRef(body.projectId);
+          if (ref && SuspendGuard.isGroupSuspended(this.d, ref.groupCode)) {
+            return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，业务已冻结，请联系项目管理员');
+          }
+        }
         const row = { id: newId(def.prefix, this.d.counters), ...pick(body, def.fields), createdAt: this.now(), updatedAt: this.now() };
         if (resource === 'messages') {
           row.content = maskSensitive(row.content);
@@ -7089,6 +7108,16 @@ export class OpsEngine {  /**
       if (method === 'PUT') {
         const denied = this.requireAuth(ctx, resource, 'w');
         if (denied) return denied;
+        // 【停组闸门 · 2026-12-11 补】改已有记录同样属「该组相关写操作」。
+        // 与 POST 同口径：只对有 projectId 的资源、且有归属组时判。
+        // 【为什么在这而不是更早】上面已有 PROJECT_OUT_OF_SCOPE 的范围判定，
+        // 顺序保持「先范围后冻结」，理由同 POST 处注释。
+        if (def.fields.includes('projectId') && row.projectId) {
+          const ref = this.resolveProjectRef(row.projectId);
+          if (ref && SuspendGuard.isGroupSuspended(this.d, ref.groupCode)) {
+            return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，业务已冻结，请联系项目管理员');
+          }
+        }
         const patch = pick(body, def.fields);
         Object.assign(row, patch, { updatedAt: this.now() });
         if (resource === 'messages') row.content = maskSensitive(row.content);
@@ -7099,6 +7128,15 @@ export class OpsEngine {  /**
       if (method === 'DELETE') {
         const denied = this.requireAuth(ctx, resource, 'd');
         if (denied) return denied;
+        // 【停组闸门 · 2026-12-11 补】删除同属写操作。
+        // 特别注意：删「进度 / 材料」这类记录会改变冻结组的业务数据快照，
+        // 停组期间放开删除等于冻结形同虚设。
+        if (def.fields.includes('projectId') && row.projectId) {
+          const ref = this.resolveProjectRef(row.projectId);
+          if (ref && SuspendGuard.isGroupSuspended(this.d, ref.groupCode)) {
+            return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，业务已冻结，请联系项目管理员');
+          }
+        }
         this.d[resource] = this.d[resource].filter((x) => x.id !== row.id);
         this.audit(`DELETE_${resource.toUpperCase()}`, ctx.p, row.id, '删除记录');
         this.flush();
