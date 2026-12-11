@@ -383,7 +383,111 @@ export const CASES = [
     measured: '2026-12-11 · own001 · PG-006 HTTP 403 ITERATION_FORBIDDEN',
     source: 'shared/engine.js:6161「仅本组业主 / 设计 / 项管 / AI 预算员可提交方案迭代」',
   },
+
+  // ── 第 14-16 组 · 预算书审批四步的席位校验（APPROVAL_STEP_FORBIDDEN）───────
+  //
+  // 【为什么这三条价值高】文档《预算书审批流转_契约裁决_20261205_v1.md §二》
+  // 明确写了「必须是席位级判断（dm.xxxId === 本人），不是 role === 'DESIGN'」，
+  // 理由是「若只判角色，任意设计能签任意组的预算书，30 组隔离失效」。
+  // 这三条用**角色对但 step 不对**来测 —— 正好卡在角色与席位两层之间：
+  // 它证明了 STEP_ROLE 映射真的在起作用，而不只是「登录了就能签」。
+  //
+  // 【为什么必须用 bb-PG-001-mat_budget-1】实测发现状态判定在权限判定**之前**：
+  //   bb-PG-001-eng_budget-1（LOCKED）  → 409 BOOK_LOCKED
+  //   bb-PG-001-eng_budget-2（VOID）    → 409 / 幂等
+  //   bb-PG-006-eng_budget-1（CONFIRMED）→ 409 BOOK_CONFIRMED
+  // 全库只有这一本是 DRAFT 且只签了 ai 步，才能走到 APPROVAL_STEP_FORBIDDEN。
+  // 该判断有代价：这个夹具依赖「这本书保持 DRAFT」，若将来被签完，这三条会变成 409。
+  //
+  // 【零写入已验证】连调 3 次后 book.status 仍 DRAFT、approval 各 at 全为 null。
+  // 因为判定在写入之前就 return 了（engine.js:6505-6510）。
+  {
+    id: 'approve-owner-step-by-pm',
+    endpoint: '/api/v2/budget/books/{bookId}/approve',
+    method: 'POST',
+    role: 'PROJECT_ADMIN',
+    projectId: 'PG-001',
+    body: { step: 'owner' },
+    expect: 403,
+    expectCode: 'APPROVAL_STEP_FORBIDDEN',
+    // 这本书必须保持 DRAFT；不存在则记 SKIP，不会假绿
+    resolveBook: { projectId: 'PG-001', windowType: 'mat_budget' },
+    measured: '2026-12-11 · pma001 · HTTP 403 APPROVAL_STEP_FORBIDDEN「业主确认须由本组业主签署」',
+    source: 'shared/engine.js:6504-6510 STEP_ROLE 映射；'
+      + 'docs/预算书审批流转_契约裁决_20261205_v1.md §二',
+  },
+  {
+    id: 'approve-manager-step-by-design',
+    endpoint: '/api/v2/budget/books/{bookId}/approve',
+    method: 'POST',
+    role: 'DESIGN',
+    projectId: 'PG-001',
+    body: { step: 'manager' },
+    expect: 403,
+    expectCode: 'APPROVAL_STEP_FORBIDDEN',
+    resolveBook: { projectId: 'PG-001', windowType: 'mat_budget' },
+    measured: '2026-12-11 · des001 · HTTP 403 APPROVAL_STEP_FORBIDDEN「项管审核须由本组项目管理员签署」',
+    source: 'shared/engine.js:6504-6510；同上契约 §二',
+  },
+  {
+    id: 'approve-design-step-by-owner',
+    endpoint: '/api/v2/budget/books/{bookId}/approve',
+    method: 'POST',
+    role: 'OWNER',
+    projectId: 'PG-001',
+    body: { step: 'design' },
+    expect: 403,
+    expectCode: 'APPROVAL_STEP_FORBIDDEN',
+    resolveBook: { projectId: 'PG-001', windowType: 'mat_budget' },
+    measured: '2026-12-11 · own001 · HTTP 403 APPROVAL_STEP_FORBIDDEN「设计复核须由本组设计签署」',
+    source: 'shared/engine.js:6504-6510；同上契约 §二',
+  },
+
+  // ── 第 17-18 组 · 档案层的读矩阵（PERMISSION_DENIED）────────────────────
+  //
+  // 文档《权限矩阵契约规则说明_G11-G19_20261208_v1.md:236》与
+  // 《项目护栏规则手册_20261208_v2.md:219》都写了同一个例子：
+  //   「设计师请求 /api/archives 筛 settlement → ARCHIVE_MATRIX.settlement.DESIGN
+  //     为 null → 403 PERMISSION_DENIED」
+  // 这是全库唯一被两份文档各自举例的档案层判据，值得实测钉住。
+  //
+  // 【为什么只测拒绝侧、不配 200 对照】实测发现 GET /api/archives 的**放行**路径
+  // 会写 ARCHIVE_VIEW 审计（engine.js:4122，在 authorizeV2 之后），
+  // 而拒绝路径在 4108 行就 return 了 —— 拒绝侧零写入，放行侧不是。
+  // 本表铁律是零写入，所以这里只放拒绝侧。
+  // 代价：无法像 cross-group 那对那样排除「端点被写死成一律 403」的可能。
+  // 这一点已在 docs/AI预算员职责边界与实现说明 的实测里有过 200 对照，此处不重复。
+  {
+    id: 'archives-design-settlement-denied',
+    endpoint: '/api/archives?projectId={projectId}&type=settlement',
+    method: 'GET',
+    role: 'DESIGN',
+    projectId: 'PG-001',
+    body: undefined,
+    expect: 403,
+    expectCode: 'PERMISSION_DENIED',
+    resolveBook: null,
+    measured: '2026-12-11 · des001 · HTTP 403 PERMISSION_DENIED「无权访问该类档案」',
+    source: 'shared/auth.js ARCHIVE_MATRIX.settlement 不含 DESIGN；'
+      + 'engine.js:4108 authorizeV2 第 ⑦ 步；'
+      + 'docs/权限矩阵契约规则说明_G11-G19_20261208_v1.md:236',
+  },
+  {
+    id: 'archives-design-acceptance-denied',
+    endpoint: '/api/archives?projectId={projectId}&type=acceptance',
+    method: 'GET',
+    role: 'DESIGN',
+    projectId: 'PG-001',
+    body: undefined,
+    expect: 403,
+    expectCode: 'PERMISSION_DENIED',
+    resolveBook: null,
+    measured: '2026-12-11 · des001 · HTTP 403 PERMISSION_DENIED',
+    source: 'acceptance 仅 ADMIN 可读（接受 D-03 红线）；与上一条同端点不同 type，'
+      + '证明档案层是**按 type 逐格判**而不是整端点一刀切',
+  },
 ];
+
 
 
 
