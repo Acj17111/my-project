@@ -36,93 +36,49 @@ const safeName = (s) => String(s ?? '').replace(/[^A-Za-z0-9_.-]/g, '_').slice(0
 const ensureDir = (dir) => { fs.mkdirSync(dir, { recursive: true }); return dir; };
 
 // ---------------------------------------------------------------------------
-// 常量：优先消费 auth.js 的 v2 导出；未落盘时用按架构 §6.2 / §4.9 抄录的兜底
+// 常量：全部直接取 auth.js 的 v2 导出
+//
+// 【2026-12-11 删掉了原来 400+ 行的 FALLBACK_* 兜底】
+//
+// 原先的写法是「优先 Auth.X，取不到就用本文件抄录的一份兜底」。
+// 但那个兜底**永远不会生效**，原因是取值条件对它恒为真：
+//
+//   · 对象映射（ARCHIVE_LABELS / ARCHIVE_MATRIX / ARCHIVE_WRITE_ROLES）
+//     条件 `Auth.X && typeof Auth.X === 'object'` —— auth.js 里这些是常驻导出，
+//     且值是对象，条件恒真 → 永远走主源。
+//   · 数组类（ARCHIVE_TYPES / FLOW_MAIN_STEPS / ...）
+//     条件 `Array.isArray(v) && v.length` —— auth.js 里这些数组长度分别是
+//     9 / 10 / 12 / 8 / 9 / 6 / 5 / 4 / 4，全部非空 → 永远走主源。
+//
+// 已实测 12 项逐一确认（2026-12-11），并记录在
+// docs/变更说明_M3体检补强_20261210.md §4.4 与
+// scripts/check_same_defs_20261207.mjs 的「为什么不比对主源 vs 兜底」段。
+//
+// 【为什么删掉而不是留着】
+//   1. 读者看到兜底会以为它有用，实际改了零运行时效果 —— 最糟的维护陷阱。
+//   2. 那份兜底内部本身就不一致：FALLBACK_WRITE_ROLES 比主源少 4 处 AI_DOC；
+//      FALLBACK_ARCHIVE_MATRIX 形状与主源完全不同（主源 [type][role]，
+//      兜底 [role]=[type]），**一旦启用必然崩**。留着等于埋了个假逃生梯。
+//   3. 400+ 行让 merge 冲突面变大，而价值为零。
+//
+// 【删掉之后的行为】与删之前**逐字节等价**：导出名一个没改、取值来源一个没变
+// （本来就走主源）。engine.js 仍照常从本文件 import 那 9 个常量。
+//
+// 【如果将来真要支持降级】不要恢复这种「抄一份常量」的兜底 ——
+// auth.js 缺失时正确的做法是**启动即失败**（常量错一份比启动失败危险得多）。
 // ---------------------------------------------------------------------------
-const FALLBACK_ARCHIVE_TYPES = [
-  'project_contract', 'material_contract', 'labor_agreement', 'drawings', 'documents',
-  'budget', 'settlement', 'warranty', 'acceptance',
-];
-const FALLBACK_ARCHIVE_LABELS = {
-  project_contract: '项目合同', material_contract: '材料合同', labor_agreement: '劳务协议',
-  drawings: '工程图纸', documents: '工程资料', budget: '工程预算', settlement: '工程结算',
-  warranty: '工程维保', acceptance: '竣工验收单',
-};
-// 54 格读矩阵（照抄架构 §6.2 / 需求纪要第 14 条 / D-03，禁止放宽）
-const FALLBACK_ARCHIVE_MATRIX = {
-  OWNER: ['project_contract', 'material_contract', 'labor_agreement', 'drawings', 'documents', 'budget', 'settlement', 'warranty'],
-  DESIGN: ['drawings', 'documents', 'budget'],
-  SUPERVISOR: ['drawings', 'documents', 'warranty'],
-  SUPPLIER: ['material_contract', 'drawings', 'documents', 'settlement'],
-  CONTRACTOR: ['labor_agreement', 'drawings', 'documents', 'settlement'],
-};
-// D-02 / T-13 写映射（写 ⊆ 读，acceptance 仅 ADMIN）
-const FALLBACK_WRITE_ROLES = {
-  project_contract: ['ADMIN', 'OWNER'], material_contract: ['ADMIN', 'OWNER', 'SUPPLIER'],
-  labor_agreement: ['ADMIN', 'OWNER', 'CONTRACTOR'], drawings: ['ADMIN', 'DESIGN'],
-  documents: ['ADMIN', 'DESIGN', 'SUPERVISOR'], budget: ['ADMIN', 'DESIGN'],
-  settlement: ['ADMIN', 'SUPPLIER', 'CONTRACTOR'], warranty: ['ADMIN', 'SUPERVISOR'],
-  acceptance: ['ADMIN'],
-};
-
-const FALLBACK_MAIN_STEPS = [
-  { key: 'S-01', label: '协商投入预算', actions: ['业主与设计协商投入预算'], ownerRoles: ['OWNER', 'DESIGN'], artifacts: ['budget 草稿'] },
-  { key: 'S-02', label: '调整并确认施工图纸', actions: ['调整并确认符合业主方案的施工图纸'], ownerRoles: ['DESIGN', 'OWNER'], artifacts: ['drawings 定稿'] },
-  { key: 'S-03', label: '录入施工信息与同步预算', actions: ['录入施工地址/楼层/位置/垂直运输信息，同步工程预算'], ownerRoles: ['DESIGN', 'OWNER'], artifacts: ['documents', 'budget'] },
-  { key: 'S-04', label: '生成预算表与业主总价确认', actions: ['审图、列清单、计算工程量、套单价、生成预算表', '业主总价确认'], ownerRoles: ['DESIGN', 'OWNER'], artifacts: ['budget 预算表', 'ownerPriceConfirmed'] },
-  { key: 'S-05', label: '定向发送工程量报价清单', actions: ['向指定材料供应、施工人员发送工程量报价清单'], ownerRoles: ['DESIGN', 'ADMIN'], artifacts: ['quotes'] },
-  { key: 'S-06', label: '议价、报价确定与合同签署', actions: ['回复业主、互相议价', '报价确定、合同协议签署'], ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'OWNER'], artifacts: ['contracts'] },
-  { key: 'S-07', label: '回传材料合同/劳务协议/工程结算', actions: ['回传材料合同、劳务协议和工程结算'], ownerRoles: ['SUPPLIER', 'CONTRACTOR'], artifacts: ['material_contract', 'labor_agreement', 'settlement'] },
-  { key: 'S-08', label: '编写施工计划表与施工方案', actions: ['依据施工图编写施工计划表、施工方案'], ownerRoles: ['CONTRACTOR', 'DESIGN'], artifacts: ['documents'] },
-  { key: 'S-09', label: '制定材料计划表', actions: ['按施工计划表核实材料工程量并制定材料计划表'], ownerRoles: ['CONTRACTOR', 'SUPPLIER'], artifacts: ['documents'] },
-  { key: 'S-10', label: '形成开工报告并启动工程', actions: ['形成项目开工报告后启动项目工程'], ownerRoles: ['CONTRACTOR', 'ADMIN'], artifacts: ['START_REPORT', 'DRAFT->ACTIVE'] },
-];
-const FALLBACK_SUB_STAGES = [
-  { key: 'WF_01_BUDGET_NEGOTIATION', order: 1, mainStep: 'S-01', guard: null, ownerRoles: ['OWNER', 'DESIGN', 'ADMIN'], requiredArtifacts: ['budget'] },
-  { key: 'WF_02_DRAWING_CONFIRMED', order: 2, mainStep: 'S-02', guard: null, ownerRoles: ['DESIGN', 'OWNER', 'ADMIN'], requiredArtifacts: ['drawings'] },
-  { key: 'WF_03_SITE_INFO_SYNCED', order: 3, mainStep: 'S-03', guard: null, ownerRoles: ['DESIGN', 'OWNER', 'ADMIN'], requiredArtifacts: ['documents', 'budget'] },
-  { key: 'WF_04_BUDGET_TABLE_READY', order: 4, mainStep: 'S-04a', guard: null, ownerRoles: ['DESIGN', 'ADMIN'], requiredArtifacts: ['budget'] },
-  { key: 'WF_05_OWNER_PRICE_CONFIRMED', order: 5, mainStep: 'S-04b', guard: 'C1', ownerRoles: ['OWNER', 'ADMIN'], requiredArtifacts: ['ownerPriceConfirmed'] },
-  { key: 'WF_06_QUOTE_SENT', order: 6, mainStep: 'S-05', guard: 'C1', ownerRoles: ['DESIGN', 'ADMIN'], requiredArtifacts: ['quotes'] },
-  { key: 'WF_07_NEGOTIATING', order: 7, mainStep: 'S-06a', guard: null, ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'OWNER', 'ADMIN'], requiredArtifacts: ['quotes'] },
-  { key: 'WF_08_CONTRACT_SIGNED', order: 8, mainStep: 'S-06b', guard: 'C4', ownerRoles: ['OWNER', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'], requiredArtifacts: ['contracts'] },
-  { key: 'WF_09_SETTLEMENT_RETURNED', order: 9, mainStep: 'S-07', guard: 'C5', ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'ADMIN'], requiredArtifacts: ['material_contract', 'labor_agreement', 'settlement'] },
-  { key: 'WF_10_PLAN_READY', order: 10, mainStep: 'S-08', guard: 'C6', ownerRoles: ['CONTRACTOR', 'DESIGN', 'ADMIN'], requiredArtifacts: ['documents'] },
-  { key: 'WF_11_MATERIAL_PLAN_READY', order: 11, mainStep: 'S-09', guard: 'C6', ownerRoles: ['CONTRACTOR', 'SUPPLIER', 'ADMIN'], requiredArtifacts: ['documents'] },
-  { key: 'WF_12_START_REPORT_READY', order: 12, mainStep: 'S-10', guard: 'C2', ownerRoles: ['CONTRACTOR', 'ADMIN'], requiredArtifacts: ['START_REPORT'] },
-];
-const FALLBACK_GUARDS = [
-  { key: 'C1', label: '未经业主总价确认(WF_05)不得发送工程量报价清单(S-05/WF_06)' },
-  { key: 'C2', label: '未形成项目开工报告(WF_12)不得启动工程 / DRAFT→ACTIVE' },
-  { key: 'C3', label: '报价清单收件人必须是本组 designatedMembers 中指定的供应/施工人员' },
-  { key: 'C4', label: '报价确定/合同协议签署(WF_08)未达成不得进入 S-07 回传结算' },
-  // C5 的「3 类档案」是 S-07 这一步的产出物集合，**不是**要求单一角色回全 3 类：
-  // S-07 的 ownerRoles = [SUPPLIER, CONTRACTOR]，两人分工回传
-  //   · SUPPLIER   → material_contract + settlement（flow.js:52 artifacts）
-  //   · CONTRACTOR → labor_agreement + settlement   （flow.js:53 artifacts）
-  // 依据 ARCHIVE_MATRIX：SUPPLIER reads/writes material_contract 与 settlement，
-  // 对 labor_agreement 是 null；CONTRACTOR 反之。若误读成「每人都要回 3 类」，
-  // 会以为 SUPPLIER 该能写劳务协议 —— 那是业务上说不通的（供应商不签劳务协议）。
-  { key: 'C5', label: 'S-07 回传的 3 类档案必须写入对应 RK，且可见性受 54 格约束（按 ownerRoles 分别回传，非单一角色回全 3 类）' },
-  { key: 'C6', label: 'S-08/S-09 依赖 S-02 已确认施工图与 WF_10 施工计划表' },
-  { key: 'C7', label: '所有跨角色产出物传递必须走定向通道，不得广播' },
-  { key: 'C8', label: 'acceptance 竣工验收单相关动作仅 ADMIN 域' },
-];
-const FALLBACK_ROLE_ENTRIES = (Auth.ROLES || ['ADMIN', 'OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR'])
-  .map((key) => ({ key, label: labels[key] || key, entryRoute: `#/login?role=${key}`, registerAllowed: key !== 'ADMIN', description: `${labels[key] || key}工作台入口` }));
-
-const pickArray = (v, fb) => (Array.isArray(v) && v.length ? v : fb);
-export const ARCHIVE_TYPES = pickArray(Auth.ARCHIVE_TYPES, FALLBACK_ARCHIVE_TYPES);
-export const ARCHIVE_LABELS = (Auth.ARCHIVE_LABELS && typeof Auth.ARCHIVE_LABELS === 'object') ? Auth.ARCHIVE_LABELS : FALLBACK_ARCHIVE_LABELS;
-export const ARCHIVE_MATRIX = (Auth.ARCHIVE_MATRIX && typeof Auth.ARCHIVE_MATRIX === 'object') ? Auth.ARCHIVE_MATRIX : FALLBACK_ARCHIVE_MATRIX;
-export const ARCHIVE_WRITE_ROLES = (Auth.ARCHIVE_WRITE_ROLES && typeof Auth.ARCHIVE_WRITE_ROLES === 'object') ? Auth.ARCHIVE_WRITE_ROLES : FALLBACK_WRITE_ROLES;
-export const MAIN_STEPS = pickArray(Auth.FLOW_MAIN_STEPS, FALLBACK_MAIN_STEPS);
-export const SUB_STAGES = pickArray(Auth.FLOW_SUB_STAGES, FALLBACK_SUB_STAGES);
-export const GUARDS = pickArray(Auth.FLOW_GUARDS, FALLBACK_GUARDS);
-export const ROLE_ENTRIES = pickArray(Auth.ROLE_ENTRIES, FALLBACK_ROLE_ENTRIES);
-export const NOTIFICATION_TYPES = pickArray(Auth.NOTIFICATION_TYPES, ['MESSAGE', 'CALL', 'SUMMON', 'FLOW', 'ARCHIVE', 'SYSTEM']);
-export const ATTACHMENT_CATEGORIES = pickArray(Auth.ATTACHMENT_CATEGORIES, ['PHOTO', 'DOC', 'ARCHIVE', 'CHAT', 'DAILY']);
-export const PLAN_KINDS = pickArray(Auth.PLAN_KINDS, ['CONSTRUCTION_SCHEDULE', 'CONSTRUCTION_SCHEME', 'MATERIAL_PLAN', 'START_REPORT']);
-export const CONTRACT_TYPES = pickArray(Auth.CONTRACT_TYPES, ['project_contract', 'material_contract', 'labor_agreement', 'settlement']);
+export const ARCHIVE_TYPES = Auth.ARCHIVE_TYPES;
+export const ARCHIVE_LABELS = Auth.ARCHIVE_LABELS;
+export const ARCHIVE_MATRIX = Auth.ARCHIVE_MATRIX;
+export const ARCHIVE_WRITE_ROLES = Auth.ARCHIVE_WRITE_ROLES;
+export const MAIN_STEPS = Auth.FLOW_MAIN_STEPS;
+export const SUB_STAGES = Auth.FLOW_SUB_STAGES;
+export const GUARDS = Auth.FLOW_GUARDS;
+export const ROLE_ENTRIES = Auth.ROLE_ENTRIES;
+export const NOTIFICATION_TYPES = Auth.NOTIFICATION_TYPES;
+export const ATTACHMENT_CATEGORIES = Auth.ATTACHMENT_CATEGORIES;
+export const PLAN_KINDS = Auth.PLAN_KINDS;
+export const CONTRACT_TYPES = Auth.CONTRACT_TYPES;
 export const BACKUP_PROVIDER = Auth.BACKUP_PROVIDER || 'local-sim';
 
 export function canArchive(role, type) {
