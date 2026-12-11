@@ -133,8 +133,21 @@ const PAIRS = [
 // 角色名单类常量扫描（M-3 交付物 1）
 // ─────────────────────────────────────────────────────────────
 
-/** 扫描目录（相对项目根，非递归）。 */
-const SCAN_DIRS = ['shared', 'server'];
+/**
+ * 扫描目录（相对项目根，非递归）。
+ *
+ * 【为什么必须包含 public/】2026-12-11 补。
+ * 原来只扫 shared/ + server/，于是前端镜像常量**结构上看不见**：
+ *   · public/v2/skeleton.js:12732  const S22_ROLES = [...]   // 注释自称"镜像后端 AGENT_ROSTER_ROLES"
+ *   · public/v2/skeleton.js:12373  const ACCEPTANCE_SIGN_ROLES = [...]  // 与 engine.js:888 同名同内容
+ * 前者改了名，按"同名分组"永远抓不到；后者同名，但目录不在范围内也抓不到。
+ * 而这两类正是最危险的形态：只改后端不改前端 → 「菜单放行 ∧ 后端 403」。
+ *
+ * 【为什么敢扩】public/ 下只有 3 个 .js（app.js / v2/api.js / v2/skeleton.js），
+ * 其中符合 DECL_RE 的共 7 个常量，全部是角色名单或 SEG_KEYS 一类，误报面很小。
+ * 实测扩展后总数 19 → 26 个常量，新增的都在 skeleton.js。
+ */
+const SCAN_DIRS = ['shared', 'server', 'public', 'public/v2'];
 
 /**
  * 角色名单类常量的声明。捕获组 1 是变量名；`=` 右侧的内容由 matchArrayLiteral() 解析。

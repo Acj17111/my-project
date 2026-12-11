@@ -12729,7 +12729,13 @@ async function signS20(el) {
 //      摆一个点了 404 的按钮就是骗人。
 // 权限：OWNER / PROJECT_ADMIN / ADMIN；其余角色 403 → 无权限分支卡（后端 message 原文透传）。
 // ============================================================
-const S22_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN'];   // 镜像后端 AGENT_ROSTER_ROLES，仅用于屏上说明
+// 【为什么用与后端同名的常量，而不是 S22_ROLES】2026-12-11 改。
+// 原名 S22_ROLES 是「镜像后端 AGENT_ROSTER_ROLES」—— 内容相同、名字不同。
+// 那是 `verify:defs` 结构上抓不到的形态（它按同名分组判重复）：
+// 只改后端不改前端 → 前端仍放行、后端返回 403，正是 M-1 要防的「菜单放行 ∧ 后端 403」。
+// 改名后两侧同名，检查器会报 WARN「内容相同，建议合并到单一真源」，
+// 任何一侧单独改动都会变成 FAIL（内容不同）。这是把「沉默的重复」变成「可见的重复」。
+const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN'];   // 与 shared/engine.js:310 镜像，仅用于屏上说明
 /** seatType → 中文（后端一对一：aiBudgetIds = 材料预算席位，aiDocIds = 资料席位） */
 const S22_SEAT_LABELS = { aiBudgetIds: '材料预算席位', aiDocIds: '资料席位' };
 /** 账号状态 → 色标；文字仍取后端 statusLabel，不另建中英映射 */
@@ -12865,7 +12871,7 @@ function renderS22(el) {
     + '后端 notModeled 中仍无数据源的两项：' + nm.join(' / ')
     + ' —— 它们是「功能还没建模」，不是「数值为 0」。');
 
-  const allowed = S22_ROLES.indexOf(String(S22.role || '')) >= 0;
+  const allowed = AGENT_ROSTER_ROLES.indexOf(String(S22.role || '')) >= 0;
   setOv(el, 's22-role', '当前角色 ' + metaRoleLabel(S22.meta, S22.role) + ' · '
     + (allowed ? '可查看智能体名册' : '不在名册可见角色内')
     + ' · 名册是全平台口径（' + total + ' 个 AI 账号），不随项目组变化');
