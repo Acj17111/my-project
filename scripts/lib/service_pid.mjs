@@ -9,7 +9,12 @@
  *   · scripts/observe_service.mjs     :151
  *   · scripts/service_heartbeat.mjs   :239
  *   · scripts/service_status.mjs      :39
- *   · scripts/stop_service.mjs        :58   （本轮不动，留待下轮）
+ *   · scripts/stop_service.mjs        :58
+ *
+ * 2026-12-11 四份全部收口到本模块。其中前三个是纯读调用方先合并，
+ * stop_service 因含 unlink（停止后删 PID 文件）单独一轮处理 ——
+ * 它现在只从本模块 import「读取」与「路径常量」，删除动作仍留在它自己
+ * 的 main() 里（见下方第三节）。
  *
  * 4 份拷贝本身不费多少行，真正的风险是**静默不一致**：
  *   service.pid 的格式若变化（增加字段、改成纯数字、字段改名），只需要改一处；

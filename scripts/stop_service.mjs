@@ -30,10 +30,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+// service.pid 的读取收口到 scripts/lib/service_pid.mjs（2026-12-11）。
+// 至此 scripts/ 下原先 4 份逐字相同的 readPid() 全部合并为一处：
+//   observe_service / service_heartbeat / service_status / stop_service。
+// PID 文件格式若变化，只需改那个模块一处，不会出现「有脚本说活着、
+// 有脚本说格式损坏」这种静默不一致。
+//
+// ⚠️ 本脚本对 PID 文件仍有**写/删**操作（unlinkSync，停止后清理记录）。
+//    那是本脚本的业务动作，`lib/service_pid.mjs` 只提供读取路径常量 PID_FILE，
+//    不承担删除职责 —— 保持该模块为零副作用的纯查询模块。
+import { PID_FILE, readPid } from './lib/service_pid.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-const PID_FILE = path.join(ROOT, 'logs', 'service.pid');
 
 const ARGV = process.argv.slice(2);
 const FLAG = {
@@ -54,13 +63,6 @@ function isAlive(pid) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function readPid() {
-  try {
-    const o = JSON.parse(fs.readFileSync(PID_FILE, 'utf-8'));
-    return o && typeof o.pid === 'number' ? o : null;
-  } catch { return null; }
-}
 
 async function main() {
   console.log('');
