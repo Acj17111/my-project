@@ -254,12 +254,19 @@ function ensureDir(dirAbs, why) {
  * @param {string} why 这个文件用来做什么
  */
 function copyFileInto(srcAbs, dstAbs, why) {
+  // ⚠️ 底层用的是 fs.copyFileSync（含 stat + 内容拷贝的一体操作）。
+  //    请勿改成「readFileSync + writeFileSync」——
+  //    那会丢掉源文件的 mode/权限位与 mtime，而且对大文件要整体读进内存。
+  //    本处复制的 start_service.mjs 与 server/index.js 都是可执行脚本，
+  //    权限位丢了在 Unix 上会导致 spawn 失败（EACCES），
+  //    而报错信息看起来像「被测脚本跑不起来」，排查方向会被带偏。
   if (!fs.existsSync(srcAbs)) {
     throw new SandboxPrepareError(
       `源文件不存在（${why}）：${srcAbs}\n`
       + '  这属于测试夹具问题，不是被测脚本的 bug。先确认该文件在仓库里存在。');
   }
   try {
+    // ← 实际复制就这一行（同样保留源文件的权限与时间戳）。
     fs.copyFileSync(srcAbs, dstAbs);
   } catch (e) {
     throw new SandboxPrepareError(
