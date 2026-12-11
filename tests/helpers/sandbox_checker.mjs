@@ -97,6 +97,12 @@ function childEnv() {
  *       box.cleanup();   // 幂等、容错
  *     }
  *
+ * ⚠️ 本沙箱**不预置任何仓库文件** —— 被测检查器依赖的本地 import
+ *    （如 check_same_defs 的 ../shared/auth.js）必须由调用方自己铺好。
+ *    漏铺时检查器会 MODULE_NOT_FOUND，而自检 L1 会把它判成
+ *    「检查器自身不可用（exit 2）」—— 报错指向错误。
+ *    这条契约由 tests/test_sandbox_dependency_contract.mjs 自动验证。
+ *
  * @param {string} tag 放入目录名，便于残留目录一眼看出是谁留下的（只用 [A-Za-z0-9_-]）
  * @returns {{
  *   root: string,
