@@ -45,10 +45,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createWorkBuddyCloud, createMemoryStorage } from "@tencent-ai/workbuddy-cloud-sdk";
 
+import { CLOUD_CONFIG_PATH } from './lib/cloud_config.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const STORE_PATH = path.join(ROOT, "data", "store.json");
-const CONFIG_PATH = path.join(ROOT, "config", "cloud.json");
+// 路径来源收口到 lib/cloud_config.mjs（2026-12-11）。
+// 本文件的「环境变量优先、缺省读文件」逻辑保持不变。
+const CONFIG_PATH = CLOUD_CONFIG_PATH;
 
 const MAX_BATCH = 200;
 const MAX_ATTEMPTS = 3;

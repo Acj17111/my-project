@@ -206,6 +206,12 @@ function runPositiveControl() {
       fs.mkdirSync(path.join(sandbox, d), { recursive: true });
     }
     fs.copyFileSync(TARGET, path.join(sandbox, 'scripts', 'start_service.mjs'));
+    // 【必须连 scripts/lib/ 一起复制】2026-12-11 补。
+    // start_service.mjs 现在 import './lib/cloud_config.mjs'（云端配置路径收口），
+    // 沙箱里缺这个目录就会 MODULE_NOT_FOUND —— 表现为「未能解析 JSON（exit 1）」，
+    // 而不是它想验的「自检失败时计数一致」。
+    // 用递归复制整个 lib/ 而不是逐个文件：以后 lib/ 再加模块不用回来改这里。
+    fs.cpSync(path.join(ROOT, 'scripts', 'lib'), path.join(sandbox, 'scripts', 'lib'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'server', 'index.js'), path.join(sandbox, 'server', 'index.js'));
     // 缺 publishableKey 与 resourceId —— 必然让 checkConfig 记 FAIL
     fs.writeFileSync(

@@ -22,12 +22,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CloudStore } from '../shared/cloud_store.js';
+// 云端配置路径收口到 scripts/lib/cloud_config.mjs（2026-12-11）。
+// 只替换路径来源，本文件自己的 JSON.parse 与错误处理保持不变 ——
+// 各脚本对「配置缺失」的处置不同（有的继续跑、有的退出），不能统一成 readCloudConfig。
+import { CLOUD_CONFIG_PATH } from './lib/cloud_config.mjs';
 
 const APPLY = process.argv.includes('--apply');
 const DISABLE = process.argv.includes('--disable');
 const TARGET = !DISABLE; // 默认 true；--disable 时写 false
 const root = fileURLToPath(new URL('../', import.meta.url));
-const cfg = JSON.parse(fs.readFileSync(path.join(root, 'config', 'cloud.json'), 'utf8'));
+const cfg = JSON.parse(fs.readFileSync(CLOUD_CONFIG_PATH, 'utf8'));
 
 const mk = () => new CloudStore({
   applicationId: cfg.applicationId, endpoint: cfg.endpoint,

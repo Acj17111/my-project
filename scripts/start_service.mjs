@@ -78,6 +78,7 @@ import os from 'node:os';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { CLOUD_CONFIG_PATH } from './lib/cloud_config.mjs';
 /* ==========================================================================
  * 路径与环境（全部从脚本自身位置推导，不依赖 cwd）
  * ======================================================================== */
@@ -89,7 +90,10 @@ const PID_FILE = path.join(LOGS, 'service.pid');
 const OUT_LOG = path.join(LOGS, 'service.out.log');
 const ERR_LOG = path.join(LOGS, 'service.err.log');
 const ENTRY = path.join(ROOT, 'server', 'index.js');
-const CLOUD_CFG = path.join(ROOT, 'config', 'cloud.json');
+// 路径来源收口到 lib/cloud_config.mjs（2026-12-11）。
+// 本文件的模式判定（cloud/file 降级、JSON 语法检查、字段校验）完全保留，
+// 只把「路径从哪来」统一掉。
+const CLOUD_CFG = CLOUD_CONFIG_PATH;
 const STORE_FILE = path.join(ROOT, 'data', 'store.json');
 const NODE_MODULES = path.join(ROOT, 'node_modules');
 

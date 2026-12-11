@@ -20,13 +20,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CloudStore } from '../shared/cloud_store.js';
+import { CLOUD_CONFIG_PATH } from './lib/cloud_config.mjs';
 import { OpsEngine, ARCHIVE_TRASH_RETENTION_DAYS } from '../shared/engine.js';
 
 const APPLY = process.argv.includes('--apply');
 const DAYS = ARCHIVE_TRASH_RETENTION_DAYS;
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-const cfgPath = path.join(root, 'config', 'cloud.json');
+const cfgPath = CLOUD_CONFIG_PATH;   // 路径来源收口（2026-12-11）；本文件用 existsSync 决定 cloud/file 模式，
+                                     // 故只替换路径、不改成 readCloudConfig（后者在文件缺失时会抛异常）
 const useCloud = fs.existsSync(cfgPath);
 let engine;
 

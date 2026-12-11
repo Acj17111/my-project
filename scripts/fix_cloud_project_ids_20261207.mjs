@@ -22,12 +22,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CloudStore } from '../shared/cloud_store.js';
+import { CLOUD_CONFIG_PATH } from './lib/cloud_config.mjs';
 
 const TEST_SET = new Set(['PG-031', 'PG-032', 'PG-033', 'PG-034', 'PG-035', 'PG-036', 'PG-037']);
 const APPLY = process.argv.includes('--apply');
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-const cfgPath = path.join(root, 'config', 'cloud.json');
+const cfgPath = CLOUD_CONFIG_PATH;   // 路径来源收口到 lib/cloud_config.mjs（2026-12-11）
 if (!fs.existsSync(cfgPath)) { console.error('缺少 config/cloud.json'); process.exit(1); }
 const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 
