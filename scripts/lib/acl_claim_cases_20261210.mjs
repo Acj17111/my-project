@@ -330,6 +330,60 @@ export const CASES = [
     source: 'shared/engine.js:5808 `if (!isOwner && !isAdmin)` —— ADMIN 走豁免分支放行，'
       + '落到 5814 档位校验返回 400',
   },
+
+  // ── 第 12/13 组 · 状态判定先于权限判定（409 vs 403 的顺序）──────────────
+  //
+  // 【为什么补这两条】上一轮「作废/锁定/冻结」类共 62 条断言，其中 46 条是
+  // 409 状态码（WINDOW_LOCKED 占 26 条），16 条是 403 权限码。
+  // 逐条核过之后发现：
+  //   · 16 条 403 里 15 条是 BOOK_LOCK_FORBIDDEN / BOOK_VOID_FORBIDDEN 的重复，
+  //     而这两个**已由第 6/5 组覆盖**；剩下 1 条 READONLY_FORBIDDEN 代码里不存在
+  //     （docs 自己也写「代码中无此码，阶段 2~3 待补」）—— 详见下方注释。
+  //   · 46 条 409 是真的空白，但它们不是**权限**断言，不该混进本表。
+  //
+  // 所以只挑出一条**既能验证权限边界、又零写入**的 409 案例：
+  // 【为什么是 /iterations 而不是 /estimate 或 /tier】
+  //   · /estimate 看似零写入（幂等分支 changed:false），实际会调 recordAgentCall
+  //     并 flush 落盘 —— 实测确认它会新增 agentCalls 记录（见 2026-12-11 的教训）。
+  //   · /tier 的判定顺序是「窗口锁定 → 档位校验」，传非法档位先撞 INVALID_TIER，
+  //     测不到 WINDOW_LOCKED。
+  //   · /iterations 的 409 在权限层之后、写入层之前，纯拒绝。
+  //     实测连调 3 次，agentCalls 计数 39 → 39 不变，确认零写入。
+  //
+  // 【这一对案例测什么】同账号、同端点、同方法，只换 projectId → 两个不同码：
+  //   PG-001（窗口 CONFIRMED）→ 409 WINDOW_LOCKED
+  //   PG-006（窗口 NEGOTIATING 但 own001 不是该组业主）→ 403 ITERATION_FORBIDDEN
+  // 这直接证明了「状态判定先于权限判定」这个顺序，而不是靠读代码推断。
+  // 若哪天有人把顺序改反，PG-001 就会从 409 变 403，这两条同时变红。
+  {
+    id: 'iterations-window-locked',
+    endpoint: '/api/v2/budget/window/{projectId}/iterations',
+    method: 'POST',
+    role: 'OWNER',
+    projectId: 'PG-001',      // 该组 eng_budget 窗口已 CONFIRMED
+    body: {},
+    expect: 409,
+    expectCode: 'WINDOW_LOCKED',
+    resolveBook: null,
+    measured: '2026-12-11 · own001 · PG-001 HTTP 409 WINDOW_LOCKED；'
+      + 'aib001 同样 409（与角色无关，是窗口状态）；连调 3 次零写入（agentCalls 39→39）',
+    source: 'shared/engine.js:6182 窗口态判定在席位/权限判定之后、写入之前；'
+      + 'docs/AI角色职责边界与实现说明_20261209_v1.md 等 26 处提及 WINDOW_LOCKED',
+  },
+  {
+    id: 'iterations-own-not-seated',
+    endpoint: '/api/v2/budget/window/{projectId}/iterations',
+    method: 'POST',
+    role: 'OWNER',
+    projectId: 'PG-006',      // own001 不属于 PG-006
+    body: {},
+    expect: 403,
+    expectCode: 'ITERATION_FORBIDDEN',
+    resolveBook: null,
+    measured: '2026-12-11 · own001 · PG-006 HTTP 403 ITERATION_FORBIDDEN',
+    source: 'shared/engine.js:6161「仅本组业主 / 设计 / 项管 / AI 预算员可提交方案迭代」',
+  },
 ];
+
 
 
