@@ -1,0 +1,68 @@
+name: EOL Convention
+
+# 只做一件事：校验文本文件行尾是否符合 .gitattributes 的约定。
+#
+# 为什么单独一个 workflow 而不是塞进已有的测试流水线：
+#   本仓库当前没有 CI 配置，这是新建的。如果将来有了主流水线，这个检查
+#   仍建议保持独立 —— 它不依赖 npm install、不联网、3 秒跑完，
+#   独立成 job 后能与「重」的测试流水线并行，不会拖慢整体反馈时间。
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  eol:
+    name: 行尾约定校验
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 阶段：checkout ───────────────────────────────────────
+      # 必须真正检出工作区。eol 校验读的是「工作区磁盘上的行尾」，
+      # 而不是仓库里的 blob（blob 永远是 LF，看不出问题）。
+      # 因此不能用 sparse-checkout 排除文本文件，也不能对裸仓库跑。
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── 阶段：环境准备 ───────────────────────────────────────
+      # 只需要 node，不需要 npm install —— 校验器零依赖。
+      # 用 v20 是因为 package.json 的 engines 要求 node >= 18。
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # ── 阶段：静态检查（在构建/测试之前）────────────────────
+      # 放在这一步的理由：
+      #   ① 它 3 秒跑完且不依赖构建产物，早期失败能省下后面的等待
+      #   ② 行尾错了，后续 diff / 产物校验的结果都不可信
+      #   ③ 与业务逻辑无关，失败原因单一，排查成本低
+      #
+      # --require-no-autocrlf 是本步骤的关键：
+      #   GitHub Actions 上 core.autocrlf 默认为空（等同 false）。
+      #   加此参数可确保环境没被意外改动 —— 因为 autocrlf=true 时，
+      #   工作区行尾由「eol 属性 + autocrlf」共同决定，无法单独
+      #   证伪 eol 属性是否写对。该参数不符时脚本以退出码 2 失败。
+      - name: Check EOL convention
+        run: sh scripts/ci_check_eol.sh --require-no-autocrlf
+
+      # ── 阶段：失败时给出修复指引 ─────────────────────────────
+      # 只在失败时执行，把当前 w/lf 的文件列出来，省去维护者
+      # 自己去翻日志定位。
+      - name: 失败诊断（仅失败时）
+        if: failure()
+        run: |
+          echo "::group::当前 w/lf 的文件"
+          git ls-files --eol | grep 'w/lf' || true
+          echo "::endgroup::"
+          echo "::group::core.autocrlf"
+          git config core.autocrlf || echo "(未设置)"
+          echo "::endgroup::"
+          echo ""
+          echo "修复方式："
+          echo "  git add --renormalize <文件>   然后重新检出"
+          echo "  若仍不符，检查 .gitattributes 是否被后置规则覆盖"
+          echo ""
+          echo "注意：本地 git clone /本地路径 不会应用属性过滤器，需用 file:// 形式"
