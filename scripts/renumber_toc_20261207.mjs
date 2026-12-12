@@ -28,7 +28,8 @@ const ROOT = process.cwd();
 const TOC = path.join(ROOT, 'docs', '00_交付文档总目录_20261207_v1.md');
 const APPLY = process.argv.includes('--apply');
 
-const src = readFileSync(TOC, 'utf-8');
+// 行尾归一化：下面按 \n 切行后改写目录，CRLF 会残留 \r 并被写回文件
+const src = readFileSync(TOC, 'utf-8').replace(/\r\n/g, '\n');
 const lines = src.split('\n');
 
 // ── 1. 定位清单表区间 ────────────────────────────────────

@@ -344,7 +344,8 @@ test('无任何通知配置时，至少写归档文件，且不报错', async ()
 
   assert.deepEqual(r.channels, ['file']);
   assert.equal(r.ok, true);
-  const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
+  // 归一化行尾：归档文件由本程序写入，行尾为 \n；此处防御 CRLF 环境或平台差异
+  const lines = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
   assert.equal(lines.length, 1);
   assert.equal(JSON.parse(lines[0]).exitCode, 2);
 });
@@ -355,7 +356,8 @@ test('告警永久归档：多次投递追加而非覆盖', async () => {
   for (const code of [2, 3]) {
     await deliverAlert({ alert: buildExitAlert({ scriptName: 'x.mjs', code, stderrTail: '[x]' }), alertFile: file, env: {} });
   }
-  const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
+  // 归一化行尾：归档文件由本程序写入，行尾为 \n；此处防御 CRLF 环境或平台差异
+  const lines = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
   assert.equal(lines.length, 2, '应追加两条');
 });
 

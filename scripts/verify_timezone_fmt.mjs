@@ -12,7 +12,8 @@
  */
 import fs from 'node:fs';
 
-const JS = fs.readFileSync('public/v2/skeleton.js', 'utf8');
+// 行尾归一化：下面按 \n 切行后逐行正则匹配，CRLF 会残留 \r
+const JS = fs.readFileSync('public/v2/skeleton.js', 'utf8').replace(/\r\n/g, '\n');
 
 /** 从源码里按大括号配对抽出一个具名函数的完整文本 */
 function pickFn(name) {

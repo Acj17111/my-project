@@ -214,7 +214,8 @@ function checkM2Usable() {
 
 function detectState() {
   const m2Exists = fs.existsSync(M2_SCRIPT);
-  const src = fs.readFileSync(VERIFY_ALL, 'utf8');
+  // 行尾归一化：下面按 \n 切分算行号，CRLF 会使行号偏移
+  const src = fs.readFileSync(VERIFY_ALL, 'utf8').replace(/\r\n/g, '\n');
   // 注意：headIdx 是**字符偏移**，不是行号。日志里要显示行号需另行换算，
   // 否则会打出「第 39910 行」这种明显错误（char offset 被当行号用）。
   const headIdx = src.indexOf(PLACEHOLDER_HEAD);
@@ -356,7 +357,8 @@ function main() {
   // ── 第 4 步：启用接入（取消注释）──────────────────────────────────────
   section('第 4 步 · 启用接入');
   if (st.state === 'B') {
-    const src = fs.readFileSync(VERIFY_ALL, 'utf8');
+    // 行尾归一化：uncommentPlaceholder 按行处理，CRLF 会残留 \r
+    const src = fs.readFileSync(VERIFY_ALL, 'utf8').replace(/\r\n/g, '\n');
     const r = uncommentPlaceholder(src);
     if (!r.ok) {
       log('enable', 'FAIL', `取消注释失败：${r.reason}`);

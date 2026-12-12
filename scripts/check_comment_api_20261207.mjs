@@ -67,7 +67,8 @@ function extractRoutes(files) {
   for (const rel of files) {
     const p = path.join(ROOT, rel);
     if (!fs.existsSync(p)) continue;
-    const src = fs.readFileSync(p, 'utf-8');
+    // 行尾归一化：下面用 /\n\};/ 与 split('\n') 解析源码，CRLF 会使其失配
+    const src = fs.readFileSync(p, 'utf-8').replace(/\r\n/g, '\n');
 
     for (const m of src.matchAll(/p\s*===\s*'(?<path>\/api\/[^']*)'/g)) {
       staticSet.add(m.groups.path.split('?')[0]);
@@ -123,7 +124,8 @@ function commentScanner(src) {
 function extractCommentApis(file) {
   const full = path.join(ROOT, file);
   if (!fs.existsSync(full)) return [];
-  const src = fs.readFileSync(full, 'utf-8');
+  // 行尾归一化：下面按行切分并逐行解析注释，CRLF 会残留 \r
+  const src = fs.readFileSync(full, 'utf-8').replace(/\r\n/g, '\n');
   const isComment = commentScanner(src);
   const out = [];
   src.split('\n').forEach((ln, i) => {

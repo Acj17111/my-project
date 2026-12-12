@@ -505,7 +505,8 @@ function run(cmd, args, opts = {}) {
   const TAIL_TOLERANCE = 80;
   const needStamp = [];
   for (const f of DocPattern.pickLatest(entries, '.md', DOC_PATTERN, docMtimeDate).items.map((x) => x.base + '.md')) {
-    const raw = fs.readFileSync(path.join(docsDir, f), 'utf-8');
+    // 行尾归一化：下面按行做「时效戳在文末」的位置判定，CRLF 会干扰尾部偏移
+    const raw = fs.readFileSync(path.join(docsDir, f), 'utf-8').replace(/\r\n/g, '\n');
 
     let hit = false;
     let lastIdx = -1;
@@ -695,7 +696,8 @@ function run(cmd, args, opts = {}) {
   const broken = [];
   for (const d of fs.readdirSync(path.join(ROOT, 'docs'))) {
     if (!d.endsWith('.md')) continue;
-    let md = fs.readFileSync(path.join(ROOT, 'docs', d), 'utf8');
+    // 行尾归一化：下面用 /`[^`\n]*`/ 剔除行内代码，CRLF 下 \r 会改变该模式的边界判断
+    let md = fs.readFileSync(path.join(ROOT, 'docs', d), 'utf8').replace(/\r\n/g, '\n');
     // 剔除代码块与行内代码 —— 说明文档里常有 `![alt](path)` 作为示例文字，
     // 那是被引用的字符串，不是真实图片引用。
     md = md.replace(/```[\s\S]*?```/g, '');
@@ -742,7 +744,8 @@ function run(cmd, args, opts = {}) {
   if (!fs.existsSync(v2Path)) {
     record('v2 骨架完整性', 'FAIL', '缺少 public/v2/index.html');
   } else {
-    const html = fs.readFileSync(v2Path, 'utf-8');
+    // 行尾归一化：下面按行检查 section 结构，CRLF 会残留 \r
+    const html = fs.readFileSync(v2Path, 'utf-8').replace(/\r\n/g, '\n');
     const secs = [...html.matchAll(/<section[^>]*class="unit"[^>]*>/g)].map((m) => m[0]);
     const problems = [];
 

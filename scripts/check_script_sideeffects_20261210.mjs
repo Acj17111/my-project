@@ -1491,7 +1491,9 @@ function main() {
   const errors = [];
   for (const n of names) {
     try {
-      const src = fs.readFileSync(path.join(opts.dir, n), 'utf8');
+      // 行尾归一化：analyzeFile 做字符级扫描，靠 '\n' 判定行注释边界；
+      // CRLF 下会先遇到 \r，导致行注释未被清空、后续判定偏差。
+      const src = fs.readFileSync(path.join(opts.dir, n), 'utf8').replace(/\r\n/g, '\n');
       results.push(analyzeFile(n, src));
     } catch (e) {
       errors.push(`${n}：${e.message}`);

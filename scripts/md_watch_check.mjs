@@ -333,7 +333,8 @@ function checkTodo(lines) {
 export function checkFile(mdPath) {
   let raw;
   try {
-    raw = fs.readFileSync(mdPath, 'utf-8');
+    // 行尾归一化：下面按 \n 切行计算行号与列号，CRLF 会残留 \r 并让列号偏移
+    raw = fs.readFileSync(mdPath, 'utf-8').replace(/\r\n/g, '\n');
   } catch (e) {
     return [{ line: 0, col: 0, code: 'READ', level: 'ERROR', msg: `无法读取：${e.message}`, fix: '确认文件存在且有权限' }];
   }

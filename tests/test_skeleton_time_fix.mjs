@@ -202,7 +202,8 @@ test('todayLocalDate · 与 UTC 切片是两套算法（不能简单复用 toISO
 });
 
 test('static · skeleton.js 里不许再出现 toISOString().slice 取日期', () => {
-  const src = readFileSync(new URL('../public/v2/skeleton.js', import.meta.url), 'utf8');
+  // 行尾归一化：下面按行切分并逐行匹配，CRLF 会在行尾残留 \r 影响判断
+  const src = readFileSync(new URL('../public/v2/skeleton.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   // 排除注释行后再查：注释里提到错误写法是允许的（用于说明原因）
   const codeOnly = src.split('\n').filter((l) => !/^\s*(\*|\/\/)/.test(l)).join('\n');
   assert.equal(

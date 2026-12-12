@@ -186,7 +186,8 @@ test('dateOnly · 纯日期字符串恒等返回，不受容器时区影响', ()
 });
 
 test('静态守卫 · engine.js 的日期运算仍在用 UTC 后缀 T00:00:00Z', () => {
-  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+  // 行尾归一化：本用例按 "\n}" 切函数体，engine.js 在 eol=crlf 下是 "\r\n}"
+  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   // addDays / addYears / mondayOf / daysBetween 都必须显式带 Z，
   // 丢了 Z 就会按容器本地时区解析，导致每个日期整体前移/后移一天。
   const fns = ['addDays', 'addYears', 'mondayOf', 'daysBetween'];
@@ -200,7 +201,8 @@ test('静态守卫 · engine.js 的日期运算仍在用 UTC 后缀 T00:00:00Z',
 });
 
 test('静态守卫 · requestToday 不许绕过 nowIso 直接读系统时间', () => {
-  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+  // 行尾归一化：本用例按 "\n}" 切函数体，engine.js 在 eol=crlf 下是 "\r\n}"
+  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const i = src.indexOf('function requestToday(');
   assert.ok(i > 0, '应存在 requestToday');
   const body = src.slice(i, src.indexOf('\n}', i) + 2);

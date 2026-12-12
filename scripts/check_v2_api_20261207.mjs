@@ -71,7 +71,8 @@ function extractRoutes(files) {
   for (const rel of files) {
     const p = path.join(ROOT, rel);
     if (!fs.existsSync(p)) continue;
-    const src = fs.readFileSync(p, 'utf-8');
+    // 行尾归一化：下面用 /\n\};/ 解析 RESOURCES 块，CRLF 会失配
+    const src = fs.readFileSync(p, 'utf-8').replace(/\r\n/g, '\n');
 
     // ① 字符串字面量：p === '/api/xxx'（去掉 query）
     for (const m of src.matchAll(/p\s*===\s*'(?<path>\/api\/[^']*)'/g)) {
@@ -126,7 +127,8 @@ function extractRoutes(files) {
 function extractDeclared(htmlPath) {
   const full = path.join(ROOT, htmlPath);
   if (!fs.existsSync(full)) throw new Error(`找不到 ${htmlPath}`);
-  const html = fs.readFileSync(full, 'utf-8');
+  // 行尾归一化：下面按行解析 HTML 屏声明，CRLF 会残留 \r
+  const html = fs.readFileSync(full, 'utf-8').replace(/\r\n/g, '\n');
 
   // 按屏收集：{ path → Set<屏号> }
   const declared = new Map();

@@ -7,7 +7,8 @@ import path from 'node:path';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine } from '../shared/engine.js';
 
-const APP_JS = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+// 行尾归一化：下面按行切分后逐行正则匹配，CRLF 会在行尾残留 \r 影响判断
+const APP_JS = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const dataDir = path.join(os.tmpdir(), 'wb_ops_ui_' + Date.now());
 let server, base, sandbox, OPS;
 

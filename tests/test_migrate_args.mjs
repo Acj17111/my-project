@@ -21,7 +21,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SRC_PATH = path.join(ROOT, 'scripts', 'migrate_m3_seats.mjs');
-const SRC = fs.readFileSync(SRC_PATH, 'utf8');
+// 行尾归一化：本用例用正则从源码里截取函数体，模式含 "\n}"，
+// 源码在 eol=crlf 下是 "\r\n}" 会失配。读入后统一为 LF。
+const SRC = fs.readFileSync(SRC_PATH, 'utf8').replace(/\r\n/g, '\n');
 
 /** 从真实源码里取出常量 + parseIntervalArg，在隔离上下文里求值 */
 function loadParser() {

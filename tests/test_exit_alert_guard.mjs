@@ -24,7 +24,11 @@ import { fileURLToPath } from 'node:url';
 import { EXIT_ALERT_MAP, buildExitAlert } from '../shared/exit_alert.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ALERT_SRC = fs.readFileSync(path.join(HERE, '..', 'shared', 'exit_alert.js'), 'utf8');
+// 行尾归一化：本用例用正则匹配源码文本形状，源码在 eol=crlf 下会是 \r\n，
+// 使 ",\n" 之类的字面模式失配。读入后统一为 LF，与本仓 eol 约定解耦。
+const ALERT_SRC = fs
+  .readFileSync(path.join(HERE, '..', 'shared', 'exit_alert.js'), 'utf8')
+  .replace(/\r\n/g, '\n');
 
 /** 取出 buildExitAlert 里 brief 的赋值表达式（右值部分） */
 function briefAssignExpr() {

@@ -466,7 +466,8 @@ function scanRoleConstDups() {
       const relPath = `${dirRel}/${name}`;
       let text;
       try {
-        text = fs.readFileSync(path.join(dirAbs, name), 'utf8');
+        // 行尾归一化：collectDecls 按 \n 定位声明边界，CRLF 会使行号与切片偏移
+        text = fs.readFileSync(path.join(dirAbs, name), 'utf8').replace(/\r\n/g, '\n');
       } catch {
         continue; // 读不了就跳过，但计过文件数，便于发现异常
       }

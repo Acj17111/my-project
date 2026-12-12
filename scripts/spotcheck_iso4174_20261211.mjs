@@ -81,7 +81,8 @@ function checkOne(target) {
     add('F0', '脚本存在', false, `找不到 ${rel}`);
     return result;
   }
-  const src = fs.readFileSync(abs, 'utf8');
+  // 行尾归一化：下面按 \n 切行并逐行判定，CRLF 会残留 \r 致行首匹配失效
+  const src = fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n');
   const lines = src.split('\n');
 
   // ── F1 强标记是代码里真调用 ──────────────────────────

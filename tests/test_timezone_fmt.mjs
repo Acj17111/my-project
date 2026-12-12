@@ -31,7 +31,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const JS = fs.readFileSync(path.join(ROOT, 'public/v2/skeleton.js'), 'utf8');
+// 行尾归一化：本用例按行切分 + 正则抽函数体，CRLF 会使行尾残留 \r 并干扰匹配
+const JS = fs.readFileSync(path.join(ROOT, 'public/v2/skeleton.js'), 'utf8').replace(/\r\n/g, '\n');
 
 /** 从源码里按大括号配对抽出具名函数的完整文本 */
 function pickFn(name) {
