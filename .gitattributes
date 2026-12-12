@@ -37,7 +37,22 @@
 *.yaml     text eol=crlf
 *.sha256   text eol=crlf
 *.body     text eol=crlf
+*.csv      text eol=crlf
+*.sql      text eol=crlf
+*.svg      text eol=crlf
 .gitignore text eol=crlf
+
+# ---- 例外：Linux/macOS 可执行脚本与属性文件，必须 LF ----
+# 为什么 dist/check-remotes 不能是 CRLF：
+#   它是 scripts/build_standalone.py 生成的分发脚本（见该脚本第 15 行说明），
+#   首行是 `#!/usr/bin/env python3`，且生成时 chmod +x（第 197 行）。
+#   若行尾变成 CRLF，shebang 实际变成 `#!/usr/bin/env python3\r`，
+#   Linux 内核会把 \r 当作解释器路径的一部分，运行报
+#   `bad interpreter: /usr/bin/env python3^M: no such file or directory`。
+#   注意：Git Bash(MSYS) 对此有容错，本机测不出问题 —— 不能因为它「在这能跑」
+#   就认为安全，必须按原生 Linux 语义保守处理。
+#   本文件无扩展名（不带 .py），因此不被上面的 *.py 规则覆盖。
+dist/check-remotes text eol=lf
 
 # ---- 例外：属性文件自身始终为 LF ----
 # 为什么单独开例外：
