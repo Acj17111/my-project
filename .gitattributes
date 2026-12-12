@@ -1,32 +1,53 @@
 # ---------------------------------------------------------------------------
-# 行尾统一：文本文件一律 LF，二进制文件禁止自动转换
+# 行尾约定：文本文件一律 CRLF，二进制文件禁止自动转换
 # ---------------------------------------------------------------------------
-# 【为什么需要】本机 core.autocrlf=true，用编辑器 / 脚本（尤其 Python 文本模式）
-# 改一个只有几处措辞的 md，会把整篇 LF 转成 CRLF。提交时 git 虽会自动归一化，
-# 但 diff 视图、`diff` 命令、以及非 git 的比对工具都会被 365 行「全文件差异」
-# 淹没，真正的内容改动淹在里面看不见。2026-12-06 就踩过一次。
+# 【为什么是 eol=crlf 而不是 text=auto】text=auto 依赖各人本机的 autocrlf 设置，
+# 换一台机器行为就变。eol=crlf 是仓库级约定：不管谁检出、用什么系统，
+# 工作区文本文件都是 CRLF。仓库内的 blob 仍按 LF 存储（git 归一化），
+# 差异在于**检出时的落盘格式**。
 #
-# 【为什么用 eol=lf 而不是 text=auto】text=auto 依赖各人本机的 autocrlf 设置，
-# 换一台机器行为就变。eol=lf 是仓库级约定：不管谁检出、用什么系统，工作区都是 LF。
+# 【2026-12-12 变更】原规则为 `text eol=lf`，现改为 `text eol=crlf`。
+# 变更后工作区文本文件为 CRLF；`git status` 会先把已经以 LF 检出的文件
+# 标记为「已修改」（内容哈希不变，仅行尾变化），需执行一次重新规范化：
+#     git add --renormalize .
+#     git status            # 确认只有行尾变化
+#     git commit -m "chore(eol): 按 .gitattributes 重新规范化为 CRLF"
+# 否则下次提交会把大量仅行尾变化的文件一并带入，污染 diff 视图。
+#
+# 【历史背景】此前用 eol=lf 是为了避免本机 core.autocrlf=true 导致编辑器
+# 或 Python 文本模式改一个 md 就整篇转成 CRLF、让 365 行「全文件差异」
+# 淹没真实改动（2026-12-06 踩过一次）。改用 eol=crlf 后此风险方向反转：
+# 需注意 diff 工具是否忽略行尾，建议配合 `git diff --ignore-cr-at-eol` 或
+# `git config diff.ignoreCRAtEOL true`（局部）查看真实内容改动。
 
-# ---- 文本：强制 LF ----
-*.md       text eol=lf
-*.mjs      text eol=lf
-*.js       text eol=lf
-*.cjs      text eol=lf
-*.py       text eol=lf
-*.ps1      text eol=lf
-*.bat      text eol=lf
-*.sh       text eol=lf
-*.json     text eol=lf
-*.txt      text eol=lf
-*.html     text eol=lf
-*.css      text eol=lf
-*.yml      text eol=lf
-*.yaml     text eol=lf
-*.sha256   text eol=lf
-*.body     text eol=lf
-.gitignore text eol=lf
+# ---- 文本：强制 CRLF ----
+*.md       text eol=crlf
+*.mjs      text eol=crlf
+*.js       text eol=crlf
+*.cjs      text eol=crlf
+*.py       text eol=crlf
+*.ps1      text eol=crlf
+*.bat      text eol=crlf
+*.sh       text eol=crlf
+*.json     text eol=crlf
+*.txt      text eol=crlf
+*.html     text eol=crlf
+*.css      text eol=crlf
+*.yml      text eol=crlf
+*.yaml     text eol=crlf
+*.sha256   text eol=crlf
+*.body     text eol=crlf
+.gitignore text eol=crlf
+
+# ---- 例外：属性文件自身始终为 LF ----
+# 为什么单独开例外：
+#   1) 本文件不被上面的扩展名规则匹配，会落到 git 的默认 text 处理，
+#      在 core.autocrlf=true 的机器上会被转成 CRLF，产生「自己改自己」的噪音；
+#   2) .gitattributes 常被各类工具（CI、编辑器、git 自身）以纯文本读取，
+#      LF 是跨平台最稳妥的格式，避免 CRLF 导致规则解析异常（如行尾 \r 进入
+#      模式串，使 `*.md\r` 无法匹配）。
+# 这一行必须放在所有 `text eol=crlf` 规则之后，后出现的规则优先级更高。
+.gitattributes text eol=lf
 
 # ---- 二进制：不做行尾转换，也不做 diff ----
 *.docx     binary
