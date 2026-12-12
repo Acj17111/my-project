@@ -54,6 +54,17 @@
 #   本文件无扩展名（不带 .py），因此不被上面的 *.py 规则覆盖。
 dist/check-remotes text eol=lf
 
+# 为什么 scripts/ci_check_eol.sh 必须是 LF：
+#   它是 CI 包装脚本，首行 `#!/bin/sh`，在 CI 里常以 `./scripts/ci_check_eol.sh`
+#   或 `sh scripts/ci_check_eol.sh` 调用。CRLF 下 shebang 变成 `#!/bin/sh\r`，
+#   原生 Linux 直接执行会报 `bad interpreter: /bin/sh^M`。
+#   用 `sh 脚本` 显式调用时不受影响，但直接执行（chmod +x 后 ./xx.sh）会失败 ——
+#   两种调用方式都得能用，所以保守取 LF。
+#   同理，scripts/hooks/*.sh 虽为 *.sh 规则（crlf），但它们由 install_merge_hook.py
+#   以 newline='\n' 写入 .git/hooks/，装到磁盘后自动变 LF，故不受影响；
+#   本文件是唯一被直接执行的 .sh，必须显式豁免。
+scripts/ci_check_eol.sh text eol=lf
+
 # ---- 例外：属性文件自身始终为 LF ----
 # 为什么单独开例外：
 #   1) 本文件不被上面的扩展名规则匹配，会落到 git 的默认 text 处理，
