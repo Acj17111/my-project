@@ -44,6 +44,7 @@ dist/_build/
 # 推送辅助脚本（一次性工具，含凭据读入逻辑，本地用后即弃，不入库）
 setup_remote_and_push.sh
 read_token_from_clipboard.ps1
+push_to_github.ps1
 .git_token
 
 # 打包与传输脚本（用于把仓库拷到另一台机器，一次性用途，不入库）
