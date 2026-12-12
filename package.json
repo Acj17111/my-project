@@ -71,7 +71,9 @@
     "verify:objmap:break": "node scripts/verify_object_mapping_invariants_20261211.mjs --with-break",
     "check:eol": "node scripts/check_eol_convention.mjs",
     "check:eol:strict": "node scripts/check_eol_convention.mjs --strict",
-    "check:eol:json": "node scripts/check_eol_convention.mjs --json"
+    "check:eol:json": "node scripts/check_eol_convention.mjs --json",
+    "ci:eol": "sh scripts/ci_check_eol.sh",
+    "ci:eol:strict": "sh scripts/ci_check_eol.sh --strict"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
