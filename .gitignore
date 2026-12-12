@@ -40,3 +40,6 @@ logs/
 
 # 打包中间产物（PyInstaller workpath，可重现，不必入库）
 dist/_build/
+
+# 一次性推送辅助脚本（含用户名/token/仓库名占位符，本地用后即弃，不入库）
+push_to_github.sh
