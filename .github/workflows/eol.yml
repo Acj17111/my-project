@@ -8,10 +8,23 @@ name: EOL Convention
 #   独立成 job 后能与「重」的测试流水线并行，不会拖慢整体反馈时间。
 
 on:
+  # 推送到主分支时校验
   push:
     branches: [master, main]
+  # PR 时校验（含 fork 提交的 PR）
   pull_request:
+  # 支持在 Actions 页面手动触发，便于推送后立即验证
   workflow_dispatch:
+
+# 同一分支/PR 连续推送时，取消上一次未完成的运行 ——
+# 行尾检查是幂等的，旧运行的结果没有保留价值，取消可省 runner 时间。
+concurrency:
+  group: eol-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# 最小权限：本 workflow 只读代码、不做任何写操作
+permissions:
+  contents: read
 
 jobs:
   eol:
