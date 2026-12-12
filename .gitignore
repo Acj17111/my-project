@@ -45,3 +45,7 @@ dist/_build/
 setup_remote_and_push.sh
 read_token_from_clipboard.ps1
 .git_token
+
+# 打包脚本与产物（用于把仓库拷到另一台机器，一次性用途，不入库）
+pack_repo.sh
+*.tar.gz
