@@ -76,6 +76,10 @@ dist/check-remotes text eol=lf
 *.ico      binary
 *.zip      binary
 *.genie    binary
+# *.exe 原先漏声明，靠 git 探测内容里的 NUL 字节才被判为二进制。
+# 这属于「依赖自动探测」而非「显式约定」：若某个 exe 内容恰好不含 NUL，
+# git 可能误判为文本并参与行尾归一化，损坏可执行文件。补上显式声明。
+*.exe      binary
 
 # ---- 生成物：docx/pdf 由 md 导出，diff 无意义；标记 linguist 便于统计 ----
 docs/*.docx linguist-generated=true
