@@ -147,6 +147,25 @@ test('DELETE /api/archives/{id}：ADMIN_ONLY 在窗口层之后，窗口层可�
     Object.assign(WINDOW_MATRIX.DESIGN, savedDrawings);
     engine.d.policyFlags.windowAcl = W;
   }
+
+  // 断言三（静态补充）：windowAction 不得被写死成常量
+  //
+  // 【为什么行为断言拦不住这个】
+  // DESIGN 对 drawings 的窗口值是 'w'，而「写」蕴含「读」（canWindow 内 w ⊇ r）。
+  // 断言二把该格篡改成 null 后，'r' 与 'w' 都会被拒 —— 于是无论这行是三元、
+  // 还是写死 'w'、写死 'r'，断言二都会拿到 WINDOW_ACCESS_DENIED 并通过。
+  // 再看单分支：GET 用 'r'、DELETE 用 'w'，任一分支都无法反推三元是否还在。
+  // 实测确认过：把三元分别写死成 'w' 与 'r'，本文件 10 项全部照过 —— 行为层测不出来。
+  //
+  // 【所以这里补一条只管形式的静态断言】
+  // 它只锁「不写死」，不重复验证行为（行为由断言一、二负责）。
+  // 上一版用的是 indexOf + 1200 字符滑窗，对行距敏感、易假红假绿，已弃用；纯 includes 无此问题。
+  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+  assert.ok(
+    src.includes("windowAction: method === 'GET' ? 'r' : 'w'"),
+    'DELETE 的 windowAction 必须保持三元（GET→r / DELETE→w）；'
+    + '写死成常量会让 DELETE 拿错动作去判窗口。参见 engine.js 该行上方注释。',
+  );
 });
 
 // 种子不带合同，需自建。OWNER 是 PG-001 的 designatedMember，可创建。
