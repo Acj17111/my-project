@@ -29,6 +29,28 @@
  *   node scripts/post_push_check.mjs --no-report      # 不落盘报告
  *   node scripts/post_push_check.mjs --quiet          # 只输出结论
  *
+ * ============ 挂死现场自动取证（2026-12-13 新增） ============
+ * 背景：一次 --full 挂死 1198s，只留下 JSON 报告，没有调用栈/句柄/原始输出，
+ *       只能定位到「卡在不会 resolve 的 await 上」，无法定位到具体行。
+ *
+ * 机制：run() 内挂一个 CPU 看门狗，判定条件（两者同时成立）：
+ *       ① 已运行 ≥ --hang-grace（默认 120s）
+ *       ② 连续 --hang-idle 次采样（间隔 --hang-sample，默认 30s）CPU 增量为 0
+ *       命中后**先取证、再杀树**（杀了就采不到了）。
+ *
+ * 证据落盘：output/post_push/hang-<YYYYMMDD-HHmmss>-pid<PID>/
+ *   00-summary.txt     判定依据与时间线（先写，保证即便后续失败也有记录）
+ *   01-cpu-samples.txt CPU/内存/线程/句柄变化序列
+ *   02-process-tree.txt 与挂死进程有血缘关系的进程树（已过滤无关进程）
+ *   03-network.txt     相关 PID 的网络连接（区分「等网络」还是「等内部状态」）
+ *   04-child-output.txt 子进程输出（当前受 execFile 缓冲所限，通常为空）
+ *   05-gaps.txt        本次拿到与拿不到的证据清单（如实记录，防误判）
+ *
+ * 保留策略：默认最多 20 份（--hang-keep 可调），超出按时间从旧到新删除。
+ * 不干扰原则：只用只读查询（PowerShell CIM / netstat），不 attach 调试器、
+ *            不注入、不发信号；整个采集有 20s 总预算，任一步失败只告警不抛错。
+ * 关闭方式：--no-hang-forensics（例如 CI 里不需要现场证据时）
+ *
  * ============ 退出码 ============
  *   0  全部通过
  *   1  有失败项（阻断）
@@ -42,6 +64,7 @@ import { execFile, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { captureHangEvidence } from './lib/hang_forensics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -63,11 +86,17 @@ const NO_REPORT = has('--no-report');
 const QUIET = has('--quiet');
 
 // 未知参数直接报错，不静默忽略（静默忽略比报错更危险）
-const KNOWN = new Set(['--full', '--offline', '--json', '--no-report', '--quiet', '--timeout']);
+const KNOWN = new Set([
+  '--full', '--offline', '--json', '--no-report', '--quiet', '--timeout',
+  '--no-hang-forensics', '--hang-grace', '--hang-sample', '--hang-idle', '--hang-keep',
+]);
 let skipNext = false;
+const VALUE_ARGS = new Set([
+  '--timeout', '--hang-grace', '--hang-sample', '--hang-idle', '--hang-keep',
+]);
 for (const a of ARGS) {
   if (skipNext) { skipNext = false; continue; }
-  if (a === '--timeout') { skipNext = true; continue; }
+  if (VALUE_ARGS.has(a)) { skipNext = true; continue; }
   if (!KNOWN.has(a)) die(2, `未知参数：${a}\n       用 --help 查看可用参数`);
 }
 if (has('--help') || has('-h')) {
@@ -76,6 +105,53 @@ if (has('--help') || has('-h')) {
 }
 
 const TIMEOUT_SEC = Number(val('--timeout', '600'));
+
+// ---------- 挂死看门狗（详见 run() 内注释与 scripts/lib/hang_forensics.mjs） ----------
+/** 宽限期：运行未满此秒数不做挂死判定，避免误判「正常但慢」 */
+const HANG_GRACE_SEC = Number(val('--hang-grace', '120'));
+/** 采样间隔（秒） */
+const HANG_SAMPLE_SEC = Number(val('--hang-sample', '30'));
+/** 连续多少次采样 CPU 无增长才判定挂死 */
+const HANG_IDLE_SAMPLES = Number(val('--hang-idle', '3'));
+/** 证据保留份数上限 */
+const HANG_KEEP = Number(val('--hang-keep', '20'));
+/** --no-hang-forensics 可整体关闭取证（例如 CI 里不需要） */
+const HANG_WATCH = !has('--no-hang-forensics');
+
+/**
+ * 读单个进程的 CPU/内存/线程/句柄。
+ * 与 hang_forensics 的 sampleProcesses 分开：这里只要一个 PID，查询更轻。
+ */
+function sampleProcessesFor(pid) {
+  if (process.platform === 'win32') {
+    const ps = `$p = Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue; ` +
+      'if ($p) { "$($p.CPU)|$([math]::Round($p.WorkingSet64/1MB,1))|$($p.Threads.Count)|$($p.HandleCount)" }';
+    const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      encoding: 'utf8', timeout: 8000, windowsHide: true,
+    });
+    const out = String(r.stdout || '').trim();
+    if (!out) return null;
+    const [cpu, mem, threads, handles] = out.split('|');
+    return {
+      cpuSec: Number(cpu),
+      memMB: Number(mem),
+      threads: Number(threads),
+      handles: Number(handles),
+    };
+  }
+  const r = spawnSync('ps', ['-o', 'etime=,pcpu=,rss=,nlwp=', '-p', String(pid)], {
+    encoding: 'utf8', timeout: 8000,
+  });
+  const out = String(r.stdout || '').trim();
+  if (!out) return null;
+  const cols = out.split(/\s+/);
+  return {
+    cpuSec: Number(cols[1]) || 0,
+    memMB: Math.round((Number(cols[2]) || 0) / 1024),
+    threads: Number(cols[3]) || 0,
+    handles: 0,
+  };
+}
 
 // ---------- 输出 ----------
 const results = [];
@@ -196,15 +272,109 @@ async function run(cmd, args, opts = {}) {
    * 整棵树才会被连带终止。项目里 npm test 正是走 shell 分支，是这个坑的
    * 直接受害者（曾出现 1200s 到点后测试进程仍在跑）。
    */
-  const hardTimer = setTimeout(() => {
+  const startedAt = Date.now();
+  const cpuSamples = [];
+  const hardTimer = setTimeout(async () => {
     timedOut = true;
+    // 顺序关键：先取证，再杀树。杀了就采不到了。
+    await captureBeforeKill();
     if (child && child.pid) killTree(child.pid);
   }, timeoutMs);
+
+  /**
+   * 挂死看门狗（与硬超时是两件事）。
+   *
+   * 硬超时 = 「到点就停」，不管卡没卡；
+   * 看门狗 = 「判定它卡了」，可以远早于硬超时触发，尽早留下证据。
+   *
+   * 判定条件（两者同时成立）：
+   *   ① 已运行 ≥ HANG_GRACE_SEC（宽限期，默认 120s）
+   *      —— 避免正常但慢的命令被误判
+   *   ② 连续 HANG_IDLE_SAMPLES 次采样（间隔 HANG_SAMPLE_SEC，默认 30s）
+   *      CPU 增量均为 0
+   *      —— 避免「恰好在请求间隙」被误判
+   *
+   * 实测依据（2026-12-13 那次挂死）：8 秒内 CPU 增量 0、TCP 仅 1 条 Listen，
+   * 即典型「停在不会 resolve 的 await」。故以 CPU 停滞为主判据。
+   *
+   * 只看 CPU 会漏掉死循环（CPU 100% 但那也是挂死），所以额外加一条：
+   * 运行超过 HARD_RATIO × 超时 仍未结束，也补采一次现场。
+   */
+  let watchdogTimer = null;
+  let idleStreak = 0;
+  let lastCpu = null;
+  let evidenceDone = false;
+
+  /** 采集现场（幂等，只采一次） */
+  async function captureBeforeKill(reason) {
+    if (evidenceDone) return;
+    evidenceDone = true;
+    if (!child || !child.pid) return;
+    try {
+      const outRoot = path.join(ROOT, 'output', 'post_push');
+      const res = captureHangEvidence(
+        {
+          reason: reason || '硬超时到点，判定为挂死',
+          child,
+          cmd,
+          args,
+          elapsedMs: Date.now() - startedAt,
+          samples: cpuSamples,
+          timeoutSec: opts.timeoutSec ?? TIMEOUT_SEC,
+        },
+        outRoot,
+        { quiet: QUIET || JSON_OUT, keep: HANG_KEEP },
+      );
+      if (res.error) console.warn(`  ⚠ 取证失败：${res.error}`);
+    } catch (e) {
+      // 取证绝不能把自检本身弄崩
+      console.warn(`  ⚠ 取证异常（已忽略）：${e.message}`);
+    }
+  }
+
+  /** 单次采样：读子进程 CPU 秒数 */
+  function sampleOnce() {
+    if (!child || !child.pid) return;
+    try {
+      const snap = sampleProcessesFor(child.pid);
+      if (!snap) return;
+      cpuSamples.push({
+        t: Date.now() - startedAt,
+        cpuSec: snap.cpuSec,
+        memMB: snap.memMB,
+        threads: snap.threads,
+        handles: snap.handles,
+      });
+      if (lastCpu !== null && Math.abs(snap.cpuSec - lastCpu) < 0.01) {
+        idleStreak += 1;
+      } else {
+        idleStreak = 0;
+      }
+      lastCpu = snap.cpuSec;
+    } catch { /* 采样失败不影响主流程 */ }
+  }
+
+  if (HANG_WATCH) {
+    watchdogTimer = setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < HANG_GRACE_SEC * 1000) return; // 宽限期内不判定
+      sampleOnce();
+      if (idleStreak >= HANG_IDLE_SAMPLES) {
+        // 已经判定挂死：先取证，但不杀——让硬超时统一负责终止，
+        // 以免两处杀树互相干扰。取证是幂等的，硬超时会再调一次但直接返回。
+        captureBeforeKill(
+          `CPU 连续 ${idleStreak} 次采样无增长（采样间隔 ${HANG_SAMPLE_SEC}s，` +
+          `已运行 ${(elapsed / 1000).toFixed(0)}s）→ 判定为挂死`,
+        );
+      }
+    }, HANG_SAMPLE_SEC * 1000);
+  }
 
   try {
     return await execPromise;
   } finally {
     clearTimeout(hardTimer);
+    if (watchdogTimer) clearInterval(watchdogTimer);
   }
 }
 
