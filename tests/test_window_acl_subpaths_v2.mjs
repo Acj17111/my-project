@@ -102,33 +102,51 @@ test('子路径 · GET/DELETE /api/archives/{id}：DELETE 同样走档案层', (
   );
 });
 
-test('DELETE /api/archives/{id}：ADMIN_ONLY 前置，窗口层不可观测（断言实现事实）', () => {
-  // 【为什么不能像 GET 那样篡改矩阵验证】
-  // DELETE 分支在 authorizeV2 之后还有一道硬拦截：
-  //     if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可删除档案');
-  //   · 非 ADMIN → 永远 ADMIN_ONLY，走不到窗口层就返回了
-  //   · ADMIN     → canWindow 对 ADMIN 直接 return true（短路），窗口层也不拒
-  // 两侧都观测不到窗口层，所以「篡改矩阵 → 期望 WINDOW_ACCESS_DENIED」在本端点上不可能成立。
+test('DELETE /api/archives/{id}：ADMIN_ONLY 在窗口层之后，窗口层可达（篡改矩阵验证）', () => {
+  // 【层次顺序 —— 窗口层是可观测的】
+  // authorizeV2（内含窗口层）在 engine.js:4243，ADMIN_ONLY 硬拦截在 engine.js:4260。
+  // 即窗口层在前、ADMIN_ONLY 在后，所以 DELETE 分支的窗口层**可达**。
   //
-  // 【改断言什么】
-  // 断言端点确实给 authorizeV2 传了 windowAction: 'w' —— 这是可以静态核验的实现事实，
-  // 也是将来若放开 ADMIN_ONLY 时窗口层能正确生效的前提。
-  // 用源码级断言而非行为断言，是因为行为层面本端点不存在可区分路径。
-  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
-  const i = src.indexOf('if (ctx.p.role !== \'ADMIN\') return fail(403, \'ADMIN_ONLY\', \'仅管理员可删除档案\')');
-  assert.ok(i > 0, '应能找到 DELETE 的 ADMIN_ONLY 拦截');
-  // 往前找最近的 authorizeV2 调用（同一 aone 路由块内）
-  const block = src.slice(Math.max(0, i - 1200), i);
-  assert.ok(block.includes('window: WindowACL.windowForArchiveType(arc.type)'),
-    'DELETE 所在的 aone 路由块应传 window');
-  assert.ok(block.includes("windowAction: method === 'GET' ? 'r' : 'w'"),
-    'windowAction 应按 method 区分：GET→r / DELETE→w');
+  // 【什么条件下才看得到窗口层】
+  // 只有「档案层放行 + 窗口层拒绝」时返回 WINDOW_ACCESS_DENIED；日常 40 格矩阵里两层
+  // 一致，故必须篡改矩阵人为制造分歧，才能把「传了 window」和「没传 window」区分开。
+  //
+  // 【为什么必须挑有窗口列的类型】
+  // drawings → windowForArchiveType('drawings') === 'drawings'，参与窗口准入。
+  // documents → windowForArchiveType('documents') === null，该类型根本不进窗口层，
+  //   拿它无论怎么篡改都只能看到 ADMIN_ONLY，会误判成「窗口层不可达」。切勿用 documents。
+  //
+  // 断言一：非 ADMIN 在档案层放行时被 ADMIN_ONLY 拦下（职责限制，不是权限不足）
+  const adminOnlyId = seedArchiveId(1, 'documents');
+  const adminOnly = req(engine, 'DELETE', `/api/archives/${adminOnlyId}`, {}, tokens.DESIGN);
+  assert.equal(adminOnly.status, 403);
+  assert.equal(adminOnly.body.errCode, 'ADMIN_ONLY',
+    'DESIGN 删档应报 ADMIN_ONLY（职责限制），而非权限层拒绝');
 
-  // 行为层兜底：非 ADMIN 确为 ADMIN_ONLY（不是权限不足，而是职责限制）
-  const id = seedArchiveId(1, 'documents');
-  const r = req(engine, 'DELETE', `/api/archives/${id}`, {}, tokens.DESIGN);
-  assert.equal(r.status, 403);
-  assert.equal(r.body.errCode, 'ADMIN_ONLY', 'DESIGN 删档应报 ADMIN_ONLY（职责限制），而非权限层拒绝');
+  // 断言二：篡改矩阵制造「档案层放行 + 窗口层拒绝」，证明 DELETE 确实走到窗口层
+  const W = engine.d.policyFlags.windowAcl;
+  const savedDrawings = { ...WINDOW_MATRIX.DESIGN };
+  engine.d.policyFlags.windowAcl = true;
+  try {
+    // 基线：DESIGN 对 drawings 档案层可读、窗口层可写
+    const docId = seedArchiveId(1, 'drawings');
+    assert.equal(req(engine, 'GET', `/api/archives/${docId}`, undefined, tokens.DESIGN).status, 200,
+      '基线：DESIGN 读 drawings 应 200');
+    assert.equal(req(engine, 'DELETE', `/api/archives/${docId}`, {}, tokens.DESIGN).body.errCode,
+      'ADMIN_ONLY', '基线：未经篡改时 DESIGN 删 drawings 应停在 ADMIN_ONLY');
+
+    // 篡改：档案层仍放行（ARCHIVE_WRITE_ROLES 含 DESIGN），窗口层拒绝
+    WINDOW_MATRIX.DESIGN.drawings = null;
+
+    const d = req(engine, 'DELETE', `/api/archives/${docId}`, {}, tokens.DESIGN);
+    assert.equal(d.status, 403, '篡改后 DESIGN 删 drawings 应 403');
+    assert.equal(d.body.errCode, 'WINDOW_ACCESS_DENIED',
+      'DELETE 必须报 WINDOW_ACCESS_DENIED 而非 ADMIN_ONLY；'
+      + '若报 ADMIN_ONLY 说明窗口层没在 ADMIN_ONLY 之前生效');
+  } finally {
+    Object.assign(WINDOW_MATRIX.DESIGN, savedDrawings);
+    engine.d.policyFlags.windowAcl = W;
+  }
 });
 
 // 种子不带合同，需自建。OWNER 是 PG-001 的 designatedMember，可创建。

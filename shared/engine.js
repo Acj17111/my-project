@@ -4231,15 +4231,18 @@ export class OpsEngine {  /**
       // 窗口准入（M2）：单条档案按 arc.type 取窗口，windowAction 跟 method 走
       //（GET → 'r'，DELETE → 'w'）。
       //
-      // ⚠️ 当前 DELETE 分支的窗口检查**不可达**，但这不代表该参数可以省：
-      //    DELETE 在 authorizeV2 之后还有一道 ADMIN_ONLY 硬拦截（见下方 "仅管理员可删除档案"，
-      //    docs/phase1_architecture.md:754 EP-41 契约）。
-      //      · 非 ADMIN → 永远 ADMIN_ONLY，走不到窗口层
-      //      · ADMIN    → canWindow 内 ADMIN 短路 return true，窗口层也不拒
-      //    两侧都观测不到窗口层，故 windowAction: 'w' 现在是**预留**而非生效逻辑。
-      //    一旦 EP-41 的「仅 ADMIN」放开（如让 OWNER 删本组档案），这行会立即成为
-      //    真正的第二道闸门 —— 那时若它是写死的 'r'，DELETE 就会拿读权限去判写操作。
-      //    所以按 method 三元取值，不要简化为常量。
+      // 层次顺序：窗口层就在下面这行 authorizeV2 内（本行起），ADMIN_ONLY 硬拦截在其后
+      //（见下方 "仅管理员可删除档案"，docs/phase1_architecture.md:754 EP-41 契约）。
+      //   —— 窗口层在前、ADMIN_ONLY 在后，故本分支的窗口层是**可达**的：
+      //   · ADMIN → canWindow 内 ADMIN 短路 return true，窗口层不拒，随后被 ADMIN_ONLY 拦下。
+      //   · 非 ADMIN 且档案层放行、窗口层拒绝 → 返回 WINDOW_ACCESS_DENIED，而不是 ADMIN_ONLY。
+      //     该组合在日常矩阵下不出现（窗口层与档案层一致），需篡改矩阵才能构造；
+      //     tests/test_window_acl_subpaths_v2.mjs 的 DELETE 用例即按此法验证。
+      //     注意必须取有窗口列的类型（如 drawings）；documents 的窗口列是 null，
+      //     不参与窗口准入，用它测会误判成「窗口层不可达」。
+      // 参数不要简化为常量：一旦 EP-41 的「仅 ADMIN」放开（如让 OWNER 删本组档案），
+      //   这行会立即成为真正的第二道闸门 —— 那时若写死 'r'，DELETE 就会拿读权限去判写操作。
+      //   所以按 method 三元取值。
       const a = this.authorizeV2(ctx, { projectId: arc.projectId, type: arc.type, action: method === 'GET' ? 'r' : 'w', needDesignatedMember: method !== 'GET' && ctx.p.role !== 'ADMIN', adminExempt: true, single: true,
         window: WindowACL.windowForArchiveType(arc.type), windowAction: method === 'GET' ? 'r' : 'w' }); if (a) return a;
       if (method === 'GET') {
