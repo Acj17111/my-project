@@ -15,9 +15,11 @@ Run: python3 scripts/test_check_remotes.py
 Both unittest and the plain `python3 file.py` invocation work.
 """
 
+import contextlib
 import importlib.util
 import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -369,15 +371,47 @@ class TestHelpers(unittest.TestCase):
 class TestCli(unittest.TestCase):
     """End-to-end exit codes."""
 
-    def run_cli(self, args, env_extra=None):
+    def run_cli(self, args, env_extra=None, cwd=None):
         env = dict(os.environ)
         env["PYTHONIOENCODING"] = "utf-8"
         if env_extra:
             env.update(env_extra)
         p = subprocess.run([sys.executable, SCRIPT] + args,
                            capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", env=env)
+                           encoding="utf-8", errors="replace", env=env,
+                           cwd=cwd)
         return p.returncode, p.stdout, p.stderr
+
+    @contextlib.contextmanager
+    def _isolated_repo(self):
+        """在一个「没有任何 git remote」的临时仓库里运行被测脚本。
+
+        为什么需要：`check_remotes.py` 的 ROOT 是按 `__file__` 反推的
+        （`_find_repo_root(SCRIPT_DIR)`），**不受 cwd 影响**；它的
+        `git_remotes()` 又固定用 `cwd=ROOT` 跑 `git remote -v`。
+        所以只把子进程 cwd 换到临时目录是无效的 —— 仍会读到本仓库的 remote。
+
+        必须用 `GIT_DIR` 环境变量把 git 的仓库发现重定向到临时空仓库：
+        `check_remotes.py` 里 `CLEAN_ENV = dict(os.environ)`，子进程继承的
+        env 会被原样透传给 git，于是 `git remote -v` 输出为空、rc=0
+        → `git_remotes()` 返回 `[]`。实测确认（GIT_DIR=<空仓>/.git 时
+        在项目根目录下 `git remote -v` 无输出且 rc=0）。
+
+        背景：本机 2026-12-13 起 origin 指向 GitHub 私有仓库且不可达，
+        不隔离会让「本仓库无远端」语义的用例拿到退出码 1 而非 3/0。
+        """
+        tmp = tempfile.mkdtemp(prefix="no_remote_repo_")
+        try:
+            init = subprocess.run(["git", "init", "-q", tmp],
+                                  capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace",
+                                  env=dict(os.environ))
+            if init.returncode != 0:
+                raise RuntimeError(
+                    "git init 失败，无法构造隔离仓库：%r" % (init.stderr,))
+            yield tmp, {"GIT_DIR": os.path.join(tmp, ".git")}
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_help_exits_zero(self):
         code, out, _ = self.run_cli(["--help"])
@@ -430,8 +464,14 @@ class TestCli(unittest.TestCase):
             os.unlink(cfg)
 
     def test_only_git_no_remote_exits_three(self):
-        """--only-git 且本仓库无 git remote 时，targets 为空 -> 退出码 3。"""
-        code, out, _ = self.run_cli(["--only-git"])
+        """--only-git 且本仓库无 git remote 时，targets 为空 -> 退出码 3。
+
+        必须在隔离空仓库里运行：本机 origin 指向私有仓库且不可达，
+        不隔离则 targets 非空、退出码变 1。断言语义不变。
+        """
+        with self._isolated_repo() as (repo, isolated_env):
+            code, out, _ = self.run_cli(["--only-git"], env_extra=isolated_env,
+                                        cwd=repo)
         self.assertEqual(code, 3, out[-300:])
         self.assertIn("没有可检查的远端", out)
 
@@ -452,8 +492,15 @@ class TestCli(unittest.TestCase):
                         "--quiet 仍应保留异常或汇总信息")
 
     def test_timeout_arg_accepted(self):
-        """--timeout 应被解析且不报错。"""
-        code, _, err = self.run_cli(["--timeout", "2"])
+        """--timeout 应被解析且不报错。
+
+        默认参数走示例配置（useGitRemotes=true + 一条可选远端），
+        不隔离时会把本机真实 origin 并入 targets → 不可达 → 退出码 1。
+        隔离后只剩示例里那条可选远端，语义仍是「--timeout 能被解析」。
+        """
+        with self._isolated_repo() as (repo, isolated_env):
+            code, _, err = self.run_cli(["--timeout", "2"],
+                                        env_extra=isolated_env, cwd=repo)
         self.assertEqual(code, 0, "stderr=%r" % err[-200:])
 
     def test_empty_config_exits_three(self):
