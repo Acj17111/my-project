@@ -101,8 +101,10 @@ function sampleProcesses() {
  * @param {number} info.elapsedMs    已经运行了多久
  * @param {object[]} info.samples    CPU 采样序列 [{t, cpuSec, memMB, threads, handles}]
  * @param {number} [info.timeoutSec] 本次设定的超时
- * @param {string} [info.stdoutSoFar] 目前累积的 stdout（可能为空，见备注）
- * @param {string} [info.stderrSoFar] 目前累积的 stderr
+ * @param {string} [info.stdoutSoFar] 截至目前累积的 stdout（spawn 流式收流所得）
+ * @param {string} [info.stderrSoFar] 截至目前累积的 stderr
+ * @param {number} [info.stdoutDropped] stdout 因超限丢弃的字符数
+ * @param {number} [info.stderrDropped] stderr 因超限丢弃的字符数
  * @param {string} outRoot           证据根目录（形如 output/post_push）
  * @param {object} [opts]
  * @param {number} [opts.keep]       保留份数上限
@@ -301,18 +303,54 @@ export function captureHangEvidence(info, outRoot, opts = {}) {
 
   // ---- 5. 子进程输出（截至目前） ----
   //
-  // 关键限制（必须如实说明）：execFile 的回调只在进程结束时触发，
-  // 因此挂死当场拿不到 stdout 中间态。这里写的是调用方传入的「已累积」内容，
-  // 通常为空。真正要拿到实时输出，需改用 spawn 流式收集——见 05-gaps.txt。
-  const soFar = [
-    '子进程输出（截至采集时刻）',
-    '-'.repeat(66),
-    '(空)',
-    '',
-    '已知限制：execFile 采用缓冲模式，回调仅在子进程退出时触发，',
-    '因此挂死期间无法获得实时 stdout/stderr。这是本次取证的固有缺口，',
-    '若要补齐需把 run() 改为 spawn + 流式收流（见 05-gaps.txt）。',
-  ].join('\n');
+  // 2026-12-13 改造：run() 已从 execFile（缓冲模式）换成 spawn + 流式收流，
+  // 因此挂死当场能拿到「死前最后一段输出」——这正是定位卡点的关键线索：
+  //   · TAP 输出里最后一条 ok / 未完成的文件名 → 卡在哪个测试文件
+  //   · 若 stdout 停在半行 → 说明卡在某条打印之后
+  // 仍要如实标注：这是「截至目前」而非「完整」，挂死时输出本来就没写完。
+  const soOut = String(info.stdoutSoFar ?? '');
+  const soErr = String(info.stderrSoFar ?? '');
+  const droppedOut = Number(info.stdoutDropped ?? 0);
+  const droppedErr = Number(info.stderrDropped ?? 0);
+  const hasAny = soOut.length > 0 || soErr.length > 0;
+
+  /** 尾部截取：输出可能很大（1041 项测试的 TAP 上万行），只保留尾部最有用 */
+  const tailOf = (s, maxChars) => {
+    if (s.length <= maxChars) return s;
+    return `...[前 ${s.length - maxChars} 字符已省略，仅保留尾部]...\n` + s.slice(-maxChars);
+  };
+
+  const soFar = hasAny
+    ? [
+      '子进程输出（截至采集时刻）',
+      '-'.repeat(66),
+      `stdout 累计 ${soOut.length} 字符${droppedOut ? `（另有 ${droppedOut} 字符因超限丢弃）` : ''}`,
+      `stderr 累计 ${soErr.length} 字符${droppedErr ? `（另有 ${droppedErr} 字符因超限丢弃）` : ''}`,
+      '',
+      '排查要点：stdout 的最后一行通常就是「卡住前最后完成的事」；',
+      '若最后一行是半截（没有换行结尾），说明卡在它之后、下一条打印之前。',
+      '',
+      '='.repeat(66),
+      '『 stdout 尾部 』',
+      '='.repeat(66),
+      tailOf(soOut, 32000) || '(空)',
+      '',
+      '='.repeat(66),
+      '『 stderr 尾部 』',
+      '='.repeat(66),
+      tailOf(soErr, 16000) || '(空)',
+    ].join('\n')
+    : [
+      '子进程输出（截至采集时刻）',
+      '-'.repeat(66),
+      '(空)',
+      '',
+      'run() 已改为 spawn 流式收流，正常情况下此处应有内容。',
+      '本次为空的可能原因：',
+      '  · 子进程启动后尚未产生任何输出就卡住（例如卡在模块加载/连库阶段）；',
+      '  · 输出全部走了子进程自己重定向的文件，而非 stdout/stderr。',
+      '这两种情况本身就值得注意——说明卡点在「开始工作之前」。',
+    ].join('\n');
   write('04-child-output.txt', soFar);
 
   // ---- 6. 取证缺口清单 ----
@@ -325,6 +363,8 @@ export function captureHangEvidence(info, outRoot, opts = {}) {
     '  · CPU/内存/线程/句柄 变化序列           → 01-cpu-samples.txt',
     '  · 相关进程树（含命令行、启动时间）        → 02-process-tree.txt',
     '  · 网络连接状态                         → 03-network.txt',
+    '  · 子进程实时输出（截至挂死时刻）          → 04-child-output.txt',
+    '      2026-12-13 起由 execFile 缓冲模式改为 spawn 流式收流，此项已补齐。',
     '',
     '【未采集 · 原因】',
     '  · JS 调用栈',
@@ -334,14 +374,14 @@ export function captureHangEvidence(info, outRoot, opts = {}) {
     '  · 事件循环活跃句柄（process._getActiveHandles）',
     '      跨进程无法读取，只能由被测进程自己上报。',
     '      → 建议在 tests/ 侧加一个 dev-only 的定时上报钩子。',
-    '  · 实时 stdout/stderr',
-    '      execFile 缓冲模式所限（见上）。',
-    '      → 改造方案：run() 换 spawn，边收边写入本目录。',
     '  · 系统级 CPU/内存/磁盘 IO 曲线',
     '      需要持续采样，成本高且与挂死点位关联弱，暂不采。',
     '',
-    '结论口径：本目录足以判断「卡在算还是卡在等」以及「卡了多久」，',
-    '不足以判断「卡在哪一行代码」。后者需要调用栈或流式输出。',
+    '结论口径：本目录已足以判断「卡在算还是卡在等」「卡了多久」',
+    '以及「卡在最后哪一步输出之后」。',
+    '仍不足以判断「卡在哪一行代码」——那需要调用栈。',
+    '但配合 04-child-output.txt 的尾部输出，多数情况下可从',
+    '「最后一个完成的测试文件名」「最后一条打印」反推到具体位置。',
   ].join('\n');
   write('05-gaps.txt', gaps);
 

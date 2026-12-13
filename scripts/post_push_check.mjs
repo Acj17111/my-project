@@ -43,7 +43,7 @@
  *   01-cpu-samples.txt CPU/内存/线程/句柄变化序列
  *   02-process-tree.txt 与挂死进程有血缘关系的进程树（已过滤无关进程）
  *   03-network.txt     相关 PID 的网络连接（区分「等网络」还是「等内部状态」）
- *   04-child-output.txt 子进程输出（当前受 execFile 缓冲所限，通常为空）
+ *   04-child-output.txt 子进程实时输出尾部（spawn 流式收流，含卡点前最后一步）
  *   05-gaps.txt        本次拿到与拿不到的证据清单（如实记录，防误判）
  *
  * 保留策略：默认最多 20 份（--hang-keep 可调），超出按时间从旧到新删除。
@@ -60,7 +60,7 @@
  *   见文件末尾「如何自动运行」注释。
  */
 
-import { execFile, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,6 +117,64 @@ const HANG_IDLE_SAMPLES = Number(val('--hang-idle', '3'));
 const HANG_KEEP = Number(val('--hang-keep', '20'));
 /** --no-hang-forensics 可整体关闭取证（例如 CI 里不需要） */
 const HANG_WATCH = !has('--no-hang-forensics');
+
+/**
+ * 为采样找一个「真正在干活」的目标 PID。
+ *
+ * 实测结论（2026-12-13，两组对照）：
+ *   · node 命令走 shell:false → child.pid 就是真 node，采样直接可用
+ *     （实测 threads=9 / mem=51.9MB，确实是活进程）
+ *   · npm 走 shell:true        → child.pid 是 cmd.exe 外壳，对它采样只能得到
+ *     threads=1 / mem=8MB / cpu≈0，会把「正常跑完的 1041 项测试」误判成挂死
+ *     （2026-12-13 真实误报过一次）
+ *
+ * 所以：只有走 shell 分支（npm）时才需要沿父子链往下找 node 后代。
+ * 非 shell 分支直接返回原 PID，避免无谓的额外查询开销。
+ */
+function resolveSampleTarget(rootPid, usedShell) {
+  if (!usedShell || process.platform !== 'win32') return rootPid;
+  try {
+    const ps = '$ErrorActionPreference="SilentlyContinue"; ' +
+      'Get-CimInstance Win32_Process | ' +
+      'Where-Object { $_.Name -match "node|cmd" } | ' +
+      'ForEach-Object { "$($_.ProcessId)|$($_.ParentProcessId)|$($_.Name)" }';
+    const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      encoding: 'utf8', timeout: 8000, windowsHide: true,
+    });
+    const lines = String(r.stdout || '').trim().split(/\r?\n/).filter(Boolean);
+    if (!lines.length) return rootPid;
+
+    const kids = new Map(); // ppid -> [{pid,name}]
+    for (const ln of lines) {
+      const [pid, ppid, name] = ln.split('|');
+      if (!pid || !ppid) continue;
+      const k = Number(ppid);
+      if (!kids.has(k)) kids.set(k, []);
+      kids.get(k).push({ pid: Number(pid), name: String(name || '').toLowerCase() });
+    }
+
+    // 广度优先找最深的 node 进程
+    let best = rootPid;
+    let bestDepth = 0;
+    const q = [{ pid: Number(rootPid), depth: 0 }];
+    const seen = new Set([Number(rootPid)]);
+    while (q.length) {
+      const cur = q.shift();
+      for (const k of (kids.get(cur.pid) || [])) {
+        if (seen.has(k.pid)) continue;
+        seen.add(k.pid);
+        if (k.name.startsWith('node') && cur.depth + 1 > bestDepth) {
+          best = k.pid;
+          bestDepth = cur.depth + 1;
+        }
+        q.push({ pid: k.pid, depth: cur.depth + 1 });
+      }
+    }
+    return best;
+  } catch {
+    return rootPid;
+  }
+}
 
 /**
  * 读单个进程的 CPU/内存/线程/句柄。
@@ -230,43 +288,148 @@ async function run(cmd, args, opts = {}) {
   const finalArgs = isWinCmd ? args.map(quote) : args;
   const timeoutMs = (opts.timeoutSec ?? TIMEOUT_SEC) * 1000;
 
-  // 自己拿子进程句柄，才能在超时时对「整棵树」下手（见 killTree 注释）。
-  // 用 execFile 的 promise 版拿不到 pid，故改用回调包一层。
+  /**
+   * 为什么从 execFile 改成 spawn（2026-12-13）
+   *
+   * execFile 是「缓冲模式」：stdout/stderr 全部攒在内存，只在子进程退出时
+   * 一次性回调。后果有两个，都造成过实际损失：
+   *   ① 挂死时拿不到任何中间输出。上次 1198s 挂死，TAP 汇总一行都没留下来，
+   *      只能靠猜「卡在哪」；有流式输出就能看出最后跑完的是哪个文件。
+   *   ② maxBuffer 超限会静默杀进程。128MB 对 1041 项测试的 TAP 输出来说
+   *      不算宽裕，一旦超限报错还极难辨认（错误信息只提 maxBuffer）。
+   *
+   * spawn + 流式收流的收益：
+   *   · 边收边攒，挂死时能拿到「死前最后 N KB」，这是定位的关键线索；
+   *   · 无 maxBuffer 限制，只按需截断（见 MAX_KEEP_BYTES）；
+   *   · 顺带能把输出实时落盘，供事后完整复盘。
+   *
+   * 代价与对策：
+   *   · spawn 不像 execFile 那样自动抛 err.code，退出码要自己从 close 事件取；
+   *   · 需要自己处理 stdout/stderr 的 'error' 与底层 pipe 断裂；
+   *   · 编码：显式 utf8，避免 Windows 默认 GBK 造成中文乱码。
+   */
+  const MAX_KEEP_BYTES = 64 * 1024 * 1024; // 单流保留上限，超出后丢弃后续（见 truncate 逻辑）
+
   let child = null;
   let timedOut = false;
-  const execPromise = new Promise((resolve) => {
-    // 注意：不把 timeout 交给 execFile，见下方 hardTimer 注释。
-    child = execFile(exe, finalArgs, {
-      shell: isWinCmd,
-      cwd: ROOT,
-      killSignal: 'SIGKILL',
-      maxBuffer: 128 * 1024 * 1024,
-      windowsHide: true,
-      env: { ...process.env, ...(opts.env || {}) },
-    }, (err, stdout, stderr) => {
-      if (err) {
-        resolve({
-          code: timedOut ? 124 : (err.code ?? 1),
-          out: String(stdout || ''),
-          err: String(stderr || err.message || ''),
-          timeout: timedOut || Boolean(err.killed),
-        });
-      } else {
-        resolve({ code: 0, out: String(stdout || ''), err: String(stderr || '') });
+  let stdoutBuf = '';
+  let stderrBuf = '';
+  let stdoutDropped = 0;
+  let stderrDropped = 0;
+  /** 供取证模块读取「截至目前」的输出（正是 execFile 拿不到的那部分） */
+  const liveOutput = () => ({
+    stdout: stdoutBuf,
+    stderr: stderrBuf,
+    stdoutDropped,
+    stderrDropped,
+  });
+
+  const spawnPromise = new Promise((resolve) => {
+    try {
+      child = spawn(exe, finalArgs, {
+        shell: isWinCmd,
+        cwd: ROOT,
+        windowsHide: true,
+        env: { ...process.env, ...(opts.env || {}) },
+        // 不用 inherit：全部走 pipe 由我们收集
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch (e) {
+      // spawn 本身同步抛错（如 ENOENT），与 execFile 的语义保持一致
+      resolve({ code: e.code ?? 1, out: '', err: String(e.message || e), timeout: false });
+      return;
+    }
+
+    // ---- 流式收流：必须显式声明编码，否则 Windows 下子进程中文会变乱码 ----
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+
+    /**
+     * 分片拼接的唯一正确做法：只做字符串 +，不做任何「按行处理」。
+     *
+     * 一个 UTF-8 汉字占 3 字节，chunk 边界可能正好把一个字切成两半。
+     * 这种情况由 setEncoding('utf8') 在内部用 StringDecoder 处理——
+     * 它会把不完整的尾字节留到下一个 chunk 再拼，所以这里拿到的
+     * chunk 一定是完整的字符串，直接 + 就是安全的。
+     * 如果自己用 Buffer.concat 再 toString，反而会在边界处产生替换字符。
+     */
+    const append = (which, chunk) => {
+      const cur = which === 'out' ? stdoutBuf : stderrBuf;
+      if (cur.length >= MAX_KEEP_BYTES) {
+        if (which === 'out') stdoutDropped += chunk.length; else stderrDropped += chunk.length;
+        return;
       }
+      const room = MAX_KEEP_BYTES - cur.length;
+      if (chunk.length > room) {
+        if (which === 'out') {
+          stdoutBuf += chunk.slice(0, room);
+          stdoutDropped += chunk.length - room;
+        } else {
+          stderrBuf += chunk.slice(0, room);
+          stderrDropped += chunk.length - room;
+        }
+        return;
+      }
+      if (which === 'out') stdoutBuf += chunk; else stderrBuf += chunk;
+    };
+
+    child.stdout.on('data', (c) => append('out', c));
+    child.stderr.on('data', (c) => append('err', c));
+
+    // 流自身出错（如管道被对端关闭）不应让整个 run 悬空
+    child.stdout.on('error', () => {});
+    child.stderr.on('error', () => {});
+
+    // ---- 结束条件判断 ----
+    //
+    // 用 'close' 而不是 'exit'：
+    //   'exit' 在子进程退出瞬间就触发，此时 stdout/stderr 可能还有未读完的数据；
+    //   'close' 等所有 stdio 流都关闭后才触发，能保证缓冲已收全。
+    //   这正是 execFile 内部的做法，保持一致才不会丢尾部输出。
+    child.on('close', (code, signal) => {
+      const trail = (buf, dropped) => {
+        if (!dropped) return buf;
+        const mark = `\n\n[输出超限：已保留前 ${(MAX_KEEP_BYTES / 1024 / 1024).toFixed(0)}MB，`
+          + `丢弃后续 ${dropped} 字符]\n`;
+        // 保留头部（通常含错误起点）与尾部（含 TAP 汇总），中间标注截断
+        const tailLen = Math.min(64 * 1024, buf.length);
+        return buf.slice(0, buf.length - tailLen) + mark + buf.slice(-tailLen);
+      };
+      const outText = trail(stdoutBuf, stdoutDropped);
+      const errText = trail(stderrBuf, stderrDropped);
+
+      // 退出码语义对齐 execFile：被信号杀死时 code 为 null，用 1 兜底；
+      // 超时统一报 124（与 coreutils timeout 的约定一致）。
+      const exitCode = timedOut ? 124 : (code ?? (signal ? 1 : 1));
+      resolve({
+        code: exitCode,
+        out: outText,
+        err: errText || (signal ? `进程被信号终止：${signal}` : ''),
+        timeout: timedOut,
+      });
+    });
+
+    // spawn 失败（命令不存在、权限不足等）走 'error'，不会触发 'close'
+    child.on('error', (e) => {
+      resolve({
+        code: e.code ?? 1,
+        out: stdoutBuf,
+        err: stderrBuf || String(e.message || e),
+        timeout: timedOut,
+      });
     });
   });
 
   /**
-   * 硬超时：必须「先杀树」，不能交给 execFile 的 timeout。
+   * 硬超时：必须「先杀树」，不能交给子进程的 timeout（spawn 本来也没有 timeout 选项）。
    *
    * 实测数据（2026-12-13，三组对照，孙进程是长跑 600s 的 node）：
-   *   ① 无 shell + 用 execFile timeout        → 孙进程 ✓ 已清除
-   *   ② 有 shell + 用 execFile timeout        → 孙进程 ❌ 残留（孤儿）
-   *   ③ 有 shell + 在 execFile timeout 之后杀树 → 孙进程 ❌ 残留
+   *   ① 无 shell + 用 timeout    → 孙进程 ✓ 已清除
+   *   ② 有 shell + 用 timeout    → 孙进程 ❌ 残留（孤儿）
+   *   ③ 有 shell + timeout 之后杀树 → 孙进程 ❌ 残留
    *
-   * ②③ 的根因：shell:true 时 child.pid 是 cmd.exe，execFile 超时先杀掉
-   * cmd.exe，子树关系随即断裂；此后 taskkill /T 已无从追溯孙进程。
+   * ②③ 的根因：shell:true 时 child.pid 是 cmd.exe，超时先杀掉 cmd.exe，
+   * 子树关系随即断裂；此后 taskkill /T 已无从追溯孙进程。
    *
    * 所以顺序必须是：在超时时刻由我们「先」对还活着的 cmd.exe 执行 /T 杀树，
    * 整棵树才会被连带终止。项目里 npm test 正是走 shell 分支，是这个坑的
@@ -279,6 +442,10 @@ async function run(cmd, args, opts = {}) {
     // 顺序关键：先取证，再杀树。杀了就采不到了。
     await captureBeforeKill();
     if (child && child.pid) killTree(child.pid);
+    // 兜底：若 'close' 因整棵树被强杀而迟迟不来，1s 后强制收尾
+    setTimeout(() => {
+      if (child && !child.killed) child.kill('SIGKILL');
+    }, 1000);
   }, timeoutMs);
 
   /**
@@ -312,6 +479,9 @@ async function run(cmd, args, opts = {}) {
     if (!child || !child.pid) return;
     try {
       const outRoot = path.join(ROOT, 'output', 'post_push');
+      // 关键：把「截至目前」的流式输出一并交给取证模块。
+      // 这是从 execFile 换成 spawn 的主要收益——execFile 此时只能拿到空字符串。
+      const live = liveOutput();
       const res = captureHangEvidence(
         {
           reason: reason || '硬超时到点，判定为挂死',
@@ -321,6 +491,10 @@ async function run(cmd, args, opts = {}) {
           elapsedMs: Date.now() - startedAt,
           samples: cpuSamples,
           timeoutSec: opts.timeoutSec ?? TIMEOUT_SEC,
+          stdoutSoFar: live.stdout,
+          stderrSoFar: live.stderr,
+          stdoutDropped: live.stdoutDropped,
+          stderrDropped: live.stderrDropped,
         },
         outRoot,
         { quiet: QUIET || JSON_OUT, keep: HANG_KEEP },
@@ -336,15 +510,30 @@ async function run(cmd, args, opts = {}) {
   function sampleOnce() {
     if (!child || !child.pid) return;
     try {
-      const snap = sampleProcessesFor(child.pid);
+      /**
+       * 采样对象的选择（详见 resolveSampleTarget 注释）：
+       *   node → shell:false，child.pid 即真 node，直接用；
+       *   npm  → shell:true，child.pid 是 cmd.exe 外壳，必须往下找 node 后代。
+       * 若不区分，会把「正常跑完的测试」误判成挂死（2026-12-13 真实误报过）。
+       */
+      const targetPid = resolveSampleTarget(child.pid, isWinCmd);
+      const snap = sampleProcessesFor(targetPid);
       if (!snap) return;
       cpuSamples.push({
         t: Date.now() - startedAt,
+        pid: targetPid,
+        isShellOnly: targetPid === child.pid && isWinCmd,
         cpuSec: snap.cpuSec,
         memMB: snap.memMB,
         threads: snap.threads,
         handles: snap.handles,
       });
+      // 仍是外壳（单线程）时不能据此判挂死——外壳本来就在等子进程
+      if (isWinCmd && targetPid === child.pid && snap.threads <= 1) {
+        idleStreak = 0;
+        lastCpu = snap.cpuSec;
+        return;
+      }
       if (lastCpu !== null && Math.abs(snap.cpuSec - lastCpu) < 0.01) {
         idleStreak += 1;
       } else {
@@ -371,7 +560,7 @@ async function run(cmd, args, opts = {}) {
   }
 
   try {
-    return await execPromise;
+    return await spawnPromise;
   } finally {
     clearTimeout(hardTimer);
     if (watchdogTimer) clearInterval(watchdogTimer);
