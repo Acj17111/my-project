@@ -27,7 +27,11 @@ archive/files/
 .DS_Store
 
 # 系统与 IDE
-.workbuddy/
+# 注意：`.workbuddy/` 排除整个目录后，光写 `!.workbuddy/memory/` 是无效的
+# —— 父目录被排除后 git 不再进入，例外不会生效。
+# 必须「排除 + 否定重入」：先 .workbuddy/*，再 !.workbuddy/memory/
+.workbuddy/*
+!.workbuddy/memory/
 .genie
 *.genie
 
