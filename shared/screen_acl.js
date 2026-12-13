@@ -133,9 +133,13 @@ export const CONFLICTS = [
        + '因为后端 canArchive(progress) 对这些角色都放行，菜单若只给两个角色会让其余人"该能看却进不去"。',
   },
   {
-    no: 23, design: '设计', chosen: 'window:drawings',
-    why: 'drawings 窗口内仅 DESIGN 与 AI_DOC 为 w，其余为 r。设计工作台含「POST /api/archives?type=drawings」，'
-       + '需要写权限 → 实际只有 DESIGN / AI_DOC 能完成全部动作。窗口判定已自动收窄，无需特例。',
+    no: 23, design: '设计', chosen: 'roles:[DESIGN]',
+    why: '工作台 = 该角色的操作首页，不是数据窗口，必须显式白名单（同 CONFLICTS #8/#9/#10 的屏 24/25/26）。'
+       + '曾写作 window:drawings，那是错的：drawings 列 8 个角色全部非 null'
+       + '（OWNER / PROJECT_ADMIN / SUPERVISOR / SUPPLIER / CONTRACTOR / AI_BUDGET 为 r，DESIGN / AI_DOC 为 w），'
+       + '而 canEnterScreen 的 window 分支按「读即可」放行（cell === \'r\' || cell === \'w\'），'
+       + '若改成 window:drawings，屏 23 会从 1 个角色放宽到 8 个 —— 是权限放宽，不是收窄。'
+       + '⚠️ 不要用 window:xxx 推导工作台准入：drawings 列对多数角色为 r，会让工作台被大面积放开。',
   },
   {
     no: 33, design: 'AI 预算员', chosen: 'roles:[AI_BUDGET, OWNER]',
