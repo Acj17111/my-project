@@ -38,13 +38,11 @@
  *   见文件末尾「如何自动运行」注释。
  */
 
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { execFile, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const execFileAsync = promisify(execFile);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ---------- 参数 ----------
@@ -111,6 +109,38 @@ function record(name, level, detail, fix = '') {
   }
 }
 
+/**
+ * 强制终止一棵进程树。
+ *
+ * 为什么不能只依赖 execFile 的 timeout：
+ *   实测踩过（2026-12-13）——`npm test` 设了 timeout 1200s，到点后 execFile
+ *   确实回调了 killed=true，但 Node 测试进程仍作为「孤儿孙进程」继续存活。
+ *   原因是 Windows 下 .cmd 必须配 shell:true，此时被 spawn 的是 cmd.exe，
+ *   timeout 只杀 cmd.exe 这一层，孙进程（node --test 及其子进程）会脱离父子
+ *   关系继续跑满全程。表面报「超时」，实际资源没释放、耗时翻倍。
+ *
+ * 正解：Windows 用 taskkill /T /F 按 PID 连带整棵树；POSIX setsid 后 kill 进程组。
+ * 杀不掉只告警不抛错——收尾动作失败不应掩盖真正的判定结果。
+ */
+function killTree(pid, logger = console) {
+  if (!pid) return;
+  try {
+    if (process.platform === 'win32') {
+      // /T 连带子进程，/F 强制。spawnSync 同步等它完成，避免竞态。
+      spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
+        windowsHide: true,
+        stdio: 'ignore',
+        timeout: 15000,
+      });
+    } else {
+      // 负 PID = 整个进程组
+      try { process.kill(-pid, 'SIGKILL'); } catch { process.kill(pid, 'SIGKILL'); }
+    }
+  } catch (e) {
+    logger.warn?.(`  ⚠ 终止进程树失败（PID ${pid}）：${e.message}`);
+  }
+}
+
 /** 跑一条命令，不抛异常 */
 async function run(cmd, args, opts = {}) {
   // Windows 两连坑（都实测踩过）：
@@ -122,23 +152,59 @@ async function run(cmd, args, opts = {}) {
   const exe = isWinCmd ? 'npm.cmd' : cmd;
   const quote = (s) => (/[\s"&|<>^]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : s);
   const finalArgs = isWinCmd ? args.map(quote) : args;
-  try {
-    const r = await execFileAsync(exe, finalArgs, {
+  const timeoutMs = (opts.timeoutSec ?? TIMEOUT_SEC) * 1000;
+
+  // 自己拿子进程句柄，才能在超时时对「整棵树」下手（见 killTree 注释）。
+  // 用 execFile 的 promise 版拿不到 pid，故改用回调包一层。
+  let child = null;
+  let timedOut = false;
+  const execPromise = new Promise((resolve) => {
+    // 注意：不把 timeout 交给 execFile，见下方 hardTimer 注释。
+    child = execFile(exe, finalArgs, {
       shell: isWinCmd,
       cwd: ROOT,
-      timeout: (opts.timeoutSec ?? TIMEOUT_SEC) * 1000,
+      killSignal: 'SIGKILL',
       maxBuffer: 128 * 1024 * 1024,
       windowsHide: true,
       env: { ...process.env, ...(opts.env || {}) },
+    }, (err, stdout, stderr) => {
+      if (err) {
+        resolve({
+          code: timedOut ? 124 : (err.code ?? 1),
+          out: String(stdout || ''),
+          err: String(stderr || err.message || ''),
+          timeout: timedOut || Boolean(err.killed),
+        });
+      } else {
+        resolve({ code: 0, out: String(stdout || ''), err: String(stderr || '') });
+      }
     });
-    return { code: 0, out: String(r.stdout || ''), err: String(r.stderr || '') };
-  } catch (e) {
-    return {
-      code: e.code ?? (e.killed ? 124 : 1),
-      out: String(e.stdout || ''),
-      err: String(e.stderr || e.message || ''),
-      timeout: Boolean(e.killed),
-    };
+  });
+
+  /**
+   * 硬超时：必须「先杀树」，不能交给 execFile 的 timeout。
+   *
+   * 实测数据（2026-12-13，三组对照，孙进程是长跑 600s 的 node）：
+   *   ① 无 shell + 用 execFile timeout        → 孙进程 ✓ 已清除
+   *   ② 有 shell + 用 execFile timeout        → 孙进程 ❌ 残留（孤儿）
+   *   ③ 有 shell + 在 execFile timeout 之后杀树 → 孙进程 ❌ 残留
+   *
+   * ②③ 的根因：shell:true 时 child.pid 是 cmd.exe，execFile 超时先杀掉
+   * cmd.exe，子树关系随即断裂；此后 taskkill /T 已无从追溯孙进程。
+   *
+   * 所以顺序必须是：在超时时刻由我们「先」对还活着的 cmd.exe 执行 /T 杀树，
+   * 整棵树才会被连带终止。项目里 npm test 正是走 shell 分支，是这个坑的
+   * 直接受害者（曾出现 1200s 到点后测试进程仍在跑）。
+   */
+  const hardTimer = setTimeout(() => {
+    timedOut = true;
+    if (child && child.pid) killTree(child.pid);
+  }, timeoutMs);
+
+  try {
+    return await execPromise;
+  } finally {
+    clearTimeout(hardTimer);
   }
 }
 
@@ -348,29 +414,89 @@ async function checkTests() {
   }
 
   const t0 = Date.now();
-  const t = await run('npm', ['test'], { timeoutSec: 1200 });
+  // 900s：npm test 实测稳定在 276~284s，给约 3 倍余量。
+  // 早前设为 1200s 时，一次异常挂死硬等了 1198s 才报，白占用 20 分钟。
+  // 配合 run() 的进程树强杀，超时现在是真的会中止，不再是纸面参数。
+  const t = await run('npm', ['test'], { timeoutSec: 900 });
   const sec = ((Date.now() - t0) / 1000).toFixed(0);
 
-  // node --test 的 TAP 汇总
-  const pass = t.out.match(/^# pass (\d+)/m);
-  const fail = t.out.match(/^# fail (\d+)/m);
-  const skip = t.out.match(/^# skipped (\d+)/m);
-  const totalM = t.out.match(/^# tests (\d+)/m);
+  // node --test 的 TAP 汇总。
+  //
+  // 解析必须合并 stdout + stderr，理由（2026-12-13 实测）：
+  //   · 正常结束时汇总行确实在 stdout（实测 156754 字节全在 stdout，stderr 为 0）
+  //   · 但进程被强杀/异常终止时，stdout 可能被截断，汇总行压根没写出来；
+  //     此时只看 stdout 就会全部取不到，进而把失败数显示成 "?"（无法定位）
+  //   · 合并后即便 stdout 截断，也能从任一流的残留里捞到真实计数
+  const tap = String(t.out || '') + '\n' + String(t.err || '');
+  const num = (re) => {
+    const m = tap.match(re);
+    return m ? m[1] : null;
+  };
+  const pass = num(/^# pass (\d+)/m);
+  const fail = num(/^# fail (\d+)/m);
+  const skip = num(/^# skipped (\d+)/m);
+  const totalM = num(/^# tests (\d+)/m);
+
+  // 是否拿到了 TAP 汇总（有 '# tests' 行即可认为 TAP 完整输出过）
+  const hasSummary = totalM !== null;
+
+  /**
+   * 从 TAP 里抽失败条目。
+   *
+   * 两种形态要分开看，混在一起会误导排查方向：
+   *   · `not ok 17 - G3 请求体超限…`   → 单个用例失败（用例名）
+   *   · `not ok 12 - tests/xxx.mjs`    → 整个文件级失败（进程崩溃/被杀），不是某条断言错
+   * 早前把两者塞进同一个「失败用例」列表，于是报出 "tests\test_online_smoke.mjs"，
+   * 看起来像用例失败，实际是文件级异常终止，指错了方向。
+   */
+  const rawNotOk = [...tap.matchAll(/^not ok \d+ - (.+)$/gm)].map((m) => m[1].trim());
+  const fileLevel = rawNotOk.filter((n) => /^tests[\\/].*\.mjs$/i.test(n));
+  const caseLevel = rawNotOk.filter((n) => !/^tests[\\/].*\.mjs$/i.test(n));
 
   if (t.code === 0) {
-    record('全量测试', 'PASS',
-      `${totalM ? totalM[1] : '?'} 项：通过 ${pass ? pass[1] : '?'} / 跳过 ${skip ? skip[1] : '0'}（${sec}s）`);
-  } else if (t.timeout) {
-    record('全量测试', 'FAIL', `${sec}s 超时未完成`,
-      `加大超时：node scripts/post_push_check.mjs --full --timeout 1800`);
-  } else {
-    const failN = fail ? fail[1] : '?';
-    // 抓出失败的用例名，最多 5 条
-    const names = [...t.out.matchAll(/^not ok \d+ - (.+)$/gm)].map((m) => m[1]).slice(0, 5);
-    record('全量测试', 'FAIL', `${failN} 项失败（共 ${sec}s）`,
-      (names.length ? '失败用例：\n' + names.map((n) => '  · ' + n).join('\n') + '\n' : '') +
-      '定位：npm test 2>&1 | grep "^not ok"');
+    // 正常路径：汇总行必然存在；若意外缺失说明输出被截断，如实说明而不是打 "?"
+    const detail = hasSummary
+      ? `${totalM} 项：通过 ${pass ?? '?'} / 跳过 ${skip ?? '0'}（${sec}s）`
+      : `退出码 0 但未取到 TAP 汇总行（输出可能被截断，${sec}s）`;
+    record('全量测试', 'PASS', detail);
+    return;
   }
+
+  if (t.timeout) {
+    record('全量测试', 'FAIL', `${sec}s 超时未完成（已强制终止进程树）`,
+      `测试段硬超时 900s。若确需更长：--timeout 1800\n` +
+      `若稳定超时，优先查是不是某个用例卡在等待网络/句柄未释放`);
+    return;
+  }
+
+  // 非 0 退出且非超时：区分「有用例失败」与「连汇总都没输出」
+  if (!hasSummary) {
+    // 最需要警惕的情形：进程异常终止，TAP 汇总缺失。
+    // 这时不能说"N 项失败"（数不出来），也不能说"通过"，只能如实报异常终止。
+    const tail = String(t.err || t.out || '').trim().split('\n').slice(-6).join('\n');
+    record('全量测试', 'FAIL',
+      `无 TAP 汇总行 → 测试进程异常终止（${sec}s，退出码 ${t.code}）`,
+      (tail ? `输出尾部：\n${tail.split('\n').map((l) => '  ' + l).join('\n')}\n` : '') +
+      `排查：单独跑 npm test 看是否稳定复现；此前实测有偶发挂死（耗时 1198s 后被截断）`);
+    return;
+  }
+
+  // 有汇总行：如实上报真实失败数（不再是 "?"）
+  const parts = [];
+  if (caseLevel.length) {
+    parts.push('失败用例：\n' + caseLevel.slice(0, 8).map((n) => '  · ' + n).join('\n'));
+  }
+  if (fileLevel.length) {
+    parts.push('失败文件（整文件级，通常是进程崩溃/被杀而非断言失败）：\n' +
+      fileLevel.slice(0, 8).map((n) => '  · ' + n).join('\n'));
+  }
+  // 有失败数但抓不到条目名：不能静默留空，否则「1 项失败」后面什么都没有，
+  // 读者会误以为没有失败项。如实说明「未能定位」并给出下一步。
+  if ((Number(fail) || 0) > 0 && !caseLevel.length && !fileLevel.length) {
+    parts.push('未能从输出中定位失败条目名（TAP 可能被截断），请直接跑 npm test 查看');
+  }
+  parts.push('定位：npm test 2>&1 | grep "^not ok"');
+  record('全量测试', 'FAIL', `${fail} 项失败（共 ${sec}s）`, parts.join('\n'));
 }
 
 // ============================================================================
