@@ -27,11 +27,10 @@ archive/files/
 .DS_Store
 
 # 系统与 IDE
-# 注意：`.workbuddy/` 排除整个目录后，光写 `!.workbuddy/memory/` 是无效的
-# —— 父目录被排除后 git 不再进入，例外不会生效。
-# 必须「排除 + 否定重入」：先 .workbuddy/*，再 !.workbuddy/memory/
-.workbuddy/*
-!.workbuddy/memory/
+# 2026-12-13 起：.workbuddy/memory/ 不再纳入版本库。
+# 原因：记忆文件含管理员账号口令明文（见 2026-12-04.md 踩坑记录），
+# 推送到远端仓库会把凭据永久留在 git 历史里。本地文件保留，仅不入库。
+.workbuddy/
 .genie
 *.genie
 
