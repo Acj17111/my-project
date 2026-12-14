@@ -239,7 +239,9 @@ async function main() {
   log('');
   log('── 三 · 远端状态 · 防重复推送 ──────────────────────');
 
-  const remoteUrl = `https://x-access-token:${encodeURIComponent(token)}@github.com/${repo}.git`;
+  // URL 内嵌凭据的用户名用 oauth2：GitHub 接受任意非空用户名占位，
+  // oauth2 是官方文档示例写法，语义上标明这是 OAuth/PAT 凭据。
+  const remoteUrl = `https://oauth2:${encodeURIComponent(token)}@github.com/${repo}.git`;
 
   // 用 ls-remote 拿远端当前分支
   let remoteSha = null;
