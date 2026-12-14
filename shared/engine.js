@@ -13,7 +13,7 @@ import {
 import * as AuthV2 from './auth.js';
 import {
   routeFlow, recordDaily, sealProject, scanSealCandidates, sealEligibility,
-  backupStatus, getBackupAdapter, writeContractSignedEffects,
+  backupStatus, getBackupAdapter, writeContractSignedEffects, sealClearCounts, sealRowsOf,
   ARCHIVE_TYPES, ARCHIVE_LABELS, ARCHIVE_WRITE_ROLES,
   MAIN_STEPS, SUB_STAGES, GUARDS, ROLE_ENTRIES, ATTACHMENT_CATEGORIES, stagesPayload,
   PLAN_KINDS, CONTRACT_TYPES, BACKUP_PROVIDER,
@@ -1562,8 +1562,51 @@ export class OpsEngine {  /**
   }
   getSealEligibility(projectId) { return sealEligibility(this, projectId, this.now()); }
   wouldClearCounts(projectId) {
-    const cols = ['archives', 'attachments', 'dailyArchives', 'directMessages', 'quotes', 'contracts', 'plans', 'flowSteps', 'notifications', 'calls', 'serviceChats'];
-    return Object.fromEntries(cols.map((c) => [c, (Array.isArray(this.d[c]) ? this.d[c] : []).filter((x) => x && (x.projectId === projectId || x.projectCode === projectId)).length]));
+    // D-S4：清单与归属判定都不在这里另写一份 —— 委托 flow.js 的 sealClearCounts。
+    // 原先这里硬抄了一份集合数组，与 flow.js 的 SEAL_COLLECTIONS 各自演化，
+    // 漏收 4 个集合时「预览说只清这些」看不出破绽，问题被藏了很久。
+    return sealClearCounts(this.d, projectId);
+  }
+
+  /**
+   * D-S4：该组是否已封存。两条判据任一成立即算已封存：
+   *   ① groups[].sealedPackageId —— sealProject 的组级回写（EP-86）；
+   *   ② sealedPackages 索引里存在该 projectId 的记录 —— 封存索引才是真值源。
+   * 两条都查：只认 ② 会让「索引缺行但组已回写」的历史数据卡死，
+   * 只认 ① 又会让「只落了索引没回写组」的半成品状态绕过去。
+   *
+   * @param {string} code 组 code（如 'PG-011'）
+   * @returns {boolean} 已有封存包返回 true
+   */
+  isGroupSealed(code) {
+    const key = String(code ?? '');
+    if (!key) return false;
+    const d = this.d;
+    const g = (Array.isArray(d.groups) ? d.groups : []).find((x) => x && (String(x.code || '') === key || String(x.id || '') === key));
+    if (g && g.sealedPackageId) return true;
+    return (Array.isArray(d.sealedPackages) ? d.sealedPackages : [])
+      .some((s) => s && (String(s.projectId || '') === key || String(s.projectCode || '') === key));
+  }
+
+  /**
+   * D-S4：「已归档（CLOSED）」必须有封存包背书，否则 409 SEAL_REQUIRED。
+   *
+   * 为什么必须卡这一刀：CLOSED 的语义是「资料已封存、业务库已清空」，此前只查
+   * PROJECT_TRANSITIONS 就放行，于是 warranties 还满着、sealedPackages 是空的组
+   * 也能被标成「已归档」—— 归档成了口头承诺，封存成了没人做的可选步骤。
+   *
+   * 目标不是 CLOSED 时直接放行（不干预其它边）。两个 transition 端点
+   * （/api/admin/groups 与 /api/v2/admin/groups）都调本方法：一条规则、一处实现。
+   *
+   * @param {object} ctx 请求上下文（需要 ctx.fail）
+   * @param {string} code 组 code
+   * @param {string} to 目标状态
+   * @returns {object|null} 放行返回 null；未封存返回 409 响应
+   */
+  closeGuard(ctx, code, to) {
+    if (String(to || '').toUpperCase() !== 'CLOSED') return null;
+    if (this.isGroupSealed(code)) return null;
+    return ctx.fail(409, 'SEAL_REQUIRED', '项目组尚未封存，不能置为已归档；请先执行封存（POST /api/archive/seal，confirm=SEAL）');
   }
   companyCodeValue() {
     const g = (this.d.groups || [])[0];
@@ -3762,14 +3805,13 @@ export class OpsEngine {  /**
       const groupCode = this.resolveProjectId(grpTransition[1]);
       if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
 
+      // D-S4：目标状态先归一 —— authorizeV2 的封存闸门要按目标区分（见下），
+      // 所以 to 的取值必须提到闸门之前（取值是纯字符串处理，无副作用、无鉴权含义）。
+      const to = body.to == null ? '' : String(body.to).trim().toUpperCase();
       if (SuspendGuard.isGroupSuspended(this.d, groupCode)) {
         return ctx.fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能变更状态');
       }
-      const gate = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true });
-      if (gate) return gate;
-      if (ctx.p.role !== 'ADMIN') return ctx.fail(403, 'PERMISSION_DENIED', '仅平台管理员可启动项目组');
 
-      const to = body.to == null ? '' : String(body.to).trim().toUpperCase();
       const g = this.idx.groupsByCode.get(groupCode);
 
       // 【按当前状态取合法后继，而不是硬编码 DRAFT】
@@ -3791,6 +3833,21 @@ export class OpsEngine {  /**
         return ctx.fail(409, 'INVALID_TRANSITION',
           `${from} 不能直接转到 ${to}（当前合法后继：${successors.join(' / ') || '无，已是终态'}）`);
       }
+
+      // 【顺序理由（D-S4）】状态机判定提到 authorizeV2 之前：
+      //   authorizeV2 的封存闸门会对「已封存」的组回落 410 SEALED。若它先行，一个已封存
+      //   的终态组（CLOSED）再做任何转移都会拿到 410「原资料不可读」—— 说得像「解封就能转」，
+      //   而真实原因是「终态没有后继」。两者混为一谈会把排查引向错误方向。
+      //   状态机判定只读内存里的组状态、不碰原资料，前置不会漏任何数据给非 ADMIN
+      //（真正的权限闸门 authorizeV2 与 ADMIN 校验紧随其后，仍在任何写操作之前）。
+      // 已封存组默认 410；仅当目标是 CLOSED（封存之后的收口动作）才放行，与 /api/admin 同口径
+      const gate = this.authorizeV2(ctx, { projectId: groupCode, requireProject: true, allowSealed: to === 'CLOSED' });
+      if (gate) return gate;
+      if (ctx.p.role !== 'ADMIN') return ctx.fail(403, 'PERMISSION_DENIED', '仅平台管理员可启动项目组');
+
+      // D-S4：与 /api/admin 的 EP-86 同一把闸 —— 未封存不得进终态「已归档」（规则在 closeGuard 一处）
+      const v2SealGate = this.closeGuard(ctx, groupCode, to);
+      if (v2SealGate) return v2SealGate;
 
       // 各转移的业务前置只加在真正需要的地方，其余交给调用方的业务端点保证：
       //   · DRAFT → ACTIVE：必须立项审核通过（组还是 DRAFT 不代表资料已核过）
@@ -4509,7 +4566,11 @@ export class OpsEngine {  /**
       const proj = g && g.legacyProjectId ? (d.projects || []).find((x) => x.id === g.legacyProjectId) : null;
       const would = this.wouldClearCounts(projectId);
       let estimatedBytes = 0;
-      for (const c of Object.keys(would)) estimatedBytes += Buffer.byteLength(JSON.stringify((d[c] || []).filter((x) => x && (x.projectId === projectId || x.projectCode === projectId))), 'utf8');
+      // D-S4：预估字节也必须用「进包/清空」的同一归属判定（sealRowsOf）。
+      // 这里原先自己写了一份 projectId/projectCode 过滤 —— 新补的 4 个集合
+      //（budgetWindows/budgetBooks 只认 groupCode，changes/warranty 用 prj-*）在预览里
+      // 会被算成 0 字节，dry-run 的估算与实际包体对不上。
+      for (const c of Object.keys(would)) estimatedBytes += Buffer.byteLength(JSON.stringify(sealRowsOf(d, projectId, c)), 'utf8');
       return ok({
         eligible: el.eligible, reason: el.reason,
         groupStatus: g ? (g.groupStatus || g.status) : (el.completedAt ? 'COMPLETED' : 'UNKNOWN'),
@@ -4545,7 +4606,6 @@ export class OpsEngine {  /**
       if (ctx.p.role !== 'ADMIN') return fail(403, 'ADMIN_ONLY', '仅管理员可推进项目组状态');
       const code = this.resolveProjectId(gt[1]);
       if (!code) return fail(404, 'NOT_FOUND', '项目组不存在');
-      const a = this.authorizeV2(ctx, { projectId: code, requireProject: true }); if (a) return a; // 已封存 → 410 SEALED
       const g = this.idx.groupsByCode.get(code);
       const from = String(g.groupStatus || g.status || 'DRAFT');
       const to = String(body.to || '').toUpperCase();
@@ -4553,6 +4613,17 @@ export class OpsEngine {  /**
       if (!(PROJECT_TRANSITIONS[from] || []).includes(to)) {
         return fail(409, 'INVALID_TRANSITION', `不允许从 ${PROJECT_STATE_LABELS[from] || from} 迁移到 ${PROJECT_STATE_LABELS[to] || to}`);
       }
+      // D-S4：终态「已归档」不得与封存脱钩 —— 没有封存包就不给进 CLOSED。
+      // 判定放在状态机之后：非法边仍先报 INVALID_TRANSITION，否则「ACTIVE 想直接跳 CLOSED」
+      // 会拿到 SEAL_REQUIRED，把状态冲突说成缺前置，掩盖真正的病因。
+      const sealGate = this.closeGuard(ctx, code, to);
+      if (sealGate) return sealGate;
+      // 【为什么 authorizeV2 现在要显式按目标区分】它默认把「已封存」的项目 410 挡掉
+      //（普通业务端点不可读写原资料）。可 WARRANTY→CLOSED（已归档）这条边的语义恰恰是
+      // 「封存之后收口」—— 沿用默认闸门，封存过的组就永远转不了 CLOSED，D-S4 之前正是
+      // 两头空：没封存的能归档、封存了的反而归档不了。故**仅**对目标 CLOSED 放行封存闸门；
+      // 其它目标照旧 410，不会顺带放开已封存组的业务入口。
+      const a = this.authorizeV2(ctx, { projectId: code, requireProject: true, allowSealed: to === 'CLOSED' }); if (a) return a;
       g.groupStatus = to; g.status = to; g.statusLabel = PROJECT_STATE_LABELS[to]; g.updatedAt = this.now();
       // Q-17 / T-05：COMPLETED 双写组级计时两个落点；COMPLETED→ACTIVE 回退时清理，避免误触发封存
       if (!Array.isArray(d.flowStates)) d.flowStates = [];

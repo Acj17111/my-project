@@ -10,6 +10,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// D-S4：封存包完整性摘要用 SHA-256 —— Node 内置 crypto，不引第三方依赖，
+// 也不触碰本文件「禁止 import ./engine.js」的循环依赖红线（内置模块不是模块耦合）。
+import { createHash } from 'node:crypto';
 import * as Auth from './auth.js';
 // 窗口准入映射（M2）：window_acl 是零依赖的纯常量模块，不 import engine，
 // 引入它不破坏本文件「禁止 import ./engine.js」的循环依赖约束。
@@ -322,13 +325,101 @@ export function scanSealCandidates(d, now) {
   return [...new Set(out)].sort();
 }
 
-const SEAL_COLLECTIONS = [
+/**
+ * 封存（进包 + 清空原库）的集合清单。**全库只此一份**：buildManifest、
+ * clearProjectCollections、engine.wouldClearCounts 都从这一个常量取，
+ * 避免「清单两处实现 → 一边漏了一边没漏」。
+ *
+ * 【D-S4 补 4 个集合】budgetBooks / budgetWindows / changes / warranty 此前不在清单里，
+ * 后果是封存时它们**既不进包、也不清空**：组状态已是「已归档」，资料却原地躺在业务库里。
+ * 这四者的归属字段口径与前面 11 个集合不一致，见 projectKeysOf 的说明。
+ */
+export const SEAL_COLLECTIONS = [
   'archives', 'attachments', 'dailyArchives', 'directMessages', 'notifications', 'calls',
   'serviceChats', 'quotes', 'contracts', 'plans', 'flowSteps',
+  'budgetBooks', 'budgetWindows', 'changes', 'warranty',
 ];
+
+/**
+ * 某项目组的「归属键集合」：把各集合的行归到同一组的唯一口径。
+ *
+ * 【为什么不能只比 projectId】历史上有三种口径并存，只比 projectId 必漏：
+ *  ① v2 集合：projectId = 'PG-028'（组 code）—— archives / quotes / flowSteps / …
+ *  ② budgetWindows / budgetBooks：**没有 projectId**，只有 groupCode = 'PG-028'
+ *     （见 shared/budget_window.js 的窗口实例与 engine 的预算书落库）；
+ *  ③ v1 遗留集合：changes / warranty 的 projectId = 'prj-001'，组 code 靠
+ *     groups[].legacyProjectId 映射（engine.legacyProjectIdOf 的同一份映射）。
+ * 所以要把 [组 code, legacyProjectId] 一起作为归属键，再让行按
+ * projectId / projectCode / groupCode 三字段任一命中来匹配。
+ * 这两类键在组内唯一（一个 legacyProjectId 只属于一个组），取并集不会串组。
+ *
+ * @param {object} d 全量数据文档
+ * @param {string} projectId 组 code（如 'PG-028'）
+ * @returns {Set<string>} 归属键集合；projectId 为空时返回空集合（不匹配任何行）
+ */
+function projectKeysOf(d, projectId) {
+  const keys = new Set();
+  const pid = String(projectId ?? '');
+  if (!pid) return keys;
+  keys.add(pid);
+  for (const g of (Array.isArray(d.groups) ? d.groups : [])) {
+    if (!g) continue;
+    if (String(g.code || '') !== pid && String(g.id || '') !== pid) continue;
+    if (g.code) keys.add(String(g.code));
+    if (g.legacyProjectId) keys.add(String(g.legacyProjectId));
+  }
+  return keys;
+}
+
+/** 一行是否属于这些归属键（projectId / projectCode / groupCode 任一命中即算）。 */
+function belongsToProject(x, keys) {
+  if (!x || typeof x !== 'object' || !keys.size) return false;
+  return keys.has(String(x.projectId ?? ''))
+    || keys.has(String(x.projectCode ?? ''))
+    || keys.has(String(x.groupCode ?? ''));
+}
+
+/**
+ * 某集合里属于该项目组的行。
+ * 封存进包与封存清空**共用这一个判定** —— 否则会出现「进包的不清、清的不进包」的半吊子包。
+ *
+ * @param {object} d 全量数据文档
+ * @param {string} projectId 组 code
+ * @param {string} name 集合名
+ * @returns {Array} 命中的行（集合不存在时返回空数组）
+ */
+export function sealRowsOf(d, projectId, name) {
+  const rows = Array.isArray(d[name]) ? d[name] : [];
+  const keys = projectKeysOf(d, projectId);
+  return rows.filter((x) => belongsToProject(x, keys));
+}
+
+/**
+ * 封存将清空的条数（dry-run 预览用，只读不写）。
+ * engine.wouldClearCounts 直接委托到这里，保证「预览说会清」与「实际清了」永远同一口径。
+ *
+ * @param {object} d 全量数据文档
+ * @param {string} projectId 组 code
+ * @returns {Record<string, number>} 每个封存集合的待清条数
+ */
+export function sealClearCounts(d, projectId) {
+  return Object.fromEntries(SEAL_COLLECTIONS.map((c) => [c, sealRowsOf(d, projectId, c).length]));
+}
+
+/**
+ * SHA-256 十六进制摘要（按 utf8 取字节）。封存包完整性基线，也是落盘回读复算的判据。
+ *
+ * @param {string} text 待摘要文本（封存包用的是**落盘前的最终字节串**）
+ * @returns {string} 64 位十六进制摘要
+ */
+export function sha256Hex(text) {
+  return createHash('sha256').update(String(text ?? ''), 'utf8').digest('hex');
+}
+
 function buildManifest(engine, projectId) {
   const d = engine.d;
-  const of = (name) => (Array.isArray(d[name]) ? d[name].filter((x) => x && (x.projectId === projectId || x.projectCode === projectId)) : []);
+  // 归属判定统一走 sealRowsOf（三种 projectId 口径并存，见 projectKeysOf）
+  const of = (name) => sealRowsOf(d, projectId, name);
   const archives = of('archives');
   const typeCounts = {};
   for (const t of ARCHIVE_TYPES) typeCounts[t] = archives.filter((a) => a.type === t).length;
@@ -342,25 +433,56 @@ function buildManifest(engine, projectId) {
     sealedIndexHint: '本包仅可由 /api/archive/index 与审计端点检索；普通业务端点不可读',
   };
 }
+
+/**
+ * 写封存包并做「落盘后可复算」的完整性校验。
+ *
+ * 【哈希方案的取舍（D-S4）】sha256 覆盖**落盘的最终字节**，并**不写进 manifest 自身**：
+ *   · 写进 manifest 必然自相矛盾 —— 哈希覆盖自己是不可能的，要么算完再改内容
+ *     （摘要对不上字节），要么先删字段再算（那摘要就不是这份文件的摘要了）；
+ *   · 现状是「body 定稿 → 取摘要 → 原样落盘」，文件字节与摘要 1:1 对应：
+ *     谁在磁盘上改了 manifest.json 一个字节，`sha256(文件) !== seal.sha256` 立刻成立。
+ *   摘要落在 sealedPackages 索引（store 内的封存记录）与接口回执里，
+ *   即「基线在库里、包在磁盘上」，与备份/校验单的常规做法一致。
+ *
+ * @param {object} engine 引擎（仅用于时钟等无副作用访问）
+ * @param {string} projectId 组 code
+ * @param {string} sealId 封存号
+ * @param {object} manifest buildManifest 的产物（**不含** sealId，此处并入后定稿）
+ * @returns {{manifestKey: string, packageBytes: number, sha256: string}}
+ */
 function writeSealedPackage(engine, projectId, sealId, manifest) {
   const dir = ensureDir(path.join(SEALED_DIR, safeName(projectId), safeName(sealId)));
   const manifestPath = path.join(dir, 'manifest.json');
+  // 内容定稿（含 sealId）后才取摘要：body 就是落盘的最终字节，之后不再改一个字符
   const body = JSON.stringify({ ...manifest, sealId }, null, 2);
+  const sha256 = sha256Hex(body);
   fs.writeFileSync(manifestPath, body, 'utf8');
-  // 校验成功（回读 + 可解析 + 关键字段一致）后才允许继续清空
+  // 校验成功（回读 + 可解析 + 关键字段一致 + 摘要复算一致）后才允许继续清空
   const raw = fs.readFileSync(manifestPath, 'utf8');
   const check = JSON.parse(raw);
   if (!check || check.projectId !== projectId || check.sealId !== sealId || !Number.isFinite(check.itemCount)) {
     throw Object.assign(new Error('封存包回读校验失败'), { code: 'SEAL_WRITE_FAILED' });
   }
-  return { manifestKey: `${safeName(projectId)}/${safeName(sealId)}/manifest.json`, packageBytes: Buffer.byteLength(raw, 'utf8') };
+  // 回读字节复算摘要：不一致说明写坏了（落盘内容 ≠ 写入内容），必须中止，绝不继续清空原资料
+  if (sha256Hex(raw) !== sha256) {
+    throw Object.assign(new Error('封存包摘要复算不一致：落盘字节与写入内容不符'), { code: 'SEAL_WRITE_FAILED' });
+  }
+  return {
+    manifestKey: `${safeName(projectId)}/${safeName(sealId)}/manifest.json`,
+    packageBytes: Buffer.byteLength(raw, 'utf8'),
+    sha256,
+  };
 }
 function clearProjectCollections(d, projectId) {
   const cleared = {};
+  // 归属键在清空过程中不变：groups 不在 SEAL_COLLECTIONS 里，不会被本循环改动
+  const keys = projectKeysOf(d, projectId);
   for (const c of SEAL_COLLECTIONS) {
     if (!Array.isArray(d[c])) continue;
     const before = d[c].length;
-    d[c] = d[c].filter((x) => !(x && (x.projectId === projectId || x.projectCode === projectId)));
+    // 与 buildManifest 同一个判定（belongsToProject）：进包多少就清多少
+    d[c] = d[c].filter((x) => !belongsToProject(x, keys));
     cleared[c] = before - d[c].length;
   }
   return cleared;
@@ -399,7 +521,7 @@ export function sealProject(engine, ctx, projectId, opts = {}) {
   // ④ 写审计（auditAvailable===false 时抛 AUDIT_WRITE_FAILED → 上层 422，清空不执行）
   let auditId = null;
   try {
-    engine.audit('ARCHIVE_SEAL', p, projectId, `封存包已生成 ${sealId} / ${pkg.packageBytes} 字节`);
+    engine.audit('ARCHIVE_SEAL', p, projectId, `封存包已生成 ${sealId} / ${pkg.packageBytes} 字节 / sha256=${pkg.sha256}`);
     auditId = (d.audit && d.audit.length) ? d.audit[d.audit.length - 1].id : null;
   } catch (e) {
     return ctx.fail(422, 'AUDIT_WRITE_FAILED', '审计写入失败（fail-closed），封存中止，原资料未被清空');
@@ -413,7 +535,7 @@ export function sealProject(engine, ctx, projectId, opts = {}) {
   const seal = {
     id: sealId, projectId, projectCode: projectId, sealedAt: engine.now(),
     completedAt: eligible.completedAt, eligibleAt: eligible.eligibleAt,
-    manifestKey: pkg.manifestKey, packageBytes: pkg.packageBytes,
+    manifestKey: pkg.manifestKey, packageBytes: pkg.packageBytes, sha256: pkg.sha256,
     itemCount: manifest.itemCount, types: ARCHIVE_TYPES.slice(), typeCounts: manifest.typeCounts,
     backupRef: null, auditTrail: [auditId].filter(Boolean), clearedCounts: cleared, traceId: ctx.traceId,
   };
@@ -438,7 +560,7 @@ export function sealProject(engine, ctx, projectId, opts = {}) {
   if (typeof engine.buildRuntimeIndex === 'function') engine.buildRuntimeIndex();
 
   return ctx.ok({
-    seal: { id: sealId, projectId, sealedAt: seal.sealedAt, manifestKey: pkg.manifestKey, packageBytes: pkg.packageBytes, itemCount: manifest.itemCount, types: seal.types },
+    seal: { id: sealId, projectId, sealedAt: seal.sealedAt, manifestKey: pkg.manifestKey, packageBytes: pkg.packageBytes, sha256: pkg.sha256, itemCount: manifest.itemCount, types: seal.types },
     backup: { provider: 'local-sim', uploadedToCloud: false, key: backup.key, at: backup.at, ok: backup.ok },
     cleared, auditId,
     notice: '封存包 append-only；普通业务端点已不可读取原资料；未真实上云',

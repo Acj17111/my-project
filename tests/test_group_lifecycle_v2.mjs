@@ -916,6 +916,14 @@ test('状态流转 / 完整链 ACTIVE→COMPLETED→WARRANTY→CLOSED；终态�
   assert.equal(r.status, 200, 'COMPLETED→WARRANTY 应成功');
   assert.equal(st(), 'WARRANTY');
 
+  // D-S4 起「已归档（CLOSED）」要求先有封存包（否则 409 SEAL_REQUIRED），此处补封存夹具。
+  // 走真实封存端点而不是伪造 sealedPackageId：状态机前置与生产路径同源，不引入只在这个
+  // 测试里成立的假状态。封存资格的唯一判据是 groups.completedAt 满 3 个月（getCompletedAt
+  // 以 groups.completedAt 为真值源），所以先把组级竣工计时前拨 120 天。
+  groupOf(engine, code).completedAt = new Date(Date.now() - 120 * 24 * 3600 * 1000).toISOString();
+  const sealedForClose = POST(engine, '/api/archive/seal', { projectId: code, confirm: 'SEAL' }, admin.token);
+  assert.equal(sealedForClose.status, 200, `封存夹具应成功：${JSON.stringify(sealedForClose.body).slice(0, 300)}`);
+
   r = go('CLOSED');
   assert.equal(r.status, 200, 'WARRANTY→CLOSED 应成功');
   assert.equal(st(), 'CLOSED');
