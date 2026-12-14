@@ -50,6 +50,26 @@ read_token_from_clipboard.ps1
 push_to_github.ps1
 .git_token
 
+# 凭据类文件（通用模式，2026-12-14 补）
+# 说明：此前 .gitignore 只覆盖 .git_token 一个具体文件名，
+# 实测 .env / *.pem / *.key / secrets.json 全部 NOT-IGNORED，
+# 任何人随手 `echo KEY > .env` 就会进版本库。以下为兜底模式。
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+*secret*.json
+*credential*.json
+.gh_token
+# 进程 PID 文件（服务运行时产物，含本机路径）
+*.pid
+# OCR 临时目录（含截图原图，可能带业务信息）
+tmp_ocr/
+
 # 打包与传输脚本（用于把仓库拷到另一台机器，一次性用途，不入库）
 pack_repo.sh
 copy_to_usb.ps1
