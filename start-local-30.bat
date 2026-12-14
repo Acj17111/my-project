@@ -15,6 +15,10 @@ REM    - 本脚本           → 本地 30 组（file 模式）
 REM    - node server/index.js → 云端数据（cloud 模式，当前仍 90 组）
 REM
 REM  用法：双击本文件，或在本目录执行 start-local-30.bat
+REM
+REM  提示文案里的口令与 shared/seed.js:147-148 同源（经 shared/demo_credentials.mjs
+REM  统一入口）。.bat 无法 import ESM，故此处的 echo 文案仍需手写 —— 改口令时
+REM  请同步改这两行，唯一权威值以 shared/seed.js 为准。
 REM ============================================================
 
 set OPS_STORE=file
