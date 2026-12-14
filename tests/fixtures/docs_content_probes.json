@@ -330,6 +330,18 @@
         "level": "WARN",
         "exit": 0
       }
+    },
+    {
+      "id": "entity_exempt_pass",
+      "fileName": "_selftest_docchk_entity",
+      "note": "【2026-12-14 新增 · QA P2-1】唯一一条「真转换 + 实体豁免」的慢例：代码块里的 `& $gh auth status 2>&1` 会被转义成 &amp; / &gt;，于是 verify 特征侧解码、docx 侧不解码 → missing>0 但内容其实在。expect.entityOk=true 时，L2-g 改断言 check_one 的豁免原料（entity_ok / entity_feats），而不是 spec_level（spec_level 不认识实体豁免）。这条的价值：docx_plain 接线被掐、recompute_missing_feats 被改恒 []、docx_plain_text 被改恒 ''，三种「真链路掐断」都会让它变红 —— 桩与纯函数用例都发现不了那三种。",
+      "md": "# 实体豁免探针\n\n下面是 shell 示例：\n\n```shell\n& $gh auth status 2>&1\n```\n\n正文一段，用来占位。\n",
+      "expect": {
+        "missingIsZero": false,
+        "suspect": false,
+        "level": "PASS",
+        "entityOk": true
+      }
     }
   ]
 }

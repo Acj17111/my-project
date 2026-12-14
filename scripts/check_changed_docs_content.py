@@ -26,7 +26,7 @@
 读取转换器 verify 里的 content.missing：
 
     missing == 0                              → PASS
-    missing > 0 且有裸尖括号嫌疑               → FAIL（真丢内容）
+    missing > 0 且有裸尖括号嫌疑               → FAIL（宁可误报，方向保守）
     missing > 0 且全部可归因为 HTML 实体差异    → PASS（新增，2026-12-14）
     missing > 0 但无法归因                     → WARN（人工看）
 
@@ -34,9 +34,10 @@
 
     ① err 非空（转换没跑完）                    → ERROR  拿不到结果，谈不上豁免
     ② missing == 0                             → PASS
-    ③ missing > 0 且 suspect                  → FAIL   裸尖括号是真丢内容，实体豁免不得覆盖
-    ④ missing > 0、suspect=False、缺失项全部可归因为实体 → PASS
-    ⑤ missing > 0、suspect=False、有解释不掉的项        → WARN（兜底，不放松）
+    ③ missing > 0 且 suspect                  → FAIL   裸尖括号 → FAIL（宁可误报，方向保守），
+                                                      实体豁免不得覆盖
+    ④ missing > 0、suspect=False、缺失项全部可归因为实体、**且 docx 侧确认内容在** → PASS
+    ⑤ missing > 0、suspect=False、有解释不掉的项（含 docx 侧读不出）      → WARN（兜底，不放松）
 
 为什么要区分后几者：转换器 verify 的特征侧对 HTML 做了 html.unescape，docx 侧
 只剥标签不做解码，于是首 16 字含 `&` / `<` / `>` 的段落会被误判成「内容缺失」。
@@ -484,7 +485,7 @@ def _squash(text):
     return re.sub(r'\s+', '', text or '')
 
 
-def entity_diff_only(md_path, missing_feats=None, docx_plain=''):
+def entity_diff_only(md_path, missing_feats=None, docx_plain='', allow_md_only=False):
     """
     判断「这些缺失特征串」能否**全部**用 HTML 实体差异解释。
 
@@ -495,13 +496,20 @@ def entity_diff_only(md_path, missing_feats=None, docx_plain=''):
     单条 feat 要同时满足才可归因：
       ① feat 里含实体敏感字符（& < > " '）—— 不含的话 html.unescape 不可能改变它，
          这条 missing 只能是真丢内容；
-      ② 传了 docx_plain（真转换时总有）：feat 的**实体化形态**确实出现在 docx 里
-         —— 内容在，只是被转成了 &amp; / &gt;。这是「确定」，不是「推测」。
+      ② feat 的**实体化形态**确实出现在 docx 里 —— 内容在，只是被转成了
+         &amp; / &gt;。这是「确定」，不是「推测」，**豁免的全部正当性来自这一条**。
          两套转义形态都试：`&#39;` 式（本文件 ENTITY_UNESCAPE）与 `&#x27;` 式
-         （Python html.escape 的实际产物，转换链路用的是它）；
-      ③ 没传 docx_plain（桩转换器 / docx 读不到）时退化为「feat 在 md 里确实存在」。
-         置信度较低（只能说内容在 md 里、没在 docx 里以原样出现），所以真转换路径
-         一律会传 docx_plain；这条分支只为让纯函数与桩用例可测。
+         （Python html.escape 的实际产物，转换链路用的是它）。
+
+    【docx 侧文本必须先拿到，否则一律不豁免 —— QA 2026-12-14 P1】
+    曾经写成「`docx_plain` 为空就退化成『feat 在 md 里存在』」。这是错的：
+    特征串本来就是从 md 抽出来的，`f in md_flat` 几乎恒真，于是
+    · docx 读不出来（文件被删/格式异常）
+    · docx 文本确实为空（内容真不在 docx 里）
+    这两种情形都会被判成 PASS，且输出还宣称「已核验 N 条」—— 绿得毫无依据。
+    现在：`docx_plain` 去空白后为空 → 直接 (False, …)。
+    `allow_md_only=True` 是**只给自检纯函数用例**用的显式开关（用它测弱分支的行
+    为），主链路 check_one() 一律不传 —— 不靠「docx_plain 恰好为空」隐式切换。
 
     边界（都由自检钉住）：md 读不到 / 没给特征串 → (False, …) 不抛异常；
     空特征串视为不可归因。
@@ -515,6 +523,9 @@ def entity_diff_only(md_path, missing_feats=None, docx_plain=''):
 
     md_flat = _squash(_entity_normalize(raw))
     plain_flat = _squash(docx_plain or '')
+    if not plain_flat and not allow_md_only:
+        # P1：确认不了「内容在 docx 里」就不豁免。方向永远是「宁可 WARN」。
+        return False, 'docx 侧文本不可读，无法确认内容在 docx 中，不豁免'
     bad = []
     for feat in missing_feats:
         # 特征串可能以「实体形态」出现（md 里写的就是 &amp;），先归一化再比，
@@ -539,6 +550,7 @@ def entity_diff_only(md_path, missing_feats=None, docx_plain=''):
                 continue
             bad.append('%s（docx 里连实体化形态都找不到）' % feat)
             continue
+        # 只有 allow_md_only=True 的自检用例会走到这里（弱分支，主链路不到此）
         if f in md_flat:
             continue
         bad.append('%s（md 里找不到这段内容）' % feat)
@@ -588,16 +600,25 @@ def _converter_verify_script():
     【为什么不硬编码】插件缓存目录名带版本号（5.12.3-wb.…），升级就变。
     读 md2docx_batch.py 的 PLUGIN 常量，才能保证「复算用的 verify」与
     「报出 `缺失 N` 的 verify」是同一份。读不到 → 不豁免（维持 WARN）。
+
+    【读不到时要出声】返回 None 意味着豁免机制整体失效，表现是「实体误报又开始
+    报 WARN」—— 若静默，后来者只会以为那文档真有内容缺失。所以这里打一行提示。
     """
     try:
         src = io.open(CONVERTER, encoding='utf-8', errors='replace').read()
     except Exception:
-        return None
-    m = re.search(r"^PLUGIN\s*=\s*r?[\"']([^\"']+)[\"']", src, re.M)
+        src = ''
+    m = re.search(r"^PLUGIN\s*=\s*r?[\"']([^\"']+)[\"']", src, re.M) if src else None
     if not m:
+        print('  ※ 豁免机制不可用：找不到转换器的 verify_output.py，'
+              '实体误报将继续报 WARN')
         return None
     p = os.path.join(m.group(1), 'skills', 'html-to-doc', 'scripts', 'verify_output.py')
-    return p if os.path.exists(p) else None
+    if not os.path.exists(p):
+        print('  ※ 豁免机制不可用：%s 不存在（插件版本可能已升级），'
+              '实体误报将继续报 WARN' % p)
+        return None
+    return p
 
 
 def recompute_missing_feats(html_path, docx_path):
@@ -685,12 +706,23 @@ def check_one(rel_path):
                     target_docx)
             n_feats = len(feats)
             if feats:
+                # docx_plain 必传（不传 allow_md_only）：拿不到 docx 文本就不豁免。
+                # 见 entity_diff_only 文档里 P1 那段。
                 ok, detail = entity_diff_only(
                     md_abs, feats, docx_plain_text(target_docx))
                 if not ok:
                     entity_detail = detail
                 elif n_feats < missing:
-                    # verify 只报前 10 条；没核全就不敢判 PASS，降级 WARN
+                    # verify 只把前 10 条特征串放进 content.missing（C-1 提示行更少，
+                    # 只有前 3 条）；没核全就不敢判 PASS，降级 WARN。
+                    #
+                    # ⚠️ 两个计数**不同源**，不要以为是 bug、也不要「修」成相等：
+                    #   · missing  ← convert_doc.py 内 verify 跑在 **fix_docx_entities 之前**
+                    #     的 docx 上（convert_doc.py:236-243，早于 md2docx_batch 调 fix_docx）
+                    #   · n_feats  ← recompute_missing_feats() 跑在 **fix_docx 之后** 的 docx 上
+                    # 实体修正会把双层转义 `&amp;amp;` 收敛成 `&amp;`，于是复算可能比
+                    # 原报告**少**（QA 实测某夹具报 6、复算 5）。方向是安全的：少一条
+                    # 就落进本分支 → PASS 降级为 WARN，绝不反向放大成 PASS。
                     entity_note = '仅核验前 %d 条，共缺失 %d 条' % (n_feats, missing)
                 else:
                     entity_ok = True
@@ -836,9 +868,11 @@ def main():
                   % (f, r['missing']))
         elif r.get('entity_ok'):
             # 新增（2026-12-14）：全部缺失项都能归因为 HTML 实体差异 → PASS。
-            # 前置条件由 check_one 保证：suspect=False、特征串全部拿到且逐条核实。
+            # 前置条件由 check_one 保证：suspect=False、特征串全部拿到、逐条核实，
+            # 且**docx 侧确有该内容**（读不到 docx 时不会走到这里，见 P1 的修复）。
             print('  [  PASS ] %s  缺失 %d，但全部可归因为 HTML 实体差异'
-                  '（已核验 %d 条）' % (f, r['missing'], r.get('entity_feats', 0)))
+                  '（已核验 %d 条，docx 侧确认内容存在）'
+                  % (f, r['missing'], r.get('entity_feats', 0)))
         else:
             warns.append((f, '缺失 %d 但未见可疑尖括号' % r['missing']))
             print('  [  WARN ] %s  缺失 %d，但未见可疑尖括号（可能是实体误报）'

@@ -34,7 +34,12 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
      `entity_diff_only()` 是唯一一处能把 WARN 抬成 PASS 的判定；它一旦恒真、或把
      「不含实体字符的缺失项」也放过，**真丢内容就被静默吞掉**，而绿灯看起来一切正常。
      所以自检既测「该放过的放过」（L2_d2 ①②⑦ + L2_f G3b），也测「该拦的拦住」
-     （L2_d2 ②'③⑧ + L2_f G3c），并用反向验证确认改坏函数后 G3b 会红。
+     （L2_d2 ②'②''③⑧ + L2_f G3c/G3d/G3e），并用反向验证确认改坏函数后 G3b 会红。
+     其中 ②'' 与 G3d 是 QA 2026-12-14 P1 的复盘：豁免的正当性全来自「docx 侧确认
+     内容在」，此确认一旦静默失效（docx 读不出/文本为空），绿灯就不再证明任何事。
+     另有**一条真转换慢例**（夹具 entity_exempt_pass）专钉「真链路被掐断」——
+     docx_plain 接线被改传 ''、recompute_missing_feats 被改恒 []、docx_plain_text 被
+     改恒 ''，这三种改法都只在真转换路径显形，桩与纯函数用例都是全绿。
 
 前两种是「绿灯但没干活」，光看退出码发现不了 —— 只有反向验证（改坏一条判据、确认自检变红）
 能证明这些断言真的在起作用。
@@ -54,10 +59,11 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
            · `_is_wordlist_row()` 直接单测 5 条（含「只有 1 个分隔符不算词表」）；
            · `ANGLE_HINT` 4 条（`<url>` 命中、`<对应 cmd>` 命中、全角 `〈〉` 不命中、`<1>`/`< b` 不命中）；
            · `EXCLUDE_HINT ⊆ EXCLUDE` 一致性；
-           · `entity_diff_only()` 8 条纯函数断言（2026-12-14 实体豁免）：纯实体差异可归因 /
-             docx 侧实体化形态存在才可归因 / 找不到则不可归因 / 混入非实体缺失整体不可归因且
-             detail 点名 / `ENTITY_UNESCAPE` 覆盖 &amp; &gt; &lt; / 空集合与 md 不存在不抛异常 /
-             两种实体形态互匹配 / 无实体字符的缺失项不可归因（护栏）；
+           · `entity_diff_only()` 的 13 条纯函数断言（2026-12-14 实体豁免）：纯实体差异
+             （docx 侧已确认）可归因 / docx 里找不到实体化形态则不可归因 / **docx 文本为空
+             或只有空白一律不豁免** / `allow_md_only=True` 才走弱分支 / 混入非实体缺失整体
+             不可归因且 detail 点名 / `ENTITY_UNESCAPE` 覆盖 &amp; &gt; &lt; / 空集合与
+             md 不存在不抛异常 / 两种实体形态互匹配 / 无实体字符的缺失项不可归因（护栏）；
            · `changed_md()` 用**临时 git 仓库**实测：三路收集 + `docs/` + `.md` 过滤 +
              EXCLUDE_HINT 排除 + 中文路径（含 quotepath 的反向对照）；
            · `main()` 的 PASS/FAIL/WARN/ERROR 四路分级与退出码：用**桩转换器**
@@ -313,11 +319,31 @@ STUB_SOURCE = '''# -*- coding: utf-8 -*-
 """自检用的桩转换器：只打印 `缺失 N`，不做任何真实转换。"""
 import os
 import sys
+import zipfile
 
 log = os.environ.get('DOCCHK_STUB_LOG', '')
 if log:
     with open(log, 'a', encoding='utf-8') as f:
         f.write(os.path.basename(sys.argv[1]) + '\\n')
+
+
+def write_docx(text):
+    """造一个只含 word/document.xml 的最小 docx（docx_plain_text 只读这个成员）。
+
+    为什么桩要写 docx：2026-12-14 QA P1 之后，实体豁免**必须**在 docx 侧确认
+    「内容确实在」，读不到 docx 一律不豁免。桩若不写 docx，G3b 就只能测到
+    豁免的失败路径，测不到成功路径 —— 等于把「豁免到底能不能生效」整体让位给
+    3 秒/份的真转换慢例。这里写最小 docx，让桩也能覆盖成功路径。
+    """
+    md = sys.argv[1]
+    name = os.path.splitext(os.path.basename(md))[0]
+    out = os.path.join(os.path.dirname(md), name + '.docx')
+    xml = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+           '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+           '<w:body><w:p><w:r><w:t>' + text + '</w:t></w:r></w:p></w:body></w:document>')
+    with zipfile.ZipFile(out, 'w') as z:
+        z.writestr('word/document.xml', xml)
+
 
 mode = os.environ.get('DOCCHK_STUB_MODE', 'zero')
 if mode == 'zero':
@@ -329,6 +355,19 @@ elif mode == 'entity':
     # 既要报 `缺失 1`（check_one 读的摘要），又要打印 [C-1] 行给出具体特征串，
     # 后者是 entity_diff_only 做精确归因的输入（真实 md2docx_batch 不打印这行，
     # 但 check_one 支持从 stdout 取，桩用它把「stdout 路径」也覆盖住）。
+    # docx 里写实体化形态（&amp;），与真转换产物一致。
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 1  覆盖 60%')
+    print('[C-1] 内容缺失 1/50 段（转换丢段）：&amp; $gh auth status')
+    write_docx('&amp;$ghauthstatus')
+elif mode == 'entity_many':
+    # 缺失 12 条，但 [C-1] 行只给出 2 条特征串 → 必须降级 WARN（「没核全不敢判 PASS」）。
+    # 两条都给到可归因的实体形态，这样唯一的拦阻理由是「条数不足」，
+    # 从而钉住 check_one 里 n_feats < missing 那条分支（QA P2-3）。
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 12  覆盖 60%')
+    print('[C-1] 内容缺失 12/50 段（转换丢段）：&amp; $gh auth status; &amp; $gh auth token')
+    write_docx('&amp;$ghauthstatus&amp;$ghauthtoken')
+elif mode == 'entity_no_docx':
+    # 特征串可归因但 docx 不存在 → 必须 WARN（QA P1：没有 docx 确认就不豁免）
     print('[    PASS] stub  标题绑定 True  目录域 True  缺失 1  覆盖 60%')
     print('[C-1] 内容缺失 1/50 段（转换丢段）：&amp; $gh auth status')
 else:
@@ -663,12 +702,18 @@ def layer2_entity_exempt(mod):
     # md 里写的是实体形态（另一种来源：粘贴来的实体文本）
     esc_md = make_md('esc',
                      '# 排查\n\n```shell\n&amp; $gh auth status 2&gt;&amp;1\n```\n')
-    plain_md = make_md('plain', '# 平\n\n普通正文，既无实体也无尖括号。\n')
+    # 【P2-2 修】不含任何实体字符的正文，且**整段都在 md 里**（原文没有逗号，
+    # 特征串就是它的前 12 字）—— 这样「md 里找不到」这条判据不会替
+    # ENTITY_CHARS 护栏挡枪：删掉护栏后 f 会在 docx_plain 里命中 → 变 True → 红。
+    plain_md = make_md('plain', '# 平\n\n普通正文既无实体也无尖括号\n')
+    # docx 侧文本里确实有这段（原样），所以「内容在不在 docx 里」不是拦阻理由
+    plain_docx = '前缀普通正文既无实体也无尖括号后缀'
 
-    # ① 纯实体差异 → (True, '')：这是本次豁免的正例
-    ok, detail = mod.entity_diff_only(shell_md, ['&$ghauthstatus2>'])
-    check("L2_d2 纯实体差异 → (True, '')", ok is True and detail == '',
-          '实际 (%s, %r)' % (ok, detail))
+    # ① 纯实体差异 + docx 侧确认 → (True, '')：这是本次豁免的正例
+    ok, detail = mod.entity_diff_only(shell_md, ['&$ghauthstatus2>'],
+                                      '前缀&amp;$ghauthstatus2&gt;&amp;1后缀')
+    check("L2_d2 纯实体差异（docx 侧已确认）→ (True, '')",
+          ok is True and detail == '', '实际 (%s, %r)' % (ok, detail))
 
     # ② 给了 docx 文本时走「确定」分支：实体化形态确实在 docx 里 → 可归因
     ok, _ = mod.entity_diff_only(shell_md, ['&$ghauthstatus2>'],
@@ -681,9 +726,24 @@ def layer2_entity_exempt(mod):
     check('L2_d2 docx 里找不到实体化形态 → 不可归因（防把真丢内容判 PASS）',
           ok is False, '实际 %s' % ok)
 
+    # ②''【P1 钉住】docx 侧文本为空/读不出 → 一律不豁免，绝不许退化成「md 里存在就算过」。
+    # 这正是 QA 实测到的假 PASS：docx 文本为空（内容真不在 docx 里）却报 PASS。
+    ok, detail = mod.entity_diff_only(shell_md, ['&$ghauthstatus2>'], '')
+    check("L2_d2 docx 文本为空 → 不豁免（P1：没有 docx 确认就没有绿灯）",
+          ok is False and 'docx 侧' in detail, '实际 (%s, %r)' % (ok, detail))
+    ok, detail = mod.entity_diff_only(shell_md, ['&$ghauthstatus2>'], '   \n  ')
+    check('L2_d2 docx 文本只有空白 → 不豁免（去空白后为空）',
+          ok is False and 'docx 侧' in detail, '实际 (%s, %r)' % (ok, detail))
+    # 弱分支只对显式开了 allow_md_only 的用例开放（真实链路永不传该开关）
+    ok, _ = mod.entity_diff_only(shell_md, ['&$ghauthstatus2>'],
+                                 allow_md_only=True)
+    check('L2_d2 allow_md_only=True 才走 md 弱分支（开关有效）', ok is True,
+          '实际 %s' % ok)
+
     # ③ 一条非实体缺失 → False，且 detail 能看出是哪条
     bad_feat = '完全不存在的一段正文'
-    ok, detail = mod.entity_diff_only(shell_md, ['&$ghauthstatus2>', bad_feat])
+    ok, detail = mod.entity_diff_only(shell_md, ['&$ghauthstatus2>', bad_feat],
+                                      '前缀&amp;$ghauthstatus2&gt;&amp;1后缀')
     check('L2_d2 混入一条非实体缺失 → 整体不可归因', ok is False,
           '实际 %s' % ok)
     check('L2_d2 归因失败的 detail 点名了具体那条', bad_feat in detail,
@@ -716,17 +776,24 @@ def layer2_entity_exempt(mod):
           '抛了 %s；或 detail=%r' % (threw, detail))
 
     # ⑦ 两种形态互匹配：特征侧（解码后）与 md 侧（可能是实体形态）都要能对上
-    ok_raw, _ = mod.entity_diff_only(esc_md, ['&$ghauthstatus2>'])
-    ok_ent, _ = mod.entity_diff_only(shell_md, ['&amp;$ghauthstatus2'])
+    ok_raw, _ = mod.entity_diff_only(esc_md, ['&$ghauthstatus2>'],
+                                     '前缀&amp;$ghauthstatus2&gt;后缀')
+    ok_ent, _ = mod.entity_diff_only(shell_md, ['&amp;$ghauthstatus2'],
+                                     '前缀&amp;amp;$ghauthstatus2&gt;后缀'
+                                     '或是&amp;$ghauthstatus2')
     check('L2_d2 实体形态的 md 能匹配解码后的特征串', ok_raw is True,
           '实际 %s' % ok_raw)
     check('L2_d2 原样 md 能匹配实体形态的特征串', ok_ent is True,
           '实际 %s' % ok_ent)
 
-    # ⑧ 不含实体敏感字符的缺失项，即便 md 里能找到也不能归因（真丢内容的护栏）
-    ok, detail = mod.entity_diff_only(plain_md, ['普通正文既无实'])
-    check('L2_d2 无实体字符的缺失项 → 不可归因（护栏）', ok is False,
-          '实际 %s；这条若放过，真丢内容会被判 PASS' % ok)
+    # ⑧【P2-2】不含实体敏感字符的缺失项：即便 md 里能找到、docx 里也有原文，
+    # 也**不能**归因 —— 那说明内容是原样在的，missing 若真发生就只能是别的原因。
+    # 夹具刻意做成「两道判据里只有 ENTITY_CHARS 这一道能拦住」，
+    # 这样删掉 ENTITY_CHARS 护栏 → f 在 docx_plain 里命中 → 返回 True → 变红。
+    ok, detail = mod.entity_diff_only(plain_md, ['普通正文既无实体也无'], plain_docx)
+    check('L2_d2 无实体字符的缺失项 → 不可归因（ENTITY_CHARS 护栏）',
+          ok is False and '不含实体敏感字符' in detail,
+          '实际 (%s, %r)；这条若放过，真丢内容会被判 PASS' % (ok, detail))
 
 
 # ===========================================================================
@@ -861,17 +928,20 @@ def layer2_main_grading(mod):
         check('L2_f G3 missing>0 无尖括号 → [  WARN ]', LABEL_WARN in out, out.strip()[:160])
         check('L2_f G3 missing>0 无尖括号 → 退出码 0', code == 0, '实得 %s' % code)
 
-        # G3b missing>0、无尖括号、缺失项**全部**可归因为实体差异 → PASS + 退出码 0
+        # G3b missing>0、无尖括号、缺失项**全部**可归因为实体差异 + docx 侧确认 → PASS
         # （2026-12-14 新增。桩用 mode='entity'：既报 `缺失 1`，又打印 [C-1] 行给出
-        #   具体特征串 —— 这是豁免判定唯一的输入来源。）
-        # 这条是本次改动的核心断言：若 entity_diff_only 被判宽/判窄，这里立刻红。
+        #   具体特征串，并写一个含 `&amp;$ghauthstatus` 的最小 docx ——
+        #   三者齐了才走得到「豁免成功」这条路径。）
+        # 这条是本次改动的核心断言：若 entity_diff_only 被判宽/判窄、或 docx 侧
+        # 确认被掐断（QA P1），这里立刻红。
         ent_md = ('# 实体\n\n示例命令：\n\n```shell\n'
                   '& $gh auth status 2>&1\n```\n')
         repo = make_main_repo(tmp, 'g3b', ent_md)
         code, out = run_main(mod, repo, stub, [], 'entity')
-        check('L2_f G3b 缺失项全部可归因为实体 → [  PASS ]',
+        check('L2_f G3b 缺失项全部可归因为实体 + docx 确认 → [  PASS ]',
               LABEL_PASS in out, out.strip()[:200])
-        check('L2_f G3b 缺失项全部可归因为实体 → 退出码 0', code == 0, '实得 %s' % code)
+        check('L2_f G3b 缺失项全部可归因为实体 + docx 确认 → 退出码 0',
+              code == 0, '实得 %s' % code)
 
         # G3c missing>0、无尖括号、缺失项**无法**归因 → 仍 WARN + 退出码 0
         # （兜底不放松：桩 mode='one' 不给 [C-1] 特征串，md 里也没有实体，什么都归因不了）
@@ -881,6 +951,26 @@ def layer2_main_grading(mod):
         check('L2_f G3c 缺失项无法归因 → 仍 [  WARN ]', LABEL_WARN in out,
               out.strip()[:200])
         check('L2_f G3c 缺失项无法归因 → 退出码 0', code == 0, '实得 %s' % code)
+
+        # G3d 特征串可归因、但**没有 docx 侧确认** → 必须 WARN，不许 PASS
+        # （QA P1 的直接复现：桩 mode='entity_no_docx' 不写 docx。若有人把
+        #   entity_diff_only 的「docx 为空即不豁免」改回去，这条会变成 PASS → 红。）
+        repo = make_main_repo(tmp, 'g3d', ent_md)
+        code, out = run_main(mod, repo, stub, [], 'entity_no_docx')
+        check('L2_f G3d 没有 docx 侧确认 → 不许 PASS，须 [  WARN ]',
+              LABEL_PASS not in out and LABEL_WARN in out, out.strip()[:240])
+        check('L2_f G3d 没有 docx 侧确认 → 退出码 0', code == 0, '实得 %s' % code)
+
+        # G3e 缺失 12 条但只核到 2 条 → 降级 WARN（「没核全不敢判 PASS」）
+        # （QA P2-3：这条分支原来无断言。桩 mode='entity_many' 的两条特征串**都**能
+        #   归因，所以唯一拦阻理由就是条数不够 —— 删掉降级分支它立刻变 PASS → 红。）
+        repo = make_main_repo(tmp, 'g3e', ent_md)
+        code, out = run_main(mod, repo, stub, [], 'entity_many')
+        check('L2_f G3e 只核验了部分缺失项 → 降级 [  WARN ]',
+              LABEL_PASS not in out and LABEL_WARN in out, out.strip()[:240])
+        check('L2_f G3e 只核验了部分缺失项 → 输出注明「仅核验前」',
+              '仅核验前' in out, out.strip()[:240])
+        check('L2_f G3e 只核验了部分缺失项 → 退出码 0', code == 0, '实得 %s' % code)
 
         # G4 触发词 + 无证据 → 打印 WARN 提示，但退出码不变
         assert_md = 'docs/' + '\u65ad\u8a00' + '.md'   # 同上
@@ -1112,9 +1202,24 @@ def layer2_slow_probes(mod, fixture):
                   '实际 missing=%s' % r['missing'])
             check('L2_g %s suspect=%s（has_angle_suspect 判定）' % (p['id'], exp['suspect']),
                   r['suspect'] == exp['suspect'], '实际 %s' % r['suspect'])
-            lv = spec_level(r['missing'], r['suspect'], r['err'])
-            check('L2_g %s 分级应为 %s（6.2 表格）' % (p['id'], exp['level']),
-                  lv == exp['level'], '实际 %s' % lv)
+            if exp.get('entityOk'):
+                # 【QA P2-1】真转换的实体豁免慢例：不走 spec_level（它只认
+                # missing/suspect，不认实体豁免），改断言 check_one 的豁免原料。
+                # 这样「docx_plain 接线被掐 / recompute 恒 [] / docx_plain_text 恒 ''」
+                # 三种真链路掐断才会在这里变红 —— 桩与纯函数用例都发现不了它们。
+                check('L2_g %s 实体豁免：entity_ok=True' % p['id'],
+                      r.get('entity_ok') is True,
+                      '实际 %s（detail=%r）' % (r.get('entity_ok'),
+                                               r.get('entity_detail')))
+                check('L2_g %s 实体豁免：至少核验 1 条特征串' % p['id'],
+                      (r.get('entity_feats') or 0) >= 1,
+                      '实际 entity_feats=%s' % r.get('entity_feats'))
+                check('L2_g %s 分级应为 PASS（实体豁免）' % p['id'],
+                      exp['level'] == 'PASS', '夹具期望写错：%s' % exp['level'])
+            else:
+                lv = spec_level(r['missing'], r['suspect'], r['err'])
+                check('L2_g %s 分级应为 %s（6.2 表格）' % (p['id'], exp['level']),
+                      lv == exp['level'], '实际 %s' % lv)
     finally:
         restore_real_paths(mod, old_paths)
         # 兜底：check_one 的还原分支若被改坏，别把临时 docx 留在 docs/ 里；
@@ -1282,12 +1387,12 @@ def main():
         layer2_main_grading(mod)
         slow_probes, results = layer2_slow_probes(mod, fixture)
 
-        # 夹具总数 = 断言类 18 + 词表单测 5 + 慢例 4 + 场景型 13
-        #   （场景型 13：changed_md 的 3 个临时仓库（含 base / 干净仓库）
-        #     + main() 的 G1-G8 共 8 个 + G3b/G3c 实体豁免 2 个）
-        # 只报「断言 N 条」而不报「夹具 40 个」，看的人无法核对 N 是怎么来的。
+        # 夹具总数 = 断言类 18 + 词表单测 5 + 慢例 5 + 场景型 15
+        #   （场景型 15：changed_md 的 3 个临时仓库（含 base / 干净仓库）
+        #     + main() 的 G1-G8 共 8 个 + G3b/G3c/G3d/G3e 实体豁免 4 个）
+        # 只报「断言 N 条」而不报「夹具 42 个」，看的人无法核对 N 是怎么来的。
         fixture_count = (len(assert_probes) + len(wordlist_probes)
-                         + len(fixture['slowProbes']) + 13)
+                         + len(fixture['slowProbes']) + 15)
 
         layer3_aggregates(assert_probes, actual_total, expected_total,
                           wordlist_probes, fixture['slowProbes'])
