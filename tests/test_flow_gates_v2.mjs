@@ -10,6 +10,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeEngine, req, login, artifactSnapshot, artifactRestore } from './helpers_v2.mjs';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 let engine, dataDir, snap;
 let tAdmin, tOwner, tDesign, tSuper, tSupplier, tContractor, tSupplier2;
@@ -18,13 +19,13 @@ let quoteId;
 before(() => {
   snap = artifactSnapshot();
   ({ engine, dataDir } = makeEngine('wb_v2_flow_'));
-  tAdmin = login(engine, 'admin', 'Admin@12345');
-  tOwner = login(engine, 'own001', 'Demo@12345');
-  tDesign = login(engine, 'des001', 'Demo@12345');
-  tSuper = login(engine, 'sup001', 'Demo@12345');
-  tSupplier = login(engine, 'mat001', 'Demo@12345');
-  tSupplier2 = login(engine, 'mat002', 'Demo@12345'); // PG-001 第二位指定供应商（非报价收件人）
-  tContractor = login(engine, 'con001', 'Demo@12345');
+  tAdmin = login(engine, 'admin', ADMIN_PASSWORD);
+  tOwner = login(engine, 'own001', DEMO_PASSWORD);
+  tDesign = login(engine, 'des001', DEMO_PASSWORD);
+  tSuper = login(engine, 'sup001', DEMO_PASSWORD);
+  tSupplier = login(engine, 'mat001', DEMO_PASSWORD);
+  tSupplier2 = login(engine, 'mat002', DEMO_PASSWORD); // PG-001 第二位指定供应商（非报价收件人）
+  tContractor = login(engine, 'con001', DEMO_PASSWORD);
 });
 
 after(() => {
@@ -232,7 +233,7 @@ test('C8：acceptance 竣工验收单动作仅 ADMIN 域（业务角色写 403�
 });
 
 test('跨组不可见：非本组指定成员访问流程视图 403（第 15 条）', () => {
-  const tOutsider = login(engine, 'own026', 'Demo@12345'); // PG-026 业主
+  const tOutsider = login(engine, 'own026', DEMO_PASSWORD); // PG-026 业主
   const r = req(engine, 'GET', '/api/flow/PG-001', undefined, tOutsider, {});
   assert.equal(r.status, 403);
   assert.equal(r.body.errCode, 'NOT_GROUP_MEMBER');

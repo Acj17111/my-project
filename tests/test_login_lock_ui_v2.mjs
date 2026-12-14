@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine, LOGIN_MAX_FAILS } from '../shared/engine.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const APP_JS = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const dataDir = path.join(os.tmpdir(), 'wb_lock_ui_' + Date.now());
@@ -175,7 +176,7 @@ test('组2-3 前端文案与后端 message 指向同一件事', async () => {
   }
   let caught;
   try {
-    await OPS.api('POST', '/api/auth/login', { username: victim, password: 'Demo@12345' });
+    await OPS.api('POST', '/api/auth/login', { username: victim, password: DEMO_PASSWORD });
   } catch (e) {
     caught = e;
   }
@@ -293,14 +294,14 @@ test('组5-1 锁定后调用解锁端点，账号可立即登录', async () => {
   }
   // 确认已锁
   let caught;
-  try { await OPS.api('POST', '/api/auth/login', { username: victim, password: 'Demo@12345' }); }
+  try { await OPS.api('POST', '/api/auth/login', { username: victim, password: DEMO_PASSWORD }); }
   catch (e) { caught = e; }
   assert.equal(caught && caught.errCode, 'ACCOUNT_LOCKED', '前置：应已锁定');
 
   // 管理员解锁
   const adminTok = await sandbox.fetch(base + '/api/auth/login', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'admin', password: 'Admin@12345' }),
+    body: JSON.stringify({ username: 'admin', password: ADMIN_PASSWORD }),
   }).then((r) => r.json()).then((j) => j.data.token);
 
   const res = await sandbox.fetch(base + '/api/admin/unlock', {
@@ -315,7 +316,7 @@ test('组5-1 锁定后调用解锁端点，账号可立即登录', async () => {
   // 解锁后可登录
   const ok = await sandbox.fetch(base + '/api/auth/login', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: victim, password: 'Demo@12345' }),
+    body: JSON.stringify({ username: victim, password: DEMO_PASSWORD }),
   });
   assert.equal(ok.status, 200, '解锁后应能立即登录');
 });

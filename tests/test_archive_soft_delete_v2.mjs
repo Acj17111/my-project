@@ -27,8 +27,8 @@ let engine, dataDir, adminTok, desTok;
 
 before(() => {
   ({ engine, dataDir } = makeEngine('wb_softdel_'));
-  adminTok = login(engine, 'admin', 'Admin@12345');
-  desTok = login(engine, 'des001', 'Demo@12345');
+  adminTok = login(engine, 'admin', ADMIN_PASSWORD);
+  desTok = login(engine, 'des001', DEMO_PASSWORD);
 });
 
 after(() => {
@@ -171,6 +171,7 @@ test('health 统计口径：archives 只算活跃，trashArchives 为已删数',
 
 // ── 保留期清理（90 天）────────────────────────────────────────────
 import { ARCHIVE_TRASH_RETENTION_DAYS } from '../shared/engine.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 3600 * 1000).toISOString();
 
@@ -249,7 +250,7 @@ test('purgeExpiredArchives：写 ARCHIVE_PURGE 审计，含条数与 id', () => 
 test('回收站列表与恢复都遵守保留期（口径一致）', () => {
   const { engine: e, dataDir: dir } = makeEngine('wb_purge5_');
   try {
-    const adminT = login(e, 'admin', 'Admin@12345');
+    const adminT = login(e, 'admin', ADMIN_PASSWORD);
     const expired = e.d.archives.find((x) => x.projectId === 'PG-003');
     const fresh = e.d.archives.find((x) => x.projectId === 'PG-003' && x.id !== expired.id);
     expired.deletedAt = daysAgo(95); expired.deletedBy = 'x';

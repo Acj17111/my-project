@@ -109,17 +109,18 @@ test('每条 CONFLICTS 都对应真实登记的屏，且写明裁决理由', () 
 // ── 端点：GET /api/v2/meta/my-screens ────────────────────────────────────
 import { makeEngine, req, login } from './helpers_v2.mjs';
 import fs from 'node:fs';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 test('端点 my-screens：按当前角色返回屏列表，与 screensOf 一致', () => {
   const { engine, dataDir } = makeEngine('wb_my_screens_');
   try {
     const cases = [
-      ['admin', 'Admin@12345', 'ADMIN'],
-      ['own001', 'Demo@12345', 'OWNER'],
-      ['des001', 'Demo@12345', 'DESIGN'],
-      ['sup001', 'Demo@12345', 'SUPERVISOR'],
-      ['mat001', 'Demo@12345', 'SUPPLIER'],
-      ['con001', 'Demo@12345', 'CONTRACTOR'],
+      ['admin', ADMIN_PASSWORD, 'ADMIN'],
+      ['own001', DEMO_PASSWORD, 'OWNER'],
+      ['des001', DEMO_PASSWORD, 'DESIGN'],
+      ['sup001', DEMO_PASSWORD, 'SUPERVISOR'],
+      ['mat001', DEMO_PASSWORD, 'SUPPLIER'],
+      ['con001', DEMO_PASSWORD, 'CONTRACTOR'],
     ];
     for (const [u, p, role] of cases) {
       const t = login(engine, u, p);
@@ -141,7 +142,7 @@ test('端点 my-screens：未登录 401；只下发本角色的屏（不泄露�
     assert.equal(anon.status, 401, '未登录应 401');
     assert.equal(anon.body.errCode, 'AUTH_REQUIRED');
 
-    const t = login(engine, 'des001', 'Demo@12345');
+    const t = login(engine, 'des001', DEMO_PASSWORD);
     const r = req(engine, 'GET', '/api/v2/meta/my-screens', undefined, t);
     assert.equal(r.body.data.role, 'DESIGN');
     // 不得包含只有 ADMIN 能进的屏

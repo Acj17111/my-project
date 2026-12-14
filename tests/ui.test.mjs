@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine } from '../shared/engine.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 // 行尾归一化：下面按行切分后逐行正则匹配，CRLF 会在行尾残留 \r 影响判断
 const APP_JS = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -110,7 +111,7 @@ test('前台三页：首页 / 登录 / 注册', async () => {
 });
 
 test('管理员：平台桌面 / 项目 / 客户 / 分享 / 后台均可渲染', async () => {
-  const t = await login('admin', 'Admin@12345');
+  const t = await login('admin', ADMIN_PASSWORD);
   const ov = await renderAt('#/app/overview', t);
   assert.match(ov, /平台桌面/);
   assert.match(ov, /<svg /, '桌面应含组合图表');
@@ -130,7 +131,7 @@ test('管理员：平台桌面 / 项目 / 客户 / 分享 / 后台均可渲染',
 });
 
 test('普通角色：可见工作台但无管理员后台，字段裁剪体现在页面', async () => {
-  const t = await login('designer', 'Demo@12345');
+  const t = await login('designer', DEMO_PASSWORD);
   const ov = await renderAt('#/app/overview', t);
   assert.match(ov, /当前角色无预算金额查看权限/);
   const blocked = await renderAt('#/app/admin', t);
@@ -149,7 +150,7 @@ test('普通角色：可见工作台但无管理员后台，字段裁剪体现�
 });
 
 test('只读分享页免登录渲染，且不含敏感字段', async () => {
-  const at = await login('admin', 'Admin@12345');
+  const at = await login('admin', ADMIN_PASSWORD);
   const r = await fetch(base + '/api/shares', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + at, 'Idempotency-Key': 'ui-share-' + Date.now() },
@@ -237,7 +238,7 @@ test('本地回退矩阵覆盖全部 9 个角色（登录未返回 archiveTypes 
 });
 
 test('管理员后台：账号合计与按角色分布和 seed 一致', async () => {
-  const t = await login('admin', 'Admin@12345');
+  const t = await login('admin', ADMIN_PASSWORD);
   const admin = await renderAt('#/app/admin', t);
   assert.match(admin, /30 组统计/);
   assert.match(admin, /项目组恰好 30 个（PG-001~030）/);
@@ -326,7 +327,7 @@ test('档案页渲染：档案创建日期按本地时区显示（注入跨日�
   // UTC 切片与本地日期恰好相同，用它测等于空转。必须注入一个跨日时间戳才能区分两者。
   // 且必须带项目组上下文——不带时页面走 SCOPE_REQUIRED 空态，一个日期都没有，
   // 断言会在空态上"通过"。
-  const t = await login('admin', 'Admin@12345');
+  const t = await login('admin', ADMIN_PASSWORD);
   OPS.state.projectId = 'PG-001';
   OPS.state.groupIds = ['PG-001'];
   const html = await renderAt('#/app/archives', t);

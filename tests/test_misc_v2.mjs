@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeEngine, req, login, artifactSnapshot, artifactRestore } from './helpers_v2.mjs';
 import { createAppServer } from '../server/index.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 let engine, dataDir, snap;
 let tAdmin, tOwner10, tDesign11, tOwner11, tSup11, tMat11, tCon11, tMat12, tSup11x;
@@ -20,14 +21,14 @@ let tAdmin, tOwner10, tDesign11, tOwner11, tSup11, tMat11, tCon11, tMat12, tSup1
 before(async () => {
   snap = artifactSnapshot();
   ({ engine, dataDir } = makeEngine('wb_v2_misc_'));
-  tAdmin = login(engine, 'admin', 'Admin@12345');
-  tOwner10 = login(engine, 'own010', 'Demo@12345');
-  tDesign11 = login(engine, 'des001', 'Demo@12345');
-  tOwner11 = login(engine, 'own011', 'Demo@12345');
-  tSup11x = login(engine, 'sup001', 'Demo@12345');   // PG-011 监理（报价非参与方）
-  tMat11 = login(engine, 'mat003', 'Demo@12345');    // PG-011 指定供应商（报价收件人）
-  tMat12 = login(engine, 'mat004', 'Demo@12345');    // PG-011 指定供应商（非收件人）
-  tCon11 = login(engine, 'con003', 'Demo@12345');    // PG-011 指定施工（报价收件人）
+  tAdmin = login(engine, 'admin', ADMIN_PASSWORD);
+  tOwner10 = login(engine, 'own010', DEMO_PASSWORD);
+  tDesign11 = login(engine, 'des001', DEMO_PASSWORD);
+  tOwner11 = login(engine, 'own011', DEMO_PASSWORD);
+  tSup11x = login(engine, 'sup001', DEMO_PASSWORD);   // PG-011 监理（报价非参与方）
+  tMat11 = login(engine, 'mat003', DEMO_PASSWORD);    // PG-011 指定供应商（报价收件人）
+  tMat12 = login(engine, 'mat004', DEMO_PASSWORD);    // PG-011 指定供应商（非收件人）
+  tCon11 = login(engine, 'con003', DEMO_PASSWORD);    // PG-011 指定施工（报价收件人）
 });
 
 after(() => {
@@ -77,7 +78,7 @@ test('每日归档：显式归档 200 → 重复 409 DAILY_ARCHIVE_EXISTS；私�
   const list = req(engine, 'GET', '/api/archive/daily', undefined, tOwner10, { projectId: 'PG-010' });
   assert.equal(list.status, 200);
   assert.ok(list.body.data.total >= 1);
-  const tOut = login(engine, 'own026', 'Demo@12345');
+  const tOut = login(engine, 'own026', DEMO_PASSWORD);
   const out = req(engine, 'GET', '/api/archive/daily', undefined, tOut, { projectId: 'PG-010' });
   assert.equal(out.status, 403);
   assert.equal(out.body.errCode, 'PROJECT_OUT_OF_SCOPE');
@@ -124,7 +125,7 @@ test('Q-16：报价清单 unitPrice 仅定向收发双方 + 本组 OWNER + ADMIN
     assert.equal(r.body.data.items.length, 0, `${label} 不得看到报价单（第 9 条屏蔽第三方）`);
   }
   // 跨组成员 → 403
-  const tOut = login(engine, 'own026', 'Demo@12345');
+  const tOut = login(engine, 'own026', DEMO_PASSWORD);
   const cross = req(engine, 'GET', '/api/flow/quotes', undefined, tOut, { projectId: 'PG-011' });
   assert.equal(cross.status, 403);
   assert.equal(cross.body.errCode, 'NOT_GROUP_MEMBER');
@@ -158,7 +159,7 @@ test('Q-16：报价清单 unitPrice 仅定向收发双方 + 本组 OWNER + ADMIN
 /* ---------------- 3. EP-86 组级推进双写 ---------------- */
 
 test('EP-86 组级推进：COMPLETED 双写 groups/flowStates.completedAt，回退清理，非法迁移 409', () => {
-  const tOwner1 = login(engine, 'own001', 'Demo@12345');
+  const tOwner1 = login(engine, 'own001', DEMO_PASSWORD);
   // 非 ADMIN → 403
   const denied = req(engine, 'POST', '/api/admin/groups/PG-004/transition', { to: 'COMPLETED' }, tOwner1);
   assert.equal(denied.status, 403);
@@ -198,7 +199,7 @@ test('EP-86 组级推进：COMPLETED 双写 groups/flowStates.completedAt，回�
 /* ---------------- 4. 安全项实测 ---------------- */
 
 test('T-10：非 ADMIN 不下发他人 userId 全量；ADMIN 域可完整枚举', () => {
-  const tOwner1 = login(engine, 'own001', 'Demo@12345');
+  const tOwner1 = login(engine, 'own001', DEMO_PASSWORD);
   const asOwner = req(engine, 'GET', '/api/groups', undefined, tOwner1, { projectId: 'PG-001' });
   assert.equal(asOwner.status, 200);
   const raw = JSON.stringify(asOwner.body.data);
@@ -212,7 +213,7 @@ test('T-10：非 ADMIN 不下发他人 userId 全量；ADMIN 域可完整枚举'
 });
 
 test('C-02 / F-10：人员搜索候选集=本组指定成员−自己，无任何档案引用，不跨组', () => {
-  const tMat1 = login(engine, 'mat001', 'Demo@12345');
+  const tMat1 = login(engine, 'mat001', DEMO_PASSWORD);
   const r = req(engine, 'GET', '/api/people/search', undefined, tMat1, { projectId: 'PG-001' });
   assert.equal(r.status, 200);
   const raw = JSON.stringify(r.body.data);

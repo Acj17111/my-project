@@ -19,16 +19,17 @@ import fs from 'node:fs';
 import { makeEngine, req, login } from './helpers_v2.mjs';
 import { ARCHIVE_TYPES } from '../shared/auth.js';
 import { windowForArchiveType, WINDOW_MATRIX } from '../shared/window_acl.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const PG = 'PG-001';
 
 const ACCOUNTS = {
-  ADMIN: ['admin', 'Admin@12345'],
-  OWNER: ['own001', 'Demo@12345'],
-  DESIGN: ['des001', 'Demo@12345'],
-  SUPERVISOR: ['sup001', 'Demo@12345'],
-  SUPPLIER: ['mat001', 'Demo@12345'],
-  CONTRACTOR: ['con001', 'Demo@12345'],
+  ADMIN: ['admin', ADMIN_PASSWORD],
+  OWNER: ['own001', DEMO_PASSWORD],
+  DESIGN: ['des001', DEMO_PASSWORD],
+  SUPERVISOR: ['sup001', DEMO_PASSWORD],
+  SUPPLIER: ['mat001', DEMO_PASSWORD],
+  CONTRACTOR: ['con001', DEMO_PASSWORD],
 };
 
 // 种子档案 id 规则（同 test_archive_matrix_v2）：arc-{组号3位}-{类型序号3位}

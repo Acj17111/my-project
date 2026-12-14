@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeEngine, req, login } from './helpers_v2.mjs';
 import { ARCHIVE_MATRIX, ARCHIVE_WRITE_ROLES, canArchive, canWriteArchive, ARCHIVE_TYPES } from '../shared/auth.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const TYPES = ARCHIVE_TYPES.slice();
 const ROLES = ['ADMIN', 'OWNER', 'DESIGN', 'SUPERVISOR', 'SUPPLIER', 'CONTRACTOR'];
@@ -42,12 +43,12 @@ const WRITE_MATRIX = {
 };
 
 const ACCOUNTS = {
-  ADMIN: ['admin', 'Admin@12345'],
-  OWNER: ['own001', 'Demo@12345'],
-  DESIGN: ['des001', 'Demo@12345'],
-  SUPERVISOR: ['sup001', 'Demo@12345'],
-  SUPPLIER: ['mat001', 'Demo@12345'],
-  CONTRACTOR: ['con001', 'Demo@12345'],
+  ADMIN: ['admin', ADMIN_PASSWORD],
+  OWNER: ['own001', DEMO_PASSWORD],
+  DESIGN: ['des001', DEMO_PASSWORD],
+  SUPERVISOR: ['sup001', DEMO_PASSWORD],
+  SUPPLIER: ['mat001', DEMO_PASSWORD],
+  CONTRACTOR: ['con001', DEMO_PASSWORD],
 };
 
 const PG = 'PG-001';

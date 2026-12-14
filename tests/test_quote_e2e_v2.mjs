@@ -28,6 +28,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeEngine, req, login, artifactSnapshot, artifactRestore } from './helpers_v2.mjs';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const PG = 'PG-001';
 
@@ -51,12 +52,12 @@ const quoteAction = (token, id, action, body, key) =>
 before(() => {
   snap = artifactSnapshot();
   ({ engine, dataDir } = makeEngine('wb_v2_quote_e2e_'));
-  tAdmin = login(engine, 'admin', 'Admin@12345');
-  tOwner = login(engine, 'own001', 'Demo@12345');
-  tDesign = login(engine, 'des001', 'Demo@12345');
-  tSupplier = login(engine, 'mat001', 'Demo@12345');
-  tSupplier2 = login(engine, 'mat002', 'Demo@12345');
-  tContractor = login(engine, 'con001', 'Demo@12345');
+  tAdmin = login(engine, 'admin', ADMIN_PASSWORD);
+  tOwner = login(engine, 'own001', DEMO_PASSWORD);
+  tDesign = login(engine, 'des001', DEMO_PASSWORD);
+  tSupplier = login(engine, 'mat001', DEMO_PASSWORD);
+  tSupplier2 = login(engine, 'mat002', DEMO_PASSWORD);
+  tContractor = login(engine, 'con001', DEMO_PASSWORD);
 });
 
 after(() => {

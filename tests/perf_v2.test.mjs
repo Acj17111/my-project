@@ -20,6 +20,7 @@ import { performance } from 'node:perf_hooks';
 import { OpsEngine } from '../shared/engine.js';
 import { createAppServer } from '../server/index.js';
 import { tmpDataDir, login, artifactSnapshot, artifactRestore } from './helpers_v2.mjs';
+import { DEMO_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const N = 200;
 const WARMUP = 10;
@@ -55,8 +56,8 @@ before(async () => {
   server = createAppServer(engine);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = 'http://127.0.0.1:' + server.address().port;
-  tOwner = login(engine, 'own030', 'Demo@12345');
-  tMat = login(engine, 'mat005', 'Demo@12345'); // PG-030 指定供应商：mat-((90-1)%25)+1 = mat-014？见下方校验
+  tOwner = login(engine, 'own030', DEMO_PASSWORD);
+  tMat = login(engine, 'mat005', DEMO_PASSWORD); // PG-030 指定供应商：mat-((90-1)%25)+1 = mat-014？见下方校验
   // PG-030 指定成员：supplierIds = [mat-014? 不对则换号] —— 直接用人员搜索确定可用收件人，避免取模算错
   const people = engine.request({
     method: 'GET', path: '/api/people/search', query: { projectId: 'PG-030' },
@@ -90,7 +91,7 @@ test('性能维基线：关键 API 与静态资源 P95（N=200，本机实测）
   results.login = await bench('POST /api/auth/login (own090)', async () => {
     const r = await fetch(base + '/api/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'perf-login' + Math.random() },
-      body: JSON.stringify({ username: 'own030', password: 'Demo@12345' }),
+      body: JSON.stringify({ username: 'own030', password: DEMO_PASSWORD }),
     });
     return { status: r.status };
   }, { expect: (r) => r.status === 200 });

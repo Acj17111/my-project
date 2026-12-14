@@ -26,9 +26,10 @@ import { OpsEngine } from '../shared/engine.js';
 import {
   canWriteArchive, canArchive, shapeRecord,
 } from '../shared/auth.js';
+import { DEMO_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const NOW = '2026-12-09T10:00:00.000Z';
-const DEMO_PW = 'Demo@12345';
+const DEMO_PW = DEMO_PASSWORD;
 let engine;
 let dataDir;
 let tDoc;   // aid001 的 token

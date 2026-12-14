@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import { makeEngine, req, login } from './helpers_v2.mjs';
 import * as BW from '../shared/budget_window.js';
 import * as D from '../shared/estimate_deviation_warn.js';
+import { DEMO_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const GROUP = 'PG-001';
 const WINDOW = 'eng_budget';
@@ -29,7 +30,7 @@ before(() => {
 
   const dm = d.designatedMembers.find((x) => x.groupCode === GROUP);
   const aiAcc = d.groupAccounts.find((a) => a.id === dm.aiBudgetIds[0]);
-  token = login(engine, aiAcc.username, 'Demo@12345');
+  token = login(engine, aiAcc.username, DEMO_PASSWORD);
 });
 
 after(() => D._resetWarnState());

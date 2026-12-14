@@ -25,9 +25,10 @@ import {
   AUDIT_PRUNE_EVERY_CALLS, AUDIT_PRUNE_EVERY_MINUTES,
 } from '../shared/engine.js';
 import { makeEngine, req } from './helpers_v2.mjs';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
-const ADMIN_PW = 'Admin@12345';
-const DEMO_PW = 'Demo@12345';
+const ADMIN_PW = ADMIN_PASSWORD;
+const DEMO_PW = DEMO_PASSWORD;
 
 let engine, dataDir;
 let fakeNow; // 可拨动的时钟（ISO 串）

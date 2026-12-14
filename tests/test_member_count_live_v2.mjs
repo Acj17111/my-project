@@ -21,6 +21,7 @@ import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 import { createAppServer } from '../server/index.js';
 import { WARN_ACTION, LEGACY_MEMBER_FALLBACK } from '../shared/member_count_warn.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const TMP = [];
 const mk = () => {
@@ -30,8 +31,8 @@ const mk = () => {
   return e;
 };
 const tok = (e, u, p) => e.request({ method: 'POST', path: '/api/auth/login', body: { username: u, password: p }, headers: {} }).body.data.token;
-const ADMIN = ['admin', 'Admin@12345'];
-const OWNER = ['own001', 'Demo@12345'];
+const ADMIN = ['admin', ADMIN_PASSWORD];
+const OWNER = ['own001', DEMO_PASSWORD];
 
 after(() => { for (const d of TMP) { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* ignore */ } } });
 
@@ -207,7 +208,7 @@ test('真实 HTTP：污染存量后，业主执行两次请求结果稳定且为
   try {
     const lr = await fetch(base + '/api/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'own001', password: 'Demo@12345' }),
+      body: JSON.stringify({ username: 'own001', password: DEMO_PASSWORD }),
     });
     const tk = (await lr.json()).data.token;
     for (let i = 0; i < 2; i += 1) {

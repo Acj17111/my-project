@@ -22,6 +22,7 @@ import {
   LEGACY_MEMBER_FALLBACK, WARN_ACTION, WARN_TTL_MS,
   shouldWarn, buildWarning, warnIfMissing, _resetWarnState,
 } from '../shared/member_count_warn.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const TMP = [];
 const mkEngine = () => {
@@ -120,7 +121,7 @@ test('处理方式：onWarn 回调被调用一次，且回调抛错不影响主�
 test('方案 B：三处存量全部清空，仍按席位算出真实人数（无兜底）', async () => {
   _resetWarnState();
   const engine = mkEngine();
-  const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'own001', password: 'Demo@12345' }, headers: {} });
+  const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'own001', password: DEMO_PASSWORD }, headers: {} });
   const tk = login.body.data.token;
 
   /* 把三处存量 memberCount 全部清空 —— 这是「兜底值会不会冒出来」的最强检验：
@@ -145,7 +146,7 @@ test('方案 B：三处存量全部清空，仍按席位算出真实人数（无
 test('处理方式：数据正常时不得误报，也不得带兜底标记', async () => {
   _resetWarnState();
   const engine = mkEngine();
-  const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'own001', password: 'Demo@12345' }, headers: {} });
+  const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'own001', password: DEMO_PASSWORD }, headers: {} });
   const tk = login.body.data.token;
 
   const auditBefore = engine.d.audit.filter((a) => a.action === WARN_ACTION).length;
@@ -171,7 +172,7 @@ test('处理方式：数据正常时不得误报，也不得带兜底标记', as
 test('方案 B：数据缺失不再写兜底审计，实时计算直接给出真值', async () => {
   _resetWarnState();
   const engine = mkEngine();
-  const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'own001', password: 'Demo@12345' }, headers: {} });
+  const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'own001', password: DEMO_PASSWORD }, headers: {} });
   const tk = login.body.data.token;
 
   engine.d.groups.find((x) => x.code === 'PG-001').memberCount = undefined;
@@ -191,7 +192,7 @@ test('方案 B：数据缺失不再写兜底审计，实时计算直接给出真
 test('处理方式：ADMIN 不受影响——管理员始终看到真实 memberCount，不触发告警', async () => {
   _resetWarnState();
   const engine = mkEngine();
-  const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'admin', password: 'Admin@12345' }, headers: {} });
+  const login = engine.request({ method: 'POST', path: '/api/auth/login', body: { username: 'admin', password: ADMIN_PASSWORD }, headers: {} });
   const tk = login.body.data.token;
 
   /* 管理员分支不做脱敏，缺什么就返回什么，不会被兜底成 10 */
@@ -225,7 +226,7 @@ test('真实 HTTP：三处存量清空后，详情端点仍返回真实席位数
   try {
     const lr = await fetch(base + '/api/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'own001', password: 'Demo@12345' }),
+      body: JSON.stringify({ username: 'own001', password: DEMO_PASSWORD }),
     });
     const tk = (await lr.json()).data.token;
     const r = await fetch(base + '/api/groups/PG-001', { headers: { authorization: 'Bearer ' + tk } });

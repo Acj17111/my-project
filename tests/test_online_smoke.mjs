@@ -38,16 +38,17 @@ import https from 'node:https';
 import { fileURLToPath } from 'node:url';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine } from '../shared/engine.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 const ROLES = [
-  ['ADMIN', 'admin', 'Admin@12345'],
-  ['OWNER', 'own001', 'Demo@12345'],
-  ['DESIGN', 'des001', 'Demo@12345'],
-  ['SUPERVISOR', 'sup001', 'Demo@12345'],
-  ['SUPPLIER', 'mat001', 'Demo@12345'],
-  ['CONTRACTOR', 'con001', 'Demo@12345'],
+  ['ADMIN', 'admin', ADMIN_PASSWORD],
+  ['OWNER', 'own001', DEMO_PASSWORD],
+  ['DESIGN', 'des001', DEMO_PASSWORD],
+  ['SUPERVISOR', 'sup001', DEMO_PASSWORD],
+  ['SUPPLIER', 'mat001', DEMO_PASSWORD],
+  ['CONTRACTOR', 'con001', DEMO_PASSWORD],
 ];
 
 const SENSITIVE_KEYS = ['unitPrice', 'budgetTotal', 'phone', 'passwordHash', 'passwordSalt', 'designatedMembers', 'machineCode'];
@@ -292,7 +293,7 @@ test('B2 匿名访问受保护接口被拒（401 AUTH_REQUIRED）', async () => 
 
 test('B3 注册申请 → PENDING → 管理员审核通过 → 可登录', async (t) => {
   const username = 'qa_smoke_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  const password = 'Demo@12345';
+  const password = DEMO_PASSWORD;
   state.created.username = username;
 
   const reg = await api('POST', '/api/auth/register', {

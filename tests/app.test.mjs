@@ -5,6 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine } from '../shared/engine.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const dataDir = path.join(os.tmpdir(), 'wb_ops_test_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
 let server, base, engine;
@@ -36,7 +37,7 @@ after(async () => {
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
-const adminToken = () => api('POST', '/api/auth/login', { body: { username: 'admin', password: 'Admin@12345' } }).then((r) => r.payload.data.token);
+const adminToken = () => api('POST', '/api/auth/login', { body: { username: 'admin', password: ADMIN_PASSWORD } }).then((r) => r.payload.data.token);
 
 test('静态资源、SPA 回退与目录穿越防护', async () => {
   for (const p of ['/', '/styles.css', '/app.js', '/favicon.svg', '/favicon.ico']) {
@@ -66,7 +67,7 @@ test('健康检查、元信息与统一错误契约', async () => {
 test('未登录与越权访问被拦截，管理员后台仅 ADMIN', async () => {
   assert.equal((await api('GET', '/api/projects')).status, 401);
   assert.equal((await api('GET', '/api/admin/users')).status, 401);
-  const owner = await api('POST', '/api/auth/login', { body: { username: 'owner', password: 'Demo@12345' } });
+  const owner = await api('POST', '/api/auth/login', { body: { username: 'owner', password: DEMO_PASSWORD } });
   assert.equal(owner.status, 200);
   const t = owner.payload.data.token;
   assert.equal((await api('GET', '/api/admin/users', { token: t })).payload.errCode, 'ADMIN_ONLY');
@@ -110,18 +111,18 @@ test('管理员审核通过后新用户可登录，且按项目隔离', async ()
 });
 
 test('服务端字段裁剪：预算金额、客户电话、材料单价按角色隐藏', async () => {
-  const dt = (await api('POST', '/api/auth/login', { body: { username: 'designer', password: 'Demo@12345' } })).payload.data.token;
+  const dt = (await api('POST', '/api/auth/login', { body: { username: 'designer', password: DEMO_PASSWORD } })).payload.data.token;
   const bud = await api('GET', '/api/budgets', { token: dt });
   assert.equal(bud.status, 403, '设计角色无预算读权限');
   const cust = await api('GET', '/api/customers', { token: dt });
   assert.equal(cust.status, 403, '设计角色无客户读权限');
-  const ot = (await api('POST', '/api/auth/login', { body: { username: 'owner', password: 'Demo@12345' } })).payload.data.token;
+  const ot = (await api('POST', '/api/auth/login', { body: { username: 'owner', password: DEMO_PASSWORD } })).payload.data.token;
   const custOwner = await api('GET', '/api/customers', { token: ot });
   assert.equal(custOwner.status, 200);
   assert.match(custOwner.payload.data.items[0].phone, /^138\*\*\*\*1234$/, '业主可见本人脱敏电话');
   const matDesign = await api('GET', '/api/materials', { token: dt });
   assert.equal(matDesign.payload.data.items[0].unitPrice, null, '设计角色看不到单价');
-  const st = (await api('POST', '/api/auth/login', { body: { username: 'supplier', password: 'Demo@12345' } })).payload.data.token;
+  const st = (await api('POST', '/api/auth/login', { body: { username: 'supplier', password: DEMO_PASSWORD } })).payload.data.token;
   const matSupplier = await api('GET', '/api/materials', { token: st });
   assert.equal(typeof matSupplier.payload.data.items[0].unitPrice, 'number', '供应商可见单价');
   const overview = await api('GET', '/api/overview', { token: dt });
@@ -169,7 +170,7 @@ test('项目状态机：合法迁移通过，非法迁移返回 409', async () =
   const ok = await api('POST', '/api/projects/prj-002/transition', { token: at, body: { to: 'ACTIVE' } });
   assert.equal(ok.status, 200);
   assert.equal(ok.payload.data.item.status, 'ACTIVE');
-  const ownerT = (await api('POST', '/api/auth/login', { body: { username: 'owner', password: 'Demo@12345' } })).payload.data.token;
+  const ownerT = (await api('POST', '/api/auth/login', { body: { username: 'owner', password: DEMO_PASSWORD } })).payload.data.token;
   assert.equal((await api('POST', '/api/projects/prj-001/transition', { token: ownerT, body: { to: 'COMPLETED' } })).status, 403, '仅管理员可推进状态');
 });
 
@@ -219,7 +220,7 @@ test('重置演示数据：独立目录验证，不污染主用例', async () =>
   const dir2 = path.join(os.tmpdir(), 'wb_ops_reset_' + Date.now());
   const e = new OpsEngine({ dataDir: dir2 });
   const req = (method, p, body, token) => e.request({ method, path: p, body, headers: { ...(token ? { authorization: 'Bearer ' + token } : {}) } });
-  const login = req('POST', '/api/auth/login', { username: 'admin', password: 'Admin@12345' });
+  const login = req('POST', '/api/auth/login', { username: 'admin', password: ADMIN_PASSWORD });
   const t = login.body.data.token;
   req('POST', '/api/materials', { projectId: 'prj-001', name: '临时' }, t);
   assert.equal(e.d.materials.length, 5);

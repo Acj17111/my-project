@@ -34,14 +34,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine } from '../shared/engine.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 const ADMIN_USER = 'admin';
-/* 口令取自 shared/seed.js:147-148（DEMO_PASSWORD / ADMIN_PASSWORD）。
-   注意历史文档里出现过别的值，以种子文件为准。 */
-const ADMIN_PASS = 'Admin@12345';
-const DEMO_PASS = 'Demo@12345';
+/* 口令取自统一入口 shared/demo_credentials.mjs（默认值回落 shared/seed.js，可被同名环境变量覆盖）。
+   注意历史文档里出现过别的值，一律以该统一入口的导出为准。 */
+const ADMIN_PASS = ADMIN_PASSWORD;
+const DEMO_PASS = DEMO_PASSWORD;
 
 let server, dataDir, base;
 

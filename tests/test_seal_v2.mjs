@@ -21,6 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeEngine, req, login, artifactSnapshot, artifactRestore, ROOT } from './helpers_v2.mjs';
 import { scanSealCandidates } from '../shared/flow.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 // 固定时间基准：竣工 2026-07-01 + 3 个月 = 2026-10-01 ≤ NOW → 满期；
 // 未满期样例 2026-11-06 + 3 个月 = 2027-02-06 > NOW。
@@ -36,8 +37,8 @@ const flowState = (code) => engine.d.flowStates.find((s) => s.projectId === code
 before(() => {
   snap = artifactSnapshot();
   ({ engine, dataDir } = makeEngine('wb_v2_seal_', NOW));
-  tAdmin = login(engine, 'admin', 'Admin@12345');
-  tOwner88 = login(engine, 'own028', 'Demo@12345');
+  tAdmin = login(engine, 'admin', ADMIN_PASSWORD);
+  tOwner88 = login(engine, 'own028', DEMO_PASSWORD);
 });
 
 after(() => {
@@ -113,7 +114,7 @@ test('封存顺序事务：落包 → 审计 → 按 projectId 隔离清空 → 
   }, tOwner88, undefined, { 'idempotency-key': 'seal-dm-1' });
   assert.equal(dm.status, 200, JSON.stringify(dm.body).slice(0, 200));
   // 施工计划（plans）
-  const tCon88 = login(engine, 'con005', 'Demo@12345'); // PG-028 指定施工人员
+  const tCon88 = login(engine, 'con005', DEMO_PASSWORD); // PG-028 指定施工人员
   const plan = req(engine, 'POST', '/api/flow/plans', {
     projectId: 'PG-028', kind: 'CONSTRUCTION_SCHEDULE', title: 'QA施工计划',
   }, tCon88, undefined, { 'idempotency-key': 'seal-plan-1' });

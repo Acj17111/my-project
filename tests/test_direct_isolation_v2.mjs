@@ -19,6 +19,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeEngine, req, login, artifactSnapshot, artifactRestore } from './helpers_v2.mjs';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 let engine, dataDir, snap;
 let tA, tB, tC, tAdmin;
@@ -28,10 +29,10 @@ const MARK = 'QA-DM-9f3a7c-仅收发双方可见';
 before(() => {
   snap = artifactSnapshot();
   ({ engine, dataDir } = makeEngine('wb_v2_dm_'));
-  tA = login(engine, 'mat001', 'Demo@12345');       // A 材料供应
-  tB = login(engine, 'own001', 'Demo@12345');       // B 业主（指定收件人）
-  tC = login(engine, 'con001', 'Demo@12345');       // C 同组第三方
-  tAdmin = login(engine, 'admin', 'Admin@12345');   // ADMIN
+  tA = login(engine, 'mat001', DEMO_PASSWORD);       // A 材料供应
+  tB = login(engine, 'own001', DEMO_PASSWORD);       // B 业主（指定收件人）
+  tC = login(engine, 'con001', DEMO_PASSWORD);       // C 同组第三方
+  tAdmin = login(engine, 'admin', ADMIN_PASSWORD);   // ADMIN
 });
 
 after(() => {
