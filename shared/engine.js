@@ -4407,9 +4407,45 @@ export class OpsEngine {  /**
       }
       if (method === 'PUT') {
         if (arc.status === 'SEALED') return fail(409, 'INVALID_ARCHIVE_STATE', '已封存档案不可修改');
-        for (const f of ['title', 'version', 'status', 'note']) if (Object.prototype.hasOwnProperty.call(body, f)) arc[f] = f === 'note' ? maskSensitive(body[f]) : body[f];
+        // D-S3：PUT 白名单里原先有 status —— 调用方可把 DRAFT 直接写成 ARCHIVED，
+        //   绕过 POST /api/archives/{id}/archive（那个才落 backupJobs + 备份包 + ARCHIVE_ACTION 审计）。
+        //   状态机只保留两条合法路径：归档走 /archive，注销走 DELETE 软删除。故 PUT 带 status 一律拒绝。
+        if (Object.prototype.hasOwnProperty.call(body, 'status')) {
+          return fail(409, 'INVALID_ARCHIVE_STATE',
+            '档案 status 不可通过 PUT 修改；归档请走 POST /api/archives/{id}/archive');
+        }
+        const hasField = (f) => Object.prototype.hasOwnProperty.call(body, f);
+        // D-S3：ARCHIVED 档案是留痕凭证，禁止原地改写 title / version（此前只拦 SEALED）。
+        //   修订语义 = 新建版本（POST /api/archives 建新 version 行），不是覆盖旧行。
+        //   只放行 note（说明性字段，不构成档案内容变更）。
+        //   比较「提交值是否真的变了」而非「字段是否出现」：整对象回传的幂等 PUT 不误伤。
+        const lockedFields = ['title', 'version'].filter(
+          (f) => hasField(f) && String(body[f] == null ? '' : body[f]) !== String(arc[f] == null ? '' : arc[f]),
+        );
+        if (arc.status === 'ARCHIVED' && lockedFields.length > 0) {
+          return fail(409, 'INVALID_ARCHIVE_STATE',
+            `已归档档案不可原地修改 ${lockedFields.join('/')}；如需修订请新建版本（POST /api/archives）`);
+        }
+        // 先算 next 再落库：ARCHIVE_UPDATE 审计要记「改前 / 改后」，落库后就读不到改前值了。
+        const before = { title: arc.title, version: arc.version, note: arc.note, status: arc.status };
+        const next = { title: arc.title, version: arc.version, note: arc.note };
+        if (hasField('title') && body.title != null) next.title = maskSensitive(String(body.title));
+        if (hasField('version') && body.version != null) next.version = String(body.version);
+        if (hasField('note')) next.note = maskSensitive(body.note == null ? '' : String(body.note));
+        const changes = {};
+        for (const f of ['title', 'version', 'note']) {
+          if (String(next[f] == null ? '' : next[f]) !== String(before[f] == null ? '' : before[f])) {
+            changes[f] = [before[f], next[f]];
+          }
+        }
+        for (const f of ['title', 'version', 'note']) arc[f] = next[f];
         arc.updatedAt = this.now();
-        this.audit('ARCHIVE_UPDATE', ctx.p, arc.projectId, `更新档案 ${arc.id}`);
+        this.audit('ARCHIVE_UPDATE', ctx.p, arc.projectId, JSON.stringify({
+          archiveId: arc.id,
+          before,
+          after: { title: arc.title, version: arc.version, note: arc.note, status: arc.status },
+          changes,
+        }));
         this.flush();
         return ok({ item: this.shapeV2('archives', arc, ctx.p.role) });
       }
