@@ -12633,36 +12633,38 @@ async function signS20(el) {
   const btn = $('#s20-sign', el);
   const noteEl = $('#s20-note', el);
   const fileEl = $('#s20-file', el);
+  const opEl = $('#s20-opinion', el);
   const note = String((noteEl || {}).value || '').trim();
   const file = fileEl && fileEl.files && fileEl.files[0];
+  const opinion = String((opEl || {}).value || 'ACCEPTED');
 
   if (!S20.code) { showErr(errBox, '缺少项目组上下文'); return; }
   if (!s20CanSign(S20.role)) {
     showErr(errBox, '当前角色无签署资格（仅业主 / 监理 / 平台管理员），后端会返回 403 PERMISSION_DENIED');
     return;
   }
-  if (file && file.size > 6 * 1024 * 1024) { showErr(errBox, '验收单附件超过 6MB（后端 FILE_TOO_LARGE）'); return; }
+  // 附件必填（后端 fileId 必填，缺 → 400 ATTACHMENT_REQUIRED）：前端先拦一道，省一次必然失败的请求
+  if (!file) { showErr(errBox, '请先选择验收单附件（后端 fileId 必填，缺 → 400 ATTACHMENT_REQUIRED）'); return; }
+  if (file.size > 6 * 1024 * 1024) { showErr(errBox, '验收单附件超过 6MB（后端 FILE_TOO_LARGE）'); return; }
 
   S20.busy = true;
   S20.signDenied = '';
   busyBtn(btn, true, '签署中…');
   showErr(errBox, '');
   try {
-    let fileId = '';
-    if (file) {
-      const base64 = await readFileBase64(file);
-      const up = await api('/api/files/upload', {
-        method: 'POST',
-        body: {
-          fileName: file.name, mime: file.type || 'application/pdf', size: file.size, base64: base64,
-          projectId: S20.code, category: 'DOC', refType: 'acceptance',
-        },
-      });
-      fileId = String((((up || {}).item) || {}).id || '');
-    }
+    // 附件必填已在上面拦过，这里一定拿得到 file：先上传拿 fileId，再带着 fileId + opinion 签署
+    const base64 = await readFileBase64(file);
+    const up = await api('/api/files/upload', {
+      method: 'POST',
+      body: {
+        fileName: file.name, mime: file.type || 'application/pdf', size: file.size, base64: base64,
+        projectId: S20.code, category: 'DOC', refType: 'acceptance',
+      },
+    });
+    const fileId = String((((up || {}).item) || {}).id || '');
     const r = await api('/api/v2/acceptance/sign', {
       method: 'POST',
-      body: { projectId: S20.code, note: note || undefined, fileId: fileId || undefined },
+      body: { projectId: S20.code, note: note || undefined, fileId: fileId, opinion: opinion },
     });
     S20.signResult = r || {};
     S20.already = null;

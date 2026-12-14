@@ -1002,6 +1002,29 @@ const WARRANTY_CONTACT = '400-800-0123';
  */
 const ACCEPTANCE_SIGN_ROLES = ['OWNER', 'SUPERVISOR', 'ADMIN'];
 
+/**
+ * 竣工验收「签署意见」枚举（屏 20 签署卡）：只有「通过」类两个取值。
+ *
+ * 【为什么没有 REJECTED（验收不通过）】
+ * 本端点的成功路径是有副作用的闭环：签一份验收档案 + 组 ACTIVE→COMPLETED + 质保起算。
+ * 而 PROJECT_TRANSITIONS（shared/auth.js）**没有「验收不通过」这个可落的状态**，
+ * 项目组一旦离开 ACTIVE 就只有 COMPLETED 一条边可走。若把 REJECTED 收进白名单：
+ *   · 要么签出「意见=不通过」却把组推到「已竣工」并起算质保 —— 语义自相矛盾且不可撤销；
+ *   · 要么为它新开一条状态机边/新状态 —— 那超出本端点范围（组状态机不动）。
+ * 所以本端点只收通过类，REJECTED 由 400 INVALID_OPINION 明确拒绝（并说明原因），
+ * 不做一个「记了却什么都不影响」的假字段。验收不通过 → 不签，组留在 ACTIVE 再整改。
+ *
+ * ACCEPTED_WITH_NOTE（整改后通过）**仍走同一条成功路径**（组仍 COMPLETED），
+ * 差异只落在档案 + 审计 + 返回体上的意见字段，不引入第二个分支。
+ */
+const ACCEPTANCE_OPINIONS = ['ACCEPTED', 'ACCEPTED_WITH_NOTE'];
+
+/** 签署意见中文标签：只用于错误提示文案，枚举真源是上面的 ACCEPTANCE_OPINIONS */
+const ACCEPTANCE_OPINION_LABELS = { ACCEPTED: '通过', ACCEPTED_WITH_NOTE: '整改后通过' };
+
+/** 验收意见（note）长度上限：与前端 textarea maxlength=200 同口径，后端兜住（不静默截断） */
+const ACCEPTANCE_NOTE_MAX = 200;
+
 /** 中文历史值 / 英文枚举 → 英文枚举。反向索引由 V1_STATUS_LABELS 派生，不手写第二份映射。 */
 const V1_STATUS_ENUM = (() => {
   const out = {};
@@ -5347,6 +5370,12 @@ export class OpsEngine {  /**
 
     // ---------------------------------------------------------------- 验收签署
     // POST /api/v2/acceptance/sign —— 屏 20 主操作：验收通过 → 质保起算
+    // 入参契约（D-S2 路线① 补的两个缺口）：
+    //   · fileId  **必填**（缺 → 400 ATTACHMENT_REQUIRED；不存在/不可见 → 404 NOT_FOUND）：
+    //              竣工验收单不允许 0 附件，档案 fileIds 恒为 1 个元素
+    //   · opinion 签署意见枚举 ACCEPTED / ACCEPTED_WITH_NOTE（缺 → 默认 ACCEPTED；
+    //              非法值 → 400 INVALID_OPINION；没有 REJECTED，理由见 ACCEPTANCE_OPINIONS 注释）
+    //   · note    长度上限 ACCEPTANCE_NOTE_MAX（200 字，超 → 400 INVALID_NOTE）
     // 幂等：引擎层 request() 已按 Idempotency-Key 缓存成功结果（重放返回同一 acceptance，
     // 不重复建档）；即使换一个 key 重签，也会被下面的「已签署」判定挡成 409，不会产生第二份。
     if (method === 'POST' && p === '/api/v2/acceptance/sign') {
@@ -5385,8 +5414,33 @@ export class OpsEngine {  /**
 
       const at = this.now();
       const today = todayOf();
-      const noteText = body.note == null ? '' : maskSensitive(String(body.note).trim());
-      const fileIds = body.fileId ? [String(body.fileId)] : [];
+      // 验收意见自由文本：长度上限与前端 maxlength=200 同口径（前端限制可绕过，后端必须兜住）
+      const rawNote = body.note == null ? '' : String(body.note).trim();
+      if (rawNote.length > ACCEPTANCE_NOTE_MAX) {
+        return fail(400, 'INVALID_NOTE', `验收意见不超过 ${ACCEPTANCE_NOTE_MAX} 字（当前 ${rawNote.length} 字）`);
+      }
+      const noteText = rawNote ? maskSensitive(rawNote) : '';
+
+      // 签署意见枚举：不在白名单 → 400。不传按 ACCEPTED（本端点语义就是「通过 → 起算质保」，
+      // 给默认值是为了不打断裂的调用方；显式传错值一律 400，绝不静默兜成通过）。
+      const rawOpinion = body.opinion == null ? '' : String(body.opinion).trim().toUpperCase();
+      const opinion = rawOpinion || 'ACCEPTED';
+      if (!ACCEPTANCE_OPINIONS.includes(opinion)) {
+        const allow = ACCEPTANCE_OPINIONS.map((k) => `${k}（${ACCEPTANCE_OPINION_LABELS[k]}）`).join(' / ');
+        return fail(400, 'INVALID_OPINION',
+          `opinion 仅支持 ${allow}；验收不通过没有对应组状态（PROJECT_TRANSITIONS 无拒绝态），整改后重新验收而不是签一份不通过单`);
+      }
+
+      // 附件必填：不允许签出一份 0 附件的竣工验收单（档案 fileIds 恒为 1 个元素）
+      const rawFileId = body.fileId == null ? '' : String(body.fileId).trim();
+      if (!rawFileId) {
+        return fail(400, 'ATTACHMENT_REQUIRED', '竣工验收签署必须携带验收单附件（fileId 必填，封面/四方签认单扫描件）');
+      }
+      // 存在性 + 可见性：与合同签署（signature 的 signatureFileId）同一口径 ——
+      // 不可见 / 不存在统一 404：不泄露他人 fileId 的存在性
+      const att = this.idx.attachmentsById.get(rawFileId);
+      if (!att || !this.fileVisible(att, ctx.p)) return fail(404, 'NOT_FOUND', '附件不存在');
+      const fileIds = [rawFileId];
 
       // ④ 验收档案：**签署带出的存档，不走用户态写权限**（ARCHIVE_WRITE_ROLES.acceptance 仅 ADMIN）。
       //    字段形状与 POST /api/archives 的建档行一致（同为本文件的既有写法，如预算书锁定归档），
@@ -5400,6 +5454,7 @@ export class OpsEngine {  /**
         version: 'v1',
         status: 'ARCHIVED',
         fileIds,
+        opinion,                                      // 签署意见枚举：ACCEPTED / ACCEPTED_WITH_NOTE
         effectiveDate: today,
         note: noteText || `竣工验收签署（${roleName(ctx.p.role)} ${ctx.p.name || ctx.p.userId}）`
           + `；质保自 ${today} 起算 ${WARRANTY_YEARS} 年（平台默认口径，另有合同约定的以合同为准）`,
@@ -5475,7 +5530,7 @@ export class OpsEngine {  /**
 
       this.audit('ACCEPTANCE_SIGN', ctx.p, ref.groupCode, JSON.stringify({
         acceptanceId: archive.id, groupCode: ref.groupCode, legacyProjectId: ref.legacyProjectId,
-        from, to: 'COMPLETED', signedAt: at, fileIds,
+        from, to: 'COMPLETED', signedAt: at, fileIds, opinion,
         warranties: warrantyRows.map((x) => x.id), note: noteText,
       }));
       this.flush();
@@ -5484,7 +5539,7 @@ export class OpsEngine {  /**
       return ok({
         acceptance: {
           id: archive.id, projectId: ref.groupCode,
-          signedAt: at, signedBy: ctx.p.userId, note: noteText,
+          signedAt: at, signedBy: ctx.p.userId, note: noteText, opinion,
         },
         group: {
           id: g.id, code: g.code, name: g.name,

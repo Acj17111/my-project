@@ -1595,10 +1595,12 @@
           <div class="card">
             <div class="card-head"><span class="h4">验收签署</span><span class="rv" data-ov="s20-sign-head">—</span></div>
             <div class="stack s10">
+              <div class="field"><span class="lab">签署意见</span><select class="val" id="s20-opinion"><option value="ACCEPTED">通过</option><option value="ACCEPTED_WITH_NOTE">整改后通过</option></select></div>
               <div class="field area"><span class="lab">验收意见</span><textarea class="val" id="s20-note" rows="2" maxlength="200" placeholder="可选，≤200 字，如：验收通过"></textarea></div>
-              <div class="field"><span class="lab">附件</span><input class="val" id="s20-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" /></div>
+              <div class="field"><span class="lab">附件（必填）</span><input class="val" id="s20-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" /></div>
             </div>
-            <div class="note"><span class="grow">附件可选：≤6MB，仅图片 / PDF（后端白名单，压缩包 415）；上传后随签署挂到验收档案上。</span></div>
+            <div class="note"><span class="grow">附件必填：≤6MB，仅图片 / PDF（后端白名单，压缩包 415）；上传后随签署挂到验收档案上。后端 fileId 必填 —— 缺 → 400 ATTACHMENT_REQUIRED，不落 0 附件的验收单。</span></div>
+            <div class="note"><span class="grow">签署意见只有「通过 / 整改后通过」两个取值（后端枚举，非法值 400 INVALID_OPINION）：本端点签名即把组推到「已竣工」并起算质保，<b>没有「验收不通过」这个可落的状态</b>；不通过就先别签，整改后重新验收。</span></div>
             <div class="note"><span class="grow" data-ov="s20-sign-note">—</span></div>
             <div class="actions">
               <button type="button" class="btn" id="s20-sign">验收通过并起算质保</button>

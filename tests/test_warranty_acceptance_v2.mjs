@@ -46,6 +46,27 @@ const POST = (engine, p, token, body, query, headers) => req(engine, 'POST', p, 
 const lastAudit = (engine) => engine.d.audit[engine.d.audit.length - 1];
 const archivesOf = (engine, type) => engine.d.archives.filter((a) => a.type === type);
 
+/**
+ * 造一份「竣工验收单附件」夹具，返回 fileId（签署端点现在 fileId 必填）。
+ *
+ * 【为什么不走 POST /api/files/upload】那条路会把二进制真落盘到
+ * <ROOT>/archive/files/<attId>.pdf，而本文件没有 artifactSnapshot 兜底 ——
+ * 跑一次测试就在仓库里留一堆孤儿文件。所以直接写 d.attachments + 重建运行时索引
+ * （与 tests/test_seal_v2.mjs 造附件夹具同一做法）：attachmentsById / fileVisible
+ * 读的就是这份数据，字段形状与真实上传（engine.js 的 /api/files/upload）一致。
+ *
+ * ownerId 必须给签署人自己：fileVisible 的默认规则是「refType 为空时只有上传者与 ADMIN 可见」。
+ */
+function attachFixture(engine, ownerId, id) {
+  engine.d.attachments.push({
+    id, fileName: `竣工验收单-${id}.pdf`, mime: 'application/pdf', size: 2048,
+    diskKey: `${id}.pdf`, ownerId, projectId: 'PG-001', category: 'DOC',
+    refType: null, refId: null, createdAt: NOW,
+  });
+  engine.buildRuntimeIndex();
+  return id;
+}
+
 after(() => {
   for (const dir of TMP_DIRS) {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* 清理失败不影响结论 */ }
@@ -175,7 +196,9 @@ test('acceptance · 业主签 ACTIVE 组：200，组变 COMPLETED，质保 5 条
   assert.ok(archivesOf(engine, 'acceptance').some((a) => a.projectId === 'PG-001' && !a.signedAt));
 
   const before = engine.d.warranty.length;
-  const r = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', note: '完工验收通过，起算质保' });
+  const fileId = attachFixture(engine, own.acc.id, 'att-acc-001');
+  const r = POST(engine, '/api/v2/acceptance/sign', own.token,
+    { projectId: 'PG-001', note: '完工验收通过，起算质保', fileId });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const d = r.body.data;
 
@@ -185,6 +208,7 @@ test('acceptance · 业主签 ACTIVE 组：200，组变 COMPLETED，质保 5 条
   assert.equal(d.acceptance.signedAt, NOW);
   assert.equal(d.acceptance.signedBy, own.acc.id);
   assert.equal(d.acceptance.note, '完工验收通过，起算质保');
+  assert.equal(d.acceptance.opinion, 'ACCEPTED', '不传 opinion 默认 ACCEPTED（本端点语义即「通过」）');
   const arc = engine.d.archives.find((a) => a.id === d.acceptance.id);
   assert.ok(arc, '档案必须真的落库');
   assert.equal(arc.type, 'acceptance');
@@ -193,6 +217,9 @@ test('acceptance · 业主签 ACTIVE 组：200，组变 COMPLETED，质保 5 条
   assert.equal(arc.signedAt, NOW);
   assert.equal(arc.source, 'ACCEPTANCE_SIGN');
   assert.equal(arc.createdBy, own.acc.id);
+  assert.deepEqual(arc.fileIds, [fileId], '验收单附件必填：档案 fileIds 恒为 1 个元素');
+  assert.equal(arc.opinion, 'ACCEPTED', '签署意见落进档案');
+  assert.equal(engine.idx.attachmentsById.get(fileId).refId, arc.id, '附件要挂到本次验收档案上');
 
   // ② 组状态 ACTIVE → COMPLETED（PROJECT_TRANSITIONS 的合法边）
   assert.equal(d.group.groupStatus, 'COMPLETED');
@@ -246,16 +273,20 @@ test('acceptance · 业主签 ACTIVE 组：200，组变 COMPLETED，质保 5 条
   assert.equal(audit.target, 'PG-001');
   assert.match(audit.detail, /"to":"COMPLETED"/);
   assert.match(audit.detail, /"acceptanceId":"arc-/);
+  assert.match(audit.detail, /"opinion":"ACCEPTED"/, '审计 detail 记下签署意见');
+  assert.match(audit.detail, new RegExp(`"fileIds":\\["${fileId}"\\]`), '审计 detail 记下附件 id');
 });
 
 test('acceptance · 已有验收再签 → 409 ACCEPTANCE_ALREADY_SIGNED，且不重复建档/起算', () => {
   const engine = makeEngine();
   const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
-  assert.equal(POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001' }).status, 200);
+  const fileId = attachFixture(engine, own.acc.id, 'att-acc-002');
+  assert.equal(POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', fileId }).status, 200);
 
   const arcsAfterFirst = engine.d.archives.length;
   const warsAfterFirst = engine.d.warranty.length;
 
+  // 这一发刻意不带 fileId：409「已签署」的判定在附件校验之前，前置顺序不变
   const again = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', note: '反悔重签' });
   assert.equal(again.status, 409);
   assert.equal(again.body.errCode, 'ACCEPTANCE_ALREADY_SIGNED', '必须先报「已签署」，而不是「未在施工中」');
@@ -268,13 +299,14 @@ test('acceptance · Idempotency-Key 重放返回同一结果，不重复建档',
   const engine = makeEngine();
   const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
   const headers = { 'idempotency-key': 'sign-PG-001-once' };
+  const fileId = attachFixture(engine, own.acc.id, 'att-acc-003');
 
-  const first = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001' }, {}, headers);
+  const first = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', fileId }, {}, headers);
   assert.equal(first.status, 200);
   const arcs = engine.d.archives.length;
   const wars = engine.d.warranty.length;
 
-  const replay = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001' }, {}, headers);
+  const replay = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', fileId }, {}, headers);
   assert.equal(replay.status, 200, '重放不得变成 409 —— 同一 key 是同一个请求');
   assert.equal(replay.body.idempotencyReplay, true);
   assert.equal(replay.body.data.acceptance.id, first.body.data.acceptance.id);
@@ -343,7 +375,9 @@ test('acceptance · 组不存在 404 / 缺 projectId 400', () => {
 test('acceptance · 监理可签（核验），且 prj-001 入参等价于 PG-001', () => {
   const engine = makeEngine();
   const sup = mint(engine, 'sup001', { now: NOW, expiresAt: NOW_EXPIRES });
-  const r = POST(engine, '/api/v2/acceptance/sign', sup.token, { projectId: 'prj-001' });
+  // 附件是监理自己上传的：fileVisible 默认只认上传者本人与 ADMIN
+  const fileId = attachFixture(engine, sup.acc.id, 'att-acc-004');
+  const r = POST(engine, '/api/v2/acceptance/sign', sup.token, { projectId: 'prj-001', fileId });
   assert.equal(r.status, 200);
   assert.equal(r.body.data.acceptance.projectId, 'PG-001', '响应口径统一为组 code');
   assert.equal(r.body.data.acceptance.signedBy, sup.acc.id);
@@ -353,7 +387,8 @@ test('acceptance · 监理可签（核验），且 prj-001 入参等价于 PG-00
 test('acceptance · 验签后 GET /api/warranty 能读到新生成的记录', () => {
   const engine = makeEngine();
   const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
-  const signed = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001' });
+  const fileId = attachFixture(engine, own.acc.id, 'att-acc-005');
+  const signed = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', fileId });
   assert.equal(signed.status, 200);
 
   const d = GET(engine, '/api/warranty', own.token, { projectId: 'PG-001' }).body.data;
@@ -368,6 +403,111 @@ test('acceptance · 验签后 GET /api/warranty 能读到新生成的记录', ()
     assert.equal(byId[w.id].until, '2031-12-06');
   }
   assert.ok(d.items.some((x) => x.item === '泥瓦工程'));
+});
+
+/* ==========================================================================
+ * 二·补：D-S2 路线① —— 附件必填（缺口 2）+ 签署意见枚举（缺口 4）+ note 长度上限
+ * 所有反例都要求「失败即无副作用」：不建档、不起算、组状态不动。
+ * ======================================================================== */
+
+test('acceptance · 不传 fileId → 400 ATTACHMENT_REQUIRED，不产生验收档案且组状态不变', () => {
+  const engine = makeEngine();
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const arcsBefore = engine.d.archives.length;
+  const warsBefore = engine.d.warranty.length;
+
+  const r = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', note: '没带验收单附件' });
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(r.body.errCode, 'ATTACHMENT_REQUIRED');
+
+  assert.equal(engine.d.archives.length, arcsBefore, '0 附件的竣工验收单不允许存在：不得建档');
+  assert.equal(archivesOf(engine, 'acceptance').filter((a) => a.signedAt).length, 0);
+  assert.equal(engine.d.warranty.length, warsBefore, '不得起算质保');
+  const g = engine.d.groups.find((x) => x.code === 'PG-001');
+  assert.equal(g.status, 'ACTIVE', '组状态不得被推进');
+  assert.equal(g.completedAt, undefined, '未签署就不得写竣工时间（封存计时起点）');
+  assert.equal(engine.d.audit.filter((x) => x.action === 'ACCEPTANCE_SIGN').length, 0, '不得留 ACCEPTANCE_SIGN 审计');
+});
+
+test('acceptance · fileId 不存在 / 他人 fileId → 统一 404 NOT_FOUND，且无副作用', () => {
+  const engine = makeEngine();
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const mat = mint(engine, 'mat001', { now: NOW, expiresAt: NOW_EXPIRES });
+
+  const missing = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', fileId: 'att-nope-001' });
+  assert.equal(missing.status, 404);
+  assert.equal(missing.body.errCode, 'NOT_FOUND');
+
+  // 供应商上传的附件：业主既不是上传者也不是 ADMIN → fileVisible 判不可见 → 与「不存在」同码同文案
+  const othersFile = attachFixture(engine, mat.acc.id, 'att-mat-001');
+  const notVisible = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', fileId: othersFile });
+  assert.equal(notVisible.status, 404, '他人 fileId 不得被签成验收单附件');
+  assert.equal(notVisible.body.errCode, 'NOT_FOUND');
+  assert.equal(notVisible.body.message, missing.body.message, '两条 404 文案必须一致，否则可枚举 fileId 存在性');
+
+  assert.equal(engine.d.groups.find((x) => x.code === 'PG-001').status, 'ACTIVE', '404 不得推进组状态');
+  assert.equal(archivesOf(engine, 'acceptance').filter((a) => a.signedAt).length, 0);
+  assert.equal(engine.d.warranty.length, 2, '不得起算质保');
+});
+
+test('acceptance · opinion 非法值 → 400 INVALID_OPINION（含 REJECTED：无拒绝态可落）', () => {
+  const engine = makeEngine();
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const fileId = attachFixture(engine, own.acc.id, 'att-acc-006');
+
+  for (const bad of ['REJECTED', 'PASS', 'ACCEPTED_WITH_ISSUES', 'NOT_ACCEPTED']) {
+    const r = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', fileId, opinion: bad });
+    assert.equal(r.status, 400, `${bad} 必须被拒`);
+    assert.equal(r.body.errCode, 'INVALID_OPINION');
+  }
+  // REJECTED 的拒绝文案要说清「没有拒绝态」，不能是含糊的「参数不合法」
+  const rej = POST(engine, '/api/v2/acceptance/sign', own.token, { projectId: 'PG-001', fileId, opinion: 'REJECTED' });
+  assert.match(String(rej.body.message), /PROJECT_TRANSITIONS|无拒绝态|验收不通过/);
+
+  // 参数错不产生任何副作用
+  assert.equal(engine.d.groups.find((x) => x.code === 'PG-001').status, 'ACTIVE');
+  assert.equal(archivesOf(engine, 'acceptance').filter((a) => a.signedAt).length, 0);
+  assert.equal(engine.d.warranty.length, 2);
+});
+
+test('acceptance · opinion=ACCEPTED_WITH_NOTE → 200，档案 / 审计 / 回显三处都带该意见', () => {
+  const engine = makeEngine();
+  const own = mint(engine, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const fileId = attachFixture(engine, own.acc.id, 'att-acc-007');
+
+  const r = POST(engine, '/api/v2/acceptance/sign', own.token,
+    { projectId: 'PG-001', fileId, opinion: 'ACCEPTED_WITH_NOTE', note: '卫生间渗漏已整改复验合格' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.data.acceptance.opinion, 'ACCEPTED_WITH_NOTE', '返回体回显签署意见');
+  // 整改后通过仍走同一条成功路径：组 COMPLETED + 质保起算（不引入第二个分支）
+  assert.equal(r.body.data.group.groupStatus, 'COMPLETED');
+  assert.equal(r.body.data.warranties.length, 3);
+
+  const arc = engine.d.archives.find((a) => a.id === r.body.data.acceptance.id);
+  assert.equal(arc.opinion, 'ACCEPTED_WITH_NOTE', '签署意见落进验收档案');
+  assert.deepEqual(arc.fileIds, [fileId]);
+  assert.match(lastAudit(engine).detail, /"opinion":"ACCEPTED_WITH_NOTE"/);
+});
+
+test('acceptance · note 长度上限 200：201 字 → 400 INVALID_NOTE；整 200 字仍可签', () => {
+  const over = makeEngine();
+  const ownOver = mint(over, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const fileIdOver = attachFixture(over, ownOver.acc.id, 'att-acc-008');
+  const r400 = POST(over, '/api/v2/acceptance/sign', ownOver.token,
+    { projectId: 'PG-001', fileId: fileIdOver, note: '验'.repeat(201) });
+  assert.equal(r400.status, 400, '超过 200 字必须 400，不静默截断');
+  assert.equal(r400.body.errCode, 'INVALID_NOTE');
+  assert.equal(over.d.groups.find((x) => x.code === 'PG-001').status, 'ACTIVE', '超长被拒后组状态不变');
+  assert.equal(archivesOf(over, 'acceptance').filter((a) => a.signedAt).length, 0);
+
+  const edge = makeEngine();
+  const ownEdge = mint(edge, 'own001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const fileIdEdge = attachFixture(edge, ownEdge.acc.id, 'att-acc-009');
+  const note200 = '验'.repeat(200);
+  const r200 = POST(edge, '/api/v2/acceptance/sign', ownEdge.token,
+    { projectId: 'PG-001', fileId: fileIdEdge, note: note200 });
+  assert.equal(r200.status, 200, '整 200 字（含端点）必须还能签');
+  assert.equal(r200.body.data.acceptance.note, note200);
 });
 
 /* ==========================================================================
