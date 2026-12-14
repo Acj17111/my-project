@@ -132,9 +132,63 @@ ls -la /c/Windows/Fonts/msyh.ttc /c/Windows/Fonts/msyhbd.ttc /c/Windows/Fonts/si
 
 ---
 
-## 四、用法与验证
+## 四、提交前必须确认行尾是 CRLF
 
-### 4.1 基本用法
+`.gitattributes` 约定文本文件 `eol=crlf`。但 **git 只会在「检出」时转 CRLF，不会把「你新写出来的文件」转成 CRLF**——工作区行尾由写入方决定。
+
+### 4.1 这条为什么必须知道
+
+实测（在本仓库跑过）：
+
+| 操作 | 结果 |
+|---|---|
+| 新写一个 `a\nb\nc\n` 的文件 | 工作区仍是 **3 个裸 LF** —— git 没动它 |
+| `rm README.md && git checkout -- README.md` | **229 行全 CRLF** —— git 转过来了 |
+
+所以「新增/整篇改写文件后用 LF 保存」会立刻触发 `check:eol` 违规。
+
+### 4.2 更麻烦的一点：出事后无法靠提交纠正
+
+工作区转成 CRLF 后再 `git add`，git 会把内容归一化回 LF blob。若原 blob 本来就是 LF，**哈希不变 → `git status` 变空 → 没有任何内容可提交**。也就是说：
+
+> 这类错误**只能在写入时写对**，不能事后补一个修补提交。
+
+### 4.3 正确做法
+
+写完文件、`git add` 之前，先规范化（先归一为 LF 再去重转 CRLF，避免出现 `\r\r\n`）：
+
+```bash
+python -c "
+import sys
+for f in sys.argv[1:]:
+    d=open(f,'rb').read().replace(b'\r\n',b'\n').replace(b'\r',b'\n')
+    open(f,'wb').write(d.replace(b'\n',b'\r\n'))
+" <文件...>
+```
+
+### 4.4 怎么确认写对了
+
+```bash
+# 看第 2 列必须是 w/crlf；attr/ 那列只是声明，不代表实际落盘
+git -c core.quotepath=false ls-files --eol <文件>
+
+# 提交前收尾必跑
+npm run check:eol
+```
+
+期望输出：`✓ 全部符合 .gitattributes 声明`。
+
+已知的 3 个 `w/lf` 是 `.gitattributes` 显式豁免：`dist/check-remotes`、`scripts/ci_check_eol.sh`、`.gitattributes` 自身——**它们就该是 LF，不是违规**。
+
+### 4.5 例外：二进制文件不要转
+
+`docx / pdf / xlsx / png / zip / exe` 等在 `.gitattributes` 标记为 `binary`，**不要做上面的转换**，会损坏文件。
+
+---
+
+## 五、用法与验证
+
+### 5.1 基本用法
 
 ```bash
 python3 scripts/md2pdf.py <源.md> <目标.pdf> [标题]
@@ -150,7 +204,7 @@ python3 scripts/md2pdf.py docs/xxx_20261209_v1.md docs/xxx_20261209_v1.pdf "文�
 - 参数 2：输出 pdf 路径
 - 参数 3（可选）：页脚左侧显示的标题，缺省为「变更说明」
 
-### 4.2 最小验证（推荐每次装完环境先跑这个）
+### 5.2 最小验证（推荐每次装完环境先跑这个）
 
 ```bash
 mkdir -p output/_probe
@@ -162,7 +216,7 @@ python3 scripts/md2pdf.py output/_probe/t.md output/_probe/t.pdf "探针"
 
 > 为什么不写 `/tmp`：Windows 下 Git Bash 的 `/tmp` 是虚拟路径，部分工具（含 Node）读不到，本项目已踩过这个坑。探针一律写在项目内。
 
-### 4.3 依赖自检
+### 5.3 依赖自检
 
 ```bash
 python -c "import reportlab, PIL; print('reportlab', reportlab.Version, '| pillow', PIL.__version__)"
@@ -172,13 +226,13 @@ python -c "import reportlab, PIL; print('reportlab', reportlab.Version, '| pillo
 
 ---
 
-## 五、常见问题（均经实测复现）
+## 六、常见问题（均经实测复现）
 
-### 5.1 `ModuleNotFoundError: No module named 'reportlab'`
+### 6.1 `ModuleNotFoundError: No module named 'reportlab'`
 
 未安装核心依赖。执行 `pip install "reportlab>=5.1.3"`。
 
-### 5.2 `IndexError: list index out of range`
+### 6.2 `IndexError: list index out of range`
 
 **漏传参数**。实测堆栈：
 
@@ -190,7 +244,7 @@ IndexError: list index out of range
 
 脚本没有做参数校验，只传一个参数就是这个错。**必须传满两个。**
 
-### 5.3 `TTFError: Can't open file "C:\Windows\Fonts\msyh.ttc"`
+### 6.3 `TTFError: Can't open file "C:\Windows\Fonts\msyh.ttc"`
 
 字体缺失或 `FONT_DIR` 路径不对。实测堆栈末尾：
 
@@ -200,17 +254,17 @@ reportlab.pdfbase.ttfonts.TTFError: Can't open file "...\msyh.ttc"
 
 注意这是**模块级报错**——`md2pdf.py` 在 import 阶段就注册字体，所以错误发生在任何转换逻辑之前，哪怕只转一个纯文字文件也会失败。处理：确认三个字体文件存在；非 Windows 环境需改 `md2pdf.py:39` 的 `FONT_DIR`。
 
-### 5.4 PDF 里中文显示成方框
+### 6.4 PDF 里中文显示成方框
 
 字体能打开但缺字形。常见于用了 emoji 或生僻符号——`md2pdf.py:78-111` 有一套 `EMOJI_MAP` + 非 BMP 字符清洗逻辑专门处理这个，若仍有方框，说明是映射表未覆盖的新字符，需补 `EMOJI_MAP`。
 
-### 5.5 `LayoutError`
+### 6.5 `LayoutError`
 
 单行内容超过页面高度。历史上由超长代码块和超长引用引起，`md2pdf.py` 已分别用**代码块每 40 行切片**（`:250-273`）和**引用块改用段落而非单格表格**（`:230-235`）修掉。若再现，优先怀疑新增的极端长度内容。
 
 ---
 
-## 六、相关脚本
+## 七、相关脚本
 
 | 脚本 | 依赖 | 说明 |
 |---|---|---|
@@ -222,7 +276,7 @@ reportlab.pdfbase.ttfonts.TTFError: Can't open file "...\msyh.ttc"
 
 ---
 
-## 七、待办
+## 八、待办
 
 - [ ] 补 `requirements.txt`。当前 Python 依赖只存在于文档和记忆里，新环境无法一键复现。
 - [ ] `md2pdf.py` 的字体路径写死为 `C:\Windows\Fonts`，非 Windows 环境不可用，建议改为可配置项。
