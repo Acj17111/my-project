@@ -234,14 +234,37 @@ test('子路径端点确实把 window 传给了 authorizeV2（篡改矩阵验证
   // 第 ⑧ 步不触发，会返回 200 —— 从而精确区分两种实现。
   //
   // 用 drawings 窗口：DESIGN 在档案层与窗口层都有写权限，篡改后只剩窗口层拒绝。
+  //
+  // 【PUT /api/archives/{id} 为什么也归在这里】
+  // 这个端点此前一直没被任何篡改矩阵用例覆盖，原因不是「忘了写」，而是它**没有独立的
+  // authorizeV2 调用行** —— PUT 与 GET / DELETE 共用 engine.js 里 aone 分支的那一处
+  // authorizeV2（`window: WindowACL.windowForArchiveType(arc.type)`，windowAction 走
+  // `method === 'GET' ? 'r' : 'w'` 三元）。按「authorizeV2 调用点」扫覆盖面时，
+  // 这一行会被算作已覆盖（GET / DELETE 有用例），PUT 这条分支却从未被执行过。
+  //
+  // PUT 拿到的是**写列**（'w'）而非读列：三元里只有 GET 走 'r'，PUT 与 DELETE 一样走 'w'。
+  // 两者不可混——'w' 蕴含 'r'（canWindow 内 w ⊇ r），若误写成固定 'r'，篡改矩阵仍会拒绝，
+  // 行为层看不出来；这一风险已由本文件上方 DELETE 用例末尾的静态断言锁住（注释三）。
   const W = engine.d.policyFlags.windowAcl;
   const savedDrawings = { ...WINDOW_MATRIX.DESIGN };
   engine.d.policyFlags.windowAcl = true;
+  // 基线 PUT 会真的写库（改 note）：先把原值抓住，finally 里还原，避免污染同文件其它用例
+  const docId = seedArchiveId(1, 'drawings');
+  const probeArc = engine.idx.archivesById.get(docId);
+  const savedNote = probeArc ? probeArc.note : null;
   try {
     // ① 基线：DESIGN 对 drawings 应可读可写
-    const docId = seedArchiveId(1, 'drawings');
     assert.equal(req(engine, 'GET', `/api/archives/${docId}`, undefined, tokens.DESIGN).status, 200,
       '基线：DESIGN 读 drawings 应 200');
+
+    // ①-b 基线 PUT
+    // 种子档案的 status 是 ARCHIVED、sealed:false，不是 SEALED，所以不会撞
+    // 409 INVALID_ARCHIVE_STATE（该检查在 authorizeV2 之后，先被窗口层放行才轮得到它）。
+    // 若这里不是 200，先排查夹具（档案是否被封存），别当成窗口层的结论。
+    const putBase = req(engine, 'PUT', `/api/archives/${docId}`, { note: 'PUT 窗口准入基线探针' }, tokens.DESIGN);
+    assert.equal(putBase.status, 200,
+      '基线：DESIGN 改 drawings 应 200；若不是 200 先确认种子档案未被封存（SEALED → 409）');
+    const noteAfterBase = engine.idx.archivesById.get(docId).note;
 
     // ② 篡改：把 DESIGN 的 drawings 窗口设为 null
     WINDOW_MATRIX.DESIGN.drawings = null;
@@ -260,9 +283,20 @@ test('子路径端点确实把 window 传给了 authorizeV2（篡改矩阵验证
     const arch = req(engine, 'POST', `/api/archives/${docId}/archive`, {}, tokens.DESIGN);
     assert.equal(arch.status, 403, '篡改后 DESIGN 归档应 403（证明 /archive 传了 window）');
     assert.equal(arch.body.errCode, 'WINDOW_ACCESS_DENIED', '/archive 必须报 WINDOW_ACCESS_DENIED');
+
+    // ③-b PUT /api/archives/{id}：走 w 列，必须同样报 WINDOW_ACCESS_DENIED
+    const put = req(engine, 'PUT', `/api/archives/${docId}`, { note: '篡改后不应写入' }, tokens.DESIGN);
+    assert.equal(put.status, 403, '篡改后 DESIGN 改 drawings 应 403（证明 PUT 分支也传了 window）');
+    assert.equal(put.body.errCode, 'WINDOW_ACCESS_DENIED',
+      'PUT /api/archives/{id} 必须报 WINDOW_ACCESS_DENIED；'
+      + '若 200 说明该端点没传 spec.window；若 PERMISSION_DENIED 说明是档案层拦的，不能证明窗口层');
+    // 被拒的 PUT 不得落库：note 应仍停在基线写入的值（窗口层在写库之前）
+    assert.equal(engine.idx.archivesById.get(docId).note, noteAfterBase,
+      '窗口层拒绝后不得写入：note 应保持基线值');
   } finally {
     Object.assign(WINDOW_MATRIX.DESIGN, savedDrawings);
     engine.d.policyFlags.windowAcl = W;
+    if (probeArc) probeArc.note = savedNote;
   }
 });
 
@@ -288,6 +322,80 @@ test('合同子路径端点确实把 window 传给了 authorizeV2（篡改矩阵
     const ul = req(engine, 'POST', `/api/v2/contracts/${ctr.id}/unlock`, { level: 2 }, tokens.OWNER);
     assert.equal(ul.status, 403, '篡改后 OWNER unlock 应 403（证明该端点传了 window）');
     assert.equal(ul.body.errCode, 'WINDOW_ACCESS_DENIED', '/unlock 必须报 WINDOW_ACCESS_DENIED');
+  } finally {
+    Object.assign(WINDOW_MATRIX.OWNER, savedMat);
+    engine.d.policyFlags.windowAcl = W;
+  }
+});
+
+test('合同签署端点确实把 window 传给了 authorizeV2（篡改矩阵验证）', () => {
+  // 【这两个端点此前为什么没被发现缺断言】
+  // 本文件上方已有两条签署相关用例，但它们断言的是「档案层无权 → 403 PERMISSION_DENIED」：
+  //   · POST /api/flow/contracts/{id}/sign       DESIGN 签 material_contract → 403
+  //   · POST /api/v2/contracts/{id}/signature    （readonly/unlock 同组用例一并覆盖）
+  // 而 DESIGN 在**档案层**对 material_contract 就是「无」（54 格矩阵），authorizeV2 在第一层
+  // 就直接 return 了 —— 窗口层那一段（第 ⑧ 步）根本没被执行到。所以那两条断言无从区分
+  // 「端点传了 window」和「端点删掉 window 整行」：把 window: 参数删掉它们照样绿。
+  // 这正是「有权 200 / 无权 403」二分断言的盲区，也是本次要补的两条。
+  //
+  // 【做法】沿用篡改矩阵：OWNER 在档案层与窗口层对 mat_budget 都是 'w'，
+  // 把 WINDOW_MATRIX.OWNER.mat_budget 置 null 后只剩窗口层拒绝 → 断言 403 WINDOW_ACCESS_DENIED。
+  // 若端点没传 window，第 ⑧ 步不触发，会返回 200。
+  //
+  // 【为什么用新合同，不复用 before() 的 ctr】
+  // 基线调用会**真的改动状态**：sign 把 status 置 SIGNED 并同步写一条档案、signature 往
+  // signatures 里追加一条。复用 ctr 会污染本文件其它用例（例如「已签署不可再登记」的 409）。
+  // 另外还有一层：篡改后连「建合同」都过不去 —— POST /api/flow/contracts 本身也按 type 传
+  // mat_budget 写窗口，所以四份合同必须在篡改**之前**全部建好。
+  // 各端点各用一份合同做基线、一份做断言，避免「已签 / 重复签署」的 409 掩盖窗口层结论。
+  assert.ok(ctr, '夹具应已创建 material_contract 合同');
+  const W = engine.d.policyFlags.windowAcl;
+  const savedMat = { ...WINDOW_MATRIX.OWNER };
+  engine.d.policyFlags.windowAcl = true;
+
+  const newContract = (title) => {
+    const r = req(engine, 'POST', '/api/flow/contracts',
+      { projectId: PG, type: 'material_contract', title }, tokens.OWNER);
+    assert.equal(r.status, 200, `夹具：OWNER 建「${title}」应 200（须在篡改矩阵之前建）`);
+    return r.body.data.contract;
+  };
+
+  try {
+    const ctrSignBase = newContract('签署窗口篡改 · sign 基线');
+    const ctrSigBase = newContract('签署窗口篡改 · signature 基线');
+    const ctrSignDeny = newContract('签署窗口篡改 · sign 断言');
+    const ctrSigDeny = newContract('签署窗口篡改 · signature 断言');
+
+    // ① 基线：整份一次性签署（signed:true 是必填，缺了先撞 400 MISSING_FIELD）
+    const sBase = req(engine, 'POST', `/api/flow/contracts/${ctrSignBase.id}/sign`,
+      { signed: true, signerRole: 'OWNER' }, tokens.OWNER);
+    assert.equal(sBase.status, 200, '基线：OWNER 整份签署 material_contract 应 200');
+
+    // ①-b 基线：逐方签署登记
+    const gBase = req(engine, 'POST', `/api/v2/contracts/${ctrSigBase.id}/signature`,
+      { signerRole: 'OWNER' }, tokens.OWNER);
+    assert.equal(gBase.status, 200, '基线：OWNER 登记签署应 200');
+
+    // ② 篡改：档案层仍放行（OWNER 对该类可写），窗口层拒绝
+    WINDOW_MATRIX.OWNER.mat_budget = null;
+
+    // ③ 篡改后：两个签署端点都必须报 WINDOW_ACCESS_DENIED
+    const sDeny = req(engine, 'POST', `/api/flow/contracts/${ctrSignDeny.id}/sign`,
+      { signed: true, signerRole: 'OWNER' }, tokens.OWNER);
+    assert.equal(sDeny.status, 403, '篡改后 OWNER 签署应 403（证明 /flow/contracts/{id}/sign 传了 window）');
+    assert.equal(sDeny.body.errCode, 'WINDOW_ACCESS_DENIED',
+      'POST /api/flow/contracts/{id}/sign 必须报 WINDOW_ACCESS_DENIED；'
+      + '若 200 说明该端点没传 spec.window；若 PERMISSION_DENIED 说明是档案层拦的，不能证明窗口层');
+
+    // signerRole 必须传合法角色（OWNER / SUPPLIER / CONTRACTOR / ADMIN）：
+    // INVALID_SIGNER_ROLE 的 400 判定在 authorizeV2 **之前**，传空或非法角色会先撞 400，
+    // 测不到窗口层 —— 与上方 sign 用例注释里同一个坑。
+    const gDeny = req(engine, 'POST', `/api/v2/contracts/${ctrSigDeny.id}/signature`,
+      { signerRole: 'OWNER' }, tokens.OWNER);
+    assert.equal(gDeny.status, 403, '篡改后 OWNER 登记签署应 403（证明 /v2/contracts/{id}/signature 传了 window）');
+    assert.equal(gDeny.body.errCode, 'WINDOW_ACCESS_DENIED',
+      'POST /api/v2/contracts/{id}/signature 必须报 WINDOW_ACCESS_DENIED；'
+      + '若 200 说明该端点没传 spec.window；若 PERMISSION_DENIED 说明是档案层拦的，不能证明窗口层');
   } finally {
     Object.assign(WINDOW_MATRIX.OWNER, savedMat);
     engine.d.policyFlags.windowAcl = W;
