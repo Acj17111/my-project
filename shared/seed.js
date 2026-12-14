@@ -144,8 +144,8 @@ export function createSeed() {
  * ========================================================================== */
 
 const GROUP_COUNT = 30;
-const DEMO_PASSWORD = 'Demo@12345';
-const ADMIN_PASSWORD = 'Admin@12345';
+export const DEMO_PASSWORD = 'Demo@12345';
+export const ADMIN_PASSWORD = 'Admin@12345';
 const COMPANY_CODE = 'DECOR-HZ-2026'; // T-02 演示值，仅用于门户双因子核验
 
 const pad3 = (n) => String(n).padStart(3, '0');
