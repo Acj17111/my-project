@@ -2146,6 +2146,34 @@ export class OpsEngine {  /**
   }
 
   /**
+   * 工作流跳过判据（D-S5）：某组当前是否不该被 AI 资料员工作流处理。
+   *
+   * 依据 G-05 停组禁登 + 封存语义：停组 = 该组业务写操作全部冻结；已封存 = 原资料
+   * 已进封存包、普通业务入口 410。AI 资料员定时任务（08:30 推送 / 18:30 归档）此前
+   * 遍历 this.d.groups 全量**不筛状态**，停组期间照样往 directMessages 推周计划、
+   * 往 archives 写每日汇总，封存后还在写已清空的集合 —— 是 G-05 的最后一处漏口。
+   *
+   * 三个状态判定与组状态机同源：
+   *   · SUSPENDED → 停组（SuspendGuard.isGroupSuspended，读 groupStatus||status）
+   *   · CLOSED    → 已归档终态（不再有业务可推）
+   *   · 已封存    → isGroupSealed（sealedPackages 索引被封存清空逻辑保留，不受清空影响）
+   *
+   * @param {string} groupCode 组 code
+   * @returns {{skipped: boolean, reason?: string}} 是否跳过及原因
+   */
+  aiWorkflowGuard(groupCode) {
+    const code = String(groupCode || '');
+    if (!code) return { skipped: false };
+    if (this.isGroupSealed(code)) return { skipped: true, reason: '项目组已封存' };
+    if (SuspendGuard.isGroupSuspended(this.d, code)) return { skipped: true, reason: '项目组已停组' };
+    const g = this.idx.groupsByCode.get(code);
+    if (g && String(g.groupStatus || g.status || '').toUpperCase() === 'CLOSED') {
+      return { skipped: true, reason: '项目组已归档（CLOSED）' };
+    }
+    return { skipped: false };
+  }
+
+  /**
    * 把消息推给某一组成员（写 directMessages + notifications）。
    *
    * 【为什么直接写集合而不是复用 POST /api/v2/dm】
@@ -2154,14 +2182,28 @@ export class OpsEngine {  /**
    * 反而绕了一圈还可能被席位判定挡住。此处直接按数据结构写入，并把 fromName
    * 固定为「AI 资料员」，审计里记 AI_DOC_WORKFLOW_PUSH。
    *
+   * 【D-S5 三项校验（fail-closed）】这个函数是工作流的唯一写入口，循环前的过滤
+   * 只是「常规路径不遍历」，这里才是「任何调用方都挡得住」的闸：
+   *   ① 停组（SUSPENDED）→ 拒推
+   *   ② 已封存 → 拒推（封存后原资料不可写，推送会凭空造出已清空集合的新行）
+   *   ③ 收件人必须属于本组指定成员 → 拒推（推送只允许落在同组成员身上，
+   *      否则等于绕过 authorizeV2 的同组约束 ③/④ 把消息递到组外）
+   * 不达标一律返回 null（不抛错）：调用方 runDailyPlanPush 已按 sent 计数，
+   * 全部被挡时自然走到「零收件人 → 记 failed」分支，不会静默记为成功。
+   *
    * @param {object} args
    * @param {string} args.groupCode
    * @param {string} args.toUserId   收件人 userId
    * @param {string} args.content    正文
    * @param {string} [args.title]    通知标题
-   * @returns {{dmId: string, ntfId: string}}
+   * @returns {{dmId: string, ntfId: string}|null} 被拦下返回 null
    */
   aiPushMessage({ groupCode, toUserId, content, title }) {
+    const code = String(groupCode || '');
+    const guard = this.aiWorkflowGuard(code);
+    if (guard.skipped) return null;
+    const to = String(toUserId || '');
+    if (!to || !this.isDesignated(code, to)) return null;
     const fromName = 'AI 资料员';
     const fromUserId = (() => {
       const dm = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
@@ -2331,6 +2373,16 @@ export class OpsEngine {  /**
       summary.total += 1;
       const groupCode = g.code;
       try {
+        // D-S5：停组 / 已归档 / 已封存 → 跳过，不推送。放在幂等检查之前：
+        // 「今日已推送」是「已经做过」的结算，而停组/封存是「不该做」，两者不能混报。
+        // 跳过**不写** aiWorkflowRuns —— 停组解冻后组应恢复推送，若记成 ok:true
+        // 会被同日去重永久挡掉，停组一天则该组当天再也不会收到推送。
+        const guard = this.aiWorkflowGuard(groupCode);
+        if (guard.skipped) {
+          summary.skipped += 1;
+          summary.details.push({ groupCode, status: 'skipped', reason: guard.reason });
+          continue;
+        }
         if (!opts.force) {
           const done = this.findWorkflowRun({ groupCode, kind, dateKey });
           if (done) {
@@ -2406,7 +2458,10 @@ export class OpsEngine {  /**
         const sentTo = [];
         for (const to of recipients) {
           if (!to) continue;
-          this.aiPushMessage({ groupCode, toUserId: to, content, title: `周计划提醒 ${dateKey}` });
+          const pushed = this.aiPushMessage({ groupCode, toUserId: to, content, title: `周计划提醒 ${dateKey}` });
+          // D-S5：被 aiPushMessage 拦下（停组/封存/非本组成员）的不计成功。
+          // 此处 sent 是「实际推送数」，只统计真发出去的，避免把被挡的收件人算成绩效。
+          if (!pushed) continue;
           sent += 1;
           if (sentTo.length < 8) sentTo.push(this.userNameOf(to) || to);
         }
@@ -2495,6 +2550,13 @@ export class OpsEngine {  /**
       summary.total += 1;
       const groupCode = g.code;
       try {
+        // D-S5：停组 / 已归档 / 已封存 → 跳过，不归档（与 runDailyPlanPush 同口径）。
+        const guard = this.aiWorkflowGuard(groupCode);
+        if (guard.skipped) {
+          summary.skipped += 1;
+          summary.details.push({ groupCode, status: 'skipped', reason: guard.reason });
+          continue;
+        }
         if (!opts.force) {
           const done = this.findWorkflowRun({ groupCode, kind, dateKey });
           if (done) {
