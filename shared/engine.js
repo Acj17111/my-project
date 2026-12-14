@@ -772,13 +772,42 @@ const TRADE_ORDER = ['水电', '瓦木', '油漆', '其他'];
 const TRAFFIC_LIGHT_RANK = { RED: 3, AMBER: 2, GREEN: 1, GREY: 0 };
 
 /**
+ * 临期预警默认窗口（天）。计划结束日距今 ≤ 该天数且进度 < 80% → AMBER。
+ *
+ * 可由 policyFlags.amberWindowDays 覆盖；未配置时用本默认值，保持原有行为。
+ * 之所以保留这个常量而不是「policyFlags 里缺了就填 7」：本文件 rebuildV2()
+ * 会把 policyFlags 持久化落盘，「未配置」与「显式配成 7」就会变得无法区分；
+ * 默认值留在代码里，配置层只负责覆盖，回退逻辑仅 amberWindowDaysOf() 一份。
+ */
+export const AMBER_WINDOW_DAYS_DEFAULT = 7;
+
+/**
+ * 读当前生效的临期窗口天数（policyFlags 优先，回退默认值）。
+ *
+ * 【为什么要有这个读侧函数，而不是让 trafficLightOf 自己读配置】
+ * trafficLightOf 是纯函数：无 this、无模块级状态，测试才能并行互不污染。
+ * 让调用方用本函数取值、再以 opts 传入，就把两件事拆开了：
+ *   · 判定层只管拿一个数字，不做 IO、不看实例；
+ *   · 配置层只此一处 —— 端点与工作流都从这里取，不会各写一份回退逻辑。
+ *
+ * @param {object} engine OpsEngine 实例（允许为空/缺 d，此时按默认值）
+ * @returns {number} 生效的临期窗口天数（>= 0）
+ */
+export function amberWindowDaysOf(engine) {
+  const v = engine && engine.d && engine.d.policyFlags && engine.d.policyFlags.amberWindowDays;
+  return Number.isFinite(v) && v >= 0 ? v : AMBER_WINDOW_DAYS_DEFAULT;
+}
+
+/**
  * 单条进度 → { status, light }。
  *
  * 【假设·待业务确认】**三条阈值与判定顺序都是工程侧补的假设**，来源只有屏 43/44 骨架
  * 文案里的「无 percent→颜色规则」「无 80 / 100 阈值判定」与屏 44 的「80 / 100 阈值」：
  *   ① percent >= 100                        → DONE     / GREY  已完成不参与红黄绿
  *   ② today > planEnd 且 percent < 100      → BEHIND   / RED   逾期未完工
- *   ③ planEnd − today <= 7 天 且 percent<80 → ON_TRACK / AMBER 临期预警
+ *   ③ planEnd − today <= N 天 且 percent<80 → ON_TRACK / AMBER 临期预警
+ *      N = opts.amberWindowDays，默认 AMBER_WINDOW_DAYS_DEFAULT（7），
+ *      可由 policyFlags.amberWindowDays 覆盖。**只影响灯色展示，不阻断任何写操作。**
  *   ④ 其余                                  → ON_TRACK / GREEN
  * 顺序有意义：①必须先判（已完工的节点不该因为「计划结束日已过」被判红灯）；
  * ②必须先于③（逾期优先于临期）。改口径只改本函数 + TRAFFIC_LIGHT_RANK。
@@ -791,18 +820,27 @@ const TRAFFIC_LIGHT_RANK = { RED: 3, AMBER: 2, GREEN: 1, GREY: 0 };
  *
  * @param {{percent:number, planEnd:string}} item progress 行
  * @param {string} today 'YYYY-MM-DD'
+ * @param {{amberWindowDays?:number}} [opts] 临期窗口天数；缺省/非法时回退默认值。
+ *   由调用方用 amberWindowDaysOf(engine) 取值传入 —— 纯函数不自行读实例配置。
+ * @returns {{status:string, light:string}}
  */
 // 【导出原因】ai_doc_workflow.js 生成周计划/材料到场图表时也要判灯色。
 // 项目原则是「三色灯全平台唯一实现，禁止各端点自写一份」——
 // 导出本函数供工作流模块调用，而不是在那边复制一套规则。
-export function trafficLightOf(item, today) {
+export function trafficLightOf(item, today, opts = {}) {
   const percent = Number(item && item.percent) || 0;
   if (percent >= 100) return { status: 'DONE', light: 'GREY' };
   const end = dateOnly(item && item.planEnd);
   if (end && today > end) return { status: 'BEHIND', light: 'RED' };
   if (end) {
     const left = daysBetween(today, end);
-    if (left !== null && left >= 0 && left <= 7 && percent < 80) {
+    // 临期窗口天数：默认 7，可由 policyFlags.amberWindowDays 覆盖。
+    // 用 opts 传入而非模块级变量 —— 纯函数不持有全局状态，测试才不会互相污染。
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const amberDays = Number.isFinite(o.amberWindowDays) && o.amberWindowDays >= 0
+      ? o.amberWindowDays
+      : AMBER_WINDOW_DAYS_DEFAULT;
+    if (left !== null && left >= 0 && left <= amberDays && percent < 80) {
       return { status: 'ON_TRACK', light: 'AMBER' };
     }
   }
@@ -988,6 +1026,22 @@ export class OpsEngine {  /**
     // 只增不覆盖：已存在的 true/false 均保留，不因 rebuild 反复重置。
     if (!this.d.policyFlags || typeof this.d.policyFlags !== 'object') this.d.policyFlags = {};
     if (typeof this.d.policyFlags.windowAcl !== 'boolean') this.d.policyFlags.windowAcl = false;
+    // 临期预警窗口（天）：默认 7，未配置时不写入 —— 保持与历史行为完全一致。
+    //
+    // 【为什么不在这里写默认值】「未配置」与「显式配成 7」在语义上应当可区分：
+    // 前者表示「跟随代码默认值」，后者表示「业务明确指定 7 天」。若在初始化时补写
+    // 默认值，改天调整 AMBER_WINDOW_DAYS_DEFAULT 时，所有存量库都会因为那条
+    // 落盘的 7 而不再跟随新默认值 —— 等于把一个可配置项又焊死成了常量。
+    // 回退逻辑只放 amberWindowDaysOf() 一处。
+    //
+    // 只校验、不写值：非法值直接报错，而不是静默回退 —— 否则把 3 写成 "3"
+    // 或 -1 时会悄悄按 7 天跑，排查起来比启动失败更费时间。
+    if (this.d.policyFlags.amberWindowDays !== undefined) {
+      const v = this.d.policyFlags.amberWindowDays;
+      if (!Number.isFinite(v) || v < 0) {
+        throw new Error(`policyFlags.amberWindowDays 必须是 >= 0 的数字，实得 ${JSON.stringify(v)}`);
+      }
+    }
     // v1 计数器自愈：counters 落后于既有记录时先补齐，避免后续新增拿到重复主键
     // v2 计数器自愈（P1-3）：countersV2 同样可能落后于既有记录（部分写入的后遗症）。
     // 不自愈的后果不是报错而是【静默覆盖】——newV2Id 重发既有 id，upsert 静默盖掉原行。
@@ -2155,8 +2209,8 @@ export class OpsEngine {  /**
         const plan = parseWeeklyMeetingPlan({
           groupCode, messages: ctxData.messages, dm: ctxData.dm, today: dateKey,
         });
-        const weekly = buildWeeklyPlanChart({ plan, today: dateKey });
-        const material = buildMaterialArrivalChart({ plan, today: dateKey });
+        const weekly = buildWeeklyPlanChart({ plan, today: dateKey, amberWindowDays: amberWindowDaysOf(this) });
+        const material = buildMaterialArrivalChart({ plan, today: dateKey, amberWindowDays: amberWindowDaysOf(this) });
         const notes = buildCoordinationNotes({ weeklyChart: weekly, materialChart: material });
 
         // 组装推送正文
@@ -3736,7 +3790,7 @@ export class OpsEngine {  /**
       // 展示序：planEnd 升序（最紧急的排最前），无 planEnd 的排末尾。
       // 这只是渲染顺序，不影响任何判定——灯色在入卡时已算好，不随排序变化。
       const cards = rows.filter(inWindow).map((row) => {
-        const tl = trafficLightOf(row, win.today);
+        const tl = trafficLightOf(row, win.today, { amberWindowDays: amberWindowDaysOf(this) });
         const percent = Number(row.percent) || 0;
         summary.total += 1;
         if (tl.status === 'DONE') summary.done += 1;
@@ -3786,7 +3840,7 @@ export class OpsEngine {  /**
       const summary = { total: rows.length, green: 0, amber: 0, red: 0, grey: 0 };
       for (const row of rows) {
         const trade = tradeOfNode(row.node);
-        const tl = trafficLightOf(row, today);
+        const tl = trafficLightOf(row, today, { amberWindowDays: amberWindowDaysOf(this) });
         if (!byTrade.has(trade)) byTrade.set(trade, { trade, nodes: 0, sumPercent: 0, lights: [] });
         const bucket = byTrade.get(trade);
         bucket.nodes += 1;

@@ -235,6 +235,10 @@ export function parseWeeklyMeetingPlan({ groupCode, messages, dm, today }) {
  * @param {object} args
  * @param {object} args.plan       parseWeeklyMeetingPlan 的返回值
  * @param {string} args.today      'YYYY-MM-DD'
+ * @param {number} [args.amberWindowDays]  临期预警窗口（天）。可选：
+ *   不传则回退 engine 的 AMBER_WINDOW_DAYS_DEFAULT（7），保持向后兼容。
+ *   由调用方（OpsEngine.runDailyPlanPush）用 amberWindowDaysOf(this) 取值传入 ——
+ *   本模块只消费数字，不自行读 policyFlags，避免出现第二份配置读取逻辑。
  * @returns {{
  *   groupCode: string,
  *   weekStart: string, weekEnd: string,
@@ -244,7 +248,7 @@ export function parseWeeklyMeetingPlan({ groupCode, messages, dm, today }) {
  *   summary: {total, today, ongoing, upcoming, overdue}
  * }}
  */
-export function buildWeeklyPlanChart({ plan, today }) {
+export function buildWeeklyPlanChart({ plan, today, amberWindowDays }) {
   const todayStr = dateOnly(today);
   const thisSat = plan && plan.meetingDate ? plan.meetingDate : saturdayOf(todayStr);
   // 计划周：例会次日起 7 天（周日~周六）
@@ -270,7 +274,8 @@ export function buildWeeklyPlanChart({ plan, today }) {
     const percent = endPassed ? 50 : 0;
     // 沿用 engine 的唯一定义：trafficLightOf({percent, planEnd}, today)
     // 返回 { status, light }；light ∈ GREY/RED/AMBER/GREEN
-    const traffic = trafficLightOf({ percent, planEnd: it.endDate }, todayStr);
+    // 临期窗口由调用方传入（不传则 engine 内部回退默认 7 天）。
+    const traffic = trafficLightOf({ percent, planEnd: it.endDate }, todayStr, { amberWindowDays });
 
     let status = 'upcoming';
     if (it.startDate <= todayStr && it.endDate >= todayStr) status = 'ongoing';
@@ -327,13 +332,15 @@ export const MATERIAL_LEAD_DAYS = {
  * @param {object} args
  * @param {object} args.plan   parseWeeklyMeetingPlan 返回值
  * @param {string} args.today  'YYYY-MM-DD'
+ * @param {number} [args.amberWindowDays]  临期预警窗口（天）。可选，缺省回退 engine 默认 7；
+ *   与会人可在 policyFlags.amberWindowDays 里覆盖，取值由调用方传入。
  * @returns {{
  *   rows: Array<{trade, task, materialDay, workStart, leadDays, light, status}>,
  *   todayRows: Array<...>,
  *   summary: {total, today, overdue, upcoming}
  * }}
  */
-export function buildMaterialArrivalChart({ plan, today }) {
+export function buildMaterialArrivalChart({ plan, today, amberWindowDays }) {
   const todayStr = dateOnly(today);
   const items = (plan && Array.isArray(plan.items)) ? plan.items : [];
 
@@ -349,7 +356,7 @@ export function buildMaterialArrivalChart({ plan, today }) {
     // 灯色沿用 trafficLightOf，不另造规则。实测过的判定链（见 engine.js:716）：
     //   percent>=100            → GREY（完成）
     //   planEnd 已过 且 percent<100 → RED（逾期）
-    //   planEnd-今天 ≤7 天 且 percent<80 → AMBER（临期）
+    //   planEnd-今天 ≤N 天 且 percent<80 → AMBER（临期；N 可配置，默认 7）
     //   其余                    → GREEN
     //
     // 【材料场景怎么映射】
@@ -357,14 +364,14 @@ export function buildMaterialArrivalChart({ plan, today }) {
     //   · 已逾期（planEnd 已过）   → percent 给 50（<100）→ RED
     //   · 明天到（差 1 天）        → percent 给 50（<80 且临期）→ AMBER
     //   · 后天及以后               → percent 给 90（≥80）→ GREEN
-    // 关键：临期判定同时要求「≤7天」和「percent<80」，所以 percent 必须真的压在 80 以下
+    // 关键：临期判定同时要求「≤N 天」和「percent<80」，所以 percent 必须真的压在 80 以下
     // 才会变黄 —— 初版给了 90，导致「明天到」被错判成绿灯（实测发现）。
     let percent;
     if (status === 'today') percent = 100;
     else if (status === 'overdue') percent = 50;
     else percent = (Number.isFinite(diff) && diff <= 1) ? 50 : 90;
 
-    const traffic = trafficLightOf({ percent, planEnd: materialDay }, todayStr);
+    const traffic = trafficLightOf({ percent, planEnd: materialDay }, todayStr, { amberWindowDays });
 
     return {
       trade: it.trade, task: it.task,

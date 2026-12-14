@@ -291,6 +291,40 @@ test('traffic-light：组无旧项目映射 → 空聚合，不报错', () => {
   assert.deepEqual(r.body.data.summary, { total: 0, green: 0, amber: 0, red: 0, grey: 0 });
 });
 
+test('两个读端点都吃 policyFlags.amberWindowDays（临期窗口可配置，防「配了没人用」）', () => {
+  // 目的：trafficLightOf 是纯函数，配置靠调用方传 opts。若某处调用点漏传，
+  // 接口仍返回 200、灯也照旧是默认 7 天的结果 —— 静默不生效，最难发现。
+  // 所以这里从 HTTP 端点打进去，同时钉住 week-cards 与 traffic-light 两处调用点。
+  //
+  // 基线（固定时钟 2026-12-09）：prg-t3 结束日 12-14 = 今天+5、percent 72 → AMBER
+  const engine = setProgress(makeEngine());
+  const token = mint(engine, 'usr-admin');
+
+  const before = GET(engine, '/api/v2/progress/traffic-light', token, { projectId: 'PG-001' }).body.data;
+  assert.equal(before.summary.amber, 1, '默认 7 天窗口下应有一个 AMBER');
+  assert.equal(before.items.find((i) => i.trade === '瓦木').lights.includes('AMBER'), true);
+
+  // 窗口收到 2 天：12-14 距今 5 天 > 2 天 → 该节点转 GREEN
+  engine.d.policyFlags.amberWindowDays = 2;
+
+  const cards = GET(engine, '/api/v2/group/PG-001/week-cards', token).body.data;
+  const c3 = cards.cards.find((c) => c.id === 'prg-t3');
+  assert.ok(c3, '应有卡片 prg-t3');
+  assert.equal(c3.light, 'GREEN', 'week-cards 必须按新窗口重算（漏传 opts 就会仍是 AMBER）');
+  assert.deepEqual(cards.summary, { total: 4, done: 1, green: 2, amber: 0, red: 1, grey: 1 });
+
+  const after = GET(engine, '/api/v2/progress/traffic-light', token, { projectId: 'PG-001' }).body.data;
+  assert.equal(after.summary.amber, 0, 'traffic-light 必须按新窗口重算');
+  // 注意：traffic-light 聚合**全部 5 条** progress（不像 week-cards 只取本周窗口内的 4 条），
+  // 所以绿灯是 prg-t3 / prg-t4 / prg-t5 共 3 条，不是卡片的 2 条。
+  assert.equal(after.summary.total, 5);
+  assert.equal(after.summary.green, 3);
+  assert.equal(after.items.find((i) => i.trade === '瓦木').lights.includes('AMBER'), false);
+  // 逾期与已完成不受窗口影响（窗口只放宽/收紧「临期」，不该动 RED/GREY）
+  assert.equal(after.summary.red, 1);
+  assert.equal(after.summary.grey, 1);
+});
+
 /* =========================================================================
  * 三、POST /api/v2/group/{code}/suspend
  * ========================================================================= */

@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { OpsEngine } from '../shared/engine.js';
+import { OpsEngine, trafficLightOf, AMBER_WINDOW_DAYS_DEFAULT, amberWindowDaysOf } from '../shared/engine.js';
 import {
   parseWeeklyMeetingPlan, buildWeeklyPlanChart, buildMaterialArrivalChart,
   buildCoordinationNotes, summarizeDailyWindow, isDue,
@@ -387,4 +387,181 @@ test('组7-2 同日已跑过 → 不再 due', () => {
 test('组7-3 未到时刻 → 不 due', () => {
   const r = isDue('2026-12-09T07:00:00.000+08:00', { hour: 8, minute: 30 }, '');
   assert.equal(r.due, false);
+});
+
+
+/* ==========================================================================
+ * 组 8 · 临期预警窗口（AMBER）可配置
+ *
+ * ## 守什么
+ *   三色灯的 AMBER 阈值原来是写死的 7 天（`left <= 7`）。业务要能按项目调这个窗口，
+ *   于是改成「调用方传 opts.amberWindowDays，缺省回退默认值」。
+ *
+ * ## 为什么这么测
+ *   · 组8-1/8-2 是**原行为守卫**：改配置化之前，left=7 → AMBER 就已经是现状。
+ *     两条用例在改动前也应通过 —— 这样才证明「只是加了可配置入口，没有顺手改口径」。
+ *   · 组8-3 证明配置真的生效（不是传了但没人用）。
+ *   · 组8-4 证明非法值回退默认值，而不是算出 NaN 导致灯全绿（静默误报平安是最坏的失败模式）。
+ *   · 组8-5 守住判定顺序：配置化不能把「已完成优先」「逾期优先于临期」弄乱。
+ *
+ * ## 为什么用 opts 而不是模块级变量
+ *   trafficLightOf 是纯函数。若把配置放进模块级 let，A 用例设成 3、B 用例断言 7 就会
+ *   互相污染（node --test 同文件内串行执行也会因执行顺序不同而随机失败）。
+ * ======================================================================== */
+
+// 固定基准：今天 2026-12-09（= 文件顶部 TODAY）。显式写成字面量，
+// 让每个用例自带「今天是哪天 → 距今几天」的换算，不依赖外部常量。
+const TL_TODAY = '2026-12-09';
+
+test('组8-1 默认窗口：left=7 且 percent<80 → AMBER（锁定原行为）', () => {
+  // 2026-12-09 + 7 天 = 2026-12-16
+  const tl = trafficLightOf({ percent: 0, planEnd: '2026-12-16' }, TL_TODAY);
+  assert.equal(tl.light, 'AMBER');
+  assert.equal(tl.status, 'ON_TRACK');
+});
+
+test('组8-2 默认窗口边界：left=7 → AMBER，left=8 → GREEN', () => {
+  const day7 = trafficLightOf({ percent: 0, planEnd: '2026-12-16' }, TL_TODAY);
+  const day8 = trafficLightOf({ percent: 0, planEnd: '2026-12-17' }, TL_TODAY);
+  assert.equal(day7.light, 'AMBER', '第 7 天仍在窗口内（闭区间）');
+  assert.equal(day8.light, 'GREEN', '第 8 天出窗口');
+});
+
+test('组8-3 显式配置生效：amberWindowDays=3 时 left=3 → AMBER，left=4 → GREEN', () => {
+  const day3 = trafficLightOf({ percent: 10, planEnd: '2026-12-12' }, TL_TODAY, { amberWindowDays: 3 });
+  const day4 = trafficLightOf({ percent: 10, planEnd: '2026-12-13' }, TL_TODAY, { amberWindowDays: 3 });
+  assert.equal(day3.light, 'AMBER', '第 3 天在 3 天窗口内');
+  assert.equal(day4.light, 'GREEN', '第 4 天出 3 天窗口');
+  // 同一份数据换个窗口就该换灯 —— 证明配置真的进了判定，而不是被忽略
+  assert.equal(trafficLightOf({ percent: 10, planEnd: '2026-12-13' }, TL_TODAY).light, 'AMBER',
+    '同一节点在默认 7 天窗口下仍是 AMBER');
+});
+
+test('组8-4 非法配置回退默认 7 天（null / -1 / 字符串 / NaN）', () => {
+  // 落点选在 left=7：默认窗口下必然是 AMBER，若回退失败（算成 NaN 或 0）就会变 GREEN。
+  const illegal = [null, -1, 'abc', '3', NaN, undefined];
+  for (const v of illegal) {
+    const tl = trafficLightOf({ percent: 0, planEnd: '2026-12-16' }, TL_TODAY, { amberWindowDays: v });
+    assert.equal(tl.light, 'AMBER', `amberWindowDays=${String(v)} 应回退默认 7 天`);
+  }
+  // opts 本身不是对象时也不能抛（防御：调用方传错类型不该让整条读接口 500）
+  assert.equal(trafficLightOf({ percent: 0, planEnd: '2026-12-16' }, TL_TODAY, null).light, 'AMBER');
+});
+
+test('组8-5 配置化不改判定顺序：已完成优先、逾期优先于临期', () => {
+  // ① 已完成：即便在窗口内、即便计划结束日已过，也必须是 GREY
+  assert.equal(trafficLightOf({ percent: 100, planEnd: '2026-12-16' }, TL_TODAY, { amberWindowDays: 30 }).light, 'GREY');
+  assert.equal(trafficLightOf({ percent: 100, planEnd: '2026-12-01' }, TL_TODAY, { amberWindowDays: 30 }).light, 'GREY');
+  // ② 逾期：窗口放大到 30 天也不该把逾期漂白成黄灯
+  const overdue = trafficLightOf({ percent: 40, planEnd: '2026-12-08' }, TL_TODAY, { amberWindowDays: 30 });
+  assert.equal(overdue.light, 'RED');
+  assert.equal(overdue.status, 'BEHIND');
+  // ③ 进度 >= 80 时不进 AMBER 分支（80% 阈值本次不动）
+  assert.equal(trafficLightOf({ percent: 80, planEnd: '2026-12-11' }, TL_TODAY, { amberWindowDays: 7 }).light, 'GREEN');
+});
+
+test('组8-6 amberWindowDaysOf：policyFlags 优先，缺失/非法回退默认值', () => {
+  // 默认值本身也钉住：改常量就会被看见（反向验证时这两条会一起变红）
+  assert.equal(AMBER_WINDOW_DAYS_DEFAULT, 7, '默认窗口是 7 天');
+  assert.equal(amberWindowDaysOf({ d: { policyFlags: { amberWindowDays: 3 } } }), 3);
+  assert.equal(amberWindowDaysOf({ d: { policyFlags: { amberWindowDays: 0 } } }), 0, '0 天是合法配置（关掉临期预警）');
+  assert.equal(amberWindowDaysOf({ d: { policyFlags: {} } }), 7, '未配置 → 默认');
+  assert.equal(amberWindowDaysOf({ d: { policyFlags: { amberWindowDays: '3' } } }), 7, '字符串不认，回退默认');
+  assert.equal(amberWindowDaysOf({ d: { policyFlags: { amberWindowDays: -5 } } }), 7, '负数回退默认');
+  assert.equal(amberWindowDaysOf({ d: {} }), 7);
+  assert.equal(amberWindowDaysOf(undefined), 7);
+});
+
+
+/* ==========================================================================
+ * 组 9 · 临期窗口的端到端接线（只测纯函数会漏掉「忘记传参」）
+ *
+ * 纯函数测试全绿也可能出现「4 个调用点一个都没传配置」——灯仍然是默认 7 天，
+ * 业务以为配了却不生效。所以这里从 engine 实例出发，把 policyFlags 写进去，
+ * 再看推送正文里的中文灯色标签，证明配置一路走到了展示层。
+ * ======================================================================== */
+
+const LIGHT_LABELS = { 临期: 'AMBER', 正常: 'GREEN', 滞后: 'RED', 已完成: 'GREY' };
+
+/** 造一个独立引擎 + 一条例会协定；返回 { engine, dir }，用完自行清理 */
+function makePushEngine(items) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb_amber_'));
+  const eng = new OpsEngine({ dataDir: dir, now: () => '2026-12-04T08:30:00.000Z' });
+  eng.d.directMessages.push({
+    id: 'dm-amber-1', from: 'gacct-own-001', to: 'gacct-pma-001',
+    fromName: '业主', toName: '项目管理员', projectId: 'PG-001',
+    content: `${WEEKLY_PLAN_TAG}\n${items.join('\n')}`,
+    attachmentIds: [], createdAt: '2026-12-04T10:00:00.000Z', readAt: null, traceId: 't-amber',
+  });
+  return { engine: eng, dir };
+}
+
+/**
+ * 取出 AI 资料员推送正文（不依赖 runDailyPlanPush 的返回值 ——
+ * 它的 details 只有计数，没有正文；灯色标签只出现在 directMessages 的 content 里）。
+ */
+function pushedContentOf(eng) {
+  const sys = (eng.d.directMessages || []).filter(
+    (x) => x && x.systemGenerated && String(x.content || '').includes('AI 资料员 · 周计划提醒'),
+  );
+  assert.ok(sys.length >= 1, '应至少有一条 AI 资料员推送');
+  return sys[sys.length - 1].content;
+}
+
+/** 从推送正文里取某任务那一行的灯色标签（行格式：· 工种｜任务｜起~止｜标签） */
+function labelOfTask(content, task) {
+  const row = String(content).split('\n').find((l) => l.includes(task));
+  assert.ok(row, `推送正文里应有任务「${task}」`);
+  const label = row.split('｜').pop().trim();
+  assert.ok(LIGHT_LABELS[label], `未知灯色标签：${label}`);
+  return label;
+}
+test('组9-1 未配置 → 临期窗口按默认 7 天（left=5 → 临期）', () => {
+  // 例会日 2026-12-05（周六），推送日 2026-12-04；两项结束日距今 5 / 9 天
+  const { engine: eng, dir } = makePushEngine([
+    '水电 五天后 2026-12-09 2026-12-09',
+    '泥瓦 九天后 2026-12-13 2026-12-13',
+  ]);
+  try {
+    const push = eng.runDailyPlanPush({ groupCode: 'PG-001', today: '2026-12-04' });
+    assert.equal(push.pushed, 1, `推送应成功：${JSON.stringify(push.details)}`);
+    const content = pushedContentOf(eng);
+    assert.equal(labelOfTask(content, '五天后'), '临期', '默认窗口 7 天内 → AMBER');
+    assert.equal(labelOfTask(content, '九天后'), '正常', '第 9 天出默认窗口 → GREEN');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('组9-2 policyFlags.amberWindowDays=3 → 同一份计划里 5 天后的项变绿', () => {
+  const { engine: eng, dir } = makePushEngine([
+    '水电 五天后 2026-12-09 2026-12-09',
+    '泥瓦 两天后 2026-12-06 2026-12-06',
+  ]);
+  try {
+    eng.d.policyFlags.amberWindowDays = 3;
+    const push = eng.runDailyPlanPush({ groupCode: 'PG-001', today: '2026-12-04' });
+    assert.equal(push.pushed, 1, `推送应成功：${JSON.stringify(push.details)}`);
+    const content = pushedContentOf(eng);
+    assert.equal(labelOfTask(content, '两天后'), '临期', '2 天 ≤ 3 天窗口 → AMBER');
+    assert.equal(labelOfTask(content, '五天后'), '正常', '5 天 > 3 天窗口 → GREEN（配了就生效）');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('组9-3 非法 amberWindowDays 在 rebuildV2 时显式报错，而不是静默按默认值跑', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb_amber_bad_'));
+  try {
+    const eng = new OpsEngine({ dataDir: dir, now: () => '2026-12-04T08:30:00.000Z' });
+    eng.d.policyFlags.amberWindowDays = -1;
+    assert.throws(() => eng.rebuildV2(), /amberWindowDays 必须是 >= 0 的数字/);
+    // 未配置 / 合法配置都不该抛（避免把「没配」误判成「配错」）
+    delete eng.d.policyFlags.amberWindowDays;
+    assert.doesNotThrow(() => eng.rebuildV2());
+    eng.d.policyFlags.amberWindowDays = 0;
+    assert.doesNotThrow(() => eng.rebuildV2());
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
