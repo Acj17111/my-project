@@ -16,8 +16,24 @@
  * ============ 前置条件 ============
  *
  *   1. 在仓库根目录执行（脚本会自动校验）
- *   2. 已设置 GH_PUSH_TOKEN 或 GITHUB_TOKEN 环境变量
+ *   2. token 至少有一个来源（按下面的顺序查找，先命中先用）
  *   3. 能访问 github.com（如果走代理被 502，脚本会自动改用直连重试）
+ *
+ * ============ token 的四个来源（兼容并存） ============
+ *
+ *   #  来源                          命令                        适用场景
+ *   -- ----------------------------- --------------------------- ------------------
+ *   1  --token-file <path>            显式指定文件                 临时用别的 token 文件
+ *   2  $GH_PUSH_TOKEN                 export/setx                 自己的终端里跑
+ *   3  $GITHUB_TOKEN                  export/setx                 同上（CI 常用）
+ *   4  <仓库根>/output/.gh_token      写文件                       助手在受限进程里跑
+ *
+ *   优先级就是上面这个顺序：显式参数 > 环境变量 > 文件。
+ *   为什么把文件放最后：环境变量是「本次会话主动设的」，意图更明确；
+ *   文件是「长期躺在那里的」，可能过期，不该盖过显式设置。
+ *
+ *   四个来源互不排斥，可以同时存在。命中后脚本会在第 0 步打印
+ *   「token 来源：xxx」，让你一眼看出用的是哪一个，避免怀疑读错了地方。
  *
  * ============ 用法 ============
  *
@@ -29,6 +45,9 @@
  *
  *   # 指定仓库/分支（默认 Acj17111/workbuddy / master）
  *   node scripts/push_diagnose.mjs --repo owner/name --branch main
+ *
+ *   # 指定 token 文件（不改环境变量也能跑）
+ *   node scripts/push_diagnose.mjs --token-file output/.gh_token
  *
  * ============ 退出码 ============
  *
@@ -43,9 +62,11 @@
  *   · --merge 模式会创建一次 merge 提交，可随时 git reset --hard 撤销
  *   · 任何情况下都不会执行 push，推送命令只打印出来供你复制
  *   · 不修改 .git/config，不写任何 token 到磁盘
+ *   · 读 token 文件时只读不写；输出里 token 只显示「长度 + 前 4 位」
  */
 
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -63,6 +84,15 @@ const GIT_TIMEOUT_MS = 300_000;
 /** 这些环境变量会让 git 走代理。诊断时会两种都试一遍 */
 const PROXY_VARS = ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY'];
 
+/**
+ * token 文件的默认位置（相对仓库根）。
+ * 选 output/ 是因为它已在 .gitignore 第 18 行，不会被误提交。
+ */
+const DEFAULT_TOKEN_FILE = 'output/.gh_token';
+
+/** GitHub token 的合法前缀。用于在粘贴时提前发现明显错误 */
+const TOKEN_PREFIXES = ['ghp_', 'github_pat_', 'gho_', 'ghs_', 'ghu_', 'ghr_'];
+
 // ---------------------------------------------------------------- 参数解析
 
 /**
@@ -77,9 +107,104 @@ function parseArgs(argv) {
     else if (a === '--json') out.json = true;
     else if (a === '--repo') out.repo = argv[++i];
     else if (a === '--branch') out.branch = argv[++i];
+    else if (a === '--token-file') out.tokenFile = argv[++i];
     else if (a === '-h' || a === '--help') out.help = true;
   }
   return out;
+}
+
+// ---------------------------------------------------------------- token 来源解析
+
+/**
+ * 从一个文件里读 token。
+ *
+ * 【为什么要清理得很仔细】
+ * 用 echo / 编辑器 / PowerShell Set-Content 写文件时，很容易带进这些东西：
+ *   · 行尾的 \r\n（PowerShell 默认 CRLF）→ token 里混进 \r，认证必然失败，
+ *     而且报错是 "Invalid username or token"，完全看不出是换行符导致的
+ *   · UTF-8 BOM（三个字节 EF BB BF）→ 同样会让 token 前多出乱码
+ *   · 前后空行、首尾空格、误加的一对引号
+ * 这里全部剥掉。剥完再校验前缀，能提前发现「贴错了别的东西」。
+ *
+ * @returns {{token: string|null, error: string|null}}
+ */
+function readTokenFile(absPath) {
+  let raw;
+  try {
+    raw = fs.readFileSync(absPath, 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return { token: null, error: `文件不存在：${absPath}` };
+    if (e.code === 'EACCES') return { token: null, error: `文件无读取权限：${absPath}` };
+    return { token: null, error: `读取失败：${e.code || e.message}` };
+  }
+
+  const cleaned = raw
+    .replace(/^\uFEFF/, '')      // UTF-8 BOM
+    .replace(/[\r\n]+/g, '')     // 所有换行（含 CRLF）
+    .replace(/^["'`]|["'`]$/g, '') // 误加的首尾引号
+    .trim();
+
+  if (!cleaned) return { token: null, error: `文件是空的：${absPath}` };
+  if (/\s/.test(cleaned)) return { token: null, error: `文件内容中间含空白字符，可能贴错了：${absPath}` };
+
+  return { token: cleaned, error: null };
+}
+
+/**
+ * 按优先级解析 token：--token-file > GH_PUSH_TOKEN > GITHUB_TOKEN > output/.gh_token
+ *
+ * 每一层都记录「试过没有、为什么没用」，最后一次性打印出来。
+ * 【为什么要打印全部尝试记录】只报「缺 token」时，你无法判断是
+ * 「变量名拼错了」还是「文件路径不对」。把四种来源的探测结果都摊开，
+ * 一眼就能定位问题在哪一层。
+ *
+ * @returns {{token: string|null, source: string|null, notes: string[], fileError: string|null}}
+ */
+function resolveToken(args, root) {
+  const notes = [];
+
+  // ① 显式指定的文件
+  if (args.tokenFile) {
+    const abs = path.resolve(root, args.tokenFile);
+    const r = readTokenFile(abs);
+    if (r.token) return { token: r.token, source: `--token-file ${args.tokenFile}`, notes };
+    notes.push(`✗ --token-file：${r.error}`);
+    // 显式指定还失败，说明路径写错了，值得单独提示
+    return { token: null, source: null, notes, fileError: r.error };
+  } else {
+    notes.push('· --token-file：未指定');
+  }
+
+  // ② 环境变量
+  for (const name of ['GH_PUSH_TOKEN', 'GITHUB_TOKEN']) {
+    const v = (process.env[name] || '').trim();
+    if (v) return { token: v, source: `环境变量 ${name}`, notes };
+    notes.push(`· 环境变量 ${name}：未设置或为空`);
+  }
+
+  // ③ 默认 token 文件
+  const abs = path.join(root, DEFAULT_TOKEN_FILE);
+  if (fs.existsSync(abs)) {
+    const r = readTokenFile(abs);
+    if (r.token) return { token: r.token, source: `文件 ${DEFAULT_TOKEN_FILE}`, notes };
+    notes.push(`✗ 文件 ${DEFAULT_TOKEN_FILE}：${r.error}`);
+    return { token: null, source: null, notes, fileError: r.error };
+  }
+  notes.push(`· 文件 ${DEFAULT_TOKEN_FILE}：不存在`);
+
+  return { token: null, source: null, notes, fileError: null };
+}
+
+/**
+ * token 形状粗检。不做真伪判断（只有 GitHub 能判断），只挡明显的粘贴错误。
+ * @returns {string|null} 警告文本，null 表示没发现问题
+ */
+function lintToken(token) {
+  if (token.length < 20) return `长度只有 ${token.length}，明显偏短，可能没复制完整`;
+  if (!TOKEN_PREFIXES.some((p) => token.startsWith(p))) {
+    return `前缀不是 ${TOKEN_PREFIXES.join(' / ')} 之一，可能不是 GitHub token`;
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- 输出
@@ -158,8 +283,11 @@ let ROOT = process.cwd();
 /**
  * 步骤 0：环境自检。
  * 不通过就直接退出——后面的每一步都依赖这三件事成立。
+ *
+ * 【token 为什么放在最后检查】前两项（仓库根、分支）决定 ROOT 的值，
+ * 而 token 文件的默认路径是相对 ROOT 算的，必须先定位到仓库根才能找文件。
  */
-function checkEnv(token) {
+function checkEnv(args) {
   step(0, '环境自检');
 
   // 1. 必须在 git 仓库根目录
@@ -190,16 +318,27 @@ function checkEnv(token) {
   const count = git(['rev-list', '--count', 'HEAD']);
   ok(`HEAD：${sha.out}（共 ${count.out} 条提交）`);
 
-  // 3. token
-  if (!token) {
-    bad('未检测到 GH_PUSH_TOKEN / GITHUB_TOKEN');
-    info('在你自己终端执行（PowerShell）：$env:GH_PUSH_TOKEN = "ghp_xxxx"');
-    info('或（bash）：export GH_PUSH_TOKEN=ghp_xxxx');
-    return { ok: false, why: '缺 token。' };
-  }
-  ok(`token 已就位（长度 ${token.length}，前缀 ${token.slice(0, 4)}…）`);
+  // 3. token（必须在 ROOT 修正之后解析，见上面注释）
+  const { token, source: tokenSource, notes: tokenNotes, fileError } = resolveToken(args, ROOT);
 
-  return { ok: true, branch: head.out };
+  if (!token) {
+    bad('未找到 token（四种来源都没命中）');
+    info('探测记录：');
+    for (const n of tokenNotes) info(`  ${n}`);
+    info('');
+    info('二选一即可：');
+    info('  A) 在你自己的终端里：$env:GH_PUSH_TOKEN = "ghp_xxxx"  （bash: export GH_PUSH_TOKEN=ghp_xxxx）');
+    info(`  B) 写文件：把 token 单独一行存到 ${DEFAULT_TOKEN_FILE}（已在 .gitignore 内）`);
+    return {
+      ok: false,
+      why: fileError ? `token 文件有问题 —— ${fileError}` : '缺 token。',
+    };
+  }
+  ok(`token 已就位（来源：${tokenSource}，长度 ${token.length}，前缀 ${token.slice(0, 4)}…）`);
+  const lint = lintToken(token);
+  if (lint) warn(`token 形状可疑：${lint}`);
+
+  return { ok: true, branch: head.out, token };
 }
 
 /**
@@ -244,6 +383,119 @@ function probeRemote(repo, branch, token) {
 function firstLine(s) {
   const l = String(s || '').split('\n').find((x) => x.trim());
   return (l || '(无错误输出)').trim();
+}
+
+/**
+ * 步骤 1b：网络分层诊断（仅在远端不可达时执行）。
+ *
+ * 【为什么需要这一步】原来的失败提示只有一句「可能原因：token 无效/无权限、
+ * 仓库不存在、网络被拦」，把三种完全不同的故障混在一起，无法据此决策。
+ * 实测踩过的坑：github.com 的 TCP 443 能建连、但 TLS 握手收到 SYN-ACK 后
+ * 静默超时（被中间设备做端口级丢包），此时错误信息看起来像「连不上服务器」，
+ * 极易误判成 token 有问题。
+ *
+ * 三层分开测，就能精确落到某一层：
+ *   L1 DNS     —— 域名还解析得出来吗
+ *   L2 TCP     —— 443 端口能三次握手吗
+ *   L3 TLS     —— 证书/握手能完成吗（这一步才真正代表「HTTPS 可用」）
+ * 另外对照测一次 api.github.com：它和 github.com 走不同 IP/线路，
+ * 若 api 通而主站不通，可直接判定是主站被拦，与本机配置无关。
+ */
+function diagnoseNetwork() {
+  step('1b', '网络分层诊断');
+
+  const probe = (script) => {
+    try {
+      const out = execFileSync(process.execPath, ['-e', script], {
+        timeout: 25_000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      const s = out.trim();
+      // 成功但没输出 = 检测脚本自身有问题。必须显式区分，
+      // 否则会被当成「网络全挂」——比不做探测更误导。
+      return s || 'EMPTY';
+    } catch (e) {
+      const so = (e.stdout || '').toString().trim();
+      if (so) return so;
+      if (e.killed || e.signal) return 'TIMEOUT';
+      return `ERR ${e.status !== undefined ? e.status : ''}`.trim();
+    }
+  };
+
+  /*
+   * 【每个检测脚本都以 process.stdout.write(..., () => process.exit(0)) 收尾】
+   * 最初版本用 console.log + 异步 callback，靠 execFileSync 捕获 stdout，
+   * 实测三次全返回空串，被误判成「DNS/TCP/TLS 全挂」。
+   * 原因是同步 exec 无法保证异步回调的输出在进程退出前 flush 到管道。
+   * 改成「写入回调里才 exit」，输出路径就确定了。
+   */
+
+  // L1 DNS
+  const dns = probe(`
+    require('dns').lookup('github.com', { all: true }, (e, a) => {
+      process.stdout.write(e ? 'ERR ' + e.code : a.map(x => x.address).join(','), () => process.exit(0));
+    });`);
+  if (dns === 'EMPTY' || dns === 'TIMEOUT' || dns.startsWith('ERR')) bad(`L1 DNS    ：${dns}`);
+  else ok(`L1 DNS    ：github.com → ${dns}`);
+
+  // L2 TCP
+  const tcp = probe(`
+    const s = require('net').connect(443, 'github.com');
+    s.setTimeout(8000);
+    s.on('connect', () => process.stdout.write('OK', () => process.exit(0)));
+    s.on('timeout', () => process.stdout.write('TIMEOUT', () => process.exit(0)));
+    s.on('error', e => process.stdout.write('ERR ' + (e.code || e.message), () => process.exit(0)));`);
+  if (tcp === 'OK') ok('L2 TCP    ：443 可建连');
+  else bad(`L2 TCP    ：${tcp}`);
+
+  // L3 TLS —— 这一步才真正代表「HTTPS 可用」
+  const tlsProbe = (host) => probe(`
+    const t = Date.now();
+    const s = require('tls').connect({ host: '${host}', port: 443, servername: '${host}' }, () => {
+      process.stdout.write('OK ' + (Date.now() - t) + 'ms', () => process.exit(0));
+    });
+    s.setTimeout(15000);
+    s.on('timeout', () => process.stdout.write('TIMEOUT', () => process.exit(0)));
+    s.on('error', e => process.stdout.write('ERR ' + (e.code || e.message), () => process.exit(0)));`);
+
+  const tlsGithub = tlsProbe('github.com');
+  if (tlsGithub.startsWith('OK')) ok(`L3 TLS    ：github.com 握手完成（${tlsGithub.slice(3)}）`);
+  else bad(`L3 TLS    ：github.com ${tlsGithub}`);
+
+  // 对照组：api.github.com 与主站走不同线路
+  const tlsApi = tlsProbe('api.github.com');
+  if (tlsApi.startsWith('OK')) ok(`L3 TLS    ：api.github.com 握手完成（${tlsApi.slice(3)}）—— 对照可用`);
+  else warn(`L3 TLS    ：api.github.com ${tlsApi}`);
+
+  // 结论：分层定位
+  log('');
+  if ([dns, tcp, tlsGithub].includes('EMPTY')) {
+    warn('结论：检测脚本自身输出异常（EMPTY），本次分层结果不可信，请重跑一次。');
+    return { tcpOk: false, tlsOk: false, apiOk: false, reliable: false };
+  }
+  if (tcp !== 'OK') {
+    info('结论：卡在 TCP 层 —— 443 端口根本连不上。多半是本地防火墙/代理拦截或网络断开。');
+    info('      与 token 无关，先解决网络再谈推送。');
+  } else if (!tlsGithub.startsWith('OK')) {
+    info('结论：TCP 通但 TLS 不通 —— 典型是中间设备对 github.com:443 做端口级丢包。');
+    info('      token 完全没参与这一层，先不要怀疑 token。');
+    if (tlsApi.startsWith('OK')) {
+      info('      旁证：api.github.com 可正常握手，说明本机网络没有整体故障，');
+      info('      只有 github.com 这个域名被拦。');
+    }
+    info('      可选绕过方式（按可行性排序）：');
+    info('        1) 换网络（手机热点）—— 最快，能立刻验证是不是本地出口问题');
+    info('        2) 联系网络管理员放行 github.com:443');
+    info('        3) 通过 api.github.com 的 REST 接口推送（需另写推送器，超本脚本范围）');
+  } else {
+    info('结论：三层网络都通 —— 那就是 token/权限/仓库地址的问题。');
+    info('      401 → token 无效或已过期；403/404 → token 对该仓库无写权限。');
+  }
+  return {
+    tcpOk: tcp === 'OK',
+    tlsOk: tlsGithub.startsWith('OK'),
+    apiOk: tlsApi.startsWith('OK'),
+    reliable: true,
+  };
 }
 
 /**
@@ -429,7 +681,16 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
 
   if (args.help) {
-    log('用法：node scripts/push_diagnose.mjs [--merge] [--repo owner/name] [--branch name]');
+    log('用法：node scripts/push_diagnose.mjs [选项]');
+    log('');
+    log('选项：');
+    log('  --merge                 诊断后自动合并远端提交（仅当确实需要时）');
+    log('  --repo <owner/name>     目标仓库（默认 Acj17111/workbuddy）');
+    log('  --branch <name>         目标分支（默认 master）');
+    log('  --token-file <path>     指定 token 文件（相对仓库根或绝对路径）');
+    log('  -h, --help              显示本帮助');
+    log('');
+    log('token 查找顺序：--token-file > $GH_PUSH_TOKEN > $GITHUB_TOKEN > output/.gh_token');
     return 0;
   }
 
@@ -441,18 +702,23 @@ function main() {
   log(`  模式    : ${args.merge ? '诊断 + 自动 merge' : '仅诊断（只读）'}`);
   log(`  工作目录: ${ROOT}`);
 
-  const token = process.env.GH_PUSH_TOKEN || process.env.GITHUB_TOKEN || '';
-
+  // token 在 checkEnv 里解析 —— 因为那里才会把 ROOT 修正成真正的仓库根，
+  // 而 token 文件的默认路径是相对仓库根算的，顺序不能反。
   // ---- 步骤 0
-  const envRes = checkEnv(token);
+  const envRes = checkEnv(args);
+
   if (!envRes.ok) {
     log(`\n结果：环境检查未通过 —— ${envRes.why}`);
     return 2;
   }
+  const token = envRes.token;
 
   // ---- 步骤 1
   const probe = probeRemote(args.repo, args.branch, token);
   if (!probe.reachable) {
+    // 远端不可达有两大类原因：网络层被拦 / 凭据或权限。原脚本只说「可能原因」，
+    // 无法区分。这里补一次分层诊断，让结论落到具体某一层。
+    diagnoseNetwork();
     log('\n结果：远端不可达，无法继续诊断。');
     return 1;
   }
