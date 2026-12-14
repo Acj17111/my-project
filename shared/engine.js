@@ -307,7 +307,8 @@ const V2_COLLECTION_KEYS = [
  * groupIds 是种子里「显式落盘的轮转结果」，一旦席位表被改（增删席位），两者会漂移；
  * 反查才是「此刻谁在本组任职」的唯一事实。
  */
-const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; // 屏 22 三个可见角色const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 类席位 = 60 席
+const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; // 屏 22 三个可见角色
+const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 类席位 = 60 席
 const AGENT_ROLE_TO_SEAT = { AI_BUDGET: 'aiBudgetIds', AI_DOC: 'aiDocIds' };
 const AGENT_ROLE_ORDER = ['AI_BUDGET', 'AI_DOC'];               // 名册排序：预算员在前
 const AGENT_ACCOUNT_STATUS_LABELS = { APPROVED: '已启用', PENDING: '待审核', SUSPENDED: '已停用', REJECTED: '已驳回' };
