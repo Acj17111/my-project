@@ -139,6 +139,11 @@ test('readonly：合同已签署后同样是只读视图（可读但不可下载
     type: 'material_contract', title: '屏47 已签文档', fileIds: [fileId], partyUserIds: [OWNER_ID, SUPPLIER_ID],
   }, 'ro-ctr-3');
 
+  // D-S1：material_contract 是两方合同（OWNER + SUPPLIER）。/sign 只补「调用者本人席位」
+  // 这一签，所以必须先有对方（SUPPLIER）经 /signature 登记的签署记录，OWNER 的 /sign 才成立。
+  const presup = signature(tSupply, c.id, { signerRole: 'SUPPLIER' }, 'ro-sig-1');
+  assert.equal(presup.status, 200, JSON.stringify(presup.body).slice(0, 200));
+  // 注：signerName 自 D-S1 起不再从请求体取（一律用登录身份 ctx.p.name），传了也只会被忽略。
   const signed = req(engine, 'POST', `/api/flow/contracts/${c.id}/sign`, { signed: true, signerName: '陈屿' }, tOwner, undefined, { 'idempotency-key': 'ro-sign-1' });
   assert.equal(signed.status, 200, JSON.stringify(signed.body).slice(0, 200));
 

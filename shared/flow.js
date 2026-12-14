@@ -835,7 +835,41 @@ export function routeFlow(engine, ctx) {
     const action = hit[2];
     if (action === 'sign') {
       if (body.signed !== true) return fail(400, 'MISSING_FIELD', 'sign 需携带 signed:true');
-      c.status = 'SIGNED'; c.signedAt = engine.now(); c.signerName = mask(body.signerName || ctx.p.name);
+      /* ---------------- D-S1：应签方到齐校验（原先完全缺失） ----------------
+       * 【曾经的洞】本分支只要 flowAuth(action:'w') 通过，就无条件把合同置 SIGNED：
+       * 全程不看「应签方是否到齐」，也不限定签署人角色。于是同一个业务事实有了两条
+       * 宽严完全不同的写入口 —— 本端点（一人签即生效）把
+       * /api/v2/contracts/{id}/signature（应签方到齐才生效）整条架空了：
+       *   · OWNER 独自调本端点 → 劳务协议生效，而 CONTRACTOR 从未签署；
+       *   · AI_DOC 独自调本端点 → 材料合同 / 劳务协议生效（AI_DOC 对这两类有写权）。
+       * 【口径】应签方与 engine.contractRequiredSignRoles 同源：
+       *   project_contract（及默认）→ ['OWNER'] 只有一方；
+       *   material_contract → OWNER + SUPPLIER；labor_agreement → OWNER + CONTRACTOR；
+       *   partyUserIds 里的席位（限 SIGNER_ROLES 白名单）会追加进来。
+       * 【规则】本端点一次调用只补「调用者本人席位」这一签：
+       *   一方合同（project_contract）仍可一人签（前端屏 12「管理合同/平台租约」走的就是本端点，不能下线）；
+       *   两方合同必须对方已在 /signature 登记过签署，否则 409 并指向逐方签署接口。
+       */
+      const requiredRoles = typeof engine.contractRequiredSignRoles === 'function'
+        ? engine.contractRequiredSignRoles(c) : ['OWNER']; // 与 engine 侧默认口径一致
+      const sigs = Array.isArray(c.signatures) ? c.signatures : [];
+      const signedRoles = new Set(sigs.filter((s) => s && s.signerRole).map((s) => s.signerRole));
+      // 调用者席位取自 designatedIds（与 /signature 的席位一致性校验同源）。
+      // 无席位者（ADMIN / 非本组成员）补不了任何一签 —— 代签通道在 /signature 里，
+      // 那里 ADMIN 可代为签署任意角色，但必须逐方、逐次登记并各留一条 signatures 记录。
+      const seats = typeof engine.designatedIds === 'function' ? engine.designatedIds(c.projectId) : [];
+      const seat = seats.find((x) => x && x.userId === ctx.p.userId);
+      const callerRole = (seat && seat.role) || '';
+      if (callerRole) signedRoles.add(callerRole);
+      const missingRoles = requiredRoles.filter((r) => !signedRoles.has(r));
+      if (missingRoles.length) {
+        return fail(409, 'SIGNERS_INCOMPLETE',
+          `应签方未到齐（尚缺 ${missingRoles.join(' / ')}），请走逐方签署接口 /api/v2/contracts/${c.id}/signature 登记签署`);
+      }
+      c.status = 'SIGNED'; c.signedAt = engine.now();
+      // 签署人姓名只认登录身份，不再接受请求体（原实现 mask(body.signerName || ctx.p.name)
+      // 让 body 里可以填任何姓名，签署人与登录人对不上）。
+      c.signerName = mask(ctx.p.name);
       if (body.fileId) c.fileIds.push(String(body.fileId));
       // 同步写对应 9 类档案 + 触发 WF_08（唯一实现，见 writeContractSignedEffects）
       const archiveId = writeContractSignedEffects(engine, ctx, c);

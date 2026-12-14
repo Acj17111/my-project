@@ -135,6 +135,12 @@ test('C4：报价确定/合同签署（WF_08）未达成，不得回传结算（
   assert.equal(early.body.errCode, 'FLOW_STAGE_NOT_READY');
   assert.ok(early.body.message.includes('C4'));
 
+  // D-S1：材料合同是两方合同（OWNER + SUPPLIER），/sign 只补「调用者本人席位」这一签。
+  // 先由业主走逐方签署接口登记 OWNER 席位，供应商的 /sign 才凑得齐应签方（否则 409 SIGNERS_INCOMPLETE）。
+  const ownerSig = req(engine, 'POST', `/api/v2/contracts/${contractId}/signature`,
+    { signerRole: 'OWNER' }, tOwner, undefined, { 'idempotency-key': 'ctr-c4-3a' });
+  assert.equal(ownerSig.status, 200, JSON.stringify(ownerSig.body).slice(0, 200));
+
   // 签署 → 触发 WF_08 + 同步写 9 类档案
   const signed = req(engine, 'POST', `/api/flow/contracts/${contractId}/sign`, { signed: true }, tSupplier, undefined, { 'idempotency-key': 'ctr-c4-3' });
   assert.equal(signed.status, 200);

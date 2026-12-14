@@ -299,6 +299,12 @@ test('定价成功：写回总价与确认凭证，并解锁下游 C4', () => {
   const contract = ctr.body.data.contract;
   assert.equal(contract.quoteId, quoteId, '合同应可关联到报价单（上下游溯源）');
 
+  // D-S1：材料合同两方签署 —— 业主先在逐方签署接口登记 OWNER 席位，
+  // 供应商的 /sign 只补 SUPPLIER 这一签，应签方到齐才置 SIGNED（否则 409 SIGNERS_INCOMPLETE）。
+  const ownerSig = req(engine, 'POST', `/api/v2/contracts/${contract.id}/signature`,
+    { signerRole: 'OWNER' }, tOwner, undefined, { 'idempotency-key': 'q-ctr-1b' });
+  assert.equal(ownerSig.status, 200, JSON.stringify(ownerSig.body).slice(0, 200));
+
   const signed = req(engine, 'POST', `/api/flow/contracts/${contract.id}/sign`,
     { signed: true }, tSupplier, undefined, { 'idempotency-key': 'q-ctr-2' });
   assert.equal(signed.status, 200);

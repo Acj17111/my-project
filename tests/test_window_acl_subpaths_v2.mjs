@@ -367,6 +367,13 @@ test('合同签署端点确实把 window 传给了 authorizeV2（篡改矩阵验
     const ctrSignDeny = newContract('签署窗口篡改 · sign 断言');
     const ctrSigDeny = newContract('签署窗口篡改 · signature 断言');
 
+    // ① 前置（D-S1）：material_contract 是两方合同，/sign 只补「调用者本人席位」这一签。
+    // 先由 SUPPLIER 走 /signature 登记自己那一签，OWNER 的整份 /sign 才凑得齐应签方
+    // （否则 409 SIGNERS_INCOMPLETE，测不到窗口层）。同样须在篡改矩阵之前做。
+    const preSup = req(engine, 'POST', `/api/v2/contracts/${ctrSignBase.id}/signature`,
+      { signerRole: 'SUPPLIER' }, tokens.SUPPLIER);
+    assert.equal(preSup.status, 200, '夹具：SUPPLIER 登记签署应 200');
+
     // ① 基线：整份一次性签署（signed:true 是必填，缺了先撞 400 MISSING_FIELD）
     const sBase = req(engine, 'POST', `/api/flow/contracts/${ctrSignBase.id}/sign`,
       { signed: true, signerRole: 'OWNER' }, tokens.OWNER);
