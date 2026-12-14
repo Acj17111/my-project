@@ -1,0 +1,229 @@
+# 室内家装工程项目管理智能平台（indoor-decoration-ops-webapp）
+
+Node.js ESM + 原生 http 的网页应用，配套 Python 文档处理脚本。
+
+本文档的依赖说明以 **`md2pdf`（Markdown → PDF）链路为主**，同时覆盖项目运行所需的 Node / Python 两部分依赖。所有版本号均为**本机实测值**，不是凭记忆写的。
+
+---
+
+## 一、依赖总览
+
+| 类别 | 依赖 | 版本要求 | 是否必需 | 用途 |
+|---|---|---|---|---|
+| 运行时 | Node.js | `>=18` | 必需 | 应用服务、测试、全部 `npm run` 脚本 |
+| 运行时 | Python | `>=3.6`（实测 3.13.14） | 必需 | `md2pdf`、`md2docx_batch` 等文档脚本 |
+| npm | `@tencent-ai/workbuddy-cloud-sdk` | `0.1.4`（锁定，不用 `^`） | 必需 | 云数据库 / 文件双持久化 |
+| pip | `reportlab` | `>=5.1.3`（实测 5.1.3） | **必需** | `md2pdf` 的 PDF 排版引擎，唯一硬依赖 |
+| pip | `pillow` | `>=13.0.0` | **必需**（随 reportlab 自动装） | reportlab 的依赖；`md2pdf` 渲染图片时也直接用到 |
+| pip | `charset-normalizer` | `>=3.5.3` | 随 reportlab 自动装 | reportlab 解析 XML 时按需解码，正常流程不加载 |
+| 系统字体 | `msyh.ttc`（微软雅黑） | Windows 自带 | **必需** | `md2pdf` 正文字体（注册名 `YH`） |
+| 系统字体 | `msyhbd.ttc`（雅黑粗体） | Windows 自带 | **必需** | `md2pdf` 标题/表头字体（注册名 `YHB`） |
+| 系统字体 | `simhei.ttf`（黑体） | Windows 自带 | **必需** | `md2pdf` 代码块字体（注册名 `HEI`） |
+| 外部工具 | workbuddy-docx 插件 | `5.12.3-wb.45538627...` | 仅 `md2docx_batch` 需要 | md → docx 的 HTML 链路 |
+
+> **一句话结论**：跑 `md2pdf` 只需要 `reportlab` 一个包（`pillow` 会随它自动装）+ 三个 Windows 系统字体。**不需要 pandoc、不需要 wkhtmltopdf、不需要 LaTeX。**
+
+---
+
+## 二、md2pdf 依赖详解
+
+### 2.1 reportlab（核心，必需）
+
+- **版本要求**：`>=5.1.3`。实测可用版本 `5.1.3`。
+- **为什么是必需**：`scripts/md2pdf.py:15-37` 从 reportlab 导入 `A4`、`mm`、`colors`、`ParagraphStyle`、`pdfmetrics`、`TTFont`，以及 `SimpleDocTemplate` / `Paragraph` / `Table` / `TableStyle` / `Preformatted` / `KeepTogether` / `HRFlowable`。全部排版能力都由它提供，没有替代实现。
+- **安装**：
+
+  ```bash
+  pip install "reportlab>=5.1.3"
+  ```
+
+  项目没有 `requirements.txt`，也没有任何安装记录，**这是本次补文档时发现的环境缺口**——换机器必须手动装。
+
+### 2.2 pillow（必需，但会随 reportlab 自动安装）
+
+- **版本要求**：`>=13.0.0`（由 reportlab 5.1.3 的 `Requires-Dist` 声明）。实测 `13.0.0`。
+- **为什么需要**：两层原因。
+  1. reportlab 5.1.3 把 `pillow>=13.0.0` 列为**无条件硬依赖**，`pip install reportlab` 会自动带上，不用单独装。
+  2. `md2pdf.py:312-314` 渲染图片时直接调用 `from reportlab.lib.utils import ImageReader`，其底层依赖 pillow。文档里出现 `![alt](path)` 就会走到这里。
+- **验证是否已装**：
+
+  ```bash
+  python -c "import PIL; print(PIL.__version__)"
+  ```
+
+### 2.3 charset-normalizer（自动安装，一般无需关心）
+
+- **版本要求**：无硬性下限，实测 `3.5.3`。
+- **说明**：reportlab 的 `lib/rparsexml.py:57` 在 `smartDecode` 里 `from charset_normalizer import detect`，属**函数内懒加载**。正常 markdown 转 PDF 流程不会触发；只有走到 XML 解析且需要猜测编码时才会用到。`pip install reportlab` 会自动带上，不必单独处理。
+
+### 2.4 系统字体（必需，最容易漏的一项）
+
+`md2pdf.py:39-42` 在**模块导入时就**注册三个字体，路径硬编码为 `C:\Windows\Fonts`：
+
+```python
+FONT_DIR = r'C:\Windows\Fonts'
+pdfmetrics.registerFont(TTFont('YH',  FONT_DIR + r'\msyh.ttc'))    # 正文
+pdfmetrics.registerFont(TTFont('YHB', FONT_DIR + r'\msyhbd.ttc'))  # 标题
+pdfmetrics.registerFont(TTFont('HEI', FONT_DIR + r'\simhei.ttf'))  # 代码块
+```
+
+| 文件名 | 对应字体 | 本机实测大小 | 用途 |
+|---|---|---|---|
+| `msyh.ttc` | 微软雅黑 Regular | 19,704,352 B | 正文、表格内容、图注 |
+| `msyhbd.ttc` | 微软雅黑 Bold | 16,883,552 B | 一级/二级/三级标题、表头 |
+| `simhei.ttf` | 黑体 | 9,753,388 B | 代码块、行内代码 |
+
+**注意**：
+
+- 这三个文件是 Windows 系统自带，**通常不需要安装**。但精简版 Windows、Server Core、或非 Windows 环境会缺失。
+- 字体缺失**不是静默降级**，而是直接报错退出，详见第四节。
+- 非 Windows 环境需要改 `md2pdf.py` 的 `FONT_DIR` 并换成同族字体，本项目未做跨平台适配。
+
+### 2.5 不需要的依赖（避免误装）
+
+以下工具在别的 md→pdf 方案里常见，但**本项目完全不用**：
+
+- ❌ pandoc
+- ❌ wkhtmltopdf / weasyprint
+- ❌ LaTeX / MiKTeX / TeX Live
+- ❌ markdown 库（`md2pdf.py` 用自写的正则解析，见 `parse_table` / `md_to_flowables`）
+
+---
+
+## 三、安装与配置
+
+### 3.1 Node 部分
+
+```bash
+npm install
+```
+
+唯一生产依赖 `@tencent-ai/workbuddy-cloud-sdk` 已锁到 `0.1.4`。项目约定：**判断版本第一步必须 `npm view <pkg> dist-tags`**，不得凭 `package.json` 或记忆推断。
+
+### 3.2 Python 部分
+
+```bash
+# 最小可用（只跑 md2pdf）
+pip install "reportlab>=5.1.3"
+
+# 或显式声明全部，便于对照
+pip install "reportlab>=5.1.3" "pillow>=13.0.0" "charset-normalizer>=3.5.3"
+```
+
+> **建议**：项目目前没有 `requirements.txt`。若要在多台机器上复现，请新建一个并至少写入 `reportlab>=5.1.3`（其余会被 pip 自动解析）。
+
+### 3.3 真实 Python 解释器（本机注意事项）
+
+本机 PATH 里的 `python3` 可能是 Microsoft Store 的占位符，执行直接返回 9009。真实解释器路径：
+
+```
+C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe
+```
+
+脚本是 Python 文件，**不要用 `node scripts/md2pdf.py` 调用**，会报 `ERR_UNKNOWN_FILE_EXTENSION`。
+
+### 3.4 字体配置
+
+无需配置，前提是 `C:\Windows\Fonts` 下存在 `msyh.ttc`、`msyhbd.ttc`、`simhei.ttf`。核对命令：
+
+```bash
+ls -la /c/Windows/Fonts/msyh.ttc /c/Windows/Fonts/msyhbd.ttc /c/Windows/Fonts/simhei.ttf
+```
+
+---
+
+## 四、用法与验证
+
+### 4.1 基本用法
+
+```bash
+python3 scripts/md2pdf.py <源.md> <目标.pdf> [标题]
+```
+
+**参数是强制的，且至少两个。** 三个参数的完整形式：
+
+```bash
+python3 scripts/md2pdf.py docs/xxx_20261209_v1.md docs/xxx_20261209_v1.pdf "文档标题"
+```
+
+- 参数 1：源 md 路径
+- 参数 2：输出 pdf 路径
+- 参数 3（可选）：页脚左侧显示的标题，缺省为「变更说明」
+
+### 4.2 最小验证（推荐每次装完环境先跑这个）
+
+```bash
+mkdir -p output/_probe
+printf '# 测试\n\n正文段落。\n' > output/_probe/t.md
+python3 scripts/md2pdf.py output/_probe/t.md output/_probe/t.pdf "探针"
+```
+
+预期输出 `生成: output/_probe/t.pdf`，且文件非空（实测 39,711 B）。用完记得 `rm -rf output/_probe`。
+
+> 为什么不写 `/tmp`：Windows 下 Git Bash 的 `/tmp` 是虚拟路径，部分工具（含 Node）读不到，本项目已踩过这个坑。探针一律写在项目内。
+
+### 4.3 依赖自检
+
+```bash
+python -c "import reportlab, PIL; print('reportlab', reportlab.Version, '| pillow', PIL.__version__)"
+```
+
+正常输出形如：`reportlab 5.1.3 | pillow 13.0.0`。
+
+---
+
+## 五、常见问题（均经实测复现）
+
+### 5.1 `ModuleNotFoundError: No module named 'reportlab'`
+
+未安装核心依赖。执行 `pip install "reportlab>=5.1.3"`。
+
+### 5.2 `IndexError: list index out of range`
+
+**漏传参数**。实测堆栈：
+
+```
+File "scripts/md2pdf.py", line 430, in main
+    src, dst = sys.argv[1], sys.argv[2]
+IndexError: list index out of range
+```
+
+脚本没有做参数校验，只传一个参数就是这个错。**必须传满两个。**
+
+### 5.3 `TTFError: Can't open file "C:\Windows\Fonts\msyh.ttc"`
+
+字体缺失或 `FONT_DIR` 路径不对。实测堆栈末尾：
+
+```
+reportlab.pdfbase.ttfonts.TTFError: Can't open file "...\msyh.ttc"
+```
+
+注意这是**模块级报错**——`md2pdf.py` 在 import 阶段就注册字体，所以错误发生在任何转换逻辑之前，哪怕只转一个纯文字文件也会失败。处理：确认三个字体文件存在；非 Windows 环境需改 `md2pdf.py:39` 的 `FONT_DIR`。
+
+### 5.4 PDF 里中文显示成方框
+
+字体能打开但缺字形。常见于用了 emoji 或生僻符号——`md2pdf.py:78-111` 有一套 `EMOJI_MAP` + 非 BMP 字符清洗逻辑专门处理这个，若仍有方框，说明是映射表未覆盖的新字符，需补 `EMOJI_MAP`。
+
+### 5.5 `LayoutError`
+
+单行内容超过页面高度。历史上由超长代码块和超长引用引起，`md2pdf.py` 已分别用**代码块每 40 行切片**（`:250-273`）和**引用块改用段落而非单格表格**（`:230-235`）修掉。若再现，优先怀疑新增的极端长度内容。
+
+---
+
+## 六、相关脚本
+
+| 脚本 | 依赖 | 说明 |
+|---|---|---|
+| `scripts/md2pdf.py` | reportlab + 三个系统字体 | md → pdf |
+| `scripts/md2docx_batch.py` | 仅 Python 标准库 + workbuddy-docx 插件 | md → docx；**不依赖 reportlab** |
+| `scripts/freeze_doc.py` | 上述两者 | 冻结文档：重生成 docx/pdf 并校验 md 未被改动 |
+
+`md2docx_batch.py` 走的是另一条链路（HTML → docx），通过 `subprocess` 调 workbuddy-docx 插件（路径见该文件 `:33`），**与 reportlab 无关**。因此装好 reportlab 不代表 docx 链路可用，反之亦然。
+
+---
+
+## 七、待办
+
+- [ ] 补 `requirements.txt`。当前 Python 依赖只存在于文档和记忆里，新环境无法一键复现。
+- [ ] `md2pdf.py` 的字体路径写死为 `C:\Windows\Fonts`，非 Windows 环境不可用，建议改为可配置项。
+- [ ] `md2pdf.py:430` 无参数校验，建议补 usage 提示替代裸 `IndexError`。
