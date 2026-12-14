@@ -34,6 +34,8 @@
  * check_acl_claim_20261210.mjs 与交付报告里说明。
  */
 
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../../shared/demo_credentials.mjs';
+
 /**
  * 默认服务地址。
  * 可被环境变量 ACL_CLAIM_BASE 或 CLI 参数 --base= 覆盖（场景③「服务不可达」靠它）。
@@ -43,16 +45,17 @@ export const BASE = 'http://127.0.0.1:4174';
 /**
  * 角色 → 登录凭据。
  *
- * 口令区分业务账号与管理员账号：业务账号 Demo@12345，管理员 Admin@12345。
+ * 口令区分业务账号与管理员账号：业务账号走演示口令、管理员走管理口令，
+ * 两者均从 shared/demo_credentials.mjs 导入（真源 shared/seed.js:147-148）。
  * 这里只收「有实测需要」的角色。未登记的角色不是「不支持」，
  * 而是「还没人为它写断言」—— 加断言时同时在这里补凭据即可。
  */
 export const ROLE_ACCOUNTS = {
-  OWNER: { username: 'own001', password: 'Demo@12345' },
-  AI_BUDGET: { username: 'aib001', password: 'Demo@12345' },
-  ADMIN: { username: 'admin', password: 'Admin@12345' },
-  PROJECT_ADMIN: { username: 'pma001', password: 'Demo@12345' },
-  DESIGN: { username: 'des001', password: 'Demo@12345' },
+  OWNER: { username: 'own001', password: DEMO_PASSWORD },
+  AI_BUDGET: { username: 'aib001', password: DEMO_PASSWORD },
+  ADMIN: { username: 'admin', password: ADMIN_PASSWORD },
+  PROJECT_ADMIN: { username: 'pma001', password: DEMO_PASSWORD },
+  DESIGN: { username: 'des001', password: DEMO_PASSWORD },
 };
 
 /**

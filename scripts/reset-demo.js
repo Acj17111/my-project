@@ -14,6 +14,7 @@
 import { fileURLToPath } from 'node:url';
 import net from 'node:net';
 import { JsonStore, createSeed } from '../shared/store.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const PORT = Number(process.env.PORT) || 4174;
 
@@ -48,4 +49,4 @@ console.log(`  v1：用户 ${data.users.length} 个 / 项目 ${data.projects.len
 // 排查「reset 后业务数据全没了」时，这个提示本身就是误导来源。
 console.log(`  v2：项目组 ${(data.groups || []).length} 个 / 组账号 ${(data.groupAccounts || []).length} 个 / 流程状态 ${(data.flowStates || []).length} 条`);
 console.log('  旧数据已备份为 data/store.backup.json');
-console.log('  管理员 admin / Admin@12345；其余演示账号 Demo@12345');
+console.log(`  管理员 admin / ${ADMIN_PASSWORD}；其余演示账号 ${DEMO_PASSWORD}`);
