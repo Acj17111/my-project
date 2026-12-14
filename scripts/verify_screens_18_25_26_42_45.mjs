@@ -24,12 +24,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OpsEngine } from '../shared/engine.js';
 import { start } from '../server/index.js';
+import { DEMO_PASSWORD } from '../shared/demo_credentials.mjs';
 import { artifactSnapshot, artifactRestore } from '../tests/helpers_v2.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = 4176;
 const BASE = `http://127.0.0.1:${PORT}`;
-const PWD = 'Demo@12345';           // 业务账号池统一口令（shared/seed.js）
+const PWD = DEMO_PASSWORD;           // 业务账号池统一口令（shared/seed.js）
 const TODAY = (() => {
   const d = new Date();
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;

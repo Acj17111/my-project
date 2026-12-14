@@ -41,13 +41,14 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { OpsEngine } from '../shared/engine.js';
 import { start } from '../server/index.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = 4177;
 const BASE = `http://127.0.0.1:${PORT}`;
 const CDP_PORT = 9335;
-const PWD = 'Demo@12345';          // 业务账号池统一口令（shared/seed.js）
-const ADMIN_PWD = 'Admin@12345';   // 平台内置管理员口令（v1 users）
+const PWD = DEMO_PASSWORD;          // 业务账号池统一口令（shared/seed.js）
+const ADMIN_PWD = ADMIN_PASSWORD;   // 平台内置管理员口令（v1 users）
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 
 /* ---------------- 断言框架：按桶计数 ---------------- */

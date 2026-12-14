@@ -48,10 +48,11 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEFAULT_BASE = 'https://wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host/?sharecode=6XXZG27YC4';
-const ADMIN = { username: 'admin', password: 'Admin@12345' };
+const ADMIN = { username: 'admin', password: ADMIN_PASSWORD };
 
 /* ------------------------------- 工具 ------------------------------- */
 

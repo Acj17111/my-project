@@ -77,6 +77,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT_DIR = path.join(ROOT, 'output');
@@ -90,11 +91,11 @@ const TARGET_GROUP = (process.argv.find((a) => a.startsWith('--group=')) || '').
 const APPLY = process.argv.includes('--apply');
 
 const ACCOUNTS = {
-  ADMIN: { username: 'admin', password: 'Admin@12345' },
-  OWNER: { username: 'own001', password: 'Demo@12345' },
-  AI_BUDGET: { username: 'aib001', password: 'Demo@12345' },
-  DESIGN: { username: 'des001', password: 'Demo@12345' },
-  PROJECT_ADMIN: { username: 'pma001', password: 'Demo@12345' },
+  ADMIN: { username: 'admin', password: ADMIN_PASSWORD },
+  OWNER: { username: 'own001', password: DEMO_PASSWORD },
+  AI_BUDGET: { username: 'aib001', password: DEMO_PASSWORD },
+  DESIGN: { username: 'des001', password: DEMO_PASSWORD },
+  PROJECT_ADMIN: { username: 'pma001', password: DEMO_PASSWORD },
 };
 
 async function call(method, urlPath, token, body) {
@@ -156,7 +157,7 @@ async function probeLoginDenied(g) {
   // 找一个该组成员账号（groupAccounts 里 code 形如 own002）
   const num = String(g).replace(/\D/g, '');
   const guess = `own${num}`;
-  const r = await call('POST', '/api/auth/login', null, { username: guess, password: 'Demo@12345' });
+  const r = await call('POST', '/api/auth/login', null, { username: guess, password: DEMO_PASSWORD });
   return { id: 'login-suspended', line: 5558, desc: '停组禁登', status: r.status, errCode: r.errCode, extra: `账号 ${guess}` };
 }
 

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine } from '../shared/engine.js';
 import { snapshotArtifacts, restoreArtifacts } from './artifact_guard.mjs';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 // 工程卫生：本脚本经私信/每日归档等写路径在仓库根 archive/ 与 backups/ 落盘，
 // exit 时快照恢复（删除新增、回写覆写），保证跑后与跑前逐文件字节一致
@@ -89,12 +90,12 @@ ck('验证响应不含业务资料',
 // ---------- 2. 六角色登录 ----------
 console.log('\n[2] 六角色认证准入');
 const creds = [
-  ['ADMIN', 'admin', 'Admin@12345'],
-  ['OWNER', 'own001', 'Demo@12345'],
-  ['DESIGN', 'des001', 'Demo@12345'],
-  ['SUPERVISOR', 'sup001', 'Demo@12345'],
-  ['SUPPLIER', 'mat001', 'Demo@12345'],
-  ['CONTRACTOR', 'con001', 'Demo@12345'],
+  ['ADMIN', 'admin', ADMIN_PASSWORD],
+  ['OWNER', 'own001', DEMO_PASSWORD],
+  ['DESIGN', 'des001', DEMO_PASSWORD],
+  ['SUPERVISOR', 'sup001', DEMO_PASSWORD],
+  ['SUPPLIER', 'mat001', DEMO_PASSWORD],
+  ['CONTRACTOR', 'con001', DEMO_PASSWORD],
 ];
 const tokens = {};
 for (const [role, username, password] of creds) {

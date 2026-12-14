@@ -30,6 +30,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (name, dflt) => {
@@ -43,9 +44,10 @@ const TOTAL = 48;
 const VIEWPORT = { width: 390, height: 900, deviceScaleFactor: 1 };
 
 /* 用管理员账号，才能访问全部 48 屏（screen_acl 里 ADMIN 是 48/48）。
-   口令取自 shared/seed.js 的 ADMIN_PASSWORD。 */
+   口令默认值取自 shared/demo_credentials.mjs（其真源是 shared/seed.js:148），
+   可用 --pass 覆盖。 */
 const ADMIN_USER = getArg('user', 'admin');
-const ADMIN_PASS = getArg('pass', 'Admin@12345');
+const ADMIN_PASS = getArg('pass', ADMIN_PASSWORD);
 
 /* Edge 路径：本机只有 Edge，没有 Chrome */
 const EDGE_CANDIDATES = [

@@ -23,6 +23,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const EDGE = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const BASE = process.env.OPS_BASE || 'http://127.0.0.1:4174';
@@ -31,10 +32,10 @@ const WITH_ROLES = process.argv.includes('--roles');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const ACCOUNTS = [
-  { role: 'ADMIN', user: 'admin', pass: 'Admin@12345' },
-  { role: 'DESIGN', user: 'des001', pass: 'Demo@12345' },
-  { role: 'CONTRACTOR', user: 'con001', pass: 'Demo@12345' },
-  { role: 'SUPPLIER', user: 'mat001', pass: 'Demo@12345' },
+  { role: 'ADMIN', user: 'admin', pass: ADMIN_PASSWORD },
+  { role: 'DESIGN', user: 'des001', pass: DEMO_PASSWORD },
+  { role: 'CONTRACTOR', user: 'con001', pass: DEMO_PASSWORD },
+  { role: 'SUPPLIER', user: 'mat001', pass: DEMO_PASSWORD },
 ];
 
 async function pageTarget() {

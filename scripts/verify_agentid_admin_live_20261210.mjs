@@ -12,6 +12,7 @@
  *
  * 用法：node scripts/verify_agentid_admin_live_20261210.mjs
  */
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 const BASE = 'http://127.0.0.1:4174';
 const GROUP = 'PG-011';
 const WIN = 'eng_budget';
@@ -46,10 +47,10 @@ const main = async () => {
   console.log('线上验证：ADMIN 代操作 → agentId 必须记席位 AI（PG-011）');
   console.log('='.repeat(66));
 
-  const admin = await login('admin', 'Admin@12345');
-  const own = await login('own011', 'Demo@12345');
-  const des = await login('des001', 'Demo@12345');
-  const pma = await login('pma011', 'Demo@12345');
+  const admin = await login('admin', ADMIN_PASSWORD);
+  const own = await login('own011', DEMO_PASSWORD);
+  const des = await login('des001', DEMO_PASSWORD);
+  const pma = await login('pma011', DEMO_PASSWORD);
 
   // 前置：窗口必须存在且已定档、NEGOTIATING（ADMIN 代出稿需要）
   let wins = await api('GET', `/api/v2/budget/windows?projectId=${GROUP}`, admin);

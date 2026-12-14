@@ -23,6 +23,7 @@
  *
  * 用法：node scripts/verify_p21_agent_actions_live_20261210.mjs
  */
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 const BASE = 'http://127.0.0.1:4174';
 const GROUP = 'PG-006';
 
@@ -30,7 +31,7 @@ async function login(username) {
   const r = await fetch(`${BASE}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password: 'Demo@12345' }),
+    body: JSON.stringify({ username, password: DEMO_PASSWORD }),
   });
   const j = await r.json();
   if (!j.ok) throw new Error(`登录失败 ${username}: ${j.errCode}`);
@@ -74,7 +75,7 @@ const main = async () => {
   const admin = await login('admin').catch(async () => {
     const r = await fetch(`${BASE}/api/auth/login`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'admin', password: 'Admin@12345' }),
+      body: JSON.stringify({ username: 'admin', password: ADMIN_PASSWORD }),
     });
     return (await r.json()).data.token;
   });

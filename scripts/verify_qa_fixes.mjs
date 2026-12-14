@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeEngine, login, req } from '../tests/helpers_v2.mjs';
 import { snapshotArtifacts, restoreArtifacts, ROOT } from './artifact_guard.mjs';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 // 工程卫生：exit 时快照恢复仓库根 archive/ 与 backups/（防验证落盘泄漏；替代原逐块 helpers 快照）
 const artifactSnap = snapshotArtifacts();
@@ -26,8 +27,8 @@ const ck = (name, cond, detail = '') => {
 console.log('[F02] serviceChats 落库补 projectId（封存计入 typeCounts/collections 并清空）');
 {
   const { engine, dataDir } = makeEngine('wb_f02_');
-  const tAdmin = login(engine, 'admin', 'Admin@12345');
-  const tOwner029 = login(engine, 'own029', 'Demo@12345');
+  const tAdmin = login(engine, 'admin', ADMIN_PASSWORD);
+  const tOwner029 = login(engine, 'own029', DEMO_PASSWORD);
 
   // ① 带 projectId 的工单：msg + bot 两行均落 projectId
   const chat = req(engine, 'POST', '/api/service/chat', { projectId: 'PG-029', content: 'F02 验证工单' }, tOwner029);
@@ -73,7 +74,7 @@ console.log('[F02] serviceChats 落库补 projectId（封存计入 typeCounts/co
 console.log('[F03] /api/archive/daily 同项目同日第二次显式归档 → 409 DAILY_ARCHIVE_EXISTS');
 {
   const { engine, dataDir } = makeEngine('wb_f03_');
-  const tOwner030 = login(engine, 'own030', 'Demo@12345');
+  const tOwner030 = login(engine, 'own030', DEMO_PASSWORD);
   const day = '2026-06-01';
   const first = req(engine, 'POST', '/api/archive/daily', { projectId: 'PG-030', date: day, texts: [{ content: 'F03 首次显式归档' }] }, tOwner030, undefined, { 'idempotency-key': 'f03-1' });
   ck('第一次显式归档 200', first.status === 200, JSON.stringify(first.body).slice(0, 160));

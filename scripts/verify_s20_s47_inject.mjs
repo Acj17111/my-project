@@ -19,6 +19,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const BASE = process.env.S22_BASE || 'http://127.0.0.1:4174';
@@ -106,7 +107,7 @@ try {
   const token = await cdp.evaluate(`(async () => {
     const lg = await fetch('/api/auth/login', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'admin', password: 'Admin@12345' })
+      body: JSON.stringify({ username: 'admin', password: ${JSON.stringify(ADMIN_PASSWORD)} })
     }).then(r => r.json());
     localStorage.setItem('ops_token', lg.data.token);
     return lg.data.token;

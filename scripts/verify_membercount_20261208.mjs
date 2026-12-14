@@ -11,8 +11,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine } from '../shared/engine.js';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
-const ADMIN = { username: 'admin', password: 'Admin@12345' };
+const ADMIN = { username: 'admin', password: ADMIN_PASSWORD };
 const PMA = 'pma001';
 
 const mk = () => {
@@ -103,7 +104,7 @@ console.log('\n=== P2-1：auth.js 对缺失 memberCount 默认填 10 ===');
 
   const asOwner = await fetch(base + '/api/auth/login', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'own001', password: 'Demo@12345' }),
+    body: JSON.stringify({ username: 'own001', password: DEMO_PASSWORD }),
   });
   const otk = (await asOwner.json()).data.token;
   const og = await fetch(base + '/api/groups?page=1&size=30', { headers: { authorization: 'Bearer ' + otk } });

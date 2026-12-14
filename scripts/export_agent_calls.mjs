@@ -33,6 +33,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -43,7 +44,7 @@ function arg(name, dflt) {
 
 const BASE = arg('base', 'http://127.0.0.1:4174').replace(/\/+$/, '');
 const ADMIN_USER = arg('user', 'admin');
-const ADMIN_PASS = arg('pass', 'Admin@12345');
+const ADMIN_PASS = arg('pass', ADMIN_PASSWORD);
 
 /** UTC ISO → 'YYYY-MM-DD HH:mm:ss'（显式加 8 小时，不读运行机器时区） */
 function toBeijing(iso) {

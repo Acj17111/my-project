@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DEMO_PASSWORD } from '../shared/demo_credentials.mjs';
 import { spawn } from 'node:child_process';
 import { OpsEngine } from '../shared/engine.js';
 import { start } from '../server/index.js';
@@ -23,7 +24,7 @@ import { start } from '../server/index.js';
 const PORT = 4176;
 const BASE = `http://127.0.0.1:${PORT}`;
 const CDP_PORT = 9333;
-const PWD = 'Demo@12345';   // 业务账号池统一口令（shared/seed.js）
+const PWD = DEMO_PASSWORD;   // 业务账号池统一口令（shared/seed.js）
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 
 const RESULT = new Map();

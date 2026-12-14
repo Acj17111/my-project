@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createAppServer } from '../server/index.js';
 import { OpsEngine } from '../shared/engine.js';
 import { snapshotArtifacts, restoreArtifacts } from './artifact_guard.mjs';
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 // 工程卫生：exit 时快照恢复仓库根 archive/ 与 backups/（防验证落盘泄漏）
 const artifactSnap = snapshotArtifacts();
@@ -39,8 +40,8 @@ const ck = (name, cond, detail = '') => {
 };
 const brief = (r) => JSON.stringify({ status: r.status, errCode: r.errCode, message: r.message }).slice(0, 200);
 
-const login = async (u, pw = 'Demo@12345') => (await api('POST', '/api/auth/login', { body: { username: u, password: pw } })).data?.token;
-const adminT = await login('admin', 'Admin@12345');
+const login = async (u, pw = DEMO_PASSWORD) => (await api('POST', '/api/auth/login', { body: { username: u, password: pw } })).data?.token;
+const adminT = await login('admin', ADMIN_PASSWORD);
 const ownerT = await login('own001');
 const desT = await login('des001');
 

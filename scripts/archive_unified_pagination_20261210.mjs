@@ -51,13 +51,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const BASE = 'http://127.0.0.1:4174';
 
 const ADMIN_USER = 'admin';
-const ADMIN_PASS = 'Admin@12345';
+const ADMIN_PASS = ADMIN_PASSWORD;
 
 /* ==========================================================================
  * 参数

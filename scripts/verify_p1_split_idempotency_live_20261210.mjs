@@ -20,6 +20,7 @@
  * 用法：node scripts/verify_p1_split_idempotency_live_20261210.mjs
  * 退出码：0 通过 / 1 不通过
  */
+import { DEMO_PASSWORD } from '../shared/demo_credentials.mjs';
 const BASE = 'http://127.0.0.1:4174';
 
 async function login(username, password) {
@@ -58,10 +59,10 @@ const main = async () => {
   console.log('线上验证 P1-1：split 幂等判据看本书而非窗口');
   console.log('='.repeat(64));
 
-  const aib = await login('aib001', 'Demo@12345');
-  const own = await login('own026', 'Demo@12345');
-  const des = await login('des006', 'Demo@12345');
-  const pma = await login('pma026', 'Demo@12345');
+  const aib = await login('aib001', DEMO_PASSWORD);
+  const own = await login('own026', DEMO_PASSWORD);
+  const des = await login('des006', DEMO_PASSWORD);
+  const pma = await login('pma026', DEMO_PASSWORD);
   console.log(`已登录 4 个席位账号（${GROUP}）`);
 
   // ---- 前置：确认窗口处于 NEGOTIATING 且已定档 ----

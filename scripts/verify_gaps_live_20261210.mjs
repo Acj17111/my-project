@@ -8,6 +8,7 @@
  *   #3  unsplit 落一条 BUDGET_BOOK_UNSPLIT，金额 = 整档总额，agentId = 席位 AI
  *   #2-A split 响应带 checks（4 项全过）；GET /books 也带（刷新后仍可见）；均不落库
  */
+import { DEMO_PASSWORD, ADMIN_PASSWORD } from '../shared/demo_credentials.mjs';
 const BASE = 'http://127.0.0.1:4174';
 const GROUP = 'PG-005';
 const WIN = 'eng_budget';
@@ -15,7 +16,7 @@ const WIN = 'eng_budget';
 async function login(u) {
   const r = await fetch(`${BASE}/api/auth/login`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: u, password: u === 'admin' ? 'Admin@12345' : 'Demo@12345' }),
+    body: JSON.stringify({ username: u, password: u === 'admin' ? ADMIN_PASSWORD : DEMO_PASSWORD }),
   });
   const j = await r.json();
   if (!j.ok) throw new Error(`登录失败 ${u}: ${j.errCode}`);
