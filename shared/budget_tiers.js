@@ -438,5 +438,64 @@ export function splitChecks(split, book) {
   add('C6', '各清单金额均为正数', c6ok,
     c6ok ? '三张清单金额均 > 0' : c6Bad.join('；'));
 
+  // C7 整书金额 = 档位目标价 × 面积（复算总额本身）
+  //
+  // 【与 C3 的分工，别当成重复】C3 复算的是「三清单金额 ↔ book.amountTotal」
+  // （拆出来的三张清单是否与整档总额自洽，输入是 amountTotal）；
+  // C7 复算的是「book.amountTotal ↔ tier.unitPriceTarget × book.area」
+  // （整档总额本身是否还与档位/面积一致）。输入不同、失败方向不同：
+  //   · C3 红 → 拆分失真（清单金额被改/算法漂移）
+  //   · C7 红 → 总额失真（book.amountTotal 被手改，或 area 与金额脱节）
+  // 只做 C3 的话，一份「amountTotal 被改成 99999、三张清单同步改平」的数据
+  // 能让 C1/C3 全绿 —— 总额错了却查不出来。
+  //
+  // 【口径】复算走 amountOfTier（= round(unitPriceTarget × area)），与 POST /books
+  // 生成 amountTotal 用的是同一个函数，绝不在校验里另写一份算术。
+  // book.area 缺失/非正时无法复算 → 本项失败并点名（这正是 C8 要单独报的脏数据，
+  // 两项都红是有意的：C8 说「面积本身不对」，C7 说「总额因此无法验证」）。
+  let c7ok = true;
+  let c7detail = '';
+  try {
+    const areaNum = Number(book.area);
+    if (!Number.isFinite(areaNum) || areaNum <= 0) {
+      c7ok = false;
+      c7detail = `book.area=${JSON.stringify(book.area)} 非法（需为正数），无法复算总额`;
+    } else {
+      const expectTotal = amountOfTier(book.tierKey, areaNum);
+      const actualTotal = Number(book.amountTotal);
+      c7ok = Number.isFinite(actualTotal) && actualTotal === expectTotal;
+      c7detail = c7ok
+        ? `总额 ${actualTotal} = ${tierOf(book.tierKey).unitPriceTarget} × ${areaNum}`
+        : `总额 ${Number.isFinite(actualTotal) ? actualTotal : JSON.stringify(book.amountTotal)}，`
+          + `按 档位单价×面积 复算应为 ${expectTotal}`;
+    }
+  } catch (e) {
+    c7ok = false;
+    c7detail = `档位 ${book.tierKey} 无法复算总额：${e.message}`;
+  }
+  add('C7', '整书总额 = 档位单价 × 面积', c7ok, c7detail);
+
+  // C8 面积必须为正数（防「面积 0 / 缺失，金额却不为 0」的脏数据）
+  //
+  // 【为什么单列而不是并进 C7】C7 失败时 detail 是「总额对不上」，
+  // 运维会去查金额算法；而真实病因可能是 area 被写成 0 或字符串。
+  // 分开报，C8 直接点名 area 的取值，人一眼知道去补哪个字段。
+  // 用原始值判断（不经过 num()）：缺失 ≠ 0，消息里要区分。
+  let c8ok = true;
+  let c8detail = '';
+  {
+    const v = book.area;
+    if (typeof v !== 'number' || !Number.isFinite(v)) {
+      c8ok = false;
+      c8detail = `area ${v === undefined ? '(缺失)' : JSON.stringify(v)}（不是数字）`;
+    } else if (v <= 0) {
+      c8ok = false;
+      c8detail = `area ${v}（非正数，需 > 0）`;
+    } else {
+      c8detail = `面积 ${v} ㎡`;
+    }
+  }
+  add('C8', '预算面积 > 0', c8ok, c8detail);
+
   return { ok: items.every((x) => x.ok), items };
 }

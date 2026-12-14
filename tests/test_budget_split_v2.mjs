@@ -502,10 +502,10 @@ test('查漏 / split 响应带 checks 七项全过；checks 只在响应里，bo
   const d = r.body.data;
   assert.ok(d.checks, 'split 响应必须带 checks');
   assert.equal(d.checks.ok, true);
-  // 2026-12-11 起为 7 项：C1 → C2 → C2b → C3 → C4 → C5 → C6
-  //（新增 C2b 逐清单条数、C5 比例之和、C6 金额为正，见 shared/budget_tiers.js 注释）
-  assert.equal(d.checks.items.length, 7);
-  assert.deepEqual(d.checks.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6']);
+  // 2026-12-15 起为 9 项：C1 → C2 → C2b → C3 → C4 → C5 → C6 → C7 → C8
+  //（原有 C2b 逐清单条数、C5 比例、C6 金额为正；本次新增 C7 整书总额复算、C8 面积>0）
+  assert.equal(d.checks.items.length, 9);
+  assert.deepEqual(d.checks.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']);
   for (const it of d.checks.items) {
     assert.equal(it.ok, true, `${it.code} 应通过：${it.detail}`);
     assert.ok(it.label && it.detail, `${it.code} 必须带人能读懂的 label 与 detail`);
@@ -592,9 +592,9 @@ test('查漏 / GET /books 对已拆的书现算 checks；未拆的书给 null �
   splitBook(engine, book.id, aib.token);
   const post = booksOf(own.token).find((b) => b.id === book.id);
   assert.ok(post.checks, '已拆的书，GET /books 必须带 checks，否则刷新后看不到结论');
-  assert.equal(post.checks.ok, true, '正常拆分应七项全过');
-  assert.equal(post.checks.items.length, 7, '七项检查');
-  assert.deepEqual(post.checks.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6']);
+  assert.equal(post.checks.ok, true, '正常拆分应九项全过');
+  assert.equal(post.checks.items.length, 9, '九项检查');
+  assert.deepEqual(post.checks.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']);
 
   // 现算的证据：数据库里的 book.split 仍然没有 checks（没有被落库污染）
   assert.equal(
@@ -685,8 +685,8 @@ function mkStandardSplit() {
   };
 }
 
-/** 与 mkStandardSplit 配套的 book（splitChecks 只读 amountTotal / tierKey） */
-const mkStandardBook = () => ({ id: 'bb-PG-001-eng_budget-1', tierKey: 'standard', amountTotal: 117760, status: 'CONFIRMED' });
+/** 与 mkStandardSplit 配套的 book（C7/C8 起还要读 area：920 × 128 = 117760） */
+const mkStandardBook = () => ({ id: 'bb-PG-001-eng_budget-1', tierKey: 'standard', amountTotal: 117760, area: 128, status: 'CONFIRMED' });
 
 /** 按 code 取某一项；取不到直接断言失败，避免 undefined.ok 那种「假红/假绿」 */
 function checkByCode(checks, code) {
@@ -696,10 +696,10 @@ function checkByCode(checks, code) {
 }
 
 test('查漏 / C5 比例逐项 = 档位配置：换档比例（和仍为 1）也要抓到', () => {
-  // 基线：真实数据七项全过（含 C5）
+  // 基线：真实数据九项全过（含 C5）
   const base = splitChecks(mkStandardSplit(), mkStandardBook());
   assert.equal(base.ok, true, `基线应全过：${base.items.filter((x) => !x.ok).map((x) => x.code).join(',')}`);
-  assert.deepEqual(base.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6']);
+  assert.deepEqual(base.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']);
   const c5base = checkByCode(base, 'C5');
   assert.equal(c5base.ok, true, '标准档 0.50 / 0.43 / 0.07 应与档位配置逐项相等');
   assert.match(c5base.detail, /材料 0\.5 \/ 劳务 0\.43 \/ 辅材 0\.07/);
@@ -816,6 +816,85 @@ test('查漏 / C6 金额为正：某一清单金额 0 或字段缺失 → C6 红
   const c6miss = checkByCode(splitChecks(spMiss, mkStandardBook()), 'C6');
   assert.equal(c6miss.ok, false, '字段缺失必须被 C6 抓到');
   assert.match(c6miss.detail, /材料 \(缺失\)/, '缺失要报 (缺失)，不能报成 0');
+});
+
+/* ===========================================================================
+ * 查漏 · C7「整书总额 = 档位单价 × 面积」
+ *
+ * 【为什么补这条】C1/C3 只对账「三清单金额 ↔ book.amountTotal」，
+ * 不看 amountTotal 本身是否还等于 档位目标价 × 面积。
+ * 把 amountTotal 改成任意值、三张清单同步改平，C1/C3 可以全绿 ——
+ * 总额错了却查不出来。C7 复算总额本身，把这条堵上。
+ * =========================================================================== */
+test('查漏 / C7 整书总额：amountTotal 被手改（三清单同步改平仍全绿）→ C7 红', () => {
+  // 基线：正常 920 × 128 = 117760，九项全过
+  const base = splitChecks(mkStandardSplit(), mkStandardBook());
+  const c7base = checkByCode(base, 'C7');
+  assert.equal(c7base.ok, true, '正常 117760 = 920 × 128，C7 应过');
+  assert.match(c7base.detail, /920 × 128/, 'detail 要写出单价×面积');
+
+  // 篡改：总额改成 99999，三张清单同步改平（C1 和 C3 会绿，只有 C7 能抓到）
+  // 用 splitAmounts 按 99999 重算三张清单，模拟「总额被改后清单也被改平」的脏数据
+  const sp = mkStandardSplit();
+  const badTotal = 99999;
+  const amts = splitAmounts(badTotal, 'standard');
+  sp.amountTotal = badTotal;
+  sp.lists.material.amount = amts.material;
+  sp.lists.labor.amount = amts.labor;
+  sp.lists.auxiliary.amount = amts.auxiliary;
+  const book = { ...mkStandardBook(), amountTotal: badTotal };
+  const ck = splitChecks(sp, book);
+
+  const c7 = checkByCode(ck, 'C7');
+  assert.equal(c7.ok, false, '总额被改成 99999 必须被 C7 抓到');
+  assert.match(c7.detail, /99999/, 'detail 要点名实际总额');
+  assert.match(c7.detail, /117760/, 'detail 要写出按档位×面积复算应得的 117760');
+  assert.equal(ck.ok, false, '整体结论必须变红');
+
+  // 证明只有 C7 抓到：C1/C3 都绿（清单与总额仍自洽）
+  for (const code of ['C1', 'C3']) {
+    assert.equal(checkByCode(ck, code).ok, true,
+      `${code} 不该红（清单与总额仍自洽）—— 这正是 C7 存在的意义`);
+  }
+});
+
+/* ===========================================================================
+ * 查漏 · C8「预算面积 > 0」
+ *
+ * 【为什么补这条】C7 失败时 detail 是「总额对不上」，运维会去查金额算法；
+ * 但真实病因可能是 area 被写成 0 / 缺失 / 字符串。C8 单独把 area 点名，
+ * 并区分「缺失」与「为 0」（用原始值判，不过 num()）。
+ * =========================================================================== */
+test('查漏 / C8 面积必须为正数：area=0 / 缺失 / 非数字 → C8 红（缺失与 0 要能区分）', () => {
+  // 基线：正常 area=128，C8 应过
+  const base = splitChecks(mkStandardSplit(), mkStandardBook());
+  const c8base = checkByCode(base, 'C8');
+  assert.equal(c8base.ok, true, 'area 128 应过 C8');
+  assert.match(c8base.detail, /128/);
+
+  // 篡改 1：area = 0（面积被写成 0，金额却不为 0）
+  const book0 = { ...mkStandardBook(), area: 0 };
+  const c8zero = checkByCode(splitChecks(mkStandardSplit(), book0), 'C8');
+  assert.equal(c8zero.ok, false, 'area=0 必须被 C8 抓到');
+  assert.match(c8zero.detail, /非正数/, '0 要报非正数');
+  assert.match(c8zero.detail, /area 0/, 'detail 要点名 area 的值');
+
+  // 篡改 2：area 缺失（字段被删）—— 与「为 0」是两种问题，detail 要能区分
+  const bookMiss = { ...mkStandardBook() };
+  delete bookMiss.area;
+  const c8miss = checkByCode(splitChecks(mkStandardSplit(), bookMiss), 'C8');
+  assert.equal(c8miss.ok, false, 'area 缺失必须被 C8 抓到');
+  assert.match(c8miss.detail, /\(缺失\)/, '缺失要报 (缺失)，不能报成 0');
+
+  // 篡改 3：area 是字符串（非数字）
+  const bookStr = { ...mkStandardBook(), area: '128' };
+  const c8str = checkByCode(splitChecks(mkStandardSplit(), bookStr), 'C8');
+  assert.equal(c8str.ok, false, 'area 为字符串必须被 C8 抓到');
+  assert.match(c8str.detail, /不是数字/);
+
+  // 附带：area 非法时 C7 也应红（面积不合法 → 无法复算总额），两项同时红是有意的
+  const c7zero = checkByCode(splitChecks(mkStandardSplit(), book0), 'C7');
+  assert.equal(c7zero.ok, false, 'area=0 时 C7 也应红（无法复算总额）');
 });
 
 /* ===========================================================================
