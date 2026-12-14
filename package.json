@@ -49,6 +49,8 @@
     "check:rules:self": "python3 scripts/test_check_rules.py",
     "check:docs-diff": "python3 scripts/check_changed_docs_content.py",
     "check:docs-diff:selftest": "python3 scripts/test_changed_docs_content.py",
+    "gh:token": "node scripts/gh_token.mjs",
+    "gh:token:selftest": "node scripts/selftest_gh_token_20261214.mjs",
     "md:check": "node scripts/md_watch_check.mjs",
     "md:check:selftest": "node scripts/selftest_md_watch_20261211.mjs",
     "md:check:all": "node scripts/md_watch_check.mjs --all",
