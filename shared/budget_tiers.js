@@ -499,3 +499,160 @@ export function splitChecks(split, book) {
 
   return { ok: items.every((x) => x.ok), items };
 }
+
+/* ==========================================================================
+ * 预算健康卡（屏 32 / 33）—— 只读派生汇总，不落库、不写审计、不引 LLM
+ *
+ * 【为什么单独一个纯函数而不放进 splitChecks】
+ *   splitChecks 只回答「三清单与整档总额对不对得上」（9 项）；
+ *   健康卡要回答的是「这本书整体健康吗」—— 把 ① 查漏结果、② 三清单之和 vs 总额
+ *   （谁在对账、差多少）、③ 初估 vs 实稿偏差（复用 estimate_deviation_warn 的
+ *   calcDeviation 与 8% 阈值）、④ 可读告警 四块汇总成一张卡给业主/预算员看。
+ *   两者关注点不同，硬塞进 splitChecks 会让「查漏 9 项」的语义被污染。
+ *
+ * 【铁律】
+ *   · 派生数据不落库：health 只在响应里现算，绝不写进 book。落库就会变成第二个真源。
+ *   · 不写审计：偏差告警仍只在出稿端点（POST /books）由 warnIfDeviation 触发；
+ *     健康卡是只读视图，不重复投递告警。
+ *   · 阈值同源：8% 来自 estimate_deviation_warn.DEVIATION_THRESHOLD，不在这里另写 0.08。
+ * ========================================================================== */
+
+/** 健康卡总级别中文标签（只用于前端兜底/测试断言，展示文案由前端定稿） */
+export const HEALTH_LEVELS = {
+  OK: '健康',
+  ATTENTION: '留意',
+  WARN: '警告',
+  BLOCKED: '异常',
+};
+
+/**
+ * 计算「三清单金额之和 ↔ 整档总额」的汇总（对账视角，不是逐项校验）。
+ *
+ * @param {object} split book.split（可空：未拆的书无此块）
+ * @param {object} book  预算书（取 amountTotal）
+ * @returns {{ok:boolean, bookTotal:number, listSum:number, delta:number, hasLists:boolean}}
+ *   hasLists=false 时 listSum 为 0、delta 为 -bookTotal（表示「没有清单可对」）；
+ *   调用方据此区分「未拆分」与「拆了但金额对不上」。
+ */
+function checksTotalOf(split, book) {
+  const bookTotal = Number(book && book.amountTotal);
+  const total = Number.isFinite(bookTotal) ? bookTotal : 0;
+  const lists = split && split.lists && typeof split.lists === 'object' ? split.lists : null;
+  if (!lists) {
+    return { ok: false, bookTotal: total, listSum: 0, delta: -total, hasLists: false };
+  }
+  const sumOf = (k) => {
+    const v = lists[k] && lists[k].amount;
+    return (typeof v === 'number' && Number.isFinite(v)) ? v : 0;
+  };
+  const listSum = sumOf('material') + sumOf('labor') + sumOf('auxiliary');
+  return { ok: listSum === total, bookTotal: total, listSum, delta: listSum - total, hasLists: true };
+}
+
+/**
+ * 预算健康卡 —— 纯函数，现算，不落库、不写审计。
+ *
+ * @param {object} book   预算书（含 amountTotal / tierKey / area / split）
+ * @param {object} [opts]
+ * @param {number|null} [opts.estimateTotal] 窗口 estimate 快照的 amountTotal（初估总额）；
+ *                        不给 / 非正数 = 没做过初估（不伪造数字）
+ * @param {number} [opts.threshold] 偏差阈值，缺省 0.08（调用方传 estimate_deviation_warn 的常量）
+ * @param {Function} [opts.calcDeviation] 偏差计算函数（缺省内置同口径实现，形参 (est, book)）
+ * @returns {{
+ *   level: 'OK'|'ATTENTION'|'WARN'|'BLOCKED',
+ *   levelLabel: string,
+ *   checks: {ok:boolean, items:Array<{code:string,label:string,ok:boolean,detail:string}>}|null,
+ *   total: {ok:boolean, bookTotal:number, listSum:number, delta:number, hasLists:boolean},
+ *   deviation: {has:boolean, estimateTotal:number|null, bookTotal:number, percent:number|null,
+ *               threshold:number, ok:boolean, direction:'low'|'high'|'same'|null},
+ *   warnings: Array<{code:string, level:string, message:string}>,
+ * }}
+ */
+export function budgetHealth(book, opts = {}) {
+  const threshold = Number.isFinite(Number(opts.threshold)) && Number(opts.threshold) > 0
+    ? Number(opts.threshold) : 0.08;   // 与 estimate_deviation_warn.DEVIATION_THRESHOLD 同值；调用方可显式传
+  const calcDev = typeof opts.calcDeviation === 'function' ? opts.calcDeviation : defaultCalcDeviation;
+  const warnings = [];
+
+  const bookTotal = Number(book && book.amountTotal);
+  const bt = Number.isFinite(bookTotal) ? bookTotal : 0;
+
+  // ① 查漏（9 项）—— 复用 splitChecks 原结果，绝不重算一份
+  let checks = null;
+  if (book && book.split) {
+    try {
+      checks = splitChecks(book.split, book);
+    } catch {
+      checks = { ok: false, items: [{ code: 'C0', label: '查漏计算异常', ok: false, detail: 'splitChecks 抛错，详见服务端日志' }] };
+    }
+  }
+
+  // ② 三清单之和 vs 整档总额
+  const total = checksTotalOf(book && book.split, book);
+
+  // ③ 初估 vs 实稿偏差（复用 8% 阈值；estimate 缺失 → has:false，不伪造）
+  const estimateGiven = opts.estimateTotal != null && Number.isFinite(Number(opts.estimateTotal)) && Number(opts.estimateTotal) > 0;
+  const estimateTotal = estimateGiven ? Number(opts.estimateTotal) : null;
+  let deviation;
+  if (!estimateGiven) {
+    deviation = { has: false, estimateTotal: null, bookTotal: bt, percent: null, threshold, ok: true, direction: null };
+  } else {
+    const d = calcDev(estimateTotal, bt);
+    const ok = d === null ? true : Math.abs(d) <= threshold;
+    deviation = {
+      has: true, estimateTotal, bookTotal: bt,
+      percent: d === null ? null : Number((d * 100).toFixed(1)),
+      threshold, ok,
+      direction: d === null ? null : (d > 0 ? 'high' : (d < 0 ? 'low' : 'same')),
+    };
+    if (d !== null && !ok) {
+      warnings.push({
+        code: 'W_DEVIATION', level: 'WARN',
+        message: `初估 vs 实稿偏差 ${Math.abs(d * 100).toFixed(1)}%（${d > 0 ? '高于' : '低于'}初估），超过阈值 ${(threshold * 100).toFixed(0)}%`,
+      });
+    }
+  }
+
+  // ④ 告警汇总（来自 checks 的失败项 + total 不自洽 + deviation 超阈 + 未拆/未初估）
+  if (!checks) {
+    warnings.push({ code: 'W_NO_SPLIT', level: 'ATTENTION', message: '预算书尚未拆分，查漏未运行（先拆分三张清单）' });
+  } else {
+    for (const it of (Array.isArray(checks.items) ? checks.items : [])) {
+      if (!it.ok) {
+        warnings.push({ code: `W_${it.code}`, level: 'BLOCKED', message: `${it.code} ${it.label}：${it.detail}` });
+      }
+    }
+  }
+  if (total.hasLists && !total.ok) {
+    warnings.push({
+      code: 'W_TOTAL', level: 'BLOCKED',
+      message: `三清单金额之和 ${total.listSum} 与整档总额 ${total.bookTotal} 差 ${total.delta}`,
+    });
+  }
+
+  // 级别：任意 BLOCKED → BLOCKED；有 WARN → WARN；仅 ATTENTION → ATTENTION；否则 OK。
+  // 【注意】deviation 超阈只有 WARN 级，不把它抬成 BLOCKED —— 初估与实稿本就不该相等
+  //（初估用 initial 单价 980/1800/2450，实稿用 target 920/1720/2300，固有差距 4~6%），
+  // 超 8% 是「值得看一眼」而不是「数据错了」。
+  const hasBlocked = warnings.some((w) => w.level === 'BLOCKED');
+  const hasWarn = warnings.some((w) => w.level === 'WARN');
+  const hasAttention = warnings.some((w) => w.level === 'ATTENTION');
+  const level = hasBlocked ? 'BLOCKED' : (hasWarn ? 'WARN' : (hasAttention ? 'ATTENTION' : 'OK'));
+
+  return {
+    level,
+    levelLabel: HEALTH_LEVELS[level],
+    checks,
+    total,
+    deviation,
+    warnings,
+  };
+}
+
+/** 偏差同口径兜底实现：与 estimate_deviation_warn.calcDeviation 一致（(实稿-初估)/初估，保留符号） */
+function defaultCalcDeviation(estimateTotal, bookTotal) {
+  const e = Number(estimateTotal);
+  const b = Number(bookTotal);
+  if (!Number.isFinite(e) || !Number.isFinite(b) || e <= 0) return null;
+  return (b - e) / e;
+}

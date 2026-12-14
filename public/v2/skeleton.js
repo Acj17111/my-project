@@ -6922,6 +6922,14 @@ const WINDOW_TYPE_LABEL = { eng_budget: '工程预算窗口', mat_budget: '材�
 const LIST_KEYS = ['material', 'labor', 'auxiliary'];
 const LIST_LABEL = { material: '材料清单', labor: '劳务清单', auxiliary: '施工辅材' };
 
+// 预算健康卡级别 → 标签色（后端 budgetHealth 的 level 取值，前端只做展示映射，不参与判定）
+function s33HealthTag(level) {
+  if (level === 'OK') return 'green';
+  if (level === 'WARN') return 'amber';
+  if (level === 'BLOCKED') return 'red';
+  return 'line';   // ATTENTION / 未知
+}
+
 const S33 = {
   seq: 0, bound: false, busy: false, mode: 'loading',
   meta: null, role: '', me: '', groups: [], code: '', members: [],
@@ -6932,6 +6940,9 @@ const S33 = {
   // 因此它天然与「哪本书、哪一次拆分响应」绑定：checksBookId 不匹配就不展示，
   // 绝不把上一本书的查漏结论挂到当前选中的书上（那比不显示更危险）。
   checks: null, checksBookId: '',
+  // 预算健康卡（P1）：health 与 checks 同源——GET /books 每本现算返回（不落库），
+  // split/unsplit 响应也带。同样用 healthBookId 绑定当前书，不匹配不展示。
+  health: null, healthBookId: '',
 };
 
 function enterSplit(el) {
@@ -6974,12 +6985,15 @@ function s33Loading(el) {
   // 留着会让「查漏通过」跟着页面漂到别的项目组去，是假结论。
   S33.checks = null;
   S33.checksBookId = '';
+  S33.health = null;
+  S33.healthBookId = '';
   s33SetVisible(el, false, true);
   fillOv(el, ['s33-g-name', 's33-g-tag', 's33-role', 's33-send-right', 's33-books-head',
     's33-books-note', 's33-split-head', 's33-split-note', 's33-checks-head', 's33-checks-note',
+    's33-health-head', 's33-health-note',
     's33-send-tag', 's33-send-note', 's33-hint'], '加载中…');
   ['s33-k-cand', 's33-k-split', 's33-k-lists'].forEach(function (k) { paint(el, k, '…', true); });
-  ['s33-books', 's33-lists', 's33-checks'].forEach(function (k) {
+  ['s33-books', 's33-lists', 's33-checks', 's33-health'].forEach(function (k) {
     const box = $('[data-ov-rows="' + k + '"]', el);
     if (box) box.innerHTML = emptyRow('加载中…');
   });
@@ -7059,6 +7073,8 @@ async function loadSplit(el, keepCode) {
     // 未拆的书 b.checks 为 null，保持 null（前端据此显示「未校验」，绝不写「通过」）。
     S33.checks = (selBook && selBook.checks) || null;
     S33.checksBookId = selBook ? String(selBook.id) : '';
+    S33.health = (selBook && selBook.health) || null;
+    S33.healthBookId = selBook ? String(selBook.id) : '';
     const keysInSplit = selBook && selBook.split && selBook.split.lists
       ? LIST_KEYS.filter(function (k) { return selBook.split.lists[k]; }) : [];
     if (keysInSplit.length && keysInSplit.indexOf(S33.listKey) < 0) S33.listKey = keysInSplit[0];
@@ -7254,9 +7270,58 @@ function renderS33(el) {
   setOv(el, 's33-checks-note', !ck
     ? '查漏结果是派生校验（三清单金额与项数是否自洽），服务端不落库、每次都现算——'
       + '刚拆完从拆分响应拿，刷新或切换项目组时由 GET /books 现算返回。这里不会替后端算一遍再冒充结论，也不会把「没校验」写成「通过」。'
-    : '轻量版查漏只查「钱和项对不对得上」：① 三清单金额之和 = 整档总额；② 项数之和 = 档位配置；'
-      + '③ 与当前算法复算一致（能发现档位常量改过之后的存量漂移）；④ 清单恰为 3 张，不多不少（多出的清单金额不计入 C1，会被点名）。'
+    : '查漏 9 项（C1~C8 + C2b）：① 三清单金额之和 = 整档总额；② 项数之和 = 档位配置；②b 各清单逐项 = 档位配置；'
+      + '③ 与当前算法复算一致；④ 清单恰为 3 张；⑤ 各清单比例 = 档位配置；⑥ 金额为正；⑦ 整书总额 = 档位单价 × 面积；⑧ 面积 > 0。'
       + '它查不了「缺了哪个条目」——split 里只有金额与项数、没有条目明细，那需要先建清单条目数据模型，属独立功能。');
+
+  // ---- 预算健康卡（P1）----
+  // 数据来自后端现算的 book.health（GET /books 每本都带；split/unsplit 响应也带）。
+  // 与 checks 同一条铁律：前端**不自己重算**（Health 的 level / 偏差 / 告警全是后端结论），
+  // 也不因「没数据」就显示「健康」：没 health → 未评估；level 原样取后端给的。
+  const hl = (book && S33.health && S33.healthBookId === book.id) ? S33.health : null;
+  const hlHead = $('[data-ov="s33-health-head"]', el);
+  if (hlHead) {
+    hlHead.innerHTML = !hl
+      ? '<span class="tag line">未评估</span>'
+      : '<span class="tag ' + s33HealthTag(hl.level) + '">' + esc(hl.levelLabel || hl.level || '—') + '</span>';
+  }
+  const hlRows = $('[data-ov-rows="s33-health"]', el);
+  if (hlRows) {
+    if (!hl) {
+      hlRows.innerHTML = '<div class="sk-row"><span class="rk">当前预算书没有健康卡数据</span>'
+        + '<span class="rv"><span class="tag line">未评估</span></span></div>';
+    } else {
+      const dev = hl.deviation || {};
+      const devText = dev.has
+        ? ((dev.percent != null ? String(dev.percent).replace('-', '−') + '%' : '—')
+          + '（' + (dev.direction === 'high' ? '高于' : (dev.direction === 'low' ? '低于' : '等于')) + '初估；阈值 ' + Math.round(Number(dev.threshold || 0) * 100) + '%）')
+        : '未做初估（窗口还没有 estimate 快照）';
+      const tot = hl.total || {};
+      const totText = tot.hasLists
+        ? (fmtMoney2(tot.listSum) + ' vs ' + fmtMoney2(tot.bookTotal) + (tot.ok ? '（一致）' : '（差 ' + fmtMoney2(tot.delta) + '）'))
+        : '未拆分，无清单可对账';
+      const warnList = Array.isArray(hl.warnings) ? hl.warnings : [];
+      const rows = [
+        '<div class="sk-row"><span class="rk"><b>查漏（9 项）</b></span><span class="rv">'
+          + (hl.checks ? '<span class="tag ' + (hl.checks.ok ? 'green' : 'red') + '">'
+            + (hl.checks.ok ? '全部一致' : (hl.checks.items || []).filter(function (x) { return !x.ok; }).length + ' 项异常')
+            + '</span>' : '<span class="tag line">未校验</span>') + '</span></div>',
+        '<div class="sk-row"><span class="rk"><b>三清单之和 ↔ 整档总额</b><em>' + esc(totText) + '</em></span></div>',
+        '<div class="sk-row"><span class="rk"><b>初估 ↔ 实稿偏差</b><em>' + esc(devText) + '</em></span></div>',
+      ];
+      if (warnList.length) {
+        rows.push('<div class="sk-row"><span class="rk"><b>告警（' + warnList.length + ' 条）</b><em>'
+          + warnList.slice(0, 4).map(function (x) { return '· ' + esc(x.message || x.code); }).join('　')
+          + '</em></span></div>');
+      }
+      hlRows.innerHTML = rows.join('');
+    }
+  }
+  setOv(el, 's33-health-note', !hl
+    ? '健康卡是只读派生汇总：后端现算（GET /books 每本返回），服务端不落库、不写审计，前端不重算。'
+    : '健康卡把四块汇总：① 查漏 9 项（复用上方「查漏结果」，不重算）；② 三清单之和 ↔ 整档总额差多少；'
+      + '③ 初估 vs 实稿偏差（阈值 8%，与出稿告警同源）；④ 可读告警。'
+      + '它只是派生校验，不替代四步审批，也不阻断任何写出稿/拆清单动作。');
 
   const hasSent = keys.some(function (k) { return sentIdsOf(book, k).length > 0; });
   setOv(el, 's33-split-note', book
@@ -7342,6 +7407,9 @@ async function doSplit(el, action) {
     // 撤回时清单已不存在，查漏无意义 → 一并清掉，避免旧结论留在屏上。
     S33.checks = (action === 'split' && r && r.checks) ? r.checks : null;
     S33.checksBookId = S33.checks ? book.id : '';
+    // 健康卡：split / unsplit 响应都带 health（后端现算）。与其 checks 同理，排在 loadSplit 之后挂。
+    S33.health = (r && r.health) ? r.health : null;
+    S33.healthBookId = S33.health ? book.id : '';
     if (S33.mode === 'ok') renderS33(el);
   } catch (e) {
     S33.busy = false;

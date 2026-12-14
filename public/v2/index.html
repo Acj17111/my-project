@@ -2595,15 +2595,10 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head"><span class="h4">交叉比对查漏</span><span class="tag line">后端未建模</span></div>
-            <div class="sk-rows">
-              <div class="sk-row"><span class="rk">缺项</span><span class="rv"><span class="tag line">无字段</span></span></div>
-              <div class="sk-row"><span class="rk">重复项</span><span class="rv"><span class="tag line">无字段</span></span></div>
-              <div class="sk-row"><span class="rk">单价异常</span><span class="rv"><span class="tag line">无字段</span></span></div>
-            </div>
-            <div class="note"><span class="grow">拆分只产出三张清单的金额与项数（split.lists），没有清单行明细、没有历史比价基线，
-              因此「缺项 / 重复项 / 单价异常」无从判定。本屏不拿空表冒充查漏结果。</span></div>
+          <div class="card" id="s33-health-card">
+            <div class="card-head"><span class="h4">预算健康卡</span><span class="rv" data-ov="s33-health-head">—</span></div>
+            <div class="sk-rows" data-ov-rows="s33-health"></div>
+            <div class="note"><span class="grow" data-ov="s33-health-note">—</span></div>
           </div>
         </div>
 

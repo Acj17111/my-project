@@ -6821,6 +6821,15 @@ export class OpsEngine {  /**
         return ctx.fail(403, 'PERMISSION_DENIED', `角色 ${ROLE_LABELS[ctx.p.role] || ctx.p.role} 无权查看该预算窗口`);
       }
 
+      // 【预算健康卡 · 初估快照】health 的偏差块要拿「窗口 estimate 的 amountTotal」当基线。
+      // 从窗口现取（不同步落库）：窗口已不存在或未做过初估 → null → health 里 deviation.has=false。
+      // 口径与 GET /windows 同源（BudgetWindow.findWindow）；estimate.amountTotal 是派生快照，
+      // 读它不写它，见 /estimate 端点注释。
+      const healthWin = BudgetWindow.findWindow(this.d, groupCode, windowType);
+      const estimateTotal = healthWin && healthWin.estimate && typeof healthWin.estimate === 'object'
+        ? Number(healthWin.estimate.amountTotal) : null;
+      const estimateForHealth = Number.isFinite(estimateTotal) && estimateTotal > 0 ? estimateTotal : null;
+
       const items = (Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [])
         .filter((b) => b && String(b.groupCode) === groupCode && String(b.windowType) === windowType)
         .sort((a, b) => (Number(b.version) || 0) - (Number(a.version) || 0))  // 最新在前
@@ -6852,6 +6861,16 @@ export class OpsEngine {  /**
           // 现算的成本是 4 次整数比较，可忽略；换来的是「刷新后结论与当前算法一致」。
           // 未拆的书没有 split，给 null（前端据此显示「未校验」而不是「通过」）。
           checks: b.split ? BudgetTiers.splitChecks(b.split, b) : null,
+          // 预算健康卡（P1）：只读派生汇总 —— 查漏 9 项 + 三清单之和↔总额 + 初估↔实稿偏差 + 可读告警。
+          // 与 checks 同一条原则：现算不落库（落库就会变成「上一次的结论」）；不写审计
+          //（偏差告警仍只在出稿端点由 warnIfDeviation 触发，健康卡是只读视图，不重复投递）。
+          // 阈值传 EstimateDeviation.DEVIATION_THRESHOLD（8%），不在这里另写 0.08；
+          // 偏差计算传 EstimateDeviation.calcDeviation（同一实现，不在 budget_tiers 里写第二份）。
+          health: BudgetTiers.budgetHealth(b, {
+            estimateTotal: estimateForHealth,
+            threshold: EstimateDeviation.DEVIATION_THRESHOLD,
+            calcDeviation: EstimateDeviation.calcDeviation,
+          }),
           createdAt: b.createdAt,
           createdBy: b.createdBy,
         }));
@@ -7101,6 +7120,13 @@ export class OpsEngine {  /**
         return ctx.ok({
           book, window: { ...win }, split: book.split,
           checks: BudgetTiers.splitChecks(book.split, book),
+          // 健康卡（P1）：与 GET /books 同源现算，不落库；estimateTotal 从窗口快照取
+          health: BudgetTiers.budgetHealth(book, {
+            estimateTotal: (win.estimate && Number.isFinite(Number(win.estimate.amountTotal)) && Number(win.estimate.amountTotal) > 0)
+              ? Number(win.estimate.amountTotal) : null,
+            threshold: EstimateDeviation.DEVIATION_THRESHOLD,
+            calcDeviation: EstimateDeviation.calcDeviation,
+          }),
           changed: false,
         });
       }
@@ -7161,6 +7187,13 @@ export class OpsEngine {  /**
       return ctx.ok({
         book, window: { ...win }, split: book.split,
         checks: BudgetTiers.splitChecks(book.split, book),
+        // 健康卡（P1）：与 GET /books 同源现算，不落库
+        health: BudgetTiers.budgetHealth(book, {
+          estimateTotal: (win.estimate && Number.isFinite(Number(win.estimate.amountTotal)) && Number(win.estimate.amountTotal) > 0)
+            ? Number(win.estimate.amountTotal) : null,
+          threshold: EstimateDeviation.DEVIATION_THRESHOLD,
+          calcDeviation: EstimateDeviation.calcDeviation,
+        }),
         changed: true,
       });
     }
@@ -7236,7 +7269,17 @@ export class OpsEngine {  /**
       });
       this.flush();
 
-      return ctx.ok({ book, window: { ...win }, changed: true });
+      return ctx.ok({ book, window: { ...win }, changed: true,
+        // unsplit 后 split 已删除 → checks/health 如实反映「未拆」：checks=null、
+        // health.checks=null 且 level≠OK（warning 说明未拆分）—— 不伪造「通过」
+        checks: book.split ? BudgetTiers.splitChecks(book.split, book) : null,
+        health: BudgetTiers.budgetHealth(book, {
+          estimateTotal: (win.estimate && Number.isFinite(Number(win.estimate.amountTotal)) && Number(win.estimate.amountTotal) > 0)
+            ? Number(win.estimate.amountTotal) : null,
+          threshold: EstimateDeviation.DEVIATION_THRESHOLD,
+          calcDeviation: EstimateDeviation.calcDeviation,
+        }),
+      });
     }
 
     // POST /api/v2/budget/books/{bookId}/void —— 作废（仅 DRAFT / PENDING）
