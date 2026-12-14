@@ -366,7 +366,7 @@
   // 管理员账号只暴露用户名、不写口令（由运营方线下发放），避免公开页面直接给出管理员权限。
   function demoHtml() {
     return `<div class="auth-card"><h3>演示账号</h3>
-      <div class="auth-note"><b>业主演示账号：own001 / Demo@12345</b><br>
+      <div class="auth-note"><b>业主演示账号：own001</b>（口令由运营方线下发放，请勿在页面留存）<br>
         登录后默认进入项目组 PG-001，可查看项目资料、工程档案（业主可见 8 类）、业务流程与定向消息；只读分享页与验证入口无需登录即可访问。</div>
       <div class="auth-note" style="margin-top:12px">验证项目真伪：打开<a href="#/verify">验证入口</a>，用「公司 Code + 项目组编号」双因子只读核验（不发放会话、不替代登录、不返回业务资料）。</div>
       <div class="auth-note" style="margin-top:12px">新注册账号默认「待审核」（PENDING），管理员在「管理员后台 → 认证审核」通过并指派项目后方可登录；管理员账号（admin）口令由运营方线下持有，不在本页展示。</div>
@@ -378,7 +378,7 @@
       <h2>账号登录</h2><p class="muted">登录后按角色进入对应工作台；未注册请先提交认证申请</p>
       <form data-form="login">
         <div class="field"><label>用户名</label><input name="username" required autocomplete="username" value="own001"></div>
-        <div class="field"><label>密码</label><input name="password" type="password" required autocomplete="current-password" value="Demo@12345"></div>
+        <div class="field"><label>密码</label><input name="password" type="password" required autocomplete="current-password"></div>
         <button class="btn" type="submit" style="width:100%">登录</button>
       </form>
       <p class="muted" style="margin-top:12px">还没有账号？<a href="#/register">提交认证申请</a> · 已提交？<a href="#/pending">查看审核状态</a></p>
