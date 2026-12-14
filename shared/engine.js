@@ -307,14 +307,90 @@ const V2_COLLECTION_KEYS = [
  * groupIds 是种子里「显式落盘的轮转结果」，一旦席位表被改（增删席位），两者会漂移；
  * 反查才是「此刻谁在本组任职」的唯一事实。
  */
-const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; // 屏 22 三个可见角色
-const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 类席位 = 60 席
+const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; // 屏 22 三个可见角色const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 类席位 = 60 席
 const AGENT_ROLE_TO_SEAT = { AI_BUDGET: 'aiBudgetIds', AI_DOC: 'aiDocIds' };
 const AGENT_ROLE_ORDER = ['AI_BUDGET', 'AI_DOC'];               // 名册排序：预算员在前
 const AGENT_ACCOUNT_STATUS_LABELS = { APPROVED: '已启用', PENDING: '待审核', SUSPENDED: '已停用', REJECTED: '已驳回' };
 // 「调用记录」已建模，剩下两项仍无数据源。顺序与屏 22 的四个 KPI 从左到右一致，
 // 前端 notModeled 直接照抄，不另建一套措辞。
 const AGENT_NOT_MODELED = ['自动反馈率', '待确认建议'];
+
+/**
+ * 导入快照（POST /api/admin/import）结构校验用的两张清单。
+ *
+ * 【为什么不复用 ensureV2Collections 的键表】
+ * ensureV2Collections 的语义是「**缺失**的键补默认值」，它不检查「**存在但类型错**」的键。
+ * 而导入要挡的正是后者：一份 `audit: null` 或 `groups: {}` 的快照能顺利通过
+ * ensureV2Collections（键都在），然后在 rebuildV2 / audit 里崩掉 —— 且崩在 replace 落盘之后。
+ *
+ * 【判据来源】从运行中服务的 GET /api/admin/export 取真实快照，46 个顶层键中
+ * 36 个是数组、10 个是对象/标量。下面只列「成为数组时才会被 push/concat/filter 的地方」，
+ * 也就是类型错了必然导致崩溃或静默丢数据的那些；其余标量键（schemaVersion 等）
+ * 由下游各自兜底，不在此扩大范围。
+ */
+const REQUIRED_ARRAY_COLLECTIONS = [
+  // 核心 —— 崩点与身份
+  'audit',            // audit() 无条件 push —— 本缺陷的原始崩溃点
+  'users',
+  'projects',
+  // 注意：**sessions 不在这里** —— 真实快照里它是 {token: {...}} 对象，
+  // 归 REQUIRED_OBJECT_KEYS。写进数组清单会误拒每一份合法快照（2026-12-14 踩过）。
+  // 组织与权限
+  'groups',
+  'groupAccounts',
+  'groupMembers',
+  'designatedMembers',
+  // 档案与资料
+  'archives',
+  'attachments',
+  'shares',
+  'sealedPackages',
+  'dailyArchives',
+  // 预算与金额
+  'materials',
+  'budgets',
+  'budgetBooks',
+  'budgetWindows',
+  'changes',
+  'quotes',
+  'quoteReplies',
+  'quoteNegotiations',
+  'customers',
+  // 流程与合同
+  'contracts',
+  'flowStates',
+  'flowSteps',
+  'plans',
+  // 施工与维保
+  'progress',
+  'warranty',
+  // 沟通与客服
+  'messages',
+  'directMessages',
+  'calls',
+  'notifications',
+  'serviceChats',
+  'portalTickets',
+  // AI 工作量与备份
+  'agentCalls',
+  'aiWorkflowRuns',
+  'backupJobs',
+];
+
+/**
+ * 对象类键：非对象会让 rebuildV2 静默丢配置，或让计数器自愈崩溃。
+ *
+ * 注意 `sessions` / `accounts` / `attachmentsMeta` 在真实快照里是**对象不是数组**
+ * （实测 GET /api/admin/export：46 键中 10 个非数组），不要想当然按「会话列表」当数组。
+ */
+const REQUIRED_OBJECT_KEYS = [
+  'policyFlags',      // rebuildV2 读它；非对象会被重建为空对象，静默丢弃用户配置
+  'counters',         // liftLegacyCounters 依赖
+  'countersV2',       // liftV2Counters 依赖
+  'sessions',         // 会话表 {token: {...}} —— 实测是对象，不是数组
+  'accounts',         // 账号凭据表 {账号: {...}}
+  'attachmentsMeta',  // 附件元数据索引 {id: {...}}
+];
 // AI 预算员的五类真实动作。key 与审计 action 同名，避免一个动作两套叫法。
 // 注意：只有 BUDGET_ESTIMATE / BUDGET_BOOK_UNSPLIT 的动作名与审计完全一致；其余三个的审计动作名
 // 分别是 BUDGET_BOOK_CREATED / BUDGET_BOOK_SPLIT / BUDGET_ITERATION，
@@ -7351,7 +7427,67 @@ export class OpsEngine {  /**
     if (p === '/api/admin/export' && method === 'GET') return ctx.ok({ snapshot: this.store.snapshot(), exportedAt: this.now() });
     if (p === '/api/admin/import' && method === 'POST') {
       const snap = body.snapshot;
-      if (!snap || !Array.isArray(snap.users) || !Array.isArray(snap.projects)) return ctx.fail(400, 'INVALID_SNAPSHOT', '导入数据缺少 users / projects 集合');
+      // 【方案 A：先校验，再替换】2026-12-14
+      //
+      // 原实现只校验 users / projects 两个键是数组，就立即 this.store.replace(snap)。
+      // 而 replace() 是**整份替换 + 立即 flush**，这一步之后数据已经落盘。
+      // 后续 rebuildV2() / audit() 若因结构残缺抛错，数据回不来，前端只拿到 500，
+      // 会误以为「导入失败，可以重试」。
+      //
+      // 实测复现（隔离实例，非线上）：
+      //   导入 {users:[],projects:[]} → replace 落盘 → rebuildV2 通过
+      //   → audit() 在 engine.js:1714 `this.d.audit.push(...)` 抛
+      //     TypeError: Cannot read properties of undefined (reading 'push')
+      //   → 端点返回 500 INTERNAL_ERROR，但 users 已从 6 变 0。
+      //
+      // 修法：把「结构是否可用」的判断全部前移到 replace 之前。
+      // 判据不是「符合完整 schema」（那会把合法的精简快照也挡掉），
+      // 而是「导入后 rebuildV2 + audit 不会崩、且不会形成损坏库」——
+      // 即下方 badSnapshots 列举的三类：集合非数组、对象类键非对象、
+      // 以及旧库缺失但无法自动补齐的必需数组。
+      //
+      // 只校验、不改写：不替调用方补默认值（那等于静默改写用户的导入意图）。
+      if (!snap || typeof snap !== 'object' || Array.isArray(snap)) {
+        return ctx.fail(400, 'INVALID_SNAPSHOT', '导入数据缺少 snapshot 对象');
+      }
+      if (!Array.isArray(snap.users) || !Array.isArray(snap.projects)) {
+        return ctx.fail(400, 'INVALID_SNAPSHOT', '导入数据缺少 users / projects 集合');
+      }
+      const badSnapshots = [];
+      // ① 任何「本该是数组」的集合出现非数组值（含 null / 对象）。
+      //    审计集合 audit 尤其关键：audit() 无条件 push，非数组必崩，
+      //    且崩在落盘之后 —— 这是本缺陷的原始形态。
+      //    ensureV2Collections 只填「缺失的键」，**不会修**「存在但类型错的键」，
+      //    所以这里必须自己拦。
+      for (const k of REQUIRED_ARRAY_COLLECTIONS) {
+        if (snap[k] !== undefined && !Array.isArray(snap[k])) {
+          badSnapshots.push(`${k} 必须是数组，实为 ${snap[k] === null ? 'null' : typeof snap[k]}`);
+        }
+      }
+      // ② 老快照完全不带某些必需数组时，ensureV2Collections 会补空数组，
+      //    这是允许的（向下兼容）。但 audit / users / projects 三个不能缺失 ——
+      //    users/projects 上面已查；audit 缺失会让首次 audit 写入丢历史，
+      //    更重要的是「导入一份没有 audit 的快照」通常意味着快照本身不完整。
+      if (!Array.isArray(snap.audit)) {
+        badSnapshots.push('audit 必须是数组（导入快照须包含审计集合）');
+      }
+      // ③ 对象类键：rebuildV2 会读 policyFlags，non-object 会走进「重建为空对象」
+      //    分支把用户配置静默丢掉；counters / countersV2 参与 ID 自愈，非对象会崩。
+      for (const k of REQUIRED_OBJECT_KEYS) {
+        if (snap[k] !== undefined && (snap[k] === null || typeof snap[k] !== 'object' || Array.isArray(snap[k]))) {
+          badSnapshots.push(`${k} 必须是对象，实为 ${snap[k] === null ? 'null' : Array.isArray(snap[k]) ? 'array' : typeof snap[k]}`);
+        }
+      }
+      // ④ 临期窗口天数与 rebuildV2 的校验同口径：提前拦，避免落盘后才抛。
+      const amber = snap.policyFlags && snap.policyFlags.amberWindowDays;
+      if (amber !== undefined && (!Number.isFinite(amber) || amber < 0)) {
+        badSnapshots.push(`policyFlags.amberWindowDays 必须是 >= 0 的数字，实为 ${JSON.stringify(amber)}`);
+      }
+      if (badSnapshots.length) {
+        // 一次性报全，不让人「修一个、重试、再撞下一个」。
+        return ctx.fail(400, 'INVALID_SNAPSHOT', `导入快照结构不可用：${badSnapshots.join('；')}`);
+      }
+      // 校验全过 —— 从这里开始才是不可回退的写入。
       // __order 的剔除已在 CloudStore.replace() 内部统一处理（见 shared/cloud_store.js），
       // 此处直接传原始快照即可，无需在调用方重复实现，避免多处维护。
       this.store.replace(snap);
