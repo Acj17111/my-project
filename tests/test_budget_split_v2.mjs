@@ -817,3 +817,160 @@ test('查漏 / C6 金额为正：某一清单金额 0 或字段缺失 → C6 红
   assert.equal(c6miss.ok, false, '字段缺失必须被 C6 抓到');
   assert.match(c6miss.detail, /材料 \(缺失\)/, '缺失要报 (缺失)，不能报成 0');
 });
+
+/* ===========================================================================
+ * B-S1 回归 · 材料/劳务窗口不得各自出具「整屋预算书」（费用重复计列）
+ *
+ * 【缺陷原样】POST /api/v2/budget/books 原来只校验 windowType ∈ WINDOW_TYPES，
+ * 金额却一律按**整屋口径**算（tier.unitPriceTarget × area）。而 /tier 会把三个窗口
+ * 一起置为 NEGOTIATING + 写 tierKey，于是三个窗口**都满足出稿前置** →
+ * 一栋房子能出三本金额完全相同的「整屋 117,760」预算书，各自可被业主签成 CONFIRMED；
+ * 材料书再拆一次会拆出劳务 50,637 / 16 项，与劳务窗口的清单完全重叠 → 费用重复计列。
+ * 查漏 splitChecks 查不出来：它只对账「本书 lists ↔ 本书 amountTotal」，不看口径归属。
+ *
+ * 三条锁死：
+ *   ① 出稿：mat_budget / labor_budget → 400 NOT_ENG_BUDGET_WINDOW，且不留下预算书
+ *   ② 拆分：非 eng 书（缺陷时代遗留的 CONFIRMED + split）不能 split / unsplit
+ *   ③ 金额：GET /windows 的拆分金额只认 eng 书的 split —— mat/labor 书自己的 split 不算数
+ * =========================================================================== */
+test('B-S1 / 材料·劳务窗口不能单独出稿：400 NOT_ENG_BUDGET_WINDOW，且不留下预算书', () => {
+  const engine = makeEngine();
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
+  const aib = mint(engine, 'aib001', { expiresAt: TOKEN_EXPIRES });
+  POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey: 'standard', area: 128 }, own.token);
+
+  // 定档后三个窗口都是 NEGOTIATING + 有 tierKey —— 出稿前置（TIER_NOT_DECIDED / WINDOW_NOT_NEGOTIATING）
+  // 逐条满足。这正是原缺陷的土壤：三窗口都能出稿，只因为它们都能过那两道门。
+  for (const wt of ['eng_budget', 'mat_budget', 'labor_budget']) {
+    const w = winOf(engine, wt);
+    assert.equal(w.status, 'NEGOTIATING', `${wt} 定档后应为 NEGOTIATING`);
+    assert.equal(w.tierKey, 'standard', `${wt} 与工程窗口同档（重议裁决 §3.7）`);
+  }
+
+  for (const wt of ['mat_budget', 'labor_budget']) {
+    const r = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: wt, area: 128 }, aib.token);
+    assert.equal(r.status, 400, `${wt} 出稿必须被拒（原缺陷：200 + 金额是整屋 117760）`);
+    assert.equal(r.body.errCode, 'NOT_ENG_BUDGET_WINDOW');
+    assert.match(r.body.message, /拆分派生/, '消息要点明「材料/劳务窗口的金额由工程预算书拆分派生」');
+  }
+  assert.equal(engine.d.budgetBooks.length, 0, '被拒的请求不得留下任何预算书');
+
+  // 对照：eng_budget 照常出稿，金额仍是整屋总额（本修复不碰工程窗口的行为）
+  const okRes = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'eng_budget', area: 128 }, aib.token);
+  assert.equal(okRes.status, 200);
+  assert.equal(okRes.body.data.book.windowType, 'eng_budget');
+  assert.equal(okRes.body.data.book.amountTotal, 117760);
+  assert.equal(engine.d.budgetBooks.length, 1, '只应有一本 eng 预算书');
+
+  // 未定档/非法类型的既有校验不受影响（窗口类型校验在前，新断言在后）
+  const bad = POST(engine, '/api/v2/budget/books', { projectId: 'PG-001', windowType: 'drawings', area: 128 }, aib.token);
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.errCode, 'INVALID_WINDOW_TYPE');
+});
+
+test('B-S1 / 非 eng 书不能 split / unsplit：400 NOT_ENG_BUDGET_WINDOW，split 原样保留', () => {
+  const engine = makeEngine();
+  const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
+  const aib = mint(engine, 'aib001', { expiresAt: TOKEN_EXPIRES });
+  POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey: 'standard', area: 128 }, own.token);
+
+  // 手工注入一本「缺陷时代遗留」的材料窗口 CONFIRMED 书（现在端点已造不出来）。
+  // 它的 split 是拿整屋总额拆出来的 —— 所以它拆出的劳务清单与劳务窗口完全重叠。
+  const matSplit = mkStandardSplit();
+  engine.d.budgetBooks.push({
+    id: 'bb-PG-001-mat_budget-1', groupCode: 'PG-001', windowType: 'mat_budget',
+    bookNo: 'YS-2026-001-v1', version: 1, status: 'CONFIRMED', area: 128,
+    tierKey: 'standard', unitPrice: 920, amountTotal: 117760, split: matSplit,
+  });
+
+  // ① split：AI 本人（本组席位）也不行 → 400，不是 200，也不是 403
+  let r = splitBook(engine, 'bb-PG-001-mat_budget-1', aib.token);
+  assert.equal(r.status, 400, '材料窗口的书不能拆分');
+  assert.equal(r.body.errCode, 'NOT_ENG_BUDGET_WINDOW');
+  assert.match(r.body.message, /拆分派生/);
+
+  // ② unsplit：带 split 的非 eng 书也不能撤回（否则「撤回后重拆」仍可把重复计列洗一遍）
+  r = unsplitBook(engine, 'bb-PG-001-mat_budget-1', aib.token);
+  assert.equal(r.status, 400, '材料窗口的书不能撤回拆分');
+  assert.equal(r.body.errCode, 'NOT_ENG_BUDGET_WINDOW');
+  assert.ok(bookOf(engine, 'bb-PG-001-mat_budget-1').split, '被拒后 split 必须原样保留');
+
+  // ③ 权限仍在窗口类型判定之前：非本组 AI 依旧 403，而不是被当成「类型不对」放过去
+  const other = mint(engine, 'aib003', { expiresAt: TOKEN_EXPIRES });
+  r = splitBook(engine, 'bb-PG-001-mat_budget-1', other.token);
+  assert.equal(r.status, 403);
+  assert.equal(r.body.errCode, 'BOOK_SPLIT_FORBIDDEN');
+
+  // ④ 不存在的书仍是 404（新断言不吞掉既有的前置排序：书存在 → 停组 → 权限 → 窗口类型）
+  r = splitBook(engine, 'bb-PG-001-eng_budget-999', aib.token);
+  assert.equal(r.status, 404);
+  assert.equal(r.body.errCode, 'BOOK_NOT_FOUND');
+});
+
+test('B-S1 / GET windows 的拆分金额只认 eng 书的 split：生效态优先、版本最新，mat/labor 书自己的 split 不算数', () => {
+  const engine = makeEngine();
+  const { book, own, aib } = confirmedBook(engine);
+  splitBook(engine, book.id, aib.token);   // 真实拆分：eng v1 CONFIRMED 带 split
+
+  const amtOf = (items, wt) => items.find((x) => x.windowType === wt).amountTotal;
+  const before = windowItems(engine, own.token);
+  assert.equal(amtOf(before, 'mat_budget'), 67123, '基线：mat = 材料 58880 + 辅材 8243');
+  assert.equal(amtOf(before, 'labor_budget'), 50637, '基线：labor = 劳务 50637');
+
+  /** 造一本手工书（只带 splitBook 选取会读的字段） */
+  const mkBook = (id, wt, version, status, lists) => ({
+    id, groupCode: 'PG-001', windowType: wt, bookNo: `YS-2026-001-v${version}`,
+    version, status, area: 128, tierKey: 'standard', unitPrice: 920, amountTotal: 117760,
+    split: {
+      at: '2026-12-13T00:00:00.000Z', by: aib.acc.id, tierKey: 'standard', amountTotal: 117760,
+      lists,
+    },
+  });
+  const listsOf = (material, labor, auxiliary) => ({
+    material: { key: 'material', label: '材料清单', ratio: 0.5, amount: material, count: 38, sentQuoteIds: [] },
+    labor: { key: 'labor', label: '劳务清单', ratio: 0.43, amount: labor, count: 16, sentQuoteIds: [] },
+    auxiliary: { key: 'auxiliary', label: '施工辅材', ratio: 0.07, amount: auxiliary, count: 6, sentQuoteIds: [] },
+  });
+
+  // ① 遗留的 mat_budget 书带 split（拿整屋总额拆出来的）→ 绝不能被当作「该组已拆」的依据。
+  //    若按旧逻辑不限定 eng_budget 或按数组顺序取，mat 窗口会再次显示整屋口径金额。
+  engine.d.budgetBooks.push(mkBook('bb-PG-001-mat_budget-1', 'mat_budget', 1, 'CONFIRMED', listsOf(1000, 500, 100)));
+  const afterMat = windowItems(engine, own.token);
+  assert.equal(amtOf(afterMat, 'mat_budget'), 67123, 'mat 仍取 eng 书的拆分，不认 mat 书自己的 split');
+  assert.equal(amtOf(afterMat, 'labor_budget'), 50637);
+
+  // ② 多本 eng 书都带 split：生效态（CONFIRMED / LOCKED）优先，同态取 version 最大者
+  //    v2 是 SUPERSEDED（重议后被取代）→ 它的 split 不该再决定窗口金额
+  engine.d.budgetBooks.push(mkBook('bb-PG-001-eng_budget-2', 'eng_budget', 2, 'SUPERSEDED', listsOf(111, 222, 33)));
+  let items = windowItems(engine, own.token);
+  assert.equal(amtOf(items, 'mat_budget'), 67123, 'SUPERSEDED 版本的 split 不算数（v1 仍 CONFIRMED）');
+  assert.equal(amtOf(items, 'labor_budget'), 50637);
+
+  //    v1 被取代、v3 CONFIRMED 带 split → 取 v3
+  bookOf(engine, book.id).status = 'SUPERSEDED';
+  engine.d.budgetBooks.push(mkBook('bb-PG-001-eng_budget-3', 'eng_budget', 3, 'CONFIRMED', listsOf(200, 300, 40)));
+  items = windowItems(engine, own.token);
+  assert.equal(amtOf(items, 'mat_budget'), 240, '取 CONFIRMED 且版本最新的 v3：200 + 40');
+  assert.equal(amtOf(items, 'labor_budget'), 300);
+
+  // ③ LOCKED 是 CONFIRMED 的归档后继态：锁定后 split 仍在、清单仍发给供应商，
+  //    金额绝不能回退成整屋总额（否则「已发出材料清单 240」会被显示成「整屋 117,760」）。
+  engine.d.budgetBooks.push(mkBook('bb-PG-001-eng_budget-4', 'eng_budget', 4, 'LOCKED', listsOf(400, 500, 30)));
+  items = windowItems(engine, own.token);
+  assert.equal(amtOf(items, 'mat_budget'), 430, 'LOCKED 且版本最新的 v4 生效：400 + 30');
+  assert.equal(amtOf(items, 'labor_budget'), 500);
+
+  // ④ 没有任何生效态版本带 split（只剩 SUPERSEDED 的旧 split）→ 保守兜底：取版本最新的那本，
+  //    与改前「只有一本书带 split」时的行为一致，旧数据不会突然变成「未拆」。
+  for (const b of engine.d.budgetBooks) {
+    if (b.split && b.windowType === 'eng_budget') b.status = 'SUPERSEDED';
+  }
+  items = windowItems(engine, own.token);
+  assert.equal(amtOf(items, 'mat_budget'), 430, '兜底仍取版本最新的 v4');
+  assert.equal(amtOf(items, 'labor_budget'), 500);
+
+  // ⑤ 一本带 split 的都没有（全部删 split）→ 回退整档口径，三窗口都是整屋总额
+  for (const b of engine.d.budgetBooks) delete b.split;
+  items = windowItems(engine, own.token);
+  assert.deepEqual([...new Set(items.map((x) => x.amountTotal))], [117760], '无 split → 回整档总额');
+});

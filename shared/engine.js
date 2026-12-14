@@ -5853,6 +5853,33 @@ export class OpsEngine {  /**
         totalAll = resolved ? BudgetWindow.WINDOW_TYPES.length : null;
       }
 
+      // 【B-S1·选书】该组「已拆」的工程预算书 —— 它就是给 mat/labor 窗口算拆分后金额的那本
+      // （见 windowAmountOf）。只认 eng_budget 书：mat/labor 窗口的金额本就是它 split 的派生物，
+      // 拿 mat/labor 书反算 mat/labor 金额是循环论证；且 B-S1 之前产出的 mat/labor 书各带一份
+      // 「整屋口径」的 split，绝不能拿来当拆分金额（否则 mat 又显示成 117,760 整屋总额）。
+      //
+      // 【为什么不沿用 .find 取第一条】数组顺序不可控：组内可能有多本 eng 书带 split
+      // （v1 已拆、v2 重议后重拆；或旧数据留了 SUPERSEDED 的 split）。改为「生效态优先 → 版本最新」：
+      //   · 生效态 = CONFIRMED | LOCKED。LOCKED 是 CONFIRMED 的归档后继态 —— 锁定后 split 仍在、
+      //     清单可能早已发给供应商；若只认 CONFIRMED，锁定那一刻 mat/labor 金额就会回退成整屋总额，
+      //     与本次修复「别拿整屋总额冒充材料窗口金额」的方向正好相反。
+      //   · 同态多本取 version 最大者（重议后重拆只可能落在最新版本上）。
+      //   · 没有任何生效态版本带 split（只剩 SUPERSEDED/VOID 的旧 split，或手工改过的数据）
+      //     → 退回全部候选里版本最新的一本（保守兜底）：这样「只有一本书带 split」时
+      //     行为与改前完全一致，且旧数据不会突然变成「未拆」。
+      const splitBooks = (Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [])
+        .filter((b) => b && b.split && String(b.windowType) === 'eng_budget');
+      const pickSplitBook = (gc) => {
+        const mine = splitBooks.filter((b) => String(b.groupCode) === String(gc));
+        if (!mine.length) return null;
+        const active = mine.filter((b) => b.status === 'CONFIRMED' || b.status === 'LOCKED');
+        const pool = active.length ? active : mine;
+        return pool.reduce(
+          (best, b) => ((Number(b.version) || 0) > (Number(best.version) || 0) ? b : best),
+          pool[0],
+        );
+      };
+
       const items = slots.map((slot) => {
         const w = slot.window; // 未创建 → null（exists:false，前端显示「未开始」）
         const status = w ? String(w.status || 'DRAFT') : 'DRAFT';
@@ -5875,10 +5902,8 @@ export class OpsEngine {  /**
         // 拆分后 mat/labor 要显示各自清单的钱（屏 34 matTotal = 材料+辅材、屏 37 只显示劳务），
         // 故把「该组已确认预算书的 split」传进去。「已拆」的判据是 book.split 存在
         // （unsplit 会删掉它，自然回退整档口径），不按窗口 status 判 —— status 是投影，split 才是事实。
-        const splitBook = (Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [])
-          .find((b) => b && b.split
-            && String(b.groupCode) === String(slot.groupCode)
-            && String(b.windowType) === 'eng_budget');
+        // 选哪一本（多本带 split 时取生效态且版本最新者）见上方 pickSplitBook。
+        const splitBook = pickSplitBook(slot.groupCode);
         const { amountTotal, segments, amountBasis, amountSource } = BudgetWindow
           .windowAmountOf(w, tierKey, splitBook ? splitBook.split : null);
 
@@ -6389,6 +6414,21 @@ export class OpsEngine {  /**
       if (!BudgetWindow.WINDOW_TYPES.includes(windowType)) {
         return ctx.fail(400, 'INVALID_WINDOW_TYPE', `窗口类型非法，可选值：${BudgetWindow.WINDOW_TYPES.join(' / ')}`);
       }
+      // 【B-S1】只有工程预算窗口能出稿 —— 材料/劳务窗口的金额是「工程预算书 split」的派生产物
+      // （见 budget_window.js 的 windowAmountOf：拆后 mat = 材料+辅材、labor = 劳务），
+      // 而本端点下方的金额一律按**整屋口径**算（tier.unitPriceTarget × area）。
+      // 不拦的后果（已实测）：三个窗口会各出一本金额完全相同的「整屋 117,760」预算书 ——
+      //   ① 三本都能被业主签成 CONFIRMED，三份合同指着同一笔钱；
+      //   ② 材料书再拆一次会拆出劳务 50,637 / 16 项，与劳务窗口的清单完全重叠 → 费用重复计列；
+      //   ③ 查漏 splitChecks 只对账「本书 lists ↔ 本书 amountTotal」，七项全绿也查不出这种口径错。
+      // 与 /estimate 端点的裁决同口径（「材料/劳务窗口的金额是拆分产物，拆分前给它们初估口径错」），
+      // 只是出稿会把整屋价真正写进一份可签字的合同，后果更重，故必须在写库之前拦。
+      // 定档（/tier）仍对三窗口开放 —— 三档是「整屋档次」这一单一事实，三个窗口必须同档；
+      // 被限制的只是「把整屋金额出成材料/劳务的预算书」。
+      if (windowType !== 'eng_budget') {
+        return ctx.fail(400, 'NOT_ENG_BUDGET_WINDOW',
+          '材料/劳务窗口的金额由工程预算书拆分派生，不能单独出稿；出稿请使用 eng_budget 窗口');
+      }
       const groupCode = this.resolveProjectId(rawGroup);
       if (!groupCode) return ctx.fail(404, 'GROUP_NOT_FOUND', '项目组不存在');
       // 与定档端点同口径：停组是更底层的前置条件，先于身份判定
@@ -6778,6 +6818,16 @@ export class OpsEngine {  /**
         && !!dm && (Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String).includes(String(ctx.p.userId));
       if (!isSeatedAi && !isAdmin) {
         return { err: ctx.fail(403, 'BOOK_SPLIT_FORBIDDEN', '仅本组 AI 预算员可拆分/撤回清单') };
+      }
+      // 【B-S1】只有工程预算书能拆/撤清单 —— 材料/劳务窗口的金额本身就是「工程预算书 split」的
+      // 派生产物（见 windowAmountOf 的 amountSource：mat = 材料+辅材、labor = 劳务），
+      // 给它们再拆一次等于把同一笔整屋总额拆第二遍：材料书会拆出劳务 50,637 / 16 项，
+      // 与劳务窗口的清单完全重叠 → 费用重复计列，而 splitChecks 只对账「本书内」金额，查不出来。
+      // 放在权限判定之后：先回答「你有没有权做这件事」，再回答「这本书能不能拆」——
+      // 与下面 split 端点里 `book.status !== 'CONFIRMED' → 409` 同层，都是对书本身的判断。
+      if (String(book.windowType) !== 'eng_budget') {
+        return { err: ctx.fail(400, 'NOT_ENG_BUDGET_WINDOW',
+          '材料/劳务窗口的金额由工程预算书拆分派生，不能单独拆分/撤回清单；请对 eng_budget 预算书操作') };
       }
       // dm 一并返回：拆分埋点要用它算「席位上的执行者」（见 split 端点）。
       // gate 里已经查过一次成员表，调用方不必重复查 —— 重复查还会让人以为两处口径可以不同。
