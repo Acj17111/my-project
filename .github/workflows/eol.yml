@@ -77,7 +77,7 @@ jobs:
       #   工作区行尾由「eol 属性 + autocrlf」共同决定，无法单独
       #   证伪 eol 属性是否写对。该参数不符时脚本以退出码 2 失败。
       - name: Check EOL convention
-        run: sh scripts/ci_check_eol.sh --require-no-autocrlf
+        run: sh scripts/ci_eol_check.sh --require-no-autocrlf
 
       # ── 阶段：失败时给出修复指引 ─────────────────────────────
       # 只在失败时执行。
