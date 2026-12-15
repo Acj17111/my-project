@@ -12938,6 +12938,8 @@ function renderS22(el) {
     + '可看后端 weekCalls.byAction 的分项），'
     + '本周起算 ' + (wk.weekStartsAt ? fmtLocalDT(wk.weekStartsAt) : '—') + '（UTC 周一），'
     + '重复初估也计入（结果没变，AI 确实又算了一遍）。'
+    + '其中有效变更 ' + (Number(wk.changedTrue) || 0) + ' 次、重复计算 ' + (Number(wk.changedFalse) || 0)
+    + ' 次（两者之和 = 本周调用 ' + (Number(wk.total) || 0) + '）。'
     + '后端 notModeled 中仍无数据源的两项：' + nm.join(' / ')
     + ' —— 它们是「功能还没建模」，不是「数值为 0」。');
 

@@ -3204,6 +3204,11 @@ export class OpsEngine {  /**
     let skippedInvalid = 0;      // 有记录、但不是合法时间戳：数据被手改过，值得报警
     let skippedBeforeWeek = 0;   // 时间戳合法但不属本周：正常过滤，不是异常
     let skippedMalformed = 0;    // 连记录本身都不是对象：根本没有时间戳可言
+    // P3-4：本周调用里「有实际变化」与「重复计算（结果没变）」分开计数。
+    // 两者都是真实调用（changed:false 也照记，不改写入逻辑），只是展示层要能分开看，
+    // 免得屏 22 把「又点了两次按钮」读成「AI 很闲」或「AI 很忙」。
+    let changedTrue = 0;
+    let changedFalse = 0;
     for (const c of rows) {
       scanned += 1;
       // 【为什么不把坏行算进 invalid】invalid 的字面含义是「有时间戳但时间戳非法」，
@@ -3219,6 +3224,10 @@ export class OpsEngine {  /**
       // 与 recordAgentCall 的兜底口径一致，避免同一个动作在两处被归到不同的桶。
       const act = c.action && AGENT_CALL_ACTIONS[c.action] ? c.action : 'BUDGET_ESTIMATE';
       byAction[act] += 1;
+      // P3-4：按 result.changed 如实分桶。缺 changed 字段的旧记录（或 null）不算「有效变更」，
+      // 计入 changedFalse —— 口径与「结果没变」一致：没有证据表明它改变了任何数据。
+      if (c.result && c.result.changed === true) changedTrue += 1;
+      else changedFalse += 1;
       if (c.agentId == null) { unattributed += 1; continue; }
       const k = String(c.agentId);
       byAgent[k] = (byAgent[k] || 0) + 1;
@@ -3229,6 +3238,10 @@ export class OpsEngine {  /**
       byAgent,
       unattributed,
       byAction,
+      // P3-4：有效变更数（changed:true）与重复计算数（changed:false 或缺省），
+      // 两者之和恒等于 total。展示层据此把「本周调用」拆开看，不改变任何写入逻辑。
+      changedTrue,
+      changedFalse,
       // scanned / skipped 是为了让「统计数字对不上」能被发现：过去非法时间戳被静默跳过，
       // 数据被手改后本周调用会莫名少算，却没有任何线索。三个跳过原因必须分开看 ——
       // beforeWeek 是正常的跨周过滤，跟着它去查数据只会白费功夫；
@@ -3268,14 +3281,26 @@ export class OpsEngine {  /**
     const accounts = (Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [])
       .filter((a) => a && /^AI_/.test(String(a.role || '')));
 
+    // P3-3：先建「席位账号 → 服务组」反向索引（一次请求只建一份），
+    // 取代对每个账号 × 每个组做 includes 的 O(accounts × groups) 扫描。
+    // 仍基于同一份 seats（同一组 agentSeatSnapshot 结果），不改变任何口径。
+    const codesBySeat = new Map();
+    for (const [code, s] of seats) {
+      for (const uid of s.aiBudgetIds) {
+        if (!codesBySeat.has(uid)) codesBySeat.set(uid, []);
+        codesBySeat.get(uid).push(code);
+      }
+      for (const uid of s.aiDocIds) {
+        if (!codesBySeat.has(uid)) codesBySeat.set(uid, []);
+        codesBySeat.get(uid).push(code);
+      }
+    }
+
     const items = accounts.map((a) => {
       const role = String(a.role);
       // 席位类型由角色推导（一对一）；角色到席位的映射放在常量里，不散落字面量。
       const seatType = AGENT_ROLE_TO_SEAT[role] || null;
-      const groupCodes = [];
-      if (seatType) {
-        for (const [code, s] of seats) if (s[seatType].includes(String(a.id))) groupCodes.push(code);
-      }
+      const groupCodes = seatType ? (codesBySeat.get(String(a.id)) || []).slice() : [];
       groupCodes.sort();
       // 服务端是唯一边界：shapeV2('groupAccounts') 会删 passwordHash / passwordSalt、
       // 打码 phone / credential。这里只投影名册白名单字段，绝不整行透传。

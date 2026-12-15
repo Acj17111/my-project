@@ -742,3 +742,51 @@ test('M9 · 撤回清单落一条 BUDGET_BOOK_UNSPLIT；拆-撤-拆 记 2 拆 1 
   assert.deepEqual(Object.keys(d.weekCalls.byAgent), ['gacct-aib-001']);
   assert.equal(d.weekCalls.byAction.BUDGET_BOOK_UNSPLIT, 2);
 });
+
+/* ==========================================================================
+ * P3-4 · 本周调用按 result.changed 分出「有效变更 / 重复计算」
+ *   —— 展示层拆分，不改变写入逻辑（changed:false 仍记一次真实调用）
+ * ======================================================================== */
+
+test('P3-4 · weekCalls.changedTrue/changedFalse 按 result.changed 如实分桶，且之和 === total', () => {
+  const h = ready();
+  // 第一次初估：changed:true（真实变更）
+  const first = estimate(h.engine, h.design.token);
+  assert.equal(first.body.data.changed, true);
+  // 同一档位 + 同一面积再算一次：changed:false（重复计算，仍是一次真实调用）
+  const second = estimate(h.engine, h.design.token);
+  assert.equal(second.body.data.changed, false);
+
+  const wk = roster(h.engine, h.owner.token).body.data.weekCalls;
+  assert.equal(wk.total, 2, '两次都记（changed:false 也记）');
+  assert.equal(wk.changedTrue, 1, '只有第一次是有实际变化的');
+  assert.equal(wk.changedFalse, 1, '第二次结果没变，是重复计算');
+  assert.equal(wk.changedTrue + wk.changedFalse, wk.total,
+    '有效变更 + 重复计算 === total，三者必须能对账');
+});
+
+test('P3-4 · 缺 result.changed 的旧记录不计入 changedTrue（无证据就不算变更）', () => {
+  const h = ready();
+  estimate(h.engine, h.design.token);
+  const seed = h.engine.d.agentCalls[0];
+  // 模拟一条历史遗留记录：没有 result.changed 字段
+  h.engine.d.agentCalls.push({ ...seed, id: 'acall-legacy-1', result: { amountTotal: 1 } });
+  const wk = roster(h.engine, h.owner.token).body.data.weekCalls;
+  assert.equal(wk.total, 2);
+  assert.equal(wk.changedTrue, 1, '首条 changed:true 计 1');
+  assert.equal(wk.changedFalse, 1, '缺 changed 的旧记录按「无变更」计');
+  assert.equal(wk.changedTrue + wk.changedFalse, wk.total);
+});
+
+test('P3-3 · agentRosterView 用反向索引算 groupCodes，结果与逐组扫描口径一致', () => {
+  const h = ready();
+  const d = roster(h.engine, h.owner.token).body.data;
+  const aib = d.items.find((x) => x.code === 'AIB-001');
+  assert.ok(aib, '名册里必须有 AIB-001');
+  const expectCodes = [];
+  const seats = h.engine.agentSeatSnapshot();
+  for (const [code, s] of seats) if (s.aiBudgetIds.includes(String(aib.id))) expectCodes.push(code);
+  expectCodes.sort();
+  assert.deepEqual(aib.groupCodes, expectCodes, 'groupCodes 必须与逐组扫描的结果逐项相同');
+  assert.equal(aib.groupCount, expectCodes.length);
+});
