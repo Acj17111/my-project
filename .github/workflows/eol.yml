@@ -47,6 +47,22 @@ jobs:
         with:
           node-version: '20'
 
+      # ── 阶段：统一行尾配置（checkout 之后、校验之前）──────────
+      # 【顺序很关键】必须先设 core.autocrlf=false，再重新检出，最后才校验：
+      #   ① GitHub Actions 的 checkout 不会设置 core.autocrlf（为空）。
+      #   ② 校验脚本带 --require-no-autocrlf 守卫：autocrlf != false 时直接
+      #      以退出码 2 失败（之前 CI 一直卡在这里，与行尾无关）。
+      #   ③ 只设 autocrlf 不够 —— 已检出文件的落盘行尾不会自动改变，
+      #      必须重新检出，eol 属性才会重新生效。
+      # 顺序：git config core.autocrlf false → 重新检出 → 校验。
+      - name: Configure core.autocrlf=false and re-checkout
+        run: |
+          git config core.autocrlf false
+          echo "core.autocrlf=$(git config --get core.autocrlf)"
+          # 按 .gitattributes 的 eol 属性重新落盘（不删未跟踪文件）
+          git checkout-index -f -a
+          echo "工作区已按 eol 属性重新检出"
+
       # ── 阶段：静态检查（在构建/测试之前）────────────────────
       # 放在这一步的理由：
       #   ① 它 3 秒跑完且不依赖构建产物，早期失败能省下后面的等待
