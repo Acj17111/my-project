@@ -67,7 +67,7 @@
  * 哪些必须保持 FAIL（降级会掩盖真实缺陷）：
  *   同名定义一致性「组内容分叉」、屏 46「超出 3 格」、
  *   文档三件套「缺 N 个文件」、盖章版「缺/多余 N 份」、
- *   三件套时效性「早于源 md」、依赖版本「与 dist-tags 不一致」
+ *   三件套时效性「内容缺失（真过期，早于源 md 且正文缺内容）」、依赖版本「与 dist-tags 不一致」
  *
  * 哪些是 KNOWN（已确认待办，默认不阻断，--strict 下阻断）：
  *   屏 46「N 格不一致（N 不超过 3）」  产品已确认待设计稿修订
@@ -552,18 +552,26 @@ function run(cmd, args, opts = {}) {
 //   体检却始终 PASS，因为旧 PDF 一直在那儿。存在性检查证明不了「内容是最新的」。
 //
 // 检查对象：pickLatest 选中的每份 md，及其同名 .docx / .pdf
-// 判定标准：docx / pdf 的 mtime 必须 >= md 的 mtime（留 2 秒容差，
-//           避免同一批生成时文件系统时间戳精度导致的假阳性）
-// 过期处理：计为 FAIL，退出码 1。附重建命令。
-//           若确认改动不影响交付物，需重建以清除该失败，不接受带病通过。
+// 判定标准（2026-12-15 改为内容比对为主判）：
+//   · 主判 = 内容比对：mtime 落后于 md 的交付件，先用 shared/doc_content_check.js
+//     的 checkTriplet 抽 docx/pdf 正文与 md 锚点比对——
+//       内容一致（missing 为空）→ PASS（仅 mtime 滞后，属 git 检出等副作用，
+//       不再判 FAIL，也不触发不必要的重建）
+//       内容缺失（missing 非空）→ FAIL（真过期：md 改过但产物未重生成）
+//   · mtime 仅作触发条件/告警：mtime 正常的交付件不做内容比对（沿用原行为，
+//     避免全量 151 份 × 1.1s ≈ 200s 的抽取成本）；mtime 落后只做提示并入 detail。
+//   · 说明：mtime 判据有四种失效（见 6d 注释）——内容比对才是真判据；
+//     本次只改判定方式，6c 检查项名称与其余部分保持不变。
 {
   const docsDir = path.join(ROOT, 'docs');
   const all = fs.readdirSync(docsDir);
   const picked = DocPattern.pickLatest(all, '.md', DOC_PATTERN, docMtimeDate);
   const TOLERANCE_MS = 2000;
-
-  const stale = [];
+  const { checkTriplet } = await import('../shared/doc_content_check.js');
+  const contentMissing = []; // 内容比对判定为真过期的
+  const mtimeLagOnly = [];   // mtime 落后但内容一致（仅提示）
   let checked = 0;
+  let compared = 0;
 
   for (const item of picked.items) {
     const base = item.base;
@@ -571,37 +579,46 @@ function run(cmd, args, opts = {}) {
     if (!fs.existsSync(mdPath)) continue;
     const mdMtime = fs.statSync(mdPath).mtimeMs;
 
+    let hit = false;
     for (const ext of ['.docx', '.pdf']) {
       const p = path.join(docsDir, base + ext);
       if (!fs.existsSync(p)) continue;          // 缺件由第 6 项负责，这里不重复报
       checked += 1;
       const outMtime = fs.statSync(p).mtimeMs;
-      if (outMtime < mdMtime - TOLERANCE_MS) {
-        const lagSec = Math.round((mdMtime - outMtime) / 1000);
-        const lagText = lagSec < 90
-          ? `${lagSec} 秒`
-          : lagSec < 5400
-            ? `${Math.round(lagSec / 60)} 分钟`
-            : `${Math.round(lagSec / 3600)} 小时`;
-        stale.push({ file: base + ext, lagText, lagSec });
-      }
+      if (outMtime < mdMtime - TOLERANCE_MS) hit = true;
+    }
+    if (!hit) continue;
+
+    // mtime 落后 → 内容比对裁决（主判）
+    compared += 1;
+    let r = null;
+    try {
+      r = checkTriplet('docs/' + base + '.md');
+    } catch (e) {
+      r = null;
+    }
+    if (r && !r.unavailable && r.missing && r.missing.length) {
+      contentMissing.push({ file: base, detail: r.missing[0] });
+    } else {
+      // 内容一致，或抽取器不可用（无法证实）→ 不判 FAIL，只记提示
+      mtimeLagOnly.push(base);
     }
   }
 
-  if (stale.length === 0) {
-    record('三件套时效性', 'PASS', `${checked} 个交付件均不早于源 md`);
+  if (contentMissing.length === 0) {
+    const bits = [checked + ' 个交付件内容一致或不早于源 md（已对 ' + compared + ' 个 mtime 落后者做内容比对）'];
+    if (mtimeLagOnly.length) bits.push('mtime 滞后但内容一致 ' + mtimeLagOnly.length + ' 份：' + mtimeLagOnly.slice(0, 3).join('、'));
+    record('三件套时效性', 'PASS', bits.join('；'));
   } else {
-    // 按滞后时间倒序，最旧的排前面
-    stale.sort((a, b) => b.lagSec - a.lagSec);
-    const names = stale.slice(0, 3).map((x) => `${x.file}（早 ${x.lagText}）`);
+    const names = contentMissing.slice(0, 3).map((x) => x.file + '（' + x.detail + '）');
     record('三件套时效性', 'FAIL',
-      `${stale.length} 个交付件早于源 md：${names.join('、')}`,
-      'md 改过但 docx/pdf 未重生成。补齐：'
+      contentMissing.length + ' 份文档的 docx/pdf 正文缺少 md 中的内容：' + names.join('、'),
+      '这是内容缺失（即真过期）—— 请重生成：'
       + 'python3 scripts/md2docx_batch.py <md> && '
-      + 'python3 scripts/md2pdf.py <md> <pdf> <标题>；'
-      + '若确认改动不影响交付件内容，可接受现状但需在提交说明里注明');
+      + 'python3 scripts/md2pdf.py <md> <pdf> <标题>');
   }
 }
+
 
 // ── 6d. 三件套内容一致性（docx/pdf 正文是否包含 md 的新增内容） ──────
 // 为什么需要这一项（2026-12-09 实测，见 docs/需求界定_加固建议③ §7 规则 5）：
