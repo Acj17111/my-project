@@ -16,6 +16,8 @@ archive/
 
 # 运行时产物与备份快照
 output/
+# output 打包产物（如 output_archive_YYYYMMDD.zip，体积大，不入库）
+output_archive_*.zip
 # 历史产物归档（2026-12-07 起，output/ 的旧内容移到这里，不删只归档）
 output-archive/
 archive/sealed/
