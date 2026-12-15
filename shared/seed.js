@@ -177,7 +177,23 @@ const MONEY_ARCHIVE_TYPES = ['budget', 'settlement', 'project_contract', 'materi
 
 // T-05：仅 PG-001 / PG-002 建立到 v1 演示项目的映射，其余为空；
 // 封存计时以组级 flowStates.completedAt 为准，不依赖 v1 projects.status。
-const legacyProjectIdFor = (k) => (k === 1 ? 'prj-001' : k === 2 ? 'prj-002' : null);
+// 【2026-12-16 方案 A】映射改为按组 code（PG-001→prj-001、PG-002→prj-002），不再是按序号 k。
+// 为什么要导出：账号可见范围 projectIds 与组 legacyProjectId 必须同一真源，不能在别处再写一份。
+// 新增组（k>2）legacyProjectId=null → 在 v1 资源层不可见（v1 projects 只有 2 条且 L0 冻结）。
+const LEGACY_PROJECT_OF_GROUP = { 'PG-001': 'prj-001', 'PG-002': 'prj-002' };
+const legacyProjectIdFor = (kOrCode) => {
+  const key = typeof kOrCode === 'number' ? groupCode(kOrCode) : String(kOrCode || '');
+  return Object.prototype.hasOwnProperty.call(LEGACY_PROJECT_OF_GROUP, key) ? LEGACY_PROJECT_OF_GROUP[key] : null;
+};
+/** 账号 groupIds → v1 项目 id 可见集（经 groups[].legacyProjectId 唯一映射，去重保序） */
+export function legacyProjectIdsOf(gids) {
+  const out = [];
+  for (const g of (Array.isArray(gids) ? gids : [])) {
+    const pid = legacyProjectIdFor(g);
+    if (pid && !out.includes(pid)) out.push(pid);
+  }
+  return out;
+}
 
 function groupStatusFor(k) {
   if (k === 1) return 'ACTIVE';            // 与 prj-001 一致
@@ -324,7 +340,10 @@ function buildV2Seed() {
         phone: `138****${pad4(i)}`,
         credential: '演示资质·已脱敏占位',
         groupIds: gids,
-        projectIds: gids.slice(),
+        // 【2026-12-16 方案 A】projectIds = v1 项目 id 可见集（prj-*），由 groupIds 经
+        // groups[].legacyProjectId 派生；组编码只留在 groupIds 里，不再混入 projectIds。
+        // 否则 visibleProjects()（只认 projects[].id）过滤后恒为 0 条，/api/budgets 等 v1 端点永远空。
+        projectIds: legacyProjectIdsOf(gids),
         source: 'pool',
         createdAt,
         reviewedAt: createdAt,
