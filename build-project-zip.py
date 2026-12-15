@@ -31,6 +31,19 @@ G0 / S2-C  项目打包器（自包含，仅 Python 标准库）
   zip 条目时间取自源文件 mtime，写入顺序按路径排序，压缩级别固定 9，
   非 ASCII 文件名置 UTF-8 标志位。源文件不变时重复运行得到相同字节。
 
+【可执行位保留】
+  zip 文件条目的 external_attr 不再写死 0o100644，而是按源文件判定：
+    · 可执行 → 0o100755（rwxr-xr-x）
+    · 普通   → 0o100644（rw-r--r--）
+  目录仍统一 0o40755。
+  判定「可执行」的依据按优先级：
+    1) git 索引模式（git ls-files -s 的 100755）—— Windows 的 os.stat 不反映
+       可执行位（MSYS 的 ls 显示 -rwxr-xr-x 但 os.stat 返回 0o666），
+       索引模式是跨平台唯一可靠的权威来源；
+    2) POSIX 上 os.stat 的执行位（S_IXUSR|S_IXGRP|S_IXOTH）；
+    3) 都没有则按 0o100644（普通文件）。
+  解压后（unzip 会按 external_attr 还原权限），可执行项保持可执行。
+
 【运行】
   python build-project-zip.py
   python build-project-zip.py "D:\path\project-root"
@@ -43,6 +56,7 @@ G0 / S2-C  项目打包器（自包含，仅 Python 标准库）
 import fnmatch
 import hashlib
 import os
+import subprocess
 import sys
 import time
 import zipfile
@@ -118,9 +132,73 @@ def collect_dirs(root, src_root, arc_root, apply_exclusions):
     return dirs, files
 
 
+# ── 可执行位判定 ────────────────────────────────────────────────
+
+def _git_executable_paths(git_root):
+    """Return a set of repo-relative posix paths whose git index mode is 100755.
+
+    git ls-files -s 输出形如: "100755 <sha> 0\t<path>"。
+    Windows 的 os.stat 不反映可执行位（MSYS 的 ls 显示 -rwxr-xr-x 但
+    os.stat 返回 0o666），因此 git 索引模式是跨平台唯一可靠的权威来源。
+    任何异常（不在 git 仓库 / 无 git / 旧 git）都退化为空集合。
+    """
+    try:
+        out = subprocess.run(
+            ['git', '-c', 'core.quotepath=false', 'ls-files', '-s'],
+            cwd=git_root, capture_output=True, text=True, timeout=60,
+        )
+    except Exception:
+        return set()
+    if out.returncode != 0:
+        return set()
+    paths = set()
+    for line in out.stdout.splitlines():
+        if '\t' not in line:
+            continue
+        meta, rel = line.split('\t', 1)
+        mode = meta.split()[0] if meta.split() else ''
+        if mode == '100755':
+            paths.add(rel.strip())
+    return paths
+
+
+def _is_executable(full, src_root, git_exec_paths):
+    """源文件是否应按可执行文件写入 zip。
+
+    判定优先级：
+      1) git 索引模式为 100755（跨平台权威，Windows 上也有效）；
+      2) POSIX 的 os.stat 执行位（覆盖未入库的本地 chmod +x 文件）；
+      3) 均否 → 普通文件。
+    """
+    # 1) git 索引模式
+    if git_exec_paths:
+        try:
+            rel = os.path.relpath(full, src_root).replace('\\', '/')
+        except ValueError:
+            rel = None
+        if rel and rel in git_exec_paths:
+            return True
+    # 2) POSIX 执行位（Windows 下 os.stat 恒为 0o666，不会误判）
+    try:
+        st = os.stat(full)
+        if getattr(st, 'st_mode', 0) & 0o111:
+            return True
+    except OSError:
+        pass
+    return False
+
+
+def _file_external_attr(full, src_root, git_exec_paths):
+    """按源文件权限返回 ZipInfo.external_attr（高 16 位是 unix mode）。"""
+    mode = 0o100755 if _is_executable(full, src_root, git_exec_paths) else 0o100644
+    return mode << 16
+
+
 def write_zip(out_path, src_root, arc_root, apply_exclusions):
     dirs, files = collect_dirs(src_root, src_root, arc_root, apply_exclusions)
     raw_total = sum(os.path.getsize(p) for _, p in files)
+    # git 索引里的可执行文件集合（相对 src_root；src_root 不在 git 仓库时为空）
+    git_exec_paths = _git_executable_paths(src_root)
     with zipfile.ZipFile(out_path, 'w', compression=zipfile.ZIP_DEFLATED,
                          compresslevel=COMPRESS_LEVEL) as z:
         for arc, full in dirs:
@@ -136,7 +214,7 @@ def write_zip(out_path, src_root, arc_root, apply_exclusions):
             zi = zipfile.ZipInfo(arc, date_time=time.localtime(st.st_mtime)[:6])
             zi.compress_type = zipfile.ZIP_DEFLATED
             zi.create_system = 0
-            zi.external_attr = 0o100644 << 16
+            zi.external_attr = _file_external_attr(full, src_root, git_exec_paths)
             if not arc.isascii():
                 zi.flag_bits |= 0x800
             with open(full, 'rb') as f:
