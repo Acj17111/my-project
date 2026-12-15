@@ -453,3 +453,4 @@ npm run check:eol                                    # 收尾必跑
 | 18 | `docs/48屏与API对照表` L115/190/293 仍写「无任何落点」 | ✅ 有意保留为历史陈述；L116 新增「当前实现见 `engine.js`」备注行（`01789c6`） |
 | 19 | 非 Windows 实测未做 | ⚠ `wsl.exe` 双重拦截、docker/podman 未装 |
 | 20 | `docs/GitHub推送排查记录_20261212.docx` 有未提交改动 | ⚠ 双方约定不动 |
+- 改动 `.mjs`/`.js`/`.md` 等文本文件时，**保存/写入必须保持 CRLF**（`.gitattributes` 里 `*.mjs text eol=crlf`；`.gitattributes` 自身、`scripts/ci_check_eol.sh`、`dist/check-remotes` 为 LF 豁免）。落盘 LF 会被 `npm run check:eol` 拦截（exit 1）。批量写文件用 `newline='\r\n'` 或在写后跑 `npm run check:eol` 确认。
