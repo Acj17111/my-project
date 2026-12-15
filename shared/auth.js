@@ -23,7 +23,10 @@ export const PROJECT_TRANSITIONS = {
 // v2 资源不使用本矩阵，统一走 ARCHIVE_MATRIX / canArchive / authorizeV2，避免旧端点绕过新边界。
 export const MATRIX = {
   OWNER: { projects: 'r', customers: 'r', progress: 'r', budgets: 'r', materials: 'r', changes: 'rw', warranty: 'r', messages: 'rw' },
-  DESIGN: { projects: 'r', progress: 'r', materials: 'r', changes: 'r', messages: 'rw' },
+  // 方案 B（2026-12-16）：DESIGN 增加 budgets:'r'（只读）。原矩阵 DESIGN 无 budgets 键 →
+  // GET /api/budgets 403；屏 28/32 data-api 声明了该接口，放开后 DESIGN 可读预算列表。
+  // 注意 shapeRecord 对非 ADMIN/OWNER 仍打码 planned/actual（金额不可见），本项仅放开路由准入。
+  DESIGN: { projects: 'r', progress: 'r', budgets: 'r', materials: 'r', changes: 'r', messages: 'rw' },
   SUPERVISOR: { projects: 'r', progress: 'r', materials: 'r', changes: 'r', messages: 'rw' },
   SUPPLIER: { projects: 'r', materials: 'rw', changes: 'r', messages: 'rw' },
   CONTRACTOR: { projects: 'r', progress: 'rw', changes: 'r', messages: 'rw' },

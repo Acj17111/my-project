@@ -112,8 +112,16 @@ test('管理员审核通过后新用户可登录，且按项目隔离', async ()
 
 test('服务端字段裁剪：预算金额、客户电话、材料单价按角色隐藏', async () => {
   const dt = (await api('POST', '/api/auth/login', { body: { username: 'designer', password: DEMO_PASSWORD } })).payload.data.token;
+  // 【2026-12-16 方案 B】DESIGN 已放开 budgets:'r'（只读）→ GET /api/budgets 由 403 改为 200；
+  // 但金额字段仍被 shapeRecord 打码（非 ADMIN/OWNER → planned/actual=null, masked=true）。
   const bud = await api('GET', '/api/budgets', { token: dt });
-  assert.equal(bud.status, 403, '设计角色无预算读权限');
+  assert.equal(bud.status, 200, '设计角色已放开预算读权限（只读）');
+  const budItems = bud.payload.data.items || [];
+  for (const it of budItems) {
+    assert.equal(it.planned, null, '设计角色看不到预算金额 planned（服务端打码）');
+    assert.equal(it.actual, null, '设计角色看不到预算金额 actual（服务端打码）');
+    assert.equal(it.masked, true, '打码标记为 true');
+  }
   const cust = await api('GET', '/api/customers', { token: dt });
   assert.equal(cust.status, 403, '设计角色无客户读权限');
   const ot = (await api('POST', '/api/auth/login', { body: { username: 'owner', password: DEMO_PASSWORD } })).payload.data.token;
@@ -126,8 +134,10 @@ test('服务端字段裁剪：预算金额、客户电话、材料单价按角�
   const matSupplier = await api('GET', '/api/materials', { token: st });
   assert.equal(typeof matSupplier.payload.data.items[0].unitPrice, 'number', '供应商可见单价');
   const overview = await api('GET', '/api/overview', { token: dt });
-  assert.equal(overview.payload.data.moneyVisible, false);
-  assert.equal(overview.payload.data.kpi.budgetTotal, null);
+  // 【2026-12-16 方案 B】moneyVisible 直接取自 can(role,'budgets','r')：
+  // DESIGN 放开 budgets:'r' 后 → moneyVisible 由 false 变 true（预算汇总金额随之可见）。
+  assert.equal(overview.payload.data.moneyVisible, true, '设计角色已可读预算（moneyVisible=true）');
+  assert.equal(typeof overview.payload.data.kpi.budgetTotal, 'number', '预算总额随 moneyVisible 可见');
 });
 
 test('业务数据 CRUD、敏感打码、幂等重放与持久化回读', async () => {

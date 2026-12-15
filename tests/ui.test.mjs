@@ -133,7 +133,10 @@ test('管理员：平台桌面 / 项目 / 客户 / 分享 / 后台均可渲染',
 test('普通角色：可见工作台但无管理员后台，字段裁剪体现在页面', async () => {
   const t = await login('designer', DEMO_PASSWORD);
   const ov = await renderAt('#/app/overview', t);
-  assert.match(ov, /当前角色无预算金额查看权限/);
+  // 【2026-12-16 方案 B】DESIGN 已放开 budgets:'r' → moneyVisible=true →
+  // 概览页不再显示「无预算金额查看权限」，而是渲染预算图表 + 预算总额。
+  assert.ok(!ov.includes('当前角色无预算金额查看权限'), '设计角色已可读预算，不应再出现无权限文案');
+  assert.match(ov, /预算分类：计划 vs 实际支出/, '设计角色可看预算分类图表');
   const blocked = await renderAt('#/app/admin', t);
   assert.match(blocked, /无权访问该页面/);
   // 【2026-12 变更】materials 已迁至新版（屏 25），v1 此页改为迁移提示页，
