@@ -77,6 +77,8 @@
     "check:eol:json": "node scripts/check_eol_convention.mjs --json",
     "ci:eol": "sh scripts/ci_check_eol.sh",
     "ci:eol:strict": "sh scripts/ci_check_eol.sh --strict",
+    "crlf2lf": "python3 scripts/crlf2lf.py",
+    "crlf2lf:apply": "python3 scripts/crlf2lf.py --apply",
     "check:postpush": "node scripts/post_push_check.mjs",
     "check:postpush:full": "node scripts/post_push_check.mjs --full",
     "check:postpush:json": "node scripts/post_push_check.mjs --json"
