@@ -70,11 +70,12 @@ export const SCREEN_ACL = {
   19: { grant: { roles: ['OWNER', 'SUPPLIER'] }, note: '材料合约 · 分级解锁（material_contract → mat_budget）' },
   20: { grant: { roles: ['OWNER', 'SUPERVISOR'] }, note: '竣工验收 · 质保起算（warranty 不在窗口矩阵）' },
   21: { grant: { all: true }, note: '项目交流 @项目管理员。全体角色' },
-  22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER'] }, note: 'AI 智能体中心。与后端 AGENT_ROSTER_ROLES'
-    + '（OWNER / PROJECT_ADMIN / ADMIN）同口径。ADMIN 不列在 roles 里不是漏写 —— canEnterScreen 对 ADMIN'
-    + '全域放行（engine 侧 canWindow/canArchive 同款短路），不靠白名单列举。'
-    + '⚠️ AI_BUDGET / AI_DOC 暂不给：后端 GET /api/v2/agents 与 /agents/actions 均过 AGENT_ROSTER_ROLES'
-    + '（engine.js:5333），给入口只会造出「看得见点不动」的 403。要放开须同时改后端白名单与本表。' },
+  22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER', 'AI_BUDGET', 'AI_DOC'] }, note: 'AI 智能体中心。与后端 AGENT_ROSTER_ROLES'
+    + '（OWNER / PROJECT_ADMIN / ADMIN / AI_BUDGET / AI_DOC）同口径。ADMIN 不列在 roles 里不是漏写 ——'
+    + ' canEnterScreen 对 ADMIN 全域放行（engine 侧 canWindow/canArchive 同款短路），不靠白名单列举。'
+    + '方案 B（2026-12-15）：AI_BUDGET / AI_DOC 放开入口，但服务端强制收窄 ——'
+    + ' GET /api/v2/agents 只返回自己那一行、summary 按自己重算；'
+    + ' GET /api/v2/agents/actions 强制 agentId = 登录 userId（不信任 query）。' },
 
   // ── 屏 23–27：各角色工作台 ──────────────────────────────────────
   23: { grant: { roles: ['DESIGN'] }, note: '设计工作台。⚠️ 见 CONFLICTS #3（工作台只给本职，不用窗口宽判）' },

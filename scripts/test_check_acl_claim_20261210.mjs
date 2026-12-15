@@ -17,7 +17,7 @@
  * ⚠️ 本脚本会临时篡改仓库内的两个文件（但必须还原）
  * ---------------------------------------------------------------------------
  *   ① scripts/lib/acl_claim_cases_20261210.mjs  —— 场景1：把一条 expect 改错
- *   ② shared/screen_acl.js                      —— 场景2：把屏 22 的 roles 加宽一个角色
+ *   ② shared/screen_acl.js                      —— 场景2：把屏 22 的 roles 加宽一个（后端仍拒绝的）角色
  *
  * 还原保障 = 「两重自动 + 一重手工」：
  *   ① try / finally：即使断言抛异常也把原文写回（每个篡改点独立包裹）；
@@ -68,13 +68,20 @@ const BACKUP_KEEP = 20;
 const UNREACHABLE_BASE = 'http://127.0.0.1:1';
 
 /** 场景1 篡改的目标案例 id 与其原值 / 篡改值 */
-const SCENARIO1_CASE_ID = "id: 'screen22-aib-denied'";
-const SCENARIO1_FROM = 'expect: 403';
-const SCENARIO1_TO = 'expect: 200';
+// 【2026-12-15 方案 B】原目标 screen22-aib-denied（AI_BUDGET 视为 403）已随方案 B 改为
+// screen22-aib-self（AI_BUDGET 视为 200）。场景1 改为篡改 screen22-aib-self 的 expect：
+//   原值 200 → 篡改成 403，校验器应报「期望 403、实测 200」→ 退出码 1。
+// 用「把对的改错」而非「把错的改对」，语义仍成立：断言失真 → 校验器必须报错。
+const SCENARIO1_CASE_ID = "id: 'screen22-aib-self'";
+const SCENARIO1_FROM = 'expect: 200';
+const SCENARIO1_TO = 'expect: 403';
 
 /** 场景2 篡改的目标：屏 22 的 roles 白名单（原文必须唯一，否则拒绝执行） */
-const SCENARIO2_FROM = "22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER'] }";
-const SCENARIO2_TO = "22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER', 'AI_BUDGET'] }";
+// 方案 B 后屏 22 roles 为 ['PROJECT_ADMIN','OWNER','AI_BUDGET','AI_DOC']，后端对 AI_BUDGET 放行（200）。
+// 要模拟「菜单比后端宽」（菜单放行 ∧ 后端 403 → FAIL），必须让菜单**放行**而后端**拒绝**。
+// 做法：往 roles 里塞一个后端仍会 403 的角色 'DESIGN'（DESIGN 不在 AGENT_ROSTER_ROLES 白名单里）。
+const SCENARIO2_FROM = "22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER', 'AI_BUDGET', 'AI_DOC'] }";
+const SCENARIO2_TO = "22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER', 'AI_BUDGET', 'AI_DOC', 'DESIGN'] }";
 
 /**
  * 篡改登记表：文件路径 → { original, backupPath }。
@@ -275,8 +282,8 @@ function gitDiffStat(absPath) {
 }
 
 /**
- * 构造场景1 的篡改内容：把 screen22-aib-denied 的 expect 403 改成 200。
- * 定位方式为「先找案例 id，再找它之后第一个 expect: 403」，
+ * 构造场景1 的篡改内容：把 screen22-aib-self 的 expect 200 改成 403（方案 B 后）。
+ * 定位方式为「先找案例 id，再找它之后第一个 expect: 200」，
  * 并校验该 expect 没有跨到下一条案例 —— 案例表结构变了就明确报错，而不是瞎改。
  * @param {string} src 原文
  * @returns {string} 篡改后的内容
@@ -285,16 +292,16 @@ function tamperCaseExpect(src) {
   const idIdx = src.indexOf(SCENARIO1_CASE_ID);
   if (idIdx < 0) throw new Error(`案例表里找不到 ${SCENARIO1_CASE_ID}，场景1 无法定位篡改点`);
   const expIdx = src.indexOf(SCENARIO1_FROM, idIdx);
-  if (expIdx < 0) throw new Error('screen22-aib-denied 里找不到 expect: 403，场景1 无法执行');
+  if (expIdx < 0) throw new Error('screen22-aib-self 里找不到 expect: 200，场景1 无法执行');
   const nextIdIdx = src.indexOf("\n    id: '", idIdx + SCENARIO1_CASE_ID.length);
   if (nextIdIdx >= 0 && nextIdIdx < expIdx) {
-    throw new Error('screen22-aib-denied 里已不含 expect: 403（可能被改为别的值），场景1 无法执行');
+    throw new Error('screen22-aib-self 里已不含 expect: 200（可能被改为别的值），场景1 无法执行');
   }
   return src.slice(0, expIdx) + SCENARIO1_TO + src.slice(expIdx + SCENARIO1_FROM.length);
 }
 
 /**
- * 构造场景2 的篡改内容：给屏 22 的 roles 加 AI_BUDGET。
+ * 构造场景2 的篡改内容：往屏 22 的 roles 里加一个后端仍 403 的角色 DESIGN（方案 B 后）。
  * 必须确认 needle 在原文件中唯一，否则 replace 会改错屏（屏 10/11/15/40 也用同一串 roles）。
  * @param {string} src 原文
  * @returns {string} 篡改后的内容
@@ -329,7 +336,7 @@ function scenarioAssertDrift() {
     const backupPath = registerRestore(CASES_FILE, original);
     fs.writeFileSync(CASES_FILE, tampered, 'utf8');
     tamperedOk = true;
-    steps.push('  篡改：screen22-aib-denied 的 expect 403 → 200');
+    steps.push('  篡改：screen22-aib-self 的 expect 200 → 403');
     if (backupPath) steps.push(`  备份：${backupPath}`);
 
     const r1 = runChecker();
@@ -362,8 +369,8 @@ function scenarioAssertDrift() {
 
 /**
  * 场景2 · 菜单越宽（最重要）
- * 给屏 22 的 roles 加 AI_BUDGET（后端仍 403）→ 校验器必须报 1 且输出含「越权可见」
- * → 恢复 → 必须报 0，且 git diff 回到跑前基线。
+ * 往屏 22 的 roles 里加 DESIGN（后端对 DESIGN 仍 403，方案 B 后）→ 校验器必须报 1
+ * 且输出含「越权可见」→ 恢复 → 必须报 0，且 git diff 回到跑前基线。
  * 这一条同时验证三件事：校验器抓得到「菜单比后端宽」、能区分 1 与 2、以及真的把业务文件还原了。
  * @returns {{title:string, steps:string[], ok:boolean}}
  */
@@ -383,7 +390,7 @@ function scenarioMenuTooWide() {
     const backupPath = registerRestore(ACL_FILE, original);
     fs.writeFileSync(ACL_FILE, tampered, 'utf8');
     tamperedOk = true;
-    steps.push("  篡改：屏 22 roles 加 'AI_BUDGET'（后端 /api/v2/agents 对 AI_BUDGET 仍 403）");
+    steps.push("  篡改：屏 22 roles 加 'DESIGN'（后端 /api/v2/agents 对 DESIGN 仍 403）");
     if (backupPath) steps.push(`  备份：${backupPath}`);
 
     const r1 = runChecker();

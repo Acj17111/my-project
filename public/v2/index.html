@@ -1753,8 +1753,12 @@
 </section>
 
 <!-- ============================================================
-     屏 22 · AI 智能体中心 · 角色：业主 / 项目管理员 / 平台管理员
+     屏 22 · AI 智能体中心 · 角色：业主 / 项目管理员 / 平台管理员 / AI（自查）
      接口：GET /api/v2/agents[?projectId=] · GET /api/v2/agents/actions
+     【方案 B（2026-12-15）】AI_BUDGET / AI_DOC 可进本屏，但服务端强制收窄：
+       GET /agents 只返回自己那一行、summary 按本人重算（groupsWithSeat / totalSeatSlots
+       收窄为自己，不是全平台 30 组 / 60 槽）；GET /agents/actions 强制 agentId =
+       登录 userId，外部传 ?agentId= 不生效。前端按 S22_AI_SELF_ROLES 切换自查口径文案。
      【本屏的红线是「诚实」—— 四条口径，别为了整齐改回去】
       ① 4 个 KPI 里「常驻智能体」（summary.total = 10）与「本周调用」
          （weekCalls.total）都有真实数据源；一次 AI 初估 = 一次调用，
@@ -1772,7 +1776,7 @@
          所以本屏不放「确认建议」按钮 —— 摆一个点了 404 的按钮就是骗人。
      ============================================================ -->
 <section class="unit" id="s22" data-screen="22" data-api="GET /api/v2/agents、GET /api/v2/agents/actions" hidden>
-  <div class="unit-head"><span class="unit-no">22</span><span class="unit-title">AI 智能体中心</span><span class="unit-role">项目管理员 / 业主</span></div>
+  <div class="unit-head"><span class="unit-no">22</span><span class="unit-title">AI 智能体中心</span><span class="unit-role">项目管理员 / 业主 / AI（自查）</span></div>
   <div class="phone">
     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
     <div class="screen">
@@ -1804,7 +1808,7 @@
           <div class="card">
             <div class="card-head"><span class="h4">智能体名册</span><span class="rv" data-ov="s22-roster-head">—</span></div>
             <div data-ov-rows="s22-roster"></div>
-            <div class="note"><span class="grow">排序由后端给（先按角色：AI 预算员在 AI 资料员之前，同角色内按编号升序），前端不重排、不过滤。条目只含名册字段；口令散列与盐由服务端剔除，本页不展示也无法展示。</span></div>
+            <div class="note"><span class="grow">排序由后端给（先按角色：AI 预算员在 AI 资料员之前，同角色内按编号升序），前端不重排、不过滤。条目只含名册字段；口令散列与盐由服务端剔除，本页不展示也无法展示。当前登录角色为 AI 账号时，服务端已收窄为只返回自己那一行，summary 也按本人重算。</span></div>
           </div>
 
           <div class="card">

@@ -175,17 +175,38 @@ const main = async () => {
 
   // ---- ⑩ AI 预算员能否进屏 22 ----
   //
-  // 【2026-12-10 更正】这里原本断言「AI_BUDGET 可读 /api/v2/agents」（期望 200），
-  // 那是 P3-2 作废前的错误结论 —— P3-2 当时以为「后端无角色限制」，实际后端有
-  // AGENT_ROSTER_ROLES = ['OWNER','PROJECT_ADMIN','ADMIN']（engine.js:310 / 5345）。
-  // 实测 AI_BUDGET 返回 403 PERMISSION_DENIED，所以旧断言永远 FAIL。
-  //
-  // 现在改为断言真实行为：AI_BUDGET 被拒（403）。这条同时充当「屏 22 门禁仍然生效」
-  // 的回归保护 —— 若哪天有人把门禁放开又没同步菜单，这里会红。
+  // 【2026-12-15 方案 B 更正】原断言是「AI_BUDGET 访问 /api/v2/agents 应被 403 拒绝」。
+  // 方案 B 落地后规则变了：
+  //   · AGENT_ROSTER_ROLES 放开 AI_BUDGET / AI_DOC → 再返回 403 说明白名单没生效；
+  //   · 但服务端必须强制收窄：AI 只能看到「自己那一行」，summary 按自己重算；
+  //   · GET /agents/actions 对 AI 强制 agentId = 登录 userId（忽略外部 query）。
+  // 所以这里改为断言「能进 + 只见自己 + 看不到别人」，而不是断言 403。
   const aibAgents = await api('GET', '/api/v2/agents', aib);
-  check(aibAgents.status === 403 && aibAgents.code === 'PERMISSION_DENIED',
-    'AI_BUDGET 访问 /api/v2/agents 应被 403 拒绝（AGENT_ROSTER_ROLES 门禁生效）',
+  check(aibAgents.status === 200, 'AI_BUDGET 可进 /api/v2/agents（方案 B 白名单生效）',
     `实际 status=${aibAgents.status} code=${aibAgents.code}`);
+  if (aibAgents.status === 200) {
+    const items = (aibAgents.data && aibAgents.data.items) || [];
+    check(items.length === 1 && items[0].code === 'AIB-001',
+      'AI_BUDGET 名下名册只回自己那一行（gacct-aib-001）',
+      `实际 ${items.length} 条：${items.map((x) => x.code).join(',')}`);
+    const sm = (aibAgents.data && aibAgents.data.summary) || {};
+    check(sm.total === 1 && sm.byRole && sm.byRole.AI_BUDGET === 1 && !sm.byRole.AI_DOC,
+      'AI 视角 summary 按自己重算（total=1，只有本角色）',
+      JSON.stringify(sm));
+  }
+  const aibSeekOther = await api('GET', '/api/v2/agents/actions?agentId=gacct-aib-002', aib);
+  const seekItems = (aibSeekOther.data && aibSeekOther.data.items) || [];
+  check(aibSeekOther.status === 200
+    && seekItems.every((x) => String(x.agentId) === 'gacct-aib-001'),
+    'AI_BUDGET 传 ?agentId= 别人的 id 不生效（服务端强制 agentId = 登录 userId）',
+    `status=${aibSeekOther.status} 返回 ${seekItems.length} 条，` +
+    `其中非本人 ${seekItems.filter((x) => String(x.agentId) !== 'gacct-aib-001').length} 条`);
+
+  // 反向回归：非授权角色（设计）仍必须 403 —— 白名单放开的是 AI 角色，不是所有角色。
+  const desAgents = await api('GET', '/api/v2/agents', des);
+  check(desAgents.status === 403 && desAgents.code === 'PERMISSION_DENIED',
+    'DESIGN 访问 /api/v2/agents 仍被 403 拒绝（门禁未被误放开）',
+    `实际 status=${desAgents.status} code=${desAgents.code}`);
 
   console.log('\n' + '='.repeat(64));
   console.log(`结果：pass=${pass} fail=${fail}`);

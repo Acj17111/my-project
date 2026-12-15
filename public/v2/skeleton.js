@@ -12797,7 +12797,8 @@ async function signS20(el) {
 //      空集表示「还没人发起过初估」，把后端 note 原样贴出来，不拿 audit 凑行；
 //   ⑤ 不画「确认建议」按钮：POST /{id}/confirm 后端没实现（没有「建议」概念），
 //      摆一个点了 404 的按钮就是骗人。
-// 权限：OWNER / PROJECT_ADMIN / ADMIN；其余角色 403 → 无权限分支卡（后端 message 原文透传）。
+// 权限：OWNER / PROJECT_ADMIN / ADMIN 与 AI 智能体（AI_BUDGET / AI_DOC，方案 B：只读自己）；
+// 其余角色 403 → 无权限分支卡（后端 message 原文透传）。
 // ============================================================
 // 【为什么用与后端同名的常量，而不是 S22_ROLES】2026-12-11 改。
 // 原名 S22_ROLES 是「镜像后端 AGENT_ROSTER_ROLES」—— 内容相同、名字不同。
@@ -12805,7 +12806,11 @@ async function signS20(el) {
 // 只改后端不改前端 → 前端仍放行、后端返回 403，正是 M-1 要防的「菜单放行 ∧ 后端 403」。
 // 改名后两侧同名，检查器会报 WARN「内容相同，建议合并到单一真源」，
 // 任何一侧单独改动都会变成 FAIL（内容不同）。这是把「沉默的重复」变成「可见的重复」。
-const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN'];   // 与 shared/engine.js:310 镜像，仅用于屏上说明
+const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN', 'AI_BUDGET', 'AI_DOC'];   // 与 shared/engine.js:310 镜像，仅用于屏上说明
+// 方案 B（2026-12-15）：AI_BUDGET / AI_DOC 也进可见角色，但服务端对它们强制收窄：
+//   GET /agents 只返回自己那一行、summary 按自己重算；
+//   GET /agents/actions 强制 agentId = 登录 userId（不信任 query）。
+const S22_AI_SELF_ROLES = ['AI_BUDGET', 'AI_DOC'];   // 只读「自己」的角色：屏上文案要改成自查口径
 /** seatType → 中文（后端一对一：aiBudgetIds = 材料预算席位，aiDocIds = 资料席位） */
 const S22_SEAT_LABELS = { aiBudgetIds: '材料预算席位', aiDocIds: '资料席位' };
 /** 账号状态 → 色标；文字仍取后端 statusLabel，不另建中英映射 */
@@ -12944,9 +12949,12 @@ function renderS22(el) {
     + ' —— 它们是「功能还没建模」，不是「数值为 0」。');
 
   const allowed = AGENT_ROSTER_ROLES.indexOf(String(S22.role || '')) >= 0;
+  const isAiSelf = S22_AI_SELF_ROLES.indexOf(String(S22.role || '')) >= 0;
   setOv(el, 's22-role', '当前角色 ' + metaRoleLabel(S22.meta, S22.role) + ' · '
     + (allowed ? '可查看智能体名册' : '不在名册可见角色内')
-    + ' · 名册是全平台口径（' + total + ' 个 AI 账号），不随项目组变化');
+    + (isAiSelf
+      ? ' · 当前为 AI 自助口径：只显示你自己那一行，summary 与调用记录均按本人重算（服务端强制收窄）'
+      : ' · 名册是全平台口径（' + total + ' 个 AI 账号），不随项目组变化'));
 
   // ---------- 名册：按角色分段，段序 = 后端 items 的先后（不重排） ----------
   const roster = $('[data-ov-rows="s22-roster"]', el);
@@ -12985,12 +12993,20 @@ function renderS22(el) {
   setOv(el, 's22-seat-head', withSeat + ' 组有席位 / ' + slots + ' 席位槽');
   setOv(el, 's22-seat-groups', String(withSeat));
   setOv(el, 's22-seat-slots', String(slots));
-  setOv(el, 's22-seat-note', withSeat + ' 个组都配了 AI 席位，编制容量 ' + slots + ' 个席位槽'
-    + '（= 项目组数 × 2 类席位）。' + slots + ' 是席位槽、不是智能体数：常驻智能体只有 ' + total + ' 个，'
-    + '每个 AI 同时在多个组任职，各 AI 服务组数合计 ' + inService + ' 个'
-    + (inService === slots
-      ? '，与编制容量相等 —— 当前没有空席位槽。'
-      : '，比编制容量少 ' + (slots - inService) + ' 个 —— 说明有空席位槽。'));
+  if (isAiSelf) {
+    // 方案 B：AI 自助视角下 summary 是「自己」的口径（groupsWithSeat = 自己占席位的组数，
+    // totalSeatSlots = 1），不能套全平台的「组数 × 2 类席位」文案。
+    setOv(el, 's22-seat-note', '当前为 AI 自助口径：按登录账号重算 —— '
+      + '你占席位的组 ' + withSeat + ' 个 / 自身席位容量 ' + slots + ' 个席位槽；'
+      + '名册里只显示你自己的那一行（' + total + ' 条）。全平台席位概览不对 AI 账号开放。');
+  } else {
+    setOv(el, 's22-seat-note', withSeat + ' 个组都配了 AI 席位，编制容量 ' + slots + ' 个席位槽'
+      + '（= 项目组数 × 2 类席位）。' + slots + ' 是席位槽、不是智能体数：常驻智能体只有 ' + total + ' 个，'
+      + '每个 AI 同时在多个组任职，各 AI 服务组数合计 ' + inService + ' 个'
+      + (inService === slots
+        ? '，与编制容量相等 —— 当前没有空席位槽。'
+        : '，比编制容量少 ' + (slots - inService) + ' 个 —— 说明有空席位槽。'));
+  }
 
   // ---------- 本组席位：只有传了 projectId 后端才回 currentGroup ----------
   const cur = S22.currentGroup;
@@ -13016,10 +13032,16 @@ function renderS22(el) {
   }
 
   renderS22Actions(el);
-  setOv(el, 's22-hint', (cur
-    ? '名册与席位概览来自 GET /api/v2/agents（全平台口径）；本组席位按所选项目组传 projectId 取得。'
-    : '名册已正常读取（全平台口径）；「本组席位」需要项目组上下文，当前账号没有可见项目组，故不显示该卡。')
-    + ' 动作记录来自 GET /api/v2/agents/actions，只认 AI 初估的真实调用，不用人工操作凑数。');
+  if (isAiSelf) {
+    setOv(el, 's22-hint', 'GET /api/v2/agents 已按当前 AI 账号收窄：名册只有自己那一行，summary 按本人重算；'
+      + '「本组席位」只回你自己在该组的席位归属。'
+      + ' GET /api/v2/agents/actions 强制 agentId = 登录账号，传别人的 agentId 不生效。');
+  } else {
+    setOv(el, 's22-hint', (cur
+      ? '名册与席位概览来自 GET /api/v2/agents（全平台口径）；本组席位按所选项目组传 projectId 取得。'
+      : '名册已正常读取（全平台口径）；「本组席位」需要项目组上下文，当前账号没有可见项目组，故不显示该卡。')
+      + ' 动作记录来自 GET /api/v2/agents/actions，只认 AI 初估的真实调用，不用人工操作凑数。');
+  }
 }
 
 async function loadS22(el, keepCode) {
@@ -13095,8 +13117,8 @@ async function loadS22(el, keepCode) {
         's22-roster-head', 's22-seat-head', 's22-seat-groups', 's22-seat-slots', 's22-seat-note',
         's22-cur-code', 's22-cur-budget', 's22-cur-doc', 's22-cur-note'], '—');
       setOv(el, 's22-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
-        + '（HTTP 403 · ' + (e.code || '') + '）。本屏仅业主 / 项目管理员 / 平台管理员可查看智能体名册；'
-        + '设计 / 施工 / 监理 / 供应商与 AI 账号一律 403。');
+        + '（HTTP 403 · ' + (e.code || '') + '）。本屏仅业主 / 项目管理员 / 平台管理员与 AI 智能体'
+        + '（AI 账号只可查看自己的调用记录）可查看；设计 / 施工 / 监理 / 供应商一律 403。');
       setOv(el, 's22-hint', '名册数据未读取：本屏不显示任何占位数字，避免把「看不到」误读成「没有」。');
       const st2 = $('.status .st-right', el);
       if (st2) st2.textContent = '无权限 · 403';

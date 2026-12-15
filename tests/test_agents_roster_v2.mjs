@@ -322,3 +322,154 @@ test('agents · 同账号占两类席位时，summary 必须显式给出 seatMis
   // 证明这不是「数字变小」而是「容量与实际不符」：totalSeatSlots 没变
   assert.equal(bad.seatMismatch, bad.totalSeatSlots - 59, '差值应等于 容量 - 实际占位');
 });
+
+/* ==========================================================================
+ * 八、方案 B（2026-12-15）· AI 角色自助视角：能进、但只能看自己
+ *
+ * 背景：原门禁 AGENT_ROSTER_ROLES = ['OWNER','PROJECT_ADMIN','ADMIN'] 把
+ * AI_BUDGET / AI_DOC 一律 403，导致「AI 能在 agentCalls 里被记录，却看不到
+ * 自己的调用记录」。方案 B 放开白名单，但**必须服务端强制收窄**：
+ *   ① 名册只回自己那一行，summary 按自己重算（不是全平台 60 槽）；
+ *   ② ?projectId= 的 currentGroup 只回自己的席位；
+ *   ③ /agents/actions 强制 agentId = 登录 userId，外部 query 不生效；
+ *   ④ 授权角色之外的角色（DESIGN 等）仍 403。
+ * ======================================================================== */
+
+const rosterOf = (engineArg, token, query) => GET(engineArg, '/api/v2/agents', token, query);
+
+test('方案B · AI_BUDGET 可进 /api/v2/agents，但只看到自己那一行', () => {
+  const t = mint(engine, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const r = rosterOf(engine, t.token);
+  assert.equal(r.status, 200, 'AI_BUDGET 应可进名册（方案 B 白名单已放开）');
+  const d = r.body.data;
+  assert.equal(d.items.length, 1, 'AI 名下名册只应回 1 行');
+  assert.equal(d.items[0].id, 'gacct-aib-001', '那一行必须是自己');
+  assert.equal(d.summary.total, 1, 'summary.total 按自己重算');
+  assert.equal(d.summary.byRole.AI_BUDGET, 1, 'byRole 只含自己的角色');
+  assert.equal(d.summary.byRole.AI_DOC, undefined, '不得泄露另一角色的计数');
+  assert.equal(d.summary.totalSeatSlots, d.summary.groupsWithSeat,
+    'AI 视角的席位容量 = 自己占席位的组数（每组建制 1 个自己的席位槽）');
+  assert.ok(d.summary.totalSeatSlots < 60, '不得暴露全平台 60 个席位槽');
+  assert.equal(d.summary.groupsWithSeat, d.items[0].groupCount,
+    'summary.groupsWithSeat 应等于自己占席位的组数');
+});
+
+test('方案B · AI_DOC 同理（都只看到自己那一行）', () => {
+  const t = mint(engine, 'aid001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const r = rosterOf(engine, t.token);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.items.length, 1);
+  assert.equal(r.body.data.items[0].id, 'gacct-aid-001');
+  assert.equal(r.body.data.items[0].role, 'AI_DOC');
+  assert.equal(r.body.data.summary.total, 1);
+});
+
+test('方案B · AI 视角的 summary 与全平台口径严格不同（证明收窄不是摆设）', () => {
+  const full = GET(engine, '/api/v2/agents', owner.token).body.data.summary;
+  const t = mint(engine, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const mine = GET(engine, '/api/v2/agents', t.token).body.data.summary;
+  assert.equal(full.total, 10);
+  assert.equal(mine.total, 1);
+  assert.equal(full.totalSeatSlots, 60);
+  assert.ok(mine.totalSeatSlots < full.totalSeatSlots, 'AI 视角的席位容量必须远小于全平台 60 槽');
+  assert.equal(mine.totalSeatSlots, mine.groupsWithSeat, 'AI 视角席位容量 = 自己占席位的组数');
+  assert.ok(full.groupsWithSeat > mine.groupsWithSeat, 'AI 只该看到自己占的组，不是全平台 30 组');
+});
+
+test('方案B · AI 视角 + projectId：currentGroup 只回自己的席位，不暴露同组其他 AI', () => {
+  const t = mint(engine, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES });
+  const r = GET(engine, '/api/v2/agents', t.token, { projectId: 'PG-001' });
+  assert.equal(r.status, 200);
+  const cur = r.body.data.currentGroup;
+  assert.equal(cur.groupCode, 'PG-001');
+  // 自己若在本组有席位则出现，且绝不出现别人
+  assert.ok(cur.aiBudgetIds.every((x) => String(x) === 'gacct-aib-001'),
+    'aiBudgetIds 只能是本人，不能把同组别的 AI 带出来');
+  assert.ok(cur.aiDocIds.every((x) => String(x) === 'gacct-aib-001'),
+    'aiDocIds 同理');
+  // 与全平台视角对照：OWNER 能看到整组的两个席位
+  const full = GET(engine, '/api/v2/agents', owner.token, { projectId: 'PG-001' }).body.data.currentGroup;
+  assert.ok(full.aiBudgetIds.length + full.aiDocIds.length >= 1, 'OWNER 视角仍是整组席位');
+});
+
+test('方案B · /agents/actions：AI 强制 agentId=自己，传别人的 ?agentId= 不生效', () => {
+  // 独立引擎造一条真实调用记录：PG-001 的 AI 预算是 aib001，记录落 gacct-aib-001 名下
+  const e = makeEngine();
+  const own2 = mint(e, 'own001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const des2 = mint(e, 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const aib2 = mint(e, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const post = (p, body, token) => e.request({
+    method: 'POST', path: p, body, query: {},
+    headers: { authorization: `Bearer ${token}` },
+  });
+  const tier = post('/api/v2/budget/window/PG-001/tier', { tierKey: 'standard' }, own2.token);
+  assert.equal(tier.status, 200, '定档前置失败：' + JSON.stringify(tier.body).slice(0, 200));
+  const est = post('/api/v2/budget/window/PG-001/estimate', { area: 100 }, des2.token);
+  assert.equal(est.status, 200, '初估前置失败：' + JSON.stringify(est.body).slice(0, 200));
+  const call0 = (Array.isArray(e.d.agentCalls) ? e.d.agentCalls : [])[0];
+  assert.ok(call0, '初估应落一条调用记录');
+  assert.equal(String(call0.agentId), 'gacct-aib-001');
+
+  // AI 自己读：200，且只看得到自己的记录
+  const mine = GET(e, '/api/v2/agents/actions', aib2.token);
+  assert.equal(mine.status, 200, 'AI_BUDGET 应可读自己的调用记录');
+  assert.ok(mine.body.data.items.length >= 1);
+  assert.ok(mine.body.data.items.every((x) => String(x.agentId) === 'gacct-aib-001'),
+    'AI 视角下只能看到自己的记录');
+
+  // 关键：AI 传别人的 agentId 也不生效 —— 强制收窄，不信任 query
+  const seekOther = GET(e, '/api/v2/agents/actions', aib2.token, { agentId: 'gacct-aib-002' });
+  assert.equal(seekOther.status, 200);
+  assert.ok(seekOther.body.data.items.every((x) => String(x.agentId) === 'gacct-aib-001'),
+    '传别人的 agentId 不得返回别人的记录（服务端强制 agentId=登录 userId）');
+
+  // OWNER 视角不受影响：能看到全平台记录
+  const seeAll = GET(e, '/api/v2/agents/actions', own2.token);
+  assert.equal(seeAll.status, 200);
+  assert.ok(seeAll.body.data.items.length >= 1);
+  assert.equal(seeAll.body.data.total, seekOther.body.data.total,
+    'OWNER 不受收窄影响');
+});
+
+test('方案B · 非授权角色（DESIGN / CONTRACTOR）仍 403 —— 白名单放开的是 AI 不是所有角色', () => {
+  for (const [who, t] of [['DESIGN', design], ['CONTRACTOR', contractor]]) {
+    const r = GET(engine, '/api/v2/agents/actions', t.token);
+    assert.equal(r.status, 403, `${who} 不应看到调用记录`);
+    assert.equal(r.body.errCode, 'PERMISSION_DENIED');
+  }
+});
+test('方案B · AI 视角 weekCalls 收窄为本人：不泄露其他 AI 的调用量', () => {
+  // 造两条记录：一条执行者是 aib001（PG-001 席位），另一条伪造给 aib002，
+  // 全平台 total=2，但 aib001 视角只应看到 1（且 byAgent 只有自己那一个键）。
+  const e = makeEngine();
+  const own2 = mint(e, 'own001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const des2 = mint(e, 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const aib2 = mint(e, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const aid2 = mint(e, 'aid001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
+  const post = (p, body, token) => e.request({
+    method: 'POST', path: p, body, query: {},
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(post('/api/v2/budget/window/PG-001/tier', { tierKey: 'standard' }, own2.token).status, 200);
+  assert.equal(post('/api/v2/budget/window/PG-001/estimate', { area: 100 }, des2.token).status, 200);
+  // 伪造一条属于 aib002 的记录（直接 push，测的是「读取视角」不是「写入路径」）
+  e.d.agentCalls.push({
+    ...e.d.agentCalls[0], id: 'acall-fake-aib2', agentId: 'gacct-aib-002', agentCode: 'AIB-002',
+  });
+
+  const full = GET(e, '/api/v2/agents', own2.token).body.data.weekCalls;
+  assert.equal(full.total, 2, '全平台口径仍是 2 条');
+  assert.ok(Object.keys(full.byAgent).length >= 2, '全平台 byAgent 含多个 AI');
+
+  const mine = GET(e, '/api/v2/agents', aib2.token).body.data.weekCalls;
+  assert.equal(mine.total, 1, 'AI 视角只统计自己那 1 条');
+  assert.deepEqual(Object.keys(mine.byAgent), ['gacct-aib-001'], 'byAgent 只留自己那一个键');
+  assert.equal(mine.byAgent['gacct-aib-001'], 1);
+  assert.equal(mine.byAgent['gacct-aib-002'], undefined, '不得出现别人的调用次数');
+  assert.equal(mine.changedTrue + mine.changedFalse, mine.total, 'AI 视角下两者之和仍 === total');
+  assert.equal(mine.skipped.invalid, 0, 'AI 视角不暴露全平台扫描诊断');
+  // AI_DOC 同理
+  const doc = GET(e, '/api/v2/agents', aid2.token).body.data.weekCalls;
+  assert.equal(doc.total, 0, 'aid001 没有任何调用 → 0');
+  assert.deepEqual(Object.keys(doc.byAgent), ['gacct-aid-001']);
+});

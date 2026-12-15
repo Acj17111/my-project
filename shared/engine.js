@@ -307,7 +307,11 @@ const V2_COLLECTION_KEYS = [
  * groupIds 是种子里「显式落盘的轮转结果」，一旦席位表被改（增删席位），两者会漂移；
  * 反查才是「此刻谁在本组任职」的唯一事实。
  */
-const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; // 屏 22 三个可见角色
+// 方案 B（2026-12-15）：放开 AI_BUDGET / AI_DOC 查看自己的调用记录，但必须服务端强制收窄：
+//   · AI 角色在 agentRosterView 里只能看到「自己那一行」，summary 按自己重算；
+//   · AI 角色在 /agents/actions 里强制 agentId = ctx.p.userId（忽略外部传入的 query）。
+// 不这样做的话，仅加白名单会让 AI 看到全平台名册与他组金额/触发人。
+const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN', 'AI_BUDGET', 'AI_DOC']; // 屏 22 可见角色（含 AI 自查）
 const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 类席位 = 60 席
 const AGENT_ROLE_TO_SEAT = { AI_BUDGET: 'aiBudgetIds', AI_DOC: 'aiDocIds' };
 const AGENT_ROLE_ORDER = ['AI_BUDGET', 'AI_DOC'];               // 名册排序：预算员在前
@@ -3275,11 +3279,55 @@ export class OpsEngine {  /**
    * GET /api/v2/agents 的投影。
    * 名册事实 + 本周真实调用次数 + 两条「未建模」声明；不掺任何推测出来的比率。
    */
+  /**
+   * 方案 B（2026-12-15）：把 weekCalls 收窄到单个 AI 账号自己的口径。
+   * 全平台的 weekCalls 含「其他 AI 本周调用了几次」（byAgent 的 10 个键 + total = 全平台），
+   * AI 角色不该看到这些 —— 留着自己的那一个数，其余归 0。
+   * 只改返回副本，不改 agentWeekCalls 的全平台口径（OWNER/PM/ADMIN 仍看全平台）。
+   */
+  agentWeekCallsForSelf(week, me) {
+    const k = String(me);
+    const own = Number((week.byAgent || {})[k]) || 0;
+    const byAction = {};
+    for (const act of Object.keys(week.byAction || {})) byAction[act] = 0;
+    // 从 agentCalls 如实重算自己的分项：保留「有数据才显示」的口径，不编数。
+    const rows = Array.isArray(this.d.agentCalls) ? this.d.agentCalls : [];
+    const ws = Date.parse(String(week.weekStartsAt || '').replace('T00:00:00.000Z', 'T00:00:00.000Z'));
+    let total = 0; let changedTrue = 0; let changedFalse = 0; let scanned = 0;
+    for (const c of rows) {
+      if (!c || typeof c !== 'object') continue;
+      const t = Date.parse(String(c.at || ''));
+      if (!Number.isFinite(t) || t < ws) continue;
+      if (c.agentId == null || String(c.agentId) !== k) continue;
+      scanned += 1; total += 1;
+      const act = c.action && AGENT_CALL_ACTIONS[c.action] ? c.action : 'BUDGET_ESTIMATE';
+      byAction[act] = (byAction[act] || 0) + 1;
+      if (c.result && c.result.changed === true) changedTrue += 1; else changedFalse += 1;
+    }
+    return {
+      ...week,
+      total,
+      byAgent: { [k]: own },
+      unattributed: 0,
+      byAction,
+      changedTrue,
+      changedFalse,
+      // scanned / skipped 是「对账诊断」字段，AI 视角下不暴露全平台扫描量，避免泄露他组记录规模
+      scanned: total,
+      skipped: { invalid: 0, beforeWeek: 0, malformed: 0 },
+      note: '一次 AI 动作记为一次调用；本周 = 周一 00:00（UTC）起至今。当前为 AI 自助口径，只统计本人。',
+    };
+  }
+
   agentRosterView(ctx, query) {
     const week = this.agentWeekCalls(requestToday(query, this.now()));
     const seats = this.agentSeatSnapshot();
+    // 方案 B：AI 角色（AI_BUDGET / AI_DOC）只能看「自己那一行」，不泄露全平台名册与其他 AI 的数据。
+    // 判断依据是登录身份 ctx.p.role；用户名册（OWNER/PROJECT_ADMIN/ADMIN）维持全平台口径不变。
+    const isAiViewer = /^AI_/.test(String(ctx.p.role || ''));
     const accounts = (Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [])
-      .filter((a) => a && /^AI_/.test(String(a.role || '')));
+      .filter((a) => a && /^AI_/.test(String(a.role || '')))
+      .filter((a) => !isAiViewer || String(a.id) === String(ctx.p.userId));
 
     // P3-3：先建「席位账号 → 服务组」反向索引（一次请求只建一份），
     // 取代对每个账号 × 每个组做 includes 的 O(accounts × groups) 扫描。
@@ -3335,12 +3383,23 @@ export class OpsEngine {  /**
     for (const it of items) byRole[it.role] = (byRole[it.role] || 0) + 1;
 
     // groupsWithSeat：至少有一类 AI 席位在任的组数（空席位不算，宁可少报也不虚报）。
+    // 方案 B：AI 角色只看自己 —— 该项改为「自己占席位的组数」，不再暴露全平台数字。
     let groupsWithSeat = 0;
-    for (const s of seats.values()) if (s.aiBudgetIds.length || s.aiDocIds.length) groupsWithSeat += 1;
+    if (isAiViewer) {
+      for (const s of seats.values()) {
+        if (s.aiBudgetIds.includes(String(ctx.p.userId)) || s.aiDocIds.includes(String(ctx.p.userId))) groupsWithSeat += 1;
+      }
+    } else {
+      for (const s of seats.values()) if (s.aiBudgetIds.length || s.aiDocIds.length) groupsWithSeat += 1;
+    }
 
     // totalSeatSlots 是「编制容量」而非「在任人数」：全组数 × 2 类席位。
     // 30 组 × 2 = 60，与 groupsWithSeat 一起看才能暴露「有组缺席位」。
-    const totalSeatSlots = seats.size * AGENT_SEAT_TYPES.length;
+    // 方案 B：AI 角色下收窄为「自己占席位数 = groupsWithSeat × 1 类席位」，
+    // 不暴露全平台 60 的数字；且与 actualSeats 同源，语义自洽（不触发 seatMismatch）。
+    // 注：不能用 `isAiViewer ? 1 : ...` —— 一个 AI 账号通常同时在多个组占席位
+    // （aib001 实占 6 组），常量 1 会与 actualSeats=6 对不上，凭空造出 seatMismatch=-5 的假告警。
+    const totalSeatSlots = isAiViewer ? groupsWithSeat : seats.size * AGENT_SEAT_TYPES.length;
 
     // 【席位占位自检】名义上实际占位应等于 totalSeatSlots，但有一个已知边界：
     // agentSeatSnapshot 走 designatedIds，而它在 :1143 按 userId 去重 ——
@@ -3350,8 +3409,16 @@ export class OpsEngine {  /**
     // 不报错、不崩溃，只是 totalSeatSlots 看起来合理却是假的。
     // 故这里如实算一遍实际占位，对不上就在 summary 里显式多给一个 seatMismatch，
     // 把「静默」变成「可观测」。正常情况（对齐）不输出该键，不改变既有 summary 形状。
+    // 方案 B：AI 视角下 actualSeats 只数「自己的席位」（自己占的组数 × 自己那 1 类席位）。
     let actualSeats = 0;
-    for (const s of seats.values()) actualSeats += s.aiBudgetIds.length + s.aiDocIds.length;
+    if (isAiViewer) {
+      for (const s of seats.values()) {
+        if (s.aiBudgetIds.includes(String(ctx.p.userId))) actualSeats += 1;
+        if (s.aiDocIds.includes(String(ctx.p.userId))) actualSeats += 1;
+      }
+    } else {
+      for (const s of seats.values()) actualSeats += s.aiBudgetIds.length + s.aiDocIds.length;
+    }
 
     const data = {
       items,
@@ -3363,7 +3430,9 @@ export class OpsEngine {  /**
         total: items.length, byRole, groupsWithSeat, totalSeatSlots,
         ...(actualSeats !== totalSeatSlots ? { seatMismatch: totalSeatSlots - actualSeats } : {}),
       },
-      weekCalls: week,
+      // 方案 B：AI 视角下 weekCalls 收窄为「自己的调用」——
+      // 全平台的 total / byAgent(10 个键) / byAction 会泄露其他 AI 的调用量，不能原样给。
+      weekCalls: isAiViewer ? this.agentWeekCallsForSelf(week, ctx.p.userId) : week,
       notModeled: AGENT_NOT_MODELED.slice(),
     };
 
@@ -3373,7 +3442,17 @@ export class OpsEngine {  /**
       const code = this.resolveProjectId(String(query.projectId).trim());
       if (!code) return ctx.fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
       const s = seats.get(code) || { aiBudgetIds: [], aiDocIds: [] };
-      data.currentGroup = { groupCode: code, aiBudgetIds: s.aiBudgetIds.slice(), aiDocIds: s.aiDocIds.slice() };
+      // 方案 B：AI 角色只能看到自己在该组的席位归属，不暴露同组其他 AI 的账号。
+      if (isAiViewer) {
+        const me = String(ctx.p.userId);
+        data.currentGroup = {
+          groupCode: code,
+          aiBudgetIds: s.aiBudgetIds.map((x) => String(x)).filter((x) => x === me),
+          aiDocIds: s.aiDocIds.map((x) => String(x)).filter((x) => x === me),
+        };
+      } else {
+        data.currentGroup = { groupCode: code, aiBudgetIds: s.aiBudgetIds.slice(), aiDocIds: s.aiDocIds.slice() };
+      }
     }
 
     return ctx.ok(data);
@@ -5752,14 +5831,18 @@ export class OpsEngine {  /**
       const a = this.authorizeV2(ctx, { requireProject: false });
       if (a) return a;
       if (!AGENT_ROSTER_ROLES.includes(ctx.p.role)) {
-        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员可查看智能体名册');
+        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员 / AI 智能体可查看调用记录');
       }
       if (p === '/api/v2/agents/actions') {
         // 真实记录只认 agentCalls 集合：绝不从 audit 硬凑行来「让页面好看」。
         // 过滤是白名单式的可选条件，不传就是全平台全时段；非法 projectId 与
         // /agents 的 ?projectId= 同口径报 400 SCOPE_REQUIRED，不另造错误码。
         let rows = (Array.isArray(this.d.agentCalls) ? this.d.agentCalls : []).slice();
-        const qAgentId = query && query.agentId != null ? String(query.agentId).trim() : '';
+        // 方案 B（2026-12-15）：AI 角色（AI_BUDGET / AI_DOC）只能看自己的调用记录 ——
+        // 强制 agentId = ctx.p.userId，**不信任外部 query**（传别人的 agentId 也不生效）。
+        const isAiViewer = /^AI_/.test(String(ctx.p.role || ''));
+        let qAgentId = query && query.agentId != null ? String(query.agentId).trim() : '';
+        if (isAiViewer) qAgentId = String(ctx.p.userId);
         const qProjectId = query && query.projectId != null ? String(query.projectId).trim() : '';
         if (qAgentId) rows = rows.filter((x) => x && String(x.agentId) === qAgentId);
         if (qProjectId) {

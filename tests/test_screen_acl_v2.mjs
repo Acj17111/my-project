@@ -156,3 +156,44 @@ test('端点 my-screens：未登录 401；只下发本角色的屏（不泄露�
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
+
+/* ==========================================================================
+ * 九、方案 B（2026-12-15）· 屏 22 菜单准入与后端白名单同口径
+ *
+ * 背景：原 screen_acl.js 屏 22 只给 PROJECT_ADMIN / OWNER（ADMIN 走全域放行），
+ * 与后端 AGENT_ROSTER_ROLES 对齐；方案 B 放开 AI_BUDGET / AI_DOC 后，
+ * 两侧必须同时改 —— 只改后端会让 AI 账号「菜单看不到入口」，
+ * 只改菜单会让 AI 账号「菜单放行、点进去 403」（P-1 的 bug 形态）。
+ * 本组用例锁住「菜单侧」与「后端 AGENT_ROSTER_ROLES 同口径」。
+ * ======================================================================== */
+
+test('方案B · 屏 22 菜单准入：OWNER / PROJECT_ADMIN / AI_BUDGET / AI_DOC 均放行', () => {
+  for (const role of ['OWNER', 'PROJECT_ADMIN', 'AI_BUDGET', 'AI_DOC']) {
+    assert.equal(canEnterScreen(22, role), true, `${role} 应可进屏 22（方案 B 放开 AI 角色）`);
+  }
+  // ADMIN 走全域放行分支
+  assert.equal(canEnterScreen(22, 'ADMIN'), true, 'ADMIN 全域放行');
+});
+
+test('方案B · 屏 22 菜单准入：DESIGN / CONTRACTOR 仍拒绝（白名单放开的是 AI 不是所有角色）', () => {
+  for (const role of ['DESIGN', 'CONTRACTOR', 'SUPERVISOR', 'SUPPLIER']) {
+    assert.equal(canEnterScreen(22, role), false, `${role} 不应进屏 22`);
+  }
+});
+
+test('方案B · 屏 22 菜单 roles 与后端 AGENT_ROSTER_ROLES 同口径（缺一不可）', () => {
+  // 后端白名单是模块内常量（未导出），用源码文本比对：两侧必须一致。
+  // 只改菜单没改后端（或反之）→ 这条会红，抓住「菜单放行 ∧ 后端 403」的 P-1 形态。
+  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+  const m = src.match(/const AGENT_ROSTER_ROLES = \[([^\]]*)\]/);
+  assert.ok(m, 'shared/engine.js 里应能定位到 AGENT_ROSTER_ROLES 定义');
+  const backendRoles = [...m[1].matchAll(/'([A-Z_]+)'/g)].map((x) => x[1]);
+  const menuRoles = SCREEN_ACL[22].grant.roles;
+  for (const role of backendRoles) {
+    if (role === 'ADMIN') continue;   // ADMIN 走全域放行，不在 roles 里
+    assert.ok(menuRoles.includes(role), `后端白名单含 ${role}，屏 22 菜单 roles 也必须含它`);
+  }
+  for (const role of menuRoles) {
+    assert.ok(backendRoles.includes(role), `屏 22 菜单含 ${role}，后端白名单也必须含它`);
+  }
+});

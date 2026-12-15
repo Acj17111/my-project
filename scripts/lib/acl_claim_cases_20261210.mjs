@@ -79,7 +79,7 @@ export const ROLE_ACCOUNTS = {
  *   source      断言出处（代码行或文档），便于 QA 复核「这条断言凭什么存在」
  */
 export const CASES = [
-  // ── 第 1 组 · 屏 22（/api/v2/agents）：OWNER 200 / AI_BUDGET 403 ──────────
+  // ── 第 1 组 · 屏 22（/api/v2/agents）：OWNER 200 / AI_BUDGET 200（方案 B，服务端收窄）
   {
     id: 'screen22-owner-ok',
     endpoint: '/api/v2/agents',
@@ -94,18 +94,22 @@ export const CASES = [
     source: 'shared/engine.js:310 AGENT_ROSTER_ROLES 含 OWNER；shared/screen_acl.js:73 屏 22 roles 含 OWNER',
   },
   {
-    id: 'screen22-aib-denied',
+    id: 'screen22-aib-self',
     endpoint: '/api/v2/agents',
     method: 'GET',
     role: 'AI_BUDGET',
     projectId: null,
     body: undefined,
-    expect: 403,
-    expectCode: 'PERMISSION_DENIED',
+    expect: 200,
+    expectCode: null,
     resolveBook: null,
-    measured: '2026-12-10 · aib001 · HTTP 403 PERMISSION_DENIED',
-    // 这条就是 P-1 的核心证据：文档曾断言「无角色限制」，实测为 403。
-    source: 'docs/AI预算员_P2P3问题清单_20261210.md §P3-2（2026-12-10 14:40 更正：实测 403）',
+    measured: '2026-12-15 · aib001 · HTTP 200（方案 B：放开 AI 角色查看，服务端强制收窄为只回自己那一行）',
+    // 【2026-12-15 方案 B 变更】原案例 screen22-aib-denied 断言 403 PERMISSION_DENIED。
+    // 方案 B 落地后 AI_BUDGET / AI_DOC 进 AGENT_ROSTER_ROLES 白名单，并同步放开
+    // screen_acl.js 屏 22 菜单；服务端在 agentRosterView 里按 ctx.p.role 强制收窄为
+    // 「只回自己那一行 + summary 按自己重算」，/agents/actions 强制 agentId=登录 userId。
+    // 故断言从 403 改为 200。见 docs/三项待确认_实现建议_20261210.md §1.3 方案 B。
+    source: 'shared/engine.js:310 AGENT_ROSTER_ROLES 含 AI_BUDGET；agentRosterView isAiViewer 收窄（方案 B）',
   },
 
   // ── 第 2 组 · 预算定档（/tier）：仅本组业主 ───────────────────────────────
