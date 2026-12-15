@@ -212,7 +212,12 @@ async function main() {
 
   try {
     for (const [name, from, to, expectWord, expectWord2] of BREAK_CASES) {
-      if (!originalText.includes(from)) {
+      // 夹具的 from 用 \n 书写，而 auth.js 按 .gitattributes 约定是 CRLF；
+      // 先按 CRLF 再按 LF 顺序试，任一命中即可（夹具与文件行尾互不牵连）。
+      const fromCrlf = from.replace(/\n/g, '\r\n');
+      const fromUsed = originalText.includes(fromCrlf) ? fromCrlf
+        : (originalText.includes(from) ? from : null);
+      if (!fromUsed) {
         console.log(`  ✗ ${name}`);
         console.log(`      破坏源文本未找到（夹具与实际代码漂移）：${JSON.stringify(from.slice(0, 50))}`);
         allCaught = false;
@@ -220,7 +225,8 @@ async function main() {
       }
 
       try {
-        fs.writeFileSync(AUTH, originalText.replace(from, to), 'utf8');
+        const toUsed = fromUsed === fromCrlf ? to.replace(/\n/g, '\r\n') : to;
+        fs.writeFileSync(AUTH, originalText.replace(fromUsed, toUsed), 'utf8');
 
         // 绕开 ESM 模块缓存：加 query 参数强制重新加载
         const broken = await import(
