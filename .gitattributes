@@ -55,14 +55,15 @@
 dist/check-remotes text eol=lf
 
 # 为什么 scripts/ci_check_eol.sh 必须是 LF：
-#   它是 CI 包装脚本，首行 `#!/bin/sh`，在 CI 里常以 `./scripts/ci_check_eol.sh`
-#   或 `sh scripts/ci_check_eol.sh` 调用。CRLF 下 shebang 变成 `#!/bin/sh\r`，
-#   原生 Linux 直接执行会报 `bad interpreter: /bin/sh^M`。
-#   用 `sh 脚本` 显式调用时不受影响，但直接执行（chmod +x 后 ./xx.sh）会失败 ——
-#   两种调用方式都得能用，所以保守取 LF。
+#   它是 CI 包装脚本，首行 `#!/bin/sh`，支持两种调用方式：
+#     `./scripts/ci_check_eol.sh`（直接执行，索引已置 100755）
+#     `sh scripts/ci_check_eol.sh`（显式 sh 调用）
+#   CRLF 下 shebang 变成 `#!/bin/sh\r`，原生 Linux 直接执行会报
+#   `bad interpreter: /bin/sh^M`；显式 sh 调用不受影响，但两种都得能用，
+#   所以保守取 LF。
 #   同理，scripts/hooks/*.sh 虽为 *.sh 规则（crlf），但它们由 install_merge_hook.py
 #   以 newline='\n' 写入 .git/hooks/，装到磁盘后自动变 LF，故不受影响；
-#   本文件是唯一被直接执行的 .sh，必须显式豁免。
+#   本文件是唯一被直接执行的 .sh，必须显式豁免且保持可执行位（100755）。
 scripts/ci_check_eol.sh text eol=lf
 
 # ---- 例外：属性文件自身始终为 LF ----

@@ -20,10 +20,15 @@
 #   1  存在行尾违规 → CI 应失败
 #   2  环境不满足（不在 git 仓库 / 无工作区 / node 不可用）→ 环境问题，不是代码问题
 #
-# 用法：
-#   sh scripts/ci_check_eol.sh              # 默认：违规即失败
-#   sh scripts/ci_check_eol.sh --strict     # 额外把「未声明 eol 属性」也算违规
-#   sh scripts/ci_check_eol.sh --soft       # 只告警不失败（灰度期用）
+# 用法（两种写法等价；仓库索引已置 100755，可直接执行）：
+#   ./scripts/ci_check_eol.sh                # 直接执行（chmod +x 已随仓库记录）
+#   sh scripts/ci_check_eol.sh               # 默认：违规即失败
+#   sh scripts/ci_check_eol.sh --strict      # 额外把「未声明 eol 属性」也算违规
+#   sh scripts/ci_check_eol.sh --soft        # 只告警不失败（灰度期用）
+#   # 或对脚本传入以下参数（两种入口都适用）
+#   ./scripts/ci_check_eol.sh --strict
+#   ./scripts/ci_check_eol.sh --soft
+#   ./scripts/ci_check_eol.sh --require-no-autocrlf
 #
 # 兼容：
 #   POSIX sh（dash / bash / busybox 均可）。不依赖 GNU 扩展。
