@@ -15,6 +15,10 @@ G0 / S2-C  项目打包器（自包含，仅 Python 标准库）
   3) G0-S2C-ZIP-Checksums_20261204_v1.sha256
      = 两个 zip 的 SHA-256，兼容 sha256sum -c。
 
+【入库约定】大体积的 G0-S2C-Project-Source_*.zip 已被 .gitignore 忽略、不入库
+  （.gitignore 规则 G0-S2C-Project-Source_*.zip）；需要时用本脚本本地重新生成。
+  小体积的 G0-S2C-Delivery_*.zip 与 sha256 清单仍随仓库跟踪。
+
 【排除规则】（只作用于包 2；包 1 为已冻结的分发包，全量收录）
   目录名精确匹配：node_modules / .git / .svn / .hg / __pycache__ /
     .pytest_cache / .mypy_cache / .ruff_cache / .cache / .idea / .vscode /
