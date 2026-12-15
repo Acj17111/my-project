@@ -1,0 +1,728 @@
+diff --git a/public/v2/index.html b/public/v2/index.html
+index f0f9d84..f4dcc91 100644
+--- a/public/v2/index.html
++++ b/public/v2/index.html
+@@ -1753,8 +1753,12 @@
+ </section>
+ 
+ <!-- ============================================================
+-     屏 22 · AI 智能体中心 · 角色：业主 / 项目管理员 / 平台管理员
++     屏 22 · AI 智能体中心 · 角色：业主 / 项目管理员 / 平台管理员 / AI（自查）
+      接口：GET /api/v2/agents[?projectId=] · GET /api/v2/agents/actions
++     【方案 B（2026-12-15）】AI_BUDGET / AI_DOC 可进本屏，但服务端强制收窄：
++       GET /agents 只返回自己那一行、summary 按本人重算（groupsWithSeat / totalSeatSlots
++       收窄为自己，不是全平台 30 组 / 60 槽）；GET /agents/actions 强制 agentId =
++       登录 userId，外部传 ?agentId= 不生效。前端按 S22_AI_SELF_ROLES 切换自查口径文案。
+      【本屏的红线是「诚实」—— 四条口径，别为了整齐改回去】
+       ① 4 个 KPI 里「常驻智能体」（summary.total = 10）与「本周调用」
+          （weekCalls.total）都有真实数据源；一次 AI 初估 = 一次调用，
+@@ -1772,7 +1776,7 @@
+          所以本屏不放「确认建议」按钮 —— 摆一个点了 404 的按钮就是骗人。
+      ============================================================ -->
+ <section class="unit" id="s22" data-screen="22" data-api="GET /api/v2/agents、GET /api/v2/agents/actions" hidden>
+-  <div class="unit-head"><span class="unit-no">22</span><span class="unit-title">AI 智能体中心</span><span class="unit-role">项目管理员 / 业主</span></div>
++  <div class="unit-head"><span class="unit-no">22</span><span class="unit-title">AI 智能体中心</span><span class="unit-role">项目管理员 / 业主 / AI（自查）</span></div>
+   <div class="phone">
+     <i class="key key-mute"></i><i class="key key-vol"></i><i class="key key-vol2"></i><i class="key key-power"></i>
+     <div class="screen">
+@@ -1804,7 +1808,7 @@
+           <div class="card">
+             <div class="card-head"><span class="h4">智能体名册</span><span class="rv" data-ov="s22-roster-head">—</span></div>
+             <div data-ov-rows="s22-roster"></div>
+-            <div class="note"><span class="grow">排序由后端给（先按角色：AI 预算员在 AI 资料员之前，同角色内按编号升序），前端不重排、不过滤。条目只含名册字段；口令散列与盐由服务端剔除，本页不展示也无法展示。</span></div>
++            <div class="note"><span class="grow">排序由后端给（先按角色：AI 预算员在 AI 资料员之前，同角色内按编号升序），前端不重排、不过滤。条目只含名册字段；口令散列与盐由服务端剔除，本页不展示也无法展示。当前登录角色为 AI 账号时，服务端已收窄为只返回自己那一行，summary 也按本人重算。</span></div>
+           </div>
+ 
+           <div class="card">
+diff --git a/public/v2/skeleton.js b/public/v2/skeleton.js
+index 93dece9..5508a2c 100644
+--- a/public/v2/skeleton.js
++++ b/public/v2/skeleton.js
+@@ -12797,7 +12797,8 @@ async function signS20(el) {
+ //      空集表示「还没人发起过初估」，把后端 note 原样贴出来，不拿 audit 凑行；
+ //   ⑤ 不画「确认建议」按钮：POST /{id}/confirm 后端没实现（没有「建议」概念），
+ //      摆一个点了 404 的按钮就是骗人。
+-// 权限：OWNER / PROJECT_ADMIN / ADMIN；其余角色 403 → 无权限分支卡（后端 message 原文透传）。
++// 权限：OWNER / PROJECT_ADMIN / ADMIN 与 AI 智能体（AI_BUDGET / AI_DOC，方案 B：只读自己）；
++// 其余角色 403 → 无权限分支卡（后端 message 原文透传）。
+ // ============================================================
+ // 【为什么用与后端同名的常量，而不是 S22_ROLES】2026-12-11 改。
+ // 原名 S22_ROLES 是「镜像后端 AGENT_ROSTER_ROLES」—— 内容相同、名字不同。
+@@ -12805,7 +12806,11 @@ async function signS20(el) {
+ // 只改后端不改前端 → 前端仍放行、后端返回 403，正是 M-1 要防的「菜单放行 ∧ 后端 403」。
+ // 改名后两侧同名，检查器会报 WARN「内容相同，建议合并到单一真源」，
+ // 任何一侧单独改动都会变成 FAIL（内容不同）。这是把「沉默的重复」变成「可见的重复」。
+-const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN'];   // 与 shared/engine.js:310 镜像，仅用于屏上说明
++const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN', 'AI_BUDGET', 'AI_DOC'];   // 与 shared/engine.js:310 镜像，仅用于屏上说明
++// 方案 B（2026-12-15）：AI_BUDGET / AI_DOC 也进可见角色，但服务端对它们强制收窄：
++//   GET /agents 只返回自己那一行、summary 按自己重算；
++//   GET /agents/actions 强制 agentId = 登录 userId（不信任 query）。
++const S22_AI_SELF_ROLES = ['AI_BUDGET', 'AI_DOC'];   // 只读「自己」的角色：屏上文案要改成自查口径
+ /** seatType → 中文（后端一对一：aiBudgetIds = 材料预算席位，aiDocIds = 资料席位） */
+ const S22_SEAT_LABELS = { aiBudgetIds: '材料预算席位', aiDocIds: '资料席位' };
+ /** 账号状态 → 色标；文字仍取后端 statusLabel，不另建中英映射 */
+@@ -12944,9 +12949,12 @@ function renderS22(el) {
+     + ' —— 它们是「功能还没建模」，不是「数值为 0」。');
+ 
+   const allowed = AGENT_ROSTER_ROLES.indexOf(String(S22.role || '')) >= 0;
++  const isAiSelf = S22_AI_SELF_ROLES.indexOf(String(S22.role || '')) >= 0;
+   setOv(el, 's22-role', '当前角色 ' + metaRoleLabel(S22.meta, S22.role) + ' · '
+     + (allowed ? '可查看智能体名册' : '不在名册可见角色内')
+-    + ' · 名册是全平台口径（' + total + ' 个 AI 账号），不随项目组变化');
++    + (isAiSelf
++      ? ' · 当前为 AI 自助口径：只显示你自己那一行，summary 与调用记录均按本人重算（服务端强制收窄）'
++      : ' · 名册是全平台口径（' + total + ' 个 AI 账号），不随项目组变化'));
+ 
+   // ---------- 名册：按角色分段，段序 = 后端 items 的先后（不重排） ----------
+   const roster = $('[data-ov-rows="s22-roster"]', el);
+@@ -12985,12 +12993,20 @@ function renderS22(el) {
+   setOv(el, 's22-seat-head', withSeat + ' 组有席位 / ' + slots + ' 席位槽');
+   setOv(el, 's22-seat-groups', String(withSeat));
+   setOv(el, 's22-seat-slots', String(slots));
+-  setOv(el, 's22-seat-note', withSeat + ' 个组都配了 AI 席位，编制容量 ' + slots + ' 个席位槽'
+-    + '（= 项目组数 × 2 类席位）。' + slots + ' 是席位槽、不是智能体数：常驻智能体只有 ' + total + ' 个，'
+-    + '每个 AI 同时在多个组任职，各 AI 服务组数合计 ' + inService + ' 个'
+-    + (inService === slots
+-      ? '，与编制容量相等 —— 当前没有空席位槽。'
+-      : '，比编制容量少 ' + (slots - inService) + ' 个 —— 说明有空席位槽。'));
++  if (isAiSelf) {
++    // 方案 B：AI 自助视角下 summary 是「自己」的口径（groupsWithSeat = 自己占席位的组数，
++    // totalSeatSlots = 1），不能套全平台的「组数 × 2 类席位」文案。
++    setOv(el, 's22-seat-note', '当前为 AI 自助口径：按登录账号重算 —— '
++      + '你占席位的组 ' + withSeat + ' 个 / 自身席位容量 ' + slots + ' 个席位槽；'
++      + '名册里只显示你自己的那一行（' + total + ' 条）。全平台席位概览不对 AI 账号开放。');
++  } else {
++    setOv(el, 's22-seat-note', withSeat + ' 个组都配了 AI 席位，编制容量 ' + slots + ' 个席位槽'
++      + '（= 项目组数 × 2 类席位）。' + slots + ' 是席位槽、不是智能体数：常驻智能体只有 ' + total + ' 个，'
++      + '每个 AI 同时在多个组任职，各 AI 服务组数合计 ' + inService + ' 个'
++      + (inService === slots
++        ? '，与编制容量相等 —— 当前没有空席位槽。'
++        : '，比编制容量少 ' + (slots - inService) + ' 个 —— 说明有空席位槽。'));
++  }
+ 
+   // ---------- 本组席位：只有传了 projectId 后端才回 currentGroup ----------
+   const cur = S22.currentGroup;
+@@ -13016,10 +13032,16 @@ function renderS22(el) {
+   }
+ 
+   renderS22Actions(el);
+-  setOv(el, 's22-hint', (cur
+-    ? '名册与席位概览来自 GET /api/v2/agents（全平台口径）；本组席位按所选项目组传 projectId 取得。'
+-    : '名册已正常读取（全平台口径）；「本组席位」需要项目组上下文，当前账号没有可见项目组，故不显示该卡。')
+-    + ' 动作记录来自 GET /api/v2/agents/actions，只认 AI 初估的真实调用，不用人工操作凑数。');
++  if (isAiSelf) {
++    setOv(el, 's22-hint', 'GET /api/v2/agents 已按当前 AI 账号收窄：名册只有自己那一行，summary 按本人重算；'
++      + '「本组席位」只回你自己在该组的席位归属。'
++      + ' GET /api/v2/agents/actions 强制 agentId = 登录账号，传别人的 agentId 不生效。');
++  } else {
++    setOv(el, 's22-hint', (cur
++      ? '名册与席位概览来自 GET /api/v2/agents（全平台口径）；本组席位按所选项目组传 projectId 取得。'
++      : '名册已正常读取（全平台口径）；「本组席位」需要项目组上下文，当前账号没有可见项目组，故不显示该卡。')
++      + ' 动作记录来自 GET /api/v2/agents/actions，只认 AI 初估的真实调用，不用人工操作凑数。');
++  }
+ }
+ 
+ async function loadS22(el, keepCode) {
+@@ -13095,8 +13117,8 @@ async function loadS22(el, keepCode) {
+         's22-roster-head', 's22-seat-head', 's22-seat-groups', 's22-seat-slots', 's22-seat-note',
+         's22-cur-code', 's22-cur-budget', 's22-cur-doc', 's22-cur-note'], '—');
+       setOv(el, 's22-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
+-        + '（HTTP 403 · ' + (e.code || '') + '）。本屏仅业主 / 项目管理员 / 平台管理员可查看智能体名册；'
+-        + '设计 / 施工 / 监理 / 供应商与 AI 账号一律 403。');
++        + '（HTTP 403 · ' + (e.code || '') + '）。本屏仅业主 / 项目管理员 / 平台管理员与 AI 智能体'
++        + '（AI 账号只可查看自己的调用记录）可查看；设计 / 施工 / 监理 / 供应商一律 403。');
+       setOv(el, 's22-hint', '名册数据未读取：本屏不显示任何占位数字，避免把「看不到」误读成「没有」。');
+       const st2 = $('.status .st-right', el);
+       if (st2) st2.textContent = '无权限 · 403';
+diff --git a/scripts/lib/acl_claim_cases_20261210.mjs b/scripts/lib/acl_claim_cases_20261210.mjs
+index 72e897d..bb7ae21 100644
+--- a/scripts/lib/acl_claim_cases_20261210.mjs
++++ b/scripts/lib/acl_claim_cases_20261210.mjs
+@@ -79,7 +79,7 @@ export const ROLE_ACCOUNTS = {
+  *   source      断言出处（代码行或文档），便于 QA 复核「这条断言凭什么存在」
+  */
+ export const CASES = [
+-  // ── 第 1 组 · 屏 22（/api/v2/agents）：OWNER 200 / AI_BUDGET 403 ──────────
++  // ── 第 1 组 · 屏 22（/api/v2/agents）：OWNER 200 / AI_BUDGET 200（方案 B，服务端收窄）
+   {
+     id: 'screen22-owner-ok',
+     endpoint: '/api/v2/agents',
+@@ -94,18 +94,22 @@ export const CASES = [
+     source: 'shared/engine.js:310 AGENT_ROSTER_ROLES 含 OWNER；shared/screen_acl.js:73 屏 22 roles 含 OWNER',
+   },
+   {
+-    id: 'screen22-aib-denied',
++    id: 'screen22-aib-self',
+     endpoint: '/api/v2/agents',
+     method: 'GET',
+     role: 'AI_BUDGET',
+     projectId: null,
+     body: undefined,
+-    expect: 403,
+-    expectCode: 'PERMISSION_DENIED',
++    expect: 200,
++    expectCode: null,
+     resolveBook: null,
+-    measured: '2026-12-10 · aib001 · HTTP 403 PERMISSION_DENIED',
+-    // 这条就是 P-1 的核心证据：文档曾断言「无角色限制」，实测为 403。
+-    source: 'docs/AI预算员_P2P3问题清单_20261210.md §P3-2（2026-12-10 14:40 更正：实测 403）',
++    measured: '2026-12-15 · aib001 · HTTP 200（方案 B：放开 AI 角色查看，服务端强制收窄为只回自己那一行）',
++    // 【2026-12-15 方案 B 变更】原案例 screen22-aib-denied 断言 403 PERMISSION_DENIED。
++    // 方案 B 落地后 AI_BUDGET / AI_DOC 进 AGENT_ROSTER_ROLES 白名单，并同步放开
++    // screen_acl.js 屏 22 菜单；服务端在 agentRosterView 里按 ctx.p.role 强制收窄为
++    // 「只回自己那一行 + summary 按自己重算」，/agents/actions 强制 agentId=登录 userId。
++    // 故断言从 403 改为 200。见 docs/三项待确认_实现建议_20261210.md §1.3 方案 B。
++    source: 'shared/engine.js:310 AGENT_ROSTER_ROLES 含 AI_BUDGET；agentRosterView isAiViewer 收窄（方案 B）',
+   },
+ 
+   // ── 第 2 组 · 预算定档（/tier）：仅本组业主 ───────────────────────────────
+diff --git a/scripts/test_check_acl_claim_20261210.mjs b/scripts/test_check_acl_claim_20261210.mjs
+index 055eefc..de32855 100644
+--- a/scripts/test_check_acl_claim_20261210.mjs
++++ b/scripts/test_check_acl_claim_20261210.mjs
+@@ -17,7 +17,7 @@
+  * ⚠️ 本脚本会临时篡改仓库内的两个文件（但必须还原）
+  * ---------------------------------------------------------------------------
+  *   ① scripts/lib/acl_claim_cases_20261210.mjs  —— 场景1：把一条 expect 改错
+- *   ② shared/screen_acl.js                      —— 场景2：把屏 22 的 roles 加宽一个角色
++ *   ② shared/screen_acl.js                      —— 场景2：把屏 22 的 roles 加宽一个（后端仍拒绝的）角色
+  *
+  * 还原保障 = 「两重自动 + 一重手工」：
+  *   ① try / finally：即使断言抛异常也把原文写回（每个篡改点独立包裹）；
+@@ -68,13 +68,20 @@ const BACKUP_KEEP = 20;
+ const UNREACHABLE_BASE = 'http://127.0.0.1:1';
+ 
+ /** 场景1 篡改的目标案例 id 与其原值 / 篡改值 */
+-const SCENARIO1_CASE_ID = "id: 'screen22-aib-denied'";
+-const SCENARIO1_FROM = 'expect: 403';
+-const SCENARIO1_TO = 'expect: 200';
++// 【2026-12-15 方案 B】原目标 screen22-aib-denied（AI_BUDGET 视为 403）已随方案 B 改为
++// screen22-aib-self（AI_BUDGET 视为 200）。场景1 改为篡改 screen22-aib-self 的 expect：
++//   原值 200 → 篡改成 403，校验器应报「期望 403、实测 200」→ 退出码 1。
++// 用「把对的改错」而非「把错的改对」，语义仍成立：断言失真 → 校验器必须报错。
++const SCENARIO1_CASE_ID = "id: 'screen22-aib-self'";
++const SCENARIO1_FROM = 'expect: 200';
++const SCENARIO1_TO = 'expect: 403';
+ 
+ /** 场景2 篡改的目标：屏 22 的 roles 白名单（原文必须唯一，否则拒绝执行） */
+-const SCENARIO2_FROM = "22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER'] }";
+-const SCENARIO2_TO = "22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER', 'AI_BUDGET'] }";
++// 方案 B 后屏 22 roles 为 ['PROJECT_ADMIN','OWNER','AI_BUDGET','AI_DOC']，后端对 AI_BUDGET 放行（200）。
++// 要模拟「菜单比后端宽」（菜单放行 ∧ 后端 403 → FAIL），必须让菜单**放行**而后端**拒绝**。
++// 做法：往 roles 里塞一个后端仍会 403 的角色 'DESIGN'（DESIGN 不在 AGENT_ROSTER_ROLES 白名单里）。
++const SCENARIO2_FROM = "22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER', 'AI_BUDGET', 'AI_DOC'] }";
++const SCENARIO2_TO = "22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER', 'AI_BUDGET', 'AI_DOC', 'DESIGN'] }";
+ 
+ /**
+  * 篡改登记表：文件路径 → { original, backupPath }。
+@@ -275,8 +282,8 @@ function gitDiffStat(absPath) {
+ }
+ 
+ /**
+- * 构造场景1 的篡改内容：把 screen22-aib-denied 的 expect 403 改成 200。
+- * 定位方式为「先找案例 id，再找它之后第一个 expect: 403」，
++ * 构造场景1 的篡改内容：把 screen22-aib-self 的 expect 200 改成 403（方案 B 后）。
++ * 定位方式为「先找案例 id，再找它之后第一个 expect: 200」，
+  * 并校验该 expect 没有跨到下一条案例 —— 案例表结构变了就明确报错，而不是瞎改。
+  * @param {string} src 原文
+  * @returns {string} 篡改后的内容
+@@ -285,16 +292,16 @@ function tamperCaseExpect(src) {
+   const idIdx = src.indexOf(SCENARIO1_CASE_ID);
+   if (idIdx < 0) throw new Error(`案例表里找不到 ${SCENARIO1_CASE_ID}，场景1 无法定位篡改点`);
+   const expIdx = src.indexOf(SCENARIO1_FROM, idIdx);
+-  if (expIdx < 0) throw new Error('screen22-aib-denied 里找不到 expect: 403，场景1 无法执行');
++  if (expIdx < 0) throw new Error('screen22-aib-self 里找不到 expect: 200，场景1 无法执行');
+   const nextIdIdx = src.indexOf("\n    id: '", idIdx + SCENARIO1_CASE_ID.length);
+   if (nextIdIdx >= 0 && nextIdIdx < expIdx) {
+-    throw new Error('screen22-aib-denied 里已不含 expect: 403（可能被改为别的值），场景1 无法执行');
++    throw new Error('screen22-aib-self 里已不含 expect: 200（可能被改为别的值），场景1 无法执行');
+   }
+   return src.slice(0, expIdx) + SCENARIO1_TO + src.slice(expIdx + SCENARIO1_FROM.length);
+ }
+ 
+ /**
+- * 构造场景2 的篡改内容：给屏 22 的 roles 加 AI_BUDGET。
++ * 构造场景2 的篡改内容：往屏 22 的 roles 里加一个后端仍 403 的角色 DESIGN（方案 B 后）。
+  * 必须确认 needle 在原文件中唯一，否则 replace 会改错屏（屏 10/11/15/40 也用同一串 roles）。
+  * @param {string} src 原文
+  * @returns {string} 篡改后的内容
+@@ -329,7 +336,7 @@ function scenarioAssertDrift() {
+     const backupPath = registerRestore(CASES_FILE, original);
+     fs.writeFileSync(CASES_FILE, tampered, 'utf8');
+     tamperedOk = true;
+-    steps.push('  篡改：screen22-aib-denied 的 expect 403 → 200');
++    steps.push('  篡改：screen22-aib-self 的 expect 200 → 403');
+     if (backupPath) steps.push(`  备份：${backupPath}`);
+ 
+     const r1 = runChecker();
+@@ -362,8 +369,8 @@ function scenarioAssertDrift() {
+ 
+ /**
+  * 场景2 · 菜单越宽（最重要）
+- * 给屏 22 的 roles 加 AI_BUDGET（后端仍 403）→ 校验器必须报 1 且输出含「越权可见」
+- * → 恢复 → 必须报 0，且 git diff 回到跑前基线。
++ * 往屏 22 的 roles 里加 DESIGN（后端对 DESIGN 仍 403，方案 B 后）→ 校验器必须报 1
++ * 且输出含「越权可见」→ 恢复 → 必须报 0，且 git diff 回到跑前基线。
+  * 这一条同时验证三件事：校验器抓得到「菜单比后端宽」、能区分 1 与 2、以及真的把业务文件还原了。
+  * @returns {{title:string, steps:string[], ok:boolean}}
+  */
+@@ -383,7 +390,7 @@ function scenarioMenuTooWide() {
+     const backupPath = registerRestore(ACL_FILE, original);
+     fs.writeFileSync(ACL_FILE, tampered, 'utf8');
+     tamperedOk = true;
+-    steps.push("  篡改：屏 22 roles 加 'AI_BUDGET'（后端 /api/v2/agents 对 AI_BUDGET 仍 403）");
++    steps.push("  篡改：屏 22 roles 加 'DESIGN'（后端 /api/v2/agents 对 DESIGN 仍 403）");
+     if (backupPath) steps.push(`  备份：${backupPath}`);
+ 
+     const r1 = runChecker();
+diff --git a/scripts/verify_p21_agent_actions_live_20261210.mjs b/scripts/verify_p21_agent_actions_live_20261210.mjs
+index 15bc457..fff2c5b 100644
+--- a/scripts/verify_p21_agent_actions_live_20261210.mjs
++++ b/scripts/verify_p21_agent_actions_live_20261210.mjs
+@@ -175,17 +175,38 @@ const main = async () => {
+ 
+   // ---- ⑩ AI 预算员能否进屏 22 ----
+   //
+-  // 【2026-12-10 更正】这里原本断言「AI_BUDGET 可读 /api/v2/agents」（期望 200），
+-  // 那是 P3-2 作废前的错误结论 —— P3-2 当时以为「后端无角色限制」，实际后端有
+-  // AGENT_ROSTER_ROLES = ['OWNER','PROJECT_ADMIN','ADMIN']（engine.js:310 / 5345）。
+-  // 实测 AI_BUDGET 返回 403 PERMISSION_DENIED，所以旧断言永远 FAIL。
+-  //
+-  // 现在改为断言真实行为：AI_BUDGET 被拒（403）。这条同时充当「屏 22 门禁仍然生效」
+-  // 的回归保护 —— 若哪天有人把门禁放开又没同步菜单，这里会红。
++  // 【2026-12-15 方案 B 更正】原断言是「AI_BUDGET 访问 /api/v2/agents 应被 403 拒绝」。
++  // 方案 B 落地后规则变了：
++  //   · AGENT_ROSTER_ROLES 放开 AI_BUDGET / AI_DOC → 再返回 403 说明白名单没生效；
++  //   · 但服务端必须强制收窄：AI 只能看到「自己那一行」，summary 按自己重算；
++  //   · GET /agents/actions 对 AI 强制 agentId = 登录 userId（忽略外部 query）。
++  // 所以这里改为断言「能进 + 只见自己 + 看不到别人」，而不是断言 403。
+   const aibAgents = await api('GET', '/api/v2/agents', aib);
+-  check(aibAgents.status === 403 && aibAgents.code === 'PERMISSION_DENIED',
+-    'AI_BUDGET 访问 /api/v2/agents 应被 403 拒绝（AGENT_ROSTER_ROLES 门禁生效）',
++  check(aibAgents.status === 200, 'AI_BUDGET 可进 /api/v2/agents（方案 B 白名单生效）',
+     `实际 status=${aibAgents.status} code=${aibAgents.code}`);
++  if (aibAgents.status === 200) {
++    const items = (aibAgents.data && aibAgents.data.items) || [];
++    check(items.length === 1 && items[0].code === 'AIB-001',
++      'AI_BUDGET 名下名册只回自己那一行（gacct-aib-001）',
++      `实际 ${items.length} 条：${items.map((x) => x.code).join(',')}`);
++    const sm = (aibAgents.data && aibAgents.data.summary) || {};
++    check(sm.total === 1 && sm.byRole && sm.byRole.AI_BUDGET === 1 && !sm.byRole.AI_DOC,
++      'AI 视角 summary 按自己重算（total=1，只有本角色）',
++      JSON.stringify(sm));
++  }
++  const aibSeekOther = await api('GET', '/api/v2/agents/actions?agentId=gacct-aib-002', aib);
++  const seekItems = (aibSeekOther.data && aibSeekOther.data.items) || [];
++  check(aibSeekOther.status === 200
++    && seekItems.every((x) => String(x.agentId) === 'gacct-aib-001'),
++    'AI_BUDGET 传 ?agentId= 别人的 id 不生效（服务端强制 agentId = 登录 userId）',
++    `status=${aibSeekOther.status} 返回 ${seekItems.length} 条，` +
++    `其中非本人 ${seekItems.filter((x) => String(x.agentId) !== 'gacct-aib-001').length} 条`);
++
++  // 反向回归：非授权角色（设计）仍必须 403 —— 白名单放开的是 AI 角色，不是所有角色。
++  const desAgents = await api('GET', '/api/v2/agents', des);
++  check(desAgents.status === 403 && desAgents.code === 'PERMISSION_DENIED',
++    'DESIGN 访问 /api/v2/agents 仍被 403 拒绝（门禁未被误放开）',
++    `实际 status=${desAgents.status} code=${desAgents.code}`);
+ 
+   console.log('\n' + '='.repeat(64));
+   console.log(`结果：pass=${pass} fail=${fail}`);
+diff --git a/shared/engine.js b/shared/engine.js
+index 7e3e86b..bd9ade1 100644
+--- a/shared/engine.js
++++ b/shared/engine.js
+@@ -307,7 +307,11 @@ const V2_COLLECTION_KEYS = [
+  * groupIds 是种子里「显式落盘的轮转结果」，一旦席位表被改（增删席位），两者会漂移；
+  * 反查才是「此刻谁在本组任职」的唯一事实。
+  */
+-const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; // 屏 22 三个可见角色
++// 方案 B（2026-12-15）：放开 AI_BUDGET / AI_DOC 查看自己的调用记录，但必须服务端强制收窄：
++//   · AI 角色在 agentRosterView 里只能看到「自己那一行」，summary 按自己重算；
++//   · AI 角色在 /agents/actions 里强制 agentId = ctx.p.userId（忽略外部传入的 query）。
++// 不这样做的话，仅加白名单会让 AI 看到全平台名册与他组金额/触发人。
++const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN', 'AI_BUDGET', 'AI_DOC']; // 屏 22 可见角色（含 AI 自查）
+ const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 类席位 = 60 席
+ const AGENT_ROLE_TO_SEAT = { AI_BUDGET: 'aiBudgetIds', AI_DOC: 'aiDocIds' };
+ const AGENT_ROLE_ORDER = ['AI_BUDGET', 'AI_DOC'];               // 名册排序：预算员在前
+@@ -3275,11 +3279,55 @@ export class OpsEngine {  /**
+    * GET /api/v2/agents 的投影。
+    * 名册事实 + 本周真实调用次数 + 两条「未建模」声明；不掺任何推测出来的比率。
+    */
++  /**
++   * 方案 B（2026-12-15）：把 weekCalls 收窄到单个 AI 账号自己的口径。
++   * 全平台的 weekCalls 含「其他 AI 本周调用了几次」（byAgent 的 10 个键 + total = 全平台），
++   * AI 角色不该看到这些 —— 留着自己的那一个数，其余归 0。
++   * 只改返回副本，不改 agentWeekCalls 的全平台口径（OWNER/PM/ADMIN 仍看全平台）。
++   */
++  agentWeekCallsForSelf(week, me) {
++    const k = String(me);
++    const own = Number((week.byAgent || {})[k]) || 0;
++    const byAction = {};
++    for (const act of Object.keys(week.byAction || {})) byAction[act] = 0;
++    // 从 agentCalls 如实重算自己的分项：保留「有数据才显示」的口径，不编数。
++    const rows = Array.isArray(this.d.agentCalls) ? this.d.agentCalls : [];
++    const ws = Date.parse(String(week.weekStartsAt || '').replace('T00:00:00.000Z', 'T00:00:00.000Z'));
++    let total = 0; let changedTrue = 0; let changedFalse = 0; let scanned = 0;
++    for (const c of rows) {
++      if (!c || typeof c !== 'object') continue;
++      const t = Date.parse(String(c.at || ''));
++      if (!Number.isFinite(t) || t < ws) continue;
++      if (c.agentId == null || String(c.agentId) !== k) continue;
++      scanned += 1; total += 1;
++      const act = c.action && AGENT_CALL_ACTIONS[c.action] ? c.action : 'BUDGET_ESTIMATE';
++      byAction[act] = (byAction[act] || 0) + 1;
++      if (c.result && c.result.changed === true) changedTrue += 1; else changedFalse += 1;
++    }
++    return {
++      ...week,
++      total,
++      byAgent: { [k]: own },
++      unattributed: 0,
++      byAction,
++      changedTrue,
++      changedFalse,
++      // scanned / skipped 是「对账诊断」字段，AI 视角下不暴露全平台扫描量，避免泄露他组记录规模
++      scanned: total,
++      skipped: { invalid: 0, beforeWeek: 0, malformed: 0 },
++      note: '一次 AI 动作记为一次调用；本周 = 周一 00:00（UTC）起至今。当前为 AI 自助口径，只统计本人。',
++    };
++  }
++
+   agentRosterView(ctx, query) {
+     const week = this.agentWeekCalls(requestToday(query, this.now()));
+     const seats = this.agentSeatSnapshot();
++    // 方案 B：AI 角色（AI_BUDGET / AI_DOC）只能看「自己那一行」，不泄露全平台名册与其他 AI 的数据。
++    // 判断依据是登录身份 ctx.p.role；用户名册（OWNER/PROJECT_ADMIN/ADMIN）维持全平台口径不变。
++    const isAiViewer = /^AI_/.test(String(ctx.p.role || ''));
+     const accounts = (Array.isArray(this.d.groupAccounts) ? this.d.groupAccounts : [])
+-      .filter((a) => a && /^AI_/.test(String(a.role || '')));
++      .filter((a) => a && /^AI_/.test(String(a.role || '')))
++      .filter((a) => !isAiViewer || String(a.id) === String(ctx.p.userId));
+ 
+     // P3-3：先建「席位账号 → 服务组」反向索引（一次请求只建一份），
+     // 取代对每个账号 × 每个组做 includes 的 O(accounts × groups) 扫描。
+@@ -3335,12 +3383,23 @@ export class OpsEngine {  /**
+     for (const it of items) byRole[it.role] = (byRole[it.role] || 0) + 1;
+ 
+     // groupsWithSeat：至少有一类 AI 席位在任的组数（空席位不算，宁可少报也不虚报）。
++    // 方案 B：AI 角色只看自己 —— 该项改为「自己占席位的组数」，不再暴露全平台数字。
+     let groupsWithSeat = 0;
+-    for (const s of seats.values()) if (s.aiBudgetIds.length || s.aiDocIds.length) groupsWithSeat += 1;
++    if (isAiViewer) {
++      for (const s of seats.values()) {
++        if (s.aiBudgetIds.includes(String(ctx.p.userId)) || s.aiDocIds.includes(String(ctx.p.userId))) groupsWithSeat += 1;
++      }
++    } else {
++      for (const s of seats.values()) if (s.aiBudgetIds.length || s.aiDocIds.length) groupsWithSeat += 1;
++    }
+ 
+     // totalSeatSlots 是「编制容量」而非「在任人数」：全组数 × 2 类席位。
+     // 30 组 × 2 = 60，与 groupsWithSeat 一起看才能暴露「有组缺席位」。
+-    const totalSeatSlots = seats.size * AGENT_SEAT_TYPES.length;
++    // 方案 B：AI 角色下收窄为「自己占席位数 = groupsWithSeat × 1 类席位」，
++    // 不暴露全平台 60 的数字；且与 actualSeats 同源，语义自洽（不触发 seatMismatch）。
++    // 注：不能用 `isAiViewer ? 1 : ...` —— 一个 AI 账号通常同时在多个组占席位
++    // （aib001 实占 6 组），常量 1 会与 actualSeats=6 对不上，凭空造出 seatMismatch=-5 的假告警。
++    const totalSeatSlots = isAiViewer ? groupsWithSeat : seats.size * AGENT_SEAT_TYPES.length;
+ 
+     // 【席位占位自检】名义上实际占位应等于 totalSeatSlots，但有一个已知边界：
+     // agentSeatSnapshot 走 designatedIds，而它在 :1143 按 userId 去重 ——
+@@ -3350,8 +3409,16 @@ export class OpsEngine {  /**
+     // 不报错、不崩溃，只是 totalSeatSlots 看起来合理却是假的。
+     // 故这里如实算一遍实际占位，对不上就在 summary 里显式多给一个 seatMismatch，
+     // 把「静默」变成「可观测」。正常情况（对齐）不输出该键，不改变既有 summary 形状。
++    // 方案 B：AI 视角下 actualSeats 只数「自己的席位」（自己占的组数 × 自己那 1 类席位）。
+     let actualSeats = 0;
+-    for (const s of seats.values()) actualSeats += s.aiBudgetIds.length + s.aiDocIds.length;
++    if (isAiViewer) {
++      for (const s of seats.values()) {
++        if (s.aiBudgetIds.includes(String(ctx.p.userId))) actualSeats += 1;
++        if (s.aiDocIds.includes(String(ctx.p.userId))) actualSeats += 1;
++      }
++    } else {
++      for (const s of seats.values()) actualSeats += s.aiBudgetIds.length + s.aiDocIds.length;
++    }
+ 
+     const data = {
+       items,
+@@ -3363,7 +3430,9 @@ export class OpsEngine {  /**
+         total: items.length, byRole, groupsWithSeat, totalSeatSlots,
+         ...(actualSeats !== totalSeatSlots ? { seatMismatch: totalSeatSlots - actualSeats } : {}),
+       },
+-      weekCalls: week,
++      // 方案 B：AI 视角下 weekCalls 收窄为「自己的调用」——
++      // 全平台的 total / byAgent(10 个键) / byAction 会泄露其他 AI 的调用量，不能原样给。
++      weekCalls: isAiViewer ? this.agentWeekCallsForSelf(week, ctx.p.userId) : week,
+       notModeled: AGENT_NOT_MODELED.slice(),
+     };
+ 
+@@ -3373,7 +3442,17 @@ export class OpsEngine {  /**
+       const code = this.resolveProjectId(String(query.projectId).trim());
+       if (!code) return ctx.fail(400, 'SCOPE_REQUIRED', '项目组上下文无效');
+       const s = seats.get(code) || { aiBudgetIds: [], aiDocIds: [] };
+-      data.currentGroup = { groupCode: code, aiBudgetIds: s.aiBudgetIds.slice(), aiDocIds: s.aiDocIds.slice() };
++      // 方案 B：AI 角色只能看到自己在该组的席位归属，不暴露同组其他 AI 的账号。
++      if (isAiViewer) {
++        const me = String(ctx.p.userId);
++        data.currentGroup = {
++          groupCode: code,
++          aiBudgetIds: s.aiBudgetIds.map((x) => String(x)).filter((x) => x === me),
++          aiDocIds: s.aiDocIds.map((x) => String(x)).filter((x) => x === me),
++        };
++      } else {
++        data.currentGroup = { groupCode: code, aiBudgetIds: s.aiBudgetIds.slice(), aiDocIds: s.aiDocIds.slice() };
++      }
+     }
+ 
+     return ctx.ok(data);
+@@ -5752,14 +5831,18 @@ export class OpsEngine {  /**
+       const a = this.authorizeV2(ctx, { requireProject: false });
+       if (a) return a;
+       if (!AGENT_ROSTER_ROLES.includes(ctx.p.role)) {
+-        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员可查看智能体名册');
++        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员 / AI 智能体可查看调用记录');
+       }
+       if (p === '/api/v2/agents/actions') {
+         // 真实记录只认 agentCalls 集合：绝不从 audit 硬凑行来「让页面好看」。
+         // 过滤是白名单式的可选条件，不传就是全平台全时段；非法 projectId 与
+         // /agents 的 ?projectId= 同口径报 400 SCOPE_REQUIRED，不另造错误码。
+         let rows = (Array.isArray(this.d.agentCalls) ? this.d.agentCalls : []).slice();
+-        const qAgentId = query && query.agentId != null ? String(query.agentId).trim() : '';
++        // 方案 B（2026-12-15）：AI 角色（AI_BUDGET / AI_DOC）只能看自己的调用记录 ——
++        // 强制 agentId = ctx.p.userId，**不信任外部 query**（传别人的 agentId 也不生效）。
++        const isAiViewer = /^AI_/.test(String(ctx.p.role || ''));
++        let qAgentId = query && query.agentId != null ? String(query.agentId).trim() : '';
++        if (isAiViewer) qAgentId = String(ctx.p.userId);
+         const qProjectId = query && query.projectId != null ? String(query.projectId).trim() : '';
+         if (qAgentId) rows = rows.filter((x) => x && String(x.agentId) === qAgentId);
+         if (qProjectId) {
+diff --git a/shared/screen_acl.js b/shared/screen_acl.js
+index 6c36196..519ba6c 100644
+--- a/shared/screen_acl.js
++++ b/shared/screen_acl.js
+@@ -70,11 +70,12 @@ export const SCREEN_ACL = {
+   19: { grant: { roles: ['OWNER', 'SUPPLIER'] }, note: '材料合约 · 分级解锁（material_contract → mat_budget）' },
+   20: { grant: { roles: ['OWNER', 'SUPERVISOR'] }, note: '竣工验收 · 质保起算（warranty 不在窗口矩阵）' },
+   21: { grant: { all: true }, note: '项目交流 @项目管理员。全体角色' },
+-  22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER'] }, note: 'AI 智能体中心。与后端 AGENT_ROSTER_ROLES'
+-    + '（OWNER / PROJECT_ADMIN / ADMIN）同口径。ADMIN 不列在 roles 里不是漏写 —— canEnterScreen 对 ADMIN'
+-    + '全域放行（engine 侧 canWindow/canArchive 同款短路），不靠白名单列举。'
+-    + '⚠️ AI_BUDGET / AI_DOC 暂不给：后端 GET /api/v2/agents 与 /agents/actions 均过 AGENT_ROSTER_ROLES'
+-    + '（engine.js:5333），给入口只会造出「看得见点不动」的 403。要放开须同时改后端白名单与本表。' },
++  22: { grant: { roles: ['PROJECT_ADMIN', 'OWNER', 'AI_BUDGET', 'AI_DOC'] }, note: 'AI 智能体中心。与后端 AGENT_ROSTER_ROLES'
++    + '（OWNER / PROJECT_ADMIN / ADMIN / AI_BUDGET / AI_DOC）同口径。ADMIN 不列在 roles 里不是漏写 ——'
++    + ' canEnterScreen 对 ADMIN 全域放行（engine 侧 canWindow/canArchive 同款短路），不靠白名单列举。'
++    + '方案 B（2026-12-15）：AI_BUDGET / AI_DOC 放开入口，但服务端强制收窄 ——'
++    + ' GET /api/v2/agents 只返回自己那一行、summary 按自己重算；'
++    + ' GET /api/v2/agents/actions 强制 agentId = 登录 userId（不信任 query）。' },
+ 
+   // ── 屏 23–27：各角色工作台 ──────────────────────────────────────
+   23: { grant: { roles: ['DESIGN'] }, note: '设计工作台。⚠️ 见 CONFLICTS #3（工作台只给本职，不用窗口宽判）' },
+diff --git a/tests/test_agents_roster_v2.mjs b/tests/test_agents_roster_v2.mjs
+index bec4361..e3eb1e2 100644
+--- a/tests/test_agents_roster_v2.mjs
++++ b/tests/test_agents_roster_v2.mjs
+@@ -322,3 +322,154 @@ test('agents · 同账号占两类席位时，summary 必须显式给出 seatMis
+   // 证明这不是「数字变小」而是「容量与实际不符」：totalSeatSlots 没变
+   assert.equal(bad.seatMismatch, bad.totalSeatSlots - 59, '差值应等于 容量 - 实际占位');
+ });
++
++/* ==========================================================================
++ * 八、方案 B（2026-12-15）· AI 角色自助视角：能进、但只能看自己
++ *
++ * 背景：原门禁 AGENT_ROSTER_ROLES = ['OWNER','PROJECT_ADMIN','ADMIN'] 把
++ * AI_BUDGET / AI_DOC 一律 403，导致「AI 能在 agentCalls 里被记录，却看不到
++ * 自己的调用记录」。方案 B 放开白名单，但**必须服务端强制收窄**：
++ *   ① 名册只回自己那一行，summary 按自己重算（不是全平台 60 槽）；
++ *   ② ?projectId= 的 currentGroup 只回自己的席位；
++ *   ③ /agents/actions 强制 agentId = 登录 userId，外部 query 不生效；
++ *   ④ 授权角色之外的角色（DESIGN 等）仍 403。
++ * ======================================================================== */
++
++const rosterOf = (engineArg, token, query) => GET(engineArg, '/api/v2/agents', token, query);
++
++test('方案B · AI_BUDGET 可进 /api/v2/agents，但只看到自己那一行', () => {
++  const t = mint(engine, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES });
++  const r = rosterOf(engine, t.token);
++  assert.equal(r.status, 200, 'AI_BUDGET 应可进名册（方案 B 白名单已放开）');
++  const d = r.body.data;
++  assert.equal(d.items.length, 1, 'AI 名下名册只应回 1 行');
++  assert.equal(d.items[0].id, 'gacct-aib-001', '那一行必须是自己');
++  assert.equal(d.summary.total, 1, 'summary.total 按自己重算');
++  assert.equal(d.summary.byRole.AI_BUDGET, 1, 'byRole 只含自己的角色');
++  assert.equal(d.summary.byRole.AI_DOC, undefined, '不得泄露另一角色的计数');
++  assert.equal(d.summary.totalSeatSlots, d.summary.groupsWithSeat,
++    'AI 视角的席位容量 = 自己占席位的组数（每组建制 1 个自己的席位槽）');
++  assert.ok(d.summary.totalSeatSlots < 60, '不得暴露全平台 60 个席位槽');
++  assert.equal(d.summary.groupsWithSeat, d.items[0].groupCount,
++    'summary.groupsWithSeat 应等于自己占席位的组数');
++});
++
++test('方案B · AI_DOC 同理（都只看到自己那一行）', () => {
++  const t = mint(engine, 'aid001', { now: NOW, expiresAt: NOW_EXPIRES });
++  const r = rosterOf(engine, t.token);
++  assert.equal(r.status, 200);
++  assert.equal(r.body.data.items.length, 1);
++  assert.equal(r.body.data.items[0].id, 'gacct-aid-001');
++  assert.equal(r.body.data.items[0].role, 'AI_DOC');
++  assert.equal(r.body.data.summary.total, 1);
++});
++
++test('方案B · AI 视角的 summary 与全平台口径严格不同（证明收窄不是摆设）', () => {
++  const full = GET(engine, '/api/v2/agents', owner.token).body.data.summary;
++  const t = mint(engine, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES });
++  const mine = GET(engine, '/api/v2/agents', t.token).body.data.summary;
++  assert.equal(full.total, 10);
++  assert.equal(mine.total, 1);
++  assert.equal(full.totalSeatSlots, 60);
++  assert.ok(mine.totalSeatSlots < full.totalSeatSlots, 'AI 视角的席位容量必须远小于全平台 60 槽');
++  assert.equal(mine.totalSeatSlots, mine.groupsWithSeat, 'AI 视角席位容量 = 自己占席位的组数');
++  assert.ok(full.groupsWithSeat > mine.groupsWithSeat, 'AI 只该看到自己占的组，不是全平台 30 组');
++});
++
++test('方案B · AI 视角 + projectId：currentGroup 只回自己的席位，不暴露同组其他 AI', () => {
++  const t = mint(engine, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES });
++  const r = GET(engine, '/api/v2/agents', t.token, { projectId: 'PG-001' });
++  assert.equal(r.status, 200);
++  const cur = r.body.data.currentGroup;
++  assert.equal(cur.groupCode, 'PG-001');
++  // 自己若在本组有席位则出现，且绝不出现别人
++  assert.ok(cur.aiBudgetIds.every((x) => String(x) === 'gacct-aib-001'),
++    'aiBudgetIds 只能是本人，不能把同组别的 AI 带出来');
++  assert.ok(cur.aiDocIds.every((x) => String(x) === 'gacct-aib-001'),
++    'aiDocIds 同理');
++  // 与全平台视角对照：OWNER 能看到整组的两个席位
++  const full = GET(engine, '/api/v2/agents', owner.token, { projectId: 'PG-001' }).body.data.currentGroup;
++  assert.ok(full.aiBudgetIds.length + full.aiDocIds.length >= 1, 'OWNER 视角仍是整组席位');
++});
++
++test('方案B · /agents/actions：AI 强制 agentId=自己，传别人的 ?agentId= 不生效', () => {
++  // 独立引擎造一条真实调用记录：PG-001 的 AI 预算是 aib001，记录落 gacct-aib-001 名下
++  const e = makeEngine();
++  const own2 = mint(e, 'own001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
++  const des2 = mint(e, 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
++  const aib2 = mint(e, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
++  const post = (p, body, token) => e.request({
++    method: 'POST', path: p, body, query: {},
++    headers: { authorization: `Bearer ${token}` },
++  });
++  const tier = post('/api/v2/budget/window/PG-001/tier', { tierKey: 'standard' }, own2.token);
++  assert.equal(tier.status, 200, '定档前置失败：' + JSON.stringify(tier.body).slice(0, 200));
++  const est = post('/api/v2/budget/window/PG-001/estimate', { area: 100 }, des2.token);
++  assert.equal(est.status, 200, '初估前置失败：' + JSON.stringify(est.body).slice(0, 200));
++  const call0 = (Array.isArray(e.d.agentCalls) ? e.d.agentCalls : [])[0];
++  assert.ok(call0, '初估应落一条调用记录');
++  assert.equal(String(call0.agentId), 'gacct-aib-001');
++
++  // AI 自己读：200，且只看得到自己的记录
++  const mine = GET(e, '/api/v2/agents/actions', aib2.token);
++  assert.equal(mine.status, 200, 'AI_BUDGET 应可读自己的调用记录');
++  assert.ok(mine.body.data.items.length >= 1);
++  assert.ok(mine.body.data.items.every((x) => String(x.agentId) === 'gacct-aib-001'),
++    'AI 视角下只能看到自己的记录');
++
++  // 关键：AI 传别人的 agentId 也不生效 —— 强制收窄，不信任 query
++  const seekOther = GET(e, '/api/v2/agents/actions', aib2.token, { agentId: 'gacct-aib-002' });
++  assert.equal(seekOther.status, 200);
++  assert.ok(seekOther.body.data.items.every((x) => String(x.agentId) === 'gacct-aib-001'),
++    '传别人的 agentId 不得返回别人的记录（服务端强制 agentId=登录 userId）');
++
++  // OWNER 视角不受影响：能看到全平台记录
++  const seeAll = GET(e, '/api/v2/agents/actions', own2.token);
++  assert.equal(seeAll.status, 200);
++  assert.ok(seeAll.body.data.items.length >= 1);
++  assert.equal(seeAll.body.data.total, seekOther.body.data.total,
++    'OWNER 不受收窄影响');
++});
++
++test('方案B · 非授权角色（DESIGN / CONTRACTOR）仍 403 —— 白名单放开的是 AI 不是所有角色', () => {
++  for (const [who, t] of [['DESIGN', design], ['CONTRACTOR', contractor]]) {
++    const r = GET(engine, '/api/v2/agents/actions', t.token);
++    assert.equal(r.status, 403, `${who} 不应看到调用记录`);
++    assert.equal(r.body.errCode, 'PERMISSION_DENIED');
++  }
++});
++test('方案B · AI 视角 weekCalls 收窄为本人：不泄露其他 AI 的调用量', () => {
++  // 造两条记录：一条执行者是 aib001（PG-001 席位），另一条伪造给 aib002，
++  // 全平台 total=2，但 aib001 视角只应看到 1（且 byAgent 只有自己那一个键）。
++  const e = makeEngine();
++  const own2 = mint(e, 'own001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
++  const des2 = mint(e, 'des001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
++  const aib2 = mint(e, 'aib001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
++  const aid2 = mint(e, 'aid001', { now: NOW, expiresAt: NOW_EXPIRES, uniqueToken: true });
++  const post = (p, body, token) => e.request({
++    method: 'POST', path: p, body, query: {},
++    headers: { authorization: `Bearer ${token}` },
++  });
++  assert.equal(post('/api/v2/budget/window/PG-001/tier', { tierKey: 'standard' }, own2.token).status, 200);
++  assert.equal(post('/api/v2/budget/window/PG-001/estimate', { area: 100 }, des2.token).status, 200);
++  // 伪造一条属于 aib002 的记录（直接 push，测的是「读取视角」不是「写入路径」）
++  e.d.agentCalls.push({
++    ...e.d.agentCalls[0], id: 'acall-fake-aib2', agentId: 'gacct-aib-002', agentCode: 'AIB-002',
++  });
++
++  const full = GET(e, '/api/v2/agents', own2.token).body.data.weekCalls;
++  assert.equal(full.total, 2, '全平台口径仍是 2 条');
++  assert.ok(Object.keys(full.byAgent).length >= 2, '全平台 byAgent 含多个 AI');
++
++  const mine = GET(e, '/api/v2/agents', aib2.token).body.data.weekCalls;
++  assert.equal(mine.total, 1, 'AI 视角只统计自己那 1 条');
++  assert.deepEqual(Object.keys(mine.byAgent), ['gacct-aib-001'], 'byAgent 只留自己那一个键');
++  assert.equal(mine.byAgent['gacct-aib-001'], 1);
++  assert.equal(mine.byAgent['gacct-aib-002'], undefined, '不得出现别人的调用次数');
++  assert.equal(mine.changedTrue + mine.changedFalse, mine.total, 'AI 视角下两者之和仍 === total');
++  assert.equal(mine.skipped.invalid, 0, 'AI 视角不暴露全平台扫描诊断');
++  // AI_DOC 同理
++  const doc = GET(e, '/api/v2/agents', aid2.token).body.data.weekCalls;
++  assert.equal(doc.total, 0, 'aid001 没有任何调用 → 0');
++  assert.deepEqual(Object.keys(doc.byAgent), ['gacct-aid-001']);
++});
+diff --git a/tests/test_screen_acl_v2.mjs b/tests/test_screen_acl_v2.mjs
+index 0b23e6c..49c068b 100644
+--- a/tests/test_screen_acl_v2.mjs
++++ b/tests/test_screen_acl_v2.mjs
+@@ -156,3 +156,44 @@ test('端点 my-screens：未登录 401；只下发本角色的屏（不泄露
+     fs.rmSync(dataDir, { recursive: true, force: true });
+   }
+ });
++
++/* ==========================================================================
++ * 九、方案 B（2026-12-15）· 屏 22 菜单准入与后端白名单同口径
++ *
++ * 背景：原 screen_acl.js 屏 22 只给 PROJECT_ADMIN / OWNER（ADMIN 走全域放行），
++ * 与后端 AGENT_ROSTER_ROLES 对齐；方案 B 放开 AI_BUDGET / AI_DOC 后，
++ * 两侧必须同时改 —— 只改后端会让 AI 账号「菜单看不到入口」，
++ * 只改菜单会让 AI 账号「菜单放行、点进去 403」（P-1 的 bug 形态）。
++ * 本组用例锁住「菜单侧」与「后端 AGENT_ROSTER_ROLES 同口径」。
++ * ======================================================================== */
++
++test('方案B · 屏 22 菜单准入：OWNER / PROJECT_ADMIN / AI_BUDGET / AI_DOC 均放行', () => {
++  for (const role of ['OWNER', 'PROJECT_ADMIN', 'AI_BUDGET', 'AI_DOC']) {
++    assert.equal(canEnterScreen(22, role), true, `${role} 应可进屏 22（方案 B 放开 AI 角色）`);
++  }
++  // ADMIN 走全域放行分支
++  assert.equal(canEnterScreen(22, 'ADMIN'), true, 'ADMIN 全域放行');
++});
++
++test('方案B · 屏 22 菜单准入：DESIGN / CONTRACTOR 仍拒绝（白名单放开的是 AI 不是所有角色）', () => {
++  for (const role of ['DESIGN', 'CONTRACTOR', 'SUPERVISOR', 'SUPPLIER']) {
++    assert.equal(canEnterScreen(22, role), false, `${role} 不应进屏 22`);
++  }
++});
++
++test('方案B · 屏 22 菜单 roles 与后端 AGENT_ROSTER_ROLES 同口径（缺一不可）', () => {
++  // 后端白名单是模块内常量（未导出），用源码文本比对：两侧必须一致。
++  // 只改菜单没改后端（或反之）→ 这条会红，抓住「菜单放行 ∧ 后端 403」的 P-1 形态。
++  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
++  const m = src.match(/const AGENT_ROSTER_ROLES = \[([^\]]*)\]/);
++  assert.ok(m, 'shared/engine.js 里应能定位到 AGENT_ROSTER_ROLES 定义');
++  const backendRoles = [...m[1].matchAll(/'([A-Z_]+)'/g)].map((x) => x[1]);
++  const menuRoles = SCREEN_ACL[22].grant.roles;
++  for (const role of backendRoles) {
++    if (role === 'ADMIN') continue;   // ADMIN 走全域放行，不在 roles 里
++    assert.ok(menuRoles.includes(role), `后端白名单含 ${role}，屏 22 菜单 roles 也必须含它`);
++  }
++  for (const role of menuRoles) {
++    assert.ok(backendRoles.includes(role), `屏 22 菜单含 ${role}，后端白名单也必须含它`);
++  }
++});
