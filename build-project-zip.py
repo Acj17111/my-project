@@ -19,6 +19,7 @@ G0 / S2-C  项目打包器（自包含，仅 Python 标准库）
   目录名精确匹配：node_modules / .git / .svn / .hg / __pycache__ /
     .pytest_cache / .mypy_cache / .ruff_cache / .cache / .idea / .vscode /
     coverage / .next / .nuxt / venv / .venv / env / tmp / temp
+    / output / output-archive（运行时产物与历史产物归档，.gitignore 已忽略）
   目录名模式：以 . 开头且以 .ref 结尾（Excel 生成器的中间脚本目录）
   特殊目录：.workbuddy（WorkBuddy 工作区内部状态/记忆，仅不随包分发，
     绝不删除；该目录不是临时缓存）
@@ -75,6 +76,7 @@ EXCLUDE_DIR_EXACT = {
     '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache',
     '.cache', '.idea', '.vscode', 'coverage', '.next', '.nuxt',
     'venv', '.venv', 'env', 'tmp', 'temp',
+    'output', 'output-archive',  # 运行时产物/历史产物归档（.gitignore 已忽略，仅不随包分发）
     '.workbuddy',  # internal workspace state: NOT deleted, just not shipped
 }
 EXCLUDE_FILE_PATTERNS = [
@@ -274,8 +276,9 @@ def main():
     lines = ['%s  %s' % (sha256_file(p1), OUT_DELIVERY),
              '%s  %s' % (sha256_file(p2), OUT_PROJECT)]
     mp = os.path.join(base, OUT_CHECKSUMS)
-    with open(mp, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(lines) + '\n')
+    # .gitattributes: *.sha256 text eol=crlf → 清单按 CRLF 写入（与仓库约定一致）
+    with open(mp, 'w', encoding='utf-8', newline='') as f:
+        f.write('\r\n'.join(lines) + '\r\n')
     print('\n[4] CHECKSUM MANIFEST')
     for l in lines:
         print('    ' + l)
