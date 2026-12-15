@@ -47,7 +47,7 @@ dist/_build/
 # 推送辅助脚本（一次性工具，含凭据读入逻辑，本地用后即弃，不入库）
 setup_remote_and_push.sh
 read_token_from_clipboard.ps1
-push_to_github.ps1
+/push_to_github.ps1
 .git_token
 
 # 凭据类文件（通用模式，2026-12-14 补）
@@ -71,6 +71,6 @@ secrets.json
 tmp_ocr/
 
 # 打包与传输脚本（用于把仓库拷到另一台机器，一次性用途，不入库）
-pack_repo.sh
-copy_to_usb.ps1
+/pack_repo.sh
+/copy_to_usb.ps1
 *.tar.gz

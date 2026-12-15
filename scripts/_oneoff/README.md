@@ -40,6 +40,32 @@
 
 ---
 
+## 已归档（2026-12-15，从仓库根目录迁入）
+
+以下三个脚本原先散落在仓库根目录（且被 `.gitignore` 按文件名排除、从未入库），
+2026-12-15 统一迁入本目录归档。三者都是**一次性本地工具**，不是日常运维/体检工具，
+不被任何脚本、`package.json` 或测试引用。
+
+| 脚本 | 原位置 | 作用 | 备注 |
+|---|---|---|---|
+| `pack_repo.sh` | 根目录 `pack_repo.sh` | 打包整个仓库（排除 `output/`、`node_modules/`、`.workbuddy/`、`logs/`），产物落在仓库上级目录，名 `<仓库名>_YYYYMMDD_HHMMSS.tar.gz` | 产物见 `*.tar.gz` 规则：仓库外，不入库 |
+| `copy_to_usb.ps1` | 根目录 `copy_to_usb.ps1` | 把指定 tar.gz 拷贝到 U 盘并用 MD5 核验（源/目标路径写死为 2026-12-12 那次打出的包） | 一次性使用；路径常量是当时那次操作的值 |
+| `push_to_github.ps1` | 根目录 `push_to_github.ps1` | 用 `gh` CLI 建 Private 仓库并推送（读剪贴板里的 PAT，7 步自检） | 功能已被 `scripts/push_to_github.mjs` 覆盖；保留作为「当时怎么做的」记录 |
+
+**为什么归档而不是删除**：它们记录了 2026-12-12 首次推 GitHub / 打包传 U 盘那次操作的方式；
+里面写死了当时的路径、MD5、仓库名，重跑不会生效，但作为排查记录有参考价值。
+
+**为什么移到 `scripts/_oneoff/`**：这是仓库既定的一次性脚本归档位置（见上文规则与
+`fix_project_ids_20261207.mjs` 先例）；`scripts/check_script_sideeffects_20261210.mjs`
+把 `scripts/_oneoff/` 列为排除项，归档后不再被副作用检查器扫描。
+
+**`.gitignore` 同步**：三条按文件名匹配的规则（`push_to_github.ps1`、`pack_repo.sh`、
+`copy_to_usb.ps1`）改为根锚定 `/push_to_github.ps1`、`/pack_repo.sh`、`/copy_to_usb.ps1`，
+使其只匹配「万一又被放回根目录」的同名文件，不再误伤本目录下的归档件。
+注意：三条规则目前仍把「根目录同名文件」忽略，这是有意的——它们本来就是一次性本地工具。
+
+---
+
 ## 保留在 `scripts/` 的同族脚本
 
 | 脚本 | 为什么不归档 |
@@ -60,6 +86,11 @@
 ```bash
 node scripts/_oneoff/fix_project_ids_20261207.mjs           # 预览
 node scripts/_oneoff/fix_project_ids_20261207.mjs --apply   # 写入
+
+# 2026-12-15 归档的三个本地工具（路径已变，多为一次性写死值，重跑前先看脚本头部）：
+sh scripts/_oneoff/pack_repo.sh                # 打包到上级目录下 *.tar.gz
+scripts/_oneoff/copy_to_usb.ps1                # 拷到 U 盘（源/目标写死，需在 Windows 上跑）
+scripts/_oneoff/push_to_github.ps1             # 用 gh 建库并推送（读剪贴板，需在 Windows 上跑）
 ```
 
 **这里踩过一个坑，已修正**：
