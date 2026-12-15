@@ -62,13 +62,17 @@ jobs:
         run: sh scripts/ci_check_eol.sh --require-no-autocrlf
 
       # ── 阶段：失败时给出修复指引 ─────────────────────────────
-      # 只在失败时执行，把当前 w/lf 的文件列出来，省去维护者
-      # 自己去翻日志定位。
+      # 只在失败时执行。
+      # 为什么用 check_eol_convention --list 而不是 `git ls-files --eol | grep 'w/lf'`：
+      #   · grep 'w/lf' 会把「按 .gitattributes 就该是 LF」的豁免文件
+      #     （.gitattributes 自身、scripts/ci_check_eol.sh、dist/check-remotes）
+      #     也一起列出来，与真正的违规混在一起，误导排查方向；
+      #   · --list 只输出「不符合属性声明」的违规文件，且与判定同源。
       - name: 失败诊断（仅失败时）
         if: failure()
         run: |
-          echo "::group::当前 w/lf 的文件"
-          git ls-files --eol | grep 'w/lf' || true
+          echo "::group::违规文件清单（仅违规项，豁免的 w/lf 不在其中）"
+          node scripts/check_eol_convention.mjs --list || true
           echo "::endgroup::"
           echo "::group::core.autocrlf"
           git config core.autocrlf || echo "(未设置)"

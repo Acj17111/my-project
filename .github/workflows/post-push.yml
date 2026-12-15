@@ -59,13 +59,35 @@ jobs:
         with:
           python-version: '3.12'
 
-      # ── 3. 统一校验入口 ──
+      # ── 3. 全量行尾校验（checkout 后、构建/测试前）──
+      # 检查「所有受版本控制文件」的换行符是否符合 .gitattributes 约定，
+      # 而不是只查本次推送改动的文件（增量 eol 在 ci_post_push_check 里）。
+      # 与 eol.yml 的判据同源（都用 check_eol_convention.mjs），但独立成步：
+      #   · 使 post-push 流水线「自包含」，任一 workflow 单独运行都能拦行尾问题
+      #   · 失败时非零退出（exit 1），并输出具体违规文件清单（--list）
+      #   · 环境异常退出码 2，与「代码有问题」区分
+      - name: Check EOL convention (all tracked files)
+        run: |
+          node scripts/check_eol_convention.mjs --list > /tmp/eol_violations.txt
+          CODE=$?
+          if [ "$CODE" -ne 0 ]; then
+            echo "::error::行尾约定校验失败，违规文件 $(wc -l < /tmp/eol_violations.txt) 个："
+            cat /tmp/eol_violations.txt
+            echo ""
+            echo "修复方式："
+            echo "  git add --renormalize <文件>   然后重新检出"
+            echo "  若仍不符，检查 .gitattributes 是否被后置规则覆盖"
+            exit "$CODE"
+          fi
+          echo "行尾约定校验通过（全部已跟踪文本文件符合 .gitattributes）"
+
+      # ── 4. 统一校验入口 ──
       # 传 --no-summary 让脚本自己写 summary（它知道完整结构）；
       # 退出码 0 通过 / 1 失败 / 2 环境异常，直接映射为 job 成败。
       - name: Run post-push checks
         run: node scripts/ci_post_push_check.mjs
 
-      # ── 4. 失败诊断（仅失败时）──
+      # ── 5. 失败诊断（仅失败时）──
       # 把本次推送的改动范围与失败项摘要打印出来，省去翻日志定位。
       - name: 失败诊断（仅失败时）
         if: failure()
@@ -82,7 +104,7 @@ jobs:
           echo "  3) 只想看单组结果：node scripts/ci_post_push_check.mjs --only <组id>"
           echo ""
 
-      # ── 5. 报告上传（无论成败都上传，便于事后查证）──
+      # ── 6. 报告上传（无论成败都上传，便于事后查证）──
       - name: Upload JSON report
         if: always()
         uses: actions/upload-artifact@v4
