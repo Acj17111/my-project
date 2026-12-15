@@ -37,13 +37,15 @@ jobs:
       # 而不是仓库里的 blob（blob 永远是 LF，看不出问题）。
       # 因此不能用 sparse-checkout 排除文本文件，也不能对裸仓库跑。
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # ── 阶段：环境准备 ───────────────────────────────────────
       # 只需要 node，不需要 npm install —— 校验器零依赖。
       # 用 v20 是因为 package.json 的 engines 要求 node >= 18。
+      # 注：actions/* 已升级到 v7（using: node24），避免 GitHub 对 node20 运行时的
+      # deprecation 告警；node-version '20' 只是被测 Node 的版本，与告警无关。
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
 

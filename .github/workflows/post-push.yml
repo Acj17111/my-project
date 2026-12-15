@@ -44,18 +44,18 @@ jobs:
     steps:
       # ── 1. 检出（带完整历史：本次检查需要 before..after 的 diff）──
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       # ── 2. 环境准备：只需要 node + python（校验器零 npm 依赖）──
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -107,7 +107,7 @@ jobs:
       # ── 6. 报告上传（无论成败都上传，便于事后查证）──
       - name: Upload JSON report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: post-push-report-${{ github.sha }}
           path: output/post_push/ci-*.json
