@@ -38,7 +38,7 @@
  *   PORT            监听端口，默认 4174
  *   HOST            监听地址，默认 0.0.0.0（只开本机用 127.0.0.1）
  *   OPS_STORE       强制存储模式 file / cloud；不设则看 config/cloud.json
- *   START_TIMEOUT   健康检查最长等待毫秒，默认 20000
+ *   START_TIMEOUT   健康检查最长等待毫秒，默认 60000
  *   NO_COLOR        设任意值则关闭彩色输出
  *
  * ============================================================================
@@ -114,7 +114,7 @@ const PARAM_SPEC = {
   '--json': { kind: 'flag', desc: '输出机器可读 JSON' },
   '--quiet': { kind: 'flag', desc: '静默过程输出；结论块与失败原因仍会打印' },
   '--port': { kind: 'value', desc: '监听端口，写法 --port 4180', placeholder: '--port 〈数字〉' },
-  '--timeout': { kind: 'value', desc: '健康检查等待毫秒，写法 --timeout 30000', placeholder: '--timeout 〈毫秒〉' },
+  '--timeout': { kind: 'value', desc: '健康检查等待毫秒，默认 60000，写法 --timeout 30000', placeholder: '--timeout 〈毫秒〉' },
   '--help': { kind: 'flag', alias: ['-h'], desc: '显示本帮助' },
 };
 
@@ -259,15 +259,21 @@ function resolvePort() {
   return n;
 }
 
+/** 健康检查最长等待的默认值（毫秒）。2026-12-15 由 20000 调整为 60000。 */
+const DEFAULT_TIMEOUT = 60000;
+
 function resolveTimeout() {
   const raw = ARG_VALUES['--timeout'] ?? process.env.START_TIMEOUT;
   const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : 20000;
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_TIMEOUT;
 }
 
 const PORT = resolvePort();
 const HOST = process.env.HOST || '0.0.0.0';
 const TIMEOUT = resolveTimeout();
+/** 超时值是否完全来自默认（既未传 --timeout，也未设 START_TIMEOUT）。 */
+const TIMEOUT_FROM_DEFAULT = ARG_VALUES['--timeout'] === undefined
+  && (process.env.START_TIMEOUT === undefined || process.env.START_TIMEOUT === '');
 
 /* ==========================================================================
  * 输出层：两条通道，抑制规则不同
@@ -1074,7 +1080,7 @@ async function main() {
   // ④ 就绪判定：日志出现 listening + 健康检查通过，双确认
   // ========================================================================
   section('七 · 等待就绪');
-  say(`  ${c('最长等待', 'dim')}         ${TIMEOUT}ms`);
+  say(`  ${c('最长等待', 'dim')}         ${TIMEOUT}ms${TIMEOUT_FROM_DEFAULT ? '（默认）' : ''}`);
   say(`  ${c('判定条件', 'dim')}         日志出现 "listening on" 且 /api/health 返回 ok=true`);
 
   let healthOk = false;
@@ -1235,7 +1241,7 @@ function printHelp() {
   console.log('  PORT           监听端口（默认 4174）');
   console.log('  HOST           监听地址（默认 0.0.0.0）');
   console.log('  OPS_STORE      file / cloud，覆盖配置文件里的 enabled');
-  console.log('  START_TIMEOUT  健康检查等待毫秒（默认 20000）');
+  console.log('  START_TIMEOUT  健康检查等待毫秒（默认 60000）');
   console.log('  NO_COLOR       设任意值关闭彩色');
   console.log('');
   console.log('退出码：0 成功 / 1 启动失败 / 2 拒绝启动 / 3 环境自检不通过');
