@@ -244,6 +244,30 @@ test('basisText · 只有实测面积可作合同依据（这条口径不能松�
   assert.match(f('unknown'), /未定档/);
 });
 
+test('amountTitleOf · pending_split / masked / 真未定档 三种 null 标题各说各的', () => {
+  const f = fn('amountTitleOf');
+
+  // 有金额：沿用原口径标题（整档 / 已拆整屋 / 清单）
+  assert.equal(f({ amountSource: 'tier_total', amountTotal: 117760 }), '整档预算总额（未拆分）');
+  assert.equal(f({ amountSource: 'tier_total', amountTotal: 117760, status: 'SPLIT' }), '整档预算总额（整屋口径）');
+  assert.equal(f({ amountSource: 'split_material', amountTotal: 67123 }), '材料 + 辅材清单金额');
+  assert.equal(f({ amountSource: 'split_labor', amountTotal: 50637 }), '劳务清单金额');
+
+  // pending_split：已定档未拆分 → 标题是「待拆分」，绝不能是「暂无预算金额」
+  const pending = f({ amountSource: 'pending_split', amountTotal: null, amountBasis: null, segments: null });
+  assert.equal(pending, '待拆分（拆分后才有本窗口金额）');
+  assert.notEqual(pending, '暂无预算金额', 'pending_split 不得显示「暂无预算金额」');
+
+  // masked：金额被权限隐藏 → 标题明确说「已隐藏」，而不是「暂无预算金额」（也不是 0）
+  const masked = f({ amountSource: 'tier_total', amountTotal: null, masked: true });
+  assert.equal(masked, '金额已隐藏（无权查看）');
+  assert.notEqual(masked, '暂无预算金额');
+
+  // 真未定档（amountSource=null）：仍走「暂无预算金额」兜底
+  assert.equal(f({ amountSource: null, amountTotal: null }), '暂无预算金额');
+  assert.equal(f(null), '暂无预算金额', '空对象/缺失不应崩，走兜底');
+});
+
 /* ==========================================================================
  * M2/M3 文案收口 · pending_split（已定档未拆分）与 masked（按权限隐藏）
  *   上游契约（commit 2ab9120）：

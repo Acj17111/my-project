@@ -6507,6 +6507,23 @@ function basisTextOf(t) {
   return basisText(w.amountBasis, w.area);
 }
 
+// 窗口金额标题（-amount-title 渲染用，与 -amount 值/徽标同口径）。
+// amountTotal=null 有三种原因：masked（M3 无权限）、pending_split（M2 已定档待拆分）、
+// 真未定档 —— 不能统一显示「暂无预算金额」。有金额时沿用原 amountSource 标题
+//（tier_total + 窗口已拆分 → 「整屋口径」，避免与窗口状态打架）。
+function amountTitleOf(t) {
+  const w = t || {};
+  const src = amountSourceOf(w.amountSource);
+  const baseTitle = (w.amountSource === 'tier_total' && w.status === 'SPLIT')
+    ? '整档预算总额（整屋口径）' : src.title;
+  if (w.amountTotal === null || w.amountTotal === undefined) {
+    if (w.masked === true) return '金额已隐藏（无权查看）';
+    if (w.amountSource === 'pending_split') return baseTitle;
+    return '暂无预算金额';
+  }
+  return baseTitle;
+}
+
 // 窗口金额说明（屏 34/37 的 amount-note）。
 // 优先级：masked（被权限裁剪）→ pending_split（已定档未拆分）→ 原有的整档 / 清单两支。
 function amountNoteOf(t) {
@@ -7908,11 +7925,7 @@ function renderNegotiation(el, N) {
 
   // ---- 金额（标题随 amountSource） ----
   const src = amountSourceOf(t.amountSource);
-  // tier_total 的标题默认是「整档预算总额（未拆分）」；若该窗口本身已拆分（工程窗口拆完仍是整档金额），
-  // 用「整屋口径」表述，避免标题与窗口状态打架。
-  const amountTitle = (t.amountSource === 'tier_total' && t.status === 'SPLIT')
-    ? '整档预算总额（整屋口径）' : src.title;
-  setOv(el, p + '-amount-title', t.amountTotal === null || t.amountTotal === undefined ? '暂无预算金额' : amountTitle);
+  setOv(el, p + '-amount-title', amountTitleOf(t));
   const at = $('[data-ov="' + p + '-amount-tag"]', el);
   if (at) at.innerHTML = '<span class="tag ' + src.cls + '">' + esc(src.tag) + '</span>';
   paint(el, p + '-amount', t.amountTotal === null || t.amountTotal === undefined ? '—' : fmtMoney2(t.amountTotal));
