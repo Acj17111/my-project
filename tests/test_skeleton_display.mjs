@@ -407,3 +407,45 @@ test('s33UnsplitUsable · 无清单 / 无权限 / 无书 → 禁用', () => {
   assert.equal(f(false, { id: 'b1' }, ['material'], false), false, '无 canSplit 权限');
   assert.equal(f(true, null, ['material'], false), false, '没有选中书');
 });
+
+/* --------------------------------------------------------------------------
+ * O3 补漏 · hasSent 的完整推导链（不是直接传字面量 true）
+ *   上面的「已发出」用例直接传了 hasSent=true，只锁住了纯函数的「收到 true 就禁用」；
+ *   漏了 hasSent 本身怎么从 book 算出来（sentIdsOf(sentQuoteIds) 非空 → hasSent=true）。
+ *   这里从真实 book 形状出发，断言：
+ *     ① 任一清单 sentQuoteIds 非空 → hasSent=true → s33UnsplitUsable 返回 false（按钮禁用）；
+ *     ② 三清单 sentQuoteIds 全空 → hasSent=false → s33UnsplitUsable 返回 true（按钮可点）。
+ * ------------------------------------------------------------------------ */
+test('hasSent 推导链 · sentQuoteIds 非空 → hasSent=true → 撤回按钮禁用（O3）', () => {
+  const sentIdsOf = fn('sentIdsOf');
+  const f = fn('s33UnsplitUsable');
+  const keys = ['material', 'labor', 'auxiliary'];
+
+  // ① 只有材料清单发出过报价单（sentQuoteIds 非空）→ hasSent 必须为 true → 禁用
+  const bookSent = {
+    id: 'b1',
+    split: { lists: {
+      material: { sentQuoteIds: ['Q1'] },
+      labor: { sentQuoteIds: [] },
+      auxiliary: { sentQuoteIds: [] },
+    } },
+  };
+  const hasSent = keys.some((k) => sentIdsOf(bookSent, k).length > 0);
+  assert.equal(hasSent, true, 'material.sentQuoteIds=[Q1] → hasSent 必须为 true');
+  assert.equal(f(true, bookSent, keys, hasSent), false,
+    'hasSent=true（已发出报价单）→ 撤回按钮必须禁用，不能点了才报 409');
+
+  // ② 三清单 sentQuoteIds 全空 → hasSent 必须为 false → 可点
+  const bookClean = {
+    id: 'b1',
+    split: { lists: {
+      material: { sentQuoteIds: [] },
+      labor: { sentQuoteIds: [] },
+      auxiliary: { sentQuoteIds: [] },
+    } },
+  };
+  const hasSent2 = keys.some((k) => sentIdsOf(bookClean, k).length > 0);
+  assert.equal(hasSent2, false, '三清单 sentQuoteIds 全空 → hasSent 必须为 false');
+  assert.equal(f(true, bookClean, keys, hasSent2), true,
+    'hasSent=false（未发出）→ 撤回按钮可点');
+});
