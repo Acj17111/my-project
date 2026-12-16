@@ -133,6 +133,11 @@ const SELFTESTS = [
     checks: 'check_ref_ignore_20261216.mjs',
     args: ['node', 'scripts/selftest_ref_ignore_readonly_20261216.mjs'],
   },
+  {
+    cmd: 'check:loadingbtn:selftest',
+    checks: 'check_loading_button_disabled_20261216.mjs',
+    args: ['node', 'scripts/selftest_loading_button_disabled_20261216.mjs'],
+  },
 ];
 
 /**
@@ -180,6 +185,7 @@ const STATIC_CHECKERS = [
   'lint_no_cjk_keys.py',
   'md_watch_check.mjs',
   'check_ref_ignore_20261216.mjs',
+  'check_loading_button_disabled_20261216.mjs',
 ];
 
 /**
