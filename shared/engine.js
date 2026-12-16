@@ -8002,6 +8002,21 @@ export class OpsEngine {  /**
 
     // 管理员后台
     if (p.startsWith('/api/admin/') && ctx.p.role !== 'ADMIN') return ctx.fail(403, 'ADMIN_ONLY', '仅管理员可使用后台功能');
+    // GET /api/admin/diagnostics —— 受控诊断端点：只读，仅 ADMIN。
+    // 【为什么需要它】`this.idempotency` 是进程内 Map，没有任何端点暴露它的状态，
+    // 运维无法确认 F4 的容量上限（IDEMPOTENCY_MAX）与「路由端点不录制」在运行中的实例上是否真的生效。
+    // 它只回答「现在 Map 里有多少条，上限多少」：不返回键名（键名可能含客户端业务串，泄漏面为零原则），
+    // 不改状态、不写 audit（看诊断本身不是一次业务动作，记 audit 会把诊断查看混进审计流）。
+    if (p === '/api/admin/diagnostics' && method === 'GET') {
+      return ctx.ok({
+        idempotency: {
+          size: this.idempotency.size,
+          max: IDEMPOTENCY_MAX,
+          noStorePaths: IDEMPOTENCY_NO_STORE_PATHS.slice(),
+        },
+        note: '只读快照：idempotency.size 为当前进程幂等缓存条数（上限 IDEMPOTENCY_MAX）',
+      });
+    }
     if (p === '/api/admin/users' && method === 'GET') {
       return ctx.ok({ items: this.d.users.map(publicUser), total: this.d.users.length, audit: this.d.audit.slice(-30).reverse() });
     }

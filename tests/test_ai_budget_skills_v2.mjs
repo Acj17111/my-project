@@ -825,6 +825,58 @@ test('F5-B1/B2 · --shared 扫 shared/ 顶层库模块：退出码 0，ai_budget
   assert.equal(out.includes('[sideeffect] 脚本'), false, '--shared 自成一段，不复用默认汇总行前缀');
 });
 
+/* ==========================================================================
+ * 七点五、受控诊断端点 GET /api/admin/diagnostics（F4 观测口）
+ *
+ * `engine.idempotency.size` 原本只存在于进程内存，没有任何端点能读到 ——
+ * 运维无法确认 F4 的上限与录制排除在「活进程」上真的生效。本端点只读、仅 ADMIN。
+ * ======================================================================== */
+
+test('F4-D1 · GET /api/admin/diagnostics：ADMIN 可读，返回 idempotency.{size,max,noStorePaths}', () => {
+  const { engine, admin } = ready();
+  // 空 Map
+  const r0 = req(engine, 'GET', '/api/admin/diagnostics', {}, admin.token);
+  assert.equal(r0.status, 200, JSON.stringify(r0.body).slice(0, 200));
+  assert.equal(r0.body.data.idempotency.size, 0, '初始 size 应为 0');
+  assert.equal(r0.body.data.idempotency.max, IDEMPOTENCY_MAX);
+  assert.deepEqual(r0.body.data.idempotency.noStorePaths, IDEMPOTENCY_NO_STORE_PATHS);
+
+  // route 端点不录制 → size 仍 0
+  postRoute(engine, admin.token, { text: '图纸算量' });
+  const r1 = req(engine, 'GET', '/api/admin/diagnostics', {}, admin.token);
+  assert.equal(r1.body.data.idempotency.size, 0, '路由端点不写幂等 Map，size 必须仍为 0');
+
+  // 普通写端点录制 → size 1
+  createMaterial(engine, admin.token, '诊断端点探针', 'diag-probe-1');
+  const r2 = req(engine, 'GET', '/api/admin/diagnostics', {}, admin.token);
+  assert.equal(r2.body.data.idempotency.size, 1, '普通写端点录制后 size 应为 1');
+
+  // 只读：诊断端点本身不得写 Map（多调几次 size 不变）
+  req(engine, 'GET', '/api/admin/diagnostics', {}, admin.token);
+  req(engine, 'GET', '/api/admin/diagnostics', {}, admin.token);
+  assert.equal(engine.idempotency.size, 1, '读诊断不得改 Map');
+});
+
+test('F4-D2 · GET /api/admin/diagnostics 权限：非 ADMIN 一律 403（含 AI_BUDGET / OWNER），未登录 401', () => {
+  const { engine, admin, ai, owner } = ready();
+  for (const who of [ai, owner]) {
+    const r = req(engine, 'GET', '/api/admin/diagnostics', {}, who.token);
+    assert.equal(r.status, 403, `非 ADMIN 角色必须 403，实际 ${r.status}`);
+  }
+  const anon = req(engine, 'GET', '/api/admin/diagnostics', {}, null);
+  assert.equal(anon.status, 401, '未登录应 401');
+  // ADMIN 仍可读
+  const ok = req(engine, 'GET', '/api/admin/diagnostics', {}, admin.token);
+  assert.equal(ok.status, 200);
+});
+
+test('F4-D3 · 诊断端点不写 audit（只读快照，查看诊断不是一次业务动作）', () => {
+  const { engine, admin } = ready();
+  const before = engine.d.audit.length;
+  req(engine, 'GET', '/api/admin/diagnostics', {}, admin.token);
+  assert.equal(engine.d.audit.length, before, '诊断端点不得新增审计记录');
+});
+
 test('F5-B4 · --shared 反向验证：白名单外模块有 fs 写盘（路径经变量中转）→ 退出码 1', () => {
   // --shared 的 fs 写判据（SHARED_WRITE_PATTERNS）认的是「调了写盘就算」，不看路径字面量：
   // 变量中转的 `const tmp = f + ".tmp"; fs.writeFileSync(tmp, ...)` 必须被判有副作用。
