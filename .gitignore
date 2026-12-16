@@ -101,3 +101,6 @@ tmp_ocr/
 # 一次性操作存档脚本（2026-12-16：把备份分支强推到远端所用命令，仅供本地留档，不入库）
 # 适用条件：仅 scripts/push_backup_branch_20261216.sh 这一个文件；其它 *.sh 不受影响
 scripts/push_backup_branch_20261216.sh
+# 本地推送后检查包装脚本（2026-12-16：先 git push 再跑 6 组检查，配合 alias.psh 使用，仅供本机，不入库）
+# 适用条件：仅 scripts/push_with_check.sh 这一个文件；其它 *.sh 不受影响
+scripts/push_with_check.sh

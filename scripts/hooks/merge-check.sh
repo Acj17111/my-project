@@ -1,5 +1,5 @@
 #!/bin/sh
-# 合并前检查（pre-merge-commit / pre-push 共用逻辑）
+# 合并前检查（pre-merge-commit 专用；pre-push 已改用 pre-push-check.sh）
 #
 # 检查什么：本次相对基线的改动里，docs/*.md 转换后是否丢内容。
 # 基线怎么选：origin/main → origin/master → master → main，逐个探测（见脚本内 BASE_CANDIDATES）。

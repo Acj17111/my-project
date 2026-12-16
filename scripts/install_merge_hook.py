@@ -13,12 +13,18 @@
   · 内容可追踪、可 code review
   · 新环境跑一次 `npm run install:hooks` 即可
 
-## 装哪两个 hook
+## 装哪些 hook
 
-| hook | 触发时机 | 作用 |
-|---|---|---|
-| pre-merge-commit | `git merge` 产生合并提交前 | 拦合并 |
-| pre-push | `git push` 前 | 拦推送（合并后再推也被拦） |
+| hook | 触发时机 | 作用 | 源文件 |
+|---|---|---|---|
+| pre-merge-commit | `git merge` 产生合并提交前 | 拦合并（docs 内容检查） | `scripts/hooks/merge-check.sh` |
+| pre-push | `git push` 前 | 拦推送（6 组检查） | `scripts/hooks/pre-push-check.sh` |
+| post-merge | `git merge` 之后 | 提醒（已合并、无法阻止） | `scripts/hooks/post-merge-check.sh` |
+
+pre-push 那 6 组检查：`eol` / `docs` / `defs` / `v2api` / `comment` /
+`sideeffect`，统一调 `scripts/ci_post_push_check.mjs --no-report` 执行，
+退出码 1 中止本次推送；可用 `SKIP_POST_PUSH_CHECK=1` 临时跳过。
+详细说明见 `scripts/hooks/pre-push-check.sh` 顶部注释。
 
 两个都装：只装 pre-merge-commit 时，`git push` 已合并的分支仍会推上去；
 pre-push 是最后一道闸。
@@ -42,11 +48,15 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# 每个 hook 对应哪个源文件。pre-merge-commit 与 pre-push 共用同一份内容，
-# post-merge 用另一份（需要不同的提示语，说明「已合并、无法阻止」）。
+# 每个 hook 对应哪个源文件。
+#   pre-merge-commit  合并前内容检查（拦本地合并）
+#   pre-push          推送前 6 组检查（eol/docs/defs/v2api/comment/sideeffect）
+#   post-merge        合并后提醒（已合并、无法阻止）
+# pre-push 单独一份的原因：它要做的事比 pre-merge-commit 多一层，且两处
+# 失败的提示语与修复指引不同；共用一份会让「合并前」的话术出现在推送场景。
 HOOK_SRC = {
     'pre-merge-commit': os.path.join(ROOT, 'scripts', 'hooks', 'merge-check.sh'),
-    'pre-push': os.path.join(ROOT, 'scripts', 'hooks', 'merge-check.sh'),
+    'pre-push': os.path.join(ROOT, 'scripts', 'hooks', 'pre-push-check.sh'),
     'post-merge': os.path.join(ROOT, 'scripts', 'hooks', 'post-merge-check.sh'),
 }
 HOOKS = ['pre-merge-commit', 'pre-push', 'post-merge']
