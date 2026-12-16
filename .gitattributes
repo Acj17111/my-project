@@ -96,8 +96,8 @@ scripts/ci_check_eol.sh text eol=lf
 *.exe      binary
 
 # ---- 生成物：docx/pdf 由 md 导出，diff 无意义；标记 linguist 便于统计 ----
-docs/*.docx linguist-generated=true
-docs/*.pdf  linguist-generated=true
+*.docx linguist-generated=true
+*.pdf  linguist-generated=true
 
 # pgsql-install-acl-before-*.txt 是 UTF-16LE 编码（含 NUL 字节）的存档文本，
 # 并非 UTF-8 文本；若沿用 *.txt text eol=crlf 会被按文本规则转换行尾。
