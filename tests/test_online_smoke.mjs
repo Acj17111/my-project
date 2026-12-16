@@ -27,6 +27,9 @@
  * 副作用登记（线上跑一次会在共享数据留下）：
  *   1 个 QA 冒烟项目（用例末尾删除）、1 个已停用的 QA 注册账号、1 条已吊销分享、
  *   1 张只读核验票据（portalTicket）、若干审计日志。启用 ONLINE_SMOKE_DM 时另加 1 条私信。
+ *   B3 审核通过时把该 QA 冒烟账号的 projectIds 设为 [总览项目组 id]（state.ownerGroupId，
+ *   取自 OWNER 登录的 groupIds[0]，兜底 PG-001）；该成员关系 1 条，after() 只停用账号
+ *   （suspend 改 status，不清 projectIds），故线上会留下 1 条账号→项目组成员关系。
  */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
