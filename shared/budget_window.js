@@ -327,7 +327,15 @@ export function windowAmountOf(window, tierKey, split = null) {
   const area = hasMeasured ? measured : tier.baseArea;
   if (!area) return none;
 
-  let amountTotal = amountOfTier(key, area);
+  // 【M1 防御】存量脏数据（历史写入的 area=0.0001 / 100000 等）不能把 GET /windows 打 500：
+  // amountOfTier 现在按 invalidAreaReason 抛错（区间 1~5000 + 最多 2 位小数），
+  // 这里 catch 后降级为「金额未知」（amountTotal=null），让读端点继续可用。
+  let amountTotal;
+  try {
+    amountTotal = amountOfTier(key, area);
+  } catch (e) {
+    return none;
+  }
   let amountSource = 'tier_total';
 
   // 拆分后 mat/labor 只显示各自清单的钱，eng 仍是整屋总额

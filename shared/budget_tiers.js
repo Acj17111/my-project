@@ -99,6 +99,44 @@ export const SEGMENT_LABELS = {
  * 取档位定义。未知 tierKey 一律抛错 —— 绝不静默返回 0 或 undefined，
  * 否则预算金额会被算成 0 而一路写进合同（这类静默失败最难排查）。
  */
+/* ─────────────────────────────────────────────────────────────────────────
+ * 面积入参边界（M1 · 2026-12-16）—— 单一真源，engine 三处入口与纯函数层共用。
+ *
+ * 【为什么必须有上下限】面积是 amountTotal = round(unitPrice × area) 的唯一乘数，
+ *   只判 area > 0 时：area=0.0001 → 0 元预算书（可被四步签成 CONFIRMED）、
+ *   area=0.01 → 拆出 0 元辅材、area=true → 被 Number() 当 1㎡、area=100000 → 9,200 万合同。
+ *   下限 1㎡ 防「0 元预算」，上限 5000㎡ 防「金额无界」。
+ *
+ * 【为什么只收 number】Number(true)===1、Number('128')===128、Number('')===0 —— 宽松转换
+ *   会把布尔/字符串静默算成面积。入口按 `typeof area === 'number'` 拒绝，纯函数层同口径。
+ *
+ * 【为什么最多 2 位小数】3 位小数的半元边界会踩 IEEE754 误差（luxury 1.005 → 2311.4999…，
+ *   Math.round 得 2311 少 1 元）。入口收敛到 2 位 + amountOfTier 的 +1e-9 补偿，双保险。
+ *
+ * 【裁决来源】AI 预算员审查意见 M1（2026-12-16），负责人确认：上限 5000、2 位小数、number only。
+ */
+export const AREA_MIN_M2 = 1;
+export const AREA_MAX_M2 = 5000;
+export const AREA_MAX_DECIMALS = 2;
+
+/**
+ * 面积入参校验。返回 null 表示合法；否则返回中文错误原因（engine 直接用于 400 message）。
+ * 纯函数，不抛错 —— 抛错由调用方决定（入口层 → 400，纯函数层 → throw）。
+ */
+export function invalidAreaReason(area) {
+  if (typeof area !== 'number' || !Number.isFinite(area)) {
+    return `area 必须为数字类型（单位 ㎡），当前为 ${JSON.stringify(area)}`;
+  }
+  if (area < AREA_MIN_M2 || area > AREA_MAX_M2) {
+    return `area 须在 ${AREA_MIN_M2}~${AREA_MAX_M2} ㎡ 之间，当前为 ${area}`;
+  }
+  const dot = String(area).indexOf('.');
+  if (dot >= 0 && String(area).length - dot - 1 > AREA_MAX_DECIMALS) {
+    return `area 最多 ${AREA_MAX_DECIMALS} 位小数，当前为 ${area}`;
+  }
+  return null;
+}
+
 export function tierOf(tierKey) {
   const t = TIERS[tierKey];
   if (!t) {
@@ -120,11 +158,14 @@ export function tierOf(tierKey) {
  */
 export function amountOfTier(tierKey, area, opts = {}) {
   const tier = tierOf(tierKey);
-  if (typeof area !== 'number' || !Number.isFinite(area) || area <= 0) {
-    throw new Error(`面积非法：${JSON.stringify(area)}（需为正的有限数字，单位 ㎡）`);
+  const areaBad = invalidAreaReason(area);
+  if (areaBad) {
+    throw new Error(`面积非法：${JSON.stringify(area)}（${areaBad}）`);
   }
   const unitPrice = opts && opts.initial ? tier.unitPriceInitial : tier.unitPriceTarget;
-  return Math.round(unitPrice * area);
+  // +1e-9 补偿 IEEE754 误差：luxury 1.005 → 2300*1.005 = 2311.4999999999995，
+  // 裸 Math.round 得 2311（少 1 元）；加 1e-9 后得 2312，普通值四舍五入结果不变。
+  return Math.round(unitPrice * area + 1e-9);
 }
 
 /**
@@ -141,6 +182,9 @@ export function amountOfTier(tierKey, area, opts = {}) {
 export function splitSegments(amountTotal, segments) {
   if (typeof amountTotal !== 'number' || !Number.isFinite(amountTotal)) {
     throw new Error(`总额非法：${JSON.stringify(amountTotal)}`);
+  }
+  if (amountTotal <= 0) {
+    throw new Error(`总额非法：${amountTotal}（必须为正，防 0 元预算书/0 元清单）`);
   }
   if (!segments || typeof segments !== 'object') {
     throw new Error('缺少四段占比 segments');
@@ -187,6 +231,9 @@ export function splitTier(tierKey, area, opts = {}) {
 export function splitAmounts(amountTotal, tierKey) {
   if (typeof amountTotal !== 'number' || !Number.isFinite(amountTotal)) {
     throw new Error(`总额非法：${JSON.stringify(amountTotal)}`);
+  }
+  if (amountTotal <= 0) {
+    throw new Error(`总额非法：${amountTotal}（必须为正，防 0 元清单）`);
   }
   const tier = tierOf(tierKey);
   const ratio = tier.split;

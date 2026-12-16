@@ -6331,10 +6331,19 @@ export class OpsEngine {  /**
 
       // 面积：整屋事实，三窗口共用（窗口 area 是「最近一次测量值」，book.area 才是该版采用值）。
       // 入参优先；否则沿用工程窗口已有测量值；都没有就留 null（GET /windows 会退回 baseArea 展示）
-      const areaIn = body && body.area != null ? Number(body.area) : null;
-      const areaToSet = Number.isFinite(areaIn) && areaIn > 0
-        ? areaIn
-        : (Number.isFinite(Number(w.area)) && Number(w.area) > 0 ? Number(w.area) : null);
+      // 【M1】入参带 area 时必须合法（严格 number + 区间 + 小数位），非法直接 400，不再静默回落旧值；
+      // 不带 area 保持原语义：沿用窗口已有测量值，都没有就留 null。
+      // 显式传 null 视为「不填面积」（沿用旧值/留空），与缺省同义；真正非法的类型/越界/小数位才 400。
+      const hasAreaIn = body != null && Object.prototype.hasOwnProperty.call(body, 'area') && body.area != null;
+      let areaToSet;
+      if (hasAreaIn) {
+        const areaBad = BudgetTiers.invalidAreaReason(body.area);
+        if (areaBad) return ctx.fail(400, 'INVALID_AREA', areaBad);
+        areaToSet = body.area;
+      } else {
+        const oldArea = Number(w.area);
+        areaToSet = Number.isFinite(oldArea) && oldArea > 0 ? oldArea : null;
+      }
 
       const previousTierKey = w.tierKey == null ? null : w.tierKey;
       const tier = BudgetTiers.tierOf(tierKey);
@@ -6541,11 +6550,24 @@ export class OpsEngine {  /**
       // 面积：入参优先，否则用窗口既有面积。两者都拿不到才算非法 ——
       // 【语义】这里的 area 是「本次初估采用的面积」，会连同金额一起存进 w.estimate，
       // 前端并排显示「按 100㎡ 初估」与「按 128㎡ 定档」时才分得清。
+      // 【M1】入参校验与 /books 同口径（invalidAreaReason）；不传时取窗口既有面积，保持原语义。
+      // 注意：body.area != null 才视为「传了」；undefined 与 null 同义（缺省 → 取窗口既有面积）。
+      // 与 /tier 保持一致 —— 若想让 null 单独报 400，需两处同时收紧并补用例（当前裁决：不区分）。
       const areaGiven = body != null && body.area != null;
       const winArea = Number(w.area);
-      const area = areaGiven ? Number(body.area) : winArea;
-      if (!Number.isFinite(area) || area <= 0) {
-        return ctx.fail(400, 'INVALID_AREA', 'area 必须为正数（单位 ㎡）；未传时取窗口既有面积，当前窗口面积为空');
+      let area;
+      if (areaGiven) {
+        const areaBad = BudgetTiers.invalidAreaReason(body.area);
+        if (areaBad) return ctx.fail(400, 'INVALID_AREA', areaBad);
+        area = body.area;
+      } else {
+        area = winArea;
+        if (!Number.isFinite(area) || area <= 0) {
+          return ctx.fail(400, 'INVALID_AREA', 'area 必须为正数（单位 ㎡）；未传时取窗口既有面积，当前窗口面积为空');
+        }
+        // 窗口既有面积若为存量脏数据（超区间/小数位），同样按 INVALID_AREA 拦下
+        const winBad = BudgetTiers.invalidAreaReason(area);
+        if (winBad) return ctx.fail(400, 'INVALID_AREA', winBad);
       }
 
       const r = BudgetTiers.splitTier(tierKey, area, { initial: true });
@@ -6795,9 +6817,24 @@ export class OpsEngine {  /**
         return ctx.fail(409, 'TIER_NOT_DECIDED', '该窗口尚未定档，不能生成预算书');
       }
 
-      const area = Number(body.area);
-      if (!Number.isFinite(area) || area <= 0) {
-        return ctx.fail(400, 'INVALID_AREA', 'area 必须为正数（单位 ㎡）');
+      // 【M1】面积入参边界：严格 number + 区间 [1, 5000] + 最多 2 位小数。
+      // 只判 > 0 会让 area=0.0001 产出 0 元预算书、area=true 被当 1㎡、area=100000 产出 9,200 万合同。
+      // 判据统一收在 BudgetTiers.invalidAreaReason（与纯函数层同一真源）。
+      // 与 /tier 同口径：显式传 null 视为「不填面积」→ 回落到窗口既有面积；缺省/非法值才分别处理。
+      let area;
+      if (body.area === null) {
+        const winArea = Number(win.area);
+        area = Number.isFinite(winArea) && winArea > 0 ? winArea : null;
+        if (area === null) return ctx.fail(400, 'INVALID_AREA', 'area 必须为正数（单位 ㎡）；未传时取窗口既有面积，当前窗口面积为空');
+      } else {
+        const areaBad = BudgetTiers.invalidAreaReason(body.area);
+        if (areaBad) return ctx.fail(400, 'INVALID_AREA', areaBad);
+        area = body.area;
+      }
+      // 窗口既有面积若越界（旧脏数据），同样拒绝写入预算书，避免把脏数据再乘一遍。
+      {
+        const areaBad = BudgetTiers.invalidAreaReason(area);
+        if (areaBad) return ctx.fail(400, 'INVALID_AREA', areaBad);
       }
 
       // 重议裁决 §3.5：出稿前置从「无 LOCKED 版本」改为「窗口必须处于 NEGOTIATING」。
