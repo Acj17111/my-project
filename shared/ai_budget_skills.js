@@ -24,12 +24,22 @@
  * 【路由规则（确定性，可单测）】
  *   1. 把文本归一化（全角 → 半角、小写、去掉全部空白）后做**子串**匹配，
  *      所以「GB 50857」与「GB50857」等价。
- *   2. 每条技能算命中关键词个数；命中数多者胜；同分取 priority 高者；
- *      仍并列取 id 字典序（只为确定性，不表达偏好）。
+ *   2. **排序四级键**（F3，顺序不可换）：
+ *      ① `budgetDomain`（预算本行在前）—— 「用 dsh 插件帮我生成造价清单」是预算问题，
+ *         不能被句子里 2 个开发类关键词抢走；反过来「帮我写个 dsh 插件」预算域 0 命中，
+ *         自然落到 dsh。
+ *      ② 命中数（**按最小覆盖集计**：`单价分析` 命中就不再单算 `单价`，`清单编制`
+ *         命中就不再单算 `清单`，否则换个措辞就翻盘）。
+ *      ③ priority（注册表里的数值，越大越优先）。
+ *      ④ id 字典序（只为确定性，不表达偏好）。
  *   3. **只返回一个**结果（不返回候选数组）；命中 0 条 → 返回 null
  *      （不瞎猜、不兜底 —— 「不是预算问题」必须能被如实地表达出来）。
- *   4. confidence：命中结果属于预算本行（budgetDomain）**且**文本含预算强信号词
- *      → 'high'；其余 'low'。低优先级的开发/平台类技能永远不会报 high。
+ *   4. confidence（F2）：**至少命中 1 个强信号词**（BUDGET_SIGNAL_TERMS，造价专有词）
+ *      且结果属预算本行 → 'high'；否则 'low'。
+ *      泛词（WEAK_SIGNAL_TERMS：`清单` / `预算`）**不再单独决定 high** ——
+ *      它们仍能让技能上桌（「搬家清单」照样路由到算量技能），但置信只能报 low；
+ *      若把它们也当强信号，「搬家清单」「时间预算」这类非造价问题就会拿到 high。
+ *      低优先级的开发/平台类技能（budgetDomain=false）永远不会报 high。
  */
 
 /**
@@ -52,9 +62,9 @@ export const AI_BUDGET_SKILLS_NOTE =
  *   · summary         一句话用途
  *   · keywords        触发关键词（子串匹配；**泛词**「钱」「价」这类不入表，
  *                     否则会把无关问题路由到预算技能）
- *   · priority        数值越大越优先（只在**命中数相同**时用于分胜负）
+ *   · priority        数值越大越优先（排序**第 3 键**：budgetDomain → 命中数 → priority → id）
  *   · priorityLabel   优先级的展示用中文（'高' / '低'）
- *   · budgetDomain    是否属于预算本行（决定 confidence 能否报 high）
+ *   · budgetDomain    是否属于预算本行（排序**第 1 键**；也决定 confidence 能否报 high）
  *   · skillDir        WorkBuddy 技能目录名（**只是目录名，不含本机绝对路径**）
  *   · command         调用示例命令行（**仅展示，不执行**；`<skills>` 是技能根目录占位符）
  *   · defaultForRoles 默认启用角色（AI 预算员默认可用；验收 A2 要求显式声明）
@@ -119,13 +129,37 @@ export const AI_BUDGET_SKILLS = [
 ];
 
 /**
- * 预算强信号词：命中它们才敢说「高置信」。
- * 刻意不收「钱」「价」这类泛词 —— 它们会把「这个多少钱」之类无关问题判成预算问题。
+ * 预算**强信号词**（造价专有词）：命中它们才敢说 `confidence: 'high'`。
+ *
+ * 收录口径：**只有在本行里才有意义、放到日常句子里几乎不会出现的词**。
+ *   · 造价 / 算量 / 工程量 / 图纸 / 单价 / 核减 / 审价 / 结算 / 稽核 / 套额 / 组价 / 索赔
+ *   · 分部分项 / 项目特征 / 计量单位（清单计价规范的专有字段名）
+ *   · GB 50857 / GB 50500（清单计价规范号 —— 造价专有，不是泛词；
+ *     此前它俩只作 drawing 的 keywords 不在强信号表里，导致「GB 50857 编清单」只能报 low，
+ *     与「规范号就是造价语境」的事实不符，故补入）
+ *
+ * 刻意**不收**：「钱」「价」「费」这类泛词（会把「这个多少钱」判成预算问题），
+ * 以及「清单」「预算」—— 见 WEAK_SIGNAL_TERMS。
  */
 export const BUDGET_SIGNAL_TERMS = [
-  '造价', '预算', '清单', '算量', '工程量', '图纸', '单价', '核减', '审价', '结算',
+  '造价', '算量', '工程量', '图纸', '单价', '核减', '审价', '结算',
   '稽核', '套额', '组价', '索赔', '分部分项', '项目特征', '计量单位',
+  'GB 50857', 'GB 50500',
 ];
+
+/**
+ * 预算**弱信号词**（泛词）：能让预算技能上桌，但**不单独决定 `confidence: 'high'`**。
+ *
+ * 为什么降级：「清单」「预算」在日常语境里到处都是 ——
+ * 「搬家清单」「待办清单模板」「会议纪要清单」「时间预算怎么排」都不是造价问题，
+ * 却被判成 high，等于让 AI 预算员对着一份搬家清单摆出权威姿态。
+ *
+ * 注意：它们**仍然留在技能 keywords 里**（没有从 keywords 删掉）——
+ * 删了会让「编个预算清单」变成 null，丢真命中；这里只调 confidence 门槛。
+ *
+ * 导出用途：口径表。测试据此断言「强/弱两集合无交集」「清单・预算不在强信号里」。
+ */
+export const WEAK_SIGNAL_TERMS = ['清单', '预算'];
 
 /** 单个技能的只读视图（浅拷贝 + 数组拷贝，避免把模块常量的引用透给调用方） */
 export function skillView(skill) {
@@ -194,7 +228,8 @@ function matchedKeywordsOf(skill, haystack) {
 }
 
 /**
- * 文本里有没有预算强信号词（决定 confidence 能否报 high）。
+ * 文本里有没有预算**强信号词**（决定 confidence 能否报 high）。
+ * 只认 BUDGET_SIGNAL_TERMS；「清单」「预算」这类弱信号单出现时**不算**（F2）。
  * @param {string} haystack 已归一化 + 去空白的文本
  * @returns {boolean}
  */
@@ -204,6 +239,30 @@ function hasBudgetSignal(haystack) {
     if (needle && haystack.includes(needle)) return true;
   }
   return false;
+}
+
+/**
+ * 命中关键词的**最小覆盖集**（F3：长词覆盖短词，避免重叠词双计分）。
+ *
+ * 例：文本「单价分析」会同时命中 `单价` 与 `单价分析` —— 那是**一个**信号，不是两个；
+ *     照旧双计分的话，「单价分析 图纸清单」会因为 2=2 并列而被 priority 判给 cost，
+ *     而「单价 图纸 清单」却是 drawing —— 同一个意思换个措辞就翻盘。
+ * 规则：若已命中的某个更长关键词**包含**当前这个词，则当前词不单独计分。
+ *     逐技能独立计算（不同技能之间的关键词互不影响）。
+ *
+ * @param {string[]} matched 原始命中的关键词（原样文本）
+ * @returns {string[]} 去重后的最小覆盖集（保留原样关键词，顺序沿用入参）
+ */
+function minimalCoverOf(matched) {
+  const items = (Array.isArray(matched) ? matched : []).map((kw) => ({
+    kw,
+    needle: compact(normalizeText(kw)),
+  }));
+  return items
+    .filter((item) => !items.some((other) => other !== item
+      && other.needle.length > item.needle.length
+      && other.needle.includes(item.needle)))
+    .map((item) => item.kw);
 }
 
 /**
@@ -324,8 +383,8 @@ export function extractBudgetParams(text) {
  *
  * 判定顺序（确定性，与数组顺序无关）：
  *   ① 非字符串 / 空串 / 纯空白 → null（不抛错）
- *   ② 逐技能统计命中关键词个数，0 条命中 → null（**不兜底**：不是预算问题就是 null）
- *   ③ 命中数多者胜 → 同分取 priority 高者 → 仍并列取 id 字典序
+ *   ② 逐技能统计命中关键词（按最小覆盖集），0 条命中 → null（**不兜底**：不是预算问题就是 null）
+ *   ③ 排序四级键：budgetDomain（预算本行优先）→ 命中数 → priority → id 字典序
  *   ④ 只返回一个结果对象，不返回候选数组
  *
  * @param {string} text 用户问题原文
@@ -343,13 +402,21 @@ export function routeBudgetSkill(text) {
 
   const hits = [];
   for (const skill of AI_BUDGET_SKILLS) {
-    const matched = matchedKeywordsOf(skill, haystack);
+    // 最小覆盖集：重叠词不双计分（`单价分析` 命中就不再单算 `单价`）
+    const matched = minimalCoverOf(matchedKeywordsOf(skill, haystack));
     if (matched.length > 0) hits.push({ skill, matched });
   }
   if (hits.length === 0) return null;
 
   hits.sort((a, b) => {
+    // ① budgetDomain 是一级键：预算问题先归预算本行，
+    //    句子里出现几个 dsh/插件 这类开发词也不该把造价问题抢走。
+    const da = a.skill.budgetDomain === true ? 1 : 0;
+    const db = b.skill.budgetDomain === true ? 1 : 0;
+    if (db !== da) return db - da;
+    // ② 同域内命中数多者胜（按最小覆盖集计）
     if (b.matched.length !== a.matched.length) return b.matched.length - a.matched.length;
+    // ③ 仍同分取 priority 高者 ④ 再并列取 id 字典序（只为确定性）
     const pa = typeof a.skill.priority === 'number' ? a.skill.priority : 0;
     const pb = typeof b.skill.priority === 'number' ? b.skill.priority : 0;
     if (pb !== pa) return pb - pa;
@@ -357,6 +424,8 @@ export function routeBudgetSkill(text) {
   });
 
   const winner = hits[0];
+  // confidence 只看「有没有强信号词」+「结果是否预算本行」，与排序键无关。
+  // 弱信号（清单 / 预算）单独出现时只能 low（F2）。
   const high = winner.skill.budgetDomain === true && hasBudgetSignal(haystack);
   return {
     skillId: winner.skill.id,
