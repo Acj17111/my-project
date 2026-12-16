@@ -33,6 +33,8 @@ import * as EstimateDeviation from './estimate_deviation_warn.js';
 //   · ai_doc_workflow.js 顶层只 import 符号，trafficLightOf 在函数体内才被调用
 // 因此两边都能正常加载。若将来把任一方的调用提到模块顶层，会得到 undefined —— 切勿这样做。
 import * as AI_DOC_WORKFLOW from './ai_doc_workflow.js';
+// AI 预算员技能注册表 + 预算问题意图路由（纯规则、无 LLM；不 import engine，无循环依赖）
+import * as AIBudgetSkills from './ai_budget_skills.js';
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
 const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
@@ -5958,6 +5960,45 @@ export class OpsEngine {  /**
       this.audit(isPush ? 'AI_WORKFLOW_PUSH' : 'AI_WORKFLOW_ARCHIVE', ctx.p,
         code || 'ALL', `手动触发，成功 ${isPush ? result.pushed : result.archived} 组`);
       return ok(result);
+    }
+
+    // ------------------------------------------------------------------
+    // AI 预算员技能注册表 + 预算问题意图路由（无 LLM，纯规则）
+    //
+    //   GET  /api/v2/ai/skills        已登记技能清单（4 条，只读）
+    //   POST /api/v2/ai/skills/route  意图路由：{ text } → { routed }
+    //
+    // 【权限】任务卡 §2.3 裁决：沿用 AGENT_ROSTER_ROLES（OWNER / PROJECT_ADMIN /
+    //   ADMIN / AI_BUDGET / AI_DOC）+ authorizeV2(requireProject:false)。
+    //   不新增角色、不放宽到全员；未登录由 authorizeV2 返回 401。
+    // 【不记流水】两条端点都只读：**不写 audit、不写 agentCalls**。
+    //   路由不是「一次 AI 动作」，别让它去挤屏 22 的调用次数。
+    // 【不是回答】全仓零 LLM，这里只回答「该用哪个技能」，不生成答案、不执行技能。
+    // ------------------------------------------------------------------
+    if (method === 'GET' && p === '/api/v2/ai/skills') {
+      const a = this.authorizeV2(ctx, { requireProject: false });
+      if (a) return a;
+      if (!AGENT_ROSTER_ROLES.includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员 / AI 智能体可查看技能注册表');
+      }
+      const items = AIBudgetSkills.skillRegistryView();
+      return ok({ items, total: items.length, note: AIBudgetSkills.AI_BUDGET_SKILLS_NOTE });
+    }
+
+    if (method === 'POST' && p === '/api/v2/ai/skills/route') {
+      const a = this.authorizeV2(ctx, { requireProject: false });
+      if (a) return a;
+      if (!AGENT_ROSTER_ROLES.includes(ctx.p.role)) {
+        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员 / AI 智能体可调用技能路由');
+      }
+      // text 契约：必须是非空字符串。空串 / 纯空白 / 数字 / null 一律 400 INVALID_PARAM，
+      // 绝不 500，也绝不拿「默认技能」兜底 —— 不是预算问题就该是 null 或拒收。
+      const rawText = body && body.text != null ? body.text : null;
+      if (typeof rawText !== 'string' || !rawText.trim()) {
+        return fail(400, 'INVALID_PARAM', 'text 必须是非空字符串（要路由的预算问题原文）');
+      }
+      // routed 为 null 也是 200：null 表示「不是预算问题」，不是「接口没找到」。
+      return ok({ routed: AIBudgetSkills.routeBudgetSkill(rawText) });
     }
 
     // 屏 22 骨架里的 POST /api/v2/agents/{id}/confirm 不在本期实现：
