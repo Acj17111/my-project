@@ -5260,6 +5260,18 @@ function busyBtn(btn, on, label) {
   }
 }
 
+// 加载中把一组动作按钮置灰（O3 类：屏 render 在 mode!=='ok' 时早退不重算按钮，
+// 若 loading 不置灰，按钮会保留上次渲染的「可点」状态）。照 s33Loading 的写法抽成公共函数，
+// 避免每个屏各写一遍 className 拼接。**只改 disabled/class，不改文案**（交给 render 恢复）。
+function loadingBtnsSet(el, sels) {
+  (sels || []).forEach(function (sel) {
+    const b = $(sel, el);
+    if (!b) return;
+    b.disabled = true;
+    b.className = (b.className || '').replace(/\s*disabled/g, '') + ' disabled';
+  });
+}
+
 async function loadMyGroups() {
   const list = await fetchAllPaged('/api/groups');
   return Array.isArray(list.items) ? list.items.filter(function (g) { return g && g.code; }) : [];
@@ -5340,6 +5352,9 @@ function s12Loading(el) {
   const rows = $('[data-ov-rows="s12-list"]', el);
   if (rows) rows.innerHTML = emptyRow('加载中…');
   setOv(el, 's12-hint', '正在读取合同列表…');
+  // 加载中把动作按钮置灰：此时 S12.groups 可能是上一组的旧数据，按钮若保留上次
+  // 可点状态，用户能在加载中点到（与 O3 s33Loading 同口径，见 check:loadingbtn）。
+  loadingBtnsSet(el, ['#s12-create']);
   const st = $('.status .st-right', el);
   if (st) st.textContent = '加载中…';
   showErr($('#s12-err', el), '');
@@ -5519,6 +5534,8 @@ function renderS12List(el) {
 
 async function signContract(el, id) {
   if (!id || S12.busy) return;
+  // loading 兜底：按钮已在 loading 时置灰，这里再拦一道（键盘/脚本或状态未刷）。
+  if (S12.mode !== 'ok') return;
   const errBox = $('#s12-err', el);
   const btn = $('[data-sign="' + id + '"]', el);
   S12.busy = true;
@@ -5542,6 +5559,7 @@ async function signContract(el, id) {
 
 async function createContract(el) {
   if (S12.busy) return;
+  if (S12.mode !== 'ok') return;   // loading 兜底（同 signContract）
   const errBox = $('#s12-err', el);
   const btn = $('#s12-create', el);
   const title = String(($('#s12-title', el) || {}).value || '').trim();
@@ -5633,6 +5651,7 @@ function s13Loading(el) {
   if (rows) rows.innerHTML = emptyRow('加载中…');
   const act = $('#s13-act-card', el);
   if (act) act.hidden = true;
+  loadingBtnsSet(el, ['#s13-reply', '#s13-nego', '#s13-final', '#s13-send']);
   const st = $('.status .st-right', el);
   if (st) st.textContent = '加载中…';
   showErr($('#s13-err', el), '');
@@ -5787,6 +5806,7 @@ function quoteTotal(q) {
 
 async function quoteAction(el, action) {
   if (S13.busy) return;
+  if (S13.mode !== 'ok') return;   // loading 兜底
   const q = S13.items.filter(function (x) { return x.id === S13.sel; })[0];
   const errBox = $('#s13-err', el);
   if (!q) { showErr(errBox, '请先点选一条报价单'); return; }
@@ -5834,6 +5854,7 @@ function parseQuoteItems(raw) {
 
 async function sendQuote(el) {
   if (S13.busy) return;
+  if (S13.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s13-err', el);
   const btn = $('#s13-send', el);
   const toRaw = String(($('#s13-to', el) || {}).value || '').trim();
@@ -5917,6 +5938,7 @@ function s14Loading(el) {
   ['s14-k-arc', 's14-k-archived', 's14-k-draft', 's14-k-confirm'].forEach(function (k) { paint(el, k, '…', true); });
   const rows = $('[data-ov-rows="s14-list"]', el);
   if (rows) rows.innerHTML = emptyRow('加载中…');
+  loadingBtnsSet(el, ['#s14-create', '#s14-close']);
   const st = $('.status .st-right', el);
   if (st) st.textContent = '加载中…';
   showErr($('#s14-err', el), '');
@@ -6132,6 +6154,7 @@ function renderS14New(el) {
 
 async function createArchive(el) {
   if (S14.busy) return;
+  if (S14.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s14-err', el);
   const btn = $('#s14-create', el);
   const type = String(($('#s14-type', el) || {}).value || '');
@@ -6158,6 +6181,7 @@ async function createArchive(el) {
 
 async function archiveOne(el, id) {
   if (!id || S14.busy) return;
+  if (S14.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s14-err', el);
   const btn = $('[data-archive="' + id + '"]', el);
   S14.busy = true;
@@ -6179,6 +6203,7 @@ async function archiveOne(el, id) {
 
 async function doClose(el) {
   if (S14.busy) return;
+  if (S14.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s14-err', el);
   const btn = $('#s14-close', el);
   const isAdmin = roleCanTransitionGroup(S14.role);
@@ -6608,6 +6633,7 @@ function s21Loading(el) {
     const box = $('[data-ov-rows="' + k + '"]', el);
     if (box) box.innerHTML = emptyRow('加载中…');
   });
+  loadingBtnsSet(el, ['#s21-board-send', '#s21-dm-dir', '#s21-dm-send', '#s21-call-dir', '#s21-call-send']);
   showErr($('#s21-err', el), '');
   const st = $('.status .st-right', el);
   if (st) st.textContent = '加载中…';
@@ -6833,6 +6859,7 @@ function renderS21(el) {
 
 async function sendBoard(el) {
   if (S21.busy) return;
+  if (S21.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s21-err', el);
   const btn = $('#s21-board-send', el);
   const ta = $('#s21-board-text', el);
@@ -6862,6 +6889,7 @@ async function sendBoard(el) {
 
 async function sendDm(el) {
   if (S21.busy) return;
+  if (S21.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s21-err', el);
   const btn = $('#s21-dm-send', el);
   const ta = $('#s21-dm-text', el);
@@ -6889,6 +6917,7 @@ async function sendDm(el) {
 
 async function sendCall(el) {
   if (S21.busy) return;
+  if (S21.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s21-err', el);
   const btn = $('#s21-call-send', el);
   const to = String(($('#s21-call-to', el) || {}).value || '');
@@ -8012,6 +8041,7 @@ function s40Loading(el) {
     const box = $('[data-ov-rows="' + k + '"]', el);
     if (box) box.innerHTML = emptyRow('加载中…');
   });
+  loadingBtnsSet(el, ['#s40-report', '#s40-draw', '#s40-start']);
   showErr($('#s40-err', el), '');
   const st = $('.status .st-right', el);
   if (st) st.textContent = '加载中…';
@@ -8237,6 +8267,7 @@ function renderS40(el) {
 
 async function submitReport(el) {
   if (S40.busy) return;
+  if (S40.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s40-err', el);
   const btn = $('#s40-report', el);
   const title = String(($('#s40-report-title', el) || {}).value || '').trim();
@@ -8266,6 +8297,7 @@ async function submitReport(el) {
 
 async function uploadDrawing(el) {
   if (S40.busy) return;
+  if (S40.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s40-err', el);
   const btn = $('#s40-draw', el);
   const title = String(($('#s40-draw-title', el) || {}).value || '').trim();
@@ -8295,6 +8327,7 @@ async function uploadDrawing(el) {
 
 async function startProject(el) {
   if (S40.busy) return;
+  if (S40.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s40-err', el);
   const btn = $('#s40-start', el);
   S40.busy = true;
@@ -9977,12 +10010,16 @@ function s26SetVisible(el, perm, main) {
 }
 
 function s26Loading(el) {
+  // 补 S26.mode = 'loading'：原来没设，重载/切组时 mode 仍是上次的 'ok'，
+  // renderS26 的 mode 守卫（!== 'ok'）不生效 → 会拿旧数据重算按钮。与 S33 同口径。
+  S26.mode = 'loading';
   s26SetVisible(el, false, true);
   fillOv(el, ['s26-g-name', 's26-g-tag', 's26-legacy', 's26-role', 's26-node-head',
     's26-form-head', 's26-form-note', 's26-hint'], '加载中…');
   ['s26-k-done', 's26-k-doing', 's26-k-todo'].forEach(function (k) { paint(el, k, '…', true); });
   const box = $('[data-ov-rows="s26-nodes"]', el);
   if (box) box.innerHTML = emptyRow('加载中…');
+  loadingBtnsSet(el, ['#s26-submit']);
   showErr($('#s26-err', el), '');
   const st = $('.status .st-right', el);
   if (st) st.textContent = '加载中…';
@@ -10142,6 +10179,7 @@ function renderS26(el, g, roleLabel) {
 
 async function submitS26(el) {
   if (S26.busy) return;
+  if (S26.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s26-err', el);
   const btn = $('#s26-submit', el);
   const id = String(($('#s26-node', el) || {}).value || '');
@@ -10238,12 +10276,16 @@ function s42SetVisible(el, perm, main) {
 }
 
 function s42Loading(el) {
+  // 补 S42.mode = 'loading'（同 s26Loading 的理由：原来没设，重载时 mode 停在上次 'ok'，
+  // renderS42 的 mode 守卫不生效）。
+  S42.mode = 'loading';
   s42SetVisible(el, false, true);
   fillOv(el, ['s42-g-name', 's42-g-tag', 's42-legacy', 's42-role', 's42-list-head',
     's42-photo-head', 's42-photo-note', 's42-hint'], '加载中…');
   ['s42-k-pending', 's42-k-ordered', 's42-k-delivered', 's42-k-accepted'].forEach(function (k) { paint(el, k, '…', true); });
   const box = $('[data-ov-rows="s42-list"]', el);
   if (box) box.innerHTML = emptyRow('加载中…');
+  loadingBtnsSet(el, ['#s42-upload']);
   showErr($('#s42-err', el), '');
   const st = $('.status .st-right', el);
   if (st) st.textContent = '加载中…';
@@ -10439,6 +10481,7 @@ function readFileBase64(file) {
 
 async function uploadS42(el) {
   if (S42.photoUploading) return;
+  if (S42.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s42-err', el);
   const btn = $('#s42-upload', el);
   const input = $('#s42-photo', el);
@@ -10538,6 +10581,8 @@ function s45SetVisible(el, perm, main) {
 }
 
 function s45Loading(el) {
+  // 补 S45.mode = 'loading'（同 s26Loading / s42Loading：原来没设，重载时 mode 停在上次 'ok'）。
+  S45.mode = 'loading';
   s45SetVisible(el, false, true);
   fillOv(el, ['s45-g-name', 's45-g-tag', 's45-legacy', 's45-role', 's45-ch-head',
     's45-flow-head', 's45-flow-note', 's45-form-note', 's45-hint', 's45-node-head'], '加载中…');
@@ -10546,6 +10591,7 @@ function s45Loading(el) {
     const box = $('[data-ov-rows="' + k + '"]', el);
     if (box) box.innerHTML = emptyRow('加载中…');
   });
+  loadingBtnsSet(el, ['#s45-create', '#s45-cancel', '#s45-approve', '#s45-reject']);
   showErr($('#s45-err', el), '');
   const st = $('.status .st-right', el);
   if (st) st.textContent = '加载中…';
@@ -10770,6 +10816,7 @@ function setEditS45(el, id) {
 
 async function saveS45(el) {
   if (S45.busy) return;
+  if (S45.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s45-err', el);
   const btn = $('#s45-create', el);
   const title = String(($('#s45-title', el) || {}).value || '').trim();
@@ -10817,6 +10864,7 @@ async function saveS45(el) {
 
 async function decideS45(el, action) {
   if (S45.busy) return;
+  if (S45.mode !== 'ok') return;   // loading 兜底
   const errBox = $('#s45-err', el);
   const btn = $('#s45-' + (action === 'APPROVE' ? 'approve' : 'reject'), el);
   const id = String(($('#s45-pick', el) || {}).value || '');

@@ -410,3 +410,65 @@ test('doSplit · 入口拦 S33.mode !== \'ok\'（兜底，防止加载中拿着�
   assert.ok(fnBody, 'skeleton.js 里应有 doSplit 函数');
   assert.match(fnBody[0], /S33\.mode !== 'ok'/, 'doSplit 入口必须有 S33.mode 守卫');
 });
+
+/* ==========================================================================
+ * 8 屏加载态保护（2026-12-16 排查修复）· 按钮禁用状态在所有场景下都准确
+ *   排查发现（docs/排查_按钮禁用态_加载中与空数据_20261216_v1.md）：
+ *   8 个屏 render 在 mode!=='ok' 时早退不重算按钮、loading 又没置灰
+ *   → 加载中按钮保留上次「可点」（stale）。
+ *   修复：① loading 函数调 loadingBtnsSet 置灰动作按钮（S26/S42/S45 还补了 mode='loading'）；
+ *         ② 动作函数入口加 mode !== 'ok' 守卫（兜底，防键盘/脚本绕过）。
+ * ======================================================================== */
+
+test('8 屏 loading · 加载中调 loadingBtnsSet 置灰动作按钮', () => {
+  const src = RAW.replace(/\r\n/g, '\n');
+  const need = [
+    ['s12Loading', ['#s12-create']],
+    ['s13Loading', ['#s13-reply', '#s13-nego', '#s13-final', '#s13-send']],
+    ['s14Loading', ['#s14-create', '#s14-close']],
+    ['s21Loading', ['#s21-board-send', '#s21-dm-send', '#s21-call-send']],
+    ['s26Loading', ['#s26-submit']],
+    ['s40Loading', ['#s40-report', '#s40-draw', '#s40-start']],
+    ['s42Loading', ['#s42-upload']],
+    ['s45Loading', ['#s45-create', '#s45-cancel', '#s45-approve', '#s45-reject']],
+  ];
+  for (const [fnName, sels] of need) {
+    const m = src.match(new RegExp(`function ${fnName}\\(el\\) \\{[\\s\\S]*?\\n\\}`));
+    assert.ok(m, `skeleton.js 里应有 ${fnName} 函数`);
+    assert.match(m[0], /loadingBtnsSet\s*\(el\s*,/, `${fnName} 必须调 loadingBtnsSet 置灰按钮`);
+    for (const sel of sels) {
+      assert.ok(m[0].includes(sel), `${fnName} 必须覆盖按钮 ${sel}`);
+    }
+  }
+});
+
+test('S26/S42/S45 loading · 补设 mode = \'loading\'（原来没设，mode 停在上次 ok）', () => {
+  const src = RAW.replace(/\r\n/g, '\n');
+  for (const [fnName, varName] of [['s26Loading', 'S26'], ['s42Loading', 'S42'], ['s45Loading', 'S45']]) {
+    const m = src.match(new RegExp(`function ${fnName}\\(el\\) \\{[\\s\\S]*?\\n\\}`));
+    assert.ok(m, `skeleton.js 里应有 ${fnName} 函数`);
+    assert.match(m[0], new RegExp(`${varName}\\.mode\\s*=\\s*'loading'`),
+      `${fnName} 必须设 ${varName}.mode = 'loading'`);
+  }
+});
+
+test('8 屏动作函数 · 入口拦 mode !== \'ok\'（loading 兜底）', () => {
+  const src = RAW.replace(/\r\n/g, '\n');
+  // 动作函数 → 期望的屏变量
+  const guards = [
+    ['signContract', 'S12'], ['createContract', 'S12'],
+    ['quoteAction', 'S13'], ['sendQuote', 'S13'],
+    ['createArchive', 'S14'], ['doClose', 'S14'], ['archiveOne', 'S14'],
+    ['sendBoard', 'S21'], ['sendDm', 'S21'], ['sendCall', 'S21'],
+    ['submitS26', 'S26'],
+    ['submitReport', 'S40'], ['uploadDrawing', 'S40'], ['startProject', 'S40'],
+    ['uploadS42', 'S42'],
+    ['saveS45', 'S45'], ['decideS45', 'S45'],
+  ];
+  for (const [fnName, varName] of guards) {
+    const m = src.match(new RegExp(`async function ${fnName}\\(el[^)]*\\) \\{[\\s\\S]*?\\n\\}`));
+    assert.ok(m, `skeleton.js 里应有 ${fnName} 函数`);
+    assert.match(m[0], new RegExp(`${varName}\\.mode\\s*!==\\s*'ok'`),
+      `${fnName} 入口必须有 ${varName}.mode !== 'ok' 守卫`);
+  }
+});

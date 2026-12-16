@@ -106,7 +106,11 @@ export function analyze(skeletonSrc, indexHtml) {
     const lf = loadingFnOf(screen);
     const lb = bodyOf(lf);
     if (!lb) continue;
-    const hasDisable = /\.disabled\s*=/.test(lb);
+    // 置灰的两种写法都算：
+    //   ① 内联 `.disabled =`（S33 那种、及本检查器自检的夹具）
+    //   ② 调用公共助手 `loadingBtnsSet(el, [...])`（2026-12-16 为 8 屏修复抽出；
+    //      实现里同样是 .disabled = true，见 skeleton.js 的 loadingBtnsSet）
+    const hasDisable = /\.disabled\s*=/.test(lb) || /loadingBtnsSet\s*\(/.test(lb);
     const mainVisible = loadingShowsMain(screen);
     const actionButtons = actionButtonsOf(screen);
     results.push({ screen, loadingFn: lf, hasDisable, mainVisible, actionButtons });
