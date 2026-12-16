@@ -26,10 +26,14 @@ check_eol_convention.mjs（npm run check:eol）走 `git ls-files --eol`：
   跳过目录：.git、node_modules、output、output-archive、.workbuddy、backups、
             logs、data、config、archive、__pycache__、.venv/venv、.mypy_cache、
             .pytest_cache、.idea、.vscode —— 可用 `--exclude-dir` 追加。
-  跳过文件：BINARY_EXTS 扩展名（.pdf/.docx/.xlsx/.png/.zip…）、含 NUL 或控制
-            字符占比高的文件、大于 8MB 的文件、`.genie`、`*.pyc`、`*.tmp`、`*.log`。
+  跳过文件：BINARY_EXTS 扩展名（.pdf/.docx/.xlsx/.png/.zip…）、`.gitattributes`
+            中标记为 `binary`（或 `-text`）的文件、含 NUL 或控制字符占比高的文件、
+            大于 8MB 的文件、`.genie`、`*.pyc`、`*.tmp`、`*.log`。
   额外规则：UTF-16 文本（BOM 或 NUL 间隔）单独识别，按 2 字节换行序列判 crlf/lf；
             不进 `--fix` 自动修复。
+  作用范围：`binary` 标记只在「行尾（EOL）判定与 --fix 转换」层面生效 ——
+            被标记的文件跳过扫描与转换；不改变其他判定（如 --strict 未声明 eol 属性）。
+            默认行为不变：未在 BINARY_EXTS、`binary` 标记与内容启发式命中时按文本处理。
   文件过滤：`--include '*.md'` 只看白名单；`--exclude` 跳过指定 glob；`--tracked-only`
             仅作 git 已跟踪文件；`--skip-ignored`（等价语义）。
 
@@ -170,15 +174,20 @@ def eol_kind(data):
 
 # ── .gitattributes 解析 ─────────────────────────────────────────
 def parse_gitattributes(root):
-    """解析 .gitattributes 中所有 `eol=crlf|lf` 规则。
+    """解析 .gitattributes 中所有 `eol=crlf|lf` 规则与 `binary` 标记。
 
-    返回 [(pattern, value, line_no)]，保持文件顺序；调用方按「后者覆盖」匹配。
-    注释与空行忽略；`binary`、`text`（无 eol=）不计入 eol 规则。
+    返回 (eol_rules, binary_rules)：
+      eol_rules    [(pattern, value, line_no)] —— 保持文件顺序，调用方按「后者覆盖」匹配；
+      binary_rules [(pattern, line_no)]       —— 命中即视为二进制（跳过 EOL 扫描/转换）。
+
+    注释与空行忽略；`binary`（或等价的 `-text`、`text=false`）不计入 eol 规则，
+    单独进入 binary_rules —— 与 git 的语义一致：`binary` 是 `-text -diff` 宏。
     """
     path = os.path.join(root, ".gitattributes")
     rules = []
+    binary_rules = []
     if not os.path.isfile(path):
-        return rules
+        return rules, binary_rules
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         for i, line in enumerate(fh, 1):
             s = line.strip()
@@ -195,7 +204,25 @@ def parse_gitattributes(root):
                     v = a.split("=", 1)[1].strip().lower()
                     if v in ("crlf", "lf"):
                         rules.append((pattern, v, i))
-    return rules
+            # `binary` 宏（= -text -diff）；也认 `-text` / `text=false` 等价写法
+            for a in attrs:
+                low = a.strip().lower()
+                if low == "binary" or low == "-text" or low == "text=false":
+                    binary_rules.append((pattern, i))
+                    break
+    return rules, binary_rules
+
+
+def resolve_binary(rel, binary_rules):
+    """按「后出现优先」求某相对路径是否被 .gitattributes 标记为 binary。
+
+    返回 True/False（后者表示无任何 binary 规则命中）。
+    """
+    val = False
+    for pattern, _ in binary_rules:
+        if _match_pattern(rel, pattern):
+            val = True
+    return val
 
 
 def _match_pattern(rel, pattern):
@@ -316,13 +343,19 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     root = os.path.abspath(args.root)
-    rules = parse_gitattributes(root)
+    rules, binary_rules = parse_gitattributes(root)
     ec_sections = parse_editorconfig(root)
     skip_dirs = set(DEFAULT_SKIP_DIRS) | set(args.exclude_dir)
 
     targets = args.targets or ["."]
     targets = [os.path.join(root, t) if not os.path.isabs(t) else t for t in targets]
     files = collect_files(root, targets, skip_dirs, args.include, args.exclude)
+    # .gitattributes 中标记为 binary（或等价 -text）的文件同样跳过 EOL 扫描/转换
+    if binary_rules:
+        files = [
+            f for f in files
+            if not resolve_binary(os.path.relpath(f, root).replace(os.sep, "/"), binary_rules)
+        ]
 
     # 可选：只要 git 已跟踪文件；可选：跳过 .gitignore 排除的文件
     if args.tracked_only or args.skip_ignored:
