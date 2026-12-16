@@ -80,6 +80,7 @@ scripts/ci_check_eol.sh text eol=lf
 
 # ---- 二进制：不做行尾转换，也不做 diff ----
 *.docx     binary
+*.doc      binary
 *.pdf      binary
 *.xlsx     binary
 *.xls      binary
@@ -100,6 +101,8 @@ scripts/ci_check_eol.sh text eol=lf
 *.docx linguist-generated=true
 *.pdf  linguist-generated=true
 *.xlsx linguist-generated=true
+*.doc  linguist-generated=true
+*.xls  linguist-generated=true
 
 # pgsql-install-acl-before-*.txt 是 UTF-16LE 编码（含 NUL 字节）的存档文本，
 # 并非 UTF-8 文本；若沿用 *.txt text eol=crlf 会被按文本规则转换行尾。
