@@ -472,4 +472,8 @@ test('方案B · AI 视角 weekCalls 收窄为本人：不泄露其他 AI 的调
   const doc = GET(e, '/api/v2/agents', aid2.token).body.data.weekCalls;
   assert.equal(doc.total, 0, 'aid001 没有任何调用 → 0');
   assert.deepEqual(Object.keys(doc.byAgent), ['gacct-aid-001']);
+  // AI 视角的 byActionLabels 仍与 byAction 同键（收窄只改计数，不删分项、不丢标签）
+  assert.deepEqual(Object.keys(mine.byActionLabels).sort(), Object.keys(mine.byAction).sort());
+  assert.equal(mine.byActionLabels.BUDGET_ESTIMATE, 'AI 初估');
+  assert.deepEqual(Object.keys(doc.byActionLabels).sort(), Object.keys(doc.byAction).sort());
 });

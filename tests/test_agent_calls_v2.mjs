@@ -535,6 +535,13 @@ test('M5 · weekCalls.byAction 恒含全部动作键（值为 0 也给），分�
     BUDGET_ESTIMATE: 0, BUDGET_ITERATION: 0, BUDGET_BOOK_CREATE: 0,
     BUDGET_BOOK_SPLIT: 0, BUDGET_BOOK_UNSPLIT: 0,
   });
+  // byActionLabels 必须与 byAction 同一键集合，且取自同一份动作名词表：
+  // 屏 22 直接拿它渲染中文分项，前端不再另抄一份映射（避免两个真源）。
+  assert.deepEqual(Object.keys(empty.byActionLabels || {}).sort(),
+    Object.keys(empty.byAction).sort(),
+    'byActionLabels 的键集合必须与 byAction 一一对应');
+  assert.equal(empty.byActionLabels.BUDGET_ESTIMATE, 'AI 初估');
+  assert.equal(empty.byActionLabels.BUDGET_BOOK_UNSPLIT, '清单撤回');
 
   // 四类动作各来一次（本组不撤回，故 BUDGET_BOOK_UNSPLIT 保持 0），分项与 total 必须自洽。
   // 顺序有讲究：split 会把窗口推到 SPLIT，而迭代/出稿都要求窗口在 NEGOTIATING，
