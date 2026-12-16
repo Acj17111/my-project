@@ -1,0 +1,943 @@
+[
+  {
+    "id": "gacct-own-001",
+    "username": "own001",
+    "before": [
+      "PG-001"
+    ]
+  },
+  {
+    "id": "gacct-own-002",
+    "username": "own002",
+    "before": [
+      "PG-002"
+    ]
+  },
+  {
+    "id": "gacct-own-003",
+    "username": "own003",
+    "before": [
+      "PG-003"
+    ]
+  },
+  {
+    "id": "gacct-own-004",
+    "username": "own004",
+    "before": [
+      "PG-004"
+    ]
+  },
+  {
+    "id": "gacct-own-005",
+    "username": "own005",
+    "before": [
+      "PG-005"
+    ]
+  },
+  {
+    "id": "gacct-own-006",
+    "username": "own006",
+    "before": [
+      "PG-006"
+    ]
+  },
+  {
+    "id": "gacct-own-007",
+    "username": "own007",
+    "before": [
+      "PG-007"
+    ]
+  },
+  {
+    "id": "gacct-own-008",
+    "username": "own008",
+    "before": [
+      "PG-008"
+    ]
+  },
+  {
+    "id": "gacct-own-009",
+    "username": "own009",
+    "before": [
+      "PG-009"
+    ]
+  },
+  {
+    "id": "gacct-own-010",
+    "username": "own010",
+    "before": [
+      "PG-010"
+    ]
+  },
+  {
+    "id": "gacct-own-011",
+    "username": "own011",
+    "before": [
+      "PG-011"
+    ]
+  },
+  {
+    "id": "gacct-own-012",
+    "username": "own012",
+    "before": [
+      "PG-012"
+    ]
+  },
+  {
+    "id": "gacct-own-013",
+    "username": "own013",
+    "before": [
+      "PG-013"
+    ]
+  },
+  {
+    "id": "gacct-own-014",
+    "username": "own014",
+    "before": [
+      "PG-014"
+    ]
+  },
+  {
+    "id": "gacct-own-015",
+    "username": "own015",
+    "before": [
+      "PG-015"
+    ]
+  },
+  {
+    "id": "gacct-own-016",
+    "username": "own016",
+    "before": [
+      "PG-016"
+    ]
+  },
+  {
+    "id": "gacct-own-017",
+    "username": "own017",
+    "before": [
+      "PG-017"
+    ]
+  },
+  {
+    "id": "gacct-own-018",
+    "username": "own018",
+    "before": [
+      "PG-018"
+    ]
+  },
+  {
+    "id": "gacct-own-019",
+    "username": "own019",
+    "before": [
+      "PG-019"
+    ]
+  },
+  {
+    "id": "gacct-own-020",
+    "username": "own020",
+    "before": [
+      "PG-020"
+    ]
+  },
+  {
+    "id": "gacct-own-021",
+    "username": "own021",
+    "before": [
+      "PG-021"
+    ]
+  },
+  {
+    "id": "gacct-own-022",
+    "username": "own022",
+    "before": [
+      "PG-022"
+    ]
+  },
+  {
+    "id": "gacct-own-023",
+    "username": "own023",
+    "before": [
+      "PG-023"
+    ]
+  },
+  {
+    "id": "gacct-own-024",
+    "username": "own024",
+    "before": [
+      "PG-024"
+    ]
+  },
+  {
+    "id": "gacct-own-025",
+    "username": "own025",
+    "before": [
+      "PG-025"
+    ]
+  },
+  {
+    "id": "gacct-own-026",
+    "username": "own026",
+    "before": [
+      "PG-026"
+    ]
+  },
+  {
+    "id": "gacct-own-027",
+    "username": "own027",
+    "before": [
+      "PG-027"
+    ]
+  },
+  {
+    "id": "gacct-own-028",
+    "username": "own028",
+    "before": [
+      "PG-028"
+    ]
+  },
+  {
+    "id": "gacct-own-029",
+    "username": "own029",
+    "before": [
+      "PG-029"
+    ]
+  },
+  {
+    "id": "gacct-own-030",
+    "username": "own030",
+    "before": [
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-des-001",
+    "username": "des001",
+    "before": [
+      "PG-001",
+      "PG-011",
+      "PG-021"
+    ]
+  },
+  {
+    "id": "gacct-des-002",
+    "username": "des002",
+    "before": [
+      "PG-002",
+      "PG-012",
+      "PG-022"
+    ]
+  },
+  {
+    "id": "gacct-des-003",
+    "username": "des003",
+    "before": [
+      "PG-003",
+      "PG-013",
+      "PG-023"
+    ]
+  },
+  {
+    "id": "gacct-des-004",
+    "username": "des004",
+    "before": [
+      "PG-004",
+      "PG-014",
+      "PG-024"
+    ]
+  },
+  {
+    "id": "gacct-des-005",
+    "username": "des005",
+    "before": [
+      "PG-005",
+      "PG-015",
+      "PG-025"
+    ]
+  },
+  {
+    "id": "gacct-des-006",
+    "username": "des006",
+    "before": [
+      "PG-006",
+      "PG-016",
+      "PG-026"
+    ]
+  },
+  {
+    "id": "gacct-des-007",
+    "username": "des007",
+    "before": [
+      "PG-007",
+      "PG-017",
+      "PG-027"
+    ]
+  },
+  {
+    "id": "gacct-des-008",
+    "username": "des008",
+    "before": [
+      "PG-008",
+      "PG-018",
+      "PG-028"
+    ]
+  },
+  {
+    "id": "gacct-des-009",
+    "username": "des009",
+    "before": [
+      "PG-009",
+      "PG-019",
+      "PG-029"
+    ]
+  },
+  {
+    "id": "gacct-des-010",
+    "username": "des010",
+    "before": [
+      "PG-010",
+      "PG-020",
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-sup-001",
+    "username": "sup001",
+    "before": [
+      "PG-001",
+      "PG-011",
+      "PG-021"
+    ]
+  },
+  {
+    "id": "gacct-sup-002",
+    "username": "sup002",
+    "before": [
+      "PG-002",
+      "PG-012",
+      "PG-022"
+    ]
+  },
+  {
+    "id": "gacct-sup-003",
+    "username": "sup003",
+    "before": [
+      "PG-003",
+      "PG-013",
+      "PG-023"
+    ]
+  },
+  {
+    "id": "gacct-sup-004",
+    "username": "sup004",
+    "before": [
+      "PG-004",
+      "PG-014",
+      "PG-024"
+    ]
+  },
+  {
+    "id": "gacct-sup-005",
+    "username": "sup005",
+    "before": [
+      "PG-005",
+      "PG-015",
+      "PG-025"
+    ]
+  },
+  {
+    "id": "gacct-sup-006",
+    "username": "sup006",
+    "before": [
+      "PG-006",
+      "PG-016",
+      "PG-026"
+    ]
+  },
+  {
+    "id": "gacct-sup-007",
+    "username": "sup007",
+    "before": [
+      "PG-007",
+      "PG-017",
+      "PG-027"
+    ]
+  },
+  {
+    "id": "gacct-sup-008",
+    "username": "sup008",
+    "before": [
+      "PG-008",
+      "PG-018",
+      "PG-028"
+    ]
+  },
+  {
+    "id": "gacct-sup-009",
+    "username": "sup009",
+    "before": [
+      "PG-009",
+      "PG-019",
+      "PG-029"
+    ]
+  },
+  {
+    "id": "gacct-sup-010",
+    "username": "sup010",
+    "before": [
+      "PG-010",
+      "PG-020",
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-mat-001",
+    "username": "mat001",
+    "before": [
+      "PG-001",
+      "PG-008",
+      "PG-009",
+      "PG-016",
+      "PG-017",
+      "PG-024",
+      "PG-025"
+    ]
+  },
+  {
+    "id": "gacct-mat-002",
+    "username": "mat002",
+    "before": [
+      "PG-001",
+      "PG-002",
+      "PG-009",
+      "PG-010",
+      "PG-017",
+      "PG-018",
+      "PG-025",
+      "PG-026"
+    ]
+  },
+  {
+    "id": "gacct-mat-003",
+    "username": "mat003",
+    "before": [
+      "PG-002",
+      "PG-003",
+      "PG-010",
+      "PG-011",
+      "PG-018",
+      "PG-019",
+      "PG-026",
+      "PG-027"
+    ]
+  },
+  {
+    "id": "gacct-mat-004",
+    "username": "mat004",
+    "before": [
+      "PG-003",
+      "PG-004",
+      "PG-011",
+      "PG-012",
+      "PG-019",
+      "PG-020",
+      "PG-027",
+      "PG-028"
+    ]
+  },
+  {
+    "id": "gacct-mat-005",
+    "username": "mat005",
+    "before": [
+      "PG-004",
+      "PG-005",
+      "PG-012",
+      "PG-013",
+      "PG-020",
+      "PG-021",
+      "PG-028",
+      "PG-029"
+    ]
+  },
+  {
+    "id": "gacct-mat-006",
+    "username": "mat006",
+    "before": [
+      "PG-005",
+      "PG-006",
+      "PG-013",
+      "PG-014",
+      "PG-021",
+      "PG-022",
+      "PG-029",
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-mat-007",
+    "username": "mat007",
+    "before": [
+      "PG-006",
+      "PG-007",
+      "PG-014",
+      "PG-015",
+      "PG-022",
+      "PG-023",
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-mat-008",
+    "username": "mat008",
+    "before": [
+      "PG-007",
+      "PG-008",
+      "PG-015",
+      "PG-016",
+      "PG-023",
+      "PG-024"
+    ]
+  },
+  {
+    "id": "gacct-con-001",
+    "username": "con001",
+    "before": [
+      "PG-001",
+      "PG-008",
+      "PG-009",
+      "PG-016",
+      "PG-017",
+      "PG-024",
+      "PG-025"
+    ]
+  },
+  {
+    "id": "gacct-con-002",
+    "username": "con002",
+    "before": [
+      "PG-001",
+      "PG-002",
+      "PG-009",
+      "PG-010",
+      "PG-017",
+      "PG-018",
+      "PG-025",
+      "PG-026"
+    ]
+  },
+  {
+    "id": "gacct-con-003",
+    "username": "con003",
+    "before": [
+      "PG-002",
+      "PG-003",
+      "PG-010",
+      "PG-011",
+      "PG-018",
+      "PG-019",
+      "PG-026",
+      "PG-027"
+    ]
+  },
+  {
+    "id": "gacct-con-004",
+    "username": "con004",
+    "before": [
+      "PG-003",
+      "PG-004",
+      "PG-011",
+      "PG-012",
+      "PG-019",
+      "PG-020",
+      "PG-027",
+      "PG-028"
+    ]
+  },
+  {
+    "id": "gacct-con-005",
+    "username": "con005",
+    "before": [
+      "PG-004",
+      "PG-005",
+      "PG-012",
+      "PG-013",
+      "PG-020",
+      "PG-021",
+      "PG-028",
+      "PG-029"
+    ]
+  },
+  {
+    "id": "gacct-con-006",
+    "username": "con006",
+    "before": [
+      "PG-005",
+      "PG-006",
+      "PG-013",
+      "PG-014",
+      "PG-021",
+      "PG-022",
+      "PG-029",
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-con-007",
+    "username": "con007",
+    "before": [
+      "PG-006",
+      "PG-007",
+      "PG-014",
+      "PG-015",
+      "PG-022",
+      "PG-023",
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-con-008",
+    "username": "con008",
+    "before": [
+      "PG-007",
+      "PG-008",
+      "PG-015",
+      "PG-016",
+      "PG-023",
+      "PG-024"
+    ]
+  },
+  {
+    "id": "usr-admin",
+    "username": "admin",
+    "before": []
+  },
+  {
+    "id": "gacct-pma-001",
+    "username": "pma001",
+    "before": [
+      "PG-001"
+    ]
+  },
+  {
+    "id": "gacct-pma-002",
+    "username": "pma002",
+    "before": [
+      "PG-002"
+    ]
+  },
+  {
+    "id": "gacct-pma-003",
+    "username": "pma003",
+    "before": [
+      "PG-003"
+    ]
+  },
+  {
+    "id": "gacct-pma-004",
+    "username": "pma004",
+    "before": [
+      "PG-004"
+    ]
+  },
+  {
+    "id": "gacct-pma-005",
+    "username": "pma005",
+    "before": [
+      "PG-005"
+    ]
+  },
+  {
+    "id": "gacct-pma-006",
+    "username": "pma006",
+    "before": [
+      "PG-006"
+    ]
+  },
+  {
+    "id": "gacct-pma-007",
+    "username": "pma007",
+    "before": [
+      "PG-007"
+    ]
+  },
+  {
+    "id": "gacct-pma-008",
+    "username": "pma008",
+    "before": [
+      "PG-008"
+    ]
+  },
+  {
+    "id": "gacct-pma-009",
+    "username": "pma009",
+    "before": [
+      "PG-009"
+    ]
+  },
+  {
+    "id": "gacct-pma-010",
+    "username": "pma010",
+    "before": [
+      "PG-010"
+    ]
+  },
+  {
+    "id": "gacct-pma-011",
+    "username": "pma011",
+    "before": [
+      "PG-011"
+    ]
+  },
+  {
+    "id": "gacct-pma-012",
+    "username": "pma012",
+    "before": [
+      "PG-012"
+    ]
+  },
+  {
+    "id": "gacct-pma-013",
+    "username": "pma013",
+    "before": [
+      "PG-013"
+    ]
+  },
+  {
+    "id": "gacct-pma-014",
+    "username": "pma014",
+    "before": [
+      "PG-014"
+    ]
+  },
+  {
+    "id": "gacct-pma-015",
+    "username": "pma015",
+    "before": [
+      "PG-015"
+    ]
+  },
+  {
+    "id": "gacct-pma-016",
+    "username": "pma016",
+    "before": [
+      "PG-016"
+    ]
+  },
+  {
+    "id": "gacct-pma-017",
+    "username": "pma017",
+    "before": [
+      "PG-017"
+    ]
+  },
+  {
+    "id": "gacct-pma-018",
+    "username": "pma018",
+    "before": [
+      "PG-018"
+    ]
+  },
+  {
+    "id": "gacct-pma-019",
+    "username": "pma019",
+    "before": [
+      "PG-019"
+    ]
+  },
+  {
+    "id": "gacct-pma-020",
+    "username": "pma020",
+    "before": [
+      "PG-020"
+    ]
+  },
+  {
+    "id": "gacct-pma-021",
+    "username": "pma021",
+    "before": [
+      "PG-021"
+    ]
+  },
+  {
+    "id": "gacct-pma-022",
+    "username": "pma022",
+    "before": [
+      "PG-022"
+    ]
+  },
+  {
+    "id": "gacct-pma-023",
+    "username": "pma023",
+    "before": [
+      "PG-023"
+    ]
+  },
+  {
+    "id": "gacct-pma-024",
+    "username": "pma024",
+    "before": [
+      "PG-024"
+    ]
+  },
+  {
+    "id": "gacct-pma-025",
+    "username": "pma025",
+    "before": [
+      "PG-025"
+    ]
+  },
+  {
+    "id": "gacct-pma-026",
+    "username": "pma026",
+    "before": [
+      "PG-026"
+    ]
+  },
+  {
+    "id": "gacct-pma-027",
+    "username": "pma027",
+    "before": [
+      "PG-027"
+    ]
+  },
+  {
+    "id": "gacct-pma-028",
+    "username": "pma028",
+    "before": [
+      "PG-028"
+    ]
+  },
+  {
+    "id": "gacct-pma-029",
+    "username": "pma029",
+    "before": [
+      "PG-029"
+    ]
+  },
+  {
+    "id": "gacct-pma-030",
+    "username": "pma030",
+    "before": [
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-aib-001",
+    "username": "aib001",
+    "before": [
+      "PG-001",
+      "PG-006",
+      "PG-011",
+      "PG-016",
+      "PG-021",
+      "PG-026"
+    ]
+  },
+  {
+    "id": "gacct-aib-002",
+    "username": "aib002",
+    "before": [
+      "PG-002",
+      "PG-007",
+      "PG-012",
+      "PG-017",
+      "PG-022",
+      "PG-027"
+    ]
+  },
+  {
+    "id": "gacct-aib-003",
+    "username": "aib003",
+    "before": [
+      "PG-003",
+      "PG-008",
+      "PG-013",
+      "PG-018",
+      "PG-023",
+      "PG-028"
+    ]
+  },
+  {
+    "id": "gacct-aib-004",
+    "username": "aib004",
+    "before": [
+      "PG-004",
+      "PG-009",
+      "PG-014",
+      "PG-019",
+      "PG-024",
+      "PG-029"
+    ]
+  },
+  {
+    "id": "gacct-aib-005",
+    "username": "aib005",
+    "before": [
+      "PG-005",
+      "PG-010",
+      "PG-015",
+      "PG-020",
+      "PG-025",
+      "PG-030"
+    ]
+  },
+  {
+    "id": "gacct-aid-001",
+    "username": "aid001",
+    "before": [
+      "PG-001",
+      "PG-006",
+      "PG-011",
+      "PG-016",
+      "PG-021",
+      "PG-026"
+    ]
+  },
+  {
+    "id": "gacct-aid-002",
+    "username": "aid002",
+    "before": [
+      "PG-002",
+      "PG-007",
+      "PG-012",
+      "PG-017",
+      "PG-022",
+      "PG-027"
+    ]
+  },
+  {
+    "id": "gacct-aid-003",
+    "username": "aid003",
+    "before": [
+      "PG-003",
+      "PG-008",
+      "PG-013",
+      "PG-018",
+      "PG-023",
+      "PG-028"
+    ]
+  },
+  {
+    "id": "gacct-aid-004",
+    "username": "aid004",
+    "before": [
+      "PG-004",
+      "PG-009",
+      "PG-014",
+      "PG-019",
+      "PG-024",
+      "PG-029"
+    ]
+  },
+  {
+    "id": "gacct-aid-005",
+    "username": "aid005",
+    "before": [
+      "PG-005",
+      "PG-010",
+      "PG-015",
+      "PG-020",
+      "PG-025",
+      "PG-030"
+    ]
+  }
+]

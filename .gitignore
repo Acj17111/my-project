@@ -9,6 +9,10 @@ data/store.json
 data/store.backup.json
 # 数据修复脚本生成的原始值备份（如 projectIds 回滚依据）
 data/cloud_projectids_backup_*.json
+# 【2026-12-16 例外】首次 --apply 的原始值备份已入库（回滚唯一依据）：
+#   data/cloud_projectids_backup_1797379545750.json
+# 该文件已用 git add -f 强行纳入版本管理（tracked 后本通配规则不再对其生效）；
+# 后续脚本再生成的备份仍按上面的通配规则忽略，不自动入库。
 
 # 历史数据快照与迁移残留（含 passwordHash / audit，绝不提交）
 backups/
