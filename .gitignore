@@ -94,3 +94,6 @@ tmp_ocr/
 /pack_repo.sh
 /copy_to_usb.ps1
 *.tar.gz
+
+# Miora 画布文件（设计工具产物，含本机截图路径；不入库，避免 untracked 污染）
+*.miora
