@@ -33,7 +33,7 @@ FOOTER_Y = 9 * mm
 FOOTER_RULE_Y = 12.5 * mm
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
-    Preformatted, KeepTogether, HRFlowable,
+    Preformatted, KeepTogether, HRFlowable, PageBreak,
 )
 
 FONT_DIR = r'C:\Windows\Fonts'
@@ -58,6 +58,94 @@ S['h2'] = ParagraphStyle('h2', fontName='YHB', fontSize=13.5, leading=19, textCo
 S['h3'] = ParagraphStyle('h3', fontName='YHB', fontSize=11.5, leading=16, textColor=C_TEXT, spaceBefore=11, spaceAfter=5)
 S['body'] = ParagraphStyle('body', fontName='YH', fontSize=9.3, leading=14.6, textColor=C_TEXT, spaceAfter=5)
 S['li'] = ParagraphStyle('li', parent=S['body'], leftIndent=13, bulletIndent=3, spaceAfter=2.5)
+
+# ── 目录（与 md2docx_batch.py 对齐：h1 ≥ 3 才出目录；只收 1-2 级标题） ──
+S['toc_title'] = ParagraphStyle('toc_title', fontName='YHB', fontSize=15, leading=22,
+                                textColor=C_TEXT, spaceBefore=0, spaceAfter=12)
+S['toc1'] = ParagraphStyle('toc1', fontName='YHB', fontSize=10.2, leading=18,
+                           textColor=C_TEXT, spaceBefore=3)
+S['toc2'] = ParagraphStyle('toc2', fontName='YH', fontSize=9.6, leading=16,
+                           textColor=C_MUTED, leftIndent=18)
+
+# 目录门槛与 md2docx_batch.py 一致：一级标题至少 3 个才值得单独出一页目录
+TOC_MIN_H1 = 3
+
+
+class _PageCollectDoc(SimpleDocTemplate):
+    """收集「标题序号 -> 页码」的一遍构建（不写文件，只为拿页号）。"""
+
+    def __init__(self, *a, **kw):
+        SimpleDocTemplate.__init__(self, *a, **kw)
+        self.toc_pages = {}
+
+    def afterFlowable(self, flowable):
+        idx = getattr(flowable, '_tocIdx', None)
+        if idx is None:
+            return
+        self.toc_pages.setdefault(idx, self.page)
+
+
+def _toc_flowables(entries, pages, avail_w):
+    """按 entries=[(level, text)] 与 pages={idx: page} 生成目录段落。
+
+    每行「标题 …… 页码」：条目文字在左、页码右对齐，条目下衬一条细引导线
+    （reportlab 的 Table 没有「点线前导」原语，用 LINEBELOW 细线近似 docx 目录
+    的点线前导；两列 Table 比纯段落稳 —— 段落里要点线得按字数估，中英混排会跑版）。
+    返回值以「目录」标题开头。
+    """
+    out = [Paragraph('目录', S['toc_title'])]
+    pg_w = 26
+    for k, (lv, txt) in enumerate(entries):
+        pg = pages.get(k)
+        pg_txt = str(pg) if pg else ''
+        style = S['toc1'] if lv == 0 else S['toc2']
+        # 标题段：粗体（一级）/ 常规（二级）
+        body = Paragraph('<b>%s</b>' % txt if lv == 0 else txt, style)
+        page_p = Paragraph(pg_txt, ParagraphStyle('tocpg', parent=style, alignment=2))
+        t = Table([[body, page_p]], colWidths=[avail_w - pg_w, pg_w], hAlign='LEFT')
+        t.setStyle(TableStyle([
+            ('VALIGN', (0, 0), (-1, -1), 'BOTTOM'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('TOPPADDING', (0, 0), (-1, -1), 0),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+            ('LINEBELOW', (0, 0), (0, 0), 0.4, C_BORDER),   # 引导细线（近似 docx 目录的点线前导）
+        ]))
+        out.append(t)
+    return out
+
+
+def _toc_entries(md, title):
+    """从 markdown 文本里收集目录条目 [(level, text)]。
+
+    与 md2docx_batch.py 同一套口径：
+      · 文档标题（第一个 h1 且文本 == title）只做封面，不进目录；
+      · 以**文档中最浅的标题级别**为 h1 归一化（该脚本的 min_lv 规则），
+        因此全篇都是 ## 的文档，其 ## 会被当作目录的一级条目；
+      · 归一化后只收 level 0/1（h3 及更深不进目录）。
+    返回 (entries, norm_h1_count)：entries 的 level 已归一化。
+    """
+    lines = re.sub(r'<!--.*?-->', '', md, flags=re.S).split('\n')
+    raw = []  # (md_lv, text)
+    for ln in lines:
+        m = re.match(r'^(#{1,6})\s+(.*)$', ln.strip())
+        if not m:
+            continue
+        lv = len(m.group(1))
+        txt = re.sub(r'[`*]', '', m.group(2)).strip()
+        if lv == 1 and title and txt == title:
+            continue  # 文档标题只做封面
+        raw.append((lv, txt))
+    if not raw:
+        return [], 0
+    min_lv = min(lv for lv, _ in raw)
+    out = []
+    for lv, txt in raw:
+        lv2 = lv - min_lv
+        if lv2 <= 1:
+            out.append((lv2, txt))
+    return out, sum(1 for lv, _ in raw if lv == min_lv)
+
 S['quote'] = ParagraphStyle('quote', parent=S['body'], leftIndent=13, rightIndent=6,
                             textColor=colors.HexColor('#5c4a00'), backColor=C_QUOTE_BG,
                             borderWidth=0, borderPadding=(3, 6, 3, 8), spaceBefore=3, spaceAfter=6)
@@ -211,11 +299,18 @@ def build_table(rows, avail_w, is_first_section=False):
     return t
 
 
-def md_to_flowables(md, avail_w, base_dir=None):
+def md_to_flowables(md, avail_w, base_dir=None, title=None):
     # 去掉 HTML 注释
     md = re.sub(r'<!--.*?-->', '', md, flags=re.S)
     lines = md.split('\n')
     out = []
+    _toc_counter = {'n': 0}
+
+    def _mdIdx(lvl):
+        # 给 1-2 级标题一个按出现顺序递增的序号（第一遍渲染时用来回填页码）
+        idx = _toc_counter['n']
+        _toc_counter['n'] += 1
+        return idx
     i = 0
     in_code = False
     code_buf = []
@@ -387,13 +482,28 @@ def md_to_flowables(md, avail_w, base_dir=None):
         if m:
             lvl = len(m.group(1))
             txt = inline_md(m.group(2))
+            # 与 md2docx_batch.py 对齐：文档标题只做封面，正文不重复（也因此不进目录
+            # —— 不计 _tocIdx，否则目录下标会整体错位 1）。
+            _plain = re.sub(r'[`*]', '', m.group(2)).strip()
+            if lvl == 1 and title and _plain == title:
+                i += 1
+                continue
             if lvl == 1:
-                out.append(Paragraph(txt, S['h1']))
+                _p = Paragraph(txt, S['h1'])
+                _p._tocIdx = _mdIdx(lvl)
+                out.append(_p)
                 out.append(HRFlowable(width='100%', thickness=1.4, color=C_ACCENT, spaceAfter=9))
             elif lvl == 2:
-                out.append(Paragraph(txt, S['h2']))
+                _p = Paragraph(txt, S['h2'])
+                _p._tocIdx = _mdIdx(lvl)
+                out.append(_p)
             else:
-                out.append(Paragraph(txt, S['h3']))
+                # lvl >= 3 也可能是目录条目（md2docx_batch 的 min_lv 归一化：全篇
+                # 只有 ##/### 时，### 会归一化成目录二级）。同样打序号，保证与
+                # _toc_entries 的下标一一对应；是否真的进目录由 _toc_entries 决定。
+                _p = Paragraph(txt, S['h3'])
+                _p._tocIdx = _mdIdx(lvl)
+                out.append(_p)
             i += 1
             continue
 
@@ -443,7 +553,7 @@ def main():
     avail_w = doc.width
 
     import os as _os
-    flow = md_to_flowables(md, avail_w, base_dir=_os.path.dirname(_os.path.abspath(src)))
+    flow = md_to_flowables(md, avail_w, base_dir=_os.path.dirname(_os.path.abspath(src)), title=title)
 
     def on_page(canv, d):
         canv.saveState()
@@ -456,7 +566,37 @@ def main():
         canv.line(PAGE_MARGIN, FOOTER_RULE_Y, A4[0] - PAGE_MARGIN, FOOTER_RULE_Y)
         canv.restoreState()
 
-    doc.build(flow, onFirstPage=on_page, onLaterPages=on_page)
+    # 目录（与 md2docx_batch.py 同口径）：h1 ≥ TOC_MIN_H1 才出，单独一页、标题「目录」。
+    # 两遍：第一遍把标题页码收进 pages；第二遍把目录插到最前面，再正式建成 dst。
+    entries, h1n = _toc_entries(md, title)
+    if h1n >= TOC_MIN_H1:
+        # 第一遍：用临时 doc 收集「标题序号 -> 页码」（写到内存，不落盘）。
+        # ⚠️ reportlab 的 build 会消费 flowable（拆分/换状态），所以第二遍必须
+        # 用 fresh 的 md_to_flowables 重新生成 —— 复用同一个 flow 会得到 1 页空文档。
+        from io import BytesIO
+        probe = _PageCollectDoc(
+            BytesIO(), pagesize=A4,
+            leftMargin=PAGE_MARGIN, rightMargin=PAGE_MARGIN,
+            topMargin=PAGE_MARGIN, bottomMargin=PAGE_MARGIN,
+        )
+        probe.build(md_to_flowables(md, avail_w, base_dir=_os.path.dirname(_os.path.abspath(src)), title=title),
+                    onFirstPage=on_page, onLaterPages=on_page)
+        pages = probe.toc_pages
+        # 第二遍：正式文档（目录页占第 1 页 -> 正文页码整体 +1，所以页码列要加偏移）
+        TOC_PAGES = 1
+        pages = {k: v + TOC_PAGES for k, v in pages.items()}
+        final_doc = SimpleDocTemplate(
+            dst, pagesize=A4,
+            leftMargin=PAGE_MARGIN, rightMargin=PAGE_MARGIN,
+            topMargin=PAGE_MARGIN, bottomMargin=PAGE_MARGIN,
+            title=title, author='home-decor-platform-review',
+        )
+        toc_flow = _toc_flowables(entries, pages, avail_w)
+        full = toc_flow + [PageBreak()] + md_to_flowables(
+            md, avail_w, base_dir=_os.path.dirname(_os.path.abspath(src)), title=title)
+        final_doc.build(full, onFirstPage=on_page, onLaterPages=on_page)
+    else:
+        doc.build(flow, onFirstPage=on_page, onLaterPages=on_page)
     print(f'生成: {dst}')
 
 
