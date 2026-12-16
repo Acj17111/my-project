@@ -504,6 +504,16 @@ function makeMockEl() {
   };
 }
 
+/* --------------------------------------------------------------------------
+ * 用例矩阵 · loadingBtnsSet（公共置灰助手）
+ *
+ *   | 用例 | 输入 / 操作                                   | 预期结果（输出/行为）                                   |
+ *   |------|------------------------------------------------|----------------------------------------------------------|
+ *   | U1   | btn.disabled=false、className='btn'；调 f(el,['#test-btn']) | btn.disabled===true；className 匹配 /\bdisabled\b/   |
+ *   | U2   | 同上，再调一次（模拟重复 loading）             | disabled 仍 true；className 里 disabled 只出现 1 次     |
+ *   | U3   | 两个按钮，只传 ['#a']                            | 只置灰 #a；同 root 下 #b 不受影响（不改它的 disabled）  |
+ *   | U4   | 传一个 root 里不存在的选择器 '#nope'             | 安全跳过、不抛异常；已有的 #test-btn 不被误改            |
+ * ------------------------------------------------------------------------ */
 test('loadingBtnsSet · 置灰：disabled=true 且 className 含 disabled；重复调用不叠加 class', () => {
   const f = fn('loadingBtnsSet');
   const el = makeMockEl();
@@ -512,26 +522,61 @@ test('loadingBtnsSet · 置灰：disabled=true 且 className 含 disabled；重�
   btn.disabled = false;
   btn.className = 'btn';
 
+  // U1：单次置灰
   f(el, ['#test-btn']);
-  assert.equal(btn.disabled, true, 'loadingBtnsSet 必须把按钮 disabled 置 true（不可点击）');
-  assert.match(btn.className, /\bdisabled\b/, 'loadingBtnsSet 必须加 disabled 类（置灰样式）');
+  assert.equal(btn.disabled, true, 'U1：loadingBtnsSet 必须把按钮 disabled 置 true（不可点击）');
+  assert.match(btn.className, /\bdisabled\b/, 'U1：loadingBtnsSet 必须加 disabled 类（置灰样式）');
 
-  // 再次调用（模拟重复 loading）——不得叠加出 "disabled disabled"
+  // U2：重复调用——不得叠加出 "disabled disabled"
   f(el, ['#test-btn']);
-  assert.equal(btn.disabled, true);
+  assert.equal(btn.disabled, true, 'U2：重复调用后 disabled 仍为 true');
   const count = (btn.className.match(/disabled/g) || []).length;
-  assert.equal(count, 1, 'disabled 类只能有一个（重复调用不叠加）');
+  assert.equal(count, 1, 'U2：disabled 类只能有一个（重复调用不叠加）');
+
+  // U3：只影响传入的选择器，不误伤同 root 下其它按钮
+  const a = el.get('#a'); a.disabled = false; a.className = 'btn';
+  const b = el.get('#b'); b.disabled = false; b.className = 'btn';
+  f(el, ['#a']);
+  assert.equal(a.disabled, true, 'U3：传入的 #a 必须置灰');
+  assert.equal(b.disabled, false, 'U3：未传入的 #b 不得被误置灰');
+  assert.equal(b.className, 'btn', 'U3：未传入的 #b 的 className 不得被改');
+
+  // U4：选择器不存在时安全跳过，不抛异常、不改别的按钮
+  assert.doesNotThrow(() => f(el, ['#nope']), 'U4：选择器不存在不得抛异常');
+  assert.equal(a.disabled, true, 'U4：跳过不存在的选择器时，其它按钮状态不受影响');
 });
 
+/* --------------------------------------------------------------------------
+ * 用例矩阵 · 置灰样式（.btn.disabled 的 CSS 规则）
+ *
+ *   | 用例 | 输入 / 操作                                   | 预期结果（输出/行为）                                        |
+ *   |------|------------------------------------------------|---------------------------------------------------------------|
+ *   | S1   | 读取 public/v2/screens.css                      | 存在 `.btn.disabled { ... }` 规则                             |
+ *   | S2   | 检查该规则声明                                   | 含 background:（置灰底色）                                     |
+ *   | S3   | 检查该规则声明                                   | 含 color:（置灰文字色）                                       |
+ * ------------------------------------------------------------------------ */
 test('置灰样式定义存在 · .btn.disabled 命中 screens.css 的置灰规则', () => {
   // 「className 含 disabled」要有真样式支撑才是可验证的置灰，不是死类名
   const css = fs.readFileSync(path.join(ROOT, 'public/v2/screens.css'), 'utf8');
   const m = css.match(/\.btn\.disabled\s*\{[^}]*\}/);
-  assert.ok(m, 'screens.css 应有 .btn.disabled 规则');
-  assert.match(m[0], /background\s*:/, '.btn.disabled 必须设置 background（置灰底色）');
-  assert.match(m[0], /color\s*:/, '.btn.disabled 必须设置 color（置灰文字色）');
+  assert.ok(m, 'S1：screens.css 应有 .btn.disabled 规则');
+  assert.match(m[0], /background\s*:/, 'S2：.btn.disabled 必须设置 background（置灰底色）');
+  assert.match(m[0], /color\s*:/, 'S3：.btn.disabled 必须设置 color（置灰文字色）');
 });
 
+/* --------------------------------------------------------------------------
+ * 用例矩阵 · S12 加载态与恢复（真实 s12Loading / renderS12）
+ *
+ *   | 用例 | 输入 / 操作                                                         | 预期结果（输出/行为）                          |
+ *   |------|---------------------------------------------------------------------|------------------------------------------------|
+ *   | L1   | 初始 btn.disabled=false、className='btn'；调 s12Loading(el)         | S12.mode === 'loading'                          |
+ *   | L2   | 同上                                                                 | #s12-create.disabled === true（不可点击）       |
+ *   | L3   | 同上                                                                 | #s12-create.className 含 disabled（置灰样式）   |
+ *   | R1   | 置 S12.mode='ok' + DESIGN 可写 + 组/items，调 renderS12(el)         | #s12-create.disabled === false（恢复可点）      |
+ *   | R2   | 同上                                                                 | #s12-create.className 不含 disabled             |
+ *   | R3   | S12.mode='ok' + 只读角色（OWNER，不在写归口）→ renderS12(el)         | #s12-create.disabled === true 且含 disabled     |
+ *   | R4   | 恢复后再调 s12Loading(el)（二次 loading）                             | #s12-create 重新 disabled === true 且含 disabled|
+ * ------------------------------------------------------------------------ */
 test('s12Loading 模拟 loading → #s12-create 置灰不可点；mode=ok 后 renderS12 恢复可点', () => {
   const s12Loading = fn('s12Loading');
   const renderS12 = fn('renderS12');
@@ -545,9 +590,9 @@ test('s12Loading 模拟 loading → #s12-create 置灰不可点；mode=ok 后 re
   // ① 进入 loading（真实 s12Loading）
   s12Loading(el);
   const loadingMode = vm.runInContext('S12.mode', ctx);
-  assert.equal(loadingMode, 'loading', 's12Loading 后 S12.mode 必须为 loading');
-  assert.equal(btn.disabled, true, 'loading 时 #s12-create 必须 disabled（不可点击）');
-  assert.match(btn.className, /disabled/, 'loading 时 #s12-create 必须带 disabled 类（置灰样式）');
+  assert.equal(loadingMode, 'loading', 'L1：s12Loading 后 S12.mode 必须为 loading');
+  assert.equal(btn.disabled, true, 'L2：loading 时 #s12-create 必须 disabled（不可点击）');
+  assert.match(btn.className, /disabled/, 'L3：loading 时 #s12-create 必须带 disabled 类（置灰样式）');
 
   // ② loading 结束：设 S12 为 ok + 可写角色，调 renderS12 恢复按钮
   vm.runInContext(`
@@ -559,10 +604,41 @@ test('s12Loading 模拟 loading → #s12-create 置灰不可点；mode=ok 后 re
     S12.items = [];
   `, ctx);
   renderS12(el);
-  assert.equal(btn.disabled, false, 'loading 结束后（mode=ok 且角色可写）按钮应恢复可点');
-  assert.equal(/\bdisabled\b/.test(btn.className), false, '恢复后按钮不应带 disabled 类');
+  assert.equal(btn.disabled, false, 'R1：loading 结束后（mode=ok 且角色可写）按钮应恢复可点');
+  assert.equal(/\bdisabled\b/.test(btn.className), false, 'R2：恢复后按钮不应带 disabled 类');
+
+  // R3：loading 结束但角色只读（OWNER 不在 project_contract 写归口）→ 仍禁用
+  vm.runInContext(`
+    S12.role = 'OWNER';
+    S12.mode = 'ok';
+    S12.groups = [{ code: 'PG-001', name: '测试组', status: 'ACTIVE' }];
+    S12.items = [];
+  `, ctx);
+  renderS12(el);
+  assert.equal(btn.disabled, true, 'R3：只读角色（OWNER）loading 结束后按钮仍应禁用');
+  assert.match(btn.className, /disabled/, 'R3：只读角色按钮应带 disabled 类');
+
+  // R4：恢复后再进入 loading —— 必须重新置灰（证明可反复 loading）
+  btn.disabled = false;
+  btn.className = 'btn';
+  s12Loading(el);
+  assert.equal(btn.disabled, true, 'R4：二次 loading 后按钮必须重新 disabled');
+  assert.match(btn.className, /disabled/, 'R4：二次 loading 后按钮必须重新带 disabled 类');
 });
 
+/* --------------------------------------------------------------------------
+ * 用例矩阵 · 8 屏 sXXLoading 行为（真实 sXXLoading 函数逐屏跑）
+ *
+ *   | 用例 | 输入 / 操作                                                       | 预期结果（输出/行为）                                     |
+ *   |------|-------------------------------------------------------------------|-----------------------------------------------------------|
+ *   | B1   | 每屏按钮预置 disabled=false、className='btn'；调 sXXLoading(el)  | 该屏全部动作按钮 disabled === true（不可点击）            |
+ *   | B2   | 同上                                                               | 该屏全部动作按钮 className 匹配 /\bdisabled\b/（置灰样式）|
+ *   | B3   | 同上，root 里另有一个非动作按钮 '#not-a-target'（false/'btn'）      | 该非动作按钮保持 disabled=false、className='btn' 不被误改|
+ *
+ *   8 屏 × 动作按钮：S12[s12-create]、S13[s13-reply/nego/final/send]、
+ *   S14[s14-create/close]、S21[s21-board-send/dm-send/call-send]、S26[s26-submit]、
+ *   S40[s40-report/draw/start]、S42[s42-upload]、S45[s45-create/cancel/approve/reject]
+ * ------------------------------------------------------------------------ */
 test('8 屏 sXXLoading 行为 · 每屏 loading 后其动作按钮均置灰不可点', () => {
   // 与上面 s12 单屏用例同一口径，把 8 屏都跑一遍（真实 sXXLoading 函数）
   const cases = [
@@ -582,11 +658,15 @@ test('8 屏 sXXLoading 行为 · 每屏 loading 后其动作按钮均置灰不�
     for (const sel of sels) {
       const b = el.get(sel); b.disabled = false; b.className = 'btn';
     }
+    // B3：一个不属于任何动作按钮的节点，用来验证「不被误改」
+    const other = el.get('#not-a-target'); other.disabled = false; other.className = 'btn';
     f(el);
     for (const sel of sels) {
       const b = el.get(sel);
-      assert.equal(b.disabled, true, `${fnName} 后 ${sel} 必须 disabled（不可点击）`);
-      assert.match(b.className, /\bdisabled\b/, `${fnName} 后 ${sel} 必须带 disabled 类（置灰样式）`);
+      assert.equal(b.disabled, true, `B1：${fnName} 后 ${sel} 必须 disabled（不可点击）`);
+      assert.match(b.className, /\bdisabled\b/, `B2：${fnName} 后 ${sel} 必须带 disabled 类（置灰样式）`);
     }
+    assert.equal(other.disabled, false, `B3：${fnName} 不得误置灰非动作按钮 #not-a-target`);
+    assert.equal(other.className, 'btn', `B3：${fnName} 不得给非动作按钮加 disabled 类`);
   }
 });
