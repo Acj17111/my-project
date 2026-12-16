@@ -49,6 +49,7 @@
     "check:rules:self": "python3 scripts/test_check_rules.py",
     "check:docs-diff": "python3 scripts/check_changed_docs_content.py",
     "check:docs-diff:selftest": "python3 scripts/test_changed_docs_content.py",
+    "check:docs-diff:pure": "python3 scripts/test_entity_diff_only_pure.py",
     "gh:token": "node scripts/gh_token.mjs",
     "gh:token:selftest": "node scripts/selftest_gh_token_20261214.mjs",
     "gh:token:revoke": "node scripts/gh_token_revoke.mjs",
