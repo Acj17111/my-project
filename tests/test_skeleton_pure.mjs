@@ -493,7 +493,8 @@ function makeMockEl() {
   const cache = new Map();
   const node = (sel) => {
     if (!cache.has(sel)) {
-      cache.set(sel, { sel, disabled: false, className: '', hidden: false, innerHTML: '', textContent: '', value: '' });
+      // dataset/style 也要有：busyBtn / toast 等会读写 btn.dataset、节点 style
+      cache.set(sel, { sel, disabled: false, className: '', hidden: false, innerHTML: '', textContent: '', value: '', dataset: {}, style: {} });
     }
     return cache.get(sel);
   };
@@ -624,6 +625,81 @@ test('s12Loading 模拟 loading → #s12-create 置灰不可点；mode=ok 后 re
   s12Loading(el);
   assert.equal(btn.disabled, true, 'R4：二次 loading 后按钮必须重新 disabled');
   assert.match(btn.className, /disabled/, 'R4：二次 loading 后按钮必须重新带 disabled 类');
+});
+
+/* --------------------------------------------------------------------------
+ * 用例矩阵 · S12 恢复后按钮「可点击」（不只是 disabled=false，click 路径也能走通）
+ *
+ *   | 用例 | 输入 / 操作                                                              | 预期结果（输出/行为）                                        |
+ *   |------|--------------------------------------------------------------------------|--------------------------------------------------------------|
+ *   | C1   | s12Loading → S12.mode='ok' + DESIGN 可写 → renderS12(el)                  | #s12-create.disabled === false、className 不含 disabled       |
+ *   | C2   | 接着填 #s12-title='测试合同'，#s12-amount='1000'，调 createContract(el)    | 不抛异常；能越过 mode 守卫、真正调用 POST /api/flow/contracts |
+ *   | C3   | 同上（恢复态）                                                            | 调用后 S12.busy 回到 false（流程正常收尾，没被拦在半路）      |
+ *   | C4   | 对照：S12.mode='loading' 时调 createContract(el)                          | 直接被 mode 守卫拦下：不调用 api（POST 不发生）               |
+ * ------------------------------------------------------------------------ */
+test('S12 恢复后 #s12-create 可点击：disabled=false 且点击路径 createContract 不被 mode 守卫拦', () => {
+  const s12Loading = fn('s12Loading');
+  const renderS12 = fn('renderS12');
+  const createContract = fn('createContract');
+  const el = makeMockEl();
+
+  // C1：先 loading，再恢复（mode=ok + 可写角色）
+  s12Loading(el);
+  vm.runInContext(`
+    S12.mode = 'ok';
+    S12.role = 'DESIGN';
+    S12.code = 'PG-001';
+    S12.meta = { archiveWriteRoles: { project_contract: ['DESIGN', 'ADMIN'] } };
+    S12.groups = [{ code: 'PG-001', name: '测试组', status: 'ACTIVE' }];
+    S12.items = [];
+    S12.busy = false;
+  `, ctx);
+  renderS12(el);
+  const btn = el.get('#s12-create');
+  assert.equal(btn.disabled, false, 'C1：恢复后 #s12-create 必须 disabled=false（可点击）');
+  assert.equal(/\bdisabled\b/.test(btn.className), false, 'C1：恢复后 #s12-create 不得带 disabled 类（否则命中 .btn.disabled 样式仍像禁用）');
+
+  // 装一个记录调用的 api 桩：证明 createContract 真的走到了提交
+  const calls = [];
+  vm.runInContext('globalThis.__apiCalls = [];', ctx);
+  vm.runInContext(`
+    api = async function (url, opts) {
+      globalThis.__apiCalls.push({ url: url, method: (opts && opts.method) || 'GET' });
+      // 签名给 createContract 需要的返回形状：{ contract: { id } }；其余接口返回空对象
+      if (String(url).includes('/api/flow/contracts')) return { contract: { id: 'C-NEW-1' } };
+      if (String(url).includes('/api/v2/budget/books')) return { items: [] };
+      if (String(url).includes('/api/groups')) return { items: [] };
+      return {};
+    };
+  `, ctx);
+  // fetchAllPaged 用的 fetch 也要给个最小响应，避免 loadContracts 里的分页逻辑报错
+  vm.runInContext(`
+    fetch = async function () { return { ok: true, json: async function () { return { items: [] }; } }; };
+  `, ctx);
+
+  el.get('#s12-title').value = '测试合同';
+  el.get('#s12-amount').value = '1000';
+
+  // 用 async 测试跑：await createContract；然后断言调用记录与 busy 收尾
+  return (async () => {
+    await createContract(el);
+
+    // C2：恢复了 mode=ok，createContract 必须能越过守卫、真的发出 POST /api/flow/contracts
+    const post = vm.runInContext('globalThis.__apiCalls.filter(function (c) { return c.method === "POST"; })', ctx);
+    assert.ok(post.length >= 1, 'C2：恢复后 createContract 必须真正调用 POST 接口（没被 mode 守卫误拦）');
+    assert.ok(post.some((c) => String(c.url).includes('/api/flow/contracts')),
+      'C2：应 POST /api/flow/contracts（新建合同）');
+    assert.equal(vm.runInContext('S12.busy', ctx), false, 'C3：调用结束后 S12.busy 必须回到 false（流程正常收尾）');
+
+    // C4：对照——loading 时调 createContract 必须被 mode 守卫拦下（不产生新的 POST）
+    vm.runInContext('globalThis.__apiCalls = []; S12.mode = "loading"; S12.busy = false;', ctx);
+    await createContract(el);
+    const postInLoading = vm.runInContext('globalThis.__apiCalls.filter(function (c) { return c.method === "POST"; })', ctx);
+    assert.equal(postInLoading.length, 0, 'C4：loading 时 createContract 必须被 mode 守卫拦下、不得发出 POST');
+
+    // 清理：恢复沙箱原 api/fetch 桩，避免影响同文件后续测试
+    vm.runInContext('api = async () => ({}); fetch = async () => ({ ok: true, json: async () => ({}) }); globalThis.__apiCalls = [];', ctx);
+  })();
 });
 
 /* --------------------------------------------------------------------------
