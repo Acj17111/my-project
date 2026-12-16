@@ -98,3 +98,9 @@ scripts/ci_check_eol.sh text eol=lf
 # ---- 生成物：docx/pdf 由 md 导出，diff 无意义；标记 linguist 便于统计 ----
 docs/*.docx linguist-generated=true
 docs/*.pdf  linguist-generated=true
+
+# pgsql-install-acl-before-*.txt 是 UTF-16LE 编码（含 NUL 字节）的存档文本，
+# 并非 UTF-8 文本；若沿用 *.txt text eol=crlf 会被按文本规则转换行尾。
+# 实测 git ls-files --eol 显示该文件 i/-text w/-text 但 attr/text（不一致），
+# 故显式标为 binary 纠正。
+pgsql-install-acl-before-*.txt binary
