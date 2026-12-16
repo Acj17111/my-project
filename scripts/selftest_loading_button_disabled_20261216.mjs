@@ -78,6 +78,16 @@ try {
 
   const rD = analyze(SK_D, HTML_D);
   check(rD.problems.length === 0, '负向：main 不可见（隐藏）→ 不报', JSON.stringify(rD.problems));
+
+  // 屏 E：用公共助手 loadingBtnsSet 置灰（2026-12-16 8 屏修复的写法）→ 也应识别为「已置灰」
+  const SK_E = `
+function renderSE(el) { if (S94.mode !== 'ok') return; }
+function s94Loading(el) { S94.mode='loading'; s94SetVisible(el, false, true); loadingBtnsSet(el, ['#s94-go']); }
+function s94SetVisible(el, p, m) { const a=$('#s94-main',el); if(a)a.hidden=!m; }
+`;
+  const HTML_E = `<section data-screen="94"><button type="button" id="s94-go">执行</button></section>`;
+  const rE = analyze(SK_E, HTML_E);
+  check(rE.problems.length === 0, '正向：loading 用 loadingBtnsSet 置灰 → 视为已处理、不报', JSON.stringify(rE.problems));
 } catch (e) {
   console.error(EXPECT_PASS + ' 异常：', e && e.stack || e);
   process.exit(2);
