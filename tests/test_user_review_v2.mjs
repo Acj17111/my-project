@@ -94,7 +94,11 @@ test('status 校验 · 空 / 缺失 / null / undefined → 400 INVALID_STATUS', 
   u.status = 'PENDING';
   for (const body of [{}, { status: '' }, { status: null }, { status: undefined }, { status: 0 }]) {
     const r = review(u.id, body);
-    assert.equal(r.status, 400, `body=${JSON.stringify(body)} 应 400 INVALID_STATUS，实得 ${r.status}`);
+    // JSON.stringify 会丢弃值为 undefined 的键（{ status: undefined } → "{}"），
+    // 与缺失（{}）在消息里会显示成同一个 body={} —— 这里补标出 undefined 键，便于区分。
+    const hasUndef = Object.prototype.hasOwnProperty.call(body, 'status') && body.status === undefined;
+    const tag = `${JSON.stringify(body)}${hasUndef ? ' (status=undefined)' : ''}`;
+    assert.equal(r.status, 400, `body=${tag} 应 400 INVALID_STATUS，实得 ${r.status}`);
     assert.equal(r.body.errCode, 'INVALID_STATUS');
     assert.equal(u.status, 'PENDING', '被拒后不得改写 u.status');
   }
