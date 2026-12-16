@@ -472,3 +472,121 @@ test('8 屏动作函数 · 入口拦 mode !== \'ok\'（loading 兜底）', () =>
       `${fnName} 入口必须有 ${varName}.mode !== 'ok' 守卫`);
   }
 });
+
+/* ==========================================================================
+ * 行为测试 · loading 时按钮置灰不可点、loading 结束后恢复可用
+ *   上面几条是「源码静态断言」（函数里有没有 loadingBtnsSet 调用）；
+ *   这里补「行为断言」——真的把 loading 跑一遍，看按钮的 disabled / class 是否生效。
+ *
+ *   模拟方式：
+ *     - makeMockEl() 给出一个带 querySelector 的 el；selector 首次出现时生成一个
+ *       dummy 节点（{disabled,className,innerHTML,textContent,hidden,value}），
+ *       $() = root.querySelector(sel) 能取到，sXXLoading / renderSXX 里的各类
+ *       fillOv / paint / setOv 也能安全写入（它们都有 if (!box) return 保护）。
+ *     - loading → s12Loading(el)（真实函数，会设 S12.mode='loading' + loadingBtnsSet）
+ *     - 恢复   → 把 S12 状态置为 mode='ok' + 可写角色，调 renderS12(el)（真实函数，
+ *                其末尾 createBtn.disabled = !canWrite; createBtn.className = 'btn'...）
+ * ======================================================================== */
+
+/** 万能 mock el：querySelector 按 selector 缓存 dummy 节点（可写、可读回） */
+function makeMockEl() {
+  const cache = new Map();
+  const node = (sel) => {
+    if (!cache.has(sel)) {
+      cache.set(sel, { sel, disabled: false, className: '', hidden: false, innerHTML: '', textContent: '', value: '' });
+    }
+    return cache.get(sel);
+  };
+  return {
+    querySelector(sel) { return node(sel); },
+    querySelectorAll() { return []; },
+    get(sel) { return node(sel); },   // 按需创建，测试可直接读回按钮状态
+  };
+}
+
+test('loadingBtnsSet · 置灰：disabled=true 且 className 含 disabled；重复调用不叠加 class', () => {
+  const f = fn('loadingBtnsSet');
+  const el = makeMockEl();
+  // 预置一个「可点、无 disabled 类」的按钮
+  const btn = el.get('#test-btn');
+  btn.disabled = false;
+  btn.className = 'btn';
+
+  f(el, ['#test-btn']);
+  assert.equal(btn.disabled, true, 'loadingBtnsSet 必须把按钮 disabled 置 true（不可点击）');
+  assert.match(btn.className, /\bdisabled\b/, 'loadingBtnsSet 必须加 disabled 类（置灰样式）');
+
+  // 再次调用（模拟重复 loading）——不得叠加出 "disabled disabled"
+  f(el, ['#test-btn']);
+  assert.equal(btn.disabled, true);
+  const count = (btn.className.match(/disabled/g) || []).length;
+  assert.equal(count, 1, 'disabled 类只能有一个（重复调用不叠加）');
+});
+
+test('置灰样式定义存在 · .btn.disabled 命中 screens.css 的置灰规则', () => {
+  // 「className 含 disabled」要有真样式支撑才是可验证的置灰，不是死类名
+  const css = fs.readFileSync(path.join(ROOT, 'public/v2/screens.css'), 'utf8');
+  const m = css.match(/\.btn\.disabled\s*\{[^}]*\}/);
+  assert.ok(m, 'screens.css 应有 .btn.disabled 规则');
+  assert.match(m[0], /background\s*:/, '.btn.disabled 必须设置 background（置灰底色）');
+  assert.match(m[0], /color\s*:/, '.btn.disabled 必须设置 color（置灰文字色）');
+});
+
+test('s12Loading 模拟 loading → #s12-create 置灰不可点；mode=ok 后 renderS12 恢复可点', () => {
+  const s12Loading = fn('s12Loading');
+  const renderS12 = fn('renderS12');
+  const el = makeMockEl();
+
+  // 先摆一个「loading 前可点」的按钮初始态
+  const btn = el.get('#s12-create');
+  btn.disabled = false;
+  btn.className = 'btn';
+
+  // ① 进入 loading（真实 s12Loading）
+  s12Loading(el);
+  const loadingMode = vm.runInContext('S12.mode', ctx);
+  assert.equal(loadingMode, 'loading', 's12Loading 后 S12.mode 必须为 loading');
+  assert.equal(btn.disabled, true, 'loading 时 #s12-create 必须 disabled（不可点击）');
+  assert.match(btn.className, /disabled/, 'loading 时 #s12-create 必须带 disabled 类（置灰样式）');
+
+  // ② loading 结束：设 S12 为 ok + 可写角色，调 renderS12 恢复按钮
+  vm.runInContext(`
+    S12.mode = 'ok';
+    S12.role = 'DESIGN';
+    S12.code = 'PG-001';
+    S12.meta = { archiveWriteRoles: { project_contract: ['DESIGN', 'ADMIN'] } };
+    S12.groups = [{ code: 'PG-001', name: '测试组', status: 'ACTIVE' }];
+    S12.items = [];
+  `, ctx);
+  renderS12(el);
+  assert.equal(btn.disabled, false, 'loading 结束后（mode=ok 且角色可写）按钮应恢复可点');
+  assert.equal(/\bdisabled\b/.test(btn.className), false, '恢复后按钮不应带 disabled 类');
+});
+
+test('8 屏 sXXLoading 行为 · 每屏 loading 后其动作按钮均置灰不可点', () => {
+  // 与上面 s12 单屏用例同一口径，把 8 屏都跑一遍（真实 sXXLoading 函数）
+  const cases = [
+    ['s12Loading', ['#s12-create']],
+    ['s13Loading', ['#s13-reply', '#s13-nego', '#s13-final', '#s13-send']],
+    ['s14Loading', ['#s14-create', '#s14-close']],
+    ['s21Loading', ['#s21-board-send', '#s21-dm-send', '#s21-call-send']],
+    ['s26Loading', ['#s26-submit']],
+    ['s40Loading', ['#s40-report', '#s40-draw', '#s40-start']],
+    ['s42Loading', ['#s42-upload']],
+    ['s45Loading', ['#s45-create', '#s45-cancel', '#s45-approve', '#s45-reject']],
+  ];
+  for (const [fnName, sels] of cases) {
+    const f = fn(fnName);
+    const el = makeMockEl();
+    // 预置按钮为「可点」态，证明是 loading 把它置灰的
+    for (const sel of sels) {
+      const b = el.get(sel); b.disabled = false; b.className = 'btn';
+    }
+    f(el);
+    for (const sel of sels) {
+      const b = el.get(sel);
+      assert.equal(b.disabled, true, `${fnName} 后 ${sel} 必须 disabled（不可点击）`);
+      assert.match(b.className, /\bdisabled\b/, `${fnName} 后 ${sel} 必须带 disabled 类（置灰样式）`);
+    }
+  }
+});
