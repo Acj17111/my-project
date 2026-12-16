@@ -468,6 +468,31 @@ const BUDGET_BOOK_STATUS_LABELS = {
 const BUDGET_APPROVAL_STEPS = ['design', 'manager', 'owner'];
 
 /**
+ * 窗口 → 该窗口那张清单的**归属角色**（发包对手方）。
+ *
+ * 【这是「窗口归属」，不是第二份金额白名单】必须与 auth.js 的 canMoneyArchive 分清：
+ *   · canMoneyArchive(role) 回答「这个角色看不看钱」（预算/结算/合同类档案的金额）。
+ *   · 本表回答「这个窗口的金额是谁那张清单的钱」——
+ *     mat_budget 的金额 = 材料清单 + 辅材清单（屏 34 `matTotal = matAmt + auxAmt`，付给 SUPPLIER）；
+ *     labor_budget 的金额 = 劳务清单（屏 37，付给 CONTRACTOR）。
+ *     eng_budget 不在表里：它是整屋总价（业主视角），不存在「某个供应商的那张清单」。
+ *
+ * 【为什么需要它（2026-12-16 M3 裁决修正）】不能拿 canMoneyArchive 一刀切整个预算窗口域：
+ *   本项目既有裁决（auth.js:225-231 Q-16 / N-01、architecture A-11 / T-19）明确
+ *   「报价清单与合同是定向流程单据，不受金额裁剪，否则 SUPPLIER/CONTRACTOR 收到的
+ *   unitPrice 全为 null，S-05 发送报价清单 / S-06 回复议价直接断链」。
+ *   同理，拆出三张清单后，材料商必须看得到**他自己那张清单**的金额（67,123），
+ *   施工队必须看得到劳务清单（50,637）—— 否则本窗口对他们就只剩一个标题。
+ *   所以非金额白名单角色按「窗口归属」放行：SUPPLIER × mat_budget、CONTRACTOR × labor_budget，
+ *   其余组合（SUPPLIER 看 labor_budget、任何人看 eng_budget 的整屋总价、AI_DOC 看任意窗口）
+ *   一律裁金额。白名单角色（canMoneyArchive）不受本表限制，看全部窗口。
+ *
+ * 取值与 WINDOWS[].seats 一致（window_acl.js:39-40 里 mat 有 SUPPLIER 席、labor 有 CONTRACTOR 席），
+ * 但**不从 seats 反推** —— seats 里还有 OWNER / AI_BUDGET / AI_DOC，反推会把「在席」误当「金额归属」。
+ */
+const BUDGET_WINDOW_LIST_ROLE = { mat_budget: 'SUPPLIER', labor_budget: 'CONTRACTOR' };
+
+/**
  * 该预算书的待签步骤：按 ai→design→manager→owner 找第一个未签的；四步齐 → null。
  * 只看 approval[*].at 是否为空，不看 status —— 状态是结果，签字是事实；
  * 万一出现「四步已齐但 status 未推进」的异常数据，也能算出真实的下一步。
@@ -6221,6 +6246,24 @@ export class OpsEngine {  /**
         );
       };
 
+      // 【M3】金额可见性（AI 预算员审查 2026-12-16 M3，口径按 team-lead 裁决修正为
+      // 「按窗口归属 + 白名单」，不是按角色一刀切）：
+      //   ① 白名单角色（AuthV2.canMoneyArchive：ADMIN/OWNER/DESIGN/PROJECT_ADMIN/AI_BUDGET）
+      //     看全部窗口金额 —— 与 archives 的「钱类档案裁剪」同一个真源，**不另写角色数组**。
+      //   ② 非白名单角色（SUPPLIER / CONTRACTOR / AI_DOC）只允许看**自己那张清单**所在的窗口
+      //     金额（见 BUDGET_WINDOW_LIST_ROLE 的说明）：SUPPLIER × mat_budget、CONTRACTOR ×
+      //     labor_budget。其余组合（SUPPLIER 看 labor_budget、任何人看 eng_budget 的整屋总价、
+      //     AI_DOC 看任意窗口）金额一律 null + masked。
+      //     —— 不能一刀切的原因：既有裁决（auth.js Q-16/N-01、architecture A-11/T-19）认定
+      //        「报价清单/合同是定向流程单据，不受金额裁剪」，拆出三张清单后材料商必须看得到
+      //        自己那张清单的钱，否则 S-05/S-06 那类下游动作直接断链。
+      //   ③ 本改动**不改可见性**：不可见窗口仍 403 / 不出现在列表里（canWindow 一字未动），
+      //      这里只决定「已经能读到的窗口，金额给不给」。
+      const canMoney = AuthV2.canMoneyArchive(ctx.p.role);
+      const roleKey = String(ctx.p.role || '');
+      // 该角色在该窗口是否允许看金额（engine 内唯一判据，items.map 里只调它）
+      const moneyAllowedIn = (windowType) => canMoney || BUDGET_WINDOW_LIST_ROLE[String(windowType)] === roleKey;
+
       const items = slots.map((slot) => {
         const w = slot.window; // 未创建 → null（exists:false，前端显示「未开始」）
         const status = w ? String(w.status || 'DRAFT') : 'DRAFT';
@@ -6244,9 +6287,28 @@ export class OpsEngine {  /**
         // 故把「该组已确认预算书的 split」传进去。「已拆」的判据是 book.split 存在
         // （unsplit 会删掉它，自然回退整档口径），不按窗口 status 判 —— status 是投影，split 才是事实。
         // 选哪一本（多本带 split 时取生效态且版本最新者）见上方 pickSplitBook。
+        // 【M2 口径】未拆分时 mat/labor 窗口的金额是「待拆分待定」（null + amountSource='pending_split'），
+        // 不再是整屋总额 —— 端点原样透传，**绝不在端点里拿 amountOfTier 兜底补数**
+        // （补出来的就是业主的合同总价，正是 M2 要挡的东西）。
         const splitBook = pickSplitBook(slot.groupCode);
-        const { amountTotal, segments, amountBasis, amountSource } = BudgetWindow
-          .windowAmountOf(w, tierKey, splitBook ? splitBook.split : null);
+        const money = BudgetWindow.windowAmountOf(w, tierKey, splitBook ? splitBook.split : null);
+        // 【M3】金额字段的裁剪判据（三条，缺一不可）：
+        //   ① pending_split：这笔钱**本来就不存在**（还没拆分），不是「不给你看」。
+        //      故不设 masked，amountTotal=null 与 amountSource='pending_split' 原样透传
+        //      —— A1/A2 要求材料商/施工方在拆前看到「待拆分」，而不是空白或 masked。
+        //      此时 money 里三个金额字段已是 null，放行与否都不泄露任何数字。
+        //   ② 该角色在该窗口有权看金额（moneyAllowedIn：白名单角色，或该窗口就是他那张清单）。
+        //   ③ 否则 → amountTotal / segments / amountBasis 全部置 null + masked:true。
+        //      amountBasis 必须一起挡：它配合 area 与公开的档位单价（GET /budget/tiers 是公共
+        //      元数据，920×128 谁都能算）足以倒推出金额，留着等于没挡。
+        // amountSource 是**口径枚举**（'tier_total' / 'pending_split' / 'split_material' / …），
+        // 本身不含数额，故始终保留：前端口径标题与「这是谁的清单」全靠它。
+        const isPendingSplit = money.amountSource === 'pending_split';
+        const showMoney = isPendingSplit || moneyAllowedIn(slot.windowType);
+        const amountTotal = showMoney ? money.amountTotal : null;
+        const segments = showMoney ? money.segments : null;
+        const amountBasis = showMoney ? money.amountBasis : null;
+        const amountSource = money.amountSource;
 
         return {
           id: slot.id,
@@ -6265,12 +6327,17 @@ export class OpsEngine {  /**
           // 金额依据：'measured' 按实测面积 | 'tier_default' 按该档参考面积（估算，不可当合同依据）| null
           amountBasis,
           // 金额来源：'tier_total' 整档总额 | 'split_material' 材料+辅材 | 'split_labor' 劳务
+          //          | 'pending_split' 已定档但未拆分（mat/labor 此时没有金额，M2）
           // 让前端能把「整屋 117760」与「材料清单 67123」在标题上区分开，不至于并排显示两个总额
           amountSource,
           // 两个席位口径都给：seatRoleCount=模板(5/4/4) 供屏 28 显示构成，seatCount=实际人数 供成员列表
           seatRoleCount: seats.seatRoleCount,
           seatCount: seats.seatCount,
           seatRoles: seats.seatRoles,
+          // 【M3】只有被真正裁掉金额的窗口才带 masked（pending_split 不算裁剪，见上）。
+          // 未裁剪时键集合不变（白名单角色 / 本窗口他有份的角色都不会多出这个键）。
+          // 字段名沿用 auth.js shapeRecord 的 masked。
+          ...(showMoney ? {} : { masked: true }),
         };
       });
       const hiddenCount = totalAll == null ? null : totalAll - items.length;
@@ -6984,6 +7051,26 @@ export class OpsEngine {  /**
         ? Number(healthWin.estimate.amountTotal) : null;
       const estimateForHealth = Number.isFinite(estimateTotal) && estimateTotal > 0 ? estimateTotal : null;
 
+      // 【M3】金额白名单（AI 预算员审查 2026-12-16 M3）：真源是 auth.js 的 canMoneyArchive，
+      // 与 archives 的「钱类档案裁剪」（shapeRecord 里 r.amount=null）同一张名单，不另写一份。
+      // AI_DOC 在白名单之外（AI 资料员不看钱），而 canWindow 给了它三个预算窗口的读权限 ——
+      // 可见性判定（上面那处 403）不动，这里只裁金额字段。
+      //
+      // 【为什么本端点**不**套 GET /windows 的「窗口归属例外」（2026-12-16 裁决，team-lead 确认）】
+      //   · 供应商/施工队要看的「自己那张清单的钱」走的是**报价清单 quotes**（定向流程单据，
+      //     有指定的收发双方，Q-16 / N-01 与 A-11 / T-19 明写不受金额裁剪），不是这里。
+      //     budgetBooks 是**业主侧的整屋预算书**（只有 eng_budget 能出稿；mat/labor 出稿已被
+      //     400 挡掉）—— 它上面的 amountTotal 是整屋总价，正是 M2 不让材料商/施工队看到的数，
+      //     所以本端点对非白名单角色继续一律裁剪（尤其是 SUPPLIER 有 mat_budget 的读权限，
+      //     而库里可能还留着 B-S1 之前产出的、带整屋口径金额的 mat/labor 旧书）。
+      //   · 换句话说：清单的钱 → /windows 的窗口归属例外 + quotes；预算书的钱 → 只给白名单。
+      //
+      // 【F1 · QA 复验打回后补齐（2026-12-16）】被裁的不只是 unitPrice/amountTotal/segments 三项：
+      // 同一条 item 里的 `split`（三清单 amount）、`checks`（detail 里的数字）、
+      // `health`（total.bookTotal / deviation.bookTotal）也都带钱，一并置 null（见下方各处注释）。
+      // 判据仍是这一个 canMoney —— 不再新增第二个开关，避免两处口径分叉。
+      const canMoney = AuthV2.canMoneyArchive(ctx.p.role);
+
       const items = (Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [])
         .filter((b) => b && String(b.groupCode) === groupCode && String(b.windowType) === windowType)
         .sort((a, b) => (Number(b.version) || 0) - (Number(a.version) || 0))  // 最新在前
@@ -6995,9 +7082,11 @@ export class OpsEngine {  /**
           statusLabel: BUDGET_BOOK_STATUS_LABELS[b.status] || b.status,
           area: b.area,
           tierKey: b.tierKey,
-          unitPrice: b.unitPrice,
-          amountTotal: b.amountTotal,
-          segments: b.segments,
+          // 【M3】三个金额字段按 canMoney 裁剪：非白名单角色一律 null（不是 0 —— 给 0 会被
+          // 前端显示成「¥0」，比空白更具误导性）。tierKey / area / status 等流程字段照常给。
+          unitPrice: canMoney ? b.unitPrice : null,
+          amountTotal: canMoney ? b.amountTotal : null,
+          segments: canMoney ? b.segments : null,
           approval: b.approval,
           // 待签步骤与 POST /approve 的 nextStep 同源（budgetNextStepOf）：
           // 刷新页面后前端也要能画出签署按钮，不能只靠刚签完那一次的响应。
@@ -7007,26 +7096,35 @@ export class OpsEngine {  /**
           // 只靠 POST /split 的响应是拿不全的——刷新页面后前端就不知道这本书拆过没有，
           // 会重新出现「拆分按钮」（而服务端幂等返回 changed:false，用户点了没反应，
           // 表现为「按钮坏了」）。未拆的书给 null，前端据此判断按钮状态。
-          split: b.split || null,
+          // 【F1 · 2026-12-16 QA 复验】split / checks / health 三处**都带金额**
+          //（split.lists.*.amount、checks 的 detail 文本、health.total.bookTotal），
+          // 只挡 unitPrice/amountTotal/segments 会变成「masked:true 与明文 117760 并存」的假脱敏。
+          // 故非白名单角色把这三项一并置 null：AI_DOC 对三张清单不是当事方；供应商/施工队
+          // 看自己那张清单走 /api/flow/quotes（定向流程单据，Q-16/N-01、A-11/T-19），不是这里。
+          split: canMoney ? (b.split || null) : null,
           // 查漏结果也必须随列表返回 —— 与上面 split 同一个理由（注释见上）。
           // 【为什么现算而不落库】checks 是 split 的派生计算（三清单金额/项数是否自洽）。
           // 落库就会变成「上一次算过的结论」：将来档位常量一改，库里的 checks 还是旧的，
           // 界面却当它是当前的 —— 这正是本项目反复避开的「同一事实存两处」。
           // 现算的成本是 4 次整数比较，可忽略；换来的是「刷新后结论与当前算法一致」。
           // 未拆的书没有 split，给 null（前端据此显示「未校验」而不是「通过」）。
-          checks: b.split ? BudgetTiers.splitChecks(b.split, b) : null,
+          // canMoney=false 时不现算（既省一次派生，也不让 detail 里的数字漏出去）。
+          checks: canMoney && b.split ? BudgetTiers.splitChecks(b.split, b) : null,
           // 预算健康卡（P1）：只读派生汇总 —— 查漏 9 项 + 三清单之和↔总额 + 初估↔实稿偏差 + 可读告警。
           // 与 checks 同一条原则：现算不落库（落库就会变成「上一次的结论」）；不写审计
           //（偏差告警仍只在出稿端点由 warnIfDeviation 触发，健康卡是只读视图，不重复投递）。
           // 阈值传 EstimateDeviation.DEVIATION_THRESHOLD（8%），不在这里另写 0.08；
           // 偏差计算传 EstimateDeviation.calcDeviation（同一实现，不在 budget_tiers 里写第二份）。
-          health: BudgetTiers.budgetHealth(b, {
+          // canMoney=false → null：health 的 total.bookTotal / deviation.bookTotal 就是整屋总额。
+          health: canMoney ? BudgetTiers.budgetHealth(b, {
             estimateTotal: estimateForHealth,
             threshold: EstimateDeviation.DEVIATION_THRESHOLD,
             calcDeviation: EstimateDeviation.calcDeviation,
-          }),
+          }) : null,
           createdAt: b.createdAt,
           createdBy: b.createdBy,
+          // 【M3】只有被裁剪的角色才带 masked —— 白名单角色的响应形状不变（不新增键）。
+          ...(canMoney ? {} : { masked: true }),
         }));
       return ctx.ok({ items, total: items.length });
     }
