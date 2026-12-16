@@ -3732,12 +3732,14 @@ export class OpsEngine {  /**
       this.recalcMemberCount(code);
 
       // 账号侧也要能看到这个组，否则项目管理员登录后 GET /groups 里没有它、也就没法激活
+      // 【2026-12-16 方案 A 污染源修复】只写 groupIds，不再写 projectIds：
+      // projectIds 是 v1 项目 id 可见集（prj-*），由 seed 按 groups[].legacyProjectId 派生；
+      // 新组 legacyProjectId=null，不应进 v1 可见范围。此前 push(code) 会把组编码
+      // PG-xxx 混进 projectIds，造成两套 ID 混用（visibleProjects 只认 projects[].id）。
       const linkGroup = (acc) => {
         if (!acc) return;
         if (!Array.isArray(acc.groupIds)) acc.groupIds = [];
         if (!acc.groupIds.includes(code)) acc.groupIds.push(code);
-        if (!Array.isArray(acc.projectIds)) acc.projectIds = [];
-        if (!acc.projectIds.includes(code)) acc.projectIds.push(code);
       };
       linkGroup(pma);
       linkGroup(ownerAcc);

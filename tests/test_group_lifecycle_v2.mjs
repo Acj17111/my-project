@@ -152,6 +152,36 @@ test('创建 / 默认编号沿用 PG-xxx 体系并递增；组记录与三张成
   const r2 = createGroup(engine, admin.token, { projectAdminId: pma.acc.id });
   assert.equal(r2.body.data.group.code, 'PG-032');
 });
+test('创建 / linkGroup 只写 groupIds，不污染 projectIds（方案 A 污染源修复）', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const pma0 = engine.d.groupAccounts.find((a) => a.username === 'pma001');
+  const own0 = engine.d.groupAccounts.find((a) => a.id === 'gacct-own-001');
+  assert.deepEqual(pma0.projectIds, ['prj-001'], '建组前 pma001.projectIds 只有 prj-001');
+  assert.deepEqual(own0.projectIds, ['prj-001'], '建组前 own001.projectIds 只有 prj-001');
+
+  const r = createGroup(engine, admin.token, { projectAdminId: 'pma001', ownerId: 'gacct-own-001' });
+  assert.equal(r.status, 200);
+  const code = r.body.data.group.code; // PG-031，legacyProjectId 为空
+  assert.equal(code, 'PG-031');
+
+  const pma = engine.d.groupAccounts.find((a) => a.username === 'pma001');
+  const own = engine.d.groupAccounts.find((a) => a.id === 'gacct-own-001');
+  // groupIds 仍要追加（待激活组可见性靠它）：GET /groups 要能查到新组
+  assert.ok(pma.groupIds.includes(code), 'pma001.groupIds 应含新组 code');
+  assert.ok(own.groupIds.includes(code), 'own001.groupIds 应含新组 code');
+  // projectIds 不得被写入组编码（污染源已消除）；仍只有 prj-001
+  assert.deepEqual(pma.projectIds, ['prj-001'], 'pma001.projectIds 不得混入 PG-xxx');
+  assert.deepEqual(own.projectIds, ['prj-001'], 'own001.projectIds 不得混入 PG-xxx');
+  assert.ok(!pma.projectIds.some((x) => String(x).startsWith('PG-')), 'projectIds 不得含组编码');
+  // 新建组 legacyProjectId=null → 不进入 v1 可见范围（visibleProjects 只认 projects[].id）
+  // 注意：这里换 own001（v1 projectIds=[prj-001]）验证 v1 可见集未被新组污染；
+  // pma001 属池账号，v1 通用 CRUD 走 RESOURCES 循环、projectIds 为空仍 403 由既有契约覆盖。
+  const ownTk = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES }).token;
+  const v1 = engine.request({ method: 'GET', path: '/api/projects', headers: { authorization: `Bearer ${ownTk}` } });
+  assert.equal(v1.status, 200);
+  assert.equal(v1.body.data.total, 1, 'own001 仍只能看到 prj-001 一个 v1 项目');
+});
 
 test('创建 / 权限与入参：非 ADMIN 403；projectAdminId 非法或角色不对 400；ownerId 非法 400', () => {
   const engine = makeEngine();
