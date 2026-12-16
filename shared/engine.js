@@ -197,6 +197,37 @@ export const AI_RUNS_RETENTION_DAYS = (() => {
  */
 export const AI_RUNS_PRUNE_EVERY_WRITES = 50;
 
+/**
+ * 幂等重放缓存（`this.idempotency`）的容量上限：最多保留多少条已成功响应。
+ *
+ * 【为什么要有上限】`this.idempotency` 是请求级幂等重放用的内存 Map，原先既无上限
+ * 也无 TTL：任意客户端带**不同**的 `Idempotency-Key` 连续 POST，它就只增不减 ——
+ * 长期运行的实例（cloud store 常驻）内存**单调增长**，而这条增长路径完全由外部请求驱动。
+ *
+ * 【为什么是 500】够覆盖「客户端重试窗口内在途」的全部键（真实并发重试量级是个位到几十），
+ * 又能把最坏情况下的常驻内存钉在可预算范围内。上限本身不该成为新的内存面，故必须 < 1000。
+ *
+ * 【淘汰策略：FIFO，只淘汰、不改语义】Map 的迭代序即插入序，超限时删除**最早插入**的键。
+ * 不加 TTL（会引入时间依赖，让行为随机器时钟漂移），不改 `status < 400` 的缓存门槛，
+ * 也不改命中判定顺序：**没有被淘汰的键，重放行为与改前 100% 相同**。
+ */
+export const IDEMPOTENCY_MAX = 500;
+
+/**
+ * 不参与幂等录制的路径集合：命中时**不查 Map、不写 Map、不做重放短路**，直接进路由。
+ *
+ * 【为什么路由端点要排除】`POST /api/v2/ai/skills/route` 是**确定性纯函数**
+ * （输入文本 → 固定路由结果，不读时钟、不持有状态），同一个请求体调两次必得同一响应；
+ * 且它**不写 audit / 不写 agentCalls**（见 docs/AI预算员默认技能清单_20261216_v1.md 第三节：
+ * 「不记调用流水：路由不是一次 AI 动作」）。缓存它既无收益，又因为「把整份响应对象
+ * 深拷贝进 Map」而白白放大内存面 —— 排在 F4-a 上限之上，等于用无收益的条目去挤掉
+ * 真正需要重放的写请求。
+ *
+ * 【排除的边界】只影响「录不录」：响应体**不变**（不会多出 `idempotencyReplay`），
+ * 状态码与字段与不幂等的普通 POST 逐一相同。
+ */
+export const IDEMPOTENCY_NO_STORE_PATHS = ['/api/v2/ai/skills/route'];
+
 /** 当前主机名：用于区分「同机重启」与「跨机多实例」 */
 const HOST_NAME = (() => {
   try { return String(os.hostname()); } catch { return 'unknown'; }
@@ -2816,7 +2847,12 @@ export class OpsEngine {  /**
     };
     ctx.p = this.principal(ctx);
 
-    const idemKey = ctx.headers['idempotency-key'] || ctx.headers['Idempotency-Key'];
+    const idemRaw = ctx.headers['idempotency-key'] || ctx.headers['Idempotency-Key'];
+    // F4-b 录制开关：命中 IDEMPOTENCY_NO_STORE_PATHS 的路径整段不参与幂等 —— 不查既有条目
+    // （不做重放短路）、不写新条目。路径比对先去掉查询串，避免 `?x=1` 这类尾巴把开关绕过去。
+    // 理由见 IDEMPOTENCY_NO_STORE_PATHS 常量注释：确定性纯函数 + 不写流水 → 缓存无收益。
+    const idemPath = String(ctx.path || '').split('?')[0];
+    const idemKey = idemRaw && !IDEMPOTENCY_NO_STORE_PATHS.includes(idemPath) ? idemRaw : null;
     if (idemKey && ctx.method !== 'GET' && this.idempotency.has(idemKey)) {
       const stored = this.idempotency.get(idemKey);
       return { status: stored.status, body: { ...stored.body, idempotencyReplay: true, traceId } };
@@ -2829,7 +2865,15 @@ export class OpsEngine {  /**
       if (e && e.code === 'AUDIT_WRITE_FAILED') result = ctx.fail(422, 'AUDIT_WRITE_FAILED', '审计写入失败，按 fail-closed 拒绝本次操作');
       else result = ctx.fail(500, 'INTERNAL_ERROR', e && e.message ? e.message : '内部错误');
     }
-    if (idemKey && ctx.method !== 'GET' && result.status < 400) this.idempotency.set(idemKey, clone(result));
+    if (idemKey && ctx.method !== 'GET' && result.status < 400) {
+      // F4-a 容量上限：写入前若已达上限，按 FIFO 淘汰**最早插入**的键（Map 保持插入序）。
+      // 已存在的键走不到这里（上面已重放短路），故 `!has()` 只是让「替换已有键」不会误淘汰别人。
+      if (!this.idempotency.has(idemKey) && this.idempotency.size >= IDEMPOTENCY_MAX) {
+        const oldest = this.idempotency.keys().next().value;
+        if (oldest !== undefined) this.idempotency.delete(oldest);
+      }
+      this.idempotency.set(idemKey, clone(result));
+    }
     return result;
   }
 

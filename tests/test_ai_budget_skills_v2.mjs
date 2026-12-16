@@ -17,6 +17,9 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 import {
   AI_BUDGET_SKILLS,
@@ -29,7 +32,8 @@ import {
   skillRegistryView,
   skillView,
 } from '../shared/ai_budget_skills.js';
-import { mint, makeClockEngine } from './helpers_v2.mjs';
+import { IDEMPOTENCY_MAX, IDEMPOTENCY_NO_STORE_PATHS } from '../shared/engine.js';
+import { mint, makeClockEngine, ROOT } from './helpers_v2.mjs';
 
 const NOW = '2026-12-16T10:00:00.000Z';
 const NOW_EXPIRES = '2099-01-01T00:00:00.000Z';
@@ -47,10 +51,13 @@ function ready() {
   return { ...h, admin, ai, sup, owner };
 }
 
-function req(engine, method, p, body, token) {
+function req(engine, method, p, body, token, extraHeaders = {}) {
   return engine.request({
     method, path: p, body: body || {}, query: {},
-    headers: token ? { authorization: `Bearer ${token}` } : {},
+    headers: {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
+    },
   });
 }
 
@@ -666,6 +673,180 @@ test('端点与纯函数同源：路由结果逐字段等于 routeBudgetSkill �
     assert.equal(r.status, 200);
     assert.deepEqual(r.body.data.routed, routeBudgetSkill(text), `端点结果必须就是纯函数的返回值：${text}`);
   }
+});
+
+/* ==========================================================================
+ * 六、F4 · 幂等缓存容量治理（引擎层，与路由端点共用同一条幂等通道）
+ *
+ * 三段代码共同决定一件事：**幂等 Map 不能无限长，但重放语义不能变**。
+ *  · F4-a 容量上限 IDEMPOTENCY_MAX（FIFO 淘汰最早插入的键）
+ *  · F4-b 录制开关 IDEMPOTENCY_NO_STORE_PATHS（路由端点不参与幂等）
+ * 两条都只影响「录不录 / 存几条」，**不改**命中判定顺序、不改 clone 深拷贝、
+ * 不加 TTL、不动 reset/clear。
+ * ======================================================================== */
+
+/** 业务写端点（v1 资料创建）：只有 status < 400 的写请求才进幂等 Map */
+function createMaterial(engine, token, name, key) {
+  return req(engine, 'POST', '/api/materials',
+    {
+      projectId: 'prj-001', name, spec: '600×600', unit: '㎡', qty: 1,
+      unitPrice: 100, supplier: '幂等缓存测试', status: '待下单',
+    },
+    token, key ? { 'idempotency-key': key } : {});
+}
+
+test('F4-A1 · 路由端点不参与幂等：同键连调两次都没有 idempotencyReplay，Map 大小仍为 0', () => {
+  const { engine, ai } = ready();
+  const key = 'route-idem-1';
+  const body = { text: '这个图纸要算一下工程量' };
+  const first = postRoute(engine, ai.token, body);
+  const again = req(engine, 'POST', ROUTE_PATH, body, ai.token, { 'idempotency-key': key });
+  const replay = req(engine, 'POST', ROUTE_PATH, body, ai.token, { 'idempotency-key': key });
+
+  for (const [label, r] of [['首次', first], ['带键首次', again], ['带键第二次', replay]]) {
+    assert.equal(r.status, 200, `${label} 应 200：${JSON.stringify(r.body).slice(0, 160)}`);
+    assert.equal('idempotencyReplay' in r.body, false, `${label}响应体不得多出 idempotencyReplay`);
+  }
+  // 响应体逐字段一致（确定性纯函数 → 不缓存也不会给出不同结果）
+  assert.deepEqual(again.body.data, first.body.data);
+  assert.deepEqual(replay.body.data, first.body.data);
+  assert.deepEqual(Object.keys(replay.body).sort(), ['data', 'ok', 'traceId'],
+    '排除录制只影响「录不录」，响应体键集合必须与普通请求一模一样');
+  // 关键：一个字都没写进 Map（无收益的缓存条目不该去挤真正要重放的写请求）
+  assert.equal(engine.idempotency.size, 0, 'IDEMPOTENCY_NO_STORE_PATHS 命中的路径不得写入幂等 Map');
+  // 400 分支同样不进 Map（status >= 400 本来就不缓存，此处锁住「排除后也不缓存」）
+  postRoute(engine, ai.token, { text: '' });
+  assert.equal(engine.idempotency.size, 0);
+});
+
+test('F4-A2 · 其它写端点的重放语义不变（排除只针对路由端点，不是把幂等关掉）', () => {
+  const { engine, admin } = ready();
+  const key = 'material-idem-1';
+  const a = createMaterial(engine, admin.token, '幂等重放探针', key);
+  assert.equal(a.status, 200, JSON.stringify(a.body).slice(0, 200));
+  assert.equal(engine.idempotency.size, 1, '正常写端点仍进幂等 Map');
+  assert.equal('idempotencyReplay' in a.body, false, '首次不标 idempotencyReplay');
+
+  const b = createMaterial(engine, admin.token, '重放不该再建一条', key);
+  assert.equal(b.status, 200);
+  assert.equal(b.body.idempotencyReplay, true, '同键重放语义必须保持不变');
+  assert.equal(engine.d.materials.filter((x) => x.name === '重放不该再建一条').length, 0,
+    '重放是回放，不是又写了一次');
+});
+
+test('F4-A3 · 容量上限：灌满 IDEMPOTENCY_MAX + 50 个键后 size === IDEMPOTENCY_MAX，最早 50 个被淘汰、最新键仍可重放', () => {
+  const { engine, admin } = ready();
+  const MAX = IDEMPOTENCY_MAX;
+  const total = MAX + 50;
+  const keys = [];
+  for (let i = 0; i < total; i += 1) {
+    const key = `evict-${i}`;
+    keys.push(key);
+    const r = createMaterial(engine, admin.token, `幂等上限探针 ${i}`, key);
+    assert.equal(r.status, 200, `第 ${i} 次写应成功：${JSON.stringify(r.body).slice(0, 160)}`);
+  }
+
+  assert.equal(engine.idempotency.size, MAX, `灌 ${total} 个键后 Map 必须停在上限 ${MAX}（单调增长已堵住）`);
+  // FIFO：最先插入的 50 个被淘汰，第 51 个仍在（边界不多淘汰一个）
+  for (let i = 0; i < 50; i += 1) {
+    assert.equal(engine.idempotency.has(keys[i]), false, `${keys[i]} 是最早插入的键，应已被 FIFO 淘汰`);
+  }
+  assert.equal(engine.idempotency.has(keys[50]), true, '只淘汰到上限为止，第 51 个键不该被连坐');
+  assert.equal(engine.idempotency.has(keys[total - 1]), true, '最新的键必须在');
+
+  // 最新键仍可重放（走真实短路，而不是只剩 map 里一个死键）
+  const replay = createMaterial(engine, admin.token, '最新键重放不落库', keys[total - 1]);
+  assert.equal(replay.body.idempotencyReplay, true, '未淘汰的键重放行为必须与改前一致');
+  assert.equal(engine.d.materials.filter((x) => x.name === '最新键重放不落库').length, 0);
+  assert.equal(engine.idempotency.size, MAX, '重放不改 Map 大小');
+
+  // 被淘汰的**最早键**回到普通请求语义（重新执行并重新入队，重新顶掉一个最老的键）
+  const reRun = createMaterial(engine, admin.token, '淘汰后重跑会真写', keys[0]);
+  assert.equal(reRun.status, 200);
+  assert.equal('idempotencyReplay' in reRun.body, false, '已淘汰的键不再算「已有记录」，不得误标重放');
+  assert.equal(engine.d.materials.filter((x) => x.name === '淘汰后重跑会真写').length, 1, '淘汰后重跑是真执行');
+  assert.equal(engine.idempotency.size, MAX, '重新入队仍守住上限');
+});
+
+test('F4-A4 · 两个治理常量都是具名导出（不散落魔法数字），且取值在约定区间内', () => {
+  assert.equal(typeof IDEMPOTENCY_MAX, 'number', 'IDEMPOTENCY_MAX 必须是具名数值常量');
+  assert.ok(Number.isInteger(IDEMPOTENCY_MAX) && IDEMPOTENCY_MAX > 0, '须为正整数');
+  assert.ok(IDEMPOTENCY_MAX < 1000, '上限本身不得成为新的内存面（必须 < 1000）');
+  assert.deepEqual(IDEMPOTENCY_NO_STORE_PATHS, ['/api/v2/ai/skills/route'],
+    '录制开关只排除路由端点这一条（确定性纯函数 + 不写流水 → 缓存无收益）');
+
+  // 源码里不得再出现「绕过常量」的字面量上限：淘汰分支必须引用 IDEMPOTENCY_MAX
+  const src = fs.readFileSync(path.join(ROOT, 'shared', 'engine.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.ok(src.includes('this.idempotency.size >= IDEMPOTENCY_MAX'), '淘汰分支必须以上限常量为判据');
+  assert.equal(/this\.idempotency\.size\s*>=?\s*\d+/.test(src), false, '不得用魔法数字当上限');
+});
+
+/* ==========================================================================
+ * 七、F5 · 副作用检查器覆盖 shared/（--shared 增量模式）
+ *
+ * 这两条锁的是**检查器本身**：默认模式输出不变（B5）＋ `--shared` 真的扫到了
+ * shared/ 并且把 ai_budget_skills.js 判成只读库模块（B1/B2）。
+ * 反向验证（白名单外命中 → 退出码 1）由 QA 用探针目录做，见任务卡 B4。
+ * ======================================================================== */
+
+const SIDE_EFFECT_CHECKER = path.join(ROOT, 'scripts', 'check_script_sideeffects_20261210.mjs');
+
+/** 跑副作用检查器（子进程），返回 { code, out } */
+function runSideEffectChecker(args = []) {
+  const r = spawnSync(process.execPath, [SIDE_EFFECT_CHECKER, ...args], {
+    cwd: ROOT, encoding: 'utf8', timeout: 120000,
+  });
+  return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
+}
+
+test('F5-B1/B2 · --shared 扫 shared/ 顶层库模块：退出码 0，ai_budget_skills.js 判 clean，报数可自证', () => {
+  const { code, out } = runSideEffectChecker(['--shared']);
+  assert.equal(code, 0, `--shared 应退出码 0（全部 clean 或白名单内），实际 ${code}\n${out.slice(0, 800)}`);
+  assert.equal(/\n\s*✗/.test(out), false, `--shared 输出不得有 fail 项：\n${out.slice(0, 800)}`);
+  assert.match(out, /✓\s+ai_budget_skills\.js\s+只读库模块（无写副作用）/,
+    'ai_budget_skills.js 必须被判为 clean（这正是 F5 要证明的事）');
+
+  // 报数自证：扫描数必须等于 shared/ 顶层 .js/.mjs 实际文件数（少扫了谁要看得见）
+  const sharedFiles = fs.readdirSync(path.join(ROOT, 'shared'))
+    .filter((n) => /\.(?:mjs|js)$/i.test(n) && !/_offline|_simulate/i.test(n));
+  const m = out.match(
+    /\[sideeffect-shared\] 汇总 扫描 (\d+) 个 \/ 有副作用 (\d+) 个 \/ 白名单 (\d+) 个 \/ 白名单外 (\d+) 个 \/ 只读 (\d+) 个/);
+  assert.ok(m, `--shared 汇总行必须可解析（扫描数/有副作用数/白名单数三数可见）：\n${out.slice(-400)}`);
+  const [, scanned, sideEffects, allowlisted, violations, clean] = m.map(Number);
+  assert.equal(scanned, sharedFiles.length, '扫描数必须等于 shared/ 顶层文件数（不许静默少扫）');
+  assert.equal(violations, 0, '白名单外命中必须为 0，否则退出码就不会是 0');
+  assert.equal(allowlisted, sideEffects, '当前每个有副作用的库模块都在白名单内（allowlisted 不计 fail）');
+  assert.equal(clean + sideEffects, scanned, '只读 + 有副作用 = 扫描数，报数必须自洽');
+  assert.ok(allowlisted >= 7, `实测 7 个有副作用的既有库模块（engine/flow/store/cloud_store/budget_window/exit_alert/group_count_guard），实际 ${allowlisted}`);
+  // P2-1：group_count_guard.js 有真实落盘（writeBaseline 的 fs.writeFileSync 第 178 行，路径经变量中转），
+  // 旧的 fileWrite 判据认不出它 → 曾被报「只读库模块」。--shared 注入 fs 写判据后必须如实报 allowlisted。
+  assert.match(out, /⚑\s+group_count_guard\.js\s+有写副作用，已登记白名单/,
+    'group_count_guard.js 有 fs 落盘，必须如实报 allowlisted（不是 ✓ 只读）');
+  assert.equal(out.includes('[sideeffect] 脚本'), false, '--shared 自成一段，不复用默认汇总行前缀');
+});
+
+test('F5-B4 · --shared 反向验证：白名单外模块有 fs 写盘（路径经变量中转）→ 退出码 1', () => {
+  // --shared 的 fs 写判据（SHARED_WRITE_PATTERNS）认的是「调了写盘就算」，不看路径字面量：
+  // 变量中转的 `const tmp = f + ".tmp"; fs.writeFileSync(tmp, ...)` 必须被判有副作用。
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sideeffect_shared_probe_'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'bad_write.js'),
+      'const fs = require("node:fs");\nexport function w(f, v) { const t = f + ".tmp"; fs.writeFileSync(t, v); }\n', 'utf8');
+    const { code, out } = runSideEffectChecker(['--shared', '--dir', tmp]);
+    assert.equal(code, 1, `白名单外 fs 写盘模块必须让 --shared 退 1，实际 ${code}\n${out.slice(0, 800)}`);
+    assert.match(out, /✗\s+bad_write\.js\s+有写副作用且不在白名单/);
+    assert.match(out, /白名单外 1 个/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('F5-B5 · 默认模式（无参数）输出逐字节不变：汇总行仍是「脚本 89 / 有副作用 15 / 合规 15」', () => {
+  const { code, out } = runSideEffectChecker();
+  assert.equal(code, 0, `默认模式应退出码 0，实际 ${code}\n${out.slice(0, 800)}`);
+  assert.ok(out.includes('[sideeffect] 脚本 89 / 有副作用 15 / 合规 15'),
+    `默认汇总行必须与改前一致（--shared 是增量模式，不得改变默认行为）：\n${out.slice(-300)}`);
+  assert.equal(out.includes('[sideeffect-shared]'), false, '默认模式不得混入 --shared 的输出');
 });
 
 test('权限口径与裁决一致：OWNER / ADMIN / AI_BUDGET 可调，两条端点同一道门', () => {
