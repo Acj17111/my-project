@@ -71,6 +71,17 @@ read_token_from_clipboard.ps1
 secrets.json
 *secret*.json
 *credential*.json
+
+# ---- 交付包 / 中间体 / 参考目录（2026-12-16 新增）----
+# 1) 交付包 zip：G0-S2C-Delivery_*.zip（与 G0-S2C-Project-Source_*.zip 区分：后者是源码归档，前者是交付包）
+#    适用条件：以 G0-S2C-Delivery_ 开头且扩展名为 .zip 的文件，含 G0-S2C-Delivery_20261204_v1.zip
+G0-S2C-Delivery_*.zip
+# 2) 中间体 .body：构包/校验用正文片段，如 C1.body / C2.body、G0-S2C-Delivery/04-Verification/C1.body
+#    适用条件：扩展名恰为 .body 的任意文件
+*.body
+# 3) 参考目录 *.ref/：以 .ref 结尾的目录（如 .108行逐格核对表.ref/、.任务与阻塞跟进表.ref/）
+#    适用条件：目录名末段为 .ref 的目录，目录下文件一并忽略
+*.ref/
 .gh_token
 # 手动备份兜底（*.bak：如编辑器/脚本留的临时备份，不入库）
 *.bak
