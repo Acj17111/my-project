@@ -6475,10 +6475,13 @@ const SEG_LABEL = { basic: '基础', material: '主材', labor: '施工', other:
 const SEG_KEYS = ['basic', 'material', 'labor', 'other'];
 
 // 金额来源 → 标题与徽标。**这是屏 34/37 唯一的标题口径**，不允许别处再写「预算金额」。
+// pending_split（M2）＝「已定档、预算书尚未拆开」，与 amountSource=null（连档位都没有的「未定档」）
+// 是两件事：前者有档位只是没有本窗口金额，绝不能再落「未定档」兜底。
 const AMOUNT_SOURCE = {
   tier_total: { title: '整档预算总额（未拆分）', tag: '整档口径', cls: 'amber' },
   split_material: { title: '材料 + 辅材清单金额', tag: '清单口径', cls: 'blue' },
   split_labor: { title: '劳务清单金额', tag: '清单口径', cls: 'blue' },
+  pending_split: { title: '待拆分（拆分后才有本窗口金额）', tag: '待拆分', cls: 'line' },
 };
 
 function amountSourceOf(src) {
@@ -6489,6 +6492,138 @@ function basisText(basis, area) {
   if (basis === 'measured') return '实测面积' + (area ? ' ' + area + '㎡' : '') + ' · 可作合同依据';
   if (basis === 'tier_default') return '按档位参考面积估算 · 仅供参考，不可作合同依据';
   return '未定档，无金额依据';
+}
+
+// 窗口级的金额依据：在 basisText 之上区分「已定档但待拆分」（M2 pending_split）与
+// 「金额被权限隐藏」（M3 masked）。两者 amountBasis 都是 null，直接走 basisText
+// 会落到「未定档，无金额依据」——与事实相反。basisText 本体不动（measured 口径被测试锁死）。
+function basisTextOf(t) {
+  const w = t || {};
+  if (w.amountBasis === 'measured' || w.amountBasis === 'tier_default') {
+    return basisText(w.amountBasis, w.area);
+  }
+  if (w.masked === true) return '无金额依据（金额已按权限隐藏）';
+  if (w.amountSource === 'pending_split') return '无金额依据（已定档，待拆分后才派生）';
+  return basisText(w.amountBasis, w.area);
+}
+
+// 窗口金额说明（屏 34/37 的 amount-note）。
+// 优先级：masked（被权限裁剪）→ pending_split（已定档未拆分）→ 原有的整档 / 清单两支。
+function amountNoteOf(t) {
+  const w = t || {};
+  if (w.masked === true) {
+    const src = amountSourceOf(w.amountSource);
+    return '当前角色无权查看该窗口金额（已按权限隐藏，amountTotal 为 null，不是 0）。'
+      + '口径标记仍可读：' + src.tag + ' · ' + src.title + '（来源 ' + (w.amountSource || '—') + '）；'
+      + '金额不显示，需要核对请联系业主或管理员。';
+  }
+  if (w.amountSource === 'pending_split') {
+    return '尚未拆分：材料/劳务窗口的金额由工程预算书拆分后派生，拆分前不显示金额（不是 0）。'
+      + '窗口已定档，业主在屏 33 拆分预算书后本屏才有金额。';
+  }
+  if (w.amountSource === 'tier_total') {
+    return '这是整档预算总额（单价 × 面积），四段 14% / 20% / 39% / 27% 回答「钱花在哪类成本」。'
+      + (w.amountBasis === 'tier_default'
+        ? ' 注意面积未实测，金额是按档位参考面积估的，只能参考，不能当合同金额。'
+        : ' 面积已实测，可作为合同依据。');
+  }
+  return '这是清单口径金额（钱付给谁），不是整档预算。' + (w.amountSource === 'split_material'
+    ? '材料窗口 = 材料清单 + 辅材清单；四段（基础/主材/施工/其他）不适用——'
+      + '再按 14/20/39/27 摊一遍就是双重口径套用，会出现「材料窗口里主材只占 20%」这种没人能解读的表述。'
+    : '劳务窗口 = 劳务清单；辅材已并入材料窗口，四段不适用。')
+    + (w.amountBasis === 'tier_default' ? ' 面积未实测，金额为估算值。' : '');
+}
+
+// 窗口底部提示（屏 34/37 的 hint）。amountTotal=null 有三种完全不同的原因，
+// 不能再统一说「还没定档」：masked＝被权限隐藏；pending_split＝已定档等拆分；其余＝真未定档。
+function budgetHintOf(t) {
+  const w = t || {};
+  const src = amountSourceOf(w.amountSource);
+  if (w.masked === true) {
+    return '金额已按权限隐藏：当前角色无权查看本窗口金额，所以 amountTotal 为 null（不是 0，也不是项目没有预算）。'
+      + '口径标记仍可读：' + (w.amountSource || '—') + '；需要查看请联系业主或管理员。';
+  }
+  if (w.amountSource === 'pending_split') {
+    return '已定档，等拆分后才有金额：材料/劳务窗口的金额由工程预算书拆分后派生，'
+      + '拆分前 amountTotal 一律为 null（不是 0）。拆分由业主在屏 33 执行，拆分后本屏才有金额。';
+  }
+  if (w.amountTotal === null || w.amountTotal === undefined) {
+    return '窗口已建立但还没定档：没有档位就没有单价与占比，金额一律为 null（不是 0）。'
+      + '定档由业主在屏 29 执行，定档后本屏才有金额。';
+  }
+  return '金额口径：' + src.title + '（' + (w.amountSource || '—') + '）· 依据：'
+    + basisTextOf(w) + '。'
+    + '议价只改报价单的轮次与状态，不改窗口金额——窗口金额只在预算书确认/拆分时变化。';
+}
+
+// 清单空态文案：pending_split 是「还没拆」（不是读不到），masked 才是「无权查看」。
+function listEmptyTextOf(t) {
+  const w = t || {};
+  if (w.masked === true) return '无权查看：该窗口的清单金额已按权限隐藏';
+  if (w.amountSource === 'pending_split' || w.amountSource === 'tier_total') return '未拆分，暂无清单明细';
+  return '清单明细不可读';
+}
+
+// 清单抬头徽标文案（与 listEmptyTextOf 同口径）。
+function listHeadTextOf(t) {
+  const w = t || {};
+  if (w.masked === true) return '无权查看';
+  if (w.amountSource === 'pending_split' || w.amountSource === 'tier_total') return '未拆分';
+  return '不可读';
+}
+
+// 三窗口关系说明（屏 34/37 的 share-note）。
+// 顺序与原实现一致：全整档 → 已拆（三个金额都有）→ 新增「已定档待拆分」/「被权限隐藏」→ 原兜底。
+// 关键：amountTotal=null 不等于「看不到窗口」——pending_split 与 masked 各说各的，不能拿
+// 「看不到全部窗口」去跟业主/材料商解释。
+function shareNoteOf(wins, totalAll) {
+  const list = Array.isArray(wins) ? wins : [];
+  const total = (totalAll === null || totalAll === undefined) ? null : Number(totalAll);
+  const hasNum = function (v) { return v !== null && v !== undefined; };
+  const matW = list.filter(function (w) { return w && w.windowType === 'mat_budget'; })[0];
+  const labW = list.filter(function (w) { return w && w.windowType === 'labor_budget'; })[0];
+  const engW = list.filter(function (w) { return w && w.windowType === 'eng_budget'; })[0];
+  const allTier = list.length > 0 && list.every(function (w) { return w && w.amountSource === 'tier_total'; });
+  if (allTier) {
+    const same = matW && labW && engW && hasNum(matW.amountTotal)
+      && matW.amountTotal === labW.amountTotal && labW.amountTotal === engW.amountTotal;
+    return '当前三个窗口都还是「整档口径」' + (same
+      ? '，金额完全相同（' + fmtMoney2(engW.amountTotal) + '）——同一笔整档预算的三个视角，不是三笔钱，不能相加。'
+      : '。')
+      + '预算书拆分之后，材料窗口会变成「材料 + 辅材清单金额」、劳务窗口变成「劳务清单金额」，'
+      + '那时三者才是不相等的三个口径。';
+  }
+  if (matW && labW && engW && hasNum(matW.amountTotal) && hasNum(labW.amountTotal) && hasNum(engW.amountTotal)) {
+    const sum = Number(matW.amountTotal) + Number(labW.amountTotal);
+    return '已拆分：材料窗口 ' + fmtMoney2(matW.amountTotal) + '（材料 + 辅材）'
+      + ' + 劳务窗口 ' + fmtMoney2(labW.amountTotal) + ' = ' + fmtMoney2(sum)
+      + '，正好等于整档总额 ' + fmtMoney2(engW.amountTotal)
+      + '——这是「同一笔钱按付给谁切的两种切法」，不是两笔预算。';
+  }
+  const maskedWins = list.filter(function (w) { return w && w.masked === true; });
+  const pendingWins = list.filter(function (w) { return w && w.amountSource === 'pending_split'; });
+  if (maskedWins.length) {
+    let s = '当前角色无权查看 ' + maskedWins.length + ' 个窗口的金额（已按权限隐藏，不是 0）';
+    if (total !== null && list.length < total) {
+      s += '；本项目共 ' + total + ' 个窗口，对你可见的只有 ' + list.length + ' 个';
+    }
+    s += '。口径标记仍可读，但金额不显示';
+    if (pendingWins.length) {
+      s += '；另有 ' + pendingWins.length + ' 个窗口尚未拆分，金额要等预算书拆分后才有';
+    }
+    return s + '，因此无法做「同一笔钱」的对照。';
+  }
+  if (pendingWins.length) {
+    const engText = (engW && hasNum(engW.amountTotal))
+      ? '当前只有工程窗口显示整档总额（' + fmtMoney2(engW.amountTotal) + '）'
+      : '当前只有工程窗口是整档口径';
+    return '窗口已定档、尚未拆分：' + pendingWins.length + ' 个窗口的金额（材料/劳务）要等工程预算书拆分后派生，'
+      + '拆分前 amountTotal 为 null（不是 0）；' + engText + '。'
+      + '三者仍是同一笔钱的三个视角，不能相加。';
+  }
+  return '当前角色只能看到 ' + list.length + ' 个窗口'
+    + (total !== null ? '（本项目共 ' + total + ' 个）' : '')
+    + '，看不到全部窗口时无法做「同一笔钱」的对照，只显示能读到的金额。';
 }
 
 // 本人是否以某角色在本组入席（取自真实成员表，不猜角色）
@@ -7561,6 +7696,9 @@ async function sendList(el) {
 //   tier_total     → 「整档预算总额（未拆分）」  segments 有四段（14/20/39/27）
 //   split_material → 「材料 + 辅材清单金额」      segments 为 null（再摊四段是双重口径）
 //   split_labor    → 「劳务清单金额」            segments 为 null
+//   pending_split  → 「待拆分（拆分后才有本窗口金额）」已定档、预算书未拆（M2：金额四项全 null，≠ 未定档）
+//   注意 M3：部分角色拿到的窗口金额被裁剪为 null 且带 masked:true —— 文案要让位给「已按权限隐藏」，
+//   不能把 null 一律解释成「还没定档」。
 // 【三个窗口不能相加】未拆分时三个都是同一笔整档预算（如都是 ¥117,760）的三个视角；
 // 拆分后「材料窗口（材料+辅材）+ 劳务窗口 = 整档总额」，关系由服务端金额直接推出，前端不重算。
 // ============================================================
@@ -7778,7 +7916,7 @@ function renderNegotiation(el, N) {
   const at = $('[data-ov="' + p + '-amount-tag"]', el);
   if (at) at.innerHTML = '<span class="tag ' + src.cls + '">' + esc(src.tag) + '</span>';
   paint(el, p + '-amount', t.amountTotal === null || t.amountTotal === undefined ? '—' : fmtMoney2(t.amountTotal));
-  setOv(el, p + '-basis', basisText(t.amountBasis, t.area));
+  setOv(el, p + '-basis', basisTextOf(t));
   setOv(el, p + '-area', t.area ? t.area + '㎡（实测）' : '未测量');
   setOv(el, p + '-tier', t.tierKey ? t.tierKey : '未定档');
 
@@ -7798,21 +7936,10 @@ function renderNegotiation(el, N) {
         + '<span class="rv"><span class="tag line">已按发包口径拆分，四段不适用</span></span></div>';
     }
   }
-  setOv(el, p + '-amount-note',
-    t.amountSource === 'tier_total'
-      ? '这是整档预算总额（单价 × 面积），四段 14% / 20% / 39% / 27% 回答「钱花在哪类成本」。'
-        + (t.amountBasis === 'tier_default'
-          ? ' 注意面积未实测，金额是按档位参考面积估的，只能参考，不能当合同金额。'
-          : ' 面积已实测，可作为合同依据。')
-      : '这是清单口径金额（钱付给谁），不是整档预算。' + (t.amountSource === 'split_material'
-        ? '材料窗口 = 材料清单 + 辅材清单；四段（基础/主材/施工/其他）不适用——'
-          + '再按 14/20/39/27 摊一遍就是双重口径套用，会出现「材料窗口里主材只占 20%」这种没人能解读的表述。'
-        : '劳务窗口 = 劳务清单；辅材已并入材料窗口，四段不适用。')
-        + (t.amountBasis === 'tier_default' ? ' 面积未实测，金额为估算值。' : ''));
+  setOv(el, p + '-amount-note', amountNoteOf(t));
 
   // ---- 三个窗口的关系（不能并排当三个总额） ----
   const shareBox = $('[data-ov-rows="' + p + '-share"]', el);
-  const allTier = N.wins.length > 0 && N.wins.every(function (w) { return w.amountSource === 'tier_total'; });
   const anySplit = N.wins.some(function (w) { return w.amountSource === 'split_material' || w.amountSource === 'split_labor'; });
   if (shareBox) {
     shareBox.innerHTML = N.wins.length
@@ -7823,7 +7950,8 @@ function renderNegotiation(el, N) {
         // 直接拼「整档预算总额（未拆分）· 已拆分」会自相矛盾，这里用短口径名，状态另列。
         const shortTitle = w.amountSource === 'tier_total' ? '整档口径（整屋总额）'
           : (w.amountSource === 'split_material' ? '材料 + 辅材清单'
-            : (w.amountSource === 'split_labor' ? '劳务清单' : s.title));
+            : (w.amountSource === 'split_labor' ? '劳务清单'
+              : (w.amountSource === 'pending_split' ? '待拆分' : s.title)));
         return '<div class="sk-row doc-row' + (on ? ' sk-pick on' : '') + '">'
           + '<span class="rk"><b>' + esc(w.windowLabel || w.windowType) + '</b>'
           + '<em>' + esc(shortTitle + ' · ' + (w.statusLabel || w.status || '—')) + '</em></span>'
@@ -7837,29 +7965,7 @@ function renderNegotiation(el, N) {
   if (shareTag) shareTag.innerHTML = '<span class="tag ' + (anySplit ? 'blue' : 'amber') + '">'
     + (anySplit ? '已拆分 · 三种口径' : '未拆分 · 同一笔钱') + '</span>';
 
-  const matW = N.wins.filter(function (w) { return w.windowType === 'mat_budget'; })[0];
-  const labW = N.wins.filter(function (w) { return w.windowType === 'labor_budget'; })[0];
-  const engW = N.wins.filter(function (w) { return w.windowType === 'eng_budget'; })[0];
-  let shareNote;
-  if (allTier) {
-    const same = matW && labW && engW && matW.amountTotal === labW.amountTotal && labW.amountTotal === engW.amountTotal;
-    shareNote = '当前三个窗口都还是「整档口径」' + (same
-      ? '，金额完全相同（' + fmtMoney2(engW.amountTotal) + '）——同一笔整档预算的三个视角，不是三笔钱，不能相加。'
-      : '。')
-      + '预算书拆分之后，材料窗口会变成「材料 + 辅材清单金额」、劳务窗口变成「劳务清单金额」，'
-      + '那时三者才是不相等的三个口径。';
-  } else if (matW && labW && engW && matW.amountTotal !== null && labW.amountTotal !== null && engW.amountTotal !== null) {
-    const sum = Number(matW.amountTotal) + Number(labW.amountTotal);
-    shareNote = '已拆分：材料窗口 ' + fmtMoney2(matW.amountTotal) + '（材料 + 辅材）'
-      + ' + 劳务窗口 ' + fmtMoney2(labW.amountTotal) + ' = ' + fmtMoney2(sum)
-      + '，正好等于整档总额 ' + fmtMoney2(engW.amountTotal)
-      + '——这是「同一笔钱按付给谁切的两种切法」，不是两笔预算。';
-  } else {
-    shareNote = '当前角色只能看到 ' + N.wins.length + ' 个窗口'
-      + (N.totalAll !== null ? '（本项目共 ' + N.totalAll + ' 个）' : '')
-      + '，看不到全部窗口时无法做「同一笔钱」的对照，只显示能读到的金额。';
-  }
-  setOv(el, p + '-share-note', shareNote);
+  setOv(el, p + '-share-note', shareNoteOf(N.wins, N.totalAll));
 
   // ---- 清单构成 ----
   const listTitle = $('[data-ov="' + p + '-list-title"]', el);
@@ -7882,13 +7988,12 @@ function renderNegotiation(el, N) {
         }).join('')
         : emptyRow('拆分结果里没有该窗口的清单');
     } else {
-      listBox.innerHTML = emptyRow(t.amountSource === 'tier_total'
-        ? '未拆分，暂无清单明细' : '清单明细不可读');
+      listBox.innerHTML = emptyRow(listEmptyTextOf(t));
     }
   }
   const lh = $('[data-ov="' + p + '-list-head"]', el);
   if (lh) lh.innerHTML = '<span class="tag ' + (lists ? 'blue' : 'line') + '">'
-    + (lists ? esc(N.lists.tierKey || '') + ' · 拆于 ' + esc(fmtLocalDT(N.lists.at)) : (t.amountSource === 'tier_total' ? '未拆分' : '不可读'))
+    + (lists ? esc(N.lists.tierKey || '') + ' · 拆于 ' + esc(fmtLocalDT(N.lists.at)) : esc(listHeadTextOf(t)))
     + '</span>';
   setOv(el, p + '-list-note', lists
     ? '清单项数与占比来自 split.lists（拆分时服务端写入），金额与上方窗口金额同源，前端不重算。'
@@ -7896,12 +8001,7 @@ function renderNegotiation(el, N) {
 
   renderNegoQuotes(el, N);
 
-  setOv(el, p + '-hint', t.amountTotal === null || t.amountTotal === undefined
-    ? '窗口已建立但还没定档：没有档位就没有单价与占比，金额一律为 null（不是 0）。'
-      + '定档由业主在屏 29 执行，定档后本屏才有金额。'
-    : '金额口径：' + src.title + '（' + (t.amountSource || '—') + '）· 依据：'
-      + basisText(t.amountBasis, t.area) + '。'
-      + '议价只改报价单的轮次与状态，不改窗口金额——窗口金额只在预算书确认/拆分时变化。');
+  setOv(el, p + '-hint', budgetHintOf(t));
 }
 
 function negoQuoteInWindow(N, q) {
