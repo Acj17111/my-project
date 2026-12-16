@@ -112,13 +112,14 @@ CODE=$?
 
 # ── 附加判据：w/lf 数量 ─────────────────────────────────────
 # 与 check_eol_convention.mjs 的判据独立，用于交叉验证。
-# 期望 3，均为按规则应保持 LF 的例外文件：
+# 期望 4，均为按规则应保持 LF 的例外文件：
 #   .gitattributes        属性文件自身（避免自己改自己）
 #   dist/check-remotes    Linux/macOS 可执行脚本（shebang）
 #   scripts/ci_check_eol.sh  本 CI 脚本自身（shebang，需可直接执行）
+#   scripts/classify_http_errors_20261216.sh  抓包分类可执行入口（shebang）
 # 注意 grep -c 在无匹配时返回 1 且输出 0，用 || true 规避 set -e 语义差异。
 LF_COUNT="$(git ls-files --eol 2>/dev/null | grep -c 'w/lf' || true)"
-EXPECT_LF=3
+EXPECT_LF=4
 
 echo ""
 echo "[ci-eol] w/lf 文件数: $LF_COUNT（期望 $EXPECT_LF）"

@@ -109,3 +109,9 @@ scripts/ci_check_eol.sh text eol=lf
 # 实测 git ls-files --eol 显示该文件 i/-text w/-text 但 attr/text（不一致），
 # 故显式标为 binary 纠正。
 pgsql-install-acl-before-*.txt binary
+
+# 为什么 scripts/classify_http_errors_20261216.sh 必须是 LF：
+#   抓包错误分类脚本的可执行入口，首行 `#!/usr/bin/env bash`；若为 CRLF，
+#   原生 Linux / macOS 直接执行会报 `bad interpreter: /usr/bin/env bash^M`。
+#   与 scripts/ci_check_eol.sh 同理，需显式豁免并在索引置 100755。
+scripts/classify_http_errors_20261216.sh text eol=lf
