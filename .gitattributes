@@ -41,6 +41,7 @@
 *.sql      text eol=crlf
 *.svg      text eol=crlf
 *.diff     text eol=crlf
+*.miora    text eol=crlf
 .gitignore text eol=crlf
 
 # ---- 例外：Linux/macOS 可执行脚本与属性文件，必须 LF ----
