@@ -250,7 +250,7 @@ test('budget API / windows：totalAll + hiddenCount 让「只看到部分窗口�
   }
 });
 
-test('budget API / windows：定档后三窗口同档且带金额四段；未定档前金额为 null 不是 0', () => {
+test('budget API / windows：定档后 eng 带金额四段、mat/labor 未拆分待定（M2）；未定档前金额为 null 不是 0', () => {
   const engine = makeEngine();
   const own = mint(engine, 'own001', { expiresAt: TOKEN_EXPIRES });
 
@@ -269,25 +269,36 @@ test('budget API / windows：定档后三窗口同档且带金额四段；未定
   assert.equal(after.length, 3);
   // 三窗口同档：整屋档次是单一事实（重议裁决 §3.7）
   assert.deepEqual([...new Set(after.map((x) => x.tierKey))], ['standard']);
-  for (const it of after) {
-    assert.equal(it.amountTotal, 920 * 128, `${it.windowType} 金额 = round(920×128)`);
-    assert.equal(it.amountTotal, 117760);
-    assert.deepEqual(it.segments, { basic: 16486, material: 23552, labor: 45926, other: 31796 });
-    const sum = it.segments.basic + it.segments.material + it.segments.labor + it.segments.other;
-    assert.equal(sum, it.amountTotal, '四段之和必须 === amountTotal');
-  }
-  // 材料/劳务窗口也有金额 —— 屏 34「本合同占材料预算比例」的分母
-  assert.equal(after.find((x) => x.windowType === 'mat_budget').amountTotal, 117760);
 
-  // 换档后金额随档位变化
+  // 【M2 契约更新 · 2026-12-16】定档后只有 eng 窗口给金额（整档总额 + 四段）。
+  // mat/labor 在「未拆分」时没有金额：amountTotal=null、amountSource='pending_split'。
+  // 旧断言「三窗口都是 117760、四段齐全」正是 M2 要修的行为 —— 那等于把业主的
+  // 合同总价在发包前下发给材料商（SUPPLIER 读 mat_budget）与施工队（CONTRACTOR 读 labor_budget）。
+  // 拆出三张清单后 mat/labor 才有各自的数（见 test_budget_split_v2.mjs 的拆分后用例）。
+  const eng = after.find((x) => x.windowType === 'eng_budget');
+  assert.equal(eng.amountTotal, 920 * 128, 'eng 金额 = round(920×128)');
+  assert.equal(eng.amountTotal, 117760);
+  assert.deepEqual(eng.segments, { basic: 16486, material: 23552, labor: 45926, other: 31796 });
+  const sum = eng.segments.basic + eng.segments.material + eng.segments.labor + eng.segments.other;
+  assert.equal(sum, eng.amountTotal, '四段之和必须 === amountTotal');
+  assert.equal(eng.amountSource, 'tier_total');
+  for (const wt of ['mat_budget', 'labor_budget']) {
+    const it = after.find((x) => x.windowType === wt);
+    assert.equal(it.amountTotal, null, `${wt} 未拆分时不给金额（M2）`);
+    assert.equal(it.segments, null, `${wt} 没有金额就没有四段`);
+    assert.equal(it.amountBasis, null, `${wt} 没有金额就没有依据（basis 描述的是某笔金额）`);
+    assert.equal(it.amountSource, 'pending_split', `${wt} 未拆分待定，与「未定档(null)」区分`);
+  }
+
+  // 换档后金额随档位变化（同一口径：只有 eng 有数字）
   POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey: 'luxury', area: 128 }, own.token);
   const luxury = GET(engine, '/api/v2/budget/windows', own.token, { projectId: 'PG-001' }).body.data.items;
-  assert.deepEqual([...new Set(luxury.map((x) => x.amountTotal))], [2300 * 128]);
+  assert.equal(luxury.find((x) => x.windowType === 'eng_budget').amountTotal, 2300 * 128);
 
-  // 面积翻倍 → 金额翻倍（面积是整屋事实，三窗口共用）
+  // 面积翻倍 → 金额翻倍（面积是整屋事实）
   POST(engine, '/api/v2/budget/window/PG-001/tier', { tierKey: 'standard', area: 256 }, own.token);
   const doubled = GET(engine, '/api/v2/budget/windows', own.token, { projectId: 'PG-001' }).body.data.items;
-  assert.deepEqual([...new Set(doubled.map((x) => x.amountTotal))], [920 * 256]);
+  assert.equal(doubled.find((x) => x.windowType === 'eng_budget').amountTotal, 920 * 256);
 });
 
 test('budget API / windows：四态 statusLabel 映射 + exists:true 时带出业务字段', () => {

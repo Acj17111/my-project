@@ -280,29 +280,68 @@ function pushAudit(d, seed, action, target, detail, nowIso) {
 /* --------------------- 三槽位自检（dry-run 也跑） --------------------- */
 
 /**
+ * 该组「已拆的工程预算书」的 split —— 与 `GET /api/v2/budget/windows` 的 pickSplitBook 同口径：
+ * 只认 eng_budget 且带 split 的书；生效态（CONFIRMED / LOCKED）优先，同态取 version 最大者；
+ * 没有生效态就退回候选里版本最新的那本（保守兜底）。没有 → null（= 未拆分）。
+ *
+ * 【为什么在脚本里复刻一遍】engine 的 pickSplitBook 是端点内的局部闭包，import 不到。
+ * 本脚本只读、一次性使用，就地复刻并保留同样的判据；**将来若该判据改动，两处要一起改**
+ *（`grep -n pickSplitBook shared/engine.js`）。
+ */
+function splitOfGroup(d, groupCode) {
+  const cands = (Array.isArray(d && d.budgetBooks) ? d.budgetBooks : [])
+    .filter((b) => b && b.split && String(b.groupCode) === String(groupCode) && String(b.windowType) === 'eng_budget');
+  if (!cands.length) return null;
+  const active = cands.filter((b) => b.status === 'CONFIRMED' || b.status === 'LOCKED');
+  const pool = active.length ? active : cands;
+  return pool.reduce(
+    (best, b) => ((Number(b.version) || 0) > (Number(best.version) || 0) ? b : best),
+    pool[0],
+  ).split;
+}
+
+/**
  * 用 windowsOfUser + windowAmountOf 断言 PG-001 三个槽位的最终形态。
  * 这两个函数与 `GET /api/v2/budget/windows` 是同一套实现，所以断言等价于「调接口看」，
  * 不需要起服务、也不需要登录。**dry-run 也跑**：它只读，能立刻回答「现在到底对不对」。
+ *
+ * 【F5 · 2026-12-16 按 M2 新契约更新】原断言是「三槽位金额统一 117760、basis 全 measured」。
+ * M2 之后 mat/labor 在**未拆分**时返回 `null` + `amountSource='pending_split'`（不再给整屋总额），
+ * 旧断言会对一份完全正确的数据 push problem → 诱导操作者把一次正确的修复回滚掉。
+ * 现在按窗口分口径断言，**强度不降**：
+ *   · eng_budget：永远 117760 + tier_total + measured（一处不符即报）；
+ *   · mat/labor（未拆）：amountTotal === null 且 amountSource === 'pending_split' 且 basis null；
+ *   · mat/labor（已拆）：mat = material + auxiliary、labor = labor（取自 split.lists），
+ *     来源 split_material / split_labor，basis measured，且「mat + labor === eng 总额」这条
+ *     独立不变量必须成立（PG-001 standard/128 下即 67,123 / 50,637 / 117,760）。
+ *   · amountBasis：eng 必须 measured（area 继承自 eng 的 128）；mat/labor 在已拆时也必须
+ *     measured、未拆时必须是 null。若变成 tier_default，说明 area 没继承过去 —— 照样报。
+ *     （未拆时 mat/labor 的 area 继承由主流程里 `p.area` 的断言覆盖，这里不重复也不放松。）
+ *
+ * @returns {Array<object>} rows（含 amountSource，供上层打印/排查）
  */
 function checkSlots(d, problems) {
   const slots = windowsOfUser(d, { role: 'ADMIN', groupIds: [] })
     .filter((s) => s.groupCode === 'PG-001');
+  const split = splitOfGroup(d, 'PG-001');
   const rows = slots.map((s) => {
     const tierKey = s.window && s.window.tierKey != null ? String(s.window.tierKey) : null;
-    const money = windowAmountOf(s.window, tierKey);
+    const money = windowAmountOf(s.window, tierKey, split);
     return {
       windowType: s.windowType,
       exists: s.exists,
       tierKey,
       amountTotal: money.amountTotal,
       amountBasis: money.amountBasis,
+      amountSource: money.amountSource,
     };
   });
 
   console.log('\n三槽位自检（windowsOfUser + windowAmountOf，与 GET /windows 同源）：');
-  console.log('  windowType      exists  tierKey   amountTotal  amountBasis');
+  console.log(`  预算书拆分状态：${split ? '已拆（mat/labor 取各自清单金额）' : '未拆（mat/labor 待拆分，无金额）'}`);
+  console.log('  windowType      exists  tierKey   amountTotal  amountBasis  amountSource');
   for (const r of rows) {
-    console.log(`  ${r.windowType.padEnd(15)} ${String(r.exists).padEnd(7)} ${String(r.tierKey).padEnd(9)} ${String(r.amountTotal).padEnd(12)} ${r.amountBasis}`);
+    console.log(`  ${r.windowType.padEnd(15)} ${String(r.exists).padEnd(7)} ${String(r.tierKey).padEnd(9)} ${String(r.amountTotal).padEnd(12)} ${String(r.amountBasis).padEnd(12)} ${r.amountSource}`);
   }
 
   if (rows.length !== 3) problems.push(`PG-001 槽位数应为 3，实际 ${rows.length}`);
@@ -311,14 +350,62 @@ function checkSlots(d, problems) {
   const tiers = [...new Set(rows.map((r) => r.tierKey))];
   if (tiers.length !== 1 || tiers[0] !== 'standard') problems.push(`三槽位档位应统一为 standard，实际 ${JSON.stringify(tiers)}`);
 
-  const amounts = [...new Set(rows.map((r) => r.amountTotal))];
-  if (amounts.length !== 1 || amounts[0] !== 117760) problems.push(`三槽位金额应统一为 117760，实际 ${JSON.stringify(amounts)}`);
+  const rowOf = (wt) => rows.find((r) => r.windowType === wt) || null;
+  const eng = rowOf('eng_budget');
 
-  // amountBasis 必须全为 measured：area 继承自 eng 的 128（实测），不是 tier_default 估算。
-  // 若这里是 tier_default，说明 area 没继承过去 —— 必须报出来，绝不改断言迁就。
-  const bases = [...new Set(rows.map((r) => r.amountBasis))];
-  if (bases.length !== 1 || bases[0] !== 'measured') {
-    problems.push(`三槽位 amountBasis 应全为 measured，实际 ${JSON.stringify(bases)}（area 可能没继承过去）`);
+  // ① eng：整档总额口径 —— 与改前同等强度（少一个条件都不算过）
+  if (!eng) {
+    problems.push('缺少 eng_budget 槽位，无法核对整档总额');
+  } else {
+    if (eng.amountTotal !== 117760) problems.push(`eng_budget 金额应为 117760，实际 ${show(eng.amountTotal)}`);
+    if (eng.amountSource !== 'tier_total') problems.push(`eng_budget 金额来源应为 tier_total，实际 ${show(eng.amountSource)}`);
+    if (eng.amountBasis !== 'measured') {
+      problems.push(`eng_budget amountBasis 应为 measured，实际 ${show(eng.amountBasis)}（area 可能没继承过去）`);
+    }
+  }
+
+  // ② mat / labor：拆前待拆分（null）、拆后各自清单金额 —— 绝不允许回落整屋总额
+  let matTotal = null;
+  let laborTotal = null;
+  for (const wt of BACKFILL_TARGETS) {
+    const r = rowOf(wt);
+    if (!r) { problems.push(`缺少 ${wt} 槽位`); continue; }
+    if (!split) {
+      if (r.amountTotal !== null) {
+        problems.push(`${wt} 未拆分时金额应为 null（不得给整屋总额），实际 ${show(r.amountTotal)}`);
+      }
+      if (r.amountSource !== 'pending_split') {
+        problems.push(`${wt} 未拆分时金额来源应为 pending_split，实际 ${show(r.amountSource)}`);
+      }
+      if (r.amountBasis !== null) {
+        problems.push(`${wt} 未拆分时 amountBasis 应为 null，实际 ${show(r.amountBasis)}`);
+      }
+      continue;
+    }
+    // 已拆：期望值取自 split.lists（不是硬编码，天然跟着档位/面积走）
+    const lists = split.lists && typeof split.lists === 'object' ? split.lists : {};
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const expect = wt === 'mat_budget'
+      ? (num(lists.material && lists.material.amount) != null && num(lists.auxiliary && lists.auxiliary.amount) != null
+        ? num(lists.material.amount) + num(lists.auxiliary.amount) : null)
+      : num(lists.labor && lists.labor.amount);
+    const expectSource = wt === 'mat_budget' ? 'split_material' : 'split_labor';
+    if (r.amountTotal !== expect) {
+      problems.push(`${wt} 拆分后金额应为 ${show(expect)}（取自 split.lists），实际 ${show(r.amountTotal)}`);
+    }
+    if (r.amountSource !== expectSource) {
+      problems.push(`${wt} 拆分后金额来源应为 ${expectSource}，实际 ${show(r.amountSource)}`);
+    }
+    if (r.amountBasis !== 'measured') {
+      problems.push(`${wt} 拆分后 amountBasis 应为 measured，实际 ${show(r.amountBasis)}（area 可能没继承过去）`);
+    }
+    if (wt === 'mat_budget') matTotal = r.amountTotal; else laborTotal = r.amountTotal;
+  }
+
+  // ③ 独立不变量（已拆时）：材料+辅材 与 劳务 两张清单之和 === 整档总额。
+  //    PG-001 standard/128 下即 67,123 + 50,637 === 117,760。
+  if (split && eng && matTotal != null && laborTotal != null && matTotal + laborTotal !== eng.amountTotal) {
+    problems.push(`拆分后 mat + labor 应等于 eng 总额 ${show(eng.amountTotal)}，实际 ${show(matTotal + laborTotal)}`);
   }
   return rows;
 }
@@ -547,10 +634,19 @@ async function main() {
   return conflicts.length ? 2 : 1;
 }
 
-main()
-  .then((code) => process.exit(code))
-  .catch((e) => {
-    console.error('\n[执行失败]', e && e.message ? e.message : e);
-    if (e && e.stack) console.error(e.stack.split('\n').slice(0, 5).join('\n'));
-    process.exit(3);
-  });
+// 【F5 · 2026-12-16】入口加 isMain 守卫并导出 checkSlots：
+// 自检逻辑要能被单测锁住（tests/test_budget_mask_v2.mjs 会 import 它，用假数据验「M2 之后
+// 一份正确的三槽位不会再被报成 problem」）。守卫写法与仓内其它脚本一致
+//（如 scripts/md_watch_check.mjs、scripts/cleanup_ai_workflow_20261209.mjs）。
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main()
+    .then((code) => process.exit(code))
+    .catch((e) => {
+      console.error('\n[执行失败]', e && e.message ? e.message : e);
+      if (e && e.stack) console.error(e.stack.split('\n').slice(0, 5).join('\n'));
+      process.exit(3);
+    });
+}
+
+export { checkSlots, splitOfGroup };

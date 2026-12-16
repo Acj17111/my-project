@@ -443,14 +443,19 @@ export function canWriteArchive(role, type) {
   return allowed.includes(role);
 }
 
-/* ---------- 私有辅助（不导出） ---------- */
+/* ---------- 辅助（除 canMoneyArchive 外均不导出） ---------- */
 
 const MONEY_ARCHIVE_TYPES = ['budget', 'settlement', 'project_contract', 'material_contract', 'labor_agreement'];
 
 // 金额可见性（Spec B §六 裁决）：显式白名单，AI_DOC 明确排除（AI 资料员不看钱）。
 // 保留 DESIGN（原 canArchive(role,'budget') 使 DESIGN 可见金额，架构 §6.4 注释明写 ADMIN/OWNER/DESIGN），
 // 追加 PROJECT_ADMIN / AI_BUDGET。注：team-lead 示例列表漏了 DESIGN，按「不回归既有行为」补回。
-function canMoneyArchive(role) { return ['ADMIN', 'OWNER', 'DESIGN', 'PROJECT_ADMIN', 'AI_BUDGET'].includes(role); }
+//
+// 【为什么导出（2026-12-16 M3）】预算窗口域的读端点（GET /api/v2/budget/books、
+// GET /api/v2/budget/windows）要按同一张白名单裁剪金额字段。engine 侧直接 import 本函数，
+// **不得**在 engine 里再抄一份角色数组 —— 金额可见性只能有一个真源（check_same_defs 就是防这个）。
+// 本函数只读、无副作用；白名单本身（那 5 个角色）不动。
+export function canMoneyArchive(role) { return ['ADMIN', 'OWNER', 'DESIGN', 'PROJECT_ADMIN', 'AI_BUDGET'].includes(role); }
 
 // T-10：只算「本人在该组中的角色」，不含任何他人 userId
 function selfGroupRoleOf(dm, userId) {

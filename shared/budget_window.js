@@ -289,12 +289,25 @@ export function seatsOfWindow(d, groupCode, windowType) {
  * scripts/repair_budget_currentbook_*.mjs 的复核断言都调用它，
  * 避免「同一口径两处算法」——本项目已因这类重复吃过两次亏。
  *
- * 【拆分后三个窗口的金额语义不同】（屏 33 拆分 → 屏 34/37 显示）
- *   未拆：三个窗口都是「整档总额 × 面积」（因为还没拆，无从判断该显示哪部分）
+ * 【三个窗口的金额语义不同】（屏 33 拆分 → 屏 34/37 显示）
+ *   未拆：eng_budget = 整档总额 × 面积；
+ *         mat_budget / labor_budget = **待拆分，不给金额**
+ *         （amountTotal / segments / amountBasis 一律 null，amountSource = 'pending_split'）
  *   已拆：eng_budget = 整屋总额；mat_budget = 材料 + 辅材；labor_budget = 劳务
  *   依据是设计稿：屏 34 `matTotal = matAmt + auxAmt`、屏 37 只显示劳务。
- *   「已拆」的判据是**预算书上存在 `split`**（unsplit 会把它删掉，自然回退整档口径），
+ *   「已拆」的判据是**预算书上存在 `split`**（unsplit 会把它删掉，自然回退），
  *   而不是窗口 status —— status 是投影，`split` 才是事实。
+ *
+ * 【M2】未拆分时 mat/labor 为什么给 null 而不是整档总额（AI 预算员审查 2026-12-16 M2）：
+ *   WINDOW_MATRIX 允许 SUPPLIER 读 mat_budget、CONTRACTOR 读 labor_budget，
+ *   而「整档总额」是**业主的合同总价**。拆分前把这个数下发给材料商/施工队，
+ *   等于发包前就把整笔预算摊给议价对手；且它不是「该窗口那张清单的钱」——
+ *   拆后 mat 应为 67,123、labor 应为 50,637，与整屋 117,760 根本不是同一口径。
+ *   故：**拿不到自己那张清单的数字**时（没 split / lists 缺本窗口的项 / 金额不是有限数）
+ *   mat/labor 一律返回 null + amountSource='pending_split'，
+ *   绝不在这里退回 amountOfTier（那个数只属于 eng_budget）。
+ *   `'pending_split'` 与 `null` 必须区分：null 是「未定档 / 窗口不存在 / 面积非法」，
+ *   'pending_split' 是「已定档，等拆分后才有本窗口的钱」—— 前端要据此改口径说明文案。
  *
  * 【注意四段 segments 的口径】
  * `segments`（basic/material/labor/other，成本构成 14/20/39/27）与
@@ -307,13 +320,13 @@ export function seatsOfWindow(d, groupCode, windowType) {
  * `amountBasis` 必须区分来源，因为两种情况的数字可能完全相同但含义不同：
  *   · `measured`     按窗口实测面积算 → 可作合同依据
  *   · `tier_default` 未测量面积，退回该档 baseArea(128) 的估算 → **仅供参考，不可当合同依据**
- *   · `null`         未定档或窗口不存在
+ *   · `null`         未定档 / 窗口不存在 / 面积非法 / mat·labor 未拆分待定（没有金额就没有依据）
  * 只给数字不给依据，前端就会把估算值当合同金额显示。
  *
  * @param {object|null} window budgetWindows 里的行；不存在传 null
  * @param {string|null} tierKey 有效档位（调用方已判定非空）
  * @param {object|null} [split] 该组已确认预算书的 `book.split`；未拆或不适用传 null/undefined
- * @returns {{amountTotal:number|null, segments:object|null, amountBasis:'measured'|'tier_default'|null, amountSource:'tier_total'|'split_material'|'split_labor'}}
+ * @returns {{amountTotal:number|null, segments:object|null, amountBasis:'measured'|'tier_default'|null, amountSource:'tier_total'|'split_material'|'split_labor'|'pending_split'|null}}
  */
 export function windowAmountOf(window, tierKey, split = null) {
   const none = { amountTotal: null, segments: null, amountBasis: null, amountSource: null };
@@ -336,12 +349,30 @@ export function windowAmountOf(window, tierKey, split = null) {
   } catch (e) {
     return none;
   }
+
+  // 【M2】材料/劳务窗口的金额只有两个合法来源：**自己那张清单**（已拆）或**待拆分**（未拆）。
+  // 「整档总额」永远不属于这两个窗口 —— 那是整屋总价，正是 M2 要挡的东西。
+  // 判据只认 split.lists（`unsplit` 会整块删掉 split，自然回退到待拆分）；
+  // 不看窗口 status —— status 是投影，split 才是事实（与下面「已拆」的判据同一口径）。
+  //
+  // 【F2 · 2026-12-16 QA 复验】判据从「!lists 才 pending」扩成「**拿不到自己清单的数字就 pending**」：
+  //   ① 没有 split / 没有 split.lists；
+  //   ② 有 lists 但缺本窗口要的项（mat 要 material + auxiliary，labor 要 labor）；
+  //   ③ 项在但 amount 不是有限数（'58880' 这种字符串、null、NaN —— 只有 typeof === 'number'
+  //      且 Number.isFinite 才算数）。
+  //   三种都不得回落 tier_total：回落会让 mat/labor 重新显示 117760（历史变体/手工改库就会触发）。
+  // 已拆三分支的正常路径（有完整数字）一字未改。
+  const wt = String(window.windowType || '');
+  const lists = split && split.lists && typeof split.lists === 'object' ? split.lists : null;
+  const isListWindow = wt === 'mat_budget' || wt === 'labor_budget';
+  // 待拆分：金额、四段、依据一起 null（basis 描述的是「某笔金额的依据」，金额待定时留着
+  // 'measured' 会让前端画出「实测面积 · 可作合同依据」却没有任何金额）。
+  const pendingSplit = { amountTotal: null, segments: null, amountBasis: null, amountSource: 'pending_split' };
+
   let amountSource = 'tier_total';
 
   // 拆分后 mat/labor 只显示各自清单的钱，eng 仍是整屋总额
-  const lists = split && split.lists && typeof split.lists === 'object' ? split.lists : null;
   if (lists) {
-    const wt = String(window.windowType || '');
     const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     if (wt === 'mat_budget') {
       const mat = num(lists.material && lists.material.amount);
@@ -352,6 +383,10 @@ export function windowAmountOf(window, tierKey, split = null) {
       if (labor != null) { amountTotal = labor; amountSource = 'split_labor'; }
     }
   }
+
+  // mat/labor 没落到任何 split 口径（上面三种情形）→ 待拆分，绝不回落整档总额。
+  // eng_budget 不进这条分支：它始终 tier_total（eng 的金额本来就是整屋总价）。
+  if (isListWindow && amountSource === 'tier_total') return pendingSplit;
 
   return {
     amountTotal,

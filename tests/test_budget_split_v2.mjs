@@ -267,8 +267,18 @@ test('unsplit / 成功：删 split、回 CONFIRMED、清 splitAt，金额回退�
   assert.equal(w.status, 'CONFIRMED');
   assert.equal(w.splitAt, undefined, 'splitAt 一并清掉');
 
+  // 【M2 契约更新 · 2026-12-16】撤回拆分（= 未拆）后：eng 回整档总额 117760，
+  // mat/labor 回「待拆分待定」（amountTotal=null + amountSource='pending_split'）。
+  // 旧断言「撤回后三窗口都回整档总额」正是 M2 要修的行为 —— 撤回拆分等于重新把
+  // 业主合同总价摆到材料商/施工队面前。判据仍是 book.split（unsplit 删它 → 自然落 pending_split）。
   const after2 = windowItems(engine, own.token);
-  assert.deepEqual([...new Set(after2.map((x) => x.amountTotal))], [117760], '撤回后三窗口都回整档总额');
+  assert.equal(after2.find((x) => x.windowType === 'eng_budget').amountTotal, 117760, 'eng 回整档总额');
+  assert.equal(after2.find((x) => x.windowType === 'eng_budget').amountSource, 'tier_total');
+  for (const wt of ['mat_budget', 'labor_budget']) {
+    const it = after2.find((x) => x.windowType === wt);
+    assert.equal(it.amountTotal, null, `${wt} 撤回拆分后回「待拆分待定」，不是整屋总额`);
+    assert.equal(it.amountSource, 'pending_split');
+  }
 
   // 幂等/边界：再撤一次 → 409（已无 split）
   const again = unsplitBook(engine, book.id, aib.token);
@@ -299,10 +309,12 @@ test('窗口金额 / 拆分后 mat=材料+辅材、labor=劳务、eng 不变；a
   const engine = makeEngine();
   const { book, own, aib } = confirmedBook(engine);
 
-  // 未拆：三窗口都是整档总额
+  // 未拆（M2 契约 · 2026-12-16）：eng = 整档总额；mat/labor = 待拆分待定（null）。
+  // 旧断言「三窗口都是 117760 + 全 tier_total」被 M2 修复所破：拆前把整屋总额下发给
+  // 材料商/施工队，等于发包前泄露业主合同总价（详见 budget_window.js 的【M2】注释）。
   const pre = windowItems(engine, own.token);
-  assert.deepEqual(pre.map((x) => x.amountTotal), [117760, 117760, 117760]);
-  assert.deepEqual([...new Set(pre.map((x) => x.amountSource))], ['tier_total']);
+  assert.deepEqual(pre.map((x) => x.amountTotal), [117760, null, null]);
+  assert.deepEqual(pre.map((x) => x.amountSource), ['tier_total', 'pending_split', 'pending_split']);
 
   splitBook(engine, book.id, aib.token);
   const post = windowItems(engine, own.token);
@@ -1048,8 +1060,14 @@ test('B-S1 / GET windows 的拆分金额只认 eng 书的 split：生效态优�
   assert.equal(amtOf(items, 'mat_budget'), 430, '兜底仍取版本最新的 v4');
   assert.equal(amtOf(items, 'labor_budget'), 500);
 
-  // ⑤ 一本带 split 的都没有（全部删 split）→ 回退整档口径，三窗口都是整屋总额
+  // ⑤ 一本带 split 的都没有（全部删 split）→ 拆前口径：eng 整档总额，mat/labor 待拆分待定
+  //    （M2 · 2026-12-16：这里不再是「三窗口都是 117760」—— 那正是未拆分暴露总价的缺陷）
   for (const b of engine.d.budgetBooks) delete b.split;
   items = windowItems(engine, own.token);
-  assert.deepEqual([...new Set(items.map((x) => x.amountTotal))], [117760], '无 split → 回整档总额');
+  assert.equal(amtOf(items, 'eng_budget'), 117760, 'eng 无 split → 回整档总额');
+  for (const wt of ['mat_budget', 'labor_budget']) {
+    const it = items.find((x) => x.windowType === wt);
+    assert.equal(it.amountTotal, null, `${wt} 无 split → 待拆分待定（M2）`);
+    assert.equal(it.amountSource, 'pending_split');
+  }
 });
