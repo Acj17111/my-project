@@ -3242,6 +3242,10 @@ export class OpsEngine {  /**
       byAgent,
       unattributed,
       byAction,
+      // 动作中文标签（键集合与 byAction 一一对应）：屏 22 展示分项时直接取这里的标签，
+      // 不在前端另抄一份映射（那份副本一旦与 AGENT_CALL_ACTIONS 漂移，用户就会看到
+      // 同一动作在两个地方叫两个名字）。语义上属于「名词表」，与计数同源同返。
+      byActionLabels: { ...AGENT_CALL_ACTIONS },
       // P3-4：有效变更数（changed:true）与重复计算数（changed:false 或缺省），
       // 两者之和恒等于 total。展示层据此把「本周调用」拆开看，不改变任何写入逻辑。
       changedTrue,
@@ -3310,6 +3314,9 @@ export class OpsEngine {  /**
       byAgent: { [k]: own },
       unattributed: 0,
       byAction,
+      // 显式重申：AI 视角的 byAction 仍沿用全平台同一套动作键与标签（只是计数改为本人），
+      // 不因收窄而少一项 —— 否则屏 22 对 AI 登录会看不到完整分项。
+      byActionLabels: { ...AGENT_CALL_ACTIONS },
       changedTrue,
       changedFalse,
       // scanned / skipped 是「对账诊断」字段，AI 视角下不暴露全平台扫描量，避免泄露他组记录规模

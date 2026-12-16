@@ -383,3 +383,27 @@ test('s05ErrText 已知码走本地表（抽查一条，防止整表被清空）
   const firstKey = Object.keys(table)[0];
   assert.equal(f({ code: firstKey }), table[firstKey]);
 });
+
+/* ==========================================================================
+ * s33UnsplitUsable：屏 33「撤回拆分」按钮可不可点（O3）
+ *   与后端 unsplit 守卫同口径：已发出报价单 → 必被 409 SPLIT_ALREADY_SENT 挡，
+ *   按钮提前禁用；没有清单也禁用（无拆可撤）。
+ * ======================================================================== */
+
+test('s33UnsplitUsable · 可拆分 + 有清单 + 未发出 → 可点', () => {
+  const f = fn('s33UnsplitUsable');
+  assert.equal(f(true, { id: 'b1' }, ['material', 'labor', 'auxiliary'], false), true);
+});
+
+test('s33UnsplitUsable · 已发出（hasSent）→ 禁用（后端 409 SPLIT_ALREADY_SENT 同口径）', () => {
+  const f = fn('s33UnsplitUsable');
+  assert.equal(f(true, { id: 'b1' }, ['material'], true), false,
+    '已发出报价单时按钮必须禁用，不能让用户点了才报 409');
+});
+
+test('s33UnsplitUsable · 无清单 / 无权限 / 无书 → 禁用', () => {
+  const f = fn('s33UnsplitUsable');
+  assert.equal(f(true, { id: 'b1' }, [], false), false, '没有清单无拆可撤');
+  assert.equal(f(false, { id: 'b1' }, ['material'], false), false, '无 canSplit 权限');
+  assert.equal(f(true, null, ['material'], false), false, '没有选中书');
+});

@@ -10,9 +10,11 @@
  *      席位 30+60 / 本组席位 / actions 空态 note；
  *      DESIGN → 无权限分支卡（主内容隐藏，不摆半截名册）；
  *      并断言运行时异常数 = 0（本项目踩过「$ 参数顺序反了 → 按钮点了没反应」的坑）；
- *   ③ HTTP 层补断言：权限矩阵（OWNER/PROJECT_ADMIN/ADMIN 200，DESIGN/CONTRACTOR/SUPPLIER/
- *      SUPERVISOR/AI 一律 403）、summary 恰好 4 个键、notModeled 两个词原样、
- *      weekCalls 归零且带 weekStartsAt、排序不漂移、?projectId= 的 currentGroup、
+ *   ③ HTTP 层补断言：权限矩阵（OWNER/PROJECT_ADMIN/ADMIN 200；DESIGN/CONTRACTOR/SUPPLIER/
+ *      SUPERVISOR 一律 403；AI_BUDGET 方案 B 自助口径 200 且只看到自己那一行）、
+ *      summary 恰好 4 个键、notModeled 两个词原样、
+ *      weekCalls 归零且带 weekStartsAt（byAction 恒含 5 个动作键 + byActionLabels 同源标签）、
+ *      排序不漂移、?projectId= 的 currentGroup、
  *      非法 projectId 400、actions 空集 + 口径 note、confirm 自然 404；
  *   ④ 云端 4174 只读核对：groups=30 精确、archives 只验「可读且在合理量级」（只 GET，不写）。
  *      archives 不写死具体数 —— 它是业务活数据，签一份验收单就会 +1（PG-001 签署后 271→272），
@@ -105,7 +107,7 @@ function staticChecks() {
   ok(S, sec.indexOf('sbody scroll') >= 0, '屏 22 用可滚动正文容器');
 
   const ids = ['s22-branch-perm', 's22-main', 's22-group', 's22-k-total', 's22-k-calls', 's22-k-feedback',
-    's22-k-suggest', 's22-nm-note', 's22-roster-head', 's22-roster', 's22-seat-groups', 's22-seat-slots',
+    's22-k-suggest', 's22-nm-note', 's22-byaction', 's22-roster-head', 's22-roster', 's22-seat-groups', 's22-seat-slots',
     's22-seat-note', 's22-current', 's22-cur-budget', 's22-cur-doc', 's22-actions-head', 's22-actions',
     's22-reload', 's22-err'];
   for (const id of ids) {
@@ -227,6 +229,7 @@ const PROBE = `(() => {
     feedback: txt('[data-ov="s22-k-feedback"]'),
     suggest: txt('[data-ov="s22-k-suggest"]'),
     nmNote: txt('[data-ov="s22-nm-note"]'),
+    byAction: txt('[data-ov="s22-byaction"]'),
     rosterHead: txt('[data-ov="s22-roster-head"]'),
     rosterCount: roster.length,
     firstRow: roster.length ? roster[0].querySelector('.tn').textContent.trim() : '',
@@ -312,7 +315,12 @@ async function browserFlow(tokens) {
     eq(U, p0.calls, '0', 'KPI 本周调用 = 真实计数 0（不是「未建模」）');
     eq(U, p0.feedback, '未建模', 'KPI 自动反馈率 = 未建模');
     eq(U, p0.suggest, '未建模', 'KPI 待确认建议 = 未建模');
-    ok(U, /一次 AI 初估计为一次调用/.test(p0.nmNote), 'KPI 下方说明调用口径', p0.nmNote);
+    ok(U, /一次 AI 动作记为一次调用/.test(p0.nmNote), 'KPI 下方说明调用口径（五类动作口径）', p0.nmNote);
+    // O4：byAction 分项必须真的渲染出来（隔离实例无调用 → 全部 0，但 0 也要显示）
+    ok(U, /byAction/.test(p0.byAction || ''), 'KPI 下方渲染 byAction 分项', p0.byAction);
+    ok(U, /AI 初估 0 次/.test(p0.byAction || '') && /清单拆分 0 次/.test(p0.byAction || '')
+      && /清单撤回 0 次/.test(p0.byAction || '') && /方案迭代 0 次/.test(p0.byAction || '')
+      && /预算书出稿 0 次/.test(p0.byAction || ''), 'byAction 五项都用后端中文标签渲染（值为 0 也给）', p0.byAction);
     ok(U, /UTC 周一/.test(p0.nmNote), '说明里点明本周起算口径（UTC 周一）', p0.nmNote);
     ['自动反馈率', '待确认建议'].forEach((w) => {
       ok(U, p0.nmNote.indexOf(w) >= 0, `说明里的「${w}」取自后端 notModeled`);
@@ -347,8 +355,8 @@ async function browserFlow(tokens) {
 
     // H3：空态只显示后端口径 note，不画表格；功能已建模，不能标「未建模」
     eq(U, p0.actionsHead, '暂无记录', '动作记录区标「暂无记录」（不是「未建模」）');
-    ok(U, /一次 AI 初估计为一次调用/.test(p0.actionsText) && /当前无记录/.test(p0.actionsText),
-      '动作记录显示后端 note 原文（调用口径）', p0.actionsText);
+    ok(U, /一次 AI 动作记为一次调用/.test(p0.actionsText) && /当前无记录/.test(p0.actionsText),
+      '动作记录显示后端 note 原文（五类动作口径）', p0.actionsText);
     ok(U, p0.actionsText.indexOf('尚未建模') < 0, 'note 不再声称功能未建模', p0.actionsText);
     eq(U, p0.actionsRows, 0, '动作记录不画行');
     eq(U, p0.tableRows, 0, '动作记录不画表格');
@@ -428,6 +436,15 @@ async function httpChecks(tokens) {
   ok(S, JSON.stringify(d.weekCalls.byAgent) === '{}' && d.weekCalls.unattributed === 0,
     '无调用时不摊到任何 agent、也没有无主记录');
   ok(S, (d.items || []).every((x) => x.weekCalls === 0), '名册逐条 weekCalls 归零');
+  // O4：byAction 分项与标签必须同源成对下发（屏 22 直接遍历 byAction 取 byActionLabels 的中文）
+  eq(S, Object.keys(d.weekCalls.byAction || {}).sort().join(','),
+    'BUDGET_BOOK_CREATE,BUDGET_BOOK_SPLIT,BUDGET_BOOK_UNSPLIT,BUDGET_ESTIMATE,BUDGET_ITERATION',
+    'byAction 恒含全部 5 个动作键（值为 0 也给）');
+  eq(S, JSON.stringify(d.weekCalls.byActionLabels), JSON.stringify({
+    BUDGET_ESTIMATE: 'AI 初估', BUDGET_ITERATION: '方案迭代',
+    BUDGET_BOOK_CREATE: '预算书出稿', BUDGET_BOOK_SPLIT: '清单拆分',
+    BUDGET_BOOK_UNSPLIT: '清单撤回',
+  }), 'byActionLabels 与 AGENT_CALL_ACTIONS 同源同值');
   eq(S, Object.keys(d.summary).sort().join(','), 'byRole,groupsWithSeat,total,totalSeatSlots',
     'summary 键集合恰好四个（多一个「本周调用」就该红）');
   eq(S, 'currentGroup' in d, false, '不带 projectId 时不回 currentGroup');
@@ -465,8 +482,8 @@ async function httpChecks(tokens) {
   const act = await call('GET', '/api/v2/agents/actions', { token: tokens.owner });
   eq(S, act.status, 200, 'OWNER 读动作记录 → 200');
   eq(S, JSON.stringify(act.data.items), '[]', '动作记录 items 为空数组（不造假行）');
-  eq(S, act.data.note, '一次 AI 初估计为一次调用；记录含执行智能体、触发人、项目组与结果，按时间倒序。当前无记录。',
-    '动作记录 note 原文（调用口径，不再说未建模）');
+  eq(S, act.data.note, '一次 AI 动作记为一次调用：一次 AI 初估、一轮方案迭代、一版出稿、一次清单拆分、一次清单撤回各记一次；记录含执行智能体、触发人、项目组与结果，按时间倒序。当前无记录。',
+    '动作记录 note 原文（五类动作口径，不再说未建模）');
   eq(S, act.data.total, 0, '动作记录 total = 0（真实计数）');
   eq(S, Object.keys(act.data).sort().join(','), 'items,note,total', '动作记录响应 items + note + total');
 
@@ -482,12 +499,21 @@ async function httpChecks(tokens) {
     eq(S, b.status, 200, `${who} 读动作记录 → 200`);
   }
   for (const [who, tok] of [['DESIGN', tokens.design], ['CONTRACTOR', tokens.contractor],
-    ['SUPPLIER', tokens.supplier], ['SUPERVISOR', tokens.supervisor], ['AI_BUDGET', tokens.aiBudget]]) {
+    ['SUPPLIER', tokens.supplier], ['SUPERVISOR', tokens.supervisor]]) {
     const a = await call('GET', '/api/v2/agents', { token: tok });
     eq(S, a.status, 403, `${who} 读名册 → 403（走无权限分支卡）`);
     eq(S, a.body.errCode, 'PERMISSION_DENIED', `${who} 的拒绝码 PERMISSION_DENIED`);
     const b = await call('GET', '/api/v2/agents/actions', { token: tok });
     eq(S, b.status, 403, `${who} 读动作记录 → 403`);
+  }
+  // 方案 B（2026-12-15）：AI 角色可读，但服务端强制收窄为「只看自己那一行」
+  {
+    const a = await call('GET', '/api/v2/agents', { token: tokens.aiBudget });
+    eq(S, a.status, 200, 'AI_BUDGET 读名册 → 200（方案 B 自助口径）');
+    eq(S, (a.data.items || []).length, 1, 'AI_BUDGET 名册只返回自己那一行');
+    eq(S, String((a.data.items || [])[0].id), 'gacct-aib-001', 'AI_BUDGET 只看到 gacct-aib-001');
+    const b = await call('GET', '/api/v2/agents/actions', { token: tokens.aiBudget });
+    eq(S, b.status, 200, 'AI_BUDGET 读动作记录 → 200（方案 B 自助口径）');
   }
   const anon = await call('GET', '/api/v2/agents');
   eq(S, anon.status, 401, '未登录读名册 → 401');

@@ -6930,6 +6930,14 @@ function s33HealthTag(level) {
   return 'line';   // ATTENTION / 未知
 }
 
+// 屏 33「撤回拆分」按钮可不可点（O3，纯函数便于单测）。
+// 与后端 unsplit 的守卫同口径：已发出报价单（三清单任一 sentQuoteIds 非空）→ 必被
+// 409 SPLIT_ALREADY_SENT 拒绝，按钮提前禁用；没有清单时也禁用（无拆可撤）。
+// 全部条件与后端一致（canSplit / book 存在 / 有清单 / 未发出），不放松也不加码。
+function s33UnsplitUsable(canSplit, book, keys, hasSent) {
+  return !!(canSplit && book && Array.isArray(keys) && keys.length > 0 && !hasSent);
+}
+
 const S33 = {
   seq: 0, bound: false, busy: false, mode: 'loading',
   meta: null, role: '', me: '', groups: [], code: '', members: [],
@@ -7328,7 +7336,8 @@ function renderS33(el) {
     ? (keys.length
       ? '口径：三清单按「钱付给谁」拆分（材料 / 劳务 / 辅材），与预算书四段（基础/主材/施工/其他，'
         + '「钱花在哪类成本」）是两套口径，不可混用。' + (hasSent
-          ? ' 已有清单发出报价单，撤回拆分会被 409 SPLIT_ALREADY_SENT 挡住（对方已收到报价请求）。'
+          ? ' 已有清单发出报价单（对方已收到报价请求）：撤回按钮已禁用——后端会以 409 SPLIT_ALREADY_SENT 拒绝，'
+            + '如需调整请由业主发起重议产生后继版本。'
           : ' 三张清单都还没发出，此时可以撤回拆分。')
       : '拆分动作把整档金额按该档位定点占比切成三张清单（标准档 50% / 43% / 7%），'
         + '并只回填窗口状态与金额，不新建报价单——因为拆分时还不知道发给谁，发给谁是设计在下一步的动作。')
@@ -7342,7 +7351,9 @@ function renderS33(el) {
   }
   const unBtn = $('#s33-unsplit', el);
   if (unBtn) {
-    const usable = canSplit && !!book && keys.length > 0;
+    // O3：已发出报价单（hasSent）时后端必然 409 SPLIT_ALREADY_SENT —— 提前禁用按钮，
+    // 不让用户「能点→点了报错」。判定收在 s33UnsplitUsable（纯函数，单测锁住）。
+    const usable = s33UnsplitUsable(canSplit, book, keys, hasSent);
     unBtn.disabled = !usable;
     unBtn.className = 'btn ghost sm' + (usable ? '' : ' disabled');
   }
@@ -12939,14 +12950,33 @@ function renderS22(el) {
   // 措辞直接用后端 notModeled 的两个词，不自己另写一套
   const nm = S22.notModeled.length ? S22.notModeled : ['自动反馈率', '待确认建议'];
   setOv(el, 's22-nm-note', '「本周调用」来自真实调用记录：一次 AI 动作记为一次调用'
-    + '（AI 初估 / 方案迭代 / 预算书出稿 / 清单拆分各记一次，'
-    + '可看后端 weekCalls.byAction 的分项），'
+    + '（AI 初估 / 方案迭代 / 预算书出稿 / 清单拆分各记一次，分项见下方），'
     + '本周起算 ' + (wk.weekStartsAt ? fmtLocalDT(wk.weekStartsAt) : '—') + '（UTC 周一），'
     + '重复初估也计入（结果没变，AI 确实又算了一遍）。'
     + '其中有效变更 ' + (Number(wk.changedTrue) || 0) + ' 次、重复计算 ' + (Number(wk.changedFalse) || 0)
     + ' 次（两者之和 = 本周调用 ' + (Number(wk.total) || 0) + '）。'
     + '后端 notModeled 中仍无数据源的两项：' + nm.join(' / ')
     + ' —— 它们是「功能还没建模」，不是「数值为 0」。');
+
+  // 本周调用的动作分项（byAction）：键集合由后端给（恒含全部动作，值为 0 也给），
+  // 中文名取后端 byActionLabels（同源 AGENT_CALL_ACTIONS），前端不另抄一份映射。
+  // 【为什么全 0 也显示】0 是真实数字（「这周真的没做过清单撤回」），不是「没数据」；
+  // 只有 weekCalls 整个缺失（未加载/无权限）才显示「—」，不写成 0。
+  const hasWk = S22.weekCalls && wk && typeof wk === 'object';
+  if (hasWk && wk.byAction && typeof wk.byAction === 'object') {
+    const labels = wk.byActionLabels || {};
+    const parts = Object.keys(wk.byAction).map(function (k) {
+      const label = labels[k] || k;
+      return label + ' ' + (Number(wk.byAction[k]) || 0) + ' 次';
+    });
+    setOv(el, 's22-byaction',
+      parts.length
+        ? '本周分项（byAction）：' + parts.join(' · ')
+          + '（分项之和 = 本周调用 ' + (Number(wk.total) || 0) + '）'
+        : '本周分项：后端未返回 byAction（按「无分项」显示，不编数字）');
+  } else {
+    setOv(el, 's22-byaction', '—');
+  }
 
   const allowed = AGENT_ROSTER_ROLES.indexOf(String(S22.role || '')) >= 0;
   const isAiSelf = S22_AI_SELF_ROLES.indexOf(String(S22.role || '')) >= 0;
@@ -13049,7 +13079,7 @@ async function loadS22(el, keepCode) {
   S22.mode = 'loading';
   S22.actionsErr = null;
   s22Visible(el, false, true);
-  fillOv(el, ['s22-k-total', 's22-k-calls', 's22-k-feedback', 's22-k-suggest', 's22-nm-note', 's22-role',
+  fillOv(el, ['s22-k-total', 's22-k-calls', 's22-k-feedback', 's22-k-suggest', 's22-nm-note', 's22-byaction', 's22-role',
     's22-roster-head', 's22-seat-head', 's22-seat-groups', 's22-seat-slots', 's22-seat-note',
     's22-cur-code', 's22-cur-budget', 's22-cur-doc', 's22-cur-note', 's22-actions-head', 's22-hint'], '加载中…');
   const rb = $('[data-ov-rows="s22-roster"]', el);
@@ -13113,7 +13143,7 @@ async function loadS22(el, keepCode) {
       s22Visible(el, true, false);
       // 占位回到「—」而不是留在「加载中…」：无权限是终态，不该看起来还在等数据。
       // 也**不能**写成 0 —— 0 会被读成「有 0 个智能体」。
-      fillOv(el, ['s22-k-total', 's22-k-calls', 's22-k-feedback', 's22-k-suggest', 's22-nm-note', 's22-role',
+      fillOv(el, ['s22-k-total', 's22-k-calls', 's22-k-feedback', 's22-k-suggest', 's22-nm-note', 's22-byaction', 's22-role',
         's22-roster-head', 's22-seat-head', 's22-seat-groups', 's22-seat-slots', 's22-seat-note',
         's22-cur-code', 's22-cur-budget', 's22-cur-doc', 's22-cur-note'], '—');
       setOv(el, 's22-perm-text', '后端拒绝：' + ((e && e.message) || errText(e))
