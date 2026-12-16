@@ -95,7 +95,8 @@ scripts/ci_check_eol.sh text eol=lf
 # git 可能误判为文本并参与行尾归一化，损坏可执行文件。补上显式声明。
 *.exe      binary
 
-# ---- 生成物：docx/pdf 由 md 导出，diff 无意义；标记 linguist 便于统计 ----
+# ---- 生成物：docx / pdf / xlsx 均为由 md 或脚本导出的生成物（非源文件），diff 无意义；
+# 标记 linguist-generated 便于 GitHub 语言统计时排除/折叠 ----
 *.docx linguist-generated=true
 *.pdf  linguist-generated=true
 *.xlsx linguist-generated=true
