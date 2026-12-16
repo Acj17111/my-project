@@ -232,7 +232,7 @@ test('amountSourceOf · 四种金额口径 + 未定档兜底（pending_split 不
   const pending = plain(f('pending_split'));
   assert.equal(pending.tag, '待拆分');
   assert.notEqual(pending.tag, '未定档', 'pending_split 不得显示「未定档」');
-  assert.equal(pending.title, '待拆分（拆分后才有本窗口金额）');
+  assert.equal(pending.title, '待拆分');
   assert.match(plain(f(null)).tag, /^未定档$/, '真的没有口径（null）才走未定档兜底');
 });
 
@@ -255,12 +255,12 @@ test('amountTitleOf · pending_split / masked / 真未定档 三种 null 标题�
 
   // pending_split：已定档未拆分 → 标题是「待拆分」，绝不能是「暂无预算金额」
   const pending = f({ amountSource: 'pending_split', amountTotal: null, amountBasis: null, segments: null });
-  assert.equal(pending, '待拆分（拆分后才有本窗口金额）');
+  assert.equal(pending, '待拆分');
   assert.notEqual(pending, '暂无预算金额', 'pending_split 不得显示「暂无预算金额」');
 
   // masked：金额被权限隐藏 → 标题明确说「已隐藏」，而不是「暂无预算金额」（也不是 0）
   const masked = f({ amountSource: 'tier_total', amountTotal: null, masked: true });
-  assert.equal(masked, '金额已隐藏（无权查看）');
+  assert.equal(masked, '金额无权查看');
   assert.notEqual(masked, '暂无预算金额');
 
   // 真未定档（amountSource=null）：仍走「暂无预算金额」兜底
@@ -269,7 +269,7 @@ test('amountTitleOf · pending_split / masked / 真未定档 三种 null 标题�
 });
 
 /* ==========================================================================
- * M2/M3 文案收口 · pending_split（已定档未拆分）与 masked（按权限隐藏）
+ * M2/M3 文案收口 · pending_split（待拆分）与 masked（无权查看）
  *   上游契约（commit 2ab9120）：
  *     M2 未拆分时 mat/labor 的 amountTotal/segments/amountBasis=null + amountSource='pending_split'；
  *     M3 非白名单角色的金额字段 null + masked=true（白名单响应没有 masked 键）。
@@ -279,26 +279,27 @@ test('amountTitleOf · pending_split / masked / 真未定档 三种 null 标题�
  *   文案必须各说各的，且绝不能把 null 说成「未定档」或「看不到窗口」。
  * ======================================================================== */
 
-test('amountNoteOf · pending_split 说「尚未拆分」，不套用清单口径/整档口径文案', () => {
+test('amountNoteOf · pending_split 说「待拆分」，不套用清单口径/整档口径文案', () => {
   const f = fn('amountNoteOf');
   const s = f({ amountSource: 'pending_split', amountTotal: null, amountBasis: null, segments: null });
-  assert.match(s, /尚未拆分/);
+  assert.match(s, /待拆分/);
   assert.match(s, /拆分前不显示金额/);
   assert.equal(/这是清单口径金额/.test(s), false, '金额为 null 时不能说「这是清单口径金额」');
   assert.equal(/未定档/.test(s), false, 'pending_split 已定档，不得出现「未定档」');
 });
 
-test('amountNoteOf · masked 走「无权查看 / 已按权限隐藏」专门文案，口径标记仍可读', () => {
+test('amountNoteOf · masked 走「无权查看」专门文案，口径标记仍可读', () => {
   const f = fn('amountNoteOf');
   const s = f({ amountSource: 'tier_total', amountTotal: null, amountBasis: null, masked: true });
   assert.match(s, /无权查看/);
-  assert.match(s, /已按权限隐藏/);
+  assert.match(s, /按权限裁剪/);
   assert.match(s, /整档口径/, '口径标记仍可读，说明被隐藏的是什么口径');
   assert.equal(/这是清单口径金额/.test(s), false);
   assert.equal(/未定档/.test(s), false);
   // 拆分后被裁剪（split_material + masked）同样优先走 masked 分支
   const s2 = f({ amountSource: 'split_material', amountTotal: null, amountBasis: null, masked: true });
-  assert.match(s2, /已按权限隐藏/);
+  assert.match(s2, /按权限裁剪/);
+  assert.match(s2, /无权查看/);
   assert.equal(/材料窗口 = 材料清单/.test(s2), false, '被隐藏时不再复述清单口径细节');
 });
 
@@ -318,13 +319,13 @@ test('amountNoteOf · 原有整档 / 清单两支行为不变', () => {
 test('budgetHintOf · amountTotal=null 按 masked / pending_split / 真未定档 分三支', () => {
   const f = fn('budgetHintOf');
   const pending = f({ amountSource: 'pending_split', amountTotal: null, amountBasis: null });
+  assert.match(pending, /待拆分/);
   assert.match(pending, /已定档/);
-  assert.match(pending, /等拆分后才有金额/);
   assert.equal(/还没定档/.test(pending), false, '已定档的窗口不能说「还没定档」');
 
   const masked = f({ amountSource: 'tier_total', amountTotal: null, amountBasis: null, masked: true });
-  assert.match(masked, /按权限隐藏/);
   assert.match(masked, /无权查看/);
+  assert.match(masked, /按权限裁剪/);
   assert.equal(/还没定档/.test(masked), false, '被权限裁剪的窗口不能说「还没定档」');
   assert.equal(/定档由业主在屏 29/.test(masked), false, '也不是定档问题，别指引去屏 29');
 
@@ -343,7 +344,7 @@ test('basisTextOf · pending_split / masked 不再说「未定档，无金额依
   assert.equal(/未定档/.test(pending), false, 'pending_split 已定档，不能显示未定档');
   assert.match(pending, /待拆分/);
   const masked = f({ amountSource: 'tier_total', amountBasis: null, amountTotal: null, masked: true });
-  assert.match(masked, /按权限隐藏/);
+  assert.match(masked, /无权查看/);
   assert.equal(/未定档/.test(masked), false);
   // 有依据时原样走 basisText（measured 的「可作合同依据」是硬口径）
   assert.match(f({ amountBasis: 'measured', area: 120 }), /可作合同依据/);
@@ -369,7 +370,7 @@ test('listEmptyTextOf / listHeadTextOf · pending_split 说「未拆分」，mas
   assert.equal(head({ amountSource: null }), '不可读');
 });
 
-test('shareNoteOf · OWNER 三窗口（eng 整档 + mat/labor pending_split）说「已定档尚未拆分」，不是「看不到窗口」', () => {
+test('shareNoteOf · OWNER 三窗口（eng 整档 + mat/labor pending_split）说「待拆分」，不是「看不到窗口」', () => {
   const f = fn('shareNoteOf');
   const wins = [
     { windowType: 'eng_budget', amountSource: 'tier_total', amountTotal: 117760 },
@@ -377,14 +378,14 @@ test('shareNoteOf · OWNER 三窗口（eng 整档 + mat/labor pending_split）�
     { windowType: 'labor_budget', amountSource: 'pending_split', amountTotal: null },
   ];
   const s = f(wins, 3);
+  assert.match(s, /待拆分/);
   assert.match(s, /已定档/);
-  assert.match(s, /尚未拆分/);
   assert.match(s, /117,760|117760/, '工程窗口的整档总额可以照常显示');
   assert.equal(/只能看到/.test(s), false, '三个窗口都可见，不能说「只能看到 N 个窗口」');
   assert.equal(/看不到全部窗口/.test(s), false, '不是可见性问题');
 });
 
-test('shareNoteOf · 全 masked（AI_DOC）说「已按权限隐藏」，不说看不到窗口也不说未拆分', () => {
+test('shareNoteOf · 全 masked（AI_DOC）说「无权查看」，不说看不到窗口也不说未拆分', () => {
   const f = fn('shareNoteOf');
   const wins = [
     { windowType: 'eng_budget', amountSource: 'tier_total', amountTotal: null, masked: true },
@@ -392,9 +393,9 @@ test('shareNoteOf · 全 masked（AI_DOC）说「已按权限隐藏」，不说�
     { windowType: 'labor_budget', amountSource: 'pending_split', amountTotal: null },
   ];
   const s = f(wins, 3);
-  assert.match(s, /已按权限隐藏/);
   assert.match(s, /无权查看/);
-  assert.match(s, /尚未拆分/, '同时存在的待拆分窗口也要交代清楚');
+  assert.match(s, /按权限裁剪/);
+  assert.match(s, /待拆分/, '同时存在的待拆分窗口也要交代清楚');
   assert.equal(/只能看到/.test(s), false);
 
   const allMasked = f([
@@ -402,9 +403,9 @@ test('shareNoteOf · 全 masked（AI_DOC）说「已按权限隐藏」，不说�
     { windowType: 'mat_budget', amountSource: 'split_material', amountTotal: null, masked: true },
     { windowType: 'labor_budget', amountSource: 'split_labor', amountTotal: null, masked: true },
   ], 3);
-  assert.match(allMasked, /无权查看 3 个窗口/);
-  assert.match(allMasked, /已按权限隐藏/);
-  assert.equal(/尚未拆分/.test(allMasked), false, '拆分后的全 masked 不该出现「尚未拆分」');
+  assert.match(allMasked, /无权查看：3 个窗口/);
+  assert.match(allMasked, /按权限裁剪/);
+  assert.equal(/待拆分/.test(allMasked), false, '拆分后的全 masked 不该出现「待拆分」');
 });
 
 test('shareNoteOf · 原有「全整档」「已拆分」「只看到部分窗口」三支不变', () => {
