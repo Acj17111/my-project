@@ -72,6 +72,8 @@ secrets.json
 *secret*.json
 *credential*.json
 .gh_token
+# 手动备份兜底（*.bak：如编辑器/脚本留的临时备份，不入库）
+*.bak
 # 进程 PID 文件（服务运行时产物，含本机路径）
 *.pid
 # OCR 临时目录（含截图原图，可能带业务信息）
