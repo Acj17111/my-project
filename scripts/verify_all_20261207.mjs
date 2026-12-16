@@ -1185,20 +1185,54 @@ if (SKIP_TESTS) {
 //
 // 【它扫的是实时 scripts/】别人正在改 scripts/ 时结果会变（新增/删除文件）。
 // 排查"偶发不一致"时先看 scripts/ 有没有变动，不要直接怀疑判据不稳定。
+//
+// 【2026-12-16 补 shared/ 段（F5）】同一检查器加 `--shared` 扫 `shared/` 顶层库模块。
+// 为什么必须补：默认模式只扫 `scripts/`（不递归），`shared/` 从未被扫过 ——
+// 「check_script_sideeffects 通过」这句绿灯与 shared/ 里的新模块无关（少扫了谁不可见）。
+// 口径与 scripts/ 一致（硬门禁）：exit 1 → FAIL，exit 2 → SKIP。
+// `--shared` 的 `exit 0` 含义是「有写副作用的模块全在 SHARED_ALLOWLIST 内」——
+// 白名单外命中会退 1，所以这一项照样是硬的。
+// detail 必须同时含 scripts 与 shared 两段数字：只报一段的话，
+// 看报告的人分不清「shared 扫了且干净」与「shared 根本没扫」。
 {
   const se = run('node', ['scripts/check_script_sideeffects_20261210.mjs'], { timeout: 120000 });
   // 取汇总行做 detail：格式固定，脚本自带，不用再解析每一项
   const seTail = (se.out || '').trim().split('\n').filter((s) => s.includes('[sideeffect] 脚本')).pop() || '';
-  if (se.code === 0) {
-    record('脚本副作用标注', 'PASS', '全部脚本均已标注副作用等级、还原手段与目标范围');
-  } else if (se.code === 1) {
-    record('脚本副作用标注', 'FAIL', '存在未标注副作用的脚本',
-      (seTail ? seTail.replace('[sideeffect] ', '') + '；' : '')
-      + '跑 npm run check:sideeffect 看缺失清单');
+
+  // shared/ 段：增量模式，输出前缀自成一段（默认模式的汇总行格式不受影响）
+  const sh = run('node', ['scripts/check_script_sideeffects_20261210.mjs', '--shared'], { timeout: 120000 });
+  const shTail = (sh.out || '').trim().split('\n').filter((s) => s.includes('[sideeffect-shared] 汇总')).pop() || '';
+  const sePart = seTail ? seTail.replace('[sideeffect] ', '') : '';
+  const shPart = shTail ? shTail.replace('[sideeffect-shared] ', '') : '';
+  const bothParts = [sePart ? `scripts：${sePart}` : '', shPart ? `shared：${shPart}` : '']
+    .filter(Boolean).join('；');
+
+  if (se.code === 0 && sh.code === 0) {
+    // 【P1-1】数字必须进 detail，不能只塞 hint：渲染层（:1375/:1416）是
+    // `if (r.hint && r.level !== 'PASS')` —— PASS 时 hint 被丢弃，报告与控制台就一个数都看不到，
+    // 读的人分不清「shared 扫了且干净」与「shared 根本没扫」，正是本项要防的。
+    record('脚本副作用标注', 'PASS',
+      '全部脚本均已标注副作用等级、还原手段与目标范围；shared/ 库模块无白名单外写副作用'
+      + (bothParts ? `（${bothParts}）` : ''),
+      bothParts);
+  } else if (se.code === 1 || sh.code === 1) {
+    // 哪一段红就说哪一段 —— 两段的修复动作不同（补标注 vs 登记白名单 / 改回库）
+    const which = [
+      se.code === 1 ? 'scripts/ 存在未标注副作用的脚本' : '',
+      sh.code === 1 ? 'shared/ 存在白名单外的写副作用模块' : '',
+    ].filter(Boolean).join('；');
+    record('脚本副作用标注', 'FAIL', which,
+      (bothParts ? bothParts + '；' : '')
+      + '跑 npm run check:sideeffect（看 scripts 缺失清单）与 '
+      + 'node scripts/check_script_sideeffects_20261210.mjs --shared（看 shared 白名单外模块）');
   } else {
+    // 任一段没跑起来（exit 2 / -1 超时）→ SKIP：没测 ≠ 测出问题（与第 15 项同口径）
+    const which = se.code === 0 ? 'shared 段' : 'scripts 段';
+    const badCode = se.code === 0 ? sh.code : se.code;
+    const badOut = se.code === 0 ? (sh.out || '') : (se.out || '');
     record('脚本副作用标注', 'SKIP',
-      se.code === -1 ? '检查超时（未跑完）' : `检查未跑起来（退出码 ${se.code}）`,
-      (se.out || '').trim().split('\n').slice(-3).join(' | '));
+      `${which}${badCode === -1 ? '检查超时（未跑完）' : `检查未跑起来（退出码 ${badCode}）`}`,
+      [bothParts, badOut.trim().split('\n').slice(-3).join(' | ')].filter(Boolean).join('；'));
   }
 }
 

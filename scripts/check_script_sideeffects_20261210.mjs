@@ -260,10 +260,30 @@
  *   node scripts/check_script_sideeffects_20261210.mjs --verbose      # 额外打印每处写请求的归类依据
  *   node scripts/check_script_sideeffects_20261210.mjs --json         # 机器可读（只输出 JSON）
  *   node scripts/check_script_sideeffects_20261210.mjs --dir <路径>    # 换扫描目录（反向验证用）
+ *   node scripts/check_script_sideeffects_20261210.mjs --shared       # 扫 shared/ 库模块（增量模式）
  *
  * 汇总行（供 verify_all 解析，格式固定）：
  *   [sideeffect] 脚本 <N> / 有副作用 <a> / 合规 <b> / 缺失警示 <c> / 缺失还原说明 <d> / 缺失目标范围 <e>
  *   恒有 b + (有任一项缺失的脚本数) === a
+ *
+ * ============================================================================
+ * 七、`--shared` 增量模式（2026-12-16 补，F5）
+ * ============================================================================
+ * 【它补的是哪个洞】本文件原先只扁平读 `scripts/`（默认 `--dir` 就是 `scripts/`），
+ * `shared/` 的库模块**从来没被扫过** —— S1 的 `shared/ai_budget_skills.js` 是新模块，
+ * 那盏「check_script_sideeffects 通过」的绿灯却与它毫无关系。这正是 S9 那句
+ *「静默跳过 = 绿灯不可信」的又一次现形。
+ *
+ * 【为什么不是把 shared/ 塞进默认扫描】两者要的结论不一样，混在一起会双边失真：
+ *   · `scripts/` 的判据是「有写副作用的脚本必须自证」（⚠️ 警示 + 还原路径 + 目标范围）；
+ *   · `shared/` 的判据只是「它是库，不是脚本」—— 库没有自己的效果警示可写
+ *     （副作用由调用方承担），强加三条标注只会训练人乱写头注。
+ *
+ * 【口径】只扫 `shared/` 顶层 `.js`（沿用 listScripts 的排除与报数规则）：
+ *   · 无写副作用        → `clean`，退出码 0；
+ *   · 有写副作用 + 在 SHARED_ALLOWLIST → `allowlisted`，**不计 fail**（判据结论仍为「有副作用」）；
+ *   · 有写副作用 + 不在白名单 → `fail`，退出码 1，并列出证据。
+ * 输出前缀 `[sideeffect-shared]`，**默认模式的输出逐字节不变**（`--shared` 是增量模式）。
  */
 
 import fs from 'node:fs';
@@ -276,6 +296,64 @@ const EXIT_UNEXPECTED = 2;
 
 /** 本文件名：扫描时排除自己（理由见文件头「扫描范围」） */
 const SELF_FILE = 'check_script_sideeffects_20261210.mjs';
+
+/** 默认扫描目录（脚本目录 `scripts/`）：本文件所在目录 */
+const SCRIPTS_DIR = fileURLToPath(new URL('.', import.meta.url));
+
+/**
+ * `--shared` 模式的默认扫描目录（库模块目录 `shared/`）。
+ *
+ * 【为什么要单列一个模式】原实现只扁平读 `scripts/`（`listScripts` 不递归），
+ * 默认 `--dir` 就是 `scripts/` —— 于是 `shared/` 里的库模块**从来没被扫过**：
+ * S1 的 `shared/ai_budget_skills.js` 明明是新模块，检查器的那盏绿灯却与它无关
+ * （「少扫了谁」不可见 = 绿灯不可信，S9 的教训）。
+ * `--shared` 把 `shared/` 顶层 `.js` 纳入同一套副作用判据，
+ * 但**结论口径不同**：库模块不是「脚本」，判据只用来验证「它是库而不是脚本」。
+ */
+const SHARED_DIR = fileURLToPath(new URL('../shared/', import.meta.url));
+
+/**
+ * `--shared` 模式的白名单：**已存在的**、有写副作用的库模块。
+ *
+ * 【登记而不是放宽判据】这 6 个文件确实有写副作用（`.flush()` / `d.<集合>.push(` …），
+ * 判据给出的「有副作用」结论**必须保持为真** —— 这里只决定「是否阻断」：
+ *   白名单内命中 → 报 `allowlisted`（不计 fail）
+ *   白名单外命中 → 报 `fail`（退出码 1）
+ *
+ * 【登记理由】库模块被 HTTP 入口调用，副作用由**调用方**承担（engine.js 的写操作由
+ * server 层 / 路由 / 权限门禁决定谁来触发）；它们本身是库，不是「跑错就改线上数据」的脚本。
+ * 此模式只验证它们是库而非脚本 —— 所以不给它们强加「⚠️ 警示 + 还原路径 + 目标范围」
+ * 这套面向**可执行脚本**的三条标注要求（给库加脚本头注只会训练人忽略标注）。
+ *
+ * 【新增文件进白名单的条件】只有当它是「库、副作用由调用方承担」才登记；
+ * 新写一个真有写副作用又不在白名单的模块，`--shared` 必须红 —— 那是设计意图，
+ * 不是要往这里加名字的理由。**别为了让绿灯而加名字。**
+ *
+ * 【匹配方式：按 basename，不绑定目录（P2-2）】`SHARED_ALLOWLIST.includes(r.file)`
+ * 比的是文件名。默认路径（`shared/`）下没问题；但 `--dir <别的目录> --shared` 是
+ * **反向验证入口**，那时任意目录里叫 `engine.js` 的文件都会被放行 —— 别指望白名单
+ * 在别的目录保持严格，也不要拿它当安全边界。真要严格，改用 `path.join(shared, name)` 比对。
+ *
+ * 【2026-12-16 补 `group_count_guard.js` · 为什么登记】它不在最初 6 个里，
+ * 是因为判据没认出来，不是因为它只读：`writeBaseline()`（:169-180）有真实的
+ * fs.mkdirSync + fs.writeFileSync + fs.renameSync 落盘。没认出来是已知缺口 ①：
+ * 检查器的 fileWrite 正则要求参数里出现 `store.json` 或 `data/` 字面量，
+ * 而这里的路径是变量中转（`file` / `tmp` / `file`）—— 源码见检查器头部「明确不做」。
+ * 所以它在 `--shared` 下曾被报 `✓ 只读库模块`，那是一句**与事实不符**的绿灯：
+ * 一个真有写盘的库被当成 clean，正是「少扫了谁不可见」的反面。
+ * 登记之后它如实报 `allowlisted`（判据仍为 hasSideEffect=true 处，
+ * 只是不在阻断名单里）；它被调用方 `scripts/migrate_m3_seats.mjs` 传路径触发，
+ * 属于「库、副作用由调用方承担」，符合入白名单条件。
+ */
+const SHARED_ALLOWLIST = [
+  'engine.js',
+  'flow.js',
+  'store.js',
+  'cloud_store.js',
+  'budget_window.js',
+  'exit_alert.js',
+  'group_count_guard.js',
+];
 
 /** 「文件头」的行数口径。判据 ①③ 都只用这 40 行，与任务卡一致 */
 const HEADER_LINES = 40;
@@ -338,6 +416,30 @@ const STORE_WRITE_PATTERNS = [
 
 /** A3：显式声明副作用 */
 const RE_DECLARED = /会修改线上数据|会变更线上数据/;
+
+/**
+ * A2-共享版：`shared/` 库模块的**任意**磁盘写入。
+ *
+ * 为什么 `--shared` 模式不能沿用 fileWrite 那一支：那一支要求路径里出现
+ * `data/` 或 `store.json` 字面量（怕 scripts 里写临时文件的脚本被误伤），
+ * 但库模块的写法几乎全是**路径经变量中转**——
+ *   `const tmp = file + '.tmp'; fs.writeFileSync(tmp, …)`（group_count_guard.js:178）
+ *   `fs.writeFileSync(path.join(FILES_DIR_LOCAL, diskKey), buf)`（engine.js:4534）
+ * 于是 `shared/group_count_guard.js` 有真实落盘却被判 `clean`，`--shared` 的绿灯说
+ * 「只读库模块（无写副作用）」—— 一句与事实不符的话（QA 复验 P2-1）。
+ *
+ * 这个判据只在 `--shared` 模式下注入（默认模式绝不加载，保证 B5 逐字节不变）：
+ * 扫的是 `shared/` 的**库**，不存在「脚本写自己的临时文件」这种合法情形，
+ * 所以放宽成「调了写盘就算」，宁可把 `store.js` / `flow.js`（已在白名单）也再记一遍。
+ * 已知仍不覆盖 `fs.open('w')` / `createWriteStream`（同缺口 ①，记在文件头，不在这里解决）。
+ */
+const SHARED_WRITE_PATTERNS = [
+  {
+    kind: 'sharedFileWrite',
+    re: /\b(?:fs\s*\.\s*)?(?:writeFileSync|writeFile|appendFileSync|appendFile|renameSync|rename|copyFileSync|copyFile|createWriteStream)\s*\(/g,
+    label: 'fs 写盘调用',
+  },
+];
 
 /**
  * 隔离实例识别（第二层 ②）
@@ -1050,7 +1152,7 @@ function classifyWriteSite(lines, lineIdx) {
  * @param {string[]} rawLines
  * @returns {{http: Array, store: Array, declared: Array, verbLines: number[]}}
  */
-function findSideEffects(code, raw, codeLines, starts, rawLines) {
+function findSideEffects(code, raw, codeLines, starts, rawLines, extraPatterns = []) {
   const http = [];
   const store = [];
   const declared = [];
@@ -1081,7 +1183,7 @@ function findSideEffects(code, raw, codeLines, starts, rawLines) {
   }
 
   // A2 写 store（同样只认代码，注释里提到 store.replace() 不再算证据）
-  for (const p of STORE_WRITE_PATTERNS) {
+  for (const p of STORE_WRITE_PATTERNS.concat(extraPatterns)) {
     p.re.lastIndex = 0;
     let sm = p.re.exec(code);
     while (sm !== null) {
@@ -1262,7 +1364,7 @@ function checkCompliance(src, lines) {
  * @param {string} src
  * @returns {Object}
  */
-function analyzeFile(fileName, src) {
+function analyzeFile(fileName, src, mode = 'scripts') {
   // 原文行：供判据 ①②③（标注都写在注释里）与 A3 使用
   const { lines, starts } = splitLines(src);
   // 代码行：把注释抹成空格（等长，行号不变），A1/A2 与隔离识别都只看这里
@@ -1271,7 +1373,7 @@ function analyzeFile(fileName, src) {
   const codeNoStr = stripStrings(code);
   const { lines: codeLines } = splitLines(code);
 
-  const eff = findSideEffects(code, src, codeLines, starts, lines);
+  const eff = findSideEffects(code, src, codeLines, starts, lines, mode === 'shared' ? SHARED_WRITE_PATTERNS : []);
   const bizSites = eff.http.filter((s) => s.verdict === 'business');
   const iso = detectIsolation(code, codeNoStr, src, codeLines, eff.verbLines);
 
@@ -1337,12 +1439,19 @@ function analyzeFile(fileName, src) {
 /**
  * 解析命令行参数。
  * 未知参数一律按「脚本自身异常」处理（退出码 2），避免拼错参数被当成「全部合规」。
+ *
+ * `--shared` 是**增量模式**：只把扫描目标从 `scripts/` 换成 `shared/`，
+ * 默认（不带参数）的行为与输出一字不改。
+ * `--dir <路径> --shared` 组合时以 `--dir` 为准（反向验证：拿探针目录验 `--shared` 的判据）。
+ *
  * @param {string[]} argv
- * @returns {{dir: string, json: boolean, verbose: boolean, help: boolean}}
+ * @returns {{dir: string, dirGiven: boolean, shared: boolean, json: boolean, verbose: boolean, help: boolean}}
  */
 function parseArgs(argv) {
   const out = {
-    dir: fileURLToPath(new URL('.', import.meta.url)),
+    dir: SCRIPTS_DIR,
+    dirGiven: false,
+    shared: false,
     json: false,
     verbose: false,
     help: false,
@@ -1352,14 +1461,20 @@ function parseArgs(argv) {
     if (a === '--json') out.json = true;
     else if (a === '--verbose' || a === '-v') out.verbose = true;
     else if (a === '--help' || a === '-h') out.help = true;
+    else if (a === '--shared') out.shared = true;
     else if (a === '--dir') {
       const v = argv[i + 1];
       if (!v) throw new Error('--dir 需要一个目录参数');
       out.dir = path.resolve(process.cwd(), v);
+      out.dirGiven = true;
       i += 1;
-    } else if (a.startsWith('--dir=')) out.dir = path.resolve(process.cwd(), a.slice(6));
-    else throw new Error(`未知参数：${a}（可用：--json / --verbose / --dir <路径> / --help）`);
+    } else if (a.startsWith('--dir=')) {
+      out.dir = path.resolve(process.cwd(), a.slice(6));
+      out.dirGiven = true;
+    } else throw new Error(`未知参数：${a}（可用：--json / --verbose / --dir <路径> / --shared / --help）`);
   }
+  // `--shared` 未显式给 --dir 时，扫描目标就是 shared/
+  if (out.shared && !out.dirGiven) out.dir = SHARED_DIR;
   return out;
 }
 
@@ -1374,6 +1489,7 @@ function usageText() {
     '  --json             只输出机器可读 JSON（便于接入 verify_all）',
     '  --verbose          额外打印每处写请求/写 store 的原始行与归类依据',
     '  --dir <路径>       换扫描目录（默认 scripts/，反向验证用）',
+    '  --shared           换成 shared/ 目录：只验证「库模块无写副作用」（白名单内报 allowlisted）',
     '  --help             显示本帮助',
     '',
     '退出码：0 全部合规 / 1 有不合规 / 2 脚本自身异常',
@@ -1424,6 +1540,171 @@ function listScripts(dir) {
 }
 
 /**
+ * 读取并分析一批文件（默认模式与 `--shared` 模式共用，保证判据只有一份）。
+ *
+ * @param {string} dir   所在目录
+ * @param {string[]} names 文件名（已由 listScripts 过滤）
+ * @returns {{results: object[], errors: string[]}}
+ */
+function analyzeFiles(dir, names, mode = 'scripts') {
+  const results = [];
+  const errors = [];
+  for (const n of names) {
+    try {
+      // 行尾归一化：analyzeFile 做字符级扫描，靠 '\n' 判定行注释边界；
+      // CRLF 下会先遇到 \r，导致行注释未被清空、后续判定偏差。
+      const src = fs.readFileSync(path.join(dir, n), 'utf8').replace(/\r\n/g, '\n');
+      results.push(analyzeFile(n, src, mode));
+    } catch (e) {
+      errors.push(`${n}：${e.message}`);
+    }
+  }
+  return { results, errors };
+}
+
+/**
+ * `--shared` 模式主流程：验证 `shared/` 顶层库模块「没有写副作用」（白名单内除外）。
+ *
+ * 【与默认模式的三处不同 —— 都是刻意的】
+ *   ① 不下「合规三连」：①⚠️警示 / ②还原路径 / ③目标范围 是给**可执行脚本**的要求，
+ *      库模块没有自己的效果警示可写（副作用发生在调用方）；这里只判「有没有写副作用」。
+ *   ② 白名单内命中报 `allowlisted`（不计 fail）：判据结论仍如实记为「有副作用」，
+ *      只是不阻断（理由见 SHARED_ALLOWLIST 注释）。
+ *   ③ 输出前缀是 `[sideeffect-shared]`：默认模式的汇总行格式一字不改，
+ *      `--shared` 自成一段，互不污染（B5：默认输出逐字节不变）。
+ *
+ * @param {{dir: string, json: boolean, verbose: boolean}} opts
+ * @returns {number} 退出码（0 全部 clean 或仅白名单命中 / 1 有白名单外命中 / 2 自身异常）
+ */
+function mainShared(opts) {
+  // ---- 目录校验：不存在 / 不是目录 → 2（与默认模式同口径）----
+  let stat;
+  try {
+    stat = fs.statSync(opts.dir);
+  } catch {
+    const msg = `扫描目录不存在：${opts.dir}`;
+    if (opts.json) {
+      process.stdout.write(JSON.stringify({ ok: false, exitCode: EXIT_UNEXPECTED, mode: 'shared', dir: opts.dir, errors: [msg] }, null, 2) + '\n');
+    } else {
+      console.error(`[sideeffect-shared] ${msg}`);
+      console.error('[sideeffect-shared] 退出码 2（脚本自身异常）：路径错了不是「不合规」');
+    }
+    return EXIT_UNEXPECTED;
+  }
+  if (!stat.isDirectory()) {
+    const msg = `扫描路径不是目录：${opts.dir}`;
+    if (opts.json) {
+      process.stdout.write(JSON.stringify({ ok: false, exitCode: EXIT_UNEXPECTED, mode: 'shared', dir: opts.dir, errors: [msg] }, null, 2) + '\n');
+    } else {
+      console.error(`[sideeffect-shared] ${msg}`);
+    }
+    return EXIT_UNEXPECTED;
+  }
+
+  // ---- 列目录（沿用 listScripts 的排除规则，排除项照样报数）----
+  let listed;
+  try {
+    listed = listScripts(opts.dir);
+  } catch (e) {
+    const msg = `读取目录失败：${e.message}`;
+    if (opts.json) {
+      process.stdout.write(JSON.stringify({ ok: false, exitCode: EXIT_UNEXPECTED, mode: 'shared', dir: opts.dir, errors: [msg] }, null, 2) + '\n');
+    } else {
+      console.error(`[sideeffect-shared] ${msg}`);
+    }
+    return EXIT_UNEXPECTED;
+  }
+
+  const { results, errors } = analyzeFiles(opts.dir, listed.names, 'shared');
+  if (errors.length > 0) {
+    if (opts.json) {
+      process.stdout.write(
+        JSON.stringify({ ok: false, exitCode: EXIT_UNEXPECTED, mode: 'shared', dir: opts.dir, errors }, null, 2) + '\n',
+      );
+    } else {
+      for (const msg of errors) console.error(`[sideeffect-shared] 读文件失败 ${msg}`);
+      console.error('[sideeffect-shared] 退出码 2（脚本自身异常）：文件读不全时不给结论');
+    }
+    return EXIT_UNEXPECTED;
+  }
+
+  // ---- 判定：clean / allowlisted / fail（判据结论「有/无写副作用」保持为真）----
+  const cleaned = results.filter((r) => !r.hasSideEffect);
+  const withSide = results.filter((r) => r.hasSideEffect);
+  const allowlisted = withSide.filter((r) => SHARED_ALLOWLIST.includes(r.file));
+  const violations = withSide.filter((r) => !SHARED_ALLOWLIST.includes(r.file));
+
+  const summary = {
+    scanned: results.length,
+    sideEffects: withSide.length,
+    allowlisted: allowlisted.length,
+    violations: violations.length,
+    clean: cleaned.length,
+  };
+  const exitCode = violations.length === 0 ? EXIT_OK : EXIT_VIOLATION;
+
+  if (opts.json) {
+    const payload = {
+      ok: exitCode === EXIT_OK,
+      exitCode,
+      mode: 'shared',
+      generatedAt: new Date().toISOString(),
+      dir: opts.dir,
+      summary,
+      allowlist: SHARED_ALLOWLIST.slice(),
+      skipped: listed.skipped,
+      modules: results.map((r) => ({
+        file: r.file,
+        status: !r.hasSideEffect ? 'clean' : (SHARED_ALLOWLIST.includes(r.file) ? 'allowlisted' : 'fail'),
+        hasSideEffect: r.hasSideEffect,
+        evidence: r.evidence,
+      })),
+      errors: [],
+    };
+    process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
+    return exitCode;
+  }
+
+  const out = [];
+  out.push(
+    `[sideeffect-shared] 扫描 ${results.length} 个库模块，识别有写副作用 ${withSide.length} 个` +
+      `（白名单 ${allowlisted.length} 个 / 白名单外 ${violations.length} 个）`,
+  );
+  // 【S9】排除项照样如实报数：绿灯必须能自证「我扫过的就是全部」
+  if (listed.skipped.length > 0) {
+    const byReason = new Map();
+    for (const s of listed.skipped) byReason.set(s.reason, (byReason.get(s.reason) || 0) + 1);
+    const detail = [...byReason.entries()].map(([reason, n]) => `${reason} ${n}`).join('；');
+    out.push(`  （已跳过 ${listed.skipped.length} 个：${detail}）`);
+  }
+
+  const width = results.reduce((mx, r) => Math.max(mx, r.file.length), 0);
+  const pad = (s) => s + ' '.repeat(Math.max(0, width - s.length));
+
+  for (const r of violations) {
+    out.push(`  ✗ ${pad(r.file)} 有写副作用且不在白名单`);
+    for (const ev of r.evidence) out.push(`      ${ev}`);
+    out.push('      —— 新增库模块若确有写副作用，请先确认它应是库还是脚本；'
+      + '只有「库、副作用由调用方承担」才登记 SHARED_ALLOWLIST，别为了绿灯加名字');
+  }
+  for (const r of allowlisted) {
+    out.push(`  ⚑ ${pad(r.file)} 有写副作用，已登记白名单（库模块被 HTTP 入口调用，副作用由调用方承担）`);
+    if (opts.verbose) for (const ev of r.evidence) out.push(`      ${ev}`);
+  }
+  for (const r of cleaned) out.push(`  ✓ ${pad(r.file)} 只读库模块（无写副作用）`);
+
+  // 汇总行（供 verify_all 解析，格式固定）：扫描数 / 有副作用数 / 白名单数 / 白名单外数 / 只读数
+  // 「汇总」二字是锚点：首行也以 `[sideeffect-shared]` 开头，靠它把「报数」与「标题」分开。
+  out.push(
+    `[sideeffect-shared] 汇总 扫描 ${summary.scanned} 个 / 有副作用 ${summary.sideEffects} 个` +
+      ` / 白名单 ${summary.allowlisted} 个 / 白名单外 ${summary.violations} 个 / 只读 ${summary.clean} 个`,
+  );
+
+  process.stdout.write(out.join('\n') + '\n');
+  return exitCode;
+}
+
+/**
  * 主流程。
  * @returns {number} 退出码
  */
@@ -1445,6 +1726,9 @@ function main() {
     process.stdout.write(usageText() + '\n');
     return EXIT_OK;
   }
+
+  // ---- `--shared` 增量模式：走独立主流程，默认模式的输出一字不改 ----
+  if (opts.shared) return mainShared(opts);
 
   // ---- 目录校验：不存在 / 不是目录 → 2（不得是 1）----
   let stat;
@@ -1487,18 +1771,7 @@ function main() {
     return EXIT_UNEXPECTED;
   }
 
-  const results = [];
-  const errors = [];
-  for (const n of names) {
-    try {
-      // 行尾归一化：analyzeFile 做字符级扫描，靠 '\n' 判定行注释边界；
-      // CRLF 下会先遇到 \r，导致行注释未被清空、后续判定偏差。
-      const src = fs.readFileSync(path.join(opts.dir, n), 'utf8').replace(/\r\n/g, '\n');
-      results.push(analyzeFile(n, src));
-    } catch (e) {
-      errors.push(`${n}：${e.message}`);
-    }
-  }
+  const { results, errors } = analyzeFiles(opts.dir, names);
 
   if (errors.length > 0) {
     if (opts.json) {
