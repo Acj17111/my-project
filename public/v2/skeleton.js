@@ -6931,11 +6931,24 @@ function s33HealthTag(level) {
 }
 
 // 屏 33「撤回拆分」按钮可不可点（O3，纯函数便于单测）。
-// 与后端 unsplit 的守卫同口径：已发出报价单（三清单任一 sentQuoteIds 非空）→ 必被
-// 409 SPLIT_ALREADY_SENT 拒绝，按钮提前禁用；没有清单时也禁用（无拆可撤）。
-// 全部条件与后端一致（canSplit / book 存在 / 有清单 / 未发出），不放松也不加码。
+// 与后端 unsplit 的完整守卫链同口径（budgetSplitGate + unsplit 端点）：
+//   ① canSplit —— 权限：ADMIN 或本组 AI 预算员席位（否则 403 BOOK_SPLIT_FORBIDDEN）；
+//   ② book 存在；
+//   ③ keys 非空 —— book.split.lists 有清单（否则 409 BOOK_NOT_SPLIT，无拆可撤）；
+//   ④ book.status === 'CONFIRMED' —— 只有已确认的书能撤回（否则 409 BOOK_NOT_CONFIRMED；
+//      如 LOCKED 已归档 / VOID 作废 / DRAFT / PENDING 等状态即便带 split 也不许撤）；
+//   ⑤ book.windowType === 'eng_budget' —— 只有工程预算书能拆/撤清单（材料/劳务窗口的书
+//      是整屋金额的派生产物，再拆会费用重复计列，后端以 400 NOT_ENG_BUDGET_WINDOW 拒绝）；
+//   ⑥ !hasSent —— 三清单任一 sentQuoteIds 非空即已发出（否则 409 SPLIT_ALREADY_SENT）。
+// 漏掉 ④⑤ 会在「锁定后仍带 split 的书」或「非工程预算书的历史脏数据」上把按钮误判为可点，
+// 点了才报错。全部条件与后端一致，不放松也不加码。
 function s33UnsplitUsable(canSplit, book, keys, hasSent) {
-  return !!(canSplit && book && Array.isArray(keys) && keys.length > 0 && !hasSent);
+  return !!(canSplit
+    && book
+    && book.status === 'CONFIRMED'
+    && book.windowType === 'eng_budget'
+    && Array.isArray(keys) && keys.length > 0
+    && !hasSent);
 }
 
 const S33 = {
@@ -7004,6 +7017,16 @@ function s33Loading(el) {
   ['s33-books', 's33-lists', 's33-checks', 's33-health'].forEach(function (k) {
     const box = $('[data-ov-rows="' + k + '"]', el);
     if (box) box.innerHTML = emptyRow('加载中…');
+  });
+  // 加载中把两个动作按钮都置灰：此时 S33.books 可能是上一组/上一本的旧数据，
+  // 按钮若保留上次的「可点」状态，用户能在加载中点到 → doSplit 拿着旧 book 发 POST。
+  // 这与「按钮禁用状态在所有场景下都准确」同一口径：非 ok 状态不允许操作。
+  const loadingBtns = ['#s33-split', '#s33-unsplit'];
+  loadingBtns.forEach(function (sel) {
+    const b = $(sel, el);
+    if (!b) return;
+    b.disabled = true;
+    b.className = (b.className || '').replace(/\s*disabled/g, '') + ' disabled';
   });
   showErr($('#s33-err', el), '');
   const st = $('.status .st-right', el);
@@ -7338,7 +7361,13 @@ function renderS33(el) {
         + '「钱花在哪类成本」）是两套口径，不可混用。' + (hasSent
           ? ' 已有清单发出报价单（对方已收到报价请求）：撤回按钮已禁用——后端会以 409 SPLIT_ALREADY_SENT 拒绝，'
             + '如需调整请由业主发起重议产生后继版本。'
-          : ' 三张清单都还没发出，此时可以撤回拆分。')
+          : book.status !== 'CONFIRMED'
+            ? ' 该预算书当前状态为 ' + book.status + '，不是已确认（CONFIRMED）：撤回按钮已禁用——'
+              + '只有 CONFIRMED 的书可以撤回拆分（否则 409 BOOK_NOT_CONFIRMED）。'
+            : book.windowType !== 'eng_budget'
+              ? ' 该预算书属于 ' + (WINDOW_TYPE_LABEL[book.windowType] || book.windowType)
+                + '，不是工程预算书：撤回按钮已禁用——材料/劳务窗口的书由工程预算书拆分派生，不能单独撤回清单（后端 400 NOT_ENG_BUDGET_WINDOW）。'
+              : ' 三张清单都还没发出，此时可以撤回拆分。')
       : '拆分动作把整档金额按该档位定点占比切成三张清单（标准档 50% / 43% / 7%），'
         + '并只回填窗口状态与金额，不新建报价单——因为拆分时还不知道发给谁，发给谁是设计在下一步的动作。')
     : '—');
@@ -7353,6 +7382,7 @@ function renderS33(el) {
   if (unBtn) {
     // O3：已发出报价单（hasSent）时后端必然 409 SPLIT_ALREADY_SENT —— 提前禁用按钮，
     // 不让用户「能点→点了报错」。判定收在 s33UnsplitUsable（纯函数，单测锁住）。
+    // 同时含 ④ status==='CONFIRMED' 与 ⑤ windowType==='eng_budget'，与后端同口径。
     const usable = s33UnsplitUsable(canSplit, book, keys, hasSent);
     unBtn.disabled = !usable;
     unBtn.className = 'btn ghost sm' + (usable ? '' : ' disabled');
@@ -7398,6 +7428,9 @@ function renderS33(el) {
 
 async function doSplit(el, action) {
   if (S33.busy) return;
+  // 兜底：加载中 / 未就绪时不允许发起动作。按钮虽已置灰，但这里再拦一道 ——
+  // 避免键盘/脚本触发或按钮状态未及时刷新时，拿着上一组/上一本的旧 book 发 POST。
+  if (S33.mode !== 'ok') return;
   const book = S33.books.filter(function (b) { return b.id === S33.sel; })[0];
   const errBox = $('#s33-err', el);
   if (!book) { showErr(errBox, '请先选中一本预算书'); return; }

@@ -390,22 +390,56 @@ test('s05ErrText 已知码走本地表（抽查一条，防止整表被清空）
  *   按钮提前禁用；没有清单也禁用（无拆可撤）。
  * ======================================================================== */
 
-test('s33UnsplitUsable · 可拆分 + 有清单 + 未发出 → 可点', () => {
+test('s33UnsplitUsable · 可拆分 + 已确认 + 工程预算书 + 有清单 + 未发出 → 可点', () => {
   const f = fn('s33UnsplitUsable');
-  assert.equal(f(true, { id: 'b1' }, ['material', 'labor', 'auxiliary'], false), true);
+  const book = { id: 'b1', status: 'CONFIRMED', windowType: 'eng_budget' };
+  assert.equal(f(true, book, ['material', 'labor', 'auxiliary'], false), true);
 });
 
 test('s33UnsplitUsable · 已发出（hasSent）→ 禁用（后端 409 SPLIT_ALREADY_SENT 同口径）', () => {
   const f = fn('s33UnsplitUsable');
-  assert.equal(f(true, { id: 'b1' }, ['material'], true), false,
+  const book = { id: 'b1', status: 'CONFIRMED', windowType: 'eng_budget' };
+  assert.equal(f(true, book, ['material'], true), false,
     '已发出报价单时按钮必须禁用，不能让用户点了才报 409');
 });
 
 test('s33UnsplitUsable · 无清单 / 无权限 / 无书 → 禁用', () => {
   const f = fn('s33UnsplitUsable');
-  assert.equal(f(true, { id: 'b1' }, [], false), false, '没有清单无拆可撤');
-  assert.equal(f(false, { id: 'b1' }, ['material'], false), false, '无 canSplit 权限');
+  const book = { id: 'b1', status: 'CONFIRMED', windowType: 'eng_budget' };
+  assert.equal(f(true, book, [], false), false, '没有清单无拆可撤');
+  assert.equal(f(false, book, ['material'], false), false, '无 canSplit 权限');
   assert.equal(f(true, null, ['material'], false), false, '没有选中书');
+});
+
+/* --------------------------------------------------------------------------
+ * O3 边界 · 状态 / 窗口类型不符 → 禁用（与后端 BOOK_NOT_CONFIRMED / NOT_ENG_BUDGET_WINDOW 同口径）
+ *   之前 s33UnsplitUsable 只判 canSplit/book/keys/hasSent，漏了后端 unsplit 的两条前置：
+ *     ④ book.status !== 'CONFIRMED'（如 LOCKED 已归档、VOID 作废、DRAFT/PENDING）→ 必被 409 挡；
+ *     ⑤ book.windowType !== 'eng_budget'（材料/劳务窗口的书）→ 必被 400 NOT_ENG_BUDGET_WINDOW 挡。
+ *   这两种数据都真实可达（锁定后仍保留 split；历史材料/劳务书可能带 split），
+ *   不判会把按钮误显示为可点，点了才报错。
+ * ------------------------------------------------------------------------ */
+test('s33UnsplitUsable · 非 CONFIRMED（LOCKED / VOID / DRAFT）→ 禁用（后端 409 BOOK_NOT_CONFIRMED 口径）', () => {
+  const f = fn('s33UnsplitUsable');
+  const keys = ['material', 'labor', 'auxiliary'];
+  for (const st of ['LOCKED', 'VOID', 'DRAFT', 'PENDING', 'SUPERSEDED']) {
+    const book = { id: 'b1', status: st, windowType: 'eng_budget' };
+    assert.equal(f(true, book, keys, false), false,
+      `status=${st} 带 split 也不能撤：按钮必须禁用`);
+  }
+  // 对照：CONFIRMED 时可点，确保上面的循环不是恒 false
+  assert.equal(f(true, { id: 'b1', status: 'CONFIRMED', windowType: 'eng_budget' }, keys, false), true);
+});
+
+test('s33UnsplitUsable · 非工程预算窗口（mat_budget / labor_budget）→ 禁用（后端 400 NOT_ENG_BUDGET_WINDOW 口径）', () => {
+  const f = fn('s33UnsplitUsable');
+  const keys = ['material', 'labor', 'auxiliary'];
+  for (const wt of ['mat_budget', 'labor_budget']) {
+    const book = { id: 'b1', status: 'CONFIRMED', windowType: wt };
+    assert.equal(f(true, book, keys, false), false,
+      `windowType=${wt} 不是工程预算书，不能撤回拆分：按钮必须禁用`);
+  }
+  assert.equal(f(true, { id: 'b1', status: 'CONFIRMED', windowType: 'eng_budget' }, keys, false), true);
 });
 
 /* --------------------------------------------------------------------------
@@ -423,7 +457,7 @@ test('hasSent 推导链 · sentQuoteIds 非空 → hasSent=true → 撤回按钮
 
   // ① 只有材料清单发出过报价单（sentQuoteIds 非空）→ hasSent 必须为 true → 禁用
   const bookSent = {
-    id: 'b1',
+    id: 'b1', status: 'CONFIRMED', windowType: 'eng_budget',
     split: { lists: {
       material: { sentQuoteIds: ['Q1'] },
       labor: { sentQuoteIds: [] },
@@ -437,7 +471,7 @@ test('hasSent 推导链 · sentQuoteIds 非空 → hasSent=true → 撤回按钮
 
   // ② 三清单 sentQuoteIds 全空 → hasSent 必须为 false → 可点
   const bookClean = {
-    id: 'b1',
+    id: 'b1', status: 'CONFIRMED', windowType: 'eng_budget',
     split: { lists: {
       material: { sentQuoteIds: [] },
       labor: { sentQuoteIds: [] },

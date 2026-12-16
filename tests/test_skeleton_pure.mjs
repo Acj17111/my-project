@@ -385,3 +385,28 @@ test('emptyRow / failRows · 输出含提示文案的 HTML 片段', () => {
   assert.match(e('暂无数据'), /暂无数据/);
   assert.match(f2('读取失败'), /读取失败|重试/);
 });
+
+/* ==========================================================================
+ * 屏 33 加载态保护（O3 边界）· 按钮禁用状态在所有场景下都准确
+ *   加载中（S33.mode !== 'ok'）时，S33.books 可能是上一组/上一本的旧数据；
+ *   若按钮保留上次的「可点」状态，用户能在加载中点到 → doSplit 拿着旧 book 发 POST。
+ *   因此：① s33Loading 必须把 #s33-split / #s33-unsplit 置灰；
+ *         ② doSplit 入口必须再拦一道 S33.mode !== 'ok'（兜底，防绕过）。
+ * ======================================================================== */
+
+test('s33Loading · 加载中把 s33-split / s33-unsplit 两个按钮置灰', () => {
+  const src = RAW.replace(/\r\n/g, '\n');
+  const fnBody = src.match(/function s33Loading\(el\) \{[\s\S]*?\n\}/);
+  assert.ok(fnBody, 'skeleton.js 里应有 s33Loading 函数');
+  const body = fnBody[0];
+  assert.match(body, /#s33-split/, 's33Loading 必须覆盖 #s33-split');
+  assert.match(body, /#s33-unsplit/, 's33Loading 必须覆盖 #s33-unsplit');
+  assert.match(body, /\.disabled\s*=\s*true/, 's33Loading 必须把按钮 disabled 置 true');
+});
+
+test('doSplit · 入口拦 S33.mode !== \'ok\'（兜底，防止加载中拿着旧 book 发 POST）', () => {
+  const src = RAW.replace(/\r\n/g, '\n');
+  const fnBody = src.match(/async function doSplit\(el, action\) \{[\s\S]*?\n\}/);
+  assert.ok(fnBody, 'skeleton.js 里应有 doSplit 函数');
+  assert.match(fnBody[0], /S33\.mode !== 'ok'/, 'doSplit 入口必须有 S33.mode 守卫');
+});
