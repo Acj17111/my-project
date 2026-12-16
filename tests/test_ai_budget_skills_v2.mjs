@@ -23,6 +23,7 @@ import {
   AI_BUDGET_SKILLS_NOTE,
   BUDGET_SIGNAL_TERMS,
   SKILL_ROUTE_NOTE,
+  WEAK_SIGNAL_TERMS,
   extractBudgetParams,
   routeBudgetSkill,
   skillRegistryView,
@@ -127,9 +128,24 @@ test('注册表 · 泛词不入表（「钱」「价」不能当触发词，否�
   for (const vague of ['钱', '价', '费', '多少', '预算员', '工程']) {
     assert.equal(all.includes(vague), false, `「${vague}」太泛，不得直接作为触发关键词`);
   }
-  // 但预算强信号词表里必须有任务卡点名的那些词
-  for (const term of ['造价', '预算', '清单', '算量', '图纸']) {
+  // 强信号词表：造价专有词必须在（F2 把「预算」「清单」降级成弱信号，故不再要求它们在这里；
+  // 但「造价 / 算量 / 图纸」这类造价专有词仍是 high 的门槛，一个都不能少）
+  for (const term of ['造价', '算量', '工程量', '图纸', '单价', '核减', '审价', '结算',
+    '稽核', '套额', '组价', '索赔', '分部分项', '项目特征', '计量单位']) {
     assert.ok(BUDGET_SIGNAL_TERMS.includes(term), `BUDGET_SIGNAL_TERMS 必须含「${term}」`);
+  }
+  // 弱信号（泛词）专门登记在 WEAK_SIGNAL_TERMS 里，不再混进强信号
+  for (const weak of ['清单', '预算']) {
+    assert.ok(WEAK_SIGNAL_TERMS.includes(weak), `「${weak}」应登记为弱信号词`);
+    assert.equal(BUDGET_SIGNAL_TERMS.includes(weak), false,
+      `「${weak}」是泛词，不得留在强信号表里（否则「搬家清单」会拿到 high）`);
+  }
+  assert.equal(BUDGET_SIGNAL_TERMS.filter((t) => WEAK_SIGNAL_TERMS.includes(t)).length, 0,
+    '强 / 弱两个集合必须无交集，否则口径分裂');
+  // 降级的是「置信门槛」，不是「命中词」：清单 / 预算 仍留在 drawing 的 keywords 里
+  const drawing = AI_BUDGET_SKILLS.find((s) => s.id === 'drawing-takeoff-budget');
+  for (const kw of ['清单', '预算']) {
+    assert.ok(drawing.keywords.includes(kw), `「${kw}」必须仍在 keywords 里（删了「编个预算清单」就变 null）`);
   }
 });
 
@@ -357,6 +373,126 @@ test('F1 · 正常解析不受影响（回归锁）', () => {
   const r = routeBudgetSkill('造价核减：合同价120万元 面积320平方米');
   assert.equal(r.skillId, 'cost-auditor');
   assert.deepEqual(r.params, { area: 320, amount: 1200000 });
+});
+
+/* --------------------------------------------------------------------------
+ * F2 · 泛词降级：`清单` / `预算` 能让技能上桌，但拿不到 high
+ *
+ * 「搬家清单」「时间预算」不是造价问题。旧实现把它们当强信号 → confidence 虚报 high，
+ * 等于让 AI 预算员对着一份搬家清单摆出权威姿态。这里锁住新的置信门槛。
+ * ------------------------------------------------------------------------ */
+
+test('F2 · 泛词单独命中：仍路由到 drawing，但 confidence 只能是 low', () => {
+  const vagueTexts = [
+    '帮我列个搬家清单', '待办清单模板', '会议纪要清单', '任务清单', '发货清单',
+    '采购清单整理一下', '时间预算怎么排', '我的时间预算不够',
+  ];
+  for (const text of vagueTexts) {
+    const r = routeBudgetSkill(text);
+    assert.ok(r, `「${text}」仍应路由到算量技能（不丢真命中）`);
+    assert.equal(r.skillId, 'drawing-takeoff-budget', `「${text}」的归属`);
+    assert.equal(r.confidence, 'low', `「${text}」只含泛词，不得报 high`);
+    assert.ok(r.matched.length > 0);
+  }
+});
+
+test('F2 · 强信号词命中：图纸 / 造价 这类造价专有词仍是 high（门槛没有被抬高跑偏）', () => {
+  const high = [
+    ['这个图纸要算一下工程量', 'drawing-takeoff-budget'],
+    ['帮我审一下造价报价，核减多少', 'cost-auditor'],
+    ['按 GB 50857 编清单', 'drawing-takeoff-budget'],
+    ['按 gb 50500 做清单', 'drawing-takeoff-budget'],
+    ['工程量清单怎么编', 'drawing-takeoff-budget'],
+    ['这份报价帮我做个单价分析', 'cost-auditor'],
+  ];
+  for (const [text, id] of high) {
+    const r = routeBudgetSkill(text);
+    assert.ok(r, `「${text}」必须命中`);
+    assert.equal(r.skillId, id, `「${text}」归属`);
+    assert.equal(r.confidence, 'high', `「${text}」含强信号词，应为 high`);
+  }
+  assert.equal(routeBudgetSkill('今天天气怎么样'), null, '不命中仍是 null，不受 F2 影响');
+});
+
+test('F2 · 强 / 弱信号分工：GB 规范号补进强信号，清单・预算只在弱信号', () => {
+  // GB 50857 / GB 50500 是造价专有规范号，单独出现也该给 high
+  assert.ok(BUDGET_SIGNAL_TERMS.includes('GB 50857'));
+  assert.ok(BUDGET_SIGNAL_TERMS.includes('GB 50500'));
+  const onlyGb = routeBudgetSkill('GB 50857');
+  assert.ok(onlyGb, 'GB 规范号单独出现也要能路由到算量技能');
+  assert.equal(onlyGb.skillId, 'drawing-takeoff-budget');
+  assert.equal(onlyGb.confidence, 'high', '规范号是造价专有强信号');
+  // 弱信号词单独出现 → low（强信号表里没有它，命中词里仍有它）
+  const onlyBudget = routeBudgetSkill('预算');
+  assert.ok(onlyBudget);
+  assert.equal(onlyBudget.confidence, 'low');
+  assert.deepEqual(onlyBudget.matched, ['预算']);
+});
+
+/* --------------------------------------------------------------------------
+ * F3 · 排序：budgetDomain 一级键 + 重叠词最小覆盖集
+ *
+ * 旧实现「命中数多的先胜」，于是句子里出现 2 个开发类词就能把造价问题抢走；
+ * 且 `单价`+`单价分析` 双计分，让同一个意思换个措辞就翻盘。
+ * ------------------------------------------------------------------------ */
+
+test('F3 · 预算问题不被开发类词抢走（dsh 2 个词压不死「造价」）', () => {
+  const a = routeBudgetSkill('用 dsh 插件帮我生成造价清单');
+  assert.ok(a, '这句话有造价，必须命中');
+  const aSkill = AI_BUDGET_SKILLS.find((s) => s.id === a.skillId);
+  assert.equal(aSkill.budgetDomain, true, '预算问题必须落到预算本行，不得落到 dsh');
+  assert.notEqual(a.skillId, 'dsh-plugin-developer');
+  assert.equal(a.skillId, 'cost-auditor', 'cost(造价) 与 drawing(清单) 各 1 命中 → 并列取 priority 10>9');
+  assert.equal(a.confidence, 'high');
+
+  const b = routeBudgetSkill('dsh 插件 cordis defineTool 预算怎么算');
+  assert.ok(b);
+  const bSkill = AI_BUDGET_SKILLS.find((s) => s.id === b.skillId);
+  assert.equal(bSkill.budgetDomain, true, 'dsh 4 个词也不许抢走「预算」这个词的问题');
+  assert.equal(b.skillId, 'drawing-takeoff-budget');
+  assert.equal(b.confidence, 'low', '「预算」是弱信号 → low（与 F2 同一条门槛）');
+});
+
+test('F3 · 预算域 0 命中时，开发类技能照旧能路由（规则没有把 dsh 封死）', () => {
+  const dsh = routeBudgetSkill('帮我写个 dsh 插件');
+  assert.ok(dsh);
+  assert.equal(dsh.skillId, 'dsh-plugin-developer');
+  assert.equal(dsh.confidence, 'low');
+
+  const opc = routeBudgetSkill('OpenOPC 的 287 个 AI 员工怎么编排');
+  assert.ok(opc);
+  assert.equal(opc.skillId, 'openopc-ai-company');
+  assert.equal(opc.confidence, 'low');
+});
+
+test('F3 · 重叠关键词按最小覆盖集计分：`单价分析` 不再单算 `单价`，措辞不再翻盘', () => {
+  // 修前：「单价 图纸 清单」→ drawing（2 vs 1）；「单价分析 图纸清单」→ cost（2=2 并列取 priority）→ 翻盘
+  const a = routeBudgetSkill('单价 图纸 清单');
+  const b = routeBudgetSkill('单价分析 图纸清单');
+  assert.ok(a && b);
+  assert.equal(a.skillId, 'drawing-takeoff-budget', '图纸+清单 = 2 命中，胜过 单价 1 命中');
+  assert.equal(b.skillId, a.skillId, '同一个意思换个措辞，结果必须一致（不得翻盘）');
+  assert.equal(b.confidence, a.confidence, '置信也一致');
+  assert.equal(a.confidence, 'high', '两者都含强信号词');
+  // 「单价分析」命中后，cost 侧只记 1 个信号（不是 单价 + 单价分析 两个）
+  const costHit = routeBudgetSkill('帮我做单价分析');
+  assert.equal(costHit.skillId, 'cost-auditor');
+  assert.deepEqual(costHit.matched, ['单价分析'], '被更长命中词覆盖的短词不再重复列出');
+
+  // 同理：`清单编制` 命中则不再单算 `清单`
+  const c = routeBudgetSkill('清单编制怎么套定额');
+  assert.equal(c.skillId, 'drawing-takeoff-budget');
+  assert.deepEqual(c.matched, ['清单编制'], '清单 被 清单编制 覆盖，不重复计分');
+});
+
+test('F3 · 两键都不冲突时优先级顺序不变：命中数仍能分出高下（同域内）', () => {
+  // 同域内：命中数多者胜 —— 这条旧规则没有被 budgetDomain 一级键顶掉
+  const many = routeBudgetSkill('图纸算量 工程量 清单 分部分项');
+  assert.equal(many.skillId, 'drawing-takeoff-budget');
+  assert.ok(many.matched.length >= 4, `同域内仍按命中数取胜，实际 matched=${JSON.stringify(many.matched)}`);
+  // 同域同分：仍按 priority（造价 10 > 算量 9）
+  const tie = routeBudgetSkill('这份图纸的造价也帮我核一下');
+  assert.equal(tie.skillId, 'cost-auditor', '同域同分取 priority 高者，与 F3 之前一致');
 });
 
 test('A7 · 路由纯函数无副作用：不改注册表、结果与调用次数无关', () => {
