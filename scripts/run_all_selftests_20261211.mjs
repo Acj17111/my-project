@@ -127,6 +127,12 @@ const SELFTESTS = [
     checks: 'check_deps_version.mjs',
     args: ['node', 'scripts/selftest_deps_version_20261211.mjs'],
   },
+
+  {
+    cmd: 'check:refignore:selftest',
+    checks: 'check_ref_ignore_20261216.mjs',
+    args: ['node', 'scripts/selftest_ref_ignore_readonly_20261216.mjs'],
+  },
 ];
 
 /**
@@ -173,6 +179,7 @@ const STATIC_CHECKERS = [
   'check_v2_api_20261207.mjs',
   'lint_no_cjk_keys.py',
   'md_watch_check.mjs',
+  'check_ref_ignore_20261216.mjs',
 ];
 
 /**

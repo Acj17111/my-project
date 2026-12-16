@@ -88,7 +88,8 @@
     "ci:postpush": "node scripts/ci_post_push_check.mjs",
     "ci:postpush:json": "node scripts/ci_post_push_check.mjs --json",
     "check:refignore": "node scripts/check_ref_ignore_20261216.mjs",
-    "check:refignore:json": "node scripts/check_ref_ignore_20261216.mjs --json"
+    "check:refignore:json": "node scripts/check_ref_ignore_20261216.mjs --json",
+    "check:refignore:selftest": "node scripts/selftest_ref_ignore_readonly_20261216.mjs"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
