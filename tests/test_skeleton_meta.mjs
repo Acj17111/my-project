@@ -305,12 +305,16 @@ test('CONTRACT_STATUS / QUOTE_STATUS 常量：三态齐全且色标固定', () =
   });
 });
 
-test('AMOUNT_SOURCE 常量：三种金额口径，含合同依据标识', () => {
+test('AMOUNT_SOURCE 常量：四种金额口径（含 M2 的 pending_split），含合同依据标识', () => {
   const m = plain(val('AMOUNT_SOURCE'));
-  assert.deepEqual(Object.keys(m).sort(), ['split_labor', 'split_material', 'tier_total']);
+  assert.deepEqual(Object.keys(m).sort(), ['pending_split', 'split_labor', 'split_material', 'tier_total']);
   assert.equal(m.tier_total.tag, '整档口径');
   assert.equal(m.split_material.tag, '清单口径');
   assert.equal(m.split_labor.tag, '清单口径');
+  // M2：pending_split＝「已定档、预算书还没拆」，绝不能与「未定档」混成同一个徽标
+  assert.notEqual(m.pending_split.tag, '未定档', 'pending_split 是已定档待拆分，不是未定档');
+  assert.match(m.pending_split.title, /待拆分/);
+  assert.equal(m.pending_split.cls, 'line');
 });
 
 test('LIST_LABEL 常量：三清单中文名（屏 33 展示用）', () => {
