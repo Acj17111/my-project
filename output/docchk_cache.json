@@ -1,0 +1,2354 @@
+{
+ "docs/00_交付文档总目录_20261207_v1.md": {
+  "sig": "9783:1796650375",
+  "v": 1,
+  "r": {
+   "path": "docs/00_交付文档总目录_20261207_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/30个项目组清单_20261208_v1.md": {
+  "sig": "5702:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/30个项目组清单_20261208_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/48屏真实浏览器渲染验证报告_20261208_v1.md": {
+  "sig": "9968:1796787421",
+  "v": 1,
+  "r": {
+   "path": "docs/48屏真实浏览器渲染验证报告_20261208_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/57席编制明细_从48屏反推_20261207_v1.md": {
+  "sig": "28529:1796788193",
+  "v": 1,
+  "r": {
+   "path": "docs/57席编制明细_从48屏反推_20261207_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/A-prime方案落地说明_memberCount告警_20261208_v1.md": {
+  "sig": "8797:1796727192",
+  "v": 1,
+  "r": {
+   "path": "docs/A-prime方案落地说明_memberCount告警_20261208_v1.md",
+   "missing": 1,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 1,
+   "entity_detail": "无法归因：key=`${groupKey}（不含实体敏感字符，只能是真丢内容）",
+   "entity_note": ""
+  }
+ },
+ "docs/A3负责人与时间查证_20261209_v1.md": {
+  "sig": "4883:1796794089",
+  "v": 1,
+  "r": {
+   "path": "docs/A3负责人与时间查证_20261209_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI工作流演示数据清理说明_20261209_v1.md": {
+  "sig": "8590:1796820219",
+  "v": 1,
+  "r": {
+   "path": "docs/AI工作流演示数据清理说明_20261209_v1.md",
+   "missing": 2,
+   "suspect": false,
+   "err": null,
+   "entity_ok": true,
+   "entity_feats": 2,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI角色职责边界与实现说明_20261209_v1.md": {
+  "sig": "11552:1796881401",
+  "v": 1,
+  "r": {
+   "path": "docs/AI角色职责边界与实现说明_20261209_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI资料员岗位说明书_20261210_v1.md": {
+  "sig": "12265:1796867265",
+  "v": 1,
+  "r": {
+   "path": "docs/AI资料员岗位说明书_20261210_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI资料员职责与工作流程_20261209_v1.md": {
+  "sig": "12803:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/AI资料员职责与工作流程_20261209_v1.md",
+   "missing": 1,
+   "suspect": false,
+   "err": null,
+   "entity_ok": true,
+   "entity_feats": 1,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员_P2P3问题清单_20261210.md": {
+  "sig": "14465:1796884660",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员_P2P3问题清单_20261210.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员操作说明_20261208_v1.md": {
+  "sig": "17591:1796778227",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员操作说明_20261208_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员操作说明_20261208_v2.md": {
+  "sig": "27697:1796778227",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员操作说明_20261208_v2.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI工作流清理执行记录_20261209_v1.md": {
+  "sig": "5938:1796820989",
+  "v": 1,
+  "r": {
+   "path": "docs/AI工作流清理执行记录_20261209_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员操作说明_20261208_v3.md": {
+  "sig": "34645:1796736789",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员操作说明_20261208_v3.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] AI预算员操作说明_20261208_v3  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员操作说明_20261208_v4.md": {
+  "sig": "38674:1796858029",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员操作说明_20261208_v4.md",
+   "missing": 1,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 1,
+   "entity_detail": "无法归因：constkey=`${grou（不含实体敏感字符，只能是真丢内容）",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员职责对照表_产品确认_20261210.md": {
+  "sig": "7054:1797477247",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员职责对照表_产品确认_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] AI预算员职责对照表_产品确认_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员职责范围与实现审查_v3_20261210.md": {
+  "sig": "13449:1796894388",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员职责范围与实现审查_v3_20261210.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员职责范围清单_v2_重跑_20261210.md": {
+  "sig": "12828:1796890818",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员职责范围清单_v2_重跑_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] AI预算员职责范围清单_v2_重跑_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员职责边界与实现审查_20261210_v1.md": {
+  "sig": "25774:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员职责边界与实现审查_20261210_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/AI预算员默认技能清单_20261216_v1.md": {
+  "sig": "10420:1797428810",
+  "v": 1,
+  "r": {
+   "path": "docs/AI预算员默认技能清单_20261216_v1.md",
+   "missing": 6,
+   "suspect": false,
+   "err": null,
+   "entity_ok": true,
+   "entity_feats": 6,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/CSS变量速查表_20261207_v1.md": {
+  "sig": "7296:1796789935",
+  "v": 1,
+  "r": {
+   "path": "docs/CSS变量速查表_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] CSS变量速查表_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 125%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/GitHub推送排查记录_20261212.md": {
+  "sig": "13969:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/GitHub推送排查记录_20261212.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] GitHub推送排查记录_20261212  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/GitHub默认分支切换与推送记录_20261215_v1.md": {
+  "sig": "12541:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/GitHub默认分支切换与推送记录_20261215_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] GitHub默认分支切换与推送记录_20261215_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/Git合并拦截的两个固有限制_20261209_v1.md": {
+  "sig": "7837:1796791087",
+  "v": 1,
+  "r": {
+   "path": "docs/Git合并拦截的两个固有限制_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] Git合并拦截的两个固有限制_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/P2-1评估_魔数10改为null_20261208_v1.md": {
+  "sig": "7542:1796726373",
+  "v": 1,
+  "r": {
+   "path": "docs/P2-1评估_魔数10改为null_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] P2-1评估_魔数10改为null_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/P3-14_背景段_20261209_v1.md": {
+  "sig": "2431:1796801614",
+  "v": 1,
+  "r": {
+   "path": "docs/P3-14_背景段_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] P3-14_背景段_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 113%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/PDF排版与批量生成核对报告_20261208_v1.md": {
+  "sig": "10923:1796713218",
+  "v": 1,
+  "r": {
+   "path": "docs/PDF排版与批量生成核对报告_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] PDF排版与批量生成核对报告_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/S0-S5可解决项处置说明_20261204_v1.md": {
+  "sig": "8106:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/S0-S5可解决项处置说明_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] S0-S5可解决项处置说明_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/S0-S5重跑结果与问题清单_20261204_v1.md": {
+  "sig": "11089:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/S0-S5重跑结果与问题清单_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] S0-S5重跑结果与问题清单_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/Spec_A_窗口划分裁决_20261204_v1.md": {
+  "sig": "7006:1796395778",
+  "v": 1,
+  "r": {
+   "path": "docs/Spec_A_窗口划分裁决_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] Spec_A_窗口划分裁决_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 124%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/Spec_B_身份与窗口角色枚举_20261204_v1.md": {
+  "sig": "12827:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/Spec_B_身份与窗口角色枚举_20261204_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/Trae-CN两份材料核查报告_20261208_v1.md": {
+  "sig": "11538:1796788193",
+  "v": 1,
+  "r": {
+   "path": "docs/Trae-CN两份材料核查报告_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] Trae-CN两份材料核查报告_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/cloud_integration_report_20261205_v1.md": {
+  "sig": "17477:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/cloud_integration_report_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] cloud_integration_report_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 113%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/docx重建逐条明细_34处_20261209_v1.md": {
+  "sig": "7120:1796786769",
+  "v": 1,
+  "r": {
+   "path": "docs/docx重建逐条明细_34处_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] docx重建逐条明细_34处_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/groups-memberCount外部直读排查_20261208_v1.md": {
+  "sig": "9876:1796729372",
+  "v": 1,
+  "r": {
+   "path": "docs/groups-memberCount外部直读排查_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] groups-memberCount外部直读排查_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/memberCount字段排查报告_20261208_v1.md": {
+  "sig": "9982:1796725500",
+  "v": 1,
+  "r": {
+   "path": "docs/memberCount字段排查报告_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] memberCount字段排查报告_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/phase1_architecture_20261205_v1.md": {
+  "sig": "184195:1796787421",
+  "v": 1,
+  "r": {
+   "path": "docs/phase1_architecture_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[ FAIL(1)] phase1_architecture_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 1 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/phase1_decisions_20261205_v1.md": {
+  "sig": "29467:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/phase1_decisions_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] phase1_decisions_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/phase1_product_20261205_v1.md": {
+  "sig": "80250:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/phase1_product_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] phase1_product_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/phase3_test_report_20261205_v1.md": {
+  "sig": "25210:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/phase3_test_report_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] phase3_test_report_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/phase5_online_acceptance_20261205_v1.md": {
+  "sig": "28106:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/phase5_online_acceptance_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] phase5_online_acceptance_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/v1变更材料表单下线方案_20261206_v1.md": {
+  "sig": "9015:1796531117",
+  "v": 1,
+  "r": {
+   "path": "docs/v1变更材料表单下线方案_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] v1变更材料表单下线方案_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/v1界面时区漏洞清单_20261206_v1.md": {
+  "sig": "12857:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/v1界面时区漏洞清单_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] v1界面时区漏洞清单_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/v2接口存在性校验评估_20261207_v1.md": {
+  "sig": "12300:1796787421",
+  "v": 1,
+  "r": {
+   "path": "docs/v2接口存在性校验评估_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] v2接口存在性校验评估_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/三档判定模式_可复用指南_20261207_v1.md": {
+  "sig": "10930:1796623887",
+  "v": 1,
+  "r": {
+   "path": "docs/三档判定模式_可复用指南_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 三档判定模式_可复用指南_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/三项待确认_实现建议_20261210.md": {
+  "sig": "11833:1796891505",
+  "v": 1,
+  "r": {
+   "path": "docs/三项待确认_实现建议_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 三项待确认_实现建议_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/云端全量备份说明_20261204_v1.md": {
+  "sig": "7928:1796787421",
+  "v": 1,
+  "r": {
+   "path": "docs/云端全量备份说明_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 云端全量备份说明_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 113%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/云端迁移报告_90组转30组_20261204_v1.md": {
+  "sig": "8598:1796388216",
+  "v": 1,
+  "r": {
+   "path": "docs/云端迁移报告_90组转30组_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 云端迁移报告_90组转30组_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/交接备注_三个易踩的坑_20261207_v1.md": {
+  "sig": "7055:1796622023",
+  "v": 1,
+  "r": {
+   "path": "docs/交接备注_三个易踩的坑_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 交接备注_三个易踩的坑_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/产品确认催办包_20261207_v1.md": {
+  "sig": "6216:1796634238",
+  "v": 1,
+  "r": {
+   "path": "docs/产品确认催办包_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 产品确认催办包_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/任务卡_M1_面积入参边界校验_20261216_v1.md": {
+  "sig": "16671:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/任务卡_M1_面积入参边界校验_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 任务卡_M1_面积入参边界校验_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/任务卡_M2M3_未拆分暴露总价与金额白名单_20261216_v1.md": {
+  "sig": "18749:1797422238",
+  "v": 1,
+  "r": {
+   "path": "docs/任务卡_M2M3_未拆分暴露总价与金额白名单_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 任务卡_M2M3_未拆分暴露总价与金额白名单_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 114%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1.md": {
+  "sig": "10139:1797429104",
+  "v": 1,
+  "r": {
+   "path": "docs/任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.md": {
+  "sig": "16651:1797424346",
+  "v": 1,
+  "r": {
+   "path": "docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 任务卡_S1_AI预算员技能注册与意图路由_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/任务卡_TC-RECT-20261210-01.md": {
+  "sig": "21607:1796885919",
+  "v": 1,
+  "r": {
+   "path": "docs/任务卡_TC-RECT-20261210-01.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[WARN(4条TQ-03)] 任务卡_TC-RECT-20261210-01  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/任务状态说明_M3交付物3_20261210.md": {
+  "sig": "11966:1796889081",
+  "v": 1,
+  "r": {
+   "path": "docs/任务状态说明_M3交付物3_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 任务状态说明_M3交付物3_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 123%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/体检命令手册_20261207_v1.md": {
+  "sig": "27703:1796858208",
+  "v": 1,
+  "r": {
+   "path": "docs/体检命令手册_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 体检命令手册_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/体检清单_16项检查说明_20261209_v1.md": {
+  "sig": "13900:1796784828",
+  "v": 1,
+  "r": {
+   "path": "docs/体检清单_16项检查说明_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 体检清单_16项检查说明_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/体检结论摘要_20261207_v1.md": {
+  "sig": "2114:1796644894",
+  "v": 1,
+  "r": {
+   "path": "docs/体检结论摘要_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 体检结论摘要_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/使用说明_20261205_v1.md": {
+  "sig": "7531:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/使用说明_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 使用说明_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 124%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/使用说明_检查器自检与本次改动_20261211.md": {
+  "sig": "19543:1796964642",
+  "v": 1,
+  "r": {
+   "path": "docs/使用说明_检查器自检与本次改动_20261211.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 使用说明_检查器自检与本次改动_20261211  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/供应商结算权限变更清单_20261207_v1.md": {
+  "sig": "11675:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/供应商结算权限变更清单_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 供应商结算权限变更清单_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/分支上游追踪配置说明_20261216_v1.md": {
+  "sig": "6338:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/分支上游追踪配置说明_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 分支上游追踪配置说明_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/分析_agentRosterView口径_20261210.md": {
+  "sig": "11441:1796895616",
+  "v": 1,
+  "r": {
+   "path": "docs/分析_agentRosterView口径_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 分析_agentRosterView口径_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/判据规则_盖章版判定_20261208_v6.md": {
+  "sig": "6526:1796780452",
+  "v": 1,
+  "r": {
+   "path": "docs/判据规则_盖章版判定_20261208_v6.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 判据规则_盖章版判定_20261208_v6  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/副作用检查_误报排除规则清单_20261211.md": {
+  "sig": "14694:1796957788",
+  "v": 1,
+  "r": {
+   "path": "docs/副作用检查_误报排除规则清单_20261211.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 副作用检查_误报排除规则清单_20261211  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/反向验证_固定动作与检查清单_20261211.md": {
+  "sig": "9996:1796959338",
+  "v": 1,
+  "r": {
+   "path": "docs/反向验证_固定动作与检查清单_20261211.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 反向验证_固定动作与检查清单_20261211  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更对比_行尾校验固化CI_d40c6ee_e419e76_20261215_v1.md": {
+  "sig": "4529:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/变更对比_行尾校验固化CI_d40c6ee_e419e76_20261215_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更对比_行尾校验固化CI_d40c6ee_e419e76_20261215_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更摘要_时区全链路收尾_20261206_v1.md": {
+  "sig": "2866:1796566583",
+  "v": 1,
+  "r": {
+   "path": "docs/变更摘要_时区全链路收尾_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更摘要_时区全链路收尾_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_8屏加载态按钮置灰与守卫_20261216_v1.md": {
+  "sig": "4543:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_8屏加载态按钮置灰与守卫_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_8屏加载态按钮置灰与守卫_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 114%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_M3体检补强_20261210.md": {
+  "sig": "16755:1796913490",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_M3体检补强_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_M3体检补强_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_PDF本地服务自动恢复_20261204_v1.md": {
+  "sig": "8790:1796377322",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_PDF本地服务自动恢复_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_PDF本地服务自动恢复_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_endsWith路由支持_20261207_v1.md": {
+  "sig": "5448:1796650352",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_endsWith路由支持_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_endsWith路由支持_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_order重复键修复_20261204_v1.md": {
+  "sig": "6041:1796389456",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_order重复键修复_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_order重复键修复_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_seatMismatch自检_20261210.md": {
+  "sig": "9957:1796897080",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_seatMismatch自检_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_seatMismatch自检_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_v1变更材料进度入口下线_20261206_v1.md": {
+  "sig": "4478:1796531837",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_v1变更材料进度入口下线_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_v1变更材料进度入口下线_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 127%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_初估实稿偏差告警_20261208_v1.md": {
+  "sig": "14988:1796777790",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_初估实稿偏差告警_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_初估实稿偏差告警_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_前端单测与时区修复_20261206_v1.md": {
+  "sig": "13090:1796566681",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_前端单测与时区修复_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_前端单测与时区修复_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_原稿回写对齐前后对照_20261215_v1.md": {
+  "sig": "9125:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_原稿回写对齐前后对照_20261215_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_原稿回写对齐前后对照_20261215_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_取证脚本修正_20261210.md": {
+  "sig": "9396:1796880308",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_取证脚本修正_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_取证脚本修正_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_启动器默认等待60秒_20261215_v1.md": {
+  "sig": "4732:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_启动器默认等待60秒_20261215_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_启动器默认等待60秒_20261215_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 114%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.md": {
+  "sig": "9876:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_屏22分项与屏33撤回禁用_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_幂等缓存容量治理F4_20261216_v1.md": {
+  "sig": "8901:1797430908",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_幂等缓存容量治理F4_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_幂等缓存容量治理F4_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_文档纠错与体检强化_20261209_v1.md": {
+  "sig": "11737:1796784828",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_文档纠错与体检强化_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_文档纠错与体检强化_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_时区守卫公用化_20261206_v1.md": {
+  "sig": "7540:1796566930",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_时区守卫公用化_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_时区守卫公用化_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 113%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_权限体系收尾_20261207_v1.md": {
+  "sig": "12093:1796621893",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_权限体系收尾_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_权限体系收尾_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_查漏三处补强_20261210.md": {
+  "sig": "10754:1796899611",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_查漏三处补强_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_查漏三处补强_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_检查器自检补齐_20261211.md": {
+  "sig": "21177:1796992303",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_检查器自检补齐_20261211.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_检查器自检补齐_20261211  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_登录失败保护与审计改造_20261209_v1.md": {
+  "sig": "7911:1796808687",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_登录失败保护与审计改造_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_登录失败保护与审计改造_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_脚本副作用检查M2_20261210.md": {
+  "sig": "12641:1796908243",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_脚本副作用检查M2_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_脚本副作用检查M2_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/变更说明_记忆目录行尾与口令清理_20261214_v1.md": {
+  "sig": "11233:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/变更说明_记忆目录行尾与口令清理_20261214_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 变更说明_记忆目录行尾与口令清理_20261214_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/只读自检与突变验证测试报告_ref目录忽略检查器_20261216_v1.md": {
+  "sig": "12929:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/只读自检与突变验证测试报告_ref目录忽略检查器_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 只读自检与突变验证测试报告_ref目录忽略检查器_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/合并前检查说明_20261209_v1.md": {
+  "sig": "6779:1796790424",
+  "v": 1,
+  "r": {
+   "path": "docs/合并前检查说明_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 合并前检查说明_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 127%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/回滚还原执行情况核对报告_20261204_v1.md": {
+  "sig": "8726:1796382307",
+  "v": 1,
+  "r": {
+   "path": "docs/回滚还原执行情况核对报告_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 回滚还原执行情况核对报告_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 124%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/复盘_三次规格与判断错误_20261210.md": {
+  "sig": "19176:1796885045",
+  "v": 1,
+  "r": {
+   "path": "docs/复盘_三次规格与判断错误_20261210.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 复盘_三次规格与判断错误_20261210  标题绑定 ?  目录域 ?  缺失 ?  覆盖 114%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/对外沟通话术8版_20261207_v1.md": {
+  "sig": "12104:1796631486",
+  "v": 1,
+  "r": {
+   "path": "docs/对外沟通话术8版_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 对外沟通话术8版_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 112%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/对外沟通话术备查_20261207_v1.md": {
+  "sig": "12898:1796627349",
+  "v": 1,
+  "r": {
+   "path": "docs/对外沟通话术备查_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 对外沟通话术备查_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 110%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/对照表_flow与auth同名定义_20261207_v1.md": {
+  "sig": "7406:1796622825",
+  "v": 1,
+  "r": {
+   "path": "docs/对照表_flow与auth同名定义_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 对照表_flow与auth同名定义_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/屏20演示口径说明_质保7条_20261206_v1.md": {
+  "sig": "6774:1796548862",
+  "v": 1,
+  "r": {
+   "path": "docs/屏20演示口径说明_质保7条_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 屏20演示口径说明_质保7条_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/屏22_AI调用记录存档_20261206-154100.md": {
+  "sig": "7222:1796542860",
+  "v": 1,
+  "r": {
+   "path": "docs/屏22_AI调用记录存档_20261206-154100.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 屏22_AI调用记录存档_20261206-154100  ← 转换失败\n          覆盖率 None% 或文件异常\n\n合计 1 个，成功转换 0 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/屏46权限矩阵修订建议_20261207_v1.md": {
+  "sig": "11150:1796633969",
+  "v": 1,
+  "r": {
+   "path": "docs/屏46权限矩阵修订建议_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 屏46权限矩阵修订建议_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 139%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/工程预算分支端到端走查记录_20261208_v1.md": {
+  "sig": "9503:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/工程预算分支端到端走查记录_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 工程预算分支端到端走查记录_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/平台全面体检报告_20261204_v1.md": {
+  "sig": "31872:1796787545",
+  "v": 1,
+  "r": {
+   "path": "docs/平台全面体检报告_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 平台全面体检报告_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/归档文档_护栏体系与偏差告警_20261208_v1.md": {
+  "sig": "20684:1796777790",
+  "v": 1,
+  "r": {
+   "path": "docs/归档文档_护栏体系与偏差告警_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[WARN(8条TQ-03)] 归档文档_护栏体系与偏差告警_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/待办追踪清单_权限体系_20261207_v1.md": {
+  "sig": "5935:1796634675",
+  "v": 1,
+  "r": {
+   "path": "docs/待办追踪清单_权限体系_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 待办追踪清单_权限体系_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 131%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/我的邮箱入口与触发逻辑设计_20261206_v1.md": {
+  "sig": "14766:1796546648",
+  "v": 1,
+  "r": {
+   "path": "docs/我的邮箱入口与触发逻辑设计_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 我的邮箱入口与触发逻辑设计_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 138%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/扫描器降级说明_20261209_v1.md": {
+  "sig": "6581:1796788992",
+  "v": 1,
+  "r": {
+   "path": "docs/扫描器降级说明_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 扫描器降级说明_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/抽查记录_三脚本4174检出_20261211.md": {
+  "sig": "12539:1796958389",
+  "v": 1,
+  "r": {
+   "path": "docs/抽查记录_三脚本4174检出_20261211.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 抽查记录_三脚本4174检出_20261211  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/排查_按钮禁用态_加载中与空数据_20261216_v1.md": {
+  "sig": "11523:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/排查_按钮禁用态_加载中与空数据_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 排查_按钮禁用态_加载中与空数据_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/探针参数改名说明_20261209_v1.md": {
+  "sig": "10090:1796828539",
+  "v": 1,
+  "r": {
+   "path": "docs/探针参数改名说明_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 探针参数改名说明_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/推送内容归档_20261215_v1.md": {
+  "sig": "10776:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/推送内容归档_20261215_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 推送内容归档_20261215_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 109%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/操作手册_三件套时效性验证3b_20261209_v1.md": {
+  "sig": "11321:1796780557",
+  "v": 1,
+  "r": {
+   "path": "docs/操作手册_三件套时效性验证3b_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 操作手册_三件套时效性验证3b_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/改动文档内容校验说明_20261209_v1.md": {
+  "sig": "6585:1796789692",
+  "v": 1,
+  "r": {
+   "path": "docs/改动文档内容校验说明_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 改动文档内容校验说明_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 124%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/数据层专项评审报告_20261204_v1.md": {
+  "sig": "9636:1796390891",
+  "v": 1,
+  "r": {
+   "path": "docs/数据层专项评审报告_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 数据层专项评审报告_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/数据清理判据的两条教训_20261209_v1.md": {
+  "sig": "13215:1796821365",
+  "v": 1,
+  "r": {
+   "path": "docs/数据清理判据的两条教训_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 数据清理判据的两条教训_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 111%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/整改通知_RECT-20261210-01.md": {
+  "sig": "18506:1796885025",
+  "v": 1,
+  "r": {
+   "path": "docs/整改通知_RECT-20261210-01.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 整改通知_RECT-20261210-01  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/文档命名规范化对照表_20261209_v1.md": {
+  "sig": "5566:1796784651",
+  "v": 1,
+  "r": {
+   "path": "docs/文档命名规范化对照表_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 文档命名规范化对照表_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 110%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/文档版式参数对照表_20261208_v1.md": {
+  "sig": "7668:1796784323",
+  "v": 1,
+  "r": {
+   "path": "docs/文档版式参数对照表_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 文档版式参数对照表_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/方案A实施说明_本地30组_20261204_v1.md": {
+  "sig": "6286:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/方案A实施说明_本地30组_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 方案A实施说明_本地30组_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/方案B落地说明_memberCount实时计算_20261208_v1.md": {
+  "sig": "9559:1796787421",
+  "v": 1,
+  "r": {
+   "path": "docs/方案B落地说明_memberCount实时计算_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 方案B落地说明_memberCount实时计算_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/无障碍修复说明_表格滚动区域_20261209_v1.md": {
+  "sig": "16678:1796774857",
+  "v": 1,
+  "r": {
+   "path": "docs/无障碍修复说明_表格滚动区域_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[WARN(5条TQ-03)] 无障碍修复说明_表格滚动区域_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 111%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/日志保留策略_backend日志_20261210_v2.md": {
+  "sig": "10560:1796866360",
+  "v": 1,
+  "r": {
+   "path": "docs/日志保留策略_backend日志_20261210_v2.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 日志保留策略_backend日志_20261210_v2  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/服务进程反复消失排查报告_20261210_v1.md": {
+  "sig": "18088:1796880169",
+  "v": 1,
+  "r": {
+   "path": "docs/服务进程反复消失排查报告_20261210_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 服务进程反复消失排查报告_20261210_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/未覆盖文档审计报告_14份_20261209_v1.md": {
+  "sig": "14133:1796784828",
+  "v": 1,
+  "r": {
+   "path": "docs/未覆盖文档审计报告_14份_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 未覆盖文档审计报告_14份_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/本次工作改动清单_20261209_v1.md": {
+  "sig": "10777:1796793041",
+  "v": 1,
+  "r": {
+   "path": "docs/本次工作改动清单_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 本次工作改动清单_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 132%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/权限体系交付交接单_20261207_v1.md": {
+  "sig": "7287:1796634692",
+  "v": 1,
+  "r": {
+   "path": "docs/权限体系交付交接单_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 权限体系交付交接单_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 133%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/权限体系体检报告_20261207_v1.md": {
+  "sig": "7294:1796634702",
+  "v": 1,
+  "r": {
+   "path": "docs/权限体系体检报告_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 权限体系体检报告_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 125%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/权限模型改造影响面分析_20261204_v1.md": {
+  "sig": "31213:1796566895",
+  "v": 1,
+  "r": {
+   "path": "docs/权限模型改造影响面分析_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 权限模型改造影响面分析_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/权限矩阵契约规则说明_G11-G19_20261208_v1.md": {
+  "sig": "21955:1796736053",
+  "v": 1,
+  "r": {
+   "path": "docs/权限矩阵契约规则说明_G11-G19_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 权限矩阵契约规则说明_G11-G19_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 114%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/架构调整方案_以48屏UI套件为基准_20261204_v1.md": {
+  "sig": "16185:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/架构调整方案_以48屏UI套件为基准_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 架构调整方案_以48屏UI套件为基准_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 129%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/检查器自检判据说明_六检查器_20261211.md": {
+  "sig": "26884:1796964298",
+  "v": 1,
+  "r": {
+   "path": "docs/检查器自检判据说明_六检查器_20261211.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 检查器自检判据说明_六检查器_20261211  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1.md": {
+  "sig": "8873:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 114%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/清理执行内容说明_20261207_v1.md": {
+  "sig": "9170:1796637457",
+  "v": 1,
+  "r": {
+   "path": "docs/清理执行内容说明_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 清理执行内容说明_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/独立可执行文件说明_20261209_v1.md": {
+  "sig": "12046:1796792602",
+  "v": 1,
+  "r": {
+   "path": "docs/独立可执行文件说明_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 独立可执行文件说明_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/环境准入说明_20261209_v1.md": {
+  "sig": "5881:1796793300",
+  "v": 1,
+  "r": {
+   "path": "docs/环境准入说明_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 环境准入说明_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 123%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/环境准入说明_团队分发版_20261209_v2.md": {
+  "sig": "13849:1796796223",
+  "v": 1,
+  "r": {
+   "path": "docs/环境准入说明_团队分发版_20261209_v2.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 环境准入说明_团队分发版_20261209_v2  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/界面三态截图测试报告_20261209_v1.md": {
+  "sig": "13698:1796812037",
+  "v": 1,
+  "r": {
+   "path": "docs/界面三态截图测试报告_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 界面三态截图测试报告_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 114%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/界面三态截图测试报告_20261209_v2.md": {
+  "sig": "18772:1796813524",
+  "v": 1,
+  "r": {
+   "path": "docs/界面三态截图测试报告_20261209_v2.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 界面三态截图测试报告_20261209_v2  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/目录清理说明_20261207_v1.md": {
+  "sig": "3194:1796641396",
+  "v": 1,
+  "r": {
+   "path": "docs/目录清理说明_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 目录清理说明_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/组合Skill清单_20261205_v1.md": {
+  "sig": "12012:1796784158",
+  "v": 1,
+  "r": {
+   "path": "docs/组合Skill清单_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 组合Skill清单_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/缺陷修复报告_order重复键21000_20261204_v1.md": {
+  "sig": "16627:1796389281",
+  "v": 1,
+  "r": {
+   "path": "docs/缺陷修复报告_order重复键21000_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 缺陷修复报告_order重复键21000_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/裸尖括号处理明细_20处_20261209_v1.md": {
+  "sig": "5980:1796787768",
+  "v": 1,
+  "r": {
+   "path": "docs/裸尖括号处理明细_20处_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 裸尖括号处理明细_20处_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/裸尖括号清单_18处_20261209_v1.md": {
+  "sig": "8323:1796787188",
+  "v": 1,
+  "r": {
+   "path": "docs/裸尖括号清单_18处_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 裸尖括号清单_18处_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 133%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/误报排查说明_PDF自检_20261206_v1.md": {
+  "sig": "2240:1796534066",
+  "v": 1,
+  "r": {
+   "path": "docs/误报排查说明_PDF自检_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 误报排查说明_PDF自检_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/说明_行尾LF统一与验证_20261207_v1.md": {
+  "sig": "6710:1796788229",
+  "v": 1,
+  "r": {
+   "path": "docs/说明_行尾LF统一与验证_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 说明_行尾LF统一与验证_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 122%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/远端可达性检查说明_20261209_v1.md": {
+  "sig": "8950:1796791793",
+  "v": 1,
+  "r": {
+   "path": "docs/远端可达性检查说明_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 远端可达性检查说明_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/邮件正文_屏20演示口径说明_20261206_v1.md": {
+  "sig": "8485:1796550704",
+  "v": 1,
+  "r": {
+   "path": "docs/邮件正文_屏20演示口径说明_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 邮件正文_屏20演示口径说明_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/配置链路_临期预警窗口amberWindowDays_20261214_v1.md": {
+  "sig": "35893:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/配置链路_临期预警窗口amberWindowDays_20261214_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 配置链路_临期预警窗口amberWindowDays_20261214_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/重启前后状态对照与遗留项说明_20261204_v1.md": {
+  "sig": "6236:1796379736",
+  "v": 1,
+  "r": {
+   "path": "docs/重启前后状态对照与遗留项说明_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 重启前后状态对照与遗留项说明_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 120%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/重启后三项检查报告_20261204_v1.md": {
+  "sig": "7124:1796383198",
+  "v": 1,
+  "r": {
+   "path": "docs/重启后三项检查报告_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 重启后三项检查报告_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 124%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/阶段1可执行清单_角色与准入扩展_20261204_v1.md": {
+  "sig": "8564:1796857685",
+  "v": 1,
+  "r": {
+   "path": "docs/阶段1可执行清单_角色与准入扩展_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 阶段1可执行清单_角色与准入扩展_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/需求界定_加固建议③_未知参数宽松指引_20261209_v1.md": {
+  "sig": "44441:1796857459",
+  "v": 1,
+  "r": {
+   "path": "docs/需求界定_加固建议③_未知参数宽松指引_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[ FAIL(1)] 需求界定_加固建议③_未知参数宽松指引_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 113%\n\n合计 1 个，成功转换 1 个，门禁失败 1 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/需求纪要_20261205_v1.md": {
+  "sig": "8497:1796793208",
+  "v": 1,
+  "r": {
+   "path": "docs/需求纪要_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 需求纪要_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 108%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/页脚排版待验证项清单_20261208_v1.md": {
+  "sig": "9124:1796789402",
+  "v": 1,
+  "r": {
+   "path": "docs/页脚排版待验证项清单_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 页脚排版待验证项清单_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/项目交付方案_20261204_v1.md": {
+  "sig": "26706:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/项目交付方案_20261204_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 项目交付方案_20261204_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 117%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/项目护栏规则手册_20261208_v1.md": {
+  "sig": "13375:1796778227",
+  "v": 1,
+  "r": {
+   "path": "docs/项目护栏规则手册_20261208_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 项目护栏规则手册_20261208_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/项目护栏规则手册_20261208_v2.md": {
+  "sig": "27277:1796990018",
+  "v": 1,
+  "r": {
+   "path": "docs/项目护栏规则手册_20261208_v2.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 项目护栏规则手册_20261208_v2  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/项目收尾报告_20261207_v1.md": {
+  "sig": "11374:1796788193",
+  "v": 1,
+  "r": {
+   "path": "docs/项目收尾报告_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 项目收尾报告_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/项目长期记忆_20261207_v1.md": {
+  "sig": "25659:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/项目长期记忆_20261207_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 项目长期记忆_20261207_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 113%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/预算书审批流转_契约裁决_20261205_v1.md": {
+  "sig": "7045:1796461133",
+  "v": 1,
+  "r": {
+   "path": "docs/预算书审批流转_契约裁决_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 预算书审批流转_契约裁决_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/预算窗口数据模型设计_20261205_v1.md": {
+  "sig": "25723:1796461064",
+  "v": 1,
+  "r": {
+   "path": "docs/预算窗口数据模型设计_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 预算窗口数据模型设计_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 121%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/预算窗口数据模型设计_评审要求书_20261205_v1.md": {
+  "sig": "10985:1796441112",
+  "v": 1,
+  "r": {
+   "path": "docs/预算窗口数据模型设计_评审要求书_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 预算窗口数据模型设计_评审要求书_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 116%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/预算窗口设计_预审结论_20261205_v1.md": {
+  "sig": "7308:1796440624",
+  "v": 1,
+  "r": {
+   "path": "docs/预算窗口设计_预审结论_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 预算窗口设计_预审结论_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 115%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/预算重议流程_契约裁决_20261205_v1.md": {
+  "sig": "54868:1796857689",
+  "v": 1,
+  "r": {
+   "path": "docs/预算重议流程_契约裁决_20261205_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[ FAIL(1)] 预算重议流程_契约裁决_20261205_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 119%\n\n合计 1 个，成功转换 1 个，门禁失败 1 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/验收脚本硬编码计数排查_20261206_v1.md": {
+  "sig": "5330:1796545909",
+  "v": 1,
+  "r": {
+   "path": "docs/验收脚本硬编码计数排查_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 验收脚本硬编码计数排查_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/验收脚本编写规范_20261206_v1.md": {
+  "sig": "10445:1797416013",
+  "v": 1,
+  "r": {
+   "path": "docs/验收脚本编写规范_20261206_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 验收脚本编写规范_20261206_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 128%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/验证脚本使用说明_规则驱动抽查_20261209_v1.md": {
+  "sig": "10065:1796776171",
+  "v": 1,
+  "r": {
+   "path": "docs/验证脚本使用说明_规则驱动抽查_20261209_v1.md",
+   "missing": null,
+   "suspect": false,
+   "err": "[    PASS] 验证脚本使用说明_规则驱动抽查_20261209_v1  标题绑定 ?  目录域 ?  缺失 ?  覆盖 118%\n\n合计 1 个，成功转换 1 个，门禁失败 0 个",
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ }
+}
