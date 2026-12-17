@@ -55,6 +55,7 @@ shell 示例（`& $gh auth status 2>&1`），改写会毁掉可复制性 —— 
     python3 scripts/check_changed_docs_content.py           # 检查本次改动
     python3 scripts/check_changed_docs_content.py --base HEAD~1   # 对比某次提交
     python3 scripts/check_changed_docs_content.py --merge-check   # 合并前检查（自动选基线）
+    python3 scripts/check_changed_docs_content.py --all     # 全量扫描 docs/ 下全部 *.md（兜底）
     python3 scripts/check_changed_docs_content.py --list     # 只列出会检查哪些文件
 
 退出码
@@ -125,6 +126,26 @@ def resolve_base():
                 return cand, '使用远端基线 %s' % cand
             return cand, '无可用远端基线，降级为本地分支 %s' % cand
     return None, '未找到任何可用基线（无 origin/main、无 master/main）'
+
+
+def all_md():
+    """docs/ 下全部现存 *.md（排除 EXCLUDE_HINT），返回排序后的相对路径列表。
+
+    为什么需要：`--all` 模式 —— 本次推送没有改动 docs/*.md 时，仍要把
+    「文档内容一直没人查」与「本次没动文档」区分开。只扫 docs/ 顶层（与
+    changed_md 的 docs/*.md 口径一致），不递归子目录。
+    """
+    if not os.path.isdir(DOCS):
+        return None
+    out = []
+    for name in sorted(os.listdir(DOCS)):
+        if not name.endswith('.md'):
+            continue
+        if name in EXCLUDE_HINT:
+            continue
+        if os.path.isfile(os.path.join(DOCS, name)):
+            out.append('docs/' + name)
+    return out
 
 
 def changed_md(base=None):
@@ -753,6 +774,58 @@ def check_one(rel_path):
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def _acquire_lock():
+    """给「检查期间短暂替换 docs/*.docx」加一个进程级互斥锁。
+
+    【为什么必须有】check_one() 为了读转换器的 `缺失 N`，会把正式 docx
+    临时换掉再还原（见其上方注释）。两个检查同时跑（比如 post-push 的
+    --all 与手动 check:docs-diff）会互相踩：A 还原时把 B 的临时产物
+    移走，B 再还原就失败 —— 之前实测出现过「docx 被改坏 + 留 .chkbak」。
+
+    Windows 上 os.open(..., O_EXCL) 能原子创建；拿到锁后把本进程 pid 写进去，
+    过期锁（进程已不在）会自动接管，避免上次 Ctrl+C 残留把后续全挡住。
+
+    返回 True = 拿到锁；False = 另一个检查正在跑。
+    """
+    import time as _time
+    lock = os.path.join(DOCS, '.docchk.lock')
+    for _ in range(2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            return True
+        except FileExistsError:
+            try:
+                with open(lock, 'r') as f:
+                    pid = int((f.read() or '0').strip() or 0)
+            except Exception:
+                pid = 0
+            stale = True
+            if pid > 0:
+                try:
+                    os.kill(pid, 0)   # 进程还在 → 不是过期锁
+                    stale = False
+                except OSError:
+                    stale = True
+            if stale:
+                try:
+                    os.remove(lock)
+                except OSError:
+                    pass
+                continue
+            return False
+    return False
+
+
+def _release_lock():
+    lock = os.path.join(DOCS, '.docchk.lock')
+    try:
+        os.remove(lock)
+    except OSError:
+        pass
+
+
 def main():
     args = sys.argv[1:]
     base = None
@@ -814,13 +887,22 @@ def main():
         print('[基线] %s' % base_note)
         print('')
 
-    files = changed_md(base)
-    if files is None:
-        print('[FAIL] git 不可用，无法确定改动范围')
-        return 2
+    scan_all = '--all' in args
+    if scan_all:
+        files = all_md()
+        if files is None:
+            print('[FAIL] 找不到 docs/ 目录，无法全量扫描')
+            return 2
+    else:
+        files = changed_md(base)
+        if files is None:
+            print('[FAIL] git 不可用，无法确定改动范围')
+            return 2
 
     if not files:
-        if base:
+        if scan_all:
+            print('docs/ 下没有任何 *.md（已排除手工精排件），跳过内容校验。')
+        elif base:
             print('与 %s 相比无改动的 docs/*.md，跳过内容校验。' % base)
         else:
             print('本次无改动的 docs/*.md，跳过内容校验。')
@@ -832,7 +914,10 @@ def main():
             print('  ' + f)
         return 0
 
-    print('校验本次改动的 %d 份 md（仅这些，未改动的不查）' % len(files))
+    if scan_all:
+        print('全量扫描 docs/ 下 %d 份 md（本次推送无 docs/*.md 改动时兜底）' % len(files))
+    else:
+        print('校验本次改动的 %d 份 md（仅这些，未改动的不查）' % len(files))
     print('')
 
     # ── 断言类措辞须附实测证据（M-3 交付物 2）──
@@ -852,39 +937,49 @@ def main():
         print('         （例：HTTP 403 · PERMISSION_DENIED）。仅提示，不阻断。')
         print('')
 
-    fails = []
-    warns = []
-    for f in files:
-        r = check_one(f)
-        if r['err']:
-            warns.append((f, '校验未完成：' + r['err']))
-            print('  [ ERROR ] %s  %s' % (f, r['err']))
-            continue
-        if r['missing'] == 0:
-            print('  [  PASS ] %s' % f)
-        elif r['suspect']:
-            fails.append((f, r['missing']))
-            print('  [  FAIL ] %s  缺失 %d（且有小于号+字母的可疑位置）'
-                  % (f, r['missing']))
-        elif r.get('entity_ok'):
-            # 新增（2026-12-14）：全部缺失项都能归因为 HTML 实体差异 → PASS。
-            # 前置条件由 check_one 保证：suspect=False、特征串全部拿到、逐条核实，
-            # 且**docx 侧确有该内容**（读不到 docx 时不会走到这里，见 P1 的修复）。
-            print('  [  PASS ] %s  缺失 %d，但全部可归因为 HTML 实体差异'
-                  '（已核验 %d 条，docx 侧确认内容存在）'
-                  % (f, r['missing'], r.get('entity_feats', 0)))
-        else:
-            warns.append((f, '缺失 %d 但未见可疑尖括号' % r['missing']))
-            print('  [  WARN ] %s  缺失 %d，但未见可疑尖括号（可能是实体误报）'
-                  % (f, r['missing']))
-            if r.get('entity_note'):
-                print('               %s —— 未核全，不判 PASS' % r['entity_note'])
-            if r.get('entity_detail'):
-                print('               未能归因为实体差异：%s' % r['entity_detail'])
+    # 互斥锁：check_one() 会临时替换 docs 下的正式 docx 再还原，两个检查
+    # 同时跑会把彼此的还原弄乱（之前实测出现过 docx 改坏 + 留 .chkbak）。
+    if not _acquire_lock():
+        print('另一个 check_changed_docs_content 正在运行（docs/.docchk.lock 还在）。')
+        print('等它跑完再试；若确认没有在跑，删掉该锁文件后重试。')
+        return 2
+    try:
+        fails = []
+        warns = []
+        for f in files:
+            r = check_one(f)
+            if r['err']:
+                warns.append((f, '校验未完成：' + r['err']))
+                print('  [ ERROR ] %s  %s' % (f, r['err']))
+                continue
+            if r['missing'] == 0:
+                print('  [  PASS ] %s' % f)
+            elif r['suspect']:
+                fails.append((f, r['missing']))
+                print('  [  FAIL ] %s  缺失 %d（且有小于号+字母的可疑位置）'
+                      % (f, r['missing']))
+            elif r.get('entity_ok'):
+                # 新增（2026-12-14）：全部缺失项都能归因为 HTML 实体差异 → PASS。
+                # 前置条件由 check_one 保证：suspect=False、特征串全部拿到、逐条核实，
+                # 且**docx 侧确有该内容**（读不到 docx 时不会走到这里，见 P1 的修复）。
+                print('  [  PASS ] %s  缺失 %d，但全部可归因为 HTML 实体差异'
+                      '（已核验 %d 条，docx 侧确认内容存在）'
+                      % (f, r['missing'], r.get('entity_feats', 0)))
+            else:
+                warns.append((f, '缺失 %d 但未见可疑尖括号' % r['missing']))
+                print('  [  WARN ] %s  缺失 %d，但未见可疑尖括号（可能是实体误报）'
+                      % (f, r['missing']))
+                if r.get('entity_note'):
+                    print('               %s —— 未核全，不判 PASS' % r['entity_note'])
+                if r.get('entity_detail'):
+                    print('               未能归因为实体差异：%s' % r['entity_detail'])
+    finally:
+        _release_lock()
 
     print('')
-    print('改动的 %d 份中：通过 %d，失败 %d，需人工看 %d'
-          % (len(files), len(files) - len(fails) - len(warns),
+    print('%s的 %d 份中：通过 %d，失败 %d，需人工看 %d'
+          % ('全量扫描' if scan_all else '改动',
+             len(files), len(files) - len(fails) - len(warns),
              len(fails), len(warns)))
 
     if fails:

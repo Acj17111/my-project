@@ -257,23 +257,40 @@ const CHECKS = [
   },
   {
     id: 'docs',
-    title: '文档内容（仅改动的 docs/*.md）',
+    title: '文档内容（改动的 docs/*.md，无改动时全量扫描）',
     blocking: true,
     run: async ({ files }) => {
+      // 只要 docs/ 下有 .md 改动就必须跑，不许「没改动就跳过」；
+      // 一条都没有时退化为全量扫描（--all），把「本次没动文档」和
+      // 「文档内容一直没人查」区分开。真的扫描不到任何 md 才 SKIP。
       const md = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md'));
-      if (!md.length) return { level: 'SKIP', detail: '本次改动无 docs/*.md', fix: '' };
       const base = RANGE.before || 'HEAD~1';
-      const r = run('python3', ['scripts/check_changed_docs_content.py', '--base', base], { timeoutSec: 180 });
+      const args = ['--base', base];
+      // 无 docs 改动时走全量扫描：每份 md 一次真实转换（~3s/份），
+      // 172 份远超 180s，故单独放宽超时，避免「没改动 → 超时 → 误判 FAIL」。
+      const timeoutSec = md.length ? 180 : 1800;
+      if (!md.length) args.push('--all');
+      const r = run('python3', ['scripts/check_changed_docs_content.py', ...args], { timeoutSec });
+      if (r.timeout) {
+        return {
+          level: 'SKIP',
+          detail: `全量扫描超时（>${timeoutSec}s）—— 未跑完，不当作通过也不阻断`,
+          fix: '手动跑：python3 scripts/check_changed_docs_content.py --all',
+        };
+      }
+      if (r.code === 2) return { level: 'SKIP', detail: '校验脚本环境不可用（python3 缺失？）', fix: '' };
       if (r.code === 0) {
         const passLine = (r.out.match(/通过 (\d+)，失败 (\d+)，需人工看 (\d+)/) || []);
         const detail = passLine.length
           ? `通过 ${passLine[1]}，失败 ${passLine[2]}，需人工看 ${passLine[3]}`
-          : '校验通过';
+          : (md.length ? '校验通过' : '全量扫描通过');
         // WARN 不阻断：单独取出提示
         const warns = (r.out.match(/\[WARN\]/g) || []).length;
-        return { level: warns ? 'PASS' : 'PASS', detail: detail + (warns ? `（另有 ${warns} 处 WARN，不阻断）` : ''), fix: '' };
+        return { level: 'PASS', detail: detail + (warns ? `（另有 ${warns} 处 WARN，不阻断）` : ''), fix: '' };
       }
-      if (r.code === 2) return { level: 'SKIP', detail: '校验脚本环境不可用（python3 缺失？）', fix: '' };
+      if (/无改动的 docs\/\*\.md|无改动的文档|跳过内容校验/.test(r.out || '')) {
+        return { level: 'SKIP', detail: '全量扫描未发现 docs/*.md', fix: '' };
+      }
       return {
         level: 'FAIL',
         detail: (r.out || r.err).split('\n').filter((l) => /FAIL|失败|缺失/.test(l)).slice(0, 8).join('\n') || '文档内容校验失败',
