@@ -12,7 +12,7 @@ test_entity_diff_only_pure.py — 独立纯函数测试：`entity_diff_only()` �
   这是实体豁免机制的正例（该函数是 `check_changed_docs_content.py` 里唯一一处能把
   WARN 抬成 PASS 的判定）：它正确放过「纯实体差异」的缺失，而不误杀真丢内容。
   该断言原本内嵌在 `scripts/test_changed_docs_content.py` 的 `layer2_entity_exempt()`
-  （2026-12-14 新增的 13 条纯函数断言之一，编号 ①）里；本文件把它单独抽出来，
+  （2026-12-14 新增的 14 条纯函数断言之一，编号 ①）里；本文件把它单独抽出来，
   **输入、断言条件、预期行为与原文逐字相同**，可独立运行、不依赖整套自检的
   git / 转换器 / 慢例夹具。
 
