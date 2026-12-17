@@ -59,7 +59,7 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
            · `_is_wordlist_row()` 直接单测 5 条（含「只有 1 个分隔符不算词表」）；
            · `ANGLE_HINT` 4 条（`<url>` 命中、`<对应 cmd>` 命中、全角 `〈〉` 不命中、`<1>`/`< b` 不命中）；
            · `EXCLUDE_HINT ⊆ EXCLUDE` 一致性；
-           · `entity_diff_only()` 的 13 条纯函数断言（2026-12-14 实体豁免）：纯实体差异
+           · `entity_diff_only()` 的 14 条纯函数断言（2026-12-14 实体豁免）：纯实体差异
              （docx 侧已确认）可归因 / docx 里找不到实体化形态则不可归因 / **docx 文本为空
              或只有空白一律不豁免** / `allow_md_only=True` 才走弱分支 / 混入非实体缺失整体
              不可归因且 detail 点名 / `ENTITY_UNESCAPE` 覆盖 &amp; &gt; &lt; / 空集合与
