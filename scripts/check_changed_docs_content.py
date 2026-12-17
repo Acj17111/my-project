@@ -1032,9 +1032,12 @@ def main():
                         _save_cache(cache_path, cache)
                     except OSError:
                         pass
-            if r['err']:
-                warns.append((f, '校验未完成：' + r['err']))
-                print('  [ ERROR ] %s  %s' % (f, r['err']))
+            if r['err'] or r['missing'] is None:
+                # missing=None 表示「转换没产出缺失数」（err 为空串时也算异常）：
+                # 往 %d 里塞 None 会抛 TypeError（实测 2026-12-17 缓存里混进过一条
+                # 空 err + missing=None 的条目，把整轮全量扫描打崩）。
+                warns.append((f, '校验未完成：' + (r['err'] or 'missing=None')))
+                print('  [ ERROR ] %s  %s' % (f, r['err'] or 'missing=None'))
                 continue
             if r['missing'] == 0:
                 print('  [  PASS ] %s%s' % (f, '  (cache)' if cache_hit else ''))
