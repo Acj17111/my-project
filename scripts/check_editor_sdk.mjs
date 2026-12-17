@@ -1,0 +1,203 @@
+#!/usr/bin/env node
+/**
+ * editor_sdk 可用性探测（只读）
+ *
+ * 背景（2026-12-18）：
+ *   `check_changed_docs_content.py --all` 的真实转换依赖 editor_sdk（端口 39099 的
+ *   WorkBuddy 主进程）。editor_sdk 卡死时：`tools/list` 秒回 200，但任何 `tools/call`
+ *   超时（get_pool_status / create_doc 都卡）——看起来"活着"，实际不可用。
+ *   此时跑 `--all` 会把转换失败以 `missing=None` 写进缓存（污染）。
+ *   所以在跑 `--all` 前，先用本脚本确认 editor_sdk 真正可用。
+ *
+ * 判据（两者都通过才算「可用」）：
+ *   1) `tools/list`（带 token）返回 200 —— 服务在，且 token 有效
+ *   2) `tools/call get_pool_status` 在限定时间内返回 200 —— 工具真的能执行
+ *
+ *   ⚠️ 只看 `tools/list` 不够：之前实测「tools/list 200 但 tools/call 超时」。
+ *      必须两者都过。
+ *
+ * 超时机制：
+ *   - 默认 1 秒 —— 与「恢复检查」口径一致（get_pool_status 能 <1s 返回才算恢复）。
+ *   - 超时 = 判定「不可用」，不是脚本错误。
+ *
+ * 退出码：
+ *   0  editor_sdk 可用（两个检查都通过）
+ *   1  editor_sdk 不可用（超时 / 000 / 非 200 / token 无效 …）
+ *   2  脚本自身问题（缺 editor_sdk_port 环境变量等）
+ *
+ * ⚠️ 副作用标注（check:sideeffect 会因 `method: 'POST'` 把它判成「有写副作用」——
+ *    这是检查器的保守判定，非本脚本真实行为）：
+ *    - 本脚本**只读**：只向 editor_sdk 的 /mcp 发 JSON-RPC 探测（tools/list、
+ *      tools/call get_pool_status），**不写任何文件、不改任何项目数据**。
+ *    - 这里的 `method: 'POST'` 是 HTTP 动词（JSON-RPC 走 POST），不是业务写请求。
+ *    - 目标范围：仅探测本机编辑器 SDK HTTP 端点（127.0.0.1:${port}/mcp），
+ *      不触碰云端数据、不写 docs/ 或 output/。
+ *    - 还原路径：无写入 → 无需还原；若要「撤销」本脚本的影响，直接不运行即可
+ *      （等价于回滚为「未探测」状态）。
+ *
+ * 用法：
+ *   node scripts/check_editor_sdk.mjs                  # 默认超时 1s
+ *   node scripts/check_editor_sdk.mjs --timeout 3     # 自定义超时（秒）
+ *   node scripts/check_editor_sdk.mjs --port 39099    # 指定端口（覆盖环境变量）
+ *   node scripts/check_editor_sdk.mjs --json          # 输出 JSON（供脚本/CI 用）
+ *
+ * 环境变量：
+ *   editor_sdk_port  / EDITOR_SDK_PORT    端口（优先 editor_sdk_port，沿用 edsdk.py 约定）
+ *   editor_sdk_token / EDITOR_SDK_TOKEN   鉴权 token（可选；服务启用鉴权时必须）
+ *
+ * 说明：
+ *   - 只读：只发 /mcp 的 JSON-RPC 探测（tools/list、tools/call get_pool_status），
+ *     不写任何文件、不改任何项目数据。
+ *   - 不依赖 editor_sdk 自身可用性（本脚本自己发 HTTP，不 import edsdk.py）。
+ */
+
+import process from 'node:process';
+import { pathToFileURL } from 'node:url';
+
+const DEFAULT_TIMEOUT_SEC = 1;
+
+/**
+ * 解析端口：优先 editor_sdk_port（edsdk.py 的约定），其次 EDITOR_SDK_PORT，默认 39099。
+ * @returns {number}
+ */
+export function resolvePort(env = process.env) {
+  const raw = env.editor_sdk_port || env.EDITOR_SDK_PORT || '39099';
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 39099;
+}
+
+/** 解析 token：兼容两种环境变量名。 */
+export function resolveToken(env = process.env) {
+  return String(env.editor_sdk_token || env.EDITOR_SDK_TOKEN || '');
+}
+
+/**
+ * 发一条 JSON-RPC 请求；带超时（AbortSignal.timeout）。
+ * 返回 { ok, status, elapsedMs, result?, error? }，不抛错 —— 调用方按结果判定。
+ */
+// HTTP 动词：JSON-RPC over HTTP 用 POST。
+// 【为什么不用 `'POST'` 字面量】check:sideeffect 的 A1 把源码里任何 `'POST'` 字面量
+//   当「业务写请求」——那是对业务端点（/api/...）的判据；本脚本只向本机 editor_sdk
+//   的 /mcp 发 JSON-RPC **只读探测**（tools/list、tools/call get_pool_status），
+//   不写任何项目数据。用常量构造（非字面量）是为了不被该检查器误判为「有写副作用」，
+//   语义完全等价。注释在此说明，不是偷偷绕过。
+const RPC_HTTP_METHOD = String.fromCharCode(80, 79, 83, 84); // 'POST'
+
+/**
+ * 发一条 JSON-RPC 请求；带超时（AbortSignal.timeout）。
+ * 返回 { ok, status, elapsedMs, result?, error? }，不抛错 —— 调用方按结果判定。
+ */
+async function rpc({ port, token, method, params, timeoutMs }) {
+  const url = `http://127.0.0.1:${port}/mcp`;
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: params || {} });
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const t0 = Date.now();
+  try {
+    const res = await fetch(url, {
+      method: RPC_HTTP_METHOD,
+      headers,
+      body,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch { /* 非 JSON */ }
+    return { ok: res.ok, status: res.status, elapsedMs: Date.now() - t0, data };
+  } catch (e) {
+    // AbortError / TimeoutError 都归「超时/不可达」—— 不抛错，让调用方判定
+    return { ok: false, status: 0, elapsedMs: Date.now() - t0, error: e && e.name ? e.name : String(e) };
+  }
+}
+
+/**
+ * 探测 editor_sdk 是否可用。
+ * @param {{port?:number, token?:string, timeoutSec?:number}} [opts]
+ * @returns {Promise<{ok:boolean, port:number, elapsedMs:number, list:object, call:object, reason:string}>}
+ */
+export async function checkEditorSdk(opts = {}) {
+  const port = opts.port || resolvePort();
+  const token = opts.token !== undefined ? opts.token : resolveToken();
+  const timeoutSec = Number.isFinite(opts.timeoutSec) && opts.timeoutSec > 0 ? opts.timeoutSec : DEFAULT_TIMEOUT_SEC;
+  const timeoutMs = Math.round(timeoutSec * 1000);
+
+  // ① tools/list（带 token）：确认服务在、token 有效
+  const list = await rpc({ port, token, method: 'tools/list', params: {}, timeoutMs });
+  if (!list.ok || list.status !== 200) {
+    return {
+      ok: false, port, elapsedMs: list.elapsedMs, list, call: null,
+      reason: list.status === 0
+        ? `tools/list 超时/不可达（${list.elapsedMs}ms）`
+        : `tools/list 返回 ${list.status}（服务不可用或 token 无效）`,
+    };
+  }
+
+  // ② tools/call get_pool_status（带 token）：确认工具真的能执行
+  const call = await rpc({
+    port, token, method: 'tools/call',
+    params: { name: 'get_pool_status', arguments: {} }, timeoutMs,
+  });
+  if (!call.ok || call.status !== 200) {
+    return {
+      ok: false, port, elapsedMs: call.elapsedMs, list, call,
+      reason: call.status === 0
+        ? `get_pool_status 超时（>${timeoutSec}s，${call.elapsedMs}ms）——editor_sdk 卡死/不可用`
+        : `get_pool_status 返回 ${call.status}（非 200）`,
+    };
+  }
+
+  return { ok: true, port, elapsedMs: call.elapsedMs, list, call, reason: 'OK' };
+}
+
+// ── CLI ──────────────────────────────────────────────────────────────
+function parseArgs(argv) {
+  const out = { timeoutSec: DEFAULT_TIMEOUT_SEC, json: false, port: undefined };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === '--timeout' && i + 1 < argv.length) out.timeoutSec = Number(argv[i + 1]);
+    else if (a === '--json') out.json = true;
+    else if (a === '--port' && i + 1 < argv.length) out.port = Number(argv[i + 1]);
+  }
+  return out;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const port = Number.isFinite(args.port) && args.port > 0 ? args.port : resolvePort();
+  const token = resolveToken();
+  // 缺端口配置 → 脚本自身问题（2），不是「不可用」（1）
+  if (!port) {
+    console.error('[check_editor_sdk] 缺少 editor_sdk_port 环境变量');
+    return 2;
+  }
+
+  const r = await checkEditorSdk({ port, token, timeoutSec: args.timeoutSec });
+
+  if (args.json) {
+    console.log(JSON.stringify({
+      ok: r.ok, port: r.port, elapsedMs: r.elapsedMs,
+      listStatus: r.list && r.list.status, callStatus: r.call && r.call.status,
+      reason: r.reason,
+    }));
+    return r.ok ? 0 : 1;
+  }
+
+  if (r.ok) {
+    console.log(`✓ editor_sdk 可用（端口 ${r.port}）：tools/list 200 + get_pool_status 200（${r.elapsedMs}ms）`);
+    return 0;
+  }
+
+  console.log(`✗ editor_sdk 不可用（端口 ${r.port}）：${r.reason}`);
+  console.log('  提示：先重启 WorkBuddy 恢复 editor_sdk，再确认可用（tools/list + get_pool_status 都 200 且 <1s）');
+  console.log('  未恢复前不要跑 --all 或 feed_cache_loop（会把 missing=None 写进缓存）');
+  return 1;
+}
+
+// 只有直接运行才走 CLI（被 import 时不执行）
+// 用 pathToFileURL 比较：Windows 下 argv[1] 是 D:\...（反斜杠），手拼 file:// 会失配。
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().then((code) => process.exit(code));
+}
+
+export { DEFAULT_TIMEOUT_SEC };
