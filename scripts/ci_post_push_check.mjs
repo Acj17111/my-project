@@ -266,12 +266,13 @@ const CHECKS = [
       const md = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md'));
       const base = RANGE.before || 'HEAD~1';
       const args = ['--base', base];
-      // 无 docs 改动时走全量扫描：每份 md 一次真实转换（~3s/份），168 份 ~12 分钟。
-      // 2026-12-17 调整：timeoutSec 从 1800 调小到 120 —— 全量跑不完时不必白等
-      // 30 分钟（spawnSync 超时会杀掉子进程，锁/chkbak 残留）；结果缓存是「逐份
-      // 落盘」的，超时后已完成的条目仍在 output/docchk_cache.json，下一轮接着跑、
-      // 最终收敛。120s 足够跑 ~20-30 份，多跑几轮即可把缓存喂满。
-      const timeoutSec = md.length ? 180 : 120;
+      // 无 docs 改动时走全量扫描：每份 md 一次真实转换（~13s/份），168 份 ~30 分钟。
+      // 2026-12-17 调整：timeoutSec 从 1800 调小到 120，后来又调到 600（建议 3）——
+      // 120s 只够跑 ~4-10 份，一次改 10 份 md 就会超时；600s 可覆盖约 40 份（一次改
+      // 十几份也够）。同时保留两层兜底：缓存「逐份落盘」（超时被杀也不丢已完成的），
+      // --budget 到点优雅退出（走 finally 释放锁）。600s 仍远小于 1800s，不会白等
+      // 30 分钟。
+      const timeoutSec = md.length ? 180 : 600;
       if (!md.length) args.push('--all');
       const r = run('python3', ['scripts/check_changed_docs_content.py', ...args], { timeoutSec });
       if (r.timeout) {

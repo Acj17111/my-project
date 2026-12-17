@@ -19,7 +19,12 @@ backups/
 archive/
 
 # 运行时产物与备份快照
-output/
+# 注意：写成 output/* 而不是 output/ —— 用 output/ 会把目录整体排除，
+# 后面 !output/docchk_cache.json 的例外规则就失效了（git 规则：被排除目录内的
+# 文件无法被 re-include）。建议 1：把 --all 结果缓存纳入版本管理，防 output/ 被清
+# 或 CACHE_VERSION bump / 换机器后 30 分钟全量重跑；它是纯 JSON、不含本机路径。
+output/*
+!output/docchk_cache.json
 # output 打包产物（如 output_archive_YYYYMMDD.zip，体积大，不入库）
 output_archive_*.zip
 # 项目源码归档 zip 包（大体积，不入库；由 build-project-zip.py 可复现生成）
