@@ -842,6 +842,24 @@ def _acquire_lock():
     return False
 
 
+def _save_cache(cache_path, cache):
+    """原子写 --all 结果缓存（写 .tmp 再 os.replace），防半截 JSON 让下轮读崩。"""
+    try:
+        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+    except OSError:
+        return
+    tmp = cache_path + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(cache, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, cache_path)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
 def _release_lock():
     lock = os.path.join(DOCS, '.docchk.lock')
     try:
@@ -1005,6 +1023,11 @@ def main():
                         cache[f] = {'sig': '%d:%d' % (st.st_size, int(st.st_mtime)),
                                     'v': CACHE_VERSION, 'r': r}
                         cache_dirty = True
+                        # 【逐份落盘】不能等整轮结束再写：全量 30 分钟 > pre-push
+                        # 1800s 超时，进程被 spawnSync 杀掉时 finally 不执行 → 缓存
+                        # 永远写不进去（实测 45 分钟白跑）。每份查完立刻原子写一次，
+                        # 被中断也只丢当前这一份，下轮从缓存续上。
+                        _save_cache(cache_path, cache)
                     except OSError:
                         pass
             if r['err']:
@@ -1035,12 +1058,10 @@ def main():
                     print('               未能归因为实体差异：%s' % r['entity_detail'])
     finally:
         _release_lock()
-        # 缓存落盘（--all 模式且真的产生了新条目才写）
+        # 缓存落盘（兜底：正常收尾时再写一次，防最后一份增量写前被中断）
         if scan_all and cache_dirty:
             try:
-                os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-                with open(cache_path, 'w', encoding='utf-8') as f:
-                    json.dump(cache, f, ensure_ascii=False, indent=1)
+                _save_cache(cache_path, cache)
             except Exception:
                 pass
 
