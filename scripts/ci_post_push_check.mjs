@@ -266,15 +266,18 @@ const CHECKS = [
       const md = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md'));
       const base = RANGE.before || 'HEAD~1';
       const args = ['--base', base];
-      // 无 docs 改动时走全量扫描：每份 md 一次真实转换（~3s/份），
-      // 172 份远超 180s，故单独放宽超时，避免「没改动 → 超时 → 误判 FAIL」。
-      const timeoutSec = md.length ? 180 : 1800;
+      // 无 docs 改动时走全量扫描：每份 md 一次真实转换（~3s/份），168 份 ~12 分钟。
+      // 2026-12-17 调整：timeoutSec 从 1800 调小到 120 —— 全量跑不完时不必白等
+      // 30 分钟（spawnSync 超时会杀掉子进程，锁/chkbak 残留）；结果缓存是「逐份
+      // 落盘」的，超时后已完成的条目仍在 output/docchk_cache.json，下一轮接着跑、
+      // 最终收敛。120s 足够跑 ~20-30 份，多跑几轮即可把缓存喂满。
+      const timeoutSec = md.length ? 180 : 120;
       if (!md.length) args.push('--all');
       const r = run('python3', ['scripts/check_changed_docs_content.py', ...args], { timeoutSec });
       if (r.timeout) {
         return {
           level: 'SKIP',
-          detail: `全量扫描超时（>${timeoutSec}s）—— 未跑完，不当作通过也不阻断`,
+          detail: `全量扫描超时（>${timeoutSec}s）—— 未跑完（缓存已逐份落盘，下次续跑），不当作通过也不阻断`,
           fix: '手动跑：python3 scripts/check_changed_docs_content.py --all',
         };
       }
