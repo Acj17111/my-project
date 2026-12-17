@@ -1018,6 +1018,8 @@ def main():
         fails = []
         warns = []
         budget_hit = False
+        n_cache_hit = 0
+        n_ran = 0
         for f in files:
             if budget_sec is not None and (_time_mod.time() - _t_start) >= budget_sec:
                 budget_hit = True
@@ -1032,10 +1034,12 @@ def main():
                     if isinstance(ent, dict) and ent.get('sig') == sig and ent.get('v') == CACHE_VERSION:
                         r = ent.get('r')
                         cache_hit = True
+                        n_cache_hit += 1
                 except OSError:
                     r = None
             if not cache_hit:
                 r = check_one(f)
+                n_ran += 1
                 if scan_all:
                     try:
                         st = os.stat(os.path.join(ROOT, f))
@@ -1095,9 +1099,8 @@ def main():
                 cached_n = sum(1 for f in files if f in cache)
             except Exception:
                 cached_n = 0
-        print('[BUDGET] 到点退出：已查 %d / %d 份（缓存累计 %d 条）'
-              % (len(fails) + len(warns) + (len(files) - len(fails) - len(warns)),
-                 len(files), cached_n))
+        print('[BUDGET] 到点退出：缓存命中 %d + 实跑 %d（共 %d 份；缓存累计 %d 条）'
+              % (n_cache_hit, n_ran, len(files), cached_n))
         print('         缓存已逐份落盘，下次运行会接着跑；本次未完成的部分不判 PASS 也不判 FAIL。')
     print('%s的 %d 份中：通过 %d，失败 %d，需人工看 %d'
           % ('全量扫描' if scan_all else '改动',
