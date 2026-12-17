@@ -74,6 +74,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time as _time_mod
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -932,6 +933,18 @@ def main():
         print('')
 
     scan_all = '--all' in args
+    # 【2026-12-17 加：--budget 秒数】到点优雅退出：不靠外部 timeout 强杀。
+    # 强杀（spawnSync/timeout）不走 finally → 锁残留、chkbak 残留，下一轮被挡。
+    # --budget 用「时间预算」：每份开始前检查，超了就 break，正常 return 走
+    # finally 释放锁。缓存是逐份落盘的，已完成的条目不丢，下次接着跑。
+    budget_sec = None
+    for i, a in enumerate(args):
+        if a == '--budget' and i + 1 < len(args):
+            try:
+                budget_sec = float(args[i + 1])
+            except ValueError:
+                budget_sec = None
+    _t_start = _time_mod.time() if budget_sec is not None else None
     if scan_all:
         files = all_md()
         if files is None:
@@ -1004,7 +1017,11 @@ def main():
     try:
         fails = []
         warns = []
+        budget_hit = False
         for f in files:
+            if budget_sec is not None and (_time_mod.time() - _t_start) >= budget_sec:
+                budget_hit = True
+                break
             # ── --all 模式：先看缓存 ──
             cache_hit = False
             if scan_all:
@@ -1071,6 +1088,17 @@ def main():
                 pass
 
     print('')
+    if budget_hit:
+        cached_n = 0
+        if scan_all:
+            try:
+                cached_n = sum(1 for f in files if f in cache)
+            except Exception:
+                cached_n = 0
+        print('[BUDGET] 到点退出：已查 %d / %d 份（缓存累计 %d 条）'
+              % (len(fails) + len(warns) + (len(files) - len(fails) - len(warns)),
+                 len(files), cached_n))
+        print('         缓存已逐份落盘，下次运行会接着跑；本次未完成的部分不判 PASS 也不判 FAIL。')
     print('%s的 %d 份中：通过 %d，失败 %d，需人工看 %d'
           % ('全量扫描' if scan_all else '改动',
              len(files), len(files) - len(fails) - len(warns),
