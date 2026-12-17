@@ -25,6 +25,7 @@
     "check:deps": "node scripts/check_deps_version.mjs",
     "check:deps:offline": "node scripts/check_deps_version.mjs --offline",
     "check:deps:selftest": "node scripts/selftest_deps_version_20261211.mjs",
+    "check:editor-sdk": "node scripts/check_editor_sdk.mjs",
     "verify:last": "node scripts/verify_last.mjs",
     "probe": "node scripts/dryrun_judgement_probe_20261209.mjs",
     "probe:loose": "node scripts/dryrun_judgement_probe_20261209.mjs --no-require-samples",
