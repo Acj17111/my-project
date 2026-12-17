@@ -65,6 +65,7 @@ shell 示例（`& $gh auth status 2>&1`），改写会毁掉可复制性 —— 
     2  脚本自身环境问题（git 不可用等）
 """
 
+import hashlib
 import html as _html
 import io
 import json
@@ -98,7 +99,10 @@ LOCK_MAX_AGE_SEC = 2 * 60
 
 # --all 结果缓存的版本号：检查判定逻辑（entity 豁免/阈值等）一变就 bump，
 # 让旧缓存全部失效（宁可重跑一次，也不复用按旧判据算出来的结论）。
-CACHE_VERSION = 1
+# 【2026-12-17 bump 1 → 2】缓存签名从 `size:mtime` 改为内容哈希（sha1），
+# 换机器 / git checkout 后 mtime 变也能命中；旧条目（sig='12345:1699999999'）与新
+# 格式（sig='sha1:<hex>'）不兼容，bump 让它们一次性失效重建。
+CACHE_VERSION = 2
 
 
 def git(args):
@@ -845,6 +849,20 @@ def _acquire_lock():
     return False
 
 
+def _file_sig(path):
+    """缓存签名：文件内容 sha1（`sha1:<hex>`）。
+
+    2026-12-17 起用内容哈希而非 `size:mtime`：换机器 / git checkout 后 mtime 会变，
+    旧签名会导致整轮 30 分钟缓存全失效；内容哈希只看字节，跨机器也能命中。
+    只改不改内容的 mtime / 权限不会让它失效；内容真的变了才失效——语义更准。
+    """
+    h = hashlib.sha1()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return 'sha1:' + h.hexdigest()
+
+
 def _save_cache(cache_path, cache):
     """原子写 --all 结果缓存（写 .tmp 再 os.replace），防半截 JSON 让下轮读崩。"""
     try:
@@ -1002,7 +1020,7 @@ def main():
         return 2
     # 【2026-12-17 加：--all 结果缓存】全量扫描 180 份 × 真实转换 ≈ 30 分钟，
     # 而 pre-push 的 spawnSync 超时只给 1800s → 每次都撞线被杀，锁/chkbak 残留、
-    # 而且什么都没查出来。缓存按「md 的 (size, mtime) + 检查器自身版本」命中：
+    # 而且什么都没查出来。缓存按「md 的内容 sha1 + 检查器自身版本」命中（CACHE_VERSION）：
     # 同一份 md 没改过 → 直接复用上次的结果；改过的才重跑转换。
     # 缓存文件放 output/docchk_cache.json（不进 docs/，不污染仓库）。
     cache_path = os.path.join(ROOT, 'output', 'docchk_cache.json')
@@ -1028,8 +1046,7 @@ def main():
             cache_hit = False
             if scan_all:
                 try:
-                    st = os.stat(os.path.join(ROOT, f))
-                    sig = '%d:%d' % (st.st_size, int(st.st_mtime))
+                    sig = _file_sig(os.path.join(ROOT, f))
                     ent = cache.get(f)
                     if isinstance(ent, dict) and ent.get('sig') == sig and ent.get('v') == CACHE_VERSION:
                         r = ent.get('r')
@@ -1042,9 +1059,8 @@ def main():
                 n_ran += 1
                 if scan_all:
                     try:
-                        st = os.stat(os.path.join(ROOT, f))
-                        cache[f] = {'sig': '%d:%d' % (st.st_size, int(st.st_mtime)),
-                                    'v': CACHE_VERSION, 'r': r}
+                        sig = _file_sig(os.path.join(ROOT, f))
+                        cache[f] = {'sig': sig, 'v': CACHE_VERSION, 'r': r}
                         cache_dirty = True
                         # 【逐份落盘】不能等整轮结束再写：全量 30 分钟 > pre-push
                         # 1800s 超时，进程被 spawnSync 杀掉时 finally 不执行 → 缓存
