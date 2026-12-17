@@ -88,6 +88,15 @@ EXCLUDE_HINT = {
     '未做事项_v1三域入口下线_20261206_v1.md',
 }
 
+# 互斥锁的最长存活秒数：超过即视为「被强杀留下的残留锁」直接接管。
+# 取 2 小时 —— 全量扫描（--all，180 份 × 真实转换）本身就跑 30 分钟左右，
+# 正常持锁不会超过它；超过必是超时被杀没走 finally 的残留。
+LOCK_MAX_AGE_SEC = 2 * 60 * 60
+
+# --all 结果缓存的版本号：检查判定逻辑（entity 豁免/阈值等）一变就 bump，
+# 让旧缓存全部失效（宁可重跑一次，也不复用按旧判据算出来的结论）。
+CACHE_VERSION = 1
+
 
 def git(args):
     # -c core.quotepath=false 必须有：git 默认把非 ASCII 路径转义成
@@ -785,6 +794,13 @@ def _acquire_lock():
     Windows 上 os.open(..., O_EXCL) 能原子创建；拿到锁后把本进程 pid 写进去，
     过期锁（进程已不在）会自动接管，避免上次 Ctrl+C 残留把后续全挡住。
 
+    【2026-12-17 补：锁年龄兜底】只靠 os.kill(pid, 0) 判过期不够：被 SIGKILL
+    （spawnSync 超时 / pre-push 超时）杀掉的进程不会再走 finally，锁文件留在
+    docs/ 里；如果这时 pid 又被别的进程复用，os.kill 会返回「活着」，锁就
+    永远不释放（实测：pre-push 的 --all 全量扫描每次 1800s 超时被杀，锁一直
+    残留、下一次检查被挡在门口）。所以再加一条：锁文件存在超过 LOCK_MAX_AGE
+    秒即视为过期，直接接管。
+
     返回 True = 拿到锁；False = 另一个检查正在跑。
     """
     import time as _time
@@ -808,6 +824,14 @@ def _acquire_lock():
                     stale = False
                 except OSError:
                     stale = True
+            # 年龄兜底：进程被强杀（不走 finally）时 pid 可能被复用，os.kill 会误判活着。
+            # 全量扫描 1800s 是上限，锁超过 2 小时必是残留。
+            try:
+                age = _time.time() - os.path.getmtime(lock)
+                if age > LOCK_MAX_AGE_SEC:
+                    stale = True
+            except OSError:
+                pass
             if stale:
                 try:
                     os.remove(lock)
@@ -943,17 +967,52 @@ def main():
         print('另一个 check_changed_docs_content 正在运行（docs/.docchk.lock 还在）。')
         print('等它跑完再试；若确认没有在跑，删掉该锁文件后重试。')
         return 2
+    # 【2026-12-17 加：--all 结果缓存】全量扫描 180 份 × 真实转换 ≈ 30 分钟，
+    # 而 pre-push 的 spawnSync 超时只给 1800s → 每次都撞线被杀，锁/chkbak 残留、
+    # 而且什么都没查出来。缓存按「md 的 (size, mtime) + 检查器自身版本」命中：
+    # 同一份 md 没改过 → 直接复用上次的结果；改过的才重跑转换。
+    # 缓存文件放 output/docchk_cache.json（不进 docs/，不污染仓库）。
+    cache_path = os.path.join(ROOT, 'output', 'docchk_cache.json')
+    cache = {}
+    if scan_all:
+        try:
+            with open(cache_path, 'r', encoding='utf-8') as f:
+                cache = json.load(f) or {}
+        except Exception:
+            cache = {}
+    cache_dirty = False
     try:
         fails = []
         warns = []
         for f in files:
-            r = check_one(f)
+            # ── --all 模式：先看缓存 ──
+            cache_hit = False
+            if scan_all:
+                try:
+                    st = os.stat(os.path.join(ROOT, f))
+                    sig = '%d:%d' % (st.st_size, int(st.st_mtime))
+                    ent = cache.get(f)
+                    if isinstance(ent, dict) and ent.get('sig') == sig and ent.get('v') == CACHE_VERSION:
+                        r = ent.get('r')
+                        cache_hit = True
+                except OSError:
+                    r = None
+            if not cache_hit:
+                r = check_one(f)
+                if scan_all:
+                    try:
+                        st = os.stat(os.path.join(ROOT, f))
+                        cache[f] = {'sig': '%d:%d' % (st.st_size, int(st.st_mtime)),
+                                    'v': CACHE_VERSION, 'r': r}
+                        cache_dirty = True
+                    except OSError:
+                        pass
             if r['err']:
                 warns.append((f, '校验未完成：' + r['err']))
                 print('  [ ERROR ] %s  %s' % (f, r['err']))
                 continue
             if r['missing'] == 0:
-                print('  [  PASS ] %s' % f)
+                print('  [  PASS ] %s%s' % (f, '  (cache)' if cache_hit else ''))
             elif r['suspect']:
                 fails.append((f, r['missing']))
                 print('  [  FAIL ] %s  缺失 %d（且有小于号+字母的可疑位置）'
@@ -963,8 +1022,9 @@ def main():
                 # 前置条件由 check_one 保证：suspect=False、特征串全部拿到、逐条核实，
                 # 且**docx 侧确有该内容**（读不到 docx 时不会走到这里，见 P1 的修复）。
                 print('  [  PASS ] %s  缺失 %d，但全部可归因为 HTML 实体差异'
-                      '（已核验 %d 条，docx 侧确认内容存在）'
-                      % (f, r['missing'], r.get('entity_feats', 0)))
+                      '（已核验 %d 条，docx 侧确认内容存在）%s'
+                      % (f, r['missing'], r.get('entity_feats', 0),
+                         '  (cache)' if cache_hit else ''))
             else:
                 warns.append((f, '缺失 %d 但未见可疑尖括号' % r['missing']))
                 print('  [  WARN ] %s  缺失 %d，但未见可疑尖括号（可能是实体误报）'
@@ -975,6 +1035,14 @@ def main():
                     print('               未能归因为实体差异：%s' % r['entity_detail'])
     finally:
         _release_lock()
+        # 缓存落盘（--all 模式且真的产生了新条目才写）
+        if scan_all and cache_dirty:
+            try:
+                os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+                with open(cache_path, 'w', encoding='utf-8') as f:
+                    json.dump(cache, f, ensure_ascii=False, indent=1)
+            except Exception:
+                pass
 
     print('')
     print('%s的 %d 份中：通过 %d，失败 %d，需人工看 %d'
