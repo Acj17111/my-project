@@ -271,14 +271,21 @@ export function nextSeqOf(items, bookId, listKey) {
  *   · 有 got 无 want → C10（多条目）【按 P4 采纳：允许模板外条目 → C10 报 WARN 级，不判 FAIL】
  *   · 两边都有但 quantity/unitPrice 不同 → C11（值不符）
  *
+ * 【M3（2026-12-18）· 可选 opts.alias】产品可传 `opts.alias` 开启「别名表」：
+ *   { 'want 条目名': ['别名1','别名2'] }。别名按「归一化后的名称」匹配（全角→半角、去空白、小写），
+ *   只用于**找到对应条目**（匹配层），不改 C9/C10/C11 的判据本身；不传 → 行为与之前 100% 相同。
+ *   别名命中不会把「名称不同」当值不符 —— 只影响匹配到哪一条。
+ *
  * 【P4 的落地方式】C10 的 ok 恒为 true（不参与「整体 ok」判红），detail 里写明「模板外条目」；
  *   这样「多条目」是提示，不是错误。若产品后来改口径要判 FAIL，把 c10 的 ok 由 true 改 false 即可。
  *
  * @param {{want: object[], got: object[]}} args
  *   want: 应有条目（ITEM_TEMPLATES[tierKey][listKey] 的行）
  *   got : 实际条目（budgetItems 过滤 bookId+listKey 后的行）
- * @param {{listAmount?: number}} [opts] 可选（C12 用）：该清单的应有金额（split.lists[listKey].amount）。
+ * @param {{listAmount?: number, alias?: Object<string,string[]>}} [opts] 可选：该清单的应有金额（split.lists[listKey].amount）。
  *   传出才追加 C12「条目金额合计 == 清单金额」；不传则不追加（保持既有 3 项，测试不破）。
+ *   `opts.alias` 传入才启用别名表匹配（M3 · 默认关闭）：{ 模板条目名: [别名...] }，
+ *   归一化后与 got 的 name 比对；命中的别名条目按模板条目参与 C11/C12，否则行为同精确匹配。
  * @returns {{ok:boolean, items:Array}}   —— ok 只受 C9/C11/C12 影响（C10 为 WARN 不拖红）
  */
 export function itemChecks(want, got, opts) {
@@ -286,6 +293,19 @@ export function itemChecks(want, got, opts) {
   const G = Array.isArray(got) ? got : [];
   const normName = (x) => String((x && x.name) || '').trim();
   const normSpec = (x) => String((x && x.spec) || '').trim();
+  // M3：别名表（可选，默认关闭）。归一化 = 全角转半角 + 去空白 + 小写，与 S1 路由同一归一化口径。
+  const normKey = (s) => String(s || '').replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[\s\u3000]+/g, '').toLowerCase();
+  const aliasMap = new Map(); // 归一化别名 -> 模板条目名；仅 opts.alias 为对象时建立
+  if (opts && opts.alias && typeof opts.alias === 'object' && !Array.isArray(opts.alias)) {
+    for (const [canon, arr] of Object.entries(opts.alias)) {
+      if (!Array.isArray(arr)) continue;
+      for (const a of arr) {
+        const k = normKey(a);
+        if (k && !aliasMap.has(k)) aliasMap.set(k, String(canon).trim());
+      }
+    }
+  }
   // 以 name 为键建索引（同 name 多 spec 时以 spec 区分；这里取第一命中，spec 精确优先）
   const gotBy = new Map();
   for (const g of G) {
@@ -302,7 +322,16 @@ export function itemChecks(want, got, opts) {
   const extraRows = [];
   for (const w of W) {
     const wName = normName(w);
-    const cand = gotBy.get(wName) || [];
+    let cand = gotBy.get(wName) || [];
+    // M3：精确名查不到时，用别名表找 got 里名字落在「该模板条目的别名」里的那些行
+    if (!cand.length && aliasMap.size) {
+      const aliasHits = [];
+      for (const g of G) {
+        const gn = normName(g);
+        if (gn && aliasMap.get(normKey(gn)) === wName) aliasHits.push(g);
+      }
+      cand = aliasHits;
+    }
     // spec 匹配：want.spec 为空则通配；否则要求 got.spec 相等
     let hit = cand.find((g) => (normSpec(w) === '' || normSpec(g) === normSpec(w)) && !used.has(g));
     if (!hit) hit = cand.find((g) => (normSpec(w) === '' || normSpec(g) === normSpec(w)));

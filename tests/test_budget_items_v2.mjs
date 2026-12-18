@@ -269,6 +269,56 @@ test('查漏 / C12 条目金额合计 == 清单金额：不传 listAmount 不追
   assert.equal(r2.ok, false, 'C12 红应拖整体红');
 });
 
+test('查漏 / M3 别名表（opts.alias，默认关闭）：别名命中可替代精确名；不传则行为同精确匹配', () => {
+  const want = [
+    { name: 'A', spec: '', unit: '项', quantity: 1, unitPrice: 10 },
+    { name: 'B', spec: '', unit: '项', quantity: 2, unitPrice: 20 },
+  ];
+  // got 里用别名的名字（「甲」「乙」）代替 want 的正式名
+  const gotAlias = [
+    { name: '甲', spec: '', unit: '项', quantity: 1, unitPrice: 10 },
+    { name: '乙', spec: '', unit: '项', quantity: 2, unitPrice: 20 },
+  ];
+  // 不传 alias（默认关闭）→ 甲/乙 都被当成模板外条目，want 全缺
+  const r0 = itemChecks(want, gotAlias);
+  assert.equal(r0.items.find((x) => x.code === 'C9').ok, false, '无别名表时「甲/乙」不算命中');
+  assert.match(r0.items.find((x) => x.code === 'C9').detail, /缺少 2 条/);
+  assert.equal(r0.items.find((x) => x.code === 'C10').ok, true);
+  assert.equal(r0.items.find((x) => x.code === 'C10').data.extra.length, 2, '两个别名条目都进模板外');
+
+  // 传 alias → 别名命中，C9/C10/C11 全绿
+  const r1 = itemChecks(want, gotAlias, { alias: { A: ['甲'], B: ['乙'] } });
+  assert.equal(r1.items.find((x) => x.code === 'C9').ok, true, '别名命中后不应缺条目');
+  assert.equal(r1.items.find((x) => x.code === 'C11').ok, true);
+  assert.equal(r1.items.find((x) => x.code === 'C10').data.extra.length, 0, '别名条目已被匹配，不算模板外');
+  assert.equal(r1.ok, true);
+
+  // 值不符仍由 C11 抓到（别名只改匹配、不改判据）
+  const gotBad = [
+    { name: '甲', spec: '', unit: '项', quantity: 5, unitPrice: 10 },
+    { name: '乙', spec: '', unit: '项', quantity: 2, unitPrice: 20 },
+  ];
+  const r2 = itemChecks(want, gotBad, { alias: { A: ['甲'], B: ['乙'] } });
+  const c11 = r2.items.find((x) => x.code === 'C11');
+  assert.equal(c11.ok, false, '别名命中后仍按 quantity/unitPrice 判 C11');
+  assert.match(c11.detail, /数量 5 vs 1/);
+
+  // 别名归一化：全角/空格不影响命中
+  const gotNorm = [
+    { name: ' 甲 ', spec: '', unit: '项', quantity: 1, unitPrice: 10 },
+    { name: 'B', spec: '', unit: '项', quantity: 2, unitPrice: 20 },
+  ];
+  const r3 = itemChecks(want, gotNorm, { alias: { A: ['甲'] } });
+  assert.equal(r3.items.find((x) => x.code === 'C9').ok, true, '别名归一化后仍命中');
+  assert.equal(r3.ok, true);
+
+  // 边界：alias 不是对象（如 null / [] / 'x'）→ 等同未传，不抛错
+  for (const bad of [null, [], 'x', 5]) {
+    const rb = itemChecks(want, gotAlias, { alias: bad });
+    assert.equal(rb.items.find((x) => x.code === 'C9').ok, false, '非法 alias 应按未传处理');
+  }
+})
+
 test('查漏 / splitChecksWithItems：无 items → 保持 9 项（既有断言不变）', () => {
   const base = splitChecks(mkSplit(), mkBook());
   assert.equal(base.items.length, 9);
