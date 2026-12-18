@@ -37,6 +37,8 @@ import * as EstimateDeviation from './estimate_deviation_warn.js';
 import * as AI_DOC_WORKFLOW from './ai_doc_workflow.js';
 // AI 预算员技能注册表 + 预算问题意图路由（纯规则、无 LLM；不 import engine，无循环依赖）
 import * as AIBudgetSkills from './ai_budget_skills.js';
+// AI 资料员辅助（无 LLM、只读：分类检索 / 内容摘要 / 信息校验 / 问答支持；不 import engine，无循环依赖）
+import * as AIDocAssist from './ai_doc_assist.js';
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url));
 const ROOT_DIR = fileURLToPath(new URL('../', import.meta.url));
@@ -228,7 +230,7 @@ export const IDEMPOTENCY_MAX = 500;
  * 【排除的边界】只影响「录不录」：响应体**不变**（不会多出 `idempotencyReplay`），
  * 状态码与字段与不幂等的普通 POST 逐一相同。
  */
-export const IDEMPOTENCY_NO_STORE_PATHS = ['/api/v2/ai/skills/route'];
+export const IDEMPOTENCY_NO_STORE_PATHS = ['/api/v2/ai/skills/route', '/api/v2/ai/doc/ask'];
 
 /** 当前主机名：用于区分「同机重启」与「跨机多实例」 */
 const HOST_NAME = (() => {
@@ -6088,6 +6090,96 @@ export class OpsEngine {  /**
       }
       // routed 为 null 也是 200：null 表示「不是预算问题」，不是「接口没找到」。
       return ok({ routed: AIBudgetSkills.routeBudgetSkill(rawText) });
+    }
+
+    // ------------------------------------------------------------------
+    // AI 资料员辅助（无 LLM、只读）：分类检索 / 内容摘要 / 信息校验 / 问答支持
+    //
+    //   GET  /api/v2/ai/doc/search    分类检索（type/q/from/to + 分页）
+    //   GET  /api/v2/ai/doc/summary   内容摘要（规则汇总，无 LLM）
+    //   GET  /api/v2/ai/doc/validate  信息校验（规则级 issues）
+    //   POST /api/v2/ai/doc/ask       问答支持（规则检索问答，命中档案 + 理由）
+    //
+    // 【权限】沿用 AGENT_ROSTER_ROLES（OWNER / PROJECT_ADMIN / ADMIN / AI_BUDGET / AI_DOC）
+    //   + authorizeV2(projectId 必填, requireProject:true)。非本组成员 → 403 NOT_GROUP_MEMBER；
+    //   跨组天然拒绝。**只返回 visibleArchiveTypes(role) 内的类型**（acceptance 仅 ADMIN）。
+    // 【只读】4 个端点都不写 audit、不写 agentCalls、不写 aiWorkflowRuns（与 /ai/skills 同口径）。
+    // 【不编造】命中 0 条时 answerDocs 返回 null；摘要/检索都如实返回空。
+    // 【数据源】archives（activeArchives，已排除软删）→ 经 shapeV2('archives', row, role) 投影，
+    //   脱敏与金额裁剪沿用现有口径（AI_DOC 看不到金额）。
+    // ------------------------------------------------------------------
+    const aiDocReadable = (ctx1) => {
+      const allow = ['ADMIN', 'OWNER', 'PROJECT_ADMIN', 'AI_DOC'];
+      return allow.includes(ctx1.p.role);
+    };
+
+    if (method === 'GET' && (p === '/api/v2/ai/doc/search' || p === '/api/v2/ai/doc/summary' || p === '/api/v2/ai/doc/validate')) {
+      const projectId = String(query.projectId || '');
+      if (!projectId) return fail(400, 'SCOPE_REQUIRED', 'AI 资料员辅助必须携带 projectId');
+      const a = this.authorizeV2(ctx, { projectId, requireProject: true, needDesignatedMember: false });
+      if (a) return a;
+      if (!aiDocReadable(ctx)) {
+        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员 / AI 资料员可使用 AI 资料员辅助');
+      }
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) {
+        return fail(403, 'PROJECT_OUT_OF_SCOPE', '越出可见项目范围');
+      }
+      // 可见档案：activeArchives ∩ visibleArchiveTypes(role)，再经 shapeV2 投影（脱敏/金额裁剪）
+      const allowed = this.visibleArchiveTypes(ctx.p.role);
+      const rows = this.activeArchives()
+        .filter((x) => x && String(x.projectId) === projectId && allowed.includes(x.type))
+        .map((x) => this.shapeV2('archives', x, ctx.p.role))
+        .filter(Boolean);
+
+      if (p.endsWith('/search')) {
+        const type = query.type != null ? String(query.type).trim() : '';
+        if (type && !allowed.includes(type)) {
+          return fail(403, 'PERMISSION_DENIED', '无权访问该类档案');
+        }
+        const res = AIDocAssist.searchDocs(rows, {
+          type, q: query.q, from: query.from, to: query.to, status: query.status,
+          page: query.page, size: query.size,
+        });
+        return ok({
+          items: res.items, total: res.total, page: res.page, size: res.size,
+          allowedTypes: allowed, note: AIDocAssist.AI_DOC_ASSIST_NOTE,
+        });
+      }
+
+      if (p.endsWith('/summary')) {
+        const res = AIDocAssist.summarizeDocs(rows, {
+          type: query.type, q: query.q, from: query.from, to: query.to, status: query.status,
+        });
+        return ok({ ...res, allowedTypes: allowed });
+      }
+
+      // /validate
+      const res = AIDocAssist.validateDocs(rows);
+      return ok({ ...res, allowedTypes: allowed, note: AIDocAssist.AI_DOC_ASSIST_NOTE });
+    }
+
+    if (method === 'POST' && p === '/api/v2/ai/doc/ask') {
+      const projectId = String((body && body.projectId) || '');
+      if (!projectId) return fail(400, 'SCOPE_REQUIRED', 'AI 资料员辅助必须携带 projectId');
+      const a = this.authorizeV2(ctx, { projectId, requireProject: true, needDesignatedMember: false });
+      if (a) return a;
+      if (!aiDocReadable(ctx)) {
+        return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员 / AI 资料员可使用 AI 资料员辅助');
+      }
+      if (ctx.p.role !== 'ADMIN' && !this.isDesignated(projectId, ctx.p.userId)) {
+        return fail(403, 'PROJECT_OUT_OF_SCOPE', '越出可见项目范围');
+      }
+      const rawText = body && body.text != null ? body.text : null;
+      if (typeof rawText !== 'string' || !rawText.trim()) {
+        return fail(400, 'INVALID_PARAM', 'text 必须是非空字符串（要询问的资料问题原文）');
+      }
+      const allowed = this.visibleArchiveTypes(ctx.p.role);
+      const rows = this.activeArchives()
+        .filter((x) => x && String(x.projectId) === projectId && allowed.includes(x.type))
+        .map((x) => this.shapeV2('archives', x, ctx.p.role))
+        .filter(Boolean);
+      const routed = AIDocAssist.answerDocs(rows, rawText);
+      return ok({ routed, note: AIDocAssist.AI_DOC_ANSWER_NOTE });
     }
 
     // 屏 22 骨架里的 POST /api/v2/agents/{id}/confirm 不在本期实现：

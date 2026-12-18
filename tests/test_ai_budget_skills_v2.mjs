@@ -772,8 +772,8 @@ test('F4-A4 · 两个治理常量都是具名导出（不散落魔法数字）�
   assert.equal(typeof IDEMPOTENCY_MAX, 'number', 'IDEMPOTENCY_MAX 必须是具名数值常量');
   assert.ok(Number.isInteger(IDEMPOTENCY_MAX) && IDEMPOTENCY_MAX > 0, '须为正整数');
   assert.ok(IDEMPOTENCY_MAX < 1000, '上限本身不得成为新的内存面（必须 < 1000）');
-  assert.deepEqual(IDEMPOTENCY_NO_STORE_PATHS, ['/api/v2/ai/skills/route'],
-    '录制开关只排除路由端点这一条（确定性纯函数 + 不写流水 → 缓存无收益）');
+  assert.deepEqual(IDEMPOTENCY_NO_STORE_PATHS, ['/api/v2/ai/skills/route', '/api/v2/ai/doc/ask'],
+    '录制开关只排除「路由 + 问答」两条（确定性纯函数 + 不写流水 → 缓存无收益）');
 
   // 源码里不得再出现「绕过常量」的字面量上限：淘汰分支必须引用 IDEMPOTENCY_MAX
   const src = fs.readFileSync(path.join(ROOT, 'shared', 'engine.js'), 'utf8').replace(/\r\n/g, '\n');

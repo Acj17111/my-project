@@ -595,6 +595,59 @@
           <button class="btn" data-action="aiwf-run">执行</button>
         </div>
         <div id="aiwf-result" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>资料辅助 · 分类检索</h3><span class="hint">AI 资料员只读：按类型 / 关键词 / 日期检索本组档案</span></div>
+        <div class="form-row">
+          <label class="field"><span>项目组</span><input id="aidoc-s-group" placeholder="如 PG-001" /></label>
+          <label class="field"><span>类型</span>
+            <select id="aidoc-s-type">
+              <option value="">全部（可见类型）</option>
+              <option value="documents">工程资料</option>
+              <option value="drawings">工程图纸</option>
+              <option value="material_contract">材料合同</option>
+              <option value="labor_agreement">劳务协议</option>
+              <option value="project_contract">项目合同</option>
+              <option value="budget">工程预算</option>
+              <option value="settlement">工程结算</option>
+              <option value="warranty">工程维保</option>
+            </select>
+          </label>
+          <label class="field"><span>关键词</span><input id="aidoc-s-q" placeholder="标题 / 备注关键字" /></label>
+          <label class="field"><span>起</span><input id="aidoc-s-from" placeholder="YYYY-MM-DD" /></label>
+          <label class="field"><span>止</span><input id="aidoc-s-to" placeholder="YYYY-MM-DD" /></label>
+          <button class="btn" data-action="aidoc-search">检索</button>
+        </div>
+        <div id="aidoc-s-result" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>资料辅助 · 内容摘要</h3><span class="hint">规则汇总（无 LLM）：类型分布 / 状态分布 / 日期区间</span></div>
+        <div class="form-row">
+          <label class="field"><span>项目组</span><input id="aidoc-m-group" placeholder="如 PG-001" /></label>
+          <button class="btn soft" data-action="aidoc-summary">生成摘要</button>
+        </div>
+        <div id="aidoc-m-result" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>资料辅助 · 信息校验</h3><span class="hint">规则级完整性检查：缺字段 / 未知类型 / 未知状态 / 日期非法 / 重复标题</span></div>
+        <div class="form-row">
+          <label class="field"><span>项目组</span><input id="aidoc-v-group" placeholder="如 PG-001" /></label>
+          <button class="btn soft" data-action="aidoc-validate">开始校验</button>
+        </div>
+        <div id="aidoc-v-result" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>资料辅助 · 资料问答</h3><span class="hint">规则检索问答：命中档案 + 理由，不生成答案</span></div>
+        <div class="form-row">
+          <label class="field"><span>项目组</span><input id="aidoc-a-group" placeholder="如 PG-001" /></label>
+          <label class="field" style="flex:2"><span>问一句</span><input id="aidoc-a-text" placeholder="如：材料合同" /></label>
+          <button class="btn" data-action="aidoc-ask">提问</button>
+        </div>
+        <div id="aidoc-a-result" class="muted"></div>
       </div>`;
   }
 
@@ -895,6 +948,59 @@
         await api('POST', '/api/admin/users/' + id + '/review', { status, projectIds: status === 'APPROVED' ? ids : [] });
         toast(status === 'APPROVED' ? '审核通过' : '已驳回'); render();
       } catch (e) { toast(e.message, true); }
+      return;
+    }
+    if (action === 'aidoc-search' || action === 'aidoc-summary' || action === 'aidoc-validate' || action === 'aidoc-ask') {
+      const val = (id) => { const el2 = document.getElementById(id); return el2 ? String(el2.value || '').trim() : ''; };
+      const outId = action === 'aidoc-search' ? 'aidoc-s-result'
+        : action === 'aidoc-summary' ? 'aidoc-m-result'
+        : action === 'aidoc-validate' ? 'aidoc-v-result' : 'aidoc-a-result';
+      const out = document.getElementById(outId);
+      const setOut = (html) => { if (out) out.innerHTML = html; };
+      const group = val(action === 'aidoc-search' ? 'aidoc-s-group'
+        : action === 'aidoc-summary' ? 'aidoc-m-group'
+        : action === 'aidoc-validate' ? 'aidoc-v-group' : 'aidoc-a-group');
+      if (!group) { setOut('<span class="muted">请先填写项目组（如 PG-001）。</span>'); return; }
+      setOut('<span class="muted">查询中…</span>');
+      try {
+        if (action === 'aidoc-search') {
+          const qs = ['projectId=' + encodeURIComponent(group)];
+          const ty = val('aidoc-s-type'); if (ty) qs.push('type=' + encodeURIComponent(ty));
+          const q = val('aidoc-s-q'); if (q) qs.push('q=' + encodeURIComponent(q));
+          const from = val('aidoc-s-from'); if (from) qs.push('from=' + encodeURIComponent(from));
+          const to = val('aidoc-s-to'); if (to) qs.push('to=' + encodeURIComponent(to));
+          const r = await api('GET', '/api/v2/ai/doc/search?' + qs.join('&'));
+          const items = r.items || [];
+          if (!items.length) { setOut('<span class="muted">没有匹配的档案（total=0）。</span>'); return; }
+          setOut('<div class="table-wrap"><table><thead><tr><th>类型</th><th>标题</th><th>状态</th><th>日期</th></tr></thead><tbody>'
+            + items.map((x) => `<tr><td>${esc(x.type || '')}</td><td>${esc(x.title || '')}</td><td>${esc(x.status || '')}</td><td>${esc(fmtDate(x.createdAt))}</td></tr>`).join('')
+            + '</tbody></table></div><div class="muted">共 ' + r.total + ' 条，本页 ' + items.length + ' 条；' + esc(r.note || '') + '</div>');
+        } else if (action === 'aidoc-summary') {
+          const r = await api('GET', '/api/v2/ai/doc/summary?projectId=' + encodeURIComponent(group));
+          const tc = Object.keys(r.typeCounts || {}).map((k) => `${k}:${r.typeCounts[k]}`).join('，') || '—';
+          const sc = Object.keys(r.statusCounts || {}).map((k) => `${k}:${r.statusCounts[k]}`).join('，') || '—';
+          setOut('<div class="notice">共 ' + r.total + ' 条档案；类型分布：' + esc(tc) + '；状态分布：' + esc(sc)
+            + '；日期区间：' + esc((r.dateRange && r.dateRange.from) || '—') + ' ~ ' + esc((r.dateRange && r.dateRange.to) || '—')
+            + '。<br>' + esc(r.note || '') + '</div>');
+        } else if (action === 'aidoc-validate') {
+          const r = await api('GET', '/api/v2/ai/doc/validate?projectId=' + encodeURIComponent(group));
+          const issues = r.issues || [];
+          if (!issues.length) { setOut('<div class="notice">校验通过：共 ' + r.checked + ' 条，未发现规则级问题。</div>'); return; }
+          setOut('<div class="notice">发现 ' + issues.length + ' 个问题（共校验 ' + r.checked + ' 条）：</div><ul>'
+            + issues.slice(0, 20).map((x) => `<li><b>${esc(x.code || '')}</b> · ${esc(x.title || x.docId || '')} · ${esc(x.message || '')}</li>`).join('')
+            + '</ul>');
+        } else {
+          const text = val('aidoc-a-text');
+          if (!text) { setOut('<span class="muted">请先输入要问的问题。</span>'); return; }
+          const r = await api('POST', '/api/v2/ai/doc/ask', { projectId: group, text });
+          const routed = r.routed;
+          if (!routed) { setOut('<span class="muted">未命中任何档案（routed=null）。' + esc(r.note || '') + '</span>'); return; }
+          setOut('<div class="notice">命中：<b>' + esc(routed.title || '') + '</b>（' + esc(routed.type || '') + '）<br>'
+            + esc(routed.reason || '') + '<br><span class="muted">' + esc(r.note || '') + '</span></div>');
+        }
+      } catch (e) {
+        setOut('<span class="muted">查询失败：' + esc(e.message || '未知错误') + '</span>');
+      }
       return;
     }
     if (action === 'aiwf-run') {
