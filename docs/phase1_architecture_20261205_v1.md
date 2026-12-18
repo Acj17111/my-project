@@ -1072,7 +1072,7 @@ export function shapeRecord(resource, row, role, ctx = {}) {
     // 可见性由 authorizeV2 前置保证；此处仅做字段级收尾
   }
   if (resource === 'archives') {
-    // ① 类型级可见性在 route 层用 canArchive(role, r.type) 前置拦截，返回 403；
+    // ① 类型级可见性在 route 层用 canArchive(role, r.type) 前置拦截，返回 403（HTTP 403 · PERMISSION_DENIED；见 shared/engine.js:651-652、tests/test_archive_matrix_v2.mjs）；
     //    此处不静默置空，避免暴露档案存在性
     if (!canArchive(role, r.type)) return null;      // 调用方丢弃该行
     // ② 金额类：budget / settlement / *_contract 的 amount / planned / actual / unitPrice
