@@ -2436,7 +2436,7 @@
   }
  },
  "docs/派遣建议_404修复说明时间证据补全_20261218_v1.md": {
-  "sig": "sha1:6d15eda2d4f1ea270d2dda00a810eacefe7bf9f5",
+  "sig": "sha1:d076470108e2b2dbb540f1f58fac37e746060469",
   "v": 2,
   "r": {
    "path": "docs/派遣建议_404修复说明时间证据补全_20261218_v1.md",
@@ -2445,6 +2445,20 @@
    "err": null,
    "entity_ok": true,
    "entity_feats": 1,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/404失败修复说明_20261218_v1.md": {
+  "sig": "sha1:cee8f5e1229563b1222921e3d70cefeceda523a1",
+  "v": 2,
+  "r": {
+   "path": "docs/404失败修复说明_20261218_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
    "entity_detail": "",
    "entity_note": ""
   }
