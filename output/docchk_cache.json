@@ -224,7 +224,7 @@
   }
  },
  "docs/AI预算员_P2P3问题清单_20261210.md": {
-  "sig": "sha1:9224a5398a33bf5ff56efc0174c5ffcdf8124d84",
+  "sig": "sha1:040d4a1da94dcd2764f5c2d646aceee49a48e88f",
   "v": 2,
   "r": {
    "path": "docs/AI预算员_P2P3问题清单_20261210.md",
@@ -238,7 +238,7 @@
   }
  },
  "docs/AI预算员职责对照表_产品确认_20261210.md": {
-  "sig": "sha1:01a64ed8d6d644397f50f5994c1a852f63d5a95f",
+  "sig": "sha1:56846b9a8277cdf08af9d228c24bcc6c7cb27a01",
   "v": 2,
   "r": {
    "path": "docs/AI预算员职责对照表_产品确认_20261210.md",
@@ -252,7 +252,7 @@
   }
  },
  "docs/AI预算员职责范围与实现审查_v3_20261210.md": {
-  "sig": "sha1:79c5577b05e8cb8d28eb5628d0e7630c97564b55",
+  "sig": "sha1:944d1d711fc7f1072650aa808f68e6a75bf478a2",
   "v": 2,
   "r": {
    "path": "docs/AI预算员职责范围与实现审查_v3_20261210.md",
@@ -2356,6 +2356,48 @@
   "v": 2,
   "r": {
    "path": "docs/验证脚本使用说明_规则驱动抽查_20261209_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/查漏补缺记录_O2条目级查漏_20261218_v1.md": {
+  "sig": "sha1:5c30ffbc2ab532b73c0ca171fe2671cdbcbbfba6",
+  "v": 2,
+  "r": {
+   "path": "docs/查漏补缺记录_O2条目级查漏_20261218_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/清单条目数据模型设计_O2_20261218_v1.md": {
+  "sig": "sha1:1cc4e56f481d61c2e11181703cb5d88db9808591",
+  "v": 2,
+  "r": {
+   "path": "docs/清单条目数据模型设计_O2_20261218_v1.md",
+   "missing": 3,
+   "suspect": false,
+   "err": null,
+   "entity_ok": true,
+   "entity_feats": 3,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/清单条目查漏_O2立项申请_20261218_v1.md": {
+  "sig": "sha1:46ccae4ec1a62f0d47edbca9059de776851b8838",
+  "v": 2,
+  "r": {
+   "path": "docs/清单条目查漏_O2立项申请_20261218_v1.md",
    "missing": 0,
    "suspect": false,
    "err": null,
