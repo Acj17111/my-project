@@ -2420,5 +2420,33 @@
    "entity_detail": "",
    "entity_note": ""
   }
+ },
+ "docs/AI资料员辅助能力说明_20261218_v1.md": {
+  "sig": "sha1:e4170b8d78712808f17f204b228cb3bbd9b202af",
+  "v": 2,
+  "r": {
+   "path": "docs/AI资料员辅助能力说明_20261218_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/派遣建议_404修复说明时间证据补全_20261218_v1.md": {
+  "sig": "sha1:6d15eda2d4f1ea270d2dda00a810eacefe7bf9f5",
+  "v": 2,
+  "r": {
+   "path": "docs/派遣建议_404修复说明时间证据补全_20261218_v1.md",
+   "missing": 1,
+   "suspect": false,
+   "err": null,
+   "entity_ok": true,
+   "entity_feats": 1,
+   "entity_detail": "",
+   "entity_note": ""
+  }
  }
 }
