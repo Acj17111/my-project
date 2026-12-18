@@ -115,3 +115,9 @@ pgsql-install-acl-before-*.txt binary
 #   原生 Linux / macOS 直接执行会报 `bad interpreter: /usr/bin/env bash^M`。
 #   与 scripts/ci_check_eol.sh 同理，需显式豁免并在索引置 100755。
 scripts/classify_http_errors_20261216.sh text eol=lf
+
+# 为什么 *.slide 必须是 LF：
+#   这 7 个文件是 slidep 的幻灯片源文件（docs/项目立项与实施流程规范_汇报_slides/01~07.slide），
+#   由 slidep 以 LF 生成与读回；按 CRLF 检出会让「本地 vs 远端」出现无意义的字节差异
+#   （2026-12-18 实测 02/04/06 字节差 56/72/61，仅行尾不同）。统一固定 LF，与生成侧一致。
+*.slide    text eol=lf
