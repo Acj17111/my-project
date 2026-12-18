@@ -516,8 +516,14 @@ test('查漏 / split 响应带 checks 七项全过；checks 只在响应里，bo
   assert.equal(d.checks.ok, true);
   // 2026-12-15 起为 9 项：C1 → C2 → C2b → C3 → C4 → C5 → C6 → C7 → C8
   //（原有 C2b 逐清单条数、C5 比例、C6 金额为正；本次新增 C7 整书总额复算、C8 面积>0）
-  assert.equal(d.checks.items.length, 9);
-  assert.deepEqual(d.checks.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']);
+  // O2 条目级查漏并入：9 项基础（C1-C8 + C2b）+ 3 清单 × 3 项（C9/C10/C11）= 18 项
+  assert.equal(d.checks.items.length, 18);
+  assert.deepEqual(d.checks.items.slice(0, 9).map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']);
+  assert.deepEqual(d.checks.items.slice(9).map((x) => x.code), [
+    'C9:material', 'C10:material', 'C11:material',
+    'C9:labor', 'C10:labor', 'C11:labor',
+    'C9:auxiliary', 'C10:auxiliary', 'C11:auxiliary',
+  ]);
   for (const it of d.checks.items) {
     assert.equal(it.ok, true, `${it.code} 应通过：${it.detail}`);
     assert.ok(it.label && it.detail, `${it.code} 必须带人能读懂的 label 与 detail`);
@@ -605,8 +611,8 @@ test('查漏 / GET /books 对已拆的书现算 checks；未拆的书给 null �
   const post = booksOf(own.token).find((b) => b.id === book.id);
   assert.ok(post.checks, '已拆的书，GET /books 必须带 checks，否则刷新后看不到结论');
   assert.equal(post.checks.ok, true, '正常拆分应九项全过');
-  assert.equal(post.checks.items.length, 9, '九项检查');
-  assert.deepEqual(post.checks.items.map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']);
+  assert.equal(post.checks.items.length, 18, '九项基础 + 三清单×C9-C11 条目级 = 18');
+  assert.deepEqual(post.checks.items.slice(0, 9).map((x) => x.code), ['C1', 'C2', 'C2b', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']);
 
   // 现算的证据：数据库里的 book.split 仍然没有 checks（没有被落库污染）
   assert.equal(

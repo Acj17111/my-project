@@ -23,6 +23,8 @@ import * as WindowACL from './window_acl.js';
 import { screensOf, SCREEN_ACL } from './screen_acl.js';
 import * as SuspendGuard from './suspend_guard.js';
 import * as BudgetTiers from './budget_tiers.js';
+import * as BudgetItems from './budget_items.js';
+import * as BudgetItemTemplates from './budget_item_templates.js';
 import * as BudgetWindow from './budget_window.js';
 import * as EstimateDeviation from './estimate_deviation_warn.js';
 // AI 资料员定时工作流（纯函数：解析例会协定 / 生成两张图表 / 生成协调提示）
@@ -305,6 +307,10 @@ const V2_COLLECTION_KEYS = [
   // 每行 = 一次「08:30 推送」或「18:30 归档」，含 groupCode / kind / dateKey / 结果。
   // 用途：① 同日去重（避免 setInterval 重复触发）② 失败可重试定位 ③ 供前端展示执行历史。
   'aiWorkflowRuns',
+  // 清单条目（O2 条目级查漏模型，惰性创建，无初始行）：每行 = 一条明细
+  // （bookId / listKey / seq / name / spec / unit / quantity / unitPrice / amount ...）。
+  // 与 store.js 的 LAZY_V2_COLLECTIONS 必须成对出现；漏一处 data 侧会 undefined 崩溃。
+  'budgetItems',
 ];
 
 /**
@@ -1213,6 +1219,40 @@ export class OpsEngine {  /**
     if (liftedV1 || liftedV2) this.flush();
     this.buildRuntimeIndex();
     this.sealCandidates = scanSealCandidates(this.d, this.now());
+  }
+
+  /**
+   * 算「带条目级查漏（O2）」的 checks。
+   *
+   * 【为什么要有这个 helper】C9-C11 需要 budgetItems 数据（本书的条目行）；
+   * 同一份数据在 4 个调用点（GET /books、split 响应 ×2、unsplit 响应）都要用。
+   * 收成一个方法，保证「取值口径一致、无条目时不误判」。
+   *
+   * 【无条目时的关键行为】存量书（已 split、但还没录任何 budgetItems）→ 传 [] →
+   * splitChecksWithItems 只返回 9 项（不追加 C9-C11），不会把「还没录条目」误报成「全缺条目」。
+   * 只有本书确实有条目数据时才追加条目级 3 项。
+   */
+  budgetChecksOf(book) {
+    if (!book || !book.split) return null;
+    const items = Array.isArray(this.d.budgetItems)
+      ? this.d.budgetItems.filter((x) => x && String(x.bookId) === String(book.id))
+      : [];
+    return BudgetItemTemplates.splitChecksWithItems(book.split, book, items);
+  }
+
+  /**
+   * 只取「条目级 C9-C11 的 items」（供 budgetHealth 的 opts.itemChecks 用）。
+   * 无条目数据时返回 undefined（→ budgetHealth 里不追加 C9-C11，health.checks 仍 9 项）。
+   */
+  bookItemChecksOf(book) {
+    if (!book || !book.split) return undefined;
+    const items = Array.isArray(this.d.budgetItems)
+      ? this.d.budgetItems.filter((x) => x && String(x.bookId) === String(book.id))
+      : [];
+    if (!items.length) return undefined;
+    const full = BudgetItemTemplates.splitChecksWithItems(book.split, book, items);
+    const extra = (full.items || []).filter((x) => String(x.code).startsWith('C9') || String(x.code).startsWith('C10') || String(x.code).startsWith('C11'));
+    return extra.length ? extra : undefined;
   }
 
   buildRuntimeIndex() {
@@ -7194,7 +7234,7 @@ export class OpsEngine {  /**
           // 现算的成本是 4 次整数比较，可忽略；换来的是「刷新后结论与当前算法一致」。
           // 未拆的书没有 split，给 null（前端据此显示「未校验」而不是「通过」）。
           // canMoney=false 时不现算（既省一次派生，也不让 detail 里的数字漏出去）。
-          checks: canMoney && b.split ? BudgetTiers.splitChecks(b.split, b) : null,
+          checks: canMoney && b.split ? this.budgetChecksOf(b) : null,
           // 预算健康卡（P1）：只读派生汇总 —— 查漏 9 项 + 三清单之和↔总额 + 初估↔实稿偏差 + 可读告警。
           // 与 checks 同一条原则：现算不落库（落库就会变成「上一次的结论」）；不写审计
           //（偏差告警仍只在出稿端点由 warnIfDeviation 触发，健康卡是只读视图，不重复投递）。
@@ -7205,6 +7245,7 @@ export class OpsEngine {  /**
             estimateTotal: estimateForHealth,
             threshold: EstimateDeviation.DEVIATION_THRESHOLD,
             calcDeviation: EstimateDeviation.calcDeviation,
+            itemChecks: this.bookItemChecksOf(b),
           }) : null,
           createdAt: b.createdAt,
           createdBy: b.createdBy,
@@ -7456,13 +7497,14 @@ export class OpsEngine {  /**
         // 看起来像查漏功能坏了。这里只是复算一次纯函数，不落库、不刷新 split.at。
         return ctx.ok({
           book, window: { ...win }, split: book.split,
-          checks: BudgetTiers.splitChecks(book.split, book),
+          checks: this.budgetChecksOf(book),
           // 健康卡（P1）：与 GET /books 同源现算，不落库；estimateTotal 从窗口快照取
           health: BudgetTiers.budgetHealth(book, {
             estimateTotal: (win.estimate && Number.isFinite(Number(win.estimate.amountTotal)) && Number(win.estimate.amountTotal) > 0)
               ? Number(win.estimate.amountTotal) : null,
             threshold: EstimateDeviation.DEVIATION_THRESHOLD,
             calcDeviation: EstimateDeviation.calcDeviation,
+            itemChecks: this.bookItemChecksOf(book),
           }),
           changed: false,
         });
@@ -7488,6 +7530,22 @@ export class OpsEngine {  /**
       win.status = 'SPLIT';
       win.splitAt = at;
       win.updatedAt = at;
+
+      // ── 清单条目（O2）：拆分若本书还没有任何条目，按档位模板生成一批 ──
+      // 【口径】条目是「明细数据」，与 book.split（金额快照）独立。
+      //  · 已有条目（手工/导入）→ 不覆盖、不重置（保护用户数据）
+      //  · 无条目 → renderTemplateItems 按档位模板生成（source: 'tier_default'）
+      // 【为什么只在「无条目」时生成】避免每次重拆把用户改过的条目冲掉。
+      // 生成后条目与 split.lists[*].count 逐清单对齐（模板条数 == splitCounts，测试锁死）。
+      if (!Array.isArray(this.d.budgetItems)) this.d.budgetItems = [];
+      const hadItems = this.d.budgetItems.some((x) => x && String(x.bookId) === String(book.id));
+      if (!hadItems) {
+        const tplRows = BudgetItemTemplates.renderTemplateItems(book.tierKey, {
+          bookId: book.id, groupId: book.groupId, groupCode,
+          now: at, by: ctx.p.userId, source: 'tier_default',
+        });
+        for (const row of tplRows) this.d.budgetItems.push(row);
+      }
 
       this.audit('BUDGET_BOOK_SPLIT', ctx.p, book.id, JSON.stringify({
         bookId: book.id, groupCode, windowType: book.windowType, version: book.version,
@@ -7523,13 +7581,14 @@ export class OpsEngine {  /**
       // 另：book.split 的结构保持不变，老前端读 split.lists[*] 不受影响。
       return ctx.ok({
         book, window: { ...win }, split: book.split,
-        checks: BudgetTiers.splitChecks(book.split, book),
+        checks: this.budgetChecksOf(book),
         // 健康卡（P1）：与 GET /books 同源现算，不落库
         health: BudgetTiers.budgetHealth(book, {
           estimateTotal: (win.estimate && Number.isFinite(Number(win.estimate.amountTotal)) && Number(win.estimate.amountTotal) > 0)
             ? Number(win.estimate.amountTotal) : null,
           threshold: EstimateDeviation.DEVIATION_THRESHOLD,
           calcDeviation: EstimateDeviation.calcDeviation,
+          itemChecks: this.bookItemChecksOf(book),
         }),
         changed: true,
       });
@@ -7609,14 +7668,116 @@ export class OpsEngine {  /**
       return ctx.ok({ book, window: { ...win }, changed: true,
         // unsplit 后 split 已删除 → checks/health 如实反映「未拆」：checks=null、
         // health.checks=null 且 level≠OK（warning 说明未拆分）—— 不伪造「通过」
-        checks: book.split ? BudgetTiers.splitChecks(book.split, book) : null,
+        checks: this.budgetChecksOf(book),
         health: BudgetTiers.budgetHealth(book, {
           estimateTotal: (win.estimate && Number.isFinite(Number(win.estimate.amountTotal)) && Number(win.estimate.amountTotal) > 0)
             ? Number(win.estimate.amountTotal) : null,
           threshold: EstimateDeviation.DEVIATION_THRESHOLD,
           calcDeviation: EstimateDeviation.calcDeviation,
+          itemChecks: this.bookItemChecksOf(book),
         }),
       });
+    }
+
+    // ===== 清单条目（O2 条目级查漏 · CRUD）=====
+    // 设计稿 docs/清单条目数据模型设计_O2_20261218_v1.md §9.1：
+    //   GET  /api/v2/budget/books/{id}/items       列出本书条目（可选 ?listKey=）
+    //   POST /api/v2/budget/books/{id}/items       新增一条
+    //   PUT  /api/v2/budget/books/{id}/items/{itemId}  改一条
+    //   DELETE /api/v2/budget/books/{id}/items/{itemId} 删一条
+    // 【权限】与 split/unsplit 同口径（本组 AI 预算员席位 或 ADMIN）—— 收在 budgetSplitGate 里。
+    // 【只读边界】K9 锁定/作废书只读、K10 已发报价单的清单不可改（bookItemsReadonly）。
+    // 【落盘/审计】写操作写 audit（BUDGET_ITEM_*），不写 agentCalls（条目 CRUD 不是 AI 动作）。
+    // 【为什么不常驻端点】条目是明细数据，CRUD 与 split 端点同域，放这里统一走 budgetSplitGate。
+    let bwItems = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/items$/);
+    if (bwItems && (method === 'GET' || method === 'POST')) {
+      const g = budgetSplitGate(bwItems[1]);
+      if (g.err) return g.err;
+      const { book } = g;
+      const items0 = Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [];
+      const bookItems = items0.filter((x) => x && String(x.bookId) === String(book.id));
+
+      if (method === 'GET') {
+        const listKey = (ctx.query && ctx.query.listKey) || '';
+        const list = listKey ? bookItems.filter((x) => x.listKey === listKey) : bookItems;
+        return ctx.ok({ items: list.slice().sort((a, b) => (Number(a.seq) || 0) - (Number(b.seq) || 0)), total: list.length });
+      }
+
+      // POST 新增：先做条目入参校验（budget_items.validateItem），再补外键/唯一性（K1/K7/K8）
+      const body = ctx.body || {};
+      const input = {
+        listKey: body.listKey, name: body.name, spec: body.spec, unit: body.unit,
+        quantity: body.quantity, unitPrice: body.unitPrice, remark: body.remark, source: body.source,
+      };
+      if (body.id !== undefined) input.id = body.id;
+      const v = BudgetItems.validateItem(input, { existingItems: bookItems });
+      if (!v.ok) return ctx.fail(400, v.errors[0].code, v.errors.map((x) => x.message).join('；'));
+
+      // 只读边界（K9/K10）
+      const ro = BudgetItems.bookItemsReadonly(book);
+      if (ro) return ctx.fail(409, ro.code, ro.message);
+
+      const seq = BudgetItems.nextSeqOf(items0, book.id, input.listKey);
+      const id = input.id || BudgetItems.itemIdOf(book.id, input.listKey, seq);
+      if (items0.some((x) => x && x.id === id)) return ctx.fail(409, 'ITEM_ID_CONFLICT', `条目 id 已存在：${id}`);
+      const row = BudgetItems.makeItem({
+        id, bookId: book.id, groupId: book.groupId, groupCode: book.groupCode,
+        listKey: input.listKey, seq, name: input.name, spec: input.spec, unit: input.unit,
+        quantity: input.quantity, unitPrice: input.unitPrice, remark: input.remark,
+        source: input.source || 'manual',
+      }, { now: this.now(), by: ctx.p.userId });
+      if (!Array.isArray(this.d.budgetItems)) this.d.budgetItems = [];
+      this.d.budgetItems.push(row);
+      this.audit('BUDGET_ITEM_CREATED', ctx.p, book.id, JSON.stringify({ bookId: book.id, itemId: row.id, listKey: row.listKey, name: row.name }));
+      this.flush();
+      return ctx.ok({ item: row, changed: true });
+    }
+
+    // PUT/DELETE /api/v2/budget/books/{id}/items/{itemId}
+    let bwItemOne = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/items\/([A-Za-z0-9_-]+)$/);
+    if (bwItemOne && (method === 'PUT' || method === 'DELETE')) {
+      const g = budgetSplitGate(bwItemOne[1]);
+      if (g.err) return g.err;
+      const { book } = g;
+      if (!Array.isArray(this.d.budgetItems)) this.d.budgetItems = [];
+      const idx = this.d.budgetItems.findIndex((x) => x && String(x.bookId) === String(book.id) && String(x.id) === bwItemOne[2]);
+      if (idx < 0) return ctx.fail(404, 'ITEM_NOT_FOUND', '清单条目不存在');
+      const ro = BudgetItems.bookItemsReadonly(book);
+      if (ro) return ctx.fail(409, ro.code, ro.message);
+      const old = this.d.budgetItems[idx];
+
+      if (method === 'DELETE') {
+        this.d.budgetItems.splice(idx, 1);
+        this.audit('BUDGET_ITEM_DELETED', ctx.p, book.id, JSON.stringify({ bookId: book.id, itemId: old.id, listKey: old.listKey, name: old.name }));
+        this.flush();
+        return ctx.ok({ deleted: old.id, changed: true });
+      }
+
+      // PUT：就地改字段（listKey 不允许改 —— 改清单归属请删旧建新）
+      const body = ctx.body || {};
+      const merged = {
+        listKey: old.listKey,
+        name: body.name !== undefined ? body.name : old.name,
+        spec: body.spec !== undefined ? body.spec : old.spec,
+        unit: body.unit !== undefined ? body.unit : old.unit,
+        quantity: body.quantity !== undefined ? body.quantity : old.quantity,
+        unitPrice: body.unitPrice !== undefined ? body.unitPrice : old.unitPrice,
+        remark: body.remark !== undefined ? body.remark : old.remark,
+        source: body.source !== undefined ? body.source : old.source,
+      };
+      const others = this.d.budgetItems.filter((x) => x && String(x.bookId) === String(book.id) && x.id !== old.id);
+      const v = BudgetItems.validateItem(merged, { existingItems: others });
+      if (!v.ok) return ctx.fail(400, v.errors[0].code, v.errors.map((x) => x.message).join('；'));
+      const at = this.now();
+      const next = BudgetItems.makeItem({
+        id: old.id, bookId: old.bookId, groupId: old.groupId, groupCode: old.groupCode,
+        listKey: old.listKey, seq: old.seq, ...merged,
+        createdAt: old.createdAt, createdBy: old.createdBy,
+      }, { now: at, by: ctx.p.userId });
+      this.d.budgetItems[idx] = next;
+      this.audit('BUDGET_ITEM_UPDATED', ctx.p, book.id, JSON.stringify({ bookId: book.id, itemId: next.id, listKey: next.listKey, name: next.name }));
+      this.flush();
+      return ctx.ok({ item: next, changed: true });
     }
 
     // POST /api/v2/budget/books/{bookId}/void —— 作废（仅 DRAFT / PENDING）

@@ -169,7 +169,7 @@ test('health / GET /books：每本书带 health（未拆=ATTENTION，拆后=OK�
   const post = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' })
     .body.data.items.find((b) => b.id === book.id);
   assert.equal(post.health.level, 'OK');
-  assert.equal(post.health.checks.items.length, 9);
+  assert.equal(post.health.checks.items.length, 18, 'O2：基础 9 项 + 三清单×C9-C11 条目级 = 18');
   assert.equal(post.health.total.ok, true);
   assert.equal(post.health.total.listSum, 117760);
 
@@ -186,7 +186,7 @@ test('health / split 与 unsplit 响应：split→OK；unsplit→checks=null/ATT
   assert.equal(sp.status, 200);
   assert.ok(sp.body.data.health, 'split 响应必须带 health');
   assert.equal(sp.body.data.health.level, 'OK');
-  assert.equal(sp.body.data.health.checks.items.length, 9);
+  assert.equal(sp.body.data.health.checks.items.length, 18, 'O2：基础 9 项 + 三清单×C9-C11 条目级 = 18');
   assert.equal(sp.body.data.health.deviation.percent, -6.1);
 
   const un = POST(engine, `/api/v2/budget/books/${book.id}/unsplit`, {}, aib.token);

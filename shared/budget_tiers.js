@@ -283,9 +283,14 @@ export function splitCounts(tierKey) {
  *
  * @param {object} split book.split（含 lists）
  * @param {object} book  预算书（取 amountTotal / tierKey）
+ * @param {{items?: object[]}} [opts] 条目级查漏的原料（O2，可选）：
+ *   opts.items = 本书的 budgetItems 行（[] 或未传 → 不追加 C9-C11，仍是 9 项）。
+ *   【为什么是可选第三参而不是默认必出】C9-C11 依赖 budgetItems 集合（O2 新模型），
+ *   现有 9 项是「只凭 split + book 就能算」的纯派生；把条目级查漏做成可选，
+ *   不传 opts 的调用方（含既有 9 项断言测试）行为 100% 不变，传了才多 3 项。
  * @returns {{ok: boolean, items: Array<{code:string,label:string,ok:boolean,detail:string}>}}
  */
-export function splitChecks(split, book) {
+export function splitChecks(split, book, opts) {
   const items = [];
   const add = (code, label, ok, detail) => items.push({ code, label, ok, detail });
 
@@ -544,6 +549,14 @@ export function splitChecks(split, book) {
   }
   add('C8', '预算面积 > 0', c8ok, c8detail);
 
+  // C9-C11 条目级查漏（O2）：仅在调用方传入 opts.itemChecks（由 budget_items.itemChecks
+  // 对 want/got 比对的结果）时追加 —— 不传就仍是 9 项（既有断言不变）。
+  // 【为什么不在这里 import 模板/条目模块】budget_item_templates → budget_tiers 已有依赖，
+  // 反向 import 会成环。改用 opts 注入（依赖倒置）：谁组装 checks 谁把条目级结论传进来。
+  if (opts && Array.isArray(opts.itemChecks) && opts.itemChecks.length) {
+    for (const it of opts.itemChecks) add(it.code, it.label, it.ok, it.detail);
+  }
+
   return { ok: items.every((x) => x.ok), items };
 }
 
@@ -625,10 +638,13 @@ export function budgetHealth(book, opts = {}) {
   const bt = Number.isFinite(bookTotal) ? bookTotal : 0;
 
   // ① 查漏（9 项）—— 复用 splitChecks 原结果，绝不重算一份
+  // O2：调用方可传 opts.itemChecks（条目级 C9-C11 的结论）→ 一并并入 checks.items，
+  // 保证 health.checks 与 GET /books 的 checks 同口径（都含条目级）。
   let checks = null;
   if (book && book.split) {
     try {
-      checks = splitChecks(book.split, book);
+      checks = splitChecks(book.split, book,
+        Array.isArray(opts.itemChecks) && opts.itemChecks.length ? { itemChecks: opts.itemChecks } : undefined);
     } catch {
       checks = { ok: false, items: [{ code: 'C0', label: '查漏计算异常', ok: false, detail: 'splitChecks 抛错，详见服务端日志' }] };
     }
