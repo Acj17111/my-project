@@ -104,6 +104,15 @@ LOCK_MAX_AGE_SEC = 2 * 60
 # 格式（sig='sha1:<hex>'）不兼容，bump 让它们一次性失效重建。
 CACHE_VERSION = 2
 
+# 单份检查的「没拿到缺失数」重试次数。
+# 【为什么必须有】转换器偶发吐 `缺失 ?`（内层 verify 没产出 JSON，根因是中间产物
+# 写进共享的 output/md2docx/ 与 docs/，与别的转换进程撞车时丢输出）。
+# 不重试就直接写缓存 → 缓存里全是 missing=None，下一轮 --all 命中缓存不会再跑，
+# 148 条永远停在「需人工看」（实测 2026-12-18 全量补跑后 169 条里 148 条如此）。
+# 重试一次即可恢复：同一份 md 单独重跑能拿到 0/1 等正常值。
+CHECK_ONE_RETRIES = 1
+CHECK_ONE_RETRY_SLEEP = 0.8
+
 
 def git(args):
     # -c core.quotepath=false 必须有：git 默认把非 ASCII 路径转义成
@@ -1057,7 +1066,15 @@ def main():
             if not cache_hit:
                 r = check_one(f)
                 n_ran += 1
-                if scan_all:
+                # 转换器偶发吐 `缺失 ?` → missing=None（见 CHECK_ONE_RETRIES 注释）。
+                # 重试直到拿到缺失数；仍失败就**不写缓存**：否则下一轮命中缓存直接拿
+                # 到 missing=None，这条永远停在「需人工看」，不会自愈。
+                _tries = 0
+                while r.get('missing') is None and _tries < CHECK_ONE_RETRIES:
+                    _tries += 1
+                    _time_mod.sleep(CHECK_ONE_RETRY_SLEEP)
+                    r = check_one(f)
+                if scan_all and r.get('missing') is not None:
                     try:
                         sig = _file_sig(os.path.join(ROOT, f))
                         cache[f] = {'sig': sig, 'v': CACHE_VERSION, 'r': r}
