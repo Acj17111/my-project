@@ -94,7 +94,9 @@
     "check:refignore:selftest": "node scripts/selftest_ref_ignore_readonly_20261216.mjs",
     "check:loadingbtn": "node scripts/check_loading_button_disabled_20261216.mjs",
     "check:loadingbtn:json": "node scripts/check_loading_button_disabled_20261216.mjs --json",
-    "check:loadingbtn:selftest": "node scripts/selftest_loading_button_disabled_20261216.mjs"
+    "check:loadingbtn:selftest": "node scripts/selftest_loading_button_disabled_20261216.mjs",
+    "check:eol:selftest": "node scripts/selftest_eol_convention_20261218.mjs",
+    "check:margins:selftest": "node scripts/selftest_margins_20261218.mjs"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
