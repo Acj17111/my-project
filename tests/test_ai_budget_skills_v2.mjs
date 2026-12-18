@@ -893,11 +893,12 @@ test('F5-B4 · --shared 反向验证：白名单外模块有 fs 写盘（路径�
   }
 });
 
-test('F5-B5 · 默认模式（无参数）输出逐字节不变：汇总行仍是「脚本 89 / 有副作用 15 / 合规 15」', () => {
+test('F5-B5 · 默认模式（无参数）汇总行为「有副作用 15 / 合规 15」不变（不锁脚本总数）', () => {
   const { code, out } = runSideEffectChecker();
   assert.equal(code, 0, `默认模式应退出码 0，实际 ${code}\n${out.slice(0, 800)}`);
-  assert.ok(out.includes('[sideeffect] 脚本 89 / 有副作用 15 / 合规 15'),
-    `默认汇总行必须与改前一致（--shared 是增量模式，不得改变默认行为）：\n${out.slice(-300)}`);
+  // 只断言「有副作用 15」与「合规 15」不变 —— 脚本总数随后续新增脚本变化，不纳入断言（2026-12-18 起）。
+  assert.ok(out.includes('有副作用 15'), `汇总行「有副作用 15」必须与改前一致：\n${out.slice(-300)}`);
+  assert.ok(out.includes('合规 15'), `汇总行「合规 15」必须与改前一致：\n${out.slice(-300)}`);
   assert.equal(out.includes('[sideeffect-shared]'), false, '默认模式不得混入 --shared 的输出');
 });
 
