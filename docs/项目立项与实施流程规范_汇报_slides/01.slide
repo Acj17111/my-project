@@ -1,0 +1,26 @@
+<Slide style={{ background: '#FFFFFF', padding: '0px', fontFamily: 'Arial', eaFontFamily: '腾讯体 W3', color: '#26282E' }}>
+    <Box style={{ position: 'absolute', left: 0, top: 0, width: 1280, height: 720, background: '#FFFFFF' }} />
+    <Box style={{ position: 'absolute', left: 0, top: 0, width: 1280, height: 12, background: '#234B80' }} />
+
+    <Box style={{ position: 'absolute', left: 60, top: 150, width: 940, height: 340, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 16, color: '#4A73A8', letterSpacing: 3, marginBottom: 26 }}>项目治理 · 流程规范</Text>
+        <Text style={{ fontSize: 64, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358', lineHeight: 1.2 }}>项目立项与实施流程规范</Text>
+        <Text style={{ fontSize: 26, color: '#4A73A8', marginTop: 22 }}>阶段门禁 · 材料与时间节点 · 交付物标准</Text>
+        <Box style={{ width: 120, height: 4, background: '#234B80', marginTop: 34 }} />
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 60, top: 560, width: 1160, display: 'flex', flexDirection: 'row', gap: 48 }}>
+        <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 16, color: '#5F6368', marginBottom: 8 }}>汇报单位</Text>
+            <Text style={{ fontSize: 22, color: '#26282E' }}>AI 预算员职责线</Text>
+        </Box>
+        <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 16, color: '#5F6368', marginBottom: 8 }}>文档版本</Text>
+            <Text style={{ fontSize: 22, color: '#26282E' }}>v1 · 2026-12-18</Text>
+        </Box>
+        <Box style={{ flex: 1 }}>
+            <Text style={{ fontSize: 16, color: '#5F6368', marginBottom: 8 }}>适用范围</Text>
+            <Text style={{ fontSize: 22, color: '#26282E' }}>全仓库需求 → 立项 → 实施类任务</Text>
+        </Box>
+    </Box>
+</Slide>

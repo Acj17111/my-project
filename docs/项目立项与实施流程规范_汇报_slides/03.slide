@@ -1,0 +1,80 @@
+<Slide style={{ background: '#FFFFFF', padding: '60px', fontFamily: 'Arial', eaFontFamily: '腾讯体 W3', color: '#26282E' }}>
+    <Box style={{ display: 'flex', flexDirection: 'column', height: 600 }}>
+        <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Box style={{ width: 900 }}>
+                <Text style={{ fontSize: 34, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358', lineHeight: 1.25 }}>新需求先过七项要点：说清做什么、改哪、怎么算过</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#5F6368', marginTop: 6 }}>02 / 06</Text>
+        </Box>
+        <Box style={{ height: 1, background: '#D3DBE5', marginTop: 18, marginBottom: 24 }} />
+
+        <Box style={{ display: 'flex', flexDirection: 'row', gap: 24, height: 352 }}>
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 10, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8, overflow: 'hidden' }}>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 28, height: 28, borderRadius: 14, background: '#1A3358', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>1</Text>
+                    </Box>
+                    <Text style={{ fontSize: 21, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>标题</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.45 }}>一句话说明要做什么，独立可理解</Text>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 28, height: 28, borderRadius: 14, background: '#234B80', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>2</Text>
+                    </Box>
+                    <Text style={{ fontSize: 21, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>背景</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.45 }}>现状、问题与依据，说明为什么现在做</Text>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 28, height: 28, borderRadius: 14, background: '#4A73A8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>3</Text>
+                    </Box>
+                    <Text style={{ fontSize: 21, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>目标</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.45 }}>可验证的达成状态，避免模糊表述</Text>
+            </Box>
+
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 10, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8, overflow: 'hidden' }}>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 28, height: 28, borderRadius: 14, background: '#1A3358', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>4</Text>
+                    </Box>
+                    <Text style={{ fontSize: 21, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>最小改动点</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.45 }}>只列必须改动的文件/模块与关键入口</Text>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 28, height: 28, borderRadius: 14, background: '#234B80', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>5</Text>
+                    </Box>
+                    <Text style={{ fontSize: 21, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>影响范围</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.45 }}>模块、接口、数据、权限与测试的波及面</Text>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 28, height: 28, borderRadius: 14, background: '#4A73A8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>6</Text>
+                    </Box>
+                    <Text style={{ fontSize: 21, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>验收标准</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.45 }}>可执行的通过判据：断言、边界、反向验证</Text>
+            </Box>
+
+            <Box style={{ flex: 1, background: '#EEF2F7', borderRadius: 10, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8, overflow: 'hidden' }}>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 28, height: 28, borderRadius: 14, background: '#1A3358', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>7</Text>
+                    </Box>
+                    <Text style={{ fontSize: 21, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>前置依赖</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.45 }}>需先行满足的条件：文档、审批、数据、外部依赖</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ background: '#1A3358', borderRadius: 8, padding: '14px 24px', marginTop: 20, display: 'flex', flexDirection: 'column', justifyContent: 'center', height: 86 }}>
+            <Text style={{ fontSize: 20, color: '#FFFFFF', lineHeight: 1.5 }}>所以呢：七项要点齐了才进立项审批；<span style={{ color: '#82A1C4', fontWeight: 'bold' }}>立项确认前只读评估</span>，不修改代码、配置、文档。</Text>
+        </Box>
+
+        <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 10 }}>
+            <Text style={{ fontSize: 14, color: '#5F6368' }}>来源：《项目立项与实施流程规范》§三 · 新需求七项要点</Text>
+            <Text style={{ fontSize: 14, color: '#5F6368' }}>3</Text>
+        </Box>
+    </Box>
+</Slide>
