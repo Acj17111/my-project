@@ -375,7 +375,10 @@ export function splitChecksWithItems(split, book, items) {
     const want = templateItemsOf(tierKey, listKey);
     if (!want.length) continue;
     const got = items.filter((x) => x && x.listKey === listKey);
-    const c = _itemChecks(want, got);
+    // C12：传 split.lists[listKey].amount（清单应有金额）→ itemChecks 追加「条目金额合计 == 清单金额」
+    const L = split && split.lists && split.lists[listKey];
+    const listAmount = (L && typeof L.amount === 'number' && Number.isFinite(L.amount)) ? L.amount : undefined;
+    const c = _itemChecks(want, got, listAmount !== undefined ? { listAmount } : undefined);
     // 加 listKey 前缀，避免三张清单的 C9/C10/C11 同名 code 打架
     for (const it of c.items) {
       extra.push({

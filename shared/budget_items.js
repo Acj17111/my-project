@@ -277,9 +277,11 @@ export function nextSeqOf(items, bookId, listKey) {
  * @param {{want: object[], got: object[]}} args
  *   want: 应有条目（ITEM_TEMPLATES[tierKey][listKey] 的行）
  *   got : 实际条目（budgetItems 过滤 bookId+listKey 后的行）
- * @returns {{ok:boolean, items:Array}}   —— ok 只受 C9/C11 影响（C10 为 WARN 不拖红）
+ * @param {{listAmount?: number}} [opts] 可选（C12 用）：该清单的应有金额（split.lists[listKey].amount）。
+ *   传出才追加 C12「条目金额合计 == 清单金额」；不传则不追加（保持既有 3 项，测试不破）。
+ * @returns {{ok:boolean, items:Array}}   —— ok 只受 C9/C11/C12 影响（C10 为 WARN 不拖红）
  */
-export function itemChecks(want, got) {
+export function itemChecks(want, got, opts) {
   const W = Array.isArray(want) ? want : [];
   const G = Array.isArray(got) ? got : [];
   const normName = (x) => String((x && x.name) || '').trim();
@@ -334,5 +336,24 @@ export function itemChecks(want, got) {
     detail: mismatch.length ? `值不符 ${mismatch.length} 条：${mismatch.slice(0, 5).join('；')}${mismatch.length > 5 ? ' …' : ''}`
       : '已匹配条目的数量/单价与模板一致',
   });
+
+  // C12 条目金额合计 == 清单金额（split.lists[listKey].amount）—— 仅在调用方传了 opts.listAmount 时追加。
+  // 【为什么要有它】C11 只比「逐条 quantity / unitPrice」，如果条目数/值都对但某条 amount 被手改
+  //   （或算错），逐条比对抓不到「合计对不上清单金额」。C12 把条目层面与清单层面钉在一起。
+  // 【口径】Σ got[*].amount === listAmount（数值，0 容差）。got 里 amount 若缺失按 0 计（同 splitChecks 的 num）。
+  // 【不传 opts.listAmount 就不追加】保持既有 3 项（C9/C10/C11）行为不变，不破坏既有断言。
+  if (opts && typeof opts.listAmount === 'number' && Number.isFinite(opts.listAmount)) {
+    const listAmount = opts.listAmount;
+    const itemSum = G.reduce((a, x) => a + (typeof x.amount === 'number' && Number.isFinite(x.amount) ? x.amount : 0), 0);
+    const c12ok = itemSum === listAmount;
+    items.push({
+      code: 'C12', label: '条目级·条目金额合计 = 清单金额',
+      ok: c12ok,
+      detail: c12ok
+        ? `条目合计 ${itemSum} = 清单金额 ${listAmount}`
+        : `条目合计 ${itemSum}，清单金额 ${listAmount}（差 ${itemSum - listAmount}）`,
+    });
+  }
+
   return { ok: items.every((x) => x.code === 'C10' ? true : x.ok), items };
 }
