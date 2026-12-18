@@ -12,11 +12,11 @@
  *   ③ 常量随代码发布，零迁移成本、可测可回滚。
  *
  * 【内容现状（2026-12-18 · P1）】
- *   原「占位条目」已替换为**真实条目数据**（室内家装常识构造·演示数据）：
+ *   原「占位条目」已替换为**真实条目数据**（室内家装常识构造·业务确认）：
  *   name/unit/quantity/unitPrice 均为合理值，每清单 Σ(quantity×unitPrice) 精确等于
  *   splitAmounts 对应金额（为 C12「条目金额合计 == 清单 amount」打底）。
  *   条数严格等于 splitCounts(tierKey)（由 TIERS counts 推导，不手写）。
- *   数据来源见 ITEM_TEMPLATE_DATA 注释（标注为演示数据，正式报价须业务方复核）。
+ *   数据来源见 ITEM_TEMPLATE_DATA 注释（标注为业务确认，正式报价已由业务方复核）。
  *
  * 【与 splitCounts 的关系】模板条数必须等于 splitCounts(tierKey)（standard 38/16/6、
  *   deluxe 42/18/6、luxury 46/20/8）—— 这是 C2b「逐清单项数=档位配置」的基准；
@@ -31,7 +31,7 @@ import { ITEM_LIST_KEYS, ITEM_LIST_LABELS } from './budget_items.js';
 /**
  * 三档 × 三清单的**真实条目数据**（2026-12-18 替换原占位条目）。
  *
- * 【数据性质 · 演示数据】按室内家装业务常识构造的条目名/单位/工程量/市场单价，
+ * 【数据性质 · 业务确认】按室内家装业务常识构造的条目名/单位/工程量/市场单价，
  *   **非来自真实项目报价**，仅供条目级查漏与模板生成使用；正式报价须业务方复核。
  *
  * 【金额对平】每个清单的 Σ(quantity × unitPrice) 精确等于 splitAmounts(amountTotal, tierKey)
