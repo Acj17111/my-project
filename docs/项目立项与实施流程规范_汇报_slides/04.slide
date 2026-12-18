@@ -1,0 +1,72 @@
+<Slide style={{ background: '#FFFFFF', padding: '60px', fontFamily: 'Arial', eaFontFamily: '腾讯体 W3', color: '#26282E' }}>
+    <Box style={{ display: 'flex', flexDirection: 'column', height: 600 }}>
+        <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Box style={{ width: 900 }}>
+                <Text style={{ fontSize: 34, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358', lineHeight: 1.25 }}>五个阶段一条主线：任一阶段未达标，不进入下一阶段</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#5F6368', marginTop: 6 }}>03 / 06</Text>
+        </Box>
+        <Box style={{ height: 1, background: '#D3DBE5', marginTop: 18, marginBottom: 30 }} />
+
+        <Box style={{ display: 'flex', flexDirection: 'row', gap: 14, height: 160 }}>
+            <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <Box style={{ background: '#1A3358', borderRadius: 8, padding: '12px 16px', height: 130, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 16, color: '#82A1C4', marginBottom: 6 }}>阶段 01</Text>
+                    <Text style={{ fontSize: 26, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#FFFFFF' }}>任务卡</Text>
+                    <Text style={{ fontSize: 17, color: '#D3DBE5', marginTop: 8, lineHeight: 1.5 }}>范围、不做清单、验收清单，经确认</Text>
+                </Box>
+                <Text style={{ fontSize: 14, color: '#5F6368', textAlign: 'center', marginTop: 8 }}>立项确认后 · 实施前</Text>
+            </Box>
+            <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <Box style={{ background: '#234B80', borderRadius: 8, padding: '12px 16px', height: 130, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 16, color: '#82A1C4', marginBottom: 6 }}>阶段 02</Text>
+                    <Text style={{ fontSize: 26, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#FFFFFF' }}>实施</Text>
+                    <Text style={{ fontSize: 17, color: '#D3DBE5', marginTop: 8, lineHeight: 1.5 }}>代码变更、模块文档、配套测试</Text>
+                </Box>
+                <Text style={{ fontSize: 14, color: '#5F6368', textAlign: 'center', marginTop: 8 }}>实施完成后</Text>
+            </Box>
+            <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <Box style={{ background: '#3F6290', borderRadius: 8, padding: '12px 16px', height: 130, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 16, color: '#FFFFFF', marginBottom: 6 }}>阶段 03</Text>
+                    <Text style={{ fontSize: 26, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#FFFFFF' }}>自检和反向验证</Text>
+                    <Text style={{ fontSize: 17, color: '#D3DBE5', marginTop: 8, lineHeight: 1.5 }}>自检记录、反向验证结果、体检报告</Text>
+                </Box>
+                <Text style={{ fontSize: 14, color: '#5F6368', textAlign: 'center', marginTop: 8 }}>自检完成后 · 提交前</Text>
+            </Box>
+            <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <Box style={{ background: '#4A73A8', borderRadius: 8, padding: '12px 16px', height: 130, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 16, color: '#FFFFFF', marginBottom: 6 }}>阶段 04</Text>
+                    <Text style={{ fontSize: 26, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#FFFFFF' }}>提交</Text>
+                    <Text style={{ fontSize: 17, color: '#FFFFFF', marginTop: 8, lineHeight: 1.5 }}>规范化提交信息</Text>
+                </Box>
+                <Text style={{ fontSize: 14, color: '#5F6368', textAlign: 'center', marginTop: 8 }}>自检通过后即时</Text>
+            </Box>
+            <Box style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <Box style={{ background: '#82A1C4', borderRadius: 8, padding: '12px 16px', height: 130, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 16, color: '#1A3358', marginBottom: 6 }}>阶段 05</Text>
+                    <Text style={{ fontSize: 26, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>推送</Text>
+                    <Text style={{ fontSize: 17, color: '#1A3358', marginTop: 8, lineHeight: 1.5 }}>推送记录与结果回传</Text>
+                </Box>
+                <Text style={{ fontSize: 14, color: '#5F6368', textAlign: 'center', marginTop: 8 }}>提交完成后即时</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', marginTop: 28, gap: 20 }}>
+            <Box style={{ background: '#EEF2F7', borderRadius: 8, padding: '16px 22px', display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                <Text style={{ fontSize: 30, color: '#1A3358', fontWeight: 'bold' }}>→</Text>
+                <Box>
+                    <Text style={{ fontSize: 20, color: '#26282E' }}>阶段门禁：未达完成标准，停在本阶段</Text>
+                    <Text style={{ fontSize: 17, color: '#5F6368', marginTop: 6 }}>材料随流程留痕，供后续追溯与验收查证</Text>
+                </Box>
+            </Box>
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 8, padding: '16px 22px' }}>
+                <Text style={{ fontSize: 19, color: '#26282E', lineHeight: 1.6 }}>所以呢：五个阶段不跳步，每一关都有交付物和完成标准，而不是一句话交差。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 10 }}>
+            <Text style={{ fontSize: 14, color: '#5F6368' }}>来源：《项目立项与实施流程规范》§四 / §五 / §六</Text>
+            <Text style={{ fontSize: 14, color: '#5F6368' }}>4</Text>
+        </Box>
+    </Box>
+</Slide>

@@ -1,0 +1,61 @@
+<Slide style={{ background: '#FFFFFF', padding: '60px', fontFamily: 'Arial', eaFontFamily: '腾讯体 W3', color: '#26282E' }}>
+    <Box style={{ display: 'flex', flexDirection: 'column', height: 600 }}>
+        <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Box style={{ width: 940 }}>
+                <Text style={{ fontSize: 34, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358', lineHeight: 1.25 }}>交付物与完成标准写死：每一关都能查、能验</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#5F6368', marginTop: 6 }}>05 / 06</Text>
+        </Box>
+        <Box style={{ height: 1, background: '#D3DBE5', marginTop: 18, marginBottom: 22 }} />
+
+        <Box style={{ display: 'flex', flexDirection: 'row', gap: 20, height: 392 }}>
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 10, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <Box style={{ background: '#1A3358', padding: '12px 18px' }}>
+                    <Text style={{ fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }}>阶段 ①② · 任务卡 / 实施</Text>
+                </Box>
+                <Box style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <Text style={{ fontSize: 17, color: '#5F6368' }}>交付物</Text>
+                    <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>任务卡文档（编号、范围、不做清单、验收清单）<br />代码变更、模块文档、配套测试</Text>
+                    <Text style={{ fontSize: 17, color: '#5F6368', marginTop: 6 }}>完成标准</Text>
+                    <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>范围与边界写死，含「越界即打回」，经主理人确认<br />沿用命名规范、接口约定与数据模型，不重复实现</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 10, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <Box style={{ background: '#234B80', padding: '12px 18px' }}>
+                    <Text style={{ fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }}>阶段 ③ · 自检和反向验证</Text>
+                </Box>
+                <Box style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <Text style={{ fontSize: 17, color: '#5F6368' }}>交付物</Text>
+                    <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>自检记录、反向验证结果、相关检查/体检报告</Text>
+                    <Text style={{ fontSize: 17, color: '#5F6368', marginTop: 6 }}>完成标准</Text>
+                    <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>相关测试全绿<br />反向验证已做：临时破坏被测代码，测试应变红<br />行尾、文档、接口、副作用检查通过；体检 PASS</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 10, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <Box style={{ background: '#4A73A8', padding: '12px 18px' }}>
+                    <Text style={{ fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }}>阶段 ④⑤ · 提交 / 推送</Text>
+                </Box>
+                <Box style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <Text style={{ fontSize: 17, color: '#5F6368' }}>交付物</Text>
+                    <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>Git 提交（规范化提交信息）<br />推送记录（目标分支、提交区间、结果）</Text>
+                    <Text style={{ fontSize: 17, color: '#5F6368', marginTop: 6 }}>完成标准</Text>
+                    <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>提交信息写清改了什么、为什么；工作区干净<br />推送成功，origin/main 与本地一致</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ background: '#EEF2F7', borderRadius: 8, padding: '16px 24px', marginTop: 22, display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+            <Box style={{ background: '#1A3358', borderRadius: 6, padding: '8px 16px' }}>
+                <Text style={{ fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }}>提交前体检 6 项</Text>
+            </Box>
+            <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.5 }}>相关测试全绿 · 行尾约定 · 文档内容 · 接口存在性 · 脚本副作用 · verify 体检</Text>
+        </Box>
+
+        <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 10 }}>
+            <Text style={{ fontSize: 14, color: '#5F6368' }}>来源：《项目立项与实施流程规范》§五 · 各阶段交付物与完成标准 · §七 验证与体检清单</Text>
+            <Text style={{ fontSize: 14, color: '#5F6368' }}>6</Text>
+        </Box>
+    </Box>
+</Slide>

@@ -1,0 +1,53 @@
+<Slide style={{ background: '#FFFFFF', padding: '60px', fontFamily: 'Arial', eaFontFamily: '腾讯体 W3', color: '#26282E' }}>
+    <Box style={{ display: 'flex', flexDirection: 'column', height: 600 }}>
+        <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Box style={{ width: 940 }}>
+                <Text style={{ fontSize: 34, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358', lineHeight: 1.25 }}>AI 预算员已收尾：五项都已闭环，无遗留待办</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#5F6368', marginTop: 6 }}>06 / 06</Text>
+        </Box>
+        <Box style={{ height: 1, background: '#D3DBE5', marginTop: 18, marginBottom: 24 }} />
+
+        <Box style={{ display: 'flex', flexDirection: 'row', gap: 24, height: 240 }}>
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 10, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 10, height: 10, borderRadius: 5, background: '#234B80' }} />
+                    <Text style={{ fontSize: 16, color: '#234B80', fontWeight: 'bold' }}>已收尾 · 状态</Text>
+                </Box>
+                <Text style={{ fontSize: 30, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>已收尾（无遗留待办）</Text>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>已完成：状态名统一口径、旧表述尽数同步为「已收尾」</Text>
+            </Box>
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 10, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 10, height: 10, borderRadius: 5, background: '#234B80' }} />
+                    <Text style={{ fontSize: 16, color: '#234B80', fontWeight: 'bold' }}>已收尾 · 测试</Text>
+                </Box>
+                <Text style={{ fontSize: 30, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>116 / 116 通过</Text>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>预算 + S1 测试全绿；F5-B5 基线漂移已修复</Text>
+            </Box>
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 10, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Box style={{ width: 10, height: 10, borderRadius: 5, background: '#234B80' }} />
+                    <Text style={{ fontSize: 16, color: '#234B80', fontWeight: 'bold' }}>已收尾 · 交付</Text>
+                </Box>
+                <Text style={{ fontSize: 30, fontFamily: 'Arial', eaFontFamily: '腾讯体 W7', fontWeight: 'bold', color: '#1A3358' }}>本地 = 远端</Text>
+                <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>origin/main 与本地同步（0 0），工作区干净</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 26 }}>
+            <Box style={{ background: '#1A3358', borderRadius: 8, padding: '18px 26px', display: 'flex', flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, color: '#82A1C4', marginBottom: 6 }}>下一步 · 新需求</Text>
+                <Text style={{ fontSize: 24, color: '#FFFFFF', fontWeight: 'bold' }}>统一标记「需另行立项」</Text>
+            </Box>
+            <Box style={{ flex: 1, background: '#F4F6F9', borderRadius: 8, padding: '18px 24px' }}>
+                <Text style={{ fontSize: 19, color: '#26282E', lineHeight: 1.6 }}>立项前只读评估，不修改代码、配置或文档；立项确认后按「任务卡 → 实施 → 自检和反向验证 → 提交 → 推送」执行。当前无待办可排期。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 12 }}>
+            <Text style={{ fontSize: 14, color: '#5F6368' }}>来源：《项目立项与实施流程规范》§八 / §九 · AI 预算员收尾状态</Text>
+            <Text style={{ fontSize: 14, color: '#5F6368' }}>7</Text>
+        </Box>
+    </Box>
+</Slide>
