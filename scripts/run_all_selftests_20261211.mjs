@@ -138,6 +138,16 @@ const SELFTESTS = [
     checks: 'check_loading_button_disabled_20261216.mjs',
     args: ['node', 'scripts/selftest_loading_button_disabled_20261216.mjs'],
   },
+  {
+    cmd: 'check:eol:selftest',
+    checks: 'check_eol_convention.mjs',
+    args: ['node', 'scripts/selftest_eol_convention_20261218.mjs'],
+  },
+  {
+    cmd: 'check:margins:selftest',
+    checks: 'check_margins_20261207.mjs',
+    args: ['node', 'scripts/selftest_margins_20261218.mjs'],
+  },
 ];
 
 /**
