@@ -388,11 +388,22 @@ def scan_assertions_without_evidence(md_path):
       words = 该行命中的触发词（去重保序）
 
     只报 WARN，不影响退出码 —— 调用方决定怎么呈现。
+
+    【历史快照文档豁免】文件头部 6 行内出现「历史快照说明」声明的，
+    整份跳过。依据：这类文档顶部均写明「本文保留原文不改，仅作历史
+    参考」（2026-12-09 补注的 5 份），既不改原文，就不该被
+    「补证据」类 WARN 追着改 —— 该断言检查的整改方向是"改文档加证据"，
+    与"历史快照不改原文"直接冲突，属规则自相矛盾，应豁免而非改文档。
     """
     hits = []
     try:
         lines = io.open(md_path, encoding='utf-8', errors='replace').read().split('\n')
     except Exception:
+        return hits
+
+    # 历史快照文档豁免：头部 6 行内声明「历史快照说明」→ 整份跳过
+    head = '\n'.join(lines[:6])
+    if '历史快照说明' in head:
         return hits
 
     for i, raw in enumerate(lines):
