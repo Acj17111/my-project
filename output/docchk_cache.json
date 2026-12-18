@@ -2462,5 +2462,19 @@
    "entity_detail": "",
    "entity_note": ""
   }
+ },
+ "docs/变更说明_断言WARN消除_20261218_v1.md": {
+  "sig": "sha1:aa85eba49c803b759e65b5bf98dd2a54b5c6b6aa",
+  "v": 2,
+  "r": {
+   "path": "docs/变更说明_断言WARN消除_20261218_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
  }
 }
