@@ -1241,8 +1241,10 @@ export class OpsEngine {  /**
   }
 
   /**
-   * 只取「条目级 C9-C11 的 items」（供 budgetHealth 的 opts.itemChecks 用）。
-   * 无条目数据时返回 undefined（→ budgetHealth 里不追加 C9-C11，health.checks 仍 9 项）。
+   * 只取「条目级 C9-C12 的 items」（供 budgetHealth 的 opts.itemChecks 用）。
+   * 无条目数据时返回 undefined（→ budgetHealth 里不追加条目级，health.checks 仍 9 项）。
+   * 【过滤写法】按前缀 C9/C10/C11/C12 过滤（不能用 slice(9) —— 因为 full.items 的前 9 项是
+   *   基础 C1-C8 + C2b，条目级从第 10 项起；但 slice 在「有条目级」时才对，用前缀更稳）。
    */
   bookItemChecksOf(book) {
     if (!book || !book.split) return undefined;
@@ -1251,7 +1253,10 @@ export class OpsEngine {  /**
       : [];
     if (!items.length) return undefined;
     const full = BudgetItemTemplates.splitChecksWithItems(book.split, book, items);
-    const extra = (full.items || []).filter((x) => String(x.code).startsWith('C9') || String(x.code).startsWith('C10') || String(x.code).startsWith('C11'));
+    const extra = (full.items || []).filter((x) => {
+      const c = String(x.code);
+      return c.startsWith('C9') || c.startsWith('C10') || c.startsWith('C11') || c.startsWith('C12');
+    });
     return extra.length ? extra : undefined;
   }
 

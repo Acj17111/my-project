@@ -249,6 +249,26 @@ test('查漏 / 全对：C9/C10/C11 全过，r.ok=true', () => {
   assert.equal(r.items.find((x) => x.code === 'C11').ok, true);
 });
 
+test('查漏 / C12 条目金额合计 == 清单金额：不传 listAmount 不追加；对得上 → 绿；对不上 → 红', () => {
+  const want = [{ name: 'A', unit: '项', quantity: 2, unitPrice: 10 }, { name: 'B', unit: '项', quantity: 3, unitPrice: 20 }];
+  const got = gotFrom(want).map((x) => ({ ...x, amount: Math.round(x.quantity * x.unitPrice) }));
+  // 不传 opts → 不追加 C12
+  const r0 = itemChecks(want, got);
+  assert.equal(r0.items.some((x) => x.code === 'C12'), false, '不传 opts 不应出现 C12');
+  // 传 listAmount = 2*10+3*20 = 80 → 绿
+  const r1 = itemChecks(want, got, { listAmount: 80 });
+  const c12 = r1.items.find((x) => x.code === 'C12');
+  assert.ok(c12, '传 listAmount 应追加 C12');
+  assert.equal(c12.ok, true, '条目合计 80 == 清单金额 80');
+  assert.match(c12.detail, /80/);
+  // 传 listAmount = 90 → 红（差 10）
+  const r2 = itemChecks(want, got, { listAmount: 90 });
+  const c12b = r2.items.find((x) => x.code === 'C12');
+  assert.equal(c12b.ok, false, '条目合计 80 != 清单金额 90');
+  assert.match(c12b.detail, /差 -10/);
+  assert.equal(r2.ok, false, 'C12 红应拖整体红');
+});
+
 test('查漏 / splitChecksWithItems：无 items → 保持 9 项（既有断言不变）', () => {
   const base = splitChecks(mkSplit(), mkBook());
   assert.equal(base.items.length, 9);
@@ -256,16 +276,16 @@ test('查漏 / splitChecksWithItems：无 items → 保持 9 项（既有断言�
   assert.equal(noItems.items.length, 9, '无条目不得追加 C9-C11');
 });
 
-test('查漏 / splitChecksWithItems：传模板条目 → 18 项（C9/C10/C11 × 3 清单）', () => {
+test('查漏 / splitChecksWithItems：传模板条目 → 21 项（C9/C10/C11/C12 × 3 清单）', () => {
   const rows = renderTemplateItems('standard', {
     bookId: 'bb-T-1', groupId: 'g', groupCode: 'PG-001', now: '2026-12-18T00:00:00.000Z', by: 'u1',
   });
   const r = splitChecksWithItems(mkSplit(), mkBook(), rows);
-  assert.equal(r.items.length, 18);
+  assert.equal(r.items.length, 21);
   assert.deepEqual(r.items.slice(9).map((x) => x.code), [
-    'C9:material', 'C10:material', 'C11:material',
-    'C9:labor', 'C10:labor', 'C11:labor',
-    'C9:auxiliary', 'C10:auxiliary', 'C11:auxiliary',
+    'C9:material', 'C10:material', 'C11:material', 'C12:material',
+    'C9:labor', 'C10:labor', 'C11:labor', 'C12:labor',
+    'C9:auxiliary', 'C10:auxiliary', 'C11:auxiliary', 'C12:auxiliary',
   ]);
   assert.equal(r.ok, true, '模板条目应与模板逐条一致');
 });
@@ -295,7 +315,7 @@ test('端点 / split 后自动生成模板条目（60 条），且 checks 为 18
   const items = (engine.d.budgetItems || []).filter((x) => x.bookId === book.id);
   assert.equal(items.length, 60, 'standard 模板 38+16+6=60');
   assert.equal(items[0].source, 'tier_default');
-  assert.equal(r.body.data.checks.items.length, 18);
+  assert.equal(r.body.data.checks.items.length, 21);
 });
 
 test('端点 / GET items 列出条目（按 seq 升序）；POST 新增一条（manual）', () => {
