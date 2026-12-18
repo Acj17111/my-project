@@ -7143,6 +7143,58 @@ function s33UnsplitUsable(canSplit, book, keys, hasSent) {
     && !hasSent);
 }
 
+/**
+ * 屏 33「条目对比」HTML（M4）—— 纯函数，只用后端 checks 里带 data 的 C9/C10/C11 结论。
+ *
+ * 【铁律】**不重算判据**：missing / extra / mismatch 数组全部来自后端 itemChecks（那一轮算好的）。
+ *   前端只做排版 —— 不比较模板、不算数量/单价是否一致（那是后端 C9-C11 的事）。
+ * 【输入】ckItems = checks.items（数组；可能为空/未定义）。
+ * 【输出】HTML 字符串（三组都可空 → 空串，不渲染任何行）。
+ */
+function s33ItemCompareHtml(ckItems) {
+  const list = Array.isArray(ckItems) ? ckItems : [];
+  let missing = [], extra = [], mismatch = [];
+  list.forEach(function (x) {
+    const d = x && x.data;
+    if (!d || typeof d !== 'object') return;
+    if (Array.isArray(d.missing)) missing = missing.concat(d.missing);
+    if (Array.isArray(d.extra)) extra = extra.concat(d.extra);
+    if (Array.isArray(d.mismatch)) mismatch = mismatch.concat(d.mismatch);
+  });
+  if (!missing.length && !extra.length && !mismatch.length) return '';
+  const fmt = function (v) { return (v === undefined || v === null || v === '') ? '—' : String(v); };
+  const part = [];
+  if (missing.length) {
+    part.push('<div class="sk-row doc-row"><span class="rk"><b>条目对比 · 缺条目（' + missing.length + ' 条）</b>'
+      + '<em>应有但清单里没有：</em></span><span class="rv"><span class="tag red">缺</span></span></div>');
+    missing.forEach(function (m) {
+      part.push('<div class="sk-row doc-row"><span class="rk">'
+        + '· ' + esc(fmt(m.name)) + '　' + esc(fmt(m.unit)) + '　数量 ' + esc(fmt(m.quantity)) + '　单价 ' + esc(fmt(m.unitPrice))
+        + '</span><span class="rv"><span class="tag line">应有</span></span></div>');
+    });
+  }
+  if (extra.length) {
+    part.push('<div class="sk-row doc-row"><span class="rk"><b>条目对比 · 模板外条目（' + extra.length + ' 条）</b>'
+      + '<em>清单里有、模板里没有（提示，不影响通过）：</em></span><span class="rv"><span class="tag amber">多</span></span></div>');
+    extra.forEach(function (e) {
+      part.push('<div class="sk-row doc-row"><span class="rk">'
+        + '· ' + esc(fmt(e.name)) + '　' + esc(fmt(e.unit)) + '　数量 ' + esc(fmt(e.quantity)) + '　单价 ' + esc(fmt(e.unitPrice))
+        + '</span><span class="rv"><span class="tag line">模板外</span></span></div>');
+    });
+  }
+  if (mismatch.length) {
+    part.push('<div class="sk-row doc-row"><span class="rk"><b>条目对比 · 值不符（' + mismatch.length + ' 条）</b>'
+      + '<em>名称对上但数量/单价与模板不一致：</em></span><span class="rv"><span class="tag red">不符</span></span></div>');
+    mismatch.forEach(function (m) {
+      part.push('<div class="sk-row doc-row"><span class="rk">'
+        + '· ' + esc(fmt(m.name)) + '　数量 ' + esc(fmt(m.gotQuantity)) + ' vs ' + esc(fmt(m.wantQuantity))
+        + '　单价 ' + esc(fmt(m.gotUnitPrice)) + ' vs ' + esc(fmt(m.wantUnitPrice))
+        + '</span><span class="rv"><span class="tag red">不一致</span></span></div>');
+    });
+  }
+  return part.join('');
+}
+
 const S33 = {
   seq: 0, bound: false, busy: false, mode: 'loading',
   meta: null, role: '', me: '', groups: [], code: '', members: [],
@@ -7490,12 +7542,25 @@ function renderS33(el) {
       }).join('');
     }
   }
+  // ---- 条目对比表（M4）：缺条目 / 模板外条目 / 值不符 ----
+  // 【数据来源】只用后端 checks.items 里带 data 的 C9/C10/C11 项（itemChecks 那一轮算好的
+  //   missing/extra/mismatch 数组）。前端**不重算**判据、不比较模板 —— 模板/应有条目只有后端有。
+  // 【为什么可能为空】无条目数据时后端不返回带 data 的 C9-C12（存量书）→ 这里显示「无」，
+  //   不是「通过」也不是「异常」；后端没给 data 就不瞎编。
+  const cmpRows = $('[data-ov-rows="s33-item-compare"]', el);
+  if (cmpRows) {
+    // 渲染抽成纯函数 s33ItemCompareHtml（可单测）；这里只负责挂到 DOM 上。
+    cmpRows.innerHTML = ck ? s33ItemCompareHtml(ckItems) : '';
+  }
+
+
   setOv(el, 's33-checks-note', !ck
     ? '查漏结果是派生校验（三清单金额与项数是否自洽），服务端不落库、每次都现算——'
       + '刚拆完从拆分响应拿，刷新或切换项目组时由 GET /books 现算返回。这里不会替后端算一遍再冒充结论，也不会把「没校验」写成「通过」。'
-    : '查漏 9 项（C1~C8 + C2b）：① 三清单金额之和 = 整档总额；② 项数之和 = 档位配置；②b 各清单逐项 = 档位配置；'
-      + '③ 与当前算法复算一致；④ 清单恰为 3 张；⑤ 各清单比例 = 档位配置；⑥ 金额为正；⑦ 整书总额 = 档位单价 × 面积；⑧ 面积 > 0。'
-      + '它查不了「缺了哪个条目」——split 里只有金额与项数、没有条目明细，那需要先建清单条目数据模型，属独立功能。');
+    : '查漏 21 项（C1~C8 + C2b + 条目级 C9/C10/C11/C12 × 3 清单）：① 三清单金额之和 = 整档总额；② 项数之和 = 档位配置；②b 各清单逐项 = 档位配置；'
+      + '③ 与当前算法复算一致；④ 清单恰为 3 张；⑤ 各清单比例 = 档位配置；⑥ 金额为正；⑦ 整书总额 = 档位单价 × 面积；⑧ 面积 > 0；'
+      + '⑨~⑫ 条目级查漏（缺条目 / 模板外条目 / 值不符 / 条目金额合计 = 清单金额），下方「条目对比」列出差异明细。'
+      + '条目级查漏的结果与判据由后端 checks 给出（前端不重算），无条目数据时只跑前 9 项。');
 
   // ---- 预算健康卡（P1）----
   // 数据来自后端现算的 book.health（GET /books 每本都带；split/unsplit 响应也带）。

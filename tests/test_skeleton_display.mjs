@@ -680,3 +680,71 @@ test('hasSent 推导链 · sentQuoteIds 非空 → hasSent=true → 撤回按钮
   assert.equal(f(true, bookClean, keys, hasSent2), true,
     'hasSent=false（未发出）→ 撤回按钮可点');
 });
+
+/* ==========================================================================
+ * s33ItemCompareHtml：屏 33「条目对比」渲染（M4）
+ *   只用后端 checks 里带 data 的 C9/C10/C11 结论排版 —— 前端不重算判据。
+ * ======================================================================== */
+
+test('s33ItemCompareHtml · 后端无 data（存量书 / 无条目数据）→ 空串（不瞎编）', () => {
+  const f = fn('s33ItemCompareHtml');
+  assert.equal(f([]), '');
+  assert.equal(f(null), '');
+  assert.equal(f([{ code: 'C9:material', ok: true, detail: '应有 38' }]), '',
+    'C9 项没有 data 时不渲染对比表（无条目数据时后端只有 9 项）');
+});
+
+test('s33ItemCompareHtml · 缺条目：从 C9 data.missing 渲染「缺条目」组与明细行', () => {
+  const f = fn('s33ItemCompareHtml');
+  const html = f([{
+    code: 'C9:material', ok: false,
+    data: { missing: [{ name: '石膏板吊顶', unit: '㎡', quantity: 86.5, unitPrice: 85.53 }] },
+  }]);
+  assert.match(html, /条目对比 · 缺条目（1 条）/);
+  assert.match(html, /石膏板吊顶/);
+  assert.match(html, /数量 86\.5/);
+  assert.match(html, /单价 85\.53/);
+});
+
+test('s33ItemCompareHtml · 三组齐：缺条目 / 模板外条目 / 值不符 分别渲染', () => {
+  const f = fn('s33ItemCompareHtml');
+  const html = f([
+    { code: 'C9:material', data: { missing: [{ name: 'A', unit: '㎡', quantity: 1, unitPrice: 1 }] } },
+    { code: 'C10:material', data: { extra: [{ name: 'X', unit: '项', quantity: 2, unitPrice: 3 }] } },
+    { code: 'C11:material', data: { mismatch: [{ name: 'B', gotQuantity: 5, wantQuantity: 1, gotUnitPrice: 9, wantUnitPrice: 10 }] } },
+  ]);
+  assert.match(html, /条目对比 · 缺条目（1 条）/);
+  assert.match(html, /条目对比 · 模板外条目（1 条）/);
+  assert.match(html, /条目对比 · 值不符（1 条）/);
+  assert.match(html, /数量 5 vs 1/);
+  assert.match(html, /单价 9 vs 10/);
+  // 模板外条目是提示（amber），不是红
+  assert.match(html, /tag amber/);
+});
+
+test('s33ItemCompareHtml · 全绿（data 为空数组）→ 空串，不渲染空表', () => {
+  const f = fn('s33ItemCompareHtml');
+  const html = f([
+    { code: 'C9:material', data: { missing: [] } },
+    { code: 'C10:material', data: { extra: [] } },
+    { code: 'C11:material', data: { mismatch: [] } },
+  ]);
+  assert.equal(html, '');
+});
+
+test('s33ItemCompareHtml · 跨清单聚合：三张清单的 missing 一起列出', () => {
+  const f = fn('s33ItemCompareHtml');
+  const html = f([
+    { code: 'C9:material', data: { missing: [{ name: 'M-缺', unit: '㎡', quantity: 1, unitPrice: 1 }] } },
+    { code: 'C9:labor', data: { missing: [{ name: 'L-缺', unit: 'm', quantity: 2, unitPrice: 2 }] } },
+  ]);
+  assert.match(html, /条目对比 · 缺条目（2 条）/);
+  assert.match(html, /M-缺/);
+  assert.match(html, /L-缺/);
+});
+
+test('s33ItemCompareHtml · 转义：条目名里的尖括号走 esc（不注入 HTML）', () => {
+  const f = fn('s33ItemCompareHtml');
+  const html = f([{ code: 'C9:material', data: { missing: [{ name: '<script>x</script>', unit: '㎡', quantity: 1, unitPrice: 1 }] } }]);
+  assert.equal(html.includes('<script>'), false, '名字里的 <script> 必须被转义');
+});
