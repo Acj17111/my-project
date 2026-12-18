@@ -244,6 +244,11 @@ const ONLINE_ONLY = [
   'verify_screens_empty_state.mjs',
   'verify_screens_ui_cdp.mjs',
   'verify_timezone_fmt.mjs',
+  // editor_sdk 可用性探测（2026-12-18 归入）：依赖真实运行中的 editor_sdk
+  // （端口 39099 的 WorkBuddy 主进程），tools/call 随进程状态时好时坏 →
+  // 不存在「造夹具把判据逼红」的自检方式；且它本身是「跑 --all 前的探针」。
+  // 不列为静态检查器，避免它进覆盖率分母。
+  'check_editor_sdk.mjs',
 ];
 
 /**
