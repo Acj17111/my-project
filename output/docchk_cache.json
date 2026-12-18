@@ -224,7 +224,7 @@
   }
  },
  "docs/AI预算员_P2P3问题清单_20261210.md": {
-  "sig": "sha1:040d4a1da94dcd2764f5c2d646aceee49a48e88f",
+  "sig": "sha1:2740a9b3ca51e8cb61a7122658b3679b8975fa22",
   "v": 2,
   "r": {
    "path": "docs/AI预算员_P2P3问题清单_20261210.md",
@@ -1162,7 +1162,7 @@
   }
  },
  "docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.md": {
-  "sig": "sha1:9de6907a76f0355eceb48eaa75512521a8b53130",
+  "sig": "sha1:7dc7665c03881c0c1003dbe1b0a1fbd249a6e30e",
   "v": 2,
   "r": {
    "path": "docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.md",
@@ -2394,10 +2394,24 @@
   }
  },
  "docs/清单条目查漏_O2立项申请_20261218_v1.md": {
-  "sig": "sha1:46ccae4ec1a62f0d47edbca9059de776851b8838",
+  "sig": "sha1:0cf1a45bf47f613e17a5c64920e861c30000ce40",
   "v": 2,
   "r": {
    "path": "docs/清单条目查漏_O2立项申请_20261218_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/项目立项与实施流程规范_20261218_v1.md": {
+  "sig": "sha1:296a49fb9778f4b6a2ae5ecd09b5c69dfec417fc",
+  "v": 2,
+  "r": {
+   "path": "docs/项目立项与实施流程规范_20261218_v1.md",
    "missing": 0,
    "suspect": false,
    "err": null,
