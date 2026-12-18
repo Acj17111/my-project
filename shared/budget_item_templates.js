@@ -386,6 +386,9 @@ export function splitChecksWithItems(split, book, items) {
         label: it.label,
         ok: it.ok,
         detail: `[${ITEM_LIST_LABELS[listKey]}] ${it.detail}`,
+        // M4：把条目级的结构化明细（missing/extra/mismatch）一起带出去给屏 33 对比表用；
+        // 不重算、不改判据 —— 就是 itemChecks 那一轮已算出的数组。
+        ...(it.data ? { data: it.data } : {}),
       });
     }
   }

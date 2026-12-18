@@ -296,25 +296,39 @@ export function itemChecks(want, got, opts) {
   const missing = [];
   const mismatch = [];
   const used = new Set();
+  // M4：对比表用的「条目明细」（与 missing/mismatch/extra 同名数组并行，不重算判据）
+  const missingRows = [];
+  const mismatchRows = [];
+  const extraRows = [];
   for (const w of W) {
     const wName = normName(w);
     const cand = gotBy.get(wName) || [];
     // spec 匹配：want.spec 为空则通配；否则要求 got.spec 相等
     let hit = cand.find((g) => (normSpec(w) === '' || normSpec(g) === normSpec(w)) && !used.has(g));
     if (!hit) hit = cand.find((g) => (normSpec(w) === '' || normSpec(g) === normSpec(w)));
-    if (!hit) { missing.push(wName || '(空名)'); continue; }
+    if (!hit) {
+      missing.push(wName || '(空名)');
+      missingRows.push({ name: wName || '(空名)', unit: String(w.unit || ''), quantity: w.quantity, unitPrice: w.unitPrice, want: true });
+      continue;
+    }
     used.add(hit);
     // 值一致性：quantity / unitPrice 逐项比（数值，0 容差）
     const qOk = Number(hit.quantity) === Number(w.quantity);
     const pOk = Number(hit.unitPrice) === Number(w.unitPrice);
     if (!qOk || !pOk) {
       mismatch.push(`${wName}（数量 ${hit.quantity} vs ${w.quantity}，单价 ${hit.unitPrice} vs ${w.unitPrice}）`);
+      mismatchRows.push({
+        name: wName, unit: String(w.unit || ''),
+        wantQuantity: w.quantity, gotQuantity: hit.quantity,
+        wantUnitPrice: w.unitPrice, gotUnitPrice: hit.unitPrice,
+      });
     }
   }
   const extra = [];
   for (const g of G) {
     if (!used.has(g)) {
       if (!extra.includes(normName(g))) extra.push(normName(g) || '(空名)');
+      extraRows.push({ name: normName(g) || '(空名)', unit: String(g.unit || ''), quantity: g.quantity, unitPrice: g.unitPrice });
     }
   }
   const items = [];
@@ -323,18 +337,22 @@ export function itemChecks(want, got, opts) {
     ok: missing.length === 0,
     detail: missing.length ? `缺少 ${missing.length} 条：${missing.slice(0, 8).join('、')}${missing.length > 8 ? ' …' : ''}`
       : `应有 ${W.length} 条，实际 ${G.length} 条，无缺失`,
+    // M4：屏 33 对比表用（缺条目的明细）。不改判据、不重算 —— 就是上面 missing 那一轮已经算出的行。
+    data: { missing: missingRows },
   });
   items.push({
     code: 'C10', label: '条目级·无模板外条目（提示）',
     ok: true, // P4：允许模板外条目 → 仅提示，不判红
     detail: extra.length ? `模板外 ${extra.length} 条：${extra.slice(0, 8).join('、')}${extra.length > 8 ? ' …' : ''}（不影响通过）`
       : '无模板外条目',
+    data: { extra: extraRows },
   });
   items.push({
     code: 'C11', label: '条目级·条目值一致',
     ok: mismatch.length === 0,
     detail: mismatch.length ? `值不符 ${mismatch.length} 条：${mismatch.slice(0, 5).join('；')}${mismatch.length > 5 ? ' …' : ''}`
       : '已匹配条目的数量/单价与模板一致',
+    data: { mismatch: mismatchRows },
   });
 
   // C12 条目金额合计 == 清单金额（split.lists[listKey].amount）—— 仅在调用方传了 opts.listAmount 时追加。
@@ -352,6 +370,7 @@ export function itemChecks(want, got, opts) {
       detail: c12ok
         ? `条目合计 ${itemSum} = 清单金额 ${listAmount}`
         : `条目合计 ${itemSum}，清单金额 ${listAmount}（差 ${itemSum - listAmount}）`,
+      data: { itemSum, listAmount, diff: itemSum - listAmount },
     });
   }
 
