@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
-import { TIERS, splitAmounts, splitCounts, splitChecks } from '../shared/budget_tiers.js';
+import { TIERS, amountOfTier, splitAmounts, splitCounts, splitChecks } from '../shared/budget_tiers.js';
 import {
   ITEM_LIST_KEYS, ITEM_FIELDS, ITEM_SOURCES, ITEM_LIMITS,
   validateItem, makeItem, itemAmountOf, itemIdOf, bookItemsReadonly, listItemsOf, nextSeqOf, itemChecks,
@@ -174,6 +174,24 @@ test('模板 / renderTemplateItems：三清单共 60 条（standard），id 唯�
   assert.ok(rows.every((x) => x.source === 'tier_default'));
   assert.ok(rows.every((x) => x.amount === Math.round(x.quantity * x.unitPrice + 1e-9)));
   assert.equal(rows.filter((x) => x.listKey === 'material').length, 38);
+});
+
+test('模板 / 真实数据：各档各清单 Σ(quantity×unitPrice) == splitAmounts 对应金额（C12 基准）', () => {
+  for (const tierKey of Object.keys(TIERS)) {
+    const total = amountOfTier(tierKey, 128);
+    const amts = splitAmounts(total, tierKey);
+    const rows = renderTemplateItems(tierKey, { bookId: 'b', groupId: 'g', groupCode: 'G', now: 'x', by: 'u' });
+    const sum = { material: 0, labor: 0, auxiliary: 0 };
+    for (const r of rows) sum[r.listKey] += r.amount;
+    assert.deepEqual(sum, amts, `${tierKey} 模板条目金额合计必须等于 splitAmounts`);
+  }
+});
+
+test('模板 / 真实数据：已非占位（名称不再是「#NN」占位格式，单价 > 0）', () => {
+  const rows = renderTemplateItems('standard', { bookId: 'b', groupId: 'g', groupCode: 'G', now: 'x', by: 'u' });
+  assert.ok(rows.some((x) => x.name === '石膏板吊顶'), '真实条目名应含室内家装条目');
+  assert.ok(rows.every((x) => x.unitPrice > 0 || x.amount === 0), '单价应 > 0（非占位 0）');
+  assert.ok(rows.every((x) => !/#\d{2}$/.test(x.name)), '名称不应是「#NN」占位格式');
 });
 
 test('模板 / templateItemsOf 返回副本（改它不影响模板常量）', () => {

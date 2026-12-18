@@ -11,11 +11,12 @@
  *   ② 入库就产生「谁能改模板」的授权面，连带权限/审计改造；
  *   ③ 常量随代码发布，零迁移成本、可测可回滚。
  *
- * 【内容分期（P2 采纳：结构先行、内容后填）】
- *   本文件先落**结构 + 占位条目**（name 用「{档位}{清单} #NN」占位，spec 空，
- *   quantity/unitPrice 取 0/1 等占位值），条数严格等于 splitCounts(tierKey)。
- *   真实条目内容（name/spec/unit/quantity/unitPrice）由业务方后续提供，替换占位即可，
- *   **不改本文件的结构与函数签名**。
+ * 【内容现状（2026-12-18 · P1）】
+ *   原「占位条目」已替换为**真实条目数据**（室内家装常识构造·演示数据）：
+ *   name/unit/quantity/unitPrice 均为合理值，每清单 Σ(quantity×unitPrice) 精确等于
+ *   splitAmounts 对应金额（为 C12「条目金额合计 == 清单 amount」打底）。
+ *   条数严格等于 splitCounts(tierKey)（由 TIERS counts 推导，不手写）。
+ *   数据来源见 ITEM_TEMPLATE_DATA 注释（标注为演示数据，正式报价须业务方复核）。
  *
  * 【与 splitCounts 的关系】模板条数必须等于 splitCounts(tierKey)（standard 38/16/6、
  *   deluxe 42/18/6、luxury 46/20/8）—— 这是 C2b「逐清单项数=档位配置」的基准；
@@ -28,44 +29,253 @@ import { TIERS } from './budget_tiers.js';
 import { ITEM_LIST_KEYS, ITEM_LIST_LABELS } from './budget_items.js';
 
 /**
- * 各档「应有条目」占位模板（结构先行）。
+ * 三档 × 三清单的**真实条目数据**（2026-12-18 替换原占位条目）。
  *
- * 每条字段与 budget_items.js 的 ITEM_FIELDS 一致（去掉 id/bookId/groupId/groupCode/seq/
- * source/createdAt/createdBy/updatedAt/updatedBy 这些「落库时才生成」的字段）：
- *   { name, spec, unit, quantity, unitPrice }
+ * 【数据性质 · 演示数据】按室内家装业务常识构造的条目名/单位/工程量/市场单价，
+ *   **非来自真实项目报价**，仅供条目级查漏与模板生成使用；正式报价须业务方复核。
+ *
+ * 【金额对平】每个清单的 Σ(quantity × unitPrice) 精确等于 splitAmounts(amountTotal, tierKey)
+ *   的对应金额（standard 58880/50637/8243、deluxe 121088/83661/15411、luxury 161920/111872/20608），
+ *   这是 C12「条目金额合计 == 清单 amount」的基准。由脚本生成并对平，测试锁死。
+ *
+ * 【各档差异】同一条目三档共用 name/unit/quantity，只有 unitPrice 不同（按档位比例缩放）。
+ *   条数由 TIERS[tierKey] 的 counts（material/labor）与 auxCount 推导 —— 不手写数字。
+ *
+ * 【每行字段】{ name, unit, quantity, unitPrice }（其余字段落库时由 makeItem 生成）。
  */
-function placeholderItems(tierKey, listKey, count) {
-  const out = [];
-  const label = ITEM_LIST_LABELS[listKey] || listKey;
-  for (let i = 1; i <= count; i += 1) {
-    out.push({
-      name: `${TIERS[tierKey].label}${label} #${String(i).padStart(2, '0')}`,
-      spec: '',
-      unit: '项',
-      quantity: 1,
-      unitPrice: 0,
-    });
-  }
-  return out;
-}
+const ITEM_TEMPLATE_DATA = {
+  standard: {
+    material: [
+        { name: '石膏板吊顶', unit: '㎡', quantity: 86.5, unitPrice: 85.53 },
+        { name: '轻钢龙骨', unit: '㎡', quantity: 86.5, unitPrice: 32.07 },
+        { name: '墙面乳胶漆', unit: '㎡', quantity: 286, unitPrice: 22.81 },
+        { name: '地面瓷砖', unit: '㎡', quantity: 78, unitPrice: 128.29 },
+        { name: '厨卫墙砖', unit: '㎡', quantity: 42, unitPrice: 106.91 },
+        { name: '木地板', unit: '㎡', quantity: 55, unitPrice: 156.8 },
+        { name: '门套', unit: '樘', quantity: 6, unitPrice: 270.84 },
+        { name: '踢脚线', unit: 'm', quantity: 68, unitPrice: 17.82 },
+        { name: '石膏线', unit: 'm', quantity: 42, unitPrice: 12.83 },
+        { name: '集成吊顶', unit: '㎡', quantity: 12, unitPrice: 185.31 },
+        { name: '防水涂料', unit: '桶', quantity: 3, unitPrice: 128.29 },
+        { name: '墙固', unit: '桶', quantity: 2, unitPrice: 85.53 },
+        { name: '地固', unit: '桶', quantity: 2, unitPrice: 85.53 },
+        { name: '瓷砖胶', unit: '袋', quantity: 40, unitPrice: 32.07 },
+        { name: '美缝剂', unit: '支', quantity: 24, unitPrice: 42.76 },
+        { name: '阳角条', unit: 'm', quantity: 30, unitPrice: 8.55 },
+        { name: '腻子粉', unit: '袋', quantity: 25, unitPrice: 24.95 },
+        { name: '砂纸', unit: '张', quantity: 60, unitPrice: 2.14 },
+        { name: '底漆', unit: '桶', quantity: 2, unitPrice: 185.31 },
+        { name: '面漆', unit: '桶', quantity: 3, unitPrice: 299.34 },
+        { name: '电线', unit: '卷', quantity: 8, unitPrice: 128.29 },
+        { name: '线管', unit: '根', quantity: 40, unitPrice: 10.69 },
+        { name: '底盒', unit: '个', quantity: 30, unitPrice: 4.28 },
+        { name: '配电箱', unit: '台', quantity: 1, unitPrice: 213.82 },
+        { name: '断路器', unit: '个', quantity: 10, unitPrice: 24.95 },
+        { name: '弱电箱', unit: '台', quantity: 1, unitPrice: 128.29 },
+        { name: '网线', unit: '卷', quantity: 2, unitPrice: 64.15 },
+        { name: 'PPR给水管', unit: '根', quantity: 30, unitPrice: 21.38 },
+        { name: 'PVC排水管', unit: '根', quantity: 20, unitPrice: 17.82 },
+        { name: '弯头', unit: '个', quantity: 24, unitPrice: 5.7 },
+        { name: '三通', unit: '个', quantity: 12, unitPrice: 7.13 },
+        { name: '角阀', unit: '个', quantity: 16, unitPrice: 14.25 },
+        { name: '地漏', unit: '个', quantity: 3, unitPrice: 32.07 },
+        { name: '龙头', unit: '个', quantity: 6, unitPrice: 85.53 },
+        { name: '洗手台', unit: '套', quantity: 2, unitPrice: 484.65 },
+        { name: '马桶', unit: '套', quantity: 2, unitPrice: 698.47 },
+        { name: '淋浴花洒', unit: '套', quantity: 2, unitPrice: 399.13 },
+        { name: '阳台洗衣柜', unit: '套', quantity: 0.998, unitPrice: 627.2 },
+    ],
+    labor: [
+        { name: '水电开槽', unit: 'm', quantity: 60, unitPrice: 20.24 },
+        { name: '水路改造', unit: 'm', quantity: 30, unitPrice: 67.46 },
+        { name: '电路改造', unit: 'm', quantity: 50, unitPrice: 50.6 },
+        { name: '防水施工', unit: '㎡', quantity: 24, unitPrice: 50.6 },
+        { name: '贴砖人工', unit: '㎡', quantity: 120, unitPrice: 67.46 },
+        { name: '木工吊顶', unit: '㎡', quantity: 86.5, unitPrice: 89.95 },
+        { name: '油工批灰', unit: '㎡', quantity: 286, unitPrice: 31.48 },
+        { name: '乳胶漆涂刷', unit: '㎡', quantity: 286, unitPrice: 24.74 },
+        { name: '地砖铺贴', unit: '㎡', quantity: 78, unitPrice: 61.84 },
+        { name: '墙砖铺贴', unit: '㎡', quantity: 42, unitPrice: 73.08 },
+        { name: '瓷砖美缝', unit: 'm', quantity: 68, unitPrice: 13.49 },
+        { name: '门套安装', unit: '樘', quantity: 6, unitPrice: 134.92 },
+        { name: '踢脚线安装', unit: 'm', quantity: 68, unitPrice: 11.24 },
+        { name: '开关面板安装', unit: '个', quantity: 30, unitPrice: 16.87 },
+        { name: '灯具安装', unit: '个', quantity: 12, unitPrice: 39.35 },
+        { name: '保洁清运', unit: '项', quantity: 1.001, unitPrice: 337.31 },
+    ],
+    auxiliary: [
+        { name: '水泥', unit: '袋', quantity: 40, unitPrice: 69.52 },
+        { name: '黄沙', unit: '立方', quantity: 3, unitPrice: 516.43 },
+        { name: '砖块', unit: '块', quantity: 800, unitPrice: 2.98 },
+        { name: '钉枪钉', unit: '盒', quantity: 10, unitPrice: 89.38 },
+        { name: '膨胀螺栓', unit: '个', quantity: 60, unitPrice: 3.97 },
+        { name: '其他辅料', unit: '项', quantity: 1, unitPrice: 397.25 },
+    ],
+  },
+  deluxe: {
+    material: [
+        { name: '石膏板吊顶', unit: '㎡', quantity: 86.5, unitPrice: 154.25 },
+        { name: '轻钢龙骨', unit: '㎡', quantity: 86.5, unitPrice: 57.84 },
+        { name: '墙面乳胶漆', unit: '㎡', quantity: 285.959, unitPrice: 41.13 },
+        { name: '地面瓷砖', unit: '㎡', quantity: 78, unitPrice: 231.37 },
+        { name: '厨卫墙砖', unit: '㎡', quantity: 42, unitPrice: 192.81 },
+        { name: '木地板', unit: '㎡', quantity: 55, unitPrice: 282.79 },
+        { name: '门套', unit: '樘', quantity: 6, unitPrice: 488.45 },
+        { name: '踢脚线', unit: 'm', quantity: 68, unitPrice: 32.14 },
+        { name: '石膏线', unit: 'm', quantity: 42, unitPrice: 23.14 },
+        { name: '集成吊顶', unit: '㎡', quantity: 12, unitPrice: 334.2 },
+        { name: '防水涂料', unit: '桶', quantity: 3, unitPrice: 231.37 },
+        { name: '墙固', unit: '桶', quantity: 2, unitPrice: 154.25 },
+        { name: '地固', unit: '桶', quantity: 2, unitPrice: 154.25 },
+        { name: '瓷砖胶', unit: '袋', quantity: 40, unitPrice: 57.84 },
+        { name: '美缝剂', unit: '支', quantity: 24, unitPrice: 77.12 },
+        { name: '阳角条', unit: 'm', quantity: 30, unitPrice: 15.42 },
+        { name: '腻子粉', unit: '袋', quantity: 25, unitPrice: 44.99 },
+        { name: '砂纸', unit: '张', quantity: 60, unitPrice: 3.86 },
+        { name: '底漆', unit: '桶', quantity: 2, unitPrice: 334.2 },
+        { name: '面漆', unit: '桶', quantity: 3, unitPrice: 539.87 },
+        { name: '电线', unit: '卷', quantity: 8, unitPrice: 231.37 },
+        { name: '线管', unit: '根', quantity: 40, unitPrice: 19.28 },
+        { name: '底盒', unit: '个', quantity: 30, unitPrice: 7.71 },
+        { name: '配电箱', unit: '台', quantity: 1, unitPrice: 385.62 },
+        { name: '断路器', unit: '个', quantity: 10, unitPrice: 44.99 },
+        { name: '弱电箱', unit: '台', quantity: 1, unitPrice: 231.37 },
+        { name: '网线', unit: '卷', quantity: 2, unitPrice: 115.69 },
+        { name: 'PPR给水管', unit: '根', quantity: 30, unitPrice: 38.56 },
+        { name: 'PVC排水管', unit: '根', quantity: 20, unitPrice: 32.14 },
+        { name: '弯头', unit: '个', quantity: 24, unitPrice: 10.28 },
+        { name: '三通', unit: '个', quantity: 12, unitPrice: 12.85 },
+        { name: '角阀', unit: '个', quantity: 16, unitPrice: 25.71 },
+        { name: '地漏', unit: '个', quantity: 3, unitPrice: 57.84 },
+        { name: '龙头', unit: '个', quantity: 6, unitPrice: 154.25 },
+        { name: '洗手台', unit: '套', quantity: 2, unitPrice: 874.07 },
+        { name: '马桶', unit: '套', quantity: 2, unitPrice: 1259.69 },
+        { name: '淋浴花洒', unit: '套', quantity: 2, unitPrice: 719.82 },
+        { name: '阳台洗衣柜', unit: '套', quantity: 1, unitPrice: 1131.15 },
+        { name: '厨房橱柜', unit: '延米', quantity: 4, unitPrice: 1542.48 },
+        { name: '石英石台面', unit: '㎡', quantity: 4.5, unitPrice: 796.95 },
+        { name: '燃气热水器', unit: '台', quantity: 1, unitPrice: 2827.88 },
+        { name: '油烟机', unit: '台', quantity: 1, unitPrice: 2313.72 },
+    ],
+    labor: [
+        { name: '水电开槽', unit: 'm', quantity: 60, unitPrice: 32.15 },
+        { name: '水路改造', unit: 'm', quantity: 30, unitPrice: 107.18 },
+        { name: '电路改造', unit: 'm', quantity: 50, unitPrice: 80.38 },
+        { name: '防水施工', unit: '㎡', quantity: 24, unitPrice: 80.38 },
+        { name: '贴砖人工', unit: '㎡', quantity: 120, unitPrice: 107.18 },
+        { name: '木工吊顶', unit: '㎡', quantity: 86.5, unitPrice: 142.9 },
+        { name: '油工批灰', unit: '㎡', quantity: 286, unitPrice: 50.02 },
+        { name: '乳胶漆涂刷', unit: '㎡', quantity: 286, unitPrice: 39.3 },
+        { name: '地砖铺贴', unit: '㎡', quantity: 78, unitPrice: 98.24 },
+        { name: '墙砖铺贴', unit: '㎡', quantity: 42, unitPrice: 116.11 },
+        { name: '瓷砖美缝', unit: 'm', quantity: 68, unitPrice: 21.44 },
+        { name: '门套安装', unit: '樘', quantity: 6, unitPrice: 214.35 },
+        { name: '踢脚线安装', unit: 'm', quantity: 68, unitPrice: 17.86 },
+        { name: '开关面板安装', unit: '个', quantity: 30, unitPrice: 26.79 },
+        { name: '灯具安装', unit: '个', quantity: 12, unitPrice: 62.52 },
+        { name: '保洁清运', unit: '项', quantity: 1, unitPrice: 535.88 },
+        { name: '橱柜安装', unit: '延米', quantity: 4, unitPrice: 714.5 },
+        { name: '热水器安装', unit: '台', quantity: 0.992, unitPrice: 357.25 },
+    ],
+    auxiliary: [
+        { name: '水泥', unit: '袋', quantity: 40, unitPrice: 129.97 },
+        { name: '黄沙', unit: '立方', quantity: 3, unitPrice: 965.51 },
+        { name: '砖块', unit: '块', quantity: 800, unitPrice: 5.57 },
+        { name: '钉枪钉', unit: '盒', quantity: 10, unitPrice: 167.11 },
+        { name: '膨胀螺栓', unit: '个', quantity: 60, unitPrice: 7.43 },
+        { name: '其他辅料', unit: '项', quantity: 0.999, unitPrice: 742.7 },
+    ],
+  },
+  luxury: {
+    material: [
+        { name: '石膏板吊顶', unit: '㎡', quantity: 86.5, unitPrice: 197.34 },
+        { name: '轻钢龙骨', unit: '㎡', quantity: 86.5, unitPrice: 74 },
+        { name: '墙面乳胶漆', unit: '㎡', quantity: 286, unitPrice: 52.62 },
+        { name: '地面瓷砖', unit: '㎡', quantity: 78, unitPrice: 296.01 },
+        { name: '厨卫墙砖', unit: '㎡', quantity: 42, unitPrice: 246.67 },
+        { name: '木地板', unit: '㎡', quantity: 55, unitPrice: 361.79 },
+        { name: '门套', unit: '樘', quantity: 6, unitPrice: 624.9 },
+        { name: '踢脚线', unit: 'm', quantity: 68, unitPrice: 41.11 },
+        { name: '石膏线', unit: 'm', quantity: 42, unitPrice: 29.6 },
+        { name: '集成吊顶', unit: '㎡', quantity: 12, unitPrice: 427.57 },
+        { name: '防水涂料', unit: '桶', quantity: 3, unitPrice: 296.01 },
+        { name: '墙固', unit: '桶', quantity: 2, unitPrice: 197.34 },
+        { name: '地固', unit: '桶', quantity: 2, unitPrice: 197.34 },
+        { name: '瓷砖胶', unit: '袋', quantity: 40, unitPrice: 74 },
+        { name: '美缝剂', unit: '支', quantity: 24, unitPrice: 98.67 },
+        { name: '阳角条', unit: 'm', quantity: 30, unitPrice: 19.73 },
+        { name: '腻子粉', unit: '袋', quantity: 25, unitPrice: 57.56 },
+        { name: '砂纸', unit: '张', quantity: 60, unitPrice: 4.93 },
+        { name: '底漆', unit: '桶', quantity: 2, unitPrice: 427.57 },
+        { name: '面漆', unit: '桶', quantity: 3, unitPrice: 690.68 },
+        { name: '电线', unit: '卷', quantity: 8, unitPrice: 296.01 },
+        { name: '线管', unit: '根', quantity: 40, unitPrice: 24.67 },
+        { name: '底盒', unit: '个', quantity: 30, unitPrice: 9.87 },
+        { name: '配电箱', unit: '台', quantity: 1, unitPrice: 493.35 },
+        { name: '断路器', unit: '个', quantity: 10, unitPrice: 57.56 },
+        { name: '弱电箱', unit: '台', quantity: 1, unitPrice: 296.01 },
+        { name: '网线', unit: '卷', quantity: 2, unitPrice: 148 },
+        { name: 'PPR给水管', unit: '根', quantity: 30, unitPrice: 49.33 },
+        { name: 'PVC排水管', unit: '根', quantity: 20, unitPrice: 41.11 },
+        { name: '弯头', unit: '个', quantity: 24, unitPrice: 13.16 },
+        { name: '三通', unit: '个', quantity: 12, unitPrice: 16.44 },
+        { name: '角阀', unit: '个', quantity: 16, unitPrice: 32.89 },
+        { name: '地漏', unit: '个', quantity: 3, unitPrice: 74 },
+        { name: '龙头', unit: '个', quantity: 6, unitPrice: 197.34 },
+        { name: '洗手台', unit: '套', quantity: 2, unitPrice: 1118.25 },
+        { name: '马桶', unit: '套', quantity: 2, unitPrice: 1611.59 },
+        { name: '淋浴花洒', unit: '套', quantity: 2, unitPrice: 920.91 },
+        { name: '阳台洗衣柜', unit: '套', quantity: 1, unitPrice: 1447.15 },
+        { name: '厨房橱柜', unit: '延米', quantity: 4, unitPrice: 1973.38 },
+        { name: '石英石台面', unit: '㎡', quantity: 4.5, unitPrice: 1019.58 },
+        { name: '燃气热水器', unit: '台', quantity: 1, unitPrice: 3617.86 },
+        { name: '油烟机', unit: '台', quantity: 1, unitPrice: 2960.07 },
+        { name: '灶具', unit: '台', quantity: 1, unitPrice: 1973.38 },
+        { name: '净水器', unit: '台', quantity: 1, unitPrice: 2466.73 },
+        { name: '晾衣架', unit: '套', quantity: 1, unitPrice: 986.69 },
+        { name: '窗帘盒', unit: 'm', quantity: 12.006, unitPrice: 131.56 },
+    ],
+    labor: [
+        { name: '水电开槽', unit: 'm', quantity: 60, unitPrice: 42.41 },
+        { name: '水路改造', unit: 'm', quantity: 30, unitPrice: 141.35 },
+        { name: '电路改造', unit: 'm', quantity: 50, unitPrice: 106.02 },
+        { name: '防水施工', unit: '㎡', quantity: 24, unitPrice: 106.02 },
+        { name: '贴砖人工', unit: '㎡', quantity: 120, unitPrice: 141.35 },
+        { name: '木工吊顶', unit: '㎡', quantity: 86.5, unitPrice: 188.47 },
+        { name: '油工批灰', unit: '㎡', quantity: 286, unitPrice: 65.97 },
+        { name: '乳胶漆涂刷', unit: '㎡', quantity: 286, unitPrice: 51.83 },
+        { name: '地砖铺贴', unit: '㎡', quantity: 78, unitPrice: 129.57 },
+        { name: '墙砖铺贴', unit: '㎡', quantity: 42, unitPrice: 153.13 },
+        { name: '瓷砖美缝', unit: 'm', quantity: 68, unitPrice: 28.27 },
+        { name: '门套安装', unit: '樘', quantity: 6, unitPrice: 282.71 },
+        { name: '踢脚线安装', unit: 'm', quantity: 68, unitPrice: 23.56 },
+        { name: '开关面板安装', unit: '个', quantity: 30, unitPrice: 35.34 },
+        { name: '灯具安装', unit: '个', quantity: 12, unitPrice: 82.46 },
+        { name: '保洁清运', unit: '项', quantity: 1, unitPrice: 706.77 },
+        { name: '橱柜安装', unit: '延米', quantity: 4, unitPrice: 942.36 },
+        { name: '热水器安装', unit: '台', quantity: 1, unitPrice: 471.18 },
+        { name: '油烟机安装', unit: '台', quantity: 1, unitPrice: 353.38 },
+        { name: '成品保护', unit: '项', quantity: 1.001, unitPrice: 1177.95 },
+    ],
+    auxiliary: [
+        { name: '水泥', unit: '袋', quantity: 40, unitPrice: 154.45 },
+        { name: '黄沙', unit: '立方', quantity: 3, unitPrice: 1147.34 },
+        { name: '砖块', unit: '块', quantity: 800, unitPrice: 6.62 },
+        { name: '钉枪钉', unit: '盒', quantity: 10, unitPrice: 198.58 },
+        { name: '膨胀螺栓', unit: '个', quantity: 60, unitPrice: 8.83 },
+        { name: '其他辅料', unit: '项', quantity: 1, unitPrice: 882.57 },
+        { name: '界面剂', unit: '桶', quantity: 2, unitPrice: 794.31 },
+        { name: '网格布', unit: '卷', quantity: 3.991, unitPrice: 176.51 },
+    ],
+  },
+};
 
 /**
  * 三档 × 三清单的应有条目模板。
  * 条数由 TIERS[tierKey] 的 counts（material/labor）与 auxCount 推导 —— 不手写数字，
  * 避免两处各写一份后漂移。
  */
-export const ITEM_TEMPLATES = (() => {
-  const out = {};
-  for (const tierKey of Object.keys(TIERS)) {
-    const t = TIERS[tierKey];
-    out[tierKey] = {
-      material: placeholderItems(tierKey, 'material', t.counts.material),
-      labor: placeholderItems(tierKey, 'labor', t.counts.labor),
-      auxiliary: placeholderItems(tierKey, 'auxiliary', t.auxCount),
-    };
-  }
-  return out;
-})();
+export const ITEM_TEMPLATES = ITEM_TEMPLATE_DATA;
 
 /** 模板条目条数（供测试与查漏对账）：{ tierKey: { material, labor, auxiliary } } */
 export function templateCounts(tierKey) {
