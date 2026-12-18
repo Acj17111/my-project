@@ -121,3 +121,11 @@ scripts/classify_http_errors_20261216.sh text eol=lf
 #   由 slidep 以 LF 生成与读回；按 CRLF 检出会让「本地 vs 远端」出现无意义的字节差异
 #   （2026-12-18 实测 02/04/06 字节差 56/72/61，仅行尾不同）。统一固定 LF，与生成侧一致。
 *.slide    text eol=lf
+
+# 为什么 scripts/classify_http_errors_20261216.py 必须是 LF：
+#   该脚本在索引里是 100755（可执行位），首行 `#!/usr/bin/env python3`；
+#   若按 CRLF 检出，shebang 变成 `#!/usr/bin/env python3\r`，原生 Linux / macOS
+#   直接 `./classify_http_errors_20261216.py` 会报 `bad interpreter: ...python3^M`。
+#   同款先例：scripts/ci_check_eol.sh、scripts/classify_http_errors_20261216.sh、dist/check-remotes。
+#   平时经 .sh 包装 `python3 脚本` 调用不受影响，但可执行位在就必须按直接执行语义保守处理。
+scripts/classify_http_errors_20261216.py text eol=lf
