@@ -1077,3 +1077,60 @@ test('B-S1 / GET windows 的拆分金额只认 eng 书的 split：生效态优�
     assert.equal(it.amountSource, 'pending_split');
   }
 });
+
+/* ===========================================================================
+ * 查漏 · C2 的 catch 分支（2026-12-18 补）
+ *
+ * 【为什么补这条】审查 v3 §3.7 指出：`shared/budget_tiers.js:333-336` 的 C2 在
+ * 未知档位（splitCounts 抛错）时记 false 的 catch 分支**零测试覆盖** ——
+ * 现有测试只断言 code 列表，没有一条让 C2 真的变红。
+ * 影响：若将来 splitCounts 行为变化（比如改成未知档位返回默认值），这条静默失效
+ * 也不会被发现。C2b/C5 的同类 catch 分支同样无人踩过；本用例先锁 C2。
+ * =========================================================================== */
+test('查漏 / C2 catch 分支：未知档位（tierKey 被手改坏）→ C2 变红且说明原因，不抛错', () => {
+  const sp = mkStandardSplit();
+  const badBook = { ...mkStandardBook(), tierKey: 'bogus_tier' };
+
+  // 不抛错、仍返回完整 items（屏 33 仍能逐条显示）
+  const ck = splitChecks(sp, badBook);
+  assert.equal(ck.ok, false, '未知档位整体必须变红');
+
+  // C2 走 catch：记 false + detail 带「无法取项数配置」和原错误文案
+  const c2 = checkByCode(ck, 'C2');
+  assert.equal(c2.ok, false, '未知档位下 C2 必须走 catch 分支记 false（这正是未被覆盖的分支）');
+  assert.match(c2.detail, /无法取项数配置/, 'detail 要说明是取不到项数配置而不是「项数不符」');
+  assert.match(c2.detail, /bogus_tier/, 'detail 要带上坏掉的 tierKey 便于排查');
+
+  // 同一次调用里依赖档位的 C2b/C3/C4/C5 也会失败，但不抛错、items 仍是 9 项
+  assert.equal(ck.items.length, 9, '未传 items 时仍应是 9 项，不能因为某个 catch 多/少项');
+  assert.equal(checkByCode(ck, 'C2b').ok, false, 'C2b 也依赖 splitCounts，同样失败');
+  assert.equal(checkByCode(ck, 'C3').ok, false, 'C3 依赖 splitAmounts(tierKey)，同样失败');
+  assert.equal(checkByCode(ck, 'C4').ok, true, 'C4 只看清单键数量，与档位无关，应仍通过');
+});
+
+
+/* ===========================================================================
+ * 查漏 · 3.2 盲区③（2026-12-18 补）与鉴错能力
+ *
+ * 审查 v3 §3.2 的 4 个「手改库才可达」盲区：
+ *   ① 单清单条数 → C2b；② 多第 4 张清单 → C4；④ ratio 被改 → C5（逐项比）。
+ *   ③「总额 ≤ 0」是否也被覆盖：**已被 C6 覆盖**（三清单金额 > 0），无总额时
+ *     三清单金额也为 0 → C6 红。本用例把「C6 是唯一拦住它的一项」锁死，
+ *     防止将来有人把 C6 的判据改宽后静默放行。
+ * =========================================================================== */
+test('查漏 / 3.2 盲区③：总额为 0（三清单金额也为 0）→ 多检查联合抓到、整体必须变红', () => {
+  const sp = mkStandardSplit();
+  const zeroBook = { ...mkStandardBook(), amountTotal: 0 };
+  for (const k of ['material', 'labor', 'auxiliary']) sp.lists[k].amount = 0;
+
+  const ck = splitChecks(sp, zeroBook);
+  assert.equal(ck.ok, false, '总额 = 0 的拆分不应被判「全部一致」');
+  const red = ck.items.filter((x) => x.code !== 'C10' && x.ok === false).map((x) => x.code);
+  // 实测：C6（三清单金额 > 0）、C7（总额 = 档位单价×面积，0 ≠ 920×128）、C3（清单与 0 的复算不符）
+  // 三项联合拦住它。本用例锁的是「不能全绿」，不锁具体哪几项红（避免把实现细节焊死）。
+  assert.ok(red.includes('C6'), 'C6 必须红（三清单金额 0 不是正数）');
+  for (const code of red) assert.ok(checkByCode(ck, code).ok === false, `红的项 ${code} 必须真的 ok=false`);
+  // 反向锚点：C1 仍为绿 —— 0 = 0+0+0 成立，说明「0 的算术自洽」不构成校验力
+  assert.equal(checkByCode(ck, 'C1').ok, true, 'C1 只比和，0 = 0+0+0 成立');
+  assert.equal(red.length >= 2, true, '不止 C6 一项拦住（避免将来只靠 C6 一项、改宽 C6 就静默放行）');
+});
