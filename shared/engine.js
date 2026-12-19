@@ -2754,6 +2754,19 @@ export class OpsEngine {  /**
             photoCount: sum.photoCount,
             textCount: sum.textCount,
             missingAttachments: sum.missingAttachments.length,
+            // 【S3 · 校验接线（2026-12-19）】归档后跑一次「只读信息校验」，把 issues 记进执行记录。
+            //   原 validate 只有 GET 端点（要登录、要带 projectId 手动查）；工作流自动归档时
+            //   没人去查 = 校验能力「存在但没生效」。这里把它接到归档流程：每次自动归档顺带
+            //   体检本组档案，问题随执行记录留痕，不阻断归档、不改库（只读纯函数）。
+            //   放在 recordWorkflowRun 之前，值随 run 记录落盘，前端/运维可从 aiWorkflowRuns 读到。
+            validation: (() => {
+              try {
+                const v = AIDocAssist.validateDocs(this.activeArchives());
+                return { ok: v.ok, checked: v.checked, issueCount: v.issues.length, issues: v.issues.slice(0, 20) };
+              } catch (e) {
+                return { ok: null, checked: 0, issueCount: 0, issues: [], error: String(e && e.message) };
+              }
+            })(),
           },
         });
 
