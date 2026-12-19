@@ -13,18 +13,29 @@
 # 本脚本每分钟做一次「空转检测」，命中即重启 editor_sdk，使其自愈。
 #
 # ============================================================================
-# 二、检测判据（实现口径，2026-12-19 以代码为准对齐）
+# 二、检测判据：主判据（线程空转）+ 辅判据（-Probe 探针）二选一命中
 # ============================================================================
-#   ① 某个线程在采样窗口（-SampleMs，默认 1000ms）内 CPU 增量占比 ≥ 80%
-#      （ratio = delta ÷ 采样秒数 × 100；100% = 整窗占满一核）
-#      —— 代码只按 ratio 过滤；ThreadState 仅记录在命中的线程对象里，不作过滤条件。
-#         （实测空转线程必为 Running；Wait 的线程不会持续吃满 CPU。见实测 24088/2424）
-#   ② 该进程是 editor_sdk.exe（按名字找，不写死 PID；多个时取第一个）
+#   【主判据·线程空转】（始终启用）
+#     ① 某个线程在采样窗口（-SampleMs，默认 1000ms）内 CPU 增量占比 ≥ 80%
+#        （ratio = delta ÷ 采样秒数 × 100；100% = 整窗占满一核）
+#        —— 代码只按 ratio 过滤；ThreadState 仅记录在命中的线程对象里，不作过滤条件。
+#           （实测空转线程必为 Running；Wait 的线程不会持续吃满 CPU。见实测 24088/2424）
+#     ② 该进程是 editor_sdk.exe（按名字找，不写死 PID；多个时取第一个）
 #
-#   可选复核（-Probe，默认关）：追加调用 check_editor_sdk.mjs --json 记录探针结果到
-#      控制台输出（healthy 行同时写入 jsonl 的 probe 字段）。
-#      ⚠️ 它不参与判定：busy 为空时仍判 healthy 返回 0，探针失败不会触发重启。
-#      （若需要「探针超时也判卡死」的兜底，当前实现没有；watch_md2docx 的探针才是那条路）
+#   【辅判据·探针失败】（-Probe 开启时才生效；默认关）
+#     -Probe 时每轮额外跑一次 check_editor_sdk.mjs --json（只读）：
+#       · 探针 ok=true  → 该判据不命中
+#       · 探针 ok=false → **判命中**（result=probe-failed），即使本轮没采到空转线程
+#         （防「空转发生在采样窗口外」漏检——如采样瞬间线程恰好被换出）
+#       · 探针不可用（找不到 node 或 check_editor_sdk.mjs，或输出非 JSON）→ 该判据不命中，
+#         probe 字段记 unavailable（不阻塞主判据）
+#     注意：check_editor_sdk.mjs 自身已含 2 次短重试（150/300ms）+ 1 次长退避（3000ms），
+#       单轮探针失败 ≈ 连续 1 次 + 3 次重试都失败（约 8s 窗口），不是一次抖动即判。
+#
+#   【关系】两条判据是「或」：任一命中即算本轮命中（走同一套 DryRun / 冷却 / 上限 / 重启流程）。
+#     命中来源记在 jsonl 的 by 字段：thread / probe / thread+probe；
+#     result 保持既有枚举：thread 命中 → busy-detected，仅 probe 命中 → probe-failed。
+#     重启成功/失败行同样带 by 与 probe 字段，便于事后区分是「线程抓现行」还是「探针兜底」。
 #
 #   ⚠️ 单线程空转可能是正常的短时计算（如文档转换/排版），所以还有冷却与上限：
 #      · 同一个 PID 在 -CooldownMin（默认 10 分钟）内只重启一次
@@ -77,7 +88,7 @@ param(
   [int]$CooldownMin = 10, # 同一 PID 两次重启的最小间隔（分钟）
   [int]$MaxRestarts = 3,  # 单次运行内最多重启次数（防死循环）
   [int]$WaitSec = 20,     # 杀后等新 PID 出现的秒数
-  [switch]$Probe          # 追加 tools/call 阻塞判据（走 check_editor_sdk.mjs，仅当 node 可用）
+  [switch]$Probe          # 启用探针判据（辅判据）：check_editor_sdk.mjs 探针失败即判命中（仅当 node 可用）
 )
 
 $ErrorActionPreference = 'Stop'
@@ -141,14 +152,33 @@ function Append-Jsonl {
 }
 
 function Probe-Sdk {
-  # 走 node check_editor_sdk.mjs，只读；返回 {ok, reason}
+  # 走 node check_editor_sdk.mjs，只读；返回 {ok, reason}；探针跑不了（无 node/无脚本/输出不可解析）返回 $null。
+  # ⚠️ 探针失败时脚本会把重试日志写 stderr 并以非 0 退出：全局 $ErrorActionPreference='Stop' 下
+  #    原生命令的 stderr 会变成终止错误（NativeCommandError），被 catch 吃掉 → 误判成 unavailable。
+  #    所以这里局部降为 Continue，只认 stdout 的 JSON（stdout 为空/非 JSON 才返回 $null）。
   $node = Get-Command node -ErrorAction SilentlyContinue
   if (-not $node) { return $null }
   $probe = Join-Path $HERE 'check_editor_sdk.mjs'
   if (-not (Test-Path $probe)) { return $null }
+  $raw = ''
+  $eap = $ErrorActionPreference
+  $prevEnc = $null
   try {
-    $raw = & node $probe --json 2>$null | Out-String
+    $ErrorActionPreference = 'Continue'
+    # node 输出 UTF-8；PS 5.1 默认按控制台代码页（GBK）解码会把 JSON 的中文拆坏导致引号被吞 → 解析失败。
+    # 临时把控制台输出编码设为 UTF-8，读完即恢复。
+    try { $prevEnc = [Console]::OutputEncoding; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+    $raw = (& node $probe --json 2>$null | Out-String)
+  } catch { return $null }
+  finally {
+    $ErrorActionPreference = $eap
+    if ($null -ne $prevEnc) { try { [Console]::OutputEncoding = $prevEnc } catch { } }
+  }
+  $raw = ($raw -as [string]).Trim()
+  if (-not $raw) { return $null }
+  try {
     $o = $raw | ConvertFrom-Json
+    if ($null -eq $o) { return $null }
     return [pscustomobject]@{ ok = [bool]$o.ok; reason = [string]$o.reason }
   } catch { return $null }
 }
@@ -193,22 +223,37 @@ function Invoke-Round {
   $busyDesc = @()
   foreach ($b in $busy) { $busyDesc += "TID $($b.Tid) $($b.Ratio)% state=$($b.ThreadState)" }
 
-  $probeLine = ''
+  # 判据：主判据 = 线程空转（ratio ≥ 80%）；辅判据（-Probe，默认关）= 探针失败。
+  #   -Probe 时探针 ok=false 即判命中（即使本轮没采到空转线程）——两判据为「或」关系，
+  #   命中后走同一套 DryRun / 冷却 / 上限 / 重启流程；by 字段标明命中来源。
+  $probeField = ''          # jsonl 的 probe 字段：'ok' / 'FAIL:<reason>' / 'unavailable' / ''(未开)
+  $probeConsole = ''        # 控制台后缀
+  $hitProbe = $false
   if ($Probe) {
     $pr = Probe-Sdk
-    if ($pr) { $probeLine = " probe=$(if ($pr.ok) {'ok'} else {'FAIL:' + $pr.reason})" }
+    if ($pr) {
+      $probeField = if ($pr.ok) { 'ok' } else { 'FAIL:' + $pr.reason }
+      $hitProbe = -not $pr.ok
+    } else {
+      $probeField = 'unavailable'   # 探针跑不了（无 node / 无脚本 / 输出非 JSON）→ 不据此判命中
+    }
+    $probeConsole = " probe=$probeField"
   }
 
-  if ($busy.Count -eq 0) {
-    $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'healthy'; pid = $proc.ProcessId; busy = @(); probe = $probeLine }
+  $hitThread = $busy.Count -gt 0
+  if (-not $hitThread -and -not $hitProbe) {
+    $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'healthy'; pid = $proc.ProcessId; busy = @(); probe = $probeField }
     Append-Jsonl $row
-    Write-Host "[guard] $(Now-Local) editor_sdk PID $($proc.ProcessId) 无空转线程（healthy）$probeLine"
+    Write-Host "[guard] $(Now-Local) editor_sdk PID $($proc.ProcessId) 无空转线程（healthy）$probeConsole"
     return 0
   }
 
-  # 命中空转判据
-  Write-Host "[guard] $(Now-Local) 检出空转线程：$($busyDesc -join '; ')$probeLine"
-  $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'busy-detected'; pid = $proc.ProcessId; busy = $busy }
+  # 命中（主判据或辅判据任一）：by = 命中来源，result 沿用既有枚举
+  $by = if ($hitThread -and $hitProbe) { 'thread+probe' } elseif ($hitThread) { 'thread' } else { 'probe' }
+  $hitResult = if ($hitThread) { 'busy-detected' } else { 'probe-failed' }
+  $hitWhy = if ($hitThread) { "检出空转线程：$($busyDesc -join '; ')" } else { "探针失败（-Probe 辅判据）：$probeField" }
+  Write-Host "[guard] $(Now-Local) 判定命中（by=$by）—— $hitWhy$probeConsole"
+  $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = $hitResult; pid = $proc.ProcessId; by = $by; busy = $busy; probe = $probeField }
   Append-Jsonl $row
 
   if (-not $Restart) {
@@ -241,11 +286,11 @@ function Invoke-Round {
   Write-State $state
 
   if ($ok) {
-    $row2 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restarted'; pid = $proc.ProcessId; busy = $busy }
+    $row2 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restarted'; pid = $proc.ProcessId; by = $by; busy = $busy; probe = $probeField }
     Append-Jsonl $row2
     return 0
   }
-  $row3 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restart-failed'; pid = $proc.ProcessId; busy = $busy }
+  $row3 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restart-failed'; pid = $proc.ProcessId; by = $by; busy = $busy; probe = $probeField }
   Append-Jsonl $row3
   return 2
 }
