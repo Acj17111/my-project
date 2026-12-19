@@ -105,7 +105,109 @@
 
 ---
 
-## 七、提交与产物清单
+## 八、watch 恢复后的完整流程（editor_sdk 恢复 → 触发 → 状态确认 → 功能恢复）
+
+> 本节只描述**后台循环** `scripts/watch_md2docx_20261219.mjs` 在 editor_sdk 真正恢复后的行为，
+> 不涉及自检脚本本身。所有步骤、字段、日志均以该脚本当前实现为准。
+
+### 8.1 背景与前提
+
+- watch 进程：`node scripts/watch_md2docx_20261219.mjs`，30s 一轮，PID 写在 `logs/md2docx-watch.pid`。
+- 当前快照：PID 10980 / 第 597–612 轮 / `consecutiveSuccess=0` / `totalFail≈596`，
+  说明 editor_sdk 卡死期间每轮都在「探针失败」上结束。
+- **判据**：watch 只信 `md2docx_batch.py` 的输出（`成功转换 1 个`）与产物大小，
+  不等价于「editor_sdk 探针通了」。editor_sdk 卡死时该判据始终失败，
+  所以 watch **不会**与离线兜底（`md2docx_fallback_20261219.py`）冲突。
+- docx 兜底产物已落盘（13899 字节 / 覆盖率 116%），watch 若之后成功重转会**覆盖**它，
+  属预期行为（见 8.6）。
+
+### 8.2 时间线：从恢复触发到功能恢复
+
+| 阶段 | 触发 | 系统动作 | 状态变化 | 日志 / 产物 |
+|---|---|---|---|---|
+| ① 恢复触发 | 任意一轮探针 `checkEditorSdk()` 返回 ok（端口 39099，tools/list 200 + get_pool_status 200 且 <1s） | 进入本轮 `oneRound`：探针通过 → 继续跑 ② | `consecutiveSuccess` 0 → 1；`totalSuccess` +1 | `md2docx-watch.jsonl` 该轮 `ok:true`、`probeMs` 为真实耗时 |
+| ② 第 2 轮确认 | 30s 后下一轮探针仍 ok 且转换成功 | `rec.ok && consecutiveSuccess>=2 && alertedForRound===null` 成立 → 调 `triggerRemind(round, probeMs, docxSize)` | `consecutiveSuccess` 1 → 2；`totalSuccess` +1 | `[REMIND] ...` 控制台一行；`state.alert` 对象写入；`alertedForRound = 本轮 round`；`lastRemindedDedupKey = "<round>|<docx>"` |
+| ③ 补 docx（正式链路） | 同 ② | `runConvert(mdAbs, { keepDocx:true })` → `md2docx_batch.py` 走 `convert_doc.py` → editor_sdk 真转换，「成功转换 1 个」才 ok | 触发轮产物**不删**（keepDocx=true）；非触发轮才删产物 | `docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.docx` 被**覆盖**为新内容（mtime/size 变） |
+| ④ 加提醒段落 | 同 ② | `appendReminderToDocx` 往 `word/document.xml` 末尾追加 `<w:p>`，锚 `md2docx-watch-reminder` 幂等标记 | docx 内容含一行 `[提醒] 时间…连续 N 次成功…探针 ms…字节` | 该段只在 docx 里，不进 md；重复触发会被幂等标记挡住 |
+| ⑤ 更新 md 状态行 | 同 ② | `updateMdStatusRow`：把首表 `docx ⏳ 待补…` 改成 `docx ✅（已补 · 时间 · 连续 N 次成功）` | md 首表第 14 行状态翻转 | 已改过（无 ⏳）则 `mdChanged=false`，不重复改 |
+| ⑥ 重生成 pdf | 同 ② | `runPdf` → `md2pdf.py`；判据为「**本次新生成**」（拍 mtime/size 前后对比） | `state.alert.pdfOk` 记录成败，失败写 `pdfError` | pdf mtime 变新；与 md 同源 |
+| ⑦ 落盘与打印 | 同 ② | 先 `writeState`（.tmp → rename 原子写）再 `console.log('[REMIND]')` | `state.updatedAt` 刷新；`state.lastRound.fired=true` | 顺序保证：即便打印抛错，已提醒标记已持久化，同轮不会二次触发 |
+| ⑧ 后续轮次 | 下一轮起 | `docxAlreadyDelivered()` 为 true → 普通成功轮 `keepDocx=true`，**不再删 docx** | `consecutiveSuccess` 继续 +1，但 `alertedForRound` 非 null → 不再触发 | 维持「连续 N 轮成功但只提醒一次」的语义 |
+
+### 8.3 恢复确认清单（按顺序核对，可据此排查）
+
+| # | 看什么 | 期望 | 没看到怎么办 |
+|---|---|---|---|
+| 1 | `node scripts/watch_md2docx_20261219.mjs --status` | `round` 在涨、`consecutiveSuccess` 能到 2 | `consecutiveSuccess` 一直 0 → 探针仍失败，先看 `lastRound.reason` |
+| 2 | `logs/md2docx-watch.jsonl` 最近几行 | 出现连续两行 `ok:true` 且 `probeMs` 为真实值（几十 ms 量级） | 只有一行 ok 又回 false → **抖动窗口**，计数会被清零（见 8.4） |
+| 3 | 控制台 / out.log | 出现 `[REMIND] [提醒] …` 一行 | 没出现：看 `state.alertedForRound` 是否已有值（已有=本段已提醒过） |
+| 4 | `state.alert` | 内含 `ts/local/round/consecutive/probeMs/docxSize/sentence/mdChanged/pdfOk/pdfError` | `pdfOk=false` → 看 `pdfError`；docx 已补但 pdf 未补的窗口 |
+| 5 | `docs/…v1.md` 首表 | `三件套状态` 行：`docx ✅（已补 · 时间 · 连续 N 次成功）` | 仍是 ⏳ → `mdChanged=false`（可能已是 ✅）或更新 md 抛错，看 stderr |
+| 6 | `docs/…v1.docx` | mtime 变新、体积变化、正文含 `[提醒]` 段 | 仍是兜底产物（mtime=17:19）→ 正式链路重转失败，看控制台「提醒前重转 docx 失败」 |
+| 7 | `docs/…v1.pdf` | mtime 变新 | 同上，看 `state.alert.pdfError` |
+| 8 | `node scripts/verify_all_20261207.mjs --skip-tests` | 24 项 PASS（文档三件套 176×3 齐全） | 若 FAIL 先看 fail 项名，再回到 1–7 定位 |
+
+### 8.4 异常处理（恢复过程中的失败路径）
+
+| 异常 | 在哪一步 | 系统如何处理 | 对状态的影响 | 注意 |
+|---|---|---|---|---|
+| 探针偶发成功又失败（抖动） | ① | 该轮 `rec.ok=false` → `consecutiveSuccess=0`，**并清空 `alertedForRound`** | 计数归零、本段提醒标记清空；恢复后需**重新连续 2 轮**才可再触发 | 这正是「连续 2 轮」的意义：单次成功不算恢复 |
+| 探针通过但转换失败 | ② | `rec.ok=false`（`convert_doc` 失败/旧 docx 残留）→ 同「抖动」处理，计数清零 | 不触发提醒、不补 docx | 说明 editor_sdk 还没真恢复（阈值效应） |
+| `triggerRemind` 内部抛错 | ② | 主循环 `try/catch` 包住，记 `[md2docx-watch] 提醒处理异常`；该轮 `row.fired=false` | 计数已 +1，但不写 alert | 下一轮 `alertedForRound` 仍 null 且 consecutive≥2 → 会**再次**尝试触发 |
+| 重转 docx 失败（触发轮） | ③ | `try/catch` + `if (!c.ok) console.error('提醒前重转 docx 失败')` | 不删已有 docx；提醒流程继续 | 若 docx 是兜底产物，此时**不会被覆盖**——以控制台这一行为准 |
+| 追加提醒段落失败 | ④ | `catch` 记 `追加 docx 提醒失败`；流程继续 | docx 不含 `[提醒]` 段 | 提醒的 `sentence` 仍写进 `state.alert.sentence`，可事后补 |
+| 更新 md 失败 | ⑤ | `catch` 记 `更新 md 失败`；`mdChanged=false` | md 首表保持原样 | 手工改首表行即可对齐 |
+| pdf 重生成失败 / 判为「非本次新生成」 | ⑥ | `state.alert.pdfOk=false`、`pdfError` 记原因；打日志 | 不影响 docx 与提醒判定 | 判据要求「本次新生成」，与 md2docx f03f326 同口径 |
+| 写 state 失败 | ⑦ | `catch` 记 `写 state 失败`；继续打印 | 内存里已提醒，磁盘可能未落 | 先落盘再打印本就为防这一路，写失败属磁盘/权限问题 |
+| 整轮任意步骤抛错 | 每轮外层 | `try/catch` 包整轮 → 记 `[md2docx-watch] 本轮异常（不退出，30s 后重试）`；`consecutiveSuccess=0` | 不中断循环 | 进程保持运行 |
+| 未捕获异常 / 未处理 rejection | 进程级 | `uncaughtException` / `unhandledRejection` 钩子记日志，**不退出** | 继续下一轮 | 只在日志可见，不改变计数逻辑 |
+| 已有另一实例在跑 | 启动时 | 读 PID 文件发现存活且 ≠ 自己 → `exit 2` | 本次不启动 | PID 单例保护 |
+
+### 8.5 状态字段变化一览
+
+| 字段 | 初始（卡死期） | 恢复第 1 轮 | 恢复第 2 轮（触发） | 之后每轮 |
+|---|---|---|---|---|
+| `round` | 612 | 613 | 614 | 递增 |
+| `consecutiveSuccess` | 0 | 1 | 2 | 继续 +1 |
+| `totalSuccess` | 16 | 17 | 18 | 递增 |
+| `totalFail` | 596 | 596 | 596 | 不变（失败才 +1） |
+| `alertedForRound` | `null` | `null` | **= 614** | 保持不变（非 null） |
+| `lastRemindedDedupKey` | `null` | `null` | `"614|说明_…v1.docx"` | 不变 |
+| `alert` | `null` | `null` | 含 `sentence/mdChanged/pdfOk/pdfError` 的对象 | 不变 |
+| `lastRound.fired` | `false` | `false` | **`true`** | `false`（不再触发） |
+
+> 说明：失败时 `alertedForRound` 会被清回 `null`（见 8.4 第一行），
+> 所以「恢复 → 又挂 → 再恢复」会出现**第二次**提醒，这是设计内的（每段连续成功各提醒一次）。
+
+### 8.6 注意事项
+
+1. **兜底产物会被覆盖**：`docs/…v1.docx` 现为离线兜底生成（13899 字节，17:19）。
+   editor_sdk 恢复后 watch 触发时 `runConvert(..., keepDocx:true)` 会用正式链路重转并**覆盖**，
+   内容是同一份 md、版式换成 `convert_doc` 的产物，属预期。
+2. **watch 不判「editor_sdk 可用」只判「转换成功」**：探针通了但 `md2docx_batch.py` 仍失败
+   （如 editor_sdk 半恢复：list 200 但 call 超时）时，该轮仍记失败、计数清零——不会误报恢复。
+3. **提醒只写 docx，不写 md**：`[提醒]` 段只在 docx 的 `word/document.xml`；md 只有首表状态行改动。
+   若之后有人把 md 重新转 docx，提醒段会随 docx 重生成而消失（正常，提醒是一次性的）。
+4. **同一段连续成功只触发一次**：判据是 `alertedForRound === null`，不是 `!== round`
+   （旧写法曾导致连续成功每轮重复触发，已修，见 commit `a5f3d40`）。
+5. **watch 不负责兜底**：离线兜底是手工/一次性动作，watch 不会调用 `md2docx_fallback_20261219.py`。
+6. **进程随重启退出**：WorkBuddy 主进程重启会带走 watch（实测过），重启后需重新拉起
+   `node scripts/watch_md2docx_20261219.mjs`（默认 30s 轮询、目标为本文档）。
+
+### 8.7 一次完整恢复的标准序列（示意）
+
+```
+17:40:10 第 613 轮  探针 ok（12ms）  转换 ok（成功转换 1 个）  → consecutiveSuccess=1  [✓ 成功（连续 1）]
+17:40:40 第 614 轮  探针 ok（11ms）  转换 ok（成功转换 1 个）  → consecutiveSuccess=2
+          → 触发提醒：md 首表 ✅ / docx 重转覆盖 / 追加 [提醒] 段 / pdf 重生成
+          → [REMIND] [提醒] 2026-12-19 17:40:40：editor_sdk 已恢复，docx 已补生成（连续 2 次成功 · 探针 11ms · xx 字节）
+          → state.alertedForRound=614，fired=true
+17:41:10 第 615 轮  探针 ok  转换 ok  → consecutiveSuccess=3，alertedForRound 非 null → fired=false（不重复提醒）
+```
+
+---
+
+## 九、提交与产物清单
 
 | 项 | 值 |
 |---|---|
