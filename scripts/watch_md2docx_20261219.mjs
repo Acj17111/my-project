@@ -54,7 +54,9 @@
  *   logs/md2docx-watch-state.json   状态（原子写：先 .tmp 再 rename）
  *   logs/md2docx-watch.jsonl        每轮一行结构化记录（ts/round/ok/reason/probeMs/...）
  *   logs/md2docx-watch.pid          运行中 PID
- *   logs/md2docx-watch.out.log      控制台输出（UTF-8）
+ *   logs/md2docx-watch.out.log      控制台输出（UTF-8）——**仅当把输出重定向到该文件时**才有
+ *                                   （脚本本身不写 stdout 文件；直接用 shell 重定向即可：
+ *                                    node scripts/watch_md2docx.mjs > logs/md2docx-watch.out.log 2>&1）
  *
  *   【PID 单例】启动时读 .pid：进程活着 → 打印「已在运行」并 exit 2。
  *   【--max-rounds】默认 0（不限）；测试/CI 可给 1..N，跑完自动退出。
@@ -63,7 +65,7 @@
  * ============================================================================
  * 五、用法
  * ============================================================================
- *   node scripts/watch_md2docx_20261219.mjs                          # 前台循环，默认 60s 轮询
+ *   node scripts/watch_md2docx_20261219.mjs                          # 前台循环，默认 30s 轮询
  *   node scripts/watch_md2docx_20261219.mjs --interval 30000 --max-rounds 20
  *   node scripts/watch_md2docx_20261219.mjs --once                   # 只跑一轮（调试）
  *   node scripts/watch_md2docx_20261219.mjs --status                 # 看状态
@@ -94,7 +96,7 @@ const DEFAULT_TARGET = 'docs/说明_docs_diff自检去editor_sdk依赖_20261219_
 const ARGV = process.argv.slice(2);
 
 function parseArgs(argv) {
-  const o = { interval: 60000, maxRounds: 0, once: false, status: false, stop: false,
+  const o = { interval: 30000, maxRounds: 0, once: false, status: false, stop: false,
               target: DEFAULT_TARGET, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -298,7 +300,7 @@ function stopIt() {
 }
 
 if (OPT.help) {
-  console.log('用法: node scripts/watch_md2docx_20261219.mjs [--interval 60000] [--max-rounds N] [--once] [--status] [--stop] [--target docs/xxx.md]');
+  console.log('用法: node scripts/watch_md2docx_20261219.mjs [--interval 30000] [--max-rounds N] [--once] [--status] [--stop] [--target docs/xxx.md]');
   process.exit(0);
 }
 if (OPT.status) { printStatus(); process.exit(0); }
@@ -341,8 +343,10 @@ function triggerRemind(round, probeMs, docxSize) {
     docx: path.relative(ROOT, docxAbs).replace(/\\/g, '/'),
   };
 
-  // 幂等双保险：同一轮 / 同一指纹不重复
-  const dedupKey = `${round}|${path.basename(docxAbs)}|${remind.local}`;
+  // 幂等双保险：同一轮 / 同一指纹不重复（指纹用 round 数字本身，而不是 local 时间戳——
+  //   local 会随执行时刻变化，作为指纹其实拦不住同一轮的重入；真正拦重的是 alertedForRound。
+  //   这里保留 lastRemindedDedupKey 仅作可读日志/外部核对用）
+  const dedupKey = `${round}|${path.basename(docxAbs)}`;
   if (state.alertedForRound === round || state.lastRemindedDedupKey === dedupKey) {
     return { fired: false, reason: 'duplicate' };
   }
@@ -365,10 +369,12 @@ function triggerRemind(round, probeMs, docxSize) {
   // ④ 重生成 pdf（保持与 md 一致）
   try { runPdf(mdAbs); } catch (e) { console.error('[md2docx-watch] 重生成 pdf 异常：', e.message); }
 
-  // ⑤ 记录
+  // ⑤ 记录（先落盘再打印：若 print 抛错/进程意外退出，已提醒轮次也已持久化，
+  //    下一次同轮重入不会再触发第二次提醒）
   state.alertedForRound = round;
   state.lastRemindedDedupKey = dedupKey;
   state.alert = { ...remind, sentence, mdChanged };
+  try { writeState(state); } catch (e) { console.error('[md2docx-watch] 写 state 失败：', e.message); }
   console.log(`[REMIND] ${sentence}`);
   return { fired: true };
 }

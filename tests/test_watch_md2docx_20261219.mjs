@@ -167,3 +167,31 @@ test('logs 目录被 .gitignore 忽略（状态不进版本库）', () => {
   const gi = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
   assert.match(gi, /^logs\/$/m, '.gitignore 应有 logs/ 条目');
 });
+
+/* ---------------------------------------------------------------------------
+ * 文档-实现一致性回归（2026-12-19 补：截图里的说明须与实际代码一致）
+ * ------------------------------------------------------------------------ */
+test('默认轮询间隔为 30s（parseArgs 默认值，文档「默认 30s 轮询」）', () => {
+  assert.match(SRC, /interval:\s*30000/);
+  assert.doesNotMatch(SRC, /interval:\s*60000/);
+});
+
+test('帮助文案与实际默认值一致（--interval 30000）', () => {
+  assert.match(SRC, /用法: node scripts\/watch_md2docx_20261219\.mjs \[--interval 30000\]/);
+});
+
+test('提醒指纹不含 local 时间戳（同轮幂等靠 alertedForRound，而非时间）', () => {
+  assert.match(SRC, /const dedupKey = `\$\{round\}\|\$\{path\.basename\(docxAbs\)\}`/);
+  assert.doesNotMatch(SRC, /const dedupKey = `\$\{round\}\|\$\{path\.basename\(docxAbs\)\}\|\$\{remind\.local\}`/);
+});
+
+test('注释不宣称脚本自己写 out.log 文件（只有重定向才有）', () => {
+  assert.match(SRC, /仅当把输出重定向到该文件时|仅当把输出重定向/);
+  assert.match(SRC, /node scripts\/watch_md2docx\.mjs > logs\/md2docx-watch\.out\.log/);
+});
+
+test('提醒记录先落盘 state 再打印（幂等标记不因打印异常丢失）', () => {
+  const iState = SRC.indexOf('try { writeState(state); }');
+  const iPrint = SRC.indexOf('console.log(`[REMIND]');
+  assert.ok(iState > 0 && iPrint > iState, 'writeState 应在 [REMIND] 打印之前');
+});
