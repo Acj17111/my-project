@@ -30,6 +30,8 @@ const SRC = fs.readFileSync(SCRIPT, 'utf8');
  * ------------------------------------------------------------------------ */
 
 // 与脚本一致的判定：rec.ok → +1；else → 0 且清 alertedForRound
+// 【2026-12-19 修】触发判据 = alertedForRound === null（本「连续成功段」尚未提醒），
+//   而不是 alertedForRound !== round（round 每轮 +1 拦不住 → 连续成功每轮重复触发）。
 function step(state, rec, round) {
   const next = { ...state, round };
   if (rec.ok) {
@@ -40,7 +42,7 @@ function step(state, rec, round) {
     next.totalFail = (state.totalFail || 0) + 1;
     if (next.alertedForRound !== null && next.alertedForRound !== undefined) next.alertedForRound = null;
   }
-  next.fired = Boolean(rec.ok && next.consecutiveSuccess >= 2 && next.alertedForRound !== round);
+  next.fired = Boolean(rec.ok && next.consecutiveSuccess >= 2 && (next.alertedForRound === null || next.alertedForRound === undefined));
   if (next.fired) next.alertedForRound = round;
   return next;
 }
@@ -234,8 +236,24 @@ test('triggerRemind 内有硬守卫：consecutiveSuccess < 2 直接返回不触�
   assert.match(SRC, /if\s*\(!\(state\.consecutiveSuccess\s*>=\s*2\)\)\s*\{\s*return\s*\{\s*fired:\s*false/);
 });
 
-test('主循环的提醒判定仍要求「本轮成功 且 连续 ≥ 2 且 本轮未提醒」', () => {
-  assert.match(SRC, /if\s*\(rec\.ok\s*&&\s*state\.consecutiveSuccess\s*>=\s*2\s*&&\s*state\.alertedForRound\s*!==\s*round\)/);
+test('主循环的提醒判定要求「本轮成功 且 连续 ≥ 2 且 本段尚未提醒」（alertedForRound === null）', () => {
+  assert.match(SRC, /if\s*\(rec\.ok\s*&&\s*state\.consecutiveSuccess\s*>=\s*2\s*&&\s*state\.alertedForRound\s*===\s*null\)/);
+});
+
+test('连续成功期间只在第 2 轮触发一次（第 3/4/5 轮 fired=false，不重复提醒）', () => {
+  let s = base();
+  s = step(s, { ok: true }, 1);
+  assert.equal(s.fired, false);
+  s = step(s, { ok: true }, 2);
+  assert.equal(s.fired, true, '第 2 轮应触发');
+  s = step(s, { ok: true }, 3);
+  assert.equal(s.fired, false, '连续第 3 轮不得重复触发');
+  s = step(s, { ok: true }, 4);
+  assert.equal(s.fired, false, '连续第 4 轮不得重复触发');
+  s = step(s, { ok: true }, 5);
+  assert.equal(s.fired, false, '连续第 5 轮不得重复触发');
+  assert.equal(s.consecutiveSuccess, 5, '连续成功计数仍继续累计');
+  assert.equal(s.alertedForRound, 2, 'alertedForRound 保持首次触发轮');
 });
 
 test('转换成功后未达阈值会删 docx（unlinkSync 在 keepDocx=false 分支）', () => {

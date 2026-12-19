@@ -384,11 +384,12 @@ function triggerRemind(round, probeMs, docxSize) {
     return { fired: false, reason: 'not-consecutive-2' };
   }
 
-  // 幂等双保险：同一轮 / 同一指纹不重复（指纹用 round 数字本身，而不是 local 时间戳——
-  //   local 会随执行时刻变化，作为指纹其实拦不住同一轮的重入；真正拦重的是 alertedForRound。
-  //   这里保留 lastRemindedDedupKey 仅作可读日志/外部核对用）
+  // 幂等双保险：同一「连续成功段」只提醒一次（alertedForRound !== null 说明本段已提醒过；
+  //   失败时主循环会把它清回 null，于是恢复后的新一轮连续成功可以再次提醒）。
+  //   ⚠️ 曾用 `alertedForRound === round` 拦重 —— round 每轮 +1 根本拦不住（实测 287→291 连续 fired）。
+  //   lastRemindedDedupKey 仅作可读日志/外部核对用。
   const dedupKey = `${round}|${path.basename(docxAbs)}`;
-  if (state.alertedForRound === round || state.lastRemindedDedupKey === dedupKey) {
+  if (state.alertedForRound !== null || state.lastRemindedDedupKey === dedupKey) {
     return { fired: false, reason: 'duplicate' };
   }
 
@@ -452,8 +453,13 @@ while (!stopInfo.stopped) {
   }
   row.consecutive = state.consecutiveSuccess;
 
-  // 提醒判定：仅当「本轮成功 且 连续成功 ≥ 2 且 本轮还没提醒过」
-  if (rec.ok && state.consecutiveSuccess >= 2 && state.alertedForRound !== round) {
+  // 提醒判定：仅当「本轮成功 且 连续成功 ≥ 2 且 还没为这一次「连续成功段」提醒过」
+  //   ⚠️ 不能用 alertedForRound !== round 作判据——round 每轮都 +1，触发后
+  //   alertedForRound=旧round，下一轮 round 变了条件又成立 → 连续成功每轮都重复触发
+  //   （2026-12-19 实测：round 287/288/289/290/291 连续 fired=true）。
+  //   正确判据：alertedForRound === null（本段尚未提醒）——失败时会把它清回 null，
+  //   于是「失败 → 恢复 → 再连续 2 轮」会重新提醒一次；连续成功期间只提醒第一次。
+  if (rec.ok && state.consecutiveSuccess >= 2 && state.alertedForRound === null) {
     try {
       const r = triggerRemind(round, rec.probeMs, rec.docxSize);
       row.fired = r.fired;
