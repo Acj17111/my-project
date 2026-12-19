@@ -11,7 +11,7 @@
 | 验证状态 | 44 夹具 / 126 断言 / 5 层全 PASS；`editor_sdk_port=1`（不可达）下全套自检 15/15 PASS；verify_all 24 项 PASS；pre-push 7/7 通过 |
 | 向后兼容 | ✅ 完全兼容（测试脚本内部实现） |
 | 需重启服务 | ❌ 不需要 |
-| 三件套状态 | md ✅；pdf ✅（`md2pdf.py`）；docx ✅（**离线兜底** `md2docx_fallback_20261219.py`，不依赖 editor_sdk；editor_sdk 卡死期间 `md2docx_batch.py` 转换失败：`get_pool_status 超时`，故走兜底；`--dry` 门禁 PASS） |
+| 三件套状态 | md ✅；pdf ✅（`md2pdf.py`）；docx ✅（**已补 · 2026-12-19 17:51:48 · 连续 2 次成功**；此前 editor_sdk 卡死时曾走离线兜底 `md2docx_fallback_20261219.py`，现已由正式链路 `md2docx_batch.py` 重转覆盖） |
 
 ---
 
@@ -126,10 +126,10 @@
 | 阶段 | 触发 | 系统动作 | 状态变化 | 日志 / 产物 |
 |---|---|---|---|---|
 | ① 恢复触发 | 任意一轮探针 `checkEditorSdk()` 返回 ok（端口 39099，tools/list 200 + get_pool_status 200 且 <1s） | 进入本轮 `oneRound`：探针通过 → 继续跑 ② | `consecutiveSuccess` 0 → 1；`totalSuccess` +1 | `md2docx-watch.jsonl` 该轮 `ok:true`、`probeMs` 为真实耗时 |
-| ② 第 2 轮确认 | 30s 后下一轮探针仍 ok 且转换成功 | `rec.ok && consecutiveSuccess>=2 && alertedForRound===null` 成立 → 调 `triggerRemind(round, probeMs, docxSize)` | `consecutiveSuccess` 1 → 2；`totalSuccess` +1 | `[REMIND] ...` 控制台一行；`state.alert` 对象写入；`alertedForRound = 本轮 round`；`lastRemindedDedupKey = "<round>|<docx>"` |
+| ② 第 2 轮确认 | 30s 后下一轮探针仍 ok 且转换成功 | rec.ok 为真 且 `consecutiveSuccess>=2` 且 `alertedForRound===null` 成立 → 调 `triggerRemind(round, probeMs, docxSize)` | `consecutiveSuccess` 1 → 2；`totalSuccess` +1 | `[REMIND] ...` 控制台一行；`state.alert` 对象写入；`alertedForRound = 本轮 round`；`lastRemindedDedupKey = "<round>|<docx>"` |
 | ③ 补 docx（正式链路） | 同 ② | `runConvert(mdAbs, { keepDocx:true })` → `md2docx_batch.py` 走 `convert_doc.py` → editor_sdk 真转换，「成功转换 1 个」才 ok | 触发轮产物**不删**（keepDocx=true）；非触发轮才删产物 | `docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.docx` 被**覆盖**为新内容（mtime/size 变） |
 | ④ 加提醒段落 | 同 ② | `appendReminderToDocx` 往 `word/document.xml` 末尾追加 `<w:p>`，锚 `md2docx-watch-reminder` 幂等标记 | docx 内容含一行 `[提醒] 时间…连续 N 次成功…探针 ms…字节` | 该段只在 docx 里，不进 md；重复触发会被幂等标记挡住 |
-| ⑤ 更新 md 状态行 | 同 ② | `updateMdStatusRow`：把首表 `docx ⏳ 待补…` 改成 `docx ✅（已补 · 时间 · 连续 N 次成功）` | md 首表第 14 行状态翻转 | 已改过（无 ⏳）则 `mdChanged=false`，不重复改 |
+| ⑤ 更新 md 状态行 | 同 ② | `updateMdStatusRow`：把首表 docx 行改为「docx ✅（已补 · 时间 · 连续 N 次成功）」 | md 首表第 14 行状态翻转 | 已改过（无 ⏳）则 `mdChanged=false`，不重复改 |
 | ⑥ 重生成 pdf | 同 ② | `runPdf` → `md2pdf.py`；判据为「**本次新生成**」（拍 mtime/size 前后对比） | `state.alert.pdfOk` 记录成败，失败写 `pdfError` | pdf mtime 变新；与 md 同源 |
 | ⑦ 落盘与打印 | 同 ② | 先 `writeState`（.tmp → rename 原子写）再 `console.log('[REMIND]')` | `state.updatedAt` 刷新；`state.lastRound.fired=true` | 顺序保证：即便打印抛错，已提醒标记已持久化，同轮不会二次触发 |
 | ⑧ 后续轮次 | 下一轮起 | `docxAlreadyDelivered()` 为 true → 普通成功轮 `keepDocx=true`，**不再删 docx** | `consecutiveSuccess` 继续 +1，但 `alertedForRound` 非 null → 不再触发 | 维持「连续 N 轮成功但只提醒一次」的语义 |
