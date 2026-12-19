@@ -371,7 +371,15 @@ def main():
                     help='本地 PDB 符号库目录（<pdb>\\<GUIDAGE>\\<pdb>）；给了就把 模块+偏移 补成 函数名+偏移')
     ap.add_argument('--modules-snapshot', default=None,
                     help='P1 快照 JSON（capture 结束时生成的 per-pid 模块表）；给了就按 (pid,addr) 精确归属')
+    ap.add_argument('--stack-top', type=int, default=0,
+                    help='第 7/8 节展开的 Top 线程/进程数；0 表示跟随 --top')
+    ap.add_argument('--stack-per', type=int, default=5,
+                    help='第 7/8 节每个线程/进程展开的 Top 调用栈条数')
     a = ap.parse_args()
+
+    # 栈展开规模：--stack-top 为 0 时跟随 --top，避免出现空报告
+    stack_top = a.stack_top if a.stack_top > 0 else a.top
+    stack_per = max(a.stack_per, 0)
 
     images, proc_names, samples, sw_by_key, tid2pid = parse(a.csv)
     total = len(samples)
@@ -410,6 +418,7 @@ def main():
     incl_mod = collections.Counter()
     stacks = collections.Counter()      # tuple(frames) → count
     thread_stacks = collections.defaultdict(collections.Counter)
+    pid_stacks = collections.defaultdict(collections.Counter)
 
     by_key_iter = {}
     for (tid, ip) in samples:
@@ -432,6 +441,7 @@ def main():
             key = tuple(addr_label(pid, ad) for ad in fr[:10])
             stacks[key] += 1
             thread_stacks[tid][key] += 1
+            pid_stacks[pid][key] += 1
 
     def pname(pid):
         return proc_names.get(pid, '?')
@@ -501,14 +511,47 @@ def main():
     L('- 采样为系统级（全核）：含空闲线程（Idle）与内核态样本，解读占比时请结合进程视角。')
     L('- 无快照时若同一地址被多个进程的模块区间同时覆盖，标 `ambiguous{a|b}` 而不猜名字（P3）。')
     L('')
-    L('## 7. 热点线程的栈（Top 2 线程，各 Top 5）')
+    L('## 7. 热点线程的栈（Top %d 线程，各 Top %d）' % (stack_top, stack_per))
     L('')
-    for tid, c in per_tid.most_common(2):
+    top_thread_stack_rows = []
+    for tid, c in per_tid.most_common(stack_top):
         L('### TID %d（PID %d %s，样本 %d）' % (tid, tid2pid.get(tid, -1), pname(tid2pid.get(tid, -1)), c))
         L('')
-        for i, (st, cc) in enumerate(thread_stacks[tid].most_common(5), 1):
+        L('- 该线程样本占全局 %.1f%%（%d / %d）' % (100.0 * c / max(total, 1), c, total))
+        L('')
+        items = thread_stacks[tid].most_common(stack_per)
+        if not items:
+            L('- 无关联栈')
+            L('')
+        for i, (st, cc) in enumerate(items, 1):
             L('%d. x%d：`%s`' % (i, cc, ' → '.join(st)))
         L('')
+        top_thread_stack_rows.append({
+            'tid': tid,
+            'samples': c,
+            'stacks': [{'count': cc, 'frames': list(st)} for st, cc in items],
+        })
+    L('')
+    L('## 8. 按进程聚合的调用栈（Top %d 进程，各 Top %d）' % (stack_top, stack_per))
+    L('')
+    # 线程数：per_tid 中映射到该 pid 的线程个数（未关联 pid 的线程记到 -1）
+    threads_per_pid = collections.Counter(tid2pid.get(t, -1) for t in per_tid)
+    top_pid_stack_rows = []
+    for pid, c in per_pid.most_common(stack_top):
+        items = pid_stacks[pid].most_common(stack_per)
+        if not items:
+            continue
+        L('### PID %d（%s，样本 %d，占全局 %.1f%%，线程数 %d）' % (
+            pid, pname(pid), c, 100.0 * c / max(total, 1), threads_per_pid.get(pid, 0)))
+        L('')
+        for i, (st, cc) in enumerate(items, 1):
+            L('%d. x%d：`%s`' % (i, cc, ' → '.join(st)))
+        L('')
+        top_pid_stack_rows.append({
+            'pid': pid,
+            'samples': c,
+            'stacks': [{'count': cc, 'frames': list(st)} for st, cc in items],
+        })
 
     out_md = a.out or os.path.join('output', 'etw_cpu_report_20261219.md')
     with io.open(out_md, 'w', encoding='utf-8', newline='\n') as f:
@@ -521,6 +564,9 @@ def main():
         'topFuncSelf': [{'module': m, 'offset': hex(off), 'samples': c,
                           'symbol': ('%s+0x%X' % sym.resolve(m, base, off)) if (sym and sym.resolve(m, base, off)) else None}
                          for (m, base, off), c in self_fn.most_common(a.top)],
+        # 只放第 7/8 节展开的 Top 线程/进程 × 每人 Top 栈，避免把整份 dump 塞进汇总
+        'topThreadStacks': top_thread_stack_rows,
+        'topPidStacks': top_pid_stack_rows,
     }
     out_json = a.json or os.path.splitext(out_md)[0] + '.json'
     with io.open(out_json, 'w', encoding='utf-8', newline='\n') as f:
