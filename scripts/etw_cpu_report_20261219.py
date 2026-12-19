@@ -93,21 +93,96 @@ class Images:
             lst.sort()
         self._sb = [x[0] for x in self._small]
         self._hb = [x[0] for x in self._huge]
+        self._smax = max((e - b for b, e, _n in self._small), default=0)
+        self._hmax = max((e - b for b, e, _n in self._huge), default=0)
+        self._cache = {}
 
-    def _hit(self, lst, bases, addr):
+    def _covers(self, lst, bases, maxlen, addr):
+        """枚举所有覆盖 addr 的区间（回退扫描；因每段长度 ≤ maxlen，越早 base 越不可能覆盖）。"""
         import bisect
+        out = []
         i = bisect.bisect_right(bases, addr) - 1
+        while i >= 0:
+            b, e, n = lst[i]
+            if addr - b > maxlen:
+                break
+            if addr < e:
+                out.append((b, e, n))
+            i -= 1
+        return out
+
+    def covers(self, addr):
+        return (self._covers(self._small, self._sb, self._smax, addr) +
+                self._covers(self._huge, self._hb, self._hmax, addr))
+
+    def lookup(self, addr):
+        """(模块名, 偏移)；同一地址被多个不同模块覆盖（跨进程区间重叠）→ P3: 返回 ambiguous{...}。"""
+        if addr in self._cache:
+            return self._cache[addr]
+        hits = self.covers(addr)
+        names = []
+        for b, e, n in hits:
+            if n not in names:
+                names.append(n)
+        if not names:
+            res = (None, 0)
+        elif len(names) == 1:
+            b0 = next(b for b, e, n in hits if n == names[0])
+            res = (names[0], addr - b0)
+        else:
+            res = ('ambiguous{%s}' % '|'.join(sorted(names)), 0)
+        self._cache[addr] = res
+        return res
+
+
+class Snapshot:
+    """P1 快照：采集结束时用 psapi 枚举的「每进程已加载模块表」。
+
+    JSON 形如 [{"pid":123,"process":"x.exe","module":"ntdll.dll","base":12345,"size":678}, ...]。
+    地址是「进程内」的：不同进程地址空间独立，同一数值可能在 A 进程属 exe、在 B 进程属某 DLL。
+    全局 Image 表按地址索引会把两者混一起（本次 208MB 嵌套/遮蔽的根因）；有快照时优先按
+    (pid, addr) 精确查本进程的模块表，查不到再回退全局表。
+    """
+
+    def __init__(self, path):
+        self.rows = []
+        try:
+            with io.open(path, encoding='utf-8-sig') as f:
+                data = json.load(f)
+        except Exception:
+            data = []
+        if isinstance(data, dict):
+            data = data.get('modules', [])
+        self.rows = data
+        self.by_pid = {}
+        for it in data:
+            try:
+                pid = int(it.get('pid')); base = int(it.get('base')); size = int(it.get('size'))
+                name = str(it.get('module') or '')
+            except Exception:
+                continue
+            end = base + max(size, 0x1000)
+            self.by_pid.setdefault(pid, []).append((base, end, name))
+        self._bases = {}
+        for pid, lst in self.by_pid.items():
+            lst.sort()
+            self._bases[pid] = [x[0] for x in lst]
+
+    def __len__(self):
+        return len(self.rows)
+
+    def lookup(self, pid, addr):
+        """按该 pid 自己的模块表查：命中返回 (模块名, 偏移)，否则 None（调用方回退全局表）。"""
+        lst = self.by_pid.get(pid)
+        if not lst:
+            return None
+        import bisect
+        i = bisect.bisect_right(self._bases[pid], addr) - 1
         if i >= 0:
             b, e, n = lst[i]
             if b <= addr < e:
                 return n, addr - b
-        return None, 0
-
-    def lookup(self, addr):
-        n, off = self._hit(self._small, self._sb, addr)
-        if n:
-            return n, off
-        return self._hit(self._huge, self._hb, addr)
+        return None
 
 
 def _to_win_path(p):
@@ -294,19 +369,32 @@ def main():
     ap.add_argument('--json', default=None)
     ap.add_argument('--symbols', default=None,
                     help='本地 PDB 符号库目录（<pdb>\\<GUIDAGE>\\<pdb>）；给了就把 模块+偏移 补成 函数名+偏移')
+    ap.add_argument('--modules-snapshot', default=None,
+                    help='P1 快照 JSON（capture 结束时生成的 per-pid 模块表）；给了就按 (pid,addr) 精确归属')
     a = ap.parse_args()
 
     images, proc_names, samples, sw_by_key, tid2pid = parse(a.csv)
     total = len(samples)
+
+    snap = Snapshot(a.modules_snapshot) if a.modules_snapshot else None
+    snap_pids = len(snap.by_pid) if snap is not None else 0
+
+    def locate(pid, addr):
+        """P1：有快照先按 (pid, addr) 查该进程模块表；查不到再回退全局 Image 表（含 P3 ambiguous）。"""
+        if snap is not None:
+            r = snap.lookup(pid, addr)
+            if r:
+                return r
+        return images.lookup(addr)
 
     sym = Symbolizer(a.symbols, images) if a.symbols else None
     if sym is not None and not sym.enabled:
         print('warn: dbghelp 不可用，忽略 --symbols', file=sys.stderr)
         sym = None
 
-    def addr_label(addr):
+    def addr_label(pid, addr):
         """一条地址的展示文本：有符号 → `module!Func+0xdd`；否则 `module+0xoff`。"""
-        name, off = images.lookup(addr)
+        name, off = locate(pid, addr)
         if not name:
             return '?'
         if sym is not None:
@@ -328,7 +416,7 @@ def main():
         pid = tid2pid.get(tid, -1)
         per_pid[pid] += 1
         per_tid[tid] += 1
-        m, off = images.lookup(ip)
+        m, off = locate(pid, ip)
         self_mod[m or '?'] += 1
         if m:
             self_fn[(m, ip - off, off)] += 1
@@ -338,10 +426,10 @@ def main():
             fr = lst[0]
             mods = []
             for ad in fr:
-                mm, _ = images.lookup(ad)
+                mm, _ = locate(pid, ad)
                 mods.append(mm or '?')
             incl_mod.update(set(mods))
-            key = tuple(addr_label(ad) for ad in fr[:10])
+            key = tuple(addr_label(pid, ad) for ad in fr[:10])
             stacks[key] += 1
             thread_stacks[tid][key] += 1
 
@@ -354,6 +442,10 @@ def main():
     L('')
     L('- 数据：`%s`（WPR CPU profile 经 tracerpt 转 CSV 后本脚本解析）' % os.path.basename(a.csv))
     L('- 样本总量：**%d** 个 SampleProf 采样点；已关联栈：%d' % (total, sum(stacks.values())))
+    if snap is not None:
+        L('- 模块归属：P1 快照（`%s`，%d 个进程）优先按 (pid, addr) 查；未命中回退全局 Image 表' % (os.path.basename(a.modules_snapshot), snap_pids))
+    else:
+        L('- 模块归属：全局 Image 表（无快照；被多个模块覆盖的地址标 `ambiguous{…}`）')
     if sym is not None:
         L('- 符号：dbghelp + 本地 PDB（`%s`）；未命中 PDB 的模块仍显示 `模块+0x偏移`' % os.path.basename(a.symbols.rstrip('/\\')))
     else:
@@ -407,6 +499,7 @@ def main():
     else:
         L('- 未解析 PDB 符号：函数名需 `xperf`/WPA 或 dbghelp + 符号服务器；本脚本只输出模块+偏移。')
     L('- 采样为系统级（全核）：含空闲线程（Idle）与内核态样本，解读占比时请结合进程视角。')
+    L('- 无快照时若同一地址被多个进程的模块区间同时覆盖，标 `ambiguous{a|b}` 而不猜名字（P3）。')
     L('')
     L('## 7. 热点线程的栈（Top 2 线程，各 Top 5）')
     L('')

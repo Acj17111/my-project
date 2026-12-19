@@ -31,7 +31,9 @@ capture 流程（2026-12-19 实测）
         然后从 %TEMP% 拷出这两个 collector 的 .etl 到 outdir（System 那份含采样/栈）
         最后 `wpr.exe -cancel` 清掉 WPR 状态
   5. `tracerpt <etl> -o <csv> -of CSV -y` 转 CSV
-  6. 调 etw_cpu_report_20261219.py 生成 md+json 报告
+  6. P1 快照：采集结束立即枚举每个进程的已加载模块（psapi.EnumProcessModulesEx），
+     存 <outdir>/modules_<stamp>.json；报告按 (pid, addr) 精确归属（防跨进程地址重叠误判）
+  7. 调 etw_cpu_report_20261219.py 生成 md+json 报告（自动带 --symbols / --modules-snapshot）
 
 报告格式（由 etw_cpu_report_20261219.py 产出）
 ---------------------------------------------
@@ -50,6 +52,7 @@ capture 流程（2026-12-19 实测）
   · 非映射地址（JIT/动态代码）记 '?'
 """
 import argparse
+import json
 import ctypes
 import io
 import os
@@ -81,6 +84,77 @@ def is_admin():
 def run(cmd, timeout=600):
     p = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     return p
+
+
+
+def snapshot_modules(out_json):
+    """P1：采集结束立刻快照每个进程已加载模块（pid/module/base/size）→ JSON。
+
+    用 psapi.EnumProcessModulesEx + GetModuleInformation；进程名取模块 0（主 exe）。
+    同一台机同一次开机内 ASLR 基址稳定，所以这份快照能还原采集时刻「进程内」的模块布局，
+    用于报告里按 (pid, addr) 精确归属（替代只看全局 Image 表：不同进程地址空间独立，数值会重叠）。
+    返回写入的条目数；失败返回 -1。
+    """
+    try:
+        import ctypes
+        from ctypes import wintypes
+        psapi = ctypes.WinDLL('psapi.dll')
+        k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+
+        class MODULEINFO(ctypes.Structure):
+            _fields_ = [('lpBaseOfDll', ctypes.c_void_p),
+                        ('SizeOfImage', wintypes.DWORD),
+                        ('EntryPoint', ctypes.c_void_p)]
+
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+        psapi.EnumProcesses.argtypes = [ctypes.POINTER(wintypes.DWORD), wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+        psapi.EnumProcessModulesEx.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_void_p), wintypes.DWORD,
+                                               ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
+        psapi.GetModuleBaseNameW.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.LPWSTR, wintypes.DWORD]
+        psapi.GetModuleBaseNameW.restype = wintypes.DWORD
+        psapi.GetModuleInformation.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.POINTER(MODULEINFO), wintypes.DWORD]
+        psapi.GetModuleInformation.restype = wintypes.BOOL
+
+        arr = (wintypes.DWORD * 8192)()
+        needed = wintypes.DWORD()
+        if not psapi.EnumProcesses(arr, ctypes.sizeof(arr), ctypes.byref(needed)):
+            return -1
+        n = needed.value // ctypes.sizeof(wintypes.DWORD)
+        rows = []
+        for i in range(n):
+            pid = int(arr[i])
+            if pid <= 0:
+                continue
+            h = k32.OpenProcess(0x0400 | 0x0010, False, pid)  # QUERY_INFORMATION | VM_READ
+            if not h:
+                h = k32.OpenProcess(0x0400, False, pid)
+            if not h:
+                continue
+            try:
+                hmods = (ctypes.c_void_p * 2048)()
+                cb = wintypes.DWORD()
+                if not psapi.EnumProcessModulesEx(h, hmods, ctypes.sizeof(hmods), ctypes.byref(cb), 0x03):
+                    continue
+                cnt = min(cb.value // ctypes.sizeof(ctypes.c_void_p), 2048)
+                for j in range(cnt):
+                    mi = MODULEINFO()
+                    if not psapi.GetModuleInformation(h, hmods[j], ctypes.byref(mi), ctypes.sizeof(mi)):
+                        continue
+                    buf = ctypes.create_unicode_buffer(260)
+                    k = psapi.GetModuleBaseNameW(h, hmods[j], buf, 260)
+                    if k and mi.lpBaseOfDll:
+                        rows.append({'pid': pid, 'module': buf.value,
+                                     'base': int(mi.lpBaseOfDll), 'size': int(mi.SizeOfImage)})
+            finally:
+                k32.CloseHandle(h)
+        with io.open(out_json, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(rows, f, ensure_ascii=False)
+        return len(rows)
+    except Exception as e:
+        print('     snapshot 失败:', e)
+        return -1
 
 
 def capture(args):
@@ -143,6 +217,14 @@ def capture(args):
         print('未得到 ETL（采样失败）')
         return 1
 
+    snap = os.path.join(outdir, 'modules_%s.json' % stamp)
+    try:
+        nsnap = snapshot_modules(snap)
+        print('[2b/4] 模块快照：%s（%d 条）' % (os.path.basename(snap), nsnap) if nsnap > 0 else '     snapshot 无数据')
+    except Exception as e:
+        snap = None
+        print('     模块快照失败：', e)
+
     print('[3/4] tracerpt 转 CSV')
     csv = os.path.splitext(sample_etl)[0] + '.csv'
     t0 = time.time()
@@ -165,6 +247,8 @@ def capture(args):
     symdir = os.path.join(os.path.dirname(outdir), 'symbols_store')
     if os.path.isdir(symdir):
         cmd += ['--symbols', symdir]
+    if snap and os.path.exists(snap):
+        cmd += ['--modules-snapshot', snap]
     r = subprocess.run(cmd, capture_output=True, text=True)
     print('     ', r.stdout.strip() or r.stderr.strip()[-300:])
     if not args.keep_csv:
