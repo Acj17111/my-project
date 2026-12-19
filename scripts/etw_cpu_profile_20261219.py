@@ -159,8 +159,13 @@ def capture(args):
     print('[4/4] 生成报告')
     rep = args.report if os.path.isabs(args.report) else os.path.join(ROOT, args.report)
     os.makedirs(os.path.dirname(rep), exist_ok=True)
-    r = subprocess.run([sys.executable, os.path.join(HERE, 'etw_cpu_report_20261219.py'),
-                        csv, '--top', str(args.top), '--out', rep], capture_output=True, text=True)
+    cmd = [sys.executable, os.path.join(HERE, 'etw_cpu_report_20261219.py'), csv,
+           '--top', str(args.top), '--out', rep]
+    # 有本地 PDB 符号库就带上（logs/symbols_store；dbghelp 读本地 PDB 补函数名）
+    symdir = os.path.join(os.path.dirname(outdir), 'symbols_store')
+    if os.path.isdir(symdir):
+        cmd += ['--symbols', symdir]
+    r = subprocess.run(cmd, capture_output=True, text=True)
     print('     ', r.stdout.strip() or r.stderr.strip()[-300:])
     if not args.keep_csv:
         try:
