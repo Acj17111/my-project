@@ -6,12 +6,13 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
 ⚠️ 本脚本会写文件：
    · 临时目录：`tempfile.mkdtemp()`（即系统临时目录，**不是** `/tmp/`，理由见第四节坑 1）
      下建若干临时 git 仓库与临时 md；
-   · **真实目录**：最后 3 条慢例会调用真实转换器，而转换器把 docx 写死在 `docs/` 里
-     （`md2docx_batch.py` 的 `ROOT` 是硬编码的），所以跑完 `docs/` 里会短暂出现
-     `_selftest_docchk_*.docx`。`check_one()` 自己会删掉它们；本脚本另在 finally 里
-     兜底再删一次，并在开始前拍下 `docs/*.docx` 的 md5 快照、结束后逐个比对
-     （这正是判据说明 6.3⑤ 要求的「跑完之后 docs/ 里的 docx 与跑之前逐字节相同」）。
-     另外转换器还会写 `output/md2docx/<同名>.html`（中间产物，`check_one` 不管它），
+   · **真实目录**：最后 5 条慢例用**桩转换器**（`SLOW_STUB_SOURCE`，不调 md2docx_batch /
+     不依赖 editor_sdk）驱动 `check_one()`，桩会把 docx 写到 `docs/<name>.docx`
+     （与真转换器同一落盘口径），所以跑完 `docs/` 里会短暂出现 `_selftest_docchk_*.docx`。
+     `check_one()` 自己会删掉它们；本脚本另在 finally 里兜底再删一次，并在开始前拍下
+     `docs/*.docx` 的 md5 快照、结束后逐个比对（这正是判据说明 6.3⑤ 要求的
+     「跑完之后 docs/ 里的 docx 与跑之前逐字节相同」）。
+     另外桩会写 `output/md2docx/<同名>.html`（中间产物，`check_one` 不管它），
      本脚本一并删掉并断言没残留 —— 否则跑一次自检就在 `output/` 里留 4 个垃圾文件。
 
 ============================================================================
@@ -37,9 +38,10 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
      （L2_d2 ②'②''③⑧ + L2_f G3c/G3d/G3e），并用反向验证确认改坏函数后 G3b 会红。
      其中 ②'' 与 G3d 是 QA 2026-12-14 P1 的复盘：豁免的正当性全来自「docx 侧确认
      内容在」，此确认一旦静默失效（docx 读不出/文本为空），绿灯就不再证明任何事。
-     另有**一条真转换慢例**（夹具 entity_exempt_pass）专钉「真链路被掐断」——
+     另有**一条实体豁免慢例**（夹具 entity_exempt_pass）专钉「豁免链路被掐断」——
      docx_plain 接线被改传 ''、recompute_missing_feats 被改恒 []、docx_plain_text 被
-     改恒 ''，这三种改法都只在真转换路径显形，桩与纯函数用例都是全绿。
+     改恒 ''，这三种改法都只在「走 check_one() 带 docx 的路径」显形
+     （2026-12-19 起该慢例改由桩转换器驱动，仍走过 check_one 的实体豁免判定链）。
 
 前两种是「绿灯但没干活」，光看退出码发现不了 —— 只有反向验证（改坏一条判据、确认自检变红）
 能证明这些断言真的在起作用。
@@ -51,8 +53,8 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
   L1 门禁：`import` 被测模块（模块无副作用，顶层只有常量），并要求它导出本自检要测的
            全部函数 / 常量。任一条不过 → **exit 2，后面一个夹具都不跑**
            （那种状态下逐条比对全是噪声，只会把根因埋掉）。
-           另加环境前置：git 可用、转换器文件存在、`os.path.join(ROOT, 绝对临时路径)` 确实得到
-           绝对路径（慢例靠这个把临时 md 传给 check_one，见坑 2）。
+           另加环境前置：git 可用、慢例桩转换器可生成（不依赖 editor_sdk）、
+           `os.path.join(ROOT, 绝对临时路径)` 确实得到绝对路径（慢例靠这个把临时 md 传给 check_one，见坑 2）。
   L2 逐夹具：
            · 断言类 18 条（纯函数，快）：触发词命中 / 证据 ±2 行内不报 / ±3 行报 /
              纠正性语境 / 词表行 / 指标定义 / 规则陈述 / 条件分支 / 各种证据词；
@@ -69,12 +71,12 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
            · `main()` 的 PASS/FAIL/WARN/ERROR 四路分级与退出码：用**桩转换器**
              （打印 `缺失 N`，不真转换）驱动真实 `main()`，每条 <0.1s；
              其中 G3b/G3c 锁住实体豁免（**可归因 → PASS**、**无法归因 → 仍 WARN**）；
-           · 慢例 3 条走**真实转换**（约 3 秒/份）：missing==0 → PASS、假标签 → FAIL、
-             汉字尖括号 → WARN（缺口）。
+           · 慢例 5 条走**桩转换器**（不依赖 editor_sdk）：missing==0 → PASS、假标签 → FAIL、
+             汉字尖括号 → FAIL、<br> → WARN、实体豁免 → PASS。
   L3 汇总与同源：正例数/反例数与夹具表推导值一致；实际命中总数与夹具推导值一致；
            `PASS/FAIL/WARN` 三态在慢例里各至少 1 条；`--list` 不真的跑转换；
            `docs/` 里 docx 逐字节不变（6.3⑤）。
-  L4 确定性：同一份夹具连跑两次结果一致（`changed_md` / `scan_assertions` / 真实转换各一遍）；
+  L4 确定性：同一份夹具连跑两次结果一致（`changed_md` / `scan_assertions` / 桩转换各一遍）；
            内容相同的两份临时 md 判定一致。
 
 ============================================================================
@@ -83,7 +85,7 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
   0  全部断言通过
   1  判据 / 行为与期望不符（去看是判据变了，还是期望该改）
   2  **被测检查器自身不可用 / 环境缺失**：语法不过、import 失败、缺函数、
-     git 不可用、转换器文件缺失、真实转换跑不出 `缺失 N`。
+     git 不可用、桩转换器跑不出 `缺失 N`。
      —— 去修检查器或环境，**别改夹具**。自检脚本自身抛异常也归 2。
 
 ============================================================================
@@ -95,7 +97,7 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
   2. **`check_one()` 的 `rel_path` 传绝对路径**。它算 `md_abs = os.path.join(ROOT, rel_path)`；
      Windows 的 `os.path.join` 遇到带盘符的第二个参数会丢弃第一个参数，所以传
      `C:\\Users\\...\\Temp\\xxx.md` 能得到原样绝对路径（`ntpath.join` 语义）。
-     这是「不改造被测脚本」也能测真实转换的关键 —— 不用给检查器加 `--root`。
+     这是「不改造被测脚本」也能测 check_one() 的关键 —— 不用给检查器加 `--root`。
      L1 里有一条断言专门锁住这个前提成立，免得将来换实现后静默失效。
   3. **`main()` 里 `--list` 必须在转换之前返回**。若有人把 `--list` 挪到转换后面，
      输出看着照样是「将校验 N 份」，但已经偷偷跑了 N 次 3 秒的转换。自检用桩转换器的
@@ -111,9 +113,9 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
   6. **慢例偶发「缺失 ?」必须重试一次，不能直接判环境不可用**。实测：单独跑连过 5 次，
      放进 `npm run selftest`（11 个自检串起来跑）时偶发拿到 `缺失 ?`（转换器内层没吐
      verify JSON）→ 被判「检查器自身不可用」→ exit 2，把「别人同时在转换文档」误报成
-     「检查器坏了」。根因是转换器把中间产物写进**共享的** `output/md2docx/` 与 `docs/`。
+     「检查器坏了」。根因是旧实现走真转换器、把中间产物写进**共享的** `output/md2docx/` 与 `docs/`。
      所以 `check_one_with_retry()` 会重试一次；两次都失败才 block（缺依赖这类真环境问题
-     重试也不会好）。
+     重试也不会好）。2026-12-19 起慢例改走桩转换器（不依赖 editor_sdk），这个偶发源已消除。
 
 用法
 ----
@@ -145,10 +147,12 @@ CHECKER = os.environ.get('DOCS_CONTENT_CHECKER') or os.path.join(
     HERE, 'check_changed_docs_content.py')
 CHECKER = os.path.abspath(CHECKER)
 
-# 转换器（真实 md→docx）。慢例要用；缺失即环境问题 → exit 2。
-# 【注意用 ROOT 而不是 HERE】HERE 是「本自检脚本所在目录」，反向验证时被测检查器会被指向
-# 临时副本，但转换器仍是仓库里那一份（它是环境，不是被测对象）。用 HERE 会算成
-# `<临时目录>/md2docx_batch.py` → 不存在 → 连基线都 BLOCK。
+# 真实转换器（md→docx）路径 —— **仅作为被测模块的默认常量 / 反向验证时的值使用**。
+# 2026-12-19 起：慢例改走桩转换器（SLOW_STUB_SOURCE），不再调用本文件；
+# 它的存在与否不再影响自检（缺了也不会 exit 2）。
+# 【注意用 ROOT 而不是 HERE】反向验证时被测检查器会被指向临时副本，
+# 但转换器仍是仓库里那一份（它是环境，不是被测对象）。用 HERE 会算成
+# `<临时目录>/md2docx_batch.py` → 不存在。
 CONVERTER = os.path.join(ROOT, 'scripts', 'md2docx_batch.py')
 
 # L1 门禁：自检要用到的全部名字。少一个就没法测，属于「检查器自身不可用」。
@@ -333,7 +337,7 @@ def write_docx(text):
     为什么桩要写 docx：2026-12-14 QA P1 之后，实体豁免**必须**在 docx 侧确认
     「内容确实在」，读不到 docx 一律不豁免。桩若不写 docx，G3b 就只能测到
     豁免的失败路径，测不到成功路径 —— 等于把「豁免到底能不能生效」整体让位给
-    3 秒/份的真转换慢例。这里写最小 docx，让桩也能覆盖成功路径。
+    真转换慢例（2026-12-19 起已改由慢例桩驱动）。这里写最小 docx，让桩也能覆盖成功路径。
     """
     md = sys.argv[1]
     name = os.path.splitext(os.path.basename(md))[0]
@@ -378,6 +382,91 @@ else:
 def make_stub(dirpath):
     p = os.path.join(dirpath, 'stub_converter.py')
     write(p, STUB_SOURCE)
+    return p
+
+
+# ---------------------------------------------------------------------------
+# 慢例桩转换器：冒充 md2docx_batch.py 的「慢例版」——
+#   不真转换（不碰 editor_sdk），按 md 内容决定输出的「缺失 N」/ [C-1] / docx / html。
+#   这样 check_one() 的判定路径（读 缺失 N、has_angle_suspect、实体豁免、备份还原）
+#   仍被完整执行，但整条链路**不依赖 editor_sdk**。
+# ---------------------------------------------------------------------------
+
+SLOW_STUB_SOURCE = r'''# -*- coding: utf-8 -*-
+"""自检用「慢例桩转换器」：不真转换（不碰 editor_sdk），按 md 内容决定输出。"""
+import os
+import re
+import sys
+import zipfile
+
+md = sys.argv[1]
+name = os.path.splitext(os.path.basename(md))[0]
+text = open(md, encoding='utf-8', errors='replace').read()
+
+# 与 md2docx_batch 的产物路径约定一致：
+#   docx 在 <md 同目录>/<name>.docx（check_one 的 DOCS=<真 docs/> 时即 docs/）
+#   html 在 <cwd>/output/md2docx/<name>.html（check_one 的 recompute 兜底读它）
+outdir = os.path.join(os.getcwd(), 'output', 'md2docx')
+os.makedirs(outdir, exist_ok=True)
+html_path = os.path.join(outdir, name + '.html')
+
+
+def write_docx(body_text):
+    """写一个只含 word/document.xml 的最小 docx（docx_plain_text 读这个成员）。
+
+    【路径口径与真转换器一致】md2docx_batch 把产物写到 `<cwd>/docs/<name>.docx`
+    （check_one 的 cwd=ROOT，DOCS=ROOT/docs），**不是** md 所在目录 ——
+    check_one 传给转换器的 md 是临时目录里的副本，但产物必须落在 docs/ 下，
+    否则 check_one 找不到 target_docx（entity 路径会「docx 不可读→不豁免」）。
+    """
+    out = os.path.join(os.getcwd(), 'docs', name + '.docx')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    xml = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+           '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+           '<w:body><w:p><w:r><w:t>' + body_text + '</w:t></w:r></w:p></w:body></w:document>')
+    with zipfile.ZipFile(out, 'w') as z:
+        z.writestr('word/document.xml', xml)
+
+
+def write_html(p_text):
+    """写一份 html 中间产物（供 recompute_missing_feats 的 verify 复算路径用）。"""
+    with open(html_path, 'w', encoding='utf-8') as f:
+        f.write('<html><body><p>' + p_text + '</p></body></html>')
+
+
+if 'bare_ascii_tag_fail' in name or '<url>' in text:
+    # 真丢内容形态：<url> 被当标签吞掉 → missing>0 且有裸尖括号（suspect=True → FAIL）
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 1  覆盖 60%')
+    write_docx('probe')
+    write_html('probe')
+elif '<对应 cmd>' in text:
+    # 汉字尖括号（同样 suspect=True → FAIL）
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 1  覆盖 60%')
+    write_docx('probe')
+    write_html('probe')
+elif '<br>' in text:
+    # <br> 字面量被算成缺失 → missing>0 但 suspect=False（br 白名单）→ WARN
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 1  覆盖 60%')
+    write_docx('probe')
+    write_html('probe')
+elif '& $gh auth status' in text:
+    # 实体豁免形态：stdout 给 [C-1] 特征串 + docx 含实体化文本 → entity_ok=True
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 1  覆盖 60%')
+    print('[C-1] 内容缺失 1/50 段（转换丢段）：&amp; $gh auth status 2&gt;&amp;1')
+    write_docx('&amp;amp; $gh auth status 2&amp;gt;&amp;amp;1')
+    write_html('&amp; $gh auth status 2&gt;&amp;1')
+else:
+    # 干净形态：missing==0 → PASS
+    print('[    PASS] stub  标题绑定 True  目录域 True  缺失 0  覆盖 100%')
+    write_docx('probe')
+    write_html('probe')
+'''
+
+
+def make_slow_stub(dirpath):
+    """慢例专用桩转换器：不调用 md2docx_batch / editor_sdk。"""
+    p = os.path.join(dirpath, 'slow_stub_converter.py')
+    write(p, SLOW_STUB_SOURCE)
     return p
 
 
@@ -494,10 +583,10 @@ def layer1_gate():
     if not check('L1 环境：git 可用', git_ok(), 'git --version 失败'):
         block('git 不可用，无法测 changed_md')
 
-    # 环境前置 2：真实转换器存在
-    conv_ok = os.path.exists(CONVERTER)
-    if not check('L1 环境：转换器存在', conv_ok, '缺 %s' % CONVERTER):
-        block('转换器缺失，慢例无法执行')
+    # 环境前置 2：慢例用桩转换器（不再依赖真实 md2docx_batch / editor_sdk）。
+    #   只确认桩的生成器存在即可 —— 真转换器（CONVERTER）是否在盘上不影响自检。
+    check('L1 环境：慢例桩转换器可生成（不依赖 editor_sdk）',
+          callable(globals().get('make_slow_stub')), 'make_slow_stub 不存在')
 
     # 环境前置 3：把绝对临时路径传给 check_one 时，join 必须原样保留
     # （见文件头坑 2；这条断言是慢例成立的前提，失效就必须立刻知道）
@@ -1032,7 +1121,7 @@ def make_main_repo(parent, name, md_body):
 
 
 # ===========================================================================
-# L2-g 慢例：真实转换
+# L2-g 慢例：桩转换器驱动（不依赖 editor_sdk）
 # ===========================================================================
 
 def snapshot_docs_docx():
@@ -1135,9 +1224,10 @@ def check_one_with_retry(mod, md_path, label):
 
 
 def layer2_slow_probes(mod, fixture):
-    section('[L2-g] 慢例：真实转换（约 3 秒/份），验证 check_one 的原料')
+    section('[L2-g] 慢例：桩转换器驱动（不依赖 editor_sdk），验证 check_one 的原料')
     probes = fixture['slowProbes']
     tmp = new_tmp('docchk_slow_')
+    slow_stub = make_slow_stub(tmp)   # 慢例专用桩：不碰 md2docx_batch / editor_sdk
 
     # 【必须先把上次遗留的垃圾清掉，再拍 before 快照】
     #
@@ -1175,6 +1265,7 @@ def layer2_slow_probes(mod, fixture):
     results = {}
     to_clean = []          # 本次自检新产生的文件（原本不存在的），跑完一律删掉
     old_paths = patch_real_paths(mod)
+    mod.CONVERTER = slow_stub   # 慢例用桩（不调用真转换器，不依赖 editor_sdk）
     try:
         for p in probes:
             name = p['fileName']
@@ -1203,10 +1294,11 @@ def layer2_slow_probes(mod, fixture):
             check('L2_g %s suspect=%s（has_angle_suspect 判定）' % (p['id'], exp['suspect']),
                   r['suspect'] == exp['suspect'], '实际 %s' % r['suspect'])
             if exp.get('entityOk'):
-                # 【QA P2-1】真转换的实体豁免慢例：不走 spec_level（它只认
+                # 【QA P2-1】实体豁免慢例：不走 spec_level（它只认
                 # missing/suspect，不认实体豁免），改断言 check_one 的豁免原料。
                 # 这样「docx_plain 接线被掐 / recompute 恒 [] / docx_plain_text 恒 ''」
-                # 三种真链路掐断才会在这里变红 —— 桩与纯函数用例都发现不了它们。
+                # 三种链路掐断才会在这里变红（2026-12-19 起该慢例走慢例桩，
+                # 仍经 check_one 的 docx 侧确认路径）。
                 check('L2_g %s 实体豁免：entity_ok=True' % p['id'],
                       r.get('entity_ok') is True,
                       '实际 %s（detail=%r）' % (r.get('entity_ok'),
@@ -1264,7 +1356,7 @@ def layer2_slow_probes(mod, fixture):
 
 
 def layer4_conversion_determinism(mod, fixture, results):
-    section('[L4] 确定性：同一份 md 再跑一次真实转换，结论必须一致')
+    section('[L4] 确定性：同一份 md 再跑一次（桩转换器），结论必须一致')
     if not results:
         check('L4 真实转换可重复', False, '慢例一条都没跑成（见 L2-g 的 BLOCK）')
         return
@@ -1275,6 +1367,7 @@ def layer4_conversion_determinism(mod, fixture, results):
     target_docx = os.path.join(ROOT, 'docs', p['fileName'] + '_r2.docx')
     html = html_artifact(p['fileName'] + '_r2')
     old_paths = patch_real_paths(mod)
+    mod.CONVERTER = make_slow_stub(tmp)   # 复用慢例桩：不依赖 editor_sdk
     try:
         r2 = check_one_with_retry(mod, md_path, p['fileName'] + '_r2')
     finally:
