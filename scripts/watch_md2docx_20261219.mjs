@@ -234,7 +234,11 @@ function runConvert(targetAbs, { keepDocx = false } = {}) {
  * 把刚补好的 docx unlink 掉（round 296 之后 docx 消失）。故 keepDocx = 已触发过 || 保留参数。
  */
 function docxAlreadyDelivered() {
-  return state.alert !== null && state.alertedForRound !== null;
+  // 一旦触发过提醒（state.alert 已写），docx 就视为「已交付」——此后**永远不删**，
+  // 即使随后失败把 alertedForRound 清回 null（2026-12-19 18:0x 实测：中途抖动一次后
+  // 失败重置 → alertedForRound=null → docxAlreadyDelivered()=false → 成功轮把刚补好的
+  // docx 删掉，verify_all「文档三件套」缺 1 个文件）。alert 一旦写入不会清空，故用它判定。
+  return state.alert !== null && state.alert !== undefined;
 }
 
 function docxPathOf(targetAbs) {
