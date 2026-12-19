@@ -13,18 +13,24 @@
 # 本脚本每分钟做一次「空转检测」，命中即重启 editor_sdk，使其自愈。
 #
 # ============================================================================
-# 二、检测判据（两条同时成立才触发）
+# 二、检测判据（实现口径，2026-12-19 以代码为准对齐）
 # ============================================================================
-#   ① 某个线程在采样窗口内累计 CPU ≈ 100%（样例 1000ms 窗口，delta ≥ 900ms）
-#      且 ThreadState = Running（不是 Wait —— Wait 的线程说明在正常等 I/O）
-#   ② 该进程是 editor_sdk.exe（按名字找，不写死 PID）
-#   另加一道「阻塞兜底判据」（可选，默认关）：--probe 时验证 tools/call get_pool_status
-#      超时 → 就算没采到空转线程也判卡死（防「空转发生在采样窗口外」漏检）
+#   ① 某个线程在采样窗口（-SampleMs，默认 1000ms）内 CPU 增量占比 ≥ 80%
+#      （ratio = delta ÷ 采样秒数 × 100；100% = 整窗占满一核）
+#      —— 代码只按 ratio 过滤；ThreadState 仅记录在命中的线程对象里，不作过滤条件。
+#         （实测空转线程必为 Running；Wait 的线程不会持续吃满 CPU。见实测 24088/2424）
+#   ② 该进程是 editor_sdk.exe（按名字找，不写死 PID；多个时取第一个）
 #
-#   ⚠️ 单线程空转可能是正常的短时计算（如文档转换/排版），所以还有冷却与确认：
-#      · 同一个 PID 在 --CooldownMin（默认 10 分钟）内只重启一次
-#      · 重启后必须观察到「新 PID 起来 + 忙线程消失」才算成功；否则退避重试（最多 3 次）
-#      · --DryRun：只打印判定，不杀进程（默认先 DryRun 跑一次看判据）
+#   可选复核（-Probe，默认关）：追加调用 check_editor_sdk.mjs --json 记录探针结果到
+#      控制台输出（healthy 行同时写入 jsonl 的 probe 字段）。
+#      ⚠️ 它不参与判定：busy 为空时仍判 healthy 返回 0，探针失败不会触发重启。
+#      （若需要「探针超时也判卡死」的兜底，当前实现没有；watch_md2docx 的探针才是那条路）
+#
+#   ⚠️ 单线程空转可能是正常的短时计算（如文档转换/排版），所以还有冷却与上限：
+#      · 同一个 PID 在 -CooldownMin（默认 10 分钟）内只重启一次
+#      · 重启后必须观察到「新 PID 出现」才算成功（不过度确认忙线程是否消失）
+#      · DryRun = 不加 -Restart 的默认行为（脚本没有 -DryRun 参数；只打印判定不杀进程）
+#      · -MaxRestarts 只在同一次运行实例内生效（state.runId 必须等于本次 runId）
 #
 # ============================================================================
 # 三、重启方式（重要：只杀 editor_sdk，不杀 WorkBuddy 主进程）
@@ -44,7 +50,8 @@
 #      的进程做此操作；卡死期间它本来也无法保存。
 #   目标范围：本机 editor_sdk.exe 进程（编辑器引擎，端口 39150/39099）；不碰数据文件、
 #      不写 docs/ 或 data/、不杀 WorkBuddy 主进程（WorkBuddy-app.exe）。
-#   还原：无需还原 —— 重启即恢复；若要回退本脚本的行为，停掉它的计划任务即可：
+#   还原：无需还原 —— 重启即恢复。本脚本不会自己注册计划任务（当前是手动调用）；
+#      若用户另行创建过名为 EditorSdkGuard 的计划任务，可用以下命令删除（本环境 schtasks 受策略限制无法查询）：
 #      schtasks /Delete /TN "EditorSdkGuard" /F
 #   日志：logs/editor-sdk-guard.jsonl（每次判定一行）与 logs/editor-sdk-guard.out.log
 #      放在项目 logs/（.gitignore 已忽略，不进版本库）。
@@ -52,7 +59,7 @@
 # ============================================================================
 # 五、用法
 # ============================================================================
-#   powershell -NoProfile -File scripts/guard_editor_sdk.ps1              # 跑一轮检测（默认不杀，DryRun）
+#   powershell -NoProfile -File scripts/guard_editor_sdk.ps1              # 跑一轮检测（默认不杀 = DryRun；脚本无 -DryRun 参数）
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Loop         # 常驻：每 60s 一轮
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Restart      # 真杀（先确认 DryRun 输出）
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Status       # 只看当前状态
