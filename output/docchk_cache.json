@@ -2476,5 +2476,33 @@
    "entity_detail": "",
    "entity_note": ""
   }
+ },
+ "docs/guard_editor_sdk空转看门狗_20261219_v1.md": {
+  "sig": "sha1:29e9d679a1f21073d4c1f706572f75d46d8e31e5",
+  "v": 2,
+  "r": {
+   "path": "docs/guard_editor_sdk空转看门狗_20261219_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
+ },
+ "docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.md": {
+  "sig": "sha1:29f9df842f4b582d377dddbc1e5d77712ba7e561",
+  "v": 2,
+  "r": {
+   "path": "docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
  }
 }
