@@ -37,6 +37,16 @@
 #     result 保持既有枚举：thread 命中 → busy-detected，仅 probe 命中 → probe-failed。
 #     重启成功/失败行同样带 by 与 probe 字段，便于事后区分是「线程抓现行」还是「探针兜底」。
 #
+#   【误命中抑制 · 高 CPU 但探针 ok】（-Probe 开启时的例外，2026-12-19 补）
+#     识别条件（三条全满足才抑制）：① -Probe 开 ② 线程忙（ratio ≥ 80）③ 探针 ok=true
+#     触发特征：线程高占用（常见 80–110%，ThreadState 多为 Running，偶见 Wait 采样毛刺），
+#       但 tools/list + get_pool_status 都 200 且 <1s → 工具调用路径没被锁死，更像正常重负载
+#       （文档转换 / 排版 / 字体预热等短时重计算）。实测 19:00 两例：TID 24508 81.2% state=Wait
+#       probe=ok、104.7% Running probe=ok。
+#     需要排除的干扰：探针 FAIL（真卡死，不抑制）、探针 unavailable（拿不到「正常」证据，不抑制）、
+#       未开 -Probe（无探针结论，不抑制）；仅探针命中的 probe-failed 与本规则无关。
+#     判定结果：**不判命中、不重启**，result=busy-ignored（by=thread、probe=ok、busy 原文保留），退出码 0。
+#
 #   ⚠️ 单线程空转可能是正常的短时计算（如文档转换/排版），所以还有冷却与上限：
 #      · 同一个 PID 在 -CooldownMin（默认 10 分钟）内只重启一次
 #      · 重启后必须观察到「新 PID 出现」才算成功（不过度确认忙线程是否消失）
@@ -88,7 +98,7 @@ param(
   [int]$CooldownMin = 10, # 同一 PID 两次重启的最小间隔（分钟）
   [int]$MaxRestarts = 3,  # 单次运行内最多重启次数（防死循环）
   [int]$WaitSec = 20,     # 杀后等新 PID 出现的秒数
-  [switch]$Probe          # 启用探针判据（辅判据）：check_editor_sdk.mjs 探针失败即判命中（仅当 node 可用）
+  [switch]$Probe          # 启用探针判据（辅判据）+ 误命中抑制：探针失败判命中；线程忙但探针 ok 时抑制命中（仅当 node 可用）
 )
 
 $ErrorActionPreference = 'Stop'
@@ -245,6 +255,19 @@ function Invoke-Round {
     $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'healthy'; pid = $proc.ProcessId; busy = @(); probe = $probeField }
     Append-Jsonl $row
     Write-Host "[guard] $(Now-Local) editor_sdk PID $($proc.ProcessId) 无空转线程（healthy）$probeConsole"
+    return 0
+  }
+
+  # 【误命中抑制 · 高 CPU 但探针 ok】-Probe 开启时，线程高占用**且探针 ok=true** → 视为正常重负载
+  #   （文档转换/排版等短时重计算），不判命中、不重启、退出码 0；result=busy-ignored。
+  #   识别条件（全部满足才抑制）：
+  #     ① 开了 -Probe（$Probe 且 $probeField 非空）② 线程忙（$hitThread）③ 探针 ok（$probeField -eq 'ok'）
+  #   不抑制（照旧判命中）：探针 FAIL（真卡死，by=thread+probe）、探针 unavailable（不能当「正常」的证
+  #     据）、未开 -Probe（无探针结论）；仅探针命中的 probe-failed 与本规则无关。
+  if ($hitThread -and ($probeField -eq 'ok')) {
+    $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'busy-ignored'; pid = $proc.ProcessId; by = 'thread'; busy = $busy; probe = $probeField }
+    Append-Jsonl $row
+    Write-Host "[guard] $(Now-Local) 抑制命中：线程高占用（$($busyDesc -join '; ')）但探针 ok —— 视为正常重负载，不判命中$probeConsole"
     return 0
   }
 
