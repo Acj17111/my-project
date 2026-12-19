@@ -380,3 +380,33 @@ test('长退避最终失败：ok=false，longRetries=1（不无限循环）', ()
   assert.equal(ok, false);
   assert.equal(longTries, 1, '长退避次数受 LONG_RETRY_COUNT 限制');
 });
+
+/* ---------------------------------------------------------------------------
+ * 组12（2026-12-19 判据对齐 sprint）：产物「本次新生成」判据，与 md2docx_batch.py f03f326 同口径
+ * ------------------------------------------------------------------------ */
+
+test('runPdf 判据不再是「rc0 && 存在」—— 要求本次新生成（拍 mtime/size 前后对比）', () => {
+  const fn = SRC.slice(SRC.indexOf('function runPdf'), SRC.indexOf('function runPdf') + 1800);
+  assert.ok(fn.includes('before'), 'runPdf 需先拍旧 pdf 的 (mtime,size)');
+  assert.ok(fn.includes('fresh'), 'runPdf 需判「本次新生成」');
+  assert.ok(/fresh\s*&&\s*fs\.existsSync\(pdfAbs\)/.test(fn), 'ok 判据应包含 fresh && 存在');
+  assert.ok(!/ok\s*:\s*r\.status\s*===\s*0\s*&&\s*fs\.existsSync\(pdfAbs\)/.test(fn), '旧判据 rc0+存在 必须已移除');
+});
+
+test('oneRound 的 conv.ok 判定对齐 md2docx 新判据：产物 size 兜底仍 >2000，旧文件残留不算成功', () => {
+  const idx = SRC.indexOf('// ③ 验收');
+  const seg = SRC.slice(idx, idx + 700);
+  assert.ok(/size\s*===\s*null\s*\|\|\s*size\s*<=\s*2000/.test(seg), '产物 size 兜底 >2000 仍在');
+  assert.ok(/md2docx_batch\.py.*f03f326|与 md2docx_batch\.py f03f326 对齐/.test(seg), '注释需标明与 f03f326 对齐（判据同源）');
+});
+
+test('triggerRemind 把 pdfOk / pdfError 写进 state.alert（docx 已补、pdf 未补的窗口可事后核对）', () => {
+  assert.ok(/state\.alert\s*=\s*\{[^}]*pdfOk/.test(SRC), 'state.alert 需带 pdfOk');
+  assert.ok(/state\.alert\s*=\s*\{[^}]*pdfError/.test(SRC), 'state.alert 需带 pdfError');
+  assert.ok(/const pdfRes = runPdf\(mdAbs\); pdfOk = pdfRes\.ok/.test(SRC), 'runPdf 返回值必须被消费，不能静默丢');
+});
+
+test('文件头不再宣称「成功判定只看产物，不看 exit code」（该口径已随 f03f326 反转）', () => {
+  assert.ok(!/成功判定只看产物，不看 exit code/.test(SRC), '旧口径注释必须更新');
+  assert.ok(SRC.includes('md2docx_batch.py 的 ok 已改为'), '头部应说明判据已对齐 f03f326');
+});
