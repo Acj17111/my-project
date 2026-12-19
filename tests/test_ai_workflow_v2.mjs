@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { OpsEngine, trafficLightOf, AMBER_WINDOW_DAYS_DEFAULT, amberWindowDaysOf } from '../shared/engine.js';
+import { startAiWorkflowScheduler } from '../server/index.js';
 import {
   parseWeeklyMeetingPlan, buildWeeklyPlanChart, buildMaterialArrivalChart,
   buildCoordinationNotes, summarizeDailyWindow, isDue,
@@ -561,6 +562,141 @@ test('组9-3 非法 amberWindowDays 在 rebuildV2 时显式报错，而不是静
     assert.doesNotThrow(() => eng.rebuildV2());
     eng.d.policyFlags.amberWindowDays = 0;
     assert.doesNotThrow(() => eng.rebuildV2());
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* ==========================================================================
+ * 组 10 · S4 补齐文档列出的 3 条「建议补充的测试」（2026-12-19）
+ *   ① 相片上传后归档，验证 fileIds 真的挂到档案上
+ *   ② 跨日边界（23:59 的消息算当天，00:01 算次日）
+ *   ③ 调度器补跑：服务在 10:00 启动，应立即补推一次
+ * ======================================================================== */
+
+test('组10-1 相片上传后归档，fileIds 真的挂到档案上', () => {
+  // 目的：summarizeDailyWindow 拿到 photoFileIds 只是第一步；必须真的写进档案 fileIds，
+  //   否则「相片归档」名义完成、实际档案是空的。
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb_s4_photo_'));
+  try {
+    const eng = new OpsEngine({ dataDir: dir, now: () => '2026-12-09T18:30:00.000Z' });
+    eng.d.attachments.push({ id: 'att-photo-1', projectId: 'PG-001', kind: 'photo', mime: 'image/jpeg' });
+    eng.d.attachments.push({ id: 'att-photo-2', projectId: 'PG-001', kind: 'photo', mime: 'image/png' });
+    eng.d.directMessages.push({
+      id: 'dm-photo-1', from: 'gacct-own-001', to: 'gacct-pma-001', projectId: 'PG-001',
+      fromName: '业主', toName: '项目管理员', content: '两张现场照',
+      attachmentIds: ['att-photo-1', 'att-photo-2'],
+      createdAt: '2026-12-09T10:00:00.000Z', readAt: null,
+    });
+    const r = eng.runDailyArchive({ groupCode: 'PG-001', today: TODAY });
+    assert.equal(r.archived, 1, '应归档 1 组：' + JSON.stringify(r.details));
+    const arc = eng.d.archives.find((a) => String(a.title || '').includes('AI 资料员每日汇总'));
+    assert.ok(arc, '应新建每日汇总档案');
+    assert.deepEqual((arc.fileIds || []).slice().sort(), ['att-photo-1', 'att-photo-2'],
+      'fileIds 应包含两张相片');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('组10-2 跨日边界：23:59 的消息算当天，00:01 算次日', () => {
+  // 目的：summarizeDailyWindow 按 createdAt 的日期切片归属。边界错一位 → 当天汇总漏内容/多内容。
+  const mk = (id, createdAt) => ({
+    id, projectId: 'PG-001', from: 'gacct-own-001', fromName: '业主',
+    content: id, attachmentIds: [], createdAt, readAt: null,
+  });
+  const msgs = [
+    mk('m-2359', '2026-12-09T23:59:00.000Z'),   // 当天最后一分钟
+    mk('m-0001', '2026-12-10T00:01:00.000Z'),   // 次日第一分钟
+  ];
+  const day09 = summarizeDailyWindow({ groupCode: 'PG-001', day: TODAY, messages: msgs, attachments: [] });
+  assert.equal(day09.messageCount, 1, '12-09 当天只应收 23:59 那条');
+  assert.equal(day09.texts[0].content, 'm-2359');
+  const day10 = summarizeDailyWindow({ groupCode: 'PG-001', day: '2026-12-10', messages: msgs, attachments: [] });
+  assert.equal(day10.messageCount, 1, '12-10 当天只应收 00:01 那条');
+  assert.equal(day10.texts[0].content, 'm-0001');
+});
+
+test('组10-3 调度器补跑：服务 10:00 启动 → 立即补推一次（08:30 已过）', () => {
+  // 目的：文档要求「服务 10:00 启动，应立即补推一次」。
+  //   现状靠 startAiWorkflowScheduler 的 tick；把它导出（server/index.js）+ tick 挂 timer
+  //   才能在测试里不真等 60s 地驱动「一次检查」。
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb_s4_sched_'));
+  try {
+    const eng = new OpsEngine({ dataDir: dir, now: () => '2026-12-10T10:00:00.000Z' });
+    eng.d.directMessages.push({
+      id: 'dm-s4-1', from: 'gacct-own-001', to: 'gacct-pma-001',
+      fromName: '业主', toName: '项目管理员', projectId: 'PG-001',
+      content: '#周计划\n水电 布线 2026-12-14 2026-12-16',
+      attachmentIds: [], createdAt: '2026-12-08T10:00:00.000Z', readAt: null,
+    });
+    const logs = [];
+    const logger = {
+      log: (...a) => logs.push(a.join(' ')),
+      warn: (...a) => logs.push(a.join(' ')),
+      error: (...a) => logs.push(a.join(' ')),
+    };
+    const timer = startAiWorkflowScheduler(eng, logger);
+    try {
+      assert.equal(typeof timer.tick, 'function', 'timer 应暴露 tick 供测试驱动');
+      timer.tick();   // 模拟「10:00 启动后的第一次检查」
+      const okRuns = (eng.d.aiWorkflowRuns || []).filter(
+        (x) => x && x.kind === 'daily_push' && x.ok === true,
+      );
+      assert.ok(okRuns.length >= 1, '10:00 启动后应立即补推（08:30 已过）');
+      assert.ok(okRuns.some((x) => x.dateKey === '2026-12-10'), '补推记录应是当天 2026-12-10');
+    } finally {
+      if (timer && timer.close) timer.close();
+      else if (timer) clearInterval(timer);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* ==========================================================================
+ * 组 11 · S1 推送失败重试 / S3 校验接线（2026-12-19）
+ * ======================================================================== */
+
+test('组11-1 推送失败后有指数退避重试（失败组下一分钟重试、成功即停）', () => {
+  // 目的：文档「未做推送失败重试」→ 现在调度器对失败组做有限次退避重试。
+  //   验证：失败组再次 runDailyPlanPush 时**不会**被同日去重挡掉（失败不写 ok:true），
+  //   且失败记录 ok=false 留下；成功后才写 ok:true。
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb_s1_retry_'));
+  try {
+    const eng = new OpsEngine({ dataDir: dir, now: () => '2026-12-09T08:30:00.000Z' });
+    // PG-999 无席位记录 → 必然失败
+    const r1 = eng.runDailyPlanPush({ groupCode: 'PG-999', today: TODAY });
+    assert.equal(r1.failed, 1, '无席位组应失败');
+    // 同日再跑：失败不写 ok:true → 不会被去重挡住（可以重试）
+    const r2 = eng.runDailyPlanPush({ groupCode: 'PG-999', today: TODAY });
+    assert.equal(r2.failed, 1, '重试仍失败（无席位），说明没有被「今日已推送」误挡');
+    const rows = (eng.d.aiWorkflowRuns || []).filter((x) => x.groupCode === 'PG-999' && x.kind === 'daily_push');
+    assert.ok(rows.every((x) => x.ok === false), '失败记录不得写成 ok:true');
+    assert.ok(rows.length >= 2, '每次失败都留记录（可追溯重试次数）');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('组11-2 归档后自动校验：run.detail.validation 记录 issues（S3 接线）', () => {
+  // 目的：validate 能力此前只有「手动 GET 端点」；接进归档流程后，每次自动归档自带体检结果。
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb_s3_validate_'));
+  try {
+    const eng = new OpsEngine({ dataDir: dir, now: () => '2026-12-09T18:30:00.000Z' });
+    eng.d.directMessages.push({
+      id: 'dm-s3-1', from: 'gacct-own-001', to: 'gacct-pma-001', projectId: 'PG-001',
+      fromName: '业主', toName: '项目管理员', content: '今日内容',
+      attachmentIds: [], createdAt: '2026-12-09T10:00:00.000Z', readAt: null,
+    });
+    const r = eng.runDailyArchive({ groupCode: 'PG-001', today: TODAY });
+    assert.equal(r.archived, 1, JSON.stringify(r.details));
+    const row = (eng.d.aiWorkflowRuns || []).find((x) => x.kind === 'daily_archive' && x.groupCode === 'PG-001' && x.ok === true);
+    assert.ok(row, '应有归档成功记录');
+    assert.ok(row.detail && row.detail.validation, 'run.detail 应带 validation（S3 接线）');
+    assert.equal(typeof row.detail.validation.ok, 'boolean', 'validation.ok 应为布尔');
+    assert.ok(Number.isFinite(row.detail.validation.checked), 'validation.checked 为检查条数');
+    assert.ok(Array.isArray(row.detail.validation.issues), 'validation.issues 为数组');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

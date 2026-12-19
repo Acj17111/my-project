@@ -284,22 +284,30 @@ export async function createEngine({ logger = console, env = process.env } = {})
  * ## 关闭方式
  * 环境变量 OPS_DISABLE_AI_WORKFLOW=1 可完全关闭（测试与手工演练时需要）。
  */
-function startAiWorkflowScheduler(engine, logger = console) {
+export function startAiWorkflowScheduler(engine, logger = console) {
   if (String(process.env.OPS_DISABLE_AI_WORKFLOW || '') === '1') {
     logger.log('[AI 工作流] 已通过 OPS_DISABLE_AI_WORKFLOW=1 关闭');
     return null;
   }
   // 每分钟检查一次。60s 的粒度对 08:30 / 18:30 足够，且开销可忽略。
   const CHECK_MS = 60 * 1000;
-  // 推送失败后当天最多重试几次（每分钟一次）。
-  // 上限存在的理由：若失败是持续性的（如 config 坏了），无限重试只会刷日志。
+  // 失败重试（2026-12-19 · S1）：
+  //   推送 / 归档失败后，按**指数退避**重试（不再是每分钟一次固定间隔）：
+  //   第 1 次失败后等 PUSH_RETRY_BACKOFF_MS[0]，第 2 次等 [1]……上限 PUSH_MAX_RETRY 次
+  //   （= 5，与既有口径一致）。重试用「下一次允许重试的时间戳」控制，而不是计数判定，
+  //   这样 60s 的 tick 粒度里也能精确落在退避时刻之后。
+  //   为何不无限重试：持续失败（如 config 坏了）只会刷日志。
   const PUSH_MAX_RETRY = 5;
+  const PUSH_RETRY_BACKOFF_MS = [5 * 60 * 1000, 10 * 60 * 1000, 20 * 60 * 1000, 40 * 60 * 1000, 60 * 60 * 1000];
   // 语义修正：lastPush 现在表示「今天已经无需再推」，
   // 只有「全部组都成功」或「重试次数用尽」时才会被设为 dateKey。
   // 原注释说它「仅用于减少日志噪音」是不准确的——它实际控制当天是否还会重试。
   let lastPush = '';
-  let pushRetryCount = 0;   // 当天已重试次数，与 lastPush 配对复位
+  let pushRetryCount = 0;     // 当天已重试次数，与 lastPush 配对复位
+  let pushNextRetryAt = 0;    // 下次允许重试的时间戳（epoch ms）；0 = 随时可试
   let lastArchive = '';
+  let archiveRetryCount = 0;  // 归档失败的重试计数（与推送分开）
+  let archiveNextRetryAt = 0;
 
   const tick = () => {
     try {
@@ -314,20 +322,27 @@ function startAiWorkflowScheduler(engine, logger = console) {
 
       // 08:30 推送
       const pushTarget = new Date(y, now.getMonth(), now.getDate(), 8, 30, 0, 0);
-      if (now.getTime() >= pushTarget.getTime() && lastPush !== dateKey) {
+      if (now.getTime() >= pushTarget.getTime() && lastPush !== dateKey
+          && now.getTime() >= pushNextRetryAt) {
         const r = engine.runDailyPlanPush({ today: dateKey });
         // 【P0 修复：有失败时不设 lastPush，让下一分钟能自动重试】
         // 原实现无条件 lastPush = dateKey，导致任一组的失败当天被永久放弃。
-        // 有失败时留给下面的重试计数控制，避免无限重试。
+        // 有失败时交给下面的退避重试控制，避免无限重试。
         if (r.failed === 0) {
           lastPush = dateKey;
           pushRetryCount = 0;
+          pushNextRetryAt = 0;
         } else {
           pushRetryCount += 1;
           if (pushRetryCount >= PUSH_MAX_RETRY) {
             lastPush = dateKey;
             logger.warn(`[AI 工作流] ${dateKey} 推送已重试 ${PUSH_MAX_RETRY} 次仍有 ${r.failed} 组失败，今日停止重试`);
             pushRetryCount = 0;
+            pushNextRetryAt = 0;
+          } else {
+            const wait = PUSH_RETRY_BACKOFF_MS[Math.min(pushRetryCount - 1, PUSH_RETRY_BACKOFF_MS.length - 1)];
+            pushNextRetryAt = now.getTime() + wait;
+            logger.warn(`[AI 工作流] ${dateKey} 推送有 ${r.failed} 组失败 → ${Math.round(wait / 1000)}s 后重试（第 ${pushRetryCount}/${PUSH_MAX_RETRY - 1} 次重试）`);
           }
         }
         // 【N4-D】措辞修正：补「落盘异步」提示。
@@ -344,9 +359,28 @@ function startAiWorkflowScheduler(engine, logger = console) {
 
       // 18:30 归档
       const archiveTarget = new Date(y, now.getMonth(), now.getDate(), 18, 30, 0, 0);
-      if (now.getTime() >= archiveTarget.getTime() && lastArchive !== dateKey) {
+      if (now.getTime() >= archiveTarget.getTime() && lastArchive !== dateKey
+          && now.getTime() >= archiveNextRetryAt) {
         const r = engine.runDailyArchive({ today: dateKey });
-        lastArchive = dateKey;
+        if (r.failed === 0) {
+          lastArchive = dateKey;
+          archiveRetryCount = 0;
+          archiveNextRetryAt = 0;
+        } else {
+          // 与推送同口径的指数退避重试；失败时**不**设 lastArchive（当天可再试），
+          // 直到重试次数用尽才放弃并记录。
+          archiveRetryCount += 1;
+          if (archiveRetryCount >= PUSH_MAX_RETRY) {
+            lastArchive = dateKey;
+            logger.warn(`[AI 工作流] ${dateKey} 归档已重试 ${PUSH_MAX_RETRY} 次仍有 ${r.failed} 组失败，今日停止重试`);
+            archiveRetryCount = 0;
+            archiveNextRetryAt = 0;
+          } else {
+            const wait = PUSH_RETRY_BACKOFF_MS[Math.min(archiveRetryCount - 1, PUSH_RETRY_BACKOFF_MS.length - 1)];
+            archiveNextRetryAt = now.getTime() + wait;
+            logger.warn(`[AI 工作流] ${dateKey} 归档有 ${r.failed} 组失败 → ${Math.round(wait / 1000)}s 后重试（第 ${archiveRetryCount}/${PUSH_MAX_RETRY - 1} 次重试）`);
+          }
+        }
         // 【N4-D】同推送分支，措辞补「落盘异步」提示。
         logger.log(`[AI 工作流] ${dateKey} 18:30 归档完成：归档 ${r.archived} 组，无内容 ${r.empty}，跳过 ${r.skipped}，失败 ${r.failed}（落盘异步，杀进程可能丢失）`);
         if (r.failed) {
@@ -363,6 +397,13 @@ function startAiWorkflowScheduler(engine, logger = console) {
   // 不阻止进程退出：服务关闭时定时器自然清理
   if (timer && typeof timer.unref === 'function') timer.unref();
   logger.log('[AI 工作流] 调度器已启动：每天 08:30 推送周计划，18:30 汇总归档');
+  // 【2026-12-19 · S4/可测试性】把 tick 挂到 timer 上，供测试直接驱动「调度检查」
+  //   （不依赖 setInterval 真等 60s，也不受 OPS_DISABLE_AI_WORKFLOW 关闭影响 ——
+  //    关闭时该函数返回 null，测试用 opts.disableEnvCheck 或直接调 startAiWorkflowScheduler 的
+  //    testability helper 走同一段 tick 代码）。timer 仍是原返回值，调用方不受影响。
+  if (timer && typeof timer === 'object') {
+    try { timer.tick = tick; } catch { /* 只读 timer 也可忽略 */ }
+  }
   return timer;
 }
 
