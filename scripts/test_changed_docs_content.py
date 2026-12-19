@@ -56,7 +56,7 @@ check_changed_docs_content.py（`check:docs-diff`）的**自检** —— `npm ru
            另加环境前置：git 可用、慢例桩转换器可生成（不依赖 editor_sdk）、
            `os.path.join(ROOT, 绝对临时路径)` 确实得到绝对路径（慢例靠这个把临时 md 传给 check_one，见坑 2）。
   L2 逐夹具：
-           · 断言类 18 条（纯函数，快）：触发词命中 / 证据 ±2 行内不报 / ±3 行报 /
+           · 断言类 19 条（纯函数，快）：触发词命中 / 证据 ±2 行内不报 / ±3 行报 /
              纠正性语境 / 词表行 / 指标定义 / 规则陈述 / 条件分支 / 各种证据词；
            · `_is_wordlist_row()` 直接单测 5 条（含「只有 1 个分隔符不算词表」）；
            · `ANGLE_HINT` 4 条（`<url>` 命中、`<对应 cmd>` 命中、全角 `〈〉` 不命中、`<1>`/`< b` 不命中）；
@@ -395,7 +395,6 @@ def make_stub(dirpath):
 SLOW_STUB_SOURCE = r'''# -*- coding: utf-8 -*-
 """自检用「慢例桩转换器」：不真转换（不碰 editor_sdk），按 md 内容决定输出。"""
 import os
-import re
 import sys
 import zipfile
 
@@ -403,9 +402,10 @@ md = sys.argv[1]
 name = os.path.splitext(os.path.basename(md))[0]
 text = open(md, encoding='utf-8', errors='replace').read()
 
-# 与 md2docx_batch 的产物路径约定一致：
-#   docx 在 <md 同目录>/<name>.docx（check_one 的 DOCS=<真 docs/> 时即 docs/）
+# 与 md2docx_batch 的产物路径约定一致（都是 <cwd> 为根的仓库口径）：
+#   docx 在 <cwd>/docs/<name>.docx（check_one 的 DOCS=<真 docs/>，cwd=ROOT）
 #   html 在 <cwd>/output/md2docx/<name>.html（check_one 的 recompute 兜底读它）
+# 注意：**不是** md 所在的临时目录（check_one 传的 md 是临时副本）。
 outdir = os.path.join(os.getcwd(), 'output', 'md2docx')
 os.makedirs(outdir, exist_ok=True)
 html_path = os.path.join(outdir, name + '.html')
@@ -587,6 +587,32 @@ def layer1_gate():
     #   只确认桩的生成器存在即可 —— 真转换器（CONVERTER）是否在盘上不影响自检。
     check('L1 环境：慢例桩转换器可生成（不依赖 editor_sdk）',
           callable(globals().get('make_slow_stub')), 'make_slow_stub 不存在')
+    # 固化「慢例不依赖 editor_sdk」：慢例桩源码里不得出现真转换器 / editor_sdk 的调用。
+    #   防止将来有人把慢例改回「调 md2docx_batch」而没人发现（2026-12-19 去依赖的意义）。
+    _slow_src = str(globals().get('SLOW_STUB_SOURCE') or '')
+    # 用 AST 判「代码里是否引用了真转换器/editor_sdk」而不是字符串文本 ——
+    #   注释与 docstring 里为了说明「不碰 editor_sdk」会提到这些词（正常）。
+    #   做法：收集源码里所有「标识符名」（Name/Attribute/函数调用名），
+    #   看是否出现 md2docx_batch / editor_sdk / convert_doc。
+    import ast as _ast
+    _names = set()
+    try:
+        _tree = _ast.parse(_slow_src)
+        for _n in _ast.walk(_tree):
+            if isinstance(_n, _ast.Name):
+                _names.add(_n.id)
+            elif isinstance(_n, _ast.Attribute):
+                _names.add(_n.attr)
+            elif isinstance(_n, _ast.alias):
+                _names.add(_n.name)
+    except SyntaxError as _e:
+        _names = set()
+        check('L1 慢例桩源码可解析（AST）', False, 'SyntaxError: %s' % _e)
+    check('L1 慢例桩源码不含 md2docx_batch / editor_sdk / convert_doc（不依赖真转换器）',
+          bool(_slow_src) and not any(k in _names for k in
+                                    ('md2docx_batch', 'editor_sdk', 'convert_doc')),
+          '慢例桩源码（AST 标识符）里出现了真转换器/editor_sdk 的引用：%s'
+          % sorted(_names & {'md2docx_batch', 'editor_sdk', 'convert_doc'}))
 
     # 环境前置 3：把绝对临时路径传给 check_one 时，join 必须原样保留
     # （见文件头坑 2；这条断言是慢例成立的前提，失效就必须立刻知道）
@@ -1480,7 +1506,7 @@ def main():
         layer2_main_grading(mod)
         slow_probes, results = layer2_slow_probes(mod, fixture)
 
-        # 夹具总数 = 断言类 18 + 词表单测 5 + 慢例 5 + 场景型 15
+        # 夹具总数 = 断言类 19 + 词表单测 5 + 慢例 5 + 场景型 15
         #   （场景型 15：changed_md 的 3 个临时仓库（含 base / 干净仓库）
         #     + main() 的 G1-G8 共 8 个 + G3b/G3c/G3d/G3e 实体豁免 4 个）
         # 只报「断言 N 条」而不报「夹具 42 个」，看的人无法核对 N 是怎么来的。
