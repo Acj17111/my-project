@@ -586,18 +586,43 @@ def build(md_path, do_convert=True):
     if not do_convert:
         return {'name': name, 'gate': gate, 'html': html_path, 'docx': None}
 
+    # 转换前先拍旧 docx 的 (mtime,size) —— 用于判断「docx 是否本次新生成」
+    _pre_docx = None
+    try:
+        if os.path.exists(docx_path):
+            _st0 = os.stat(docx_path)
+            _pre_docx = (_st0.st_mtime_ns, _st0.st_size)
+    except Exception:
+        _pre_docx = None
+
     cv = subprocess.run(
         [sys.executable, os.path.join(PLUGIN, 'skills/html-to-doc/scripts/convert_doc.py'),
          '--html', html_path, '--output', docx_path, '--require-page-furniture'],
         capture_output=True, text=True, encoding='utf-8', errors='replace')
     out = cv.stdout or ''
+    # 【2026-12-19 修 · ok 判据】原判据只看「docx 存在且 >2000 字节」——
+    #   editor_sdk 卡死 >> convert_doc 失败（rc=1）时，若 docs/ 里已有旧 docx，
+    #   旧文件仍满足判据 → 误报「成功转换」，实际内容没更新（实测：404说明/
+    #   AI资料员职责文档 均踩中）。
+    #   新判据：① convert_doc 退出码 0 ② docx 是本次新生成（旧不存在→现在，或 mtime/size 有变）
+    #   ③ 大小 > 2000 ③ 覆盖率 ≥90%（见下）。任一不过 → ok=False。
+    _conv_rc = cv.returncode
+    _conv_new = None
+    try:
+        if os.path.exists(docx_path):
+            _st1 = os.stat(docx_path)
+            _conv_new = (_st1.st_mtime_ns, _st1.st_size)
+    except Exception:
+        _conv_new = None
+    _docx_fresh = (_conv_new is not None) and (_pre_docx is None or _conv_new != _pre_docx)
+    _conv_ok = (_conv_rc == 0) and _docx_fresh
 
     # 【关键】转换器写 XML 时，若原文本已含 HTML 实体，会**再转义一次**形成双层
     # （&gt; 变 &amp;gt;），Word 里显示成实体字面量。这里转换后立刻修正。
     # 注意：单层 &gt; 是合法的 XML，Word 正常显示为 >，不需要也不应该改。
     fixed_n = 0
     fixed_detail = None
-    if os.path.exists(docx_path):
+    if _conv_ok and os.path.exists(docx_path):
         try:
             from fix_docx_entities import fix_docx
             fix_result = fix_docx(docx_path)
@@ -610,7 +635,7 @@ def build(md_path, do_convert=True):
     # （=17.5mm），与 md2pdf.py 的页脚布局对不上。
     # 试过改 CSS 的 @page 也不行 —— 转换器不读页脚距。只能生成后改 XML。
     # 目标 709 twips = 12.51mm，见 docs/文档版式参数对照表_20261208_v1.md 第 6 项。
-    if os.path.exists(docx_path):
+    if _conv_ok and os.path.exists(docx_path):
         try:
             import re as _re, zipfile as _zip
             with _zip.ZipFile(docx_path) as _z:
@@ -627,12 +652,6 @@ def build(md_path, do_convert=True):
         except Exception as e:
             print('      页脚距修正失败:', type(e).__name__, e)
 
-    # 转换器自带的 verify 会因实体问题误报「内容缺失」，因此**不参与 ok 判定**
-    # （ok 只看「文件已生成 + 大小 + 覆盖率」）。但其 structure 字段
-    # （heading_style_bound / toc_field）与 content.missing_count 仍被读到并输出，
-    # 作为人工排查的参考值 —— 是诊断信息，不是门禁。
-    ok = os.path.exists(docx_path) and os.path.getsize(docx_path) > 2000
-
     # 解析转换器自带的 verify，拿到「标题样式绑定 / 目录域 / 内容缺失」
     verify = {}
     try:
@@ -645,6 +664,21 @@ def build(md_path, do_convert=True):
     heading_bound = st.get('heading_style_bound', '?')
     toc_field = st.get('toc_field', '?')
     missing = content.get('missing_count', '?')
+
+    # ok 判据（2026-12-19）：转换成功（rc=0 + docx 是本次新生成）+ 大小 + 覆盖率
+    ok = _conv_ok and os.path.exists(docx_path) and os.path.getsize(docx_path) > 2000
+    _fail_reason = None
+    if not _conv_ok:
+        if _conv_rc != 0:
+            _fail_reason = f'convert_doc 失败（退出码 {_conv_rc}）'
+        elif _pre_docx is not None and _conv_new == _pre_docx:
+            _fail_reason = 'docx 未本次新生成（旧文件残留）'
+        else:
+            _fail_reason = 'docx 未生成或写入失败'
+    elif not os.path.exists(docx_path):
+        _fail_reason = 'docx 未生成或写入失败'
+    elif os.path.getsize(docx_path) <= 2000:
+        _fail_reason = f'docx 体积异常（{os.path.getsize(docx_path)} 字节）'
 
     # 文本覆盖率：docx 纯文本 / md 去格式文本。**低于 90% 判为可能丢内容**（cover < 90）。
     cover = None
@@ -662,11 +696,15 @@ def build(md_path, do_convert=True):
     if cover is not None and cover < 90:
         ok = False
 
+    if ok:
+        _fail_reason = None
+    elif _fail_reason is None:
+        _fail_reason = f'覆盖率 {cover}% 或文件异常'
     return {'name': name, 'gate': gate, 'html': html_path,
             'docx': docx_path if ok else None,
             'heading': heading_bound, 'toc': toc_field, 'missing': missing,
             'cover': cover, 'fixed': fixed_n, 'fixedDetail': fixed_detail,
-            'err': None if ok else f'覆盖率 {cover}% 或文件异常'}
+            'err': None if ok else _fail_reason}
 
 
 if __name__ == '__main__':
