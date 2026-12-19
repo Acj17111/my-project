@@ -27,6 +27,9 @@
  *   【提醒条件】本轮成功 且 consecutiveSuccess >= 2 且 alertedForRound !== round
  *      → 触发一次提醒（写 state.alert + 控制台一行 `[REMIND]`），并把 alertedForRound = round
  *      → 同一轮再次进入不会重复触发（幂等）
+ *   【docx 只在连续 2 轮成功时补】普通轮次（含第 1 次成功轮）的转换产物判定后**立即删除**
+ *      （runConvert 的 keepDocx=false）；docx 只在 triggerRemind（连续第 2 次成功）落盘。
+ *      未满足连续 2 轮成功前，既不会 `[REMIND]` 也不会留下 docx。
  *   【为什么是「连续两次」】单次成功可能是 editor_sdk 抖动窗口（11:12 实测：探针 ✓ 后
  *      紧接着转换仍 timed out）。要求连续 2 轮（含转换落盘）都成功，才认为真恢复。
  *   【失败语义】本轮任一步失败 → consecutiveSuccess = 0；同时清掉 alertedForRound，
@@ -195,14 +198,27 @@ async function runProbe() {
   };
 }
 
-function runConvert(targetAbs) {
+/**
+ * 转换：调用 md2docx_batch.py，产出 docs/<同名>.docx。
+ *   keepDocx=false 时（默认）——转换只用于「本轮是否成功」的判定；成功后立刻删掉产物，
+ *   保证「未满足连续 2 轮成功前不补 docx」。docx 的最终落盘只发生在 triggerRemind（连续 2 轮成功）。
+ *   keepDocx=true —— 触发轮才保留（triggerRemind 里重转后保留）。
+ */
+function runConvert(targetAbs, { keepDocx = false } = {}) {
   const py = process.platform === 'win32' ? 'python' : 'python3';
   const r = spawnSync(py, [path.join(HERE, 'md2docx_batch.py'), targetAbs], {
     cwd: ROOT, encoding: 'utf8', timeout: 180000,
   });
   const out = `${r.stdout || ''}${r.stderr || ''}`.trim();
   const okMes = /成功转换\s*1\s*个/.test(out);
-  return { rc: r.status, ok: okMes, out };
+  const docxAbs = targetAbs.replace(/\.md$/i, '.docx');
+  let size = null;
+  try { size = fs.statSync(docxAbs).size; } catch { /* 未生成 */ }
+  if (!keepDocx && size !== null) {
+    // 非触发轮：不留 docx（失败轮/第 1 次成功轮都把产物删掉，满足「未达连续 2 轮成功不补 docx」）
+    try { fs.unlinkSync(docxAbs); } catch { /* 删不掉就留着，但不算成功（size 仍返回） */ }
+  }
+  return { rc: r.status, ok: okMes, out, size };
 }
 
 function docxPathOf(targetAbs) {
@@ -211,7 +227,6 @@ function docxPathOf(targetAbs) {
 
 async function oneRound(opt) {
   const targetAbs = path.isAbsolute(opt.target) ? opt.target : path.join(ROOT, opt.target);
-  const docxAbs = docxPathOf(targetAbs);
   const startedAt = nowIso();
 
   // ① 探针
@@ -221,16 +236,16 @@ async function oneRound(opt) {
              startedAt, finishedAt: nowIso(), docxSize: null };
   }
 
-  // ② 转换
-  const conv = runConvert(targetAbs);
+  // ② 转换（仅用于判定本轮是否成功；keepDocx=false → 产物在判定后立即删除）
+  //    「未满足连续 2 轮成功前不补 docx」——docx 只在 triggerRemind（连续 2 轮成功）落盘。
+  const conv = runConvert(targetAbs, { keepDocx: false });
   if (!conv.ok) {
     return { ok: false, reason: '转换失败: ' + (conv.out.split('\n').slice(-2).join(' ') || `rc=${conv.rc}`),
              probeMs: probe.ms, startedAt, finishedAt: nowIso(), docxSize: null };
   }
 
-  // ③ 验收：产物存在且 > 2000 字节（md2docx_batch 的 ok 判据同款）
-  let size = null;
-  try { size = fs.statSync(docxAbs).size; } catch { /* 未生成 */ }
+  // ③ 验收：产物大小取自转换时实测的 conv.size（> 2000 字节即成功；产物已删，不再 statSync）
+  const size = conv.size;
   if (size === null || size <= 2000) {
     return { ok: false, reason: `产物异常（docx ${size === null ? '不存在' : size + ' 字节'}）`,
              probeMs: probe.ms, startedAt, finishedAt: nowIso(), docxSize: size };
@@ -364,6 +379,11 @@ function triggerRemind(round, probeMs, docxSize) {
     docx: path.relative(ROOT, docxAbs).replace(/\\/g, '/'),
   };
 
+  // 硬性守卫：未满足「连续 ≥ 2 轮成功」一律不触发（函数层再拦一次，防止被别处调用绕过主循环判定）
+  if (!(state.consecutiveSuccess >= 2)) {
+    return { fired: false, reason: 'not-consecutive-2' };
+  }
+
   // 幂等双保险：同一轮 / 同一指纹不重复（指纹用 round 数字本身，而不是 local 时间戳——
   //   local 会随执行时刻变化，作为指纹其实拦不住同一轮的重入；真正拦重的是 alertedForRound。
   //   这里保留 lastRemindedDedupKey 仅作可读日志/外部核对用）
@@ -376,9 +396,9 @@ function triggerRemind(round, probeMs, docxSize) {
   let mdChanged = false;
   try { mdChanged = updateMdStatusRow(mdAbs, remind); } catch (e) { console.error('[md2docx-watch] 更新 md 失败：', e.message); }
 
-  // ② 让 docx 反映改后的 md（不改也重转一次确保 docx 最新）
+  // ② 让 docx 反映改后的 md（不改也重转一次确保 docx 最新）——**keepDocx=true：触发轮才保留 docx**
   try {
-    const c = runConvert(mdAbs);
+    const c = runConvert(mdAbs, { keepDocx: true });
     if (!c.ok) console.error('[md2docx-watch] 提醒前重转 docx 失败：', c.out.split('\n').slice(-2).join(' '));
   } catch (e) { console.error('[md2docx-watch] 提醒前重转 docx 异常：', e.message); }
 

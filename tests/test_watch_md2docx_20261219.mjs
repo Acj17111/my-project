@@ -218,3 +218,26 @@ test('oneRound 改为 async 且被 await（探针异步链路完整）', () => {
   assert.match(SRC, /async function oneRound\(opt\)/);
   assert.match(SRC, /const rec = await oneRound\(OPT\)/);
 });
+
+/* ---------------------------------------------------------------------------
+ * 2026-12-19 三改：未满足连续 2 轮成功前不触发 [REMIND]、不补 docx
+ * ------------------------------------------------------------------------ */
+test('普通轮转换 keepDocx=false（判定后删产物，不补 docx）', () => {
+  assert.match(SRC, /runConvert\(targetAbs,\s*\{\s*keepDocx:\s*false\s*\}\)/);
+});
+
+test('触发轮（triggerRemind）才 keepDocx=true（docx 只在连续 2 轮成功时落盘）', () => {
+  assert.match(SRC, /runConvert\(mdAbs,\s*\{\s*keepDocx:\s*true\s*\}\)/);
+});
+
+test('triggerRemind 内有硬守卫：consecutiveSuccess < 2 直接返回不触发', () => {
+  assert.match(SRC, /if\s*\(!\(state\.consecutiveSuccess\s*>=\s*2\)\)\s*\{\s*return\s*\{\s*fired:\s*false/);
+});
+
+test('主循环的提醒判定仍要求「本轮成功 且 连续 ≥ 2 且 本轮未提醒」', () => {
+  assert.match(SRC, /if\s*\(rec\.ok\s*&&\s*state\.consecutiveSuccess\s*>=\s*2\s*&&\s*state\.alertedForRound\s*!==\s*round\)/);
+});
+
+test('转换成功后未达阈值会删 docx（unlinkSync 在 keepDocx=false 分支）', () => {
+  assert.match(SRC, /if\s*\(!keepDocx\s*&&\s*size\s*!==\s*null\)\s*\{[\s\S]*?unlinkSync\(docxAbs\)/);
+});
