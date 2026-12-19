@@ -375,10 +375,29 @@ function run(cmd, args, opts = {}) {
       if (!fs.existsSync(path.join(docsDir, d + ext))) missing.push(d + ext);
     }
   }
-  if (missing.length === 0) {
+  // 【2026-12-19 修 · 判据对齐 md2docx_batch.py f03f326】只查「文件在不在」不够：
+  //   同样的坑——旧 docx/pdf 还在，转换失败仍被当成「三件套齐全」。
+  //   新增「空壳件」扫描：< 2000 字节的 docx/pdf 不算齐全（空/半截文件），
+  //   这份判定与 md2docx_batch.py 新判据（>2000 字节 + 覆盖率）同口径。
+  const SHELL_MIN = 2000;
+  const shells = [];
+  for (const d of docs) {
+    for (const ext of ['.docx', '.pdf']) {
+      const p = path.join(docsDir, d + ext);
+      try {
+        if (fs.existsSync(p) && fs.statSync(p).size < SHELL_MIN) {
+          shells.push(d + ext + `（${fs.statSync(p).size} 字节）`);
+        }
+      } catch { /* stat 失败 → 按存在处理（上面已查） */ }
+    }
+  }
+  if (missing.length === 0 && shells.length === 0) {
     record('文档三件套', 'PASS', `${docs.length} 份 × 3 格式齐全`);
+  } else if (missing.length === 0) {
+    record('文档三件套', 'FAIL', `空壳 ${shells.length} 个（<${SHELL_MIN} 字节）：` + shells.slice(0, 5).join('、'),
+      '空壳件不能算齐全 —— 用 md2docx_batch.py / md2pdf.py 重生成（旧文件残留 ≠ 已转化）');
   } else {
-    record('文档三件套', 'FAIL', `缺 ${missing.length} 个文件`,
+    record('文档三件套', 'FAIL', `缺 ${missing.length} 个文件` + (shells.length ? `，另有 ${shells.length} 个空壳` : ''),
       missing.slice(0, 5).join('、') + '；用 md2docx_batch.py / md2pdf.py 补齐');
   }
 }

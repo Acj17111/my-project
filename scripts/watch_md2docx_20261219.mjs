@@ -11,10 +11,17 @@
  *
  *     ① 探针  import { checkEditorSdk }（同模块内直接调用）—— 可用？（tools/list + get_pool_status 都 200 且 <1s）
  *     ② 转换  python scripts/md2docx_batch.py <目标md>  —— 生成 docs/<同名>.docx
- *     ③ 验收  docs/<同名>.docx 存在且 > 2000 字节      —— 成功判定只看产物，不看 exit code
+ *     ③ 验收  **只信 md2docx_batch.py 自己的判定**：输出含「成功转换 1 个」即 ok
  *
- *   ⚠️ md2docx_batch.py **转换失败也 exit 0**（脚本无退出码逻辑），所以成功与否
- *      只能看输出里的「成功转换 1 个」/ docx 是否落盘，不能信退出码。
+ *   ⚠️ 【2026-12-19 修 · 判据对齐 md2docx_batch.py 的 f03f326】
+ *      旧逻辑：ok = 输出含「成功转换 1 个」—— 而 md2docx_batch.py 旧版 ok 只看
+ *        「docx 存在且 >2000 字节」。editor_sdk 卡死时 convert_doc rc=1，但 docs/ 里
+ *        旧 docx 还在 → 输出仍报「成功转换 1 个」→ 本脚本照单全收，连续 2 轮
+ *        「成功」→ 误触发 [REMIND] 并补一份没更新的旧 docx（f03f326 修的同一个坑）。
+ *      现在：md2docx_batch.py 的 ok 已改为「convert_doc rc=0 + docx 本次新生成 +
+ *        >2000 字节 + 覆盖率 ≥90%」，且**转换失败也 exit 0** 这一点没变（脚本无退出码
+ *        逻辑），所以本脚本仍是「解析输出、不信 rc」—— 但解析到的那句话已经是新判据的产物。
+ *      另：本轮还要求「输出含成功转换 1 个」且 conv.size > 2000（兜底，防输出被截断/串味）。
  *
  * ============================================================================
  * 二、触发条件：连续两次成功才提醒；失败重置计数；同一轮不重复触发
@@ -256,7 +263,9 @@ async function oneRound(opt) {
              probeMs: probe.ms, startedAt, finishedAt: nowIso(), docxSize: null };
   }
 
-  // ③ 验收：产物大小取自转换时实测的 conv.size（> 2000 字节即成功；产物已删，不再 statSync）
+  // ③ 验收（2026-12-19 修 · 与 md2docx_batch.py f03f326 对齐）：
+  //   conv.ok 已经是「md2docx_batch.py 新判据（rc=0 + 本次新生成 + >2000 + cover≥90%）」
+  //   的产物；这里只再兜一道产物大小（防输出被截断/串味），不再自行判「旧文件也算」。
   const size = conv.size;
   if (size === null || size <= 2000) {
     return { ok: false, reason: `产物异常（docx ${size === null ? '不存在' : size + ' 字节'}）`,
@@ -318,10 +327,26 @@ function updateMdStatusRow(mdAbs, remind) {
 
 function runPdf(mdAbs) {
   const pdfAbs = mdAbs.replace(/\.md$/i, '.pdf');
+  // 【2026-12-19 修 · 判据对齐 md2docx_batch.py f03f326】
+  //   旧逻辑：ok = rc===0 && 文件存在 —— 与 md2docx 旧判据同病：md2pdf.py 失败时若
+  //   旧 pdf 还在，照样判成功（md2pdf.py 的 main() 用被吃的异常退出，rc 未必非 0）。
+  //   现在：要求「本次新生成」——转换前拍 (mtime_ns,size)，转换后对比；内容有变才算成功。
+  //   （pdf 由 reportlab 重新构建，mtime/size 必变；只有没动过才会相等）
+  let before = null;
+  try { if (fs.existsSync(pdfAbs)) { const s = fs.statSync(pdfAbs); before = `${s.mtimeMs}:${s.size}`; } } catch { /* 无旧件 */ }
   const r = spawnSync('python', [path.join(HERE, 'md2pdf.py'), mdAbs, pdfAbs], {
     cwd: ROOT, encoding: 'utf8', timeout: 120000,
   });
-  return { ok: r.status === 0 && fs.existsSync(pdfAbs), rc: r.status, out: `${r.stdout || ''}${r.stderr || ''}`.trim() };
+  let fresh = false;
+  try {
+    if (fs.existsSync(pdfAbs)) {
+      const s = fs.statSync(pdfAbs);
+      fresh = before === null || `${s.mtimeMs}:${s.size}` !== before;
+    }
+  } catch { /* 未生成 */ }
+  const okPdf = r.status === 0 && fresh && fs.existsSync(pdfAbs);
+  return { ok: okPdf, rc: r.status, fresh,
+    out: `${r.stdout || ''}${r.stderr || ''}`.trim() };
 }
 
 /* ==========================================================================
@@ -421,13 +446,20 @@ function triggerRemind(round, probeMs, docxSize) {
   catch (e) { console.error('[md2docx-watch] 追加 docx 提醒失败：', e.message); }
 
   // ④ 重生成 pdf（保持与 md 一致）
-  try { runPdf(mdAbs); } catch (e) { console.error('[md2docx-watch] 重生成 pdf 异常：', e.message); }
+  //    【2026-12-19】此处**不能**静默吞掉失败的返回值 —— 与 md2docx 判据对齐的修复：
+  //    以前 runPdf 判 ok=rc0&&存在，失败也当成功；现在 okPdf 要求「本次新生成」，
+  //    失败要把告警写进 state.alert.pdfError，便于事后核对（docx 已补、pdf 未补的窗口）。
+  let pdfOk = false;
+  let pdfErr = null;
+  try { const pdfRes = runPdf(mdAbs); pdfOk = pdfRes.ok; if (!pdfOk) pdfErr = pdfRes.out.slice(-200) || `rc=${pdfRes.rc}`; }
+  catch (e) { pdfErr = e && e.message ? e.message : String(e); console.error('[md2docx-watch] 重生成 pdf 异常：', pdfErr); }
+  if (!pdfOk) console.error('[md2docx-watch] pdf 未按预期重生成（判据：本次新生成）——', pdfErr || 'unknown');
 
   // ⑤ 记录（先落盘再打印：若 print 抛错/进程意外退出，已提醒轮次也已持久化，
   //    下一次同轮重入不会再触发第二次提醒）
   state.alertedForRound = round;
   state.lastRemindedDedupKey = dedupKey;
-  state.alert = { ...remind, sentence, mdChanged };
+  state.alert = { ...remind, sentence, mdChanged, pdfOk, pdfError: pdfErr };
   try { writeState(state); } catch (e) { console.error('[md2docx-watch] 写 state 失败：', e.message); }
   console.log(`[REMIND] ${sentence}`);
   return { fired: true };
