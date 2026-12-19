@@ -27,6 +27,16 @@
  *   - 接口不变：返回对象结构同旧版，仅多字段 `retries`（实际重试次数；0 = 未重试）。
  *   - 传 `retries: 0` 可关闭重试（等价旧行为，便于对照与测试）。
  *
+ * 长退避兜底（2026-12-19 · 优先级 3）：
+ *   - 触发条件：**短时退避全部耗尽仍失败** 且 仍属「可重试」（status 0 / 5xx）；4xx 不进长退避。
+ *   - 行为：短重试用尽后，追加 `LONG_RETRY_COUNT`（默认 1）次**更长间隔**重试（默认 3000ms）。
+ *   - 有限次：长退避也是有限次（默认 1 次），失败即返回，不无限循环。
+ *   - 顺序：先短退避（150/300ms），再长退避（3000ms）——高优先级成功即返回，不会走到长退避。
+ *   - 日志：进入长退避时 stderr 打一行（含次数/等待 ms）；`quiet: true` 可关。
+ *   - 字段：返回对象多一个 `longRetries`（长退避实际次数；0 = 未进入）。
+ *   - 可关：`longRetries: 0` 关闭长退避（只走短退避）；`retries: 0` 跳过短重试直接进长退避。
+ *   - `--json` 同步输出 `longRetries` 字段。
+ *
  * 退出码：
  *   0  editor_sdk 可用（两个检查都通过）
  *   1  editor_sdk 不可用（超时 / 000 / 非 200 / token 无效 …）
@@ -75,11 +85,35 @@ const DEFAULT_TIMEOUT_SEC = 1;
 const MAX_RETRIES = 2;                 // 额外重试次数（总共最多 3 次尝试）
 const RETRY_BACKOFF_MS = [150, 300];   // 第 1 次重试前 150ms，第 2 次重试前 300ms
 
+/* ── 长退避兜底（2026-12-19 · 优先级 3，短重试耗尽后的最后一段）──────────
+ * 触发条件：**短时退避（高优先级）全部用尽仍失败** 且 该失败仍属「可重试」
+ *           （超时/不可达 status 0、HTTP 5xx）——4xx 绝不进入长退避。
+ * 行为：在短重试用尽后，追加 LONG_RETRY_COUNT 次**更长间隔**的重试（默认 1 次 / 3s）。
+ *       只做「有限次」：长退避也是有限次，失败即返回，不无限循环、不拖死主流程。
+ * 顺序保证：先短退避（150/300ms），再长退避（LONG_RETRY_BACKOFF_MS）。短退避成功就
+ *           直接返回，不会走长退避；4xx 在短退避阶段就被拦下，长退避不会触发。
+ * 状态清理：长退避期间临时记录 `longRetries`，返回前统一删除内部字段（`retryable`/
+ *           `longRetryable`），对外只暴露 `retries`（短重试次数）、`longRetries`（长退避次数）。
+ * 日志：走长退避时 console.error 打一行（含等待 ms 与次数）——只读、可关（quiet）。
+ * 可关闭：传 longRetries: 0 关闭长退避（只走短退避），传 shortRetries 可单独控制短退避。
+ */
+const LONG_RETRY_COUNT = 1;                // 长退避次数（1 次 = 短退试用尽后再等一次）
+const LONG_RETRY_BACKOFF_MS = [3000];      // 长退避等待时长（ms）；数组可逐次递增
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** 该失败是否值得重试：仅超时/不可达（status 0）或 5xx（服务暂时不可用）。 */
 function isRetryable(r) {
   return !!r && (r.status === 0 || (r.status >= 500 && r.status < 600));
+}
+
+/**
+ * 是否进入「长退避兜底」：可重试 + 短重试已全部用尽。
+ * ⚠️ 不能对 last 调 isRetryable(r)——last 是 attemptOnce 的返回值，没有顶层 `status`
+ *    （status 在 last.list / last.call 里）；应直接用 attemptOnce 算好的 `retryable` 字段。
+ */
+function shouldLongBackoff(last, shortExhausted) {
+  return !!shortExhausted && !!(last && last.retryable);
 }
 
 /**
@@ -138,10 +172,14 @@ async function rpc({ port, token, method, params, timeoutMs }) {
 }
 
 /**
- * 探测 editor_sdk 是否可用（含短时退避重试：仅对可重试失败重试，最多 MAX_RETRIES 次）。
- * @param {{port?:number, token?:string, timeoutSec?:number, retries?:number}} [opts]
- *   retries 可覆盖默认重试次数（0 = 不重试，退回旧行为）。
- * @returns {Promise<{ok:boolean, port:number, elapsedMs:number, list:object, call:object, reason:string, retries:number}>}
+ * 探测 editor_sdk 是否可用（短时退避重试 + 长退避兜底：仅对可重试失败重试，均有限次）。
+ * @param {{port?:number, token?:string, timeoutSec?:number, retries?:number,
+ *          longRetries?:number, quiet?:boolean}} [opts]
+ *   retries    短重试次数（0 = 不短重试，退回旧行为）
+ *   longRetries 长退避次数（0 = 关闭长退避；默认 LONG_RETRY_COUNT）
+ *   quiet       true = 长退避日志不打（默认 false，走长退避时打一行日志）
+ * @returns {Promise<{ok:boolean, port:number, elapsedMs:number, list:object, call:object,
+ *                    reason:string, retries:number, longRetries:number}>}
  */
 export async function checkEditorSdk(opts = {}) {
   const port = opts.port || resolvePort();
@@ -149,6 +187,9 @@ export async function checkEditorSdk(opts = {}) {
   const timeoutSec = Number.isFinite(opts.timeoutSec) && opts.timeoutSec > 0 ? opts.timeoutSec : DEFAULT_TIMEOUT_SEC;
   const timeoutMs = Math.round(timeoutSec * 1000);
   const maxRetries = Number.isFinite(opts.retries) && opts.retries >= 0 ? Math.floor(opts.retries) : MAX_RETRIES;
+  const maxLongRetries = Number.isFinite(opts.longRetries) && opts.longRetries >= 0
+    ? Math.floor(opts.longRetries) : LONG_RETRY_COUNT;
+  const quiet = opts.quiet === true;
 
   const attemptOnce = async () => {
     // ① tools/list（带 token）：确认服务在、token 有效
@@ -179,20 +220,40 @@ export async function checkEditorSdk(opts = {}) {
     return { ok: true, port, elapsedMs: call.elapsedMs, list, call, reason: 'OK' };
   };
 
+  // ── 阶段 1：短时退避重试（高优先级，快速捕获瞬时抖动） ──
   let last = null;
   let attempt = 0;
   for (;;) {
     last = await attemptOnce();
     if (last.ok) break;
     if (!last.retryable) break;                 // 不可重试（4xx 等）→ 直接返回
-    if (attempt >= maxRetries) break;           // 次数用尽 → 返回最后一次结果（不无限循环）
+    if (attempt >= maxRetries) break;           // 次数用尽 → 进入长退避判定
     const waitMs = RETRY_BACKOFF_MS[Math.min(attempt, RETRY_BACKOFF_MS.length - 1)];
     attempt += 1;
     await sleep(waitMs);                        // 短退避后再试
   }
-  // 统一去掉内部 retryable 字段，接口与旧版一致（只多一个 retries 字段）
+
+  // ── 阶段 2：长退避兜底（仅当短重试用尽仍失败 + 仍可重试） ──
+  let longTries = 0;
+  const shortExhausted = !last.ok && last.retryable && attempt >= maxRetries;
+  if (shouldLongBackoff(last, shortExhausted) && maxLongRetries > 0) {
+    for (let li = 0; li < maxLongRetries; li += 1) {
+      const waitMs = LONG_RETRY_BACKOFF_MS[Math.min(li, LONG_RETRY_BACKOFF_MS.length - 1)];
+      if (!quiet) {
+        console.error(`[check_editor_sdk] 短重试 ${attempt} 次仍失败 → 长退避 ${waitMs}ms 后再试（第 ${li + 1}/${maxLongRetries} 次）`);
+      }
+      await sleep(waitMs);                      // 长退避等待
+      longTries += 1;
+      last = await attemptOnce();
+      if (last.ok) break;                       // 长退避后成功
+      if (!last.retryable) break;               // 变成 4xx 等不可重试 → 立即停（不继续等）
+    }
+  }
+
+  // 统一去掉内部字段，对外只暴露 retries / longRetries
   delete last.retryable;
   last.retries = attempt;
+  last.longRetries = longTries;
   return last;
 }
 
@@ -225,6 +286,7 @@ async function main() {
       ok: r.ok, port: r.port, elapsedMs: r.elapsedMs,
       listStatus: r.list && r.list.status, callStatus: r.call && r.call.status,
       retries: Number.isFinite(r.retries) ? r.retries : 0,
+      longRetries: Number.isFinite(r.longRetries) ? r.longRetries : 0,
       reason: r.reason,
     }));
     return r.ok ? 0 : 1;
