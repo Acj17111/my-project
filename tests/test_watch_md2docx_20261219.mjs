@@ -306,3 +306,30 @@ test('不改用「同一文档只提醒一次、永不再次」的全局去重�
   assert.match(SRC, /state\.alertedForRound\s*===\s*null/);
   assert.doesNotMatch(SRC, /seenDocument|remindedDocs|sameDocOnce|everReminded/i);
 });
+
+/* ---------------------------------------------------------------------------
+ * check_editor_sdk 短时退避重试（2026-12-19 方案2）
+ * ------------------------------------------------------------------------ */
+test('check_editor_sdk 含短时退避重试实现（isRetryable / MAX_RETRIES / 退避表）', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'scripts', 'check_editor_sdk.mjs'), 'utf8');
+  assert.match(sdk, /const MAX_RETRIES\s*=\s*2\s*;/);
+  assert.match(sdk, /const RETRY_BACKOFF_MS\s*=\s*\[150,\s*300\]/);
+  assert.match(sdk, /function isRetryable\(r\)/);
+  assert.match(sdk, /r\.status\s*===\s*0\s*\|\|\s*\(r\.status\s*>=\s*500\s*&&\s*r\.status\s*<\s*600\)/);
+});
+test('重试有上限、不无限循环；retries 字段返回（0 = 未重试）', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'scripts', 'check_editor_sdk.mjs'), 'utf8');
+  assert.match(sdk, /if\s*\(attempt\s*>=\s*maxRetries\)\s*break;/);
+  assert.match(sdk, /last\.retries\s*=\s*attempt/);
+  assert.match(sdk, /Number\.isFinite\(opts\.retries\)\s*&&\s*opts\.retries\s*>=\s*0/);
+});
+test('重试仅对「超时/不可达(0) 与 5xx」；4xx 不重试', () => {
+  const isRetryable = (r) => !!r && (r.status === 0 || (r.status >= 500 && r.status < 600));
+  assert.equal(isRetryable({ status: 0 }), true);
+  assert.equal(isRetryable({ status: 500 }), true);
+  assert.equal(isRetryable({ status: 502 }), true);
+  assert.equal(isRetryable({ status: 400 }), false);
+  assert.equal(isRetryable({ status: 401 }), false);
+  assert.equal(isRetryable({ status: 404 }), false);
+  assert.equal(isRetryable({ status: 200 }), false);
+});
