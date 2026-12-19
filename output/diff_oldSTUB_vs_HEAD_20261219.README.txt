@@ -1,0 +1,29 @@
+diff_oldSTUB_vs_HEAD_20261219.txt —— 使用说明
+=================================================
+
+内容：`git diff 13134c5 HEAD -- scripts/test_changed_docs_content.py`
+范围：只有 scripts/test_changed_docs_content.py 一个文件（13134c5 → 1519f83）
+大小：21,569 字节 / 325 行 / 18 个 hunk / +152 / -33
+
+【正确用法】
+
+1) 查看：直接 cat output/diff_oldSTUB_vs_HEAD_20261219.txt 或 git apply --stat <file>
+
+2) 应用（正向：把 13134c5 状态改成当前 HEAD 状态）：
+   - 必须在 13134c5 的状态上应用（例如：先建临时工作树再 apply）：
+       git worktree add <临时目录> 13134c5
+       cd <临时目录> && git apply <file>
+   - 本机为 Git Bash；<临时目录> 用仓库外路径（不是 /tmp），可用 %TEMP%。
+   - ⚠️ 在**当前 HEAD（1519f83）**上正向 apply 会失败（patch does not apply）——
+     因为改动已经合入 HEAD，这是预期行为，不是文件损坏。
+
+3) 反向应用（在当前 HEAD 上撤销这段改动）：
+   git apply --reverse <file>
+   （已验证：git apply --check --reverse <file> 返回 0）
+
+4) 贴进 commit message：直接取文件全文（含 diff --git / index / --- / +++ / @@ 全段）。
+   ⚠️ 本文件在 output/ 下，被 .gitignore 忽略 → 不会随仓库提交；
+      若要入库需 `git add -f output/diff_oldSTUB_vs_HEAD_20261219.txt`（patch 属过程产物，不建议）。
+
+5) 重新生成：
+   git diff 13134c5 HEAD -- scripts/test_changed_docs_content.py > output/diff_oldSTUB_vs_HEAD_20261219.txt
