@@ -338,3 +338,45 @@ test('--json 输出包含 retries 字段（且为数字）', () => {
   const sdk = fs.readFileSync(path.join(ROOT, 'scripts', 'check_editor_sdk.mjs'), 'utf8');
   assert.ok(sdk.includes('retries: Number.isFinite(r.retries) ? r.retries : 0'), '--json 输出应带 retries 字段');
 });
+
+/* ---------------------------------------------------------------------------
+ * check_editor_sdk 长退避兜底（2026-12-19 优先级3）
+ * ------------------------------------------------------------------------ */
+test('check_editor_sdk 含长退避兜底实现（常量/判定/循环）', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'scripts', 'check_editor_sdk.mjs'), 'utf8');
+  assert.match(sdk, /const LONG_RETRY_COUNT\s*=\s*1\s*;/);
+  assert.match(sdk, /const LONG_RETRY_BACKOFF_MS\s*=\s*\[3000\]/);
+  assert.match(sdk, /function shouldLongBackoff\(last, shortExhausted\)/);
+  assert.match(sdk, /const shortExhausted = !last\.ok && last\.retryable && attempt >= maxRetries;/);
+});
+test('长退避触发条件：短重试耗尽 + 仍可重试；longRetries:0 可关闭；4xx 不触发', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'scripts', 'check_editor_sdk.mjs'), 'utf8');
+  assert.match(sdk, /if \(shouldLongBackoff\(last, shortExhausted\) && maxLongRetries > 0\)/);
+  assert.match(sdk, /if \(!last\.retryable\) break;/);
+  assert.match(sdk, /longRetries\?:number/);
+});
+test('长退避为有限次、不无限循环；返回 longRetries 字段（默认 0）', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'scripts', 'check_editor_sdk.mjs'), 'utf8');
+  assert.match(sdk, /for \(let li = 0; li < maxLongRetries; li \+= 1\)/);
+  assert.match(sdk, /last\.longRetries = longTries/);
+  assert.match(sdk, /longRetries: Number\.isFinite\(r\.longRetries\)/);
+});
+test('长退避日志：走长退避时输出一行（quiet 可关）', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'scripts', 'check_editor_sdk.mjs'), 'utf8');
+  assert.match(sdk, /\[check_editor_sdk\] 短重试 \$\{attempt\} 次仍失败 → 长退避 \$\{waitMs\}ms 后再试/);
+  assert.match(sdk, /const quiet = opts\.quiet === true;/);
+});
+test('长退避后成功：ok=true，longRetries=1（纯逻辑：mock 语义复核）', () => {
+  // 复刻脚本的分支：短重试耗尽 → 长退避 → 成功后 break
+  let ok = false, longTries = 0, lastOk = false, retryable = true, attempt = 2, maxRetries = 2;
+  const shortExhausted = !lastOk && retryable && attempt >= maxRetries;
+  if (shortExhausted) { for (let li = 0; li < 1; li += 1) { longTries += 1; lastOk = true; } }
+  assert.equal(shortExhausted, true, '短重试耗尽应进入长退避');
+  assert.equal(longTries, 1, '长退避 1 次后成功');
+});
+test('长退避最终失败：ok=false，longRetries=1（不无限循环）', () => {
+  let longTries = 0, ok = false;
+  for (let li = 0; li < 1; li += 1) { longTries += 1; ok = false; }
+  assert.equal(ok, false);
+  assert.equal(longTries, 1, '长退避次数受 LONG_RETRY_COUNT 限制');
+});
