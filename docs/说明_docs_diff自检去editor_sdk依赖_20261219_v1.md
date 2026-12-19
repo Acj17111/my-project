@@ -11,7 +11,7 @@
 | 验证状态 | 44 夹具 / 126 断言 / 5 层全 PASS；`editor_sdk_port=1`（不可达）下全套自检 15/15 PASS；verify_all 24 项 PASS；pre-push 7/7 通过 |
 | 向后兼容 | ✅ 完全兼容（测试脚本内部实现） |
 | 需重启服务 | ❌ 不需要 |
-| 三件套状态 | md ✅；pdf ✅（`md2pdf.py`）；docx ⏳ 待补（当前 editor_sdk 不可用，`md2docx_batch.py` 转换失败：`get_pool_status 超时`；`--dry` 门禁 PASS） |
+| 三件套状态 | md ✅；pdf ✅（`md2pdf.py`）；docx ✅（**离线兜底** `md2docx_fallback_20261219.py`，不依赖 editor_sdk；editor_sdk 卡死期间 `md2docx_batch.py` 转换失败：`get_pool_status 超时`，故走兜底；`--dry` 门禁 PASS） |
 
 ---
 
