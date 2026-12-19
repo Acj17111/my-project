@@ -221,6 +221,15 @@ function runConvert(targetAbs, { keepDocx = false } = {}) {
   return { rc: r.status, ok: okMes, out, size };
 }
 
+/**
+ * 本轮是否已补过 docx（已触发过提醒）—— 是则**不能**在普通成功轮把 docx 删掉。
+ * 2026-12-19 实测 bug：触发轮保留 docx 后，下一轮 fired=false 仍走 keepDocx:false →
+ * 把刚补好的 docx unlink 掉（round 296 之后 docx 消失）。故 keepDocx = 已触发过 || 保留参数。
+ */
+function docxAlreadyDelivered() {
+  return state.alert !== null && state.alertedForRound !== null;
+}
+
 function docxPathOf(targetAbs) {
   return targetAbs.replace(/\.md$/i, '.docx');
 }
@@ -238,7 +247,10 @@ async function oneRound(opt) {
 
   // ② 转换（仅用于判定本轮是否成功；keepDocx=false → 产物在判定后立即删除）
   //    「未满足连续 2 轮成功前不补 docx」——docx 只在 triggerRemind（连续 2 轮成功）落盘。
-  const conv = runConvert(targetAbs, { keepDocx: false });
+  // keepDocx 条件：
+  //   · 已触发过提醒（alert 已写）→ 保留 docx（否则后续轮会把它删掉——2026-12-19 实测 bug）
+  //   · 未触发 → 不保留（第 1 次成功轮/失败轮都不补 docx，符合「未达连续 2 轮成功不补 docx」）
+  const conv = runConvert(targetAbs, { keepDocx: docxAlreadyDelivered() });
   if (!conv.ok) {
     return { ok: false, reason: '转换失败: ' + (conv.out.split('\n').slice(-2).join(' ') || `rc=${conv.rc}`),
              probeMs: probe.ms, startedAt, finishedAt: nowIso(), docxSize: null };
