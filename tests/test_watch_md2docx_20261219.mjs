@@ -228,7 +228,9 @@ test('oneRound 改为 async 且被 await（探针异步链路完整）', () => {
 test('普通轮转换 keepDocx 由「是否已触发过」决定（未触发 false 删产物；已触发 true 保留 docx）', () => {
   assert.match(SRC, /keepDocx:\s*docxAlreadyDelivered\(\)/);
   assert.match(SRC, /function docxAlreadyDelivered\(\)/);
-  assert.match(SRC, /return state\.alert\s*!==\s*null\s*&&\s*state\.alertedForRound\s*!==\s*null/);
+  // 2026-12-19 修：已交付后永不再删 —— 判据由「alert 非空 && alertedForRound 非空」改为「alert 非空」
+  // （alertedForRound 会在一次失败重置时清回 null，旧判据会让成功轮把已补 docx 删掉）
+  assert.match(SRC, /return state\.alert\s*!==\s*null\s*&&\s*state\.alert\s*!==\s*undefined/);
 });
 
 test('触发轮（triggerRemind）才 keepDocx=true（docx 只在连续 2 轮成功时落盘）', () => {
