@@ -3,10 +3,10 @@
 | 项 | 内容 |
 |---|---|
 | 文档版本 | v1（2026-12-19） |
-| 对象脚本 | `scripts/guard_editor_sdk.ps1`（提交 `bffba40` 新增、`2d38582` 注释对齐、`5731c43` 纳入 -Probe；323 行 / 17,897 字节；PowerShell；UTF-8 BOM；CRLF） |
+| 对象脚本 | `scripts/guard_editor_sdk.ps1`（提交 `bffba40` 新增、`2d38582` 注释对齐、`5731c43` 纳入 -Probe、`9704227` 补误命中抑制；346 行 / 20,042 字节；PowerShell；UTF-8 BOM；CRLF） |
 | 文档形态 | md + docx + pdf 三件套（md 为源，docx/pdf 由 `md2docx_batch.py` / `md2pdf.py` 生成） |
 | 验证日期 | 2026-12-19 |
-| 一句话结论 | editor_sdk 卡死的典型形态是「进程活着、某线程 100% 空转、所有 tools/call 卡死」；看门狗用 1000ms 线程 CPU 采样识别空转（主判据），并可用 `-Probe` 追加探针失败判据（辅判据，任一命中即算命中），默认只报不杀，加 `-Restart` 才只杀 `editor_sdk.exe` 并由 WorkBuddy daemon 自动拉起新 PID。实测：杀旧 PID 19272 → 新 PID 10628，探针 `ok=true`（11–21ms），watch 661/662 轮连续成功并补出 docx |
+| 一句话结论 | editor_sdk 卡死的典型形态是「进程活着、某线程 100% 空转、所有 tools/call 卡死」；看门狗用 1000ms 线程 CPU 采样识别空转（主判据），并可用 `-Probe` 追加探针失败判据（辅判据，任一命中即算命中）；`-Probe` 下「线程高占用但探针 ok」会被抑制（`busy-ignored`，不判命中），默认只报不杀，加 `-Restart` 才只杀 `editor_sdk.exe` 并由 WorkBuddy daemon 自动拉起新 PID。实测：杀旧 PID 19272 → 新 PID 10628，探针 `ok=true`（11–21ms），watch 661/662 轮连续成功并补出 docx |
 | 副作用 | 有（仅 `-Restart` 时）：强制结束 `editor_sdk.exe`，正在编辑的文档池 / 未保存改动会丢失；不杀 WorkBuddy 主进程、不写数据文件 |
 | 事实来源 | 提交 `bffba40` 说明、`.workbuddy/memory/2026-12-18.md` 的「2026-12-19 17:4x editor_sdk 空转定位」小节、`logs/editor-sdk-guard.jsonl`、`logs/md2docx-watch.jsonl`；另含整理时的只读复核（见 6.1 的 V1、V7） |
 
@@ -35,18 +35,18 @@
 
 | 步骤 | 实现 | 脚本位置 |
 |---|---|---|
-| 找进程 | `Get-CimInstance Win32_Process` 按名字 `editor_sdk.exe` 找，不写死 PID；多个时取第一个 | L107–109、L221 |
-| 线程采样 | `Get-Process` 读 `Threads` 的 `TotalProcessorTime.TotalSeconds`，间隔 `SampleMs`（默认 1000ms）前后各取一次，只统计两次都在的线程 | L111–135 |
-| 计算占比 | `ratio = delta ÷ (SampleMs ÷ 1000) × 100`，四舍五入保留 1 位小数 | L125 |
-| 命中条件 | `ratio ≥ 80` 即记入忙线程列表（默认窗口下相当于 delta ≥ 0.8s；脚本头部按「delta ≥ 900ms」举例） | L126–131 |
-| 记录内容 | 每条忙线程记 `Pid / Tid / ThreadState / CpuDeltaSec / Ratio` | L127–131 |
-| 探针（辅判据，`-Probe` 开时） | `Probe-Sdk` 调 `node check_editor_sdk.mjs --json`，读 stdout 的 JSON → `ok`；`ok=false` 即判「探针失败」命中 | L154–184、L229–241 |
-| 判定 | 主判据（忙线程非空）或 辅判据（探针失败）任一命中 → 命中；都未命中 → `healthy` | L243–257 |
+| 找进程 | `Get-CimInstance Win32_Process` 按名字 `editor_sdk.exe` 找，不写死 PID；多个时取第一个 | L117–119、L231 |
+| 线程采样 | `Get-Process` 读 `Threads` 的 `TotalProcessorTime.TotalSeconds`，间隔 `SampleMs`（默认 1000ms）前后各取一次，只统计两次都在的线程 | L121–145 |
+| 计算占比 | `ratio = delta ÷ (SampleMs ÷ 1000) × 100`，四舍五入保留 1 位小数 | L135 |
+| 命中条件 | `ratio ≥ 80` 即记入忙线程列表（默认窗口下相当于 delta ≥ 0.8s；脚本头部按「delta ≥ 900ms」举例） | L136–141 |
+| 记录内容 | 每条忙线程记 `Pid / Tid / ThreadState / CpuDeltaSec / Ratio` | L137–141 |
+| 探针（辅判据，`-Probe` 开时） | `Probe-Sdk` 调 `node check_editor_sdk.mjs --json`，读 stdout 的 JSON → `ok`；`ok=false` 即判「探针失败」命中 | L164–194、L239–251 |
+| 判定 | 主判据（忙线程非空）或 辅判据（探针失败）任一命中 → 命中；都未命中 → `healthy` | L253–280 |
 
 ### 2.2 关于 `ThreadState=Running`
 
 - 实测命中线程 24088 的 `ThreadState` 为 `Running`（`-Status` 直接打印 `Running`；JSONL 中序列化为枚举数值 `2`，即 `Running`）。
-- 需要如实说明：**脚本实现只按 `ratio ≥ 80` 过滤，`ThreadState` 仅记录、不作硬性过滤条件**；脚本头部注释（L18–22）已按此口径写明「ThreadState 仅记录」，与此一致。正常等 I/O 的 `Wait` 线程不会持续吃满 CPU，因此实测上二者一致。
+- 需要如实说明：**脚本实现只按 `ratio ≥ 80` 过滤，`ThreadState` 仅记录、不作硬性过滤条件**；脚本头部注释（L20–24）已按此口径写明「ThreadState 仅记录」，与此一致。正常等 I/O 的 `Wait` 线程不会持续吃满 CPU，因此实测上二者一致。
 
 ### 2.3 `-Probe` 辅判据（探针失败）
 
@@ -71,15 +71,55 @@
 | 命中来源 | jsonl 的 `by` 字段标明：`thread`（仅线程）/ `probe`（仅探针）/ `thread+probe`（两者都中）；`result` 保持既有枚举：线程命中 `busy-detected`，**仅**探针命中 `probe-failed` |
 | 与 `-Restart` | 互不影响：`-Probe` 只决定「判不判命中」，`-Restart` 只决定「命中后杀不杀」 |
 | 关闭方式 | 不传 `-Probe` 即完全回到主判据单判据（旧行为） |
+| 误命中抑制 | `-Probe` 下「线程忙 + 探针 ok」不判命中（`busy-ignored`）——见 2.4 |
 
-### 2.4 判定与动作矩阵
+### 2.4 误命中抑制：`-Probe` 下的「高 CPU 但探针 ok」
+
+**识别条件**（三条全满足才抑制；任一不满足即照常判命中）
+
+| # | 条件 | 判定依据 |
+|---|---|---|
+| ① | 开了 `-Probe` | `probe` 字段非空（不是 `""`） |
+| ② | 主判据命中：线程忙 | 忙线程列表非空（`ratio ≥ 80`） |
+| ③ | 辅判据未命中：探针 `ok` | `probe = ok`（`tools/list` 200 且 `tools/call get_pool_status` 200，均 < 1s） |
+
+**触发特征**（19:00–19:01 实测）
+
+| 特征 | 实测样例 |
+|---|---|
+| CPU 占比在 80–110% 区间**阵发**波动（不是持续一条 100%）：同一 PID 相邻轮次时 `healthy` 时命中 | `TID 24508 104.7% state=Running probe=ok`；`TID 24508 81.2% state=Wait probe=ok` |
+| `ThreadState` 多为 `Running`，偶见 `Wait`（采样毛刺） | 见上：同线程两态都出现过，故不作过滤条件（同 2.2） |
+| 探针 `ok=true`、`elapsedMs` 正常（8–20ms 级） | `{"ok":true,...,"elapsedMs":11,...}` |
+| 与「真卡死」的差别：真卡死时探针 `FAIL` | 18:45:38 `thread+probe`、18:45:50 `probe`（见 6.3） |
+
+**需要排除的干扰因素**（这些**不抑制**，仍按原判命中）
+
+| 干扰 | 为什么不能据此抑制 |
+|---|---|
+| 探针 `FAIL:原因（reason 文本）` | 工具调用真的被卡住（锁被占死）→ 属真卡死，照旧判 `busy-detected`（`by=thread+probe`） |
+| 探针 `unavailable` | 探针没跑起来（无 node / 无脚本 / 输出非 JSON），**不是**「服务正常」的证据 → 按线程判命中（`by=thread`） |
+| 未开 `-Probe` | 没有探针结论 → 无抑制，维持单线程判据（旧行为） |
+| 仅探针失败命中（`busy=[]`） | 没有高 CPU 可抑制 → 照旧 `probe-failed`（`by=probe`） |
+| `healthy`（`busy=[]` + 探针 `ok`） | 本来就不命中，不涉及抑制 |
+
+**判定结果**
+
+| result | 含义 | 退出码 |
+|---|---|---|
+| `busy-ignored` | 线程高占用但探针 ok → 视为正常重负载，**不判命中、不重启** | 0 |
+
+- 日志行写 `result=busy-ignored`，并保留 `by=thread`、`probe=ok`、`busy` 原文（证据可查）；控制台输出「抑制命中：线程高占用（…）但探针 ok —— 视为正常重负载，不判命中」
+- 抑制只发生在 `-Probe` 下；不传 `-Probe` 时行为与旧版完全一致
+
+### 2.5 判定与动作矩阵
 
 | 条件 | 动作 | 日志 result | 退出码 |
 |---|---|---|---|
 | 找不到 `editor_sdk.exe` | 打印「未发现 editor_sdk.exe（可能未启动）」，不动作 | `no-editor-sdk` | 0 |
 | 忙线程为空（且 `-Probe` 未开、或探针 `ok`、或探针 `unavailable`） | 打印 healthy，不动作 | `healthy` | 0 |
+| 线程忙 + `-Probe` 开 + 探针 `ok` | 打印「抑制命中」，不动作（视为正常重负载，见 2.4） | `busy-ignored`（`by=thread`、`probe=ok`） | 0 |
 | 仅探针失败命中（忙线程为空 + `-Probe` 探针 `ok=false`） | 与线程命中同样处理（DryRun / 重启） | `probe-failed`（`by=probe`） | 1（DryRun）/ 0 或 2（`-Restart`） |
-| 忙线程非空，未加 `-Restart` | 只打印判定与 DryRun 提示，不杀进程 | `busy-detected`（`by=thread` 或 `thread+probe`） | 1 |
+| 忙线程非空（未抑制：未开 `-Probe` / 探针 `FAIL` / `unavailable`），未加 `-Restart` | 只打印判定与 DryRun 提示，不杀进程 | `busy-detected`（`by=thread` 或 `thread+probe`） | 1 |
 | 命中且加 `-Restart`，同一 PID 在 `CooldownMin` 内已重启过 | 打印「冷却中」，跳过 | 不追加 | 0 |
 | 命中且加 `-Restart`，同一 `runId` 内重启次数已达 `MaxRestarts` | 打印「已达上限，不再重启」，跳过 | 不追加 | 0 |
 | 命中且加 `-Restart`，通过冷却与上限检查 | `Stop-Process -Force` 旧 PID → 等新 PID 出现 | 成功 `restarted`；失败 `restart-failed` | 成功 0；失败 2 |
@@ -90,15 +130,15 @@
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `-Loop` | 开关 | 关 | 常驻模式：每 `IntervalSec` 跑一轮；单轮异常被捕获后继续下一轮（L319–323） |
+| `-Loop` | 开关 | 关 | 常驻模式：每 `IntervalSec` 跑一轮；单轮异常被捕获后继续下一轮（L343–346） |
 | `-Restart` | 开关 | 关 | 允许真的 `Stop-Process`；不加即 DryRun（只报不杀） |
-| `-Status` | 开关 | 关 | 只采样一次并打印各 editor_sdk 进程状态与最近重启信息，然后退出；优先级高于 `-Loop` / `-Restart`（L301–312） |
+| `-Status` | 开关 | 关 | 只采样一次并打印各 editor_sdk 进程状态与最近重启信息，然后退出；优先级高于 `-Loop` / `-Restart`（L324–336） |
 | `-IntervalSec` | 整数 | 60 | 常驻模式的轮询间隔（秒） |
 | `-SampleMs` | 整数 | 1000 | 线程 CPU 采样窗口（毫秒）；`ratio` 以该窗口为分母 |
 | `-CooldownMin` | 整数 | 10 | 同一 PID 两次重启的最小间隔（分钟） |
 | `-MaxRestarts` | 整数 | 3 | 同一 `runId`（同一运行实例）内最多重启次数，防死循环 |
 | `-WaitSec` | 整数 | 20 | 杀后等待新 PID 出现的秒数（每 500ms 轮询一次） |
-| `-Probe` | 开关 | 关 | 启用**辅判据**：每轮调 `check_editor_sdk.mjs --json`，`ok=false` 即判命中（`probe-failed`）；`unavailable`（探针跑不了）不判命中。详见 2.3 |
+| `-Probe` | 开关 | 关 | 启用**辅判据**：每轮调 `check_editor_sdk.mjs --json`，`ok=false` 即判命中（`probe-failed`）；`unavailable`（探针跑不了）不判命中；线程忙但探针 `ok` 时抑制命中（`busy-ignored`）。详见 2.3 / 2.4 |
 
 ### 3.2 常用命令
 
@@ -129,39 +169,39 @@ node scripts/check_editor_sdk.mjs --json
 
 | 退出码 | 含义 |
 |---|---|
-| 0 | 正常：无需重启（healthy / no-editor-sdk）、已重启成功（restarted）、冷却或上限跳过、或 `-Status` 查看完毕 |
+| 0 | 正常：无需重启（healthy / no-editor-sdk / busy-ignored）、已重启成功（restarted）、冷却或上限跳过、或 `-Status` 查看完毕 |
 | 1 | 判定命中但未执行：`busy-detected` 或 `probe-failed`，且未加 `-Restart`（DryRun） |
 | 2 | 重启失败（`restart-failed`）：`Stop-Process` 抛错，或 `WaitSec` 内未出现新 PID |
 
 ### 3.4 日志与状态文件
 
-- `logs/editor-sdk-guard.jsonl`：每次判定追加一行压缩 JSON（`Append-Jsonl`，L149–152）。字段：
+- `logs/editor-sdk-guard.jsonl`：每次判定追加一行压缩 JSON（`Append-Jsonl`，L159–162）。字段：
 
 | 字段 | 说明 |
 |---|---|
 | `ts` | UTC 时间（ISO 8601，形如 `2026-12-19T09:46:15Z`） |
 | `local` | 本机时间（`yyyy-MM-dd HH:mm:ss`） |
-| `result` | `healthy` / `busy-detected` / `probe-failed` / `restarted` / `restart-failed` / `no-editor-sdk` |
+| `result` | `healthy` / `busy-ignored` / `busy-detected` / `probe-failed` / `restarted` / `restart-failed` / `no-editor-sdk` |
 | `pid` | 被判定（或被重启）的 editor_sdk 进程号 |
 | `by` | 仅命中相关行带：`thread`（线程命中）/ `probe`（仅探针命中）/ `thread+probe`（两者都中） |
 | `busy` | 忙线程数组，元素为 `Pid / Tid / ThreadState / CpuDeltaSec / Ratio`；healthy 时为空数组 |
 | `probe` | 探针结果：`ok` / `FAIL:原因（reason 文本）` / `unavailable`；未开 `-Probe` 时为空字符串 `""` |
 
-- `logs/editor-sdk-guard-state.json`：跨轮状态（`Read-State` / `Write-State`，L137–147），字段 `lastRestartAt`、`lastRestartPid`、`restarts`、`runId`。当前 `logs/` 下尚无此文件（首次 `-Restart` 写入后生成；读取缺省对象已含 `runId`）。
+- `logs/editor-sdk-guard-state.json`：跨轮状态（`Read-State` / `Write-State`，L147–157），字段 `lastRestartAt`、`lastRestartPid`、`restarts`、`runId`。当前 `logs/` 下尚无此文件（首次 `-Restart` 写入后生成；读取缺省对象已含 `runId`）。
 - 两个文件都在 `logs/` 下，`.gitignore` 第 54 行的 `logs/` 规则已忽略，不进版本库。
-- `runId`：每次启动脚本生成 8 位随机串（L299），用于区分「本次运行」。
+- `runId`：每次启动脚本生成 8 位随机串（L322），用于区分「本次运行」。
 
 ## 四、重启方式：只杀 editor_sdk，不杀 WorkBuddy 主进程
 
 | 项 | 内容 |
 |---|---|
 | 守护关系 | WorkBuddy 的 daemon（TencentDocsEngine）守护 editor_sdk：其 spawn 记录见 `~/.workbuddy/logs/daemon.old.log` 的「spawning editor_sdk ... port=...」；杀掉 `editor_sdk.exe` 后由 daemon 自动拉起新进程 |
-| 脚本动作 | `Restart-EditorSdk`（L186–210）：`Stop-Process -Id 旧PID -Force` → 每 500ms 查一次 `editor_sdk.exe`，直到出现进程号不等于旧 PID 的新进程，或超过 `WaitSec` |
+| 脚本动作 | `Restart-EditorSdk`（L196–220）：`Stop-Process -Id 旧PID -Force` → 每 500ms 查一次 `editor_sdk.exe`，直到出现进程号不等于旧 PID 的新进程，或超过 `WaitSec` |
 | 只杀 editor_sdk | 杀的是按进程名找到的「被判定空转的那个 `editor_sdk.exe`」，代码中没有任何针对 WorkBuddy 主进程（`WorkBuddy-app.exe`）的停止动作 |
 | 成功 | 新 PID 出现 → 追加 `restarted` 行，退出码 0 |
 | 失败 | `Stop-Process` 抛错，或 `WaitSec` 内无新 PID → 提示「daemon 可能未自动拉起（需人工重启 WorkBuddy）」，追加 `restart-failed` 行，退出码 2；**不会**升级去杀主进程（杀主进程会丢当前会话，须人工批准） |
-| 冷却 | 按 PID 判定：`lastRestartPid` 等于当前 PID 且距 `lastRestartAt` 不足 `CooldownMin` 分钟 → 跳过（L264–273） |
-| 次数上限 | 仅当 `state.restarts ≥ MaxRestarts` 且 `state.runId` 等于本次 `runId` 时跳过（L275–279），即只在同一运行实例内生效（见 8.5） |
+| 冷却 | 按 PID 判定：`lastRestartPid` 等于当前 PID 且距 `lastRestartAt` 不足 `CooldownMin` 分钟 → 跳过（L287–297） |
+| 次数上限 | 仅当 `state.restarts ≥ MaxRestarts` 且 `state.runId` 等于本次 `runId` 时跳过（L298–303），即只在同一运行实例内生效（见 8.5） |
 | 实测（2026-12-19） | 旧 PID 19272（父 21004，启动 14:04:29）→ 在等待窗口内 daemon 拉起新 PID 10628；整理时只读复核：10628 父进程 21004、创建时间 2026-12-19 17:46:30，与「daemon 自动拉起」吻合；探针 `ok=true`，`elapsedMs` 11–21ms |
 
 ## 五、副作用与还原
@@ -182,7 +222,7 @@ node scripts/check_editor_sdk.mjs --json
 |---|---|
 | 进程被重启 | 无需还原：重启即恢复（新 PID 由 daemon 拉起） |
 | 不想再让看门狗运行 | 结束 `-Loop` 进程即可（脚本不注册计划任务、不驻留） |
-| 曾按脚本头部约定注册过名为 `EditorSdkGuard` 的计划任务 | `schtasks /Delete /TN "EditorSdkGuard" /F`（脚本注释 L65–66 给出的回退命令；本次整理环境无法查询该任务是否存在） |
+| 曾按脚本头部约定注册过名为 `EditorSdkGuard` 的计划任务 | `schtasks /Delete /TN "EditorSdkGuard" /F`（脚本注释 L75–76 给出的回退命令；本次整理环境无法查询该任务是否存在） |
 | 回退脚本本身 | `git rm scripts/guard_editor_sdk.ps1` 后提交（该脚本未被其它代码引用） |
 | 清理本地日志 | 删除 `logs/editor-sdk-guard.jsonl` 与 `logs/editor-sdk-guard-state.json`（非版本库文件，可随时删） |
 
@@ -192,7 +232,7 @@ node scripts/check_editor_sdk.mjs --json
 
 | 编号 | 验证项 | 命令或方式 | 实测结果 | 判定 | 证据来源 |
 |---|---|---|---|---|---|
-| V1 | 脚本静态检查 | 行数 / 字节 / BOM / PowerShell 语法解析 | 首次整理时 271 行、13,772 字节；纳入 `-Probe` 后 323 行、17,897 字节；UTF-8 BOM（`ef bb bf`）、解析 0 错 | 通过 | 只读复核 |
+| V1 | 脚本静态检查 | 行数 / 字节 / BOM / PowerShell 语法解析 | 首次整理时 271 行、13,772 字节；纳入 `-Probe` 后 323 行、17,897 字节；补误命中抑制后 346 行、20,042 字节；UTF-8 BOM（`ef bb bf`）、解析 0 错 | 通过 | 只读复核 |
 | V2 | 状态采样 | `guard_editor_sdk.ps1 -Status` | `editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104.7% Running` | 命中空转 | 实测输出 |
 | V3 | DryRun（不带 `-Restart`） | `guard_editor_sdk.ps1` | 输出「检出空转线程：TID 24088 100% state=Running」与「DryRun（未加 -Restart）—— 判定命中但不杀进程」；退出码 1；PID 19272 未被结束 | 符合预期 | 实测输出 |
 | V4 | 真重启（`-Restart`） | `guard_editor_sdk.ps1 -Restart` | 杀旧 PID 19272 → daemon 自动拉起新 PID 10628 | 通过 | 实测；整理时 `Win32_Process` 复核：PID 10628 父 21004、启动 17:46:30 |
@@ -211,6 +251,9 @@ node scripts/check_editor_sdk.mjs --json
 | V17 | `-Probe` 辅判据（仅探针失败） | `editor_sdk_port=1` + `-Probe -SampleMs 400` | `判定命中（by=probe）—— 探针失败（-Probe 辅判据）：FAIL:tools/list 超时/不可达（2ms）`；jsonl `result=probe-failed`、`by=probe`、`busy=[]` | 通过 | 实测输出；jsonl 行见 6.3 |
 | V18 | `-Probe` 关闭时行为不变 | `guard_editor_sdk.ps1`（不带 `-Probe`） | 仍输出 `无空转线程（healthy）`，无 `probe=` 后缀；exit 0 | 通过 | 实测输出（18:44:00） |
 | V19 | 本版文档三件套重生成 | `md2docx_batch.py` + `md2pdf.py` | 标题绑定 27/27、目录域 True、缺失 0、覆盖 113% | 通过 | 实测输出 |
+| V20 | 误命中抑制（线程忙 + 探针 ok） | `guard_editor_sdk.ps1 -Probe` | 输出「抑制命中：线程高占用（TID 24508 104.7% state=Running）但探针 ok —— 视为正常重负载，不判命中」；exit 0；jsonl `result=busy-ignored`、`by=thread`、`probe=ok`、`busy` 1 条 | 通过 | 实测（19:01:17 / 19:01:19） |
+| V21 | 抑制不生效的三条路径 | 未开 `-Probe`；`editor_sdk_port=1 -Probe` | 未开 `-Probe` → `busy-detected`（`by=thread`）exit 1；探针 FAIL → `probe-failed`（`by=probe`）/ `busy-detected`（`by=thread+probe`）exit 1 | 通过 | 实测（19:01:35–19:01:56） |
+| V22 | 本版文档三件套重生成 | `md2docx_batch.py` + `md2pdf.py` | 标题绑定 28/28、目录域 True、缺失 0、覆盖 112% | 通过 | 实测输出 |
 
 ### 6.2 关键输出摘录
 
@@ -250,7 +293,7 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 
 ### 6.3 看门狗日志摘录（`logs/editor-sdk-guard.jsonl`，节选）
 
-> 说明：该日志是本地文件（`logs/` 已忽略），随每次 `-Probe` / `-Restart` 实测继续追加；此处只保留关键行，非全文。18:43 之后的若干 `by` / `probe` 字段为纳入 `-Probe` 辅判据后的新形态。
+> 说明：该日志是本地文件（`logs/` 已忽略），随每次 `-Probe` / `-Restart` 实测继续追加；此处只保留关键行，非全文。18:43 之后的 `by` / `probe` 字段为纳入 `-Probe` 辅判据后的新形态；19:01 的 `busy-ignored` 行为「误命中抑制」加入后的新形态（见 2.4）。
 
 ```jsonl
 {"ts":"2026-12-19T09:46:15Z","local":"2026-12-19 17:46:15","result":"busy-detected","pid":19272,"busy":[{"Pid":19272,"Tid":24088,"ThreadState":2,"CpuDeltaSec":1,"Ratio":100}]}
@@ -265,6 +308,11 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 {"ts":"2026-12-19T10:46:08Z","local":"2026-12-19 18:46:08","result":"healthy","pid":19944,"busy":[],"probe":"ok"}
 {"ts":"2026-12-19T10:46:18Z","local":"2026-12-19 18:46:18","result":"busy-detected","pid":19944,"by":"thread","busy":[{"Pid":19944,"Tid":29144,"ThreadState":2,"CpuDeltaSec":1.06,"Ratio":106.2}],"probe":"ok"}
 {"ts":"2026-12-19T10:46:44Z","local":"2026-12-19 18:46:44","result":"restart-failed","pid":19944,"by":"thread","busy":[{"Pid":19944,"Tid":29144,"ThreadState":2,"CpuDeltaSec":1.06,"Ratio":106.2}],"probe":"ok"}
+{"ts":"2026-12-19T11:01:17Z","local":"2026-12-19 19:01:17","result":"busy-ignored","pid":26852,"by":"thread","busy":[{"Pid":26852,"Tid":24508,"ThreadState":2,"CpuDeltaSec":1.05,"Ratio":104.7}],"probe":"ok"}
+{"ts":"2026-12-19T11:01:19Z","local":"2026-12-19 19:01:19","result":"busy-ignored","pid":26852,"by":"thread","busy":[{"Pid":26852,"Tid":24508,"ThreadState":5,"CpuDeltaSec":0.81,"Ratio":81.2}],"probe":"ok"}
+{"ts":"2026-12-19T11:01:35Z","local":"2026-12-19 19:01:35","result":"busy-detected","pid":26852,"by":"thread","busy":[{"Pid":26852,"Tid":24508,"ThreadState":2,"CpuDeltaSec":1.06,"Ratio":106.2}],"probe":""}
+{"ts":"2026-12-19T11:01:41Z","local":"2026-12-19 19:01:41","result":"probe-failed","pid":26852,"by":"probe","busy":[],"probe":"FAIL:tools/list 超时/不可达（1ms）"}
+{"ts":"2026-12-19T11:01:46Z","local":"2026-12-19 19:01:46","result":"busy-detected","pid":26852,"by":"thread+probe","busy":[{"Pid":26852,"Tid":24508,"ThreadState":2,"CpuDeltaSec":1.09,"Ratio":109.4}],"probe":"FAIL:tools/list 超时/不可达（0ms）"}
 ```
 
 | 时刻（local） | result | pid | 读法 |
@@ -281,6 +329,11 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 | 18:46:08 | `healthy` | 19944 | 开 `-Probe` 且探针 ok、线程未命中 → `probe=ok`，不命中 |
 | 18:46:18 | `busy-detected` | 19944 | `-Restart -Probe` 实测：线程命中（103.1→106.2%），`probe=ok` |
 | 18:46:44 | `restart-failed` | 19944 | 该次重启：daemon 在 `-WaitSec 25` 内未拉起新 PID → 记失败（exit 2）；**随后 18:47:41 daemon 仍拉起 PID 26852**（延迟约 83s，见 8.16） |
+| 19:01:17 | `busy-ignored` | 26852 | **误命中抑制**：TID 24508 104.7% + `probe=ok` → 不判命中、exit 0（V20） |
+| 19:01:19 | `busy-ignored` | 26852 | 同线程 `ThreadState=5`（Wait）81.2% + `probe=ok` → 抑制（Wait 毛刺亦触发抑制） |
+| 19:01:35 | `busy-detected` | 26852 | 未开 `-Probe`（`probe=""`）+ 线程 106.2% → 照旧命中（不抑制，V21） |
+| 19:01:41 | `probe-failed` | 26852 | 探针 FAIL（端口指 1）+ `busy=[]` → 辅判据命中（不受抑制影响） |
+| 19:01:46 | `busy-detected` | 26852 | 探针 FAIL + 线程 109.4% → `by=thread+probe`，**不**抑制（探针失败=真卡死） |
 
 > 说明（更新于 18:14 二次实测）：17:46 的 3 行中没有 `result=restarted` 行，与「state 缺 `runId` 字段」的坑吻合（见 7.2）——重启成功后写 state 时抛错，未及追加 `restarted` 行、也未写出 state 文件。补 `runId` 后，18:14 再次实测复现了完整闭环：`busy-detected` → `restarted` 行入库 → `logs/editor-sdk-guard-state.json` 写出（`lastRestartPid=10628`、`restarts=1`、`runId=5e3694f5`）→ 新 PID 19984 上线 → 探针 `ok=true`（9ms）。
 >
@@ -306,25 +359,25 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 ### 7.1 `$Pid` 是 PowerShell 只读自动变量
 
 - 现象：函数参数最初命名为 `$Pid`，而 PowerShell 中 `$PID` 是只读自动变量（当前进程号），赋值即报错。
-- 修复：参数改名——`Get-BusyThreads` 用 `$ProcId`（L112），`Restart-EditorSdk` 用 `$OldPid`（L187，`Stop-Process -Id $OldPid` 于 L190）；全文不再对 `$Pid` 赋值（整理时复核：脚本中已无 `$Pid` 引用）。
+- 修复：参数改名——`Get-BusyThreads` 用 `$ProcId`（L122），`Restart-EditorSdk` 用 `$OldPid`（L197，`Stop-Process -Id $OldPid` 于 L200）；全文不再对 `$Pid` 赋值（整理时复核：脚本中已无 `$Pid` 引用）。
 - 复核：整理时用 PowerShell 语法解析器只读检查，无语法错误（V1）。
 
 ### 7.2 state 对象缺 `runId` 字段
 
-- 现象：`logs/editor-sdk-guard-state.json` 的 state 对象没有 `runId` 字段时，`$state.runId = $script:runId`（L285）在 `$ErrorActionPreference = 'Stop'` 下抛错，导致重启成功后写 state 与追加 `restarted` 日志行的代码（L285–292）走不到。
-- 修复：`Read-State` 的缺省对象补齐 `runId = $null`（L141）——无 state 文件或读取失败时，返回含 4 个字段的完整对象。
-- 残留边界：若磁盘上已存在**缺 `runId` 的旧格式 state 文件**，`Read-State` 会原样返回它，L285 仍会抛错；当前 `logs/` 下没有该文件。遇此情况删除 `logs/editor-sdk-guard-state.json` 即可（见 8.8）。
+- 现象：`logs/editor-sdk-guard-state.json` 的 state 对象没有 `runId` 字段时，`$state.runId = $script:runId`（L308）在 `$ErrorActionPreference = 'Stop'` 下抛错，导致重启成功后写 state 与追加 `restarted` 日志行的代码（L305–318）走不到。
+- 修复：`Read-State` 的缺省对象补齐 `runId = $null`（L151）——无 state 文件或读取失败时，返回含 4 个字段的完整对象。
+- 残留边界：若磁盘上已存在**缺 `runId` 的旧格式 state 文件**，`Read-State` 会原样返回它，L308 仍会抛错；当前 `logs/` 下没有该文件。遇此情况删除 `logs/editor-sdk-guard-state.json` 即可（见 8.8）。
 
 ## 八、已知限制与注意事项
 
 1. **判据只看单窗口 CPU 占比，可能误报正常重负载**：单线程短时重计算（如文档转换、排版）也会让 `ratio ≥ 80`。应先用 `-Status` 或默认 DryRun 确认；排查中还发现新 PID 10628 上出现过另一个高占用线程 TID 2424，但探针全部 `ok`、并非卡死——说明「高 CPU 线程」不等于「卡死」，重启前应结合 `check_editor_sdk.mjs --json` 的 `ok` 判断。**现在可选 `-Probe` 把探针纳入判据（见 2.3）**：不传时仍是线程单判据；传了则「线程命中 或 探针失败」任一命中即算命中。
-2. **`ThreadState=Running` 仅记录、未作为过滤条件**：脚本头部注释（L18–22）已按代码口径写明「只按 ratio 过滤、ThreadState 仅记录」；实际代码（L126–131）只判 `ratio ≥ 80`。阅读与使用请以代码口径为准。
+2. **`ThreadState=Running` 仅记录、未作为过滤条件**：脚本头部注释（L20–24）已按代码口径写明「只按 ratio 过滤、ThreadState 仅记录」；实际代码（L136–141）只判 `ratio ≥ 80`。阅读与使用请以代码口径为准。
 3. **`-Probe` 已成为辅判据，但只影响「判命中」**：`-Probe` 时探针 `ok=false` 即判命中（`probe-failed`），与线程命中同走 DryRun / 冷却 / 上限 / 重启；`probe=unavailable`（找不到 `node` / 找不到 `check_editor_sdk.mjs` / 输出无法解析）**不判命中**，此时只有主判据生效。不传 `-Probe` 时旧行为完全不变（`probe` 字段为空字符串）。
 4. **没有 `-DryRun` 这个参数**：头部注释里的 `--DryRun`、`--probe`、`--CooldownMin` 等是说明性写法；PowerShell 实际参数是单横线（`-Restart`、`-Probe`、`-CooldownMin` 等），DryRun 是「不加 `-Restart`」的默认行为；传 `-DryRun` 会因脚本没有该参数而报参数绑定错误。
-5. **`MaxRestarts` 只在同一运行实例内生效**：`state.restarts` 跨运行累计、不复位；上限判断带 `state.runId -eq $script:runId` 条件（L276），而每次启动都是新 `runId`（L299）。因此它只拦得住 `-Loop` 常驻进程内的连续重启；单次调用每次都会重新判定。`-Status` 里的「累计 N 次」也是累计值。
+5. **`MaxRestarts` 只在同一运行实例内生效**：`state.restarts` 跨运行累计、不复位；上限判断带 `state.runId -eq $script:runId` 条件（L299），而每次启动都是新 `runId`（L322）。因此它只拦得住 `-Loop` 常驻进程内的连续重启；单次调用每次都会重新判定。`-Status` 里的「累计 N 次」也是累计值。
 6. **冷却按 PID 判定**：冷却是「同一 PID 在 `CooldownMin` 内不重复重启」；重启后是新 PID，若新 PID 又被判空转，会立即重启（不拦），这是有意的。另外冷却与上限跳过时退出码为 0，与 healthy 相同——需看日志或控制台输出区分。
-7. **重启失败时 state 仍会更新，且不升级处理**：只要执行到 `Restart-EditorSdk`，无论成败都写 `lastRestartAt / lastRestartPid / restarts+1`（L282–286）；失败只记 `restart-failed`、退出码 2，需人工重启 WorkBuddy（会丢当前会话）。
-8. **旧格式 state 文件会触发异常**：见 7.2；无 state 文件时走缺省对象，正常。单次模式下 `Invoke-Round` 外没有 try/catch，写 state 抛错会直接终止进程；`-Loop` 模式有 try/catch 包裹（L321），只丢本轮。
+7. **重启失败时 state 仍会更新，且不升级处理**：只要执行到 `Restart-EditorSdk`，无论成败都写 `lastRestartAt / lastRestartPid / restarts+1`（L305–310）；失败只记 `restart-failed`、退出码 2，需人工重启 WorkBuddy（会丢当前会话）。
+8. **旧格式 state 文件会触发异常**：见 7.2；无 state 文件时走缺省对象，正常。单次模式下 `Invoke-Round` 外没有 try/catch，写 state 抛错会直接终止进程；`-Loop` 模式有 try/catch 包裹（L344），只丢本轮。
 9. **无单例保护**：同时跑多个 `-Loop` 或多个 `-Restart` 会各自判定、各自写日志，甚至重复杀进程；同一时间只应保留一个常驻实例。
 10. **多进程时只看第一个**：`Get-EditorSdk` 返回多个 `editor_sdk.exe` 时，单轮判定取第一个；`-Status` 会逐个显示。
 11. **平台与编码**：仅适用于 Windows + PowerShell 5.1 及以上；脚本为 UTF-8 **带 BOM**（PS 5.1 解析中文注释所必需）、CRLF。后续修改请保持 BOM 与 CRLF，不要存成无 BOM UTF-8。
@@ -333,13 +386,14 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 14. **editor_sdk 恢复后仍会再次空转**：18:14 实测新 PID 10628 上线约 28 分钟后再次出现空转线程（TID 2424）——同一进程版本的「空转」可复现，看门狗需常驻（`-Loop -Restart`）才拦得住；单次重启只是临时恢复。
 15. **watch 在失败重置后会删已补的 docx（已修）**：`watch_md2docx` 的 `docxAlreadyDelivered()` 原判据「`alert` 非空 且 `alertedForRound` 非空」——一次失败会把 `alertedForRound` 清回 null，于是成功轮 `keepDocx=false` 把已补 docx 删掉（18:0x 实测 `verify_all` 报缺 1 个文件）。已改为「只要 `alert` 非空就永不再删」并重启 watch 生效；本节成文后该修复已提交（见提交信息）。
 16. **`-WaitSec` 只是本进程的等待上限：`restart-failed` 不等于 daemon 不会拉起**：18:46:18 本次 `-Restart -Probe` 杀掉 19944 后，`-WaitSec 25` 内没等到新 PID → 记 `restart-failed`、exit 2；但 daemon 在 **18:47:41** 拉起了 PID 26852（延迟约 83 秒），之后探针 `ok=true`（8–10ms）。历史延迟：8s（17:46）、15s（18:28）、83s（18:47）。所以看到 `restart-failed` 先等 1–2 分钟再复查进程/探针，不要立刻重复 `-Restart`（旧 PID 已死，重跑只会变成「找不到 editor_sdk」）。另外 `restart-failed` 后 state 仍记了 `lastRestartPid=19944`、`restarts+1`（见第 7 条），新 PID 26852 与旧 PID 不同，冷却不拦。
-17. **`-Probe` 读探针 JSON 需要正确的编码**：`check_editor_sdk.mjs` 输出 UTF-8；PS 5.1 默认按控制台代码页（汉字 Windows 为 GBK）解码原生命令输出，中文 `reason` 会被拆坏、连带吞掉 JSON 引号导致解析失败 → 被误判成 `unavailable`（18:44 实测踩到）。已在 `Probe-Sdk` 内临时把 `[Console]::OutputEncoding` 切 UTF-8、读完即恢复（L166–176）。若以后在不同运行环境（无控制台/重定向）看到 `probe=unavailable`，先单独跑 `node scripts/check_editor_sdk.mjs --json` 确认输出是否为合法 JSON。
+17. **`-Probe` 读探针 JSON 需要正确的编码**：`check_editor_sdk.mjs` 输出 UTF-8；PS 5.1 默认按控制台代码页（汉字 Windows 为 GBK）解码原生命令输出，中文 `reason` 会被拆坏、连带吞掉 JSON 引号导致解析失败 → 被误判成 `unavailable`（18:44 实测踩到）。已在 `Probe-Sdk` 内临时把 `[Console]::OutputEncoding` 切 UTF-8、读完即恢复（L176–186）。若以后在不同运行环境（无控制台/重定向）看到 `probe=unavailable`，先单独跑 `node scripts/check_editor_sdk.mjs --json` 确认输出是否为合法 JSON。
+18. **误命中抑制不是「白名单」，有真实代价**：`-Probe` 下「线程忙 + 探针 ok」会被判 `busy-ignored` 而不重启。若 editor_sdk 处于「探针能通、但某个具体工具已卡」的半坏状态，且线程恰好高占用，则会被抑制、看门狗不会动手——此时应看 `-Status` 与 `busy-ignored` 行（`busy` 原文仍在日志里），必要时手动 `check_editor_sdk.mjs --json` 或加 `-Restart` 一次重启。抑制按**单轮**判定，没有「连续 N 轮才抑制」的次数门槛；若需要更保守，可只开主判据（不传 `-Probe`）。
 
 ## 九、相关文件清单
 
 | 路径 | 角色 | 版本库 |
 |---|---|---|
-| `scripts/guard_editor_sdk.ps1` | 看门狗本体（323 行 / 17,897 字节 / UTF-8 BOM / CRLF；`bffba40` 新增 → `2d38582` 注释对齐 → 本次提交纳入 `-Probe` 辅判据） | 已入库 |
+| `scripts/guard_editor_sdk.ps1` | 看门狗本体（346 行 / 20,042 字节 / UTF-8 BOM / CRLF；`bffba40` 新增 → `2d38582` 注释对齐 → `5731c43` 纳入 `-Probe` 辅判据 → `9704227` 补误命中抑制） | 已入库 |
 | `scripts/check_editor_sdk.mjs` | editor_sdk 只读探针：`tools/list` 与 `tools/call get_pool_status` 都 200 才算可用；默认 1s 超时，短退避 150/300ms、长退避 3000ms；`--json` 输出 `ok / port / elapsedMs / listStatus / callStatus / retries / longRetries / reason` | 已入库 |
 | `scripts/watch_md2docx_20261219.mjs` | md 转 docx 的 30s 轮询 watch：探针通过并连续 2 轮成功即触发 `[REMIND]` 并走正式链路补 docx | 已入库 |
 | `scripts/md2docx_batch.py` | 正式转换入口：md → HTML → 调插件 `convert_doc.py`（经 editor_sdk）生成 docx；成功判据为 `convert_doc` 退出码 0 且 docx 为本次新生成 | 已入库 |
@@ -356,4 +410,4 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 
 ---
 
-> 状态：已完成（md + docx + pdf 三件套）· 验证：V1–V19 如 6.1 所列 · 脚本提交：`bffba40`（新增）、`2d38582`（注释对齐）、本次提交（`-Probe` 纳入判据）
+> 状态：已完成（md + docx + pdf 三件套）· 验证：V1–V22 如 6.1 所列 · 脚本提交：`bffba40`（新增）、`2d38582`（注释对齐）、`5731c43`（`-Probe` 纳入判据）、`9704227`（误命中抑制）
