@@ -20,6 +20,13 @@
  *   - 默认 1 秒 —— 与「恢复检查」口径一致（get_pool_status 能 <1s 返回才算恢复）。
  *   - 超时 = 判定「不可用」，不是脚本错误。
  *
+ * 短时退避重试（2026-12-19 · 方案 2，只对「可重试失败」）：
+ *   - 可重试 = 超时/不可达（status 0）或 HTTP 5xx；**4xx 不重试**（token 无效/路径错重试无意义）。
+ *   - 次数：最多 2 次重试（共 3 次尝试）；间隔：150ms → 300ms（总计 <0.5s）。
+ *   - 不无限循环：次数用尽即返回最后一次结果。
+ *   - 接口不变：返回对象结构同旧版，仅多字段 `retries`（实际重试次数；0 = 未重试）。
+ *   - 传 `retries: 0` 可关闭重试（等价旧行为，便于对照与测试）。
+ *
  * 退出码：
  *   0  editor_sdk 可用（两个检查都通过）
  *   1  editor_sdk 不可用（超时 / 000 / 非 200 / token 无效 …）
@@ -55,6 +62,25 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 const DEFAULT_TIMEOUT_SEC = 1;
+
+/* ── 短时退避重试（2026-12-19 · 方案 2）────────────────────────────────
+ * editor_sdk 卡死表现为「get_pool_status 超时 ~1s」与「7–29ms 可用」交替。
+ * 对**可重试失败**（超时/不可达 = status 0、HTTP 5xx）做有限次短退避重试，
+ *   次数：最多 MAX_RETRIES 次（默认 3 次尝试 = 1 次原始 + 2 次重试，避免无限循环）
+ *   间隔：RETRY_BACKOFF_MS = [150, 300]（总计 <0.5s，不拖慢调用方）
+ * 不重试：4xx（token 无效/端点不对，重试无意义）、返回 200 但… 都按原判据走。
+ * 接口不变：checkEditorSdk() 仍返回同一结构，只多一个 retries 字段（尝试次数-1）。
+ * 传 retries: 0 可关闭重试（回归旧行为）。
+ */
+const MAX_RETRIES = 2;                 // 额外重试次数（总共最多 3 次尝试）
+const RETRY_BACKOFF_MS = [150, 300];   // 第 1 次重试前 150ms，第 2 次重试前 300ms
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** 该失败是否值得重试：仅超时/不可达（status 0）或 5xx（服务暂时不可用）。 */
+function isRetryable(r) {
+  return !!r && (r.status === 0 || (r.status >= 500 && r.status < 600));
+}
 
 /**
  * 解析端口：优先 editor_sdk_port（edsdk.py 的约定），其次 EDITOR_SDK_PORT，默认 39099。
@@ -112,42 +138,62 @@ async function rpc({ port, token, method, params, timeoutMs }) {
 }
 
 /**
- * 探测 editor_sdk 是否可用。
- * @param {{port?:number, token?:string, timeoutSec?:number}} [opts]
- * @returns {Promise<{ok:boolean, port:number, elapsedMs:number, list:object, call:object, reason:string}>}
+ * 探测 editor_sdk 是否可用（含短时退避重试：仅对可重试失败重试，最多 MAX_RETRIES 次）。
+ * @param {{port?:number, token?:string, timeoutSec?:number, retries?:number}} [opts]
+ *   retries 可覆盖默认重试次数（0 = 不重试，退回旧行为）。
+ * @returns {Promise<{ok:boolean, port:number, elapsedMs:number, list:object, call:object, reason:string, retries:number}>}
  */
 export async function checkEditorSdk(opts = {}) {
   const port = opts.port || resolvePort();
   const token = opts.token !== undefined ? opts.token : resolveToken();
   const timeoutSec = Number.isFinite(opts.timeoutSec) && opts.timeoutSec > 0 ? opts.timeoutSec : DEFAULT_TIMEOUT_SEC;
   const timeoutMs = Math.round(timeoutSec * 1000);
+  const maxRetries = Number.isFinite(opts.retries) && opts.retries >= 0 ? Math.floor(opts.retries) : MAX_RETRIES;
 
-  // ① tools/list（带 token）：确认服务在、token 有效
-  const list = await rpc({ port, token, method: 'tools/list', params: {}, timeoutMs });
-  if (!list.ok || list.status !== 200) {
-    return {
-      ok: false, port, elapsedMs: list.elapsedMs, list, call: null,
-      reason: list.status === 0
-        ? `tools/list 超时/不可达（${list.elapsedMs}ms）`
-        : `tools/list 返回 ${list.status}（服务不可用或 token 无效）`,
-    };
+  const attemptOnce = async () => {
+    // ① tools/list（带 token）：确认服务在、token 有效
+    const list = await rpc({ port, token, method: 'tools/list', params: {}, timeoutMs });
+    if (!list.ok || list.status !== 200) {
+      return {
+        ok: false, port, elapsedMs: list.elapsedMs, list, call: null, retryable: isRetryable(list),
+        reason: list.status === 0
+          ? `tools/list 超时/不可达（${list.elapsedMs}ms）`
+          : `tools/list 返回 ${list.status}（服务不可用或 token 无效）`,
+      };
+    }
+
+    // ② tools/call get_pool_status（带 token）：确认工具真的能执行
+    const call = await rpc({
+      port, token, method: 'tools/call',
+      params: { name: 'get_pool_status', arguments: {} }, timeoutMs,
+    });
+    if (!call.ok || call.status !== 200) {
+      return {
+        ok: false, port, elapsedMs: call.elapsedMs, list, call, retryable: isRetryable(call),
+        reason: call.status === 0
+          ? `get_pool_status 超时（>${timeoutSec}s，${call.elapsedMs}ms）——editor_sdk 卡死/不可用`
+          : `get_pool_status 返回 ${call.status}（非 200）`,
+      };
+    }
+
+    return { ok: true, port, elapsedMs: call.elapsedMs, list, call, reason: 'OK' };
+  };
+
+  let last = null;
+  let attempt = 0;
+  for (;;) {
+    last = await attemptOnce();
+    if (last.ok) break;
+    if (!last.retryable) break;                 // 不可重试（4xx 等）→ 直接返回
+    if (attempt >= maxRetries) break;           // 次数用尽 → 返回最后一次结果（不无限循环）
+    const waitMs = RETRY_BACKOFF_MS[Math.min(attempt, RETRY_BACKOFF_MS.length - 1)];
+    attempt += 1;
+    await sleep(waitMs);                        // 短退避后再试
   }
-
-  // ② tools/call get_pool_status（带 token）：确认工具真的能执行
-  const call = await rpc({
-    port, token, method: 'tools/call',
-    params: { name: 'get_pool_status', arguments: {} }, timeoutMs,
-  });
-  if (!call.ok || call.status !== 200) {
-    return {
-      ok: false, port, elapsedMs: call.elapsedMs, list, call,
-      reason: call.status === 0
-        ? `get_pool_status 超时（>${timeoutSec}s，${call.elapsedMs}ms）——editor_sdk 卡死/不可用`
-        : `get_pool_status 返回 ${call.status}（非 200）`,
-    };
-  }
-
-  return { ok: true, port, elapsedMs: call.elapsedMs, list, call, reason: 'OK' };
+  // 统一去掉内部 retryable 字段，接口与旧版一致（只多一个 retries 字段）
+  delete last.retryable;
+  last.retries = attempt;
+  return last;
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────
