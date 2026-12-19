@@ -333,3 +333,8 @@ test('重试仅对「超时/不可达(0) 与 5xx」；4xx 不重试', () => {
   assert.equal(isRetryable({ status: 404 }), false);
   assert.equal(isRetryable({ status: 200 }), false);
 });
+
+test('--json 输出包含 retries 字段（且为数字）', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'scripts', 'check_editor_sdk.mjs'), 'utf8');
+  assert.ok(sdk.includes('retries: Number.isFinite(r.retries) ? r.retries : 0'), '--json 输出应带 retries 字段');
+});

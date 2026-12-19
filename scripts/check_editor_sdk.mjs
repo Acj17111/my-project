@@ -224,6 +224,7 @@ async function main() {
     console.log(JSON.stringify({
       ok: r.ok, port: r.port, elapsedMs: r.elapsedMs,
       listStatus: r.list && r.list.status, callStatus: r.call && r.call.status,
+      retries: Number.isFinite(r.retries) ? r.retries : 0,
       reason: r.reason,
     }));
     return r.ok ? 0 : 1;
