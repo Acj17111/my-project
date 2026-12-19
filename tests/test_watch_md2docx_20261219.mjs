@@ -218,7 +218,8 @@ test('不再用 spawnSync 子进程跑 check_editor_sdk.mjs 做探针', () => {
 
 test('oneRound 改为 async 且被 await（探针异步链路完整）', () => {
   assert.match(SRC, /async function oneRound\(opt\)/);
-  assert.match(SRC, /const rec = await oneRound\(OPT\)/);
+  // 2026-12-19 四改：改为在 try 内 `rec = await oneRound(OPT)`（整轮异常兜底），故断言该形态
+  assert.match(SRC, /rec\s*=\s*await\s+oneRound\(OPT\)/);
 });
 
 /* ---------------------------------------------------------------------------
@@ -260,4 +261,48 @@ test('连续成功期间只在第 2 轮触发一次（第 3/4/5 轮 fired=false�
 
 test('转换成功后未达阈值会删 docx（unlinkSync 在 keepDocx=false 分支）', () => {
   assert.match(SRC, /if\s*\(!keepDocx\s*&&\s*size\s*!==\s*null\)\s*\{[\s\S]*?unlinkSync\(docxAbs\)/);
+});
+
+/* ---------------------------------------------------------------------------
+ * 2026-12-19 四改：失败后保持运行、30s 后重试；每连续成功段只提醒一次（段重置后可再提醒）
+ * ------------------------------------------------------------------------ */
+test('主循环整轮包 try/catch：oneRound 抛错不中断循环（失败后保持运行）', () => {
+  assert.match(SRC, /try\s*\{\s*rec\s*=\s*await\s+oneRound\(OPT\);/);
+  assert.match(SRC, /catch\s*\(e\)\s*\{[\s\S]*?本轮异常/);
+});
+
+test('未捕获异常/未处理 rejection 兜底：记录但不退出进程', () => {
+  assert.match(SRC, /process\.on\('uncaughtException'/);
+  assert.match(SRC, /process\.on\('unhandledRejection'/);
+});
+
+test('失败后仍按 OPT.interval 等待下一轮（可中断 sleep 在 try 之外）', () => {
+  assert.match(SRC, /const until\s*=\s*Date\.now\(\)\s*\+\s*OPT\.interval/);
+  assert.match(SRC, /while\s*\(Date\.now\(\)\s*<\s*until\s*&&\s*!stopInfo\.stopped\)/);
+});
+
+test('连续成功段语义：段内只提醒一次；失败重置段后，再次连续成功 2 轮可再提醒', () => {
+  // 段 1：成功 → 成功(触发) → 成功(不触发)
+  let s = base();
+  s = step(s, { ok: true }, 1);
+  assert.equal(s.fired, false, '段内第 1 次成功不触发');
+  s = step(s, { ok: true }, 2);
+  assert.equal(s.fired, true, '段内第 2 次成功触发');
+  s = step(s, { ok: true }, 3);
+  assert.equal(s.fired, false, '同段第 3 次成功不重复触发');
+  // 失败 → 段重置
+  s = step(s, { ok: false }, 4);
+  assert.equal(s.consecutiveSuccess, 0, '失败重置连续计数');
+  assert.equal(s.alertedForRound, null, '失败清掉段内已提醒标记');
+  // 段 2：再连续 2 轮成功应再次提醒（不是全局去重、永不再次）
+  s = step(s, { ok: true }, 5);
+  assert.equal(s.fired, false, '新段第 1 次成功不触发');
+  s = step(s, { ok: true }, 6);
+  assert.equal(s.fired, true, '新段第 2 次成功应再次提醒');
+});
+
+test('不改用「同一文档只提醒一次、永不再次」的全局去重（判据只看段标记）', () => {
+  // 判据应是 alertedForRound === null（本段未提醒），而不是某个永久 seenDocument 标记
+  assert.match(SRC, /state\.alertedForRound\s*===\s*null/);
+  assert.doesNotMatch(SRC, /seenDocument|remindedDocs|sameDocOnce|everReminded/i);
 });
