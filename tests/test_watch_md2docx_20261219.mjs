@@ -195,3 +195,26 @@ test('提醒记录先落盘 state 再打印（幂等标记不因打印异常丢�
   const iPrint = SRC.indexOf('console.log(`[REMIND]');
   assert.ok(iState > 0 && iPrint > iState, 'writeState 应在 [REMIND] 打印之前');
 });
+
+/* ---------------------------------------------------------------------------
+ * 探针改为 import checkEditorSdk()（2026-12-19 二改：不再 spawn 子进程）
+ * ------------------------------------------------------------------------ */
+test('探针通过 import 引入 checkEditorSdk()（非 spawnSync 子进程）', () => {
+  assert.match(SRC, /import\s*\{[^}]*checkEditorSdk[^}]*\}\s*from\s*'\.\/check_editor_sdk\.mjs'/);
+});
+
+test('runProbe 是 async 且 await checkEditorSdk()', () => {
+  assert.match(SRC, /async function runProbe\(/);
+  assert.match(SRC, /await checkEditorSdk\(/);
+});
+
+test('不再用 spawnSync 子进程跑 check_editor_sdk.mjs 做探针', () => {
+  // spawnSync 仍用于 python 转换/追加/pdf，但不得再出现 "spawnSync(process.execPath, [pathJoin(HERE,'check_editor_sdk.mjs')])"
+  assert.doesNotMatch(SRC, /spawnSync\(\s*process\.execPath\s*,\s*\[\s*path\.join\(\s*HERE\s*,\s*'check_editor_sdk\.mjs'\s*\)/);
+  assert.doesNotMatch(SRC, /path\.join\(HERE,\s*'check_editor_sdk\.mjs'\)/);
+});
+
+test('oneRound 改为 async 且被 await（探针异步链路完整）', () => {
+  assert.match(SRC, /async function oneRound\(opt\)/);
+  assert.match(SRC, /const rec = await oneRound\(OPT\)/);
+});

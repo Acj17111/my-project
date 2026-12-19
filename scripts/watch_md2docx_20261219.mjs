@@ -9,7 +9,7 @@
  * 未能生成（md ✅ / pdf ✅ / docx ⏳）。用户决定「不重启客户端，等它自己好再补」。
  * 本脚本就是这个「等」的后台循环：每轮执行一次「检查 + 处理」——
  *
- *     ① 探针  node scripts/check_editor_sdk.mjs        —— 可用？（tools/list + get_pool_status 都 200 且 <1s）
+ *     ① 探针  import { checkEditorSdk }（同模块内直接调用）—— 可用？（tools/list + get_pool_status 都 200 且 <1s）
  *     ② 转换  python scripts/md2docx_batch.py <目标md>  —— 生成 docs/<同名>.docx
  *     ③ 验收  docs/<同名>.docx 存在且 > 2000 字节      —— 成功判定只看产物，不看 exit code
  *
@@ -79,6 +79,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { checkEditorSdk } from './check_editor_sdk.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -164,14 +165,34 @@ function appendJsonl(rec) {
  * 一轮：探针 → 转换 → 验收
  * ======================================================================== */
 
-function runProbe() {
-  const r = spawnSync(process.execPath, [path.join(HERE, 'check_editor_sdk.mjs')], {
-    cwd: ROOT, encoding: 'utf8', timeout: 30000,
-  });
-  const out = `${r.stdout || ''}${r.stderr || ''}`.trim();
-  const ok = r.status === 0 && /✓\s*editor_sdk 可用/.test(out);
-  const m = out.match(/（(\d+)ms）/);
-  return { ok, ms: m ? Number(m[1]) : null, out };
+/**
+ * 探针：直接 import 的 checkEditorSdk()（不再 spawn 子进程）。
+ *   异步函数（checkEditorSdk 返回 Promise）——
+ *   checkEditorSdk() 永不抛错（超时/不可达以 {ok:false,...} 返回），这里再兜一层
+ *   try/catch 防意外。
+ * @returns {Promise<{ok:boolean, ms:(number|null), out:string}>}
+ */
+async function runProbe() {
+  let r = null;
+  try {
+    r = await checkEditorSdk({ timeoutSec: 1 });
+  } catch (e) {
+    return { ok: false, ms: null, out: `✗ editor_sdk 探针异常: ${e && e.message ? e.message : String(e)}` };
+  }
+  if (!r || typeof r !== 'object') {
+    return { ok: false, ms: null, out: '✗ editor_sdk 探针无返回' };
+  }
+  const ms = Number.isFinite(r.elapsedMs) ? Number(r.elapsedMs) : null;
+  if (r.ok) {
+    return {
+      ok: true, ms,
+      out: `✓ editor_sdk 可用（端口 ${r.port}）：tools/list 200 + get_pool_status 200（${ms}ms）`,
+    };
+  }
+  return {
+    ok: false, ms,
+    out: `✗ editor_sdk 不可用（端口 ${r.port}）：${r.reason || 'unknown'}`,
+  };
 }
 
 function runConvert(targetAbs) {
@@ -188,13 +209,13 @@ function docxPathOf(targetAbs) {
   return targetAbs.replace(/\.md$/i, '.docx');
 }
 
-function oneRound(opt) {
+async function oneRound(opt) {
   const targetAbs = path.isAbsolute(opt.target) ? opt.target : path.join(ROOT, opt.target);
   const docxAbs = docxPathOf(targetAbs);
   const startedAt = nowIso();
 
   // ① 探针
-  const probe = runProbe();
+  const probe = await runProbe();
   if (!probe.ok) {
     return { ok: false, reason: 'editor_sdk 不可用: ' + probe.out.split('\n')[0], probeMs: probe.ms,
              startedAt, finishedAt: nowIso(), docxSize: null };
@@ -390,7 +411,7 @@ process.on('SIGTERM', () => { stopInfo.stopped = true; });
 while (!stopInfo.stopped) {
   round += 1;
   state.round = round;
-  const rec = oneRound(OPT);
+  const rec = await oneRound(OPT);
   const row = {
     ts: nowIso(), local: nowLocal(), round, ok: rec.ok,
     reason: rec.reason, probeMs: rec.probeMs, docxSize: rec.docxSize,
