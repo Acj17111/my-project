@@ -1,0 +1,443 @@
+#!/usr/bin/env node
+/**
+ * scripts/watch_md2docx_20261219.mjs · 后台循环：等 editor_sdk 恢复后补 docx（连续成功才提醒）
+ *
+ * ============================================================================
+ * 一、解决什么问题
+ * ============================================================================
+ * 2026-12-19 说明文档《docs-diff 自检去 editor_sdk 依赖》的 docx 因 editor_sdk 卡死
+ * 未能生成（md ✅ / pdf ✅ / docx ⏳）。用户决定「不重启客户端，等它自己好再补」。
+ * 本脚本就是这个「等」的后台循环：每轮执行一次「检查 + 处理」——
+ *
+ *     ① 探针  node scripts/check_editor_sdk.mjs        —— 可用？（tools/list + get_pool_status 都 200 且 <1s）
+ *     ② 转换  python scripts/md2docx_batch.py <目标md>  —— 生成 docs/<同名>.docx
+ *     ③ 验收  docs/<同名>.docx 存在且 > 2000 字节      —— 成功判定只看产物，不看 exit code
+ *
+ *   ⚠️ md2docx_batch.py **转换失败也 exit 0**（脚本无退出码逻辑），所以成功与否
+ *      只能看输出里的「成功转换 1 个」/ docx 是否落盘，不能信退出码。
+ *
+ * ============================================================================
+ * 二、触发条件：连续两次成功才提醒；失败重置计数；同一轮不重复触发
+ * ============================================================================
+ *   state.consecutiveSuccess    连续成功次数（成功 +1；失败清 0）
+ *   state.totalSuccess          累计成功次数（只增不减）
+ *   state.alertedForRound       已因哪一轮（round）的「连续第 2 次成功」触发过提醒
+ *   state.lastRemindedDedupKey  提醒指纹（防同一文档/同一轮写两遍）
+ *
+ *   【提醒条件】本轮成功 且 consecutiveSuccess >= 2 且 alertedForRound !== round
+ *      → 触发一次提醒（写 state.alert + 控制台一行 `[REMIND]`），并把 alertedForRound = round
+ *      → 同一轮再次进入不会重复触发（幂等）
+ *   【为什么是「连续两次」】单次成功可能是 editor_sdk 抖动窗口（11:12 实测：探针 ✓ 后
+ *      紧接着转换仍 timed out）。要求连续 2 轮（含转换落盘）都成功，才认为真恢复。
+ *   【失败语义】本轮任一步失败 → consecutiveSuccess = 0；同时清掉 alertedForRound，
+ *      这样恢复后再次连续成功 2 轮，会**再次**提醒（新一轮，不是永久静音）。
+ *   【同一轮不重复】判定里同时看 alertedForRound === round 与 lastRemindedDedupKey，
+ *      两道幂等闸；同一轮内无论被调用几次，提醒只落一次。
+ *
+ * ============================================================================
+ * 三、提醒内容写进 docx
+ * ============================================================================
+ *   触发时：
+ *     ① 更新目标 md 首表的「三件套状态」行为 docx ✅（原 ⏳ 待补 → 已补）
+ *     ② 重跑 md2docx_batch，让 docx 反映更新后的 md
+ *     ③ 在 docx 的 word/document.xml 末尾**追加一个提醒段落**（<w:p>），内容含：
+ *        提醒时间 / 连续成功次数 / 探针耗时 / 产物大小
+ *     ④ 重生成 pdf（md2pdf.py），保持三件套同源
+ *     ⑤ 控制台打印 `[REMIND]`，state 里记 alert 对象
+ *
+ *   注意：③ 直接改 docx 的 document.xml 片段（zip 重打包，其余成员原样），追加标准
+ *   w:p + w:r + w:t；文本做 XML 转义。段前带唯一标记 REMINDER_TAG 用于幂等。
+ *
+ * ============================================================================
+ * 四、状态与日志（都在 logs/，已 .gitignore）
+ * ============================================================================
+ *   logs/md2docx-watch-state.json   状态（原子写：先 .tmp 再 rename）
+ *   logs/md2docx-watch.jsonl        每轮一行结构化记录（ts/round/ok/reason/probeMs/...）
+ *   logs/md2docx-watch.pid          运行中 PID
+ *   logs/md2docx-watch.out.log      控制台输出（UTF-8）
+ *
+ *   【PID 单例】启动时读 .pid：进程活着 → 打印「已在运行」并 exit 2。
+ *   【--max-rounds】默认 0（不限）；测试/CI 可给 1..N，跑完自动退出。
+ *   【--once】只跑一轮（等价 --max-rounds 1）。
+ *
+ * ============================================================================
+ * 五、用法
+ * ============================================================================
+ *   node scripts/watch_md2docx_20261219.mjs                          # 前台循环，默认 60s 轮询
+ *   node scripts/watch_md2docx_20261219.mjs --interval 30000 --max-rounds 20
+ *   node scripts/watch_md2docx_20261219.mjs --once                   # 只跑一轮（调试）
+ *   node scripts/watch_md2docx_20261219.mjs --status                 # 看状态
+ *   node scripts/watch_md2docx_20261219.mjs --stop                   # 停（杀 PID 文件里的进程）
+ *   node scripts/watch_md2docx_20261219.mjs --target docs/xxx.md     # 指定目标 md（默认 20261219 说明）
+ *
+ *   退出码：0 正常结束（--max-rounds 跑完）/ 1 参数或环境错误 / 2 已在运行
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const LOGS = path.join(ROOT, 'logs');
+const STATE_F = path.join(LOGS, 'md2docx-watch-state.json');
+const JSONL_F = path.join(LOGS, 'md2docx-watch.jsonl');
+const PID_F = path.join(LOGS, 'md2docx-watch.pid');
+
+const DEFAULT_TARGET = 'docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.md';
+
+/* ==========================================================================
+ * 参数
+ * ======================================================================== */
+
+const ARGV = process.argv.slice(2);
+
+function parseArgs(argv) {
+  const o = { interval: 60000, maxRounds: 0, once: false, status: false, stop: false,
+              target: DEFAULT_TARGET, help: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    const bare = a.split('=')[0];
+    const val = a.includes('=') ? a.split('=').slice(1).join('=') : null;
+    if (bare === '--interval') { o.interval = Number(val !== null ? val : argv[++i]); }
+    else if (bare === '--max-rounds') { o.maxRounds = Number(val !== null ? val : argv[++i]); }
+    else if (bare === '--once') { o.once = true; }
+    else if (bare === '--status') { o.status = true; }
+    else if (bare === '--stop') { o.stop = true; }
+    else if (bare === '--target') { o.target = val !== null ? val : argv[++i]; }
+    else if (bare === '--help') { o.help = true; }
+    else { console.error(`[md2docx-watch] 未知参数：${a}`); console.error('[md2docx-watch] 可用：--interval --max-rounds --once --status --stop --target --help'); process.exit(1); }
+  }
+  if (!Number.isFinite(o.interval) || o.interval < 2000) { console.error('[md2docx-watch] --interval 必须 ≥ 2000ms'); process.exit(1); }
+  if (!Number.isFinite(o.maxRounds) || o.maxRounds < 0) { console.error('[md2docx-watch] --max-rounds 必须 ≥ 0'); process.exit(1); }
+  return o;
+}
+
+const OPT = parseArgs(ARGV);
+
+/* ==========================================================================
+ * 小工具
+ * ======================================================================== */
+
+function nowIso() { return new Date().toISOString(); }
+function nowLocal() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch { return false; }
+}
+
+function readState() {
+  try {
+    const s = JSON.parse(fs.readFileSync(STATE_F, 'utf8'));
+    if (s && typeof s === 'object') return s;
+  } catch { /* 不存在或损坏 → 用默认 */ }
+  return {
+    startedAt: null, updatedAt: null, round: 0,
+    consecutiveSuccess: 0, totalSuccess: 0, totalFail: 0,
+    alertedForRound: null, lastRemindedDedupKey: null, alert: null,
+    lastRound: null,
+  };
+}
+
+function writeState(s) {
+  s.updatedAt = nowIso();
+  fs.mkdirSync(LOGS, { recursive: true });
+  const tmp = STATE_F + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(s, null, 2) + '\n', 'utf8');
+  fs.renameSync(tmp, STATE_F);
+}
+
+function appendJsonl(rec) {
+  fs.mkdirSync(LOGS, { recursive: true });
+  fs.appendFileSync(JSONL_F, JSON.stringify(rec) + '\n', 'utf8');
+}
+
+/* ==========================================================================
+ * 一轮：探针 → 转换 → 验收
+ * ======================================================================== */
+
+function runProbe() {
+  const r = spawnSync(process.execPath, [path.join(HERE, 'check_editor_sdk.mjs')], {
+    cwd: ROOT, encoding: 'utf8', timeout: 30000,
+  });
+  const out = `${r.stdout || ''}${r.stderr || ''}`.trim();
+  const ok = r.status === 0 && /✓\s*editor_sdk 可用/.test(out);
+  const m = out.match(/（(\d+)ms）/);
+  return { ok, ms: m ? Number(m[1]) : null, out };
+}
+
+function runConvert(targetAbs) {
+  const py = process.platform === 'win32' ? 'python' : 'python3';
+  const r = spawnSync(py, [path.join(HERE, 'md2docx_batch.py'), targetAbs], {
+    cwd: ROOT, encoding: 'utf8', timeout: 180000,
+  });
+  const out = `${r.stdout || ''}${r.stderr || ''}`.trim();
+  const okMes = /成功转换\s*1\s*个/.test(out);
+  return { rc: r.status, ok: okMes, out };
+}
+
+function docxPathOf(targetAbs) {
+  return targetAbs.replace(/\.md$/i, '.docx');
+}
+
+function oneRound(opt) {
+  const targetAbs = path.isAbsolute(opt.target) ? opt.target : path.join(ROOT, opt.target);
+  const docxAbs = docxPathOf(targetAbs);
+  const startedAt = nowIso();
+
+  // ① 探针
+  const probe = runProbe();
+  if (!probe.ok) {
+    return { ok: false, reason: 'editor_sdk 不可用: ' + probe.out.split('\n')[0], probeMs: probe.ms,
+             startedAt, finishedAt: nowIso(), docxSize: null };
+  }
+
+  // ② 转换
+  const conv = runConvert(targetAbs);
+  if (!conv.ok) {
+    return { ok: false, reason: '转换失败: ' + (conv.out.split('\n').slice(-2).join(' ') || `rc=${conv.rc}`),
+             probeMs: probe.ms, startedAt, finishedAt: nowIso(), docxSize: null };
+  }
+
+  // ③ 验收：产物存在且 > 2000 字节（md2docx_batch 的 ok 判据同款）
+  let size = null;
+  try { size = fs.statSync(docxAbs).size; } catch { /* 未生成 */ }
+  if (size === null || size <= 2000) {
+    return { ok: false, reason: `产物异常（docx ${size === null ? '不存在' : size + ' 字节'}）`,
+             probeMs: probe.ms, startedAt, finishedAt: nowIso(), docxSize: size };
+  }
+  return { ok: true, reason: 'ok', probeMs: probe.ms, startedAt, finishedAt: nowIso(), docxSize: size };
+}
+
+/* ==========================================================================
+ * 提醒：写 docx（追加段落）+ 更新首表状态行 + 重生成 pdf
+ * ======================================================================== */
+
+function xmlEscape(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** 在 docx 的 word/document.xml 末尾追加一个提醒段落（zip 重打包，带幂等标记）。 */
+const REMINDER_TAG = 'md2docx-watch-reminder';
+
+function appendReminderToDocx(docxAbs, sentence) {
+  const py = `
+import sys, zipfile, os
+docx = sys.argv[1]
+text = sys.argv[2]
+tag = sys.argv[3]
+tmp = docx + '.tmp'
+with zipfile.ZipFile(docx) as z:
+    names = z.namelist()
+    data = {n: z.read(n) for n in names}
+xml = data.get('word/document.xml', b'').decode('utf-8')
+if tag not in xml:
+    para = ('<w:p><w:r><w:t xml:space="preserve">' + tag + ' ' + text + '</w:t></w:r></w:p>')
+    if '</w:body>' in xml:
+        xml = xml.replace('</w:body>', para + '</w:body>', 1)
+    else:
+        xml = xml.replace('</w:document>', para + '</w:document>', 1)
+    data['word/document.xml'] = xml.encode('utf-8')
+with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as zo:
+    for n in names:
+        zo.writestr(n, data[n])
+os.replace(tmp, docx)
+print('appended')
+`;
+  const r = spawnSync('python', ['-c', py, docxAbs, sentence, REMINDER_TAG], {
+    cwd: ROOT, encoding: 'utf8', timeout: 60000,
+  });
+  if (r.status !== 0) throw new Error(`appendReminder 失败：${(r.stderr || r.stdout || '').slice(0, 300)}`);
+  return (r.stdout || '').trim();
+}
+
+/** 更新 md 首表的「三件套状态」行：把 docx ⏳ 待补 改成 docx ✅（已补） */
+function updateMdStatusRow(mdAbs, remind) {
+  let text = fs.readFileSync(mdAbs, 'utf8');
+  const before = text;
+  text = text.replace(/docx\s*⏳\s*待补[^|]*/m, `docx ✅（已补 · ${remind.local} · 连续 ${remind.consecutive} 次成功）`);
+  if (text !== before) fs.writeFileSync(mdAbs, text, 'utf8');
+  return text !== before;
+}
+
+function runPdf(mdAbs) {
+  const pdfAbs = mdAbs.replace(/\.md$/i, '.pdf');
+  const r = spawnSync('python', [path.join(HERE, 'md2pdf.py'), mdAbs, pdfAbs], {
+    cwd: ROOT, encoding: 'utf8', timeout: 120000,
+  });
+  return { ok: r.status === 0 && fs.existsSync(pdfAbs), rc: r.status, out: `${r.stdout || ''}${r.stderr || ''}`.trim() };
+}
+
+/* ==========================================================================
+ * 主流程
+ * ======================================================================== */
+
+function printStatus() {
+  const s = readState();
+  console.log('[md2docx-watch] 状态：');
+  console.log(JSON.stringify(s, null, 2));
+  try {
+    const pid = parseInt(fs.readFileSync(PID_F, 'utf8').trim(), 10);
+    console.log(`[md2docx-watch] PID 文件：${pid}（${pidAlive(pid) ? '存活' : '已退出'}）`);
+  } catch { console.log('[md2docx-watch] PID 文件：无'); }
+}
+
+function stopIt() {
+  let pid = null;
+  try { pid = parseInt(fs.readFileSync(PID_F, 'utf8').trim(), 10); } catch { /* */ }
+  if (!pid || !pidAlive(pid)) { console.log('[md2docx-watch] 没有运行中的实例（PID 文件缺失或进程已退出）'); return 0; }
+  try { process.kill(pid, 'SIGTERM'); } catch { try { process.kill(pid); } catch { /* */ } }
+  console.log(`[md2docx-watch] 已发 SIGTERM → PID ${pid}`);
+  return 0;
+}
+
+if (OPT.help) {
+  console.log('用法: node scripts/watch_md2docx_20261219.mjs [--interval 60000] [--max-rounds N] [--once] [--status] [--stop] [--target docs/xxx.md]');
+  process.exit(0);
+}
+if (OPT.status) { printStatus(); process.exit(0); }
+if (OPT.stop) { process.exit(stopIt()); }
+if (OPT.once) OPT.maxRounds = 1;
+
+// PID 单例：另一个实例在跑就退出
+fs.mkdirSync(LOGS, { recursive: true });
+try {
+  const oldPid = parseInt(fs.readFileSync(PID_F, 'utf8').trim(), 10);
+  if (pidAlive(oldPid) && oldPid !== process.pid) {
+    console.error(`[md2docx-watch] 已有实例在运行（PID ${oldPid}），退出。--status 可查看状态，--stop 可停止。`);
+    process.exit(2);
+  }
+} catch { /* 无 PID 文件 → 正常启动 */ }
+fs.writeFileSync(PID_F, String(process.pid), 'utf8');
+
+// 状态初始化
+const state = readState();
+if (!state.startedAt) state.startedAt = nowIso();
+if (typeof state.round !== 'number') state.round = 0;
+if (typeof state.consecutiveSuccess !== 'number') state.consecutiveSuccess = 0;
+if (typeof state.totalSuccess !== 'number') state.totalSuccess = 0;
+if (typeof state.totalFail !== 'number') state.totalFail = 0;
+if (state.alertedForRound === undefined) state.alertedForRound = null;
+
+console.log(`[md2docx-watch] 启动：PID ${process.pid}，目标 ${OPT.target}，轮询 ${OPT.interval}ms，最多 ${OPT.maxRounds || '不限'} 轮`);
+console.log(`[md2docx-watch] 规则：连续成功 ≥ 2 轮触发提醒；失败重置连续计数；同一轮不重复提醒`);
+
+/* ---------- 提醒触发 ---------- */
+
+function triggerRemind(round, probeMs, docxSize) {
+  const mdAbs = path.isAbsolute(OPT.target) ? OPT.target : path.join(ROOT, OPT.target);
+  const docxAbs = docxPathOf(mdAbs);
+  const local = nowLocal();
+  const remind = {
+    ts: nowIso(), local, round,
+    consecutive: state.consecutiveSuccess,
+    probeMs, docxSize,
+    docx: path.relative(ROOT, docxAbs).replace(/\\/g, '/'),
+  };
+
+  // 幂等双保险：同一轮 / 同一指纹不重复
+  const dedupKey = `${round}|${path.basename(docxAbs)}|${remind.local}`;
+  if (state.alertedForRound === round || state.lastRemindedDedupKey === dedupKey) {
+    return { fired: false, reason: 'duplicate' };
+  }
+
+  // ① 更新 md 首表状态行（只改一次，已是 ✅ 不动）
+  let mdChanged = false;
+  try { mdChanged = updateMdStatusRow(mdAbs, remind); } catch (e) { console.error('[md2docx-watch] 更新 md 失败：', e.message); }
+
+  // ② 让 docx 反映改后的 md（不改也重转一次确保 docx 最新）
+  try {
+    const c = runConvert(mdAbs);
+    if (!c.ok) console.error('[md2docx-watch] 提醒前重转 docx 失败：', c.out.split('\n').slice(-2).join(' '));
+  } catch (e) { console.error('[md2docx-watch] 提醒前重转 docx 异常：', e.message); }
+
+  // ③ 往 docx 追加提醒段落
+  const sentence = `[提醒] ${local}：editor_sdk 已恢复，docx 已补生成（连续 ${state.consecutiveSuccess} 次成功 · 探针 ${probeMs ?? '?'}ms · ${docxSize} 字节）`;
+  try { appendReminderToDocx(docxAbs, xmlEscape(sentence)); }
+  catch (e) { console.error('[md2docx-watch] 追加 docx 提醒失败：', e.message); }
+
+  // ④ 重生成 pdf（保持与 md 一致）
+  try { runPdf(mdAbs); } catch (e) { console.error('[md2docx-watch] 重生成 pdf 异常：', e.message); }
+
+  // ⑤ 记录
+  state.alertedForRound = round;
+  state.lastRemindedDedupKey = dedupKey;
+  state.alert = { ...remind, sentence, mdChanged };
+  console.log(`[REMIND] ${sentence}`);
+  return { fired: true };
+}
+
+/* ---------- 主循环 ---------- */
+
+const startRound = state.round || 0;
+let round = startRound;
+const stopInfo = { stopped: false };
+process.on('SIGINT', () => { stopInfo.stopped = true; console.log('\n[md2docx-watch] 收 SIGINT，退出本轮后停止'); });
+process.on('SIGTERM', () => { stopInfo.stopped = true; });
+
+while (!stopInfo.stopped) {
+  round += 1;
+  state.round = round;
+  const rec = oneRound(OPT);
+  const row = {
+    ts: nowIso(), local: nowLocal(), round, ok: rec.ok,
+    reason: rec.reason, probeMs: rec.probeMs, docxSize: rec.docxSize,
+    consecutive: null, fired: false,
+  };
+
+  if (rec.ok) {
+    state.consecutiveSuccess += 1;
+    state.totalSuccess += 1;
+  } else {
+    state.consecutiveSuccess = 0;
+    state.totalFail += 1;
+    // 失败 → 重置「已提醒轮次」，让恢复后的新一轮连续成功可以再次提醒
+    if (state.alertedForRound !== null) {
+      console.log(`[md2docx-watch] 失败 → 重置连续计数（原已提醒轮次 ${state.alertedForRound}）`);
+      state.alertedForRound = null;
+    }
+  }
+  row.consecutive = state.consecutiveSuccess;
+
+  // 提醒判定：仅当「本轮成功 且 连续成功 ≥ 2 且 本轮还没提醒过」
+  if (rec.ok && state.consecutiveSuccess >= 2 && state.alertedForRound !== round) {
+    try {
+      const r = triggerRemind(round, rec.probeMs, rec.docxSize);
+      row.fired = r.fired;
+    } catch (e) {
+      console.error('[md2docx-watch] 提醒处理异常：', e.message);
+    }
+  }
+
+  state.lastRound = { ...row };
+  appendJsonl(row);
+  writeState(state);
+
+  const tag = rec.ok ? `✓ 成功（连续 ${state.consecutiveSuccess}）` : `✗ 失败（${rec.reason}）`;
+  console.log(`[${row.local}] 第 ${round} 轮 ${tag}${row.fired ? '  → 已触发提醒' : ''}`);
+
+  // 轮数限制按「本次启动跑了几轮」算（循环起始 round 可能不是 1：
+  //   state.round 是累计轮次，续跑时会接着上次的号）
+  if (OPT.maxRounds > 0 && (round - startRound) >= OPT.maxRounds) break;
+  if (stopInfo.stopped) break;
+  // 可中断 sleep
+  const until = Date.now() + OPT.interval;
+  while (Date.now() < until && !stopInfo.stopped) {
+    await new Promise((r) => setTimeout(r, Math.min(500, until - Date.now())));
+  }
+}
+
+// 收尾：只有自己写的 PID 文件才删
+try {
+  const cur = parseInt(fs.readFileSync(PID_F, 'utf8').trim(), 10);
+  if (cur === process.pid) fs.unlinkSync(PID_F);
+} catch { /* */ }
+writeState(state);
+console.log(`[md2docx-watch] 结束（本次共跑 ${round - startRound} 轮）`);
+process.exit(0);

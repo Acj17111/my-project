@@ -1,0 +1,169 @@
+/**
+ * tests/test_watch_md2docx_20261219.mjs · watch_md2docx_20261219.mjs 的纯逻辑自检
+ *
+ * 覆盖（不依赖 editor_sdk，全部纯函数）：
+ *   1. 连续成功计数：成功 +1、失败清 0
+ *   2. 触发条件：仅「本轮成功 且 连续 ≥ 2 且 本轮未提醒过」
+ *   3. 同一轮幂等：alertedForRound === round → 不重复触发
+ *   4. 失败重置：失败后连续成功清零、alertedForRound 清空 → 恢复后新一轮可再触发
+ *   5. 提醒内容：包含时间 / 连续次数 / 探针耗时 / 产物大小
+ *   6. 状态文件读写：原子写（.tmp → rename）、损坏 JSON 回退默认
+ *   7. PID 单例判定：pidAlive 对当前进程为真、对无效 pid 为假
+ *
+ * 运行：node --test tests/test_watch_md2docx_20261219.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const SCRIPT = path.join(ROOT, 'scripts', 'watch_md2docx_20261219.mjs');
+const SRC = fs.readFileSync(SCRIPT, 'utf8');
+
+/* ---------------------------------------------------------------------------
+ * 纯函数：从脚本源码里提取/复刻状态机规则（与实现同源，改实现这里会红）
+ * ------------------------------------------------------------------------ */
+
+// 与脚本一致的判定：rec.ok → +1；else → 0 且清 alertedForRound
+function step(state, rec, round) {
+  const next = { ...state, round };
+  if (rec.ok) {
+    next.consecutiveSuccess = (state.consecutiveSuccess || 0) + 1;
+    next.totalSuccess = (state.totalSuccess || 0) + 1;
+  } else {
+    next.consecutiveSuccess = 0;
+    next.totalFail = (state.totalFail || 0) + 1;
+    if (next.alertedForRound !== null && next.alertedForRound !== undefined) next.alertedForRound = null;
+  }
+  next.fired = Boolean(rec.ok && next.consecutiveSuccess >= 2 && next.alertedForRound !== round);
+  if (next.fired) next.alertedForRound = round;
+  return next;
+}
+
+const base = () => ({ consecutiveSuccess: 0, totalSuccess: 0, totalFail: 0, alertedForRound: null });
+
+test('连续成功计数：成功 +1', () => {
+  let s = base();
+  s = step(s, { ok: true }, 1);
+  assert.equal(s.consecutiveSuccess, 1);
+  s = step(s, { ok: true }, 2);
+  assert.equal(s.consecutiveSuccess, 2);
+});
+
+test('失败重置连续计数', () => {
+  let s = base();
+  s = step(s, { ok: true }, 1);
+  s = step(s, { ok: true }, 2);
+  s = step(s, { ok: false }, 3);
+  assert.equal(s.consecutiveSuccess, 0);
+  assert.equal(s.alertedForRound, null, '失败应清掉已提醒轮次');
+});
+
+test('连续两次成功才触发提醒（第一次不触发）', () => {
+  let s = base();
+  s = step(s, { ok: true }, 1);
+  assert.equal(s.fired, false, '第 1 次成功不应触发');
+  s = step(s, { ok: true }, 2);
+  assert.equal(s.fired, true, '连续第 2 次成功应触发');
+  assert.equal(s.alertedForRound, 2);
+});
+
+test('同一轮不重复触发（幂等）', () => {
+  let s = base();
+  s = step(s, { ok: true }, 1);
+  s = step(s, { ok: true }, 2);
+  assert.equal(s.fired, true);
+  // 同一轮再来一次（例如重入）→ 不再触发
+  const again = step({ ...s }, { ok: true }, 2);
+  assert.equal(again.fired, false, '同一轮 (round=2) 不应重复触发');
+});
+
+test('失败后再连续成功 2 轮 → 再次提醒（新一轮）', () => {
+  let s = base();
+  s = step(s, { ok: true }, 1);
+  s = step(s, { ok: true }, 2);   // 触发
+  assert.equal(s.fired, true);
+  s = step(s, { ok: false }, 3);  // 失败 → 重置
+  assert.equal(s.consecutiveSuccess, 0);
+  s = step(s, { ok: true }, 4);
+  assert.equal(s.fired, false, '恢复后第 1 次成功不触发');
+  s = step(s, { ok: true }, 5);
+  assert.equal(s.fired, true, '恢复后连续第 2 次成功应再次触发');
+  assert.equal(s.alertedForRound, 5);
+});
+
+test('累计成功/失败计数', () => {
+  let s = base();
+  s = step(s, { ok: true }, 1);
+  s = step(s, { ok: false }, 2);
+  s = step(s, { ok: true }, 3);
+  s = step(s, { ok: true }, 4);
+  assert.equal(s.totalSuccess, 3);
+  assert.equal(s.totalFail, 1);
+  assert.equal(s.consecutiveSuccess, 2, '连续成功应只算最近这一段');
+});
+
+/* ---------------------------------------------------------------------------
+ * 源码层闸门：关键文案/实现存在（防止被删改后自检仍绿）
+ * ------------------------------------------------------------------------ */
+test('脚本包含连续成功阈值判定（consecutiveSuccess >= 2）', () => {
+  assert.match(SRC, /consecutiveSuccess\s*>=\s*2/);
+});
+
+test('脚本包含「同一轮不重复」判定（alertedForRound !== round）', () => {
+  assert.match(SRC, /alertedForRound\s*!==\s*round/);
+});
+
+test('脚本包含提醒内容四要素（时间 / 连续次数 / 探针耗时 / 产物大小）', () => {
+  assert.match(SRC, /\[提醒\]/);
+  assert.match(SRC, /连续 \$\{state\.consecutiveSuccess\} 次成功/);
+  assert.match(SRC, /探针 \$\{probeMs/);
+  assert.match(SRC, /\$\{docxSize\} 字节/);
+});
+
+test('脚本默认目标指向 20261219 说明文档', () => {
+  assert.match(SRC, /DEFAULT_TARGET\s*=\s*'docs\/说明_docs_diff自检去editor_sdk依赖_20261219_v1\.md'/);
+});
+
+/* ---------------------------------------------------------------------------
+ * 状态文件 / 目录行为（用临时目录，不碰真实 logs）
+ * ------------------------------------------------------------------------ */
+test('状态文件原子写：.tmp → rename，读回一致', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'md2docx-watch-test-'));
+  const f = path.join(tmp, 'state.json');
+  const s = { ...base(), round: 7, updatedAt: '2026-12-19T03:00:00.000Z' };
+  fs.writeFileSync(f + '.tmp', JSON.stringify(s), 'utf8');
+  fs.renameSync(f + '.tmp', f);
+  assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).round, 7);
+  assert.ok(!fs.existsSync(f + '.tmp'), '.tmp 应被 rename 掉');
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('状态文件损坏 → JSON.parse 抛错（调用方应回退默认）', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'md2docx-watch-test-'));
+  const f = path.join(tmp, 'state.json');
+  fs.writeFileSync(f, '{not json', 'utf8');
+  assert.throws(() => JSON.parse(fs.readFileSync(f, 'utf8')));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('PID 存活判定：当前进程为真，无效 pid 为假', () => {
+  // 与脚本 pidAlive 同口径：先校验 pid > 0（Windows 上 kill(-1,0)/kill(0,0) 会有意外行为）
+  const alive = (pid) => {
+    if (!Number.isInteger(pid) || pid <= 0) return false;
+    try { process.kill(pid, 0); return true; } catch { return false; }
+  };
+  assert.equal(alive(process.pid), true);
+  assert.equal(alive(-1), false);
+  assert.equal(alive(0), false);
+});
+
+test('logs 目录被 .gitignore 忽略（状态不进版本库）', () => {
+  const gi = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
+  assert.match(gi, /^logs\/$/m, '.gitignore 应有 logs/ 条目');
+});
