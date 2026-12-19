@@ -92,10 +92,10 @@ const RETRY_BACKOFF_MS = [150, 300];   // 第 1 次重试前 150ms，第 2 次�
  *       只做「有限次」：长退避也是有限次，失败即返回，不无限循环、不拖死主流程。
  * 顺序保证：先短退避（150/300ms），再长退避（LONG_RETRY_BACKOFF_MS）。短退避成功就
  *           直接返回，不会走长退避；4xx 在短退避阶段就被拦下，长退避不会触发。
- * 状态清理：长退避期间临时记录 `longRetries`，返回前统一删除内部字段（`retryable`/
- *           `longRetryable`），对外只暴露 `retries`（短重试次数）、`longRetries`（长退避次数）。
+ * 状态清理：长退避期间临时记录 `longRetries`，返回前统一删除内部字段（`retryable`），
+ *           对外只暴露 `retries`（短重试次数）、`longRetries`（长退避次数）。
  * 日志：走长退避时 console.error 打一行（含等待 ms 与次数）——只读、可关（quiet）。
- * 可关闭：传 longRetries: 0 关闭长退避（只走短退避），传 shortRetries 可单独控制短退避。
+ * 可关闭：传 longRetries: 0 关闭长退避（只走短退避）；短重试次数由 opts.retries 控制（0 = 不短重试）。
  */
 const LONG_RETRY_COUNT = 1;                // 长退避次数（1 次 = 短退试用尽后再等一次）
 const LONG_RETRY_BACKOFF_MS = [3000];      // 长退避等待时长（ms）；数组可逐次递增
