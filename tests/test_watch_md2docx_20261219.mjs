@@ -224,8 +224,10 @@ test('oneRound 改为 async 且被 await（探针异步链路完整）', () => {
 /* ---------------------------------------------------------------------------
  * 2026-12-19 三改：未满足连续 2 轮成功前不触发 [REMIND]、不补 docx
  * ------------------------------------------------------------------------ */
-test('普通轮转换 keepDocx=false（判定后删产物，不补 docx）', () => {
-  assert.match(SRC, /runConvert\(targetAbs,\s*\{\s*keepDocx:\s*false\s*\}\)/);
+test('普通轮转换 keepDocx 由「是否已触发过」决定（未触发 false 删产物；已触发 true 保留 docx）', () => {
+  assert.match(SRC, /keepDocx:\s*docxAlreadyDelivered\(\)/);
+  assert.match(SRC, /function docxAlreadyDelivered\(\)/);
+  assert.match(SRC, /return state\.alert\s*!==\s*null\s*&&\s*state\.alertedForRound\s*!==\s*null/);
 });
 
 test('触发轮（triggerRemind）才 keepDocx=true（docx 只在连续 2 轮成功时落盘）', () => {
