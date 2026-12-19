@@ -440,11 +440,23 @@ let round = startRound;
 const stopInfo = { stopped: false };
 process.on('SIGINT', () => { stopInfo.stopped = true; console.log('\n[md2docx-watch] 收 SIGINT，退出本轮后停止'); });
 process.on('SIGTERM', () => { stopInfo.stopped = true; });
+// 兜底：未捕获异常/未处理 rejection 一律记录但不退出进程，保持「失败后服务仍运行」。
+process.on('uncaughtException', (e) => { console.error('[md2docx-watch] uncaughtException（保持运行，等待下一轮）：', e && e.stack ? e.stack : e); });
+process.on('unhandledRejection', (e) => { console.error('[md2docx-watch] unhandledRejection（保持运行，等待下一轮）：', e && e.stack ? e.stack : e); });
 
 while (!stopInfo.stopped) {
   round += 1;
   state.round = round;
-  const rec = await oneRound(OPT);
+  // 整轮包 try/catch：oneRound/状态更新/写盘任何一步抛错都不中断循环，
+  // 记为「本轮失败」→ 计数清零 → 继续按 30s 节奏重试（失败后服务保持运行）。
+  let rec;
+  try {
+    rec = await oneRound(OPT);
+  } catch (e) {
+    rec = { ok: false, reason: '本轮异常: ' + (e && e.message ? e.message : String(e)), probeMs: null,
+            startedAt: nowIso(), finishedAt: nowIso(), docxSize: null };
+    console.error('[md2docx-watch] 本轮异常（不退出，30s 后重试）：', e && e.stack ? e.stack : e);
+  }
   const row = {
     ts: nowIso(), local: nowLocal(), round, ok: rec.ok,
     reason: rec.reason, probeMs: rec.probeMs, docxSize: rec.docxSize,
