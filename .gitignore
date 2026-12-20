@@ -109,3 +109,6 @@ scripts/push_backup_branch_20261216.sh
 # 本地推送后检查包装脚本（2026-12-16：先 git push 再跑 6 组检查，配合 alias.psh 使用，仅供本机，不入库）
 # 适用条件：仅 scripts/push_with_check.sh 这一个文件；其它 *.sh 不受影响
 scripts/push_with_check.sh
+# 表格素材目录（2026-12-20：建表前的临时数据，如 .sheet-materials/<时间戳>/check7.json + index.md）
+# 适用条件：仓库根下 .sheet-materials/ 整个目录；只在建表过程中用，属过程产物，不入库
+.sheet-materials/
