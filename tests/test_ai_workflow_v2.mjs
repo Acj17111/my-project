@@ -19,7 +19,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { OpsEngine, trafficLightOf, AMBER_WINDOW_DAYS_DEFAULT, amberWindowDaysOf } from '../shared/engine.js';
+import {
+  OpsEngine, trafficLightOf, AMBER_WINDOW_DAYS_DEFAULT, amberWindowDaysOf,
+  isValidWorkflowDateKey, resolveWorkflowDateKey,
+} from '../shared/engine.js';
 import { startAiWorkflowScheduler } from '../server/index.js';
 import {
   parseWeeklyMeetingPlan, buildWeeklyPlanChart, buildMaterialArrivalChart,
@@ -700,6 +703,35 @@ test('组11-2 归档后自动校验：run.detail.validation 记录 issues（S3 �
     assert.equal(typeof row.detail.validation.ok, 'boolean', 'validation.ok 应为布尔');
     assert.ok(Number.isFinite(row.detail.validation.checked), 'validation.checked 为检查条数');
     assert.ok(Array.isArray(row.detail.validation.issues), 'validation.issues 为数组');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+
+/* ==========================================================================
+ * 组 12 · R7 判据与调度器 dateKey 的兼容回归
+ * ========================================================================== */
+
+test('组12-1 调度器本地 dateKey 形状不被 R7 判据误拒（两条工作流入口）', () => {
+  // server/index.js:318-321 的本地 getter 生成 dateKey，再于 :327 / :364 传 { today: dateKey }。
+  // 这里按同样形状造串，确认端点层之外的调度器路径仍能跑通。
+  const nowIso = '2026-12-10T10:00:00.000Z';
+  const now = new Date(nowIso);
+  const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    + `-${String(now.getDate()).padStart(2, '0')}`;
+  assert.equal(isValidWorkflowDateKey(dateKey), true);
+  assert.equal(resolveWorkflowDateKey({ today: dateKey }, nowIso), dateKey);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb_r7_sched_'));
+  try {
+    const eng = new OpsEngine({ dataDir: dir, now: () => nowIso });
+    const push = eng.runDailyPlanPush({ today: dateKey });
+    const archive = eng.runDailyArchive({ today: dateKey });
+    assert.equal(push.dateKey, dateKey, '调度器补推不得被误拒');
+    assert.equal(archive.dateKey, dateKey, '调度器归档不得被误拒');
+    assert.ok((eng.d.aiWorkflowRuns || []).every((x) => x && x.dateKey === dateKey),
+      '执行记录的 dateKey 应全为调度器给定的合法业务日');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

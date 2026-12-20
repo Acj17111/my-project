@@ -201,6 +201,71 @@ export const AI_RUNS_RETENTION_DAYS = (() => {
  */
 export const AI_RUNS_PRUNE_EVERY_WRITES = 50;
 
+// ---------------------------------------------------------------------------
+// 【R7 · 工作流显式业务日判据】唯一真源
+//
+// 手动端点 POST /api/v2/ai/workflow/push|archive 的 body.date、runDailyPlanPush /
+// runDailyArchive 的 opts.today、server 调度器传来的 dateKey 共用这一把尺子。
+// 判据与 recordDailyAuto 的 /^\d{4}-\d{2}-\d{2}$/ 同款（YYYY-MM-DD 形状）；
+// 这里不复制正则字面量，recordDailyAuto 也改调 isValidWorkflowDateKey，
+// 避免两处各自演化。形状之外只校验月/日的**取值范围**（01-12 / 01-31），
+// 不做日历有效性（'2026-02-30' 是合法格式串，是否为真实日期属 R11 另议），
+// 以免误拒调度器边界值。
+// ---------------------------------------------------------------------------
+const WORKFLOW_DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * 显式传入的工作流业务日是否为合法的格式串。
+ *
+ * 必须是字符串本身（不做 String() 转换）：端点层已先把 body.date 归一化成
+ * trim 后的字符串，引擎入口则直接面对调用方的 opts.today。数字 / 对象 / null
+ * 一律不算合法，避免隐式转换把 '12345' 之类的脏值放进分隔符结构。
+ * 月份/日期取值范围属于「格式串」的一部分（'2026-13-01' 非法），但各月天数
+ * 与闰年判定不做（'2026-02-30' 放行）——那是日历有效性，另议。
+ *
+ * @param {*} value 待判定的值
+ * @returns {boolean} 合法 YYYY-MM-DD 格式串返回 true
+ */
+export function isValidWorkflowDateKey(value) {
+  if (typeof value !== 'string' || !WORKFLOW_DATE_KEY_RE.test(value)) return false;
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31;
+}
+
+/**
+ * 解析两条每日工作流的业务日：显式 today 必须先过格式判据，未显式传入才兜底。
+ *
+ * 【为什么不静默回落】非法显式 date 若回落到本地业务日，调用方会以为自己
+ * 指定了某一天，实际写到另一天的日档里；而 '|' 之类字符还会污染
+ * `${groupCode}|${dateKey}` 的分隔符结构。这里在写 aiWorkflowRuns 之前抛错。
+ *
+ * @param {object} opts runDailyPlanPush / runDailyArchive 的入参
+ * @param {string} nowIso 引擎当前时刻（ISO），用于 localDateOnly 兜底
+ * @returns {string} 'YYYY-MM-DD'
+ * @throws {Error} INVALID_DATE —— 显式传入的 today 不是合法格式串
+ */
+export function resolveWorkflowDateKey(opts, nowIso) {
+  const explicit = opts && opts.today;
+  if (explicit === undefined) return AI_DOC_WORKFLOW.localDateOnly(nowIso);
+  if (!isValidWorkflowDateKey(explicit)) {
+    const err = new Error(`INVALID_DATE: today 必须是 YYYY-MM-DD 格式串，实得 ${String(explicit).slice(0, 120)}`);
+    err.errCode = 'INVALID_DATE';
+    throw err;
+  }
+  return explicit;
+}
+
+/**
+ * 【R6 · 日档归属标记】只有本流程新建的当日 documents 档案才带这个标记。
+ *
+ * 与 dailyArchives 行的 source: 'AI_DOC_AUTO' 是两回事：那个是日档行来源，
+ * 本常量是 archives[].dailyKeySource，用来区分「服务端写的 dailyKey」与
+ * 「直写数据 / 导入伪造的 dailyKey」。不用 createdBy（取 aiDocIds[0] 不稳定）
+ * 也不用 note（可变文案）作判据。
+ */
+export const AI_DOC_DAILY_KEY_SOURCE = 'AI_DOC_AUTO';
+
 /**
  * 幂等重放缓存（`this.idempotency`）的容量上限：最多保留多少条已成功响应。
  *
@@ -1672,7 +1737,8 @@ export class OpsEngine {  /**
   //   flow.js 禁止 import ./engine.js（文件头红线），故接线点只能放在本包装器。
   recordDailyAuto(spec, ctx) {
     const s = spec || {};
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(s.date || ''))
+    // 【R7】与 resolveWorkflowDateKey / 手动端点共用同一个判据，不另写一份正则。
+    const date = isValidWorkflowDateKey(String(s.date || ''))
       ? String(s.date) : AI_DOC_WORKFLOW.localDateOnly(this.now());
     try { return recordDaily(this, ctx, { ...s, date, trigger: s.trigger || 'AUTO' }); } catch { return null; }
   }
@@ -2480,7 +2546,10 @@ export class OpsEngine {  /**
     // 【M4 · 业务日兜底】与 server 调度器 dateKey / isDue / recordDailyAuto 同源，
     //   手动端点不带 date 时不能再落 UTC 切片，否则 UTC+8 00:00–08:00 会把
     //   当天的工作流记到前一天（与消息侧 localDateOnly 分家）。
-    const dateKey = opts.today || AI_DOC_WORKFLOW.localDateOnly(nowIso);
+    // 【R7 · 显式非法 date】仅当 opts.today 显式传入才校验格式；非法值由
+    //   resolveWorkflowDateKey 抛 INVALID_DATE，不静默回落本地日、不写 aiWorkflowRuns。
+    //   未传（undefined）仍走 localDateOnly 兜底，调度器的合法 dateKey 不受影响。
+    const dateKey = resolveWorkflowDateKey(opts, nowIso);
     const kind = 'daily_push';
     const summary = { dateKey, total: 0, pushed: 0, skipped: 0, failed: 0, details: [] };
 
@@ -2660,7 +2729,9 @@ export class OpsEngine {  /**
     // 【M4 · 业务日兜底】手动端点 /api/v2/ai/workflow/archive 不带 date 时走这里；
     //   必须与 summarizeDailyWindow 的消息过滤同用本地业务日，否则 UTC+8
     //   00:00–08:00 会建前一天日档、漏掉当日早班消息。
-    const dateKey = opts.today || AI_DOC_WORKFLOW.localDateOnly(nowIso);
+    // 【R7 · 显式非法 date】与 runDailyPlanPush 共用 resolveWorkflowDateKey；
+    //   校验放在组内 try/catch 之外，非法值不得落到「失败组」执行记录里。
+    const dateKey = resolveWorkflowDateKey(opts, nowIso);
     const kind = 'daily_archive';
     const summary = { dateKey, total: 0, archived: 0, skipped: 0, empty: 0, failed: 0, details: [] };
 
@@ -2710,12 +2781,16 @@ export class OpsEngine {  /**
         //   含该日期的档案劫持（如「施工方案 2026-12-09 版」），相片挂进别人的档案。
         //   新建时写 dailyKey = `${groupCode}|${dateKey}`；无该字段的历史行只允许
         //   与 AI 汇总固定标题精确相等才回退命中（不是 includes）。
+        // 【R6 · 归属标记】dailyKey 相等还不够：同组若有人直写数据 / 导入伪造一条
+        //   dailyKey 等于目标键的 documents 档案，旧写法会把它选为 target。
+        //   显式键分支追加 dailyKeySource 判据；历史行回退分支保持原样（M2-2 不退化）。
         const dailyKey = `${groupCode}|${dateKey}`;
         const legacyTitle = `AI 资料员每日汇总 · ${dateKey}`;
         const archives = Array.isArray(this.d.archives) ? this.d.archives : [];
         let target = archives.find((a) => a && String(a.projectId) === groupCode
           && a.type === 'documents' && !a.deletedAt
-          && (a.dailyKey === dailyKey || (!a.dailyKey && String(a.title || '') === legacyTitle)));
+          && ((a.dailyKey === dailyKey && a.dailyKeySource === AI_DOC_DAILY_KEY_SOURCE)
+            || (!a.dailyKey && String(a.title || '') === legacyTitle)));
 
         const aiDocId = (() => {
           const ids = ctxData.dm && Array.isArray(ctxData.dm.aiDocIds) ? ctxData.dm.aiDocIds : [];
@@ -2730,6 +2805,7 @@ export class OpsEngine {  /**
             typeLabel: '工程资料',
             title: legacyTitle,
             dailyKey,
+            dailyKeySource: AI_DOC_DAILY_KEY_SOURCE,
             version: 'V1.0',
             status: 'DRAFT',
             fileIds: [],
@@ -6124,6 +6200,12 @@ export class OpsEngine {  /**
       }
       const force = body && body.force === true;
       const today = body && body.date ? String(body.date).trim() : undefined;
+      // 【R7 · 端点层早失败】与两条工作流入口共用 isValidWorkflowDateKey。
+      //   非法 date 直接 400，不进 runDaily*、不写 aiWorkflowRuns、不写审计。
+      //   '|' 之类的脏值否则会污染 `${groupCode}|${dateKey}` 分隔符结构。
+      if (today !== undefined && !isValidWorkflowDateKey(today)) {
+        return fail(400, 'INVALID_DATE', 'date 必须是 YYYY-MM-DD 格式串');
+      }
       const result = isPush
         ? this.runDailyPlanPush({ groupCode: code || undefined, today, force })
         : this.runDailyArchive({ groupCode: code || undefined, today, force });

@@ -15,6 +15,13 @@
  *   每个用例都构造「改回旧写法必挂」的数据：重复 force、标题含日期的诱导档案、
  *   私信归属的相片、UTC 归到前一天的消息。末尾另附空日 / 护栏 / 同日去重的回归。
  *
+ * ## R7 / R6 补测（本轮）
+ *   R7 手动端点与两条工作流入口的显式非法 date 必须早失败（INVALID_DATE，不写
+ *      aiWorkflowRuns / 审计），合法 date 优先于兜底，不带 date 仍按本地业务日；
+ *      只做格式串校验，不做日历有效性。
+ *   R6 同组伪造 dailyKey（无来源标记或标记错误）的 documents 档案不得被选为
+ *      归档目标；本流程新建的带标记档案仍可复用；M2-2 历史行回退不退化。
+ *
  * ## 口径边界
  *   不改档案 status（保持 DRAFT，职责文档 §4「留待人工确认」）；不改 dateOnly 本身
  *   （其余日期运算的 UTC 语义是有意设计）。
@@ -24,6 +31,7 @@ import assert from 'node:assert/strict';
 
 import { makeIsolatedEngine, mint, req, artifactSnapshot, artifactRestore } from './helpers_v2.mjs';
 import { summarizeDailyWindow, localDateOnly } from '../shared/ai_doc_workflow.js';
+import { AI_DOC_DAILY_KEY_SOURCE, isValidWorkflowDateKey, resolveWorkflowDateKey } from '../shared/engine.js';
 
 const TODAY = '2026-12-09';
 const GROUP = 'PG-001';
@@ -76,6 +84,27 @@ const dayRows = (engine, date = TODAY) => (engine.d.dailyArchives || [])
 
 const targetOf = (engine) => (engine.d.archives || [])
   .find((a) => a && a.dailyKey === `${GROUP}|${TODAY}`) || null;
+
+/** 本流程新建、带归属标记的当日档案（R6 用；不能用 targetOf，它会命中伪造行） */
+const ownedTargetOf = (engine) => (engine.d.archives || [])
+  .find((a) => a && a.dailyKey === `${GROUP}|${TODAY}`
+    && a.dailyKeySource === AI_DOC_DAILY_KEY_SOURCE) || null;
+
+/** 伪造一条同组、dailyKey 恰好等于目标键的 documents 档案（直写数据 / 导入路径） */
+function forgedArchive(id, extra = {}) {
+  return {
+    id, projectId: GROUP, type: 'documents', typeLabel: '工程资料',
+    title: '伪造的当日汇总', version: 'V1.0', status: 'DRAFT',
+    fileIds: [], createdAt: NOW, updatedAt: NOW, deletedAt: null,
+    dailyKey: `${GROUP}|${TODAY}`,
+    ...extra,
+  };
+}
+
+const runCount = (engine) => (engine.d.aiWorkflowRuns || []).length;
+const workflowEndpoints = ['/api/v2/ai/workflow/push', '/api/v2/ai/workflow/archive'];
+// 「非字符串」用数字与对象两种：端点层 String(body.date).trim() 后均为非法格式串。
+const invalidDates = ['GARBAGE|PG-001', '2026-13-01', '   ', 12345, { bad: true }];
 
 
 /* ==========================================================================
@@ -347,4 +376,167 @@ test('R-3 同日去重仍生效（不带 force 的第二次归档被跳过）', 
   assert.equal(r2.skipped, 1);
   assert.equal(r2.details[0].reason, '今日已归档');
   assert.equal(dayRows(engine).length, 1);
+});
+
+
+/* ==========================================================================
+ * R7 · 显式非法 date：端点层早失败 + 引擎入口一致口径
+ * ========================================================================== */
+
+test('R7-1 两端点显式非法 date → 400 INVALID_DATE，不写执行记录 / 审计 / 日档', () => {
+  for (const p of workflowEndpoints) {
+    for (const date of invalidDates) {
+      const engine = makeEngine();
+      const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+      const beforeRuns = runCount(engine);
+      const beforeAudit = (engine.d.audit || []).length;
+      const beforeDay = (engine.d.dailyArchives || []).length;
+
+      const r = req(engine, 'POST', p, { projectId: GROUP, date }, admin.token);
+      assert.equal(r.status, 400, `${p} + ${JSON.stringify(date)} 应 400：${JSON.stringify(r.body).slice(0, 200)}`);
+      assert.equal(r.body.errCode, 'INVALID_DATE');
+      assert.equal(runCount(engine), beforeRuns, '端点层早失败，不得写 aiWorkflowRuns');
+      assert.equal((engine.d.audit || []).length, beforeAudit, '不得写审计');
+      assert.equal((engine.d.dailyArchives || []).length, beforeDay, '不得写 dailyArchives');
+      assert.ok(!(engine.d.aiWorkflowRuns || []).some((x) => String(x && x.dateKey).includes('GARBAGE')),
+        '非法串不得落进 dateKey');
+    }
+  }
+});
+
+test('R7-2 合法 date 优先于兜底；只做格式串校验（2026-02-30 属日历有效性，不拒）', () => {
+  // 前提：本地业务日兜底是 12-09，显式给的合法串必须压过它。
+  const clock = new Date(2026, 11, 9, 7, 30, 0).toISOString();
+  assert.equal(localDateOnly(clock), TODAY);
+  for (const p of workflowEndpoints) {
+    for (const date of ['2026-12-10', '2026-02-30']) {
+      const engine = makeEngine(clock);
+      const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+      const r = req(engine, 'POST', p, { projectId: GROUP, date }, admin.token);
+      assert.equal(r.status, 200, `${p} + ${date} 应成功：${JSON.stringify(r.body).slice(0, 250)}`);
+      assert.equal(r.body.data.dateKey, date, '显式合法 date 必须优先于本地业务日兜底');
+      assert.ok((engine.d.aiWorkflowRuns || []).some((x) => x && x.dateKey === date), '应写指定 dateKey 的执行记录');
+      assert.ok(!(engine.d.aiWorkflowRuns || []).some((x) => x && x.dateKey === TODAY), '不得回落到兜底日');
+    }
+  }
+});
+
+test('R7-3 不带 date：两端点仍按本地业务日兜底（M4-4 / E-1、E-3 语义不退化）', () => {
+  const clock = new Date(2026, 11, 9, 7, 30, 0).toISOString();
+  for (const p of workflowEndpoints) {
+    const engine = makeEngine(clock);
+    seedMessage(engine, { id: 'dm-r7-3', content: '当日早班消息', createdAt: LOCAL_EARLY });
+    reindex(engine);
+    const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+    const r = req(engine, 'POST', p, { projectId: GROUP }, admin.token);
+    assert.equal(r.status, 200, `${p} 不带 date 应成功：${JSON.stringify(r.body).slice(0, 250)}`);
+    assert.equal(r.body.data.dateKey, TODAY);
+    assert.ok((engine.d.aiWorkflowRuns || []).some((x) => x && x.dateKey === TODAY));
+    assert.equal(dayRows(engine, '2026-12-08').length, 0, '不得建前一天日档');
+  }
+});
+
+test('R7-4 直调两条工作流传非法 opts.today 被拒，且不写 aiWorkflowRuns', () => {
+  const bad = ['GARBAGE|PG-001', '2026-13-01', '   ', 12345, null, {}];
+  for (const fn of ['runDailyPlanPush', 'runDailyArchive']) {
+    for (const today of bad) {
+      const engine = makeEngine();
+      const before = runCount(engine);
+      assert.throws(
+        () => engine[fn]({ groupCode: GROUP, today }),
+        (e) => e && e.errCode === 'INVALID_DATE' && String(e.message).includes('INVALID_DATE'),
+        `${fn} 应拒绝 ${JSON.stringify(today)}`,
+      );
+      assert.equal(runCount(engine), before, '校验在循环与组内 try/catch 之外，不得写失败组记录');
+      assert.equal((engine.d.dailyArchives || []).length, 0);
+      assert.equal((engine.d.archives || []).filter((a) => a && a.dailyKey).length, 0);
+    }
+  }
+});
+
+test('R7-5 共用判据边界：undefined 走兜底，格式串合法即放行，其余一律拒绝', () => {
+  assert.equal(isValidWorkflowDateKey(TODAY), true);
+  assert.equal(isValidWorkflowDateKey('2026-02-30'), true, '不做日历有效性校验');
+  assert.equal(isValidWorkflowDateKey('GARBAGE|PG-001'), false);
+  assert.equal(isValidWorkflowDateKey('   '), false);
+  assert.equal(isValidWorkflowDateKey(12345), false);
+  assert.equal(isValidWorkflowDateKey(null), false);
+  assert.equal(resolveWorkflowDateKey({ today: TODAY }, NOW), TODAY);
+  assert.equal(resolveWorkflowDateKey({ today: undefined }, NOW), localDateOnly(NOW),
+    '显式 undefined 等同未传，仍走本地业务日兜底（调度器不被误拒）');
+  assert.throws(() => resolveWorkflowDateKey({ today: 'GARBAGE|PG-001' }, NOW),
+    (e) => e && e.errCode === 'INVALID_DATE');
+
+  const engine = makeEngine();
+  const r = engine.runDailyPlanPush({ groupCode: GROUP, today: undefined });
+  assert.equal(r.dateKey, localDateOnly(NOW));
+  assert.equal(engine.runDailyArchive({ groupCode: GROUP }).dateKey, localDateOnly(NOW));
+});
+
+
+/* ==========================================================================
+ * R6 · 归档目标归属：伪造 dailyKey 不得劫持
+ * ========================================================================== */
+
+test('R6-1 同组伪造 dailyKey（无标记 / 标记错误）的档案不得被选为归档目标', () => {
+  const engine = makeEngine();
+  const noMark = forgedArchive('arc-r6-forged-1');
+  const wrongMark = forgedArchive('arc-r6-forged-2', { dailyKeySource: 'IMPORTED' });
+  engine.d.archives.push(noMark, wrongMark);
+  seedAttachment(engine, 'att-r6-1', { refId: 'dm-r6-1' });
+  seedMessage(engine, { id: 'dm-r6-1', content: 'R6 现场相片', attachmentIds: ['att-r6-1'] });
+  reindex(engine);
+
+  const r = engine.runDailyArchive({ groupCode: GROUP, today: TODAY });
+  assert.equal(r.archived, 1, `归档应成功：${JSON.stringify(r.details)}`);
+  assert.deepEqual(noMark.fileIds, [], '旧写法会把相片挂进无标记伪造档案');
+  assert.deepEqual(wrongMark.fileIds, [], '旧写法会把相片挂进标记错误的伪造档案');
+  const target = ownedTargetOf(engine);
+  assert.ok(target, '应新建带 dailyKeySource 标记的当日档案');
+  assert.equal(target.dailyKeySource, AI_DOC_DAILY_KEY_SOURCE);
+  assert.deepEqual(target.fileIds, ['att-r6-1']);
+  assert.equal(dayRows(engine)[0].archiveId, target.id);
+  assert.equal(engine.d.attachments.find((a) => a.id === 'att-r6-1').refId, target.id,
+    '附件归属仍应写向真实 target（M3 不退化）');
+});
+
+test('R6-2 本流程新建的带标记档案仍正常命中并复用（force 重跑不新建）', () => {
+  const engine = makeEngine();
+  seedAttachment(engine, 'att-r6-2', { refId: 'dm-r6-2' });
+  seedMessage(engine, { id: 'dm-r6-2', content: '复用回归', attachmentIds: ['att-r6-2'] });
+  reindex(engine);
+
+  const r1 = engine.runDailyArchive({ groupCode: GROUP, today: TODAY });
+  assert.equal(r1.archived, 1, JSON.stringify(r1.details));
+  const target = ownedTargetOf(engine);
+  assert.ok(target, '新建档案必须带来源标记');
+  const before = engine.d.archives.length;
+  const r2 = engine.runDailyArchive({ groupCode: GROUP, today: TODAY, force: true });
+  assert.equal(r2.archived, 1, JSON.stringify(r2.details));
+  assert.equal(engine.d.archives.length, before, '不应新建第二份汇总档案');
+  assert.equal(ownedTargetOf(engine), target, '应复用同一份带标记档案');
+  assert.deepEqual(target.fileIds, ['att-r6-2'], '重复归档不得重复挂同一张相片');
+  assert.equal(dayRows(engine).length, 1);
+});
+
+test('R6-3 存在伪造 dailyKey 时，M2-2 历史行精确标题回退仍成立', () => {
+  const engine = makeEngine();
+  const legacyTitle = `AI 资料员每日汇总 · ${TODAY}`;
+  const legacy = {
+    id: 'arc-r6-legacy', projectId: GROUP, type: 'documents', typeLabel: '工程资料',
+    title: legacyTitle, version: 'V1.0', status: 'DRAFT',
+    fileIds: [], createdAt: NOW, updatedAt: NOW, deletedAt: null,
+  };
+  const decoy = forgedArchive('arc-r6-forged-3');
+  engine.d.archives.push(decoy, legacy);
+  seedAttachment(engine, 'att-r6-3', { refId: 'dm-r6-3' });
+  seedMessage(engine, { id: 'dm-r6-3', content: '历史行回退', attachmentIds: ['att-r6-3'] });
+  reindex(engine);
+
+  const r = engine.runDailyArchive({ groupCode: GROUP, today: TODAY });
+  assert.equal(r.archived, 1, JSON.stringify(r.details));
+  assert.deepEqual(decoy.fileIds, [], '伪造行不得命中');
+  assert.deepEqual(legacy.fileIds, ['att-r6-3'], '无 dailyKey 的历史行仍按固定标题精确回退');
+  assert.equal(ownedTargetOf(engine), null, '回退命中时不另建带标记档案');
+  assert.equal(dayRows(engine)[0].archiveId, legacy.id);
 });
