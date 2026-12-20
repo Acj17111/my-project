@@ -1045,12 +1045,15 @@ def main():
     # 缓存文件放 output/docchk_cache.json（不进 docs/，不污染仓库）。
     cache_path = os.path.join(ROOT, 'output', 'docchk_cache.json')
     cache = {}
-    if scan_all:
-        try:
-            with open(cache_path, 'r', encoding='utf-8') as f:
-                cache = json.load(f) or {}
-        except Exception:
-            cache = {}
+    # 【2026-12-20 改】--base 模式（有 docs 改动时）也读/写这份缓存：
+    #   原实现只在 scan_all 时读写，导致「改了 docs → 走 --base → 不写缓存」，
+    #   推送后缓存不变（git status 干净），「推送后自动提交缓存」的守卫永远不会被触发。
+    #   现在两模式共用同一份缓存：改动的 md 的 sha1 变了 → 不会命中 → 重跑 → 写新条目。
+    try:
+        with open(cache_path, 'r', encoding='utf-8') as f:
+            cache = json.load(f) or {}
+    except Exception:
+        cache = {}
     cache_dirty = False
     try:
         fails = []
@@ -1062,18 +1065,17 @@ def main():
             if budget_sec is not None and (_time_mod.time() - _t_start) >= budget_sec:
                 budget_hit = True
                 break
-            # ── --all 模式：先看缓存 ──
+            # ── 先看缓存（--all 与 --base 共用：内容 sha1 没变才命中）──
             cache_hit = False
-            if scan_all:
-                try:
-                    sig = _file_sig(os.path.join(ROOT, f))
-                    ent = cache.get(f)
-                    if isinstance(ent, dict) and ent.get('sig') == sig and ent.get('v') == CACHE_VERSION:
-                        r = ent.get('r')
-                        cache_hit = True
-                        n_cache_hit += 1
-                except OSError:
-                    r = None
+            try:
+                sig = _file_sig(os.path.join(ROOT, f))
+                ent = cache.get(f)
+                if isinstance(ent, dict) and ent.get('sig') == sig and ent.get('v') == CACHE_VERSION:
+                    r = ent.get('r')
+                    cache_hit = True
+                    n_cache_hit += 1
+            except OSError:
+                r = None
             if not cache_hit:
                 r = check_one(f)
                 n_ran += 1
@@ -1085,7 +1087,7 @@ def main():
                     _tries += 1
                     _time_mod.sleep(CHECK_ONE_RETRY_SLEEP)
                     r = check_one(f)
-                if scan_all and r.get('missing') is not None:
+                if r.get('missing') is not None:
                     try:
                         sig = _file_sig(os.path.join(ROOT, f))
                         cache[f] = {'sig': sig, 'v': CACHE_VERSION, 'r': r}
@@ -1129,7 +1131,7 @@ def main():
     finally:
         _release_lock()
         # 缓存落盘（兜底：正常收尾时再写一次，防最后一份增量写前被中断）
-        if scan_all and cache_dirty:
+        if cache_dirty:
             try:
                 _save_cache(cache_path, cache)
             except Exception:
