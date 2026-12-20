@@ -27,6 +27,7 @@ import * as BudgetItems from './budget_items.js';
 import * as BudgetItemTemplates from './budget_item_templates.js';
 import * as BudgetWindow from './budget_window.js';
 import * as EstimateDeviation from './estimate_deviation_warn.js';
+import * as TakeoffAdapter from './takeoff_adapter.js';
 // AI 资料员定时工作流（纯函数：解析例会协定 / 生成两张图表 / 生成协调提示）
 //
 // 【循环依赖说明】本文件 export trafficLightOf，而 ai_doc_workflow.js 从这里 import 它。
@@ -1322,7 +1323,7 @@ export class OpsEngine {  /**
     const full = BudgetItemTemplates.splitChecksWithItems(book.split, book, items);
     const extra = (full.items || []).filter((x) => {
       const c = String(x.code);
-      return c.startsWith('C9') || c.startsWith('C10') || c.startsWith('C11') || c.startsWith('C12');
+      return c.startsWith('C9') || c.startsWith('C10') || c.startsWith('C11') || c.startsWith('C12') || c.startsWith('C13');
     });
     return extra.length ? extra : undefined;
   }
@@ -6265,7 +6266,16 @@ export class OpsEngine {  /**
         return fail(400, 'INVALID_PARAM', 'text 必须是非空字符串（要路由的预算问题原文）');
       }
       // routed 为 null 也是 200：null 表示「不是预算问题」，不是「接口没找到」。
-      return ok({ routed: AIBudgetSkills.routeBudgetSkill(rawText) });
+      const routed = AIBudgetSkills.routeBudgetSkill(rawText);
+      // 受控执行适配层（任务 D）：默认 execute:false → 什么都不做（行为与现状一致）。
+      // **默认响应仍是 { routed } 一个键**（有测试断言「响应只有 routed，不给答案字段留位置」）。
+      // 只有调用方显式传 execute:true 时，才把 execution 状态一并返回（如实说明「未执行」）；
+      // 端点**不注入 runner** —— 真实执行器由外部 WorkBuddy/OpenOPC 环境注入，本端点不 spawn、不联网。
+      if (body && body.execute === true) {
+        const execution = TakeoffAdapter.executeTakeoff({ routed, execute: true });
+        return ok({ routed, execution });
+      }
+      return ok({ routed });
     }
 
     // ------------------------------------------------------------------
@@ -7981,6 +7991,7 @@ export class OpsEngine {  /**
       const input = {
         listKey: body.listKey, name: body.name, spec: body.spec, unit: body.unit,
         quantity: body.quantity, unitPrice: body.unitPrice, remark: body.remark, source: body.source,
+        measuredQty: body.measuredQty,
       };
       if (body.id !== undefined) input.id = body.id;
       const v = BudgetItems.validateItem(input, { existingItems: bookItems });
@@ -7998,12 +8009,80 @@ export class OpsEngine {  /**
         listKey: input.listKey, seq, name: input.name, spec: input.spec, unit: input.unit,
         quantity: input.quantity, unitPrice: input.unitPrice, remark: input.remark,
         source: input.source || 'manual',
+        measuredQty: input.measuredQty,
       }, { now: this.now(), by: ctx.p.userId });
       if (!Array.isArray(this.d.budgetItems)) this.d.budgetItems = [];
       this.d.budgetItems.push(row);
       this.audit('BUDGET_ITEM_CREATED', ctx.p, book.id, JSON.stringify({ bookId: book.id, itemId: row.id, listKey: row.listKey, name: row.name }));
       this.flush();
       return ctx.ok({ item: row, changed: true });
+    }
+
+    // POST /api/v2/budget/books/{id}/items/generate —— AI 生成条目（任务 B · source:'ai'）
+    //
+    // 【为什么要有它】此前 `source:'ai'` 在 ITEM_SOURCES 里是预留枚举，但**没有任何写入路径**：
+    // 条目只能来自档位模板（tier_default）或人工 CRUD（manual）。本端点补上「AI 预算员按档位
+    // 模板批量生成条目」这一条受控路径（**纯规则、无 LLM**）：从 ITEM_TEMPLATES 取该档位的
+    // 条目，按可选 listKey 过滤，跳过已存在的（同名同 spec 不重复，遵守 K8），逐条以
+    // source:'ai' 落库。
+    // 【边界】走 budgetSplitGate（本组 AI 预算员 / ADMIN）+ 只读边界（K9/K10）+ 审计
+    // BUDGET_ITEM_GENERATED；**不写 agentCalls**（条目生成不是一次 AI 对话动作，沿用
+    // 「条目 CRUD 写 audit 不写 agentCalls」的口径）。
+    // 【无 LLM】纯确定性：同输入同输出，不联网、不生成自然语言。
+    let bwItemsGen = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/items\/generate$/);
+    if (method === 'POST' && bwItemsGen) {
+      const g = budgetSplitGate(bwItemsGen[1]);
+      if (g.err) return g.err;
+      const { book } = g;
+      const body = ctx.body || {};
+      const onlyList = typeof body.listKey === 'string' && body.listKey ? body.listKey : '';
+      if (onlyList && !BudgetItems.ITEM_LIST_KEYS.includes(onlyList)) {
+        return ctx.fail(400, 'INVALID_LIST_KEY', `listKey 必须是 ${BudgetItems.ITEM_LIST_KEYS.join(' / ')} 之一`);
+      }
+      const ro = BudgetItems.bookItemsReadonly(book);
+      if (ro) return ctx.fail(409, ro.code, ro.message);
+
+      const tierKey = book.tierKey || (book.split && book.split.tierKey) || '';
+      // templateItemsOf 只取单个 listKey：若要「全部三清单」则逐张取。
+      const listKeys = onlyList ? [onlyList] : BudgetItems.ITEM_LIST_KEYS.slice();
+      const tplByList = {};
+      for (const lk of listKeys) tplByList[lk] = BudgetItemTemplates.templateItemsOf(tierKey, lk);
+
+      if (!Array.isArray(this.d.budgetItems)) this.d.budgetItems = [];
+      const existing = this.d.budgetItems.filter((x) => x && String(x.bookId) === String(book.id));
+      const hasKey = (listKey, name, spec) => existing.some((x) => x
+        && x.listKey === listKey
+        && String(x.name || '').trim() === String(name || '').trim()
+        && String(x.spec || '').trim() === String(spec || '').trim());
+      const at = this.now();
+      const created = [];
+      const skipped = [];
+      for (const lk of listKeys) {
+        const rows = tplByList[lk] || [];
+        for (const t of rows) {
+          if (hasKey(lk, t.name, t.spec)) { skipped.push({ listKey: lk, name: t.name }); continue; }
+          const seq = BudgetItems.nextSeqOf(this.d.budgetItems, book.id, lk);
+          const id = BudgetItems.itemIdOf(book.id, lk, seq);
+          const row = BudgetItems.makeItem({
+            id, bookId: book.id, groupId: book.groupId, groupCode: book.groupCode,
+            listKey: lk, seq, name: t.name, spec: t.spec, unit: t.unit,
+            quantity: t.quantity, unitPrice: t.unitPrice, remark: '',
+            source: 'ai',
+          }, { now: at, by: ctx.p.userId });
+          this.d.budgetItems.push(row);
+          created.push({ listKey: lk, id: row.id, name: row.name });
+        }
+      }
+      if (created.length) {
+        this.audit('BUDGET_ITEM_GENERATED', ctx.p, book.id, JSON.stringify({
+          bookId: book.id, tierKey, listKeys, created: created.length, skipped: skipped.length,
+        }));
+        this.flush();
+      }
+      return ctx.ok({
+        created: created.length, skipped: skipped.length, items: created, source: 'ai',
+        note: 'AI 预算员按档位模板规则生成（无 LLM）；已存在的同名同 spec 条目跳过',
+      });
     }
 
     // PUT/DELETE /api/v2/budget/books/{id}/items/{itemId}
@@ -8037,6 +8116,7 @@ export class OpsEngine {  /**
         unitPrice: body.unitPrice !== undefined ? body.unitPrice : old.unitPrice,
         remark: body.remark !== undefined ? body.remark : old.remark,
         source: body.source !== undefined ? body.source : old.source,
+        measuredQty: body.measuredQty !== undefined ? body.measuredQty : old.measuredQty,
       };
       const others = this.d.budgetItems.filter((x) => x && String(x.bookId) === String(book.id) && x.id !== old.id);
       const v = BudgetItems.validateItem(merged, { existingItems: others });

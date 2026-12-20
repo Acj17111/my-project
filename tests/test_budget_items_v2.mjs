@@ -18,7 +18,7 @@ import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 import { TIERS, amountOfTier, splitAmounts, splitCounts, splitChecks } from '../shared/budget_tiers.js';
 import {
-  ITEM_LIST_KEYS, ITEM_FIELDS, ITEM_SOURCES, ITEM_LIMITS,
+  ITEM_LIST_KEYS, ITEM_FIELDS, ITEM_SOURCES, ITEM_LIMITS, ITEM_DEVIATION_THRESHOLD,
   validateItem, makeItem, itemAmountOf, itemIdOf, bookItemsReadonly, listItemsOf, nextSeqOf, itemChecks,
 } from '../shared/budget_items.js';
 import { ITEM_TEMPLATES, templateCounts, templateItemsOf, renderTemplateItems, splitChecksWithItems } from '../shared/budget_item_templates.js';
@@ -63,12 +63,12 @@ const mkBook = (over = {}) => ({ id: 'bb-T-1', tierKey: 'standard', amountTotal:
 /* ==========================================================================
  * 一、模型：字段 + 校验
  * ========================================================================== */
-test('模型 / 字段字典：18 个字段 + 三清单键 + 来源枚举齐备', () => {
-  assert.equal(ITEM_FIELDS.length, 18);
+test('模型 / 字段字典：19 个字段 + 三清单键 + 来源枚举齐备', () => {
+  assert.equal(ITEM_FIELDS.length, 19);
   assert.deepEqual(ITEM_LIST_KEYS, ['material', 'labor', 'auxiliary']);
   assert.deepEqual(ITEM_SOURCES, ['tier_default', 'import', 'manual', 'ai']);
   const names = ITEM_FIELDS.map((f) => f.name);
-  for (const need of ['id', 'bookId', 'listKey', 'seq', 'name', 'unit', 'quantity', 'unitPrice', 'amount']) {
+  for (const need of ['id', 'bookId', 'listKey', 'seq', 'name', 'unit', 'quantity', 'unitPrice', 'amount', 'measuredQty']) {
     assert.ok(names.includes(need), `字段字典必须有 ${need}`);
   }
 });
@@ -427,4 +427,180 @@ test('端点 / 未拆的书也能列条目（空）；未拆书查漏块为 null
   const books = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
   const me = books.find((b) => b.id === book.id);
   assert.equal(me.checks, null, '未拆 → checks=null');
+});
+
+/* ==========================================================================
+ * 五、缺口3 修复 · 跨外部勾稽（任务 C）：measuredQty 字段 + C13 偏差检查
+ * ========================================================================== */
+test('缺口3 · measuredQty 可选字段：validateItem 缺失不报错，非法值报 INVALID_MEASURED_QTY', () => {
+  const base = { listKey: 'material', name: '石膏板吊顶', unit: '㎡', quantity: 10, unitPrice: 10 };
+  assert.equal(validateItem({ ...base }).ok, true, '缺省 measuredQty 不报错（可选字段）');
+  assert.equal(validateItem({ ...base, measuredQty: 9.5 }).ok, true, '合法 ≥0 数值通过');
+  const bad = validateItem({ ...base, measuredQty: -1 });
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.some((e) => e.code === 'INVALID_MEASURED_QTY'), '负数 → INVALID_MEASURED_QTY');
+  const bad2 = validateItem({ ...base, measuredQty: '9' });
+  assert.equal(bad2.ok, false);
+  assert.ok(bad2.errors.some((e) => e.code === 'INVALID_MEASURED_QTY'), '非数字 → INVALID_MEASURED_QTY');
+});
+
+test('缺口3 · makeItem 仅在传了有效 measuredQty 时写入该键（旧条目形状不变）', () => {
+  const no = makeItem({ bookId: 'b1', groupId: 'g', groupCode: 'PG-001', listKey: 'material', seq: 1, name: 'A', unit: '项', quantity: 1, unitPrice: 1 });
+  assert.equal('measuredQty' in no, false, '未传 → 不写该键（不误触发 C13）');
+  const yes = makeItem({ bookId: 'b1', groupId: 'g', groupCode: 'PG-001', listKey: 'material', seq: 1, name: 'A', unit: '项', quantity: 1, unitPrice: 1, measuredQty: 1.2 });
+  assert.equal(yes.measuredQty, 1.2);
+});
+
+test('缺口3 · C13 偏差勾稽：条目带 measuredQty 且超阈 → C13 红；无 measuredQty → 不追加 C13（既有 21 项不变）', () => {
+  const want = templateItemsOf('standard', 'material');
+  const gotOk = want.slice().map((x) => makeItem({
+    bookId: 'bb-T-1', groupId: 'g', groupCode: 'PG-001', listKey: 'material', seq: 1,
+    name: x.name, unit: x.unit, quantity: x.quantity, unitPrice: x.unitPrice,
+  }));
+  // 没传 measuredQty → 不追加 C13（不影响既有 C9-C11）
+  const noC13 = itemChecks(want, gotOk);
+  assert.equal(noC13.items.some((c) => c.code === 'C13'), false, '无实测值不追加 C13');
+
+  // 给第一条加一个超阈的实测值（预算 quantity 的 1.5 倍 → 偏差 50% > 5%）
+  const gotBad = gotOk.map((g, i) => {
+    if (i !== 0) return g;
+    return { ...g, measuredQty: Math.round(g.quantity * 1.5 * 100) / 100 };
+  });
+  const withC13 = itemChecks(want, gotBad);
+  const c13 = withC13.items.find((c) => c.code === 'C13');
+  assert.ok(c13, '有实测值 → 追加 C13');
+  assert.equal(c13.ok, false, '偏差 50% > 5% → C13 红');
+  assert.equal(withC13.ok, false, '整体 ok 被 C13 拖红');
+  assert.ok(c13.data.deviations.length >= 1, 'data.deviations 给出偏差明细');
+
+  // 偏差在阈值内 → C13 绿
+  const gotWithin = gotOk.map((g, i) => (i === 0 ? { ...g, measuredQty: Math.round(g.quantity * 1.02 * 100) / 100 } : g));
+  const c13ok = itemChecks(want, gotWithin).items.find((c) => c.code === 'C13');
+  assert.equal(c13ok.ok, true, '2% ≤ 5% → C13 绿');
+});
+
+test('缺口3 · C13 阈值可经 opts.deviationThreshold 覆盖（收紧到 1% → 2% 偏差判红）', () => {
+  const want = templateItemsOf('standard', 'material');
+  const got = want.slice().map((x) => makeItem({
+    bookId: 'bb-T-1', groupId: 'g', groupCode: 'PG-001', listKey: 'material', seq: 1,
+    name: x.name, unit: x.unit, quantity: x.quantity, unitPrice: x.unitPrice,
+  })).map((g, i) => (i === 0 ? { ...g, measuredQty: Math.round(g.quantity * 1.02 * 100) / 100 } : g));
+  const d1 = itemChecks(want, got, { deviationThreshold: 0.01 }).items.find((c) => c.code === 'C13');
+  assert.equal(d1.ok, false, '阈值 1% 下 2% 偏差判红');
+  const d2 = itemChecks(want, got, { deviationThreshold: ITEM_DEVIATION_THRESHOLD }).items.find((c) => c.code === 'C13');
+  assert.equal(d2.ok, true, '默认 5% 下 2% 偏差为绿');
+});
+
+test('缺口3 · 端点：POST 条目带 measuredQty → 落库；带实测的已拆书 checks 出现 C13 前缀项', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+  POST(engine, `/api/v2/budget/books/${book.id}/split`, {}, aib.token);
+  const add = POST(engine, `/api/v2/budget/books/${book.id}/items`, {
+    listKey: 'material', name: '实测偏差条目', unit: '项', quantity: 10, unitPrice: 5, measuredQty: 18,
+  }, aib.token);
+  assert.equal(add.status, 200);
+  assert.equal(add.body.data.item.measuredQty, 18, 'measuredQty 落库');
+  const books = GET(engine, '/api/v2/budget/books', aib.token, { projectId: 'PG-001', windowType: 'eng_budget' }).body.data.items;
+  const me = books.find((b) => b.id === book.id);
+  const c13 = (me.checks.items || []).filter((x) => String(x.code).startsWith('C13'));
+  assert.equal(c13.length, 1, '有实测值的条目 → checks 出现 C13:<material>');
+  assert.equal(c13[0].ok, false, '偏差 80% 超阈 → 红');
+});
+
+/* ==========================================================================
+ * 六、缺口2 修复 · source:'ai' 写入链路（任务 B）：items/generate 端点
+ * ========================================================================== */
+test('缺口2 · 端点 POST items/generate：从档位模板批量生成 source:ai 条目；已存在同名同 spec 跳过', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+  // 先 split → 按 tier_default 生成 60 条
+  POST(engine, `/api/v2/budget/books/${book.id}/split`, {}, aib.token);
+  // 删掉 material 前 2 条，模拟「有缺口」
+  const list = GET(engine, `/api/v2/budget/books/${book.id}/items`, aib.token, { listKey: 'material' });
+  const first = list.body.data.items[0];
+  const second = list.body.data.items[1];
+  DEL(engine, `/api/v2/budget/books/${book.id}/items/${first.id}`, aib.token);
+  DEL(engine, `/api/v2/budget/books/${book.id}/items/${second.id}`, aib.token);
+
+  const gen = POST(engine, `/api/v2/budget/books/${book.id}/items/generate`, { listKey: 'material' }, aib.token);
+  assert.equal(gen.status, 200);
+  assert.equal(gen.body.data.source, 'ai');
+  assert.equal(gen.body.data.created, 2, '补回缺的 2 条');
+  assert.ok(gen.body.data.skipped > 0, '已存在的同名同 spec 条目被跳过，不重复');
+
+  const after = GET(engine, `/api/v2/budget/books/${book.id}/items`, aib.token, { listKey: 'material' }).body.data.items;
+  assert.equal(after.length, 38, 'material 回到 38 条（无重复）');
+  const aiRows = after.filter((x) => x.source === 'ai');
+  assert.equal(aiRows.length, 2, '两条补的条目 source=ai');
+});
+
+test('缺口2 · items/generate 不写 agentCalls（沿用「条目 CRUD 写 audit 不写 agentCalls」口径）', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+  const before = (engine.d.agentCalls || []).length;
+  POST(engine, `/api/v2/budget/books/${book.id}/items/generate`, { listKey: 'material' }, aib.token);
+  const after = (engine.d.agentCalls || []).length;
+  assert.equal(after, before, 'items/generate 不写 agentCalls');
+});
+
+test('缺口2 · items/generate 权限：非本组 AI 预算员 → 403；只读边界（已发报价单）→ 409', () => {
+  const engine = makeEngine();
+  const { book, aib } = confirmedBook(engine);
+  const sup = mint(engine, 'sup001', { expiresAt: TOKEN_EXPIRES });
+  const denied = POST(engine, `/api/v2/budget/books/${book.id}/items/generate`, { listKey: 'material' }, sup.token);
+  assert.equal(denied.status, 403);
+
+  // 已发出报价单 → K10 只读 → 409 SPLIT_ALREADY_SENT
+  POST(engine, `/api/v2/budget/books/${book.id}/split`, {}, aib.token);
+  const bk = engine.d.budgetBooks.find((b) => b.id === book.id);
+  bk.split.lists.material.sentQuoteIds.push('Q-1');
+  const ro = POST(engine, `/api/v2/budget/books/${book.id}/items/generate`, { listKey: 'material' }, aib.token);
+  assert.equal(ro.status, 409);
+  assert.equal(ro.body.errCode, 'SPLIT_ALREADY_SENT');
+});
+
+/* ==========================================================================
+ * 七、缺口1 修复 · 受控执行适配层（任务 D）：takeoff_adapter
+ * ========================================================================== */
+test('缺口1 · takeoff_adapter 默认 execute:false → 不执行；无 runner 也不执行；仅显式 execute+runner 才执行', async () => {
+  const { executeTakeoff, buildTakeoffRequest } = await import('../shared/takeoff_adapter.js');
+  const routed = { skillId: 'drawing-takeoff-budget', command: 'python takeoff.py ...', params: { area: 128 } };
+
+  // 默认（不传 execute）→ 不执行
+  const r1 = executeTakeoff({ routed });
+  assert.equal(r1.executed, false);
+  assert.equal(r1.reason, 'EXECUTE_DISABLED');
+  assert.deepEqual(r1.request, buildTakeoffRequest(routed), 'request 仍被整理出来（纯函数，不执行）');
+
+  // execute:true 但没 runner → 仍不执行
+  const r2 = executeTakeoff({ routed, execute: true });
+  assert.equal(r2.executed, false);
+  assert.equal(r2.reason, 'NO_RUNNER');
+
+  // 显式 execute:true + runner → 才执行
+  let called = false;
+  const r3 = executeTakeoff({ routed, execute: true, runner: (req) => { called = true; return { ok: true, output: req.params }; } });
+  assert.equal(called, true, 'runner 被调用');
+  assert.equal(r3.executed, true);
+  assert.equal(r3.reason, 'OK');
+
+  // routed 为 null → NO_ROUTED_SKILL
+  const r4 = executeTakeoff({ routed: null, execute: true, runner: () => ({ ok: true }) });
+  assert.equal(r4.executed, false);
+  assert.equal(r4.reason, 'NO_ROUTED_SKILL');
+});
+
+test('缺口1 · 路由端点默认响应仍只有 routed 一个键（不破坏契约）；显式 execute:true 才多带 execution 且如实 NO_RUNNER', () => {
+  const engine = makeEngine();
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const r1 = POST(engine, '/api/v2/ai/skills/route', { text: '这个图纸要算一下工程量' }, admin.token);
+  assert.equal(r1.status, 200);
+  assert.deepEqual(Object.keys(r1.body.data), ['routed'], '默认响应只有 routed（契约不变）');
+  assert.equal(r1.body.data.routed.skillId, 'drawing-takeoff-budget');
+
+  const r2 = POST(engine, '/api/v2/ai/skills/route', { text: '这个图纸要算一下工程量', execute: true }, admin.token);
+  assert.equal(r2.status, 200);
+  assert.equal(r2.body.data.routed.skillId, 'drawing-takeoff-budget');
+  assert.equal(r2.body.data.execution.executed, false, '端点不注入 runner → 如实未执行');
+  assert.equal(r2.body.data.execution.reason, 'NO_RUNNER');
 });

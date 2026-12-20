@@ -44,6 +44,12 @@ export const ITEM_LIMITS = {
 };
 
 /**
+ * 预算工程量 vs 实测工程量 的偏差告警阈值（任务 C · C13）。
+ * 默认 5%：低于此视为正常现场微调，超过才判 C13 红。可由 opts.deviationThreshold 覆盖。
+ */
+export const ITEM_DEVIATION_THRESHOLD = 0.05;
+
+/**
  * 条目字段字典（设计稿 §3.1 的代码化，供校验与文档对齐）。
  * 顺序即文档字段表中 #1-#18 的顺序。
  */
@@ -62,6 +68,7 @@ export const ITEM_FIELDS = [
   { name: 'amount', type: 'number', required: true, note: '= round(quantity × unitPrice)' },
   { name: 'remark', type: 'string', required: false, note: '备注，≤200' },
   { name: 'source', type: 'enum', required: true, values: ITEM_SOURCES },
+  { name: 'measuredQty', type: 'number', required: false, note: '实测工程量（任务 C 跨外部勾稽·可选），≥0' },
   { name: 'createdAt', type: 'string', required: true, note: 'ISO 时间' },
   { name: 'createdBy', type: 'string', required: true, note: 'userId' },
   { name: 'updatedAt', type: 'string', required: true, note: 'ISO 时间' },
@@ -158,6 +165,13 @@ export function validateItem(input, opts = {}) {
     add('INVALID_SOURCE', `source 必须是 ${ITEM_SOURCES.join(' / ')} 之一，当前 ${JSON.stringify(it.source)}`);
   }
 
+  // measuredQty（可选 · 任务 C）：实测工程量，传了就须是 ≥0 的有限数（缺省不报错）
+  if (it.measuredQty !== undefined && it.measuredQty !== null) {
+    if (typeof it.measuredQty !== 'number' || !Number.isFinite(it.measuredQty) || it.measuredQty < 0) {
+      add('INVALID_MEASURED_QTY', `实测工程量必须是 ≥ 0 的有限数，当前 ${JSON.stringify(it.measuredQty)}`);
+    }
+  }
+
   // K8 同一 book+list 里 name+spec 不重复（仅在传了 existingItems 时判）
   if (opts && Array.isArray(opts.existingItems)) {
     const key = (name || '').trim() + '\u0000' + ((typeof it.spec === 'string' ? it.spec : '') || '').trim();
@@ -203,6 +217,10 @@ export function makeItem(input, meta = {}) {
     amount: itemAmountOf(q, p),
     remark: typeof it.remark === 'string' ? it.remark : '',
     source: ITEM_SOURCES.includes(it.source) ? it.source : 'manual',
+    // measuredQty（可选 · 任务 C 跨外部勾稽）：图纸/现场实测量，只在传了有效数时写入；
+    // 缺省不写该键（保持旧条目形状不变，C13 也就不会被误触发）。
+    ...(typeof it.measuredQty === 'number' && Number.isFinite(it.measuredQty) && it.measuredQty >= 0
+      ? { measuredQty: it.measuredQty } : {}),
     createdAt: it.createdAt || now,
     createdBy: it.createdBy || by,
     updatedAt: now,
@@ -400,6 +418,46 @@ export function itemChecks(want, got, opts) {
         ? `条目合计 ${itemSum} = 清单金额 ${listAmount}`
         : `条目合计 ${itemSum}，清单金额 ${listAmount}（差 ${itemSum - listAmount}）`,
       data: { itemSum, listAmount, diff: itemSum - listAmount },
+    });
+  }
+
+  // C13 工程量偏差勾稽（任务 C · 跨外部勾稽）——仅当条目带实测工程量 measuredQty 时追加。
+  // 【为什么要有它】C1-C12 只证明「本书内部自洽 / 与模板对齐」，回答不了
+  //   「预算工程量与实际（图纸/实测）工程量差多少」。条目上若录了 measuredQty（外部勾稽值），
+  //   这里给出偏差比并判红。**纯新增**：没有 measuredQty → 不追加 C13，既有 21 项断言零改动。
+  // 【口径】deviation = (measuredQty - quantity) / quantity，绝对值 > 阈值（默认 5%）判红。
+  //   阈值可经 opts.deviationThreshold 覆盖（不传用默认）。
+  if (opts && typeof opts.deviationThreshold === 'number' && Number.isFinite(opts.deviationThreshold)) {
+    // 传了阈值但条目无实测值 → 仍不追加（避免把「未量测」错当 0）
+  }
+  const measured = G.filter((g) => g && typeof g.measuredQty === 'number' && Number.isFinite(g.measuredQty) && g.measuredQty >= 0);
+  if (measured.length > 0) {
+    const threshold = (opts && typeof opts.deviationThreshold === 'number' && Number.isFinite(opts.deviationThreshold) && opts.deviationThreshold > 0)
+      ? opts.deviationThreshold : ITEM_DEVIATION_THRESHOLD;
+    const devRows = [];
+    for (const g of measured) {
+      const q = Number(g.quantity);
+      if (!(q > 0)) continue;
+      const dev = (Number(g.measuredQty) - q) / q;
+      const bad = Math.abs(dev) > threshold;
+      if (bad) {
+        devRows.push({
+          name: String(g.name || '').trim() || '(空名)',
+          budgetQty: q, measuredQty: Number(g.measuredQty),
+          deviation: Math.round(dev * 10000) / 10000,
+          deviationPercent: (dev * 100).toFixed(1),
+        });
+      }
+    }
+    items.push({
+      code: 'C13', label: '条目级·预算工程量与实测工程量偏差',
+      ok: devRows.length === 0,
+      detail: devRows.length
+        ? `预算/实测工程量偏差超阈 ${(threshold * 100).toFixed(0)}% 的条目 ${devRows.length} 条：`
+          + devRows.slice(0, 5).map((r) => `${r.name}（预算 ${r.budgetQty} vs 实测 ${r.measuredQty}，${r.deviationPercent}%）`).join('；')
+          + (devRows.length > 5 ? ' …' : '')
+        : `已量测的 ${measured.length} 条条目预算/实测工程量偏差均在 ${(threshold * 100).toFixed(0)}% 内`,
+      data: { measuredCount: measured.length, threshold, deviations: devRows },
     });
   }
 
