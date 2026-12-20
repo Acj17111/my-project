@@ -7286,6 +7286,65 @@ function s33ItemCompareHtml(ckItems) {
   return part.join('');
 }
 
+/* ---- T5/T6 渲染纯函数（可单测）---- */
+
+// T5 头部 tag：有 AI 条目 → 绿「AI N 条」；无 → 「无 AI 条目」；未加载 → —
+function s33GenHeadHtml(itList) {
+  if (!Array.isArray(itList)) return '<span class="tag line">—</span>';
+  const ai = itList.filter(function (x) { return x && x.source === 'ai'; }).length;
+  return ai > 0
+    ? '<span class="tag green">AI ' + ai + ' 条</span>'
+    : '<span class="tag line">无 AI 条目</span>';
+}
+
+// T5 行内容：按 source 统计（tier_default / manual / ai / 其它）+ 说明
+function s33GenRowsHtml(itList) {
+  if (!Array.isArray(itList)) return emptyRow('未加载条目（当前角色无权或该书无条目）');
+  if (!itList.length) return emptyRow('该书暂无条目');
+  const bySrc = { ai: 0, manual: 0, tier_default: 0, other: 0 };
+  itList.forEach(function (x) {
+    const s = String((x && x.source) || '');
+    if (s === 'ai' || s === 'manual' || s === 'tier_default') bySrc[s] += 1; else bySrc.other += 1;
+  });
+  return '<div class="sk-row"><span class="rk">条目总数</span><span class="rv">' + itList.length + ' 条</span></div>'
+    + '<div class="sk-row"><span class="rk">档位模板（tier_default）</span><span class="rv">' + bySrc.tier_default + ' 条</span></div>'
+    + '<div class="sk-row"><span class="rk">人工录入（manual）</span><span class="rv">' + bySrc.manual + ' 条</span></div>'
+    + '<div class="sk-row"><span class="rk">AI 生成（source:ai）</span><span class="rv">' + bySrc.ai + ' 条</span></div>'
+    + (bySrc.other ? '<div class="sk-row"><span class="rk">其它来源</span><span class="rv">' + bySrc.other + ' 条</span></div>' : '')
+    + '<div class="sk-row"><span class="rk"><em>AI 生成走 POST /books/{id}/items/generate（按档位模板规则生成，无 LLM）</em></span><span class="rv"></span></div>';
+}
+
+// T6 头部 tag：C13 有超阈 → 红「N 项偏差超阈」；C13 全过 → 绿「N 项在阈内」；无 C13 → 未量测
+function s33TakeoffHeadHtml(ckItems) {
+  const c13 = (Array.isArray(ckItems) ? ckItems : []).filter(function (x) { return /^C13(:|$)/.test(String(x && x.code || '')); });
+  if (!c13.length) return '<span class="tag line">未量测</span>';
+  const bad = c13.filter(function (x) { return !x.ok; }).length;
+  return bad > 0
+    ? '<span class="tag red">' + bad + ' 项偏差超阈</span>'
+    : '<span class="tag green">' + c13.length + ' 项在阈内</span>';
+}
+
+// T6 行内容：有 C13 → 列偏差项；无 C13 但有条目 → 「未量测」+ 带 measuredQty 的条目数；未加载条目 → 提示
+function s33TakeoffRowsHtml(itList, ckItems) {
+  const c13 = (Array.isArray(ckItems) ? ckItems : []).filter(function (x) { return /^C13(:|$)/.test(String(x && x.code || '')); });
+  if (c13.length) {
+    return c13.map(function (x) {
+      return '<div class="sk-row"><span class="rk"><b>' + esc(x.label || x.code) + '</b>'
+        + '<em>' + esc(x.detail || '—') + '</em></span>'
+        + '<span class="rv"><span class="tag ' + (x.ok ? 'green' : 'red') + '">'
+        + (x.ok ? '通过' : '异常') + '</span></span></div>';
+    }).join('');
+  }
+  if (Array.isArray(itList)) {
+    const measuredCount = itList.filter(function (x) { return x && typeof x.measuredQty === 'number' && Number.isFinite(x.measuredQty); }).length;
+    return '<div class="sk-row"><span class="rk">条目带实测工程量（measuredQty）</span>'
+      + '<span class="rv">' + measuredCount + ' 条</span></div>'
+      + '<div class="sk-row"><span class="rk"><em>未量测：条目未带 measuredQty，C13 偏差检查不触发 —— 不是「通过」</em></span>'
+      + '<span class="rv"><span class="tag line">未量测</span></span></div>';
+  }
+  return emptyRow('未加载条目（当前角色无权或该书无条目）');
+}
+
 const S33 = {
   seq: 0, bound: false, busy: false, mode: 'loading',
   meta: null, role: '', me: '', groups: [], code: '', members: [],
@@ -7299,6 +7358,9 @@ const S33 = {
   // 预算健康卡（P1）：health 与 checks 同源——GET /books 每本现算返回（不落库），
   // split/unsplit 响应也带。同样用 healthBookId 绑定当前书，不匹配不展示。
   health: null, healthBookId: '',
+  // T5/T6：当前书的条目列表（GET /books/{id}/items）—— 用来统计 source:'ai' 与 measuredQty。
+  //   同样用 itemsBookId 绑定当前书；不匹配就显示「未加载」。
+  items: null, itemsBookId: '',
 };
 
 function enterSplit(el) {
@@ -7343,16 +7405,20 @@ function s33Loading(el) {
   S33.checksBookId = '';
   S33.health = null;
   S33.healthBookId = '';
+  S33.items = null;
+  S33.itemsBookId = '';
   s33SetVisible(el, false, true);
   fillOv(el, ['s33-g-name', 's33-g-tag', 's33-role', 's33-send-right', 's33-books-head',
     's33-books-note', 's33-split-head', 's33-split-note', 's33-checks-head', 's33-checks-note',
-    's33-health-head', 's33-health-note',
+    's33-health-head', 's33-health-note', 's33-gen-head', 's33-takeoff-head',
     's33-send-tag', 's33-send-note', 's33-hint'], '加载中…');
   ['s33-k-cand', 's33-k-split', 's33-k-lists'].forEach(function (k) { paint(el, k, '…', true); });
-  ['s33-books', 's33-lists', 's33-checks', 's33-health'].forEach(function (k) {
+  ['s33-books', 's33-lists', 's33-checks', 's33-health', 's33-gen', 's33-takeoff'].forEach(function (k) {
     const box = $('[data-ov-rows="' + k + '"]', el);
     if (box) box.innerHTML = emptyRow('加载中…');
   });
+  showErr($('#s33-gen-err', el), '');
+  showErr($('#s33-takeoff-err', el), '');
   // 加载中把两个动作按钮都置灰：此时 S33.books 可能是上一组/上一本的旧数据，
   // 按钮若保留上次的「可点」状态，用户能在加载中点到 → doSplit 拿着旧 book 发 POST。
   // 这与「按钮禁用状态在所有场景下都准确」同一口径：非 ok 状态不允许操作。
@@ -7441,6 +7507,21 @@ async function loadSplit(el, keepCode) {
     S33.checksBookId = selBook ? String(selBook.id) : '';
     S33.health = (selBook && selBook.health) || null;
     S33.healthBookId = selBook ? String(selBook.id) : '';
+
+    // T5/T6：当前书的条目列表（GET /books/{id}/items）—— 统计 source:'ai' 与 measuredQty。
+    //   权限与 split 同源（budgetSplitGate）；失败一律降级为 null（不阻断整个屏）。
+    S33.items = null;
+    S33.itemsBookId = selBook ? String(selBook.id) : '';
+    if (selBook && selBook.id) {
+      try {
+        const itRes = await api('/api/v2/budget/books/' + encodeURIComponent(selBook.id) + '/items');
+        S33.items = (itRes && Array.isArray(itRes.items)) ? itRes.items.slice() : [];
+      } catch (itErr) {
+        S33.items = null;
+      }
+    }
+    if (seq !== S33.seq) return;
+
     const keysInSplit = selBook && selBook.split && selBook.split.lists
       ? LIST_KEYS.filter(function (k) { return selBook.split.lists[k]; }) : [];
     if (keysInSplit.length && keysInSplit.indexOf(S33.listKey) < 0) S33.listKey = keysInSplit[0];
@@ -7643,6 +7724,27 @@ function renderS33(el) {
     // 渲染抽成纯函数 s33ItemCompareHtml（可单测）；这里只负责挂到 DOM 上。
     cmpRows.innerHTML = ck ? s33ItemCompareHtml(ckItems) : '';
   }
+
+  // ---- T5 · 条目级 AI 生成（source:'ai'）----
+  // 数据来源：当前书的条目列表（S33.items，GET /books/{id}/items）。
+  // 前端只统计 source 分布，不生成/不重算条目 —— 生成入口是后端 POST items/generate（规则式、无 LLM）。
+  const s33GenHead = $('[data-ov="s33-gen-head"]', el);
+  const s33GenRows = $('[data-ov-rows="s33-gen"]', el);
+  const s33GenErr = $('#s33-gen-err', el);
+  const itList = (S33.items && S33.itemsBookId === (book && book.id)) ? S33.items : null;
+  if (s33GenHead) s33GenHead.innerHTML = s33GenHeadHtml(itList);
+  if (s33GenRows) s33GenRows.innerHTML = s33GenRowsHtml(itList);
+  if (s33GenErr) showErr(s33GenErr, '');
+
+  // ---- T6 · 跨外部勾稽（measuredQty + C13 偏差）----
+  // 数据来源：条目带 measuredQty 才触发 C13；C13 结果在 checks.items 里（C13:material 等）。
+  // 没量测值就是「未量测」—— 不是「通过」（不因缺数据判绿）。
+  const s33TkHead = $('[data-ov="s33-takeoff-head"]', el);
+  const s33TkRows = $('[data-ov-rows="s33-takeoff"]', el);
+  const s33TkErr = $('#s33-takeoff-err', el);
+  if (s33TkHead) s33TkHead.innerHTML = s33TakeoffHeadHtml(ckItems);
+  if (s33TkRows) s33TkRows.innerHTML = s33TakeoffRowsHtml(itList, ckItems);
+  if (s33TkErr) showErr(s33TkErr, '');
 
 
   setOv(el, 's33-checks-note', !ck
