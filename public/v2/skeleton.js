@@ -4857,7 +4857,8 @@ async function loadBooks(el) {
 }
 
 function s32Loading(el) {
-  ['bk-head', 'bk-no', 'bk-ver', 'bk-amount', 'bk-area', 'seg-head', 'seg-basic', 'seg-material', 'seg-labor', 'seg-other', 'ap-head', 'ver-head'].forEach(function (k) {
+  ['bk-head', 'bk-no', 'bk-ver', 'bk-amount', 'bk-area', 'seg-head', 'seg-basic', 'seg-material', 'seg-labor', 'seg-other',
+   'fee-head', 'fee-management', 'fee-profit', 'fee-fee', 'fee-tax', 'fee-total', 'fee-grand', 'ap-head', 'ver-head'].forEach(function (k) {
     const b = $('[data-ov="' + k + '"]', el);
     if (b) b.innerHTML = '<span class="ph-load">加载中…</span>';
   });
@@ -4867,6 +4868,7 @@ function s32Loading(el) {
   });
   showErr($('#s32-err', el), '');
   showErr($('#s32-seg-err', el), '');
+  showErr($('#s32-fee-err', el), '');
 }
 
 function s32Fail(el) {
@@ -4916,9 +4918,12 @@ function renderBooks(el) {
   if (!books.length) {
     const notDecided = win && !win.exists;
     if (bh) bh.innerHTML = '<span class="tag ' + (notDecided ? 'amber' : 'line') + '">' + (notDecided ? '未定档' : '无预算书') + '</span>';
-    ['bk-no', 'bk-ver', 'bk-amount', 'bk-area', 'seg-basic', 'seg-material', 'seg-labor', 'seg-other'].forEach(function (k) { paint(el, k, '—'); });
+    ['bk-no', 'bk-ver', 'bk-amount', 'bk-area', 'seg-basic', 'seg-material', 'seg-labor', 'seg-other',
+     'fee-management', 'fee-profit', 'fee-fee', 'fee-tax', 'fee-total', 'fee-grand'].forEach(function (k) { paint(el, k, '—'); });
     const segHead = $('[data-ov="seg-head"]', el);
     if (segHead) segHead.innerHTML = '<span class="tag line">—</span>';
+    const feeHead = $('[data-ov="fee-head"]', el);
+    if (feeHead) feeHead.innerHTML = '<span class="tag line">—</span>';
     if (apHead) apHead.innerHTML = '<span class="tag line">—</span>';
     if (verHead) verHead.innerHTML = '<span class="tag line">0 版</span>';
     const ar = $('[data-ov-rows="approval"]', el);
@@ -4930,6 +4935,7 @@ function renderBooks(el) {
       ? '该窗口尚未定档，定档后由 AI 预算员出具预算书'
       : '该窗口暂无预算书';
     showErr($('#s32-seg-err', el), '');
+    showErr($('#s32-fee-err', el), '');
     return;
   }
 
@@ -4961,6 +4967,36 @@ function renderBooks(el) {
   } else {
     if (segHead) segHead.innerHTML = '<span class="tag green">合计相符</span>';
     showErr(segErr, '');
+  }
+
+  // ---- 取费明细（只读派生快照；feeBreakdown 为 null 时显示「—」，不是 0）----
+  // 取费按 canMoney 裁剪：非白名单角色 → null（engine.js GET /books 的 feeBreakdown 字段）。
+  // 这里**不做计算**，只读后端的 computeFeeBreakdown 结果；取费不改 amountTotal/segments（P1）。
+  const fee = cur.feeBreakdown || null;
+  const feeHead = $('[data-ov="fee-head"]', el);
+  const feeErr = $('#s32-fee-err', el);
+  if (fee) {
+    paint(el, 'fee-management', fmtMoney2(fee.management));
+    paint(el, 'fee-profit', fmtMoney2(fee.profit));
+    paint(el, 'fee-fee', fmtMoney2(fee.fee));
+    paint(el, 'fee-tax', fmtMoney2(fee.tax));
+    paint(el, 'fee-total', fmtMoney2(fee.feeTotal));
+    paint(el, 'fee-grand', fmtMoney2(fee.grandTotal));
+    if (feeHead) feeHead.innerHTML = '<span class="tag line">只读</span>';
+    // 自洽校验：取费合计 = 四项之和；最终总额 = 直接成本 + 取费合计
+    const ft = Number(fee.feeTotal) || 0;
+    const sumFee = (Number(fee.management) || 0) + (Number(fee.profit) || 0) + (Number(fee.fee) || 0) + (Number(fee.tax) || 0);
+    const grand = Number(fee.grandTotal) || 0;
+    if (ft !== sumFee || grand !== total + ft) {
+      showErr(feeErr, '取费明细校验失败：取费合计 ' + fmtMoney2(ft) + ' ≠ 四项之和 ' + fmtMoney2(sumFee)
+        + '，或 最终总额 ' + fmtMoney2(grand) + ' ≠ 直接成本 + 取费合计 ' + fmtMoney2(total + ft) + '，请报后端核对');
+    } else {
+      showErr(feeErr, '');
+    }
+  } else {
+    ['fee-management', 'fee-profit', 'fee-fee', 'fee-tax', 'fee-total', 'fee-grand'].forEach(function (k) { paint(el, k, '—'); });
+    if (feeHead) feeHead.innerHTML = '<span class="tag line">—</span>';
+    showErr(feeErr, '');
   }
 
   // ---- 审批流（固定顺序 ai → design → manager → owner）----
