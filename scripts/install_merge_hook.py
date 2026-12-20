@@ -105,7 +105,6 @@ def main():
     if hd is None:
         print('[FAIL] 不在 git 仓库内')
         return 2
-    os.makedirs(hd, exist_ok=True)
 
     st = status(hd)
 
@@ -126,6 +125,7 @@ def main():
         return 0
 
     # 安装
+    os.makedirs(hd, exist_ok=True)
     for h in HOOKS:
         dst = os.path.join(hd, h)
         if st[h] == 'ok':
