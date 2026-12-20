@@ -14,10 +14,10 @@ name: Post-Push Check
 #   改/删本 workflow 不影响 eol.yml；两者可独立触发、互不依赖。
 #
 # 触发时机：
-#   · push 到 master / main 之后（推送完成的瞬间）—— 7 组检查实际在这里跑
-#   · pull_request 到 master / main —— 会触发但 **job 级 `if: github.event_name != 'pull_request'`
-#     把它跳过**（2026-12-21：按事件类型跳过，PR 不跑、push 才跑）
+#   · push 到 master / main 之后（推送完成的瞬间）—— 7 组检查只在这里跑
 #   · 支持在 Actions 页面 workflow_dispatch 手动触发（便于失败后复跑）
+#   · （2026-12-21：已删除 on.pull_request —— PR 上完全不跑本 workflow；
+#       PR 阶段只剩 eol.yml 的行尾检查。job 级 if 保留作兜底，见下。）
 #
 # 失败处理：
 #   · 任一阻断检查 FAIL → job 退出码 1 → 本次运行标红
@@ -27,16 +27,11 @@ name: Post-Push Check
 on:
   push:
     branches: [master, main]
-  # 2026-12-21：pull_request 触发保留（PR 上能看到本 workflow 出现），但
-  #   **job 级 if: github.event_name != 'pull_request' 会把它跳过** ——
-  #   「按事件类型跳过：PR 不跑、push 才跑」。PR 阶段只剩 eol.yml 的行尾检查。
-  pull_request:
-    branches: [master, main]
   workflow_dispatch:
 
 # 同一分支连续推送时取消上一次未完成的运行（检查是幂等的，旧结果无保留价值）
 concurrency:
-  group: post-push-${{ github.event.pull_request.head.ref || github.ref }}
+  group: post-push-${{ github.ref }}
   cancel-in-progress: true
 
 # 最小权限：只读代码，不做任何写操作
@@ -47,10 +42,9 @@ jobs:
   post-push:
     name: 推送后校验
     runs-on: ubuntu-latest
-    # 2026-12-21 补：PR 时跳过整个 job（只留 push 到 main/master 才跑 7 组）
-    #   —— PR 阶段不再跑 pre-push 这套检查；要 PR 时也查，删掉这一行即可（或改成
-    #   `if: true`）。保留 pull_request 触发是为了「PR 上能看到该检查被 skipped」，
-    #   而不是完全不出现在 PR 的 checks 列表里。
+    # 兜底：若将来误加回 on.pull_request，这里仍然跳过（PR 不跑 7 组）。
+    #   现在 on 里已无 pull_request（已删除），这条 if 对现有触发（push/workflow_dispatch）
+    #   恒为 true，不影响运行；保留它可防「以后有人把 pull_request 加回来又忘了处理」。
     if: github.event_name != 'pull_request'
 
     steps:
