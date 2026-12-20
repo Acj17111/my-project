@@ -2786,10 +2786,25 @@ export class OpsEngine {  /**
         //   显式键分支追加 dailyKeySource 判据；历史行回退分支保持原样（M2-2 不退化）。
         const dailyKey = `${groupCode}|${dateKey}`;
         const legacyTitle = `AI 资料员每日汇总 · ${dateKey}`;
+        const legacyAutoNote = `由 AI 资料员于 ${dateKey} 18:30 自动汇总当日交流窗口内容`;
+        // 【升级兼容 · 存量自动日档】dailyKeySource 是 9702b3c 才引入的标记，升级前
+        //   本流程新建的当日档案只有 dailyKey、无该字段。只认标记会让升级后 force 重跑
+        //   （或 aiWorkflowRuns 被裁剪 / 快照不含当日记录）新建第二份同键档案，
+        //   day.archiveId 漂移、旧档案变孤儿。故给「无标记」这一类开一条严格收窄的只读判定：
+        //   标记必须严格 === undefined（不是 falsy；错误值 / 大小写 / 空格 / 数字 /
+        //   对象 / 数组 / null 等变体一律不得命中），且 title / note / version /
+        //   typeLabel 全等于下面新建 target 时服务端写入的固定值。只用 title 不够 ——
+        //   伪造行也可能顶着固定标题。判据只读：不回填、不做惰性迁移、不改存量档案字段。
+        const isPreUpgradeAutoArchive = (a) => a.dailyKeySource === undefined
+          && a.title === legacyTitle
+          && a.note === legacyAutoNote
+          && a.version === 'V1.0'
+          && a.typeLabel === '工程资料';
         const archives = Array.isArray(this.d.archives) ? this.d.archives : [];
         let target = archives.find((a) => a && String(a.projectId) === groupCode
           && a.type === 'documents' && !a.deletedAt
-          && ((a.dailyKey === dailyKey && a.dailyKeySource === AI_DOC_DAILY_KEY_SOURCE)
+          && ((a.dailyKey === dailyKey && (
+            a.dailyKeySource === AI_DOC_DAILY_KEY_SOURCE || isPreUpgradeAutoArchive(a)))
             || (!a.dailyKey && String(a.title || '') === legacyTitle)));
 
         const aiDocId = (() => {
@@ -2809,7 +2824,7 @@ export class OpsEngine {  /**
             version: 'V1.0',
             status: 'DRAFT',
             fileIds: [],
-            note: `由 AI 资料员于 ${dateKey} 18:30 自动汇总当日交流窗口内容`,
+            note: legacyAutoNote,
             createdBy: aiDocId,
             createdAt: this.now(),
             updatedAt: this.now(),

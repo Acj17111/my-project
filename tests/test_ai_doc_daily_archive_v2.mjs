@@ -21,6 +21,10 @@
  *      只做格式串校验，不做日历有效性。
  *   R6 同组伪造 dailyKey（无来源标记或标记错误）的 documents 档案不得被选为
  *      归档目标；本流程新建的带标记档案仍可复用；M2-2 历史行回退不退化。
+ *   升级兼容（本轮）：9702b3c 才引入 dailyKeySource，升级前存量自动日档无该标记。
+ *      UP 组复刻 QA probe3 的跨版本链路（旧状态 → store.json → 新引擎加载 → 重跑），
+ *      并要求兼容分支严格收窄：标记必须 === undefined，且 title/note/version/typeLabel
+ *      全等于服务端新建时的固定值；10 种标记变体除「无标记存量行」外仍全部不得命中。
  *
  * ## 口径边界
  *   不改档案 status（保持 DRAFT，职责文档 §4「留待人工确认」）；不改 dateOnly 本身
@@ -28,10 +32,15 @@
  */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 import { makeIsolatedEngine, mint, req, artifactSnapshot, artifactRestore } from './helpers_v2.mjs';
 import { summarizeDailyWindow, localDateOnly } from '../shared/ai_doc_workflow.js';
-import { AI_DOC_DAILY_KEY_SOURCE, isValidWorkflowDateKey, resolveWorkflowDateKey } from '../shared/engine.js';
+import {
+  OpsEngine, AI_DOC_DAILY_KEY_SOURCE, isValidWorkflowDateKey, resolveWorkflowDateKey,
+} from '../shared/engine.js';
 
 const TODAY = '2026-12-09';
 const GROUP = 'PG-001';
@@ -539,4 +548,187 @@ test('R6-3 存在伪造 dailyKey 时，M2-2 历史行精确标题回退仍成立
   assert.deepEqual(legacy.fileIds, ['att-r6-3'], '无 dailyKey 的历史行仍按固定标题精确回退');
   assert.equal(ownedTargetOf(engine), null, '回退命中时不另建带标记档案');
   assert.equal(dayRows(engine)[0].archiveId, legacy.id);
+});
+
+
+/* ==========================================================================
+ * UP · 跨版本升级兼容（复刻 QA probe3）+ R6 兼容分支严格性
+ * ========================================================================== */
+
+/**
+ * 逐字段复刻 ea86f0f:shared/engine.js:2726-2747 新建 target 的形状。
+ * 该版本**没有** dailyKeySource 字段 —— 这正是升级后存量自动日档的特征。
+ * 不直接 import 父版本引擎：测试不应依赖运行机上有 git / tar / 历史检出。
+ *
+ * @param {string} id 档案 id
+ * @param {object} [extra] 覆盖字段（用于标记变体与启发式扰动）
+ * @returns {object} 升级前自动汇总档案
+ */
+function preUpgradeArchive(id, extra = {}) {
+  return {
+    id, projectId: GROUP, type: 'documents', typeLabel: '工程资料',
+    title: `AI 资料员每日汇总 · ${TODAY}`,
+    dailyKey: `${GROUP}|${TODAY}`,
+    version: 'V1.0', status: 'DRAFT', fileIds: [],
+    note: `由 AI 资料员于 ${TODAY} 18:30 自动汇总当日交流窗口内容`,
+    createdBy: 'gacct-aid-001', createdAt: NOW, updatedAt: NOW,
+    deletedAt: null, traceId: 't',
+    ...extra,
+  };
+}
+
+/**
+ * 跨版本升级链路：build(seed) 造「升级前」库状态 → store.json 落盘 →
+ * 在**同一 dataDir** 重新构造引擎（等价升级后加载同一份 store）。
+ * 与 QA probe3 的 ① 旧引擎产出 ② 序列化到同一 dataDir ③ 新引擎加载 同构。
+ *
+ * @param {(seed: object) => void} build 造存量状态
+ * @returns {{engine: object, dir: string}}
+ */
+function upgradedEngine(build) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb_r6_upgrade_'));
+  const seed = new OpsEngine({ dataDir: dir, now: () => NOW });
+  build(seed);
+  seed.store.flush(true);   // 立即落盘，不走 100ms 防抖
+  const engine = new OpsEngine({ dataDir: dir, now: () => NOW });
+  engine.buildRuntimeIndex();
+  return { engine, dir };
+}
+
+/** 造一份「父版本跑过一次存档」的库状态：无标记档案 + 相片 + 日档行 + 执行记录 */
+function buildPreUpgradeState(seed, archiveId) {
+  const pre = preUpgradeArchive(archiveId, { fileIds: ['att-up-1'] });
+  seed.d.archives.push(pre);
+  seedAttachment(seed, 'att-up-1', { refId: 'dm-up-1' });
+  seedMessage(seed, { id: 'dm-up-1', content: '存量相片', attachmentIds: ['att-up-1'] });
+  seed.buildRuntimeIndex();
+  const r = seed.runDailyArchive({ groupCode: GROUP, today: TODAY });
+  assert.equal(r.archived, 1, `存量状态应归档成功：${JSON.stringify(r.details)}`);
+  assert.equal(pre.dailyKeySource, undefined, '父版本产出的档案没有 dailyKeySource');
+  assert.equal(dayRows(seed)[0].archiveId, pre.id);
+}
+
+test('UP-1 跨版本升级：无标记存量日档被复用，force 重跑不建双档案、archiveId 不漂移', () => {
+  const { engine, dir } = upgradedEngine((seed) => buildPreUpgradeState(seed, 'arc-up-1'));
+  try {
+    const key = `${GROUP}|${TODAY}`;
+    const loaded = (engine.d.archives || []).find((a) => a && a.dailyKey === key);
+    assert.ok(loaded, '升级后应读到存量自动档案');
+    assert.equal(loaded.dailyKeySource, undefined, '升级不得回填标记');
+    assert.equal(loaded.note, `由 AI 资料员于 ${TODAY} 18:30 自动汇总当日交流窗口内容`);
+    assert.equal(dayRows(engine)[0].archiveId, loaded.id, '升级前 archiveId 应指向存量档案');
+
+    seedAttachment(engine, 'att-up-2', { refId: 'dm-up-2' });
+    seedMessage(engine, { id: 'dm-up-2', content: '升级后相片', attachmentIds: ['att-up-2'] });
+    engine.buildRuntimeIndex();
+
+    const before = (engine.d.archives || []).filter((a) => a && a.dailyKey === key).length;
+    const r1 = engine.runDailyArchive({ groupCode: GROUP, today: TODAY, force: true });
+    assert.equal(r1.archived, 1, `force 重跑应成功：${JSON.stringify(r1.details)}`);
+    const after = (engine.d.archives || []).filter((a) => a && a.dailyKey === key);
+    assert.equal(before, 1, '反例前提：升级后同键档案仅 1 份');
+    assert.equal(after.length, 1, 'force 重跑不得新建第二份同键档案（9702b3c 回归）');
+    assert.equal(after[0].id, loaded.id, '必须复用存量档案');
+    assert.equal(after[0].dailyKeySource, undefined, '不得惰性回填 dailyKeySource');
+    assert.deepEqual([...after[0].fileIds].sort(), ['att-up-1', 'att-up-2'],
+      '新旧相片都应挂在原档案上，不得留孤儿');
+    assert.equal((engine.d.archives || []).filter((a) => a && a.dailyKeySource === AI_DOC_DAILY_KEY_SOURCE).length, 0,
+      '不应出现带标记的新档案');
+    assert.equal(dayRows(engine).length, 1, 'dailyArchives 仍 1 行');
+    assert.equal(dayRows(engine)[0].archiveId, loaded.id, 'day.archiveId 不得漂移');
+    assert.ok(dayRows(engine)[0].texts.some((x) => String(x).includes('升级后相片')));
+    assert.equal(engine.d.attachments.find((a) => a.id === 'att-up-2').refId, loaded.id,
+      '新相片 refId 仍应指向真实 target（M3 不退化）');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('UP-2 跨版本升级：aiWorkflowRuns 无当日记录且不带 force 也不新建档案', () => {
+  const { engine, dir } = upgradedEngine((seed) => buildPreUpgradeState(seed, 'arc-up-2'));
+  try {
+    const key = `${GROUP}|${TODAY}`;
+    const loaded = (engine.d.archives || []).find((a) => a && a.dailyKey === key);
+    assert.ok(loaded);
+    // 模拟保留期裁剪 / 快照恢复：当日执行记录没了，不带 force 也会走归档分支
+    engine.d.aiWorkflowRuns = [];
+    engine.buildRuntimeIndex();
+    seedAttachment(engine, 'att-up-3', { refId: 'dm-up-3' });
+    seedMessage(engine, { id: 'dm-up-3', content: '无执行记录相片', attachmentIds: ['att-up-3'] });
+    engine.buildRuntimeIndex();
+
+    const r = engine.runDailyArchive({ groupCode: GROUP, today: TODAY });
+    assert.equal(r.archived, 1, `应走归档分支：${JSON.stringify(r.details)}`);
+    assert.equal((engine.d.archives || []).filter((a) => a && a.dailyKey === key).length, 1,
+      '不得新建第二份同键档案');
+    assert.equal(dayRows(engine).length, 1);
+    assert.equal(dayRows(engine)[0].archiveId, loaded.id, 'day.archiveId 不得漂移');
+    assert.ok(loaded.fileIds.includes('att-up-3'), '相片应挂到存量档案');
+    assert.equal(loaded.dailyKeySource, undefined, '不得惰性回填标记');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('UP-3 兼容分支严格性：10 种标记变体与 4 种启发式扰动不放宽 R6', () => {
+  // 用「存量自动档案」形状造变体：若把 === undefined 放宽成 falsy，
+  // 错误值 / null 等 9 类就会经兼容分支命中，本用例必挂。
+  const variants = [
+    ['无标记', {}],
+    ['错误值', { dailyKeySource: 'IMPORTED' }],
+    ['小写', { dailyKeySource: 'ai_doc_auto' }],
+    ['尾部空格', { dailyKeySource: 'AI_DOC_AUTO ' }],
+    ['首部空格', { dailyKeySource: ' AI_DOC_AUTO' }],
+    ['连字符', { dailyKeySource: 'AI-DOC-AUTO' }],
+    ['数字', { dailyKeySource: 1 }],
+    ['对象', { dailyKeySource: { v: 'AI_DOC_AUTO' } }],
+    ['数组', { dailyKeySource: ['AI_DOC_AUTO'] }],
+    ['null', { dailyKeySource: null }],
+  ];
+  for (const [label, extra] of variants) {
+    const engine = makeEngine();
+    const decoy = preUpgradeArchive(`arc-up-var-${label}`, extra);
+    engine.d.archives.push(decoy);
+    seedAttachment(engine, 'att-up-var', { refId: 'dm-up-var' });
+    seedMessage(engine, { id: 'dm-up-var', content: '变体回归', attachmentIds: ['att-up-var'] });
+    reindex(engine);
+
+    const r = engine.runDailyArchive({ groupCode: GROUP, today: TODAY });
+    assert.equal(r.archived, 1, `[${label}] 归档应成功：${JSON.stringify(r.details)}`);
+    const owned = ownedTargetOf(engine);
+    if (label === '无标记') {
+      assert.equal(owned, null, '存量自动档案应被复用，不新建带标记档案');
+      assert.deepEqual(decoy.fileIds, ['att-up-var']);
+      assert.equal(dayRows(engine)[0].archiveId, decoy.id);
+      assert.equal(decoy.dailyKeySource, undefined);
+    } else {
+      assert.ok(owned, `[${label}] 应新建带标记档案`);
+      assert.deepEqual(decoy.fileIds, [], `[${label}] 标记非严格 undefined，不得命中`);
+      assert.ok(owned.fileIds.includes('att-up-var'), `[${label}] 相片应挂到新建档案`);
+      assert.equal(dayRows(engine)[0].archiveId, owned.id);
+    }
+  }
+
+  // 启发式四字段缺一不可：只有全等于服务端固定值才允许无标记行命中
+  const perturbations = [
+    ['title', { title: `AI 资料员每日汇总 · ${TODAY}（副本）` }],
+    ['note', { note: '人工改过的说明' }],
+    ['version', { version: 'V2.0' }],
+    ['typeLabel', { typeLabel: '其他资料' }],
+  ];
+  for (const [label, extra] of perturbations) {
+    const engine = makeEngine();
+    const decoy = preUpgradeArchive(`arc-up-heur-${label}`, extra);
+    engine.d.archives.push(decoy);
+    seedAttachment(engine, 'att-up-heur', { refId: 'dm-up-heur' });
+    seedMessage(engine, { id: 'dm-up-heur', content: '启发式回归', attachmentIds: ['att-up-heur'] });
+    reindex(engine);
+
+    const r = engine.runDailyArchive({ groupCode: GROUP, today: TODAY });
+    assert.equal(r.archived, 1, `[${label}] 归档应成功：${JSON.stringify(r.details)}`);
+    assert.deepEqual(decoy.fileIds, [], `[${label}] 字段不等不得经兼容分支命中`);
+    const owned = ownedTargetOf(engine);
+    assert.ok(owned, `[${label}] 应新建带标记档案`);
+    assert.ok(owned.fileIds.includes('att-up-heur'));
+  }
 });
