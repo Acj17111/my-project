@@ -1,19 +1,21 @@
 #!/bin/sh
 # wait_edsdk_and_gen_docx_20261220.sh
 #
-# 【用途】等 editor_sdk（http://127.0.0.1:39099/mcp）恢复后，自动补齐 2 个缺失的 docx：
+# 【用途】等 editor_sdk（http://127.0.0.1:39099/mcp）恢复后，自动补齐缺失的 docx：
 #   - docs/预算取费设计稿_20261220_v1.docx
 #   - docs/output目录排除版本管理方案_20261220_v1.docx
+#   - docs/AI预算员现阶段及后续工作计划_20261220_v1.docx
 #   随后跑 check_changed_docs_content.py 校验改动文档。
 #
 # 【为什么单独写这个】2026-12-20 editor_sdk 卡死（get_pool_status 超时 / 401），
 #   两个 md 的 docx 生成不了（convert_doc 依赖 editor_sdk）。用户要求「等 editor_sdk
 #   恢复后再继续生成 docx」，故用本脚本后台轮询，恢复即补齐。
 #
-# 【副作用声明】只读探测 + 生成 docs/ 下的两个 docx + 跑文档内容校验（不改 store /
+# 【副作用声明】只读探测 + 生成 docs/ 下的 docx + 跑文档内容校验（不改 store /
 #   不提交 / 不推送）。日志写 logs/wait_edsdk_and_gen_docx_20261220.log。
-#   还原命令：删掉生成的 2 个 .docx 即可；不动其它文件。
-#   目标范围：docs/预算取费设计稿_*、docs/output目录排除版本管理方案_*、docs/仓库同级 logs/。
+#   还原命令：删掉生成的 .docx 即可；不动其它文件。
+#   目标范围：docs/预算取费设计稿_*、docs/output目录排除版本管理方案_*、
+#             docs/AI预算员现阶段及后续工作计划_*、docs/仓库同级 logs/。
 #
 # 用法：sh scripts/wait_edsdk_and_gen_docx_20261220.sh [--max-min N]
 #   默认最多等 120 分钟，每 60 秒探测一次。
@@ -58,7 +60,7 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
     *'"ok":true'*)
       echo "[wait] $(date '+%H:%M:%S') editor_sdk 已恢复，开始生成 docx" | tee -a "$LOG"
       ok=0
-      for md in "docs/预算取费设计稿_20261220_v1.md" "docs/output目录排除版本管理方案_20261220_v1.md"; do
+      for md in "docs/预算取费设计稿_20261220_v1.md" "docs/output目录排除版本管理方案_20261220_v1.md" "docs/AI预算员现阶段及后续工作计划_20261220_v1.md"; do
         echo "[wait] 生成 $md 的 docx ..." | tee -a "$LOG"
         gen_docx "$md" || ok=1
       done
