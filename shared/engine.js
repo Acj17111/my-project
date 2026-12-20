@@ -28,6 +28,7 @@ import * as BudgetItemTemplates from './budget_item_templates.js';
 import * as BudgetWindow from './budget_window.js';
 import * as EstimateDeviation from './estimate_deviation_warn.js';
 import * as TakeoffAdapter from './takeoff_adapter.js';
+import * as BudgetFee from './budget_fee.js';
 // AI 资料员定时工作流（纯函数：解析例会协定 / 生成两张图表 / 生成协调提示）
 //
 // 【循环依赖说明】本文件 export trafficLightOf，而 ai_doc_workflow.js 从这里 import 它。
@@ -7390,6 +7391,11 @@ export class OpsEngine {  /**
         unitPrice,
         amountTotal,
         segments,
+        // 取费明细（派生快照，设计稿 DESIGN-BUDGET-FEE-20261220-01）：
+        //   只加不改 —— amountTotal / segments / split 都不受影响；
+        //   feeBreakdown.grandTotal = amountTotal + feeTotal（取费是「总额之外另加」）。
+        //   纯函数派生、不落独立集合、不进 budgetItems（取费不是清单条目）。
+        feeBreakdown: BudgetFee.computeFeeBreakdown(amountTotal, win.tierKey),
         approval: {
           ai: { by: ctx.p.userId, at: createdAt },   // 出稿人自动记为第 1 步
           design: { by: null, at: null },
@@ -7495,6 +7501,8 @@ export class OpsEngine {  /**
           unitPrice: canMoney ? b.unitPrice : null,
           amountTotal: canMoney ? b.amountTotal : null,
           segments: canMoney ? b.segments : null,
+          // 取费明细（派生快照）：同样按 canMoney 裁剪（它是金额，含 grandTotal）。
+          feeBreakdown: canMoney ? (b.feeBreakdown || null) : null,
           approval: b.approval,
           // 待签步骤与 POST /approve 的 nextStep 同源（budgetNextStepOf）：
           // 刷新页面后前端也要能画出签署按钮，不能只靠刚签完那一次的响应。
