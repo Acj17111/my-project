@@ -139,7 +139,7 @@ npm run install:hooks     # 安装 hooks 到 .git/hooks/（= python3 scripts/ins
 npm run hooks:status      # 检查是否已装且为最新（= install_merge_hook.py --check）
 ```
 
-> **非 git 仓库时**：`npm run install:hooks` 会先检测当前目录是否已是 git 仓库（`git rev-parse --is-inside-work-tree`）——不是则**先执行 `git init` 初始化**再装钩子。`--check` / `--remove` 保持只读、**不会**触发 `git init`（非 git 仓库时仍报 `[FAIL] 不在 git 仓库内`）。
+> **非 git 仓库时**：`install:hooks` 会先 `git init` 再装；`hooks:status` / `--remove` 不触发 init。
 
 装了三个钩子：
 
