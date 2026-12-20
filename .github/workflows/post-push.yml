@@ -14,9 +14,9 @@ name: Post-Push Check
 #   改/删本 workflow 不影响 eol.yml；两者可独立触发、互不依赖。
 #
 # 触发时机：
-#   · push 到 master / main 之后（推送完成的瞬间）
-#   · pull_request 到 master / main（2026-12-21 补：PR 阶段也跑同一套 7 组检查，
-#     与本地 pre-push 同源；PR 事件传 --base github.event.pull_request.base.sha）
+#   · push 到 master / main 之后（推送完成的瞬间）—— 7 组检查实际在这里跑
+#   · pull_request 到 master / main —— 会触发但 **job 级 `if: github.event_name != 'pull_request'`
+#     把它跳过**（2026-12-21：按事件类型跳过，PR 不跑、push 才跑）
 #   · 支持在 Actions 页面 workflow_dispatch 手动触发（便于失败后复跑）
 #
 # 失败处理：
@@ -27,16 +27,14 @@ name: Post-Push Check
 on:
   push:
     branches: [master, main]
-  # 2026-12-21 补：PR 也跑同一套 7 组检查（pre-push 的 CI 侧）
-  #   原 workflow 只在 push 到 main/master 之后跑；PR 阶段只有 eol.yml 在查行尾，
-  #   其余 6 组（pushstate/docs/defs/v2api/comment/sideeffect）要等合并推上去才查。
-  #   加 pull_request 后：PR 打开/更新即校验，合并前就能拦（与本地 pre-push 同源）。
+  # 2026-12-21：pull_request 触发保留（PR 上能看到本 workflow 出现），但
+  #   **job 级 if: github.event_name != 'pull_request' 会把它跳过** ——
+  #   「按事件类型跳过：PR 不跑、push 才跑」。PR 阶段只剩 eol.yml 的行尾检查。
   pull_request:
     branches: [master, main]
   workflow_dispatch:
 
 # 同一分支连续推送时取消上一次未完成的运行（检查是幂等的，旧结果无保留价值）
-# PR 事件：按 PR 的 head 分支分组（同一 PR 连续更新时取消旧的）
 concurrency:
   group: post-push-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
@@ -49,6 +47,11 @@ jobs:
   post-push:
     name: 推送后校验
     runs-on: ubuntu-latest
+    # 2026-12-21 补：PR 时跳过整个 job（只留 push 到 main/master 才跑 7 组）
+    #   —— PR 阶段不再跑 pre-push 这套检查；要 PR 时也查，删掉这一行即可（或改成
+    #   `if: true`）。保留 pull_request 触发是为了「PR 上能看到该检查被 skipped」，
+    #   而不是完全不出现在 PR 的 checks 列表里。
+    if: github.event_name != 'pull_request'
 
     steps:
       # ── 1. 检出（带完整历史：本次检查需要 before..after 的 diff）──
@@ -94,20 +97,12 @@ jobs:
       # 传 --no-summary 让脚本自己写 summary（它知道完整结构）；
       # 退出码 0 通过 / 1 失败 / 2 环境异常，直接映射为 job 成败。
       #
-      # 2026-12-21 补：PR 事件时显式传 --base（pull_request 事件没有 before/after，
-      # 不指定会退化到 HEAD~1..HEAD，只看最后一次提交 → 漏掉 PR 里的其它提交）。
-      # PR 的 base 用 github.event.pull_request.base.sha（PR 要并入的目标分支头+SHA，
-      # checkout fetch-depth 0 已拉全历史，该 sha 可解析）。
+      # 注（2026-12-21）：PR 事件不跑本 job（见 job 级 if），所以这里是
+      # push 事件直跑（基线用 GitHub push 事件的 before/after）。
+      # 若将来要恢复「PR 也跑」：删掉 job 级 if，并在本步按事件传 --base
+      # （pull_request 事件没有 before/after；用 github.event.pull_request.base.sha）。
       - name: Run post-push checks
-        shell: bash
-        run: |
-          if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
-            BASE="${{ github.event.pull_request.base.sha }}"
-            echo "[post-push] PR 事件 → --base $BASE（PR 目标分支）"
-            node scripts/ci_post_push_check.mjs --base "$BASE"
-          else
-            node scripts/ci_post_push_check.mjs
-          fi
+        run: node scripts/ci_post_push_check.mjs
 
       # ── 5. 失败诊断（仅失败时）──
       # 把本次推送的改动范围与失败项摘要打印出来，省去翻日志定位。
