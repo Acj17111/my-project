@@ -1666,8 +1666,15 @@ export class OpsEngine {  /**
   }
 
   // 写路径统一收口每日归档（覆盖率 100% 不依赖前端主动调用）
+  // 【M4 · 业务日口径】flow.js 的 date 兜底是 UTC 切片 String(now).slice(0,10)，
+  //   而 server 调度器 / AI 汇总的 dateKey 是本地业务日；UTC+8 00:00–08:00 两者差一天，
+  //   同一批消息会被落到前一天日档。这里在唯一入口补齐 date，使三方同源。
+  //   flow.js 禁止 import ./engine.js（文件头红线），故接线点只能放在本包装器。
   recordDailyAuto(spec, ctx) {
-    try { return recordDaily(this, ctx, { ...spec, trigger: spec.trigger || 'AUTO' }); } catch { return null; }
+    const s = spec || {};
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(s.date || ''))
+      ? String(s.date) : AI_DOC_WORKFLOW.localDateOnly(this.now());
+    try { return recordDaily(this, ctx, { ...s, date, trigger: s.trigger || 'AUTO' }); } catch { return null; }
   }
   getSealEligibility(projectId) { return sealEligibility(this, projectId, this.now()); }
   wouldClearCounts(projectId) {
@@ -2692,11 +2699,17 @@ export class OpsEngine {  /**
           continue;
         }
 
-        // 找该组当天 / 当月的 documents 档案作为归档目标；没有则新建
+        // 找该组当天的 documents 档案作为归档目标；没有则新建
+        // 【M2 · 显式键精确匹配】原写法 title.includes(dateKey) 会被同组任一标题
+        //   含该日期的档案劫持（如「施工方案 2026-12-09 版」），相片挂进别人的档案。
+        //   新建时写 dailyKey = `${groupCode}|${dateKey}`；无该字段的历史行只允许
+        //   与 AI 汇总固定标题精确相等才回退命中（不是 includes）。
+        const dailyKey = `${groupCode}|${dateKey}`;
+        const legacyTitle = `AI 资料员每日汇总 · ${dateKey}`;
         const archives = Array.isArray(this.d.archives) ? this.d.archives : [];
         let target = archives.find((a) => a && String(a.projectId) === groupCode
           && a.type === 'documents' && !a.deletedAt
-          && String(a.title || '').includes(dateKey));
+          && (a.dailyKey === dailyKey || (!a.dailyKey && String(a.title || '') === legacyTitle)));
 
         const aiDocId = (() => {
           const ids = ctxData.dm && Array.isArray(ctxData.dm.aiDocIds) ? ctxData.dm.aiDocIds : [];
@@ -2709,7 +2722,8 @@ export class OpsEngine {  /**
             projectId: groupCode,
             type: 'documents',
             typeLabel: '工程资料',
-            title: `AI 资料员每日汇总 · ${dateKey}`,
+            title: legacyTitle,
+            dailyKey,
             version: 'V1.0',
             status: 'DRAFT',
             fileIds: [],
@@ -2722,7 +2736,10 @@ export class OpsEngine {  /**
           };
           if (!Array.isArray(this.d.archives)) this.d.archives = [];
           this.d.archives.push(target);
-          if (this.idx && Array.isArray(this.idx.archivesById)) this.idx.archivesById.push(target);
+          // fileVisible 用 idx.archivesById.get(refId) 判可见性；新档案必须同步进索引，
+          // 否则下面挂的相片仍会被判 404（原 Array.isArray 分支对 Map 索引恒不生效）。
+          if (this.idx && this.idx.archivesById instanceof Map) this.idx.archivesById.set(String(target.id), target);
+          else if (this.idx && Array.isArray(this.idx.archivesById)) this.idx.archivesById.push(target);
         }
 
         // 相片挂到档案
@@ -2730,21 +2747,64 @@ export class OpsEngine {  /**
         for (const fid of sum.photoFileIds) ids.add(fid);
         target.fileIds = [...ids];
         target.updatedAt = this.now();
+        // 【M3 · 附件归属同步】与 POST /api/archives/:id/files 同一写法：
+        //   fileVisible 对 refType==='archives' 返回 canArchive(p.role, arc.type)，
+        //   而相片在私信里发出时是 directMessages（仅收发双方可见）。不改 refType
+        //   就是「档案里看得到条目、/api/files/{id} 却 404」。找不到的 fid 跳过，
+        //   不抛错打断归档。
+        for (const fid of sum.photoFileIds) {
+          const att = this.idx.attachmentsById.get(String(fid));
+          if (att) { att.refType = 'archives'; att.refId = target.id; }
+        }
 
         // 把汇总文字写成当日 dailyArchives 行（复用既有集合，不另建）
+        // 【M1 · 同项目同日仅 1 条】原实现无条件 push，force 重跑 / 写路径已自动
+        //   收口过一次都会写出第二行，破坏 engine.js 显式归档端点的 DAILY_ARCHIVE_EXISTS
+        //   硬不变量，且行上缺计数字段。这里按 (projectId, date) 查重后幂等合并。
+        //   不改用 recordDailyAuto：那会新增落盘 / backupJobs / DAILY_ARCHIVE 审计，
+        //   属于行为变化，超出「资料完整性修复」范围。texts 保持既有字符串数组形状
+        //   （['业主：…']），不改成 {content, at}[] 以免破坏消费方。
         if (!Array.isArray(this.d.dailyArchives)) this.d.dailyArchives = [];
         const textLines = sum.texts.map((t) => `${t.by}：${t.content}`);
-        this.d.dailyArchives.push({
-          id: this.newV2Id('day'),
-          projectId: groupCode,
-          date: dateKey,
-          texts: textLines,
-          photoFileIds: sum.photoFileIds,
-          archiveId: target.id,
-          source: 'AI_DOC_AUTO',
-          createdAt: this.now(),
-          traceId: this.traceId,
-        });
+        let day = this.d.dailyArchives.find((x) => x && x.projectId === groupCode && x.date === dateKey);
+        if (!day) {
+          day = {
+            id: this.newV2Id('day'),
+            projectId: groupCode,
+            date: dateKey,
+            texts: [],
+            photoFileIds: [],
+            textCount: 0,
+            photoCount: 0,
+            diskKey: null,          // AI 汇总不真实落盘，显式留空
+            backupRef: null,
+            createdAt: this.now(),
+            traceId: this.traceId,
+          };
+          this.d.dailyArchives.push(day);
+        }
+        if (!Array.isArray(day.texts)) day.texts = [];
+        if (!Array.isArray(day.photoFileIds)) day.photoFileIds = [];
+        // 已存在行可能是写路径收口产出的 {content, at}[]；按原形状追加，不混形状。
+        const objectTexts = day.texts.length > 0 && typeof day.texts[0] !== 'string';
+        const seenTexts = new Set(day.texts.map((t) => String(typeof t === 'string' ? t : (t && t.content) || '')));
+        for (const line of textLines) {
+          if (seenTexts.has(line)) continue;
+          day.texts.push(objectTexts ? { content: line, at: this.now() } : line);
+          seenTexts.add(line);
+        }
+        const seenPhotos = new Set(day.photoFileIds.map(String));
+        for (const fid of sum.photoFileIds) {
+          const key = String(fid);
+          if (seenPhotos.has(key)) continue;
+          day.photoFileIds.push(key);
+          seenPhotos.add(key);
+        }
+        day.textCount = day.texts.length;
+        day.photoCount = day.photoFileIds.length;
+        day.archiveId = target.id;
+        day.source = 'AI_DOC_AUTO';
+        day.updatedAt = this.now();
 
         const row = this.recordWorkflowRun({
           groupCode, kind, dateKey, ok: true,

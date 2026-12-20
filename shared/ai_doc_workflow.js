@@ -93,6 +93,32 @@ function dateOnly(v) {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
 }
 
+/**
+ * 'YYYY-MM-DD'（本地/业务日切片，与调度器 dateKey 同源）
+ *
+ * 【为什么与 dateOnly 并存，而不是改 dateOnly】
+ *   dateOnly 是 UTC 切片，供例会协定解析 / 周计划铺开 / 材料到场推算等 10+ 处
+ *   纯日期运算使用，UTC 语义是有意设计（避免容器时区漂移，engine.js:848-858
+ *   明确要求一行不改）。但「当日交流窗口」的日期口径由 server/index.js 的调度器
+ *   按本地 getter 生成 dateKey，isDue() 的 8:30 / 18:30 也是本地时间；
+ *   UTC+8 的 00:00–08:00 之间，消息 ISO 的日期是前一天，UTC 切片会把这批
+ *   消息算到前一天 → 当日汇总系统性漏归档。
+ *   因此只把「消息属于哪个业务日」这一处判定改用本地切片，其余日期运算不动。
+ *
+ * @param {string} v ISO 时间戳或 'YYYY-MM-DD'
+ * @returns {string} 本地时区的 'YYYY-MM-DD'；无法解析返回 ''
+ */
+export function localDateOnly(v) {
+  const s = String(v || '');
+  // 纯日期串不做时区换算（dateKey 本身就是业务日，含时区反而会漂一天）
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const t = Date.parse(s);
+  if (!Number.isFinite(t)) return '';
+  const dt = new Date(t);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}`;
+}
+
 /** 两个 'YYYY-MM-DD' 之间相差的天数（b - a），非法输入返回 null */
 function daysBetween(a, b) {
   const ta = Date.parse(`${dateOnly(a)}T00:00:00Z`);
@@ -489,8 +515,11 @@ export function summarizeDailyWindow({ groupCode, day, messages, attachments }) 
     if (!msg) continue;
     if (String(msg.projectId || '') !== String(groupCode)) continue;
 
-    // 按「消息创建日期」判断是否属于当天（UTC 切片，与全站口径一致）
-    if (dateOnly(msg.createdAt) !== d) continue;
+    // 按「消息创建时间的本地/业务日」判断是否属于当天。
+    //   day 是调度器按本地 getter 生成的 dateKey；此处必须同源，否则 UTC+8
+    //   00:00–08:00 发的消息（ISO 记为前一天）会被算进前一天而漏归档。
+    //   其余日期运算仍走 dateOnly（UTC），不改动其语义。
+    if (localDateOnly(msg.createdAt) !== d) continue;
 
     out.messageCount += 1;
 
