@@ -2504,5 +2504,19 @@
    "entity_detail": "",
    "entity_note": ""
   }
+ },
+ "docs/AI预算员边界复核立项_20261220_v1.md": {
+  "sig": "sha1:093454aa841f7d2928c2b65c01a632cd3e0d1d37",
+  "v": 2,
+  "r": {
+   "path": "docs/AI预算员边界复核立项_20261220_v1.md",
+   "missing": 0,
+   "suspect": false,
+   "err": null,
+   "entity_ok": false,
+   "entity_feats": 0,
+   "entity_detail": "",
+   "entity_note": ""
+  }
  }
 }
