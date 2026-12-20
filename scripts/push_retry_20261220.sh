@@ -79,17 +79,8 @@ while [ "$n" -lt "$TRIES" ]; do
   code=$?
   if [ "$code" -eq 0 ]; then
     echo "✓ 推送成功（第 $n 次尝试）"
-    # ── 推送后顺手提交 docchk 缓存（若本次检查改动了它）──
-    # 背景：pre-push 的 docs 组会调 check_changed_docs_content.py，把本次 docs 的
-    #   校验结果写回 output/docchk_cache.json（已入库的巡检缓存，2026-12-17 定）。
-    #   不提交它，工作区会脏；按「推送成功后顺手 add + commit（不 push）」处理。
-    #   —— 只提交这一个已被跟踪的缓存文件，不动其它任何改动；没变化则跳过。
-    if [ -n "$(git status --porcelain -- output/docchk_cache.json 2>/dev/null)" ]; then
-      git add output/docchk_cache.json >/dev/null 2>&1 \
-        && git commit -m "chore(cache): 文档巡检缓存更新（push 后自动提交）" >/dev/null 2>&1 \
-        && echo "✓ 已自动提交 output/docchk_cache.json（未推送，可在下次 push 时带上）" \
-        || echo "⚠ docchk_cache.json 自动提交失败（请手动检查），工作区未受影响" 
-    fi
+    # [已合并] docchk 缓存自动提交已统一由 pre-push 钩子（scripts/hooks/pre-push-check.sh）
+    # 负责——向任何 git push（含裸 push）生效，覆盖面更广；本脚本不再重复提交。
     exit 0
   fi
   if [ "$n" -lt "$TRIES" ]; then
