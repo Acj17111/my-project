@@ -1,0 +1,198 @@
+{
+ "generatedAt": "2026-12-20T11:34:55.598Z",
+ "area": 128,
+ "tiers": {
+  "standard": {
+   "label": "标准档",
+   "amountTotal": 117760,
+   "unitPriceTarget": 920,
+   "split": {
+    "material": 0.5,
+    "labor": 0.43,
+    "auxiliary": 0.07
+   },
+   "counts": {
+    "material": 38,
+    "labor": 16,
+    "auxiliary": 6
+   },
+   "byList": {
+    "material": {
+     "count": 38,
+     "itemSum": 58880,
+     "listAmount": 58880,
+     "diff": 0
+    },
+    "labor": {
+     "count": 16,
+     "itemSum": 50637,
+     "listAmount": 50637,
+     "diff": 0
+    },
+    "auxiliary": {
+     "count": 6,
+     "itemSum": 8243,
+     "listAmount": 8243,
+     "diff": 0
+    }
+   },
+   "checks": {
+    "ok": true,
+    "itemCount": 21,
+    "failCount": 0,
+    "fails": []
+   },
+   "itemCodes": [
+    "C1",
+    "C2",
+    "C2b",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9:material",
+    "C10:material",
+    "C11:material",
+    "C12:material",
+    "C9:labor",
+    "C10:labor",
+    "C11:labor",
+    "C12:labor",
+    "C9:auxiliary",
+    "C10:auxiliary",
+    "C11:auxiliary",
+    "C12:auxiliary"
+   ]
+  },
+  "deluxe": {
+   "label": "精致档",
+   "amountTotal": 220160,
+   "unitPriceTarget": 1720,
+   "split": {
+    "material": 0.55,
+    "labor": 0.38,
+    "auxiliary": 0.07
+   },
+   "counts": {
+    "material": 42,
+    "labor": 18,
+    "auxiliary": 6
+   },
+   "byList": {
+    "material": {
+     "count": 42,
+     "itemSum": 121088,
+     "listAmount": 121088,
+     "diff": 0
+    },
+    "labor": {
+     "count": 18,
+     "itemSum": 83661,
+     "listAmount": 83661,
+     "diff": 0
+    },
+    "auxiliary": {
+     "count": 6,
+     "itemSum": 15411,
+     "listAmount": 15411,
+     "diff": 0
+    }
+   },
+   "checks": {
+    "ok": true,
+    "itemCount": 21,
+    "failCount": 0,
+    "fails": []
+   },
+   "itemCodes": [
+    "C1",
+    "C2",
+    "C2b",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9:material",
+    "C10:material",
+    "C11:material",
+    "C12:material",
+    "C9:labor",
+    "C10:labor",
+    "C11:labor",
+    "C12:labor",
+    "C9:auxiliary",
+    "C10:auxiliary",
+    "C11:auxiliary",
+    "C12:auxiliary"
+   ]
+  },
+  "luxury": {
+   "label": "奢华档",
+   "amountTotal": 294400,
+   "unitPriceTarget": 2300,
+   "split": {
+    "material": 0.55,
+    "labor": 0.38,
+    "auxiliary": 0.07
+   },
+   "counts": {
+    "material": 46,
+    "labor": 20,
+    "auxiliary": 8
+   },
+   "byList": {
+    "material": {
+     "count": 46,
+     "itemSum": 161920,
+     "listAmount": 161920,
+     "diff": 0
+    },
+    "labor": {
+     "count": 20,
+     "itemSum": 111872,
+     "listAmount": 111872,
+     "diff": 0
+    },
+    "auxiliary": {
+     "count": 8,
+     "itemSum": 20608,
+     "listAmount": 20608,
+     "diff": 0
+    }
+   },
+   "checks": {
+    "ok": true,
+    "itemCount": 21,
+    "failCount": 0,
+    "fails": []
+   },
+   "itemCodes": [
+    "C1",
+    "C2",
+    "C2b",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9:material",
+    "C10:material",
+    "C11:material",
+    "C12:material",
+    "C9:labor",
+    "C10:labor",
+    "C11:labor",
+    "C12:labor",
+    "C9:auxiliary",
+    "C10:auxiliary",
+    "C11:auxiliary",
+    "C12:auxiliary"
+   ]
+  }
+ }
+}
