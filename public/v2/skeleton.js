@@ -4799,6 +4799,8 @@ let S32_WINS = [];
 let S32_BOOKS = [];
 let S32_MEMBERS = [];
 let S32_CTX = null;
+let S32_SKILLS = null;      // T4：GET /api/v2/ai/skills 的 items（null=未加载/无权限）
+let S32_SKILLS_ERR = '';    // T4：技能清单加载失败原因（403 → 无权限）
 
 function enterBooks(el) {
   if (!el) return;
@@ -4843,8 +4845,23 @@ async function loadBooks(el) {
     const bookRes = await api('/api/v2/budget/books', { query: { projectId: ctx.code, windowType: S32_WIN } });
     if (seq !== s32Seq) return;
     S32_BOOKS = (bookRes && Array.isArray(bookRes.items)) ? bookRes.items.slice() : [];
+
+    // T4：算量技能清单（只读；GET /api/v2/ai/skills 对 AGENT_ROSTER_ROLES 开放，其它角色 403）
+    //   —— 拉不到就记原因、卡片显示「无权查看 / 加载失败」，不阻断本屏其它数据。
+    try {
+      const sk = await api('/api/v2/ai/skills');
+      S32_SKILLS = (sk && Array.isArray(sk.items)) ? sk.items.slice() : [];
+      S32_SKILLS_ERR = '';
+    } catch (skErr) {
+      S32_SKILLS = null;
+      S32_SKILLS_ERR = (skErr && skErr.status === 403) ? '无权查看（仅业主 / 项目管理员 / 平台管理员 / AI 智能体可见）'
+        : ('加载失败：' + (skErr && skErr.message ? skErr.message : errText(skErr)));
+    }
+    if (seq !== s32Seq) return;
+
     renderTabs(el);
     renderBooks(el);
+    renderSkills(el);
     showErr(errBox, '');
     const st = $('.status .st-right', el);
     if (st) st.textContent = '实时 · ' + ctx.code + ' 预算书';
@@ -4858,17 +4875,19 @@ async function loadBooks(el) {
 
 function s32Loading(el) {
   ['bk-head', 'bk-no', 'bk-ver', 'bk-amount', 'bk-area', 'seg-head', 'seg-basic', 'seg-material', 'seg-labor', 'seg-other',
-   'fee-head', 'fee-management', 'fee-profit', 'fee-fee', 'fee-tax', 'fee-total', 'fee-grand', 'ap-head', 'ver-head'].forEach(function (k) {
+   'fee-head', 'fee-management', 'fee-profit', 'fee-fee', 'fee-tax', 'fee-total', 'fee-grand',
+   'skill-head', 'skill-exec', 'ap-head', 'ver-head'].forEach(function (k) {
     const b = $('[data-ov="' + k + '"]', el);
     if (b) b.innerHTML = '<span class="ph-load">加载中…</span>';
   });
-  ['approval', 'versions'].forEach(function (k) {
+  ['approval', 'versions', 'skills'].forEach(function (k) {
     const c = $('[data-ov-rows="' + k + '"]', el);
     if (c) c.innerHTML = emptyRow('加载中…');
   });
   showErr($('#s32-err', el), '');
   showErr($('#s32-seg-err', el), '');
   showErr($('#s32-fee-err', el), '');
+  showErr($('#s32-skill-err', el), '');
 }
 
 function s32Fail(el) {
@@ -5031,6 +5050,42 @@ function renderBooks(el) {
 
   // ---- 签署按钮：由 nextStep 驱动 ----
   renderSignButton(el, cur);
+}
+
+// T4 · 算量技能卡片（只读）：已登记技能清单 + 执行状态
+//   · 数据来自 GET /api/v2/ai/skills（AGENT_ROSTER_ROLES 可见；其它角色 403 → 显示无权查看）
+//   · 「执行状态」恒为「未启用」：takeoff_adapter.TAKEOFF_EXECUTE_DEFAULT=false
+//     （系统内不 spawn 执行器；卡片只展示状态，不提供执行按钮）
+function renderSkills(el) {
+  const head = $('[data-ov="skill-head"]', el);
+  const exec = $('[data-ov="skill-exec"]', el);
+  const rows = $('[data-ov-rows="skills"]', el);
+  const errBox = $('#s32-skill-err', el);
+  if (errBox) showErr(errBox, '');
+
+  if (S32_SKILLS === null) {
+    // 未加载 / 无权限 / 加载失败
+    if (head) head.innerHTML = '<span class="tag line">—</span>';
+    if (exec) exec.innerHTML = '<span class="ph-load">—</span>';
+    if (rows) rows.innerHTML = emptyRow(S32_SKILLS_ERR || '暂无技能数据');
+    if (errBox && S32_SKILLS_ERR) showErr(errBox, S32_SKILLS_ERR);
+    return;
+  }
+
+  const list = Array.isArray(S32_SKILLS) ? S32_SKILLS : [];
+  if (head) head.innerHTML = '<span class="tag line">' + list.length + ' 个</span>';
+  // 执行状态：未启用（execute:false）—— 与 shared/takeoff_adapter.js 的 TAKEOFF_EXECUTE_DEFAULT 一致
+  if (exec) exec.innerHTML = '<span class="tag amber">未启用（execute:false）</span>';
+  if (rows) {
+    rows.innerHTML = list.length
+      ? list.map(function (s) {
+        const label = esc(s.name || s.id || '—');
+        const pri = s.priorityLabel ? ' · ' + esc(s.priorityLabel) : '';
+        return '<div class="sk-row"><span class="rk">' + label + '</span>'
+          + '<span class="rv">' + esc(s.id || '') + pri + '</span></div>';
+      }).join('')
+      : emptyRow('暂无已登记技能');
+  }
 }
 
 // GET /api/v2/budget/books 现在会返回 nextStep（自 34ef931 起，与 POST approve 同源）。

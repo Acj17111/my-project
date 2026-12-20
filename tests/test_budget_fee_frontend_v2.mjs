@@ -74,7 +74,9 @@ test('T1 · 取费卡片在「金额构成」之后、「审批流」之前（�
 /* ---------- ③ s32Loading 也把 fee 字段设加载中 ---------- */
 test('T1 · s32Loading 把 fee 字段也设成「加载中…」', () => {
   const idx = SKEL.indexOf('function s32Loading');
-  const seg = SKEL.slice(idx, idx + 700);
+  // 按函数边界截（到函数结束的「\n}」），不要固定 700 字符——加别的字段会把它截短
+  const end = SKEL.indexOf('\n}', idx);
+  const seg = SKEL.slice(idx, end + 2);
   for (const k of ['fee-head', 'fee-management', 'fee-profit', 'fee-fee', 'fee-tax', 'fee-total', 'fee-grand']) {
     assert.ok(seg.includes("'" + k + "'"), `s32Loading 应包含 ${k}`);
   }
