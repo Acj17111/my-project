@@ -79,8 +79,6 @@ while [ "$n" -lt "$TRIES" ]; do
   code=$?
   if [ "$code" -eq 0 ]; then
     echo "✓ 推送成功（第 $n 次尝试）"
-    # [已合并] docchk 缓存自动提交已统一由 pre-push 钩子（scripts/hooks/pre-push-check.sh）
-    # 负责——向任何 git push（含裸 push）生效，覆盖面更广；本脚本不再重复提交。
     exit 0
   fi
   if [ "$n" -lt "$TRIES" ]; then

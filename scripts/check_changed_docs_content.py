@@ -1046,8 +1046,7 @@ def main():
     cache_path = os.path.join(ROOT, 'output', 'docchk_cache.json')
     cache = {}
     # 【2026-12-20 改】--base 模式（有 docs 改动时）也读/写这份缓存：
-    #   原实现只在 scan_all 时读写，导致「改了 docs → 走 --base → 不写缓存」，
-    #   推送后缓存不变（git status 干净），「推送后自动提交缓存」的守卫永远不会被触发。
+    #   原实现只在 scan_all 时读写，导致「改了 docs → 走 --base → 不写缓存」。
     #   现在两模式共用同一份缓存：改动的 md 的 sha1 变了 → 不会命中 → 重跑 → 写新条目。
     try:
         with open(cache_path, 'r', encoding='utf-8') as f:
