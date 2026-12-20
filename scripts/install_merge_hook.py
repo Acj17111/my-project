@@ -73,6 +73,21 @@ def hooks_dir():
     return os.path.join(gd, 'hooks')
 
 
+def is_git_repo():
+    """ROOT 是否已经是 git 仓库（用 `git rev-parse --is-inside-work-tree` 判断，
+    与 hooks_dir 同一口径：在 ROOT 下跑 git 命令）。"""
+    r = subprocess.run(['git', 'rev-parse', '--is-inside-work-tree'],
+                       cwd=ROOT, capture_output=True, text=True, encoding='utf-8')
+    return r.returncode == 0 and r.stdout.strip() == 'true'
+
+
+def git_init():
+    """在 ROOT 执行 `git init`（仅安装分支、且当前不是 git 仓库时调用）。"""
+    r = subprocess.run(['git', 'init'], cwd=ROOT,
+                       capture_output=True, text=True, encoding='utf-8')
+    return r.returncode == 0
+
+
 def status(hd):
     out = {}
     for h in HOOKS:
@@ -102,6 +117,22 @@ def main():
         return 2
 
     hd = hooks_dir()
+    # ── 更早判断：ROOT 是否已是 git 仓库 ──
+    # 已是仓库 → 跳过初始化，直接走后续；
+    # 不是仓库 → **仅安装分支**（无 --check / --remove）才 git init 后继续；
+    #            --check / --remove 保持只读（不 init），仍报「不在 git 仓库内」。
+    if not is_git_repo():
+        if ('--check' not in sys.argv) and ('--remove' not in sys.argv):
+            print('[信息] 当前目录不是 git 仓库，先执行 git init 初始化…')
+            if not git_init():
+                print('[FAIL] git init 失败')
+                return 2
+            print('[信息] git init 完成')
+            hd = hooks_dir()
+        else:
+            print('[FAIL] 不在 git 仓库内')
+            return 2
+
     if hd is None:
         print('[FAIL] 不在 git 仓库内')
         return 2
