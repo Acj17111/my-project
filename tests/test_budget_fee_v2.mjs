@@ -17,7 +17,7 @@ import { JsonStore } from '../shared/store.js';
 import { OpsEngine } from '../shared/engine.js';
 import { TIERS, amountOfTier } from '../shared/budget_tiers.js';
 import {
-  FEE_KEYS, FEE_LABELS, FEE_RATES, feeRatesOf, computeFeeBreakdown,
+  FEE_KEYS, FEE_LABELS, FEE_RATES, FEE_BASE_BASIS, feeRatesOf, computeFeeBreakdown,
 } from '../shared/budget_fee.js';
 import { mint } from './helpers_v2.mjs';
 
@@ -84,6 +84,24 @@ test('computeFeeBreakdown：税金基数为「直接成本+管理费+利润」�
   // 与「按直接成本算税金」不同（累加型更大）
   const simpleTax = Math.round(total * FEE_RATES.standard.tax + 1e-9);
   assert.notEqual(r.tax, simpleTax);
+});
+
+test('computeFeeBreakdown：rateBasis 四项各自标注基数口径（管理/利润/规费 direct_cost，税金 direct_plus_overhead）', () => {
+  const r = computeFeeBreakdown(117760, 'standard');
+  assert.deepEqual(r.rateBasis, {
+    management: 'direct_cost',
+    profit: 'direct_cost',
+    fee: 'direct_cost',
+    tax: 'direct_plus_overhead',
+  });
+  // 四项各自都有标注：既不是缺键（旧版只有 tax），也不是 null
+  for (const k of FEE_KEYS) {
+    assert.equal(typeof r.rateBasis[k], 'string', `rateBasis.${k} 应有值`);
+    assert.ok(r.rateBasis[k].length > 0);
+  }
+  assert.equal(Object.keys(r.rateBasis).length, 4);
+  // rateBasis 的值与常量 FEE_BASE_BASIS 同源
+  assert.deepEqual(r.rateBasis, FEE_BASE_BASIS);
 });
 
 test('computeFeeBreakdown：非法入参抛错（≤0 / 非数 / 未知档位）', () => {

@@ -60,6 +60,19 @@ export function feeRatesOf(tierKey) {
   return r;
 }
 
+/**
+ * 取费基数口径（设计稿 §4.2 / §3.2）。
+ *   management / profit / fee 的基数 = 直接成本 amountTotal（direct_cost）
+ *   tax 的基数 = amountTotal + management + profit（direct_plus_overhead，累加型）
+ * 由 computeFeeBreakdown 原样回传：`rateBasis` 四项各自标注，前端/下游不用猜。
+ */
+export const FEE_BASE_BASIS = {
+  management: 'direct_cost',
+  profit: 'direct_cost',
+  fee: 'direct_cost',
+  tax: 'direct_plus_overhead',
+};
+
 /** 取整：与预算金额同一套 +1e-9 补偿（防 IEEE754 少 1 分） */
 function roundMoney(x) {
   return Math.round(x + 1e-9);
@@ -71,7 +84,8 @@ function roundMoney(x) {
  * @param {number} amountTotal 直接成本总额（= 单价 × 面积，来自 budget_tiers.amountOfTier）
  * @param {string} tierKey 档位（决定费率）
  * @returns {{management:number, profit:number, fee:number, tax:number,
- *            feeTotal:number, grandTotal:number, rateBasis:{tax:string}}}
+ *            feeTotal:number, grandTotal:number,
+ *            rateBasis:{management:string, profit:string, fee:string, tax:string}}}
  * @throws {Error} amountTotal 非法（非正有限数）或 tierKey 未知
  */
 export function computeFeeBreakdown(amountTotal, tierKey) {
@@ -83,7 +97,7 @@ export function computeFeeBreakdown(amountTotal, tierKey) {
   const management = roundMoney(total * r.management);
   const profit = roundMoney(total * r.profit);
   const fee = roundMoney(total * r.fee);
-  // 税金基数：直接成本 + 管理费 + 利润（累加型，设计稿 §3.2）
+  // 税金基数：直接成本 + 管理费 + 利润（累加型，设计稿 §3.2）——口径见 FEE_BASE_BASIS
   const tax = roundMoney((total + management + profit) * r.tax);
 
   const feeTotal = management + profit + fee + tax;
@@ -92,6 +106,12 @@ export function computeFeeBreakdown(amountTotal, tierKey) {
   return {
     management, profit, fee, tax,
     feeTotal, grandTotal,
-    rateBasis: { tax: 'direct_plus_overhead' },
+    // 四项各自标注基数口径（不再只有 tax 一项）：值取自 FEE_BASE_BASIS，与计算逻辑同源
+    rateBasis: {
+      management: FEE_BASE_BASIS.management,
+      profit: FEE_BASE_BASIS.profit,
+      fee: FEE_BASE_BASIS.fee,
+      tax: FEE_BASE_BASIS.tax,
+    },
   };
 }
