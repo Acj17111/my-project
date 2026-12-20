@@ -19,12 +19,11 @@ backups/
 archive/
 
 # 运行时产物与备份快照
-# 注意：写成 output/* 而不是 output/ —— 用 output/ 会把目录整体排除，
-# 后面 !output/docchk_cache.json 的例外规则就失效了（git 规则：被排除目录内的
-# 文件无法被 re-include）。建议 1：把 --all 结果缓存纳入版本管理，防 output/ 被清
-# 或 CACHE_VERSION bump / 换机器后 30 分钟全量重跑；它是纯 JSON、不含本机路径。
+# 2026-12-20 起 output/ 下全部内容均忽略（含 docchk_cache.json）：
+# 64 个曾被 git add -f 强加的 tracked 文件已用 `git rm --cached -r output/` 取消跟踪
+# （磁盘文件保留），并删掉原先的 `!output/docchk_cache.json` 例外规则。
+# 这里仍写 output/* 而非 output/，与既有习惯一致；两者效果对 output/ 下全部文件等价。
 output/*
-!output/docchk_cache.json
 # output 打包产物（如 output_archive_YYYYMMDD.zip，体积大，不入库）
 output_archive_*.zip
 # 项目源码归档 zip 包（大体积，不入库；由 build-project-zip.py 可复现生成）
