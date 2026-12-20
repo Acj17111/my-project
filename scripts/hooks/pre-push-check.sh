@@ -129,6 +129,17 @@ CODE=$?
 if [ $CODE -eq 0 ]; then
   echo "✓ pre-push 检查通过"
   echo ""
+  # ── 推送前检查通过后，顺手提交 docchk 缓存（若本次 docs 组改动了它）──
+  # 背景：docs 组会调 check_changed_docs_content.py，把本次 docs 的校验结果写回
+  #   output/docchk_cache.json（已入库的巡检缓存，2026-12-17 定）。不提交它，
+  #   工作区会脏。这里在「检查通过（CODE=0）且缓存有改动」时自动 add + commit
+  #   （不 push）；检查失败时不会走到这里（下面的 exit 1 分支）。
+  if [ -n "$(git status --porcelain -- output/docchk_cache.json 2>/dev/null)" ]; then
+    git add output/docchk_cache.json >/dev/null 2>&1 \
+      && git commit -m "chore(cache): 文档巡检缓存更新（pre-push 自动提交）" >/dev/null 2>&1 \
+      && echo "[pre-push] ✓ 已自动提交 output/docchk_cache.json（未推送，可在下次 push 时带上）" \
+      || echo "[pre-push] ⚠ docchk_cache.json 自动提交失败（请手动检查），工作区未受影响"
+  fi
   exit 0
 fi
 
