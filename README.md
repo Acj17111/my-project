@@ -130,6 +130,27 @@ C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe
 ls -la /c/Windows/Fonts/msyh.ttc /c/Windows/Fonts/msyhbd.ttc /c/Windows/Fonts/simhei.ttf
 ```
 
+### 3.5 安装 git 钩子（合并前 / 推送前检查）
+
+`.git/hooks/` **不纳入版本库** —— `git clone` 或换一台机器后，该目录里只有 git 自带的 `.sample` 示例，**没有任何保护**。钩子源文件放在 `scripts/hooks/`（可 review、可追踪），需要手动装进 `.git/hooks/` 才生效：
+
+```bash
+npm run install:hooks     # 安装 hooks 到 .git/hooks/（= python3 scripts/install_merge_hook.py）
+npm run hooks:status      # 检查是否已装且为最新（= install_merge_hook.py --check）
+```
+
+装了三个钩子：
+
+| 钩子 | 触发时机 | 作用 |
+|---|---|---|
+| `pre-merge-commit` | `git merge` 产生合并提交前 | 拦合并（docs 内容检查） |
+| `pre-push` | `git push` 前 | 6 组检查（eol / docs / defs / v2api / comment / sideeffect） |
+| `post-merge` | 合并完成后（含 fast-forward） | 兜底报出（fast-forward 时前置钩子不触发） |
+
+> 改了 `scripts/hooks/` 下的钩子源文件后，要重新跑一次 `npm run install:hooks` 才会生效（`hooks:status` 显示 `stale`/已过期即需重装）。
+
+**`.git/hooks/` 内的文件无法被 git 跟踪**（git 不扫描自己的 `.git/` 元数据目录），所以只能通过「`scripts/hooks/`（入库）+ 安装脚本」这套流程实现版本化与分发。完整流程见 `docs/环境准入说明_团队分发版_20261209_v2.md` §3.1。
+
 ---
 
 ## 四、提交前必须确认行尾是 CRLF
