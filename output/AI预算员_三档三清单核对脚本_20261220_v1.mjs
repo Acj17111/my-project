@@ -17,7 +17,10 @@ const bt = await imp('shared/budget_tiers.js');
 const bit = await imp('shared/budget_item_templates.js');
 
 const AREA = 128; // 基准面积（TIERS.*.baseArea），仅供核对展示口径
-const out = { generatedAt: new Date().toISOString(), area: AREA, tiers: {} };
+// generatedAt 默认不写（重跑不会因时间戳变化让已入库 JSON 变 M）；
+// 需要留痕时显式传环境变量 CHECK_STAMP=1 才会写入。
+const out = { area: AREA, tiers: {} };
+if (process.env.CHECK_STAMP === '1') out.generatedAt = new Date().toISOString();
 
 for (const tierKey of bt.TIER_KEYS) {
   const tier = bt.tierOf(tierKey);
@@ -64,5 +67,7 @@ for (const tierKey of bt.TIER_KEYS) {
   };
 }
 
-fs.writeFileSync(path.join(HERE, 'AI预算员_三档三清单核对结果_20261220_v1.json'), JSON.stringify(out, null, 1));
-console.log(JSON.stringify(out, null, 1));
+// 写文件强制 CRLF（`.gitattributes` 要求 *.json 为 eol=crlf；JSON.stringify 默认 LF）
+const jsonText = JSON.stringify(out, null, 1).replace(/\n/g, '\r\n');
+fs.writeFileSync(path.join(HERE, 'AI预算员_三档三清单核对结果_20261220_v1.json'), jsonText, 'utf8');
+console.log(jsonText);
