@@ -110,26 +110,9 @@ fi
 node scripts/check_eol_convention.mjs $STRICT
 CODE=$?
 
-# ── 附加判据：w/lf 数量 ─────────────────────────────────────
-# 与 check_eol_convention.mjs 的判据独立，用于交叉验证。
-# 期望 4，均为按规则应保持 LF 的例外文件：
-#   .gitattributes        属性文件自身（避免自己改自己）
-#   dist/check-remotes    Linux/macOS 可执行脚本（shebang）
-#   scripts/ci_check_eol.sh  本 CI 脚本自身（shebang，需可直接执行）
-#   scripts/classify_http_errors_20261216.sh  抓包分类可执行入口（shebang）
-# 注意 grep -c 在无匹配时返回 1 且输出 0，用 || true 规避 set -e 语义差异。
-LF_COUNT="$(git ls-files --eol 2>/dev/null | grep -c 'w/lf' || true)"
-EXPECT_LF=4
-
-echo ""
-echo "[ci-eol] w/lf 文件数: $LF_COUNT（期望 $EXPECT_LF）"
-if [ "$LF_COUNT" != "$EXPECT_LF" ]; then
-  echo "[ci-eol] ⚠ w/lf 数量与基线不符，当前 w/lf 的文件："
-  git ls-files --eol 2>/dev/null | grep 'w/lf' | sed 's/^/[ci-eol]   /' || true
-  if [ "$CODE" = "0" ]; then
-    CODE=1
-  fi
-fi
+# [已删除] 原「w/lf 数量」基线交叉检查（EXPECT_LF=4）——与 check_eol_convention.mjs 的
+# 判据（每个文件工作区行尾必须与 .gitattributes 的 eol 属性一致）重复，且该硬编码基线会随
+# 新增 .py/.sh/.slide 而过期、误报 FAIL；判据以 check_eol_convention.mjs 为唯一真源。
 
 # ── 结论 ────────────────────────────────────────────────────
 echo ""
