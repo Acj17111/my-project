@@ -30,10 +30,27 @@ while [ $# -gt 0 ]; do
 done
 DEADLINE=$(( $(date +%s) + MAX_MIN * 60 ))
 LOG="logs/wait_edsdk_and_gen_docx_20261220.log"
+PID_F="logs/wait_edsdk_and_gen_docx_20261220.pid"
 mkdir -p logs
 : > "$LOG"
+echo $$ > "$PID_F"
+trap 'rm -f "$PID_F"' EXIT
 
-echo "[wait] 开始等待 editor_sdk 恢复（最多 ${MAX_MIN} 分钟，每 60s 探测）" | tee -a "$LOG"
+echo "[wait] 开始等待 editor_sdk 恢复（最多 ${MAX_MIN} 分钟，每 60s 探测；PID $$）" | tee -a "$LOG"
+
+# 成功判定：md2docx_batch.py 失败时也返回退出码 0（它只报「成功转换 N 个」），
+# 所以不能看 rc，必须看输出里的「成功转换 1 个」。与 watch_md2docx_20261219.mjs 同判据。
+gen_docx() {
+  md="$1"
+  out=$(python scripts/md2docx_batch.py "$md" 2>&1)
+  echo "$out" >> "$LOG"
+  if echo "$out" | grep -q "成功转换 1 个"; then
+    echo "[wait]   ✓ $md docx 生成" | tee -a "$LOG"
+    return 0
+  fi
+  echo "[wait]   ✗ $md docx 生成失败（看日志）" | tee -a "$LOG"
+  return 1
+}
 
 while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   JS=$(node scripts/check_editor_sdk.mjs --json 2>/dev/null | tail -1)
@@ -43,17 +60,18 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
       ok=0
       for md in "docs/预算取费设计稿_20261220_v1.md" "docs/output目录排除版本管理方案_20261220_v1.md"; do
         echo "[wait] 生成 $md 的 docx ..." | tee -a "$LOG"
-        if python scripts/md2docx_batch.py "$md" >> "$LOG" 2>&1; then
-          echo "[wait]   ✓ $md docx 生成" | tee -a "$LOG"
-        else
-          echo "[wait]   ✗ $md docx 生成失败（看日志）" | tee -a "$LOG"
-          ok=1
-        fi
+        gen_docx "$md" || ok=1
       done
-      echo "[wait] 跑 check_changed_docs_content 校验改动文档 ..." | tee -a "$LOG"
-      python scripts/check_changed_docs_content.py >> "$LOG" 2>&1
-      echo "[wait] 完成" | tee -a "$LOG"
-      exit $ok
+      if [ "$ok" -eq 0 ]; then
+        echo "[wait] 跑 check_changed_docs_content 校验改动文档 ..." | tee -a "$LOG"
+        python scripts/check_changed_docs_content.py >> "$LOG" 2>&1
+        echo "[wait] 完成" | tee -a "$LOG"
+        exit 0
+      fi
+      # editor_sdk 抖动：探针 ok 但转换失败（实测 21:27:37 出现过约 1 分钟的闪烁）
+      # → 不退出，回到 while 继续等下一轮
+      echo "[wait] $(date '+%H:%M:%S') editor_sdk 探针 ok 但转换失败（抖动），继续等下一轮" | tee -a "$LOG"
+      sleep 60
       ;;
     *)
       echo "[wait] $(date '+%H:%M:%S') 仍未恢复（$JS）" >> "$LOG"
