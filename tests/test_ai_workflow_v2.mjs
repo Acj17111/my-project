@@ -602,14 +602,15 @@ test('组10-1 相片上传后归档，fileIds 真的挂到档案上', () => {
 test('组10-2 跨日边界：23:59 的消息算当天，00:01 算次日（本地业务日口径）', () => {
   // 目的：summarizeDailyWindow 按 createdAt 的本地业务日切片归属。边界错一位 → 当天汇总漏内容/多内容。
   //   M4 修复后消息侧改用 localDateOnly，与调度器 dateKey / isDue 同源；
-  //   故边界样本用带 +08:00 偏移的本地时间戳，避免把 UTC 切片当业务日。
+  //   样本用本地 Date 构造器生成，任何运行机时区下 23:59 / 00:01 都稳定落在
+  //   本地业务日 12-09 / 12-10（写死 +08:00 偏移串在 TZ=UTC 环境会漂一天）。
   const mk = (id, createdAt) => ({
     id, projectId: 'PG-001', from: 'gacct-own-001', fromName: '业主',
     content: id, attachmentIds: [], createdAt, readAt: null,
   });
   const msgs = [
-    mk('m-2359', '2026-12-09T23:59:00.000+08:00'),   // 当天最后一分钟
-    mk('m-0001', '2026-12-10T00:01:00.000+08:00'),   // 次日第一分钟
+    mk('m-2359', new Date(2026, 11, 9, 23, 59, 0).toISOString()),   // 当天最后一分钟
+    mk('m-0001', new Date(2026, 11, 10, 0, 1, 0).toISOString()),   // 次日第一分钟
   ];
   const day09 = summarizeDailyWindow({ groupCode: 'PG-001', day: TODAY, messages: msgs, attachments: [] });
   assert.equal(day09.messageCount, 1, '12-09 当天只应收 23:59 那条');

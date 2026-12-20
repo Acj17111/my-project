@@ -2477,7 +2477,10 @@ export class OpsEngine {  /**
       buildCoordinationNotes, DEFAULT_PUSH_SEATS } = AI_DOC_WORKFLOW;
 
     const nowIso = this.now();
-    const dateKey = opts.today || String(nowIso).slice(0, 10);
+    // 【M4 · 业务日兜底】与 server 调度器 dateKey / isDue / recordDailyAuto 同源，
+    //   手动端点不带 date 时不能再落 UTC 切片，否则 UTC+8 00:00–08:00 会把
+    //   当天的工作流记到前一天（与消息侧 localDateOnly 分家）。
+    const dateKey = opts.today || AI_DOC_WORKFLOW.localDateOnly(nowIso);
     const kind = 'daily_push';
     const summary = { dateKey, total: 0, pushed: 0, skipped: 0, failed: 0, details: [] };
 
@@ -2654,7 +2657,10 @@ export class OpsEngine {  /**
   runDailyArchive(opts = {}) {
     const { summarizeDailyWindow } = AI_DOC_WORKFLOW;
     const nowIso = this.now();
-    const dateKey = opts.today || String(nowIso).slice(0, 10);
+    // 【M4 · 业务日兜底】手动端点 /api/v2/ai/workflow/archive 不带 date 时走这里；
+    //   必须与 summarizeDailyWindow 的消息过滤同用本地业务日，否则 UTC+8
+    //   00:00–08:00 会建前一天日档、漏掉当日早班消息。
+    const dateKey = opts.today || AI_DOC_WORKFLOW.localDateOnly(nowIso);
     const kind = 'daily_archive';
     const summary = { dateKey, total: 0, archived: 0, skipped: 0, empty: 0, failed: 0, details: [] };
 

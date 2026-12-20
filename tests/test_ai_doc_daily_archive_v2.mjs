@@ -263,13 +263,41 @@ test('M4-2 runDailyArchive 端到端：早班消息写进当日日档，不建�
 });
 
 test('M4-3 recordDailyAuto 未传 date 时按本地业务日兜底', () => {
-  // 2026-12-08T23:30Z = 本地 2026-12-09 07:30（UTC 切片会落到 12-08）
-  const engine = makeEngine('2026-12-08T23:30:00.000Z');
+  // 本地 07:30（UTC+8 下 = 2026-12-08T23:30Z，UTC 切片会落到 12-08）；
+  // 用本地 Date 构造器生成，任何运行机时区下断言都成立。
+  const engine = makeEngine(new Date(2026, 11, 9, 7, 30, 0).toISOString());
   const r = engine.recordDailyAuto({ projectId: GROUP, texts: ['自动收口兜底'] }, { traceId: 't', p: null });
   assert.ok(r && r.archive, '自动收口应成功');
   assert.equal(r.archive.date, TODAY, 'date 兜底应与调度器 dateKey / AI 汇总同源');
   assert.equal(dayRows(engine).length, 1);
   assert.equal(dayRows(engine, '2026-12-08').length, 0, '不得落到前一天日档');
+});
+
+
+test('M4-4 手动端点不带 date：按本地业务日归档，不建前一天日档、不漏当日消息', () => {
+  // 反例：POST /api/v2/ai/workflow/archive 不带 date 时，
+  //   runDailyArchive 的 UTC 兜底会把 dateKey 落到 12-08，而消息过滤已用 localDateOnly，
+  //   结果是「写出前一天日档、内容是昨日消息、当日日档为空」。
+  const engine = makeEngine(new Date(2026, 11, 9, 7, 30, 0).toISOString());
+  seedMessage(engine, { id: 'dm-m4-4-today', content: '当日早班消息', createdAt: LOCAL_EARLY });
+  seedMessage(engine, {
+    id: 'dm-m4-4-yesterday', content: '昨日早班消息',
+    createdAt: new Date(2026, 11, 8, 7, 0, 0).toISOString(),
+  });
+  reindex(engine);
+
+  const admin = mint(engine, 'admin', { expiresAt: TOKEN_EXPIRES });
+  const r = req(engine, 'POST', '/api/v2/ai/workflow/archive', { projectId: GROUP }, admin.token);
+  assert.equal(r.status, 200, `手动触发应成功：${JSON.stringify(r.body).slice(0, 300)}`);
+  assert.equal(r.body.data.dateKey, TODAY, 'dateKey 兜底应与调度器同源');
+  assert.equal(r.body.data.archived, 1, `应归档 1 组：${JSON.stringify(r.body.data.details)}`);
+
+  const day = dayRows(engine)[0];
+  assert.ok(day, '应建当日日档');
+  assert.ok(day.texts.some((t) => String(t).includes('当日早班消息')), '当日消息不得漏');
+  assert.ok(!day.texts.some((t) => String(t).includes('昨日早班消息')), '昨日消息不得混入');
+  assert.equal(dayRows(engine, '2026-12-08').length, 0, '不得建前一天日档');
+  assert.equal((engine.d.dailyArchives || []).filter((x) => x && x.projectId === GROUP).length, 1);
 });
 
 
