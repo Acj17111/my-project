@@ -1,0 +1,108 @@
+{
+  "startedAt": "2026-12-09T10:44:55.525Z",
+  "baseUrl": "http://127.0.0.1:4174",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "outDir": "D:\\workbuddy\\2026-11-13-19-31-51\\output\\screenshots\\2026-12-09T10-44-55",
+  "states": [
+    {
+      "key": "guest-home",
+      "file": "01-guest-home.png",
+      "desc": "未登录访客访问首页",
+      "path": "/",
+      "status": "ok",
+      "attempts": 1,
+      "durationMs": 1821,
+      "error": null,
+      "pageInfo": {
+        "title": "室内家装工程项目管理智能平台",
+        "appLen": 9709,
+        "token": false,
+        "hasLoginBtn": true
+      }
+    },
+    {
+      "key": "guest-deeplink",
+      "file": "02-guest-deeplink.png",
+      "desc": "未登录访问内部路由（检验是否被挡回登录页）",
+      "path": "/#/app/overview",
+      "status": "ok",
+      "attempts": 1,
+      "durationMs": 1694,
+      "error": null,
+      "pageInfo": {
+        "title": "室内家装工程项目管理智能平台",
+        "appLen": 2045,
+        "token": false,
+        "hasLoginBtn": true
+      }
+    },
+    {
+      "key": "logged-in",
+      "file": "03-logged-in.png",
+      "desc": "管理员登录后进入平台桌面",
+      "path": "/#/app/overview",
+      "status": "ok",
+      "attempts": 1,
+      "durationMs": 3118,
+      "error": null,
+      "pageInfo": {
+        "title": "室内家装工程项目管理智能平台",
+        "appLen": 17528,
+        "token": true,
+        "hasLoginBtn": true
+      }
+    },
+    {
+      "key": "lock-toast",
+      "file": "04-lock-toast.png",
+      "desc": "账号锁定提示（🔒 琥珀色 toast）",
+      "path": "/#/app/overview",
+      "status": "ok",
+      "attempts": 1,
+      "durationMs": 1511,
+      "error": null,
+      "pageInfo": {
+        "title": "室内家装工程项目管理智能平台",
+        "appLen": 17528,
+        "token": true,
+        "hasLoginBtn": true
+      }
+    },
+    {
+      "key": "mobile-guest-home",
+      "file": "05-mobile-guest-home.png",
+      "desc": "窄屏 390×844 · 未登录首页",
+      "path": "/",
+      "status": "failed",
+      "attempts": 3,
+      "durationMs": 0,
+      "error": "未登录态但页面残留 token —— 状态隔离失败",
+      "pageInfo": null
+    },
+    {
+      "key": "mobile-logged-in",
+      "file": "06-mobile-logged-in.png",
+      "desc": "窄屏 390×844 · 已登录工作台（验证侧边栏隐藏 + 底部导航）",
+      "path": "/#/app/overview",
+      "status": "ok",
+      "attempts": 1,
+      "durationMs": 2953,
+      "error": null,
+      "pageInfo": {
+        "title": "室内家装工程项目管理智能平台",
+        "appLen": 17528,
+        "token": true,
+        "hasLoginBtn": true
+      }
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "ok": 5,
+    "failed": 1
+  },
+  "finishedAt": "2026-12-09T10:45:19.593Z"
+}

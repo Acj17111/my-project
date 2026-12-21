@@ -1,0 +1,33 @@
+{
+  "startedAt": "2026-12-09T10:19:55.238Z",
+  "baseUrl": "http://127.0.0.1:4174",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "outDir": "D:\\workbuddy\\2026-11-13-19-31-51\\output\\screenshots\\2026-12-09T10-19-55",
+  "states": [
+    {
+      "key": "logged-in",
+      "file": "03-logged-in.png",
+      "desc": "管理员登录后进入平台桌面",
+      "path": "/#/app/overview",
+      "status": "ok",
+      "attempts": 1,
+      "durationMs": 3181,
+      "error": null,
+      "pageInfo": {
+        "title": "室内家装工程项目管理智能平台",
+        "appLen": 17528,
+        "token": true,
+        "hasLoginBtn": true
+      }
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "ok": 1,
+    "failed": 0
+  },
+  "finishedAt": "2026-12-09T10:19:59.291Z"
+}
