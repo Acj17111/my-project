@@ -275,27 +275,40 @@ def build_table(rows, avail_w, is_first_section=False):
         style = S['th'] if ri == 0 else S['td']
         data.append([Paragraph(inline_md(c), style) for c in r])
 
-    # 列宽分配：按**显示宽度**（中文算 2 宽度单位、ASCII 算 1）折算成「每列需要多少 pt」，
-    # 再按需求比例分「版心可用宽 avail_w」。两处硬伤这次都修掉：
-    #   ① 原先按 len() 数长度 → 中文列被低估一半，表头/内容被迫折行
-    #      （实测：摘要表「md 核心字符」列 51.8pt 装不下 8 个汉字 → 折 2 行）；
-    #   ② 原先「先补最小宽再整体归一」→ 归一会把刚补的下限又冲掉（等于白填）。
-    # 需求 = 显示宽度 × 字号 + 左右 padding；封顶 40% 版心宽（防长单元格把列抬爆）；
-    # 下限 minw（列数多时按列数摊薄，否则 9 列表格被 minw 挤到，单行高可能超页）。
+    # 列宽分配：分两条路（按列数选算法，避免「宽表改列宽 → 别的表被压窄多折行」的副作用）。
+    #   ① ncols < 8（常规表）：沿用「显示宽度加权」——宽内容列保持宽，分页与旧版一致；
+    #   ② ncols >= 8（宽表，如表头 9 列的对比表）：按「显示宽度 × 字号 + padding」折算
+    #      每列需求、再按需求比例分版心宽 —— 表头才装得下、不被折成「md 核心字/符」。
+    # 两处硬伤这次都修掉：
+    #   a. 原先按 len() 数长度 → 中文列被低估一半，表头/内容被迫折行；
+    #   b. 原先「先补最小宽再整体归一」→ 归一会把刚补的下限又冲掉（等于白填）。
+    # 需求封顶 40% 版心宽（防长单元格把列抬爆）；下限 minw（列数多时按列数摊薄，否则
+    # 9 列表格被 minw 挤到，单行高可能超页）。
     body_pt = 8.5
     cap = avail_w * 0.40
     minw = max(min(16 * mm, avail_w / max(ncols, 1) * 0.52), 11 * mm)
-    need = []
-    for ci in range(ncols):
-        mx = max(_disp_len(rows[ri][ci]) for ri in range(len(rows)))
-        need.append(min(max(mx * body_pt + 12, minw), cap))
-    total = sum(need)
-    widths = [avail_w * n / total for n in need]
+    if ncols >= 8:
+        need = []
+        for ci in range(ncols):
+            mx = max(_disp_len(rows[ri][ci]) for ri in range(len(rows)))
+            need.append(min(max(mx * body_pt + 12, minw), cap))
+        total = sum(need)
+        widths = [avail_w * n / total for n in need]
+    else:
+        weights = []
+        for ci in range(ncols):
+            mx = max(_disp_len(rows[ri][ci]) for ri in range(len(rows)))
+            weights.append(max(mx, 3) ** 0.72)
+        total = sum(weights)
+        widths = [avail_w * w / total for w in weights]
+        for i in range(ncols):
+            if widths[i] < minw:
+                widths[i] = minw
+        widths = [w * avail_w / sum(widths) for w in widths]
 
     # 表头字号自适应：每列表头在「(列宽-2*pad)/显示宽度」的范围内取字号，
     # 上限 8.7（S['th']），下限 6.5；能一行放下就一行，放不下才折。
     # 目的：9 列表格在 A4 里表头不再被折成「md 核心字/符」这种断词。
-    # 列宽水位法已保证多数表头够一行；此处兜底缩字号。
     th_cell = []
     for ci in range(ncols):
         size = min(8.7, max(6.5, (widths[ci] - 10) / max(_disp_len(rows[0][ci]), 1)))
