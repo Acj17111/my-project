@@ -62,12 +62,15 @@ param(
     [string]$DriverPath = "D:\drv-backup",
     [string]$BackupDir = "D:\drv-backup",
     [switch]$Yes,
-    [switch]$NoRestart
+    [switch]$NoRestart,
+    [string]$LogFile = ""
 )
 
 $ErrorActionPreference = "Stop"
 $script:Issues = @()
-$script:LogFile = $null
+# 【2026-12-21 坑】脚本顶层 local==script 同作用域：`$script:LogFile = `$null 会把 param 的 `$LogFile 也清空。
+# 改用 `$script:LogFile = `$LogFile（没有 -LogFile 时为 ''，Write-Log 显式判断）。
+$script:LogFile = $LogFile
 
 function Write-Step([string]$msg) { Write-Host "`n=== $msg ===" -ForegroundColor Cyan; Write-Log $msg }
 function Write-Ok([string]$msg)   { Write-Host "  [OK]   $msg" -ForegroundColor Green;  Write-Log "OK   $msg" }
@@ -132,8 +135,18 @@ Write-Host "  管理员权限: $(if($isAdmin){'是'}else{'否（仅能只读检�
 Write-Host "=========================================================" -ForegroundColor DarkGray
 
 $logDir = Join-Path $env:TEMP "bt_fix_logs"
-if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
-$script:LogFile = Join-Path $logDir ("bt_fix_{0}.log" -f (Get-Date -Format 'yyyyMMdd_HHmmss'))
+# 【2026-12-21】-LogFile 指定固定日志路径（开机自启计划任务用 <repo>\logs\bluetooth-enable-onboot.log，
+# 避免计划任务里 `*>` 重定向在 SYSTEM 下写不出内容的问题）。未指定时仍写到 %TEMP%\bt_fix_logs\。
+if ($LogFile) {
+    $fa = Split-Path -Parent $LogFile
+    if ($fa -and -not (Test-Path $fa)) { New-Item -ItemType Directory -Path $fa -Force | Out-Null }
+    $script:LogFile = $LogFile
+    Remove-Item $script:LogFile -ErrorAction SilentlyContinue
+    try { Add-Content -Path $script:LogFile -Value ("===== bt_fix run {0} 参数: {1} =====" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), ($PSCommandPath)) -Encoding UTF8 } catch {}
+} else {
+    if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
+    $script:LogFile = Join-Path $logDir ("bt_fix_{0}.log" -f (Get-Date -Format 'yyyyMMdd_HHmmss'))
+}
 
 # 1) 定位蓝牙适配器
 Write-Step "1/5 定位蓝牙适配器"
