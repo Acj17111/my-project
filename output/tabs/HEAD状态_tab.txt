@@ -1,0 +1,6 @@
+项	命令	值
+git log -1 --oneline	git log -1 --oneline	0c39191 docs(budget): 摘要表文档名改短（进度总结/立项复核/待确认清单/工作计划）+ 表下加简写对应注；三件套重导
+HEAD（完整 SHA）	git rev-parse HEAD	0c3919118b980cf5300f257c26e9ce7154a0137c
+origin/main（完整 SHA）	git rev-parse origin/main	0c3919118b980cf5300f257c26e9ce7154a0137c
+HEAD == origin/main	—	是（一致）
+结论	—	HEAD 与 origin/main 一致，均为 0c39191
