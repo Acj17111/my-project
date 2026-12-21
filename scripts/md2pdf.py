@@ -258,8 +258,23 @@ def parse_table(lines, start):
     while i < len(lines) and lines[i].strip().startswith('|'):
         raw = lines[i].strip()
         if not re.match(r'^\|[\s:|-]+\|$', raw):
-            cells = [c.strip() for c in raw.strip('|').split('|')]
-            rows.append(cells)
+            # 拆单元格，忽略转义的 \|（否则正文里的 `\\| T2 \\| ...` 会被当成列分隔）
+            line = raw.strip('|')
+            out, buf, j = [], '', 0
+            while j < len(line):
+                if line[j] == '\\' and j + 1 < len(line) and line[j + 1] == '|':
+                    buf += '|'
+                    j += 2
+                    continue
+                if line[j] == '|':
+                    out.append(buf.strip())
+                    buf = ''
+                    j += 1
+                    continue
+                buf += line[j]
+                j += 1
+            out.append(buf.strip())
+            rows.append(out)
         i += 1
     return rows, i - start
 
