@@ -112,10 +112,3 @@ scripts/push_with_check.sh
 # 适用条件：仓库根下 .sheet-materials/ 整个目录；只在建表过程中用，属过程产物，不入库
 .sheet-materials/
 
-# 浏览器 profile 目录（2026-12-21：Edge 用户数据，含缓存/Cookie/Login Data，体积大且含会话数据；交付/入库均排除）
-# 适用条件：output/screenshots 下任意时间戳目录里的 _browser-profile 整个目录
-output/screenshots/**/_browser-profile/
-# 交付前导出的浏览器 profile 排除包（2026-12-21：21 个 _browser-profile 已移出 output/screenshots，
-# 打包于仓库根下作为交付前隔离包；体积大且含会话/缓存数据，不入库）
-profile_excluded_*.zip
-profile_excluded_*/
