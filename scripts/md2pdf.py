@@ -210,6 +210,14 @@ def inline_md(t):
     # 1) 先转义全部特殊字符
     t = esc(t)
 
+    # 1b) 【2026-12-21】源 md 常把 &nbsp; 当排版空格写（docs 下只有副作用检查那份有，8 处）。
+    #     esc() 会把 & 转成 &amp; → reportlab 把 "&amp;nbsp;" 渲染成字面文字 "&nbsp;"，
+    #     PDF 里就出现实体原文（实测 pypdf 抽文 &nbsp; 命中 8 次）。
+    #     这里把被 esc 转义的常见实体还原回光实体，交给 reportlab 的 entity 解析
+    #     （&nbsp; → U+00A0；&amp; → &；&lt; / &gt; / &quot; → 对应字符）。
+    #     与 md2docx_batch.md_inline 的同名改动保持一致。
+    t = re.sub(r'&amp;(nbsp|amp|lt|gt|quot);', r'&\1;', t)
+
     # 2) 行内代码 `x`：先换成占位符，**不能直接换成 <font> 标记**。
     #    起因：`**只扫 engine.js 会漏掉全部 `/api/flow/*`。**` 这种「粗体包代码」，
     #    若先把代码变成 <font>…</font>，粗体正则会把标记一起吃进去，
