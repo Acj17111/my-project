@@ -210,6 +210,10 @@ def md_inline(s):
     如需支持，应在此处补 re.sub 分支，而不是改调用方。
     """
     s = html.escape(s, quote=False)
+    # 【2026-12-21】源 md 常用 <br> 做单元格内换行（44 处）；原先会被 escape 成字面 &lt;br&gt;，
+    # 转换后的 docx 里显示成 "<br>" 文字，且 verify C-1 因 &lt; 与 unescaped 特征对不上而误报丢段。
+    # 这里把 <br> / <br/> 转回真换行标签（仅行内，不引入块级结构）。 
+    s = re.sub(r'&lt;br\s*/?&gt;', '<br>', s)
     s = re.sub(r'`([^`]+)`', r'<code>\1</code>', s)
     s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
     s = re.sub(r'(?<!\*)\*([^*\n]+)\*(?!\*)', r'<em>\1</em>', s)
