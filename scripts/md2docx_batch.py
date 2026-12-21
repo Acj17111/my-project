@@ -214,6 +214,11 @@ def md_inline(s):
     # 转换后的 docx 里显示成 "<br>" 文字，且 verify C-1 因 &lt; 与 unescaped 特征对不上而误报丢段。
     # 这里把 <br> / <br/> 转回真换行标签（仅行内，不引入块级结构）。 
     s = re.sub(r'&lt;br\s*/?&gt;', '<br>', s)
+    # 【2026-12-21】源 md 常把 &nbsp; 当排版空格写（8 处，仅副作用检查文档）；
+    # html.escape 会把 & 转成 &amp; → HTML 里显示成 "&nbsp;" 字面，docx 转换后是 \xa0，
+    # 而 verify 特征（unescape 一层）拿到的是 "&nbsp;" 字面 → 与 docx 的 \xa0 对不上，误报 C-1。
+    # 这里把被转义的常见实体还原为真实体（&nbsp; 等），与源 md 意图一致。
+    s = re.sub(r'&amp;(nbsp|amp|lt|gt|quot);', r'&\1;', s)
     s = re.sub(r'`([^`]+)`', r'<code>\1</code>', s)
     s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
     s = re.sub(r'(?<!\*)\*([^*\n]+)\*(?!\*)', r'<em>\1</em>', s)
