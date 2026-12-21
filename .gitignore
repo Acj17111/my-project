@@ -111,3 +111,7 @@ scripts/push_with_check.sh
 # 表格素材目录（2026-12-20：建表前的临时数据，如 .sheet-materials/<时间戳>/check7.json + index.md）
 # 适用条件：仓库根下 .sheet-materials/ 整个目录；只在建表过程中用，属过程产物，不入库
 .sheet-materials/
+
+# 2026-12-21：output/backup 快照脱敏版入库（原始含密码哈希/手机号/会话 token 的版本不入库；
+# 原始备份留在 output/backup_raw_20261221/ 且被 output/* 忽略）
+output/backup_raw_20261221/
