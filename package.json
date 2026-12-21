@@ -98,6 +98,8 @@
     "check:loadingbtn:json": "node scripts/check_loading_button_disabled_20261216.mjs --json",
     "check:loadingbtn:selftest": "node scripts/selftest_loading_button_disabled_20261216.mjs",
     "check:eol:selftest": "node scripts/selftest_eol_convention_20261218.mjs",
+    "eol:autofix": "bash scripts/eol_autofix_commit.sh",
+    "eol:autofix:dry": "bash scripts/eol_autofix_commit.sh --dry-run",
     "check:margins:selftest": "node scripts/selftest_margins_20261218.mjs"
   },
   "dependencies": {
