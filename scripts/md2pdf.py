@@ -127,8 +127,19 @@ def _toc_entries(md, title):
     """
     lines = re.sub(r'<!--.*?-->', '', md, flags=re.S).split('\n')
     raw = []  # (md_lv, text)
+    in_code = False
     for ln in lines:
-        m = re.match(r'^(#{1,6})\s+(.*)$', ln.strip())
+        # 【2026-12-21】跳过围栏代码块里的行：diff/bash 代码块内常有 `# 注释` 样式的行，
+        # 会被误当标题收进目录（如变更说明里的 `# 2) ... **不能直接换成 <font> 标记**`），
+        # 该标题文本再经 inline_md 会生成 <b>…<font>…</b> 标签交叉 → reportlab 报错整份失败。
+        # 与 md_to_flowables / md2docx_batch 的「代码块优先」一致：``` 之内不算标题。
+        st = ln.strip()
+        if st.startswith('```'):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        m = re.match(r'^(#{1,6})\s+(.*)$', st)
         if not m:
             continue
         lv = len(m.group(1))
