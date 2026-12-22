@@ -2,15 +2,15 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1（2026-12-19） |
-| 对象脚本 | `scripts/guard_editor_sdk.ps1`（提交 `bffba40` 新增、`2d38582` 注释对齐、`5731c43` 纳入 -Probe、`9704227` 补误命中抑制；346 行 / 20,042 字节；PowerShell；UTF-8 BOM；CRLF） |
+| 文档版本 | v1（2026-12-19；2026-12-22 补 2.5 `-IgnoreTids` 白名单） |
+| 对象脚本 | `scripts/guard_editor_sdk.ps1`（提交 `bffba40` 新增、`2d38582` 注释对齐、`5731c43` 纳入 -Probe、`9704227` 补误命中抑制、`278b0dd`/`2409d49`/`32df9f9` 看门狗三处修复、2026-12-22 加 `-IgnoreTids` 白名单；CRLF；UTF-8 BOM） |
 | 文档形态 | md + docx + pdf 三件套（md 为源，docx/pdf 由 `md2docx_batch.py` / `md2pdf.py` 生成） |
 | 验证日期 | 2026-12-19 |
 | 一句话结论 | editor_sdk 卡死的典型形态是「进程活着、某线程 100% 空转、所有 tools/call 卡死」；看门狗用 1000ms 线程 CPU 采样识别空转（主判据），并可用 `-Probe` 追加探针失败判据（辅判据，任一命中即算命中）；`-Probe` 下「线程高占用但探针 ok」会被抑制（`busy-ignored`，不判命中），默认只报不杀，加 `-Restart` 才只杀 `editor_sdk.exe` 并由 WorkBuddy daemon 自动拉起新 PID。实测：杀旧 PID 19272 → 新 PID 10628，探针 `ok=true`（11–21ms），watch 661/662 轮连续成功并补出 docx |
 | 副作用 | 有（仅 `-Restart` 时）：强制结束 `editor_sdk.exe`，正在编辑的文档池 / 未保存改动会丢失；不杀 WorkBuddy 主进程、不写数据文件 |
 | 事实来源 | 提交 `bffba40` 说明、`.workbuddy/memory/2026-12-18.md` 的「2026-12-19 17:4x editor_sdk 空转定位」小节、`logs/editor-sdk-guard.jsonl`、`logs/md2docx-watch.jsonl`；另含整理时的只读复核（见 6.1 的 V1、V7） |
 
-> 阅读顺序：第二节看判据，第三节看怎么用，第四节看重启方式，第五节看副作用与还原，第六节看验证结果，第七节看修复的坑，第八节看限制，第九节看相关文件。
+> 阅读顺序：第二节看判据（2.5 是 2026-12-22 新增的 `-IgnoreTids` 白名单），第三节看怎么用，第四节看重启方式，第五节看副作用与还原，第六节看验证结果，第七节看修复的坑，第八节看限制，第九节看相关文件。
 
 ---
 
@@ -111,7 +111,48 @@
 - 日志行写 `result=busy-ignored`，并保留 `by=thread`、`probe=ok`、`busy` 原文（证据可查）；控制台输出「抑制命中：线程高占用（…）但探针 ok —— 视为正常重负载，不判命中」
 - 抑制只发生在 `-Probe` 下；不传 `-Probe` 时行为与旧版完全一致
 
-### 2.5 判定与动作矩阵
+### 2.5 `-IgnoreTids` 白名单（2026-12-22 新增）
+
+**背景（实测）**：editor_sdk PID 23608 的 TID 24340 长期占满近一核（累计 CpuSec 1882s，进程总 1899s；状态 `Running↔Wait` 反复切换、`WaitReason=Unknown`），但 39099 探针一直 `ok`。第二轮巡检 15 轮中它命中 1 次被抑制为 `busy-ignored`；整个 PID 生命周期 30 次采样里 `healthy 22 / busy-ignored 8`，**每一条 busy-ignored 都是同一个 TID 24340**（Ratio 93.8–104.7）。同一线程反复命中又在抑制后被丢弃，等于给日志造噪声，也容易被误读成「是不是该重启」。
+
+**规则**：在**采样命中集合**（`Get-BusyThreads` 的输出）里，把 `Tid` 属于白名单的线程剔除，只对剩余线程判定主判据。
+
+| 项 | 说明 |
+|---|---|
+| 参数 | `-IgnoreTids 24340`（单个）或 `-IgnoreTids "24340,3300"`（逗号分隔；也接受分号/空格分隔、多次传参） |
+| 解析校验 | 启动时解析为去掉重复的正整数列表；含非正整数（如 `abc`、`0`、`-1`）立即报错退出：`IgnoreTids 含非法值 'abc'（须为正整数 TID，逗号分隔）`（退出码 1，未进入检测） |
+| 不传 / 传空 | 关闭白名单，行为与改前完全一致 |
+| 剔除后集合为空 | 本轮走 `healthy`（`result=healthy`、`busy=[]`），**不写** `busy-detected`，也不依赖 probe |
+| 剔除后仍有其他忙线程 | 照常判命中（`busy` 只含剩余线程），`ignoredTids` 字段同时记录被剔除的线程 |
+| jsonl 字段 | 新增 `ignoredTids`：`[{"Tid":24340,"Ratio":90}]`（只在有线程被剔除时出现；healthy / busy-ignored / busy-detected / restarted / restart-failed 行都带） |
+| 控制台 | 命中剔除时后缀打印 ` ignoredTids=TID 24340 90%` |
+| `-Status` | 白名单线程不计入空闲判定，并附注 `（白名单忽略：TID 24340 101.9%）` |
+
+**边界（重要）**
+
+| # | 边界 | 说明 |
+|---|---|---|
+| ① | 白名单是**线程级**的 | 只免去「这个 TID 把窗口占满」这一条；同一进程若还有别的线程占满、或探针 FAIL，仍照常判命中/重启——白名单不会让「整个进程免疫」 |
+| ② | 只影响「命中判定」的输入端 | `busy-ignored` 抑制与 restart（冷却/上限/杀进程）流程不变 |
+| ③ | 不持久化进 state | 是调用参数，换参数即换语义，便于每次巡检临时指定；`-Loop` 时每轮用同一份白名单 |
+| ④ | 不做 TID 迭代提醒 | TID 在进程重启后会变（24340 只属于 PID 23608），重启后的新进程若出现新的空转线程，不会自动进入白名单——需重新用 `-Status` 看 TID 再传；若怀疑白名单线程本身是卡死根源，去掉参数即可恢复原判定 |
+
+**实测（2026-12-22 22:0x–22:1x，PID 23608）**
+
+| 场景 | 命令 | 结果 |
+|---|---|---|
+| 无白名单 | `guard_editor_sdk.ps1`（命中时） | `busy-detected`、`busy=[24340]`、`exit 1`（与改前一致） |
+| 白名单命中 | `-IgnoreTids 24340` | `result=healthy`、`busy=[]`、`ignoredTids=[{"Tid":24340,"Ratio":90}]`；控制台 `无空转线程（healthy） ignoredTids=TID 24340 90%` |
+| 白名单不匹配 | `-IgnoreTids 999999` | 照旧命中：`busy-detected`、`busy=[24340]`（该次 100.6% Running） |
+| `-Probe` + 白名单不匹配 | `-IgnoreTids 999999 -Probe` | 照旧被抑制：`busy-ignored`、`by=thread`、`probe=ok` |
+| `-Probe -Restart` + 白名单命中 | `-IgnoreTids 24340 -Probe -Restart` | `healthy`、`probe=ok`、无重启动作、`exit 0` |
+| `-Status` | `-IgnoreTids 24340 -Status` | `healthy（白名单忽略：TID 24340 101.9%）` |
+| 非法值 | `-IgnoreTids abc` | 启动报错、`exit 1` |
+| 不传 | `guard_editor_sdk.ps1 -Status` | `TID 24340 104.7% Running`（旧行为不变） |
+
+**踩过的坑（已修）**：`$ignoredField` 最初用 `@($ignored | ForEach-Object {...})` 构造——**单元素时 PowerShell 会把数组展开成一个 `PSCustomObject`**，其 `.Count` 取不到、`Add-Member` 随后静默不生效，导致 jsonl 一直写不出 `ignoredTids`、控制台也没有后缀。现已改为 `foreach` 累加显式数组，并在 `Add-Member` 处统一 `@($ignoredField)` 包裹。
+
+### 2.6 判定与动作矩阵
 
 | 条件 | 动作 | 日志 result | 退出码 |
 |---|---|---|---|
@@ -139,6 +180,7 @@
 | `-MaxRestarts` | 整数 | 3 | 同一 `runId`（同一运行实例）内最多重启次数，防死循环 |
 | `-WaitSec` | 整数 | 20 | 杀后等待新 PID 出现的秒数（每 500ms 轮询一次） |
 | `-Probe` | 开关 | 关 | 启用**辅判据**：每轮调 `check_editor_sdk.mjs --json`，`ok=false` 即判命中（`probe-failed`）；`unavailable`（探针跑不了）不判命中；线程忙但探针 `ok` 时抑制命中（`busy-ignored`）。详见 2.3 / 2.4 |
+| `-IgnoreTids` | 字符串数组（逗号分隔） | 空（关） | **TID 白名单**（2026-12-22 加）：命中集合里属于这些 TID 的线程从主判据剔除，只对剩余线程判定；被剔除的记入 jsonl 的 `ignoredTids`。线程级、只影响判定输入端，不持久化。详见 2.5 |
 
 ### 3.2 常用命令
 
@@ -160,6 +202,12 @@ powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Probe
 
 # 常驻 + 探针辅判据 + 允许重启
 powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Loop -Restart -Probe -IntervalSec 60
+
+# TID 白名单：把已知空转噪声线程排除在主判据外（2026-12-22 加）
+powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Status -IgnoreTids 24340
+powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Probe -Restart -IgnoreTids 24340
+# 多个 TID（逗号分隔）
+powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Probe -Restart -IgnoreTids "24340,3300"
 
 # 探针复核（只读）
 node scripts/check_editor_sdk.mjs --json
@@ -184,8 +232,9 @@ node scripts/check_editor_sdk.mjs --json
 | `result` | `healthy` / `busy-ignored` / `busy-detected` / `probe-failed` / `restarted` / `restart-failed` / `no-editor-sdk` |
 | `pid` | 被判定（或被重启）的 editor_sdk 进程号 |
 | `by` | 仅命中相关行带：`thread`（线程命中）/ `probe`（仅探针命中）/ `thread+probe`（两者都中） |
-| `busy` | 忙线程数组，元素为 `Pid / Tid / ThreadState / CpuDeltaSec / Ratio`；healthy 时为空数组 |
+| `busy` | 忙线程数组，元素为 `Pid / Tid / ThreadState / CpuDeltaSec / Ratio`；healthy 时为空数组。**经 `-IgnoreTids` 剔除后的剩余线程** |
 | `probe` | 探针结果：`ok` / `FAIL:原因（reason 文本）` / `unavailable`；未开 `-Probe` 时为空字符串 `""` |
+| `ignoredTids` | 仅当 `-IgnoreTids` 有线程被剔除时出现：`[{"Tid":24340,"Ratio":90}]`（`Tid` + 被剔除时的采样占比）；用于事后核对白名单确实生效 |
 
 - `logs/editor-sdk-guard-state.json`：跨轮状态（`Read-State` / `Write-State`，L147–157），字段 `lastRestartAt`、`lastRestartPid`、`restarts`、`runId`。当前 `logs/` 下尚无此文件（首次 `-Restart` 写入后生成；读取缺省对象已含 `runId`）。
 - 两个文件都在 `logs/` 下，`.gitignore` 第 54 行的 `logs/` 规则已忽略，不进版本库。
@@ -254,6 +303,10 @@ node scripts/check_editor_sdk.mjs --json
 | V20 | 误命中抑制（线程忙 + 探针 ok） | `guard_editor_sdk.ps1 -Probe` | 输出「抑制命中：线程高占用（TID 24508 104.7% state=Running）但探针 ok —— 视为正常重负载，不判命中」；exit 0；jsonl `result=busy-ignored`、`by=thread`、`probe=ok`、`busy` 1 条 | 通过 | 实测（19:01:17 / 19:01:19） |
 | V21 | 抑制不生效的三条路径 | 未开 `-Probe`；`editor_sdk_port=1 -Probe` | 未开 `-Probe` → `busy-detected`（`by=thread`）exit 1；探针 FAIL → `probe-failed`（`by=probe`）/ `busy-detected`（`by=thread+probe`）exit 1 | 通过 | 实测（19:01:35–19:01:56） |
 | V22 | 本版文档三件套重生成 | `md2docx_batch.py` + `md2pdf.py` | 标题绑定 28/28、目录域 True、缺失 0、覆盖 112% | 通过 | 实测输出 |
+| V23 | `-IgnoreTids` 白名单命中剔除 | `guard_editor_sdk.ps1 -IgnoreTids 24340`（PID 23608） | `result=healthy`、`busy=[]`、`ignoredTids=[{"Tid":24340,"Ratio":90}]`；控制台 `无空转线程（healthy） ignoredTids=TID 24340 90%`；exit 0 | 通过 | 实测（22:17:19 jsonl 行） |
+| V24 | `-IgnoreTids` 不匹配 / 关闭时行为不变 | `-IgnoreTids 999999`；不带参数 | 不匹配：照旧 `busy-detected`、`busy=[24340]`、exit 1；不带参数：`-Status` 仍显示 `TID 24340 104.7% Running` | 通过 | 实测（22:17:52 jsonl 行、22:1x `-Status`） |
+| V25 | `-IgnoreTids` 与 `-Probe` 组合 | `-IgnoreTids 999999 -Probe`；`-IgnoreTids 24340 -Probe -Restart` | 前者照旧 `busy-ignored`（`by=thread`、`probe=ok`）；后者 `healthy`、`probe=ok`、无重启、exit 0 | 通过 | 实测（22:18:04 jsonl 行） |
+| V26 | `-IgnoreTids` 非法值与 `-Status` | `-IgnoreTids abc`；`-Status -IgnoreTids 24340` | 非法值启动报错 exit 1；`-Status` 显示 `healthy（白名单忽略：TID 24340 101.9%）` | 通过 | 实测输出 |
 
 ### 6.2 关键输出摘录
 
@@ -388,19 +441,20 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 16. **`-WaitSec` 只是本进程的等待上限：`restart-failed` 不等于 daemon 不会拉起**：18:46:18 本次 `-Restart -Probe` 杀掉 19944 后，`-WaitSec 25` 内没等到新 PID → 记 `restart-failed`、exit 2；但 daemon 在 **18:47:41** 拉起了 PID 26852（延迟约 83 秒），之后探针 `ok=true`（8–10ms）。历史延迟：8s（17:46）、15s（18:28）、83s（18:47）。所以看到 `restart-failed` 先等 1–2 分钟再复查进程/探针，不要立刻重复 `-Restart`（旧 PID 已死，重跑只会变成「找不到 editor_sdk」）。另外 `restart-failed` 后 state 仍记了 `lastRestartPid=19944`、`restarts+1`（见第 7 条），新 PID 26852 与旧 PID 不同，冷却不拦。
 17. **`-Probe` 读探针 JSON 需要正确的编码**：`check_editor_sdk.mjs` 输出 UTF-8；PS 5.1 默认按控制台代码页（汉字 Windows 为 GBK）解码原生命令输出，中文 `reason` 会被拆坏、连带吞掉 JSON 引号导致解析失败 → 被误判成 `unavailable`（18:44 实测踩到）。已在 `Probe-Sdk` 内临时把 `[Console]::OutputEncoding` 切 UTF-8、读完即恢复（L176–186）。若以后在不同运行环境（无控制台/重定向）看到 `probe=unavailable`，先单独跑 `node scripts/check_editor_sdk.mjs --json` 确认输出是否为合法 JSON。
 18. **误命中抑制不是「白名单」，有真实代价**：`-Probe` 下「线程忙 + 探针 ok」会被判 `busy-ignored` 而不重启。若 editor_sdk 处于「探针能通、但某个具体工具已卡」的半坏状态，且线程恰好高占用，则会被抑制、看门狗不会动手——此时应看 `-Status` 与 `busy-ignored` 行（`busy` 原文仍在日志里），必要时手动 `check_editor_sdk.mjs --json` 或加 `-Restart` 一次重启。抑制按**单轮**判定，没有「连续 N 轮才抑制」的次数门槛；若需要更保守，可只开主判据（不传 `-Probe`）。
+19. **`-IgnoreTids` 是线程级白名单，不是「进程免疫」**：只免去「这个 TID 把窗口占满」这一条。同一进程若还有别的线程占满、或探针 FAIL，仍照常判命中/重启；`busy-ignored` 抑制与 restart 流程不受影响。TID 在进程重启后会变（24340 只属于 PID 23608），新进程若出现新的空转线程不会自动进名单——需重新用 `-Status` 看 TID 再传；若怀疑白名单线程本身是卡死根源，去掉参数即恢复原判定。详见 2.5。
 
 ## 九、相关文件清单
 
 | 路径 | 角色 | 版本库 |
 |---|---|---|
-| `scripts/guard_editor_sdk.ps1` | 看门狗本体（346 行 / 20,042 字节 / UTF-8 BOM / CRLF；`bffba40` 新增 → `2d38582` 注释对齐 → `5731c43` 纳入 `-Probe` 辅判据 → `9704227` 补误命中抑制） | 已入库 |
+| `scripts/guard_editor_sdk.ps1` | 看门狗本体（UTF-8 BOM / CRLF；`bffba40` 新增 → `2d38582` 注释对齐 → `5731c43` 纳入 `-Probe` 辅判据 → `9704227` 补误命中抑制 → `278b0dd` / `2409d49` / `32df9f9` 修复 → 2026-12-22 加 `-IgnoreTids` 白名单） | 已入库 |
 | `scripts/check_editor_sdk.mjs` | editor_sdk 只读探针：`tools/list` 与 `tools/call get_pool_status` 都 200 才算可用；默认 1s 超时，短退避 150/300ms、长退避 3000ms；`--json` 输出 `ok / port / elapsedMs / listStatus / callStatus / retries / longRetries / reason` | 已入库 |
 | `scripts/watch_md2docx_20261219.mjs` | md 转 docx 的 30s 轮询 watch：探针通过并连续 2 轮成功即触发 `[REMIND]` 并走正式链路补 docx | 已入库 |
 | `scripts/md2docx_batch.py` | 正式转换入口：md → HTML → 调插件 `convert_doc.py`（经 editor_sdk）生成 docx；成功判据为 `convert_doc` 退出码 0 且 docx 为本次新生成 | 已入库 |
 | `scripts/verify_all_20261207.mjs` | 综合体检；`--skip-tests` 为 24 项 PASS 的入口 | 已入库 |
 | `scripts/check_eol_convention.mjs` | 行尾约定校验（对照 `.gitattributes`） | 已入库 |
 | `scripts/hooks/pre-push-check.sh` | pre-push 检查（7 组：pushstate / eol / docs / defs / v2api / comment / sideeffect） | 已入库 |
-| `logs/editor-sdk-guard.jsonl` | 看门狗判定日志（关键行见 6.3 摘录；含 `by` / `probe` 字段的 `-Probe` 实测行） | 本地，已忽略 |
+| `logs/editor-sdk-guard.jsonl` | 看门狗判定日志（关键行见 6.3 摘录；含 `by` / `probe` / `ignoredTids` 字段） | 本地，已忽略 |
 | `logs/editor-sdk-guard-state.json` | 看门狗冷却与重启计数状态（脚本运行时生成；现有 `lastRestartPid` / `restarts` / `runId`） | 本地，已忽略 |
 | `logs/md2docx-watch.jsonl`、`logs/md2docx-watch-state.json` | watch 轮次日志与状态（第 660–663 轮证据，见 6.4） | 本地，已忽略 |
 | `.workbuddy/memory/2026-12-18.md` | 排查记忆；含「2026-12-19 17:4x editor_sdk 空转定位（TID 24088）+ guard_editor_sdk.ps1 看门狗」小节 | 已入库（`bffba40`） |
@@ -410,4 +464,4 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 
 ---
 
-> 状态：已完成（md + docx + pdf 三件套）· 验证：V1–V22 如 6.1 所列 · 脚本提交：`bffba40`（新增）、`2d38582`（注释对齐）、`5731c43`（`-Probe` 纳入判据）、`9704227`（误命中抑制）
+> 状态：已完成（md + docx + pdf 三件套）· 验证：V1–V26 如 6.1 所列 · 脚本提交：`bffba40`（新增）、`2d38582`（注释对齐）、`5731c43`（`-Probe` 纳入判据）、`9704227`（误命中抑制）、`278b0dd` / `2409d49` / `32df9f9`（看门狗修复）、2026-12-22（`-IgnoreTids` 白名单）

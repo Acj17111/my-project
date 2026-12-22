@@ -47,6 +47,19 @@
 #       未开 -Probe（无探针结论，不抑制）；仅探针命中的 probe-failed 与本规则无关。
 #     判定结果：**不判命中、不重启**，result=busy-ignored（by=thread、probe=ok、busy 原文保留），退出码 0。
 #
+#   【-IgnoreTids 白名单】（2026-12-22 加）
+#     背景：实测 editor_sdk PID 23608 的 TID 24340 长期占满近一核（累计 1882s CpuSec / 进程总 1899s，
+#       状态 Running↔Wait 反复切换、WaitReason=Unknown），但 39099 一直 ok → 每轮回：healthy 22 次 / busy-ignored 8 次，
+#       同一 TID 反复命中又在抑制后被丢弃，等于给日志造噪声、且容易被误读成「是不是要重启」。
+#     规则：在**采样命中集合**里，把 Tid 属于白名单（-IgnoreTids 逗号分隔的整数列表）的线程剔除，
+#       只对剩余线程判定主判据。剔除数记 jsonl 的 ignoredTids 字段（被剔除的 [Tid, Ratio] 列表），
+#       剔除后集合为空 → 本轮走 healthy（result=healthy、busy=[]），不写 busy-detected，也不依赖 probe。
+#     注意：① 白名单是**线程级**的：只免去「这个 TID 把窗口占满」这一条；若该进程还有别的线程占满
+#              （或探针 FAIL），仍照常判命中/重启——白名单不会让人「整个进程免疫」。
+#           ② 只影响「命中判定」的输入端；busy-ignored（抑制）与 restart 流程不变。
+#           ③ 白名单是调用参数，不持久化进 state：换参数即换语义，便于每次巡检临时指定。
+#     用法：-IgnoreTids 24340  或  -IgnoreTids "24340,3300"；不传 / 空 = 关闭（与改前行为一致）
+#
 #   ⚠️ 单线程空转可能是正常的短时计算（如文档转换/排版），所以还有冷却与上限：
 #      · 同一个 PID 在 -CooldownMin（默认 10 分钟）内只重启一次
 #      · 重启后必须观察到「新 PID 出现」才算成功（不过度确认忙线程是否消失）
@@ -85,6 +98,7 @@
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Restart      # 真杀（先确认 DryRun 输出）
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Status       # 只看当前状态
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Loop -Restart -IntervalSec 60
+#   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Probe -Restart -IgnoreTids 24340   # 把已知空转噪声线程排除在主判据外
 #
 #   退出码：0 正常（无需重启/已重启成功） / 1 判定命中但未执行（DryRun） / 2 环境问题
 # ============================================================================
@@ -98,7 +112,8 @@ param(
   [int]$CooldownMin = 10, # 同一 PID 两次重启的最小间隔（分钟）
   [int]$MaxRestarts = 3,  # 单次运行内最多重启次数（防死循环）
   [int]$WaitSec = 60,     # 杀后等新 PID 出现的秒数（2026-12-22: 20→60。实测杀到新 PID 37s，20s 必误判 restart-failed）
-  [switch]$Probe          # 启用探针判据（辅判据）+ 误命中抑制：探针失败判命中；线程忙但探针 ok 时抑制命中（仅当 node 可用）
+  [switch]$Probe,         # 启用探针判据（辅判据）+ 误命中抑制：探针失败判命中；线程忙但探针 ok 时抑制命中（仅当 node 可用）
+  [string[]]$IgnoreTids   # 白名单：逗号分隔的 TID 列表（如 "24340" 或 "24340,3300"）；命中的这些线程从主判据剔除（2026-12-22 加）
 )
 
 $ErrorActionPreference = 'Stop'
@@ -109,6 +124,27 @@ $LOGS   = Join-Path $ROOT 'logs'
 $JSONL  = Join-Path $LOGS 'editor-sdk-guard.jsonl'
 $STATEF = Join-Path $LOGS 'editor-sdk-guard-state.json'
 if (-not (Test-Path $LOGS)) { New-Item -ItemType Directory -Path $LOGS | Out-Null }
+
+# ── -IgnoreTids 解析：逗号分隔（也接受多次传参 / 分号），只留正整数；启动时校验并报错 ──
+function Resolve-IgnoreTids {
+  param($Raw)
+  $list = @()
+  foreach ($item in @($Raw)) {
+    if ($null -eq $item) { continue }
+    foreach ($p in ($item -split '[,;\s]+')) {
+      $p = $p.Trim()
+      if ($p -eq '') { continue }
+      $n = 0
+      if (-not [int]::TryParse($p, [ref]$n) -or $n -le 0) {
+        throw "IgnoreTids 含非法值 '$p'（须为正整数 TID，逗号分隔）"
+      }
+      $list += [int]$n
+    }
+  }
+  return @($list | Sort-Object -Unique)
+}
+$IGNORE_TIDS = Resolve-IgnoreTids -Raw $IgnoreTids
+if ($IGNORE_TIDS.Count -gt 0) { Write-Host "[guard] IgnoreTids 白名单：$($IGNORE_TIDS -join ',')" }
 
 # ── 小工具 ────────────────────────────────────────────────────────────────
 function Now-Local { return (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') }
@@ -244,7 +280,18 @@ function Invoke-Round {
     return 0
   }
   $proc = $procs | Select-Object -First 1
-  $busy = @(Get-BusyThreads -ProcId $proc.ProcessId -SampleMs $SampleMs)
+  $rawBusy = @(Get-BusyThreads -ProcId $proc.ProcessId -SampleMs $SampleMs)
+  # -IgnoreTids 白名单：把命中集合里属于白名单的线程剔除，只对剩余线程判定主判据。
+  #   被剔除的记进 $ignored（[Tid, Ratio] 列表）写进 jsonl 的 ignoredTids 字段，便于事后核对「白名单确实起作用」。
+  $ignored = @()
+  $busy = @()
+  foreach ($b in $rawBusy) {
+    if ($IGNORE_TIDS -contains [int]$b.Tid) { $ignored += ,@([int]$b.Tid, [double]$b.Ratio) }
+    else { $busy += $b }
+  }
+  $ignoredField = @(); foreach ($ig0 in $ignored) { $ignoredField += [pscustomobject]@{ Tid = $ig0[0]; Ratio = $ig0[1] } }
+  $ignoredDesc = @()
+  foreach ($ig in $ignoredField) { $ignoredDesc += "TID $($ig.Tid) $($ig.Ratio)%" }
   $busyDesc = @()
   foreach ($b in $busy) { $busyDesc += "TID $($b.Tid) $($b.Ratio)% state=$($b.ThreadState)" }
 
@@ -266,10 +313,12 @@ function Invoke-Round {
   }
 
   $hitThread = $busy.Count -gt 0
+  $ignoredConsole = if ($ignoredField.Count -gt 0) { " ignoredTids=$($ignoredDesc -join '; ')" } else { '' }
   if (-not $hitThread -and -not $hitProbe) {
     $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'healthy'; pid = $proc.ProcessId; busy = @(); probe = $probeField }
+    if (@($ignoredField).Count -gt 0) { Add-Member -InputObject $row -NotePropertyName ignoredTids -NotePropertyValue @($ignoredField) }
     Append-Jsonl $row
-    Write-Host "[guard] $(Now-Local) editor_sdk PID $($proc.ProcessId) 无空转线程（healthy）$probeConsole"
+    Write-Host "[guard] $(Now-Local) editor_sdk PID $($proc.ProcessId) 无空转线程（healthy）$probeConsole$ignoredConsole"
     return 0
   }
 
@@ -279,10 +328,12 @@ function Invoke-Round {
   #     ① 开了 -Probe（$Probe 且 $probeField 非空）② 线程忙（$hitThread）③ 探针 ok（$probeField -eq 'ok'）
   #   不抑制（照旧判命中）：探针 FAIL（真卡死，by=thread+probe）、探针 unavailable（不能当「正常」的证
   #     据）、未开 -Probe（无探针结论）；仅探针命中的 probe-failed 与本规则无关。
+  #   ⚠️ -IgnoreTids 已在判定前剔除：白名单线程不会进到本规则（也不会出现在 busy 里）。
   if ($hitThread -and ($probeField -eq 'ok')) {
     $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'busy-ignored'; pid = $proc.ProcessId; by = 'thread'; busy = $busy; probe = $probeField }
+    if (@($ignoredField).Count -gt 0) { Add-Member -InputObject $row -NotePropertyName ignoredTids -NotePropertyValue @($ignoredField) }
     Append-Jsonl $row
-    Write-Host "[guard] $(Now-Local) 抑制命中：线程高占用（$($busyDesc -join '; ')）但探针 ok —— 视为正常重负载，不判命中$probeConsole"
+    Write-Host "[guard] $(Now-Local) 抑制命中：线程高占用（$($busyDesc -join '; ')）但探针 ok —— 视为正常重负载，不判命中$probeConsole$ignoredConsole"
     return 0
   }
 
@@ -290,8 +341,9 @@ function Invoke-Round {
   $by = if ($hitThread -and $hitProbe) { 'thread+probe' } elseif ($hitThread) { 'thread' } else { 'probe' }
   $hitResult = if ($hitThread) { 'busy-detected' } else { 'probe-failed' }
   $hitWhy = if ($hitThread) { "检出空转线程：$($busyDesc -join '; ')" } else { "探针失败（-Probe 辅判据）：$probeField" }
-  Write-Host "[guard] $(Now-Local) 判定命中（by=$by）—— $hitWhy$probeConsole"
+  Write-Host "[guard] $(Now-Local) 判定命中（by=$by）—— $hitWhy$probeConsole$ignoredConsole"
   $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = $hitResult; pid = $proc.ProcessId; by = $by; busy = $busy; probe = $probeField }
+  if (@($ignoredField).Count -gt 0) { Add-Member -InputObject $row -NotePropertyName ignoredTids -NotePropertyValue @($ignoredField) }
   Append-Jsonl $row
 
   if (-not $Restart) {
@@ -328,10 +380,12 @@ function Invoke-Round {
     Write-State $state
     # 2026-12-22 加：jsonl 记「新 PID」（newPid）—— 便于事后核对「重启后新的 editor_sdk 是哪个」
     $row2 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restarted'; pid = $proc.ProcessId; newPid = [int]$newPid; by = $by; busy = $busy; probe = $probeField }
+    if (@($ignoredField).Count -gt 0) { Add-Member -InputObject $row2 -NotePropertyName ignoredTids -NotePropertyValue @($ignoredField) }
     Append-Jsonl $row2
     return 0
   }
   $row3 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restart-failed'; pid = $proc.ProcessId; newPid = $null; by = $by; busy = $busy; probe = $probeField }
+  if (@($ignoredField).Count -gt 0) { Add-Member -InputObject $row3 -NotePropertyName ignoredTids -NotePropertyValue @($ignoredField) }
   Append-Jsonl $row3
   return 2
 }
@@ -343,9 +397,12 @@ if ($Status) {
   $procs = Get-EditorSdk
   if (-not $procs) { Write-Host 'editor_sdk：未运行'; exit 0 }
   foreach ($p in $procs) {
-    $busy = @(Get-BusyThreads -ProcId $p.ProcessId -SampleMs $SampleMs)
+    $all = @(Get-BusyThreads -ProcId $p.ProcessId -SampleMs $SampleMs)
+    $ign = @($all | Where-Object { $IGNORE_TIDS -contains [int]$_.Tid })
+    $busy = @($all | Where-Object { -not ($IGNORE_TIDS -contains [int]$_.Tid) })
     $desc = if ($busy.Count) { ($busy | ForEach-Object { "TID $($_.Tid) $($_.Ratio)% $($_.ThreadState)" }) -join '; ' } else { 'healthy' }
-    Write-Host "editor_sdk PID $($p.ProcessId)（父 $($p.ParentProcessId)，启动 $($p.CreationDate)）：$desc"
+    $ignDesc = if ($ign.Count) { '（白名单忽略：' + (($ign | ForEach-Object { "TID $($_.Tid) $($_.Ratio)%" }) -join '; ') + '）' } else { '' }
+    Write-Host "editor_sdk PID $($p.ProcessId)（父 $($p.ParentProcessId)，启动 $($p.CreationDate)）：$desc$ignDesc"
   }
   $s = Read-State
   Write-Host "最近重启：$($s.lastRestartAt)  PID=$($s.lastRestartPid)  累计 $($s.restarts) 次"
@@ -357,7 +414,7 @@ if (-not $Loop) {
   exit $rc
 }
 
-Write-Host "[guard] 启动循环：每 ${IntervalSec}s 一轮，Restart=$Restart，Cooldown=${CooldownMin}min，MaxRestarts=$MaxRestarts"
+Write-Host "[guard] 启动循环：每 ${IntervalSec}s 一轮，Restart=$Restart，Cooldown=${CooldownMin}min，MaxRestarts=$MaxRestarts，IgnoreTids=$($IGNORE_TIDS -join ',')"
 while ($true) {
   try { $null = Invoke-Round } catch { Write-Host "[guard] 本轮异常：$($_.Exception.Message)" }
   Start-Sleep -Seconds $IntervalSec
