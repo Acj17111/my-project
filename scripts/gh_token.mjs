@@ -36,7 +36,7 @@
  *
  * ============ 安全性 ============
  *
- *   · 文件路径固定为 output/.gh_token（已在 .gitignore 第 18 行）
+ *   · 文件路径固定为 output/.gh_token（已在 .gitignore 第 91 行；且 output/* 第 26 行亦覆盖）
  *   · 任何输出都不打印完整 token，最多显示前 4 位与后 4 位
  *   · --stdin 模式不把 token 写进 shell 历史
  *   · 写入前检查父目录存在性与可写性，失败给出明确原因

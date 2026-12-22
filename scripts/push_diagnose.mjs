@@ -86,7 +86,7 @@ const PROXY_VARS = ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'a
 
 /**
  * token 文件的默认位置（相对仓库根）。
- * 选 output/ 是因为它已在 .gitignore 第 18 行，不会被误提交。
+ * 选 output/ 是因为它已在 .gitignore 第 91 行（.gh_token）且 output/* 第 26 行覆盖，不会被误提交。
  */
 const DEFAULT_TOKEN_FILE = 'output/.gh_token';
 
