@@ -203,7 +203,13 @@ function Restart-EditorSdk {
     return $false
   }
   # 等新 PID 出现（daemon 守护会自动拉起）
+  # 【2026-12-22 修】原循环**只轮询进程列表**：daemon 不会自己定时拉起（实测杀 21720 后等 60s
+  #   都没新 PID，restart-failed）；我们手动杀那次能拉起，是因为随后调了 check_editor_sdk.mjs
+  #   （对 39099 发 MCP 请求）—— 是那次探测触发了 daemon spawn。
+  #   所以这里在等待期间**每轮主动探一次 39099**（调 Probe-Sdk → node check_editor_sdk.mjs --json），
+  #   既触发 daemon 拉起，又能顺带确认新进程是否可用。
   $deadline = (Get-Date).AddSeconds($WaitSec)
+  $probeTick = 0
   while ((Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 500
     $now = Get-EditorSdk
@@ -212,6 +218,14 @@ function Restart-EditorSdk {
       if ($newPid -ne $OldPid) {
         Write-Host "[guard] $(Now-Local) editor_sdk 已重启：新 PID $newPid"
         return $true
+      }
+    }
+    # 每 ~2 秒（4 个 500ms tick）主动探一次 39099 触发 daemon 拉起；探针失败不抛错（Probe-Sdk 返回 $null）
+    $probeTick += 1
+    if ($probeTick % 4 -eq 0) {
+      $p = Probe-Sdk
+      if ($p -and $p.ok) {
+        Write-Host "[guard] $(Now-Local) editor_sdk 探测成功（探针 ok）—— 新进程在位"
       }
     }
   }
