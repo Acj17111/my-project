@@ -264,6 +264,18 @@ const CHECKS = [
       // 一条都没有时退化为全量扫描（--all），把「本次没动文档」和
       // 「文档内容一直没人查」区分开。真的扫描不到任何 md 才 SKIP。
       const md = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md'));
+      // 2026-12-22 方案 A（改进说明_ci_post_push_docs组PDF-only触发全量_20261222_v1.md）：
+      // 仅改了 docs/ 下非 .md 文件（如 .pdf / .docx / .chkbak 等渲染产物或备份）时，
+      // 文档 md 源未动 → 内容未变 → 不跑全量（否则每份 ~13s × 199 份必超时 600s）。
+      // 只有「docs 完全没动」才走 --all 全量兜底（保持原行为）。
+      const docsNonMd = files.filter((f) => f.startsWith('docs/') && !f.endsWith('.md'));
+      if (!md.length && docsNonMd.length) {
+        return {
+          level: 'SKIP',
+          detail: `仅 docs/ 下非 .md 文件改动（${docsNonMd.length} 个），md 源未变，跳过文档内容全量扫描`,
+          fix: '',
+        };
+      }
       const base = RANGE.before || 'HEAD~1';
       const args = ['--base', base];
       // 无 docs 改动时走全量扫描：每份 md 一次真实转换（~13s/份），168 份 ~30 分钟。
