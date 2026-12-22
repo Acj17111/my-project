@@ -276,6 +276,18 @@ const CHECKS = [
           fix: '',
         };
       }
+      // 2026-12-22 方案 A 扩展（用户确认）：
+      // 本次改动**不在 docs/ 下**（如只改了 scripts/）→ docs 内容未动 → 直接 SKIP，
+      // 不走 --all 全量。此前 scripts-only 改动会落入「docs 完全没动 → --all 全量兜底」
+      // （每份 ~13s × 200 份 ≈ 515s，纯白跑）。
+      const docsAny = files.filter((f) => f.startsWith('docs/'));
+      if (!md.length && !docsAny.length && files.length) {
+        return {
+          level: 'SKIP',
+          detail: `本次改动不在 docs/ 下（${files.length} 个非 docs 文件），docs 内容未动，跳过文档内容全量扫描`,
+          fix: '',
+        };
+      }
       const base = RANGE.before || 'HEAD~1';
       const args = ['--base', base];
       // 无 docs 改动时走全量扫描：每份 md 一次真实转换（~13s/份），168 份 ~30 分钟。
