@@ -1,0 +1,86 @@
+{
+  "ok": true,
+  "range": {
+    "before": "HEAD~1",
+    "after": "HEAD",
+    "note": "本地/兜底：HEAD~1..HEAD",
+    "mode": "local"
+  },
+  "elapsedSec": 7.6,
+  "summary": {
+    "pass": 7,
+    "fail": 0,
+    "skip": 0,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/GitHub默认分支切换与推送记录_20261215_v1.docx",
+    "docs/GitHub默认分支切换与推送记录_20261215_v1.md",
+    "docs/GitHub默认分支切换与推送记录_20261215_v1.pdf"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "master @ b2b7089；工作区有 2 个未提交改动（属过程状态，不阻断）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "1 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "PASS",
+      "title": "文档内容（仅改动的 docs/*.md）",
+      "detail": "通过 1，失败 0，需人工看 0",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "5 处 WARN（不阻断）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "70/70 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "14 个有副作用，14 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}

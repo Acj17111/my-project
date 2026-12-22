@@ -1,0 +1,108 @@
+{
+  "ok": true,
+  "elapsedSec": 343.3,
+  "meta": {
+    "branch": "master",
+    "localSha": "0520ca1ff125a69b01002b9cec698c0f6ed744b0",
+    "total": "609",
+    "remoteUrl": "git@github.com:Acj17111/my-project.git"
+  },
+  "summary": {
+    "pass": 13,
+    "fail": 0,
+    "skip": 0
+  },
+  "results": [
+    {
+      "group": "一 · 推送状态",
+      "name": "当前分支",
+      "level": "PASS",
+      "detail": "master",
+      "fix": ""
+    },
+    {
+      "group": "一 · 推送状态",
+      "name": "本地 HEAD",
+      "level": "PASS",
+      "detail": "0520ca1",
+      "fix": ""
+    },
+    {
+      "group": "一 · 推送状态",
+      "name": "提交总数",
+      "level": "PASS",
+      "detail": "609 条",
+      "fix": ""
+    },
+    {
+      "group": "一 · 推送状态",
+      "name": "远端一致性",
+      "level": "PASS",
+      "detail": "远端 = 本地 = 0520ca1",
+      "fix": ""
+    },
+    {
+      "group": "一 · 推送状态",
+      "name": "工作区",
+      "level": "PASS",
+      "detail": "干净",
+      "fix": ""
+    },
+    {
+      "group": "二 · 代码规范",
+      "name": "行尾约定",
+      "level": "PASS",
+      "detail": "501 个文本文件全部符合",
+      "fix": ""
+    },
+    {
+      "group": "二 · 代码规范",
+      "name": "定义一致性",
+      "level": "PASS",
+      "detail": "5 处 WARN（不阻断）",
+      "fix": ""
+    },
+    {
+      "group": "二 · 代码规范",
+      "name": "v2 接口",
+      "level": "PASS",
+      "detail": "75/75 匹配",
+      "fix": ""
+    },
+    {
+      "group": "二 · 代码规范",
+      "name": "注释一致性",
+      "level": "PASS",
+      "detail": "70/70 一致",
+      "fix": ""
+    },
+    {
+      "group": "三 · 依赖与安全",
+      "name": "依赖版本",
+      "level": "PASS",
+      "detail": "全部健康（1 个依赖均等于 dist-tags.latest 且三处一致）",
+      "fix": ""
+    },
+    {
+      "group": "三 · 依赖与安全",
+      "name": "依赖漏洞",
+      "level": "PASS",
+      "detail": "0 漏洞",
+      "fix": ""
+    },
+    {
+      "group": "三 · 依赖与安全",
+      "name": "脚本副作用声明",
+      "level": "PASS",
+      "detail": "14 个有副作用，14 个合规",
+      "fix": ""
+    },
+    {
+      "group": "四 · 测试",
+      "name": "全量测试",
+      "level": "PASS",
+      "detail": "1101 项：通过 1100 / 跳过 1（328s）",
+      "fix": ""
+    }
+  ]
+}

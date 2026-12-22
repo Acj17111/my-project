@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "range": {
+    "before": "HEAD~1",
+    "after": "HEAD",
+    "note": "本地/兜底：HEAD~1..HEAD",
+    "mode": "local"
+  },
+  "elapsedSec": 1.6,
+  "summary": {
+    "pass": 5,
+    "fail": 0,
+    "skip": 2,
+    "blockingFail": 0
+  },
+  "files": [
+    ".gitignore"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ b3f95fb；工作区有 1 个未提交改动（属过程状态，不阻断）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "SKIP",
+      "title": "行尾约定（增量）",
+      "detail": "本次改动无文本文件",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（仅改动的 docs/*.md）",
+      "detail": "本次改动无 docs/*.md",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "5 处 WARN（不阻断）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "70/70 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}

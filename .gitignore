@@ -24,6 +24,10 @@ archive/
 # （磁盘文件保留），并删掉原先的 `!output/docchk_cache.json` 例外规则。
 # 这里仍写 output/* 而非 output/，与既有习惯一致；两者效果对 output/ 下全部文件等价。
 output/*
+# 例外（2026-12-23）：推送后校验报告目录入库，便于追溯每次 push 的 7 组检查结果
+!output/post_push/
+output/post_push/*
+!output/post_push/*.json
 # output 打包产物（如 output_archive_YYYYMMDD.zip，体积大，不入库）
 output_archive_*.zip
 # 项目源码归档 zip 包（大体积，不入库；由 build-project-zip.py 可复现生成）

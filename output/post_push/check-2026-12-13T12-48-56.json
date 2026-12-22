@@ -1,0 +1,108 @@
+{
+  "ok": true,
+  "elapsedSec": 13.8,
+  "meta": {
+    "branch": "master",
+    "localSha": "c15c83cd3408fbab46f1ad74dea0fbd11e9bbcf7",
+    "total": "555",
+    "remoteUrl": "https://github.com/Acj17111/workbuddy.git"
+  },
+  "summary": {
+    "pass": 10,
+    "fail": 0,
+    "skip": 3
+  },
+  "results": [
+    {
+      "group": "一 · 推送状态",
+      "name": "当前分支",
+      "level": "PASS",
+      "detail": "master",
+      "fix": ""
+    },
+    {
+      "group": "一 · 推送状态",
+      "name": "本地 HEAD",
+      "level": "PASS",
+      "detail": "c15c83c",
+      "fix": ""
+    },
+    {
+      "group": "一 · 推送状态",
+      "name": "提交总数",
+      "level": "PASS",
+      "detail": "555 条",
+      "fix": ""
+    },
+    {
+      "group": "一 · 推送状态",
+      "name": "远端一致性",
+      "level": "SKIP",
+      "detail": "无凭据/无权限（本机无法访问远端）",
+      "fix": ""
+    },
+    {
+      "group": "一 · 推送状态",
+      "name": "工作区",
+      "level": "SKIP",
+      "detail": "2 个未提交改动（不影响已推内容）",
+      "fix": ""
+    },
+    {
+      "group": "二 · 代码规范",
+      "name": "行尾约定",
+      "level": "PASS",
+      "detail": "477 个文本文件全部符合",
+      "fix": ""
+    },
+    {
+      "group": "二 · 代码规范",
+      "name": "定义一致性",
+      "level": "PASS",
+      "detail": "5 处 WARN（不阻断）",
+      "fix": ""
+    },
+    {
+      "group": "二 · 代码规范",
+      "name": "v2 接口",
+      "level": "PASS",
+      "detail": "75/75 匹配",
+      "fix": ""
+    },
+    {
+      "group": "二 · 代码规范",
+      "name": "注释一致性",
+      "level": "PASS",
+      "detail": "70/70 一致",
+      "fix": ""
+    },
+    {
+      "group": "三 · 依赖与安全",
+      "name": "依赖版本",
+      "level": "PASS",
+      "detail": "全部健康（1 个依赖均等于 dist-tags.latest 且三处一致）",
+      "fix": ""
+    },
+    {
+      "group": "三 · 依赖与安全",
+      "name": "依赖漏洞",
+      "level": "PASS",
+      "detail": "0 漏洞",
+      "fix": ""
+    },
+    {
+      "group": "三 · 依赖与安全",
+      "name": "脚本副作用声明",
+      "level": "PASS",
+      "detail": "14 个有副作用，14 个合规",
+      "fix": ""
+    },
+    {
+      "group": "四 · 测试",
+      "name": "全量测试",
+      "level": "SKIP",
+      "detail": "--full 才跑（约 5 分钟）",
+      "fix": ""
+    }
+  ]
+}
