@@ -97,7 +97,7 @@ param(
   [int]$SampleMs = 1000,  # 线程 CPU 采样窗口（毫秒）
   [int]$CooldownMin = 10, # 同一 PID 两次重启的最小间隔（分钟）
   [int]$MaxRestarts = 3,  # 单次运行内最多重启次数（防死循环）
-  [int]$WaitSec = 20,     # 杀后等新 PID 出现的秒数
+  [int]$WaitSec = 60,     # 杀后等新 PID 出现的秒数（2026-12-22: 20→60。实测杀到新 PID 37s，20s 必误判 restart-failed）
   [switch]$Probe          # 启用探针判据（辅判据）+ 误命中抑制：探针失败判命中；线程忙但探针 ok 时抑制命中（仅当 node 可用）
 )
 
@@ -302,13 +302,15 @@ function Invoke-Round {
   }
 
   $ok = Restart-EditorSdk -OldPid $proc.ProcessId
-  $state.lastRestartAt = (Get-Date).ToString('o')
-  $state.lastRestartPid = $proc.ProcessId
-  $state.restarts = [int]$state.restarts + 1
-  $state.runId = $script:runId
-  Write-State $state
-
   if ($ok) {
+    # 只有确认「新 PID 已出现」才写 state（记冷却 + 计数）。
+    # 2026-12-22 修：此前 restart-failed 也写 state → 同 PID 被冷却 10 分钟挡住、
+    # restarts 计数被白白消耗，等于一次误判就让看门狗失去对该 PID 的纠正能力。
+    $state.lastRestartAt = (Get-Date).ToString('o')
+    $state.lastRestartPid = $proc.ProcessId
+    $state.restarts = [int]$state.restarts + 1
+    $state.runId = $script:runId
+    Write-State $state
     $row2 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restarted'; pid = $proc.ProcessId; by = $by; busy = $busy; probe = $probeField }
     Append-Jsonl $row2
     return 0
