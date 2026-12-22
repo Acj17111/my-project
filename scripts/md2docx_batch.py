@@ -740,8 +740,6 @@ if __name__ == '__main__':
             extra = ''
             if r.get('docx'):
                 extra = f"  标题绑定 {r.get('heading')}  目录域 {r.get('toc')}  缺失 {r.get('missing')}  覆盖 {r.get('cover')}%"
-            elif r.get('missing') not in (None, '?'):
-                extra = f"  缺失 {r.get('missing')}"
             print(f"[{r['gate']:>8}] {r['name']}{extra}" + ('' if r['docx'] or dry else '  ← 转换失败'))
             if r.get('err'):
                 print('         ', r['err'].replace('\n', ' ')[:200])

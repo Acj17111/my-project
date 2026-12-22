@@ -542,21 +542,6 @@ def _squash(text):
     return re.sub(r'\s+', '', text or '')
 
 
-def _is_engine_placeholder_feat(feat):
-    """特征串含 `${` 或 `\\[` 时，缺失来自 docx 引擎的转写改写（非真丢内容）。
-
-    实测（workbuddy-docx 5.13.2 引擎）：
-      · `id=`bw-${groupCode}-${windowType}`` 的正文被写成 `bw-groupCode−{windowType}`
-        （`$` 丢失、`}` 变 `−`）→ verify 特征串 `id=`bw-${groupCo`` 匹配不到；
-      · `r.out.match(/\\[acl-claim\\]...)` 被写成 `r.out.match(/acl−claim\\s*...)`
-        （`\\[` 被吞、`]` 变 `−`）→ 特征串 `r.out.match(/\\[a` 匹配不到。
-    两类都不是真丢内容，是引擎对模板占位符 / 反斜杠转义的文本改写。原有实体豁免
-    只认 ENTITY_CHARS(& < > " ') 的缺失，覆盖不到这两类。
-    """
-    f = feat or ''
-    return '${' in f or '\\[' in f
-
-
 def entity_diff_only(md_path, missing_feats=None, docx_plain='', allow_md_only=False):
     """
     判断「这些缺失特征串」能否**全部**用 HTML 实体差异解释。
@@ -607,8 +592,6 @@ def entity_diff_only(md_path, missing_feats=None, docx_plain='', allow_md_only=F
             bad.append('(空特征串)')
             continue
         if not any(ch in f for ch in ENTITY_CHARS):
-            if _is_engine_placeholder_feat(f):
-                continue
             bad.append('%s（不含实体敏感字符，只能是真丢内容）' % feat)
             continue
         if plain_flat:
