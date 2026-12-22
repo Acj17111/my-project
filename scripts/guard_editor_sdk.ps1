@@ -200,7 +200,7 @@ function Restart-EditorSdk {
     Stop-Process -Id $OldPid -Force -ErrorAction Stop
   } catch {
     Write-Host "[guard] Stop-Process 失败：$($_.Exception.Message)"
-    return $false
+    return $null
   }
   # 等新 PID 出现（daemon 守护会自动拉起）
   # 【2026-12-22 修】原循环**只轮询进程列表**：daemon 不会自己定时拉起（实测杀 21720 后等 60s
@@ -208,6 +208,7 @@ function Restart-EditorSdk {
   #   （对 39099 发 MCP 请求）—— 是那次探测触发了 daemon spawn。
   #   所以这里在等待期间**每轮主动探一次 39099**（调 Probe-Sdk → node check_editor_sdk.mjs --json），
   #   既触发 daemon 拉起，又能顺带确认新进程是否可用。
+  # 返回新 PID（int）；失败返回 $null —— 调用方把新 PID 记进 jsonl（newPid 字段）。
   $deadline = (Get-Date).AddSeconds($WaitSec)
   $probeTick = 0
   while ((Get-Date) -lt $deadline) {
@@ -217,7 +218,7 @@ function Restart-EditorSdk {
       $newPid = ($now | Select-Object -First 1).ProcessId
       if ($newPid -ne $OldPid) {
         Write-Host "[guard] $(Now-Local) editor_sdk 已重启：新 PID $newPid"
-        return $true
+        return [int]$newPid
       }
     }
     # 每 ~2 秒（4 个 500ms tick）主动探一次 39099 触发 daemon 拉起；探针失败不抛错（Probe-Sdk 返回 $null）
@@ -230,7 +231,7 @@ function Restart-EditorSdk {
     }
   }
   Write-Host "[guard] $(Now-Local) 等待 $WaitSec s 未出现新 PID —— daemon 可能未自动拉起（需人工重启 WorkBuddy）"
-  return $false
+  return $null
 }
 
 # ── 主体：跑一轮 ──────────────────────────────────────────────────────────
@@ -315,8 +316,8 @@ function Invoke-Round {
     return 0
   }
 
-  $ok = Restart-EditorSdk -OldPid $proc.ProcessId
-  if ($ok) {
+  $newPid = Restart-EditorSdk -OldPid $proc.ProcessId
+  if ($newPid) {
     # 只有确认「新 PID 已出现」才写 state（记冷却 + 计数）。
     # 2026-12-22 修：此前 restart-failed 也写 state → 同 PID 被冷却 10 分钟挡住、
     # restarts 计数被白白消耗，等于一次误判就让看门狗失去对该 PID 的纠正能力。
@@ -325,11 +326,12 @@ function Invoke-Round {
     $state.restarts = [int]$state.restarts + 1
     $state.runId = $script:runId
     Write-State $state
-    $row2 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restarted'; pid = $proc.ProcessId; by = $by; busy = $busy; probe = $probeField }
+    # 2026-12-22 加：jsonl 记「新 PID」（newPid）—— 便于事后核对「重启后新的 editor_sdk 是哪个」
+    $row2 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restarted'; pid = $proc.ProcessId; newPid = [int]$newPid; by = $by; busy = $busy; probe = $probeField }
     Append-Jsonl $row2
     return 0
   }
-  $row3 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restart-failed'; pid = $proc.ProcessId; by = $by; busy = $busy; probe = $probeField }
+  $row3 = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'restart-failed'; pid = $proc.ProcessId; newPid = $null; by = $by; busy = $busy; probe = $probeField }
   Append-Jsonl $row3
   return 2
 }
