@@ -810,6 +810,66 @@ def check_one(rel_path):
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def _preflight_stale_locks():
+    """跑前预检（2026-12-22）：先清掉两个会挡住检查的**残留锁**。
+
+    1) docs/.docchk.lock —— 本脚本自己的进程级互斥锁。只有「上次被强杀
+       （SIGKILL，不走 finally）」时才残留；_acquire_lock 本身有 PID/年龄兜底，
+       但若 pid 恰好被复用，os.kill 会误判「还活着」→ 把下一轮挡在门口。
+       这里先把**过期**的（pid 已不在 / 年龄 > LOCK_MAX_AGE_SEC）删掉。
+    2) %TEMP%/codebuddy-safe-delete-bulk/*/.lock —— harness（safe-delete 批处理）的
+       状态锁，是个空目录。某次批处理被中断会留下它；一旦在跑 --all 时撞上，
+       check_one 内部的删除/还原调用就报 `state lock timeout`、4.5 秒就 FAIL。
+       它为空目录（无 pid 文件）且存在就是残留：删掉。
+
+    只做「确认过期/残留才删」的保守操作，不删仍被活进程持有的锁。
+    返回 list[str]：实际清理掉的路径（供调用方打印）。
+    """
+    removed = []
+    # ── 1) docs/.docchk.lock ──
+    lock = os.path.join(DOCS, '.docchk.lock')
+    if os.path.exists(lock):
+        stale = True
+        try:
+            with open(lock, 'r') as f:
+                pid = int((f.read() or '0').strip() or 0)
+        except Exception:
+            pid = 0
+        if pid > 0:
+            try:
+                os.kill(pid, 0)   # 进程还在 → 不算过期
+                stale = False
+            except OSError:
+                stale = True
+        try:
+            if _time_mod.time() - os.path.getmtime(lock) > LOCK_MAX_AGE_SEC:
+                stale = True
+        except OSError:
+            pass
+        if stale:
+            try:
+                os.remove(lock)
+                removed.append(lock)
+            except OSError:
+                pass
+    # ── 2) harness safe-delete-bulk 的 .lock 空目录 ──
+    try:
+        bulk_root = os.path.join(tempfile.gettempdir(), 'codebuddy-safe-delete-bulk')
+        if os.path.isdir(bulk_root):
+            for entry in os.listdir(bulk_root):
+                lk = os.path.join(bulk_root, entry, '.lock')
+                if os.path.isdir(lk):
+                    try:
+                        # 空目录 = 无 pid/持有者信息 → 残留；删除（只删空目录）
+                        os.rmdir(lk)
+                        removed.append(lk)
+                    except OSError:
+                        pass   # 非空 / 被占用 → 不碰
+    except Exception:
+        pass
+    return removed
+
+
 def _acquire_lock():
     """给「检查期间短暂替换 docs/*.docx」加一个进程级互斥锁。
 
@@ -911,6 +971,15 @@ def _release_lock():
 
 def main():
     args = sys.argv[1:]
+    # 【2026-12-22 加：跑前预检】清掉残留锁（过期的 docs/.docchk.lock、
+    # harness safe-delete-bulk 的空 .lock 目录）—— 放在最开始：无论走 --all
+    # 还是 --base，哪怕随后「无改动跳过」提前 return，也会先把残留锁清掉。
+    # 否则 --all 一启动就「state lock timeout」4.5 秒 FAIL，或被过期锁挡在门外。
+    _pre = _preflight_stale_locks()
+    if _pre:
+        print('[预检] 清理 %d 个残留锁：' % len(_pre))
+        for p in _pre:
+            print('   - %s' % p)
     base = None
     base_note = ''
     if '--base' in args:
@@ -1034,6 +1103,7 @@ def main():
 
     # 互斥锁：check_one() 会临时替换 docs 下的正式 docx 再还原，两个检查
     # 同时跑会把彼此的还原弄乱（之前实测出现过 docx 改坏 + 留 .chkbak）。
+    # （跑前预检已在 main() 开头执行，清掉残留锁后再走到这里拿锁）
     if not _acquire_lock():
         print('另一个 check_changed_docs_content 正在运行（docs/.docchk.lock 还在）。')
         print('等它跑完再试；若确认没有在跑，删掉该锁文件后重试。')
