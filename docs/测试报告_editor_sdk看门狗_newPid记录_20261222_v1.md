@@ -59,6 +59,26 @@ jsonl（第 100 行）：
 
 ---
 
+### 2.3 第二次完整测试（20:34，确认没漏）
+
+```
+20:34:04 判定命中（by=thread）—— TID 21728 104.7% state=Running
+20:34:04 重启 editor_sdk（旧 PID 19680）...
+20:34:13 editor_sdk 探测成功（探针 ok）—— 新进程在位
+20:34:14 editor_sdk 已重启：新 PID 23608
+EXIT=0
+```
+
+jsonl（第 102 行）：
+
+```json
+{"ts":"2026-12-22T12:34:14Z","local":"2026-12-22 20:34:14","result":"restarted",
+ "pid":19680,"newPid":23608,"by":"thread",
+ "busy":[{"Pid":19680,"Tid":21728,"ThreadState":2,"CpuDeltaSec":1.05,"Ratio":104.7}],"probe":""}
+```
+
+---
+
 ## 三、一致性核对（关键）
 
 | 项 | 值 | 结果 |
@@ -68,6 +88,12 @@ jsonl（第 100 行）：
 | jsonl `pid`（旧 PID） | 1664 | ✅ 与旧进程一致 |
 | 新 PID 可用性 | `check_editor_sdk.mjs` → `✓ 可用`（tools/list 200 + get_pool_status 200，9ms） | ✅ |
 | state | `restarts` 12→13、`lastRestartPid`=1664、`runId`=e23e4c1f | ✅ 更新 |
+| **20:34 复测** jsonl `newPid` | **23608** | — |
+| 20:34 真实进程 PID | **23608** | ✅ 一致 |
+| 20:34 新 PID 可用性 | `check_editor_sdk.mjs` → `✓ 可用`（11ms） | ✅ |
+| 20:34 state | `restarts` 13→14、`lastRestartPid`=19680、`runId`=af779c4b | ✅ 更新 |
+
+**结论**：`newPid` 与真实重启后的进程 PID 完全一致；`pid` 记录的是被杀的旧 PID。**连续 2 次完整测试（20:30 / 20:34）均通过**（同时 20:28 那次也一致，共 3 条 newPid 记录）。
 
 **结论**：`newPid` 与真实重启后的进程 PID 完全一致；`pid` 记录的是被杀的旧 PID。
 
@@ -90,14 +116,14 @@ jsonl（第 100 行）：
 
 | result | 次数 |
 |---|---:|
-| busy-detected | 37 |
+| busy-detected | 38 |
 | healthy | 32 |
 | busy-ignored | 10 |
-| restarted | 8 |
+| restarted | 9 |
 | restart-failed | 6 |
 | probe-failed | 3 |
 | no-editor-sdk | 3 |
-| **合计** | **99 行** |
+| **合计** | **101 行** |
 
 含 `newPid` 的记录（本次新增字段后）：
 
@@ -105,13 +131,14 @@ jsonl（第 100 行）：
 |---|---|---|---:|
 | 20:28:58 | restarted | 26200 | 1664 |
 | 20:30:53 | restarted | 1664 | 19680 |
+| 20:34:14 | restarted | 19680 | 23608 |
 
 ---
 
 ## 六、遗留说明
 
 1. **`-Probe` 模式的 60s 等待路径未直接测到**：需要「探针 FAIL（真卡死）」才会命中；当前 editor_sdk 健康、探针 ok → 只走 `busy-ignored`（高 CPU 但探针 ok 被抑制）或 `healthy`。
-   代码上 `-Probe` 命中与 `thread` 命中**共用同一个 `Restart-EditorSdk`**（同一段等待循环），所以本次对等待循环的验证（20:28、20:30 两次）对其同样适用。
+   代码上 `-Probe` 命中与 `thread` 命中**共用同一个 `Restart-EditorSdk`**（同一段等待循环），所以本次对等待循环的验证（20:28、20:30、20:34 三次）对其同样适用。
 2. `newPid` 仅在本轮重启成功时写入；`restart-failed` 行为 `newPid = null`。
 
 ---
@@ -119,6 +146,6 @@ jsonl（第 100 行）：
 ## 七、关联文件
 
 - 脚本：`scripts/guard_editor_sdk.ps1`
-- 日志：`logs/editor-sdk-guard.jsonl`（99 行）、`logs/editor-sdk-guard-state.json`
+- 日志：`logs/editor-sdk-guard.jsonl`（101 行）、`logs/editor-sdk-guard-state.json`
 - 提交：`32df9f9`、`2409d49`、`278b0dd`
 - 相关：`scripts/check_editor_sdk.mjs`（探针/可用性）、`scripts/check_editor_sdk_version_20261222.mjs`
