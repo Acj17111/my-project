@@ -123,6 +123,7 @@ body {
   line-height: 2.1; text-indent: 0;
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
 .toc-list ol { padding-left: 1.6em; }
 .toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
@@ -320,7 +321,7 @@ def make_anchor(used, base='section'):
         n += 1
 
 
-def convert(md_path):
+def convert(md_path, toc_pages=None):
     name = os.path.splitext(os.path.basename(md_path))[0]
     raw = open(md_path, encoding='utf-8').read()
     lines = raw.split('\n')
@@ -494,16 +495,18 @@ def convert(md_path):
         open_sub = False
         for lv, txt, anc in toc:
             tag = norm(lv)
+            pg = (toc_pages or {}).get(anc)
+            pg_html = f'<span class="toc-pg">{pg}</span>' if pg else ''
             if tag == 'h1':
                 if open_sub:
                     parts.append('</ol></li>')
                     open_sub = False
-                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a></li>')
+                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}</li>')
             elif tag == 'h2':
                 if not open_sub:
                     parts.append('<li><ol class="toc-list">')
                     open_sub = True
-                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a></li>')
+                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}</li>')
         if open_sub:
             parts.append('</ol></li>')
         parts.append('</ol>')
@@ -568,6 +571,45 @@ def convert(md_path):
     with open(html_path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(parts))
     return html_path, title
+
+
+def _docx_toc_pages(docx_path):
+    """从 docx 的 PAGEREF 域缓存值读 {anchor: 页码}（如 {'section-1': '2'}）。
+
+    convert_doc 生成 docx 时会给每个标题写 `PAGEREF <anchor> \\h` 域；
+    域里 <w:t> 的数字就是页码（从 HTML 目录锚点换算不出来的，只能取自 docx）。
+    读不到（无 docx / 无 PAGEREF）返回 {}，调用方按无页码处理（等同旧行为）。
+    """
+    try:
+        import zipfile
+        with zipfile.ZipFile(docx_path) as z:
+            d = z.read('word/document.xml').decode('utf-8')
+    except Exception:
+        return {}
+    pages = {}
+    for m in re.finditer(r'PAGEREF (\S+) \\h </w:instrText>.*?<w:t>([^<]*)</w:t>', d):
+        pages[m.group(1)] = m.group(2).strip()
+    return pages
+
+
+def _rewrite_html_toc_pages(html_path, pages):
+    """把 {anchor: 页码} 回填进已有 HTML 目录（<a href="#anc">…</a> 后插 <span class="toc-pg">）。
+
+    幂等：已有 span 的条目跳过；pages 为空则原样返回。
+    """
+    if not pages:
+        return 0
+    with open(html_path, encoding='utf-8', newline='') as f:
+        h = f.read()
+    n = 0
+    for anc, pg in pages.items():
+        pat = re.compile(r'(<a href="#' + re.escape(anc) + r'">[^<]*</a>)(?!<span class="toc-pg">)')
+        h, k = pat.subn(lambda m: m.group(1) + f'<span class="toc-pg">{pg}</span>', h, count=1)
+        n += k
+    if n:
+        with open(html_path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(h)
+    return n
 
 
 def build(md_path, do_convert=True):
@@ -709,6 +751,18 @@ def build(md_path, do_convert=True):
         _fail_reason = None
     elif _fail_reason is None:
         _fail_reason = f'覆盖率 {cover}% 或文件异常'
+
+    # 【2026-12-23】把页码从 docx 回填进 HTML 目录 —— HTML 目录原本只有锚点链接、
+    # 无页码；docx 里 convert_doc 写了 PAGEREF 域（含页码）。转成功就读出来回填，
+    # 让 HTML 目录也带页码（与 docx 一致）；读不到则不动（等同旧行为）。
+    if ok:
+        try:
+            _pages = _docx_toc_pages(docx_path)
+            if _pages:
+                _n = _rewrite_html_toc_pages(html_path, _pages)
+        except Exception:
+            pass
+
     return {'name': name, 'gate': gate, 'html': html_path,
             'docx': docx_path if ok else None,
             'heading': heading_bound, 'toc': toc_field, 'missing': missing,
