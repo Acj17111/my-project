@@ -26,6 +26,7 @@ import sys
 import json
 import html
 import subprocess
+import hashlib
 
 ROOT = r'D:\workbuddy\2026-11-13-19-31-51'
 DOCS = os.path.join(ROOT, 'docs')
@@ -36,6 +37,13 @@ PLUGIN = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\wor
 # 可在 CLI 用 --retry N / --retry-wait S 覆盖；0 = 不重试（旧行为）。
 CONVERT_RETRY = 1
 CONVERT_RETRY_WAIT = 3.0
+
+# 转换结果缓存（2026-12-23 新增）：key = 内容 sha1（md 原字节 + 本脚本自身 sha1）
+#   value = {docx_sha1, heading, toc, missing, cover, fixed, gate}。命中条件：
+#   同名 docx 存在且其 sha1 == 缓存值 → 跳过 convert_doc（秒级）。--no-cache 关闭。
+CACHE_PATH = os.path.join(OUT, 'cache.json')
+CACHE_VERSION = 1
+USE_CACHE = True
 
 # 批量模式（--all-a-b）要**跳过**的文件：docs/ 下除这些之外的所有 *.md 都转。
 # 注意：这**不是**一份「A+B 名单」白名单，而是黑名单。历史命名沿用至今。
@@ -617,7 +625,47 @@ def _rewrite_html_toc_pages(html_path, pages):
     return n
 
 
-def build(md_path, do_convert=True):
+def _sha1_file(path):
+    """文件内容 sha1（十六进制）；读不到返回 None。"""
+    try:
+        h = hashlib.sha1()
+        with open(path, 'rb') as f:
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                h.update(chunk)
+        return h.hexdigest()
+    except Exception:
+        return None
+
+
+def _cache_key(md_path):
+    """缓存键 = md 内容 sha1 + 本脚本自身 sha1（改脚本即失效，不返回旧结果）。"""
+    md_sha = _sha1_file(md_path)
+    if not md_sha:
+        return None
+    self_sha = _sha1_file(os.path.abspath(__file__)) or '0'
+    return md_sha + ':' + self_sha[:12]
+
+
+def _load_cache():
+    try:
+        with open(CACHE_PATH, encoding='utf-8') as f:
+            return json.load(f) or {}
+    except Exception:
+        return {}
+
+
+def _save_cache(cache):
+    try:
+        os.makedirs(OUT, exist_ok=True)
+        tmp = CACHE_PATH + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(cache, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, CACHE_PATH)
+    except Exception:
+        pass
+
+
+def build(md_path, do_convert=True, use_cache=None):
     name = os.path.splitext(os.path.basename(md_path))[0]
     html_path, title = convert(md_path)
     docx_path = os.path.join(DOCS, name + '.docx')
@@ -641,6 +689,27 @@ def build(md_path, do_convert=True):
 
     if not do_convert:
         return {'name': name, 'gate': gate, 'html': html_path, 'docx': None}
+
+    # ── 内容哈希缓存（2026-12-23 新增）────────────────────────────────────
+    # 命中：md 内容 sha1 + 本脚本 sha1 都没变，且同名 docx 存在、其 sha1 == 缓存值。
+    #   命中则跳过 convert_doc（本次不调 editor_sdk），直接返回缓存里的
+    #   heading/toc/missing/cover/fixed。--no-cache 关闭；缓存缺失/损坏/条目缺失 → 照常转换。
+    #   为什么不把「门禁 gate」也当命中条件：TQ-03 是软性建议，写法变了不该让整个缓存失效。
+    if use_cache is None:
+        use_cache = USE_CACHE
+    _md_sha = _sha1_file(md_path)
+    _self_sha = _sha1_file(os.path.abspath(__file__)) or '0'
+    _ckey = (_md_sha + ':' + _self_sha[:12]) if _md_sha else None
+    if use_cache and _ckey and os.path.exists(docx_path):
+        _cache = _load_cache()
+        _ent = _cache.get(name)
+        if (isinstance(_ent, dict) and _ent.get('v') == CACHE_VERSION
+                and _ent.get('key') == _ckey and _ent.get('docx_sha1') == _sha1_file(docx_path)):
+            return {'name': name, 'gate': gate, 'html': html_path,
+                    'docx': docx_path, 'cached': True,
+                    'heading': _ent.get('heading'), 'toc': _ent.get('toc'),
+                    'missing': _ent.get('missing'), 'cover': _ent.get('cover'),
+                    'fixed': _ent.get('fixed', 0), 'fixedDetail': None, 'err': None}
 
     # 转换前先拍旧 docx 的 (mtime,size) —— 用于判断「docx 是否本次新生成」
     _pre_docx = None
@@ -790,6 +859,21 @@ def build(md_path, do_convert=True):
         except Exception:
             pass
 
+    # 写缓存（只在 ok 时；docx 的 sha1 当下算，命中时要求它没变过）
+    if ok and use_cache and _ckey:
+        try:
+            _cache = _load_cache()
+            _cache[name] = {
+                'v': CACHE_VERSION, 'key': _ckey,
+                'docx_sha1': _sha1_file(docx_path),
+                'heading': heading_bound, 'toc': toc_field,
+                'missing': missing, 'cover': cover, 'fixed': fixed_n,
+                'gate': gate,
+            }
+            _save_cache(_cache)
+        except Exception:
+            pass
+
     return {'name': name, 'gate': gate, 'html': html_path,
             'docx': docx_path if ok else None,
             'heading': heading_bound, 'toc': toc_field, 'missing': missing,
@@ -823,6 +907,10 @@ if __name__ == '__main__':
             try: globals()['CONVERT_RETRY_WAIT'] = float(args[_i + 1])
             except ValueError: pass
 
+    # 【2026-12-23】缓存开关：--no-cache 关闭内容哈希缓存（强制重转）；默认开。
+    if '--no-cache' in args:
+        globals()['USE_CACHE'] = False
+
     results = []
     for t in targets:
         if not t.endswith('.md'):
@@ -833,7 +921,8 @@ if __name__ == '__main__':
             extra = ''
             if r.get('docx'):
                 extra = f"  标题绑定 {r.get('heading')}  目录域 {r.get('toc')}  缺失 {r.get('missing')}  覆盖 {r.get('cover')}%"
-            print(f"[{r['gate']:>8}] {r['name']}{extra}" + ('' if r['docx'] or dry else '  ← 转换失败'))
+            print(f"[{r['gate']:>8}] {r['name']}{extra}" + ('' if r['docx'] or dry else '  ← 转换失败')
+                  + ('  (cache)' if r.get('cached') else ''))
             if r.get('err'):
                 print('         ', r['err'].replace('\n', ' ')[:200])
         except Exception as e:

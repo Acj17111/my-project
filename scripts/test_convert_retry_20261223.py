@@ -77,7 +77,7 @@ def run_case(mode, retry_n):
     mb.CONVERT_RETRY, mb.CONVERT_RETRY_WAIT = retry_n, 0.1
     subprocess.run = fake_run
     try:
-        r = mb.build(SAMPLE, do_convert=True)
+        r = mb.build(SAMPLE, do_convert=True, use_cache=False)  # 关缓存：本测试测的是重试，不是缓存
     finally:
         subprocess.run = real_run
         mb.CONVERT_RETRY, mb.CONVERT_RETRY_WAIT = old
