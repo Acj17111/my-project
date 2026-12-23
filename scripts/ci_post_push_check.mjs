@@ -289,7 +289,7 @@ const CHECKS = [
       if (!md.length && docsNonMd.length) {
         return {
           level: 'SKIP',
-          detail: `仅 docs/ 下非 .md 文件改动（${docsNonMd.length} 个，如 .docx/.pdf 渲染产物），md 源未变，文档内容检查跳过（预期行为，非失败）`,
+          detail: `仅 docs/ 下非 .md 文件改动（${docsNonMd.length} 个，如 .docx/.pdf 渲染产物），文档源未变，文档内容检查跳过（预期行为，非失败）`,
           fix: '',
         };
       }
@@ -301,7 +301,7 @@ const CHECKS = [
       if (!md.length && !docsAny.length && files.length) {
         return {
           level: 'SKIP',
-          detail: `本次改动不在 docs/ 下（${files.length} 个非 docs 文件），docs 内容未动，文档内容检查跳过（预期行为，非失败）`,
+          detail: `本次改动不在 docs/ 下（${files.length} 个非文档目录文件），文档目录内容未动，文档内容检查跳过（预期行为，非失败）`,
           fix: '',
         };
       }
