@@ -32,6 +32,8 @@ output/post_push/*
 !output/预览_*.pdf
 # 例外（2026-12-23）：文档 HTML 预览图 PNG（Edge headless 2x 渲染，供会话贴图/留档）入库
 !output/预览_*.png
+# 例外（2026-12-23）：预览类表格 xlsx（清单/对照表等，入库便于溯源）入库
+!output/预览_*.xlsx
 # output 打包产物（如 output_archive_YYYYMMDD.zip，体积大，不入库）
 output_archive_*.zip
 # 项目源码归档 zip 包（大体积，不入库；由 build-project-zip.py 可复现生成）
