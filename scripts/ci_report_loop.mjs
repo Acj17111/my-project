@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 /**
- * scripts/ci_report_loop.mjs · 报告链批处理（入库 → 提交 → 推送 → 生成下一份）
+ * scripts/ci_report_loop.mjs · 报告链收尾（入库全部待处理报告 → 提交 → 推送，到此为止）
  *
  * 用法：
- *   node scripts/ci_report_loop.mjs            # 只处理当前所有待入库报告（推荐）
+ *   node scripts/ci_report_loop.mjs            # 一次性入库所有待入库报告（推荐）
  *   node scripts/ci_report_loop.mjs --dry-run  # 只列出将入库的报告，不动 git
- *   node scripts/ci_report_loop.mjs --max 1    # 限制本次最多入库的批次数（默认不限）
+ *   node scripts/ci_report_loop.mjs --check    # 入库推送后再跑一次 --base HEAD~1，把新报告也一起入库
+ *   node scripts/ci_report_loop.mjs --max N    # 最多只处理 N 份（默认不限）
  *
  * 行为：
  *   1. 扫描 output/post_push/ 下未跟踪（git status ??）的 ci-*.json
  *   2. 一次性 git add 全部 → 单个 commit（"ci: 入库 <sha…> 推送后校验报告（N 份）"）→ git push origin main
- *   3. 推送成功后执行 node scripts/ci_post_push_check.mjs --base HEAD~1，生成下一份 ci-<新HEAD>.json
- *      （新脚本按被描述提交命名，不再自己跟自己较劲）
+ *   3. 默认**到此为止**：不再自动生成下一份报告。
+ *      原因：推送后校验有 GitHub Actions（.github/workflows/post-push.yml）在上传 artifact，
+ *      本地再生成 ci-<新HEAD>.json 只会让「入库→新报告→再入库」无限循环。--check 才生成，
+ *      且生成的新报告会并入同一批下一次入库，不单开链条。
  *   4. 报告全部转为 CRLF（.gitattributes: *.json text eol=crlf）
- *   5. 默认只跑一轮：入库当前待处理的那批，然后生成 1 份新报告就停（新报告留给下次批量处理）
  *
  * 退出码：0 成功；1 有步骤失败（会打印失败环节）
  */
@@ -27,6 +29,7 @@ const POST_PUSH = path.join(ROOT, 'output', 'post_push');
 
 const ARGS = process.argv.slice(2);
 const DRY = ARGS.includes('--dry-run');
+const CHECK = ARGS.includes('--check');
 const val = (f, d) => {
   const i = ARGS.indexOf(f);
   return i >= 0 && ARGS[i + 1] && !ARGS[i + 1].startsWith('--') ? ARGS[i + 1] : d;
@@ -93,17 +96,22 @@ function main() {
     const pushed = push.out.split(/\r?\n/).filter((l) => l.includes('->')).join(' | ');
     console.log('✓ push:', pushed || '(ok)');
 
-    // 3) 生成下一份报告（对应刚推上去的提交）
-    const chk = sh('node', ['scripts/ci_post_push_check.mjs', '--base', 'HEAD~1'], { timeout: 240000 });
-    const saved = (chk.out.match(/报告已保存：(.+)/) || [])[1];
-    const head = sh('git', ['rev-parse', '--short', 'HEAD']).out;
-    if (chk.code !== 0) { console.error('[ERR] 推送后校验失败：\n' + (chk.out + chk.err).slice(-500)); process.exit(1); }
-    if (saved) {
-      const f = saved.replace(/^.*post_push[\\/]/, 'output/post_push/');
-      toCrlf(path.join(ROOT, f));
-      console.log(`✓ 新报告：${f}（HEAD ${head}）`);
+    // 3) 默认到此为止：不自动生成下一份报告（避免 入库→新报告→再入库 的无限链）。
+    //    只有 --check 才跑 --base HEAD~1 生成新报告；新报告并入下一次批处理，不单开链条。
+    if (CHECK) {
+      const chk = sh('node', ['scripts/ci_post_push_check.mjs', '--base', 'HEAD~1'], { timeout: 240000 });
+      const saved = (chk.out.match(/报告已保存：(.+)/) || [])[1];
+      const head = sh('git', ['rev-parse', '--short', 'HEAD']).out;
+      if (chk.code !== 0) { console.error('[ERR] 推送后校验失败：\n' + (chk.out + chk.err).slice(-500)); process.exit(1); }
+      if (saved) {
+        const f = saved.replace(/^.*post_push[\\/]/, 'output/post_push/');
+        toCrlf(path.join(ROOT, f));
+        console.log(`✓ 新报告：${f}（HEAD ${head}）`);
+      } else {
+        console.log(`✓ 校验通过（HEAD ${head}），未找到报告输出行`);
+      }
     } else {
-      console.log(`✓ 校验通过（HEAD ${head}），未找到报告输出行`);
+      console.log('✓ 已入库并推送；未生成下一份报告（需要时加 --check）');
     }
   }
 
