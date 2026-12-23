@@ -577,7 +577,7 @@ def convert(md_path, toc_pages=None):
             #   （docx 文本保持 `${groupKey}::${scene}`，verify missing=0）。这里只改 HTML 层。
             def _code_esc(x):
                 return html.escape(x) if x.strip() else '&nbsp;'
-            parts.append('<br>'.join(_code_esc(x).replace('${', '<span>$</span>{') for x in code_rows))
+            parts.append('<br>'.join(_code_esc(x).replace('${', '<span>$</span>{').replace('\\[', '<span>\\</span>[') for x in code_rows))
             parts.append('</td></tr></tbody></table>')
     parts.append('</section>')
     parts.append('</body>\n</html>')
