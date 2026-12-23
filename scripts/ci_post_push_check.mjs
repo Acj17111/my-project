@@ -247,7 +247,7 @@ const CHECKS = [
     blocking: true,
     run: async ({ files }) => {
       const targets = files.filter((f) => /\.(md|mjs|js|cjs|py|ps1|bat|sh|json|txt|html|css|yml|yaml|sha256|body|csv)$/i.test(f));
-      if (!targets.length) return { level: 'SKIP', detail: '本次改动无文本文件（改动文件均为二进制，行尾不适用；预期行为，非失败）', fix: '' };
+      if (!targets.length) return { level: 'SKIP', detail: '本次改动无文本文件：改动文件均为二进制，行尾约定不适用（预期行为，非失败）', fix: '' };
 
       const bad = [];
       for (const f of targets) {
@@ -289,7 +289,7 @@ const CHECKS = [
       if (!md.length && docsNonMd.length) {
         return {
           level: 'SKIP',
-          detail: `仅 docs/ 下非 .md 文件改动（${docsNonMd.length} 个，如 .docx/.pdf 渲染产物），文档源未变，文档内容检查跳过（预期行为，非失败）`,
+          detail: `仅 docs/ 下非 .md 文件改动（${docsNonMd.length} 个，如 .docx/.pdf 渲染产物）：文档源未变，文档内容检查跳过（预期行为，非失败）`,
           fix: '',
         };
       }
@@ -301,7 +301,7 @@ const CHECKS = [
       if (!md.length && !docsAny.length && files.length) {
         return {
           level: 'SKIP',
-          detail: `本次改动不在 docs/ 下（${files.length} 个非文档目录文件），文档目录内容未动，文档内容检查跳过（预期行为，非失败）`,
+          detail: `本次改动不在 docs/ 下（${files.length} 个非文档目录文件）：文档目录内容未动，文档内容检查跳过（预期行为，非失败）`,
           fix: '',
         };
       }
