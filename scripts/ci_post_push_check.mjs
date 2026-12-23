@@ -484,12 +484,37 @@ async function main() {
       const dir = path.join(ROOT, 'output', 'post_push');
       fs.mkdirSync(dir, { recursive: true });
       const sha = (process.env.GITHUB_SHA || git(['rev-parse', 'HEAD']).out.trim() || 'unknown').slice(0, 7);
-      const file = path.join(dir, `ci-${sha}.json`);
-      fs.writeFileSync(file, JSON.stringify({
+      // 报告命名：
+      //   ① 显式 --base（本地追报告链）：以「被描述的那次提交」为名，即 before..after 的 after，
+      //      不再用 HEAD —— 否则 ci-<HEAD>.json 永远指向下一轮、链无穷无尽；
+      //   ② GitHub push 事件：用事件里的 after SHA（GITHUB_SHA），与工作流既有约定一致；
+      //   ③ 其余兜底（本地默认 HEAD~1..HEAD）：用 HEAD。
+      // 同一文件若已存在且内容不同 → 另存为 `<stem>.<YYYYMMDD-HHMMSS>.json`，绝不静默覆盖历史报告。
+      const hashOf = (ref) => {
+        const g = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+        return g.code === 0 ? g.out.trim().slice(0, 7) : null;
+      };
+      let key = sha;
+      if (RANGE.mode === 'explicit' && RANGE.after) key = hashOf(RANGE.after) || sha;
+      else if (RANGE.mode === 'event' && RANGE.after) key = hashOf(RANGE.after) || sha;
+
+      const payload = JSON.stringify({
         ok, range: RANGE, elapsedSec: Number(elapsed),
         summary: { pass: passN, fail: failN, skip: skipN, blockingFail: blockingFailN },
         files, results,
-      }, null, 2), 'utf8');
+      }, null, 2);
+
+      const pick = () => {
+        const base = path.join(dir, `ci-${key}.json`);
+        if (!fs.existsSync(base)) return base;
+        let cur = '';
+        try { cur = fs.readFileSync(base, 'utf8'); } catch { /* 读不了当不同处理 */ }
+        if (cur === payload) return base;          // 完全一致：幂等重跑，原位返回
+        const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+        return path.join(dir, `ci-${key}.${stamp}.json`);
+      };
+      const file = pick();
+      fs.writeFileSync(file, payload, 'utf8');
       if (!QUIET) console.log(`报告已保存：${path.relative(ROOT, file)}`);
     } catch { /* 写失败不影响结论 */ }
   }
