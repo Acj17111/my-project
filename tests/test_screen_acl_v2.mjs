@@ -184,9 +184,11 @@ test('方案B · 屏 22 菜单准入：DESIGN / CONTRACTOR 仍拒绝（白名单
 test('方案B · 屏 22 菜单 roles 与后端 AGENT_ROSTER_ROLES 同口径（缺一不可）', () => {
   // 后端白名单是模块内常量（未导出），用源码文本比对：两侧必须一致。
   // 只改菜单没改后端（或反之）→ 这条会红，抓住「菜单放行 ∧ 后端 403」的 P-1 形态。
-  const src = fs.readFileSync(new URL('../shared/engine.js', import.meta.url), 'utf8');
+  // 2026-12-23 合并单一真源：AGENT_ROSTER_ROLES 声明已移到 shared/auth.js（engine.js 改为 import），
+  // 这里读真源 auth.js；engine.js 负责引用同一份（导出名不变）。
+  const src = fs.readFileSync(new URL('../shared/auth.js', import.meta.url), 'utf8');
   const m = src.match(/const AGENT_ROSTER_ROLES = \[([^\]]*)\]/);
-  assert.ok(m, 'shared/engine.js 里应能定位到 AGENT_ROSTER_ROLES 定义');
+  assert.ok(m, 'shared/auth.js 里应能定位到 AGENT_ROSTER_ROLES 定义（单一真源）');
   const backendRoles = [...m[1].matchAll(/'([A-Z_]+)'/g)].map((x) => x[1]);
   const menuRoles = SCREEN_ACL[22].grant.roles;
   for (const role of backendRoles) {

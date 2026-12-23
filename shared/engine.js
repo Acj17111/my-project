@@ -9,6 +9,7 @@ import {
   ROLES, PUBLIC_ROLES, ROLE_LABELS, PROJECT_STATES, PROJECT_STATE_LABELS, PROJECT_TRANSITIONS,
   can, hashPassword, verifyPassword, newToken, newId, maskSensitive, maskPhone, publicUser, shapeRecord,
   tokenCandidates,
+  AGENT_ROSTER_ROLES, ACCEPTANCE_SIGN_ROLES, SIGNER_ROLES, LIST_KEYS,
 } from './auth.js';
 import * as AuthV2 from './auth.js';
 import {
@@ -419,7 +420,6 @@ const V2_COLLECTION_KEYS = [
 //   · AI 角色在 agentRosterView 里只能看到「自己那一行」，summary 按自己重算；
 //   · AI 角色在 /agents/actions 里强制 agentId = ctx.p.userId（忽略外部传入的 query）。
 // 不这样做的话，仅加白名单会让 AI 看到全平台名册与他组金额/触发人。
-const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN', 'AI_BUDGET', 'AI_DOC']; // 屏 22 可见角色（含 AI 自查）
 const AGENT_SEAT_TYPES = ['aiBudgetIds', 'aiDocIds'];           // 30 组 × 2 类席位 = 60 席
 const AGENT_ROLE_TO_SEAT = { AI_BUDGET: 'aiBudgetIds', AI_DOC: 'aiDocIds' };
 const AGENT_ROLE_ORDER = ['AI_BUDGET', 'AI_DOC'];               // 名册排序：预算员在前
@@ -1137,7 +1137,6 @@ const WARRANTY_CONTACT = '400-800-0123';
  * 注意：这张白名单判的是「谁能签验收」，**不是** ARCHIVE_WRITE_ROLES.acceptance
  * （那张表判「谁能手工往档案柜放一张竣工验收单」，仍只有 ADMIN）。
  */
-const ACCEPTANCE_SIGN_ROLES = ['OWNER', 'SUPERVISOR', 'ADMIN'];
 
 /**
  * 竣工验收「签署意见」枚举（屏 20 签署卡）：只有「通过」类两个取值。
@@ -1956,6 +1955,12 @@ export class OpsEngine {  /**
       portalEntries: ['companyCode', 'projectsSearch', 'verify'],
       archiveWriteRoles: ARCHIVE_WRITE_ROLES,
       planKinds: PLAN_KINDS, contractTypes: CONTRACT_TYPES,
+      // 角色/名单白名单单一真源（2026-12-23 合并 5 处重复声明）：前端 skeleton.js 不能 import
+      // shared/（浏览器只发 public/），改由 /api/meta 下发，前端不再另存镜像常量。
+      listKeys: LIST_KEYS,
+      agentRosterRoles: AGENT_ROSTER_ROLES,
+      acceptanceSignRoles: ACCEPTANCE_SIGN_ROLES,
+      signerRoles: SIGNER_ROLES,
     };
   }
   loginExtras(u) {
@@ -3215,7 +3220,6 @@ export class OpsEngine {  /**
    * SUPERVISOR / AI 席位，会出现「永远凑不齐」的死合同（他们无该类档案写权限，签不了）。
    */
   contractRequiredSignRoles(c) {
-    const SIGNER_ROLES = ['OWNER', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'];
     const BY_TYPE = { material_contract: ['OWNER', 'SUPPLIER'], labor_agreement: ['OWNER', 'CONTRACTOR'] };
     const roles = new Set(BY_TYPE[c.type] || ['OWNER']);
     const seats = this.designatedIds(c.projectId);
@@ -3307,7 +3311,7 @@ export class OpsEngine {  /**
 
     /* ---------------- ② 逐方签署登记（屏 35 / 38） ---------------- */
     if (action === 'signature') {
-      const SIGNER_ROLES = ['OWNER', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'];
+      // SIGNER_ROLES 真源在 shared/auth.js（2026-12-23 合并；本文件原两处 const 已删）
       const signerRole = String(body.signerRole || '').toUpperCase();
       if (!SIGNER_ROLES.includes(signerRole)) {
         return fail(400, 'INVALID_SIGNER_ROLE', `signerRole 仅支持 ${SIGNER_ROLES.join(' / ')}`);

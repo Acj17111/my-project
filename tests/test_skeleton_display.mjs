@@ -548,8 +548,13 @@ test('splitListKeys / sentIdsOf · 三清单键筛选与已发报价 id', () => 
   assert.deepEqual(plain(si({ split: { lists: {} } }, 'labor')), []);
 });
 
-test('LIST_KEYS 常量：三清单键固定顺序，顺序影响展示', () => {
-  assert.deepEqual(plain(val('LIST_KEYS')), ['material', 'labor', 'auxiliary']);
+test('metaListKeys · 三清单键固定顺序（真源 shared/auth.js，经 /api/meta.listKeys 下发）', () => {
+  // 2026-12-23：LIST_KEYS 本地镜像常量已删（合并单一真源）；改测 meta 驱动辅助函数：
+  // meta 未下发时回退固定顺序，下发时原样采用。
+  const f = fn('metaListKeys');
+  assert.deepEqual(plain(f(null)), ['material', 'labor', 'auxiliary']);
+  assert.deepEqual(plain(f({ listKeys: ['labor', 'material', 'auxiliary'] })), ['labor', 'material', 'auxiliary']);
+  assert.deepEqual(plain(f({})), ['material', 'labor', 'auxiliary']);
 });
 
 /* ==========================================================================

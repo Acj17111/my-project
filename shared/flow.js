@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 // 也不触碰本文件「禁止 import ./engine.js」的循环依赖红线（内置模块不是模块耦合）。
 import { createHash } from 'node:crypto';
 import * as Auth from './auth.js';
+// 三清单键真源（2026-12-23 合并）：原本文件内的 `const LIST_KEYS` 本地声明已删
+const LIST_KEYS = Auth.LIST_KEYS;
 // 窗口准入映射（M2）：window_acl 是零依赖的纯常量模块，不 import engine，
 // 引入它不破坏本文件「禁止 import ./engine.js」的循环依赖约束。
 import { windowOf, windowForArchiveType } from './window_acl.js';
@@ -797,7 +799,7 @@ export function routeFlow(engine, ctx) {
     const listKey = body.listKey ? String(body.listKey) : null;
     let sourceBook = null;
     if (sourceBookId || listKey) {
-      const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+      // LIST_KEYS 真源在 shared/auth.js（2026-12-23 合并；本文件原 const 已删）
       if (!sourceBookId || !LIST_KEYS.includes(String(listKey))) {
         return fail(400, 'INVALID_SOURCE', `sourceBookId 与 listKey（${LIST_KEYS.join(' / ')}）必须同时提供且合法`);
       }

@@ -20,6 +20,9 @@
  *   不变量：basic + material + labor + other === amountTotal，恒成立。
  */
 
+// 三清单键真源（2026-12-23 合并）：原函数内 `const LIST_KEYS = [...]` 本地声明已删，改引 auth 真源
+import { LIST_KEYS } from './auth.js';
+
 export const TIERS = {
   standard: {
     key: 'standard',
@@ -305,10 +308,8 @@ export function splitChecks(split, book, opts) {
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
   // 三清单的键与中文名：C2b / C4 / C5 / C6 共用，声明在此处而不是各自就近声明。
-  // 【为什么必须提到最前】`const` 有 TDZ：C2b 在 C4 之前执行，若 LIST_KEYS 仍留在 C4 处声明，
-  // C2b 里访问它会抛 "Cannot access 'LIST_KEYS' before initialization"，
-  // 整个 splitChecks 抛错 → 屏 33 只显示「复算失败」。声明位置前移，内容与顺序不变。
-  const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+  // LIST_KEYS 真源在 shared/auth.js（2026-12-23 合并）：本文件不再声明它，
+  // 由模块级 import 引入；TDZ 问题自然消失（import 绑定在模块求值前已就绪）。
   const LIST_LABELS = { material: '材料', labor: '劳务', auxiliary: '辅材' };
   const m = num(L.material && L.material.amount);
   const l = num(L.labor && L.labor.amount);
@@ -404,7 +405,7 @@ export function splitChecks(split, book, opts) {
   // 不如直接说「缺 auxiliary 清单」准确）。
   let c4ok = true;
   let c4detail = '';
-  // LIST_KEYS 已在函数开头声明（C2b 也要用），此处直接复用，不重复声明。
+  // LIST_KEYS 来自模块级 import（真源 shared/auth.js），直接复用，不重复声明。
   const actualKeys = Object.keys(L);
   const extraKeys = actualKeys.filter((k) => !LIST_KEYS.includes(k));
   const missingKeys = LIST_KEYS.filter((k) => !actualKeys.includes(k));

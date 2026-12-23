@@ -421,6 +421,26 @@ export const CONTRACT_TYPES = ['project_contract', 'material_contract', 'labor_a
 /** 本期唯一备份适配器标识；返回体必须同时带 uploadedToCloud:false（D-07，不虚构上云） */
 export const BACKUP_PROVIDER = 'local-sim';
 
+/* ---------- 业务角色名单（单一真源，2026-12-23 合并 5 处重复声明） ----------
+ *
+ * 背景：`verify:defs`（check_same_defs）报了 4 组 WARN「内容相同，建议合并到单一真源」：
+ *   LIST_KEYS ×3（budget_tiers.js / flow.js / skeleton.js）、
+ *   AGENT_ROSTER_ROLES ×2（engine.js / skeleton.js）、
+ *   ACCEPTANCE_SIGN_ROLES ×2（engine.js / skeleton.js）、
+ *   SIGNER_ROLES ×2（engine.js 内两处）。
+ * 这里集中成一份导出常量；其余调用点改为引用本文件（见各文件注释），
+ * 前端 skeleton.js 不能 import shared（浏览器侧只发 public/），改为从 `/api/meta`
+ * 下发（v2MetaExtras 的 agentRosterRoles / acceptanceSignRoles / listKeys）。
+ */
+/** 三清单键（与 split.lists / budgetItems.listKey 同键同序） */
+export const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+/** 屏 22 AI 智能体中心可见角色（含 AI 自查） */
+export const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN', 'AI_BUDGET', 'AI_DOC'];
+/** 竣工验收签署资格（业主验收 / 监理核验 / 管理员兜底） */
+export const ACCEPTANCE_SIGN_ROLES = ['OWNER', 'SUPERVISOR', 'ADMIN'];
+/** 合同逐方签署登记允许的席位角色 */
+export const SIGNER_ROLES = ['OWNER', 'SUPPLIER', 'CONTRACTOR', 'ADMIN'];
+
 /* ---------- v2 纯函数（判定收口，供 engine.js / flow.js 导入） ---------- */
 
 /** 9 类档案「读」判定：ADMIN 全读；其余严格查 54 格矩阵。未知 type 一律 false（fail-closed）。 */

@@ -248,8 +248,11 @@ test('s20CanSign · 只有 业主/监理/ADMIN 有验收签署资格', () => {
   for (const r of ['DESIGN', 'SUPPLIER', 'CONTRACTOR', 'PROJECT_ADMIN', 'AI_BUDGET', 'AI_DOC', '', null, undefined]) {
     assert.equal(f(r), false, `${r} 不应有验收签署资格`);
   }
-  // 常量本身也不许被悄悄放宽/收紧
-  assert.deepEqual(Array.from(val('ACCEPTANCE_SIGN_ROLES')), ['OWNER', 'SUPERVISOR', 'ADMIN']);
+  // 白名单本身也不许被悄悄放宽/收紧：2026-12-23 起真源在 shared/auth.js（经 /api/meta
+  // .acceptanceSignRoles 下发），本地镜像常量已删；改测 meta 驱动辅助的默认回退。
+  const rolesOf = fn('acceptanceSignRolesOf');
+  assert.deepEqual(Array.from(rolesOf(null)), ['OWNER', 'SUPERVISOR', 'ADMIN']);
+  assert.deepEqual(Array.from(rolesOf({ acceptanceSignRoles: ['OWNER', 'SUPERVISOR', 'ADMIN'] })), ['OWNER', 'SUPERVISOR', 'ADMIN']);
 });
 
 test('signBlockReason · 已签署 → 直接给出不可再登记的原因', () => {

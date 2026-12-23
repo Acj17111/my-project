@@ -7202,7 +7202,13 @@ async function sendCall(el) {
 // ============================================================
 const WINDOW_TYPES = ['eng_budget', 'mat_budget', 'labor_budget'];
 const WINDOW_TYPE_LABEL = { eng_budget: '工程预算窗口', mat_budget: '材料预算窗口', labor_budget: '劳务预算窗口' };
-const LIST_KEYS = ['material', 'labor', 'auxiliary'];
+// 【2026-12-23 合并单一真源】LIST_KEYS 真源在 shared/auth.js，经 /api/meta.listKeys 下发；
+// 这里不再存字面量镜像（原 const LIST_KEYS = [...] 已删）。本地保留同名辅助函数，
+// 供「meta 尚未返回」的同步调用兜底，取不到时回退固定顺序（与后端同序）。
+function metaListKeys(meta) {
+  const a = meta && Array.isArray(meta.listKeys) ? meta.listKeys : null;
+  return (a && a.length) ? a.slice() : ['material', 'labor', 'auxiliary'];
+}
 const LIST_LABEL = { material: '材料清单', labor: '劳务清单', auxiliary: '施工辅材' };
 
 // 预算健康卡级别 → 标签色（后端 budgetHealth 的 level 取值，前端只做展示映射，不参与判定）
@@ -7523,7 +7529,7 @@ async function loadSplit(el, keepCode) {
     if (seq !== S33.seq) return;
 
     const keysInSplit = selBook && selBook.split && selBook.split.lists
-      ? LIST_KEYS.filter(function (k) { return selBook.split.lists[k]; }) : [];
+      ? metaListKeys(S33.meta).filter(function (k) { return selBook.split.lists[k]; }) : [];
     if (keysInSplit.length && keysInSplit.indexOf(S33.listKey) < 0) S33.listKey = keysInSplit[0];
 
     S33.mode = 'ok';
@@ -7553,7 +7559,7 @@ async function loadSplit(el, keepCode) {
 
 function splitListKeys(book) {
   if (!book || !book.split || !book.split.lists) return [];
-  return LIST_KEYS.filter(function (k) { return book.split.lists[k]; });
+  return metaListKeys(null).filter(function (k) { return book.split.lists[k]; });
 }
 
 function sentIdsOf(book, key) {
@@ -7586,7 +7592,7 @@ function renderS33(el) {
   const splitted = S33.books.filter(function (b) { return b.split; });
   paint(el, 's33-k-cand', String(cand.length));
   paint(el, 's33-k-split', String(splitted.length));
-  paint(el, 's33-k-lists', String(splitted.length ? LIST_KEYS.length : 0));
+  paint(el, 's33-k-lists', String(splitted.length ? metaListKeys(S33.meta).length : 0));
 
   // ---- 预算书版本 ----
   const bh = $('[data-ov="s33-books-head"]', el);
@@ -7844,7 +7850,7 @@ function renderS33(el) {
     + (canSendList ? '可发送' : '不可发送') + '</span>';
   const lkSel = $('#s33-list-key', el);
   if (lkSel) {
-    const usableKeys = keys.length ? keys : LIST_KEYS;
+    const usableKeys = keys.length ? keys : metaListKeys(S33.meta);
     lkSel.innerHTML = usableKeys.map(function (k) {
       return '<option value="' + esc(k) + '">' + esc(LIST_LABEL[k] || k) + '</option>';
     }).join('');
@@ -12908,11 +12914,16 @@ function renderS44(el) {
 // ============================================================
 
 /**
- * 签署资格：镜像 shared/engine.js 的 ACCEPTANCE_SIGN_ROLES（业主验收 / 监理核验 / 管理员兜底）。
- * /api/meta 没有下发这张白名单（它判的是「谁能签验收」，不是档案写权限），
- * 与 GROUP_TRANSITION_ROLES 同一处理方式：只用于按钮态，最终一律以后端 403 为准。
+ * 签署资格：业主验收 / 监理核验 / 管理员兜底（白名单真源 shared/auth.js 的 ACCEPTANCE_SIGN_ROLES）。
+ * 自 2026-12-23 起由 /api/meta 的 acceptanceSignRoles 下发（v2MetaExtras），前端不再另存镜像；
+ * 仅用于按钮态，最终一律以后端 403 为准。
  */
-const ACCEPTANCE_SIGN_ROLES = ['OWNER', 'SUPERVISOR', 'ADMIN'];
+// 【2026-12-23 合并单一真源】ACCEPTANCE_SIGN_ROLES 真源在 shared/auth.js，经
+// /api/meta.acceptanceSignRoles 下发；本地不再存字面量镜像（原 const 已删）。
+function acceptanceSignRolesOf(meta) {
+  const a = meta && Array.isArray(meta.acceptanceSignRoles) ? meta.acceptanceSignRoles : null;
+  return (a && a.length) ? a : ['OWNER', 'SUPERVISOR', 'ADMIN'];
+}
 
 /** 维保展示态 → 配色（只决定颜色；文字仍取后端 statusLabel） */
 const S20_STATUS_STYLE = {
@@ -12946,7 +12957,7 @@ function s20Visible(el, perm, main) {
   if (m) m.hidden = !main;
 }
 
-function s20CanSign(role) { return ACCEPTANCE_SIGN_ROLES.indexOf(String(role || '')) >= 0; }
+function s20CanSign(role, meta) { return acceptanceSignRolesOf(meta).indexOf(String(role || '')) >= 0; }
 
 /** 维保行：色标 = 后端 status，文案 = 后端 statusLabel，天数 = 后端 daysLeft（前端不再算一遍） */
 function s20ItemRow(it) {
@@ -13072,7 +13083,7 @@ function renderS20(el) {
   setOv(el, 's20-g-state', gLabel + (gst ? '（' + gst + '）' : ''));
   setOv(el, 's20-completed', g.completedAt ? fmtLocalDT(g.completedAt) : '—（未竣工）');
 
-  const eligible = s20CanSign(S20.role);
+  const eligible = s20CanSign(S20.role, S20.meta);
   setOv(el, 's20-role', metaRoleLabel(S20.meta, S20.role)
     + ' · ' + (eligible ? '可签署验收' : '无签署资格（仅业主 / 监理 / 平台管理员）'));
 
@@ -13181,7 +13192,7 @@ async function signS20(el) {
   const opinion = String((opEl || {}).value || 'ACCEPTED');
 
   if (!S20.code) { showErr(errBox, '缺少项目组上下文'); return; }
-  if (!s20CanSign(S20.role)) {
+  if (!s20CanSign(S20.role, S20.meta)) {
     showErr(errBox, '当前角色无签署资格（仅业主 / 监理 / 平台管理员），后端会返回 403 PERMISSION_DENIED');
     return;
   }
@@ -13274,13 +13285,14 @@ async function signS20(el) {
 // 权限：OWNER / PROJECT_ADMIN / ADMIN 与 AI 智能体（AI_BUDGET / AI_DOC，方案 B：只读自己）；
 // 其余角色 403 → 无权限分支卡（后端 message 原文透传）。
 // ============================================================
-// 【为什么用与后端同名的常量，而不是 S22_ROLES】2026-12-11 改。
-// 原名 S22_ROLES 是「镜像后端 AGENT_ROSTER_ROLES」—— 内容相同、名字不同。
-// 那是 `verify:defs` 结构上抓不到的形态（它按同名分组判重复）：
-// 只改后端不改前端 → 前端仍放行、后端返回 403，正是 M-1 要防的「菜单放行 ∧ 后端 403」。
-// 改名后两侧同名，检查器会报 WARN「内容相同，建议合并到单一真源」，
-// 任何一侧单独改动都会变成 FAIL（内容不同）。这是把「沉默的重复」变成「可见的重复」。
-const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN', 'AI_BUDGET', 'AI_DOC'];   // 与 shared/engine.js:310 镜像，仅用于屏上说明
+// 【历史】2026-12-11 曾把 S22_ROLES 改名为与后端同名的 AGENT_ROSTER_ROLES，让 verify:defs 的
+// 「同名不同处」检查看得见它（沉默的重复 → 可见的重复）。
+// 【2026-12-23 合并单一真源】AGENT_ROSTER_ROLES 真源在 shared/auth.js，经
+// /api/meta.agentRosterRoles 下发；本地不再存字面量镜像（原 const 已删）。
+function agentRosterRolesOf(meta) {
+  const a = meta && Array.isArray(meta.agentRosterRoles) ? meta.agentRosterRoles : null;
+  return (a && a.length) ? a : ['OWNER', 'PROJECT_ADMIN', 'ADMIN', 'AI_BUDGET', 'AI_DOC'];
+}
 // 方案 B（2026-12-15）：AI_BUDGET / AI_DOC 也进可见角色，但服务端对它们强制收窄：
 //   GET /agents 只返回自己那一行、summary 按自己重算；
 //   GET /agents/actions 强制 agentId = 登录 userId（不信任 query）。
@@ -13441,7 +13453,7 @@ function renderS22(el) {
     setOv(el, 's22-byaction', '—');
   }
 
-  const allowed = AGENT_ROSTER_ROLES.indexOf(String(S22.role || '')) >= 0;
+  const allowed = agentRosterRolesOf(S22.meta).indexOf(String(S22.role || '')) >= 0;
   const isAiSelf = S22_AI_SELF_ROLES.indexOf(String(S22.role || '')) >= 0;
   setOv(el, 's22-role', '当前角色 ' + metaRoleLabel(S22.meta, S22.role) + ' · '
     + (allowed ? '可查看智能体名册' : '不在名册可见角色内')
