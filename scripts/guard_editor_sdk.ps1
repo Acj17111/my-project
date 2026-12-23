@@ -363,8 +363,15 @@ function Invoke-Round {
   }
 
   # 单次运行内重启次数上限（防死循环）
-  if ($state.restarts -ge $MaxRestarts -and $state.runId -eq $script:runId) {
-    Write-Host "[guard] 本次运行已重启 $($state.restarts) 次（上限 $MaxRestarts），不再重启"
+  # 【2026-12-23 修】原判据拿「累计 restarts」比 MaxRestarts：restarts 跨运行累计从不复位，
+  #   state.runId 只在「重启成功」时写入；若某次运行启动时的 runId 恰好等于上次重启写入的
+  #   runId 且累计 ≥ MaxRestarts → 整段运行被永久锁死、再卡也不重启（实测：-Loop 实例
+  #   runId=3fb2d2e5 启动后累计 20 ≥ 3，18:09~18:15 多次 busy-detected 全部「不再重启」）。
+  #   改为「本次运行内新增的重启数」：state 记 runStartRestarts（本 runId 起始累计值），
+  #   本次已重启数 = restarts - runStartRestarts。
+  $runStart = if ($null -ne $state.runStartRestarts) { [int]$state.runStartRestarts } else { 0 }
+  if ($state.runId -eq $script:runId -and (([int]$state.restarts - $runStart) -ge $MaxRestarts)) {
+    Write-Host "[guard] 本次运行已重启 $(([int]$state.restarts - $runStart)) 次（上限 $MaxRestarts），不再重启"
     return 0
   }
 
@@ -375,6 +382,7 @@ function Invoke-Round {
     # restarts 计数被白白消耗，等于一次误判就让看门狗失去对该 PID 的纠正能力。
     $state.lastRestartAt = (Get-Date).ToString('o')
     $state.lastRestartPid = $proc.ProcessId
+    if ($state.runId -ne $script:runId) { $state | Add-Member -NotePropertyName runStartRestarts -NotePropertyValue ([int]$state.restarts) -Force }
     $state.restarts = [int]$state.restarts + 1
     $state.runId = $script:runId
     Write-State $state
