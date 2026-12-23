@@ -32,6 +32,11 @@ DOCS = os.path.join(ROOT, 'docs')
 OUT = os.path.join(ROOT, 'output', 'md2docx')
 PLUGIN = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\workbuddy-docx\5.12.3-wb.45538627.gecf7b820.hab444e380f8a'
 
+# convert_doc 失败重试（2026-12-23 新增）：默认失败后重试 1 次，间隔 3 秒。
+# 可在 CLI 用 --retry N / --retry-wait S 覆盖；0 = 不重试（旧行为）。
+CONVERT_RETRY = 1
+CONVERT_RETRY_WAIT = 3.0
+
 # 批量模式（--all-a-b）要**跳过**的文件：docs/ 下除这些之外的所有 *.md 都转。
 # 注意：这**不是**一份「A+B 名单」白名单，而是黑名单。历史命名沿用至今。
 EXCLUDE = {
@@ -646,11 +651,33 @@ def build(md_path, do_convert=True):
     except Exception:
         _pre_docx = None
 
-    cv = subprocess.run(
-        [sys.executable, os.path.join(PLUGIN, 'skills/html-to-doc/scripts/convert_doc.py'),
-         '--html', html_path, '--output', docx_path, '--require-page-furniture'],
-        capture_output=True, text=True, encoding='utf-8', errors='replace')
-    out = cv.stdout or ''
+    # 【2026-12-23】convert_doc 失败自动重试：editor_sdk 偶尔瞬时高负载（探针探测正常、
+    #   重试即过）会让第一次 convert_doc 以非 0 退出码失败。此前要人工重跑一遍
+    #   （见本轮对话：md2docx 首次失败 → 探针 ok → 重试一次成功）。
+    #   现在默认失败后自动重试（--retry N 可调，默认 1；--retry-wait 秒可调，默认 3）。
+    #   判据沿用既有「退出码 0 且 docx 本轮新生成」；重试用尽仍失败 → 维持原失败路径。
+    _conv_args = [sys.executable, os.path.join(PLUGIN, 'skills/html-to-doc/scripts/convert_doc.py'),
+                  '--html', html_path, '--output', docx_path, '--require-page-furniture']
+    _retry_n = globals().get('CONVERT_RETRY', 1)
+    _retry_wait = globals().get('CONVERT_RETRY_WAIT', 3.0)
+    _attempt = 0
+    while True:
+        cv = subprocess.run(_conv_args, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        out = cv.stdout or ''
+        # 成功判据：退出码 0 且 docx 本轮新生成（与下方既有判据一致）
+        _fresh = None
+        try:
+            _fresh = os.stat(docx_path)
+        except Exception:
+            _fresh = None
+        _succ = (cv.returncode == 0) and (_fresh is not None) and (
+            _pre_docx is None or (_fresh.st_mtime_ns, _fresh.st_size) != _pre_docx)
+        if _succ or _attempt >= _retry_n:
+            break
+        _attempt += 1
+        print(f'      convert_doc 失败（rc={cv.returncode}），{_retry_wait:g}s 后重试 {_attempt}/{_retry_n} ...')
+        import time as _time
+        _time.sleep(_retry_wait)
     # 【2026-12-19 修 · ok 判据】原判据只看「docx 存在且 >2000 字节」——
     #   editor_sdk 卡死 >> convert_doc 失败（rc=1）时，若 docs/ 里已有旧 docx，
     #   旧文件仍满足判据 → 误报「成功转换」，实际内容没更新（实测：404说明/
@@ -784,6 +811,18 @@ if __name__ == '__main__':
         targets = [a if os.path.isabs(a) else os.path.join(ROOT, a) for a in args]
 
     dry = '--dry' in args
+
+    # 【2026-12-23】convert_doc 失败重试开关（默认 1 次 / 等待 3s），可 CLI 覆盖：
+    #   --retry N        失败后最多重试 N 次（0 = 不重试，恢复旧行为）
+    #   --retry-wait S   每次重试前等待秒数
+    for _i, _a in enumerate(args):
+        if _a == '--retry' and _i + 1 < len(args):
+            try: globals()['CONVERT_RETRY'] = int(args[_i + 1])
+            except ValueError: pass
+        if _a == '--retry-wait' and _i + 1 < len(args):
+            try: globals()['CONVERT_RETRY_WAIT'] = float(args[_i + 1])
+            except ValueError: pass
+
     results = []
     for t in targets:
         if not t.endswith('.md'):
