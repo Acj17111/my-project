@@ -60,6 +60,9 @@
  *   --no-report     不写报告文件
  *   --no-summary    不写 $GITHUB_STEP_SUMMARY
  *   --base <ref>    显式指定比较基线（默认按 GitHub 事件变量推断）
+ *   --after <ref>   显式指定「被描述提交」（before..after 的 after；默认 HEAD）。
+ *                   用于补录历史提交的报告：`--base 5b98873 --after 282b2c9` 会
+ *                   比对 5b98873..282b2c9，报告命名为 ci-282b2c9.json（而不是 ci-<HEAD>）。
  *   --only <a,b>    只跑指定组（pushstate,eol,docs,defs,v2api,comment,sideeffect）
  *   --quiet         只输出结论行
  *   --help          查看本说明
@@ -106,12 +109,12 @@ const NO_SUMMARY = has('--no-summary');
 const QUIET = has('--quiet');
 const ONLY = (val('--only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
 
-const KNOWN = new Set(['--json', '--no-report', '--no-summary', '--quiet', '--base', '--only', '--help', '-h']);
+const KNOWN = new Set(['--json', '--no-report', '--no-summary', '--quiet', '--base', '--after', '--only', '--help', '-h']);
 {
   let skip = false;
   for (const a of ARGS) {
     if (skip) { skip = false; continue; }
-    if (a === '--base' || a === '--only') { skip = true; continue; }
+    if (a === '--base' || a === '--after' || a === '--only') { skip = true; continue; }
     if (!KNOWN.has(a)) {
       console.error(`\n[FAIL] 未知参数：${a}（用 --help 查看可用参数）\n`);
       process.exit(2);
@@ -164,9 +167,19 @@ function record(group, id, level, title, detail, fix) {
 const ZERO = /^0{40}$/;
 
 function resolveRange() {
-  // 显式 --base 优先
+  // 显式 --base 优先；--after 可同时指定「被描述提交」（after），默认 HEAD。
+  //   典型用法（补录历史提交的报告）：`--base 5b98873 --after 282b2c9`
+  //   → range = 5b98873..282b2c9，报告名为 ci-282b2c9.json（而不是 ci-<HEAD>.json）
   const explicit = val('--base', '');
-  if (explicit) return { before: explicit, after: 'HEAD', note: `--base ${explicit}`, mode: 'explicit' };
+  const afterOpt = val('--after', '');
+  if (explicit) {
+    const after = afterOpt || 'HEAD';
+    return { before: explicit, after, note: `--base ${explicit}${afterOpt ? ` --after ${afterOpt}` : ''}`, mode: 'explicit' };
+  }
+  if (afterOpt) {
+    // 只给 --after 没给 --base：等价于 after 的父提交 ~ before
+    return { before: '', after: afterOpt, note: `--after ${afterOpt}（单提交范围）`, mode: 'explicit' };
+  }
 
   // GitHub Actions push 事件：GITHUB_EVENT_PATH 里有 before/after
   const evPath = process.env.GITHUB_EVENT_PATH;
@@ -221,7 +234,11 @@ const CHECKS = [
       // 工作区是否干净：脏不影响已推内容，但提示
       const st = git(['status', '--porcelain']).out.split('\n').filter(Boolean);
       const dirtyNote = st.length ? `；工作区有 ${st.length} 个未提交改动（属过程状态，不阻断）` : '；工作区干净';
-      return { level: 'PASS', detail: `${br || '?'} @ ${sha.slice(0, 7)}${dirtyNote}`, fix: '' };
+      // --after 补录历史提交时，把「被描述提交」也写进 detail（否则只说 HEAD 会误导）
+      const afterNote = (RANGE.mode === 'explicit' && RANGE.after && RANGE.after !== 'HEAD')
+        ? `；被描述提交 ${git(['rev-parse', '--short', RANGE.after]).out.trim() || RANGE.after}`
+        : '';
+      return { level: 'PASS', detail: `${br || '?'} @ ${sha.slice(0, 7)}${afterNote}${dirtyNote}`, fix: '' };
     },
   },
   {
