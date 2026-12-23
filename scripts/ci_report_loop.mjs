@@ -95,8 +95,8 @@ function main() {
     const pushed = push.out.split(/\r?\n/).filter((l) => l.includes('->')).join(' | ');
     console.log('✓ push:', pushed || '(ok)');
 
-    // 3) 默认到此为止：不自动生成下一份报告（避免 入库→新报告→再入库 的无限链）。
-    //    只有 --check 才跑 --base HEAD~1 生成新报告；新报告并入下一次批处理，不单开链条。
+    // 3) 默认自动生成下一份报告（ci-<新HEAD>.json，转 CRLF），留给下一次批处理入库；
+    //    新报告不自动提交，链条不会自我生出无限提交。--no-check 可关掉这一步。
     if (CHECK) {
       const chk = sh('node', ['scripts/ci_post_push_check.mjs', '--base', 'HEAD~1'], { timeout: 240000 });
       const saved = (chk.out.match(/报告已保存：(.+)/) || [])[1];
@@ -110,7 +110,7 @@ function main() {
         console.log(`✓ 校验通过（HEAD ${head}），未找到报告输出行`);
       }
     } else {
-      console.log('✓ 已入库并推送；未生成下一份报告（需要时加 --check）');
+      console.log('✓ 已入库并推送；已按 --no-check 跳过下一份报告生成');
     }
   }
 
