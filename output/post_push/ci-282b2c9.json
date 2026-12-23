@@ -3,7 +3,7 @@
   "range": {
     "before": "5b98873",
     "after": "282b2c9",
-    "note": "--base 5b98873（手工补录：被描述提交 282b2c9）",
+    "note": "--base 5b98873 --after 282b2c9",
     "mode": "explicit"
   },
   "elapsedSec": 2.8,
@@ -29,7 +29,7 @@
       "id": "pushstate",
       "level": "PASS",
       "title": "推送状态",
-      "detail": "main @ 282b2c9；工作区干净（补录：预演于 4ecea8a 时刻，结论同）",
+      "detail": "main @ 0423743；被描述提交 282b2c9；工作区干净",
       "fix": "",
       "blocking": true
     },
@@ -38,7 +38,7 @@
       "id": "eol",
       "level": "PASS",
       "title": "行尾约定（增量）",
-      "detail": "9 个本次改动文本文件全部符合",
+      "detail": "8 个本次改动文本文件全部符合",
       "fix": "",
       "blocking": true
     },
@@ -47,7 +47,7 @@
       "id": "docs",
       "level": "SKIP",
       "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
-      "detail": "本次改动不在 docs/ 下（9 个非 docs 文件），docs 内容未动，跳过文档内容全量扫描",
+      "detail": "本次改动不在 docs/ 下（8 个非 docs 文件），docs 内容未动，跳过文档内容全量扫描",
       "fix": "",
       "blocking": true
     },
