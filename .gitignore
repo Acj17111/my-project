@@ -30,6 +30,8 @@ output/post_push/*
 !output/post_push/*.json
 # 例外（2026-12-23）：docx 排版预览 PDF（HTML→Edge headless 渲染，用于核对排版）入库
 !output/预览_*.pdf
+# 例外（2026-12-23）：文档 HTML 预览图 PNG（Edge headless 2x 渲染，供会话贴图/留档）入库
+!output/预览_清理临时产物脚本方案_20261223_v1.png
 # output 打包产物（如 output_archive_YYYYMMDD.zip，体积大，不入库）
 output_archive_*.zip
 # 项目源码归档 zip 包（大体积，不入库；由 build-project-zip.py 可复现生成）
