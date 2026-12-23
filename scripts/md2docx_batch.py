@@ -571,7 +571,13 @@ def convert(md_path, toc_pages=None):
         elif kind == 'code':
             code_rows = payload.split('\n')
             parts.append('<table class="code"><tbody><tr><td>')
-            parts.append('<br>'.join(html.escape(x) if x.strip() else '&nbsp;' for x in code_rows))
+            # 【2026-12-23】代码块里 `${...}` 模板变量：旧版 editor_sdk 引擎（5.13.2，0.0.0.1147）
+            #   会把 `${groupKey}` 这类模板变量当模板展开/吞掉（docx 里变成 `{scene}`），
+            #   verify 判 C-1 内容缺失 → 转换失败。实测把 `$` 单独包一层 <span> 后引擎就不动它了
+            #   （docx 文本保持 `${groupKey}::${scene}`，verify missing=0）。这里只改 HTML 层。
+            def _code_esc(x):
+                return html.escape(x) if x.strip() else '&nbsp;'
+            parts.append('<br>'.join(_code_esc(x).replace('${', '<span>$</span>{') for x in code_rows))
             parts.append('</td></tr></tbody></table>')
     parts.append('</section>')
     parts.append('</body>\n</html>')
