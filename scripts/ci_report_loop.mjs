@@ -1,20 +1,19 @@
 #!/usr/bin/env node
 /**
- * scripts/ci_report_loop.mjs · 报告链收尾（入库全部待处理报告 → 提交 → 推送，到此为止）
+ * scripts/ci_report_loop.mjs · 报告链批处理（入库全部待处理报告 → 提交 → 推送 → 自动生成下一份）
  *
  * 用法：
- *   node scripts/ci_report_loop.mjs            # 一次性入库所有待入库报告（推荐）
- *   node scripts/ci_report_loop.mjs --dry-run  # 只列出将入库的报告，不动 git
- *   node scripts/ci_report_loop.mjs --check    # 入库推送后再跑一次 --base HEAD~1，把新报告也一起入库
- *   node scripts/ci_report_loop.mjs --max N    # 最多只处理 N 份（默认不限）
+ *   node scripts/ci_report_loop.mjs              # 一次性入库全部待处理报告，并自动生成下一份（推荐）
+ *   node scripts/ci_report_loop.mjs --dry-run    # 只列出将入库的报告，不动 git
+ *   node scripts/ci_report_loop.mjs --no-check   # 只入库+推送，不生成下一份报告
+ *   node scripts/ci_report_loop.mjs --max N      # 本次最多入库 N 份（默认不限）
  *
  * 行为：
- *   1. 扫描 output/post_push/ 下未跟踪（git status ??）的 ci-*.json
- *   2. 一次性 git add 全部 → 单个 commit（"ci: 入库 <sha…> 推送后校验报告（N 份）"）→ git push origin main
- *   3. 默认**到此为止**：不再自动生成下一份报告。
- *      原因：推送后校验有 GitHub Actions（.github/workflows/post-push.yml）在上传 artifact，
- *      本地再生成 ci-<新HEAD>.json 只会让「入库→新报告→再入库」无限循环。--check 才生成，
- *      且生成的新报告会并入同一批下一次入库，不单开链条。
+ *   1. 扫描 output/post_push/ 下未跟踪（git status ??）的 ci-*.json，**一次性**全部
+ *   2. 单个 commit（"ci: 入库 <sha…> 推送后校验报告（N 份）"）→ git push origin main
+ *   3. 推送成功后自动执行 node scripts/ci_post_push_check.mjs --base HEAD~1 生成下一份报告
+ *      ci-<新HEAD>.json（转 CRLF）。新报告留给**下一次**批处理，不单开链条；
+ *      循环不会自我生出无限提交，只有你再次运行本脚本才会入库它。
  *   4. 报告全部转为 CRLF（.gitattributes: *.json text eol=crlf）
  *
  * 退出码：0 成功；1 有步骤失败（会打印失败环节）
@@ -29,7 +28,7 @@ const POST_PUSH = path.join(ROOT, 'output', 'post_push');
 
 const ARGS = process.argv.slice(2);
 const DRY = ARGS.includes('--dry-run');
-const CHECK = ARGS.includes('--check');
+const CHECK = !ARGS.includes('--no-check'); // 默认自动生成下一份报告
 const val = (f, d) => {
   const i = ARGS.indexOf(f);
   return i >= 0 && ARGS[i + 1] && !ARGS[i + 1].startsWith('--') ? ARGS[i + 1] : d;
