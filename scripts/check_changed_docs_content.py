@@ -929,6 +929,47 @@ def _acquire_lock():
     return False
 
 
+# ── md2docx 内容哈希缓存（2026-12-23 起，docs 组兜底接上 md2docx_batch 的缓存）──
+# md2docx_batch.py 的 build() 按「md 内容 sha1 + 脚本自身 sha1」缓存转换结果
+# （output/md2docx/cache.json，值含 docx_sha1 / missing / heading / toc / cover）。
+# 这里在 docchk 自己的缓存未命中时，再查一层 md2docx 缓存：
+#   · 命中且 missing == 0 → 直接当 PASS（不用起 python 子进程、不备份/还原 docx）
+#   · 命中但 missing > 0  → 仍走原 check_one（entity 豁免要 entity_* 原料，缓存里没有）
+#   · 未命中 / 缓存缺失   → 照常 check_one
+# 这样 --all 兜底（无 docs 改动时全量）能复用上次转换结果，秒级完成。
+def _md2docx_cache_hit(rel_path):
+    """md2docx 缓存命中则返回其条目 dict，否则 None（只读，不写）。"""
+    cache_f = os.path.join(ROOT, 'output', 'md2docx', 'cache.json')
+    if not os.path.exists(cache_f):
+        return None
+    try:
+        with open(cache_f, 'r', encoding='utf-8') as f:
+            c = json.load(f) or {}
+    except Exception:
+        return None
+    name = os.path.splitext(os.path.basename(rel_path))[0]
+    ent = c.get(name)
+    if not isinstance(ent, dict) or ent.get('v') != 1:
+        return None
+    try:
+        md_sha = _file_sig(os.path.join(ROOT, rel_path)).split(':', 1)[1]
+        self_sha = hashlib.sha1(open(CONVERTER, 'rb').read()).hexdigest()[:12]
+    except Exception:
+        return None
+    if ent.get('key') != md_sha + ':' + self_sha:
+        return None
+    docx = os.path.join(DOCS, name + '.docx')
+    if not os.path.exists(docx):
+        return None
+    try:
+        cur = hashlib.sha1(open(docx, 'rb').read()).hexdigest()
+    except Exception:
+        return None
+    if ent.get('docx_sha1') != cur:
+        return None
+    return ent
+
+
 def _file_sig(path):
     """缓存签名：文件内容 sha1（`sha1:<hex>`）。
 
@@ -1124,6 +1165,7 @@ def main():
     except Exception:
         cache = {}
     cache_dirty = False
+    md2docx_hit = 0
     try:
         fails = []
         warns = []
@@ -1145,6 +1187,22 @@ def main():
                     n_cache_hit += 1
             except OSError:
                 r = None
+            _hit_by_md2docx = False
+            # ── 第二层：md2docx 内容哈希缓存（2026-12-23）──
+            # 命中且 missing==0 → 直接 PASS；其余（missing>0 / 未命中）仍走 check_one。
+            if not cache_hit:
+                try:
+                    _m2 = _md2docx_cache_hit(f)
+                except Exception:
+                    _m2 = None
+                if _m2 is not None and _m2.get('missing') == 0:
+                    r = {'path': f, 'missing': 0, 'suspect': False,
+                         'err': None, 'entity_ok': False, 'entity_feats': 0,
+                         'entity_detail': '', 'entity_note': ''}
+                    cache_hit = True
+                    _hit_by_md2docx = True
+                    n_cache_hit += 1
+                    md2docx_hit += 1
             if not cache_hit:
                 r = check_one(f)
                 n_ran += 1
@@ -1176,7 +1234,8 @@ def main():
                 print('  [ ERROR ] %s  %s' % (f, r['err'] or 'missing=None'))
                 continue
             if r['missing'] == 0:
-                print('  [  PASS ] %s%s' % (f, '  (cache)' if cache_hit else ''))
+                _tag = '  (md2docx-cache)' if _hit_by_md2docx else ('  (cache)' if cache_hit else '')
+                print('  [  PASS ] %s%s' % (f, _tag))
             elif r['suspect']:
                 fails.append((f, r['missing']))
                 print('  [  FAIL ] %s  缺失 %d（且有小于号+字母的可疑位置）'
@@ -1217,6 +1276,8 @@ def main():
         print('[BUDGET] 到点退出：缓存命中 %d + 实跑 %d（共 %d 份；缓存累计 %d 条）'
               % (n_cache_hit, n_ran, len(files), cached_n))
         print('         缓存已逐份落盘，下次运行会接着跑；本次未完成的部分不判 PASS 也不判 FAIL。')
+    if md2docx_hit:
+        print('（其中 %d 份由 md2docx 内容哈希缓存命中，未重新转换）' % md2docx_hit)
     print('%s的 %d 份中：通过 %d，失败 %d，需人工看 %d'
           % ('全量扫描' if scan_all else '改动',
              len(files), len(files) - len(fails) - len(warns),
