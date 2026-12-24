@@ -29,6 +29,9 @@ import * as BudgetItemTemplates from './budget_item_templates.js';
 import * as BudgetWindow from './budget_window.js';
 import * as EstimateDeviation from './estimate_deviation_warn.js';
 import * as TakeoffAdapter from './takeoff_adapter.js';
+// 条目级 AI 生成受控适配层（T5 立项 TC-T5-20261222-01：开关默认关 + 注入契约 + 脱敏 + 规则校验兜底；
+// 纯函数只读库，不联网、不读 env、不 import engine；唯一 import 是 budget_items.js，无循环依赖）
+import * as AiItemGenerator from './ai_item_generator.js';
 import * as BudgetFee from './budget_fee.js';
 // AI 资料员定时工作流（纯函数：解析例会协定 / 生成两张图表 / 生成协调提示）
 //
@@ -1234,6 +1237,11 @@ export class OpsEngine {  /**
     // 注入只能由宿主进程显式调用 setTakeoffRunner(fn) 完成 —— HTTP 请求体传不了函数，
     // 所以线上默认恒定 NO_RUNNER；本文件不硬编码任何命令、不读环境、不 spawn、不联网。
     this.takeoffRunner = null;
+    // 条目生成器（generator）注入槽（T5 立项 TC-T5-20261222-01 · §二 1/2：LLM 生成默认关）。
+    // 默认 null → 请求显式 llm:true 时如实 NO_GENERATOR（fail-closed：不落库，可回滚，验收 A8）。
+    // 注入只能由宿主进程显式调用 setAiItemGenerator(fn) 完成 —— HTTP 请求体传不了函数，
+    // 所以线上默认恒 NO_GENERATOR；本文件不硬编码任何模型/URL/凭据、不读 env、不联网。
+    this.aiItemGenerator = null;
     // 审计清理的触发状态（不落盘 —— 重启后从 0 计数、「上次清理时间」置空，
     // 首次 audit() 会立刻清一次，属于可接受的保守行为）。
     //   0                 —— 距上次清理已累积的 audit() 次数
@@ -1277,6 +1285,37 @@ export class OpsEngine {  /**
   /** 读当前注入的 runner（未注入 → null；只读，不触发执行） */
   getTakeoffRunner() {
     return typeof this.takeoffRunner === 'function' ? this.takeoffRunner : null;
+  }
+
+  /**
+   * 注入条目生成器（generator）—— 生成器的**唯一注入点**（T5 立项 TC-T5-20261222-01 §二 2）。
+   *
+   * 【为什么是实例方法而不是端点参数】HTTP 请求体只能传 JSON，传不了函数；真正要调 LLM 的
+   * 是宿主进程（由它决定 P2 的提供方/模型），它在本进程里 new OpsEngine 后显式注入即可。
+   * 端点因此永远拿不到「请求体里塞进来的生成器」—— 默认恒 NO_GENERATOR（可回滚，A8）。
+   *
+   * 【契约】`generator(maskedContext) => candidates[]`（同步；返回 Promise 一律按
+   * GENERATOR_ASYNC_UNSUPPORTED 如实拒绝）。入参已过前置脱敏（maskSensitive）。
+   * 【凭据】密钥/令牌由注入方在生成器闭包里自带，引擎与 adapter 都不读环境变量。
+   *
+   * @param {Function|null|undefined} generator 传 null/undefined 清空
+   * @returns {{ok:boolean, reason:string}} 非函数不入槽（ok:false / INVALID_GENERATOR），**不抛错**
+   */
+  setAiItemGenerator(generator) {
+    if (generator === null || generator === undefined) {
+      this.aiItemGenerator = null;
+      return { ok: true, reason: 'CLEARED' };
+    }
+    if (typeof generator !== 'function') {
+      return { ok: false, reason: 'INVALID_GENERATOR' };
+    }
+    this.aiItemGenerator = generator;
+    return { ok: true, reason: 'OK' };
+  }
+
+  /** 读当前注入的条目生成器（未注入 → null；只读，不触发调用） */
+  getAiItemGenerator() {
+    return typeof this.aiItemGenerator === 'function' ? this.aiItemGenerator : null;
   }
 
   // ---------------- v2 基础设施（L0 分支语义一字不改） ----------------
@@ -8177,6 +8216,9 @@ export class OpsEngine {  /**
     // BUDGET_ITEM_GENERATED；**不写 agentCalls**（条目生成不是一次 AI 对话动作，沿用
     // 「条目 CRUD 写 audit 不写 agentCalls」的口径）。
     // 【无 LLM】纯确定性：同输入同输出，不联网、不生成自然语言。
+    // 【T5 补：条目级 AI 生成（LLM 第二来源，默认关）】请求体显式 `llm:true` 时改走受控 LLM
+    //   分支（生成器由宿主经 setAiItemGenerator 注入；未注入 → NO_GENERATOR fail-closed）。
+    //   默认（不带 llm:true）仍是本注释上面描述的规则式生成，一字不变（验收 A1 / A8）。
     let bwItemsGen = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/items\/generate$/);
     if (method === 'POST' && bwItemsGen) {
       const g = budgetSplitGate(bwItemsGen[1]);
@@ -8193,6 +8235,90 @@ export class OpsEngine {  /**
       const tierKey = book.tierKey || (book.split && book.split.tierKey) || '';
       // templateItemsOf 只取单个 listKey：若要「全部三清单」则逐张取。
       const listKeys = onlyList ? [onlyList] : BudgetItems.ITEM_LIST_KEYS.slice();
+
+      // ── T5 条目级 AI 生成（LLM 第二来源 · 默认关 · 立项 TC-T5-20261222-01）──
+      // 【默认关】只有请求体**显式** llm:true 才进这一支；不传 / 传 1 / 'true' 等非 true 值
+      //   一律落到下面的规则式生成，行为与 T5 实施前 100% 一致（A1 / A8）。
+      // 【不外呼 LLM】引擎不硬编码提供方/模型/URL/凭据，不联网、不读 env；生成器只能由宿主
+      //   进程经 setAiItemGenerator(fn) 注入（与 takeoffRunner 同构）。未注入 → NO_GENERATOR
+      //   → fail-closed：不落库、如实回报（A2）。
+      // 【前置脱敏】送生成器的上下文先只取白名单字段（敏感字段根本不进上下文），再由
+      //   adapter 整键丢弃敏感键 + 全部字符串过 maskSensitive（A3）。
+      // 【校验兜底】候选必须过 validateItem + 硬约束（K2–K8，含候选间 K8 去重）才落库；
+      //   不过 → 丢弃并在 rejected 里记录原因（A4）；source 一律强制 'ai'（P4）。
+      // 【失败不落库】生成器抛错 / 返回 Promise / 非数组 / 空数组 → 不改库、不写审计、如实回报（A6）。
+      // 【审计】落库成功写 audit BUDGET_ITEM_GENERATED（detail 带 mode:'llm'），
+      //   **不写 agentCalls**（条目生成不是一次 AI 对话动作，沿用条目 CRUD 口径，A5）。
+      if (body.llm === true) {
+        if (!Array.isArray(this.d.budgetItems)) this.d.budgetItems = [];
+        const existingItems = this.d.budgetItems.filter((x) => x && String(x.bookId) === String(book.id));
+        // 白名单上下文：只放生成需要的业务字段 + 既有条目摘要（名称/规格/单位，便于去重）；
+        // 不含联系人/手机号/证件号等敏感字段（那些键压根不复制进来）。
+        const rawContext = {
+          bookId: book.id,
+          groupCode: book.groupCode || '',
+          tierKey,
+          windowType: book.windowType || '',
+          area: (typeof book.area === 'number' && Number.isFinite(book.area)) ? book.area : null,
+          title: typeof book.title === 'string' ? book.title : '',
+          remark: typeof book.remark === 'string' ? book.remark : (typeof book.note === 'string' ? book.note : ''),
+          listKeys: listKeys.slice(),
+          existingItems: existingItems.map((x) => ({
+            listKey: x.listKey,
+            name: x.name,
+            spec: x.spec,
+            unit: x.unit,
+          })),
+        };
+        const gen = AiItemGenerator.generateAiItemCandidates({
+          context: rawContext,
+          llm: true,
+          generator: this.getAiItemGenerator(),
+          mask: maskSensitive,
+        });
+        const at = this.now();
+        const plan = AiItemGenerator.planAiItemCandidates(gen.candidates, {
+          listKeys,
+          existingItems,
+        });
+        const rejected = gen.generated ? plan.rejected : [];
+        const created = [];
+        if (gen.generated && plan.applicable) {
+          for (const cand of plan.accepted) {
+            const seq = BudgetItems.nextSeqOf(this.d.budgetItems, book.id, cand.listKey);
+            const id = BudgetItems.itemIdOf(book.id, cand.listKey, seq);
+            const row = BudgetItems.makeItem({
+              id, bookId: book.id, groupId: book.groupId, groupCode: book.groupCode,
+              listKey: cand.listKey, seq, name: cand.name, spec: cand.spec, unit: cand.unit,
+              quantity: cand.quantity, unitPrice: cand.unitPrice, remark: cand.remark,
+              source: 'ai',
+            }, { now: at, by: ctx.p.userId });
+            this.d.budgetItems.push(row);
+            created.push({ listKey: cand.listKey, id: row.id, name: row.name, source: 'ai' });
+          }
+        }
+        if (created.length) {
+          this.audit('BUDGET_ITEM_GENERATED', ctx.p, book.id, JSON.stringify({
+            bookId: book.id, tierKey, listKeys, mode: 'llm',
+            created: created.length, skipped: rejected.length,
+          }));
+          this.flush();
+        }
+        return ctx.ok({
+          created: created.length,
+          skipped: rejected.length,
+          items: created,
+          source: 'ai',
+          mode: 'llm',
+          generated: gen.generated,
+          reason: gen.reason,
+          rejected,
+          note: gen.generated
+            ? '条目级 AI 生成：LLM 候选经 maskSensitive 脱敏 + validateItem 规则校验兜底后才落库'
+            : `条目级 AI 生成未执行（${gen.reason}）：不改库、不写审计`,
+        });
+      }
+
       const tplByList = {};
       for (const lk of listKeys) tplByList[lk] = BudgetItemTemplates.templateItemsOf(tierKey, lk);
 

@@ -149,7 +149,13 @@ export function executeTakeoff(p) {
     return { executed: false, reason: 'RUNNER_THREW', request, error: String((e && e.message) || e) };
   }
   // 同步契约：返回 thenable 时不得谎报 executed:true（否则调用方会把 Promise 当结果用）。
+  // 【必须挂空处理器（rejected Promise 悬空会把进程打掉）】真实算量 runner 多为 async，
+  //   超时/异常时返回的是**已 reject 的 Promise**。早退后若不给它挂处理器，Node 22 默认
+  //   `--unhandled-rejections=throw` → 进程 exit 1（响应本身是对的，但进程没了）。
+  //   故对 thenable 挂一个空的双参处理器吞掉其 rejection（不外抛、不落库、不改契约）；
+  //   非真 Promise 的 thenable 若 then() 自身抛错，按契约忽略。
   if (result && typeof result.then === 'function') {
+    try { result.then(() => {}, () => {}); } catch { /* 非真 Promise 的 thenable，忽略 */ }
     return { executed: false, reason: 'RUNNER_ASYNC_UNSUPPORTED', request };
   }
   // 出参契约：必须是对象 { ok, output }；否则执行结果无法被调用方/回填消费。
