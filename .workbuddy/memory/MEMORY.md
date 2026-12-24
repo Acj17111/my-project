@@ -25,6 +25,7 @@
 - 用途：确认注入未被打断（注入进槽 + 异步声明 + 端点真 await + rejected 不崩 + 回滚 + 「注入 async 却忘声明」陷阱）。
 - 若涉及注入/异步通道改动：改完必须重跑；`--quick` 只跑 S1–S2，**不算数**（验收级须完整模式）。
 - 相关：`scripts/verify_injection_20261224.mjs`、`docs/T4T5宿主注入_接入验收步骤_20261225_v1.md`
+- **已做成 pre-push 门禁（2026-12-25 用户要求「加吧，门禁加进 pre-push-check.sh」）**：`scripts/hooks/pre-push-check.sh` 第 8 组 injection，跑完整模式 `node scripts/verify_injection_20261224.mjs`，非 0 → exit 1 拦 push；与其他 7 组是两个独立 `node` 进程（`CODE` / `INJ_CODE` 分别判）。单独开关 `SKIP_INJECTION_CHECK=1` 只跳本组；`SKIP_POST_PUSH_CHECK=1` 整体跳过。默认闸口仍保留手动 `verify:injection` 要求，两者不互替。
 
 ---
 
