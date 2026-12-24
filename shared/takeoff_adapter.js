@@ -31,9 +31,17 @@
  *   ③ 结果回填的「挑选」在这里（`planTakeoffBackfill`，纯函数，不写库）：只挑
  *      `measuredQty`（实测工程量），**不碰 quantity / unitPrice / amount** ——
  *      「不自动改既有金额」由字段选择本身保证；真正落库由 engine 端点做（P4：默认关）。
- *   ④ 契约仍是**同步**的：runner 返回 thenable（Promise）时不能如实回报「已执行」
- *      （否则调用方会把 Promise 当结果用），如实返回 `RUNNER_ASYNC_UNSUPPORTED`，
- *      不抛错、不落库。异步执行器需由注入方在 runner 内部收束，或另立契约版本。
+ *   ④ 同步入口 `executeTakeoff` 的契约**仍是同步**的：runner 返回 thenable（Promise）时
+ *      不能如实回报「已执行」（否则调用方会把 Promise 当结果用），如实返回
+ *      `RUNNER_ASYNC_UNSUPPORTED`，不抛错、不落库。
+ *   ⑤ 【v1.2.0 · 受控异步通道】真实算量执行器基本都是异步的（超时/网络错误最常见），
+ *      故另开一个**异步入口** `executeTakeoffAsync(p)`：runner 返回 thenable 时 `await` 它，
+ *      用 resolve 出来的结果走**同一份**出参契约（OK / RUNNER_THREW / RUNNER_BAD_RESULT）。
+ *      · 默认不改写同步入口：`executeTakeoff` 的行为一字未变（含 `RUNNER_ASYNC_UNSUPPORTED`）。
+ *      · 异步入口**永不 reject**：rejected Promise → `{ executed:false, reason:'RUNNER_THREW' }`
+ *        （一次执行失败是业务结果，不是异常；也不会把未捕获 rejection 漏给进程）。
+ *      · 两个入口共用 `prepareTakeoffRun`（前置判定）/ `settleTakeoffResult`（出参收尾），
+ *        差别只在「拿到 runner 返回值之后要不要 await」。
  */
 
 /**
@@ -43,8 +51,12 @@
  */
 export const TAKEOFF_EXECUTE_DEFAULT = false;
 
-/** 适配器版本号（1.1.0：T4 实施 —— runner 显式注入校验 + 回填挑选纯函数） */
-export const TAKEOFF_ADAPTER_VERSION = '1.1.0';
+/**
+ * 适配器版本号
+ *   1.1.0：T4 实施 —— runner 显式注入校验 + 回填挑选纯函数
+ *   1.2.0：受控异步通道 —— 新增异步入口 `executeTakeoffAsync`（同步入口行为一字未变）
+ */
+export const TAKEOFF_ADAPTER_VERSION = '1.2.0';
 
 /**
  * runner 契约版本（注入方据此判断入参/出参形状）。
@@ -115,7 +127,63 @@ export function normalizeTakeoffRunner(candidate) {
 }
 
 /**
- * 执行算量请求（受控）。
+ * 一次执行的「前置判定」（private，同步、绝不调用 runner）。
+ * 无路由结果 / 未显式 execute:true / runner 非函数 → 直接给出最终的 execution，
+ * 同步入口与异步入口共用同一份判定（两边不可能跑偏）。
+ *
+ * @param {object} p executeTakeoff / executeTakeoffAsync 的入参
+ * @returns {{early:object|null, request?:object, runner?:Function}}
+ */
+function prepareTakeoffRun(p) {
+  const { routed, execute = TAKEOFF_EXECUTE_DEFAULT, runner } = p || {};
+  const request = buildTakeoffRequest(routed);
+  if (!request) {
+    return { early: { executed: false, reason: 'NO_ROUTED_SKILL', request: null } };
+  }
+  // 默认不执行（安全基线）：即使调用方误传 execute，没有 runner 也绝不执行。
+  if (execute !== true) {
+    return { early: { executed: false, reason: 'EXECUTE_DISABLED', request } };
+  }
+  // 显式注入点校验（唯一入口）：非函数 → NO_RUNNER，不抛错。
+  const injected = normalizeTakeoffRunner(runner);
+  if (!injected.runner) {
+    return { early: { executed: false, reason: 'NO_RUNNER', request } };
+  }
+  return { early: null, request, runner: injected.runner };
+}
+
+/**
+ * runner 出错（同步抛出 / 异步 reject）的**同一份**如实回报（private）。
+ * 「一次执行失败」是业务结果，不是异常：不抛给调用方、不落库。
+ *
+ * @param {object} request buildTakeoffRequest 的产出
+ * @param {*} e 抛出的异常 / rejection 原因
+ * @returns {{executed:false, reason:'RUNNER_THREW', request:object, error:string}}
+ */
+function takeoffThrew(request, e) {
+  return { executed: false, reason: 'RUNNER_THREW', request, error: String((e && e.message) || e) };
+}
+
+/**
+ * 拿到 runner 的返回值之后按出参契约收尾（private，同步/异步入口共用）。
+ *
+ * @param {object} request buildTakeoffRequest 的产出
+ * @param {*} result runner 的返回值（或 Promise resolve 出来的值）
+ * @returns {{executed:boolean, reason:string, request:object, result?:object, ok?:boolean, error?:string}}
+ */
+function settleTakeoffResult(request, result) {
+  // 出参契约：必须是对象 { ok, output }；否则执行结果无法被调用方/回填消费。
+  if (!result || typeof result !== 'object') {
+    return {
+      executed: false, reason: 'RUNNER_BAD_RESULT', request,
+      error: 'runner 必须返回对象 { ok, output }',
+    };
+  }
+  return { executed: true, reason: 'OK', request, result, ok: result.ok === true };
+}
+
+/**
+ * 执行算量请求（受控）—— **同步契约**。
  *
  * @param {object} p
  * @param {object} p.routed    routeBudgetSkill() 的返回值
@@ -126,27 +194,17 @@ export function normalizeTakeoffRunner(candidate) {
  * @returns {{executed:boolean, reason:string, request:object|null, result?:object, ok?:boolean, error?:string}}
  *   `executed:true` 仅当 runner 被调用、未抛错、且返回了合契约的对象；
  *   `ok` 为 `result.ok === true`（runner 自报成功），回填必须同时满足两者。
+ *   runner 返回 thenable（异步执行器）→ `RUNNER_ASYNC_UNSUPPORTED`（本入口不会 await；
+ *   要消费异步执行器请用 `executeTakeoffAsync` 这一异步入口）。
  */
 export function executeTakeoff(p) {
-  const { routed, execute = TAKEOFF_EXECUTE_DEFAULT, runner } = p || {};
-  const request = buildTakeoffRequest(routed);
-  if (!request) {
-    return { executed: false, reason: 'NO_ROUTED_SKILL', request: null };
-  }
-  // 默认不执行（安全基线）：即使调用方误传 execute，没有 runner 也绝不执行。
-  if (execute !== true) {
-    return { executed: false, reason: 'EXECUTE_DISABLED', request };
-  }
-  // 显式注入点校验（唯一入口）：非函数 → NO_RUNNER，不抛错。
-  const injected = normalizeTakeoffRunner(runner);
-  if (!injected.runner) {
-    return { executed: false, reason: 'NO_RUNNER', request };
-  }
+  const prep = prepareTakeoffRun(p);
+  if (prep.early) return prep.early;
   let result;
   try {
-    result = injected.runner(request);
+    result = prep.runner(prep.request);
   } catch (e) {
-    return { executed: false, reason: 'RUNNER_THREW', request, error: String((e && e.message) || e) };
+    return takeoffThrew(prep.request, e);
   }
   // 同步契约：返回 thenable 时不得谎报 executed:true（否则调用方会把 Promise 当结果用）。
   // 【必须挂空处理器（rejected Promise 悬空会把进程打掉）】真实算量 runner 多为 async，
@@ -156,16 +214,48 @@ export function executeTakeoff(p) {
   //   非真 Promise 的 thenable 若 then() 自身抛错，按契约忽略。
   if (result && typeof result.then === 'function') {
     try { result.then(() => {}, () => {}); } catch { /* 非真 Promise 的 thenable，忽略 */ }
-    return { executed: false, reason: 'RUNNER_ASYNC_UNSUPPORTED', request };
+    return { executed: false, reason: 'RUNNER_ASYNC_UNSUPPORTED', request: prep.request };
   }
-  // 出参契约：必须是对象 { ok, output }；否则执行结果无法被调用方/回填消费。
-  if (!result || typeof result !== 'object') {
-    return {
-      executed: false, reason: 'RUNNER_BAD_RESULT', request,
-      error: 'runner 必须返回对象 { ok, output }',
-    };
+  return settleTakeoffResult(prep.request, result);
+}
+
+/**
+ * 执行算量请求（受控）—— **异步通道**（v1.2.0 新增；同步入口 `executeTakeoff` 一字未变）。
+ *
+ * 与同步入口的差别只有一处：runner 返回 thenable（Promise）时**await 它**，
+ * 用 resolve 出来的结果走同一份出参契约：
+ *   · resolve 出合契约对象 `{ ok, output }` → `{ executed:true, reason:'OK', result, ok }`
+ *   · reject（超时 / 网络错误 / 执行器内部异常）→ `{ executed:false, reason:'RUNNER_THREW', error }`
+ *   · resolve 出非对象 → `RUNNER_BAD_RESULT`
+ * 其余（NO_ROUTED_SKILL / EXECUTE_DISABLED / NO_RUNNER / 同步抛错 / runner 直接返回同步对象）
+ * 与同步入口完全一致。
+ *
+ * 【绝不 reject】返回的 Promise 一定 resolve 成一个 execution 对象 —— 调用方不必再套 try/catch，
+ * 也不会有未捕获 rejection 漏到进程（Node 22 默认 `--unhandled-rejections=throw`）。
+ * 【何时用】只有宿主**显式声明** runner 是异步执行器（engine.setTakeoffRunner(fn, { async:true })）
+ * 时，端点才走本入口；默认仍走同步入口 `executeTakeoff`（行为与改前 100% 一致）。
+ *
+ * @param {object} p 与 executeTakeoff 同参（routed / execute / runner）
+ * @returns {Promise<{executed:boolean, reason:string, request:object|null, result?:object, ok?:boolean, error?:string}>}
+ */
+export async function executeTakeoffAsync(p) {
+  const prep = prepareTakeoffRun(p);
+  if (prep.early) return prep.early;
+  let result;
+  try {
+    result = prep.runner(prep.request);
+  } catch (e) {
+    return takeoffThrew(prep.request, e);
   }
-  return { executed: true, reason: 'OK', request, result, ok: result.ok === true };
+  if (result && typeof result.then === 'function') {
+    try {
+      result = await result;
+    } catch (e) {
+      // rejected Promise → 与同步抛错同一份如实回报（不抛给调用方、不落库）。
+      return takeoffThrew(prep.request, e);
+    }
+  }
+  return settleTakeoffResult(prep.request, result);
 }
 
 /**

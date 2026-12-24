@@ -20,7 +20,12 @@
  *   3. 不内置 `child_process` / `fetch` / `http` / `node:fs` —— 不 import 网络/文件模块；
  *      唯一 import 是纯模型层 `budget_items.js`（复用 `validateItem` / `ITEM_LIST_KEYS`）。
  *   4. 不读环境变量（不出现 process.env / import.meta.env）；凭据由注入方在生成器闭包里自带。
- *   5. 同步契约：生成器返回 thenable（Promise）→ `GENERATOR_ASYNC_UNSUPPORTED`，不谎报已生成。
+ *   5. 同步入口 `generateAiItemCandidates` 的契约仍是同步：生成器返回 thenable（Promise）→
+ *      `GENERATOR_ASYNC_UNSUPPORTED`，不谎报已生成。
+ *      真实 LLM 基本都是异步的（超时/网络错误最常见），故另开**异步入口**
+ *      `generateAiItemCandidatesAsync`（v1.1.0）：生成器返回 thenable 时 await 它，
+ *      用 resolve 出来的候选数组走同一份校验/收尾（OK / GENERATOR_THREW / GENERATOR_BAD_RESULT
+ *      / EMPTY_CANDIDATES）。同步入口行为一字未变。
  *   6. LLM 不改金额：候选只带「名称/规格/单位/工程量/单价/备注」，`amount` 由 makeItem 按
  *      quantity×unitPrice 重算（K6）；候选自带 amount 且与复算不一致 → 直接拦截（ITEM_AMOUNT_MISMATCH）。
  *      来源一律强制 `source:'ai'`（忽略候选自报 source，LLM 不能伪造来源，P4）。
@@ -36,8 +41,12 @@ import { ITEM_LIST_KEYS, validateItem } from './budget_items.js';
  */
 export const AI_ITEM_GENERATE_DEFAULT = false;
 
-/** 适配器版本号（1.0.0：T5 首版 —— 开关 + 注入校验 + 前置脱敏 + 规则校验兜底） */
-export const AI_ITEM_GENERATOR_VERSION = '1.0.0';
+/**
+ * 适配器版本号
+ *   1.0.0：T5 首版 —— 开关 + 注入校验 + 前置脱敏 + 规则校验兜底
+ *   1.1.0：受控异步通道 —— 新增异步入口 `generateAiItemCandidatesAsync`（同步入口行为一字未变）
+ */
+export const AI_ITEM_GENERATOR_VERSION = '1.1.0';
 
 /**
  * 生成器契约版本（注入方据此判断入参/出参形状）。
@@ -155,7 +164,92 @@ export function maskAiItemContext(context, mask) {
 }
 
 /**
- * 生成候选条目（受控）。
+ * 一次生成的「前置判定」（private，同步、绝不调用生成器）。
+ * 开关未显式开启 / 未注入生成器 / mask 不可用 → 直接给出最终结果，
+ * 同步入口与异步入口共用同一份判定（两边不可能跑偏）。
+ *
+ * @param {object} p generateAiItemCandidates / ...Async 的入参
+ * @returns {{early:object|null, generator?:Function, context?:object}}
+ */
+function prepareAiItemRun(p) {
+  const { context, llm = AI_ITEM_GENERATE_DEFAULT, generator, mask } = p || {};
+  // 1) 开关：默认关（安全基线）：即使调用方误传生成器，没显式 llm:true 也绝不调用。
+  if (llm !== true) {
+    return {
+      early: { generated: false, reason: AI_ITEM_GENERATE_REASONS.LLM_DISABLED, candidates: [], context: null },
+    };
+  }
+  // 2) 显式注入点校验（唯一入口）：非函数 → NO_GENERATOR，不抛错。
+  const injected = normalizeAiItemGenerator(generator);
+  if (!injected.generator) {
+    return {
+      early: { generated: false, reason: AI_ITEM_GENERATE_REASONS.NO_GENERATOR, candidates: [], context: null },
+    };
+  }
+  // 3) 前置脱敏（fail-closed）：拿不到 mask 函数绝不把原始上下文送出、也不调用生成器。
+  const masked = maskAiItemContext(context, mask);
+  if (!masked.ok) {
+    return {
+      early: { generated: false, reason: AI_ITEM_GENERATE_REASONS.MASK_UNAVAILABLE, candidates: [], context: null },
+    };
+  }
+  return { early: null, generator: injected.generator, context: masked.context };
+}
+
+/**
+ * 生成器出错（同步抛出 / 异步 reject）的**同一份**如实回报（private）。
+ *
+ * @param {object} context 已脱敏的上下文（原样回带，便于调用方排查）
+ * @param {*} e 抛出的异常 / rejection 原因
+ * @returns {{generated:false, reason:'GENERATOR_THREW', candidates:object[], context:object, error:string}}
+ */
+function generatorThrew(context, e) {
+  return {
+    generated: false,
+    reason: AI_ITEM_GENERATE_REASONS.GENERATOR_THREW,
+    candidates: [],
+    context,
+    error: String((e && e.message) || e),
+  };
+}
+
+/**
+ * 拿到生成器的返回值之后按出参契约收尾（private，同步/异步入口共用）。
+ *
+ * @param {object} context 已脱敏的上下文
+ * @param {*} result 生成器的返回值（或 Promise resolve 出来的值）
+ * @returns {{generated:boolean, reason:string, candidates:object[], context:object, error?:string}}
+ */
+function settleAiItemCandidates(context, result) {
+  // 出参契约：必须直接返回候选数组。
+  if (!Array.isArray(result)) {
+    return {
+      generated: false,
+      reason: AI_ITEM_GENERATE_REASONS.GENERATOR_BAD_RESULT,
+      candidates: [],
+      context,
+      error: '生成器必须返回候选数组 [{ listKey, name, spec?, unit, quantity, unitPrice, remark? }]',
+    };
+  }
+  // 空数组 → 如实 EMPTY_CANDIDATES（无候选可落库，不改库）。
+  if (result.length === 0) {
+    return {
+      generated: false,
+      reason: AI_ITEM_GENERATE_REASONS.EMPTY_CANDIDATES,
+      candidates: [],
+      context,
+    };
+  }
+  return {
+    generated: true,
+    reason: AI_ITEM_GENERATE_REASONS.OK,
+    candidates: result.slice(),
+    context,
+  };
+}
+
+/**
+ * 生成候选条目（受控）—— **同步契约**。
  *
  * @param {object} p
  * @param {object} p.context   送 LLM 的原始上下文（本函数内部先过 maskAiItemContext）
@@ -167,35 +261,18 @@ export function maskAiItemContext(context, mask) {
  *            context?:object|null, error?:string}}
  *   `generated:true` 仅当开关显式开启、生成器被调用、未抛错、且返回了非空数组；
  *   其余情况一律如实给出 reason，不抛错、不落库。
+ *   生成器返回 thenable（异步生成器）→ `GENERATOR_ASYNC_UNSUPPORTED`（本入口不会 await；
+ *   要消费异步生成器请用 `generateAiItemCandidatesAsync` 这一异步入口）。
  */
 export function generateAiItemCandidates(p) {
-  const { context, llm = AI_ITEM_GENERATE_DEFAULT, generator, mask } = p || {};
-  // 1) 开关：默认关（安全基线）：即使调用方误传生成器，没显式 llm:true 也绝不调用。
-  if (llm !== true) {
-    return { generated: false, reason: AI_ITEM_GENERATE_REASONS.LLM_DISABLED, candidates: [], context: null };
-  }
-  // 2) 显式注入点校验（唯一入口）：非函数 → NO_GENERATOR，不抛错。
-  const injected = normalizeAiItemGenerator(generator);
-  if (!injected.generator) {
-    return { generated: false, reason: AI_ITEM_GENERATE_REASONS.NO_GENERATOR, candidates: [], context: null };
-  }
-  // 3) 前置脱敏（fail-closed）：拿不到 mask 函数绝不把原始上下文送出、也不调用生成器。
-  const masked = maskAiItemContext(context, mask);
-  if (!masked.ok) {
-    return { generated: false, reason: AI_ITEM_GENERATE_REASONS.MASK_UNAVAILABLE, candidates: [], context: null };
-  }
+  const prep = prepareAiItemRun(p);
+  if (prep.early) return prep.early;
   // 4) 调用生成器（同步契约）；抛错 → GENERATOR_THREW，不抛给调用方。
   let result;
   try {
-    result = injected.generator(masked.context);
+    result = prep.generator(prep.context);
   } catch (e) {
-    return {
-      generated: false,
-      reason: AI_ITEM_GENERATE_REASONS.GENERATOR_THREW,
-      candidates: [],
-      context: masked.context,
-      error: String((e && e.message) || e),
-    };
+    return generatorThrew(prep.context, e);
   }
   // 同步契约：返回 thenable 时不得谎报 generated:true（否则调用方会把 Promise 当数组用）。
   // 【必须挂空处理器（rejected Promise 悬空会把进程打掉）】真实 LLM 生成器多为 async，
@@ -209,34 +286,52 @@ export function generateAiItemCandidates(p) {
       generated: false,
       reason: AI_ITEM_GENERATE_REASONS.GENERATOR_ASYNC_UNSUPPORTED,
       candidates: [],
-      context: masked.context,
+      context: prep.context,
     };
   }
-  // 出参契约：必须直接返回候选数组。
-  if (!Array.isArray(result)) {
-    return {
-      generated: false,
-      reason: AI_ITEM_GENERATE_REASONS.GENERATOR_BAD_RESULT,
-      candidates: [],
-      context: masked.context,
-      error: '生成器必须返回候选数组 [{ listKey, name, spec?, unit, quantity, unitPrice, remark? }]',
-    };
+  return settleAiItemCandidates(prep.context, result);
+}
+
+/**
+ * 生成候选条目（受控）—— **异步通道**（v1.1.0 新增；同步入口 `generateAiItemCandidates` 一字未变）。
+ *
+ * 与同步入口的差别只有一处：生成器返回 thenable（Promise）时**await 它**，
+ * 用 resolve 出来的候选数组走同一份出参契约 / 校验兜底：
+ *   · resolve 出非空数组 → `{ generated:true, reason:'OK', candidates }`
+ *   · reject（超时 / 网络错误 / 模型报错）→ `{ generated:false, reason:'GENERATOR_THREW', error }`
+ *   · resolve 出非数组 → `GENERATOR_BAD_RESULT`；resolve 出空数组 → `EMPTY_CANDIDATES`
+ * 其余（LLM_DISABLED / NO_GENERATOR / MASK_UNAVAILABLE / 同步抛出 / 生成器直接返回同步数组）
+ * 与同步入口完全一致。
+ *
+ * 【绝不 reject】返回的 Promise 一定 resolve 成一个生成结果 —— 调用方不必再套 try/catch，
+ * 也不会有未捕获 rejection 漏到进程（Node 22 默认 `--unhandled-rejections=throw`）。
+ * 【何时用】只有宿主**显式声明**生成器是异步的（engine.setAiItemGenerator(fn, { async:true })）
+ * 时，端点才走本入口；默认仍走同步入口（行为与改前 100% 一致）。
+ * 【脱敏不跳过】前置脱敏仍在本入口内部完成（与同步入口同一个 prepareAiItemRun），
+ * 调用方无法绕过 mask；未过脱敏绝不调用生成器。
+ *
+ * @param {object} p 与 generateAiItemCandidates 同参（context / llm / generator / mask）
+ * @returns {Promise<{generated:boolean, reason:string, candidates:object[], context?:object|null, error?:string}>}
+ */
+export async function generateAiItemCandidatesAsync(p) {
+  const prep = prepareAiItemRun(p);
+  if (prep.early) return prep.early;
+  // 4) 调用生成器（异步通道）；同步抛错 → GENERATOR_THREW，不抛给调用方。
+  let result;
+  try {
+    result = prep.generator(prep.context);
+  } catch (e) {
+    return generatorThrew(prep.context, e);
   }
-  // 空数组 → 如实 EMPTY_CANDIDATES（无候选可落库，不改库）。
-  if (result.length === 0) {
-    return {
-      generated: false,
-      reason: AI_ITEM_GENERATE_REASONS.EMPTY_CANDIDATES,
-      candidates: [],
-      context: masked.context,
-    };
+  if (result && typeof result.then === 'function') {
+    try {
+      result = await result;
+    } catch (e) {
+      // rejected Promise（LLM 超时 / 网络错误）→ 与同步抛错同一份如实回报，不落库。
+      return generatorThrew(prep.context, e);
+    }
   }
-  return {
-    generated: true,
-    reason: AI_ITEM_GENERATE_REASONS.OK,
-    candidates: result.slice(),
-    context: masked.context,
-  };
+  return settleAiItemCandidates(prep.context, result);
 }
 
 /**

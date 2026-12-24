@@ -1237,11 +1237,19 @@ export class OpsEngine {  /**
     // 注入只能由宿主进程显式调用 setTakeoffRunner(fn) 完成 —— HTTP 请求体传不了函数，
     // 所以线上默认恒定 NO_RUNNER；本文件不硬编码任何命令、不读环境、不 spawn、不联网。
     this.takeoffRunner = null;
+    // runner 是否被宿主**显式声明为异步执行器**（setTakeoffRunner(fn, { async:true })）。
+    // 默认 false → 端点仍走适配层的同步契约（runner 返回 Promise 时如实 RUNNER_ASYNC_UNSUPPORTED，
+    // 与改前 100% 一致）；只有显式为 true 才走「受控异步通道」（端点交回 Promise，由
+    // engine.request / server 入口 await 后再响应）。这是一个「默认关」的能力开关。
+    this.takeoffRunnerAsync = false;
     // 条目生成器（generator）注入槽（T5 立项 TC-T5-20261222-01 · §二 1/2：LLM 生成默认关）。
     // 默认 null → 请求显式 llm:true 时如实 NO_GENERATOR（fail-closed：不落库，可回滚，验收 A8）。
     // 注入只能由宿主进程显式调用 setAiItemGenerator(fn) 完成 —— HTTP 请求体传不了函数，
     // 所以线上默认恒 NO_GENERATOR；本文件不硬编码任何模型/URL/凭据、不读 env、不联网。
     this.aiItemGenerator = null;
+    // 生成器是否被宿主显式声明为异步（setAiItemGenerator(fn, { async:true })）；默认 false
+    // → 端点仍走同步契约（返回 Promise 一律 GENERATOR_ASYNC_UNSUPPORTED）。口径同 takeoffRunnerAsync。
+    this.aiItemGeneratorAsync = false;
     // 审计清理的触发状态（不落盘 —— 重启后从 0 计数、「上次清理时间」置空，
     // 首次 audit() 会立刻清一次，属于可接受的保守行为）。
     //   0                 —— 距上次清理已累积的 audit() 次数
@@ -1267,24 +1275,45 @@ export class OpsEngine {  /**
    *
    * 【凭据】token / 密钥由注入方在 runner 闭包里自带，引擎与 adapter 都不读环境变量（A5）。
    *
-   * @param {Function|null|undefined} runner `(request) => ({ ok, output })`；传 null/undefined 清空
-   * @returns {{ok:boolean, reason:string}} 非函数不入槽（ok:false / INVALID_RUNNER），**不抛错**
+   * 【异步执行器（受控异步通道 · 默认关）】真实算量执行器基本是 async 的（返回 Promise）。
+   *   宿主在注入时**显式声明** `setTakeoffRunner(fn, { async:true })` → `POST /api/v2/ai/skills/route`
+   *   的 execute:true 分支改走 adapter 的异步入口（`executeTakeoffAsync`），端点交回 Promise，
+   *   由 `engine.request` / server 入口 await 后再响应（一次请求一次响应，契约不变）。
+   *   不声明（默认）→ 仍走同步契约：runner 返回 Promise 一律如实 `RUNNER_ASYNC_UNSUPPORTED`，
+   *   行为与改前 100% 一致（既有测试与 311 处同步 `engine.request` 调用零回归）。
+   *
+   * @param {Function|null|undefined} runner `(request) => ({ ok, output })`（异步执行器返回 Promise）；传 null/undefined 清空
+   * @param {{async?:boolean}} [opts] `async:true` = 宿主声明「这是异步执行器，端点需 await」
+   * @returns {{ok:boolean, reason:string, async?:boolean}}
+   *   非函数不入槽（ok:false / INVALID_RUNNER），**不抛错**；只有显式传 `async:true` 时返回值多带 `async:true`
    */
-  setTakeoffRunner(runner) {
+  setTakeoffRunner(runner, opts) {
     if (runner === null || runner === undefined) {
       this.takeoffRunner = null;
+      this.takeoffRunnerAsync = false; // 清空注入 = 同时收回异步声明（可回滚）
       return { ok: true, reason: 'CLEARED' };
     }
     if (typeof runner !== 'function') {
       return { ok: false, reason: 'INVALID_RUNNER' };
     }
     this.takeoffRunner = runner;
+    // 异步声明随本次注入一起替换：不传 opts 就是「同步契约」（哪怕上一次声明过 async）。
+    if (opts && opts.async === true) {
+      this.takeoffRunnerAsync = true;
+      return { ok: true, reason: 'OK', async: true };
+    }
+    this.takeoffRunnerAsync = false;
     return { ok: true, reason: 'OK' };
   }
 
   /** 读当前注入的 runner（未注入 → null；只读，不触发执行） */
   getTakeoffRunner() {
     return typeof this.takeoffRunner === 'function' ? this.takeoffRunner : null;
+  }
+
+  /** 注入的 runner 是否被宿主显式声明为异步执行器（只读；默认 false） */
+  isTakeoffRunnerAsync() {
+    return this.takeoffRunnerAsync === true;
   }
 
   /**
@@ -1298,24 +1327,45 @@ export class OpsEngine {  /**
    * GENERATOR_ASYNC_UNSUPPORTED 如实拒绝）。入参已过前置脱敏（maskSensitive）。
    * 【凭据】密钥/令牌由注入方在生成器闭包里自带，引擎与 adapter 都不读环境变量。
    *
+   * 【异步生成器（受控异步通道 · 默认关）】真实 LLM 调用基本是 async 的（返回 Promise）。
+   *   宿主在注入时**显式声明** `setAiItemGenerator(fn, { async:true })` → `POST
+   *   /api/v2/budget/books/{id}/items/generate` 的 llm:true 分支改走 adapter 的异步入口
+   *   （`generateAiItemCandidatesAsync`），端点交回 Promise，由 `engine.request` / server 入口
+   *   await 后再响应（脱敏 + 校验兜底 + 审计口径一字不变）。不声明（默认）→ 仍走同步契约：
+   *   返回 Promise 一律如实 GENERATOR_ASYNC_UNSUPPORTED，行为与改前 100% 一致。
+   *
    * @param {Function|null|undefined} generator 传 null/undefined 清空
-   * @returns {{ok:boolean, reason:string}} 非函数不入槽（ok:false / INVALID_GENERATOR），**不抛错**
+   * @param {{async?:boolean}} [opts] `async:true` = 宿主声明「这是异步生成器，端点需 await」
+   * @returns {{ok:boolean, reason:string, async?:boolean}}
+   *   非函数不入槽（ok:false / INVALID_GENERATOR），**不抛错**；只有显式传 `async:true` 时返回值多带 `async:true`
    */
-  setAiItemGenerator(generator) {
+  setAiItemGenerator(generator, opts) {
     if (generator === null || generator === undefined) {
       this.aiItemGenerator = null;
+      this.aiItemGeneratorAsync = false; // 清空注入 = 同时收回异步声明（可回滚）
       return { ok: true, reason: 'CLEARED' };
     }
     if (typeof generator !== 'function') {
       return { ok: false, reason: 'INVALID_GENERATOR' };
     }
     this.aiItemGenerator = generator;
+    // 异步声明随本次注入一起替换：不传 opts 就是「同步契约」（哪怕上一次声明过 async）。
+    if (opts && opts.async === true) {
+      this.aiItemGeneratorAsync = true;
+      return { ok: true, reason: 'OK', async: true };
+    }
+    this.aiItemGeneratorAsync = false;
     return { ok: true, reason: 'OK' };
   }
 
   /** 读当前注入的条目生成器（未注入 → null；只读，不触发调用） */
   getAiItemGenerator() {
     return typeof this.aiItemGenerator === 'function' ? this.aiItemGenerator : null;
+  }
+
+  /** 注入的生成器是否被宿主显式声明为异步（只读；默认 false） */
+  isAiItemGeneratorAsync() {
+    return this.aiItemGeneratorAsync === true;
   }
 
   // ---------------- v2 基础设施（L0 分支语义一字不改） ----------------
@@ -3159,9 +3209,44 @@ export class OpsEngine {  /**
     try {
       result = this.route(ctx);
     } catch (e) {
-      if (e && e.code === 'AUDIT_WRITE_FAILED') result = ctx.fail(422, 'AUDIT_WRITE_FAILED', '审计写入失败，按 fail-closed 拒绝本次操作');
-      else result = ctx.fail(500, 'INTERNAL_ERROR', e && e.message ? e.message : '内部错误');
+      result = this.failFromException(ctx, e);
     }
+    // 【受控异步通道（默认关）】只有宿主显式声明 runner / generator 是异步的
+    // （setTakeoffRunner(fn,{async:true}) / setAiItemGenerator(fn,{async:true})）时，
+    // 那两个端点才会交回 Promise —— 这里把它收成「Promise<result>」返回给调用方 await。
+    // 同步路径（其余全部端点 + 未声明异步的两个端点）result 仍是普通对象，**原样同步返回**，
+    // 既有 311 处同步 `engine.request(...)` 调用一字不用改。
+    if (result && typeof result.then === 'function') {
+      return Promise.resolve(result).then(
+        (r) => this.finishRequestResult(ctx, idemKey, r),
+        (e) => this.finishRequestResult(ctx, idemKey, this.failFromException(ctx, e)),
+      );
+    }
+    return this.finishRequestResult(ctx, idemKey, result);
+  }
+
+  /**
+   * 请求处理失败（同步抛出 / 异步 reject）→ 统一的失败响应（private）。
+   * AUDIT_WRITE_FAILED 按 fail-closed 422，其余 500 INTERNAL_ERROR（口径与改前一致）。
+   *
+   * @param {object} ctx 请求上下文
+   * @param {*} e 抛出的异常
+   * @returns {{status:number, body:object}}
+   */
+  failFromException(ctx, e) {
+    if (e && e.code === 'AUDIT_WRITE_FAILED') return ctx.fail(422, 'AUDIT_WRITE_FAILED', '审计写入失败，按 fail-closed 拒绝本次操作');
+    return ctx.fail(500, 'INTERNAL_ERROR', e && e.message ? e.message : '内部错误');
+  }
+
+  /**
+   * 请求的收尾（private）：幂等录制 + 返回响应（同步与异步通道共用同一份）。
+   *
+   * @param {object} ctx 请求上下文
+   * @param {string|null} idemKey 幂等键（未带 / 命中 NO_STORE 路径 → null）
+   * @param {{status:number, body:object}} result 端点响应
+   * @returns {{status:number, body:object}}
+   */
+  finishRequestResult(ctx, idemKey, result) {
     if (idemKey && ctx.method !== 'GET' && result.status < 400) {
       // F4-a 容量上限：写入前若已达上限，按 FIFO 淘汰**最早插入**的键（Map 保持插入序）。
       // 已存在的键走不到这里（上面已重放短路），故 `!has()` 只是让「替换已有键」不会误淘汰别人。
@@ -6361,6 +6446,11 @@ export class OpsEngine {  /**
       //     只写 measuredQty（实测工程量），不碰 quantity / unitPrice / amount ——
       //     「不自动改既有金额」由字段选择本身保证（改价改量仍走人工确认的条目 CRUD）。
       //   · 不带 execute:true 的默认分支一字不动：仍 return ok({ routed })（A1 的端点侧口径）。
+      //   · 【异步执行器（受控异步通道 · 默认关）】宿主注入 runner 时显式声明
+      //     setTakeoffRunner(fn, { async:true }) → execute:true 分支改走 adapter 的异步入口
+      //     executeTakeoffAsync，端点 return 一个 Promise（回填/审计走同一份收束函数），
+      //     由 engine.request → server 入口 await 后再响应；不声明（默认）仍走同步入口，
+      //     runner 返回 Promise 一律如实 RUNNER_ASYNC_UNSUPPORTED（既有契约零回归）。
       // 回填必须与 execute:true 同时显式传入 —— 单传 backfill 是「要写库但没让执行」，
       // 静默 200 会让人以为回填过了；直接 400 说清。默认请求（不带 backfill）不受影响。
       if (body && body.backfill === true && body.execute !== true) {
@@ -6405,55 +6495,93 @@ export class OpsEngine {  /**
 
         // runner 只来自宿主注入槽（HTTP 请求体传不了函数）→ 未注入即 undefined → NO_RUNNER。
         const runner = typeof this.takeoffRunner === 'function' ? this.takeoffRunner : undefined;
-        const execution = TakeoffAdapter.executeTakeoff({ routed, execute: true, runner });
 
-        if (!wantBackfill) return ok({ routed, execution });
+        // 【收束】拿到 execution 之后的一切（响应 + 可选回填/审计/落库）收进一个局部函数：
+        //   · 同步分支（默认）立刻调用它 → 返回值与改前逐字段一致；
+        //   · 异步分支（宿主 setTakeoffRunner(fn,{async:true})）把它挂到 Promise 上，
+        //     由 engine.request / server 入口 await 后再响应。
+        // 两条通道共用**同一份**回填/审计代码 —— 不存在两份实现跑偏的可能。
+        const finishTakeoffRoute = (execution) => {
+          if (!wantBackfill) return ok({ routed, execution });
 
-        // 结果回填：仅「执行成功 + runner 自报 ok + 挑得出可回填项」才写库；否则只如实回报。
-        const updItems = (Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [])
-          .filter((x) => x && String(x.bookId) === String(backfillBook.id));
-        const plan = TakeoffAdapter.planTakeoffBackfill(execution, { items: updItems });
-        const backfill = {
-          requested: true,
-          applied: false,
-          reason: plan.reason,
-          bookId: backfillBook.id,
-          updated: [],
-          skipped: plan.skipped,
+          // 【await 后重查（TOCTOU 守卫 · QA MEDIUM-1）】异步 runner 在 await 期间书可能被
+          //   锁定/作废/清单已发送/删除 —— 回填写库前按「当下」库重查 book 与只读边界（K9/K10）。
+          //   同步路径无 yield 点，这里对它是等价的（结果不变）。
+          const nowBooks4 = Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [];
+          const nowBook4 = nowBooks4.find((x) => x && String(x.id) === String(backfillBook.id)) || null;
+          if (!nowBook4) {
+            return ok({ routed, execution, backfill: {
+              requested: true, applied: false, reason: 'BOOK_NOT_FOUND',
+              bookId: backfillBook.id, updated: [], skipped: [],
+            } });
+          }
+          const roNow4 = BudgetItems.bookItemsReadonly(nowBook4);
+          if (roNow4) {
+            return ok({ routed, execution, backfill: {
+              requested: true, applied: false, reason: roNow4.code,
+              bookId: backfillBook.id, updated: [], skipped: [],
+              message: roNow4.message,
+            } });
+          }
+
+          // 结果回填：仅「执行成功 + runner 自报 ok + 挑得出可回填项」才写库；否则只如实回报。
+          const updItems = (Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [])
+            .filter((x) => x && String(x.bookId) === String(backfillBook.id));
+          const plan = TakeoffAdapter.planTakeoffBackfill(execution, { items: updItems });
+          const backfill = {
+            requested: true,
+            applied: false,
+            reason: plan.reason,
+            bookId: backfillBook.id,
+            updated: [],
+            skipped: plan.skipped,
+          };
+          if (plan.applicable) {
+            const arr = Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [];
+            const idxById = new Map();
+            for (let i = 0; i < arr.length; i += 1) {
+              const row = arr[i];
+              if (row && String(row.bookId) === String(backfillBook.id)) idxById.set(String(row.id), i);
+            }
+            const at = this.now();
+            const by = ctx.p.userId;
+            for (const u of plan.updates) {
+              const pos = idxById.get(String(u.itemId));
+              // plan 已按同一份条目挑过，理论上到不了这里；防御性跳过，绝不新建条目。
+              if (pos === undefined) continue;
+              // 就地只改 measuredQty + 更新痕迹：quantity / unitPrice / amount 原样保留（不自动改金额）。
+              arr[pos] = { ...arr[pos], measuredQty: u.measuredQty, updatedAt: at, updatedBy: by };
+              backfill.updated.push({
+                itemId: u.itemId, measuredQty: u.measuredQty, beforeMeasuredQty: u.beforeMeasuredQty,
+              });
+            }
+            if (backfill.updated.length) {
+              backfill.applied = true;
+              // 与条目 CRUD 同口径：写 audit（BUDGET_ITEM_BACKFILLED），**不写 agentCalls**
+              //（回填是写清单条目，不是一次 AI 对话动作）。
+              this.audit('BUDGET_ITEM_BACKFILLED', ctx.p, backfillBook.id, JSON.stringify({
+                bookId: backfillBook.id,
+                skillId: routed ? routed.skillId : '',
+                updated: backfill.updated.length,
+                items: backfill.updated.map((x) => x.itemId),
+              }));
+              this.flush();
+            }
+          }
+          return ok({ routed, execution, backfill });
         };
-        if (plan.applicable) {
-          const arr = Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [];
-          const idxById = new Map();
-          for (let i = 0; i < arr.length; i += 1) {
-            const row = arr[i];
-            if (row && String(row.bookId) === String(backfillBook.id)) idxById.set(String(row.id), i);
-          }
-          const at = this.now();
-          const by = ctx.p.userId;
-          for (const u of plan.updates) {
-            const pos = idxById.get(String(u.itemId));
-            // plan 已按同一份条目挑过，理论上到不了这里；防御性跳过，绝不新建条目。
-            if (pos === undefined) continue;
-            // 就地只改 measuredQty + 更新痕迹：quantity / unitPrice / amount 原样保留（不自动改金额）。
-            arr[pos] = { ...arr[pos], measuredQty: u.measuredQty, updatedAt: at, updatedBy: by };
-            backfill.updated.push({
-              itemId: u.itemId, measuredQty: u.measuredQty, beforeMeasuredQty: u.beforeMeasuredQty,
-            });
-          }
-          if (backfill.updated.length) {
-            backfill.applied = true;
-            // 与条目 CRUD 同口径：写 audit（BUDGET_ITEM_BACKFILLED），**不写 agentCalls**
-            //（回填是写清单条目，不是一次 AI 对话动作）。
-            this.audit('BUDGET_ITEM_BACKFILLED', ctx.p, backfillBook.id, JSON.stringify({
-              bookId: backfillBook.id,
-              skillId: routed ? routed.skillId : '',
-              updated: backfill.updated.length,
-              items: backfill.updated.map((x) => x.itemId),
-            }));
-            this.flush();
-          }
+
+        // 【受控异步通道（默认关）】宿主显式声明 runner 是异步执行器（setTakeoffRunner(fn,{async:true})）
+        // 时走适配层的异步入口：runner 返回 Promise 时 await 它，用 resolve 出来的结果走同一份收束
+        // （回填 / 审计口径一字不变）。端点此时 return 的是 Promise，由 engine.request 兜住 await。
+        // 未声明（默认）→ 仍走同步入口 executeTakeoff：runner 返回 Promise 一律如实
+        // RUNNER_ASYNC_UNSUPPORTED（行为与改前 100% 一致）。
+        if (this.takeoffRunnerAsync === true) {
+          return TakeoffAdapter.executeTakeoffAsync({ routed, execute: true, runner })
+            .then((execution) => finishTakeoffRoute(execution));
         }
-        return ok({ routed, execution, backfill });
+        const execution = TakeoffAdapter.executeTakeoff({ routed, execute: true, runner });
+        return finishTakeoffRoute(execution);
       }
       return ok({ routed });
     }
@@ -8247,6 +8375,11 @@ export class OpsEngine {  /**
       // 【校验兜底】候选必须过 validateItem + 硬约束（K2–K8，含候选间 K8 去重）才落库；
       //   不过 → 丢弃并在 rejected 里记录原因（A4）；source 一律强制 'ai'（P4）。
       // 【失败不落库】生成器抛错 / 返回 Promise / 非数组 / 空数组 → 不改库、不写审计、如实回报（A6）。
+      // 【异步生成器（受控异步通道 · 默认关）】宿主注入时显式声明 setAiItemGenerator(fn,{async:true})
+      //   → 本分支改走 adapter 的异步入口 generateAiItemCandidatesAsync：生成器返回 Promise 时 await
+      //   它，resolve 出来的候选数组走同一份校验兜底 / 落库 / 审计 / 响应；端点此时 return Promise，
+      //   由 engine.request → server 入口 await 后再响应。不声明（默认）仍走同步入口，返回 Promise
+      //   一律如实 GENERATOR_ASYNC_UNSUPPORTED（既有契约零回归）。
       // 【审计】落库成功写 audit BUDGET_ITEM_GENERATED（detail 带 mode:'llm'），
       //   **不写 agentCalls**（条目生成不是一次 AI 对话动作，沿用条目 CRUD 口径，A5）。
       if (body.llm === true) {
@@ -8270,53 +8403,87 @@ export class OpsEngine {  /**
             unit: x.unit,
           })),
         };
+        // 【收束】拿到 gen 之后的一切（校验兜底 + 落库 + 审计 + 响应）收进一个局部函数：
+        //   · 同步分支（默认）立刻调用它 → 返回值与改前逐字段一致；
+        //   · 异步分支（宿主 setAiItemGenerator(fn,{async:true})）把它挂到 Promise 上，
+        //     由 engine.request / server 入口 await 后再响应。
+        // 落库前按「当下」的条目重算 existingItems：异步 LLM 调用可能几十秒，期间若别的请求
+        // 往这本书加过条目，K8 去重仍按最新库判定，不会因快照过期而重复落库（同步路径结果不变）。
+        const finishAiItemGenerate = (gen) => {
+          // 【await 后重查（TOCTOU 守卫 · QA MEDIUM-1）】异步生成器在 await 期间书可能被
+          //   锁定/作废/清单已发送/删除 —— 只读边界（K9/K10）必须在「落库前」按当下库重查一遍，
+          //   否则会把条目写进已锁定的书。同步路径无 yield 点，这里对它是等价的（结果不变）。
+          const nowBooks = Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [];
+          const nowBook = nowBooks.find((x) => x && String(x.id) === String(book.id)) || null;
+          if (!nowBook) return ctx.fail(404, 'BOOK_NOT_FOUND', '预算书不存在');
+          const roNow = BudgetItems.bookItemsReadonly(nowBook);
+          if (roNow) return ctx.fail(409, roNow.code, roNow.message);
+          const at = this.now();
+          const plan = AiItemGenerator.planAiItemCandidates(gen.candidates, {
+            listKeys,
+            // 按「当下」的条目重算（不是 await 之前那份快照）：K8 去重永远对着最新库。
+            existingItems: (Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [])
+              .filter((x) => x && String(x.bookId) === String(book.id)),
+          });
+          const rejected = gen.generated ? plan.rejected : [];
+          const created = [];
+          if (gen.generated && plan.applicable) {
+            for (const cand of plan.accepted) {
+              const seq = BudgetItems.nextSeqOf(this.d.budgetItems, book.id, cand.listKey);
+              const id = BudgetItems.itemIdOf(book.id, cand.listKey, seq);
+              const row = BudgetItems.makeItem({
+                id, bookId: book.id, groupId: book.groupId, groupCode: book.groupCode,
+                listKey: cand.listKey, seq, name: cand.name, spec: cand.spec, unit: cand.unit,
+                quantity: cand.quantity, unitPrice: cand.unitPrice, remark: cand.remark,
+                source: 'ai',
+              }, { now: at, by: ctx.p.userId });
+              this.d.budgetItems.push(row);
+              created.push({ listKey: cand.listKey, id: row.id, name: row.name, source: 'ai' });
+            }
+          }
+          if (created.length) {
+            this.audit('BUDGET_ITEM_GENERATED', ctx.p, book.id, JSON.stringify({
+              bookId: book.id, tierKey, listKeys, mode: 'llm',
+              created: created.length, skipped: rejected.length,
+            }));
+            this.flush();
+          }
+          return ctx.ok({
+            created: created.length,
+            skipped: rejected.length,
+            items: created,
+            source: 'ai',
+            mode: 'llm',
+            generated: gen.generated,
+            reason: gen.reason,
+            rejected,
+            note: gen.generated
+              ? '条目级 AI 生成：LLM 候选经 maskSensitive 脱敏 + validateItem 规则校验兜底后才落库'
+              : `条目级 AI 生成未执行（${gen.reason}）：不改库、不写审计`,
+          });
+        };
+
+        // 【受控异步通道（默认关）】宿主显式声明生成器是异步的（setAiItemGenerator(fn,{async:true})）
+        // 时走适配层的异步入口：生成器返回 Promise 时 await 它，resolve 出来的候选数组走同一份
+        // 校验兜底 / 落库 / 审计 / 响应（脱敏仍由 adapter 前置完成，绕过不了）。端点此时 return 的
+        // 是 Promise，由 engine.request 兜住 await。
+        // 未声明（默认）→ 仍走同步入口 generateAiItemCandidates：返回 Promise 一律如实
+        // GENERATOR_ASYNC_UNSUPPORTED（行为与改前 100% 一致）。
+        if (this.aiItemGeneratorAsync === true) {
+          return AiItemGenerator.generateAiItemCandidatesAsync({
+            context: rawContext,
+            llm: true,
+            generator: this.getAiItemGenerator(),
+            mask: maskSensitive,
+          }).then((gen) => finishAiItemGenerate(gen));
+        }
         const gen = AiItemGenerator.generateAiItemCandidates({
           context: rawContext,
           llm: true,
           generator: this.getAiItemGenerator(),
           mask: maskSensitive,
         });
-        const at = this.now();
-        const plan = AiItemGenerator.planAiItemCandidates(gen.candidates, {
-          listKeys,
-          existingItems,
-        });
-        const rejected = gen.generated ? plan.rejected : [];
-        const created = [];
-        if (gen.generated && plan.applicable) {
-          for (const cand of plan.accepted) {
-            const seq = BudgetItems.nextSeqOf(this.d.budgetItems, book.id, cand.listKey);
-            const id = BudgetItems.itemIdOf(book.id, cand.listKey, seq);
-            const row = BudgetItems.makeItem({
-              id, bookId: book.id, groupId: book.groupId, groupCode: book.groupCode,
-              listKey: cand.listKey, seq, name: cand.name, spec: cand.spec, unit: cand.unit,
-              quantity: cand.quantity, unitPrice: cand.unitPrice, remark: cand.remark,
-              source: 'ai',
-            }, { now: at, by: ctx.p.userId });
-            this.d.budgetItems.push(row);
-            created.push({ listKey: cand.listKey, id: row.id, name: row.name, source: 'ai' });
-          }
-        }
-        if (created.length) {
-          this.audit('BUDGET_ITEM_GENERATED', ctx.p, book.id, JSON.stringify({
-            bookId: book.id, tierKey, listKeys, mode: 'llm',
-            created: created.length, skipped: rejected.length,
-          }));
-          this.flush();
-        }
-        return ctx.ok({
-          created: created.length,
-          skipped: rejected.length,
-          items: created,
-          source: 'ai',
-          mode: 'llm',
-          generated: gen.generated,
-          reason: gen.reason,
-          rejected,
-          note: gen.generated
-            ? '条目级 AI 生成：LLM 候选经 maskSensitive 脱敏 + validateItem 规则校验兜底后才落库'
-            : `条目级 AI 生成未执行（${gen.reason}）：不改库、不写审计`,
-        });
+        return finishAiItemGenerate(gen);
       }
 
       const tplByList = {};

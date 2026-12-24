@@ -174,6 +174,11 @@ export function createAppServer(engine = new OpsEngine()) {
         // X-05 / P0：engine 侧已按 tokenCandidates 支持 Authorization / X-Auth-Token /
         // X-Access-Token / Cookie 四通道回退，此处只补充 Cookie 的写入与清除。
         result = engine.request({ method: req.method, path: pathname, query, body, headers: req.headers });
+        // 【受控异步通道】只有宿主显式声明 runner / generator 是异步的
+        // （setTakeoffRunner(fn,{async:true}) / setAiItemGenerator(fn,{async:true})）时，
+        // engine.request 才会返回 Promise（那两个端点需要 await 真实异步执行器 / LLM）。
+        // 其余情况 result 是普通对象，**不 await**（同步路径一字不变，零额外开销）。
+        if (result && typeof result.then === 'function') result = await result;
         res.writeHead(result.status, {
           ...SECURITY_HEADERS,
           'Content-Type': 'application/json; charset=utf-8',
