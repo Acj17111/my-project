@@ -152,6 +152,34 @@ node scripts/ci_post_push_check.mjs --only eol --no-report
 
 > ⚠ **最容易踩的坑**：id 拼错不会报错，而是「0 组全过」。跑完请核对输出里的「通过 N」，N 应等于你列的组数。
 
+### 五·附：边界写法速查表（照着跑）
+
+> 下面 7 条是本节表格对应的**可复制命令**，按「怎么写 → 预期退出码 → 预期输出 → 是否正常」排好。
+> 依序跑一遍，输出应当与「预期输出」列一致；不一致就说明脚本行为变了，需要回头验证。
+
+| # | 命 令（直接复制） | 退出码 | 预期输出（只看结论行） | 是否正常 | 说明 |
+|---|---|---|---|---|---|
+| 1 | `node scripts/ci_post_push_check.mjs --only eoll --no-report` | **0** | `通过 0 / 失败 0 / 跳过 0` | ⚠ 异常但正常退出 | id 拼错**不报错**，等价「0 组全过」→ 必须看「通过 N」 |
+| 2 | `node scripts/ci_post_push_check.mjs --only EOL --no-report` | **0** | `通过 0 / 失败 0 / 跳过 0` | ⚠ 异常但正常退出 | id 区分大小写，`EOL` ≠ `eol` |
+| 3 | `node scripts/ci_post_push_check.mjs --only --no-report` | **2** | `[FAIL] --only 后需要跟一个值` | ✓ 预期报错 | `--only` 在命令末尾、无值 |
+| 4 | `node scripts/ci_post_push_check.mjs --only eol,eol --no-report` | **0** | `通过 1 / 失败 0 / 跳过 0` | ✓ 正常 | 重复 id 自动去重，只跑 1 次 |
+| 5 | `node scripts/ci_post_push_check.mjs --only eol, docs --no-report` | **2** | `[FAIL] 未知参数：docs` | ✓ 预期报错 | 逗号后空格未加引号 → `docs` 成多余参数 |
+| 6 | `node scripts/ci_post_push_check.mjs --only "eol, docs" --no-report` | **0** | `通过 1 / 失败 0 / 跳过 1`（eol PASS，docs SKIP） | ✓ 正常 | 加引号后空格被 trim；**建议直接不加空格** |
+| 7 | `node scripts/ci_post_push_check.mjs --only sideeffect,eol,comment --no-report` | **0** | `通过 3 / 失败 0 / 跳过 0`，顺序 `eol → comment → sideeffect` | ✓ 正常 | 输出**固定按脚本顺序**，不按书写顺序 |
+
+**结果判读速查**
+
+| 看到的输出 | 含义 | 下一步 |
+|---|---|---|
+| `通过 0 / 失败 0 / 跳过 0` | 0 组被执行（id 没匹配上） | 核对 id 拼写与大小写（见「二、7 个组 id」） |
+| `通过 1 / 失败 0 / 跳过 1` | 1 组实际跑且 PASS，另 1 组 SKIP | SKIP 是预期（如 docs 没改），正常 |
+| `[FAIL] --only 后需要跟一个值` | `--only` 缺参数 | 在 `--only` 后补上组 id |
+| `[FAIL] 未知参数：xxx` | 有参数没被识别（多半是空格或拼写） | 去掉多余参数，或给整个 `--only` 值加引号 |
+| 退出码 2 | 参数/环境问题 | 按提示修正后重跑 |
+
+> 第 1、2 条是**故意写错**的：跑出来是退出码 0 且「通过 0」，属于预期内的陷阱演示，不代表脚本坏了。
+> 日常只需跑正常写法（`--only eol`、`--only v2api,comment` 这类）。
+
 ---
 
 ## 六、退出码
