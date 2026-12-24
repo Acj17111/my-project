@@ -124,3 +124,11 @@ scripts/push_with_check.sh
 # 适用条件：仓库根下 .sheet-materials/ 整个目录；只在建表过程中用，属过程产物，不入库
 .sheet-materials/
 
+
+# docchk / md2docx 转换过程临时文件（2026-12-24：preheat 关闭）
+# 作用范围：docs/ 下的检查备份与临时产物；仓库内任意位置的 tmp_*.py 脚本与 tmp_*.out 输出
+docs/*.chkbak
+docs/*.fixtmp
+docs/*.docx.t
+tmp_*.py
+tmp_*.out
