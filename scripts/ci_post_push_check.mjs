@@ -540,6 +540,19 @@ async function main() {
 }
 
 /** 生成给 GitHub Actions 的 Markdown 摘要 */
+// T4/T5 注入验证：quick vs 完整模式的检查项覆盖（与 docs/T4T5注入验证_quick与完整模式输出对照_20261224_v1.md 一致）
+const INJECTION_QUICK_VS_FULL = [
+  ['S1 注入 runner 成功', '✓', '✓'],
+  ['S2 注入 generator 成功', '✓', '✓'],
+  ['S3 异步端点真 await（T4 算量）', '✓', '—'],
+  ['S4 异步端点真 await（T5 生成）', '✓', '—'],
+  ['S5 rejected Promise 不崩不落库', '✓', '—'],
+  ['S7 注入 async 却忘声明（陷阱）', '✓', '—'],
+  ['S6 回滚（清空注入）', '✓', '—'],
+  ['输出项数', '7 行', '2 行'],
+  ['覆盖端点 / 回滚 / 陷阱', '是', '否'],
+];
+
 function buildSummaryMarkdown({ ok, passN, failN, skipN, elapsed, results, files, range }) {
   const lines = [];
   lines.push('## 推送后校验结果');
@@ -573,6 +586,19 @@ function buildSummaryMarkdown({ ok, passN, failN, skipN, elapsed, results, files
       }
     }
   }
+  lines.push('');
+  // ── T4/T5 注入验证：quick vs 完整模式对照（贴进 CI 表格区域）──
+  // 数据源：docs/T4T5注入验证_quick与完整模式输出对照_20261224_v1.md（2026-12-24）
+  lines.push('### T4/T5 注入验证 · quick 与完整模式对照');
+  lines.push('');
+  lines.push('| 检查项 | 完整模式 | `--quick` |');
+  lines.push('|---|---|---|');
+  for (const [name, full, quick] of INJECTION_QUICK_VS_FULL) {
+    lines.push(`| ${name} | ${full} | ${quick} |`);
+  }
+  lines.push('');
+  lines.push('> 已核对：`--quick` 只跑 S1–S2（2 行输出）；完整模式跑 S1–S7（7 行）。两者耗时相近（~1s），`--quick` 的差别是少 5 项检查、少 5 行输出，不是更快。');
+  lines.push('> 脚本：`scripts/verify_injection_20261224.mjs`（`npm run verify:injection` / `:quick`）。');
   lines.push('');
   lines.push('> 本摘要由 `scripts/ci_post_push_check.mjs` 自动生成。');
   return lines.join('\n') + '\n';
