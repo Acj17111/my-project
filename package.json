@@ -94,6 +94,7 @@
   "verify:backfill:json": "node scripts/verify_ci_backfill.mjs --all --json",
   "verify:injection": "node scripts/verify_injection_20261224.mjs",
   "verify:injection:json": "node scripts/verify_injection_20261224.mjs --json",
+  "verify:injection:quick": "node scripts/verify_injection_20261224.mjs --quick",
   "prepush": "bash scripts/pre-push-check-manual.sh",
     "prepush:json": "bash scripts/pre-push-check-manual.sh --json",
     "check:refignore": "node scripts/check_ref_ignore_20261216.mjs",
