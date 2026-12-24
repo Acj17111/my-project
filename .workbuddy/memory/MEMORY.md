@@ -21,6 +21,11 @@
 
 **提交规范**：Conventional Commits，`type(scope): 中文描述`，首行 ≤72 字符。
 
+**「以后每次改动都先跑一遍 `verify:injection`」（2026-12-25 用户明确要求）** —— 改动（含文档）提交/推送前先跑 `npm run verify:injection`（T4/T5 宿主注入接入后验证，S1–S7；期望 exit 0、全 PASS）。
+- 用途：确认注入未被打断（注入进槽 + 异步声明 + 端点真 await + rejected 不崩 + 回滚 + 「注入 async 却忘声明」陷阱）。
+- 若涉及注入/异步通道改动：改完必须重跑；`--quick` 只跑 S1–S2，**不算数**（验收级须完整模式）。
+- 相关：`scripts/verify_injection_20261224.mjs`、`docs/T4T5宿主注入_接入验收步骤_20261225_v1.md`
+
 ---
 
 ## 一、数据基准与依赖
