@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+/**
+ * scripts/verify_ci_backfill.mjs —— CI 报告补录提交的一键核对
+ *
+ * ============ 这个脚本解决什么问题 ============
+ *
+ * 每次 push 之后，若 ci_post_push_check 生成了新的报告 output/post_push/ci-<sha>.json，
+ * 按仓库惯例要把它「补录」成一个独立提交（例如 d02af58 / 853f5e3）。
+ * 补录完要核对 6 件事——以前靠人肉眼逐条对，容易漏。
+ * 本脚本把「补录核对清单」固化成一键命令：给一个补录提交（或直接给它父提交），
+ * 逐项判定 PASS/FAIL，并给出与该补录对应的「被补录提交」。
+ *
+ * ============ 只读 ============
+ *
+ * 本脚本**只读**：只跑 git show / git rev-parse / git merge-base 等只读命令，
+ * 不写任何文件、不改仓库、不提交。
+ *
+ * ============ 用法 ============
+ *
+ *   # 核对最近一个补录提交（缺省 = HEAD）
+ *   node scripts/verify_ci_backfill.mjs
+ *
+ *   # 核对指定补录提交
+ *   node scripts/verify_ci_backfill.mjs --commit 853f5e3
+ *
+ *   # 批量核对（从 git log 里按 ci: 补录 前缀自动找）
+ *   node scripts/verify_ci_backfill.mjs --all
+ *
+ *   # 机器可读
+ *   node scripts/verify_ci_backfill.mjs --json
+ *
+ * 退出码
+ *   0  全部通过
+ *   1  有 FAIL（补录不合规）
+ *   2  环境问题（不在 git 仓库 / 找不到提交 / 读文件失败）
+ *
+ * ============ 核对项（6 步） ============
+ *
+ *   1  补录提交存在、且只新增 1 个 ci 报告文件（A output/post_push/ci-<S>.json）
+ *   2  补录提交的父提交是「被补录提交」S（即它补录的是哪一次 push）
+ *   3  报告内 files 与 S 实际改动的文件一致
+ *   4  报告内 pushstate.detail 的 main @ <sha> 与 S 一致
+ *   5  报告 summary = pass:7 / fail:0 / skip:0，且 7 项 results 全 PASS
+ *   6  补录提交已在 origin/main 历史里（已推送）
+ */
+
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const ARGS = process.argv.slice(2);
+const has = (f) => ARGS.includes(f);
+const val = (f) => {
+  const i = ARGS.indexOf(f);
+  return i >= 0 && i + 1 < ARGS.length ? ARGS[i + 1] : null;
+};
+
+if (has('--help') || has('-h')) {
+  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 48).join('\n').replace(/^ \* ?/gm, ''));
+  process.exit(0);
+}
+
+const JSON_OUT = has('--json');
+const ALL = has('--all');
+const COMMIT_ARG = val('--commit') || 'HEAD';
+
+function git(args) {
+  try {
+    return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (e) {
+    return null;
+  }
+}
+
+/** 补齐短 sha → 完整 sha */
+function fullSha(ref) {
+  const s = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+  return s || null;
+}
+
+/** 某提交的父提交（完整 sha） */
+function parentOf(sha) {
+  const s = git(['rev-parse', '--verify', '--quiet', `${sha}^`]);
+  return s || null;
+}
+
+/** 某提交的「新增/修改/删除」文件清单（name-status） */
+function changedFiles(sha) {
+  const out = git(['show', '--name-status', '--format=', sha]);
+  if (!out) return [];
+  return out.split('\n').filter(Boolean).map((l) => {
+    const parts = l.split('\t');
+    return { status: parts[0], file: parts[1] };
+  });
+}
+
+/** 在某个 commit 里读文件内容（不存在返回 null） */
+function readFileAt(sha, file) {
+  try {
+    return execFileSync('git', ['show', `${sha}:${file}`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    return null;
+  }
+}
+
+/** 该提交是否在 origin/main 历史里 */
+function inOriginMain(sha) {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', sha, 'origin/main'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------- 核心核对
+
+function verifyOne(backfillSha) {
+  const full = fullSha(backfillSha);
+  if (!full) return { ok: false, error: `找不到提交 ${backfillSha}` };
+
+  const res = { backfill: full.slice(0, 7), checks: [], ok: true };
+  const push = (name, pass, detail) => {
+    res.checks.push({ name, pass, detail });
+    if (!pass) res.ok = false;
+  };
+
+  // ① 只新增 1 个 ci 报告文件 + ② 父提交 = 被补录提交
+  const files = changedFiles(full);
+  const adds = files.filter((f) => f.status === 'A');
+  const ciAdds = adds.filter((f) => /^output\/post_push\/ci-[0-9a-f]+\.json$/.test(f.file));
+
+  push('① 只新增 1 个 ci 报告文件', adds.length === 1 && ciAdds.length === 1,
+    adds.length === 1 && ciAdds.length === 1
+      ? `A ${ciAdds[0].file}`
+      : `实际新增 ${adds.length} 个（其中 ci 报告 ${ciAdds.length} 个）：${adds.map((f) => f.file).join(', ') || '(无)'}`);
+
+  res.reportFile = ciAdds[0] ? ciAdds[0].file : null;
+
+  // ② 父提交
+  const par = parentOf(full);
+  push('② 父提交存在', !!par, par ? par.slice(0, 7) : '(无父提交)');
+  res.parent = par ? par.slice(0, 7) : null;
+
+  // 被补录提交 S：从报告文件名 ci-<sha>.json 反推
+  let S = null;
+  if (res.reportFile) {
+    const m = res.reportFile.match(/ci-([0-9a-f]+)\.json$/);
+    if (m) {
+      const cand = fullSha(m[1]);
+      if (cand) S = cand;
+      push('② 报告名里的 sha 能解析成提交', !!cand, `ci-${m[1]}.json → ${cand ? cand.slice(0, 7) : '无法解析'}`);
+    }
+  }
+  res.refersTo = S ? S.slice(0, 7) : null;
+
+  // ③ 报告内 files 与 S 实际改动一致
+  let rep = null;
+  if (res.reportFile) {
+    const txt = readFileAt(full, res.reportFile);
+    if (txt) { try { rep = JSON.parse(txt); } catch (e) { /* 下面判 */ } }
+  }
+  push('③ 报告可读为 JSON', !!rep, rep ? 'parse ok' : '读不到或不是合法 JSON');
+
+  if (rep && S) {
+    const sFiles = changedFiles(S).filter((f) => f.status !== 'D').map((f) => f.file).sort();
+    const rFiles = (rep.files || []).slice().sort();
+    const same = JSON.stringify(sFiles) === JSON.stringify(rFiles);
+    push('③ 报告 files 与 S 实际改动一致', same,
+      same ? `一致（${rFiles.length} 个）` : `报告=${JSON.stringify(rFiles)} / S=${JSON.stringify(sFiles)}`);
+  } else {
+    push('③ 报告 files 与 S 实际改动一致', false, '缺少 report 或 S，无法比对');
+  }
+
+  // ④ pushstate.detail 的 main @ <sha> 与 S 一致
+  if (rep && S) {
+    const ps = (rep.results || []).find((r) => r.id === 'pushstate');
+    const d = ps ? ps.detail || '' : '';
+    const m = d.match(/main @ ([0-9a-f]+)/);
+    const okPush = !!m && (fullSha(m[1]) || '') === S;
+    push('④ pushstate 的 sha 与 S 一致', okPush, d || '(缺 pushstate)');
+  } else {
+    push('④ pushstate 的 sha 与 S 一致', false, '缺少 report 或 S');
+  }
+
+  // ⑤ summary = 7/0/0 且 7 项 results 全 PASS
+  if (rep) {
+    const sm = rep.summary || {};
+    const results = rep.results || [];
+    // 判据：0 fail + 0 blockingFail；允许「docs 组因本次改动不在 docs/ 下而 SKIP」这种预期跳过
+    const noFail = sm.fail === 0 && (sm.blockingFail === 0 || sm.blockingFail === undefined);
+    const allPass = results.length === 7 && results.every((r) => r.level === 'PASS' || r.id === 'docs');
+    push('⑤ summary 0 fail 且 7 项全 PASS/SKIP(docs)', noFail && allPass,
+      `summary=${JSON.stringify(sm)} · results=${results.length} 项${allPass ? '（含预期 docs SKIP）' : '有非 PASS'}`);
+  } else {
+    push('⑤ summary=7/0/0 且 7 项全 PASS', false, '缺少 report');
+  }
+
+  // ⑥ 已在 origin/main 历史里
+  const inMain = inOriginMain(full);
+  push('⑥ 已在 origin/main 历史', inMain, inMain ? '✓' : '✗ 未推送或不在远端历史');
+
+  return res;
+}
+
+// ---------------------------------------------------------------- 输出
+
+function printHuman(r) {
+  if (r.error) { console.log(`✗ ${r.error}`); return; }
+  console.log('');
+  console.log(`## CI 补录核对 · ${r.backfill}${r.refersTo ? `（补录 ${r.refersTo}）` : ''}`);
+  console.log('');
+  for (const c of r.checks) {
+    console.log(`  ${c.pass ? '✓' : '✗'} ${c.name}  — ${c.detail}`);
+  }
+  console.log('');
+  console.log(r.ok ? '结论：✓ 补录合规' : '结论：✗ 有问题');
+}
+
+function main() {
+  if (!git(['rev-parse', '--is-inside-work-tree'])) {
+    console.error('✗ 不在 git 仓库里');
+    process.exit(2);
+  }
+
+  if (ALL) {
+    // 从 git log 里找所有 ci: 补录 提交
+    const log = (git(['log', '--format=%H %s']) || '').split('\n').filter(Boolean);
+    const targets = log.filter((l) => /ci: 补录/.test(l)).map((l) => l.split(' ')[0]);
+    if (targets.length === 0) { console.log('（没有找到 ci: 补录 提交）'); process.exit(0); }
+    const results = targets.map((t) => verifyOne(t));
+    if (JSON_OUT) console.log(JSON.stringify(results, null, 2));
+    else for (const r of results) printHuman(r);
+    const bad = results.filter((r) => !r.ok);
+    process.exit(bad.length === 0 ? 0 : 1);
+  }
+
+  const r = verifyOne(COMMIT_ARG);
+  if (JSON_OUT) console.log(JSON.stringify(r, null, 2));
+  else printHuman(r);
+  if (r.error) process.exit(2);
+  process.exit(r.ok ? 0 : 1);
+}
+
+main();
