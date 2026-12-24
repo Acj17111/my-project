@@ -20,6 +20,20 @@
  *   3. 不内置 `child_process` / `fetch` / `http` —— 纯函数模块，`check_script_sideeffects --shared`
  *      判为只读库模块。
  *   4. 凭据走统一入口（调用方负责），本模块不读环境变量。
+ *
+ * 【T4 实施补强（立项 TC-T4-20261222-01 §二 1–5，2026-12-23）】
+ *   ① runner 注入接口：`isTakeoffRunner` / `normalizeTakeoffRunner` 是**唯一校验入口**。
+ *      runner 必须是函数；非函数（undefined / null / 字符串 / 对象 / 数字）一律给
+ *      `reason:'NO_RUNNER'`，**不抛错**。`executeTakeoff` 内部也只走这一处校验。
+ *   ② 凭据统一入口（P3 已采纳）：本模块**不读环境变量、不接触凭据**。执行器需要的密钥/令牌
+ *      由注入方在 runner 闭包里自带（谁注入谁负责）。因此本文件里没有、也不应出现任何
+ *      环境变量读取语句（验收 A5）。
+ *   ③ 结果回填的「挑选」在这里（`planTakeoffBackfill`，纯函数，不写库）：只挑
+ *      `measuredQty`（实测工程量），**不碰 quantity / unitPrice / amount** ——
+ *      「不自动改既有金额」由字段选择本身保证；真正落库由 engine 端点做（P4：默认关）。
+ *   ④ 契约仍是**同步**的：runner 返回 thenable（Promise）时不能如实回报「已执行」
+ *      （否则调用方会把 Promise 当结果用），如实返回 `RUNNER_ASYNC_UNSUPPORTED`，
+ *      不抛错、不落库。异步执行器需由注入方在 runner 内部收束，或另立契约版本。
  */
 
 /**
@@ -29,8 +43,35 @@
  */
 export const TAKEOFF_EXECUTE_DEFAULT = false;
 
-/** 适配器版本号（占位，便于调用方判断契约版本） */
-export const TAKEOFF_ADAPTER_VERSION = '1.0.0';
+/** 适配器版本号（1.1.0：T4 实施 —— runner 显式注入校验 + 回填挑选纯函数） */
+export const TAKEOFF_ADAPTER_VERSION = '1.1.0';
+
+/**
+ * runner 契约版本（注入方据此判断入参/出参形状）。
+ * 入参：`request = { skillId, command, params }`（buildTakeoffRequest 的产出）
+ * 出参：`{ ok: boolean, output?: any }`；回填时 output 约定为 `{ items: [{ itemId, measuredQty }] }`
+ */
+export const TAKEOFF_RUNNER_CONTRACT_VERSION = '1.0.0';
+
+/** 执行结果的 reason 枚举（调用方/测试断言用；值即返回字段的字面量） */
+export const TAKEOFF_EXECUTE_REASONS = Object.freeze({
+  OK: 'OK',
+  EXECUTE_DISABLED: 'EXECUTE_DISABLED',
+  NO_ROUTED_SKILL: 'NO_ROUTED_SKILL',
+  NO_RUNNER: 'NO_RUNNER',
+  RUNNER_THREW: 'RUNNER_THREW',
+  RUNNER_ASYNC_UNSUPPORTED: 'RUNNER_ASYNC_UNSUPPORTED',
+  RUNNER_BAD_RESULT: 'RUNNER_BAD_RESULT',
+});
+
+/** 回填挑选的 reason 枚举 */
+export const TAKEOFF_BACKFILL_REASONS = Object.freeze({
+  OK: 'OK',
+  NOT_EXECUTED: 'NOT_EXECUTED',
+  RUNNER_NOT_OK: 'RUNNER_NOT_OK',
+  NO_OUTPUT_ITEMS: 'NO_OUTPUT_ITEMS',
+  NOTHING_TO_UPDATE: 'NOTHING_TO_UPDATE',
+});
 
 /**
  * 从路由结果构造一个「可执行请求」（纯函数，不执行）。
@@ -49,14 +90,42 @@ export function buildTakeoffRequest(routed) {
 }
 
 /**
+ * 是不是一个「可以注入的执行器」（唯一判据）。
+ *
+ * @param {*} candidate
+ * @returns {boolean}
+ */
+export function isTakeoffRunner(candidate) {
+  return typeof candidate === 'function';
+}
+
+/**
+ * runner 显式注入点的校验/规范化（唯一入口）。
+ * 非函数一律**不抛错**，返回 `{ runner:null, reason:'NO_RUNNER' }` —— 「没有执行器」是常态
+ * （默认状态），不是异常。
+ *
+ * @param {*} candidate 调用方（宿主进程）传入的执行器
+ * @returns {{runner:Function|null, reason:string}}
+ */
+export function normalizeTakeoffRunner(candidate) {
+  if (!isTakeoffRunner(candidate)) {
+    return { runner: null, reason: TAKEOFF_EXECUTE_REASONS.NO_RUNNER };
+  }
+  return { runner: candidate, reason: TAKEOFF_EXECUTE_REASONS.OK };
+}
+
+/**
  * 执行算量请求（受控）。
  *
  * @param {object} p
  * @param {object} p.routed    routeBudgetSkill() 的返回值
  * @param {boolean} [p.execute] 显式开启执行；默认 false（不改现状）
- * @param {Function} [p.runner] 调用方注入的真实执行器（async 或 sync），
+ * @param {Function} [p.runner] 调用方注入的真实执行器（同步），
  *        形如 `(req) => ({ ok, output })`。**不注入就不执行**。
- * @returns {{executed:boolean, reason:string, request:object|null, result?:object}}
+ *        凭据由注入方在 runner 闭包里自带 —— 本模块不读环境变量（A5）。
+ * @returns {{executed:boolean, reason:string, request:object|null, result?:object, ok?:boolean, error?:string}}
+ *   `executed:true` 仅当 runner 被调用、未抛错、且返回了合契约的对象；
+ *   `ok` 为 `result.ok === true`（runner 自报成功），回填必须同时满足两者。
  */
 export function executeTakeoff(p) {
   const { routed, execute = TAKEOFF_EXECUTE_DEFAULT, runner } = p || {};
@@ -68,14 +137,92 @@ export function executeTakeoff(p) {
   if (execute !== true) {
     return { executed: false, reason: 'EXECUTE_DISABLED', request };
   }
-  if (typeof runner !== 'function') {
+  // 显式注入点校验（唯一入口）：非函数 → NO_RUNNER，不抛错。
+  const injected = normalizeTakeoffRunner(runner);
+  if (!injected.runner) {
     return { executed: false, reason: 'NO_RUNNER', request };
   }
   let result;
   try {
-    result = runner(request);
+    result = injected.runner(request);
   } catch (e) {
     return { executed: false, reason: 'RUNNER_THREW', request, error: String((e && e.message) || e) };
   }
-  return { executed: true, reason: 'OK', request, result };
+  // 同步契约：返回 thenable 时不得谎报 executed:true（否则调用方会把 Promise 当结果用）。
+  if (result && typeof result.then === 'function') {
+    return { executed: false, reason: 'RUNNER_ASYNC_UNSUPPORTED', request };
+  }
+  // 出参契约：必须是对象 { ok, output }；否则执行结果无法被调用方/回填消费。
+  if (!result || typeof result !== 'object') {
+    return {
+      executed: false, reason: 'RUNNER_BAD_RESULT', request,
+      error: 'runner 必须返回对象 { ok, output }',
+    };
+  }
+  return { executed: true, reason: 'OK', request, result, ok: result.ok === true };
+}
+
+/**
+ * 回填挑选（纯函数，不写库）——「执行结果里哪些量该回填到哪些条目」。
+ *
+ * 【为什么只回填 measuredQty】`measuredQty`（实测工程量）是条目上的**比对基准**，
+ * 不参与 itemAmountOf(quantity × unitPrice) —— 只写它就不可能改到既有金额（P4）。
+ * quantity / unitPrice / amount 一概不碰：要改价改量，走既有条目 CRUD 端点（人工确认）。
+ *
+ * 【不新建条目】只在 `opts.items`（本书现有条目）里按 `itemId` 命中；找不到的一律跳过
+ * （跳过原因如实返回，不抛错、不落库、不猜名字匹配）。
+ *
+ * @param {object} execution `executeTakeoff()` 的返回值
+ * @param {{items?: object[]}} [opts] items = 本书现有 budgetItems 行
+ * @returns {{applicable:boolean, reason:string,
+ *            updates:Array<{itemId:string, measuredQty:number, beforeMeasuredQty:number|null}>,
+ *            skipped:Array<{itemId:string, reason:string}>}}
+ */
+export function planTakeoffBackfill(execution, opts = {}) {
+  const no = (reason, skipped = []) => ({ applicable: false, reason, updates: [], skipped });
+  if (!execution || execution.executed !== true) {
+    return no(TAKEOFF_BACKFILL_REASONS.NOT_EXECUTED);
+  }
+  const runnerOk = execution.ok === true
+    || !!(execution.result && execution.result.ok === true);
+  if (!runnerOk) {
+    return no(TAKEOFF_BACKFILL_REASONS.RUNNER_NOT_OK);
+  }
+  const output = execution.result ? execution.result.output : null;
+  const rows = output && Array.isArray(output.items) ? output.items : null;
+  if (!rows || rows.length === 0) {
+    return no(TAKEOFF_BACKFILL_REASONS.NO_OUTPUT_ITEMS);
+  }
+  const items = Array.isArray(opts.items) ? opts.items : [];
+  const byId = new Map();
+  for (const it of items) {
+    if (it && it.id != null) byId.set(String(it.id), it);
+  }
+  const updates = [];
+  const skipped = [];
+  const seen = new Set();
+  for (const raw of rows) {
+    const itemId = (raw && typeof raw === 'object' && raw.itemId != null) ? String(raw.itemId) : '';
+    if (!itemId) { skipped.push({ itemId: '', reason: 'INVALID_ITEM_ID' }); continue; }
+    if (seen.has(itemId)) { skipped.push({ itemId, reason: 'DUPLICATE_ITEM' }); continue; }
+    seen.add(itemId);
+    const mq = raw.measuredQty;
+    if (typeof mq !== 'number' || !Number.isFinite(mq) || mq < 0) {
+      skipped.push({ itemId, reason: 'INVALID_MEASURED_QTY' });
+      continue;
+    }
+    const row = byId.get(itemId);
+    if (!row) { skipped.push({ itemId, reason: 'ITEM_NOT_FOUND' }); continue; }
+    const before = (typeof row.measuredQty === 'number' && Number.isFinite(row.measuredQty))
+      ? row.measuredQty : null;
+    if (before !== null && before === mq) { skipped.push({ itemId, reason: 'UNCHANGED' }); continue; }
+    updates.push({ itemId, measuredQty: mq, beforeMeasuredQty: before });
+  }
+  if (updates.length === 0) {
+    return {
+      applicable: false, reason: TAKEOFF_BACKFILL_REASONS.NOTHING_TO_UPDATE,
+      updates: [], skipped,
+    };
+  }
+  return { applicable: true, reason: TAKEOFF_BACKFILL_REASONS.OK, updates, skipped };
 }

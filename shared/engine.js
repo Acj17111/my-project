@@ -1229,6 +1229,11 @@ export class OpsEngine {  /**
     this.d = this.store.data || this.store.load();
     this.now = now;
     this.idempotency = new Map();
+    // 算量执行器（runner）注入槽（T4 立项 TC-T4-20261222-01 · P2 已采纳：runner 由外部注入）。
+    // 默认 null → 端点 execute:true 时如实 NO_RUNNER（安全基线 / 可回滚，验收 A8）。
+    // 注入只能由宿主进程显式调用 setTakeoffRunner(fn) 完成 —— HTTP 请求体传不了函数，
+    // 所以线上默认恒定 NO_RUNNER；本文件不硬编码任何命令、不读环境、不 spawn、不联网。
+    this.takeoffRunner = null;
     // 审计清理的触发状态（不落盘 —— 重启后从 0 计数、「上次清理时间」置空，
     // 首次 audit() 会立刻清一次，属于可接受的保守行为）。
     //   0                 —— 距上次清理已累积的 audit() 次数
@@ -1244,6 +1249,35 @@ export class OpsEngine {  /**
   }
 
   flush() { this.store.flush(); }
+
+  /**
+   * 注入算量执行器（runner）—— runner 的**唯一注入点**（T4 立项 TC-T4-20261222-01 · P2）。
+   *
+   * 【为什么是实例方法而不是端点参数】HTTP 请求体只能传 JSON，传不了函数；真正要跑执行器的
+   * 是宿主进程（WorkBuddy / OpenOPC），它在本进程里 new OpsEngine 后显式注入即可。
+   * 端点因此永远拿不到「请求体里塞进来的执行器」—— 默认恒 NO_RUNNER（可回滚，A8）。
+   *
+   * 【凭据】token / 密钥由注入方在 runner 闭包里自带，引擎与 adapter 都不读环境变量（A5）。
+   *
+   * @param {Function|null|undefined} runner `(request) => ({ ok, output })`；传 null/undefined 清空
+   * @returns {{ok:boolean, reason:string}} 非函数不入槽（ok:false / INVALID_RUNNER），**不抛错**
+   */
+  setTakeoffRunner(runner) {
+    if (runner === null || runner === undefined) {
+      this.takeoffRunner = null;
+      return { ok: true, reason: 'CLEARED' };
+    }
+    if (typeof runner !== 'function') {
+      return { ok: false, reason: 'INVALID_RUNNER' };
+    }
+    this.takeoffRunner = runner;
+    return { ok: true, reason: 'OK' };
+  }
+
+  /** 读当前注入的 runner（未注入 → null；只读，不触发执行） */
+  getTakeoffRunner() {
+    return typeof this.takeoffRunner === 'function' ? this.takeoffRunner : null;
+  }
 
   // ---------------- v2 基础设施（L0 分支语义一字不改） ----------------
   rebuildV2() {
@@ -6246,6 +6280,9 @@ export class OpsEngine {  /**
     //   不新增角色、不放宽到全员；未登录由 authorizeV2 返回 401。
     // 【不记流水】两条端点都只读：**不写 audit、不写 agentCalls**。
     //   路由不是「一次 AI 动作」，别让它去挤屏 22 的调用次数。
+    //   【T4 例外，仅一处】POST /route 显式 execute:true + backfill:true 且真回填成功时，
+    //   写一条 audit（BUDGET_ITEM_BACKFILLED，与条目 CRUD 同口径）—— 那是「改清单条目」这个
+    //   写动作的痕迹，不是路由动作；**agentCalls 仍一条不写**。默认请求仍是零写入。
     // 【不是回答】全仓零 LLM，这里只回答「该用哪个技能」，不生成答案、不执行技能。
     // ------------------------------------------------------------------
     if (method === 'GET' && p === '/api/v2/ai/skills') {
@@ -6276,9 +6313,108 @@ export class OpsEngine {  /**
       // **默认响应仍是 { routed } 一个键**（有测试断言「响应只有 routed，不给答案字段留位置」）。
       // 只有调用方显式传 execute:true 时，才把 execution 状态一并返回（如实说明「未执行」）；
       // 端点**不注入 runner** —— 真实执行器由外部 WorkBuddy/OpenOPC 环境注入，本端点不 spawn、不联网。
+      //
+      // 【T4 实施（立项 TC-T4-20261222-01 §二 3 / 4）】
+      //   · runner 来源：只认宿主进程注入的 this.takeoffRunner（setTakeoffRunner 注入）。
+      //     端点自己不硬编码命令、不读环境变量、不 spawn、不联网；未注入（默认）→ adapter 如实
+      //     返回 NO_RUNNER（验收 A2 / A8）。
+      //   · 结果回填（P4：默认关）：必须调用方**同时**显式传 backfill:true + bookId 才写库；
+      //     只写 measuredQty（实测工程量），不碰 quantity / unitPrice / amount ——
+      //     「不自动改既有金额」由字段选择本身保证（改价改量仍走人工确认的条目 CRUD）。
+      //   · 不带 execute:true 的默认分支一字不动：仍 return ok({ routed })（A1 的端点侧口径）。
+      // 回填必须与 execute:true 同时显式传入 —— 单传 backfill 是「要写库但没让执行」，
+      // 静默 200 会让人以为回填过了；直接 400 说清。默认请求（不带 backfill）不受影响。
+      if (body && body.backfill === true && body.execute !== true) {
+        return fail(400, 'BACKFILL_REQUIRES_EXECUTE', 'backfill 必须与 execute:true 同时显式传入');
+      }
       if (body && body.execute === true) {
-        const execution = TakeoffAdapter.executeTakeoff({ routed, execute: true });
-        return ok({ routed, execution });
+        // 回填前置：先把「要写这本书」的权限/前置/只读边界查清（fail fast，别让 runner 白跑）。
+        const wantBackfill = body.backfill === true;
+        let backfillBook = null;
+        if (wantBackfill) {
+          const bookId0 = typeof body.bookId === 'string' ? body.bookId.trim() : '';
+          if (!bookId0) {
+            return fail(400, 'INVALID_PARAM', 'backfill 需同时传入目标预算书 bookId（要回填到哪本书）');
+          }
+          // 回填是**写条目**：沿用条目写入的同一道门（ADMIN 或本组席位 AI 预算员 + 停组 +
+          // eng_budget + K9/K10 只读边界），口径与 /api/v2/budget/books/{id}/items 的
+          // budgetSplitGate 一致。
+          // 【为什么不直接调用 budgetSplitGate】它在请求处理函数后半段（分清单那一段）才声明，
+          // 此处引用会落进 const 的暂时死区 → ReferenceError。按同一判据就地实现，不引入顺序依赖。
+          const books0 = Array.isArray(this.d.budgetBooks) ? this.d.budgetBooks : [];
+          const book0 = books0.find((b) => b && String(b.id) === bookId0);
+          if (!book0) return fail(404, 'BOOK_NOT_FOUND', '预算书不存在');
+          const groupCode0 = String(book0.groupCode);
+          if (SuspendGuard.isGroupSuspended(this.d, groupCode0)) {
+            return fail(403, 'GROUP_SUSPENDED', '项目组已停组，暂不能回填清单条目');
+          }
+          const dm0 = (Array.isArray(this.d.designatedMembers) ? this.d.designatedMembers : [])
+            .find((x) => x && String(x.groupCode) === groupCode0);
+          const isSeatedAi0 = ctx.p.role === 'AI_BUDGET'
+            && !!dm0
+            && (Array.isArray(dm0.aiBudgetIds) ? dm0.aiBudgetIds : []).map(String).includes(String(ctx.p.userId));
+          if (!isSeatedAi0 && ctx.p.role !== 'ADMIN') {
+            return fail(403, 'BOOK_SPLIT_FORBIDDEN', '仅本组 AI 预算员可回填清单实测工程量');
+          }
+          if (String(book0.windowType) !== 'eng_budget') {
+            return fail(400, 'NOT_ENG_BUDGET_WINDOW', '只有工程预算书的条目可回填实测工程量（材料/劳务窗口金额由它派生）');
+          }
+          const ro0 = BudgetItems.bookItemsReadonly(book0);
+          if (ro0) return fail(409, ro0.code, ro0.message);
+          backfillBook = book0;
+        }
+
+        // runner 只来自宿主注入槽（HTTP 请求体传不了函数）→ 未注入即 undefined → NO_RUNNER。
+        const runner = typeof this.takeoffRunner === 'function' ? this.takeoffRunner : undefined;
+        const execution = TakeoffAdapter.executeTakeoff({ routed, execute: true, runner });
+
+        if (!wantBackfill) return ok({ routed, execution });
+
+        // 结果回填：仅「执行成功 + runner 自报 ok + 挑得出可回填项」才写库；否则只如实回报。
+        const updItems = (Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [])
+          .filter((x) => x && String(x.bookId) === String(backfillBook.id));
+        const plan = TakeoffAdapter.planTakeoffBackfill(execution, { items: updItems });
+        const backfill = {
+          requested: true,
+          applied: false,
+          reason: plan.reason,
+          bookId: backfillBook.id,
+          updated: [],
+          skipped: plan.skipped,
+        };
+        if (plan.applicable) {
+          const arr = Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [];
+          const idxById = new Map();
+          for (let i = 0; i < arr.length; i += 1) {
+            const row = arr[i];
+            if (row && String(row.bookId) === String(backfillBook.id)) idxById.set(String(row.id), i);
+          }
+          const at = this.now();
+          const by = ctx.p.userId;
+          for (const u of plan.updates) {
+            const pos = idxById.get(String(u.itemId));
+            // plan 已按同一份条目挑过，理论上到不了这里；防御性跳过，绝不新建条目。
+            if (pos === undefined) continue;
+            // 就地只改 measuredQty + 更新痕迹：quantity / unitPrice / amount 原样保留（不自动改金额）。
+            arr[pos] = { ...arr[pos], measuredQty: u.measuredQty, updatedAt: at, updatedBy: by };
+            backfill.updated.push({
+              itemId: u.itemId, measuredQty: u.measuredQty, beforeMeasuredQty: u.beforeMeasuredQty,
+            });
+          }
+          if (backfill.updated.length) {
+            backfill.applied = true;
+            // 与条目 CRUD 同口径：写 audit（BUDGET_ITEM_BACKFILLED），**不写 agentCalls**
+            //（回填是写清单条目，不是一次 AI 对话动作）。
+            this.audit('BUDGET_ITEM_BACKFILLED', ctx.p, backfillBook.id, JSON.stringify({
+              bookId: backfillBook.id,
+              skillId: routed ? routed.skillId : '',
+              updated: backfill.updated.length,
+              items: backfill.updated.map((x) => x.itemId),
+            }));
+            this.flush();
+          }
+        }
+        return ok({ routed, execution, backfill });
       }
       return ok({ routed });
     }
