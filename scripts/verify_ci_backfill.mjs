@@ -40,7 +40,7 @@
  *   2  补录提交的父提交是「被补录提交」S（即它补录的是哪一次 push）
  *   3  报告内 files 与 S 实际改动的文件一致
  *   4  报告内 pushstate.detail 的 main @ <sha> 与 S 一致
- *   5  报告 summary = pass:7 / fail:0 / skip:0，且 7 项 results 全 PASS
+ *   5  报告 summary 0 fail，6 项必须 PASS；docs 仅在改动不涉 docs/ 时允许 SKIP
  *   6  补录提交已在 origin/main 历史里（已推送）
  */
 
@@ -235,17 +235,38 @@ function verifyOne(backfillSha) {
     push('④ pushstate 的 sha 与 S 一致', false, '缺少 report 或 S');
   }
 
-  // ⑤ summary = 7/0/0 且 7 项 results 全 PASS
+  // ⑤ summary 0 fail + 7 项结果判定
+  //    - 6 项必须 PASS：pushstate / eol / defs / v2api / comment / sideeffect
+  //    - docs 是唯一「因改动不涉 docs/ 而允许 SKIP」的条件项：
+  //        改了 docs/ 下任意文件 → docs 必须 PASS；完全没改 docs/ → docs 允许 SKIP
+  //    - 另：eol 在 S 的改动全为二进制/无文本文件时也会 SKIP（ci_post_push_check 的预期行为），
+  //     仅当 S 确实无文本文件改动时才放行 eol SKIP，避免漏检行尾违规
   if (rep) {
     const sm = rep.summary || {};
     const results = rep.results || [];
-    // 判据：0 fail + 0 blockingFail；允许「docs 组因本次改动不在 docs/ 下而 SKIP」这种预期跳过
     const noFail = sm.fail === 0 && (sm.blockingFail === 0 || sm.blockingFail === undefined);
-    const allPass = results.length === 7 && results.every((r) => r.level === 'PASS' || r.id === 'docs');
-    push('⑤ summary 0 fail 且 7 项全 PASS/SKIP(docs)', noFail && allPass,
-      `summary=${JSON.stringify(sm)} · results=${results.length} 项${allPass ? '（含预期 docs SKIP）' : '有非 PASS'}`);
+    // 5 项无条件必须 PASS（eol 单独判：无文本文件改动时才允许 SKIP）
+    const MUST_PASS = ['pushstate', 'defs', 'v2api', 'comment', 'sideeffect'];
+    const byId = {};
+    for (const r of results) byId[r.id] = r.level;
+    const sFilesAll = S ? changedFiles(S) : [];
+    const docsTouched = sFilesAll.some((f) => f.status !== 'D' && f.file.startsWith('docs/'));
+    const sTextFiles = sFilesAll.filter((f) => f.status !== 'D' && /\.(md|mjs|js|cjs|py|ps1|bat|sh|json|txt|html|css|yml|yaml|sha256|body|csv)$/i.test(f.file));
+    const eolSkippable = sTextFiles.length === 0;
+    const missing = MUST_PASS.filter((id) => byId[id] !== 'PASS');
+    // docs：docsTouched 时必须 PASS；否则 PASS/SKIP 均可
+    const docsOk = byId.docs === 'PASS' || (byId.docs === 'SKIP' && !docsTouched);
+    // 非 docs/eol 的项一律必须 PASS
+    const extraSkip = results.filter((r) => r.level !== 'PASS' && r.id !== 'docs' && r.id !== 'eol');
+    const eolOk = byId.eol === 'PASS' || (byId.eol === 'SKIP' && eolSkippable);
+    const ok = noFail && results.length === 7 && missing.length === 0 && docsOk && eolOk && extraSkip.length === 0;
+    const note = ok
+      ? (byId.docs === 'SKIP' ? '含预期 docs SKIP' : '7 项全 PASS')
+      : `非 PASS：${missing.join(', ') || '-'}${docsOk ? '' : '；docs 越权 SKIP'}`;
+    push('⑤ 6 项必须 PASS，docs 仅改动不涉 docs/ 时可 SKIP', ok,
+      `summary=${JSON.stringify(sm)} · results=${results.length} 项 · ${note}`);
   } else {
-    push('⑤ summary=7/0/0 且 7 项全 PASS', false, '缺少 report');
+    push('⑤ 6 项必须 PASS，docs 仅改动不涉 docs/ 时可 SKIP', false, '缺少 report');
   }
 
   // ⑥ 已在 origin/main 历史里
