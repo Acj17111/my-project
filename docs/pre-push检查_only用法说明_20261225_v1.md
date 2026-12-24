@@ -23,6 +23,60 @@ node scripts/ci_post_push_check.mjs --only eol
 
 ---
 
+## 命令合集（整段复制）
+
+> 下面这一整段就是本文档里出现的全部命令，按用途分好组。
+> 复制时**整段带走**即可，不必先读正文；每条命令单独一行、可逐条单独执行。
+
+```bash
+# ─── 0. 先看帮助（不确定参数时） ───
+node scripts/ci_post_push_check.mjs --help
+
+# ─── 1. `--only` 四种写法 ───
+node scripts/ci_post_push_check.mjs --only eol
+node scripts/ci_post_push_check.mjs --only pushstate,eol
+node scripts/ci_post_push_check.mjs --only eol --no-report
+./scripts/pre-push-check-manual.sh --only eol,docs
+
+# ─── 2. 7 个组 id 单组直跑 ───
+node scripts/ci_post_push_check.mjs --only pushstate
+node scripts/ci_post_push_check.mjs --only eol
+node scripts/ci_post_push_check.mjs --only docs
+node scripts/ci_post_push_check.mjs --only defs
+node scripts/ci_post_push_check.mjs --only v2api
+node scripts/ci_post_push_check.mjs --only comment
+node scripts/ci_post_push_check.mjs --only sideeffect
+
+# ─── 3. 常用组合（按场景） ───
+node scripts/ci_post_push_check.mjs --only v2api,comment
+node scripts/ci_post_push_check.mjs --no-report --only pushstate,eol,defs,v2api,comment,sideeffect
+node scripts/ci_post_push_check.mjs --only eol --quiet
+node scripts/ci_post_push_check.mjs --only eol --json
+
+# ─── 4. 边界情况验证（结果看后面的「五、边界与坑」） ───
+node scripts/ci_post_push_check.mjs --only eoll --no-report
+node scripts/ci_post_push_check.mjs --only EOL --no-report
+node scripts/ci_post_push_check.mjs --only --no-report
+node scripts/ci_post_push_check.mjs --only eol,eol --no-report
+node scripts/ci_post_push_check.mjs --only eol, docs --no-report
+node scripts/ci_post_push_check.mjs --only "eol, docs" --no-report
+node scripts/ci_post_push_check.mjs --only sideeffect,eol,comment --no-report
+
+# ─── 5. 8 组门禁（前 7 组 + 第 8 组 injection） ───
+node scripts/ci_post_push_check.mjs --no-report
+node scripts/verify_injection_20261224.mjs
+node scripts/ci_post_push_check.mjs --no-report && node scripts/verify_injection_20261224.mjs
+
+# ─── 6. 排错流程：先单查失败组，修好跑全套 ───
+node scripts/ci_post_push_check.mjs --only eol
+node scripts/ci_post_push_check.mjs --no-report && node scripts/verify_injection_20261224.mjs
+
+# ─── 7. 补齐遗漏的组（docs 的 6 组写法、其它组合） ───
+node scripts/ci_post_push_check.mjs --only pushstate,eol,defs,v2api,comment,sideeffect
+```
+
+---
+
 ## 二、7 个组 id（可直接复制）
 
 | 组 id | 检查什么 | 实际执行的脚本 | 本次无改动/缺脚本时 |
