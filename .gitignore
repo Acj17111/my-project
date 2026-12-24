@@ -132,3 +132,6 @@ docs/*.fixtmp
 docs/*.docx.t
 tmp_*.py
 tmp_*.out
+
+# 预热日志（tmp_*.log）不入库
+tmp_*.log
