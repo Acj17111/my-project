@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
   Register / remove a scheduled task that starts the editor_sdk guard watchdog
-  (scripts/guard_editor_sdk.ps1 -Loop -Probe -IntervalSec 60) at boot.
+  (scripts/guard_editor_sdk.ps1 -Loop -Restart -Probe -IntervalSec 60) at boot.
 
 .DESCRIPTION
   Makes the editor_sdk watchdog self-healing without a manual command after a
@@ -17,7 +17,7 @@
 
   Action:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File <guard_editor_sdk.ps1>
-                    -Loop -Probe -IntervalSec 60
+                    -Loop -Restart -Probe -IntervalSec 60
   Working dir: repo root (so guard writes logs\editor-sdk-guard.jsonl).
 
   Triggers:
@@ -111,7 +111,7 @@ Write-Host ('Guard script : ' + $Guard)
 Write-Host ('Interpreter  : ' + $psExe)
 
 Write-Section 'Register'
-$argLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $Guard + '" -Loop -Probe -IntervalSec 60'
+$argLine = '-NoProfile -ExecutionPolicy Bypass -File "' + $Guard + '" -Loop -Restart -Probe -IntervalSec 60'
 $action  = New-ScheduledTaskAction -Execute $psExe -Argument $argLine -WorkingDirectory $Root
 
 $bootTrigger = New-ScheduledTaskTrigger -AtStartup
@@ -137,7 +137,7 @@ Register-ScheduledTask -TaskName $TaskName `
     -Trigger $bootTrigger `
     -Principal $principal `
     -Settings $settings `
-    -Description 'editor_sdk 空转看门狗（guard_editor_sdk.ps1 -Loop -Probe -IntervalSec 60）：开机自启，每 60s 巡检（只检测不重启；2026-12-24 去掉 -Restart，重启会让 editor_sdk 掉线数分钟）。' `
+    -Description 'editor_sdk 空转看门狗（guard_editor_sdk.ps1 -Loop -Restart -Probe -IntervalSec 60）：开机自启，每 60s 巡检，卡死自动重启 editor_sdk（-Restart）。' `
     -Force | Out-Null
 Write-Host ('[REGISTERED] ' + $TaskName)
 
@@ -151,10 +151,8 @@ if ($t.Principal.UserId -ne 'SYSTEM') { $failures += ('UserId expected SYSTEM, a
 if ($t.Principal.RunLevel -ne 'Highest') { $failures += ('RunLevel expected Highest, actual ' + $t.Principal.RunLevel) }
 if ($t.State -ne 'Ready') { $failures += ('State expected Ready, actual ' + $t.State) }
 if ($t.Actions.Count -lt 1) { $failures += 'no action' }
-elseif ($t.Actions[0].Arguments -notmatch '-Loop' -or $t.Actions[0].Arguments -notmatch '-Probe') {
-    $failures += ('action args missing -Loop/-Probe: ' + $t.Actions[0].Arguments)
-} elseif ($t.Actions[0].Arguments -match '-Restart') {
-    $failures += ('action args should NOT contain -Restart (只检测不重启): ' + $t.Actions[0].Arguments)
+elseif ($t.Actions[0].Arguments -notmatch '-Loop' -or $t.Actions[0].Arguments -notmatch '-Restart' -or $t.Actions[0].Arguments -notmatch '-Probe') {
+    $failures += ('action args missing -Loop/-Restart/-Probe: ' + $t.Actions[0].Arguments)
 }
 if ($t.Triggers.Count -lt 1) { $failures += 'no trigger' }
 else { $cls = $t.Triggers[0].CimClass.CimClassName; if ($cls -notmatch 'Startup' -and $cls -notmatch 'Boot') { $failures += ('trigger expected boot, actual ' + $cls) } }
