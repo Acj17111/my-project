@@ -58,9 +58,55 @@ const val = (f) => {
   return i >= 0 && i + 1 < ARGS.length ? ARGS[i + 1] : null;
 };
 
+/** 用法错误：红字提示后以退出码 2 结束（2 = 环境/用法问题） */
+function usageError(message) {
+  console.error(`✗ ${message}（用 --help 查看用法）`);
+  process.exit(2);
+}
+
+/**
+ * 读取本文件头部的文档注释块，供 --help 输出。
+ *
+ * 动态定位头部注释块（不硬编码行号），并做换行归一：
+ * 1. 先 CRLF → LF，避免行尾 \r 混进输出；
+ * 2. 只取「注释起始标记」与其后第一处「注释结束标记」之间的内容，
+ *    逐行去掉前导 " * "；
+ * 3. 去掉首尾空行/空白，最后以「单个字符串」一次性输出（不逐行拼接，
+ *    不会切断中文等多字节字符，输出中也不含注释标记与 import 行）。
+ */
+function readHeaderComment() {
+  const src = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const start = src.indexOf('/**');
+  if (start < 0) return '';
+  const end = src.indexOf('*/', start + 3);
+  if (end < 0) return '';
+  return src.slice(start + 3, end)
+    .split('\n')
+    .map((line) => line.replace(/^\s*\*[ \t]?/, ''))
+    .join('\n')
+    .replace(/^\n+/, '')
+    .replace(/\s+$/, '');
+}
+
+// --help / -h 优先级最高（即使同时带了未知参数也正常输出帮助）
 if (has('--help') || has('-h')) {
-  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 48).join('\n').replace(/^ \* ?/gm, ''));
+  console.log(readHeaderComment());
   process.exit(0);
+}
+
+// 参数白名单校验：只允许 --help / -h / --json / --all / --commit <值>
+const KNOWN_FLAGS = new Set(['--help', '-h', '--json', '--all']);
+for (let i = 0; i < ARGS.length; i += 1) {
+  const a = ARGS[i];
+  if (KNOWN_FLAGS.has(a)) continue;
+  if (a === '--commit') {
+    const v = ARGS[i + 1];
+    if (v === undefined || v === '') usageError('--commit 缺少参数值');
+    if (v.startsWith('-')) usageError(`--commit 的参数值非法：${v}`);
+    i += 1; // 跳过已被 --commit 消费的取值
+    continue;
+  }
+  usageError(`未知参数：${a}`);
 }
 
 const JSON_OUT = has('--json');
