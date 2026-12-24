@@ -72,7 +72,9 @@ function usageError(message) {
  * 2. 只取「注释起始标记」与其后第一处「注释结束标记」之间的内容，
  *    逐行去掉前导 " * "；
  * 3. 去掉首尾空行/空白，最后以「单个字符串」一次性输出（不逐行拼接，
- *    不会切断中文等多字节字符，输出中也不含注释标记与 import 行）。
+ *    不会切断中文等多字节字符，输出中也不含注释标记与 import 行；
+ * 4. 把成对的 markdown 粗体记号（双星号包裹）还原为纯文本，终端不渲染
+ *    markdown，避免帮助输出里露出裸星号。
  */
 function readHeaderComment() {
   const src = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -84,6 +86,7 @@ function readHeaderComment() {
     .split('\n')
     .map((line) => line.replace(/^\s*\*[ \t]?/, ''))
     .join('\n')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/^\n+/, '')
     .replace(/\s+$/, '');
 }
