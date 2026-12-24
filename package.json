@@ -54,6 +54,7 @@
     "gh:token": "node scripts/gh_token.mjs",
     "gh:token:selftest": "node scripts/selftest_gh_token_20261214.mjs",
     "gh:token:revoke": "node scripts/gh_token_revoke.mjs",
+    "gh:todo": "node scripts/gh_todo_snapshot.mjs",
     "md:check": "node scripts/md_watch_check.mjs",
     "md:check:selftest": "node scripts/selftest_md_watch_20261211.mjs",
     "md:check:all": "node scripts/md_watch_check.mjs --all",
