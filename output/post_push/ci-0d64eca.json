@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "range": {
+    "before": "ab0f3d4",
+    "after": "0d64eca",
+    "note": "--base ab0f3d4 --after 0d64eca",
+    "mode": "explicit"
+  },
+  "elapsedSec": 1.8,
+  "summary": {
+    "pass": 5,
+    "fail": 0,
+    "skip": 2,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/md2docx_html清单_20261225_v1.xlsx"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 0d64eca；被描述提交 0d64eca；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "SKIP",
+      "title": "行尾约定（增量）",
+      "detail": "本次改动无文本文件：改动文件均为二进制，行尾约定不适用（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "仅 docs/ 下非 .md 文件改动（1 个，如 .docx/.pdf 渲染产物）：文档源未变，文档内容检查跳过（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
