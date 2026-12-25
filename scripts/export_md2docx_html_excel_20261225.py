@@ -192,7 +192,37 @@ def main():
             cell.alignment = Alignment(wrap_text=True, vertical='top')
     ws2.freeze_panes = 'A2'
 
-    wb.save(OUT)
+    # ── 写入前检查内容哈希：没变就不重写（避免每次重跑都产生「内容一致、仅重打包」的伪 diff） ──
+    import io
+    import hashlib
+
+    def _content_hash(path):
+        """对 xlsx 的「内容」做哈希：解压全部条目，跳过会随时间变化的元数据
+        （docProps/core.xml 里的 created/modified 时间戳），只按条目名 + 内容字节计算；
+        这样同一份内容无论何时重新打包，哈希都一致。"""
+        import zipfile
+        h = hashlib.sha1()
+        with zipfile.ZipFile(path) as z:
+            for n in sorted(z.namelist()):
+                if n == 'docProps/core.xml':
+                    # 该文件只有 created/modified 两个时间戳会随保存时刻变化，不参与内容哈希
+                    continue
+                h.update(n.encode('utf-8'))
+                h.update(b'\0')
+                h.update(z.read(n))
+        return h.hexdigest()
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    new_bytes = buf.getvalue()
+    new_hash = _content_hash(io.BytesIO(new_bytes))
+    old_hash = _content_hash(OUT) if os.path.exists(OUT) else None
+    if old_hash == new_hash:
+        print(f'unchanged: {OUT}  ({len(files)} 行，{len(order)} 个类型) — 内容哈希一致，未重写')
+        return
+
+    with open(OUT, 'wb') as f:
+        f.write(new_bytes)
     print(f'saved: {OUT}  ({len(files)} 行，{len(order)} 个类型)')
 
 
