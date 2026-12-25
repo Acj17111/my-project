@@ -139,13 +139,15 @@ function parentOf(sha) {
   return s || null;
 }
 
-/** 某提交的「新增/修改/删除」文件清单（name-status） */
+/** 某提交的「新增/修改/删除」文件清单（name-status）
+ *  rename 行（Rxxx\t旧路径\t新路径）只记新路径，与 ci_post_push_check 的 `--name-only --diff-filter=ACMR`
+ *  （rename 后只出目标路径）口径一致，否则「改名提交」的补录会被 ③ 误判不一致。 */
 function changedFiles(sha) {
   const out = git(['show', '--name-status', '--format=', sha]);
   if (!out) return [];
   return out.split('\n').filter(Boolean).map((l) => {
     const parts = l.split('\t');
-    return { status: parts[0], file: parts[1] };
+    return { status: parts[0], file: parts[parts.length - 1] };
   });
 }
 
