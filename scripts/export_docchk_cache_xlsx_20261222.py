@@ -38,6 +38,7 @@ for k, v in d.items():
     })
 
 # 排序：WARN → 实体豁免 → PASS → ERROR/FAIL
+# lint: allow-nonascii-keys — 分类标签即数据（与 classify() 返回值一致）
 order = {"WARN(需人工看)": 0, "PASS(实体豁免)": 1, "FAIL": 2, "ERROR": 2, "PASS": 3}
 rows.sort(key=lambda x: (order.get(x["class"], 9), -(x["missing"] or 0), x["path"]))
 
@@ -104,7 +105,7 @@ cnt = Counter(r["class"] for r in rows)
 hdr2 = ["分类", "条数", "说明"]
 for i, h in enumerate(hdr2, 1):
     c = ws2.cell(2, i, h); c.font = Font(bold=True, color="FFFFFF"); c.fill = BLUE; c.alignment = C; c.border = THIN
-desc = {
+desc = {  # lint: allow-nonascii-keys — 分类标签即数据
     "WARN(需人工看)": "missing>0 且无法归因、docx 侧也读不出 → 需人工确认（非阻断）",
     "PASS(实体豁免)": "missing>0 但差异全可归因为 HTML 实体、docx 侧确认内容仍在",
     "PASS": "missing=0，内容完整",
