@@ -48,17 +48,17 @@ S_NUM = ParagraphStyle('num', fontName='YH', fontSize=7.0, leading=9.4, textColo
 def load_rows():
     wb = openpyxl.load_workbook(XLSX, data_only=True)
     ws = wb['未跟踪PNG清单']
-    headers = [ws.cell(1, c).value for c in range(1, 7)]
+    headers = [ws.cell(1, c).value for c in range(1, 8)]
     rows = []
     for r in range(2, 19):
-        rows.append([ws.cell(r, c).value for c in range(1, 7)])
+        rows.append([ws.cell(r, c).value for c in range(1, 8)])
     return headers, rows
 
 
 def main():
     headers, rows = load_rows()
     n = len(rows)
-    total = sum(int(r[2]) for r in rows)
+    total = sum(int(r[3]) for r in rows)
 
     W, H = landscape(A4)
     margin = 12 * mm
@@ -82,25 +82,27 @@ def main():
     story.append(Paragraph(
         f'共 {n} 个 PNG，合计 {total:,} B（约 {total / 1048576:.2f} MB）；'
         '全部位于 docs/ 之外、被 .gitignore 忽略（设计如此，不入库）。'
-        'docs/ 下 13 个 PNG 均已入库。', S_SUB))
+        'docs/ 下 13 个 PNG 均已入库。按大小降序排列（排名 1 = 最大）。', S_SUB))
     story.append(Spacer(1, 3 * mm))
 
     data = [[Paragraph(h, S_TH) for h in headers]]
     for r in rows:
         data.append([
-            Paragraph(str(r[0]), S_NUM),
-            Paragraph(str(r[1]), S_PATH),
-            Paragraph(f'{int(r[2]):,}', S_NUM),
-            Paragraph(str(r[3]), S_TD),
-            Paragraph(str(r[4] or ''), S_TD),
-            Paragraph(str(r[5] or ''), S_TD),
+            Paragraph(str(r[0]), S_NUM),      # 排名
+            Paragraph(str(r[1]), S_NUM),      # 序号
+            Paragraph(str(r[2]), S_PATH),     # 路径
+            Paragraph(f'{int(r[3]):,}', S_NUM),  # 大小
+            Paragraph(str(r[4]), S_TD),       # 分组
+            Paragraph(str(r[5] or ''), S_TD), # 忽略规则
+            Paragraph(str(r[6] or ''), S_TD), # 备注
         ])
     S_TOTAL = ParagraphStyle('tot', fontName='YHB', fontSize=7.4, leading=10, textColor=colors.HexColor('#1F3864'))
     S_TOTAL_NUM = ParagraphStyle('totn', parent=S_TOTAL, alignment=2, wordWrap=None)
-    data.append([Paragraph('合计', S_TOTAL), Paragraph('', S_TOTAL), Paragraph(f'{total:,}', S_TOTAL_NUM),
-                 Paragraph('', S_TOTAL), Paragraph('', S_TOTAL), Paragraph(f'{n} 个文件', S_TOTAL)])
+    data.append([Paragraph('合计', S_TOTAL), Paragraph('', S_TOTAL), Paragraph('', S_TOTAL),
+                 Paragraph(f'{total:,}', S_TOTAL_NUM), Paragraph('', S_TOTAL), Paragraph('', S_TOTAL),
+                 Paragraph(f'{n} 个文件', S_TOTAL)])
 
-    col_w = [9 * mm, 121 * mm, 18 * mm, 46 * mm, 29 * mm, 60 * mm]
+    col_w = [8 * mm, 8 * mm, 128 * mm, 17 * mm, 43 * mm, 27 * mm, 47 * mm]
     if sum(col_w) > (W - 2 * margin):
         scale = (W - 2 * margin) / sum(col_w)
         col_w = [w * scale for w in col_w]
