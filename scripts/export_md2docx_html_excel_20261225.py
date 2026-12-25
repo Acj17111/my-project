@@ -202,8 +202,11 @@ def main():
     import io
     import zipfile
 
-    FIXED_TS = (2026, 1, 1, 0, 0, 0)          # zip 条目 date_time 用
-    FIXED_ISO = '2026-01-01T00:00:00Z'        # core.xml 的 created/modified 用
+    # 固定值 = 这份清单「首次构建时间」（提交 10402c4，本地 2026-12-25 20:57:18 +0800
+    # = UTC 12:57:18Z），而不是一次性基准；这样 core.xml 的 created/modified 与 zip 条目
+    # 的 date_time 都是首次生成那一刻，且两者表示同一时刻（本地时间 vs UTC）。
+    FIXED_TS = (2026, 12, 25, 20, 57, 18)     # zip 条目 date_time（本地时间）
+    FIXED_ISO = '2026-12-25T12:57:18Z'        # core.xml 的 created/modified（UTC ISO）
 
     def _rebuild_stable_zips(data):
         """重打包 zip：core.xml 的 created/modified 固定、条目的 date_time 固定，
