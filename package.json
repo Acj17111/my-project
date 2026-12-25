@@ -107,8 +107,9 @@
     "eol:autofix": "bash scripts/eol_autofix_commit.sh",
     "eol:autofix:dry": "bash scripts/eol_autofix_commit.sh --dry-run",
     "check:margins:selftest": "node scripts/selftest_margins_20261218.mjs",
-    "doc:backfill": "node scripts/backfill_auto_20261225.mjs",
-    "doc:backfill:gen": "node scripts/backfill_auto_20261225.mjs --gen"
+    "ci:backfill": "node scripts/ci_report_loop.mjs",
+    "ci:backfill:gen": "node scripts/ci_report_loop.mjs",
+    "ci:backfill:dry": "node scripts/ci_report_loop.mjs --dry-run"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"

@@ -7,6 +7,7 @@
  *   node scripts/ci_report_loop.mjs --dry-run    # 只列出将入库的报告，不动 git
  *   node scripts/ci_report_loop.mjs --no-check   # 只入库+推送，不生成下一份报告
  *   node scripts/ci_report_loop.mjs --max N      # 本次最多入库 N 份（默认不限）
+ *   node scripts/ci_report_loop.mjs --json       # 机器可读输出（合并自 backfill_auto）
  *
  * 行为：
  *   1. 扫描 output/post_push/ 下未跟踪（git status ??）的 ci-*.json，**一次性**全部
@@ -16,9 +17,13 @@
  *      循环不会自我生出无限提交，只有你再次运行本脚本才会入库它。
  *   4. 报告全部转为 CRLF（.gitattributes: *.json text eol=crlf）
  *
- * 退出码：0 成功；1 有步骤失败（会打印失败环节）
+ * 合并自 backfill_auto_20261225.mjs（2026-12-25）：
+ *   · `git add -f` —— output/ 被 .gitignore 忽略，不带 -f 可能 add 失败
+ *   · `--json` —— 机器可读输出（{ok, pending, committed, message, ...}）
+ *
+ * 退出码：0 成功；1 有步骤失败（会打印失败环节）；2 用法/环境错误
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,12 +33,16 @@ const POST_PUSH = path.join(ROOT, 'output', 'post_push');
 
 const ARGS = process.argv.slice(2);
 const DRY = ARGS.includes('--dry-run');
+const JSON_OUT = ARGS.includes('--json');
 const CHECK = !ARGS.includes('--no-check'); // 默认自动生成下一份报告
 const val = (f, d) => {
   const i = ARGS.indexOf(f);
   return i >= 0 && ARGS[i + 1] && !ARGS[i + 1].startsWith('--') ? ARGS[i + 1] : d;
 };
 const MAX = Number(val('--max', '0')) || 0;
+
+const log = [];
+const say = (s) => { log.push(s); if (!JSON_OUT) console.log(s); };
 
 function sh(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', ...opts });
@@ -42,17 +51,20 @@ function sh(cmd, args, opts = {}) {
 
 function toCrlf(file) {
   const b = fs.readFileSync(file);
-  if (!b.length) return false;
   const n = b.toString('utf8').replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
   if (n === b.toString('utf8')) return false;
   fs.writeFileSync(file, n, 'utf8');
   return true;
 }
 
+function out(obj) {
+  if (JSON_OUT) console.log(JSON.stringify(obj, null, 1));
+}
+
 function main() {
   if (!fs.existsSync(POST_PUSH)) {
     console.error(`[ERR] 目录不存在：${POST_PUSH}`);
-    process.exit(1);
+    process.exit(2);
   }
 
   // 1) 待入库的 ci-*.json（只认未跟踪 ?? 状态）
@@ -64,36 +76,40 @@ function main() {
     .filter((f) => /^output\/post_push\/ci-[0-9a-f]{7}.*\.json$/.test(f))
     .sort();
 
-  console.log(`待入库报告（${pending.length} 份）：`);
-  for (const f of pending) console.log(`  - ${f}`);
+  say(`待入库报告（${pending.length} 份）：`);
+  for (const f of pending) say(`  - ${f}`);
 
   if (!pending.length) {
-    console.log('没有待入库报告，结束。');
+    say('没有待入库报告，结束。');
+    out({ ok: true, pending: 0 });
     process.exit(0);
   }
   if (DRY) {
-    console.log('--dry-run：不动 git。');
+    say('--dry-run：不动 git。');
+    out({ ok: true, dryRun: true, pending });
     process.exit(0);
   }
 
   const batches = MAX > 0 ? [pending.slice(0, MAX)] : [pending];
+  const committed = [];
   for (const batch of batches) {
     for (const f of batch) toCrlf(path.join(ROOT, f));
 
-    // 2) add + commit + push
-    const add = sh('git', ['add', '--', ...batch]);
+    // 2) add + commit + push（-f：output/ 被 .gitignore 忽略）
+    const add = sh('git', ['add', '-f', '--', ...batch]);
     if (add.code !== 0) { console.error('[ERR] git add 失败：', add.err); process.exit(1); }
 
     const short = batch.map((f) => (f.match(/ci-([0-9a-f]{7})/) || [])[1]).filter(Boolean);
     const msg = `ci: 入库 ${short.join('、')} 推送后校验报告（${batch.length} 份）`;
     const commit = sh('git', ['commit', '-m', msg]);
     if (commit.code !== 0) { console.error('[ERR] git commit 失败：', commit.err); process.exit(1); }
-    console.log(commit.out.split(/\r?\n/)[0]);
+    say(commit.out.split(/\r?\n/)[0]);
+    committed.push(...batch);
 
     const push = sh('git', ['push', 'origin', 'main'], { timeout: 180000 });
     if (push.code !== 0) { console.error('[ERR] git push 失败：\n' + push.err); process.exit(1); }
     const pushed = push.out.split(/\r?\n/).filter((l) => l.includes('->')).join(' | ');
-    console.log('✓ push:', pushed || '(ok)');
+    say('✓ push: ' + (pushed || '(ok)'));
 
     // 3) 默认自动生成下一份报告（ci-<新HEAD>.json，转 CRLF），留给下一次批处理入库；
     //    新报告不自动提交，链条不会自我生出无限提交。--no-check 可关掉这一步。
@@ -105,19 +121,20 @@ function main() {
       if (saved) {
         const f = saved.replace(/^.*post_push[\\/]/, 'output/post_push/');
         toCrlf(path.join(ROOT, f));
-        console.log(`✓ 新报告：${f}（HEAD ${head}）`);
+        say(`✓ 新报告：${f}（HEAD ${head}）`);
       } else {
-        console.log(`✓ 校验通过（HEAD ${head}），未找到报告输出行`);
+        say(`✓ 校验通过（HEAD ${head}），未找到报告输出行`);
       }
     } else {
-      console.log('✓ 已入库并推送；已按 --no-check 跳过下一份报告生成');
+      say('✓ 已入库并推送；已按 --no-check 跳过下一份报告生成');
     }
   }
 
   // 收尾：列出最新状态
   const after = sh('git', ['status', '--porcelain', '--', 'output/post_push']).out;
-  console.log('\n批处理完成。当前待入库：');
-  console.log(after ? after.split(/\r?\n/).map((l) => '  ' + l).join('\n') : '  （无）');
+  say('\n批处理完成。当前待入库：');
+  say(after ? after.split(/\r?\n/).map((l) => '  ' + l).join('\n') : '  （无）');
+  out({ ok: true, pending: pending.length, committed, message: `ci: 入库 … 推送后校验报告（${committed.length} 份）` });
 }
 
 main();
