@@ -1,0 +1,19 @@
+序号	路径	大小(B)	分组	忽略规则	备注
+1	archive/files/att-001.png	16	archive/files	.gitignore:19:archive/	档案附件样例（16B 空壳占位），history 附件残留，绝不提交
+2	output-archive/output_20261207_1740/20261204-approval-screenshot/approval-checked-screenshot.png	495078	output_20261207_1740/20261204-approval-screenshot	.gitignore:42:output-archive/	审批勾选截图 / 勾选动画预览，可重生成的验收截图
+3	output-archive/output_20261207_1740/20261204-approval-screenshot/checkmark-animation-preview.png	37147	output_20261207_1740/20261204-approval-screenshot	.gitignore:42:output-archive/	审批勾选截图 / 勾选动画预览，可重生成的验收截图
+4	output-archive/output_20261207_1740/20261204-email-package/layout-check/page-001.png	217744	output_20261207_1740/20261204-email-package/layout-check	.gitignore:42:output-archive/	邮件包分页预览（layout-check），由 md2pdf 重导
+5	output-archive/output_20261207_1740/20261204-email-package/layout-check/page-093.png	311749	output_20261207_1740/20261204-email-package/layout-check	.gitignore:42:output-archive/	邮件包分页预览（layout-check），由 md2pdf 重导
+6	output-archive/output_20261207_1740/20261204-email-package/layout-check/page-187.png	69443	output_20261207_1740/20261204-email-package/layout-check	.gitignore:42:output-archive/	邮件包分页预览（layout-check），由 md2pdf 重导
+7	output-archive/output_20261207_1740/20261204-execution-checklist/stage3/page-1.png	147155	output_20261207_1740/20261204-execution-checklist/stage3	.gitignore:42:output-archive/	执行清单 stage3 分页预览，可重生成
+8	output-archive/output_20261207_1740/20261204-execution-checklist/stage3/page-2.png	128651	output_20261207_1740/20261204-execution-checklist/stage3	.gitignore:42:output-archive/	执行清单 stage3 分页预览，可重生成
+9	output-archive/output_20261207_1740/20261204-execution-checklist/stage3/page-3.png	115189	output_20261207_1740/20261204-execution-checklist/stage3	.gitignore:42:output-archive/	执行清单 stage3 分页预览，可重生成
+10	output-archive/output_20261207_1740/20261204-execution-checklist/stage3/page-4.png	45429	output_20261207_1740/20261204-execution-checklist/stage3	.gitignore:42:output-archive/	执行清单 stage3 分页预览，可重生成
+11	output-archive/output_20261207_1740/20261204-formal-verification-rules/stage3/page-1.png	196797	output_20261207_1740/20261204-formal-verification-rules/stage3	.gitignore:42:output-archive/	核验规则 stage3 分页预览，可重生成
+12	output-archive/output_20261207_1740/20261204-formal-verification-rules/stage3/page-2.png	127863	output_20261207_1740/20261204-formal-verification-rules/stage3	.gitignore:42:output-archive/	核验规则 stage3 分页预览，可重生成
+13	output-archive/output_20261207_1740/20261204-formal-verification-rules/stage3/page-3.png	166337	output_20261207_1740/20261204-formal-verification-rules/stage3	.gitignore:42:output-archive/	核验规则 stage3 分页预览，可重生成
+14	output-archive/output_20261207_1740/20261204-integrity-report/stage3/page-1.png	168096	output_20261207_1740/20261204-integrity-report/stage3	.gitignore:42:output-archive/	交付完整性报告 stage3 分页预览，可重生成
+15	output-archive/output_20261207_1740/20261204-integrity-report/stage3/page-2.png	127683	output_20261207_1740/20261204-integrity-report/stage3	.gitignore:42:output-archive/	交付完整性报告 stage3 分页预览，可重生成
+16	output-archive/output_20261207_1740/20261204-integrity-report/stage3/page-3.png	125001	output_20261207_1740/20261204-integrity-report/stage3	.gitignore:42:output-archive/	交付完整性报告 stage3 分页预览，可重生成
+17	output-archive/output_20261207_1740/20261204-integrity-report/stage3/page-4.png	79458	output_20261207_1740/20261204-integrity-report/stage3	.gitignore:42:output-archive/	交付完整性报告 stage3 分页预览，可重生成
+合计		2558836			17 个文件
