@@ -1,0 +1,103 @@
+{
+  "ok": true,
+  "range": {
+    "before": "a4b362a",
+    "after": "c4c4796",
+    "note": "--base a4b362a --after c4c4796",
+    "mode": "explicit"
+  },
+  "elapsedSec": 2.2,
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/5条未决文档_插件方验收步骤_20261222_v1.docx",
+    "docs/5条未决文档清单_20261222_v1.docx",
+    "docs/AI预算员后续工作范围与目标说明_20261222_v1.docx",
+    "docs/AI预算员操作说明_v3-v4合并_20261222_v1.docx",
+    "docs/GitHub直查快照_issue与Actions_20261224_v1.docx",
+    "docs/T4T5受控异步通道补注_20261224_v1.docx",
+    "docs/T4T5宿主注入_接入验收步骤_20261225_v1.docx",
+    "docs/T4T5宿主注入接入清单_20261224_v1.docx",
+    "docs/T4T5注入验证_quick与完整模式输出对照_20261224_v1.docx",
+    "docs/T4T5注入验证_quick快速参考_20261224_v1.docx",
+    "docs/pre_push检查摘要_20261222_v1.docx",
+    "docs/修复报告_guard计划任务探针可用_20261225_v1.docx",
+    "docs/变更说明_AI预算员操作说明_v3到v4_20261222_v1.docx",
+    "docs/改进说明_ci_post_push_docs组PDF-only触发全量_20261222_v1.docx",
+    "docs/测试报告_editor_sdk看门狗_newPid记录_20261222_v1.docx",
+    "docs/硬编码数据清单_20261222_v1.docx",
+    "docs/给插件方的修复落地核查总结_20261222_v1.docx",
+    "docs/验证报告_editor_sdk看门狗重启后确认_20261224_v1.docx",
+    "scripts/fix_docx_wps_layout_20261225.py",
+    "scripts/md2docx_batch.py"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ c4c4796；被描述提交 c4c4796；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "2 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "仅 docs/ 下非 .md 文件改动（18 个，如 .docx/.pdf 渲染产物）：文档源未变，文档内容检查跳过（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
