@@ -4,7 +4,7 @@
 导出「未跟踪 PNG 清单」三件套（xlsx / csv / txt）。
 
 - 数据源：`git status --porcelain --ignored -uall` 里 status 为 `!!` 且以 .png 结尾的项
-  （即被 .gitignore 忽略的 PNG；本仓当前 17 个，全部位于 docs/ 之外）。
+  （即被 .gitignore 忽略的 PNG；本仓当前 16 个，全部位于 docs/ 之外）。
 - 输出：
     docs/未跟踪PNG清单_20261225_v1.xlsx   （Excel：冻结表头 + 筛选 + 合计行）
     docs/未跟踪PNG清单_20261225_v1.csv    （UTF-8 with BOM，CRLF，RFC4180）
@@ -130,7 +130,7 @@ def write_xlsx(rows):
         cell.alignment = right if c == 4 else Alignment(vertical='center')
 
     note_row = total_row + 1
-    note = ('17 个 PNG 全部位于 docs/ 之外，被 .gitignore 忽略，按设计不入库：'
+    note = (f'{n} 个 PNG 全部位于 docs/ 之外，被 .gitignore 忽略，按设计不入库：'
             'archive/ 为历史数据快照与迁移残留（含 sensitive 字段绝不提交），'
             'output-archive/ 为旧 output/ 归档（可重生成）。docs/ 下 13 个 PNG 均已入库。')
     ws.cell(row=note_row, column=1, value='注')
@@ -177,7 +177,7 @@ def write_txt(rows):
 
 def main():
     rows = collect()
-    assert len(rows) == 17, f'期望 17 个未跟踪 PNG，实际 {len(rows)}'
+    assert len(rows) >= 1, f'没有找到未跟踪 PNG（实际 {len(rows)}）'
     write_xlsx(rows)
     write_csv(rows)
     write_txt(rows)

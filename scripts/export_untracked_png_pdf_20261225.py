@@ -50,8 +50,10 @@ def load_rows():
     ws = wb['未跟踪PNG清单']
     headers = [ws.cell(1, c).value for c in range(1, 8)]
     rows = []
-    for r in range(2, 19):
+    r = 2
+    while ws.cell(r, 1).value not in (None, '合计', '注'):
         rows.append([ws.cell(r, c).value for c in range(1, 8)])
+        r += 1
     return headers, rows
 
 
@@ -129,7 +131,7 @@ def main():
 
     story.append(Spacer(1, 3 * mm))
     story.append(Paragraph(
-        '注：17 个文件全部位于 docs/ 之外，被 .gitignore 忽略，按设计不入库：'
+        f'注：{n} 个文件全部位于 docs/ 之外，被 .gitignore 忽略，按设计不入库：'
         'archive/ 为历史数据快照与迁移残留（含敏感字段，绝不提交）；'
         'output-archive/ 为旧 output/ 归档（可由 md/pdf 重生成）。'
         '忽略规则出处：.gitignore:19 archive/（1 个）、.gitignore:42 output-archive/（16 个）。', S_NOTE))
