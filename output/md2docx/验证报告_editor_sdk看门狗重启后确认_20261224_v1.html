@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>验证报告 · editor_sdk 看门狗重启后「真的起来」确认（2026-12-24）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">验证报告 · editor_sdk 看门狗重启后「真的起来」确认（2026-12-24）</p>
+<p class="cover-meta">编制日期：2026-12-24</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、实测过程（2026-12-24 17:35 ~ 17:38）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 时间线（正好抓到一次真实重启）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 四层证据逐项核对</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">四、附：判定要点（下次复核照此）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-24 17:35 ~ 17:38（GMT+8）</td></tr>
+<tr><td>对象</td><td><code>scripts/guard_editor_sdk.ps1</code>（<code>-Loop -Restart -Probe -IntervalSec 60</code>）+ 计划任务 <code>EditorSdk-Guard-Autostart</code></td></tr>
+<tr><td>关联</td><td><code>aae1c9b</code>（曾去掉 <code>-Restart</code>，只检测不重启）→ <code>6d96805</code>（恢复 <code>-Restart</code> 自动重启）</td></tr>
+<tr><td>结论</td><td>✅ <strong>通过</strong>：guard 检出空转后自动重启 editor_sdk 成功，新 PID 13188 稳定可用</td></tr>
+</tbody></table>
+<h1 id="section-1">一、背景</h1>
+<p>guard 是 editor_sdk 的看门狗：每 60s 采样线程 CPU，命中空转（ratio ≥ 80% 且 Running）或探针失败就重启 editor_sdk。</p>
+<p>「重启成功」不能只看杀掉了旧进程——要确认 <strong>editor_sdk 真的被拉起、真的可用、能稳定住</strong>。本次就是跑一遍完整的确认。</p>
+<p>判定「起来了」需要四层证据（缺一不可）：</p>
+<table>
+<thead><tr><th>步骤</th><th>看什么</th><th>通过标准</th></tr></thead>
+<tbody>
+<tr><td>① guard 日志 <code>restarted</code></td><td><code>newPid</code> 非 null</td><td>不是 <code>restart-failed</code></td></tr>
+<tr><td>② 探针</td><td><code>tools/list</code> + <code>get_pool_status</code> 都 200 且 &lt;1s</td><td>真可用（不是进程在但调用全卡）</td></tr>
+<tr><td>③ 后续 <code>healthy</code></td><td><code>pid == newPid</code>、<code>busy: []</code>，连续 ≥2 轮</td><td>稳定</td></tr>
+<tr><td>④ 进程</td><td><code>editor_sdk.exe</code> PID == newPid、StartTime 对得上</td><td>进程实存</td></tr>
+</tbody></table>
+<h1 id="section-2">二、实测过程（2026-12-24 17:35 ~ 17:38）</h1>
+<h2 id="section-3">2.1 时间线（正好抓到一次真实重启）</h2>
+<table class="code"><tbody><tr><td>
+17:35:33  busy-detected  pid=33932        ← guard 检出空转线程<br>17:35:40  restarted      pid=33932 → newPid=13188   ← 自动重启成功（7 秒内）<br>17:36:41  healthy        pid=13188        ← 下一轮 healthy<br>17:37:42  healthy        pid=13188        ← 再下一轮仍 healthy，busy=[]<br>17:38:49  ✓ 探针可用（tools/list 200 + get_pool_status 200，23ms）
+</td></tr></tbody></table>
+<p>对应 jsonl 原文（<code>logs/editor-sdk-guard.jsonl</code>）：</p>
+<table class="code"><tbody><tr><td>
+{&quot;ts&quot;:&quot;...09:35:33Z&quot;,&quot;local&quot;:&quot;2026-12-24 17:35:33&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:33932,&quot;by&quot;:&quot;thread&quot;,...}<br>{&quot;ts&quot;:&quot;...09:35:40Z&quot;,&quot;local&quot;:&quot;2026-12-24 17:35:40&quot;,&quot;result&quot;:&quot;restarted&quot;,&quot;pid&quot;:33932,&quot;newPid&quot;:13188,&quot;by&quot;:&quot;thread&quot;,...}<br>{&quot;ts&quot;:&quot;...09:36:41Z&quot;,&quot;local&quot;:&quot;2026-12-24 17:36:41&quot;,&quot;result&quot;:&quot;healthy&quot;,&quot;pid&quot;:13188,&quot;busy&quot;:[],&quot;probe&quot;:&quot;unavailable&quot;}<br>{&quot;ts&quot;:&quot;...09:37:42Z&quot;,&quot;local&quot;:&quot;2026-12-24 17:37:42&quot;,&quot;result&quot;:&quot;healthy&quot;,&quot;pid&quot;:13188,&quot;busy&quot;:[],&quot;probe&quot;:&quot;unavailable&quot;}
+</td></tr></tbody></table>
+<h2 id="section-4">2.2 四层证据逐项核对</h2>
+<table>
+<thead><tr><th>步骤</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>① <code>restarted</code> 事件</td><td>✅ <code>newPid=13188</code>（非 null）——重启确实拿到了新 PID</td></tr>
+<tr><td>② 探针</td><td>✅ <code>✓ editor_sdk 可用（端口 39099）：tools/list 200 + get_pool_status 200（23ms）</code></td></tr>
+<tr><td>③ 后续 healthy</td><td>✅ 17:36:41 与 17:37:42 两轮 <code>healthy pid=13188 busy=[]</code></td></tr>
+<tr><td>④ 进程</td><td>✅ <code>editor_sdk.exe  PID 13188</code>（StartTime 与重启时刻一致）</td></tr>
+</tbody></table>
+<h1 id="section-5">三、结论</h1>
+<ul><li>guard（<code>-Loop -Restart -Probe -IntervalSec 60</code>）在 17:35 检出 editor_sdk 空转后<strong>自动重启成功</strong>，新进程 <strong>PID 13188</strong> 正常起来；</li><li>探针 <code>tools/list</code> + <code>get_pool_status</code> 都 200、23ms —— <strong>功能可用</strong>（非「进程在但调用全卡」）；</li><li>重启后连续 <strong>2 轮 <code>healthy</code></strong>、<code>busy: []</code> —— <strong>稳定</strong>；</li><li>进程 PID 与 <code>newPid</code> 一致。</li></ul>
+<p>即：<strong>「guard 卡死重启后 editor_sdk 真的起来」四层确认全部通过。当前 editor_sdk = PID 13188，健康运行中。</strong></p>
+<h1 id="section-6">四、附：判定要点（下次复核照此）</h1>
+<ol><li><strong>看 <code>restarted</code> 的 <code>newPid</code> 非空</strong>，别只看 result=restarted；</li><li><strong>探针必须两项都 200 且 &lt;1s</strong>（<code>tools/list</code> 200 但 <code>tools/call</code> 超时 = 假活，历史上出现过）；</li><li><strong>下一轮起连续 <code>healthy</code> 且 pid==newPid、busy=[]</strong> 才算稳定；若下一轮又 <code>busy-detected</code>，说明新进程也不稳；</li><li>进程 PID 与 <code>newPid</code> 对得上；</li><li>注意冷却/上限：<code>10 分钟内已重启过 PID xxx（冷却中）</code>、<code>本次运行已重启 3 次（上限 3），不再重启</code> —— 这两条出现时说明当段不会自动恢复。</li></ol>
+</section>
+</body>
+</html>

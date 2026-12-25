@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>GitHub 直查快照（issue / PR / Actions）— 2026-12-24</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">GitHub 直查快照（issue / PR / Actions）— 2026-12-24</p>
+<p class="cover-meta">编制日期：2026-12-24</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、仓库</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、Open Issues</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、Open Pull Requests</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、Actions 运行（最近 20 条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、汇总统计</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、对照（本地状态）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、复现方法</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-24 18:39（GMT+8）</td></tr>
+<tr><td>仓库</td><td><code>Acj17111/my-project</code>（PUBLIC，默认分支 <code>main</code>）</td></tr>
+<tr><td>方式</td><td><code>gh</code> CLI 直查（<code>GH_TOKEN</code> 来自 <code>output/.gh_token</code>，账号 <code>Acj17111</code>）</td></tr>
+<tr><td>结论</td><td>✅ 无待办：open issue 0 / open PR 0；最近 30 条 Actions 运行全部 success，无失败</td></tr>
+</tbody></table>
+<h1 id="section-1">一、仓库</h1>
+<table>
+<thead><tr><th>字段</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>名称</td><td><code>Acj17111/my-project</code></td></tr>
+<tr><td>URL</td><td>https://github.com/Acj17111/my-project</td></tr>
+<tr><td>可见性</td><td>PUBLIC</td></tr>
+<tr><td>默认分支</td><td><code>main</code></td></tr>
+<tr><td>最后更新</td><td>2026-12-14T09:09:54Z</td></tr>
+</tbody></table>
+<h1 id="section-2">二、Open Issues</h1>
+<p><strong>0 个</strong>（<code>gh issue list --state open</code> → <code>[]</code>）</p>
+<h1 id="section-3">三、Open Pull Requests</h1>
+<p><strong>0 个</strong>（<code>gh pr list --state open</code> → <code>[]</code>）</p>
+<h1 id="section-4">四、Actions 运行（最近 20 条）</h1>
+<p>全部 <code>completed / success</code>，每次 push main 触发两个 workflow：</p>
+<p><code>Post-Push Check</code>（推送后校验）与 <code>EOL Convention</code>（行尾约定）。</p>
+<table>
+<thead><tr><th>时间（UTC）</th><th>Workflow</th><th>结果</th><th>事件</th><th>Run ID</th></tr></thead>
+<tbody>
+<tr><td>2026-12-24T10:37:45Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51567173472</td></tr>
+<tr><td>2026-12-24T10:37:39Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51567172114</td></tr>
+<tr><td>2026-12-24T09:57:31Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51560479724</td></tr>
+<tr><td>2026-12-24T09:57:44Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51560479377</td></tr>
+<tr><td>2026-12-24T09:48:39Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51559000620</td></tr>
+<tr><td>2026-12-24T09:48:32Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51559000446</td></tr>
+<tr><td>2026-12-24T09:35:59Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51556905000</td></tr>
+<tr><td>2026-12-24T09:36:00Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51556904916</td></tr>
+<tr><td>2026-12-24T09:31:44Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51556182140</td></tr>
+<tr><td>2026-12-24T09:31:42Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51556182134</td></tr>
+<tr><td>2026-12-24T08:51:21Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51549396078</td></tr>
+<tr><td>2026-12-24T08:51:21Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51549396021</td></tr>
+<tr><td>2026-12-24T08:50:56Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51549326515</td></tr>
+<tr><td>2026-12-24T08:50:57Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51549326475</td></tr>
+<tr><td>2026-12-24T02:13:19Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51489377593</td></tr>
+<tr><td>2026-12-24T02:13:17Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51489377495</td></tr>
+<tr><td>2026-12-24T02:04:43Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51488083350</td></tr>
+<tr><td>2026-12-24T02:04:45Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51488083310</td></tr>
+<tr><td>2026-12-23T23:10:58Z</td><td>Post-Push Check</td><td>completed / success</td><td>push main</td><td>#51458944750</td></tr>
+<tr><td>2026-12-23T23:01:07Z</td><td>EOL Convention</td><td>completed / success</td><td>push main</td><td>#51458944673</td></tr>
+</tbody></table>
+<h1 id="section-5">五、汇总统计</h1>
+<table>
+<thead><tr><th>项</th><th>数量</th></tr></thead>
+<tbody>
+<tr><td>open issues</td><td><strong>0</strong></td></tr>
+<tr><td>open PRs</td><td><strong>0</strong></td></tr>
+<tr><td>最近 30 条 Actions 运行</td><td>30</td></tr>
+<tr><td>其中失败</td><td><strong>0</strong></td></tr>
+</tbody></table>
+<h1 id="section-6">六、对照（本地状态）</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>本地 HEAD</td><td><code>b9af63f</code>（feat(gh): 新增 gh_todo_snapshot.mjs）</td></tr>
+<tr><td>与远端</td><td><code>main...origin/main</code> 已同步（无 ahead/behind）</td></tr>
+<tr><td>工作区</td><td>干净</td></tr>
+<tr><td>最近提交链</td><td><code>b9af63f</code> → <code>d02af58</code> → <code>17e2d6e</code> → <code>6d96805</code> → <code>aae1c9b</code> → <code>10aa10a</code> → <code>5b4d6d3</code></td></tr>
+</tbody></table>
+<h1 id="section-7">七、复现方法</h1>
+<table class="code"><tbody><tr><td>
+# 直查（等同本快照）<br>export GH_TOKEN=$(cat output/.gh_token)<br>gh repo view --json nameWithOwner,url,visibility,defaultBranchRef,updatedAt<br>gh issue list --state open --limit 30<br>gh pr list --state open --limit 30<br>gh run list --limit 20<br>&nbsp;<br># 一键快照（本项目新增）<br>npm run gh:todo                # 人读<br>npm run gh:todo -- --json      # JSON
+</td></tr></tbody></table>
+</section>
+</body>
+</html>

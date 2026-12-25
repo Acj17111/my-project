@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T4/T5 受控异步通道补注（async runner / async 生成器）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T4/T5 受控异步通道补注（async runner / async 生成器）</p>
+<p class="cover-meta">编制日期：2026-12-24</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么需要「显式声明 async」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、怎么声明（宿主侧唯一动作）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、声明之后发生什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、为什么现在不要求宿主声明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、验收证据（本轮）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、相关</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<ul><li>日期：2026-12-24</li><li>适用范围：T4 算量执行（<code>shared/takeoff_adapter.js</code>）与 T5 条目级 AI 生成（<code>shared/ai_item_generator.js</code>）的「受控异步通道」</li><li>状态：<strong>已实现并验收</strong>（commit <code>5f1d771</code>，补录 <code>c2a7b3c</code>）；<strong>默认关</strong>（线上无人调用 <code>{async:true}</code>，生产行为与改前逐字节一致）</li></ul>
+<h1 id="section-1">一、为什么需要「显式声明 async」</h1>
+<p>T4/T5 原来的契约是<strong>同步</strong>的：runner / 生成器返回 Promise 时，如实返回</p>
+<p><code>RUNNER_ASYNC_UNSUPPORTED</code> / <code>GENERATOR_ASYNC_UNSUPPORTED</code>。</p>
+<p>这是被<strong>两条既有验收断言固定住的</strong>：</p>
+<ul><li><code>tests/test_budget_ai_generate_v2.mjs</code> A6：「端点 + <code>llm:true</code> + 返回 Promise 的生成器」必须<strong>同步返回普通对象</strong> <code>{status:200, generated:false, reason:'GENERATOR_ASYNC_UNSUPPORTED'}</code>（<code>r</code> 不能是 Promise）。</li><li><code>tests/test_takeoff_execute_v2.mjs</code> A6 同理。</li></ul>
+<p>因此<strong>不能</strong>让引擎「自动识别 thenable」——那会直接打破这两条断言。方案是：</p>
+<p><strong>默认同步契约一字不动 + 宿主显式声明 <code>{async:true}</code> 才开异步通道</strong>。</p>
+<h1 id="section-2">二、怎么声明（宿主侧唯一动作）</h1>
+<table class="code"><tbody><tr><td>
+engine.setTakeoffRunner(async (req) =&gt; { /* 真实算量执行器 */ }, { async: true });<br>engine.setAiItemGenerator(async (ctx) =&gt; { /* 真实 LLM 生成器 */ }, { async: true });
+</td></tr></tbody></table>
+<ul><li>不传第二个参数 → 仍是同步契约（行为与改前 100% 一致）。</li><li>传 <code>null</code>/<code>undefined</code> 清空 → 同时收回异步声明（可回滚）。</li><li>再次注入不传 opts → 回落同步契约（哪怕上次声明过 async）。</li></ul>
+<h1 id="section-3">三、声明之后发生什么</h1>
+<table>
+<thead><tr><th>层</th><th>行为</th></tr></thead>
+<tbody>
+<tr><td>adapter</td><td>端点改走 <code>executeTakeoffAsync(p)</code> / <code>generateAiItemCandidatesAsync(p)</code>（await Promise，永不 reject：resolved→OK / rejected→<code><em>_THREW</code> / 非对象/非数组→<code></em>_BAD_RESULT</code> / 空数组→<code>EMPTY_CANDIDATES</code>）</td></tr>
+<tr><td>端点</td><td><code>POST /api/v2/ai/skills/route</code>（execute:true）与 <code>POST /api/v2/budget/books/{id}/items/generate</code>（llm:true）返回 Promise</td></tr>
+<tr><td>engine.request</td><td>仅当 <code>route(ctx)</code> 返回 thenable 时返回 <code>Promise&lt;result&gt;</code>；否则原样同步返回（<code>shared/engine.js</code>）</td></tr>
+<tr><td>server</td><td>仅 thenable 时 <code>await</code>（<code>server/index.js</code>；同步路径零开销）</td></tr>
+<tr><td>回填/审计/落库/响应</td><td>同步与异步<strong>共用同一份收束函数</strong>（<code>finishTakeoffRoute</code> / <code>finishAiItemGenerate</code>），不存在两份实现跑偏</td></tr>
+<tr><td>只读边界</td><td>收束函数开头按「当下」库<strong>重查</strong> book 与 K9/K10 只读边界（修 await 窗口内书被锁定的 TOCTOU）</td></tr>
+<tr><td>脱敏/校验</td><td>异步通道绕不过 <code>maskSensitive</code> 与 <code>validateItem</code>；<code>source</code> 仍强制 <code>'ai'</code>、仍写 <code>BUDGET_ITEM_GENERATED</code>、仍不写 <code>agentCalls</code></td></tr>
+</tbody></table>
+<h1 id="section-4">四、为什么现在不要求宿主声明</h1>
+<ul><li>目前<strong>没有真实 runner / 生成器</strong>，线上注入槽为 <code>null</code>（<code>NO_RUNNER</code> / <code>NO_GENERATOR</code> 是常态）；提前声明没有意义，且 <code>setXxx(null)</code> 会收回声明。</li><li>真正的触发条件是「接真实执行器/LLM 时」，届时宿主<strong>注入那一次</strong>把 <code>{async:true}</code> 一起传上即可——一次性、与注入同行，无需改引擎。</li><li>若将来想「注入即自动识别异步」：属<strong>契约变更</strong>（要改 A6 断言），须由产品点头再动。</li></ul>
+<h1 id="section-5">五、验收证据（本轮）</h1>
+<ul><li>QA 独立验收 PASS：自写 81 条断言全 PASS；<strong>HEAD ↔ 工作区差分 0 行</strong>（证明「不声明 async 时与改前逐字节一致」）；反向对照 20 项新测试在 HEAD 上 15 fail。</li><li>回归：22 个文件 <strong>344/344 pass</strong>；<code>check_v2_api</code> 75/75；<code>check_script_sideeffects --shared</code> 只读库；<code>check_comment_api</code> 72/72；<code>check_eol_convention</code> 全部符合。</li><li>TOCTOU 复验：async 窗口内锁书 → generate 返回 409、0 落库 0 审计；takeoff <code>applied:false</code>、0 审计。</li></ul>
+<h1 id="section-6">六、相关</h1>
+<ul><li>测试：<code>tests/test_async_runner_v2.mjs</code>（20 项）</li><li>验证脚本：<code>scripts/verify_injection_20261224.mjs</code>（<code>npm run verify:injection</code>，<code>npm run verify:injection:quick</code> 只查注入是否生效）</li><li>实现：<code>shared/takeoff_adapter.js</code>、<code>shared/ai_item_generator.js</code>、<code>shared/engine.js</code>、<code>server/index.js</code></li><li>立项：<code>docs/T4算量执行立项申请_20261222_v1.md</code>、<code>docs/T5条目级AI生成立项申请_20261222_v1.md</code></li></ul>
+</section>
+</body>
+</html>

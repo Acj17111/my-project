@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T4/T5 宿主注入 · 接入验收步骤（完整模式）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T4/T5 宿主注入 · 接入验收步骤（完整模式）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、验收前确认（准入）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、验收步骤（按顺序）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">第 1 步 · 完整模式一键验证（必做，核心）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">第 2 步 · 机器可读留档（推荐）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">第 3 步 · 注入相关测试回归（必做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">第 4 步 · 预算相关全量回归（建议）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">第 5 步 · 工程门禁（必做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">第 6 步 · 接真实执行器/LLM 的「现实」确认（手动，一次）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">三、验收记录（填完随 PR/消息回）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">四、失败排查（按现象）—— 7 条逐条：现象 / 原因 / 怎么复现 / 修复</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">① S1/S2 ✗ isAsync=false，setXxx 返回 {ok:true,reason:'OK'}（无 async:true）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">② S1/S2 ✗ INVALID_RUNNER / INVALID_GENERATOR</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">③ S1/S2 ✗ getXxx()=null</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">④ S3/S4 ✗ 端点没返回 Promise，reason:'_ASYNC_UNSUPPORTED'</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">⑤ S5 ✗ 进程退出码非 0 / 报错（rejected Promise 没被接住）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">⑥ S6 ✗ 回滚后 get 非 null / isAsync 仍 true</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">⑦ S7 ⚠️ 陷阱告警（注入 async 却忘声明）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">五、验收结论模板</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">六、关联</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<ul><li>日期：2026-12-25</li><li>适用：把<strong>真实</strong>算量执行器（T4 runner）或<strong>真实</strong> LLM 生成器（T5 generator）接入引擎后，做<strong>完整模式验收</strong>（不是 <code>--quick</code>）</li><li>配套：<code>docs/T4T5宿主注入接入清单_20261224_v1.md</code>（注入 checklist）、<code>docs/T4T5受控异步通道补注_20261224_v1.md</code>（原理）</li><li>原则：<strong><code>--quick</code> 全绿 ≠ 验收通过</strong>——它只跑 S1–S2；验收必须用完整模式（S1–S7）</li></ul>
+<h1 id="section-1">一、验收前确认（准入）</h1>
+<ul><li>[ ] 宿主已按清单注入（<code>setTakeoffRunner(fn, {async:true})</code> / <code>setAiItemGenerator(fn, {async:true})</code>），凭据在闭包</li><li>[ ] 仓库 <code>main</code> 与 <code>origin/main</code> 同步、工作区干净（<code>git status --short</code> 为空）</li><li>[ ] 未把 <code>{async:true}</code> 漏掉（真实执行器/LLM 基本是 async）</li></ul>
+<h1 id="section-2">二、验收步骤（按顺序）</h1>
+<h2 id="section-3">第 1 步 · 完整模式一键验证（必做，核心）</h2>
+<table class="code"><tbody><tr><td>
+npm run verify:injection<br># 等价：node scripts/verify_injection_20261224.mjs<br># 期望：exit 0，输出 7 项全 ✓，末行「结论：✓ 注入已生效（全部 PASS）」
+</td></tr></tbody></table>
+<p><strong>预期输出（7 行全 ✓）</strong>：</p>
+<table>
+<thead><tr><th>项</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>S1 注入 runner 成功</td><td>✓ <code>setTakeoffRunner → {ok:true,reason:'OK',async:true}</code>；<code>isTakeoffRunnerAsync()=true</code></td></tr>
+<tr><td>S2 注入 generator 成功</td><td>✓ <code>{ok:true,reason:'OK',async:true}</code>；<code>isAiItemGeneratorAsync()=true</code></td></tr>
+<tr><td>S3 异步端点真 await（T4）</td><td>✓ 端点返回 Promise、await 后 <code>status=200 / executed=true / reason=OK</code></td></tr>
+<tr><td>S4 异步端点真 await（T5）</td><td>✓ 端点返回 Promise、await 后 <code>status=200 / generated=true / created&gt;0</code></td></tr>
+<tr><td>S5 rejected 不崩不落库</td><td>✓ runner 抛错 → <code>status=200 / reason=RUNNER_THREW</code>；audit 未变</td></tr>
+<tr><td>S7 注入 async 却忘声明</td><td>✓ 注入的 runner/generator 与声明一致</td></tr>
+<tr><td>S6 回滚（清空注入）</td><td>✓ <code>setXxx(null)</code> → <code>get=null</code>、<code>isAsync=false</code>（回到 <code>NO_RUNNER</code> / <code>NO_GENERATOR</code>）</td></tr>
+</tbody></table>
+<p><strong>判定</strong>：<code>exit 0</code> 且 7 项全 ✓ → 通过。任一 ✗（退出码 1）→ 看告警行定位（见 §四 失败排查）。</p>
+<h2 id="section-4">第 2 步 · 机器可读留档（推荐）</h2>
+<table class="code"><tbody><tr><td>
+npm run verify:injection:json &gt; output/注入验收_$(date +%Y%m%d).json<br># 期望：ok:true，results 长度 7，每项 level=PASS
+</td></tr></tbody></table>
+<h2 id="section-5">第 3 步 · 注入相关测试回归（必做）</h2>
+<table class="code"><tbody><tr><td>
+node --test --test-concurrency=1 tests/test_async_runner_v2.mjs          # 期望 20/20<br>node --test --test-concurrency=1 tests/test_takeoff_execute_v2.mjs      # 期望 19/19<br>node --test --test-concurrency=1 tests/test_budget_ai_generate_v2.mjs   # 期望 17/17
+</td></tr></tbody></table>
+<p><strong>判定</strong>：全部 <code>pass / fail 0</code>。这是「默认关 + 异步通道」契约没被破坏的底线。</p>
+<h2 id="section-6">第 4 步 · 预算相关全量回归（建议）</h2>
+<table class="code"><tbody><tr><td>
+for f in tests/test_budget*.mjs tests/test_ai_budget_skills_v2.mjs tests/test_takeoff_execute_v2.mjs tests/test_async_runner_v2.mjs; do node --test &quot;$f&quot;; done
+</td></tr></tbody></table>
+<p><strong>期望</strong>：合计 <strong>344 pass / 0 fail</strong>（19 个 test_budget* + ai_budget_skills 52 + takeoff 19 + async 20）。</p>
+<h2 id="section-7">第 5 步 · 工程门禁（必做）</h2>
+<table class="code"><tbody><tr><td>
+node scripts/check_v2_api_20261207.mjs                          # 期望 75/75<br>node scripts/check_script_sideeffects_20261210.mjs --shared     # 期望 exit 0（两 adapter 仍只读库）<br>node scripts/check_eol_convention.mjs                           # 期望 全部符合<br>node scripts/check_comment_api_20261207.mjs                     # 期望 72/72<br>node scripts/check_same_defs_20261207.mjs                       # 期望 exit 0
+</td></tr></tbody></table>
+<h2 id="section-8">第 6 步 · 接真实执行器/LLM 的「现实」确认（手动，一次）</h2>
+<p>在宿主的<strong>真实环境</strong>里（不是隔离引擎的 stub）各打一次：</p>
+<ul><li>[ ] <code>POST /api/v2/ai/skills/route</code> 带 <code>execute:true</code> → 返回 <code>execution.executed:true / reason:'OK'</code>（或如实 <code>NO_RUNNER</code> 说明没注入）</li><li>[ ] <code>POST /api/v2/budget/books/{id}/items/generate</code> 带 <code>llm:true</code> → <code>generated:true / created&gt;0</code>，条目 <code>source:'ai'</code></li><li>[ ] 若用了回填：<code>execute:true + backfill:true + bookId</code> → <code>backfill.applied:true</code>，只改 <code>measuredQty</code>（<code>quantity/unitPrice/amount</code> 不变）</li><li>[ ] 审计：<code>BUDGET_ITEM_GENERATED</code> / <code>BUDGET_ITEM_BACKFILLED</code> 有写入；<code>agentCalls</code> 未写</li></ul>
+<h1 id="section-9">三、验收记录（填完随 PR/消息回）</h1>
+<table>
+<thead><tr><th>步骤</th><th>命令</th><th>结果</th><th>证据（退出码 / 末行）</th></tr></thead>
+<tbody>
+<tr><td>1 完整模式</td><td><code>npm run verify:injection</code></td><td>☐ 通过 ☐ 失败</td><td>exit ___；7/7 ✓？</td></tr>
+<tr><td>2 机器可读</td><td><code>npm run verify:injection:json</code></td><td>☐ 通过 ☐ 失败</td><td>ok=___；results=___</td></tr>
+<tr><td>3 注入测试</td><td><code>test_async_runner_v2</code> 等 3 个</td><td>☐ 通过 ☐ 失败</td><td>20/19/17 ___</td></tr>
+<tr><td>4 全量回归</td><td><code>test_budget*</code> + ai_budget_skills + takeoff + async</td><td>☐ 通过 ☐ 失败</td><td>___ pass / ___ fail</td></tr>
+<tr><td>5 工程门禁</td><td>v2api / sideeffect / eol / comment / defs</td><td>☐ 通过 ☐ 失败</td><td>75/75 …</td></tr>
+<tr><td>6 现实确认</td><td>真实宿主跑端点</td><td>☐ 通过 ☐ 失败</td><td>executed=___ generated=___</td></tr>
+</tbody></table>
+<p><strong>判定</strong>：1–5 全部通过 + 6 全勾 → <strong>验收通过</strong>。任一失败 → 不通过，按 §四 排查。</p>
+<h1 id="section-10">四、失败排查（按现象）—— 7 条逐条：现象 / 原因 / 怎么复现 / 修复</h1>
+<p class="quote">复现统一用隔离临时引擎（不碰线上、不写库）： <code>const dir = fs.mkdtempSync(os.tmpdir()+'/repro_'); const e = new OpsEngine({ store: new JsonStore(dir) });</code> 下面每条给「一行/几行」复现命令，直接 <code>node -e</code> 或 <code>node --input-type=module -e</code> 跑。</p>
+<h2 id="section-11">① S1/S2 ✗ isAsync=false，setXxx 返回 {ok:true,reason:'OK'}（无 async:true）</h2>
+<ul><li><strong>原因</strong>：注入了 async 函数，但<strong>忘了传 <code>{async:true}</code></strong>（最常见）。</li><li><strong>怎么复现</strong>：</li></ul>
+<table class="code"><tbody><tr><td>
+  node --input-type=module -e &quot;\<br>  import { OpsEngine } from &#x27;./shared/engine.js&#x27;; import { JsonStore } from &#x27;./shared/store.js&#x27;;<br>  import fs from &#x27;node:fs&#x27;;<br>  import os from &#x27;node:os&#x27;;<br>  import path from &#x27;node:path&#x27;;<br>  const e = new OpsEngine({ store: new JsonStore(fs.mkdtempSync(path.join(os.tmpdir(),&#x27;r1_&#x27;))) });<br>  console.log(e.setTakeoffRunner(async () =&gt; ({ok:true,output:{items:[]}})));   // {ok:true,reason:&#x27;OK&#x27;} 无 async<br>  console.log(&#x27;isAsync=&#x27;, e.isTakeoffRunnerAsync());                            // false<br>  &quot;
+</td></tr></tbody></table>
+<p>期望复现结果：<code>{ok:true,reason:'OK'}</code>、<code>isAsync=false</code>（<code>verify_injection</code> 的 S1 判 ✗）。</p>
+<ul><li><strong>修复</strong>：<code>setTakeoffRunner(fn, { async:true })</code> / <code>setAiItemGenerator(fn, { async:true })</code>。</li></ul>
+<h2 id="section-12">② S1/S2 ✗ INVALID_RUNNER / INVALID_GENERATOR</h2>
+<ul><li><strong>原因</strong>：注入的<strong>不是函数</strong>（字符串 / 数字 / 对象 / 数组 / 布尔）。</li><li><strong>怎么复现</strong>：</li></ul>
+<table class="code"><tbody><tr><td>
+  node --input-type=module -e &quot;\<br>  import { OpsEngine } from &#x27;./shared/engine.js&#x27;; import { JsonStore } from &#x27;./shared/store.js&#x27;;<br>  import fs from &#x27;node:fs&#x27;;<br>  import os from &#x27;node:os&#x27;;<br>  import path from &#x27;node:path&#x27;;<br>  const e = new OpsEngine({ store: new JsonStore(fs.mkdtempSync(path.join(os.tmpdir(),&#x27;r2_&#x27;))) });<br>  console.log(e.setTakeoffRunner(&#x27;not-a-fn&#x27;, {async:true}));   // {ok:false,reason:&#x27;INVALID_RUNNER&#x27;}<br>  console.log(e.setAiItemGenerator(123, {async:true}));        // {ok:false,reason:&#x27;INVALID_GENERATOR&#x27;}<br>  &quot;
+</td></tr></tbody></table>
+<ul><li><strong>修复</strong>：传函数（async 函数也可以）。非函数不会进槽、不会覆盖既有注入、不抛错。</li></ul>
+<h2 id="section-13">③ S1/S2 ✗ getXxx()=null</h2>
+<ul><li><strong>原因</strong>：注入被 <code>setXxx(null)</code> 清空过，或压根没注入（默认态）。</li><li><strong>怎么复现</strong>：</li></ul>
+<table class="code"><tbody><tr><td>
+  node --input-type=module -e &quot;\<br>  import { OpsEngine } from &#x27;./shared/engine.js&#x27;; import { JsonStore } from &#x27;./shared/store.js&#x27;;<br>  import fs from &#x27;node:fs&#x27;;<br>  import os from &#x27;node:os&#x27;;<br>  import path from &#x27;node:path&#x27;;<br>  const e = new OpsEngine({ store: new JsonStore(fs.mkdtempSync(path.join(os.tmpdir(),&#x27;r3_&#x27;))) });<br>  e.setTakeoffRunner(async () =&gt; ({ok:true}), {async:true});<br>  e.setTakeoffRunner(null);<br>  console.log(&#x27;get=&#x27;, e.getTakeoffRunner(), &#x27;isAsync=&#x27;, e.isTakeoffRunnerAsync()); // null, false<br>  &quot;
+</td></tr></tbody></table>
+<ul><li><strong>修复</strong>：重新注入（带 <code>{async:true}</code>）；<code>setXxx(null)</code> 会同时收回 <code>{async:true}</code> 声明（设计如此）。</li></ul>
+<h2 id="section-14">④ S3/S4 ✗ 端点没返回 Promise，reason:'_ASYNC_UNSUPPORTED'</h2>
+<ul><li><strong>原因</strong>：<strong>再次注入时没带 <code>{async:true}</code></strong> → 回落同步契约（哪怕上次声明过 async）。§二 的 8 条清单里明确写了。</li><li><strong>怎么复现</strong>：</li></ul>
+<table class="code"><tbody><tr><td>
+  node --input-type=module -e &quot;\<br>  import { OpsEngine } from &#x27;./shared/engine.js&#x27;; import { JsonStore } from &#x27;./shared/store.js&#x27;;<br>  import fs from &#x27;node:fs&#x27;;<br>  import os from &#x27;node:os&#x27;;<br>  import path from &#x27;node:path&#x27;;<br>  const e = new OpsEngine({ store: new JsonStore(fs.mkdtempSync(path.join(os.tmpdir(),&#x27;r4_&#x27;))) });<br>  e.setTakeoffRunner(async () =&gt; ({ok:true}), {async:true});    // 第一次带 async<br>  const r = e.setTakeoffRunner(async () =&gt; ({ok:true}));        // 第二次没带 → 回落<br>  console.log(r, &#x27;isAsync=&#x27;, e.isTakeoffRunnerAsync());         // {ok:true,reason:&#x27;OK&#x27;}, false<br>  &quot;
+</td></tr></tbody></table>
+<p>把端点打一遍会更直观：<code>POST /api/v2/ai/skills/route {execute:true}</code> → <code>execution.reason:'RUNNER_ASYNC_UNSUPPORTED'</code>（同步 200，不是 Promise）。</p>
+<ul><li><strong>修复</strong>：重新注入时把 <code>{async:true}</code> 带上。</li></ul>
+<h2 id="section-15">⑤ S5 ✗ 进程退出码非 0 / 报错（rejected Promise 没被接住）</h2>
+<ul><li><strong>原因</strong>：<strong>旧版</strong>（没挂空 catch）里，runner 返回的 rejected Promise 悬空 → Node 22 默认 <code>--unhandled-rejections=throw</code> → 进程 exit 1。<strong>当前版已挂空 catch</strong>（T4/T5 adapter 都补了），复现不出来才正常。</li><li><strong>怎么复现</strong>：</li><li>当前版（应为 exit 0）：</li></ul>
+<table class="code"><tbody><tr><td>
+    node --input-type=module -e &quot;\<br>    import { OpsEngine } from &#x27;./shared/engine.js&#x27;; import { JsonStore } from &#x27;./shared/store.js&#x27;;<br>    import { mint } from &#x27;./tests/helpers_v2.mjs&#x27;;<br>    import fs from &#x27;node:fs&#x27;;<br>  import os from &#x27;node:os&#x27;;<br>  import path from &#x27;node:path&#x27;;<br>    const e = new OpsEngine({ store: new JsonStore(fs.mkdtempSync(path.join(os.tmpdir(),&#x27;r5_&#x27;))) });<br>    const admin = mint(e, &#x27;admin&#x27;, { expiresAt: &#x27;2099-01-01T00:00:00.000Z&#x27; });<br>    e.setTakeoffRunner(async () =&gt; { throw new Error(&#x27;执行器超时&#x27;); }, {async:true});<br>    const r = await e.request({ method:&#x27;POST&#x27;, path:&#x27;/api/v2/ai/skills/route&#x27;, body:{text:&#x27;这个图纸要算一下工程量&#x27;,execute:true}, headers:{ authorization: &#x27;Bearer &#x27; + admin.token } });<br>    console.log(r.body.data.execution.reason);   // RUNNER_THREW，进程 exit 0<br>    &quot;
+</td></tr></tbody></table>
+<p class="quote">⚠️ 端点要鉴权：不带 token 只会拿到 401 <code>AUTH_REQUIRED</code>（不是 S5 要测的），所以必须用 <code>mint(...)</code> 造一个 token 再打。</p>
+<ul><li>旧版（回归对照）：把 <code>shared/takeoff_adapter.js</code> 的 thenable 分支里 <code>try { result.then(()=&gt;{}, ()=&gt;{}); } catch {}</code> 那行删掉 → 同命令 exit 1。</li><li><strong>修复</strong>：确认用的是<strong>当前版</strong>（adapter 已挂空 catch：<code>result.then(() =&gt; {}, () =&gt; {})</code>）。</li></ul>
+<h2 id="section-16">⑥ S6 ✗ 回滚后 get 非 null / isAsync 仍 true</h2>
+<ul><li><strong>原因</strong>：<code>setXxx(null)</code> 没调到（传了别的值），或调了但之前注入的是非 null 对象。</li><li><strong>怎么复现</strong>：</li></ul>
+<table class="code"><tbody><tr><td>
+  node --input-type=module -e &quot;\<br>  import { OpsEngine } from &#x27;./shared/engine.js&#x27;; import { JsonStore } from &#x27;./shared/store.js&#x27;;<br>  import fs from &#x27;node:fs&#x27;;<br>  import os from &#x27;node:os&#x27;;<br>  import path from &#x27;node:path&#x27;;<br>  const e = new OpsEngine({ store: new JsonStore(fs.mkdtempSync(path.join(os.tmpdir(),&#x27;r6_&#x27;))) });<br>  e.setTakeoffRunner(async () =&gt; ({ok:true}), {async:true});<br>  e.setTakeoffRunner(undefined);   // 清空 → get null / isAsync false<br>  console.log(e.getTakeoffRunner(), e.isTakeoffRunnerAsync());<br>  &quot;
+</td></tr></tbody></table>
+<p>（若 <code>setXxx(null)</code> 后 <code>get</code> 仍非 null → 异常，报 bug。）</p>
+<ul><li><strong>修复</strong>：<code>setTakeoffRunner(null)</code> / <code>setAiItemGenerator(null)</code>，确认 <code>getXxx()=null</code> 且 <code>isXxxAsync()=false</code>（回到 <code>NO_RUNNER</code> / <code>NO_GENERATOR</code>）。</li></ul>
+<h2 id="section-17">⑦ S7 ⚠️ 陷阱告警（注入 async 却忘声明）</h2>
+<ul><li><strong>原因</strong>：注入的函数 <code>constructor.name === 'AsyncFunction'</code>（是 async 函数）但 <code>isXxxAsync()</code> 为 false —— 同 ①，只是这一条是「陷阱检查」专门报出来的告警。</li><li><strong>怎么复现</strong>：同 ①（<code>setTakeoffRunner(async () =&gt; ...)</code> 不传 <code>{async:true}</code>）→ 跑 <code>npm run verify:injection</code> 时 S7 会打 <code>⚠️</code> 告警并 exit 1。</li><li><strong>修复</strong>：同 ①，<code>setTakeoffRunner(fn, { async:true })</code>。</li></ul>
+<h1 id="section-18">五、验收结论模板</h1>
+<p class="quote"><strong>T4/T5 注入接入验收结论</strong>：完整模式 <code>npm run verify:injection</code> → exit 0、7/7 ✓； 注入测试 20/19/17/17 全绿；全量回归 344/0；工程门禁 5 项全过；真实宿主端点两次确认通过。 <strong>验收通过</strong>（<code>--quick</code> 不单独作为验收依据）。</p>
+<h1 id="section-19">六、关联</h1>
+<ul><li>接入清单：<code>docs/T4T5宿主注入接入清单_20261224_v1.md</code></li><li>原理补注：<code>docs/T4T5受控异步通道补注_20261224_v1.md</code></li><li>quick 对比报告：<code>docs/T4T5注入验证_quick与完整模式对比报告_20261224_v1.md</code></li><li>验证脚本：<code>scripts/verify_injection_20261224.mjs</code></li><li>验收范式参考：<code>docs/5条未决文档_插件方验收步骤_20261222_v1.md</code></li></ul>
+</section>
+</body>
+</html>

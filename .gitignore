@@ -34,6 +34,9 @@ output/post_push/*
 !output/预览_*.png
 # 例外（2026-12-23）：预览类表格 xlsx（清单/对照表等，入库便于溯源）入库
 !output/预览_*.xlsx
+# 【2026-12-25 例外】18 份 WARN docx 重转产出的 md2docx/*.html 已用 git add -f 强制纳入
+#   （正文是 md→html→docx 的中间层，入库便于追溯 docx 的版式来源；其余未重转的
+#    output/md2docx/*.html 仍按上面的 output/* 规则忽略，不自动入库）
 # output 打包产物（如 output_archive_YYYYMMDD.zip，体积大，不入库）
 output_archive_*.zip
 # 项目源码归档 zip 包（大体积，不入库；由 build-project-zip.py 可复现生成）

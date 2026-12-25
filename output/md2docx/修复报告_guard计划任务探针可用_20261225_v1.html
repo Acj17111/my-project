@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>修复报告 · 让 editor_sdk 看门狗在计划任务环境里「跑得动探针」（2026-12-25）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">修复报告 · 让 editor_sdk 看门狗在计划任务环境里「跑得动探针」（2026-12-25）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、问题：计划任务环境里探针永远 unavailable</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 根因（两项，均已实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 为什么这很严重</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、修法（A + B + 兜底）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 A：node 绝对路径回退</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 B：token / 端口落盘</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.3 兜底：探针 unavailable 时线程忙需连续 2 轮</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.4 注册方式：SYSTEM → 当前用户 S4U</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">三、改动清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">四、验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">4.1 模拟「无 token、无 node PATH」环境</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">4.2 重新注册并实跑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">4.3 落地步骤（一次性）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">五、注意事项</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-25 20:00 ~ 20:15（GMT+8）</td></tr>
+<tr><td>对象</td><td><code>scripts/guard_editor_sdk.ps1</code>、<code>register-guard-autostart-task.ps1</code>、计划任务 <code>EditorSdk-Guard-Autostart</code></td></tr>
+<tr><td>提交</td><td><code>b6d841b</code>（改动）→ <code>5b7aea8</code>（ci 补录）</td></tr>
+<tr><td>结论</td><td>✅ <strong>已修复</strong>：计划任务（S4U）环境下探针由 <code>unavailable</code> 变为 <code>ok</code>，<code>busy-ignored</code> 抑制分支恢复生效</td></tr>
+</tbody></table>
+<h1 id="section-1">一、问题：计划任务环境里探针永远 unavailable</h1>
+<h2 id="section-2">1.1 现象</h2>
+<p>计划任务 <code>EditorSdk-Guard-Autostart</code> 以 <strong>SYSTEM</strong> 身份运行（<code>-Loop -Restart -Probe -IntervalSec 60</code>）。</p>
+<p>从 16:06:55 起，<code>logs/editor-sdk-guard.jsonl</code> 里每一轮都是：</p>
+<table class="code"><tbody><tr><td>
+{&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:11980,&quot;by&quot;:&quot;thread&quot;,&quot;busy&quot;:[...],&quot;probe&quot;:&quot;unavailable&quot;}
+</td></tr></tbody></table>
+<p>统计：<code>busy-detected</code> 37 条，<code>healthy</code> 11 条，<strong>没有一条 <code>probe=ok</code></strong>。</p>
+<p>因为「误命中抑制」的判据是 <code>线程忙 &amp;&amp; probe=ok</code>，于是它<strong>永远不成立</strong> → 任何短时高 CPU（文档转换、排版、字体预热）都被当成空转，触发重启。</p>
+<h2 id="section-3">1.2 根因（两项，均已实测）</h2>
+<table>
+<thead><tr><th>#</th><th>根因</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><strong>node 不在计划任务的 PATH 里</strong></td><td><code>node.exe</code> 在 <code>C:\Users\Administrator\.workbuddy\binaries\node\versions\22.23.4-6\node.exe</code>；User / Machine 级 PATH 都没有 node</td></tr>
+<tr><td>②</td><td><strong><code>EDITOR_SDK_TOKEN</code> 只存在于 WorkBuddy 会话进程的环境变量</strong></td><td><code>[Environment]::GetEnvironmentVariable('EDITOR_SDK_TOKEN','User')</code> 与 <code>'Machine'</code> 都是 False，只有进程级为 True；token 长度 64</td></tr>
+</tbody></table>
+<p>用计划任务跑一段探测脚本实测三种运行身份，<strong>都拿不到</strong>：</p>
+<table class="code"><tbody><tr><td>
+interactive (Administrator, LogonType=Interactive)  NODE=MISSING  TOKENLEN=0<br>s4u         (Administrator, LogonType=S4U)          NODE=MISSING  TOKENLEN=0<br>system      (SYSTEM, LogonType=ServiceAccount)      NODE=MISSING  TOKENLEN=0
+</td></tr></tbody></table>
+<h2 id="section-4">1.3 为什么这很严重</h2>
+<p><code>Probe-Sdk</code> 在找不到 node 时返回 <code>$null</code> → <code>probeField = 'unavailable'</code> → 抑制分支 <code>if ($hitThread -and ($probeField -eq 'ok'))</code> 永远不成立 → 正常的高 CPU 线程被误判为卡死，被反复重启。</p>
+<h1 id="section-5">二、修法（A + B + 兜底）</h1>
+<h2 id="section-6">2.1 A：node 绝对路径回退</h2>
+<p><code>Resolve-NodeExe</code>：先 <code>Get-Command node</code>（交互会话里直接可用）；找不到则扫描</p>
+<p><code>%USERPROFILE%\.workbuddy\binaries\node\versions\*\node.exe</code>，优先 <code>current</code> 文件指向的版本。</p>
+<h2 id="section-7">2.2 B：token / 端口落盘</h2>
+<ul><li>新增 <code>-SeedToken</code>：把<strong>当前会话</strong>的 <code>EDITOR_SDK_TOKEN</code> + 端口写成 <code>logs/engine-mcp.json</code>（<code>logs/</code> 已被 <code>.gitignore</code> 忽略，不进版本库）。</li><li><code>Get-EngineEndpoint</code>：探针优先读 <code>logs/engine-mcp.json</code>；没有则读 <code>tencent-docs-engine.port</code> / <code>.editor-sdk-recent-port.json</code>，最后兜底 39099。</li><li>带 token 的任何一次运行（手工或 <code>-Loop</code>）都会顺手落盘一次。</li><li>端口也可用 <code>-Port</code> 显式覆盖。</li></ul>
+<h2 id="section-8">2.3 兜底：探针 unavailable 时线程忙需连续 2 轮</h2>
+<p>当 <code>-Probe</code> 且探针为 <code>unavailable</code> 时，线程忙<strong>不立即判命中</strong>：要求同一 PID <strong>连续 2 轮</strong>都检出忙线程才判 <code>busy-detected</code>；首轮记 <code>busy-pending</code> 只记不杀，中间一轮 <code>healthy</code> 就清零。</p>
+<p>探针能跑（<code>ok</code> / <code>FAIL</code>）时行为与原来完全一致。</p>
+<h2 id="section-9">2.4 注册方式：SYSTEM → 当前用户 S4U</h2>
+<p><code>register-guard-autostart-task.ps1</code>：</p>
+<ul><li><code>New-ScheduledTaskPrincipal</code> 从 <code>-UserId 'SYSTEM' -LogonType ServiceAccount</code> 改为 <code>-UserId $RunAsUser -LogonType S4U</code>（<code>$RunAsUser</code> 默认取当前登录用户，可用 <code>-RunAsUser</code> 指定）。</li><li>Verify 增加 <code>LogonType</code> 校验；UserId 比较只取叶子名（ScheduledTasks 会把 <code>DOMAIN\User</code> 规范化为 <code>Administrator</code>）。</li></ul>
+<h1 id="section-10">三、改动清单</h1>
+<table>
+<thead><tr><th>文件</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/guard_editor_sdk.ps1</code></td><td>新增 <code>Resolve-NodeExe</code> / <code>Get-EngineEndpoint</code> / <code>Persist-EngineInfo</code>；<code>Probe-Sdk</code> 改用自己的 port/token 覆盖并恢复环境变量；新增 <code>-Port</code>、<code>-SeedToken</code> 参数；<code>Invoke-Round</code> 加「探针 unavailable 时连续 2 轮」兜底；头部注释补 2026-12-25 说明</td></tr>
+<tr><td><code>register-guard-autostart-task.ps1</code></td><td>新增 <code>-RunAsUser</code>；Principal 改 S4U；Verify 加 LogonType、UserId 叶子比较；<code>-Show</code> 输出 LogonType</td></tr>
+<tr><td><code>.workbuddy/memory/2026-12-25.md</code></td><td>追加 20:00–20:15 修复记录</td></tr>
+</tbody></table>
+<h1 id="section-11">四、验证</h1>
+<h2 id="section-12">4.1 模拟「无 token、无 node PATH」环境</h2>
+<p>把 <code>EDITOR_SDK_TOKEN</code> / <code>EDITOR_SDK_PORT</code> 清掉、从 PATH 去掉 node，再跑一轮 <code>-Probe</code>：</p>
+<table class="code"><tbody><tr><td>
+[guard] 2026-12-25 20:08:42 抑制命中：线程高占用（TID 19976 104.7% state=Running）但探针 ok<br>        —— 视为正常重负载，不判命中 probe=ok<br>node on PATH now: False<br>TOKEN after clear: &#x27;&#x27;<br>guard exit: 0
+</td></tr></tbody></table>
+<p>jsonl 记录：<code>{"result":"busy-ignored","probe":"ok",...}</code>。</p>
+<h2 id="section-13">4.2 重新注册并实跑</h2>
+<table class="code"><tbody><tr><td>
+[REGISTERED] EditorSdk-Guard-Autostart<br>TaskName : EditorSdk-Guard-Autostart<br>State    : Ready<br>UserId   : Administrator<br>LogonType: S4U<br>RunLevel : Highest<br>Action   : ...\powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;...\guard_editor_sdk.ps1&quot; -Loop -Restart -Probe -IntervalSec 60<br>Trigger  : MSFT_TaskBootTrigger delay=PT30S<br>TimeLimit: PT0S<br>[OK] task registered and verified
+</td></tr></tbody></table>
+<p>之后每轮 jsonl：</p>
+<table class="code"><tbody><tr><td>
+2026-12-25 20:11:34  healthy       probe=ok<br>2026-12-25 20:12:36  healthy       probe=ok<br>2026-12-25 20:13:38  busy-ignored  probe=ok
+</td></tr></tbody></table>
+<h2 id="section-14">4.3 落地步骤（一次性）</h2>
+<table class="code"><tbody><tr><td>
+# 1) 把当前会话的 token 落盘（需在带 token 的 WorkBuddy 会话里执行）<br>powershell -NoProfile -ExecutionPolicy Bypass -File scripts\guard_editor_sdk.ps1 -SeedToken<br># → [guard] 已写入 ...\logs\engine-mcp.json（port=39099，token 长度 64）<br>&nbsp;<br># 2) 重新注册计划任务（当前用户 + S4U）<br>powershell -NoProfile -ExecutionPolicy Bypass -File .\register-guard-autostart-task.ps1
+</td></tr></tbody></table>
+<h1 id="section-15">五、注意事项</h1>
+<ul><li><strong>token 会轮换</strong>：S4U 计划任务本身拿不到 token，靠的是 <code>logs/engine-mcp.json</code>。WorkBuddy 重启或 token 轮换后，要在带 token 的会话里重跑一次 <code>-SeedToken</code>；否则探针退化为 <code>unavailable</code>（此时有连续 2 轮兜底，不会再频繁误重启）。</li><li><code>logs/engine-mcp.json</code> 含 token，位于 <code>logs/</code>（<code>.gitignore:63 logs/</code> 已忽略），<strong>不要移到 <code>docs/</code> 或 <code>output/post_push/</code></strong>。</li><li>本次改动均带 UTF-8 BOM、CRLF（<code>.gitattributes</code> 要求 <code>*.ps1 text eol=crlf</code>）。</li></ul>
+</section>
+</body>
+</html>

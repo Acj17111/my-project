@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>硬编码数据清单（项目总金额 / 家装成本口径相关）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">硬编码数据清单（项目总金额 / 家装成本口径相关）</p>
+<p class="cover-meta">编制日期：2026-12-22</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、项目预算（budgetTotal）——硬编码，不可由公式推导</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">为什么 486,000 推不出来（核验明细）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-3">二、三档单价（TIERS）——业务规则常量，写死在代码里</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">三、费率 / 比例常量（取费与税）——写死在代码/规则里</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">四、项目总金额口径常量——会话定稿（2026-12-21 正式版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">五、按项目汇总（项目总金额模板用到的 486,000 全套数）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">六、口径冲突提示（重要）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">七、文件与行号索引</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">整理日期：2026-12-22　范围：本会话中被用于「项目总金额」「家装含税价」「成本核算」计算的<strong>写死在代码里的常量与种子数据</strong>。 读法：<code>来源</code> 为「公式算出」的给公式；为「硬编码」的给文件:行号；「核验」列判断该数是否可由其它数推导。</p>
+<h1 id="section-1">一、项目预算（budgetTotal）——硬编码，不可由公式推导</h1>
+<table>
+<thead><tr><th>#</th><th>数据</th><th>值</th><th>来源</th><th>性质</th><th>核验</th></tr></thead>
+<tbody>
+<tr><td>P1</td><td>XM-2026-001 预算总额</td><td><strong>486,000</strong> 元</td><td><code>shared/seed.js:98</code>（<code>budgetTotal: 486000</code>）→ <code>data/store.json:139</code></td><td><strong>硬编码</strong></td><td>✗ 不能由单价×面积得出（见下）</td></tr>
+<tr><td>P2</td><td>XM-2026-001 面积</td><td><strong>128</strong> ㎡</td><td><code>shared/seed.js:98</code>（<code>area: 128</code>）</td><td>硬编码</td><td>与系统基准面积 128 一致</td></tr>
+<tr><td>P3</td><td>XM-2026-001 已花</td><td><strong>213,400</strong> 元</td><td><code>shared/seed.js:98</code>（<code>spent: 213400</code>）</td><td>硬编码</td><td>—</td></tr>
+<tr><td>P4</td><td>XM-2026-001 周期</td><td>2026-10-20 → 2027-01-18（90 天）</td><td><code>shared/seed.js:98</code></td><td>硬编码</td><td>90 ÷ 30.44 = 2.96 月（&lt; 4 月 → 逾期 0）</td></tr>
+<tr><td>P5</td><td>XM-2026-002 预算总额</td><td><strong>320,000</strong> 元</td><td><code>shared/seed.js:99</code>（<code>budgetTotal: 320000</code>）</td><td>硬编码</td><td>✗ 同 P1</td></tr>
+<tr><td>P6</td><td>XM-2026-002 面积</td><td><strong>96</strong> ㎡</td><td><code>shared/seed.js:99</code>（<code>area: 96</code>）</td><td>硬编码</td><td>—</td></tr>
+<tr><td>P7</td><td>XM-2026-002 周期</td><td>2026-12-01 → 2027-03-01（90 天）</td><td><code>shared/seed.js:99</code></td><td>硬编码</td><td>同 P4</td></tr>
+<tr><td>P8</td><td>档案占位金额</td><td><code>486000 + k×1000 + t</code>（按类型 k、序号 t 递增）</td><td><code>shared/seed.js:409</code></td><td>硬编码（演示占位）</td><td>与项目预算无关，仅档案 <code>amount</code> 字段</td></tr>
+</tbody></table>
+<h2 id="section-2">为什么 486,000 推不出来（核验明细）</h2>
+<table>
+<thead><tr><th>尝试</th><th>结果</th><th>是否 = 486,000</th></tr></thead>
+<tbody>
+<tr><td>920 × 128（标准 × 基准面积）</td><td>117,760</td><td>✗</td></tr>
+<tr><td>1720 × 128（精致）</td><td>220,160</td><td>✗</td></tr>
+<tr><td>2300 × 128（奢华）</td><td>294,400</td><td>✗</td></tr>
+<tr><td>486,000 ÷ 128</td><td>3,796.875 元/㎡（非三档任一）</td><td>—</td></tr>
+<tr><td>486,000 ÷ 96</td><td>5,062.5 元/㎡</td><td>—</td></tr>
+<tr><td>486,000 ÷ 920</td><td>528.26 ㎡（非项目面积）</td><td>—</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：<code>budgetTotal</code> 是 demo 种子直接写死的「项目预算总额」，与「单价 × 面积」的<strong>直接成本口径无关</strong>。</p>
+<p>项目总金额模板里 <code>预算 = 486,000</code> 全部读 <code>projects.budgetTotal</code>；它不等于成本核算里的 <code>直接成本 = 单价 × 面积</code>。</p>
+<h1 id="section-3">二、三档单价（TIERS）——业务规则常量，写死在代码里</h1>
+<table>
+<thead><tr><th>档位</th><th><code>unitPriceTarget</code>（最终总价用）</th><th><code>unitPriceInitial</code>（AI 初估用）</th><th><code>baseArea</code>（仅展示，不参与计算）</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>standard 标准档</td><td><strong>920</strong> 元/㎡</td><td>980</td><td>128</td><td><code>shared/budget_tiers.js:28 / 30</code></td></tr>
+<tr><td>deluxe 精致档</td><td><strong>1720</strong> 元/㎡</td><td>1800</td><td>128</td><td><code>shared/budget_tiers.js:47 / 49</code></td></tr>
+<tr><td>luxury 奢华档</td><td><strong>2300</strong> 元/㎡</td><td>2450</td><td>128</td><td><code>shared/budget_tiers.js:59 / 61</code></td></tr>
+</tbody></table>
+<ul><li>出处依据：48 屏设计稿「档位定义」，见 <code>docs/预算窗口数据模型设计_20261205_v1.md §1.1</code>。</li><li>校验：六个总价（125,440 / 117,760 / 230,400 / 220,160 / 313,600 / 294,400）全部 = 单价 × 128 → <strong>单价是原始数据，128 只是参照面积</strong>。</li><li>取值规则：<code>amountOfTier(tier, area) = round(unitPriceTarget × area)</code>，<code>area</code> 取项目实际面积。</li></ul>
+<h1 id="section-4">三、费率 / 比例常量（取费与税）——写死在代码/规则里</h1>
+<table>
+<thead><tr><th>#</th><th>常量</th><th>值</th><th>来源</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td>管理费率 <code>management</code></td><td><strong>5%</strong></td><td><code>shared/budget_fee.js</code> FEE_RATES</td><td>按 direct_cost</td></tr>
+<tr><td>R2</td><td>利润率 <code>profit</code></td><td><strong>7%</strong></td><td>同上</td><td>按 direct_cost</td></tr>
+<tr><td>R3</td><td>规费率 <code>fee</code></td><td><strong>2%</strong></td><td>同上</td><td>按 direct_cost，不计税</td></tr>
+<tr><td>R4</td><td>销项税率 <code>tax</code></td><td><strong>9%</strong></td><td>同上</td><td>按 direct_plus_overhead（税基 A）</td></tr>
+<tr><td>R5</td><td>税基口径 A</td><td>直接成本 + 管理 + 利润（<strong>不含规费</strong>）</td><td>FEE_BASE_BASIS</td><td>系统默认</td></tr>
+<tr><td>R6</td><td>劳务费比例</td><td><strong>40%</strong></td><td>家装模板规则（会话约定）</td><td>directCost × 40%</td></tr>
+<tr><td>R7</td><td>劳务税费</td><td><strong>1%</strong></td><td>家装模板规则</td><td>labor × 1.01</td></tr>
+<tr><td>R8</td><td>材料费比例</td><td><strong>60%</strong></td><td>家装模板规则</td><td>directCost × 60%</td></tr>
+<tr><td>R9</td><td>材料税费</td><td><strong>6%</strong></td><td>家装模板规则</td><td>material × 1.06</td></tr>
+<tr><td>R10</td><td>主材 / 辅材 / 垂直搬运 / 运输费</td><td><strong>40% / 15% / 3% / 2%</strong></td><td>家装模板规则</td><td>占 directCost 比例</td></tr>
+</tbody></table>
+<h1 id="section-5">四、项目总金额口径常量——会话定稿（2026-12-21 正式版）</h1>
+<table>
+<thead><tr><th>#</th><th>常量</th><th>值</th><th>出处</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>T1</td><td>租赁费率</td><td><strong>6%</strong></td><td>2026-12-21 正式口径</td><td>rent = budget × 6%</td></tr>
+<tr><td>T2</td><td>逾期费率</td><td><strong>1.5%</strong></td><td>同上</td><td>逾期月单价 = budget × 1.5% ÷ 12</td></tr>
+<tr><td>T3</td><td>免逾期月数</td><td><strong>4 个月</strong></td><td>同上</td><td>over = max(0, months − 4)</td></tr>
+<tr><td>T4</td><td>月天数折算</td><td><strong>30.44</strong></td><td>同上</td><td>months = 天数 ÷ 30.44</td></tr>
+<tr><td>T5</td><td>普票税率</td><td><strong>3%</strong></td><td>同上</td><td>total = recv × 3%</td></tr>
+<tr><td>T6</td><td>专票税率</td><td><strong>9%</strong></td><td>同上</td><td>total = recv × 9%</td></tr>
+</tbody></table>
+<h1 id="section-6">五、按项目汇总（项目总金额模板用到的 486,000 全套数）</h1>
+<table>
+<thead><tr><th>项</th><th>XM-2026-001</th><th>XM-2026-002</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>预算 <code>budgetTotal</code></td><td>486,000</td><td>320,000</td><td>seed.js:98 / 99（硬编码）</td></tr>
+<tr><td>面积 <code>area</code></td><td>128 ㎡</td><td>96 ㎡</td><td>seed.js:98 / 99（硬编码）</td></tr>
+<tr><td>租赁费 = 预算 × 6%</td><td>29,160</td><td>19,200</td><td>公式（T1）</td></tr>
+<tr><td>逾期月单价 = 预算 × 1.5% ÷ 12</td><td>607.50</td><td>400.00</td><td>公式（T2）</td></tr>
+<tr><td>实收金额 = 预算 + 租赁费（均未超期）</td><td>515,160</td><td>339,200</td><td>公式</td></tr>
+<tr><td>总金额·普票 ×3%</td><td>15,454.80</td><td>10,176.00</td><td>公式（T5）</td></tr>
+<tr><td>总金额·专票 ×9%</td><td>46,364.40</td><td>30,528.00</td><td>公式（T6）</td></tr>
+</tbody></table>
+<h1 id="section-7">六、口径冲突提示（重要）</h1>
+<table>
+<thead><tr><th>口径</th><th>值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>项目预算 <code>budgetTotal</code>（XM-2026-001）</td><td><strong>486,000</strong></td><td>硬编码，项目总金额费用段用它</td></tr>
+<tr><td>成本核算「直接成本」= 920 × 128</td><td><strong>117,760</strong></td><td>公式算出（标准档 × 128㎡）</td></tr>
+<tr><td>成本核算「直接成本」= 920 × 89</td><td><strong>81,880</strong></td><td>公式算出（标准档 × 89㎡ 案例）</td></tr>
+</tbody></table>
+<ul><li>三者<strong>互不相等</strong>，不能互推。逻辑说明里「budget = directCost」只在<strong>同一取值口径下</strong>成立（都用 <code>projects.budgetTotal</code> 时预算成立；都用 <code>单价×面积</code> 时成本成立）。</li><li>若要让 486,000 能由公式推出，需要先明确：486,000 ÷ 128 = 3,796.875 元/㎡ 或 486,000 ÷ 920 = 528.26㎡ —— 这俩都不是现有常量，属<strong>需要业务确认</strong>的事项。</li></ul>
+<h1 id="section-8">七、文件与行号索引</h1>
+<table>
+<thead><tr><th>文件</th><th>行</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>shared/seed.js</code></td><td>98</td><td>XM-2026-001 项目记录（budgetTotal 486000 / area 128 / spent 213400）</td></tr>
+<tr><td><code>shared/seed.js</code></td><td>99</td><td>XM-2026-002 项目记录（budgetTotal 320000 / area 96）</td></tr>
+<tr><td><code>shared/seed.js</code></td><td>409</td><td>档案占位金额 <code>486000 + k*1000 + t</code></td></tr>
+<tr><td><code>shared/budget_tiers.js</code></td><td>28 / 47 / 59</td><td>三档 <code>unitPriceTarget</code> 920 / 1720 / 2300</td></tr>
+<tr><td><code>shared/budget_tiers.js</code></td><td>30 / 49 / 61</td><td><code>baseArea</code> 128（仅展示）</td></tr>
+<tr><td><code>shared/budget_fee.js</code></td><td>—</td><td>FEE_RATES 0.05 / 0.07 / 0.02 / 0.09；FEE_BASE_BASIS</td></tr>
+<tr><td><code>data/store.json</code></td><td>139</td><td>XM-2026-001 的 budgetTotal: 486000（seed 落盘结果）</td></tr>
+<tr><td><code>docs/预算窗口数据模型设计_20261205_v1.md</code></td><td>§1.1 / §1.3</td><td>三档单价出处、128㎡ 折算校验</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

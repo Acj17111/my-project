@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>插件修复落地核查总结（给插件方）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">插件修复落地核查总结（给插件方）</p>
+<p class="cover-meta">编制日期：2026-12-22</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、我们这边要什么（明确的交付物）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、修好该怎么体现（可核对的三项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、我们实际核查到的情况（2026-12-22）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、我们试过的（已排除）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、请协助回答</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、附：受影响文档（5 条，等修复后复验）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、关联</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<ul><li>日期：2026-12-22</li><li>场景：5 条 docs 因<strong>引擎转写缺陷</strong>未通过（<code>${...}</code> / <code>\[...\]</code> 被改写 → verify 报 <code>[C-1] 内容缺失</code> → <code>convert_doc</code> 退出码 1）</li></ul>
+<h1 id="section-1">一、我们这边要什么（明确的交付物）</h1>
+<p class="quote">请给出<strong>包含该修复的客户端版本号</strong>（或引擎 <code>commit_id</code> / <code>build_time</code>），以及可获取的<strong>安装包下载地址</strong>。</p>
+<p>现在本机拿不到任何修复后的产物（详见第三节）。</p>
+<h1 id="section-2">二、修好该怎么体现（可核对的三项）</h1>
+<ol><li><strong>客户端版本</strong>：高于 <code>5.13.2</code> 的版本号（含修复）。</li><li><strong>引擎自报</strong>（39099 的 <code>doc_get_version</code>，三个字段<strong>任一</strong>变化即视为换新）：</li><li><code>engine_version</code>：现 <code>0.0.0.1147</code></li><li><code>build_time</code>：现 <code>2026-12-08T03:27:18Z</code></li><li><code>commit_id</code>：现 <code>0cf473653ed3d1fc650c877d04e11081227d2d65</code></li><li><strong>插件文件</strong>：</li><li><code>skills/html-to-doc/scripts/convert_doc.py</code>：现 39,589 B，mtime <code>2026-12-17 21:43:02</code></li><li><code>…/tencent-docs-ai-engine/bin/win32-x64/editor_sdk.exe</code>：现 209,665,864 B，mtime <code>2026-12-17 21:42:45</code></li></ol>
+<h1 id="section-3">三、我们实际核查到的情况（2026-12-22）</h1>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>客户端版本</td><td><code>5.13.2</code>，<strong>已是最新</strong>（点过「检查更新」，显示已是最新）</td></tr>
+<tr><td>引擎自报</td><td><code>0.0.0.1147</code> / <code>2026-12-08</code> / <code>0cf47365…</code> → <strong>仍是旧引擎</strong></td></tr>
+<tr><td>插件目录</td><td>仅 5.12.3 / 5.13.1 / 5.13.2，<strong>无新版本目录</strong></td></tr>
+<tr><td><code>installed_plugins.json</code></td><td><code>version</code> 仍 <code>5.13.2-wb.46730741.g396a5079.h9939c5411d88</code></td></tr>
+<tr><td>上述两份文件 mtime</td><td><strong>仍为 12-17</strong>，无 12-18 之后改动</td></tr>
+<tr><td>更新渠道</td><td>workbuddy-docx 走 <code>workbuddy-builtin</code>（本地解包目录，<code>autoUpdate=false</code>）→ <strong>不联网拉取</strong>，只随客户端版本走</td></tr>
+<tr><td>官网下载页</td><td>抓不到 Windows 安装包直链（JS 里只有 Android apk 链接）</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：修复<strong>未到本机</strong>；客户端更新链路正常（能查到「已是最新」），只是<strong>没有更高版本可装</strong>。</p>
+<h1 id="section-4">四、我们试过的（已排除）</h1>
+<ul><li>重启 WorkBuddy（多次）：引擎仍是旧版（只是同一旧二进制重启）</li><li>删掉过期更新 endpoint 缓存 <code>~/.workbuddy/cache/update-endpoint.json</code> 后重启 + 检查更新：显示「已是最新」</li><li>检查更新渠道 <code>autoUpdate</code>：只有 wecom/teams 等是 zip 渠道；<strong>docx 不在其中</strong></li></ul>
+<h1 id="section-5">五、请协助回答</h1>
+<ol><li>修复在<strong>哪个客户端版本</strong>里？版本号和下载地址是？</li><li>或者：修复的引擎 <code>commit_id</code> / <code>build_time</code> 是多少？（我们这侧三个字段一比即知）</li><li>如果不是客户端发版，请给出<strong>单独交付方式</strong>（插件包/引擎 zip 的路径或下载链接）。</li></ol>
+<h1 id="section-6">六、附：受影响文档（5 条，等修复后复验）</h1>
+<table>
+<thead><tr><th>#</th><th>文档</th><th>缺失特征串示例</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>docs/A-prime方案落地说明_memberCount告警_20261208_v1.md</code></td><td><code>key=\</code>${groupKey}`</td></tr>
+<tr><td>2</td><td><code>docs/AI预算员操作说明_20261208_v4.md</code></td><td><code>constkey=\</code>${grou`</td></tr>
+<tr><td>3</td><td><code>docs/AI预算员操作说明_20261208_v3.md</code></td><td><code>constkey=\</code>${grou`</td></tr>
+<tr><td>4</td><td><code>docs/任务状态说明_M3交付物3_20261210.md</code></td><td><code>r.out.match(/\[a</code></td></tr>
+<tr><td>5</td><td><code>docs/预算窗口数据模型设计_20261205_v1.md</code></td><td><code>id=\</code>bw-${groupCo` 等 3 处</td></tr>
+</tbody></table>
+<p>修复后我们会跑：<code>node scripts/check_editor_sdk_version_20261222.mjs</code> → <code>node scripts/check_docs_pending_20261222.mjs</code> → <code>python scripts/check_changed_docs_content.py --all</code>（期望 192/192）。</p>
+<h1 id="section-7">七、关联</h1>
+<ul><li>5 条未决清单：<code>docs/5条未决文档清单_20261222_v1.md</code></li><li>验收步骤：<code>docs/5条未决文档_插件方验收步骤_20261222_v1.md</code></li><li>引擎版本判定脚本：<code>scripts/check_editor_sdk_version_20261222.mjs</code>（<code>baf9995</code>）</li></ul>
+</section>
+</body>
+</html>

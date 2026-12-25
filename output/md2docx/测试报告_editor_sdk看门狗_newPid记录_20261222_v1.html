@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>测试报告 · editor_sdk 看门狗 newPid 记录（含等待循环主动探测）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">测试报告 · editor_sdk 看门狗 newPid 记录（含等待循环主动探测）</p>
+<p class="cover-meta">编制日期：2026-12-22</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、被测改动（简述）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、测试过程（2026-12-22 20:28 ~ 20:31）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 首次验证（20:28）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 完整测试（20:30）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 第二次完整测试（20:34，确认没漏）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、一致性核对（关键）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">四、jsonl 字段说明（新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">五、历史数据（logs/editor-sdk-guard.jsonl 至今）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">六、遗留说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">七、关联文件</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-22 20:31</td></tr>
+<tr><td>对象</td><td><code>scripts/guard_editor_sdk.ps1</code> 的 <code>Restart-EditorSdk</code> / <code>Invoke-Round</code></td></tr>
+<tr><td>关联提交</td><td><code>32df9f9</code>（newPid 记录）、<code>2409d49</code>（等待循环主动探测 39099）、<code>278b0dd</code>（WaitSec 60、失败不写 state）</td></tr>
+<tr><td>结论</td><td>✅ <strong>通过</strong>：newPid 写入 jsonl 且与真实进程 PID 一致；新进程可用</td></tr>
+</tbody></table>
+<h1 id="section-1">一、被测改动（简述）</h1>
+<ol><li><strong><code>278b0dd</code></strong>：<code>WaitSec</code> 20→60 秒；<code>restart-failed</code> 不再写 state（原：失败也写 → 冷却 10 分钟 + 消耗重启计数）。</li><li><strong><code>2409d49</code></strong>：<code>Restart-EditorSdk</code> 等待循环里每 ~2 秒调一次 <code>Probe-Sdk</code>（node <code>check_editor_sdk.mjs --json</code> 探 39099）→ 触发 daemon 拉起新进程。</li><li><strong><code>32df9f9</code></strong>：<code>Restart-EditorSdk</code> 返回 <code>[int]</code> 新 PID（失败 <code>$null</code>）；<code>restarted</code> 行新增 <strong><code>newPid</code></strong> 字段；<code>restart-failed</code> 行 <code>newPid = $null</code>。</li></ol>
+<h1 id="section-2">二、测试过程（2026-12-22 20:28 ~ 20:31）</h1>
+<h2 id="section-3">2.1 首次验证（20:28）</h2>
+<table class="code"><tbody><tr><td>
+20:28:48 判定命中（by=thread）—— TID 11076 106.2% state=Running<br>20:28:48 重启 editor_sdk（旧 PID 26200）...<br>20:28:57 editor_sdk 探测成功（探针 ok）—— 新进程在位<br>20:28:58 editor_sdk 已重启：新 PID 1664<br>EXIT=0   耗时 11.9s
+</td></tr></tbody></table>
+<p>jsonl（第 96 行）：</p>
+<table class="code"><tbody><tr><td>
+{&quot;ts&quot;:&quot;2026-12-22T12:28:58Z&quot;,&quot;local&quot;:&quot;2026-12-22 20:28:58&quot;,&quot;result&quot;:&quot;restarted&quot;,<br> &quot;pid&quot;:26200,&quot;newPid&quot;:1664,&quot;by&quot;:&quot;thread&quot;,<br> &quot;busy&quot;:[{&quot;Pid&quot;:26200,&quot;Tid&quot;:11076,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.06,&quot;Ratio&quot;:106.2}],&quot;probe&quot;:&quot;&quot;}
+</td></tr></tbody></table>
+<h2 id="section-4">2.2 完整测试（20:30）</h2>
+<p>同一 session 循环 <code>-Restart</code>，第 1 轮即命中并重启成功：</p>
+<table class="code"><tbody><tr><td>
+20:30:43 判定命中（by=thread）—— TID 4660 92.2% state=Running<br>20:30:43 重启 editor_sdk（旧 PID 1664）...<br>20:30:52 editor_sdk 探测成功（探针 ok）—— 新进程在位<br>20:30:53 editor_sdk 已重启：新 PID 19680<br>EXIT=0
+</td></tr></tbody></table>
+<p>jsonl（第 100 行）：</p>
+<table class="code"><tbody><tr><td>
+{&quot;ts&quot;:&quot;2026-12-22T12:30:53Z&quot;,&quot;local&quot;:&quot;2026-12-22 20:30:53&quot;,&quot;result&quot;:&quot;restarted&quot;,<br> &quot;pid&quot;:1664,&quot;newPid&quot;:19680,&quot;by&quot;:&quot;thread&quot;,<br> &quot;busy&quot;:[{&quot;Pid&quot;:1664,&quot;Tid&quot;:4660,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:0.92,&quot;Ratio&quot;:92.2}],&quot;probe&quot;:&quot;&quot;}
+</td></tr></tbody></table>
+<h2 id="section-5">2.3 第二次完整测试（20:34，确认没漏）</h2>
+<table class="code"><tbody><tr><td>
+20:34:04 判定命中（by=thread）—— TID 21728 104.7% state=Running<br>20:34:04 重启 editor_sdk（旧 PID 19680）...<br>20:34:13 editor_sdk 探测成功（探针 ok）—— 新进程在位<br>20:34:14 editor_sdk 已重启：新 PID 23608<br>EXIT=0
+</td></tr></tbody></table>
+<p>jsonl（第 102 行）：</p>
+<table class="code"><tbody><tr><td>
+{&quot;ts&quot;:&quot;2026-12-22T12:34:14Z&quot;,&quot;local&quot;:&quot;2026-12-22 20:34:14&quot;,&quot;result&quot;:&quot;restarted&quot;,<br> &quot;pid&quot;:19680,&quot;newPid&quot;:23608,&quot;by&quot;:&quot;thread&quot;,<br> &quot;busy&quot;:[{&quot;Pid&quot;:19680,&quot;Tid&quot;:21728,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.05,&quot;Ratio&quot;:104.7}],&quot;probe&quot;:&quot;&quot;}
+</td></tr></tbody></table>
+<h1 id="section-6">三、一致性核对（关键）</h1>
+<table>
+<thead><tr><th>项</th><th>值</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>jsonl <code>newPid</code>（20:30 那次）</td><td><strong>19680</strong></td><td>—</td></tr>
+<tr><td>真实进程 <code>editor_sdk.exe</code> PID（tasklist）</td><td><strong>19680</strong></td><td>✅ 一致</td></tr>
+<tr><td>jsonl <code>pid</code>（旧 PID）</td><td>1664</td><td>✅ 与旧进程一致</td></tr>
+<tr><td>新 PID 可用性</td><td><code>check_editor_sdk.mjs</code> → <code>✓ 可用</code>（tools/list 200 + get_pool_status 200，9ms）</td><td>✅</td></tr>
+<tr><td>state</td><td><code>restarts</code> 12→13、<code>lastRestartPid</code>=1664、<code>runId</code>=e23e4c1f</td><td>✅ 更新</td></tr>
+<tr><td><strong>20:34 复测</strong> jsonl <code>newPid</code></td><td><strong>23608</strong></td><td>—</td></tr>
+<tr><td>20:34 真实进程 PID</td><td><strong>23608</strong></td><td>✅ 一致</td></tr>
+<tr><td>20:34 新 PID 可用性</td><td><code>check_editor_sdk.mjs</code> → <code>✓ 可用</code>（11ms）</td><td>✅</td></tr>
+<tr><td>20:34 state</td><td><code>restarts</code> 13→14、<code>lastRestartPid</code>=19680、<code>runId</code>=af779c4b</td><td>✅ 更新</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：<code>newPid</code> 与真实重启后的进程 PID 完全一致；<code>pid</code> 记录的是被杀的旧 PID。<strong>连续 2 次完整测试（20:30 / 20:34）均通过</strong>（同时 20:28 那次也一致，共 3 条 newPid 记录）。</p>
+<p><strong>结论</strong>：<code>newPid</code> 与真实重启后的进程 PID 完全一致；<code>pid</code> 记录的是被杀的旧 PID。</p>
+<h1 id="section-7">四、jsonl 字段说明（新增）</h1>
+<table>
+<thead><tr><th>字段</th><th>含义</th><th>示例</th></tr></thead>
+<tbody>
+<tr><td><code>result</code></td><td><code>restarted</code> / <code>restart-failed</code></td><td><code>restarted</code></td></tr>
+<tr><td><code>pid</code></td><td><strong>旧</strong> PID（被杀的那个）</td><td><code>1664</code></td></tr>
+<tr><td><code>newPid</code></td><td><strong>新</strong> PID（重启后起来的）；失败为 <code>null</code></td><td><code>19680</code></td></tr>
+<tr><td><code>by</code></td><td>命中来源：<code>thread</code> / <code>thread+probe</code> / <code>probe</code></td><td><code>thread</code></td></tr>
+<tr><td><code>busy</code></td><td>命中的空转线程详情（Tid/ThreadState/Ratio）</td><td>—</td></tr>
+<tr><td><code>probe</code></td><td>探针结论（<code>ok</code> / <code>FAIL:...</code> / <code>unavailable</code> / <code>''</code>）</td><td><code>""</code>（未开 -Probe）</td></tr>
+</tbody></table>
+<h1 id="section-8">五、历史数据（logs/editor-sdk-guard.jsonl 至今）</h1>
+<table>
+<thead><tr><th>result</th><th>次数</th></tr></thead>
+<tbody>
+<tr><td>busy-detected</td><td>38</td></tr>
+<tr><td>healthy</td><td>32</td></tr>
+<tr><td>busy-ignored</td><td>10</td></tr>
+<tr><td>restarted</td><td>9</td></tr>
+<tr><td>restart-failed</td><td>6</td></tr>
+<tr><td>probe-failed</td><td>3</td></tr>
+<tr><td>no-editor-sdk</td><td>3</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>101 行</strong></td></tr>
+</tbody></table>
+<p>含 <code>newPid</code> 的记录（本次新增字段后）：</p>
+<table>
+<thead><tr><th>时间</th><th>result</th><th>pid（旧）</th><th>newPid（新）</th></tr></thead>
+<tbody>
+<tr><td>20:28:58</td><td>restarted</td><td>26200</td><td>1664</td></tr>
+<tr><td>20:30:53</td><td>restarted</td><td>1664</td><td>19680</td></tr>
+<tr><td>20:34:14</td><td>restarted</td><td>19680</td><td>23608</td></tr>
+</tbody></table>
+<h1 id="section-9">六、遗留说明</h1>
+<ol><li><strong><code>-Probe</code> 模式的 60s 等待路径未直接测到</strong>：需要「探针 FAIL（真卡死）」才会命中；当前 editor_sdk 健康、探针 ok → 只走 <code>busy-ignored</code>（高 CPU 但探针 ok 被抑制）或 <code>healthy</code>。</li></ol>
+<p>代码上 <code>-Probe</code> 命中与 <code>thread</code> 命中<strong>共用同一个 <code>Restart-EditorSdk</code></strong>（同一段等待循环），所以本次对等待循环的验证（20:28、20:30、20:34 三次）对其同样适用。</p>
+<ol><li><code>newPid</code> 仅在本轮重启成功时写入；<code>restart-failed</code> 行为 <code>newPid = null</code>。</li></ol>
+<h1 id="section-10">七、关联文件</h1>
+<ul><li>脚本：<code>scripts/guard_editor_sdk.ps1</code></li><li>日志：<code>logs/editor-sdk-guard.jsonl</code>（101 行）、<code>logs/editor-sdk-guard-state.json</code></li><li>提交：<code>32df9f9</code>、<code>2409d49</code>、<code>278b0dd</code></li><li>相关：<code>scripts/check_editor_sdk.mjs</code>（探针/可用性）、<code>scripts/check_editor_sdk_version_20261222.mjs</code></li></ul>
+</section>
+</body>
+</html>
