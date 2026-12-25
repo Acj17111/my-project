@@ -10,6 +10,7 @@
  *   node scripts/ci_report_loop.mjs --json       # 机器可读输出（合并自 backfill_auto）
  *
  * 行为：
+ *   0. 补录前先 `git fetch origin`（硬要求 #3；失败仅 WARN 不阻断）
  *   1. 扫描 output/post_push/ 下未跟踪（git status ??）的 ci-*.json，**一次性**全部
  *   2. 单个 commit（"ci: 入库 <sha…> 推送后校验报告（N 份）"）→ git push origin main
  *   3. 推送成功后自动执行 node scripts/ci_post_push_check.mjs --base HEAD~1 生成下一份报告
@@ -65,6 +66,14 @@ function main() {
   if (!fs.existsSync(POST_PUSH)) {
     console.error(`[ERR] 目录不存在：${POST_PUSH}`);
     process.exit(2);
+  }
+
+  // 0) 补录前先 git fetch（硬要求 #3）：第 ⑥ 项判据依赖本地 origin/main 为最新。
+  //    失败不阻断（离线/无远端时给提示继续），但提醒远端引用可能过时。
+  if (!DRY) {
+    const f = sh('git', ['fetch', 'origin'], { timeout: 60000 });
+    if (f.code !== 0) say('[WARN] git fetch origin 未成功（可能离线）：' + (f.err || f.out || '').slice(0, 200));
+    else say('✓ 已 git fetch origin（origin/main 为最新）');
   }
 
   // 1) 待入库的 ci-*.json（只认未跟踪 ?? 状态）
