@@ -108,6 +108,19 @@ def _col_widths_dxa(header, data, total_dxa):
     s = sum(widths)
     return [int(w * total_dxa / s) for w in widths]
 
+def add_heading(text, level, size):
+    """标题段落：用 Word 内置 Heading 1/2/3 样式 —— 导航窗格/书签/目录域都靠样式识别，
+    只设字号不算标题。字号按 md 规格覆盖（18/14/12pt），颜色深色，保持「看起来一样」。"""
+    p = doc.add_paragraph(style="Heading %d" % level)
+    r = p.add_run(text)
+    r.font.size = Pt(size)
+    r.font.bold = True
+    r.font.color.rgb = RGBColor(0x1F, 0x23, 0x28)
+    # 中文用微软雅黑（Heading 样式默认 may 用主题字体）
+    r.font.name = "Microsoft YaHei"
+    r.element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
+    return p
+
 def add_table(rows):
     header = [c.strip() for c in rows[0].strip().strip("|").split("|")]
     sep = rows[1]
@@ -160,11 +173,11 @@ while i < len(lines):
         r.font.color.rgb = RGBColor(0x33, 0x33, 0x33)
         i = j + 1; continue
     if ln.startswith("# "):
-        add_para(ln[2:], bold=True, size=18); i += 1; continue
+        add_heading(ln[2:], 1, 18); i += 1; continue
     if ln.startswith("## "):
-        add_para(ln[3:], bold=True, size=14); i += 1; continue
+        add_heading(ln[3:], 2, 14); i += 1; continue
     if ln.startswith("### "):
-        add_para(ln[4:], bold=True, size=12); i += 1; continue
+        add_heading(ln[4:], 3, 12); i += 1; continue
     if ln.strip() == "---":
         doc.add_paragraph("─" * 40); i += 1; continue
     if ln.startswith("|"):
