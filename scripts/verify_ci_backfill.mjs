@@ -6,6 +6,8 @@
  *
  * 每次 push 之后，若 ci_post_push_check 生成了新的报告 output/post_push/ci-<sha>.json，
  * 按仓库惯例要把它「补录」成一个独立提交（例如 d02af58 / 853f5e3）。
+ * 注：报告链批处理（ci_report_loop.mjs）会产生 `ci: 入库 ...` 提交（一次可入库 N 份），
+ *     --all 同时覆盖「ci: 补录」与「ci: 入库」两种标题前缀。
  * 补录完要核对 6 件事——以前靠人肉眼逐条对，容易漏。
  * 本脚本把「补录核对清单」固化成一键命令：给一个补录提交（或直接给它父提交），
  * 逐项判定 PASS/FAIL，并给出与该补录对应的「被补录提交」。
@@ -23,7 +25,7 @@
  *   # 核对指定补录提交
  *   node scripts/verify_ci_backfill.mjs --commit 853f5e3
  *
- *   # 批量核对（从 git log 里按 ci: 补录 前缀自动找）
+ *   # 批量核对（从 git log 里按 ci: 补录 / ci: 入库 前缀自动找）
  *   node scripts/verify_ci_backfill.mjs --all
  *
  *   # 机器可读
