@@ -192,34 +192,48 @@ def main():
             cell.alignment = Alignment(wrap_text=True, vertical='top')
     ws2.freeze_panes = 'A2'
 
-    # ── 写入前检查内容哈希：没变就不重写（避免每次重跑都产生「内容一致、仅重打包」的伪 diff） ──
+    # ── 固定时间戳后比对字节：内容不变就不重写（根治「内容一致、仅重打包」的伪 diff） ──
+    # 背景：openpyxl 的 save_workbook 会强制把 workbook.properties.modified 设成
+    #   datetime.now()，DocumentProperties 的 created 默认也是 now；zip 条目的 date_time
+    #   也是保存时刻 → 每次 save 的 core.xml 与 zip 头部都不同。
+    # 根治：save 到内存后重打包，把 core.xml 的 created/modified 与 zip 条目的 date_time
+    #   统一固定成同一个时间戳（FIXED_TS），这样同一份内容的字节完全稳定，之后的
+    #   字节比对（new_bytes == 旧文件）才是可靠的。
     import io
-    import hashlib
+    import zipfile
 
-    def _content_hash(path):
-        """对 xlsx 的「内容」做哈希：解压全部条目，跳过会随时间变化的元数据
-        （docProps/core.xml 里的 created/modified 时间戳），只按条目名 + 内容字节计算；
-        这样同一份内容无论何时重新打包，哈希都一致。"""
-        import zipfile
-        h = hashlib.sha1()
-        with zipfile.ZipFile(path) as z:
-            for n in sorted(z.namelist()):
+    FIXED_TS = (2026, 1, 1, 0, 0, 0)          # zip 条目 date_time 用
+    FIXED_ISO = '2026-01-01T00:00:00Z'        # core.xml 的 created/modified 用
+
+    def _rebuild_stable_zips(data):
+        """重打包 zip：core.xml 的 created/modified 固定、条目的 date_time 固定，
+        使「同一内容」的字节输出完全一致。"""
+        zin = zipfile.ZipFile(io.BytesIO(data))
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zout:
+            for n in zin.namelist():
+                raw = zin.read(n)
                 if n == 'docProps/core.xml':
-                    # 该文件只有 created/modified 两个时间戳会随保存时刻变化，不参与内容哈希
-                    continue
-                h.update(n.encode('utf-8'))
-                h.update(b'\0')
-                h.update(z.read(n))
-        return h.hexdigest()
+                    s = raw.decode('utf-8')
+                    s = re.sub(r'(<dcterms:created[^>]*>)[^<]*(</dcterms:created>)',
+                               lambda m: m.group(1) + FIXED_ISO + m.group(2), s)
+                    s = re.sub(r'(<dcterms:modified[^>]*>)[^<]*(</dcterms:modified>)',
+                               lambda m: m.group(1) + FIXED_ISO + m.group(2), s)
+                    raw = s.encode('utf-8')
+                zi = zipfile.ZipInfo(n, date_time=FIXED_TS)
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zout.writestr(zi, raw)
+        return out.getvalue()
 
     buf = io.BytesIO()
     wb.save(buf)
-    new_bytes = buf.getvalue()
-    new_hash = _content_hash(io.BytesIO(new_bytes))
-    old_hash = _content_hash(OUT) if os.path.exists(OUT) else None
-    if old_hash == new_hash:
-        print(f'unchanged: {OUT}  ({len(files)} 行，{len(order)} 个类型) — 内容哈希一致，未重写')
-        return
+    new_bytes = _rebuild_stable_zips(buf.getvalue())
+
+    if os.path.exists(OUT):
+        with open(OUT, 'rb') as f:
+            if f.read() == new_bytes:
+                print(f'unchanged: {OUT}  ({len(files)} 行，{len(order)} 个类型) — 字节一致，未重写')
+                return
 
     with open(OUT, 'wb') as f:
         f.write(new_bytes)
