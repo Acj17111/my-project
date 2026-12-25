@@ -91,11 +91,11 @@
     "ci:postpush": "node scripts/ci_post_push_check.mjs",
     "ci:postpush:json": "node scripts/ci_post_push_check.mjs --json",
     "verify:backfill": "node scripts/verify_ci_backfill.mjs",
-  "verify:backfill:json": "node scripts/verify_ci_backfill.mjs --all --json",
-  "verify:injection": "node scripts/verify_injection_20261224.mjs",
-  "verify:injection:json": "node scripts/verify_injection_20261224.mjs --json",
-  "verify:injection:quick": "node scripts/verify_injection_20261224.mjs --quick",
-  "prepush": "bash scripts/pre-push-check-manual.sh",
+    "verify:backfill:json": "node scripts/verify_ci_backfill.mjs --all --json",
+    "verify:injection": "node scripts/verify_injection_20261224.mjs",
+    "verify:injection:json": "node scripts/verify_injection_20261224.mjs --json",
+    "verify:injection:quick": "node scripts/verify_injection_20261224.mjs --quick",
+    "prepush": "bash scripts/pre-push-check-manual.sh",
     "prepush:json": "bash scripts/pre-push-check-manual.sh --json",
     "check:refignore": "node scripts/check_ref_ignore_20261216.mjs",
     "check:refignore:json": "node scripts/check_ref_ignore_20261216.mjs --json",
@@ -106,7 +106,9 @@
     "check:eol:selftest": "node scripts/selftest_eol_convention_20261218.mjs",
     "eol:autofix": "bash scripts/eol_autofix_commit.sh",
     "eol:autofix:dry": "bash scripts/eol_autofix_commit.sh --dry-run",
-    "check:margins:selftest": "node scripts/selftest_margins_20261218.mjs"
+    "check:margins:selftest": "node scripts/selftest_margins_20261218.mjs",
+    "doc:backfill": "node scripts/backfill_auto_20261225.mjs",
+    "doc:backfill:gen": "node scripts/backfill_auto_20261225.mjs --gen"
   },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "0.1.4"
