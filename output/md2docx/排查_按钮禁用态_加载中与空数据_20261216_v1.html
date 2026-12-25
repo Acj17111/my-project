@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>排查报告 · 按钮禁用态：加载中 / 空数据场景</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">排查报告 · 按钮禁用态：加载中 / 空数据场景</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论速览</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、受影响按钮清单（加载中未置灰）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">已处理 / 低风险（12 个 early-return 屏中排除）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、逐个屏的禁用逻辑与触发条件（细节）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">3.1 S12 · 项目合同（#s12-create）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.2 S13 · 报价清单（4 个按钮）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.3 S14 · 档案管理（#s14-create #s14-close）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.4 S21 · 沟通公告（#s21-board-send #s21-dm-send #s21-call-send）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.5 S26 · 施工进度（#s26-submit）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.6 S40 · 项目开工（#s40-report #s40-draw #s40-start）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.7 S42 · 现场照片（#s42-upload）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.8 S45 · 变更单（#s45-create #s45-cancel #s45-approve #s45-reject）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、为什么空数据不会误禁用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">五、修正建议（两步，缺一不可）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">六、检查工具说明</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>排查日期</td><td>2026-12-16</td></tr>
+<tr><td>排查对象</td><td><code>public/v2/skeleton.js</code>（83 处 <code>.disabled =</code> 赋值）、<code>public/v2/index.html</code>（109 个带 id 的按钮）</td></tr>
+<tr><td>触发背景</td><td>修 O3 <code>s33UnsplitUsable</code> 时发现：S33 的 <code>s33Loading</code> 没把按钮置灰，加载中按钮保留上次状态</td></tr>
+<tr><td>排查结论</td><td><strong>8 个屏存在「加载中按钮未置灰」的高风险，共 18 个动作按钮受影响</strong>；空数据<strong>不会误禁用</strong>（禁用判定都基于 <code>meta</code>/<code>role</code>，与列表数据无关）</td></tr>
+<tr><td>修复建议</td><td>①每个受影响屏的 <code>loading</code> 函数把动作按钮置灰；②<code>do*</code> 动作函数入口加 <code>Sx.mode !== 'ok'</code> 兜底</td></tr>
+<tr><td>检查工具</td><td>新增 <code>scripts/check_loading_button_disabled_20261216.mjs</code>（只读，可复跑）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、结论速览</h1>
+<table>
+<thead><tr><th>风险类别</th><th>是否存在</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>加载中 → 按钮误启用</strong>（stale state）</td><td>✅ <strong>存在，8 个屏</strong></td><td>render 在 <code>mode !== 'ok'</code> 时 early-return 不重算按钮；loading 函数又没置灰 → 按钮保留上次的「可点」。换组/重拉数据时，用户能在加载中点到 → <code>do*</code> 拿旧数据发 POST</td></tr>
+<tr><td><strong>空数据 → 按钮误禁用</strong></td><td>❌ 不存在</td><td>所有禁用判定都基于 <code>meta</code> / <code>role</code> / <code>canWrite</code>（角色能力），与列表是否为空无关。空数据时 render 走「空态提示」分支或 <code>hidden</code> 隐藏按钮，不会误禁用</td></tr>
+<tr><td><strong>加载失败 → 按钮误禁用</strong></td><td>❌ 不存在（同空数据）</td><td><code>mode === 'fail'</code> 时同样 early-return，不重算按钮（保留上次状态，属同一类 stale 风险）</td></tr>
+</tbody></table>
+<h1 id="section-2">二、受影响按钮清单（加载中未置灰）</h1>
+<p>判据（<code>scripts/check_loading_button_disabled_20261216.mjs</code>）：</p>
+<p><code>render 在 mode !== 'ok' 时 early-return</code> <strong>且</strong> <code>loading 函数未出现 .disabled=</code> <strong>且</strong> <code>loading 时 main 可见</code> <strong>且</strong> <code>该屏有非 reload 的动作按钮</code>。</p>
+<table>
+<thead><tr><th>屏</th><th>动作按钮（id）</th><th>触发条件（loading 时）</th><th>当前禁用逻辑（render 里，mode==='ok' 才执行）</th><th>风险</th></tr></thead>
+<tbody>
+<tr><td><strong>S12</strong> 项目合同</td><td><code>s12-create</code></td><td>进入屏 / 切换项目组 → <code>s12Loading</code></td><td><code>createBtn.disabled = !canWrite</code>（<code>roleCanWriteType(meta, role, 'project_contract')</code>）</td><td>loading 期间保留上次可点</td></tr>
+<tr><td><strong>S13</strong> 报价清单</td><td><code>s13-reply</code> <code>s13-nego</code> <code>s13-final</code> <code>s13-send</code></td><td>进入屏 / 切换项目组 → <code>s13Loading</code></td><td>发送：<code>btn.disabled = !canSend</code>（<code>roleCanSendQuote</code>）；回复/议价/确认：由 <code>renderS13Act</code> 按选中报价状态禁用</td><td>loading 期间保留上次可点</td></tr>
+<tr><td><strong>S14</strong> 档案管理</td><td><code>s14-create</code> <code>s14-close</code></td><td>进入屏 / 切换项目组 → <code>s14Loading</code></td><td>建档：<code>btn.disabled = !roleCanWriteType(meta, role, type)</code>；归档：<code>btn.disabled = disable</code>（按档案状态）</td><td>loading 期间保留上次可点</td></tr>
+<tr><td><strong>S21</strong> 沟通公告</td><td><code>s21-board-send</code> <code>s21-dm-send</code> <code>s21-call-send</code>（+ <code>s21-dm-dir</code> <code>s21-call-dir</code>）</td><td>进入屏 / 切换项目组 → <code>s21Loading</code></td><td>发公告：<code>boardSend.disabled = !canPostBoard</code>；私信/叫号按 <code>canWrite</code></td><td>loading 期间保留上次可点</td></tr>
+<tr><td><strong>S26</strong> 施工进度</td><td><code>s26-submit</code></td><td>进入屏 / 切换项目组 → <code>s26Loading</code></td><td>`submit.disabled = !canWrite</td><td></td></tr>
+<tr><td><strong>S40</strong> 项目开工</td><td><code>s40-report</code> <code>s40-draw</code> <code>s40-start</code></td><td>进入屏 / 切换项目组 → <code>s40Loading</code></td><td>报告：<code>repBtn.disabled = !canReport</code>（<code>mode</code> 与 <code>role</code> 判定，属 S40 的 meta）；图纸：<code>drawBtn.disabled = !canDraw</code>；开工：<code>startBtn.disabled = false</code>（<strong>刻意不禁</strong>，见注释：留给后端 409 解释差什么）</td><td>loading 期间保留上次可点</td></tr>
+<tr><td><strong>S42</strong> 现场照片</td><td><code>s42-upload</code></td><td>进入屏 / 切换项目组 → <code>s42Loading</code></td><td><code>btn.disabled = !can</code>（<code>canWrite</code> 等）</td><td>loading 期间保留上次可点</td></tr>
+<tr><td><strong>S45</strong> 变更单</td><td><code>s45-create</code> <code>s45-cancel</code> <code>s45-approve</code> <code>s45-reject</code></td><td>进入屏 / 切换项目组 → <code>s45Loading</code></td><td><code>createBtn.disabled = !canSubmit</code>；操作按单状态/角色（<code>can</code>）</td><td>loading 期间保留上次可点</td></tr>
+</tbody></table>
+<h2 id="section-3">已处理 / 低风险（12 个 early-return 屏中排除）</h2>
+<table>
+<thead><tr><th>屏</th><th>状态</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td><strong>S33</strong> 报价清单拆分</td><td>✅ 已处理（<code>ca7388f</code>）</td><td><code>s33Loading</code> 把 <code>#s33-split</code> / <code>#s33-unsplit</code> 置灰 + <code>doSplit</code> 有 <code>S33.mode !== 'ok'</code> 守卫</td></tr>
+<tr><td><strong>S15</strong></td><td>低风险</td><td>loading 时 main 不可见（隐藏），按钮看不到</td></tr>
+<tr><td><strong>S18</strong></td><td>低风险</td><td>无动作按钮（只有 <code>s18-reload</code>），纯展示屏</td></tr>
+<tr><td><strong>S25</strong></td><td>低风险</td><td>无动作按钮（只有 <code>s25-reload</code>），纯展示屏</td></tr>
+</tbody></table>
+<h1 id="section-4">三、逐个屏的禁用逻辑与触发条件（细节）</h1>
+<h2 id="section-5">3.1 S12 · 项目合同（#s12-create）</h2>
+<ul><li><strong>禁用逻辑</strong>：<code>createBtn.disabled = !canWrite</code>，<code>canWrite = roleCanWriteType(S12.meta, S12.role, 'project_contract')</code></li><li><strong>触发条件</strong>：进入屏 <code>enterContracts</code> → <code>loadContracts</code>（先 <code>S12.mode='loading'</code>），或切换项目组下拉</li><li><strong>误判情景</strong>：A 角色（design）上次看到「新建合同」可点；切到 B 组（或刷新）时 <code>s12Loading</code> 把文字刷成「加载中…」但<strong>没动 <code>disabled</code></strong> → 按钮还是可点 → 点下去 <code>doCreateS12</code> 用上一组数据/或空当前 <code>S12.group</code> 发 POST</li><li><strong>修正</strong>：<code>s12Loading</code> 里把 <code>#s12-create</code> 置灰；<code>doCreateS12</code> 入口加 <code>if (S12.mode !== 'ok') return;</code></li></ul>
+<h2 id="section-6">3.2 S13 · 报价清单（4 个按钮）</h2>
+<ul><li><strong>禁用逻辑</strong>：</li><li><code>#s13-send</code>：<code>btn.disabled = !canSend</code>，<code>canSend = roleCanSendQuote(S13.meta, S13.role)</code>（基于 <code>flowStages</code> 的 S-05）</li><li><code>#s13-reply/#s13-nego/#s13-final</code>：由 <code>renderS13Act</code> 按选中的报价状态（仅未选/状态不符时禁用）</li><li><strong>触发条件</strong>：<code>loadQuotes</code> → <code>s13Loading</code>；切换项目组</li><li><strong>误判情景</strong>：<code>quoteAction</code> / <code>sendQuote</code> 入口只有 <code>if (S13.busy) return</code> 和 <code>if (!q) return</code>（<code>q</code> 来自 <code>S13.items</code>）。loading 时 <code>S13.items</code> 仍是上一组的旧数组 → 「旧报价 + 旧选中」仍可点 → 发 POST</li><li><strong>修正</strong>：<code>s13Loading</code> 置灰这 4 个按钮；<code>quoteAction</code> / <code>sendQuote</code> 入口加 <code>if (S13.mode !== 'ok') return;</code></li></ul>
+<h2 id="section-7">3.3 S14 · 档案管理（#s14-create #s14-close）</h2>
+<ul><li><strong>禁用逻辑</strong>：建档 <code>btn.disabled = !canWrite</code>（按所选 type 的 <code>archiveWriteRoles</code>）；归档 <code>btn.disabled = disable</code>（按档案状态）</li><li><strong>触发条件</strong>：<code>enterArchives</code> → <code>s14Loading</code>；切换项目组</li><li><strong>修正</strong>：<code>s14Loading</code> 置灰两按钮；<code>doCreateS14</code> / <code>doClose</code> 入口加 <code>if (S14.mode !== 'ok') return;</code></li></ul>
+<h2 id="section-8">3.4 S21 · 沟通公告（#s21-board-send #s21-dm-send #s21-call-send）</h2>
+<ul><li><strong>禁用逻辑</strong>：<code>boardSend.disabled = !canPostBoard</code>；私信/叫号按 <code>canWrite</code>（<code>canWrite</code> 类判定）</li><li><strong>触发条件</strong>：<code>s21Loading</code>；切换项目组</li><li><strong>修正</strong>：<code>s21Loading</code> 置灰这些按钮；对应 <code>do*</code> 加 mode 守卫</li></ul>
+<h2 id="section-9">3.5 S26 · 施工进度（#s26-submit）</h2>
+<ul><li><strong>禁用逻辑</strong>：<code>submit.disabled = !canWrite || !S26.items.length</code></li><li><strong>触发条件</strong>：<code>s26Loading</code>；切换项目组</li><li><strong>说明</strong>：<code>!S26.items.length</code> 是<strong>正当</strong>的禁用（无条目不能提交）；问题在 loading 时 <code>S26.items</code> 是旧值或空，按钮保留上次状态</li><li><strong>修正</strong>：<code>s26Loading</code> 置灰 <code>#s26-submit</code> 与 4 个输入框；<code>submitS26</code> 入口加 <code>if (S26.mode !== 'ok') return;</code></li></ul>
+<h2 id="section-10">3.6 S40 · 项目开工（#s40-report #s40-draw #s40-start）</h2>
+<ul><li><strong>禁用逻辑</strong>：<code>repBtn.disabled = !canReport</code>；<code>drawBtn.disabled = !canDraw</code>；<code>startBtn.disabled = false</code>（<strong>刻意不禁</strong>，因为要留后端 409 的 message 解释差什么）</li><li><strong>触发条件</strong>：<code>s40Loading</code>；切换项目组</li><li><strong>说明</strong>：<code>startBtn</code> 刻意不禁是设计决定（见注释），不在修正范围；但 loading 时它也是可点的</li><li><strong>修正</strong>：<code>s40Loading</code> 置灰 <code>#s40-report</code> / <code>#s40-draw</code>；对 <code>startBtn</code> 需在 loading 阶段单独禁（否则加载中可点「启动工程」），或在 <code>doStart</code> 加 mode 守卫</li></ul>
+<h2 id="section-11">3.7 S42 · 现场照片（#s42-upload）</h2>
+<ul><li><strong>禁用逻辑</strong>：<code>btn.disabled = !can</code>（<code>canWrite</code> 等）</li><li><strong>触发条件</strong>：<code>s42Loading</code>；切换项目组</li><li><strong>修正</strong>：<code>s42Loading</code> 置灰 <code>#s42-upload</code>；上传入口加 mode 守卫</li></ul>
+<h2 id="section-12">3.8 S45 · 变更单（#s45-create #s45-cancel #s45-approve #s45-reject）</h2>
+<ul><li><strong>禁用逻辑</strong>：<code>createBtn.disabled = !canSubmit</code>；<code>cancel</code>/<code>approve</code>/<code>reject</code> 按单状态与角色</li><li><strong>触发条件</strong>：<code>s45Loading</code>；切换项目组</li><li><strong>修正</strong>：<code>s45Loading</code> 置灰这些按钮；<code>do*</code> 入口加 mode 守卫</li></ul>
+<h1 id="section-13">四、为什么空数据不会误禁用</h1>
+<p>关键：所有按钮的 <code>disabled</code> 判定用的都是 **<code>meta</code> / <code>role</code> / <code>can*</code>（角色能力）**，而不是列表的长度。</p>
+<table class="code"><tbody><tr><td>
+// S40 例<br>const canReport = stageRolesOf(S40.meta, &#x27;WF_12_START_REPORT_READY&#x27;).indexOf(S40.role) &gt;= 0;<br>repBtn.disabled = !canReport;
+</td></tr></tbody></table>
+<p><code>roleCanWriteType(meta, role, type)</code> / <code>roleCanSendQuote(meta, role)</code> 在 <code>meta</code> 为 <code>null</code> 时返回 <code>false</code>，但 <code>render</code> 在 <code>meta</code> 为 <code>null</code> 之前就 early-return（<code>mode !== 'ok'</code>），所以「空 meta 误禁用」不会发生。</p>
+<p>唯一涉及「数据长度」的禁用是 S26 的 <code>!S26.items.length</code>，它的语义是「没有节点不能提交」——这是<strong>正确</strong>的禁用；空数据时 <code>mode</code> 往往也是 <code>empty</code>，不会进入 render 的按钮计算。</p>
+<h1 id="section-14">五、修正建议（两步，缺一不可）</h1>
+<p><strong>第一步 · loading 函数置灰动作按钮</strong></p>
+<p>在每个受影响屏的 <code>sXXLoading(el)</code> 里，把该屏的动作按钮置灰（参照 <code>s33Loading</code> 的写法）：</p>
+<table class="code"><tbody><tr><td>
+// 以 S13 为例<br>[&#x27;#s13-send&#x27;, &#x27;#s13-reply&#x27;, &#x27;#s13-nego&#x27;, &#x27;#s13-final&#x27;].forEach(function (sel) {<br>  const b = $(sel, el);<br>  if (!b) return;<br>  b.disabled = true;<br>  b.className = (b.className || &#x27;&#x27;).replace(/\s*disabled/g, &#x27;&#x27;) + &#x27; disabled&#x27;;<br>});
+</td></tr></tbody></table>
+<p><strong>第二步 · 动作函数入口加 <code>mode</code> 兜底</strong></p>
+<p>在 <code>do*</code> 动作函数入口加：</p>
+<table class="code"><tbody><tr><td>
+if (Sxx.mode !== &#x27;ok&#x27;) return;
+</td></tr></tbody></table>
+<p>（防止键盘触发、脚本调用或按钮状态没及时刷新时，拿着旧数据发 POST）</p>
+<p><strong>验证方式</strong></p>
+<ol><li>跑 <code>node scripts/check_loading_button_disabled_20261216.mjs</code> → 高风险应从 8 降到 0；</li><li>对每个受影响屏补一条单测：<code>loading</code> 时按钮为 <code>disabled</code> / <code>do*</code> 入口有 <code>mode !== 'ok'</code> 守卫（可参照 <code>tests/test_skeleton_pure.mjs</code> 里对 S33 的静态断言）；</li><li>在隔离实例上模拟：进屏后触发切换项目组（<code>loadSplit</code>/<code>loadQuotes</code>）→ 立刻在 loading 窗口点按钮 → 断言不会发出 POST。</li></ol>
+<h1 id="section-15">六、检查工具说明</h1>
+<p><code>scripts/check_loading_button_disabled_20261216.mjs</code>（只读）：</p>
+<table class="code"><tbody><tr><td>
+node scripts/check_loading_button_disabled_20261216.mjs        # 文本报告<br>node scripts/check_loading_button_disabled_20261216.mjs --json # 机器可读
+</td></tr></tbody></table>
+<p>判据：</p>
+<ol><li>找 <code>render</code> 里 <code>if (Sx.mode !== 'ok')</code> 早退的屏（这些屏在 loading 时不会重算按钮禁用）；</li><li>找它的 <code>sxxLoading</code> 函数是否出现 <code>.disabled =</code>（是否置灰）；</li><li>找 <code>sxxSetVisible(el, false, true)</code>（loading 时主内容是否可见）；</li><li>从 <code>index.html</code> 取该屏 <code>&lt;button id="sxx-..."&gt;</code>（排除 <code>-reload</code>）判断是否有动作按钮；</li><li>三项都中 → 报「高风险」。</li></ol>
+<p>当前输出（2026-12-16）：高风险 <strong>8</strong> 个（S12/S13/S14/S21/S26/S40/S42/S45），已处理/低风险 4 个（S15/S18/S25/S33）。</p>
+</section>
+</body>
+</html>

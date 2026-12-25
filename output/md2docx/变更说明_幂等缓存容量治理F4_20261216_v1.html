@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 幂等缓存容量治理（F4）+ 受控诊断端点</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 幂等缓存容量治理（F4）+ 受控诊断端点</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么要做（问题是什么）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、改法（两处治理 + 一个观测口）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 IDEMPOTENCY_MAX = 500（具名导出常量，engine.js:214）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3.2 IDEMPOTENCY_NO_STORE_PATHS = ['/api/v2/ai/skills/route']（engine.js:229）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.3 GET /api/admin/diagnostics（15e6d94，engine.js 管理员后台区块）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">四、实测（线上 + 隔离引擎）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">4.1 线上（PID 26224，已加载新代码）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">4.2 隔离引擎（同款代码，临时 dataDir）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">4.3 测试</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.4 静态检查</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">五、QA 独立复验（P1 两项 + P2 两项，均已修）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">六、各相关方行动项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">运维</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">前端</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">开发</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">七、遗留（不阻断）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261216-07</td></tr>
+<tr><td>提交</td><td><code>188e031</code>（F4 治理 + F5 检查器）· <code>15e6d94</code>（诊断端点）</td></tr>
+<tr><td>日期</td><td>2026-12-16</td></tr>
+<tr><td>变更类型</td><td>内存治理 + 可观测性（<strong>不改任何业务语义 / 不改金额算法 / 不改权限矩阵</strong>）</td></tr>
+<tr><td>影响范围</td><td><code>shared/engine.js</code> 的请求级幂等缓存（<code>OpsEngine.idempotency</code>）；新增 <code>GET /api/admin/diagnostics</code></td></tr>
+<tr><td>向后兼容</td><td>✅ 完全兼容。已存在的键重放行为 100% 不变；路由端点响应体不变（<strong>不会</strong>多出 <code>idempotencyReplay</code>）</td></tr>
+<tr><td>需重启服务</td><td>✅ <strong>必须</strong>。服务启动时一次性把模块 load 进内存（本次重启后 PID 26224）</td></tr>
+<tr><td>需团队做什么</td><td>无需改前端；运维可用新诊断端点确认 <code>size</code> 与上限</td></tr>
+</tbody></table>
+<h1 id="section-1">一、这次改了什么（一句话版）</h1>
+<p>给请求级幂等缓存加了<strong>容量上限</strong>（<code>IDEMPOTENCY_MAX = 500</code>，FIFO 淘汰），并把<strong>确定性纯函数路由端点</strong>从录制名单里排除（<code>IDEMPOTENCY_NO_STORE_PATHS</code>）；再补一个仅 ADMIN 可读的诊断端点，让 <code>idempotency.size</code> 从「进程内不可见」变成「可读数字」。</p>
+<h1 id="section-2">二、为什么要做（问题是什么）</h1>
+<p><code>OpsEngine</code> 在 <code>engine.js:1157</code> 初始化 <code>this.idempotency = new Map()</code>，对<strong>所有非 GET 请求</strong>生效（<code>:2856-2876</code>）：</p>
+<ul><li>命中：返回 <code>{ ...stored.body, idempotencyReplay: true }</code></li><li>成功（<code>status &lt; 400</code>）：<code>this.idempotency.set(idemKey, clone(result))</code></li><li>只在 <code>/api/admin/reset</code>（<code>:8162</code>）<code>clear()</code> 一次</li></ul>
+<p><strong>问题</strong>：任意客户端带<strong>不同</strong>的 <code>Idempotency-Key</code> 连续 POST，Map <strong>只增不减</strong> —— 长期运行的实例（cloud store 常驻）内存<strong>单调增长</strong>，而且这条增长路径完全由外部请求驱动。</p>
+<p><strong>叠加问题</strong>：<code>POST /api/v2/ai/skills/route</code>（S1 新增的意图路由）是<strong>确定性纯函数</strong>（输入文本 → 固定路由结果，不读时钟、不持有状态），且<strong>不写 audit / 不写 agentCalls</strong>（「路由不是一次 AI 动作」）。缓存它既无收益，又因为「整份响应对象深拷贝进 Map」而白白放大内存面 —— 排在容量上限之下，等于用无收益的条目去挤掉真正需要重放的写请求。</p>
+<p><strong>可观测性缺口</strong>：<code>this.idempotency</code> 是进程内 Map，全仓<strong>没有任何端点暴露它的状态</strong>。运维无法确认上限与录制排除在<strong>活进程</strong>上是否真的生效 —— 这一条是补诊断端点的直接原因。</p>
+<h1 id="section-3">三、改法（两处治理 + 一个观测口）</h1>
+<h2 id="section-4">3.1 IDEMPOTENCY_MAX = 500（具名导出常量，engine.js:214）</h2>
+<p>写入前若 <code>size &gt;= 上限</code>，按 <strong>FIFO</strong> 淘汰最早插入的键：</p>
+<table class="code"><tbody><tr><td>
+if (!this.idempotency.has(idemKey) &amp;&amp; this.idempotency.size &gt;= IDEMPOTENCY_MAX) {<br>  const oldest = this.idempotency.keys().next().value;   // Map 迭代序 = 插入序<br>  if (oldest !== undefined) this.idempotency.delete(oldest);<br>}<br>this.idempotency.set(idemKey, clone(result));
+</td></tr></tbody></table>
+<ul><li><strong>为什么是 500</strong>：够覆盖「客户端重试窗口内在途」的全部键（真实并发重试量级是个位到几十），又让最坏情况下常驻内存可预算。<strong>上限必须 &lt; 1000</strong>，否则上限本身就成了新的内存面。</li><li><strong>不加 TTL</strong>：会引入时间依赖，让行为随机器时钟漂移。</li><li><strong>不改</strong> <code>status &lt; 400</code> 的缓存门槛、不改命中判定顺序、不改 <code>clone(result)</code> 深拷贝语义、不动 reset/clear。</li><li><strong>没有被淘汰的键，重放行为与改前 100% 相同。</strong></li></ul>
+<h2 id="section-5">3.2 IDEMPOTENCY_NO_STORE_PATHS = ['/api/v2/ai/skills/route']（engine.js:229）</h2>
+<p>命中时<strong>不查 Map、不写 Map、不做重放短路</strong>，直接进路由：</p>
+<table class="code"><tbody><tr><td>
+const idemPath = String(ctx.path || &#x27;&#x27;).split(&#x27;?&#x27;)[0];   // 先去查询串，防 ?x=1 绕过<br>const idemKey = idemRaw &amp;&amp; !IDEMPOTENCY_NO_STORE_PATHS.includes(idemPath) ? idemRaw : null;
+</td></tr></tbody></table>
+<p><strong>排除的边界</strong>：只影响「录不录」—— 响应体<strong>不变</strong>（不会多出 <code>idempotencyReplay</code>），状态码与字段与不幂等的普通 POST 逐一相同。</p>
+<h2 id="section-6">3.3 GET /api/admin/diagnostics（15e6d94，engine.js 管理员后台区块）</h2>
+<ul><li><strong>仅 ADMIN</strong>（沿用 <code>/api/admin/</code> 的 <code>ADMIN_ONLY</code> 门）：非 ADMIN → <code>403 ADMIN_ONLY</code>，未登录 → <code>401 AUTH_REQUIRED</code></li><li>只读快照：<code>{ idempotency: { size, max, noStorePaths } }</code></li><li><strong>不返回键名</strong>（键名可能含客户端业务串，按最小暴露面处理）</li><li><strong>不写 audit</strong>（看诊断不是一次业务动作，记审计反而污染审计流）</li></ul>
+<h1 id="section-7">四、实测（线上 + 隔离引擎）</h1>
+<h2 id="section-8">4.1 线上（PID 26224，已加载新代码）</h2>
+<table>
+<thead><tr><th>步骤</th><th>操作</th><th><code>size</code></th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>基线</td><td>新进程空 Map</td><td><strong>0</strong></td><td><code>max:500</code>，<code>noStorePaths:['/api/v2/ai/skills/route']</code></td></tr>
+<tr><td>①</td><td><code>POST /api/v2/ai/skills/route</code> 两次（<strong>同一个</strong> <code>Idempotency-Key</code>）</td><td><strong>仍 0</strong></td><td>两次都无 <code>idempotencyReplay</code> → Map 没被写（排除名单生效）</td></tr>
+<tr><td>②</td><td><code>POST /api/materials</code> 一次（带键）</td><td><strong>1</strong></td><td>普通写端点照常入 Map</td></tr>
+<tr><td>③</td><td>同键重放 <code>POST /api/materials</code></td><td><strong>仍 1</strong>（replay=<code>true</code>）</td><td>重放不新增条目</td></tr>
+<tr><td>④</td><td>权限边界</td><td>—</td><td>SUPPLIER 调诊断 → <code>403 ADMIN_ONLY</code>；未登录 → <code>401 AUTH_REQUIRED</code></td></tr>
+</tbody></table>
+<h2 id="section-9">4.2 隔离引擎（同款代码，临时 dataDir）</h2>
+<table class="code"><tbody><tr><td>
+size 基线 = 0<br>route 端点两次之后 size = 0        ← 排除路径，不写 Map<br>普通写端点 POST /api/materials:<br>  第一次 status 200 → size = 1<br>  同键重放 replay = true → size 仍 = 1<br>route 再调一次 → size 仍 = 1       ← 没污染、没挤掉已有键
+</td></tr></tbody></table>
+<h2 id="section-10">4.3 测试</h2>
+<p><code>tests/test_ai_budget_skills_v2.mjs</code>：<strong>42 → 52 项</strong>（F4/F5 治理新增 7 例 + 诊断端点 3 例）</p>
+<table>
+<thead><tr><th>用例</th><th>断言要点</th></tr></thead>
+<tbody>
+<tr><td>F4-A1</td><td>同键连调 <code>route</code> 两次都<strong>没有</strong> <code>idempotencyReplay</code>，<code>size === 0</code></td></tr>
+<tr><td>F4-A2</td><td>既有重放语义未破（<code>app.test.mjs</code>、<code>test_agent_calls_v2.mjs</code> R2 全绿）</td></tr>
+<tr><td>F4-A3</td><td>灌 <code>IDEMPOTENCY_MAX + 50</code> 个键 → <code>size === MAX</code>，最早 50 个被淘汰，最新键仍可重放</td></tr>
+<tr><td>F4-A4</td><td>两个治理常量<strong>具名导出</strong>，源码里无魔法数字上限</td></tr>
+<tr><td>F4-D1</td><td>诊断端点：初始 0 → 路由端点不写 → 普通写 +1 → 重放不增；读诊断不改 Map</td></tr>
+<tr><td>F4-D2</td><td>非 ADMIN（AI_BUDGET / OWNER）403，未登录 401</td></tr>
+<tr><td>F4-D3</td><td>诊断端点不写 audit</td></tr>
+</tbody></table>
+<p>全量：<strong>1246 tests / 1245 pass / 1 skipped</strong>（<code>ONLINE_SMOKE_DM</code> 默认关闭，属既有设计）。</p>
+<h2 id="section-11">4.4 静态检查</h2>
+<p><code>check_v2_api</code> 75/75 ✓ · <code>check_comment_api</code> 70/70 ✓ · <code>check_same_defs</code> 0 ✓ · <code>check_eol_convention</code> ✓ 全部符合 · 副作用检查器两模式输出不变（默认 89/15/15；<code>--shared</code> 20/7/7）</p>
+<h1 id="section-12">五、QA 独立复验（P1 两项 + P2 两项，均已修）</h1>
+<table>
+<thead><tr><th>级别</th><th>发现</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>P1-1</td><td><code>verify_all</code> 第 16 项 detail 无数字（两段数字只塞进 hint，PASS 时渲染层丢弃）</td><td>数字并入 detail</td></tr>
+<tr><td>P1-2</td><td><code>docs/AI预算员默认技能清单_20261216_v1</code> 缺 docx/pdf → verify_all 文档三件套 FAIL</td><td>补齐两件套</td></tr>
+<tr><td>P2-1</td><td><code>group_count_guard.js</code> 有真实 <code>fs</code> 落盘却被判 <code>clean</code>（旧 <code>fileWrite</code> 判据认不出变量中转路径）</td><td>加白名单 + <code>--shared</code> 注入 <code>SHARED_WRITE_PATTERNS</code></td></tr>
+<tr><td>P2-2</td><td><code>SHARED_ALLOWLIST</code> 按 basename 匹配不绑目录</td><td>注释写明（反向验证入口才会出现）</td></tr>
+</tbody></table>
+<h1 id="section-13">六、各相关方行动项</h1>
+<h2 id="section-14">运维</h2>
+<ul><li><strong>必须重启服务</strong>才能生效（本次已重启，PID 26224）。</li><li>需确认上限与排除是否生效：<code>GET /api/admin/diagnostics</code>（ADMIN 登录后带 token），读 <code>data.idempotency.size</code> 与 <code>max</code>。</li></ul>
+<h2 id="section-15">前端</h2>
+<ul><li><strong>无需改代码</strong>。路由端点响应体不变；诊断端点是运维口，不接前端。</li></ul>
+<h2 id="section-16">开发</h2>
+<ul><li>以后新增<strong>确定性纯函数</strong>且<strong>不写流水</strong>的端点，应把它加进 <code>IDEMPOTENCY_NO_STORE_PATHS</code>（否则会白白占用缓存额度）。</li><li>不要把上限改成魔法数字：判据以 <code>IDEMPOTENCY_MAX</code> 为准（A4 断言）。</li></ul>
+<h1 id="section-17">七、遗留（不阻断）</h1>
+<table>
+<thead><tr><th>#</th><th>内容</th><th>严重度</th></tr></thead>
+<tbody>
+<tr><td>—</td><td>线上探针材料 <code>mat-008</code> / <code>mat-009</code> 已删除，但 <code>size</code> 仍为 2（两次写请求留下的条目，重启自动清零）</td><td>无（无害）</td></tr>
+<tr><td>—</td><td>4174 服务进程需保持为最新代码（本次重启后为 26224）</td><td>提示</td></tr>
+</tbody></table>
+<p><strong>变更生成</strong>：2026-12-16</p>
+<p><strong>关联</strong>：<code>docs/任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1.md</code> · <code>docs/AI预算员默认技能清单_20261216_v1.md</code> §五</p>
+<p><strong>代码改动</strong>：<code>shared/engine.js</code> +67 · <code>tests/test_ai_budget_skills_v2.mjs</code> +218</p>
+<p><strong>提交</strong>：<code>188e031</code>（F4+F5 治理）· <code>15e6d94</code>（诊断端点）</p>
+</section>
+</body>
+</html>

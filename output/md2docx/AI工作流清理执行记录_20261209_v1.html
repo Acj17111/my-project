@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 工作流演示数据清理 · 执行记录</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 工作流演示数据清理 · 执行记录</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、执行前的三重备份</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、删除范围与结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">删除的具体内容</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、保留的数据（校验通过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">四、业务数据未受影响（14 项核对）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">关于 audit 增加 4 条</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">五、悬空引用检查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">六、业务功能抽查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">七、对代码或文件的影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">代码：零改动</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">测试：全部通过</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">新增文件</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">八、需要注意的后续影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">1. 调度器仍在运行，明天会再次写入</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">2. 那条保留的人工消息</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">3. 备份保留建议</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">九、回滚方式（如需）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>执行时间</td><td>2026-12-09 20:50:57（UTC 12:50:57）</td></tr>
+<tr><td>执行人</td><td>通过 <code>scripts/cleanup_ai_workflow_20261209.mjs --apply --force-ratio</code></td></tr>
+<tr><td>环境</td><td>演示环境（云端存储）</td></tr>
+<tr><td>结果</td><td><strong>成功删除 433 条，7 项校验全部通过</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、执行前的三重备份</h1>
+<table>
+<thead><tr><th>时间</th><th>文件</th><th>大小</th></tr></thead>
+<tbody>
+<tr><td>20:36</td><td><code>snapshot_before_cleanup_20261209-203657.json</code></td><td>1.1 MB</td></tr>
+<tr><td>20:50（手动）</td><td><code>snapshot_pre_apply_20261209-205052.json</code></td><td>1.1 MB</td></tr>
+<tr><td>20:50（脚本自动）</td><td><code>snapshot_before_cleanup_2026-12-09T12-50-57.json</code></td><td>1.6 MB</td></tr>
+</tbody></table>
+<p>路径均在 <code>output/backup/</code>。</p>
+<h1 id="section-2">二、删除范围与结果</h1>
+<table>
+<thead><tr><th>集合</th><th>删除前</th><th>删除</th><th>删除后</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td><code>directMessages</code></td><td>156</td><td><strong>155</strong></td><td><strong>1</strong></td><td><code>systemGenerated === true</code></td></tr>
+<tr><td><code>notifications</code></td><td>156</td><td><strong>155</strong></td><td><strong>1</strong></td><td><code>type === 'AI_WORKFLOW'</code></td></tr>
+<tr><td><code>dailyArchives</code></td><td>31</td><td><strong>31</strong></td><td><strong>0</strong></td><td><code>source === 'AI_DOC_AUTO'</code></td></tr>
+<tr><td><code>archives</code></td><td>305</td><td><strong>30</strong></td><td><strong>275</strong></td><td><code>title</code> 前缀 <code>「AI 资料员每日汇总 · 」</code> 且 <code>createdBy</code> 是 AI 账号</td></tr>
+<tr><td><code>aiWorkflowRuns</code></td><td>62</td><td><strong>62</strong></td><td><strong>0</strong></td><td>全部</td></tr>
+<tr><td><strong>合计</strong></td><td></td><td><strong>433</strong></td><td></td><td></td></tr>
+</tbody></table>
+<h2 id="section-3">删除的具体内容</h2>
+<table>
+<thead><tr><th>类别</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>AI 推送消息</td><td>30 个组 × 每组的业主/项管/监理/施工方，共 155 条「【AI 资料员 · 周计划提醒】」</td></tr>
+<tr><td>AI 工作流通知</td><td>155 条 <code>type=AI_WORKFLOW</code> 的通知</td></tr>
+<tr><td>AI 每日归档</td><td>31 条 <code>source=AI_DOC_AUTO</code> 的每日汇总记录</td></tr>
+<tr><td>AI 汇总档案</td><td>30 条「AI 资料员每日汇总 · 2026-12-09」档案（DRAFT 状态）</td></tr>
+<tr><td>工作流执行记录</td><td>62 条 <code>aiWorkflowRuns</code>（30 组推送 + 30 组归档 + PG-001 重跑 2 次）</td></tr>
+</tbody></table>
+<h1 id="section-4">三、保留的数据（校验通过）</h1>
+<table>
+<thead><tr><th>项</th><th>数量</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>人工交流消息</strong></td><td><strong>1</strong></td><td><code>dm-151</code>：业主 001 → 项目管理员 001 的 <code>#周计划</code> 例会协定</td></tr>
+<tr><td><strong>既有演示档案</strong></td><td><strong>275</strong></td><td>30 组 × 9 类档案的原始演示数据</td></tr>
+</tbody></table>
+<p>那条人工消息在<strong>发件箱（own001）与收件箱（pma001）各显示 1 条</strong>，是同一消息的两个视角，未丢失。</p>
+<h1 id="section-5">四、业务数据未受影响（14 项核对）</h1>
+<table>
+<thead><tr><th>集合</th><th>删除前</th><th>删除后</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td><code>groups</code></td><td>30</td><td>30</td><td>✓</td></tr>
+<tr><td><code>groupAccounts</code></td><td>107</td><td>107</td><td>✓</td></tr>
+<tr><td><code>designatedMembers</code></td><td>30</td><td>30</td><td>✓</td></tr>
+<tr><td><code>archives</code></td><td>305</td><td>275</td><td>✓（预期减 30）</td></tr>
+<tr><td><code>contracts</code></td><td>2</td><td>2</td><td>✓</td></tr>
+<tr><td><code>quotes</code></td><td>0</td><td>0</td><td>✓</td></tr>
+<tr><td><code>flowStates</code></td><td>30</td><td>30</td><td>✓</td></tr>
+<tr><td><code>flowSteps</code></td><td>0</td><td>0</td><td>✓</td></tr>
+<tr><td><code>plans</code></td><td>0</td><td>0</td><td>✓</td></tr>
+<tr><td><code>attachments</code></td><td>0</td><td>0</td><td>✓</td></tr>
+<tr><td><code>budgetWindows</code></td><td>12</td><td>12</td><td>✓</td></tr>
+<tr><td><code>budgetBooks</code></td><td>3</td><td>3</td><td>✓</td></tr>
+<tr><td><code>agentCalls</code></td><td>7</td><td>7</td><td>✓</td></tr>
+<tr><td><code>audit</code></td><td>3001</td><td>3005</td><td>见下方说明</td></tr>
+</tbody></table>
+<h2 id="section-6">关于 audit 增加 4 条</h2>
+<p>这 4 条是<strong>本次清理操作本身</strong>产生的正常记录：</p>
+<table class="code"><tbody><tr><td>
+12:50:58  DATA_IMPORT   导入 6 用户 / 2 项目     ← 清理写回<br>12:51:04  LOGIN         登录成功                ← 验证时登录<br>12:51:13  LOGIN         登录成功<br>12:51:20  LOGIN         登录成功
+</td></tr></tbody></table>
+<p><strong>审计日志按设计不删</strong>——「曾经产生过这些数据」这个事实应可追溯。</p>
+<h1 id="section-7">五、悬空引用检查</h1>
+<table>
+<thead><tr><th>检查项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>dailyArchives</code> 引用已不存在的档案</td><td><strong>0 条</strong></td></tr>
+<tr><td><code>notifications</code> 引用已不存在的消息</td><td><strong>0 条</strong></td></tr>
+</tbody></table>
+<p>删除的档案与被删除的 <code>dailyArchives</code> 是配套的（31 条引用 30 条档案，因 PG-001 重跑产生 1 条额外引用），一并删除后无残留。</p>
+<h1 id="section-8">六、业务功能抽查</h1>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>服务健康</td><td><code>ok: true</code>，<code>status: UP</code></td></tr>
+<tr><td>业主登录</td><td>正常</td></tr>
+<tr><td>PG-001 档案列表</td><td>11 条，正常</td></tr>
+<tr><td>PG-001 消息收发</td><td>正常（发件箱/收件箱各 1 条）</td></tr>
+<tr><td>平台桌面指标</td><td>可见项目 2 / 施工中 1，正常</td></tr>
+<tr><td>AI 工作流页面</td><td>执行记录 0 条，正常显示空态</td></tr>
+</tbody></table>
+<h1 id="section-9">七、对代码或文件的影响</h1>
+<h2 id="section-10">代码：零改动</h2>
+<table class="code"><tbody><tr><td>
+$ git status --short<br>（空）
+</td></tr></tbody></table>
+<p>本次是<strong>纯数据操作</strong>，没有修改任何源文件。最新提交仍是 <code>c02c858</code>（清理脚本本身）。</p>
+<h2 id="section-11">测试：全部通过</h2>
+<table class="code"><tbody><tr><td>
+npm test   939 项 / 938 通过 / 0 失败 / 1 skipped<br>体检       PASS 17 项
+</td></tr></tbody></table>
+<h2 id="section-12">新增文件</h2>
+<table>
+<thead><tr><th>文件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>output/backup/*.json</code> ×3</td><td>备份快照（<code>output/</code> 在 gitignore 内，不入库）</td></tr>
+</tbody></table>
+<h1 id="section-13">八、需要注意的后续影响</h1>
+<h2 id="section-14">1. 调度器仍在运行，明天会再次写入</h2>
+<p>清理只删数据，<strong>没有停调度器</strong>。明天 08:30 / 18:30 会重新生成一批。</p>
+<p><strong>若演示在明天之后，需关闭调度器</strong>：</p>
+<table class="code"><tbody><tr><td>
+OPS_DISABLE_AI_WORKFLOW=1 node server/index.js
+</td></tr></tbody></table>
+<p>关闭后 AI 工作流页面会一直显示「暂无执行记录」，但手动触发仍可用（<code>POST /api/v2/ai/workflow/push</code>）。</p>
+<h2 id="section-15">2. 那条保留的人工消息</h2>
+<p><code>dm-151</code> 是测试时用 <code>own001</code> 发的例会协定。它不是 AI 生成的，因此按判据保留。</p>
+<p>如果演示时不该出现，需手动删除（脚本不会碰它）。</p>
+<h2 id="section-16">3. 备份保留建议</h2>
+<p>3 份备份共 3.7 MB，建议保留至少 7 天。确认演示正常后可删除。</p>
+<h1 id="section-17">九、回滚方式（如需）</h1>
+<table class="code"><tbody><tr><td>
+node -e &quot;<br>  const fs = require(&#x27;fs&#x27;);<br>  const d = JSON.parse(fs.readFileSync(&#x27;output/backup/snapshot_pre_apply_20261209-205052.json&#x27;,&#x27;utf8&#x27;));<br>  fetch(&#x27;http://127.0.0.1:4174/api/admin/import&#x27;, {<br>    method: &#x27;POST&#x27;,<br>    headers: { &#x27;Content-Type&#x27;:&#x27;application/json&#x27;, &#x27;Authorization&#x27;:&#x27;Bearer &#x27; + process.argv[1] },<br>    body: JSON.stringify({ snapshot: d.data.snapshot })<br>  }).then(r=&gt;r.json()).then(j=&gt;console.log(j.ok ? &#x27;已恢复&#x27; : &#x27;失败&#x27;, j));<br>&quot; &quot;〈admin-token〉&quot;
+</td></tr></tbody></table>
+<p>恢复后各集合将回到删除前状态（含 433 条 AI 数据）。</p>
+</section>
+</body>
+</html>

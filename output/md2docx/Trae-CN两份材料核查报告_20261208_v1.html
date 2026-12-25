@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>两份材料核查报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">两份材料核查报告</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、移动端 UI 套件 temp_20261201_01</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 实际内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 逐项核对</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 屏位分布核对</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">1.4 需注意点</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">二、可运行系统 temp_20261202_01</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">2.1 实际内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.2 逐项核对</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.3 持久化实测（关键项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.4 登录链路实测</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">2.5 128㎡ 数据链核对</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">2.6 需注意点</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">三、两份材料的关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">四、汇总：不一致与需注意点清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">五、复现方式</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>核查时间</td><td>2026-12-08 17:58–18:05（GMT+8）</td></tr>
+<tr><td>核查对象</td><td><code>C:\Users\Administrator\Documents\Trae-CN\</code> 下两份材料</td></tr>
+<tr><td>核查方式</td><td>文件静态核对 + 真实浏览器（Edge headless）实测</td></tr>
+<tr><td>浏览器</td><td>Microsoft Edge 158.0.4370.61</td></tr>
+<tr><td>总体结论</td><td><strong>两份材料均可用</strong>；描述基本准确，发现 <strong>6 处不一致或需注意点</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、移动端 UI 套件 temp_20261201_01</h1>
+<h2 id="section-2">1.1 实际内容</h2>
+<table>
+<thead><tr><th>文件</th><th>大小</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>index.html</code></td><td>247,635 B</td><td>入口，含 48 屏 + 底部播放器脚本</td></tr>
+<tr><td><code>styles.css</code></td><td>54,227 B</td><td>全部样式</td></tr>
+<tr><td><code>README.md</code></td><td>4,197 B</td><td>说明</td></tr>
+<tr><td><code>回滚说明.md</code></td><td>2,371 B</td><td>屏 46 改前版本的重建方法</td></tr>
+<tr><td><code>.git/</code></td><td>—</td><td>独立 git 仓库，最新提交 <code>ad5a7f4</code></td></tr>
+<tr><td><code>.screenshots/</code></td><td>—</td><td>截图目录</td></tr>
+</tbody></table>
+<h2 id="section-3">1.2 逐项核对</h2>
+<table>
+<thead><tr><th>你的描述</th><th>核查结果</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>入口 <code>index.html</code>，样式 <code>styles.css</code>，同目录</td><td><strong>符合</strong></td><td>两文件同目录且存在</td></tr>
+<tr><td>共 48 屏</td><td><strong>符合</strong></td><td><code>grep -c 'class="unit"'</code> = 48</td></tr>
+<tr><td>每屏 390×844</td><td><strong>符合</strong></td><td><code>styles.css</code> 中 <code>width: 390</code> / <code>height: 844</code></td></tr>
+<tr><td>装手机壳</td><td><strong>符合</strong></td><td>每屏外层 <code>.phone</code>（<code>index.html:126,179,254…</code>）</td></tr>
+<tr><td>平面正视</td><td><strong>符合</strong></td><td>截图为正面平视，无透视变换</td></tr>
+<tr><td>三列并排</td><td><strong>符合</strong></td><td><code>grid-template-columns: repeat(3, 414px)</code>（<code>styles.css:235</code>）</td></tr>
+<tr><td>可直接截图</td><td><strong>符合</strong></td><td>实测无头截图 191,914 B，正常渲染</td></tr>
+<tr><td>点击任一手机进入播放器</td><td><strong>符合</strong></td><td>底部脚本绑定点击</td></tr>
+<tr><td><code>←</code>/<code>→</code> 切屏</td><td><strong>符合</strong></td><td><code>index.html:3468-3469</code></td></tr>
+<tr><td><code>Esc</code> 返回</td><td><strong>符合</strong></td><td><code>index.html:3467</code></td></tr>
+<tr><td><code>#s28</code> 直达</td><td><strong>符合</strong></td><td><code>index.html:3479</code> 正则 <code>/^#s(\d{1,2})$/</code></td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 屏位分布核对</h2>
+<table>
+<thead><tr><th>你的描述</th><th>实际</th><th>是否吻合</th></tr></thead>
+<tbody>
+<tr><td>登录准入</td><td>01 登录与身份选择、02 项目管理员激活</td><td>吻合</td></tr>
+<tr><td>工程预算 28–33</td><td>28 工程预算窗口·总览 … 33 报价清单拆分与查漏</td><td><strong>完全吻合</strong></td></tr>
+<tr><td>材料窗口 34–36</td><td>34 材料预算窗口·协商、35 材料合同·AI拟稿、36 材料合同档案</td><td><strong>完全吻合</strong></td></tr>
+<tr><td>劳务窗口 37–39</td><td>37 劳务预算窗口·协商、38 劳务协议·AI拟稿、39 劳务协议档案</td><td><strong>完全吻合</strong></td></tr>
+<tr><td>执行与监理 40–45</td><td>40 开工流程 … 45 监理现场与设计变更</td><td><strong>完全吻合</strong></td></tr>
+<tr><td>权限矩阵与组件规范 46–48</td><td>46 角色权限矩阵、47 文档签署、48 三色灯组件</td><td><strong>完全吻合</strong></td></tr>
+</tbody></table>
+<h2 id="section-5">1.4 需注意点</h2>
+<p><strong>N1-1 徽标写「90 个项目组」，与当前系统 30 组不符</strong></p>
+<ul><li>位置：<code>index.html</code> 首屏看板</li><li>现象：页面顶部徽标与设计规范区均写「90 个项目组 / 57 屏/组」</li><li>实际：本项目已于 2026-12-07 完成「90 组 → 30 组」基线变更，<code>GET /api/health</code> 显示 <code>groups = 30</code></li><li>影响：这套 UI 是<strong>设计稿</strong>，数字过时不影响其作为设计稿的可用性；但若据此对齐实现，会产生认知冲突</li><li>建议：作为设计稿保留无妨；若要对外演示，建议改为不含数字的表述</li></ul>
+<p><strong>N1-2 这套是纯静态设计稿，无任何数据接入</strong></p>
+<ul><li>底部 477 行 <code>＜script＞</code> 只是原型导航器（开屏/翻屏/<code>data-go</code>/<code>#s12</code>/toast/tier 演示）</li><li><strong>没有任何 fetch、登录、API 调用</strong></li><li>这与「UI 套件」定位一致，不是缺陷，但需明确：<strong>它不能用于验证业务逻辑</strong></li></ul>
+<p><strong>N1-3 屏幕尺寸是 390×844，但容器宽度是 414px</strong></p>
+<ul><li><code>styles.css:235</code> 写 <code>repeat(3, 414px)</code>，而 <code>.phone</code> 内屏是 390</li><li>414 - 390 = 24px，是手机壳边框的留白</li><li>这是<strong>有意设计</strong>，不是错误；只是理解「390×844」时应指<strong>屏内内容区</strong>，不是手机壳外框</li></ul>
+<h1 id="section-6">二、可运行系统 temp_20261202_01</h1>
+<h2 id="section-7">2.1 实际内容</h2>
+<table>
+<thead><tr><th>文件/目录</th><th>大小</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>index.html</code></td><td>11,967 B</td><td>入口</td></tr>
+<tr><td><code>server.js</code></td><td>3,472 B</td><td>静态服务，端口 8123</td></tr>
+<tr><td><code>start.bat</code></td><td>1,480 B</td><td>启动脚本（含 node 检测与友好报错）</td></tr>
+<tr><td><code>core.js</code></td><td>23,922 B</td><td>核心状态与路由</td></tr>
+<tr><td><code>budget.js</code></td><td>37,027 B</td><td>预算模块</td></tr>
+<tr><td><code>exec.js</code></td><td>48,884 B</td><td>施工执行模块</td></tr>
+<tr><td><code>contract.js</code></td><td>21,198 B</td><td>合同模块</td></tr>
+<tr><td><code>admin.js</code></td><td>33,211 B</td><td>管理员模块</td></tr>
+<tr><td><code>seed.js</code></td><td>14,268 B</td><td>种子数据</td></tr>
+<tr><td><code>boot.js</code></td><td>1,690 B</td><td>启动引导</td></tr>
+<tr><td><code>styles.css</code></td><td>36,030 B</td><td>样式</td></tr>
+<tr><td><code>backend/</code></td><td>—</td><td><strong>独立的第二套后端（见 N2-1）</strong></td></tr>
+</tbody></table>
+<h2 id="section-8">2.2 逐项核对</h2>
+<table>
+<thead><tr><th>你的描述</th><th>核查结果</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>双击 <code>start.bat</code> 启动</td><td><strong>符合</strong></td><td><code>start.bat</code> 存在，含 node 路径探测与中文报错</td></tr>
+<tr><td>或 <code>node server.js</code></td><td><strong>符合</strong></td><td>实测可启动</td></tr>
+<tr><td>访问 <code>http://localhost:8123</code></td><td><strong>符合</strong></td><td>实测 HTTP 200，页面长度 11,365</td></tr>
+<tr><td>数据存于 localStorage</td><td><strong>符合</strong></td><td><code>core.js:48</code> <code>localStorage.setItem(STORE_KEY, …)</code></td></tr>
+<tr><td>关闭后重开仍保留</td><td><strong>符合</strong></td><td><strong>已实测</strong>（见 2.3）</td></tr>
+<tr><td>128㎡ 数据链</td><td><strong>符合</strong></td><td><code>seed.js:128</code> <code>area: 128</code>；单价 1720；总价 220,160</td></tr>
+</tbody></table>
+<h2 id="section-9">2.3 持久化实测（关键项）</h2>
+<p>采用「固定 user-data-dir + 关闭浏览器 + 重开」的方式实测：</p>
+<table class="code"><tbody><tr><td>
+第 1 轮：打开 http://localhost:8123<br>  origin: http://localhost:8123<br>  现有 localStorage 键: [&quot;jzpm_demo_v3&quot;]<br>  写入标记 PERSIST_TEST_1796723958309 → 立即读回 OK<br>  浏览器完全关闭<br>&nbsp;<br>第 2 轮：重启浏览器（同一 profile）<br>  重启后读取: PERSIST_TEST_1796723958309<br>  判定: PASS（持久化成立）<br>  重启后 localStorage 键: [&quot;__E2E_MARKER__&quot;,&quot;jzpm_demo_v3&quot;]
+</td></tr></tbody></table>
+<p><strong>结论：持久化声明成立。</strong></p>
+<h2 id="section-10">2.4 登录链路实测</h2>
+<table class="code"><tbody><tr><td>
+登录前：存储长度 33,030（初始化已完成）<br>点击「登录进入平台」<br>登录后：进入业主工作台<br>  页面显示：陈屿 · 业主 · G-090 · 运行中<br>  项目组：G-090｜授权窗口 5 个｜预算阶段 四方商议｜运行状态 正常<br>  存储长度 33,072（已写入）<br>  解析存储：{ keys: [version,createdAt,session,groups,accounts,activity],<br>              groups: 90, session: true }<br>控制台异常：无
+</td></tr></tbody></table>
+<p><strong>结论：点击登录 → 进入业务工作台 → 状态写入 localStorage，链路完整可跑通。</strong></p>
+<h2 id="section-11">2.5 128㎡ 数据链核对</h2>
+<p><code>seed.js:124-145</code> 的 <code>buildG090Project()</code>：</p>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>项目名</td><td>滨江公寓 1202 全屋整装</td></tr>
+<tr><td>面积</td><td><strong>128 ㎡</strong></td></tr>
+<tr><td>档位</td><td>精装</td></tr>
+<tr><td>单价</td><td>1720 元/㎡</td></tr>
+<tr><td>合同总价</td><td><strong>220,160 元</strong>（128 × 1720 = 220,160 ✓ 算术正确）</td></tr>
+<tr><td>主材占比</td><td>50%（110,080 元）</td></tr>
+<tr><td>当前进度</td><td>12%</td></tr>
+</tbody></table>
+<p>与你说的「按 128㎡ 实测结果为准」一致，<strong>未做任何改动</strong>。</p>
+<h2 id="section-12">2.6 需注意点</h2>
+<p><strong>N2-1【最重要】目录里有一套无关的第二后端，容易被误读</strong></p>
+<ul><li>位置：<code>temp_20261202_01\backend\</code></li><li>内容：Express + bcryptjs + JWT + SQLite（<code>decor_cloud.db</code>）/ PostgreSQL，含 <code>schema.sql</code>、<code>node_modules</code>、<code>scripts</code></li><li>它的 README 明确写：目标是「把权限隔离/状态机/组隔离下沉到服务端，实现<strong>多人共享同一份数据</strong>」</li><li><strong>但主应用的 <code>server.js</code> 与 <code>index.html</code> 完全没有引用它</strong>（grep 无任何命中）</li><li>影响：</li><li>本系统的持久化<strong>只有 localStorage 一条路径</strong>，没有服务端存储</li><li>若以为数据也进了 SQLite，会误判「换浏览器/换设备数据还在」——实际<strong>不会</strong></li><li><code>node_modules</code> 与 <code>.db</code> 文件使目录膨胀，但它们不参与运行</li></ul>
+<p><strong>N2-2 数据只在本机本浏览器有效，不具备多人共享能力</strong></p>
+<ul><li>localStorage 按 origin 隔离，且只在当前浏览器 profile 内</li><li><strong>换浏览器、换设备、清缓存 → 数据全部丢失</strong></li><li>这与「多人共享同一份数据」的需求相冲突（那需要 <code>backend/</code> 那套方案）</li></ul>
+<p><strong>N2-3 端口 8123 与主项目 4174 是两套不同系统，不要混用</strong></p>
+<ul><li>本材料：8123，90 组（G-001~G-090）</li><li>主项目 <code>D:\workbuddy\2026-11-13-19-31-51</code>：4174，30 组（PG-001~PG-030）</li><li><strong>两者的组编号、数据、账号体系完全不同</strong>，不可交叉引用</li></ul>
+<p><strong>N2-4 start.bat 的 node 探测：本机走第 1 步即成功，但存在编码隐患</strong></p>
+<ul><li>探测顺序：<code>where node</code> → <code>%USERPROFILE%\.trae-cn\sdks\versions\node\current\node.exe</code> → <code>%ProgramFiles%\nodejs\node.exe</code></li><li>本机实测：<strong>第 1 步 <code>where node</code> 即命中</strong></li></ul>
+<p><code>C:\Users\Administrator\.workbuddy\binaries\node\versions\22.23.4-6\node.exe</code></p>
+<p>故<strong>双击 start.bat 可正常启动</strong>，不会报「未检测到 Node.js」</p>
+<ul><li>后两个备选路径在本机均不存在，但仅在前者失败时才使用，不影响</li><li>若三者皆无，脚本会输出中文报错并 <code>pause</code>，<strong>不会静默失败</strong>——这点设计是好的</li></ul>
+<ul><li><strong>编码隐患</strong>：<code>start.bat</code> 为 UTF-8 无 BOM，第 2 行才 <code>chcp 65001</code>。</li></ul>
+<p>经 Git Bash 等非 cmd 环境调用时，中文提示会出现乱码</p>
+<p>（实测可见 <code>'s锛岃�风‘璁ゆ枃浠跺畬鏁淬€?'</code> 之类的解析错误）。</p>
+<p>在标准 cmd 窗口双击运行不受影响，故列为<strong>潜在</strong>项而非缺陷。</p>
+<p>建议：若要跨环境调用，给 bat 加 UTF-8 BOM 或改用纯 ASCII 提示。</p>
+<h1 id="section-13">三、两份材料的关系</h1>
+<table>
+<thead><tr><th>维度</th><th><code>temp_20261201_01</code></th><th><code>temp_20261202_01</code></th></tr></thead>
+<tbody>
+<tr><td>性质</td><td>静态 UI 设计稿</td><td>可运行演示系统</td></tr>
+<tr><td>数据</td><td><strong>无</strong>（纯静态）</td><td>localStorage（90 组）</td></tr>
+<tr><td>端口</td><td>—（file:// 直接打开）</td><td>8123</td></tr>
+<tr><td>组数</td><td>徽标写 90（过时）</td><td>实际 90</td></tr>
+<tr><td>与主项目 4174 的关系</td><td>设计来源</td><td><strong>无关的另一套实现</strong></td></tr>
+</tbody></table>
+<p><strong>两者互不依赖</strong>：UI 套件不能驱动演示系统，演示系统也不加载 UI 套件的样式。</p>
+<h1 id="section-14">四、汇总：不一致与需注意点清单</h1>
+<table>
+<thead><tr><th>编号</th><th>对象</th><th>问题</th><th>严重度</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>N1-1</td><td>UI 套件</td><td>徽标「90 个项目组」，实际系统 30 组</td><td>P3</td><td>设计稿保留可，对外演示改无数字表述</td></tr>
+<tr><td>N1-2</td><td>UI 套件</td><td>纯静态，无任何数据接入</td><td>说明项</td><td>明确定位：仅验证视觉，不验证逻辑</td></tr>
+<tr><td>N1-3</td><td>UI 套件</td><td>容器 414px vs 屏内 390px</td><td>说明项</td><td>「390×844」指内容区，非外框</td></tr>
+<tr><td><strong>N2-1</strong></td><td>演示系统</td><td><strong><code>backend/</code> 是无关第二后端，易误读</strong></td><td><strong>P2</strong></td><td>明确 localStorage 是唯一持久化路径</td></tr>
+<tr><td>N2-2</td><td>演示系统</td><td>数据不跨浏览器/设备</td><td>P2</td><td>多人共享需求需另用 <code>backend/</code> 方案</td></tr>
+<tr><td>N2-3</td><td>演示系统</td><td>8123(90组) 与 4174(30组) 是两套系统</td><td>P2</td><td>编号与数据不可交叉引用</td></tr>
+<tr><td>N2-4</td><td>演示系统</td><td><code>start.bat</code> 为 UTF-8 无 BOM，非 cmd 环境调用会中文乱码</td><td>P3</td><td>标准 cmd 双击不受影响；跨环境调用需加 BOM</td></tr>
+</tbody></table>
+<p><strong>不存在</strong>「入口打不开」「交互失效」「持久化失效」这三类实质缺陷——这三项均已实测通过。</p>
+<h1 id="section-15">五、复现方式</h1>
+<table class="code"><tbody><tr><td>
+# 材料一：截图<br>msedge --headless=new --window-size=1400,900 \<br>  --screenshot=ui48.png &quot;file:///C:/Users/Administrator/Documents/Trae-CN/temp_20261201_01/index.html&quot;<br>&nbsp;<br># 材料二：启动<br>cd &quot;C:/Users/Administrator/Documents/Trae-CN/temp_20261202_01&quot;<br>node server.js          # 访问 http://localhost:8123<br>&nbsp;<br># 持久化实测（本报告所用脚本）<br>node scripts/verify_persist_20261208.mjs<br>&nbsp;<br># 登录链路实测<br>node scripts/verify_login_20261202.mjs
+</td></tr></tbody></table>
+<p><strong>报告版本</strong>：v1 · 2026-12-08</p>
+</section>
+</body>
+</html>

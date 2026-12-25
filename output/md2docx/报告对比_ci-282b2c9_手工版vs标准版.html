@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>报告对比 · 手工版 vs 标准版（ci-282b2c9.json）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">报告对比 · 手工版 vs 标准版（ci-282b2c9.json）</p>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>手工版</th><th>标准版（--after 生成）</th></tr></thead>
+<tbody>
+<tr><td>来源提交</td><td>0423743 之前（手工写）</td><td>93d8451（脚本 <code>--base 5b98873 --after 282b2c9</code>）</td></tr>
+<tr><td>ok</td><td>True</td><td>True</td></tr>
+<tr><td>range.before</td><td>5b98873</td><td>5b98873</td></tr>
+<tr><td>range.after</td><td>282b2c9</td><td>282b2c9</td></tr>
+<tr><td>range.note</td><td>--base 5b98873（手工补录：被描述提交 282b2c9）</td><td>--base 5b98873 --after 282b2c9</td></tr>
+<tr><td>elapsedSec</td><td>2.8</td><td>2.8</td></tr>
+<tr><td>summary</td><td>{"pass": 6, "fail": 0, "skip": 1, "blockingFail": 0}</td><td>{"pass": 6, "fail": 0, "skip": 1, "blockingFail": 0}</td></tr>
+<tr><td>files（8 个）</td><td>public/v2/skeleton.js, shared/auth.js, shared/budget_tiers.js, shared/engine.js, shared/flow.js, tests/test_screen_acl_v2.mjs, tests/test_skeleton_display.mjs, tests/test_skeleton_pure.mjs</td><td>public/v2/skeleton.js, shared/auth.js, shared/budget_tiers.js, shared/engine.js, shared/flow.js, tests/test_screen_acl_v2.mjs, tests/test_skeleton_display.mjs, tests/test_skeleton_pure.mjs</td></tr>
+</tbody></table>
+<h1 id="section-1">results 逐条</h1>
+<table>
+<thead><tr><th>#</th><th>id</th><th>level</th><th>手工版 detail</th><th>标准版 detail</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>pushstate</td><td>PASS</td><td>main @ 282b2c9；工作区干净（补录：预演于 4ecea8a 时刻，结论同）</td><td>main @ 0423743；被描述提交 282b2c9；工作区干净</td></tr>
+<tr><td>2</td><td>eol</td><td>PASS</td><td>9 个本次改动文本文件全部符合</td><td>8 个本次改动文本文件全部符合</td></tr>
+<tr><td>3</td><td>docs</td><td>SKIP</td><td>本次改动不在 docs/ 下（9 个非 docs 文件），docs 内容未动，跳过文档内容全量扫描</td><td>本次改动不在 docs/ 下（8 个非 docs 文件），docs 内容未动，跳过文档内容全量扫描</td></tr>
+<tr><td>4</td><td>defs</td><td>PASS</td><td>无分叉</td><td>无分叉</td></tr>
+<tr><td>5</td><td>v2api</td><td>PASS</td><td>75/75 匹配</td><td>75/75 匹配</td></tr>
+<tr><td>6</td><td>comment</td><td>PASS</td><td>72/72 一致</td><td>72/72 一致</td></tr>
+<tr><td>7</td><td>sideeffect</td><td>PASS</td><td>15 个有副作用，15 个合规</td><td>15 个有副作用，15 个合规</td></tr>
+</tbody></table>
+<h1 id="section-2">差异结论</h1>
+<ul><li>仅 4 处文字差异（note / pushstate / eol / docs 的计数与描述），判定结论完全一致：ok=true、6 PASS / 1 SKIP / 0 FAIL。</li><li>eol/docs 计数从 9 → 8：手工版把区间内新增的报告文件算进了改动文件，标准版只算 282b2c9 实际改的 8 个文件。</li><li>defs：两版均「无分叉」（合并单一真源的结果）。</li></ul>
+</section>
+</body>
+</html>

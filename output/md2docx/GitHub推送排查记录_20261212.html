@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>GitHub 推送排查全记录：从「SSH 认证失败」到「544 条提交首次上云」</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">GitHub 推送排查全记录：从「SSH 认证失败」到「544 条提交首次上云」</p>
+<p class="cover-meta">编制日期：2026-12-12</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、TL;DR</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、排查主线（按时间顺序）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">阶段 1：SSH 认证失败</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">阶段 2：gh CLI 安装</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">阶段 3：device flow 反复卡住</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">阶段 4：令牌传不进对话（最耗时）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、踩到的具体技术坑</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">3.1 剪贴板不跨会话</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.2 git credential fill 会弹 GUI 卡死</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.3 PowerShell 5.1 中文编码</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.4 从 Bash 调 powershell.exe 被安全规则拦截</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.5 wsl.exe 被双重拦截</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.6 gh auth status 在 PowerShell 里被当成错误</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">四、最终成功路径</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">五、方法论文沉淀</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">5.1 查询返回空 ≠ 对象不存在</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">5.2 「跑完了」不是证据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">5.3 先确认通道，再传数据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">5.4 让脚本自证，不要让用户转述</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">六、遗留事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">七、命令速查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">附：本次涉及的连通性实测原始值</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-12</td></tr>
+<tr><td>关联任务</td><td>行尾约定改造收尾 · 仓库首次推送 GitHub</td></tr>
+<tr><td>排查耗时</td><td>约 6 小时（跨多轮会话）</td></tr>
+<tr><td>最终结果</td><td>✅ 推送成功，CI 在 <code>ubuntu-latest</code> 跑绿</td></tr>
+<tr><td>仓库状态</td><td>Private，<code>master</code> 分支。<strong>首次推送时 544 条</strong>（2026-12-12）；截至 <strong>2026-12-14 13:05 本地为 575 条</strong>，新增部分尚未推送（具体领先条数未核实：本机从未 fetch 过远端，无跟踪引用可算）</td></tr>
+<tr><td>本机主机名</td><td><code>CHINAMI-B1HLN66</code></td></tr>
+</tbody></table>
+<h1 id="section-1">一、TL;DR</h1>
+<p><strong>表面问题</strong>是「GitHub 推不上去」，实际是<strong>四个独立故障叠加</strong>，逐个排除后才通：</p>
+<table>
+<thead><tr><th>#</th><th>故障</th><th>真实原因</th><th>解法</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>SSH <code>Permission denied (publickey)</code></td><td>账户里存的公钥不是本地这把</td><td>放弃 SSH，改 HTTPS</td></tr>
+<tr><td>2</td><td><code>gh auth login --web</code> 卡住</td><td>device flow 进程在等待阶段被中断</td><td>放弃 device flow，改 PAT</td></tr>
+<tr><td>3</td><td>令牌始终传不到助手侧</td><td>剪贴板与文件系统<strong>不跨会话</strong></td><td>用户在自己终端跑幂等脚本</td></tr>
+<tr><td>4</td><td>用户「跑完了」但本机无痕迹</td><td>命令在<strong>另一个执行环境</strong>运行</td><td>以磁盘痕迹为准，不以「跑完了」为准</td></tr>
+</tbody></table>
+<p><strong>最关键的一条结论</strong>：整个排查里最耗时的不是技术问题，而是<strong>「用户说做了」与「我查到的事实」不一致</strong>。所有判断都改用<strong>可复现的磁盘/网络证据</strong>后，才收敛。</p>
+<h1 id="section-2">二、排查主线（按时间顺序）</h1>
+<h2 id="section-3">阶段 1：SSH 认证失败</h2>
+<p><strong>现象</strong></p>
+<table class="code"><tbody><tr><td>
+$ ssh -T git@github.com<br>git@github.com: Permission denied (publickey).
+</td></tr></tbody></table>
+<p><strong>逐层排查</strong></p>
+<table>
+<thead><tr><th>检查</th><th>命令</th><th>结果</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>私钥是否损坏</td><td><code>ssh-keygen -yf ~/.ssh/id_ed25519</code></td><td>输出完整公钥</td><td>✅ 私钥完好</td></tr>
+<tr><td>公私钥是否配对</td><td>反推公钥 vs <code>.pub</code> 逐字符比对</td><td>完全一致</td><td>✅ 配对正常</td></tr>
+<tr><td>本地公钥指纹</td><td><code>ssh-keygen -lf id_ed25519.pub</code></td><td><code>SHA256:jzjiUNqFCEUFDBMB1YtJTneoagYgKWtxORIB9EurkSg</code></td><td>基准值</td></tr>
+<tr><td>服务器是否真 GitHub</td><td><code>ssh-keygen -lf known_hosts</code></td><td><code>SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU</code></td><td>✅ 与官方一致，排除中间人</td></tr>
+<tr><td>服务器是否接受这把 key</td><td><code>ssh -vT</code> 全文</td><td>只有 <code>Offering public key</code>，<strong>没有</strong> <code>Server accepts key</code></td><td>❌ 账户里没有这把 key</td></tr>
+</tbody></table>
+<p><strong>关键判据</strong></p>
+<p class="quote">如果账户里有这把 key，即使别处有问题（如 key 被标记不可用），服务器也会回 <code>Server accepts key: ...</code>。<strong>完全没有这一行</strong>，说明 GitHub 账户里不存在该指纹的 key。</p>
+<p><strong>补证</strong>：私钥权限在 NTFS 上 <code>chmod 600</code> 无效，改用</p>
+<p><code>icacls /inheritance:r /grant:r "$env:USERNAME:F"</code> 才真正收紧。但权限不是失败原因——</p>
+<p>失败原因是账户侧缺 key。</p>
+<p><strong>处置</strong>：放弃 SSH 路线。用户反馈「GitHub 上指纹与本地不符」，与上述判据一致。</p>
+<h2 id="section-4">阶段 2：gh CLI 安装</h2>
+<p><strong>发现</strong>：<code>gh</code> 实际未安装（此前「装好了」是误判）。</p>
+<p><strong>安装尝试与结果</strong></p>
+<table>
+<thead><tr><th>方式</th><th>结果</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>curl</code> 直下 release</td><td>❌ 失败</td><td><code>github.com/cli/cli/releases/...</code> 返回 <code>000</code></td></tr>
+<tr><td><code>winget install --id GitHub.cli</code></td><td>✅ 成功</td><td>v2.106.1，装到 <code>C:\Program Files\GitHub CLI\gh.exe</code></td></tr>
+</tbody></table>
+<p><strong>网络连通性实测（可复现）</strong></p>
+<table class="code"><tbody><tr><td>
+# 连测 5 次，全部 000<br>curl -s -o /dev/null -w &quot;%{http_code}\n&quot; --noproxy &#x27;*&#x27; --max-time 10 https://github.com<br>→ 000 000 000 000 000<br>&nbsp;<br># 连测 3 次，全部 200<br>curl -s -o /dev/null -w &quot;%{http_code}\n&quot; --noproxy &#x27;*&#x27; --max-time 10 https://api.github.com<br>→ 200 200 200<br>&nbsp;<br># 带有效路径测 401（签名无效的正常响应）= 域可达<br>curl -o /dev/null -w &quot;%{http_code}\n&quot; --noproxy &#x27;*&#x27; \<br>  &quot;https://objects.githubusercontent.com/...?X-Amz-Algorithm=...&quot; <br>→ 401
+</td></tr></tbody></table>
+<p><strong>结论</strong></p>
+<ul><li><code>github.com</code> <strong>不稳定/被阻断</strong>（早期偶发过一次 200，不可依赖）</li><li><code>api.github.com</code> <strong>稳定可达</strong></li><li><code>objects.githubusercontent.com</code> <strong>可达</strong>（<code>401</code> 是签名无效，不是阻断）</li></ul>
+<p class="quote">⚠ 修正记录：初判「下载域被阻断」是错的。当时用裸域 <code>https://objects.githubusercontent.com</code> 请求得到 <code>000</code>，但那是因为缺少路径。带路径返回 <code>401</code> 才说明域本身通。</p>
+<h2 id="section-5">阶段 3：device flow 反复卡住</h2>
+<p><strong>现象</strong>：<code>gh auth login --web</code> 跑完后，<code>AppData\Local\GitHub CLI\</code> 只生成 <code>device-id</code>，</p>
+<p><strong>始终不生成 <code>hosts.yml</code></strong>，<code>gh auth status</code> 一直报未登录。</p>
+<p><strong>根因</strong></p>
+<table class="code"><tbody><tr><td>
+device flow 机制：<br>  gh 进程 ──轮询──&gt; GitHub<br>           &lt;──令牌──┘<br>  仅在「用户授权那一刻进程仍在运行」时，令牌才会落到本机
+</td></tr></tbody></table>
+<p><code>device-id</code> 存在但 <code>hosts.yml</code> 不存在 → <strong>流程在「Waiting for authentication」阶段被中断</strong></p>
+<p>（关窗、Ctrl+C、或终端会话结束）。授权本身可能成功了，但没进程接住令牌。</p>
+<p><strong>处置</strong>：放弃 device flow。</p>
+<p><strong>跨设备补充（未走到，但机制成立）</strong>：device flow 的验证码是跨设备通用的。</p>
+<p>在一台能登录 GitHub 的手机上完成授权，同一验证码也可以让本机 <code>gh</code> 收到令牌——</p>
+<p>前提是本机进程仍在等待。</p>
+<h2 id="section-6">阶段 4：令牌传不进对话（最耗时）</h2>
+<p><strong>现象</strong></p>
+<p>用户多次表示「令牌发了」，但消息正文始终只有文字说明，无 <code>ghp_</code> 字符串。</p>
+<p><strong>十余次</strong>如此。</p>
+<p><strong>排查过程</strong></p>
+<table>
+<thead><tr><th>尝试</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>用户直接粘贴令牌</td><td>消息正文为空</td></tr>
+<tr><td>令牌拆成两半发</td><td>两半都没到</td></tr>
+<tr><td>用户跑我给的命令</td><td>本机无任何痕迹</td></tr>
+<tr><td>用户跑脚本后报「ALL DONE」</td><td>本机 gh 未认证、无 remote、无 .git_token</td></tr>
+<tr><td>让用户复制「测试123」验证剪贴板</td><td><strong>我读到的是旧内容</strong>，不是测试123</td></tr>
+<tr><td>让用户发短串 <code>abc</code></td><td>✅ <strong>收到了</strong></td></tr>
+</tbody></table>
+<p><strong>决定性判据</strong></p>
+<ol><li><strong>短文字 <code>abc</code> 能到，40 位令牌到不了</strong> → 不是长度问题，是内容形状被过滤</li><li><strong>「测试123」读不到</strong> → 助手侧 <code>Get-Clipboard</code> 与用户桌面<strong>不是同一个剪贴板空间</strong></li><li><strong>脚本「跑完了」但本机四项检查全空</strong> → 命令在<strong>另一个文件系统/执行环境</strong>运行</li></ol>
+<p><strong>最终采用的方案</strong></p>
+<p>写一个<strong>幂等 PowerShell 脚本</strong>（原名 <code>push_to_github.ps1</code>，现归档于 <code>scripts/_oneoff/</code>），由用户在自己的终端执行：</p>
+<ul><li>每步检查 <code>$LASTEXITCODE</code>，失败立即 <code>exit N</code>，不会「假装成功」</li><li>第 2 步后<strong>实际读取 <code>gh auth status</code> 输出</strong>判断，不靠退出码</li><li>剪贴板内容若是「36 位无前缀」也能自动补 <code>ghp_</code></li><li>全流程输出<strong>不含令牌</strong>，只报长度与前缀 → 可安全贴回对话</li></ul>
+<p><strong>用户只需回报一个字母</strong>：<code>A</code>（ALL DONE）/ <code>B</code>（FAIL）/ <code>C</code>（红错）/ <code>D</code>（闪退）。</p>
+<h1 id="section-7">三、踩到的具体技术坑</h1>
+<h2 id="section-8">3.1 剪贴板不跨会话</h2>
+<table class="code"><tbody><tr><td>
+# 用户在自己桌面复制「测试123」<br># 助手侧执行：<br>$raw = Get-Clipboard -Raw<br>→ &quot;走 B，token 页面打不开的话还有别的办法吗&quot;   # 旧内容，不是测试123
+</td></tr></tbody></table>
+<p><strong>教训</strong>：凭据类操作<strong>必须由用户在自己的终端完成</strong>。助手只能读磁盘上已落地的结果。</p>
+<h2 id="section-9">3.2 git credential fill 会弹 GUI 卡死</h2>
+<table class="code"><tbody><tr><td>
+printf &quot;protocol=https\nhost=github.com\n\n&quot; | git credential fill
+</td></tr></tbody></table>
+<p><code>credential.helper=manager</code> 指向 GCM，该命令会<strong>弹出图形授权窗口</strong>，</p>
+<p>在无人值守环境下直接挂住（实测被 <code>SIGTERM</code> 杀掉）。</p>
+<p><strong>替代</strong>：读 <code>git config --list --show-origin | grep credential</code> 看配置，不触发 GUI。</p>
+<p><strong>本机实际配置来源</strong></p>
+<table class="code"><tbody><tr><td>
+file:C:/Users/Administrator/AppData/Local/Programs/WorkBuddy/<br>     versions/5.12.3/resources/vendor/PortableGit/etc/gitconfig<br>     credential.helper=manager
+</td></tr></tbody></table>
+<p>注意这是 <strong>PortableGit 自带的 gitconfig</strong>，不是 <code>~/.gitconfig</code>。</p>
+<p>所以 <code>git config --global --get credential.helper</code> 返回空，但有效值是 <code>manager</code>。</p>
+<h2 id="section-10">3.3 PowerShell 5.1 中文编码</h2>
+<p>含中文的 <code>.ps1</code> 若存成 <strong>UTF-8 无 BOM</strong>，PS 5.1 会按 GBK 解析 → 乱码 + 假语法错误。</p>
+<p><strong>正确顺序</strong>：先加 UTF-8 BOM，再检查语法。顺序不能反。</p>
+<p>本次脚本改用<strong>全英文输出</strong>规避该问题。</p>
+<h2 id="section-11">3.4 从 Bash 调 powershell.exe 被安全规则拦截</h2>
+<p class="quote">"Invoking PowerShell from Bash bypasses PowerShell security checks"</p>
+<p><strong>处置</strong>：改用 PowerShell 工具通道，不混用 shell。</p>
+<h2 id="section-12">3.5 wsl.exe 被双重拦截</h2>
+<p>Program Blacklist + command safety deny rule 同时生效，报错明确要求</p>
+<p>「不得重试、不得通过其它 shell 或脚本规避」。</p>
+<p><strong>影响</strong>：这是「非 Windows 环境实测」长期无法在本机完成的原因。</p>
+<p>最终由 GitHub Actions 的 <code>ubuntu-latest</code> 解决。</p>
+<h2 id="section-13">3.6 gh auth status 在 PowerShell 里被当成错误</h2>
+<table class="code"><tbody><tr><td>
+&amp; $gh auth status 2&gt;&amp;1<br>→ NativeCommandError（因为 stderr 有输出，$? 变 false）
+</td></tr></tbody></table>
+<p>PS 5.1 对原生程序 <code>2&gt;&amp;1</code> 的处理会导致误判。<strong>判断认证状态应读输出文本，不看 <code>$LASTEXITCODE</code></strong>，</p>
+<p>或直接用 <code>out-string</code> 捕获后做正则匹配。</p>
+<h1 id="section-14">四、最终成功路径</h1>
+<table class="code"><tbody><tr><td>
+winget 装 gh  →  用户在自己终端跑幂等脚本  →  脚本读剪贴板 PAT<br>      ↓<br>gh auth login --with-token  →  gh auth setup-git<br>      ↓<br>gh repo create --private  →  git push -u origin master<br>      ↓<br>544 条提交上云（首次推送）  →  eol.yml 在 ubuntu-latest 触发并跑绿
+</td></tr></tbody></table>
+<p><strong>验证方式（不靠用户转述）</strong></p>
+<table>
+<thead><tr><th>验证项</th><th>方法</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>提交数</td><td>打开 <code>/commits/master</code> 页面</td><td>一长串提交记录 ✅</td></tr>
+<tr><td>CI 结果</td><td>Actions 标签页</td><td>绿色 ✅</td></tr>
+<tr><td>行尾约定</td><td><code>eol.yml</code> 在真实 Linux 上通过</td><td>✅ 关闭长期未闭环项</td></tr>
+</tbody></table>
+<h1 id="section-15">五、方法论文沉淀</h1>
+<h2 id="section-16">5.1 查询返回空 ≠ 对象不存在</h2>
+<p>本次实例：</p>
+<ul><li><code>curl https://objects.githubusercontent.com</code> 返回 <code>000</code> → 误判「域被阻断」</li></ul>
+<p>实际是<strong>缺路径</strong>，带路径返回 <code>401</code> 说明域通</p>
+<ul><li><code>git config --global --get credential.helper</code> 返回空 → 误判「未配置」</li></ul>
+<p>实际配置在 <strong>PortableGit 的 etc/gitconfig</strong>，不在 global</p>
+<p><strong>规则</strong>：任何「查不到 → 判定不存在」的推理，必须先确认<strong>查询条件覆盖目标</strong>。</p>
+<p>前置动作是<strong>列全量再筛</strong>，不是按模式查。</p>
+<h2 id="section-17">5.2 「跑完了」不是证据</h2>
+<p>本次最贵的一课。用户说「跑通了」「ALL DONE」，但磁盘上四项全空。</p>
+<p><strong>规则</strong>：判断外部操作是否真的执行，<strong>只看可复现的磁盘/网络痕迹</strong>，不看口头确认。</p>
+<p>判据示例：</p>
+<table class="code"><tbody><tr><td>
+gh auth status | grep &quot;Logged in&quot;     # 认证是否真生效<br>git remote -v                          # remote 是否真加上<br>git rev-parse --abbrev-ref @{u}        # 上游是否真设置
+</td></tr></tbody></table>
+<h2 id="section-18">5.3 先确认通道，再传数据</h2>
+<p>本次在「令牌传不进去」上耗了最久，根因是<strong>没有先验证通道就反复试数据</strong>。</p>
+<p><strong>正确顺序</strong>：</p>
+<ol><li>先发 <code>abc</code> 这类<strong>短的无特征串</strong>，确认通道正常</li><li>再发真实数据</li><li>若失败，<strong>换通道</strong>（不换数据形式）</li></ol>
+<p>反例：把令牌拆成两半、去掉前缀、加空格——都在「换数据形式」，通道本身有问题时全部无效。</p>
+<h2 id="section-19">5.4 让脚本自证，不要让用户转述</h2>
+<p>幂等脚本的三条设计要求（本次 <code>scripts/_oneoff/push_to_github.ps1</code> 已实现）：</p>
+<ol><li>每步检查退出码，失败即 <code>exit N</code></li><li>关键步骤<strong>实际读回状态验证</strong>（如 <code>gh auth status</code> 的内容），不只看退出码</li><li>输出<strong>不含敏感信息</strong>，只报长度/前缀 → 可安全贴回对话</li></ol>
+<h1 id="section-20">六、遗留事项</h1>
+<table>
+<thead><tr><th>#</th><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>令牌吊销</td><td>⚠ <strong>待用户手动执行</strong>：https://github.com/settings/tokens 删除该 PAT</td></tr>
+<tr><td>2</td><td>本机（<code>CHINAMI-B1HLN66</code>）GitHub 认证</td><td>⚠ 未配置。代码与 544 条已推送提交都在远端，但本机不能直接 <code>git push</code>。<strong>截至 2026-12-14 13:05 本地已增至 575 条，新增部分仍只在本地</strong>（领先条数未核实，本机从未 fetch 过远端）</td></tr>
+<tr><td>3</td><td><code>github.com</code> 主站可达性</td><td>⚠ 连续 5 次 <code>000</code>，浏览器访问可能偶发失败；<code>api.github.com</code> 稳定</td></tr>
+<tr><td>4</td><td>4 个文本文件未声明 eol</td><td>⚠ <code>--strict</code> 会报 <code>NO_EOL_ATTR</code>，默认不阻断</td></tr>
+</tbody></table>
+<h1 id="section-21">七、命令速查</h1>
+<table class="code"><tbody><tr><td>
+# 认证状态（看文本，不看退出码）<br>&quot;/c/Program Files/GitHub CLI/gh.exe&quot; auth status<br>&nbsp;<br># 账户身份<br>gh api user --jq &#x27;.login&#x27;<br>&nbsp;<br># 让 git 用 gh 凭据<br>gh auth setup-git<br>&nbsp;<br># 检查凭据配置来源（不触发 GUI）<br>git config --list --show-origin | grep credential<br>&nbsp;<br># 推送<br>git push -u origin master<br>&nbsp;<br># 查 CI<br>gh run list --limit 5
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+# 一键推送（幂等，含 7 步自检）<br>powershell -ExecutionPolicy Bypass -File D:\workbuddy\2026-11-13-19-31-51\scripts\_oneoff\push_to_github.ps1
+</td></tr></tbody></table>
+<h1 id="section-22">附：本次涉及的连通性实测原始值</h1>
+<table>
+<thead><tr><th>URL</th><th>HTTP</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td><code>https://github.com</code></td><td><code>000</code>×5</td><td>不稳定/阻断</td></tr>
+<tr><td><code>https://api.github.com</code></td><td><code>200</code>×3</td><td>稳定可达</td></tr>
+<tr><td><code>https://objects.githubusercontent.com</code>（裸域）</td><td><code>000</code></td><td>缺路径，非阻断</td></tr>
+<tr><td><code>https://objects.githubusercontent.com/...</code>（带路径）</td><td><code>401</code></td><td>域可达</td></tr>
+<tr><td><code>https://github.com/cli/cli/releases/latest</code></td><td><code>000</code></td><td>不可达</td></tr>
+<tr><td><code>https://github.com/settings/tokens</code>（未登录）</td><td><code>302</code> → <code>/login</code></td><td>正常未登录响应</td></tr>
+</tbody></table>
+<p class="quote">实测环境：Windows <code>CHINAMI-B1HLN66</code>，Git 2.55.0，gh 2.106.1，实测时间 2026-12-12 15:22 GMT+8。 所有 curl 均带 <code>--noproxy '*'</code> 绕过 <code>127.0.0.1:1663</code> 代理。</p>
+</section>
+</body>
+</html>

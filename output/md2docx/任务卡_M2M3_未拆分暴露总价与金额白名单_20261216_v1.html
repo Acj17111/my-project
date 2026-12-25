@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>任务卡 · M2+M3 未拆分暴露总价 + 预算域金额白名单（预算域）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">任务卡 · M2+M3 未拆分暴露总价 + 预算域金额白名单（预算域）</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、任务目标</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 为什么现在要修（审查结论原文要点）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-3">二、范围界定（只做这些，不扩大）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">2.1 在范围内（必须改）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.2 明确不做（越界即打回）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.3 需要产品/负责人裁决的两点（开工前先确认，不要自行拍板）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、实现要点（给工程师的最小指引）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">3.1 M2 · windowAmountOf 增加「未拆分待定」分支</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.2 M3 · 复用 canMoneyArchive</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.3 反向验证要求</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">四、交付物</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">五、验收标准（必须全部满足）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">六、依赖项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">七、风险与注意事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">八、反例测试清单（QA 逐条验证用）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">8.1 M2 反例（未拆分：SUPPLIER / CONTRACTOR 不得看到整屋总价）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">8.2 M3 反例（AI_DOC 不得读到金额）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">8.3 非回归（改完必须仍通过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">8.4 反向验证记录表（交付时填写）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">九、开工前检查清单（工程师勾选）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>任务卡编号</strong></td><td>TC-M23-20261216-01</td></tr>
+<tr><td><strong>来源</strong></td><td><code>AI 预算员审查意见</code>（ai-budget-auditor，2026-12-16）·【中】M2 + M3</td></tr>
+<tr><td><strong>任务性质</strong></td><td>预算域金额边界收口（<strong>不改金额算法 / 不改拆分算法 / 不改权限矩阵</strong>）</td></tr>
+<tr><td><strong>负责任务执行</strong></td><td>工程师</td></tr>
+<tr><td><strong>独立验证</strong></td><td>QA 工程师（按本卡第八节反例清单逐条验）</td></tr>
+<tr><td><strong>项目根目录</strong></td><td><code>D:\workbuddy\2026-11-13-19-31-51</code></td></tr>
+<tr><td><strong>基线</strong></td><td>HEAD <code>7b8bf8e</code>（M1 已落 <code>8b49a43</code>，S1 已落 <code>a01a22e</code>）；工作区干净</td></tr>
+<tr><td><strong>服务</strong></td><td>端口 4174；改 <code>shared/engine.js</code> 后需重启服务加载新代码</td></tr>
+</tbody></table>
+<h1 id="section-1">一、任务目标</h1>
+<p><strong>一句话</strong>：把预算窗口域的<strong>金额暴露边界</strong>补齐 —— 未拆分时材料/劳务窗口不得向 SUPPLIER/CONTRACTOR 展示整屋总价（M2）；预算读端点对 <code>canMoneyArchive</code> 非白名单角色（尤其 AI_DOC）不得下发金额字段（M3）。两条都是「<strong>只收边界、不改算法</strong>」。</p>
+<h2 id="section-2">1.1 为什么现在要修（审查结论原文要点）</h2>
+<p><strong>M2（拆分前暴露整屋总价）</strong>：</p>
+<ul><li><code>windowAmountOf</code> 在无 split 时三个窗口一律 <code>amountOfTier(key, area)</code>（<code>budget_window.js:328-331</code>，注释 <code>:292-296</code> 承认「未拆：三个窗口都是整档总额」）；<code>GET /windows</code> 对可见窗口直接下发（<code>engine.js:5896-5903</code>）。</li><li>而 <code>WINDOW_MATRIX</code> 里 SUPPLIER 可读 <code>mat_budget</code>、CONTRACTOR 可读 <code>labor_budget</code>（<code>window_acl.js:95-96</code>）。</li><li>实测（eng 书已出稿、未拆分）：SUPPLIER 看到 <code>mat_budget=117760, labor_budget=117760</code>；CONTRACTOR 看到 <code>labor_budget=117760</code>。材料商/施工队在发包前就拿到业主<strong>合同总价</strong>，议价极不利，且这个数不是「他的那张清单的钱」（按设计 mat 应为 67,123、labor 应为 50,637）。</li></ul>
+<p><strong>M3（AI_DOC 能读到全部预算金额与四段）</strong>：</p>
+<ul><li><code>auth.js:447-450</code> 明确写「金额可见性……<strong>AI_DOC 明确排除（AI 资料员不看钱）</strong>」，<code>canMoneyArchive</code> 不含 AI_DOC；但 <code>WINDOW_MATRIX.AI_DOC</code> 三窗口全 <code>w</code>（<code>window_acl.js:98</code>），<code>GET /budget/books</code> 只判 <code>canWindow</code>（<code>engine.js:6556</code>），<code>GET /budget/windows</code> 完全不判金额。</li><li>实测（<code>aid001</code> 即 AI_DOC）：<code>GET /budget/windows</code> 200，三窗口 <code>117760</code>；<code>GET /budget/books?windowType=eng_budget</code> 200，<code>amountTotal=117760</code>、四段齐全、<code>unitPrice=920</code> 可见。</li><li>同一套「钱类档案裁剪」在 archives 上生效（<code>shapeRecord</code> 里 <code>r.amount = null</code>，<code>auth.js:139-141</code>），在预算窗口域完全不生效，形成第二个口径。AI 资料员是自动化 agent，能把这些数带出系统。</li></ul>
+<p class="quote">两条的整改方向在审查报告中已给出（见 §三）；<strong>改动量都很小</strong>（M2 一处分支 + 一处常量/标记，M3 一张白名单 + 两处读端点字段裁剪）。</p>
+<h1 id="section-3">二、范围界定（只做这些，不扩大）</h1>
+<h2 id="section-4">2.1 在范围内（必须改）</h2>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>改什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>shared/budget_window.js</code> <code>windowAmountOf()</code></td><td><strong>M2</strong>：未拆分（split 为 null）且 <code>windowType ∈ {mat_budget, labor_budget}</code> 时，<strong>不再返回整屋总额</strong>：<code>amountTotal = null</code>、<code>segments = null</code>、<code>amountBasis = null</code>、<code>amountSource = 'pending_split'</code>（新增标记值，与 <code>null</code> 区分「未拆分待定」与「未定档/窗口不存在」）</td></tr>
+<tr><td>2</td><td>同上（或调用方）</td><td>eng_budget 行为<strong>不变</strong>：未拆时仍为整屋总额，<code>amountSource='tier_total'</code>；拆后 mat=材料+辅材 / labor=劳务 = 现有逻辑不变</td></tr>
+<tr><td>3</td><td><code>shared/engine.js</code> <code>GET /api/v2/budget/windows</code></td><td><strong>M2 的下发口径</strong>：<code>amountSource='pending_split'</code> 时 <code>amountTotal/segments/amountBasis</code> 一律 null（<code>windowAmountOf</code> 已经返回 null，端点原样透传即可）；<strong>不得</strong>因为「看着是 null」再调用 <code>amountOfTier</code> 兜底补数</td></tr>
+<tr><td>4</td><td><code>shared/engine.js</code> <code>GET /api/v2/budget/books</code></td><td><strong>M3</strong>：读端点按 <code>canMoneyArchive(ctx.p.role)</code> 裁剪金额字段；非白名单角色（含 AI_DOC）把 <code>unitPrice / amountTotal / segments</code> 置 null，并置 <code>masked: true</code>（与 <code>auth.js</code> archives 的 <code>shapeRecord</code> 同一套白名单，不另写一份）</td></tr>
+<tr><td>5</td><td><code>shared/engine.js</code> <code>GET /api/v2/budget/windows</code></td><td><strong>M3</strong>：同上，非白名单角色把 <code>amountTotal / segments</code> 置 null（<code>amountBasis / amountSource</code> 保留或置 null 均可，但不要留一个可反推金额的字段；建议金额相关四项一起置 null 且 <code>masked:true</code>）</td></tr>
+<tr><td>6</td><td>测试</td><td>按第八节反例清单补测试（新增测试文件或补进 <code>tests/test_budget_window_v2.mjs</code> / <code>tests/test_budget_book_v2.mjs</code>）</td></tr>
+</tbody></table>
+<h2 id="section-5">2.2 明确不做（越界即打回）</h2>
+<ul><li>不改 <strong>金额算法</strong>（<code>splitAmounts</code> / <code>splitSegments</code> / <code>amountOfTier</code> 一字不改）。</li><li>不改 <strong>档位常量</strong>（<code>TIERS</code> 不动）。</li><li>不改 <strong>权限矩阵</strong>（<code>WINDOW_MATRIX</code> / <code>canWindow</code> 不动；M3 只是「读端点下发时裁剪字段」，不是改可见性——<strong>不可见仍是 403</strong>，M3 只处理「可见但金额该挡」）。</li><li>不改 <strong><code>canMoneyArchive</code> 白名单本身</strong>（<code>auth.js</code> 那 5 个角色不动，只复用）。</li><li>不改 <strong>前端</strong>（<code>public/</code> 不动；前端拿到的金额字段变 null 时，屏 28/34/37 的渲染既有「金额 null → 显示空白/不适用」逻辑；若发现前端会把 null 当 0 显示，只记录不改，另行处理）。</li><li>不改 <strong>写端点</strong>（<code>POST /books</code>、<code>/split</code>、<code>/estimate</code> 等返回体的金额不裁剪 —— M3 只针对「读端点被非白名单角色读走」的场景；写端点本就限定本组 AI/ADMIN，AI_DOC 无写权限）。</li><li>不新增 npm 依赖；不改 <code>.gitattributes</code>；不 commit（提交由 team-lead 安排）。</li><li>不顺手改 L1/L2/L3/A 系列（另议）。</li></ul>
+<h2 id="section-6">2.3 需要产品/负责人裁决的两点（开工前先确认，不要自行拍板）</h2>
+<ol><li><strong>M2 的 <code>amountSource</code> 新值</strong>：建议用 <code>'pending_split'</code>（信息量足、前端能据此显示「待拆分后再显示」）。若前端已有对 <code>amountSource</code> 值的穷举判断（<code>skeleton.js</code> 里搜 <code>amountSource</code>），需同步确认不会把新值当默认分支。</li><li><strong>M3 的裁剪粒度</strong>：建议金额相关字段（<code>unitPrice / amountTotal / segments</code>，windows 端点还有 <code>amountBasis / amountSource</code>）<strong>整组置 null</strong> + <code>masked:true</code>，与 archives 的 <code>shapeRecord</code> 的裁剪深度对齐（它把 <code>amount/planned/actual/unitPrice</code> 全置 null）。是否保留 <code>tierKey</code> / <code>area</code> / <code>status</code> 等非金额字段 —— <strong>保留</strong>（它们是流程字段，不是钱）。</li></ol>
+<p>若两点裁决与本卡不同，<strong>以裁决为准</strong>，判据逻辑不变。</p>
+<h1 id="section-7">三、实现要点（给工程师的最小指引）</h1>
+<h2 id="section-8">3.1 M2 · windowAmountOf 增加「未拆分待定」分支</h2>
+<table class="code"><tbody><tr><td>
+// 现状（budget_window.js:318-367）：无 split 时 amountTotal 按整档总额算<br>//   未拆分：三个窗口都是「整档总额 × 面积」（:292-296 注释已承认）<br>// 改后思路（示例，结构可微调）：<br>const WT = String(window.windowType || &#x27;&#x27;);<br>const isMaterialOrLabor = WT === &#x27;mat_budget&#x27; || WT === &#x27;labor_budget&#x27;;<br>// 在没有 split 的情况下，mat/labor 的金额来源只有「等拆分」：<br>if (isMaterialOrLabor &amp;&amp; !(split &amp;&amp; split.lists)) {<br>  return {<br>    amountTotal: null,<br>    segments: null,<br>    amountBasis: null,<br>    amountSource: &#x27;pending_split&#x27;,<br>  };<br>}
+</td></tr></tbody></table>
+<p>注意：</p>
+<ul><li><code>windowAmountOf</code> 是纯函数，engine 与 <code>scripts/repair_budget_currentbook_*.mjs</code> 共用 —— 改这里后必须抽查已有调用方（grep <code>windowAmountOf</code>）。</li><li><code>GET /windows</code> 端点代码里有 <code>const { amountTotal, segments, amountBasis, amountSource } = BudgetWindow.windowAmountOf(...)</code> 直接透传（engine.js:6248-6250），所以函数改了端点自动生效；<strong>但要核对端点是否还有别处兜底补数</strong>（读一遍 6240-6270 确认）。</li><li>拆分后（有 split.lists）行为不变：mat = material+auxiliary、labor = labor、eng = 整屋总额 <code>tier_total</code>。</li><li><code>unsplit</code> 会删 <code>book.split</code> → 自然回退 <code>pending_split</code>（与现有「已拆判据是 <code>book.split</code> 存在」的注释一致）。</li></ul>
+<h2 id="section-9">3.2 M3 · 复用 canMoneyArchive</h2>
+<p><code>shared/auth.js</code> 的 <code>canMoneyArchive</code> 目前是<strong>模块私有</strong>（<code>function canMoneyArchive(role)</code>，未 export）。两种做法二选一：</p>
+<ul><li><strong>推荐</strong>：在 <code>auth.js</code> 里加 <code>export { canMoneyArchive }</code>（或改为 <code>export function canMoneyArchive</code>），engine import 复用；这样「金额白名单」只有一个真源。注意 <code>check_same_defs</code> 可能对导出常量/函数有检查，改后跑一次 <code>npm run verify:defs</code>。</li><li>备选：在 engine 里 import <code>auth.js</code> 的导出判断（若 auth 已有类似导出可复用）。</li></ul>
+<p>裁剪写法（示例）：</p>
+<table class="code"><tbody><tr><td>
+const canMoney = canMoneyArchive(ctx.p.role);<br>// GET /budget/books 每条 item：<br>const base = { ...fields, unitPrice: b.unitPrice, amountTotal: b.amountTotal, segments: b.segments, ... };<br>if (!canMoney) { base.unitPrice = null; base.amountTotal = null; base.segments = null; base.masked = true; }
+</td></tr></tbody></table>
+<p>注意：</p>
+<ul><li><strong>不要</strong>把 <code>masked:true</code> 加给白名单角色的正常响应（保持老响应形状不变，避免前端/CSS 多一个字段意外）。</li><li><code>GET /windows</code> 端点同理：非白名单且金额是 <code>pending_split</code> 的情况本来就没有金额；非白名单且金额是 <code>tier_total</code>（eng 窗口，如 SUPPLIER 看不到 eng 窗口 —— 看矩阵；但 ADMIN 豁免）→ 按白名单裁剪即可。</li><li>排查还有没有<strong>第三个</strong>读端点带金额：<code>GET /budget/windows</code>、<code>GET /budget/books</code> 是报告点名的两处；grep 一下 <code>/budget/</code> 下其它 GET（如 <code>/estimate</code> 是 POST）。如果发现别的读端点也返回金额且被 AI_DOC 可达，<strong>记录但不扩大</strong>（在提交说明里列出，留给 team-lead 裁决）。</li></ul>
+<h2 id="section-10">3.3 反向验证要求</h2>
+<p>每条都要有「改前会通过（缺陷在）→ 改后行为改变」的证据（同 M1 要求）：</p>
+<ul><li>M2：改前 SUPPLIER <code>GET /windows</code> 看到 <code>mat_budget=117760</code>；改后 <code>amountTotal=null, amountSource='pending_split'</code>；eng 仍 117760；拆分后 mat 变 67,123 / labor 50,637。</li><li>M3：改前 AI_DOC <code>GET /budget/books</code> 看到 <code>amountTotal=117760</code>；改后 <code>amountTotal=null, masked=true</code>；AI_BUDGET/OWNER/ADMIN 仍看到数字。</li></ul>
+<h1 id="section-11">四、交付物</h1>
+<table>
+<thead><tr><th>#</th><th>交付物</th><th>路径</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>代码改动</td><td><code>shared/budget_window.js</code>、<code>shared/auth.js</code>（若导出 canMoneyArchive）、<code>shared/engine.js</code></td><td>按第三节；改动量预期 +40~70 行</td></tr>
+<tr><td>2</td><td>测试</td><td>新增或补充到 <code>tests/test_budget_window_v2.mjs</code>、<code>tests/test_budget_book_v2.mjs</code>（或新建 <code>tests/test_budget_mask_v2.mjs</code>）</td><td>按第八节清单逐条落断言</td></tr>
+<tr><td>3</td><td>反向验证证据</td><td>输出在提交说明或本卡末尾附录</td><td>至少 4 条「改前 → 改后」对比（M2 供应商/施工方；M3 AI_DOC 两读端点）</td></tr>
+<tr><td>4</td><td>测试运行结果</td><td>stdout</td><td><code>node --test tests/test_budget_*.mjs</code> 全绿；<code>npm run verify:defs</code> / <code>check_v2_api</code> / <code>check_comment_api</code> 不受影响</td></tr>
+<tr><td>5</td><td>变更说明</td><td>可选：<code>docs/变更说明_M2M3金额边界收口_20261216_v1.md</code></td><td>如需三件套由 team-lead 决定，本卡不强制</td></tr>
+</tbody></table>
+<h1 id="section-12">五、验收标准（必须全部满足）</h1>
+<table>
+<thead><tr><th>#</th><th>验收项</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>未拆分 + 无 split：SUPPLIER <code>GET /windows</code> 看 mat_budget</td><td><code>amountTotal === null</code>，<code>amountSource === 'pending_split'</code></td></tr>
+<tr><td>A2</td><td>同上：CONTRACTOR 看 labor_budget</td><td><code>amountTotal === null</code>，<code>amountSource === 'pending_split'</code></td></tr>
+<tr><td>A3</td><td>未拆分：OWNER/AI_BUDGET/ADMIN 看 eng_budget</td><td>仍为 <code>117760</code>、<code>amountSource === 'tier_total'</code>（不回归）</td></tr>
+<tr><td>A4</td><td>拆分后：SUPPLIER 看 mat_budget</td><td><code>amountSource === 'split_material'</code>，金额 = 材料+辅材</td></tr>
+<tr><td>A5</td><td>拆分后：CONTRACTOR 看 labor_budget</td><td><code>amountSource === 'split_labor'</code>，金额 = 劳务</td></tr>
+<tr><td>A6</td><td>M3：AI_DOC <code>GET /budget/books</code></td><td><code>amountTotal === null</code>、<code>segments === null</code>、<code>unitPrice === null</code>、<code>masked === true</code></td></tr>
+<tr><td>A7</td><td>M3：AI_DOC <code>GET /budget/windows</code></td><td>可见窗口的 <code>amountTotal === null</code>、<code>segments === null</code>（非金额字段如 <code>tierKey/area/status</code> 仍在）</td></tr>
+<tr><td>A8</td><td>M3：AI_BUDGET / OWNER / DESIGN / PROJECT_ADMIN / ADMIN 读 <code>GET /budget/books</code></td><td>金额仍为数字且<strong>无</strong> <code>masked</code> 字段（响应形状不变）</td></tr>
+<tr><td>A9</td><td>403 不变：非可见角色仍 403</td><td><code>canWindow</code> 行为不动</td></tr>
+<tr><td>A10</td><td>既有测试零回归</td><td><code>node --test tests/test_budget_*.mjs</code> 全部通过</td></tr>
+<tr><td>A11</td><td>反向验证证据齐全</td><td>交付物 3</td></tr>
+</tbody></table>
+<h1 id="section-13">六、依赖项</h1>
+<table>
+<thead><tr><th>依赖</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>HEAD <code>7b8bf8e</code> 工作区干净</td><td>✅ 已确认</td><td>开工前再 <code>git status</code> 一次</td></tr>
+<tr><td>M1 已落（<code>8b49a43</code>，<code>windowAmountOf</code> 里已有 M1 catch 降级）</td><td>✅</td><td>不要动那段 catch</td></tr>
+<tr><td><code>canMoneyArchive</code> 导出</td><td>⏳ 需工程师做（见 3.2）</td><td>若担心改 <code>auth.js</code> 导出影响，可先用「engine 侧常量表与 auth 同值 + 注释说明真源」，但<strong>推荐导出复用</strong></td></tr>
+<tr><td>服务重启（改 engine.js 后）</td><td>需执行</td><td>端口 4174</td></tr>
+</tbody></table>
+<h1 id="section-14">七、风险与注意事项</h1>
+<ol><li><strong><code>windowAmountOf</code> 是共用函数</strong>：改后 <code>scripts/repair_budget_currentbook_*.mjs</code> 等调用方也会看到 <code>pending_split</code>。先 grep 所有调用点，确认它们不会因为 <code>amountTotal===null</code> 崩（尤其做 <code>+</code> 或 <code>.toFixed()</code> 的地方）。</li><li><strong>前端渲染</strong>：<code>skeleton.js</code> 屏 28/34/37 对 <code>amountTotal===null</code> 的显示路径 —— 如果此前只有「未定档才 null」的分支，现在又多一个「未拆分 null」的情况，确认不会显示成 <code>¥0</code> 或 <code>NaN</code>（本项目有「0 与空白含义不同」的教训）。<strong>只修必须的</strong>；若发现需要前端改，记录给 team-lead，不在本卡顺手改。</li><li><strong>M3 的白名单复用</strong>：不要另写一份角色数组；用 <code>canMoneyArchive</code>，否则形成第二个真源（本项目 <code>check_same_defs</code> 就是防这个）。</li><li><strong>回归面</strong>：<code>tests/test_budget_window_v2.mjs</code> 中可能有断言「未拆时 mat 也是整屋总额」的旧用例 —— 那是 M2 要改的行为，<strong>该用例需要按新契约更新</strong>，并在提交说明里写明「这条断言是 M2 修复所破，已按新契约改」。</li><li><strong><code>amountSource</code> 新值</strong> 属于对前端可见的枚举扩展，需 grep <code>amountSource</code> 在前端的所有使用点。</li></ol>
+<h1 id="section-15">八、反例测试清单（QA 逐条验证用）</h1>
+<p class="quote">每条都要<strong>先确认「改前会通过（即缺陷存在）」→ 改后变 null/masked</strong>，这是反向验证的核心。</p>
+<h2 id="section-16">8.1 M2 反例（未拆分：SUPPLIER / CONTRACTOR 不得看到整屋总价）</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>B1</td><td>SUPPLIER <code>GET /windows?projectId=PG-001</code>（eng 书已出稿，未拆分）</td><td><code>mat_budget=117760, tier_total</code></td><td><code>amountTotal=null, amountSource='pending_split'</code></td></tr>
+<tr><td>B2</td><td>CONTRACTOR 同上</td><td><code>labor_budget=117760, tier_total</code></td><td><code>amountTotal=null, amountSource='pending_split'</code></td></tr>
+<tr><td>B3</td><td>OWNER/AI_BUDGET/ADMIN 同上（eng 窗口）</td><td><code>117760, tier_total</code></td><td>不变（<code>117760, tier_total</code>）</td></tr>
+<tr><td>B4</td><td>拆分后 SUPPLIER 看 mat</td><td><code>split_material</code>，67,123</td><td>不变</td></tr>
+<tr><td>B5</td><td>拆分后 CONTRACTOR 看 labor</td><td><code>split_labor</code>，50,637</td><td>不变</td></tr>
+<tr><td>B6</td><td>未定档（tierKey 为空）</td><td><code>null</code></td><td>不变 <code>null</code></td></tr>
+<tr><td>B7</td><td>unsplit 之后</td><td>回退整屋总额</td><td>回退 <code>pending_split</code>（不是整屋总额）</td></tr>
+</tbody></table>
+<h2 id="section-17">8.2 M3 反例（AI_DOC 不得读到金额）</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td>AI_DOC <code>GET /budget/books?windowType=eng_budget</code></td><td><code>amountTotal=117760, segments={...}, unitPrice=920</code></td><td>三者 null + <code>masked=true</code></td></tr>
+<tr><td>C2</td><td>AI_DOC <code>GET /budget/windows?projectId=PG-001</code></td><td>三窗口 <code>117760</code></td><td>金额字段 null</td></tr>
+<tr><td>C3</td><td>AI_BUDGET 同 C1</td><td>有金额</td><td>仍有金额、<strong>无</strong> <code>masked</code></td></tr>
+<tr><td>C4</td><td>OWNER 同 C1</td><td>有金额</td><td>仍有金额、<strong>无</strong> <code>masked</code></td></tr>
+<tr><td>C5</td><td>DESIGN / PROJECT_ADMIN / ADMIN 同 C1</td><td>有金额</td><td>仍有金额</td></tr>
+<tr><td>C6</td><td>非可见角色（如 DESIGN 读 mat_budget books）</td><td>403</td><td>仍 403（不因 M3 放宽）</td></tr>
+<tr><td>C7</td><td>写端点不受影响：AI_BUDGET <code>POST /books</code> 响应</td><td>有金额</td><td>有金额（不改写端点）</td></tr>
+</tbody></table>
+<h2 id="section-18">8.3 非回归（改完必须仍通过）</h2>
+<table>
+<thead><tr><th>#</th><th>用例</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>E1</td><td>现有 <code>tests/test_budget_window_v2.mjs</code>（把 M2 断更新的旧用例除外）</td><td>全绿</td></tr>
+<tr><td>E2</td><td>现有 <code>tests/test_budget_book_v2.mjs</code></td><td>全绿</td></tr>
+<tr><td>E3</td><td>现有 <code>tests/test_budget_tiers_v2.mjs</code> 穷举</td><td>全绿</td></tr>
+<tr><td>E4</td><td><code>tests/test_budget_area_bounds_v2.mjs</code>（M1）</td><td>全绿</td></tr>
+<tr><td>E5</td><td><code>node scripts/check_same_defs_20261207.mjs</code></td><td>仅既有 WARN，无 FAIL（<code>canMoneyArchive</code> 导出后不产生分叉）</td></tr>
+<tr><td>E6</td><td><code>GET /windows</code> 在旧数据 <code>area=null</code> 时</td><td>不 500（M1 的 catch 仍生效）</td></tr>
+</tbody></table>
+<h2 id="section-19">8.4 反向验证记录表（交付时填写）</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td>SUPPLIER 未拆看 mat</td><td><code>117760/tier_total</code></td><td><code>null/pending_split</code></td></tr>
+<tr><td>R2</td><td>CONTRACTOR 未拆看 labor</td><td><code>117760/tier_total</code></td><td><code>null/pending_split</code></td></tr>
+<tr><td>R3</td><td>AI_DOC 读 books</td><td><code>amountTotal=117760</code></td><td><code>null, masked=true</code></td></tr>
+<tr><td>R4</td><td>AI_DOC 读 windows</td><td><code>amountTotal=117760</code></td><td><code>null</code></td></tr>
+</tbody></table>
+<p><strong>实测结果（工程师 + QA 独立探针复现，2026-12-16）</strong></p>
+<ul><li>R1 ✅ SUPPLIER 未拆看 mat：<code>null</code> / <code>pending_split</code>（无 masked）</li><li>R2 ✅ CONTRACTOR 未拆看 labor：<code>null</code> / <code>pending_split</code></li><li>R3 ✅ AI_DOC 读 books：<code>unitPrice/amountTotal/segments = null</code>, <code>masked=true</code>，且 <code>split/checks/health = null</code>，JSON 无 117760</li><li>R4 ✅ AI_DOC 读 windows：三窗口金额均 <code>null</code> + <code>masked=true</code></li><li>补充：拆分后 SUPPLIER mat = <code>67123</code> / <code>split_material</code>（A4）、CONTRACTOR labor = <code>50637</code> / <code>split_labor</code>（A5）</li></ul>
+<h1 id="section-20">九、开工前检查清单（工程师勾选）</h1>
+<ul><li>[ ] <code>git status</code> 干净，HEAD = <code>7b8bf8e</code> 或更新</li><li>[ ] 已读 <code>shared/budget_window.js:290-367</code>（windowAmountOf 现状与注释）</li><li>[ ] 已 grep <code>windowAmountOf</code> 全部调用点（engine 与 scripts）</li><li>[ ] 已 grep <code>amountSource</code> 在前端 <code>public/v2/skeleton.js</code> 的全部使用点</li><li>[ ] 已读 <code>shared/auth.js:445-455</code>（canMoneyArchive 及 MONEY_ARCHIVE_TYPES）</li><li>[ ] 已读 <code>shared/engine.js:6168-6270</code>（GET /windows）与 <code>6963-7035</code>（GET /books）</li><li>[ ] 已确认 2.3 的两个裁决（<code>pending_split</code> 标记值 / 裁剪粒度）</li></ul>
+<p>（本任务卡由 team-lead 依据 AI 预算员审查报告 2026-12-16 【中】M2、M3 两条整理，范围严格对应这两条；S1 已落 <code>a01a22e</code>、M1 已落 <code>8b49a43</code>，本卡不重复。L1/L2/L3/A 系列另议。）</p>
+</section>
+</body>
+</html>

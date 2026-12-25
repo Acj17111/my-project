@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T4/T5 注入验证 · quick vs 完整模式对比报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T4/T5 注入验证 · quick vs 完整模式对比报告</p>
+<p class="cover-meta">编制日期：2026-12-24</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、实测结果（本轮实跑）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、覆盖范围对比（逐项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、输出形态对比</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">人读输出（实测原样）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">--json 输出</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">五、退出码对比（同口径）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">六、什么时候用哪个</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">七、结论与建议</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-24</td></tr>
+<tr><td>脚本</td><td><code>scripts/verify_injection_20261224.mjs</code></td></tr>
+<tr><td>对比对象</td><td>完整模式（默认） vs <code>--quick</code></td></tr>
+<tr><td>实测基线</td><td><code>main @ 42fdeef</code>（工作区干净）</td></tr>
+<tr><td>结论</td><td><strong>两种模式结论一致（<code>✓ 注入已生效，全部 PASS</code>）</strong>；<code>--quick</code> 只跑 S1–S2（2 项），完整模式跑 S1–S7（7 项）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、一句话结论</h1>
+<p><strong><code>--quick</code> 是完整模式的「最小子集」</strong>：只验「注入进没进槽、异步声明记没记住」（S1/S2），</p>
+<p><strong>不验</strong>端点是否真的 await、rejected Promise 会不会崩、回滚是否回到默认、以及「注入 async 却忘声明」陷阱。</p>
+<p>两者结论都是 <code>exit 0 / 全部 PASS</code>，但<strong>覆盖范围差 5 项</strong>——<code>--quick</code> 全绿<strong>不等于</strong>接入验收通过。</p>
+<h1 id="section-2">二、实测结果（本轮实跑）</h1>
+<table>
+<thead><tr><th>项</th><th>完整模式</th><th><code>--quick</code></th></tr></thead>
+<tbody>
+<tr><td>命令</td><td><code>node scripts/verify_injection_20261224.mjs</code></td><td><code>node scripts/verify_injection_20261224.mjs --quick</code></td></tr>
+<tr><td>npm 入口</td><td><code>npm run verify:injection</code></td><td><code>npm run verify:injection:quick</code></td></tr>
+<tr><td>退出码</td><td><strong>0</strong></td><td><strong>0</strong></td></tr>
+<tr><td>检查项数</td><td><strong>7</strong>（S1–S7）</td><td><strong>2</strong>（S1–S2）</td></tr>
+<tr><td>结论</td><td><code>结论：✓ 注入已生效（全部 PASS）</code></td><td>同上</td></tr>
+<tr><td>耗时（3 次实测）</td><td>1046 / 1046 / 1016 ms</td><td>1034 / 869 / 1019 ms</td></tr>
+</tbody></table>
+<p><strong>耗时对比</strong>：两种模式都在 ~1 s（同一量级）——主要开销是 Node 启动 + <code>new OpsEngine</code> 初始化。</p>
+<p><code>--quick</code> 的差别是<strong>少 5 项检查、少 5 行输出</strong>，<strong>不是更快</strong>。</p>
+<h1 id="section-3">三、覆盖范围对比（逐项）</h1>
+<table>
+<thead><tr><th>检查项</th><th>完整模式</th><th><code>--quick</code></th><th>意义</th></tr></thead>
+<tbody>
+<tr><td>S1 注入 runner 成功</td><td>✓</td><td>✓</td><td>注入进槽 + <code>isTakeoffRunnerAsync()=true</code></td></tr>
+<tr><td>S2 注入 generator 成功</td><td>✓</td><td>✓</td><td>注入进槽 + <code>isAiItemGeneratorAsync()=true</code></td></tr>
+<tr><td>S3 异步端点真 await（T4 算量）</td><td>✓</td><td>—</td><td>端点返回 Promise、await 后 <code>executed:true/OK</code></td></tr>
+<tr><td>S4 异步端点真 await（T5 生成）</td><td>✓</td><td>—</td><td>端点返回 Promise、await 后 <code>generated:true/created&gt;0</code></td></tr>
+<tr><td>S5 rejected Promise 不崩不落库</td><td>✓</td><td>—</td><td>runner 抛错 → <code>RUNNER_THREW</code>、audit 未变</td></tr>
+<tr><td>S6 回滚（清空注入）</td><td>✓</td><td>—</td><td><code>setXxx(null)</code> → 回到 <code>NO_RUNNER</code>/<code>NO_GENERATOR</code></td></tr>
+<tr><td>S7 注入 async 却忘声明（陷阱）</td><td>✓</td><td>—</td><td>注入的是 async 函数但没传 <code>{async:true}</code> → 告警</td></tr>
+<tr><td><strong>输出项数</strong></td><td><strong>7 行</strong></td><td><strong>2 行</strong></td><td></td></tr>
+<tr><td><strong>覆盖端点 / 回滚 / 陷阱</strong></td><td>是</td><td>否</td><td></td></tr>
+</tbody></table>
+<h1 id="section-4">四、输出形态对比</h1>
+<h2 id="section-5">人读输出（实测原样）</h2>
+<p><strong>完整模式</strong>（7 行）：</p>
+<table class="code"><tbody><tr><td>
+## T4/T5 宿主注入接入后验证<br>&nbsp;<br>  ✓ S1 注入 runner 成功  — setTakeoffRunner → {&quot;ok&quot;:true,&quot;reason&quot;:&quot;OK&quot;,&quot;async&quot;:true}；getTakeoffRunner() 非 null；isTakeoffRunnerAsync()=true<br>  ✓ S2 注入 generator 成功  — setAiItemGenerator → {&quot;ok&quot;:true,&quot;reason&quot;:&quot;OK&quot;,&quot;async&quot;:true}；getAiItemGenerator() 非 null；isAiItemGeneratorAsync()=true<br>  ✓ S3 异步端点真 await（T4 算量）  — 端点返回 Promise 且 await 后 status=200 / executed=true / reason=OK<br>  ✓ S4 异步端点真 await（T5 生成）  — 端点返回 Promise 且 await 后 status=200 / generated=true / created=1<br>  ✓ S5 rejected Promise 不崩不落库  — runner 抛错 → status=200 / reason=RUNNER_THREW；audit 未变<br>  ✓ S7 注入 async 却忘声明（陷阱）  — 注入的 runner/generator 与声明一致（runner asyncFn=true 声明=true；gen asyncFn=true 声明=true）<br>  ✓ S6 回滚（清空注入）  — setXxx(null) → get 为 null、isAsync=false（回到 NO_RUNNER / NO_GENERATOR）<br>&nbsp;<br>结论：✓ 注入已生效（全部 PASS）
+</td></tr></tbody></table>
+<p><strong><code>--quick</code></strong>（2 行）：</p>
+<table class="code"><tbody><tr><td>
+## T4/T5 宿主注入接入后验证<br>&nbsp;<br>  ✓ S1 注入 runner 成功  — setTakeoffRunner → {&quot;ok&quot;:true,&quot;reason&quot;:&quot;OK&quot;,&quot;async&quot;:true}；getTakeoffRunner() 非 null；isTakeoffRunnerAsync()=true<br>  ✓ S2 注入 generator 成功  — setAiItemGenerator → {&quot;ok&quot;:true,&quot;reason&quot;:&quot;OK&quot;,&quot;async&quot;:true}；getAiItemGenerator() 非 null；isAiItemGeneratorAsync()=true<br>&nbsp;<br>结论：✓ 注入已生效（全部 PASS）
+</td></tr></tbody></table>
+<h2 id="section-6">--json 输出</h2>
+<table>
+<thead><tr><th>维度</th><th>完整模式 <code>--json</code></th><th><code>--quick --json</code></th></tr></thead>
+<tbody>
+<tr><td><code>results</code> 长度</td><td>7</td><td>2</td></tr>
+<tr><td>项列表</td><td>S1, S2, S3, S4, S5, S7, S6</td><td>S1, S2</td></tr>
+<tr><td><code>ok</code> 字段</td><td>有（全 PASS 时 true）</td><td>有（全 PASS 时 true）</td></tr>
+</tbody></table>
+<h1 id="section-7">五、退出码对比（同口径）</h1>
+<table>
+<thead><tr><th>码</th><th>完整模式</th><th><code>--quick</code></th></tr></thead>
+<tbody>
+<tr><td>0</td><td>S1–S7 全过</td><td>S1–S2 全过</td></tr>
+<tr><td>1</td><td>任一检查 ✗（含端点没 await / rejected 崩 / 回滚失败 / 陷阱）</td><td>S1 或 S2 ✗（注入没生效 / 声明没记住）</td></tr>
+<tr><td>2</td><td>环境问题（缺依赖 / 脚本异常）</td><td>同</td></tr>
+</tbody></table>
+<h1 id="section-8">六、什么时候用哪个</h1>
+<table>
+<thead><tr><th>场景</th><th>用哪个</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>刚注入完，想确认「进槽了没、声明记住没」</td><td><code>--quick</code></td><td>只跑 S1/S2，少看 5 行输出（耗时与完整相近）</td></tr>
+<tr><td>接入后验收 / 上线前</td><td><strong>完整模式</strong></td><td>必须覆盖端点 await、rejected 不崩、回滚、陷阱（<code>--quick</code> 全绿不算验收过）</td></tr>
+<tr><td>脚本化 / CI</td><td><code>--json</code>（quick 或完整）</td><td>机器可读</td></tr>
+</tbody></table>
+<h1 id="section-9">七、结论与建议</h1>
+<ol><li><strong>结论一致</strong>：本轮两种模式都 <code>exit 0</code>、<code>✓ 注入已生效</code>。这是<strong>预期</strong>——<code>--quick</code> 是完整模式的子集，所以 <code>--quick</code> 能过时完整模式也会过（在同样注入下）。</li><li><strong>覆盖差异是重点</strong>：差 <strong>5 项</strong>（S3/S4/S5/S6/S7）。<code>--quick</code> 只证明「注入进槽 + 声明记住」，<strong>不证明</strong>端点真 await / rejected 不崩 / 回滚 / 陷阱。</li><li><strong>速度不构成选择理由</strong>：两者耗时同量级（~1 s，Node 启动 + engine 初始化主导）。<code>--quick</code> 的价值是<strong>少看 5 行、一眼确认注入在不在</strong>，不是更快。</li><li><strong>建议</strong>：接入验收 / 上线前用<strong>完整模式</strong>；<code>--quick</code> 只当「注入后快速瞄一眼」。</li><li><strong>交付物</strong>：同一份对照另见——<code>docs/T4T5注入验证_quick与完整模式输出对照_20261224_v1.md</code>（表格式）、<code>output/预览_注入验证_quick与完整模式对照_20261224_v1.xlsx</code>（5 个 sheet）、CI step summary 里也贴了这张表。</li></ol>
+<p><strong>相关</strong>：<code>scripts/verify_injection_20261224.mjs</code>、<code>docs/T4T5注入验证_quick快速参考_20261224_v1.md</code>、<code>docs/T4T5宿主注入接入清单_20261224_v1.md</code></p>
+</section>
+</body>
+</html>

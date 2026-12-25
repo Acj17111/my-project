@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · v2 接口检查支持 endsWith 路由写法</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · v2 接口检查支持 endsWith 路由写法</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一句话说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">为什么要改</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">改了什么</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">1. 脚本：scripts/check_v2_api_20261207.mjs</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2. 一处刻意没做的事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3. 文档同步</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">怎么验证的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">现在的状态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">团队需要知道的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">相关命令</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-07</td></tr>
+<tr><td>提交</td><td><code>0cdc9f2</code></td></tr>
+<tr><td>范围</td><td>体检脚本一处增强 + 文档同步</td></tr>
+<tr><td>影响</td><td>不改变现有行为（后端目前无 <code>endsWith</code> 用法）</td></tr>
+<tr><td>需要团队做什么</td><td><strong>无需操作</strong>，了解即可</td></tr>
+</tbody></table>
+<h1 id="section-1">一句话说明</h1>
+<p>体检里「v2 接口存在性」那项检查，原来只认得三种后端路由写法。现在补上第四种</p>
+<p>（<code>p.endsWith('/api/...')</code>），将来有人用这种写法写路由，检查不会误报。</p>
+<h1 id="section-2">为什么要改</h1>
+<p>体检第 10b 项做的事是：把 <code>public/v2/index.html</code> 里每屏声明的接口</p>
+<p>（<code>data-api="GET /api/xxx"</code>）拿去和后端源码里真实存在的路由比对。</p>
+<p>比对依赖「从源码里把路由抓出来」。原来抓三类写法，抓不到 <code>endsWith</code> 写法。</p>
+<p>后果不是报错，而是<strong>误报</strong>——前端声明了、后端也确实实现了，但检查说「找不到」。</p>
+<p>误报比漏报更麻烦：它会让人以为接口有问题，浪费排查时间，久了就没人信这个检查了。</p>
+<h1 id="section-3">改了什么</h1>
+<h2 id="section-4">1. 脚本：scripts/check_v2_api_20261207.mjs</h2>
+<p>新增第 ④ 类路由来源：</p>
+<table class="code"><tbody><tr><td>
+p.endsWith(&#x27;/api/v2/xxx/yyy&#x27;)   // → 转成 [^/]*\/api\/v2\/xxx\/yyy 参与比对
+</td></tr></tbody></table>
+<p><code>[^/]*</code> 表示「允许一段可选前缀」，因为 <code>endsWith</code> 本身不限定前面是什么。</p>
+<p>但不接受多段前缀 —— 下面这些都验过不会误命中：</p>
+<table class="code"><tbody><tr><td>
+/api/v2/demo/suffix-only          ✓ 命中（应命中）<br>/x/api/v2/demo/suffix-only        ✗ 不命中<br>/api/v2/demo/suffix-only/extra    ✗ 不命中<br>/xxapi/v2/demo/suffix-only        ✗ 不命中
+</td></tr></tbody></table>
+<h2 id="section-5">2. 一处刻意没做的事</h2>
+<p><strong>没有把 <code>startsWith</code> 也算成路由。</strong></p>
+<p>代码里一共 5 处 <code>startsWith</code>，但<strong>没有一处是在定义路由</strong>：</p>
+<table>
+<thead><tr><th>位置</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>engine.js:1905</code> <code>/api/flow/</code></td><td>前缀委派 → 交给 <code>routeFlow()</code></td></tr>
+<tr><td><code>engine.js:1912</code> <code>/api/v2/contracts/</code></td><td>前缀委派 → 交给 <code>contractV2Route()</code></td></tr>
+<tr><td><code>engine.js:5683</code> <code>/api/admin/</code></td><td>权限守卫 → 非 ADMIN 直接 403</td></tr>
+<tr><td><code>index.js:111</code>、<code>index.js:173</code></td><td>静态托管分流 → 判断「是不是 API 请求」</td></tr>
+</tbody></table>
+<p>前两处是「这个前缀下的请求交给子模块处理」：</p>
+<table class="code"><tbody><tr><td>
+if (p.startsWith(&#x27;/api/flow/&#x27;)) { const fr = routeFlow(this, ctx); if (fr) return fr; }
+</td></tr></tbody></table>
+<p>本身不是一条完整路由。</p>
+<p>如果把 <code>startsWith</code> 当成路由，<strong>任何 <code>/api/flow/任意字符串</code> 都会通过检查</strong>——</p>
+<p>那这项体检就形同虚设了。比不支持更糟。</p>
+<p>这条已写进脚本注释和头部文档，防止后来人「顺手补上」。</p>
+<h2 id="section-6">3. 文档同步</h2>
+<table>
+<thead><tr><th>文件</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td>脚本头部注释</td><td>三类 → 四类来源，新增「刻意不支持的写法」小节</td></tr>
+<tr><td><code>docs/v2接口存在性校验评估_20261207_v1.md</code></td><td>3.1 节同步为四类，注明 <code>startsWith</code> 为何不算</td></tr>
+<tr><td><code>docs/项目长期记忆_20261207_v1.md</code></td><td>同步</td></tr>
+<tr><td><code>.workbuddy/memory/MEMORY.md</code></td><td>同步</td></tr>
+</tbody></table>
+<h1 id="section-7">怎么验证的</h1>
+<p>因为<strong>后端当前没有 <code>endsWith</code> 用法</strong>，不造用例就没法证明它真能用。</p>
+<p>所以临时造了用例，测完完全恢复。</p>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>源码插入 <code>endsWith('/api/v2/demo/suffix-only')</code> + 声明同一路径</td><td><strong>76/76 全匹配</strong> ✓</td></tr>
+<tr><td>用 <code>--verbose</code> 查匹配来源</td><td><code>← [^/]*\/api\/v2\/demo\/suffix-only</code>，确认是这条规则命中，不是被别的规则误放行 ✓</td></tr>
+<tr><td>声明改成未注册的路径</td><td>正确报出「找不到对应路由」✓</td></tr>
+<tr><td>前缀边界（4 种）</td><td>只有正确的那个命中 ✓</td></tr>
+<tr><td>恢复后残留检查</td><td>两个文件各 <strong>0 处</strong>残留 ✓</td></tr>
+</tbody></table>
+<p><strong>为什么特意查「匹配来源」</strong>：只看「76/76 通过」不够——万一它是被别的正则碰巧匹配上的，</p>
+<p>那这次改动就没真正生效。<code>--verbose</code> 能看出是哪条规则命中的。</p>
+<h1 id="section-8">现在的状态</h1>
+<table class="code"><tbody><tr><td>
+npm test        → 623 项　失败 0<br>npm run verify  → PASS　13 项　失败 0<br>npm run check:v2api → 75/75 全部匹配
+</td></tr></tbody></table>
+<p><strong>注意：这次结果没变（还是 75/75）。</strong></p>
+<p>不是改了没用，而是后端目前 0 处 <code>endsWith</code>，没有可抓的。这是「防将来」的加固，</p>
+<p>不是修当前遗漏。</p>
+<h1 id="section-9">团队需要知道的</h1>
+<table>
+<thead><tr><th>场景</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>你在写后端路由，用 <code>p === '/api/xxx'</code></td><td>无变化</td></tr>
+<tr><td>你用 <code>m(/^\/api…/)</code> 或 <code>p.match(...)</code></td><td>无变化</td></tr>
+<tr><td>你在 <code>RESOURCES</code> 里加资源</td><td>无变化</td></tr>
+<tr><td><strong>你开始用 <code>p.endsWith('/api/...')</code></strong></td><td>检查会自动认得，不会误报</td></tr>
+<tr><td><strong>你开始用 <code>startsWith</code> 定义路由</strong></td><td>⚠️ 检查不认。若确实用它定义了一条完整路由，需要同步更新 <code>extractRoutes()</code></td></tr>
+<tr><td>你引入 <code>pathToRegexp</code> 之类的路由表</td><td>⚠️ 检查不认，同上</td></tr>
+</tbody></table>
+<p><strong>最后两行是唯一需要注意的</strong>：如果引入这种写法，检查会报「找不到路由」（误报），</p>
+<p>届时改 <code>scripts/check_v2_api_20261207.mjs</code> 的 <code>extractRoutes()</code> 即可。</p>
+<h1 id="section-10">相关命令</h1>
+<table class="code"><tbody><tr><td>
+npm run check:v2api              # 单独跑这项检查<br>node scripts/check_v2_api_20261207.mjs --verbose   # 看每条声明是靠哪条规则匹配上的<br>npm run verify                   # 完整体检（13 项，此项已包含在内）
+</td></tr></tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

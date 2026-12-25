@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>供应商结算写权限调整 · 变更清单</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">供应商结算写权限调整 · 变更清单</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">零、先说清楚一件事：主从关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一、第一批：必改（6 处）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">① 写权限主表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">② 写权限兜底副本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">③ S-07 主步骤定义（主源）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">④ S-07 兜底定义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">⑤ WF_09 子阶段（主源）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">⑥ WF_09 兜底定义</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">二、第二批：同步（5 处）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">⑦ 派生视图</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">⑧ C5 守卫注释</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">⑨ 窗口矩阵注释（4 处同文件）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">⑩ screen_acl 注释</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">三、第三批：复核（1 处）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">⑪ 供应商的结算读权限</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">四、第四批：测试（2 条）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">⑫ 期望值表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">⑬ 新增断言</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">五、连带影响：窗口矩阵必须同步</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">六、执行顺序</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">七、验收标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">八、附：改动汇总</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-23">为什么从「4 条」变成 14 条</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更日期</td><td>2026-12-07</td></tr>
+<tr><td>变更前提</td><td>产品确认「材料供应商<strong>不应当</strong>写工程结算」（若采纳建议则无需本变更）</td></tr>
+<tr><td>涉及文件</td><td><code>shared/auth.js</code>、<code>shared/flow.js</code>、<code>shared/screen_acl.js</code>、<code>shared/window_acl.js</code>、<code>tests/test_archive_matrix_v2.mjs</code></td></tr>
+<tr><td>改动条目</td><td><strong>14 条</strong>（代码 10 / 注释 7 / 测试 2）</td></tr>
+<tr><td>改动行数</td><td><strong>约 18 行</strong></td></tr>
+<tr><td>分批</td><td>第一批必改 6 条 · 第二批同步 4 条 · 第三批复核 1 条 · 第四批测试 2 条 · 连带窗口 1 条</td></tr>
+<tr><td>相关文档</td><td><code>docs/权限体系交付交接单_20261207_v1.md</code> 3.4</td></tr>
+</tbody></table>
+<p class="quote"><strong>演示口令提醒</strong>：本文出现的口令均为<strong>演示口令</strong>，仅供本地与演示环境使用；<strong>生产环境必须改密</strong>。口令唯一权威值见 <code>shared/seed.js:147-148</code>。</p>
+<h1 id="section-1">零、先说清楚一件事：主从关系</h1>
+<p>改动前必须知道哪些是<strong>主数据源</strong>、哪些是<strong>兜底副本</strong>，否则会改错地方。</p>
+<table class="code"><tbody><tr><td>
+// shared/flow.js:113-120<br>const pickArray = (v, fb) =&gt; (Array.isArray(v) &amp;&amp; v.length ? v : fb);<br>&nbsp;<br>export const ARCHIVE_WRITE_ROLES = (Auth.ARCHIVE_WRITE_ROLES &amp;&amp; ...)<br>  ? Auth.ARCHIVE_WRITE_ROLES : FALLBACK_WRITE_ROLES;<br>export const MAIN_STEPS  = pickArray(Auth.FLOW_MAIN_STEPS, FALLBACK_MAIN_STEPS);<br>export const SUB_STAGES  = pickArray(Auth.FLOW_SUB_STAGES, FALLBACK_SUB_STAGES);<br>export const GUARDS      = pickArray(Auth.FLOW_GUARDS, FALLBACK_GUARDS);
+</td></tr></tbody></table>
+<p><strong>结论</strong>：</p>
+<table>
+<thead><tr><th>数据</th><th>主源</th><th>兜底</th></tr></thead>
+<tbody>
+<tr><td>写权限</td><td><code>auth.js:276</code> <code>ARCHIVE_WRITE_ROLES</code></td><td><code>flow.js:59</code> <code>FALLBACK_WRITE_ROLES</code></td></tr>
+<tr><td>主步骤 S-07</td><td><strong><code>auth.js:310</code></strong> <code>FLOW_MAIN_STEPS</code></td><td><code>flow.js:67</code> <code>FALLBACK_MAIN_STEPS</code>（内含 <code>flow.js:74</code>）</td></tr>
+<tr><td>子阶段 WF_09</td><td><strong><code>auth.js:326</code></strong> <code>FLOW_SUB_STAGES</code></td><td><code>flow.js:88</code></td></tr>
+</tbody></table>
+<p class="quote">⚠️ <strong>主从关系容易搞反</strong>：<code>auth.js</code> 才是主源，<code>flow.js</code> 里同名的两组只是兜底。 只改 <code>flow.js</code> 不改 <code>auth.js</code>，运行时<strong>看不出任何变化</strong>（因为走的是 auth 那份）。</p>
+<h1 id="section-2">一、第一批：必改（6 处）</h1>
+<p>这一批改完，功能即生效。其余是保持一致性与可维护性。</p>
+<h2 id="section-3">① 写权限主表</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/auth.js:276</code></td></tr>
+<tr><td>现状</td><td><code>settlement: ['ADMIN', 'SUPPLIER', 'CONTRACTOR'],</code></td></tr>
+<tr><td>改为</td><td><code>settlement: ['ADMIN', 'CONTRACTOR'],</code></td></tr>
+<tr><td>类型</td><td><strong>主逻辑</strong></td></tr>
+</tbody></table>
+<table class="code"><tbody><tr><td>
+- settlement:        [&#x27;ADMIN&#x27;, &#x27;SUPPLIER&#x27;, &#x27;CONTRACTOR&#x27;],<br>+ settlement:        [&#x27;ADMIN&#x27;, &#x27;CONTRACTOR&#x27;],
+</td></tr></tbody></table>
+<h2 id="section-4">② 写权限兜底副本</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/flow.js:63</code></td></tr>
+<tr><td>现状</td><td><code>settlement: ['ADMIN', 'SUPPLIER', 'CONTRACTOR'], warranty: [...]</code></td></tr>
+<tr><td>改为</td><td>去掉 <code>'SUPPLIER'</code></td></tr>
+<tr><td>类型</td><td><strong>兜底副本（必须同步）</strong></td></tr>
+</tbody></table>
+<p><strong>为什么必须改</strong>：<code>Auth</code> 导入异常时会退到这份。只改主表不改兜底，两条路径行为不一致 —— 这类 bug 只在异常时出现，平时测不出来。</p>
+<h2 id="section-5">③ S-07 主步骤定义（主源）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/auth.js:310</code></td></tr>
+<tr><td>现状</td><td><code>ownerRoles: ['SUPPLIER', 'CONTRACTOR'], ... artifacts: ['material_contract', 'labor_agreement', 'settlement']</code></td></tr>
+<tr><td>改为</td><td><code>ownerRoles: ['CONTRACTOR'],</code></td></tr>
+<tr><td>类型</td><td><strong>主逻辑</strong></td></tr>
+</tbody></table>
+<p class="quote"><code>artifacts</code> <strong>不要动</strong> —— 它是 S-07 这一步的产出物集合（材料合同由供应商回、劳务协议由施工回、结算由施工回），不是「每人要回全部」。见 <code>flow.js:98</code> 的 C5 注释。</p>
+<h2 id="section-6">④ S-07 兜底定义</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/flow.js:74</code></td></tr>
+<tr><td>现状</td><td><code>ownerRoles: ['SUPPLIER', 'CONTRACTOR'], artifacts: [...]</code></td></tr>
+<tr><td>改为</td><td><code>ownerRoles: ['CONTRACTOR'],</code></td></tr>
+<tr><td>类型</td><td>兜底副本</td></tr>
+</tbody></table>
+<h2 id="section-7">⑤ WF_09 子阶段（主源）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/auth.js:326</code></td></tr>
+<tr><td>现状</td><td><code>ownerRoles: ['SUPPLIER', 'CONTRACTOR'], requiredArtifacts: ['settlement']</code></td></tr>
+<tr><td>改为</td><td><code>ownerRoles: ['CONTRACTOR'],</code></td></tr>
+<tr><td>类型</td><td><strong>主逻辑</strong></td></tr>
+</tbody></table>
+<h2 id="section-8">⑥ WF_09 兜底定义</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/flow.js:88</code></td></tr>
+<tr><td>现状</td><td><code>ownerRoles: ['SUPPLIER', 'CONTRACTOR', 'ADMIN'], requiredArtifacts: ['material_contract','labor_agreement','settlement']</code></td></tr>
+<tr><td>改为</td><td><code>ownerRoles: ['CONTRACTOR', 'ADMIN'],</code></td></tr>
+<tr><td>类型</td><td>兜底副本</td></tr>
+</tbody></table>
+<h1 id="section-9">二、第二批：同步（5 处）</h1>
+<p>不影响运行，但不改会导致「文档/映射与实际不符」。</p>
+<h2 id="section-10">⑦ 派生视图</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/auth.js:296</code></td></tr>
+<tr><td>现状</td><td><code>SUPPLIER: ['material_contract', 'settlement'],</code></td></tr>
+<tr><td>改为</td><td><code>SUPPLIER: ['material_contract'],</code></td></tr>
+</tbody></table>
+<p><strong>为什么不能删这张表</strong>：<code>auth.js:286</code> 注释写明「它是 T-13 冻结裁决的完整表格化表达，九个角色一眼可见谁可写哪类，删掉反而丢失这份可核对的信息」。</p>
+<p>表里写「可写」而实际「不许」，这张核对表本身就失去意义。</p>
+<h2 id="section-11">⑧ C5 守卫注释</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/flow.js:100-102</code></td></tr>
+<tr><td>现状</td><td><code>· SUPPLIER → material_contract + settlement</code><br><code>依据 ARCHIVE_MATRIX：SUPPLIER reads/writes material_contract 与 settlement</code></td></tr>
+<tr><td>改为</td><td>删掉 settlement，并注明「供应商只回传材料合同；结算由施工回传」</td></tr>
+</tbody></table>
+<h2 id="section-12">⑨ 窗口矩阵注释（4 处同文件）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/window_acl.js:64</code>、<code>:81</code>、<code>:87</code>、<code>:88</code></td></tr>
+<tr><td>现状</td><td>注释里论证「SUPPLIER.labor_budget = 'w'」的依据是 <code>ARCHIVE_WRITE_ROLES.settlement</code> 含 SUPPLIER</td></tr>
+<tr><td>改为</td><td>该注释整体改写：说明这一格已收紧为 <code>—</code>，不再引用写结算作为依据</td></tr>
+</tbody></table>
+<p><code>:64</code> 原文：</p>
+<table class="code"><tbody><tr><td>
+//   依据 ARCHIVE_WRITE_ROLES.settlement 含 SUPPLIER（auth.js:276），<br>//   只给 &#x27;r&#x27; 会让该写授权变死授权（canWindow 拦），故必须 &#x27;w&#x27;
+</td></tr></tbody></table>
+<p>这一整段是「为什么给 w」的论证，<strong>改完后论证前提消失，必须改写而不是删掉</strong> —— 保留「曾经这么想过、后来为什么变了」的痕迹，比留一片空白有用。</p>
+<h2 id="section-13">⑩ screen_acl 注释</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/screen_acl.js:146</code></td></tr>
+<tr><td>现状</td><td><code>+ '另加 SUPPLIER —— ARCHIVE_MATRIX.settlement.SUPPLIER=r 且 labor_budget=w，'</code></td></tr>
+<tr><td>改为</td><td>删除或修正该论述</td></tr>
+</tbody></table>
+<h1 id="section-14">三、第三批：复核（1 处）</h1>
+<h2 id="section-15">⑪ 供应商的结算读权限</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>shared/auth.js:243</code>、<code>shared/flow.js:55</code></td></tr>
+<tr><td>现状</td><td>两处读矩阵都含 <code>settlement</code> 的 SUPPLIER 读权限（<code>'r'</code>）</td></tr>
+<tr><td>需判断</td><td><strong>供应商不写结算后，还要不要读？</strong></td></tr>
+</tbody></table>
+<p>两种合理选择：</p>
+<table>
+<thead><tr><th>选择</th><th>含义</th><th>做法</th></tr></thead>
+<tbody>
+<tr><td><strong>保留读</strong></td><td>供应商能看到结算金额（监督 / 对账）</td><td>不动</td></tr>
+<tr><td><strong>去掉读</strong></td><td>结算与供应商无关</td><td>两处都改成 <code>null</code>，并同步窗口矩阵</td></tr>
+</tbody></table>
+<p><strong>建议保留读</strong>：供应商要核对自己材料款的结算金额，去掉会失去对账依据。但这是业务判断，需确认。</p>
+<h1 id="section-16">四、第四批：测试（2 条）</h1>
+<h2 id="section-17">⑫ 期望值表</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>tests/test_archive_matrix_v2.mjs:39</code></td></tr>
+<tr><td>现状</td><td><code>settlement: ['ADMIN', 'SUPPLIER', 'CONTRACTOR'],</code></td></tr>
+<tr><td>改为</td><td><code>settlement: ['ADMIN', 'CONTRACTOR'],</code></td></tr>
+</tbody></table>
+<p><strong>注意</strong>：这是「期望值表」。改了代码不改它，测试会<strong>红</strong>——但红了恰好证明改动生效，属<strong>预期内的失败</strong>，需同步更新而不是绕过。</p>
+<h2 id="section-18">⑬ 新增断言</h2>
+<table class="code"><tbody><tr><td>
+// 供应商写结算应被拒<br>test(&#x27;SUPPLIER 写 settlement 应 403 PERMISSION_DENIED&#x27;, () =&gt; {<br>  const t = login(engine, &#x27;mat001&#x27;, &#x27;&lt;演示口令&gt;&#x27;);   // 口令占位：实际脚本引用 shared/demo_credentials.mjs 的统一入口常量<br>  const r = req(engine, &#x27;POST&#x27;, &#x27;/api/archives&#x27;, {<br>    projectId: &#x27;PG-001&#x27;, type: &#x27;settlement&#x27;, title: &#x27;测试结算&#x27;, version: &#x27;v1&#x27;,<br>  }, t);<br>  assert.equal(r.status, 403);<br>  assert.equal(r.body.errCode, &#x27;PERMISSION_DENIED&#x27;);<br>});
+</td></tr></tbody></table>
+<h1 id="section-19">五、连带影响：窗口矩阵必须同步</h1>
+<p><strong>这是最容易漏的一条。</strong></p>
+<p><code>WINDOW_MATRIX.SUPPLIER.labor_budget</code> 现在是 <code>'w'</code>，而它给 <code>'w'</code> 的理由<strong>正是</strong>「供应商要写结算」（见 ⑨ 的注释原文）。</p>
+<p>若供应商不再写结算：</p>
+<table>
+<thead><tr><th>项</th><th>现状</th><th>改为</th></tr></thead>
+<tbody>
+<tr><td><code>window_acl.js</code> 的 <code>WINDOW_MATRIX.SUPPLIER.labor_budget</code></td><td><code>'w'</code></td><td><strong><code>null</code></strong></td></tr>
+</tbody></table>
+<p><strong>不改的后果</strong>：供应商能进劳务窗口，却什么都做不了 —— 空窗口比看不见更糟。<strong>回到「设计稿的 <code>—</code> 是对的」这个结论。</strong></p>
+<p><strong>这也是本变更最值得注意的一点</strong>：若走「不应当」，第二节第 3 格不是「保持 <code>—</code>」，而是「<code>—</code> 本来就对」——<strong>改完之后设计稿与代码反而一致了</strong>。</p>
+<h1 id="section-20">六、执行顺序</h1>
+<table class="code"><tbody><tr><td>
+第一批（功能生效）<br>  ① auth.js:276  写权限主表<br>  ② flow.js:63   写权限兜底<br>  ③ auth.js:310  S-07 主步骤 ownerRoles<br>  ④ flow.js:74   S-07 兜底 ownerRoles<br>  ⑤ auth.js:326  WF_09 主源 ownerRoles<br>  ⑥ flow.js:88   WF_09 兜底 ownerRoles<br>&nbsp;<br>第二批（一致性）<br>  ⑦ auth.js:296  派生视图<br>  ⑧ flow.js:100-102  C5 注释<br>  ⑨ window_acl.js:64/81/87/88  窗口注释改写<br>  ⑩ screen_acl.js:146  说明修正<br>&nbsp;<br>第三批（业务确认后）<br>  ⑪ auth.js:243 / flow.js:55  读权限（建议保留）<br>&nbsp;<br>第四批（窗口联动 + 测试）<br>  · window_acl.js  WINDOW_MATRIX.SUPPLIER.labor_budget → null   ※连带项<br>  ⑫ tests/test_archive_matrix_v2.mjs:39  期望值表<br>  ⑬ 新增「供应商写结算 403」断言<br>  · npm test（预期先红后绿）
+</td></tr></tbody></table>
+<h1 id="section-21">七、验收标准</h1>
+<table>
+<thead><tr><th>#</th><th>检查项</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>mat001</code> 写 settlement</td><td>403 <code>PERMISSION_DENIED</code></td></tr>
+<tr><td>2</td><td><code>mat001</code> 读 settlement</td><td>200（若第三批选择保留读）</td></tr>
+<tr><td>3</td><td><code>con001</code> 写 settlement</td><td>200（施工仍有权限）</td></tr>
+<tr><td>4</td><td><code>mat001</code> 进劳务窗口菜单</td><td>视窗口调整结果，应不可进或只读</td></tr>
+<tr><td>5</td><td><code>npm test</code></td><td>全绿</td></tr>
+<tr><td>6</td><td><code>node scripts/diff_screen46_20261207.mjs</code></td><td>3 格 → <strong>1 格</strong>（仅剩第 1、2 格待改设计稿）</td></tr>
+</tbody></table>
+<h1 id="section-22">八、附：改动汇总</h1>
+<table>
+<thead><tr><th>批次</th><th>条目</th><th>改动行数</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>第一批 必改</td><td>6</td><td>6</td><td>主逻辑 3（auth.js）+ 兜底 3（flow.js）</td></tr>
+<tr><td>第二批 同步</td><td>4</td><td>7</td><td>⑦派生视图 1 行 · ⑧C5 注释 3 行 · ⑨窗口注释 4 行 · ⑩screen_acl 1 行</td></tr>
+<tr><td>第三批 复核</td><td>1</td><td>0 或 2</td><td>读权限：保留则 0 行；去掉则 2 行</td></tr>
+<tr><td>第四批 测试</td><td>2</td><td>3</td><td>⑫期望值 1 行 + ⑬新增断言 1 段（约 8 行）</td></tr>
+<tr><td>连带 窗口</td><td>1</td><td>1</td><td><code>WINDOW_MATRIX.SUPPLIER.labor_budget</code></td></tr>
+<tr><td><strong>合计</strong></td><td><strong>14</strong></td><td><strong>约 18</strong></td><td>代码 10 / 注释 7 / 测试 2</td></tr>
+</tbody></table>
+<p class="quote"><strong>数字口径说明</strong>：条目数 ≠ 行数，因为「⑨窗口注释」一条涉及 4 行、「新增断言」一条是一整段代码。 全篇统一为 <strong>14 条 / 约 18 行</strong>，与本表一致（与 Excel 版逐条对齐）。</p>
+<h2 id="section-23">为什么从「4 条」变成 14 条</h2>
+<table>
+<thead><tr><th>原以为</th><th>实际情况</th></tr></thead>
+<tbody>
+<tr><td><code>auth.js:276</code> 改一处即可</td><td>还有兜底副本 <code>flow.js:63</code> 必须同步</td></tr>
+<tr><td>S-07 定义只在 <code>flow.js</code></td><td><strong><code>auth.js:310</code> 才是主源</strong>，flow.js 是兜底</td></tr>
+<tr><td>WF_09 只在 <code>flow.js</code></td><td><strong><code>auth.js:326</code> 才是主源</strong></td></tr>
+<tr><td>只改代码</td><td>派生视图、C5 注释、窗口注释都要改写（论证前提消失）</td></tr>
+<tr><td>不影响其他模块</td><td>窗口矩阵 <code>SUPPLIER.labor_budget</code> 必须联动收紧</td></tr>
+<tr><td>测试不用动</td><td>期望值表要改，且需新增拒绝断言</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

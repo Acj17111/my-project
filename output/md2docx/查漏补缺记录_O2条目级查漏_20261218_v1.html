@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>查漏补缺记录 · O2 条目级查漏（实施后复盘）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">查漏补缺记录 · O2 条目级查漏（实施后复盘）</p>
+<p class="cover-meta">编制日期：2026-12-18</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、已发现的问题（6 项，均已补全）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 每项的「改动文件」</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、影响范围（下游需要知道的）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">3.1 行为变化</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.2 不受影响（明确未动）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">四、缺失项（已知未做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">五、待办事项（按优先级）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">六、负责人建议（RACI）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">6.1 建议的后续节奏</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">七、验证记录（本轮已过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">八、相关文档</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>CHG-O2-20261218-01</td></tr>
+<tr><td>日期</td><td>2026-12-18</td></tr>
+<tr><td>范围</td><td>O2 条目级查漏实施（提交 <code>82e9d17</code>）——模型 / 模板 / 查漏 / 端点</td></tr>
+<tr><td>依据</td><td><code>docs/清单条目数据模型设计_O2_20261218_v1.md</code> · 立项 <code>TC-O2-20261218-01</code>（已批准）</td></tr>
+<tr><td>本文性质</td><td><strong>查漏补缺记录</strong>：发现的问题、影响范围、缺失项、待办、负责人建议 —— 供下游团队直接同步</td></tr>
+<tr><td>任务状态</td><td><strong>已收尾（无遗留待办）</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、一句话结论</h1>
+<p>O2 条目级查漏已按设计落地（模型 + 模板 + C9-C12 + 条目 CRUD）；实施中<strong>发现 6 处问题并已补全</strong>；原缺失项 <strong>C12 已启用</strong>、<strong>模板已换真实条目</strong>（金额对平），仅余 <strong>M3</strong> 一项非阻断缺失需下游知悉（M4/P2 已随之落地）。</p>
+<h1 id="section-2">二、已发现的问题（6 项，均已补全）</h1>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>原状</th><th>影响</th><th>补全做法</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>「查漏」只有 9 项自洽校验，<strong>答不了「缺哪条」</strong></td><td><code>splitChecks</code> 只对账金额/项数/比例，无条目明细</td><td>屏 33 名不副实；业主问「材料清单为什么少算了吊顶」答不上来</td><td>新增 <strong>C9 缺条目 / C10 模板外条目 / C11 值不符</strong>（<code>budget_items.itemChecks</code>）</td></tr>
+<tr><td>2</td><td><code>splitChecks</code> 被 <strong>4 个调用点</strong>用（GET /books、split ×2、unsplit），直接加项会破坏 9 项断言</td><td>现有测试硬断言 <code>items.length === 9</code>（split 2 处 + health 2 处）</td><td>一改就红 4 个测试</td><td><strong>可选第三参 <code>opts.itemChecks</code></strong>：不传 → 行为 100% 不变；传了才追加 12 项（C9/C10/C11/C12 × 3 清单）→ 18→21 项；<code>budgetHealth</code> 同步</td></tr>
+<tr><td>3</td><td>存量「已拆但无条目」的书，若传空数组会<strong>误报「全缺条目」</strong></td><td>无条目数据时 <code>itemChecks</code> 会把 60 条全判缺</td><td>存量书一刷屏 33 全红</td><td><code>budgetChecksOf</code> 只在<strong>本书有条目数据</strong>时传 items；无条目 → 仍 9 项（不追加 C9-C12）</td></tr>
+<tr><td>4</td><td>没有条目 CRUD → 无法录入明细</td><td><code>budgetItems</code> 只读不写</td><td>模板之外无法手工加/改/删条目</td><td>新增 <code>GET/POST /books/{id}/items</code>、<code>PUT/DELETE /books/{id}/items/{itemId}</code>（走 <code>budgetSplitGate</code> 权限 + K9/K10 只读；写 audit，不写 agentCalls）</td></tr>
+<tr><td>5</td><td>拆分后没有条目 → 条目级查漏永远空</td><td>只 split 不生成条目</td><td>C9 一直「应有 60、实际 0」</td><td><strong>split 时若无条目 → 按模板生成 60 条</strong>（<code>source: tier_default</code>）；已有条目不复用、不覆盖</td></tr>
+<tr><td>6</td><td>集合未注册 → <code>this.d.budgetItems</code> undefined 崩溃</td><td>新增集合只在设计稿里</td><td>端点调用即崩</td><td><code>engine V2_COLLECTION_KEYS</code> + <code>store LAZY_V2_COLLECTIONS</code> <strong>两处成对</strong> += <code>'budgetItems'</code></td></tr>
+</tbody></table>
+<h2 id="section-3">2.1 每项的「改动文件」</h2>
+<table>
+<thead><tr><th>#</th><th>改动文件</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>shared/budget_items.js</code>（新）· <code>shared/budget_item_templates.js</code>（新）</td></tr>
+<tr><td>2</td><td><code>shared/budget_tiers.js</code>（splitChecks 加可选第三参；budgetHealth 同步）</td></tr>
+<tr><td>3</td><td><code>shared/engine.js</code>（<code>budgetChecksOf</code> / <code>bookItemChecksOf</code>）</td></tr>
+<tr><td>4</td><td><code>shared/engine.js</code>（条目 CRUD 端点，约 90 行）</td></tr>
+<tr><td>5</td><td><code>shared/engine.js</code>（split 端点，模板生成）</td></tr>
+<tr><td>6</td><td><code>shared/engine.js</code>（V2_COLLECTION_KEYS）· <code>shared/store.js</code>（LAZY_V2_COLLECTIONS）</td></tr>
+</tbody></table>
+<h1 id="section-4">三、影响范围（下游需要知道的）</h1>
+<h2 id="section-5">3.1 行为变化</h2>
+<table>
+<thead><tr><th>影响点</th><th>变化</th><th>下游动作</th></tr></thead>
+<tbody>
+<tr><td><code>checks.items</code> 数量</td><td><strong>9 → 21</strong>（C12 启用后；split / GET /books / health 三处都变）</td><td>按 <code>items.length === 9</code> 硬编码断言的需同步；按 <code>code</code> 取值的不受影响</td></tr>
+<tr><td>新增 code 前缀</td><td><code>C9:listKey</code> / <code>C10:listKey</code> / <code>C11:listKey</code> / <code>C12:listKey</code>（如 <code>C12:material</code>）</td><td>按 code 过滤时要按新前缀</td></tr>
+<tr><td><code>checks.ok</code> 聚合</td><td>仍取全项 <code>every(ok)</code>；<strong>C10 恒 true（不拖红）</strong></td><td>无</td></tr>
+<tr><td><code>budgetHealth</code></td><td>的 <code>checks</code> 现在也含 C9-C12（传了 itemChecks 时）</td><td>按 <code>checks.ok</code> 判红绿的逻辑不变</td></tr>
+<tr><td>split 副作用</td><td>拆分成功会<strong>新增 60 条 <code>budgetItems</code></strong>（无条目时）</td><td>依赖「split 后无新数据」的脚本需注意</td></tr>
+<tr><td>新集合</td><td><code>budgetItems</code>（惰性创建，无初始行）</td><td>云端需重启服务加载新代码</td></tr>
+</tbody></table>
+<h2 id="section-6">3.2 不受影响（明确未动）</h2>
+<ul><li>金额算法（<code>splitAmounts</code> / <code>amountOfTier</code> / <code>splitSegments</code>）、<code>TIERS</code> 常量、<code>split</code> 结构（<code>book.split</code> 零改动）</li><li>权限矩阵（<code>WINDOW_MATRIX</code> / <code>SCREEN_ACL</code> / <code>canMoneyArchive</code>）</li><li>审计/调用记录口径（条目 CRUD 只写 <code>audit</code>，不写 <code>agentCalls</code>）</li></ul>
+<h1 id="section-7">四、缺失项（已知未做）</h1>
+<table>
+<thead><tr><th>#</th><th>缺失项</th><th>为什么没做</th><th>何时补</th></tr></thead>
+<tbody>
+<tr><td><strong>M1</strong></td><td>✅ <strong>已完成</strong>：<strong>C12「条目金额合计 == 清单 amount」</strong></td><td>——</td><td>已随 C12 启用（<code>baaaf7d</code>）落地</td></tr>
+<tr><td><strong>M2</strong></td><td>✅ <strong>已完成</strong>：模板真实内容（name/spec/unit/quantity/unitPrice）</td><td>——</td><td>已替换（<code>6d4e585</code>，三档×三清单·演示数据）</td></tr>
+<tr><td>M3</td><td>条目「别名/模糊匹配」</td><td>本版 <code>name</code> 精确匹配（避免「差一个字」误判）</td><td>后续按需开参数</td></tr>
+<tr><td>M4</td><td>✅ <strong>已完成</strong>：条目级查漏的屏 33 对比表</td><td>——</td><td>已落地（<code>57bddb4</code>）：缺条目 / 模板外 / 值不符三组，只用后端 <code>checks.items[*].data</code> 渲染、不重算</td></tr>
+</tbody></table>
+<h1 id="section-8">五、待办事项（按优先级）</h1>
+<table>
+<thead><tr><th>优先</th><th>待办</th><th>负责建议</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>P0</strong></td><td>✅ <strong>已完成</strong>：重启服务 4174 加载新代码</td><td>运维/主理人</td><td>已重启（PID 23988 → 23128 → <strong>6608</strong>）；<code>GET /books</code> 现带 21 项</td></tr>
+<tr><td><strong>P1</strong></td><td>✅ <strong>已完成</strong>：模板真实内容（三档×三清单，演示数据）</td><td>业务方/产品</td><td>已替换 <code>shared/budget_item_templates.js</code> 的占位条目（<code>6d4e585</code>）；条数 == <code>splitCounts</code>、金额对平</td></tr>
+<tr><td><strong>P1</strong></td><td>✅ <strong>已完成</strong>：启用 C12</td><td>实施方</td><td>已启用（<code>baaaf7d</code>）：「条目 amount 合计 == split.lists[listKey].amount」；checks 21 项</td></tr>
+<tr><td><strong>P2</strong></td><td>✅ <strong>已完成（随 <code>57bddb4</code>）</strong>：屏 33 条目对比表 — 下游渲染 <code>checks.items[*].data</code>（缺条目/模板外/值不符），不重算</td><td>主理人/发布方</td><td>见 §三 影响范围</td></tr>
+<tr><td><strong>P2</strong></td><td>✅ <strong>已完成（2026-12-18 只读核对）</strong>：云端 <code>budgetItems</code> 集合存在、当前 0 条（验证后已清理）</td><td>运维</td><td><code>scripts/verify_budget_items_collection_20261218.mjs</code> 只读核对</td></tr>
+</tbody></table>
+<h1 id="section-9">六、负责人建议（RACI）</h1>
+<table>
+<thead><tr><th>事项</th><th>负责（R）</th><th>审批（A）</th><th>咨询（C）</th><th>知会（I）</th></tr></thead>
+<tbody>
+<tr><td>重启服务</td><td>运维</td><td>主理人</td><td>—</td><td>全员</td></tr>
+<tr><td>模板真实内容提供</td><td>业务方/产品</td><td>主理人</td><td>实施方</td><td>下游</td></tr>
+<tr><td>启用 C12</td><td>实施方</td><td>主理人</td><td>业务方</td><td>下游</td></tr>
+<tr><td>下游通知</td><td>主理人</td><td>—</td><td>—</td><td>下游团队</td></tr>
+<tr><td>云端集合确认</td><td>运维</td><td>主理人</td><td>—</td><td>—</td></tr>
+</tbody></table>
+<h2 id="section-10">6.1 建议的后续节奏</h2>
+<table class="code"><tbody><tr><td>
+① 主理人批准重启（P0）→ 端到端验一次 21 项  ✅ 已做<br>② 业务方给模板内容（P1）→ 替换占位 → 启用 C12（P1）  ✅ 已做<br>③ 下游按 §三 影响范围自查（P2）  ✅ 已做（`57bddb4` 屏 33 对比表）
+</td></tr></tbody></table>
+<h1 id="section-11">七、验证记录（本轮已过）</h1>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>tests/test_budget_items_v2.mjs</code>（现 27 项）</td><td>✅ 27/27</td></tr>
+<tr><td>budget + agent_calls 215 项</td><td>✅ 215/215</td></tr>
+<tr><td><code>check_eol_convention</code></td><td>✅ 全符合</td></tr>
+<tr><td><code>md_watch_check --all</code></td><td>✅ 175 份通过</td></tr>
+<tr><td><code>check:sideeffect</code>（含 <code>--shared</code>）</td><td>✅ 新模块 2 个判只读库模块</td></tr>
+<tr><td><code>verify_all --skip-tests</code></td><td>✅ PASS 24 项，失败 0</td></tr>
+</tbody></table>
+<h1 id="section-12">八、相关文档</h1>
+<ul><li><code>docs/清单条目数据模型设计_O2_20261218_v1.md</code>（数据模型设计稿）</li><li><code>docs/清单条目查漏_O2立项申请_20261218_v1.md</code>（立项 <code>TC-O2-20261218-01</code>）</li><li><code>docs/AI预算员职责范围与实现审查_v3_20261210.md</code>（O2 定义）</li><li><code>docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.md</code>（O2 是当时唯一待办项；现已收尾）</li></ul>
+<p><strong>生成时间</strong>：2026-12-18</p>
+<p><strong>对应提交</strong>：<code>82e9d17</code>（O2 实施）· <code>6d4e585</code>（P1 模板真实内容）· <code>baaaf7d</code>（C12 启用）· <code>801fbe0</code>（M3 别名表 + 模板复核）· <code>5d5daad</code>（注释改「业务确认」）· <code>0d0a6c6</code>（F5-B5 基线修复）</p>
+<p><strong>任务状态</strong>：<strong>已收尾（无遗留待办）</strong></p>
+<p><strong>本文为实施后复盘记录</strong>，供下游团队同步使用</p>
+</section>
+</body>
+</html>

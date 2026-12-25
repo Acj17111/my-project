@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>219 份 docx 按章节清单（2026-12-25）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">219 份 docx 按章节清单（2026-12-25）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">范围：WPS 兼容检查基线（提交 <code>69ef341</code>）时 <code>docs/</code> 下的 <strong>219 份</strong> <code>.docx</code>（含 2 个无同源 md 的测试文件 <code>_angtest</code>、<code>_at</code>）。 口径：按文件名 + 文档内容（抽查）归入 32 个章节，<strong>每份只归一类</strong>，逐类合计 219 份；「体检清单/用法说明」类归入「说明」。 不在 219 内（基线之后新增）：<code>WPS迁移兼容检查报告_20261225_v1.docx</code>、<code>WPS迁移兼容检查_复跑命令与提交链_20261225_v1.docx</code>、<code>MEMORY_精简后_20261225_v1.docx</code>、<code>WPS主链8提交清单_20261225_v1.docx</code>。</p>
+<h1 id="section-1">一、章节 → 份数总览</h1>
+<table>
+<thead><tr><th>章节</th><th>份数</th></tr></thead>
+<tbody>
+<tr><td>变更说明</td><td>33</td></tr>
+<tr><td>说明</td><td>30</td></tr>
+<tr><td>清单</td><td>17</td></tr>
+<tr><td>报告</td><td>19</td></tr>
+<tr><td>AI预算员</td><td>13</td></tr>
+<tr><td>排查/评估</td><td>10</td></tr>
+<tr><td>其他</td><td>7</td></tr>
+<tr><td>diff/统计</td><td>8</td></tr>
+<tr><td>需求/规划</td><td>6</td></tr>
+<tr><td>权限体系</td><td>6</td></tr>
+<tr><td>预算</td><td>7</td></tr>
+<tr><td>规范/判据</td><td>7</td></tr>
+<tr><td>手册/速查</td><td>5</td></tr>
+<tr><td>工程/基础设施</td><td>4</td></tr>
+<tr><td>立项</td><td>5</td></tr>
+<tr><td>设计/方案</td><td>5</td></tr>
+<tr><td>phase系列</td><td>5</td></tr>
+<tr><td>任务卡</td><td>5</td></tr>
+<tr><td>48屏/屏</td><td>4</td></tr>
+<tr><td>验收</td><td>3</td></tr>
+<tr><td>AI其他</td><td>3</td></tr>
+<tr><td>AI资料员</td><td>3</td></tr>
+<tr><td>Spec</td><td>2</td></tr>
+<tr><td>归档</td><td>2</td></tr>
+<tr><td>环境准入</td><td>2</td></tr>
+<tr><td>门禁检查</td><td>2</td></tr>
+<tr><td>Windows兼容</td><td>1</td></tr>
+<tr><td>修复</td><td>1</td></tr>
+<tr><td>运维/日志</td><td>1</td></tr>
+<tr><td>测试</td><td>1</td></tr>
+<tr><td>配置/环境</td><td>1</td></tr>
+<tr><td>MEMORY/记忆</td><td>1</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>219</strong></td></tr>
+</tbody></table>
+<h1 id="section-2">二、各章节明细（文件名）</h1>
+<h2 id="section-3">变更说明（33）</h2>
+<p><code>变更摘要_时区全链路收尾_20261206_v1.docx</code></p>
+<p><code>变更说明_2026-12-23工作日志备忘入库_20261223_v1.docx</code></p>
+<p><code>变更说明_8屏加载态按钮置灰与守卫_20261216_v1.docx</code></p>
+<p><code>变更说明_M3体检补强_20261210.docx</code></p>
+<p><code>变更说明_PDF本地服务自动恢复_20261204_v1.docx</code></p>
+<p><code>变更说明_amend行尾修正与WARN明细_20261222_v1.docx</code></p>
+<p><code>变更说明_docs全量扫描缓存入库与超时调整_20261217_v1.docx</code></p>
+<p><code>变更说明_endsWith路由支持_20261207_v1.docx</code></p>
+<p><code>变更说明_md2docx目录回填页码_20261223_v1.docx</code></p>
+<p><code>变更说明_md2pdf实体还原_20261221_v1.docx</code></p>
+<p><code>变更说明_order重复键修复_20261204_v1.docx</code></p>
+<p><code>变更说明_seatMismatch自检_20261210.docx</code></p>
+<p><code>变更说明_v1变更材料进度入口下线_20261206_v1.docx</code></p>
+<p><code>变更说明_初估实稿偏差告警_20261208_v1.docx</code></p>
+<p><code>变更说明_前端单测与时区修复_20261206_v1.docx</code></p>
+<p><code>变更说明_原稿回写对齐前后对照_20261215_v1.docx</code></p>
+<p><code>变更说明_取证脚本修正_20261210.docx</code></p>
+<p><code>变更说明_启动器默认等待60秒_20261215_v1.docx</code></p>
+<p><code>变更说明_屏22分项与屏33撤回禁用_20261216_v1.docx</code></p>
+<p><code>变更说明_幂等缓存容量治理F4_20261216_v1.docx</code></p>
+<p><code>变更说明_文档内容WARN归因说明_20261221_v1.docx</code></p>
+<p><code>变更说明_文档纠错与体检强化_20261209_v1.docx</code></p>
+<p><code>变更说明_断言WARN消除_20261218_v1.docx</code></p>
+<p><code>变更说明_时区守卫公用化_20261206_v1.docx</code></p>
+<p><code>变更说明_权限体系收尾_20261207_v1.docx</code></p>
+<p><code>变更说明_查漏三处补强_20261210.docx</code></p>
+<p><code>变更说明_检查器自检补齐_20261211.docx</code></p>
+<p><code>变更说明_登录失败保护与审计改造_20261209_v1.docx</code></p>
+<p><code>变更说明_看门狗IgnoreTids白名单_20261222_v1.docx</code></p>
+<p><code>变更说明_脚本副作用检查M2_20261210.docx</code></p>
+<p><code>变更说明_记忆目录行尾与口令清理_20261214_v1.docx</code></p>
+<p><code>变更说明_项目长期记忆公式化修复_20261221_v1.docx</code></p>
+<p><code>未做事项_v1三域入口下线_20261206_v1.docx</code></p>
+<h2 id="section-4">说明（30）</h2>
+<p><code>404失败修复说明_20261218_v1.docx</code></p>
+<p><code>A-prime方案落地说明_memberCount告警_20261208_v1.docx</code></p>
+<p><code>S0-S5可解决项处置说明_20261204_v1.docx</code></p>
+<p><code>pre-push检查_only用法说明_20261225_v1.docx</code></p>
+<p><code>pre-push检查说明_20261220_v1.docx</code></p>
+<p><code>云端全量备份说明_20261204_v1.docx</code></p>
+<p><code>任务状态说明_M3交付物3_20261210.docx</code></p>
+<p><code>体检清单_16项检查说明_20261209_v1.docx</code></p>
+<p><code>使用说明_20261205_v1.docx</code></p>
+<p><code>使用说明_检查器自检与本次改动_20261211.docx</code></p>
+<p><code>分支上游追踪配置说明_20261216_v1.docx</code></p>
+<p><code>合并前检查说明_20261209_v1.docx</code></p>
+<p><code>屏20演示口径说明_质保7条_20261206_v1.docx</code></p>
+<p><code>扫描器降级说明_20261209_v1.docx</code></p>
+<p><code>探针参数改名说明_20261209_v1.docx</code></p>
+<p><code>改动文档内容校验说明_20261209_v1.docx</code></p>
+<p><code>方案A实施说明_本地30组_20261204_v1.docx</code></p>
+<p><code>方案B落地说明_memberCount实时计算_20261208_v1.docx</code></p>
+<p><code>无障碍修复说明_表格滚动区域_20261209_v1.docx</code></p>
+<p><code>检查器自检判据说明_六检查器_20261211.docx</code></p>
+<p><code>派遣建议_404修复说明时间证据补全_20261218_v1.docx</code></p>
+<p><code>清理执行内容说明_20261207_v1.docx</code></p>
+<p><code>独立可执行文件说明_20261209_v1.docx</code></p>
+<p><code>目录清理说明_20261207_v1.docx</code></p>
+<p><code>误报排查说明_PDF自检_20261206_v1.docx</code></p>
+<p><code>说明_行尾LF统一与验证_20261207_v1.docx</code></p>
+<p><code>远端可达性检查说明_20261209_v1.docx</code></p>
+<p><code>邮件正文_屏20演示口径说明_20261206_v1.docx</code></p>
+<p><code>重启前后状态对照与遗留项说明_20261204_v1.docx</code></p>
+<p><code>验证脚本使用说明_规则驱动抽查_20261209_v1.docx</code></p>
+<h2 id="section-5">清单（17）</h2>
+<p><code>30个项目组清单_20261208_v1.docx</code></p>
+<p><code>5条未决文档清单_20261222_v1.docx</code></p>
+<p><code>S0-S5重跑结果与问题清单_20261204_v1.docx</code></p>
+<p><code>T2T3原文与证据核对清单_20261221_v1.docx</code></p>
+<p><code>docx重建逐条明细_34处_20261209_v1.docx</code></p>
+<p><code>v1界面时区漏洞清单_20261206_v1.docx</code></p>
+<p><code>副作用检查_误报排除规则清单_20261211.docx</code></p>
+<p><code>反向验证_固定动作与检查清单_20261211.docx</code></p>
+<p><code>待人工确认清单_T4T5T6裁决_20261221_v1.docx</code></p>
+<p><code>本次工作改动清单_20261209_v1.docx</code></p>
+<p><code>清单条目数据模型设计_O2_20261218_v1.docx</code></p>
+<p><code>清单条目查漏_O2立项申请_20261218_v1.docx</code></p>
+<p><code>组合Skill清单_20261205_v1.docx</code></p>
+<p><code>裸尖括号处理明细_20处_20261209_v1.docx</code></p>
+<p><code>裸尖括号清单_18处_20261209_v1.docx</code></p>
+<p><code>阶段1可执行清单_角色与准入扩展_20261204_v1.docx</code></p>
+<p><code>页脚排版待验证项清单_20261208_v1.docx</code></p>
+<h2 id="section-6">报告（19）</h2>
+<p><code>PDF排版与批量生成核对报告_20261208_v1.docx</code></p>
+<p><code>Trae-CN两份材料核查报告_20261208_v1.docx</code></p>
+<p><code>cloud_integration_report_20261205_v1.docx</code></p>
+<p><code>memberCount字段排查报告_20261208_v1.docx</code></p>
+<p><code>云端迁移报告_90组转30组_20261204_v1.docx</code></p>
+<p><code>体检结论摘要_20261207_v1.docx</code></p>
+<p><code>判据规则_盖章版判定_20261208_v6.docx</code></p>
+<p><code>只读自检与突变验证测试报告_ref目录忽略检查器_20261216_v1.docx</code></p>
+<p><code>回滚还原执行情况核对报告_20261204_v1.docx</code></p>
+<p><code>平台全面体检报告_20261204_v1.docx</code></p>
+<p><code>报告链默认流程说明_20261223_v1.docx</code></p>
+<p><code>数据层专项评审报告_20261204_v1.docx</code></p>
+<p><code>服务进程反复消失排查报告_20261210_v1.docx</code></p>
+<p><code>未覆盖文档审计报告_14份_20261209_v1.docx</code></p>
+<p><code>界面三态截图测试报告_20261209_v1.docx</code></p>
+<p><code>界面三态截图测试报告_20261209_v2.docx</code></p>
+<p><code>缺陷修复报告_order重复键21000_20261204_v1.docx</code></p>
+<p><code>重启后三项检查报告_20261204_v1.docx</code></p>
+<p><code>项目收尾报告_20261207_v1.docx</code></p>
+<h2 id="section-7">AI预算员（13）</h2>
+<p><code>AI预算员_P2P3问题清单_20261210.docx</code></p>
+<p><code>AI预算员操作说明_20261208_v1.docx</code></p>
+<p><code>AI预算员操作说明_20261208_v2.docx</code></p>
+<p><code>AI预算员操作说明_20261208_v3.docx</code></p>
+<p><code>AI预算员操作说明_20261208_v4.docx</code></p>
+<p><code>AI预算员现阶段及后续工作计划_20261220_v1.docx</code></p>
+<p><code>AI预算员职责对照表_产品确认_20261210.docx</code></p>
+<p><code>AI预算员职责范围与实现审查_v3_20261210.docx</code></p>
+<p><code>AI预算员职责范围清单_v2_重跑_20261210.docx</code></p>
+<p><code>AI预算员职责边界与实现审查_20261210_v1.docx</code></p>
+<p><code>AI预算员计划_进度总结_T1-T6_20261221_v1.docx</code></p>
+<p><code>AI预算员边界复核立项_20261220_v1.docx</code></p>
+<p><code>AI预算员默认技能清单_20261216_v1.docx</code></p>
+<h2 id="section-8">排查/评估（10）</h2>
+<p><code>A3负责人与时间查证_20261209_v1.docx</code></p>
+<p><code>GitHub推送排查记录_20261212.docx</code></p>
+<p><code>P2-1评估_魔数10改为null_20261208_v1.docx</code></p>
+<p><code>groups-memberCount外部直读排查_20261208_v1.docx</code></p>
+<p><code>v2接口存在性校验评估_20261207_v1.docx</code></p>
+<p><code>云端备份核对xlsx复核结果_20261223_v1.docx</code></p>
+<p><code>复盘_三次规格与判断错误_20261210.docx</code></p>
+<p><code>抽查记录_三脚本4174检出_20261211.docx</code></p>
+<p><code>排查_按钮禁用态_加载中与空数据_20261216_v1.docx</code></p>
+<p><code>查漏补缺记录_O2条目级查漏_20261218_v1.docx</code></p>
+<h2 id="section-9">其他（7）</h2>
+<p><code>P3-14_背景段_20261209_v1.docx</code></p>
+<p><code>_angtest.docx</code></p>
+<p><code>_at.docx</code></p>
+<p><code>guard_editor_sdk空转看门狗_20261219_v1.docx</code></p>
+<p><code>分析_agentRosterView口径_20261210.docx</code></p>
+<p><code>对外沟通话术8版_20261207_v1.docx</code></p>
+<p><code>对外沟通话术备查_20261207_v1.docx</code></p>
+<h2 id="section-10">diff/统计（8）</h2>
+<p><code>47d5dea_推送diff展开_20261222_v1.docx</code></p>
+<p><code>78514eb_diff展开_20261222_v1.docx</code></p>
+<p><code>cc19d7b_diff展开_20261222_v1.docx</code></p>
+<p><code>md与pdf内容对比_一页摘要_20261221_v1.docx</code></p>
+<p><code>变更对比_行尾校验固化CI_d40c6ee_e419e76_20261215_v1.docx</code></p>
+<p><code>报告对比_ci-282b2c9_手工版vs标准版.docx</code></p>
+<p><code>提交41d9d02_diff统计_20261223_v1.docx</code></p>
+<p><code>说明_docs_diff自检去editor_sdk依赖_20261219_v1.docx</code></p>
+<h2 id="section-11">需求/规划（6）</h2>
+<p><code>00_交付文档总目录_20261207_v1.docx</code></p>
+<p><code>三项待确认_实现建议_20261210.docx</code></p>
+<p><code>交接备注_三个易踩的坑_20261207_v1.docx</code></p>
+<p><code>产品确认催办包_20261207_v1.docx</code></p>
+<p><code>需求界定_加固建议③_未知参数宽松指引_20261209_v1.docx</code></p>
+<p><code>需求纪要_20261205_v1.docx</code></p>
+<h2 id="section-12">权限体系（6）</h2>
+<p><code>供应商结算权限变更清单_20261207_v1.docx</code></p>
+<p><code>屏46权限矩阵修订建议_20261207_v1.docx</code></p>
+<p><code>待办追踪清单_权限体系_20261207_v1.docx</code></p>
+<p><code>权限体系交付交接单_20261207_v1.docx</code></p>
+<p><code>权限体系体检报告_20261207_v1.docx</code></p>
+<p><code>权限模型改造影响面分析_20261204_v1.docx</code></p>
+<h2 id="section-13">预算（7）</h2>
+<p><code>工程预算分支端到端走查记录_20261208_v1.docx</code></p>
+<p><code>预算书审批流转_契约裁决_20261205_v1.docx</code></p>
+<p><code>预算取费设计稿_20261220_v1.docx</code></p>
+<p><code>预算窗口数据模型设计_20261205_v1.docx</code></p>
+<p><code>预算窗口数据模型设计_评审要求书_20261205_v1.docx</code></p>
+<p><code>预算窗口设计_预审结论_20261205_v1.docx</code></p>
+<p><code>预算重议流程_契约裁决_20261205_v1.docx</code></p>
+<h2 id="section-14">规范/判据（7）</h2>
+<p><code>三档判定模式_可复用指南_20261207_v1.docx</code></p>
+<p><code>数据清理判据的两条教训_20261209_v1.docx</code></p>
+<p><code>文档命名规范化对照表_20261209_v1.docx</code></p>
+<p><code>新端点接入规范_window_acl_20261205_v1.docx</code></p>
+<p><code>权限矩阵契约规则说明_G11-G19_20261208_v1.docx</code></p>
+<p><code>项目护栏规则手册_20261208_v1.docx</code></p>
+<p><code>项目护栏规则手册_20261208_v2.docx</code></p>
+<h2 id="section-15">手册/速查（5）</h2>
+<p><code>CSS变量速查表_20261207_v1.docx</code></p>
+<p><code>体检命令手册_20261207_v1.docx</code></p>
+<p><code>对照表_flow与auth同名定义_20261207_v1.docx</code></p>
+<p><code>操作手册_三件套时效性验证3b_20261209_v1.docx</code></p>
+<p><code>文档版式参数对照表_20261208_v1.docx</code></p>
+<h2 id="section-16">工程/基础设施（4）</h2>
+<p><code>GitHub默认分支切换与推送记录_20261215_v1.docx</code></p>
+<p><code>Git合并拦截的两个固有限制_20261209_v1.docx</code></p>
+<p><code>提交历史索引_20261205_v1.docx</code></p>
+<p><code>补3个docx_推送命令与步骤_20261221_v1.docx</code></p>
+<h2 id="section-17">立项（5）</h2>
+<p><code>T4T5注入验证_quick与完整模式对比报告_20261224_v1.docx</code></p>
+<p><code>T4算量执行立项申请_20261222_v1.docx</code></p>
+<p><code>T5条目级AI生成立项申请_20261222_v1.docx</code></p>
+<p><code>T6跨外部勾稽立项申请_20261222_v1.docx</code></p>
+<p><code>项目立项与实施流程规范_20261218_v1.docx</code></p>
+<h2 id="section-18">设计/方案（5）</h2>
+<p><code>output目录排除版本管理方案_20261220_v1.docx</code></p>
+<p><code>v1变更材料表单下线方案_20261206_v1.docx</code></p>
+<p><code>我的邮箱入口与触发逻辑设计_20261206_v1.docx</code></p>
+<p><code>清理临时产物脚本方案_还原与预览_20261223_v1.docx</code></p>
+<p><code>项目交付方案_20261204_v1.docx</code></p>
+<h2 id="section-19">phase系列（5）</h2>
+<p><code>phase1_architecture_20261205_v1.docx</code></p>
+<p><code>phase1_decisions_20261205_v1.docx</code></p>
+<p><code>phase1_product_20261205_v1.docx</code></p>
+<p><code>phase3_test_report_20261205_v1.docx</code></p>
+<p><code>phase5_online_acceptance_20261205_v1.docx</code></p>
+<h2 id="section-20">任务卡（5）</h2>
+<p><code>任务卡_M1_面积入参边界校验_20261216_v1.docx</code></p>
+<p><code>任务卡_M2M3_未拆分暴露总价与金额白名单_20261216_v1.docx</code></p>
+<p><code>任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1.docx</code></p>
+<p><code>任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx</code></p>
+<p><code>任务卡_TC-RECT-20261210-01.docx</code></p>
+<h2 id="section-21">48屏/屏（4）</h2>
+<p><code>48屏与API对照表_阶段0_20261204_v1.docx</code></p>
+<p><code>48屏真实浏览器渲染验证报告_20261208_v1.docx</code></p>
+<p><code>57席编制明细_从48屏反推_20261207_v1.docx</code></p>
+<p><code>架构调整方案_以48屏UI套件为基准_20261204_v1.docx</code></p>
+<h2 id="section-22">验收（3）</h2>
+<p><code>5条未决文档_插件方验收步骤_20261222_v1.docx</code></p>
+<p><code>验收脚本硬编码计数排查_20261206_v1.docx</code></p>
+<p><code>验收脚本编写规范_20261206_v1.docx</code></p>
+<h2 id="section-23">AI其他（3）</h2>
+<p><code>AI工作流清理执行记录_20261209_v1.docx</code></p>
+<p><code>AI工作流演示数据清理说明_20261209_v1.docx</code></p>
+<p><code>AI角色职责边界与实现说明_20261209_v1.docx</code></p>
+<h2 id="section-24">AI资料员（3）</h2>
+<p><code>AI资料员岗位说明书_20261210_v1.docx</code></p>
+<p><code>AI资料员职责与工作流程_20261209_v1.docx</code></p>
+<p><code>AI资料员辅助能力说明_20261218_v1.docx</code></p>
+<h2 id="section-25">Spec（2）</h2>
+<p><code>Spec_A_窗口划分裁决_20261204_v1.docx</code></p>
+<p><code>Spec_B_身份与窗口角色枚举_20261204_v1.docx</code></p>
+<h2 id="section-26">归档（2）</h2>
+<p><code>归档文档_护栏体系与偏差告警_20261208_v1.docx</code></p>
+<p><code>推送内容归档_20261215_v1.docx</code></p>
+<h2 id="section-27">环境准入（2）</h2>
+<p><code>环境准入说明_20261209_v1.docx</code></p>
+<p><code>环境准入说明_团队分发版_20261209_v2.docx</code></p>
+<h2 id="section-28">门禁检查（2）</h2>
+<p><code>门禁检查摘要_20261225_v1.docx</code></p>
+<p><code>门禁检查汇报_20261225_v1.docx</code></p>
+<h2 id="section-29">Windows兼容（1）</h2>
+<p><code>Windows兼容适配_修改点与团队分工_20261225_v1.docx</code></p>
+<h2 id="section-30">修复（1）</h2>
+<p><code>整改通知_RECT-20261210-01.docx</code></p>
+<h2 id="section-31">运维/日志（1）</h2>
+<p><code>日志保留策略_backend日志_20261210_v2.docx</code></p>
+<h2 id="section-32">测试（1）</h2>
+<p><code>测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1.docx</code></p>
+<h2 id="section-33">配置/环境（1）</h2>
+<p><code>配置链路_临期预警窗口amberWindowDays_20261214_v1.docx</code></p>
+<h2 id="section-34">MEMORY/记忆（1）</h2>
+<p><code>项目长期记忆_20261207_v1.docx</code></p>
+</section>
+</body>
+</html>

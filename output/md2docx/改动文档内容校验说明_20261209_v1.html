@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>改动文档内容校验说明（方案 B）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">改动文档内容校验说明（方案 B）</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、要解决的盲区</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">之前的状况</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">为什么不做全量校验</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、触发范围（哪些文件会被校验）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">三路合并</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">过滤条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">不校验的对象</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、判断依据</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">核心判据：转换器的 missing</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">为什么要分 FAIL 和 KNOWN</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">为什么不用扫描器</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">四、不覆盖正式文件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">五、接入体检</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">新增第 17 项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">实测效果</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">六、单独调用方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">七、实现中踩的一个坑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">八、验证记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">九、遗留</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-09</td></tr>
+<tr><td>目的</td><td>补上「docx 内容被吞但文件存在 → 体检仍 PASS」的盲区</td></tr>
+<tr><td>方案</td><td>只校验 git 改动过的 md，跳过未改动的</td></tr>
+<tr><td>成本</td><td>秒级（改 1 份约 3 秒；改 10 份约 30 秒）</td></tr>
+<tr><td>接入位置</td><td><code>verify_all_20261207.mjs</code> 第 17 项（编号 6c）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、要解决的盲区</h1>
+<h2 id="section-2">之前的状况</h2>
+<p>体检第 6 项「文档三件套」只查文件<strong>是否存在</strong>：</p>
+<table class="code"><tbody><tr><td>
+md 里有 npm view 加 pkg 占位符（转换时被吞）<br>→ docx 正常生成、文件存在<br>→ 第 6 项 PASS<br>→ 结论 PASS / 失败 0
+</td></tr></tbody></table>
+<p>实测确认过：内容被吞了，体检照样全绿。</p>
+<h2 id="section-3">为什么不做全量校验</h2>
+<p>对 101 份 md 各跑一次完整转换，实测 <strong>3 秒/份 ≈ 5 分钟</strong>，</p>
+<p>不适合放进每次体检（<code>verify:quick</code> 目前约 3 秒）。</p>
+<h1 id="section-4">二、触发范围（哪些文件会被校验）</h1>
+<h2 id="section-5">三路合并</h2>
+<table>
+<thead><tr><th>来源</th><th>命令</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>未暂存的修改</td><td><code>git diff --name-only</code></td><td>改了还没 add</td></tr>
+<tr><td>已暂存的修改</td><td><code>git diff --cached --name-only</code></td><td>add 了还没 commit</td></tr>
+<tr><td>未跟踪的新文件</td><td><code>git ls-files --others --exclude-standard</code></td><td>新建还没 add</td></tr>
+</tbody></table>
+<p>三者取并集，覆盖「工作区里所有与 HEAD 不同的 md」。</p>
+<h2 id="section-6">过滤条件</h2>
+<table class="code"><tbody><tr><td>
+路径以 docs/ 开头   且   以 .md 结尾<br>且 不在 md2docx_batch.py 的 EXCLUDE 黑名单里
+</td></tr></tbody></table>
+<p>EXCLUDE 里是手工精排件（如 <code>48屏与API对照表</code>），</p>
+<p>它们的 docx 由人工维护，批量转换会覆盖，所以不纳入。</p>
+<h2 id="section-7">不校验的对象</h2>
+<table>
+<thead><tr><th>对象</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>未改动的 md</td><td>内容没变，上一轮已验过，重复查只是浪费</td></tr>
+<tr><td>docs/ 之外的 md</td><td>仓库根的临时文档不参与三件套体系</td></tr>
+<tr><td>docx / pdf</td><td>它们是产物；校验的是「源 md 转过去有没有丢」</td></tr>
+<tr><td>EXCLUDE 黑名单内的 md</td><td>人工精排件，不走批量转换</td></tr>
+</tbody></table>
+<h1 id="section-8">三、判断依据</h1>
+<h2 id="section-9">核心判据：转换器的 missing</h2>
+<p>对每份改动的 md 跑一次<strong>完整转换</strong>（不是 <code>--dry</code>，因为 dry 不校验内容），</p>
+<p>从输出里读 <code>缺失 N</code>：</p>
+<table class="code"><tbody><tr><td>
+缺失 0                        → PASS<br>缺失大于 0，且文件里有「小于号后接字母」→ FAIL（真丢内容）<br>缺失大于 0，但文件里没有此类位置 → KNOWN（可能是实体误报，人工看）
+</td></tr></tbody></table>
+<h2 id="section-10">为什么要分 FAIL 和 KNOWN</h2>
+<p>转换器对合法的 HTML 实体（与号 gt 分号、与号 lt 分号这种写法）也会报缺失 —— 实测确认过。</p>
+<p>项目当前 <strong>0 份文档含 HTML 实体</strong>，所以这个分支实际不会触发。</p>
+<p>但规则上要防住，避免将来引入实体后误判为缺陷。</p>
+<h2 id="section-11">为什么不用扫描器</h2>
+<p><code>scan_bare_angles_md.py</code> 误报率约 87%（27 份报 47 处，实际只有 5 处真问题）。</p>
+<p>它是辅助工具，不能当判据。本检查走的是真实转换，不用静态扫描。</p>
+<h1 id="section-12">四、不覆盖正式文件</h1>
+<p>这是实现上的关键点。</p>
+<p><code>md2docx_batch.py</code> 里 <code>docx_path = os.path.join(DOCS, name + '.docx')</code> 是<strong>硬编码</strong>的，</p>
+<p>直接跑会覆盖正式 docx。</p>
+<p>当前的保护方式：</p>
+<table class="code"><tbody><tr><td>
+跑之前：若存在正式 docx → 备份为 .chkbak<br>跑转换：读 missing<br>跑之后：把 .chkbak 移回去（原本没有 docx 的，删掉本次产物）
+</td></tr></tbody></table>
+<p>这样校验完，正式交付件的内容一个字节都不变。</p>
+<h1 id="section-13">五、接入体检</h1>
+<h2 id="section-14">新增第 17 项</h2>
+<p>在 <code>verify_all_20261207.mjs</code> 中位于第 6 项之后（编号 6c）：</p>
+<table>
+<thead><tr><th>脚本输出</th><th>体检级别</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>无改动</td><td>PASS</td><td>本轮无改动 md，无需校验</td></tr>
+<tr><td>全部通过</td><td>PASS</td><td>N 份改动 md 内容完整</td></tr>
+<tr><td>有真丢内容</td><td><strong>FAIL</strong></td><td>列出前 3 个文件名</td></tr>
+<tr><td>有缺失但无尖括号</td><td>KNOWN</td><td>可能是实体误报</td></tr>
+<tr><td>git 不可用</td><td>SKIP</td><td>无法确定改动范围</td></tr>
+<tr><td>脚本异常</td><td>SKIP</td><td>不阻断</td></tr>
+</tbody></table>
+<h2 id="section-15">实测效果</h2>
+<p>植入一处 npm view 加 pkg 占位符到某份 md 后跑体检：</p>
+<table class="code"><tbody><tr><td>
+✗ 改动文档内容    1 份转换后丢内容（共校验 1 份改动）<br>   └ docs/页脚排版待验证项清单_20261208_v1.md  缺失 1（且有小于号+字母的可疑位置）<br>结论：FAIL　17 项检查　失败 2
+</td></tr></tbody></table>
+<p><strong>之前这种情况是全 PASS 的。</strong> 盲区已补上。</p>
+<h1 id="section-16">六、单独调用方式</h1>
+<table class="code"><tbody><tr><td>
+npm run check:docs-diff                      # 检查本次改动<br>python3 scripts/check_changed_docs_content.py<br>python3 scripts/check_changed_docs_content.py --list          # 只列出会查哪些<br>python3 scripts/check_changed_docs_content.py --base HEAD~1   # 对比某次提交
+</td></tr></tbody></table>
+<p>退出码：</p>
+<table>
+<thead><tr><th>码</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>无改动，或全部通过</td></tr>
+<tr><td>1</td><td>存在真丢内容</td></tr>
+<tr><td>2</td><td>git 不可用等环境问题</td></tr>
+</tbody></table>
+<h1 id="section-17">七、实现中踩的一个坑</h1>
+<p><strong>git 默认转义非 ASCII 路径。</strong></p>
+<table class="code"><tbody><tr><td>
+git diff --name-only<br>→ &quot;docs/CSS\345\217\230\351\207\217...md&quot;
+</td></tr></tbody></table>
+<p>中文文件名被写成八进制转义，<code>startswith('docs/')</code> 判断直接失效，</p>
+<p>导致「改了文件却检出 0 个」——脚本静默通过。</p>
+<p>必须加 <code>-c core.quotepath=false</code>：</p>
+<table class="code"><tbody><tr><td>
+subprocess.run([&#x27;git&#x27;, &#x27;-c&#x27;, &#x27;core.quotepath=false&#x27;, &#x27;diff&#x27;, &#x27;--name-only&#x27;])
+</td></tr></tbody></table>
+<p>这个坑是靠<strong>反向验证</strong>发现的：故意改一份中文名文档，脚本报「本次无改动」，</p>
+<p>才暴露出问题。若只测「无改动时正常」，永远发现不了。</p>
+<h1 id="section-18">八、验证记录</h1>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>无改动时</td><td>输出「本次无改动的 docs/*.md」，退出码 0 ✅</td></tr>
+<tr><td>改 1 份含问题</td><td>准确检出该份，退出码 1 ✅</td></tr>
+<tr><td>只查改动，不查其余 100 份</td><td>只报 1 份 ✅</td></tr>
+<tr><td>内容还原后</td><td>自动回到「无改动」状态 ✅</td></tr>
+<tr><td>体检端到端拦截</td><td>第 17 项 FAIL，结论 FAIL ✅</td></tr>
+<tr><td>不覆盖正式 docx</td><td>校验后 <code>git status</code> 无 docx 变动 ✅</td></tr>
+<tr><td>全量测试</td><td>801 通过 / 0 失败 ✅</td></tr>
+</tbody></table>
+<h1 id="section-19">九、遗留</h1>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>首次提交的文档</td><td>若 md 一直是「未改动」状态，不会被校验。可用 <code>--base &lt;commit&gt;</code> 指定对比基线</td></tr>
+<tr><td>转换耗时</td><td>改 10 份约 30 秒，仍属可接受；超过 20 份会明显变慢</td></tr>
+<tr><td>实体误报</td><td>当前 0 份文档含实体，实际不触发；若将来引入，会落到 KNOWN 而非 FAIL</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：脚本实测、体检输出、<code>npm test</code> 结果</p>
+</section>
+</body>
+</html>

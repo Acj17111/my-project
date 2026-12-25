@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员（AI_BUDGET）职责范围 · 实现审查 · 运行验证</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员（AI_BUDGET）职责范围 · 实现审查 · 运行验证</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、职责范围：主要工作内容与边界</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 定性（未变）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 五段主职责（本次 v2→v3 的主要变化）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 R5 查漏的具体能力边界</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">1.4 五条边界（全部实测 5/5 拒绝）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">1.5 附带能力</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">二、功能空间评估与优化方向</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">2.1 已具备的能力</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.2 可优化方向（按性价比）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">三、代码全面检查：7 个潜在问题</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">3.1 【建议修】C3 与 C4 完全等价，屏上「4 项」实际只有 3 个独立事实</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.2 【已知，不可经 API 写入】查漏的 4 个盲区</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.3 【注意】GET /books 体积增大 49%（可接受）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.4 【已修】空数组被渲染成绿色「通过」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.5 【已修】用户可见文案与事实相反</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">3.6 【观察】agentCalls 的 area 字段语义依赖调用方自觉</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">3.7 【观察】C2 的 catch 分支未被测试覆盖</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">四、实际运行验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">4.1 权限矩阵（5/5 拒绝，2/2 可读）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">4.2 五段职责实跑（PG-005 完整链路 20/20）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">4.3 查漏实际输出（线上真实数据 PG-026）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">4.4 调用记录五类动作（线上 27 条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">4.5 测试与体检</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-24">五、结论</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-25">5.1 职责范围相对上次的变化</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">5.2 功能是否正常</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">5.3 最值得处理的一件事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">5.4 不建议现在做的</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档版本</td><td><strong>v3 · 2026-12-10 17:25</strong></td></tr>
+<tr><td>上次评估</td><td>v2 · 16:20（重跑版）· v1 · 14:40（初版）</td></tr>
+<tr><td>本次触发</td><td><code>c213487</code> 落地了 unsplit 补记与查漏轻量版，<strong>职责范围有实质变化</strong></td></tr>
+<tr><td>验证环境</td><td>服务 PID 19792 · <code>http://127.0.0.1:4174</code> · cloud 模式</td></tr>
+<tr><td>本次实测</td><td>预算测试 10 文件 <strong>110 项全绿</strong> · 边界 <strong>5/5 拒绝</strong> · 全链路 <strong>20/20</strong> · 体检 <strong>PASS 22 项</strong></td></tr>
+<tr><td>结论</td><td><strong>职责从 4 段扩为 5 段</strong>；功能正常；发现 <strong>7 个潜在问题</strong>（1 个建议修）</td></tr>
+</tbody></table>
+<p class="quote"><strong>2026-12-17 复核（后记）</strong>：本报告为 2026-12-10 时点快照。其后以下结论已被提交修正，阅读时请以「当前」为准 — - <strong>O1（C3/C4 冗余）</strong>：已修（<code>bda597b</code>）——C4 改为「清单数量恰 3 张」，查漏扩为 <strong>9 项</strong>（C1/C2/C2b/C3/C4/C5/C6/C7/C8，<code>269b71a</code> / <code>422d580</code> / <code>d889076</code> / <code>454ff48</code>） - <strong>O5（AI 读自己调用记录）</strong>：已完成（<code>34df8ea</code>，方案 B：放开 + 服务端强制 <code>agentId=本人</code> 收窄） - <strong>O2（条目级查漏）</strong>：✅ 已完成（2026-12-18）—— 立项 <code>TC-O2-20261218-01</code>，<code>budgetItems</code> 集合 + 模板 + C9-C12 + 条目 CRUD；checks 21 项（<code>82e9d17</code> / <code>6d4e585</code> / <code>baaaf7d</code>） - 1.3 节「四项自洽校验」的示例输出为当时快照，现为 9 项</p>
+<h1 id="section-1">一、职责范围：主要工作内容与边界</h1>
+<h2 id="section-2">1.1 定性（未变）</h2>
+<p class="quote"><strong>AI 预算员是「算钱的角色」，不是「签字拍板的角色」。</strong> 8 个业务角色中独一份：既非常人、又能看全部金额。</p>
+<h2 id="section-3">1.2 五段主职责（本次 v2→v3 的主要变化）</h2>
+<table>
+<thead><tr><th>#</th><th>职责</th><th>环节</th><th>端点</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><strong>R1</strong></td><td>初估</td><td>定档后、出稿前</td><td><code>POST .../window/{code}/estimate</code></td><td>v1 已有</td></tr>
+<tr><td><strong>R2</strong></td><td>商议</td><td>方案迭代</td><td><code>POST .../window/{code}/iterations</code></td><td>v1 已有</td></tr>
+<tr><td><strong>R3</strong></td><td>出稿</td><td>生成正式版本</td><td><code>POST /api/v2/budget/books</code></td><td>v1 已有</td></tr>
+<tr><td><strong>R4a</strong></td><td>拆清单</td><td>确认后拆解</td><td><code>POST .../books/{id}/split</code></td><td>v1 已有</td></tr>
+<tr><td><strong>R4b</strong></td><td><strong>撤回拆分</strong></td><td>拆错了回退</td><td><code>POST .../books/{id}/unsplit</code></td><td><strong>本次补记调用记录</strong></td></tr>
+<tr><td><strong>R5</strong></td><td><strong>查漏校验</strong></td><td>拆完自检</td><td>随 <code>split</code> / <code>GET /books</code> 响应返回</td><td><strong>本次新增</strong></td></tr>
+</tbody></table>
+<p><strong>R5 是新职责</strong>：屏 33 标题一直是「报价清单拆分<strong>与查漏</strong>」，但此前只实现了拆分。本次补上轻量版查漏。</p>
+<h2 id="section-4">1.3 R5 查漏的具体能力边界</h2>
+<p><strong>能查</strong>（四项自洽校验，实测输出）：</p>
+<table class="code"><tbody><tr><td>
+✓ C1 三清单金额之和 = 整档总额     | 58880 + 50637 + 8243 = 117760，总额 117760<br>✓ C2 三清单项数之和 = 档位配置     | 清单 60 项，档位配置 60 项<br>✓ C3 各清单金额与当前算法一致      | 与当前算法一致<br>✓ C4 差额补齐落在辅材             | 材料 58880 / 劳务 50637 / 辅材 8243
+</td></tr></tbody></table>
+<p><strong>查不了</strong>（能力边界，已在界面明确告知用户）：</p>
+<ul><li>缺了哪个具体条目 —— <code>split.lists</code> 只有金额与项数，<strong>没有条目明细</strong></li><li>需要先建「清单条目」数据模型，属独立功能</li></ul>
+<h2 id="section-5">1.4 五条边界（全部实测 5/5 拒绝）</h2>
+<table>
+<thead><tr><th>不做</th><th>错误码</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>定档</td><td><code>TIER_DECIDE_FORBIDDEN</code></td><td>✅ 403</td></tr>
+<tr><td>业主确认</td><td><code>APPROVAL_STEP_FORBIDDEN</code></td><td>✅ 403</td></tr>
+<tr><td>作废</td><td><code>BOOK_VOID_FORBIDDEN</code></td><td>✅ 403</td></tr>
+<tr><td>锁定</td><td><code>BOOK_LOCK_FORBIDDEN</code></td><td>✅ 403</td></tr>
+<tr><td>发起重议</td><td><code>RENEGOTIATE_FORBIDDEN</code></td><td>✅ 403</td></tr>
+</tbody></table>
+<p><strong>N3/N4 共性理由</strong>：出稿人是它，撤销权也在它 = 自己审自己。</p>
+<h2 id="section-6">1.5 附带能力</h2>
+<table>
+<thead><tr><th>能力</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>读档案</td><td>8 类档案可读，<code>canMoneyArchive</code> 白名单含 AI_BUDGET → <strong>能看金额</strong>（与 AI 资料员的关键分野）</td></tr>
+<tr><td>可进 19 屏</td><td>核心 6 屏（28/30/31/33/34/37）+ 通用 13 屏</td></tr>
+<tr><td><strong>调用记录</strong></td><td><strong>五类动作全部记录</strong>（本次四类→五类），但<strong>自己无权读取</strong>（<code>/agents</code> 返回 403）</td></tr>
+</tbody></table>
+<h1 id="section-7">二、功能空间评估与优化方向</h1>
+<h2 id="section-8">2.1 已具备的能力</h2>
+<table>
+<thead><tr><th>能力</th><th>成熟度</th></tr></thead>
+<tbody>
+<tr><td>三档预算计算</td><td>高。<code>splitAmounts</code> 差额补齐，三档数值与设计稿精确一致</td></tr>
+<tr><td>版本化预算书</td><td>高。版本号 <code>max+1</code> 而非自增计数器（避免并发撞号）</td></tr>
+<tr><td>四步审批链</td><td>高。顺序常量单一真源，<code>nextStep</code> 前后端同源</td></tr>
+<tr><td>状态机</td><td>高。4 态 + 幂等设计，<code>book.split</code> 存在性是真源而非 status</td></tr>
+<tr><td><strong>查漏自洽校验</strong></td><td><strong>中</strong>。四项中 C3/C4 冗余（见 3.1）</td></tr>
+<tr><td>调用记录</td><td>高。五类动作 + <code>byAction</code> 分组 + <code>scanned</code>/<code>skipped</code> 对账</td></tr>
+</tbody></table>
+<h2 id="section-9">2.2 可优化方向（按性价比）</h2>
+<table>
+<thead><tr><th>#</th><th>方向</th><th>收益</th><th>工作量</th></tr></thead>
+<tbody>
+<tr><td><strong>O1</strong></td><td><strong>修 C3/C4 冗余</strong>（见 3.1）</td><td>屏 33 从「4 项」变「4 项真检查」，顺带堵住「多出第 4 张清单」漏洞</td><td><strong>小</strong>（~10 行）</td></tr>
+<tr><td><strong>O2</strong></td><td><strong>条目级查漏</strong></td><td>✅ <strong>已完成</strong>（2026-12-18）：<code>budgetItems</code> + 模板 + C9-C12（<code>82e9d17</code> / <code>6d4e585</code> / <code>baaaf7d</code>）；checks 21 项</td><td><strong>大</strong>（已建数据模型并落地）</td></tr>
+<tr><td>O3</td><td><code>unsplit</code> 的前置条件提示</td><td>现在 409 <code>SPLIT_ALREADY_SENT</code> 才告知「已发出不能撤」，可提前在 UI 禁用按钮</td><td>小</td></tr>
+<tr><td>O4</td><td>屏 22 展示 <code>byAction</code> 五类分项</td><td>现在只显示总数，看不出「拆了几次撤了几次」</td><td>小</td></tr>
+<tr><td>O5</td><td>AI 查看自己的调用记录</td><td>✅ <strong>已完成</strong>（<code>34df8ea</code>，方案 B 放开 + 服务端强制 <code>agentId=本人</code> 收窄）</td><td>中</td></tr>
+</tbody></table>
+<h1 id="section-10">三、代码全面检查：7 个潜在问题</h1>
+<h2 id="section-11">3.1 【建议修】C3 与 C4 完全等价，屏上「4 项」实际只有 3 个独立事实</h2>
+<p><strong>位置</strong>：<code>shared/budget_tiers.js:289-318</code>（C3 在 :296，C4 在 :317）</p>
+<p><strong>问题</strong></p>
+<p>C3 用 <code>splitAmounts(total, tierKey)</code> 复算三个金额；</p>
+<p>C4 在 <code>:306-312</code> 把同一套算术<strong>又写了一遍</strong>：</p>
+<table class="code"><tbody><tr><td>
+const em = Math.round(rounded * ratio.material);<br>const el = Math.round(rounded * ratio.labor);<br>const ea = rounded - em - el;<br>c4ok = m === em &amp;&amp; l === el &amp;&amp; a === ea;
+</td></tr></tbody></table>
+<p>而 <code>splitAmounts</code> 内部正是这四行。<strong>同一输入、同一算术 → 永远同真同假。</strong></p>
+<p><strong>实测确认</strong>（穷举 4,380 组，覆盖三档 × 总额 0~20 万）：</p>
+<table class="code"><tbody><tr><td>
+穷举 4380 组，C3 与 C4 分歧 0 次
+</td></tr></tbody></table>
+<p><strong>后果</strong></p>
+<p>屏上写「<strong>4 项全部一致</strong>」，用户以为是 4 个独立检查，实际只有 3 个。且 <strong>C4 的失败分支零测试覆盖</strong>（<code>grep C4.*false</code> = 0），因为它在原理上不可单独触发。</p>
+<p><strong>建议改法</strong>（QA 也建议这条）</p>
+<p>把 C4 换成<strong>有独立失败面</strong>的检查，例如「lists 恰好 3 张清单，不多不少」：</p>
+<table class="code"><tbody><tr><td>
+// C4 清单数量恰为 3（material / labor / auxiliary），不多不少<br>const KEYS = [&#x27;material&#x27;, &#x27;labor&#x27;, &#x27;auxiliary&#x27;];<br>const actual = Object.keys(L);<br>const extra = actual.filter((k) =&gt; !KEYS.includes(k));<br>const missing = KEYS.filter((k) =&gt; !actual.includes(k));<br>c4ok = extra.length === 0 &amp;&amp; missing.length === 0;
+</td></tr></tbody></table>
+<p><strong>为什么这条有价值</strong>：见 3.2 —— 它能顺带堵住一个真实漏洞。</p>
+<h2 id="section-12">3.2 【已知，不可经 API 写入】查漏的 4 个盲区</h2>
+<p><strong>实测确认</strong>（手工构造脏数据）：</p>
+<table>
+<thead><tr><th>#</th><th>手法</th><th>实测结果</th><th>可达性</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>material.count=39 / labor.count=15 / aux=6</code>（和仍 60）</td><td><strong>四项全过</strong></td><td>仅手改库</td></tr>
+<tr><td>2</td><td><code>lists.extra = {amount:500}</code> 多第 4 张清单</td><td><strong>四项全过</strong></td><td>仅手改库</td></tr>
+<tr><td>3</td><td><code>amountTotal = 0</code> 或负数</td><td><strong>四项全过</strong></td><td>仅手改库</td></tr>
+<tr><td>4</td><td><code>lists.material.ratio</code> 0.50→0.99</td><td><strong>四项全过</strong></td><td>仅手改库</td></tr>
+</tbody></table>
+<p><strong>根因</strong>：C2 只比<strong>项数之和</strong>，不比逐清单项数；C1-C4 都不校验「清单数量」和「金额为正」；<code>ratio</code> 字段无人覆盖。</p>
+<p><strong>判断</strong>：均<strong>不可经 API 写入</strong>（API 只会按 <code>splitAmounts</code> 正确生成），属纵深防御缺口，<strong>不是线上 bug</strong>。</p>
+<p><strong>建议</strong>：3.1 的改法能堵住 #2；#1 可在 C2 里加逐清单比对（+3 行）；#3 可在 C1 里加 <code>total &gt; 0</code> 前置。</p>
+<h2 id="section-13">3.3 【注意】GET /books 体积增大 49%（可接受）</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:6440</code></p>
+<p><strong>实测</strong>（QA 提供）：每本已拆书 <code>checks</code> 约 <strong>+511 B</strong>（相对该本自身 +49%）；20 个历史版本合计 +10.2 KB（21 KB→31 KB）；未拆书 <code>checks:null</code> 只 +14 B。</p>
+<p><strong>耗时</strong>：<code>splitChecks</code> <strong>0.54–0.77 µs/本</strong>，20 本合计 0.011 ms，占端点总耗时 <strong>6.1%</strong>。</p>
+<p><strong>判断</strong>：<strong>可接受</strong>。不做的话刷新后屏 33 只能显示「未校验」，而前端已在 <code>loadSplit</code> 里写了消费 <code>selBook.checks</code> 的代码，两件事是配套的。</p>
+<p><strong>替代方案评估</strong>（已否）：</p>
+<ul><li>让前端自己算 → 第二个真源，踩项目最忌的线</li><li><code>?withChecks=1</code> 按需 → 一旦某处忘传就精确重演「刷新就未校验」的 bug</li></ul>
+<h2 id="section-14">3.4 【已修】空数组被渲染成绿色「通过」</h2>
+<p><strong>位置</strong>：<code>public/v2/skeleton.js</code> 查漏卡片头</p>
+<p><strong>问题</strong>：<code>ckBad === 0</code> 漏判 <code>items.length &gt; 0</code>。当 <code>checks={ok:true, items:[]}</code> 时卡片头画成绿色「0 项全部一致」，卡片体却写「结果为空 / 未校验」—— 同一张卡片自相矛盾。</p>
+<p><strong>这正是规格里写死的禁令</strong>（空数组不当作通过）。<strong>已在 <code>c213487</code> 修复</strong>，实测四种输入：无 checks / 空数组 → 未校验；4 项全过 → 全一致；3 项异常 → 异常。</p>
+<p><strong>为什么自动化测试没抓到</strong>：后端 <code>splitChecks</code> 永远返回 ≥1 项，这个分支线上触发不到。属「边界 + 规格违规」。</p>
+<h2 id="section-15">3.5 【已修】用户可见文案与事实相反</h2>
+<p><strong>位置</strong>：<code>public/v2/skeleton.js</code> <code>s33-checks-note</code></p>
+<p><strong>原问题</strong>：写「刷新页面或切换项目组后需重新拆分才能看到」——加入 <code>GET /books</code> 现算后<strong>已不成立</strong>。</p>
+<p><strong>这是业主能读到的错误信息</strong>。已在 <code>c213487</code> 修正，连带修三处过时注释。</p>
+<h2 id="section-16">3.6 【观察】agentCalls 的 area 字段语义依赖调用方自觉</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:2833</code> 附近 <code>numOrNull</code></p>
+<p>各调用点都传原值（如 <code>area: win.area</code>），由 <code>numOrNull</code> 转 null/数字。但<strong>没有任何机制阻止</strong>调用方写 <code>Number(x) || 0</code> —— 那会把「未知」记成 0 ㎡。</p>
+<p><strong>当前状态</strong>：五处调用点全部正确（<code>grep "|| 0"</code> 在 recordAgentCall 调用点 = 0 命中）。</p>
+<p><strong>建议</strong>：可加一条静态检查（<code>scripts/</code> 下扫描 <code>recordAgentCall</code> 调用是否含 <code>|| 0</code>），也可不加（现有注释已写明理由）。</p>
+<h2 id="section-17">3.7 【观察】C2 的 catch 分支未被测试覆盖</h2>
+<p><strong>位置</strong>：<code>shared/budget_tiers.js:271-279</code></p>
+<p>未知档位时 <code>splitCounts</code> 抛错 → C2 记 false。这条分支<strong>无测试覆盖</strong>（<code>grep C2</code> 只有 code 列表断言，无一条断言 C2 变红）。</p>
+<p><strong>影响</strong>：若将来 <code>splitCounts</code> 行为变化，这条静默失效也不会被发现。</p>
+<p><strong>建议</strong>：补一条「未知 tierKey → C2 红」的用例（约 5 行）。</p>
+<h1 id="section-18">四、实际运行验证</h1>
+<h2 id="section-19">4.1 权限矩阵（5/5 拒绝，2/2 可读）</h2>
+<table class="code"><tbody><tr><td>
+读取：<br>  /api/v2/budget/tiers                    → 200<br>  /api/v2/budget/windows?projectId=PG-001 → 200<br>&nbsp;<br>边界（AI 尝试越权，全部拒绝）：<br>  tier         → TIER_DECIDE_FORBIDDEN<br>  void         → BOOK_VOID_FORBIDDEN<br>  lock         → BOOK_LOCK_FORBIDDEN<br>  approve      → APPROVAL_STEP_FORBIDDEN<br>  renegotiate  → RENEGOTIATE_FORBIDDEN
+</td></tr></tbody></table>
+<h2 id="section-20">4.2 五段职责实跑（PG-005 完整链路 20/20）</h2>
+<table class="code"><tbody><tr><td>
+AI 出稿 → 设计复核 → 项管审核 → 业主确认 → 拆分 → 查漏校验 → 撤回 → 再拆 → 还原<br>&nbsp;<br>checks.ok=true 项：C1:✓ C2:✓ C3:✓ C4:✓<br>checks 未落库（book.split 无该字段）<br>GET /books 对已拆的书带 checks（刷新后仍可见）<br>撤回落了一条 BUDGET_BOOK_UNSPLIT<br>记录：agentCode=AIB-005 role=AI_BUDGET amt=117760 actionLabel=清单撤回<br>byAction: {ESTIMATE:5, ITERATION:1, CREATE:5, SPLIT:8, UNSPLIT:5}<br>全部分项之和 === total<br>窗口终态：NEGOTIATING（已还原）
+</td></tr></tbody></table>
+<h2 id="section-21">4.3 查漏实际输出（线上真实数据 PG-026）</h2>
+<table class="code"><tbody><tr><td>
+checks.ok = true<br>  ✓ C1 三清单金额之和 = 整档总额   | 58880 + 50637 + 8243 = 117760，总额 117760<br>  ✓ C2 三清单项数之和 = 档位配置   | 清单 60 项，档位配置 60 项<br>  ✓ C3 各清单金额与当前算法一致    | 与当前算法一致<br>  ✓ C4 差额补齐落在辅材           | 材料 58880 / 劳务 50637 / 辅材 8243
+</td></tr></tbody></table>
+<h2 id="section-22">4.4 调用记录五类动作（线上 27 条）</h2>
+<table class="code"><tbody><tr><td>
+{清单撤回:4, 清单拆分:6, 预算书出稿:4, 方案迭代:1, AI 初估:12}
+</td></tr></tbody></table>
+<h2 id="section-23">4.5 测试与体检</h2>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>预算测试 10 文件</td><td><strong>110 项全绿</strong></td></tr>
+<tr><td><code>npm run verify:quick</code></td><td><strong>PASS 22 项 0 失败</strong></td></tr>
+<tr><td><code>check:v2api</code></td><td>75 / 75</td></tr>
+<tr><td>屏级准入</td><td><strong>19 屏</strong>（核心 6 + 通用 13）</td></tr>
+</tbody></table>
+<h1 id="section-24">五、结论</h1>
+<h2 id="section-25">5.1 职责范围相对上次的变化</h2>
+<table>
+<thead><tr><th>项</th><th>v2（16:20）</th><th><strong>v3（17:25）</strong></th></tr></thead>
+<tbody>
+<tr><td>主职责段数</td><td>4 段</td><td><strong>5 段</strong>（新增 R5 查漏）</td></tr>
+<tr><td><code>agentCalls</code> 动作</td><td>4 类</td><td><strong>5 类</strong>（新增清单撤回）</td></tr>
+<tr><td>unsplit 是否记调用</td><td>❌ 不记</td><td>✅ <strong>记</strong></td></tr>
+<tr><td>屏 33「查漏」</td><td>❌ 名不副实</td><td>✅ <strong>已实现轻量版</strong></td></tr>
+<tr><td>边界</td><td>5 条</td><td>5 条（未变）</td></tr>
+<tr><td>屏级准入</td><td>19 屏</td><td>19 屏（未变）</td></tr>
+</tbody></table>
+<h2 id="section-26">5.2 功能是否正常</h2>
+<p><strong>是。</strong> 五段职责全部可用，边界全部生效，全链路 20/20，110 项测试全绿，体检 PASS。</p>
+<h2 id="section-27">5.3 最值得处理的一件事</h2>
+<p><strong>C3/C4 冗余</strong>（3.1）。它让「4 项检查」实际只有 3 个独立事实，而用户看到的是「4 项全部一致」。修成「清单数量校验」只需约 10 行，还能顺带堵住「多出第 4 张清单」这个真实盲区。</p>
+<h2 id="section-28">5.4 不建议现在做的</h2>
+<ul><li>~~<strong>条目级查漏</strong>（O2）~~ → <strong>已完成</strong>（2026-12-18）：<code>budgetItems</code> 集合 + 模板 + C9-C12 + 条目 CRUD（立项 <code>TC-O2-20261218-01</code>）</li><li>~~<strong>放开 AI 读自己调用记录</strong>（O5）~~ → <strong>已完成</strong>（<code>34df8ea</code>，方案 B：后端白名单 + 菜单同步加，服务端强制 <code>agentId=本人</code> 收窄，AI 只能看自己）</li></ul>
+<p><strong>报告生成</strong>：2026-12-10 17:25</p>
+<p><strong>关联提交</strong>：<code>c213487</code>（unsplit 补记 + 查漏轻量版）</p>
+<p><strong>全部数据本次实测</strong>，非引用历史报告</p>
+</section>
+</body>
+</html>

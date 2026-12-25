@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>项目立项与实施流程规范</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">项目立项与实施流程规范</p>
+<p class="cover-meta">编制日期：2026-12-18</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、总则</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、状态名与命名口径</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、新需求：七项要点（需另行立项时输出）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、立项后各阶段：应提交材料与时间节点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、各阶段交付物与完成标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、阶段流转（不可跳步）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、验证与体检清单（提交前必过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、示例（以 AI 预算员收尾为例）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">九、附：阶段流转与状态看板</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档版本</td><td>v1 · 2026-12-18</td></tr>
+<tr><td>适用范围</td><td>本仓库全部「需求 → 立项 → 实施 → 交付」类任务；AI 预算员线已按本规范执行至「已收尾（无遗留待办）」</td></tr>
+<tr><td>任务状态名</td><td>统一使用「已收尾（无遗留待办）」；「清零」仅作看板计数指标（待办 0），不作状态值</td></tr>
+<tr><td>流程主线</td><td>任务卡 → 实施 → 自检和反向验证 → 提交 → 推送</td></tr>
+</tbody></table>
+<h1 id="section-1">一、总则</h1>
+<ol><li><strong>范围锁定</strong>：仅处理当前已确认范围内的事项；不扩大范围、不主动新增事项。</li><li><strong>新需求处置</strong>：发现新需求时，不纳入当前任务，统一标记为「<strong>需另行立项</strong>」，并按七项要点输出（见 §三）。</li><li><strong>立项前边界</strong>：立项确认前仅进行<strong>只读评估</strong>与要点归类；<strong>禁止</strong>修改代码、变更配置、修改文档。凡未经立项确认的需求，一律按「需另行立项」挂起。</li><li><strong>立项后执行</strong>：严格按「任务卡 → 实施 → 自检和反向验证 → 提交 → 推送」顺序推进。</li><li><strong>阶段门禁</strong>：任一阶段未达到完成标准，<strong>不进入下一阶段</strong>。</li><li><strong>对齐约定</strong>：实施须沿用现有命名规范、接口约定与数据模型；不重复实现、不破坏既有功能。</li></ol>
+<h1 id="section-2">二、状态名与命名口径</h1>
+<table>
+<thead><tr><th>项</th><th>口径</th></tr></thead>
+<tbody>
+<tr><td>状态值</td><td>「已收尾（无遗留待办）」——阶段型 + 自解释；与「已实施 / 已批准」同一命名族</td></tr>
+<tr><td>待办看板</td><td>无遗留项时保持「已收尾（无遗留待办）」；「待办 0」为计数指标，不作状态值</td></tr>
+<tr><td>禁用作状态值</td><td>「清零」——仅可作计数描述（如「待办 0」），不作状态名</td></tr>
+</tbody></table>
+<h1 id="section-3">三、新需求：七项要点（需另行立项时输出）</h1>
+<table>
+<thead><tr><th>#</th><th>要点</th><th>填写要求</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>标题</td><td>一句话说明要做什么，能独立理解</td></tr>
+<tr><td>2</td><td>背景</td><td>现状、问题与依据，以及为何现在做</td></tr>
+<tr><td>3</td><td>目标</td><td>可验证的达成状态，避免模糊表述</td></tr>
+<tr><td>4</td><td>最小改动点</td><td>只列必须改动的文件/模块与关键入口；不写完整实现</td></tr>
+<tr><td>5</td><td>影响范围</td><td>受影响的模块、接口、数据、权限与测试；明确不改动的部分</td></tr>
+<tr><td>6</td><td>验收标准</td><td>可执行的通过判据（断言、边界用例、反向验证）</td></tr>
+<tr><td>7</td><td>前置依赖</td><td>需先行满足的条件（文档、审批、数据、外部依赖）</td></tr>
+</tbody></table>
+<h1 id="section-4">四、立项后各阶段：应提交材料与时间节点</h1>
+<table>
+<thead><tr><th>阶段</th><th>应提交材料（成果物 / 文件）</th><th>提交时间节点</th></tr></thead>
+<tbody>
+<tr><td>① 任务卡</td><td>任务卡文档（编号、范围、不做清单、验收清单）</td><td>立项确认后、实施开始前提交并经确认</td></tr>
+<tr><td>② 实施</td><td>代码变更、模块文档、配套测试用例</td><td>实施完成后、自检开始前提交</td></tr>
+<tr><td>③ 自检和反向验证</td><td>自检记录、反向验证结果、相关检查/体检报告</td><td>自检完成后、提交代码前提交</td></tr>
+<tr><td>④ 提交</td><td>Git 提交（含规范化提交信息）</td><td>自检通过后即时提交，不得拆分延后</td></tr>
+<tr><td>⑤ 推送</td><td>推送记录（目标分支、提交区间、推送结果）</td><td>提交完成后即时执行并回报推送结果</td></tr>
+</tbody></table>
+<p><strong>执行要求</strong>：各阶段材料未齐备或未达完成标准的，不进入下一阶段；材料随流程留痕，供后续追溯与验收查证。</p>
+<h1 id="section-5">五、各阶段交付物与完成标准</h1>
+<table>
+<thead><tr><th>阶段</th><th>交付物</th><th>完成标准</th></tr></thead>
+<tbody>
+<tr><td>① 任务卡</td><td>任务卡文档（编号、范围、不做清单、验收清单）</td><td>范围与边界写死；含「越界即打回」条目；经主理人确认</td></tr>
+<tr><td>② 实施</td><td>代码、模块文档、配套测试</td><td>按任务卡范围完成；沿用现有命名规范、接口约定与数据模型；不重复实现、不破坏既有功能；相关测试通过</td></tr>
+<tr><td>③ 自检和反向验证</td><td>自检记录与反向验证结果</td><td>相关测试全绿；反向验证（临时破坏被测代码→测试应变红）已做；边界有覆盖；行尾/文档/接口/副作用等检查通过；<code>verify</code>/相关体检通过</td></tr>
+<tr><td>④ 提交</td><td>Git 提交（规范化提交信息）</td><td>提交信息写清「改了什么、为什么」；工作区干净</td></tr>
+<tr><td>⑤ 推送</td><td>远端分支更新</td><td>推送成功，<code>origin/main</code> 与本地一致</td></tr>
+</tbody></table>
+<h1 id="section-6">六、阶段流转（不可跳步）</h1>
+<table class="code"><tbody><tr><td>
+立项确认<br>   │<br>   ▼<br>① 任务卡 ──(完成标准达成)──▶ ② 实施 ──(完成标准达成)──▶ ③ 自检和反向验证<br>                                                          │<br>        ┌─────────────────────────────────────────────────┘<br>        ▼<br>④ 提交 ──(完成标准达成)──▶ ⑤ 推送 ──▶ 状态置为「已收尾（无遗留待办）」
+</td></tr></tbody></table>
+<ul><li>任一阶段未达完成标准 → 停在该阶段，不进入下一阶段。</li><li>阶段材料未随流程留痕的，视为该阶段未完成。</li></ul>
+<h1 id="section-7">七、验证与体检清单（提交前必过）</h1>
+<table>
+<thead><tr><th>检查</th><th>要求</th></tr></thead>
+<tbody>
+<tr><td>相关测试</td><td>对应测试文件全绿；反向验证已做</td></tr>
+<tr><td>行尾约定</td><td><code>node scripts/check_eol_convention.mjs</code> 全符合（新增文本文件 LF→CRLF 归一）</td></tr>
+<tr><td>文档内容</td><td>改动 md 的 <code>check_changed_docs_content</code> PASS；<code>md_watch_check</code> 通过</td></tr>
+<tr><td>接口存在性</td><td><code>check:v2api</code> 现有声明与路由匹配</td></tr>
+<tr><td>脚本副作用</td><td><code>check:sideeffect</code>（含 <code>--shared</code>）通过或按白名单登记</td></tr>
+<tr><td>体检</td><td><code>verify_all --skip-tests</code> 通过（必要时跑全量测试）</td></tr>
+</tbody></table>
+<h1 id="section-8">八、示例（以 AI 预算员收尾为例）</h1>
+<table>
+<thead><tr><th>阶段</th><th>实际材料</th><th>时间节点</th></tr></thead>
+<tbody>
+<tr><td>任务卡</td><td><code>清单条目查漏_O2立项申请_20261218_v1.md</code>（立项 <code>TC-O2-20261218-01</code>）</td><td>立项确认后、实施前</td></tr>
+<tr><td>实施</td><td><code>shared/budget_items.js</code>、<code>budget_item_templates.js</code>、<code>budget_tiers.js</code>、<code>engine.js</code> 等</td><td>实施完成后</td></tr>
+<tr><td>自检和反向验证</td><td><code>tests/test_budget_items_v2.mjs</code> 等；反向验证（临时破坏被测代码测红）</td><td>提交前</td></tr>
+<tr><td>提交</td><td><code>82e9d17</code> → <code>6d4e585</code> → <code>baaaf7d</code> → <code>57bddb4</code> → <code>801fbe0</code> → <code>5d5daad</code></td><td>自检通过后即时</td></tr>
+<tr><td>推送</td><td><code>git push origin main</code>（<code>e6bdfa8..61ac2e4</code> 等）</td><td>提交后即时</td></tr>
+</tbody></table>
+<h1 id="section-9">九、附：阶段流转与状态看板</h1>
+<table>
+<thead><tr><th>看板字段</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>任务状态</td><td>已收尾（无遗留待办）</td></tr>
+<tr><td>待办计数</td><td>0</td></tr>
+<tr><td>新需求</td><td>无</td></tr>
+<tr><td>下一步</td><td>无待办可排；新需求另行立项</td></tr>
+</tbody></table>
+<p><strong>生成时间</strong>：2026-12-18</p>
+<p><strong>文档性质</strong>：流程规范（与《任务卡》《变更说明》《查漏补缺记录》配套使用）</p>
+</section>
+</body>
+</html>

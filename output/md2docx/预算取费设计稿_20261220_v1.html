@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>预算取费 · 设计稿（AI 预算员 · 三档三清单取费接入）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">预算取费 · 设计稿（AI 预算员 · 三档三清单取费接入）</p>
+<p class="cover-meta">编制日期：2026-12-20</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么需要这个设计稿</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、设计原则（硬约束，先写死）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、计费规则（费率表）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 取费项（收费项目）与费率</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3.2 计算公式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.3 示例（标准档 128㎡）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">四、费用构成</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">4.1 费用构成（三层）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">4.2 数据模型（建议）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">五、结算流程（接入既有审批链）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">六、各方案之间的差异点（三条路对比）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">七、待确认（需业务拍板）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">八、实施清单（评审通过后按此做，本稿不含代码）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td><code>DESIGN-BUDGET-FEE-20261220-01</code></td></tr>
+<tr><td>日期</td><td>2026-12-20</td></tr>
+<tr><td>范围</td><td>取费（管理费 / 利润 / 税金 / 规费…）的计费规则、收费项目、费用构成、结算流程</td></tr>
+<tr><td>依据</td><td><code>shared/budget_tiers.js</code>（四段占比 / splitAmounts）· <code>shared/budget_items.js</code>（条目级 C9–C13）· <code>shared/engine.js</code>（预算书/拆分/审批链）</td></tr>
+<tr><td>文档性质</td><td><strong>设计稿</strong>（不含代码改动）。先评审，通过后再实施</td></tr>
+<tr><td>前置约束</td><td>不破坏既有金额不变量（见 §2）、不引入 LLM、不改 <code>TIERS</code> 常量</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么需要这个设计稿</h1>
+<p>当前预算体系<strong>没有「取费」概念</strong>（全仓 grep「取费」=0；<code>管理费/利润/税金/规费/措施费</code> 在 <code>shared/budget_*.js</code>、<code>engine.js</code> 也无匹配）。现有金额只有两套口径：</p>
+<table>
+<thead><tr><th>口径</th><th>字段</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><strong>四段成本</strong>（<code>splitSegments</code>）</td><td><code>basic</code>(基础) / <code>material</code>(主材) / <code>labor</code>(施工) / <code>other</code>(其他)</td><td>回答「钱花在哪类成本」；不变量 <code>basic+material+labor+other === amountTotal</code></td></tr>
+<tr><td><strong>三清单发包</strong>（<code>splitAmounts</code>）</td><td><code>material</code>(材料) / <code>labor</code>(劳务) / <code>auxiliary</code>(辅材)</td><td>回答「钱付给谁」；不变量 <code>material+labor+auxiliary === amountTotal</code></td></tr>
+</tbody></table>
+<p><strong>取费是第三套口径</strong>：回答「除了直接成本，还要交哪些费用」（管理费、利润、税金等），<strong>加在直接成本之上</strong>。</p>
+<h1 id="section-2">二、设计原则（硬约束，先写死）</h1>
+<table>
+<thead><tr><th>#</th><th>原则</th></tr></thead>
+<tbody>
+<tr><td><strong>P1</strong></td><td><strong>取费不影响既有两套口径的金额</strong>：<code>amountTotal</code>（= 单价×面积）、<code>splitSegments</code>、<code>splitAmounts</code> 保持不变，不变量恒成立</td></tr>
+<tr><td><strong>P2</strong></td><td><strong>取费是「派生追加」</strong>：取费金额 = 基数 × 费率，<strong>不重算</strong>原来的 <code>amountTotal</code>；总额 = 直接成本 + 取费（新字段，见 §4）</td></tr>
+<tr><td><strong>P3</strong></td><td><strong>取费只读派生</strong>：由 <code>amountTotal</code> 或某段金额派生，不落独立条目（<code>budgetItems</code> 不加取费行）</td></tr>
+<tr><td><strong>P4</strong></td><td><strong>不引入 LLM</strong>：费率/基数走常量、可配置（设计稿 §3、§5）</td></tr>
+<tr><td><strong>P5</strong></td><td><strong>零代码改动前</strong>：本设计稿只写规则，评审通过后按 §八 实施</td></tr>
+</tbody></table>
+<h1 id="section-3">三、计费规则（费率表）</h1>
+<h2 id="section-4">3.1 取费项（收费项目）与费率</h2>
+<p>按「基数 × 费率」的形式。<strong>费率是常量</strong>（与 <code>TIERS</code> 同风格：常量随代码发布，不可运行期改，防篡改）。</p>
+<table>
+<thead><tr><th>取费项</th><th>代码</th><th>基数</th><th>费率（建议，待业务确认）</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>管理费</td><td><code>management</code></td><td>直接成本合计（<code>amountTotal</code>）</td><td>5%</td><td>项目管理/技术/现场配合</td></tr>
+<tr><td>利润</td><td><code>profit</code></td><td>直接成本合计</td><td>7%</td><td>施工方利润</td></tr>
+<tr><td>税金</td><td><code>tax</code></td><td>直接成本 + 管理费 + 利润</td><td>9%（一般计税，可配）</td><td>增值税（简化）</td></tr>
+<tr><td>规费</td><td><code>fee</code></td><td>直接成本合计</td><td>2%</td><td>社保/公积金等规费（可选）</td></tr>
+</tbody></table>
+<ul><li>实际取费项以<strong>业务确认</strong>为准（此表为建议初值）。</li><li>基数选择影响结果：管理费/利润按「直接成本」算，税金按「直接成本 + 管理费 + 利润」算（累加型）。</li><li><strong>费率按档位可不同</strong>（如标准/精致/奢华各一档），但<strong>不随面积变</strong>。</li></ul>
+<h2 id="section-5">3.2 计算公式</h2>
+<table class="code"><tbody><tr><td>
+feeBase_management = amountTotal<br>feeBase_profit     = amountTotal<br>feeBase_fee        = amountTotal<br>feeBase_tax        = amountTotal + management + profit<br>&nbsp;<br>management = round(amountTotal × rate.management)<br>profit     = round(amountTotal × rate.profit)<br>fee        = round(amountTotal × rate.fee)<br>tax        = round((amountTotal + management + profit) × rate.tax)<br>&nbsp;<br>取费合计 feeTotal = management + profit + fee + tax<br>最终总额 grandTotal = amountTotal + feeTotal
+</td></tr></tbody></table>
+<p><strong>取整规则</strong>（沿用既有风格）：各项 <code>round(x + 1e-9)</code>（防 IEEE754 少 1 分），<strong>最后一项用差额补齐</strong>（<code>feeTotal</code>/<code>grandTotal</code> 定义如上，避免逐项取整后合计对不上）。</p>
+<h2 id="section-6">3.3 示例（标准档 128㎡）</h2>
+<table class="code"><tbody><tr><td>
+amountTotal = 920 × 128 = 117,760<br>management = 117,760 × 5%  = 5,888<br>profit     = 117,760 × 7%  = 8,243.2 → round = 8,243<br>fee        = 117,760 × 2%  = 2,355.2 → round = 2,355<br>tax        = (117,760 + 5,888 + 8,243) × 9% = 131,891 × 0.09 = 11,870.19 → round = 11,870<br>&nbsp;<br>feeTotal   = 5,888 + 8,243 + 2,355 + 11,870 = 28,356<br>grandTotal = 117,760 + 28,356 = 146,116
+</td></tr></tbody></table>
+<h1 id="section-7">四、费用构成</h1>
+<h2 id="section-8">4.1 费用构成（三层）</h2>
+<table class="code"><tbody><tr><td>
+grandTotal（最终总额）<br>├─ 直接成本 amountTotal（已有，不变）<br>│   ├─ basic(基础) / material(主材) / labor(施工) / other(其他)  ← splitSegments<br>│   └─ material(材料) / labor(劳务) / auxiliary(辅材)            ← splitAmounts<br>└─ 取费 feeTotal（新增，派生）<br>    ├─ management(管理费) = amountTotal × 5%<br>    ├─ profit(利润)       = amountTotal × 7%<br>    ├─ fee(规费)          = amountTotal × 2%<br>    └─ tax(税金)          = (amountTotal + management + profit) × 9%
+</td></tr></tbody></table>
+<h2 id="section-9">4.2 数据模型（建议）</h2>
+<p><strong>新增字段（只加不改）</strong>：<code>budgetBooks[].feeBreakdown</code>（只读派生快照，不落独立集合）</p>
+<table>
+<thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>feeBreakdown.management</code></td><td>number</td><td>管理费（元）</td></tr>
+<tr><td><code>feeBreakdown.profit</code></td><td>number</td><td>利润（元）</td></tr>
+<tr><td><code>feeBreakdown.fee</code></td><td>number</td><td>规费（元）</td></tr>
+<tr><td><code>feeBreakdown.tax</code></td><td>number</td><td>税金（元）</td></tr>
+<tr><td><code>feeBreakdown.feeTotal</code></td><td>number</td><td>取费合计 = 上面四项之和</td></tr>
+<tr><td><code>feeBreakdown.grandTotal</code></td><td>number</td><td>最终总额 = amountTotal + feeTotal</td></tr>
+<tr><td><code>feeBreakdown.rateBasis</code></td><td>object</td><td>四项<strong>各自</strong>标注基数口径：<code>{ management:'direct_cost', profit:'direct_cost', fee:'direct_cost', tax:'direct_plus_overhead' }</code></td></tr>
+</tbody></table>
+<p>设计约定：</p>
+<ul><li><code>feeBreakdown</code> <strong>由 <code>amountTotal</code> 纯函数派生</strong>（<code>computeFeeBreakdown(amountTotal, tierKey)</code>），与 <code>splitSegments</code>/<code>splitAmounts</code> 同源、可复算；</li><li><code>rateBasis</code> 的四个值来自常量 <code>FEE_BASE_BASIS</code>（<code>shared/budget_fee.js</code>），与 <code>computeFeeBreakdown</code> 的计算逻辑同源——改基数口径时两处一起改，不靠字符串散落；</li><li><strong>不存进 <code>budgetItems</code></strong>（取费不是清单条目，不入 C9–C13 查漏）；</li><li>不写数据库新集合（避免 <code>budgetItems</code> 的 C12 口径被污染）。</li></ul>
+<h1 id="section-10">五、结算流程（接入既有审批链）</h1>
+<p>既有：预算书 → 四步审批（设计复核 → 项管审核 → 业主确认）→ 拆分（三清单）→ 发包/结算。</p>
+<p><strong>取费接入</strong>：</p>
+<table class="code"><tbody><tr><td>
+① 出稿（book.amountTotal 已定）<br>   └─ 按 amountTotal + tierKey 派生 feeBreakdown（自动、只读）<br>② 四步审批（不变）<br>   └─ 审批界面新增「取费明细」区块（只读展示，展示 grandTotal）<br>③ 拆分清单（不变，split 仍按 amountTotal 拆三清单）<br>   └─ 注意：三清单拆分**只拆直接成本**，取费不在三清单里（P1）<br>④ 结算/开票<br>   └─ 按 grandTotal 结算；feeBreakdown 提供取费明细<br>       （管理费/利润/规费/税金各多少）
+</td></tr></tbody></table>
+<p><strong>关键点</strong>：<strong>取费不改三清单拆分</strong>（<code>splitAmounts</code> 仍只拆 <code>amountTotal</code>）——否则三清单合计会超过 <code>amountTotal</code>，破坏 <code>material+labor+auxiliary === amountTotal</code> 不变量。取费是「总额之外另加的」。</p>
+<h1 id="section-11">六、各方案之间的差异点（三条路对比）</h1>
+<p class="quote">上一轮给的三条路：<strong>① 做取费</strong>（本稿）· <strong>② 做 GB 50857 分部分项工程量清单</strong> · <strong>③ 补条目</strong>（<code>items/generate</code>）。</p>
+<table>
+<thead><tr><th>维度</th><th>① 取费（本稿）</th><th>② GB 50857 工程量清单</th><th>③ 补条目</th></tr></thead>
+<tbody>
+<tr><td><strong>本质</strong></td><td>新增<strong>费用口径</strong>（在直接成本之上加取费）</td><td>接外部<strong>算量技能</strong>（<code>drawing-takeoff-budget</code>，只路由不执行）</td><td>用 <code>items/generate</code> 按档位模板补 <code>source:'ai'</code> 条目</td></tr>
+<tr><td><strong>是否改金额</strong></td><td>✅ 新增 <code>feeBreakdown</code> / <code>grandTotal</code>；<strong>不改</strong> <code>amountTotal</code> / <code>splitSegments</code> / <code>splitAmounts</code></td><td>⚠ 可能要改<strong>清单条目</strong>（加清单编码/项目特征/计量单位）</td><td>❌ 不改金额（按模板生成，保持 C12 对平）</td></tr>
+<tr><td><strong>是否需产品定义</strong></td><td>✅ 需要（取费项·费率·基数）</td><td>✅ 需要（重开裁决 1，从「暂缓」改「批准」）</td><td>❌ 已有（<code>items/generate</code> 可跑）</td></tr>
+<tr><td><strong>是否需外部依赖</strong></td><td>❌ 无（纯常量+派生）</td><td>✅ 需外部执行器（runner 注入）</td><td>⚠ 需一本预算书/已拆清单做对象（本地 store 空基线）</td></tr>
+<tr><td><strong>对现有不变量影响</strong></td><td><code>basic+material+labor+other===amountTotal</code> <strong>不变</strong>；新增 <code>grandTotal = amountTotal + feeTotal</code></td><td>可能触发 C9–C12 重算（条目变多）</td><td>C9/C12 仍对平（模板生成）</td></tr>
+<tr><td><strong>实施成本</strong></td><td>中（常量 + 派生函数 + 审批展示）</td><td>高（外部执行器 + 裁决）</td><td>低（调既有端点）</td></tr>
+<tr><td><strong>风险</strong></td><td>费率/基数定错 → 金额偏差（可测）</td><td>技能不执行（默认 <code>execute:false</code>）</td><td>需对象数据</td></tr>
+</tbody></table>
+<p><strong>一句话差异</strong>：取费=<strong>加一层费用</strong>（不动原金额）；GB 50857=<strong>接外部算量</strong>（改清单条目）；补条目=<strong>用已有模板补齐</strong>（不动金额）。</p>
+<h1 id="section-12">七、待确认（需业务拍板）</h1>
+<table>
+<thead><tr><th>#</th><th>待确认</th><th>建议默认</th></tr></thead>
+<tbody>
+<tr><td>Q1</td><td>取费项到底有哪些？（管理费/利润/税金/规费…）</td><td>按 §3.1 四项</td></tr>
+<tr><td>Q2</td><td>费率数值（5%/7%/2%/9% 是否合理）？分档位吗？</td><td>按 §3.1 建议值；分档可后续加</td></tr>
+<tr><td>Q3</td><td>基数：管理费/利润/规费按 <code>amountTotal</code>？税金按「直接成本+管理费+利润」？</td><td>按 §3.2</td></tr>
+<tr><td>Q4</td><td><code>grandTotal</code> 是否需要进结算/开票？</td><td>是（否则取费无处用）</td></tr>
+<tr><td>Q5</td><td>取费是否要「可锁定后不可改」？</td><td>随预算书状态（锁定后只读）</td></tr>
+</tbody></table>
+<h1 id="section-13">八、实施清单（评审通过后按此做，本稿不含代码）</h1>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>改什么</th><th>量级</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>shared/budget_fee.js</code>（新建）</td><td><code>FEE_RATES</code> 常量 + <code>computeFeeBreakdown(amountTotal, tierKey)</code> 纯函数</td><td>新文件</td></tr>
+<tr><td>2</td><td><code>shared/engine.js</code></td><td>预算书出稿时派生 <code>feeBreakdown</code>（或读时派生）；审批界面字段；不改 <code>amountTotal</code>/split</td><td>中</td></tr>
+<tr><td>3</td><td><code>public/v2/skeleton.js</code></td><td>审批页「取费明细」只读展示</td><td>中</td></tr>
+<tr><td>4</td><td><code>tests/test_budget_fee_v2.mjs</code>（新建）</td><td>取费计算、不变量、边界、反向验证</td><td>中</td></tr>
+</tbody></table>
+<p><strong>生成时间</strong>：2026-12-20</p>
+<p><strong>文档编号</strong>：DESIGN-BUDGET-FEE-20261220-01</p>
+<p><strong>本文为设计稿</strong>，不含代码改动；需评审确认 §七 的 Q1–Q5 后按 §八 实施</p>
+</section>
+</body>
+</html>

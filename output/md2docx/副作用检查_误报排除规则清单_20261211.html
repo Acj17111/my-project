@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>副作用检查 · 误报排除规则清单</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">副作用检查 · 误报排除规则清单</p>
+<p class="cover-meta">编制日期：2026-12-11</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">阅读方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一、上下文归类（X-1 ~ X-4）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">X-1 · CDP 调试端点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">X-2 · 登录 / 刷新令牌</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">X-3 · 上下文窗口内找不到 URL → 保守算业务写</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">X-4 · 同一文件里既有 CDP/登录、又有业务写</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">二、隔离豁免（X-5 ~ X-8）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">X-5 · 强标记：真建了临时目录 / 真用测试 helper</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">X-6 · 强标记必须在「去注释 + 去字符串」的源码上匹配</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">X-7 · 弱标记不得单独成立</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">X-8 · 反向保护：真写 4174 则豁免失效</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">三、扫描范围跳过（X-9 ~ X-12）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">X-9 · 只扫 scripts/ 根目录的 .js / .mjs</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">X-10 · 不递归子目录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">X-11 · 排除检查器自身</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">X-12 · 失败兜底：读不了文件就跳过，但计数</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">四、合规判定的宽松面（X-13 ~ X-17）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-18">X-13 · 效果警示的四种等价写法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">X-14 · 目标范围接受三类证据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">X-15 · 集合名 + 中文「集合」词尾也算</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">X-16 · 否定判定按「分句」而不是「整行」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">X-17 · 还原手段认这些（不认那些）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">五、已撤掉的两条规则（不要重新引入）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">六、已知边界（认不出来，故意不修）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">七、维护须知</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-26">加新规则前必须做的三件事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">三条铁律</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">改完自检</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用检查器</td><td><code>scripts/check_script_sideeffects_20261210.mjs</code></td></tr>
+<tr><td>文档版本</td><td>v1 · 2026-12-11</td></tr>
+<tr><td>用途</td><td>查阅「为什么这个脚本没有被要求标注」；新增规则或调整前先读本清单</td></tr>
+<tr><td>关联</td><td><code>docs/变更说明_脚本副作用检查M2_20261210.md</code>（判据演进背景）</td></tr>
+</tbody></table>
+<h1 id="section-1">阅读方式</h1>
+<p>本清单只讲<strong>排除</strong>——即「第一层认出了写动作，但最后判定为不需要标注」的所有情形。</p>
+<p>第一层（什么算写动作）不在本文范围。</p>
+<p><strong>每条的编号是稳定的（X-n），代码里搜编号可定位实现。</strong></p>
+<table>
+<thead><tr><th>编号段</th><th>排除层</th><th>判定结果</th></tr></thead>
+<tbody>
+<tr><td><strong>X-1 ~ X-4</strong></td><td>上下文归类（那压根不是业务写）</td><td><code>clean</code>（不出现）</td></tr>
+<tr><td><strong>X-5 ~ X-8</strong></td><td>隔离豁免（写的是自己临时库）</td><td><code>⊘ 豁免</code></td></tr>
+<tr><td><strong>X-9 ~ X-12</strong></td><td>扫描范围跳过</td><td>不进入候选</td></tr>
+<tr><td><strong>X-13 ~ X-17</strong></td><td>合规判定的宽松面（不算“缺”）</td><td>不报该项</td></tr>
+</tbody></table>
+<p class="quote"><strong><code>clean</code> 与 <code>⊘ 豁免</code> 不是一回事</strong>： <code>clean</code> = 压根没识别出写动作；<code>⊘ 豁免</code> = 识别出了，但写的是自己临时库。 输出里 <code>clean</code> 的脚本完全不显示，<code>⊘</code> 的会单列并注明理由。</p>
+<h1 id="section-2">一、上下文归类（X-1 ~ X-4）</h1>
+<p><strong>共同机制</strong>：从写动词所在行向上 6 行、向下 2 行取窗口，找<strong>离得最近的那个 URL</strong>，按 URL 性质归类。</p>
+<h2 id="section-3">X-1 · CDP 调试端点</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用场景</td><td>用 Chrome DevTools Protocol 起浏览器、开标签页、截图、跑页面脚本的验收脚本</td></tr>
+<tr><td>排除条件</td><td>最近的 URL 命中 <code>/json/new</code>、<code>/json/version</code>、<code>/json/list</code>、<code>/json/close</code>、<code>/json/activate</code>、<code>/json/protocol</code>、<code>webSocketDebuggerUrl</code>、<code>/devtools/</code></td></tr>
+<tr><td>说明</td><td>这些请求打的是<strong>调试端口</strong>（如 9222），与业务数据无关。典型写法 <code>fetch('http://127.0.0.1:9222/json/new', { method: 'PUT' })</code> —— 看着像写请求，实际只是开一个空白标签页</td></tr>
+</tbody></table>
+<h2 id="section-4">X-2 · 登录 / 刷新令牌</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用场景</td><td>任何脚本要拿 token 才能继续跑</td></tr>
+<tr><td>排除条件</td><td>最近的 URL 命中 <code>/api/auth/login</code> 或 <code>/api/auth/refresh</code></td></tr>
+<tr><td>说明</td><td>登录会创建 session，但<strong>不改业务数据</strong>。这条排除覆盖了 14 个脚本的绝大部分误报</td></tr>
+</tbody></table>
+<h2 id="section-5">X-3 · 上下文窗口内找不到 URL → 保守算业务写</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用场景</td><td>写请求的 URL 来自变量，窗口内看不见</td></tr>
+<tr><td>排除条件</td><td><strong>不排除</strong>（这是反向规则，列在此处防止误改）</td></tr>
+<tr><td>说明</td><td>想不出 URL 性质时<strong>宁可多要求一条标注</strong>，也不放过可能写线的脚本。这是全套判据的基调：<strong>误报可见，漏判不可见</strong></td></tr>
+</tbody></table>
+<h2 id="section-6">X-4 · 同一文件里既有 CDP/登录、又有业务写</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用场景</td><td>一个脚本先连 CDP 再发业务请求（真实脚本常态）</td></tr>
+<tr><td>排除条件</td><td><strong>按每处写请求分别归类</strong>，不是整文件一刀切</td></tr>
+<tr><td>说明</td><td>若按整文件判，一个文件里只要有一行 CDP，全部业务写都会被豁免。所以逐处归类：该处写请求归 CDP → 该处不算；归业务 → 算。<strong>这是 X-1/X-2 能安全存在的前提</strong></td></tr>
+</tbody></table>
+<h1 id="section-7">二、隔离豁免（X-5 ~ X-8）</h1>
+<p><strong>共同机制</strong>：<code>isolated = 有强标记 &amp;&amp; !有线上写入证据</code>。两组标记都必须满足才豁免。</p>
+<h2 id="section-8">X-5 · 强标记：真建了临时目录 / 真用测试 helper</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用场景</td><td>脚本起一个隔离实例，写的是临时库</td></tr>
+<tr><td>排除条件（<strong>代码位</strong>出现任一）</td><td><code>mkdtemp(…)</code> 任意变体 &nbsp;·&nbsp; <code>makeEngine(</code> &nbsp;·&nbsp; <code>tmpdir()</code> &nbsp;·&nbsp; 端口 <code>:4175</code> ~ <code>:4179</code></td></tr>
+<tr><td>说明</td><td><strong>4176 是各屏验收用的隔离端口</strong>（4174 才是云端主实例），所以 <code>:4175</code>~<code>:4179</code> 一并认。当前有 18 个脚本命中强标记，但<strong>真正靠豁免落到 <code>⊘</code> 的只有 7 个</strong> —— 另外 11 个是 <code>clean</code>（本来就没识别出写动作，不需要走豁免）。这个区别见 X-8 末尾的说明</td></tr>
+</tbody></table>
+<h2 id="section-9">X-6 · 强标记必须在「去注释 + 去字符串」的源码上匹配</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用场景</td><td>想靠写一句话骗到豁免</td></tr>
+<tr><td>排除条件</td><td>匹配前先把注释替换成空白、把字符串<strong>内容</strong>也替换成空白，只留代码</td></tr>
+<tr><td>说明</td><td>两个真实事故： ｜ ① 注释写「本文件<strong>没有</strong> mkdtemp」→ 否命题被当证据 ｜ ② <code>const msg = 'mkdtemp( 建临时目录'</code> → 一句日志文案买到豁免 ｜ <strong>字符串里的 <code>:4176</code> 同理不算</strong></td></tr>
+</tbody></table>
+<h2 id="section-10">X-7 · 弱标记不得单独成立</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用场景</td><td>注释里自我声明「隔离实例」「不碰 4174」，或变量名叫 <code>dataDir</code></td></tr>
+<tr><td>排除条件</td><td><strong>这些只作佐证，不能单独触发豁免</strong>（必须有 X-5 的强标记）</td></tr>
+<tr><td>说明</td><td><code>reset-demo.js</code> 里写着 <code>const dataDir = …'../data/'</code> —— 那是<strong>仓库真实数据目录</strong>。把裸 <code>dataDir</code> 当隔离证据，会直接豁免掉「一键清空演示数据」这个最危险的脚本</td></tr>
+</tbody></table>
+<h2 id="section-11">X-8 · 反向保护：真写 4174 则豁免失效</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用场景</td><td>文件里既有 <code>mkdtemp</code>（拿到豁免），又真打 4174</td></tr>
+<tr><td>排除条件（<strong>豁免失效</strong>，即不排除）</td><td>代码行出现 <code>:4174</code>（字符串里也算）或裸数字 <code>4174</code>（<strong>仅代码位</strong>），且该行 ±6 行窗口内有写动词</td></tr>
+<tr><td>说明</td><td><strong>4174 分两档认</strong>：<code>：4174</code> 任何位置算（它是基址主流写法）；裸数字只在代码位算。 ｜ <strong>为什么不无脑认裸数字</strong>：脚本里写一行 <code>console.log('本脚本不会碰 4174')</code> 就足以让豁免失效 —— 一个<strong>声明自己不碰线上</strong>的脚本反被判不合规，方向是错的。 ｜ <strong>只读 GET 不失效</strong>：三个 <code>verify_screen*</code> 脚本都有「云端 4174 只读核对」（<code>GET /api/health</code>），见 4174 就失效会把它们打成误报</td></tr>
+</tbody></table>
+<p><strong>额外线上证据</strong>（任一命中同样使豁免失效）：</p>
+<p><code>ONLINE_BASE_URL</code> 字面量 · <code>'../data/'</code> 字面量 · <code>path.resolve/join(…, 'data')</code> 族（含嵌套括号）</p>
+<p class="quote"><strong>一个容易看错的数字</strong>：<code>--json</code> 里 <code>isolated: true</code> 有 18 个，但输出只列 7 个 <code>⊘</code>。 因为另外 11 个是 <code>clean</code> —— 它们虽然命中了强标记，但<strong>根本没识别出写动作</strong>， 走不到豁免分支。<strong>豁免只对「有副作用但写的是临时库」生效</strong>， 对「压根没副作用」的脚本是多余判定。 排查时看 <code>status</code> 字段，别只看 <code>isolated</code>。</p>
+<h1 id="section-12">三、扫描范围跳过（X-9 ~ X-12）</h1>
+<p>这些是<strong>根本不进入候选</strong>的，不算“排除”但效果相同，列出来防止误以为是扫漏。</p>
+<h2 id="section-13">X-9 · 只扫 scripts/ 根目录的 .js / .mjs</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>排除条件</td><td>非 <code>.js</code> / <code>.mjs</code>（当前跳过 35 个：<code>.py</code> / <code>.ps1</code> / <code>.sql</code> / <code>.json</code> 等）</td></tr>
+<tr><td>说明</td><td>只查可执行脚本。<code>.py</code> 工具（如 <code>md2docx_batch.py</code>）不在本检查范围</td></tr>
+<tr><td>⚠️ 注意</td><td><strong><code>.mjs</code> 与 <code>.js</code> 都扫，但子目录里的不扫</strong> —— <code>scripts/</code> 下有个文件故意写成 <code>.js</code> 而非常见的 <code>.mjs</code>，两者等价对待</td></tr>
+</tbody></table>
+<h2 id="section-14">X-10 · 不递归子目录</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>排除条件</td><td><code>scripts/hooks/</code>、<code>scripts/lib/</code>、<code>scripts/_oneoff/</code> 下的文件（当前跳过 5 个）</td></tr>
+<tr><td>说明</td><td><code>hooks/</code> 由 git 管理；<code>lib/</code> 是共享模块不是可执行脚本；<code>_oneoff/</code> 是一次性历史件</td></tr>
+<tr><td>⚠️ 风险</td><td>若将来有危险脚本放进 <code>scripts/lib/</code>，<strong>扫不到</strong>。当前 0 命中</td></tr>
+</tbody></table>
+<h2 id="section-15">X-11 · 排除检查器自身</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>排除条件</td><td>文件名等于 <code>check_script_sideeffects_20261210.mjs</code></td></tr>
+<tr><td>说明</td><td>检查器源码里必然含 <code>'POST'</code>、<code>'DELETE'</code> 等字面量（定义判据用的），扫自己必自报</td></tr>
+</tbody></table>
+<h2 id="section-16">X-12 · 失败兜底：读不了文件就跳过，但计数</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>排除条件</td><td><code>readFileSync</code> 抛异常时 <code>continue</code></td></tr>
+<tr><td>说明</td><td>不因单个文件读失败中断整体扫描；但文件数已计入，便于发现异常</td></tr>
+</tbody></table>
+<h1 id="section-17">四、合规判定的宽松面（X-13 ~ X-17）</h1>
+<p>这些不是“排除误报”，而是<strong>注释写得不够严格时仍然算合规</strong>，实际效果是减少了报错。列出来是因为它们决定了“什么样的注释能过”。</p>
+<h2 id="section-18">X-13 · 效果警示的四种等价写法</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>认什么</td><td><code>⚠️</code> / <code>⚠</code> / <code>会修改</code> / <code>会变更</code></td></tr>
+<tr><td>位置</td><td><strong>文件头 40 行内</strong></td></tr>
+<tr><td>说明</td><td>限 40 行是因为文件头是“证书”的位置——写在 300 行的 ⚠️，运维打开文件看不见</td></tr>
+</tbody></table>
+<h2 id="section-19">X-14 · 目标范围接受三类证据</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>认什么</td><td>① <code>PG-\d{3}</code> 项目组编号 &nbsp;② 集合名（<code>groups</code> / <code>archives</code> / <code>budgetBooks</code> 等） &nbsp;③ 被修改的<strong>数据文件路径</strong>（<code>data/store.json</code>）</td></tr>
+<tr><td>位置</td><td>文件头 40 行内</td></tr>
+<tr><td>说明</td><td>集合名分两档：有辨识度的裸词即算（<code>groups</code>）；英文常用词（<code>changes</code> / <code>files</code> / <code>calls</code>）必须引号包裹或点号访问才算，否则「CHANGELOG 的 changes 一节」也会被当成范围</td></tr>
+</tbody></table>
+<h2 id="section-20">X-15 · 集合名 + 中文「集合」词尾也算</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>认什么</td><td><code>projects 集合</code>、<code>directMessages 集合名</code> 这类自然中文写法</td></tr>
+<tr><td>说明</td><td>早先必须加反引号 `<code> </code>projects<code> </code>` 才认，那是<strong>逼作者伺候判据</strong>。中文「集合」二字本身就是强标记，误报风险极低</td></tr>
+</tbody></table>
+<h2 id="section-21">X-16 · 否定判定按「分句」而不是「整行」</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>认什么</td><td>按 <code>，、；。（）</code> 切子句，<strong>只作废含否定词的那个子句</strong></td></tr>
+<tr><td>说明</td><td>早先整行作废，导致最规范的写法被拒： ｜ <code>目标范围：data/store.json（不动 groups、不改 users）</code> ← 整行作废 ｜ 改分句后 <code>data/store.json</code> 那半句存活，通过</td></tr>
+<tr><td>⚠️ 刻意不切 ASCII 逗号</td><td><code>{'audit','sealedPackages'} 永不删除</code> 里的逗号是<strong>代码列表分隔符</strong>，按它切会把 <code>'audit'</code> 与「永不删除」拆开，<code>'audit'</code> 反而成活证据——那正是要拒的反向句</td></tr>
+</tbody></table>
+<h2 id="section-22">X-17 · 还原手段认这些（不认那些）</h2>
+<table>
+<thead><tr><th>认（算具体手段）</th><th>不认（刻意排除）</th></tr></thead>
+<tbody>
+<tr><td><code>unsplit</code> / <code>renegotiate</code></td><td><code>git checkout</code>（恢复的是<strong>源码</strong>，不是数据）</td></tr>
+<tr><td><code>--disable</code></td><td><code>还原命令</code>（<strong>元词</strong>，后面跟什么都能带上它）</td></tr>
+<tr><td><code>cp A B</code></td><td><code>--apply</code> / <code>--ids</code>（<strong>开关/参数</strong>，不是还原动作）</td></tr>
+<tr><td>具体脚本名（<code>restore_cloud_snapshot</code> / <code>backup_cloud_snapshot</code>）</td><td><code>重置</code>（太泛，被「无需重置」利用）</td></tr>
+<tr><td>备份文件（<code>store.backup</code> / <code>.backup</code> / <code>_backup</code>）</td><td><code>恢复</code>（「恢复原状」一句话同时满足“还原词”和“手段”，判据自我架空）</td></tr>
+<tr><td><code>DELETE/POST/PUT/PATCH /api/…</code></td><td></td></tr>
+</tbody></table>
+<h1 id="section-23">五、已撤掉的两条规则（不要重新引入）</h1>
+<table>
+<thead><tr><th>规则</th><th>当时为什么加</th><th>为什么撤掉</th></tr></thead>
+<tbody>
+<tr><td><strong>同行 host 排除</strong></td><td>写动词行自带非 4174 的 host → 判定“写的是别的实例”，用来消除 h3/h4/H5/J7 四类误报</td><td><strong>同行任何 host 都能当挡箭牌</strong>：<code>headers: { origin: 'http://localhost:4300' }</code>、<code>catch</code> 里的日志地址、一行压两个 fetch 的镜像写 —— 实测能让真写 4174 的脚本静默通过（连 <code>⊘</code> 都不出现）</td></tr>
+<tr><td><strong>追端口变量赋值</strong></td><td>配合上一条，判断 <code>'…:' + P</code> 里的 <code>P</code> 是不是 4174</td><td>上一条撤掉后失去意义。它本身也坏过一次（把 d_env_port / e_concat 这类真洞弄成豁免）</td></tr>
+</tbody></table>
+<p><strong>撤掉后的实测收益</strong>（不是理论推导）：</p>
+<table>
+<thead><tr><th></th><th>含主机排除</th><th>撤掉</th></tr></thead>
+<tbody>
+<tr><td>真洞</td><td>11 条 fail</td><td><strong>11 条 fail</strong>（一样）</td></tr>
+<tr><td>真实仓库</td><td>13/13</td><td><strong>13/13</strong>（一样）</td></tr>
+<tr><td>真实仓库误报</td><td>0</td><td><strong>0</strong>（一样）</td></tr>
+<tr><td>代码量</td><td>+4.8KB</td><td><strong>−4.8KB</strong></td></tr>
+</tbody></table>
+<p><strong>关键事实</strong>：那 4 类误报只在「有 <code>mkdtemp</code> 强标记 <strong>且</strong> 4174 距写动词 ≤6 行」的<strong>构造场景</strong>出现。真实仓库那三个脚本的 4174 距写动词分别是 57 / 27 / 16 行，<strong>本来就豁免</strong>。</p>
+<h1 id="section-24">六、已知边界（认不出来，故意不修）</h1>
+<table>
+<thead><tr><th>#</th><th>写法</th><th>为什么认不出</th><th>现状</th></tr></thead>
+<tbody>
+<tr><td>B-1</td><td><code>Number(process.env.PORT || '4174')</code></td><td>端口包成字符串，两档都不认</td><td>真实仓库 0 命中</td></tr>
+<tr><td>B-2</td><td><code>4_174</code> / <code>0x104e</code> / <code>4000 + 174</code></td><td>数字的其他合法写法</td><td>0 命中</td></tr>
+<tr><td>B-3</td><td>URL 与调用相距 &gt;6 行</td><td>窗口之外</td><td>0 命中</td></tr>
+<tr><td>B-4</td><td>端口从 <code>config/cloud.json</code> 读、全文无 4174 字面量</td><td>只能上「读 config 就强制标注」这类更宽规则，会误伤所有合法读配置的脚本</td><td>0 命中</td></tr>
+<tr><td>B-5</td><td><code>migrate_to_cloud.mjs</code> 走 <code>createWorkBuddyCloud()</code> 写云端</td><td>文件里既无写动词字面量、也无 <code>store.flush()</code>，A1/A2 全不命中</td><td><strong>在库的真实漏判</strong></td></tr>
+<tr><td>B-6</td><td><code>writeFileSync('output/store.json')</code></td><td>见 <code>store.json</code> 就命中，但那是<strong>备份副本</strong>，属误报方向</td><td>0 命中</td></tr>
+<tr><td>B-7</td><td><code>appendFileSync('data/store.json')</code></td><td>A2 只收 <code>writeFile<em></code>，不收 <code>appendFile</em></code></td><td>0 命中</td></tr>
+</tbody></table>
+<p><strong>B-5 是在库的真实漏判，不是理论缺口。</strong> 其余全部需要刻意构造才触发。</p>
+<p><strong>判据刻意停在这里不再收敛</strong>——继续追的代价是改坏已经堵住的 11 条（历史上真的坏过一次，d/e 两个真洞被打回）。</p>
+<h1 id="section-25">七、维护须知</h1>
+<h2 id="section-26">加新规则前必须做的三件事</h2>
+<ol><li><strong>跑一遍 48 条探针</strong>，确认「放行（原 fail → 现 pass）」= 0</li><li><strong>真实仓库必须仍是 13/13</strong>（不能靠放松判据换绿）</li><li>在本文档对应分段<strong>加一条编号</strong>，代码注释里写上编号</li></ol>
+<h2 id="section-27">三条铁律</h2>
+<table>
+<thead><tr><th>#</th><th>铁律</th><th>违反后果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>不得为了通过而改被检查的脚本</strong></td><td>那是改赛道，不是修判据</td></tr>
+<tr><td>2</td><td><strong>WARN 与 FAIL 的边界不能混</strong></td><td><code>code 1</code> 会阻断体检，<code>code 2</code> 只是没跑起来，两者混了会让人查错方向</td></tr>
+<tr><td>3</td><td><strong>排除规则只认代码，不认注释和字符串</strong></td><td>见过两次真实事故（X-6）</td></tr>
+</tbody></table>
+<h2 id="section-28">改完自检</h2>
+<table class="code"><tbody><tr><td>
+npm run check:sideeffect            # 真实仓库，应 13/13、exit 0<br>npm run check:sideeffect:selftest   # 自检 10 探针 / 52 断言
+</td></tr></tbody></table>
+<p><strong>清单生成</strong>：2026-12-11 · 规则编号对应代码常量，搜 <code>X-n</code> 可定位</p>
+<p><strong>关联</strong>：<code>docs/变更说明_脚本副作用检查M2_20261210.md</code> · 检查器文件头 ⑧⑨ 节</p>
+</section>
+</body>
+</html>

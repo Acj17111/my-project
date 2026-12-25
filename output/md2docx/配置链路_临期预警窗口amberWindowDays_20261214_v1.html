@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>配置链路：临期预警窗口 amberWindowDays</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">配置链路：临期预警窗口 amberWindowDays</p>
+<p class="cover-meta">文档目的：<strong>把配置项 <code>policyFlags.amberWindowDays</code>（三色灯「临期预警」窗口天数）从云端存储到前端展示的<strong>完整取值链路</strong>逐节点写清。给两类人用：接手这个模块的工程师（要精确的 <code>文件:行号</code> 定位）与排查「配了灯色没变」的运维（看第 7 章的有序清单）。</strong><br>代码基线：HEAD <code>01789c6</code>。本文所有 <code>文件:行号</code> 均以该提交为准；行号会随代码演进漂移，改动本链路后请同步更新本文。<br>编写日期：2026-12-14<br>适用范围：屏 43 施工日报（<code>/api/v2/group/:code/week-cards</code>）、屏 44 周进度看板（<code>/api/v2/progress/traffic-light</code>）、AI 资料员日推送（<code>OpsEngine.runDailyPlanPush</code>）。</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这个配置管什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、端到端链路总览（ASCII 图）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、同一链路的 Mermaid 版</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、逐节点数据来源与转换逻辑</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">4.1 起点：policyFlags.amberWindowDays</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">4.2 写入校验 rebuildV2()（图中 ①）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">4.3 实例挂载 this.d（图中 ②）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">4.4 唯一读取 amberWindowDaysOf(engine)（图中 ③）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">4.5 四个调用点注入（图中 ④）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">4.6 一层透传 ai_doc_workflow.js（图中 ⑤）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.7 唯一消费 trafficLightOf（图中 ⑥）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.8 汇聚：lightLabel 与 worstLightOf（图中 ⑦）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">4.9 前端 SK_LIGHT 色值映射（图中 ⑧）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">五、分支路径：什么情况下天数变了但灯没变</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">六、测试锚点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">七、排查「配了没生效」的检查顺序</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">八、变更记录</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<h1 id="section-1">一、这个配置管什么</h1>
+<p>三色灯判定里有一条 AMBER（临期预警）分支：<strong>计划结束日距今还有几天开始算「临期」</strong>。这个天数原本硬编码为 7 天，2026-12-14 起改为可从 <code>policyFlags.amberWindowDays</code> 配置，默认值仍是 7（<code>AMBER_WINDOW_DAYS_DEFAULT</code>）。</p>
+<p>配置挂在 <code>store.data.policyFlags</code> 上 —— 与 <code>windowAcl</code>（窗口准入开关）同一个对象，同一个落盘位置。没有新增表、没有新增端点，就是一个策略标志位。</p>
+<p>有三条边界必须先说清，否则很容易误判这个配置的能力范围：</p>
+<p><strong>第一条：只影响灯色展示，不阻断任何写操作。</strong> 这一点在 <code>shared/engine.js:810</code> 的注释里是原话：</p>
+<table class="code"><tbody><tr><td>
+*      可由 policyFlags.amberWindowDays 覆盖。**只影响灯色展示，不阻断任何写操作。**
+</td></tr></tbody></table>
+<p>把窗口从 7 天调成 30 天，只是让更多节点提前变黄；它不会拦住任何提交、审批、写入动作，也不会改变任何一条记录的落盘内容。</p>
+<p><strong>第二条：<code>0</code> 是合法值，含义是「关闭临期预警」。</strong> <code>0</code> 不是「未配置」，也不是「按默认 7 天处理」。当 <code>amberWindowDays = 0</code> 时，判定条件 <code>left &lt;= amberDays</code> 只在 <code>left === 0</code>（当天到期）时命中，等于把临期预警收窄到了只有到期当天。<code>tests/test_ai_workflow_v2.mjs:467</code> 与 <code>:562</code>（组9-3）都在钉这一条，不要顺手把 <code>0</code> 当成 falsy 缺省值处理。</p>
+<p><strong>第三条：只增不覆盖，不迁移历史数据。</strong> <code>rebuildV2()</code> 碰到这个键<strong>只校验、不写值</strong>。未配置时该键在库里<strong>根本不存在</strong>，<code>amberWindowDaysOf()</code> 靠 <code>undefined</code> 判断回落到代码常量。这样「未配置」与「显式配成 7」在语义上永远可区分。</p>
+<h1 id="section-2">二、端到端链路总览（ASCII 图）</h1>
+<p>下面这张图是本文的主图，第 4 章按它的节点顺序逐个展开。</p>
+<table class="code"><tbody><tr><td>
+【起点】云端 store.data.policyFlags.amberWindowDays<br>   │  （运维/业务显式写入；未配置时该键根本不存在）<br>   ▼<br>① 写入校验  rebuildV2()  engine.js:1013 / 1039-1043<br>   │   只校验不写值：非有限数或 &lt;0 → throw，服务起不来<br>   ▼<br>② 实例挂载  this.d = ensureV2Collections(this.store.data)   engine.js:1015<br>   │   保持 this.d === store.data（flush 依赖同一引用）<br>   ▼<br>③ 唯一读取  amberWindowDaysOf(engine)   engine.js:796-799<br>   │   &amp;&amp; 短路取到原始值 → Number.isFinite(v) &amp;&amp; v&gt;=0 ? v : 7<br>   ▼<br>④ 四个调用点注入（每次调用现取，不缓存）<br>   ├─ engine.js:2212  buildWeeklyPlanChart({ …, amberWindowDays })<br>   ├─ engine.js:2213  buildMaterialArrivalChart({ …, amberWindowDays })<br>   ├─ engine.js:3793  trafficLightOf(row, win.today, { amberWindowDays })<br>   └─ engine.js:3843  trafficLightOf(row, today, { amberWindowDays })<br>   ▼<br>⑤ 一层透传  ai_doc_workflow.js:251 / :343 签名 → :278 / :374 调用<br>   ▼<br>⑥ 唯一消费  trafficLightOf 内部  engine.js:838-844<br>   │   const amberDays = Number.isFinite(o.amberWindowDays) &amp;&amp; o.amberWindowDays&gt;=0 ? … : 7<br>   │   if (left !== null &amp;&amp; left &gt;= 0 &amp;&amp; left &lt;= amberDays &amp;&amp; percent &lt; 80) → AMBER<br>   ▼<br>【输出】{status:&#x27;ON_TRACK&#x27;, light:&#x27;AMBER&#x27;} 或 &#x27;GREEN&#x27;<br>   ▼<br>⑦ 汇聚    worstLightOf(engine.js:856) / lightLabel(:851)<br>   ▼<br>⑧ 前端    SK_LIGHT 映射（skeleton.js:10815）—— 不重算
+</td></tr></tbody></table>
+<p>读图要点：整条链路<strong>只有一个读侧入口</strong>（③ <code>amberWindowDaysOf</code>）和<strong>只有一个消费点</strong>（⑥ <code>trafficLightOf</code> 内部的 <code>amberDays</code>）。中间的 ④ 是四个「注入点」—— 它们不做任何转换，只负责把③取到的数字塞进 opts；⑤ 是纯转发。所以「配置有没有生效」只可能断在两个地方：③之前的存储/生命周期（第 7 章第 1、2 步），或 ④ 某个调用点忘了传参（第 6 章组 9 专门测这个）。</p>
+<h1 id="section-3">三、同一链路的 Mermaid 版</h1>
+<p>与第 2 章 ASCII 图<strong>节点一一对应</strong>（<code>S0</code> 对应【起点】，<code>S1</code> 到 <code>S10</code> 依次对应 ① 到 ⑧），另外补出 ASCII 图里只用文字描述的两类分支出口：</p>
+<ul><li><code>rebuildV2</code> 校验失败 → 抛错 → 服务启动失败（终止节点 <code>E1</code>）</li><li><code>trafficLightOf</code> 的三条短路（已完成、已逾期、<code>planEnd</code> 非法）旁路 <code>amberDays</code>（节点 <code>B1</code>、<code>B2</code>、<code>B3</code>）</li></ul>
+<table class="code"><tbody><tr><td>
+flowchart TD<br>    S0[&quot;起点 云端 store.data.policyFlags.amberWindowDays&quot;] --&gt; S1{&quot;① 写入校验 rebuildV2 · engine.js:1013 与 1039-1043&quot;}<br>    S1 --&gt;|&quot;非有限数 或 小于 0&quot;| E1[&quot;抛 Error → 服务启动失败&quot;]<br>    S1 --&gt;|&quot;键缺失 或 合法数字&quot;| S2[&quot;② 实例挂载 this.d = ensureV2Collections · engine.js:1015&quot;]<br>    S2 --&gt; S3[&quot;③ 唯一读取 amberWindowDaysOf · engine.js:796-799&quot;]<br>    S3 --&gt; S4[&quot;④ 四个调用点注入 · engine.js:2212 / 2213 / 3793 / 3843&quot;]<br>    S4 --&gt; S5[&quot;⑤ 一层透传 ai_doc_workflow.js:251 与 343 → 278 与 374&quot;]<br>    S5 --&gt; S6{&quot;⑥ 唯一消费 trafficLightOf · engine.js:830-848&quot;}<br>    S6 --&gt;|&quot;percent 不小于 100&quot;| B1[&quot;短路A → GREY · status DONE&quot;]<br>    S6 --&gt;|&quot;today 大于 planEnd&quot;| B2[&quot;短路B → RED · status BEHIND&quot;]<br>    S6 --&gt;|&quot;planEnd 非法或缺失&quot;| B3[&quot;短路C → GREEN · 整块跳过&quot;]<br>    S6 --&gt;|&quot;left 在 0 到 amberDays 之间 且 percent 小于 80&quot;| S7[&quot;输出 status ON_TRACK · light AMBER&quot;]<br>    S6 --&gt;|&quot;其余情况&quot;| S8[&quot;输出 status ON_TRACK · light GREEN&quot;]<br>    S7 --&gt; S9[&quot;⑦ 汇聚 worstLightOf 856 与 lightLabel 851&quot;]<br>    S8 --&gt; S9<br>    B1 --&gt; S9<br>    B2 --&gt; S9<br>    B3 --&gt; S9<br>    S9 --&gt; S10[&quot;⑧ 前端 SK_LIGHT 色值映射 · skeleton.js:10815 不重算&quot;]<br>    S10 --&gt; OUT[&quot;灯色展示 · 屏 43 week-cards 与 屏 44 traffic-light&quot;]<br>&nbsp;<br>    classDef flow fill:#f2f5f9,stroke:#5b6b7f,color:#1f2933<br>    classDef judge fill:#fff6df,stroke:#c8961a,color:#4a3600<br>    classDef err fill:#fdeaea,stroke:#c0392b,color:#5a1c16<br>    class S0,S2,S3,S4,S5,S7,S8,S9,S10,OUT flow<br>    class S1,S6,B1,B2,B3 judge<br>    class E1 err
+</td></tr></tbody></table>
+<p>配色三类，含义如下：</p>
+<table>
+<thead><tr><th>配色类</th><th>用途</th><th>本文对应节点</th></tr></thead>
+<tbody>
+<tr><td><code>flow</code></td><td>默认流程（正常通行路径，含两个输出节点）</td><td><code>S0</code> <code>S2</code> <code>S3</code> <code>S4</code> <code>S5</code> <code>S7</code> <code>S8</code> <code>S9</code> <code>S10</code> <code>OUT</code></td></tr>
+<tr><td><code>judge</code></td><td>判定分支（菱形判定节点）与其旁路出口</td><td><code>S1</code> <code>S6</code> <code>B1</code> <code>B2</code> <code>B3</code></td></tr>
+<tr><td><code>err</code></td><td>错误终止出口</td><td><code>E1</code></td></tr>
+</tbody></table>
+<p>与 ASCII 图的一处<strong>有意差异</strong>：ASCII 图里 ⑥ 之后到 ⑦ 之间只有一条 <code>【输出】</code> 线，Mermaid 版把它拆成 <code>S7</code>（AMBER）与 <code>S8</code>（GREEN）两个节点，并把 <code>B1</code>、<code>B2</code>、<code>B3</code> 直接连到 ⑦ 汇聚。这不是结构变更，而是把代码里真实存在的事实画出来 —— <code>trafficLightOf</code> 的四个 return 点的灯色<strong>全部</strong>汇入 <code>worstLightOf</code>，短路分支同样参与「取最差」，只是它们不看 <code>amberDays</code>。第 5 章第一张表逐条列了这四条路径。</p>
+<p>图例约定：所有连线上的文字都用双引号包裹；<code>小于</code>、<code>不小于</code>、<code>大于</code> 是 ASCII 图里尖括号写法的中文等价表述（Mermaid 标签内不能出现裸的比较符号）；节点标签内不用任何 HTML 标签。</p>
+<h1 id="section-4">四、逐节点数据来源与转换逻辑</h1>
+<p>本章 4.1 到 4.9 与第 2 章图中的节点顺序一一对应（<code>4.1</code> 对应【起点】，<code>4.2</code> 到 <code>4.9</code> 依次对应 ① 到 ⑧）。每个节点给五项：位置、函数/常量名、数据来源、转换逻辑、异常处理。</p>
+<h2 id="section-5">4.1 起点：policyFlags.amberWindowDays</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>store.data.policyFlags.amberWindowDays</code>（云端文档字段，无独立表）</td></tr>
+<tr><td>相邻字段</td><td><code>store.data.policyFlags.windowAcl</code>（同一对象）</td></tr>
+<tr><td>数据来源</td><td>运维/业务显式写入云端；代码从不写它</td></tr>
+<tr><td>有效取值</td><td>任何 <code>Number.isFinite(v) &amp;&amp; v &gt;= 0</code> 的数字，含 <code>0</code></td></tr>
+<tr><td>未配置形态</td><td>该键<strong>不存在</strong>（<code>undefined</code>），不是 <code>null</code>、不是 <code>0</code>、不是 <code>7</code></td></tr>
+</tbody></table>
+<p><strong>为什么「未配置」与「显式配成 7」必须可区分</strong> —— 这是 <code>rebuildV2</code> 不写默认值的全部理由。<code>shared/engine.js:778-780</code> 的注释说得很直接：本文件 <code>rebuildV2()</code> 会把 <code>policyFlags</code> 持久化落盘，若在初始化时补写一个 7，两个语义就再也分不开了；将来调整 <code>AMBER_WINDOW_DAYS_DEFAULT</code> 时，<strong>所有存量库都会因为那条落盘的 7 而不再跟随新默认值</strong> —— 等于把一个可配置项又焊死成了常量。</p>
+<h2 id="section-6">4.2 写入校验 rebuildV2()（图中 ①）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>shared/engine.js:1013</code>（函数定义）、<code>shared/engine.js:1039-1044</code>（校验块）</td></tr>
+<tr><td>函数名</td><td><code>OpsEngine.prototype.rebuildV2()</code></td></tr>
+<tr><td>数据来源</td><td><code>this.d.policyFlags.amberWindowDays</code>（<code>this.d</code> 即 <code>store.data</code>，见 4.3）</td></tr>
+<tr><td>转换逻辑</td><td>无 —— <strong>只校验、不转换、不写值</strong></td></tr>
+<tr><td>异常处理</td><td>非法值 <code>throw new Error(...)</code>，冒泡到构造/导入/重置调用方，服务起不来</td></tr>
+</tbody></table>
+<p>校验代码（原文，<code>shared/engine.js:1039-1044</code>）：</p>
+<table class="code"><tbody><tr><td>
+if (this.d.policyFlags.amberWindowDays !== undefined) {<br>  const v = this.d.policyFlags.amberWindowDays;<br>  if (!Number.isFinite(v) || v &lt; 0) {<br>    throw new Error(`policyFlags.amberWindowDays 必须是 &gt;= 0 的数字，实得 <span>$</span>{JSON.stringify(v)}`);<br>  }<br>}
+</td></tr></tbody></table>
+<p>三个细节值得注意：</p>
+<ol><li><strong>第一道门是 <code>!== undefined</code></strong>，不是 <code>if (v)</code>。用真值判断会把 <code>0</code> 挡在门外 —— 而 <code>0</code> 是合法配置（关闭临期预警）。用 <code>!== undefined</code> 才能既不误伤 <code>0</code>，又放过「未配置」。</li><li><strong><code>Number.isFinite</code> 不做类型转换</strong>。<code>Number.isFinite('3')</code> 是 <code>false</code>（对比全局 <code>isFinite('3')</code> 是 <code>true</code>）。这里要的正是严格：字符串 <code>"3"</code> 必须被拒。<code>Number.isFinite(null)</code> 也是 <code>false</code>（<code>null</code> 不被强转成 0），所以 <code>null</code> 同样被拒。</li><li><strong>为什么不在这里写默认值</strong> —— 见 4.1 末段，以及 <code>shared/engine.js:1029-1038</code> 那一段注释。</li></ol>
+<p><strong>「只校验、不写值」的核心理由是排查成本。</strong> 如果改成「非法就静默回退 7」，那么把 3 写成 <code>"3"</code> 或者写成 <code>-1</code> 时，系统会照常启动、照常出灯，只是永远按 7 天跑。运维看到的是「配了，好像有点效果，但不确定」，工程师要在四个调用点、两层透传里逐个打日志才能定位。改成启动即抛错，同样一只 <code>"3"</code> 会在进程启动的 3 秒内变成一条带 <code>JSON.stringify(v)</code> 的报错 —— <strong>把静默错误换成启动失败，是这里唯一的取舍</strong>。</p>
+<h2 id="section-7">4.3 实例挂载 this.d（图中 ②）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>shared/engine.js:993</code>（构造时首次取）、<code>shared/engine.js:1013-1016</code>（<code>rebuildV2</code> 内重新挂载）</td></tr>
+<tr><td>函数名</td><td><code>constructor</code> / <code>rebuildV2()</code></td></tr>
+<tr><td>数据来源</td><td><code>this.store.data</code>（<code>CloudStore</code> / <code>JsonStore</code> 已装载的文档）</td></tr>
+<tr><td>转换逻辑</td><td><code>ensureV2Collections(store.data)</code> 幂等「只增不覆盖」合并 v2 集合；<code>policyFlags</code> 原样保留</td></tr>
+<tr><td>异常处理</td><td>合并函数返回空则保留 <code>store.data</code>；引用不一致时反向写回 <code>store.data</code></td></tr>
+</tbody></table>
+<p>代码（原文）：</p>
+<table class="code"><tbody><tr><td>
+// shared/engine.js:993 —— 构造时先拿 store.data，未装载则就地 load 一次<br>this.d = this.store.data || this.store.load();
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+// shared/engine.js:1013-1016<br>rebuildV2() {<br>  // ensureV2Collections 幂等只增不覆盖；保持 this.d === store.data（flush 依赖同一引用）<br>  this.d = ensureV2Collections(this.store.data) || this.store.data;<br>  if (this.d !== this.store.data) this.store.data = this.d;
+</td></tr></tbody></table>
+<p>第 1014 行的注释「保持 <code>this.d === store.data</code>（flush 依赖同一引用）」是这个节点的全部关键。引擎的 <code>flush()</code> 就是 <code>this.store.flush()</code>（<code>shared/engine.js:1010</code>），它序列化的是 <code>store.data</code>；如果 <code>ensureV2Collections</code> 返回了一个新对象而没写回 <code>store.data</code>，后续所有写入都会落在一个 <code>store</code> 看不见的对象上 —— 内存里改了、盘上没变。</p>
+<p><strong><code>rebuildV2()</code> 的三个触发时机</strong>（这决定了「改完云端值要不要重启」）：</p>
+<table>
+<thead><tr><th>触发点</th><th>位置</th><th>场景</th></tr></thead>
+<tbody>
+<tr><td>构造函数</td><td><code>shared/engine.js:1006</code></td><td>进程启动、测试里 <code>new OpsEngine(...)</code></td></tr>
+<tr><td><code>POST /api/admin/import</code></td><td><code>shared/engine.js:7360</code></td><td>数据导入（<code>this.store.replace(snap)</code> 之后）</td></tr>
+<tr><td><code>POST /api/admin/reset</code></td><td><code>shared/engine.js:7369</code></td><td>数据重置（<code>this.store.reset()</code> 之后）</td></tr>
+</tbody></table>
+<p>仓库里<strong>没有</strong>热重载端点（<code>grep</code> 全文件只有 <code>shared/engine.js:993</code> 一处 <code>store.load()</code>，在构造函数内）。所以：<strong>改完云端 <code>policyFlags.amberWindowDays</code> 必须重启服务才生效</strong>。这正是「配置了没生效」最常见的原因 —— 值确实写进云端了，但内存里还是启动那一刻的快照。</p>
+<p>顺带说明 <code>rebuildV2</code> 对 <code>policyFlags</code> 本身的两条「只增不覆盖」行为（<code>shared/engine.js:1027-1028</code>）：<code>policyFlags</code> 不存在时补成 <code>{}</code>；<code>windowAcl</code> 不是布尔时补成 <code>false</code>。<code>amberWindowDays</code> 走的是另一条路 —— 它连默认值都不补，只做 4.2 的校验。</p>
+<h2 id="section-8">4.4 唯一读取 amberWindowDaysOf(engine)（图中 ③）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>shared/engine.js:796-799</code>（<code>AMBER_WINDOW_DAYS_DEFAULT</code> 定义在 <code>:782</code>）</td></tr>
+<tr><td>函数名</td><td><code>amberWindowDaysOf(engine)</code>（具名导出）</td></tr>
+<tr><td>数据来源</td><td><code>engine.d.policyFlags.amberWindowDays</code></td></tr>
+<tr><td>转换逻辑</td><td><code>Number.isFinite(v) &amp;&amp; v &gt;= 0 ? v : AMBER_WINDOW_DAYS_DEFAULT</code></td></tr>
+<tr><td>异常处理</td><td>不抛错。任何异常输入一律回落 7 —— fail-soft</td></tr>
+</tbody></table>
+<p>代码（原文，<code>shared/engine.js:796-799</code>）：</p>
+<table class="code"><tbody><tr><td>
+export function amberWindowDaysOf(engine) {<br>  const v = engine &amp;&amp; engine.d &amp;&amp; engine.d.policyFlags &amp;&amp; engine.d.policyFlags.amberWindowDays;<br>  return Number.isFinite(v) &amp;&amp; v &gt;= 0 ? v : AMBER_WINDOW_DAYS_DEFAULT;<br>}
+</td></tr></tbody></table>
+<p><strong>表达式里连着四道短路关，各挡一类问题：</strong></p>
+<table>
+<thead><tr><th>关卡</th><th>挡的是什么</th></tr></thead>
+<tbody>
+<tr><td><code>engine</code></td><td>调用方传了 <code>undefined</code> / <code>null</code>（测试、脚本、误用）</td></tr>
+<tr><td><code>engine.d</code></td><td>实例刚 <code>new</code> 出来、<code>d</code> 还没挂载就查询 —— 与回收站 <code>idx</code> 那个坑同源</td></tr>
+<tr><td><code>engine.d.policyFlags</code></td><td>旧库 / 未合并 v2 集合的文档，压根没有 <code>policyFlags</code></td></tr>
+<tr><td><code>...amberWindowDays</code></td><td>新库但未配置该键（<code>undefined</code>）</td></tr>
+</tbody></table>
+<p>四关任一断开，<code>v</code> 就是 <code>undefined</code>，<code>Number.isFinite(undefined)</code> 为 <code>false</code>，回落 7。<code>tests/test_ai_workflow_v2.mjs:471-472</code>（组8-6）分别钉了 <code>{ d: {} }</code> 与 <code>undefined</code> 两个入口。</p>
+<p><strong>签名只收 <code>engine</code> 一个参数，没有 <code>today</code>、没有 <code>item</code>。</strong> 这是刻意的：取配置与做判定是两件事。<code>trafficLightOf</code> 是纯函数（无 <code>this</code>、无模块级状态），测试才能并行互不污染；把「读实例配置」这一步挪到调用方，判定层就永远只面对一个数字。<code>shared/engine.js:787-791</code> 把这条设计理由写在了 JSDoc 里。</p>
+<h2 id="section-9">4.5 四个调用点注入（图中 ④）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>shared/engine.js:2212</code>、<code>:2213</code>、<code>:3793</code>、<code>:3843</code></td></tr>
+<tr><td>函数名</td><td><code>runDailyPlanPush()</code>（前两处）、<code>week-cards</code> 端点（<code>:3793</code>）、<code>traffic-light</code> 端点（<code>:3843</code>）</td></tr>
+<tr><td>数据来源</td><td><code>amberWindowDaysOf(this)</code> —— 每次调用现取</td></tr>
+<tr><td>转换逻辑</td><td>无。原值塞进 <code>opts.amberWindowDays</code></td></tr>
+<tr><td>异常处理</td><td>无。<code>amberWindowDaysOf</code> 保证返回一个合法数字</td></tr>
+</tbody></table>
+<p>四行原文：</p>
+<table class="code"><tbody><tr><td>
+// shared/engine.js:2212-2213，位于 runDailyPlanPush 的 for (const g of groups) 循环体内（循环起于 :2187）<br>const weekly = buildWeeklyPlanChart({ plan, today: dateKey, amberWindowDays: amberWindowDaysOf(this) });<br>const material = buildMaterialArrivalChart({ plan, today: dateKey, amberWindowDays: amberWindowDaysOf(this) });
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+// shared/engine.js:3793，week-cards 端点，cards 的 map 回调内<br>const tl = trafficLightOf(row, win.today, { amberWindowDays: amberWindowDaysOf(this) });
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+// shared/engine.js:3843，traffic-light 端点，for (const row of rows) 循环内<br>const tl = trafficLightOf(row, today, { amberWindowDays: amberWindowDaysOf(this) });
+</td></tr></tbody></table>
+<p>两个取舍：</p>
+<p><strong>取舍一：不缓存到 <code>this.amberWindowDays</code>。</strong> <code>:3793</code> 在 <code>cards</code> 的 <code>map</code> 回调里、<code>:3843</code> 在 <code>for (const row of rows)</code> 里，都是<strong>逐行</strong>调用，每行重取一次配置。代价是多次属性访问（<code>engine.d.policyFlags.amberWindowDays</code> 三层读取，量级是每行几次指针跳转）；收益是<strong>不可能出现「实例化时算一次、改配置后旧值滞留」</strong>。既然 4.3 说了改配置必须重启，理论上缓存到构造期也安全 —— 但那会把「重启才生效」从一个可绕过的运维事实，升级成一发不可收拾的程序性错误：将来若加了热重载端点，缓存版本会静默失效，而这个 bug 只在「改配置」这个低频路径上出现，测不出来。</p>
+<p><strong>取舍二：<code>:2212</code> / <code>:2213</code> 写在 <code>for (const g of groups)</code> 循环体内</strong>（循环起始于 <code>shared/engine.js:2187</code>），多组批量推送时<strong>每组各取一次</strong>，不是循环外取一次。同样是为了「任何时刻取到的都是当前值」；组数一般是个位数，成本可忽略。</p>
+<h2 id="section-10">4.6 一层透传 ai_doc_workflow.js（图中 ⑤）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td>签名 <code>shared/ai_doc_workflow.js:251</code>、<code>:343</code>；调用 <code>:278</code>、<code>:374</code>；JSDoc <code>:238-241</code>、<code>:335-336</code></td></tr>
+<tr><td>函数名</td><td><code>buildWeeklyPlanChart({ plan, today, amberWindowDays })</code>、<code>buildMaterialArrivalChart({ plan, today, amberWindowDays })</code></td></tr>
+<tr><td>数据来源</td><td>实参 <code>opts.amberWindowDays</code>（由 4.5 传入）</td></tr>
+<tr><td>转换逻辑</td><td><strong>无</strong>。不解构、不转换、不给默认值、不做校验，原样转发</td></tr>
+<tr><td>异常处理</td><td>无。非法值由下游 <code>trafficLightOf</code> 兜底（见 4.7）</td></tr>
+</tbody></table>
+<p>代码（原文）：</p>
+<table class="code"><tbody><tr><td>
+// shared/ai_doc_workflow.js:251（签名）<br>export function buildWeeklyPlanChart({ plan, today, amberWindowDays }) {<br>// shared/ai_doc_workflow.js:278（调用）<br>const traffic = trafficLightOf({ percent, planEnd: it.endDate }, todayStr, { amberWindowDays });
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+// shared/ai_doc_workflow.js:343（签名）<br>export function buildMaterialArrivalChart({ plan, today, amberWindowDays }) {<br>// shared/ai_doc_workflow.js:374（调用）<br>const traffic = trafficLightOf({ percent, planEnd: materialDay }, todayStr, { amberWindowDays });
+</td></tr></tbody></table>
+<p><strong>该模块故意不知道 <code>policyFlags</code> 存在。</strong> <code>shared/ai_doc_workflow.js:240-241</code> 写明了这一点：「由调用方（<code>OpsEngine.runDailyPlanPush</code>）用 <code>amberWindowDaysOf(this)</code> 取值传入 —— 本模块只消费数字，不自行读 <code>policyFlags</code>，避免出现第二份配置读取逻辑」。</p>
+<p>这样做的直接好处是<strong>可单独测试</strong>：<code>buildWeeklyPlanChart</code> 不依赖 <code>OpsEngine</code> 实例，只要给一个数字就能跑。如果这里改成自己读 <code>policyFlags</code>，这个模块就得拖上整个引擎（<code>CloudStore</code>、<code>JsonStore</code>、<code>ensureV2Collections</code>）才能启动，测试成本性质和量级都不一样。</p>
+<h2 id="section-11">4.7 唯一消费 trafficLightOf（图中 ⑥）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>shared/engine.js:830-848</code>（<code>amberDays</code> 的具体表达式在 <code>:840-842</code>，判定在 <code>:843-845</code>）</td></tr>
+<tr><td>函数名</td><td><code>trafficLightOf(item, today, opts = {})</code>（具名导出）</td></tr>
+<tr><td>数据来源</td><td><code>opts.amberWindowDays</code>（第 3 个参数），以及 <code>item.percent</code>、<code>item.planEnd</code>、<code>today</code></td></tr>
+<tr><td>转换逻辑</td><td>第三次同口径收敛：<code>Number.isFinite(o.amberWindowDays) &amp;&amp; o.amberWindowDays &gt;= 0 ? … : AMBER_WINDOW_DAYS_DEFAULT</code></td></tr>
+<tr><td>异常处理</td><td>不抛错。<code>opts</code> 非对象时降级成 <code>{}</code>（<code>shared/engine.js:839</code>）</td></tr>
+</tbody></table>
+<p>完整函数（原文，<code>shared/engine.js:830-848</code>）：</p>
+<table class="code"><tbody><tr><td>
+export function trafficLightOf(item, today, opts = {}) {<br>  const percent = Number(item &amp;&amp; item.percent) || 0;<br>  if (percent &gt;= 100) return { status: &#x27;DONE&#x27;, light: &#x27;GREY&#x27; };<br>  const end = dateOnly(item &amp;&amp; item.planEnd);<br>  if (end &amp;&amp; today &gt; end) return { status: &#x27;BEHIND&#x27;, light: &#x27;RED&#x27; };<br>  if (end) {<br>    const left = daysBetween(today, end);<br>    // 临期窗口天数：默认 7，可由 policyFlags.amberWindowDays 覆盖。<br>    // 用 opts 传入而非模块级变量 —— 纯函数不持有全局状态，测试才不会互相污染。<br>    const o = opts &amp;&amp; typeof opts === &#x27;object&#x27; ? opts : {};<br>    const amberDays = Number.isFinite(o.amberWindowDays) &amp;&amp; o.amberWindowDays &gt;= 0<br>      ? o.amberWindowDays<br>      : AMBER_WINDOW_DAYS_DEFAULT;<br>    if (left !== null &amp;&amp; left &gt;= 0 &amp;&amp; left &lt;= amberDays &amp;&amp; percent &lt; 80) {<br>      return { status: &#x27;ON_TRACK&#x27;, light: &#x27;AMBER&#x27; };<br>    }<br>  }<br>  return { status: &#x27;ON_TRACK&#x27;, light: &#x27;GREEN&#x27; };<br>}
+</td></tr></tbody></table>
+<p><strong>这里是第三次同口径收敛。</strong> <code>Number.isFinite(o.amberWindowDays) &amp;&amp; o.amberWindowDays &gt;= 0</code> 与 4.4 的 <code>amberWindowDaysOf</code> 内部<strong>逐字相同</strong>。写两遍不是偷懒，是因为它们挡的是两类不同的输入：</p>
+<ul><li>4.4 挡的是「配置层的数据」—— 库里被手工改坏、旧库缺字段。</li><li>4.7 挡的是「调用层的传参」—— 调用方忘记传、传了 <code>null</code>、传了非对象 <code>opts</code>。</li></ul>
+<p><code>:839</code> 那行 <code>const o = opts &amp;&amp; typeof opts === 'object' ? opts : {}</code> 是这一层的关键防御。<code>opts</code> 默认值是 <code>{}</code>，但默认值只在<strong>不传实参</strong>时生效；显式传 <code>null</code> 时 <code>opts</code> 就是 <code>null</code>，后面 <code>o.amberWindowDays</code> 会直接 <code>TypeError</code>。组8-4（<code>tests/test_ai_workflow_v2.mjs:448</code>）专门测了这一点：<code>trafficLightOf(..., null)</code> 必须返回 AMBER 而不是抛错 —— 一个读接口不该因为某个调用点传错参数就 500。</p>
+<p><strong>为什么必须在这一层再兜一次：如果这里回退失败变成 <code>NaN</code>，灯会永远不变黄。</strong> <code>left &lt;= NaN</code> 恒为 <code>false</code>，AMBER 分支永不命中，所有节点都落到 GREEN。这是最坏的一类 bug —— 不报错、不告警、日志干净，只是「临期预警」这个功能静默消失。组8-4 的注释（<code>tests/test_ai_workflow_v2.mjs:441</code>）把落点选在 <code>left = 7</code> 就是为了这个：默认窗口下必然是 AMBER，一旦回退算成 <code>NaN</code> 或 <code>0</code> 就立刻变 GREEN，测试当场红。</p>
+<p><strong>三处默认值不是三份。</strong> 容易看错的地方：</p>
+<table>
+<thead><tr><th>出现位置</th><th>形式</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>shared/engine.js:782</code></td><td><code>export const AMBER_WINDOW_DAYS_DEFAULT = 7;</code></td><td><strong>唯一</strong>定义</td></tr>
+<tr><td><code>shared/engine.js:798</code></td><td><code>… : AMBER_WINDOW_DAYS_DEFAULT</code></td><td>读侧引用常量</td></tr>
+<tr><td><code>shared/engine.js:842</code></td><td><code>… : AMBER_WINDOW_DAYS_DEFAULT</code></td><td>消费侧引用常量</td></tr>
+</tbody></table>
+<p>改默认值只需改 <code>:782</code> 一处。组8-6（<code>tests/test_ai_workflow_v2.mjs:465</code>）把 <code>AMBER_WINDOW_DAYS_DEFAULT === 7</code> 也钉了断言，反向验证时改常量会同时把这条打红。</p>
+<h2 id="section-12">4.8 汇聚：lightLabel 与 worstLightOf（图中 ⑦）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>shared/engine.js:851-853</code>（<code>lightLabel</code>）、<code>:856-862</code>（<code>worstLightOf</code>）、排序表 <code>:772</code></td></tr>
+<tr><td>函数名</td><td><code>lightLabel(light)</code>、<code>worstLightOf(lights)</code>（均为模块内私有，未导出）</td></tr>
+<tr><td>数据来源</td><td><code>trafficLightOf</code> 返回的 <code>light</code> 字段数组</td></tr>
+<tr><td>转换逻辑</td><td><code>lightLabel</code>：<code>AMBER → '临期'</code>；<code>worstLightOf</code>：按 <code>TRAFFIC_LIGHT_RANK</code> 取最大（<code>RED 3 &gt; AMBER 2 &gt; GREEN 1 &gt; GREY 0</code>）</td></tr>
+<tr><td>异常处理</td><td><code>lightLabel</code> 未知灯色回落 <code>—</code>；<code>worstLightOf</code> 非数组按空数组处理、空数组返回 <code>GREY</code></td></tr>
+</tbody></table>
+<p>代码（原文）：</p>
+<table class="code"><tbody><tr><td>
+function lightLabel(light) {<br>  return ({ RED: &#x27;滞后&#x27;, AMBER: &#x27;临期&#x27;, GREEN: &#x27;正常&#x27;, GREY: &#x27;已完成&#x27; })[light] || String(light || &#x27;—&#x27;);<br>}
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+function worstLightOf(lights) {<br>  let worst = &#x27;GREY&#x27;;<br>  for (const l of (Array.isArray(lights) ? lights : [])) {<br>    if ((TRAFFIC_LIGHT_RANK[l] || 0) &gt; (TRAFFIC_LIGHT_RANK[worst] || 0)) worst = l;<br>  }<br>  return worst;<br>}
+</td></tr></tbody></table>
+<p><code>TRAFFIC_LIGHT_RANK</code> 定义在 <code>shared/engine.js:772</code>：<code>{ RED: 3, AMBER: 2, GREEN: 1, GREY: 0 }</code>。数值越大越差，<code>worstLightOf</code> 取最大。空数组返回 <code>GREY</code>（无节点 = 不告警），不是 GREEN —— 这个区别在推送正文里会体现成「暂无节点」而不是「全部正常」。</p>
+<p><code>lightLabel</code> 的 <code>AMBER → '临期'</code> 是第 6 章组 9 断言的直接对象：端到端测试不查 <code>light</code> 字段，查的是推送正文里的中文标签，就是为了穿透「<code>light</code> 对了但标签映射错了」这一层。</p>
+<h2 id="section-13">4.9 前端 SK_LIGHT 色值映射（图中 ⑧）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>public/v2/skeleton.js:10815</code>（<code>SK_LIGHT</code> 定义）、<code>:10822</code>（<code>lightOf</code> 取值函数）</td></tr>
+<tr><td>常量名</td><td><code>SK_LIGHT</code></td></tr>
+<tr><td>数据来源</td><td>后端响应里的 <code>light</code> / <code>worstLight</code> 字段</td></tr>
+<tr><td>转换逻辑</td><td>只映射色值：<code>{ dot, word, desc, cls, tag }</code>，<strong>不重算灯色</strong></td></tr>
+<tr><td>异常处理</td><td><code>lightOf(light)</code> 未知值回落 <code>SK_LIGHT.GREY</code></td></tr>
+</tbody></table>
+<p>前端拿到的四个键：<code>GREEN</code>（绿灯 · 正常推进）、<code>AMBER</code>（黄灯 · 临期预警）、<code>RED</code>（红灯 · 逾期未完工）、<code>GREY</code>（灰灯 · 已完成）。</p>
+<p><code>public/v2/skeleton.js:10798</code> 的注释把原则写死了：「灯色一律用后端下发的 <code>light</code> / <code>worstLight</code>，前端不重算（后端 <code>trafficLightOf</code> 是唯一实现）」。</p>
+<p>两个屏各自的取数入口：</p>
+<table>
+<thead><tr><th>屏</th><th>前端调用</th><th>位置</th><th>后端来源</th></tr></thead>
+<tbody>
+<tr><td>屏 43 施工日报</td><td><code>/api/v2/group/:code/week-cards</code></td><td><code>public/v2/skeleton.js:11941</code></td><td><code>shared/engine.js:3793</code></td></tr>
+<tr><td>屏 44 周进度看板</td><td><code>/api/v2/progress/traffic-light</code></td><td><code>public/v2/skeleton.js:12228</code></td><td><code>shared/engine.js:3843</code></td></tr>
+</tbody></table>
+<p>所以前端<strong>不可能</strong>成为「配了没生效」的原因 —— 它连 <code>amberWindowDays</code> 这个名字都看不到。若两屏对同一节点显示出不同颜色，问题一定在后端有两个不同的取数路径（而不是前端重算），这已经是另一类排查（两屏灯色同源的约束见 <code>public/v2/skeleton.js</code> 的屏 44 提示文案）。</p>
+<h1 id="section-14">五、分支路径：什么情况下天数变了但灯没变</h1>
+<p><code>trafficLightOf</code> 的四条 return 里，只有第三条（AMBER）看 <code>amberDays</code>。其余路径要么在它之前就 return 了，要么条件把它挡掉。</p>
+<table>
+<thead><tr><th>触发条件</th><th>行为</th><th>amberDays 是否参与</th></tr></thead>
+<tbody>
+<tr><td><code>percent</code> 不小于 100</td><td>直接 GREY</td><td>完全不参与（<code>:832</code> 先短路）</td></tr>
+<tr><td><code>today</code> 晚于 <code>planEnd</code></td><td>直接 RED</td><td>完全不参与（<code>:834</code>，逾期优先于临期）</td></tr>
+<tr><td><code>planEnd</code> 非法或缺失（<code>dateOnly</code> 返空串）</td><td>落到 GREEN</td><td>完全不参与（<code>:835</code> 的 <code>if (end)</code> 整块跳过）</td></tr>
+<tr><td><code>daysBetween</code> 返回 <code>null</code></td><td>落到 GREEN</td><td>参与但 <code>left === null</code> 使条件为假</td></tr>
+<tr><td><code>left</code> 小于 0</td><td>GREEN</td><td>参与但被「<code>left</code> 不小于 0」挡掉</td></tr>
+<tr><td><code>left</code> 不大于 <code>amberDays</code> 且 <code>percent</code> 小于 80</td><td><strong>AMBER</strong></td><td><strong>唯一有效路径</strong></td></tr>
+<tr><td><code>left</code> 不大于 <code>amberDays</code> 且 <code>percent</code> 不小于 80</td><td>GREEN</td><td>参与，但被 80% 阈值挡掉</td></tr>
+</tbody></table>
+<p>本章表格里的「小于 / 不大于 / 不小于 / 晚于」是代码中比较运算符的中文写法（与第 3 章 Mermaid 图的标签约定一致），逐字符的表达式见 4.7 的完整函数原文。</p>
+<p>表后的结论：调整 <code>amberWindowDays</code> 的<strong>实际作用域只有一格</strong> —— <code>left</code> 落在 0 到 <code>amberDays</code> 之间（含两端）且 <code>percent</code> 小于 80 且未完工（<code>percent</code> 小于 100）且未逾期（<code>today</code> 不晚于 <code>planEnd</code>）。把窗口从 7 调到 30，只影响「8 到 30 天之间、进度不到 80%、还没逾期」这一带的节点。</p>
+<p><code>percent</code> 小于 80 这个阈值<strong>本次没有改动</strong>。它是 <code>trafficLightOf</code> 里与 <code>amberDays</code> 并列的另一个常量，散落在 <code>:843</code> 的字面量里，没有抽成可配置项。组8-5（<code>tests/test_ai_workflow_v2.mjs:460</code>）钉住了它：<code>percent = 80</code> 配 7 天窗口仍是 GREEN。</p>
+<p>再列<strong>写入侧与读取侧</strong>的判断对照。两侧面对同一批非法输入给出<strong>不同反应</strong>，这不是重复实现：</p>
+<table>
+<thead><tr><th>输入</th><th>写入侧 <code>rebuildV2</code>（<code>engine.js:1039-1044</code>）</th><th>读取侧 <code>amberWindowDaysOf</code>（<code>engine.js:796-799</code>）</th></tr></thead>
+<tbody>
+<tr><td>键不存在（<code>undefined</code>）</td><td>跳过校验，不写值</td><td>回落 7</td></tr>
+<tr><td><code>7</code> / <code>3</code> / <code>0</code></td><td>通过</td><td>原值</td></tr>
+<tr><td><code>"3"</code>（字符串）</td><td><code>Number.isFinite("3")</code> 为 <code>false</code> → 抛错</td><td>回落 7</td></tr>
+<tr><td><code>-1</code></td><td>抛错（<code>v &lt; 0</code>）</td><td>回落 7</td></tr>
+<tr><td><code>NaN</code> / <code>Infinity</code></td><td>抛错（<code>Number.isFinite</code> 为 <code>false</code>）</td><td>回落 7</td></tr>
+<tr><td><code>null</code></td><td><code>!== undefined</code> 成立、<code>Number.isFinite(null)</code> 为 <code>false</code> → 抛错</td><td>回落 7</td></tr>
+</tbody></table>
+<p>两种错误策略，各管一段：</p>
+<ul><li><strong>写入侧 fail-fast</strong>：配置是人手工写进去的，写错就该在启动时炸掉。规则是「配错就炸」，因为配错的人就在现场，报错信息（含 <code>JSON.stringify(v)</code>）能让他 3 秒内改对。</li><li><strong>读取侧 fail-soft</strong>：数据可能被绕过写入侧（直接改库、旧数据、测试夹具）污染，此时<strong>不能让读接口 500</strong>。规则是「数据被绕过后不返回 500」，一个灯色退化成默认值，远好于整屏打不开。</li></ul>
+<p>一句话：写入侧对<strong>人</strong>严格，读取侧对<strong>数据</strong>宽容。</p>
+<h1 id="section-15">六、测试锚点</h1>
+<p>全部在 <code>tests/test_ai_workflow_v2.mjs</code>。行号按 HEAD <code>01789c6</code>。</p>
+<table>
+<thead><tr><th>测试</th><th>行号</th><th>钉的是什么</th></tr></thead>
+<tbody>
+<tr><td>组8-1</td><td><code>:416</code></td><td>默认窗口：<code>left = 7</code> 且 <code>percent &lt; 80</code> → AMBER（锁定原行为）</td></tr>
+<tr><td>组8-2</td><td><code>:423</code></td><td>默认窗口边界：<code>left = 7</code> → AMBER，<code>left = 8</code> → GREEN</td></tr>
+<tr><td>组8-3</td><td><code>:430</code></td><td>显式配置生效：<code>amberWindowDays = 3</code> 时 <code>left = 3</code> → AMBER，<code>left = 4</code> → GREEN</td></tr>
+<tr><td>组8-4</td><td><code>:440</code></td><td>非法值回退默认 7（<code>null</code> / <code>-1</code> / <code>'abc'</code> / <code>'3'</code> / <code>NaN</code> / <code>undefined</code>），含 <code>opts</code> 为 <code>null</code> 不抛（<code>:448</code>）</td></tr>
+<tr><td>组8-5</td><td><code>:451</code></td><td>配置化不改判定顺序：<code>percent = 100</code> 配 30 天仍 GREY、逾期配 30 天仍 RED、<code>percent = 80</code> 配 7 天仍 GREEN</td></tr>
+<tr><td>组8-6</td><td><code>:463</code></td><td><code>amberWindowDaysOf</code> 7 条断言，含 <code>AMBER_WINDOW_DAYS_DEFAULT === 7</code>（<code>:465</code>）与 <code>0</code> 合法（<code>:467</code>）</td></tr>
+<tr><td>组9-1</td><td><code>:519</code></td><td><strong>端到端</strong>：未配置 → 默认 7 天，<code>left = 5</code> → 临期、<code>left = 9</code> → 正常</td></tr>
+<tr><td>组9-2</td><td><code>:536</code></td><td><strong>端到端</strong>：只改 <code>policyFlags.amberWindowDays = 3</code>，同一份计划里 5 天后的项从临期变正常</td></tr>
+<tr><td>组9-3</td><td><code>:553</code></td><td><code>amberWindowDays = -1</code> 时 <code>rebuildV2()</code> 抛错；未配置与 <code>0</code> 都不抛（<code>:560-563</code>）</td></tr>
+</tbody></table>
+<p><strong>为什么组 9 不可省。</strong> 组 8 全是纯函数测试，全绿也可能出现「四个调用点一个都没传参」—— 灯仍然按默认 7 天跑，组 8 一条都不会红。本文件 <code>:477-479</code> 的组 9 注释就是这个意思：「纯函数测试全绿也可能出现『4 个调用点一个都没传配置』」。</p>
+<p>组 9-1 / 9-2 的测法值得记住：<strong>同一份计划，只改 <code>policyFlags</code>，断言推送正文里的中文标签「临期 / 正常」互换</strong>。这是唯一能证明「配置真正到达展示层」的测法 —— 它同时穿透了 <code>amberWindowDaysOf</code>（4.4）、<code>runDailyPlanPush</code> 的两次传参（4.5 的 <code>:2212</code>/<code>:2213</code>）、<code>ai_doc_workflow</code> 的转发（4.6）、<code>trafficLightOf</code> 的消费（4.7）与 <code>lightLabel</code> 的标签映射（4.8）。任何一个环节忘了传，标签就不会换。</p>
+<p>另有 <code>tests/test_traffic_suspend_v2.mjs:294</code>（两个读端点都吃 <code>policyFlags.amberWindowDays</code>）覆盖 4.5 里 <code>:3793</code> / <code>:3843</code> 这两个端点调用点。</p>
+<h1 id="section-16">七、排查「配了没生效」的检查顺序</h1>
+<p>按这个顺序走，每一步的结论都会排除掉后面若干步 —— <strong>不要跳步</strong>。前两步能解释绝大多数工单。</p>
+<p><strong>第 1 步：值到底写进去了没。</strong></p>
+<p>查什么：云端文档里 <code>store.data.policyFlags.amberWindowDays</code> 的<strong>原始值</strong>。</p>
+<p>怎么查：直接读存储文档（云端库记录 / store 快照），<strong>不要看界面、不要看接口返回值</strong>。项目当前没有把这个配置暴露成可视化配置项，界面上看到的任何数字都不是它。</p>
+<p>结论解读：键不存在 → 走默认 7，属于「没配」而不是「配错」；值是 <code>"3"</code>、<code>-1</code>、<code>null</code> 之类 → 见第 2 步，服务此刻应该起不来。</p>
+<p><strong>第 2 步：服务重启了没。</strong></p>
+<p>查什么：进程启动时间与写入该值的操作时间先后。</p>
+<p>怎么查：比对进程启动时刻与云端值和上次修改时间。<code>rebuildV2()</code> 只在构造函数（<code>shared/engine.js:1006</code>）、数据导入（<code>:7360</code>）、数据重置（<code>:7369</code>）三处跑，仓库里没有热重载端点。</p>
+<p>结论解读：改云端后没重启 → 内存里还是启动那一刻的快照，配置<strong>必然</strong>不生效，这是最常见原因。重启后若进程直接起不来并报 <code>policyFlags.amberWindowDays 必须是 &gt;= 0 的数字</code>，说明值写错了，回到第 1 步改值（不是改代码）。</p>
+<p><strong>第 3 步：是不是被前两个分支旁路了。</strong></p>
+<p>查什么：目标节点在目标日期的 <code>percent</code> 与 <code>planEnd</code>。</p>
+<p>怎么查：查该节点的 <code>percent</code> 是否 <code>&gt;= 100</code>、<code>today</code> 是否晚于 <code>planEnd</code>、<code>planEnd</code> 是否为空/非法。</p>
+<p>结论解读：命中任一条 → 灯色由 4.7 的 <code>:832</code> / <code>:834</code> / <code>:835</code> 决定，<strong><code>amberDays</code> 完全不参与</strong>（第 5 章第一张表前三行）。这类节点无论把窗口调到多少天都不会变黄 —— 这是设计如此，不是 bug。</p>
+<p><strong>第 4 步：是不是被 80% 阈值挡了。</strong></p>
+<p>查什么：目标节点的 <code>percent</code>。</p>
+<p>怎么查：直接看进度百分比。</p>
+<p>结论解读：<code>percent</code> 不小于 80 时不进 AMBER 分支（<code>:843</code> 要求 <code>percent</code> 小于 80）。进度已经 80% 的节点，即便只剩 1 天到期也是 GREEN。这个阈值<strong>本次未开放配置</strong>，要改只能改代码。</p>
+<p><strong>第 5 步：是不是 <code>0</code> 被误当「未配置」。</strong></p>
+<p>查什么：配置值是否为 <code>0</code>，以及链路上有没有哪处用真值判断（<code>if (v)</code>）代替了 <code>!== undefined</code>。</p>
+<p>怎么查：<code>grep</code> 该键的读取点，确认用的是 <code>Number.isFinite(v) &amp;&amp; v &gt;= 0</code> 而非 <code>v ||</code>、<code>v ?? 7</code>。当前 4.4 与 4.7 两处都是前者。</p>
+<p>结论解读：<code>0</code> 合法（含义是「只在当天到期时预警」）。若某处代码把 <code>0</code> 当 falsy 回退成 7，表现就是「配了 0 却仍有 7 天的临期预警」。这是<strong>代码缺陷</strong>，需要修代码而不是改配置 —— 组8-6（<code>tests/test_ai_workflow_v2.mjs:467</code>）与组9-3（<code>:562</code>）本来就是为了防这个回归。</p>
+<p>补充第 6 步（前五步都排除后再看）：<strong>确认四个调用点是否都传了参</strong>。本链路有 4 个注入点（4.5），若只有 2 个传了，表现是「屏 43 生效了、AI 日推送没生效」这类<strong>局部失效</strong>。查法是对比 <code>shared/engine.js:2212</code>、<code>:2213</code>、<code>:3793</code>、<code>:3843</code> 四行是否都带 <code>amberWindowDays: amberWindowDaysOf(this)</code>。新增读端点时最容易漏——组 9 只能覆盖已有路径，覆盖不到将来新加的。</p>
+<h1 id="section-17">八、变更记录</h1>
+<p>2026-12-14 初版，对应提交 <code>c8d6d7d</code>（代码改动）与 <code>96c7841</code>、<code>09a8cd8</code>、<code>01789c6</code>（文档口径同步）。</p>
+</section>
+</body>
+</html>

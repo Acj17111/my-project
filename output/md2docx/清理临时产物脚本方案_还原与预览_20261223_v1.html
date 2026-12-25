@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>清理临时产物脚本 · 方案文档（--restore 还原 与 预览→--apply）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">清理临时产物脚本 · 方案文档（--restore 还原 与 预览→--apply）</p>
+<p class="cover-meta">编制日期：2026-12-23</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、候选 1：--restore &lt;tar&gt; 还原</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 做法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 优点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 缺点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 适用场景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.5 实现成本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.6 潜在风险</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">三、候选 2：手动预览 → 确认后 --apply</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">3.1 做法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.2 优点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.3 缺点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.4 适用场景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.5 实现成本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.6 潜在风险</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">四、两候选的落地状态对照</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">五、使用步骤（日常）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">六、其他参数</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">七、实测记录（2026-12-23）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">八、注意</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-23</td></tr>
+<tr><td>状态</td><td>已实施（提交 <code>59adf19</code>，已推送 <code>origin/main</code>）</td></tr>
+<tr><td>脚本</td><td><code>scripts/clean_temp_with_backup_20261223.mjs</code>（237 行）</td></tr>
+<tr><td>清理对象</td><td><code><strong>/__pycache__/</code>（Python 字节码缓存）、<code></strong>/*.ref/</code>（表格生成规格目录）</td></tr>
+<tr><td>依据</td><td>脚本默认 dry-run、<code>--apply</code> 才删；<code>--restore &lt;tar&gt;</code> 已实现并实测；<code>node scripts/ci_post_push_check.mjs</code> 七组全过</td></tr>
+</tbody></table>
+<h1 id="section-1">一、背景</h1>
+<p>上一轮手工清理 <code>__pycache__</code>（2 个目录、35 个文件）与 <code>*.ref</code>（16 个目录、37 个文件）时，做法是「先用 Python tarfile 打包到 <code>output/ref_backup_deleted_&lt;时间戳&gt;.tar</code> → 校验 → 删除 → 复核」。</p>
+<p>为把这个一次性动作固化，新增脚本 <code>scripts/clean_temp_with_backup_20261223.mjs</code>，其流程已包含「备份 → 校验 → 删除 → 复核」。本方案文档整理讨论中形成的两个候选方向：</p>
+<ul><li><strong>候选 1</strong>：把 <code>--restore</code> 加进脚本，方便用户自行还原；</li><li><strong>候选 2</strong>：写个脚本，以后手动跑预览，确认后再加 <code>--apply</code>。</li></ul>
+<p class="quote">结论先说：这两项<strong>均已实现并实测通过</strong>，本方案文档用于固化它们的做法与使用方式。</p>
+<h1 id="section-2">二、候选 1：--restore &lt;tar&gt; 还原</h1>
+<h2 id="section-3">2.1 做法</h2>
+<table class="code"><tbody><tr><td>
+node scripts/clean_temp_with_backup_20261223.mjs --restore output/backup/clean_temp_20261223-145147.tar
+</td></tr></tbody></table>
+<p>行为：读 <code>--restore</code> 指定的备份 tar → <code>tar -xvf &lt;相对路径&gt; -C .</code> 解到仓库根目录（成员路径本身是相对仓库根的，如 <code>output/xxx.ref/spec.mjs</code>）→ 打印「已从 … 还原到仓库根目录」；加 <code>--rm-tar</code> 时还原后顺带删除该备份。</p>
+<h2 id="section-4">2.2 优点</h2>
+<ul><li>用户不必记 <code>tar -xvf … -C …</code> 命令，脚本自带还原入口。</li><li>与「删前备份」同脚本、同路径口径，一致性好。</li><li>可选 <code>--rm-tar</code> 顺带清理备份。</li></ul>
+<h2 id="section-5">2.3 缺点</h2>
+<ul><li>还原是「原样解包」、不先清目标位：若删除后又新建了同名目录，会与已有内容冲突。</li><li>旧备份（老版本生成、成员路径格式不同）还原时可能解到非预期位置。</li></ul>
+<h2 id="section-6">2.4 适用场景</h2>
+<p>误删后要立刻回滚、又不想手敲 tar 命令时。</p>
+<h2 id="section-7">2.5 实现成本</h2>
+<p>已实现（0 新增成本）。代码在 <code>RESTORE</code> 分支（<code>scripts/clean_temp_with_backup_20261223.mjs:156</code> 起）。</p>
+<h2 id="section-8">2.6 潜在风险</h2>
+<ul><li>还原以脚本 cwd 为仓库根（脚本内以 <code>ROOT</code> 为 cwd），从别处运行需注意。</li><li>还原后建议核对一下目标目录内容（脚本输出会打印还原条目）。</li></ul>
+<h1 id="section-9">三、候选 2：手动预览 → 确认后 --apply</h1>
+<h2 id="section-10">3.1 做法</h2>
+<table class="code"><tbody><tr><td>
+node scripts/clean_temp_with_backup_20261223.mjs            # dry-run：只列命中目录/文件数/体积<br>node scripts/clean_temp_with_backup_20261223.mjs --apply    # 确认后真删（自动先备份+校验）
+</td></tr></tbody></table>
+<p>默认（不加 <code>--apply</code>）即 dry-run，只打印、不写盘、不删任何东西；加 <code>--apply</code> 才进入「备份 → 校验 → 删除」。</p>
+<h2 id="section-11">3.2 优点</h2>
+<ul><li>安全默认：预览与执行分离，避免误删。</li><li>与仓库既有清理脚本同一风格：<code>cleanup_ai_workflow_20261209.mjs</code>、<code>purge_archive_trash_20261207.mjs</code> 都是默认 dry-run、<code>--apply</code> 才写。</li><li>预览能先看到命中清单（目录数、文件数、体积），确认无误再执行。</li></ul>
+<h2 id="section-12">3.3 缺点</h2>
+<ul><li>需要人记得加 <code>--apply</code>；忘了加会以为清了其实只是预览。</li></ul>
+<h2 id="section-13">3.4 适用场景</h2>
+<p>任何破坏性清理的默认工作方式，日常推荐。</p>
+<h2 id="section-14">3.5 实现成本</h2>
+<p>已实现（0 新增成本）：脚本默认分支就是 dry-run。</p>
+<h2 id="section-15">3.6 潜在风险</h2>
+<ul><li>低。<code>--apply</code> 时脚本会<strong>重新查找一次</strong>目标目录（不是沿用预览时的旧清单），避免「预览后目录又变了」。</li></ul>
+<h1 id="section-16">四、两候选的落地状态对照</h1>
+<table>
+<thead><tr><th>候选</th><th>现状</th><th>用法</th><th>验证</th></tr></thead>
+<tbody>
+<tr><td>1 · <code>--restore</code></td><td>已实现（<code>RESTORE</code> 分支）</td><td><code>--restore &lt;tar&gt;</code>（可选 <code>--rm-tar</code>）</td><td>实测：删空后 <code>--restore</code> 还原，<code>PYC</code>/<code>SPEC</code> 内容与删除前一致</td></tr>
+<tr><td>2 · 预览→<code>--apply</code></td><td>已实现（默认 dry-run）</td><td>不带参数运行 = 预览；<code>--apply</code> 才删</td><td>实测：预览列出 2 目录/3 文件；<code>--apply</code> 备份→校验→删除→复核</td></tr>
+</tbody></table>
+<p><strong>未采用</strong>：候选 3「备份失败自动回滚」。当前设计是「备份失败 → 中止，不删任何文件」——先全量备份 + 校验通过才删，不存在删到一半失败的情形，因此不需要自动回滚。若将来要处理「删到一半失败」，再补「记录删除进度 + 反向解包」，当前不做。</p>
+<h1 id="section-17">五、使用步骤（日常）</h1>
+<ol><li>运行预览：</li></ol>
+<table class="code"><tbody><tr><td>
+   node scripts/clean_temp_with_backup_20261223.mjs
+</td></tr></tbody></table>
+<p>看命中目录数、文件数、体积。</p>
+<ol><li>确认无误后执行：</li></ol>
+<table class="code"><tbody><tr><td>
+   node scripts/clean_temp_with_backup_20261223.mjs --apply
+</td></tr></tbody></table>
+<p>脚本会自动：备份到 <code>output/backup/clean_temp_&lt;时间戳&gt;.tar</code> → 校验 tar 完整 → 删除 → 复核残留 → 打印回滚命令。</p>
+<ol><li>如需还原：</li></ol>
+<table class="code"><tbody><tr><td>
+   node scripts/clean_temp_with_backup_20261223.mjs --restore output/backup/clean_temp_&lt;时间戳&gt;.tar
+</td></tr></tbody></table>
+<ol><li>备份保留：<code>--keep N</code>（默认 5）；<code>--targets __pycache__,ref</code> 可只清一类；<code>--backup-dir=</code> 可改备份目录。</li></ol>
+<h1 id="section-18">六、其他参数</h1>
+<table>
+<thead><tr><th>参数</th><th>行为</th></tr></thead>
+<tbody>
+<tr><td>（无参数）</td><td>dry-run：只列清单，不动磁盘</td></tr>
+<tr><td><code>--apply</code></td><td>真删（自动先备份 + 校验）</td></tr>
+<tr><td><code>--restore &lt;tar&gt;</code></td><td>把备份解回仓库根目录</td></tr>
+<tr><td><code>--rm-tar</code></td><td>配合 <code>--restore</code>，还原后删除该备份</td></tr>
+<tr><td><code>--keep N</code></td><td>只保留最近 N 份备份（默认 5；0=不限）</td></tr>
+<tr><td><code>--targets a,b</code></td><td>限定清理类型（<code>__pycache__</code> / <code>ref</code>）</td></tr>
+<tr><td><code>--backup-dir=&lt;dir&gt;</code></td><td>改备份目录（默认 <code>output/backup</code>）</td></tr>
+<tr><td><code>--help</code></td><td>打印用法</td></tr>
+</tbody></table>
+<h1 id="section-19">七、实测记录（2026-12-23）</h1>
+<ul><li>构造测试目录：<code>scripts/__pycache__/a.cpython-313.pyc</code>、<code>output/.test_abc.ref/spec.mjs</code>、<code>output/.test_abc.ref/sub/x.py</code>。</li><li>dry-run：命中 2 个目录、3 个文件（0.0 KB），只预览。</li><li><code>--apply</code>：备份 <code>output/backup/clean_temp_20261223-145147.tar</code>（10.0 KB）→ 校验通过（3 条目）→ 删除 2/2 目录 → 复核残留 0 ✅。</li><li><code>--restore &lt;tar&gt;</code>：还原成功，<code>PYC</code> / <code>SPEC</code> 内容与删除前一致 ✅。</li><li><code>node scripts/ci_post_push_check.mjs</code> 七组：全过（含 sideeffect 组）✅。</li><li>测试产物（<code>scripts/__pycache__</code>、<code>output/.test_abc.ref</code>、<code>output/backup/clean_temp_*.tar</code>）已全部清理。</li></ul>
+<h1 id="section-20">八、注意</h1>
+<ul><li>清理对象都在 <code>.gitignore</code> 忽略范围（第 55 行 <code>__pycache__/</code>、第 94 行 <code>*.ref/</code>），<strong>不进 git</strong>；删除与还原都不影响 git 状态。</li><li>备份默认放 <code>output/backup/</code>（在 <code>output/*</code> 忽略规则下，不自动入库）；如需异地保存需另行决定（当前方案不自动推送远端）。</li><li>Windows 下 GNU tar 不认反斜杠路径：脚本已统一转 <code>/</code> 并用 <code>-C .</code> 规避盘符问题（这是实装时踩过的坑）。</li></ul>
+</section>
+</body>
+</html>

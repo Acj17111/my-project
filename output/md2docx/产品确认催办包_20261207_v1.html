@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>产品确认催办包（已归档）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">产品确认催办包（已归档）</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么现在催，底气在哪</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、微信版（约 150 字）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、邮件版（可留档）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">待确认</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">三点说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">我方倾向</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">回复方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">四、设计稿方单独一条（若对方先动设计稿）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、回复后的动作对照</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">六、催办时的两条原则</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">七、一句话版（口头或短消息）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">## ✅ 本件已完成使命  <strong>2026-12-07 产品已确认：选 A（可回传）。</strong>  本催办包<strong>不再需要发出</strong>，保留作过程记录。若将来出现类似的「等业务确认」场景， 其写法（三方案备好 + 承诺当天可切 + 把回复成本降到最低）可作参考。  当前待办见 <code>待办追踪清单</code>。</p>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>用途</td><td>推动产品部尽快确认「材料供应商与工程结算的关系」</td></tr>
+<tr><td>卡点</td><td>屏 46 第 3 格修订方向未定，设计稿与代码无法同步</td></tr>
+<tr><td>状态</td><td>我方代码已就绪，<strong>等待结论即可切换</strong></td></tr>
+<tr><td>准备日期</td><td>2026-12-07</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么现在催，底气在哪</h1>
+<p>上一版催办只能说「结论未定前无法动手」。<strong>现在不同了</strong>：三种结论的代码都已准备好或可一步切换。</p>
+<table>
+<thead><tr><th>结论</th><th>我方准备状态</th><th>收到回复后开工到交付</th></tr></thead>
+<tbody>
+<tr><td><strong>A. 可回传</strong></td><td>无需改动（现状即 A）</td><td>只需改设计稿</td></tr>
+<tr><td><strong>B. 只读对账</strong></td><td><strong>已写完并测试通过</strong>（分支 <code>feat/supplier-no-settlement-write</code>）</td><td>合并分支，约 10 分钟</td></tr>
+<tr><td><strong>C. 完全无关</strong></td><td>在 B 的基础上改 2 处（窗口矩阵 + 读矩阵均改 <code>null</code>）</td><td>约 30 分钟（含测试）</td></tr>
+</tbody></table>
+<p><strong>这句话有价值</strong>：对方知道「你说什么我都能立刻做」，回复的意愿会高很多。</p>
+<h1 id="section-2">二、微信版（约 150 字）</h1>
+<p class="quote">陈经理您好，屏 46 还有一格等您定，就一个问题：  <strong>材料供应商和工程结算是什么关系？</strong>  A. 可回传（供应商能提交本人物料结算） B. 只读对账（能看金额，不能提交） C. 完全无关（结算只涉及施工方，<strong>供应商将完全看不到结算</strong>）  这三条路我方代码都已备好，您定了我当天就能切过去。回一个字母就行。  研发倾向 A，但这是业务判断，以您意见为准。</p>
+<p><strong>为什么这么写</strong>：</p>
+<ul><li>开头就说「就一个问题」，降低对方的心理成本</li><li>「代码都已备好，当天就能切」是<strong>承诺</strong>，不是催促</li><li>「回一个字母就行」把回复成本降到最低</li></ul>
+<h1 id="section-3">三、邮件版（可留档）</h1>
+<p><strong>主题：请确认材料供应商工程结算权限（屏 46 修订依赖此项，我方已备好三种方案）</strong></p>
+<p>陈经理：</p>
+<p>您好。</p>
+<p>屏 46 权限矩阵有一格待您确认，想请您安排时间看一下。</p>
+<h2 id="section-4">待确认</h2>
+<p>材料供应商与工程结算之间是何种关系？</p>
+<table>
+<thead><tr><th>选项</th><th>含义</th><th>供应商能否提交结算</th><th>供应商能否查看结算</th><th>我方准备状态</th></tr></thead>
+<tbody>
+<tr><td><strong>A. 可回传</strong></td><td>供应商可提交本人物料结算</td><td>能</td><td>能</td><td>现状即此，无需改代码</td></tr>
+<tr><td><strong>B. 只读对账</strong></td><td>可查看金额核对材料款，不可提交</td><td><strong>不能</strong></td><td>能</td><td><strong>已开发完成、测试通过</strong></td></tr>
+<tr><td><strong>C. 完全无关</strong></td><td>结算仅涉及施工方</td><td>不能</td><td><strong>不能（连档案条目都看不到）</strong></td><td>在 B 基础上改 2 处</td></tr>
+</tbody></table>
+<h2 id="section-5">三点说明</h2>
+<p><strong>① 三种结论的代码都已准备</strong></p>
+<p>不论您选哪一项，我方都能在收到回复后<strong>当天完成切换</strong>。选 B 已有现成分支，合并即可；选 C 只需在一处配置上改动。</p>
+<p><strong>② 只有 B 和 C 需要改代码</strong></p>
+<p>选 A 时，代码现状即为正确答案，只需修订设计稿。这也意味着：<strong>如果业务上确实应该「可回传」，那么现在的代码是对的，不必改动。</strong></p>
+<p><strong>③ 选 C 有一个需要您知晓的后果</strong></p>
+<p>选 C 后，供应商<strong>完全看不到结算</strong>（已实测：查询结算返回 403，连档案条目都取不到），也就无法核对自己材料款被结算成多少。</p>
+<p>如果业务上供应商需要「知道自己这笔钱结了没有」，C 可能不合适。</p>
+<h2 id="section-6">我方倾向</h2>
+<p>研发倾向 <strong>A（可回传）</strong>，理由：供应商作为材料款的权利方，回传本人物料结算是合理的业务动作；且这一项是现状，改动成本最低。</p>
+<p>但<strong>这是业务判断，最终以您的意见为准</strong>。</p>
+<h2 id="section-7">回复方式</h2>
+<p>直接回复 A／B／C 即可，或在下表勾选：</p>
+<table>
+<thead><tr><th>我的结论</th><th>勾选</th></tr></thead>
+<tbody>
+<tr><td>A. 可回传</td><td>☐</td></tr>
+<tr><td>B. 只读对账</td><td>☐</td></tr>
+<tr><td>C. 完全无关</td><td>☐</td></tr>
+</tbody></table>
+<p>确认后请同步知会设计方，避免两方按不同假设各改一半。</p>
+<p>谢谢。</p>
+<h1 id="section-8">四、设计稿方单独一条（若对方先动设计稿）</h1>
+<p class="quote">屏 46 第 1、2 格（项目管理员 × 材料/劳务窗口）<strong>与第 3 格无关</strong>，可直接改为「读」。  第 3 格请等我方与产品确认后再改，避免返工。</p>
+<p><strong>为什么单独说</strong>：设计稿方可能以为三格要一起改，等在那。实际上前两格现在就能改。</p>
+<h1 id="section-9">五、回复后的动作对照</h1>
+<table>
+<thead><tr><th>回复</th><th>我方动作</th><th>涉及</th></tr></thead>
+<tbody>
+<tr><td><strong>A</strong></td><td>删除分支，无需改代码</td><td><code>git branch -D feat/supplier-no-settlement-write</code></td></tr>
+<tr><td><strong>B</strong></td><td>合并分支 + 全量测试</td><td><code>git merge feat/supplier-no-settlement-write</code></td></tr>
+<tr><td><strong>C</strong></td><td>在 B 分支改 2 处：<code>window_acl.js</code> 的 <code>labor_budget</code> 与 <code>auth.js:243</code> 读矩阵，均改 <code>null</code>；再同步测试期望值</td><td>代码 2 处 + 测试 3 处</td></tr>
+</tbody></table>
+<p>三种动作都有文档：</p>
+<table>
+<thead><tr><th>结论</th><th>参考文档</th></tr></thead>
+<tbody>
+<tr><td>A / B / C</td><td><code>分支B改动说明</code>（含合并与回退命令）</td></tr>
+<tr><td>C</td><td>同上第四节（<code>null</code> 的坑已写明）</td></tr>
+</tbody></table>
+<h1 id="section-10">六、催办时的两条原则</h1>
+<table>
+<thead><tr><th>#</th><th>原则</th><th>本次做法</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>不只催「快点」，要说明「卡在哪」</strong></td><td>写明「这一格一直搁置」「三种结论互相排斥」，对方知道是真堵点</td></tr>
+<tr><td>2</td><td><strong>三种选项写清后果</strong></td><td>B、C 都写明「供应商能否看到结算」，避免随手勾选</td></tr>
+</tbody></table>
+<p><strong>第三条（本次新增）</strong>：</p>
+<table>
+<thead><tr><th>#</th><th>原则</th><th>本次做法</th></tr></thead>
+<tbody>
+<tr><td>3</td><td><strong>说明「你回复后我多快能做」</strong></td><td>三种都注明「当天可切」，把催办变成承诺</td></tr>
+</tbody></table>
+<h1 id="section-11">七、一句话版（口头或短消息）</h1>
+<p class="quote">屏 46 就差供应商那格，A 可回传 / B 只读 / C 无关，您说一句我就能做，代码都备好了。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

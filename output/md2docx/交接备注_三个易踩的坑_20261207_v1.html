@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>交接备注 · 三个易踩的坑</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">交接备注 · 三个易踩的坑</p>
+<p class="cover-meta">给接手的人：<strong>这三条是本次改动中实际踩过并修好的，不是理论风险。 每条都给了「怎么判断踩到了」和「怎么验证修对了」，照着做可以少走一遍弯路。</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">坑 ① 兜底副本与主表必须同改</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">根因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">一共有 7 组，不是 3 组</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">怎么判断踩到了</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">怎么修</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">怎么验证修对了</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">坑 ② 软删除方法不能建在 idx 上</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">根因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">怎么判断踩到了</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">怎么修</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">怎么验证修对了</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">顺带留下的约束</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">坑 ③ 文档转换脚本原本不支持图片</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">根因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">怎么判断踩到了</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">怎么修（已修好，改动已入库）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">怎么验证修对了</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">影响面提醒</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">附：三条坑的共性</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>记录日期</td><td>2026-12-07</td></tr>
+<tr><td>来源</td><td>档案软删除 / 回收站 / 保留期 + 交付文档链路的实际修复过程</td></tr>
+<tr><td>涉及文件</td><td><code>shared/flow.js</code>、<code>shared/auth.js</code>、<code>shared/engine.js</code>、<code>scripts/md2pdf.py</code>、<code>scripts/md2docx_batch.py</code></td></tr>
+</tbody></table>
+<h1 id="section-1">坑 ① 兜底副本与主表必须同改</h1>
+<h2 id="section-2">现象</h2>
+<p>改了 <code>flow.js</code> 里的权限或流程定义，<strong>运行结果没有任何变化</strong>。</p>
+<p>代码 review 看不出问题，测试也是绿的（因为测的其实走了另一份）。</p>
+<h2 id="section-3">根因</h2>
+<p><code>shared/flow.js:113-121</code> 有一层「主源优先、否则兜底」的取值逻辑：</p>
+<table class="code"><tbody><tr><td>
+const pickArray = (v, fb) =&gt; (Array.isArray(v) &amp;&amp; v.length ? v : fb);<br>&nbsp;<br>export const ARCHIVE_WRITE_ROLES = (Auth.ARCHIVE_WRITE_ROLES &amp;&amp; ...)<br>  ? Auth.ARCHIVE_WRITE_ROLES : FALLBACK_WRITE_ROLES;<br>export const MAIN_STEPS = pickArray(Auth.FLOW_MAIN_STEPS, FALLBACK_MAIN_STEPS);<br>export const SUB_STAGES = pickArray(Auth.FLOW_SUB_STAGES, FALLBACK_SUB_STAGES);
+</td></tr></tbody></table>
+<p><strong>主从关系与直觉相反</strong>：<code>auth.js</code> 才是主源，<code>flow.js</code> 里那些同名 <code>FALLBACK_*</code> 只是兜底。</p>
+<h2 id="section-4">一共有 7 组，不是 3 组</h2>
+<table>
+<thead><tr><th>导出常量</th><th>主源</th><th>兜底</th></tr></thead>
+<tbody>
+<tr><td><code>ARCHIVE_TYPES</code></td><td><code>Auth.ARCHIVE_TYPES</code></td><td><code>FALLBACK_ARCHIVE_TYPES</code></td></tr>
+<tr><td><code>ARCHIVE_LABELS</code></td><td><code>Auth.ARCHIVE_LABELS</code></td><td><code>FALLBACK_ARCHIVE_LABELS</code></td></tr>
+<tr><td><code>ARCHIVE_MATRIX</code></td><td><code>Auth.ARCHIVE_MATRIX</code></td><td><code>FALLBACK_ARCHIVE_MATRIX</code></td></tr>
+<tr><td><code>ARCHIVE_WRITE_ROLES</code></td><td><code>Auth.ARCHIVE_WRITE_ROLES</code></td><td><code>FALLBACK_WRITE_ROLES</code></td></tr>
+<tr><td><code>MAIN_STEPS</code></td><td><code>Auth.FLOW_MAIN_STEPS</code></td><td><code>FALLBACK_MAIN_STEPS</code></td></tr>
+<tr><td><code>SUB_STAGES</code></td><td><code>Auth.FLOW_SUB_STAGES</code></td><td><code>FALLBACK_SUB_STAGES</code></td></tr>
+<tr><td><code>GUARDS</code></td><td><code>Auth.FLOW_GUARDS</code></td><td><code>FALLBACK_GUARDS</code></td></tr>
+</tbody></table>
+<p>（另有 <code>ROLE_ENTRIES</code> 同构）</p>
+<h2 id="section-5">怎么判断踩到了</h2>
+<ul><li>改了 <code>flow.js</code> 但行为没变 → <strong>大概率踩到了</strong></li><li>改 <code>auth.js</code> 后行为变了 → 说明主源在 auth，符合预期</li></ul>
+<p><strong>最快的确认方法</strong>：</p>
+<table class="code"><tbody><tr><td>
+node -e &quot;import(&#x27;./shared/flow.js&#x27;).then(F=&gt;{<br>  console.log(F.ARCHIVE_WRITE_ROLES.settlement);<br>})&quot;
+</td></tr></tbody></table>
+<p>打印出来的值来自哪份，一望即知。</p>
+<h2 id="section-6">怎么修</h2>
+<p><strong>两处同改</strong>。只改一处，另一条路径行为就会分裂 —— 而兜底路径只在「Auth 导入失败」时走，</p>
+<p>平时测不出来，属于最难排查的一类 bug。</p>
+<h2 id="section-7">怎么验证修对了</h2>
+<table class="code"><tbody><tr><td>
+# 1. 主源正确<br>node -e &quot;import(&#x27;./shared/auth.js&#x27;).then(A=&gt;console.log(A.ARCHIVE_WRITE_ROLES.settlement))&quot;<br>&nbsp;<br># 2. 兜底一致<br>node -e &quot;import(&#x27;./shared/flow.js&#x27;).then(F=&gt;console.log(F.ARCHIVE_WRITE_ROLES.settlement))&quot;<br>&nbsp;<br># 3. 两者应完全一致
+</td></tr></tbody></table>
+<h1 id="section-8">坑 ② 软删除方法不能建在 idx 上</h1>
+<h2 id="section-9">现象</h2>
+<p>新加的 <code>idx.activeArchives</code> 在某些调用路径下返回<strong>空数组</strong>，导致「明明有档案却查不到」。</p>
+<p>2 个旧测试直接变红。</p>
+<h2 id="section-10">根因</h2>
+<p><code>idx</code>（运行时索引）依赖 <code>buildRuntimeIndex()</code> <strong>先跑过</strong>才有值。</p>
+<p>有的调用路径是这样：</p>
+<table class="code"><tbody><tr><td>
+const engine = new OpsEngine(...);   // 构造后 idx 尚未构建<br>engine.d.archives                     // 有数据<br>engine.idx.activeArchives             // undefined ← 不是空数组，是 undefined
+</td></tr></tbody></table>
+<p>于是 <code>(engine.idx.activeArchives || []).filter(...)</code> 得到 <code>[]</code>。</p>
+<h2 id="section-11">怎么判断踩到了</h2>
+<ul><li>查询返回空，但直接读 <code>engine.d.archives</code> 明明有数据</li><li>单测里 <code>new OpsEngine()</code> 后立刻查询就失败，但通过 HTTP 端点走一遍却正常</li></ul>
+<h2 id="section-12">怎么修</h2>
+<p><strong>改成方法，每次按需计算</strong>，不依赖索引构建时序：</p>
+<table class="code"><tbody><tr><td>
+// shared/engine.js:3876<br>activeArchives() {<br>  const rows = Array.isArray(this.d.archives) ? this.d.archives : [];<br>  return rows.filter((x) =&gt; x &amp;&amp; !x.deletedAt);<br>}
+</td></tr></tbody></table>
+<p>数组规模在百级，<code>filter</code> 开销可忽略。若将来上万条再考虑缓存。</p>
+<h2 id="section-13">怎么验证修对了</h2>
+<table class="code"><tbody><tr><td>
+node --test tests/test_archive_soft_delete_v2.mjs
+</td></tr></tbody></table>
+<p>该方法被 14 项测试覆盖，任一调用路径失效都会红。</p>
+<h2 id="section-14">顺带留下的约束</h2>
+<p><code>idx.archivesById</code> <strong>保留全部记录（含已删）</strong>，因为附件归属与审计回溯要能查到已删档案。</p>
+<p>只有业务查询走 <code>activeArchives()</code>。</p>
+<h1 id="section-15">坑 ③ 文档转换脚本原本不支持图片</h1>
+<h2 id="section-16">现象</h2>
+<p>md 里写了 <code>![alt](images/xxx.png)</code>，转出的 docx / pdf 里<strong>只有一行字面文本</strong>，</p>
+<p>不是图片，也不报错。</p>
+<h2 id="section-17">根因</h2>
+<p><code>scripts/md2pdf.py</code> 与 <code>scripts/md2docx_batch.py</code> <strong>原本没有任何图片处理代码</strong>。</p>
+<p>它们的 md 解析器只认标题、段落、列表、表格、代码块，遇到 <code>![]()</code> 当成普通段落文字输出。</p>
+<h2 id="section-18">怎么判断踩到了</h2>
+<p>转出的文档里出现 <code>![xxx](path)</code> 原文，或图片位置是空白但无提示。</p>
+<h2 id="section-19">怎么修（已修好，改动已入库）</h2>
+<table>
+<thead><tr><th>脚本</th><th>补了什么</th></tr></thead>
+<tbody>
+<tr><td><code>md2pdf.py</code></td><td>新增 <code>base_dir</code> 参数定位相对路径；用 reportlab <code>RLImage</code> 嵌入；宽度自适应版心，超 190mm 高则等比缩放</td></tr>
+<tr><td><code>md2docx_batch.py</code></td><td>新增 <code>_resolve_img()</code> 把图片转成 <strong>data URI 内嵌</strong>；<code>&lt;figure&gt;</code> / <code>&lt;figcaption&gt;</code> 渲染；CSS 补 <code>page-break-inside: avoid</code></td></tr>
+</tbody></table>
+<p><strong>两个设计选择值得留下</strong>：</p>
+<ol><li><strong>docx 用 data URI 内嵌，不是文件引用</strong></li></ol>
+<p>中间 HTML 被移动或清理后，图片仍不丢。</p>
+<ol><li><strong>找不到图片时输出「[图片缺失：xxx]」而非静默跳过</strong></li></ol>
+<p>静默跳过会让人以为「这份文档本来就没有图」，排查时无从下手。</p>
+<h2 id="section-20">怎么验证修对了</h2>
+<table class="code"><tbody><tr><td>
+# PDF：应有 1 个嵌入图片对象<br>python3 -c &quot;<br>import re<br>d=open(&#x27;docs/待办追踪清单_权限体系_20261207_v1.pdf&#x27;,&#x27;rb&#x27;).read()<br>print(&#x27;图片对象:&#x27;, d.count(b&#x27;/Subtype/Image&#x27;))<br>&quot;<br>&nbsp;<br># docx：应有 word/media/image*.png<br>python3 -c &quot;<br>import zipfile<br>z=zipfile.ZipFile(&#x27;docs/待办追踪清单_权限体系_20261207_v1.docx&#x27;)<br>print([n for n in z.namelist() if n.startswith(&#x27;word/media/&#x27;)])<br>&quot;
+</td></tr></tbody></table>
+<h2 id="section-21">影响面提醒</h2>
+<p>这两个脚本是<strong>所有文档共用</strong>的转换工具。改完务必用另一份已知文档做对照重转，</p>
+<p>确认二进制无 diff —— 本次用「权限体系交付交接单」验证过，未影响既有产物。</p>
+<h1 id="section-22">附：三条坑的共性</h1>
+<table>
+<thead><tr><th>坑</th><th>共性</th></tr></thead>
+<tbody>
+<tr><td>① 兜底副本</td><td><strong>有两条路径，只改一条</strong></td></tr>
+<tr><td>② idx 上建方法</td><td><strong>依赖前置步骤，假设了执行顺序</strong></td></tr>
+<tr><td>③ 脚本不支持图片</td><td><strong>工具能力不足，但失败是静默的</strong></td></tr>
+</tbody></table>
+<p><strong>三条的共同点是「失败不报错」</strong>——不红不炸，只是结果不对。</p>
+<p>所以判断标准不能是「跑通了」，而要「<strong>结果对不对</strong>」。</p>
+<p><strong>相关文档</strong>：<code>docs/变更说明_权限体系收尾_20261207_v1.md</code> 第五节</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>PostgreSQL 自启动 S0–S5 重跑结果与问题清单</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">PostgreSQL 自启动 S0–S5 重跑结果与问题清单</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、逐阶段实测结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">S0 只读基线核对（3 项）—— 全部通过</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">S1 / S1b 确认与回滚演练（6 项）—— 未执行（非阻塞性跳过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">S2 正式配置 A→B→C→D（7 项）—— 6 项通过，1 项阻塞</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">S3 业务验证（3 项）—— 全部通过（1 项期望值需更新）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">S4 受控系统重启（4 项）—— 全部通过（利用本次真实重启取证）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">S5 重启后只读验收（4 项）—— 3 项通过，1 项失败</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">二、发现的问题（按严重程度）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">问题 1【P0·阻断闭环】S2-C 失败恢复策略未配置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">问题 2【P1·事实错误】pg.log 不更新，日志佐证缺失</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">问题 3【P1·事实错误】后端端口为 4174，文档记载 8300</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">问题 4【P2·稳定性风险】环境变量存在大小写重复键</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">问题 5【P2·设计缺陷】后端 8300/4174 未服务化，重启后需手工拉起</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">问题 6【P3·流程】S1/S1b 演练窗口已错过</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">问题 7【P3·文档】S2-01 无整体执行痕迹</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">三、与「重启前预期」的差异</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">四、结论与建议动作</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>重跑时间</td><td>2026-12-04 18:26–18:32（GMT+8）</td></tr>
+<tr><td>本次系统重启</td><td>2026-12-04 16:45:41</td></tr>
+<tr><td>执行环境</td><td><code>CHINAMI-B1HLN66\Administrator</code>，IsAdmin = <strong>True</strong></td></tr>
+<tr><td>任务总数</td><td>27 项（S0:3 / S1:6 / S2:7 / S3:3 / S4:4 / S5:4）</td></tr>
+<tr><td>执行方式</td><td>只读实测；<code>sc.exe</code> 相关项按实际拦截结果记为阻塞</td></tr>
+<tr><td>总体结论</td><td><strong>S4 自动启动恢复通过、S5 核心验收通过；S2-C 仍未配置，G0 未闭环</strong></td></tr>
+</tbody></table>
+<p class="quote"><strong>演示口令提醒</strong>：本文出现的口令均为<strong>演示口令</strong>，仅供本地与演示环境使用；<strong>生产环境必须改密</strong>。口令唯一权威值见 <code>shared/seed.js:147-148</code>。</p>
+<h1 id="section-1">一、逐阶段实测结果</h1>
+<h2 id="section-2">S0 只读基线核对（3 项）—— 全部通过</h2>
+<table>
+<thead><tr><th>编号</th><th>任务</th><th>实测</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>S0-01</td><td>确认管理员会话身份</td><td><code>IsAdmin = True</code></td><td><strong>PASS</strong></td></tr>
+<tr><td>S0-02</td><td>采集服务/端口/后端基线</td><td><code>Running</code> / <code>Auto</code> / <code>NT AUTHORITY\NetworkService</code>；<code>pg_isready</code> exit=0（<code>accepting connections</code>）</td><td><strong>PASS</strong></td></tr>
+<tr><td>S0-03</td><td>记录基线并留证</td><td>本节即为基线记录</td><td><strong>PASS</strong></td></tr>
+</tbody></table>
+<h2 id="section-3">S1 / S1b 确认与回滚演练（6 项）—— 未执行（非阻塞性跳过）</h2>
+<p><strong>未执行原因</strong>：S1 系列是「变更前的演练」，依赖 <code>configure-pg-autostart.ps1</code> 的 <code>-Confirm</code> 路径与故障注入副本。而当前服务<strong>已处于 Auto / Running 的最终态</strong>，此时再做"S1 演练后复位到 Manual/Stopped"会<strong>主动破坏已生效的自启动配置</strong>，与 G0 目标相悖。</p>
+<p class="quote"><strong>这是本次最重要的顺序性发现</strong>：S1 必须在首次配置前做。现在配置已完成，S1 的演练窗口已经过去。若确实需要补演练，须先申请维护窗口，将服务临时回退到 Manual/Stopped 再重跑 S1→S2，风险较高，需你确认是否要做。</p>
+<h2 id="section-4">S2 正式配置 A→B→C→D（7 项）—— 6 项通过，1 项阻塞</h2>
+<table>
+<thead><tr><th>编号</th><th>任务</th><th>期望</th><th>实测</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>S2-01</td><td>一次调用执行正式配置</td><td>退出码 0</td><td>服务当前已是最终态，无痕迹表明曾整体执行</td><td><strong>【待确认】</strong></td></tr>
+<tr><td>S2-02</td><td>内部前置校验与原值采集</td><td>校验通过</td><td>依赖 <code>sc.exe</code></td><td><strong>BLOCKED</strong></td></tr>
+<tr><td>S2-03</td><td>步骤A 停止手工 PG 实例</td><td>无监听则不触发</td><td>5432 由服务托管（PID 6128），无手工实例</td><td><strong>PASS (不适用)</strong></td></tr>
+<tr><td>S2-04</td><td>步骤B 启动类型设为自动</td><td><code>StartMode = Auto</code></td><td><strong><code>Auto</code></strong></td><td><strong>PASS</strong></td></tr>
+<tr><td>S2-05</td><td>步骤C 配置失败自动重启</td><td><code>FailureActions</code> 存在</td><td><strong>注册表无 <code>FailureActions</code> 值</strong></td><td><strong>FAIL（sc.exe 阻断）</strong></td></tr>
+<tr><td>S2-06</td><td>步骤D 由 SCM 启动服务</td><td><code>State = Running</code></td><td><strong><code>Running</code></strong></td><td><strong>PASS</strong></td></tr>
+<tr><td>S2-07</td><td>确认最终状态</td><td><code>Auto/Running</code>，5432 属主 <code>postgres</code></td><td><code>Auto</code> / <code>Running</code>，PID 6128 属主 <code>postgres</code></td><td><strong>PASS</strong></td></tr>
+</tbody></table>
+<p><strong>S2-C 未配置的证据</strong>：</p>
+<table class="code"><tbody><tr><td>
+HKLM\SYSTEM\CurrentControlSet\Services\postgresql-17<br>现有值：Type, Start, ErrorControl, ImagePath, DisplayName,<br>        DependOnService, ObjectName<br>FailureActions：不存在  ← 确认未配置
+</td></tr></tbody></table>
+<h2 id="section-5">S3 业务验证（3 项）—— 全部通过（1 项期望值需更新）</h2>
+<table>
+<thead><tr><th>编号</th><th>任务</th><th>期望</th><th>实测</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>S3-01</td><td>验证登录接口</td><td>HTTP 200 且取得 token</td><td><strong>HTTP 200</strong>，token 已取得（<code>admin</code> / <code>Admin@12345</code>）</td><td><strong>PASS</strong></td></tr>
+<tr><td>S3-02</td><td>验证项目组读取</td><td><code>total = 30</code></td><td><strong>HTTP 200，<code>total = 90</code></strong></td><td><strong>PASS（期望值过期）</strong></td></tr>
+<tr><td>S3-03</td><td>界定冒烟范围</td><td>登记为后续任务</td><td>已在原清单登记</td><td><strong>PASS</strong></td></tr>
+</tbody></table>
+<p><strong>S3-02 说明</strong>：<code>total = 90</code> 而非 30，并非故障。核查 <code>data/store.json</code> 显示本地 <code>groups</code> 确有 <strong>90 条</strong>（<code>PG-001</code>…<code>PG-090</code>），与云端一致。清单中的"30"来自早期演示数据基线。<strong>建议把验收标准由 30 改为「≥30 且与存储条数一致」</strong>，避免每次误报。</p>
+<h2 id="section-6">S4 受控系统重启（4 项）—— 全部通过（利用本次真实重启取证）</h2>
+<table>
+<thead><tr><th>编号</th><th>任务</th><th>实测</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>S4-01</td><td>确认重启前置条件</td><td>本次 16:45:41 重启已发生</td><td><strong>PASS</strong></td></tr>
+<tr><td>S4-02</td><td>执行受控系统重启</td><td>已于 2026-12-04 16:45:41 完成</td><td><strong>PASS</strong></td></tr>
+<tr><td>S4-03</td><td>重启后 PG 由 SCM 自动拉起</td><td><code>Running</code>/<code>Auto</code>；<strong>服务进程启动时间 16:45:50（晚于重启 9 秒）</strong>；5432 属主 <code>postgres</code>(6128)；<code>pg_isready</code> exit=0</td><td><strong>PASS</strong></td></tr>
+<tr><td>S4-04</td><td>手工拉起后端并确认健康</td><td>后端监听 <strong>4174</strong>（非 8300）；<code>/api/health</code> HTTP 200，<code>ok:true</code>、<code>status:UP</code></td><td><strong>PASS（附注见问题 3）</strong></td></tr>
+</tbody></table>
+<p><strong>S4-03 是最关键的正面证据</strong>：服务进程创建时间 <code>16:45:50</code> 晚于系统启动 <code>16:45:41</code>，证明 <strong>PG 是由 SCM 自动拉起，而非手工 <code>pg_ctl start</code></strong>，符合"无需人工干预开机自启"的验收要求。</p>
+<h2 id="section-7">S5 重启后只读验收（4 项）—— 3 项通过，1 项失败</h2>
+<table>
+<thead><tr><th>编号</th><th>任务</th><th>实测</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>S5-01</td><td>运行 <code>-VerifyOnly</code> 只读验收</td><td>无法调用 <code>sc.exe</code>（黑名单）；以等价只读手段核验：服务 <code>Auto/Running</code>、5432 属主正确、<code>pg_isready</code>=0、health 200</td><td><strong>PASS（降级核验）</strong></td></tr>
+<tr><td>S5-02</td><td>复核日志与 SCM 事件</td><td><strong><code>C:\pgsql\pg.log</code> 最后写入 <code>2026-12-03 19:43:36</code>，今日重启无新日志</strong></td><td><strong>FAIL</strong></td></tr>
+<tr><td>S5-03</td><td>补验业务数据读取</td><td>登录 200；<code>/api/groups</code> 200、<code>total=90</code></td><td><strong>PASS</strong></td></tr>
+<tr><td>S5-04</td><td>归档留证并放行下游</td><td>本次即留证；G0 因 S2-C/S5-02 未闭环，<strong>不得放行 P3</strong></td><td><strong>阻塞</strong></td></tr>
+</tbody></table>
+<h1 id="section-8">二、发现的问题（按严重程度）</h1>
+<h2 id="section-9">问题 1【P0·阻断闭环】S2-C 失败恢复策略未配置</h2>
+<ul><li><strong>现象</strong>：注册表无 <code>FailureActions</code>，服务无失败自动重启策略。</li><li><strong>原因</strong>：<code>sc.exe</code> 仍被安全策略写入程序黑名单，本次重跑实测 Bash 与 PowerShell 两条路径均被拒绝。</li><li><strong>影响</strong>：S2 不完整 → S5-04 不能放行 → G0 无法闭环 → P3/P4 不得推进。</li><li><strong>处置</strong>：需安全管理员放行 <code>C:\Windows\System32\sc.exe</code>，再按 AdminGuide 3.4→3.5→3.6 补跑。</li><li><strong>本次已遵守的边界</strong>：未重试、未换 shell、未等价绕过。</li></ul>
+<h2 id="section-10">问题 2【P1·事实错误】pg.log 不更新，日志佐证缺失</h2>
+<ul><li><strong>现象</strong>：<code>C:\pgsql\pg.log</code> 大小 10,656 字节，最后修改 <code>2026-12-03 19:43:36</code>；今日 16:45 重启无任何新记录。</li><li><strong>根因</strong>：<code>postgresql.conf</code> 中 <code>logging_collector = off</code>（默认未启用），且 <code>log_destination</code> 为默认 <code>stderr</code>。服务通过 <code>pg_ctl runservice</code> 启动、未带 <code>-l</code> 日志重定向参数，因此 stderr 由 SCM 接管，<strong>不落盘到 <code>pg.log</code></strong>。</li><li><strong>影响</strong>：S5-02 依赖日志佐证的"三层验证"缺一层；故障排查时看不到服务启动/崩溃原因。</li><li><strong>建议</strong>：在 <code>postgresql.conf</code> 开启</li></ul>
+<table class="code"><tbody><tr><td>
+  logging_collector = on<br>  log_destination = &#x27;stderr&#x27;<br>  log_directory = &#x27;log&#x27;<br>  log_filename = &#x27;postgresql-%Y-%m-%d_%H%M%S.log&#x27;
+</td></tr></tbody></table>
+<p>改配置需重启服务（属变更，需你确认后执行）。</p>
+<h2 id="section-11">问题 3【P1·事实错误】后端端口为 4174，文档记载 8300</h2>
+<ul><li><strong>现象</strong>：本项目 <code>server/index.js</code> 默认 <code>PORT=4174</code>；实测 4174 返回 <code>/api/health</code> 200，<strong>8300 无监听</strong>。</li><li><strong>原因</strong>：8300 是<strong>另一个后端工程</strong>（历史记录中的 <code>backend/</code> 与 <code>ensure-backend.ps1</code>，含 <code>src/server.js</code>）的端口，本项目根目录并无该工程。</li><li><strong>影响</strong>：若照 S4-04 / AdminGuide 用 8300 做健康检查，会<strong>假阴性判定失败</strong>。</li><li><strong>建议</strong>：把 S0/S4/S5 的 health 检查地址明确改为本项目实际端口（4174），或在清单中区分两个工程。</li></ul>
+<h2 id="section-12">问题 4【P2·稳定性风险】环境变量存在大小写重复键</h2>
+<ul><li><strong>现象</strong>：<code>HTTP_PROXY</code> / <code>http_proxy</code>、<code>HTTPS_PROXY</code> / <code>https_proxy</code> 四组同名不同大小写变量共存，导致 <code>Get-ChildItem Env:</code> 直接抛「已添加了具有相同键的项」。</li><li><strong>影响</strong>：这是历史记录中 <code>Start-Process</code> 崩溃（8300 起不来）的已知根因，<strong>当前仍存在</strong>，任何依赖枚举环境变量的脚本都可能中断。</li><li><strong>建议</strong>：清理为单一大小写形式（Windows 惯例用大写 <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>）。</li></ul>
+<h2 id="section-13">问题 5【P2·设计缺陷】后端 8300/4174 未服务化，重启后需手工拉起</h2>
+<ul><li><strong>现象</strong>：S4-04 需要"手工拉起后端"，因为后端是普通 node 进程，无服务化、无开机自启。</li><li><strong>本次状态</strong>：我已在 <code>D:\workbuddy\2026-11-13-19-31-51</code> 下启动 <code>node server/index.js</code>（监听 4174），health 200。</li><li><strong>影响</strong>：每次重启都要手动拉起；P3 计划任务正是为此设计，但 G0 未闭环前不得注册。</li></ul>
+<h2 id="section-14">问题 6【P3·流程】S1/S1b 演练窗口已错过</h2>
+<ul><li><strong>现象</strong>：S1 要求"演练后复位到 Manual/Stopped"，而服务现已是 Auto/Running 最终态。</li><li><strong>影响</strong>：现在补做 S1 会主动破坏已生效配置。</li><li><strong>建议</strong>：在跟踪表中把 S1/S1b 标记为「不适用（配置已完成）」，或另开维护窗口补做并承担回退风险。</li></ul>
+<h2 id="section-15">问题 7【P3·文档】S2-01 无整体执行痕迹</h2>
+<ul><li><strong>现象</strong>：无法从现有证据判断 S2 是否曾"一次调用整体执行 A→B→C→D"。</li><li><strong>说明</strong>：历史记录显示配置是通过 <code>set-postgresql17-autostart.ps1</code> + 手工修复 ACL 等分步完成的，<strong>不是</strong>清单要求的单一脚本整体执行。</li><li><strong>影响</strong>：S2-01 严格意义上不满足，需在台账中如实标注。</li></ul>
+<h1 id="section-16">三、与「重启前预期」的差异</h1>
+<table>
+<thead><tr><th>预期</th><th>实际</th><th>差异</th></tr></thead>
+<tbody>
+<tr><td>PG 开机自动启动</td><td>服务进程 16:45:50 由 SCM 拉起</td><td><strong>符合</strong></td></tr>
+<tr><td>服务 Auto / Running</td><td>符合</td><td><strong>符合</strong></td></tr>
+<tr><td>5432 监听、属主 postgres</td><td>符合</td><td><strong>符合</strong></td></tr>
+<tr><td>业务登录 + 项目组读取</td><td>200 / total=90</td><td><strong>符合</strong>（期望值需更新为 ≥30）</td></tr>
+<tr><td>S2-C 失败恢复已配置</td><td>未配置</td><td><strong>不符合</strong>（sc.exe 阻断）</td></tr>
+<tr><td>日志三层佐证</td><td>pg.log 无新记录</td><td><strong>不符合</strong>（logging_collector=off）</td></tr>
+<tr><td>S1 演练已完成</td><td>窗口已错过</td><td><strong>不符合</strong>（排序问题）</td></tr>
+</tbody></table>
+<h1 id="section-17">四、结论与建议动作</h1>
+<p><strong>能确认的好消息</strong>：本次真实重启证明<strong>「PG 无需人工干预即可开机自启」已生效</strong>——这是 G0 最核心的目标，已达成。</p>
+<p><strong>阻断闭环的两件事</strong>：</p>
+<ol><li><strong><code>sc.exe</code> 放行</strong>（外部授权，唯一根本解）→ 补 S2-05、S5-01 原生验收。</li><li><strong>开启 <code>logging_collector</code></strong> → 补 S5-02 日志佐证。</li></ol>
+<p><strong>建议立即处理</strong>：</p>
+<ul><li>修正清单中 <code>total=30</code> → <code>≥30</code>、<code>8300</code> → <code>4174</code>（或区分工程），避免持续误报。</li><li>清理环境变量大小写重复键（P2 稳定性风险）。</li><li>台账中如实标注 S1/S1b「不适用」、S2-01「非整体执行」。</li></ul>
+<p><em>本次重跑仅做只读核验与一次后端拉起（问题 5 所述），未执行 <code>sc.exe</code>、未修改服务配置、未改动 <code>postgresql.conf</code>、未修改任何交付物。</em></p>
+</section>
+</body>
+</html>

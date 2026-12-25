@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>文档样式 CSS 变量速查</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">文档样式 CSS 变量速查</p>
+<p class="cover-meta">用途：<strong>改文档样式时先查这里。39 个变量集中定义在 <code>scripts/md2docx_batch.py</code> 的 <code>:root</code> 里。 改一个值，全文所有引用它的元素同步变化。</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、字体族（3 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、字号（9 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、行高与字重（4 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、颜色（7 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、间距（7 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、内边距（6 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、尺寸（3 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、按场景改哪里</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">九、注意事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">十、完整清单（复制用）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变量总数</td><td><strong>39</strong> 个（37 个在用，2 个预留）</td></tr>
+<tr><td>定义位置</td><td><code>scripts/md2docx_batch.py</code> → <code>CSS</code> 常量 → <code>:root</code></td></tr>
+<tr><td>生效范围</td><td><code>md2docx_batch.py</code> 生成的所有 Word 文档</td></tr>
+<tr><td>更新日期</td><td>2026-12-07</td></tr>
+</tbody></table>
+<h1 id="section-1">一、字体族（3 个）</h1>
+<table>
+<thead><tr><th>变量</th><th>值</th><th>用在哪</th></tr></thead>
+<tbody>
+<tr><td><code>--ff-body</code></td><td>宋体 / SimSun / Microsoft YaHei</td><td>body、p、li、table、引用块</td></tr>
+<tr><td><code>--ff-heading</code></td><td>黑体 / SimHei / Microsoft YaHei</td><td>h1–h3、封面标题、目录标题、表头</td></tr>
+<tr><td><code>--ff-mono</code></td><td>Consolas / Courier New</td><td>code、代码表</td></tr>
+</tbody></table>
+<p><strong>改字体</strong>：只改这三个。正文用宋体、标题用黑体是公文惯例，一般不动。</p>
+<h1 id="section-2">二、字号（9 个）</h1>
+<table>
+<thead><tr><th>变量</th><th>值</th><th>用在哪</th></tr></thead>
+<tbody>
+<tr><td><code>--fs-cover-title</code></td><td>28pt</td><td>封面主标题</td></tr>
+<tr><td><code>--fs-cover-sub</code></td><td>13pt</td><td>封面副标题</td></tr>
+<tr><td><code>--fs-cover-meta</code></td><td>11pt</td><td>封面元信息（编制日期等）</td></tr>
+<tr><td><code>--fs-h1</code></td><td>17pt</td><td>一级标题、目录标题</td></tr>
+<tr><td><code>--fs-h2</code></td><td>14pt</td><td>二级标题</td></tr>
+<tr><td><code>--fs-h3</code></td><td>12.5pt</td><td>三级标题</td></tr>
+<tr><td><code>--fs-body</code></td><td>12pt</td><td>正文、列表</td></tr>
+<tr><td><code>--fs-small</code></td><td>10.5pt</td><td>表格、图注、引用块、盖章说明</td></tr>
+<tr><td><code>--fs-mono</code></td><td>10pt</td><td>行内代码、代码表</td></tr>
+</tbody></table>
+<p><strong>层级关系</strong>：28 ＞ 17 ＞ 14 ＞ 12.5 ＞ 12 ＞ 10.5 ＞ 10，改任一级时注意别打乱序。</p>
+<h1 id="section-3">三、行高与字重（4 个）</h1>
+<table>
+<thead><tr><th>变量</th><th>值</th><th>用在哪</th></tr></thead>
+<tbody>
+<tr><td><code>--lh-body</code></td><td>1.75</td><td>正文、p、li</td></tr>
+<tr><td><code>--lh-heading</code></td><td>1.4</td><td>h1–h3</td></tr>
+<tr><td><code>--fw-bold</code></td><td>700</td><td>所有标题、表头</td></tr>
+<tr><td><code>--fw-normal</code></td><td>400</td><td><strong>当前未使用</strong>（预留）</td></tr>
+</tbody></table>
+<p><strong>为什么正文行高 1.75</strong>：中文段落字密，1.75 倍行高比 Word 默认的 1.15 好读得多。</p>
+<h1 id="section-4">四、颜色（7 个）</h1>
+<table>
+<thead><tr><th>变量</th><th>值</th><th>用在哪</th><th>视觉</th></tr></thead>
+<tbody>
+<tr><td><code>--color-primary</code></td><td><code>#1F4E79</code></td><td>标题、表头底色</td><td>深蓝（主色）</td></tr>
+<tr><td><code>--color-text</code></td><td><code>#212121</code></td><td>正文</td><td>近黑</td></tr>
+<tr><td><code>--color-muted</code></td><td><code>#5F6368</code></td><td>图注、引用块、封面副信息</td><td>中灰</td></tr>
+<tr><td><code>--color-border</code></td><td><code>#D8DEE6</code></td><td>所有边框</td><td>浅灰蓝</td></tr>
+<tr><td><code>--color-bg</code></td><td><code>#F4F6F9</code></td><td>引用块底色</td><td>极浅灰</td></tr>
+<tr><td><code>--color-code-bg</code></td><td><code>#F2F4F7</code></td><td>行内代码、代码表底色</td><td>浅灰</td></tr>
+<tr><td><code>--color-white</code></td><td><code>#FFFFFF</code></td><td>表头文字</td><td>白</td></tr>
+</tbody></table>
+<p><strong>改主色</strong>：只改 <code>--color-primary</code>，标题与表头会一起变。</p>
+<h1 id="section-5">五、间距（7 个）</h1>
+<table>
+<thead><tr><th>变量</th><th>值</th><th>用在哪</th></tr></thead>
+<tbody>
+<tr><td><code>--spacing-paragraph</code></td><td>0.7em</td><td>正文段落间距</td></tr>
+<tr><td><code>--spacing-section</code></td><td>1.8em</td><td>一级标题上方间距</td></tr>
+<tr><td><code>--spacing-block</code></td><td>1em</td><td>表格、代码表、列表上下间距</td></tr>
+<tr><td><code>--spacing-figure</code></td><td>12pt</td><td>插图上方间距</td></tr>
+<tr><td><code>--spacing-figure-bottom</code></td><td>14pt</td><td>插图下方间距</td></tr>
+<tr><td><code>--spacing-caption</code></td><td>4pt</td><td>图注、盖章说明上方间距</td></tr>
+<tr><td><code>--spacing-stamp</code></td><td>8pt</td><td>盖章框上方间距</td></tr>
+</tbody></table>
+<p><strong>插图那块</strong>：上 12pt、下 14pt 是不对称的——下方留多一点，避免图注贴着下一段。</p>
+<h1 id="section-6">六、内边距（6 个）</h1>
+<table>
+<thead><tr><th>变量</th><th>值</th><th>用在哪</th></tr></thead>
+<tbody>
+<tr><td><code>--pad-cell-v</code></td><td>6pt</td><td>表格单元格 上下</td></tr>
+<tr><td><code>--pad-cell-h</code></td><td>8pt</td><td>表格单元格 左右</td></tr>
+<tr><td><code>--pad-code-v</code></td><td>8pt</td><td>代码表 上下</td></tr>
+<tr><td><code>--pad-code-h</code></td><td>10pt</td><td>代码表 左右</td></tr>
+<tr><td><code>--pad-quote-v</code></td><td>7pt</td><td>引用块 上下</td></tr>
+<tr><td><code>--pad-quote-h</code></td><td>10pt</td><td>引用块 左右</td></tr>
+</tbody></table>
+<p><strong>为什么代码表比普通表格宽</strong>：等宽字体视觉上更紧凑，需要多一点呼吸空间。</p>
+<h1 id="section-7">七、尺寸（3 个）</h1>
+<table>
+<thead><tr><th>变量</th><th>值</th><th>用在哪</th></tr></thead>
+<tbody>
+<tr><td><code>--height-stamp</code></td><td>96pt</td><td>盖章框高度（约 34mm）</td></tr>
+<tr><td><code>--margin-page</code></td><td>17mm</td><td>页边距，用于 <code>@page</code> 规则；与 PDF 脚本一致</td></tr>
+<tr><td><code>--page-content-width</code></td><td>16cm</td><td>body 宽度</td></tr>
+</tbody></table>
+<p><strong>盖章框 96pt</strong>：A4 纸常见公章直径约 40mm，96pt（≈34mm）够盖且不压正文。</p>
+<h1 id="section-8">八、按场景改哪里</h1>
+<table>
+<thead><tr><th>我想改…</th><th>改哪个变量</th></tr></thead>
+<tbody>
+<tr><td>正文太挤 / 太松</td><td><code>--lh-body</code>（行高）、<code>--spacing-paragraph</code>（段距）</td></tr>
+<tr><td>标题不够醒目</td><td><code>--fs-h1</code> / <code>--fs-h2</code> / <code>--fw-bold</code></td></tr>
+<tr><td>表格文字贴边</td><td><code>--pad-cell-v</code> / <code>--pad-cell-h</code></td></tr>
+<tr><td>代码块显得闷</td><td><code>--pad-code-v</code> / <code>--pad-code-h</code></td></tr>
+<tr><td>引用块不够显眼</td><td><code>--pad-quote-v</code> / <code>--pad-quote-h</code> 或 <code>--color-bg</code></td></tr>
+<tr><td>换个主色调</td><td><code>--color-primary</code></td></tr>
+<tr><td>插图前后空隙不对</td><td><code>--spacing-figure</code> / <code>--spacing-figure-bottom</code></td></tr>
+<tr><td>盖章框太小</td><td><code>--height-stamp</code></td></tr>
+<tr><td>页边距太宽/太窄</td><td><code>--margin-page</code>（影响全部文档，改前确认）</td></tr>
+</tbody></table>
+<h1 id="section-9">九、注意事项</h1>
+<p><strong>① 变量只影响 <code>md2docx_batch.py</code> 生成的 Word</strong></p>
+<p>PDF 走的是另一个脚本（<code>md2pdf.py</code>），用的是 reportlab 的常量，不读这套 CSS。改样式要两边分别改。</p>
+<p><strong>② 改完必须重转</strong></p>
+<table class="code"><tbody><tr><td>
+python3 scripts/md2docx_batch.py &quot;docs/某文档_20261207_v1.md&quot;
+</td></tr></tbody></table>
+<p>变量是编译期代入的，不是运行时生效——不重转就等于没改。</p>
+<p><strong>③ 不要用裸值</strong></p>
+<p>新增样式一律 <code>var(--xxx)</code>。裸值（如直接写 <code>6pt</code>）会触发 HTML 门禁的 DT-01/DT-02 报错：</p>
+<table class="code"><tbody><tr><td>
+[DT-01] style 中 border 使用了裸色值<br>[DT-02] style 中 font-size 使用了裸字号
+</td></tr></tbody></table>
+<p><strong>④ 两个未使用的变量</strong></p>
+<p><code>--fw-normal</code> 定义了但当前没被引用。留着是为了以后加样式时不用再补定义，不影响输出。</p>
+<p><code>--margin-page</code> 已接入 <code>@page</code> 规则（2026-12-07 起生效），值 17mm 与 PDF 脚本一致。改动它会让全部 Word 文档的页边距随之变化——这是一处影响面很大的变量，改前需确认。</p>
+<h1 id="section-10">十、完整清单（复制用）</h1>
+<table class="code"><tbody><tr><td>
+:root {<br>  /* 字体族 */<br>  --ff-body: &quot;宋体&quot;, &quot;SimSun&quot;, &quot;Microsoft YaHei&quot;, sans-serif;<br>  --ff-heading: &quot;黑体&quot;, &quot;SimHei&quot;, &quot;Microsoft YaHei&quot;, sans-serif;<br>  --ff-mono: &quot;Consolas&quot;, &quot;Courier New&quot;, monospace;<br>&nbsp;<br>  /* 字号 */<br>  --fs-cover-title: 28pt;<br>  --fs-cover-sub: 13pt;<br>  --fs-cover-meta: 11pt;<br>  --fs-h1: 17pt;<br>  --fs-h2: 14pt;<br>  --fs-h3: 12.5pt;<br>  --fs-body: 12pt;<br>  --fs-small: 10.5pt;<br>  --fs-mono: 10pt;<br>&nbsp;<br>  /* 行高与字重 */<br>  --lh-body: 1.75;<br>  --lh-heading: 1.4;<br>  --fw-bold: 700;<br>  --fw-normal: 400;<br>&nbsp;<br>  /* 颜色 */<br>  --color-primary: #1F4E79;<br>  --color-text: #212121;<br>  --color-muted: #5F6368;<br>  --color-border: #D8DEE6;<br>  --color-bg: #F4F6F9;<br>  --color-code-bg: #F2F4F7;<br>  --color-white: #FFFFFF;<br>&nbsp;<br>  /* 间距 */<br>  --spacing-paragraph: 0.7em;<br>  --spacing-section: 1.8em;<br>  --spacing-block: 1em;<br>  --spacing-figure: 12pt;<br>  --spacing-figure-bottom: 14pt;<br>  --spacing-caption: 4pt;<br>  --spacing-stamp: 8pt;<br>&nbsp;<br>  /* 内边距 */<br>  --pad-cell-v: 6pt;<br>  --pad-cell-h: 8pt;<br>  --pad-code-v: 8pt;<br>  --pad-code-h: 10pt;<br>  --pad-quote-v: 7pt;<br>  --pad-quote-h: 10pt;<br>&nbsp;<br>  /* 尺寸 */<br>  --height-stamp: 96pt;<br>  --margin-page: 17mm;<br>  --page-content-width: 16cm;<br>}
+</td></tr></tbody></table>
+<p><strong>相关文档</strong></p>
+<ul><li><code>体检命令手册</code> — 改完怎么验证</li><li><code>三档判定模式_可复用指南</code> — 写检查脚本的模式</li></ul>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

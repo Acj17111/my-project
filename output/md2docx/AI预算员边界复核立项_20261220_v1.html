@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员能力边界复核 · 立项申请</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员能力边界复核 · 立项申请</p>
+<p class="cover-meta">编制日期：2026-12-20</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">目录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一、为什么需要这一页</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">二、需要裁决的三件事（每项三选一：批准 / 退回 / 暂缓）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">裁决 1 · 算量执行（缺口①）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">裁决 2 · 条目级 AI 生成（缺口②）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">裁决 3 · 跨外部勾稽（缺口③）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、裁决记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">四、边界与不变量（无论裁决如何都不得破坏）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、相关文档</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>立项编号</td><td><strong>TC-BOUNDARY-20261220-01</strong></td></tr>
+<tr><td>申请日期</td><td>2026-12-20</td></tr>
+<tr><td>申请方</td><td>AI 预算员职责线（主理人）</td></tr>
+<tr><td>关联评估</td><td><code>output/AI预算员未完成工作推进_20261220_v1.md</code>（§2 三类缺口 · §4 任务 B/C/D）</td></tr>
+<tr><td>关联修复</td><td><code>output/AI预算员三类能力缺口修复说明_20261220_v1.md</code>（已按受控方式落地）</td></tr>
+<tr><td>现状基线</td><td>HEAD <code>89df07e</code>（2026-12-21）；立项时基线为 <code>bdd40bd</code>——三类缺口的<strong>受控/纯新增</strong>实现已落地（<code>41bc777</code>），当日裁决尚未记录</td></tr>
+<tr><td>依据</td><td><code>docs/AI预算员职责对照表_产品确认_20261210.md</code> §108 · <code>docs/清单条目数据模型设计_O2_20261218_v1.md</code> §2.3 · <code>docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.md</code> §2.3</td></tr>
+<tr><td>文档性质</td><td><strong>边界复核立项申请</strong>（决策文档，<strong>不含代码改动</strong>）</td></tr>
+</tbody></table>
+<h1 id="section-1">目录</h1>
+<ol><li>[一、为什么需要这一页](#一为什么需要这一页)</li><li>[二、需要裁决的三件事（每项三选一：批准 / 退回 / 暂缓）](#二需要裁决的三件事每项三选一批准--退回--暂缓)</li><li>[裁决 1 · 算量执行（缺口①）](#裁决-1--算量执行缺口①)</li><li>[裁决 2 · 条目级 AI 生成（缺口②）](#裁决-2--条目级-ai-生成缺口②)</li><li>[裁决 3 · 跨外部勾稽（缺口③）](#裁决-3--跨外部勾稽缺口③)</li><li>[三、裁决记录](#三裁决记录)</li><li>[四、边界与不变量（无论裁决如何都不得破坏）](#四边界与不变量无论裁决如何都不得破坏)</li><li>[五、相关文档](#五相关文档)</li></ol>
+<h1 id="section-2">一、为什么需要这一页</h1>
+<p>三类缺口（算量执行 / 条目级 AI 生成 / 跨外部勾稽）<strong>都卡在产品裁决，不是技术</strong>：</p>
+<table>
+<thead><tr><th>缺口</th><th>阻塞点</th><th>前置依赖</th></tr></thead>
+<tbody>
+<tr><td>算量执行</td><td>系统内不 spawn/不联网是硬性限制</td><td>产品裁决是否接执行器 + 受控适配层</td></tr>
+<tr><td>条目级 AI 生成</td><td>无 LLM 是项目边界，O2 立项显式排除</td><td>是否引入 LLM + 保留规则兜底</td></tr>
+<tr><td>跨外部勾稽</td><td>缺权威「工程实际数据源」</td><td>业务提供数据源 + 模型扩展 + 口径裁决</td></tr>
+</tbody></table>
+<p><strong>已做的技术准备</strong>（受控、可回退，均不越界）：</p>
+<table>
+<thead><tr><th>任务</th><th>交付</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>任务 B · <code>source:'ai'</code> 写入链路</td><td><code>POST /api/v2/budget/books/{id}/items/generate</code>（按档位模板生成 <code>source:'ai'</code> 条目，写 audit 不写 agentCalls，<strong>无 LLM</strong>）</td><td>✅ 已落地（<code>41bc777</code>）</td></tr>
+<tr><td>任务 C · 跨外部勾稽</td><td><code>budgetItems.measuredQty</code> 字段 + <code>C13</code> 偏差检查（默认 5% 阈值可覆盖，<strong>无实测值不触发</strong>）</td><td>✅ 已落地（<code>41bc777</code>）</td></tr>
+<tr><td>任务 D · 受控执行适配层</td><td><code>shared/takeoff_adapter.js</code>（<code>executeTakeoff</code> <strong>默认 <code>execute:false</code></strong>，仅显式 <code>execute:true</code> + 注入 runner 才执行）</td><td>✅ 已落地（<code>41bc777</code>）</td></tr>
+</tbody></table>
+<p class="quote">三项的边界均保持不变：<strong>不碰金额算法 / 权限矩阵 / 既有 21 项查漏语义、未引入 LLM</strong>。</p>
+<h1 id="section-3">二、需要裁决的三件事（每项三选一：批准 / 退回 / 暂缓）</h1>
+<h2 id="section-4">裁决 1 · 算量执行（缺口①）</h2>
+<table>
+<thead><tr><th>选项</th><th>含义</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td><strong>批准</strong></td><td>接真实执行器（外部 WorkBuddy / OpenOPC 命令），经 <code>takeoff_adapter</code> 受控调用</td><td>需设计 runner 注入方式 + 凭据统一入口；默认仍 <code>execute:false</code>，风险可控</td></tr>
+<tr><td><strong>退回</strong></td><td>明确不做，保持「只路由不执行」</td><td>零成本，现状</td></tr>
+<tr><td><strong>暂缓</strong></td><td>保留 adapter 现状，等有真实算量需求再议</td><td>零成本，现状</td></tr>
+</tbody></table>
+<p><strong>当前默认状态</strong>：<code>TAKEOFF_EXECUTE_DEFAULT = false</code>，端点不注入 runner → 即使传 <code>execute:true</code> 也只会得到 <code>NO_RUNNER</code>（如实回报「未执行」）。</p>
+<h2 id="section-5">裁决 2 · 条目级 AI 生成（缺口②）</h2>
+<table>
+<thead><tr><th>选项</th><th>含义</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td><strong>批准</strong></td><td>引入 LLM 生成条目（须保留规则校验为兜底、前置 <code>maskSensitive</code>）</td><td>新增模型依赖与成本；<code>source:'ai'</code> 已可写入，LLM 只是<strong>生成来源</strong>之一</td></tr>
+<tr><td><strong>退回</strong></td><td>保持规则式（档位模板 + 人工 CRUD + 本次的 <code>items/generate</code>）</td><td>零成本，现状</td></tr>
+<tr><td><strong>暂缓</strong></td><td>现状已可用（<code>items/generate</code> 可补条目），后续再议</td><td>零成本，现状</td></tr>
+</tbody></table>
+<p><strong>注意</strong>：<code>items/generate</code> 已让 <code>source:'ai'</code> 不再是空枚举（按档位模板确定性生成），<strong>这一步已经做完了</strong>；是否需要「LLM 生成」是更进一步的裁决。</p>
+<h2 id="section-6">裁决 3 · 跨外部勾稽（缺口③）</h2>
+<table>
+<thead><tr><th>选项</th><th>含义</th><th>代价</th></tr></thead>
+<tbody>
+<tr><td><strong>批准</strong></td><td>接入权威「工程实际数据源」（图纸工程量 / 实测 / 结算回传），用 <code>measuredQty</code> + C13 判偏差</td><td>需业务提供数据源与口径；模型已就绪（<code>measuredQty</code> 字段 + C13）</td></tr>
+<tr><td><strong>退回</strong></td><td>明确不做，保持「书内自洽 + 模板比对」</td><td>零成本，现状</td></tr>
+<tr><td><strong>暂缓</strong></td><td>字段与 C13 已就绪，等数据源到位再启用</td><td>零成本，现状</td></tr>
+</tbody></table>
+<p><strong>注意</strong>：<code>measuredQty</code> 字段与 <code>C13</code> 偏差检查<strong>已落地</strong>；缺的是<strong>外部数据源</strong>（谁来填实测值、口径谁定）。</p>
+<h1 id="section-7">三、裁决记录</h1>
+<table>
+<thead><tr><th>裁决</th><th>结论（批准/退回/暂缓）</th><th>裁决人</th><th>日期</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>裁决 1 · 算量执行</td><td><strong>已交付</strong>（原 2026-12-20 记录「暂缓」）</td><td>用户（项目主理人）</td><td>2026-12-20 记录 / 2026-12-21 改记</td><td>已按「新增卡片」交付 T4 只读卡片（<code>757d1e1</code>）；保留 <code>takeoff_adapter</code> 现状（<code>TAKEOFF_EXECUTE_DEFAULT=false</code>、默认不执行）</td></tr>
+<tr><td>裁决 2 · 条目级 AI 生成</td><td><strong>已交付</strong>（原 2026-12-20 记录「暂缓」）</td><td>用户（项目主理人）</td><td>2026-12-20 记录 / 2026-12-21 改记</td><td>已按「新增卡片」交付 T5 只读卡片（<code>4a528ce</code>）；<code>items/generate</code>（规则式）已可用，是否引入 LLM 待后续评估</td></tr>
+<tr><td>裁决 3 · 跨外部勾稽</td><td><strong>已交付</strong>（原 2026-12-20 记录「暂缓」）</td><td>用户（项目主理人）</td><td>2026-12-20 记录 / 2026-12-21 改记</td><td>已按「新增卡片」交付 T6 只读卡片（<code>4a528ce</code>）；<code>measuredQty</code> + C13 已就绪，缺外部「工程实际数据源」</td></tr>
+</tbody></table>
+<p><strong>确认复核（2026-12-21）</strong>：用户（项目主理人）随后（2026-12-21 08:16 确认）将三条裁决记录<strong>统一改为「已交付」</strong>——即三条裁决对应的 T4/T5/T6 只读卡片均已交付。<strong>「已交付」≠批准执行</strong>：不改判为「批准/退回」，本轮<strong>未修改任何裁决逻辑</strong>（<code>TAKEOFF_EXECUTE_DEFAULT=false</code>、无 LLM、<code>ITEM_DEVIATION_THRESHOLD=0.05</code> 均未变），三条的执行/LLM/外部数据源仍未获「批准」（保持现状：不执行 / 无 LLM / 不接外部）。</p>
+<table>
+<thead><tr><th>裁决</th><th>2026-12-21 复核结论</th><th>对应卡片（只读）</th><th>确认人</th></tr></thead>
+<tbody>
+<tr><td>裁决 1 · 算量执行</td><td><strong>已交付</strong></td><td>T4 ·「算量技能」（屏 32）</td><td>用户（项目主理人）</td></tr>
+<tr><td>裁决 2 · 条目级 AI 生成</td><td><strong>已交付</strong></td><td>T5 ·「条目级 AI 生成」（屏 33）</td><td>用户（项目主理人）</td></tr>
+<tr><td>裁决 3 · 跨外部勾稽</td><td><strong>已交付</strong></td><td>T6 ·「跨外部勾稽」（屏 33）</td><td>用户（项目主理人）</td></tr>
+</tbody></table>
+<p><strong>补充（2026-12-21）</strong>：用户（项目主理人）同时要求 <strong>T2、T3 一并回写</strong>——<strong>T2、T3 均已交付</strong>。</p>
+<table>
+<thead><tr><th>任务</th><th>名称</th><th>原状态</th><th>2026-12-21 回写结论</th><th>确认人</th></tr></thead>
+<tbody>
+<tr><td>T2</td><td>取费设计稿 docx 补齐</td><td>已提前闭环（<code>b2e0ee7</code>）</td><td><strong>已交付</strong>（docx 保留原样）</td><td>用户（项目主理人）</td></tr>
+<tr><td>T3</td><td>取费 <code>rateBasis</code> 复核关闭</td><td>已提前闭环（<code>ac24a89</code>）</td><td><strong>已交付</strong>（<code>FEE_BASE_BASIS</code> 保留原样）</td><td>用户（项目主理人）</td></tr>
+</tbody></table>
+<p class="quote">T2 <strong>已交付</strong>（<code>b2e0ee7</code>，docx 保持原样、不改动）、T3 <strong>已交付</strong>（<code>ac24a89</code>，<code>FEE_BASE_BASIS</code> 保持原样）——<strong>均不是回滚</strong>。</p>
+<p class="quote">批准项须按 <code>docs/清单条目查漏_O2立项申请_20261218_v1.md</code> 范式再走一次立项（含验收标准、测试、QA 复验）。 <strong>口径注</strong>：裁决记录里的「已交付」= 对应只读卡片（T4/T5/T6）已交付、已可查看；<strong>不等于</strong>「批准」执行器 / LLM / 外部数据源（那三项仍因未批准而保持现状）。 本次三条裁决记录<strong>统一改为「已交付」</strong>、<strong>T2、T3 已交付</strong> → <strong>无需再立项、无需任何后续动作</strong>；对应确认清单见 <code>docs/待人工确认清单_T4T5T6裁决_20261221_v1.md</code> §三。</p>
+<h1 id="section-8">四、边界与不变量（无论裁决如何都不得破坏）</h1>
+<ol><li><strong>AI 预算员是算钱角色，不是签字拍板角色</strong>——5 条边界（定档/确认/作废/锁定/重议）全部 403。</li><li><strong>无 LLM 是当前基线</strong>——若裁决批准 LLM，必须保留规则式校验为兜底层，<code>maskSensitive</code> 与 fail-closed 不得绕开。</li><li><strong>AI_DOC 不看钱 / AI_BUDGET 不越界预算域</strong>——<code>canMoneyArchive</code> 划定。</li><li><strong>不碰</strong>：金额算法（<code>splitAmounts</code>）、档位常量（<code>TIERS</code>）、权限矩阵（<code>WINDOW_MATRIX</code>/<code>CAN_WINDOW</code>）、<code>book.split</code> 结构、既有 21 项查漏语义。</li><li><strong>单一入口</strong> <code>createAppServer()</code> + <code>engine.request()</code>；凭据走统一入口不硬编码。</li></ol>
+<h1 id="section-9">五、相关文档</h1>
+<ul><li><code>output/AI预算员未完成工作推进_20261220_v1.md</code>（评估篇 · §2 缺口 / §4 任务）</li><li><code>output/AI预算员三类能力缺口修复说明_20261220_v1.md</code>（修复篇 · 已落地的 B/C/D）</li><li><code>docs/AI预算员职责对照表_产品确认_20261210.md</code>（§108 口径）</li><li><code>docs/清单条目数据模型设计_O2_20261218_v1.md</code>（§2.3 范围外）</li><li><code>docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.md</code>（§2.3 不执行技能）</li></ul>
+<p><strong>生成时间</strong>：2026-12-20</p>
+<p><strong>立项编号</strong>：TC-BOUNDARY-20261220-01</p>
+<p><strong>本文不含代码改动</strong>，仅为边界复核立项申请 + 裁决记录位</p>
+</section>
+</body>
+</html>

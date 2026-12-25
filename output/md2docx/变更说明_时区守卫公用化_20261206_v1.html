@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明：Date.parse 时区守卫（公用化）+ monthsAfter 跨时区修复</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明：Date.parse 时区守卫（公用化）+ monthsAfter 跨时区修复</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、规则本身：为什么不能一刀切</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、公用函数</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、写规则时自己踩的坑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、顺带修掉的真 bug：monthsAfter 跨时区不一致</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">为什么严重</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">修复</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">六、验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">跨时区测试的技术点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">变异验证</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">七、对团队的影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">需要知道的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">不需要做的</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">八、边界与未做的事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">附录：与上一份变更说明的关系</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-06 21:48</p>
+<p><strong>提交</strong>：<code>44410ac</code>（加规则）→ <code>0cdc797</code>（抽公用 + 修 bug）</p>
+<p><strong>上一份</strong>：<code>docs/变更说明_前端单测与时区修复_20261206_v1.md</code>（本轮是其续篇）</p>
+<h1 id="section-1">一、一句话结论</h1>
+<p>把「<code>Date.parse</code> 必须显式声明时区」这条规则<strong>抽成公用函数</strong>，三个文件复用同一套判据；写规则的过程中<strong>顺手抓到一个真 bug</strong>——<code>monthsAfter</code> 用本地时区做月份加法，同一份数据在不同部署时区下会算出<strong>不同的封存资格日期</strong>（差一天）。</p>
+<p><strong>测试 574 → 578 项</strong>，全部通过。</p>
+<h1 id="section-2">二、规则本身：为什么不能一刀切</h1>
+<p><code>Date.parse</code> 的入参有两类，要求完全不同：</p>
+<table>
+<thead><tr><th>类型</th><th>例子</th><th>要求</th></tr></thead>
+<tbody>
+<tr><td><strong>纯日期</strong></td><td><code>node.planStart</code>、<code>until</code>、<code>date</code></td><td><strong>必须</strong>拼 <code>T00:00:00Z</code></td></tr>
+<tr><td><strong>完整时间戳</strong></td><td><code>this.now()</code>、<code>c.at</code>、<code>toISOString()</code> 的产出</td><td>入参本身已带 <code>Z</code>，<strong>不能</strong>再加后缀</td></tr>
+</tbody></table>
+<p>对 <code>'2026-12-06T01:00:00Z'</code> 再加 <code>+08:00</code> 会变成 <code>'...Z+08:00'</code>，反而是错的。</p>
+<p>所以规则是分治的：</p>
+<table class="code"><tbody><tr><td>
+① 入参是已知纯日期字段 → 必须锚定 T00:00:00Z<br>② 入参来自各文件的白名单 → 通过<br>③ 两不沾 → 报「来源未知，请复核」
+</td></tr></tbody></table>
+<p>第 ③ 条是有意设计的：<strong>宁可要求人复核一次，也不让一个不确定的时间源悄悄进到计算里</strong>。</p>
+<h1 id="section-3">三、公用函数</h1>
+<p><strong>新增</strong> <code>tests/helpers/date_parse_guard.mjs</code></p>
+<table>
+<thead><tr><th>导出</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>PURE_DATE_FIELDS</code></td><td>纯日期字段清单（按<strong>值的实际形态</strong>判定）</td></tr>
+<tr><td><code>TIMESTAMP_SOURCES</code></td><td>各文件「自带时区」的来源白名单</td></tr>
+<tr><td><code>extractParseArgs()</code></td><td>按括号配对抠出每个 <code>Date.parse</code> 的入参</td></tr>
+<tr><td><code>hasExplicitZone()</code></td><td>判断入参是否已声明时区</td></tr>
+<tr><td><code>scanDateParse()</code></td><td>主扫描函数，返回 <code>{ offenders, scanned }</code></td></tr>
+<tr><td><code>scanDateParseFile()</code></td><td>从磁盘读路径扫描</td></tr>
+</tbody></table>
+<p><strong>扫描结果</strong>（实测）：</p>
+<table>
+<thead><tr><th>文件</th><th><code>Date.parse</code> 处数</th><th>违规</th></tr></thead>
+<tbody>
+<tr><td><code>shared/engine.js</code></td><td>14</td><td>0</td></tr>
+<tr><td><code>shared/flow.js</code></td><td>7</td><td>0</td></tr>
+<tr><td><code>public/app.js</code></td><td>2</td><td>0</td></tr>
+<tr><td><code>server/index.js</code></td><td>1</td><td>0</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>24</strong></td><td><strong>0</strong></td></tr>
+</tbody></table>
+<p><strong>为什么必须按表达式逐个判断，不能按行</strong>：一行可能有两个调用——</p>
+<table class="code"><tbody><tr><td>
+Date.parse(reg.codeExpiresAt) &lt; Date.parse(mystery)
+</td></tr></tbody></table>
+<p>按「整行 contains 白名单」判断时，<code>reg.codeExpiresAt</code> 命中后整行放行，第二个 <code>mystery</code> 就蒙混过关了。<strong>这个缺陷当时被变异测试抓到</strong>，现已固化进 helper。</p>
+<h1 id="section-4">四、写规则时自己踩的坑</h1>
+<p>第一版把 <code>completedAt</code> / <code>signedAt</code> / <code>sealedAt</code> / <code>eligibleAt</code> 都放进了「纯日期字段」清单。扫描立刻误报：</p>
+<table class="code"><tbody><tr><td>
+shared/flow.js:308  Date.parse(eligibleAt) —— 字段 eligibleAt 是纯日期，须拼 T00:00:00Z
+</td></tr></tbody></table>
+<p>但 <code>eligibleAt</code> 是 <code>monthsAfter()</code> 的返回值，<strong>本来就是完整时间戳</strong>。</p>
+<p><strong>根因：我按「名字像不像日期」判断，而不是按「值的实际形态」判断。</strong></p>
+<p>已改为后者，并在注释里逐条写明每个字段的产出方式：</p>
+<table>
+<thead><tr><th>字段</th><th>实际形态</th><th>产出位置</th></tr></thead>
+<tbody>
+<tr><td><code>completedAt</code></td><td>完整时间戳</td><td><code>this.now()</code></td></tr>
+<tr><td><code>eligibleAt</code></td><td>完整时间戳</td><td><code>monthsAfter()</code></td></tr>
+<tr><td><code>effectiveDate</code></td><td><strong>纯日期</strong></td><td><code>engine.js:5241</code> 的 <code>at.slice(0,10)</code></td></tr>
+<tr><td><code>until</code></td><td><strong>纯日期</strong></td><td><code>addYears()</code></td></tr>
+<tr><td><code>planStart</code> / <code>planEnd</code></td><td><strong>纯日期</strong></td><td>progress 的计划/实际日期</td></tr>
+</tbody></table>
+<h1 id="section-5">五、顺带修掉的真 bug：monthsAfter 跨时区不一致</h1>
+<h2 id="section-6">问题</h2>
+<table class="code"><tbody><tr><td>
+// 原实现<br>const dt = new Date(t);<br>dt.setMonth(dt.getMonth() + months);   // ← 本地时区的 getter/setter
+</td></tr></tbody></table>
+<p><code>setMonth</code> / <code>getMonth</code> 作用于<strong>本地时区</strong>。实测同一输入：</p>
+<table>
+<thead><tr><th>容器时区</th><th><code>monthsAfter('2026-08-31T16:30Z', 3)</code></th></tr></thead>
+<tbody>
+<tr><td><code>Asia/Shanghai</code></td><td><code>2026-11-30T16:30Z</code></td></tr>
+<tr><td><code>UTC</code></td><td><code>2026-12-01T16:30Z</code></td></tr>
+</tbody></table>
+<p><strong>差一天。</strong> 原因：东八区下 <code>16:30Z</code> 已经是次日 <code>00:30</code>，「+3 月」作用在了次日上。</p>
+<h2 id="section-7">为什么严重</h2>
+<p><code>monthsAfter</code> 的产出是 <code>eligibleAt</code>，决定<strong>封存资格</strong>（竣工满 3 个月才能封存）。同一份数据在不同部署时区下得出不同答案，是不可接受的——尤其是在「能不能封存」这种不可逆操作上。</p>
+<h2 id="section-8">修复</h2>
+<p>改为全程 UTC（用 <code>getUTCxxx</code> / <code>setUTCxxx</code> 系列），只对「月」做加法，日按目标月末夹取：</p>
+<table>
+<thead><tr><th>输入</th><th>修复后</th></tr></thead>
+<tbody>
+<tr><td><code>2026-12-06T16:30Z</code> +3 月</td><td><code>2027-03-06T16:30Z</code></td></tr>
+<tr><td><code>2026-08-31T16:30Z</code> +3 月</td><td><code>2026-11-30T16:30Z</code></td></tr>
+<tr><td><code>2026-01-31T12:00Z</code> +3 月</td><td><code>2026-04-30T12:00Z</code>（<strong>不落 5-01</strong>）</td></tr>
+<tr><td><code>2028-02-29T00:00Z</code> +3 月</td><td><code>2028-05-29T00:00Z</code>（闰日不报错）</td></tr>
+</tbody></table>
+<p>月末夹取与 <code>engine.js</code> 的 <code>addYears</code> 同一手法，保持口径一致。</p>
+<h1 id="section-9">六、验证</h1>
+<h2 id="section-10">跨时区测试的技术点</h2>
+<p><strong>同进程改 <code>process.env.TZ</code> 是无效的</strong>（V8 会缓存时区）。所以测试里起子进程，分别用三个时区跑，要求输出<strong>逐字节相同</strong>：</p>
+<table class="code"><tbody><tr><td>
+[&#x27;Asia/Shanghai&#x27;, &#x27;UTC&#x27;, &#x27;America/New_York&#x27;].map(run)  // 结果必须全等
+</td></tr></tbody></table>
+<p>顺带记一个坑：子进程里 ESM <code>import</code> 的路径必须经 <code>pathToFileURL</code> 转换，Windows 路径直接塞进去会报错。</p>
+<h2 id="section-11">变异验证</h2>
+<table>
+<thead><tr><th>变异操作</th><th>被抓住</th></tr></thead>
+<tbody>
+<tr><td><code>monthsAfter</code> 退回 <code>setMonth</code>（本地时区）</td><td>✅ 2 项失败，含子进程跨时区那条</td></tr>
+<tr><td><code>planStart</code> / <code>planEnd</code> 不锚定</td><td>✅ 2 项失败</td></tr>
+<tr><td><code>addYears</code> 丢掉 <code>Z</code></td><td>✅ 5 项失败</td></tr>
+<tr><td>新增未知来源的 <code>Date.parse</code></td><td>✅ 1 项失败</td></tr>
+<tr><td>同一行第二处换成未知来源</td><td>✅ 1 项失败（按行判断会漏）</td></tr>
+<tr><td><code>weekStartsAt</code> 换成裸字符串</td><td>✅ 1 项失败</td></tr>
+</tbody></table>
+<h1 id="section-12">七、对团队的影响</h1>
+<h2 id="section-13">需要知道的</h2>
+<p>新增 <code>Date.parse</code> 时，如果入参既不是纯日期字段、也不在白名单里，测试会报：</p>
+<table class="code"><tbody><tr><td>
+shared/engine.js:1234  Date.parse(someNewThing)  —— 来源不在已知「自带时区」清单内，请复核
+</td></tr></tbody></table>
+<p>处理方式二选一：</p>
+<ul><li>如果它确实是完整时间戳 → 把来源加进 <code>TIMESTAMP_SOURCES</code></li><li>如果它是纯日期 → 补 <code>T00:00:00Z</code></li></ul>
+<h2 id="section-14">不需要做的</h2>
+<ul><li>不要为了「让测试通过」而把可疑来源塞进白名单。白名单条目意味着「我确认这个值带时区」。</li><li>不要给完整时间戳加 <code>+08:00</code> 后缀——那是错的。</li></ul>
+<h1 id="section-15">八、边界与未做的事</h1>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>server/index.js</code></td><td>原以为没有，核对后发现有 1 处（<code>data.expiresAt</code>，登录票据过期时间）。<strong>已纳入扫描</strong>，见第三节</td></tr>
+<tr><td><code>scripts/</code> 下的验收脚本</td><td><code>export_agent_calls.mjs</code>、<code>verify_screen_20_warranty_acceptance.mjs</code> 各有 <code>Date.parse</code>。属运维脚本、无用户可见影响，未纳入</td></tr>
+<tr><td><code>monthsAfter</code> 的其他调用点</td><td>仅 <code>flow.js:329</code>（<code>sealEligibility</code>）与 <code>flow.js:348</code>（<code>scanSealCandidates</code>），均已随函数修复</td></tr>
+</tbody></table>
+<h1 id="section-16">附录：与上一份变更说明的关系</h1>
+<table>
+<thead><tr><th>文档</th><th>范围</th></tr></thead>
+<tbody>
+<tr><td><code>变更说明_前端单测与时区修复_20261206_v1.md</code></td><td>前端单测补齐、3 个真实 bug、v1 的 13 处、后端「取今天」、17 处过时数字</td></tr>
+<tr><td><strong>本文档</strong></td><td>在其基础上：Date.parse 全局守卫（公用化）+ <code>monthsAfter</code> 修复</td></tr>
+</tbody></table>
+<p>测试演进：<strong>340 → 574（上一份）→ 578（本份）</strong>。</p>
+</section>
+</body>
+</html>

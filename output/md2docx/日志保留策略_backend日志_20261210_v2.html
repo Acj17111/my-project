@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>logs/ 下 4 个 backend- 日志的保留策略与判断标准</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">logs/ 下 4 个 backend- 日志的保留策略与判断标准</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、四个文件的事实档案（2026-12-10 实测）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 计划任务的实测细节</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、修订记录（v1 → v2）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">修订 1：pg-autostart-task.log 的写入者（重要更正）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">修订 2：start-backend-service.ps1 的启动方式（重要更正）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">修订 3：补充「已健康实例不会被顶掉」的保护</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">修订 4：新增判断标准 ⑤（原只有 4 条）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">四、删除的后果（实测推断）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">五、后续判断标准（清理的前置条件）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">六、遗留决策（不属于本项，但直接决定能否清理）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">托管模式说明（2026-12-10 定稿）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">方案 A 执行结果（2026-12-10）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">两个方案（方案 A 已选定并执行完毕）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">七、关联记忆</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">版本：v2 · 修订日期 2026-12-10 v1 为 2026-12-10 早间口头结论（未落文档），本版为首次成文并含修正。 修订范围：更正 v1 中「PostgreSQL 自启动任务不存在」的误判，补充写入者实证与两套机制并存的发现。</p>
+<h1 id="section-1">一、结论</h1>
+<p><strong>情形 A（保留）继续适用，本次不删除任何文件。</strong></p>
+<p>但「保留」不是终态。保留的前提是「写入者仍活着」，一旦启动机制统一，这 4 个文件自然失去写入者，那时再清才是安全的。</p>
+<h1 id="section-2">二、四个文件的事实档案（2026-12-10 实测）</h1>
+<table>
+<thead><tr><th>文件</th><th>大小</th><th>最后写入</th><th>写入者</th><th>写入方式</th></tr></thead>
+<tbody>
+<tr><td><code>backend-autostart-task.log</code></td><td>2,261 B</td><td>2026-12-09 11:15</td><td>计划任务 <code>Backend-HTTP-Autostart-Ensure</code> 的参数</td><td><code>Out-File -Append</code></td></tr>
+<tr><td><code>backend-service.log</code></td><td>1,758 B</td><td>2026-12-09 11:15</td><td><code>start-backend-service.ps1:239</code></td><td>cmd <code>&gt;&gt;</code></td></tr>
+<tr><td><code>backend-service.err.log</code></td><td>900 B</td><td>2026-12-09 11:15</td><td><code>start-backend-service.ps1:239</code></td><td>cmd <code>2&gt;&gt;</code></td></tr>
+<tr><td><code>pg-autostart-task.log</code></td><td>493 B</td><td>2026-12-09 11:14</td><td>计划任务 <code>PostgreSQL17-Autostart-Ensure</code> 的参数</td><td><code>Out-File -Append</code></td></tr>
+</tbody></table>
+<p><strong>四个都是追加写入，四个的写入者都还活着。</strong> 这是「不能删」的核心依据。</p>
+<h2 id="section-3">2.1 计划任务的实测细节</h2>
+<table class="code"><tbody><tr><td>
+Backend-HTTP-Autostart-Ensure<br>  状态    : Ready<br>  触发器  : MSFT_TaskBootTrigger  延迟 PT45S<br>  动作    : powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command<br>            &quot;&amp; &#x27;start-backend-service.ps1&#x27; -NodeExe &#x27;&lt;node&gt;&#x27; *&gt;&amp;1 |<br>             Out-File -FilePath &#x27;logs\backend-autostart-task.log&#x27; -Encoding utf8 -Append;<br>             exit $LASTEXITCODE&quot;<br>  上次运行: 2026-12-09 11:14:14 / 结果 0<br>&nbsp;<br>PostgreSQL17-Autostart-Ensure<br>  状态    : Ready<br>  触发器  : MSFT_TaskBootTrigger  延迟 PT30S<br>  动作    : powershell ... -Command<br>            &quot;&amp; &#x27;set-postgresql17-autostart.ps1&#x27; -StartService *&gt;&amp;1 |<br>             Out-File -FilePath &#x27;logs\pg-autostart-task.log&#x27; -Encoding utf8 -Append;<br>             exit $LASTEXITCODE&quot;<br>  上次运行: 2026-12-09 11:14:14 / 结果 0
+</td></tr></tbody></table>
+<p>PostgreSQL 服务本身：<code>postgresql-17</code>，Running / Automatic。</p>
+<h1 id="section-4">三、修订记录（v1 → v2）</h1>
+<h2 id="section-5">修订 1：pg-autostart-task.log 的写入者（重要更正）</h2>
+<p><strong>v1 的错误</strong>：报告「PG 相关计划任务不存在」，并据此把该日志描述为「开机后重建」但无具体依据。</p>
+<p><strong>根因</strong>：查询用了 <code>Get-ScheduledTask -TaskName "<em>pg</em>"</code>，而实际任务名是</p>
+<p><code>PostgreSQL17-Autostart-Ensure</code> —— 通配 <code><em>pg</em></code> 匹配不到它（不在字符串末尾）。</p>
+<p>查询返回空被当成「对象不存在」的证据。</p>
+<p><strong>v2 的正确内容</strong>：任务存在且 Ready，Boot 触发 +30 秒，写入者与写入方式见 §2.1。</p>
+<p class="quote"><strong>规律（已并入项目记忆）</strong>：查询返回空时，先怀疑查询条件是否覆盖目标，再下「不存在」的结论。 与 <code>git -c core.quotepath=false</code> 是同一类问题：工具输出为空 ≠ 对象不存在。</p>
+<h2 id="section-6">修订 2：start-backend-service.ps1 的启动方式（重要更正）</h2>
+<p><strong>v1 的暗示</strong>：问题出在「旧的启动方式不 detached」。</p>
+<p><strong>v2 的实际情况</strong>：<code>start-backend-service.ps1:226-235</code> 的注释明确写着用</p>
+<p><strong>WMI <code>Win32_Process.Create</code> 而非 <code>Start-Process</code></strong>，理由是后者创建的进程留在调用者的</p>
+<p>job object 里，宿主解释器退出时整个 job 会被撕掉（含子进程）。原文记述：</p>
+<table class="code"><tbody><tr><td>
+# Testing showed the backend reaching RESULT=PASS with a healthy pid and then<br># vanishing seconds later, with 4174 no longer listening.<br># Win32_Process.Create starts the process outside that job, so it survives.
+</td></tr></tbody></table>
+<p><strong>结论修正</strong>：ps1 拉起的实例<strong>本身是 detached 的</strong>。PID 19884 之所以挂在 bash 通道下，</p>
+<p>是因为它由<strong>会话内</strong> <code>node server/index.js</code> 拉起，走的不是 ps1。</p>
+<p><strong>真正的问题不在启动方式，而在「两套启动机制并存且互不知道对方」。</strong></p>
+<h2 id="section-7">修订 3：补充「已健康实例不会被顶掉」的保护</h2>
+<p><code>start-backend-service.ps1:203-208</code>：</p>
+<table class="code"><tbody><tr><td>
+if ($health -and $health.ok) {<br>    Write-Step (&#x27;already UP, nothing to do. status=&#x27; + $health.data.status)<br>    Write-Host &#x27;RESULT=PASS (backend already running)&#x27;<br>    exit 0<br>}
+</td></tr></tbody></table>
+<p>先打 <code>/api/health</code>，已 UP 就直接退出。因此<strong>任务不会顶掉一个健康的实例</strong>。</p>
+<p>这消除了「删日志后任务会起第二个实例造成冲突」的担忧，但不改变「日志会被重建」的结论。</p>
+<h2 id="section-8">修订 4：新增判断标准 ⑤（原只有 4 条）</h2>
+<p>原四条：任务注销 / 机制已替代 / 体积失控 / 无追溯价值。新增：</p>
+<p class="quote"><strong>⑤ 两套启动机制已统一</strong> —— 确认只用 <code>npm run serve</code> 或只用计划任务，另一套已注销。 <strong>判定依据</strong>：<code>Get-ScheduledTask -TaskName "Backend-HTTP-Autostart-Ensure"</code> 为空 <strong>且</strong> 仓库内无 <code>start-backend-service.ps1</code> 的调用方 <strong>且</strong> <code>PostgreSQL17-Autostart-Ensure</code> 已按同样口径处理。 注意：仅注销任务不够，还需确认没有其他脚本/文档仍引用 <code>backend-*</code> 日志路径。</p>
+<h1 id="section-9">四、删除的后果（实测推断）</h1>
+<table>
+<thead><tr><th>项</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td>删除操作本身</td><td>不报错</td></tr>
+<tr><td>运行历史</td><td><strong>静默丢失</strong>（四个文件记录的是 12-09 那次成功启动的完整过程）</td></tr>
+<tr><td>下次开机</td><td>以<strong>半截内容重建</strong>（旧内容不可恢复，新内容从开机那一刻开始）</td></tr>
+<tr><td>实际收益</td><td>仅省约 <strong>5.3 KB</strong></td></tr>
+<tr><td>风险</td><td>排查历史问题时无基线可比</td></tr>
+</tbody></table>
+<p><strong>收益与代价不成比例。</strong></p>
+<h1 id="section-10">五、后续判断标准（清理的前置条件）</h1>
+<p>满足<strong>任一</strong>条件才允许清理：</p>
+<ol><li><strong>计划任务被注销</strong> —— 两个任务查询均为空</li><li><strong>启动机制已被新方案完全替代</strong> —— 且旧机制已注销（两步必须同时做，只做一步会导致开机无服务）</li><li><strong>文件大小失控</strong> —— 目前 2.3K/1.8K/0.9K/0.5K；若单文件超 10 MB，改为<strong>按日期轮转</strong>而非删除</li><li><strong>确认内容无追溯价值</strong> —— 需先导出分析再清</li><li><strong>两套机制已统一</strong> —— 见 §三 修订 4</li></ol>
+<p><strong>当前五条全不满足 → 维持保留。</strong></p>
+<h1 id="section-11">六、遗留决策（不属于本项，但直接决定能否清理）</h1>
+<table>
+<thead><tr><th>事项</th><th>当前状态</th></tr></thead>
+<tbody>
+<tr><td><code>Backend-HTTP-Autostart-Ensure</code></td><td><strong>已改为 SYSTEM 托管（2026-12-10 09:31）</strong>：BootTrigger + 每 5 分钟复查，动作指向 <code>start-backend-via-launcher.ps1</code> → <code>start_service.mjs</code></td></tr>
+<tr><td><code>PostgreSQL17-Autostart-Ensure</code></td><td>Ready，开机 +30 秒校验 PG 自启动（未动）</td></tr>
+<tr><td>当前服务</td><td>由计划任务（SYSTEM）拉起，写 <code>logs/service.pid</code></td></tr>
+<tr><td>遗留</td><td>任务日志仍写 <code>backend-autostart-task.log</code>（注册脚本中 <code>$LogFile</code> 硬编码，属方案 A+ 范围）</td></tr>
+</tbody></table>
+<h2 id="section-12">托管模式说明（2026-12-10 定稿）</h2>
+<p><strong>核心变化</strong>：从「开机跑一次」改为「开机 + 每 5 分钟复查」。</p>
+<table>
+<thead><tr><th>项</th><th>旧配置</th><th>新配置</th></tr></thead>
+<tbody>
+<tr><td>触发器</td><td>BootTrigger + 45s</td><td>BootTrigger + 45s <strong>＋ 每 5 分钟重复</strong></td></tr>
+<tr><td>服务被杀后</td><td><strong>无人管</strong>，需人工介入</td><td><strong>5 分钟内自动补起</strong></td></tr>
+<tr><td>日志编码</td><td>中文乱码</td><td>已修（加 <code>[Console]::OutputEncoding = UTF8</code>）</td></tr>
+</tbody></table>
+<p><strong>为什么不用「任务常驻守着 node」</strong>：</p>
+<p>常驻会撞 <code>ExecutionTimeLimit</code>（5 分钟强杀），且服务本身已 detached，不需要再挂守卫。</p>
+<p>「周期复查 + 幂等拉起」模式下任务每次只活几秒，包装脚本第一步打 <code>/api/health</code>，</p>
+<p>健康就直接退出 0，天然幂等。</p>
+<p><strong>实测验证</strong>：</p>
+<ol><li>服务不存在时触发 → 7.9 秒拉起新实例，<code>RESULT=PASS</code></li><li>服务健康时触发 → <code>already UP</code>，PID 未改写，未重复启动</li></ol>
+<h2 id="section-13">方案 A 执行结果（2026-12-10）</h2>
+<p><strong>已完成步骤 1、2、4</strong>（4 改为托管模式）：</p>
+<table>
+<thead><tr><th>步骤</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>步骤 1 写包装脚本</td><td><code>start-backend-via-launcher.ps1</code>，UTF-8 BOM，语法通过，<code>-VerifyOnly</code> 已验</td></tr>
+<tr><td>步骤 2 重新注册</td><td>任务动作指向包装脚本，WorkingDirectory 绝对路径，SYSTEM/Highest 保持</td></tr>
+<tr><td>步骤 3a 已健康触发</td><td>通过（<code>already UP, nothing to do</code>）</td></tr>
+<tr><td>步骤 3b 真启动触发</td><td><strong>通过</strong>（停服后触发，7.9 秒拉起新实例 4120）</td></tr>
+<tr><td>步骤 4 真重启</td><td><strong>未做</strong>（改为托管模式后仍需一次真重启验证）</td></tr>
+</tbody></table>
+<p><strong>步骤 2/4 过程中发现并修正的两处隐患</strong>：</p>
+<p><strong>隐患 1：路径必须绝对</strong></p>
+<p>首轮注册传相对路径 <code>.\start-backend-via-launcher.ps1</code>，注册脚本用</p>
+<p><code>Split-Path -Parent</code> 推出 <code>WorkingDirectory='.'</code>，动作里的脚本路径也是相对路径。</p>
+<p>开机时 SYSTEM 的工作目录不是项目目录，相对路径必然找不到脚本、任务静默失败。</p>
+<p>新脚本已用 <code>[System.IO.Path]::GetFullPath()</code> 强制解析，并对无效结果抛错。</p>
+<p><strong>隐患 2：任务日志中文乱码</strong></p>
+<p>任务日志出现 <code>鈺斺晲鈺愨晲</code>。根因：node 输出 UTF-8（<code>中</code> = <code>0xE4 0xB8 0xAD</code>），</p>
+<p>PS 5.1 的管道默认按系统 ANSI（GBK）解码，UTF-8 被当 GBK 读成乱码后再以 UTF-8 写出</p>
+<p>——双重错乱。修法：任务命令前置 <code>[Console]::OutputEncoding = UTF8</code>。</p>
+<p class="quote">教训：给计划任务传路径参数<strong>必须绝对路径</strong>；PS 5.1 处理 UTF-8 子进程输出 <strong>必须显式设 OutputEncoding</strong>。两者都是「不报错但结果是错的」类型。</p>
+<h2 id="section-14">两个方案（方案 A 已选定并执行完毕）</h2>
+<p><strong>方案 A（推荐）：把任务动作改为调用新启动器</strong></p>
+<ul><li>修改 <code>Backend-HTTP-Autostart-Ensure</code> 的动作，改为执行 <code>npm run serve</code> 或 <code>node scripts/start_service.mjs</code></li><li>日志统一到 <code>service.out.log</code> / <code>service.err.log</code></li><li>优点：一套机制、一个 PID 文件、<code>stop_service.mjs</code> 可管全部实例</li><li>代价：需要重新注册任务并<strong>重启验证一次</strong></li></ul>
+<p><strong>方案 B：注销计划任务</strong></p>
+<ul><li>前提：确认不需要开机自启，或改用其他机制（如 Windows 服务包装）</li><li>优点：彻底消除并存</li><li>风险：开机后无服务，需人工介入</li></ul>
+<p>**在这两个方案落地前，<code>backend-*</code> 日志不能清。**</p>
+<h1 id="section-15">七、关联记忆</h1>
+<p>本文件与 <code>.workbuddy/memory/MEMORY.md</code> 的「二、服务运维」章节保持同步。</p>
+<p>若两处冲突，以本文件为准（更细），并回头修正 MEMORY.md 摘要。</p>
+</section>
+</body>
+</html>

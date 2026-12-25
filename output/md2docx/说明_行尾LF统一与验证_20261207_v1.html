@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>说明：行尾（LF）统一与验证</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">说明：行尾（LF）统一与验证</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、改了什么</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 新增 .gitattributes（46 行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.2 修改 Python 脚本（2 处）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.3 .gitignore 补 __pycache__/ 与 .pyc</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、以下不能改（容易误伤）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">四、存量归一化</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">五、验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">5.1 规则是否真的生效</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">5.2 中间 HTML 产物</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">5.3 快照脚本实跑（不只是看代码）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">5.4 全量测试</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">5.5 一次意外的实证：本文档自己就踩了这个坑</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">六、对团队的影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">需要知道的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">不需要做的</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">七、经验</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-06 22:31 → 2026-12-07 07:07</p>
+<p><strong>提交</strong>：<code>3360cfc</code>（.gitattributes）→ <code>4f34330</code>（脚本显式 LF）</p>
+<p><strong>起因</strong>：改文档措辞时，<code>diff</code> 显示整篇 365 行全变，真实改动被淹没</p>
+<h1 id="section-1">一、问题</h1>
+<p>本机 <code>core.autocrlf=true</code>，用 Python 文本模式改一份只有几处措辞的 md，会把整个文件的 LF 转成 CRLF。</p>
+<p>后果不是"提交脏"（git 提交时会归一化回 LF），而是：</p>
+<table>
+<thead><tr><th>场景</th><th>表现</th></tr></thead>
+<tbody>
+<tr><td><code>git diff --stat</code></td><td>显示 365 行全变，真实改动看不见</td></tr>
+<tr><td>非 git 的比对工具</td><td>满屏差异</td></tr>
+<tr><td>代码审阅</td><td>审阅者无法判断改了什么</td></tr>
+</tbody></table>
+<p><strong>当时差点把整篇 365 行的 diff 当成"一次措辞修改"提交进去。</strong></p>
+<h1 id="section-2">二、改了什么</h1>
+<h2 id="section-3">2.1 新增 .gitattributes（46 行）</h2>
+<p><strong>文本类固定 LF</strong>：<code>md</code> / <code>mjs</code> / <code>js</code> / <code>cjs</code> / <code>py</code> / <code>ps1</code> / <code>bat</code> / <code>sh</code> / <code>json</code> / <code>txt</code> / <code>html</code> / <code>css</code> / <code>yml</code> / <code>yaml</code> / <code>sha256</code> / <code>body</code> / <code>.gitignore</code></p>
+<p><strong>二进制不做转换</strong>：<code>docx</code> / <code>pdf</code> / <code>xlsx</code> / <code>xls</code> / <code>png</code> / <code>jpg</code> / <code>gif</code> / <code>ico</code> / <code>zip</code> / <code>genie</code></p>
+<p><strong>附带</strong>：<code>docs</code> 目录下的 docx 与 pdf 标 <code>linguist-generated</code>（GitHub 语言统计不计入）</p>
+<h3 id="section-4">为什么用 eol=lf 而不是 text=auto</h3>
+<p><code>text=auto</code> 依赖每个人本机的 <code>core.autocrlf</code> 设置——换一台机器行为就变。</p>
+<p><code>eol=lf</code> 是<strong>仓库级约定</strong>：谁检出、在什么系统上，工作区都是 LF。</p>
+<h2 id="section-5">2.2 修改 Python 脚本（2 处）</h2>
+<table>
+<thead><tr><th>位置</th><th>产出物</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/md2docx_batch.py:443</code></td><td>中间 HTML</td><td><code>open(..., newline='\n')</code></td></tr>
+<tr><td><code>scripts/pre-restart-snapshot.py:183</code></td><td><code>manifest.json</code></td><td><code>open(..., newline='\n')</code></td></tr>
+</tbody></table>
+<h3 id="section-6">manifest.json 那处比 diff 噪音严重</h3>
+<p>Windows 文本模式默认写 <code>\r\n</code>，意味着<strong>同一份快照在不同机器上产出的字节不同，manifest 的哈希因此对不上</strong>。</p>
+<p>而同一函数下面的 sha256 分支本来就写了 <code>newline="\n"</code>——manifest 漏了，属函数内部不一致。修完快照才是跨机器可复现的。</p>
+<h2 id="section-7">2.3 .gitignore 补 __pycache__/ 与 .pyc</h2>
+<p><code>py_compile</code> 会生成，之前没管。</p>
+<h1 id="section-8">三、以下不能改（容易误伤）</h1>
+<p>统一 LF 时，这几处<strong>刻意保留 CRLF / 原样</strong>，改了会出事：</p>
+<table>
+<thead><tr><th>位置</th><th>内容</th><th>为什么不能改</th></tr></thead>
+<tbody>
+<tr><td><code>export_agent_calls.mjs:239</code></td><td>CSV</td><td>故意用 <code>'\r\n'</code> + <code>\ufeff</code> BOM，Excel 双击打开中文才不乱码</td></tr>
+<tr><td><code>artifact_guard.mjs:80</code></td><td>还原快照文件</td><td>写 <code>Buffer</code> 原样内容，任何行尾转换都会破坏字节一致性</td></tr>
+<tr><td><code>backup_cloud_snapshot.mjs</code></td><td>json / ndjson</td><td>JS 写字符串本就不转 CRLF，无需处理</td></tr>
+</tbody></table>
+<p><strong>判据</strong>：产出物若需被特定软件读取（Excel、校验工具），行尾是<strong>功能性</strong>的，不是风格问题。</p>
+<h1 id="section-9">四、存量归一化</h1>
+<p><code>.gitattributes</code> 只约束<strong>之后</strong>的检出，工作区里已有文件仍是 CRLF。<code>git add --renormalize</code> 对本仓库无效（索引里本来就是 LF），真正管用的是强制重检出：</p>
+<table class="code"><tbody><tr><td>
+git rm --cached public/app.js &amp;&amp; git checkout -- public/app.js<br># 上例以 public/app.js 为例，换成实际要重检出的文件
+</td></tr></tbody></table>
+<p><strong>批量处理了 22 个文件</strong>（含 <code>public/app.js</code>、<code>skeleton.js</code>、几份大文档）。</p>
+<p>结果：</p>
+<table>
+<thead><tr><th>检查项</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>工作区 CRLF 的文本文件</td><td>22 个</td><td><strong>0</strong></td></tr>
+<tr><td><code>git status</code></td><td>—</td><td>干净（内容未变，仅行尾归一）</td></tr>
+</tbody></table>
+<h1 id="section-10">五、验证</h1>
+<h2 id="section-11">5.1 规则是否真的生效</h2>
+<p>改了 1 处措辞做实测：</p>
+<table>
+<thead><tr><th></th><th><code>git diff --stat</code></th></tr></thead>
+<tbody>
+<tr><td>改前（修复前）</td><td><strong>374 行</strong>（整篇）</td></tr>
+<tr><td>改后</td><td><strong>1 行</strong></td></tr>
+</tbody></table>
+<p>这是最直接的证明。测试后已还原。</p>
+<h2 id="section-12">5.2 中间 HTML 产物</h2>
+<p>重新生成后实测：</p>
+<table class="code"><tbody><tr><td>
+新产物：CRLF = 0，裸 LF = 193<br>旧产物：524 个 CRLF（改动前生成的历史文件）
+</td></tr></tbody></table>
+<h2 id="section-13">5.3 快照脚本实跑（不只是看代码）</h2>
+<p>运行 <code>pre-restart-snapshot.py --out &lt;临时目录&gt;</code>：</p>
+<table class="code"><tbody><tr><td>
+待打包    : 580 个文件<br>原始总大小 : 50.67 MB<br>快照大小   : 30.27 MB<br>自检结果   : PASS（逐文件哈希一致）
+</td></tr></tbody></table>
+<p>产物行尾：</p>
+<table>
+<thead><tr><th>文件</th><th>CRLF</th><th>裸 LF</th></tr></thead>
+<tbody>
+<tr><td><code>*.manifest.json</code></td><td><strong>0</strong></td><td>3488</td></tr>
+<tr><td><code>*.sha256</code></td><td><strong>0</strong></td><td>1</td></tr>
+</tbody></table>
+<p>并且验证了脚本注释里那句设计意图确实成立：</p>
+<table class="code"><tbody><tr><td>
+$ sha256sum -c *.sha256<br>snapshot_lftest_...zip: OK
+</td></tr></tbody></table>
+<p><strong><code>sha256sum -c</code> 能直接校验</strong>——如果换成 CRLF，行尾多出的 <code>\r</code> 会让文件名对不上，校验失败。这一点光看代码看不出来，必须实跑。</p>
+<h2 id="section-14">5.4 全量测试</h2>
+<table class="code"><tbody><tr><td>
+578 项 / 577 通过 / 1 跳过 / 0 失败，耗时 179 秒
+</td></tr></tbody></table>
+<p>跳过的 1 项是既有的 C3 私信写操作（默认关闭），与本次改动无关。</p>
+<p>测试产物（30MB 快照）已清理，工作区干净。</p>
+<h2 id="section-15">5.5 一次意外的实证：本文档自己就踩了这个坑</h2>
+<p>写这份说明时（本文件首次落盘）用编辑器写出的是 <strong>177 行 CRLF</strong>。<code>.gitattributes</code> 立刻发挥了作用：</p>
+<table>
+<thead><tr><th>阶段</th><th>行尾</th></tr></thead>
+<tbody>
+<tr><td>工作区（刚写完）</td><td>CRLF 177 行</td></tr>
+<tr><td><code>git add</code> 之后（暂存区）</td><td><strong>CRLF 0 行 / 裸 LF 177 行</strong></td></tr>
+</tbody></table>
+<p>git 提示：<code>CRLF will be replaced by LF the next time Git touches it</code>。</p>
+<p><strong>这说明规则确实能在「人写错」时兜住</strong>——即使编辑工具、IDE、脚本各自行为不同，进到仓库的都是 LF。代价只是一条提示，不再是「整篇 365 行 diff」。</p>
+<h1 id="section-16">六、对团队的影响</h1>
+<h2 id="section-17">需要知道的</h2>
+<ul><li>以后<strong>手改文档或脚本产出</strong>，工作区都是 LF，<code>git diff</code> 只显示真实改动。</li><li>用 Python 写文件时建议显式声明：</li></ul>
+<table class="code"><tbody><tr><td>
+  open(path, &#x27;w&#x27;, encoding=&#x27;utf-8&#x27;, newline=&#x27;\n&#x27;)
+</td></tr></tbody></table>
+<p>不加也不会脏仓库（<code>.gitattributes</code> 会归一），但会产生 <code>CRLF will be replaced by LF</code> 的提示。</p>
+<h2 id="section-18">不需要做的</h2>
+<ul><li>不要"顺手"把 CSV 的 <code>\r\n</code> 改成 <code>\n</code>——那是 Excel 兼容性，不是风格。</li><li>不要对 <code>artifact_guard.mjs</code> 的 Buffer 写入做任何转换。</li></ul>
+<h1 id="section-19">七、经验</h1>
+<p><strong>编辑老文件前，先看 <code>git diff --stat</code> 的行数对不对。</strong> 如果改一句却显示整篇变更，先查行尾，不要急着提交。</p>
+<p>这次就是在这个环节差点出事：<code>diff</code> 输出太长时人会本能地滑过去，而"365 行全部重写"和"改了一句话"在 git 里的表现几乎一样。</p>
+<p>根治办法不是靠人记住，而是<strong>用 <code>.gitattributes</code> 把约定写进仓库</strong>——和之前那条"把规则写成测试，让机器全量扫"是同一个思路。</p>
+</section>
+</body>
+</html>

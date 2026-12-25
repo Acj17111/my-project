@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>pre-push 检查说明（7 组）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">pre-push 检查说明（7 组）</p>
+<p class="cover-meta">编制日期：2026-12-20</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么 pre-push 要有这一层</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、怎么跑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、7 组检查一览（判据 + 失败判定 + 修复）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、本仓库实测基线（2026-12-20 快照）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、docs 组的三条特别约定</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、sideeffect 组的判据（三层，逐层收窄误报）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、扩展方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、怎么确认钩子装好了</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-20</td></tr>
+<tr><td>触发时机</td><td><code>git push</code> 之前（<code>scripts/hooks/pre-push-check.sh</code>，由 <code>install_merge_hook.py</code> 装进 <code>.git/hooks/pre-push</code>）</td></tr>
+<tr><td>统一入口</td><td><code>scripts/ci_post_push_check.mjs</code>（本地/CI 同一个脚本，服务端 <code>.github/workflows/post-push.yml</code> 也用它）</td></tr>
+<tr><td>组数</td><td>7 组：<code>pushstate</code> · <code>eol</code> · <code>docs</code> · <code>defs</code> · <code>v2api</code> · <code>comment</code> · <code>sideeffect</code></td></tr>
+<tr><td>当前基线</td><td>7 组、7 组 <code>blocking: true</code>；本仓库实测 7/7 PASS（全量组稳定；耗时随 docs 是否全量扫描而变，数秒~数十秒）</td></tr>
+<tr><td>依据</td><td><code>scripts/hooks/pre-push-check.sh</code> 头注、<code>scripts/ci_post_push_check.mjs</code> 的 <code>CHECKS</code> 数组</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么 pre-push 要有这一层</h1>
+<table>
+<thead><tr><th>钩子</th><th>时机</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>pre-merge-commit</code></td><td>产生合并提交前</td><td>只拦「本地 merge 产生合并提交」；<code>git push</code> 推上去的既有提交不经过它</td></tr>
+<tr><td><code>pre-push</code></td><td><code>git push</code> 前</td><td>本地最后一道闸——推之前就把问题挡在本机，不污染远端</td></tr>
+<tr><td><code>post-push</code>（GitHub Actions）</td><td>推送完成之后</td><td>同样的检查在服务端再做一遍；但那时远端已被写入，<strong>本地先拦更有价值</strong></td></tr>
+</tbody></table>
+<p>所以 pre-push 是「阻断式」：检查不过，<code>git push</code> 直接中止。</p>
+<h1 id="section-2">二、怎么跑</h1>
+<table class="code"><tbody><tr><td>
+# pre-push 时自动跑（无需手动）<br>git push<br>&nbsp;<br># 手动复跑同一套检查（结果同 CI）<br>node scripts/ci_post_push_check.mjs<br>&nbsp;<br># 只跑指定组<br>node scripts/ci_post_push_check.mjs --only pushstate,eol,docs,defs,v2api,comment,sideeffect
+</td></tr></tbody></table>
+<p><strong>退出码约定</strong>（git 靠这个决定是否阻断）：</p>
+<table>
+<thead><tr><th>退出码</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>全部通过（含 SKIP），或本次无需检查</td></tr>
+<tr><td>1</td><td>有一组 FAIL → git 中止本次推送</td></tr>
+<tr><td>2</td><td>环境不可用（找不到 node / 检查器缺失）→ 视为失败（宁可拦住）</td></tr>
+</tbody></table>
+<p><strong>跳过开关</strong>（紧急情况用，会留痕）：</p>
+<ul><li><code>SKIP_POST_PUSH_CHECK=1 git push</code> —— 跳过本文件这 7 组</li><li><code>SKIP_DOC_MERGE_CHECK=1 git push</code> —— 只跳过 docs 组，其余 6 组照跑</li></ul>
+<h1 id="section-3">三、7 组检查一览（判据 + 失败判定 + 修复）</h1>
+<table>
+<thead><tr><th>#</th><th>id</th><th>检查什么</th><th>判定</th><th>失败时的修复</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>pushstate</code></td><td>推送状态：<code>git rev-parse HEAD</code> / 当前分支 / 工作区是否干净</td><td>读不到 HEAD → FAIL；<strong>工作区脏只提示，不阻断</strong></td><td>检查 git 仓库是否完整</td></tr>
+<tr><td>2</td><td><code>eol</code></td><td>行尾约定（<strong>增量</strong>）：本次推送改动过的文本文件，<code>git ls-files --eol</code> 看 <code>w/crlf｜w/lf｜w/mixed</code> 与 <code>.gitattributes</code> 的 <code>eol=crlf / eol=lf</code> 是否一致</td><td>w/mixed、或 <code>eol=crlf</code> 而 w 不是 w/crlf、或 <code>eol=lf</code> 而 w 不是 w/lf → FAIL；本次无文本改动 → SKIP</td><td><code>git add --renormalize &lt;文件&gt;</code> 后重新检出</td></tr>
+<tr><td>3</td><td><code>docs</code></td><td>文档内容：调 <code>scripts/check_changed_docs_content.py</code>，比对改动的 <code>docs/*.md</code> 转换后是否丢内容（裸尖括号被当 HTML 标签吞掉等）</td><td>退出码非 0 且非「环境不可用」→ FAIL；退出码 2 → SKIP；<strong>WARN 不阻断</strong></td><td>改 <code>docs/*.md</code> 里的可疑尖括号 → <code>python3 scripts/md2docx_batch.py</code> 加该 md 路径 → 重新提交</td></tr>
+<tr><td>4</td><td><code>defs</code></td><td>定义一致性：调 <code>scripts/check_same_defs_20261207.mjs</code>，扫描同名常量是否有两处值不同的「分叉」</td><td>退出码非 0 → FAIL；脚本缺失 → SKIP；WARN 不阻断</td><td>把两处同名常量统一到单一真源</td></tr>
+<tr><td>5</td><td><code>v2api</code></td><td>v2 接口存在性：调 <code>scripts/check_v2_api_20261207.mjs</code>，核对前端声明的 v2 接口在后端路由里是否都存在</td><td>退出码非 0 → FAIL（前端声明了后端不存在的接口）；脚本缺失 → SKIP</td><td>补后端路由或删前端声明</td></tr>
+<tr><td>6</td><td><code>comment</code></td><td>注释与实现一致性：调 <code>scripts/check_comment_api_20261207.mjs</code>，核对注释里写的接口路径与实际代码是否一致</td><td>退出码非 0 → FAIL；脚本缺失 → SKIP；退出码 0 即「全部一致」</td><td>看输出列出的差异行，修正注释或代码</td></tr>
+<tr><td>7</td><td><code>sideeffect</code></td><td>脚本副作用声明：调 <code>scripts/check_script_sideeffects_20261210.mjs</code>，检查<strong>有写入行为</strong>的脚本是否在文件头声明了「副作用声明 + 还原路径 + 目标范围」</td><td>退出码非 0 → FAIL；检查器缺失 → SKIP</td><td>在脚本文件头注释里补「副作用声明」与「还原路径」两段</td></tr>
+</tbody></table>
+<p class="quote">7 组全部 <code>blocking: true</code>。另注：<code>pushstate</code> 是「推送状态」的上下文检查，真正新增的 6 组是 <code>eol / docs / defs / v2api / comment / sideeffect</code>（见 <code>pre-push-check.sh</code> 头注）。</p>
+<h1 id="section-4">四、本仓库实测基线（2026-12-20 快照）</h1>
+<p class="quote">下表是<strong>某一次实测的快照</strong>（HEAD=<code>aa95916</code>）。「改动文件数 / 需人工看 / 耗时」随每次改动变化；<code>v2api 75/75</code>、<code>comment 70/70</code>、<code>sideeffect 15/15</code> 是全量扫描的结果，相对稳定。</p>
+<table class="code"><tbody><tr><td>
+==================================================================<br>推送后校验 · ci_post_push_check<br>==================================================================<br>范围     : 本地/兜底：HEAD~1..HEAD<br>改动文件 : 1 个<br>运行环境 : 本地<br>&nbsp;<br>✓ [PASS] 推送状态 —— main @ aa95916；工作区有 1 个未提交改动（属过程状态，不阻断）<br>✓ [PASS] 行尾约定（增量） —— 1 个本次改动文本文件全部符合<br>✓ [PASS] 文档内容（改动的 docs/*.md，无改动时全量扫描） —— 通过 174，失败 0，需人工看 7<br>✓ [PASS] 定义一致性 —— 5 处 WARN（不阻断）<br>✓ [PASS] v2 接口存在性 —— 75/75 匹配<br>✓ [PASS] 注释与实现一致性 —— 70/70 一致<br>✓ [PASS] 脚本副作用声明 —— 15 个有副作用，15 个合规<br>&nbsp;<br>==================================================================<br>结论：✓ 通过  （通过 7 / 失败 0 / 跳过 0，2.5s）<br>==================================================================
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>组</th><th>基线数字</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td><code>pushstate</code></td><td><code>main @ 当前 HEAD</code>，工作区 1 个未提交改动</td><td>脏只提示不阻断</td></tr>
+<tr><td><code>eol</code></td><td>1 个本次改动文本文件符合</td><td><strong>增量</strong>，不是全量（全量在 <code>.github/workflows/eol.yml</code>）</td></tr>
+<tr><td><code>docs</code></td><td>通过 174 / 失败 0 / 需人工看 7</td><td>无 docs 改动时退化为全量扫描（<code>--all</code>，<code>timeoutSec=600</code>，超时 → SKIP 不阻断）</td></tr>
+<tr><td><code>defs</code></td><td>5 处 WARN</td><td>WARN 不阻断</td></tr>
+<tr><td><code>v2api</code></td><td>75/75 匹配</td><td>前端声明 ↔ 后端路由</td></tr>
+<tr><td><code>comment</code></td><td>70/70 一致</td><td>注释里的接口路径 ↔ 实际代码</td></tr>
+<tr><td><code>sideeffect</code></td><td>15 个有副作用 / 15 个合规</td><td>另有 7 个隔离实例豁免（见下）</td></tr>
+</tbody></table>
+<h1 id="section-5">五、docs 组的三条特别约定</h1>
+<ol><li><strong>无 docs 改动时不跳过，退化为全量扫描</strong>（<code>--all</code>）：<code>timeoutSec = 600</code>（改了 1 份 md 的路径是 180s）。超时 → SKIP（不当作通过也不阻断，缓存已逐份落盘，下次续跑）。</li><li><strong>WARN 不阻断</strong>：<code>通过 174，失败 0，需人工看 7</code> 里的「需人工看」是 WARN 计数——提示「下了结论没给证据」这类，不影响退出码。</li><li><strong><code>SKIP_DOC_MERGE_CHECK=1</code></strong> 只跳过本组，其余 6 组照跑（向后兼容：这个开关原先只用于跳过「文档内容检查」，现在翻译成 <code>--only</code> 去掉 docs）。</li></ol>
+<h1 id="section-6">六、sideeffect 组的判据（三层，逐层收窄误报）</h1>
+<p><strong>第一层 · 有没有写副作用</strong>（任一即算）：A1 源码出现 <code>'POST'|'PUT'|'PATCH'|'DELETE'</code> 且该调用 URL 不是 CDP 调试端点、不是登录端点；A2 直接写 store（<code>.flush(</code> / <code>d.&lt;集合&gt;.push(</code> / <code>store.reset(</code> 等）；A3 注释里显式写「会修改线上数据」。</p>
+<p><strong>第二层 · 误报过滤</strong>：① 上下文判定（按离写请求最近的 URL 区分 CDP / 登录 / 业务写）；② 隔离实例豁免（<code>mkdtemp</code> / <code>makeEngine(</code> / <code>tmpdir()</code> / <code>临时 dataDir</code> / <code>:4176</code> 等；豁免的脚本<strong>单独列出并注明理由</strong>，不静默跳过）。</p>
+<p><strong>第三层 · 合不合规</strong>（三条全中）：① 文件头 40 行内有 <code>⚠️</code> / <code>会修改</code> / <code>会变更</code>；② 全文件含「还原/回滚/rollback」<strong>且</strong>含具体手段（<code>unsplit|renegotiate|重置|恢复|还原命令</code>）；③ 文件头 40 行内有目标范围（<code>PG-\d{3}</code> / 集合名 / 文件路径）。</p>
+<h1 id="section-7">七、扩展方式</h1>
+<p>新增一组检查：在 <code>scripts/ci_post_push_check.mjs</code> 的 <code>CHECKS</code> 数组里加一个对象</p>
+<table class="code"><tbody><tr><td>
+{ id, title, blocking, run: async (ctx) =&gt; ({ level, detail, fix }) }
+</td></tr></tbody></table>
+<p>即可被主流程自动收集、汇总、写进 report 与 summary。不需要改主流程，也不需要改 workflow 文件（<code>--only</code> 的可选 id 也随之可用）。</p>
+<h1 id="section-8">八、怎么确认钩子装好了</h1>
+<table class="code"><tbody><tr><td>
+npm run hooks:status
+</td></tr></tbody></table>
+<p>正常输出三行 <code>已安装且为最新</code>（<code>pre-merge-commit</code> / <code>pre-push</code> / <code>post-merge</code>），退出码 0；否则跑 <code>npm run install:hooks</code>。安装是幂等的（已是最新会跳过）。</p>
+<p><strong>参考</strong>：<code>scripts/hooks/pre-push-check.sh</code>（头注含 7 组判据全文）、<code>scripts/ci_post_push_check.mjs</code>（<code>CHECKS</code> 数组第 213–361 行）、<code>.github/workflows/post-push.yml</code>、<code>docs/环境准入说明_团队分发版_20261209_v2.md</code>（钩子安装小节）</p>
+<p><strong>生成时间</strong>：2026-12-20</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>任务卡 · RECT-20261210-01 机制整改</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">任务卡 · RECT-20261210-01 机制整改</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><ol class="toc-list">
+<li><a href="#section-1">0. 开工前必读</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">里程碑 M-2 · 脚本副作用标注检查</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">M-2-A 任务目标</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">M-2-B 交付物</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">M-2-C 验收标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">M-2-D 完成时限</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">M-2-E 责任边界</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">里程碑 M-1 · 权限断言实测校验</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">M-1-A 任务目标</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">M-1-B 交付物</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">M-1-C 验收标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">M-1-D 完成时限</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">M-1-E 责任边界</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-24">里程碑 M-3 · 现有体检项补强与统一接入</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-25">M-3-A 任务目标</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">M-3-B 交付物</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">M-3-C 验收标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">M-3-D 完成时限</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">M-3-E 责任边界</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-34">附录 A · 三个里程碑的责任边界总表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">附录 B · 交付报告模板</a><span class="toc-pg">1</span></li>
+<li><a href="#section-36">附录 C · 完成后的整体验收（由主理人执行）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>任务卡编号</strong></td><td>TC-RECT-20261210-01</td></tr>
+<tr><td><strong>上位文件</strong></td><td><code>docs/整改通知_RECT-20261210-01.md</code> 第四章（M-1 / M-2 / M-3）</td></tr>
+<tr><td><strong>任务性质</strong></td><td>工具开发 + 接入现有校验链（<strong>不改业务代码</strong>）</td></tr>
+<tr><td><strong>负责任务执行</strong></td><td>工程师（寇豆码）</td></tr>
+<tr><td><strong>独立验证</strong></td><td>QA 工程师（严过关）</td></tr>
+<tr><td><strong>项目根目录</strong></td><td><code>D:\workbuddy\2026-11-13-19-31-51</code></td></tr>
+<tr><td><strong>总时限</strong></td><td>5 个工作日（M-2 先行 3 日；M-1 与 M-3 并行 5 日）</td></tr>
+</tbody></table>
+<h2 id="section-1">0. 开工前必读</h2>
+<h3 id="section-2">0.1 本任务的边界</h3>
+<p><strong>只做三件事</strong>：新增两个检查脚本、补强现有体检项、把新检查接入 <code>npm run verify</code>。</p>
+<p><strong>明确不做</strong>：</p>
+<ul><li>不修改 <code>shared/engine.js</code> / <code>public/</code> / 任何业务逻辑</li><li>不修改现有 21 项检查的判定逻辑（M-3 的「补强」是在原项基础上加断言，不是改原有断言）</li><li>不新增 npm 依赖</li><li>不重启服务、不碰线上数据</li></ul>
+<h3 id="section-3">0.2 必须继承的三条工程约定</h3>
+<p>这三条来自本项目既有实践，违反会直接打回：</p>
+<p><strong>① 退出码三档，不得自创</strong></p>
+<table class="code"><tbody><tr><td>
+0 = 通过<br>1 = 检查对象不通过（真的有问题）<br>2 = 检查本身没跑起来（环境/脚本异常，不代表被检对象有问题）
+</td></tr></tbody></table>
+<p>不允许把「脚本抛错」混进 <code>1</code> —— 那会让「环境坏了」看起来像「代码坏了」。参考实现：<code>scripts/check_v2_api_20261207.mjs:49-51</code>。</p>
+<p><strong>② 输出须被人和 <code>verify_all</code> 同时消费</strong></p>
+<p><code>verify_all_20261207.mjs</code> 是通过 <code>run('node', [...])</code> 拿 stdout 再用正则提取数字的（见 <code>:175-211</code> 的模式）。因此每个新脚本的末行须输出固定格式的摘要，便于解析：</p>
+<table class="code"><tbody><tr><td>
+[acl-claim] 断言 12 条 / 通过 12 / 失败 0 / 无法实测 0<br>[sideeffect] 脚本 34 个 / 合规 34 / 缺失警示 0 / 缺失还原说明 0
+</td></tr></tbody></table>
+<p><strong>③ 反向验证是交付的一部分，不是可选项</strong></p>
+<p>新检查脚本必须证明<strong>自己能抓到问题</strong>。做法：故意制造一处违规 → 确认脚本报 <code>1</code> → 恢复 → 确认报 <code>0</code>。</p>
+<p>本项目已有两次教训：未做反向验证的测试「看起来通过但实际无效」。<strong>未附反向验证证据的交付，一律视为未完成。</strong></p>
+<h3 id="section-4">0.3 三个里程碑的依赖关系</h3>
+<table class="code"><tbody><tr><td>
+M-2（副作用标注检查）  ←  无依赖，可立即开工<br>        │<br>        └─→ 产出「脚本副作用扫描」的判定口径，M-3 复用<br>&nbsp;<br>M-1（权限断言实测校验） ←  依赖 R-1 已明确的断言格式（通知 3.1 已定，无阻塞）<br>        │<br>        └─→ 与 M-3 并行，无相互依赖<br>&nbsp;<br>M-3（现有体检补强）    ←  依赖 M-1 / M-2 至少一个先落地（否则无新项可接入）<br>        │<br>        └─→ 最后执行，负责三脚本统一接入 verify 链
+</td></tr></tbody></table>
+<p><strong>建议执行顺序</strong>：M-2 → M-1 → M-3。理由：M-2 最简单，可先跑通「新增脚本 + 接入 verify + 反向验证」的完整套路，M-1 照抄该套路可少踩坑；M-3 最后统一收口接入。</p>
+<h1 id="section-5">里程碑 M-2 · 脚本副作用标注检查</h1>
+<p class="quote"><strong>建议先做这个。</strong> 它最简单，可先跑通完整套路。</p>
+<h2 id="section-6">M-2-A 任务目标</h2>
+<p>让「有写副作用的脚本必须声明副作用与还原路径」这条约束<strong>由机器强制</strong>，不再依赖人工记忆。</p>
+<h2 id="section-7">M-2-B 交付物</h2>
+<h3 id="section-8">交付物 1：scripts/check_script_sideeffects_20261210.mjs</h3>
+<p><strong>做什么</strong></p>
+<p>扫描 <code>scripts/</code> 目录下全部 <code>.mjs</code> / <code>.js</code> 文件，识别「有写副作用」的脚本，检查其文件头是否同时具备 <code>⚠️</code> 标记与还原说明。</p>
+<p><strong>「有写副作用」的判定</strong>（满足任一即为有副作用）</p>
+<table>
+<thead><tr><th>判据</th><th>匹配模式</th></tr></thead>
+<tbody>
+<tr><td>发起写请求</td><td><code>method:\s*['"](POST|PUT|PATCH|DELETE)['"]</code></td></tr>
+<tr><td>写 store</td><td><code>store\.flush|flushNow|d\.\w+\.push\(</code></td></tr>
+<tr><td>写文件到数据目录</td><td><code>fs\.writeFile.*(data|logs)/</code></td></tr>
+<tr><td>显式声明</td><td>文件内注释含 <code>会修改线上数据</code></td></tr>
+</tbody></table>
+<p><strong>「合规」的判定</strong>（三条全中才算合规）</p>
+<table>
+<thead><tr><th>#</th><th>检查项</th><th>匹配要求</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>有效果警示</td><td>文件头 40 行内含 <code>⚠️</code> 或 <code>会修改</code> 或 <code>会变更</code></td></tr>
+<tr><td>②</td><td>有还原说明</td><td>全文件含 <code>还原</code> 且（含 <code>unsplit</code>/<code>renegotiate</code>/<code>重置</code>/<code>恢复原状</code>/还原命令 之一）</td></tr>
+<tr><td>③</td><td>有目标范围</td><td>文件头 40 行内出现具体标识（<code>PG-\d{3}</code> / 集合名 / 文件路径）</td></tr>
+</tbody></table>
+<p><strong>只读脚本直接跳过</strong>，不计入分母。</p>
+<p><strong>排除项</strong></p>
+<ul><li><code>scripts/hooks/</code> 下的钩子（由 git 自身管理）</li><li><code>scripts/test_*.py</code>（Python 测试，非本任务范围）</li><li>文件名含 <code>_offline</code> / <code>_simulate</code> / <code>--dry-run</code> 默认开启的脚本</li></ul>
+<p><strong>输出示例</strong></p>
+<table class="code"><tbody><tr><td>
+[sideeffect] 扫描 62 个脚本，识别有副作用 5 个<br>  ✗ scripts/verify_p21_agent_actions_live_20261210.mjs   缺「还原说明」<br>  ✓ scripts/verify_agentid_admin_live_20261210.mjs<br>  ✓ scripts/repair_budget_currentbook_20261205.mjs<br>[sideeffect] 脚本 62 个 / 有副作用 5 / 合规 4 / 缺失警示 0 / 缺失还原说明 1
+</td></tr></tbody></table>
+<p><strong>退出码</strong>：<code>0</code> 全部合规 / <code>1</code> 有不合规 / <code>2</code> 脚本自身异常。</p>
+<h3 id="section-9">交付物 2：package.json 脚本入口</h3>
+<table class="code"><tbody><tr><td>
+&quot;check:sideeffect&quot;: &quot;node scripts/check_script_sideeffects_20261210.mjs&quot;
+</td></tr></tbody></table>
+<h3 id="section-10">交付物 3：反向验证记录（Markdown 片段，附在交付报告里）</h3>
+<p>必须包含四段：篡改内容 → 期望结果 → 实际结果 → 恢复后结果。</p>
+<h2 id="section-11">M-2-C 验收标准</h2>
+<table>
+<thead><tr><th>#</th><th>标准</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>对当前仓库全绿</td><td><code>npm run check:sideeffect</code> 退出码 <code>0</code></td></tr>
+<tr><td>2</td><td><strong>能识别真实案例</strong></td><td>必须把 <code>verify_p21_agent_actions_live_20261210.mjs</code> 识别为「有副作用」（它确实会建书/拆分）</td></tr>
+<tr><td>3</td><td>反向验证 · 缺警示</td><td>删掉某脚本的 <code>⚠️</code> 行 → 退出码 <code>1</code> 且报「缺警示」→ 恢复后 <code>0</code></td></tr>
+<tr><td>4</td><td>反向验证 · 缺还原</td><td>删掉某脚本的「还原」段 → 退出码 <code>1</code> 且报「缺还原说明」→ 恢复后 <code>0</code></td></tr>
+<tr><td>5</td><td>误报率</td><td>只读脚本（如 <code>check_v2_api_20261207.mjs</code>）<strong>不得</strong>被判为有副作用</td></tr>
+<tr><td>6</td><td>退出码语义</td><td>故意让脚本抛异常（如传入不存在的目录）→ 必须 <code>2</code>，不得 <code>1</code></td></tr>
+</tbody></table>
+<h2 id="section-12">M-2-D 完成时限</h2>
+<p><strong>3 个工作日</strong>（自开工起算）。前置依赖：无。</p>
+<h2 id="section-13">M-2-E 责任边界</h2>
+<table>
+<thead><tr><th>事项</th><th>归属</th></tr></thead>
+<tbody>
+<tr><td>实现脚本 + 反向验证</td><td><strong>工程师</strong></td></tr>
+<tr><td>接入 <code>package.json</code></td><td>工程师</td></tr>
+<tr><td>独立复验（含反向验证重做一遍）</td><td><strong>QA</strong></td></tr>
+<tr><td>判定口径的最终解释（如「什么算有副作用」有争议）</td><td><strong>主理人裁决</strong></td></tr>
+</tbody></table>
+<p><strong>边界禁止</strong>：工程师不得为了让脚本通过而修改被检查的脚本内容（例如给只读脚本硬加 <code>⚠️</code>）。遇到误报应改<strong>判定逻辑</strong>，不得改被测对象。</p>
+<h1 id="section-14">里程碑 M-1 · 权限断言实测校验</h1>
+<p class="quote"><strong>M-2 完成后开工。</strong> 复用 M-2 跑通的「新增脚本 + 接入 + 反向验证」套路。</p>
+<h2 id="section-15">M-1-A 任务目标</h2>
+<p>防止再次发生「凭读代码断言后端无鉴权，实际有门禁」这类错误（本次 P-1 的根因）。</p>
+<p>核心机制：<strong>把文档中的权限类断言提取出来，逐条实测；无实测证据的断言标为 WARN 并阻断提交。</strong></p>
+<h2 id="section-16">M-1-B 交付物</h2>
+<h3 id="section-17">交付物 1：scripts/check_acl_claim_20261210.mjs</h3>
+<p><strong>做什么</strong></p>
+<p>三步流水线：</p>
+<table class="code"><tbody><tr><td>
+① 扫描文档，提取「权限类断言」<br>      ↓<br>② 对每条断言，按内置断言表实测（发真实 HTTP 请求）<br>      ↓<br>③ 比对：实测结果与断言是否一致
+</td></tr></tbody></table>
+<p><strong>步骤① · 断言提取规则</strong></p>
+<p>扫描范围：<code>docs/*.md</code>（仅 <code>docs/</code> 根目录，不递归）。</p>
+<p>提取模式（正则匹配，命中即视为权限类断言）：</p>
+<table>
+<thead><tr><th>模式</th><th>例</th></tr></thead>
+<tbody>
+<tr><td><code>无角色限制</code> / <code>无鉴权</code> / <code>登录即可</code></td><td>「端点无角色限制」</td></tr>
+<tr><td><code>仅 X 可</code> / <code>只有 X 能</code></td><td>「仅业主可锁定」</td></tr>
+<tr><td><code>返回 403</code> / <code>返回 200</code></td><td></td></tr>
+<tr><td><code>菜单可进</code> / <code>不可进</code></td><td></td></tr>
+</tbody></table>
+<p>每条断言须能被归属到一个端点（<code>/api/...</code>）与一个角色。<strong>无法归属的断言 → <code>WARN</code>，不阻断。</strong></p>
+<p><strong>步骤② · 实测执行</strong></p>
+<p>使用 <code>scripts/lib/acl_claim_cases_20261210.mjs</code>（本里程碑交付物 2）中维护的「断言案例表」，每条含：</p>
+<table class="code"><tbody><tr><td>
+{<br>  id: &#x27;screen22-aib-denied&#x27;,<br>  endpoint: &#x27;/api/v2/agents&#x27;,<br>  method: &#x27;GET&#x27;,<br>  role: &#x27;AI_BUDGET&#x27;,          // 用哪个角色的 token<br>  expect: 403,                // 期望状态码<br>  expectCode: &#x27;PERMISSION_DENIED&#x27;,   // 期望 errCode（可选）<br>  source: &#x27;docs/AI预算员_P2P3问题清单_20261210.md&#x27;,  // 证据出处<br>}
+</td></tr></tbody></table>
+<p>执行时：</p>
+<ol><li>用 <code>AI_BUDGET → aib001</code> / <code>OWNER → own001</code> / <code>ADMIN → admin</code> 等映射登录拿 token（映射表同样放案例表文件内）</li><li>逐条发请求，记录 <code>HTTP 状态码 + errCode</code></li><li>与 <code>expect</code> 比对</li></ol>
+<p><strong>步骤③ · 关键的一条对齐检查</strong></p>
+<p>除了「断言是否属实」，还必须检查<strong>菜单准入与后端门禁是否同向</strong>：</p>
+<table>
+<thead><tr><th>情况</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>菜单放行 ∧ 后端 200</td><td>✓ 对齐</td></tr>
+<tr><td>菜单拒绝 ∧ 后端 403</td><td>✓ 对齐</td></tr>
+<tr><td><strong>菜单放行 ∧ 后端 403</strong></td><td><strong>✗ FAIL</strong>（这正是本次 P-1 差点造成的 bug：「看得见点不动」）</td></tr>
+<tr><td>菜单拒绝 ∧ 后端 200</td><td><code>WARN</code>（菜单更严，可能是刻意收窄，需人判断）</td></tr>
+</tbody></table>
+<p><strong>输出示例</strong></p>
+<table class="code"><tbody><tr><td>
+[acl-claim] 扫描 43 份文档，提取断言 17 条，可归属 15 条<br>[acl-claim] 实测 15 条：一致 15 / 不一致 0 / 无法实测 0<br>[acl-claim] 菜单×后端对齐：48 屏 × 9 角色 = 432 格，越权可见 0 格<br>[acl-claim] 断言 15 条 / 通过 15 / 失败 0 / 无法实测 0
+</td></tr></tbody></table>
+<p class="quote"><strong>⚠ 末行口径更正（2026-12-10 15:05，实现阶段发现）</strong>  上面示例里「断言 15 条」只算<strong>案例</strong>，对齐格另起一行。这个口径有缺陷：  若只有「越权可见」失败（案例全过、对齐检查 FAIL），末行会变成 <code>断言 15 条 / 通过 15 / 失败 0</code>，而退出码是 <code>1</code>。 <strong><code>verify_all</code> 是按 <code>失败 (\d+)</code> 这个数字判定的</strong>（见 <code>verify_all_20261207.mjs:181-207</code> 的既有写法）， 于是会把「失败 0」误记为 PASS —— 越权可见这一最关键的检查反而被漏掉。  <strong>正确口径</strong>：末行的「断言」= <strong>案例数 + 对齐格数</strong>，且恒满足 <code>通过 + 失败 + 无法实测 === 断言</code>。越权可见计入「失败」。  这样无论失败来自案例还是来自对齐，<code>verify_all</code> 都能从同一个数字上判出来。 当前实现（7 案例 + 5 对齐格 = 12）即按此口径。</p>
+<p><strong>退出码</strong>：<code>0</code> 全一致 / <code>1</code> 有不一致 / <code>2</code> 无法连接服务或脚本异常。</p>
+<h3 id="section-18">交付物 2：scripts/lib/acl_claim_cases_20261210.mjs</h3>
+<p>断言案例表 + 角色 token 映射。<strong>这是本里程碑的核心资产</strong>，须覆盖至少：</p>
+<ul><li>屏 22（<code>/api/v2/agents</code>）：OWNER 200 / AI_BUDGET 403</li><li>预算定档（<code>/tier</code>）：OWNER 200 / AI_BUDGET 403</li><li>预算出稿（<code>/books</code>）：AI_BUDGET 200 / OWNER 403</li><li>预算拆分（<code>/split</code>）：AI_BUDGET 200 / OWNER 403</li><li>作废（<code>/void</code>）：OWNER 200 / AI_BUDGET 403</li></ul>
+<p class="quote">这 5 组正是本次任务中实际验证过的权限边界。请照此扩充，<strong>不要凭猜</strong>——每条都要先在服务上实测确认通过，再写进表里。</p>
+<h3 id="section-19">交付物 3：package.json 脚本入口</h3>
+<table class="code"><tbody><tr><td>
+&quot;check:aclclaim&quot;: &quot;node scripts/check_acl_claim_20261210.mjs&quot;
+</td></tr></tbody></table>
+<h3 id="section-20">交付物 4：反向验证记录</h3>
+<p>至少 3 轮：</p>
+<ol><li><strong>断言失真</strong>：把某条 <code>expect: 403</code> 改成 <code>expect: 200</code> → 必须报 FAIL</li><li><strong>菜单越宽</strong>：把 <code>screen_acl.js</code> 屏 22 的 roles 临时加 <code>AI_BUDGET</code>（后端仍 403）→ 必须报「越权可见 1 格」FAIL → 恢复</li><li><strong>服务不可达</strong>：把 BASE 改成错误端口 → 必须 <code>2</code>（不是 <code>1</code>）</li></ol>
+<h2 id="section-21">M-1-C 验收标准</h2>
+<table>
+<thead><tr><th>#</th><th>标准</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>对当前代码全绿</td><td><code>npm run check:aclclaim</code> 退出码 <code>0</code></td></tr>
+<tr><td>2</td><td>断言表非空且真实</td><td>至少 10 条；每条须能被实测复现（QA 随机抽 3 条，手工 curl 核对）</td></tr>
+<tr><td>3</td><td><strong>能抓屏 22 类错误</strong></td><td>反向验证②必须报「越权可见」（菜单比后端宽）</td></tr>
+<tr><td>4</td><td>退出码语义</td><td>服务不可达 → <code>2</code>；断言不符 → <code>1</code>。两者不得混</td></tr>
+<tr><td>5</td><td>无法归属的断言处理</td><td>引用一份含「无鉴权」字样但无端点的文档 → 应为 <code>WARN</code>，不阻断</td></tr>
+</tbody></table>
+<h2 id="section-22">M-1-D 完成时限</h2>
+<p><strong>5 个工作日</strong>。前置：M-2 已完成（复用其套路，非硬依赖）。</p>
+<h2 id="section-23">M-1-E 责任边界</h2>
+<table>
+<thead><tr><th>事项</th><th>归属</th></tr></thead>
+<tbody>
+<tr><td>脚本 + 案例表 + 反向验证</td><td><strong>工程师</strong></td></tr>
+<tr><td>断言提取规则的最终裁定（「这条算不算权限断言」有争议时）</td><td><strong>主理人</strong></td></tr>
+<tr><td>独立复验 + 抽查案例真实性</td><td><strong>QA</strong></td></tr>
+<tr><td>修复被查出不一致的文档/代码</td><td><strong>主理人</strong>（如果查出的问题在我的文档里）</td></tr>
+</tbody></table>
+<p><strong>边界禁止</strong>：工程师<strong>不得</strong>为了让检查通过而去改 <code>screen_acl.js</code> 或后端门禁 —— 检查器的职责是<strong>报告不一致</strong>，不是<strong>消除不一致</strong>。查出问题应报给主理人裁定改哪边。</p>
+<h1 id="section-24">里程碑 M-3 · 现有体检项补强与统一接入</h1>
+<p class="quote"><strong>最后执行。</strong> 依赖 M-1 / M-2 至少一个已落地。</p>
+<h2 id="section-25">M-3-A 任务目标</h2>
+<p>两件事：</p>
+<ol><li><strong>补强两个现有体检项的盲区</strong>（本次 P-1 暴露的）</li><li><strong>把 M-1 / M-2 的新检查统一接入 <code>npm run verify</code></strong>，形成 23 项以上的自动体检</li></ol>
+<h2 id="section-26">M-3-B 交付物</h2>
+<h3 id="section-27">交付物 1：补强「同名定义一致性」检查</h3>
+<p><strong>文件</strong>：<code>scripts/check_same_defs_20261207.mjs</code></p>
+<p><strong>为什么</strong></p>
+<p>本次 P-1 的根因之一是：权限门禁写成了 <code>AGENT_ROSTER_ROLES</code> 这种<strong>间接常量名单</strong>，而检索时只搜了 <code>authorizeV2</code> 这种函数名，扫不到。说明<strong>权限真源不唯一、分散且不可枚举</strong>。</p>
+<p><strong>补强内容</strong></p>
+<p>增加一项扫描：找出全仓所有「角色名单类常量」，并检查是否存在重复定义。</p>
+<p><strong>为什么不是改现有逻辑</strong>：现有 <code>check_same_defs_20261207.mjs</code> 只比对 <code>flow.js</code> 与 <code>auth.js</code> 的 <strong>12 组同名定义</strong>（见其文件头注释），<strong>不扫描</strong> <code>_ROLES</code> 这类常量。本次补强是<strong>在同一脚本内新增一项检查</strong>，不改原有 12 组的判定。</p>
+<p><strong>扫描对象与判定</strong></p>
+<table>
+<thead><tr><th>匹配模式</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>const [A-Z_]+_ROLES\s<em>=\s</em>\[</code></td><td>角色数组常量</td></tr>
+<tr><td><code>const [A-Z_]+_(LIST|KEYS)\s<em>=\s</em>\[</code></td><td>角色键常量</td></tr>
+</tbody></table>
+<p>判定规则：</p>
+<ul><li>同<strong>变量名</strong>出现 ≥2 处且<strong>内容不同</strong> → <code>FAIL</code></li><li>同<strong>变量名</strong>出现 ≥2 处且<strong>内容相同</strong> → <code>WARN</code>（提示「建议合并到单一真源」）</li><li>仅出现 1 处 → 不报</li></ul>
+<p><strong>⚠️ 已知基线（开工前必须知道，避免误以为首跑就该全绿）</strong></p>
+<p>当前仓库存在 1 处 WARN 情形，实测于 2026-12-10：</p>
+<table class="code"><tbody><tr><td>
+shared/engine.js:2658  const SIGNER_ROLES = [&#x27;OWNER&#x27;,&#x27;SUPPLIER&#x27;,&#x27;CONTRACTOR&#x27;,&#x27;ADMIN&#x27;];<br>shared/engine.js:2750  const SIGNER_ROLES = [&#x27;OWNER&#x27;,&#x27;SUPPLIER&#x27;,&#x27;CONTRACTOR&#x27;,&#x27;ADMIN&#x27;];
+</td></tr></tbody></table>
+<p>两处内容相同，按上面的规则应报 <strong>WARN（1 处）</strong>。</p>
+<p><strong>这意味着</strong>：M-3 完成后 <code>npm run verify</code> 里这一项的首跑结论应是 <strong>PASS + 1 条 WARN</strong>，不是「0 问题」。<strong>不要为了让它是 0 而去改 engine.js</strong>（那是业务代码，超出本任务边界）。正确做法是如实报出 WARN，由主理人决定是否合并。</p>
+<p><strong>输出须并入现有摘要行</strong>，不得破坏原格式。</p>
+<h3 id="section-28">交付物 2：补强「改动文档内容」检查</h3>
+<p><strong>文件</strong>：<code>scripts/check_changed_docs_content.py</code></p>
+<p><strong>为什么</strong></p>
+<p>本次 P-1 的错误结论<strong>先写进了两份文档</strong>，然后才被代码实测推翻。说明<strong>文档也是错误传播载体</strong>，只校验代码不够。</p>
+<p><strong>补强内容</strong></p>
+<p>当改动文档的正文出现以下断言类措辞时，提示必须附实测证据：</p>
+<table>
+<thead><tr><th>触发词</th><th>提示</th></tr></thead>
+<tbody>
+<tr><td><code>无鉴权</code> / <code>无角色限制</code> / <code>登录即可</code></td><td>须附「HTTP 状态码 · errCode」形式的实测结果（例：<code>HTTP 403 · PERMISSION_DENIED</code>）</td></tr>
+<tr><td><code>返回 200</code> / <code>返回 403</code></td><td>同上</td></tr>
+</tbody></table>
+<p><strong>级别</strong>：<code>WARN</code>（不阻断）。理由：文档表述多样，强制阻断会大量误报；先用提示建立习惯，后续视情况升级。</p>
+<h3 id="section-29">交付物 3：统一接入 scripts/verify_all_20261207.mjs</h3>
+<p>在现有 21 项之后追加 2 项（M-3 补强不单独计项，并入原项）：</p>
+<table class="code"><tbody><tr><td>
+// M-1：权限断言实测<br>const acl = run(&#x27;node&#x27;, [&#x27;scripts/check_acl_claim_20261210.mjs&#x27;]);<br>// 按 acl.exitCode 与 stdout 摘要解析后 record(&#x27;权限断言实测&#x27;, ...)<br>&nbsp;<br>// M-2：脚本副作用标注<br>const se = run(&#x27;node&#x27;, [&#x27;scripts/check_script_sideeffects_20261210.mjs&#x27;]);<br>// 同上 record(&#x27;脚本副作用标注&#x27;, ...)
+</td></tr></tbody></table>
+<p><strong>接入要求</strong></p>
+<table>
+<thead><tr><th>#</th><th>要求</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>退出码 <code>2</code> → <code>record(..., 'SKIP', '脚本执行异常')</code>，<strong>不得记为 FAIL</strong></td></tr>
+<tr><td>②</td><td>服务未运行时，<code>check_acl_claim</code> 会返回 <code>2</code> → 应 <code>SKIP</code>（因为体检可能在无服务环境下跑）</td></tr>
+<tr><td>③</td><td>摘要行格式与原 21 项一致（<code>名称 / 状态 / 简述</code>）</td></tr>
+<tr><td>④</td><td>接入后 <code>npm run verify</code> 总项数 ≥ <strong>23</strong></td></tr>
+</tbody></table>
+<h3 id="section-30">交付物 4：自检脚本（可选，但推荐）</h3>
+<p><code>scripts/test_check_acl_claim_20261210.mjs</code>：把 M-1 的三个反向验证场景自动化，避免 QA 每轮手工重做。</p>
+<h2 id="section-31">M-3-C 验收标准</h2>
+<table>
+<thead><tr><th>#</th><th>标准</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>体检项数</td><td><code>npm run verify:quick</code> 输出 ≥ <strong>23 项</strong></td></tr>
+<tr><td>2</td><td>无回归</td><td>原有 21 项全部保持原结论（不得因接入而变化）</td></tr>
+<tr><td>3</td><td>补强生效 · WARN 路径</td><td>首跑应报「同名定义一致性 PASS + 1 条 WARN（<code>SIGNER_ROLES</code> 重复）」</td></tr>
+<tr><td>4</td><td>补强生效 · FAIL 路径（<strong>反向验证</strong>）</td><td>临时把 <code>engine.js:2750</code> 的 <code>SIGNER_ROLES</code> 改一个元素（如去掉 <code>ADMIN</code>）→ 该项须报 <strong>FAIL</strong> → 恢复后回 WARN。<strong>恢复后须用 <code>git diff</code> 证明 engine.js 无残留改动</strong></td></tr>
+<tr><td>5</td><td>补强生效（文档）</td><td>在任一份 docs md 里加一句「该端点无鉴权」→ 「改动文档内容」报 WARN</td></tr>
+<tr><td>6</td><td>SKIP 语义正确</td><td>停掉服务后跑 <code>npm run verify</code> → 「权限断言实测」应为 <code>SKIP</code>，总结论不因此变 FAIL</td></tr>
+<tr><td>7</td><td><code>check:v2api</code> 不回归</td><td>维持 75/75</td></tr>
+</tbody></table>
+<p class="quote"><strong>第 4 条是本里程碑最重要的验收项。</strong> 它同时验证三件事：检查器能抓问题、能区分 WARN 与 FAIL、工程师真的把试验性改动恢复了。</p>
+<h2 id="section-32">M-3-D 完成时限</h2>
+<p><strong>5 个工作日</strong>（与 M-1 并行）。前置：M-1 或 M-2 至少一个已完成。</p>
+<h2 id="section-33">M-3-E 责任边界</h2>
+<table>
+<thead><tr><th>事项</th><th>归属</th></tr></thead>
+<tbody>
+<tr><td>补强两处现有检查 + 接入 verify</td><td><strong>工程师</strong></td></tr>
+<tr><td>保证原 21 项结论不变</td><td>工程师（若变化须说明原因并经主理人确认）</td></tr>
+<tr><td>独立复验（重点是「无回归」）</td><td><strong>QA</strong></td></tr>
+<tr><td>判定「某处变化算不算回归」</td><td><strong>主理人裁决</strong></td></tr>
+</tbody></table>
+<p><strong>边界禁止</strong>：工程师不得为了让新检查「好看」而调低原 21 项的判定标准，或把 FAIL 改成 WARN 来凑绿。</p>
+<h1 id="section-34">附录 A · 三个里程碑的责任边界总表</h1>
+<table>
+<thead><tr><th>维度</th><th>工程师</th><th>QA</th><th>主理人</th></tr></thead>
+<tbody>
+<tr><td>写代码</td><td>✅ 全部实现</td><td>❌</td><td>❌</td></tr>
+<tr><td>反向验证（执行）</td><td>✅ 必须做并附证据</td><td>✅ 独立重做一遍</td><td>❌</td></tr>
+<tr><td>验收判定</td><td>❌ 不自评</td><td>✅ 出具 PASS/FAIL</td><td>✅ 终裁</td></tr>
+<tr><td>判定口径争议</td><td>提出异议</td><td>提出异议</td><td>✅ 裁决</td></tr>
+<tr><td>修改被检查对象</td><td>❌ <strong>禁止</strong></td><td>❌</td><td>✅（仅主理人可改，且须说明）</td></tr>
+<tr><td>文档断言的真实性</td><td>❌ 不担责</td><td>❌</td><td>✅ <strong>担责</strong></td></tr>
+</tbody></table>
+<p><strong>关键边界</strong>：<strong>检查器查出问题时，工程师只报告不改被检查对象。</strong> 理由：如果允许「为了让检查绿而改代码」，检查器就失去了发现问题的能力。</p>
+<h1 id="section-35">附录 B · 交付报告模板</h1>
+<p>每个里程碑完成后，交付报告须包含以下小节（缺项视为未完成）：</p>
+<table class="code"><tbody><tr><td>
+## M-x 交付报告<br>&nbsp;<br>### 1. 文件清单<br>| 文件 | 类型 | 行数 |<br>|---|---|---|<br>&nbsp;<br>### 2. 验证结果<br>- [ ] `npm run check:xxx` → 退出码 ___<br>- [ ] 对当前仓库：___ 个对象，合规 ___ 个<br>- [ ] 反向验证 ___ 轮，全部按预期<br>&nbsp;<br>### 3. 反向验证记录（逐轮）<br>| 轮次 | 篡改内容 | 期望 | 实际 | 恢复后 | 结论 |<br>|---|---|---|---|---|---|<br>&nbsp;<br>### 4. 与既有约定的符合性<br>- [ ] 退出码三档（0/1/2）<br>- [ ] 摘要行格式可被 verify_all 解析<br>- [ ] 未新增依赖<br>- [ ] 未修改业务代码<br>&nbsp;<br>### 5. 已知限制<br>（例如：断言表中无法覆盖的端点、误报场景）<br>&nbsp;<br>### 6. 待主理人裁决<br>（如有判定口径争议）
+</td></tr></tbody></table>
+<h1 id="section-36">附录 C · 完成后的整体验收（由主理人执行）</h1>
+<p>三个里程碑全部交付后，主理人执行一次整体验收：</p>
+<table>
+<thead><tr><th>#</th><th>检查</th><th>通过标准</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>npm run verify</code></td><td>PASS，项数 ≥ 23，失败 0</td></tr>
+<tr><td>2</td><td><code>npm run check:v2api</code></td><td>75/75</td></tr>
+<tr><td>3</td><td><code>npm run check:sideeffect</code></td><td>退出码 0</td></tr>
+<tr><td>4</td><td><code>npm run check:aclclaim</code></td><td>退出码 0</td></tr>
+<tr><td>5</td><td>抽查反向验证</td><td>随机选 1 轮，QA 现场重做，结果一致</td></tr>
+<tr><td>6</td><td>体检留档</td><td><code>output/verify/latest.json</code> 已更新，含新增 2 项</td></tr>
+</tbody></table>
+<p><strong>任务卡签发</strong>：2026-12-10</p>
+<p><strong>上位文件</strong>：<code>docs/整改通知_RECT-20261210-01.md</code></p>
+<p><strong>关联提交</strong>：<code>f8cc382</code>（触发整改）· <code>e7d131a</code>（复盘）· RECT-20261210-01（整改通知）</p>
+</section>
+</body>
+</html>

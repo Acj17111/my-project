@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · md2pdf 还原常见 HTML 实体（对齐 md2docx）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · md2pdf 还原常见 HTML 实体（对齐 md2docx）</p>
+<p class="cover-meta">编制日期：2026-12-21</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、起因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、修改内容</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 scripts/md2pdf.py 的 inline_md()：新增 1 行实体还原</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 重导 PDF</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、验证方式与结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">四、影响与边界</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>提交</td><td><code>a6d5626</code>（父 <code>6d58e30</code>，本地 main 已领先 origin，未推送）</td></tr>
+<tr><td>日期</td><td>2026-12-21</td></tr>
+<tr><td>变更类型</td><td>脚本小修（<strong>只加 1 行还原正则</strong>，不改渲染结构 / 不改判据）</td></tr>
+<tr><td>涉及文件</td><td><code>scripts/md2pdf.py</code>、<code>docs/副作用检查_误报排除规则清单_20261211.pdf</code></td></tr>
+<tr><td>向后兼容</td><td>✅ 含实体的只有这 1 份文档；其余 193 份 PDF 重导后文本逐字一致</td></tr>
+</tbody></table>
+<h1 id="section-1">一、起因</h1>
+<p><code>7c47168</code> 修了 <strong>docx 链路</strong>（<code>md2docx_batch.md_inline</code>），把源 md 里的 <code>&nbsp;</code> 还原成真 HTML 实体，副作用检查文档的 docx 由此通过 verify C-1。</p>
+<p>但 PDF 有<strong>另一条渲染链路</strong> <code>md2pdf.py → inline_md()</code>，那轮没改到。结果同一份文档的 PDF 里：</p>
+<table class="code"><tbody><tr><td>
+esc(&quot;… NBSP·NBSP …&quot;)        →  &quot;… &amp;amp;NBSP·&amp;amp;NBSP …&quot;<br>reportlab 渲染               →  字面文字 &quot;NBSP·NBSP&quot;<br>（上例 NBSP 代表源 md 里的非断行空格）
+</td></tr></tbody></table>
+<p>用 pypdf 抽文实测：<strong><code>&nbsp;</code> 命中 8 次</strong>（就是那两处表格里的 8 个实体），即 PDF 显示成了实体原文，而 docx 侧已正常。<code>7c47168</code> 的「全量影响（说明）」只核了 md 里的实体统计，没核 PDF 的渲染结果，所以漏掉了这一处。</p>
+<h1 id="section-2">二、修改内容</h1>
+<h2 id="section-3">2.1 scripts/md2pdf.py 的 inline_md()：新增 1 行实体还原</h2>
+<p>插入在 <code>t = esc(t)</code> 之后、行内代码占位之前（与 <code>md2docx_batch.md_inline</code> 同款、同位）：</p>
+<table class="code"><tbody><tr><td>
+     # 1) 先转义全部特殊字符<br>     t = esc(t)<br>&nbsp;<br>+    # 1b) 【2026-12-21】源 md 常把 &amp;nbsp; 当排版空格写（docs 下只有副作用检查那份有，8 处）。<br>+    #     esc() 会把 &amp; 转成 &amp;amp; → reportlab 把 &quot;&amp;amp;nbsp;&quot; 渲染成字面文字 &quot;&amp;nbsp;&quot;，<br>+    #     PDF 里就出现实体原文（实测 pypdf 抽文 &amp;nbsp; 命中 8 次）。<br>+    #     这里把被 esc 转义的常见实体还原回光实体，交给 reportlab 的 entity 解析<br>+    #     （&amp;nbsp; → U+00A0；&amp;amp; → &amp;；&amp;lt; / &amp;gt; / &amp;quot; → 对应字符）。<br>+    #     与 md2docx_batch.md_inline 的同名改动保持一致。<br>+    t = re.sub(r&#x27;&amp;amp;(nbsp|amp|lt|gt|quot);&#x27;, r&#x27;&amp;\1;&#x27;, t)<br>+<br>     # 2) 行内代码 `x`：先换成占位符，**不能直接换成 &lt;font&gt; 标记**。
+</td></tr></tbody></table>
+<p>只覆盖 5 个常见实体（<code>nbsp amp lt gt quot</code>），<strong>未知实体不动</strong>（如 <code>&amp;foo;</code> 仍被转义成 <code>&amp;foo;</code>），裸 <code>&amp;</code> 与 <code>&amp;&amp;</code> 也不受影响（实测 <code>&amp;&amp;</code> 仍输出 <code>&amp;&amp;</code>，渲染为 <code>&amp;&amp;</code>）。</p>
+<h2 id="section-4">2.2 重导 PDF</h2>
+<p><code>docs/副作用检查_误报排除规则清单_20261211.pdf</code> 用修好的脚本重生成（384139 → 384119 B）。docx 侧 <code>7c47168</code> 已处理，本次未动。</p>
+<h1 id="section-5">三、验证方式与结果</h1>
+<table>
+<thead><tr><th>#</th><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>单测 <code>inline_md</code>（含边界）</td><td><code>&nbsp;</code>→<code>&nbsp;</code>、<code>&amp;</code>→<code>&amp;</code>、<code>&lt;</code>→<code>&lt;</code>、裸 <code>&amp;&amp;</code>→<code>&amp;&amp;</code>、未知实体 <code>&amp;foo;</code>→<code>&amp;foo;</code>（不误伤）✅</td></tr>
+<tr><td>2</td><td>全量 md <strong>逐行</strong>新旧 <code>inline_md</code> 对比</td><td>49794 行中<strong>仅 2 行</strong>（就是那两处 <code>&nbsp;</code> 行）输出不同，其余 49792 行逐字一致 ✅</td></tr>
+<tr><td>3</td><td>重导后 PDF 抽文</td><td><code>&nbsp;/&amp;/&lt;/&gt;/&quot;</code> <strong>全部 0 次</strong>；原文 <code>&amp;&amp;</code> 与行内代码 <code>&amp;&amp;</code> 完好 ✅</td></tr>
+<tr><td>4</td><td>重导后 docx verify 复核</td><td><code>passed: true</code>，<code>total 163 / missing 0</code>，<code>issues: []</code> ✅</td></tr>
+<tr><td>5</td><td><strong>回归</strong>：用原标题重导 48屏 PDF</td><td>抽出文本与仓库现版<strong>逐字一致</strong>（15 页 / 24301 字符），对非实体文档无行为变化 ✅</td></tr>
+<tr><td>6</td><td>全量扫描 194 份 docs PDF</td><td>已无任何 <code>&nbsp;/&amp;/&lt;/&gt;/&quot;</code> 字面残留 ✅</td></tr>
+<tr><td>7</td><td><code>git status</code></td><td>干净（0 条）✅</td></tr>
+</tbody></table>
+<p><strong>复现命令</strong>（重导 + 抽文核验）：</p>
+<table class="code"><tbody><tr><td>
+python scripts/md2pdf.py &quot;docs/副作用检查_误报排除规则清单_20261211.md&quot; \<br>    &quot;docs/副作用检查_误报排除规则清单_20261211.pdf&quot; &quot;副作用检查 · 误报排除规则清单&quot;<br>&nbsp;<br>python - &lt;&lt;&#x27;PY&#x27;<br>from pypdf import PdfReader<br>r = PdfReader(&quot;docs/副作用检查_误报排除规则清单_20261211.pdf&quot;)<br>txt = &quot;\n&quot;.join((p.extract_text() or &quot;&quot;) for p in r.pages)<br>print({k: txt.count(k) for k in (&quot;&amp;nbsp;&quot;,&quot;&amp;amp;&quot;,&quot;&amp;lt;&quot;,&quot;&amp;gt;&quot;,&quot;&amp;quot;&quot;)})   # 全 0 即通过<br>PY
+</td></tr></tbody></table>
+<h1 id="section-6">四、影响与边界</h1>
+<ul><li><strong>仅 1 份文档受益</strong>：<code>docs</code> 下含 HTML 实体的 md 只有 <code>副作用检查_误报排除规则清单_20261211.md</code>（8 处 <code>&nbsp;</code>），其余文档重导行为逐字不变（见验证 #2、#5）。</li><li><strong>与 <code>7c47168</code> 的关系</strong>：两笔是同一条正则、补在两条独立链路上——<code>7c47168</code> 修 docx 链路（HTML→docx），本次 <code>a6d5626</code> 补 PDF 链路（reportlab）；合起来才是「md 里写 <code>&nbsp;</code>，docx 和 PDF 都正确显示空格」。</li><li><strong>未改动</strong>：<code>md2docx_batch.py</code>、任何 <code>shared/</code> 业务代码、任何测试。</li><li><strong>后续可选</strong>：若想让两条链路永远同口径，可把它抽成一个共享 helper（当前两边各自 1 行，成本低，暂未抽）。</li></ul>
+<p><strong>生成时间</strong>：2026-12-21</p>
+<p><strong>依据提交</strong>：<code>a6d5626</code>（父 <code>6d58e30</code>，<code>HEAD = main</code>）</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 项目长期记忆：代理变量代码块改行内 code（消除 editor_sdk 公式化 WARN）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 项目长期记忆：代理变量代码块改行内 code（消除 editor_sdk 公式化 WARN）</p>
+<p class="cover-meta">编制日期：2026-12-21</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么要改</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、改动明细</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 docs/项目长期记忆_20261207_v1.md（+3 / −5）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3.2 连带重生成</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">四、验证结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">五、影响与风险</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">5.1 影响的现有功能</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">5.2 为什么不改 md2docx_batch 的代码块渲染</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">5.3 风险</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">六、注意事项与后续</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261221-02</td></tr>
+<tr><td>提交</td><td><code>b934231</code>（<code>main</code>，<code>fc559ab..b934231</code>，已推送 <code>origin/main</code>）</td></tr>
+<tr><td>日期</td><td>2026-12-21</td></tr>
+<tr><td>变更类型</td><td>文档内容修正（<strong>不改脚本 / 不改检查判据 / 不改业务代码</strong>）</td></tr>
+<tr><td>涉及文件</td><td><code>docs/项目长期记忆_20261207_v1.md</code>（+3 / −5 行）；连带重生成 <code>.docx</code>、<code>.pdf</code></td></tr>
+<tr><td>改动量</td><td>1 处代码块 → 2 段行内 code（内容零丢失）</td></tr>
+<tr><td>验证状态</td><td>全量扫描 通过 <strong>184</strong> / 失败 0 / 需人工看 <strong>6</strong>（原 通过 183 / 需人工看 7）；verify PASS（301 段 / missing 0）；pre-push 7/7 通过</td></tr>
+<tr><td>向后兼容</td><td>✅ 完全兼容</td></tr>
+<tr><td>需重启服务</td><td>❌ 不需要（仅文档）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、这次改了什么（一句话版）</h1>
+<p><code>docs/项目长期记忆_20261207_v1.md</code>「二、服务运维 · 启动方式」那段 powershell 代码块（4 行 <code>$env:*_PROXY=$null</code> + <code>Start-Process</code> 命令）被 editor_sdk 当成数学公式转成 OMML（<code>m:oMath</code>），导致 docx 正文文本里搜不到 <code>$env:HTTPS_PROXY</code>，被 <code>check_changed_docs_content.py</code> 判「真丢内容」WARN（7 份里唯一真问题）。<strong>把该代码块改为两段行内 code 段落</strong>，并去掉续行符写成单行等效命令。</p>
+<h1 id="section-2">二、为什么要改</h1>
+<p>全量扫描（<code>python3 scripts/check_changed_docs_content.py --all</code>，190 份）报 7 份「需人工看」，其中只有这一份的 WARN 是<strong>真丢内容</strong>：</p>
+<table class="code"><tbody><tr><td>
+[ WARN ] docs/项目长期记忆_20261207_v1.md  缺失 1，但未见可疑尖括号（可能是实体误报）<br>         未能归因为实体差异：无法归因：$env:HTTPS_PROXY（不含实体敏感字符，只能是真丢内容）
+</td></tr></tbody></table>
+<p>盘点原因：</p>
+<table>
+<thead><tr><th>事实</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>docx 里 <code>$env:HTTPS_PROXY</code> 搜不到</td><td><code>w:t</code> 正文文本中 <code>HTTPS_PROXY</code> / <code>$env:</code> 命中 = 0（改前）</td></tr>
+<tr><td>它变成了 OMML 公式对象</td><td><code>word/document.xml</code> 含 4 处 <code>&lt;m:oMath&gt;</code>：<code>env:HTTP</code> + 下标 <code>S</code>/<code>P</code> + <code>ROXY=</code>（正是那 4 个代理变量）</td></tr>
+<tr><td>触发条件</td><td>代码块里 <code>字母_字母</code> 的 <code>_</code> 被 WPS/editor_sdk 当数学下标语法（<code>HTTPS_PROXY</code> / <code>AREA_MAX_M2</code>）</td></tr>
+<tr><td>影响面</td><td>全仓 194 份 docx 中只有 3 份含 <code>m:oMath</code>，本项目长期记忆占 4 处（其余 2 份各 1 处）</td></tr>
+<tr><td>另 6 份 WARN 均非真丢</td><td>逐份核查 docx 文本里片段都在（实体/空白比较口径误报），无 <code>m:oMath</code></td></tr>
+</tbody></table>
+<h1 id="section-3">三、改动明细</h1>
+<h2 id="section-4">3.1 docs/项目长期记忆_20261207_v1.md（+3 / −5）</h2>
+<p><strong>改前</strong>（powershell 代码块）：</p>
+<table class="code"><tbody><tr><td>
+$env:HTTPS_PROXY=$null; $env:https_proxy=$null; $env:HTTP_PROXY=$null; $env:http_proxy=$null<br>Start-Process -FilePath &quot;node&quot; -ArgumentList &quot;server/index.js&quot; `<br>  -WorkingDirectory &quot;D:\workbuddy\2026-11-13-19-31-51&quot; -PassThru -WindowStyle Hidden
+</td></tr></tbody></table>
+<p><strong>改后</strong>（两段行内 code，md 源里各自用反引号包裹；下面为内容示意，不再嵌套反引号）：</p>
+<table class="code"><tbody><tr><td>
+$env:HTTPS_PROXY=$null; $env:https_proxy=$null; $env:HTTP_PROXY=$null; $env:http_proxy=$null<br>&nbsp;<br>Start-Process -FilePath &quot;node&quot; -ArgumentList &quot;server/index.js&quot; -WorkingDirectory &quot;D:\workbuddy\2026-11-13-19-31-51&quot; -PassThru -WindowStyle Hidden
+</td></tr></tbody></table>
+<p>说明：</p>
+<ul><li>行内 code 不触发公式化（实测：<code>&lt;code&gt;</code> 与 <code>&lt;pre&gt;</code> 均 0 处 <code>m:oMath</code>；<code>&lt;table class="code"&gt;</code> 才会）；</li><li>续行符（反引号）在行内 code 里与反引号语法冲突（md_inline 的正则不认双反引号），故去掉续行符、写成<strong>语义等价的单行命令</strong>；</li><li><strong>命令内容未改</strong>（路径、参数、<code>-PassThru -WindowStyle Hidden</code> 全部保留）；</li><li>md 行尾保持 CRLF（<code>.gitattributes</code> 的 <code>*.md text eol=crlf</code>）。</li></ul>
+<h2 id="section-5">3.2 连带重生成</h2>
+<ul><li><code>docs/项目长期记忆_20261207_v1.docx</code>：<code>python3 scripts/md2docx_batch.py</code> 重生成（PASS，标题绑定 33/33，目录域 True，缺失 0，覆盖 113%）；</li><li><code>docs/项目长期记忆_20261207_v1.pdf</code>：<code>python3 scripts/md2pdf.py</code> 重生成（保持三件套同源）。</li></ul>
+<h1 id="section-6">四、验证结果</h1>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>check_changed_docs_content.py --all</code>（全量 190 份）</td><td><strong>通过 184 / 失败 0 / 需人工看 6</strong>（修复前 通过 183 / 需人工看 7）；本份已从 WARN 转 PASS</td></tr>
+<tr><td><code>check_changed_docs_content.py --base HEAD~1</code>（增量 1 份）</td><td>通过 1 / 失败 0 / 需人工看 0</td></tr>
+<tr><td><code>verify_output.py --require-toc</code></td><td><code>passed: True</code>，301 段 / missing 0 / issues []</td></tr>
+<tr><td>docx <code>m:oMath</code> 计数</td><td><strong>0 处</strong>（原 4 处）；<code>w:t</code> 正文中 <code>$env:</code> 出现 4 次、<code>HTTPS_PROXY</code> 可搜索</td></tr>
+<tr><td><code>md2docx_batch.py</code> 门禁</td><td>PASS：标题绑定 33/33，目录域 True，缺失 0，覆盖 113%</td></tr>
+<tr><td>pre-push（<code>ci_post_push_check</code>，<code>--base HEAD~1</code>）</td><td>7/7 通过（行尾 1 文件符合；文档内容 通过 1 / 需人工看 0）</td></tr>
+<tr><td>三件套同源</td><td>md / docx / pdf 均已重生成并提交</td></tr>
+</tbody></table>
+<p><strong>复现命令</strong>：</p>
+<table class="code"><tbody><tr><td>
+python3 scripts/check_changed_docs_content.py --all | tail -3<br># 期望：全量扫描的 190 份中：通过 184，失败 0，需人工看 6
+</td></tr></tbody></table>
+<h1 id="section-7">五、影响与风险</h1>
+<h2 id="section-8">5.1 影响的现有功能</h2>
+<ul><li>仅文档文本与版式：代码块 → 两段行内 code。<strong>不改脚本、不改检查判据、不改业务代码、不改 API</strong>。</li><li>命令语义等价（去掉续行符写成单行）。唯一观感差异：该段不再有「代码块边框/底色」，而是行内 code 的行内样式。</li></ul>
+<h2 id="section-9">5.2 为什么不改 md2docx_batch 的代码块渲染</h2>
+<p>改 <code>&lt;table class="code"&gt;</code> 的 HTML 输出（如换 <code>&lt;pre&gt;</code>）会波及全仓 135 份含 <code>_</code> 的代码块文档的 docx 外观，影响面过大；本次采用<strong>局部改 md 源</strong>（只动这 1 份的 1 处代码块），最小化影响。</p>
+<h2 id="section-10">5.3 风险</h2>
+<table>
+<thead><tr><th>风险</th><th>说明</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>若后续有人把该段改回代码块</td><td>会再次被公式化</td><td>已在本次提交说明里写明成因；建议保留行内 code 写法</td></tr>
+<tr><td>行尾被改动</td><td>手改 md 可能破坏 CRLF</td><td><code>check_eol_convention</code> / pre-push 行尾组已过（1 文件符合）</td></tr>
+<tr><td>editor_sdk 偶发卡死导致重导失败</td><td>本次排查中出现过（106% CPU / probe 超时）</td><td>重启后重导成功；与内容无关</td></tr>
+</tbody></table>
+<h1 id="section-11">六、注意事项与后续</h1>
+<ul><li>本次提交链：<code>b934231</code>（正文 + 三件套），已推送 <code>origin/main</code>（<code>fc559ab..b934231</code>）；</li><li>剩 6 份 WARN 均为「缺失 N 但未见可疑尖括号（可能实体误报）」的<strong>比较口径误报</strong>，逐份核查 docx 文本后片段都在，不阻断，非本次范围；</li><li>若后续希望彻底解决「<code>字母_字母</code> 被公式化」，可另起一项评估：让 md2docx_batch 的代码块改用 <code>&lt;pre&gt;</code> 渲染（会影响 135 份文档，需整体重导与回归）；</li><li>同一轮已新增 <code>scripts/eol_autofix_commit.sh</code>（<code>npm run eol:autofix</code>），用于改完文件后自动检查 eol 并补提交（配套提交 <code>fc559ab</code>）。</li></ul>
+<p class="quote">状态：<strong>已完成</strong>　·　提交 <code>b934231</code>　·　验证：全量 通过 184 / 需人工看 6、verify PASS（missing 0）、pre-push 7/7</p>
+</section>
+</body>
+</html>

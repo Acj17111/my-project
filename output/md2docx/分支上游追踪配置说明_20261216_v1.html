@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>分支上游追踪（upstream）配置说明（2026-12-16）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">分支上游追踪（upstream）配置说明（2026-12-16）</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、TL;DR</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、两条上游追踪配置（原样摘录）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、git branch -u 到底做了什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、为什么必须写进仓库文档（只留 .git/config 不够）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、验证方法（在任意机器上可复现）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、常见疑问</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、切换或解绑（备用操作）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、变更记录</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-16</td></tr>
+<tr><td>关联任务</td><td>为 <code>master</code> / <code>main</code> 两个本地分支补上 upstream 追踪关系，并沉淀为仓库内文档（不再只留在本机 <code>.git/config</code>）</td></tr>
+<tr><td>涉及仓库</td><td><code>Acj17111/my-project</code>（remote <code>origin</code>：<code>git@github.com:Acj17111/my-project.git</code>）</td></tr>
+<tr><td>涉及分支</td><td><code>master</code> → <code>origin/master</code>；<code>main</code> → <code>origin/main</code>；<code>backup-before-squash-20261212</code> → <code>origin/backup-before-squash-20261212</code>（既有，未改动）</td></tr>
+<tr><td>配置文件</td><td><code>.git/config</code>（<strong>本机文件，不随仓库提交</strong>，克隆后需重新设置）</td></tr>
+<tr><td>设置命令</td><td><code>git branch -u origin/master master</code> 与 <code>git branch -u origin/main main</code></td></tr>
+<tr><td>结论</td><td>✅ 两条分支均正确追踪同名远程分支；ahead=0 / behind=0；<code>git branch -vv</code>、<code>git status</code>、<code>@{upstream}</code> 三方复核一致</td></tr>
+</tbody></table>
+<h1 id="section-1">一、TL;DR</h1>
+<ol><li><strong><code>master</code> 与 <code>main</code> 现在是「本地分支 → 同名远程分支」的标准追踪关系</strong>：<code>master</code> 追踪 <code>origin/master</code>，<code>main</code> 追踪 <code>origin/main</code>，互不指向对方。</li><li><strong>配置只存在于 <code>.git/config</code></strong>，属于 <code>.git</code> 内部文件，<strong>不会随 commit 推送</strong>；换机器或重新克隆后需重新执行两条 <code>git branch -u</code> 命令（本文档即为可复制的操作依据）。</li><li><strong>文档入库的意义</strong>：把「改了什么、为什么这么改、怎么复现、怎么检查」写进 <code>docs/</code>，让团队成员（包括未来的自己）不依赖本机状态也能还原。</li></ol>
+<h1 id="section-2">二、两条上游追踪配置（原样摘录）</h1>
+<p>以下为 <code>.git/config</code> 中 <code>[branch "master"]</code> 与 <code>[branch "main"]</code> 两个段落的内容，<strong>行首缩进为 Tab 字符</strong>（不是空格）：</p>
+<table class="code"><tbody><tr><td>
+[branch &quot;master&quot;]<br>	remote = origin<br>	merge = refs/heads/master<br>[branch &quot;main&quot;]<br>	remote = origin<br>	merge = refs/heads/main
+</td></tr></tbody></table>
+<p>字段含义：</p>
+<table>
+<thead><tr><th>字段</th><th>值</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><code>remote</code></td><td><code>origin</code></td><td>上游所在远程仓库的名字（对应 <code>.git/config</code> 中 <code>[remote "origin"]</code>）</td></tr>
+<tr><td><code>merge</code></td><td><code>refs/heads/master</code> / <code>refs/heads/main</code></td><td>上游分支在该远程仓库里的引用名，即「同名分支」</td></tr>
+</tbody></table>
+<p class="quote">注：<code>merge</code> 写的是 <code>refs/heads/&lt;名&gt;</code> 而非裸分支名，这是 Git 的标准写法；它告诉 <code>git pull</code> / <code>git merge</code> 该从哪个远程引用取值，与 <code>fetch</code> 的 reflog 无关。</p>
+<h1 id="section-3">三、git branch -u 到底做了什么</h1>
+<table>
+<thead><tr><th>步骤</th><th>命令</th><th>效果</th></tr></thead>
+<tbody>
+<tr><td>① 确认远端引用存在</td><td><code>git fetch origin</code></td><td>确保 <code>refs/remotes/origin/master</code>、<code>refs/remotes/origin/main</code> 已解析到最新</td></tr>
+<tr><td>② 设置 master 上游</td><td><code>git branch -u origin/master master</code></td><td>写入 <code>branch.master.remote=origin</code>、<code>branch.master.merge=refs/heads/master</code></td></tr>
+<tr><td>③ 设置 main 上游</td><td><code>git branch -u origin/main main</code></td><td>写入 <code>branch.main.remote=origin</code>、<code>branch.main.merge=refs/heads/main</code></td></tr>
+<tr><td>④ 复核</td><td><code>git branch -vv</code> / <code>git config --get-regexp '^branch\.'</code></td><td>确认两条配置已落盘并生效</td></tr>
+</tbody></table>
+<p><code>git branch -u</code> 只修改 <code>.git/config</code> 与本地分支的追踪记录，<strong>不改动任何提交、不触碰工作区文件</strong>，因此不产生新 commit、也不需要推送。</p>
+<h1 id="section-4">四、为什么必须写进仓库文档（只留 .git/config 不够）</h1>
+<table>
+<thead><tr><th>原因</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>.git/config</code> 不入版本库</td><td>它位于 <code>.git</code> 目录内，属于工作副本的本地配置；<code>git push</code> 只传对象与引用，<strong>配置不会跟随</strong></td></tr>
+<tr><td>换机 / 重新克隆即丢失</td><td>新克隆的仓库默认没有 <code>branch.*</code> 段（由 <code>clone</code> 的默认行为决定，且 v3.0 前后行为有差异），需要按本文档重新设置</td></tr>
+<tr><td>团队成员需要「可复制的操作依据」</td><td>本文档第二节给出原样配置，第三节给命令，任何人都能在自己的仓库里一分钟复现</td></tr>
+</tbody></table>
+<p><strong>因此：<code>docs/</code> 下的这份 md 是「可查阅、可维护」的真源；<code>.git/config</code> 是本机运行态。</strong></p>
+<h1 id="section-5">五、验证方法（在任意机器上可复现）</h1>
+<table class="code"><tbody><tr><td>
+# 1) 查看每条分支的追踪目标与领先/落后<br>git branch -vv<br>#   master  5256bdf [origin/master] ...<br>#   main    5256bdf [origin/main]   ...<br>&nbsp;<br># 2) 查看原始配置项<br>git config --local --get-regexp &#x27;^branch\.(master|main)\.&#x27;<br>#   branch.master.remote origin<br>#   branch.master.merge refs/heads/master<br>#   branch.main.remote origin<br>#   branch.main.merge refs/heads/main<br>&nbsp;<br># 3) 解析上游引用的全名（应分别为 origin/master、origin/main）<br>git rev-parse --abbrev-ref master@{upstream}<br>git rev-parse --abbrev-ref main@{upstream}<br>&nbsp;<br># 4) 领先/落后计数（ahead=左、behind=右）<br>git rev-list --left-right --count master...origin/master<br>git rev-list --left-right --count main...origin/main<br>&nbsp;<br># 5) 状态行带出追踪目标<br>git status --short --branch        # ## master...origin/master
+</td></tr></tbody></table>
+<h1 id="section-6">六、常见疑问</h1>
+<p><strong>Q1：<code>main</code> 会不会追踪 <code>origin/master</code>？</strong></p>
+<p>不会。<code>main</code> 的 <code>merge</code> 是 <code>refs/heads/main</code>，指向 <code>origin/main</code>；两条分支各自追踪同名远程分支，<strong>不交叉</strong>。</p>
+<p><strong>Q2：两条分支指向同一提交（<code>5256bdf</code>），追踪关系会不会「看起来一样」？</strong></p>
+<p>追踪关系由 <code>branch.&lt;name&gt;.remote</code> + <code>branch.&lt;name&gt;.merge</code> 决定，与两者当前是否同提交无关；即便同提交，<code>git pull</code> 仍各取各自上游。</p>
+<p><strong>Q3：设置 upstream 后，推送行为有变化吗？</strong></p>
+<p>有。配置后可直接 <code>git push</code>（默认按 <code>push.default=simple</code> 推到同名上游），无需显式写 <code>git push origin master</code>；<code>git pull</code> 同理。未配置时需显式指定远程与分支。</p>
+<p><strong>Q4：为什么文档里 <code>backup-before-squash-20261212</code> 也有一条追踪？</strong></p>
+<p>该分支在本次操作之前就已配置（<code>[origin/backup-before-squash-20261212]</code>），属于既有状态，本次未修改，仅在此记录以免被误认为遗漏。</p>
+<h1 id="section-7">七、切换或解绑（备用操作）</h1>
+<table class="code"><tbody><tr><td>
+# 解绑某条分支的追踪<br>git branch --unset-upstream master<br>&nbsp;<br># 改绑到其他远程分支<br>git branch -u origin/&lt;分支名&gt; &lt;本地分支名&gt;
+</td></tr></tbody></table>
+<h1 id="section-8">八、变更记录</h1>
+<table>
+<thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>2026-12-16</td><td>新增本文档</td><td>将 <code>master</code> / <code>main</code> 两条上游追踪配置与验证方法沉淀为仓库文档</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 登录失败保护与审计日志改造</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 登录失败保护与审计日志改造</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景与目的</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">起因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">目标</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、涉及文件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">三、主要逻辑变更</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">3.1 登录失败保护（新增能力）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.2 审计保留规则（行为变更）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.3 接口变更</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.4 新增审计动作</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">四、对现有功能与接口的影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">✅ 向后兼容的部分</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">⚠️ 需要关注的行为变化</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、兼容性与风险点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">🔴 需要跟进</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">🟡 已知边界（非缺陷，需知晓）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">🟢 安全增强（顺带修复）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">六、测试覆盖</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">七、一句话总结</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更日期</td><td>2026-12-09</td></tr>
+<tr><td>提交范围</td><td><code>78eb892</code> → <code>e59e807</code> → <code>d149721</code></td></tr>
+<tr><td>涉及文件</td><td>4 个（2 个源码、1 个测试守卫、1 个新增测试）</td></tr>
+<tr><td>改动量</td><td>+931 / -5 行</td></tr>
+<tr><td>测试状态</td><td>835 项，834 通过 / 0 失败 / 1 skipped</td></tr>
+<tr><td>体检</td><td>PASS 17 项</td></tr>
+</tbody></table>
+<h1 id="section-1">一、背景与目的</h1>
+<h2 id="section-2">起因</h2>
+<p>压测发现两个安全缺口：</p>
+<p><strong>1. 登录无任何爆破防护</strong></p>
+<p>实测连续 800 次错误密码：全部返回 401，账号从未锁定。代码里没有任何失败计数、阈值或锁定机制。仅有的约束是 87 ms/次的响应速度（约 700 次/分钟）。</p>
+<p><strong>2. 审计日志可被稀释</strong></p>
+<p>原实现有「最多 500 条」硬上限（超出删最早）。800 次登录失败会直接把上限刷满，最早的攻击痕迹被挤出窗口。攻击者只要制造足够多的无关事件，就能稀释自己的记录。</p>
+<h2 id="section-3">目标</h2>
+<table>
+<thead><tr><th>目标</th><th>达成方式</th></tr></thead>
+<tbody>
+<tr><td>限制暴力尝试</td><td>连续失败 5 次锁定 15 分钟</td></tr>
+<tr><td>锁定必须真正生效</td><td>锁定校验前置到密码校验之前</td></tr>
+<tr><td>审计痕迹不可被稀释</td><td>改为按时间保留 30 天</td></tr>
+<tr><td>审计查询可用</td><td>单次上限从 100 提升到 500</td></tr>
+</tbody></table>
+<h1 id="section-4">二、涉及文件</h1>
+<table>
+<thead><tr><th>文件</th><th>性质</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>shared/engine.js</code></td><td>主要改动</td><td>常量、锁定逻辑、审计保留、登录端点、2 个新端点</td></tr>
+<tr><td><code>shared/auth.js</code></td><td>小改动</td><td><code>publicUser()</code> 裁剪 3 个内部字段</td></tr>
+<tr><td><code>tests/helpers/date_parse_guard.mjs</code></td><td>登记</td><td>2 个新时间戳来源加入白名单</td></tr>
+<tr><td><code>tests/test_login_lock_v2.mjs</code></td><td><strong>新增</strong></td><td>33 项回归测试</td></tr>
+</tbody></table>
+<h1 id="section-5">三、主要逻辑变更</h1>
+<h2 id="section-6">3.1 登录失败保护（新增能力）</h2>
+<p><strong>流程</strong></p>
+<table class="code"><tbody><tr><td>
+登录请求<br>  ↓<br>① 检查锁定 ── 已锁 → 423 ACCOUNT_LOCKED（不看密码）<br>  ↓ 未锁<br>② 校验密码 ── 错 → 失败计数 +1<br>  │              └─ 达 5 次 → 写入 lockedUntil = now + 15min → 423<br>  │              └─ 未达   → 401<br>  ↓ 正确<br>③ 校验账号状态（PENDING / 停用 / 停组）<br>  ↓<br>④ 清零失败计数 → 发放 token
+</td></tr></tbody></table>
+<p><strong>三个关键设计决策</strong></p>
+<table>
+<thead><tr><th>决策</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>锁定检查放在密码校验<strong>之前</strong></td><td>若放之后，攻击者能从 401/423 的差异推断密码是否正确</td></tr>
+<tr><td>锁定期内再失败<strong>不重置</strong>倒计时</td><td>否则攻击者可持续尝试，无限延长他人账号锁定（拒绝服务）</td></tr>
+<tr><td>触发锁定后<strong>计数归零</strong></td><td>否则解锁瞬间计数已超阈值，等于永久锁定</td></tr>
+</tbody></table>
+<p><strong>解除的两条路径</strong></p>
+<ul><li>到期自动：惰性判定，每次登录比较 <code>lockedUntil</code> 与当前时间。<strong>不用定时器</strong>——多实例下不可靠</li><li>管理员手动：<code>POST /api/admin/unlock</code></li></ul>
+<h2 id="section-7">3.2 审计保留规则（行为变更）</h2>
+<table>
+<thead><tr><th></th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>规则</td><td>硬上限 500 条，超出删最早</td><td><strong>按时间保留 30 天</strong></td></tr>
+<tr><td>效果</td><td>事件条数决定谁被删，可被稀释</td><td>条数与删除无关，痕迹不可稀释</td></tr>
+</tbody></table>
+<p><strong>清理触发方式</strong>：每累计 <strong>200 次</strong> <code>audit()</code> 调用，或距上次清理 <strong>10 分钟</strong>，先到者执行。</p>
+<p class="quote">为何要周期性触发：原每次调用都全量过滤，28000 条时达 14.7 ms/次，而 <code>audit()</code> 全项目有 72 个调用点。改后降至 0.07 ms/次（约 200× 提升）。</p>
+<h2 id="section-8">3.3 接口变更</h2>
+<table>
+<thead><tr><th>端点</th><th>变化</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/admin/audit</code></td><td><strong>返回值扩展</strong>：新增 <code>limit</code> / <code>matched</code> 字段；<code>items</code> 上限 100 → 500；支持 <code>limit</code> / <code>action</code> / <code>since</code> 三个查询参数</td></tr>
+<tr><td><code>POST /api/admin/audit/prune</code></td><td><strong>新增</strong>。手动清理过期审计</td></tr>
+<tr><td><code>POST /api/admin/unlock</code></td><td><strong>新增</strong>。手动解锁账号</td></tr>
+</tbody></table>
+<h2 id="section-9">3.4 新增审计动作</h2>
+<p><code>LOGIN_FAILED</code>（含「连续第 N/5 次」）· <code>LOGIN_LOCKED</code> · <code>LOGIN_BLOCKED_LOCKED</code> · <code>LOGIN_UNLOCKED</code> · <code>AUDIT_PRUNE</code></p>
+<h1 id="section-10">四、对现有功能与接口的影响</h1>
+<h2 id="section-11">✅ 向后兼容的部分</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/admin/audit</code> 的 <code>items</code> / <code>total</code></td><td>字段名未变，前端现有代码正常</td></tr>
+<tr><td>前端审计页</td><td>只用 <code>total</code>，不依赖条数，无需改</td></tr>
+<tr><td>账号数据结构</td><td>新增 3 个字段，不影响既有字段读取</td></tr>
+<tr><td>登录成功路径</td><td>逻辑未变（仅多一次清零调用）</td></tr>
+</tbody></table>
+<h2 id="section-12">⚠️ 需要关注的行为变化</h2>
+<p><strong>1. 登录可能返回 423（新增状态码）</strong></p>
+<table>
+<thead><tr><th>场景</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>密码错（前 4 次）</td><td>401</td><td>401</td></tr>
+<tr><td><strong>密码错（第 5 次）</strong></td><td>401</td><td><strong>423</strong></td></tr>
+<tr><td><strong>锁定期内任何密码</strong></td><td>401</td><td><strong>423</strong></td></tr>
+</tbody></table>
+<p><strong>前端 <code>public/app.js</code> 目前没有专门处理 423</strong>。核实结果：它走通用错误提示，不会崩溃，但文案会是笼统的失败提示，而非「账号已锁定，请 X 分钟后再试」。</p>
+<p><strong>2. 审计数据量显著增长</strong></p>
+<p>云端当前 2831 条，原来是上限内最多 500 条。存储体积会随使用时长达 30 天累积。</p>
+<p><strong>3. 前端文案已不准确</strong></p>
+<p>~~<code>public/app.js</code> 有 2 处过时文案~~ <strong>已修复</strong>：两处原本硬编码「最近 100 条」，</p>
+<p>现改为按实际返回条数动态生成（不足上限显示「全部 N 条」，超出显示「最近 500 条」）。</p>
+<h1 id="section-13">五、兼容性与风险点</h1>
+<h2 id="section-14">🔴 需要跟进</h2>
+<table>
+<thead><tr><th>#</th><th>风险</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>前端未处理 423</td><td>在登录错误分支加 <code>errCode === 'ACCOUNT_LOCKED'</code> 的专属提示</td></tr>
+<tr><td>2</td><td>~~前端 2 处文案「最近 100 条」已过时~~</td><td><strong>已修复</strong>：改为按实际条数动态生成</td></tr>
+<tr><td>3</td><td>管理员无解锁入口</td><td>新端点已就绪，前端可加按钮（当前需调 API）</td></tr>
+</tbody></table>
+<h2 id="section-15">🟡 已知边界（非缺陷，需知晓）</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>多实例部署</strong></td><td>各进程独立计数，可能各清一次。清理幂等，无副作用；但<strong>锁定计数跨实例不共享</strong>——本项目单实例部署，若将来扩容需改用共享存储</td></tr>
+<tr><td>服务重启</td><td>失败计数随数据落盘保留；审计清理的计数/时间不落盘，重启后首次 <code>audit()</code> 会清一次（保守行为，可接受）</td></tr>
+<tr><td>环境变量覆盖</td><td>阈值/时长/保留天数均可用环境变量覆盖，<strong>测试环境务必注意</strong>不要误设</td></tr>
+</tbody></table>
+<h2 id="section-16">🟢 安全增强（顺带修复）</h2>
+<p><code>publicUser()</code> 原先用 <code>...rest</code> 全量展开，新增字段会<strong>直接下发前端</strong>。「该账号被尝试了几次」是攻击者可利用的信息，已在服务端剥掉 3 个字段，并有测试守着。</p>
+<h1 id="section-17">六、测试覆盖</h1>
+<p>新增 <code>tests/test_login_lock_v2.mjs</code>，<strong>33 项</strong>，分五组：</p>
+<table>
+<thead><tr><th>组</th><th>项数</th><th>覆盖</th></tr></thead>
+<tbody>
+<tr><td>阈值触发</td><td>6</td><td>第 5 次锁、前 4 次不锁、成功清零、不存在用户名不计数</td></tr>
+<tr><td>锁定期行为</td><td>4</td><td>正确密码也拒、倒计时不重置、剩余时间递减、不累加计数</td></tr>
+<tr><td>解锁</td><td>5</td><td>到期自动、到期前 1 秒仍锁、手动解锁、幂等、非管理员被拒</td></tr>
+<tr><td>审计</td><td>7</td><td>500 上限、钳制、异常输入回落、action 过滤、按时间清理、字段不泄露</td></tr>
+<tr><td>周期触发</td><td>11</td><td>计数/时间先到者、两个边界、首调用必清、重置规则、重入保护、异常解锁</td></tr>
+</tbody></table>
+<p><strong>11 项反向验证</strong>：故意破坏被测代码，确认测试会变红。过程中发现并修正了自己 5 处测试缺陷（如用常量当循环上界、只测路由层测不到内部方法等）。</p>
+<h1 id="section-18">七、一句话总结</h1>
+<p>给登录加了 5 次/15 分钟的保护（此前零防护），把审计从「500 条上限」改成「30 天保留」使攻击痕迹不可稀释，并把审计清理从「每次都跑」降到「周期性跑」（性能提升约 200 倍）。</p>
+<p><strong>前端跟进情况</strong>：423 状态码专用提示 ✅ 已完成；审计条数文案 ✅ 已完成；解锁入口 ⏳ 端点已就绪，前端尚未加入口。</p>
+</section>
+</body>
+</html>

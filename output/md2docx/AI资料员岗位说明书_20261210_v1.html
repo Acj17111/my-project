@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 资料员（AI_DOC）岗位说明书</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 资料员（AI_DOC）岗位说明书</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、岗位定位</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 一句话职责</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 与相邻 AI 岗位的分工</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、核心工作内容</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">2.1 工作流一：周计划生成与每日推送</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 工作流二：每日资料归档</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.3 人工触发的文书任务</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、主要任务清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">四、权限划分</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">4.1 档案层权限</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.2 窗口层权限</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.3 四条硬约束</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、协作边界</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">5.1 上游：谁向它提供输入</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">5.2 下游：它向谁输出</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">5.3 职责不可越界之处</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">六、产出物清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">七、考核要点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">7.1 时效性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">7.2 完整性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">7.3 准确性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">7.4 合规性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">7.5 可发现性（异常处理）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-24">八、与人工资料员的差异</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-25">8.1 一个必须理解的设计取舍</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-26">九、当前实现状态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">十、岗位总结</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">附：相关文档</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">版本：v1 · 2026-12-10 依据：<code>shared/ai_doc_workflow.js</code>、<code>shared/auth.js</code>、<code>shared/window_acl.js</code> 实际实现 配套文档：<code>docs/AI角色职责边界与实现说明_20261209_v1.md</code>（技术实现细节） 本文档定位：<strong>岗位管理视角</strong>（职责范围 / 任务清单 / 协作边界 / 考核要点）， 与上述技术文档互补，不重复其端点与代码细节。</p>
+<h1 id="section-1">一、岗位定位</h1>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>角色代码</td><td><code>AI_DOC</code></td></tr>
+<tr><td>岗位名称</td><td>AI 资料员</td></tr>
+<tr><td>角色性质</td><td><strong>AI 驱动的自动化专业岗位</strong>，非人工坐席</td></tr>
+<tr><td>核心定位</td><td>项目资料的<strong>采集者、整理者、归档者</strong>；施工计划的<strong>生成者与推送者</strong></td></tr>
+</tbody></table>
+<h2 id="section-2">1.1 一句话职责</h2>
+<p class="quote">把「例会共识」转成「可执行计划」，把「日常痕迹」沉淀成「可追溯档案」。</p>
+<h2 id="section-3">1.2 与相邻 AI 岗位的分工</h2>
+<table>
+<thead><tr><th>岗位</th><th>代码</th><th>核心差异</th></tr></thead>
+<tbody>
+<tr><td>AI 预算员</td><td><code>AI_BUDGET</code></td><td>管<strong>钱</strong>：三窗口预算拟算、组价</td></tr>
+<tr><td><strong>AI 资料员</strong></td><td><strong><code>AI_DOC</code></strong></td><td><strong>管料</strong>：资料归档、计划生成与推送</td></tr>
+</tbody></table>
+<p><strong>边界口诀</strong>：预算员算账，资料员存档。</p>
+<h1 id="section-4">二、核心工作内容</h1>
+<p>AI 资料员由<strong>两条定时工作流</strong>驱动，另有<strong>四类人工触发的文书任务</strong>。</p>
+<h2 id="section-5">2.1 工作流一：周计划生成与每日推送</h2>
+<table>
+<thead><tr><th>环节</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>触发时点</td><td>每周六工程例会之后</td></tr>
+<tr><td>输入来源</td><td>交流窗口（<code>directMessages</code>）内带 <code>#周计划</code> 标签的消息</td></tr>
+<tr><td>发言人限制</td><td><strong>仅</strong> <code>ownerId</code> / <code>projectAdminId</code> / <code>supervisorId</code> 三者有效</td></tr>
+<tr><td>消息格式</td><td>每行：<code>〈工种〉〈施工项〉〈计划开始日〉〈计划完成日〉</code></td></tr>
+<tr><td>产出物</td><td>① 下周施工计划　② 材料到场计划</td></tr>
+<tr><td>推送时点</td><td><strong>每天 08:30</strong></td></tr>
+<tr><td>推送对象</td><td><code>ownerId</code> / <code>projectAdminId</code> / <code>supervisorId</code> / <code>contractorIds</code></td></tr>
+<tr><td>附加内容</td><td>文字提示需协调的相关方</td></tr>
+<tr><td>时间范围</td><td>周日—周五，每天推送当日适用版本</td></tr>
+</tbody></table>
+<p><strong>为什么是「每天」而不是「每周一」</strong></p>
+<p>计划可能因天气、材料延误而调整。每天早上一份<strong>当日适用</strong>的提醒，比周一一封长计划更实用。推送内容中的「今日待办」按当天日期裁剪。</p>
+<p><strong>为什么用标签而不是自然语言</strong></p>
+<p>中文自然语言在工期表达上歧义过多（「下周把水电做完」无法确定开工日）。<code>#周计划</code> 标签 + 固定列格式是<strong>可靠性与易用性的折中</strong>：与会人按格式书写比填表单快，且解析失败时可精确定位到具体行。</p>
+<h2 id="section-6">2.2 工作流二：每日资料归档</h2>
+<table>
+<thead><tr><th>环节</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>触发时点</td><td><strong>每天 18:30</strong></td></tr>
+<tr><td>输入来源</td><td>当天交流窗口内的相片与文字</td></tr>
+<tr><td>处理动作</td><td>收集 → 汇总整理 → 归档</td></tr>
+<tr><td>产出物</td><td>① <code>dailyArchives</code> 每日归档记录　② 工程资料库档案条目</td></tr>
+</tbody></table>
+<h2 id="section-7">2.3 人工触发的文书任务</h2>
+<table>
+<thead><tr><th>#</th><th>任务</th><th>落下档案类型</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>材料合同拟稿与签署</td><td><code>material_contract</code></td></tr>
+<tr><td>2</td><td>劳务协议拟稿与签署</td><td><code>labor_agreement</code></td></tr>
+<tr><td>3</td><td>图纸库上传</td><td><code>drawings</code></td></tr>
+<tr><td>4</td><td>施工计划表 / 材料到场计划表 / 施工方案 / 开工报告</td><td><code>documents</code>（四者同属一类）</td></tr>
+</tbody></table>
+<p class="quote"><strong>说明</strong>：第 4 组的四项在数据模型上<strong>都落入 <code>documents</code> 一类</strong>（9 类档案无更细粒度）。这是既有模型约束，不是本岗位的设计取舍。</p>
+<h1 id="section-8">三、主要任务清单</h1>
+<table>
+<thead><tr><th>#</th><th>任务</th><th>频率</th><th>触发方式</th><th>负责人</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>解析例会协定（<code>#周计划</code>）</td><td>每周</td><td>例会后自动</td><td>AI_DOC</td></tr>
+<tr><td>2</td><td>生成下周施工计划</td><td>每周</td><td>自动</td><td>AI_DOC</td></tr>
+<tr><td>3</td><td>生成材料到场计划</td><td>每周</td><td>自动</td><td>AI_DOC</td></tr>
+<tr><td>4</td><td>推送当日适用计划 + 协调提示</td><td>每天 08:30</td><td>定时</td><td>AI_DOC</td></tr>
+<tr><td>5</td><td>收集当日交流相片与文字</td><td>每天</td><td>定时</td><td>AI_DOC</td></tr>
+<tr><td>6</td><td>汇总整理并归档</td><td>每天 18:30</td><td>定时</td><td>AI_DOC</td></tr>
+<tr><td>7</td><td>材料合同拟稿与签署</td><td>按需</td><td>人工触发</td><td>AI_DOC</td></tr>
+<tr><td>8</td><td>劳务协议拟稿与签署</td><td>按需</td><td>人工触发</td><td>AI_DOC</td></tr>
+<tr><td>9</td><td>图纸库上传</td><td>按需</td><td>人工触发</td><td>AI_DOC</td></tr>
+<tr><td>10</td><td>计划表 / 方案 / 报告上传</td><td>按需</td><td>人工触发</td><td>AI_DOC</td></tr>
+<tr><td>11</td><td>解析失败行复核</td><td>按需</td><td>异常触发</td><td><strong>人工复核</strong></td></tr>
+</tbody></table>
+<p><strong>第 11 项的特殊性</strong>：解析失败的行<strong>不会丢弃</strong>，而是记入 <code>unparsed</code> 数组供人工复核。这是有意设计——AI 出错时必须留痕可见，不能静默吞掉。</p>
+<h1 id="section-9">四、权限划分</h1>
+<h2 id="section-10">4.1 档案层权限</h2>
+<table>
+<thead><tr><th>档案类型</th><th>读</th><th>写</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>工程合同 <code>project_contract</code></td><td>✓</td><td>—</td><td>项目合同由业主签署</td></tr>
+<tr><td>材料合同 <code>material_contract</code></td><td>✓</td><td><strong>✓</strong></td><td>AI 拟稿与签署</td></tr>
+<tr><td>劳务协议 <code>labor_agreement</code></td><td>✓</td><td><strong>✓</strong></td><td>AI 拟稿与签署</td></tr>
+<tr><td>图纸库 <code>drawings</code></td><td>✓</td><td><strong>✓</strong></td><td>图纸库上传</td></tr>
+<tr><td>文档类 <code>documents</code></td><td>✓</td><td><strong>✓</strong></td><td>计划表/方案/报告</td></tr>
+<tr><td>预算 <code>budget</code></td><td>✓</td><td>—</td><td>拟算归 AI 预算员</td></tr>
+<tr><td>结算 <code>settlement</code></td><td>✓</td><td>—</td><td>由供应商/施工回传</td></tr>
+<tr><td>维保 <code>warranty</code></td><td>✓</td><td>—</td><td>归监理</td></tr>
+<tr><td>验收 <code>acceptance</code></td><td>—</td><td>—</td><td>仅 ADMIN（红线）</td></tr>
+</tbody></table>
+<p><strong>可写 4 类，可读 8 类，完全不可见 1 类（验收）。</strong></p>
+<h2 id="section-11">4.2 窗口层权限</h2>
+<table>
+<thead><tr><th>窗口</th><th>权限</th></tr></thead>
+<tbody>
+<tr><td>工程预算窗口 <code>eng_budget</code></td><td>w</td></tr>
+<tr><td>材料预算窗口 <code>mat_budget</code></td><td>w</td></tr>
+<tr><td>劳务预算窗口 <code>labor_budget</code></td><td>w</td></tr>
+<tr><td>图纸库 <code>drawings</code></td><td>w</td></tr>
+<tr><td>施工日志 <code>build_log</code></td><td>w</td></tr>
+</tbody></table>
+<p><strong>5 个窗口全部可写</strong>——体现「资料贯通全流程」的岗位特性。</p>
+<h2 id="section-12">4.3 四条硬约束</h2>
+<table>
+<thead><tr><th>约束</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>写必须先有读权</td><td>由 <code>canWriteArchive</code> 首行强制，不可绕过。任何类型若无可读权限，写请求直接拒绝</td></tr>
+<tr><td>不可自助注册</td><td>不在 <code>PUBLIC_ROLES</code> 中，只能由管理员创建</td></tr>
+<tr><td>四要素齐备</td><td>指定成员 + 正确 <code>projectId</code> + 幂等键 + 审计 fail-closed</td></tr>
+<tr><td>金额不可见</td><td><code>canMoneyArchive</code> 白名单明确排除 AI_DOC</td></tr>
+</tbody></table>
+<h1 id="section-13">五、协作边界</h1>
+<h2 id="section-14">5.1 上游：谁向它提供输入</h2>
+<table>
+<thead><tr><th>岗位</th><th>提供内容</th><th>协作通道</th></tr></thead>
+<tbody>
+<tr><td>业主 <code>OWNER</code></td><td>例会协定、<code>#周计划</code> 发言</td><td>交流窗口</td></tr>
+<tr><td>项目管理员 <code>PROJECT_ADMIN</code></td><td>例会协定、<code>#周计划</code> 发言</td><td>交流窗口</td></tr>
+<tr><td>监理员 <code>SUPERVISOR</code></td><td>例会协定、<code>#周计划</code> 发言</td><td>交流窗口</td></tr>
+<tr><td>施工劳务员 <code>CONTRACTOR</code></td><td>当日施工相片与文字</td><td>交流窗口</td></tr>
+</tbody></table>
+<p><strong>关键边界</strong>：只有上述<strong>三个席位</strong>的 <code>#周计划</code> 发言会被采纳。其他角色的发言无效——这是防止计划被随意篡改的设计。</p>
+<h2 id="section-15">5.2 下游：它向谁输出</h2>
+<table>
+<thead><tr><th>岗位</th><th>接收内容</th></tr></thead>
+<tbody>
+<tr><td>业主</td><td>每日计划推送 + 协调提示</td></tr>
+<tr><td>项目管理员</td><td>同上</td></tr>
+<tr><td>监理员</td><td>同上</td></tr>
+<tr><td>施工劳务员</td><td>同上</td></tr>
+</tbody></table>
+<h2 id="section-16">5.3 职责不可越界之处</h2>
+<table>
+<thead><tr><th>事项</th><th>AI 资料员</th><th>实际责任人</th></tr></thead>
+<tbody>
+<tr><td>验收结论</td><td>✗ 无权限</td><td>仅 <code>ADMIN</code></td></tr>
+<tr><td>工程合同签署</td><td>✗ 只读</td><td><code>ADMIN</code> / <code>OWNER</code></td></tr>
+<tr><td>预算拟算</td><td>✗ 只读</td><td><code>AI_BUDGET</code></td></tr>
+<tr><td>预算定档</td><td>✗</td><td><code>OWNER</code></td></tr>
+<tr><td>结算</td><td>✗ 只读</td><td><code>SUPPLIER</code> / <code>CONTRACTOR</code></td></tr>
+<tr><td>维保</td><td>✗ 只读</td><td><code>SUPERVISOR</code></td></tr>
+</tbody></table>
+<p><strong>一句话</strong>：能写合同、图纸、文档，<strong>但不能碰钱（预算/结算）与验收结论</strong>。</p>
+<h1 id="section-17">六、产出物清单</h1>
+<table>
+<thead><tr><th>#</th><th>产出物</th><th>形态</th><th>存放位置</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>下周施工计划</td><td>结构化记录</td><td>推送消息 + <code>documents</code> 档案</td></tr>
+<tr><td>2</td><td>材料到场计划</td><td>结构化记录</td><td>同上</td></tr>
+<tr><td>3</td><td>每日计划推送</td><td>消息</td><td><code>directMessages</code></td></tr>
+<tr><td>4</td><td>每日资料汇总</td><td>归档记录</td><td><code>dailyArchives</code></td></tr>
+<tr><td>5</td><td>资料库归档条目</td><td>档案 + 附件</td><td><code>archives</code> / <code>attachments</code></td></tr>
+<tr><td>6</td><td>材料合同</td><td>档案（含签署）</td><td><code>material_contract</code></td></tr>
+<tr><td>7</td><td>劳务协议</td><td>档案（含签署）</td><td><code>labor_agreement</code></td></tr>
+<tr><td>8</td><td>图纸</td><td>档案</td><td><code>drawings</code></td></tr>
+<tr><td>9</td><td>施工方案 / 开工报告</td><td>档案</td><td><code>documents</code></td></tr>
+<tr><td>10</td><td>解析失败清单</td><td><code>unparsed</code> 数组</td><td>供人工复核</td></tr>
+</tbody></table>
+<p><strong>每日推送消息内含统计摘要</strong>：<code>{ total, today, ongoing, upcoming, overdue }</code>——分别表示总数、今日待办、进行中、即将开始、已逾期。</p>
+<h1 id="section-18">七、考核要点</h1>
+<h2 id="section-19">7.1 时效性</h2>
+<table>
+<thead><tr><th>指标</th><th>标准</th><th>判定方式</th></tr></thead>
+<tbody>
+<tr><td>计划推送准时率</td><td>每天 08:30 ± 容差</td><td>推送记录时间戳</td></tr>
+<tr><td>归档完成准时率</td><td>每天 18:30 ± 容差</td><td><code>dailyArchives</code> 时间戳</td></tr>
+<tr><td>例会解析及时性</td><td>周六例会后当轮完成</td><td>计划生成时间</td></tr>
+</tbody></table>
+<h2 id="section-20">7.2 完整性</h2>
+<table>
+<thead><tr><th>指标</th><th>标准</th></tr></thead>
+<tbody>
+<tr><td>计划覆盖度</td><td>本周所有工种是否都有计划行</td></tr>
+<tr><td>归档覆盖率</td><td>当日交流相片是否全部入库</td></tr>
+<tr><td>解析成功率</td><td><code>unparsed</code> 行数 / 总行数，越低越好</td></tr>
+</tbody></table>
+<h2 id="section-21">7.3 准确性</h2>
+<table>
+<thead><tr><th>指标</th><th>标准</th></tr></thead>
+<tbody>
+<tr><td>计划行格式正确率</td><td>是否符合 <code>〈工种〉〈施工项〉〈开始日〉〈完成日〉</code></td></tr>
+<tr><td>归档分类正确率</td><td>是否落入正确的档案类型</td></tr>
+<tr><td>三色灯判定一致性</td><td>计划完成度与 <code>progress</code> 判定是否吻合</td></tr>
+</tbody></table>
+<h2 id="section-22">7.4 合规性</h2>
+<table>
+<thead><tr><th>指标</th><th>标准</th></tr></thead>
+<tbody>
+<tr><td>写操作审计完整率</td><td>每次写都有审计记录（fail-closed）</td></tr>
+<tr><td>越权尝试次数</td><td>应为 <strong>0</strong></td></tr>
+<tr><td>幂等键使用率</td><td><strong>100%</strong>（防重复提交）</td></tr>
+</tbody></table>
+<h2 id="section-23">7.5 可发现性（异常处理）</h2>
+<table>
+<thead><tr><th>指标</th><th>标准</th></tr></thead>
+<tbody>
+<tr><td>解析失败是否留痕</td><td><code>unparsed</code> 必须非空可见，<strong>不得静默丢弃</strong></td></tr>
+<tr><td>推送失败是否告警</td><td>必须有失败记录</td></tr>
+</tbody></table>
+<h1 id="section-24">八、与人工资料员的差异</h1>
+<table>
+<thead><tr><th>维度</th><th>人工资料员</th><th>AI 资料员</th></tr></thead>
+<tbody>
+<tr><td>执行方式</td><td>主动操作</td><td>定时自动 + 人工触发</td></tr>
+<tr><td>例会记录</td><td>人工整理</td><td>解析 <code>#周计划</code> 标签（格式约束）</td></tr>
+<tr><td>计划推送</td><td>手动发送</td><td>每天 08:30 自动</td></tr>
+<tr><td>资料归档</td><td>手动整理</td><td>每天 18:30 自动</td></tr>
+<tr><td>错误处理</td><td>自行判断</td><td>失败进 <code>unparsed</code> 待人工复核</td></tr>
+<tr><td>权限范围</td><td>视具体岗位而定</td><td>固定：5 窗口可写，不可碰钱与验收</td></tr>
+</tbody></table>
+<h2 id="section-25">8.1 一个必须理解的设计取舍</h2>
+<p>系统<strong>不新建「例会议定」集合</strong>，而是从交流窗口解析 <code>#周计划</code> 消息。</p>
+<table>
+<thead><tr><th>维度</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>代价</td><td>要求与会人按固定格式发言</td></tr>
+<tr><td>收益</td><td>不增加额外录入负担，且解析失败能精确定位到行</td></tr>
+</tbody></table>
+<p class="quote">源码注释原文：「自然语言解析在中文里歧义太多（'下周把水电做完' 到底哪天开工？）。标签 + 固定列格式是可靠性与易用性的折中。」</p>
+<h1 id="section-26">九、当前实现状态</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>角色定义</td><td>已落地</td><td><code>ROLES</code> 第 9 位，<code>ROLE_LABELS</code> 有中文名</td></tr>
+<tr><td>两条定时工作流</td><td>已实现</td><td><code>shared/ai_doc_workflow.js</code></td></tr>
+<tr><td>档案层写权限</td><td>已落地</td><td>4 类可写</td></tr>
+<tr><td>窗口层权限</td><td>已落地</td><td>5 窗口全写</td></tr>
+<tr><td>金额可见性</td><td>已禁止</td><td>白名单排除</td></tr>
+<tr><td>账号分配</td><td><strong>待确认</strong></td><td>当前 <code>groupAccounts</code> 未见 AI_DOC 席位记录</td></tr>
+<tr><td>工作流实际运行</td><td><strong>待确认</strong></td><td>服务调度器已启动，但未见 AI_DOC 工作流执行日志</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：<strong>权限与代码均已就位，但可能尚未分配实际账号</strong>。若需真正启用，须为每个项目组创建 AI_DOC 席位账号。</p>
+<h1 id="section-27">十、岗位总结</h1>
+<p>AI 资料员是项目的<strong>记忆与节奏</strong>：</p>
+<ul><li><strong>每周六</strong>，把例会共识转成可执行计划</li><li><strong>每天 08:30</strong>，提醒各方该干什么、需协调什么</li><li><strong>每天 18:30</strong>，把当天的痕迹沉淀成可追溯档案</li></ul>
+<p>它的能力边界清晰：<strong>能写合同、图纸、文档，但不碰钱、不下验收结论。</strong></p>
+<h1 id="section-28">附：相关文档</h1>
+<table>
+<thead><tr><th>文档</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>docs/AI角色职责边界与实现说明_20261209_v1.md</code></td><td>技术实现细节（端点、代码位置、修复记录）</td></tr>
+<tr><td><code>shared/ai_doc_workflow.js</code></td><td>两条定时工作流的实现与设计注释</td></tr>
+<tr><td><code>shared/auth.js</code></td><td><code>ROLES</code> / <code>ARCHIVE_MATRIX</code> / <code>ARCHIVE_WRITE_ROLES</code></td></tr>
+<tr><td><code>shared/window_acl.js</code></td><td><code>WINDOW_MATRIX</code> 窗口权限</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

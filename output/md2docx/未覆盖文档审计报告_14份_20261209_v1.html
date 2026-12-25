@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>未覆盖文档审计报告：14 份逐份核对</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">未覆盖文档审计报告：14 份逐份核对</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、范围澄清：为何是 14 份而非 41 份</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、检查项与判断标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、逐份结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、严重问题清单（已逐条独立核实）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">P0-1 · 文档断言「代码不存在」，而代码已存在</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">P0-2 · 初估前置条件写反</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">P0-3 · 使用说明_20261205_v1.md 4 处事实错误（会直接跑不通）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">P0-4 · 同一事实两个数字</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">P0-5 · 失效引用</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">五、需修正（非阻断）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">六、验证通过（4 份）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">七、需跟进事项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">关于命名与体检覆盖</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">八、版本关系结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">九、处置结果（2026-12-09 执行完毕）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">⚠️ 本报告的一处错误（P0-5 已更正）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">十项处置明细</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">P3 为何改为「保留 + 标记」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">改名交叉引用核验</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">未做改名说明</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>AUDIT-20261209-01</td></tr>
+<tr><td>审计日期</td><td>2026-12-09</td></tr>
+<tr><td>审计范围</td><td>98 份 md 中体检从未覆盖的 <strong>14 份</strong></td></tr>
+<tr><td>审计方式</td><td>逐份读取 + 与当前代码/数据实测比对</td></tr>
+<tr><td>基线</td><td>组数 30 · 档案 275 · 端口 4174 · 测试 797 项</td></tr>
+</tbody></table>
+<h1 id="section-1">一、范围澄清：为何是 14 份而非 41 份</h1>
+<p>历史记录里「41 份从未检查」是 <strong>2026-12-08 的旧快照</strong>（当时 65 份只覆盖 24 份）。该缺口当时已通过「硬编码改为模式匹配」修复。</p>
+<p>当前实测：</p>
+<table class="code"><tbody><tr><td>
+docs/ 下 md 总数            98<br>体检覆盖（每个 base 取最新） 84<br>未覆盖                      14
+</td></tr></tbody></table>
+<p>14 份的构成：</p>
+<table>
+<thead><tr><th>类别</th><th>份数</th><th>为何未覆盖</th></tr></thead>
+<tbody>
+<tr><td><strong>无日期版本号模式</strong></td><td>11</td><td>文件名不含 <code>_YYYYMMDD_vN</code>，<code>pickLatest</code> 不扫</td></tr>
+<tr><td><strong>旧版本（有更新版）</strong></td><td>3</td><td>被 <code>pickLatest</code> 跳过，但文件仍在仓库</td></tr>
+</tbody></table>
+<h1 id="section-2">二、检查项与判断标准</h1>
+<table>
+<thead><tr><th>编号</th><th>检查项</th><th>判断标准</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>存在性与配套</td><td>md 存在；同名 docx/pdf 是否存在</td></tr>
+<tr><td>B</td><td>内部一致性</td><td>标题层级是否连续；有无空章节；<strong>同一事实前后是否矛盾</strong></td></tr>
+<tr><td>C</td><td>与代码一致性</td><td>引用的文件/脚本/端点/行号是否真实存在；常量值是否一致</td></tr>
+<tr><td>D</td><td>数据时效性</td><td>是否仍写旧基线（90 组/201 账号/810 档案）；端口是否误写 8300</td></tr>
+<tr><td>E</td><td>完整性</td><td>有无 TODO/待补占位；图片与相对链接是否失效</td></tr>
+<tr><td>F</td><td>性质判定</td><td>活跃文档 vs 历史快照（历史快照的旧数字若已标日期，不计为错误）</td></tr>
+</tbody></table>
+<p><strong>关键区分</strong>：历史报告里的旧数字<strong>已标注时间点</strong> → 非问题；断言「代码中不存在某机制」而代码已存在 → <strong>严重问题</strong>。</p>
+<h1 id="section-3">三、逐份结果</h1>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>行数</th><th>docx/pdf</th><th>内容正确性</th><th>性质</th><th>处置</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>AI预算员操作说明_20261208_v1.md</code></td><td>409</td><td>有/有</td><td>❌ 3 处实质错误</td><td>旧版</td><td>归档删除</td></tr>
+<tr><td>2</td><td><code>AI预算员操作说明_20261208_v2.md</code></td><td>662</td><td>有/有</td><td>❌ 1 处悬空引用</td><td>旧版</td><td>归档删除</td></tr>
+<tr><td>3</td><td><code>项目护栏规则手册_20261208_v1.md</code></td><td>247</td><td>有/有</td><td>✅ 无问题（v2 纯新增）</td><td>旧版</td><td>归档删除</td></tr>
+<tr><td>4</td><td><code>判据规则_盖章版判定_v6.md</code></td><td>162</td><td>无/无</td><td>⚠️ 内容正确，<strong>命名不合模式</strong></td><td><strong>活跃</strong></td><td><strong>改名</strong>（唯一版本）</td></tr>
+<tr><td>5</td><td><code>phase1_architecture_20261205_v1.md</code></td><td>1494</td><td>无/无</td><td>⚠️ 59 处旧基线 + 1 处自相矛盾</td><td>历史</td><td>保留 + 补提示</td></tr>
+<tr><td>6</td><td><code>phase1_decisions_20261205_v1.md</code></td><td>189</td><td>无/无</td><td>⚠️ 8 处旧基线 + T-05 未回改</td><td>历史</td><td>保留 + 加指针</td></tr>
+<tr><td>7</td><td><code>phase1_product_20261205_v1.md</code></td><td>615</td><td>无/无</td><td>✅ 已标注现状提示</td><td>历史</td><td>保留</td></tr>
+<tr><td>8</td><td><code>cloud_integration_report_20261205_v1.md</code></td><td>279</td><td>有/有</td><td>✅ 无实质问题</td><td>历史</td><td>保留</td></tr>
+<tr><td>9</td><td><code>使用说明_20261205_v1.md</code></td><td>101</td><td>有/有</td><td>❌ <strong>4 处事实错误</strong></td><td>过时</td><td><strong>优先改写</strong></td></tr>
+<tr><td>10</td><td><code>phase3_test_report_20261205_v1.md</code></td><td>225</td><td>有/有</td><td>⚠️ 1 处与现状矛盾</td><td>历史</td><td>归档 + 标注</td></tr>
+<tr><td>11</td><td><code>phase5_online_acceptance_20261205_v1.md</code></td><td>374</td><td>有/有</td><td>❌ 1 处自相矛盾 + 2 处行号失效</td><td>历史</td><td>修或归档</td></tr>
+<tr><td>12</td><td><code>屏22_AI调用记录存档_20261206-154100.md</code></td><td>148</td><td>无/无</td><td>✅ <strong>数据实测准确</strong></td><td>历史存档</td><td>补交付件</td></tr>
+<tr><td>13</td><td><code>组合Skill清单_20261205_v1.md</code></td><td>135</td><td>无/无</td><td>❌ 1 处失效引用 + 2 处过期</td><td>历史</td><td>修正 + 改名</td></tr>
+<tr><td>14</td><td><code>需求纪要_20261205_v1.md</code></td><td>94</td><td>无/无</td><td>✅ 已标注现状提示</td><td>历史原件</td><td>保留（只改名）</td></tr>
+</tbody></table>
+<p><strong>汇总</strong>：❌ 严重问题 5 份 · ⚠️ 需修正 5 份 · ✅ 通过 4 份</p>
+<h1 id="section-4">四、严重问题清单（已逐条独立核实）</h1>
+<h2 id="section-5">P0-1 · 文档断言「代码不存在」，而代码已存在</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>AI预算员操作说明_20261208_v3.md:387</code>（及 v1/v2 同章节）</td></tr>
+<tr><td>原文</td><td><code>T-8 | ❌ <strong>仍待确认</strong>（代码中确实不存在该机制） | 全仓检索无结果</code></td></tr>
+<tr><td>实测</td><td><code>shared/estimate_deviation_warn.js</code> <strong>存在</strong>（12-08 21:36 建立）；<code>engine.js:26</code> 已 import，<code>:5105</code> 已调用</td></tr>
+<tr><td>影响</td><td><strong>文档与代码直接相反</strong>。读者会误以为偏差告警未实现</td></tr>
+<tr><td>根因</td><td>文档成稿（21:33）比代码落地（21:36）早 3 分钟</td></tr>
+</tbody></table>
+<h2 id="section-6">P0-2 · 初估前置条件写反</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>AI预算员操作说明_20261208_v1.md</code> §步骤1–2</td></tr>
+<tr><td>原文</td><td>「DRAFT 且 tierKey=null → <strong>可做初估</strong>」「初估在<strong>定档之前</strong>」</td></tr>
+<tr><td>实测</td><td><code>engine.js:4859</code> — <code>tierKey == null</code> 时直接 409 <code>TIER_NOT_SET</code>，提示「请先由业主定档」</td></tr>
+<tr><td>影响</td><td>按文档操作会被拦，方向完全相反</td></tr>
+<tr><td>传播</td><td>v2/v3 §三 <strong>原样继承</strong>该错误（v2 只在 §7.2 修对了出稿前置）</td></tr>
+</tbody></table>
+<h2 id="section-7">P0-3 · 使用说明_20261205_v1.md 4 处事实错误（会直接跑不通）</h2>
+<table>
+<thead><tr><th>位置</th><th>原文</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>L6</td><td><code>cd webapp</code></td><td><strong>项目根无 <code>webapp/</code> 目录</strong></td></tr>
+<tr><td>L59</td><td><code>webapp/data/store.json</code></td><td>实为 <code>data/store.json</code></td></tr>
+<tr><td>L85</td><td>目录树以 <code>webapp/</code> 为根</td><td>根目录即项目根</td></tr>
+<tr><td>L80</td><td>「工作区非 Git 仓库」</td><td><strong>已是 git 仓库</strong></td></tr>
+</tbody></table>
+<p>配套口径也已过时：文档写 6 角色 / 5 演示账号 / 17 项测试，实际 <strong>9 角色 / 48 屏 / 797 项测试</strong>。</p>
+<h2 id="section-8">P0-4 · 同一事实两个数字</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>phase5_online_acceptance_20261205_v1.md</code></td></tr>
+<tr><td>原文</td><td>L252「两轮 B3 各产生 1 个」→ <code>users 6 → 8</code>；L267「两次 B3 各 1 个」→ <code>users 6→8</code>；<strong>L356「本次 users 6→7」</strong></td></tr>
+<tr><td>判断</td><td>算术上两次各 +1 应为 6→8，L356 是笔误</td></tr>
+<tr><td>影响</td><td>读者无法判断哪个为准</td></tr>
+</tbody></table>
+<h2 id="section-9">P0-5 · 失效引用</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>组合Skill清单_20261205_v1.md:96</code></td></tr>
+<tr><td>原文</td><td><code>docs/项目交付方案.md</code></td></tr>
+<tr><td>实测</td><td><strong>该文件不存在</strong></td></tr>
+<tr><td>同类</td><td>L31「工作区非 Git 仓库，不可执行」已过期；L75「90 组种子」旧数字</td></tr>
+</tbody></table>
+<h1 id="section-10">五、需修正（非阻断）</h1>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>问题</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>phase1_architecture_20261205_v1.md:1446</code></td><td>「200 账号」与全文 201 矛盾</td><td>改为 201（200 业务 + 1 管理员镜像）</td></tr>
+<tr><td>2</td><td><code>phase1_architecture_20261205_v1.md</code></td><td>59 处旧基线，<strong>无「90→30 组」现状提示</strong></td><td>补一条现状提示</td></tr>
+<tr><td>3</td><td><code>phase1_decisions_20261205_v1.md:35</code></td><td>T-05 仍写 <code>flowStates.completedAt</code></td><td>加「已被 D-10 取代」指针（D-10 已改为 <code>groups.completedAt</code>）</td></tr>
+<tr><td>4</td><td><code>phase1_product_20261205_v1.md</code> / <code>需求纪要_20261205_v1.md</code></td><td>现状提示写「107 账号」，未注明口径</td><td>补注：107 = 67 业务 + 30 project_admin + 5 ai_budget + 5 ai_doc</td></tr>
+<tr><td>5</td><td><code>phase3_test_report_20261205_v1.md:148</code></td><td>「零 npm 运行时依赖 <code>dependencies:{}</code>」</td><td>已不成立（现有 SDK 0.1.4）；改为时点陈述</td></tr>
+<tr><td>6</td><td><code>phase5_online_acceptance_20261205_v1.md:246</code></td><td><code>app.js:159/1286</code></td><td>实际位置为 <strong>207 / 1367</strong></td></tr>
+<tr><td>7</td><td><code>phase5_online_acceptance_20261205_v1.md:316</code></td><td><code>engine.js:1504</code></td><td>该行现为 <code>}</code>，文案实际在 <code>:5856</code></td></tr>
+<tr><td>8</td><td><code>判据规则_盖章版判定_v6.md</code></td><td>命名 <code>_v6</code> 不合 <code>_YYYYMMDD_vN</code></td><td>改名为 <code>判据规则_盖章版判定_20261208_v6.md</code>（<strong>唯一版本，属在用文档</strong>）</td></tr>
+<tr><td>9</td><td><code>verify_all.mjs:252</code></td><td>注释写「文末 5%」，实现是 20%</td><td>改注释为 20%（判据规则 v6 文档写的是 20%，是对的）</td></tr>
+</tbody></table>
+<h1 id="section-11">六、验证通过（4 份）</h1>
+<table>
+<thead><tr><th>文件</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td><code>屏22_AI调用记录存档</code></td><td>声明 7 条，表格 7 行，<strong>接口实测 <code>total: 7</code></strong>；CSV 8 行 × 16 列与 md 表格一一对应；数据完全准确</td></tr>
+<tr><td><code>cloud_integration_report_20261205_v1</code></td><td>引用的 4 个脚本/文件全部存在；无旧基线、无 8300</td></tr>
+<tr><td><code>phase1_product_20261205_v1</code></td><td>文件头已有现状提示，21 处旧数字已声明不改</td></tr>
+<tr><td><code>需求纪要_20261205_v1</code></td><td>原始需求快照，数字故意保留并加提示，做法正确</td></tr>
+</tbody></table>
+<h1 id="section-12">七、需跟进事项</h1>
+<table>
+<thead><tr><th>优先级</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>P0</strong></td><td>修 <code>使用说明_20261205_v1.md</code> 的 <code>webapp/</code> 路径</td><td>照抄命令直接失败，会误导使用者</td></tr>
+<tr><td><strong>P0</strong></td><td>在 v3 基础上出 v4，纠正 T-8「代码不存在」</td><td>与代码直接相反，最误导</td></tr>
+<tr><td><strong>P0</strong></td><td>出 v4 修正初估前置条件（须先定档）</td><td>v1 写反，v2/v3 继承</td></tr>
+<tr><td><strong>P1</strong></td><td>修 <code>组合Skill清单_20261205_v1.md:96</code> 失效引用</td><td>指向不存在的文件</td></tr>
+<tr><td><strong>P1</strong></td><td>修 <code>phase5</code> 的 <code>users 6→7</code> 笔误</td><td>同文自相矛盾</td></tr>
+<tr><td><strong>P1</strong></td><td>改名 <code>判据规则_盖章版判定_v6.md</code></td><td>唯一在用的版本却不在体检范围</td></tr>
+<tr><td><strong>P2</strong></td><td>修 <code>verify_all.mjs:252</code> 注释（5%→20%）</td><td>注释与实现不符</td></tr>
+<tr><td><strong>P2</strong></td><td>补 <code>phase1_architecture_20261205_v1:1446</code> 的 200→201</td><td>唯一内部数据矛盾</td></tr>
+<tr><td><strong>P2</strong></td><td>为 5 份历史文档补「历史快照」提示行</td><td>降低误读风险</td></tr>
+<tr><td><strong>P3</strong></td><td>归档 3 份旧版（v1/v2/护栏v1）</td><td>均为新版的严格子集，无独有内容丢失</td></tr>
+</tbody></table>
+<h2 id="section-13">关于命名与体检覆盖</h2>
+<p>建议命名统一为「base_YYYYMMDD_vN.md」格式后纳入体检。但<strong>改名会牵动交叉引用</strong>（如 <code>phase1_architecture_20261205_v1</code> 引用 <code>phase1_decisions_20261205_v1</code>、<code>需求纪要_20261205_v1</code>），必须与引用同步完成，否则新断链会多于现在。</p>
+<h1 id="section-14">八、版本关系结论</h1>
+<p><strong>「新版是否丢失旧版独有内容」——经 diff 比对，不存在。</strong></p>
+<table>
+<thead><tr><th>对比</th><th>差异性质</th></tr></thead>
+<tbody>
+<tr><td>AI预算员 v1 → v2</td><td>2 处：面积口径（253 行）、章七整体替换</td></tr>
+<tr><td>AI预算员 v2 → v3</td><td>全部落在 605–808 行（仅 §7.8 扩写）</td></tr>
+<tr><td>护栏手册 v1 → v2</td><td><strong>纯新增、零删除</strong>（第 41–51 行速查表、132–331 行 §三·补）</td></tr>
+</tbody></table>
+<p>v1 唯一「独有」的是 8 项待确认表，其每条在 v2 §7.1–7.8 均有查证结论，不构成信息丢失。</p>
+<h1 id="section-15">九、处置结果（2026-12-09 执行完毕）</h1>
+<p>十项跟进事项已全部处理。<strong>其中一项在处置时发现本报告自身判断有误，已更正。</strong></p>
+<h2 id="section-16">⚠️ 本报告的一处错误（P0-5 已更正）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>原判断</td><td><code>组合Skill清单_20261205_v1.md:96</code> 引用的 <code>docs/项目交付方案.md</code> <strong>不存在</strong></td></tr>
+<tr><td>实际情况</td><td><strong>文件存在</strong>，只是名为 <code>docs/项目交付方案_20261204_v1.md</code>（带日期版本号），md/docx/pdf 三件套齐全</td></tr>
+<tr><td>根因</td><td>核对时只查了无版本号的裸文件名，未展开匹配 <code>项目交付方案*</code></td></tr>
+<tr><td>正确处置</td><td><strong>补全路径</strong>，而非删除引用</td></tr>
+</tbody></table>
+<p class="quote">这条错误的性质值得记录：<strong>「文件不存在」的判断必须用通配符确认，不能只查字面名。</strong> 与之前踩过的「看 package.json 推断上游版本」是同一类错误——把「我查的那个名字」当成「唯一可能的形态」。</p>
+<h2 id="section-17">十项处置明细</h2>
+<table>
+<thead><tr><th>级别</th><th>项</th><th>处置</th><th>影响范围</th></tr></thead>
+<tbody>
+<tr><td>P0</td><td><code>使用说明_20261205_v1.md</code> 的 webapp 路径</td><td>改 6 处（路径×3 + 非Git + 17项→797 + 6角色→9角色）</td><td>单文件 + 重生成 docx/pdf</td></tr>
+<tr><td>P0</td><td>T-8「代码不存在」</td><td>v4 更正为「已实现」，保留原排查记录</td><td>新增 v4 + 三件套</td></tr>
+<tr><td>P0</td><td>初估前置条件写反</td><td>v4 改为「必须先定档」，附 4 条前置检查</td><td>同上</td></tr>
+<tr><td>P1</td><td><code>组合Skill清单_20261205_v1.md</code> 引用</td><td><strong>补全路径</strong>（非删除）+ 顺带修「非Git」与「90组」</td><td>单文件 + 重生成</td></tr>
+<tr><td>P1</td><td><code>phase5</code> 的 <code>users 6→7</code></td><td>改为 <code>6→8</code>（与同文 L252/L267 一致）</td><td>单文件 + 重生成</td></tr>
+<tr><td>P1</td><td><code>判据规则_v6</code> 改名</td><td><code>git mv</code> 补日期段 → <code>_20261208_v6.md</code>，并补 docx/pdf</td><td><strong>体检覆盖 85→86 份</strong></td></tr>
+<tr><td>P2</td><td><code>verify_all.mjs:252</code> 注释</td><td>5% → 20%，附实测理由</td><td>仅注释，不影响逻辑</td></tr>
+<tr><td>P2</td><td><code>phase1_architecture_20261205_v1:1446</code></td><td>200 → 201，补明构成（90+30+30+25+25+1）</td><td>单文件 + 重生成</td></tr>
+<tr><td>P2</td><td>5 份历史文档补提示行</td><td>加「历史快照」声明，写明当前基线</td><td>5 文件 + 重生成</td></tr>
+<tr><td>P3</td><td>3 份旧版归档</td><td><strong>保留文件 + 加「已归档」标记</strong>（非删除）</td><td>3 文件 + 重生成</td></tr>
+</tbody></table>
+<h2 id="section-18">P3 为何改为「保留 + 标记」</h2>
+<p>原计划 <code>git rm</code> 删除，执行前扫描发现：<strong>《归档文档_护栏体系与偏差告警》本身就是历史版本清单，其中 L186/L189/L190 正引用这 3 份</strong>。</p>
+<p>删除会让该清单变成断链——用一份历史文档去指向不存在的文件，比留着归档文件更糟。</p>
+<p>改为保留并加标记后：<strong>零断链</strong>，且读者打开旧版第一眼就看到「请以 v4/v2 为准」。</p>
+<h2 id="section-19">改名交叉引用核验</h2>
+<p>改名仅涉及 1 份文件。全仓扫描结果：</p>
+<table>
+<thead><tr><th>位置</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/</code> 全部脚本</td><td>grep「判据规则」→ <strong>0 命中</strong></td></tr>
+<tr><td>其他 <code>docs/*.md</code></td><td>仅审计报告自身 3 处提及</td></tr>
+<tr><td>根级 md / 配置</td><td>无引用</td></tr>
+</tbody></table>
+<p><strong>引用面极窄，改名零风险。</strong> 该文件已进入 <code>pickLatest</code> 覆盖（85 → 86 份）。</p>
+<h2 id="section-20">未做改名说明</h2>
+<p><code>phase1_architecture_20261205_v1</code> / <code>phase1_decisions_20261205_v1</code> / <code>phase1_product_20261205_v1</code> / <code>需求纪要_20261205_v1</code> / <code>使用说明_20261205_v1</code> / <code>组合Skill清单_20261205_v1</code> 均仍为无日期命名。</p>
+<p><strong>未一并改名的原因</strong>：这几份互相引用密集（<code>phase1_architecture_20261205_v1</code> 引用 <code>phase1_decisions_20261205_v1</code>、<code>需求纪要_20261205_v1</code>；<code>项目交付方案</code> 同时引用三者），改名需同步修改十余处交叉引用。建议单独一批处理，改名前先出引用图。</p>
+<p><strong>报告版本</strong>：v1 · 2026-12-09（含 §九 处置结果）</p>
+<p><strong>核实说明</strong>：本报告所有 P0/P1 问题均已用命令独立核实（读源码行、<code>ls</code> 验文件、接口取数），未直接采信核对过程中的描述。</p>
+<p><strong>后续修订</strong>：§九 记录处置结果，并更正 P0-5 的原判断（文件实为存在）。</p>
+</section>
+</body>
+</html>

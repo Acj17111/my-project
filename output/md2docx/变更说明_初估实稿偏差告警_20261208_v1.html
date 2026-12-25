@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明：初估 vs 实稿偏差告警（8% 阈值）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明：初估 vs 实稿偏差告警（8% 阈值）</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、改动背景与目的</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 目的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 阈值为何是 8%</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、逐项变更明细</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">3.1 新增文件：shared/estimate_deviation_warn.js（188 行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.2 修改文件：shared/engine.js（+39 行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.3 新增文件：tests/test_estimate_deviation_warn.mjs（226 行，21 条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.4 新增文件：tests/test_estimate_deviation_integration.mjs（173 行，13 条）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">四、对现有功能与接口的影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">4.1 接口契约：零变更</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">4.2 对出稿行为的影响</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">4.3 对数据的影响</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">4.4 对测试套件的影响</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">五、潜在风险与兼容性说明</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">5.1 已识别风险与处置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">5.2 接入过程中发生并已修复的缺陷</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">5.3 兼容性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">5.4 回滚方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-21">六、验证与测试情况</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-22">6.1 单元测试（21 条，tests/test_estimate_deviation_warn.mjs）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">6.2 集成测试（13 条，tests/test_estimate_deviation_integration.mjs）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">6.3 反向验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">6.4 全量回归</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">6.5 体检结果</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-27">七、后续待办事项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-28">7.1 待产品决策（阻塞后续开发）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">7.2 已知未做事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">7.3 建议的下一步</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-31">附录 A：文件清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">附录 B：关键常量位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">附录 C：相关文档</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261208-01</td></tr>
+<tr><td>变更日期</td><td>2026-12-08</td></tr>
+<tr><td>涉及提交</td><td><code>15ed5cc</code>（新增告警模块）、<code>c4718a9</code>（出稿端点接入）</td></tr>
+<tr><td>变更类型</td><td>功能新增（Feature）</td></tr>
+<tr><td>影响范围</td><td>预算窗口域 · 出稿端点（<code>POST /api/v2/budget/books</code>）</td></tr>
+<tr><td>改动规模</td><td><strong>4 文件 / 626 行，全部新增，零删除</strong></td></tr>
+<tr><td>是否需停机</td><td>否</td></tr>
+<tr><td>是否需数据迁移</td><td>否</td></tr>
+<tr><td>面向读者</td><td>开发、测试、评审人员</td></tr>
+</tbody></table>
+<h1 id="section-1">一、变更概述</h1>
+<p>为预算出稿流程增加<strong>金额偏差监控</strong>：</p>
+<p>当 AI 预算员生成的预算书金额与先前初估金额的偏差<strong>超过 8%</strong> 时，写一条审计记录并输出告警日志。</p>
+<p><strong>一句话总结</strong>：出稿时自动比对「初估 vs 实稿」，偏离超过 8% 就留痕。</p>
+<p><strong>范围</strong>：仅 <code>POST /api/v2/budget/books</code>（出稿）一个端点。</p>
+<p><strong>性质</strong>：纯只读判断，<strong>不改变任何业务数据，不阻断出稿</strong>。</p>
+<h1 id="section-2">二、改动背景与目的</h1>
+<h2 id="section-3">2.1 背景</h2>
+<p>在 T-8 排查中确认：代码原本<strong>完全不存在</strong>「初估 vs 实稿」偏差监控。</p>
+<table>
+<thead><tr><th>检查</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>关键词检索（deviation/variance/threshold/偏差/容忍/超出）</td><td>命中 8 处，<strong>无一与预算金额相关</strong></td></tr>
+<tr><td><code>estimate</code> × <code>amountTotal</code> 交叉比较</td><td><strong>零命中</strong></td></tr>
+<tr><td><code>w.estimate</code> 读写点</td><td>仅 1 写 1 读，用途是幂等去重</td></tr>
+<tr><td><code>est</code> 字段结构</td><td>与 <code>book.amountTotal</code> 分属两集合，<strong>从未比较</strong></td></tr>
+</tbody></table>
+<p>具体到数据：两个金额分别落在不同集合，互不相干。</p>
+<table class="code"><tbody><tr><td>
+budgetWindows[].estimate.amountTotal    初估（单价 980 / 1800 / 2450）<br>budgetBooks[].amountTotal                实稿（单价 920 / 1720 / 2300）
+</td></tr></tbody></table>
+<h2 id="section-4">2.2 目的</h2>
+<table>
+<thead><tr><th>目标</th><th>达成方式</th></tr></thead>
+<tbody>
+<tr><td>让异常偏离可见</td><td>超阈时写审计 <code>BUDGET_ESTIMATE_DEVIATION</code></td></tr>
+<tr><td>不产生噪音</td><td>10 分钟 TTL 去重，同组同窗口同问题只报一次</td></tr>
+<tr><td>不误报正常业务</td><td>阈值取 8%，高于三档固有差距（最大 6.1%）</td></tr>
+<tr><td>不影响出稿</td><td>告警为旁路，永不阻断、永不改数据</td></tr>
+</tbody></table>
+<h2 id="section-5">2.3 阈值为何是 8%</h2>
+<p>三档的初估单价与目标价存在<strong>固有差距</strong>，属设计使然，不是异常：</p>
+<table>
+<thead><tr><th>档位</th><th>初估单价</th><th>目标价</th><th>固有差距</th></tr></thead>
+<tbody>
+<tr><td><code>standard</code></td><td>980</td><td>920</td><td><strong>-6.1%</strong></td></tr>
+<tr><td><code>deluxe</code></td><td>1800</td><td>1720</td><td>-4.4%</td></tr>
+<tr><td><code>luxury</code></td><td>2450</td><td>2300</td><td><strong>-6.1%</strong></td></tr>
+</tbody></table>
+<p><strong>若阈值低于 6.1%，standard 与 luxury 会在完全正常出稿时误报。</strong></p>
+<p>8% 留出约 1.9 个百分点余量——正常不报，真异常才报。</p>
+<h1 id="section-6">三、逐项变更明细</h1>
+<h2 id="section-7">3.1 新增文件：shared/estimate_deviation_warn.js（188 行）</h2>
+<p>偏差告警模块。结构严格对齐既有的 <code>shared/member_count_warn.js</code>，保持项目内告警范式统一。</p>
+<p><strong>导出清单</strong></p>
+<table>
+<thead><tr><th>导出</th><th>类型</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>DEVIATION_THRESHOLD</code></td><td>常量</td><td><code>0.08</code> —— 阈值，<strong>配置项</strong></td></tr>
+<tr><td><code>WARN_TTL_MS</code></td><td>常量</td><td><code>10 <em> 60 </em> 1000</code> —— 去重窗口，<strong>配置项</strong></td></tr>
+<tr><td><code>WARN_ACTION</code></td><td>常量</td><td><code>'BUDGET_ESTIMATE_DEVIATION'</code> —— 审计动作名</td></tr>
+<tr><td><code>calcDeviation(e, b)</code></td><td>函数</td><td>算偏差比例，保留正负号</td></tr>
+<tr><td><code>shouldWarn(groupKey, windowType, now)</code></td><td>函数</td><td>去重判定</td></tr>
+<tr><td><code>buildWarning(p)</code></td><td>函数</td><td>组装告警载荷</td></tr>
+<tr><td><code>emitWarning(w, onWarn)</code></td><td>函数</td><td>投递（回调优先，降级 console.warn）</td></tr>
+<tr><td><code>warnIfDeviation(p)</code></td><td>函数</td><td>一步完成：算偏差 → 判阈值 → 判去重 → 投递</td></tr>
+<tr><td><code>_resetWarnState()</code></td><td>函数</td><td><strong>仅供测试</strong>，清空去重状态</td></tr>
+</tbody></table>
+<p><strong>与范式模块的两处刻意差异</strong></p>
+<table>
+<thead><tr><th>差异</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>去重 key 多一段 <code>windowType</code>：<code>${组}::${窗口}::${场景}</code></td><td>同一组有三个预算窗口，各自独立初估，混用一个 key 会互相压制</td></tr>
+<tr><td>新增 <code>calcDeviation()</code></td><td>偏差口径独立可测，不与载荷组装耦合</td></tr>
+</tbody></table>
+<p><strong>偏差口径</strong></p>
+<table class="code"><tbody><tr><td>
+deviation = (实稿 - 初估) / 初估
+</td></tr></tbody></table>
+<p>分母是初估，保留符号（负值 = 实稿低于初估）。判定用绝对值与阈值比较，但<strong>记录保留方向</strong>，便于排查。</p>
+<h2 id="section-8">3.2 修改文件：shared/engine.js（+39 行）</h2>
+<p><strong>改动一：新增 import（第 26 行）</strong></p>
+<table class="code"><tbody><tr><td>
+  import * as BudgetWindow from &#x27;./budget_window.js&#x27;;<br>+ import * as EstimateDeviation from &#x27;./estimate_deviation_warn.js&#x27;;
+</td></tr></tbody></table>
+<p><strong>改动二：出稿端点内新增告警调用（第 5125 行）</strong></p>
+<table class="code"><tbody><tr><td>
+        const amountTotal = BudgetTiers.amountOfTier(win.tierKey, area);<br>        const segments = BudgetTiers.splitSegments(amountTotal, tier.segments);<br>+<br>+       if (win.estimate &amp;&amp; typeof win.estimate === &#x27;object&#x27;) {<br>+         EstimateDeviation.warnIfDeviation({<br>+           groupKey: groupCode,<br>+           windowType,<br>+           estimateTotal: win.estimate.amountTotal,<br>+           bookTotal: amountTotal,<br>+           bookNo: `v<span>$</span>{…}`,<br>+           onWarn: (w) =&gt; {<br>+             this.audit(w.action, ctx.p, groupCode,<br>+               `windowType=<span>$</span>{windowType} estimate=<span>$</span>{w.estimateTotal} book=<span>$</span>{w.bookTotal} `<br>+               + `dev=<span>$</span>{w.deviationPercent}% threshold=<span>$</span>{(w.threshold * 100).toFixed(0)}% area=<span>$</span>{area}`);<br>+           },<br>+         });<br>+       }
+</td></tr></tbody></table>
+<p><strong>插入位置的三个理由</strong></p>
+<table>
+<thead><tr><th>位置</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>在 <code>amountTotal</code> 算出<strong>之后</strong></td><td>金额已确定，判断有依据</td></tr>
+<tr><td>在 <code>book</code> 对象构造与入库<strong>之前</strong></td><td>纯读判断；回滚时无需撤销告警</td></tr>
+<tr><td>在权限判定<strong>之后</strong></td><td>无权用户触发不了告警</td></tr>
+</tbody></table>
+<h2 id="section-9">3.3 新增文件：tests/test_estimate_deviation_warn.mjs（226 行，21 条）</h2>
+<p>模块单元测试。覆盖：阈值常量、偏差计算（含非法入参）、8% 四向边界、三档固有差距不误报、用 5% 阈值反证 8% 必要性、去重（同组同窗口 / 换窗口 / 换组）、载荷字段、<code>message</code> 不重复动作名、<code>hint</code> 三方向、投递安全（无回调 / 有回调 / 回调抛错）。</p>
+<h2 id="section-10">3.4 新增文件：tests/test_estimate_deviation_integration.mjs（173 行，13 条）</h2>
+<p>端到端集成测试。走真实链路：<code>makeEngine → login(aib001) → POST /api/v2/budget/books</code>。</p>
+<p><strong>为什么必须有这一层</strong>：单元测试只测模块本身，测不到「模块有没有被正确接入 engine」。本次接入过程中就曾出现一个仅集成测试能抓到的缺陷（见第五章）。</p>
+<h1 id="section-11">四、对现有功能与接口的影响</h1>
+<h2 id="section-12">4.1 接口契约：零变更</h2>
+<table>
+<thead><tr><th>项</th><th>是否变化</th></tr></thead>
+<tbody>
+<tr><td>端点路径</td><td>否</td></tr>
+<tr><td>请求参数（<code>projectId</code> / <code>windowType</code> / <code>area</code>）</td><td>否</td></tr>
+<tr><td>响应结构</td><td>否（新增代码不含任何 <code>return ctx.ok/fail</code>）</td></tr>
+<tr><td>错误码</td><td>否</td></tr>
+<tr><td>权限判定</td><td>否</td></tr>
+</tbody></table>
+<p><strong>已验证</strong>：diff 中新增行不含任何返回语句、不含任何写库赋值。</p>
+<h2 id="section-13">4.2 对出稿行为的影响</h2>
+<table>
+<thead><tr><th>场景</th><th>变化</th></tr></thead>
+<tbody>
+<tr><td>正常出稿（偏差 ≤ 8%）</td><td><strong>完全无变化</strong>，行为与改动前一致</td></tr>
+<tr><td>偏离出稿（偏差大于 8%）</td><td>出稿照常成功（200），额外写一条审计</td></tr>
+<tr><td>窗口无初估（<code>win.estimate</code> 为空）</td><td>跳过判断，行为与改动前一致</td></tr>
+</tbody></table>
+<p><strong>关键</strong>：告警<strong>不阻断</strong>出稿。这是刻意设计 —— 初估与实稿本就不同口径，差距是常态，8% 只是「明显偏离」的信号，不应阻止合法出稿。</p>
+<h2 id="section-14">4.3 对数据的影响</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>写入</td><td><strong>无</strong>。新增代码零写入，只在超阈时调用 <code>this.audit(...)</code></td></tr>
+<tr><td>新增字段</td><td><strong>无</strong></td></tr>
+<tr><td>现有字段</td><td><strong>不修改</strong></td></tr>
+</tbody></table>
+<h2 id="section-15">4.4 对测试套件的影响</h2>
+<table>
+<thead><tr><th>项</th><th>数值</th></tr></thead>
+<tbody>
+<tr><td>改动前</td><td>763 项</td></tr>
+<tr><td>新增</td><td>21（单元）+ 13（集成）= 34 项</td></tr>
+<tr><td>改动后</td><td><strong>797 项，失败 0</strong></td></tr>
+<tr><td>既有测试</td><td><strong>无一失败</strong>（说明未破坏现有功能）</td></tr>
+</tbody></table>
+<h1 id="section-16">五、潜在风险与兼容性说明</h1>
+<h2 id="section-17">5.1 已识别风险与处置</h2>
+<table>
+<thead><tr><th>编号</th><th>风险</th><th>严重度</th><th>处置</th></tr></thead>
+<tbody>
+<tr><td>R-1</td><td>阈值过低导致正常出稿误报</td><td>中</td><td>取 8%，高于最大固有差距 6.1%；有专门测试锁定三档不误报</td></tr>
+<tr><td>R-2</td><td>重复出稿导致告警刷屏</td><td>中</td><td>10 分钟 TTL 去重，key 含组 + 窗口 + 场景</td></tr>
+<tr><td>R-3</td><td>告警投递失败影响出稿</td><td>高</td><td><code>emitWarning</code> 内部 <code>try/catch</code>，投递异常被吞，不影响主流程；有测试覆盖</td></tr>
+<tr><td>R-4</td><td>无初估时读空值抛错</td><td>中</td><td>调用前先判 <code>win.estimate &amp;&amp; typeof === 'object'</code>；无初估场景有测试</td></tr>
+<tr><td>R-5</td><td>变量名写错导致 500</td><td>高</td><td><strong>已发生一次并修复</strong>（见 5.2），已补集成测试防回归</td></tr>
+<tr><td>R-6</td><td>去重表内存无限增长</td><td>低</td><td>进程内 <code>Map</code>，key 数量受「组数 × 窗口数」限制，30 组 × 3 = 90 上限</td></tr>
+</tbody></table>
+<h2 id="section-18">5.2 接入过程中发生并已修复的缺陷</h2>
+<p><strong>现象</strong>：首次接入后调用出稿接口返回 <code>500 INTERNAL_ERROR: groupKey is not defined</code>。</p>
+<p><strong>根因</strong>：告警参数写成 <code>groupKey</code>，而出稿端点内的变量名是 <code>groupCode</code>。</p>
+<p><strong>为什么单元测试没抓到</strong>：模块本身完全正确（它的参数名确实叫 <code>groupKey</code>），问题出在调用方传值错误。单测不经过调用方，必然全绿。</p>
+<p><strong>修复</strong>：改为 <code>groupKey: groupCode</code>。</p>
+<p><strong>防回归</strong>：新增集成测试 <code>test_estimate_deviation_integration.mjs</code>，其中一条专门断言「不应出现 <code>INTERNAL_ERROR</code>」。</p>
+<h2 id="section-19">5.3 兼容性</h2>
+<table>
+<thead><tr><th>维度</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>向前兼容</td><td>✅ 新增可选行为，老调用不受影响</td></tr>
+<tr><td>向后兼容</td><td>✅ 无契约变更，回滚只需还原 <code>engine.js</code> 那 39 行</td></tr>
+<tr><td>依赖变更</td><td>✅ 无新增依赖（仅用 Node 内置 + 项目内模块）</td></tr>
+<tr><td>数据库 schema</td><td>✅ 无变更</td></tr>
+<tr><td>配置变更</td><td>✅ 无需改配置；阈值是代码常量</td></tr>
+<tr><td>多实例部署</td><td>⚠️ 去重表是<strong>进程内</strong> <code>Map</code>，多实例时各实例独立计数。同一告警在多实例下最多出现 N 次（N = 实例数）。当前单实例部署，无实际影响</td></tr>
+</tbody></table>
+<h2 id="section-20">5.4 回滚方式</h2>
+<table class="code"><tbody><tr><td>
+# 仅回滚接入（保留模块与测试，告警不生效但代码仍在）<br>git revert c4718a9<br>&nbsp;<br># 完全回滚（连同模块一起移除）<br>git revert c4718a9 15ed5cc
+</td></tr></tbody></table>
+<p>回滚后无需清理数据 —— 因为本次改动不含任何写入。</p>
+<h1 id="section-21">六、验证与测试情况</h1>
+<h2 id="section-22">6.1 单元测试（21 条，tests/test_estimate_deviation_warn.mjs）</h2>
+<table>
+<thead><tr><th>分组</th><th>关键断言</th></tr></thead>
+<tbody>
+<tr><td>阈值常量</td><td><code>DEVIATION_THRESHOLD === 0.08</code></td></tr>
+<tr><td>偏差计算</td><td>正负号保留；非法入参返回 <code>null</code> 不抛错</td></tr>
+<tr><td><strong>8% 边界</strong></td><td>8.0% 不报 / 8.001% 报 / -8.0% 不报 / -8.001% 报 / 7.9% 不报</td></tr>
+<tr><td><strong>三档不误报</strong></td><td>代入真实差距（4.4%~6.1%）全部不告警</td></tr>
+<tr><td>阈值必要性反证</td><td>断言 standard 固有差距大于 5% 且小于 8%（故 5% 会误报、8% 安全）</td></tr>
+<tr><td>去重</td><td>TTL 内抑制；换窗口各自告警；换组各自告警</td></tr>
+<tr><td>载荷</td><td>含组/窗口/初估/实稿/偏差/阈值/时间；<code>message</code> 区分「高于」「低于」</td></tr>
+<tr><td>投递安全</td><td>无回调降级 <code>console.warn</code>；回调抛错不影响主流程</td></tr>
+</tbody></table>
+<h2 id="section-23">6.2 集成测试（13 条，tests/test_estimate_deviation_integration.mjs）</h2>
+<p>走真实链路，四种偏差场景实测：</p>
+<table>
+<thead><tr><th>场景</th><th>偏差</th><th>出稿</th><th>告警</th></tr></thead>
+<tbody>
+<tr><td>基准</td><td>0%</td><td>200</td><td>0</td></tr>
+<tr><td><strong>固有差距</strong></td><td><strong>6.12%</strong></td><td>200</td><td><strong>0</strong> ✓</td></tr>
+<tr><td>阈值下沿</td><td>7.99%</td><td>200</td><td>0 ✓</td></tr>
+<tr><td><strong>阈值上沿</strong></td><td><strong>8.01%</strong></td><td>200</td><td><strong>1</strong> ✓</td></tr>
+<tr><td>明显偏离</td><td>20%</td><td>200</td><td>1 ✓</td></tr>
+<tr><td>反方向（实稿低于初估）</td><td>-15%</td><td>200</td><td>1 ✓</td></tr>
+</tbody></table>
+<p>另覆盖：无初估不报错、告警不阻止预算书生成、TTL 内重复出稿只报一次、审计 <code>detail</code> 字段完整。</p>
+<h2 id="section-24">6.3 反向验证</h2>
+<table>
+<thead><tr><th>破坏方式</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>阈值改为 5%</td><td>6 条单元测试变红，其中「三档真实差距全部不告警」直接指出误报</td></tr>
+<tr><td>把接入改成 <code>if (false)</code></td><td>6 条集成测试变红（8.01% / 20% / 反方向 / detail / 操作者 / 不阻断）</td></tr>
+</tbody></table>
+<h2 id="section-25">6.4 全量回归</h2>
+<table class="code"><tbody><tr><td>
+npm test  →  797 项，失败 0
+</td></tr></tbody></table>
+<p>改动前 763 项 → 改动后 797 项（+34），<strong>既有测试无一失败</strong>。</p>
+<h2 id="section-26">6.5 体检结果</h2>
+<table class="code"><tbody><tr><td>
+13 项检查，失败 0
+</td></tr></tbody></table>
+<h1 id="section-27">七、后续待办事项</h1>
+<h2 id="section-28">7.1 待产品决策（阻塞后续开发）</h2>
+<table>
+<thead><tr><th>编号</th><th>事项</th><th>现状</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td><strong>T-8a</strong></td><td>是否需要偏差监控</td><td>已实现（本变更）</td><td>请确认是否保留；若不保留可直接 revert</td></tr>
+<tr><td><strong>T-8b</strong></td><td>告警是否需外发（webhook / IM）</td><td>当前仅写审计 + 日志</td><td>现有 <code>onWarn</code> 已可插拔，接外部通道无需改模块</td></tr>
+<tr><td><strong>T-8c</strong></td><td>偏差口径是否合适</td><td>当前用 <code>(实稿-初估)/初估</code></td><td>另两种口径可选：<code>/实稿</code> 或绝对差额</td></tr>
+<tr><td><strong>T-8d</strong></td><td>8% 阈值是否合适</td><td>基于固有差距测算</td><td>若有更多业务数据，可重新校准</td></tr>
+</tbody></table>
+<h2 id="section-29">7.2 已知未做事项</h2>
+<table>
+<thead><tr><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>前置提示</td><td>当前只在<strong>出稿后</strong>告警。若需出稿前预警（让 AI 提前知道会偏离），需在 <code>/estimate</code> 阶段加逻辑</td></tr>
+<tr><td>前端展示</td><td>仅写审计，未在屏 30/31/32 展示偏差提示</td></tr>
+<tr><td>多实例去重</td><td>去重表是进程内 <code>Map</code>，多实例部署时需改为共享存储</td></tr>
+<tr><td>白名单</td><td>若某些组的合理偏差天然较大（如特殊户型），当前无豁免机制</td></tr>
+</tbody></table>
+<h2 id="section-30">7.3 建议的下一步</h2>
+<ol><li><strong>产品确认 T-8a/b/c/d</strong> —— 特别是阈值与口径</li><li><strong>观察一段时间</strong> —— 采集审计里 <code>BUDGET_ESTIMATE_DEVIATION</code> 的实际分布，据此校准阈值</li><li><strong>视情况接外部通道</strong> —— 若确认需要 IM 通知，实现 <code>onWarn</code> 回调即可，模块无需改动</li><li><strong>前端展示</strong> —— 若需要，在屏 32 出稿结果旁显示「较初估偏离 X%」</li></ol>
+<h1 id="section-31">附录 A：文件清单</h1>
+<table>
+<thead><tr><th>文件</th><th>类型</th><th>行数</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>shared/estimate_deviation_warn.js</code></td><td>新增</td><td>188</td><td>偏差告警模块</td></tr>
+<tr><td><code>shared/engine.js</code></td><td>修改</td><td>+39</td><td>1 行 import + 38 行调用块（含注释）</td></tr>
+<tr><td><code>tests/test_estimate_deviation_warn.mjs</code></td><td>新增</td><td>226</td><td>单元测试 21 条</td></tr>
+<tr><td><code>tests/test_estimate_deviation_integration.mjs</code></td><td>新增</td><td>173</td><td>集成测试 13 条</td></tr>
+<tr><td><strong>合计</strong></td><td></td><td><strong>626 行</strong></td><td><strong>全部新增，零删除</strong></td></tr>
+</tbody></table>
+<h1 id="section-32">附录 B：关键常量位置</h1>
+<table>
+<thead><tr><th>常量</th><th>值</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td><code>DEVIATION_THRESHOLD</code></td><td><code>0.08</code></td><td><code>shared/estimate_deviation_warn.js:30</code></td></tr>
+<tr><td><code>WARN_TTL_MS</code></td><td><code>10 <em> 60 </em> 1000</code></td><td><code>shared/estimate_deviation_warn.js:33</code></td></tr>
+<tr><td><code>WARN_ACTION</code></td><td><code>'BUDGET_ESTIMATE_DEVIATION'</code></td><td><code>shared/estimate_deviation_warn.js:36</code></td></tr>
+</tbody></table>
+<h1 id="section-33">附录 C：相关文档</h1>
+<ul><li><code>docs/AI预算员操作说明_20261208_v3.md</code> —— 7.8 节含 T-8 完整排查过程</li></ul>
+<p>（<strong>2026-12-09 更新</strong>：v4 已更正该节结论为「已实现」，见 <code>_v4.md</code> §7.8）</p>
+<ul><li><code>docs/权限矩阵契约规则说明_G11-G19_20261208_v1.md</code> —— 权限边界说明</li></ul>
+</section>
+</body>
+</html>

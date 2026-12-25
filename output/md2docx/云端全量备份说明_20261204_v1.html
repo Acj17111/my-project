@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>云端全量备份 · 说明与还原手册</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">云端全量备份 · 说明与还原手册</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、备份包含什么</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">关键集合行数（备份时实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">元数据（8 个键，全部备份）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、校验备份（还原前必做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">三、还原到云端（迁移失败时使用）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">四、还原到本地（用于离线核对，实操过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">五、还原 ≠ 可用备份（重要认知）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">六、备份脚本用法</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>备份时间</td><td><strong>2026-12-04 20:28:16</strong>（GMT+8）</td></tr>
+<tr><td>备份对象</td><td>云端库 <code>wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host</code></td></tr>
+<tr><td>数据规模</td><td><strong>1501 行 / 32 集合 / 8 元数据键 / 922,313 B</strong></td></tr>
+<tr><td>SHA-256</td><td><code>6c57c150fed7e95ebd9c51606339e6f5cfe4ea661612699ec03590f7dae8eb21</code></td></tr>
+<tr><td>校验状态</td><td>✅ 脚本自校验 PASS · ✅ 独立 <code>sha256sum -c</code> OK · ✅ <strong>还原实测 PASS</strong></td></tr>
+<tr><td>存放位置</td><td>项目内 <code>output/cloud-backup/20261204-202812/</code><br><strong>项目外</strong> <code>D:\workbuddy\_cloud-backup_20261204\20261204-202812\</code>（哈希一致）</td></tr>
+</tbody></table>
+<p class="quote">⚠️ <strong>本备份含 <code>passwordHash</code>、<code>sessions</code> 明文 token、客户手机号等敏感数据。禁止提交版本库、禁止外发。</strong></p>
+<h1 id="section-1">一、备份包含什么</h1>
+<table>
+<thead><tr><th>文件</th><th>内容</th><th>大小</th></tr></thead>
+<tbody>
+<tr><td><code>cloud-full.json</code></td><td><strong>完整文档</strong>，与 <code>store.json</code> 同构，可直接用于还原</td><td>922 KB</td></tr>
+<tr><td><code>records.ndjson</code></td><td>逐行原文（<code>collection</code> / <code>id</code> / <code>data</code>），便于按行审计</td><td>730 KB</td></tr>
+<tr><td><code>app_meta.ndjson</code></td><td>元数据逐键原文（含 <code>__order</code> / <code>counters</code> / <code>sessions</code>）</td><td>28 KB</td></tr>
+<tr><td><code>manifest.json</code></td><td>行数统计、每集合计数、哈希、时间戳</td><td>1.4 KB</td></tr>
+<tr><td><code>cloud-full.sha256</code></td><td>快照自身哈希（LF 换行，可直接 <code>sha256sum -c</code>）</td><td>82 B</td></tr>
+</tbody></table>
+<h2 id="section-2">关键集合行数（备份时实测）</h2>
+<table>
+<thead><tr><th>集合</th><th>行数</th></tr></thead>
+<tbody>
+<tr><td><code>archives</code></td><td><strong>810</strong></td></tr>
+<tr><td><code>groupAccounts</code></td><td><strong>201</strong></td></tr>
+<tr><td><code>groups</code></td><td><strong>90</strong></td></tr>
+<tr><td><code>flowStates</code> / <code>groupMembers</code> / <code>designatedMembers</code> / <code>audit</code></td><td>各 <strong>90</strong></td></tr>
+<tr><td><code>users</code></td><td><strong>6</strong></td></tr>
+<tr><td>其余 24 个集合</td><td>0–4 行</td></tr>
+</tbody></table>
+<h2 id="section-3">元数据（8 个键，全部备份）</h2>
+<p><code>schemaVersion</code> · <code>policyVersion</code> · <code>counters</code> · <code>countersV2</code> · <code>accounts</code> · <code>attachmentsMeta</code> · <code>sessions</code> · <strong><code>__order</code>（20,502 B / 32 集合）</strong></p>
+<p class="quote"><code>__order</code> 是「集合顺序 + 空集合存在性」的唯一载体。<strong>首版备份曾漏掉它（值为 null），会导致还原后数组顺序错乱</strong>，已修复并重新备份。当前备份 <code>hasOrder: true</code>。</p>
+<h1 id="section-4">二、校验备份（还原前必做）</h1>
+<table class="code"><tbody><tr><td>
+cd D:\workbuddy\2026-11-13-19-31-51<br>&nbsp;<br># 方式一：脚本自带校验（同时复核行数）<br>node scripts/backup_cloud_snapshot.mjs --verify &quot;output/cloud-backup/20261204-202812&quot;<br>&nbsp;<br># 方式二：独立哈希校验<br>cd output\cloud-backup\20261204-202812<br>sha256sum -c cloud-full.sha256
+</td></tr></tbody></table>
+<p><strong>期望输出</strong>：<code>PASS</code> / <code>cloud-full.json: OK</code></p>
+<p>若校验失败 → <strong>停止一切后续操作</strong>，从项目外副本重新取一份。</p>
+<h1 id="section-5">三、还原到云端（迁移失败时使用）</h1>
+<p class="quote">前提：已停写（停止服务、关闭计划任务），否则还原期间别人写入的行不会被清理。</p>
+<table class="code"><tbody><tr><td>
+cd D:\workbuddy\2026-11-13-19-31-51<br>&nbsp;<br># ① 先干跑（只读，不写云端）—— 看清会改什么<br>node scripts/restore_cloud_snapshot.mjs &quot;output/cloud-backup/20261204-202812/cloud-full.json&quot; --strict<br>&nbsp;<br># ② 确认无误后正式还原（双重确认参数缺一不可）<br>node scripts/restore_cloud_snapshot.mjs &quot;output/cloud-backup/20261204-202812/cloud-full.json&quot; `<br>  --apply --i-understand-this-overwrites-cloud
+</td></tr></tbody></table>
+<p><strong>退出码含义</strong></p>
+<table>
+<thead><tr><th>码</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>干跑无差异 / 正式还原成功且校验一致</td></tr>
+<tr><td>1</td><td>参数或文件错误（含缺少确认参数被拒绝）</td></tr>
+<tr><td>2</td><td>干跑发现差异但未 <code>--apply</code>（<strong>正常</strong>，提示你需要加参数）</td></tr>
+<tr><td>3</td><td>还原后校验不一致（数据未达预期）</td></tr>
+</tbody></table>
+<p><strong>已知限制（读源码确认，非推测）</strong></p>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>只增集合不删</strong></td><td><code>audit</code> / <code>sealedPackages</code> 在 <code>cloud_store.js:47</code> 属 <code>APPEND_ONLY_COLLECTIONS</code>，<strong>还原不会删除云端多出的行</strong>。<code>--strict</code> 会单独报告，需人工 SQL 处理</td></tr>
+<tr><td><strong>所有权删除</strong></td><td>残留清理只删 <code>load()</code> 时已存在的行（<code>_cloudIds</code>），所以<strong>必须先停写</strong>，否则停写期间别人写的行会残留</td></tr>
+<tr><td><strong><code>__order</code> 自动重建</strong></td><td>由 <code>_drain</code> 依据内存数组顺序重建（<code>cloud_store.js:488-541</code>），只要快照数组顺序正确，还原后顺序即正确</td></tr>
+</tbody></table>
+<p class="quote"><strong>⚙️ 已修复的缺陷（2026-12-04 回滚时暴露）</strong>：快照中存在 <code>__order</code> 字段时，直接交给 <code>CloudStore.replace()</code> 会触发 <code>DATABASE_21000: ON CONFLICT DO UPDATE command cannot affect row a second time</code>。 <strong>原因</strong>：<code>_drain</code> 会先遍历 doc 的非数组键把 <code>__order</code> 收进 <code>metaUpserts</code>（第 499 行）， 随后又依数组顺序<strong>自动重建</strong> <code>__order</code> 再 push 一次（第 540 行），同 key 两次即撞唯一约束。 <strong>修法</strong>：<code>restore_cloud_snapshot.mjs</code> 在 <code>replace()</code> 前剔除 <code>doc.__order</code>（该键本就该由 <code>_drain</code> 重建）。 快照中<strong>保留</strong> <code>__order</code> 仍有价值——可读、可审计、顺序来源可追溯，只是不再原样写回。</p>
+<p><strong>完成验证</strong>（2026-12-04 20:35 实跑）：</p>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>干跑（当前云端 = 备份状态）</td><td><strong>32 集合全一致，0 需补写 / 0 需删除</strong>，EXIT=0</td></tr>
+<tr><td>干跑后云端未变</td><td>groups 90 / audit 90 / <code>__order</code> 20502 B —— <strong>与备份时完全一致</strong></td></tr>
+<tr><td>差异识别（人为改快照为 85 组）</td><td>正确报 <code>[需删除] groups 快照 85 / 云端 90 → -5</code>，EXIT=2</td></tr>
+<tr><td>还原逻辑有效性（隔离环境）</td><td>坏数据（80 组 / accounts.total=999）→ 还原后 <strong>90 组 / 201</strong>，PASS</td></tr>
+<tr><td>防护：<code>--apply</code> 缺确认参数</td><td><strong>拒绝执行</strong>，EXIT=1</td></tr>
+<tr><td>防护：文件不存在 / 无参数</td><td>明确报错，EXIT=1</td></tr>
+<tr><td>manifest 交叉校验</td><td>快照 SHA 与 manifest 比对，不一致时<strong>拒绝继续</strong></td></tr>
+</tbody></table>
+<p>还原后验证：</p>
+<table class="code"><tbody><tr><td>
+node server/index.js<br>curl http://127.0.0.1:4174/api/health<br># 期望：groups=90, accounts.total=201, archives=810
+</td></tr></tbody></table>
+<h1 id="section-6">四、还原到本地（用于离线核对，实操过）</h1>
+<p>已验证可行的做法——把备份当 <code>store.json</code> 用：</p>
+<table class="code"><tbody><tr><td>
+$tmp = Join-Path $env:TEMP (&quot;restore_&quot; + (Get-Date -Format &#x27;yyyyMMddHHmmss&#x27;))<br>New-Item -ItemType Directory -Path $tmp | Out-Null<br>Copy-Item &quot;output\cloud-backup\20261204-202812\cloud-full.json&quot; (Join-Path $tmp &quot;store.json&quot;)<br>&nbsp;<br>$env:OPS_STORE=&#x27;file&#x27;<br>node -e &quot;import(&#x27;./shared/engine.js&#x27;).then(m=&gt;{const e=new m.OpsEngine({dataDir:process.argv[1]});console.log(&#x27;groups:&#x27;,e.d.groups.length)})&quot; $tmp
+</td></tr></tbody></table>
+<p><strong>实测结果</strong>（2026-12-04 20:30 已跑通）：</p>
+<table class="code"><tbody><tr><td>
+groups: 90<br>groupAccounts: 201<br>archives: 810<br>flowStates: 90<br>accounts.total: 201<br>/api/health: 200 groups=90<br>own001 登录: 200<br>结论: PASS 备份确实可还原
+</td></tr></tbody></table>
+<h1 id="section-7">五、还原 ≠ 可用备份（重要认知）</h1>
+<p>本次体检发现，项目里此前<strong>零可用备份</strong>：</p>
+<table>
+<thead><tr><th>文件</th><th>是否可用作备份</th></tr></thead>
+<tbody>
+<tr><td>云库本身</td><td>✅ <strong>唯一真值源</strong></td></tr>
+<tr><td><code>data/store.json</code></td><td>❌ 迁移前历史快照（已落后，且云模式根本不会读它）</td></tr>
+<tr><td><code>data/store.backup.json</code></td><td>❌ 同上，同盘同目录</td></tr>
+<tr><td><code>backups/store.pre-cloud-migration-*.json</code></td><td>❌ 名字最像备份，实际与 <code>store.json</code> 全等</td></tr>
+<tr><td><code>backups/cloud-residue-*.json</code></td><td>❌ 删除留痕，不是备份</td></tr>
+</tbody></table>
+<p><strong>本备份是该项目第一份真正可说"能还原"的云端全量备份</strong>，且经过实际加载验证。</p>
+<h1 id="section-8">六、备份脚本用法</h1>
+<table class="code"><tbody><tr><td>
+# 新建备份（默认写入 output/cloud-backup/&lt;时间戳&gt;/）<br>node scripts/backup_cloud_snapshot.mjs<br>&nbsp;<br># 指定输出目录<br>node scripts/backup_cloud_snapshot.mjs --out D:\backup\cloud<br>&nbsp;<br># 只校验已有备份，不联网<br>node scripts/backup_cloud_snapshot.mjs --verify &quot;output/cloud-backup/20261204-202812&quot;
+</td></tr></tbody></table>
+<p><strong>设计要点</strong>：复用 <code>CloudStore._fetchRows()</code> 的完整分页逻辑（云端 1501 行 ＞ SDK 单次 1000 行上限），避免自行分页导致"只备份了一部分"。</p>
+<p><em>备份完成于 2026-12-04 20:28。云端数据未做任何修改。</em></p>
+</section>
+</body>
+</html>

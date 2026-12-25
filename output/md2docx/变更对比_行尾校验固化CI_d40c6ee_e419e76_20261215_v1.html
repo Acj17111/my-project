@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更对比：行尾校验固化 CI（d40c6ee → e419e76，2026-12-15）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更对比：行尾校验固化 CI（d40c6ee → e419e76，2026-12-15）</p>
+<p class="cover-meta">编制日期：2026-12-15</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、TL;DR</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、改动项 1：post-push.yml 新增全量行尾校验步骤</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 改动内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 前后差异</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 主要影响</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、改动项 2：eol.yml 失败诊断输出精确化</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">3.1 改动内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.2 前后差异</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.3 主要影响</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">四、总体影响</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-15</td></tr>
+<tr><td>对比范围</td><td>基线 <code>d40c6ee</code> ↔ 目标 <code>e419e76</code>（父子提交，仅隔 1 个提交）</td></tr>
+<tr><td>涉及文件</td><td><code>.github/workflows/post-push.yml</code>、<code>.github/workflows/eol.yml</code></td></tr>
+<tr><td>变更规模</td><td>2 文件，+33 / −7</td></tr>
+<tr><td>目的</td><td>将「行尾不符」的修复固化为 CI 持续拦截，避免同类问题再次漏检</td></tr>
+</tbody></table>
+<h1 id="section-1">一、TL;DR</h1>
+<p><code>e419e76</code> 是 <code>d40c6ee</code> 之上的增量提交，<strong>核心是把行尾校验固化进推送后流水线</strong>：</p>
+<ol><li><code>post-push.yml</code> 新增全量行尾校验步骤（checkout 之后、统一校验入口之前），失败以非零状态码结束并输出违规文件清单。</li><li><code>eol.yml</code> 失败诊断的清单来源由 <code>git ls-files --eol | grep 'w/lf'</code> 改为 <code>check_eol_convention.mjs --list</code>，只输出<strong>真正违规</strong>的文件（豁免的 <code>w/lf</code> 不再混入）。</li></ol>
+<h1 id="section-2">二、改动项 1：post-push.yml 新增全量行尾校验步骤</h1>
+<h2 id="section-3">2.1 改动内容</h2>
+<table>
+<thead><tr><th>位置</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>新增步骤</td><td><code>Check EOL convention (all tracked files)</code>，位于 checkout + Setup Node/Python 之后、<code>Run post-push checks</code> 之前</td></tr>
+<tr><td>执行命令</td><td><code>node scripts/check_eol_convention.mjs --list &gt; /tmp/eol_violations.txt</code></td></tr>
+<tr><td>失败行为</td><td>输出 <code>::error::</code> + 违规文件数 + <code>cat</code> 文件清单 + 修复指引，<code>exit "$CODE"</code>（非零）</td></tr>
+<tr><td>通过行为</td><td>打印「行尾约定校验通过（全部已跟踪文本文件符合 .gitattributes）」</td></tr>
+<tr><td>附带调整</td><td>后续注释编号由 <code>3/4/5</code> 顺延为 <code>4/5/6</code></td></tr>
+</tbody></table>
+<h2 id="section-4">2.2 前后差异</h2>
+<table>
+<thead><tr><th>维度</th><th>改动前（<code>d40c6ee</code>）</th><th>改动后（<code>e419e76</code>）</th></tr></thead>
+<tbody>
+<tr><td>全量行尾校验</td><td>推送后流水线<strong>不含</strong>全量行尾校验；只有 <code>ci_post_push_check</code> 的 <code>eol</code> 组做<strong>增量</strong>（仅本次改动文件）</td><td>新增<strong>全量</strong>步骤：扫描所有受版本控制文件</td></tr>
+<tr><td>违规时是否拦截</td><td>若违规文件不在本次改动内，推送后流水线不会失败</td><td>任一受控文件行尾不符即非零退出、步骤失败</td></tr>
+<tr><td>违规文件清单</td><td>该步骤不存在</td><td><code>--list</code> 输出具体违规文件（含数量）</td></tr>
+<tr><td>基线来源</td><td>—</td><td>与 <code>eol.yml</code> 同源（同一 <code>check_eol_convention.mjs</code>）</td></tr>
+</tbody></table>
+<h2 id="section-5">2.3 主要影响</h2>
+<ol><li><strong>补上「历史遗留违规逃逸」缺口</strong>：全量步骤可在推送后立即拦截，不再依赖单独 workflow 或人工检查。</li><li>推送后流水线多一个步骤（秒级），不引入新依赖。</li><li>失败时给出可直接照做的修复方式（<code>git add --renormalize &lt;文件&gt;</code> 后重新检出）。</li></ol>
+<h1 id="section-6">三、改动项 2：eol.yml 失败诊断输出精确化</h1>
+<h2 id="section-7">3.1 改动内容</h2>
+<table>
+<thead><tr><th>位置</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>原命令</td><td><code>git ls-files --eol | grep 'w/lf' || true</code></td></tr>
+<tr><td>新命令</td><td><code>node scripts/check_eol_convention.mjs --list || true</code></td></tr>
+<tr><td>输出分组标题</td><td>由「当前 w/lf 的文件」改为「违规文件清单（仅违规项，豁免的 w/lf 不在其中）」</td></tr>
+<tr><td>注释</td><td>增补「为什么用 <code>--list</code> 而不是 <code>grep 'w/lf'</code>」的说明</td></tr>
+</tbody></table>
+<h2 id="section-8">3.2 前后差异</h2>
+<table>
+<thead><tr><th>维度</th><th>改动前（<code>d40c6ee</code>）</th><th>改动后（<code>e419e76</code>）</th></tr></thead>
+<tbody>
+<tr><td>清单内容</td><td><code>grep 'w/lf'</code> 列出全部 LF 文件，含 3 个<strong>按 <code>.gitattributes</code> 本就该是 LF</strong> 的豁免项（<code>.gitattributes</code> 自身、<code>scripts/ci_check_eol.sh</code>、<code>dist/check-remotes</code>）</td><td>只列<strong>不符合属性声明</strong>的违规文件</td></tr>
+<tr><td>与判定的关系</td><td>与校验判据不同源（自行 grep，可能与判定不一致）</td><td>与判定同源（同一脚本的 <code>--list</code>）</td></tr>
+<tr><td>排查误导风险</td><td>豁免项与违规项混排，易误导</td><td>无</td></tr>
+</tbody></table>
+<h2 id="section-9">3.3 主要影响</h2>
+<ol><li>失败诊断直接给出「真正要改的文件」，减少维护者逐项排除豁免文件的成本。</li><li>清单口径与主校验一致，避免「校验说违规、诊断却说没有」类矛盾。</li></ol>
+<h1 id="section-10">四、总体影响</h1>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>触发条件</td><td>两个 workflow 的 <code>on</code> 未变：<code>push</code>（master/main）、<code>pull_request</code>、<code>workflow_dispatch</code></td></tr>
+<tr><td>依赖</td><td>仍只用 <code>check_eol_convention.mjs</code>，未新增任何依赖</td></tr>
+<tr><td>现有行为</td><td><code>eol.yml</code> 主校验（<code>sh scripts/ci_check_eol.sh --require-no-autocrlf</code>）保持不变</td></tr>
+<tr><td>与增量检查关系</td><td><code>post-push</code> 既有全量步（新增）也有增量 eol 组（<code>ci_post_push_check</code>），二者互补不冲突</td></tr>
+<tr><td>提交历史</td><td><code>e419e76</code> 仅修改 2 个 yml；未改任何业务代码与脚本</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

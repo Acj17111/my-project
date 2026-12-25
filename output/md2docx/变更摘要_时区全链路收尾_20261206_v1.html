@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更摘要：时区问题全链路收尾</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更摘要：时区问题全链路收尾</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">修掉的 5 个 bug</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">⚠️ 四个函数不能改</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">写新代码四条</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">验证与经验</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>2026-12-06</strong> · <code>3cd216a</code>→<code>c8247b3</code> · 测试 <strong>340 → 578</strong> · 生产代码 <strong>+252 −86</strong></p>
+<p><strong>改动 4 个文件</strong>：<code>skeleton.js</code> +40−17（3 处时区 + 2 处 null 误判）· <code>app.js</code> +120−59（13 处时区 + 17 处过时数字 + 补 3 角色）· <code>engine.js</code> +69−9（「今天是哪天」改前端传）· <code>flow.js</code> +23−1（<code>monthsAfter</code> 跨时区不一致）。测试新增 12 文件 +3154 行，前端单测 <strong>0 → 208 项</strong>。</p>
+<h1 id="section-1">修掉的 5 个 bug</h1>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>fmtTime</code> 按 UTC 切片</td><td>通知/审计/审批签字时间<strong>整差一天</strong></td></tr>
+<tr><td>2</td><td><code>daysLeft=null</code> → <code>Number(null)===0</code></td><td>「到期日无效」错报「<strong>今天到期</strong>」</td></tr>
+<tr><td>3</td><td>归档表单默认日期用 <code>toISOString</code></td><td>东八区 0–8 点填成<strong>昨天</strong></td></tr>
+<tr><td>4</td><td>v1 界面 13 处 UTC 切片</td><td>同 #1；「封存计时起点」影响最大</td></tr>
+<tr><td>5</td><td><code>monthsAfter</code> 用本地 <code>setMonth</code></td><td>封存资格日期<strong>随部署时区漂移一天</strong></td></tr>
+</tbody></table>
+<p><code>#5</code> 实测：<code>2026-08-31T16:30Z +3月</code> → 东八区 <code>11-30</code> / UTC <code>12-01</code>，此值决定<strong>能否封存</strong>。</p>
+<h1 id="section-2">⚠️ 四个函数不能改</h1>
+<p><code>addDays</code> / <code>addYears</code> / <code>mondayOf</code> / <code>daysBetween</code> —— <strong>一行未改，也别改</strong>。改成本地时区会让<strong>每个日期前移一天</strong>，而 <code>addYears</code> 产出<strong>质保到期日</strong>。</p>
+<p>判据：「两个日期差几天」与<strong>容器</strong>有关 → 用 UTC 纯日期；「今天是哪天」与<strong>用户</strong>有关 → 前端传 <code>todayLocalDate()</code>。</p>
+<p>守卫在 <code>tests/test_request_today.mjs:188</code>，实测去掉 <code>Z</code> → <strong>9 项失败</strong>。</p>
+<h1 id="section-3">写新代码四条</h1>
+<table class="code"><tbody><tr><td>
+时间戳                 → fmtLocalDT / fmtLocalDate<br>纯日期（planStart 等）  → 继续用 fmtDate（别换成会偏移的版本）<br>「默认填今天」          → todayLocalDate()，禁用 toISOString().slice<br>新端点涉及「今天」       → 接受 ?today=，走 requestToday(query, this.now())
+</td></tr></tbody></table>
+<p>守卫：以上四条都写成了测试，改错测试会挂（<code>Date.parse</code> 现扫 24 处 0 违规）。</p>
+<h1 id="section-4">验证与经验</h1>
+<p><strong>变异 16 项全抓。</strong> 最有说服力：<code>addDays</code> 去掉 <code>Z</code> → <strong>9 项失败</strong>（周排产/验收签署/质保起算全崩），证明「改算法」是错方向。</p>
+<p><strong>我自己引入又修好的 3 个错</strong>：<code>requestToday</code> 绕过引擎时钟 · 测试在空态上假通过 · 守卫按行判断漏掉同行第二个调用。</p>
+<p><strong>一句话经验</strong>：修一类问题要按语义找，不能按字面找。按函数名 grep 漏了 <code>fmtTime</code>；按阿拉伯数字 grep 漏了中文「六个角色入口」。所以把规则写成测试，让机器全量扫。</p>
+<p>详细：<code>变更说明_前端单测与时区修复_20261206_v1/</code>、<code>变更说明_时区守卫公用化_20261206_v1/</code>、<code>v1界面时区漏洞清单_20261206_v1/</code></p>
+</section>
+</body>
+</html>

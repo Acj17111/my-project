@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 名册席位占位自检（seatMismatch）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 名册席位占位自检（seatMismatch）</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么要改：一个静默的风险</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 「编制容量」是怎么算的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 数据链路里有一个去重</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 于是会出现这个情况</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 当前是否会触发</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、具体改动</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">3.1 为什么用条件展开 ...(...) 而不是永远给 0</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.2 为什么不直接改 agentSeatSnapshot</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">四、测试</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">4.1 为什么必须手工构造</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.2 用例断言三件事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">4.3 构造方式（这里有个坑，值得记录）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">五、验证结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">5.1 正常路径（线上满编）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">5.2 异常路径（手工构造缺陷）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">5.3 反向验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">5.4 回归</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">六、各相关方的行动项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-20">开发</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">前端</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">运维 / 数据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">需知悉</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-24">七、这条变更的定位</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261210-05</td></tr>
+<tr><td>提交</td><td><code>5b57bd4</code></td></tr>
+<tr><td>日期</td><td>2026-12-10 18:05</td></tr>
+<tr><td>变更类型</td><td>新增观测能力（<strong>不改变任何既有计算</strong>）</td></tr>
+<tr><td>影响范围</td><td><code>GET /api/v2/agents</code> 的 <code>summary</code> 字段</td></tr>
+<tr><td>向后兼容</td><td>✅ <strong>完全兼容</strong>。对齐时不输出新键，既有消费方无感</td></tr>
+<tr><td>需团队做什么</td><td>无需改动代码。若将来 <code>summary</code> 出现 <code>seatMismatch</code>，说明席位数据有缺陷，需排查</td></tr>
+</tbody></table>
+<h1 id="section-1">一、这次改了什么（一句话版）</h1>
+<p>给 AI 智能体名册的 <code>summary</code> 加了一个<strong>自检告警</strong>：当「实际席位占位」与「编制容量」对不上时，显式多给一个 <code>seatMismatch</code> 字段，把原本<strong>静默</strong>的数据缺陷变成<strong>可观测</strong>的。</p>
+<p><strong>4 行代码，不动任何既有计算。</strong></p>
+<h1 id="section-2">二、为什么要改：一个静默的风险</h1>
+<h2 id="section-3">2.1 「编制容量」是怎么算的</h2>
+<table class="code"><tbody><tr><td>
+// engine.js:3059<br>const totalSeatSlots = seats.size * AGENT_SEAT_TYPES.length;   // 组数 × 2 类席位
+</td></tr></tbody></table>
+<p><code>seats</code> 来自 <code>agentSeatSnapshot()</code>，它遍历 <code>d.groups</code> 每组写一条，所以 <code>seats.size</code> <strong>严格等于组数</strong>。</p>
+<p><strong>当前实测</strong>：30 组 × 2 = <strong>60 个席位槽</strong>。</p>
+<h2 id="section-4">2.2 数据链路里有一个去重</h2>
+<p><code>agentSeatSnapshot</code> 通过 <code>designatedIds()</code> 取席位，而这个函数末尾（<code>engine.js:1143</code>）：</p>
+<table class="code"><tbody><tr><td>
+return out.filter((v, i, a) =&gt; v.userId &amp;&amp; a.findIndex(x =&gt; x.userId === v.userId) === i);
+</td></tr></tbody></table>
+<p><strong>它按 <code>userId</code> 去重。</strong></p>
+<h2 id="section-5">2.3 于是会出现这个情况</h2>
+<p>如果一个账号<strong>同时占</strong>同组的 <code>aiBudgetIds</code> 和 <code>aiDocIds</code>：</p>
+<table>
+<thead><tr><th>环节</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>designatedIds</code> 返回</td><td>只保留第一条（role 为 <code>AI_BUDGET</code> 那条）</td></tr>
+<tr><td>该组的 <code>aiDocIds</code></td><td>变成 <strong>空数组</strong></td></tr>
+<tr><td>实际占位总数</td><td><strong>59</strong></td></tr>
+<tr><td><code>totalSeatSlots</code></td><td>仍是 <strong>60</strong>（按组数×2 算，不受影响）</td></tr>
+</tbody></table>
+<p><strong>问题在于它是静默的</strong>：不报错、不崩溃、日志里没有任何痕迹。<code>totalSeatSlots</code> 显示 60，看起来完全合理，但实际只有 59 个人在任。</p>
+<h2 id="section-6">2.4 当前是否会触发</h2>
+<p><strong>不会。</strong> 实测确认：</p>
+<table class="code"><tbody><tr><td>
+跨类型重复的组数: 0
+</td></tr></tbody></table>
+<p>原因：种子数据里 5 个 <code>AI_BUDGET</code> 账号（<code>gacct-aib-00x</code>）与 5 个 <code>AI_DOC</code> 账号（<code>gacct-aid-00x</code>）是<strong>完全分离的两批 id</strong>，没有交叉。</p>
+<p><strong>但这个状态可以被造出来</strong>：</p>
+<ul><li>管理后台手工改席位</li><li>迁移/修复脚本</li><li>将来若出现「一个 AI 兼任预算员 + 资料员」的产品需求</li></ul>
+<h1 id="section-7">三、具体改动</h1>
+<p><strong>文件</strong>：<code>shared/engine.js</code>（+18 / -1）</p>
+<p><strong>位置</strong>：<code>agentRosterView</code> 内，<code>totalSeatSlots</code> 计算之后</p>
+<table class="code"><tbody><tr><td>
+  const totalSeatSlots = seats.size * AGENT_SEAT_TYPES.length;<br>&nbsp;<br>+ // 【席位占位自检】名义上实际占位应等于 totalSeatSlots，但有一个已知边界：<br>+ // agentSeatSnapshot 走 designatedIds，而它在 :1143 按 userId 去重 ——<br>+ // 若某个账号同时占同组的 aiBudgetIds 与 aiDocIds，只会保留第一条，<br>+ // 该组另一类席位变空，于是实际占位 &lt; 编制容量，而 totalSeatSlots 仍是 组数×2。<br>+ // 当前数据未触发（5 个 aib 账号与 5 个 aid 账号完全分离），但该状态一旦出现是**静默的**：<br>+ // 不报错、不崩溃，只是 totalSeatSlots 看起来合理却是假的。<br>+ // 故这里如实算一遍实际占位，对不上就在 summary 里显式多给一个 seatMismatch，<br>+ // 把「静默」变成「可观测」。正常情况（对齐）不输出该键，不改变既有 summary 形状。<br>+ let actualSeats = 0;<br>+ for (const s of seats.values()) actualSeats += s.aiBudgetIds.length + s.aiDocIds.length;<br>+<br>  const data = {<br>    items,<br>    summary: {<br>-     total: items.length, byRole, groupsWithSeat, totalSeatSlots,<br>+     total: items.length, byRole, groupsWithSeat, totalSeatSlots,<br>+     // 唯一例外是 seatMismatch：它不是新指标，而是「上面那 4 个键之间不自洽」的告警，<br>+     // 只在真的对不上时才出现。<br>+     ...(actualSeats !== totalSeatSlots ? { seatMismatch: totalSeatSlots - actualSeats } : {}),<br>    },
+</td></tr></tbody></table>
+<h2 id="section-8">3.1 为什么用条件展开 ...(...) 而不是永远给 0</h2>
+<p><strong>对齐时（正常情况）不输出该键。</strong></p>
+<p>如果永远输出 <code>seatMismatch: 0</code>：</p>
+<ul><li>前端/脚本若按「字段存在即告警」判断，会误报</li><li><code>summary</code> 的键集合会变成动态的（4 个 vs 5 个），消费方需要额外处理</li><li>更重要的是：<strong>正常数据也带告警字段，等于没告警</strong></li></ul>
+<p>条件展开让「有缺陷」成为可检测的信号，而不污染正常路径。</p>
+<h2 id="section-9">3.2 为什么不直接改 agentSeatSnapshot</h2>
+<p>它是名册的核心数据源，改它会连带影响：</p>
+<table>
+<thead><tr><th>受影响字段</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>items[].groupCodes</code></td><td>每个 AI 服务哪些组</td></tr>
+<tr><td><code>items[].groupCount</code></td><td>服务组数</td></tr>
+<tr><td><code>summary.groupsWithSeat</code></td><td>有席位的组数</td></tr>
+<tr><td><code>summary.totalSeatSlots</code></td><td>编制容量</td></tr>
+</tbody></table>
+<p><strong>需重跑 45 项相关测试</strong>，风险面远大于「加一个观测点」。</p>
+<p>本次方案只加观测，不动计算 —— 达到「缺陷可见」的目的，同时把风险控制在最小。</p>
+<h1 id="section-10">四、测试</h1>
+<p><strong>文件</strong>：<code>tests/test_agents_roster_v2.mjs</code>（+34 行，16 → <strong>17 项</strong>）</p>
+<h2 id="section-11">4.1 为什么必须手工构造</h2>
+<p>种子数据不触发这个缺陷（跨类型重复组数 = 0），所以<strong>必须手工造出缺陷</strong>，否则这段防御代码等于没被人验证过。</p>
+<h2 id="section-12">4.2 用例断言三件事</h2>
+<table>
+<thead><tr><th>#</th><th>断言</th><th>意义</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>基线满编时 <code>seatMismatch</code> <strong>不存在</strong></td><td>对齐时不输出，否则正常数据也带告警</td></tr>
+<tr><td>2</td><td>构造缺陷后 <code>seatMismatch === 1</code></td><td>防御确实生效</td></tr>
+<tr><td>3</td><td>此时 <code>totalSeatSlots</code> <strong>仍是 60</strong></td><td>证明是「容量与实际不符」，不是「数字变小了」</td></tr>
+</tbody></table>
+<p>第 3 条是关键：如果只断言「出现了 seatMismatch」，无法区分「容量对但占位少」与「容量算错了」。</p>
+<h2 id="section-13">4.3 构造方式（这里有个坑，值得记录）</h2>
+<table class="code"><tbody><tr><td>
+// ✅ 正确：改索引<br>const row = e.idx.membersByProjectId.get(&#x27;PG-001&#x27;);<br>row.aiDocIds = [row.aiBudgetIds[0]];<br>&nbsp;<br>// ❌ 错误：改原始集合<br>e.d.designatedMembers.find(r =&gt; r.groupCode === &#x27;PG-001&#x27;).aiDocIds = [...];
+</td></tr></tbody></table>
+<p><strong>为什么改原始集合无效</strong>：<code>designatedIds()</code> 从 <strong><code>idx.membersByProjectId</code></strong> 读（索引做了归一化），<code>agentSeatSnapshot</code> 走的是索引，不是原始集合。</p>
+<p>我第一版测试就是改错了地方，导致 <code>seatMismatch</code> 没出现，<strong>看起来像防御失效</strong>。查下去才发现是构造方式的问题，不是代码的问题。</p>
+<p class="quote"><strong>给后续维护者的提醒</strong>：本项目多处数据有「原始集合 + idx 索引」两份。写测试要确认被测代码读哪一份，否则会得出「代码写错了」的错误结论。</p>
+<h1 id="section-14">五、验证结果</h1>
+<h2 id="section-15">5.1 正常路径（线上满编）</h2>
+<table class="code"><tbody><tr><td>
+summary: {&quot;total&quot;:10,&quot;byRole&quot;:{&quot;AI_BUDGET&quot;:5,&quot;AI_DOC&quot;:5},&quot;groupsWithSeat&quot;:30,&quot;totalSeatSlots&quot;:60}<br>seatMismatch 存在? 否   ← 正确：满编不该有告警
+</td></tr></tbody></table>
+<p><strong><code>summary</code> 的形状与改动前完全一致</strong>，既有消费方无感。</p>
+<h2 id="section-16">5.2 异常路径（手工构造缺陷）</h2>
+<table class="code"><tbody><tr><td>
+summary: {&quot;total&quot;:10,...,&quot;totalSeatSlots&quot;:60,&quot;seatMismatch&quot;:1}
+</td></tr></tbody></table>
+<p><code>totalSeatSlots</code> 仍是 60，差值为 1 —— 与实际占位 59 完全对应。</p>
+<h2 id="section-17">5.3 反向验证</h2>
+<p><strong>移除 <code>seatMismatch</code> 输出 → 新用例必须红 → 恢复后全绿</strong></p>
+<table class="code"><tbody><tr><td>
+not ok 17 - agents · 同账号占两类席位时，summary 必须显式给出 seatMismatch（而不是静默虚高）<br># pass 16  # fail 1
+</td></tr></tbody></table>
+<p>恢复后 <code># pass 17 / # fail 0</code>，<code>grep TEMP-REVERSE</code> 无残留。</p>
+<h2 id="section-18">5.4 回归</h2>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>test_agents_roster_v2</code></td><td><strong>17 项全绿</strong>（16 → 17）</td></tr>
+<tr><td><code>test_agent_calls_v2</code></td><td>29 项全绿</td></tr>
+<tr><td><code>test_screen_acl_v2</code></td><td>11 项全绿</td></tr>
+<tr><td><code>test_budget_split_v2</code></td><td>18 项全绿</td></tr>
+<tr><td><strong>全量测试</strong></td><td><strong>955 项通过，失败 0</strong></td></tr>
+<tr><td><code>npm run verify</code></td><td><strong>PASS 22 项，失败 0</strong></td></tr>
+<tr><td><code>check:v2api</code></td><td>75 / 75</td></tr>
+<tr><td>服务</td><td>运行中 PID 19992，健康 UP</td></tr>
+</tbody></table>
+<h1 id="section-19">六、各相关方的行动项</h1>
+<h2 id="section-20">开发</h2>
+<ul><li>无需改代码。</li><li>提醒：<strong>写测试若要构造席位缺陷，改 <code>idx.membersByProjectId</code> 而不是 <code>d.designatedMembers</code></strong>（见 4.3）。</li></ul>
+<h2 id="section-21">前端</h2>
+<ul><li><code>summary</code> 新增 <code>seatMismatch</code> 为<strong>可选键</strong>。当前不需要展示，也不必处理。</li><li>若将来要在屏 22 展示，语义是：<strong>「编制容量比实际在任多出 N 个」</strong>，通常意味着有组的两类 AI 席位被同一个账号占用。</li></ul>
+<h2 id="section-22">运维 / 数据</h2>
+<ul><li>若某天 <code>GET /api/v2/agents</code> 的 <code>summary</code> 出现 <code>seatMismatch</code>，说明<strong>席位数据有缺陷</strong>，需要检查是否有账号同时被配到同组的 <code>aiBudgetIds</code> 与 <code>aiDocIds</code>。</li></ul>
+<h2 id="section-23">需知悉</h2>
+<ul><li>本次<strong>没有改动</strong> <code>totalSeatSlots</code> 的计算方式，也没有改动 <code>agentSeatSnapshot</code>。只是加了一个自检。</li></ul>
+<h1 id="section-24">七、这条变更的定位</h1>
+<p><strong>它不是修 bug，而是加仪表。</strong></p>
+<p>现状是「没有问题」（跨类型重复组数 = 0），但问题的形态是<strong>静默的</strong> —— 一旦发生，没有任何信号。这次改动让信号出现。</p>
+<table>
+<thead><tr><th></th><th>改之前</th><th>改之后</th></tr></thead>
+<tbody>
+<tr><td>数据对齐</td><td><code>totalSeatSlots: 60</code></td><td><code>totalSeatSlots: 60</code>（无变化）</td></tr>
+<tr><td>数据有缺陷</td><td><code>totalSeatSlots: 60</code>（<strong>假的，无任何提示</strong>）</td><td><code>totalSeatSlots: 60, seatMismatch: 1</code>（<strong>显式暴露</strong>）</td></tr>
+</tbody></table>
+<p><strong>变更生成</strong>：2026-12-10 18:05</p>
+<p><strong>关联分析</strong>：<code>docs/分析_agentRosterView口径_20261210.md</code>（该文档结论：遍历逻辑与 summary 口径均<strong>不是缺陷</strong>，只有跨类型去重这一未触发的边界值得防）</p>
+<p><strong>代码改动</strong>：<code>shared/engine.js</code> +18/−1 · <code>tests/test_agents_roster_v2.mjs</code> +34</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>三个待确认事项 · 实现建议</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">三个待确认事项 · 实现建议</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">待确认 #1 · AI 能否查看自己的调用记录</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 现状核实</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 一个必须先讲清的影响</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 建议方案：有条件放开（推荐 B）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">1.4 我的建议</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">待确认 #2 · 屏 33「查漏」是否补齐</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">2.1 现状核实（这一项比预想的复杂）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">2.2 建议方案：先做轻量版（推荐 A）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">2.3 我的建议</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">待确认 #3 · unsplit 是否记入调用记录</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">3.1 现状核实</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">3.2 建议：补记（推荐）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">3.3 一个要注意的副作用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">3.4 若决定不补记</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">四项汇总</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-21">建议的执行顺序</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">需要产品回答的三个问题</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>ADV-20261210-01</td></tr>
+<tr><td>日期</td><td>2026-12-10 16:35</td></tr>
+<tr><td>上游</td><td><code>docs/AI预算员职责对照表_产品确认_20261210.md</code> 第七章</td></tr>
+<tr><td>状态</td><td><strong>建议稿，待产品决策</strong>；本文不含代码改动</td></tr>
+<tr><td>结论摘要</td><td>#1 建议<strong>有条件放开</strong> · #2 建议<strong>缩小范围后补齐</strong> · #3 建议<strong>补记</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">待确认 #1 · AI 能否查看自己的调用记录</h1>
+<h2 id="section-2">1.1 现状核实</h2>
+<table>
+<thead><tr><th>事实</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>后端有显式门禁</td><td><code>engine.js:310</code> <code>AGENT_ROSTER_ROLES = ['OWNER','PROJECT_ADMIN','ADMIN']</code></td></tr>
+<tr><td>两端点共用同一门禁</td><td><code>engine.js:5345</code> 的 <code>if</code> 同时覆盖 <code>/agents</code> 与 <code>/agents/actions</code></td></tr>
+<tr><td>AI 实测被拒</td><td><code>GET /api/v2/agents</code>（aib001）→ <code>403 PERMISSION_DENIED</code></td></tr>
+<tr><td>AI 的动作确有记录</td><td><code>agentCalls</code> 实测四类齐全 <code>{EST:12, ITER:1, CREATE:2, SPLIT:2}</code></td></tr>
+<tr><td><strong>名册无按角色过滤</strong></td><td><code>agentRosterView</code>（<code>:2996</code>）遍历<strong>全部</strong> <code>role</code> 匹配 <code>/^AI_/</code> 的账号，共 10 个</td></tr>
+<tr><td><strong>summary 明确是全平台口径</strong></td><td><code>:3055</code> 注释原文「它是「全平台名册」口径」，<code>totalSeatSlots = seats.size × 2 = 60</code></td></tr>
+<tr><td><strong>actions 支持过滤</strong></td><td><code>:5353</code> 支持 <code>?agentId=</code>，<code>:5355</code> 按 agentId 精确筛选</td></tr>
+</tbody></table>
+<h2 id="section-3">1.2 一个必须先讲清的影响</h2>
+<p><strong>这两处改动不是「让 AI 看到自己的记录」，而是「让 AI 看到全平台名册」。</strong></p>
+<p>因为 <code>agentRosterView</code> 没有任何按角色收窄的逻辑。一旦 <code>AGENT_ROSTER_ROLES</code> 加入 <code>AI_BUDGET</code>：</p>
+<table>
+<thead><tr><th>放开后 AI 能看到</th><th>是否合理</th></tr></thead>
+<tbody>
+<tr><td>全平台 10 个 AI 账号的编号、名称、状态、服务组数</td><td>⚠️ 跨租户信息</td></tr>
+<tr><td>每个 AI 的本周调用次数</td><td>⚠️ 同业可比数据</td></tr>
+<tr><td>若不带 <code>?agentId=</code>，<code>/agents/actions</code> 返回<strong>全平台</strong>所有调用记录</td><td>⚠️ <strong>含其他组的金额、触发人</strong></td></tr>
+<tr><td>自己的调用记录</td><td>✅ 这是需求本身</td></tr>
+</tbody></table>
+<p><strong>如果只改两处（常量 + 菜单），AI 会连带看到其他组的预算金额。</strong> 这比「看不到自己的记录」问题更大。</p>
+<h2 id="section-4">1.3 建议方案：有条件放开（推荐 B）</h2>
+<h3 id="section-5">方案 A · 只改两处（产品原设想）</h3>
+<table>
+<thead><tr><th>改动点</th><th>文件:行</th><th>改法</th></tr></thead>
+<tbody>
+<tr><td>① 后端白名单</td><td><code>engine.js:310</code></td><td><code>['OWNER','PROJECT_ADMIN','ADMIN','AI_BUDGET','AI_DOC']</code></td></tr>
+<tr><td>② 菜单准入</td><td><code>screen_acl.js:73</code></td><td><code>roles: ['PROJECT_ADMIN','OWNER','AI_BUDGET','AI_DOC']</code></td></tr>
+</tbody></table>
+<p><strong>改动量</strong>：2 行</p>
+<p><strong>风险</strong>：AI 可读全平台名册与全平台调用记录（含他组金额）—— <strong>不建议</strong></p>
+<h3 id="section-6">方案 B · 放开 + 服务端强制收窄（推荐）</h3>
+<p>在方案 A 基础上，增加两处收窄：</p>
+<table>
+<thead><tr><th>改动点</th><th>文件:行</th><th>改法</th></tr></thead>
+<tbody>
+<tr><td>③ <code>/agents</code> 按角色裁剪</td><td><code>engine.js:2996</code> <code>agentRosterView</code> 开头</td><td>AI 角色只返回「自己那一行」，<code>summary</code> 也只算自己</td></tr>
+<tr><td>④ <code>/agents/actions</code> 强制过滤</td><td><code>engine.js:5353</code></td><td>AI 角色忽略外部传的 <code>agentId</code>，<strong>强制</strong>为 <code>ctx.p.userId</code></td></tr>
+</tbody></table>
+<p><strong>改动量</strong>：2 行常量/菜单 + 约 12 行收窄逻辑</p>
+<p><strong>收益</strong>：AI 看到「我的调用记录」，不泄露他人数据</p>
+<p><strong>③ 的实现要点</strong>（不写代码，只给逻辑）：</p>
+<table class="code"><tbody><tr><td>
+在 agentRosterView 里，构造 items 之后：<br>  若 ctx.p.role 以 &#x27;AI_&#x27; 开头：<br>    items = items.filter(a =&gt; String(a.id) === String(ctx.p.userId))<br>    summary 相应重算（total / byRole / groupsWithSeat 基于过滤后的 items）<br>&nbsp;<br>在 /agents/actions 分支：<br>  若 ctx.p.role 以 &#x27;AI_&#x27; 开头：<br>    qAgentId = String(ctx.p.userId)     // 覆盖外部传值，不信任 query
+</td></tr></tbody></table>
+<p><strong>关键：必须服务端强制，不能靠前端传 <code>?agentId=</code>。</strong> 否则 AI 改个 URL 就能看别人的记录。</p>
+<h3 id="section-7">方案 C · 不改，保持现状（也是可接受选项）</h3>
+<table>
+<thead><tr><th>理由</th></tr></thead>
+<tbody>
+<tr><td>「AI 的调用记录」本质是<strong>运营数据</strong>（给管理者看 AI 干得怎么样），不是给 AI 自己看的</td></tr>
+<tr><td>屏 22 标题是「AI 智能体中心」，定位是<strong>管理台</strong>，不是 AI 的个人主页</td></tr>
+<tr><td>现状后端与菜单一致，没有 bug</td></tr>
+</tbody></table>
+<h2 id="section-8">1.4 我的建议</h2>
+<p><strong>选 B</strong>，但<strong>前提是产品认可「AI 应该看到自己的工作记录」这个需求</strong>。</p>
+<p>如果产品认为「调用记录是运营数据，AI 不需要看」，那选 <strong>C</strong>（不改）比选 A 更好——因为 A 会造成信息泄露。</p>
+<p><strong>决策问句</strong>：</p>
+<p class="quote">AI 预算员需要知道自己这周算了几次价吗？ - 需要 → 选 B（含服务端收窄） - 不需要 → 选 C（保持现状）</p>
+<h1 id="section-9">待确认 #2 · 屏 33「查漏」是否补齐</h1>
+<h2 id="section-10">2.1 现状核实（这一项比预想的复杂）</h2>
+<table>
+<thead><tr><th>事实</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>屏 33 标题含「查漏」</td><td><code>index.html</code> <code>unit-title</code> = 「报价清单拆分与查漏」</td></tr>
+<tr><td>实现无查漏</td><td><code>grep 查漏|crossCheck|checkGaps</code> 在 <code>engine.js</code> / <code>budget_tiers.js</code> = <strong>0 命中</strong></td></tr>
+<tr><td><strong>split 是纯比例计算</strong></td><td><code>budget_tiers.js:187-199</code> <code>splitAmounts</code>：<code>material = round(total×ratio)</code>，<code>auxiliary = total - material - labor</code></td></tr>
+<tr><td><strong>没有「清单项」明细</strong></td><td><code>book.split.lists[*]</code> 只有 <code>{ratio, amount, count, sentQuoteIds}</code>，<strong>没有条目数组</strong></td></tr>
+</tbody></table>
+<p><strong>这个事实很关键</strong>：当前「清单」只是「一个金额 + 一个项数」，<strong>没有具体条目</strong>。</p>
+<p>所以「查漏」有两种完全不同的实现路径，成本差 10 倍以上：</p>
+<table>
+<thead><tr><th>路径</th><th>能查什么</th><th>前提</th><th>成本</th></tr></thead>
+<tbody>
+<tr><td><strong>轻量版</strong></td><td>三清单金额/项数是否自洽（<code>sum === amountTotal</code>、<code>count</code> 是否等于档位配置）</td><td>现有数据够</td><td><strong>小</strong></td></tr>
+<tr><td><strong>完整版</strong></td><td>清单条目是否漏项、与图纸/工程量清单交叉比对</td><td><strong>需要先有「清单条目」数据模型</strong></td><td><strong>大</strong></td></tr>
+</tbody></table>
+<h2 id="section-11">2.2 建议方案：先做轻量版（推荐 A）</h2>
+<h3 id="section-12">方案 A · 轻量版「自洽性校验」（推荐先行）</h3>
+<p>在 <code>split</code> 响应里加一个 <code>checks</code> 段，做<strong>可验证的 4 项检查</strong>：</p>
+<table>
+<thead><tr><th>#</th><th>检查项</th><th>判据</th><th>数据来源</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td>三清单金额之和 === 整档总额</td><td><code>material + labor + auxiliary === book.amountTotal</code></td><td>已有</td></tr>
+<tr><td>C2</td><td>三清单项数之和 === 档位配置总项数</td><td><code>cnt.material + cnt.labor + cnt.aux === tier.counts 总和</code></td><td>已有</td></tr>
+<tr><td>C3</td><td>各清单金额 === 比例 × 总额（辅材按差额）</td><td>与 <code>splitAmounts</code> 复算一致</td><td>已有</td></tr>
+<tr><td>C4</td><td>差额补齐是否落在辅材</td><td><code>auxiliary === total - material - labor</code></td><td>已有</td></tr>
+</tbody></table>
+<p><strong>为什么这算「查漏」</strong>：C1/C2 就是在查「有没有漏掉的钱或项」——如果三项之和 ≠ 总额，就说明有漏。</p>
+<p><strong>改动范围</strong>：</p>
+<table>
+<thead><tr><th>文件</th><th>改动</th><th>量</th></tr></thead>
+<tbody>
+<tr><td><code>shared/budget_tiers.js</code></td><td>新增 <code>export function splitChecks(split, book)</code></td><td>~30 行</td></tr>
+<tr><td><code>shared/engine.js</code> <code>split</code> 端点</td><td>返回值的 <code>split</code> 里加 <code>checks</code></td><td>~3 行</td></tr>
+<tr><td><code>public/v2/skeleton.js</code> 屏 33</td><td>渲染 checks（通过显示 ✓，不符显示 ✗）</td><td>~25 行</td></tr>
+<tr><td><code>tests/test_budget_split_v2.mjs</code></td><td>新增 checks 用例</td><td>~20 行</td></tr>
+</tbody></table>
+<p><strong>总计约 80 行</strong>，风险低（纯读计算，不写库）。</p>
+<h3 id="section-13">方案 B · 完整版「条目级查漏」（不建议现在做）</h3>
+<p>需要先补：</p>
+<table>
+<thead><tr><th>缺口</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>「清单条目」数据模型</td><td>现在 <code>lists[*]</code> 只有 amount/count，没有 items[]</td></tr>
+<tr><td>条目来源</td><td>从图纸/工程量清单导入，或 AI 生成</td></tr>
+<tr><td>比对基准</td><td>需要一个「应有条目」的参考集才能查漏</td></tr>
+</tbody></table>
+<p><strong>这是一个新功能，不是一个修复</strong>：涉及数据模型变更、导入流程、AI 生成逻辑。建议<strong>独立立项</strong>，不在本轮做。</p>
+<h2 id="section-14">2.3 我的建议</h2>
+<p><strong>先做 A（约 80 行，风险低），B 独立立项。</strong></p>
+<p>理由：</p>
+<ol><li>屏标题承诺了「查漏」，只做拆分属于<strong>名不副实</strong>——A 能用小成本兑现承诺</li><li>A 的四项检查都是<strong>可验证的客观事实</strong>，不会产生误报</li><li>B 需要新数据模型，是产品级决策，不该混在这个修复里</li></ol>
+<p><strong>如果产品认为 A 不够「AI」</strong>，那要接受 B 是一个独立项目（预估远超 80 行），需要单独立项评审。</p>
+<h1 id="section-15">待确认 #3 · unsplit 是否记入调用记录</h1>
+<h2 id="section-16">3.1 现状核实</h2>
+<table>
+<thead><tr><th>事实</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>split 记调用</td><td><code>engine.js</code> split 端点末尾有 <code>recordAgentCall(... action:'BUDGET_BOOK_SPLIT')</code></td></tr>
+<tr><td>unsplit <strong>不记</strong></td><td><code>engine.js:6749-6752</code> 只有 <code>audit('BUDGET_BOOK_UNSPLIT')</code>，<code>6753</code> 直接 <code>flush()</code>，无 <code>recordAgentCall</code></td></tr>
+<tr><td>审计里有记录</td><td><code>BUDGET_BOOK_UNSPLIT</code> 审计动作存在</td></tr>
+</tbody></table>
+<p><strong>注意</strong>：<strong>审计已经记了，只是 <code>agentCalls</code> 没记</strong>。这是两条不同的账：</p>
+<ul><li><code>audit</code> = 操作流水（谁在什么时候做了什么）</li><li><code>agentCalls</code> = AI 工作量统计（AI 执行了几次动作）</li></ul>
+<h2 id="section-17">3.2 建议：补记（推荐）</h2>
+<table>
+<thead><tr><th>维度</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>一致性</strong></td><td>split 记、unsplit 不记，同一对互逆操作口径不一致</td></tr>
+<tr><td><strong>屏 22 表现</strong></td><td>现在看到「清单拆分 ×2」，看不出中间撤回过一次 → <strong>工作量虚高</strong></td></tr>
+<tr><td><strong>实质动作</strong></td><td>unsplit 会把窗口从 <code>SPLIT</code> 拉回 <code>CONFIRMED</code>，是实质性状态变更</td></tr>
+<tr><td><strong>成本</strong></td><td>约 8 行（照 split 的写法）</td></tr>
+</tbody></table>
+<p><strong>改动点</strong>：</p>
+<table>
+<thead><tr><th>文件:位置</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>engine.js</code> unsplit 端点（<code>:6749</code> audit 之后、<code>6753</code> <code>flush()</code> 之前）</td><td>加一条 <code>recordAgentCall</code>，<code>action: 'BUDGET_BOOK_UNSPLIT'</code></td></tr>
+<tr><td><code>engine.js:326-331</code> <code>AGENT_CALL_ACTIONS</code> 表</td><td>加一键 <code>BUDGET_BOOK_UNSPLIT: '清单撤回'</code></td></tr>
+<tr><td><code>tests/test_agent_calls_v2.mjs</code></td><td>新增「unsplit 记调用」用例 + 反向验证</td></tr>
+</tbody></table>
+<p><strong>金额口径</strong>：与 split 一致，记<strong>整档总额</strong> <code>book.amountTotal</code>（不是清单金额）——因为撤回的是「拆分」这个动作，不是某个金额。</p>
+<h2 id="section-18">3.3 一个要注意的副作用</h2>
+<p>补记后，<strong>屏 22 的「本周调用」总数会变大</strong>。这是<strong>修正</strong>，不是回归——原来是少算了。</p>
+<p>建议在屏 22 的说明里补一句口径：「一次拆分与一次撤回各记一次动作」。</p>
+<h2 id="section-19">3.4 若决定不补记</h2>
+<p>那应该<strong>反向统一</strong>：把 split 也改成不记。否则两条口径不一致，读的人会困惑。</p>
+<p><strong>但我倾向补记</strong>——因为 unsplit 确实是 AI 席位做的实质动作。</p>
+<h1 id="section-20">四项汇总</h1>
+<table>
+<thead><tr><th>#</th><th>事项</th><th>建议</th><th>改动范围</th><th>风险</th><th>需产品决策</th></tr></thead>
+<tbody>
+<tr><td><strong>#1</strong></td><td>AI 看调用记录</td><td><strong>B（放开+服务端收窄）</strong><br>若不需要则 C（不改）</td><td>常量 1 行 + 菜单 1 行<br>+ 收窄逻辑 ~12 行</td><td>中（不收窄会泄露）</td><td>✅ 关键</td></tr>
+<tr><td><strong>#2</strong></td><td>查漏功能</td><td><strong>A 轻量版先做</strong><br>B 完整版独立立项</td><td>~80 行<br>（tiers 30 + engine 3 + 前端 25 + 测试 20）</td><td>低</td><td>✅ 需确认「轻量版够不够」</td></tr>
+<tr><td><strong>#3</strong></td><td>unsplit 补记</td><td><strong>补记</strong></td><td>~8 行 + 1 条测试</td><td>极低</td><td>可自主决定</td></tr>
+</tbody></table>
+<h2 id="section-21">建议的执行顺序</h2>
+<table class="code"><tbody><tr><td>
+#3（8 行，无争议）→ #2-A（80 行，兑现屏标题承诺）→ #1（视产品决策）
+</td></tr></tbody></table>
+<p><strong>#3 和 #2-A 可以立刻做</strong>，#1 等产品答复。</p>
+<h2 id="section-22">需要产品回答的三个问题</h2>
+<ol><li><strong>AI 预算员需要知道自己这周算了几次价吗？</strong></li><li>需要 → 走 #1 方案 B（含服务端收窄，防泄露）</li><li>不需要 → #1 保持现状</li></ol>
+<ol><li><strong>屏 33 的「查漏」，做到「三清单金额/项数自洽校验」够不够？</strong></li><li>够 → 做 #2 方案 A（约 80 行）</li><li>要条目级查漏 → #2 方案 B 独立立项（需新数据模型）</li></ol>
+<ol><li><strong>unsplit 补记会让屏 22 的调用总数变大，可接受吗？</strong></li><li>可接受（这是修正少算）→ 做 #3</li></ol>
+<p><strong>生成时间</strong>：2026-12-10 16:35</p>
+<p><strong>所有现状描述均已核实代码</strong>，行号可直接定位</p>
+<p><strong>本文不含代码改动</strong>，仅为决策建议</p>
+</section>
+</body>
+</html>

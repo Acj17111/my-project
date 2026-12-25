@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>室内家装工程项目管理智能平台 · 使用说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">室内家装工程项目管理智能平台 · 使用说明</p>
+<p class="cover-meta">本文档基准：<strong>2026-12-09。组数 30 · 业务账号 67 · 档案 275 · 9 类角色 · 端口 4174。 早期版本的「6 角色 / 90 组 / 201 账号 / 17 项测试 / <code>webapp/</code> 目录」均已过时，已在下文更正。</strong><br>演示口令提醒：本文出现的口令均为<strong>演示口令</strong>，仅供本地与演示环境使用；<strong>生产环境必须改密</strong>。口令唯一权威值见 <code>shared/seed.js:147-148</code>。</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、启动</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、账号与准入</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、功能清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、权限矩阵（服务端为唯一边界）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、数据维护</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、限制</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、目录结构</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<h1 id="section-1">一、启动</h1>
+<table class="code"><tbody><tr><td>
+cd /path/to/repo      # 本仓库根目录即运行目录，没有 webapp/ 子目录<br>npm install          # 仅 1 个依赖：@tencent-ai/workbuddy-cloud-sdk（离线需预先缓存）<br>npm start            # 默认 http://127.0.0.1:4174
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>环境变量</th><th>默认值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>PORT</code></td><td><code>4174</code></td><td>监听端口</td></tr>
+<tr><td><code>HOST</code></td><td><code>127.0.0.1</code></td><td>设为 <code>0.0.0.0</code> 可开放局域网访问</td></tr>
+</tbody></table>
+<p><strong>局域网分享</strong>：<code>HOST=0.0.0.0 npm start</code>，同网段设备用 <code>http://本机IP:4174</code> 打开。系统不做公网发布。</p>
+<h1 id="section-2">二、账号与准入</h1>
+<table>
+<thead><tr><th>账号</th><th>密码</th><th>角色</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>admin</code></td><td><code>Admin@12345</code></td><td>平台管理员</td><td>内置账号，可进后台；不允许自助注册</td></tr>
+<tr><td><code>owner</code> / <code>designer</code> / <code>supervisor</code> / <code>supplier</code> / <code>contractor</code></td><td><code>Demo@12345</code></td><td>业主 / 设计 / 监理 / 材料供应商 / 施工人员</td><td>演示账号</td></tr>
+</tbody></table>
+<p><strong>新用户流程</strong>：前台「注册申请」→ 状态 <code>PENDING</code> → 管理员在「管理员后台 → 认证审核」点「通过」并分配项目 → 方可登录。审核前登录返回 <code>CERTIFICATION_REQUIRED</code>；停用后既有令牌立即回收。</p>
+<h1 id="section-3">三、功能清单</h1>
+<table>
+<thead><tr><th>模块</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>前台</td><td>首页介绍、登录、注册申请、免登录只读分享页</td></tr>
+<tr><td>平台桌面</td><td>6 项 KPI + 5 张纯 SVG 组合图表（计划 vs 实际、预算分类、材料状态、变更影响、项目状态）</td></tr>
+<tr><td>项目资料</td><td>主档 CRUD、状态跟踪（筹备中→施工中→已竣工→维保中→已归档，仅管理员推进）</td></tr>
+<tr><td>客户管理</td><td>客户档案，非管理员手机号与邮箱自动脱敏</td></tr>
+<tr><td>施工计划与进度</td><td>节点计划/实际日期、完成百分比、状态</td></tr>
+<tr><td>预算与成本</td><td>分类计划与实际支出，无权限角色金额不下发</td></tr>
+<tr><td>材料合约</td><td>材料台账、到货验收状态、单价按角色裁剪</td></tr>
+<tr><td>工程变更</td><td>变更申请、审批状态、造价与工期影响</td></tr>
+<tr><td>竣工与维保</td><td>维保项目与到期跟踪</td></tr>
+<tr><td>交流窗口</td><td>按项目隔离消息，手机号/证件号入库与下发两处打码</td></tr>
+<tr><td>分享访问</td><td>生成限时只读链接（概览 / 含节点明细），可复制、吊销；不含金额与联系方式</td></tr>
+<tr><td>管理员后台</td><td>认证审核、账号停用/恢复、审计、快照导出导入、重置演示数据、审计故障模拟</td></tr>
+</tbody></table>
+<h1 id="section-4">四、权限矩阵（服务端为唯一边界）</h1>
+<table>
+<thead><tr><th>角色</th><th>可读</th><th>可写</th><th>可删</th></tr></thead>
+<tbody>
+<tr><td>ADMIN</td><td>全部</td><td>全部</td><td>全部</td></tr>
+<tr><td>PROJECT_ADMIN</td><td>全部（本组）</td><td>全部（本组）</td><td>—</td></tr>
+<tr><td>OWNER</td><td>项目、客户、进度、预算、材料、变更、维保、交流</td><td>变更、交流、定档</td><td>—</td></tr>
+<tr><td>DESIGN</td><td>项目、进度、材料、变更、交流</td><td>交流</td><td>—</td></tr>
+<tr><td>SUPERVISOR</td><td>项目、进度、材料、变更、交流</td><td>交流</td><td>—</td></tr>
+<tr><td>SUPPLIER</td><td>项目、材料、变更、交流</td><td>材料、交流</td><td>—</td></tr>
+<tr><td>CONTRACTOR</td><td>项目、进度、变更、交流</td><td>进度、交流</td><td>—</td></tr>
+<tr><td>AI_BUDGET</td><td>全部 9 类档案</td><td>预算窗口（工程预算）</td><td>—</td></tr>
+<tr><td>AI_DOC</td><td>全部 9 类档案</td><td>资料归档</td><td>—</td></tr>
+</tbody></table>
+<p class="quote">上表只覆盖通用资源 CRUD。档案类端点另由 <code>ARCHIVE_MATRIX</code>（9 档案 × 9 角色 = 81 格）与 <code>WINDOW_MATRIX</code>（8 × 5 = 40 格）共同把关，两层是 AND 关系。详见 <code>docs/权限矩阵契约规则说明_G11-G19_20261208_v1.md</code>。</p>
+<p>所有角色的数据按「参与项目」隔离；越权请求返回 <code>403</code>，未登录返回 <code>401</code>；审计写失败按 fail-closed 返回 <code>422</code>。</p>
+<h1 id="section-5">五、数据维护</h1>
+<ul><li>数据文件：<code>data/store.json</code>（相对项目根），每次写入生成 <code>store.backup.json</code>；主文件损坏时自动从备份恢复。</li><li>云端模式下权威数据在云存储，<code>data/store.json</code> 仅作种子参考（见 <code>config/cloud.json</code>）。</li><li>后台「导出快照」下载完整 JSON；「导入快照」整体覆盖；「重置演示数据」需输入 <code>RESET</code> 二次确认。</li><li>命令行重置：<code>npm run reset:demo</code>。</li><li>会话令牌仅存内存，服务重启后需重新登录；业务数据重启不丢。</li></ul>
+<h1 id="section-6">六、验证</h1>
+<table class="code"><tbody><tr><td>
+npm test             # 797 项：认证/权限/CRUD/状态机/持久化/分享/审计/fail-closed + 前端冒烟<br>npm run reset:demo   # 恢复初始演示数据<br>npm run verify       # 15 项体检（含全量测试）；verify:quick 跳过测试
+</td></tr></tbody></table>
+<p>覆盖要点：注册校验、待审核门禁、审核分配项目、字段裁剪、敏感打码、幂等重放、非法状态迁移 409、只读分享脱敏与吊销、停用回收会话、快照导入导出、审计故障 422、静态资源与目录穿越防护、前台三页与 11 个工作台页面渲染。</p>
+<h1 id="section-7">七、限制</h1>
+<ol><li><strong>仅本地运行</strong>：默认绑定 <code>127.0.0.1</code>，未产生公网链接；局域网分享需手动设置 <code>HOST=0.0.0.0</code>。</li><li><strong>非托管后端</strong>：文件持久化，无云数据库、无 KMS/CA/TSA、无消息队列；多人同时写入采用单进程串行处理。</li><li><strong>演示数据</strong>：项目、金额、联系方式均为占位数据，不可用于生产承载真实业务。</li><li><strong>密码哈希</strong>：使用 Node 原生 <code>scrypt</code> + 随机盐，会话令牌内存态；未接入短信/实名二要素。</li><li><strong>无视觉渲染校验</strong>：本机未安装 LibreOffice，本轮只做结构与文本校验。</li><li><strong>工作区已是 Git 仓库</strong>：历史版本此条写作「非 Git 仓库」，现已不成立，提交易按常规流程进行。</li></ol>
+<h1 id="section-8">八、目录结构</h1>
+<table class="code"><tbody><tr><td>
+repo-root/                    # 无 webapp/ 子目录，仓库根即运行目录<br>├── package.json              # start / test / reset:demo；依赖仅 cloud-sdk<br>├── config/                   # cloud.json 等运行配置<br>├── server/index.js           # 单端口 HTTP、静态托管、路径穿越防护、安全响应头<br>├── shared/<br>│   ├── store.js              # JSON 持久化 + 种子数据 + 原子写/备份<br>│   ├── auth.js               # 密码哈希、9 类角色权限矩阵、字段裁剪、脱敏<br>│   ├── engine.js             # 认证、CRUD、状态机、分享、审计、预算窗口<br>│   ├── window_acl.js         # 窗口权限矩阵（8 角色 × 5 窗口 = 40 格）<br>│   ├── screen_acl.js         # 48 屏菜单准入表<br>│   └── budget_tiers.js       # 三档单价与四段占比<br>├── public/<br>│   ├── index.html            # 单页入口<br>│   ├── styles.css            # 浅蓝/深蓝科技简约风、微软雅黑<br>│   ├── app.js                # v1 旧界面：hash 路由与事件分发<br>│   └── v2/                   # v2 界面：48 屏路由骨架，已接真实数据<br>├── scripts/                  # reset-demo.js 及各校验脚本<br>├── docs/                     # 交付文档（md / docx / pdf 三件套）<br>├── tests/                    # node --test 用例<br>└── data/                     # 运行时生成：store.json / store.backup.json
+</td></tr></tbody></table>
+</section>
+</body>
+</html>

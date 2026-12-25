@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员默认技能清单（20261216 v1）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员默认技能清单（20261216 v1）</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、默认技能清单（4 条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、路由判定规则（确定性，无 LLM）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、边界（不在本卡范围）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、验证与反向证据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、F4 / F5 收口（20261216 · TC-S1-F4F5-20261216-01）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">F4 · 幂等缓存容量治理（shared/engine.js）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">F5 · 副作用检查器覆盖 shared/（scripts/check_script_sideeffects_20261210.mjs）</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote"><strong>无 LLM、只路由不回答。</strong> 本清单只登记「AI 预算员默认启用哪些技能、怎么调」， 以及「一句预算问题该路由到哪个技能」；<strong>不生成答案、不执行技能、不 spawn 进程、不联网</strong>。 真正执行由外部 WorkBuddy / OpenOPC 环境完成。</p>
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>任务卡</td><td><code>docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.md</code>（TC-S1-20261216-01）</td></tr>
+<tr><td>代码位置</td><td><code>shared/ai_budget_skills.js</code>（注册表 + 纯函数路由，不 import engine）</td></tr>
+<tr><td>端点</td><td><code>GET /api/v2/ai/skills</code>、<code>POST /api/v2/ai/skills/route</code>（<code>body: { text }</code>）</td></tr>
+<tr><td>默认启用角色</td><td>每条技能 <code>defaultForRoles: ['AI_BUDGET']</code>（显式声明，不靠文档口口相传）</td></tr>
+<tr><td>权限</td><td><code>AGENT_ROSTER_ROLES</code>（OWNER / PROJECT_ADMIN / ADMIN / AI_BUDGET / AI_DOC）+ <code>authorizeV2(requireProject: false)</code></td></tr>
+</tbody></table>
+<h1 id="section-1">一、默认技能清单（4 条）</h1>
+<table>
+<thead><tr><th>技能 id</th><th>用途</th><th>触发词（子串匹配）</th><th>命令行（展示用，不执行）</th><th>优先级</th></tr></thead>
+<tbody>
+<tr><td><code>cost-auditor</code></td><td>造价稽核官 CostAuditor（免费版）：识图·套额·组价·审价核减·结算·索赔 九项能力本地免费调用</td><td>造价、稽核、套额、组价、核减、审价、单价、单价分析、结算、索赔</td><td><code>python &lt;skills&gt;/cn-cost-ref__skillhub/scripts/ca.py --help</code></td><td>高（priority 10）</td></tr>
+<tr><td><code>drawing-takeoff-budget</code></td><td>施工图纸审查与工程量计算及预算清单编制：读图纸→审图→算量→出清单（GB 50857-2013 / GB 50500-2013），输出 xlsx/csv/md</td><td>图纸、算量、工程量、清单、清单编制、分部分项、项目特征、计量单位、预算、GB 50857、GB 50500</td><td><code>python &lt;skills&gt;/drawing-takeoff-budget/scripts/takeoff.py '{"type":"rect_volume","L":120,"W":8,"H":1.8}'</code></td><td>高（priority 9）</td></tr>
+<tr><td><code>dsh-plugin-developer</code></td><td>DeepSeek Harness 插件开发：指导 / 编写 dsh 插件与功能（Tool・Skill・systemPrompt・双端打包）</td><td>dsh、DeepSeek Harness、插件、SkillProvider、defineTool、cordis</td><td><code>python &lt;skills&gt;/dsh-plugin-developer/scripts/scaffold_plugin.py --help</code></td><td>低（priority 2，<strong>非预算本行</strong>）</td></tr>
+<tr><td><code>openopc-ai-company</code></td><td>AI 员工公司 · 287 开源员工免费编排（agency-agents / OpenOPC / Octop）</td><td>AI 员工、OpenOPC、agency-agents、Octop、员工编排</td><td><code>bash &lt;skills&gt;/openopc-ai-company/scripts/setup.sh</code></td><td>低（priority 1，<strong>非预算本行</strong>）</td></tr>
+</tbody></table>
+<ul><li>技能目录名（<code>skillDir</code>）：<code>cn-cost-ref__skillhub</code> / <code>drawing-takeoff-budget</code> / <code>dsh-plugin-developer</code> / <code>openopc-ai-company</code>。</li><li><strong>路径前缀 <code>&lt;skills&gt;</code> 由 WorkBuddy 环境拼</strong>（本机即 <code>C:\Users\&lt;用户&gt;\.workbuddy\skills\</code>）。</li></ul>
+<p>后端进程不访问技能目录，源码里也<strong>不写本机绝对路径</strong>；技能包<strong>不入库</strong>（只登记目录名与命令示例）。</p>
+<h1 id="section-2">二、路由判定规则（确定性，无 LLM）</h1>
+<ol><li>文本归一化（全角 → 半角、小写、去掉全部空白）后做<strong>子串</strong>匹配，所以 <code>GB 50857</code> 与 <code>GB50857</code> 等价。</li><li><strong>排序四级键</strong>（顺序不可换）：① <code>budgetDomain</code>（预算本行在前）→ ② 命中数（按<strong>最小覆盖集</strong>计）→ ③ <code>priority</code> → ④ <code>id</code> 字典序（只为确定性）。</li><li>① 保证「用 dsh 插件帮我生成造价清单」仍是预算问题，不被句子里 2 个开发类关键词抢走；预算域 0 命中时（「帮我写个 dsh 插件」）照旧落到 dsh。</li><li>② 的重叠词去重：<code>单价分析</code> 命中就不再单算 <code>单价</code>，<code>清单编制</code> 命中就不再单算 <code>清单</code> —— 同一个意思换个措辞不会翻盘。</li><li><strong>只返回一个结果</strong>（<code>skillId / skillName / matched / confidence / command / params / note</code>），不返回候选数组。</li></ol>
+<p>其中 <code>matched</code> 是<strong>去重后的最小覆盖集</strong>（被更长命中词覆盖的短词不再重复列出）。</p>
+<ol><li><strong>不命中返回 <code>null</code></strong>（<code>routed: null</code>，HTTP 200）—— 不瞎猜、不兜底。</li><li><code>confidence</code>：命中结果属于预算本行（<code>budgetDomain</code>）<strong>且</strong>文本含<strong>至少 1 个强信号词</strong></li></ol>
+<p>（<code>BUDGET_SIGNAL_TERMS</code>：造价专有词 <code>造价 / 算量 / 工程量 / 图纸 / 单价 / 核减 / 审价 / 结算 / 稽核 / 套额 / 组价 / 索赔 / 分部分项 / 项目特征 / 计量单位 / GB 50857 / GB 50500</code>）→ <code>high</code>，否则 <code>low</code>。</p>
+<ul><li><strong>泛词已降级</strong>（<code>WEAK_SIGNAL_TERMS</code> = <code>清单</code> / <code>预算</code>）：它们仍留在 keywords 里、能让技能上桌，但<strong>不再单独决定 <code>high</code></strong>；</li></ul>
+<p>「搬家清单」「待办清单模板」「时间预算怎么排」→ <code>drawing-takeoff-budget</code> + <strong><code>low</code></strong>。</p>
+<ul><li>开发 / 平台类技能（dsh、openopc）<strong>永远不会报 <code>high</code></strong>。</li><li><code>params</code>：只记录文本里确实提到的数字（面积 / 体积 / 综合单价 / 金额 / 长宽高厚），没提就是 <code>{}</code>，<strong>不给 0 默认值</strong>；</li></ul>
+<p>带守卫：千分位先归一化再解析（<code>1,200</code> → 1200）、科学计数法 / 负号 / 空格分组 / 超上限一律<strong>丢弃该参数</strong>（宁可漏解析，不给错值）。</p>
+<ol><li><code>note</code> 固定为「<strong>本结果仅路由，不回答问题</strong>」。</li></ol>
+<h1 id="section-3">三、边界（不在本卡范围）</h1>
+<ul><li><strong>不接 LLM</strong>：不加模型依赖、不调外部 API、不写 prompt 文件。</li><li><strong>不改金额算法 / 拆分算法 / 档位常量</strong>（<code>TIERS</code>、<code>splitAmounts</code>、<code>splitChecks</code> 不动）。</li><li><strong>不改权限矩阵</strong>（<code>WINDOW_MATRIX</code> / <code>canWindow</code> / <code>canMoneyArchive</code> / <code>SCREEN_ACL</code> 不碰）。</li><li><strong>不改前端</strong> <code>public/</code>（屏 22 的展示位不在本卡）。</li><li><strong>不记调用流水</strong>：两条端点都不写 <code>audit</code>、不写 <code>agentCalls</code>（路由不是「一次 AI 动作」）。</li><li><strong>默认启用 ≠ 自动执行</strong>：<code>defaultForRoles: ['AI_BUDGET']</code> 只表示「已登记可用」，调用动作由外部触发。</li></ul>
+<h1 id="section-4">四、验证与反向证据</h1>
+<ul><li>测试：<code>node --test tests/test_ai_budget_skills_v2.mjs</code>（42 例：B1-B5 / C1-C7 / A1-A7 / 不写流水 / params 数字守卫 7 例 / F2 置信门槛 3 例 / F3 排序与去重 4 例）。</li><li>反向验证（改前 404 → 改后按预期）：</li></ul>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td><code>GET /api/v2/ai/skills</code></td><td>404（端点不存在）</td><td>200，4 个技能</td></tr>
+<tr><td>R2</td><td><code>POST /api/v2/ai/skills/route</code>（<code>这个图纸要算一下工程量</code>）</td><td>404</td><td>200 → <code>drawing-takeoff-budget</code></td></tr>
+<tr><td>R3</td><td>同上（<code>帮我审一下造价报价，核减多少</code>）</td><td>404</td><td>200 → <code>cost-auditor</code></td></tr>
+<tr><td>R4</td><td>同上（<code>今天天气怎么样</code>）</td><td>404</td><td>200 → <code>routed: null</code></td></tr>
+</tbody></table>
+<h1 id="section-5">五、F4 / F5 收口（20261216 · TC-S1-F4F5-20261216-01）</h1>
+<p>S1 QA 复验留下的两条遗留项，按任务卡 §一 / §二 口径改完。<strong>两条都不改路由语义</strong>：</p>
+<p>F4 只决定「幂等缓存存几条、录不录」，F5 只补「副作用检查器漏扫 shared/」。</p>
+<h2 id="section-6">F4 · 幂等缓存容量治理（shared/engine.js）</h2>
+<ul><li><code>IDEMPOTENCY_MAX = 500</code>（具名导出常量，在 <code>engine.js</code> 顶部常量区）：写入前若 <code>size &gt;= 上限</code>，</li></ul>
+<p>按 <strong>FIFO</strong> 淘汰最早插入的键（<code>this.idempotency.keys().next().value</code> → <code>delete</code>）。</p>
+<p>不加 TTL、不改 <code>status &lt; 400</code> 的缓存门槛、不改 <code>clone(result)</code> 深拷贝、不动 reset/clear。</p>
+<ul><li><code>IDEMPOTENCY_NO_STORE_PATHS = ['/api/v2/ai/skills/route']</code>：命中时**不查 Map、不写 Map、</li></ul>
+<p>不做重放短路<strong>，直接进路由；响应体不变（</strong>不会**多出 <code>idempotencyReplay</code>）。</p>
+<p>理由：路由是确定性纯函数、不写 audit / agentCalls（见上文第三节），缓存它既无收益，</p>
+<p>又用无收益的条目去挤掉真正需要重放的写请求。</p>
+<ul><li>验收：A1（同键连调两次都无 <code>idempotencyReplay</code>、<code>size === 0</code>）/ A2（其它写端点重放仍 <code>true</code>）/</li></ul>
+<p>A3（灌 <code>MAX + 50</code> 个键 → <code>size === MAX</code>，最早 50 个被淘汰、最新键仍可重放）/ A4（常量具名导出）</p>
+<p>逐条落在 <code>tests/test_ai_budget_skills_v2.mjs</code> 的 F4 组（4 例）。</p>
+<h2 id="section-7">F5 · 副作用检查器覆盖 shared/（scripts/check_script_sideeffects_20261210.mjs）</h2>
+<ul><li>原实现只扁平读 <code>scripts/</code>（不递归），<code>shared/</code> 从未被扫过 ——</li></ul>
+<p>「check_script_sideeffects 通过」这句绿灯与 <code>shared/ai_budget_skills.js</code> 无关。</p>
+<ul><li>新增 <code>--shared</code> 增量模式：扫 <code>shared/</code> 顶层 <code>.js</code>（沿用 <code>listScripts</code> 的排除与报数规则）。</li></ul>
+<p><code>clean</code> 通过；有写副作用且在白名单外 → <code>fail</code> 并列出证据；退出码沿用三态（0 / 1 / 2）。</p>
+<ul><li><code>SHARED_ALLOWLIST</code>（<code>engine.js</code> / <code>flow.js</code> / <code>store.js</code> / <code>cloud_store.js</code> /</li></ul>
+<p><code>budget_window.js</code> / <code>exit_alert.js</code> / <code>group_count_guard.js</code>）：<strong>登记不是放宽判据</strong> —— 这些确实有写副作用，</p>
+<p>判据结论保持为真，只是报 <code>allowlisted</code> 不计 fail。理由：库模块被 HTTP 入口调用，</p>
+<p>副作用由调用方承担；此模式只验证它们是库而非脚本。</p>
+<ul><li><strong><code>--shared</code> 的 fs 写判据（2026-12-16 补）</strong>：原来的 <code>fileWrite</code> 判据要求路径里出现</li></ul>
+<p><code>data/</code> 或 <code>store.json</code> 字面量，而库模块的路径几乎都经变量中转 —— <code>group_count_guard.js</code></p>
+<p>的 <code>writeBaseline()</code>（<code>fs.writeFileSync(tmp, …)</code> 第 178 行）有真实落盘却被判 <code>clean</code>，</p>
+<p><code>--shared</code> 因此报过一句与事实不符的「✓ 只读库模块」。现在 <code>--shared</code> 注入</p>
+<p><code>SHARED_WRITE_PATTERNS</code>（任何 <code>writeFile<em></code> / <code>appendFile</em></code> / <code>rename<em></code> / <code>copyFile</em></code> /</p>
+<p><code>createWriteStream</code> 调用都算写盘）；默认模式<strong>不加载</strong>这份判据，保证 B5 逐字节不变。</p>
+<p>该判据已知仍不覆盖 <code>fs.open('w')</code>（属检查器自陈的缺口 ①）。</p>
+<ul><li>实测：<code>--shared</code> → 退出码 0，<code>扫描 20 个 / 有副作用 7 个 / 白名单 7 个 / 白名单外 0 个 / 只读 13 个</code>，</li></ul>
+<p><code>ai_budget_skills.js</code> 判 <code>只读库模块（无写副作用）</code>，<code>group_count_guard.js</code> 报 <code>allowlisted</code>。</p>
+<p>默认模式（无参数）输出逐字节不变：<code>[sideeffect] 脚本 89 / 有副作用 15 / 合规 15</code>（已用 <code>git show HEAD:</code> 旧版 vs 新版逐字节 diff 验证）。</p>
+<ul><li>体检接入：<code>scripts/verify_all_20261207.mjs</code> 第 16 项追加 <code>--shared</code> 调用（exit 1 → FAIL，</li></ul>
+<p>与 scripts/ 同口径硬门禁；exit 2 → SKIP），detail 同时含 scripts 与 shared 两段数字。</p>
+<ul><li>反向验证：白名单外加一个 <code>d.xxx.push(</code> 探针模块 → <code>--shared</code> 退出码 1；去掉后回到 0。</li></ul>
+</section>
+</body>
+</html>

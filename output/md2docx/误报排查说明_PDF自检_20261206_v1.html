@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>一次误报排查的说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">一次误报排查的说明</p>
+<p class="cover-sub">技术说明 <strong>日期</strong>：2026-12-06 <strong>结论</strong>：批量转 PDF 时 29 份全报「内容缺失」，是校验脚本自身的问题，不是文档或转换的问题</p>
+<p class="cover-meta">文档类型：<strong>技术说明 <strong>日期</strong>：2026-12-06 <strong>结论</strong>：批量转 PDF 时 29 份全报「内容缺失」，是校验脚本自身的问题，不是文档或转换的问题</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">根因（两层）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">一、校验条件写死在工具里</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">二、提取关键词时改动了原文</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">修法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">教训</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<h1 id="section-1">现象</h1>
+<p>批量给 31 份文档生成 PDF 后，自检输出大量 KEY_MISSING 并返回非零退出码。缺失的内容是 <code>PROGRAM BLOCKED BY SECURITY POLICY</code>、<code>sha256sum -c C1-C2.sha256</code> 这类字符串——在任何一份文档里都不存在。</p>
+<h1 id="section-2">根因（两层）</h1>
+<h2 id="section-3">一、校验条件写死在工具里</h2>
+<p><code>verify()</code> 硬编码了 9 个关键词，那是它最初服务的 G0-S2C 文档的目录与哈希值。工具从此只对那一份有效，换任何文档，这 9 个键必然全「缺失」。</p>
+<h2 id="section-4">二、提取关键词时改动了原文</h2>
+<p>把下划线当 markdown 标记清掉，<code>WINDOW_MATRIX</code> 变成 <code>WINDOWMATRIX</code>、<code>__order</code> 变成 <code>order</code>——PDF 里当然找不到。校验脚本不该改写被校验的东西。另外 emoji、箭头、全角括号在 PDF 文本提取时形态会变，逐字比对必然失配。</p>
+<h1 id="section-5">修法</h1>
+<table>
+<thead><tr><th>改了什么</th><th>怎么改</th></tr></thead>
+<tbody>
+<tr><td>关键词来源</td><td>不再硬编码，从 md 标题自动提取</td></tr>
+<tr><td>比对方式</td><td>归一化：两边只保留汉字、字母、数字，去掉一切标点</td></tr>
+<tr><td>清洗规则</td><td>只去 markdown 标记，保留下划线</td></tr>
+</tbody></table>
+<p>顺带修掉同一脚本里的另一处硬编码：页眉、title、author、subject 四处原本都写死成「PostgreSQL 17 服务故障自动恢复」，导致 31 份 PDF 的页眉全印着另一份文档的名字。</p>
+<h1 id="section-6">结果</h1>
+<p>31 份文档退出码全部 0，KEY_MISSING 全为 none；31 份 PDF 的 <code>%PDF-</code> 头均正确，236–641K。</p>
+<h1 id="section-7">教训</h1>
+<p>工具里的校验条件必须跟着数据走，不能写死。这个脚本最初为验证一次任务，把校验清单固化进了代码——当时能跑通，但工具从此只对那一份文档有效。</p>
+<p>更麻烦的是失败方式：报的是「内容缺失」，看起来像文档坏了，实际是校验器错配。<strong>一个不可信的检查比没有检查更糟</strong>，因为它会训练人忽略告警——29 份全红时，第一反应是「又有 bug」，而不是「去看看到底缺了什么」。</p>
+</section>
+</body>
+</html>

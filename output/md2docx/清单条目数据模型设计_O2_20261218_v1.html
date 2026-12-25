@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>清单条目数据模型设计（O2 条目级查漏 · 数据模型篇）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">清单条目数据模型设计（O2 条目级查漏 · 数据模型篇）</p>
+<p class="cover-meta">编制日期：2026-12-18</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">0. 一句话结构</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一、为什么需要这个模型（问题界定）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">1.1 现有 split 已有什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.2 现有 9 项查漏能查 / 查不了</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、模型总览：budgetItems 集合（新增）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 集合命名与键</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 为什么单独建集合而不是塞进 split.lists[].items</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、字段定义（budgetItems 行）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 字段表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 source 取值含义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 JSON 示例</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">四、档位默认条目模板（「应有条目」的参考集）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">4.1 模板结构（常量，不入库）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">4.2 模板与 budgetItems 的关系</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">五、约束条件</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">5.1 硬约束（写入时校验）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">5.2 数据完整性约束</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">5.3 unsplit 与条目的级联关系（重要）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">六、关联关系</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-20">6.1 关系图</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">6.2 外键与基数字</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">6.3 匹配规则（条目级查漏如何判定「漏了哪条」）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">七、新增的查漏项（与现有 9 项的关系）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">八、迁移与回滚</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-25">8.1 新增集合的两处注册（与预算窗口同法）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">8.2 回滚</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-27">九、实施清单（确认后按此执行，本稿不含代码）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-28">9.1 端点（建议，待实施评审）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-29">十、风险清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">十一、待确认（需你拍板）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档版本</td><td><strong>v1 · 2026-12-18</strong></td></tr>
+<tr><td>目的</td><td>为屏 33「查漏」的完整版（O2 条目级查漏）建立<strong>清单条目</strong>数据模型</td></tr>
+<tr><td>现状基线</td><td>屏 33 现只有<strong>轻量版查漏 9 项</strong>（<code>splitChecks</code>，对账「三清单金额/项数 ↔ 整档总额」）；<strong>没有条目明细</strong></td></tr>
+<tr><td>依据</td><td><code>docs/三项待确认_实现建议_20261210.md</code> §2.2 方案 B（O2 需先建数据模型）· <code>docs/AI预算员职责范围与实现审查_v3_20261210.md</code> O2</td></tr>
+<tr><td>数据模型范式</td><td>参照 <code>docs/预算窗口数据模型设计_20261205_v1.md</code>（集合注册、惰性创建、字段表、约束、回滚）</td></tr>
+<tr><td>文档性质</td><td><strong>设计稿</strong>：不含代码改动。确认后按 §九 实施清单进入实现</td></tr>
+<tr><td><strong>实施后记（2026-12-18）</strong></td><td>已实施：<code>82e9d17</code>（模型+模板+C9-C11+CRUD）→ <code>6d4e585</code>（模板真实内容·金额对平）→ <code>baaaf7d</code>（C12 启用）。<strong>C9-C11 现为 C9-C12、checks 21 项</strong>；状态以 <code>docs/查漏补缺记录_O2条目级查漏_20261218_v1.md</code> 为准</td></tr>
+</tbody></table>
+<h1 id="section-1">0. 一句话结构</h1>
+<p><strong><code>split</code> 是「派生金额快照」（已有），<code>budgetItems</code> 是「清单条目明细」（本次新增）。</strong></p>
+<table class="code"><tbody><tr><td>
+budgetBooks（预算书，已有）<br>  └─ book.split（金额/项数快照，已有 · 不含条目）<br>       └─ budgetItems（新增：条目明细 · 三张清单各若干条）<br>            └─ items[] 只对账「应有条目」的参考集 → 查漏报告
+</td></tr></tbody></table>
+<p><strong>核心口径</strong>：现有 <code>splitChecks</code> 9 项是<strong>自洽性校验</strong>（三清单 ↔ 整档总额）；</p>
+<p>本模型的 <code>budgetItems</code> 是<strong>条目级</strong>（还能回答「材料清单缺了哪一条」）。</p>
+<p>两者<strong>并存不替代</strong>：9 项继续跑，条目级查漏是新增的第 10 类检查。</p>
+<h1 id="section-2">一、为什么需要这个模型（问题界定）</h1>
+<h2 id="section-3">1.1 现有 split 已有什么</h2>
+<p><code>book.split</code>（<code>shared/engine.js:7479-7490</code> 写入，实测结构）：</p>
+<table class="code"><tbody><tr><td>
+book.split = {<br>  at, by, tierKey, amountTotal,<br>  lists: {<br>    material:  { key, label, ratio, amount, count, sentQuoteIds: [] },<br>    labor:     { key, label, ratio, amount, count, sentQuoteIds: [] },<br>    auxiliary: { key, label, ratio, amount, count, sentQuoteIds: [] },<br>  }<br>}
+</td></tr></tbody></table>
+<p><strong>只有「3 张清单 × 5 个汇总字段」，没有 items[]</strong>。</p>
+<h2 id="section-4">1.2 现有 9 项查漏能查 / 查不了</h2>
+<table>
+<thead><tr><th>能查（9 项）</th><th>查不了（O2 缺口）</th></tr></thead>
+<tbody>
+<tr><td>C1 三清单金额之和 = 整档总额</td><td><strong>缺了哪个具体条目</strong></td></tr>
+<tr><td>C2 / C2b 项数之和 / 逐清单项数 = 档位配置</td><td>条目单价 × 数量是否对得上</td></tr>
+<tr><td>C3 各清单金额与算法一致</td><td>同一条目在三张清单里是否重复计列</td></tr>
+<tr><td>C4 清单数量恰为 3 张</td><td>条目名称/规格（SKU）是否与「应有条目」一致</td></tr>
+<tr><td>C5 各清单比例 = 档位配置</td><td>条目来源是否被漏导入</td></tr>
+<tr><td>C6 各清单金额均为正数</td><td>—</td></tr>
+<tr><td>C7 整书总额 = 档位单价 × 面积</td><td>—</td></tr>
+<tr><td>C8 预算面积 &gt; 0</td><td>—</td></tr>
+</tbody></table>
+<p><strong>缺口本质</strong>：<code>lists[*].count</code> 只是一个<strong>数字</strong>，它回答「有几条」，不回答「有哪几条」。</p>
+<h1 id="section-5">二、模型总览：budgetItems 集合（新增）</h1>
+<h2 id="section-6">2.1 集合命名与键</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>集合名</td><td><code>budgetItems</code>（与 <code>budgetBooks</code> / <code>budgetWindows</code> 同族命名）</td></tr>
+<tr><td>主键</td><td><code>id</code>，形如 <code>bi-{bookId}-{listKey}-{seq}</code><br>例：<code>bi-bb-PG-001-eng_budget-1-material-01</code></td></tr>
+<tr><td>注册位置</td><td>① <code>shared/engine.js</code> 的 <code>V2_COLLECTION_KEYS</code>；② <code>shared/store.js</code> 的 <code>LAZY_V2_COLLECTIONS</code>（<strong>两处必须成对</strong>，漏一处 <code>undefined</code> 崩溃，见预算窗口设计 §6.1）</td></tr>
+<tr><td>惰性创建</td><td>与 <code>budgetWindows</code> 同：首次写入才建，不访问不创建；无种子数据</td></tr>
+<tr><td>存储形态</td><td><strong>入库</strong>（与 <code>tiers</code> 常量不同：条目是「每本书各自的实例数据」，不是业务规则）</td></tr>
+</tbody></table>
+<h2 id="section-7">2.2 为什么单独建集合而不是塞进 split.lists[].items</h2>
+<table>
+<thead><tr><th>方案</th><th>取舍</th></tr></thead>
+<tbody>
+<tr><td>A. 塞进 <code>book.split.lists[*].items[]</code></td><td>会让 <code>split</code> 对象膨胀；<code>split</code> 是「拆分动作的派生快照」，条目是「人工/导入的明细」，生命周期不同（条目先存在、拆分后挂靠）；且老前端读 <code>split.lists[*]</code> 会多出未知字段</td></tr>
+<tr><td><strong>B. 单独集合 <code>budgetItems</code>（推荐）</strong></td><td>条目可独立增删改；<code>split</code> 结构<strong>零改动</strong>；条目与书的关系用 <code>bookId</code> 外键；查漏时按 <code>bookId + listKey</code> 检索</td></tr>
+</tbody></table>
+<p><strong>决定：选 B。</strong></p>
+<h1 id="section-8">三、字段定义（budgetItems 行）</h1>
+<h2 id="section-9">3.1 字段表</h2>
+<table>
+<thead><tr><th>#</th><th>字段</th><th>类型</th><th>必填</th><th>约束 / 值域</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>id</code></td><td>string</td><td>是</td><td>唯一；<code>bi-{bookId}-{listKey}-{seq:02d}</code></td><td>主键，seq 从 01 起</td></tr>
+<tr><td>2</td><td><code>bookId</code></td><td>string</td><td>是</td><td>关联 <code>budgetBooks[].id</code>，<strong>必须存在</strong></td><td>外键：本条属于哪本预算书</td></tr>
+<tr><td>3</td><td><code>groupId</code></td><td>string</td><td>是</td><td>关联 <code>groups[].id</code></td><td>组（冗余，便于按组筛）</td></tr>
+<tr><td>4</td><td><code>groupCode</code></td><td>string</td><td>是</td><td>形如 <code>PG-001</code></td><td>组编号（冗余，与 book 一致）</td></tr>
+<tr><td>5</td><td><code>listKey</code></td><td>enum</td><td>是</td><td><code>material</code> | <code>labor</code> | <code>auxiliary</code></td><td>归属哪张清单（三清单之一）</td></tr>
+<tr><td>6</td><td><code>seq</code></td><td>number</td><td>是</td><td>≥1 的整数，<code>id</code> 尾段同源</td><td>清单内序号（用于排序/稳定 id）</td></tr>
+<tr><td>7</td><td><code>name</code></td><td>string</td><td>是</td><td>长度 1~80；去首尾空白后非空</td><td>条目名称（如「石膏板吊顶」「水电路改造」）</td></tr>
+<tr><td>8</td><td><code>spec</code></td><td>string</td><td>否</td><td>长度 0~120</td><td>规格/品牌/型号（无则空串）</td></tr>
+<tr><td>9</td><td><code>unit</code></td><td>string</td><td>是</td><td>长度 1~10；如 <code>㎡</code> / <code>项</code> / <code>m</code> / <code>kg</code></td><td>计量单位</td></tr>
+<tr><td>10</td><td><code>quantity</code></td><td>number</td><td>是</td><td>&gt; 0，且有限；最多 3 位小数</td><td>工程量（数量）</td></tr>
+<tr><td>11</td><td><code>unitPrice</code></td><td>number</td><td>是</td><td>≥ 0，有限；最多 2 位小数</td><td>综合单价（元）</td></tr>
+<tr><td>12</td><td><code>amount</code></td><td>number</td><td>是</td><td>= <code>round(quantity × unitPrice)</code>（分位取整）</td><td>合价（元）；写入时校验等式</td></tr>
+<tr><td>13</td><td><code>remark</code></td><td>string</td><td>否</td><td>长度 0~200</td><td>备注</td></tr>
+<tr><td>14</td><td><code>source</code></td><td>enum</td><td>是</td><td><code>tier_default</code> | <code>import</code> | <code>manual</code> | <code>ai</code></td><td>条目来源（见 §3.2）</td></tr>
+<tr><td>15</td><td><code>createdAt</code></td><td>ISO string</td><td>是</td><td>递增（<code>now()</code> 口径）</td><td>创建时间</td></tr>
+<tr><td>16</td><td><code>createdBy</code></td><td>string</td><td>是</td><td>userId</td><td>创建人</td></tr>
+<tr><td>17</td><td><code>updatedAt</code></td><td>ISO string</td><td>是</td><td>≥ createdAt</td><td>更新时间</td></tr>
+<tr><td>18</td><td><code>updatedBy</code></td><td>string</td><td>是</td><td>userId</td><td>最后修改人</td></tr>
+</tbody></table>
+<p><strong>缺省/未定</strong>：<code>deletedAt</code> 不在本版引入（删除用整行移除；见 §五 删除语义）。</p>
+<h2 id="section-10">3.2 source 取值含义</h2>
+<table>
+<thead><tr><th>值</th><th>含义</th><th>谁来写</th></tr></thead>
+<tbody>
+<tr><td><code>tier_default</code></td><td>来自档位默认条目模板（见 §四）</td><td>系统（拆分时自动生成）</td></tr>
+<tr><td><code>import</code></td><td>从工程量清单/图纸导入</td><td>外部导入接口</td></tr>
+<tr><td><code>manual</code></td><td>人工逐条录入</td><td>用户</td></tr>
+<tr><td><code>ai</code></td><td>AI 生成（预算员）</td><td>AI 预算员</td></tr>
+</tbody></table>
+<p><strong>默认值</strong>：拆分时若未提供条目，卡片可自动生成 = <code>tier_default</code>。</p>
+<h2 id="section-11">3.3 JSON 示例</h2>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;id&quot;: &quot;bi-bb-PG-001-eng_budget-1-material-01&quot;,<br>  &quot;bookId&quot;: &quot;bb-PG-001-eng_budget-1&quot;,<br>  &quot;groupId&quot;: &quot;grp-001&quot;,<br>  &quot;groupCode&quot;: &quot;PG-001&quot;,<br>  &quot;listKey&quot;: &quot;material&quot;,<br>  &quot;seq&quot;: 1,<br>  &quot;name&quot;: &quot;石膏板吊顶&quot;,<br>  &quot;spec&quot;: &quot;泰山 12mm 双层&quot;,<br>  &quot;unit&quot;: &quot;㎡&quot;,<br>  &quot;quantity&quot;: 86.5,<br>  &quot;unitPrice&quot;: 128,<br>  &quot;amount&quot;: 11072,<br>  &quot;remark&quot;: &quot;&quot;,<br>  &quot;source&quot;: &quot;tier_default&quot;,<br>  &quot;createdAt&quot;: &quot;2026-12-18T10:00:00.000Z&quot;,<br>  &quot;createdBy&quot;: &quot;gacct-aib-001&quot;,<br>  &quot;updatedAt&quot;: &quot;2026-12-18T10:00:00.000Z&quot;,<br>  &quot;updatedBy&quot;: &quot;gacct-aib-001&quot;<br>}
+</td></tr></tbody></table>
+<h1 id="section-12">四、档位默认条目模板（「应有条目」的参考集）</h1>
+<p>条目级查漏要回答「缺了哪条」，<strong>必须先有「应有条目」的基准</strong>。基准来自：</p>
+<p><strong>各档位的默认条目模板</strong>（按 <code>listKey</code> 各一组）。</p>
+<h2 id="section-13">4.1 模板结构（常量，不入库）</h2>
+<table class="code"><tbody><tr><td>
+// shared/budget_item_templates.js（拟新建，常量文件，与 budget_tiers.js 同风格）<br>export const ITEM_TEMPLATES = {<br>  standard: {<br>    material:  [ { name, spec, unit, quantity, unitPrice }, ... ],  // 38 条<br>    labor:     [ ... ],                                             // 16 条<br>    auxiliary: [ ... ],                                             // 6 条<br>  },<br>  deluxe:   { material: [...42], labor: [...18], auxiliary: [...6] },<br>  luxury:   { material: [...46], labor: [...20], auxiliary: [...8] },<br>};
+</td></tr></tbody></table>
+<p><strong>条数必须与 <code>splitCounts(tierKey)</code> 对上</strong>：<code>standard</code> 38/16/6=60、<code>deluxe</code> 42/18/6=66、<code>luxury</code> 46/20/8=74（以 <code>budget_tiers.js</code> 的 <code>counts</code>/<code>auxCount</code> 实测为准——<strong>实施时以代码为准，本稿不抄死数字</strong>）。</p>
+<h2 id="section-14">4.2 模板与 budgetItems 的关系</h2>
+<table>
+<thead><tr><th>场景</th><th>行为</th></tr></thead>
+<tbody>
+<tr><td>拆分（<code>POST .../split</code>）时</td><td>若书中无条目 → 按档位模板生成 <code>budgetItems</code>（<code>source: 'tier_default'</code>）；条数对齐 <code>splitCounts</code></td></tr>
+<tr><td>已导入条目（<code>source !== 'tier_default'</code>）</td><td>拆分不清空、不覆盖；查漏时「应有条目」= 模板为准</td></tr>
+<tr><td>手工增删条目</td><td>允许；查漏会如实报告「多/少哪条」</td></tr>
+</tbody></table>
+<p><strong>「应有」= <code>ITEM_TEMPLATES[tierKey]</code>；「实际」= <code>budgetItems</code> 按 <code>bookId + listKey</code> 取。</strong> 两者按 <code>(name, spec)</code> 匹配（见 §六 匹配规则）。</p>
+<h1 id="section-15">五、约束条件</h1>
+<h2 id="section-16">5.1 硬约束（写入时校验）</h2>
+<table>
+<thead><tr><th>#</th><th>约束</th><th>校验时机</th><th>违反行为</th></tr></thead>
+<tbody>
+<tr><td>K1</td><td><code>bookId</code> 必须存在且属于同一组</td><td>写入前</td><td>404 <code>BOOK_NOT_FOUND</code></td></tr>
+<tr><td>K2</td><td><code>listKey</code> ∈ {material, labor, auxiliary}</td><td>写入前</td><td>400 <code>INVALID_LIST_KEY</code></td></tr>
+<tr><td>K3</td><td><code>name</code> 去空白后非空，≤80</td><td>写入前</td><td>400 <code>INVALID_ITEM_NAME</code></td></tr>
+<tr><td>K4</td><td><code>quantity</code> &gt; 0 且有限</td><td>写入前</td><td>400 <code>INVALID_QUANTITY</code></td></tr>
+<tr><td>K5</td><td><code>unitPrice</code> ≥ 0 且有限</td><td>写入前</td><td>400 <code>INVALID_UNIT_PRICE</code></td></tr>
+<tr><td>K6</td><td><code>amount == round(quantity × unitPrice)</code></td><td>写入前（可自动补）</td><td>落库前补齐；不一致报 400 <code>ITEM_AMOUNT_MISMATCH</code></td></tr>
+<tr><td>K7</td><td><code>id</code> 全局唯一</td><td>写入前</td><td>409 <code>ITEM_ID_CONFLICT</code></td></tr>
+<tr><td>K8</td><td>同一 <code>bookId + listKey + name + spec</code> 不重复（防重复导入）</td><td>写入前</td><td>409 <code>ITEM_DUPLICATE</code></td></tr>
+</tbody></table>
+<p><strong>只读边界（定稿后不可改）</strong>：</p>
+<table>
+<thead><tr><th>#</th><th>约束</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>K9</td><td>书 <code>status</code> ∈ {LOCKED, SUPERSEDED, VOID} 时，其条目 <strong>只读</strong></td><td>与预算书锁定同口径（<code>engine.js</code> 现有 <code>LOCKED</code> 不可改）</td></tr>
+<tr><td>K10</td><td><code>split</code> 已发出（<code>sentQuoteIds</code> 非空）的清单，其条目 <strong>不可增删改</strong></td><td>与 <code>SPLIT_ALREADY_SENT</code> 同口径</td></tr>
+</tbody></table>
+<h2 id="section-17">5.2 数据完整性约束</h2>
+<table>
+<thead><tr><th>#</th><th>约束</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>K11</td><td><code>budgetItems</code> 行不得引用不存在的 <code>bookId</code></td><td>外键完整性（<code>unsplit</code> 删 <code>book.split</code> 时，条目按 <code>book.split</code> 是否存在决定是否级联，见 §5.3）</td></tr>
+<tr><td>K12</td><td><code>groupCode</code> 必须与所属 <code>book.groupCode</code> 一致</td><td>冗余字段一致性（防止改组后残留旧值）</td></tr>
+</tbody></table>
+<h2 id="section-18">5.3 unsplit 与条目的级联关系（重要）</h2>
+<table>
+<thead><tr><th>动作</th><th>对 <code>budgetItems</code> 的处理</th></tr></thead>
+<tbody>
+<tr><td><code>unsplit</code>（撤回拆分）</td><td><strong>保留</strong>条目（条目是明细，不因撤回拆分而被删）；<code>book.split</code> 删除本身不动条目</td></tr>
+<tr><td>重新 <code>split</code></td><td>若已有条目 → 复用，不重新生成模板条目（避免 ID 抖动）；无条目才按模板生成</td></tr>
+<tr><td>删除预算书（若将来有）</td><td>级联删 <code>budgetItems</code>（按 <code>bookId</code>）</td></tr>
+</tbody></table>
+<p><strong>理由</strong>：条目是「用户/导入/模板」的数据，<code>unsplit</code> 只是撤掉「金额快照」；把明细一起删掉会让「撤了再拆」结果不可还原。</p>
+<h1 id="section-19">六、关联关系</h1>
+<h2 id="section-20">6.1 关系图</h2>
+<table class="code"><tbody><tr><td>
+groups（组）<br>  └─ budgetBooks（预算书，已有）<br>       ├─ book.split（金额/项数快照，已有）<br>       └─ budgetItems（条目明细，新增）  ← N:1 按 bookId；按 listKey 分三组<br>            └─ 「应有」基准：ITEM_TEMPLATES[tierKey]（常量）
+</td></tr></tbody></table>
+<h2 id="section-21">6.2 外键与基数字</h2>
+<table>
+<thead><tr><th>关系</th><th>基数</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td><code>budgetBooks</code> 1 : N <code>budgetItems</code></td><td>1:N</td><td><code>budgetItems.bookId = budgetBooks.id</code></td></tr>
+<tr><td><code>budgetItems</code> N : 1 <code>budgetBooks</code></td><td>—</td><td>同上（反向）</td></tr>
+<tr><td><code>budgetItems</code> 按 <code>listKey</code> 分 3 组</td><td>—</td><td>每组对应 <code>split.lists[listKey]</code></td></tr>
+<tr><td>条目 1 : 1「应有条目」模板</td><td>匹配</td><td><code>(name, spec)</code> 相等（见 6.3）</td></tr>
+</tbody></table>
+<h2 id="section-22">6.3 匹配规则（条目级查漏如何判定「漏了哪条」）</h2>
+<table>
+<thead><tr><th>步骤</th><th>规则</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>取 <code>want = ITEM_TEMPLATES[tierKey][listKey]</code>（应有）与 <code>got = budgetItems(bookId, listKey)</code>（实际）</td></tr>
+<tr><td>2</td><td>按 <strong><code>name</code> 去空白后相等</strong> 做一级匹配；<code>spec</code> 仅作次级核对（允许 <code>spec</code> 为空 = 通配）</td></tr>
+<tr><td>3</td><td>有 <code>want</code> 无 <code>got</code> → <strong>缺条目</strong>（报告 <code>name</code>）</td></tr>
+<tr><td>4</td><td>有 <code>got</code> 无 <code>want</code> → <strong>多条目</strong>（报告 <code>name</code>，提示「模板外条目」）</td></tr>
+<tr><td>5</td><td>两边都有但 <code>quantity</code>/<code>unitPrice</code> 不同 → <strong>条目值不符</strong>（报告新旧值）</td></tr>
+<tr><td>6</td><td>命中数 = 全对 → 该清单「条目级查漏通过」</td></tr>
+</tbody></table>
+<p><strong>匹配容差</strong>：<code>name</code> 用精确相等（不做模糊）——避免「差一个字」被误判为匹配；以后要模糊再开参数。</p>
+<h1 id="section-23">七、新增的查漏项（与现有 9 项的关系）</h1>
+<p>条目级查漏作为 <code>splitChecks</code> 的<strong>并列新增项</strong>（不改现有 9 项）：</p>
+<table>
+<thead><tr><th>编号</th><th>检查</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td><strong>C9</strong></td><td>条目齐备（三清单）</td><td>每个 listKey 的 <code>got</code> 集合覆盖 <code>want</code> 集合（无缺条目）</td></tr>
+<tr><td><strong>C10</strong></td><td>条目无多余</td><td>无模板外条目（<code>got</code> ⊆ <code>want</code>）</td></tr>
+<tr><td><strong>C11</strong></td><td>条目值一致</td><td>匹配上的条目 <code>quantity/unitPrice/amount</code> 与模板一致（允许 0 容差）</td></tr>
+<tr><td><strong>C12</strong></td><td>条目金额合计 = 清单金额</td><td><code>Σ got.amount === split.lists[listKey].amount</code>（C12 于 2026-12-18 P1 启用，见实施后记）</td></tr>
+</tbody></table>
+<p><strong>注意</strong>：</p>
+<ul><li><strong>C9-C12 为新增，不影响现有 C1-C8</strong>（9 项语义不变）；C12 于 2026-12-18 启用（<code>baaaf7d</code>）。</li><li>条目级查漏<strong>只在 <code>budgetItems</code> 存在时跑</strong>；无条目 → 报告「条目未建模（O2 未启用）」，不判 FAIL。</li></ul>
+<h1 id="section-24">八、迁移与回滚</h1>
+<h2 id="section-25">8.1 新增集合的两处注册（与预算窗口同法）</h2>
+<table>
+<thead><tr><th>文件</th><th>改什么</th></tr></thead>
+<tbody>
+<tr><td><code>shared/engine.js</code> 的 <code>V2_COLLECTION_KEYS</code></td><td>追加 <code>'budgetItems'</code></td></tr>
+<tr><td><code>shared/store.js</code> 的 <code>LAZY_V2_COLLECTIONS</code></td><td>追加 <code>'budgetItems'</code></td></tr>
+</tbody></table>
+<p><strong>幂等只增不覆盖</strong>（<code>ensureV2Collections</code> 已有机制），对现有数据零影响。</p>
+<h2 id="section-26">8.2 回滚</h2>
+<table>
+<thead><tr><th>场景</th><th>动作</th></tr></thead>
+<tbody>
+<tr><td>上线后发现模型有误</td><td>删除 <code>budgetItems</code> 集合数据；<code>split</code> 结构未改，系统退回现状</td></tr>
+<tr><td>已写入条目</td><td>按 <code>bookId</code> 删；无下游依赖（<code>budgetItems</code> 只是被读取）</td></tr>
+<tr><td>完全回退</td><td>用上线前云端快照恢复</td></tr>
+</tbody></table>
+<p><strong>能安全删除的理由</strong>：新集合纯新增，不改任何现有字段语义。</p>
+<h1 id="section-27">九、实施清单（确认后按此执行，本稿不含代码）</h1>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>改什么</th><th>预估</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>shared/budget_item_templates.js</code>（新建）</td><td>三档 × 三清单的<strong>应有条目模板</strong>常量（条数对齐 <code>splitCounts</code>）</td><td>新文件</td></tr>
+<tr><td>2</td><td><code>shared/engine.js</code></td><td>① <code>V2_COLLECTION_KEYS</code> 加 <code>budgetItems</code> ② 新增条目 CRUD 端点（见 §9.1）③ <code>split</code> 成功时若无条目则按模板生成</td><td>中</td></tr>
+<tr><td>3</td><td><code>shared/store.js</code></td><td><code>LAZY_V2_COLLECTIONS</code> 加 <code>'budgetItems'</code></td><td>1 行</td></tr>
+<tr><td>4</td><td><code>shared/budget_tiers.js</code></td><td><code>splitChecks</code> 追加 C9-C11（条目级，可选开关）</td><td>中</td></tr>
+<tr><td>5</td><td><code>public/v2/skeleton.js</code></td><td>屏 33 展示条目级查漏结果（缺哪条/多哪条/值不符）</td><td>中</td></tr>
+<tr><td>6</td><td><code>tests/test_budget_items_v2.mjs</code>（新建）</td><td>模型、约束、查漏、反向验证</td><td>中</td></tr>
+</tbody></table>
+<h2 id="section-28">9.1 端点（建议，待实施评审）</h2>
+<table>
+<thead><tr><th>端点</th><th>方法</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>/api/v2/budget/books/{id}/items</code></td><td>GET</td><td>列出本书条目（可按 listKey 过滤）</td></tr>
+<tr><td><code>/api/v2/budget/books/{id}/items</code></td><td>POST</td><td>新增条目</td></tr>
+<tr><td><code>/api/v2/budget/books/{id}/items/{itemId}</code></td><td>PUT / DELETE</td><td>改 / 删条目</td></tr>
+<tr><td><code>/api/v2/budget/books/{id}/items/check</code></td><td>GET（或随 <code>split</code> 响应带）</td><td>条目级查漏 C9-C11</td></tr>
+</tbody></table>
+<h1 id="section-29">十、风险清单</h1>
+<table>
+<thead><tr><th>#</th><th>风险</th><th>概率</th><th>影响</th><th>应对</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>模板条数与 <code>splitCounts</code> 漂移</td><td>中</td><td>C2b 与 C9 打架</td><td>实施时用测试锁死「模板条数 == <code>splitCounts</code>」</td></tr>
+<tr><td>2</td><td>条目金额 <code>round(quantity × unitPrice)</code> 与 <code>split.amount</code> 不一致</td><td>中</td><td>条目合计 ≠ 清单金额</td><td>增加 C12「条目金额合计 == 清单 amount」对账</td></tr>
+<tr><td>3</td><td><code>unsplit</code> 误删条目</td><td>低</td><td>明细丢失</td><td>§5.3 明确保留</td></tr>
+<tr><td>4</td><td>锁定后改条目</td><td>低</td><td>合同金额可篡改</td><td>K9 只读</td></tr>
+<tr><td>5</td><td>名称匹配过严导致误报缺项</td><td>中</td><td>用户困惑</td><td>匹配仅用 <code>name</code> 精确；报告里给出 <code>want</code>/<code>got</code> 双列表</td></tr>
+<tr><td>6</td><td>新增端点污染现有幂等/审计口径</td><td>低</td><td>副作用</td><td>条目写操作走 <code>audit</code> + 常规权限，不写 <code>agentCalls</code>（不是 AI 动作）</td></tr>
+</tbody></table>
+<h1 id="section-30">十一、待确认（需你拍板）</h1>
+<table>
+<thead><tr><th>#</th><th>待确认项</th><th>默认建议</th></tr></thead>
+<tbody>
+<tr><td>Q1</td><td>条目模板内容（三档各 38/16/6 等条目的 name/spec）由谁提供？</td><td>先建<strong>结构 + 空模板</strong>，内容后续填</td></tr>
+<tr><td>Q2</td><td>条目是否允许「多条目」（模板外）？</td><td>允许，但要报 C10</td></tr>
+<tr><td>Q3</td><td>条目级查漏是「新增 C9-C11」还是「独立端点」？</td><td>新增到 <code>splitChecks</code>（同屏展示），保留 C1-C8</td></tr>
+<tr><td>Q4</td><td><code>name</code> 匹配要不要模糊/别名？</td><td>本版精确；以后再说</td></tr>
+</tbody></table>
+<p><strong>生成时间</strong>：2026-12-18</p>
+<p><strong>依据</strong>：<code>shared/engine.js</code>（split 结构）· <code>shared/budget_tiers.js</code>（splitChecks 9 项）· <code>docs/预算窗口数据模型设计_20261205_v1.md</code>（范式）</p>
+<p><strong>本文不含代码改动</strong>，仅为数据模型设计稿</p>
+</section>
+</body>
+</html>

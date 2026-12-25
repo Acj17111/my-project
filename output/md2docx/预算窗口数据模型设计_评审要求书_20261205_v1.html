@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>预算窗口数据模型设计 · 评审要求书</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">预算窗口数据模型设计 · 评审要求书</p>
+<p class="cover-meta">编制日期：2026-12-05</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景：为什么要做这次设计</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、设计范围</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">必须设计的三个结构</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">必须回答的五个设计问题</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、硬性要求（不满足需返工）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">R1 · 必须避开「同一事实两处存」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">R2 · 必须只存引用，不存成员副本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">R3 · 新增集合必须同时注册两处</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">R4 · 不得修改现有集合的字段语义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">R5 · 必须给出回滚方案</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">四、推荐方案（供参考，若有更优解请说明理由）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">关于「128㎡ 折算」必须明确</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、交付格式要求</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">字段定义必须是这个粒度</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">文档必须包含的六节</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">六、验收自查清单（设计者自检）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">七、附：现有结构事实清单（设计时需知）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档性质</td><td><strong>设计要求 + 验收标准</strong>（发给设计者，作为交付依据与验收对照）</td></tr>
+<tr><td>对应设计</td><td><code>docs/预算窗口数据模型设计_20261205_v1.md</code>（待产出）</td></tr>
+<tr><td>决策依据</td><td><code>Spec_A_窗口划分裁决</code> / <code>Spec_B_身份与窗口角色枚举</code> / <code>架构调整方案 §1.2/§1.3/§3.3/§3.4</code></td></tr>
+<tr><td>目标</td><td>解锁 48 屏中的 <strong>28–33 六屏</strong>（工程预算窗口域）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、背景：为什么要做这次设计</h1>
+<p>48 屏套件里，屏 28–33 是产品最核心的一段（工程预算窗口：定档 → 提资 → AI 初估 → 四方商议 → 预算书确认 → 清单拆分）。</p>
+<p>现有数据结构<strong>撑不起这六屏</strong>。实测差距：</p>
+<table>
+<thead><tr><th>六屏需要的数据</th><th>现状</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>施工图、工程量清单、报价、变更单、席位成员</td><td><code>archives</code>/<code>flow/plans</code>/<code>quotes</code>/<code>changes</code>/<code>designatedMembers</code> 已有</td><td>✅ 可直接用</td></tr>
+<tr><td><strong>三档 TIERS</strong>（单价/总价/材料项/劳务项）</td><td>完全不存在</td><td>❌ 需新建</td></tr>
+<tr><td><strong>窗口实例</strong>（某组某窗口的状态、选档结果）</td><td>完全不存在</td><td>❌ 需新建</td></tr>
+<tr><td><strong>预算书版本</strong>（版本号/审批流/四段金额/锁定）</td><td>完全不存在</td><td>❌ 需新建</td></tr>
+<tr><td>预算金额</td><td><code>budgets</code>（v1 平铺 <code>category/planned/actual</code>）</td><td>⚠️ 结构不匹配</td></tr>
+<tr><td>进度</td><td><code>flowStates.percent</code> <strong>30 条全为 0</strong>、<code>currentStage</code> <strong>全为 null</strong></td><td>⚠️ 是死数据</td></tr>
+</tbody></table>
+<p>本文档定义这次设计必须满足的要求。</p>
+<h1 id="section-2">二、设计范围</h1>
+<h2 id="section-3">必须设计的三个结构</h2>
+<table>
+<thead><tr><th>结构</th><th>用途</th><th>关键能力</th></tr></thead>
+<tbody>
+<tr><td><code>tiers</code></td><td>三档预算常量（标装/精装/豪装）</td><td>单价、总价、材料项数、劳务项数、图纸数、四段占比、拆分比例</td></tr>
+<tr><td><code>budgetWindow</code></td><td>窗口实例（每项目组 × 每窗口类型一条）</td><td>归属组、窗口类型、状态、选档结果、当前预算书引用</td></tr>
+<tr><td><code>budgetBook</code></td><td>预算书版本表</td><td>版本号、版本状态、四段金额、四步审批流、确认后锁定</td></tr>
+</tbody></table>
+<h2 id="section-4">必须回答的五个设计问题</h2>
+<ol><li><code>tiers</code> 用<strong>常量</strong>还是<strong>数据库集合</strong>？</li><li><code>budgetWindow</code> 的窗口成员<strong>存冗余</strong>还是<strong>只存引用</strong>？</li><li>预算窗口推进与 <code>flowStates</code> 是<strong>同一套状态机</strong>还是<strong>独立</strong>？如何同步？</li><li>云端已有 30 组数据，新集合<strong>惰性创建</strong>还是<strong>批量预生成</strong>？</li><li><code>budgetBook</code> 与现有 <code>archives.type=budget</code> 的<strong>边界</strong>如何划？</li></ol>
+<h1 id="section-5">三、硬性要求（不满足需返工）</h1>
+<h2 id="section-6">R1 · 必须避开「同一事实两处存」</h2>
+<p>实测发现：<code>archives</code> 里已有 <strong>30 条 <code>type=budget</code> 档案</strong>，且已带 <code>version</code> 和 <code>amount</code> 字段：</p>
+<table class="code"><tbody><tr><td>
+{ &quot;id&quot;: &quot;arc-001-006&quot;, &quot;projectId&quot;: &quot;PG-001&quot;, &quot;type&quot;: &quot;budget&quot;,<br>  &quot;version&quot;: &quot;V1.0&quot;, &quot;status&quot;: &quot;ARCHIVED&quot;, &quot;amount&quot;: 487005 }
+</td></tr></tbody></table>
+<p>新建 <code>budgetBook</code> 后，同一业务对象（工程预算书）将同时存在于两处。</p>
+<p><strong>要求</strong>：</p>
+<ul><li><code>budgetBook</code> 是<strong>唯一真源</strong>（版本、审批流、四段金额明细、锁定状态）</li><li>归档写入 <code>archives</code> 时<strong>只存引用摘要</strong>（<code>bookId</code> / <code>version</code> / <code>amountTotal</code> 三个字段）</li><li><strong>不得</strong>把四段金额明细复制进 <code>archives</code></li></ul>
+<p><strong>依据</strong>：本项目已有两次「一个事实两处存」的事故——<code>archives.amount</code> 一个字段承载 5 种互斥语义（跨类型求和会 5 倍虚高）、<code>projectId</code> 存在 v1(<code>prj-xxx</code>)/v2(<code>PG-xxx</code>) 双命名空间。不得重演。</p>
+<h2 id="section-7">R2 · 必须只存引用，不存成员副本</h2>
+<p><code>designatedMembers</code> 已是一处真源，包含 <code>ownerId/designId/supervisorId/supplierIds[]/contractorIds[]/projectAdminId/aiBudgetIds[]/aiDocIds[]</code>。</p>
+<p><strong>要求</strong>：<code>budgetWindow</code> <strong>不得</strong>复制成员列表。需要成员时从 <code>designatedMembers</code> 实时取，或用 <code>window_acl.js</code> 的 <code>canWindow</code> / <code>windowSeatAllows</code> 判定。</p>
+<p><strong>依据</strong>：项目现有 <code>groupMembers</code> / <code>designatedMembers</code> / <code>groupAccounts.groupIds</code> 三份同源成员数据，已被数据层评审标记为「无主副本」风险点。不得再加第四份。</p>
+<h2 id="section-8">R3 · 新增集合必须同时注册两处</h2>
+<p>现有 21 个 v2 集合注册在<strong>两个位置</strong>，漏一处会导致 <code>undefined</code> 崩溃：</p>
+<table>
+<thead><tr><th>文件</th><th>位置</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>shared/store.js</code></td><td><code>:22</code> <code>ensureV2Collections(d)</code></td><td>幂等补空集合（只增不覆盖）</td></tr>
+<tr><td><code>shared/engine.js</code></td><td><code>:68</code> <code>V2_COLLECTION_KEYS</code></td><td>引擎侧集合键清单</td></tr>
+</tbody></table>
+<p><strong>要求</strong>：设计文档必须明确列出「新增集合需修改这两处」，并确认 <code>ensureV2Collections</code> 的幂等性对现有 614 行数据零影响。</p>
+<h2 id="section-9">R4 · 不得修改现有集合的字段语义</h2>
+<p>特别是：</p>
+<ul><li><code>archives.amount</code>（已被 5 种语义共用）</li><li><code>projectId</code>（v1 用 <code>prj-xxx</code>，v2 用 <code>PG-xxx</code>）</li><li><code>flowStates.percent</code>（现全为 0，改动要说明如何影响三色灯）</li></ul>
+<h2 id="section-10">R5 · 必须给出回滚方案</h2>
+<p>如果模型落地后发现设计错误，如何撤销？要求明确：</p>
+<ul><li>新集合是否可直接删除（无下游依赖）</li><li>已写入的数据是否需要迁移回原结构</li><li>是否影响 <code>archives</code> 里已有的 30 条 budget 档案</li></ul>
+<h1 id="section-11">四、推荐方案（供参考，若有更优解请说明理由）</h1>
+<p>以下不是强制，但如果采用相反方案且<strong>没有更强理由</strong>，评审会质疑。</p>
+<table>
+<thead><tr><th>问题</th><th>推荐</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td><strong>tiers 存储形态</strong></td><td><strong>常量</strong>（<code>shared/budget_tiers.js</code>）</td><td>三档是业务规则、不是运营数据。落库就要解决「谁能改档位价格」的授权问题，会开出新的权限面；且需要迁移脚本。常量零迁移、不可篡改，调价走发版符合当前节奏</td></tr>
+<tr><td><strong>窗口成员</strong></td><td><strong>只存引用</strong></td><td>见 R2</td></tr>
+<tr><td><strong>与 flowStates 关系</strong></td><td><strong>独立状态机 + 单向同步</strong></td><td>预算窗口有自己的状态（待定档/预算中/已确认/已拆分），比 flowStates 的粗粒度更细。但推进时应<strong>回写</strong> <code>flowStates.percent</code>，否则三色灯（屏 48）永远全红</td></tr>
+<tr><td><strong>云端迁移</strong></td><td><strong>惰性创建</strong></td><td>30 组 × 3 窗口 = 90 条预生成是浪费（多数组不会走预算流程）。首次访问该组该窗口时创建，零迁移脚本、零停机</td></tr>
+<tr><td><strong>budgetBook vs archives</strong></td><td><strong>budgetBook 真源 + archives 存引用摘要</strong></td><td>见 R1</td></tr>
+</tbody></table>
+<h2 id="section-12">关于「128㎡ 折算」必须明确</h2>
+<p>TIERS 的数值（标装 117,760 / 精装 220,160 / 豪装 294,400）是按 <strong>128㎡</strong> 算的。</p>
+<p><strong>要求明确</strong>：真实项目面积不同时如何处理？</p>
+<ul><li>方案甲：按面积等比缩放（<code>总价 = 单价 × 实际面积</code>）</li><li>方案乙：固定 128㎡ 基准，仅显示偏差</li></ul>
+<p>这决定 <code>tiers</code> 存「单价」还是存「总价」。<strong>必须二选一并在文档中说明</strong>。</p>
+<h1 id="section-13">五、交付格式要求</h1>
+<h2 id="section-14">字段定义必须是这个粒度</h2>
+<p><strong>合格</strong>：</p>
+<table class="code"><tbody><tr><td>
+字段名: groupId        类型: string   必填: 是   示例: &quot;grp-001&quot;<br>字段名: windowType     类型: enum     必填: 是   值域: &quot;eng_budget&quot; | &quot;mat_budget&quot; | &quot;labor_budget&quot;<br>字段名: tier           类型: enum     必填: 否   值域: &quot;standard&quot; | &quot;deluxe&quot; | &quot;luxury&quot;<br>字段名: seats          类型: string[] 必填: 否   说明: 只存 userId 引用，不存姓名/角色副本
+</td></tr></tbody></table>
+<p><strong>不合格（需返工）</strong>：</p>
+<ul><li>出现「待定」「TBD」「视情况」</li><li>只写中文名不写英文字段名</li><li>枚举不列全值</li><li>示例值不说明来源（是 128㎡ 基准还是某组实际值）</li></ul>
+<h2 id="section-15">文档必须包含的六节</h2>
+<ol><li>三个结构的完整字段定义</li><li>五个设计问题的回答与理由</li><li>与现有集合的关系说明（文字或 Mermaid 图）</li><li>迁移策略（含 R3 的两处注册点、R5 的回滚方案）</li><li>风险清单（落地时最易出错的地方）</li><li>与 <code>archives.budget</code> 的边界声明（写什么、不写什么）</li></ol>
+<h1 id="section-16">六、验收自查清单（设计者自检）</h1>
+<p>交付前请逐条自查：</p>
+<ul><li>[ ] 三个结构的字段全部给出「字段名/类型/必填/值域或示例」，无「待定」</li><li>[ ] 五个设计问题全部明确回答，无「两种都行」</li><li>[ ] 明确声明 <code>budgetWindow</code> <strong>不复制</strong>成员列表（R2）</li><li>[ ] 明确声明归档时 <code>archives</code> <strong>只存引用摘要</strong>，不存明细（R1）</li><li>[ ] 明确列出新增集合要改的 <code>store.js:22</code> 与 <code>engine.js:68</code>（R3）</li><li>[ ] 给出回滚方案（R5）</li><li>[ ] 明确「128㎡ 折算」处理方式（等比缩放 or 固定基准）</li><li>[ ] 说明预算窗口推进如何回写 <code>flowStates.percent</code></li><li>[ ] 关系图中标出与 <code>budgets</code>(v1)、<code>flowStates</code>、<code>quotes</code> 三处的边界</li><li>[ ] 版本号 <code>YS-2026-090-v2</code> 的生成规则明确</li></ul>
+<h1 id="section-17">七、附：现有结构事实清单（设计时需知）</h1>
+<p class="quote">以下均为 2026-12-05 实测，可直接引用，不需重新核对。</p>
+<p><strong>规模</strong>：<code>groups=30</code>、<code>groupAccounts=107</code>（M1/M3 后）、<code>archives=270</code>、<code>flowStates=30</code>、<code>designatedMembers=30</code>、<code>data/store.json</code> 约 0.29 MB</p>
+<p><strong>关键结构</strong>：</p>
+<table class="code"><tbody><tr><td>
+budgets（v1，4 行）<br>  { id, projectId:&quot;prj-001&quot;, category:&quot;硬装基础&quot;, planned:186000, actual:98200, note, updatedAt }<br>  ← v1 平铺，projectId 用 prj-xxx，与 v2 的 PG-xxx 不同命名空间<br>&nbsp;<br>flowStates（30 行）<br>  { id, projectId:&quot;PG-001&quot;, groupId:&quot;grp-001&quot;, currentStage:null, currentOrder:0,<br>    percent:0, nextStage:&quot;WF_01_BUDGET_NEGOTIATION&quot;,<br>    ownerPriceConfirmed:{confirmed:false,by:null,at:null}, quoteConfirmed:{...} }<br>  ← percent 全为 0、currentStage 全为 null（死数据）<br>&nbsp;<br>designatedMembers（30 行）<br>  { id, groupId, groupCode, projectId, ownerId, designId, supervisorId,<br>    supplierIds[], contractorIds[], projectAdminId, aiBudgetIds[], aiDocIds[], memberIds[] }<br>&nbsp;<br>archives（270 行，9 类 × 30 组）<br>  type=budget 的 30 条：{ id, projectId:&quot;PG-001&quot;, type:&quot;budget&quot;, version:&quot;V1.0&quot;,<br>                          status:&quot;ARCHIVED&quot;, amount:487005, fileIds:[], ... }
+</td></tr></tbody></table>
+<p><strong>TIERS 权威数值（128㎡）</strong>：</p>
+<table>
+<thead><tr><th>档位</th><th>单价目标</th><th>初始单价</th><th>初始总价</th><th>最终总价</th><th>材料项</th><th>劳务项</th><th>图纸</th></tr></thead>
+<tbody>
+<tr><td>标装</td><td>920</td><td>980</td><td>125,440</td><td>117,760</td><td>38</td><td>16</td><td>12</td></tr>
+<tr><td>精装</td><td>1,720</td><td>1,800</td><td>230,400</td><td>220,160</td><td>42</td><td>18</td><td>12</td></tr>
+<tr><td>豪装</td><td>2,300</td><td>2,450</td><td>313,600</td><td>294,400</td><td>46</td><td>20</td><td>14</td></tr>
+</tbody></table>
+<p>四段占比固定 <code>14% / 20% / 39% / 27%</code>；拆分比例 <code>材料 50–55% / 劳务 38–43% / 辅材 7%</code></p>
+<p><strong>已完成的相关能力</strong>：</p>
+<ul><li><code>shared/window_acl.js</code>：3 窗口（<code>eng_budget</code>/<code>mat_budget</code>/<code>labor_budget</code>）+ 2 资源（<code>drawings</code>/<code>build_log</code>）、8 角色 × 5 列矩阵、<code>canWindow</code>/<code>windowOf</code>/<code>windowForArchiveType</code>/<code>windowSeatAllows</code></li><li>9 类身份已落地（含 <code>PROJECT_ADMIN</code>/<code>AI_BUDGET</code>/<code>AI_DOC</code>）</li><li><code>GET /api/v2/meta/permission-matrix</code> 已上线（矩阵查询）</li></ul>
+<p><em>评审要求书制定：团队 lead。基于 2026-12-05 实测的 <code>store.js</code> / <code>engine.js</code> / <code>data/store.json</code> 真实结构与 <code>Spec A/B</code> 裁决。</em></p>
+</section>
+</body>
+</html>

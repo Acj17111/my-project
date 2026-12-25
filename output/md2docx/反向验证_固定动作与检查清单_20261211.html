@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>反向验证 · 固定动作与检查清单</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">反向验证 · 固定动作与检查清单</p>
+<p class="cover-meta">编制日期：2026-12-11</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么把它从"可选"改成"固定"</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">实例 1 · 正向全绿，反向一撞就破</a></li>
+<li><a href="#section-3">实例 2 · 九轮加固，每轮靠"造一个能骗过的探针"才发现漏洞</a></li>
+<li><a href="#section-4">结论</a></li>
+</ol></li>
+<li><a href="#section-5">二、两种验证各挡什么</a></li>
+<li><a href="#section-6">三、检查脚本应覆盖的场景</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">3.1 必须覆盖的三个（缺一不可）</a></li>
+<li><a href="#section-8">3.2 强烈建议覆盖的两个</a></li>
+<li><a href="#section-9">3.3 不能靠反向验证证明的一件事</a></li>
+</ol></li>
+<li><a href="#section-10">四、提交前检查清单</a></li>
+<li><a href="#section-11">五、执行方式</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">5.1 一键跑全部自检</a></li>
+<li><a href="#section-13">5.2 在体检里看</a></li>
+</ol></li>
+<li><a href="#section-14">六、当前覆盖率（2026-12-11）</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">已有自检（5 个）</a></li>
+<li><a href="#section-16">尚无自检（6 个，待补）</a></li>
+</ol></li>
+<li><a href="#section-17">七、命名约定</a></li>
+<li><a href="#section-18">八、写自检脚本的技术要求</a></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>SOP-REVERSE-VERIFY-01</td></tr>
+<tr><td>生效日期</td><td>2026-12-11</td></tr>
+<tr><td>适用范围</td><td>任何新增或修改「检查脚本」的改动</td></tr>
+<tr><td>强制程度</td><td><strong>提交前必须执行</strong>，不是建议</td></tr>
+<tr><td>落地方式</td><td><code>npm run selftest</code> + <code>verify_all</code> 第 24 项 + 本文第四节的清单</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么把它从"可选"改成"固定"</h1>
+<p>不是理论推导，是当天踩出来的两个实例。</p>
+<h2 id="section-2">实例 1 · 正向全绿，反向一撞就破</h2>
+<p><code>check_same_defs</code> 的角色常量扫描写完后，正向跑：<strong>3/3 通过，看起来完全正常</strong>。</p>
+<p>但它用 <code>execFileSync</code> 调检查器，而检查器的退出码 <code>1</code> 表示「有不合规」——<code>execFileSync</code> 遇到非 0 会抛异常，被脚本误当成「检查器坏了」。</p>
+<p><strong>后果：破坏任意一个脚本时，三个全都变红，无法定位是哪出的问题。</strong></p>
+<p>这个 bug 只在做反向验证时暴露。<strong>如果只做正向验证，它会一直潜伏。</strong></p>
+<h2 id="section-3">实例 2 · 九轮加固，每轮靠"造一个能骗过的探针"才发现漏洞</h2>
+<p>副作用检查器从初版到定稿走了 9 轮，全程修掉 11 类判据漏洞。每一轮的发现方式都一样：</p>
+<table>
+<thead><tr><th>轮次</th><th>怎么发现的</th></tr></thead>
+<tbody>
+<tr><td>S2 字符串假标记</td><td>造 <code>const msg = 'mkdtemp( 建临时目录'</code> → 骗到豁免</td></tr>
+<tr><td>S1 CDP 顶掉业务写</td><td>造 <code>cdp = 'http://…:9222/json/version'</code> + 真写 4174 → 判 clean</td></tr>
+<tr><td>C2 挡箭牌 host</td><td>造 <code>headers: { origin: 'http://localhost:4300' }</code> → 真写被排除</td></tr>
+<tr><td>P2 块注释误报</td><td>造 <code>/<em> const X_ROLES = [...] </em>/</code> → 误报 FAIL</td></tr>
+</tbody></table>
+<p><strong>没有一次是靠"再看一遍代码"发现的。</strong></p>
+<h2 id="section-4">结论</h2>
+<p class="quote"><strong>一个从不失败的正向验证，和一个永远说 OK 的橡皮图章没有区别。</strong>  <strong>反向验证证明的不是"功能能用"，而是"检查真的在看"。</strong></p>
+<h1 id="section-5">二、两种验证各挡什么</h1>
+<table>
+<thead><tr><th></th><th>正向验证</th><th>反向验证</th></tr></thead>
+<tbody>
+<tr><td>做法</td><td>跑一遍，结果应该绿</td><td><strong>故意弄坏，结果必须红</strong></td></tr>
+<tr><td>挡住</td><td>「功能没做对」</td><td>「检查是假的」</td></tr>
+<tr><td>典型失效</td><td>结果错、报错</td><td><strong>功能是空的，但检查说通过</strong></td></tr>
+<tr><td>缺少时</td><td>容易发现（跑一下就知道不对）</td><td><strong>极难发现</strong>（绿的很正常）</td></tr>
+</tbody></table>
+<p><strong>反向验证不是更严格的测试，它测的是另一个东西：检查器本身可不可信。</strong></p>
+<h1 id="section-6">三、检查脚本应覆盖的场景</h1>
+<h2 id="section-7">3.1 必须覆盖的三个（缺一不可）</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>做法</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td><strong>S1</strong></td><td><strong>判据恒真/恒假</strong></td><td>把被测正则或判定条件改成 <code>/(?:)/</code>（恒真）或 <code>/(?!)/</code>（恒假）</td><td>对应的断言<strong>必须变红</strong></td></tr>
+<tr><td><strong>S2</strong></td><td><strong>被测对象被破坏</strong></td><td>改掉一处被检查的数据（如删一个数组元素、插一行违法写法）</td><td><strong>必须报出「哪一处不对」</strong>，不只是"失败"</td></tr>
+<tr><td><strong>S3</strong></td><td><strong>检查器自身崩溃</strong></td><td>制造未定义变量（<code>const x = NEVER_DEFINED;</code>）或改名导致引用断裂</td><td><strong>退出码必须是 2</strong>，不是 1</td></tr>
+</tbody></table>
+<p><strong>S3 为什么重要</strong>：<code>node --check</code> 只挡语法错，挡不住 <code>RE_NEGATION is not defined</code> 这类运行时崩溃。项目里真出过两次——改到一半的文件被保存，每个文件都 exit 2，而 <code>node --check</code> 报 SYNTAX OK。</p>
+<h2 id="section-8">3.2 强烈建议覆盖的两个</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>做法</th></tr></thead>
+<tbody>
+<tr><td><strong>S4</strong></td><td><strong>误伤正常输入</strong></td><td>造一个「本来就该通过」的样本，确认它仍然通过</td></tr>
+<tr><td><strong>S5</strong></td><td><strong>恢复后回绿</strong></td><td>每次篡改后 <code>cp</code> 恢复并重跑，确认回到 0</td></tr>
+</tbody></table>
+<p><strong>S4 缺了会怎样</strong>：做出一个「凡输入皆报错」的检查，看起来"很严"，实际没人能用。</p>
+<h2 id="section-9">3.3 不能靠反向验证证明的一件事</h2>
+<table class="code"><tbody><tr><td>
+□ 判据本身设计得对不对，反向验证证明不了。
+</td></tr></tbody></table>
+<p><strong>实例</strong>：C5 判据最初写「三项比例之和 = 1」。反向验证完全有效（改成恒真测试会红），但它验证的是<strong>「测试能抓住它想抓的」</strong>，不是<strong>「它想抓的是对的」</strong>。</p>
+<p>真实缺陷是：三档 split 各自之和<strong>恒为 1</strong>，所以「换成另一档比例」和仍为 1 → 判据必然放行。</p>
+<p><strong>这是 QA 独立复验才发现的。</strong> 所以清单里必须有一条：「判据对不对，需要另一个人看一遍」。</p>
+<h1 id="section-10">四、提交前检查清单</h1>
+<p>复制到任务卡或 PR 描述里，逐条勾。</p>
+<table class="code"><tbody><tr><td>
+【反向验证清单】<br>□ 1. 本次改动涉及检查/校验脚本吗？<br>      ├─ 否 → 本清单不适用，勾掉即可<br>      └─ 是 → 继续<br>&nbsp;<br>□ 2. 该检查器有自检入口吗？<br>      查：npm run selftest 的输出里有没有它<br>      ├─ 有 → 跳到 4<br>      └─ 无 → 做 3<br>&nbsp;<br>□ 3. 写自检脚本，至少覆盖 S1 / S2 / S3<br>      □ S1 判据改恒真 → 必须红<br>      □ S2 破坏一处被检数据 → 必须报出具体位置<br>      □ S3 引用未定义变量 → 退出码必须是 2（不是 1）<br>&nbsp;<br>□ 4. 跑自检，看四段都打印了<br>      □ 「篡改内容」写清了改了什么<br>      □ 「期望」写清了该红还是该绿<br>      □ 「实际」贴的是真实输出，不是手写结论<br>      □ 「恢复后」确认回到 0<br>&nbsp;<br>□ 5. 恢复确认<br>      □ git status 干净<br>      □ git diff &lt;被改文件&gt; 为空<br>&nbsp;<br>□ 6. 本次是否新增判据？<br>      ├─ 否 → 完成<br>      └─ 是 → 为新判据补一条反向场景<br>              （没有护栏的新判据 = 下次改动会悄悄破坏它）<br>&nbsp;<br>□ 7. 提交说明里写一行：<br>      「反向验证：N 个场景全过（S1/S2/S3）」<br>&nbsp;<br>□ 8. 判据设计对不对，另找人看一遍<br>      └─ 反向验证只能证明&quot;检查在工作&quot;，不能证明&quot;检查是对的&quot;
+</td></tr></tbody></table>
+<h1 id="section-11">五、执行方式</h1>
+<h2 id="section-12">5.1 一键跑全部自检</h2>
+<table class="code"><tbody><tr><td>
+npm run selftest
+</td></tr></tbody></table>
+<p><strong>输出包含两部分</strong>：</p>
+<table class="code"><tbody><tr><td>
+自检 5 个：通过 5 / 失败 0 / 自身异常 0<br>&nbsp;<br>覆盖率缺口：以下 6 个检查器还没有自检（不影响退出码）<br>  · verify:defs          check_same_defs_20261207.mjs<br>  · check:v2api          check_v2_api_20261207.mjs<br>  ...<br>检查器共 11 个，有自检 5 个（覆盖率 45%）
+</td></tr></tbody></table>
+<p><strong>退出码三态</strong>：</p>
+<table>
+<thead><tr><th>码</th><th>含义</th><th>该怎么处理</th></tr></thead>
+<tbody>
+<tr><td><code>0</code></td><td>全部自检通过</td><td>—</td></tr>
+<tr><td><code>1</code></td><td>有自检失败</td><td>单条排查：<code>npm run</code> 加上该项对应的 cmd</td></tr>
+<tr><td><code>2</code></td><td>自检脚本自身异常</td><td>先确认脚本能单独跑起来</td></tr>
+</tbody></table>
+<h2 id="section-13">5.2 在体检里看</h2>
+<p><code>npm run verify</code> 的<strong>第 24 项「检查器自检」</strong>：</p>
+<table>
+<thead><tr><th>情况</th><th>记什么</th><th>是否阻断</th></tr></thead>
+<tbody>
+<tr><td>自检全过 + 覆盖率满</td><td><code>PASS</code></td><td>—</td></tr>
+<tr><td>自检全过 + 覆盖率不满</td><td><code>KNOWN</code>（列出缺口）</td><td>❌ 不阻断</td></tr>
+<tr><td>有自检失败</td><td><code>FAIL</code></td><td>✅ 阻断</td></tr>
+<tr><td>自检总跑未产出汇总</td><td><code>SKIP</code></td><td>❌ 不阻断（但说明脚本改坏了）</td></tr>
+</tbody></table>
+<p><strong>为什么覆盖率缺口不阻断</strong>：当前 11 个检查器里 6 个还没自检。若把缺口记为 FAIL，体检从今天起永远红，<strong>人会直接无视这一项——那比没有这一项更糟</strong>。</p>
+<p>缺口以 <code>KNOWN</code> 呈现，把「还差几个」变成每次体检都看得见的数字。</p>
+<h1 id="section-14">六、当前覆盖率（2026-12-11）</h1>
+<h2 id="section-15">已有自检（5 个）</h2>
+<table>
+<thead><tr><th>命令</th><th>验证的检查器</th></tr></thead>
+<tbody>
+<tr><td><code>check:sideeffect:selftest</code></td><td><code>check_script_sideeffects_20261210.mjs</code></td></tr>
+<tr><td><code>selftest:aclclaim</code></td><td><code>check_acl_claim_20261210.mjs</code></td></tr>
+<tr><td><code>check:rules:self</code></td><td><code>check_rules.py</code></td></tr>
+<tr><td><code>check:remotes:self</code></td><td><code>check_remotes.py</code></td></tr>
+<tr><td><code>lint:keys:selftest</code></td><td><code>lint_no_cjk_keys.py</code></td></tr>
+</tbody></table>
+<h2 id="section-16">尚无自检（6 个，待补）</h2>
+<table>
+<thead><tr><th>命令</th><th>检查器</th><th>补的时候至少覆盖</th></tr></thead>
+<tbody>
+<tr><td><code>verify:defs</code></td><td><code>check_same_defs_20261207.mjs</code></td><td>S1（把 12 组比对改成恒过）+ S2（改一个元素应报分叉）+ S3</td></tr>
+<tr><td><code>check:v2api</code></td><td><code>check_v2_api_20261207.mjs</code></td><td>S1（路由提取改成恒空）+ S2（声明的接口删掉一位）</td></tr>
+<tr><td><code>check:comment</code></td><td><code>check_comment_api_20261207.mjs</code></td><td>S1 + S2</td></tr>
+<tr><td><code>check:deps</code></td><td><code>check_deps_version.mjs</code></td><td>S1（版本比对恒真）+ S3（离线环境应退出 2）</td></tr>
+<tr><td><code>check:docs-diff</code></td><td><code>check_changed_docs_content.py</code></td><td>S1（<code>ASSERT_WORDS</code> 清空）+ S2（加一句无证据断言应报）</td></tr>
+<tr><td><code>md:check</code></td><td><code>md_watch_check.mjs</code></td><td>S1 + S2</td></tr>
+</tbody></table>
+<p><strong>补齐方式</strong>：写好后在 <code>scripts/run_all_selftests_20261211.mjs</code> 的 <code>SELFTESTS</code> 里加一条，把对应项从 <code>MISSING</code> 移过去，并将 <code>package.json</code> 加上 <code>cmd:selftest</code> 这一入口（<code>cmd</code> 换成实际检查项名）。</p>
+<h1 id="section-17">七、命名约定</h1>
+<p>现有三种写法并存，新加的统一用<strong>第一种</strong>：</p>
+<table>
+<thead><tr><th>优先级</th><th>写法</th><th>例</th></tr></thead>
+<tbody>
+<tr><td><strong>推荐</strong></td><td><code>cmd:selftest</code></td><td><code>check:sideeffect:selftest</code></td></tr>
+<tr><td>兼容</td><td><code>cmd:self</code> 或 <code>selftest:cmd</code></td><td>既有 5 个里有 3 个是这两种</td></tr>
+</tbody></table>
+<p><strong>为什么不改老名字</strong>：会让已有的记忆和文档失效。新增的按推荐写法，老的保留。</p>
+<h1 id="section-18">八、写自检脚本的技术要求</h1>
+<table>
+<thead><tr><th>#</th><th>要求</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>篡改必须在临时副本上做</strong>，或在真文件上用 <code>cp</code> 备份 + <code>cp</code> 恢复</td><td>手写回填容易漏</td></tr>
+<tr><td>2</td><td><strong>不许用 <code>cmd | tail; echo $?</code> 取退出码</strong></td><td>那是 <code>tail</code> 的退出码，不是 <code>cmd</code> 的。已踩过两次</td></tr>
+<tr><td>3</td><td><strong>必须分别判断退出码 1 和 2</strong></td><td>混了两者会让人查错方向</td></tr>
+<tr><td>4</td><td><strong>恢复后必须 <code>git diff</code> 确认</strong></td><td>只重跑不查 diff，可能残留改动</td></tr>
+<tr><td>5</td><td>断言要<strong>指到具体位置</strong>，不只说"失败"</td><td>「第 431 行有写动词」比「FAIL」有用 10 倍</td></tr>
+<tr><td>6</td><td>结束时 <code>git status</code> 必须干净</td><td>探针不能留在仓库里</td></tr>
+</tbody></table>
+<p><strong>文档生成</strong>：2026-12-11 11:10</p>
+<p><strong>落地代码</strong>：<code>scripts/run_all_selftests_20261211.mjs</code> · <code>verify_all</code> 第 24 项 · <code>package.json</code> 的 <code>selftest</code></p>
+<p><strong>关联</strong>：<code>docs/抽查记录_三脚本4174检出_20261211.md</code>（第六章 6.1 是本文实例 1 的完整记录）</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>57 席编制明细（从 48 屏套件反推）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">57 席编制明细（从 48 屏套件反推）</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、明细</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">原始 HTML</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-3">二、57 席在各屏的用法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">三、与代码现状的关系（重要）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">3.1 57 席在代码里没有载体</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.2 三个数字不是一回事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.3 若要做屏 10 的「57 / 到岗 54」</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">四、到岗明细（设计稿另有一处，此前漏收）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、设计稿内部不一致：「2 席待补资格」只画了 1 个人</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">5.1 现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">5.2 判定：这是设计稿的填充不一致，不是数据缺失</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">5.3 落地口径：C（按缺员计，不指向具体人）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">六、countInPosition 判定标准（口径 C 的执行细则）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">6.1 设计稿给出的证据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">6.2 判定标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">6.3 三个层级的区分（不可混淆）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">6.4 与沈禾那个「待复核」的关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">6.5 需要实现的字段</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">七、presence 是从零实现，不是整理既有代码</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-20">7.1 实测：全链路无任何基础</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">7.2 要实现的四层（缺一不可）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">7.3 落地建议</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">7.4 与口径 C 的关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">7.5 需要新增的端点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">全量扫描：16 个索引中 6 个是死的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">死索引明细（按死因分两类）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-32">八、待确认（剩余）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>整理日期</strong>：2026-12-07</p>
+<p><strong>来源</strong>：<code>C:\Users\Administrator\Documents\Trae-CN\temp_20261201_01\index.html</code> 第 426–440 行（屏 05）</p>
+<p><strong>为什么要写这份</strong>：57 这个数此前只被零散记录——<code>48屏与API对照表</code> 的 C-02 节有一段转述，代码里则完全无载体。想核对具体出处（哪一屏、哪一行、加总是否成立）只能翻设计稿 HTML。</p>
+<p><strong>与其他文档的关系</strong>：</p>
+<table>
+<thead><tr><th>文档</th><th>关系</th></tr></thead>
+<tbody>
+<tr><td>[<code>48屏与API对照表_阶段0</code>](48屏与API对照表_阶段0_20261204_v1.md)</td><td>逐屏对照表的权威来源；其 C-02 节讨论"57 vs 实际席位"，本文提供完整明细与出处</td></tr>
+<tr><td>[<code>阶段1可执行清单</code>](阶段1可执行清单_角色与准入扩展_20261204_v1.md)</td><td>D3 裁定"固定编制，先落地"的出处（第 136 行）</td></tr>
+<tr><td><code>shared/window_acl.js:37-41</code></td><td>窗口角色位（5+4+4=13），与本文 57 席是<strong>不同口径</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、明细</h1>
+<table>
+<thead><tr><th>角色</th><th>席位数</th></tr></thead>
+<tbody>
+<tr><td>平台系统管理员</td><td>1</td></tr>
+<tr><td>项目管理员</td><td>1</td></tr>
+<tr><td>业主</td><td>1</td></tr>
+<tr><td>设计师</td><td>1</td></tr>
+<tr><td>监理员</td><td>1</td></tr>
+<tr><td>AI 预算员</td><td>1</td></tr>
+<tr><td>AI 资料员</td><td>1</td></tr>
+<tr><td><strong>材料供应商</strong></td><td><strong>25</strong></td></tr>
+<tr><td><strong>施工劳务员</strong></td><td><strong>25</strong></td></tr>
+<tr><td><strong>合计</strong></td><td><strong>57</strong></td></tr>
+</tbody></table>
+<p>结构：<strong>7 个单席角色 + 2 个 25 席角色</strong>。</p>
+<h2 id="section-2">原始 HTML</h2>
+<table class="code"><tbody><tr><td>
+＜div class=&quot;card-head&quot;&gt;&lt;span class=&quot;h4&quot;&gt;组内席位编制&lt;/span&gt;&lt;span class=&quot;tag green&quot;&gt;合计 57 席&lt;/span&gt;&lt;/div&gt;<br>&lt;div class=&quot;seatgrid&quot;&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;span&gt;平台系统管理员&lt;/span&gt;&lt;/div&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;span&gt;项目管理员&lt;/span&gt;&lt;/div&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;span&gt;业主&lt;/span&gt;&lt;/div&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;span&gt;设计师&lt;/span&gt;&lt;/div&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;span&gt;监理员&lt;/span&gt;&lt;/div&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;span&gt;AI 预算员&lt;/span&gt;&lt;/div&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;span&gt;AI 资料员&lt;/span&gt;&lt;/div&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;span&gt;材料供应商&lt;/span&gt;&lt;/div&gt;<br>  &lt;div class=&quot;sg&quot;&gt;&lt;b&gt;25&lt;/b&gt;&lt;span&gt;施工劳务员&lt;/span&gt;&lt;/div&gt;<br>&lt;/div&gt;
+</td></tr></tbody></table>
+<h1 id="section-3">二、57 席在各屏的用法</h1>
+<table>
+<thead><tr><th>屏</th><th>位置</th><th>表述</th></tr></thead>
+<tbody>
+<tr><td>01 登录</td><td><code>index.html:93</code></td><td>「57 席 / 组」标签</td></tr>
+<tr><td>01 登录</td><td><code>:104</code></td><td>「核心架构：90 组独立 · 57 席/组」</td></tr>
+<tr><td>01 登录</td><td><code>:137</code></td><td>「一组 57 席 · AI 自动部署」</td></tr>
+<tr><td>05 新建组</td><td><code>:426</code></td><td><strong>「组内席位编制 · 合计 57 席」← 明细在这</strong></td></tr>
+<tr><td>08 启动</td><td><code>:588</code></td><td>「57 席席位已编制」</td></tr>
+<tr><td>08 启动</td><td><code>:598</code></td><td>「57 席同步推送」</td></tr>
+<tr><td>10 工作台</td><td><code>:687</code></td><td>「席位 57 席 · 到岗 54」</td></tr>
+<tr><td>10 工作台</td><td><code>:699</code></td><td>「组内到岗 54 / 57」</td></tr>
+<tr><td>11 成员自聘</td><td><code>:783</code></td><td>「供应商与劳务 · 各 25 席」·「已到岗 47」</td></tr>
+<tr><td>11 成员自聘</td><td><code>:786</code></td><td>「23 席在编 · 2 席待补资格」← 到岗细分</td></tr>
+<tr><td>11 成员自聘</td><td><code>:791</code></td><td>「24 席在编 · 水电班组已进场」</td></tr>
+</tbody></table>
+<p class="quote">屏 10 的「到岗 54」只展示了 3 个代表（业主·陈屿在线 / 设计师·林设在线 / 监理员·周监现场），<strong>没有 54 的完整分解</strong>，缺的 3 席是哪几个无据可查。</p>
+<h1 id="section-4">三、与代码现状的关系（重要）</h1>
+<h2 id="section-5">3.1 57 席在代码里没有载体</h2>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>data/store.json</code> 42 个顶层键</td><td>❌ 无含 <code>seat</code> 的键</td></tr>
+<tr><td><code>V2_SEED_KEYS</code>（22 个 v2 集合）</td><td>❌ 无 <code>seat</code></td></tr>
+<tr><td>新建 <code>seat</code> 集合（阶段 1 清单第 18 项）</td><td>❌ 未做</td></tr>
+<tr><td><code>groupMembers.memberCount</code></td><td><strong>10</strong>（<code>auth.js:157</code>）</td></tr>
+</tbody></table>
+<p><strong>57 这个数目前只存在于设计稿。</strong></p>
+<h2 id="section-6">3.2 三个数字不是一回事</h2>
+<table>
+<thead><tr><th>数字</th><th>含义</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td><strong>57</strong></td><td>一组配多少人（人员编制）</td><td>48 屏设计稿</td></tr>
+<tr><td><strong>13</strong></td><td>三个预算窗口的角色位（5+4+4）</td><td><code>window_acl.js:37-41</code> 的 <code>seats</code> 数组</td></tr>
+<tr><td><strong>10</strong></td><td><code>groupMembers.memberCount</code> 当前值</td><td><code>auth.js:157</code></td></tr>
+</tbody></table>
+<p><strong>13 和 57 口径完全不同</strong>：前者是"哪些角色能进这个窗口"，后者是"这个组总共多少人"。两者不冲突，但不可互换。</p>
+<p><code>window_acl.js</code> 的席位定义（仅供对照）：</p>
+<table class="code"><tbody><tr><td>
+export const WINDOWS = [<br>  { key: &#x27;eng_budget&#x27;,   seats: [&#x27;OWNER&#x27;, &#x27;DESIGN&#x27;, &#x27;PROJECT_ADMIN&#x27;, &#x27;AI_BUDGET&#x27;, &#x27;AI_DOC&#x27;] }, // 5<br>  { key: &#x27;mat_budget&#x27;,   seats: [&#x27;OWNER&#x27;, &#x27;SUPPLIER&#x27;, &#x27;AI_BUDGET&#x27;, &#x27;AI_DOC&#x27;] },                // 4<br>  { key: &#x27;labor_budget&#x27;, seats: [&#x27;OWNER&#x27;, &#x27;CONTRACTOR&#x27;, &#x27;AI_BUDGET&#x27;, &#x27;AI_DOC&#x27;] },              // 4<br>];
+</td></tr></tbody></table>
+<h2 id="section-7">3.3 若要做屏 10 的「57 / 到岗 54」</h2>
+<p>需要新建一份编制表（当前不存在）：</p>
+<table class="code"><tbody><tr><td>
+const GROUP_SEAT_ESTABLISHMENT = {<br>  平台系统管理员: 1, 项目管理员: 1, 业主: 1, 设计师: 1,<br>  监理员: 1, AI预算员: 1, AI资料员: 1,<br>  材料供应商: 25, 施工劳务员: 25,<br>};  // 合计 57
+</td></tr></tbody></table>
+<p>并需要一个「到岗」判定口径（在线？已签合同？已验收？），设计稿未定义。</p>
+<h1 id="section-8">四、到岗明细（设计稿另有一处，此前漏收）</h1>
+<p>屏 11（<code>index.html:783-792</code>）给出到岗细分，与屏 10 的 54/57 可对上：</p>
+<table>
+<thead><tr><th>群体</th><th>编制</th><th>在编</th><th>差额</th><th>原文</th></tr></thead>
+<tbody>
+<tr><td>材料供应商</td><td>25</td><td>23</td><td>2</td><td>「23 席在编 · 2 席待补资格」</td></tr>
+<tr><td>施工劳务员</td><td>25</td><td>24</td><td>1</td><td>「24 席在编 · 水电班组已进场」</td></tr>
+<tr><td>7 个单席</td><td>7</td><td>7</td><td>0</td><td>屏 10 未见缺口</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>57</strong></td><td><strong>54</strong></td><td><strong>3</strong></td><td>屏 11 标「已到岗 47」＝23+24</td></tr>
+</tbody></table>
+<p><strong>交叉验证</strong>：<code>47（供应商+劳务）+ 7（单席全到） = 54</code>，与屏 10「54 / 57」完全一致。</p>
+<p>即<strong>未到岗的 3 席全在群体席里，7 个单席（含 2 个 AI）全部到岗</strong>。</p>
+<h1 id="section-9">五、设计稿内部不一致：「2 席待补资格」只画了 1 个人</h1>
+<h2 id="section-10">5.1 现象</h2>
+<table>
+<thead><tr><th>出处</th><th>说法</th></tr></thead>
+<tbody>
+<tr><td><code>index.html:786</code>（屏 11）</td><td>材料供应商 23 在编 · <strong>2 席待补资格</strong></td></tr>
+<tr><td><code>index.html:518</code>（屏 07）</td><td><strong>只有 1 个申请人</strong>：沈禾 · 材料供应商 · 「1 项待复核」（手机号需复核）</td></tr>
+<tr><td><code>index.html:890-900</code>（屏 13）</td><td>3 家供应商能正常报价（杭筑·席 07 / 江南·席 12 / 恒美·席 19），均属在编</td></tr>
+<tr><td>「沈禾」全库出现次数</td><td><strong>仅 1 处</strong></td></tr>
+<tr><td>「申请角色」全库出现次数</td><td><strong>仅 1 条</strong>（沈禾）</td></tr>
+</tbody></table>
+<p><strong>25 - 23 = 2，但设计稿只给了 1 个申请人，第 2 席无对应人员。</strong></p>
+<h2 id="section-11">5.2 判定：这是设计稿的填充不一致，不是数据缺失</h2>
+<p>理由：</p>
+<ol><li><strong>25 / 23 / 2 是示意数字</strong>——为展示「有缺口」这个状态而写，未与具体名单对账</li><li><strong>具体人员只画了必要样本</strong>——屏 07 需要一个「审核中」样本（沈禾），屏 13 需要「多方比价」样本（3 家）</li><li><strong>两处独立绘制，未做交叉核对</strong>——原型常见：数字传达状态，名单传达形态，不追求一致</li></ol>
+<p><strong>因此「第 2 席是谁」在设计稿层面无答案。</strong> 任何补具体名字的做法都是编造。</p>
+<h2 id="section-12">5.3 落地口径：C（按缺员计，不指向具体人）</h2>
+<p><strong>裁决：实现时采用口径 C。</strong></p>
+<table class="code"><tbody><tr><td>
+// 待补资格席位数 = 编制 - 在编，不关联具体人员<br>pendingSeats(role) = ESTABLISHMENT[role] - countInPosition(role)<br>// 材料供应商：25 - 23 = 2
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>候选口径</th><th>判定方式</th><th>是否采纳</th></tr></thead>
+<tbody>
+<tr><td>A. 状态字段</td><td><code>groupAccounts.status = 'PENDING_QUALIFICATION'</code></td><td>否——需为「空位」造一条假账号</td></tr>
+<tr><td>B. 按审核项</td><td>存在未通过的核验项</td><td>否——沈禾符合，但第 2 席无审核记录</td></tr>
+<tr><td><strong>C. 按缺员</strong></td><td><strong><code>编制 - 在编</code></strong></td><td><strong>✅ 采纳</strong></td></tr>
+</tbody></table>
+<p><strong>为什么选 C</strong>：</p>
+<ul><li>与「57 席是编制而非实名名单」的性质一致——席位本质是岗位数，空位天然存在</li><li>单一数据源（编制常量 + 在编计数），不依赖是否有申请记录</li><li>屏 11 的表述「2 席待补资格」本身描述的就是缺口，不是人</li></ul>
+<p><strong>口径 C 的边界</strong>：</p>
+<ul><li>沈禾这类「有申请人但审核未过」的情况，<strong>额外</strong>用审核状态表达（<code>pendingReview: 1</code>），与「空位」分开统计</li><li>两者不可相加成「2 席」——否则会重复计数（沈禾既在「待复核」又在「缺员」里）</li></ul>
+<h1 id="section-13">六、countInPosition 判定标准（口径 C 的执行细则）</h1>
+<h2 id="section-14">6.1 设计稿给出的证据</h2>
+<p>屏 10 的「组内到岗」三人带状态标签：</p>
+<table>
+<thead><tr><th>人员</th><th>角色</th><th>标签</th><th>颜色</th></tr></thead>
+<tbody>
+<tr><td>陈屿</td><td>业主</td><td><strong>在线</strong></td><td>green</td></tr>
+<tr><td>林设</td><td>设计师</td><td><strong>在线</strong></td><td>green</td></tr>
+<tr><td>周监</td><td>监理员</td><td><strong>现场</strong></td><td>amber</td></tr>
+<tr><td>（劳务汇总行）</td><td>施工劳务员</td><td><strong>在岗</strong></td><td>green</td></tr>
+</tbody></table>
+<p>三种状态里，「在线」和「现场」<strong>都是到岗</strong>（计入 54），只是工作形态不同；「在岗」是劳务群体的说法，语义等同「到岗」。</p>
+<h2 id="section-15">6.2 判定标准</h2>
+<table class="code"><tbody><tr><td>
+// 到岗 = 成员记录存在 且 状态属于任一在编状态<br>const IN_POSITION_STATES = new Set([<br>  &#x27;APPROVED&#x27;,    // 资格已通过（唯一硬门槛）<br>  &#x27;ONLINE&#x27;,      // 在线（设计稿标签）<br>  &#x27;ONSITE&#x27;,      // 现场（设计稿标签）<br>  &#x27;ACTIVE&#x27;,      // 在岗（劳务群体说法）<br>]);<br>&nbsp;<br>countInPosition(role) =<br>  groupAccounts.filter(a =&gt; a.role === role &amp;&amp; IN_POSITION_STATES.has(a.status)).length;
+</td></tr></tbody></table>
+<p><strong>核心原则：以「资格已通过」为门槛，不以「当前是否在线」为门槛。</strong></p>
+<p>理由：</p>
+<ol><li><strong>席位是编制，不是活跃度</strong>——一个设计师请假三天，席位仍然占着</li><li><strong>否则数字会随时抖动</strong>——屏 10 显示「54 / 57」，若按实时在线算，半夜可能变成「2 / 57」，失去管理意义</li><li><strong>设计稿的「在线 / 现场」是工作形态标签</strong>，不是资格判定</li></ol>
+<h2 id="section-16">6.3 三个层级的区分（不可混淆）</h2>
+<table>
+<thead><tr><th>层级</th><th>含义</th><th>计入 54？</th><th>字段</th></tr></thead>
+<tbody>
+<tr><td><strong>在编 / 到岗</strong></td><td>资格已通过、占着席位</td><td>✅ 是</td><td><code>status = APPROVED</code></td></tr>
+<tr><td><strong>在线 / 现场</strong></td><td>当前工作形态（实时）</td><td>不影响计数</td><td><code>presence = ONLINE / ONSITE / OFFLINE</code></td></tr>
+<tr><td><strong>待补资格</strong></td><td>空位（无人），或有人但未过审</td><td>❌ 否</td><td>口径 C：<code>编制 - 在编</code></td></tr>
+</tbody></table>
+<p><strong>「在线」是 <code>presence</code> 字段，「到岗」是 <code>status</code> 字段——两个正交维度。</strong></p>
+<h2 id="section-17">6.4 与沈禾那个「待复核」的关系</h2>
+<p>沈禾的情况：<code>status = PENDING</code>（手机号需复核），按上面定义<strong>不计入在编</strong>，属于「2 席待补」之一。</p>
+<p>但如果她复核通过 → <code>status = APPROVED</code> → 计入在编 → 变成「24 在编 · 1 待补」。</p>
+<p>这与 5.3 节「pendingReview 单独统计」的边界一致：<strong>她既不在「空位」也不在「在编」，而在第三个状态</strong>。</p>
+<h2 id="section-18">6.5 需要实现的字段</h2>
+<p>现有 <code>groupAccounts</code> 需要补的字段：</p>
+<table>
+<thead><tr><th>字段</th><th>用途</th><th>现值（实测 <code>data/store.json</code>）</th></tr></thead>
+<tbody>
+<tr><td><code>status</code></td><td>到岗判定的唯一依据</td><td>✅ 已有，<strong>107 条全部为 <code>APPROVED</code></strong></td></tr>
+<tr><td><code>presence</code></td><td>在线 / 现场 / 离线</td><td>❌ <strong>不存在</strong>，需新增（屏 10 明确要求）</td></tr>
+<tr><td><code>role</code></td><td>角色</td><td>✅ 已有</td></tr>
+</tbody></table>
+<p>现有 14 个字段：<code>id, code, username, passwordSalt, passwordHash, name, role, status, phone, credential, groupIds, projectIds, source, createdAt, reviewedAt, reviewer</code></p>
+<h1 id="section-19">七、presence 是从零实现，不是整理既有代码</h1>
+<h2 id="section-20">7.1 实测：全链路无任何基础</h2>
+<table>
+<thead><tr><th>检查对象</th><th>检查内容</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>public/app.js</code>（2595 行）</td><td><code>presence</code> / <code>isOnline</code> / <code>lastSeen</code> / <code>lastActive</code> / 在线状态</td><td>❌ <strong>零命中</strong></td></tr>
+<tr><td></td><td>「在线」二字的所有出现</td><td>均为「<strong>在线客服</strong>」「<strong>在线演示环境</strong>」，与成员状态无关</td></tr>
+<tr><td><code>public/v2/skeleton.js</code></td><td>同上关键词</td><td>❌ 0 处</td></tr>
+<tr><td><code>shared/*.js</code></td><td>同上</td><td>❌ 无匹配</td></tr>
+<tr><td><code>server/*.js</code></td><td>同上</td><td>❌ 无匹配</td></tr>
+<tr><td><code>data/store.json</code></td><td><code>sessions</code> 集合</td><td>⚠️ <strong>落库为 <code>{}</code> 空对象</strong>（<code>Object.keys(d.sessions).length === 0</code>）</td></tr>
+<tr><td><code>shared/engine.js:4033</code></td><td>session 实际写入位置</td><td>写的是<strong>内存</strong> <code>this.d.sessions[token]</code>，重启即丢</td></tr>
+<tr><td><code>groupAccounts</code> 记录</td><td><code>presence</code> 字段</td><td>❌ 不存在</td></tr>
+</tbody></table>
+<p><strong>结论：不是「有临时实现待整理」，而是完全没有。</strong> 四项全空：字段、上报、超时、持久化。</p>
+<p class="quote"><strong>补充说明 <code>sessions</code></strong>：它<strong>不是不存在</strong>，而是<strong>内存态</strong>——登录时 <code>engine.js:4033</code> 写入 <code>this.d.sessions[token]</code>，落库对象始终为空 <code>{}</code>（重启后所有人掉线）。 这意味着<strong>不能靠 session 派生在线状态</strong>：多个设备共用同一账号时只有一个 token， 且进程重启后全部失效。<code>presence</code> 必须独立存储，见 7.3 ④。</p>
+<h2 id="section-21">7.2 要实现的四层（缺一不可）</h2>
+<table>
+<thead><tr><th>层</th><th>内容</th><th>现状</th></tr></thead>
+<tbody>
+<tr><td><strong>① 存储</strong></td><td><code>groupAccounts.presence</code> 字段 + 值域</td><td>❌ 无</td></tr>
+<tr><td><strong>② 上报</strong></td><td>客户端如何告知「我还在」</td><td>❌ 无</td></tr>
+<tr><td><strong>③ 超时</strong></td><td>多久没上报算离线</td><td>❌ 无</td></tr>
+<tr><td><strong>④ 持久化</strong></td><td>状态落在哪里（内存 / 库）</td><td>❌ 无（连 session 都不落库）</td></tr>
+</tbody></table>
+<h2 id="section-22">7.3 落地建议</h2>
+<p><strong>① 存储：字段与值域</strong></p>
+<table class="code"><tbody><tr><td>
+// groupAccounts 新增<br>presence: &#x27;ONLINE&#x27; | &#x27;ONSITE&#x27; | &#x27;OFFLINE&#x27;   // 默认 OFFLINE<br>presenceAt: &#x27;2026-12-07T09:00:00.000Z&#x27;      // 最后上报时刻（用于超时判定）
+</td></tr></tbody></table>
+<p><strong>② 上报：复用已有的 5s 轮询</strong></p>
+<p><code>app.js:1394</code> 的 <code>v2StartPolling()</code> 已有 5s 通知短轮询（EP-24），实际请求：</p>
+<table class="code"><tbody><tr><td>
+// public/app.js:1402<br>const d = await api(&#x27;GET&#x27;, &#x27;/api/notifications?size=20&amp;since=&#x27; + ...);
+</td></tr></tbody></table>
+<p><strong>在这个请求上顺手带上活跃信号</strong>，不新增轮询通道、不改轮询频率：</p>
+<table class="code"><tbody><tr><td>
+GET /api/notifications?size=20&amp;since=...&amp;active=1<br>→ 服务端记录 groupAccounts.presenceAt = now()
+</td></tr></tbody></table>
+<p>前端改动量：<strong>一个参数</strong>。服务端改动量：<strong>在已有的 notifications 处理器里加一行</strong>。</p>
+<p><strong>这是本方案最省事的一点</strong>：不用新建心跳端点、不用改前端轮询频率。</p>
+<p><strong>③ 超时：读时计算，不写定时器</strong></p>
+<table class="code"><tbody><tr><td>
+// 查询时判定，避免为每条记录起定时器<br>function presenceOf(acct, now) {<br>  const idle = now - Date.parse(acct.presenceAt || 0);<br>  if (idle &gt; 90_000) return &#x27;OFFLINE&#x27;;        // 90s = 18 个轮询周期，容忍 2 次丢包<br>  return acct.presence === &#x27;ONSITE&#x27; ? &#x27;ONSITE&#x27; : &#x27;ONLINE&#x27;;<br>}
+</td></tr></tbody></table>
+<p><strong>90s 的来历</strong>：轮询 5s，容忍连续丢 2 次为 15s；取 18 倍留足余量。<strong>不要写成 <code>idle &gt; 5000</code></strong>——网络抖动一次就全变离线。</p>
+<p><strong>④ 持久化：只存 <code>presenceAt</code>，<code>presence</code> 内存即可</strong></p>
+<ul><li><code>presenceAt</code> 落库（<code>groupAccounts</code>），因为要跨请求读</li><li><code>presence</code> 本身<strong>不必落库</strong>——它由 <code>presenceAt</code> 实时算出（见 ③）</li><li>好处：避免「库里写着 ONLINE 但进程重启后其实没人」这类不一致</li></ul>
+<h2 id="section-23">7.4 与口径 C 的关系</h2>
+<p><code>countInPosition</code> <strong>不读 <code>presence</code></strong>（见 6.2），只用 <code>status</code>。</p>
+<p>所以：</p>
+<table>
+<thead><tr><th>场景</th><th>是否影响 54/57</th></tr></thead>
+<tbody>
+<tr><td>全员离线（凌晨）</td><td>❌ 不影响，仍是 54</td></tr>
+<tr><td>某人 <code>status = PENDING</code></td><td>✅ 影响，不计入</td></tr>
+<tr><td>监理从「在线」变「现场」</td><td>❌ 不影响</td></tr>
+</tbody></table>
+<p><strong><code>presence</code> 只服务于屏 10 的「在线 / 现场」标签，不参与席位计数。</strong> 两者解耦，避免出现「半夜到岗数骤降」的荒谬结果。</p>
+<h2 id="section-24">7.5 需要新增的端点</h2>
+<table>
+<thead><tr><th>端点</th><th>用途</th><th>改造位置</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/notifications</code>（改造）</td><td>接受 <code>active=1</code>，写 <code>presenceAt</code></td><td><strong><code>shared/engine.js:1926</code></strong>（返回语句在 :1935）</td><td>该端点已存在（前端 <code>app.js:1402</code> 在调），只加可选参数</td></tr>
+<tr><td><code>GET /api/v2/groups/{code}/members</code>（改造）</td><td>返回体加 <code>presence</code></td><td><strong><code>shared/engine.js:1146</code></strong> <code>groupSeatsView()</code></td><td>屏 10 走这个版本（端点定义在 :2396）</td></tr>
+</tbody></table>
+<h3 id="section-25">为什么改 :1926 很省事</h3>
+<p>该处理器<strong>已经具备三个省事的条件</strong>：</p>
+<table class="code"><tbody><tr><td>
+// shared/engine.js:1926<br>if (p === &#x27;/api/notifications&#x27; &amp;&amp; method === &#x27;GET&#x27;) {<br>  const a = this.authorizeV2(ctx, { requireProject: false }); if (a) return a;<br>  const me = ctx.p.userId;                    // ← ① userId 已取好<br>  ...<br>  return ok({ items, ..., pollIntervalMs: 5000 });   // ← ③ 轮询间隔已在返回体<br>}
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>条件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>① <code>me</code> 已取好（:1928）</td><td>改造只在 <code>return</code> 前加一行 <code>if (query.active==='1') this.touchPresence(me);</code></td></tr>
+<tr><td>② <code>authorizeV2</code> 已过滤未登录（:1927）</td><td>不需要额外鉴权</td></tr>
+<tr><td>③ <code>pollIntervalMs: 5000</code> 已在返回体（:1935）</td><td>前端用的就是这个值，与 90s 超时同源，不会错配</td></tr>
+</tbody></table>
+<h3 id="section-26">userId 与 groupAccounts 是直通的</h3>
+<p><code>engine.js:1305</code>（<code>principal()</code> 内）在 <code>users</code> 未命中时回退池账号：</p>
+<table class="code"><tbody><tr><td>
+let u = this.d.users.find((x) =&gt; x.id === s.userId);<br>if (!u &amp;&amp; Array.isArray(this.d.groupAccounts))<br>  u = this.d.groupAccounts.find((x) =&gt; x.id === s.userId);  // ← 池账号<br>...<br>return { userId: u.id, ... };
+</td></tr></tbody></table>
+<p><strong>回退时 <code>userId</code> 就是 <code>groupAccounts.id</code></strong>，<code>touchPresence(me)</code> 可直接定位记录，无需额外映射。</p>
+<h3 id="section-27">members 端点的改造位置在 groupSeatsView</h3>
+<p>注意有<strong>两个</strong> members 端点，屏 10 用的是 v2：</p>
+<table>
+<thead><tr><th>端点</th><th>行号</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/v2/groups/{code}/members</code></td><td><strong>:2396</strong></td><td><strong>屏 10 走这个</strong>（注释写明「组席位与成员（屏 10）」）</td></tr>
+<tr><td><code>GET /api/groups/{code}/members</code></td><td>:2689</td><td>v1 旧版</td></tr>
+</tbody></table>
+<p>v2 端点鉴权后直接 <code>return ok(this.groupSeatsView(groupCode))</code>（:2411），</p>
+<p>所以<strong>改造点在 <code>groupSeatsView</code>（:1146），不在端点本身</strong>：</p>
+<table class="code"><tbody><tr><td>
+// shared/engine.js:1167-1173（现有）<br>occupants.forEach((m, i) =&gt; {<br>  seats.push({<br>    userId: m.userId, name: m.name || m.userId, role,<br>    roleLabel: m.roleLabel || ROLE_LABELS[role] || role,<br>    seatKey: `<span>$</span>{role}#<span>$</span>{i + 1}`,<br>  });<br>});
+</td></tr></tbody></table>
+<p>只需给上面这个 <code>push</code> 加一个字段：</p>
+<table class="code"><tbody><tr><td>
+presence: this.presenceOf(m.userId),   // ← 新增
+</td></tr></tbody></table>
+<h3 id="section-28">空位不加 presence</h3>
+<p>第 1164 行的空席分支<strong>保持原样</strong>：</p>
+<table class="code"><tbody><tr><td>
+seats.push({ userId: null, name: null, role, roleLabel: ..., seatKey: `<span>$</span>{role}#1` });
+</td></tr></tbody></table>
+<p><strong>裁决：空位判据就是 <code>userId === null</code>，不加 <code>presence</code> 字段。</strong></p>
+<p>理由：</p>
+<ul><li>同一事实不该在两处表达——<code>userId === null</code> 已经说明「这个位置没人」</li><li>若加 <code>presence: 'VACANT'</code>，则要处理它与 <code>OFFLINE</code> 的优先级关系，多一层歧义</li><li>前端渲染时先判 <code>userId === null</code> → 显示「空位」；非空才读 <code>presence</code> → 显示在线/现场</li></ul>
+<table class="code"><tbody><tr><td>
+// 前端渲染逻辑<br>seat.userId === null<br>  ? &#x27;空位&#x27;<br>  : PRESENCE_LABEL[seat.presence] || &#x27;离线&#x27;   // ONLINE / ONSITE / OFFLINE
+</td></tr></tbody></table>
+<p><strong>因此 <code>presence</code> 的枚举保持三个值</strong>：<code>ONLINE</code> / <code>ONSITE</code> / <code>OFFLINE</code>，不含 <code>VACANT</code>。</p>
+<h3 id="section-29">性能：索引可用，且不能触发重建</h3>
+<p><strong>① 索引一定可用（已核实时序）</strong></p>
+<p><code>rebuildV2()</code>（:742）内第 6 步就是 <code>this.buildRuntimeIndex()</code>（:757）：</p>
+<table class="code"><tbody><tr><td>
+rebuildV2()                     :742<br>  ├─ ensureV2Collections        :744<br>  ├─ policyFlags 默认值          :747-750<br>  ├─ liftLegacyCounters/V2      :754-755<br>  ├─ flush（若有变）             :756<br>  ├─ buildRuntimeIndex()        :757   ← 索引在这里建<br>  └─ scanSealCandidates         :758
+</td></tr></tbody></table>
+<p><code>buildRuntimeIndex()</code>（:761）内：</p>
+<table class="code"><tbody><tr><td>
+idx.accountsById = by(d.groupAccounts, (a) =&gt; a.id);   // :803
+</td></tr></tbody></table>
+<p><strong>所以 <code>groupSeatsView</code> 被调用时，<code>this.idx.accountsById</code> 必定是最新的。</strong></p>
+<p><code>groupSeatsView</code> 里必须用它做 O(1) 查找，不要 <code>.find()</code> 线性扫</p>
+<p>（30 组 × 57 席 = 1710 次）。</p>
+<p><strong>② 更要紧的约束：<code>touchPresence</code> 绝不能触发索引重建</strong></p>
+<p><code>buildRuntimeIndex</code> 在 <code>engine.js</code> 里被调用 <strong>11 处</strong>，逐一核对后分三类：</p>
+<p><strong>必要（8 处）</strong>——新增的集合进了<strong>活索引</strong>：</p>
+<table>
+<thead><tr><th>行号</th><th>场景</th><th>新增的集合</th><th>支撑它的活索引</th></tr></thead>
+<tbody>
+<tr><td>:757</td><td><code>rebuildV2()</code> 内部</td><td>全量重建</td><td>—</td></tr>
+<tr><td>:1429</td><td><code>dmSend</code></td><td><code>directMessages</code> / <code>notifications</code></td><td><code>dmById</code>（活，4 处查询）；<code>notificationsById</code> 是死索引，不构成理由</td></tr>
+<tr><td>:1958</td><td>封存</td><td><code>sealedPackages</code></td><td><code>sealedByProject</code></td></tr>
+<tr><td>:2117</td><td>建组</td><td><code>groups</code> / <code>members</code></td><td><code>groupsByCode</code>（<code>visibleGroups</code> 依赖）</td></tr>
+<tr><td>:2800</td><td>文件上传</td><td><code>attachments</code></td><td><code>attachmentsById</code></td></tr>
+<tr><td>:2850</td><td>档案新建</td><td><code>archives</code>（:2848）</td><td><code>archivesById</code>（:2881 读）——不重建则 <code>GET /api/archives/{id}</code> 返回 404</td></tr>
+<tr><td>:2903</td><td>档案<strong>删除</strong></td><td><code>d.archives</code> 被 <code>filter</code> 整体替换（:2901）</td><td><code>archivesById</code>——旧指针悬空，不重建会返回已删记录</td></tr>
+<tr><td>:3905</td><td>验收签署</td><td><code>archives</code>（:3836）+ <code>flowStates</code>（:3857）</td><td><code>archivesById</code>（<code>flowByProject</code> 是死索引，不构成理由）</td></tr>
+</tbody></table>
+<p><strong>多余（3 处）</strong>——新增的集合要么不进索引，要么只进死索引：</p>
+<table>
+<thead><tr><th>行号</th><th>场景</th><th>为什么不必要</th></tr></thead>
+<tbody>
+<tr><td><strong>:1254</strong></td><td>门户双因子核验</td><td>只加 <code>portalTickets</code>；<code>ticketsByToken</code>（:812）<strong>是死索引</strong>，全局仅 1 处引用、无任何消费点</td></tr>
+<tr><td><strong>:2772</strong></td><td>客服消息</td><td>只加 <code>serviceChats</code>，不在 16 个索引之内；改 <code>att.refId</code> 是改<strong>已有对象</strong>，引用不变无需重建</td></tr>
+<tr><td><strong>:2998</strong></td><td>组状态推进</td><td>两处改动都不需重建：<code>g.groupStatus</code>（:2986）改的是 <code>groupsByCode</code> 里<strong>同一对象</strong>的字段；<code>flowStates.push</code>（:2992）只喂 <code>flowByProject</code>，而它是死索引（消费点 0，全项目用 <code>.find()</code> 查 <code>flowStates</code>，共 5 处）</td></tr>
+</tbody></table>
+<h2 id="section-30">全量扫描：16 个索引中 6 个是死的</h2>
+<p>对 16 个索引逐一统计 <code>idx.＜name＞.get/has/size/keys/values/entries/forEach</code> 的读操作数：</p>
+<table>
+<thead><tr><th>#</th><th>索引</th><th>建立</th><th>读操作</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>groupsByCode</code></td><td>:769</td><td>12</td><td>✅ 活</td></tr>
+<tr><td>2</td><td><code>groupsById</code></td><td>:770</td><td>2</td><td>✅ 活</td></tr>
+<tr><td>3</td><td><code>groupsByProjectId</code></td><td>:771</td><td>2</td><td>✅ 活（别名，指向 code）</td></tr>
+<tr><td>4</td><td><code>membersByProjectId</code></td><td>:772</td><td>6</td><td>✅ 活</td></tr>
+<tr><td>5</td><td><code>accountsById</code></td><td>:803</td><td>6</td><td>✅ 活</td></tr>
+<tr><td>6</td><td><strong><code>accountsByUsername</code></strong></td><td>:804</td><td><strong>0</strong></td><td>❌ <strong>死</strong></td></tr>
+<tr><td>7</td><td><strong><code>accountsByCode</code></strong></td><td>:805</td><td><strong>0</strong></td><td>❌ <strong>死</strong></td></tr>
+<tr><td>8</td><td><code>usersById</code></td><td>:806</td><td>6</td><td>✅ 活</td></tr>
+<tr><td>9</td><td><code>dmById</code></td><td>:807</td><td>4</td><td>✅ 活</td></tr>
+<tr><td>10</td><td><code>attachmentsById</code></td><td>:808</td><td>9</td><td>✅ 活</td></tr>
+<tr><td>11</td><td><code>archivesById</code></td><td>:809</td><td>5</td><td>✅ 活</td></tr>
+<tr><td>12</td><td><strong><code>notificationsById</code></strong></td><td>:810</td><td><strong>0</strong></td><td>❌ <strong>死</strong></td></tr>
+<tr><td>13</td><td><code>sealedByProject</code></td><td>:811</td><td>1</td><td>✅ 活（:262）</td></tr>
+<tr><td>14</td><td><strong><code>ticketsByToken</code></strong></td><td>:812</td><td><strong>0</strong></td><td>❌ <strong>死</strong></td></tr>
+<tr><td>15</td><td><strong><code>flowByProject</code></strong></td><td>:813</td><td><strong>0</strong></td><td>❌ <strong>死</strong></td></tr>
+<tr><td>16</td><td><strong><code>dailyByProjectDate</code></strong></td><td>:814</td><td><strong>0</strong></td><td>❌ <strong>死</strong></td></tr>
+</tbody></table>
+<p><strong>6 死 10 活（37.5%）。</strong> 行号分布：</p>
+<table class="code"><tbody><tr><td>
+:803  accountsById           ✅ 活<br>:804  accountsByUsername     ❌ 死   ┐<br>:805  accountsByCode         ❌ 死   ┘ 一对<br>:806  usersById              ✅ 活<br>:807  dmById                 ✅ 活<br>:808  attachmentsById        ✅ 活<br>:809  archivesById           ✅ 活<br>:810  notificationsById      ❌ 死   ┐<br>:811  sealedByProject        ✅ 活   │<br>:812  ticketsByToken         ❌ 死   │ 连片四个<br>:813  flowByProject          ❌ 死   │<br>:814  dailyByProjectDate     ❌ 死   ┘
+</td></tr></tbody></table>
+<p>成对/连片出现，像是分批添加、分批废弃。</p>
+<h2 id="section-31">死索引明细（按死因分两类）</h2>
+<p><strong>A 类：建了忘了用（5 个）</strong></p>
+<table>
+<thead><tr><th>索引</th><th>建立</th><th>本该用在哪</th></tr></thead>
+<tbody>
+<tr><td><code>accountsByUsername</code></td><td>:804</td><td><strong>登录</strong>。<code>engine.js:4011-4014</code> 用 <code>d.users.find()</code> + <code>d.groupAccounts.find()</code> 线性扫用户名，而该索引是 O(1) 的</td></tr>
+<tr><td><code>accountsByCode</code></td><td>:805</td><td>未找到按 <code>code</code> 查账号的路径（可能是预留）</td></tr>
+<tr><td><code>notificationsById</code></td><td>:810</td><td>建成后从未被 <code>get()</code></td></tr>
+<tr><td><code>ticketsByToken</code></td><td>:812</td><td><code>portalTickets</code> 的索引，从未被 <code>get()</code></td></tr>
+<tr><td><code>flowByProject</code></td><td>:813</td><td><code>flowStates</code> 的索引；全项目 5 处查 <code>flowStates</code> 全用 <code>.find()</code>（<code>engine.js:2989/3850/5402</code>、<code>flow.js:314/498</code>）</td></tr>
+</tbody></table>
+<p><strong>其中 <code>accountsByUsername</code> 有实际影响</strong>：登录是最高频操作之一，每次都要线性扫 107 条 <code>groupAccounts</code>。索引就在旁边却不使用。</p>
+<p><strong>B 类：用过但不敢用（1 个）</strong>——<code>dailyByProjectDate</code>（:814），死因见下。</p>
+<p><strong>B 类：用过但不敢用</strong>（<code>dailyByProjectDate</code>）</p>
+<p>这个索引<strong>曾经是判定依据</strong>，后来被主动绕开。<code>engine.js:2926-2928</code> 的注释写得明白：</p>
+<table class="code"><tbody><tr><td>
+// QA-F03：判定直接扫集合（不走 idx.dailyByProjectDate 缓存）——运行时索引不随写路径合并更新，<br>// 缓存判定会使同进程第二次显式归档误落 200 合并；直扫恒保「同项目同日仅 1 条」硬不变量<br>if ((d.dailyArchives || []).some((x) =&gt; x &amp;&amp; x.projectId === projectId &amp;&amp; x.date === date))<br>  return fail(409, &#x27;DAILY_ARCHIVE_EXISTS&#x27;, ...);
+</td></tr></tbody></table>
+<p>原因链：</p>
+<ol><li><code>recordDaily</code>（<code>flow.js:207-275</code>）写入 <code>dailyArchives</code> 后<strong>只 <code>flush()</code>、不重建索引</strong></li><li>于是同进程内第二次归档时，<code>dailyByProjectDate</code> 里<strong>没有刚写入的那条</strong></li><li>缓存判定查不到 → 误判为「未归档」→ 落成 200 合并（本应是 409）</li><li>修复方式：<strong>放弃索引，改为直扫集合</strong>（<code>some()</code> 恒准确）</li></ol>
+<p><code>scripts/verify_qa_fixes.mjs:80</code> 留有对应的回归验证记录：</p>
+<p>「修复前：<code>idx.dailyByProjectDate</code> 未随写入重建 → 第二次落 200 合并；修复后：直扫集合命中 → 409」</p>
+<p class="quote"><strong>B 类比 A 类更值得警惕</strong>：它证明「索引存在」≠「索引可信」。 在写路径上不重建索引的集合，其索引一定落后，任何依赖它的判定都会出错。 这也解释了为什么 <code>recordDaily</code> 不重建索引是<strong>有意的</strong>——因为没人依赖这个索引。</p>
+<p class="quote"><strong>判据补充</strong>：判断某次重建是否必要，不只看「索引是不是活的」， 还要看「这个索引是不是可信的」。B 类索引虽然存在于 <code>buildRuntimeIndex</code> 里， 但不构成任何重建的理由。</p>
+<p><code>buildRuntimeIndex</code> 共建 16 个索引：</p>
+<p>`groupsByCode / groupsById / groupsByProjectId / membersByProjectId /</p>
+<p>accountsById / accountsByUsername / accountsByCode / usersById /</p>
+<p>dmById / attachmentsById / archivesById / notificationsById /</p>
+<p>sealedByProject / ticketsByToken / flowByProject / dailyByProjectDate`</p>
+<p><strong>判据</strong>：写操作新增的集合若不在上述 16 个之内，则重建是多余的。</p>
+<p class="quote">这 2 处多余的重建<strong>本次不修</strong>（0.29 MB 数据量下成本在毫秒级， 改动需重新验证落盘时序，风险大于收益）。</p>
+<p>若 <code>touchPresence</code> 走「改数据 → flush → 重建索引」这条路，就是</p>
+<p><strong>每 5 秒全量重建一次索引</strong>，比 <code>.find()</code> 严重得多。</p>
+<p>正确写法是<strong>只改对象字段，不重建</strong>：</p>
+<table class="code"><tbody><tr><td>
+// engine.js 新增<br>touchPresence(userId) {<br>  const acc = this.idx.accountsById.get(String(userId));<br>  if (!acc) return;<br>  acc.presenceAt = this.now();     // 只改值，不动索引<br>}
+</td></tr></tbody></table>
+<p><strong>为什么改 <code>acc</code> 就等于改了数据</strong>：<code>buildRuntimeIndex</code> 的 <code>by()</code></p>
+<p>存的是<strong>对象引用</strong>（:765 <code>mp.set(String(k), x)</code>，不是 <code>{...x}</code> 副本），</p>
+<p>所以 <code>acc</code> 与 <code>this.d.groupAccounts</code> 里的元素是同一个对象。</p>
+<p>改它的字段＝改了库里的数据，而索引的 key→对象映射本身没变，无需重建。</p>
+<p><strong>③ 落库时机</strong></p>
+<p><code>presenceAt</code> 改了内存对象后，不必单独 flush——等下一次业务写操作的</p>
+<p><code>flush()</code> 顺带落盘即可。presence 是<strong>尽力而为</strong>的状态，丢了最多显示「离线」，</p>
+<p>不值得为它每次写库（云端模式下 5s 一次 × 107 账号的写放大不可接受）。</p>
+<p><strong>不新增独立心跳端点</strong>——那是为 57 席 × 30 组 = 1710 条记录起定时器的浪费。</p>
+<h1 id="section-32">八、待确认（剩余）</h1>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>57 固定编制还是随组规模浮动？（D3 裁定「固定」，代码未落）</td><td>若要浮动，编制表需改成配置</td></tr>
+<tr><td>2</td><td>材料/劳务各 25 席是否需再细分岗位？</td><td>影响 <code>designatedMembers</code> 字段设计</td></tr>
+<tr><td>3</td><td><code>presence</code> 字段的更新机制（登入即在线？心跳超时转离线？）</td><td>影响屏 10 「在线」标签的实时性</td></tr>
+</tbody></table>
+<p><em>本文所有行号均已核对。HTML 是原始源；<code>48屏与API对照表</code> C-02 节此前有一段转述（角色构成相同），但无行号、无加总核对，也缺"13 vs 57"的口径区分。</em></p>
+</section>
+</body>
+</html>

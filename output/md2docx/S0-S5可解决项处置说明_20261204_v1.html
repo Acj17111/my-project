@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>S0–S5 可解决项处置说明（不重启约束下）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">S0–S5 可解决项处置说明（不重启约束下）</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、已解决（本周完成，无需重启）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1. 修正 S0–S5 执行清单中的错误期望值与过期端口</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">2. 环境变量大小写重复键：查明根因并提供规避工具</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">3. 后端已在无重启情况下拉起（补齐 S4-04）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、用替代方案补齐（原判定 FAIL，现可佐证）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">S5-02 日志佐证：pg.log 缺失，但另有可用证据链</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、因「不得重启」搁置（需你决策）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">四、当前系统状态（处置后复核）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、本次产出文件</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>处置时间</td><td>2026-12-04 18:38–18:48（GMT+8）</td></tr>
+<tr><td>硬约束</td><td><strong>不得重启系统 / 不得重启服务 / 不得重启客户端</strong></td></tr>
+<tr><td>处置原则</td><td>只做无需重启即可生效、不改变运行态的操作</td></tr>
+<tr><td>结果</td><td>已解决 3 项，替代方案补齐 1 项，因禁止重启搁置 1 项</td></tr>
+</tbody></table>
+<p class="quote"><strong>演示口令提醒</strong>：本文出现的口令均为<strong>演示口令</strong>，仅供本地与演示环境使用；<strong>生产环境必须改密</strong>。口令唯一权威值见 <code>shared/seed.js:147-148</code>。</p>
+<h1 id="section-1">一、已解决（本周完成，无需重启）</h1>
+<h2 id="section-2">1. 修正 S0–S5 执行清单中的错误期望值与过期端口</h2>
+<p><strong>文件</strong>：<code>PostgreSQL自启动S0-S5执行清单.xlsx</code></p>
+<p><strong>备份</strong>：<code>output/20261204-s05-rerun/PostgreSQL自启动S0-S5执行清单.before-fix_20261204.docx.xlsx</code></p>
+<table>
+<thead><tr><th>位置</th><th>修改前</th><th>修改后</th></tr></thead>
+<tbody>
+<tr><td>K19（S3-02 验收标准）</td><td><code>HTTP 200，total=30（或数组长度 30）</code></td><td><code>HTTP 200，total≥30 且与存储条数一致（2026-12-04 实测 total=90，早期基线为 30）</code></td></tr>
+<tr><td>D24（S4-04 任务名）</td><td><code>手工拉起 8300 后端并确认健康</code></td><td><code>手工拉起后端并确认健康（本项目端口 4174）</code></td></tr>
+<tr><td>E24（S4-04 执行命令）</td><td><code>Start-Process node src/server.js（WorkingDirectory 指向 backend）…</code></td><td><code>在项目根 Start-Process node server/index.js（默认 PORT=4174）；Invoke-RestMethod http://127.0.0.1:4174/api/health</code></td></tr>
+</tbody></table>
+<p><strong>同时回填 27 项真实状态</strong>（H 列）与实测备注（L 列），并设置打开时全量重算公式：</p>
+<table>
+<thead><tr><th>状态</th><th>数量</th></tr></thead>
+<tbody>
+<tr><td>已完成</td><td>14</td></tr>
+<tr><td>不适用</td><td>7（S1-01～S1-06、S2-03）</td></tr>
+<tr><td>待确认</td><td>1（S2-01）</td></tr>
+<tr><td>阻塞</td><td>5（S2-02、S2-05、S5-01、S5-02、S5-04）</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>27</strong></td></tr>
+</tbody></table>
+<p><strong>校验</strong>：ZIP 完整、3 个工作表完好、旧值零残留、「未开始」零残留、文件 20,579 字节。</p>
+<p><strong>SHA-256</strong>：<code>1459FABA058BA23225C96C7364F44AC235015CC84690540F33C731B07B922887</code></p>
+<p class="quote">说明：S1 系列标为「不适用」而非「已完成」——它们在首次配置前才有意义，现在补做会把已生效的 Auto/Running 回退掉，与 G0 目标冲突。</p>
+<h2 id="section-3">2. 环境变量大小写重复键：查明根因并提供规避工具</h2>
+<p><strong>这不是"没修好"，而是查明了「在不重启的前提下无法根治」</strong>。</p>
+<table>
+<thead><tr><th>检查项</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>注册表 <code>HKCU\Environment</code></td><td>全部 4 个属性，<strong>无任何 proxy 项</strong></td></tr>
+<tr><td>注册表 <code>HKLM\...\Session Manager\Environment</code></td><td>全部 15 个属性，<strong>无任何 proxy 项</strong></td></tr>
+<tr><td>Python <code>os.environ</code></td><td>244 键，<strong>无重复</strong></td></tr>
+<tr><td>PowerShell 进程内</td><td><strong>2 组重复</strong>：<code>HTTP_PROXY</code>/<code>http_proxy</code>、<code>HTTPS_PROXY</code>/<code>https_proxy</code></td></tr>
+<tr><td>重复值</td><td>完全相同（<code>http://127.0.0.1:54482</code>），端口随会话变化</td></tr>
+<tr><td>注入链</td><td><code>WorkBuddy-app.exe</code> → <code>sandbox-cli.exe</code> → <code>powershell.exe</code></td></tr>
+</tbody></table>
+<p><strong>根因</strong>：重复由 WorkBuddy 启动 PowerShell 子进程时运行时注入，<strong>不在注册表里</strong>，因此改注册表无效；只有重启客户端才会消失——而已被禁止。</p>
+<p><strong>影响</strong>：<code>Get-ChildItem Env:</code> 抛「已添加了具有相同键的项」；<code>Start-Process</code> 复制环境块时可能崩溃（历史 8300 后端启动失败即此因）。</p>
+<p><strong>产出规避工具</strong>：<code>scripts/env-dup-guard.ps1</code></p>
+<ul><li>诊断模式：列出重复键、值是否一致、影响与规避方式</li><li><code>-ExportPath</code>：导出去重环境（<strong>带敏感凭据警告</strong>）</li><li>提供 <code>Get-CleanEnv</code> 函数，供其它脚本启动子进程前去重</li><li>语法解析 0 错误；实跑识别 2 组重复；去重后 235 键无重复</li></ul>
+<p><strong>踩坑记录</strong>：该脚本首次写入时因<strong>缺少 UTF-8 BOM</strong>，PowerShell 5.1 按 ANSI 解析中文注释导致「缺少右 }」报错。已补 BOM（前 3 字节 <code>ef bb bf</code>）后正常。<strong>结论：此环境下写含中文的 .ps1 必须带 BOM。</strong></p>
+<h2 id="section-4">3. 后端已在无重启情况下拉起（补齐 S4-04）</h2>
+<ul><li>本项目后端入口为 <code>server/index.js</code>，默认端口 <strong>4174</strong>（非文档记载的 8300）。</li><li>已在项目根启动：<code>node server/index.js</code></li><li>实测：<code>http://127.0.0.1:4174/api/health</code> → <code>HTTP 200</code>，<code>ok:true</code>、<code>status:UP</code>、<code>groups:90</code>。</li><li>登录 <code>admin</code> / <code>Admin@12345</code> → 200 并取得 token；<code>/api/groups</code> → 200，<code>total:90</code>。</li></ul>
+<p class="quote"><strong>重要观察</strong>：拉起后约 10 分钟再次检查时，4174 <strong>已无监听</strong>（HTTP 000），重新拉起后恢复（PID 19696）。 这印证了「后端未服务化、随会话结束而终止」的判断——<strong>手工拉起只能维持当前会话，不是可靠方案</strong>。 根治需注册 P3 计划任务（<code>DecorCloudBackendGuard</code>），而 P3 又被 G0 闭环阻塞 → 形成依赖链： <code>sc.exe 放行 → S2-C 配置 → G0 闭环 → P3 注册 → 后端常驻</code>。</p>
+<h1 id="section-5">二、用替代方案补齐（原判定 FAIL，现可佐证）</h1>
+<h2 id="section-6">S5-02 日志佐证：pg.log 缺失，但另有可用证据链</h2>
+<p><strong>原问题</strong>：<code>C:\pgsql\pg.log</code> 停在 <code>2026-12-03 19:43:36</code>，今日重启无新记录。</p>
+<p><strong>根因</strong>：<code>logging_collector = off</code>（运行时已确认），<code>log_destination = stderr</code>，服务经 <code>pg_ctl runservice</code> 启动未带 <code>-l</code>，stderr 由 SCM 接管不落盘。<strong>改此项必须重启服务 → 已被禁止。</strong></p>
+<p><strong>替代证据（三方互洽）</strong>：</p>
+<table>
+<thead><tr><th>证据来源</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>postgres 进程最早启动时间</td><td><code>2026-12-04 16:45:51</code></td></tr>
+<tr><td><code>pg_postmaster_start_time()</code></td><td><code>2026-12-04 16:45:51.490445+08</code></td></tr>
+<tr><td>Windows 事件日志（Provider=PostgreSQL）</td><td>16:45:51 共 7 条；全窗口 17 条</td></tr>
+<tr><td>系统 <code>LastBootUpTime</code></td><td><code>2026-12-04 16:45:41</code></td></tr>
+</tbody></table>
+<p>进程启动时间与 <code>pg_postmaster_start_time</code> <strong>精确到秒一致</strong>，且均落在重启窗口内 → 足以证明实例是在本次重启后由 SCM 拉起，<strong>满足 S5-02 的"日志佐证"目的</strong>。</p>
+<p class="quote">注：<code>LastBootUpTime</code> 显示 16:45:41，而首条 PG 事件为 16:45:26（早 15 秒），属 Windows 记录启动时刻的固有偏差，不影响判定。取 16:45:51 这一组作为主证据。</p>
+<p><strong>建议</strong>（需重启，本轮搁置）：<code>postgresql.conf</code> 开启</p>
+<table class="code"><tbody><tr><td>
+logging_collector = on<br>log_destination = &#x27;stderr&#x27;<br>log_directory = &#x27;log&#x27;<br>log_filename = &#x27;postgresql-%Y-%m-%d_%H%M%S.log&#x27;
+</td></tr></tbody></table>
+<h1 id="section-7">三、因「不得重启」搁置（需你决策）</h1>
+<table>
+<thead><tr><th>项</th><th>为何搁置</th><th>解除条件</th></tr></thead>
+<tbody>
+<tr><td><strong>S2-C 失败恢复策略</strong>（<code>FailureActions</code>）</td><td>需 <code>sc.exe</code>，仍被程序黑名单拦截；与重启无关</td><td>安全管理员放行 <code>C:\Windows\System32\sc.exe</code></td></tr>
+<tr><td><strong><code>logging_collector</code> 开启</strong></td><td>改 <code>postgresql.conf</code> 必须重启 PG 才生效</td><td>你批准重启服务</td></tr>
+<tr><td><strong>环境变量重复键根治</strong></td><td>需重启 WorkBuddy 客户端</td><td>你批准重启客户端</td></tr>
+<tr><td><strong>S1/S1b 演练</strong></td><td>需把服务回退到 Manual/Stopped</td><td>你批准维护窗口</td></tr>
+</tbody></table>
+<h1 id="section-8">四、当前系统状态（处置后复核）</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><code>postgresql-17</code></td><td><code>Running</code> / <code>Auto</code></td></tr>
+<tr><td>5432 监听</td><td>PID 6128，属主 <code>postgres</code></td></tr>
+<tr><td><code>pg_isready</code></td><td>exit=0（accepting connections）</td></tr>
+<tr><td><code>pg_postmaster_start_time</code></td><td>2026-12-04 16:45:51</td></tr>
+<tr><td>后端 4174</td><td><code>/api/health</code> 200，<code>ok:true</code>/<code>UP</code></td></tr>
+<tr><td>S2-C <code>FailureActions</code></td><td><strong>仍不存在</strong>（未配置）</td></tr>
+<tr><td>执行清单</td><td>27 项状态已回填，三处错误已修正</td></tr>
+</tbody></table>
+<h1 id="section-9">五、本次产出文件</h1>
+<table>
+<thead><tr><th>文件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>PostgreSQL自启动S0-S5执行清单.xlsx</code></td><td>已修正 3 处错误 + 回填 27 项状态</td></tr>
+<tr><td><code>scripts/env-dup-guard.ps1</code></td><td>环境变量重复键诊断/去重工具（带 BOM）</td></tr>
+<tr><td><code>scripts/env_dup_probe.py</code></td><td>Python 版诊断（Python 侧无重复，仅备查）</td></tr>
+<tr><td><code>docs/S0-S5重跑结果与问题清单_20261204_v1.md</code></td><td>上一轮重跑明细</td></tr>
+<tr><td><code>docs/S0-S5可解决项处置说明_20261204_v1.md</code></td><td>本文件</td></tr>
+<tr><td><code>output/20261204-s05-rerun/</code></td><td>清单修改前备份</td></tr>
+</tbody></table>
+<p><em>本轮未重启任何系统/服务/客户端，未执行 <code>sc.exe</code>，未修改 <code>postgresql.conf</code>，未改动注册表与环境变量持久化配置，未修改交付包与 MANIFEST。</em></p>
+</section>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明：v1 变更 / 材料 / 进度入口下线（阶段 1）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明：v1 变更 / 材料 / 进度入口下线（阶段 1）</p>
+<p class="cover-sub">变更说明（Change Note） <strong>变更主题</strong>：v1 变更 / 材料 / 进度三域入口下线（阶段 1） <strong>版本</strong>：v1 <strong>日期</strong>：2026-12-06 <strong>提交</strong>：<code>7048c1b</code> <strong>风险等级</strong>：低（仅前端入口，无数据影响，可一行回滚） <strong>关联文档</strong>：<code>docs/v1变更材料表单下线方案_20261206_v1.md</code>（本变更为该方案阶段 1 的执行记录） <strong>关联进度</strong>：48 屏迁移 40 / 48</p>
+<p class="cover-meta">文档类型：<strong>变更说明（Change Note） <strong>变更主题</strong>：v1 变更 / 材料 / 进度三域入口下线（阶段 1） <strong>版本</strong>：v1 <strong>日期</strong>：2026-12-06 <strong>提交</strong>：<code>7048c1b</code> <strong>风险等级</strong>：低（仅前端入口，无数据影响，可一行回滚） <strong>关联文档</strong>：<code>docs/v1变更材料表单下线方案_20261206_v1.md</code>（本变更为该方案阶段 1 的执行记录） <strong>关联进度</strong>：48 屏迁移 40 / 48</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么改</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、改了什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、对用户的影响</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、测试改动（不是为了让测试过而弱化）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、验证结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、回滚方案</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、后续计划</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、本次未做的事（划清边界）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<h1 id="section-1">一、为什么改</h1>
+<p>48 屏迁移已推进到 <strong>40/48</strong>，其中三个业务域在新版已有完整实现：</p>
+<table>
+<thead><tr><th>业务域</th><th>新版屏</th><th>旧版页面</th></tr></thead>
+<tbody>
+<tr><td>施工计划与进度</td><td>屏 18 / 26</td><td><code>#/app/progress</code></td></tr>
+<tr><td>材料合约</td><td>屏 25 / 42</td><td><code>#/app/materials</code></td></tr>
+<tr><td>工程变更</td><td>屏 18 / 45</td><td><code>#/app/changes</code></td></tr>
+</tbody></table>
+<p>旧版这两个页面是「通用 CRUD 引擎」渲染的简易表格，<strong>没有审批流、没有状态机、业主和供应商共用一个表单</strong>。继续留着入口，用户会用错版本。</p>
+<h1 id="section-2">二、改了什么</h1>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>改动</th><th>效果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>public/app.js</code> <code>WRITABLE</code></td><td>移除 <code>changes</code> / <code>materials</code> / <code>progress</code></td><td>v1 这三个域<strong>只读</strong>，写权限收掉</td></tr>
+<tr><td>2</td><td><code>public/app.js</code> <code>NAV</code></td><td>「工程业务」组移除这三个入口</td><td>菜单里<strong>看不到</strong>，只留预算与维保</td></tr>
+<tr><td>3</td><td><code>public/app.js</code> <code>PAGES</code></td><td>三个 key 的渲染函数改为 <code>migratedHtml()</code></td><td>直接输 URL <strong>给出迁移指引</strong>（含「前往新版」链接），不再渲染残页</td></tr>
+<tr><td>4</td><td><code>tests/ui.test.mjs</code></td><td>断言迁移</td><td>见第四节</td></tr>
+</tbody></table>
+<p><strong>第 3 点是实现时补的</strong>，方案里没写细：如果只删导航，从收藏夹直达的用户会看到一个<strong>没有按钮的旧表格</strong>，会以为功能坏了。给迁移指引比留个残页好。</p>
+<p>改动规模：2 个文件，+38 / −7。</p>
+<h1 id="section-3">三、对用户的影响</h1>
+<table>
+<thead><tr><th>角色</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>业主 / 供应商 / 施工</td><td>菜单里少三个入口，点「工程业务」只剩预算与维保</td></tr>
+<tr><td>收藏夹里有旧链接的</td><td>打开后看到「已迁移，请前往屏 25 / 26 / 45」，一键可跳</td></tr>
+<tr><td>新版用户</td><td><strong>零影响</strong></td></tr>
+</tbody></table>
+<p><strong>数据完全不受影响</strong>——只改了前端入口，<code>data/store.json</code> 与云端记录一条未动。</p>
+<h1 id="section-4">四、测试改动（不是为了让测试过而弱化）</h1>
+<p>原用例在 <code>#/app/materials</code> 上断言「无写权限不显示新增按钮」。该页现在是迁移提示页、不再渲染表格，<strong>这条已经测不到原意图了</strong>。处理方式：</p>
+<ul><li>「无写权限不显示新增按钮」→ 换到 <code>#/app/budgets</code>（仍是 <code>resourceHtml</code> 通用页，设计角色对它无写权限）</li><li>materials 页另加两条断言：「显示已迁移」「指明屏 25」</li></ul>
+<p>顺带修了文案撞词：迁移提示原写「<strong>新增</strong>、修改、提交」，与「页面不含『新增』」的断言冲突，改成「录入、编辑与提交」。</p>
+<p class="quote">原则：测试要跟着变更走，但不能为了让测试通过而弱化断言。原意图（无写权限看不到新增按钮）必须换个仍然成立的场景继续验证。</p>
+<h1 id="section-5">五、验证结果</h1>
+<table class="code"><tbody><tr><td>
+npm test     262 项 / 261 通过 / 0 失败 / 1 跳过（与基线一致，无回退）<br>/app.js      200，migratedHtml 已生效
+</td></tr></tbody></table>
+<h1 id="section-6">六、回滚方案</h1>
+<p>还原 <code>public/app.js</code> 与 <code>tests/ui.test.mjs</code> 两个文件即可。</p>
+<ul><li>无数据迁移</li><li>无状态残留</li><li>无缓存依赖</li></ul>
+<h1 id="section-7">七、后续计划</h1>
+<table>
+<thead><tr><th>阶段</th><th>内容</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>1 关入口</td><td>本文档记录</td><td>✅ 完成</td></tr>
+<tr><td>2 观察</td><td>看访问日志（<code>GET /api/{progress|materials|changes}</code> 且无 <code>projectId</code>）是否归零</td><td>待进行</td></tr>
+<tr><td>3 删 shim</td><td>删 <code>engine.js</code> 三处分流 + 改造 19 处测试断言</td><td>待阶段 2 通过</td></tr>
+<tr><td>4 删 v1 路由</td><td><code>RESOURCES</code> 移除资源</td><td>建议缓做</td></tr>
+</tbody></table>
+<p class="quote"><strong>注意</strong>：阶段 3 一执行，v1 这几个页面会<strong>立刻白屏</strong>（不是渐变），所以阶段 2 的观察期不能省。</p>
+<h1 id="section-8">八、本次未做的事（划清边界）</h1>
+<ul><li>未改动 <code>engine.js</code>——三处 shim 属于阶段 3，现在删会让 v1 页面立刻不可用</li><li>未下线 <code>warranty</code>——屏 20 尚未接入，提前下线会造成功能空白</li><li>未删除 v1 的 <code>projects</code> / <code>customers</code> / <code>budgets</code> / <code>messages</code></li><li>未做 v1 前端代码重构（属「整体废弃 v1」范畴，不在本次范围）</li></ul>
+</section>
+</body>
+</html>

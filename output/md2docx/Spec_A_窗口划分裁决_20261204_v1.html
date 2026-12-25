@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Spec A · 窗口划分裁决（权威版）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Spec A · 窗口划分裁决（权威版）</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、矛盾溯源（为什么需要这份裁决）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、裁决：两个正交维度，不混一个数组</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">维度一：WINDOW（窗口，席位隔离域）—— 固定 3 个</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">维度二：RESOURCE（资源库，无席位）—— 固定 2 个</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、落地为代码形状</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">3.1 屏 46 矩阵的「5 列」= 3 窗口 + 2 资源</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.2 屏 46 矩阵数据（8 角色 × 5 列，直接落库）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">四、与现有 MATRIX 的关系（并存原则）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、本裁决解决的 3 个问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">六、windowOf() 端点→列映射（M2 实现依据，acl-analyst 建议并经 lead 采纳）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">七、两层 AND 关系（M2 落地必须写进注释/README）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">阶段 1 地基。解决架构方案中「窗口」概念自相矛盾的问题（acl-analyst 定级 R1 阻断、screen-mapper C-09/C-10）。 <strong>本文件是唯一权威定义，后续 WINDOW_MATRIX、window_acl.js、budgetWindow 集合均以此为准。</strong></p>
+<h1 id="section-1">一、矛盾溯源（为什么需要这份裁决）</h1>
+<p>架构方案里「窗口」有三处打架：</p>
+<table>
+<thead><tr><th>位置</th><th>说法</th></tr></thead>
+<tbody>
+<tr><td>§1.2 三个独立预算窗口</td><td><code>工程预算</code> / <code>材料预算</code> / <code>劳务预算</code>（3 个）</td></tr>
+<tr><td>§3.3 窗口枚举</td><td><code>{ eng_budget, mat_budget, labor_budget, drawings, build_log }</code>（5 个键）</td></tr>
+<tr><td>§3.3 矩阵表头</td><td><code>工程 / 预算 / 材料窗口 / 劳务窗口 / 图纸库 / 施工日志</code>（6 列）</td></tr>
+</tbody></table>
+<p><strong>根因是概念混同</strong>：屏 46 的矩阵把两种性质不同的东西列在同一维度——</p>
+<ul><li><strong>预算窗口</strong>（3 个）：有「席位准入」、有「物理隔离」、有「仅成员可见」的<strong>隔离域</strong></li><li><strong>图纸库 / 施工日志</strong>（2 个）：没有席位、全员按角色可读/可写的<strong>资源库</strong></li></ul>
+<p>把它们硬塞进一个 <code>窗口</code> 数组，才出现了「3≠5≠6」的混乱。</p>
+<h1 id="section-2">二、裁决：两个正交维度，不混一个数组</h1>
+<h2 id="section-3">维度一：WINDOW（窗口，席位隔离域）—— 固定 3 个</h2>
+<table class="code"><tbody><tr><td>
+export const WINDOWS = [<br>  { key: &#x27;eng_budget&#x27;,  label: &#x27;工程预算窗口&#x27;, seats: [&#x27;OWNER&#x27;,&#x27;DESIGN&#x27;,&#x27;PROJECT_ADMIN&#x27;,&#x27;AI_BUDGET&#x27;,&#x27;AI_DOC&#x27;] },  // 5 席<br>  { key: &#x27;mat_budget&#x27;,  label: &#x27;材料预算窗口&#x27;, seats: [&#x27;OWNER&#x27;,&#x27;SUPPLIER&#x27;,&#x27;AI_BUDGET&#x27;,&#x27;AI_DOC&#x27;] },                // 4 席<br>  { key: &#x27;labor_budget&#x27;,label: &#x27;劳务预算窗口&#x27;, seats: [&#x27;OWNER&#x27;,&#x27;CONTRACTOR&#x27;,&#x27;AI_BUDGET&#x27;,&#x27;AI_DOC&#x27;] },              // 4 席<br>];
+</td></tr></tbody></table>
+<p><strong>关键语义</strong>（来自屏 34/37 原文）：</p>
+<ul><li>窗口是<strong>物理隔离</strong>的，非席位成员访问 → 403 且<strong>不返回明文</strong></li><li>席位准入 =「谁是这个窗口的成员」，与「角色能不能读写这个窗口」是两回事（前者是 membership，后者是 permission）</li></ul>
+<h2 id="section-4">维度二：RESOURCE（资源库，无席位）—— 固定 2 个</h2>
+<table class="code"><tbody><tr><td>
+export const RESOURCES = [<br>  { key: &#x27;drawings&#x27;,  label: &#x27;图纸库&#x27;,   note: &#x27;版本锁定，新增版本不覆盖&#x27; },<br>  { key: &#x27;build_log&#x27;, label: &#x27;施工日志&#x27;, note: &#x27;三色灯进度 + 周计划卡&#x27; },<br>];
+</td></tr></tbody></table>
+<p>这 2 个<strong>不进窗口矩阵的席位维度</strong>，但它们仍然出现在屏 46 的权限矩阵里——因为它们和 3 个窗口一起，构成了「8 角色 × 5 列」的完整矩阵。</p>
+<h1 id="section-5">三、落地为代码形状</h1>
+<h2 id="section-6">3.1 屏 46 矩阵的「5 列」= 3 窗口 + 2 资源</h2>
+<p>屏 46 矩阵的列，本质是 <strong><code>WINDOWS + RESOURCES</code> 的并集</strong>。落地时拆成两个常量，矩阵生成时合并：</p>
+<table class="code"><tbody><tr><td>
+// shared/window_acl.js<br>export const WINDOWS = [...];   // 3 个，有 seats<br>export const RESOURCES = [...]; // 2 个，无 seats<br>export const MATRIX_COLS = [...WINDOWS.map(w=&gt;w.key), ...RESOURCES.map(r=&gt;r.key)];<br>// =&gt; [&#x27;eng_budget&#x27;,&#x27;mat_budget&#x27;,&#x27;labor_budget&#x27;,&#x27;drawings&#x27;,&#x27;build_log&#x27;] （5 列，与方案 §3.3 枚举键一致）
+</td></tr></tbody></table>
+<h2 id="section-7">3.2 屏 46 矩阵数据（8 角色 × 5 列，直接落库）</h2>
+<p>方案 §3.3 表格里的列按上表顺序重排，裁决后的<strong>权威矩阵</strong>如下（<code>w</code>=写 <code>r</code>=读 <code>-</code>=不可见）：</p>
+<table>
+<thead><tr><th>角色</th><th>eng_budget</th><th>mat_budget</th><th>labor_budget</th><th>drawings</th><th>build_log</th></tr></thead>
+<tbody>
+<tr><td>OWNER</td><td>w</td><td>w</td><td>w</td><td>r</td><td>r</td></tr>
+<tr><td>PROJECT_ADMIN</td><td>w</td><td>-</td><td>-</td><td>r</td><td>w</td></tr>
+<tr><td>DESIGN</td><td>w</td><td>-</td><td>-</td><td>w</td><td>r</td></tr>
+<tr><td>SUPERVISOR</td><td>-</td><td>-</td><td>-</td><td>r</td><td>w</td></tr>
+<tr><td>SUPPLIER</td><td>-</td><td>w</td><td>-</td><td>r</td><td>r</td></tr>
+<tr><td>CONTRACTOR</td><td>-</td><td>-</td><td>w</td><td>r</td><td>w</td></tr>
+<tr><td>AI_BUDGET</td><td>w</td><td>w</td><td>w</td><td>r</td><td>r</td></tr>
+<tr><td>AI_DOC</td><td>w</td><td>w</td><td>w</td><td>w</td><td>w</td></tr>
+</tbody></table>
+<p class="quote">注：方案 §3.3 表格里「工程/预算」两列其实对应屏 46 的「工程预算」一列被拆错了。本裁决以屏 46 原文为准，工程预算窗口是<strong>一列</strong>（<code>eng_budget</code>），不是「工程 + 预算」两列。这是「6 列」错误的直接来源——方案作者把「工程预算」拆成了两列。</p>
+<h1 id="section-8">四、与现有 MATRIX 的关系（并存原则）</h1>
+<table>
+<thead><tr><th>现有</th><th>新增</th></tr></thead>
+<tbody>
+<tr><td><code>auth.js:22-28</code> <code>MATRIX</code>（8 资源平铺 × 5 动作）</td><td><code>window_acl.js</code> <code>WINDOW_MATRIX</code>（8 角色 × 5 列）</td></tr>
+<tr><td>消费点 <code>engine.js:753 requireAuth</code></td><td>消费点 <code>authorizeV2</code> 第 8 步（feature flag 默认关）</td></tr>
+<tr><td>旧端点继续用</td><td>新端点 <code>/api/v2/*</code> 用</td></tr>
+</tbody></table>
+<p><strong>不替换、不改旧矩阵</strong>。两者长期并存，旧端点零影响。</p>
+<h1 id="section-9">五、本裁决解决的 3 个问题</h1>
+<ol><li><strong>R1 阻断</strong>：窗口定义从「3/5/6 三套」统一为「3 窗口 + 2 资源」的确定性划分</li><li><strong>C-09 矛盾</strong>：明确「9 类身份」与「窗口矩阵」是两回事（见 Spec B）</li><li><strong>C-10 隔离缺失</strong>：<code>WINDOWS</code> 数组带 <code>seats</code> 字段，为窗口隔离提供数据依据</li></ol>
+<h1 id="section-10">六、windowOf() 端点→列映射（M2 实现依据，acl-analyst 建议并经 lead 采纳）</h1>
+<p>window_acl.js 的 <code>windowOf(endpoint)</code> 需判断端点归入哪一列，返回 <code>null</code> 表示不进窗口矩阵（继续走 isDesignated/MATRIX）。</p>
+<table>
+<thead><tr><th>列</th><th>归入的端点/资源</th></tr></thead>
+<tbody>
+<tr><td><code>eng_budget</code></td><td><code>budgets</code>(v1) + <code>quotes</code>(工程量报价清单) + flow S-01~S-06 + 档案 <code>budget</code> / <code>project_contract</code></td></tr>
+<tr><td><code>mat_budget</code></td><td><code>materials</code>(v1) + 档案 <code>material_contract</code> + 供应商报价回复</td></tr>
+<tr><td><code>labor_budget</code></td><td>档案 <code>labor_agreement</code> / <code>settlement</code>(施工回传)</td></tr>
+<tr><td><code>drawings</code></td><td>档案 <code>drawings</code> + 版本锁定</td></tr>
+<tr><td><code>build_log</code></td><td><code>progress</code>(v1) + <code>plans</code> + <code>dailyArchives</code> + 三色灯/周计划卡</td></tr>
+<tr><td><strong>null（不进矩阵）</strong></td><td><code>groups</code> / <code>projects</code> / <code>groupMembers</code> / <code>people</code> / <code>shares</code> / <code>dm</code> / <code>calls</code> / <code>notifications</code> / <code>serviceChats</code> / <code>attachments</code>(非档案) / <code>overview</code> / <code>health</code> / <code>meta</code> / <code>admin</code></td></tr>
+</tbody></table>
+<p class="quote">⚠️ <strong>acl-analyst 澄清的重要边界</strong>：其报告 §2.1/§2.2 里自造的「W1 项目窗口」桶<strong>不属于窗口矩阵</strong>。项目管理/消息/共享端点应继续走 <code>isDesignated</code> + <code>MATRIX</code>，不进 WINDOW_MATRIX。这避免 windowOf() 把这批端点误映射到某个窗口。</p>
+<h1 id="section-11">七、两层 AND 关系（M2 落地必须写进注释/README）</h1>
+<p>窗口层（WINDOW_MATRIX）与档案层（ARCHIVE_MATRIX / ARCHIVE_WRITE_ROLES）是 <strong>AND</strong> 关系，两层都过才放行：</p>
+<table class="code"><tbody><tr><td>
+放行 = canWindow(role, window, op)  AND  canArchive(role, type)  AND  (归档写 → canWriteArchive)
+</td></tr></tbody></table>
+<p><strong>关键后果（预期行为，非 bug）</strong>：Spec A 给 AI_DOC「5 列全 w」是<strong>窗口层</strong>权限，但 Spec B 明确 AI 角色不进 <code>ARCHIVE_WRITE_ROLES</code>、写走 <code>pendingConfirm</code>。所以 M2 落地后，AI_DOC 在窗口层能过、但<strong>写档案仍会被 <code>auth.js:351 canWriteArchive</code> 拦截</strong>（直到 pendingConfirm 建成）。M2 的注释必须写清，否则会被误读为「AI_DOC 有全窗口写 = 能写所有档案」。</p>
+<p><em>裁决人：团队 lead。依据：架构方案 §1.2/§3.3 + screen-mapper C-09/C-10 + acl-analyst R1，2026-12-04。</em></p>
+</section>
+</body>
+</html>

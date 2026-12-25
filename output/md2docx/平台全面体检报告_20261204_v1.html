@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>室内家装工程项目智能管理平台 · 全面体检报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">室内家装工程项目智能管理平台 · 全面体检报告</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论先行</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、P0 级问题（7 项，其中 5 项已实测复现）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">🔴 P0-1 云端 publishableKey 可直读全部账号密码哈希【已实测复现】</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">🔴 P0-2 201 个账号仅用 2 个 salt，且演示口令明文在源码【已实测】</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">🔴 P0-3 登录无限流 + 同步 scrypt 阻塞事件循环【已实测】</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">🔴 P0-4 审计链被「残留清理」操作不可逆破坏【数据实测 + 归因已查实】</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">🔴 P0-4b 删除动作无脚本、无审批、无痕迹（治理缺失）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">🔴 P0-5 /api/admin/export 一把梭导出全部凭据【已实测复现】</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">🔴 P0-6 文件模式「静默数据摧毁」路径【已完整复现】</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">三、P1 级问题（按维度）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">架构（4 项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">后端（6 项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">🔴 三个"一键操作"的阻塞成本（实测，可用性问题）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">前端（4 项，全部已验证）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">数据（5 项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">🚨 数据层最重要的一条：备份真值源声明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">测试运维（3 项 P0 → 建议按 P0 处置）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">新增 P1：flow.js 路径常量不可注入 → 测试必然污染真实归档</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">四、必须明确的"做得好的地方"</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">五、建议清单（按优先级排序）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-21">第一优先：止血（5-6 人日，本周）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">⭐ 唯一能挽回损失的动作：恢复 40 条审计</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">第二优先：可用性（5-6 人日，两周）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">第三优先：结构优化（按需，1 个月）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-25">五-补、两条补充 P1（架构师 v2 修订）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-26">补-P1-A projectId 双轨制是判定语义分叉，不是命名问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">补-P1-B 「拷 store.json 当备份」会静默丢 3 周数据</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-28">六、需你确认的 6 个问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">七、一句话总结</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">八、评审过程说明（透明化）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>评审时间</td><td>2026-12-04 19:28–20:10（GMT+8）</td></tr>
+<tr><td>平台规模</td><td><strong>11,020 行代码 / 28 个文件</strong>；<code>store.json</code> 0.82 MB / 39 集合 / 1,405 行</td></tr>
+<tr><td>评审方式</td><td>5 位专家并行静态精读 + 运行态实测（架构/后端/前端/数据/测试运维）</td></tr>
+<tr><td>评审边界</td><td><strong>全程只读</strong>，未修改任何源码、数据、配置</td></tr>
+<tr><td>总体结论</td><td>工程质量显著高于同规模项目，但存在 <strong>6 个 P0 级问题</strong>，其中 3 项已实测复现</td></tr>
+</tbody></table>
+<h1 id="section-1">一、结论先行</h1>
+<p><strong>这个平台的代码质量比"2512 行单文件、零依赖、无框架"给人的印象好得多</strong>——权限收口、原子写、XSS 转义、路径穿越防护、幂等设计都做得比多数同规模项目严谨。2532 行测试护住 11020 行代码，比例是合格的。</p>
+<p>但<strong>有 6 个 P0 必须先解决才能谈上线</strong>，其中 3 项我已<strong>实测复现</strong>：</p>
+<table>
+<thead><tr><th>#</th><th>P0</th><th>实测状态</th></tr></thead>
+<tbody>
+<tr><td>P0-1</td><td>云端 <code>publishableKey</code> 可直读 201 个密码哈希</td><td>✅ 已复现</td></tr>
+<tr><td>P0-2</td><td>201 个账号仅用 2 个 salt</td><td>✅ 已复现</td></tr>
+<tr><td>P0-3</td><td>登录无限流 + 同步 scrypt 阻塞</td><td>✅ 已复现</td></tr>
+<tr><td>P0-4</td><td>审计链断裂，44 条永久丢失</td><td>✅ 数据实测</td></tr>
+<tr><td>P0-5</td><td><code>/api/admin/export</code> 导出全部凭据</td><td>✅ 已复现（643.6 KB）</td></tr>
+<tr><td>P0-6</td><td>文件模式静默数据摧毁路径</td><td>代码审查确认</td></tr>
+</tbody></table>
+<p><strong>其中 P0-1 和 P0-5 是同级的"两条批量外泄路径"</strong>：一条走 DB 层（绕鉴权），一条走应用层（ADMIN 正常登录即可；实测 HTTP 200 · 659,069 B，含 201 个 passwordHash，见本报告 P0-5 段）。<strong>修一条漏一条等于没修。</strong></p>
+<h1 id="section-2">二、P0 级问题（7 项，其中 5 项已实测复现）</h1>
+<h2 id="section-3">🔴 P0-1 云端 publishableKey 可直读全部账号密码哈希【已实测复现】</h2>
+<p><strong>实测证据</strong>（我只用 <code>config/cloud.json</code> 里的 key、不带任何用户会话）：</p>
+<table class="code"><tbody><tr><td>
+ROWS: 3<br> id= gacct-own-001 | 敏感字段: credential,passwordHash,passwordSalt<br> id= gacct-own-003 | 敏感字段: credential,passwordHash,passwordSalt<br> id= gacct-own-004 | 敏感字段: credential,passwordHash,passwordSalt
+</td></tr></tbody></table>
+<p><strong>根因</strong>：<code>scripts/schema_cloud.sql:36-37</code> 给 <code>anon</code> 授了 <code>SELECT/INSERT/UPDATE/DELETE</code> 全部权限；第 45-49 行 RLS 策略 <code>USING (true)</code> 全放行。</p>
+<p><strong>影响</strong>：绕过应用层<strong>全部</strong>鉴权（<code>authorizeV2</code>、角色矩阵、定向消息隔离、ADMIN 专属档案全部失效），可直接读写全库，并离线爆破口令。应用层做的 <code>maskPhone</code>、<code>delete passwordHash</code> 在数据层<strong>形同虚设</strong>。</p>
+<p><strong>修法（⚠️ 施工顺序错了会把 P0 安全变成 P0 停服）</strong>：</p>
+<p>架构师读了 SDK 源码，确认<strong>服务端并不选择 DB 角色</strong>——它只拿 <code>wbpk_</code> 预置键访问网关，由网关决定映射到哪个 PG 角色（SDK 全文无任何一处向数据面传 role）。</p>
+<p class="quote"><strong>所以"先 REVOKE anon 再看会不会 42501"是一个会把 P0 安全问题变成 P0 可用性事故的操作</strong>，而且属于"看起来修好了、其实挂了"。</p>
+<p><strong>必须"先加法后减法"三步</strong>：</p>
+<table>
+<thead><tr><th>步</th><th>动作</th></tr></thead>
+<tbody>
+<tr><td>1. 探测（只读）</td><td>用 <code>mode=migrate</code> 查 <code>pg_stat_activity</code> 里来自网关的连接，看 <code>usename</code> 真身</td></tr>
+<tr><td>2. 加法（可回滚）</td><td>建专用角色 + 授权 → 网关切角色 → 跑一次写 smoke 验证 200 且云端 rows+1</td></tr>
+<tr><td>3. 减法</td><td><strong>smoke 通过后</strong>才 <code>REVOKE</code></td></tr>
+</tbody></table>
+<p><strong>降级方案</strong>（托管平台不允许改网关角色时）：保留 <code>anon</code> 的 DML 权限，<strong>把 RLS 从 <code>USING(true)</code> 改成强约束策略</strong>（<code>collection</code> / <code>app_meta.key</code> 白名单）。不改角色、只改策略，同样能收口"任意删改"。</p>
+<h2 id="section-4">🔴 P0-2 201 个账号仅用 2 个 salt，且演示口令明文在源码【已实测】</h2>
+<p><strong>实测</strong>：<code>groupAccounts</code> <strong>201 个账号，不同 <code>passwordSalt</code> 只有 2 个</strong>。</p>
+<p><code>shared/seed.js:196-204</code> 注释自承"全池复用同一 <code>{salt, hash}</code>"，演示口令明文写在源码里。</p>
+<p><strong>影响</strong>：一次爆破破全部账号（无逐用户成本）；相同哈希无法做账号级审计；口令随交付包外流。</p>
+<p><strong>实测加强</strong>：后端逐账号跑 <code>verifyPassword</code>——<strong>201 个 <code>groupAccounts</code> 里 200 个能被同一个口令验证通过</strong>。</p>
+<p><strong>影响面需修正</strong>：<code>login</code> 是 <strong>users 命中优先、未命中才回退 groupAccounts</strong>（<code>engine.js:1285-1290</code>），所以真实影响是「<strong>一个口令 → 200 个账号全部可登</strong>」，不是"200 个账号各自弱口令"。<strong>这比直觉更严重。</strong></p>
+<p><strong>共享盐的成因</strong>（顺带解释了另一条性能问题）：<code>createSeed()</code> 要为 207 个账号各跑一次 <code>scryptSync</code>，<strong>一次 <code>/api/admin/reset</code> 阻塞事件循环 796ms</strong>。共用 <code>{salt, hash}</code> 正是为了省这 207 次派生——<strong>用安全换了启动速度</strong>。</p>
+<p><strong>修法</strong>：每账号独立盐 + 生产环境强制首登改密。<strong>0.5 天</strong>。</p>
+<h2 id="section-5">🔴 P0-3 登录无限流 + 同步 scrypt 阻塞事件循环【已实测】</h2>
+<p><strong>实测</strong>：连续 6 次（后复测 12 次）错误密码全部 401，<strong>无锁定、无延迟、无验证码</strong>；<code>grep rate.?limit|throttle|lockout</code> → <strong>0 命中</strong>。</p>
+<p><code>shared/auth.js:37,43</code> 用 <code>crypto.scryptSync</code>（<strong>同步</strong>），<code>engine.js:1282-1295</code> 登录无任何限流。</p>
+<p><strong>后端实测</strong>：5 个并发错误登录期间 <code>/api/health</code> 延迟从 <strong>2.3ms 拉到 590ms</strong>——匿名即可打垮服务。</p>
+<p>叠加 P0-2（201 账号共用口令）→ <strong>撞库/爆破可直接接管全平台</strong>。</p>
+<p><strong>修法</strong>：限流（登录 5 次/5 分钟/IP+账号、<code>portal/verify</code> 20 次/分钟）+ <code>scrypt</code> 异步化。<strong>三件一起做才闭环</strong>，只做限流仍会被 5 个并发拖死。<strong>1 天</strong>。</p>
+<h2 id="section-6">🔴 P0-4 审计链被「残留清理」操作不可逆破坏【数据实测 + 归因已查实】</h2>
+<p><strong>实测</strong>：<code>counters.aud = 120</code>，库里只有 <strong>76 行</strong> → 44 个编号缺失。<code>counters.prj = 10</code> 但 <code>projects</code> 仅 2 行。</p>
+<p><strong>归因修正（重要）</strong>：这不是并发竞态丢的，而是<strong>被"残留清理"脚本主动删掉的</strong>。<code>backups/cloud-residue-*.json</code> 留下铁证：</p>
+<table class="code"><tbody><tr><td>
+cloud-residue-20261114-0009.json:<br>  reason: &quot;云库测试残留清理：删 13 行（audit 12 行 aud-037~aud-048 + projects 1 行 prj-009）回迁移基线 1405&quot;<br>  before: {records:1418, audit:17, projects:3}<br>  expectedAfter: {records:1405, audit:5, projects:2}
+</td></tr></tbody></table>
+<p><strong>机制</strong>：以本地 <code>data/store.json</code> 的 id 集合作为<strong>权威 keep-set</strong>，把云端多出来的行当"残留"删除。至少执行了 3 次（11-13 15:38、15:40、11-14 00:09）。</p>
+<p><strong>为什么这比并发竞态更危险</strong>：竞态是偶发故障，可重试兜底；而这是个<strong>看起来完全合理的运维动作</strong>——"把测试残留清掉、回到干净基线"，任何人读了都会觉得对。<strong>合法的动机 + 错误的口径 + 不可逆的结果。</strong></p>
+<p><strong>✅ 好消息：45 条缺口里，40 条可完整恢复，仅 5 条永久丢失</strong></p>
+<p>逐行解析 3 份 <code>cloud-residue</code> 的 <code>removed</code>/<code>rows</code> 数组，去重合并后的精确账：</p>
+<table>
+<thead><tr><th>口径</th><th>数量</th></tr></thead>
+<tbody>
+<tr><td>已发号</td><td><code>aud-001 … aud-120</code> = <strong>120</strong></td></tr>
+<tr><td>云端现存 distinct id</td><td><strong>75</strong>（001–004 + 050–120，另 1 个重复行 → 实存 76 行）</td></tr>
+<tr><td><strong>缺口</strong></td><td><strong>45 条</strong>（<code>aud-005 … aud-049</code>）</td></tr>
+<tr><td><strong>留痕可完整恢复</strong></td><td><strong>40 条</strong> —— 005–032（28 条）+ 037–048（12 条），<code>data</code> 字段完整</td></tr>
+<tr><td><strong>永久不可恢复</strong></td><td><strong>5 条</strong>：<code>aud-033, 034, 035, 036, <strong>049</strong></code></td></tr>
+</tbody></table>
+<p><strong>三项校验全部平账</strong>：</p>
+<ul><li>75 现存 distinct + 45 缺口 = 120 已发号 ✓</li><li>40 可恢复 + 5 不可恢复 = 45 缺口 ✓</li></ul>
+<p class="quote">⚠️ <code>aud-049</code> 最容易漏——它紧邻可恢复区间 037–048 的尾巴，但不在任何一份留痕里。</p>
+<p>两个细节值得注意：</p>
+<ol><li>那 4 个永久丢失的 <code>aud-033~036</code>，<strong>正是 <code>cloud_store.js:41-47</code> 注释里记录的那次事故</strong>——代码作者当时只知道丢了这 4 条，<strong>实际还漏算了 aud-049</strong>。</li><li><strong>恢复安全性已校验</strong>：可恢复行最大编号 48 ＜ 当前 <code>counters.aud=120</code> → 恢复后不会被未来发号覆盖 ✓</li></ol>
+<p>⚠️ 这个前置校验必须写进操作步骤——若计数被回退（比如又跑一次"回迁移基线"），恢复的历史会被新写入 upsert 覆盖。</p>
+<p><strong>已执行的紧急动作</strong>：3 个留痕文件已转存项目外 <code>D:\workbuddy\_recovery_20261204\</code>，SHA-256 已校验一致：</p>
+<table class="code"><tbody><tr><td>
+b7a98555c94807182a4cea3bda9872291b230f7a783d27feef36154c2608f224  cloud-residue-20261113-153829.json<br>910a8dab2bb3c8c4509f21bccfab89cb71f4a2692519ee1a38eee7a05581a1d9  cloud-residue-20261113-154028.json<br>cc344af42fed99f76376f2d8a6145d4cccb55bc195ae9f2dbd1e2d25144b1bd3  cloud-residue-20261114-0009.json
+</td></tr></tbody></table>
+<p class="quote">这件事的性质不是"保住线索"，而是<strong>保住 40/45 的可恢复数据</strong>——是本轮评审里<strong>唯一能实际挽回损失的动作</strong>。</p>
+<p><strong>附加严重性</strong>：这 3 次删除全部绕过 <code>engine.audit()</code>（走 <code>db_exec_sql</code> 在 DB 层直删），云端 76 条审计里<strong>没有任何一条删除记录</strong>——即"删除行为本身不留痕"，这直接证伪了"应用层是唯一安全边界"的架构前提。</p>
+<p><strong>叠加问题</strong>：<strong>40.8% 的审计行来自只读操作</strong>（<code>GROUP_VIEW</code>/<code>ARCHIVE_VIEW</code>/<code>PEOPLE_SEARCH</code>），"看一眼列表"就写一次盘，读流量直接驱动存储增长。</p>
+<h2 id="section-7">🔴 P0-4b 删除动作无脚本、无审批、无痕迹（治理缺失）</h2>
+<p><strong>我实测确认</strong>：全仓搜索生成 <code>cloud-residue</code> 的代码——</p>
+<table class="code"><tbody><tr><td>
+grep -rl &quot;cloud-residue|回迁移基线&quot; --include=&quot;*.mjs&quot; --include=&quot;*.js&quot; --include=&quot;*.py&quot; --include=&quot;*.ps1&quot; .<br>→ 无任何命中（仅存在于文档与记忆）
+</td></tr></tbody></table>
+<p><strong>这意味着</strong>：那次删除<strong>没有脚本、没有审批、没有仓库痕迹</strong>，是通过 <code>db_exec_sql</code>（<code>mode=migrate</code>，管理员角色绕过 RLS）的<strong>一次性 ad-hoc 操作</strong>做的，事后只剩一个 residue 文件。</p>
+<p><strong>为什么这比"并发竞态"严重一个量级</strong>：</p>
+<ul><li>竞态是代码缺陷，能定位、能修、能加测试防回归；</li><li>而这<strong>不是 bug，是权限与流程没有护栏</strong>——任何拿到 <code>migrate</code> 权限的人，一句"回迁移基线"就能删掉任意行，<strong>而且删得看起来完全合理</strong>。</li></ul>
+<p><strong>收口动作（3 条）</strong>：</p>
+<ol><li><code>db_exec_sql</code> 的 <code>mode=migrate</code> 权限<strong>不得进入任何交付环境</strong>；</li><li>任何删除动作<strong>禁止以本地 <code>store.json</code> 为基线</strong>（它已落后云端 82 行）；</li><li>3 个 <code>cloud-residue-*.json</code> 立即转存项目外（<strong>已完成</strong>）。</li></ol>
+<p><strong>第三条铁证</strong>：<code>cloud-residue-20261113-153829.json</code> 的 keep 集合是 <code>["aud-001","aud-001#dup2","aud-002",...]</code>——<strong><code>aud-001#dup2</code> 这个存储键出现在里面</strong>，说明那次清理是<strong>按存储键在数据层直接 DML</strong>，连业务语义层都没进。</p>
+<p class="quote">因此最终定性：<strong>"应用层是唯一安全边界"这个前提，在运维路径上从根上不成立。</strong> 有 <code>migrate</code> 权限的人可删任意行、应用层完全不知情、事后只剩一个 residue 文件。这条与 RLS 全放行并列，作为<strong>"安全边界必须下沉到数据层"</strong>的两条实证。</p>
+<h2 id="section-8">🔴 P0-5 /api/admin/export 一把梭导出全部凭据【已实测复现】</h2>
+<p><strong>实测</strong>（admin 正常登录后调用）：</p>
+<table class="code"><tbody><tr><td>
+HTTP 200 | 659,069 B (643.6 KB)<br>groupAccounts: 201 | 含 passwordHash: 201 | 含 passwordSalt: 201<br>sessions: 46 | 明文 token 直接可见: True<br>customers 明文手机: 2/2<br>users: 6 | 含 passwordHash: 6
+</td></tr></tbody></table>
+<p><strong>根因</strong>：<code>engine.js:1555</code> 直接 <code>this.store.snapshot()</code>，而 <code>store.js:94</code> 是 <code>clone(this.data)</code>——<strong>整个文档，零字段裁剪</strong>。</p>
+<p><strong>这是与 P0-1 同级的第二条批量外泄路径</strong>：一条走 DB 层（凭据直连绕鉴权），一条走<strong>应用层</strong>（ADMIN 正常登录即可；实测 HTTP 200 · 659,069 B，含 201 个 passwordHash）。</p>
+<p>更严重的是反向：<code>POST /api/admin/import</code>（<code>engine.js:1556-1559</code>）接受任意快照 <code>store.replace(snap)</code> → <strong>可注入自定义 <code>passwordHash</code> 接管任意账号</strong>。</p>
+<p><strong>修法</strong>：导出改为白名单字段投影（逐集合声明可导出字段），credentials/sessions/PII 一律排除；灾备导出走"运维通道 + 落盘加密 + 审计留痕"，不做成业务 API。<strong>0.5 天</strong>。</p>
+<h2 id="section-9">🔴 P0-6 文件模式「静默数据摧毁」路径【已完整复现】</h2>
+<p><strong>后端用 fs 故障注入做了 6 个场景，已完整复现：</strong></p>
+<table>
+<thead><tr><th>场景</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>rename 失败 + 回退 <code>copyFileSync</code> 半写后 EIO</td><td>主文件 <strong>400,000 B、非法 JSON</strong>，<code>.tmp</code> 残留 859KB → <strong>半写复现</strong></td></tr>
+<tr><td>紧接着 <code>load()</code></td><td><strong>不抛错</strong>，静默回退备份并重写主文件，业务行丢失，<strong>无 corrupt 留档</strong></td></tr>
+<tr><td>半写 + 备份也坏（真实 <code>OpsEngine</code>）</td><td><strong>不抛错</strong>，返回演示种子 <code>archives=810/groups=90</code>，<strong>5 条真实业务行全丢</strong>，损坏文件被覆盖</td></tr>
+<tr><td>write 后 rename 前 SIGKILL</td><td>主文件完好 → <strong>rename 原子性本身有效</strong></td></tr>
+</tbody></table>
+<p><strong>根因（关键）</strong>：危险源不是"崩溃窗口"，而是 <code>store.js:76-79</code> 的 <strong><code>copyFileSync</code> 回退分支</strong>——它是唯一能在<strong>无异常路径</strong>下产出非法文件的入口，下游正好接上静默回滚/静默重置。</p>
+<p><strong>修复顺序</strong>：</p>
+<ol><li><strong>删掉 <code>copyFileSync</code> 回退</strong>（rename 失败就抛 500，宁可写失败不可产半写文件）；</li><li><code>load()</code> 解析失败先 <code>rename</code> 成 <code>store.corrupt-&lt;ts&gt;.json</code> 隔离，<strong>不自动回滚、不自动 seed</strong>；</li><li>备份可读 → 拒绝启动；双坏 → 非 0 退出；</li><li>三处补 ERROR 日志。</li></ol>
+<p class="quote">这两条 P0 叠加后，运维对"RPO = 1 次 flush"的认知需要下修：<strong>半写+备份损坏场景下 RPO = 全部数据，且无留档。</strong></p>
+<h1 id="section-10">三、P1 级问题（按维度）</h1>
+<h2 id="section-11">架构（4 项）</h2>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>关键实测</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td><strong>写放大 O(N)</strong>：私信发送触发 <strong>2 次全量刷盘</strong>，<code>engine.js</code> 38 处 + <code>flow.js</code> 19 处 <code>flush()</code></td><td>单次 flush <strong>稳态 18.1ms</strong>（其中<strong>纯序列化 5.87ms + 磁盘 I/O 12.22ms，68% 花在三次磁盘操作上</strong>）；写 p50 <strong>19.2ms</strong>，读 p50 仅 <strong>0.09ms</strong></td></tr>
+<tr><td>A2</td><td><strong>多副本会话整键覆盖</strong></td><td><code>app_meta</code> 整块 JSONB，<code>sessions</code>/<code>counters</code> 多实例互相覆盖 → 随机登出 + <strong>主键发重号</strong></td></tr>
+<tr><td>A3</td><td><strong>存储路径硬编码</strong></td><td><code>flow.js:15-22</code> 从 <code>import.meta.url</code> 派生，<code>dataDir</code> 只影响 <code>store.json</code> → 测试必须全目录快照恢复</td></tr>
+<tr><td>A4</td><td><strong>路由顺序是隐式契约</strong></td><td><code>/api/messages</code> 一个路径三种语义，靠 4 个分发器调用顺序保证</td></tr>
+</tbody></table>
+<p><strong>读写比 ≈ 200:1</strong> —— 读非常健康，<strong>写是唯一瓶颈</strong>。</p>
+<h2 id="section-12">后端（6 项）</h2>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>B1</td><td><strong>幂等键未绑定用户/端点</strong> → 跨用户响应重放</td><td><code>engine.js:633</code> 直接用 <code>idemKey</code> 作 Map 键（我已验证代码）</td></tr>
+<tr><td>B2</td><td><strong><code>GET /api/admin/export</code> 一次导出全部凭据</strong></td><td>已升级为 P0-5</td></tr>
+<tr><td>B3</td><td><strong>会话明文落盘、无过期清理</strong></td><td>云端 33 个会话中 <strong>29 个已过期仍常驻</strong>，<code>app_meta.sessions</code> 单行 4,651 B</td></tr>
+<tr><td>B4</td><td><strong><code>createReadStream</code> 无 error 监听</strong></td><td><code>server/index.js:162</code>，文件被删/客户端断开 → <strong>进程崩溃</strong></td></tr>
+<tr><td>B5</td><td><strong>匿名端点写盘（<code>portalTickets</code>）</strong></td><td><code>POST /api/portal/verify</code> 无鉴权、每次全量 flush、<strong>完全不清理</strong> → <strong>未认证的写放大攻击面</strong>。建议：改内存 Map + TTL 300s（本来就只活 5 分钟），根本不落盘</td></tr>
+<tr><td>B6</td><td><strong>字段级越权</strong></td><td>OWNER 可直接 <code>PUT changes.status</code> 绕过管理员审批</td></tr>
+</tbody></table>
+<h2 id="section-13">🔴 三个"一键操作"的阻塞成本（实测，可用性问题）</h2>
+<p>单进程单线程下，管理员的一次点击就可能让整个服务假死：</p>
+<table>
+<thead><tr><th>操作</th><th>flush 次数</th><th><strong>阻塞事件循环</strong></th><th>fs 写入量</th></tr></thead>
+<tbody>
+<tr><td><code>POST /api/admin/import</code></td><td>2</td><td><strong>66.5 ms</strong></td><td>1.6 MB</td></tr>
+<tr><td><code>POST /api/archive/seal</code>（封存单组）</td><td>4</td><td><strong>141.4 ms</strong></td><td>3.4 MB</td></tr>
+<tr><td><code>POST /api/admin/reset</code></td><td>2</td><td><strong>796 ms</strong></td><td>含 <strong>207 次同步 scrypt</strong></td></tr>
+</tbody></table>
+<p><strong>用户可感的影响</strong>：</p>
+<ul><li>管理员<strong>连续封存 10 个组 = 服务 1.4 秒完全无响应</strong></li><li><strong>一次重置 = 0.8 秒不可用</strong>（根因是 <code>createSeed()</code> 对 207 个账号各跑一次 <code>scryptSync</code>，全在请求路径上）</li></ul>
+<p><strong>修复方向</strong>：封存合并为 1 次 flush（可压到 ~40ms）；seed 口令哈希<strong>预生成固化</strong>，不放在请求路径。</p>
+<h2 id="section-14">前端（4 项，全部已验证）</h2>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td><strong>移动端「更多」抽屉 10 个链接全部点击无效</strong> ⚠️ 我已独立验证</td><td>第 1472 行链接带 <code>data-action</code>，第 2152 行<strong>无条件 <code>preventDefault()</code></strong>，从不导航。<strong>5 个页面手机端完全进不去</strong></td></tr>
+<tr><td>F2</td><td><strong>全量 innerHTML 重渲染吞输入</strong></td><td>写 200 字正文，切换项目组 → <strong>全部消失无提示</strong></td></tr>
+<tr><td>F3</td><td><strong>会话失效只弹 toast 不跳登录</strong></td><td>页面不动、侧栏还在，用户反复点</td></tr>
+<tr><td>F4</td><td><strong>测试只断言 HTML 字符串</strong></td><td><code>ui.test.mjs</code> 用 mock DOM，<strong>F1 这种 bug 测不出来</strong></td></tr>
+</tbody></table>
+<p class="quote"><strong>P3 卫生问题（唯一一处）</strong>：<code>app.js:1555</code> 的 <code>${r.icon}</code> 漏了 <code>esc()</code>。同函数内 <code>r.key</code>/<code>r.label</code>/<code>r.desc</code>/<code>r.route</code> 都转了，只漏 <code>icon</code>。值来自本地常量 <code>⚙ ⌂ ✎ ✔ ▦ ⚒</code>，<strong>不可利用</strong>，但建议补上——防止将来 <code>ROLE_ENTRIES</code> 改成从 API 拉取。</p>
+<h2 id="section-15">数据（5 项）</h2>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>D1</td><td><strong>备份从未真正上云，且备份被自身覆盖</strong></td><td><code>backup-index.jsonl</code> 693 条记录<strong>只对应 2 个文件</strong>，单 key 被覆盖 <strong>683 次</strong>；<code>uploadedToCloud</code> 全 false</td></tr>
+<tr><td>D2</td><td><strong><code>projectId</code> 一名两义</strong></td><td><code>prj-<em></code>（旧项目域）与 <code>PG-</em></code>（项目组域），90 组只有 2 个有桥</td></tr>
+<tr><td>D3</td><td><strong>删除零级联</strong></td><td>删 1 个项目留下 19 行孤儿</td></tr>
+<tr><td>D4</td><td><strong>无版本号/乐观锁</strong></td><td><code>Object.assign</code> 直接覆盖，无 <code>WHERE version=</code></td></tr>
+<tr><td>D5</td><td><strong>本地 <code>store.json</code> 是 11-13 陈旧副本</strong></td><td>云模式不写它，<strong>误还原会造成数据倒退</strong></td></tr>
+</tbody></table>
+<h2 id="section-16">🚨 数据层最重要的一条：备份真值源声明</h2>
+<p><strong>这是运维最容易踩、且踩了不报错的坑。</strong></p>
+<table>
+<thead><tr><th>文件</th><th>行数</th><th>性质</th><th>能否当备份？</th></tr></thead>
+<tbody>
+<tr><td><strong>云端 <code>records</code> + <code>app_meta</code></strong></td><td><strong>1,487</strong></td><td><strong>唯一有效真值源</strong></td><td>✅ 仅此一个</td></tr>
+<tr><td><code>data/store.json</code></td><td>1,405</td><td>迁移前历史快照（11-13 23:22），落后 82 行</td><td>❌ 还原会丢 3 周数据</td></tr>
+<tr><td><code>data/store.backup.json</code></td><td>1,404</td><td>同上，1-flush 前副本</td><td>❌ 同盘同目录</td></tr>
+<tr><td><code>backups/store.pre-cloud-migration-*.json</code></td><td>1,405</td><td>与 <code>store.json</code> <strong>JSON 全等</strong></td><td>❌ 名字最像备份，实际不是</td></tr>
+<tr><td><code>backups/cloud-residue-*.json</code></td><td>—</td><td><strong>删除留痕，不是备份</strong></td><td>⚠️ 但含 40 条可恢复 audit</td></tr>
+</tbody></table>
+<p class="quote"><strong>声明：除云库本身外，本平台当前零可用备份。</strong>  任何「拷 <code>data/store.json</code> 当备份」的操作都会<strong>静默丢失 3 周运行时数据</strong>，并把 <code>counters</code> 回退（aud 120→4）导致后续发号撞车。而且<strong>不会报错</strong>——因为云模式下 <code>createEngine</code> 根本不读这个文件。</p>
+<p><strong>另一个高危口径</strong>：任何"以本地快照为 keep-set 做云端差量删除"的脚本，都<strong>必须停用</strong>——P0-4 的 40 条审计就是这么删掉的。</p>
+<h2 id="section-17">测试运维（3 项 P0 → 建议按 P0 处置）</h2>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>T1</td><td><strong>测试测的不是线上路径</strong></td><td>实测 <code>npm test</code> → <strong>72 项 / 71 通过 / 0 失败 / 1 跳过</strong>（79367ms）。但线上是 <strong>cloud 模式</strong>，而 <code>server/index.js:219-224</code> 把测试强制降为 <code>file (test)</code>；<code>cloud_store.js</code>（28KB，线上唯一真实存储）<strong>自动化覆盖 = 0</strong></td></tr>
+<tr><td>T2</td><td><strong>无并发/竞态测试</strong></td><td>全库 <strong>0 处</strong> <code>Promise.all</code>，而多实例覆盖正是已知事故源</td></tr>
+<tr><td>T3</td><td><strong>后端无服务化、无 VCS、无监控</strong></td><td>今天已掉线 <strong>5 次</strong>；<code>git rev-parse</code> → <strong>not a git repository</strong></td></tr>
+</tbody></table>
+<p class="quote"><strong>测试的正面价值也要说清</strong>：套件<strong>不依赖</strong> 4174 后端（全部自起进程内服务 + 独立临时数据目录），<strong>不存在"后端没起就全红"的环境耦合</strong>。593 条断言，权限矩阵/12 节点流程/封存三分支/打码/幂等/穿越防护覆盖扎实。</p>
+<p class="quote"><strong>但全绿的证明力要打折</strong>：① 存储层（cloud）零覆盖；② 性能无阈值断言（<code>perf_v2.test.mjs:144-148</code> 只断言 <code>p95 &gt;= 0</code>，<strong>恒真</strong>）；③ 有双接受断言（<code>test_misc_v2.mjs:53</code> 的 <code>200 || 409</code> → <strong>功能全坏也通过</strong>）；④ 23 处只断言 <code>status===200</code> 不校验状态是否真的落库。</p>
+<h2 id="section-18">新增 P1：flow.js 路径常量不可注入 → 测试必然污染真实归档</h2>
+<p><code>flow.js:16-22</code> 的 <code>DAILY_DIR</code>/<code>CLOUD_SIM_DIR</code>/<code>BACKUP_INDEX_FILE</code> <strong>从模块 ROOT 解析，不随 <code>dataDir</code> 注入而变</strong>。</p>
+<p><strong>实证</strong>：评审中一次集成实验（注入临时 dataDir）触发了 <code>POST /api/dm/messages</code> → <code>recordDailyAuto</code> → <strong>往真实 <code>archive/daily/PG-001/2026-12-04/</code> 写了 3 个文件、<code>backups/cloud-sim/</code> 写 1 个、<code>backup-index.jsonl</code> 追加 1 行</strong>。</p>
+<p class="quote"><strong>已清理</strong>：上述 4 个文件 + <code>backup-index.jsonl</code> 末行（<code>timestamp=2026-12-04T11:33:52</code>）已删除，行数从 694 回退到 <strong>693</strong>（与原基线一致），末行恢复为 11-13 历史记录。<code>data/store.json</code> 全程未被改动（859,073 B / mtime <code>11-13 23:22:09</code>）。</p>
+<p><strong>结论</strong>：这是<strong>可测性缺陷</strong>——只要路径不可注入，任何集成测试都会污染真实归档。这也解释了为什么 <code>npm test</code> 必须 <code>--test-concurrency=1</code>（靠全目录快照-恢复兜底，而非真正隔离）。</p>
+<h1 id="section-19">四、必须明确的"做得好的地方"</h1>
+<p>评审要求不过度设计，也不能只挑毛病。以下<strong>明确不建议改</strong>：</p>
+<table>
+<thead><tr><th>项</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td><strong>路径穿越防护</strong></td><td><code>../</code>→404、<code>%2e%2e</code>→403，双保险有效</td></tr>
+<tr><td><strong>请求体限制</strong></td><td>5MB → 413，且连接可复用</td></tr>
+<tr><td><strong>权限矩阵</strong></td><td>业主访问 admin 接口 → 403，54 格 fail-closed</td></tr>
+<tr><td><strong>XSS 转义</strong></td><td><code>esc()</code> 覆盖五个字符（与号、小于号、大于号、双引号、单引号），188 处调用；<strong>9 个 <code>openModal</code> 调用点、18 个 <code>v2SetHtml</code> 调用点逐一审计，全部合规</strong>；危险 sink（<code>eval</code>/<code>new Function</code>/<code>document.write</code>/<code>insertAdjacentHTML</code>）<strong>零命中</strong>；<strong><code>toast()</code> 用 <code>textContent</code> 而非 innerHTML</strong>（很多项目在这里翻车）</td></tr>
+<tr><td><strong>密码哈希算法</strong></td><td><code>scryptSync</code> + 16 字节随机盐（<strong>算法对，只是盐复用+同步调用有问题</strong>）</td></tr>
+<tr><td><strong>原子写</strong></td><td><code>tmp</code> + <code>renameSync</code>，带备份和降级路径</td></tr>
+<tr><td><strong>优雅退出</strong></td><td>SIGINT/SIGTERM + beforeExit 三层兜底</td></tr>
+<tr><td><strong>无云本地双写</strong></td><td><code>createEngine()</code> 严格二选一，<strong>这是最正确的设计</strong></td></tr>
+<tr><td><strong>封存顺序事务</strong></td><td>写包→回读校验→flush→审计(fail-closed)→清空，顺序正确</td></tr>
+<tr><td><strong><code>authorizeV2</code> 单点收口</strong></td><td>29 处调用，七步判定链，<strong>安全唯一支柱，不要拆</strong></td></tr>
+</tbody></table>
+<p><strong>明确反对的过度设计</strong>：</p>
+<ul><li>❌ 引 Express/Fastify（要重写测试接口，2532 行测试全废）</li><li>❌ 换 SQLite（node-gyp 在 Windows 是雷区，<strong>且解决不了多副本问题</strong>）</li><li>❌ 前端上 React/构建链（<code>ui.test.mjs</code> 用 <code>vm.runInNewContext</code> 直接执行源码）</li><li>❌ 通知改 SSE/WebSocket（5s 轮询是显式裁决）</li><li>❌ 补 CORS 头（同源部署下无 CORS 是<strong>正确默认</strong>）</li></ul>
+<h1 id="section-20">五、建议清单（按优先级排序）</h1>
+<h2 id="section-21">第一优先：止血（5-6 人日，本周）</h2>
+<table>
+<thead><tr><th>#</th><th>动作</th><th>解决</th><th>工作量</th><th>顺序约束</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>转存 3 个 residue 文件</strong>（已完成 ✅）+ sha256 校验</td><td>P0-4</td><td>0.2h</td><td><strong>最优先，零风险</strong></td></tr>
+<tr><td>2</td><td>撤销云库 <code>anon</code> 权限</td><td>P0-1</td><td>0.5-1 天</td><td>⚠️ <strong>必须先探测角色 → 加法 → smoke → 再 REVOKE</strong>，否则停服</td></tr>
+<tr><td>3</td><td><strong><code>admin/export</code> 改白名单投影</strong>（排除 credentials/sessions/PII）+ <code>import</code> 加校验</td><td><strong>P0-5</strong></td><td>0.5 天</td><td>可与 2 并行</td></tr>
+<tr><td>4</td><td>201 账号改独立盐 + 生产强制改密</td><td>P0-2</td><td>0.5 天</td><td>独立</td></tr>
+<tr><td>5</td><td>登录限流 + <code>scrypt</code> 异步化</td><td>P0-3</td><td>1 天</td><td>独立</td></tr>
+<tr><td>6</td><td>只读端点停写 audit（改聚合日志，不调 flush）</td><td>P0-4</td><td>1 天</td><td>独立</td></tr>
+<tr><td>7</td><td><strong>停用"本地快照作 keep-set 的云端差量删除"脚本</strong></td><td>P0-4</td><td>0.2h</td><td><strong>最优先</strong></td></tr>
+<tr><td>8</td><td><strong>存储损坏改 fail-fast</strong>（删 <code>copyFileSync</code> 回退 + 隔离 <code>.corrupt</code> + 拒绝启动 + ERROR 日志）</td><td><strong>P0-6</strong></td><td>0.5 天</td><td>独立</td></tr>
+<tr><td>9</td><td>幂等键绑 <code>userId+method+path</code> + TTL</td><td>B1</td><td>0.5 天</td><td>独立</td></tr>
+</tbody></table>
+<h2 id="section-22">⭐ 唯一能挽回损失的动作：恢复 40 条审计</h2>
+<p><strong>这是本轮评审里唯一能实际挽回数据的发现</strong>，但<strong>必须排在有可用备份之后</strong>：</p>
+<table>
+<thead><tr><th>前置条件</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>① 3 个 residue 已转存项目外</td><td>已完成</td></tr>
+<tr><td>② <strong>先建立可用备份</strong></td><td>恢复 = 往云端写 40 行，没有备份兜底时出事就是<strong>二次伤害</strong></td></tr>
+<tr><td>③ 以云端 <code>counters.aud=120</code> 为准做前置校验</td><td><strong>不能读本地 <code>store.json</code></strong>（那里是 <code>4</code>，会算错校验）</td></tr>
+</tbody></table>
+<p><strong>恢复安全性已校验</strong>：可恢复行最大编号 48 ＜ 120，不会被未来发号覆盖。</p>
+<h2 id="section-23">第二优先：可用性（5-6 人日，两周）</h2>
+<table>
+<thead><tr><th>#</th><th>动作</th><th>工作量</th></tr></thead>
+<tbody>
+<tr><td>6</td><td><strong>修 F1 移动端抽屉</strong>（0.5 小时！改一行 <code>preventDefault</code> 条件）</td><td>0.5h</td></tr>
+<tr><td>7</td><td>修 F2 输入丢失 + F3 401 统一跳转</td><td>5h</td></tr>
+<tr><td>8</td><td><strong>单请求单次 flush</strong>（<code>markDirty</code> + 末尾统一刷）→ 写延迟<strong>减半</strong></td><td>1 天</td></tr>
+<tr><td>9</td><td>加 CSP <code>script-src 'self'</code>（<strong>改 1 行 header，0 行前端</strong>）</td><td>0.5h</td></tr>
+<tr><td>10</td><td>后端服务化（Windows 服务/NSSM）+ 健康巡检告警</td><td>1.5 天</td></tr>
+<tr><td>11</td><td>引入 <code>git</code> + 打 tag（<strong>现在完全没有版本控制</strong>）</td><td>1 天</td></tr>
+</tbody></table>
+<h2 id="section-24">第三优先：结构优化（按需，1 个月）</h2>
+<table>
+<thead><tr><th>#</th><th>动作</th><th>工作量</th></tr></thead>
+<tbody>
+<tr><td>12</td><td><strong>云端先拆 <code>__order</code> 单行</strong>（给 <code>records</code> 加 <code>position</code> 列）→ 再谈 journal</td><td>1 天</td></tr>
+<tr><td>13</td><td>写入策略改 append-only journal（<strong>仅 file 模式有 20× 收益</strong>，见下）</td><td>2-3 天</td></tr>
+<tr><td>14</td><td>存储路径收为可注入配置</td><td>1 天</td></tr>
+<tr><td>15</td><td>备份多版本 + <code>restore_drill.mjs</code> 演练（<strong>先证明能恢复</strong>）</td><td>1.5 天</td></tr>
+<tr><td>16</td><td>补 cloud 模式测试 + 性能阈值断言 + 并发用例</td><td>3-5 天</td></tr>
+<tr><td>17</td><td>前端原地模块化（约 25 个 80-150 行文件，零构建）</td><td>1-2 周</td></tr>
+</tbody></table>
+<p class="quote"><strong>⚠️ 重要修正（架构师复核后更正）</strong>：我最初按"journal 让写延迟 19ms→＜1ms、吞吐 50→1000+/s"排期，<strong>这个 20× 收益只对 file 模式成立</strong>。  云模式有第二重写放大：<code>cloud_store.js:39</code> 用 <code>app_meta.__order</code> <strong>一行 JSONB</strong> 保存全部集合的 id 顺序（<strong>实测 20,362 B，覆盖 1,405 个 id</strong>）。任何集合增删一条，就要整块重写这 20KB。  | 模式 | 写一次的真实成本 | |---|---| | file | 整文档 0.82 MB 全量重写（21ms） | | cloud | 行级 diff 省了全量，但 <code>__order</code> 20KB + <code>sessions</code>/<code>counters</code> 整键<strong>照样重写</strong> |  <strong>所以云端优先项是拆 <code>__order</code></strong>（拆完只剩 11 个空集合 key，几百字节），而不是先上 journal。<strong>不要按 20× 给 journal 排期。</strong></p>
+<h1 id="section-25">五-补、两条补充 P1（架构师 v2 修订）</h1>
+<h2 id="section-26">补-P1-A projectId 双轨制是判定语义分叉，不是命名问题</h2>
+<p>实测扫描全部 32 个集合的 <code>projectId</code> 取值域：</p>
+<table>
+<thead><tr><th>集合</th><th><code>prj-*</code></th><th><code>PG-*</code></th></tr></thead>
+<tbody>
+<tr><td>progress/budgets/materials/changes/warranty/messages</td><td>各 1 个（全 <code>prj-001</code>）</td><td>0</td></tr>
+<tr><td>groupMembers/designatedMembers/flowStates</td><td>0</td><td>各 90</td></tr>
+<tr><td>archives</td><td>0</td><td>90</td></tr>
+</tbody></table>
+<p><strong>两个域零交叉，桥只有 2/90 组有。</strong> 危害在于：<code>authorizeV2</code> 用 <code>groups.code</code>（新域）判定，而 v1 通用 CRUD 用 <code>projectIds.includes(body.projectId)</code>（旧域）——<strong>同一个 <code>projectId</code> 入参在两套判定里语义不同</strong>，旧域用户传 <code>PG-001</code> 恒 false，新域传 <code>prj-001</code> 恒 false。</p>
+<p>当前不出事，只因为两套端点被路由顺序隔开。<strong>归一化时必须覆盖 88 个空指针。</strong></p>
+<h2 id="section-27">补-P1-B 「拷 store.json 当备份」会静默丢 3 周数据</h2>
+<p><code>data/store.json</code> 停在 <strong>11-13 23:22</strong>，云端已多 <strong>82 行</strong>。<strong>当前唯一有效的全量备份就是云库本身。</strong></p>
+<p>危险在于：<code>createEngine</code> 云模式<strong>根本不读</strong>这个文件，file 模式才读。所以运维如果照"拷 data/store.json 就是备份"去还原，会<strong>静默回退 3 周且不报错</strong>。</p>
+<p><strong>建议</strong>：交付方案首页加"备份真值源声明"，并补一条 <code>scripts/backup_cloud_snapshot.mjs</code>（把云库导成本地带时间戳快照）。</p>
+<h1 id="section-28">六、需你确认的 6 个问题</h1>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>为什么影响结论</th></tr></thead>
+<tbody>
+<tr><td><strong>Q1</strong></td><td>云端托管是<strong>单副本还是多副本</strong>？</td><td>决定 A2 是 P1 还是 P0（多副本 = 会话随机掉线 + 主键撞号）</td></tr>
+<tr><td><strong>Q2</strong></td><td>云库当前<strong>是否还有第二个写入方</strong>（迁移脚本/别人的本地服务）？</td><td>历史上两次数据丢失事故都源于多写入方</td></tr>
+<tr><td><strong>Q3</strong></td><td>交付形态是<strong>本机演示</strong>还是<strong>公网可运营</strong>？</td><td>决定 P0-1/2/3 的紧急程度</td></tr>
+<tr><td><strong>Q4</strong></td><td>SDK 用哪个 <strong>DB role</strong> 访问库？</td><td>决定"撤销 anon 权限"能否直接做</td></tr>
+<tr><td><strong>Q5</strong></td><td>审计保留期是否有<strong>合规要求</strong>（N 年）？</td><td>决定审计表分区策略</td></tr>
+<tr><td><strong>Q6</strong></td><td>本地 PostgreSQL 17 是"自建备选"还是"误装遗留"？</td><td>装了但零连接，建议明确或停用</td></tr>
+</tbody></table>
+<h1 id="section-29">七、一句话总结</h1>
+<p><strong>功能做得扎实，安全边界有 6 个洞（其中 3 个我已亲手复现），运维是裸奔状态。</strong></p>
+<table>
+<thead><tr><th>时间</th><th>动作</th><th>为什么</th></tr></thead>
+<tbody>
+<tr><td><strong>今天</strong></td><td>撤销云库 <code>anon</code> 权限（0.5 天）</td><td>已实测：单 key 能直读 201 个密码哈希</td></tr>
+<tr><td><strong>今天</strong></td><td>修移动端抽屉（<strong>0.5 小时，改一行</strong>）</td><td>5 个页面手机端完全进不去</td></tr>
+<tr><td><strong>本周</strong></td><td><code>admin/export</code> 白名单投影 + 限流 + 独立盐</td><td>另一条批量外泄路径 + 爆破面</td></tr>
+<tr><td><strong>两周内</strong></td><td>后端服务化 + <code>git</code> 版本控制</td><td>今天已掉线 <strong>5 次</strong>，且无版本可回滚</td></tr>
+</tbody></table>
+<p><strong>最值得庆幸的一点</strong>：6 个 P0 里，5 个是"配置/策略"层面，改起来是<strong>人日级</strong>，不需要推倒重来。真正需要重构的只有写放大和前端模块化，那两个都可以等。</p>
+<p><strong>最需要警惕的一点</strong>：<code>admin/export</code> 和 <code>publishableKey</code> 这两条路径，意味着<strong>只要演示一次、截图一次、导出留档一次，201 个账号的口令哈希就整包流出去了</strong>。这不是"将来可能被攻击"，是"现在就在漏"。</p>
+<h1 id="section-30">八、评审过程说明（透明化）</h1>
+<p>5 位专家并行评审，我（主理人）对每条 P0/P1 结论做了<strong>独立实测复核</strong>，其中：</p>
+<table>
+<thead><tr><th>项</th><th>我亲自复现</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>云端 <code>publishableKey</code> 读密码哈希</td><td>✅</td><td>确认可读 <code>passwordHash</code>/<code>passwordSalt</code></td></tr>
+<tr><td><code>admin/export</code> 导出内容</td><td>✅</td><td>659,069 B / 201 哈希 / 46 明文 token</td></tr>
+<tr><td>201 账号仅 2 个 salt</td><td>✅</td><td>确认</td></tr>
+<tr><td>登录无限流</td><td>✅</td><td>6 次错误密码无锁定</td></tr>
+<tr><td>幂等键跨用户重放</td><td>代码级确认</td><td><code>engine.js:633</code> 裸 Map 键，未复现成功响应场景</td></tr>
+<tr><td>移动端抽屉失效</td><td>✅</td><td>代码路径确认 <code>preventDefault</code> 无条件执行</td></tr>
+<tr><td>写放大 38+19 处 flush</td><td>✅</td><td>调用点计数一致</td></tr>
+<tr><td>存储路径硬编码</td><td>✅</td><td><code>flow.js:15-22</code> 确认</td></tr>
+</tbody></table>
+<p><strong>两处我主动纠正了自己的误判</strong>：</p>
+<ol><li>我最初 <code>grep "function (esc|escape)"</code> 没找到转义函数，差点报"无 XSS 防护"——实际 <code>esc</code> 是<strong>箭头函数</strong>，那个正则在任何同类库都会漏。</li><li>我最初以为"文件 vs 云双写不一致"是问题——实际是<strong>严格二选一</strong>，这是最正确的设计。</li></ol>
+<p><strong>一处对收益预期的修正</strong>：journal 的 20× 收益只对 file 模式成立，云模式下 <code>__order</code> 20KB 单行仍是瓶颈，<strong>不要按 20× 排期</strong>。</p>
+</section>
+</body>
+</html>

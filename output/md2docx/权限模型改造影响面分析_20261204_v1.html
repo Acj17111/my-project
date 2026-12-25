@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>权限模型改造影响面分析（6 类 → 9 类角色 / 资源矩阵 → 窗口准入）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">权限模型改造影响面分析（6 类 → 9 类角色 / 资源矩阵 → 窗口准入）</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">0. 结论先行（三条硬判断）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">1. 现有 MATRIX 完整结构</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">1.1 矩阵全表（shared/auth.js:22-28）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.2 结构定量刻画（已逐格核对）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">1.3 三个必须写进结论的结构性问题</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">2. 权限判定点清单（文件:行号 + 归类窗口）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">2.1 窗口归类基准（本文推荐映射）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.2 engine.js 判定点（can / role / isDesignated 三类，全部核对原文）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.3 flow.js 判定点（MATRIX 不参与，但角色白名单散落）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.4 关键观察</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">3. 9 类角色落地影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">3.1 新增三角色语义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.2 账号池改造方案（seed.js:163-169 ROLE_SPECS）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.3 命名规范（新前缀）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.4 现有 67 账号的 role 字段是否需要迁移？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">3.5 designatedMembers 席位形态（这是 5 处共同改动的「承重墙」）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">3.6 auth.js 里需要同步的硬编码角色列表（全量）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">4. 窗口准入技术方案对比</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">方案 A：中间件拦截（/api/v1/ vs /api/v2/ 路径分流）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">方案 B：在 scoped() 内部统一处理</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">方案 C：新老矩阵并存 + authorizeV2 收口内新增第 8 步 + feature flag（推荐）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">4.4 三方案对比表</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">5. 风险清单（按严重度排序，每条附代码依据）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-24">R1（阻断）5 窗口定义自相矛盾，WINDOW_MATRIX 无法编码</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">R2（严重）「写 ⊆ 读」硬约束让 AI 角色写权限归零</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">R3（高）ROLE_ENTRIES 是独立字面量，改 ROLES 不会自动带到登录页</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">R4（高）两处测试硬断言 6 会失败</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">R5（高）accountStats() 硬编码 5+1 角色 → 计数静默少算</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">R6（高）PUBLIC_ROLES = ROLES.filter(...) 会让 AI 角色可自助注册</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">R7（高）共享口令：66 账号同一 salt/hash，AI 角色放大为平台级风险</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">R8（高）v1/v2 项目键混用 → 新角色写 v1 集合会进「数据黑洞」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">R9（中）/api/shares 完全不过 MATRIX，是最宽「窗口外泄通道」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">R10（中）/api/archive/daily GET 手工拼对象，绕过 shapeRecord → 下发 diskKey/backupRef</a><span class="toc-pg">1</span></li>
+<li><a href="#section-34">R11（中）角色白名单散落 20 处，新增角色=20 处逐个确认</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">R12（中）封存流程用 ADMIN 字面量而非权限位，PROJECT_ADMIN 千万别顺手放开</a><span class="toc-pg">1</span></li>
+<li><a href="#section-36">R13（低）audit.role 直存字符串，历史行与新行「新旧口径」混表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-37">R14（低）MATRIX 的 d 位、budgets 口径、memberCount=7 默认值是三处「改前必须知道」的既有坑</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-38">附：改造最小闭环（供 team-lead 排期参考）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>分析对象</td><td><code>D:\workbuddy\2026-11-13-19-31-51</code>（服务 <code>http://127.0.0.1:4174</code>，<code>store: cloud</code>）</td></tr>
+<tr><td>触发变更</td><td><code>docs/架构调整方案_以48屏UI套件为基准_20261204_v1.md</code> §阶段 1「角色与准入扩展」</td></tr>
+<tr><td>分析范围</td><td><code>shared/auth.js</code>(372) / <code>shared/engine.js</code>(1702) / <code>shared/flow.js</code>(907) / <code>server/index.js</code>(391) / <code>shared/seed.js</code>(468) / <code>tests/</code>(72 项)</td></tr>
+<tr><td>当前真实基准（实测 <code>data/store.json</code>）</td><td><code>groups</code>=30、<code>groupAccounts</code>=67（OWNER 30 / DESIGN 10 / SUPERVISOR 10 / SUPPLIER 8 / CONTRACTOR 8 / ADMIN 1）、<code>archives</code>=270、<code>audit</code>=20、<code>policyVersion</code>=PDP-2026.11</td></tr>
+<tr><td>本文性质</td><td><strong>只读调研</strong>，未改任何业务代码、未写任何数据</td></tr>
+</tbody></table>
+<h1 id="section-1">0. 结论先行（三条硬判断）</h1>
+<ol><li><strong>不能只改 <code>ROLES</code> 常量。</strong> 只加 3 个枚举值，会导致新角色「登录成功但什么都看不到、什么都写不了」。根因：<code>auth.js:241</code> 的 <code>ARCHIVE_READ_ROLES = ROLES.reduce(...)</code> 会自动为新角色产出<strong>空数组</strong>，再叠加 <code>auth.js:351</code> 的「写 ⊆ 读」首行强制，AI 角色的写权限归零。必须与 <code>ARCHIVE_MATRIX</code> 扩容<strong>同批提交</strong>。</li><li><strong><code>WINDOW_MATRIX</code> 现在还写不了代码：5 个窗口的定义自相矛盾</strong>（架构方案 §3.3 自己写「8 角色 × 5 窗口」，枚举键只有 5 个，但矩阵表头却有 6 列；任务书给的 5 窗口又不同于文档枚举键）。这是唯一会直接导致返工的前置阻断项，必须先裁决（见风险 R1）。</li><li><strong>推荐方案 C（新老矩阵并存 + 授权收口内新增第 8 步 + feature flag），明确否决方案 A（<code>/api/v1</code> vs <code>/api/v2</code> 路径分流）。</strong> 硬依据：当前 v1 与 v2 共用同一个 <code>/api/*</code> 命名空间（<code>engine.js:1690</code> 兜底 404 是唯一分界），引入路径前缀要改 <code>public/app.js</code> 全部 fetch 与全部测试；且路径前缀是粗粒度，无法表达「同一个 <code>POST /api/archives</code>，<code>type=budget</code> 与 <code>type=material_contract</code> 分属不同窗口」。</li></ol>
+<h1 id="section-2">1. 现有 MATRIX 完整结构</h1>
+<h2 id="section-3">1.1 矩阵全表（shared/auth.js:22-28）</h2>
+<p>资源列来自 <code>engine.js:40-49</code> 的 <code>RESOURCES</code>（8 个，与 <code>MATRIX</code> 键一一对应）。<code>ADMIN</code> 不在表内，由 <code>can()</code> 短路全放行（<code>auth.js:31</code>）。</p>
+<table>
+<thead><tr><th>角色</th><th>projects</th><th>customers</th><th>progress</th><th>budgets</th><th>materials</th><th>changes</th><th>warranty</th><th>messages</th></tr></thead>
+<tbody>
+<tr><td>OWNER（业主）</td><td><code>r</code></td><td><code>r</code></td><td><code>r</code></td><td><code>r</code></td><td><code>r</code></td><td><code>rw</code></td><td><code>r</code></td><td><code>rw</code></td></tr>
+<tr><td>DESIGN（设计）</td><td><code>r</code></td><td>—</td><td><code>r</code></td><td>—</td><td><code>r</code></td><td><code>r</code></td><td>—</td><td><code>rw</code></td></tr>
+<tr><td>SUPERVISOR（监理）</td><td><code>r</code></td><td>—</td><td><code>r</code></td><td>—</td><td><code>r</code></td><td><code>r</code></td><td>—</td><td><code>rw</code></td></tr>
+<tr><td>SUPPLIER（材料供应）</td><td><code>r</code></td><td>—</td><td>—</td><td>—</td><td><code>rw</code></td><td><code>r</code></td><td>—</td><td><code>rw</code></td></tr>
+<tr><td>CONTRACTOR（施工）</td><td><code>r</code></td><td>—</td><td><code>rw</code></td><td>—</td><td>—</td><td><code>r</code></td><td>—</td><td><code>rw</code></td></tr>
+</tbody></table>
+<h2 id="section-4">1.2 结构定量刻画（已逐格核对）</h2>
+<ul><li>非空权限位：OWNER 8 / DESIGN 5 / SUPERVISOR 5 / SUPPLIER 4 / CONTRACTOR 4 = <strong>26 格</strong>；空位 = 14 格。</li><li>动作分布：<code>r</code> = 18 格、<code>rw</code> = 8 格、<strong><code>d</code>（删）= 0 格</strong>。</li><li>按资源横向覆盖：</li><li><code>projects</code> / <code>changes</code> / <code>messages</code>：5 角色全覆盖（<code>messages</code> 全员 <code>rw</code>）。</li><li><code>progress</code>：4/5（缺 SUPPLIER）；<code>materials</code>：4/5（缺 CONTRACTOR）。</li><li><code>customers</code> / <code>budgets</code> / <code>warranty</code>：仅 OWNER（1/5）。</li></ul>
+<h2 id="section-5">1.3 三个必须写进结论的结构性问题</h2>
+<ol><li><strong><code>d</code> 权限位是死的</strong>：<code>MATRIX</code> 全表无任何 <code>d</code>，<code>engine.js:1551</code> 的 <code>requireAuth(ctx, resource, 'd')</code> 对非 ADMIN 恒 403。删除权限实质已被 <code>engine.js:1196</code>（档案删除 <code>ADMIN_ONLY</code>）和 <code>engine.js:1629</code>（admin 前缀闸门）收编。<strong>改造时不要把死位抄进 WINDOW_MATRIX</strong>，删除应统一 <code>ADMIN_ONLY</code>。</li><li><strong>两个模型对「预算」口径撕裂</strong>：<code>MATRIX</code> 里 <code>budgets</code> 仅 OWNER 可读（<code>auth.js:23</code>），但 54 格档案矩阵里 <code>budget</code> 类 ARCHIVE 是 ADMIN/OWNER/<strong>DESIGN</strong> 可读（<code>auth.js:234</code>）。同样的业务概念，DESIGN 在 v1 资源层看不到、在档案层看得到。48 屏给「设计师 · 工程预算窗口 = 写」，说明旧 <code>MATRIX</code> 的 <code>budgets:—</code> 是过时口径。<strong>结论：新端点权威 = 48 屏；旧端点保持 <code>MATRIX</code> 不动（并存），不试图调平。</strong></li><li><strong><code>shares</code> 不在 <code>MATRIX</code> 里</strong>：<code>/api/shares</code> 三端点（<code>engine.js:1597/1601/1618</code>）从不走 <code>can()</code>，只做 <code>projectIds</code> 判断。这是「窗口外泄通道」，详见风险 R8。</li></ol>
+<h1 id="section-6">2. 权限判定点清单（文件:行号 + 归类窗口）</h1>
+<h2 id="section-7">2.1 窗口归类基准（本文推荐映射）</h2>
+<p>因「5 窗口」定义未定（见 R1），本文用<strong>任务书口径</strong>作为归类基准，并在 2.3 给出对文档 6 列的兼容建议：</p>
+<table>
+<thead><tr><th>窗口</th><th>关键覆盖</th></tr></thead>
+<tbody>
+<tr><td>W1 项目窗口</td><td>groups / projects / groupMembers / people / shares / directMessages / calls / notifications / attachments / serviceChats / overview / health / meta</td></tr>
+<tr><td>W2 工程预算窗口</td><td>budgets / quotes(工程量报价清单) / flow S-01~S-06 / archive <code>budget</code>、<code>project_contract</code></td></tr>
+<tr><td>W3 材料预算窗口</td><td>materials / <code>material_contract</code> / 供应商议价回传</td></tr>
+<tr><td>W4 劳务预算窗口</td><td><code>labor_agreement</code> / <code>settlement</code>(施工回传) / 劳务相关 plans</td></tr>
+<tr><td>W5 施工归档窗口</td><td>progress / plans / dailyArchives / archives(9 类) / sealedPackages / backup</td></tr>
+</tbody></table>
+<h2 id="section-8">2.2 engine.js 判定点（can / role / isDesignated 三类，全部核对原文）</h2>
+<table>
+<thead><tr><th>文件:行号</th><th>判定逻辑</th><th>资源/端点</th><th>归入窗口</th></tr></thead>
+<tbody>
+<tr><td><code>engine.js:131-177</code></td><td><code>authorizeV2</code> 七步单点收口：projectId 校验(133-142)、封存 410(144-146)、成员归属 <code>needDesignatedMember</code>/<code>adminExempt</code>(149-153)、收件人同组(155-160)、类型级 ACL <code>canArchive</code>/<code>canWriteArchive</code>(166-175)</td><td>全 L1/L2</td><td><strong>改造落点：新增第 8 步 window 判定</strong></td></tr>
+<tr><td><code>engine.js:484-486</code></td><td><code>canArchive</code>/<code>visibleArchiveTypes</code>/<code>canWriteArchive</code> 委托到 auth.js</td><td>档案</td><td>W5</td></tr>
+<tr><td><code>engine.js:507-536</code></td><td><code>fileVisible</code> 附件可见性（5 类 refType 分支；archives 分支走 <code>canArchive</code>）</td><td>attachments</td><td>W1</td></tr>
+<tr><td><code>engine.js:539-564</code></td><td><code>authorizeFileDownload</code> 两步判定：类型级 403 / 实例级 404</td><td>文件下载</td><td>W1</td></tr>
+<tr><td><code>engine.js:672-680</code></td><td><code>audit()</code> 写 <code>role: p.role</code>（兜底 <code>PUBLIC</code>）</td><td>audit</td><td>全窗口</td></tr>
+<tr><td><code>engine.js:682-699</code></td><td><code>principal()</code> 会话→user/groupAccount，<code>status==='APPROVED'</code> 才放行</td><td>身份解析</td><td>W1</td></tr>
+<tr><td><code>engine.js:701-705</code></td><td><code>visibleProjects</code>：ADMIN 全量 / 其余 <code>p.projectIds</code></td><td>v1 资源可见域</td><td>W1</td></tr>
+<tr><td><code>engine.js:707-722</code></td><td><code>scoped()</code> 按 <code>visibleProjects</code> 过滤 + <code>shapeRecord</code> 裁剪</td><td>v1 CRUD 读</td><td>W1</td></tr>
+<tr><td><code>engine.js:751-755</code></td><td><code>requireAuth</code> → <code>can(role, resource, action)</code>（<strong>MATRIX 唯一消费点</strong>）</td><td>v1 通用 CRUD</td><td>W1</td></tr>
+<tr><td><code>engine.js:758-771</code></td><td><code>dmInbox</code> 收发箱（ADMIN 无例外）</td><td>directMessages</td><td>W1</td></tr>
+<tr><td><code>engine.js:773-815</code></td><td><code>dmSend</code> <code>authorizeV2({needDesignatedMember:true,toUserId})</code></td><td>定向私信</td><td>W1</td></tr>
+<tr><td><code>engine.js:817-825</code></td><td><code>dmOne</code> 越权读 404</td><td>定向私信</td><td>W1</td></tr>
+<tr><td><code>engine.js:836-837</code></td><td><code>routeV2</code> 统一门禁 <code>authorizeV2({requireProject:false})</code></td><td>全部 v2</td><td>全窗口</td></tr>
+<tr><td><code>engine.js:847-853</code></td><td>messages?box 定向收发箱</td><td>messages</td><td>W1</td></tr>
+<tr><td><code>engine.js:876-889</code></td><td>dm 单条 PATCH 仅收件人</td><td>directMessages</td><td>W1</td></tr>
+<tr><td><code>engine.js:890-910</code></td><td>notifications 仅 <code>toUserId===me</code></td><td>notifications</td><td>W1</td></tr>
+<tr><td><code>engine.js:911-924</code></td><td>calls POST <code>needDesignatedMember + toUserId</code></td><td>calls</td><td>W1</td></tr>
+<tr><td><code>engine.js:935-941</code></td><td>groups/stats 按角色 <code>byRole</code> 计数</td><td>groups</td><td>W1</td></tr>
+<tr><td><code>engine.js:943-984</code></td><td>groups 列表：ADMIN 下发 designatedMembers / 非 ADMIN 仅 selfGroupRole</td><td>groups</td><td>W1</td></tr>
+<tr><td><code>engine.js:985-996</code></td><td>groups/:code/members <code>isDesignated</code></td><td>groupMembers</td><td>W1</td></tr>
+<tr><td><code>engine.js:997-1012</code></td><td>groups/:code 详情 <code>isDesignated</code></td><td>groups</td><td>W1</td></tr>
+<tr><td><code>engine.js:1013-1028</code></td><td>people/search <code>isDesignated</code> + 排除自己</td><td>人员检索</td><td>W1</td></tr>
+<tr><td><code>engine.js:1031-1046</code></td><td>service/chat GET <code>ownerId===me</code> 或 ADMIN</td><td>serviceChats</td><td>W1</td></tr>
+<tr><td><code>engine.js:1047-1070</code></td><td>service/chat POST</td><td>serviceChats</td><td>W1</td></tr>
+<tr><td><code>engine.js:1071-1099</code></td><td>files/upload MIME 白名单 + <code>isDesignated</code></td><td>attachments</td><td>W1</td></tr>
+<tr><td><code>engine.js:1100-1105</code></td><td>files/:id 走 <code>fileVisible</code></td><td>attachments</td><td>W1</td></tr>
+<tr><td><code>engine.js:1108-1112</code></td><td>archives/types 走 <code>visibleArchiveTypes</code></td><td>archives</td><td>W5</td></tr>
+<tr><td><code>engine.js:1113-1132</code></td><td>archives GET <code>canArchive</code> + <code>isDesignated</code></td><td>archives</td><td>W5</td></tr>
+<tr><td><code>engine.js:1133-1148</code></td><td>archives POST <code>authorizeV2({type,action:'w',needDesignatedMember,adminExempt})</code></td><td>archives</td><td>W5</td></tr>
+<tr><td><code>engine.js:1149-1160</code></td><td>archives/:id/files POST 同上</td><td>archives</td><td>W5</td></tr>
+<tr><td><code>engine.js:1161-1174</code></td><td>archives/:id/archive POST 同上</td><td>archives</td><td>W5</td></tr>
+<tr><td><code>engine.js:1175-1202</code></td><td>archives/:id GET/PUT/DELETE；DELETE <code>ADMIN_ONLY</code>(1196)</td><td>archives</td><td>W5</td></tr>
+<tr><td><code>engine.js:1205-1216</code></td><td>archive/daily GET <code>isDesignated</code>（⚠ 手工拼对象，见 R9）</td><td>dailyArchives</td><td>W5</td></tr>
+<tr><td><code>engine.js:1217-1228</code></td><td>archive/daily POST <code>needDesignatedMember+adminExempt</code></td><td>dailyArchives</td><td>W5</td></tr>
+<tr><td><code>engine.js:1229-1246</code></td><td>archive/seal/preview <code>ADMIN_ONLY</code></td><td>sealedPackages</td><td>W5</td></tr>
+<tr><td><code>engine.js:1247-1249</code></td><td>archive/seal 委派 <code>flow.sealProject</code>（<code>ADMIN_ONLY</code>）</td><td>sealedPackages</td><td>W5</td></tr>
+<tr><td><code>engine.js:1250-1260</code></td><td>archive/index 非 ADMIN 过滤 <code>isDesignated</code> + summaryOnly</td><td>sealedPackages</td><td>W5</td></tr>
+<tr><td><code>engine.js:1261-1264</code></td><td>archive/backup/status <code>ADMIN_ONLY</code></td><td>backup</td><td>W5</td></tr>
+<tr><td><code>engine.js:1269-1303</code></td><td>admin/groups/:code/transition <code>ADMIN_ONLY</code></td><td>groups</td><td>W1(管理)</td></tr>
+<tr><td><code>engine.js:1304-1317</code></td><td>admin/archive/scan <code>ADMIN_ONLY</code></td><td>sealedPackages</td><td>W5(管理)</td></tr>
+<tr><td><code>engine.js:1318-1325</code></td><td>admin/accounts <code>ADMIN_ONLY</code> + byRole</td><td>groupAccounts</td><td>W1(管理)</td></tr>
+<tr><td><code>engine.js:1326-1331</code></td><td>admin/backup/jobs <code>ADMIN_ONLY</code></td><td>backup</td><td>W5(管理)</td></tr>
+<tr><td><code>engine.js:1342</code></td><td>/api/health（users/accounts 计数）</td><td>元数据</td><td>W1</td></tr>
+<tr><td><code>engine.js:1344-1353</code></td><td>/api/meta 下发 <code>ROLES</code>/<code>PUBLIC_ROLES</code></td><td>元数据</td><td>W1</td></tr>
+<tr><td><code>engine.js:1360-1382</code></td><td>register 走 <code>PUBLIC_ROLES</code></td><td>auth</td><td>W1</td></tr>
+<tr><td><code>engine.js:1384-1412</code></td><td>login <code>isAdmin</code>/modules/loginExtras</td><td>auth</td><td>W1</td></tr>
+<tr><td><code>engine.js:1422-1429</code></td><td>me 回 modules/roleEntry</td><td>auth</td><td>W1</td></tr>
+<tr><td><code>engine.js:1432-1450</code></td><td>public/share 无登录（22 位 token）</td><td>shares</td><td>W1（⚠ 见 R8）</td></tr>
+<tr><td><code>engine.js:1460-1492</code></td><td>overview 金额 <code>can(role,'budgets','r')</code></td><td>overview</td><td>W2</td></tr>
+<tr><td><code>engine.js:1495-1558</code></td><td>v1 通用 CRUD <code>requireAuth(r/w/d)</code> + <code>visibleProjects</code> 二次校验</td><td>v1 全资源</td><td>W1</td></tr>
+<tr><td><code>engine.js:1561-1594</code></td><td>projects/:id/transition <code>ADMIN_ONLY</code></td><td>projects</td><td>W1</td></tr>
+<tr><td><code>engine.js:1597-1626</code></td><td>shares GET/POST/DELETE（<strong>无 requireAuth</strong>，仅 projectIds）</td><td>shares</td><td>W1（⚠ 见 R8）</td></tr>
+<tr><td><code>engine.js:1629</code></td><td><code>/api/admin/*</code> 前缀闸门 <code>ADMIN_ONLY</code></td><td>管理后台</td><td>全窗口(管理)</td></tr>
+<tr><td><code>engine.js:1633-1655</code></td><td>admin/users review/suspend（<code>ADMIN_IMMUTABLE</code> 1649）</td><td>users</td><td>W1(管理)</td></tr>
+</tbody></table>
+<h2 id="section-9">2.3 flow.js 判定点（MATRIX 不参与，但角色白名单散落）</h2>
+<table>
+<thead><tr><th>文件:行号</th><th>判定逻辑</th><th>端点</th><th>归入窗口</th></tr></thead>
+<tbody>
+<tr><td><code>flow.js:384-386</code></td><td><code>sealProject</code> <code>p.role !== 'ADMIN'</code> 403</td><td>封存事务</td><td>W5</td></tr>
+<tr><td><code>flow.js:464-471</code></td><td><code>flowAuth</code> = authorizeV2 + <code>isDesignated</code></td><td>全流程端点</td><td>W2/W3/W4/W5</td></tr>
+<tr><td><code>flow.js:598-600</code></td><td>quotes GET 可见性：ADMIN/OWNER/from/toUserIds</td><td>报价清单</td><td>W2</td></tr>
+<tr><td><code>flow.js:610</code></td><td>quotes POST 仅 <code>['DESIGN','ADMIN']</code></td><td>报价清单</td><td>W2</td></tr>
+<tr><td><code>flow.js:677-679</code></td><td>报价参与方判定（ADMIN/OWNER/from/toUserIds）</td><td>报价回复/议价</td><td>W2</td></tr>
+<tr><td><code>flow.js:701</code></td><td>finalize 仅 <code>['OWNER','ADMIN']</code></td><td>报价定价</td><td>W2</td></tr>
+<tr><td><code>flow.js:719-721</code></td><td>contracts GET 走 <code>canArchive</code></td><td>合同</td><td>W3/W4</td></tr>
+<tr><td><code>flow.js:732</code></td><td>contracts POST <code>authorizeV2({type,action:'w'})</code></td><td>合同</td><td>W3/W4</td></tr>
+<tr><td><code>flow.js:751</code></td><td>contracts sign/return <code>flowAuth({type,action:'w'})</code></td><td>合同</td><td>W3/W4</td></tr>
+<tr><td><code>flow.js:760,777</code></td><td>写档案走 <code>canWriteArchive</code></td><td>合同→档案</td><td>W3/W4</td></tr>
+<tr><td><code>flow.js:771</code></td><td>return 仅 <code>['SUPPLIER','CONTRACTOR','ADMIN']</code></td><td>结算回传</td><td>W3/W4</td></tr>
+<tr><td><code>flow.js:806-810</code></td><td>plans POST 角色白名单（START_REPORT 仅 CONTRACTOR/ADMIN；其余 CONTRACTOR/DESIGN/SUPPLIER/ADMIN）</td><td>计划</td><td>W5</td></tr>
+<tr><td><code>flow.js:833</code></td><td>plans PUT 创建者或 <code>['ADMIN','SUPERVISOR']</code></td><td>计划</td><td>W5</td></tr>
+<tr><td><code>flow.js:860-862</code></td><td>step 迁移走 <code>target.ownerRoles</code></td><td>子状态机</td><td>W2~W5</td></tr>
+<tr><td><code>flow.js:871</code></td><td>WF_05 仅 <code>['OWNER','ADMIN']</code></td><td>业主总价确认</td><td>W2</td></tr>
+</tbody></table>
+<h2 id="section-10">2.4 关键观察</h2>
+<ul><li><strong><code>MATRIX</code> 全库只有一个消费点</strong>（<code>engine.js:753</code>），加上 <code>engine.js:1467</code> 一处金额可见性。这是好消息：改 <code>MATRIX</code> 的影响面被 <code>requireAuth</code> 单点收住了。</li><li><strong>真正四处散落的是「角色白名单数组」</strong>：<code>flow.js</code> 12 处 + <code>engine.js</code> 8 处 ADMIN_ONLY。新增 3 角色时这 20 处要逐个确认（见 R10），没有自动机制兜底。</li></ul>
+<h1 id="section-11">3. 9 类角色落地影响</h1>
+<h2 id="section-12">3.1 新增三角色语义</h2>
+<table>
+<thead><tr><th>新角色</th><th>建议枚举</th><th>性质</th><th>席位制</th></tr></thead>
+<tbody>
+<tr><td>项目管理员</td><td><code>PROJECT_ADMIN</code></td><td>人工</td><td>逐组 1:1（职责=逐组立项审核，不可跨组共享）</td></tr>
+<tr><td>AI 预算员</td><td><code>AI_BUDGET</code></td><td>AI 智能体</td><td>席位（非人，可跨组复用）</td></tr>
+<tr><td>AI 资料员</td><td><code>AI_DOC</code></td><td>AI 智能体</td><td>席位</td></tr>
+</tbody></table>
+<h2 id="section-13">3.2 账号池改造方案（seed.js:163-169 ROLE_SPECS）</h2>
+<p><strong>追加 3 条（必须追加在数组末尾，理由见 3.4）：</strong></p>
+<table class="code"><tbody><tr><td>
+{ role: &#x27;PROJECT_ADMIN&#x27;, label: &#x27;项目管理员&#x27;, code: &#x27;PMA&#x27;, idPrefix: &#x27;gacct-pma&#x27;, userPrefix: &#x27;pma&#x27;, count: 30 },<br>{ role: &#x27;AI_BUDGET&#x27;,     label: &#x27;AI 预算员&#x27;, code: &#x27;AIB&#x27;, idPrefix: &#x27;gacct-aib&#x27;, userPrefix: &#x27;aib&#x27;, count: 5 },<br>{ role: &#x27;AI_DOC&#x27;,        label: &#x27;AI 资料员&#x27;, code: &#x27;AID&#x27;, idPrefix: &#x27;gacct-aid&#x27;, userPrefix: &#x27;aid&#x27;, count: 5 },
+</td></tr></tbody></table>
+<ul><li>数量依据：<code>PROJECT_ADMIN</code> 与 <code>OWNER</code> 同为「1 组 1 席」锚定（30）；AI 角色按「6 组共用 1 个智能体席位」轮转（30/6=5），兼顾覆盖与「AI 是席位不是人」的语义。</li><li>合计：30+10+10+8+8+30+5+5 = <strong>106 业务账号 + 1 管理员 = 107</strong>（<code>groupAccounts</code> 从 67 → 107）。</li><li>备选：若坚持 AI 全局单例，则 <code>AI_BUDGET</code>/<code>AI_DOC</code> 各 <code>count:1</code>，合计 98。<strong>推荐 30/5/5</strong>，因为 48 屏的席位是「每窗口每席」，全局单例会让 <code>designatedMembers</code> 里 AI 席位无法逐组表达。</li></ul>
+<h2 id="section-14">3.3 命名规范（新前缀）</h2>
+<p>沿用现有 <code>gacct-{code}-{3位序号}</code> / <code>userPrefix + 3位序号</code> / <code>code + '-' + 序号</code> 三套（<code>seed.js:302-310</code>）：</p>
+<table>
+<thead><tr><th>角色</th><th>id 前缀</th><th>username 前缀</th><th>code</th></tr></thead>
+<tbody>
+<tr><td>PROJECT_ADMIN</td><td><code>gacct-pma</code></td><td><code>pma</code></td><td><code>PMA</code></td></tr>
+<tr><td>AI_BUDGET</td><td><code>gacct-aib</code></td><td><code>aib</code></td><td><code>AIB</code></td></tr>
+<tr><td>AI_DOC</td><td><code>gacct-aid</code></td><td><code>aid</code></td><td><code>AID</code></td></tr>
+</tbody></table>
+<h2 id="section-15">3.4 现有 67 账号的 role 字段是否需要迁移？</h2>
+<p><strong>不需要改历史行的 <code>role</code>。</strong> 依据：<code>role</code> 是自由字符串，无外键、无枚举约束（<code>groupAccounts[0]</code> 实测字段仅为 <code>id/code/username/.../role/...</code>）；<code>audit()</code> 透传写入（<code>engine.js:676</code>），<code>/api/admin/audit</code> 原样返回（<code>engine.js:1656</code>）。9 角色是「新增枚举」，历史 67 行保持 6 值语义即可。</p>
+<p>但有两处<strong>结构</strong>必须同批改，否则会静默错：</p>
+<ul><li><code>seed.js:353-356</code> 的 <code>accounts</code> 汇总用 <strong>位置索引</strong> <code>ROLE_SPECS[0..4]</code>，且 <code>accounts.total</code> 是 <code>reduce</code> 求和。新条目<strong>必须追加在末尾</strong>（或改写成按 <code>role</code> 查找）。插到中间会打乱 <code>owner/design/...</code> 映射；追加末尾则 <code>reduce</code> 自动把 3 新角色计入 <code>business</code>/<code>total</code>（正确）。</li><li><code>engine.js:449-459</code> 的 <code>accountStats()</code> 硬编码 <code>rk = {OWNER/DESIGN/SUPERVISOR/SUPPLIER/CONTRACTOR}</code> 与 <code>counts</code> 初始值，新角色不进计数 → <code>/api/health</code> 的 <code>accounts.total</code> 会少算（见 R5）。</li></ul>
+<h2 id="section-16">3.5 designatedMembers 席位形态（这是 5 处共同改动的「承重墙」）</h2>
+<p><code>designatedMembers</code> 的对象形态（<code>ownerId/designId/supervisorId/supplierIds/contractorIds/memberIds</code>）被 <strong>5 处</strong> 硬编码引用：</p>
+<table>
+<thead><tr><th>位置</th><th>依赖</th></tr></thead>
+<tbody>
+<tr><td><code>seed.js:266</code></td><td>生成 <code>dm</code> 对象</td></tr>
+<tr><td><code>engine.js:370-376</code></td><td><code>buildRuntimeIndex</code> 解析兜底形态</td></tr>
+<tr><td><code>engine.js:409-415</code></td><td><code>designatedIds</code> 从 5 个字段 push 成员</td></tr>
+<tr><td><code>auth.js:149-155</code></td><td><code>shapeRecord</code> groups 分支裁剪</td></tr>
+<tr><td><code>auth.js:364-371</code></td><td><code>selfGroupRoleOf</code> 只认 5 种 userId</td></tr>
+</tbody></table>
+<p>新增 3 席位需在这 5 处同步加 <code>projectAdminId</code> / <code>aiBudgetIds</code> / <code>aiDocIds</code>（或统一只进 <code>memberIds</code> 数组）。<strong>推荐显式加字段</strong>，因为 <code>auth.js:364-371</code> 的 <code>selfGroupRoleOf</code> 目前靠「是哪个字段里的 userId」反推角色，只进 <code>memberIds</code> 会导致 <code>selfGroupRole</code> 恒为 null（<code>engine.js:977</code> 下发空值，前端显示「无角色」）。</p>
+<p>另：<code>auth.js:155</code> 的 <code>r.memberCount = r.memberCount == null ? 7 : r.memberCount</code> 写死了默认 7，席位扩到 10 后必须同步（否则缺省时误报 7）。</p>
+<h2 id="section-17">3.6 auth.js 里需要同步的硬编码角色列表（全量）</h2>
+<table>
+<thead><tr><th>位置</th><th>现状</th><th>改造动作</th></tr></thead>
+<tbody>
+<tr><td><code>auth.js:3</code></td><td><code>ROLES</code> 6 项</td><td>+3</td></tr>
+<tr><td><code>auth.js:4</code></td><td><code>PUBLIC_ROLES = ROLES.filter(r=&gt;r!=='ADMIN')</code></td><td><strong>必须改成显式白名单</strong>（⚠ 否则 AI 角色自动变成可自助注册，见 R5 补充 / 风险「AI 自助注册」）</td></tr>
+<tr><td><code>auth.js:5-8</code></td><td><code>ROLE_LABELS</code></td><td>+3 中文标签</td></tr>
+<tr><td><code>auth.js:22-28</code></td><td><code>MATRIX</code></td><td>保持不动（并存）；新角色在 v1 CRUD 恒 403 是<strong>预期安全行为</strong></td></tr>
+<tr><td><code>auth.js:228-238</code></td><td><code>ARCHIVE_MATRIX</code> 9×6</td><td>+3 列（关键：否则新角色档案可读=0，写=0）</td></tr>
+<tr><td><code>auth.js:253-263</code></td><td><code>ARCHIVE_WRITE_ROLES</code></td><td>按 48 屏给 AI 角色补写映射</td></tr>
+<tr><td><code>auth.js:266-273</code></td><td><code>ARCHIVE_WRITE_BY_ROLE</code></td><td>+3 键</td></tr>
+<tr><td><code>auth.js:318-325</code></td><td><code>ROLE_ENTRIES</code>（独立字面量，<strong>不随 ROLES 自动扩张</strong>）</td><td>+3 条（否则登录页看不到，见 R3）</td></tr>
+<tr><td><code>auth.js:364-371</code></td><td><code>selfGroupRoleOf</code></td><td>+3 席位</td></tr>
+<tr><td><code>flow.js:25-27</code></td><td>labels 兜底</td><td>+3</td></tr>
+<tr><td><code>flow.js:100</code></td><td><code>FALLBACK_ROLE_ENTRIES</code>（派生自 <code>Auth.ROLES</code>，但被 <code>pickArray</code> 用 <code>Auth.ROLE_ENTRIES</code> 短路）</td><td>实际以 <code>Auth.ROLE_ENTRIES</code> 为准，改 auth.js 即可</td></tr>
+<tr><td><code>public/app.js:151-153</code></td><td><code>WRITABLE</code>（第 4 处角色→模块映射）</td><td>+3（前端工程师负责）</td></tr>
+<tr><td><code>public/app.js:951</code></td><td><code>V2_ROLE_LABELS</code></td><td>+3（前端工程师负责）</td></tr>
+</tbody></table>
+<h1 id="section-18">4. 窗口准入技术方案对比</h1>
+<h2 id="section-19">方案 A：中间件拦截（/api/v1/ vs /api/v2/ 路径分流）</h2>
+<ul><li>改动量：<strong>最大</strong>。要在 <code>server/index.js</code> 加前缀路由 + 新建 <code>window_guard</code>，并重写 <code>public/app.js</code> 全部 fetch 前缀 + 全部 72 项测试的 URL。</li><li>风险：<strong>高</strong>。当前 v1/v2 端点混在同一 <code>/api/*</code> 命名空间（<code>engine.js:829</code> 的 <code>routeV2</code> 就是靠「在通用 CRUD 循环之前匹配并 return」区分的，没有前缀隔离）。硬切前缀会牵动所有既有调用方。</li><li>粒度缺陷：路径前缀只能表达「端点级」，无法表达「<code>POST /api/archives</code> 里 <code>type=budget</code> 与 <code>type=material_contract</code> 属不同窗口」这种字段级隔离。</li><li>回滚：易（前缀开关一行）。</li><li>结论：<strong>否决</strong>。</li></ul>
+<h2 id="section-20">方案 B：在 scoped() 内部统一处理</h2>
+<ul><li>改动量：中。<code>scoped()</code> 目前只管 v1 读（<code>engine.js:707-722</code>），v2 档案读在 <code>routeV2</code> 内各自 <code>canArchive</code>（<code>engine.js:1113-1132</code>），写在各端点 <code>authorizeV2</code>。把窗口判定塞进 <code>scoped()</code> 只能覆盖 v1 读，<strong>覆盖不到 v2 写/档案/流程</strong>，必然漏点。</li><li>风险：<strong>高</strong>（漏点风险）。且 <code>scoped()</code> 没有 <code>projectId</code> 之外的「窗口」上下文参数。</li><li>回滚：中。</li><li>结论：<strong>否决</strong>（覆盖面不足）。</li></ul>
+<h2 id="section-21">方案 C：新老矩阵并存 + authorizeV2 收口内新增第 8 步 + feature flag（推荐）</h2>
+<ul><li>落点：<code>shared/window_acl.js</code> 新增 <code>WINDOW_MATRIX</code>（8×5）与 <code>windowOf({resource,type})</code> 纯函数；<code>authorizeV2</code>（<code>engine.js:131</code>）在第 7 步之后追加第 8 步：</li></ul>
+<table class="code"><tbody><tr><td>
+  if (spec.window &amp;&amp; d.policyFlags &amp;&amp; d.policyFlags.windowAcl) {<br>    if (!canWindow(p.role, spec.window, spec.windowAction)) return 403 WINDOW_ACCESS_DENIED;<br>  }
+</td></tr></tbody></table>
+<ul><li>关键性质：<strong>旧端点不传 <code>spec.window</code>，行为零变化</strong>；新端点显式传 <code>spec.window</code> 才走 WINDOW_MATRIX。flag 默认 <code>false</code>，灰度时打开。</li><li>改动量：<strong>最小</strong>。新增 1 个文件 + <code>authorizeV2</code> 加一个可选分支 + <code>rebuildV2</code> 里初始化 <code>policyFlags</code>。不碰任何路由、不碰测试 URL。</li><li>风险：<strong>低</strong>。因为 flag 默认关，72 项测试零影响；唯一风险是「新端点忘了传 <code>spec.window</code>」导致静默走旧逻辑——用「新端点路由名强制走 <code>routeV2</code> 新分支 + 缺 <code>spec.window</code> 时 fail-closed 拒绝」兜底。</li><li>回滚：<strong>最易</strong>（flag 置 false 或删 <code>window_acl.js</code>，一行）。</li><li>结论：<strong>推荐 C</strong>。它是「并存策略」（架构方案 §阶段1 明确要求）在代码上的唯一干净落点：改动集中在已经存在的单一授权收口 <code>authorizeV2</code>，而不是再散写一个新的中间件。</li></ul>
+<h2 id="section-22">4.4 三方案对比表</h2>
+<table>
+<thead><tr><th>维度</th><th>A 路径分流</th><th>B scoped 内聚</th><th><strong>C 收口+flag（推荐）</strong></th></tr></thead>
+<tbody>
+<tr><td>改动量</td><td>大（全量 URL+测试）</td><td>中</td><td><strong>小</strong></td></tr>
+<tr><td>覆盖完整性</td><td>端点级，漏字段级</td><td>仅 v1 读，漏 v2 写</td><td><strong>全端点（单一收口）</strong></td></tr>
+<tr><td>风险</td><td>高</td><td>高（漏点）</td><td><strong>低</strong></td></tr>
+<tr><td>回滚</td><td>易</td><td>中</td><td><strong>最易</strong></td></tr>
+<tr><td>是否满足「并存」</td><td>否（硬切）</td><td>否</td><td><strong>是</strong></td></tr>
+</tbody></table>
+<h1 id="section-23">5. 风险清单（按严重度排序，每条附代码依据）</h1>
+<h2 id="section-24">R1（阻断）5 窗口定义自相矛盾，WINDOW_MATRIX 无法编码</h2>
+<ul><li>依据：<code>docs/架构调整方案...md</code> §3.3 标题写「<strong>8 角色 × 5 窗口</strong>」，枚举写 <code>{ eng_budget, mat_budget, labor_budget, drawings, build_log }</code>（5 个键），但紧接的矩阵表头是「工程 | 预算 | 材料窗口 | 劳务窗口 | 图纸库 | 施工日志」<strong>6 列</strong>；而任务书给的是「项目 / 工程预算 / 材料预算 / 劳务预算 / 施工归档」<strong>又一套 5 个</strong>。三处互不一致。</li><li>后果：任何 <code>WINDOW_MATRIX</code> 实现都会在评审阶段被推翻返工。</li><li>建议：<strong>先裁决，再编码</strong>。以「项目 / 工程预算 / 材料预算 / 劳务预算 / 施工归档」5 窗口为阶段 1 权威（与本文 2.1 归类一致）；把文档 6 列中的「图纸库 / 施工日志」归并到「施工归档窗口」，或在阶段 2 再拆成独立窗口。此项需要 team-lead 拍板。</li></ul>
+<h2 id="section-25">R2（严重）「写 ⊆ 读」硬约束让 AI 角色写权限归零</h2>
+<ul><li>依据：<code>auth.js:350-354</code> <code>canWriteArchive</code> 首行 <code>if (!canArchive(role,type)) return false</code>；<code>auth.js:241-244</code> <code>ARCHIVE_READ_ROLES = ROLES.reduce(...)</code>，新角色在 <code>ARCHIVE_MATRIX</code> 中无列 → 可读集合为 <code>[]</code>；<code>engine.js:169-174</code> 类型级直接 403。</li><li>后果：只改 <code>ROLES</code> 不改 <code>ARCHIVE_MATRIX</code> 时，<code>AI_DOC</code>（48 屏里 5 个「写」）实际档案可读=0、可写=0，<code>authorizeV2</code> 在 <code>engine.js:169</code> 直接拒绝。</li><li>建议：<code>ARCHIVE_MATRIX</code> 扩 3 列<strong>与 ROLES 同批提交</strong>，且 <code>acceptance</code> 保持仅 ADMIN（<code>auth.js:237</code>）。</li></ul>
+<h2 id="section-26">R3（高）ROLE_ENTRIES 是独立字面量，改 ROLES 不会自动带到登录页</h2>
+<ul><li>依据：<code>auth.js:318-325</code> 六条字面量（非 <code>ROLES.map</code>）；<code>engine.js:660</code> <code>/api/portal/roles</code> 直接返回 <code>ROLE_ENTRIES</code>。</li><li>后果：改 <code>ROLES</code> 后 <code>/api/meta</code> roles=9、<code>/api/portal/roles</code> total 仍 6，前端角色选择器看不到新角色。</li><li>建议：与 ROLES 同批 +3 条，并给 <code>AI_BUDGET</code>/<code>AI_DOC</code> 设 <code>registerAllowed: false</code>。</li></ul>
+<h2 id="section-27">R4（高）两处测试硬断言 6 会失败</h2>
+<ul><li>依据：<code>tests/app.test.mjs:57</code> <code>assert.equal(meta.payload.data.roles.length, 6)</code>；<code>tests/test_online_smoke.mjs:515</code> <code>assert.equal(roles.body?.data?.total, 6)</code>。</li><li>后果：72 项中<strong>这 2 项必然失败</strong>；其余 70 项不查角色数（<code>tests/test_archive_matrix_v2.mjs:19</code> 自带 6 角色字面量，仍通过——但也因此<strong>不会覆盖到新角色</strong>，是覆盖率盲区）。</li><li>建议：改为 <code>&gt;= 9</code> 或精确 9，并新增 3 角色的准入用例。</li></ul>
+<h2 id="section-28">R5（高）accountStats() 硬编码 5+1 角色 → 计数静默少算</h2>
+<ul><li>依据：<code>engine.js:449-459</code> <code>rk</code> 只映射 5 角色，<code>counts</code> 初始值写死，<code>engine.js:457</code> 兜底写死 <code>{owner:30,design:10,...}</code>；<code>/api/health</code> 走 <code>v2HealthExtras → accountStats</code>（<code>engine.js:581-586, 1342</code>）。</li><li>后果：新增角色账号后 <code>accounts.total</code> 仍 67，而 <code>tests/test_online_smoke.mjs:210</code> 是 <code>&gt;= 67</code> → <strong>测试仍通过，但健康数据撒谎</strong>。</li><li>建议：<code>rk</code>/<code>counts</code>/兜底三处同批改为按 <code>ROLE_SPECS</code> 动态求和（复用 <code>seed.js:247</code> 的 <code>cntOf</code> 思路）。</li></ul>
+<h2 id="section-29">R6（高）PUBLIC_ROLES = ROLES.filter(...) 会让 AI 角色可自助注册</h2>
+<ul><li>依据：<code>auth.js:4</code> 派生式定义；<code>engine.js:1367</code> register 校验 <code>!PUBLIC_ROLES.includes(role)</code>。</li><li>后果：加 <code>AI_BUDGET</code>/<code>AI_DOC</code> 到 <code>ROLES</code> 后，它们自动进入 <code>PUBLIC_ROLES</code>，<strong>任何人可注册一个「5 窗口写」的 AI 账号</strong>（虽要审核，但审核通过即拥有最宽写权限）。</li><li>建议：<code>PUBLIC_ROLES</code> 改显式白名单 <code>['OWNER','DESIGN','SUPERVISOR','SUPPLIER','CONTRACTOR']</code>（不含 3 个新角色），AI 账号仅由平台内置/种子/迁移脚本创建。</li></ul>
+<h2 id="section-30">R7（高）共享口令：66 账号同一 salt/hash，AI 角色放大为平台级风险</h2>
+<ul><li>依据：<code>seed.js:212</code> <code>const business = hashPassword(DEMO_PASSWORD)</code>；<code>seed.js:308-309</code> 全部池账号复用 <code>business.salt/hash</code>。</li><li>后果：知道演示口令即可登录<strong>任意</strong>账号；若新 AI 角色也沿用此模式，等于把「5 窗口写」开放给任何知道口令的人。</li><li>建议：阶段 3（AI 域）必须改为 AI 独立会话（<code>agentId</code> principal + 独立凭证），不把 AI 角色当普通账号池成员发放；至少 AI 账号口令与业务账号分离。</li></ul>
+<h2 id="section-31">R8（高）v1/v2 项目键混用 → 新角色写 v1 集合会进「数据黑洞」</h2>
+<ul><li>依据：<code>engine.js:701-705</code> <code>visibleProjects</code> 用 <code>p.projectIds</code>；实测池账号 <code>projectIds=['PG-001']</code>（<code>gacct-own-001</code>），而 v1 <code>d.projects</code> 主键是 <code>prj-001</code>（<code>data/store.json</code>）；<code>engine.js:1508</code> POST 校验 <code>ctx.p.projectIds.includes(body.projectId)</code>，传 <code>PG-001</code> 能过；写出的行 <code>projectId=PG-001</code>，随后 <code>engine.js:714</code> <code>scoped()</code> 用 prj 白名单过滤——<strong>连 ADMIN 都看不到</strong>（ADMIN 的 allowed 也是 prj 全量）。</li><li>后果：新角色（及现有池账号）一旦复用 v1 模块（<code>MODULES</code> <code>engine.js:26-38</code> 里 9 个非 admin 模块全是 v1），会持续产出无人可见的孤儿行。</li><li>建议：阶段 1 明确「新角色只走 v2 窗口端点，禁止路由进 v1 通用 CRUD」；<code>MODULES</code> 对新角色过滤到仅窗口模块。此项需与 system-architect 对齐。</li></ul>
+<h2 id="section-32">R9（中）/api/shares 完全不过 MATRIX，是最宽「窗口外泄通道」</h2>
+<ul><li>依据：<code>engine.js:1597/1601/1618</code> 三端点从不调 <code>requireAuth</code>/<code>can</code>；<code>auth.js:22-28</code> 的 <code>MATRIX</code> 无 <code>shares</code> 键；<code>engine.js:1432-1450</code> 分享链接<strong>无登录</strong>可访问，token 22 位。</li><li>后果：任何组内成员（含最宽写权限的 AI 角色）都可为所在组生成对外只读链接（含项目编号/名称/面积/状态/进度）。</li><li>建议：把 <code>shares</code> 纳入项目窗口准入（<code>spec.window='project'</code>），或至少将创建分享限制为 OWNER/ADMIN。</li></ul>
+<h2 id="section-33">R10（中）/api/archive/daily GET 手工拼对象，绕过 shapeRecord → 下发 diskKey/backupRef</h2>
+<ul><li>依据：<code>engine.js:1214</code> 手写 <code>{... diskKey: x.diskKey, backupRef: x.backupRef ...}</code>；对比 <code>auth.js:191-196</code> <code>shapeRecord</code> 的 dailyArchives 分支明确 <code>delete r.diskKey</code>；<code>flow.js:225</code> <code>diskKey = ${safeName(projectId)}/${date}</code>，<code>flow.js:259</code> <code>backupRef = backup.key</code>。</li><li>后果：与「服务端内部结构绝不下发」（<code>engine.js:489</code> 注释）自述矛盾；任何指定成员（含新角色）可看到磁盘路径与备份 key。属既有信息泄露，新角色越多暴露面越大。</li><li>建议：该端点改走 <code>shapeV2('dailyArchives', ...)</code>，与 <code>engine.js:1214</code> 之外的端点对齐。</li></ul>
+<h2 id="section-34">R11（中）角色白名单散落 20 处，新增角色=20 处逐个确认</h2>
+<ul><li>依据：<code>flow.js:610/701/771/807/808/833/860/871</code> + <code>engine.js:1196/1230/1262/1271/1305/1319/1327/1563/1629</code> 等 ADMIN_ONLY/角色数组。</li><li>后果：遗漏一处即「该角色静默 403」或「意外放行」。尤其 <code>engine.js:149-153</code> 的 <code>needDesignatedMember + adminExempt</code> 组合——一旦 AI 角色进了 <code>designatedMembers</code>，所有只判 <code>isDesignated</code> 不判角色的端点（如 <code>engine.js:911</code> calls POST、<code>engine.js:1019</code> people/search）都会对新角色放行。</li><li>建议：写一个「新角色 × 20 处白名单」逐点核对表，随改造清单交付，避免漏改。</li></ul>
+<h2 id="section-35">R12（中）封存流程用 ADMIN 字面量而非权限位，PROJECT_ADMIN 千万别顺手放开</h2>
+<ul><li>依据：<code>flow.js:386</code>、<code>engine.js:1229-1231</code>（preview）、<code>engine.js:1247-1249</code>（委派 <code>sealProject</code>）、<code>engine.js:1304-1305</code>（scan）共 4 处 <code>ADMIN_ONLY</code>。</li><li>后果：阶段 1 若有人把「项目管理员」理解成「能封存」，会改到这 4 处并破坏封存事务（<code>sealProject</code> 是顺序事务 + 审计 fail-closed，<code>flow.js:377-454</code>）。<strong>当前必须写死：封存仅 ADMIN，PROJECT_ADMIN 不可封存。</strong></li><li>建议：阶段 1 保留 4 处 <code>ADMIN_ONLY</code> 不动，在决策记录里明确此约束。</li></ul>
+<h2 id="section-36">R13（低）audit.role 直存字符串，历史行与新行「新旧口径」混表</h2>
+<ul><li>依据：<code>engine.js:674-679</code> <code>role: p ? p.role : 'PUBLIC'</code>；<code>engine.js:1656</code> 原样返回；实测 20 条含 <code>ADMIN/OWNER/DESIGN/SUPPLIER/CONTRACTOR/PUBLIC</code>。</li><li>后果：<strong>不需要数据迁移</strong>（无枚举约束、无外键）；但按 role 聚合报表时会出现 6 值语义与 9 值语义混在一张表。</li><li>建议：不改历史行；导出/报表层按 <code>policyVersion</code>（当前 <code>PDP-2026.11</code>，<code>engine.js:1428</code> 已下发）区分口径即可。</li></ul>
+<h2 id="section-37">R14（低）MATRIX 的 d 位、budgets 口径、memberCount=7 默认值是三处「改前必须知道」的既有坑</h2>
+<ul><li>依据：<code>auth.js:22-28</code>（无 <code>d</code>）、<code>auth.js:234</code> vs <code>auth.js:23</code>（预算口径撕裂）、<code>auth.js:155</code>（<code>memberCount ?? 7</code>）。</li><li>后果：不致命，但照抄旧心智模型会带进新矩阵/新席位。</li><li>建议：删除=ADMIN_ONLY；新端点预算口径以 48 屏为准；席位扩到 10 时同步 <code>memberCount</code> 默认值。</li></ul>
+<h1 id="section-38">附：改造最小闭环（供 team-lead 排期参考）</h1>
+<ol><li>裁决 R1 的 5 窗口定义（阻断项，先做）。</li><li>一批提交：<code>ROLES</code>/<code>ROLE_LABELS</code>/<code>ARCHIVE_MATRIX</code>(3 列)/<code>ARCHIVE_WRITE_ROLES</code>/<code>ARCHIVE_WRITE_BY_ROLE</code>/<code>ROLE_ENTRIES</code>/<code>PUBLIC_ROLES</code>(改白名单)/<code>selfGroupRoleOf</code>/<code>accountStats</code>/<code>seed.js ROLE_SPECS</code>(追加末尾) + 2 处测试断言改 9。</li><li>席位扩展：<code>designatedMembers</code> 5 处 + <code>memberCount</code> 默认值。</li><li>新增 <code>shared/window_acl.js</code> + <code>authorizeV2</code> 第 8 步（flag 默认关）+ <code>policyFlags</code> 初始化。</li><li>迁移脚本：<code>store: cloud</code> 下 seed 只对空库生效，需为既有 30 组补插 3 类席位账号（同「90→30」迁移路径）。</li></ol>
+</section>
+</body>
+</html>

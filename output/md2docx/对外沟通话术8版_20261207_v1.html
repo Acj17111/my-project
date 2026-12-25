@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>对外沟通话术（共 8 版）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">对外沟通话术（共 8 版）</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">取用速查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">名称与称呼对照</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">第 1 版　供应商 — 微信一对一（口语）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">名称与称呼对照</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">第 2 版　供应商群 — 群消息</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">第 3 版　供应商 — 温和委婉</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">第 4 版　供应商 — 正式告知函</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">第 5 版　产品部 — 权限确认函</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">第 6 版　产品部 — 催办消息（微信 + 邮件）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">微信版（推荐，约 120 字）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">邮件版（约 200 字，可留档）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">写催办消息的两条原则</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">第 7 版　设计稿维护方 — 修订请求</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">签发信息</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">同一条告知，对不同对象、不同渠道要用不同口气。 本文把已定稿的 8 版话术按「对象 × 渠道」排出，使用时直接取对应版本，只需替换姓名称呼。</p>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>场景</td><td>告知「工程结算回传」权限可能调整</td></tr>
+<tr><td>关键前提</td><td><strong>调整尚未确定</strong>，只是提前打招呼</td></tr>
+<tr><td>场景限制</td><td>无论用哪版，不得写成「结算金额要改」或「结算作废」</td></tr>
+<tr><td>更新日期</td><td>2026-12-07</td></tr>
+</tbody></table>
+<h1 id="section-1">取用速查</h1>
+<table>
+<thead><tr><th>版</th><th>发给谁</th><th>渠道</th><th>字数</th></tr></thead>
+<tbody>
+<tr><td><strong>第 1 版</strong></td><td>供应商对接人</td><td>微信一对一</td><td>~145</td></tr>
+<tr><td><strong>第 2 版</strong></td><td>供应商群</td><td>微信群</td><td>~130</td></tr>
+<tr><td><strong>第 3 版</strong></td><td>供应商</td><td>邮件（关系需维护时）</td><td>~330</td></tr>
+<tr><td><strong>第 4 版</strong></td><td>供应商</td><td>正式函件</td><td>~315</td></tr>
+<tr><td><strong>第 5 版</strong></td><td>产品部</td><td>正式函 / 邮件</td><td>~470</td></tr>
+<tr><td><strong>第 6 版</strong></td><td>产品部</td><td>微信 / 邮件（催办）</td><td>~120 / ~200</td></tr>
+<tr><td><strong>第 7 版</strong></td><td>设计稿维护方</td><td>邮件</td><td>~280</td></tr>
+</tbody></table>
+<p class="quote">第 6 版含微信、邮件两个子版本，故合计 <strong>8 版</strong>。</p>
+<h1 id="section-2">名称与称呼对照</h1>
+<table>
+<thead><tr><th>名称（姓）</th><th>性别 / 身份</th><th>称呼</th><th>用于哪一版</th></tr></thead>
+<tbody>
+<tr><td>黄</td><td>男士</td><td><strong>黄先生</strong></td><td>第 1、4 版</td></tr>
+<tr><td>黄</td><td>女士</td><td><strong>黄小姐</strong>（未婚或不确定婚况通用）</td><td>第 1 版</td></tr>
+<tr><td>黄</td><td>女士（正式场合）</td><td><strong>黄女士</strong></td><td>第 4 版</td></tr>
+<tr><td>黄</td><td>有职务</td><td><strong>黄总</strong> / <strong>黄经理</strong></td><td>视场合</td></tr>
+<tr><td>黄</td><td>不确定性别与婚况</td><td>直接「<strong>您好</strong>」，不提名</td><td>任何版本</td></tr>
+<tr><td>陈</td><td>产品负责人</td><td><strong>陈经理</strong></td><td>第 5、6 版</td></tr>
+<tr><td>其他姓</td><td>—</td><td>按上表替换姓氏</td><td>同上</td></tr>
+</tbody></table>
+<p><strong>替换方法</strong>：只改正文第一句的称呼，其余不动。正文用「你」而非「您」，男女皆适用。</p>
+<h1 id="section-3">第 1 版　供应商 — 微信一对一（口语）</h1>
+<p class="quote">黄先生，跟你说个事哈。  系统里结算这一块，我们还在内部对，先提前跟你说一声。你那边看合同、看结算、看图纸、看资料，都正常能用，一点不影响。  真要动的话，也就只是「能不能在系统里传结算」这一项，看的东西和你之前传的记录都留着，不会丢。  等我们这边定了，我马上告诉你，这中间要是有啥不方便的，你随时跟我说。</p>
+<h2 id="section-4">名称与称呼对照</h2>
+<p>本节所有话术<strong>统一以「黄」姓为例</strong>。发之前按实际对象替换姓氏即可。</p>
+<table>
+<thead><tr><th>名称（姓）</th><th>性别 / 身份</th><th>称呼</th><th>用于哪一版</th></tr></thead>
+<tbody>
+<tr><td>黄</td><td>男士</td><td><strong>黄先生</strong></td><td>微信一对一、正式函件</td></tr>
+<tr><td>黄</td><td>女士</td><td><strong>黄小姐</strong>（未婚或不确定婚况通用）</td><td>微信一对一</td></tr>
+<tr><td>黄</td><td>女士（正式场合）</td><td><strong>黄女士</strong></td><td>正式函件</td></tr>
+<tr><td>黄</td><td>有职务</td><td><strong>黄总</strong> / <strong>黄经理</strong></td><td>视场合</td></tr>
+<tr><td>黄</td><td>不确定性别与婚况</td><td>直接「<strong>您好</strong>」，不提名</td><td>任何版本</td></tr>
+<tr><td>其他姓</td><td>—</td><td>张先生 / 张小姐 / 张总……</td><td>同上按上表替换</td></tr>
+</tbody></table>
+<p><strong>替换方法</strong>：把正文第一句的称呼换掉即可，其余不动。</p>
+<p class="quote">正文用「你」而非「您」，男女皆适用——换称呼时<strong>只改第一句</strong>，正文一个字不用改。</p>
+<h1 id="section-5">第 2 版　供应商群 — 群消息</h1>
+<p class="quote">各位好，跟大伙说个事哈。  系统里结算那块，我们这边还在内部对一下，先提前打个招呼。  大家平时用的合同、结算、图纸、资料，都正常哈，不影响。  真要动的话，也就「能不能在系统里传结算」这一项，看的和以前传过的都还在，不会丢。  定了我第一时间在群里说，中间有啥不方便的随时喊我。</p>
+<p><strong>群里发前建议改一处</strong>：「结算那块」改成「结算上传这块」——群里供应商多，有人可能理解成「结算金额要改」。</p>
+<h1 id="section-6">第 3 版　供应商 — 温和委婉</h1>
+<p class="quote">尊敬的合作伙伴：  您好，冒昧来信，想和贵司同步一件小事。  近期我们在梳理平台功能时，发现工程结算这一块还有一些细节需要再明确一下。因为不确定会不会影响到贵司的日常使用，所以想先跟贵司说一声。  贵司现在用的材料合同、工程结算、施工图纸、工程资料，这些都没变化，请照常用。  关于在系统里回传结算这件事，我们这边还在内部对齐。考虑到贵司平时对账、请款可能用得上，我们也会把这个情况一并考虑进去。如果最后需要调整，也只是回传这一个环节，贵司看的内容、之前提交的记录都会留着。  这事儿还在推进，有结果我们第一时间告诉贵司，也会提前留好时间。  如果中间有什么想法或者不方便的地方，都欢迎跟我们说，我们再一起看看怎么安排更合适。  麻烦贵司了，谢谢。</p>
+<p><strong>适合</strong>：对方是长期合作单位、或关系需要维护时。</p>
+<h1 id="section-7">第 4 版　供应商 — 正式告知函</h1>
+<p><strong>关于平台工程结算相关权限调整的告知函</strong></p>
+<p>尊敬的合作伙伴：</p>
+<p>为持续完善平台权限配置，我方近期对材料供应环节的系统权限进行了梳理。现将相关情况函告如下：</p>
+<p><strong>一、现行权限</strong></p>
+<p>贵司账号现可正常访问材料合同、工程结算、施工图纸及工程资料等模块。上述权限本次不作调整，贵司可继续按现有方式使用。</p>
+<p><strong>二、拟确认事项</strong></p>
+<p>贵司现可在平台内回传本司负责的材料结算。我方正在就该权限是否继续保留进行内部评估。</p>
+<p><strong>三、调整范围说明</strong></p>
+<p>如需调整，仅涉及「工程结算能否在平台内回传」这一项。贵司的查看权限、已提交的历史结算数据以及既有业务流程，均不受影响。</p>
+<p><strong>四、后续安排</strong></p>
+<p>评估结论确定后，我方将另行函告，并同步更新相应操作指引。在此之前，请贵司照常使用。</p>
+<p>如有疑问，请与我方项目对接人联系。</p>
+<p>顺祝商祺</p>
+<h1 id="section-8">第 5 版　产品部 — 权限确认函</h1>
+<p><strong>关于确认材料供应商工程结算权限的函</strong></p>
+<p><strong>致</strong>：产品部　<strong>抄送</strong>：设计稿维护方　<strong>日期</strong>：2026 年 12 月 7 日</p>
+<p><strong>一、事项</strong></p>
+<p>屏 46 权限矩阵与系统实际权限存在 3 格不一致。前两格依据 Spec_B §六 可直接修订，已另告设计稿维护方；下列第 3 格需贵部先行明确业务前提。</p>
+<p><strong>二、待确认</strong></p>
+<p class="quote"><strong>材料供应商与工程结算之间是何种关系？</strong></p>
+<p><strong>三、可选结论</strong></p>
+<table>
+<thead><tr><th>结论</th><th>设计稿</th><th>代码</th></tr></thead>
+<tbody>
+<tr><td><strong>A. 可回传</strong>：供应商可提交本人物料结算</td><td>改为「写」</td><td>不动</td></tr>
+<tr><td><strong>B. 只读对账</strong>：可查看金额核对材料款，不可提交</td><td>改为「读」</td><td>需调整</td></tr>
+<tr><td><strong>C. 完全无关</strong>：结算仅涉及施工方</td><td>保持「—」不变</td><td>需调整</td></tr>
+</tbody></table>
+<p><strong>四、需提请注意</strong></p>
+<ol><li>三种结论改法方向互相排斥。结论未定即修订有返工风险，故该格暂予搁置。</li></ol>
+<ol><li>我方倾向 A。除 S-07 流程要求供应商回传结算外，代码注释另载明「供应商不应具备劳务协议写权限，因其非协议签署方」，可见该职责边界系经审慎划定。</li></ol>
+<ol><li>若选 C，供应商读取结算权限亦将一并收回，将无法核对本人物料款，请一并确认是否符合业务预期。</li></ol>
+<p><strong>五、回复</strong></p>
+<p>请在附件《屏46待改3格清单》「填表回执」页勾选，或直接回复 A／B／C。确认后请同步知会设计稿维护方，以免两方依据不同假设分别修订。</p>
+<h1 id="section-9">第 6 版　产品部 — 催办消息（微信 + 邮件）</h1>
+<p class="quote">用在<strong>第 5 版确认函发出后久未回复</strong>时。与第 5 版的差别： 第 5 版是「请你确认」，这一版是「这件事卡住了，请抽空看一下」。 <strong>催办不是催进度，是说明卡点。</strong></p>
+<h2 id="section-10">微信版（推荐，约 120 字）</h2>
+<p>陈经理您好，屏 46 有一项需要您确认，会影响设计稿的一处修订方向，想请您抽空看一下。</p>
+<p>问题是：<strong>材料供应商与工程结算是什么关系？</strong></p>
+<p>三个选项：</p>
+<p>A. 可回传（供应商可提交本人物料结算）</p>
+<p>B. 只读对账（可看金额，不可提交）</p>
+<p>C. 完全无关</p>
+<p>附件 Excel「填表回执」页勾选即可，或直接回复 A／B／C。研发倾向 A，但这是业务判断，最终以您意见为准。</p>
+<h2 id="section-11">邮件版（约 200 字，可留档）</h2>
+<p><strong>主题：请确认材料供应商工程结算权限（屏 46 修订依赖此项）</strong></p>
+<p>陈经理：</p>
+<p>您好。屏 46 权限矩阵有一格修订方向待您确认，想请您安排时间看一下。</p>
+<p><strong>待确认</strong>：材料供应商与工程结算之间是何种关系？</p>
+<table>
+<thead><tr><th>选项</th><th>含义</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>A. 可回传</td><td>供应商可提交本人物料结算</td><td>代码不动，只改设计稿</td></tr>
+<tr><td>B. 只读对账</td><td>可查看金额核对材料款，不可提交</td><td>需调整代码</td></tr>
+<tr><td>C. 完全无关</td><td>结算仅涉及施工方</td><td>需调整代码，且供应商将无法查看结算</td></tr>
+</tbody></table>
+<p>三种结论对应的改法互相排斥，结论未定前无法动手，因此这一格一直搁置。</p>
+<p>请在附件《屏46待改3格清单》的「填表回执」页勾选，或直接回复 A／B／C。研发倾向 A，但最终以业务判断为准。</p>
+<p>确认后请同步知会设计方，避免两方按不同假设各改一半。</p>
+<p>谢谢。</p>
+<h2 id="section-12">写催办消息的两条原则</h2>
+<table>
+<thead><tr><th>#</th><th>原则</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>不只催「快点」，要说明「卡在哪」</strong></td><td>写明「这一格一直搁置」「结论未定前无法动手」，对方才知道是真堵点，不是催进度</td></tr>
+<tr><td>2</td><td><strong>三个选项必须写清后果</strong></td><td>只写「请确认 A/B/C」，对方可能随手选一个；写明「选 B 需改代码」「选 C 后供应商将看不到结算」，回复质量会高很多</td></tr>
+</tbody></table>
+<h1 id="section-13">第 7 版　设计稿维护方 — 修订请求</h1>
+<p><strong>主题：屏 46 权限矩阵修订（3 格）</strong></p>
+<p>您好：</p>
+<p>屏 46「角色权限矩阵」与实际权限有 3 格不一致，详见附件。</p>
+<p><strong>可即改（2 格）</strong>：「项目管理员 × 材料窗口」「项目管理员 × 劳务窗口」设计稿为「—」，实际为「读」。依据 Spec_B §六，项目管理员对除竣工验收外的 8 类档案均可读。建议改为「读」，不依赖其他决策。</p>
+<p><strong>暂缓（1 格）</strong>：「材料供应商 × 劳务窗口」实际为「写」，改法取决于产品对「供应商与工程结算关系」的确认，结论未定前修订有返工风险。待产品在附件「填表回执」页勾选回传后再执行。</p>
+<p><strong>复验</strong>：执行 <code>node scripts/diff_screen46_20261207.mjs</code>；仅改前两格预期「1 格不一致」，全部处理完预期「0 格」。</p>
+<p>如有疑问，随时联系。</p>
+<h1 id="section-14">签发信息</h1>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件名称</td><td>对外沟通话术（共 8 版）</td></tr>
+<tr><td>版本</td><td>v1</td></tr>
+<tr><td>编制日期</td><td>2026 年 12 月 7 日</td></tr>
+<tr><td>编制单位</td><td>权限体系交付组</td></tr>
+<tr><td>适用范围</td><td>告知「工程结算回传」权限可能调整的对外沟通</td></tr>
+<tr><td>有效期限</td><td>自签发之日起至产品结论确定并完成补发通知止</td></tr>
+</tbody></table>
+<p><strong>使用须知</strong></p>
+<ol><li>本文为对外沟通用语参考，<strong>不构成对外的正式承诺</strong>。对外发出的正式函件应以最终签发版本为准。</li><li>各版话术的事实依据一致，仅在语气与结构上有差异，可依对象与渠道取用。</li><li>涉及权限调整的具体内容，以产品部书面确认结论为准。</li><li>本文档加盖公章后生效；未盖章版本仅供内部传阅。</li></ol>
+<p><strong>签发</strong></p>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>编制</td><td>＿＿＿＿＿＿＿＿　　日期：＿＿＿＿ 年 ＿＿ 月 ＿＿ 日</td></tr>
+<tr><td>审核</td><td>＿＿＿＿＿＿＿＿　　日期：＿＿＿＿ 年 ＿＿ 月 ＿＿ 日</td></tr>
+<tr><td>批准</td><td>＿＿＿＿＿＿＿＿　　日期：＿＿＿＿ 年 ＿＿ 月 ＿＿ 日</td></tr>
+<tr><td>联系方式</td><td>＿＿＿＿＿＿＿＿＿＿＿＿</td></tr>
+</tbody></table>
+<table class="stamp"><tbody><tr><td>&nbsp;</td></tr></tbody></table><p class="stamp-cap">（此处加盖公章）</p>
+</section>
+</body>
+</html>

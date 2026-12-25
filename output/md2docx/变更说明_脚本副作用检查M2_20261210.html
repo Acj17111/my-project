@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 脚本副作用检查（M-2）与体检接入第 23 项</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 脚本副作用检查（M-2）与体检接入第 23 项</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话版</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么做这个</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、检查器做了什么（判据演进，按轮次）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 初版（dd97fb2）只认 method: 'POST'</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3.2 11 类漏洞清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.3 三个关键设计（改判据前必读）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">四、明确不做的事（最有价值的部分）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">4.1 「同行 host 排除」已整段撤掉</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">4.2 已知缺口 5 条，记档不修</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">五、自检（check:sideeffect:selftest）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">六、接线（第 23 项）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">接线后必须知道的两件事</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">七、⚠️ 回退护栏目前不在 CI 里</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">八、过程中的两个调度事故（记录，避免重犯）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">九、各相关方行动项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">开发</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">运维</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">前端</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">十、定位</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261210-07</td></tr>
+<tr><td>提交</td><td><code>dd97fb2</code> / <code>b0008a8</code> / <code>dac0402</code> / <code>7d1d8bb</code> / <code>285bd43</code>（5 个）</td></tr>
+<tr><td>日期</td><td>2026-12-10 21:15</td></tr>
+<tr><td>变更类型</td><td>新增校验能力（<strong>不改业务逻辑</strong>）</td></tr>
+<tr><td>影响范围</td><td><code>npm run verify</code> 从 <strong>22 项 → 23 项</strong>；新增 <code>check:sideeffect</code> 与 <code>check:sideeffect:selftest</code> 两个命令</td></tr>
+<tr><td>向后兼容</td><td>⚠️ <strong>体检项数变化</strong>。按项数断言的下游需同步；既有 22 项判定逻辑未改</td></tr>
+<tr><td>需团队做什么</td><td>开发：新脚本若含副作用必须写 ①②③。运维：知道这是<strong>硬门禁</strong>，红了要补标注不是改判据</td></tr>
+</tbody></table>
+<h1 id="section-1">一、一句话版</h1>
+<p>给「有写副作用的脚本」加了一道<strong>机器强制</strong>的标注检查，并接进体检。从今天起，一个有副作用却没写警示/还原/范围的脚本，<code>npm run verify</code> 会红。</p>
+<p><strong>共 9 轮打磨、修掉 11 类判据漏洞、1360 行净增，全程不改业务逻辑。</strong></p>
+<h1 id="section-2">二、为什么做这个</h1>
+<p><code>scripts/</code> 下有 13 个脚本会<strong>真实改数据</strong>：</p>
+<table>
+<thead><tr><th>类型</th><th>例子</th></tr></thead>
+<tbody>
+<tr><td>真删数据</td><td><code>cleanup_test_groups</code> 删 7 个测试组 + 关联行</td></tr>
+<tr><td>整份替换云端</td><td><code>restore_cloud_snapshot</code> 用快照覆盖全部集合</td></tr>
+<tr><td>批量改档位常量</td><td><code>migrate_m3_seats</code>、<code>enable_window_acl</code></td></tr>
+<tr><td>一键清空</td><td><code>reset-demo.js</code> 把 <code>data/store.json</code> 覆盖成种子</td></tr>
+<tr><td>真写线上</td><td>多个 <code>verify_*_live</code> 脚本打 4174</td></tr>
+</tbody></table>
+<p><strong>跑错一个就改掉线上数据，而事后没有任何痕迹。</strong></p>
+<p>原来的保护全靠"人记得看文件头"。这条约束今天起由机器执行。</p>
+<h1 id="section-3">三、检查器做了什么（判据演进，按轮次）</h1>
+<h2 id="section-4">3.1 初版（dd97fb2）只认 method: 'POST'</h2>
+<p><strong>第一版就漏得很厉害。</strong> 项目里大量脚本把 HTTP 方法当参数传：</p>
+<table class="code"><tbody><tr><td>
+api(&#x27;POST&#x27;, &#x27;/api/v2/budget/books&#x27;, …)      ← 不是 method: &#x27;POST&#x27;<br>call(&#x27;PUT&#x27;, &#x27;/api/progress/prg-002&#x27;, …)<br>req(engine, &#x27;POST&#x27;, …)
+</td></tr></tbody></table>
+<p>只认 <code>method:</code> 会漏掉 <code>verify_p21</code> / <code>verify_gaps</code> / <code>verify_agentid_admin</code> / <code>verify_p1_split</code> / <code>verify_cloud_online</code> —— <strong>5 个真写线上的脚本全漏</strong>。</p>
+<p><strong>已修为：认任何写动词字面量。</strong></p>
+<h2 id="section-5">3.2 11 类漏洞清单</h2>
+<table>
+<thead><tr><th>#</th><th>漏洞</th><th>形态</th><th>修法</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>注释当证据</td><td>注释里写「没有 mkdtemp」反而被当成 mkdtemp 证据</td><td>检测前剥离注释（处理 <code>http://</code> 里的 <code>//</code>）</td></tr>
+<tr><td>2</td><td>字符串假标记</td><td>一句日志 <code>'mkdtemp( …'</code> 就买到豁免</td><td>强标记只在「去注释 + 去字符串」的源码上匹配</td></tr>
+<tr><td>3</td><td><strong>CDP/登录 URL 顶掉业务写</strong></td><td>文件里有一行 <code>http://127.0.0.1:9222/json/version</code>，真写 4174 的请求被判 <code>clean</code></td><td><code>liveHits</code> 并入 evidence，<strong>会显式列出来</strong></td></tr>
+<tr><td>4</td><td>裸数字端口</td><td><code>process.env.PORT || 4174</code> / <code>port: 4174</code> / <code>const p = 4174</code> 全绕过</td><td>4174 两档判据：<code>:4174</code> 任何时候都算；裸数字在代码位或主机类字符串里算</td></tr>
+<tr><td>5</td><td>写自己的 data 目录</td><td><code>path.resolve(…, 'data')</code> 拿到豁免后写真实数据</td><td><code>RE_LIVE_EXTRA</code> 覆盖 <code>resolve/join</code> 族（含嵌套括号）</td></tr>
+<tr><td>6</td><td>③ 否定句冒充范围</td><td>「业务数据来自云数据库，<strong>而不是</strong>容器内的 data/store.json」被当成合格范围</td><td>改分句否定，只丢含否定词的那个子句</td></tr>
+<tr><td>7</td><td>② 元词</td><td>「还原命令：见工单 #1234」靠 <code>还原命令</code> 四个字过检</td><td>删元词/开关词，只认具体还原动作</td></tr>
+<tr><td>8</td><td>元话语误杀</td><td>「还原方法（两步，顺序不能反）」里的「不」把真手段否掉</td><td>判否定前先抹掉「顺序不能反」这类元话语</td></tr>
+<tr><td>9</td><td>挡箭牌 host</td><td><code>headers: { origin: 'http://localhost:4300' }</code> 让真写 4174 的请求被排除</td><td><strong>整段撤掉</strong>（见第四章）</td></tr>
+<tr><td>10</td><td>镜像写</td><td>一行压两个 fetch，只取第一个就漏掉线上那次</td><td>逐段判，任一命中即保留</td></tr>
+<tr><td>11</td><td>端口重赋值</td><td><code>let P = 4300; P = 4174;</code> 追不到裸赋值</td><td>撤掉主机排除后自然命中</td></tr>
+</tbody></table>
+<h2 id="section-6">3.3 三个关键设计（改判据前必读）</h2>
+<p><strong>① 判据要能区分「必要条件」和「充分条件」</strong></p>
+<p>这点在另一个任务（查漏 C5）上踩过：初版只查「三项比例之和 = 1」，但三档 split <strong>各自之和恒为 1</strong>，所以「换成另一档比例」和仍为 1 → 必然放行。改成逐项比对才堵住。</p>
+<p class="quote"><strong>反向验证只能证明「测试能抓住它想抓的」，不能证明「它想抓的是对的」。</strong></p>
+<p><strong>② 豁免必须不可伪造</strong></p>
+<p>把 <code>ISOLATION_STRONG = []</code> 后，59 个脚本变成 20 个有副作用——<strong>那 7 个的真实合规理由就是"豁免"</strong>。一个可伪造的豁免 = 整份判据对它们完全失效。</p>
+<p><strong>③ 误报可见，绕过不可见</strong></p>
+<p>判据取舍的总原则：<strong>宁可要 4 个吵闹的红，不要 1 个安静的白。</strong></p>
+<h1 id="section-7">四、明确不做的事（最有价值的部分）</h1>
+<h2 id="section-8">4.1 「同行 host 排除」已整段撤掉</h2>
+<p><strong>试过什么</strong>：为消除「只读核对 4174 + 就近写自己实例」的误报（h3/h4/H5/J7），加了一条「写动词行自带非 4174 host → 不是线上写」。</p>
+<p><strong>为什么撤</strong>：同行任何 host 都能当挡箭牌。</p>
+<table class="code"><tbody><tr><td>
+// 真写 4174，但 header 里塞个别的 host<br>fetch(LIVE + &#x27;/api/books&#x27;, {<br>  method: &#x27;POST&#x27;,<br>  headers: { origin: &#x27;http://localhost:4300&#x27; }     // ← 被判&quot;写的是别的实例&quot;<br>});<br>→ exempt，静默放行
+</td></tr></tbody></table>
+<p><strong>撤掉的实测收益</strong>：</p>
+<table>
+<thead><tr><th></th><th>含主机排除</th><th>撤掉</th></tr></thead>
+<tbody>
+<tr><td>真洞</td><td>11 fail</td><td><strong>11 fail</strong>（一样）</td></tr>
+<tr><td>真实仓库</td><td>13/13</td><td><strong>13/13</strong>（一样）</td></tr>
+<tr><td><strong>真实仓库误报</strong></td><td>0</td><td><strong>0</strong>（一样）</td></tr>
+<tr><td>代码量</td><td>+4.8KB 判据</td><td><strong>−4.8KB</strong></td></tr>
+<tr><td>回归风险</td><td>坏过一次（d/e 被打回）</td><td>无</td></tr>
+</tbody></table>
+<p><strong>那三处"受影响"的真实脚本，撤掉后仍然全部豁免</strong>——它们有 <code>mkdtemp</code> 强标记，且 4174 距写动词 16~57 行（超窗口）。<strong>h3/h4 的误报只在"强标记 + 距离 ≤6 行"的构造场景出现，真实仓库没这个形状。</strong></p>
+<h2 id="section-9">4.2 已知缺口 5 条，记档不修</h2>
+<table>
+<thead><tr><th>缺口</th><th>方向</th><th>真实仓库</th></tr></thead>
+<tbody>
+<tr><td><code>Number('4174')</code> / <code>'4174'</code> 常量</td><td>漏</td><td>0 命中</td></tr>
+<tr><td><code>4_174</code> / <code>0x104e</code> / <code>4000 + 174</code></td><td>漏</td><td>0 命中</td></tr>
+<tr><td>URL 与调用相距 &gt; 6 行</td><td>漏</td><td>0 命中</td></tr>
+<tr><td><code>writeFileSync('output/store.json')</code></td><td>误报</td><td>0 命中</td></tr>
+<tr><td><code>appendFileSync('data/store.json')</code></td><td>漏</td><td>0 命中</td></tr>
+</tbody></table>
+<p><strong>全部需要刻意构造。判据在此处停止收敛</strong>——继续追的代价是把已堵住的 11 条改坏（d/e 就这么坏过一次）。</p>
+<h1 id="section-10">五、自检（check:sideeffect:selftest）</h1>
+<p><strong>存在的理由</strong>：今天两次事故（<code>RE_NEGATION</code> / <code>LIVE_CTX_UP</code> 未定义）<strong><code>node --check</code> 报 SYNTAX OK，一跑就 exit 2</strong>。</p>
+<p>自检 5 层：</p>
+<table>
+<thead><tr><th>层</th><th>检查</th></tr></thead>
+<tbody>
+<tr><td>L0</td><td><code>node --check</code>（<strong>只挡语法，不是健康证明</strong>）</td></tr>
+<tr><td><strong>L1</strong></td><td><strong>空目录门禁</strong>：exit 2 / <code>is not defined</code> / 读文件失败 → 直接报「检查器自身不可用」并跳过全部探针</td></tr>
+<tr><td>L2</td><td>逐探针比 <code>hasSideEffect / status / missing</code></td></tr>
+<tr><td>L3</td><td>汇总三处同源（JSON / 人读行 / 期望推导数）+ 不变式</td></tr>
+<tr><td>L4</td><td>两次跑逐字节一致</td></tr>
+</tbody></table>
+<p><strong>实测三个反向验证都真红</strong>：</p>
+<ul><li>引用未定义变量 → 报「检查器自身不可用」+ 透出 stderr，exit 2</li><li><code>RE_WARNING</code> 改恒真 → <code>b1/c1/c2</code> 红</li><li>改名 <code>RE_WARNING_V2</code>（定义还在、引用没跟上）→ 与今天事故同形态，exit 2</li></ul>
+<p><strong>自检打印被测检查器 md5</strong>——今天四个人四个版本，靠对 md5 才能确认在测同一份。</p>
+<h1 id="section-11">六、接线（第 23 项）</h1>
+<table class="code"><tbody><tr><td>
+verify:quick  →  PASS  23 项检查  失败 0  跳过 1<br>verify        →  PASS  23 项（含全量测试 958 项）
+</td></tr></tbody></table>
+<p>判定沿用第 15 项三态口径：</p>
+<table>
+<thead><tr><th>退出码</th><th>记</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>PASS</td><td>全部合规</td></tr>
+<tr><td><strong>1</strong></td><td><strong>FAIL</strong></td><td>脚本跑完给出的结论，<strong>必须阻断</strong></td></tr>
+<tr><td>2 / -1</td><td>SKIP</td><td>没跑起来 / 超时，「没测」≠「测出问题」</td></tr>
+</tbody></table>
+<h2 id="section-12">接线后必须知道的两件事</h2>
+<p><strong>① 这是硬门禁</strong></p>
+<p>以后任何人新写一个带副作用的脚本而不写 ①②③，<strong>体检就会红</strong>。这是设计意图，不是故障。<strong>补标注即可，不要反过来要求放宽判据。</strong></p>
+<p><strong>② 它扫的是实时 <code>scripts/</code></strong></p>
+<p>别人正在改 <code>scripts/</code> 时结果会随之变化。排查"偶发不一致"时，先看 <code>scripts/</code> 有没有在变，不要直接怀疑判据不稳定。</p>
+<h1 id="section-13">七、⚠️ 回退护栏目前不在 CI 里</h1>
+<p><strong>这一点必须写清，否则下一轮会有人在"有自检"的错觉里改判据。</strong></p>
+<table>
+<thead><tr><th></th><th>内容</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td><strong>在 CI 里</strong></td><td>自检 10 条探针，覆盖<strong>基础判据</strong>：①②③ 各自缺失 / 字符串假标记 / 注释当证据 / 只读脚本</td><td><code>tests/fixtures/sideeffect_selftest_probes.json</code></td></tr>
+<tr><td><strong>不在 CI 里</strong></td><td>48 条 fixture（PASS 165 断言，九项破坏全红），覆盖 C 系列挡箭牌 host / h 系列窗口边界 / B7 端口变量族 / S3 路径族 / 镜像写 / 端口重赋值</td><td><code>D:\workbuddy\_probe\fixture-merged-v4.json</code>（仓库外）</td></tr>
+</tbody></table>
+<p><strong>也就是说：今天新加固的那些判据，目前谁改回去都不会有 CI 报警。</strong></p>
+<p><strong>为什么没并</strong>：那 48 条里有 <strong>15+ 条期望与"判据当时状态"绑定</strong>（h3/h4/H5/J7/K2 已按裁决定为 fail；若将来删掉档一，<code>p4_prose_colon_4174</code> 要同步翻成 exempt）。<strong>合并必须和判据改动同一次做</strong>，单独并会立刻过时。</p>
+<p><strong>并的时候（三步）</strong>：</p>
+<table class="code"><tbody><tr><td>
+cp D:/workbuddy/_probe/fixture-merged-v4.json tests/fixtures/sideeffect_selftest_probes.json<br>npm run check:sideeffect:selftest      # 应为 PASS 165 断言<br># 若数字不是 165，把红的探针名发出来，判断是判据回退还是期望过时
+</td></tr></tbody></table>
+<p><code>_probe\fixture-pending-v4.json</code> 那 5 条<strong>不要并</strong>，并入当天即红。</p>
+<h1 id="section-14">八、过程中的两个调度事故（记录，避免重犯）</h1>
+<p><strong>事故一</strong>：两个人同时改同一个检查器文件，各改各的函数，结果 <code>RE_NEGATION</code> 改名期间 <code>RE_NEGATION_NEAR</code> 还没建 → <strong>每个文件都 exit 2，检查器一度完全跑不起来</strong>。而 <code>node --check</code> 报 SYNTAX OK。</p>
+<p><strong>事故二</strong>：叫停一位后没有告知"活已转交"，他按原计划又做了一轮六项重复工作。</p>
+<p><strong>此后派工固定三件事</strong>：</p>
+<ol><li>本任务涉及的<strong>文件绝对路径清单</strong></li><li><strong>其他人正在改哪些文件</strong>（明确说"别碰"）</li><li><strong>任务转交时，必须明确通知原负责人停止</strong></li></ol>
+<p><strong>此后验收固定两件事</strong>：</p>
+<ol><li>报数前先 <code>md5sum</code></li><li>逐条贴 <code>--json</code> 原始输出，<strong>不手写结论</strong></li></ol>
+<p>（今天出现 4 次"报的和磁盘不符"，根因都是这两条没做到。<strong>我自己也判断错了 2 次</strong>——用临时造的探针去否定别人的结论，没先核对"测的是不是同一个东西"。）</p>
+<h1 id="section-15">九、各相关方行动项</h1>
+<h2 id="section-16">开发</h2>
+<ul><li>新写有副作用的脚本，<strong>文件头 40 行内</strong>必须有三样：</li><li><code>⚠️ 本脚本会修改线上数据</code>（或 <code>会修改</code> / <code>会变更</code>）</li><li><strong>具体还原动作</strong>（<code>cp A B</code> / <code>--disable</code> / <code>unsplit</code> / 具体脚本名 —— <strong>不要写「还原命令：见工单」这类元词</strong>）</li><li><strong>目标范围</strong>（<code>PG-0xx</code> / 集合名 / 被改的数据文件路径 —— <strong>备份路径不算</strong>）</li><li>改判据前<strong>先读文件头 ⑧⑨ 节</strong>，那里写了每一处排除的理由和"第一版错在哪"</li></ul>
+<h2 id="section-17">运维</h2>
+<ul><li>体检里「脚本副作用标注」红了 → <strong>去补标注</strong>，不是改判据</li><li>排查"偶发不一致" → 先看 <code>scripts/</code> 有没有被改</li></ul>
+<h2 id="section-18">前端</h2>
+<ul><li>无影响（本变更不碰 <code>public/</code>）</li></ul>
+<h1 id="section-19">十、定位</h1>
+<p><strong>这不是一个"检查脚本写得规范不规范"的工具，是给"会改掉线上数据的操作"加的一道门。</strong></p>
+<p>它现在能抓住 13 个真实风险脚本，挡住 11 类绕过。<strong>但它也有 5 个已知缺口，且回退护栏不在 CI 里。</strong></p>
+<p><strong>判据已经停止收敛。</strong> 继续追最后一个洞的边际收益，小于它的边际成本——这是今天最重要的一个判断，也是这份文档里最想被别人记住的一句。</p>
+<p><strong>变更生成</strong>：2026-12-10 21:15</p>
+<p><strong>关联</strong>：<code>docs/变更说明_查漏三处补强_20261210.md</code>（同日 CHG-20261210-06）、<code>docs/任务卡_TC-RECT-20261210-01.md</code>（M-2 原始任务卡）</p>
+<p><strong>代码改动</strong>：7 个文件 +1356/−61 · 检查器 704 行 · 自检 466 行 · 测试 fixture 192 行</p>
+</section>
+</body>
+</html>

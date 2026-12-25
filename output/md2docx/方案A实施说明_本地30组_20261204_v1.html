@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>方案 A 实施说明：本地文件模式 · 30 组</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">方案 A 实施说明：本地文件模式 · 30 组</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、当前怎么用</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">启动（本地 30 组）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">为什么需要这个脚本</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、两种模式的切换</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">三、本次实际修改清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">3.1 代码（5 个文件）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.2 数据（本地）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.3 新增</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">四、验证结果（全部实测）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">4.1 测试套件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.2 服务实测（本地文件模式）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.3 云端零改动确认</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、过程中发现并修复的 3 个隐藏缺陷</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">① 状态轮转丢失 CLOSED 分支（严重）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">② 成员分配产出不存在的账号（最严重）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">③ reset-demo.js 无法真正重置 v2 数据（原有缺陷）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">六、云端迁移（等你授权）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>实施时间</td><td>2026-12-04 20:24–20:32（GMT+8）</td></tr>
+<tr><td>方案</td><td><strong>A —— 本地文件模式，云端零改动</strong></td></tr>
+<tr><td>组数变更</td><td>90 → <strong>30</strong>（最终目标，已落代码与本地数据）</td></tr>
+<tr><td>云端状态</td><td><strong>未改动</strong>，仍 90 组 / 201 账号（等授权后再迁）</td></tr>
+</tbody></table>
+<p class="quote"><strong>演示口令提醒</strong>：本文出现的口令均为<strong>演示口令</strong>，仅供本地与演示环境使用；<strong>生产环境必须改密</strong>。口令唯一权威值见 <code>shared/seed.js:147-148</code>。</p>
+<h1 id="section-1">一、当前怎么用</h1>
+<h2 id="section-2">启动（本地 30 组）</h2>
+<p>双击项目根目录的 <strong><code>start-local-30.bat</code></strong>，或命令行：</p>
+<table class="code"><tbody><tr><td>
+cd D:\workbuddy\2026-11-13-19-31-51<br>$env:OPS_STORE=&#x27;file&#x27;; node server/index.js
+</td></tr></tbody></table>
+<p>访问 <code>http://127.0.0.1:4174</code></p>
+<table>
+<thead><tr><th>账号</th><th>口令</th></tr></thead>
+<tbody>
+<tr><td>admin（平台管理员）</td><td><code>Admin@12345</code></td></tr>
+<tr><td>own001 ~ own030（业主）</td><td><code>Demo@12345</code></td></tr>
+<tr><td>des001~010 / sup001~010 / mat001~008 / con001~008</td><td><code>Demo@12345</code></td></tr>
+</tbody></table>
+<h2 id="section-3">为什么需要这个脚本</h2>
+<p><code>config/cloud.json</code> 的 <code>enabled = true</code>，<strong>直接 <code>node server/index.js</code> 会连云端</strong>（云端仍是 90 组）。脚本用 <code>OPS_STORE=file</code> 强制走本地文件，<strong>不改任何配置文件</strong>，随时可切回。</p>
+<h1 id="section-4">二、两种模式的切换</h1>
+<table>
+<thead><tr><th>命令</th><th>数据来源</th><th>组数</th></tr></thead>
+<tbody>
+<tr><td><code>start-local-30.bat</code>（<code>OPS_STORE=file</code>）</td><td>本地 <code>data/store.json</code></td><td><strong>30</strong></td></tr>
+<tr><td><code>node server/index.js</code>（默认）</td><td>云端云库</td><td>90（未迁移）</td></tr>
+</tbody></table>
+<p>切换只需换启动方式，<strong>不需要改代码、不需要改配置</strong>。</p>
+<p>启动日志第一行会明确打印：</p>
+<table class="code"><tbody><tr><td>
+[家装平台] store: file     ← 本地 30 组<br>[家装平台] store: cloud    ← 云端 90 组
+</td></tr></tbody></table>
+<h1 id="section-5">三、本次实际修改清单</h1>
+<h2 id="section-6">3.1 代码（5 个文件）</h2>
+<table>
+<thead><tr><th>文件</th><th>修改</th></tr></thead>
+<tbody>
+<tr><td><code>shared/seed.js</code></td><td><code>GROUP_COUNT</code> 90→30；<code>ROLE_SPECS</code> 90/30/30/25/25 → <strong>30/10/10/8/8</strong>；<code>groupStatusFor</code> 轮转基数 31/23/17/7 → <strong>11/8/6/3</strong>；<strong>成员分配改为从 ROLE_SPECS 动态取数</strong>（原硬编码 <code>%30</code>/<code>%25</code>）</td></tr>
+<tr><td><code>shared/engine.js</code></td><td>5 处兜底数字 + 平台介绍文案（90→30）</td></tr>
+<tr><td><code>tests/test_seal_v2.mjs</code></td><td>组号 PG-086/087/088 → PG-026/027/028；账号 own088→own028 等</td></tr>
+<tr><td><code>tests/test_misc_v2.mjs</code></td><td>账号 des011→des001、mat011→mat003 等；DRAFT 组 PG-007→PG-009</td></tr>
+<tr><td><code>tests/test_online_smoke.mjs</code></td><td>数量断言 90/201 → 30/67</td></tr>
+<tr><td><code>tests/perf_v2.test.mjs</code></td><td>组号 PG-090→PG-030、mat013→mat005</td></tr>
+<tr><td><code>scripts/verify_release.mjs</code>、<code>scripts/verify_d10_evidence.mjs</code></td><td>数量断言同步</td></tr>
+</tbody></table>
+<h2 id="section-7">3.2 数据（本地）</h2>
+<table>
+<thead><tr><th>文件</th><th>变化</th></tr></thead>
+<tbody>
+<tr><td><code>data/store.json</code></td><td>重新生成：90 组/201 账号/810 档案/0.82MB → <strong>30 组/67 账号/270 档案/0.28MB</strong></td></tr>
+<tr><td><code>data/store.backup.json</code></td><td>同步为新数据</td></tr>
+<tr><td><code>config/cloud.json</code></td><td><strong>未改动</strong>（mtime 仍 11-13 23:52）</td></tr>
+</tbody></table>
+<h2 id="section-8">3.3 新增</h2>
+<table>
+<thead><tr><th>文件</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>start-local-30.bat</code></td><td>本地 30 组启动脚本</td></tr>
+<tr><td><code>output/20261204-scale-30/</code></td><td>改动前备份（seed.js / engine.js / test_seal_v2.mjs / store.json）</td></tr>
+</tbody></table>
+<h1 id="section-9">四、验证结果（全部实测）</h1>
+<h2 id="section-10">4.1 测试套件</h2>
+<table class="code"><tbody><tr><td>
+npm test → tests 72 / pass 71 / fail 0 / skipped 1 / 0 失败
+</td></tr></tbody></table>
+<p><strong>与改动前基线（72/71/0/1）完全一致。</strong></p>
+<h2 id="section-11">4.2 服务实测（本地文件模式）</h2>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>启动日志</td><td><code>store: file</code> ✓</td></tr>
+<tr><td><code>/api/health</code></td><td>status=UP，<strong>groups=30</strong>，accounts.total=<strong>67</strong>，archives=<strong>270</strong></td></tr>
+<tr><td>角色分布</td><td>owner 30 / design 10 / supervisor 10 / supplier 8 / contractor 8 / admin 1</td></tr>
+<tr><td><code>/api/groups</code></td><td><strong>total = 30</strong>，首条 PG-001</td></tr>
+<tr><td>admin 登录</td><td>200 ✓</td></tr>
+<tr><td>own001 / own030 登录</td><td>200 ✓（存在）</td></tr>
+<tr><td>own031 登录</td><td><strong>401</strong>（不存在，边界正确）</td></tr>
+<tr><td>业主访问 <code>/api/admin/*</code></td><td><strong>403</strong>（越权拦截）</td></tr>
+<tr><td>admin 访问 <code>/api/admin/users</code></td><td>200 ✓</td></tr>
+<tr><td>封存扫描</td><td><strong>scanned = 30</strong>（扫描主体正确）</td></tr>
+</tbody></table>
+<h2 id="section-12">4.3 云端零改动确认</h2>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>云端 <code>groups</code> 行数</td><td><strong>90</strong>（未变）</td></tr>
+<tr><td>云端 <code>accounts.owner</code></td><td><strong>90</strong>（未变）</td></tr>
+<tr><td><code>config/cloud.json</code></td><td><code>enabled: true</code> 未改，mtime 仍 <code>11-13 23:52</code></td></tr>
+</tbody></table>
+<h1 id="section-13">五、过程中发现并修复的 3 个隐藏缺陷</h1>
+<p>这三个不修的话，"改成 30 组"表面能跑，实际是坏的。</p>
+<h2 id="section-14">① 状态轮转丢失 CLOSED 分支（严重）</h2>
+<p><code>groupStatusFor</code> 原用 <code>k % 31 === 0</code> 产生 CLOSED。30 组内<strong>永远不命中</strong> → CLOSED 状态消失 → <strong>封存链路没有任何可用样本</strong>。</p>
+<p>修复：基数按 1/3 缩放为 11/8/6/3。修复后分布：ACTIVE 15 / DRAFT 6 / COMPLETED 4 / WARRANTY 3 / <strong>CLOSED 2</strong>，五类全覆盖。</p>
+<h2 id="section-15">② 成员分配产出不存在的账号（最严重）</h2>
+<p><code>shared/seed.js:245</code> 硬编码 <code>gacct-des-${((k-1) % 30) + 1}</code> 分配设计师。但设计账号按比例只剩 <strong>10 个</strong> → 产出 <code>gacct-des-011</code> 这种<strong>根本不存在的账号</strong> → 该组所有涉及设计的鉴权直接 <strong>401 / 403</strong>。</p>
+<p>修复：改为从 <code>ROLE_SPECS</code> 动态取各角色实际账号数。</p>
+<p><strong>验证：30 组全部成员引用失效数 = 0。</strong></p>
+<h2 id="section-16">③ reset-demo.js 无法真正重置 v2 数据（原有缺陷）</h2>
+<p><code>createSeed()</code> 不含 v2 键，而 <code>JsonStore</code> 不调用 <code>ensureV2Collections</code> → 执行 <code>npm run reset:demo</code> 得到<strong>空的 groups 数组</strong>（实测 0 组）。</p>
+<p>这不是本次改动引入的，是原有缺陷。本次改用 <code>OpsEngine</code> 首次启动生成种子来绕过。</p>
+<h1 id="section-17">六、云端迁移（等你授权）</h1>
+<p>云端目前仍是 90 组。要迁移需做（<strong>不可逆，需明确授权</strong>）：</p>
+<ol><li><strong>先备份云端全量</strong>（<code>scripts/backup_cloud_snapshot.mjs</code>，尚未创建，需先写）</li><li>停写（停服务/关计划任务）</li><li>清空云端 <code>records</code> / 重写 <code>app_meta</code></li><li>迁入 30 组</li><li>校验行数 = 30 组 / 67 账号 / 270 档案</li><li>重启服务（cloud 模式）验证</li></ol>
+<p><strong>风险提醒</strong>：这会删除云端现有 1501 行数据。参考体检报告里记录的事故——11 月曾有 40 条审计被"回迁移基线"脚本误删，<strong>迁移前必须有可用备份</strong>。</p>
+<p><em>本说明基于 2026-12-04 20:32 实测。云端未做任何改动。</em></p>
+</section>
+</body>
+</html>

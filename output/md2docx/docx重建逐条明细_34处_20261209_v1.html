@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>docx 重建逐条明细（34 处）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">docx 重建逐条明细（34 处）</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么要重建这 5 份 docx</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、逐条明细</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">文件 1：未覆盖文档审计报告_14份_20261209_v1.docx · 26 处</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">文件 2：变更说明_文档纠错与体检强化_20261209_v1.docx · 5 处</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">文件 3：phase5_online_acceptance_20261205_v1.docx · 1 处</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">文件 4：体检清单_16项检查说明_20261209_v1.docx · 1 处</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">文件 5：项目长期记忆_20261207_v1.docx · 1 处</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、重建后的效果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">四、校验方法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">五、附带修复（文件 5 重建时暴露）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">六、核对说明</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>关联提交</td><td><code>ad42ad8</code> fix(docs): 清除快照文档中的旧文件名残留</td></tr>
+<tr><td>重建文件</td><td>5 份 docx</td></tr>
+<tr><td>替换总数</td><td><strong>34 处</strong>（26 + 5 + 1 + 1 + 1）</td></tr>
+<tr><td>替换规则</td><td>旧名 + <code>_20261205_v1</code>，<strong>行号原样保留</strong></td></tr>
+<tr><td>校验结论</td><td>34 处全部命中，0 遗漏；docx 内旧名残留归零</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么要重建这 5 份 docx</h1>
+<p>改名（<code>b55e563</code>）只动了 md 与脚本，<strong>这 5 份 docx 仍是改名之前生成的</strong>，</p>
+<p>内部文本还写着旧名。浏览器打开看到的是旧内容，与 md 不一致。</p>
+<p>本次重建让 docx 与 md 同步。</p>
+<h1 id="section-2">二、逐条明细</h1>
+<h2 id="section-3">文件 1：未覆盖文档审计报告_14份_20261209_v1.docx · 26 处</h2>
+<table>
+<thead><tr><th>#</th><th>改前（上下文）</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>使用说明.md 4 处事实错误</code></td><td><code>使用说明_20261205_v1.md</code></td></tr>
+<tr><td>2</td><td><code>5 phase1_architecture.md 1494</code></td><td><code>phase1_architecture_20261205_v1.md</code></td></tr>
+<tr><td>3</td><td><code>6 phase1_decisions.md 189</code></td><td><code>phase1_decisions_20261205_v1.md</code></td></tr>
+<tr><td>4</td><td><code>7 phase1_product.md 615</code></td><td><code>phase1_product_20261205_v1.md</code></td></tr>
+<tr><td>5</td><td><code>8 cloud_integration_report.md 279</code></td><td><code>cloud_integration_report_20261205_v1.md</code></td></tr>
+<tr><td>6</td><td><code>9 使用说明.md 101</code></td><td><code>使用说明_20261205_v1.md</code></td></tr>
+<tr><td>7</td><td><code>10 phase3_test_report.md 225</code></td><td><code>phase3_test_report_20261205_v1.md</code></td></tr>
+<tr><td>8</td><td><code>11 phase5_online_acceptance.md 374</code></td><td><code>phase5_online_acceptance_20261205_v1.md</code></td></tr>
+<tr><td>9</td><td><code>13 组合Skill清单.md 135</code></td><td><code>组合Skill清单_20261205_v1.md</code></td></tr>
+<tr><td>10</td><td><code>14 需求纪要.md 94</code></td><td><code>需求纪要_20261205_v1.md</code></td></tr>
+<tr><td>11</td><td><code>P0-3 · 使用说明.md 4 处事实错误</code></td><td><code>使用说明_20261205_v1.md</code></td></tr>
+<tr><td>12</td><td><code>位置 phase5_online_acceptance.md 原文 L252</code></td><td><code>phase5_online_acceptance_20261205_v1.md</code></td></tr>
+<tr><td>13</td><td><code>P0-5 · 失效引用 组合Skill清单.md:96</code></td><td><code>组合Skill清单_20261205_v1.md:96</code></td></tr>
+<tr><td>14</td><td><code>建议 1 phase1_architecture.md:1446</code></td><td><code>phase1_architecture_20261205_v1.md:1446</code></td></tr>
+<tr><td>15</td><td><code>2 phase1_architecture.md 59 处旧基线</code></td><td><code>phase1_architecture_20261205_v1.md</code></td></tr>
+<tr><td>16</td><td><code>3 phase1_decisions.md:35 T-05</code></td><td><code>phase1_decisions_20261205_v1.md:35</code></td></tr>
+<tr><td>17</td><td><code>4 phase1_product.md / 需求纪要.md</code></td><td><code>phase1_product_20261205_v1.md /</code></td></tr>
+<tr><td>18</td><td><code>phase1_product.md / 需求纪要.md 现状提示</code></td><td><code>需求纪要_20261205_v1.md</code></td></tr>
+<tr><td>19</td><td><code>5 phase3_test_report.md:148</code></td><td><code>phase3_test_report_20261205_v1.md:148</code></td></tr>
+<tr><td>20</td><td><code>6 phase5_online_acceptance.md:246</code></td><td><code>phase5_online_acceptance_20261205_v1.md:246</code></td></tr>
+<tr><td>21</td><td><code>7 phase5_online_acceptance.md:316</code></td><td><code>phase5_online_acceptance_20261205_v1.md:316</code></td></tr>
+<tr><td>22</td><td><code>P0 修 使用说明.md 的 webapp/ 路径</code></td><td><code>使用说明_20261205_v1.md</code></td></tr>
+<tr><td>23</td><td><code>P1 修 组合Skill清单.md:96 失效引用</code></td><td><code>组合Skill清单_20261205_v1.md:96</code></td></tr>
+<tr><td>24</td><td><code>组合Skill清单.md:96 引用的 docs/项目交付</code></td><td><code>组合Skill清单_20261205_v1.md:96</code></td></tr>
+<tr><td>25</td><td><code>P0 使用说明.md 的 webapp 路径</code></td><td><code>使用说明_20261205_v1.md</code></td></tr>
+<tr><td>26</td><td><code>P1 组合Skill清单.md 引用 补全路径</code></td><td><code>组合Skill清单_20261205_v1.md</code></td></tr>
+</tbody></table>
+<p class="quote"><strong>#13/#23/#24</strong> 结尾带 <code>:96</code>、<strong>#14</strong> 带 <code>:1446</code>、<strong>#16</strong> 带 <code>:35</code>、 <strong>#19</strong> 带 <code>:148</code>、<strong>#20</strong> 带 <code>:246</code>、<strong>#21</strong> 带 <code>:316</code> —— 这些行号<strong>全部原样保留</strong>，未做重算（符合「只改文件名，行号不动」的约定）。</p>
+<h2 id="section-4">文件 2：变更说明_文档纠错与体检强化_20261209_v1.docx · 5 处</h2>
+<table>
+<thead><tr><th>#</th><th>改前（上下文）</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>27</td><td><code>LayoutError，phase1_architecture.pdf 从未成功生成过</code></td><td><code>phase1_architecture_20261205_v1.pdf</code></td></tr>
+<tr><td>28</td><td><code>文件 改动 使用说明.md 6 处：cd webapp</code></td><td><code>使用说明_20261205_v1.md</code></td></tr>
+<tr><td>29</td><td><code>结果：phase1_architecture.pdf 首次成功生成，62 页</code></td><td><code>phase1_architecture_20261205_v1.pdf</code></td></tr>
+<tr><td>30</td><td><code>第 6 项只查文件存在。phase1_architecture.pdf 长期无法生成</code></td><td><code>phase1_architecture_20261205_v1.pdf</code></td></tr>
+<tr><td>31</td><td><code>scripts/md2pdf.py docs/phase1_architecture.md output/t.pdf</code></td><td><code>docs/phase1_architecture_20261205_v1.md</code></td></tr>
+</tbody></table>
+<h2 id="section-5">文件 3：phase5_online_acceptance_20261205_v1.docx · 1 处</h2>
+<table>
+<thead><tr><th>#</th><th>改前（上下文）</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>32</td><td><code>保护演示数据 docs/phase5_online_acceptance.md（新增）本报告</code></td><td><code>docs/phase5_online_acceptance_20261205_v1.md</code></td></tr>
+</tbody></table>
+<p class="quote">这处是<strong>上一批漏网的</strong>：<code>phase5_online_acceptance</code> 文件的替换列表里 没有包含对自身的引用。</p>
+<h2 id="section-6">文件 4：体检清单_16项检查说明_20261209_v1.docx · 1 处</h2>
+<table>
+<thead><tr><th>#</th><th>改前（上下文）</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>33</td><td><code>为何必须加这一项 phase1_architecture.pdf 曾因长代码块超出单页</code></td><td><code>phase1_architecture_20261205_v1.pdf</code></td></tr>
+</tbody></table>
+<h2 id="section-7">文件 5：项目长期记忆_20261207_v1.docx · 1 处</h2>
+<table>
+<thead><tr><th>#</th><th>改前（上下文）</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>34</td><td><code>archives/{id} 是 ADMIN_ONLY（phase1_architecture.md:754 EP-41 契约</code></td><td><code>phase1_architecture_20261205_v1.md:754</code></td></tr>
+</tbody></table>
+<p class="quote"><strong><code>:754</code> 行号原样保留。</strong></p>
+<h1 id="section-8">三、重建后的效果</h1>
+<table>
+<thead><tr><th>文件</th><th>改前大小</th><th>改后大小</th><th>缺失段</th><th>旧名残留</th></tr></thead>
+<tbody>
+<tr><td>未覆盖文档审计报告_14份</td><td>24662 B</td><td>24695 B</td><td>0</td><td>0</td></tr>
+<tr><td>变更说明_文档纠错与体检强化</td><td>21151 B</td><td>21157 B</td><td>0</td><td>0</td></tr>
+<tr><td>phase5_online_acceptance</td><td>41684 B</td><td>41701 B</td><td>0</td><td>0</td></tr>
+<tr><td>体检清单_16项检查说明</td><td>22353 B</td><td>22370 B</td><td>0</td><td>0</td></tr>
+<tr><td>项目长期记忆</td><td>33407 B</td><td>33467 B</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<p>字节增加均来自文件名变长（每个旧名 +12 字符）。</p>
+<h1 id="section-9">四、校验方法</h1>
+<table>
+<thead><tr><th>检查</th><th>方法</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>旧名是否全部替换</td><td>从 <code>ad42ad8^</code> 取重建前 docx，提取文本定位旧名</td><td><strong>34 处，与提交说明一致</strong></td></tr>
+<tr><td>替换是否正确</td><td>逐条截取上下文比对</td><td><strong>34/34 正确</strong></td></tr>
+<tr><td>行号是否保留</td><td>检查带 <code>:N</code> 的 8 处</td><td><strong>全部保留</strong></td></tr>
+<tr><td>是否有新残留</td><td><code>scripts/scan_old_names.py</code> 扫全部 101 份 docx</td><td><strong>0 处</strong></td></tr>
+<tr><td>内容是否丢失</td><td>转换器校验 <code>缺失 N</code></td><td><strong>全为 0</strong></td></tr>
+</tbody></table>
+<h1 id="section-10">五、附带修复（文件 5 重建时暴露）</h1>
+<p><code>项目长期记忆_20261207_v1.md</code> 原文有 <strong>4 处裸尖括号</strong>，被当 HTML 标签吞掉：</p>
+<table>
+<thead><tr><th>#</th><th>原文</th><th>改为</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>section 开标签（尖括号包裹）</td><td>改全角尖括号</td></tr>
+<tr><td>2</td><td>verify- 后接时间戳的 .json 文件名（尖括号包裹）</td><td>改全角尖括号</td></tr>
+<tr><td>3</td><td>verify- 后接时间戳的 .txt 文件名（尖括号包裹）</td><td>改全角尖括号</td></tr>
+<tr><td>4</td><td>npm view 后接 pkg 与 version 的占位写法（尖括号包裹）</td><td>改全角尖括号</td></tr>
+</tbody></table>
+<p class="quote">这是<strong>原文既有的问题</strong>，与改名无关。此前从未重建过该 docx，所以一直没暴露。</p>
+<h1 id="section-11">六、核对说明</h1>
+<p>逐条明细由 <code>scripts/report_docx_rebuild_34.py</code> 生成：</p>
+<p>从 <code>git show ad42ad8^:docs/xxx.docx</code> 取重建前的二进制，</p>
+<p>解 <code>word/document.xml</code> 去标签取文本，定位每个旧名并截取上下文。</p>
+<p><strong>34 = 26 + 5 + 1 + 1 + 1</strong>，与提交说明完全吻合。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：git 对象比对，非人工回忆</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>groups.memberCount 外部直读排查报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">groups.memberCount 外部直读排查报告</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、先厘清：memberCount 有四个不同的归属</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、内部访问（同模块内，合法）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 shared/engine.js —— 唯一真正读 ① 的地方</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 已改为实时计算的四处（现在不读 ① 了）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 shared/seed.js —— 只写不读</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、跨模块 / 跨层外部直读（需登记）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">3.1 【最值得处理】scripts/migrate_m3_seats.mjs —— 绕过 engine 直连云端</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 public/v2/skeleton.js —— 读 API 响应，非读实体</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 public/app.js —— 读 API 响应，非读实体</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 测试与验证脚本</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、汇总表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">五、结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">六、排查边界</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>排查时间</td><td>2026-12-08 19:30（GMT+8）</td></tr>
+<tr><td>基线提交</td><td><code>3f4df1e</code>（方案 B 已落地）</td></tr>
+<tr><td>排查范围</td><td>全仓 <code>.js</code> / <code>.mjs</code>（排除 <code>node_modules</code>、<code>output/</code>、<code>logs/</code>）</td></tr>
+<tr><td>命中总数</td><td>187 处提及 <code>memberCount</code></td></tr>
+<tr><td>结论</td><td><strong>不存在「读 <code>groups.memberCount</code> 当作权威值」的外部直读</strong>；但有 <strong>3 类跨层直读</strong>需登记，其中 1 类会绕过方案 B 的实时计算</td></tr>
+</tbody></table>
+<h1 id="section-1">一、先厘清：memberCount 有四个不同的归属</h1>
+<p>排查前必须区分——名字相同，但<strong>不是同一个字段</strong>：</p>
+<table>
+<thead><tr><th>归属</th><th>位置</th><th>谁写</th><th>谁读</th></tr></thead>
+<tbody>
+<tr><td><strong>① 组实体字段</strong></td><td><code>d.groups[].memberCount</code></td><td><code>recalcMemberCount()</code>、建组、seed、迁移脚本</td><td><code>recalcMemberCount()</code> 自身</td></tr>
+<tr><td>② 席位快照</td><td><code>d.designatedMembers[].memberCount</code></td><td>同上</td><td><code>recalcMemberCount()</code></td></tr>
+<tr><td>③ 成员快照</td><td><code>d.groupMembers[].memberCount</code></td><td>同上</td><td><code>recalcMemberCount()</code></td></tr>
+<tr><td>④ <strong>API 响应字段</strong></td><td><code>{ memberCount }</code>（JSON）</td><td><code>liveMemberCount()</code> 实时算</td><td>前端 3 处展示</td></tr>
+</tbody></table>
+<p><strong>本报告只针对 ①（<code>groups.memberCount</code>）</strong>。前端读的是 ④，是 engine 算好后下发的，不是直读 ①。</p>
+<h1 id="section-2">二、内部访问（同模块内，合法）</h1>
+<h2 id="section-3">2.1 shared/engine.js —— 唯一真正读 ① 的地方</h2>
+<table>
+<thead><tr><th>位置</th><th>上下文</th><th>引用方式</th><th>性质</th></tr></thead>
+<tbody>
+<tr><td><strong><code>engine.js:997</code></strong></td><td><code>recalcMemberCount()</code> 内部</td><td><code>if (g.memberCount !== n) { g.memberCount = n; ... }</code></td><td><strong>内部读写</strong>，比对后回写</td></tr>
+</tbody></table>
+<p><strong>这是全仓唯一直接读取 <code>groups.memberCount</code> 的代码</strong>，且它做的就是「把我算出的 n 与存量比一下，不同就改」，属于该字段的<strong>维护者本身</strong>。</p>
+<h2 id="section-4">2.2 已改为实时计算的四处（现在不读 ① 了）</h2>
+<table>
+<thead><tr><th>位置</th><th>原写法</th><th>现状</th></tr></thead>
+<tbody>
+<tr><td><code>engine.js:1230</code></td><td><code>g.memberCount || 0</code></td><td><code>liveMemberCount(g.code)</code></td></tr>
+<tr><td><code>engine.js:1406</code></td><td><code>designatedIds().length || g.memberCount || 0</code></td><td><code>liveMemberCount(code)</code></td></tr>
+<tr><td><code>engine.js:2859</code></td><td><code>detail.length || g.memberCount || 0</code></td><td><code>liveMemberCount(g.code)</code></td></tr>
+<tr><td><code>auth.js:shapeRecord</code></td><td><code>? 10 :</code></td><td><code>ctx.liveMemberCount()</code></td></tr>
+</tbody></table>
+<p><code>engine.js:934-936</code>、<code>1229</code>、<code>1405</code>、<code>2856</code> 中的 <code>g.memberCount</code> 字样<strong>全在注释里</strong>（说明历史写法），不是活代码。</p>
+<h2 id="section-5">2.3 shared/seed.js —— 只写不读</h2>
+<table>
+<thead><tr><th>行</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>242</code></td><td><code>memberCount: 10</code>（种子常量）</td></tr>
+<tr><td><code>285</code> / <code>298</code></td><td><code>memberCount: memberIds.length</code>（建种子组时）</td></tr>
+</tbody></table>
+<p><strong>三处全是写入</strong>，无读取。</p>
+<h1 id="section-6">三、跨模块 / 跨层外部直读（需登记）</h1>
+<h2 id="section-7">3.1 【最值得处理】scripts/migrate_m3_seats.mjs —— 绕过 engine 直连云端</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>scripts/migrate_m3_seats.mjs:309-310</code>、<code>326</code>、<code>334</code>、<code>336</code>、<code>484</code></td></tr>
+<tr><td><strong>引用方式</strong></td><td><code>g.memberCount === SEATS_AFTER</code> / <code>groupPatches.push({ row: g, before: g.memberCount })</code> / <code>p.row.memberCount = SEATS_AFTER</code></td></tr>
+<tr><td><strong>数据来源</strong></td><td>经 <code>CloudStore</code>（<code>:65</code> 导入）<strong>直连云端</strong>，不走 <code>OpsEngine</code></td></tr>
+<tr><td><strong>性质</strong></td><td><strong>跨层外部直读 + 直写</strong></td></tr>
+</tbody></table>
+<p><strong>它的实际逻辑</strong>（<code>:306-311</code>、<code>:336</code>）：</p>
+<table class="code"><tbody><tr><td>
+for (const g of data.groups) {<br>  if (g.memberCount === SEATS_AFTER) continue;   // 已经是 10 的跳过<br>  groupPatches.push({ row: g, before: g.memberCount });  // 其余全部收集<br>}<br>...<br>for (const p of plan.groupPatches) p.row.memberCount = SEATS_AFTER;  // 一律改成 10
+</td></tr></tbody></table>
+<p><strong>凡是 <code>memberCount ≠ 10</code> 的组，全部被强制改成 10。</strong> <code>SEATS_AFTER</code> 来自「席位 7 → 10」的历史假设，不按实际席位算。</p>
+<h3 id="section-8">实证：1 人组会被错标成 10 人</h3>
+<table class="code"><tbody><tr><td>
+新建组 PG-031（仅项目管理员）  真实席位 = 1  groups.memberCount = 1<br>套用 ⑤ 逻辑后               groups.memberCount = 10   ← 被硬改<br>                           实际席位 = 1              ← 真实仍是 1<br>                           两者一致 = false
+</td></tr></tbody></table>
+<h3 id="section-9">影响范围：只污染冗余字段，不影响接口</h3>
+<p>实测确认方案 B 挡住了这个污染：</p>
+<table class="code"><tbody><tr><td>
+污染后 groups.memberCount = 10 | 真实席位 = 1<br>接口返回   memberCount = 1        ← 实时计算，未受污染影响
+</td></tr></tbody></table>
+<p><strong>所以危害是「数据不一致」而非「显示错误」</strong>，严重度从 P2 降为 <strong>P3</strong>：</p>
+<ul><li>前端/接口：✅ 不受影响（走 <code>liveMemberCount</code>）</li><li>直接查库 / DBA 排查：❌ 会看到错误的 10，误导判断</li><li>若将来有人改回读存量字段：❌ 立刻变成真实的显示 bug</li></ul>
+<p><strong>建议</strong>：</p>
+<ol><li>给脚本加运行前置检查——检测到任一组的实际席位数 ≠ 10 时拒绝执行</li><li>或在文件头标注「仅 M3 时期使用，之后禁止重跑」</li><li>根本解法：把 <code>p.row.memberCount = SEATS_AFTER</code> 改为按实际席位写入</li></ol>
+<h2 id="section-10">3.2 public/v2/skeleton.js —— 读 API 响应，非读实体</h2>
+<table>
+<thead><tr><th>位置</th><th>上下文</th><th>引用方式</th><th>实质</th></tr></thead>
+<tbody>
+<tr><td><code>2272</code></td><td><code>getCtx()</code> 组装页面上下文</td><td><code>memberCount: g.memberCount</code></td><td>读 <code>GET /api/groups</code> 响应</td></tr>
+<tr><td><code>2501</code></td><td>组列表行渲染</td><td><code>g.memberCount + ' 席'</code></td><td>同上</td></tr>
+<tr><td><code>4127</code></td><td>屏 10 工作台 KPI</td><td><code>Number(mb.memberCount) || 0</code></td><td>读 <code>GET /api/v2/groups/{code}/members</code> 响应</td></tr>
+</tbody></table>
+<p><strong>这三处读的是 API 响应字段 ④，不是数据库里的 ①。</strong> 由于 engine 已改为实时计算，它们拿到的必然是真实席位值。</p>
+<p><strong>但仍有一个隐患</strong>：<code>skeleton.js:4127</code> 的 <code>Number(mb.memberCount) || 0</code> —— 若响应里没有该字段（例如后端改契约），会静默显示「0 人」而非报错。这是<strong>前端对未知的降级</strong>，不是直读问题，但值得登记。</p>
+<h2 id="section-11">3.3 public/app.js —— 读 API 响应，非读实体</h2>
+<table>
+<thead><tr><th>位置</th><th>上下文</th><th>引用方式</th><th>实质</th></tr></thead>
+<tbody>
+<tr><td><code>1826</code></td><td>v1 组列表</td><td><code>x.memberCount !== null &amp;&amp; !== undefined ? ... : '仅数量'</code></td><td>读 <code>/api/groups</code> 响应</td></tr>
+<tr><td><code>2187</code></td><td>组详情提示条</td><td><code>g.memberCount !== undefined ? ... : (m.total || 0)</code></td><td>读 EP-14 响应；<strong>缺字段时回退到 <code>m.total</code></strong></td></tr>
+<tr><td><code>2436</code></td><td>只读核验结果表</td><td><code>g.memberCount === undefined ? '—' : g.memberCount</code></td><td>读核验票据响应（<code>engine.js:1406</code>）</td></tr>
+</tbody></table>
+<p><strong>注意 <code>2187</code> 的兜底</strong>：<code>m.total || 0</code> —— 若 <code>memberCount</code> 缺失，会显示成员明细的 <code>total</code>（那是「明细条数」，语义上恰好等价，但属于隐式依赖）。</p>
+<h2 id="section-12">3.4 测试与验证脚本</h2>
+<table>
+<thead><tr><th>文件</th><th>性质</th></tr></thead>
+<tbody>
+<tr><td><code>tests/test_group_lifecycle_v2.mjs:125</code> 等 30 处</td><td>测试断言，读 <code>engine.d.groups</code> 或 API 响应</td></tr>
+<tr><td><code>tests/test_member_count_live_v2.mjs</code>（26 处）</td><td>方案 B 专项：<strong>故意污染 ① 后断言不读它</strong></td></tr>
+<tr><td><code>tests/test_member_count_warn_v2.mjs</code>（25 处）</td><td>A′ 告警机制测试</td></tr>
+<tr><td><code>scripts/verify_membercount_20261208.mjs:75</code></td><td>复现脚本，直接操作 <code>engine.d.groups</code></td></tr>
+</tbody></table>
+<p><strong>这些是「刻意直读」的验证工具</strong>——它们读 ① 正是为了证明生产代码不读它。属合法用途。</p>
+<h1 id="section-13">四、汇总表</h1>
+<table>
+<thead><tr><th>编号</th><th>文件:行</th><th>读取对象</th><th>归属</th><th>类别</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>—</td><td><code>engine.js:997</code></td><td><code>groups.memberCount</code></td><td>①</td><td><strong>内部</strong></td><td>无（字段维护者自身）</td></tr>
+<tr><td><strong>E-1</strong></td><td><code>migrate_m3_seats.mjs:309,310,326,334,336,484</code></td><td><code>groups.memberCount</code></td><td>①</td><td><strong>跨层外部直读写</strong></td><td><strong>P3</strong>：会把非 10 人的组硬写成 10，污染冗余字段；接口不受影响（已实测）</td></tr>
+<tr><td>E-2</td><td><code>skeleton.js:2272,2501,4127</code></td><td>API 响应</td><td>④</td><td>跨层（前端）</td><td>值正确；<code>4127</code> 缺字段时静默显示 0</td></tr>
+<tr><td>E-3</td><td><code>app.js:1826,2187,2436</code></td><td>API 响应</td><td>④</td><td>跨层（前端）</td><td>值正确；<code>2187</code> 缺字段时回退 <code>m.total</code></td></tr>
+<tr><td>E-4</td><td><code>seed.js:242,285,298</code></td><td>—</td><td>①②③</td><td>只写</td><td>无</td></tr>
+<tr><td>E-5</td><td>tests / verify 脚本</td><td><code>groups.memberCount</code></td><td>①</td><td>测试直读</td><td>合法（用于证明不依赖）</td></tr>
+</tbody></table>
+<h1 id="section-14">五、结论</h1>
+<p><strong>核心结论：生产代码中不存在「把 <code>groups.memberCount</code> 当权威值读取」的外部直读。</strong></p>
+<p>理由：</p>
+<ol><li><code>groups.memberCount</code> 现在只有 <code>recalcMemberCount()</code> 自己读（<code>engine.js:997</code>），且只用于比对后回写</li><li>所有对外暴露的 <code>memberCount</code> 都经 <code>liveMemberCount()</code> 实时算出</li><li>前端 3 个文件共 6 处读取，读的都是 <strong>API 响应</strong>，不是数据库字段</li></ol>
+<p><strong>唯一需要处理的外部直读是 E-1（迁移脚本）</strong>：</p>
+<ul><li>它经 <code>CloudStore</code> 直连云端，把 <code>groups.memberCount</code> 硬写成常量 10</li><li>该常量源于「席位 7 → 10」的历史假设，<strong>不按实际席位算</strong></li><li>已实测：1 人组跑该脚本会被标成 10 人，与真实席位不一致</li></ul>
+<p><strong>但危害被方案 B 挡住了</strong>：</p>
+<table class="code"><tbody><tr><td>
+污染后 groups.memberCount = 10 | 真实席位 = 1<br>接口返回   memberCount = 1        ← 实时计算，不受影响
+</td></tr></tbody></table>
+<p>所以定性为 <strong>P3（数据不一致）</strong>，不是显示 bug：</p>
+<ul><li>接口/前端 ✅ 不受影响</li><li>直接查库 / DBA 排查 ❌ 会看到错误的 10</li><li>若将来有人改回读存量字段 ❌ 立刻变成真实 bug</li></ul>
+<p><strong>建议</strong>：给 <code>migrate_m3_seats.mjs</code> 加运行前置检查（检测到实际席位 ≠ 10 时拒绝执行），或把 <code>p.row.memberCount = SEATS_AFTER</code> 改为按实际席位写入。</p>
+<h1 id="section-15">六、排查边界</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><code>shared/</code>、<code>server/</code>、<code>public/</code>、<code>scripts/</code>、<code>tests/</code> 全部 <code>.js</code>/<code>.mjs</code></td><td>✅ 已扫</td></tr>
+<tr><td><code>docs/</code> 内的 <code>.md</code> 提及</td><td>未计入（文档非代码）</td></tr>
+<tr><td><code>data/store.json</code> 内的实际数据</td><td>未计入（数据非代码）</td></tr>
+<tr><td>运行时通过 <code>eval</code> / 动态属性名读取</td><td>无此类代码，已确认</td></tr>
+</tbody></table>
+<p><strong>报告版本</strong>：v1 · 2026-12-08</p>
+<p><strong>关联</strong>：<code>docs/方案B落地说明_memberCount实时计算_20261208_v1.md</code></p>
+</section>
+</body>
+</html>

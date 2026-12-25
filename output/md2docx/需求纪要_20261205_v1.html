@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>需求纪要_20261205_v1 · 室内家装工程项目管理智能平台 v2（主理人 Phase 0 转录）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">需求纪要_20261205_v1 · 室内家装工程项目管理智能平台 v2（主理人 Phase 0 转录）</p>
+<p class="cover-meta">编制日期：2026-12-05</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、用户原始需求（逐条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、Phase 0 技术假设与【待确认】</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、既有基线（当前工作区已复制）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、交付物清单（本轮必须产出）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">本文件是用户原始需求的完整转录 + Phase 0 技术假设，供全团队各阶段读取。 用户原始需求以本文件为准，任何阶段不得擅自缩减条目。 转录人：高屋建（首席交付架构师）；日期：2026-11-13。  <strong>【现状提示 · 2026-12-06 追加】</strong> 本文件是 2026-11-13 的<strong>原始需求转录快照</strong>，其中的数量类硬指标（如「90 个项目组」「材料供应商恰好 25、施工工人恰好 25」）<strong>是当时的约定，已不是当前系统状态</strong>。 实际规模已按用户决策调整为：<strong>30 个项目组</strong>、账号池 107（材料供应 8、施工 8）。 变更依据见 <code>docs/云端迁移报告_90组转30组_20261204_v1.md</code>；当前口径以 <code>GET /api/health</code> 与 <code>public/v2/README.md</code> 为准。 <strong>本文件正文数字保持原样不改</strong> —— 它是历史事实，改了反而失真。</p>
+<h1 id="section-1">一、用户原始需求（逐条）</h1>
+<ol><li><strong>对既有「室内家装工程项目管理智能平台」进行调整、优化并实现</strong>，交付优化后的平台实现。</li><li><strong>覆盖 PC 端与移动端</strong>；完成<strong>功能、性能、安全、兼容性、用户体验</strong>多维度测试。</li><li><strong>网页端首页</strong>提供：① 公司 Code ② 项目搜索入口 ③ 验证入口。</li><li><strong>前台</strong>含：平台介绍、登录、注册申请，以及<strong>管理员、业主、设计、监理、材料供应、施工人员</strong>六个角色入口。</li><li><strong>内置 90 个工程项目组</strong>。</li><li><strong>交付要求</strong>：明确功能范围、角色权限矩阵、业务流程、测试验收要点。</li><li><strong>为管理员、业主、设计、监理、材料供应 25 位、施工人员 25 位</strong>配置操作页面与权限。</li><li><strong>统一提供</strong>（所有角色一致）：在线客服浮窗、文字输入、<strong>语音转文字输入</strong>、<strong>照片上传</strong>、<strong>文件下载</strong>、<strong>项目组人员搜索</strong>、<strong>召唤</strong>及<strong>闪烁铃声通知</strong>。</li><li><strong>消息</strong>：支持<strong>指定人单向发送，仅对方接收，屏蔽第三方和非指定人员</strong>。</li><li><strong>每日</strong>产生的<strong>文字、照片按项目分类归档</strong>，上传后台并<strong>云端备份</strong>。</li><li><strong>统一管理并归档</strong> 9 类资料：项目合同、材料合同、劳务协议、工程图纸、工程资料、工程预算、工程结算、工程维保、竣工验收单。</li><li><strong>项目竣工三个月后</strong>封存归档该项目<strong>全部工程资料</strong>并<strong>清空原资料</strong>。</li><li><strong>完善业务流程</strong>（顺序链）：</li><li>业主与设计协商投入预算；</li><li>调整并确认符合业主方案的施工图纸；</li><li>录入施工地址、楼层、位置、垂直运输信息，并同步工程预算；</li><li>完成审图、列清单、计算工程量、套单价、生成预算表及<strong>业主总价确认</strong>；</li><li>向<strong>指定</strong>材料供应、施工人员<strong>发送工程量报价清单</strong>；</li><li>支持<strong>回复业主、互相议价、报价确定、合同协议签署</strong>；</li><li>回传<strong>材料合同、劳务协议和工程结算</strong>；</li><li>依据施工图编写<strong>施工计划表、施工方案</strong>；</li><li>按施工计划表核实材料工程量并制定<strong>材料计划表</strong>；</li><li>形成<strong>项目开工报告</strong>后启动项目工程。</li><li><strong>按角色限制资料访问</strong>（用户给定，不可协商）：</li></ol>
+<table>
+<thead><tr><th>角色</th><th>可查看资料</th></tr></thead>
+<tbody>
+<tr><td>管理员</td><td>全部资料与全部流程</td></tr>
+<tr><td>业主</td><td>项目合同、材料合同、劳务协议、图纸、资料、预算、结算、维保</td></tr>
+<tr><td>设计</td><td>图纸、资料、预算</td></tr>
+<tr><td>监理</td><td>图纸、资料、维保</td></tr>
+<tr><td>材料供应 25 位</td><td>材料合同、图纸、资料、结算</td></tr>
+<tr><td>施工人员 25 位</td><td>劳务协议、图纸、资料、结算</td></tr>
+</tbody></table>
+<ol><li><strong>各角色仅与本项目组指定成员协作</strong>（跨项目组不可见、不可通信）。</li></ol>
+<h1 id="section-2">二、Phase 0 技术假设与【待确认】</h1>
+<table>
+<thead><tr><th>编号</th><th>项目</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>技术栈</td><td>延续既有零外部依赖 Node ESM（v22.22.2 / npm 10.9.7）+ 原生 JS SPA + JSON 文件持久化；不引入构建链、不引入数据库。理由：既有资产已含认证准入、服务端字段裁剪、幂等、审计 fail-closed 等可复用能力，用户未要求换栈。</td></tr>
+<tr><td>A2</td><td>是否涉及大模型/智能体</td><td><strong>否</strong>。语音转文字采用浏览器 Web Speech API（前端能力，降级为手动文字输入），不做 LLM 编排、不调 agent-app-engineer。</td></tr>
+<tr><td>A3</td><td>交付形态</td><td>Web 响应式单页，一套代码适配 PC 与移动端；本地单端口服务（默认 4174），不做公网发布。</td></tr>
+<tr><td>A4</td><td>云端备份</td><td>用户要求「上传后台并云端备份」。在无云凭证的本地环境下，实现为<strong>可插拔备份适配器</strong>：本地归档目录（真实落盘）+ 云端备份适配层（接口 + 本地模拟实现 + 配置位），并在文档标注【待确认】真实对象存储凭证/桶/区域。不得虚构已上云。</td></tr>
+<tr><td>A5</td><td>90 项目组与账号池口径</td><td>项目组恰好 90 个；材料供应商账号恰好 25 个、施工人员账号恰好 25 个（用户硬指标）。业主/设计/监理账号数由 Phase 1 产品与 Phase 2 数据成员按「每组有指定成员且可验证」原则给出并写明假设；管理员为平台内置。</td></tr>
+<tr><td>A6</td><td>上线时间 / 团队规模 / 预算 / 合规等级</td><td>用户本轮未提供 → 统一标【待确认】，报告中按「1 名全栈 + 1 名测试」给出相对里程碑，不拍绝对日期。</td></tr>
+<tr><td>A7</td><td>封存语义</td><td>「竣工三个月后封存归档全部工程资料并清空原资料」实现为：启动扫描 + 管理员手动触发的封存作业，生成只追加（append-only）封存包，写入独立 archive 目录，随后清空该项目原业务资料集合，保留封存索引与审计留痕。封存包不可通过普通业务端点读取。</td></tr>
+<tr><td>A8</td><td>定向消息隔离</td><td>服务端为唯一边界：消息必须携带 <code>toUserId</code>；可见性判定 `from === me</td></tr>
+</tbody></table>
+<h1 id="section-3">三、既有基线（当前工作区已复制）</h1>
+<table class="code"><tbody><tr><td>
+D:/workbuddy/2026-11-13-19-31-51/<br>├── package.json                 # 零依赖；npm start / npm test / reset:demo<br>├── server/index.js              # 单端口 HTTP、静态托管、路径穿越防护、安全响应头、1MB 请求体上限<br>├── shared/auth.js               # 六角色、权限矩阵 MATRIX、scrypt 哈希、脱敏、shapeRecord 字段裁剪<br>├── shared/store.js              # JsonStore 原子写 + 备份 + createSeed 种子<br>├── shared/engine.js             # OpsEngine：认证/注册审核/CRUD 通用路由/状态机/分享/审计/图表聚合<br>├── public/{index.html,styles.css,app.js,favicon.svg}  # 原生 JS SPA，hash 路由，11 工作台页面<br>├── tests/{app.test.mjs,ui.test.mjs}  # 17 项既有回归（必须保持全绿）<br>└── docs/{使用说明_20261205_v1.md,组合Skill清单_20261205_v1.md}
+</td></tr></tbody></table>
+<p>既有关键契约（<strong>不得破坏</strong>）：</p>
+<ul><li>统一响应 <code>{ok, data, traceId}</code> / 错误 <code>{ok:false, errCode, message, traceId}</code>；</li><li>所有写操作可携带 <code>Idempotency-Key</code>，重放返回 <code>idempotencyReplay:true</code>；</li><li>五类角色 <code>PENDING/REJECTED/SUSPENDED</code> 登录返回 403 <code>CERTIFICATION_REQUIRED</code>；停用回收会话；</li><li>服务端 <code>shapeRecord</code> 字段裁剪是唯一安全边界，前端隐藏只是体验层；</li><li>审计写失败 fail-closed 返回 422 <code>AUDIT_WRITE_FAILED</code>；</li><li>项目状态机 <code>DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED</code>，仅管理员推进；</li><li>手机号/证件号入库与下发两处打码；</li><li>静态资源目录穿越防护、SPA 无扩展名回退、带扩展名缺失资源如实 404。</li></ul>
+<h1 id="section-4">四、交付物清单（本轮必须产出）</h1>
+<table>
+<thead><tr><th>类别</th><th>交付物</th></tr></thead>
+<tbody>
+<tr><td>可运行实现</td><td>升级后的完整平台代码（双端、90 项目组、定向消息、客服浮窗、9 类档案、归档封存、全流程）</td></tr>
+<tr><td>文档</td><td>《项目交付方案》（含功能范围、角色权限矩阵、业务流程、测试验收要点、决策与权衡）</td></tr>
+<tr><td>测试</td><td>五维测试：功能 / 性能 / 安全 / 兼容性 / 用户体验，全部可执行、有报告</td></tr>
+<tr><td>数据</td><td>90 个项目组种子数据、25+25 账号池、9 类档案演示数据</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

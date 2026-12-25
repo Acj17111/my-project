@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>三件套时效性检查（3b）操作手册</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">三件套时效性检查（3b）操作手册</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">零、先读这一段</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一、执行环境与前提</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">环境要求</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">运行前提（逐条确认）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、步骤 1｜记录当前时间戳</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">三、步骤 2｜备份源文件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">四、步骤 3｜触发 FAIL</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">五、步骤 4｜运行体检并确认 FAIL</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">4.1 只看目标项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">4.2 确认退出码</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.3 看完整输出（含修复建议）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">六、步骤 5｜定位失败原因</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">5.1 判断是「真过期」还是「只 touch 过」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">5.2 逐文件核对时间差</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">5.3 从留档读取（需去掉 --no-save）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">七、步骤 6｜恢复</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">方案 A：重建交付件（推荐）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">方案 B：完全丢弃实验痕迹</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">恢复后验证</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">八、步骤 7｜清理</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">九、一页速查（可直接复制）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">十、常见问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">十一、命令清单速查表</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>OPS-20261209-01</td></tr>
+<tr><td>目的</td><td>复现并验证体检第 8 项「三件套时效性」的 FAIL 判定</td></tr>
+<tr><td>适用对象</td><td>需要确认该检查器真实有效的人</td></tr>
+<tr><td>全部命令</td><td>已实测可执行（2026-12-09）</td></tr>
+</tbody></table>
+<h1 id="section-1">零、先读这一段</h1>
+<p>3b <strong>本来就该报 FAIL</strong>。它故意把源 md 的时间改新，看检查器抓不抓得到。</p>
+<p class="quote"><strong>如果 3b 报 PASS，说明检查器坏了，不是代码没问题。</strong></p>
+<p>整个流程约 2 分钟。结束时会把环境完整还原。</p>
+<h1 id="section-2">一、执行环境与前提</h1>
+<h2 id="section-3">环境要求</h2>
+<table>
+<thead><tr><th>项</th><th>要求</th><th>本机实测值</th></tr></thead>
+<tbody>
+<tr><td>操作系统</td><td>Windows + Git Bash</td><td>Windows，bash 5.3.15</td></tr>
+<tr><td>Node.js</td><td>≥ 18</td><td>v22.23.4</td></tr>
+<tr><td>Python</td><td>≥ 3.8</td><td>3.13.14</td></tr>
+<tr><td>工作目录</td><td>项目根</td><td><code>D:\workbuddy\2026-11-13-19-31-51</code></td></tr>
+</tbody></table>
+<h2 id="section-4">运行前提（逐条确认）</h2>
+<table class="code"><tbody><tr><td>
+cd /d/workbuddy/2026-11-13-19-31-51<br>git status --short
+</td></tr></tbody></table>
+<p><strong>要求</strong>：无输出。</p>
+<p>有输出就先提交或 <code>git stash</code>。因为「版本库干净度」也是 FAIL 级检查，工作区脏会混入额外失败项，干扰判断。</p>
+<table class="code"><tbody><tr><td>
+node scripts/verify_all_20261207.mjs --skip-tests --no-save 2&gt;&amp;1 | grep -E &quot;三件套时效|结论&quot;
+</td></tr></tbody></table>
+<p><strong>要求</strong>：<code>✓ 三件套时效性　172 个交付件均不早于源 md</code> 且 <code>结论：PASS</code>。</p>
+<p>这两条不满足，后面所有步骤都没有意义。</p>
+<h1 id="section-5">二、步骤 1｜记录当前时间戳</h1>
+<p><strong>作用</strong>：留下基线，便于事后判断「差了多少」和「是否已还原」。</p>
+<p><strong>执行位置</strong>：项目根目录。</p>
+<table class="code"><tbody><tr><td>
+python3 -c &quot;<br>import os, glob, datetime<br>for f in sorted(glob.glob(&#x27;docs/判据规则_盖章版判定_20261208_v6.*&#x27;)):<br>    print(datetime.datetime.fromtimestamp(os.path.getmtime(f)).strftime(&#x27;%Y-%m-%d %H:%M:%S&#x27;), f)<br>&quot;
+</td></tr></tbody></table>
+<p><strong>预期输出</strong>（三行，md 的时间<strong>早于或等于</strong> docx/pdf）：</p>
+<table class="code"><tbody><tr><td>
+2026-12-09 09:39:04 docs\判据规则_盖章版判定_20261208_v6.docx<br>2026-12-09 09:39:04 docs\判据规则_盖章版判定_20261208_v6.md<br>2026-12-09 09:39:04 docs\判据规则_盖章版判定_20261208_v6.pdf
+</td></tr></tbody></table>
+<p><strong>若已经是 md 最新</strong>：说明上次实验没还原干净，先跳到第 6 步恢复。</p>
+<h1 id="section-6">三、步骤 2｜备份源文件</h1>
+<p><strong>作用</strong>：安全网。虽然本流程用 <code>touch</code> 不改内容，但备份能兜住任何意外。</p>
+<p><strong>执行位置</strong>：项目根目录。</p>
+<table class="code"><tbody><tr><td>
+mkdir -p output/3b_backup<br>cp &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot; output/3b_backup/
+</td></tr></tbody></table>
+<p><strong>为什么放 output/</strong>：该目录在 <code>.gitignore</code> 内，不会污染版本库。</p>
+<p><strong>验证</strong>：</p>
+<table class="code"><tbody><tr><td>
+ls -la output/3b_backup/
+</td></tr></tbody></table>
+<p><strong>预期</strong>：能看到 <code>判据规则_盖章版判定_20261208_v6.md</code>，约 6364 字节。</p>
+<h1 id="section-7">四、步骤 3｜触发 FAIL</h1>
+<p><strong>作用</strong>：把源 md 的修改时间改到交付件之后，制造「交付件过期」状态。</p>
+<p><strong>执行位置</strong>：项目根目录。</p>
+<table class="code"><tbody><tr><td>
+sleep 3<br>touch &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot;
+</td></tr></tbody></table>
+<p><strong>为什么用 <code>touch</code> 而不是 <code>echo</code> 追加（双大于号）</strong>：</p>
+<table>
+<thead><tr><th>方式</th><th>是否改内容</th><th>git status</th><th>优点</th></tr></thead>
+<tbody>
+<tr><td><code>touch</code></td><td><strong>否</strong>，只改 mtime</td><td>保持干净</td><td>失败项只有 1 个，判断更清晰</td></tr>
+<tr><td><code>echo</code> 追加（双大于号）</td><td>是，追加空行</td><td>出现改动</td><td>会连带触发「版本库干净度」，失败数变 2</td></tr>
+</tbody></table>
+<p>本手册用 <code>touch</code>，<strong>失败数应为 1</strong>。</p>
+<p><strong>验证触发成功</strong>：</p>
+<table class="code"><tbody><tr><td>
+python3 -c &quot;<br>import os<br>md=&#x27;docs/判据规则_盖章版判定_20261208_v6.md&#x27;<br>dx=&#x27;docs/判据规则_盖章版判定_20261208_v6.docx&#x27;<br>d=os.path.getmtime(md)-os.path.getmtime(dx)<br>print(f&#x27;md 比 docx 新 {d:.1f} 秒&#x27;)<br>print(&#x27;触发条件满足&#x27; if d &gt; 2 else &#x27;未满足，差需大于 2 秒&#x27;)<br>&quot;
+</td></tr></tbody></table>
+<p><strong>预期</strong>：<code>md 比 docx 新 3.x 秒</code> + <code>触发条件满足</code></p>
+<p class="quote"><strong>阈值是 2 秒</strong>（代码里的容差，防止同批生成时文件系统时间戳精度造成假阳性）。</p>
+<h1 id="section-8">五、步骤 4｜运行体检并确认 FAIL</h1>
+<h2 id="section-9">4.1 只看目标项</h2>
+<table class="code"><tbody><tr><td>
+node scripts/verify_all_20261207.mjs --skip-tests --no-save 2&gt;&amp;1 | grep -E &quot;三件套时效|结论&quot;
+</td></tr></tbody></table>
+<p><strong>预期输出（实测）</strong>：</p>
+<table class="code"><tbody><tr><td>
+ ✗ 三件套时效性　　　　　　　　 2 个交付件早于源 md：判据规则_盖章版判定_20261208_v6.docx（早 3 秒）、判据规则_盖章版判定_20261208_v6.pdf（早 3 秒）<br> 结论：FAIL　16 项检查　失败 1
+</td></tr></tbody></table>
+<p><strong>判定标准</strong>：</p>
+<table>
+<thead><tr><th>项</th><th>要求</th></tr></thead>
+<tbody>
+<tr><td>图标</td><td><code>✗</code></td></tr>
+<tr><td>失败数</td><td>提到了 <code>.docx</code> 与 <code>.pdf</code> 两个文件</td></tr>
+<tr><td>结论</td><td><code>FAIL</code></td></tr>
+<tr><td>总失败项</td><td><strong>1</strong>（用 <code>touch</code> 时）</td></tr>
+</tbody></table>
+<h2 id="section-10">4.2 确认退出码</h2>
+<table class="code"><tbody><tr><td>
+node scripts/verify_all_20261207.mjs --skip-tests --no-save &gt;/dev/null 2&gt;&amp;1; echo &quot;退出码=$?&quot;
+</td></tr></tbody></table>
+<p><strong>预期</strong>：<code>退出码=1</code></p>
+<h2 id="section-11">4.3 看完整输出（含修复建议）</h2>
+<table class="code"><tbody><tr><td>
+node scripts/verify_all_20261207.mjs --skip-tests --no-save 2&gt;&amp;1 | grep -A1 &quot;三件套时效&quot;
+</td></tr></tbody></table>
+<p><strong>预期</strong>：除了失败行，下一行是修复建议：</p>
+<table class="code"><tbody><tr><td>
+                 └ md 改过但 docx/pdf 未重生成。补齐：python3 scripts/md2docx_batch.py ... ；若确认改动不影响交付件内容，可接受现状但需在提交说明里注明
+</td></tr></tbody></table>
+<h1 id="section-12">六、步骤 5｜定位失败原因</h1>
+<h2 id="section-13">5.1 判断是「真过期」还是「只 touch 过」</h2>
+<table class="code"><tbody><tr><td>
+git diff --stat -- &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot;
+</td></tr></tbody></table>
+<p><strong>两种结果的含义</strong>：</p>
+<table>
+<thead><tr><th>输出</th><th>含义</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td><strong>空</strong>（无输出）</td><td>内容没变，只是 mtime 变了</td><td>重建交付件即可（步骤 6 方案 A）</td></tr>
+<tr><td>有 <code>1 file changed</code></td><td>内容真的改了</td><td>必须重建（步骤 6 方案 A）</td></tr>
+</tbody></table>
+<p class="quote">本手册用 <code>touch</code>，所以这里<strong>应该是空的</strong>。若不是空的，说明你用的是 <code>echo</code> 追加（双大于号） 方式。</p>
+<h2 id="section-14">5.2 逐文件核对时间差</h2>
+<table class="code"><tbody><tr><td>
+python3 -c &quot;<br>import os, glob, datetime<br>md = &#x27;docs/判据规则_盖章版判定_20261208_v6.md&#x27;<br>mt = os.path.getmtime(md)<br>for f in sorted(glob.glob(&#x27;docs/判据规则_盖章版判定_20261208_v6.*&#x27;)):<br>    ot = os.path.getmtime(f)<br>    diff = mt - ot<br>    flag = &#x27;OK&#x27; if diff &lt;= 2 else &#x27;STALE&#x27;<br>    print(f&#x27;{flag:5} 差 {diff:7.1f}s  {f}&#x27;)<br>&quot;
+</td></tr></tbody></table>
+<p><strong>预期</strong>：md 自身 <code>OK</code> 差 0，<code>.docx</code> 与 <code>.pdf</code> 显示 <code>STALE</code>。</p>
+<h2 id="section-15">5.3 从留档读取（需去掉 --no-save）</h2>
+<table class="code"><tbody><tr><td>
+node scripts/verify_all_20261207.mjs --skip-tests &gt;/dev/null 2&gt;&amp;1<br>python3 -c &quot;<br>import json<br>d=json.load(open(&#x27;output/verify/latest.json&#x27;,encoding=&#x27;utf-8&#x27;))<br>for r in d[&#x27;results&#x27;]:<br>    if &#x27;时效&#x27; in r[&#x27;name&#x27;]: print(r[&#x27;level&#x27;],&#x27;|&#x27;,r[&#x27;detail&#x27;])<br>&quot;
+</td></tr></tbody></table>
+<p><strong>预期</strong>：<code>FAIL | 2 个交付件早于源 md：…</code></p>
+<p class="quote"><strong>注意</strong>：步骤 4 用了 <code>--no-save</code>，不会写留档。要读留档必须先跑一次<strong>不带</strong> <code>--no-save</code> 的。</p>
+<h1 id="section-16">七、步骤 6｜恢复</h1>
+<h2 id="section-17">方案 A：重建交付件（推荐）</h2>
+<p><strong>作用</strong>：让 docx/pdf 的时间追上 md，恢复正常状态。</p>
+<p><strong>执行位置</strong>：项目根目录。</p>
+<table class="code"><tbody><tr><td>
+python3 scripts/md2docx_batch.py &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot;
+</td></tr></tbody></table>
+<p><strong>预期</strong>：<code>缺失 0</code></p>
+<table class="code"><tbody><tr><td>
+python3 scripts/md2pdf.py &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot; \<br>  &quot;docs/判据规则_盖章版判定_20261208_v6.pdf&quot; &quot;盖章版判定规则 v6&quot;
+</td></tr></tbody></table>
+<p><strong>预期</strong>：<code>生成: docs/判据规则_盖章版判定_20261208_v6.pdf</code></p>
+<h2 id="section-18">方案 B：完全丢弃实验痕迹</h2>
+<p><strong>作用</strong>：本手册用 <code>touch</code> 不改内容，可直接还原到 git 版本。</p>
+<table class="code"><tbody><tr><td>
+git checkout -- docs/
+</td></tr></tbody></table>
+<p class="quote"><strong>注意</strong>：如果你用的是 <code>echo</code> 追加（双大于号） 追加方式，方案 B 会一并丢掉追加的内容——但那是实验垃圾，本来就该丢。</p>
+<h2 id="section-19">恢复后验证</h2>
+<table class="code"><tbody><tr><td>
+node scripts/verify_all_20261207.mjs --skip-tests --no-save 2&gt;&amp;1 | grep -E &quot;三件套时效|结论&quot;
+</td></tr></tbody></table>
+<p><strong>预期</strong>：</p>
+<table class="code"><tbody><tr><td>
+ ✓ 三件套时效性　　　　　　　　 172 个交付件均不早于源 md<br> 结论：PASS　16 项检查　失败 0
+</td></tr></tbody></table>
+<h1 id="section-20">八、步骤 7｜清理</h1>
+<table class="code"><tbody><tr><td>
+rm -rf output/3b_backup<br>git status --short
+</td></tr></tbody></table>
+<p><strong>预期</strong>：无输出（工作区干净）。</p>
+<p>若方案 A 重建过，<code>docs/</code> 下三个文件会有改动（二进制字节差异），需提交或还原：</p>
+<table class="code"><tbody><tr><td>
+git checkout -- docs/<br>git status --short
+</td></tr></tbody></table>
+<h1 id="section-21">九、一页速查（可直接复制）</h1>
+<table class="code"><tbody><tr><td>
+cd /d/workbuddy/2026-11-13-19-31-51<br>&nbsp;<br># 前提<br>git status --short                                   # 应为空<br>node scripts/verify_all_20261207.mjs --skip-tests --no-save 2&gt;&amp;1 | grep 三件套时效<br>&nbsp;<br># 备份<br>mkdir -p output/3b_backup<br>cp &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot; output/3b_backup/<br>&nbsp;<br># 触发<br>sleep 3<br>touch &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot;<br>&nbsp;<br># 验证 FAIL<br>node scripts/verify_all_20261207.mjs --skip-tests --no-save 2&gt;&amp;1 | grep -E &quot;三件套时效|结论&quot;<br>&nbsp;<br># 定位<br>git diff --stat -- &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot;   # 应为空<br>&nbsp;<br># 恢复<br>git checkout -- docs/<br>rm -rf output/3b_backup<br>&nbsp;<br># 确认恢复<br>node scripts/verify_all_20261207.mjs --skip-tests --no-save 2&gt;&amp;1 | grep -E &quot;三件套时效|结论&quot;
+</td></tr></tbody></table>
+<h1 id="section-22">十、常见问题</h1>
+<table>
+<thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>步骤 4 报 PASS</td><td>时间差未超过 2 秒阈值</td><td>加大 <code>sleep</code> 时间到 5 秒</td></tr>
+<tr><td>失败数 2 而非 1</td><td>用了 <code>echo</code> 追加（双大于号） 改了内容</td><td>正常；<code>git checkout -- docs/</code> 还原</td></tr>
+<tr><td><code>latest.json</code> 显示 PASS</td><td>步骤 4 用了 <code>--no-save</code>，读到的是更早的留档</td><td>去掉 <code>--no-save</code> 再跑一次</td></tr>
+<tr><td>恢复后仍 FAIL</td><td>重建没成功</td><td>检查 <code>md2docx_batch.py</code> 输出是否有「缺失 N」，N 大于 0 说明 docx 内容有问题（多半是裸尖括号）</td></tr>
+<tr><td>找不到 <code>判据规则_盖章版判定_20261208_v6.md</code></td><td>文件名已被改过</td><td><code>ls docs/ | grep 判据规则</code> 确认实际文件名</td></tr>
+</tbody></table>
+<h1 id="section-23">十一、命令清单速查表</h1>
+<table>
+<thead><tr><th>步</th><th>命令要点</th><th>作用</th><th>位置</th><th>前提</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><code>git status --short</code></td><td>确认基线干净</td><td>项目根</td><td>—</td></tr>
+<tr><td>0</td><td><code>verify_all ... --skip-tests</code></td><td>确认初始 PASS</td><td>项目根</td><td>工作区干净</td></tr>
+<tr><td>1</td><td><code>python3 -c "..."</code> 读 mtime</td><td>记录基线时间戳</td><td>项目根</td><td>—</td></tr>
+<tr><td>2</td><td><code>mkdir</code> + <code>cp</code></td><td>备份源文件</td><td>项目根</td><td>—</td></tr>
+<tr><td>3</td><td><code>sleep 3</code> + <code>touch</code></td><td>制造过期</td><td>项目根</td><td>备份完成</td></tr>
+<tr><td>4</td><td><code>verify_all ... --skip-tests --no-save</code></td><td>确认 FAIL</td><td>项目根</td><td>步骤 3 触发成功</td></tr>
+<tr><td>4</td><td><code>echo $?</code></td><td>确认退出码 1</td><td>项目根</td><td>同上</td></tr>
+<tr><td>5</td><td><code>git diff --stat --</code> 加 md 路径</td><td>区分真改/只动 mtime</td><td>项目根</td><td>同上</td></tr>
+<tr><td>5</td><td><code>python3 -c "..."</code> 对时间</td><td>逐文件看差异</td><td>项目根</td><td>同上</td></tr>
+<tr><td>6</td><td><code>md2docx_batch.py</code></td><td>重建 docx</td><td>项目根</td><td>—</td></tr>
+<tr><td>6</td><td><code>md2pdf.py</code></td><td>重建 pdf</td><td>项目根</td><td>docx 已重建</td></tr>
+<tr><td>6</td><td>或 <code>git checkout -- docs/</code></td><td>直接还原</td><td>项目根</td><td>—</td></tr>
+<tr><td>7</td><td><code>rm -rf output/3b_backup</code></td><td>清理备份</td><td>项目根</td><td>恢复完成</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>实测说明</strong>：本手册中每条命令均在当前环境实际执行通过，输出示例为真实结果。</p>
+</section>
+</body>
+</html>

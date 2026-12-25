@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>重启前后工作状态对照与遗留项说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">重启前后工作状态对照与遗留项说明</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、重启前的目标</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、重启前已完成（已交付）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、重启后本次补齐/复核的内容</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">1. 端到端哈希复核（8 项全部 MATCH）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2. 四口径哈希计算链复现（独立脚本实跑）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3. 交付包一致性三方核验</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">4. PDF 计划任务重启后自愈验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">5. 系统服务现状（只读核验）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">四、仍存在的差异（未完成项）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">差异 1：S2-C 故障恢复策略仍未配置 —— 外部授权阻塞</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">差异 2：三项审批要素仍无真实数据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">差异 3：sc.exe 解除后需补跑的执行步骤</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、与「重启前预期」的对比</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">六、下一步建议</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>核对时间</td><td>2026-12-04 18:22（GMT+8）</td></tr>
+<tr><td>系统重启</td><td>2026-12-04 16:45:41</td></tr>
+<tr><td>核对范围</td><td>G0 / S2-C 交付链 + PDF 本地服务 + 客户端辅助模型配置</td></tr>
+<tr><td>结论</td><td>交付链无损坏；1 项仍被外部拦截（非本次可完成）；3 项待外部输入</td></tr>
+</tbody></table>
+<h1 id="section-1">一、重启前的目标</h1>
+<ol><li>完成 G0 / S2-C 变更闭环：为 <code>postgresql-17</code> 配置故障恢复策略（<code>-Apply</code>）。</li><li>交付完整审批材料包（申请、管理员说明、完整性核验、执行清单、审批单）。</li><li>保证已交付的示例数字清单 Excel 的「来源链接」可被浏览器直接打开。</li><li>让本地 PDF 服务在停止后能自动恢复。</li></ol>
+<h1 id="section-2">二、重启前已完成（已交付）</h1>
+<table>
+<thead><tr><th>交付物</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>主脚本 <code>apply-s2c-failure-recovery.ps1</code></td><td>已交付，SHA-256 <code>B04CA192…D90DA5</code></td></tr>
+<tr><td>管理员说明 md / PDF / SOURCE</td><td>已交付，PDF 9 页 <code>3FE092E0…19B87</code></td></tr>
+<tr><td>完整性附件 A–E（四口径哈希）</td><td>已交付，A/B/C1/C2 全部可复算</td></tr>
+<tr><td><code>G0-S2C-Delivery</code> 分发包</td><td>21 个文件 + MANIFEST（21 项）</td></tr>
+<tr><td>邮件汇编 Word v2（含页眉页脚）</td><td>已交付，187 页</td></tr>
+<tr><td>审批单 Excel（可多选下拉）</td><td>已交付</td></tr>
+<tr><td>执行团队操作步骤清单 Word</td><td>已交付，4 页</td></tr>
+<tr><td>示例数字清单 Excel（HTTP 链接）</td><td>已交付，16 条链接</td></tr>
+<tr><td>PDF 本地服务 + 自愈脚本 + 计划任务</td><td>已交付</td></tr>
+<tr><td>变更说明文档</td><td>已交付</td></tr>
+</tbody></table>
+<h1 id="section-3">三、重启后本次补齐/复核的内容</h1>
+<h2 id="section-4">1. 端到端哈希复核（8 项全部 MATCH）</h2>
+<table>
+<thead><tr><th>文件</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>apply-s2c-failure-recovery.ps1</code></td><td>MATCH</td></tr>
+<tr><td><code>C1.body</code> / <code>C2.body</code></td><td>MATCH</td></tr>
+<tr><td>AdminGuide PDF / md</td><td>MATCH</td></tr>
+<tr><td>口径说明 PDF / 示例数字清单 xlsx</td><td>MATCH</td></tr>
+<tr><td><code>G0-S2C-Delivery_20261204_v1.zip</code></td><td>MATCH</td></tr>
+</tbody></table>
+<p><strong>结论：重启未损坏任何交付物，字节级完全一致。</strong></p>
+<h2 id="section-5">2. 四口径哈希计算链复现（独立脚本实跑）</h2>
+<p><code>verify-c1-sha256.py</code> 实跑结果 <code>OVERALL = PASS</code>，退出码 0：</p>
+<table>
+<thead><tr><th>口径</th><th>SHA-256</th><th>字节</th><th>行数</th></tr></thead>
+<tbody>
+<tr><td>A（整文件）</td><td><code>B04CA192…D90DA5</code></td><td>11,140</td><td>317</td></tr>
+<tr><td>B（第 13–317 行）</td><td><code>E632D269…0FCD4B</code></td><td>10,683</td><td>305</td></tr>
+<tr><td>C1（去注释，主口径）</td><td><code>6FCAA203…C326A6</code></td><td>10,621</td><td>304</td></tr>
+<tr><td>C2（不含第 13 行）</td><td><code>D929086F…CA2899</code></td><td>10,589</td><td>303</td></tr>
+</tbody></table>
+<p><code>head + body(B) == file</code> 为 True、<code>C2 == C1 minus line 13</code> 为 True、删除注释 1 行 / 62 字节与预期一致。Delivery 内 <code>sha256sum -c C1-C2.sha256</code> 两项均 OK。</p>
+<h2 id="section-6">3. 交付包一致性三方核验</h2>
+<ul><li>实际文件 <strong>22 个</strong>（含 README 与 MANIFEST）；MANIFEST 列 <strong>21 项</strong>（不含自身）。</li><li>实际文件路径与 MANIFEST 列出的 21 条路径<strong>逐一对应，无缺失、无多余</strong>。</li><li>README 目录树涉及 <strong>22 个文件名</strong>，与实际磁盘<strong>逐字符一致</strong>（含中文文件名 <code>G0-S2C_sc.exe程序黑名单放行申请说明_20261204_v1.docx</code>）。</li><li><code>sha256sum -c MANIFEST.sha256</code> <strong>21/21 OK</strong>，退出码 0。</li></ul>
+<h2 id="section-7">4. PDF 计划任务重启后自愈验证</h2>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>任务状态</td><td><code>Ready</code></td></tr>
+<tr><td>最近执行</td><td>18:17:17，<code>Result = 0</code></td></tr>
+<tr><td>下次执行</td><td>18:22:22</td></tr>
+<tr><td>漏跑次数</td><td>0</td></tr>
+<tr><td>8901 端口</td><td>可连通</td></tr>
+</tbody></table>
+<p><strong>结论：重启后计划任务按 5 分钟周期正常运行，服务已由它自动托管。</strong></p>
+<h2 id="section-8">5. 系统服务现状（只读核验）</h2>
+<ul><li><code>postgresql-17</code>：<code>Running</code> / <code>Automatic</code>。</li><li>注册表 <code>HKLM\SYSTEM\CurrentControlSet\Services\postgresql-17</code>：<strong>无 <code>FailureActions</code> 值</strong>。</li></ul>
+<h1 id="section-9">四、仍存在的差异（未完成项）</h1>
+<h2 id="section-10">差异 1：S2-C 故障恢复策略仍未配置 —— 外部授权阻塞</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>现象</td><td>本次重启后实测 <code>sc.exe</code> <strong>仍被安全策略拦截</strong>（Bash 与 PowerShell 两种方式均被拒绝）</td></tr>
+<tr><td>影响</td><td><code>-Apply</code> 无法执行，<code>FailureActions</code> 仍为空，S2-C 未生效</td></tr>
+<tr><td>性质</td><td><strong>外部授权阻塞</strong>，非技术债务、非遗漏</td></tr>
+<tr><td>解除条件</td><td>由安全管理员在 Security Center → Command Security → Program Blacklist 移除 <code>C:\Windows\System32\sc.exe</code></td></tr>
+<tr><td>解除后动作</td><td>管理员按 AdminGuide 3.4 → 3.5 → 3.6 补跑，再推进 P3/P4</td></tr>
+</tbody></table>
+<p class="quote">说明：重启前已明确「不得重试、不得换 shell、不得等价绕过」，本次核对仅做一次只读探测即停止，未重试也未绕过。</p>
+<h2 id="section-11">差异 2：三项审批要素仍无真实数据</h2>
+<table>
+<thead><tr><th>要素</th><th>当前状态</th></tr></thead>
+<tbody>
+<tr><td>变更审批单号</td><td>空白，待生成后填写</td></tr>
+<tr><td>变更时间窗口</td><td>待确定</td></tr>
+<tr><td>操作人 / 复核人</td><td>待指定</td></tr>
+</tbody></table>
+<p>这三项是<strong>组织流程输入</strong>，材料中无真实记录，不能编造，故执行清单中保留待填口径文字。</p>
+<h2 id="section-12">差异 3：sc.exe 解除后需补跑的执行步骤</h2>
+<p><code>-VerifyOnly</code>（应用前）、<code>-Apply</code>、<code>sc.exe qfailure</code>（应用后）、再次 <code>-VerifyOnly</code>——四步均待授权后执行。</p>
+<h1 id="section-13">五、与「重启前预期」的对比</h1>
+<table>
+<thead><tr><th>预期</th><th>实际</th><th>差异</th></tr></thead>
+<tbody>
+<tr><td>交付链完整可校验</td><td>8/8 哈希 MATCH，四口径 PASS，21/21 OK</td><td>无差异</td></tr>
+<tr><td>交付包索引一致</td><td>22 文件 / 21 项 / README 逐字符一致</td><td>无差异</td></tr>
+<tr><td>PDF 服务自动恢复</td><td>计划任务 Result=0、端口可连</td><td>无差异</td></tr>
+<tr><td>S2-C 策略已配置</td><td>未配置（<code>sc.exe</code> 被拦）</td><td><strong>有差异</strong>，属外部阻塞</td></tr>
+<tr><td>审批要素齐备</td><td>3 项待填</td><td><strong>有差异</strong>，属流程输入</td></tr>
+</tbody></table>
+<h1 id="section-14">六、下一步建议</h1>
+<ol><li><strong>推动 <code>sc.exe</code> 放行审批</strong>：<code>01-Application/</code> 下三份申请材料可直接提交，回复截止 <code>2026-12-07 12:00 (GMT+8)</code>。</li><li><strong>补齐审批三要素</strong>：单号、窗口、操作人。</li><li>授权到位后按 <code>G0-S2C_执行团队操作步骤清单</code> 顺序执行四步，并回填 S0–S5 台账。</li><li>其余交付物<strong>无需任何返工</strong>——重启未造成损坏，无需重新生成或重算哈希。</li></ol>
+<p><em>本说明所有结论均来自本次实跑核验（哈希计算、清单校验、任务状态查询、注册表只读查询）。未执行 <code>sc.exe</code>、未修改任何交付物、未改动服务配置或安全策略。</em></p>
+</section>
+</body>
+</html>

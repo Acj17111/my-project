@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>报告链默认流程说明 · ci_report_loop.mjs</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">报告链默认流程说明 · ci_report_loop.mjs</p>
+<p class="cover-meta">编制日期：2026-12-23</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、流程总览</a></li>
+<li><a href="#section-2">二、逐步骤做的事与关键点</a></li>
+<li><a href="#section-3">三、报告命名与“为什么不会无限链”</a></li>
+<li><a href="#section-4">四、参数一览</a></li>
+<li><a href="#section-5">四·附、验证命令（一键复核）</a></li>
+<li><a href="#section-6">五、本次实测记录（2026-12-23 13:05）</a></li>
+<li><a href="#section-7">六、例外与注意</a></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用脚本</td><td><code>scripts/ci_report_loop.mjs</code>（报告链批处理）＋ <code>scripts/ci_post_push_check.mjs</code>（推送后校验）</td></tr>
+<tr><td>形成日期</td><td>2026-12-23</td></tr>
+<tr><td>当前默认</td><td><code>CHECK = !ARGS.includes('--no-check')</code> —— 入库 + 推送 + <strong>自动生成下一份</strong></td></tr>
+<tr><td>一句话结论</td><td>一条命令完成「扫待入库报告 → 一次性入库 → 提交 → 推送 → 生成下一份报告（CRLF）」，新报告留给下一次批处理，不再按回合人工追链</td></tr>
+</tbody></table>
+<h1 id="section-1">一、流程总览</h1>
+<table class="code"><tbody><tr><td>
+node scripts/ci_report_loop.mjs<br>  │<br>  ├─ 1. 扫描 output/post_push/ 下未跟踪的 ci-*.json（git status --porcelain ??）<br>  │     └─ 0 份 → 打印「没有待入库报告，结束」并退出 0<br>  ├─ 2. 一次性 git add 全部待入库报告<br>  ├─ 3. git commit -m &quot;ci: 入库 &lt;短SHA…&gt; 推送后校验报告（N 份）&quot;<br>  ├─ 4. git push origin main（失败 → 打印 stderr，退出 1）<br>  ├─ 5. 自动执行 node scripts/ci_post_push_check.mjs --base HEAD~1<br>  │     └─ 生成 output/post_push/ci-&lt;新HEAD&gt;.json，并转 CRLF<br>  └─ 6. 收尾打印：当前待入库清单（即第 5 步生成的那一份，留给下次）
+</td></tr></tbody></table>
+<h1 id="section-2">二、逐步骤做的事与关键点</h1>
+<table>
+<thead><tr><th>#</th><th>步骤</th><th>说明</th><th>关键点</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>扫描</strong></td><td>读 <code>output/post_push/</code> 下所有 <code>?? </code> 状态的 <code>ci-*.json</code></td><td>只认未跟踪；已跟踪的不会重复入库</td></tr>
+<tr><td>1′</td><td><strong>空集保护</strong></td><td>没有待入库报告时直接结束，退出码 0</td><td>不产生空提交</td></tr>
+<tr><td>1″</td><td><strong><code>--dry-run</code></strong></td><td>只列清单、不改 git、不推送</td><td>预演用</td></tr>
+<tr><td>2</td><td><strong>暂存</strong></td><td><code>git add -- &lt;全部待处理报告&gt;</code></td><td><strong>一次性</strong>处理整批，不逐个回合</td></tr>
+<tr><td>3</td><td><strong>提交</strong></td><td>单个 commit，标题 <code>ci: 入库 &lt;sha…&gt; 推送后校验报告（N 份）</code></td><td>多份合并为一个提交</td></tr>
+<tr><td>4</td><td><strong>推送</strong></td><td><code>git push origin main</code></td><td>触发 pre-push 七组检查；失败即退出 1，<strong>不再往下走</strong></td></tr>
+<tr><td>5</td><td><strong>生成下一份</strong></td><td><code>node scripts/ci_post_push_check.mjs --base HEAD~1</code></td><td>报告名按<strong>被描述提交</strong>（<code>RANGE.after</code>）取短 SHA，即刚推的提交；同名异内容会另存 <code>&lt;stem&gt;.&lt;stamp&gt;.json</code>，不覆盖历史</td></tr>
+<tr><td>6</td><td><strong>行尾</strong></td><td>所有生成的报告转 CRLF</td><td><code>.gitattributes: *.json text eol=crlf</code>；不改会触发 eol 组 FAIL</td></tr>
+</tbody></table>
+<h1 id="section-3">三、报告命名与“为什么不会无限链”</h1>
+<ul><li>报告名为 <code>ci-&lt;被描述提交的短SHA&gt;.json</code>：<code>--base HEAD~1</code> 时取 <code>RANGE.after</code> 解析出的提交（<code>scripts/ci_post_push_check.mjs</code> 的 <code>hashOf(RANGE.after)</code>）。</li><li>新报告<strong>不自动提交</strong>：它留在工作区，等<strong>下一次</strong>运行 <code>ci_report_loop.mjs</code> 才入库。</li><li>因此链条是「你说一次 → 跑一次 → 生成恰好一份下一份」，不会在一次运行里自我生出无限提交。</li><li>若同一 SHA 被重跑且内容一致 → 原位幂等；内容不同 → 时间戳后缀另存，历史报告不被覆盖。</li></ul>
+<h1 id="section-4">四、参数一览</h1>
+<table>
+<thead><tr><th>参数</th><th>行为</th></tr></thead>
+<tbody>
+<tr><td>（无参数）</td><td>入库 + 推送 + <strong>自动生成下一份</strong>（默认）</td></tr>
+<tr><td><code>--dry-run</code></td><td>只列待入库清单，不动 git</td></tr>
+<tr><td><code>--no-check</code></td><td>入库 + 推送，但<strong>不</strong>生成下一份（只入库不生成）</td></tr>
+<tr><td><code>--max N</code></td><td>本次最多入库 N 份（默认不限）</td></tr>
+</tbody></table>
+<h1 id="section-5">四·附、验证命令（一键复核）</h1>
+<p class="quote">补录/报告链改完后要证明「没改坏」，跑下面这一组即可（全部只读或幂等）。</p>
+<table class="code"><tbody><tr><td>
+# ① 补录合规复核（应输出：结论：✓ 补录合规；计数 = 条数）<br>node scripts/verify_ci_backfill.mjs --all<br>npm run verify:backfill                      # 等价入口<br>&nbsp;<br># ② 推送后校验本体（应输出：通过 N / 失败 0）<br>node scripts/ci_post_push_check.mjs --no-report<br>npm run ci:postpush<br>&nbsp;<br># ③ 报告链批处理自检（dry-run 不动 git）<br>node scripts/ci_report_loop.mjs --dry-run<br>node scripts/ci_report_loop.mjs --json --dry-run   # 机器可读<br>&nbsp;<br># ④ 推前必跑：宿主注入验证（期望 exit 0、全 PASS）<br>npm run verify:injection<br>&nbsp;<br># ⑤ 改动若涉及脚本，再跑副作用声明检查<br>node scripts/check_script_sideeffects_20261210.mjs<br>&nbsp;<br># ⑥ 收尾：提交/推送后确认本地与远端一致<br>git rev-parse HEAD origin/main<br>git status --short
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>命令</th><th>期望输出 / 退出码</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>verify_ci_backfill --all</code></td><td>每条「结论：✓ 补录合规」；0 条「有问题」；exit 0</td><td>复核<strong>补录报告</strong>与对应提交是否合规（⑥ 项 + ⑤ 项 + 4 项）</td></tr>
+<tr><td><code>ci_post_push_check --no-report</code></td><td><code>通过 6 / 失败 0 / 跳过 1</code>（docs 无 md 改动时 SKIP）</td><td>7 组门禁本体；不写报告文件</td></tr>
+<tr><td><code>ci_report_loop --dry-run</code></td><td>列待入库清单；不动 git</td><td>报告链批处理预演</td></tr>
+<tr><td><code>verify:injection</code></td><td><code>结论：✓ 注入已生效（全部 PASS）</code> exit 0</td><td>T4/T5 宿主注入验证（S1–S7）</td></tr>
+<tr><td><code>check:sideeffect</code></td><td><code>有副作用 15 / 合规 15 / 缺失 0</code></td><td>新脚本有写操作时必须声明</td></tr>
+<tr><td><code>git rev-parse HEAD origin/main</code></td><td>两个 SHA 相同</td><td>本地与远端一致</td></tr>
+</tbody></table>
+<table class="code"><tbody><tr><td>
+# 可选：一键全跑（人工复核前）<br>node scripts/verify_ci_backfill.mjs --all \<br>  &amp;&amp; node scripts/ci_post_push_check.mjs --no-report \<br>  &amp;&amp; npm run verify:injection
+</td></tr></tbody></table>
+<h1 id="section-6">五、本次实测记录（2026-12-23 13:05）</h1>
+<ol><li>运行前：待入库 <code>ci-3e2d461.json</code> 一份，<code>HEAD = origin/main = 3e2d461</code>。</li><li>运行 <code>node scripts/ci_report_loop.mjs</code> 输出：</li></ol>
+<table class="code"><tbody><tr><td>
+   待入库报告（1 份）：<br>     - output/post_push/ci-3e2d461.json<br>   [main 26de5c6] ci: 入库 3e2d461 推送后校验报告（1 份）<br>   ✓ push: (ok)<br>   ✓ 新报告：output/post_push/ci-26de5c6.json（HEAD 26de5c6）<br>&nbsp;<br>   批处理完成。当前待入库：<br>     ?? output/post_push/ci-26de5c6.json
+</td></tr></tbody></table>
+<ol><li>结果核对：<code>ci-26de5c6.json</code> <code>ok=true</code>，<code>summary={pass:6, fail:0, skip:1}</code>，<code>files=['output/post_push/ci-3e2d461.json']</code>，pushstate <code>main @ 26de5c6；工作区干净</code>，83 行 CRLF；<code>HEAD = origin/main = 26de5c6</code>；工作区仅剩这一份待入库报告。</li></ol>
+<h1 id="section-7">六、例外与注意</h1>
+<ul><li><strong>pre-push 失败</strong>（如行尾不符）：脚本打印 stderr 并退出 1，不会进入第 5 步；修好后重跑即可。</li><li><strong>无待入库报告</strong>：直接结束，不会生成新报告——生成动作依附于“入库+推送”这一次提交。</li><li><strong>报告链已断的旧记录</strong>：此前有一版默认“只入库不生成”（<code>--no-check</code> 之前），现已恢复为默认生成；历史提交不影响本说明。</li><li>定期清理：<code>output/post_push/</code> 下报告会持续累积；如需归档可按日期移动，不影响本流程。</li></ul>
+</section>
+</body>
+</html>

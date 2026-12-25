@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 资料员辅助能力说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 资料员辅助能力说明</p>
+<p class="cover-meta">编制日期：2026-12-18</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、能力定位</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、启用条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、功能入口</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 后端端点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3.2 前端入口</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.3 操作入口前置</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">四、用户交互流程</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">五、权限边界</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">六、异常处理</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">七、操作日志</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">八、验证步骤</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">九、维护要点</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>AIDOC-ASSIST-20261218-01</td></tr>
+<tr><td>日期</td><td>2026-12-18</td></tr>
+<tr><td>适用范围</td><td>AI 资料员辅助（资料检索 / 摘要 / 校验 / 问答）</td></tr>
+<tr><td>实现依据</td><td><code>shared/ai_doc_assist.js</code>、<code>shared/engine.js</code>、<code>public/app.js</code></td></tr>
+<tr><td>关联提交</td><td><code>f67a81f</code></td></tr>
+<tr><td>当前状态</td><td>已收尾（无遗留待办）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、能力定位</h1>
+<p>在既有「AI 资料员」（<code>AI_DOC</code>）的<strong>采集 / 归档 / 计划推送</strong>基础上，新增一组<strong>只读辅助能力</strong>，帮助资料员在已有档案中快速定位、概览、体检与问答：</p>
+<table>
+<thead><tr><th>能力</th><th>端点</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>分类检索</td><td><code>GET /api/v2/ai/doc/search</code></td><td>按类型 / 状态 / 关键字 / 日期范围检索，分页（默认 20、上限 100），按 <code>createdAt</code> 降序</td></tr>
+<tr><td>内容摘要</td><td><code>GET /api/v2/ai/doc/summary</code></td><td>类型计数、状态计数、日期范围、最近 5 条、摘要提示</td></tr>
+<tr><td>信息校验</td><td><code>GET /api/v2/ai/doc/validate</code></td><td>缺字段 / 未知类型 / 未知状态 / 非法日期 / 标题重复</td></tr>
+<tr><td>问答支持</td><td><code>POST /api/v2/ai/doc/ask</code></td><td>自然语言提问，命中返回 <code>{docId,title,type,matched[],reason}</code>，未命中返回 <code>null</code></td></tr>
+</tbody></table>
+<p><strong>边界</strong>：四项均为<strong>只读纯函数</strong>，不调用大模型、不写库、不产生副作用；不替代归档与审批动作。</p>
+<h1 id="section-2">二、启用条件</h1>
+<table>
+<thead><tr><th>#</th><th>条件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>服务已加载新代码</td><td><code>shared/ai_doc_assist.js</code> 存在且 <code>shared/engine.js</code> 已挂载 4 个端点；改代码后<strong>必须重启服务</strong>（<code>scripts/stop_service.mjs</code> + <code>scripts/start_service.mjs</code>，端口 4174）</td></tr>
+<tr><td>2</td><td>用户已登录</td><td>会话有效，否则 <code>401 AUTH_REQUIRED</code></td></tr>
+<tr><td>3</td><td>角色在白名单内</td><td><code>ADMIN</code> / <code>OWNER</code> / <code>PROJECT_ADMIN</code> / <code>AI_DOC</code> 四类之一；其余角色 <code>403 PERMISSION_DENIED</code></td></tr>
+<tr><td>4</td><td>属于目标项目组</td><td>请求必须带 <code>projectId</code>，且账号在该项目组内；跨组 <code>403 PROJECT_OUT_OF_SCOPE</code></td></tr>
+<tr><td>5</td><td>存在可读档案</td><td>项目组下按 <code>visibleArchiveTypes(role)</code> 过滤后非空；为空时仍返回 <code>200</code>，仅结果为空</td></tr>
+</tbody></table>
+<p class="quote">条件 3 与 4 由 <code>authorizeV2(ctx, { projectId, requireProject: true, needDesignatedMember: false })</code> 统一校验。</p>
+<h1 id="section-3">三、功能入口</h1>
+<h2 id="section-4">3.1 后端端点</h2>
+<table>
+<thead><tr><th>方法</th><th>路径</th><th>入参</th><th>成功返回</th></tr></thead>
+<tbody>
+<tr><td>GET</td><td><code>/api/v2/ai/doc/search</code></td><td><code>projectId</code>（必填）、<code>type</code>、<code>status</code>、<code>q</code>、<code>from</code>、<code>to</code>、<code>page</code>、<code>size</code></td><td><code>{ items, total, page, size }</code></td></tr>
+<tr><td>GET</td><td><code>/api/v2/ai/doc/summary</code></td><td><code>projectId</code>（必填）、<code>type</code>、<code>status</code>、<code>q</code>、<code>from</code>、<code>to</code></td><td><code>{ typeCounts, statusCounts, dateRange, latest[5], note }</code></td></tr>
+<tr><td>GET</td><td><code>/api/v2/ai/doc/validate</code></td><td><code>projectId</code>（必填）</td><td><code>{ ok, issues[], checked, note }</code></td></tr>
+<tr><td>POST</td><td><code>/api/v2/ai/doc/ask</code></td><td><code>projectId</code>、<code>text</code>（必填，空串 <code>400 INVALID_PARAM</code>）</td><td><code>{ routed: {docId,title,type,matched[],reason} | null, note }</code></td></tr>
+</tbody></table>
+<h2 id="section-5">3.2 前端入口</h2>
+<p>位于 AI 工作流面板 <code>aiWorkflowHtml()</code> 内，新增四个区块与按钮：</p>
+<table>
+<thead><tr><th>区块</th><th>元素前缀</th><th>按钮 <code>data-action</code></th></tr></thead>
+<tbody>
+<tr><td>资料检索</td><td><code>aidoc-s-*</code></td><td><code>aidoc-search</code></td></tr>
+<tr><td>内容摘要</td><td><code>aidoc-m-*</code></td><td><code>aidoc-summary</code></td></tr>
+<tr><td>信息校验</td><td><code>aidoc-v-*</code></td><td><code>aidoc-validate</code></td></tr>
+<tr><td>问答支持</td><td><code>aidoc-a-*</code></td><td><code>aidoc-ask</code></td></tr>
+</tbody></table>
+<p>四个分支均在 <code>handleClick</code> 中实现：<code>api('GET'|'POST', …)</code> → <code>esc()</code> 转义输出；未选项目组时提示「请先选择项目组」，请求失败显示「查询失败：…」。</p>
+<h2 id="section-6">3.3 操作入口前置</h2>
+<p>进入「AI 资料员」面板并要求：角色为 <code>AI_DOC</code> 或具备管理权限、已选中项目组。未满足时前端提示，后端返回 401/403。</p>
+<h1 id="section-7">四、用户交互流程</h1>
+<table class="code"><tbody><tr><td>
+① 选择项目组<br>   ↓<br>② 打开 AI 资料员 → 辅助面板（检索 / 摘要 / 校验 / 问答）<br>   ↓<br>③ 输入条件（类型/状态/关键字/日期）→ 点击对应按钮<br>   ↓<br>④ 前端 api() 发请求（GET 带 qs，POST 带 JSON body）<br>   ↓<br>⑤ 成功：表格/文本渲染（esc 转义）；空结果：提示「无匹配资料」<br>   ↓<br>⑥ 失败：按错误码提示（401 请登录 / 403 无权限 / 400 参数不全 / 5xx 查询失败）
+</td></tr></tbody></table>
+<p><strong>约束</strong>：四个按钮互不依赖，可任选；不改变任何档案状态。</p>
+<h1 id="section-8">五、权限边界</h1>
+<table>
+<thead><tr><th>角色</th><th>search / summary / validate / ask</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td><code>ADMIN</code></td><td>允许</td><td>全量可读类型</td></tr>
+<tr><td><code>OWNER</code> / <code>PROJECT_ADMIN</code></td><td>允许（限本项目组）</td><td>按 <code>visibleArchiveTypes(role)</code> 过滤</td></tr>
+<tr><td><code>AI_DOC</code></td><td>允许（限本项目组）</td><td>同上；金额字段被脱敏</td></tr>
+<tr><td>其他角色（如施工方、监理）</td><td>拒绝 <code>403 PERMISSION_DENIED</code></td><td>不在白名单</td></tr>
+<tr><td>未登录</td><td>拒绝 <code>401 AUTH_REQUIRED</code></td><td>—</td></tr>
+<tr><td>非本项目组</td><td>拒绝 <code>403 PROJECT_OUT_OF_SCOPE</code></td><td>—</td></tr>
+<tr><td>请求 <code>type</code> 越权</td><td>拒绝 <code>403 PERMISSION_DENIED</code></td><td>单次显式指定不可见类型即拒</td></tr>
+</tbody></table>
+<p><strong>字段裁剪</strong>：所有返回记录先经 <code>shapeV2('archives', x, role)</code>；<code>AI_DOC</code> 对金额字段返回 <code>null</code> 并置 <code>masked:true</code>；验收类档案仅 <code>ADMIN</code> 可见。</p>
+<h1 id="section-9">六、异常处理</h1>
+<table>
+<thead><tr><th>场景</th><th>触发</th><th>返回</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>缺 <code>projectId</code></td><td>请求未带或为空串</td><td><code>400 SCOPE_REQUIRED</code></td><td>提示「AI 资料员辅助必须携带 projectId」</td></tr>
+<tr><td><code>text</code> 为空</td><td><code>POST /ask</code> 的 <code>text.trim()===''</code></td><td><code>400 INVALID_PARAM</code></td><td>提示缺内容</td></tr>
+<tr><td>未登录</td><td>无有效会话</td><td><code>401 AUTH_REQUIRED</code></td><td>—</td></tr>
+<tr><td>角色不在白名单</td><td>非四类角色</td><td><code>403 PERMISSION_DENIED</code></td><td>不泄露数据</td></tr>
+<tr><td>跨项目组</td><td><code>projectId</code> 不属于当前账号</td><td><code>403 PROJECT_OUT_OF_SCOPE</code></td><td>—</td></tr>
+<tr><td><code>type</code> 越权</td><td>显式传不可见类型</td><td><code>403 PERMISSION_DENIED</code></td><td>检索前拦截</td></tr>
+<tr><td>数据缺失</td><td>字段为空 / 类型未知 / 状态未知 / 日期非法 / 标题重复</td><td><code>validate</code> 返回 <code>ok:false</code> + <code>issues[]</code></td><td>不改库，仅报告</td></tr>
+<tr><td>无匹配结果</td><td>过滤后为空</td><td><code>200</code> + 空数组 / <code>null</code></td><td>不视为错误</td></tr>
+<tr><td>服务未重启</td><td>新代码未加载</td><td><code>404</code></td><td>按「启用条件」第 1 条重启后恢复</td></tr>
+</tbody></table>
+<h1 id="section-10">七、操作日志</h1>
+<table>
+<thead><tr><th>项</th><th>口径</th></tr></thead>
+<tbody>
+<tr><td>是否写业务日志</td><td><strong>否</strong>。4 个端点不写 <code>audit</code> / <code>agentCalls</code> / <code>aiWorkflowRuns</code> 三张表</td></tr>
+<tr><td>是否写文件日志</td><td>否；仅服务级 <code>logs/service.*.log</code> 记录 HTTP 访问（框架自带）</td></tr>
+<tr><td>幂等缓存</td><td><code>POST /api/v2/ai/doc/ask</code> 已列入 <code>IDEMPOTENCY_NO_STORE_PATHS</code>，纯函数不做响应缓存</td></tr>
+<tr><td>可追溯性</td><td>只读操作，无状态变更；如需留痕由上游访问日志承担</td></tr>
+</tbody></table>
+<p><strong>依据</strong>：<code>tests/test_ai_doc_assist_v2.mjs</code> 第 22 项断言「4 个端点不写 audit / agentCalls / aiWorkflowRuns」；<code>shared/engine.js</code> 中 <code>IDEMPOTENCY_NO_STORE_PATHS = ['/api/v2/ai/skills/route','/api/v2/ai/doc/ask']</code>。</p>
+<h1 id="section-11">八、验证步骤</h1>
+<table>
+<thead><tr><th>#</th><th>步骤</th><th>命令 / 方法</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>纯函数与端点单测</td><td><code>node tests/test_ai_doc_assist_v2.mjs</code></td><td>23/23 通过</td></tr>
+<tr><td>2</td><td>既有 skills 回归</td><td><code>node tests/test_ai_budget_skills_v2.mjs</code></td><td>52/52 通过（含 F4-A4 幂等断言已更新）</td></tr>
+<tr><td>3</td><td>行尾规范</td><td><code>node scripts/check_eol_convention.mjs</code></td><td>「全部符合 .gitattributes 声明」</td></tr>
+<tr><td>4</td><td>文档巡检</td><td><code>node scripts/md_watch_check.mjs --all</code></td><td>全部通过</td></tr>
+<tr><td>5</td><td>服务加载</td><td><code>node scripts/service_status.mjs</code></td><td>PID 为最新、端口 4174 存活</td></tr>
+<tr><td>6</td><td>端点冒烟</td><td>4 端点各发 1 次（带 <code>projectId</code>）</td><td>200；未登录 401、越权 type 403、缺 <code>projectId</code> 400</td></tr>
+<tr><td>7</td><td>只读验证</td><td>跑 4 端点前后对比 <code>audit</code> / <code>agentCalls</code> / <code>aiWorkflowRuns</code></td><td>行数不变</td></tr>
+</tbody></table>
+<p><strong>复验责任人</strong>：QA 工程师　<strong>脚本路径</strong>：<code>tests/test_ai_doc_assist_v2.mjs</code></p>
+<h1 id="section-12">九、维护要点</h1>
+<ol><li>新增可读类型或角色 → 同步调整 <code>visibleArchiveTypes</code> 与白名单 <code>['ADMIN','OWNER','PROJECT_ADMIN','AI_DOC']</code>。</li><li>问答评分规则（title 3 / note 2 / type 1，命中多条取最高分，零命中 <code>null</code>）改动需同步更新 <code>answerDocs</code> 与测试用例。</li><li><code>validateDocs</code> 的检查项不含 <code>EMPTY_FILES</code>（种子档案 <code>ARCHIVED</code> 且 <code>fileIds</code> 为空，避免误报 8 条），如需恢复须先保证种子数据带附件。</li><li>新增只读端点应同批加入 <code>IDEMPOTENCY_NO_STORE_PATHS</code> 并补只读断言。</li><li>行尾一律遵循 <code>.gitattributes</code>（默认 CRLF；<code><em>.py</code> / <code></em>.sh</code> / <code>*.slide</code> 为 LF）。</li></ol>
+<p class="quote">状态：<strong>已收尾（无遗留待办）</strong>　·　验证：单测 23/23、skills 52/52、EOL 通过、文档巡检 178 份通过</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>项目收尾报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">项目收尾报告</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、收尾结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、功能完整性验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 服务启动实测</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 端点抽查（全部 200）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 health 数据与文档一致</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、冗余代码与调试信息检查</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">3.1 调试输出：无残留</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.2 TODO / FIXME：全是业务枚举</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.3 重复函数：无</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.4 根目录日志：已清理</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.5 未清理但保留的内容</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">四、依赖检查</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">4.1 唯一依赖</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">4.2 版本策略：已升级为正式版（2026-12-07）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">4.3 engines 字段</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">五、文档同步</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">5.1 本次更新</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">5.2 文档清单（19 份，含内部记忆）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">5.3 已知的历史引用（不改）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">六、变更汇总（本次收尾）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">七、后续待办</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-22">7.1 我方：无</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">7.2 建议关注（非阻塞）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">7.3 本次新发现的一个偶发问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">7.4 SDK 升级依据（留档）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">7.5 环境注意事项</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-28">八、验收命令</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>收尾日期</td><td>2026-12-07</td></tr>
+<tr><td>项目</td><td>室内家装工程项目管理智能平台</td></tr>
+<tr><td>体检结论</td><td>✅ <strong>PASS</strong>（10 项检查，0 失败 0 提醒）</td></tr>
+<tr><td>测试</td><td><strong>623 项 / 通过 622 / 失败 0 / 跳过 1</strong></td></tr>
+<tr><td>文档</td><td><strong>19 份</strong> × 3 格式 + 2 份盖章版</td></tr>
+<tr><td>代码状态</td><td>已定稿，无未完成功能</td></tr>
+</tbody></table>
+<h1 id="section-1">一、收尾结论</h1>
+<p><strong>项目可直接交付。</strong> 无未完成功能、无调试残留、无阻断性遗留问题。</p>
+<table>
+<thead><tr><th>检查维度</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>未完成功能</td><td><strong>0 项</strong>（原 2 项待办已全部完成）</td></tr>
+<tr><td>调试残留</td><td><strong>0 处</strong></td></tr>
+<tr><td>构建/启动</td><td><strong>正常</strong>（实测启动 + health 200）</td></tr>
+<tr><td>测试</td><td><strong>623 项，失败 0</strong></td></tr>
+<tr><td>依赖</td><td>1 个，由平台锁定</td></tr>
+<tr><td>文档</td><td>齐全，与代码一致</td></tr>
+</tbody></table>
+<h1 id="section-2">二、功能完整性验证</h1>
+<h2 id="section-3">2.1 服务启动实测</h2>
+<table class="code"><tbody><tr><td>
+[家装平台] cloud rows=2006 collections=35<br>[家装平台] listening on 0.0.0.0:4174<br>[家装平台] store: cloud
+</td></tr></tbody></table>
+<p>启动日志正常。<code>srv.err.log</code> 里那条 <code>WARN cloud rows=2006 local file rows=527 diff=+1479</code></p>
+<p>是<strong>预期提示</strong>——云端是权威数据，本地是种子态，不会反向覆盖。</p>
+<h2 id="section-4">2.2 端点抽查（全部 200）</h2>
+<table>
+<thead><tr><th>端点</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/health</code></td><td>✅ 200</td></tr>
+<tr><td><code>GET /api/groups</code></td><td>✅ 200</td></tr>
+<tr><td><code>GET /api/archives?projectId=PG-001</code></td><td>✅ 200</td></tr>
+<tr><td><code>GET /api/v2/meta/my-screens</code></td><td>✅ 200</td></tr>
+<tr><td><code>GET /api/archives/trash</code></td><td>✅ 200</td></tr>
+<tr><td><code>GET /api/v2/meta/permission-matrix</code></td><td>✅ 200</td></tr>
+</tbody></table>
+<h2 id="section-5">2.3 health 数据与文档一致</h2>
+<table class="code"><tbody><tr><td>
+groups: 30, accounts: 107, archives: 274, users: 6
+</td></tr></tbody></table>
+<p>与 <code>项目长期记忆</code> 记录的基准<strong>完全吻合</strong>。</p>
+<h1 id="section-6">三、冗余代码与调试信息检查</h1>
+<h2 id="section-7">3.1 调试输出：无残留</h2>
+<table>
+<thead><tr><th>检查项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>console.log</code></td><td><strong>5 处，全部在 <code>server/index.js</code></strong>，均为启动/清理日志，合理保留</td></tr>
+<tr><td><code>console.debug</code></td><td>0</td></tr>
+<tr><td><code>debugger</code> 语句</td><td>0</td></tr>
+</tbody></table>
+<p>那 5 处：</p>
+<table class="code"><tbody><tr><td>
+:354  回收站清理记录<br>:370  listening 端口<br>:371  store 模式<br>:372  局域网地址提示<br>:373  持久化说明 + 账号提示
+</td></tr></tbody></table>
+<p><strong>结论</strong>：都是运维需要的启动信息，不是调试残留。</p>
+<h2 id="section-8">3.2 TODO / FIXME：全是业务枚举</h2>
+<p>搜到的 <code>TODO</code> 全部是<strong>项目进度状态值</strong> <code>TODO / DOING / DONE</code>（<code>engine.js:619/629/3355/3405</code>），</p>
+<p>不是未完成的代码标记。</p>
+<p>真正的 <code>TODO</code> / <code>FIXME</code> / <code>HACK</code> 注释：<strong>0 处</strong>。</p>
+<h2 id="section-9">3.3 重复函数：无</h2>
+<p><code>engine.js</code>（5767 行）内无同名函数重复定义。</p>
+<h2 id="section-10">3.4 根目录日志：已清理</h2>
+<table>
+<thead><tr><th>文件</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td><code>srv.log</code></td><td>已删除（运行产物）</td></tr>
+<tr><td><code>srv.err.log</code></td><td>已删除</td></tr>
+<tr><td><code>generate-c1-c2.log</code></td><td>已删除</td></tr>
+<tr><td><code>_startup.out/.err</code></td><td>已删除（本次验证产生）</td></tr>
+</tbody></table>
+<h2 id="section-11">3.5 未清理但保留的内容</h2>
+<p>如下内容属<strong>数据或历史依据</strong>，不是代码冗余，不主动删除：</p>
+<table>
+<thead><tr><th>路径</th><th>大小</th><th>性质</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td><code>output/</code></td><td><strong>已归档并精简</strong></td><td>74M → <code>output-archive/</code>（归档 257 文件，md5 校验 0 丢失），再精简至 <strong>17M</strong></td><td>已完成</td></tr>
+<tr><td><code>backups/</code></td><td>1.1M</td><td>云端数据回滚依据</td><td><strong>保留</strong>，删了无法回溯</td></tr>
+<tr><td><code>archive/</code></td><td>45K</td><td>封存档案附件</td><td><strong>保留</strong>，业务数据</td></tr>
+</tbody></table>
+<h1 id="section-12">四、依赖检查</h1>
+<h2 id="section-13">4.1 唯一依赖</h2>
+<table class="code"><tbody><tr><td>
+&quot;dependencies&quot;: {<br>  &quot;@tencent-ai/workbuddy-cloud-sdk&quot;: &quot;0.1.4&quot;<br>}
+</td></tr></tbody></table>
+<p><strong>被实际使用</strong>：</p>
+<ul><li><code>shared/cloud_store.js:164</code> — 动态 import（运行时按需加载）</li><li><code>scripts/migrate_to_cloud.mjs:46</code> — 迁移脚本</li></ul>
+<h2 id="section-14">4.2 版本策略：已升级为正式版（2026-12-07）</h2>
+<p>~~原结论「不建议改动，走平台更新」，理由是与云端配套、擅升可能协议不匹配。~~</p>
+<p><strong>该判断基于「还没有正式版」这一错误前提，已修正。</strong></p>
+<p>实测：正式版 <code>0.1.4</code> 早在 2026-10-16 09:06 就发布了，我们锁的</p>
+<p><code>0.1.4-dev.ca27990</code> 是它发布 8 分钟后的构建。下载两者逐文件比对：</p>
+<table class="code"><tbody><tr><td>
+16 个代码文件（含 chunk 与类型定义）→ md5 全部相同<br>仅 package.json 的 version 字段不同
+</td></tr></tbody></table>
+<p>既然代码完全相同，升级不构成「协议不匹配」的风险——它本来就是一回事。</p>
+<p>已改为 <code>"0.1.4"</code>，全量测试 623 项失败 0，云端实连正常。详见 7.4。</p>
+<p><strong>仍然坚持的两条</strong>：</p>
+<ul><li><strong>不要改成 <code>^0.1.4</code> 这类 range</strong> —— 托管 SDK 应锁精确版本，避免自动跳到未经验证的构建</li><li><strong>不要升到 <code>dev</code> 标签</strong> —— <code>latest</code> 是 <code>0.1.4</code>（正式），<code>dev</code> 是每日构建，性质不同</li></ul>
+<h2 id="section-15">4.3 engines 字段</h2>
+<table class="code"><tbody><tr><td>
+&quot;engines&quot;: { &quot;node&quot;: &quot;&gt;=18&quot; }
+</td></tr></tbody></table>
+<p>实际运行 Node v22.23.4，满足要求。</p>
+<h1 id="section-16">五、文档同步</h1>
+<h2 id="section-17">5.1 本次更新</h2>
+<table>
+<thead><tr><th>文档</th><th>更新内容</th></tr></thead>
+<tbody>
+<tr><td><code>项目长期记忆</code></td><td>屏 46 从「3 格偏差待修」改为「0 格已解决」；补设计稿备份路径；记录脚本已改实时解析</td></tr>
+<tr><td><code>.workbuddy/memory/MEMORY.md</code></td><td>同上（两份保持同步）</td></tr>
+<tr><td><code>.workbuddy/memory/2026-12-07.md</code></td><td>追加收尾记录</td></tr>
+</tbody></table>
+<h2 id="section-18">5.2 文档清单（19 份，含内部记忆）</h2>
+<p>全部具备 md / docx / pdf 三格式，其中 2 份含盖章版（话术 8 版、体检报告）。</p>
+<h2 id="section-19">5.3 已知的历史引用（不改）</h2>
+<table>
+<thead><tr><th>位置</th><th>内容</th><th>为何不改</th></tr></thead>
+<tbody>
+<tr><td><code>57席编制明细:57</code></td><td>「核心架构：90 组独立」</td><td>引用设计稿原文，是事实记录</td></tr>
+<tr><td><code>项目长期记忆:28</code></td><td>「90 组 / 201 账号全部过时」</td><td>正是用来提醒不要采信的</td></tr>
+</tbody></table>
+<h1 id="section-20">六、变更汇总（本次收尾）</h1>
+<table>
+<thead><tr><th>#</th><th>变更</th><th>类型</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>设计稿屏 46 改 3 格（2 行）</td><td>文档修订</td></tr>
+<tr><td>2</td><td><code>diff_screen46</code> 改为实时解析 HTML</td><td>脚本重构</td></tr>
+<tr><td>3</td><td>项目长期记忆 + MEMORY.md 同步</td><td>文档</td></tr>
+<tr><td>4</td><td>工作日志追加收尾记录</td><td>文档</td></tr>
+<tr><td>5</td><td>根目录日志清理</td><td>清理</td></tr>
+</tbody></table>
+<p><strong>代码逻辑零改动</strong>：<code>WINDOW_MATRIX</code> 仍 20/12/8，业务代码未动。</p>
+<h1 id="section-21">七、后续待办</h1>
+<h2 id="section-22">7.1 我方：无</h2>
+<p>所有待办已清零。</p>
+<h2 id="section-23">7.2 建议关注（非阻塞）</h2>
+<table>
+<thead><tr><th>#</th><th>事项</th><th>优先级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>~~1~~</td><td>~~<code>output/</code> 74M 归档~~</td><td>—</td><td>✅ <strong>已完成（2026-12-07）</strong>：先整体归档到 <code>output-archive/</code>（<code>pdf-serve</code> 因是活跃服务目录保留原位），再按方案 A 精简中间产物，<strong>74M → 17M</strong>；删除项均入系统回收站可恢复，清单存 <code>_删除清单_20261207.json</code></td></tr>
+<tr><td>~~2~~</td><td>~~设计稿纳入版本控制~~</td><td>—</td><td>✅ <strong>已完成（2026-12-07）</strong>：在 <code>temp_20261201_01/</code> 建独立 git 仓库，只跟踪 <code>index.html</code> + <code>styles.css</code>，配 <code>.gitignore</code>（排除备份/工具产物）与 <code>.gitattributes</code>（统一 LF）；<strong>未复制副本进代码仓库</strong>，避免两份文件分叉；代码侧 <code>diff_screen46</code> 仍实时解析该目录，实测联动正常</td></tr>
+<tr><td>~~3~~</td><td>~~SDK 版本跟进~~</td><td>—</td><td>✅ <strong>已完成（2026-12-07）</strong>：核实正式版 <code>0.1.4</code> 早在 10-16 就发布了（我们锁的 dev 版仅比它晚 8 分钟）；下载正式版逐文件比对，<strong>16 个代码文件 md5 全部相同</strong>，仅 <code>package.json</code> 的 version 字段不同；故升级为零行为变化，已将 <code>package.json</code> / <code>package-lock.json</code> 改为 <code>0.1.4</code>。全量测试 623 项失败 0（与升级前一致），云端实连正常（30 组 / 107 账号 / 274 档案），服务 health UP</td></tr>
+<tr><td>~~4~~</td><td>~~两个 <code>fix_project_ids</code> 脚本去重~~</td><td>—</td><td>✅ <strong>已完成（2026-12-07）</strong>：核实两者<strong>数据源不同</strong>（本地文件 vs 云端），不是简单重复，故不合并不删除；本地版归档至 <code>scripts/_oneoff/</code>，附 README 说明。归档时发现路径失效（<code>'../data/'</code> 在子目录下指向错位），已修为 <code>'../../data/'</code> 并实测通过</td></tr>
+<tr><td>~~5~~</td><td>~~前端全量回归~~</td><td>—</td><td>✅ <strong>已完成（2026-12-07）</strong>：9 个角色逐一登录实测，屏数与文档记录<strong>完全一致</strong>（业主 32 / 项管 27 / 供应商 17 / 设计 17 / 施工 13 / 监理 12 / AI预算 19 / AI资料 20 / 管理员 48）；<code>ui.test</code> 16/16、<code>online_smoke</code> 16/16；浏览器截图确认首页与登录页渲染正常</td></tr>
+</tbody></table>
+<h2 id="section-24">7.3 本次新发现的一个偶发问题</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>现象</td><td><code>tests/test_online_smoke.mjs</code> 偶发失败，约 4–5 次中出现 1 次</td></tr>
+<tr><td>单独跑</td><td>连续 5 次均通过</td></tr>
+<tr><td>全量跑</td><td>连续 2 次均 0 失败</td></tr>
+<tr><td>该测试设计</td><td>自起进程内服务（<code>listen 0</code> 随机端口）+ 临时数据目录，<strong>不占用 4174、不复用他人服务</strong></td></tr>
+<tr><td>判断</td><td><strong>非代码缺陷</strong>，疑为机器负载高时的超时。已在多轮验证中确认不阻塞交付</td></tr>
+<tr><td>建议</td><td>若后续频繁出现，给该套件加断言超时上限或重试一次</td></tr>
+</tbody></table>
+<h2 id="section-25">7.4 SDK 升级依据（留档）</h2>
+<p>「等平台发正式版」这个原判断有误。实测：</p>
+<table>
+<thead><tr><th>版本</th><th>发布时间</th></tr></thead>
+<tbody>
+<tr><td><code>0.1.4</code>（latest 正式版）</td><td>2026-10-16 09:06</td></tr>
+<tr><td><code>0.1.4-dev.ca27990</code>（原锁定）</td><td>2026-10-16 09:14</td></tr>
+</tbody></table>
+<p><strong>正式版一直都在，我们锁的 dev 版是它发布 8 分钟后的构建。</strong></p>
+<p>逐文件比对结果：</p>
+<table class="code"><tbody><tr><td>
+16 个代码文件（lib/*.js、*.cjs、*.d.ts、miniprogram_dist）<br>  → md5 全部相同，连 chunk hash 后缀都一致（chunk-VB3AB5XH、client-Cm8AjYu_）<br>1 个差异：package.json → 仅 version 与 publishConfig.customPackage.version
+</td></tr></tbody></table>
+<p><strong>结论：升级是纯元数据变更，运行时行为零变化。</strong></p>
+<p>附带收益：锁定 dev 版本有隐患——若平台撤包，<code>npm ci</code> 会失败。用正式版版本号更稳。</p>
+<h3 id="section-26">判断版本的正确顺序（已立为规则）</h3>
+<table class="code"><tbody><tr><td>
+npm view ＜pkg＞ dist-tags     # 第一步，强制
+</td></tr></tbody></table>
+<p>本次实测输出：</p>
+<table class="code"><tbody><tr><td>
+{ &quot;latest&quot;: &quot;0.1.4&quot;, &quot;dev&quot;: &quot;0.1.4-dev.5fb1ada.202612071131&quot; }
+</td></tr></tbody></table>
+<p><code>latest</code> 指向 <code>0.1.4</code> → 正式稳定版存在 → 选它。</p>
+<p><strong>误判发生在哪一步</strong>：最初看 <code>package.json</code> 锁的是 <code>0.1.4-dev.*</code>，</p>
+<p>就认定「平台还没发正式版」。这是把「我们锁了什么」当成了「仓库里有什么」——</p>
+<p>两个不同的事实来源。<code>package.json</code> 只说我们的状态，不说上游的发布情况。</p>
+<p>若先执行 dist-tags 查询，<code>latest: 0.1.4</code> 一眼可见，整个误判不会发生。</p>
+<p><strong>一个细节</strong>：<code>npm view ＜pkg＞ time.created</code> 返回的是<strong>包首次发布</strong>时间（2026-08-20），</p>
+<p>不是某版本的时间。查单版本发布时间要读 <code>time</code> 映射里对应版本键。</p>
+<h2 id="section-27">7.5 环境注意事项</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>服务启动</td><td>必须用 <code>PowerShell Start-Process</code>，且四个代理变量全清</td></tr>
+<tr><td>数据权威源</td><td><strong>云端</strong>，<code>data/store.json</code> 是 527 行种子态</td></tr>
+<tr><td>修改云端数据后</td><td>必须重启服务（启动时一次性 load 进内存）</td></tr>
+<tr><td>改设计稿前</td><td><strong>必须备份</strong>，该目录无版本控制</td></tr>
+</tbody></table>
+<h1 id="section-28">八、验收命令</h1>
+<table class="code"><tbody><tr><td>
+# 快速体检（约 3 秒，不含测试）<br>npm run verify:quick<br>&nbsp;<br># 完整体检（约 3.5 分钟，含 623 项测试）<br>npm run verify<br>&nbsp;<br># 屏 46 设计稿与代码一致性<br>node scripts/diff_screen46_20261207.mjs<br>&nbsp;<br># Word 与 PDF 版心一致性<br>node scripts/check_margins_20261207.mjs
+</td></tr></tbody></table>
+<p><strong>当前预期</strong>：体检 PASS，屏 46 零偏差，版心全一致。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

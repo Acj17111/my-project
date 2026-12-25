@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Git 合并拦截的两个固有限制</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Git 合并拦截的两个固有限制</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">摘要</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一、fast-forward 无法被拦截</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">成因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">适用场景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">规避方案</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">二、无远端时 pre-push 不触发</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">成因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">适用场景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">规避方案</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">三、配置建议要点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">必做</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">建议</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">不要做</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">四、当前实际防护能力</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">五、验证记录</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-09</td></tr>
+<tr><td>验证环境</td><td>git 2.55.0.windows.3</td></tr>
+<tr><td>结论来源</td><td>实测，非文档推断</td></tr>
+<tr><td>适用范围</td><td><code>pre-merge-commit</code> / <code>pre-push</code> 类钩子的拦截能力边界</td></tr>
+</tbody></table>
+<h1 id="section-1">摘要</h1>
+<table>
+<thead><tr><th>#</th><th>限制</th><th>能否规避</th><th>兜底手段</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>fast-forward 合并无法被 <code>pre-merge-commit</code> 拦截</td><td><strong>可规避</strong>（用 <code>--no-ff</code>）</td><td><code>post-merge</code> 事后报出</td></tr>
+<tr><td>2</td><td>无远端时 <code>pre-push</code> 不触发</td><td><strong>不可规避</strong>（前置校验就退出）</td><td>有远端后自动生效</td></tr>
+</tbody></table>
+<p>两条都不是配置错误，是 git 自身的设计。下面分别说明成因、适用场景、规避方案与配置要点。</p>
+<h1 id="section-2">一、fast-forward 无法被拦截</h1>
+<h2 id="section-3">成因</h2>
+<p><code>pre-merge-commit</code> 的触发条件是<strong>即将创建一个合并提交</strong>。</p>
+<p>而 fast-forward 的本质是「把当前分支指针直接前移到目标分支」，</p>
+<p><strong>不产生任何新提交</strong>，因此这个钩子没有触发时机。</p>
+<p>实测对照（同一份改动、同一个钩子）：</p>
+<table class="code"><tbody><tr><td>
+A. git merge _t_ff               → Fast-forward<br>   04b74d8 t: ff probe          ← 就是被合进来的那个提交，没有新的合并提交<br>   钩子：未调用<br>&nbsp;<br>B. git merge _t_nff --no-ff      → 产生合并提交<br>   2957d3d Merge branch &#x27;_t_nff&#x27; ← 新建的合并提交<br>   钩子：已调用（输出「合并前文档内容检查」）
+</td></tr></tbody></table>
+<p>也就是说：<strong>钩子没坏，是没有被调用的机会。</strong></p>
+<h2 id="section-4">适用场景</h2>
+<table>
+<thead><tr><th>场景</th><th>是否受影响</th></tr></thead>
+<tbody>
+<tr><td>分支有分叉（双方都有新提交）</td><td>不受影响，本来就是合并提交</td></tr>
+<tr><td>目标分支落后、当前分支领先且无分叉</td><td><strong>受影响</strong>，走 fast-forward</td></tr>
+<tr><td>单人在 master 上直接改</td><td><strong>受影响</strong>，最典型</td></tr>
+<tr><td>多人协作、feature 分支</td><td>多数情况不受影响</td></tr>
+</tbody></table>
+<p>本项目当前正是「单人在 master 上直接提交」，所以踩中的概率很高。</p>
+<h2 id="section-5">规避方案</h2>
+<p><strong>首选：合并时显式加 <code>--no-ff</code></strong></p>
+<table class="code"><tbody><tr><td>
+git merge --no-ff feature-login<br># 把 feature-login 换成实际分支名
+</td></tr></tbody></table>
+<p>代价是历史图多一个合并节点，换来的是「有合并提交 → 钩子一定被调用 → 能真正拦住」。</p>
+<p>对于需要留痕的项目，这个代价是划算的。</p>
+<p><strong>可选：配置 <code>merge.ff = false</code> 全局生效</strong></p>
+<table class="code"><tbody><tr><td>
+git config merge.ff false              # 仅当前仓库<br>git config --global merge.ff false     # 全局
+</td></tr></tbody></table>
+<p>设置后 <code>git merge</code> 默认就走 <code>--no-ff</code>，不必每次手打。</p>
+<p>注意：这会让所有合并都产生合并节点，历史图会变「多节点」。</p>
+<p>若团队习惯线性历史，则只对关键分支加 <code>--no-ff</code>，不要全局设。</p>
+<p><strong>兜底：<code>post-merge</code> 事后报出</strong></p>
+<p>fast-forward 走完之后 <code>post-merge</code> 会被调用。</p>
+<p>它能检测出问题，但<strong>无法撤销本次合并</strong>（工作区已经更新了）。</p>
+<p>本项目的做法是：<code>post-merge</code> 用醒目红框报出 + 说明「本次是 fast-forward，</p>
+<p>钩子不会触发，因此只能事后报」，并给出修正指引。</p>
+<p class="quote">一句话：<code>--no-ff</code> 是<strong>事前拦</strong>，<code>post-merge</code> 是<strong>事后报</strong>。两者不能互相替代， 需要同时具备。</p>
+<h1 id="section-6">二、无远端时 pre-push 不触发</h1>
+<h2 id="section-7">成因</h2>
+<p><code>git push</code> 在<strong>执行任何钩子之前</strong>，先要确定「推到哪儿」。</p>
+<p>没有配置远端时，这个前置步骤就失败了：</p>
+<table class="code"><tbody><tr><td>
+$ git push<br>fatal: No configured push destination.<br>Either specify the URL from the command-line or configure a remote repository using
+</td></tr></tbody></table>
+<p>命令在参数校验阶段直接退出，<strong>根本没有进入钩子执行流程</strong>。</p>
+<p>所以不是钩子被跳过，而是「push 这件事本身没发生」。</p>
+<h2 id="section-8">适用场景</h2>
+<table>
+<thead><tr><th>场景</th><th>pre-push 是否生效</th></tr></thead>
+<tbody>
+<tr><td>无任何远端（纯本地仓库）</td><td><strong>不生效</strong></td></tr>
+<tr><td>有远端但从未 push 过</td><td>生效</td></tr>
+<tr><td>正常配置了 origin</td><td>生效</td></tr>
+<tr><td>直接给 URL 的 push 写法</td><td>生效（会调用）</td></tr>
+</tbody></table>
+<p>本项目当前是第一种：<code>git remote -v</code> 为空。</p>
+<p>所以 <code>pre-push</code> 虽然装好了，但短期内不会被执行——这是环境决定的，不是安装问题。</p>
+<h2 id="section-9">规避方案</h2>
+<p><strong>唯一有效做法：配置远端</strong></p>
+<table class="code"><tbody><tr><td>
+git remote add origin &lt;url&gt;<br>git fetch origin
+</td></tr></tbody></table>
+<p>配好之后无需任何额外操作，<code>pre-push</code> 会自动开始生效。</p>
+<p>实测验证（临时挂一个本地裸仓库当远端）：</p>
+<table class="code"><tbody><tr><td>
+$ git remote add _tmp /d/tmp/remotetest.git<br>$ git push _tmp master<br>──────────────── 合并前文档内容检查 ────────────────<br>[基线] ...<br>  [ PASS ] docs/合并前检查说明_20261209_v1.md
+</td></tr></tbody></table>
+<p><strong>钩子被正常触发并执行</strong>。验证后已移除该临时远端。</p>
+<p><strong>不能用什么替代</strong></p>
+<ul><li>不能靠 <code>post-merge</code> 替代：push 不涉及合并</li><li>不能靠 <code>pre-commit</code> 替代：那是提交时，且本项目有意不装（会打断「先提交再修」的节奏）</li></ul>
+<p>所以无远端期间，<strong>实际上只有 <code>pre-merge-commit</code> 与 <code>post-merge</code> 两道闸在起作用</strong>。</p>
+<p>这足够覆盖本地合并场景；一旦接上远端，<code>pre-push</code> 会自动补上第三道。</p>
+<h1 id="section-10">三、配置建议要点</h1>
+<h2 id="section-11">必做</h2>
+<table>
+<thead><tr><th>#</th><th>配置</th><th>目的</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>合并关键分支时用 <code>git merge --no-ff</code></td><td>保证钩子有触发时机</td></tr>
+<tr><td>2</td><td>新环境拉代码后跑 <code>npm run install:hooks</code></td><td><code>.git/hooks/</code> 不进版本库，不装等于没保护</td></tr>
+<tr><td>3</td><td>用 <code>npm run hooks:status</code> 定期自检</td><td>确认三个钩子都在、都是最新</td></tr>
+</tbody></table>
+<h2 id="section-12">建议</h2>
+<table>
+<thead><tr><th>#</th><th>配置</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>4</td><td>团队统一 <code>merge.ff = false</code></td><td>避免各人习惯不同导致有人绕过拦截；仅在团队接受「非线形历史」时采用</td></tr>
+<tr><td>5</td><td>接上远端后跑一次 <code>git fetch</code></td><td>基线才能从本地 <code>master</code> 升级为 <code>origin/main</code></td></tr>
+<tr><td>6</td><td>紧急放行用 <code>SKIP_DOC_MERGE_CHECK=1</code>，不要删钩子</td><td>留痕、可追溯；删了下次就没人记得装回来</td></tr>
+</tbody></table>
+<h2 id="section-13">不要做</h2>
+<table>
+<thead><tr><th>#</th><th>反模式</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td>7</td><td>认为「装了钩子就万无一失」</td><td>fast-forward 与无远端两种情形仍会漏</td></tr>
+<tr><td>8</td><td>用 <code>git commit --no-verify</code> 绕过</td><td><code>--no-verify</code> 跳过 pre-commit/commit-msg，但<strong>不影响</strong> pre-merge-commit；真绕过要删钩子</td></tr>
+<tr><td>9</td><td>把钩子文件直接手工丢进 <code>.git/hooks/</code></td><td>不进版本库、别人没有、无法 review；应放 <code>scripts/hooks/</code> 再安装</td></tr>
+</tbody></table>
+<h1 id="section-14">四、当前实际防护能力</h1>
+<table>
+<thead><tr><th>情形</th><th>pre-merge-commit</th><th>post-merge</th><th>pre-push</th></tr></thead>
+<tbody>
+<tr><td><code>git merge --no-ff</code></td><td>✅ <strong>拦住</strong></td><td>—</td><td>—</td></tr>
+<tr><td><code>git merge</code>（fast-forward）</td><td>❌ 不触发</td><td>✅ 报出</td><td>—</td></tr>
+<tr><td>直接改 master 后提交</td><td>❌ 不涉及合并</td><td>—</td><td>❌ 无远端</td></tr>
+<tr><td>接上远端后 push</td><td>—</td><td>—</td><td>✅ 会拦住</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：当前有两道实际生效的闸（<code>pre-merge-commit</code> + <code>post-merge</code>），</p>
+<p>第三道（<code>pre-push</code>）已装好，待配置远端后自动启用。</p>
+<h1 id="section-15">五、验证记录</h1>
+<table>
+<thead><tr><th>验证项</th><th>方法</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>fast-forward 是否产生合并提交</td><td><code>git merge _t_ff</code> 后看 <code>git log</code></td><td><strong>无</strong>，指针直接前移</td></tr>
+<tr><td>fast-forward 是否调钩子</td><td>观察是否输出检查信息</td><td><strong>未调用</strong></td></tr>
+<tr><td><code>--no-ff</code> 是否产生合并提交</td><td><code>git log --graph</code></td><td><strong>有</strong> <code>Merge branch '_t_nff'</code></td></tr>
+<tr><td><code>--no-ff</code> 是否调钩子</td><td>观察输出</td><td><strong>已调用</strong></td></tr>
+<tr><td>无远端 push</td><td><code>git push</code></td><td><code>fatal: No configured push destination.</code> 未进钩子</td></tr>
+<tr><td>有远端 push</td><td>临时挂裸仓库后 push</td><td><strong>钩子已执行</strong></td></tr>
+</tbody></table>
+<p>验证后已清理所有测试分支与临时远端，工作区干净。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：git 2.55.0 实测命令输出，非文档推断</p>
+</section>
+</body>
+</html>

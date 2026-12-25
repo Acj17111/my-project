@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>output/ 目录排除版本管理 · 方案与操作指引</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">output/ 目录排除版本管理 · 方案与操作指引</p>
+<p class="cover-meta">编制日期：2026-12-20</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、现状（已生效）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、这次做了什么（两步）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">第 1 步 · 取消跟踪（索引层）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">第 2 步 · 移除例外 + 提交</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、历史归档产物：未删，仍在既有提交里</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">四、排除生效后的影响（必须知道）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">五、要重新纳入某个文件时的操作（git add -f）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">5.1 单次强制加入（最简单）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">5.2 查某个文件当前是否被跟踪 / 是否被忽略</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">5.3 从历史提交里把某个文件「捞回来」（历史没删）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">5.4 把一整个提交（含 output 的旧归档）还原</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">5.5 撤销「排除」（让 output 重新整体回来）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">六、日常判断清单（用起来不迷路）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">七、待你确认的两点</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-20</td></tr>
+<tr><td>状态</td><td>已实施（提交 <code>95f36b4</code>，已推送 <code>origin/main</code>）</td></tr>
+<tr><td>涉及提交</td><td><code>e2e50c7</code>（.sheet-materials 忽略）→ <code>95f36b4</code>（output 全量取消跟踪）</td></tr>
+<tr><td>依据</td><td><code>.gitignore</code> 第 21–30 行（output/* 规则）、<code>git ls-files output</code>（0）、<code>git ls-tree e2e50c7 -- output/</code>（64）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、现状（已生效）</h1>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>git ls-files output</code></td><td><strong>0</strong> —— output/ 下没有文件被跟踪</td></tr>
+<tr><td><code>.gitignore</code> 第 26 行 <code>output/*</code></td><td>覆盖 output/ 下<strong>全部</strong>文件（含 <code>docchk_cache.json</code>、xlsx、md 等）</td></tr>
+<tr><td>原 <code>!output/docchk_cache.json</code> 例外</td><td><strong>已删除</strong>（否则它会继续作为 untracked 出现，见 §五）</td></tr>
+<tr><td><code>.gitignore</code> 第 114 行 <code>.sheet-materials/</code></td><td>覆盖建表素材目录</td></tr>
+<tr><td><code>git status --short</code></td><td>干净（<code>output/</code> 不再出现在状态里）</td></tr>
+<tr><td>磁盘上的文件</td><td>189 个，一个都没删</td></tr>
+</tbody></table>
+<p><code>.gitignore</code> 相关片段（第 21–26 行）：</p>
+<table class="code"><tbody><tr><td>
+# 运行时产物与备份快照<br># 2026-12-20 起 output/ 下全部内容均忽略（含 docchk_cache.json）：<br># 64 个曾被 git add -f 强加的 tracked 文件已用 `git rm --cached -r output/` 取消跟踪<br># （磁盘文件保留），并删掉原先的 `!output/docchk_cache.json` 例外规则。<br># 这里仍写 output/* 而非 output/，与既有习惯一致；两者效果对 output/ 下全部文件等价。<br>output/*
+</td></tr></tbody></table>
+<h1 id="section-2">二、这次做了什么（两步）</h1>
+<h2 id="section-3">第 1 步 · 取消跟踪（索引层）</h2>
+<table class="code"><tbody><tr><td>
+git rm --cached -r output/
+</td></tr></tbody></table>
+<ul><li>把 <strong>64 个</strong>当时被跟踪的 output 文件从索引移除（<code>--cached</code> 只动索引，<strong>磁盘文件保留</strong>）</li><li>这 64 个文件是此前多次 <code>git add -f</code> 强行纳入的（如 <code>7c96962</code>、<code>aa95916</code>、<code>2f05e40</code>、<code>cc6ff98</code> 等提交）</li></ul>
+<h2 id="section-4">第 2 步 · 移除例外 + 提交</h2>
+<ul><li>删 <code>.gitignore</code> 里的 <code>!output/docchk_cache.json</code>（原来这条让该文件被「重新允许」跟踪）</li><li>改注释说明新语义</li><li>提交 <code>95f36b4</code>：<code>chore(gitignore): output/ 下全部取消跟踪（git rm --cached，文件保留）+ 删 docchk_cache 例外</code>（65 个变更 = 64 个 D + 1 个 M）</li><li>推送 <code>origin/main</code>：<code>e2e50c7..95f36b4</code>，pre-push 7 组通过（eol 组 SKIP，因本次无文本文件改动）</li></ul>
+<h1 id="section-5">三、历史归档产物：未删，仍在既有提交里</h1>
+<p><code>git rm --cached</code> 只删索引项，不改历史。历史提交里这 64 个文件的内容完整保留，可随时取回：</p>
+<table>
+<thead><tr><th>归档物</th><th>在哪</th><th>取回方式</th></tr></thead>
+<tbody>
+<tr><td>48 号台账（<code>AI资料员审查问题处理台账_20261219_v*</code>，v1–v39）</td><td><code>8244583</code> 等历史提交 + <code>e2e50c7</code> 那 64 个 tracked 里</td><td><code>git show e2e50c7:output/AI资料员审查问题处理台账_20261219_v1.md</code></td></tr>
+<tr><td>AI 预算员核对产物（汇总表/脚本/结果 JSON）</td><td><code>2f05e40</code> 及之后</td><td><code>git show 2f05e40:output/AI预算员_三档三清单核对脚本_20261220_v1.mjs</code></td></tr>
+<tr><td>表述勘误（<code>表述勘误_工作区状态与缓存diff_20261220_v1.md</code>）</td><td><code>7c96962</code>、<code>aa95916</code></td><td><code>git show aa95916:output/表述勘误_工作区状态与缓存diff_20261220_v1.md</code></td></tr>
+<tr><td>7 组对照表 xlsx</td><td>本地 <code>output/</code>（<strong>从未入库过</strong>，是 <code>.gitignore</code> 忽略状态下生成的）</td><td>—</td></tr>
+</tbody></table>
+<p><strong>核对依据</strong>：</p>
+<ul><li><code>git log --all --name-only -- "output/*" | grep "^output/" | sort -u | wc -l</code> → <strong>64</strong>（历史上曾有 64 个 output 文件进过版本库）</li><li><code>git ls-tree -r --name-only e2e50c7 -- output/</code> → <strong>64</strong>；<code>HEAD</code> → <strong>0</strong>（删除前后对比）</li><li><code>git show e2e50c7:output/表述勘误_...md | head -2</code> → 能正常读出内容</li></ul>
+<p class="quote">注意：<strong>48 号台账 v40 及以后、7 组对照表 xlsx 等从未被跟踪过</strong>（v40 是 <code>git log --all</code> 0 条），它们只存在于本地磁盘。这是既有状态，本次未改变。</p>
+<h1 id="section-6">四、排除生效后的影响（必须知道）</h1>
+<ol><li><strong>对归档文件的修改不再被 git 记录</strong>：<code>output/</code> 下任何文件的增删改，<code>git status</code> 都看不到、<code>git add</code> 也不会收——除非显式 <code>git add -f</code>。</li><li><strong><code>git add .</code> 不会再把 output 带进来</strong>（以前没有 <code>-f</code> 时也进不来，现在更彻底）。</li><li><strong><code>git clean -fd</code> 不会删 output/</strong>：被 <code>.gitignore</code> 忽略的文件默认不被 clean 清理（要 <code>-x</code> 才会）；但这是把双刃剑——危险操作要留心。</li><li><strong>历史仍在</strong>：<code>git log -- output/</code> 仍能查到 74 条与 output 相关的历史提交；<code>git show 提交哈希:output/...</code> 可随时取回旧版本。</li><li><strong>新生成的归档</strong>（如以后的核对表、xlsx、说明 md 落在 <code>output/</code>）默认不进版本库——这是刻意的。</li><li><strong><code>output/docchk_cache.json</code> 也不再跟踪</strong>：它原来靠 <code>!</code> 例外留在版本库里；现在 docchk 全量扫描的缓存只在本地，换机器/清目录后需要重跑 <code>check_changed_docs_content.py --all</code>（约 30 分钟）。这是 §五 要权衡的点。</li></ol>
+<h1 id="section-7">五、要重新纳入某个文件时的操作（git add -f）</h1>
+<h2 id="section-8">5.1 单次强制加入（最简单）</h2>
+<table class="code"><tbody><tr><td>
+# 先确认该文件确实需要进版本库（会被写进历史、推送到远端）<br>git add -f output/某文件.md<br>git commit -m &quot;docs: 归档 某文件（output/，git add -f）&quot;<br>./scripts/push_retry_20261220.sh origin main
+</td></tr></tbody></table>
+<ul><li><code>-f</code> 是必须的：没有它，<code>git add output/某文件.md</code> 会被 <code>.gitignore</code> 直接拒绝（<code>The following paths are ignored by one of your .gitignore files</code>）</li><li>入库后该文件<strong>进入 tracked 状态</strong>，之后再改就会被正常记录（跟以前一致）</li></ul>
+<h2 id="section-9">5.2 查某个文件当前是否被跟踪 / 是否被忽略</h2>
+<table class="code"><tbody><tr><td>
+git ls-files output | wc -l                 # 0 = output 下无 tracked<br>git check-ignore -v output/某文件.md        # 命中 .gitignore:26:output/*<br>git log --oneline -- output/某文件.md       # 有记录=曾被跟踪；空=从未跟踪
+</td></tr></tbody></table>
+<h2 id="section-10">5.3 从历史提交里把某个文件「捞回来」（历史没删）</h2>
+<table class="code"><tbody><tr><td>
+# 只是取回磁盘（不提交）<br>git show e2e50c7:output/某文件.md &gt; output/某文件.md<br>&nbsp;<br># 或直接检出到工作区（会被 .gitignore 忽略，但不影响磁盘内容）<br>git checkout e2e50c7 -- output/某文件.md
+</td></tr></tbody></table>
+<h2 id="section-11">5.4 把一整个提交（含 output 的旧归档）还原</h2>
+<table class="code"><tbody><tr><td>
+git checkout e2e50c7 -- output/          # 还原 e2e50c7 时的 64 个 output 文件（会覆盖本地同名文件，谨慎）
+</td></tr></tbody></table>
+<p class="quote">⚠️ 先确认本地没有更新的版本（比如后来改过的 md），再执行；或先备份。</p>
+<h2 id="section-12">5.5 撤销「排除」（让 output 重新整体回来）</h2>
+<p>如果哪天想恢复成「output 全部被跟踪」：</p>
+<table class="code"><tbody><tr><td>
+# ① 把 .gitignore 的 output/* 规则改回来或删掉<br># ② 重新 add<br>git add -f output/<br>git commit -m &quot;chore(gitignore): 恢复 output 跟踪&quot;
+</td></tr></tbody></table>
+<p class="quote">一次性把 189 个文件加进来（含大体积 xlsx/pdf/png），提交会很重；更建议按 §5.1 只挑需要的。</p>
+<h1 id="section-13">六、日常判断清单（用起来不迷路）</h1>
+<table>
+<thead><tr><th>问题</th><th>命令</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>output 还有被跟踪的吗</td><td><code>git ls-files output | wc -l</code></td><td>0</td></tr>
+<tr><td>某个 output 文件被忽略了吗</td><td><code>git check-ignore -v output/xxx</code></td><td>命中 <code>.gitignore:26:output/*</code></td></tr>
+<tr><td>某个 output 文件历史上跟踪过吗</td><td><code>git log --oneline -- output/xxx</code></td><td>有 = 有；空 = 从未跟踪</td></tr>
+<tr><td>历史里都清掉了吗</td><td><code>git log --all --oneline -- "output/*" | wc -l</code></td><td>74（历史提交数，非当前文件数）</td></tr>
+<tr><td>工作区状态</td><td><code>git status --short</code></td><td>干净（output 改动不出现）</td></tr>
+<tr><td>备份文件去哪了</td><td><code>ls output/</code></td><td>189 个都在（磁盘）</td></tr>
+</tbody></table>
+<h1 id="section-14">七、待你确认的两点</h1>
+<ol><li><strong><code>output/docchk_cache.json</code> 不再版本化</strong>：原来靠 <code>!</code> 例外入库，现在被 <code>output/*</code> 挡住。若你希望它继续入库，需要：</li><li>在 <code>.gitignore</code> 恢复 <code>!output/docchk_cache.json</code>（放在 <code>output/*</code> 之后）</li><li><code>git add -f output/docchk_cache.json</code> 并提交</li></ol>
+<p class="quote">这是唯一一个「从跟踪变不跟踪」可能带来不便的文件：它丢了就要重跑全量扫描（约 30 分钟）。要不要保留，你说一声。</p>
+<ol><li><strong>新产出 html/xlsx 等是否要入库</strong>：默认不进。若某个产品的交付物需要版本化，用 §5.1 的 <code>git add -f</code> 单独加。</li></ol>
+<p><strong>参考</strong>：<code>.gitignore</code>（第 21–26、112–114 行）；提交 <code>95f36b4</code>、<code>e2e50c7</code>；<code>git ls-tree -r --name-only e2e50c7 -- output/</code>（64）；<code>git ls-files output</code>（0）</p>
+<p><strong>生成时间</strong>：2026-12-20</p>
+</section>
+</body>
+</html>

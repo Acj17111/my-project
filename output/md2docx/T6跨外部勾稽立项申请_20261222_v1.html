@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T6 跨外部勾稽立项申请（裁决 3 · 缺口③）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T6 跨外部勾稽立项申请（裁决 3 · 缺口③）</p>
+<p class="cover-meta">编制日期：2026-12-22</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、立项背景（为什么要做）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 现在是什么样</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 能做什么、不能做什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 不做的后果（保留现状的成本）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、目标与范围</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 立项目标（一句话）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 在范围（必须做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.3 不在范围（明确不做）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">三、立项条件（满足即立项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">四、立项流程（标准 6 步，本次所处位置）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">4.1 各步「准入 / 准出」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.2 审批方式（建议二选一）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、工作量评估与排期</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">六、验收标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">七、待确认（立项审批事项）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">审批记录（立项结论落此处）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">八、相关文档</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>立项编号</td><td><strong>TC-T6-20261222-01</strong></td></tr>
+<tr><td>申请日期</td><td>2026-12-22</td></tr>
+<tr><td>申请方</td><td>AI 预算员职责线（主理人）</td></tr>
+<tr><td>关联裁决</td><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code> §二 裁决 3 · 跨外部勾稽（缺口③）</td></tr>
+<tr><td>现状基线</td><td>模型已就绪：<code>budgetItems.measuredQty</code> 字段 + <code>C13</code> 偏差检查（默认阈值 5%，<code>ITEM_DEVIATION_THRESHOLD=0.05</code>）；<strong>外部数据源 = 0</strong>（无人填实测值、无口径）</td></tr>
+<tr><td>依据</td><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code> §2 裁决 3 · <code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code> §3 · <code>docs/AI预算员后续工作范围与目标说明_20261222_v1.md</code> §3.2</td></tr>
+<tr><td>文档性质</td><td><strong>立项申请 + 流程定义</strong>，不含代码改动</td></tr>
+</tbody></table>
+<h1 id="section-1">一、立项背景（为什么要做）</h1>
+<h2 id="section-2">1.1 现在是什么样</h2>
+<table>
+<thead><tr><th>层</th><th>现状</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>字段</td><td><code>measuredQty</code>（可选，number ≥0）已入 <code>budgetItems</code> 模型</td><td><code>shared/budget_items.js:71</code></td></tr>
+<tr><td>校验</td><td>非法值报 <code>INVALID_MEASURED_QTY</code>；缺省不写该键</td><td><code>shared/budget_items.js:168-171</code></td></tr>
+<tr><td>偏差检查</td><td><code>C13</code>：<code>deviation = (measuredQty - quantity) / quantity</code>，绝对值 &gt; 阈值（默认 5%）判红；<strong>无 measuredQty 不追加 C13</strong>（既有 21 项不变）</td><td><code>shared/budget_items.js:424-446</code></td></tr>
+<tr><td>前端</td><td>屏 33「跨外部勾稽」卡片（T6 只读）：C13 超阈/全过/未量测</td><td><code>public/v2/index.html</code>、<code>public/v2/skeleton.js</code></td></tr>
+</tbody></table>
+<h2 id="section-3">1.2 能做什么、不能做什么</h2>
+<table>
+<thead><tr><th>能</th><th>不能</th></tr></thead>
+<tbody>
+<tr><td>条目录了 <code>measuredQty</code> 就自动判 C13 偏差</td><td>从权威外部数据源（图纸工程量/实测/结算回传）取数</td></tr>
+<tr><td>无实测值时如实显示「未量测」</td><td>判断「谁该填实测值」「口径谁定」</td></tr>
+<tr><td>阈值可被 <code>opts.deviationThreshold</code> 覆盖</td><td>自动触发外部拉取</td></tr>
+</tbody></table>
+<p><strong>一句话</strong>：字段与 C13 已落地，<strong>缺的是「外部数据源」与「口径裁决」</strong>。</p>
+<h2 id="section-4">1.3 不做的后果（保留现状的成本）</h2>
+<table>
+<thead><tr><th>后果</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>跨外部勾稽形同虚设</td><td>没数据源 → C13 永远「未量测」</td></tr>
+<tr><td>清单只能书内自洽</td><td>无法与真实工程量对账</td></tr>
+</tbody></table>
+<h1 id="section-5">二、目标与范围</h1>
+<h2 id="section-6">2.1 立项目标（一句话）</h2>
+<p><strong>接入权威「工程实际数据源」（图纸工程量 / 现场实测 / 结算回传）：补「谁填 measuredQty、口径谁定」的链路，让 <code>C13</code> 从「无实测值不触发」变成「有实测值可判偏差」。外部取数经受控适配层，不联网不硬编码。</strong></p>
+<h2 id="section-7">2.2 在范围（必须做）</h2>
+<table>
+<thead><tr><th>#</th><th>交付物</th><th>对应</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>数据源契约</strong>：外部数据源 → <code>measuredQty</code>（按 <code>budgetItems</code> 行键映射），支持导入/回传</td><td>设计稿 §6</td></tr>
+<tr><td>2</td><td><strong>受控导入适配层</strong>（参考 <code>takeoff_adapter.js</code> 同构）：默认不执行、不联网、不 hardcode 源</td><td>与 T4 同范</td></tr>
+<tr><td>3</td><td><strong>口径定义</strong>：偏差公式/阈值（默认 5%，可覆盖）与其业务口径固化</td><td><code>shared/budget_items.js:47-50</code></td></tr>
+<tr><td>4</td><td><strong>C13 端到端</strong>：有 measuredQty → C13 生效；无 → 仍不触发（既有 21 项不变）</td><td><code>shared/budget_items.js:424</code></td></tr>
+<tr><td>5</td><td><strong>测试</strong>：导入映射 / 口径 / C13 红绿 / 无数据不误报</td><td><code>tests/test_budget_items_v2.mjs</code> 增补 + 新测试</td></tr>
+</tbody></table>
+<h2 id="section-8">2.3 不在范围（明确不做）</h2>
+<table>
+<thead><tr><th>不做</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>自动联网抓外部数据</td><td>当前基线不联网；由业务提供数据源与接口</td></tr>
+<tr><td>改金额算法 / 档位 / 权限矩阵</td><td>边界不变量</td></tr>
+<tr><td>改 <code>C13</code> 既有语义（无 measuredQty 不追加）</td><td>保持既有 21 项断言零改动</td></tr>
+<tr><td>自动修正 <code>quantity</code></td><td>勾稽输出偏差，不自动改写预算量</td></tr>
+<tr><td>引入 LLM（裁决 2）</td><td>属 T5</td></tr>
+</tbody></table>
+<h1 id="section-9">三、立项条件（满足即立项）</h1>
+<table>
+<thead><tr><th>#</th><th>条件</th><th>状态</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>缺口与范围已定义</td><td>✅ 满足</td><td><code>AI预算员边界复核立项_20261220_v1.md</code> §二 裁决 3</td></tr>
+<tr><td>2</td><td>模型字段已就绪</td><td>✅ 满足</td><td><code>measuredQty</code>（budget_items.js:71）</td></tr>
+<tr><td>3</td><td>偏差检查已就绪</td><td>✅ 满足</td><td><code>C13</code>（budget_items.js:424–446）</td></tr>
+<tr><td>4</td><td>阈值可覆盖</td><td>✅ 满足</td><td><code>ITEM_DEVIATION_THRESHOLD=0.05</code> / <code>opts.deviationThreshold</code></td></tr>
+<tr><td>5</td><td>不动既有语义</td><td>✅ 满足</td><td>无 measuredQty 不追加 C13</td></tr>
+<tr><td>6</td><td>可回滚</td><td>✅ 满足</td><td>不接数据源即回到「未量测」现状</td></tr>
+<tr><td>7</td><td>有验收标准</td><td>✅ 满足</td><td>本文 §六</td></tr>
+<tr><td>8</td><td>工作量评估</td><td>✅ 已估</td><td>本文 §五</td></tr>
+<tr><td>9</td><td><strong>数据源 + 口径 + 负责人</strong></td><td>⬜ <strong>数据源/口径待业务提供</strong>（审批已过，项目可启动但前置未齐）</td><td>见 §七 P2/P4</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：技术就绪；<strong>前置依赖是「业务提供权威数据源 + 口径裁决」</strong>，缺它无法开工。</p>
+<h1 id="section-10">四、立项流程（标准 6 步，本次所处位置）</h1>
+<table class="code"><tbody><tr><td>
+① 需求提出 ──→ ② 设计稿 ──→ ③ 立项申请（本文件） ──→ ④ 立项审批 ──→ ⑤ 实施 ──→ ⑥ 验收
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>步骤</th><th>内容</th><th>产出</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>① 需求提出</td><td>缺口③ 跨外部勾稽</td><td><code>AI预算员边界复核立项_20261220_v1.md</code> §二 裁决 3</td><td>✅ 已完成</td></tr>
+<tr><td>② 设计稿</td><td>数据源契约 + 受控导入 + 口径</td><td>本文 §二 可视为最小设计</td><td>✅ 本次完成（轻量）</td></tr>
+<tr><td>③ <strong>立项申请</strong></td><td>本文件</td><td><code>docs/T6跨外部勾稽立项申请_20261222_v1.md</code></td><td>✅ 本次完成</td></tr>
+<tr><td>④ <strong>立项审批</strong></td><td>用户/负责人拍板：批准 / 退回改 / 暂缓</td><td>审批结论</td><td>✅ <strong>已批准</strong>（2026-12-23，见 §七）</td></tr>
+<tr><td>⑤ 实施</td><td>按 §二 实施清单</td><td>代码 + 测试</td><td>⬜ 未开始</td></tr>
+<tr><td>⑥ 验收</td><td>按 §六 验收清单逐条过</td><td>验收结论</td><td>⬜ 未开始</td></tr>
+</tbody></table>
+<h2 id="section-11">4.1 各步「准入 / 准出」</h2>
+<table>
+<thead><tr><th>步骤</th><th>准入（进此步前要有）</th><th>准出（从此步出去要交出）</th></tr></thead>
+<tbody>
+<tr><td>② 设计稿</td><td>缺口已定义</td><td>数据源契约 + 受控导入 + 口径</td></tr>
+<tr><td>③ 立项申请</td><td>设计稿完成</td><td>背景/目标/范围/条件/工作量/验收</td></tr>
+<tr><td>④ 立项审批</td><td>申请文档</td><td>明确结论：批准 / 退回 / 暂缓（记入 §七）</td></tr>
+<tr><td>⑤ 实施</td><td>审批 = 批准</td><td>代码 + 测试全绿</td></tr>
+<tr><td>⑥ 验收</td><td>实施完成</td><td>验收清单逐条勾选</td></tr>
+</tbody></table>
+<h2 id="section-12">4.2 审批方式（建议二选一）</h2>
+<table>
+<thead><tr><th>方式</th><th>适用</th><th>操作</th></tr></thead>
+<tbody>
+<tr><td><strong>A. 用户直接拍板</strong></td><td>本案</td><td>你回「T6 立项批准」→ 进入 §五 实施</td></tr>
+<tr><td>B. 评审会</td><td>大项目</td><td>组织评审，记录结论</td></tr>
+</tbody></table>
+<p><strong>本案建议 A</strong>（但须先由业务提供数据源与口径）。</p>
+<h1 id="section-13">五、工作量评估与排期</h1>
+<table>
+<thead><tr><th>交付物</th><th>文件</th><th>量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>数据源契约 + 映射</td><td><code>shared/</code>（新增导入模块）</td><td>小~中</td><td>外部 → measuredQty 的键映射</td></tr>
+<tr><td>受控导入适配层</td><td><code>shared/</code>（参考 takeoff_adapter 同构）</td><td>小~中</td><td>默认不执行、不联网、不硬编码</td></tr>
+<tr><td>口径固化</td><td><code>shared/budget_items.js</code> 文档/常量</td><td>小</td><td>公式/阈值已存在，补约定</td></tr>
+<tr><td>C13 端到端</td><td><code>shared/budget_items.js</code></td><td>小</td><td>已就绪，补数据路径</td></tr>
+<tr><td>测试</td><td><code>tests/</code>（增补）</td><td>中</td><td>导入/口径/C13/无数据</td></tr>
+</tbody></table>
+<p><strong>总量级</strong>：中（模型已就绪，主要是「数据源接入 + 口径」）。</p>
+<p><strong>排期</strong>：审批通过后按 §四 步骤 ⑤ 实施，先做「契约 + 受控导入」，再做「口径 + 测试」。</p>
+<h1 id="section-14">六、验收标准</h1>
+<table>
+<thead><tr><th>#</th><th>验收项</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>有实测值 → C13 生效</td><td>条目带 <code>measuredQty</code> 且超阈 → C13 红</td></tr>
+<tr><td>A2</td><td>无实测值 → 不触发</td><td>无 <code>measuredQty</code> → 不追加 C13（既有 21 项不变）</td></tr>
+<tr><td>A3</td><td>外部导入映射正确</td><td>数据源键 → <code>budgetItems</code> 行映射正确，非法值被拒</td></tr>
+<tr><td>A4</td><td>受控导入不越界</td><td>默认不执行；不联网不硬编码；<code>check_script_sideeffects --shared</code> 通过</td></tr>
+<tr><td>A5</td><td>口径固化</td><td>阈值默认 5%、可覆盖；文档与实现一致</td></tr>
+<tr><td>A6</td><td>既有语义不回归</td><td>C1–C13 断言全绿</td></tr>
+<tr><td>A7</td><td>可回滚</td><td>不接数据源即回到「未量测」现状</td></tr>
+</tbody></table>
+<h1 id="section-15">七、待确认（立项审批事项）</h1>
+<table>
+<thead><tr><th>#</th><th>待确认项</th><th>建议</th><th>结论</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>P1</td><td><strong>是否批准立项</strong></td><td>批准</td><td>✅ <strong>批准</strong></td><td>决定是否进入实施</td></tr>
+<tr><td>P2</td><td>权威数据源是哪个</td><td>业务指定（图纸工程量 / 现场实测 / 结算回传）</td><td>⬜ 仍待确认（业务前置，缺它不开工）</td><td>前置依赖，缺它不开工</td></tr>
+<tr><td>P3</td><td>口径谁定（偏差公式/阈值）</td><td>沿用 <code>C13</code> 5% 默认、可覆盖</td><td>✅ 按建议采纳</td><td>影响 §二 ④</td></tr>
+<tr><td>P4</td><td>谁填 measuredQty</td><td>业务/外部回传</td><td>⬜ 仍待确认（业务前置）</td><td>影响 §二 ①</td></tr>
+<tr><td>P5</td><td>负责人（谁批、谁验收）</td><td>用户（你）</td><td>✅ 用户批 + 用户验收</td><td>流程完整性</td></tr>
+</tbody></table>
+<h2 id="section-16">审批记录（立项结论落此处）</h2>
+<p>（格式：日期｜结论｜审批人｜备注）</p>
+<ul><li>2026-12-23｜<strong>批准</strong>（TC-T6-20261222-01）｜用户（项目主理人）｜用户确认「T4/T5/T6 都批」；P3 按建议采纳（沿用 C13 5% 默认、可覆盖）、P5 用户批 + 用户验收；<strong>P2（权威数据源）与 P4（谁填 measuredQty）为业务前置，仍待业务提供，缺它不开工</strong>（见 §三 第 9 条）。批准后进入 §四 第 ⑤ 步实施。</li></ul>
+<h1 id="section-17">八、相关文档</h1>
+<ul><li><code>docs/AI预算员边界复核立项_20261220_v1.md</code>（裁决 3 原始定义）</li><li><code>docs/AI预算员后续工作范围与目标说明_20261222_v1.md</code> §3.2（T6 状态）</li><li><code>docs/清单条目查漏_O2立项申请_20261218_v1.md</code>（立项申请范式）</li><li><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code> §3</li></ul>
+<p><strong>生成时间</strong>：2026-12-22</p>
+<p><strong>申请状态</strong>：✅ <strong>已批准</strong>（2026-12-23，见 §七 审批记录）</p>
+<p><strong>实施状态</strong>：未开始（审批已通过，待进入 §四 第 ⑤ 步）</p>
+<p><strong>本文不含代码改动</strong>，仅为立项申请 + 流程定义</p>
+</section>
+</body>
+</html>

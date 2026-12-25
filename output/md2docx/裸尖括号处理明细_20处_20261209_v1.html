@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>裸尖括号处理明细（15 处 + 发现 5 处）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">裸尖括号处理明细（15 处 + 发现 5 处）</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、统一处理方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、15 处逐条</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、处理中新发现的 5 处（扫描器盲区）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">这暴露的工具缺陷</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">四、处理后的实测效果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">五、改动规模核验</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">六、遗留的工具缺陷</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">七、当前状态</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>处理日期</td><td>2026-12-09</td></tr>
+<tr><td>原有待处理</td><td>15 处</td></tr>
+<tr><td>处理中额外发现</td><td>5 处（扫描器盲区）</td></tr>
+<tr><td><strong>实际修改</strong></td><td><strong>20 处</strong></td></tr>
+<tr><td>涉及文件</td><td>10 份 md</td></tr>
+<tr><td>修改方式</td><td>裸尖括号 → 全角（只换字符，不改措辞）</td></tr>
+<tr><td>校验结果</td><td>全仓裸尖括号 0 处；12 份 docx 缺失全为 0</td></tr>
+</tbody></table>
+<h1 id="section-1">一、统一处理方式</h1>
+<p>沿用 <code>48屏与API对照表</code> 的做法：</p>
+<table>
+<thead><tr><th>项</th><th>做法</th></tr></thead>
+<tbody>
+<tr><td>符号</td><td>小于号改为全角左尖，大于号改为全角右尖</td></tr>
+<tr><td>其余字符</td><td><strong>一律不动</strong>（引号、粗体标记、行内代码反引号）</td></tr>
+<tr><td>行号</td><td>不动</td></tr>
+<tr><td>措辞</td><td>不改</td></tr>
+</tbody></table>
+<p><strong>为什么只改符号</strong>：视觉上几乎无差别，读者看不出被改过；渲染器不再当标签，内容不再被吞；语义不变（仍是「小于」「大于」）。</p>
+<h1 id="section-2">二、15 处逐条</h1>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>行</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>48屏真实浏览器渲染验证报告</code></td><td>138</td><td>文本过少（<strong>＜</strong>40 字）</td><td>文本过少（<strong>＜</strong>40 字）</td></tr>
+<tr><td>2</td><td><code>CSS变量速查表</code></td><td>41</td><td>28 <strong>＞</strong> 17 <strong>＞</strong> 14 <strong>＞</strong> 12.5 <strong>＞</strong> 12 <strong>＞</strong> 10.5 <strong>＞</strong> 10</td><td>28 <strong>＞</strong> 17 <strong>＞</strong> 14 <strong>＞</strong> …</td></tr>
+<tr><td>3</td><td><code>phase1_architecture</code></td><td>38</td><td>D-09 <strong>＞</strong> 本文任何表述 <strong>＞</strong> 成员默认假设</td><td>D-09 <strong>＞</strong> 本文任何表述 <strong>＞</strong> …</td></tr>
+<tr><td>4</td><td><code>phase5_online_acceptance</code></td><td>54</td><td>「<strong>＞</strong>= 基线」</td><td>「<strong>＞</strong>= 基线」</td></tr>
+<tr><td>5</td><td><code>v2接口存在性校验评估</code></td><td>213</td><td><strong>＜</strong> 0.2 秒</td><td><strong>＜</strong> 0.2 秒</td></tr>
+<tr><td>6</td><td><code>云端全量备份说明</code></td><td>180</td><td>1501 行 <strong>＞</strong> SDK</td><td>1501 行 <strong>＞</strong> SDK</td></tr>
+<tr><td>7</td><td><code>体检命令手册</code></td><td>293</td><td>**\<em>\</em>＞<strong> 3 格</strong>\*\***</td><td>**\<em>\</em>＞<strong> 3 格</strong>\*\***</td></tr>
+<tr><td>8</td><td><code>体检命令手册</code></td><td>322</td><td><strong>＞</strong>3 格说明误改</td><td><strong>＞</strong>3 格说明误改</td></tr>
+<tr><td>9</td><td><code>平台全面体检报告</code></td><td>134</td><td>48 <strong>＜</strong> 当前</td><td>48 <strong>＜</strong> 当前</td></tr>
+<tr><td>10</td><td><code>平台全面体检报告</code></td><td>377</td><td>48 <strong>＜</strong> 120</td><td>48 <strong>＜</strong> 120</td></tr>
+<tr><td>11</td><td><code>平台全面体检报告</code></td><td>401</td><td>19ms→<strong>＜</strong>1ms</td><td>19ms→<strong>＜</strong>1ms</td></tr>
+<tr><td>12</td><td><code>方案B落地说明</code></td><td>213</td><td>恒 <strong>＞</strong> 0</td><td>恒 <strong>＞</strong> 0</td></tr>
+<tr><td>13</td><td><code>页脚排版待验证项清单</code></td><td>201</td><td>25mm <strong>＞</strong> bottom</td><td>25mm <strong>＞</strong> bottom</td></tr>
+<tr><td>14</td><td><code>项目长期记忆</code></td><td>311</td><td>「无权限 · <strong>＜</strong>角色<strong>\＞</strong>」</td><td>「无权限 · <strong>＜</strong>角色<strong>＞</strong>」</td></tr>
+<tr><td>15</td><td><code>预算重议流程_契约裁决</code></td><td>620</td><td>，<strong>＞</strong>1 时告警</td><td>，<strong>＞</strong>1 时告警</td></tr>
+</tbody></table>
+<h1 id="section-3">三、处理中新发现的 5 处（扫描器盲区）</h1>
+<p>改完 15 处后重跑转换，<code>体检命令手册</code> 仍报缺失 3、<code>平台全面体检报告</code> 仍报缺失 1。</p>
+<p>排查发现：<strong>这 5 处位于行内代码内，扫描器按规则排除了它们，但转换器不会排除</strong>。</p>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>行</th><th>原内容</th><th>改法</th></tr></thead>
+<tbody>
+<tr><td>16</td><td><code>体检命令手册</code></td><td>118</td><td>npm view 加 pkg 占位符，后接 dist-tags（原文为行内代码）</td><td>→ 占位符改全角尖括号</td></tr>
+<tr><td>17</td><td><code>体检命令手册</code></td><td>119</td><td>npm view 加 pkg 占位符，后接 time --json（原文为行内代码）</td><td>→ 占位符改全角尖括号</td></tr>
+<tr><td>18</td><td><code>体检命令手册</code></td><td>~215</td><td>--save-dir 加 path 占位符（原文为行内代码）</td><td>→ 占位符改全角尖括号</td></tr>
+<tr><td>19</td><td><code>平台全面体检报告</code></td><td>334</td><td>esc() 覆盖 与号、小于号、大于号、双引号、单引号 五字符</td><td>改为文字描述「五个字符（与号、小于号、大于号、双引号、单引号）」</td></tr>
+<tr><td>20</td><td>同上</td><td>334</td><td>同上（同一行的与号与引号）</td><td>同上</td></tr>
+</tbody></table>
+<p class="quote">第 19/20 是同一行：与号与全角符号紧邻时仍会被误判， 直接把整段符号列表改为文字描述，一次解决。</p>
+<h2 id="section-4">这暴露的工具缺陷</h2>
+<p><code>scan_bare_angles_md.py</code> 排除了行内代码，理由是「渲染器按代码处理」。</p>
+<p><strong>但实测转换器不按这个规则</strong> —— 行内代码里的 <code>&lt;pkg&gt;</code> 照样被吞。</p>
+<p>已记录，见第六节。</p>
+<h1 id="section-5">四、处理后的实测效果</h1>
+<table>
+<thead><tr><th>文件</th><th>处理前缺失</th><th>处理后缺失</th></tr></thead>
+<tbody>
+<tr><td><code>48屏真实浏览器渲染验证报告</code></td><td>1</td><td><strong>0</strong></td></tr>
+<tr><td><code>CSS变量速查表</code></td><td>1</td><td><strong>0</strong></td></tr>
+<tr><td><code>phase1_architecture</code></td><td>0</td><td><strong>0</strong></td></tr>
+<tr><td><code>phase5_online_acceptance</code></td><td>0</td><td><strong>0</strong></td></tr>
+<tr><td><code>v2接口存在性校验评估</code></td><td>1</td><td><strong>0</strong></td></tr>
+<tr><td><code>云端全量备份说明</code></td><td>0</td><td><strong>0</strong></td></tr>
+<tr><td><code>体检命令手册</code></td><td>3</td><td><strong>0</strong></td></tr>
+<tr><td><code>平台全面体检报告</code></td><td>1</td><td><strong>0</strong></td></tr>
+<tr><td><code>方案B落地说明</code></td><td>0</td><td><strong>0</strong></td></tr>
+<tr><td><code>页脚排版待验证项清单</code></td><td>1</td><td><strong>0</strong></td></tr>
+<tr><td><code>项目长期记忆</code></td><td>0</td><td><strong>0</strong></td></tr>
+<tr><td><code>预算重议流程_契约裁决</code></td><td>0</td><td><strong>0</strong></td></tr>
+</tbody></table>
+<p>12 份 docx 全部「缺失 0」。</p>
+<h1 id="section-6">五、改动规模核验</h1>
+<table class="code"><tbody><tr><td>
+git diff --numstat -- docs/*.md<br>总计 +19 -19
+</td></tr></tbody></table>
+<p><strong>增删完全对称</strong>，证明只替换了字符，没有增删行、没有改措辞。</p>
+<p>单文件最多 5 行（<code>体检命令手册</code>），最少 1 行。</p>
+<h1 id="section-7">六、遗留的工具缺陷</h1>
+<p><code>scripts/scan_bare_angles_md.py</code> 的排除规则有一条与转换器实际行为不符：</p>
+<table>
+<thead><tr><th>规则</th><th>扫描器</th><th>转换器</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>代码围栏内不转义</td><td>排除</td><td><strong>也吞</strong></td><td>需复核</td></tr>
+<tr><td>行内代码不转义</td><td>排除</td><td><strong>也吞</strong></td><td><strong>已证不符</strong></td></tr>
+</tbody></table>
+<p><strong>影响</strong>：扫描报 0 处，不代表转换不丢内容。</p>
+<p><strong>当前缓解</strong>：以 <code>md2docx_batch.py</code> 的「缺失 N」为最终判据，不以扫描结果为唯一依据。</p>
+<p><strong>建议</strong>：后续把扫描器改为「行内代码也检查」，或直接以转换缺失数为准。</p>
+<h1 id="section-8">七、当前状态</h1>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>全仓裸尖括号扫描</td><td><strong>0 处</strong>（105 份 md）</td></tr>
+<tr><td>三件套</td><td><strong>100 份齐全</strong></td></tr>
+<tr><td>交付件时效性</td><td><strong>200 个均不早于源 md</strong></td></tr>
+<tr><td>体检</td><td><strong>PASS / 16 项 / 失败 0</strong></td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：<code>scripts/fix_bare_angles_15.py</code> 执行记录 + <code>md2docx_batch.py</code> 实测缺失数 + <code>git diff --numstat</code></p>
+</section>
+</body>
+</html>

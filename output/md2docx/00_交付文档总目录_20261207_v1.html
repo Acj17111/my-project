@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>交付文档总目录 · 权限体系</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">交付文档总目录 · 权限体系</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、先看这个：一页交付结论</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">已完成（无需对方动作）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">待对方处理（2 项，均非代码缺陷）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、按角色找文档</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">如果你是对方负责人（只想知道交付了什么、还差什么）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">如果你是设计稿维护方（要改那 3 格）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">如果你是产品侧（要回答供应商与结算的关系）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">如果你是研发（要动代码）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">如果你是后来接手的人（想了解这次做了什么）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">三、全部文档清单（23 份）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">四、关键结论速查</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">屏 46 的 3 格偏差</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">供应商与结算的三种可能</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">三条路径终点相同</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">五、验证方式</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">对方可自行复验</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">六、文档之间的关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">七、发放建议</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote"><strong>这份是入口。</strong> 收到一堆文档不知从哪看起时，先看这一页。 按「你是谁」找到对应章节，那里写明该看哪几份、什么顺序。</p>
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>交付日期</td><td>2026-12-07</td></tr>
+<tr><td>交付范围</td><td>窗口准入 · 菜单准入 · 档案软删除与回收站 · 交付文档体系</td></tr>
+<tr><td>文档份数</td><td><strong>23 份</strong>（含本目录；除内部记忆外均为 md / docx / pdf 三格式）</td></tr>
+<tr><td>代码状态</td><td>已全部入库，工作区干净</td></tr>
+<tr><td>体检结果</td><td>10 项检查 / <strong>0 失败</strong> / 1 提醒（屏 46 待对方修订）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、先看这个：一页交付结论</h1>
+<h2 id="section-2">已完成（无需对方动作）</h2>
+<table>
+<thead><tr><th>能力</th><th>验证方式</th></tr></thead>
+<tbody>
+<tr><td>窗口准入</td><td>15 个档案类端点接入；云端已启用</td></tr>
+<tr><td>菜单准入</td><td>48 屏 × 9 角色准入表，菜单按角色过滤；<strong>浏览器实测 9 个角色</strong></td></tr>
+<tr><td>档案软删除</td><td>删除只打标记，不物理抹除；自动化测试 14 项</td></tr>
+<tr><td>档案回收站</td><td>屏 9 新增入口，可列表 / 恢复；DOM 实测</td></tr>
+<tr><td>保留期清理</td><td>已删超 90 天物理清除，含附件级联与审计</td></tr>
+</tbody></table>
+<h2 id="section-3">待对方处理（2 项，均非代码缺陷）</h2>
+<table>
+<thead><tr><th>#</th><th>待办</th><th>负责方</th><th>是否阻塞</th></tr></thead>
+<tbody>
+<tr><td><strong>A</strong></td><td>设计稿屏 46 改 3 个单元格</td><td>设计稿维护方</td><td>否（代码可用）</td></tr>
+<tr><td><strong>B</strong></td><td>确认「供应商与工程结算是什么关系」</td><td>产品侧</td><td><strong>是</strong>（决定 A 的第 3 格）</td></tr>
+</tbody></table>
+<p><strong>A 的前两格可直接改</strong>，不必等 B。B 有三种可能结论，详见 <code>待办追踪清单</code> 第二节。</p>
+<h1 id="section-4">二、按角色找文档</h1>
+<h2 id="section-5">如果你是对方负责人（只想知道交付了什么、还差什么）</h2>
+<table>
+<thead><tr><th>顺序</th><th>文档</th><th>时长</th><th>看什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>权限体系交付交接单</strong></td><td>10 分钟</td><td>整体交付说明、5 项能力、2 项待办</td></tr>
+<tr><td>3</td><td><strong>待办追踪清单</strong></td><td>5 分钟</td><td>进度卡在哪、A/B 依赖关系、状态跟踪表</td></tr>
+</tbody></table>
+<p><strong>看完这两份就够了。</strong> 其余是给具体执行人的。</p>
+<h2 id="section-6">如果你是设计稿维护方（要改那 3 格）</h2>
+<table>
+<thead><tr><th>顺序</th><th>文档</th><th>看什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>屏46权限矩阵修订建议</strong></td><td>3 格怎么改、为什么改、不改的实测后果</td></tr>
+<tr><td>3</td><td><strong>待办追踪清单</strong> A 节</td><td>3 格分两类，第 3 格依赖产品确认</td></tr>
+</tbody></table>
+<p>改完跑 <code>node scripts/diff_screen46_20261207.mjs</code> 复验，预期 0 格不一致。</p>
+<h2 id="section-7">如果你是产品侧（要回答供应商与结算的关系）</h2>
+<table>
+<thead><tr><th>顺序</th><th>文档</th><th>看什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>待办追踪清单</strong> B 节</td><td>问题的三种可能答案、各自的后果</td></tr>
+<tr><td>3</td><td><strong>屏46权限矩阵修订建议</strong></td><td>那 3 格的业务背景</td></tr>
+</tbody></table>
+<p><strong>建议的回答方式</strong>（一次问清，避免二次往返）：</p>
+<p class="quote">材料供应商与工程结算是什么关系？ ☐ 可回传　☐ 只读对账、不能写　☐ 完全无关</p>
+<h2 id="section-8">如果你是研发（要动代码）</h2>
+<table>
+<thead><tr><th>顺序</th><th>文档</th><th>看什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>交接备注_三个易踩的坑</strong></td><td><strong>动手前必读</strong>，三个坑都踩过</td></tr>
+<tr><td>3</td><td><strong>对照表_flow与auth同名定义</strong></td><td>12 组同名定义，改权限必查</td></tr>
+<tr><td>4</td><td><strong>供应商结算权限变更清单</strong>（xlsx）</td><td>若产品答「不能写」，按这 14 条改</td></tr>
+<tr><td>5</td><td><strong>体检命令手册</strong></td><td>改完怎么验证</td></tr>
+<tr><td>6</td><td><strong>三档判定模式_可复用指南</strong></td><td>写检查脚本时套用的模式</td></tr>
+</tbody></table>
+<h2 id="section-9">如果你是后来接手的人（想了解这次做了什么）</h2>
+<table>
+<thead><tr><th>顺序</th><th>文档</th><th>看什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>变更说明_权限体系收尾</strong></td><td>改了什么、三个坑、两次自我纠正、8 条经验</td></tr>
+<tr><td>3</td><td><strong>项目长期记忆</strong></td><td>技术事实、数据基准、运维方式</td></tr>
+<tr><td>4</td><td><strong>交接备注_三个易踩的坑</strong></td><td>具体怎么避坑</td></tr>
+</tbody></table>
+<h1 id="section-10">三、全部文档清单（23 份）</h1>
+<table>
+<thead><tr><th>#</th><th>文档</th><th>行数</th><th>面向</th><th>一句话</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><strong>交付文档总目录</strong>（本文）</td><td>—</td><td>所有人</td><td><strong>入口，先看这个</strong></td></tr>
+<tr><td>1</td><td><strong>项目收尾报告</strong></td><td>220</td><td>所有人</td><td><strong>收尾结论、功能验证、后续待办</strong></td></tr>
+<tr><td>2</td><td><strong>目录清理说明</strong></td><td>96</td><td>发群/速览</td><td>清理过程速览（2 页），可直接发群</td></tr>
+<tr><td>3</td><td><strong>清理执行内容说明</strong></td><td>205</td><td>复核/留档</td><td>三项执行内容的范围、类型、方式与清单字段</td></tr>
+<tr><td>4</td><td><strong>体检结论摘要</strong></td><td>71</td><td>发群/速览</td><td>11 项结果与关键数字，2 页</td></tr>
+<tr><td>5</td><td><strong>v2 接口存在性校验评估</strong></td><td>205</td><td>技术决策</td><td>可行性 + 2 处真实不一致 + 实现要点</td></tr>
+<tr><td>6</td><td><strong>变更说明 · endsWith 路由支持</strong></td><td>125</td><td>团队同步</td><td>本次脚本增强，含「团队需知」对照表</td></tr>
+<tr><td>7</td><td><strong>权限体系交付交接单</strong></td><td>278</td><td>对方负责人</td><td>整体交付说明</td></tr>
+<tr><td>8</td><td><strong>权限体系体检报告</strong></td><td>194</td><td>所有人</td><td><strong>10 项检查结果，可直接外发</strong></td></tr>
+<tr><td>9</td><td><strong>待办追踪清单</strong></td><td>278</td><td>协调人</td><td>A/B 两项待办与依赖</td></tr>
+<tr><td>10</td><td>产品确认催办包</td><td>152</td><td>内部归档</td><td>已归档：产品已确认选 A，本件未发出</td></tr>
+<tr><td>11</td><td><strong>屏46权限矩阵修订建议</strong></td><td>257</td><td>设计稿方</td><td>那 3 格为什么改</td></tr>
+<tr><td>12</td><td><strong>供应商结算权限变更清单</strong></td><td>294</td><td>研发</td><td>分支 B 的 14 条改动清单</td></tr>
+<tr><td>13</td><td><strong>变更说明_权限体系收尾</strong></td><td>302</td><td>后来人</td><td>本次做了什么、踩了什么坑</td></tr>
+<tr><td>14</td><td><strong>交接备注_三个易踩的坑</strong></td><td>209</td><td>研发</td><td>动手前必读的三个坑</td></tr>
+<tr><td>15</td><td><strong>对照表_flow与auth同名定义</strong></td><td>173</td><td>研发</td><td>12 组同名定义明细</td></tr>
+<tr><td>16</td><td><strong>体检命令手册</strong></td><td>306</td><td>所有人</td><td>怎么跑体检、怎么读结果</td></tr>
+<tr><td>17</td><td><strong>三档判定模式_可复用指南</strong></td><td>333</td><td>研发</td><td>写检查脚本的可复用模式</td></tr>
+<tr><td>18</td><td><strong>57席编制明细_从48屏反推</strong></td><td>639</td><td>架构/设计</td><td>57 席的来龙去脉</td></tr>
+<tr><td>19</td><td>说明_行尾LF统一与验证</td><td>191</td><td>研发</td><td>换行符统一的技术说明</td></tr>
+<tr><td>20</td><td><strong>对外沟通话术备查</strong></td><td>288</td><td>对外沟通</td><td>8 版话术（含催办），按对象渠道取用</td></tr>
+<tr><td>21</td><td><strong>CSS变量速查表</strong></td><td>226</td><td>研发</td><td>39 个样式变量，改样式先查这里</td></tr>
+<tr><td>22</td><td>项目长期记忆</td><td>319</td><td>内部</td><td>技术事实与陷阱（<strong>不对外</strong>）</td></tr>
+</tbody></table>
+<p><strong>对外发放建议</strong>：本目录 + 下表 1–11，共 12 份。第 20 份话术备查按需给对接人。</p>
+<p>第 13 份（行尾 LF）与第 22 份（项目长期记忆）属内部技术记录，可按需给研发，<strong>不建议随交付包外发</strong>。</p>
+<h1 id="section-11">四、关键结论速查</h1>
+<h2 id="section-12">屏 46 的 3 格偏差</h2>
+<table>
+<thead><tr><th>格</th><th>现值</th><th>应改为</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>项目管理员 × 材料窗口</td><td><code>—</code></td><td><strong>读</strong></td><td>Spec_B §六</td></tr>
+<tr><td>项目管理员 × 劳务窗口</td><td><code>—</code></td><td><strong>读</strong></td><td>同上</td></tr>
+<tr><td>材料供应商 × 劳务窗口</td><td><code>—</code></td><td><strong>写 / 读 / 不变</strong></td><td>取决于产品结论（三选一）</td></tr>
+</tbody></table>
+<p><strong>已实测</strong>：云端 <code>windowAcl=true</code>，这 3 格的差异<strong>已在实际生效</strong>，不是潜在问题。</p>
+<h2 id="section-13">供应商与结算的三种可能</h2>
+<table>
+<thead><tr><th>结论</th><th>设计稿 A-3</th><th>代码</th><th>供应商能读</th><th>能写</th></tr></thead>
+<tbody>
+<tr><td><strong>可回传</strong>（建议）</td><td><code>—</code> → 写</td><td>不动</td><td>✅</td><td>✅</td></tr>
+<tr><td><strong>只读对账</strong></td><td><code>—</code> → 读</td><td>改 14 条 + 窗口 <code>r</code></td><td>✅</td><td>❌</td></tr>
+<tr><td><strong>完全无关</strong></td><td>保持 <code>—</code></td><td>改 14 条 + 窗口 <code>null</code></td><td>❌</td><td>❌</td></tr>
+</tbody></table>
+<h2 id="section-14">三条路径终点相同</h2>
+<table class="code"><tbody><tr><td>
+node scripts/diff_screen46_20261207.mjs → 共 0 格不一致
+</td></tr></tbody></table>
+<p>区别只在「设计稿与代码谁让步」。</p>
+<h1 id="section-15">五、验证方式</h1>
+<h2 id="section-16">对方可自行复验</h2>
+<table class="code"><tbody><tr><td>
+node scripts/diff_screen46_20261207.mjs     # 看屏 46 当前偏差<br>npm run verify:quick                        # 9 项体检，3 秒<br>npm run verify                              # 含全量测试，约 3.5 分钟
+</td></tr></tbody></table>
+<p><strong>当前预期结果</strong>：</p>
+<table class="code"><tbody><tr><td>
+ ✓ 同名定义一致性       12 组全部走主源<br> ! 屏 46 偏差           3 格不一致（待设计稿侧修订）<br> ✓ 窗口矩阵规模         40 格（w=20 / r=12 / null=8）<br> ✓ 菜单准入表           48 屏全覆盖<br> ✓ 回收站保留期         90 天<br> ✓ 文档三件套           9 份 × 3 格式齐全<br> ✓ 文档图片引用         无断链<br> ✓ 版本库干净度         工作区干净<br> 结论：WARN　10 项检查　失败 0　提醒 1
+</td></tr></tbody></table>
+<p><strong>WARN 不是失败</strong>：屏 46 那 3 格是待对方修订的已知状态。</p>
+<h1 id="section-17">六、文档之间的关系</h1>
+<p>不是并列关系，有几处引用：</p>
+<table class="code"><tbody><tr><td>
+交付交接单 ──┬──→ 待办追踪清单 ──┬──→ 屏46修订建议<br>             │                   └──→ 供应商结算变更清单（xlsx）<br>             │<br>             ├──→ 变更说明 ──→ 交接备注_三个坑 ──→ 对照表_12组<br>             │<br>             └──→ 体检命令手册 ──→ 三档判定模式
+</td></tr></tbody></table>
+<p><strong>读法</strong>：从上往下。左列是三份「给人看」的，右列是「给手做」的。</p>
+<h1 id="section-18">七、发放建议</h1>
+<table>
+<thead><tr><th>接收方</th><th>发哪几份</th></tr></thead>
+<tbody>
+<tr><td>对方负责人</td><td>本目录 + 交接单 + 待办追踪清单</td></tr>
+<tr><td>设计稿维护方</td><td>本目录 + 屏46修订建议 + 待办追踪清单</td></tr>
+<tr><td>产品侧</td><td>本目录 + 待办追踪清单</td></tr>
+<tr><td>研发</td><td>本目录 + 交接备注 + 对照表 + 变更清单(xlsx) + 体检手册</td></tr>
+</tbody></table>
+<p><strong>格式选择</strong>：</p>
+<table>
+<thead><tr><th>场景</th><th>用哪种</th></tr></thead>
+<tbody>
+<tr><td>直接发 / 定稿留档</td><td><strong>PDF</strong>（排版固定，不会被改乱）</td></tr>
+<tr><td>需要在文档上批注</td><td><strong>DOCX</strong></td></tr>
+<tr><td>要逐条勾选执行</td><td><strong>XLSX</strong>（仅供应商结算变更清单）</td></tr>
+</tbody></table>
+<p><strong>相关入口</strong></p>
+<ul><li>想快速了解交付了什么 → <code>权限体系交付交接单</code></li><li>想知道还差什么 → <code>待办追踪清单</code></li><li>想动手改代码 → <code>交接备注_三个易踩的坑</code>（先读）</li></ul>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

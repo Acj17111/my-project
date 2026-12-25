@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Phase 3 五维测试报告 · 室内家装工程项目管理智能平台 v2</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Phase 3 五维测试报告 · 室内家装工程项目管理智能平台 v2</p>
+<p class="cover-meta">编制日期：2026-12-05</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">0. 结论摘要</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">1. 测试资产清单（本轮新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">2. 功能维</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">2.1 结果矩阵</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.2 硬指标与核心链路实测</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">3. 性能维（T-15：先报压测环境，再给实测值）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">4. 安全维</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">5. 兼容性维</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">5.1 Node 版本依赖清单（实测环境 v22.22.2，package.json engines ≥18）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">5.2 前端能力守卫降级路径清单（静态核查 public/app.js）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">5.3 局限声明</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">6. 用户体验维（静态走查）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">6.1 客服浮窗 7 项能力逐条核对（第 8 条 / AC-04，六角色一致不裁剪）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">6.2 首页三入口与六角色落地</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">7. 实测发现闭环记录（首轮登记 4 项，本轮全部闭环）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">8. 已知风险与【待确认】清单（自 docs/phase1_decisions_20261205_v1.md 摘录登记）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">9. 结论</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote"><strong>⚠️ 历史快照说明（2026-12-09 补注）</strong> 本文记录的是成文时点的状态，其中「90 组 / 201 账号 / 810 档案」等数字为<strong>当时基线，现已过时</strong>。 当前真实基线：<strong>30 组 · 67 业务账号 · 275 档案</strong>（端口 4174）。 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。</p>
+<p class="quote">编制：qa-engineer（Phase 3 验收测试）· 团队 <code>decor-platform-v2-delivery</code> · 日期：2026-11-13 断言口径：以 <code>docs/phase1_decisions_20261205_v1.md</code>（D-01~D-10 / T-01~T-19 裁决）为唯一优先级，冲突时高于架构文档；功能范围与 AC-01~AC-11 见 <code>docs/phase1_product_20261205_v1.md</code>。 测试环境：Windows 10 Home · Node v22.22.2（ESM）· AMD Ryzen 5 3500U（8 线程）· 14.9GB RAM · 本机 127.0.0.1 进程内 HTTP（undici 连接复用、串行循环模型，无并发压测）。 改动边界：本轮仅新增 <code>tests/</code> 下 6 个文件与本报告，及裁决/修复落地后对专项断言与报告的同步更新（含 backend 经授权对 test_seal_v2.mjs:139-141 的最小翻转，QA 复核确认），未改 <code>shared/</code> <code>server/</code> <code>public/</code> <code>scripts/</code>。</p>
+<h1 id="section-1">0. 结论摘要</h1>
+<table>
+<thead><tr><th>维度</th><th>结果</th><th>关键数据</th></tr></thead>
+<tbody>
+<tr><td>功能</td><td>✅ 通过</td><td><code>npm test</code> 一条命令全量 55/55（既有 17 回归 + perf 1 + 专项 37）；发布门禁 verify_release 46/46；D-10 证据 13/13；QA 修复证据 verify_qa_fixes 22/22</td></tr>
+<tr><td>性能</td><td>✅ 通过（附风险登记）</td><td>满种子（90 组 / 201 账号 / 810 档案）下读接口 P95 ≤ 32ms、写接口 P95 ≤ 87ms、每日归档端点 P95 ≤ 3ms（QA-F03 修复后复测无回退）、静态资源 P95 ≤ 6ms（本机基线，T-15 口径）</td></tr>
+<tr><td>安全</td><td>✅ 通过</td><td>54 格 23 个「无」格全拒（类型级 403 / 实例级 404）、定向隔离 0 越界可见、防枚举同码、打码实测、上传白名单与双层上限（413 后连接正确关闭）、幂等、审计 fail-closed</td></tr>
+<tr><td>兼容性</td><td>✅ 通过（静态核查 + 沙箱回归）</td><td>Node 依赖清单齐备；6 类浏览器能力全部有 typeof 守卫与降级路径；vm 沙箱回归 6 项全绿证明守卫有效</td></tr>
+<tr><td>用户体验</td><td>✅ 通过（静态走查）</td><td>客服浮窗 7 项能力逐条在码；首页三入口可达；六角色登录落地统一 + 角色化工作台</td></tr>
+</tbody></table>
+<p><strong>P0/P1 遗留 = 0</strong>。4 项实测发现全部闭环：QA-F01 已裁决（D-10 第 5 点，fallback 为特性）、QA-F02/F03/F04 已由 backend 修复并经本轮针对性验证；另登记 6 项【待确认】（源自裁决文件，非缺陷）。</p>
+<p><strong>backend 裁决修正与缺陷修复落地状态</strong>：D-09（单条读取类型级 403 前置）与 D-10（扫描主体 = 90 组 + groups 主源 / flowStates fallback，见第 5 点定论）已落地并复验（<code>shared/engine.js</code> / <code>shared/flow.js</code>）；QA-F02（serviceChats 补 projectId）、QA-F03（每日归档 409 判定改直扫集合）、QA-F04（413 加 Connection: close）三修复经本轮新增断言实测通过，<strong>无「待复跑」挂起项</strong>。</p>
+<h1 id="section-2">1. 测试资产清单（本轮新增）</h1>
+<table>
+<thead><tr><th>文件</th><th>用例数</th><th>覆盖</th></tr></thead>
+<tbody>
+<tr><td><code>tests/test_archive_matrix_v2.mjs</code></td><td>7</td><td>54 格读/写矩阵参数化、D-09 类型级 403 / 实例级 404、ADMIN 同 id 反向对照（AC-06 / T-12 / T-13 / D-03）</td></tr>
+<tr><td><code>tests/test_direct_isolation_v2.mjs</code></td><td>9</td><td>定向私信隔离（第 9/15 条 / A8 / D-08 / AC-05）、防枚举、物理隔离、通知投递、已读权限、幂等重放</td></tr>
+<tr><td><code>tests/test_seal_v2.mjs</code></td><td>6</td><td>D-10 三分支扫描场景（主源正向 / fallback 正向 / 双无负向 + 冲突排除）+ scanned=90 不串组、封存预览 dry-run、封存顺序事务（含 QA-F02 工单计入/清空验证）、二次封存幂等、审计 fail-closed 不清空（AC-08）</td></tr>
+<tr><td><code>tests/test_flow_gates_v2.mjs</code></td><td>8</td><td>12 节点 C1~C8 硬门禁、顺序链不可跳步、归口角色、跨组流程不可见（AC-09 / D-04 / D-06）</td></tr>
+<tr><td><code>tests/test_misc_v2.mjs</code></td><td>7</td><td>每日归档幂等（QA-F03 修复后严格 409）、Q-16 报价单价可见性、EP-86 双写、T-10 / C-02 / 打码 / 上传白名单与上限 / D-09 下载二分 / QA-F04 连接关闭验证 / 审计 fail-closed</td></tr>
+<tr><td><code>tests/perf_v2.test.mjs</code></td><td>1</td><td>性能维基线（N=200 P95，T-15），随 npm test 执行</td></tr>
+<tr><td><code>tests/helpers_v2.mjs</code>（辅助，非用例）</td><td>—</td><td>进程内引擎构造、登录、工作区落盘产物内容级快照/恢复（全量跑后 archive/、backups/ 与跑前逐文件 md5 一致）</td></tr>
+</tbody></table>
+<p><strong>运行方式（2026-11-13 定稿）</strong>：package.json test 脚本经两轮修正后为双 glob 形式（team-lead 首改目录模式 <code>tests/</code> 在 Windows / Node v22.22.2 下实测 <code>Cannot find module ...\tests</code>，backend 修正为双 glob，team-lead 复核批准），QA 已实测 <code>npm test</code> 一条命令跑通全部用例：</p>
+<table class="code"><tbody><tr><td>
+npm test                                    # 55 项（17 既有 + 1 perf + 37 专项），一条命令全量<br>node scripts/verify_release.mjs             # 发布门禁 46 项<br>node scripts/verify_d10_evidence.mjs        # D-10 证据 13 项（backend 提供，本轮复验）<br>node scripts/verify_qa_fixes.mjs            # QA-F02/03/04 修复证据 22 项（backend 提供，本轮复验）
+</td></tr></tbody></table>
+<p>注意勿把 glob 写成 <code>tests/*.mjs</code>——会把无断言的 <code>helpers_v2.mjs</code> 计成第 56 个空用例文件。</p>
+<p>专项文件落盘产物（封存包 / 每日归档 / 备份留痕）写入仓库根 <code>archive/</code> <code>backups/</code>，已用快照/恢复机制在每文件 <code>after()</code> 中还原（本轮已升级为<strong>内容级恢复</strong>：既删测试新建文件、也回写被覆写的既有文件；全量跑一轮后 <code>archive/</code>+<code>backups/</code> 与跑前 <strong>md5 逐文件比对一致</strong>）；<code>--test-concurrency=1</code> 串行执行避免并行写冲突。</p>
+<p class="quote"><strong>工程卫生登记（给 team-lead / data-engineer）</strong>：<code>scripts/verify_release.mjs</code>（:133 发私信 → 写 <code>archive/daily/PG-001</code>、:202 封存 PG-001）、<code>scripts/verify_d10_evidence.mjs</code>、<code>scripts/verify_qa_fixes.mjs</code> 会向仓库根 <code>archive/</code> <code>backups/</code> 落盘且<strong>无清理机制</strong>——工作区里的 PG-001/PG-002/PG-003 封存包与日归档文件即历次验证脚本运行的累积泄漏（<code>data/</code> 目录为空，这些产物不对应任何存量数据）。建议给脚本补与 <code>tests/helpers_v2.mjs</code> 相同的快照/恢复，或在收尾时统一清理。</p>
+<h1 id="section-3">2. 功能维</h1>
+<h2 id="section-4">2.1 结果矩阵</h2>
+<table>
+<thead><tr><th>套件</th><th>用例数</th><th>通过</th><th>失败</th><th>挂起</th></tr></thead>
+<tbody>
+<tr><td>既有回归 <code>tests/app.test.mjs</code></td><td>10</td><td>10</td><td>0</td><td>0</td></tr>
+<tr><td>既有回归 <code>tests/ui.test.mjs</code></td><td>7</td><td>7</td><td>0</td><td>0</td></tr>
+<tr><td><code>perf_v2.test.mjs</code></td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><td><code>test_archive_matrix_v2.mjs</code></td><td>7</td><td>7</td><td>0</td><td>0</td></tr>
+<tr><td><code>test_direct_isolation_v2.mjs</code></td><td>9</td><td>9</td><td>0</td><td>0</td></tr>
+<tr><td><code>test_seal_v2.mjs</code></td><td>6</td><td>6</td><td>0</td><td>0</td></tr>
+<tr><td><code>test_flow_gates_v2.mjs</code></td><td>8</td><td>8</td><td>0</td><td>0</td></tr>
+<tr><td><code>test_misc_v2.mjs</code></td><td>7</td><td>7</td><td>0</td><td>0</td></tr>
+<tr><td>发布门禁 <code>scripts/verify_release.mjs</code></td><td>46</td><td>46</td><td>0</td><td>0</td></tr>
+<tr><td>D-10 证据 <code>scripts/verify_d10_evidence.mjs</code>（backend 提供，本轮复验）</td><td>13</td><td>13</td><td>0</td><td>0</td></tr>
+<tr><td>QA 修复证据 <code>scripts/verify_qa_fixes.mjs</code>（backend 提供，本轮复验）</td><td>22</td><td>22</td><td>0</td><td>0</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>136</strong></td><td><strong>136</strong></td><td><strong>0</strong></td><td><strong>0</strong></td></tr>
+</tbody></table>
+<h2 id="section-5">2.2 硬指标与核心链路实测</h2>
+<ul><li><strong>硬指标（AC-03）</strong>：<code>groups===90</code>、<code>accounts.total===201</code>（90/30/30/25/25/1）、<code>users===6</code>（L0 冻结）、材料 25 / 施工 25 精确 —— 发布门禁实测通过。</li><li><strong>核心链路</strong>：登录（六角色）→ 12 节点推进（WF_01→WF_12 顺序链全通，C1~C8 门禁逐项拒绝/放行实测）→ 业主总价确认（凭证带操作人+时间戳）→ 定向报价清单（指定收件人可见单价、非参与方 0 条）→ 议价/报价确定（FINALIZED 后 QUOTE_SEALED）→ 合同签署（同步归档 9 类档案）→ 回传结算 → 施工/材料计划 → 开工报告 → flow/start → 每日归档（写路径自动收口 + 幂等）→ EP-86 组级推进 COMPLETED（completedAt 双写）→ 竣工满 3 个月扫描 → 管理员二次确认封存（append-only 包落盘、按组隔离清空、普通端点 410 SEALED）——由 <code>test_flow_gates_v2</code> + <code>test_direct_isolation_v2</code> + <code>test_seal_v2</code> + <code>test_misc_v2</code> 组合覆盖，全部通过。</li><li><strong>D-09 验证</strong>：23 个「无」格单条读取全部 403 <code>PERMISSION_DENIED</code>（先类型级、响应体零字段）；类型级通过后非本组实例 404 <code>NOT_FOUND</code>；不存在 id 404。附件下载同口径（OWNER 下载 acceptance 附件 403 / ADMIN 200 / 不存在 id 404）。</li><li><strong>D-10 验证</strong>（已落地 + 已裁决，三分支口径，<code>docs/phase1_decisions_20261205_v1.md</code> D-10 第 5 点）：① groups.completedAt 满 3 个月 → 扫进候选（主源正向）；② groups 为空、flowStates 满 3 个月 → <strong>仍进候选</strong>（fallback 为特性：EP-86 双写上线前存量数据兜底）；③ 两字段皆无 → 不入候选（唯一负向对照）；冲突样例（groups 未满 3 月 + flowStates 满 3 月）不被扫出（flowStates 不覆盖主源）；<code>scanned===90</code>、候选精确不串组。</li></ul>
+<h1 id="section-6">3. 性能维（T-15：先报压测环境，再给实测值）</h1>
+<p><strong>压测机配置</strong>：AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx × 8 线程 / 14.9GB 内存 / Windows 10 Home / Node v22.22.2。<strong>压测模型</strong>：进程内起 HTTP 服务（127.0.0.1 随机端口，undici 连接复用）+ 临时数据目录 + <strong>满种子数据</strong>（90 组 / 201 账号 / 810 条档案），每目标预热 10 次、正式采样 N=200，串行循环（无并发）。<strong>T-15 声明</strong>：以下为本机单次基线，不构成对其他环境的绝对值承诺。</p>
+<table>
+<thead><tr><th>目标</th><th>P50</th><th>P95</th><th>均值</th><th>最大</th></tr></thead>
+<tbody>
+<tr><td>POST /api/auth/login（own090）</td><td>111.3ms</td><td><strong>126.5ms</strong></td><td>112.2ms</td><td>146.8ms</td></tr>
+<tr><td>GET /api/archives?projectId=PG-090&amp;type=documents</td><td>21.0ms</td><td><strong>26.7ms</strong></td><td>22.1ms</td><td>96.3ms</td></tr>
+<tr><td>POST /api/dm/messages（PG-090 定向私信）</td><td>74.4ms</td><td><strong>86.7ms</strong></td><td>75.1ms</td><td>98.0ms</td></tr>
+<tr><td>POST /api/archive/daily（PG-090 重复 409，QA-F03 修复后复测）</td><td>1.7ms</td><td><strong>2.6ms</strong></td><td>1.9ms</td><td>12.5ms</td></tr>
+<tr><td>GET /api/archive/daily?projectId=PG-090</td><td>1.0ms</td><td><strong>1.8ms</strong></td><td>1.2ms</td><td>10.0ms</td></tr>
+<tr><td>GET /api/people/search?projectId=PG-090</td><td>25.5ms</td><td><strong>32.0ms</strong></td><td>26.0ms</td><td>40.4ms</td></tr>
+<tr><td>GET /（首页 SPA，三入口承载页）</td><td>1.5ms</td><td><strong>2.3ms</strong></td><td>1.6ms</td><td>14.6ms</td></tr>
+<tr><td>GET /app.js</td><td>2.1ms</td><td><strong>5.6ms</strong></td><td>3.5ms</td><td>62.9ms</td></tr>
+<tr><td>GET /styles.css</td><td>2.2ms</td><td><strong>3.2ms</strong></td><td>2.9ms</td><td>176.2ms</td></tr>
+<tr><td>GET /favicon.svg</td><td>1.5ms</td><td><strong>2.4ms</strong></td><td>1.7ms</td><td>12.5ms</td></tr>
+</tbody></table>
+<p class="quote">注：本表为 2026-11-13 复测轮（QA-F02/F03/F04 修复后）数值，与首轮相比各接口在 ±30% 机间负载波动范围内（首轮登录 P95 101.6ms / 档案 18.9ms / 私信 62.0ms），无修复引入的回退。<strong>/api/archive/daily 复测结论</strong>：F03 将重复判定改为直接扫描 dailyArchives 集合后，409 拒绝路径 P95 仅 2.6ms、列表查询 1.8ms，无性能影响。</p>
+<p><strong>评估</strong>：满种子数据下读接口 P95 ≤ 32ms、静态资源 ≤ 6ms，满足「90 组满种子数据下无明显退化」的产品门槛（AC-11 性能通过线）；登录与私信的耗时主要来自安全成本（scrypt 口令校验、审计、全量刷盘），在单管理员/低并发内部协同场景可接受。</p>
+<p><strong>读写放大风险点登记（JSON 文件持久化的结构性风险）</strong>：</p>
+<ol><li><code>JsonStore.flush()</code> 每次全量序列化整个 <code>store.json</code>（含 810 档案 + 90 组 + 200 账号池 + 持续增长的私信/通知/归档索引）。每条定向私信触发 <strong>2 次全量刷盘</strong>（<code>dmSend</code> 一次 + <code>recordDaily</code> 一次），实测单条 55ms；随 <code>directMessages</code>/<code>dailyArchives</code> 增长，IO 与耗时线性放大。N=200 循环后 store.json 显著增长（写放大实测点）。</li><li>每次登录也走审计 + 全量刷盘（P50 89ms 中约 2/3 为 scrypt、1/3 为刷盘与序列化）。</li><li>缓解现状：原子写 + 备份副本防损坏；<code>audit</code> 截断至 500 条。<strong>建议（后续迭代）</strong>：集合分文件或增量 append（<code>directMessages</code>/<code>notifications</code> 适合 jsonl），或引入写合并（dirty 标记 + 定时刷盘）。</li></ol>
+<h1 id="section-7">4. 安全维</h1>
+<table>
+<thead><tr><th>检查项</th><th>结果</th><th>证据（用例）</th></tr></thead>
+<tbody>
+<tr><td>54 格越权（读/写/单条/列表）</td><td>✅ 23「无」格全拒，漏放 0</td><td><code>test_archive_matrix_v2</code> #2~#6；写 ⊆ 读 21 允许 / 33 拒绝</td></tr>
+<tr><td>D-03 acceptance 仅 ADMIN</td><td>✅ 5 业务角色全 403，ADMIN 可读（夹具反向对照防假通过）</td><td><code>test_archive_matrix_v2</code> #3/#4</td></tr>
+<tr><td>D-09 两步判定</td><td>✅ 类型级 403 前置 → 实例级 404；响应体零档案字段</td><td><code>test_archive_matrix_v2</code> #4/#5；<code>test_misc_v2</code> #6（下载路径）</td></tr>
+<tr><td>定向隔离（第 9/15 条 / D-08）</td><td>✅ 第三方/跨组/ADMIN 普通列表 0 可见、单条 404；私信物理隔离不进 v1 留言板</td><td><code>test_direct_isolation_v2</code> #1~#6</td></tr>
+<tr><td>防枚举</td><td>✅ 收件人「不存在」与「非成员」统一 403 <code>NOT_GROUP_MEMBER</code> 且文案一致；登录失败统一 401</td><td><code>test_direct_isolation_v2</code> #4</td></tr>
+<tr><td>手机号/证件号打码</td><td>✅ 私信内容双打码（138**<strong>1111 / 1101</strong>********1234）、人员搜索电话打码、种子/注册即打码</td><td><code>test_direct_isolation_v2</code> #1；<code>test_misc_v2</code> #5</td></tr>
+<tr><td>上传白名单（T-03）</td><td>✅ <code>application/zip</code> 415 <code>UNSUPPORTED_MEDIA_TYPE</code>；PNG/PDF/Word/Excel/TXT/Images 白名单</td><td><code>test_misc_v2</code> #6</td></tr>
+<tr><td>大小上限</td><td>✅ 6MB 二进制 413 <code>FILE_TOO_LARGE</code>；HTTP 层 8MB 请求体 413 <code>BODY_TOO_LARGE</code></td><td><code>test_misc_v2</code> #6</td></tr>
+<tr><td>附件元数据</td><td>✅ 不下发 <code>diskKey</code>/<code>filePath</code>；下载经服务端授权 + 路径二次校验（既有契约）</td><td><code>test_misc_v2</code> #6</td></tr>
+<tr><td>幂等键</td><td>✅ 同键重放 <code>idempotencyReplay:true</code> 且不重复写入</td><td><code>test_direct_isolation_v2</code> #9</td></tr>
+<tr><td>审计 fail-closed</td><td>✅ 普通写 422 <code>AUDIT_WRITE_FAILED</code>；封存路径 422 且<strong>原资料不清空</strong></td><td><code>test_misc_v2</code> #7；<code>test_seal_v2</code> #6</td></tr>
+<tr><td>T-10 成员全量</td><td>✅ 非 ADMIN <code>designatedMembers</code> 省略、响应不含他人 userId；ADMIN 域可枚举</td><td><code>test_misc_v2</code> #4</td></tr>
+<tr><td>C-02 人员搜索旁路</td><td>✅ 响应不含 <code>archiveRef</code>/<code>fileIds</code>/档案内容；候选集=本组−自己、不跨组</td><td><code>test_misc_v2</code> #5</td></tr>
+<tr><td>路径穿越 / SPA 回退 / 安全响应头</td><td>✅（既有回归保持全绿）</td><td><code>app.test.mjs</code> #1</td></tr>
+<tr><td>封存包不可经普通端点读取</td><td>✅ 封存后档案/私信端点 410 <code>SEALED</code>，原 id 404</td><td><code>test_seal_v2</code> #5</td></tr>
+</tbody></table>
+<h1 id="section-8">5. 兼容性维</h1>
+<h2 id="section-9">5.1 Node 版本依赖清单（实测环境 v22.22.2，package.json engines ≥18）</h2>
+<table>
+<thead><tr><th>依赖</th><th>用途</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>ESM（<code>"type":"module"</code>）</td><td>全部模块</td><td>package.json</td></tr>
+<tr><td><code>node:test</code> + <code>node:assert/strict</code></td><td>测试运行器</td><td>tests/</td></tr>
+<tr><td>原生 <code>fetch</code>（undici）</td><td>HTTP 测试与前端同构调用</td><td>tests/、server 验证</td></tr>
+<tr><td><code>node:crypto</code> scrypt / randomBytes / timingSafeEqual</td><td>口令哈希与令牌</td><td>shared/auth.js</td></tr>
+<tr><td><code>node:fs</code> / <code>node:path</code> / <code>node:url</code></td><td>文件持久化与路径防护</td><td>shared/、server/</td></tr>
+<tr><td><code>node:http</code></td><td>单端口服务</td><td>server/index.js</td></tr>
+<tr><td><code>node:perf_hooks</code></td><td>性能测量</td><td>perf_v2.test.mjs</td></tr>
+<tr><td><code>node:vm</code></td><td>前端沙箱回归</td><td>ui.test.mjs</td></tr>
+</tbody></table>
+<p>零 npm 运行时依赖（<code>dependencies: {}</code>），与 A1「零外部依赖」一致。</p>
+<h2 id="section-10">5.2 前端能力守卫降级路径清单（静态核查 public/app.js）</h2>
+<table>
+<thead><tr><th>浏览器能力</th><th>守卫方式</th><th>不可用时降级</th><th>核查结论</th></tr></thead>
+<tbody>
+<tr><td><code>SpeechRecognition</code> / <code>webkitSpeechRecognition</code>（语音转文字）</td><td><code>v2Cap()</code> typeof 守卫（app.js:1099）</td><td>toast「请手动输入文字」，文字输入始终可用、不阻断发送</td><td>✅</td></tr>
+<tr><td><code>AudioContext</code> / <code>webkitAudioContext</code> / <code>Audio</code>（铃声）</td><td><code>v2Cap()</code> 守卫（app.js:1055-1076）</td><td>静音降级 + toast 提示</td><td>✅</td></tr>
+<tr><td><code>Notification</code>（系统通知）</td><td>守卫 + <code>permission==='granted'</code> 双条件（app.js:1084）</td><td>浮窗内提示</td><td>✅</td></tr>
+<tr><td><code>FileReader</code>（照片读取）</td><td>typeof 守卫（app.js:1140）→ <code>file.arrayBuffer()</code> → 手动降级三级链</td><td>提示手动选择/文字描述</td><td>✅</td></tr>
+<tr><td><code>matchMedia</code>（响应式判定）</td><td>守卫（app.js:1002），失败回退 <code>'wide'</code></td><td>CSS 媒体查询兜底（样式层）</td><td>✅</td></tr>
+<tr><td><code>IntersectionObserver</code> / <code>ResizeObserver</code></td><td>守卫（app.js:1012）</td><td>图片直接显示</td><td>✅</td></tr>
+<tr><td><code>navigator.vibrate</code> / <code>navigator.clipboard</code> / <code>navigator.mediaDevices</code></td><td>各自 typeof/存在性守卫（app.js:980-984、1080、1447）</td><td>跳过该增强</td><td>✅</td></tr>
+<tr><td><code>fetch</code> / <code>Blob</code> / <code>URL.createObjectURL</code>（下载）</td><td>逐项守卫（app.js:1190-1213）</td><td>提示手动保存</td><td>✅</td></tr>
+</tbody></table>
+<p>守卫有效性有回归保障：<code>ui.test.mjs</code> 用仅含有限全局对象的 <code>vm</code> 沙箱加载 <code>public/app.js</code> 并渲染 6 项页面，无 <code>ReferenceError</code>（主理人集成硬约束 1/2 满足）。</p>
+<h2 id="section-11">5.3 局限声明</h2>
+<ul><li>双端（PC ≥1280px / 移动 ≤414px）与多浏览器 / WebView 的<strong>实机</strong>兼容性测试在本环境（无浏览器自动化设施、零外部依赖约束）下未执行，兼容性结论基于：①能力守卫静态核查；②vm 沙箱回归；③响应式为 CSS 媒体查询 + 移动端底部导航（app.js <code>v2RenderNav</code>）。登记为【待确认】，建议用户在交付验收时以真实 PC/移动浏览器过一遍六角色核心旅程（AC-10）。</li></ul>
+<h1 id="section-12">6. 用户体验维（静态走查）</h1>
+<h2 id="section-13">6.1 客服浮窗 7 项能力逐条核对（第 8 条 / AC-04，六角色一致不裁剪）</h2>
+<table>
+<thead><tr><th>#</th><th>能力</th><th>实现位置（public/app.js）</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>在线客服浮窗</td><td><code>dockHtml()</code>/<code>renderDock()</code>（1258-1348），常驻 <code>svc-root</code>，六角色同一渲染、面板注明「六角色能力完全一致」</td><td>✅</td></tr>
+<tr><td>②</td><td>文字输入</td><td><code>svc-compose</code> 表单 → <code>v2SvcSendChat</code> → <code>/api/service/chat</code>（规则式应答，非 LLM）</td><td>✅</td></tr>
+<tr><td>③</td><td>语音转文字输入</td><td><code>v2StartVoice()</code>（1097-1122），<code>lang='zh-CN'</code>，不支持/拒授权降级手动输入且不阻断</td><td>✅</td></tr>
+<tr><td>④</td><td>照片上传</td><td><code>v2UploadPhoto()</code>（1158-1185），类型/大小前端预检 + 服务端白名单复核，进当日归档</td><td>✅</td></tr>
+<tr><td>⑤</td><td>文件下载</td><td><code>v2DownloadFile()</code>（1188-1217），带 Bearer token，403/404/410 分别给出明确文案（不误报网络错误）</td><td>✅</td></tr>
+<tr><td>⑥</td><td>项目组人员搜索</td><td><code>v2SvcPeople()</code> → <code>/api/people/search</code>，候选集=本组指定成员−自己，选中后可「召唤 / 发定向消息」</td><td>✅</td></tr>
+<tr><td>⑦</td><td>召唤 + 闪烁铃声通知</td><td><code>POST /api/calls</code>（flash+ring）→ 5s 轮询 <code>/api/notifications</code> → <code>v2DoFlash()</code>（标题+角标闪烁）/ <code>v2DoRing()</code>（AudioContext 铃声 + 震动 + 系统通知），仅投递被召唤者（实测 <code>test_direct_isolation_v2</code> #7、verify_release #5）</td><td>✅</td></tr>
+</tbody></table>
+<p>浮窗显式声明「不提供群发/抄送/全组广播入口，定向发送强制 toUserId + projectId」（A+ 接受条件 1/2 前端落实）。</p>
+<h2 id="section-14">6.2 首页三入口与六角色落地</h2>
+<ul><li><strong>三入口（第 3 条 / AC-02）</strong>：首页 <code>v2HomeSectionsHtml()</code> 呈现 ①公司 Code（只读可复制，EP-01）②项目搜索（q≥2 + 公司 Code，仅脱敏摘要，EP-02）③验证入口（双因子只读核验、300s 票据、不替代登录，EP-03/04）；另有独立页 <code>#/portal</code>、<code>#/verify</code>。实测（verify_release #1 + API 用例）通过。</li><li><strong>六角色入口（第 4/7 条）</strong>：<code>#/roles</code> 六卡片（EP-05，ADMIN 标「平台内置不可自助注册」）+ 注册分流（PENDING 审核）。200 业务账号 + admin 全部可登录（verify_release #2 实测）。</li><li><strong>登录落地页</strong>：六角色统一落地 <code>#/app/overview</code>（平台桌面），随后按角色过滤模块（<code>adminOnly</code> 仅 ADMIN；服务端 <code>modules</code> 下发为唯一边界）+ <code>roleEntry</code> 元数据；监理等无预算权限角色页面显示「当前角色无预算金额查看权限」（ui.test #5 断言）。</li><li><strong>局限</strong>：未做真人可用性走查；以 6 项 UI 沙箱回归 + 静态走查为结论依据。</li></ul>
+<h1 id="section-15">7. 实测发现闭环记录（首轮登记 4 项，本轮全部闭环）</h1>
+<table>
+<thead><tr><th>编号</th><th>级别</th><th>首轮现象</th><th>状态</th><th>修复与验证证据</th></tr></thead>
+<tbody>
+<tr><td>QA-F01</td><td>P2（口径分歧，非代码缺陷）</td><td>D-10 第 1/2 条「断言唯一使用 groups.completedAt」与第 3 条「flowStates 仅作 fallback（防旧数据）」表述张力，纯 flowStates-only 组是否进候选待裁决</td><td><strong>已裁决</strong>：D-10 第 5 点（裁决文件已补充）——fallback 保留为特性（EP-86 双写上线前存量数据兜底），断言维持现状。<code>test_seal_v2</code> 三分支口径落地：① groups 满 3 月 → 进候选；② groups 空 + flowStates 满 3 月 → 仍进候选（fallback 正向）；③ 双无 → 不入候选；另保留冲突样例（groups 未满期 + flowStates 满 3 月 → 不扫出）证明主源优先，全部通过</td><td>test_seal_v2 #1/#2/#3</td></tr>
+<tr><td>QA-F02</td><td>P2</td><td><code>serviceChats</code> 落库行不带 <code>projectId</code>，封存清单含该集合但按 projectId 过滤永远清不掉 → 客服工单不计入封存包</td><td><strong>已修复 + 已验证</strong>：engine.js <code>/api/service/chat</code> msg/bot 两行均补 <code>projectId</code>（:915-926）；无 projectId 的存量行不强行补、封存自然跳过（不误清）；<code>typeCounts</code> 仅统计 9 类档案的既有 schema 语义未变。验证：<code>test_seal_v2</code> 封存事务断言 countsBefore.serviceChats===2（msg+bot）、<code>cleared.serviceChats===2</code>、manifest.collections.serviceChats 计入封存包、封存后该组工单清空且不串组（注：test_seal_v2.mjs:139-141 的断言翻转 0→2 由 backend 经主理人授权修改，QA 复核确认）；另 backend 证据脚本 verify_qa_fixes 22/22</td><td>test_seal_v2 #5；verify_qa_fixes</td></tr>
+<tr><td>QA-F03</td><td>P3</td><td><code>/api/archive/daily</code> 409 幂等拒绝依赖运行时索引 <code>idx.dailyByProjectDate</code> 且写后不重建 → 同进程第二次显式归档返回 200 而非 409</td><td><strong>已修复 + 已验证</strong>：判定改为直接扫 <code>dailyArchives</code> 集合（engine.js:1082-1084）。验证：<code>test_misc_v2</code> 重复归档断言收紧为<strong>严格 409 <code>DAILY_ARCHIVE_EXISTS</code></strong>（不再接受 200）并跑通；性能复测 409 路径 P95=2.6ms 无回退（见 §3）</td><td>test_misc_v2 #1；perf_v2</td></tr>
+<tr><td>QA-F04</td><td>P3</td><td>HTTP 层 8MB 请求体提前 413 后未消费的 body 使 keep-alive 连接失效，同连接下一请求 ECONNRESET</td><td><strong>已修复 + 已验证</strong>：413 响应声明 <code>Connection: close</code> 并在响应刷出后销毁连接（server/index.js:141-155）。验证：<code>test_misc_v2</code> 断言 413 响应头含 <code>connection: close</code>，且 <strong>413 之后同客户端下一请求正常返回 404 业务响应（不再 ECONNRESET）</strong>；原「用例编排规避」注释已移除</td><td>test_misc_v2 #6</td></tr>
+</tbody></table>
+<h1 id="section-16">8. 已知风险与【待确认】清单（自 docs/phase1_decisions_20261205_v1.md 摘录登记）</h1>
+<table>
+<thead><tr><th>编号</th><th>事项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>T-01 / Q-01</td><td>无真实云对象存储凭证：备份适配层 <code>provider:'local-sim'</code>、<code>uploadedToCloud:false</code>，本地真实落盘 + 调用留痕，<strong>未真实上云</strong>（D-07；实测 backup/status 与封存/归档响应均明示）</td><td>【待确认】真实凭证/桶/区域</td></tr>
+<tr><td>T-02 / Q-11</td><td>公司 Code = <code>DECOR-HZ-2026</code> 为演示值（seed 注释标注），语义=平台运营主体标识 + 项目组关联校验码</td><td>【待确认】正式取值</td></tr>
+<tr><td>T-16</td><td>本期不新增 CSP 响应头（避免误伤内联样式/破坏 UI 回归）；其余安全头（nosniff/X-Frame-Options/Referrer-Policy/no-store）保持</td><td>登记为后续安全加固项</td></tr>
+<tr><td>A5 / D-05</td><td>业主 90 / 设计 30 / 监理 30 / 每组 7 名构成为产品侧假设（90 组 / 25+25 为用户硬指标）；账号池 200 业务账号共用演示口令 + 共享 scrypt 盐（seed 已声明工程权衡，<strong>生产必须独立盐</strong>）</td><td>【待确认】真实账号规模与口令策略</td></tr>
+<tr><td>A6 / Q-02</td><td>上线时间/团队/预算/合规等级未提供；排期仅相对里程碑</td><td>【待确认】</td></tr>
+<tr><td>5.3 / 6.2</td><td>多浏览器 / 移动实机双端测试未在本环境执行（静态走查 + 沙箱回归替代）</td><td>【待确认】交付验收时实机过 AC-10</td></tr>
+<tr><td>§3</td><td>JSON 全量刷盘写放大（见性能维风险点 1~3）</td><td>建议后续迭代：集合分文件 / jsonl / 写合并</td></tr>
+</tbody></table>
+<h1 id="section-17">9. 结论</h1>
+<p>第 3~15 条用户需求对应的功能 / 权限 / 隔离 / 流程 / 归档 / 封存能力全部通过可执行断言验证（<code>npm test</code> 一条命令全量 55/55 + 发布门禁 46/46 + D-10 证据 13/13 + QA 修复证据 22/22，合计 136/136），既有 17 项回归与安全契约零破坏；D-09 / D-10 裁决修正已落地并按修正后口径（D-10 第 5 点三分支）跑通；首轮登记的 4 项实测发现全部闭环（QA-F01 已裁决、QA-F02/F03/F04 已修复并经针对性验证）。五维测试通过线（AC-11：全绿、P0/P1 遗留=0）达成。遗留 6 项【待确认】源自裁决文件既定口径，不伪装成已确认需求。</p>
+<p class="quote">遗留工程事项（非阻断，已登记 §1）：<code>scripts/verify_release.mjs</code>、<code>verify_d10_evidence.mjs</code>、<code>verify_qa_fixes.mjs</code> 运行后向仓库根 <code>archive/</code> <code>backups/</code> 落盘且无清理机制，建议补与 <code>tests/helpers_v2.mjs</code> 相同的快照/恢复。</p>
+</section>
+</body>
+</html>

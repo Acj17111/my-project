@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>工程师派遣建议 · 404 修复说明「时间证据占位」补全</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">工程师派遣建议 · 404 修复说明「时间证据占位」补全</p>
+<p class="cover-meta">编制日期：2026-12-18</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、当前待修复问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、推荐工程师</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">所需专业背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">推荐理由</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、具体修复职责</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">四、优先级</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">五、预计处理时限</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">六、验收标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">七、协作与复验</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">八、一句话派工</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>DISPATCH-404EVID-20261218-01</td></tr>
+<tr><td>日期</td><td>2026-12-18</td></tr>
+<tr><td>适用对象</td><td>被派遣工程师（software-engineer · 后端/运维方向）</td></tr>
+<tr><td>关联文档</td><td>《404 失败修复说明》（验证结果段已替换 2 处占位）</td></tr>
+<tr><td>当前状态</td><td>已完成（证据已补全，见《404 失败修复说明》）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、当前待修复问题</h1>
+<p>截图（验证结果段）显示：</p>
+<ul><li>4 个新增端点已从 <strong>404 → 200</strong>（检索 19 条 / 摘要 8 类 / 校验 <code>ok:true</code> / 问答命中带理由、未命中返回 <code>null</code>）；</li><li>未登录 → 401、越权类型 → 403、全程无 5xx，结论为「问题已解决（QA 工程师）」；</li><li><strong>全文唯一残留占位</strong>：<code>&lt;待补充：服务启动时间 / 代码最新写入时间&gt;</code>（位于「已定位原因」段）。</li></ul>
+<p><strong>待修复内容</strong>：用可核验的时间证据补全该占位，为根因「服务未重启、加载旧代码」提供确切依据。<strong>不修改其他任何文字、结构或标点。</strong></p>
+<h1 id="section-2">二、推荐工程师</h1>
+<p><strong>推荐：<code>software-engineer</code>（后端工程师 · 运维/部署方向）</strong></p>
+<h2 id="section-3">所需专业背景</h2>
+<ul><li>熟悉服务生命周期链路：<code>scripts/service_status.mjs</code>、<code>scripts/stop_service.mjs</code>、<code>scripts/start_service.mjs</code>、<code>logs/service.pid</code>、<code>logs/service.out.log</code>、<code>logs/service.err.log</code>、端口 <strong>4174</strong>（cloud 模式）。</li><li>能读取并换算时间证据：进程启动时刻（<code>service_status.mjs</code> 的「启动于」，UTC 形式如 <code>2026-12-18T09:17:30.159Z</code>）与文件修改时间（<code>shared/engine.js</code>、<code>shared/ai_doc_assist.js</code> 的 mtime），并能做本地时区（UTC+8）与 UTC 的换算。</li><li>遵守最小修改纪律：只填证据字段，不动其他内容；md 行尾按 <code>.gitattributes</code>（<code>*.md text eol=crlf</code>）。</li><li>了解现有事实：<code>GET /api/health</code> 可验服务存活；<code>service_status.mjs</code> 可读 PID 与启动时刻。</li></ul>
+<h2 id="section-4">推荐理由</h2>
+<ol><li>问题本质是<strong>部署/加载时机 + 时间证据</strong>，而非业务逻辑缺陷；由负责服务与脚本的后端工程师处理代价最低、最准确。</li><li>结论已达成（根因已定位），只差把时间证据填实；用现成工具读取最直接，可避免无关人员误改代码或误判为代码 bug。</li><li>该工程师熟悉本仓库脚本体系，可顺手给出可复用的取证命令，降低再次踩坑概率。</li></ol>
+<h1 id="section-5">三、具体修复职责</h1>
+<ol><li><strong>读取并记录</strong>（只读）：</li><li>旧进程 PID <strong>11084</strong> 的启动时刻（<code>logs/service.out.log</code> 的 <code>[启动] …</code> 行）；</li><li>新进程 PID <strong>26352</strong> 的启动时刻（<code>service_status.mjs</code> 的「启动于」）；</li><li><code>shared/engine.js</code>、<code>shared/ai_doc_assist.js</code> 的最后写入时间（mtime）。</li><li><strong>填写占位</strong>：把对照结果填入「已定位原因」段的 <code>&lt;待补充：服务启动时间 / 代码最新写入时间&gt;</code>，形如：</li></ol>
+<p><code>服务启动 16:25 vs 代码写入 17:13 → 旧进程未加载新代码</code>（以实测为准）。</p>
+<ol><li><strong>只改这一处</strong>：其余文字、段落结构、标点不动；md 行尾保持 CRLF。</li><li><strong>复核</strong>：<code>node scripts/check_eol_convention.mjs</code> 通过；确认全文占位仅剩该处（已替换的 2 处不得回退）。</li></ol>
+<h1 id="section-6">四、优先级</h1>
+<p><strong>P2（低，不阻断）</strong> —— 结论已达成，本次仅补证据。可在既有待办空隙中处理，无需中断其他工作。</p>
+<h1 id="section-7">五、预计处理时限</h1>
+<p><strong>≤ 15 分钟</strong>（读取 + 填一处 + 行尾检查）。</p>
+<h1 id="section-8">六、验收标准</h1>
+<table>
+<thead><tr><th>#</th><th>标准</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>「已定位原因」段占位被替换为<strong>真实可核验的时间对照</strong>（服务启动时间 + 代码最新写入时间，或等价表述），不再出现 <code>&lt;待补充…&gt;</code></td></tr>
+<tr><td>2</td><td>其余内容零改动（<code>git diff</code> 仅 1 行替换）</td></tr>
+<tr><td>3</td><td><code>node scripts/check_eol_convention.mjs</code> 通过；提交后 <code>git status</code> 干净</td></tr>
+<tr><td>4</td><td>结论段「问题已解决（QA 工程师）」保持不变</td></tr>
+</tbody></table>
+<h1 id="section-9">七、协作与复验</h1>
+<table>
+<thead><tr><th>角色</th><th>职责</th></tr></thead>
+<tbody>
+<tr><td><strong>QA 工程师</strong>（复验责任人）</td><td>复核最终文档不再含残留占位、时间证据自洽（旧进程启动早于代码写入 → 404 成立；重启后晚于写入 → 200 成立）</td></tr>
+<tr><td>主理人</td><td>确认该事实性补充是否需同步进变更说明/复盘</td></tr>
+</tbody></table>
+<h1 id="section-10">八、一句话派工</h1>
+<p class="quote">派 <strong>software-engineer（后端/运维）</strong>，P2、15 分钟内，<strong>只补</strong> <code>&lt;待补充：服务启动时间 / 代码最新写入时间&gt;</code> 一处、给出时间对照证据；QA 复验「无占位残留 + 证据自洽」，其余不动。</p>
+</section>
+</body>
+</html>

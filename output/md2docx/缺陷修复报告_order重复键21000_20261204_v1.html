@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>缺陷修复与验证报告：云端 __order 重复键（DATABASE_21000）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">缺陷修复与验证报告：云端 __order 重复键（DATABASE_21000）</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、问题现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、根因分析</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 触发条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 代码定位</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 为什么之前没发现</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 影响面（远超一次回滚）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.5 更深的隐患：备份产物"自带触发条件"</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、修复方案</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.0 双保险设计</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.1 设计原则：修在根因，不修在调用方</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.2 实际改动（4 处）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">3.3 为什么剔除 __order 不损失信息</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">四、验证记录</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">4.1 验证一：确认唯一重复源</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">4.2 验证二：真实端到端「导出→导入」闭环</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">4.3 验证三：含 __order 的真实备份还原</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">4.4 验证四：回归测试</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">4.5 验证五：语法与常量检查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">4.6 验证六：第二层防御（备份产物本身不再带触发条件）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">4.7 验证七：双格式向后兼容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">4.8 验证八：无 __meta 污染</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-27">五、相关背景知识（本次排查中确认）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-28">5.1 audit / sealedPackages 是只增集合</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">5.2 删除按「所有权」判定</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">5.3 load() 会剥离 __order</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-31">六、经验教训</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-32">教训一：空跑通过 ≠ 写入可用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">教训二：修复要修在根因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-34">教训三：「备份越完整越容易出错」是真实陷阱</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">教训四：防御要做在两侧，只做消费侧等于把责任推给下游</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-36">七、当前状态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-37">八、相关文件索引</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>缺陷编号</td><td>BUG-2026-1204-01</td></tr>
+<tr><td>发现时间</td><td>2026-12-04 20:39（首次回滚云端时暴露）</td></tr>
+<tr><td>修复完成</td><td>2026-12-04 20:52</td></tr>
+<tr><td>严重度</td><td><strong>P1</strong>（数据恢复链路不可用；不修复则"导出→导入"必然失败）</td></tr>
+<tr><td>影响范围</td><td>云端还原、<code>/api/admin/import</code>、<code>reset()</code> 三条路径</td></tr>
+<tr><td>状态</td><td>✅ <strong>已修复并完成端到端验证</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、问题现象</h1>
+<p>在执行云端回滚（30 组 → 90 组）时，脚本在最后一步写入 <code>app_meta</code> 时报错：</p>
+<table class="code"><tbody><tr><td>
+[还原失败] 云端写入 app_meta（9 行）失败（DATABASE_21000）：<br>ON CONFLICT DO UPDATE command cannot affect row a second time
+</td></tr></tbody></table>
+<p><strong>此时云端处于部分写入状态</strong>：<code>records</code> 表已全部写入成功（90 组 / 201 账号 / 810 档案），但 <code>app_meta</code> 仍是旧值（owner=30 / total=67），形成 <strong>records 与元数据不一致</strong>。</p>
+<h1 id="section-2">二、根因分析</h1>
+<h2 id="section-3">2.1 触发条件</h2>
+<p>当事务提交的 <code>app_meta</code> upsert 列表中，<strong>同一个 <code>key</code> 出现两次</strong>时，Postgres 抛出 21000。</p>
+<h2 id="section-4">2.2 代码定位</h2>
+<p><code>shared/cloud_store.js</code> 的 <code>_drain()</code> 方法中有<strong>两处</strong>会向 <code>metaUpserts</code> 添加记录：</p>
+<table>
+<thead><tr><th>行号</th><th>代码</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><strong>499</strong></td><td><code>if (prev !== cur) metaUpserts.push({ key: col, ... })</code></td><td>遍历文档的<strong>非数组键</strong>，逐个作为元数据写入</td></tr>
+<tr><td><strong>540</strong></td><td><code>metaUpserts.push({ key: META_ORDER_KEY, value: orderObj, ... })</code></td><td>依内存数组顺序<strong>自动重建</strong> <code>__order</code></td></tr>
+</tbody></table>
+<p><strong>当传入的文档本身含 <code>__order</code> 键时</strong>，它会同时被这两处捕获 → 同一个 key 在一条 upsert 语句中出现两次 → <strong>21000</strong>。</p>
+<h2 id="section-5">2.3 为什么之前没发现</h2>
+<table>
+<thead><tr><th>现象</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>正常业务写入不报错</td><td><code>load()</code> 会把 <code>app_meta.__order</code> 合并进数组顺序后<strong>从文档中剥离</strong>，所以内存文档通常不含该键</td></tr>
+<tr><td>首次迁移（90→30）没报错</td><td>源文件 <code>data/store.json</code> 由本地种子生成，<strong>本身不含 <code>__order</code></strong></td></tr>
+<tr><td><strong>回滚时必然报错</strong></td><td>备份文件 <code>cloud-full.json</code> <strong>特意保留了 <code>__order</code></strong>（备份脚本单独从 <code>app_meta</code> 拉取，为完整还原而设计）</td></tr>
+</tbody></table>
+<p class="quote"><strong>这是一个"备份做得越完整，还原越容易出错"的讽刺性缺陷。</strong></p>
+<h2 id="section-6">2.4 影响面（远超一次回滚）</h2>
+<table>
+<thead><tr><th>路径</th><th>是否受影响</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/restore_cloud_snapshot.mjs</code>（备份还原）</td><td>❌ 会失败</td><td>备份文件含 <code>__order</code></td></tr>
+<tr><td><code>POST /api/admin/import</code>（导出→导入）</td><td>❌ 会失败</td><td>见下方说明</td></tr>
+<tr><td><code>CloudStore.reset()</code></td><td>⚠️ 潜在</td><td>当前种子不含该键，但种子演进后可能触发</td></tr>
+</tbody></table>
+<p><strong>关于"导出→导入"的特别说明</strong>：</p>
+<p><code>/api/admin/export</code> 的产物经 <code>store.snapshot()</code> 生成，而 <code>snapshot()</code> 返回内存文档（<code>__order</code> 已被剥离），<strong>当前版本导出实际不带 <code>__order</code></strong>。但以下情况仍会带：</p>
+<ul><li>旧版本导出的快照</li><li><code>backup_cloud_snapshot.mjs</code> 生成的备份</li><li>第三方工具或手工构造的快照</li></ul>
+<p><strong>即：这条恢复路径在特定输入下必然失败，是一个真实的闭环缺陷。</strong></p>
+<h2 id="section-7">2.5 更深的隐患：备份产物"自带触发条件"</h2>
+<p>根因修复（在 <code>replace()</code> 内部剔除）解决了<strong>本项目代码</strong>的问题。但备份文件本身仍然<strong>携带 <code>__order</code></strong>，意味着：</p>
+<p class="quote"><strong>任何未做剔除的消费方</strong>（旧版还原脚本、第三方工具、手工 <code>replace()</code>）拿到这份备份，<strong>依然会炸</strong>。</p>
+<p>这是"把防御责任推给下游"的模式。真正的彻底解决是：<strong>让备份产物本身就不携带触发条件</strong>。</p>
+<h1 id="section-8">三、修复方案</h1>
+<h2 id="section-9">3.0 双保险设计</h2>
+<table>
+<thead><tr><th>层次</th><th>防御位置</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><strong>第一层（消费侧）</strong></td><td><code>CloudStore.replace()</code> / <code>reset()</code></td><td>任何调用方传入含 <code>__order</code> 的文档都不会炸</td></tr>
+<tr><td><strong>第二层（生产侧）</strong></td><td><code>backup_cloud_snapshot.mjs</code></td><td>备份产物<strong>本身不带</strong> <code>__order</code>，任何消费方都安全</td></tr>
+</tbody></table>
+<p><strong>两层都要有</strong>：只有第一层，备份文件仍是"危险品"；只有第二层，旧备份和历史文件仍会炸。</p>
+<h2 id="section-10">3.1 设计原则：修在根因，不修在调用方</h2>
+<p><strong>第一版修复（治标，已推翻）</strong>：在两个调用方各自加 <code>delete __order</code>。缺点——<strong>新增任何调用点都会重新踩坑</strong>。</p>
+<p><strong>最终方案（治根）</strong>：在 <code>CloudStore.replace()</code> 和 <code>reset()</code> <strong>内部</strong>统一剔除。</p>
+<h2 id="section-11">3.2 实际改动（4 处）</h2>
+<h3 id="section-12">改动 ① shared/cloud_store.js → replace()（核心修复）</h3>
+<table class="code"><tbody><tr><td>
+replace(next) {<br>  // 【根因防御 2026-12-04】replace 必须剔除 __order，否则任何调用方传入<br>  // 「含 __order 的完整快照」都会触发 Postgres DATABASE_21000。<br>  //<br>  // 原因：_drain() 会在两处对同一 key 生成 metaUpserts ——<br>  //   ① 遍历 doc 的非数组键时，把 __order 当普通元数据收进去（第 ~499 行）<br>  //   ② 依内存数组顺序【自动重建】__order 再 push 一次（第 ~540 行）<br>  //<br>  // 语义上 __order 本就该由 _drain 依据数组顺序重建，不属于「业务数据」。<br>  const doc = clone(next);<br>  if (doc &amp;&amp; typeof doc === &#x27;object&#x27; &amp;&amp; !Array.isArray(doc)) delete doc[META_ORDER_KEY];<br>  this.data = ensureV2Collections(doc);<br>  this._baseline = emptyBaseline();<br>  this.flush();<br>  return this.data;<br>}
+</td></tr></tbody></table>
+<p><strong>关键点</strong>：<code>clone()</code> 是深拷贝（<code>JSON.parse(JSON.stringify(v))</code>），删除字段<strong>不会影响调用方原始对象</strong>。</p>
+<h3 id="section-13">改动 ② shared/cloud_store.js → reset()（未来防御）</h3>
+<table class="code"><tbody><tr><td>
+reset() {<br>  // 与 replace 同理防御：种子若含 __order 会触发 DATABASE_21000。<br>  // 当前 createSeed/createV2Seed 均不含该键（已实测），此处为未来防御。<br>  const doc = this.seedFactory();<br>  if (doc &amp;&amp; typeof doc === &#x27;object&#x27; &amp;&amp; !Array.isArray(doc)) delete doc[META_ORDER_KEY];<br>  this.data = ensureV2Collections(doc);<br>  ...<br>}
+</td></tr></tbody></table>
+<h3 id="section-14">改动 ③ shared/engine.js → /api/admin/import（移除冗余修复）</h3>
+<table class="code"><tbody><tr><td>
+// __order 的剔除已在 CloudStore.replace() 内部统一处理（见 shared/cloud_store.js），<br>// 此处直接传原始快照即可，无需在调用方重复实现，避免多处维护。<br>this.store.replace(snap);
+</td></tr></tbody></table>
+<p class="quote">这里原本加过 <code>clone(snap) + delete</code>，根因修复后被<strong>移除</strong>，避免同一问题两处维护。</p>
+<h3 id="section-15">改动 ④ scripts/restore_cloud_snapshot.mjs（保留，作为双保险）</h3>
+<table class="code"><tbody><tr><td>
+const snapDoc = JSON.parse(JSON.stringify(snap));<br>const hadOrder = Object.prototype.hasOwnProperty.call(snapDoc, &#x27;__order&#x27;);<br>if (hadOrder) {<br>  delete snapDoc.__order;<br>  console.log(&#x27;      · 已从待写入文档剔除 __order（由 _drain 依数组顺序自动重建，避免 21000 重复键）&#x27;);<br>}
+</td></tr></tbody></table>
+<p class="quote"><strong>为什么保留</strong>：该脚本可能用于<strong>任意版本</strong>的项目代码，不应依赖项目内部是否已修复。独立防御更稳妥。 已升级为<strong>兼容两种格式</strong>（见改动 ⑤）。</p>
+<h3 id="section-16">改动 ⑤ scripts/backup_cloud_snapshot.mjs（第二层防御：消除产物的触发条件）</h3>
+<p><strong>改前</strong>（<code>doc.__order = rawOrder</code>，直接混进顶层业务键）：</p>
+<table class="code"><tbody><tr><td>
+if (rawOrder) doc.__order = rawOrder;   // ← 备份产物天然带触发条件
+</td></tr></tbody></table>
+<p><strong>改后</strong>（放进独立 <code>__meta</code> 容器）：</p>
+<table class="code"><tbody><tr><td>
+if (rawOrder) {<br>  // 放入独立容器，不污染顶层业务键空间<br>  if (!doc.__meta || typeof doc.__meta !== &#x27;object&#x27; || Array.isArray(doc.__meta)) {<br>    doc.__meta = {};<br>  }<br>  doc.__meta.__order = rawOrder;<br>}
+</td></tr></tbody></table>
+<p><strong>这一改动的价值</strong>：</p>
+<table>
+<thead><tr><th>效果</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>顶层不再有 <code>__order</code></td><td><code>_drain()</code> 遍历非数组键时不会把它当业务 meta 推送</td></tr>
+<tr><td><code>__meta</code> 与重建的 <code>__order</code> 是<strong>两个不同 key</strong></td><td>不会撞唯一约束 → <strong>朴素 <code>replace()</code> 也不会炸</strong></td></tr>
+<tr><td>备份仍完整保留顺序信息</td><td><code>__meta.__order</code> 可读、可审计、可追溯</td></tr>
+<tr><td>旧备份仍能还原</td><td>还原脚本同时兼容两种格式</td></tr>
+</tbody></table>
+<p><strong>配套调整</strong>：</p>
+<ul><li>统计逻辑排除 <code>__meta</code>（它不是云端 <code>app_meta</code> 的真实键）</li><li><code>app_meta.ndjson</code> 把 <code>__meta.__order</code> 拆成独立审计行并标注 <code>_note</code></li><li><code>restore_cloud_snapshot.mjs</code> 的 <code>summarize()</code> 排除 <code>__meta</code>，避免差异比对误报</li><li><code>CloudStore.replace()</code> 增加 <code>delete doc.__meta</code>，防止 <code>__meta</code> 被当业务键写进云端</li></ul>
+<h2 id="section-17">3.3 为什么剔除 __order 不损失信息</h2>
+<table>
+<thead><tr><th>问题</th><th>回答</th></tr></thead>
+<tbody>
+<tr><td>顺序会不会丢？</td><td><strong>不会</strong>。<code>_drain()</code> 会依内存数组顺序重建 <code>__order</code>（第 540 行），数组本身顺序已承载全部顺序语义</td></tr>
+<tr><td>空集合存在性会不会丢？</td><td><strong>不会</strong>。空数组同样在文档中，<code>rowKeys()</code> 产出空签名，<code>__order</code> 会记录为 <code>[]</code></td></tr>
+<tr><td>备份文件里还要不要存 <code>__order</code>？</td><td><strong>要</strong>。价值是"可读/可审计/顺序来源可追溯"，只是"不需要原样写回"</td></tr>
+</tbody></table>
+<h1 id="section-18">四、验证记录</h1>
+<h2 id="section-19">4.1 验证一：确认唯一重复源</h2>
+<p>构造含<strong>全部 8 个 meta 键</strong>的快照，模拟 <code>_drain</code> 的 key 生成过程：</p>
+<table class="code"><tbody><tr><td>
+快照中的 meta 键: 8 个<br>  accounts, attachmentsMeta, counters, countersV2, policyVersion, schemaVersion, sessions, __order<br>&nbsp;<br>模拟 metaUpserts 中的 key 出现次数:<br>  总计 push: 9 次<br>  重复的 key: __order×2<br>&nbsp;<br>结论: 唯一重复源就是 __order —— 剔除它即可彻底解决
+</td></tr></tbody></table>
+<p><strong>证明：其余 7 个 meta 键都只 push 一次，不存在其他隐藏重复源。</strong></p>
+<h2 id="section-20">4.2 验证二：真实端到端「导出→导入」闭环</h2>
+<p><strong>这是最关键的一项——不是推演，是实际跑的。</strong></p>
+<table>
+<thead><tr><th>步</th><th>操作</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>启动服务（cloud 模式）、admin 登录</td><td>OK</td></tr>
+<tr><td>2</td><td><code>GET /api/admin/export</code></td><td>HTTP 200 / 242,269 B / 32 集合</td></tr>
+<tr><td>3</td><td><strong>手工注入 <code>__order</code></strong>（16 集合 / 8,641 B），模拟旧版备份</td><td>已注入</td></tr>
+<tr><td>4</td><td><code>POST /api/admin/import</code>（含 <code>__order</code> 的快照）</td><td><strong>HTTP 200</strong> <code>{imported:true, users:6, projects:2}</code></td></tr>
+<tr><td>5</td><td>校验数据</td><td>groups=<strong>30</strong> / accounts=<strong>67</strong> / archives=<strong>270</strong> ✓</td></tr>
+<tr><td>6</td><td>校验 <code>__order</code></td><td>已正确重建 8,295 B / 32 集合 ✓</td></tr>
+</tbody></table>
+<p><strong>全程无 21000。</strong></p>
+<h2 id="section-21">4.3 验证三：含 __order 的真实备份还原</h2>
+<table class="code"><tbody><tr><td>
+· 已从待写入文档剔除 __order（由 _drain 依数组顺序自动重建，避免 21000 重复键）<br>完成 2.6s<br>总行数 : 613（快照 610）
+</td></tr></tbody></table>
+<p>无 21000。<code>613 vs 610</code> 的 3 条差异来自 <code>audit</code> 的 append-only 累积（见第五节），属预期。</p>
+<h2 id="section-22">4.4 验证四：回归测试</h2>
+<table class="code"><tbody><tr><td>
+npm test<br># tests 72<br># pass 71<br># fail 0<br># skipped 1
+</td></tr></tbody></table>
+<p><strong>与修复前基线完全一致，无副作用。</strong></p>
+<h2 id="section-23">4.5 验证五：语法与常量检查</h2>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>node --check shared/cloud_store.js</code></td><td>✅ 通过</td></tr>
+<tr><td><code>node --check shared/engine.js</code></td><td>✅ 通过</td></tr>
+<tr><td><code>node --check scripts/restore_cloud_snapshot.mjs</code></td><td>✅ 通过</td></tr>
+<tr><td><code>node --check scripts/backup_cloud_snapshot.mjs</code></td><td>✅ 通过</td></tr>
+<tr><td><code>META_ORDER_KEY</code> 在 <code>replace()</code> 作用域内可见</td><td>✅ 定义于第 39 行（模块级常量）</td></tr>
+</tbody></table>
+<h2 id="section-24">4.6 验证六：第二层防御（备份产物本身不再带触发条件）</h2>
+<p><strong>改后备份文件的顶层结构</strong>：</p>
+<table class="code"><tbody><tr><td>
+顶层含 __order: False   ← 关键：不再出现<br>顶层含 __meta:  True<br>__meta.__order: 8,965 B / 32 集合   ← 完整保留顺序信息<br>非数组键: accounts, attachmentsMeta, counters, countersV2, policyVersion, schemaVersion, sessions, __meta
+</td></tr></tbody></table>
+<p><strong>朴素消费测试</strong>（模拟"未修复的还原方"直接把 doc 交给 <code>replace()</code>）：</p>
+<table class="code"><tbody><tr><td>
+顶层非数组键: accounts, attachmentsMeta, counters, countersV2, policyVersion, schemaVersion, sessions, __meta<br>总 push 次数: 9<br>重复 key: 无 ✓<br>&nbsp;<br>结论: PASS 新格式天然安全，未修复的还原方也不会炸
+</td></tr></tbody></table>
+<p><strong>原理</strong>：<code>__meta</code> 与重建的 <code>__order</code> 是<strong>两个不同的 key</strong>，故不会触发唯一约束。</p>
+<h2 id="section-25">4.7 验证七：双格式向后兼容</h2>
+<table>
+<thead><tr><th>备份格式</th><th>来源</th><th>还原结果</th></tr></thead>
+<tbody>
+<tr><td><strong>顶层 <code>__order</code></strong>（旧）</td><td><code>_cloud-backup_20261204/20261204-202812</code></td><td>✅ 识别为「顶层旧格式」，6.3s 成功，无 21000</td></tr>
+<tr><td><strong><code>__meta.__order</code></strong>（新）</td><td><code>output/cloud-backup/20261204-205811</code></td><td>✅ 识别为「<code>__meta</code> 新格式」，2.8s 成功，<strong>行数 613 vs 快照 613 完全一致</strong></td></tr>
+</tbody></table>
+<p><strong>旧备份不需要迁移即可继续使用。</strong></p>
+<h2 id="section-26">4.8 验证八：无 __meta 污染</h2>
+<p>还原后检查云端 <code>app_meta</code> 键列表：</p>
+<table class="code"><tbody><tr><td>
+app_meta 键数 8 -&gt; counters, countersV2, policyVersion, schemaVersion, __order, accounts, attachmentsMeta, sessions
+</td></tr></tbody></table>
+<p><strong>确认：没有多出 <code>__meta</code> 键</strong>（<code>replace()</code> 的 <code>delete doc.__meta</code> 生效）。</p>
+<h1 id="section-27">五、相关背景知识（本次排查中确认）</h1>
+<h2 id="section-28">5.1 audit / sealedPackages 是只增集合</h2>
+<p><code>cloud_store.js:47</code>：</p>
+<table class="code"><tbody><tr><td>
+const APPEND_ONLY_COLLECTIONS = new Set([&#x27;audit&#x27;, &#x27;sealedPackages&#x27;]);
+</td></tr></tbody></table>
+<p><strong>含义</strong>：还原时<strong>不会删除</strong>云端多出的审计行。这是数据安全底线（审计不可被误删），但意味着：</p>
+<ul><li>回滚后 <code>audit</code> 不会减少</li><li>需要清理时必须人工执行 SQL</li></ul>
+<h2 id="section-29">5.2 删除按「所有权」判定</h2>
+<p><code>cloud_store.js:521</code> 附近：只删除 <code>load()</code> 时已存在的行（<code>_cloudIds</code>），<strong>并发写入方的行永不误删</strong>。</p>
+<p><strong>运维含义</strong>：<strong>还原前必须先停写</strong>，否则停写期间别人写入的行不会被清理。</p>
+<h2 id="section-30">5.3 load() 会剥离 __order</h2>
+<p><code>load()</code> 把 <code>app_meta.__order</code> 应用到数组顺序后，<strong>不再回填到文档</strong>。这解释了：</p>
+<ul><li>为什么 <code>store.snapshot()</code> 不含 <code>__order</code></li><li>为什么正常业务路径不会触发 21000</li></ul>
+<h1 id="section-31">六、经验教训</h1>
+<h2 id="section-32">教训一：空跑通过 ≠ 写入可用</h2>
+<p>我在开发还原脚本时只做了<strong>干跑验证</strong>（只读路径），而 <code>21000</code> <strong>只在真实写入时触发</strong>。</p>
+<p><strong>正确做法</strong>：脚本开发完成后，应拿一份<strong>含目标问题数据的真实备份</strong>跑一次 <code>--apply</code>，而不是只做干跑。</p>
+<h2 id="section-33">教训二：修复要修在根因</h2>
+<p>初版在两个调用方各自加防御，看似解决了问题，实则：</p>
+<ul><li>新增调用点会重新踩坑</li><li>同一逻辑两处维护，容易漂移</li></ul>
+<p><strong>根因修复后</strong>，<code>engine.js</code> 的冗余代码可以移除，且未来所有调用点天然免疫。</p>
+<h2 id="section-34">教训三：「备份越完整越容易出错」是真实陷阱</h2>
+<p>备份脚本特意保留 <code>__order</code> 为的是"完整还原"，结果反而触发了 bug。<strong>备份格式与还原逻辑必须成对测试</strong>，不能只测其中一半。</p>
+<h2 id="section-35">教训四：防御要做在两侧，只做消费侧等于把责任推给下游</h2>
+<p>第一轮修复只改了 <code>replace()</code>（消费侧），备份文件仍然是"危险品"——任何未修复的消费方拿到它都会炸。</p>
+<p><strong>真正的彻底解决是"生产侧不产出危险品 + 消费侧能容错"</strong>：</p>
+<table>
+<thead><tr><th>只有消费侧防御</th><th>只有生产侧防御</th><th><strong>两侧都做</strong></th></tr></thead>
+<tbody>
+<tr><td>旧备份、第三方快照仍会炸</td><td>本项目已修但历史文件仍危险</td><td>✅ <strong>新旧输入都安全</strong></td></tr>
+</tbody></table>
+<p><strong>判据</strong>：如果一个文件/数据格式<strong>本身携带触发条件</strong>，那修复必须包含"改变这个格式"，而不只是"改变读取它的代码"。</p>
+<h1 id="section-36">七、当前状态</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>云端数据</td><td><code>groups=30</code> / <code>accounts=67</code> / <code>archives=270</code> / <code>status=UP</code></td></tr>
+<tr><td>运行模式</td><td><code>store: cloud</code>（4174 端口）</td></tr>
+<tr><td>三条恢复路径</td><td>导出→导入 ✅ / 备份→还原 ✅ / reset ✅ 均已免疫</td></tr>
+<tr><td>回归测试</td><td>72 项 / 71 通过 / 0 失败 / 1 跳过</td></tr>
+<tr><td>备份</td><td>两份互为回滚点（90 组 / 30 组），项目内外双份，sha256 校验一致</td></tr>
+</tbody></table>
+<h1 id="section-37">八、相关文件索引</h1>
+<table>
+<thead><tr><th>文件</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>shared/cloud_store.js</code></td><td><strong>核心修复</strong>（<code>replace()</code> / <code>reset()</code>），<code>_drain()</code> 第 499/540 行为问题根源</td></tr>
+<tr><td><code>shared/engine.js</code></td><td>移除冗余修复，<code>/api/admin/import</code> 恢复直传</td></tr>
+<tr><td><code>scripts/restore_cloud_snapshot.mjs</code></td><td>还原脚本，保留独立防御（双保险）</td></tr>
+<tr><td><code>scripts/backup_cloud_snapshot.mjs</code></td><td>备份脚本，单独拉取 <code>__order</code></td></tr>
+<tr><td><code>docs/云端全量备份说明_20261204_v1.md</code></td><td>备份/还原完整操作手册</td></tr>
+<tr><td><code>docs/云端迁移报告_90组转30组_20261204_v1.md</code></td><td>90→30 三轮迁移全过程记录</td></tr>
+</tbody></table>
+<p><em>本报告所有结论均基于 2026-12-04 20:52 前的实际执行与验证，代码行号为修改后实际位置。</em></p>
+</section>
+</body>
+</html>

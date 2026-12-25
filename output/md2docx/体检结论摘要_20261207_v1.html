@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>体检结论摘要</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">体检结论摘要</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">结论：PASS</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">11 项明细</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">本轮完成</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">关键数字</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">后续</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">2026-12-07 19:58:43 · 室内家装工程项目管理平台</p>
+<h1 id="section-1">结论：PASS</h1>
+<p><strong>11 项检查　失败 0　提醒 0</strong></p>
+<p>含全量测试 623 项（失败 0 / 通过 622 / 跳过 1）。环境 node v22.23.4 / win32。</p>
+<h1 id="section-2">11 项明细</h1>
+<table>
+<thead><tr><th>#</th><th>检查项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>同名定义一致性</td><td>12 组全部走主源</td></tr>
+<tr><td>2</td><td>屏 46 偏差</td><td><strong>0 格不一致</strong>（设计稿与代码已对齐）</td></tr>
+<tr><td>3</td><td>窗口矩阵规模</td><td>40 格（w=20 / r=12 / null=8）</td></tr>
+<tr><td>4</td><td>菜单准入表</td><td>48 屏全覆盖</td></tr>
+<tr><td>5</td><td>回收站保留期</td><td>90 天</td></tr>
+<tr><td>6</td><td>文档三件套</td><td>20 份 × Word/PDF 齐全</td></tr>
+<tr><td>7</td><td>盖章版完整性</td><td>2 份齐全</td></tr>
+<tr><td>8</td><td>文档图片引用</td><td>无断链</td></tr>
+<tr><td>9</td><td>版本库干净度</td><td>工作区干净</td></tr>
+<tr><td>10</td><td>依赖版本</td><td><code>0.1.4</code> = latest，三处一致</td></tr>
+<tr><td>11</td><td>全量测试</td><td>623 项 / 失败 0</td></tr>
+</tbody></table>
+<p><strong>无一项需要处理。</strong></p>
+<h1 id="section-3">本轮完成</h1>
+<table>
+<thead><tr><th>事项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>output/</code> 归档 + 精简</td><td>74M → 17M，删除项可从回收站还原</td></tr>
+<tr><td>屏 46 三格偏差</td><td>已修，设计稿与代码 0 格不一致</td></tr>
+<tr><td>设计稿纳入 git</td><td><code>temp_20261201_01/</code> 独立仓库 + 回滚说明</td></tr>
+<tr><td>SDK 升级</td><td>dev → 正式版 <code>0.1.4</code>（代码逐字节相同，零行为变化）</td></tr>
+<tr><td>依赖版本检查</td><td><code>npm run check:deps</code>，已并入体检</td></tr>
+<tr><td>体检结果留档</td><td><code>output/verify/</code>，保留 30 份</td></tr>
+</tbody></table>
+<h1 id="section-4">关键数字</h1>
+<table>
+<thead><tr><th>指标</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>数据基准</td><td>30 项目组 / 107 账号 / 274 档案</td></tr>
+<tr><td>测试</td><td>623 项，失败 0</td></tr>
+<tr><td>交付文档</td><td>20 份 × 3 格式</td></tr>
+<tr><td>依赖</td><td>1 个（<code>@tencent-ai/workbuddy-cloud-sdk@0.1.4</code>）</td></tr>
+<tr><td>核心代码</td><td>31,705 行 / 19 文件</td></tr>
+<tr><td>脚本与测试</td><td>24,119 行 / 85 文件</td></tr>
+</tbody></table>
+<h1 id="section-5">后续</h1>
+<p><strong>我方待办已清零，无外部依赖项。</strong></p>
+<ul><li>升级依赖前跑 <code>npm run check:deps</code>（已并入体检，会自动跑）</li><li>设计稿改动在 <code>temp_20261201_01/</code> 内 <code>git commit</code>，勿再手工备份</li><li>复核：<code>npm run verify:last</code>（不重跑）或 <code>npm run verify</code>（重跑）</li></ul>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

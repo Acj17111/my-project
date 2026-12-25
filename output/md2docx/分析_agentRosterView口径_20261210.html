@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>agentRosterView 逻辑分析 · 是否构成缺陷</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">agentRosterView 逻辑分析 · 是否构成缺陷</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、先厘清：这段代码服务谁</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 端点的实际门禁</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 关键推论</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、逐条判断</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">2.1 「遍历全部 10 个 AI 账号、未按角色过滤」—— 不是缺陷</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 「summary 是全平台名册口径」—— 说明准确，不是缺陷</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.3 totalSeatSlots = seats.size × 2 = 60 —— 计算正确，但有一个未触发的边界风险</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">三、结论与建议</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">3.1 结论表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.2 是否需要修改</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.3 可选修复：加一行防御</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.4 我的建议：暂不改，但要记录</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">四、附：你问题中的三处措辞需要修正</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>分析对象</td><td><code>shared/engine.js:3006</code> <code>agentRosterView</code></td></tr>
+<tr><td>涉及两点</td><td>① 遍历全部 10 个 AI 账号、未按角色过滤 ② <code>summary</code> 的「全平台名册」口径与 <code>totalSeatSlots = seats.size × 2 = 60</code></td></tr>
+<tr><td>日期</td><td>2026-12-10 17:45</td></tr>
+<tr><td><strong>结论</strong></td><td><strong>① 不是缺陷（符合设计意图）；② 计算正确但存在一个未被触发的边界风险</strong></td></tr>
+<tr><td>建议</td><td><strong>不修改 ①；② 建议加 1 行防御（可选，非阻断）</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、先厘清：这段代码服务谁</h1>
+<p>在判断「要不要按角色过滤」之前，必须先确认这个端点的<strong>服务对象</strong>。</p>
+<h2 id="section-2">1.1 端点的实际门禁</h2>
+<table class="code"><tbody><tr><td>
+// engine.js:310<br>const AGENT_ROSTER_ROLES = [&#x27;OWNER&#x27;, &#x27;PROJECT_ADMIN&#x27;, &#x27;ADMIN&#x27;];<br>&nbsp;<br>// engine.js:5345<br>if (!AGENT_ROSTER_ROLES.includes(ctx.p.role)) {<br>  return fail(403, &#x27;PERMISSION_DENIED&#x27;, &#x27;仅业主 / 项目管理员 / 平台管理员可查看智能体名册&#x27;);<br>}
+</td></tr></tbody></table>
+<p><strong>实测</strong>：<code>GET /api/v2/agents</code>（aib001 身份）→ <code>403 PERMISSION_DENIED</code></p>
+<h2 id="section-3">1.2 关键推论</h2>
+<p><strong>只有管理者能调用这个端点。</strong> 三类角色都不是「AI 自己」：</p>
+<table>
+<thead><tr><th>角色</th><th>与 AI 的关系</th></tr></thead>
+<tbody>
+<tr><td>OWNER</td><td>看自家项目组的 AI 干了多少活</td></tr>
+<tr><td>PROJECT_ADMIN</td><td>管理 AI 席位的分配</td></tr>
+<tr><td>ADMIN</td><td>平台治理</td></tr>
+</tbody></table>
+<p><strong>所以「遍历全部 10 个账号」不是漏洞，而是需求本身</strong> —— 管理者就是要看全平台的名册。</p>
+<p><strong>如果按 <code>ctx.p.role</code> 过滤，会得到什么？</strong> OWNER 不是 AI 角色，按角色过滤会返回<strong>空列表</strong>。这个端点就废了。</p>
+<h1 id="section-4">二、逐条判断</h1>
+<h2 id="section-5">2.1 「遍历全部 10 个 AI 账号、未按角色过滤」—— 不是缺陷</h2>
+<table>
+<thead><tr><th>维度</th><th>判断</th></tr></thead>
+<tbody>
+<tr><td>数据范围</td><td>✅ <strong>符合设计意图</strong>。管理员需要全平台视图</td></tr>
+<tr><td>权限控制</td><td>✅ <strong>已由门禁完成</strong>，不在数据层再过滤一遍</td></tr>
+<tr><td>越权风险</td><td>✅ 无。三类角色本就是「能看全平台」的角色</td></tr>
+<tr><td>是否应改成「按角色过滤」</td><td>❌ <strong>不应改</strong>。改后 OWNER 会得到空列表</td></tr>
+</tbody></table>
+<p><strong>但要区分一件事</strong>：这里「不按角色过滤」指的是<strong>不按调用者角色裁剪</strong>。</p>
+<p>这与「AI 能否看自己的记录」是<strong>两个不同的问题</strong>：</p>
+<ul><li>当前：AI 根本进不来（403）→ 无泄露</li><li>若将来放开 AI：<strong>必须</strong>加按角色裁剪，否则 AI 会看到全平台（见 <code>docs/三项待确认_实现建议_20261210.md</code> 方案 B）</li></ul>
+<p><strong>所以：现在不改是对的；将来放开时必改。</strong></p>
+<h2 id="section-6">2.2 「summary 是全平台名册口径」—— 说明准确，不是缺陷</h2>
+<p>原注释（<code>:3061-3063</code>）：</p>
+<table class="code"><tbody><tr><td>
+// summary 仍是名册的 4 个有依据的键，不往里塞调用次数 —— 它是「全平台名册」口径，<br>// 与「本周」这种时间窗指标分开，避免读的人把 10 和某个周数字混为一谈。
+</td></tr></tbody></table>
+<p><strong>实测 summary</strong>：</p>
+<table class="code"><tbody><tr><td>
+{&quot;total&quot;:10, &quot;byRole&quot;:{&quot;AI_BUDGET&quot;:5,&quot;AI_DOC&quot;:5}, &quot;groupsWithSeat&quot;:30, &quot;totalSeatSlots&quot;:60}
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>键</th><th>值</th><th>语义</th><th>是否自洽</th></tr></thead>
+<tbody>
+<tr><td><code>total</code></td><td>10</td><td>全平台 AI 账号数</td><td>✅ 与 items.length 一致</td></tr>
+<tr><td><code>byRole</code></td><td>5 / 5</td><td>按角色分组</td><td>✅ 5+5=10</td></tr>
+<tr><td><code>groupsWithSeat</code></td><td>30</td><td>至少一类 AI 席位在任的组数</td><td>✅ 实测满编 30</td></tr>
+<tr><td><code>totalSeatSlots</code></td><td>60</td><td>编制容量</td><td>✅ 见 2.3</td></tr>
+</tbody></table>
+<p><strong>这条注释的价值在于区分两种数字</strong>：<code>summary.total = 10</code>（账号数）vs <code>weekCalls.total</code>（调用次数）。不分开的话，读的人容易把「10 个 AI」和「本周 27 次调用」混为一谈。</p>
+<p><strong>判断</strong>：说明准确、有实际作用，<strong>不是缺陷</strong>。</p>
+<h2 id="section-7">2.3 totalSeatSlots = seats.size × 2 = 60 —— 计算正确，但有一个未触发的边界风险</h2>
+<h3 id="section-8">2.3.1 算式本身正确</h3>
+<p><code>seats.size</code> 来自 <code>agentSeatSnapshot()</code>：</p>
+<table class="code"><tbody><tr><td>
+// engine.js:2899-2911<br>agentSeatSnapshot() {<br>  const out = new Map();<br>  for (const g of this.d.groups) {        // ← 遍历全部组<br>    out.set(code, seats);                  // ← 每组一条<br>  }<br>  return out;<br>}
+</td></tr></tbody></table>
+<p><strong>所以 <code>seats.size</code> 严格等于组数</strong>，<code>× 2</code>（<code>AGENT_SEAT_TYPES = ['aiBudgetIds','aiDocIds']</code>）= 编制容量。</p>
+<p><strong>实测核对</strong>：</p>
+<table class="code"><tbody><tr><td>
+组数 30 → totalSeatSlots = 30 × 2 = 60<br>实际在任：aiBudgetIds 30 个 + aiDocIds 30 个 = 60<br>→ 恰好满编，算式与事实一致
+</td></tr></tbody></table>
+<h3 id="section-9">2.3.2 「编制容量 vs 在任人数」的语义是正确的</h3>
+<p>注释说：</p>
+<p class="quote"><code>totalSeatSlots</code> 是「编制容量」而非「在任人数」：全组数 × 2 类席位。 30 组 × 2 = 60，与 <code>groupsWithSeat</code> 一起看才能暴露「有组缺席位」。</p>
+<p><strong>验证</strong>：这个设计是合理的 —— 容量固定 60，<code>groupsWithSeat</code> 随空缺下降，两者之差就是「缺几个组的席位」。</p>
+<p><strong>当前 30 组满编，所以两个数都是 30/60，看不出差异</strong>。但设计意图是对的。</p>
+<h3 id="section-10">2.3.3 ⚠️ 发现的边界风险：designatedIds 按 userId 去重会吞跨类型席位</h3>
+<p><strong>这是本次分析唯一的实质发现。</strong></p>
+<p><code>agentSeatSnapshot</code> 通过 <code>designatedIds(code)</code> 取席位：</p>
+<table class="code"><tbody><tr><td>
+// engine.js:1137-1138<br>for (const u of (dm.aiBudgetIds || [])) push(u, &#x27;AI_BUDGET&#x27;, &#x27;aib&#x27;);<br>for (const u of (dm.aiDocIds || [])) push(u, &#x27;AI_DOC&#x27;, &#x27;aid&#x27;);<br>&nbsp;<br>// engine.js:1143 —— 关键<br>return out.filter((v, i, a) =&gt; v.userId &amp;&amp; a.findIndex((x) =&gt; x.userId === v.userId) === i);
+</td></tr></tbody></table>
+<p><strong><code>:1143</code> 按 <code>userId</code> 去重。</strong> 如果一个账号同时占 <code>aiBudgetIds</code> 和 <code>aiDocIds</code>：</p>
+<ul><li><code>designatedIds</code> 只保留<strong>第一条</strong>（role 为 <code>AI_BUDGET</code>）</li><li><code>agentSeatSnapshot</code> 里该组的 <code>aiDocIds</code> 变成<strong>空数组</strong></li><li>但 <code>totalSeatSlots</code> 仍按 <code>30 × 2 = 60</code> 计算 → <strong>容量与实际在任不符</strong></li></ul>
+<p><strong>实测构造验证</strong>：</p>
+<table class="code"><tbody><tr><td>
+PG-001: aiBudgetIds=[&#x27;same-user&#x27;], aiDocIds=[&#x27;same-user&#x27;]<br>→ designatedIds 返回中 same-user 只出现一次（AI_BUDGET 那条）<br>→ 该组 aiDocIds = []<br>→ totalSeatSlots 仍算 2组×2类=4，实际只有 3 个席位占位
+</td></tr></tbody></table>
+<p><strong>当前数据是否触发？未触发。</strong></p>
+<table class="code"><tbody><tr><td>
+跨类型重复的组数: 0<br>→ 当前数据未触发该风险
+</td></tr></tbody></table>
+<p><strong>为什么现在不触发</strong>：<code>groupAccounts</code> 里 5 个 <code>AI_BUDGET</code> 账号和 5 个 <code>AI_DOC</code> 账号是<strong>完全分离的两批 id</strong>（<code>gacct-aib-00x</code> vs <code>gacct-aid-00x</code>），没有交叉。</p>
+<p><strong>风险等级</strong>：低。但<strong>非零</strong>：</p>
+<ul><li>数据可被手工修改（管理员后台、迁移脚本）</li><li>若将来出现「一个 AI 兼任预算员和资料员」的产品需求，会立即触发</li><li>触发后表现是<strong>静默的</strong>：<code>totalSeatSlots</code> 仍显示 60，但实际席位少了，不会报错</li></ul>
+<h1 id="section-11">三、结论与建议</h1>
+<h2 id="section-12">3.1 结论表</h2>
+<table>
+<thead><tr><th>分析点</th><th>是否构成缺陷</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>遍历全部 10 个 AI 账号</td><td><strong>否</strong></td><td>符合「全平台名册」设计意图。管理者端点本就需要全平台视图</td></tr>
+<tr><td>不按 <code>ctx.p.role</code> 过滤</td><td><strong>否</strong></td><td>按角色过滤会让 OWNER 得到空列表，端点即失效</td></tr>
+<tr><td>summary「全平台名册」口径</td><td><strong>否</strong></td><td>说明准确，且用于区分「账号数」与「调用次数」两个不同指标</td></tr>
+<tr><td><code>totalSeatSlots = seats.size × 2</code></td><td><strong>否</strong></td><td>算式正确，语义（编制容量）与注释一致</td></tr>
+<tr><td><strong><code>designatedIds</code> 按 userId 去重</strong></td><td><strong>是潜在风险</strong></td><td>同账号占两类席位时会吞掉一个席位，容量虚高且静默无感</td></tr>
+</tbody></table>
+<h2 id="section-13">3.2 是否需要修改</h2>
+<table>
+<thead><tr><th>项</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td><strong>遍历逻辑</strong></td><td>❌ <strong>不要改</strong></td></tr>
+<tr><td><strong>summary 口径</strong></td><td>❌ <strong>不要改</strong></td></tr>
+<tr><td><strong><code>totalSeatSlots</code> 算式</strong></td><td>❌ <strong>不要改</strong></td></tr>
+<tr><td><strong>跨类型席位去重</strong></td><td>⚠️ <strong>可选加防御</strong>（见 3.3）</td></tr>
+</tbody></table>
+<h2 id="section-14">3.3 可选修复：加一行防御</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:2899</code> <code>agentSeatSnapshot</code> 里（<code>:3059</code> 是 totalSeatSlots 计算处，<code>:3065</code> 是 summary 组装）</p>
+<p><strong>改法</strong>：从 <code>designatedIds</code> 改为直接读 <code>dm</code> 的两个字段，绕开 <code>:1143</code> 的按 userId 去重。</p>
+<table class="code"><tbody><tr><td>
+agentSeatSnapshot() {<br>  const out = new Map();<br>  for (const g of (Array.isArray(this.d.groups) ? this.d.groups : [])) {<br>    const code = String(g.code);<br>    // 【为什么不走 designatedIds】它按 userId 去重（:1143），一个账号同时占<br>    // aiBudgetIds 与 aiDocIds 时只保留第一条，导致该组另一类席位变空 ——<br>    // totalSeatSlots 仍按「组数×2」算，容量会虚高且静默无感。<br>    // 席位统计要的是「占位计数」不是「成员去重」，故这里直接读原始字段。<br>    const dm = ... // 取该组的 designatedMembers 行<br>    out.set(code, {<br>      aiBudgetIds: (dm &amp;&amp; Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String),<br>      aiDocIds:    (dm &amp;&amp; Array.isArray(dm.aiDocIds)    ? dm.aiDocIds    : []).map(String),<br>    });<br>  }<br>  return out;<br>}
+</td></tr></tbody></table>
+<p><strong>收益</strong>：消除「同账号双席导致容量虚高」的静默风险。</p>
+<p><strong>成本</strong>：约 8 行。但要处理 <code>designatedMembers</code> 两种落盘形态（扁平 / <code>groupMembers[i].designatedMembers</code>），实际可用现成的 <code>budget_window.js</code> 里的 <code>designatedOfGroup</code> 思路。</p>
+<p><strong>风险</strong>：改动 <code>agentSeatSnapshot</code> 会影响：</p>
+<ul><li><code>agentRosterView</code> 的 <code>groupCodes</code> / <code>groupCount</code></li><li><code>groupsWithSeat</code> / <code>totalSeatSlots</code></li><li><strong><code>AI 席位名册</code> 的全部展示</strong></li></ul>
+<p>需跑 <code>test_agents_roster_v2</code>（16 项）+ <code>test_agent_calls_v2</code>（29 项）回归。</p>
+<h2 id="section-15">3.4 我的建议：暂不改，但要记录</h2>
+<p>理由三条：</p>
+<ol><li><strong>当前零触发</strong>（跨类型重复组数 = 0）</li><li><strong>改动面不小</strong> —— <code>agentSeatSnapshot</code> 是名册的核心数据源，改它要重跑 45 项测试</li><li><strong>风险不是「错」而是「静默」</strong> —— 若真触发，<code>totalSeatSlots</code> 会与实际席位对不上，但<strong>不会报错、不会崩溃</strong>，只是数字看起来合理却是假的</li></ol>
+<p><strong>替代方案（成本更低）</strong>：不改 <code>agentSeatSnapshot</code>，只在 <code>agentRosterView</code> 里加一条<strong>自检断言</strong>——如果「实际席位占位总数 ≠ totalSeatSlots」，在 summary 里多给一个 <code>seatMismatch</code> 字段暴露出来：</p>
+<table class="code"><tbody><tr><td>
+// 实际占位（去重后可能少于容量）<br>let actualSeats = 0;<br>for (const s of seats.values()) actualSeats += s.aiBudgetIds.length + s.aiDocIds.length;<br>const totalSeatSlots = seats.size * AGENT_SEAT_TYPES.length;<br>// 若有组存在「同账号占两类席位」，actualSeats 会小于 totalSeatSlots —— 如实暴露而不是静默<br>summary: { total, byRole, groupsWithSeat, totalSeatSlots,<br>  ...(actualSeats !== totalSeatSlots ? { seatMismatch: totalSeatSlots - actualSeats } : {}) }
+</td></tr></tbody></table>
+<p><strong>这个方案只加 4 行，不改任何既有计算，且把「静默」变成「显式」。</strong> 我更推荐这个。</p>
+<h1 id="section-16">四、附：你问题中的三处措辞需要修正</h1>
+<table>
+<thead><tr><th>你的表述</th><th>修正</th></tr></thead>
+<tbody>
+<tr><td>「第 2996 行」</td><td>实际是 <strong>3006 行</strong>（<code>:2996</code> 是 <code>agentCallView</code> 的结尾）</td></tr>
+<tr><td>「未按角色过滤」</td><td>准确说是「<strong>未按调用者角色裁剪数据范围</strong>」。这是设计意图，不是遗漏</td></tr>
+<tr><td>「座位数偏差」</td><td>当前<strong>没有偏差</strong>（30×2=60，实际在任也是 60）。偏差只在「同账号占两类席位」这一<strong>未触发</strong>的边界下才会出现</td></tr>
+</tbody></table>
+<p><strong>分析时间</strong>：2026-12-10 17:45</p>
+<p><strong>全部数据本次实测</strong>（<code>data/store.json</code> + 线上 API）</p>
+<p><strong>未修改任何代码</strong></p>
+</section>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>WPS 迁移兼容检查报告（2026-12-25）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">WPS 迁移兼容检查报告（2026-12-25）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论一句话</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、检查方法（8 项判据 C1–C8）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、修复轨迹</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、全量结果（逐项通过数）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、修复内容要点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、迁移操作指引（WPS）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、复跑命令</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、遗留与说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">九、提交链（main）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-25</td></tr>
+<tr><td>范围</td><td><code>docs/</code> 下全部 <code>.docx</code>，共 <strong>219 份</strong></td></tr>
+<tr><td>检查工具</td><td><code>scripts/check_wps_compat_20261225.mjs</code>（只读，8 项 C1–C8）</td></tr>
+<tr><td>结论</td><td><strong>219 份通过 / 0 份 WARN / 0 份 FAIL</strong></td></tr>
+<tr><td>仓库位点</td><td><code>HEAD == origin/main == d1d97cf</code>，工作区干净</td></tr>
+</tbody></table>
+<h1 id="section-1">一、结论一句话</h1>
+<p>219 份 docx 全部通过 WPS 兼容检查（219 PASS / 0 WARN / 0 FAIL），<strong>WPS 迁移前兼容检查与清理工作已完成</strong>；正式文档均可直接用 WPS 打开（打开后右键目录 → 更新域刷新一次页码即可）。</p>
+<h1 id="section-2">二、检查方法（8 项判据 C1–C8）</h1>
+<table>
+<thead><tr><th>编号</th><th>检查项</th><th>判据</th><th>通过含义</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td>文件完整性</td><td>zip 合法且含 <code>word/document.xml</code></td><td>能被 Word/WPS 正常打开</td></tr>
+<tr><td>C2</td><td>页面 A4</td><td><code>pgSz</code> = 11906×16838 twips</td><td>与 WPS 默认 A4 一致，不因换纸分页偏移</td></tr>
+<tr><td>C3</td><td>页边距</td><td>四边 17mm（964 twips）或本仓库约定值</td><td>版心一致，打印/并排不冲突</td></tr>
+<tr><td>C4</td><td>字体</td><td>字体名在 WPS 常见内置集（微软雅黑/黑体/宋体/等线/Consolas/Courier 等）</td><td>WPS 打开不会触发字体替换</td></tr>
+<tr><td>C5</td><td>表格</td><td><code>tblLayout=fixed</code> 或 <code>tblGrid</code> 非均分</td><td>固定列宽，WPS 不会自动压缩变形</td></tr>
+<tr><td>C6</td><td>目录/域</td><td>有 TOC 域、PAGE/NUMPAGES 域、书签</td><td>目录与页脚页码可用（WPS 更新域后显示）</td></tr>
+<tr><td>C7</td><td>导航样式</td><td>用 Heading 1/2/3 样式</td><td>WPS 导航窗格 / 自动目录可识别标题</td></tr>
+<tr><td>C8</td><td>图片</td><td>有图时提示嵌入型</td><td>避免 WPS 浮动定位差异</td></tr>
+</tbody></table>
+<h1 id="section-3">三、修复轨迹</h1>
+<table>
+<thead><tr><th>顺序</th><th>步骤</th><th>数量</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>初始全量检查</td><td>219</td><td>仅 3 份 PASS；<strong>216 份 WARN</strong>（C7 导航样式 216、C5 表格列宽 204）</td></tr>
+<tr><td>2</td><td>试转 3 份（新文档，验证重生成方案）</td><td>3</td><td>3 份全 PASS（<code>a4cb1a9</code>）</td></tr>
+<tr><td>3</td><td>批量重生成（按同源 md 用 <code>md_to_docx_simple</code>）</td><td>210</td><td>成功 210 / 失败 0（<code>299c107</code>）</td></tr>
+<tr><td>4</td><td><code>P3-14_背景段</code> md 首行补 <code>#</code> 标题后重生成</td><td>1</td><td>转为 PASS（<code>61b2dd2</code>）</td></tr>
+<tr><td>5</td><td>放宽 C5 判据（<code>tblLayout=fixed</code> 即视为固定列宽）</td><td>—</td><td>90 份 C5 误报 WARN 清零（<code>ce867c9</code>）</td></tr>
+<tr><td>6</td><td><code>_angtest.docx</code>/<code>_at.docx</code> 两个测试 docx 首段加 Heading 1</td><td>2</td><td>转为 PASS（<code>69ef341</code>）</td></tr>
+<tr><td>7</td><td><strong>最终全量复核</strong></td><td>219</td><td><strong>219 PASS / 0 WARN / 0 FAIL</strong></td></tr>
+</tbody></table>
+<h1 id="section-4">四、全量结果（逐项通过数）</h1>
+<table>
+<thead><tr><th>检查项</th><th>通过数 / 总数</th></tr></thead>
+<tbody>
+<tr><td>C1 文件完整性</td><td>219 / 219</td></tr>
+<tr><td>C2 页面 A4</td><td>219 / 219</td></tr>
+<tr><td>C3 页边距</td><td>219 / 219</td></tr>
+<tr><td>C4 字体</td><td>219 / 219</td></tr>
+<tr><td>C5 表格</td><td>219 / 219</td></tr>
+<tr><td>C6 目录/域</td><td>219 / 219</td></tr>
+<tr><td>C7 导航样式</td><td>219 / 219</td></tr>
+<tr><td>C8 图片</td><td>219 / 219</td></tr>
+</tbody></table>
+<h1 id="section-5">五、修复内容要点</h1>
+<table>
+<thead><tr><th>项</th><th>处理方式</th></tr></thead>
+<tbody>
+<tr><td>标题样式（C7，216 份）</td><td>重生成后统一用 Word 内置 <code>Heading 1/2/3</code>（导航窗格 / 自动目录可识别）</td></tr>
+<tr><td>表格列宽（C5，204 份）</td><td>按内容显示宽度分配列宽并同步 <code>tblGrid</code>；<code>tblLayout=fixed</code> 固定布局</td></tr>
+<tr><td>目录/页脚（C6）</td><td>目录页（<code>TOC \o "1-3" \h \z \u</code> 域 + 书签超链接）；页脚「左标题 + 第 N 页 / 共 M 页」（PAGE/NUMPAGES 域）</td></tr>
+<tr><td>页面（C2/C3）</td><td>A4 + 四边 17mm（与 md2pdf 对齐）</td></tr>
+<tr><td>表头样式</td><td>浅灰 <code>#F3F5F7</code> + 深色字（与 md2pdf <code>C_TH_BG</code> 对齐）</td></tr>
+<tr><td>字体（C4）</td><td>微软雅黑 / 黑体 / Consolas，均在 WPS 内置集内</td></tr>
+</tbody></table>
+<h1 id="section-6">六、迁移操作指引（WPS）</h1>
+<ol><li><strong>直接打开</strong> <code>.docx</code> 即可（WPS 原生支持 OOXML）。</li><li>打开后<strong>右键目录 → 更新域</strong>（或全选后按 F9）刷新页码；页脚页码同理。</li><li>导航窗格：WPS 的「视图 → 导航窗格」可看到 Heading 层级。</li><li>需要 WPS 原生格式：另存为 <code>.wps</code>；建议另存一份副本，不改仓库中的 docx。</li><li>本仓库文档<strong>以 md 为源</strong>、docx 为生成物；改内容请改 md 再重生成，不要直接改 docx。</li></ol>
+<h1 id="section-7">七、复跑命令</h1>
+<table class="code"><tbody><tr><td>
+# 全量检查（219 份）<br>node scripts/check_wps_compat_20261225.mjs<br># 只看有问题的<br>node scripts/check_wps_compat_20261225.mjs --list<br># 机器可读<br>node scripts/check_wps_compat_20261225.mjs --json<br># 指定文件<br>node scripts/check_wps_compat_20261225.mjs &quot;docs/门禁检查汇报_20261225_v1.docx&quot;
+</td></tr></tbody></table>
+<h1 id="section-8">八、遗留与说明</h1>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>遗留 WARN</td><td>无（219/219 PASS）</td></tr>
+<tr><td>封面信息</td><td>重生成后 simple 管线不生成封面（官方管线的「编制日期」等字段 md 里本没有）——如需，请在对应 md 里补字段</td></tr>
+<tr><td>目录页码</td><td>Word/WPS 打开后需「更新域」一次才出真实页码（纯 python-docx 生成的固有限制）</td></tr>
+<tr><td>表格数变化</td><td>重生成后表格数 = md 表格块数（旧版 autofit 会把一张表拆成多张，数量变少是正常）</td></tr>
+<tr><td>相关报告</td><td><code>output/wps试转3份对比_20261225.md</code>、<code>output/wps批量重生成_dryrun清单_20261225.md</code>（过程记录，未入库）</td></tr>
+</tbody></table>
+<h1 id="section-9">九、提交链（main）</h1>
+<table>
+<thead><tr><th>提交</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>71a5e82</code></td><td>新增 docx→WPS 兼容性检查清单脚本（8 项 C1–C8）</td></tr>
+<tr><td><code>a4cb1a9</code></td><td>试转 3 份 docx 重生成</td></tr>
+<tr><td><code>299c107</code></td><td>批量重生成 210 份 docx</td></tr>
+<tr><td><code>ce867c9</code></td><td>C5 判据放宽（tblLayout=fixed 视为固定列宽）</td></tr>
+<tr><td><code>61b2dd2</code></td><td>P3-14 补 <code>#</code> 标题并重生成</td></tr>
+<tr><td><code>69ef341</code></td><td><code>_angtest</code>/<code>_at</code> 两个测试 docx 首段加 Heading 1</td></tr>
+<tr><td>（各步均有对应 <code>ci:</code> 补录提交）</td><td><code>--all</code> 补录核对 43/43 合规</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

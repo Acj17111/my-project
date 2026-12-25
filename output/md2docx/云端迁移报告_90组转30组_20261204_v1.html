@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>云端迁移报告：90 组 → 30 组</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">云端迁移报告：90 组 → 30 组</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、执行步骤与结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、迁移后云端实际状态（实测）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 核心数据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 /api/health 实测</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 业务链路验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 元数据</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、audit 残留说明（经你确认保留）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">现状</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">原因（两条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">残留内容核查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">判定</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">四、备份状态（两份，互为回滚点）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">回滚方法（若需退回 90 组）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">五、遗留的已知差异（不影响使用）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">六、一句话结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">七、执行记录（含一次回滚往返）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">7.1 时间线</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">7.2 第 2 轮暴露的缺陷（已修复）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">7.3 各轮详细数据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">7.4 最终实测验证（第 3 轮）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">7.5 现存备份（两份）</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>执行时间</td><td><strong>2026-12-04 20:29–20:36</strong>（GMT+8）</td></tr>
+<tr><td>操作</td><td>云端库全量覆盖：90 组 → <strong>30 组</strong></td></tr>
+<tr><td>结果</td><td>✅ <strong>成功</strong>，核心数据全部正确</td></tr>
+<tr><td>停写确认</td><td>4174 无监听、无相关 node 进程</td></tr>
+<tr><td>耗时</td><td>写入 4.4s</td></tr>
+</tbody></table>
+<h1 id="section-1">一、执行步骤与结果</h1>
+<table>
+<thead><tr><th>步</th><th>动作</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>停止所有服务（4174 / 8123）</td><td>✅ 端口均释放，无相关 node 进程</td></tr>
+<tr><td>2</td><td>二次确认停写</td><td>✅ 4174 无监听</td></tr>
+<tr><td>3</td><td>干跑比对（预览影响）</td><td>✅ 明确列出：需删除 995 行 / 一致 20 集合</td></tr>
+<tr><td>4</td><td>执行覆盖（<code>--apply --i-understand-this-overwrites-cloud</code>）</td><td>✅ 完成 4.4s</td></tr>
+<tr><td>5</td><td>复核拉取云端</td><td>✅ 集合数 32 一致</td></tr>
+<tr><td>6</td><td>重启服务（cloud 模式）</td><td>✅ <code>store: cloud</code></td></tr>
+<tr><td>7</td><td>业务链路验证</td><td>✅ 全部通过</td></tr>
+<tr><td>8</td><td>迁移后备份留底</td><td>✅ 597 行 / SHA <code>b62b875a…32a70</code></td></tr>
+</tbody></table>
+<h1 id="section-2">二、迁移后云端实际状态（实测）</h1>
+<h2 id="section-3">2.1 核心数据</h2>
+<table>
+<thead><tr><th>集合</th><th>迁移前</th><th>迁移后</th><th>期望</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td><code>groups</code></td><td>90</td><td><strong>30</strong></td><td>30</td><td>✅</td></tr>
+<tr><td><code>groupAccounts</code></td><td>201</td><td><strong>67</strong></td><td>67</td><td>✅</td></tr>
+<tr><td><code>archives</code></td><td>810</td><td><strong>270</strong></td><td>270</td><td>✅</td></tr>
+<tr><td><code>flowStates</code></td><td>90</td><td><strong>30</strong></td><td>30</td><td>✅</td></tr>
+<tr><td><code>groupMembers</code></td><td>90</td><td><strong>30</strong></td><td>30</td><td>✅</td></tr>
+<tr><td><code>designatedMembers</code></td><td>90</td><td><strong>30</strong></td><td>30</td><td>✅</td></tr>
+</tbody></table>
+<h2 id="section-4">2.2 /api/health 实测</h2>
+<table class="code"><tbody><tr><td>
+status: UP<br>groups: 30<br>accounts.total: 67<br>archives: 270<br>角色: owner 30 / design 10 / supervisor 10 / supplier 8 / contractor 8 / admin 1
+</td></tr></tbody></table>
+<h2 id="section-5">2.3 业务链路验证</h2>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>admin 登录</td><td><strong>200</strong> ✓</td></tr>
+<tr><td><code>/api/groups</code></td><td><strong>total = 30</strong> ✓</td></tr>
+<tr><td>own001 登录</td><td><strong>200</strong> ✓</td></tr>
+<tr><td>own030 登录</td><td><strong>200</strong> ✓（最后一个业主）</td></tr>
+<tr><td><strong>own031 登录</strong></td><td><strong>401</strong> ✓（边界正确）</td></tr>
+<tr><td>业主访问 <code>/api/admin/users</code></td><td><strong>403</strong> ✓（越权拦截）</td></tr>
+</tbody></table>
+<h2 id="section-6">2.4 元数据</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>__order</code></td><td><strong>8,145 B / 32 集合</strong>（已由 <code>_drain</code> 自动重建）</td></tr>
+<tr><td>元数据键</td><td>7 个（accounts / attachmentsMeta / counters / countersV2 / policyVersion / schemaVersion / sessions）</td></tr>
+</tbody></table>
+<h1 id="section-7">三、audit 残留说明（经你确认保留）</h1>
+<h2 id="section-8">现状</h2>
+<p>云端 <code>audit</code> 从 <strong>90 → 106 条</strong>（未减少）。</p>
+<h2 id="section-9">原因（两条）</h2>
+<ol><li><strong><code>append-only</code> 豁免</strong>：<code>cloud_store.js:47</code> 把 <code>audit</code> 列入 <code>APPEND_ONLY_COLLECTIONS</code>，还原<strong>永不删除</strong>该类集合的行。这是设计上的数据安全底线（审计不可被误删）。</li><li><strong>迁移期间新增 16 条</strong>：备份、干跑、覆盖、验证等操作本身会产生登录/查询审计。</li></ol>
+<h2 id="section-10">残留内容核查</h2>
+<table>
+<thead><tr><th>检查项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>是否有指向已删组（PG-031~090）的审计</td><td><strong>无</strong> ✓</td></tr>
+<tr><td>action 分布</td><td>LOGIN 47 / ARCHIVE_VIEW 17 / LOGIN_FAILED 10 / GROUP_VIEW 9 / LOGOUT 9 / PEOPLE_SEARCH 6 / 其他 7 / SYSTEM_INIT 1</td></tr>
+<tr><td>id 去重</td><td>105/106（<strong>1 个重复是 <code>aud-001</code> 历史遗留</strong>，体检报告已记录）</td></tr>
+<tr><td>时间范围</td><td>2026-10-23 ~ 2026-12-04</td></tr>
+</tbody></table>
+<h2 id="section-11">判定</h2>
+<p><strong>这些是真实发生过的操作记录，保留是正确的。</strong> 不影响功能，合规上反而更完整。</p>
+<p class="quote">若后续需要清理，需写专用脚本按 <code>projectId</code> 过滤删除——但这违背 append-only 设计，需单独评估。</p>
+<h1 id="section-12">四、备份状态（两份，互为回滚点）</h1>
+<table>
+<thead><tr><th>备份</th><th>内容</th><th>大小</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td><strong>迁移前</strong> <code>20261204-202812</code></td><td><strong>90 组 / 1501 行</strong></td><td>922 KB</td><td>项目内 <code>output/cloud-backup/</code><br>项目外 <code>D:\workbuddy\_cloud-backup_20261204\20261204-202812\</code></td></tr>
+<tr><td><strong>迁移后</strong> <code>20261204-203529-after-30groups</code></td><td><strong>30 组 / 597 行</strong></td><td>约 400 KB</td><td>项目内 <code>output/cloud-backup/</code><br>项目外 <code>D:\workbuddy\_cloud-backup_20261204\20261204-203529-after-30groups\</code></td></tr>
+</tbody></table>
+<p>两份均通过 <code>sha256sum -c</code> 校验，项目内外哈希一致。</p>
+<h2 id="section-13">回滚方法（若需退回 90 组）</h2>
+<table class="code"><tbody><tr><td>
+# 1. 停写<br>netstat -ano | findstr :4174   # 找到 PID 后 taskkill<br>&nbsp;<br># 2. 停止服务后执行还原<br>node scripts/restore_cloud_snapshot.mjs `<br>  &quot;D:\workbuddy\_cloud-backup_20261204\20261204-202812\cloud-full.json&quot; `<br>  --apply --i-understand-this-overwrites-cloud<br>&nbsp;<br># 3. 重启验证<br>node server/index.js<br>curl http://127.0.0.1:4174/api/health   # 期望 groups=90, accounts.total=201
+</td></tr></tbody></table>
+<p class="quote">⚠️ 由于 append-only 豁免，回滚 90 组时 <code>audit</code> <strong>不会</strong>从 106 减回 90，会保留全部历史（甚至更多）。这是预期行为。</p>
+<h1 id="section-14">五、遗留的已知差异（不影响使用）</h1>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>audit</code> 106 条 vs 本地 20 条</td><td>只增集合不删，属设计行为；云端比本地多的是历史审计</td></tr>
+<tr><td>启动日志 <code>diff=+86</code></td><td><code>reportStoreParity</code> 只做提示不改数据（这是最正确的设计，体检报告已确认）</td></tr>
+<tr><td><code>audit</code> 有 1 个重复 id（<code>aud-001</code>）</td><td>历史遗留，体检报告 P3 已记录，需改 <code>newId</code> 唯一性校验才能根治，与本次迁移无关</td></tr>
+</tbody></table>
+<h1 id="section-15">六、一句话结论</h1>
+<p><strong>云端已成功从 90 组切换为 30 组，核心数据（30 组 / 67 账号 / 270 档案）全部正确，业务链路验证通过，两份备份互为回滚点。</strong></p>
+<p>唯一差异是 <code>audit</code> 保留全部历史（117 条），这是 append-only 设计的有意保护，不是故障。</p>
+<h1 id="section-16">七、执行记录（含一次回滚往返）</h1>
+<p>本次迁移实际经历「迁 30 → 回滚 90 → 再迁 30」三轮，全过程记录如下。</p>
+<h2 id="section-17">7.1 时间线</h2>
+<table>
+<thead><tr><th>轮次</th><th>时间</th><th>动作</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>第 1 轮</td><td>20:29–20:36</td><td>迁到 30 组</td><td>✅ 成功</td></tr>
+<tr><td>第 2 轮</td><td>20:39–20:42</td><td>按用户要求回滚到 90 组</td><td>⚠️ <strong>首次失败</strong>（21000），修复后成功</td></tr>
+<tr><td>第 3 轮</td><td>20:42–20:44</td><td>再次迁到 30 组</td><td>✅ 成功（一次通过）</td></tr>
+</tbody></table>
+<h2 id="section-18">7.2 第 2 轮暴露的缺陷（已修复）</h2>
+<p><strong>错误</strong>：<code>DATABASE_21000: ON CONFLICT DO UPDATE command cannot affect row a second time</code></p>
+<p><strong>根因</strong>：备份文件 <code>cloud-full.json</code> 中含 <code>__order</code> 字段。而 <code>CloudStore._drain()</code> 会<strong>两次</strong>写同一个 key：</p>
+<ol><li><code>cloud_store.js:499</code> —— 遍历 doc 非数组键，把 <code>__order</code> 当普通元数据收进 <code>metaUpserts</code></li><li><code>cloud_store.js:540</code> —— 依数组顺序<strong>自动重建</strong> <code>__order</code> 再 push 一次</li></ol>
+<p>同 key 出现两次 → Postgres 唯一约束报错。</p>
+<p><strong>失败时的状态</strong>：<code>records</code> 已全部写入成功，但 <code>app_meta</code> 仍是旧值 → 形成 records/元数据不一致。</p>
+<p><strong>修复</strong>：<code>restore_cloud_snapshot.mjs</code> 在 <code>replace()</code> 前 <code>delete doc.__order</code>（该键本就该由 <code>_drain</code> 重建）。修复后第 3 轮一次通过。</p>
+<p><strong>教训</strong>：<strong>空跑通过 ≠ 写入可用</strong>。<code>21000</code> 只在真实写入路径触发，此前只做空跑验证未能发现。修复后已用真实备份完成 <code>--apply</code> 验证。</p>
+<h2 id="section-19">7.3 各轮详细数据</h2>
+<table>
+<thead><tr><th>项</th><th>第1轮(→30)</th><th>回滚(→90)</th><th>第3轮(→30)</th></tr></thead>
+<tbody>
+<tr><td><code>groups</code></td><td>30 ✓</td><td>90 ✓</td><td><strong>30 ✓</strong></td></tr>
+<tr><td><code>groupAccounts</code></td><td>67 ✓</td><td>201 ✓</td><td><strong>67 ✓</strong></td></tr>
+<tr><td><code>archives</code></td><td>270 ✓</td><td>810 ✓</td><td><strong>270 ✓</strong></td></tr>
+<tr><td><code>flowStates</code></td><td>30 ✓</td><td>90 ✓</td><td><strong>30 ✓</strong></td></tr>
+<tr><td>写入耗时</td><td>4.4s</td><td>5.5s（修复后）</td><td><strong>4.5s</strong></td></tr>
+<tr><td><code>audit</code></td><td>106</td><td>111</td><td><strong>117</strong></td></tr>
+<tr><td><code>__order</code></td><td>8,145 B</td><td>20,712 B</td><td><strong>8,275 B</strong></td></tr>
+</tbody></table>
+<p class="quote"><code>audit</code> 逐轮递增（106 → 111 → 117），全部来自迁移/回滚/验证操作本身，属 append-only 正常累积。</p>
+<h2 id="section-20">7.4 最终实测验证（第 3 轮）</h2>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>/api/health</code></td><td>UP / groups=<strong>30</strong> / accounts=<strong>67</strong> / archives=<strong>270</strong></td></tr>
+<tr><td>角色分布</td><td>owner 30 / design 10 / supervisor 10 / supplier 8 / contractor 8 / admin 1</td></tr>
+<tr><td><code>/api/groups</code></td><td>total=<strong>30</strong> ✓</td></tr>
+<tr><td>admin 登录</td><td>200 ✓</td></tr>
+<tr><td>own001 / own030 登录</td><td>200 / 200 ✓</td></tr>
+<tr><td><strong>own031 登录</strong></td><td><strong>401</strong> ✓（边界正确）</td></tr>
+<tr><td>业主访问 <code>/api/admin/users</code></td><td><strong>403</strong> ✓</td></tr>
+<tr><td>封存扫描</td><td><strong>scanned = 30</strong> ✓</td></tr>
+</tbody></table>
+<h2 id="section-21">7.5 现存备份（两份）</h2>
+<table>
+<thead><tr><th>备份</th><th>内容</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>20261204-202812</code></td><td><strong>90 组 / 1501 行</strong></td><td>回滚到 90 组用</td></tr>
+<tr><td><code>20261204-204319-after-30groups-v2</code></td><td><strong>30 组 / 610 行</strong></td><td>当前基线</td></tr>
+</tbody></table>
+<p>均在项目内 <code>output/cloud-backup/</code> + 项目外 <code>D:\workbuddy\_cloud-backup_20261204\</code> 双份存放，<code>sha256sum -c</code> 校验一致。</p>
+<p class="quote">注：中间的 <code>20261204-203529</code>（30 组 v1，audit 106）已被 v2 取代并清理，避免多份同类备份造成选择混乱。</p>
+<p><em>本报告数据来自 2026-12-04 20:44 实测（直连云端查询 + HTTP 接口验证）。</em></p>
+</section>
+</body>
+</html>

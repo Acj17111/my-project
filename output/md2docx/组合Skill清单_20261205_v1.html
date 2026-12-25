@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>组合 Skill 清单 · 室内家装工程项目管理智能平台 v2（公网可分享版）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">组合 Skill 清单 · 室内家装工程项目管理智能平台 v2（公网可分享版）</p>
+<p class="cover-meta">编制日期：2026-12-05</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、主链：7 个核心 Skill（按执行顺序）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">组合关系链</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、配套 Skill（与主链并行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">四、可选扩展 Skill（按业务深化追加）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">五、端到端组合链路（本项目实际走通的路径）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">六、本轮实际使用披露（如实）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">七、云端持久化实施记录（已完成，替代原「切换计划」）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">编制：主理人（team-lead）· 团队 <code>decor-platform-v2-launch</code> · 定稿：2026-11-13 本版取代 2026-11-12 版（该版面向「仅本地运行」，公网发布与托管后端两个环节未启用）。本版对应用户本轮诉求：<strong>可运营、可直接分享给他人访问使用的网站型网页应用</strong>，公网发布环节已实际启用。 术语：需求中的「Skillg」按 <strong>Skill（技能包）</strong> 理解。</p>
+<h1 id="section-1">一、结论</h1>
+<p>完成「账号注册登录与角色权限 + 项目/客户/进度/预算/材料管理 + 前台与管理员后台 + 数据维护/状态跟踪/分享访问」并<strong>发布为公网可分享链接</strong>，需要 <strong>7 个核心 Skill 组成主链</strong> + <strong>1 个并联 Skill（<code>cloud-service</code>）</strong>、<strong>4 个配套 Skill 并行</strong>、<strong>5 个可选扩展 Skill</strong> 按需追加。</p>
+<p>主链 7 个已全部实际启用（<code>ui-ux-pro-max</code> 与 <code>modern-web-app</code> 以规范与思路承接，未走其脚手架）；<strong><code>cloud-service</code> 已于 v2.2 启用</strong>，云数据库接手全部业务数据持久化——起因是文件持久化在「重新发布」时会随容器重置，而业务数据必须跨发布存活。云文件存储与云账号认证按平台约束与授权模型未接入，理由见交付方案 §9.6。</p>
+<p><strong>线上分享链接</strong>：<code>https://wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host/?sharecode=6XXZG27YC4</code>（访问需带 sharecode 参数）</p>
+<p><strong>上线验收</strong>：线上 17 项 15 通过 / 0 失败 / 1 环境限制 / 1 跳过 → GO（明细见 <code>docs/phase5_online_acceptance_20261205_v1.md</code>）</p>
+<h1 id="section-2">二、主链：7 个核心 Skill（按执行顺序）</h1>
+<table>
+<thead><tr><th>#</th><th>Skill</th><th>职责</th><th>覆盖范围</th><th>组合关系</th><th>本轮状态</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>indoor-decoration-platform</code>（家装平台业务包）</td><td>业务规则基线：六角色、12 管理模块、权限与闭环口径</td><td>角色准入、资料可见矩阵、流程门禁、封存口径</td><td>作为业务输入 → 驱动 2 / 3 / 4</td><td>✅ 已有，作为口径基线（本轮沿用其 12 模块与权限规则）</td></tr>
+<tr><td>2</td><td><code>ui-ux-pro-max</code></td><td>视觉系统与设计令牌</td><td>配色、字体、图表版式、响应式断点</td><td>输出 → 输入 3</td><td>◐ 内置未显式调用；规范已体现于 <code>public/styles.css</code></td></tr>
+<tr><td>3</td><td><code>modern-web-app</code></td><td>前后台页面骨架与交互体系</td><td>着陆页、注册登录、六角色工作台、管理员后台、hash 路由</td><td>消费 2；调用 4 的接口</td><td>◐ 内置未用脚手架；由零依赖原生 SPA（<code>public/app.js</code>，2200+ 行）承接，思路一致</td></tr>
+<tr><td>4</td><td><code>nodejs-dev</code></td><td>运行时、启动脚本、端口/网卡绑定、环境体检、回归</td><td>单端口 HTTP 服务、<code>PORT</code>/<code>HOST</code>、npm scripts、静态托管</td><td>承接 3，产出可启动入口交付给 5</td><td>✅ 启用：解决发布必需的 <code>0.0.0.0</code> 绑定与 <code>PORT</code> 注入（<code>server/index.js</code>）</td></tr>
+<tr><td>4b</td><td><code>cloud-service</code></td><td>托管后端：云数据库（+可选认证/文件存储/LLM）</td><td>环境开通、建表与 RLS、数据迁移、服务端 SDK 接入</td><td>与 4 并联：<code>publicConfig</code> → 服务端适配层；<code>applicationId</code> 必须与 5 共用</td><td>✅ <strong>已启用</strong>：云数据库接手全部业务数据持久化（<code>records</code>/<code>app_meta</code>，1405 行），文件存储与认证按约束未接入（见交付方案 §9.6）</td></tr>
+<tr><td>5</td><td><strong><code>发布为应用</code>（sites）</strong></td><td>公网发布、可分享链接、重新发布、下线</td><td>部署 Node 单端口服务；生成 sharecode 分享链接；覆盖式重发</td><td>依赖 4 的可启动入口；如启用云服务则须复用其 <code>applicationId</code></td><td>✅ <strong>已启用并发布成功</strong>（http-service 形态，客服网关 sharecode 校验）</td></tr>
+<tr><td>6</td><td><code>agent-browser</code></td><td>线上端到端验证（真实浏览器）</td><td>登录、越权、CRUD 回读、移动视口、分享页可达</td><td>在 5 之后对线上地址运行</td><td>◐ 未启用；以 <code>node:test</code> + 线上 HTTP 冒烟（<code>tests/test_online_smoke.mjs</code>）替代，真实浏览器验证列为环境限制</td></tr>
+<tr><td>7</td><td><code>commit</code></td><td>变更分组与提交规范</td><td>版本收口、分组提交</td><td>最后执行</td><td>✅ 工作区已是 Git 仓库，可执行</td></tr>
+</tbody></table>
+<h2 id="section-3">组合关系链</h2>
+<table class="code"><tbody><tr><td>
+flowchart LR<br>  A[1 业务基线&lt;br/&gt;indoor-decoration-platform] --&gt; B[2 视觉系统&lt;br/&gt;ui-ux-pro-max]<br>  A --&gt; C[4 服务与启动&lt;br/&gt;nodejs-dev]<br>  A -.可选.-&gt; D[cloud-service&lt;br/&gt;托管后端]<br>  B --&gt; E[3 页面实现&lt;br/&gt;modern-web-app]<br>  C --&gt; E<br>  D -.applicationId.-&gt; F[5 公网发布&lt;br/&gt;发布为应用]<br>  E --&gt; F<br>  C --&gt; F<br>  F --&gt; G[6 端到端验证&lt;br/&gt;agent-browser]<br>  G --&gt; H[7 版本收口&lt;br/&gt;commit]
+</td></tr></tbody></table>
+<p><strong>三个强耦合点</strong>：</p>
+<ol><li><strong>4 → 5</strong>：发布沙箱要求服务监听 <code>$PORT</code> 且绑定 <code>0.0.0.0</code>；绑定错为 <code>127.0.0.1</code> 会导致线上 502/不可达。本轮已修正。</li><li><strong>3 → 5</strong>：发布是<strong>覆盖式</strong>，<code>public/</code> 的前端改动必须重新发布才会上线；且发布快照含 <code>data/store.json</code>，<strong>重新发布会用本地快照覆盖线上运行期数据</strong>。</li><li><strong>D → 5（本轮未触发）</strong>：若启用 <code>cloud-service</code>，发布必须复用同一 <code>applicationId</code>，否则域名变化会导致云登录 Origin 校验失败。</li></ol>
+<h1 id="section-4">三、配套 Skill（与主链并行）</h1>
+<table>
+<thead><tr><th>Skill</th><th>职责</th><th>覆盖范围</th><th>组合关系</th><th>本轮状态</th></tr></thead>
+<tbody>
+<tr><td><code>smart-charts</code></td><td>组合图表生成</td><td>进度/预算/材料/变更可视化</td><td>数据来自业务集合，嵌入 3</td><td>◐ 内置；本轮用 <code>public/app.js</code> 的纯 SVG <code>comboChart()</code> 实现，零依赖</td></tr>
+<tr><td><code>workbuddy-docx</code></td><td>交付文档 Word 化</td><td>交付方案、验收报告排版</td><td>消费 1/6/7 的 Markdown 产出</td><td>○ 可选；本轮交付为 Markdown（可直接复制）</td></tr>
+<tr><td><code>workbuddy-sheet-generation</code> / <code>xlsx</code></td><td>预算表、报价清单、结算台账导出 Excel</td><td>工程量清单、报价比对、结算汇总</td><td>数据取自 9 类档案中的预算/结算</td><td>○ 可选扩展，见第四节</td></tr>
+<tr><td><code>workbuddy-pdf</code> / <code>pdf</code></td><td>竣工验收单、图纸 PDF 解析与摘要</td><td>档案读取、图纸关键信息提取</td><td>消费档案附件，供审核</td><td>○ 可选扩展，见第四节</td></tr>
+</tbody></table>
+<h1 id="section-5">四、可选扩展 Skill（按业务深化追加）</h1>
+<table>
+<thead><tr><th>Skill</th><th>职责</th><th>覆盖范围</th><th>组合关系</th></tr></thead>
+<tbody>
+<tr><td><code>cost-auditor</code>（造价稽核官）</td><td>识图 · 套额 · 组价 · 审价</td><td>预算表复核、报价清单审价、结算争议核量</td><td>在流程 WF_04（预算表）与 WF_07（议价）之间插入审价环节，输出回写 <code>budget</code>/<code>settlement</code> 档案</td></tr>
+<tr><td><code>workbuddy-sheet-generation</code></td><td>报价清单与结算台账生成 xlsx</td><td>工程量清单、材料/劳务分项报价</td><td>由 WF_06 定向发送时附带导出文件</td></tr>
+<tr><td><code>library</code>（资料库）</td><td>交付物云端托管与分享</td><td>交付方案、测试报告、运营看板</td><td>把 6/7 的文档与看板发布为可分享页面，与 5 的应用链接互补</td></tr>
+<tr><td><code>mini-program-development</code></td><td>微信小程序端</td><td>移动端原生体验（业主查进度、拍照上传）</td><td>复用同一套 REST 接口；与 5 的网页版并行存在，非替代</td></tr>
+<tr><td><code>python</code></td><td>数据校验、批量导入、报表脚本</td><td>30 组种子生成校验、历史数据迁移</td><td>离线辅助，不写入项目依赖</td></tr>
+</tbody></table>
+<h1 id="section-6">五、端到端组合链路（本项目实际走通的路径）</h1>
+<table class="code"><tbody><tr><td>
+业务基线(indoor-decoration-platform)<br>  → 前端实现(modern-web-app 思路 + ui-ux-pro-max 规范)<br>  → 服务与启动(nodejs-dev：PORT + 0.0.0.0)<br>  → 公网发布(发布为应用：sharecode 分享链接)<br>  → 线上验收(node:test 冒烟 + QA 手工抽样；agent-browser 为可选增强)<br>  → 文档交付(workbuddy-docx 可选：交付方案/验收报告 Word 化)
+</td></tr></tbody></table>
+<p>关键交付物对应关系：</p>
+<table>
+<thead><tr><th>交付物</th><th>承载 Skill</th><th>文件</th></tr></thead>
+<tbody>
+<tr><td>可运行应用</td><td>modern-web-app + nodejs-dev</td><td><code>server/</code>、<code>shared/</code>、<code>public/</code></td></tr>
+<tr><td>公网分享链接</td><td>发布为应用</td><td><code>https://wbapp-…/?sharecode=6XXZG27YC4</code></td></tr>
+<tr><td>交付方案</td><td>主理人汇编（可经 workbuddy-docx 美化）</td><td><code>docs/项目交付方案_20261204_v1.md</code></td></tr>
+<tr><td>五维测试报告</td><td>qa-engineer + node:test</td><td><code>docs/phase3_test_report_20261205_v1.md</code></td></tr>
+<tr><td>线上验收记录</td><td>qa-engineer + 发布为应用</td><td><code>docs/phase5_online_acceptance_20261205_v1.md</code></td></tr>
+<tr><td>组合 Skill 清单</td><td>主理人</td><td>本文件</td></tr>
+</tbody></table>
+<h1 id="section-7">六、本轮实际使用披露（如实）</h1>
+<table>
+<thead><tr><th>项</th><th>实际情况</th></tr></thead>
+<tbody>
+<tr><td>显式挂载的 Skill</td><td><code>发布为应用</code>（sites）用于公网部署、<code>cloud-service</code> 用于云数据库接入；其余为内置能力按需使用</td></tr>
+<tr><td>云服务</td><td><strong>已启用</strong>（<code>wbapp_S1WAqjSutrgZ2pCdP3rXSU</code>，<code>billingStatus: normal</code>、<code>provisionStatus: assigned</code>）；已用模块：Database；未用：Storage（平台要求绑定登录用户路径）、Auth（六角色模型无法表达）</td></tr>
+<tr><td>公网发布</td><td><strong>已启用</strong>，形态 <code>http-service</code>，<code>verified: true</code>，sharecode 网关校验</td></tr>
+<tr><td>依赖</td><td><code>@tencent-ai/workbuddy-cloud-sdk</code>（云端模式必需）；本地文件模式仍为 Node 内置模块 + 前端原生 JS + SVG</td></tr>
+<tr><td>持久化</td><td><strong>云数据库</strong>（<code>records</code>/<code>app_meta</code>，1405 行）；本地文件模式保留为离线开发与回退路径</td></tr>
+<tr><td>验证</td><td>本地 <code>npm test</code> 72 项 + 发布门禁 46 + D-10 证据 13 + QA 修复证据 22；线上 17 项冒烟；云端持久化跨容器验证（见 <code>docs/cloud_integration_report_20261205_v1.md</code>）</td></tr>
+<tr><td>办公文档</td><td>全部输出 Markdown 可复制文本，未生成 docx/xlsx/pdf</td></tr>
+</tbody></table>
+<h1 id="section-8">七、云端持久化实施记录（已完成，替代原「切换计划」）</h1>
+<p>原计划（启用 <code>cloud-service</code> → 替换 <code>JsonStore</code> → 同 <code>applicationId</code> 重发 → <code>agent-browser</code> 回归）已按此落地，实际做法与差异如下：</p>
+<ol><li><strong>启用</strong>：<code>inspect</code> → <code>activate</code>（<code>reuse</code> 复用已发布应用），取得 <code>publicConfig</code>；<code>publishableKey</code> 仅放服务端 <code>config/cloud.json</code>，不下发前端。</li><li><strong>建表</strong>：<code>records(collection,id,data jsonb)</code> + <code>app_meta(key,value jsonb)</code>，走 MCP 执行 DDL，脚本留档 <code>scripts/schema_cloud.sql</code>。</li><li><strong>迁移</strong>：<code>scripts/migrate_to_cloud.mjs</code> 首播 32 集合 / 1405 行，逐行比对零差异；脚本自带闸门（云端非空需 <code>--force</code>），防止活库被回退。</li><li><strong>替换持久层</strong>：新增 <code>shared/cloud_store.js</code> 与 <code>JsonStore</code> 同接口，引擎业务逻辑零改动；写回按行 diff、单写队列串行、100ms 防抖 + 退出护栏。</li><li><strong>重发</strong>：同一 <code>applicationId</code> 覆盖发布，链接不变；实测「容器替换后业务数据存活」。</li><li><strong>回归</strong>：本地 72 项 + 门禁 46 全绿；线上 17 项冒烟；测试进程强制文件模式，避免写入共享云库。</li></ol>
+<p><strong>与原计划的差异</strong>：未使用 <code>agent-browser</code>（环境无浏览器二进制），改用 HTTP 级线上冒烟 + MCP 直查云表交叉验证；云文件存储与云账号认证未接入（原因见交付方案 §9.6）。</p>
+<p><strong>收尾定稿（2026-11-14）</strong>：</p>
+<ul><li>修复差量删除数据安全缺陷：所有权删除（加载基线 ∪ 本进程写入）+ <code>audit</code>/<code>sealedPackages</code> 只增豁免 + 有限重试（<code>shared/cloud_store.js</code>）；</li><li>事故复盘（如实登记）：① 测试进程曾写生产云库（已加 <code>NODE_TEST_CONTEXT</code> 硬隔离）；② 旧差量语义误删 4 行审计（不可恢复，催生上述修复）；③ 活库误跑 <code>migrate --force</code> 回退 counters（明确禁止，闸门保留）；④ 多写入方 counters 丢更新撞主键（确立「线上是唯一写入方」，本地禁 cloud 模式）；</li><li>残留清理：静止窗口三处计数三次采样跨 6.5 分钟确认后，13 行测试痕迹（备份于 <code>backups/cloud-residue-20261114-0009.json</code>）清回种子基线 <strong>1405 / audit=5 / projects=2</strong>，counters 不回退；</li><li>最终版发布：同 <code>applicationId</code> 同链接重发（含全部修复），发布前后 <code>npm test</code> 72/71/0/1、<code>/api/health</code> 与 <code>X-Session-Token</code> 鉴权复验通过；完整证据链见 <code>docs/cloud_integration_report_20261205_v1.md</code>。</li></ul>
+</section>
+</body>
+</html>

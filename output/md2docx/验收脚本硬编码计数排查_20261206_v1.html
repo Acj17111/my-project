@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>验收脚本写死业务计数 · 排查与修复说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">验收脚本写死业务计数 · 排查与修复说明</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、问题是什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么会连犯三次</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、修法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、全库排查结果（271 共 31 处引用，涉及 9 个文件，逐处判定）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、验证结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、可复用的判断规则</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、遗留与建议</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">附：相关提交</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-06 ｜ <strong>范围</strong>：全库 <code>271</code> 硬编码排查 ｜ <strong>结论</strong>：2 处需修，已修完并验证</p>
+<h1 id="section-1">一、问题是什么</h1>
+<p>三个验收脚本在「云端只读核对」段都写了同一行断言：</p>
+<table class="code"><tbody><tr><td>
+eq(S, d.archives, 271, &#x27;云端 archives = 271&#x27;);
+</td></tr></tbody></table>
+<p><code>archives</code> 是<strong>业务活数据</strong>，不是编制常量。今天签了 1 份竣工验收单 + 2 份合同，各产生 1 条档案，<code>271 → 272 → 274</code>。断言随之报错：</p>
+<table class="code"><tbody><tr><td>
+桶    通过  失败   断言数<br>20       85      0       85<br>ui       31      0       31<br>cloud      2      1        3      ← 业务断言全过，只有这条计数误报<br>✗ 云端 archives = 271 → 实际 274 ≠ 期望 271
+</td></tr></tbody></table>
+<p><strong>危害不在「跑不过」，在「狼来了」。</strong> 每次业务推进都报一条假失败，久了就没人看验收结果，真问题反而沉下去。</p>
+<h1 id="section-2">二、为什么会连犯三次</h1>
+<p>三个脚本是<strong>同一份模板抄出来的</strong>，所以同一个缺陷被复制了三份：</p>
+<table>
+<thead><tr><th>脚本</th><th>检查范围</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><code>verify_screen_22_agents.mjs</code></td><td>屏 22</td><td>本轮已修</td></tr>
+<tr><td><code>verify_screen_20_warranty_acceptance.mjs</code></td><td>屏 20</td><td>本轮已修</td></tr>
+<tr><td><code>verify_screens_18_25_26_42_45.mjs</code></td><td>屏 18/25/26/42/45</td><td>本轮已修</td></tr>
+</tbody></table>
+<p>根因不是疏忽，是<strong>模板设计时的口径错了</strong>：把「云端实例健康」误写成了「云端数据等于某一时刻的快照」。</p>
+<h1 id="section-3">三、修法</h1>
+<table class="code"><tbody><tr><td>
+// 修前：验精确值<br>eq(S, d.archives, 271, &#x27;云端 archives = 271&#x27;);<br>&nbsp;<br>// 修后：验可读 + 量级<br>ok(S, Number.isFinite(d.archives) &amp;&amp; d.archives &gt;= 271 &amp;&amp; d.archives &lt; 1000,<br>  `云端 archives 可读且在合理量级（≥271），实际 <span>$</span>{d.archives}`, d.archives);
+</td></tr></tbody></table>
+<p><strong>这条断言的真实意图</strong>是「云端实例可读、档案规模在合理量级、没被误清空或灌爆」。精确数值对这个意图毫无贡献，却引入了必然的误报。</p>
+<p><strong><code>groups = 30</code> 保持精确</strong>——它是编制事实，不随业务推进变化。</p>
+<h1 id="section-4">四、全库排查结果（271 共 31 处引用，涉及 9 个文件，逐处判定）</h1>
+<table>
+<thead><tr><th>位置</th><th>行数</th><th>类别</th><th>判定</th><th>处置</th></tr></thead>
+<tbody>
+<tr><td><code>verify_screen_22_agents.mjs</code></td><td>4</td><td>云端断言（含注释）</td><td>❌ 误报源</td><td>✅ 已修</td></tr>
+<tr><td><code>verify_screen_20_warranty_acceptance.mjs</code></td><td>4</td><td>云端断言（含注释）</td><td>❌ 误报源</td><td>✅ 已修</td></tr>
+<tr><td><code>verify_screens_18_25_26_42_45.mjs</code></td><td>4</td><td>云端断言（含注释）</td><td>❌ 误报源</td><td>✅ 已修</td></tr>
+<tr><td><code>test_budget_lock_v2.mjs</code></td><td>3</td><td>隔离实例断言</td><td>✅ 安全</td><td>不动</td></tr>
+<tr><td><code>test_budget_split_v2.mjs</code></td><td>1</td><td>隔离实例断言</td><td>✅ 安全</td><td>不动</td></tr>
+<tr><td><code>shared/engine.js</code></td><td>1</td><td>注释（<code>arc-271</code> 举例）</td><td>✅ 安全</td><td>不动</td></tr>
+<tr><td><code>docs/预算重议流程_契约裁决</code></td><td>10</td><td>历史裁决快照</td><td>✅ 安全</td><td>不动</td></tr>
+<tr><td><code>.workbuddy/memory/*.md</code></td><td>4</td><td>工作日志</td><td>✅ 无关</td><td>不动</td></tr>
+</tbody></table>
+<p class="quote">注：三个脚本各 4 处 = 1 处断言 + 3 处注释/说明文字（说明为什么不再写死）。 统计口径：<code>grep -rn "\b271\b"</code> 全库，排除 <code>node_modules</code> / <code>output</code> / 本文档自身。</p>
+<p><strong>为什么测试里的 271 安全</strong>：它们用 <code>makeEngine()</code> 建临时目录、读 seed 数据。<code>271 = 270 条 seed + 1 条锁定归档</code>，与云端活数据完全隔离。已跑该两组测试 <strong>20/20 通过</strong> 验证。</p>
+<h1 id="section-5">五、验证结果</h1>
+<table>
+<thead><tr><th>脚本 / 测试</th><th>修前</th><th>修后</th></tr></thead>
+<tbody>
+<tr><td><code>verify_screen_20_warranty_acceptance.mjs</code></td><td>118/119（cloud 桶 1 失败）</td><td><strong>119/119</strong></td></tr>
+<tr><td><code>verify_screens_18_25_26_42_45.mjs</code></td><td>未跑（同源缺陷）</td><td><strong>191/191</strong></td></tr>
+<tr><td><code>test_budget_lock_v2</code> + <code>test_budget_split_v2</code></td><td>20/20</td><td><strong>20/20</strong></td></tr>
+<tr><td><code>verify_screen_22_agents.mjs</code></td><td>173/173（上轮已修）</td><td><strong>173/173</strong></td></tr>
+</tbody></table>
+<h1 id="section-6">六、可复用的判断规则</h1>
+<p><strong>写云端只读核对时，先问一句：这个数会不会因为正常业务操作而变化？</strong></p>
+<table>
+<thead><tr><th>数字性质</th><th>例子</th><th>怎么验</th></tr></thead>
+<tbody>
+<tr><td><strong>编制事实</strong>（不会变）</td><td><code>groups = 30</code>、<code>roles = 6</code>、席位槽 <code>60</code></td><td>✅ 验精确值</td></tr>
+<tr><td><strong>业务活数据</strong>（会增长）</td><td><code>archives</code>、<code>contracts</code>、<code>agentCalls</code>、<code>warranty</code></td><td>✅ 验可读 + 量级区间</td></tr>
+<tr><td><strong>派生结果</strong>（口径可能变）</td><td>金额合计、百分比、比率</td><td>✅ 验自洽（如「分项之和 = 总额」），不验绝对值</td></tr>
+</tbody></table>
+<p><strong>反例警示</strong>：<code>eq(d.archives, 271)</code> 属于第二类却按第一类验。同类风险点还应检查 <code>contracts</code>、<code>warranty</code> 的条数断言——本轮已确认现有代码无此问题，但新增脚本时需注意。</p>
+<h1 id="section-7">七、遗留与建议</h1>
+<ul><li><strong>无遗留</strong>：三处误报源全部修复并验证。</li><li><strong>建议</strong>：新增验收脚本时，把上面第六节的规则写进脚本头注释，避免第四次复制同一个缺陷。</li><li><strong>未动</strong>：<code>docs/预算重议流程_契约裁决_20261205_v1.md</code> 里的 271 是当时的裁决快照（「修复全程必须保持 271」），是历史事实，不该因今天的业务推进去改。</li></ul>
+<h1 id="section-8">附：相关提交</h1>
+<table>
+<thead><tr><th>commit</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>7156025</code></td><td>屏 22 脚本首次真机跑通（173/173），archives 改结构校验</td></tr>
+<tr><td><code>0ebf1c5</code></td><td>屏 20 与五屏脚本的 archives 断言同步改为结构校验</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

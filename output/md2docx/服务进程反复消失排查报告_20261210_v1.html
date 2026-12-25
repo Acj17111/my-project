@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>服务进程反复消失 · 排查报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">服务进程反复消失 · 排查报告</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论摘要</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、已修复：计划任务 Repetition.Duration 为空</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">症状</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">根因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">为什么验证没抓到</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">修复内容（提交 b7e1cc8）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">验证证据</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、确认成立：服务被外部强制终止</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 原证据为什么作废：PID 复用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 修正做法：改成「生→死成对匹配」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 严格匹配的结果：一行都配不上</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 另一条独立证据：0x0 不是「自己正常退出」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.5 从「启动日志」侧看到的旁证</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">四、已排除的 6 个方向</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">特别说明：Job 假设的否决过程</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">五、我今天犯的三个错误</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">错误 1：把「手动能跑」当成「自动托管生效」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">错误 2：11:22:57 误判「服务又死了」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">错误 3：「11 次消失」混入了自己造成的重启</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">错误 4（13:20 补记）：验证脚本的断言写错了，误报 2 条 FAIL</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-21">六、下一个待验证的假设</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-22">目前最可能：非 taskkill 的显式 Terminate</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">七、已建立的持续取证机制</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-24">新增脚本 watch-service-death.ps1</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">开发中修掉的三个问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">4688 命令行解析：一个必须修的 bug</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">已开启的两项审计</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">当前监控状态</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-29">八、当前状态与后续</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-30">当前</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">一个值得注意的现象（13:20 更新）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">后续</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-33">九、结论</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-10</p>
+<p><strong>项目</strong>：室内家装工程项目智能管理平台（<code>D:\workbuddy\2026-11-13-19-31-51</code>）</p>
+<p><strong>报告时间</strong>：12:19 初版，13:20 修订（重写第三节、补记错误 4）</p>
+<p><strong>状态</strong>：根因未定位，但已排除 6 个方向、修复 1 个确定缺陷、建立持续取证机制</p>
+<h1 id="section-1">一、结论摘要</h1>
+<table>
+<thead><tr><th>项</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td><strong>确定修复的缺陷</strong></td><td>计划任务 <code>Repetition.Duration</code> 为空，导致托管<strong>完全失效</strong> 104.6 分钟。已修复并验证生效</td></tr>
+<tr><td><strong>服务被外部终止</strong></td><td><strong>确认成立</strong>。退出码 <code>0x0</code>/<code>0x1</code> + 自退日志 0 次，证明是外部 <code>TerminateProcess</code></td></tr>
+<tr><td><strong>确切的终止次数</strong></td><td><strong>无法确认</strong>。原「6 次」因 PID 复用证据失效，已作废（见 3.1）</td></tr>
+<tr><td><strong>终止源</strong></td><td><strong>未定位</strong>。已排除应用崩溃、OOM、端口冲突、计划任务误杀、Job 连带（H1 被实测否决）</td></tr>
+<tr><td><strong>当前状态</strong></td><td>服务 PID 17488 <strong>已稳定运行 116 分钟</strong>（历史中位数仅 9 分 48 秒）</td></tr>
+<tr><td><strong>持续取证</strong></td><td>实时监控运行中（每 5 秒轮询），命令行审计已开，下次死亡必然可配</td></tr>
+</tbody></table>
+<p><strong>最重要的发现</strong>：「服务反复消失」里，<strong>相当一部分不是神秘力量，而是两个可解释的缺陷叠加</strong>：计划任务失效 + 我用 <code>--force</code> 重启时 <code>taskkill /T</code> 连带杀树。剩下的外部终止确实存在，但历史上那 6 次的归属已经查不出来了（PID 复用），只能靠下次死亡现场取证。</p>
+<h1 id="section-2">二、已修复：计划任务 Repetition.Duration 为空</h1>
+<h2 id="section-3">症状</h2>
+<p>计划任务 <code>Backend-HTTP-Autostart-Ensure</code> 名义上「每 5 分钟复查服务」，实际从 <strong>09:31 到 11:16 共 104.6 分钟零触发</strong>（按 5 分钟应有 20 次）。</p>
+<p>服务死后无人拉起，全靠我手动 <code>start_service.mjs</code>，制造出「反复消失 + 26 次启动」的假象。</p>
+<h2 id="section-4">根因</h2>
+<p><code>register-backend-supervisor.ps1</code> 原 262-265 行：</p>
+<table class="code"><tbody><tr><td>
+$repetition = New-ScheduledTaskTrigger -Once -At ((Get-Date).Date) `<br>    -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)<br>$trigger.Repetition = $repetition.Repetition
+</td></tr></tbody></table>
+<p><strong>只给了 <code>-RepetitionInterval</code>，没给 <code>-RepetitionDuration</code>。</strong> 缺 Duration 时 <code>Repetition.Duration</code> 被置为 null，Windows 调度器认定重复立即结束。</p>
+<p><strong>修复前实测</strong>：</p>
+<table class="code"><tbody><tr><td>
+Repetition.Interval          : PT5M<br>Repetition.Duration          : []          ← 空，根因<br>Repetition.StopAtDurationEnd : True<br>NextRunTime                  : （空）       ← 调度器认为没有下次<br>LastRunTime                  : 09:31:31    ← 开机触发的那唯一一次
+</td></tr></tbody></table>
+<p>原脚本第 258 行注释写「Duration 用 Indefinitely：不设截止」，<strong>但代码从未设置 Duration</strong>。注释与实现不符，是缺陷直接来源。</p>
+<h2 id="section-5">为什么验证没抓到</h2>
+<p>旧验证断言只看 <code>Triggers[0]</code> 的类型与 <code>Repetition.Interval</code>：</p>
+<table class="code"><tbody><tr><td>
+if (-not $t.Triggers[0].Repetition -or -not $t.Triggers[0].Repetition.Interval) {<br>    $failures += &#x27;Boot trigger has no repetition interval&#x27;<br>}
+</td></tr></tbody></table>
+<p><strong>Interval 有值、类型是 BootTrigger，旧断言全过，但实际根本不重复。</strong> 这是缺陷能溜过验证的直接原因。</p>
+<h2 id="section-6">修复内容（提交 b7e1cc8）</h2>
+<ol><li><strong>改双触发器</strong>：</li><li>TIME：<code>-Once -At &lt;now&gt; -RepetitionInterval 5min -RepetitionDuration 3650天</code></li><li>BOOT：开机延迟 45s</li><li><strong>验证加三条硬指标</strong>：必须有 TIME 触发器 / Duration 非空 / NextRunTime 非空</li><li><strong>注册前自检</strong>：Duration 为空直接 <code>throw</code>，拒绝注册坏任务</li><li><strong>新增</strong> <code>patch-supervisor-trigger.ps1</code> 做原位修复（带 <code>-WhatIf</code>）</li></ol>
+<h2 id="section-7">验证证据</h2>
+<table>
+<thead><tr><th>指标</th><th>修复前</th><th>修复后</th></tr></thead>
+<tbody>
+<tr><td>触发器数</td><td>1（仅 Boot）</td><td><strong>2（TIME + Boot）</strong></td></tr>
+<tr><td>Repetition.Duration</td><td><code>&lt;NULL&gt;</code></td><td><strong><code>P3650D</code></strong></td></tr>
+<tr><td>NextRunTime</td><td>空</td><td><strong>11:22:22 → 12:22:22（持续前移）</strong></td></tr>
+<tr><td>LastRunTime</td><td>09:31:31</td><td><strong>12:17:17（持续推进）</strong></td></tr>
+<tr><td>任务日志 mtime</td><td>09:31:54</td><td><strong>持续更新</strong></td></tr>
+</tbody></table>
+<p><strong>真实拉起验证</strong>（11:22 那次触发时服务是停的）：</p>
+<table class="code"><tbody><tr><td>
+[BACKEND] launcher exited with code 0 in 14.4s<br>[BACKEND] started and healthy. groups=30 archives=275<br>RESULT=PASS (backend started via launcher)
+</td></tr></tbody></table>
+<h1 id="section-8">三、确认成立：服务被外部强制终止</h1>
+<p class="quote"><strong>⚠ 本节已于 13:20 重写。</strong> 原版列出的「6 次死亡 PID 表」<strong>证据不成立，已作废</strong>， 原因见 3.1。结论本身（存在外部强制终止）依然成立，但支撑证据换成了新的一组。</p>
+<h2 id="section-9">3.1 原证据为什么作废：PID 复用</h2>
+<p>原表用 <code>heartbeat.jsonl</code> 的服务 PID 去 4689 里找终止记录。看似严谨，实际踩了 Windows PID 复用：</p>
+<table>
+<thead><tr><th>PID</th><th>6 小时内被多少个不同进程使用过</th></tr></thead>
+<tbody>
+<tr><td>1532</td><td><strong>15 个</strong></td></tr>
+<tr><td>11620</td><td><strong>10 个</strong></td></tr>
+<tr><td>5672</td><td><strong>9 个</strong></td></tr>
+</tbody></table>
+<p>实测 6 小时内 <strong>10,963 条 4688 创建记录只覆盖 2,387 个 PID，平均每个 PID 被复用 4.6 次。</strong></p>
+<p>所以「PID 1532 在 10:16:58 有一条 4689」<strong>根本不能推出「服务 1532 在那一刻死了」</strong>——</p>
+<p>它可能是复用 1532 的那个别的进程死了。原表 6 行里每一行都有这个风险，且无法区分。</p>
+<p>「12272 秒级吻合」那条也一样：秒级吻合只证明「有个 PID 12272 在那一秒死了」，</p>
+<p>不证明那个 12272 就是服务。</p>
+<h2 id="section-10">3.2 修正做法：改成「生→死成对匹配」</h2>
+<p>不再猜，给每条 4689 强行配一条同 PID 的 4688，并要求：</p>
+<ol><li>该 4688 的 <code>新进程名称</code> 必须是 <code>node.exe</code></li><li>该 4688 的 <code>进程命令行</code> 必须含 <code>server\index.js</code></li><li><strong>该 4688 的时间必须早于 4689</strong> （即配的是「同一生命周期」，不是复用后的另一条）</li></ol>
+<h2 id="section-11">3.3 严格匹配的结果：一行都配不上</h2>
+<table>
+<thead><tr><th>指标</th><th>数值</th></tr></thead>
+<tbody>
+<tr><td>6 小时内 node.exe 终止（4689）</td><td><strong>919 条</strong></td></tr>
+<tr><td>能配上一条时间更早的 4688</td><td>919 条（100%）</td></tr>
+<tr><td>配上后 <code>exe = node.exe</code></td><td>919 条（100%）</td></tr>
+<tr><td><strong>配上后命令行含 <code>server\index.js</code></strong></td><td><strong>0 条</strong></td></tr>
+<tr><td>其中命令行为空（4688 无 CommandLine）</td><td><strong>897 条（97.6%）</strong></td></tr>
+</tbody></table>
+<p><strong>为什么是 0 —— 两个客观数据限制：</strong></p>
+<ol><li><strong>审计开启太晚</strong>。<code>ProcessCreationIncludeCmdLine_Enabled</code> 是今天 11:00 之后才开的。</li></ol>
+<p>11:00 之前启动的进程，其 4688 里 <code>进程命令行</code> 是空的 → 919 条里 897 条（97.6%）命令行为空，全是这个原因。</p>
+<ol><li><strong>审计开启后服务没再死过</strong>。服务 11:22:47 启动后一直跑到 13:19（116 分钟），全程没发生终止。</li></ol>
+<p>两者叠加 = 恰好落在「有命令行记录的时间窗内，没有一次服务死亡」。</p>
+<p><strong>不是脚本坏了，是数据不巧。</strong></p>
+<h2 id="section-12">3.4 另一条独立证据：0x0 不是「自己正常退出」</h2>
+<p>这条不依赖 PID 匹配，依然成立。</p>
+<p>代码里唯一的 <code>process.exit(0)</code> 是 <code>server/index.js:529</code> 的 <code>bye()</code>，它会打：</p>
+<table class="code"><tbody><tr><td>
+[家装平台] SIGINT/SIGTERM · 已落盘退出
+</td></tr></tbody></table>
+<p><strong>这行在 <code>service.out.log</code> 里出现 0 次</strong>（全天 27 次启动，无一留下该行）。</p>
+<p>所以那些 <code>0x0</code> 退出不可能是进程自己走正常退出路径，只能是外部 <code>TerminateProcess(exitCode=0)</code></p>
+<p>（WMI <code>Win32_Process.Terminate</code> 缺省即 0，<code>taskkill</code> 也会按情况传 0）。</p>
+<h2 id="section-13">3.5 从「启动日志」侧看到的旁证</h2>
+<p><code>service.out.log</code> 里服务每次启动都会打 <code>[启动] … PID(launcher)=… 端口 …</code>，这是<strong>服务自己打的，不受 PID 复用影响</strong>。</p>
+<table>
+<thead><tr><th>本地时段</th><th>启动次数</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>08:00–08:59</td><td>8</td><td>多次换端口试探（4191→4195→1→4174）</td></tr>
+<tr><td>09:00–09:59</td><td>5</td><td></td></tr>
+<tr><td>10:00–10:59</td><td>4</td><td></td></tr>
+<tr><td>11:00 之后</td><td>1</td><td>11:22:47，之后未再重启</td></tr>
+</tbody></table>
+<p>8 点到 11 点间 17 次启动、平均 10 分钟一次，11:22 之后彻底停止。</p>
+<p><strong>这个「突然止住」是本报告最有价值的线索</strong> —— 见第八节的解释。</p>
+<h1 id="section-14">四、已排除的 6 个方向</h1>
+<table>
+<thead><tr><th>方向</th><th>排除依据</th></tr></thead>
+<tbody>
+<tr><td><strong>应用崩溃</strong></td><td>Application 日志 6h 仅 3 条无关项；Event 1000/1001 = <strong>0 条</strong>；无 0xc0000005 / 0xc00000fd</td></tr>
+<tr><td><strong>OOM / 资源耗尽</strong></td><td>2004/2019/2020/Resource-Exhaustion = <strong>0 条</strong>；内存 15.6G 空 6.9G；死亡前 70.4→71.0MB 平稳</td></tr>
+<tr><td><strong>异常关机</strong></td><td>Event 41 = 0、6008 = 0</td></tr>
+<tr><td><strong>端口冲突</strong></td><td>全日志 <code>EADDRINUSE</code> <strong>仅 1 条</strong>（07:24 早期）；之后 26 次启动全部 bind 成功</td></tr>
+<tr><td><strong>计划任务误杀</strong></td><td>任务无任何 kill 分支；<code>backend-autostart-task.log</code> mtime 曾是 09:31，之后 4 次启动<strong>不是它做的</strong></td></tr>
+<tr><td><strong>Job 连带终止（H1）</strong></td><td><strong>用户实测否决</strong>：<code>detached</code> 子进程在命令结束后仍存活</td></tr>
+</tbody></table>
+<h2 id="section-15">特别说明：Job 假设的否决过程</h2>
+<p>H1 曾是最强假设，依据是：</p>
+<ul><li>服务与心跳<strong>同秒</strong>以 <code>0x0</code> 退出</li><li>同窗口 4688 <strong>无任何 taskkill 命令行</strong></li><li><code>start_service.mjs:1035</code> 的 <code>detached</code> 只建新进程组，<strong>不调用 <code>CREATE_BREAKAWAY_FROM_JOB</code></strong></li></ul>
+<p>但用户实测 <code>detached</code> 子进程能存活，<strong>H1 被证伪</strong>。</p>
+<h1 id="section-16">五、我今天犯的三个错误</h1>
+<p>这份报告要如实记录，因为它们直接影响了排查效率。</p>
+<h2 id="section-17">错误 1：把「手动能跑」当成「自动托管生效」</h2>
+<p>早间提交 <code>609f5ee</code> 时写「实测验证：服务不存在时触发 → 7.9 秒拉起新实例」。</p>
+<p><strong>那是手动 <code>Start-ScheduledTask</code> 的结果，不是 Repetition 自动触发的。</strong> 计划任务当时其实一次都没自动跑过。</p>
+<h2 id="section-18">错误 2：11:22:57 误判「服务又死了」</h2>
+<p>实际服务正在 90 秒启动等待窗口内，还没开始监听。<code>LastTaskResult=267009</code> 是「正在运行」不是失败。</p>
+<p><strong>教训</strong>：判断任务失败前，先确认它是否还在运行窗口内。</p>
+<h2 id="section-19">错误 3：「11 次消失」混入了自己造成的重启</h2>
+<p>我用 <code>start_service.mjs --force</code> 重启时，<code>taskkill /T /F</code> 会<strong>连带杀进程树</strong>。这部分「死亡」是我自己制造的。</p>
+<p>真实外部终止数量<strong>目前无法给出可信数字</strong> —— 见第三节 3.1 的 PID 复用问题。</p>
+<h2 id="section-20">错误 4（13:20 补记）：验证脚本的断言写错了，误报 2 条 FAIL</h2>
+<p>修 <code>Parse-4688</code> 后跑校验，输出 <code>OK=6 FAIL=2</code>，两条都是 <code>bash.exe</code>。</p>
+<p>当时的断言是「命令行不得以引号开头」。但导出真实命令行一看：</p>
+<table class="code"><tbody><tr><td>
+&quot;C:\Users\Administrator\...\PortableGit\bin\bash.exe&quot; -c &quot;...&quot;
+</td></tr></tbody></table>
+<p><strong>这是合法的带引号可执行路径，不是说明文字。断言把正常数据判成了错误。</strong></p>
+<p>改法是换一个能真正区分两者的判据：命令行里是否含「令牌提升类型」/「根据用户帐户控制策略」</p>
+<p>这两个说明文字独有的标志串；再加上「非空」和「看起来像命令」两条。重跑 <strong>OK=30 FAIL=0</strong>。</p>
+<p><strong>教训</strong>：<code>FAIL</code> 出现时先怀疑断言，再怀疑被测代码。这次是断言错，代码本来就对。</p>
+<h1 id="section-21">六、下一个待验证的假设</h1>
+<h2 id="section-22">目前最可能：非 taskkill 的显式 Terminate</h2>
+<p><strong>支持证据</strong>：</p>
+<ul><li>近 3 小时 <strong>零 taskkill 进程创建</strong>（4688 实证）</li><li>WMI-Activity 窗口内<strong>无 Terminate/DeleteInstance</strong> 记录</li><li>PowerShell 4104 <strong>无终止命令</strong></li></ul>
+<p><strong>这意味着</strong>：不是 taskkill、不是 WMI、不是 PS 脚本。</p>
+<p>剩余可能：</p>
+<ol><li><strong>Job Object</strong>（但 H1 已被 detached 测试否决，除非是另一种 Job 场景）</li><li><strong>驱动级/安全软件终止</strong>（项目根目录有 <code>G0-S2C_sc.exe程序黑名单放行申请说明</code> 等文档，说明本机确实有程序黑名单机制）</li><li><strong>某种我们尚未识别的 API 调用</strong></li></ol>
+<h1 id="section-23">七、已建立的持续取证机制</h1>
+<h2 id="section-24">新增脚本 watch-service-death.ps1</h2>
+<p><strong>三路并查</strong>（单一证据源不够）：</p>
+<table>
+<thead><tr><th>路</th><th>数据源</th><th>能回答什么</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>4689 进程终止</td><td>死因 + 退出码</td></tr>
+<tr><td>②</td><td>4688 进程创建</td><td><strong>谁执行的终止</strong>（taskkill/Stop-Process 命令行 + 父进程链）</td></tr>
+<tr><td>③</td><td>WMI-Activity</td><td>WMI <code>Terminate</code> 调用（含 <code>ClientProcessId</code> = 凶手 PID）</td></tr>
+<tr><td>④</td><td>4104 PowerShell 脚本块</td><td>若用 PS 执行终止，能看到<strong>代码本身</strong></td></tr>
+</tbody></table>
+<h2 id="section-25">开发中修掉的三个问题</h2>
+<p><strong>1. <code>$pid</code> 是 PowerShell 内置只读变量</strong></p>
+<p>必须改名 <code>$procId</code>。</p>
+<p><strong>2. UTF-8 无 BOM 导致中文全乱</strong></p>
+<p>脚本用 UTF-8 保存，但 PS 5.1 的 <code>Get-Content</code> 默认按 <strong>GBK</strong> 解码，中文变 <code>鐢ㄦ埛</code>（「用户」），正则全部失配。<strong>修法</strong>：写入时加 BOM（<code>EF BB BF</code>）。</p>
+<p><strong>3. 4689 被测试进程淹没</strong></p>
+<p>实测今日 08:00–13:19 共 <strong>932 条 node.exe 终止</strong>，绝大多数是 <code>node --test</code> / <code>node -e</code> 类短命进程。</p>
+<p>按小时分布：08 时 114 条、09 时 303 条、10 时 427 条、11 时 65 条、12 时 19 条、13 时 4 条。</p>
+<p><strong>修法</strong>：用 4688 反查命令行建立 PID→命令行映射，只留跑 <code>server\index.js</code> 的。</p>
+<p><strong>但这招在 11:00 前无效</strong> —— 那时命令行审计还没开，映射里全是空字符串（见 3.3）。</p>
+<p>所以 11:00 前的数据无论如何都过滤不出来，只能靠 3.5 的启动日志侧看。</p>
+<h2 id="section-26">4688 命令行解析：一个必须修的 bug</h2>
+<p><code>Parse-4688</code> 初版用单行正则 <code>进程命令行:\s*(.+)</code> 提取命令行。两个原因让它失效：</p>
+<ol><li><code>.+</code> <strong>不跨行</strong>，而 Windows 事件消息里的命令行会按字符宽度<strong>折行</strong> → 只能拿到第一段</li><li><code>\s*</code> <strong>能跨行</strong>，当命令行很短、后面紧跟说明文字时，会把整段「"令牌提升类型"表示根据用户帐户控制策略…」吞进命令行</li></ol>
+<p>实测后果：PID→命令行映射全部失效，值都是说明文字。</p>
+<p><strong>修法</strong>（<code>watch-service-death.ps1</code> 的 <code>Parse-4688</code>）：改为逐行解析。</p>
+<p>找到 <code>进程命令行:</code> 那一行后，逐行拼接续行，遇到①空行 ②以中文引号开头的说明段 ③下一个已知字段名 就停止。</p>
+<p><strong>验证方式</strong>：<code>verify-parse-4688.ps1</code> 从主脚本抽出该函数，喂真实 4688 事件，断言</p>
+<p>命令行不含说明文字标志串、非空、且形似命令。结果 <strong>OK=30 / FAIL=0</strong>。</p>
+<p>另外导出 60 条事件的解析结果离线核对：含说明文字的 <strong>0 条</strong>，折行的 <code>conhost.exe</code> 命令行被正确拼回。</p>
+<h2 id="section-27">已开启的两项审计</h2>
+<table>
+<thead><tr><th>审计</th><th>配置</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>记录命令行</td><td><code>ProcessCreationIncludeCmdLine_Enabled = 1</code></td><td>✅ 已验证新 4688 带 CommandLine</td></tr>
+<tr><td>TaskScheduler 日志</td><td><code>/e:true /ms:33554432</code></td><td>✅ 已启用</td></tr>
+</tbody></table>
+<p><strong>开启前做过安全扫描</strong>：确认服务进程与计划任务命令行<strong>均不含口令</strong>（只有 <code>node.exe &lt;path&gt;\server\index.js</code>）。</p>
+<h2 id="section-28">当前监控状态</h2>
+<table class="code"><tbody><tr><td>
+任务 ID: zi8cjb（后台运行）<br>轮询: 每 5 秒<br>初始登记: 9 个 node 进程（含服务 PID 17488）
+</td></tr></tbody></table>
+<h1 id="section-29">八、当前状态与后续</h1>
+<h2 id="section-30">当前</h2>
+<table class="code"><tbody><tr><td>
+服务   PID 17488，启动于 11:22:47，已运行 116 分钟（13:19 核对）<br>       （历史中位数仅 9 分 48 秒 —— 已远超）<br>计划任务 LastRun=12:17:17  Next=12:22:22  Result=0（正常）<br>监控    运行中
+</td></tr></tbody></table>
+<h2 id="section-31">一个值得注意的现象（13:20 更新）</h2>
+<p><strong>修复计划任务后，服务反而稳定了：11:22 之后 116 分钟零重启，而之前平均 10 分钟一次。</strong></p>
+<p>这个对比很有说服力，因为它跨过了「11:00 开启命令行审计」这个时间点之后又过了 1 小时 22 分，</p>
+<p>期间 4689 里仍有 65+19+4 = 88 条 node.exe 终止（说明环境没变安静），但服务一次没死。</p>
+<p>可能原因：</p>
+<ol><li><strong>启动路径变了</strong>。修复后由 <code>start-backend-via-launcher.ps1</code> 间接派生，进程祖谱与原来自 <code>start_service.mjs</code> 直起时不同。</li></ol>
+<p>若终止源是按祖谱/父进程/命令行特征匹配的，换路径后就匹配不上了。</p>
+<ol><li>或者只是暂时没触发（样本 116 分钟，还不足以下定论）。</li></ol>
+<p><strong>这是重要线索</strong>——如果服务从此稳定，说明终止源与「旧的启动路径」相关，可以据此反推。</p>
+<h2 id="section-32">后续</h2>
+<table>
+<thead><tr><th>优先级</th><th>事项</th></tr></thead>
+<tbody>
+<tr><td><strong>P0</strong></td><td>等下次死亡，让监控脚本自动取证。现在<strong>命令行审计已开、服务也稳</strong>，下次死亡必然能配上 <code>server\index.js</code>（3.3 的两个盲区都已消除）</td></tr>
+<tr><td>P0</td><td>保持服务走 <code>npm run serve</code>（launcher 路径），别再手工 <code>start_service.mjs --force</code>，避免污染样本</td></tr>
+<tr><td>P1</td><td>若监控仍查不到，上 Process Monitor（需额外工具）</td></tr>
+<tr><td>P2</td><td>修复 <code>server/index.js:300</code> 的 <code>lastPush</code> 是内存态问题（每次重启都重跑 08:30 推送）</td></tr>
+<tr><td>P3</td><td>源码里 26 处明文口令（<code>seed.js:147-148</code> 等），上生产前必须移出</td></tr>
+</tbody></table>
+<h1 id="section-33">九、结论</h1>
+<p><strong>「服务反复消失」的真相是三个问题的叠加：</strong></p>
+<ol><li><strong>计划任务失效</strong>（已修复）—— 服务死后无人拉起，放大了问题严重性</li><li><strong>我自己制造的死亡</strong>（部分）—— <code>--force</code> 重启时 <code>taskkill /T</code> 连带杀树</li><li><strong>真实的外部终止</strong>（次数待重新确认）—— 退出码与非自退日志证明存在，但 PID 复用让原 6 次计数作废</li></ol>
+<p><strong>前两个已解决，第三个仍在查。</strong></p>
+<p>但即使第 3 个查不清，<strong>情况已实质改善</strong>：</p>
+<table>
+<thead><tr><th>之前</th><th>现在</th></tr></thead>
+<tbody>
+<tr><td>服务被杀 → <strong>无人管</strong> → 只能等我手动拉</td><td>服务被杀 → <strong>最多 5 分钟自动拉起</strong></td></tr>
+<tr><td>从「无限期空窗」变成「最多 5 分钟空窗」</td><td></td></tr>
+</tbody></table>
+<p><strong>而且取证条件已经就位</strong>：命令行审计已开、监控脚本已修正、服务稳定运行。</p>
+<p>下次死亡发生时，3.3 里那两个盲区（审计未开、窗口内无死亡）都已不存在，</p>
+<p>理论上一抓一个准。</p>
+<p><strong>报告生成于 2026-12-10 12:19，13:20 重写第三节并补记错误 4</strong></p>
+<p><strong>取证数据</strong>：<code>logs/service-death-forensics.log</code>（下次死亡后会有内容）</p>
+<p><strong>代码提交</strong>：<code>b7e1cc8</code>（计划任务修复）</p>
+<p><strong>新增脚本</strong>：<code>watch-service-death.ps1</code>（三路取证）、<code>verify-parse-4688.ps1</code>（解析校验）</p>
+</section>
+</body>
+</html>

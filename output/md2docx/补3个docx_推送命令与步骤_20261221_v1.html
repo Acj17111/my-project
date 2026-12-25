@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>补 3 个 docx · 推送命令与步骤（e2e6ea6 → b2e0ee7）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">补 3 个 docx · 推送命令与步骤（e2e6ea6 → b2e0ee7）</p>
+<p class="cover-meta">编制日期：2026-12-21</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么这 3 个 docx 之前没生成</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、步骤（按实际执行顺序）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">Step 1 · 诊断 editor_sdk 卡死原因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">Step 2 · 重启 editor_sdk（只杀 editor_sdk，不动 WorkBuddy 主进程）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">Step 3 · 等待脚本自动补 3 个 docx</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">Step 4 · 文档内容校验</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">Step 5 · 提交</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">Step 6 · 推送（带 pre-push 7 组检查 + 失败重试）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">三、pre-push 输出（当时）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">四、校验与结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">五、补充说明</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-21</td></tr>
+<tr><td>提交</td><td><code>b2e0ee7</code>（父 <code>e2e6ea6</code>）</td></tr>
+<tr><td>范围</td><td>补 3 个 docx（预算取费设计稿 / output目录排除版本管理方案 / AI预算员现阶段及后续工作计划）</td></tr>
+<tr><td>变更</td><td>3 个文件，二进制新增 0 行（+20554 / +16688 / +19140 字节）</td></tr>
+<tr><td>目标远端</td><td><code>origin</code>（<code>git@github.com:Acj17111/my-project.git</code>），分支 <code>main</code></td></tr>
+<tr><td>推送前状态</td><td><code>HEAD = e2e6ea6</code>，<code>origin/main = e2e6ea6</code></td></tr>
+<tr><td>推送后状态</td><td><code>HEAD = origin/main = b2e0ee7</code>，ahead/behind <code>0 0</code>，工作区干净</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么这 3 个 docx 之前没生成</h1>
+<p>2026-12-20 白天起 editor_sdk（WorkBuddy 的文档转换引擎，39099 端口）一直卡死：</p>
+<p><code>tools/list</code> 返回 200（<code>check_editor_sdk.mjs</code> 实测 <code>listStatus:200</code>），但 <code>tools/call get_pool_status</code> 超时（<code>ok:false</code>，<code>elapsedMs:1009</code>）。</p>
+<p><code>md2docx_batch.py → convert_doc.py</code> 依赖 editor_sdk，所以 3 个 md 的 docx 生成不了。</p>
+<p>当时的处置：写了等待脚本 <code>scripts/wait_edsdk_and_gen_docx_20261220.sh</code> 后台轮询</p>
+<p>（PID 1432），editor_sdk 恢复就自动补 3 个 docx（脚本目标清单里是这 3 个 md）。</p>
+<h1 id="section-2">二、步骤（按实际执行顺序）</h1>
+<h2 id="section-3">Step 1 · 诊断 editor_sdk 卡死原因</h2>
+<table class="code"><tbody><tr><td>
+# guard 脚本的 DryRun（不加 -Restart）：只判定不杀<br>powershell -NoProfile -ExecutionPolicy Bypass -File scripts\guard_editor_sdk.ps1 -Probe
+</td></tr></tbody></table>
+<p>输出命中（by=thread+probe）：</p>
+<table class="code"><tbody><tr><td>
+[guard] 2026-12-21 01:41:43 判定命中（by=thread+probe）—— 检出空转线程：TID 15932 104.7% state=Running probe=FAIL:get_pool_status 超时（&gt;1s，1002ms）——editor_sdk 卡死/不可用<br>[guard] DryRun（未加 -Restart）—— 判定命中但不杀进程。加 -Restart 才会真重启。
+</td></tr></tbody></table>
+<p>—— 与脚本注释描述的典型「空转线程占死锁」一致：进程活着、HTTP 层 200，但工具调用全卡。</p>
+<h2 id="section-4">Step 2 · 重启 editor_sdk（只杀 editor_sdk，不动 WorkBuddy 主进程）</h2>
+<table class="code"><tbody><tr><td>
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\guard_editor_sdk.ps1 -Restart -Probe
+</td></tr></tbody></table>
+<p>输出：</p>
+<table class="code"><tbody><tr><td>
+[guard] 2026-12-21 01:41:57 重启 editor_sdk（旧 PID 28636）...<br>[guard] 2026-12-21 01:41:59 editor_sdk 已重启：新 PID 22604
+</td></tr></tbody></table>
+<p class="quote">该脚本只 <code>Stop-Process</code> editor_sdk.exe，由 WorkBuddy daemon 自动拉起新进程（最轻量、不丢会话）。</p>
+<h2 id="section-5">Step 3 · 等待脚本自动补 3 个 docx</h2>
+<p>等待脚本（PID 1432）每 60s 探测一次；01:43:02 那轮探测到 <code>editor_sdk 已恢复</code>，自动执行：</p>
+<table class="code"><tbody><tr><td>
+[wait] 生成 docs/预算取费设计稿_20261220_v1.md 的 docx ...           ✓<br>[wait] 生成 docs/output目录排除版本管理方案_20261220_v1.md 的 docx ... ✓<br>[wait] 生成 docs/AI预算员现阶段及后续工作计划_20261220_v1.md 的 docx ... ✓<br>[wait] 跑 check_changed_docs_content 校验改动文档 ...<br>[wait] 完成
+</td></tr></tbody></table>
+<p>脚本正常退出（exit 0）。3 个 docx：<code>19140</code> / <code>16688</code> / <code>20554</code> 字节。</p>
+<p class="quote">若手工补（等价）：<code>python scripts/md2docx_batch.py</code> 加该 md 路径，逐个跑。</p>
+<h2 id="section-6">Step 4 · 文档内容校验</h2>
+<table class="code"><tbody><tr><td>
+python scripts/check_changed_docs_content.py --base 3c5960f<br>#  → 通过 4，失败 0，需人工看 0
+</td></tr></tbody></table>
+<p>（<code>--base 3c5960f</code> 是为了把 3 个「早已提交、不在当前 diff」的 md 纳入校验）</p>
+<h2 id="section-7">Step 5 · 提交</h2>
+<table class="code"><tbody><tr><td>
+cd /d/workbuddy/2026-11-13-19-31-51<br>&nbsp;<br>git add docs/预算取费设计稿_20261220_v1.docx \<br>        docs/output目录排除版本管理方案_20261220_v1.docx \<br>        docs/AI预算员现阶段及后续工作计划_20261220_v1.docx<br>&nbsp;<br>git status --short<br>#  A  docs/AI预算员现阶段及后续工作计划_20261220_v1.docx<br>#  A  docs/output目录排除版本管理方案_20261220_v1.docx<br>#  A  docs/预算取费设计稿_20261220_v1.docx<br>&nbsp;<br>git commit -m &quot;docs: 补 3 个 docx（editor_sdk 恢复后由等待脚本自动生成：预算取费设计稿 / output目录排除版本管理方案 / AI预算员工作计划）&quot;
+</td></tr></tbody></table>
+<h2 id="section-8">Step 6 · 推送（带 pre-push 7 组检查 + 失败重试）</h2>
+<table class="code"><tbody><tr><td>
+./scripts/push_retry_20261220.sh origin main
+</td></tr></tbody></table>
+<p><code>push_retry_20261220.sh</code> 是仓库自带的包装：先 <code>git push</code>，失败等待重试（默认 3 次 / 10s）；</p>
+<p>等价物是 <code>git push origin main</code>，区别是自带重试（应对 SSH 偶发 reset）并触发 pre-push 检查。</p>
+<h1 id="section-9">三、pre-push 输出（当时）</h1>
+<table class="code"><tbody><tr><td>
+✓ 推送状态 —— main @ b2e0ee7；工作区干净<br>⊘ 行尾约定（增量） —— 本次改动无文本文件            (SKIP：3 个文件是 docx 二进制)<br>✓ 文档内容（改动的 docs/*.md，无改动时全量扫描） —— 通过 177，失败 0，需人工看 7<br>✓ 定义一致性 —— 5 处 WARN（不阻断）<br>✓ v2 接口存在性 —— 75/75 匹配<br>✓ 注释与实现一致性 —— 70/70 一致<br>✓ 脚本副作用声明 —— 15 个有副作用，15 个合规<br>结论：✓ 通过  （通过 6 / 失败 0 / 跳过 1）<br>To github.com:Acj17111/my-project.git<br>   e2e6ea6..b2e0ee7  main -&gt; main<br>✓ 推送成功（第 1 次尝试）
+</td></tr></tbody></table>
+<h1 id="section-10">四、校验与结果</h1>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>git rev-parse HEAD</code> vs <code>origin/main</code></td><td>都是 <code>b2e0ee7</code>，ahead/behind <code>0 0</code></td></tr>
+<tr><td><code>git status --short</code></td><td>空（工作区干净）</td></tr>
+<tr><td>3 个 docx 在远端</td><td><code>git cat-file -e origin/main:路径</code> 三个都命中 ✓</td></tr>
+<tr><td>3 个文档的三件套</td><td>md + docx + pdf 齐全（docx 新于 md）</td></tr>
+<tr><td><code>ci_post_push_check</code> 复跑</td><td>通过 6 / 失败 0 / 跳过 1（eol SKIP）</td></tr>
+<tr><td>editor_sdk</td><td><code>ok:true, callStatus:200, elapsedMs:10</code>（重启后恢复）</td></tr>
+</tbody></table>
+<h1 id="section-11">五、补充说明</h1>
+<ul><li><strong>为什么 <code>eol</code> 组 SKIP</strong>：本次 3 个改动文件都是 <code>.docx</code>（二进制），不在 eol 检查的文本文件范围内 → 「本次改动无文本文件」→ SKIP，属正常。</li><li><strong>为什么 <code>docs</code> 组是「通过 177」而此前是 174</strong>：<code>docs/</code> 下 <code>.md</code> 全量扫描对象随文档增加而变。</li><li><strong>等待脚本</strong>：<code>scripts/wait_edsdk_and_gen_docx_20261220.sh</code>（目标清单 3 个 md）；已完成使命、正常退出（exit 0），pid 文件已清。</li></ul>
+<p><strong>参考</strong>：<code>scripts/guard_editor_sdk.ps1</code>（重启用）、<code>scripts/wait_edsdk_and_gen_docx_20261220.sh</code>（补 docx 等待脚本）、<code>scripts/push_retry_20261220.sh</code>（推送包装）</p>
+<p><strong>生成时间</strong>：2026-12-21</p>
+</section>
+</body>
+</html>

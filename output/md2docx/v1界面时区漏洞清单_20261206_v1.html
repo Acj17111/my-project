@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>v1 单页界面（public/app.js）时区漏洞清单</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">v1 单页界面（public/app.js）时区漏洞清单</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">0. 一句话结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">1. 判定口径</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">2. 用户可见的 9 处（已全部修复，commit 66810fb）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">关于 #4 / #8 的额外说明</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">3. 开发者诊断的 3 处（其中 2 处实际是业务信息，已改本地；仅 1 处保留 UTC）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">4. 实施的修复方案（已落地，commit 66810fb）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">一处必要差异（不能直接照搬）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">实际比清单多修的 2 处</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">5. 修复状态（v1 与 v2 均已修完）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">v1 实际修复了 13 处（原估 12 处）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">新增工具（照抄 v2，不另写一套）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3 处诊断信息的最终处理</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">测试（ui.test.mjs 10 → 16 项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">后端仍不改动</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">6. 顺带发现：过时规模数字（已于 8aaa28c 全部修正）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">实测基线</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">修正清单（17 处）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">顺带补全的结构缺失</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">一处刻意不写死数字</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">测试</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-06</p>
+<p><strong>范围</strong>：<code>public/app.js</code>（v1 单页，根路径 <code>/</code> 访问）</p>
+<p><strong>背景</strong>：v2 骨架（<code>skeleton.js</code>）的时区问题已于 <code>cc47aa7</code> 与本轮修复完毕；</p>
+<p>v1 单页经扫描仍有 12 处按 UTC 切片显示时间。<strong>本清单只做记录，本轮不修改 v1 代码。</strong></p>
+<h1 id="section-1">0. 一句话结论</h1>
+<p>v1 单页里 <strong>12 处</strong>时间显示全部按 UTC 字符串切片实现，没有任何本地时区换算。</p>
+<p>其中 <strong>9 处对用户可见</strong>，<strong>3 处是开发者视角的诊断信息</strong>。</p>
+<p>影响与 v2 已修的问题同源：东八区（UTC+8）凌晨 00:00–08:00 期间，凡是"今天创建/今天封存"的记录会被显示成前一天。</p>
+<p class="quote">需要注意：v1 并非废弃代码。<code>docs/phase1_architecture_20261205_v1.md</code> 把 <code>public/app.js</code> 列为 活跃模块 M-16，且有独立测试 <code>tests/ui.test.mjs</code> 通过 <code>vm.runInNewContext</code> 加载它， <code>__OPS__</code> 导出对象被约束为"只增不删"。修改前需确认测试基准。</p>
+<h1 id="section-2">1. 判定口径</h1>
+<p>判断一处是否为<strong>缺陷</strong>，看三点：</p>
+<table>
+<thead><tr><th>判据</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>字段是<strong>时间戳</strong>还是<strong>纯日期</strong></td><td>时间戳（<code>*At</code>、<code>at</code>、<code>expiresAt</code>）必须转本地；纯日期（<code>date</code>、<code>planStart</code>）<strong>不能</strong>偏移</td></tr>
+<tr><td>是否<strong>用户可见</strong></td><td>用户看到的必须转本地；开发者诊断信息可保留 UTC 便于对日志</td></tr>
+<tr><td>是否<strong>参与计算</strong></td><td>只用于比较/差值的日期应按 UTC 纯日期算（后端 <code>dateOnly</code>/<code>addDays</code> 已是此口径）</td></tr>
+</tbody></table>
+<p>本项目中"后端全存 UTC"是既定口径（<code>new Date().toISOString()</code>），前端负责转本地显示。</p>
+<h1 id="section-3">2. 用户可见的 9 处（已全部修复，commit 66810fb）</h1>
+<p class="quote">下表行号为<strong>修复前</strong>的位置，便于对照当时的代码。修复后的实际位置见每行末尾的说明， 或在当前代码里搜 <code>fmtLocalDT(</code> / <code>fmtLocalDate(</code> / <code>todayLocalDate()</code> 定位。</p>
+<table>
+<thead><tr><th>#</th><th>行号</th><th>字段</th><th>当前输出</th><th>出现位置</th><th>业务影响</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>339</td><td><code>r.at</code></td><td><code>YYYY-MM-DDTHH:mm:ss</code> → 切片成 <code>YYYY-MM-DD HH:mm:ss</code></td><td>注册申请提交后"等待审核"页的<strong>提交时间</strong></td><td>用户核对"我什么时候提交的"会看到前一天的日期（凌晨时段）</td></tr>
+<tr><td>2</td><td>561</td><td><code>x.createdAt</code></td><td>同上（19 位）</td><td>管理员后台<strong>审计记录</strong>表</td><td>审计时间错一天，追责/对账时口径不一致</td></tr>
+<tr><td>3</td><td>1384</td><td><code>m.createdAt</code></td><td><code>slice(0,16)</code> → <code>MM-DD</code> 之前的 <code>YYYY-MM-DD HH:mm</code></td><td><strong>在线客服</strong>消息时间戳</td><td>客诉时间线错位，影响纠纷判定</td></tr>
+<tr><td>4</td><td>1772</td><td><code>x.completedAt</code></td><td><code>slice(0,10)</code> → 纯日期</td><td>项目组列表里的 <strong>completedAt（封存计时起点）</strong></td><td><strong>影响最大</strong>：completedAt 是"竣工满 3 个月才能封存"的计时起点，显示错一天会被误读为"已满 3 个月"或"还差一天"</td></tr>
+<tr><td>5</td><td>1813</td><td><code>m.createdAt</code></td><td><code>slice(0,16)</code></td><td><strong>定向私信</strong>消息时间</td><td>私信时间错位</td></tr>
+<tr><td>6</td><td>1886</td><td><code>a.createdAt</code></td><td><code>slice(0,10)</code></td><td><strong>工程档案</strong>列表的创建日期</td><td>档案日期错误，归档核对出现偏差</td></tr>
+<tr><td>7</td><td>2013</td><td><code>x.createdAt</code></td><td><code>slice(0,16)</code></td><td><strong>每日归档</strong>记录时间</td><td>施工日志归档时间错位</td></tr>
+<tr><td>8</td><td>2014</td><td><code>x.sealedAt</code></td><td><code>slice(0,10)</code></td><td><strong>封存包索引</strong>的封存日期</td><td>封存时间错位，与 #4 同源风险</td></tr>
+<tr><td>9</td><td>2032</td><td><code>new Date()</code></td><td><code>toISOString().slice(0,10)</code></td><td><strong>新增每日归档表单</strong>的日期默认值</td><td><strong>与 v2 屏 43 完全同一个 bug</strong>：东八区 0–8 点会默认填成昨天，用户会顺手把施工日志记到前一天</td></tr>
+</tbody></table>
+<h2 id="section-4">关于 #4 / #8 的额外说明</h2>
+<p><code>completedAt</code> 和 <code>sealedAt</code> 不是普通展示字段：</p>
+<ul><li><code>completedAt</code> 决定"是否已满 3 个月"，后端 <code>SEAL_NOT_ELIGIBLE</code> 判定直接用它。</li><li>前端显示成前一天，用户在"还差 1 天"时会以为已达标，点封存后收到 409，体验上是"按钮能点但报错"。</li><li>但<strong>判定本身在后端</strong>，所以不会真的误封存——属于"显示误导"而非"数据错误"。这一点降低了紧急程度。</li></ul>
+<h1 id="section-5">3. 开发者诊断的 3 处（其中 2 处实际是业务信息，已改本地；仅 1 处保留 UTC）</h1>
+<table>
+<thead><tr><th>#</th><th>行号</th><th>字段</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>10</td><td>2128</td><td><code>g.completedAt</code></td><td>显示为 <code>completedAt: 2026-12-06</code>，是管理后台给开发者看的原始字段值，保留 UTC 反而便于与数据库直接比对</td></tr>
+<tr><td>11</td><td>2345</td><td><code>it.completedAt</code></td><td>同上，调试面板里的原始值</td></tr>
+<tr><td>12</td><td>2379</td><td><code>d.expiresAt</code></td><td>"票据时效（默认 300s）"，是 JWT 过期时间诊断信息，与用户决策无关</td></tr>
+</tbody></table>
+<p><strong>建议</strong>：这 3 处保留 UTC，但<strong>应在界面上标注 <code>(UTC)</code></strong>，避免维护者误以为与用户看到的时间同源。</p>
+<h1 id="section-6">4. 实施的修复方案（已落地，commit 66810fb）</h1>
+<p>v1 是单 IIFE，没有 ESM 工具函数。实际做法：</p>
+<ol><li>在 <code>app.js</code> 顶部（<code>fmtDate</code> 附近）新增工具，<strong>照抄 v2 实现不另写一套</strong>：</li></ol>
+<p><code>pad2</code> / <code>isPureDate</code> / <code>fmtLocalDT</code> / <code>fmtLocalDate</code> / <code>todayLocalDate</code></p>
+<ol><li>用户可见各处替换为本地时区（实际 11 处，比原估 #1–#9 多 2 处，见下）</li><li>诊断信息按「是否用户可见」重新分流（见第 3 节标题的说明）</li><li><strong>同步 <code>tests/ui.test.mjs</code></strong>：新增 9 项，含静态守卫与页面级渲染断言</li></ol>
+<h2 id="section-7">一处必要差异（不能直接照搬）</h2>
+<p>v2 的 <code>fmtDate</code> 认不出脏值会返回 <code>'—'</code>，而 v1 的 <code>fmtDate</code> <strong>原样返回</strong></p>
+<p>（<code>fmtDate('abc') === 'abc'</code>）。所以 v1 不能靠 <code>fmtDate</code> 判断脏值，</p>
+<p>必须改用 <code>Date.parse</code> 独立判断——直接照搬会让脏数据原样显示到界面上。</p>
+<h2 id="section-8">实际比清单多修的 2 处</h2>
+<table>
+<thead><tr><th>位置</th><th>情况</th></tr></thead>
+<tbody>
+<tr><td>快照导出文件名日期（<code>app.js:793</code>）</td><td>原清单漏了，是<strong>静态守卫用例</strong>在实施时抓出来的</td></tr>
+<tr><td>组状态推进 toast（<code>app.js:2404</code>）</td><td>原归为「诊断」，但它是管理员操作后的反馈，实际属业务信息</td></tr>
+</tbody></table>
+<h1 id="section-9">5. 修复状态（v1 与 v2 均已修完）</h1>
+<table>
+<thead><tr><th>界面</th><th>时区状态</th><th>提交</th></tr></thead>
+<tbody>
+<tr><td>v2 <code>skeleton.js</code></td><td><strong>已修</strong>：<code>fmtTime</code>（3 处调用）+ 屏 43 日期默认值；带静态守卫用例防回退</td><td><code>cc47aa7</code> / <code>0b864c8</code></td></tr>
+<tr><td>v1 <code>public/app.js</code></td><td><strong>已修</strong>：11 处用户可见全部转本地，1 处诊断保留 UTC 并标注</td><td><code>66810fb</code></td></tr>
+</tbody></table>
+<h2 id="section-10">v1 实际修复了 13 处（原估 12 处）</h2>
+<p>清单原列 12 处，实施中多修 1 处——<strong>快照导出文件名里的日期</strong>：</p>
+<table class="code"><tbody><tr><td>
+// 修复前（UTC 日期，东八区 0–8 点导出会写成昨天，管理员按日期找备份会找不到）<br>a.download = &#x27;家装平台快照_&#x27; + fmtDate(new Date().toISOString()) + &#x27;.json&#x27;;<br>// 修复后<br>a.download = &#x27;家装平台快照_&#x27; + todayLocalDate() + &#x27;.json&#x27;;
+</td></tr></tbody></table>
+<p>这一处原清单漏了，是<strong>静态守卫用例</strong>在实施时抓出来的。</p>
+<h2 id="section-11">新增工具（照抄 v2，不另写一套）</h2>
+<p><code>pad2</code> / <code>isPureDate</code> / <code>fmtLocalDT</code> / <code>fmtLocalDate</code> / <code>todayLocalDate</code></p>
+<p><strong>一处必要差异</strong>：v2 的 <code>fmtDate</code> 认不出脏值返回 <code>'—'</code>，v1 的 <code>fmtDate</code> 会<strong>原样返回</strong></p>
+<p>（<code>fmtDate('abc') === 'abc'</code>），所以 v1 不能靠 <code>fmtDate</code> 判断脏值，改为 <code>Date.parse</code> 独立判断。</p>
+<h2 id="section-12">3 处诊断信息的最终处理</h2>
+<p>原计划“保留 UTC 并加 (UTC) 标注”，实施时按<strong>是否用户可见</strong>再分了一次：</p>
+<table>
+<thead><tr><th>位置</th><th>处理</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>项目组列表 completedAt</td><td><strong>改为本地</strong>，文案改为「封存计时起点」</td><td>它是封存计时的业务含义，不是原始字段展示</td></tr>
+<tr><td>组详情 completedAt</td><td><strong>改为本地</strong>，文案同上</td><td>同上</td></tr>
+<tr><td>组状态推进 toast</td><td><strong>改为本地</strong></td><td>管理员操作后的反馈，属业务信息</td></tr>
+<tr><td>只读核验票据 expiresAt</td><td><strong>保留 UTC + 标注</strong></td><td>同一表格里还有 <code>scope</code> / <code>PORTAL_GROUP_READONLY</code> 等技术字段，是调试面板</td></tr>
+</tbody></table>
+<p>最终只剩 1 处保留 UTC（原计划 3 处），因为核对后发现其中 2 处其实是业务信息。</p>
+<h2 id="section-13">测试（ui.test.mjs 10 → 16 项）</h2>
+<ul><li>三个工具的本地换算、纯日期不偏移、脏值不产 <code>Invalid</code></li><li><strong>v1 与 v2 同语义对拍</strong>——两份实现不能分叉（本项目已因此吃过三次亏）</li><li>静态守卫：禁止 <code>toISOString().slice</code> 取日期；禁止时间戳字段被裸 <code>slice</code>，</li></ul>
+<p>但允许显式标 <code>UTC</code> 的诊断行（要求「要么转本地，要么明说是 UTC」）</p>
+<ul><li>页面级：带项目组上下文渲染档案页，用<strong>跨日样本</strong>区分两种口径</li></ul>
+<p>变异验证 4 项全抓。其中「<code>fmtLocalDate</code> 退化成 UTC 切片」同时被函数级与页面级两条用例抓到，</p>
+<p>确认测试不是空转。</p>
+<h2 id="section-14">后端仍不改动</h2>
+<p>后端 <code>shared/</code> 的 UTC 日期计算（<code>dateOnly</code> / <code>addDays</code> / <code>addYears</code> / <code>mondayOf</code>）</p>
+<p>经核查是<strong>故意按 UTC 算纯日期</strong>，注释已写明"不随容器时区漂移"，<strong>不属于缺陷，不要改</strong>。</p>
+<h1 id="section-15">6. 顺带发现：过时规模数字（已于 8aaa28c 全部修正）</h1>
+<p>v1 确认继续使用，故本批数字已按当前基线改完。所有数值先用 <code>createV2Seed()</code> 实测，不凭印象改。</p>
+<h2 id="section-16">实测基线</h2>
+<table>
+<thead><tr><th>项</th><th>实测值</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>组数</td><td><strong>30</strong>（PG-001 ~ PG-030）</td><td><code>seed.js</code> <code>GROUP_COUNT = 30</code>，实跑 <code>createV2Seed().groups.length</code></td></tr>
+<tr><td>每组指定成员</td><td><strong>10 名</strong></td><td><code>createV2Seed().groupMembers[0].memberCount = 10</code></td></tr>
+<tr><td>账号池合计</td><td><strong>107</strong></td><td><code>createV2Seed().groupAccounts.length</code></td></tr>
+</tbody></table>
+<p>角色分布（实测 <code>groupAccounts</code> 按 role 计数）：</p>
+<table>
+<thead><tr><th>角色</th><th>数量</th><th></th><th>角色</th><th>数量</th></tr></thead>
+<tbody>
+<tr><td>业主 OWNER</td><td>30</td><td></td><td>项目管理员 PROJECT_ADMIN</td><td>30</td></tr>
+<tr><td>设计 DESIGN</td><td>10</td><td></td><td>AI 预算员 AI_BUDGET</td><td>5</td></tr>
+<tr><td>监理 SUPERVISOR</td><td>10</td><td></td><td>AI 资料员 AI_DOC</td><td>5</td></tr>
+<tr><td>材料供应 SUPPLIER</td><td>8</td><td></td><td>管理员 ADMIN</td><td>1</td></tr>
+<tr><td>施工人员 CONTRACTOR</td><td>8</td><td></td><td><strong>合计</strong></td><td><strong>107</strong></td></tr>
+</tbody></table>
+<h2 id="section-17">修正清单（17 处）</h2>
+<table>
+<thead><tr><th>原表述</th><th>改为</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>90 个项目组 / PG-090 / 恰好 90 组</td><td>30 个项目组 / PG-030 / 恰好 30 组</td><td><code>V2_INTRO</code> 门户介绍</td></tr>
+<tr><td>7 名指定成员</td><td>10 名</td><td>同上</td></tr>
+<tr><td>六角色准入</td><td>九角色准入（并补全 9 个角色账号数）</td><td>同上</td></tr>
+<tr><td>材料供应 25 位 / 施工人员 25 位</td><td>各 8 位</td><td>同上 + <code>ROLE_ENTRIES</code></td></tr>
+<tr><td>账号合计 201（业主 90 / 设计 30 / …）</td><td>账号合计 107（按实测分布重列）</td><td>管理员后台说明</td></tr>
+<tr><td>90 组统计 / 90 组监控</td><td>30 组统计 / 30 组监控</td><td>管理员后台按钮与注释</td></tr>
+<tr><td>90 项目组监控与账号池</td><td>30 项目组监控与账号池</td><td>同上（中文数字，易漏）</td></tr>
+<tr><td>项目组恰好 90 个（PG-001~090）</td><td>30 个（PG-001~030）</td><td>项目组页说明</td></tr>
+<tr><td>不作 90 组扫描 / 不作用于 90 组</td><td>30 组</td><td>流程页 / 封存页说明</td></tr>
+<tr><td>可见全部 90 组</td><td>30 组</td><td>上下文候选注释</td></tr>
+<tr><td>扫描主体是 90 个 v2 groups / 其它 89 组</td><td>30 个 / 其它 29 组</td><td>封存页说明</td></tr>
+<tr><td>空 q 不会枚举 90 组</td><td>30 组</td><td>人员搜索空态</td></tr>
+<tr><td>全平台 201 账号</td><td>107 账号</td><td>人员搜索说明</td></tr>
+<tr><td>201 账号池（EP-65）</td><td>107 账号池</td><td>账号池弹窗标题</td></tr>
+<tr><td>五类角色（可自助注册）</td><td>八类角色</td><td>注册页说明</td></tr>
+<tr><td>六个角色入口 ×3</td><td>九个角色入口</td><td>平台介绍 / 注册区 / 门户</td></tr>
+</tbody></table>
+<h2 id="section-18">顺带补全的结构缺失</h2>
+<p>M1 角色扩展 6→9 时 v1 界面<strong>没有跟进</strong>，三处结构性缺角色（不只是数字问题）：</p>
+<table>
+<thead><tr><th>位置</th><th>缺失内容</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td><code>ROLE_ENTRIES</code></td><td>缺 PROJECT_ADMIN / AI_BUDGET / AI_DOC</td><td>角色入口页只显示 6 个</td></tr>
+<tr><td><code>V2_ROLE_LABELS</code></td><td>缺三个中文名</td><td><code>v2Label()</code> 退化成显示 <code>PROJECT_ADMIN</code> 这类英文枚举</td></tr>
+<tr><td><code>V2_ARCHIVE_MATRIX</code>（本地回退）</td><td>缺三个角色</td><td>登录未返回 <code>archiveTypes</code> 时该角色档案页<strong>全空</strong></td></tr>
+</tbody></table>
+<p>三处均已按 <code>shared/auth.js</code> 的 <code>ARCHIVE_MATRIX</code> <strong>实测导出值</strong>补齐</p>
+<p>（PROJECT_ADMIN / AI_BUDGET / AI_DOC 均读 8 类，唯不读 <code>acceptance</code>）。</p>
+<h2 id="section-19">一处刻意不写死数字</h2>
+<p>客服浮窗原文案「六角色能力完全一致」改为「<strong>各角色</strong>能力完全一致」，而非「九角色」。</p>
+<p>原因：后端客服端点（<code>/api/service/chat</code>）并不按角色裁剪，ADMIN 走独立分支——</p>
+<p>写「九角色」同样不准，且下次角色再扩又要改一遍。</p>
+<h2 id="section-20">测试</h2>
+<p><code>tests/ui.test.mjs</code> 6 → 10 项，新增：</p>
+<ul><li><code>#/intro</code> 与 <code>#/app/admin</code> 的规模数字断言</li><li>9 个角色入口齐全、回退矩阵 9 角色齐全且类数与后端实测一致</li><li><strong>静态扫描</strong>：同时覆盖阿拉伯数字与中文写法——上一轮就是只 grep 阿拉伯数字，</li></ul>
+<p>才漏掉「六个角色入口」这种中文表述</p>
+<p>变异验证 4 项全抓：退回 90 组 / 删矩阵角色 / 退回六角色 / 退回 201 账号。</p>
+</section>
+</body>
+</html>

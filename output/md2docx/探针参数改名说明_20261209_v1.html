@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>探针参数改名说明：--strict → --require-samples</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">探针参数改名说明：--strict → --require-samples</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么要改名</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、新旧对应关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、优先级规则（新参数优先）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、迁移方式</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">最常见的情况：命令里带 --strict</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">命令里带 --no-strict</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">npm scripts</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">五、完整参数表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五点五、未知参数校验（本次新增）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">为什么加</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">现在的行为</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">实测</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">注意：这是行为变更</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">六、语义变更历史（避免与旧文档对不上）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">七、验证建议</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">八、已知限制</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>影响脚本</td><td><code>scripts/dryrun_judgement_probe_20261209.mjs</code></td></tr>
+<tr><td>变更性质</td><td><strong>参数改名，语义不变</strong>；旧参数保留兼容</td></tr>
+<tr><td>是否需要改现有命令</td><td><strong>不必</strong>。旧写法照旧能用，只是会打印一条迁移提示</td></tr>
+<tr><td>建议动作</td><td>逐步把 <code>--no-strict</code> 改为 <code>--no-require-samples</code>，把 <code>--strict</code> 直接删掉</td></tr>
+<tr><td>附加变更</td><td><strong>未知参数报错退出</strong>（退出码 2）；新增 <code>--help</code></td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么要改名</h1>
+<p>项目里<strong>有三个脚本都接受 <code>--strict</code>，但语义完全不同</strong>：</p>
+<table>
+<thead><tr><th>脚本</th><th><code>--strict</code> 的含义</th><th>默认</th></tr></thead>
+<tbody>
+<tr><td><code>diff_screen46_20261207.mjs</code></td><td>有差异即退出码 1</td><td>关闭</td></tr>
+<tr><td><code>verify_all_20261207.mjs</code></td><td>把「已知待办」计入失败</td><td>关闭</td></tr>
+<tr><td><code>dryrun_judgement_probe_20261209.mjs</code></td><td>必须命中样本</td><td><strong>开启</strong>（本次改动前）</td></tr>
+</tbody></table>
+<p><code>docs/体检命令手册_20261207_v1.md</code> 第二节还专门解释了「<code>--strict</code> 只影响退出码」——</p>
+<p>那句话讲的是 <code>diff_screen46</code>，<strong>不适用于探针</strong>。</p>
+<p>同名不同义的结果是：不管文档写多少遍「注意区分是哪个脚本」，读者看到 <code>--strict</code></p>
+<p>的第一反应仍是退出码开关。而探针里的 <code>--strict</code> 管的是「有没有样本」，跟退出码无关。</p>
+<p>所以本脚本改用<strong>具名参数</strong> <code>--require-samples</code>，把语义直接写进参数名，与另外两个彻底脱钩。</p>
+<h1 id="section-2">二、新旧对应关系</h1>
+<table>
+<thead><tr><th>想达成的效果</th><th>新参数（推荐）</th><th>旧参数（兼容）</th></tr></thead>
+<tbody>
+<tr><td>要求必须命中样本（默认）</td><td><code>--require-samples</code>（写不写都一样）</td><td><code>--strict</code>（写不写都一样）</td></tr>
+<tr><td>关闭样本要求（允许 0 条 PASS）</td><td><code>--no-require-samples</code></td><td><code>--no-strict</code></td></tr>
+</tbody></table>
+<p><strong>没有对应关系的是「默认值」</strong>：不传任何参数就是「要求命中样本」。</p>
+<p>这是上一轮改的——宽松判定给出更弱的结论，不该做默认。</p>
+<h1 id="section-3">三、优先级规则（新参数优先）</h1>
+<table class="code"><tbody><tr><td>
+① 只要出现任一 --require-samples / --no-require-samples<br>   → 只按新参数判定，旧参数全部忽略，并打印「旧参数被忽略」提示<br>&nbsp;<br>② 新参数一个都没有<br>   → 回落到 --strict / --no-strict<br>&nbsp;<br>③ 不传任何样本相关参数<br>   → 默认开启<br>&nbsp;<br>④ 同一套参数内自相矛盾（同时开与关）<br>   → 以「关闭」为准（保守），并打印 ⚠ 提示
+</td></tr></tbody></table>
+<p>实际表现（全部已实测）：</p>
+<table>
+<thead><tr><th>命令</th><th>结果</th><th>样本要求</th><th>退出码</th></tr></thead>
+<tbody>
+<tr><td><code>probe</code>（无参数）</td><td>FAIL（库里 0 样本）</td><td>开启</td><td>1</td></tr>
+<tr><td><code>probe --require-samples</code></td><td>FAIL</td><td>开启（显式）</td><td>1</td></tr>
+<tr><td><code>probe --no-require-samples</code></td><td>PASS</td><td>关闭</td><td>0</td></tr>
+<tr><td><code>probe --strict</code></td><td>FAIL</td><td>开启（旧参数）</td><td>1</td></tr>
+<tr><td><code>probe --no-strict</code></td><td>PASS</td><td>关闭（旧参数）</td><td>0</td></tr>
+<tr><td><code>probe --no-strict --require-samples</code></td><td>FAIL</td><td><strong>开启</strong>（新参数赢）</td><td>1</td></tr>
+<tr><td><code>probe --strict --no-require-samples</code></td><td>PASS</td><td><strong>关闭</strong>（新参数赢）</td><td>0</td></tr>
+<tr><td><code>probe --require-samples --no-require-samples</code></td><td>PASS</td><td>关闭（关闭优先）</td><td>0</td></tr>
+<tr><td><code>probe --strict --no-strict</code></td><td>PASS</td><td>关闭（关闭优先）</td><td>0</td></tr>
+</tbody></table>
+<p>注意第 6 行：<code>--no-strict --require-samples</code> 的结果是<strong>开启</strong>。</p>
+<p>如果只看旧参数会以为该 PASS，实际因新参数优先而 FAIL。这正是「新参数优先」要表达的：</p>
+<p><strong>新参数出现时，旧参数完全失效</strong>，而不是两者叠加。</p>
+<h1 id="section-4">四、迁移方式</h1>
+<h2 id="section-5">最常见的情况：命令里带 --strict</h2>
+<table class="code"><tbody><tr><td>
+node scripts/dryrun_judgement_probe_20261209.mjs --strict        ← 之前<br>node scripts/dryrun_judgement_probe_20261209.mjs                 ← 之后（直接删掉即可，默认就是开启）
+</td></tr></tbody></table>
+<p><code>--strict</code> 本身与默认等价，留着不影响结果，只是多打印一行迁移提示。</p>
+<h2 id="section-6">命令里带 --no-strict</h2>
+<table class="code"><tbody><tr><td>
+node scripts/dryrun_judgement_probe_20261209.mjs --no-strict                ← 之前<br>node scripts/dryrun_judgement_probe_20261209.mjs --no-require-samples       ← 之后
+</td></tr></tbody></table>
+<p>这条<strong>必须改</strong>——<code>--no-strict</code> 是真正改变行为的参数，虽然现在仍能用，但不该长期依赖。</p>
+<h2 id="section-7">npm scripts</h2>
+<p><code>package.json</code> 已同步：</p>
+<table class="code"><tbody><tr><td>
+&quot;probe&quot;: &quot;node scripts/dryrun_judgement_probe_20261209.mjs&quot;,<br>&quot;probe:loose&quot;: &quot;node scripts/dryrun_judgement_probe_20261209.mjs --no-require-samples&quot;
+</td></tr></tbody></table>
+<p><code>npm run probe</code> 已用新参数（默认即开启，无需显式写）；<code>npm run probe:loose</code> 已改为新名字。</p>
+<h1 id="section-8">五、完整参数表</h1>
+<table>
+<thead><tr><th>参数</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>--require-samples</code></td><td>要求真实快照必须命中样本（默认即开）</td></tr>
+<tr><td><code>--no-require-samples</code></td><td>关闭样本要求</td></tr>
+<tr><td><code>--strict</code></td><td><strong>旧</strong>，等价 <code>--require-samples</code></td></tr>
+<tr><td><code>--no-strict</code></td><td><strong>旧</strong>，等价 <code>--no-require-samples</code></td></tr>
+<tr><td><code>--verbose</code></td><td>打印每条样本明细</td></tr>
+<tr><td><code>--no-net</code></td><td>不联网，第 5 步 V1 判失败并中止</td></tr>
+<tr><td><code>--base=〈url〉</code></td><td>服务地址，优先级 <code>--base</code> &gt; <code>PROBE_BASE_URL</code> &gt; <code>http://127.0.0.1:4174</code></td></tr>
+<tr><td><code>--help</code> / <code>-h</code></td><td>打印参数说明后退出（码 0）</td></tr>
+</tbody></table>
+<h1 id="section-9">五点五、未知参数校验（本次新增）</h1>
+<h2 id="section-10">为什么加</h2>
+<p>原先拼错的参数<strong>被静默忽略</strong>，脚本照默认行为跑完并给出结论。实测：</p>
+<table class="code"><tbody><tr><td>
+$ node scripts/dryrun_judgement_probe_20261209.mjs --require-sample   # 少个 s<br>结论：FAIL          ← 看起来像「数据没样本」，实际是「参数没生效」
+</td></tr></tbody></table>
+<p>使用者看到 FAIL，会去查数据为什么没有样本，而真正的问题在于参数根本没被识别。</p>
+<p>这类问题比直接报错难查得多。</p>
+<h2 id="section-11">现在的行为</h2>
+<p><strong>校验在所有动作之前执行</strong>——不连接服务、不读快照、不写文件。发现问题立即 exit 2。</p>
+<table>
+<thead><tr><th>被拒绝的输入</th><th>提示</th></tr></thead>
+<tbody>
+<tr><td>未知参数名</td><td>「是否想写 xxx ？」（编辑距离 ≤ 2 才给建议，否则提示看 <code>--help</code>）</td></tr>
+<tr><td>位置参数（不以 <code>--</code> 开头）</td><td>「所有参数都必须以 <code>--</code> 开头」</td></tr>
+<tr><td><code>--base</code> 裸名</td><td>「正确写法为 --base=〈url〉」</td></tr>
+<tr><td><code>--base=</code> 空值</td><td>「缺少值，若想用默认地址直接不写这个参数」</td></tr>
+<tr><td><code>--base=127.0.0.1:4174</code></td><td>「值不是合法 URL，需要 http:// 前缀」</td></tr>
+<tr><td><code>--verbose=true</code></td><td>「布尔开关不接受赋值形式，只需写 --verbose」</td></tr>
+</tbody></table>
+<p><strong>一次报出全部问题</strong>，不是发现一个就退出，便于一次性改完。</p>
+<h2 id="section-12">实测</h2>
+<table>
+<thead><tr><th>命令</th><th>退出码</th><th>输出</th></tr></thead>
+<tbody>
+<tr><td><code>--require-sample</code>（拼错）</td><td>2</td><td>建议 <code>--require-samples</code></td></tr>
+<tr><td><code>--whatever</code></td><td>2</td><td>提示看 <code>--help</code></td></tr>
+<tr><td><code>--base</code></td><td>2</td><td>缺值</td></tr>
+<tr><td><code>--base=</code></td><td>2</td><td>缺值</td></tr>
+<tr><td><code>--base=127.0.0.1:4174</code></td><td>2</td><td>非合法 URL</td></tr>
+<tr><td><code>--verbose=true</code></td><td>2</td><td>布尔开关不接受赋值</td></tr>
+<tr><td><code>sample</code>（位置参数）</td><td>2</td><td>不接受位置参数</td></tr>
+<tr><td><code>--strict --bogus --verbose=1</code></td><td>2</td><td>一次报 2 处</td></tr>
+<tr><td><code>--no-require-samples --oops</code></td><td>2</td><td>合法+非法混用也整体拒绝</td></tr>
+<tr><td><code>--help</code> / <code>-h</code></td><td>0</td><td>打印参数说明</td></tr>
+</tbody></table>
+<p><strong>零副作用验证</strong>：参数错误时输出里不含任何「第 N 步」，也不产生网络连接（用不存在端口配合测试，无 <code>ECONNREFUSED</code>）。</p>
+<h2 id="section-13">注意：这是行为变更</h2>
+<p>上一版对未知参数是「静默忽略」，现在是「报错退出（码 2）」。</p>
+<p>如果有人的命令里带了无意义的参数，<strong>升级后会从「正常跑完」变成「直接退出」</strong>。</p>
+<p>这是刻意的——静默忽略的代价高于报错。</p>
+<p>当前全项目引用为零，无自动化受影响。</p>
+<h1 id="section-14">六、语义变更历史（避免与旧文档对不上）</h1>
+<table>
+<thead><tr><th>阶段</th><th>参数</th><th>语义</th><th>默认</th></tr></thead>
+<tbody>
+<tr><td>① 初版</td><td><code>--strict</code></td><td>跳过项计为失败</td><td>关闭</td></tr>
+<tr><td>②</td><td><code>--strict</code></td><td><strong>改为</strong>必须命中样本</td><td>关闭</td></tr>
+<tr><td>③</td><td><code>--strict</code></td><td>同上，但改为</td><td><strong>开启</strong></td></tr>
+<tr><td>④ 本次</td><td><code>--require-samples</code></td><td>同上（改名）</td><td>开启</td></tr>
+</tbody></table>
+<p>阶段 ① 的语义在第 5 步改为强制核对后就失效了——<code>skip()</code> 被删除，</p>
+<p>「跳过项」这个概念不存在了，那个 <code>--strict</code> 实际上是个空操作。</p>
+<p>这也是当初发现问题的起点。</p>
+<h1 id="section-15">七、验证建议</h1>
+<p>改完后没人验证等于没改。建议至少跑这几条：</p>
+<table class="code"><tbody><tr><td>
+// 1. 默认必须有样本（本机库里已清空，应 FAIL）<br>npm run probe; echo &quot;期望 1，实际 $?&quot;<br>&nbsp;<br>// 2. 显式关闭（应 PASS）<br>npm run probe:loose; echo &quot;期望 0，实际 $?&quot;<br>&nbsp;<br>// 3. 旧参数仍可用（应 FAIL，且有迁移提示）<br>node scripts/dryrun_judgement_probe_20261209.mjs --strict; echo &quot;期望 1，实际 $?&quot;<br>&nbsp;<br>// 4. 新参数压过旧参数（应 FAIL，不是 PASS）<br>node scripts/dryrun_judgement_probe_20261209.mjs --no-strict --require-samples<br>echo &quot;期望 1，实际 $?&quot;&quot;
+</td></tr></tbody></table>
+<p>第 4 条最关键——它是唯一能证明「新参数优先」真的生效的用例。</p>
+<p>如果它返回 0，说明优先级实现反了。</p>
+<p>想验证「有样本时能通过」，需要起一个 mock 服务（<strong>不要往真实库塞数据</strong>）：</p>
+<table class="code"><tbody><tr><td>
+// 三个端点：/api/health、/api/auth/login、/api/admin/export<br>node 〈mock〉.mjs &amp;<br>node scripts/dryrun_judgement_probe_20261209.mjs --base=http://127.0.0.1:4889<br>// 期望 PASS，输出「真实快照命中 N 条样本」
+</td></tr></tbody></table>
+<h1 id="section-16">八、已知限制</h1>
+<ol><li><strong>旧参数没有废弃期</strong>。目前旧参数永久有效，不打印警告级别的报错，只有一行提示。</li></ol>
+<p>如果将来要彻底移除，需要先确认全项目已无引用（当前引用为零，只有注释与文档提及）。</p>
+<ol><li><strong><code>--strict</code> 在另外两个脚本里仍叫 <code>--strict</code></strong>。本次只改了探针，</li></ol>
+<p>另外两个脚本未动，因为它们各自的语义是稳定的、没有歧义需求。</p>
+<ol><li><strong>参数解析不做模糊匹配</strong>。写成 <code>--require-sample</code>（少个 s）会被静默忽略，</li></ol>
+<p>等同于不传该参数，即默认开启。这是有意为之——不做前缀猜测，</p>
+<p>避免「以为关了结果没关」。</p>
+</section>
+</body>
+</html>

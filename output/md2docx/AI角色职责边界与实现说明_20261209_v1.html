@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员 / AI 资料员 · 职责边界与实现说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员 / AI 资料员 · 职责边界与实现说明</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、职责边界（一句话划清）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">为什么这样划</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-3">二、AI 预算员（AI_BUDGET）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">2.1 三个业务端点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.2 关键设计点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.3 输入/输出示例</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.4 异常与边界</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、AI 资料员（AI_DOC）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 职责范围（7 项文书 + 归档）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 本次修复的缺陷</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 权限边界（不该做什么）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 输入/输出示例</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.5 异常与边界</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">四、两个角色的权限对照（实测）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">档案写权限</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">金额可见性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">窗口权限（WINDOW_MATRIX）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">五、依赖关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">六、验证要点（供测试参考）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-20">6.1 已做的验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">6.2 建议补充的测试</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">七、本次改动的边界（明确未做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">八、相关文件索引</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档版本</td><td>v1 · 2026-12-09</td></tr>
+<tr><td>涉及角色</td><td><code>AI_BUDGET</code>（AI 预算员）、<code>AI_DOC</code>（AI 资料员）</td></tr>
+<tr><td>涉及文件</td><td><code>shared/auth.js</code>、<code>shared/engine.js</code>、<code>shared/window_acl.js</code>、<code>shared/screen_acl.js</code></td></tr>
+<tr><td>本次改动</td><td>打通 AI 资料员的档案写权限链路（此前断裂）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、职责边界（一句话划清）</h1>
+<table>
+<thead><tr><th></th><th>AI 预算员</th><th>AI 资料员</th></tr></thead>
+<tbody>
+<tr><td><strong>核心职责</strong></td><td><strong>算钱</strong></td><td><strong>管文书</strong></td></tr>
+<tr><td>一句话</td><td>按档位算初估价、出预算书、拆报价清单</td><td>拟合同/协议稿、归集资料、执行归档</td></tr>
+<tr><td><strong>不看什么</strong></td><td>不看资料文书的内容</td><td><strong>不看任何金额</strong></td></tr>
+<tr><td>设计依据</td><td>48 屏 §28–33（预算窗口）</td><td>48 屏 §35/38/47 + 屏 40 增强项</td></tr>
+</tbody></table>
+<h2 id="section-2">为什么这样划</h2>
+<p>代码里有一条明确裁决（<code>shared/auth.js:437</code> 附近）：</p>
+<p class="quote">金额可见性（Spec B §六 裁决）：显式白名单，<strong>AI_DOC 明确排除</strong>（AI 资料员不看钱）。</p>
+<p><code>canMoneyArchive()</code> 的白名单是 <code>['ADMIN','OWNER','DESIGN','PROJECT_ADMIN','AI_BUDGET']</code> —— <strong>AI_DOC 不在其中</strong>。</p>
+<p>这决定了两个角色的根本分野：<strong>AI 预算员能看金额，AI 资料员不能</strong>。</p>
+<h1 id="section-3">二、AI 预算员（AI_BUDGET）</h1>
+<h2 id="section-4">2.1 三个业务端点</h2>
+<table>
+<thead><tr><th>#</th><th>端点</th><th>职责</th><th>权限判据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>POST /api/v2/budget/window/{code}/estimate</code></td><td><strong>AI 初估</strong>：按当前档位算一遍初估价</td><td>席位：<code>dm.aiBudgetIds</code> 含本人</td></tr>
+<tr><td>2</td><td><code>POST /api/v2/budget/books</code></td><td><strong>AI 出稿</strong>：生成一版预算书</td><td>席位：同上</td></tr>
+<tr><td>3</td><td><code>POST /api/v2/budget/books/{id}/split</code></td><td><strong>三清单拆分</strong>：拆成材料/劳务清单</td><td>席位：同上</td></tr>
+</tbody></table>
+<h2 id="section-5">2.2 关键设计点</h2>
+<p><strong>① 初估 ≠ 定档</strong>（<code>shared/engine.js:5243</code> 注释原文）</p>
+<table>
+<thead><tr><th>动作</th><th>改什么</th><th>是否推进状态</th></tr></thead>
+<tbody>
+<tr><td>定档 <code>/tier</code></td><td>改 <code>tierKey</code>（DRAFT → NEGOTIATING）</td><td><strong>是</strong>（状态推进）</td></tr>
+<tr><td>初估 <code>/estimate</code></td><td>只写 <code>w.estimate</code>（派生快照）</td><td><strong>否</strong></td></tr>
+</tbody></table>
+<p>业务顺序：屏 30 设计提资 → <strong>AI 给初估</strong> → 屏 29 业主定档 → 屏 32 AI 出稿。</p>
+<p><strong>② 初估单价用哪一档</strong></p>
+<ul><li>初估用 <code>unitPriceInitial</code>（980 / 1800 / 2450）</li><li>定档与出稿用 <code>unitPriceTarget</code>（920 / 1720 / 2300）</li></ul>
+<p>两者<strong>不同但都对</strong>：初估是「还没谈，先给业主一个上限感受」。</p>
+<p><strong>③ 为什么不用 <code>canWindow()</code> 判权限</strong></p>
+<p><code>canWindow(role,'eng_budget','w')</code> 会放行 5 个角色（含 OWNER、AI_DOC），但：</p>
+<ul><li>业主在这里只是「等着看初估」</li><li>项管管流程不管算价</li></ul>
+<p>所以判据落到<strong>席位归属</strong>（<code>dm.aiBudgetIds</code>），能挡住「角色对但席位不在本组」的人。</p>
+<p><strong>④ 明确不给 AI_BUDGET 的权限</strong></p>
+<table>
+<thead><tr><th>端点</th><th>为什么不给</th></tr></thead>
+<tbody>
+<tr><td>重议 <code>/renegotiate</code></td><td>重议要撤回定档同意，撤回权必须与同意权同主体（业主）</td></tr>
+<tr><td>撤销出稿</td><td><strong>出稿人是它，撤销权也在它 = 自己审自己</strong></td></tr>
+</tbody></table>
+<h2 id="section-6">2.3 输入/输出示例</h2>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/window/PG-001/estimate<br>Authorization: Bearer &lt;aib001 的 token&gt;<br>&nbsp;<br>→ 200 OK<br>{ &quot;ok&quot;: true, &quot;data&quot;: { &quot;estimate&quot;: { ... }, &quot;window&quot;: {...} } }<br>&nbsp;<br>→ 409 WINDOW_LOCKED     （窗口已确认/拆分/锁定）<br>→ 403 ESTIMATE_FORBIDDEN（非本组 AI 预算员/设计）<br>→ 404 GROUP_NOT_FOUND   （组不存在）
+</td></tr></tbody></table>
+<h2 id="section-7">2.4 异常与边界</h2>
+<table>
+<thead><tr><th>场景</th><th>返回</th></tr></thead>
+<tbody>
+<tr><td>组不存在</td><td><code>404 GROUP_NOT_FOUND</code></td></tr>
+<tr><td>组已停组</td><td><code>403 GROUP_SUSPENDED</code>（先于身份判定）</td></tr>
+<tr><td>窗口已锁定</td><td><code>409 WINDOW_LOCKED</code></td></tr>
+<tr><td>席位不在本组</td><td><code>403 ESTIMATE_FORBIDDEN</code></td></tr>
+</tbody></table>
+<p class="quote"><strong>⚠ 错误码更正（2026-12-10）</strong> 本文 v1 版此处原写 <code>423 WINDOW_LOCKED</code>，与实现不符，已更正为 <strong>409</strong>。 实测依据：<code>POST /api/v2/budget/window/PG-001/estimate</code> 对已 CONFIRMED 窗口返回 <code>HTTP 409 · errCode=WINDOW_LOCKED</code>（<code>shared/engine.js:5929</code> 用的是 <code>ctx.fail(409, ...)</code>）。  <strong>为什么不是 423</strong>：本项目 <code>423</code> 专用于 <code>ACCOUNT_LOCKED</code>（登录失败次数超限锁定）， 语义是「账号被锁，等几分钟再来」。窗口锁定是<strong>资源状态冲突</strong>，用 409 Conflict 才准确。  <strong>影响</strong>：前端若按旧文档写 <code>if (status === 423)</code> 会永远走不到该分支。 实际前端判的是 <code>errCode</code> 而非状态码，所以未出线上问题 —— 但会误导后来人。 <strong>前端请一律判 <code>errCode</code>，不要判 HTTP 状态码。</strong></p>
+<h1 id="section-8">三、AI 资料员（AI_DOC）</h1>
+<h2 id="section-9">3.1 职责范围（7 项文书 + 归档）</h2>
+<table>
+<thead><tr><th>#</th><th>职责</th><th>档案类型</th><th>现有端点</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>材料合同拟稿</td><td><code>material_contract</code></td><td><code>POST /api/flow/contracts</code></td></tr>
+<tr><td>2</td><td>劳务协议拟稿</td><td><code>labor_agreement</code></td><td><code>POST /api/flow/contracts</code></td></tr>
+<tr><td>3</td><td>施工计划表</td><td><code>documents</code></td><td><code>POST /api/archives?type=documents</code></td></tr>
+<tr><td>4</td><td>材料到场计划表</td><td><code>documents</code></td><td>同上</td></tr>
+<tr><td>5</td><td>施工方案</td><td><code>documents</code></td><td>同上</td></tr>
+<tr><td>6</td><td>开工报告</td><td><code>documents</code></td><td>同上</td></tr>
+<tr><td>7</td><td><strong>归档</strong></td><td>任意已授权类型</td><td><code>POST /api/archives/{id}/archive</code></td></tr>
+</tbody></table>
+<p class="quote"><strong>说明</strong>：第 3–6 项在数据模型上<strong>都落在 <code>documents</code> 一类</strong>（9 类档案无更细粒度）。这是既有模型约束，不是设计取舍。</p>
+<h2 id="section-10">3.2 本次修复的缺陷</h2>
+<p><strong>缺陷：窗口权限是 <code>w</code>，档案层却被拦</strong></p>
+<p><code>shared/window_acl.js:19</code> 原有的注释没写完，正指向这个问题：</p>
+<p class="quote">「AI_DOC 在窗口层「5 列全 w」，但档案写仍会被 auth.js:351 canWriteArchive 拦截（<strong>AI 写走</strong>…）」</p>
+<p><strong>实测确认</strong>：改动前，AI_DOC：</p>
+<ul><li>窗口权限：3 个预算窗口 + 2 个资源窗口 <strong>全 <code>w</code></strong></li><li>席位：<code>designatedIds()</code> <strong>包含 <code>aiDocIds</code></strong> ✓</li><li>读权限：<code>ARCHIVE_MATRIX</code> 中 8 类<strong>全部 <code>'r'</code></strong> ✓</li><li><strong>写权限：<code>ARCHIVE_WRITE_ROLES</code> 全表无 AI_DOC → 403</strong></li></ul>
+<p>即：链路在最后一环断了。</p>
+<p><strong>修复</strong>：在 <code>ARCHIVE_WRITE_ROLES</code> 为 AI_DOC 开放 4 类：</p>
+<table class="code"><tbody><tr><td>
+material_contract: [&#x27;ADMIN&#x27;, &#x27;OWNER&#x27;, &#x27;SUPPLIER&#x27;, &#x27;AI_DOC&#x27;],   // 屏 35 AI 拟稿<br>labor_agreement:   [&#x27;ADMIN&#x27;, &#x27;OWNER&#x27;, &#x27;CONTRACTOR&#x27;, &#x27;AI_DOC&#x27;], // 屏 38 AI 拟稿<br>drawings:          [&#x27;ADMIN&#x27;, &#x27;DESIGN&#x27;, &#x27;AI_DOC&#x27;],              // 屏 40 图纸库上传<br>documents:         [&#x27;ADMIN&#x27;, &#x27;DESIGN&#x27;, &#x27;SUPERVISOR&#x27;, &#x27;AI_DOC&#x27;],// 4 项计划/方案/报告
+</td></tr></tbody></table>
+<p><strong>为什么「写 ⊆ 读」的前置条件已满足</strong>：<code>canWriteArchive</code> 首行强制写必须有读权限。AI_DOC 对这 4 类的读权限本就是 <code>'r'</code>，所以只需补写权限表。</p>
+<h2 id="section-11">3.3 权限边界（不该做什么）</h2>
+<table>
+<thead><tr><th>不该做</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>写 <code>budget</code>（工程预算）</td><td>算钱是 AI_BUDGET 的职责</td></tr>
+<tr><td>写 <code>settlement</code>（结算）</td><td>结算由供应商/施工回传</td></tr>
+<tr><td>写 <code>project_contract</code></td><td>项目合同由业主签</td></tr>
+<tr><td>写 <code>acceptance</code></td><td>仅 ADMIN（D-03 红线）</td></tr>
+<tr><td>看任何金额字段</td><td><code>canMoneyArchive</code> 白名单明确排除 AI_DOC</td></tr>
+</tbody></table>
+<h2 id="section-12">3.4 输入/输出示例</h2>
+<table class="code"><tbody><tr><td>
+# 拟稿材料合同<br>POST /api/flow/contracts<br>{ &quot;projectId&quot;: &quot;PG-001&quot;, &quot;type&quot;: &quot;material_contract&quot;, &quot;title&quot;: &quot;AI 拟稿 · 材料合同&quot; }<br>&nbsp;<br>→ 200 { &quot;ok&quot;: true, &quot;data&quot;: { &quot;contract&quot;: { &quot;id&quot;: &quot;ctr-001&quot;, &quot;status&quot;: &quot;DRAFT&quot;, ... } } }<br>&nbsp;<br># 归档<br>POST /api/archives/arc-001-005/archive<br>{ &quot;note&quot;: &quot;AI 资料员归档&quot; }<br>&nbsp;<br>→ 200 { &quot;ok&quot;: true, &quot;data&quot;: { &quot;item&quot;: { &quot;status&quot;: &quot;ARCHIVED&quot; }, &quot;backup&quot;: {...} } }
+</td></tr></tbody></table>
+<h2 id="section-13">3.5 异常与边界</h2>
+<table>
+<thead><tr><th>场景</th><th>返回</th></tr></thead>
+<tbody>
+<tr><td>档案不存在 / 已软删</td><td><code>404 NOT_FOUND</code></td></tr>
+<tr><td>档案已封存</td><td><code>409 INVALID_ARCHIVE_STATE</code></td></tr>
+<tr><td>类型无写权限</td><td><code>403 PERMISSION_DENIED</code></td></tr>
+<tr><td>席位不在本组</td><td><code>403 PERMISSION_DENIED</code></td></tr>
+</tbody></table>
+<h1 id="section-14">四、两个角色的权限对照（实测）</h1>
+<h2 id="section-15">档案写权限</h2>
+<table>
+<thead><tr><th>类型</th><th>AI_BUDGET</th><th>AI_DOC</th></tr></thead>
+<tbody>
+<tr><td><code>material_contract</code></td><td>❌</td><td>✅ <strong>（本次新增）</strong></td></tr>
+<tr><td><code>labor_agreement</code></td><td>❌</td><td>✅ <strong>（本次新增）</strong></td></tr>
+<tr><td><code>drawings</code></td><td>❌</td><td>✅ <strong>（本次新增）</strong></td></tr>
+<tr><td><code>documents</code></td><td>❌</td><td>✅ <strong>（本次新增）</strong></td></tr>
+<tr><td><code>budget</code></td><td>❌</td><td>❌</td></tr>
+<tr><td><code>settlement</code></td><td>❌</td><td>❌</td></tr>
+<tr><td><code>project_contract</code></td><td>❌</td><td>❌</td></tr>
+<tr><td><code>warranty</code></td><td>❌</td><td>❌</td></tr>
+<tr><td><code>acceptance</code></td><td>❌</td><td>❌</td></tr>
+</tbody></table>
+<h2 id="section-16">金额可见性</h2>
+<table>
+<thead><tr><th>角色</th><th>可见金额</th></tr></thead>
+<tbody>
+<tr><td>AI_BUDGET</td><td>✅</td></tr>
+<tr><td>AI_DOC</td><td>❌ <strong>（设计如此）</strong></td></tr>
+</tbody></table>
+<h2 id="section-17">窗口权限（WINDOW_MATRIX）</h2>
+<table>
+<thead><tr><th>角色</th><th>eng_budget</th><th>mat_budget</th><th>labor_budget</th><th>drawings</th><th>build_log</th></tr></thead>
+<tbody>
+<tr><td>AI_BUDGET</td><td><code>w</code></td><td><code>w</code></td><td><code>w</code></td><td>—</td><td>—</td></tr>
+<tr><td>AI_DOC</td><td><code>w</code></td><td><code>w</code></td><td><code>w</code></td><td><code>w</code></td><td><code>w</code></td></tr>
+</tbody></table>
+<h1 id="section-18">五、依赖关系</h1>
+<table class="code"><tbody><tr><td>
+AI_BUDGET 初估<br>  └─ 依赖：组存在 → 未停组 → 席位在 aiBudgetIds → 窗口存在且未锁定<br>  └─ 写入：budgetWindows[].estimate（派生快照，不改 status）<br>&nbsp;<br>AI_BUDGET 出稿<br>  └─ 依赖：窗口已定档（tierKey 已设）<br>  └─ 写入：budgetBooks<br>&nbsp;<br>AI_DOC 拟稿合同<br>  └─ 依赖：组存在 → 席位在 aiDocIds → 窗口可写 → 档案类型可写（本次修复）<br>  └─ 写入：contracts（status=DRAFT）<br>&nbsp;<br>AI_DOC 归档<br>  └─ 依赖：档案存在且未软删/未封存 → 类型可写 → 席位在 aiDocIds<br>  └─ 写入：archives[].status=&#x27;ARCHIVED&#x27; + backupJobs
+</td></tr></tbody></table>
+<h1 id="section-19">六、验证要点（供测试参考）</h1>
+<h2 id="section-20">6.1 已做的验证</h2>
+<table>
+<thead><tr><th>项</th><th>方法</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>AI_DOC 写 4 类档案</td><td><code>canWriteArchive('AI_DOC', t)</code></td><td>全部 <code>true</code></td></tr>
+<tr><td>AI_DOC 归档实调</td><td><code>aid001</code> + <code>POST /archives/{id}/archive</code></td><td><strong>200</strong></td></tr>
+<tr><td>AI_DOC 拟稿材料合同</td><td><code>POST /flow/contracts</code> type=material_contract</td><td><strong>200</strong></td></tr>
+<tr><td>AI_DOC 拟稿劳务协议</td><td>同上 type=labor_agreement</td><td><strong>200</strong></td></tr>
+<tr><td><strong>越权测试</strong></td><td>type=project_contract（不该有权限）</td><td><strong>403</strong> ✓</td></tr>
+<tr><td>反向验证</td><td>移出 <code>documents</code> 写权限</td><td>归档 <strong>403</strong> ✓</td></tr>
+<tr><td>81 格矩阵回归</td><td><code>test_archive_matrix_v2.mjs</code></td><td>7/7 通过</td></tr>
+</tbody></table>
+<h2 id="section-21">6.2 建议补充的测试</h2>
+<ol><li><strong>AI_DOC 跨组越权</strong>：用 PG-001 席位账号归档 PG-002 的档案 → 应 403</li><li><strong>AI_DOC 归档已封存档案</strong> → 应 409</li><li><strong>AI_BUDGET 初估时窗口已锁定</strong> → 应 409 <code>WINDOW_LOCKED</code></li><li><strong>AI_BUDGET 越权重议</strong> → 应 403</li><li><strong>金额不可见</strong>：AI_DOC 读 <code>material_contract</code> 档案，金额字段应为 <code>null</code></li></ol>
+<h1 id="section-22">七、本次改动的边界（明确未做）</h1>
+<table>
+<thead><tr><th>未做</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>未补 <code>MATRIX</code>（v1 通用资源）</td><td>AI 角色对 <code>/api/budgets</code> 等仍 403。这属于 v1 旧体系，与本节职责无关；补它会影响既有权限口径，需单独评估</td></tr>
+<tr><td>未加前端「AI 初估」按钮</td><td>本次只改后端权限，前端入口是独立任务</td></tr>
+<tr><td>未实现「AI 自动拟稿」内容生成</td><td>现有端点支持创建草稿，但不会自动填充合同条款；真实 AI 生成需接入模型</td></tr>
+<tr><td>未实现屏 47「签署即冻结」</td><td>属于另一组需求（只读冻结、水印、截屏检测）</td></tr>
+</tbody></table>
+<h1 id="section-23">八、相关文件索引</h1>
+<table>
+<thead><tr><th>文件</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>shared/auth.js:318</code></td><td><code>ARCHIVE_WRITE_ROLES</code>（本次改动点）</td></tr>
+<tr><td><code>shared/auth.js:285</code></td><td><code>ARCHIVE_MATRIX</code>（81 格读矩阵）</td></tr>
+<tr><td><code>shared/auth.js:450</code></td><td><code>canMoneyArchive</code>（金额可见性）</td></tr>
+<tr><td><code>shared/engine.js:5261</code></td><td>AI 初估端点</td></tr>
+<tr><td><code>shared/engine.js:5501</code></td><td>AI 出稿端点</td></tr>
+<tr><td><code>shared/engine.js:5884</code></td><td>三清单拆分端点</td></tr>
+<tr><td><code>shared/engine.js:3508</code></td><td>归档端点</td></tr>
+<tr><td><code>shared/window_acl.js:98</code></td><td>AI_DOC 窗口权限</td></tr>
+<tr><td><code>shared/screen_acl.js:92/95/106</code></td><td>AI_DOC 可进的屏（35/38/47）</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

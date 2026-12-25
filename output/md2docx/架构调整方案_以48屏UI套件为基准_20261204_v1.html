@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>以 48 屏 UI 套件为基准的架构调整方案</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">以 48 屏 UI 套件为基准的架构调整方案</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、从 48 屏反推出的权威业务模型</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 九类身份（第 1 屏明确列出）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 三个独立预算窗口（第 28–39 屏）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 三档预算（TIERS 实测数据，128㎡）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">1.4 三色灯进度判定（第 48 屏明写规则）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">1.5 三条硬业务规则（现平台完全没有）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">二、现有平台 vs UI 套件的量化差距</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">三、调整后的目标架构</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 分层与限界上下文</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 八个限界上下文的职责</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 角色权限模型：改用「窗口准入」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 核心状态机</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、渐进迁移路径（不推倒重来）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">阶段 0：并行共存（1 周，零风险）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">阶段 1：角色与准入扩展（2 周）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">阶段 2：窗口与预算域（3 周，最大工作量）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">阶段 3：AI 域与治理域（2 周）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">阶段 4：施工与归档域（2 周）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">五、必须先确认的 5 个决策点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">六、一句话结论</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>基准</td><td><code>C:\Users\Administrator\Documents\Trae-CN\temp_20261201_01</code>（48 屏静态看板，<strong>不改动</strong>）</td></tr>
+<tr><td>调整对象</td><td><code>D:\workbuddy\2026-11-13-19-31-51</code>（现有平台，4174）</td></tr>
+<tr><td>依据来源</td><td>48 屏逐屏提取的 <code>unit-title</code> / <code>unit-role</code> 元数据、第 46 屏权限矩阵、第 48 屏三色灯判定规则、TIERS 三档预算数据</td></tr>
+<tr><td>结论</td><td><strong>这是一次领域模型重构，不是界面换皮</strong>。核心差异在"角色模型"与"业务窗口"，不在页面</td></tr>
+</tbody></table>
+<h1 id="section-1">一、从 48 屏反推出的权威业务模型</h1>
+<h2 id="section-2">1.1 九类身份（第 1 屏明确列出）</h2>
+<table>
+<thead><tr><th>#</th><th>身份</th><th>性质</th><th>现有平台有吗</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>平台管理员</td><td>人工</td><td>✅ 有（ADMIN）</td></tr>
+<tr><td>2</td><td>项目管理员</td><td>人工</td><td>❌ <strong>无</strong>（现平台无此角色）</td></tr>
+<tr><td>3</td><td>业主</td><td>人工</td><td>✅ OWNER</td></tr>
+<tr><td>4</td><td>设计师</td><td>人工</td><td>✅ DESIGN</td></tr>
+<tr><td>5</td><td>监理员</td><td>人工</td><td>✅ SUPERVISOR</td></tr>
+<tr><td>6</td><td>材料供应商</td><td>人工</td><td>✅ SUPPLIER</td></tr>
+<tr><td>7</td><td>施工劳务员</td><td>人工</td><td>✅ CONTRACTOR</td></tr>
+<tr><td>8</td><td><strong>AI 预算员</strong></td><td><strong>AI 智能体</strong></td><td>❌ <strong>完全没有</strong></td></tr>
+<tr><td>9</td><td><strong>AI 资料员</strong></td><td><strong>AI 智能体</strong></td><td>❌ <strong>完全没有</strong></td></tr>
+</tbody></table>
+<p class="quote"><strong>最关键的一条</strong>：这套设计把 <strong>AI 智能体列为一等公民</strong>，拥有独立的席位、独立的权限（第 46 屏里 AI 预算员/AI 资料员各占一行，且权限范围很宽——AI 资料员在 5 个窗口里 <strong>5 个"写"</strong>）。  现有平台是纯人工 6 角色，<strong>没有任何 AI 角色概念</strong>。这不是加两个枚举值能解决的——它涉及"AI 以什么身份操作、其操作是否需人工确认、如何审计 AI 写操作"。</p>
+<h2 id="section-3">1.2 三个独立预算窗口（第 28–39 屏）</h2>
+<table>
+<thead><tr><th>窗口</th><th>参与席位</th><th>关键规则</th></tr></thead>
+<tbody>
+<tr><td><strong>工程预算窗口</strong></td><td>业主 · 设计 · 项管 · AI 预算 · AI 资料 = <strong>5 席</strong></td><td>三档方案 → 设计提资 → AI 初估 → 四方商议 → 预算书 → 清单拆分</td></tr>
+<tr><td><strong>材料预算窗口</strong></td><td>业主 · 对应供应商 · AI 预算 · AI 资料 = <strong>4 席</strong></td><td>仅成员可见，他角色无权限</td></tr>
+<tr><td><strong>劳务人工预算窗口</strong></td><td>业主 · 对应劳务 · AI 预算 · AI 资料 = <strong>4 席</strong></td><td>同上</td></tr>
+</tbody></table>
+<p class="quote"><strong>这是现有平台最大的结构缺失</strong>：现平台把材料、预算、劳务混在 8 个平铺资源里，<strong>没有"窗口"这个概念</strong>——也就没有"仅窗口成员可见"的隔离层。而 48 屏里三个窗口是<strong>物理隔离</strong>的（第 34 屏明写"仅业主·供应商·AI预算员·AI资料员可见，其他角色无权限"）。</p>
+<h2 id="section-4">1.3 三档预算（TIERS 实测数据，128㎡）</h2>
+<table>
+<thead><tr><th>档位</th><th>单价目标</th><th>初始单价</th><th>初始总价</th><th>最终总价</th><th>材料项</th><th>劳务项</th><th>图纸</th></tr></thead>
+<tbody>
+<tr><td>标装</td><td>920</td><td>980</td><td>125,440</td><td><strong>117,760</strong></td><td>38</td><td>16</td><td>12</td></tr>
+<tr><td>精装</td><td>1,720</td><td>1,800</td><td>230,400</td><td><strong>220,160</strong></td><td>42</td><td>18</td><td>12</td></tr>
+<tr><td>豪装</td><td>2,300</td><td>2,450</td><td>313,600</td><td><strong>294,400</strong></td><td>46</td><td>20</td><td>14</td></tr>
+</tbody></table>
+<p><strong>四段占比固定</strong>：14% / 20% / 39% / 27%</p>
+<p><strong>拆分比例</strong>：材料 50–55% / 劳务 38–43% / 辅材 7%</p>
+<p class="quote">现平台只有 <code>budgets</code> 一个扁平集合，<strong>无档位概念、无占比结构、无拆分模型</strong>。</p>
+<h2 id="section-5">1.4 三色灯进度判定（第 48 屏明写规则）</h2>
+<p class="quote">以下为<strong>设计稿原述的判定规则</strong>，记录当时的目标口径，非当前代码实现。</p>
+<table class="code"><tbody><tr><td>
+完成率 ≥ 100%  → 超前（绿）<br>完成率 80–99%  → 合理（黄）<br>完成率 &lt; 80%   → 滞后（红）
+</td></tr></tbody></table>
+<p class="quote">现平台 <code>progress.percent</code> 只是一个数字，<strong>没有三色灯判定、没有周计划卡概念</strong>。</p>
+<h2 id="section-6">1.5 三条硬业务规则（现平台完全没有）</h2>
+<table>
+<thead><tr><th>规则</th><th>出处</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>版本锁定</strong></td><td>第 17 屏</td><td>图纸锁定后 <code>DV-2026-11-03-v3</code> 全项目唯一依据，<strong>不可覆盖</strong></td></tr>
+<tr><td><strong>分级解锁</strong></td><td>第 19 屏</td><td>材料合约联系信息分 3 级，<strong>仅业主/管理员可按次解锁，令牌 5 分钟有效</strong></td></tr>
+<tr><td><strong>停组与禁登</strong></td><td>第 41 屏</td><td>存在未签署劳务协议 → <strong>11-12 17:00 自动触发 STOP</strong>，未签约人员<strong>同时失去项目组与登录权限</strong></td></tr>
+</tbody></table>
+<h1 id="section-7">二、现有平台 vs UI 套件的量化差距</h1>
+<table>
+<thead><tr><th>维度</th><th>现有平台</th><th>UI 套件要求</th><th>差距</th></tr></thead>
+<tbody>
+<tr><td>角色数</td><td>6 人工</td><td><strong>9 类（含 2 AI）</strong></td><td>缺 3 类，其中 2 类是 AI</td></tr>
+<tr><td>权限模型</td><td><code>MATRIX</code>（5×8 资源）+ <code>ARCHIVE_MATRIX</code>（9 类档案×6 角色）</td><td><strong>8 角色 × 5 窗口</strong>（第 46 屏）</td><td><strong>模型形态不同</strong>：现平台是"资源矩阵"，套件是"窗口准入"</td></tr>
+<tr><td>窗口隔离</td><td>❌ 无</td><td>✅ 三窗口物理隔离，席位制</td><td><strong>需新建一层域</strong></td></tr>
+<tr><td>席位</td><td>❌ 无概念</td><td><strong>57 席/组</strong></td><td>全新概念</td></tr>
+<tr><td>预算档位</td><td>❌ 无</td><td>标装/精装/豪装 三档</td><td>需新建</td></tr>
+<tr><td>三色灯</td><td>❌ 无</td><td>✅ 有明确判定规则</td><td>需新建</td></tr>
+<tr><td>AI 智能体</td><td>❌ 无</td><td>✅ 2 类，有独立权限</td><td>需新建</td></tr>
+<tr><td>版本锁定</td><td>❌ 无</td><td>✅ 图纸唯一版本不可覆盖</td><td>需新建</td></tr>
+<tr><td>分级解锁</td><td>❌ 无</td><td>✅ 3 级 + 5 分钟令牌</td><td>需新建</td></tr>
+<tr><td>停组禁登</td><td>❌ 无</td><td>✅ 自动触发 STOP</td><td>需新建</td></tr>
+<tr><td>归档</td><td>810 条扁平档案</td><td><strong>12 类归档包</strong>，缺 1 类禁止清理</td><td>模型需重构</td></tr>
+</tbody></table>
+<p><strong>结论：现有平台的领域模型覆盖不到 UI 套件的 60%。</strong> 这是必须承认的事实——不是"调一调"能解决的。</p>
+<h1 id="section-8">三、调整后的目标架构</h1>
+<h2 id="section-9">3.1 分层与限界上下文</h2>
+<table class="code"><tbody><tr><td>
+┌─────────────────────────────────────────────────────────┐<br>│  表现层  mobile-ui（对接 48 屏设计规范，390×844）          │<br>└────────────────────────┬────────────────────────────────┘<br>                         │ 只依赖「窗口准入」与「API 契约」<br>┌────────────────────────▼────────────────────────────────┐<br>│  接入层  gateway                                         │<br>│  · 身份与席位解析（9 类，含 AI）                          │<br>│  · 窗口准入校验（window-guard）                            │<br>│  · 停组/禁登拦截（suspend-guard）                          │<br>└────────────────────────┬────────────────────────────────┘<br>                         │<br>┌────────────────────────▼────────────────────────────────┐<br>│  领域层（限界上下文，每个独立事务边界）                     │<br>│                                                          │<br>│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐   │<br>│  │ 准入域   │ │ 席位域   │ │ 预算域   │ │ 签约域   │   │<br>│  │ admit    │ │ seat     │ │ budget   │ │ contract │   │<br>│  └──────────┘ └──────────┘ └──────────┘ └──────────┘   │<br>│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐   │<br>│  │ 施工域   │ │ 归档域   │ │ AI 域    │ │ 治理域   │   │<br>│  │ build    │ │ archive  │ │ agent    │ │ govern   │   │<br>│  └──────────┘ └──────────┘ └──────────┘ └──────────┘   │<br>└────────────────────────┬────────────────────────────────┘<br>                         │<br>┌────────────────────────▼────────────────────────────────┐<br>│  基础设施层  store / cloud / file / audit                │<br>└─────────────────────────────────────────────────────────┘
+</td></tr></tbody></table>
+<h2 id="section-10">3.2 八个限界上下文的职责</h2>
+<table>
+<thead><tr><th>域</th><th>职责</th><th>对应屏幕</th><th>核心实体</th></tr></thead>
+<tbody>
+<tr><td><strong>准入域 admit</strong></td><td>9 类身份注册、审核、API 凭证、停组禁登</td><td>01,02,07,41</td><td><code>identity</code>, <code>admission</code>, <code>suspend</code></td></tr>
+<tr><td><strong>席位域 seat</strong></td><td>57 席编制、席位授权、AI 席位挂载</td><td>10,11,46</td><td><code>seat</code>, <code>seatGrant</code></td></tr>
+<tr><td><strong>预算域 budget</strong></td><td>三窗口、三档、四段占比、清单拆分、版本迭代</td><td>28–33,34,37</td><td><code>budgetWindow</code>, <code>tier</code>, <code>budgetBook</code>, <code>lineItem</code></td></tr>
+<tr><td><strong>签约域 contract</strong></td><td>材料合同/劳务协议、AI 拟稿、电子签署、时间戳、只读档案</td><td>35,36,38,39,12</td><td><code>contract</code>, <code>signature</code>, <code>readonlyArchive</code></td></tr>
+<tr><td><strong>施工域 build</strong></td><td>开工、日报、周计划、三色灯、偏差、变更</td><td>40,42,43,44,45,48</td><td><code>constructionDay</code>, <code>weekCard</code>, <code>deviation</code></td></tr>
+<tr><td><strong>归档域 archive</strong></td><td>12 类归档包、查核、一键清理、质保起算</td><td>09,14,20</td><td><code>archivePackage</code>, <code>acceptance</code></td></tr>
+<tr><td><strong>AI 域 agent</strong></td><td>AI 预算员/AI 资料员的动作编排、产出确认、审计</td><td>22,30,33,35,38,47</td><td><code>agentAction</code>, <code>agentOutput</code></td></tr>
+<tr><td><strong>治理域 govern</strong></td><td>权限矩阵、版本锁定、分级解锁、审计</td><td>46,17,19,27</td><td><code>policy</code>, <code>versionLock</code>, <code>unlockToken</code></td></tr>
+</tbody></table>
+<h2 id="section-11">3.3 角色权限模型：改用「窗口准入」</h2>
+<p><strong>放弃</strong>现有 <code>MATRIX</code>（资源平铺）→ <strong>采用</strong>第 46 屏的窗口矩阵：</p>
+<table class="code"><tbody><tr><td>
+权限三维 = (角色, 窗口, 操作)   操作 ∈ {写, 读, 不可见}<br>窗口 = { eng_budget, mat_budget, labor_budget, drawings, build_log }
+</td></tr></tbody></table>
+<p>第 46 屏矩阵（8 角色 × 5 窗口，<strong>直接落库</strong>）：</p>
+<table>
+<thead><tr><th>角色</th><th>工程</th><th>预算</th><th>材料窗口</th><th>劳务窗口</th><th>图纸库</th><th>施工日志</th></tr></thead>
+<tbody>
+<tr><td>业主</td><td>写</td><td>写</td><td>写</td><td>读</td><td>读</td><td>—</td></tr>
+<tr><td>项目管理员</td><td>写</td><td>—</td><td>—</td><td>读</td><td>写</td><td>—</td></tr>
+<tr><td>设计师</td><td>写</td><td>—</td><td>—</td><td>写</td><td>读</td><td>—</td></tr>
+<tr><td>监理员</td><td>—</td><td>—</td><td>—</td><td>读</td><td>写</td><td>—</td></tr>
+<tr><td>材料供应商</td><td>—</td><td>写</td><td>—</td><td>读</td><td>读</td><td>—</td></tr>
+<tr><td>劳务施工</td><td>—</td><td>—</td><td>写</td><td>读</td><td>写</td><td>—</td></tr>
+<tr><td>AI 预算员</td><td>写</td><td>写</td><td>写</td><td>读</td><td>读</td><td>—</td></tr>
+<tr><td>AI 资料员</td><td>写</td><td>写</td><td>写</td><td>写</td><td>写</td><td>—</td></tr>
+</tbody></table>
+<p><strong>席位准入</strong>（第 46 屏下半部分）：</p>
+<table>
+<thead><tr><th>窗口</th><th>席位构成</th><th>席位数</th></tr></thead>
+<tbody>
+<tr><td>工程预算窗口</td><td>业主 · 设计 · 项管 · AI预算 · AI资料</td><td><strong>5</strong></td></tr>
+<tr><td>材料预算窗口</td><td>业主 · 对应供应商 · AI预算 · AI资料</td><td><strong>4</strong></td></tr>
+<tr><td>劳务预算窗口</td><td>业主 · 对应劳务 · AI预算 · AI资料</td><td><strong>4</strong></td></tr>
+</tbody></table>
+<p class="quote">"越权访问直接拒绝且不返回明文；未签约角色同时失去项目组与登录权限。"</p>
+<h2 id="section-12">3.4 核心状态机</h2>
+<table class="code"><tbody><tr><td>
+stateDiagram-v2<br>    [*] --&gt; 待激活<br>    待激活 --&gt; 立项审核: 项目管理员提交<br>    立项审核 --&gt; 待启动: 审核通过<br>    待启动 --&gt; 预算中: 进入工程预算窗口<br>    预算中 --&gt; 预算书确认: 业主确认二稿<br>    预算书确认 --&gt; 清单拆分: AI预算员拆分<br>    清单拆分 --&gt; 材料协商: 进入材料窗口<br>    清单拆分 --&gt; 劳务协商: 进入劳务窗口<br>    材料协商 --&gt; 材料签约: 条款一致<br>    劳务协商 --&gt; 劳务签约: 条款一致<br>    材料签约 --&gt; 待开工: 双合同生效<br>    劳务签约 --&gt; 待开工: 双合同生效<br>    待开工 --&gt; 施工中: 发出开工报告<br>    施工中 --&gt; 施工中: 日报+三色灯<br>    施工中 --&gt; 竣工验收: 提交验收<br>    竣工验收 --&gt; 已归档: 四方签认<br>    已归档 --&gt; [*]: 质保起算<br>    待开工 --&gt; 停组禁登: 超时未签约<br>    停组禁登 --&gt; 待开工: 补签恢复
+</td></tr></tbody></table>
+<p><strong>关键约束</strong>：</p>
+<ul><li>材料/劳务<strong>任一未签约</strong> → 到点自动 <code>STOP</code> → 全员失去登录</li><li>三色灯由 AI 资料员按周卡完成率自动计算，<strong>人工不可改</strong></li><li>图纸版本锁定后<strong>不可覆盖</strong>，新版本另起版本号</li></ul>
+<h1 id="section-13">四、渐进迁移路径（不推倒重来）</h1>
+<p>现有平台有 2532 行测试、810 条档案、201 个账号，<strong>不能推倒</strong>。分四阶段：</p>
+<h2 id="section-14">阶段 0：并行共存（1 周，零风险）</h2>
+<ul><li>48 屏套件作为<strong>设计基线</strong>独立存在，不动</li><li>现有平台保持可运行</li><li>建立「屏幕 ↔ API」对照表，明确 48 屏各需哪个端点</li></ul>
+<h2 id="section-15">阶段 1：角色与准入扩展（2 周）</h2>
+<table>
+<thead><tr><th>动作</th><th>影响面</th></tr></thead>
+<tbody>
+<tr><td><code>ROLES</code> 从 6 → 9（加 <code>PROJECT_ADMIN</code> / <code>AI_BUDGET</code> / <code>AI_DOC</code>）</td><td><code>auth.js</code> 头部</td></tr>
+<tr><td>新增 <code>WINDOW_MATRIX</code>（8×5），与现有 <code>MATRIX</code> <strong>并存</strong></td><td>新文件 <code>shared/window_acl.js</code></td></tr>
+<tr><td>新增 <code>seat</code> 集合与 57 席编制</td><td><code>seed.js</code> + 新域</td></tr>
+<tr><td>停组禁登拦截（<code>suspend-guard</code>）</td><td><code>server/index.js</code> 中间层</td></tr>
+</tbody></table>
+<p class="quote"><strong>并存策略</strong>：旧端点继续走 <code>MATRIX</code>，新端点走 <code>WINDOW_MATRIX</code>，用路径前缀区分（<code>/api/v1/<em></code> vs <code>/api/v2/</em></code>）。避免一次性切换。</p>
+<h2 id="section-16">阶段 2：窗口与预算域（3 周，最大工作量）</h2>
+<table>
+<thead><tr><th>动作</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>新建 <code>budgetWindow</code> 集合</td><td><code>{ id, groupId, type: eng/mat/labor, seats: [], status }</code></td></tr>
+<tr><td>新建 <code>tier</code> 三档常量</td><td>按 TIERS 实测数据落库</td></tr>
+<tr><td>新建 <code>budgetBook</code> 版本表</td><td>支持初稿→二稿→多版本</td></tr>
+<tr><td>窗口准入中间件</td><td>非成员请求 <strong>403 且不返回明文</strong></td></tr>
+<tr><td>三窗口隔离测试</td><td>越权矩阵用例</td></tr>
+</tbody></table>
+<h2 id="section-17">阶段 3：AI 域与治理域（2 周）</h2>
+<table>
+<thead><tr><th>动作</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>AI 身份接入</td><td><code>agentId</code> 作为 principal 类型，独立会话</td></tr>
+<tr><td>AI 动作审计</td><td>每次 AI 写操作落 <code>agentAction</code>，含输入/输出/人工确认态</td></tr>
+<tr><td>版本锁定</td><td><code>versionLock</code> + 唯一性约束</td></tr>
+<tr><td>分级解锁</td><td><code>unlockToken</code>（5 分钟 TTL）</td></tr>
+</tbody></table>
+<h2 id="section-18">阶段 4：施工与归档域（2 周）</h2>
+<table>
+<thead><tr><th>动作</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>三色灯计算</td><td>按第 48 屏规则，AI 计算、人工只读</td></tr>
+<tr><td>周计划卡</td><td><code>weekCard</code> 集合</td></tr>
+<tr><td>归档 12 类</td><td>现平台 810 条扁平档案 → 归入 12 类归档包</td></tr>
+</tbody></table>
+<h1 id="section-19">五、必须先确认的 5 个决策点</h1>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>为什么阻塞</th></tr></thead>
+<tbody>
+<tr><td><strong>D1</strong></td><td><strong>AI 预算员/AI 资料员是否要真实接入大模型？</strong></td><td>若要，需评估成本/超时/幻觉治理；若不要，AI 角色退化为"规则引擎 + 固定模板"，架构简单得多</td></tr>
+<tr><td><strong>D2</strong></td><td><strong>AI 写操作是否需人工确认？</strong></td><td>第 46 屏 AI 资料员有 5 个"写"权限。若全自动，风险极高；若需确认，要有 <code>pendingConfirm</code> 状态</td></tr>
+<tr><td><strong>D3</strong></td><td><strong>57 席是固定还是按项目规模浮动？</strong></td><td>影响 <code>seat</code> 数据模型是"固定编制"还是"动态分配"</td></tr>
+<tr><td><strong>D4</strong></td><td><strong>现有 810 条档案如何归入 12 类？</strong></td><td>需要映射规则，否则归档域无法落地</td></tr>
+<tr><td><strong>D5</strong></td><td><strong>现有平台是否继续保留？还是完全被 UI 套件替代？</strong></td><td>决定是"演进"还是"新建"，工作量差 3 倍</td></tr>
+</tbody></table>
+<h1 id="section-20">六、一句话结论</h1>
+<p><strong>UI 套件定义的是一个比现有平台更复杂的业务系统</strong>——9 类身份（含 2 个 AI）、3 个物理隔离的预算窗口、57 席席位制、三色灯自动判定、版本锁定、分级解锁、停组禁登。</p>
+<p>现有平台覆盖不到 60%，<strong>核心缺口在"窗口"和"AI 角色"这两个概念上</strong>，这两个都是现平台完全没有的。</p>
+<p><strong>建议顺序</strong>：先确认 D1/D2/D5 三个决策点，再按阶段 1→4 渐进推进。<strong>不要一次推倒</strong>——现有 2532 行测试是资产，不是包袱。</p>
+<p><em>本方案基于 48 屏逐屏元数据提取（<code>unit-title</code>/<code>unit-role</code> 全部 48 条）、第 46/48 屏规则原文、TIERS 实测数据。未改动任何文件。</em></p>
+</section>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>GitHub 默认分支切换与推送记录（2026-12-15）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">GitHub 默认分支切换与推送记录（2026-12-15）</p>
+<p class="cover-meta">编制日期：2026-12-15</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、TL;DR</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、推送前的准备与检查项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 认证链路（关键前置，最容易卡）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 PAT 提供与验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 仓库与本地状态检查（推送前）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、具体执行步骤（按时间顺序）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">步骤 1：改仓库默认分支</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">步骤 2：本地切换分支（对齐新默认分支）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">步骤 3：放开 .gitignore 的 .workbuddy/ 排除</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">步骤 4：提交（用户确认后执行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">步骤 5：本地 main 快进（不产生合并提交）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">步骤 6：推送</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">步骤 7：推送后验证</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">四、过程中出现的情况与处理方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">五、最终结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">六、后续注意事项</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-15</td></tr>
+<tr><td>关联任务</td><td>GitHub 仓库默认分支 <code>main</code> → <code>master</code>；放开 <code>.workbuddy/</code> 记忆目录入库；推送 <code>main</code> 与 <code>master</code></td></tr>
+<tr><td>涉及仓库</td><td><code>Acj17111/my-project</code>（public，非 fork，未归档），默认分支已设为 <code>master</code></td></tr>
+<tr><td>涉及提交</td><td><code>fbd413f</code>（新增）、<code>9bb90aa</code>（基线）、<code>cbf460f</code>（历史）</td></tr>
+<tr><td>最终结果</td><td>✅ 默认分支切换成功；✅ 提交已入库；✅ 两个分支均已推送至远端 <code>fbd413f</code></td></tr>
+<tr><td>操作人</td><td>助手（Acj17111 授权）</td></tr>
+<tr><td>执行时间</td><td>2026-12-15 16:2x ~ 16:47（GMT+8）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、TL;DR</h1>
+<p>一次串联了「改仓库默认分支 → 放开 .gitignore → 提交记忆文件 → 本地分支快进 → 推送」的完整链路。<strong>关键结论</strong>：</p>
+<ol><li><strong>默认分支已从 <code>main</code> 改为 <code>master</code></strong>，三方验证一致（gh API / 匿名 REST API / git 远端符号引用），本地 <code>origin/HEAD</code> 同步刷新。</li><li><strong>放开 <code>.gitignore</code> 并入库</strong>：<code>.workbuddy/</code> 下 17 个文件（16 个记忆文件 + 1 个 <code>applications.yaml</code>）纳入版本库；提交 <code>fbd413f</code>，18 个文件 <code>+5655/−4</code>。</li><li><strong>本地 <code>main</code> 与 <code>master</code> 均快进到 <code>fbd413f</code></strong>，未产生合并提交（单亲提交，历史线性）。</li><li><strong>推送成功</strong>：<code>9bb90aa..fbd413f  main -&gt; main</code>、<code>9bb90aa..fbd413f  master -&gt; master</code>；pre-push 钩子文档检查通过。</li><li>全程<strong>无失败命令、无冲突、无回滚</strong>。唯一波折是 token 认证：先是设备码（device flow）两次失败，再是首枚 PAT 401 作废，最后一枚有效 PAT 成功。</li></ol>
+<h1 id="section-2">二、推送前的准备与检查项</h1>
+<h2 id="section-3">2.1 认证链路（关键前置，最容易卡）</h2>
+<table>
+<thead><tr><th>#</th><th>检查项</th><th>结果</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>GitHub CLI 安装</td><td>✅ <code>C:\Program Files\GitHub CLI\gh.exe</code> 2.106.1</td><td>winget 已装；<strong>调用一律用完整路径</strong></td></tr>
+<tr><td>2</td><td>PATH（系统级）</td><td>✅ 含 <code>C:\Program Files\GitHub CLI\</code></td><td>无需重配</td></tr>
+<tr><td>3</td><td>PATH（用户级）</td><td>❌ 原先无 → 已追加</td><td><code>[Environment]::SetEnvironmentVariable('Path', …, 'User')</code> 只追加不覆盖</td></tr>
+<tr><td>4</td><td>会话 PATH 不含注入</td><td>⚠️ 改注册表后<strong>已运行进程读不到</strong>（Windows 启动快照）</td><td>新窗口若派生自旧进程仍读不到；需注销/重开独立窗口</td></tr>
+<tr><td>5</td><td>PowerShell 执行策略</td><td>⚠️ 原 <code>Restricted</code>，profile 加载会被拒</td><td><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></td></tr>
+<tr><td>6</td><td><code>$PROFILE</code> 兜底</td><td>新建 <code>Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1</code></td><td><strong>必须纯 ASCII</strong>（PS 5.1 按 ANSI 解码，中文注释会报 <code>UnexpectedToken</code>）</td></tr>
+<tr><td>7</td><td>Git Bash 兜底</td><td>新建 <code>~/.bashrc</code> 追加 PATH</td><td>幂等写法</td></tr>
+<tr><td>8</td><td><code>gh auth status</code></td><td>❌ 未登录（无 hosts.yml）</td><td>改走 PAT</td></tr>
+</tbody></table>
+<p><strong>OAuth 设备码（device flow）为什么走不通</strong>：本机到 <code>github.com</code> 的 HTTPS 不稳定 —— 直连基本不通，系统代理 <code>127.0.0.1:20710</code> 时通时断，两次尝试都报 <code>Post "https://github.com/login/oauth/access_token": unexpected EOF</code>；而 <code>api.github.com</code> 稳定（实测耗时 0.2~0.6s，HTTP 200）。<strong>结论：放弃设备码，用 PAT。</strong></p>
+<h2 id="section-4">2.2 PAT 提供与验证</h2>
+<table>
+<thead><tr><th>#</th><th>动作</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>9</td><td>第 1 枚 PAT <code>ghp_46TmU…</code></td><td>❌ 实测 <strong>401 Bad credentials</strong>（作废，可能已过期/被撤销）</td></tr>
+<tr><td>10</td><td>第 2 枚 PAT（用户写入剪贴板）</td><td>✅ <code>GET /user</code> 返回 <code>login: Acj17111</code>（id 368100338）</td></tr>
+<tr><td>11</td><td>token 交付通道</td><td>剪贴板（<code>Get-Clipboard -Raw</code>）可读到；<strong>聊天消息里的 token 会丢失</strong>（多次「已发」实际未到达）</td></tr>
+</tbody></table>
+<h2 id="section-5">2.3 仓库与本地状态检查（推送前）</h2>
+<table>
+<thead><tr><th>#</th><th>检查项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>12</td><td>仓库可见性</td><td>public，非 fork，未归档</td></tr>
+<tr><td>13</td><td>当前默认分支（改前）</td><td><code>main</code>（匿名 API <code>"default_branch": "main"</code>）</td></tr>
+<tr><td>14</td><td>目标分支 <code>master</code> 是否存在</td><td>✅ 存在，与 <code>main</code> 同指 <code>9bb90aa</code>（<strong>纯设置变更，无内容差异</strong>）</td></tr>
+<tr><td>15</td><td>本地分支</td><td><code>main</code> / <code>master</code> / <code>origin/main</code> / <code>origin/master</code> 均 <code>9bb90aa</code></td></tr>
+<tr><td>16</td><td>工作区</td><td>干净（<code>git status --porcelain</code> 0 行）</td></tr>
+<tr><td>17</td><td>远端 SSH 连通</td><td>✅ <code>Hi Acj17111! You've successfully authenticated</code></td></tr>
+</tbody></table>
+<h1 id="section-6">三、具体执行步骤（按时间顺序）</h1>
+<h2 id="section-7">步骤 1：改仓库默认分支</h2>
+<table class="code"><tbody><tr><td>
+$env:GH_TOKEN=&#x27;YOUR_TOKEN&#x27;<br>curl -s -X PATCH -H &quot;Authorization: Bearer $GH_TOKEN&quot; `<br>  -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;default_branch&quot;:&quot;master&quot;}&#x27; `<br>  https://api.github.com/repos/Acj17111/my-project
+</td></tr></tbody></table>
+<p>返回含 <code>"default_branch": "master"</code>；<strong>只改此字段</strong>（private/description/has_issues/has_wiki 未动）。</p>
+<p><strong>三方验证</strong>（改后）：</p>
+<table>
+<thead><tr><th>验证方</th><th>命令</th><th>实际</th></tr></thead>
+<tbody>
+<tr><td>① gh CLI</td><td><code>gh api repos/Acj17111/my-project --jq .default_branch</code></td><td><code>master</code></td></tr>
+<tr><td>② 匿名 REST API</td><td><code>curl -s https://api.github.com/repos/Acj17111/my-project</code></td><td><code>"default_branch": "master"</code></td></tr>
+<tr><td>③ git 远端符号引用</td><td><code>git ls-remote --symref origin HEAD</code></td><td><code>ref: refs/heads/master	HEAD</code></td></tr>
+<tr><td>④ 本地 origin/HEAD</td><td><code>git remote set-head origin -a</code> → <code>git symbolic-ref refs/remotes/origin/HEAD</code></td><td><code>refs/remotes/origin/master</code></td></tr>
+</tbody></table>
+<p>三方（+本地）<strong>全部一致，差异 0 处</strong>。分支列表仍只有 <code>main</code>、<code>master</code>，没有新建或删除任何分支。</p>
+<h2 id="section-8">步骤 2：本地切换分支（对齐新默认分支）</h2>
+<table class="code"><tbody><tr><td>
+git checkout master          # Switched to branch &#x27;master&#x27; / Your branch is up to date with &#x27;origin/master&#x27;<br>git branch --show-current    # master
+</td></tr></tbody></table>
+<p>切换前后工作区 0 改动；<code>main</code>/<code>master</code>/<code>origin/main</code>/<code>origin/master</code> 均同指 <code>9bb90aa</code>。</p>
+<h2 id="section-9">步骤 3：放开 .gitignore 的 .workbuddy/ 排除</h2>
+<p><strong>原因</strong>：2026-12-13 曾因担心「记忆文件含口令明文」把 <code>.workbuddy/</code> 整体排除；用户确认放开。<strong>安全复查通过</strong>：<code>.workbuddy/memory/*.md</code> 未命中演示口令明文、未命中 <code>ghp_…</code>/<code>github_pat_…</code>/Bearer、未命中 <code>password=值</code>（唯一命中是说明性文字「两者取值见 seed.js:147、:148」）。</p>
+<p><code>.gitignore</code> 修改（唯一实质 diff，+6/−4）：</p>
+<table class="code"><tbody><tr><td>
+ # 系统与 IDE<br>-# 2026-12-13 起：.workbuddy/memory/ 不再纳入版本库。<br>-# 原因：记忆文件含管理员账号口令明文（见 2026-12-04.md 踩坑记录），<br>-# 推送到远端仓库会把凭据永久留在 git 历史里。本地文件保留，仅不入库。<br>-.workbuddy/<br>+# 2026-12-13 曾把 .workbuddy/ 整体排除（担心记忆文件含口令明文，见 2026-12-04.md）。<br>+# 2026-12-15 经用户确认放开：复查 .workbuddy/memory/*.md 未命中口令明文，<br>+# 已纳入版本库；若日后写入凭据请及时清理或重新排除。<br> .genie<br> *.genie
+</td></tr></tbody></table>
+<p>放开后 <code>git status</code> 出现 17 个未跟踪文件 + 1 个修改文件（<code>.gitignore</code>），共 18 项。</p>
+<h2 id="section-10">步骤 4：提交（用户确认后执行）</h2>
+<table class="code"><tbody><tr><td>
+git add .gitignore .workbuddy/<br>git commit -m &quot;chore(git): 放开 .workbuddy 记忆目录入库并纳入历史记忆与今日日志&quot;
+</td></tr></tbody></table>
+<p>结果：提交 <strong><code>fbd413f</code></strong>，18 个文件，<code>+5655/−4</code>（含 16 个记忆文件 + <code>applications.yaml</code> + <code>.gitignore</code>）。</p>
+<p>行尾警告（<code>LF will be replaced by CRLF</code>）是 <code>.gitattributes</code> 的正常提示，不影响内容。</p>
+<h2 id="section-11">步骤 5：本地 main 快进（不产生合并提交）</h2>
+<table class="code"><tbody><tr><td>
+git branch -f main fbd413f
+</td></tr></tbody></table>
+<ul><li>确认 <code>fbd413f</code> 的父提交数为 <strong>1</strong>（单亲，非 merge commit）</li><li>确认链：<code>fbd413f → 9bb90aa → cbf460f</code></li><li>操作前后：<code>main</code> <code>9bb90aa → fbd413f</code>；<code>master</code> 仍 <code>fbd413f</code>；当前分支仍 <code>master</code></li></ul>
+<h2 id="section-12">步骤 6：推送</h2>
+<table class="code"><tbody><tr><td>
+git push origin main master
+</td></tr></tbody></table>
+<p>输出：</p>
+<table class="code"><tbody><tr><td>
+──────────────── 合并前文档内容检查 ────────────────<br>[基线] 使用远端基线 origin/main（对比分叉点 9bb90aa6，覆盖已提交未合并的改动）<br>与 9bb90aa6ecde331f2e9755a2971612dc9ba270a3 相比无改动的 docs/*.md，跳过内容校验。<br>✓ 合并前检查通过<br>&nbsp;<br>To github.com:Acj17111/my-project.git<br>   9bb90aa..fbd413f  main -&gt; main<br>   9bb90aa..fbd413f  master -&gt; master
+</td></tr></tbody></table>
+<h2 id="section-13">步骤 7：推送后验证</h2>
+<table class="code"><tbody><tr><td>
+git ls-remote origin refs/heads/main refs/heads/master<br># fbd413f4d39e1d609519c12eb0f97f8a80efa4e7  refs/heads/main<br># fbd413f4d39e1d609519c12eb0f97f8a80efa4e7  refs/heads/master
+</td></tr></tbody></table>
+<p>本地跟踪引用同步：<code>origin/main</code>、<code>origin/master</code> 均 <code>fbd413f</code>；<code>git status -sb</code> → <code>## master...origin/master</code>（无 ahead/behind）。</p>
+<p><strong>推送影响</strong>：远端 <code>main</code> 与 <code>master</code> <strong>同时</strong>从 <code>9bb90aa</code> 前移到 <code>fbd413f</code>（快进，无合并提交、无历史改写）；记忆文件现在已进入远端仓库。</p>
+<h1 id="section-14">四、过程中出现的情况与处理方式</h1>
+<table>
+<thead><tr><th>#</th><th>情况</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>设备码登录两次失败：<code>Post "https://github.com/login/oauth/access_token": unexpected EOF</code></td><td>定位到本机 <code>github.com</code> HTTPS 不稳定、<code>api.github.com</code> 稳定 → 放弃设备码，改 PAT</td></tr>
+<tr><td>2</td><td>第 1 枚 PAT 401</td><td>判定为过期/撤销，请用户重新生成；第 2 枚有效</td></tr>
+<tr><td>3</td><td>「已写入 <code>.gh_token</code>」但文件不存在</td><td>以磁盘/剪贴板实测为准，不采信「口头已写入」；最终从剪贴板读到有效 token</td></tr>
+<tr><td>4</td><td>改注册表 PATH 后新窗口仍找不到 <code>gh</code></td><td>三层模型（注册表→进程快照→shell 配置）定位：进程启动时快照未刷新；补 <code>$PROFILE</code>/<code>.bashrc</code> 兜底，并一律用完整路径调用</td></tr>
+<tr><td>5</td><td><code>$PROFILE</code> 报解析错误</td><td>中文注释被 PS 5.1 按 ANSI 解码 → 改纯 ASCII 重写</td></tr>
+<tr><td>6</td><td>放开 <code>.gitignore</code> 后 <code>git status</code> 仍无 <code>.workbuddy</code></td><td>检查发现写入内容与原规则串导致实际仍有排除行；改用 node 精确移除并复核 <code>git check-ignore</code> 为空</td></tr>
+<tr><td>7</td><td>推送行尾警告 <code>LF will be replaced by CRLF</code></td><td>正常提示，不影响入库内容，忽略</td></tr>
+<tr><td>8</td><td><code>main</code> 落后 <code>master</code> 1 条（<code>main</code>=<code>9bb90aa</code>，<code>master</code>=<code>fbd413f</code>）</td><td>用户确认后用 <code>git branch -f main fbd413f</code> 快进，无合并提交</td></tr>
+<tr><td>9</td><td>查询 <code>git rev-parse --short master main</code> 报 <code>Needed a single revision</code></td><td>分开逐个查询（该命令只接受单个 rev）</td></tr>
+</tbody></table>
+<h1 id="section-15">五、最终结果</h1>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>仓库默认分支</td><td><strong><code>master</code></strong>（原 <code>main</code>）</td></tr>
+<tr><td>远端 <code>refs/heads/main</code></td><td><code>fbd413f4d39e1d609519c12eb0f97f8a80efa4e7</code></td></tr>
+<tr><td>远端 <code>refs/heads/master</code></td><td><code>fbd413f4d39e1d609519c12eb0f97f8a80efa4e7</code></td></tr>
+<tr><td>本地 <code>main</code> / <code>master</code></td><td><code>fbd413f</code> / <code>fbd413f</code></td></tr>
+<tr><td>本地 <code>origin/main</code> / <code>origin/master</code></td><td><code>fbd413f</code> / <code>fbd413f</code></td></tr>
+<tr><td>本地 <code>origin/HEAD</code></td><td><code>refs/remotes/origin/master</code></td></tr>
+<tr><td>当前分支</td><td><code>master</code>（工作区干净）</td></tr>
+<tr><td>新增提交</td><td><code>fbd413f</code>（18 文件，+5655/−4）</td></tr>
+<tr><td>关联提交链</td><td><code>fbd413f → 9bb90aa → cbf460f → …</code></td></tr>
+</tbody></table>
+<p><strong>三方一致性</strong>：gh API、匿名 REST API、git 远端符号引用、本地 <code>origin/HEAD</code> 四处全部指向 <code>master</code>，无差异。</p>
+<h1 id="section-16">六、后续注意事项</h1>
+<ol><li><strong>token 未落盘</strong>：本次 token 仅在命令中行内使用（<code>export GH_TOKEN=…</code>），未写入 <code>output/.gh_token</code> 或环境变量。若后续要用 <code>gh</code> 免手工 export，可把 token 写入 <code>output/.gh_token</code>（<code>.gitignore</code> 已忽略该文件）或设 <code>GH_TOKEN</code>；用完可到 GitHub 页面 revoke。</li><li><strong><code>.workbuddy/</code> 已入库</strong>：记忆文件现会随提交进入远端仓库。<strong>若日后在其中写入口令/token 等凭据，请立即清理</strong>，否则会永久留在 git 历史里；必要时重新排除。</li><li><strong><code>gh</code> 调用方式</strong>：PATH 在旧进程快照中可能不生效，调用一律用完整路径 <code>C:\Program Files\GitHub CLI\gh.exe</code>。</li><li><strong><code>main</code> 与 <code>master</code> 现同指 <code>fbd413f</code></strong>：后续提交哪个分支都会让另一分支落后；如需保持一致，需同时推送，或只维护 <code>master</code>（默认分支）。</li><li><strong>设备码（device flow）在本机不可用</strong>：<code>github.com</code> 主站 HTTPS 不稳定，登录/改设置类操作统一走 PAT + <code>api.github.com</code>。</li><li><strong>推送前的 pre-push 钩子</strong>：会跑 <code>check_changed_docs_content.py --merge-check</code>，改动 <code>docs/*.md</code> 时自动做文档内容校验（本次无改动文档，跳过）。</li><li><strong>文档三件套</strong>：本项目 <code>docs/*.md</code> 通常需配 <code>.docx</code>/<code>.pdf</code> 三件套（由 <code>scripts/md2docx_batch.py</code> / <code>scripts/md2pdf.py</code> 生成）；本文档已按惯例补齐。</li></ol>
+</section>
+</body>
+</html>

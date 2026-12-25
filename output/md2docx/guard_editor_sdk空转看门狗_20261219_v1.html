@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>guard_editor_sdk 空转看门狗：脚本说明与 2026-12-19 验证结果</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">guard_editor_sdk 空转看门狗：脚本说明与 2026-12-19 验证结果</p>
+<p class="cover-meta">编制日期：2026-12-19</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、脚本用途：解决什么问题</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 卡死形态与根因链（2026-12-19 实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 脚本职责</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、检测判据（以脚本实现为准）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">2.1 判据拆解</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 关于 ThreadState=Running</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.3 -Probe 辅判据（探针失败）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.4 误命中抑制：-Probe 下的「高 CPU 但探针 ok」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.5 -IgnoreTids 白名单（2026-12-22 新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.6 判定与动作矩阵</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">三、参数与用法</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">3.1 参数表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.2 常用命令</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.3 退出码</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.4 日志与状态文件</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">四、重启方式：只杀 editor_sdk，不杀 WorkBuddy 主进程</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">五、副作用与还原</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-18">5.1 副作用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">5.2 还原</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">六、验证结果（2026-12-19 实测）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-21">6.1 总览</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">6.2 关键输出摘录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">6.3 看门狗日志摘录（logs/editor-sdk-guard.jsonl，节选）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">6.4 连带结果：editor_sdk 恢复后 watch 连续成功、正式链路补出 docx</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-25">七、本次修复的 2 个坑</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-26">7.1 $Pid 是 PowerShell 只读自动变量</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">7.2 state 对象缺 runId 字段</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-28">八、已知限制与注意事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">九、相关文件清单</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档版本</td><td>v1（2026-12-19；2026-12-22 补 2.5 <code>-IgnoreTids</code> 白名单）</td></tr>
+<tr><td>对象脚本</td><td><code>scripts/guard_editor_sdk.ps1</code>（提交 <code>bffba40</code> 新增、<code>2d38582</code> 注释对齐、<code>5731c43</code> 纳入 -Probe、<code>9704227</code> 补误命中抑制、<code>278b0dd</code>/<code>2409d49</code>/<code>32df9f9</code> 看门狗三处修复、2026-12-22 加 <code>-IgnoreTids</code> 白名单；CRLF；UTF-8 BOM）</td></tr>
+<tr><td>文档形态</td><td>md + docx + pdf 三件套（md 为源，docx/pdf 由 <code>md2docx_batch.py</code> / <code>md2pdf.py</code> 生成）</td></tr>
+<tr><td>验证日期</td><td>2026-12-19</td></tr>
+<tr><td>一句话结论</td><td>editor_sdk 卡死的典型形态是「进程活着、某线程 100% 空转、所有 tools/call 卡死」；看门狗用 1000ms 线程 CPU 采样识别空转（主判据），并可用 <code>-Probe</code> 追加探针失败判据（辅判据，任一命中即算命中）；<code>-Probe</code> 下「线程高占用但探针 ok」会被抑制（<code>busy-ignored</code>，不判命中），默认只报不杀，加 <code>-Restart</code> 才只杀 <code>editor_sdk.exe</code> 并由 WorkBuddy daemon 自动拉起新 PID。实测：杀旧 PID 19272 → 新 PID 10628，探针 <code>ok=true</code>（11–21ms），watch 661/662 轮连续成功并补出 docx</td></tr>
+<tr><td>副作用</td><td>有（仅 <code>-Restart</code> 时）：强制结束 <code>editor_sdk.exe</code>，正在编辑的文档池 / 未保存改动会丢失；不杀 WorkBuddy 主进程、不写数据文件</td></tr>
+<tr><td>事实来源</td><td>提交 <code>bffba40</code> 说明、<code>.workbuddy/memory/2026-12-18.md</code> 的「2026-12-19 17:4x editor_sdk 空转定位」小节、<code>logs/editor-sdk-guard.jsonl</code>、<code>logs/md2docx-watch.jsonl</code>；另含整理时的只读复核（见 6.1 的 V1、V7）</td></tr>
+</tbody></table>
+<p class="quote">阅读顺序：第二节看判据（2.5 是 2026-12-22 新增的 <code>-IgnoreTids</code> 白名单），第三节看怎么用，第四节看重启方式，第五节看副作用与还原，第六节看验证结果，第七节看修复的坑，第八节看限制，第九节看相关文件。</p>
+<h1 id="section-1">一、脚本用途：解决什么问题</h1>
+<h2 id="section-2">1.1 卡死形态与根因链（2026-12-19 实测）</h2>
+<table>
+<thead><tr><th>层级</th><th>现象</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>进程层</td><td><code>editor_sdk.exe</code>（PID 19272）存活；线程 24088 <code>ThreadState=Running</code>、CPU≈100%；进程日志 0 行</td><td>线程在空转，且该进程从不写日志，靠日志发现不了</td></tr>
+<tr><td>HTTP 层</td><td><code>tools/list</code>、<code>initialize</code> 秒回 200，未知工具返回 -32602 也秒回</td><td>端口通、HTTP 服务活着，看起来「正常」</td></tr>
+<tr><td>工具层</td><td>所有已知工具的 <code>tools/call</code> 全卡：<code>get_pool_status</code> 等超时 1003–1006ms，3 秒内 0 字节返回</td><td>工具处理路径的锁被空转线程占死</td></tr>
+<tr><td>结论</td><td>重试、退避、换工具都救不了；唯一解是重启 editor_sdk 进程</td><td>所以需要「线程 CPU 采样」这种进程内判据，而不是只看进程在不在、端口通不通</td></tr>
+</tbody></table>
+<h2 id="section-3">1.2 脚本职责</h2>
+<p><code>scripts/guard_editor_sdk.ps1</code> 是 editor_sdk 的「空转看门狗」：按轮次采样 <code>editor_sdk.exe</code> 各线程的 CPU 增量，命中空转判据即记录，并（仅在 <code>-Restart</code> 时）重启 editor_sdk，使其自愈。可单轮执行、可 <code>-Loop</code> 常驻，也可 <code>-Status</code> 只看当前状态。</p>
+<h1 id="section-4">二、检测判据（以脚本实现为准）</h1>
+<h2 id="section-5">2.1 判据拆解</h2>
+<table>
+<thead><tr><th>步骤</th><th>实现</th><th>脚本位置</th></tr></thead>
+<tbody>
+<tr><td>找进程</td><td><code>Get-CimInstance Win32_Process</code> 按名字 <code>editor_sdk.exe</code> 找，不写死 PID；多个时取第一个</td><td>L117–119、L231</td></tr>
+<tr><td>线程采样</td><td><code>Get-Process</code> 读 <code>Threads</code> 的 <code>TotalProcessorTime.TotalSeconds</code>，间隔 <code>SampleMs</code>（默认 1000ms）前后各取一次，只统计两次都在的线程</td><td>L121–145</td></tr>
+<tr><td>计算占比</td><td><code>ratio = delta ÷ (SampleMs ÷ 1000) × 100</code>，四舍五入保留 1 位小数</td><td>L135</td></tr>
+<tr><td>命中条件</td><td><code>ratio ≥ 80</code> 即记入忙线程列表（默认窗口下相当于 delta ≥ 0.8s；脚本头部按「delta ≥ 900ms」举例）</td><td>L136–141</td></tr>
+<tr><td>记录内容</td><td>每条忙线程记 <code>Pid / Tid / ThreadState / CpuDeltaSec / Ratio</code></td><td>L137–141</td></tr>
+<tr><td>探针（辅判据，<code>-Probe</code> 开时）</td><td><code>Probe-Sdk</code> 调 <code>node check_editor_sdk.mjs --json</code>，读 stdout 的 JSON → <code>ok</code>；<code>ok=false</code> 即判「探针失败」命中</td><td>L164–194、L239–251</td></tr>
+<tr><td>判定</td><td>主判据（忙线程非空）或 辅判据（探针失败）任一命中 → 命中；都未命中 → <code>healthy</code></td><td>L253–280</td></tr>
+</tbody></table>
+<h2 id="section-6">2.2 关于 ThreadState=Running</h2>
+<ul><li>实测命中线程 24088 的 <code>ThreadState</code> 为 <code>Running</code>（<code>-Status</code> 直接打印 <code>Running</code>；JSONL 中序列化为枚举数值 <code>2</code>，即 <code>Running</code>）。</li><li>需要如实说明：<strong>脚本实现只按 <code>ratio ≥ 80</code> 过滤，<code>ThreadState</code> 仅记录、不作硬性过滤条件</strong>；脚本头部注释（L20–24）已按此口径写明「ThreadState 仅记录」，与此一致。正常等 I/O 的 <code>Wait</code> 线程不会持续吃满 CPU，因此实测上二者一致。</li></ul>
+<h2 id="section-7">2.3 -Probe 辅判据（探针失败）</h2>
+<p><strong>判定条件</strong>（仅 <code>-Probe</code> 开启时生效；默认关）</p>
+<table>
+<thead><tr><th>探针结果</th><th>判定</th><th><code>probe</code> 字段</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>ok=true</code></td><td>该判据不命中</td><td><code>ok</code></td><td>探针通过：<code>tools/list</code> 200 且 <code>tools/call get_pool_status</code> 200（&lt; 1s）</td></tr>
+<tr><td><code>ok=false</code></td><td><strong>判命中</strong></td><td><code>FAIL:原因（reason 文本）</code></td><td>探针失败：<code>tools/call</code> 超时/不可达等情况（<code>check_editor_sdk.mjs</code> 自身已做 2 次短重试 150/300ms + 1 次长退避 3000ms，约 8s 窗口后仍失败才回 <code>ok=false</code>，不是一次抖动即判）</td></tr>
+<tr><td>探针跑不了</td><td>该判据不命中（不阻塞主判据）</td><td><code>unavailable</code></td><td>找不到 <code>node</code>、找不到 <code>check_editor_sdk.mjs</code>、或输出不是可解析的 JSON</td></tr>
+<tr><td>未开 <code>-Probe</code></td><td>该判据不存在</td><td>空字符串 <code>""</code></td><td>行为与旧版完全一致</td></tr>
+</tbody></table>
+<ul><li>判定结果为「命中」时，即使本轮<strong>没采到</strong>空转线程也会触发（<code>result=probe-failed</code>）——用于补主判据的盲区：<strong>空转发生在采样窗口之外</strong>（采样瞬间线程恰好被换出/未完成调度）。</li><li>探针读的是 <code>check_editor_sdk.mjs --json</code> 的 <strong>stdout JSON</strong>（<code>ok</code> 字段）；stderr 的重试日志只丢弃、不当作失败依据。</li></ul>
+<p><strong>与其他判据的关系</strong></p>
+<table>
+<thead><tr><th>关系</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>逻辑关系</td><td><strong>或</strong>：主判据（线程空转）∨ 辅判据（探针失败）任一命中 → 本轮命中</td></tr>
+<tr><td>后续流程</td><td>命中后走<strong>同一套</strong>流程：DryRun（不加 <code>-Restart</code> 只报，exit 1）→ 冷却（同 PID 在 <code>-CooldownMin</code> 内不重复）→ 上限（同 <code>runId</code> 内 <code>-MaxRestarts</code>）→ 重启</td></tr>
+<tr><td>命中来源</td><td>jsonl 的 <code>by</code> 字段标明：<code>thread</code>（仅线程）/ <code>probe</code>（仅探针）/ <code>thread+probe</code>（两者都中）；<code>result</code> 保持既有枚举：线程命中 <code>busy-detected</code>，<strong>仅</strong>探针命中 <code>probe-failed</code></td></tr>
+<tr><td>与 <code>-Restart</code></td><td>互不影响：<code>-Probe</code> 只决定「判不判命中」，<code>-Restart</code> 只决定「命中后杀不杀」</td></tr>
+<tr><td>关闭方式</td><td>不传 <code>-Probe</code> 即完全回到主判据单判据（旧行为）</td></tr>
+<tr><td>误命中抑制</td><td><code>-Probe</code> 下「线程忙 + 探针 ok」不判命中（<code>busy-ignored</code>）——见 2.4</td></tr>
+</tbody></table>
+<h2 id="section-8">2.4 误命中抑制：-Probe 下的「高 CPU 但探针 ok」</h2>
+<p><strong>识别条件</strong>（三条全满足才抑制；任一不满足即照常判命中）</p>
+<table>
+<thead><tr><th>#</th><th>条件</th><th>判定依据</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>开了 <code>-Probe</code></td><td><code>probe</code> 字段非空（不是 <code>""</code>）</td></tr>
+<tr><td>②</td><td>主判据命中：线程忙</td><td>忙线程列表非空（<code>ratio ≥ 80</code>）</td></tr>
+<tr><td>③</td><td>辅判据未命中：探针 <code>ok</code></td><td><code>probe = ok</code>（<code>tools/list</code> 200 且 <code>tools/call get_pool_status</code> 200，均 &lt; 1s）</td></tr>
+</tbody></table>
+<p><strong>触发特征</strong>（19:00–19:01 实测）</p>
+<table>
+<thead><tr><th>特征</th><th>实测样例</th></tr></thead>
+<tbody>
+<tr><td>CPU 占比在 80–110% 区间<strong>阵发</strong>波动（不是持续一条 100%）：同一 PID 相邻轮次时 <code>healthy</code> 时命中</td><td><code>TID 24508 104.7% state=Running probe=ok</code>；<code>TID 24508 81.2% state=Wait probe=ok</code></td></tr>
+<tr><td><code>ThreadState</code> 多为 <code>Running</code>，偶见 <code>Wait</code>（采样毛刺）</td><td>见上：同线程两态都出现过，故不作过滤条件（同 2.2）</td></tr>
+<tr><td>探针 <code>ok=true</code>、<code>elapsedMs</code> 正常（8–20ms 级）</td><td><code>{"ok":true,...,"elapsedMs":11,...}</code></td></tr>
+<tr><td>与「真卡死」的差别：真卡死时探针 <code>FAIL</code></td><td>18:45:38 <code>thread+probe</code>、18:45:50 <code>probe</code>（见 6.3）</td></tr>
+</tbody></table>
+<p><strong>需要排除的干扰因素</strong>（这些<strong>不抑制</strong>，仍按原判命中）</p>
+<table>
+<thead><tr><th>干扰</th><th>为什么不能据此抑制</th></tr></thead>
+<tbody>
+<tr><td>探针 <code>FAIL:原因（reason 文本）</code></td><td>工具调用真的被卡住（锁被占死）→ 属真卡死，照旧判 <code>busy-detected</code>（<code>by=thread+probe</code>）</td></tr>
+<tr><td>探针 <code>unavailable</code></td><td>探针没跑起来（无 node / 无脚本 / 输出非 JSON），<strong>不是</strong>「服务正常」的证据 → 按线程判命中（<code>by=thread</code>）</td></tr>
+<tr><td>未开 <code>-Probe</code></td><td>没有探针结论 → 无抑制，维持单线程判据（旧行为）</td></tr>
+<tr><td>仅探针失败命中（<code>busy=[]</code>）</td><td>没有高 CPU 可抑制 → 照旧 <code>probe-failed</code>（<code>by=probe</code>）</td></tr>
+<tr><td><code>healthy</code>（<code>busy=[]</code> + 探针 <code>ok</code>）</td><td>本来就不命中，不涉及抑制</td></tr>
+</tbody></table>
+<p><strong>判定结果</strong></p>
+<table>
+<thead><tr><th>result</th><th>含义</th><th>退出码</th></tr></thead>
+<tbody>
+<tr><td><code>busy-ignored</code></td><td>线程高占用但探针 ok → 视为正常重负载，<strong>不判命中、不重启</strong></td><td>0</td></tr>
+</tbody></table>
+<ul><li>日志行写 <code>result=busy-ignored</code>，并保留 <code>by=thread</code>、<code>probe=ok</code>、<code>busy</code> 原文（证据可查）；控制台输出「抑制命中：线程高占用（…）但探针 ok —— 视为正常重负载，不判命中」</li><li>抑制只发生在 <code>-Probe</code> 下；不传 <code>-Probe</code> 时行为与旧版完全一致</li></ul>
+<h2 id="section-9">2.5 -IgnoreTids 白名单（2026-12-22 新增）</h2>
+<p><strong>背景（实测）</strong>：editor_sdk PID 23608 的 TID 24340 长期占满近一核（累计 CpuSec 1882s，进程总 1899s；状态 <code>Running↔Wait</code> 反复切换、<code>WaitReason=Unknown</code>），但 39099 探针一直 <code>ok</code>。第二轮巡检 15 轮中它命中 1 次被抑制为 <code>busy-ignored</code>；整个 PID 生命周期 30 次采样里 <code>healthy 22 / busy-ignored 8</code>，<strong>每一条 busy-ignored 都是同一个 TID 24340</strong>（Ratio 93.8–104.7）。同一线程反复命中又在抑制后被丢弃，等于给日志造噪声，也容易被误读成「是不是该重启」。</p>
+<p><strong>规则</strong>：在<strong>采样命中集合</strong>（<code>Get-BusyThreads</code> 的输出）里，把 <code>Tid</code> 属于白名单的线程剔除，只对剩余线程判定主判据。</p>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>参数</td><td><code>-IgnoreTids 24340</code>（单个）或 <code>-IgnoreTids "24340,3300"</code>（逗号分隔；也接受分号/空格分隔、多次传参）</td></tr>
+<tr><td>解析校验</td><td>启动时解析为去掉重复的正整数列表；含非正整数（如 <code>abc</code>、<code>0</code>、<code>-1</code>）立即报错退出：<code>IgnoreTids 含非法值 'abc'（须为正整数 TID，逗号分隔）</code>（退出码 1，未进入检测）</td></tr>
+<tr><td>不传 / 传空</td><td>关闭白名单，行为与改前完全一致</td></tr>
+<tr><td>剔除后集合为空</td><td>本轮走 <code>healthy</code>（<code>result=healthy</code>、<code>busy=[]</code>），<strong>不写</strong> <code>busy-detected</code>，也不依赖 probe</td></tr>
+<tr><td>剔除后仍有其他忙线程</td><td>照常判命中（<code>busy</code> 只含剩余线程），<code>ignoredTids</code> 字段同时记录被剔除的线程</td></tr>
+<tr><td>jsonl 字段</td><td>新增 <code>ignoredTids</code>：<code>[{"Tid":24340,"Ratio":90}]</code>（只在有线程被剔除时出现；healthy / busy-ignored / busy-detected / restarted / restart-failed 行都带）</td></tr>
+<tr><td>控制台</td><td>命中剔除时后缀打印 <code> ignoredTids=TID 24340 90%</code></td></tr>
+<tr><td><code>-Status</code></td><td>白名单线程不计入空闲判定，并附注 <code>（白名单忽略：TID 24340 101.9%）</code></td></tr>
+</tbody></table>
+<p><strong>边界（重要）</strong></p>
+<table>
+<thead><tr><th>#</th><th>边界</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>白名单是<strong>线程级</strong>的</td><td>只免去「这个 TID 把窗口占满」这一条；同一进程若还有别的线程占满、或探针 FAIL，仍照常判命中/重启——白名单不会让「整个进程免疫」</td></tr>
+<tr><td>②</td><td>只影响「命中判定」的输入端</td><td><code>busy-ignored</code> 抑制与 restart（冷却/上限/杀进程）流程不变</td></tr>
+<tr><td>③</td><td>不持久化进 state</td><td>是调用参数，换参数即换语义，便于每次巡检临时指定；<code>-Loop</code> 时每轮用同一份白名单</td></tr>
+<tr><td>④</td><td>不做 TID 迭代提醒</td><td>TID 在进程重启后会变（24340 只属于 PID 23608），重启后的新进程若出现新的空转线程，不会自动进入白名单——需重新用 <code>-Status</code> 看 TID 再传；若怀疑白名单线程本身是卡死根源，去掉参数即可恢复原判定</td></tr>
+</tbody></table>
+<p><strong>实测（2026-12-22 22:0x–22:1x，PID 23608）</strong></p>
+<table>
+<thead><tr><th>场景</th><th>命令</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>无白名单</td><td><code>guard_editor_sdk.ps1</code>（命中时）</td><td><code>busy-detected</code>、<code>busy=[24340]</code>、<code>exit 1</code>（与改前一致）</td></tr>
+<tr><td>白名单命中</td><td><code>-IgnoreTids 24340</code></td><td><code>result=healthy</code>、<code>busy=[]</code>、<code>ignoredTids=[{"Tid":24340,"Ratio":90}]</code>；控制台 <code>无空转线程（healthy） ignoredTids=TID 24340 90%</code></td></tr>
+<tr><td>白名单不匹配</td><td><code>-IgnoreTids 999999</code></td><td>照旧命中：<code>busy-detected</code>、<code>busy=[24340]</code>（该次 100.6% Running）</td></tr>
+<tr><td><code>-Probe</code> + 白名单不匹配</td><td><code>-IgnoreTids 999999 -Probe</code></td><td>照旧被抑制：<code>busy-ignored</code>、<code>by=thread</code>、<code>probe=ok</code></td></tr>
+<tr><td><code>-Probe -Restart</code> + 白名单命中</td><td><code>-IgnoreTids 24340 -Probe -Restart</code></td><td><code>healthy</code>、<code>probe=ok</code>、无重启动作、<code>exit 0</code></td></tr>
+<tr><td><code>-Status</code></td><td><code>-IgnoreTids 24340 -Status</code></td><td><code>healthy（白名单忽略：TID 24340 101.9%）</code></td></tr>
+<tr><td>非法值</td><td><code>-IgnoreTids abc</code></td><td>启动报错、<code>exit 1</code></td></tr>
+<tr><td>不传</td><td><code>guard_editor_sdk.ps1 -Status</code></td><td><code>TID 24340 104.7% Running</code>（旧行为不变）</td></tr>
+</tbody></table>
+<p><strong>踩过的坑（已修）</strong>：<code>$ignoredField</code> 最初用 <code>@($ignored | ForEach-Object {...})</code> 构造——<strong>单元素时 PowerShell 会把数组展开成一个 <code>PSCustomObject</code></strong>，其 <code>.Count</code> 取不到、<code>Add-Member</code> 随后静默不生效，导致 jsonl 一直写不出 <code>ignoredTids</code>、控制台也没有后缀。现已改为 <code>foreach</code> 累加显式数组，并在 <code>Add-Member</code> 处统一 <code>@($ignoredField)</code> 包裹。</p>
+<h2 id="section-10">2.6 判定与动作矩阵</h2>
+<table>
+<thead><tr><th>条件</th><th>动作</th><th>日志 result</th><th>退出码</th></tr></thead>
+<tbody>
+<tr><td>找不到 <code>editor_sdk.exe</code></td><td>打印「未发现 editor_sdk.exe（可能未启动）」，不动作</td><td><code>no-editor-sdk</code></td><td>0</td></tr>
+<tr><td>忙线程为空（且 <code>-Probe</code> 未开、或探针 <code>ok</code>、或探针 <code>unavailable</code>）</td><td>打印 healthy，不动作</td><td><code>healthy</code></td><td>0</td></tr>
+<tr><td>线程忙 + <code>-Probe</code> 开 + 探针 <code>ok</code></td><td>打印「抑制命中」，不动作（视为正常重负载，见 2.4）</td><td><code>busy-ignored</code>（<code>by=thread</code>、<code>probe=ok</code>）</td><td>0</td></tr>
+<tr><td>仅探针失败命中（忙线程为空 + <code>-Probe</code> 探针 <code>ok=false</code>）</td><td>与线程命中同样处理（DryRun / 重启）</td><td><code>probe-failed</code>（<code>by=probe</code>）</td><td>1（DryRun）/ 0 或 2（<code>-Restart</code>）</td></tr>
+<tr><td>忙线程非空（未抑制：未开 <code>-Probe</code> / 探针 <code>FAIL</code> / <code>unavailable</code>），未加 <code>-Restart</code></td><td>只打印判定与 DryRun 提示，不杀进程</td><td><code>busy-detected</code>（<code>by=thread</code> 或 <code>thread+probe</code>）</td><td>1</td></tr>
+<tr><td>命中且加 <code>-Restart</code>，同一 PID 在 <code>CooldownMin</code> 内已重启过</td><td>打印「冷却中」，跳过</td><td>不追加</td><td>0</td></tr>
+<tr><td>命中且加 <code>-Restart</code>，同一 <code>runId</code> 内重启次数已达 <code>MaxRestarts</code></td><td>打印「已达上限，不再重启」，跳过</td><td>不追加</td><td>0</td></tr>
+<tr><td>命中且加 <code>-Restart</code>，通过冷却与上限检查</td><td><code>Stop-Process -Force</code> 旧 PID → 等新 PID 出现</td><td>成功 <code>restarted</code>；失败 <code>restart-failed</code></td><td>成功 0；失败 2</td></tr>
+</tbody></table>
+<h1 id="section-11">三、参数与用法</h1>
+<h2 id="section-12">3.1 参数表</h2>
+<table>
+<thead><tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>-Loop</code></td><td>开关</td><td>关</td><td>常驻模式：每 <code>IntervalSec</code> 跑一轮；单轮异常被捕获后继续下一轮（L343–346）</td></tr>
+<tr><td><code>-Restart</code></td><td>开关</td><td>关</td><td>允许真的 <code>Stop-Process</code>；不加即 DryRun（只报不杀）</td></tr>
+<tr><td><code>-Status</code></td><td>开关</td><td>关</td><td>只采样一次并打印各 editor_sdk 进程状态与最近重启信息，然后退出；优先级高于 <code>-Loop</code> / <code>-Restart</code>（L324–336）</td></tr>
+<tr><td><code>-IntervalSec</code></td><td>整数</td><td>60</td><td>常驻模式的轮询间隔（秒）</td></tr>
+<tr><td><code>-SampleMs</code></td><td>整数</td><td>1000</td><td>线程 CPU 采样窗口（毫秒）；<code>ratio</code> 以该窗口为分母</td></tr>
+<tr><td><code>-CooldownMin</code></td><td>整数</td><td>10</td><td>同一 PID 两次重启的最小间隔（分钟）</td></tr>
+<tr><td><code>-MaxRestarts</code></td><td>整数</td><td>3</td><td>同一 <code>runId</code>（同一运行实例）内最多重启次数，防死循环</td></tr>
+<tr><td><code>-WaitSec</code></td><td>整数</td><td>20</td><td>杀后等待新 PID 出现的秒数（每 500ms 轮询一次）</td></tr>
+<tr><td><code>-Probe</code></td><td>开关</td><td>关</td><td>启用<strong>辅判据</strong>：每轮调 <code>check_editor_sdk.mjs --json</code>，<code>ok=false</code> 即判命中（<code>probe-failed</code>）；<code>unavailable</code>（探针跑不了）不判命中；线程忙但探针 <code>ok</code> 时抑制命中（<code>busy-ignored</code>）。详见 2.3 / 2.4</td></tr>
+<tr><td><code>-IgnoreTids</code></td><td>字符串数组（逗号分隔）</td><td>空（关）</td><td><strong>TID 白名单</strong>（2026-12-22 加）：命中集合里属于这些 TID 的线程从主判据剔除，只对剩余线程判定；被剔除的记入 jsonl 的 <code>ignoredTids</code>。线程级、只影响判定输入端，不持久化。详见 2.5</td></tr>
+</tbody></table>
+<h2 id="section-13">3.2 常用命令</h2>
+<table class="code"><tbody><tr><td>
+# 只看当前状态（采样一次，不写日志）<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Status<br>&nbsp;<br># 跑一轮检测（默认 DryRun：只报不杀）<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1<br>&nbsp;<br># 真重启（先确认 DryRun 输出命中后再执行）<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Restart<br>&nbsp;<br># 常驻：每 60s 一轮，允许重启<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Loop -Restart -IntervalSec 60<br>&nbsp;<br># 开探针辅判据（DryRun：只报不杀；探针失败也判命中）<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Probe<br>&nbsp;<br># 常驻 + 探针辅判据 + 允许重启<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Loop -Restart -Probe -IntervalSec 60<br>&nbsp;<br># TID 白名单：把已知空转噪声线程排除在主判据外（2026-12-22 加）<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Status -IgnoreTids 24340<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Probe -Restart -IgnoreTids 24340<br># 多个 TID（逗号分隔）<br>powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Probe -Restart -IgnoreTids &quot;24340,3300&quot;<br>&nbsp;<br># 探针复核（只读）<br>node scripts/check_editor_sdk.mjs --json
+</td></tr></tbody></table>
+<h2 id="section-14">3.3 退出码</h2>
+<table>
+<thead><tr><th>退出码</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>正常：无需重启（healthy / no-editor-sdk / busy-ignored）、已重启成功（restarted）、冷却或上限跳过、或 <code>-Status</code> 查看完毕</td></tr>
+<tr><td>1</td><td>判定命中但未执行：<code>busy-detected</code> 或 <code>probe-failed</code>，且未加 <code>-Restart</code>（DryRun）</td></tr>
+<tr><td>2</td><td>重启失败（<code>restart-failed</code>）：<code>Stop-Process</code> 抛错，或 <code>WaitSec</code> 内未出现新 PID</td></tr>
+</tbody></table>
+<h2 id="section-15">3.4 日志与状态文件</h2>
+<ul><li><code>logs/editor-sdk-guard.jsonl</code>：每次判定追加一行压缩 JSON（<code>Append-Jsonl</code>，L159–162）。字段：</li></ul>
+<table>
+<thead><tr><th>字段</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>ts</code></td><td>UTC 时间（ISO 8601，形如 <code>2026-12-19T09:46:15Z</code>）</td></tr>
+<tr><td><code>local</code></td><td>本机时间（<code>yyyy-MM-dd HH:mm:ss</code>）</td></tr>
+<tr><td><code>result</code></td><td><code>healthy</code> / <code>busy-ignored</code> / <code>busy-detected</code> / <code>probe-failed</code> / <code>restarted</code> / <code>restart-failed</code> / <code>no-editor-sdk</code></td></tr>
+<tr><td><code>pid</code></td><td>被判定（或被重启）的 editor_sdk 进程号</td></tr>
+<tr><td><code>by</code></td><td>仅命中相关行带：<code>thread</code>（线程命中）/ <code>probe</code>（仅探针命中）/ <code>thread+probe</code>（两者都中）</td></tr>
+<tr><td><code>busy</code></td><td>忙线程数组，元素为 <code>Pid / Tid / ThreadState / CpuDeltaSec / Ratio</code>；healthy 时为空数组。<strong>经 <code>-IgnoreTids</code> 剔除后的剩余线程</strong></td></tr>
+<tr><td><code>probe</code></td><td>探针结果：<code>ok</code> / <code>FAIL:原因（reason 文本）</code> / <code>unavailable</code>；未开 <code>-Probe</code> 时为空字符串 <code>""</code></td></tr>
+<tr><td><code>ignoredTids</code></td><td>仅当 <code>-IgnoreTids</code> 有线程被剔除时出现：<code>[{"Tid":24340,"Ratio":90}]</code>（<code>Tid</code> + 被剔除时的采样占比）；用于事后核对白名单确实生效</td></tr>
+</tbody></table>
+<ul><li><code>logs/editor-sdk-guard-state.json</code>：跨轮状态（<code>Read-State</code> / <code>Write-State</code>，L147–157），字段 <code>lastRestartAt</code>、<code>lastRestartPid</code>、<code>restarts</code>、<code>runId</code>。当前 <code>logs/</code> 下尚无此文件（首次 <code>-Restart</code> 写入后生成；读取缺省对象已含 <code>runId</code>）。</li><li>两个文件都在 <code>logs/</code> 下，<code>.gitignore</code> 第 54 行的 <code>logs/</code> 规则已忽略，不进版本库。</li><li><code>runId</code>：每次启动脚本生成 8 位随机串（L322），用于区分「本次运行」。</li></ul>
+<h1 id="section-16">四、重启方式：只杀 editor_sdk，不杀 WorkBuddy 主进程</h1>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>守护关系</td><td>WorkBuddy 的 daemon（TencentDocsEngine）守护 editor_sdk：其 spawn 记录见 <code>~/.workbuddy/logs/daemon.old.log</code> 的「spawning editor_sdk ... port=...」；杀掉 <code>editor_sdk.exe</code> 后由 daemon 自动拉起新进程</td></tr>
+<tr><td>脚本动作</td><td><code>Restart-EditorSdk</code>（L196–220）：<code>Stop-Process -Id 旧PID -Force</code> → 每 500ms 查一次 <code>editor_sdk.exe</code>，直到出现进程号不等于旧 PID 的新进程，或超过 <code>WaitSec</code></td></tr>
+<tr><td>只杀 editor_sdk</td><td>杀的是按进程名找到的「被判定空转的那个 <code>editor_sdk.exe</code>」，代码中没有任何针对 WorkBuddy 主进程（<code>WorkBuddy-app.exe</code>）的停止动作</td></tr>
+<tr><td>成功</td><td>新 PID 出现 → 追加 <code>restarted</code> 行，退出码 0</td></tr>
+<tr><td>失败</td><td><code>Stop-Process</code> 抛错，或 <code>WaitSec</code> 内无新 PID → 提示「daemon 可能未自动拉起（需人工重启 WorkBuddy）」，追加 <code>restart-failed</code> 行，退出码 2；<strong>不会</strong>升级去杀主进程（杀主进程会丢当前会话，须人工批准）</td></tr>
+<tr><td>冷却</td><td>按 PID 判定：<code>lastRestartPid</code> 等于当前 PID 且距 <code>lastRestartAt</code> 不足 <code>CooldownMin</code> 分钟 → 跳过（L287–297）</td></tr>
+<tr><td>次数上限</td><td>仅当 <code>state.restarts ≥ MaxRestarts</code> 且 <code>state.runId</code> 等于本次 <code>runId</code> 时跳过（L298–303），即只在同一运行实例内生效（见 8.5）</td></tr>
+<tr><td>实测（2026-12-19）</td><td>旧 PID 19272（父 21004，启动 14:04:29）→ 在等待窗口内 daemon 拉起新 PID 10628；整理时只读复核：10628 父进程 21004、创建时间 2026-12-19 17:46:30，与「daemon 自动拉起」吻合；探针 <code>ok=true</code>，<code>elapsedMs</code> 11–21ms</td></tr>
+</tbody></table>
+<h1 id="section-17">五、副作用与还原</h1>
+<h2 id="section-18">5.1 副作用</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>进程</td><td><strong>有副作用</strong>：仅 <code>-Restart</code> 且判定命中时，强制结束 <code>editor_sdk.exe</code>；随后由 daemon 拉起新进程</td></tr>
+<tr><td>数据 / 会话</td><td>正在编辑的文档（打开的文档池 / 未保存改动）会丢失——只对「已空转卡死、任何工具都调不动」的进程执行；卡死期间它本来也无法保存</td></tr>
+<tr><td>不触碰</td><td>不碰数据文件；不写 <code>docs/</code> 或 <code>data/</code>；不杀 WorkBuddy 主进程（<code>WorkBuddy-app.exe</code>）；不改源码</td></tr>
+<tr><td>本地产物</td><td>追加写 <code>logs/editor-sdk-guard.jsonl</code>，写 <code>logs/editor-sdk-guard-state.json</code>（均在 <code>logs/</code>，已被 <code>.gitignore</code> 忽略）</td></tr>
+<tr><td>只读操作</td><td>不带 <code>-Restart</code> 的单轮 / <code>-Loop</code> / <code>-Status</code> / <code>-Probe</code>（探针为只读 HTTP 探测）：只读进程信息，不杀进程、不改任何状态；<code>-Status</code> 不写日志</td></tr>
+</tbody></table>
+<h2 id="section-19">5.2 还原</h2>
+<table>
+<thead><tr><th>场景</th><th>做法</th></tr></thead>
+<tbody>
+<tr><td>进程被重启</td><td>无需还原：重启即恢复（新 PID 由 daemon 拉起）</td></tr>
+<tr><td>不想再让看门狗运行</td><td>结束 <code>-Loop</code> 进程即可（脚本不注册计划任务、不驻留）</td></tr>
+<tr><td>曾按脚本头部约定注册过名为 <code>EditorSdkGuard</code> 的计划任务</td><td><code>schtasks /Delete /TN "EditorSdkGuard" /F</code>（脚本注释 L75–76 给出的回退命令；本次整理环境无法查询该任务是否存在）</td></tr>
+<tr><td>回退脚本本身</td><td><code>git rm scripts/guard_editor_sdk.ps1</code> 后提交（该脚本未被其它代码引用）</td></tr>
+<tr><td>清理本地日志</td><td>删除 <code>logs/editor-sdk-guard.jsonl</code> 与 <code>logs/editor-sdk-guard-state.json</code>（非版本库文件，可随时删）</td></tr>
+</tbody></table>
+<h1 id="section-20">六、验证结果（2026-12-19 实测）</h1>
+<h2 id="section-21">6.1 总览</h2>
+<table>
+<thead><tr><th>编号</th><th>验证项</th><th>命令或方式</th><th>实测结果</th><th>判定</th><th>证据来源</th></tr></thead>
+<tbody>
+<tr><td>V1</td><td>脚本静态检查</td><td>行数 / 字节 / BOM / PowerShell 语法解析</td><td>首次整理时 271 行、13,772 字节；纳入 <code>-Probe</code> 后 323 行、17,897 字节；补误命中抑制后 346 行、20,042 字节；UTF-8 BOM（<code>ef bb bf</code>）、解析 0 错</td><td>通过</td><td>只读复核</td></tr>
+<tr><td>V2</td><td>状态采样</td><td><code>guard_editor_sdk.ps1 -Status</code></td><td><code>editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104.7% Running</code></td><td>命中空转</td><td>实测输出</td></tr>
+<tr><td>V3</td><td>DryRun（不带 <code>-Restart</code>）</td><td><code>guard_editor_sdk.ps1</code></td><td>输出「检出空转线程：TID 24088 100% state=Running」与「DryRun（未加 -Restart）—— 判定命中但不杀进程」；退出码 1；PID 19272 未被结束</td><td>符合预期</td><td>实测输出</td></tr>
+<tr><td>V4</td><td>真重启（<code>-Restart</code>）</td><td><code>guard_editor_sdk.ps1 -Restart</code></td><td>杀旧 PID 19272 → daemon 自动拉起新 PID 10628</td><td>通过</td><td>实测；整理时 <code>Win32_Process</code> 复核：PID 10628 父 21004、启动 17:46:30</td></tr>
+<tr><td>V5</td><td>重启后探针</td><td><code>node scripts/check_editor_sdk.mjs --json</code></td><td><code>ok=true</code>、<code>port=39099</code>、<code>elapsedMs</code> 11–21ms</td><td>通过</td><td>实测输出</td></tr>
+<tr><td>V6</td><td>看门狗日志</td><td><code>logs/editor-sdk-guard.jsonl</code></td><td>共 3 行：<code>busy-detected</code>（19272，ratio 100）、<code>busy-detected</code>（19272，ratio 106.2）、<code>healthy</code>（10628）</td><td>与实测一致</td><td>日志原文（6.3）</td></tr>
+<tr><td>V7</td><td>进程现状</td><td><code>Get-CimInstance Win32_Process</code> 过滤 <code>editor_sdk.exe</code></td><td>仅 PID 10628，父 21004，创建时间 2026-12-19 17:46:30</td><td>与 V4 吻合</td><td>整理时只读复核</td></tr>
+<tr><td>V8</td><td>watch 恢复触发</td><td><code>logs/md2docx-watch.jsonl</code> 第 661/662 轮</td><td>两轮连续成功 → 触发 <code>[REMIND]</code>，正式链路补出 docx</td><td>通过</td><td>日志（6.4）</td></tr>
+<tr><td>V9</td><td>md 丢段连带修复</td><td><code>md2docx_batch.py</code> 正式链路</td><td>md 表格单元格里的逻辑与（两个和号连写）、全等（三个等号连写）写法导致 <code>convert_doc</code> verify 丢段（<code>[C-1] 内容缺失 1/244</code>）；改写单元格文本后「缺失 0、覆盖 116%」，docx 补出（29,048 字节）</td><td>通过</td><td>提交 <code>bffba40</code> 说明、记忆小节</td></tr>
+<tr><td>V10</td><td>综合体检</td><td><code>node scripts/verify_all_20261207.mjs --skip-tests</code></td><td>24 项 PASS</td><td>通过</td><td>提交 <code>bffba40</code> 说明</td></tr>
+<tr><td>V11</td><td>行尾约定</td><td><code>node scripts/check_eol_convention.mjs</code></td><td>全部符合 <code>.gitattributes</code></td><td>通过</td><td>提交 <code>bffba40</code> 说明</td></tr>
+<tr><td>V12</td><td>推送前检查</td><td>pre-push 钩子 7 组</td><td>7/7 PASS</td><td>通过</td><td>提交 <code>bffba40</code> 说明</td></tr>
+<tr><td>V13</td><td>二次空转与看门狗自愈（18:14）</td><td><code>guard_editor_sdk.ps1 -Status</code> → <code>-Restart</code></td><td>新 PID 10628 再次空转（TID 2424，ratio 101.6%）；<code>-Restart</code> 重启 → daemon 拉起 19984 → 探针 <code>ok=true</code>（9ms）；<code>restarted</code> 行与 state 文件首次成功写出</td><td>通过（runId 修复闭环）</td><td><code>logs/editor-sdk-guard.jsonl</code> 第 4–5 行、state 文件</td></tr>
+<tr><td>V14</td><td>新文档三件套（本文档）</td><td><code>md2docx_batch.py</code> + <code>md2pdf.py</code></td><td>标题绑定 26/26、目录域 True、缺失 0、覆盖 114%</td><td>通过</td><td>实测输出</td></tr>
+<tr><td>V15</td><td><code>-Probe</code> 辅判据（线程命中 + 探针 ok）</td><td><code>guard_editor_sdk.ps1 -Probe</code></td><td><code>判定命中（by=thread）—— 检出空转线程：TID 29144 104.7% state=Running probe=ok</code>；exit 1（DryRun）</td><td>通过</td><td>实测输出；jsonl <code>by=thread</code></td></tr>
+<tr><td>V16</td><td><code>-Probe</code> 辅判据（探针失败、线程也命中）</td><td><code>editor_sdk_port=1</code> + <code>-Probe</code></td><td><code>判定命中（by=thread+probe）—— … probe=FAIL:tools/list 超时/不可达（1ms）</code>；jsonl <code>by=thread+probe</code></td><td>通过</td><td>实测输出</td></tr>
+<tr><td>V17</td><td><code>-Probe</code> 辅判据（仅探针失败）</td><td><code>editor_sdk_port=1</code> + <code>-Probe -SampleMs 400</code></td><td><code>判定命中（by=probe）—— 探针失败（-Probe 辅判据）：FAIL:tools/list 超时/不可达（2ms）</code>；jsonl <code>result=probe-failed</code>、<code>by=probe</code>、<code>busy=[]</code></td><td>通过</td><td>实测输出；jsonl 行见 6.3</td></tr>
+<tr><td>V18</td><td><code>-Probe</code> 关闭时行为不变</td><td><code>guard_editor_sdk.ps1</code>（不带 <code>-Probe</code>）</td><td>仍输出 <code>无空转线程（healthy）</code>，无 <code>probe=</code> 后缀；exit 0</td><td>通过</td><td>实测输出（18:44:00）</td></tr>
+<tr><td>V19</td><td>本版文档三件套重生成</td><td><code>md2docx_batch.py</code> + <code>md2pdf.py</code></td><td>标题绑定 27/27、目录域 True、缺失 0、覆盖 113%</td><td>通过</td><td>实测输出</td></tr>
+<tr><td>V20</td><td>误命中抑制（线程忙 + 探针 ok）</td><td><code>guard_editor_sdk.ps1 -Probe</code></td><td>输出「抑制命中：线程高占用（TID 24508 104.7% state=Running）但探针 ok —— 视为正常重负载，不判命中」；exit 0；jsonl <code>result=busy-ignored</code>、<code>by=thread</code>、<code>probe=ok</code>、<code>busy</code> 1 条</td><td>通过</td><td>实测（19:01:17 / 19:01:19）</td></tr>
+<tr><td>V21</td><td>抑制不生效的三条路径</td><td>未开 <code>-Probe</code>；<code>editor_sdk_port=1 -Probe</code></td><td>未开 <code>-Probe</code> → <code>busy-detected</code>（<code>by=thread</code>）exit 1；探针 FAIL → <code>probe-failed</code>（<code>by=probe</code>）/ <code>busy-detected</code>（<code>by=thread+probe</code>）exit 1</td><td>通过</td><td>实测（19:01:35–19:01:56）</td></tr>
+<tr><td>V22</td><td>本版文档三件套重生成</td><td><code>md2docx_batch.py</code> + <code>md2pdf.py</code></td><td>标题绑定 28/28、目录域 True、缺失 0、覆盖 112%</td><td>通过</td><td>实测输出</td></tr>
+<tr><td>V23</td><td><code>-IgnoreTids</code> 白名单命中剔除</td><td><code>guard_editor_sdk.ps1 -IgnoreTids 24340</code>（PID 23608）</td><td><code>result=healthy</code>、<code>busy=[]</code>、<code>ignoredTids=[{"Tid":24340,"Ratio":90}]</code>；控制台 <code>无空转线程（healthy） ignoredTids=TID 24340 90%</code>；exit 0</td><td>通过</td><td>实测（22:17:19 jsonl 行）</td></tr>
+<tr><td>V24</td><td><code>-IgnoreTids</code> 不匹配 / 关闭时行为不变</td><td><code>-IgnoreTids 999999</code>；不带参数</td><td>不匹配：照旧 <code>busy-detected</code>、<code>busy=[24340]</code>、exit 1；不带参数：<code>-Status</code> 仍显示 <code>TID 24340 104.7% Running</code></td><td>通过</td><td>实测（22:17:52 jsonl 行、22:1x <code>-Status</code>）</td></tr>
+<tr><td>V25</td><td><code>-IgnoreTids</code> 与 <code>-Probe</code> 组合</td><td><code>-IgnoreTids 999999 -Probe</code>；<code>-IgnoreTids 24340 -Probe -Restart</code></td><td>前者照旧 <code>busy-ignored</code>（<code>by=thread</code>、<code>probe=ok</code>）；后者 <code>healthy</code>、<code>probe=ok</code>、无重启、exit 0</td><td>通过</td><td>实测（22:18:04 jsonl 行）</td></tr>
+<tr><td>V26</td><td><code>-IgnoreTids</code> 非法值与 <code>-Status</code></td><td><code>-IgnoreTids abc</code>；<code>-Status -IgnoreTids 24340</code></td><td>非法值启动报错 exit 1；<code>-Status</code> 显示 <code>healthy（白名单忽略：TID 24340 101.9%）</code></td><td>通过</td><td>实测输出</td></tr>
+</tbody></table>
+<h2 id="section-22">6.2 关键输出摘录</h2>
+<p>（<code>-Status</code>）</p>
+<table class="code"><tbody><tr><td>
+editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104.7% Running
+</td></tr></tbody></table>
+<p>（DryRun，不带 <code>-Restart</code>；<code>[guard]</code> 后带本机时间戳，此处从略；进程退出码 1）</p>
+<table class="code"><tbody><tr><td>
+[guard] 检出空转线程：TID 24088 100% state=Running<br>[guard] DryRun（未加 -Restart）—— 判定命中但不杀进程。加 -Restart 才会真重启。
+</td></tr></tbody></table>
+<p>（<code>-Restart</code> 后探针；<code>elapsedMs</code> 多次实测在 11–21ms 之间；<code>--json</code> 其余字段为 <code>listStatus / callStatus / retries / longRetries / reason</code>）</p>
+<table class="code"><tbody><tr><td>
+{&quot;ok&quot;:true,&quot;port&quot;:39099,&quot;elapsedMs&quot;:11,...}
+</td></tr></tbody></table>
+<p>（<code>-Probe</code> 辅判据的三种命中形态，18:44–18:46 实测；进程退出码 DryRun 下均为 1）</p>
+<table class="code"><tbody><tr><td>
+[guard] 2026-12-19 18:44:02 判定命中（by=thread）—— 检出空转线程：TID 29144 104.7% state=Running probe=ok<br>[guard] 2026-12-19 18:45:38 判定命中（by=thread+probe）—— 检出空转线程：TID 29144 103.1% state=Running probe=FAIL:tools/list 超时/不可达（1ms）<br>[guard] 2026-12-19 18:45:50 判定命中（by=probe）—— 探针失败（-Probe 辅判据）：FAIL:tools/list 超时/不可达（2ms） probe=FAIL:tools/list 超时/不可达（2ms）
+</td></tr></tbody></table>
+<p>（<code>-Probe</code> 未命中或关闭时）</p>
+<table class="code"><tbody><tr><td>
+[guard] 2026-12-19 18:44:00 editor_sdk PID 19944 无空转线程（healthy）          ← 未开 -Probe，无 probe 后缀<br>[guard] 2026-12-19 18:46:16 editor_sdk PID 19944 无空转线程（healthy） probe=ok  ← 开 -Probe，探针 ok 不命中
+</td></tr></tbody></table>
+<h2 id="section-23">6.3 看门狗日志摘录（logs/editor-sdk-guard.jsonl，节选）</h2>
+<p class="quote">说明：该日志是本地文件（<code>logs/</code> 已忽略），随每次 <code>-Probe</code> / <code>-Restart</code> 实测继续追加；此处只保留关键行，非全文。18:43 之后的 <code>by</code> / <code>probe</code> 字段为纳入 <code>-Probe</code> 辅判据后的新形态；19:01 的 <code>busy-ignored</code> 行为「误命中抑制」加入后的新形态（见 2.4）。</p>
+<table class="code"><tbody><tr><td>
+{&quot;ts&quot;:&quot;2026-12-19T09:46:15Z&quot;,&quot;local&quot;:&quot;2026-12-19 17:46:15&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:19272,&quot;busy&quot;:[{&quot;Pid&quot;:19272,&quot;Tid&quot;:24088,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1,&quot;Ratio&quot;:100}]}<br>{&quot;ts&quot;:&quot;2026-12-19T09:46:22Z&quot;,&quot;local&quot;:&quot;2026-12-19 17:46:22&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:19272,&quot;busy&quot;:[{&quot;Pid&quot;:19272,&quot;Tid&quot;:24088,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.06,&quot;Ratio&quot;:106.2}]}<br>{&quot;ts&quot;:&quot;2026-12-19T09:46:44Z&quot;,&quot;local&quot;:&quot;2026-12-19 17:46:44&quot;,&quot;result&quot;:&quot;healthy&quot;,&quot;pid&quot;:10628,&quot;busy&quot;:[],&quot;probe&quot;:&quot;&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T10:14:20Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:14:20&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:10628,&quot;busy&quot;:[{&quot;Pid&quot;:10628,&quot;Tid&quot;:2424,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.02,&quot;Ratio&quot;:101.6}]}<br>{&quot;ts&quot;:&quot;2026-12-19T10:14:28Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:14:28&quot;,&quot;result&quot;:&quot;restarted&quot;,&quot;pid&quot;:10628,&quot;busy&quot;:[{&quot;Pid&quot;:10628,&quot;Tid&quot;:2424,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.02,&quot;Ratio&quot;:101.6}]}<br>{&quot;ts&quot;:&quot;2026-12-19T10:44:00Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:44:00&quot;,&quot;result&quot;:&quot;healthy&quot;,&quot;pid&quot;:19944,&quot;busy&quot;:[],&quot;probe&quot;:&quot;&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T10:45:33Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:45:33&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:19944,&quot;by&quot;:&quot;thread&quot;,&quot;busy&quot;:[{&quot;Pid&quot;:19944,&quot;Tid&quot;:29144,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.05,&quot;Ratio&quot;:104.7}],&quot;probe&quot;:&quot;ok&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T10:45:38Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:45:38&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:19944,&quot;by&quot;:&quot;thread+probe&quot;,&quot;busy&quot;:[{&quot;Pid&quot;:19944,&quot;Tid&quot;:29144,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.03,&quot;Ratio&quot;:103.1}],&quot;probe&quot;:&quot;FAIL:tools/list 超时/不可达（1ms）&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T10:45:50Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:45:50&quot;,&quot;result&quot;:&quot;probe-failed&quot;,&quot;pid&quot;:19944,&quot;by&quot;:&quot;probe&quot;,&quot;busy&quot;:[],&quot;probe&quot;:&quot;FAIL:tools/list 超时/不可达（2ms）&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T10:46:08Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:46:08&quot;,&quot;result&quot;:&quot;healthy&quot;,&quot;pid&quot;:19944,&quot;busy&quot;:[],&quot;probe&quot;:&quot;ok&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T10:46:18Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:46:18&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:19944,&quot;by&quot;:&quot;thread&quot;,&quot;busy&quot;:[{&quot;Pid&quot;:19944,&quot;Tid&quot;:29144,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.06,&quot;Ratio&quot;:106.2}],&quot;probe&quot;:&quot;ok&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T10:46:44Z&quot;,&quot;local&quot;:&quot;2026-12-19 18:46:44&quot;,&quot;result&quot;:&quot;restart-failed&quot;,&quot;pid&quot;:19944,&quot;by&quot;:&quot;thread&quot;,&quot;busy&quot;:[{&quot;Pid&quot;:19944,&quot;Tid&quot;:29144,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.06,&quot;Ratio&quot;:106.2}],&quot;probe&quot;:&quot;ok&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T11:01:17Z&quot;,&quot;local&quot;:&quot;2026-12-19 19:01:17&quot;,&quot;result&quot;:&quot;busy-ignored&quot;,&quot;pid&quot;:26852,&quot;by&quot;:&quot;thread&quot;,&quot;busy&quot;:[{&quot;Pid&quot;:26852,&quot;Tid&quot;:24508,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.05,&quot;Ratio&quot;:104.7}],&quot;probe&quot;:&quot;ok&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T11:01:19Z&quot;,&quot;local&quot;:&quot;2026-12-19 19:01:19&quot;,&quot;result&quot;:&quot;busy-ignored&quot;,&quot;pid&quot;:26852,&quot;by&quot;:&quot;thread&quot;,&quot;busy&quot;:[{&quot;Pid&quot;:26852,&quot;Tid&quot;:24508,&quot;ThreadState&quot;:5,&quot;CpuDeltaSec&quot;:0.81,&quot;Ratio&quot;:81.2}],&quot;probe&quot;:&quot;ok&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T11:01:35Z&quot;,&quot;local&quot;:&quot;2026-12-19 19:01:35&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:26852,&quot;by&quot;:&quot;thread&quot;,&quot;busy&quot;:[{&quot;Pid&quot;:26852,&quot;Tid&quot;:24508,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.06,&quot;Ratio&quot;:106.2}],&quot;probe&quot;:&quot;&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T11:01:41Z&quot;,&quot;local&quot;:&quot;2026-12-19 19:01:41&quot;,&quot;result&quot;:&quot;probe-failed&quot;,&quot;pid&quot;:26852,&quot;by&quot;:&quot;probe&quot;,&quot;busy&quot;:[],&quot;probe&quot;:&quot;FAIL:tools/list 超时/不可达（1ms）&quot;}<br>{&quot;ts&quot;:&quot;2026-12-19T11:01:46Z&quot;,&quot;local&quot;:&quot;2026-12-19 19:01:46&quot;,&quot;result&quot;:&quot;busy-detected&quot;,&quot;pid&quot;:26852,&quot;by&quot;:&quot;thread+probe&quot;,&quot;busy&quot;:[{&quot;Pid&quot;:26852,&quot;Tid&quot;:24508,&quot;ThreadState&quot;:2,&quot;CpuDeltaSec&quot;:1.09,&quot;Ratio&quot;:109.4}],&quot;probe&quot;:&quot;FAIL:tools/list 超时/不可达（0ms）&quot;}
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>时刻（local）</th><th>result</th><th>pid</th><th>读法</th></tr></thead>
+<tbody>
+<tr><td>17:46:15</td><td><code>busy-detected</code></td><td>19272</td><td>线程 24088：<code>ThreadState=2</code>（Running），1s 采样窗口内 CPU 增量 1.00s，ratio 100%</td></tr>
+<tr><td>17:46:22</td><td><code>busy-detected</code></td><td>19272</td><td>同线程 24088：CPU 增量 1.06s（计时误差等使 ratio 略超 100%），ratio 106.2%</td></tr>
+<tr><td>17:46:44</td><td><code>healthy</code></td><td>10628</td><td>新 PID 10628 无忙线程；未开 <code>-Probe</code>，<code>probe</code> 为空字符串</td></tr>
+<tr><td>18:14:20</td><td><code>busy-detected</code></td><td>10628</td><td>新 PID 10628 上线约 28 分钟后再次空转：TID 2424，ratio 101.6%（<code>ThreadState=2</code>）</td></tr>
+<tr><td>18:14:28</td><td><code>restarted</code></td><td>10628</td><td>修复 runId 后首次真重启：旧 10628 → daemon 拉起 19984；state 文件同期写出</td></tr>
+<tr><td>18:44:00</td><td><code>healthy</code></td><td>19944</td><td>未开 <code>-Probe</code> 的默认轮：无忙线程、<code>probe</code> 为空字符串（V18）</td></tr>
+<tr><td>18:45:33</td><td><code>busy-detected</code></td><td>19944</td><td>开 <code>-Probe</code>：线程命中、探针 ok → <code>by=thread</code>、<code>probe=ok</code>（V15）</td></tr>
+<tr><td>18:45:38</td><td><code>busy-detected</code></td><td>19944</td><td>线程命中 + 探针失败（端口指到 1 强制失败）→ <code>by=thread+probe</code>（V16）</td></tr>
+<tr><td>18:45:50</td><td><code>probe-failed</code></td><td>19944</td><td>线程未命中（<code>busy=[]</code>）+ 探针失败 → 仅辅判据命中，<code>by=probe</code>（V17）</td></tr>
+<tr><td>18:46:08</td><td><code>healthy</code></td><td>19944</td><td>开 <code>-Probe</code> 且探针 ok、线程未命中 → <code>probe=ok</code>，不命中</td></tr>
+<tr><td>18:46:18</td><td><code>busy-detected</code></td><td>19944</td><td><code>-Restart -Probe</code> 实测：线程命中（103.1→106.2%），<code>probe=ok</code></td></tr>
+<tr><td>18:46:44</td><td><code>restart-failed</code></td><td>19944</td><td>该次重启：daemon 在 <code>-WaitSec 25</code> 内未拉起新 PID → 记失败（exit 2）；<strong>随后 18:47:41 daemon 仍拉起 PID 26852</strong>（延迟约 83s，见 8.16）</td></tr>
+<tr><td>19:01:17</td><td><code>busy-ignored</code></td><td>26852</td><td><strong>误命中抑制</strong>：TID 24508 104.7% + <code>probe=ok</code> → 不判命中、exit 0（V20）</td></tr>
+<tr><td>19:01:19</td><td><code>busy-ignored</code></td><td>26852</td><td>同线程 <code>ThreadState=5</code>（Wait）81.2% + <code>probe=ok</code> → 抑制（Wait 毛刺亦触发抑制）</td></tr>
+<tr><td>19:01:35</td><td><code>busy-detected</code></td><td>26852</td><td>未开 <code>-Probe</code>（<code>probe=""</code>）+ 线程 106.2% → 照旧命中（不抑制，V21）</td></tr>
+<tr><td>19:01:41</td><td><code>probe-failed</code></td><td>26852</td><td>探针 FAIL（端口指 1）+ <code>busy=[]</code> → 辅判据命中（不受抑制影响）</td></tr>
+<tr><td>19:01:46</td><td><code>busy-detected</code></td><td>26852</td><td>探针 FAIL + 线程 109.4% → <code>by=thread+probe</code>，<strong>不</strong>抑制（探针失败=真卡死）</td></tr>
+</tbody></table>
+<p class="quote">说明（更新于 18:14 二次实测）：17:46 的 3 行中没有 <code>result=restarted</code> 行，与「state 缺 <code>runId</code> 字段」的坑吻合（见 7.2）——重启成功后写 state 时抛错，未及追加 <code>restarted</code> 行、也未写出 state 文件。补 <code>runId</code> 后，18:14 再次实测复现了完整闭环：<code>busy-detected</code> → <code>restarted</code> 行入库 → <code>logs/editor-sdk-guard-state.json</code> 写出（<code>lastRestartPid=10628</code>、<code>restarts=1</code>、<code>runId=5e3694f5</code>）→ 新 PID 19984 上线 → 探针 <code>ok=true</code>（9ms）。  18:46 这次 <code>restart-failed</code> 说明了另一件事：<code>-WaitSec</code>（默认 20s）只是<strong>本进程的等待上限</strong>，不是「daemon 不会拉起」的结论——daemon 实际在 18:47:41 拉起了 PID 26852（延迟约 83 秒），之后探针 <code>ok=true</code>（8–10ms）。</p>
+<h2 id="section-24">6.4 连带结果：editor_sdk 恢复后 watch 连续成功、正式链路补出 docx</h2>
+<p><code>logs/md2docx-watch.jsonl</code> 与 <code>logs/md2docx-watch-state.json</code> 摘录：</p>
+<table>
+<thead><tr><th>轮次</th><th>时间（local）</th><th>ok</th><th>probeMs</th><th>docxSize</th><th>consecutive</th><th>fired</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>660</td><td>17:50:09</td><td>false</td><td>1015</td><td>无</td><td>0</td><td>false</td><td><code>get_pool_status</code> 超时（超 1s，1015ms），恢复初期仍有抖动</td></tr>
+<tr><td>661</td><td>17:51:04</td><td>true</td><td>6</td><td>29047</td><td>1</td><td>false</td><td>连续成功第 1 轮</td></tr>
+<tr><td>662</td><td>17:51:48</td><td>true</td><td>6</td><td>29048</td><td>2</td><td>true</td><td>连续成功第 2 轮，触发 <code>[REMIND]</code>，正式链路补出 docx</td></tr>
+<tr><td>663</td><td>17:53:30</td><td>true</td><td>37</td><td>29048</td><td>3</td><td>false</td><td>之后保持成功，不重复提醒</td></tr>
+</tbody></table>
+<ul><li>watch 判据是「连续 2 轮成功」：单轮 ok 只记 <code>consecutive=1</code>，第 2 轮 ok 才触发提醒并重转 docx（<code>fired=true</code>）。660 轮仍超时失败，说明新 PID 10628 起来后到稳定可用之间还有抖动；661/662 连续两轮成功才触发提醒——恢复的起点是 17:46:30 看门狗重启后 daemon 拉起的新 PID 10628。</li><li>补 docx 时发现并修复：md 表格单元格里的逻辑与（两个和号连写）、全等（三个等号连写）写法会让 <code>convert_doc</code> 的 verify 丢段（<code>[C-1] 内容缺失 1/244</code>）；改写单元格文本后「缺失 0、覆盖 116%」，docx 由正式链路（<code>md2docx_batch.py</code> → <code>convert_doc.py</code> → editor_sdk）补出，29,048 字节。这也是本文档写作时刻意避开这两类写法与裸尖括号的原因。</li><li>同日关联说明见 <code>docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.md</code> 第八节「watch 恢复后的完整流程」。</li></ul>
+<h1 id="section-25">七、本次修复的 2 个坑</h1>
+<h2 id="section-26">7.1 $Pid 是 PowerShell 只读自动变量</h2>
+<ul><li>现象：函数参数最初命名为 <code>$Pid</code>，而 PowerShell 中 <code>$PID</code> 是只读自动变量（当前进程号），赋值即报错。</li><li>修复：参数改名——<code>Get-BusyThreads</code> 用 <code>$ProcId</code>（L122），<code>Restart-EditorSdk</code> 用 <code>$OldPid</code>（L197，<code>Stop-Process -Id $OldPid</code> 于 L200）；全文不再对 <code>$Pid</code> 赋值（整理时复核：脚本中已无 <code>$Pid</code> 引用）。</li><li>复核：整理时用 PowerShell 语法解析器只读检查，无语法错误（V1）。</li></ul>
+<h2 id="section-27">7.2 state 对象缺 runId 字段</h2>
+<ul><li>现象：<code>logs/editor-sdk-guard-state.json</code> 的 state 对象没有 <code>runId</code> 字段时，<code>$state.runId = $script:runId</code>（L308）在 <code>$ErrorActionPreference = 'Stop'</code> 下抛错，导致重启成功后写 state 与追加 <code>restarted</code> 日志行的代码（L305–318）走不到。</li><li>修复：<code>Read-State</code> 的缺省对象补齐 <code>runId = $null</code>（L151）——无 state 文件或读取失败时，返回含 4 个字段的完整对象。</li><li>残留边界：若磁盘上已存在<strong>缺 <code>runId</code> 的旧格式 state 文件</strong>，<code>Read-State</code> 会原样返回它，L308 仍会抛错；当前 <code>logs/</code> 下没有该文件。遇此情况删除 <code>logs/editor-sdk-guard-state.json</code> 即可（见 8.8）。</li></ul>
+<h1 id="section-28">八、已知限制与注意事项</h1>
+<ol><li><strong>判据只看单窗口 CPU 占比，可能误报正常重负载</strong>：单线程短时重计算（如文档转换、排版）也会让 <code>ratio ≥ 80</code>。应先用 <code>-Status</code> 或默认 DryRun 确认；排查中还发现新 PID 10628 上出现过另一个高占用线程 TID 2424，但探针全部 <code>ok</code>、并非卡死——说明「高 CPU 线程」不等于「卡死」，重启前应结合 <code>check_editor_sdk.mjs --json</code> 的 <code>ok</code> 判断。<strong>现在可选 <code>-Probe</code> 把探针纳入判据（见 2.3）</strong>：不传时仍是线程单判据；传了则「线程命中 或 探针失败」任一命中即算命中。</li><li><strong><code>ThreadState=Running</code> 仅记录、未作为过滤条件</strong>：脚本头部注释（L20–24）已按代码口径写明「只按 ratio 过滤、ThreadState 仅记录」；实际代码（L136–141）只判 <code>ratio ≥ 80</code>。阅读与使用请以代码口径为准。</li><li><strong><code>-Probe</code> 已成为辅判据，但只影响「判命中」</strong>：<code>-Probe</code> 时探针 <code>ok=false</code> 即判命中（<code>probe-failed</code>），与线程命中同走 DryRun / 冷却 / 上限 / 重启；<code>probe=unavailable</code>（找不到 <code>node</code> / 找不到 <code>check_editor_sdk.mjs</code> / 输出无法解析）<strong>不判命中</strong>，此时只有主判据生效。不传 <code>-Probe</code> 时旧行为完全不变（<code>probe</code> 字段为空字符串）。</li><li><strong>没有 <code>-DryRun</code> 这个参数</strong>：头部注释里的 <code>--DryRun</code>、<code>--probe</code>、<code>--CooldownMin</code> 等是说明性写法；PowerShell 实际参数是单横线（<code>-Restart</code>、<code>-Probe</code>、<code>-CooldownMin</code> 等），DryRun 是「不加 <code>-Restart</code>」的默认行为；传 <code>-DryRun</code> 会因脚本没有该参数而报参数绑定错误。</li><li><strong><code>MaxRestarts</code> 只在同一运行实例内生效</strong>：<code>state.restarts</code> 跨运行累计、不复位；上限判断带 <code>state.runId -eq $script:runId</code> 条件（L299），而每次启动都是新 <code>runId</code>（L322）。因此它只拦得住 <code>-Loop</code> 常驻进程内的连续重启；单次调用每次都会重新判定。<code>-Status</code> 里的「累计 N 次」也是累计值。</li><li><strong>冷却按 PID 判定</strong>：冷却是「同一 PID 在 <code>CooldownMin</code> 内不重复重启」；重启后是新 PID，若新 PID 又被判空转，会立即重启（不拦），这是有意的。另外冷却与上限跳过时退出码为 0，与 healthy 相同——需看日志或控制台输出区分。</li><li><strong>重启失败时 state 仍会更新，且不升级处理</strong>：只要执行到 <code>Restart-EditorSdk</code>，无论成败都写 <code>lastRestartAt / lastRestartPid / restarts+1</code>（L305–310）；失败只记 <code>restart-failed</code>、退出码 2，需人工重启 WorkBuddy（会丢当前会话）。</li><li><strong>旧格式 state 文件会触发异常</strong>：见 7.2；无 state 文件时走缺省对象，正常。单次模式下 <code>Invoke-Round</code> 外没有 try/catch，写 state 抛错会直接终止进程；<code>-Loop</code> 模式有 try/catch 包裹（L344），只丢本轮。</li><li><strong>无单例保护</strong>：同时跑多个 <code>-Loop</code> 或多个 <code>-Restart</code> 会各自判定、各自写日志，甚至重复杀进程；同一时间只应保留一个常驻实例。</li><li><strong>多进程时只看第一个</strong>：<code>Get-EditorSdk</code> 返回多个 <code>editor_sdk.exe</code> 时，单轮判定取第一个；<code>-Status</code> 会逐个显示。</li><li><strong>平台与编码</strong>：仅适用于 Windows + PowerShell 5.1 及以上；脚本为 UTF-8 <strong>带 BOM</strong>（PS 5.1 解析中文注释所必需）、CRLF。后续修改请保持 BOM 与 CRLF，不要存成无 BOM UTF-8。</li><li><strong>日志不入库</strong>：<code>logs/</code> 被 <code>.gitignore</code> 忽略，<code>editor-sdk-guard.jsonl</code> 与 state 文件只在本机；本文档的摘录是当时的证据留存。看门狗本身不清理旧日志，长期 <code>-Loop</code> 需自行轮转。</li><li><strong>看门狗不治本</strong>：它只做「检测 + 重启」，不修 editor_sdk 自身的空转缺陷；根因在 WorkBuddy 侧 editor_sdk 进程，不在本仓库代码内。</li><li><strong>editor_sdk 恢复后仍会再次空转</strong>：18:14 实测新 PID 10628 上线约 28 分钟后再次出现空转线程（TID 2424）——同一进程版本的「空转」可复现，看门狗需常驻（<code>-Loop -Restart</code>）才拦得住；单次重启只是临时恢复。</li><li><strong>watch 在失败重置后会删已补的 docx（已修）</strong>：<code>watch_md2docx</code> 的 <code>docxAlreadyDelivered()</code> 原判据「<code>alert</code> 非空 且 <code>alertedForRound</code> 非空」——一次失败会把 <code>alertedForRound</code> 清回 null，于是成功轮 <code>keepDocx=false</code> 把已补 docx 删掉（18:0x 实测 <code>verify_all</code> 报缺 1 个文件）。已改为「只要 <code>alert</code> 非空就永不再删」并重启 watch 生效；本节成文后该修复已提交（见提交信息）。</li><li><strong><code>-WaitSec</code> 只是本进程的等待上限：<code>restart-failed</code> 不等于 daemon 不会拉起</strong>：18:46:18 本次 <code>-Restart -Probe</code> 杀掉 19944 后，<code>-WaitSec 25</code> 内没等到新 PID → 记 <code>restart-failed</code>、exit 2；但 daemon 在 <strong>18:47:41</strong> 拉起了 PID 26852（延迟约 83 秒），之后探针 <code>ok=true</code>（8–10ms）。历史延迟：8s（17:46）、15s（18:28）、83s（18:47）。所以看到 <code>restart-failed</code> 先等 1–2 分钟再复查进程/探针，不要立刻重复 <code>-Restart</code>（旧 PID 已死，重跑只会变成「找不到 editor_sdk」）。另外 <code>restart-failed</code> 后 state 仍记了 <code>lastRestartPid=19944</code>、<code>restarts+1</code>（见第 7 条），新 PID 26852 与旧 PID 不同，冷却不拦。</li><li><strong><code>-Probe</code> 读探针 JSON 需要正确的编码</strong>：<code>check_editor_sdk.mjs</code> 输出 UTF-8；PS 5.1 默认按控制台代码页（汉字 Windows 为 GBK）解码原生命令输出，中文 <code>reason</code> 会被拆坏、连带吞掉 JSON 引号导致解析失败 → 被误判成 <code>unavailable</code>（18:44 实测踩到）。已在 <code>Probe-Sdk</code> 内临时把 <code>[Console]::OutputEncoding</code> 切 UTF-8、读完即恢复（L176–186）。若以后在不同运行环境（无控制台/重定向）看到 <code>probe=unavailable</code>，先单独跑 <code>node scripts/check_editor_sdk.mjs --json</code> 确认输出是否为合法 JSON。</li><li><strong>误命中抑制不是「白名单」，有真实代价</strong>：<code>-Probe</code> 下「线程忙 + 探针 ok」会被判 <code>busy-ignored</code> 而不重启。若 editor_sdk 处于「探针能通、但某个具体工具已卡」的半坏状态，且线程恰好高占用，则会被抑制、看门狗不会动手——此时应看 <code>-Status</code> 与 <code>busy-ignored</code> 行（<code>busy</code> 原文仍在日志里），必要时手动 <code>check_editor_sdk.mjs --json</code> 或加 <code>-Restart</code> 一次重启。抑制按<strong>单轮</strong>判定，没有「连续 N 轮才抑制」的次数门槛；若需要更保守，可只开主判据（不传 <code>-Probe</code>）。</li><li><strong><code>-IgnoreTids</code> 是线程级白名单，不是「进程免疫」</strong>：只免去「这个 TID 把窗口占满」这一条。同一进程若还有别的线程占满、或探针 FAIL，仍照常判命中/重启；<code>busy-ignored</code> 抑制与 restart 流程不受影响。TID 在进程重启后会变（24340 只属于 PID 23608），新进程若出现新的空转线程不会自动进名单——需重新用 <code>-Status</code> 看 TID 再传；若怀疑白名单线程本身是卡死根源，去掉参数即恢复原判定。详见 2.5。</li></ol>
+<h1 id="section-29">九、相关文件清单</h1>
+<table>
+<thead><tr><th>路径</th><th>角色</th><th>版本库</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/guard_editor_sdk.ps1</code></td><td>看门狗本体（UTF-8 BOM / CRLF；<code>bffba40</code> 新增 → <code>2d38582</code> 注释对齐 → <code>5731c43</code> 纳入 <code>-Probe</code> 辅判据 → <code>9704227</code> 补误命中抑制 → <code>278b0dd</code> / <code>2409d49</code> / <code>32df9f9</code> 修复 → 2026-12-22 加 <code>-IgnoreTids</code> 白名单）</td><td>已入库</td></tr>
+<tr><td><code>scripts/check_editor_sdk.mjs</code></td><td>editor_sdk 只读探针：<code>tools/list</code> 与 <code>tools/call get_pool_status</code> 都 200 才算可用；默认 1s 超时，短退避 150/300ms、长退避 3000ms；<code>--json</code> 输出 <code>ok / port / elapsedMs / listStatus / callStatus / retries / longRetries / reason</code></td><td>已入库</td></tr>
+<tr><td><code>scripts/watch_md2docx_20261219.mjs</code></td><td>md 转 docx 的 30s 轮询 watch：探针通过并连续 2 轮成功即触发 <code>[REMIND]</code> 并走正式链路补 docx</td><td>已入库</td></tr>
+<tr><td><code>scripts/md2docx_batch.py</code></td><td>正式转换入口：md → HTML → 调插件 <code>convert_doc.py</code>（经 editor_sdk）生成 docx；成功判据为 <code>convert_doc</code> 退出码 0 且 docx 为本次新生成</td><td>已入库</td></tr>
+<tr><td><code>scripts/verify_all_20261207.mjs</code></td><td>综合体检；<code>--skip-tests</code> 为 24 项 PASS 的入口</td><td>已入库</td></tr>
+<tr><td><code>scripts/check_eol_convention.mjs</code></td><td>行尾约定校验（对照 <code>.gitattributes</code>）</td><td>已入库</td></tr>
+<tr><td><code>scripts/hooks/pre-push-check.sh</code></td><td>pre-push 检查（7 组：pushstate / eol / docs / defs / v2api / comment / sideeffect）</td><td>已入库</td></tr>
+<tr><td><code>logs/editor-sdk-guard.jsonl</code></td><td>看门狗判定日志（关键行见 6.3 摘录；含 <code>by</code> / <code>probe</code> / <code>ignoredTids</code> 字段）</td><td>本地，已忽略</td></tr>
+<tr><td><code>logs/editor-sdk-guard-state.json</code></td><td>看门狗冷却与重启计数状态（脚本运行时生成；现有 <code>lastRestartPid</code> / <code>restarts</code> / <code>runId</code>）</td><td>本地，已忽略</td></tr>
+<tr><td><code>logs/md2docx-watch.jsonl</code>、<code>logs/md2docx-watch-state.json</code></td><td>watch 轮次日志与状态（第 660–663 轮证据，见 6.4）</td><td>本地，已忽略</td></tr>
+<tr><td><code>.workbuddy/memory/2026-12-18.md</code></td><td>排查记忆；含「2026-12-19 17:4x editor_sdk 空转定位（TID 24088）+ guard_editor_sdk.ps1 看门狗」小节</td><td>已入库（<code>bffba40</code>）</td></tr>
+<tr><td><code>docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.md</code></td><td>同日关联说明：第八节「watch 恢复后的完整流程」</td><td>已入库</td></tr>
+<tr><td><code>.gitattributes</code></td><td>行尾约定：<code><em>.md text eol=crlf</code>、<code></em>.ps1 text eol=crlf</code></td><td>已入库</td></tr>
+<tr><td><code>.gitignore</code></td><td>第 54 行 <code>logs/</code>，看门狗日志与状态文件不入库</td><td>已入库</td></tr>
+</tbody></table>
+<p class="quote">状态：已完成（md + docx + pdf 三件套）· 验证：V1–V26 如 6.1 所列 · 脚本提交：<code>bffba40</code>（新增）、<code>2d38582</code>（注释对齐）、<code>5731c43</code>（<code>-Probe</code> 纳入判据）、<code>9704227</code>（误命中抑制）、<code>278b0dd</code> / <code>2409d49</code> / <code>32df9f9</code>（看门狗修复）、2026-12-22（<code>-IgnoreTids</code> 白名单）</p>
+</section>
+</body>
+</html>

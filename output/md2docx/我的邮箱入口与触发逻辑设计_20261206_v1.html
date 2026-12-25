@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>「我的邮箱」入口与触发逻辑 · 设计说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">「我的邮箱」入口与触发逻辑 · 设计说明</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、核心心智</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、入口展示位置</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 主入口（界面路径）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 辅助入口（对话内联）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 入口可见性条件</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、两种触发方式</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">3.1 触发方式对比</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.2 方式 A · 点击菜单触发</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.3 方式 B · 对话指令触发</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">四、交互流程中的四条硬规则</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">规则 1 · 开通不等于发信</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">规则 2 · 预填充但不自动发送</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">规则 3 · 个人版 / 企业版数据隔离</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">规则 4 · 一次性开通，多端可用</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">五、不满足条件时的处理</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">5.1 分支矩阵</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">5.2 处理原则</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">六、状态机</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">七、待确认事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">附：官方行为与本文档建议的边界</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-06 ｜ <strong>版本</strong>：v1 ｜ <strong>适用范围</strong>：个人账号</p>
+<p class="quote"><strong>本文档的定位</strong>：描述「我的邮箱」在个人账号场景下的入口位置、两种触发方式、 卡片内容与交互流程，以及不满足条件时的处理。  <strong>事实依据</strong>：官方文档《我的邮箱》（codebuddy.cn 文档站）。 标注 <code>[官方]</code> 的为官方明示行为；标注 <code>[设计建议]</code> 的为本说明提出的方案， 官方未明示，落地前需与产品确认。两者不可混为一谈。</p>
+<h1 id="section-1">一、核心心智</h1>
+<p class="quote"><strong>邮件是给 Agent 的「工作信箱」——收件在界面看，干活在对话里。</strong></p>
+<p>这条心智决定了入口设计的两个分工：</p>
+<table>
+<thead><tr><th>场景</th><th>承载位置</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td><strong>收件、看件、管件</strong></td><td>「我的邮箱」界面</td><td>端内可视化浏览，<strong>不消耗 Token</strong></td></tr>
+<tr><td><strong>写信、回信、转发</strong></td><td>对话区</td><td>内容创作 + 对外行动，需 AI 起草 + 用户确认</td></tr>
+</tbody></table>
+<h1 id="section-2">二、入口展示位置</h1>
+<h2 id="section-3">2.1 主入口（界面路径）</h2>
+<p><strong>位置</strong>：左侧边栏 → <strong>「发现」</strong> → <strong>「我的邮箱」</strong></p>
+<table class="code"><tbody><tr><td>
+┌─────────────────────────┐<br>│   WorkBuddy   侧边栏      │<br>├─────────────────────────┤<br>│  版本号 / 运行位置        │  ← 顶部<br>│  ─────────────────      │<br>│  新建任务                │  一级入口<br>│  助理                    │<br>│  专家 · 技能 · 连接器     │<br>│  定时任务                │<br>│  资料库                  │<br>│  发现        ← 点这里     │<br>│    ├ 项目                │<br>│    ├ 我的邮箱  ← 再点这里  │  收起在「发现」内<br>│    ├ 腾讯文档             │<br>│    ├ ima                  │<br>│    ├ 乐享知识库           │<br>│    └ 灵感                 │<br>│  ─────────────────      │<br>│  消息中心 / 账号头像      │  ← 底部<br>└─────────────────────────┘
+</td></tr></tbody></table>
+<p class="quote"><strong>【术语说明｜重要】「发现」与「更多」是同一个入口的两种叫法。</strong>  官方文档存在版本间命名差异： - 新版《左侧导航栏》文档：一级入口叫 <strong>「发现」</strong>，收纳项目、我的邮箱、腾讯文档、ima、乐享知识库、灵感 - 旧版文档与部分教程：同一位置叫 <strong>「更多」</strong>  <strong>两者不是两个不同的地方</strong>，是同一项在不同版本里的名字。判断依据看实际界面文案， 不要因为找不到「更多」就认为功能缺失。  该入口还会收纳用户自己拖进去的条目 —— 也就是说，「我的邮箱」可能被用户 自定义移动到一级菜单。若一级菜单直接可见「我的邮箱」，说明用户调整过顺序，属正常。</p>
+<h2 id="section-4">2.2 辅助入口（对话内联）</h2>
+<p><strong>位置</strong>：对话区，作为一条<strong>内联卡片消息</strong>出现在消息流中。</p>
+<p><strong>不在</strong>弹窗、浮层、独立页面 —— 这是刻意的设计。</p>
+<p><strong>为什么放对话里</strong>：用户是在「我要发这封信」的那一刻才需要这个能力。</p>
+<p>卡片出现在这里，开通后可以<strong>接着把这封邮件发出去，不打断当前任务</strong>。</p>
+<p>专程跑一趟设置页，开完容易忘了自己要干什么。</p>
+<h2 id="section-5">2.3 入口可见性条件</h2>
+<table>
+<thead><tr><th>条件</th><th>主入口（菜单）</th><th>辅助入口（对话卡片）</th></tr></thead>
+<tbody>
+<tr><td>个人账号 + 已登录</td><td>✅ 显示</td><td>✅ 可触发</td></tr>
+<tr><td>个人账号 + 未开通</td><td>✅ 显示（点击进开通流程）</td><td>✅ 可触发</td></tr>
+<tr><td>个人账号 + 已开通</td><td>✅ 显示（进邮件列表）</td><td>❌ 不再触发（已开通则直接发信）</td></tr>
+<tr><td><strong>企业账号</strong></td><td>❌ <strong>不显示</strong></td><td>❌ <strong>不可用</strong></td></tr>
+<tr><td>未登录</td><td>❌ 不显示</td><td>❌ 不可用</td></tr>
+</tbody></table>
+<p class="quote"><code>[官方]</code> 企业版 WorkBuddy（企业账号登录）<strong>暂不支持</strong>该入口。 这是产品能力边界，不是配置错误，不应以「联系管理员」话术搪塞。</p>
+<h1 id="section-6">三、两种触发方式</h1>
+<h2 id="section-7">3.1 触发方式对比</h2>
+<table>
+<thead><tr><th>维度</th><th>A · 点击菜单</th><th>B · 对话指令</th></tr></thead>
+<tbody>
+<tr><td><strong>用户动作</strong></td><td>左侧边栏 →「发现」→「我的邮箱」</td><td>对助手说「帮我发邮件」/「把这份 PDF 发给团队」</td></tr>
+<tr><td><strong>意图明确度</strong></td><td>低（可能只是想看看邮箱）</td><td><strong>高</strong>（明确要发信）</td></tr>
+<tr><td><strong>触发时机</strong></td><td>用户主动浏览</td><td>助手实际调用发信工具时</td></tr>
+<tr><td><strong>卡片形态</strong></td><td>界面内开通引导页</td><td>对话内联卡片</td></tr>
+<tr><td><strong>开通后行为</strong></td><td>进入邮箱列表页</td><td><strong>继续完成那次发信</strong></td></tr>
+<tr><td><strong>是否打断任务</strong></td><td>是（离开对话）</td><td><strong>否</strong>（原地继续）</td></tr>
+<tr><td><strong>推荐度</strong></td><td>备用路径</td><td><strong>主推路径</strong></td></tr>
+</tbody></table>
+<h2 id="section-8">3.2 方式 A · 点击菜单触发</h2>
+<p><strong>流程</strong>：</p>
+<table class="code"><tbody><tr><td>
+用户点击「发现 → 我的邮箱」<br>        ↓<br>判断账号类型<br>        ├─ 企业账号 → 不显示该菜单项（入口本身不存在）<br>        └─ 个人账号 ↓<br>判断邮箱状态<br>        ├─ 已开通 · 运行中 → 进入邮件列表页<br>        ├─ 已开通 · 已停用 → 显示「已停用」+ 一键打开设置<br>        ├─ 已开通 · 封禁/冻结 → 显示错误码与原因 + 「前往邮箱处理」<br>        └─ 未开通 → 显示开通引导页（协议勾选 + 确认开通按钮）<br>                        ↓<br>                勾选协议 → 点「确认开通」<br>                        ↓<br>              ├─ 微信/QQ 注册 → 后台直接开通<br>              └─ 手机号注册 → 需短信验证码 → 开通<br>                        ↓<br>                开通成功 → 进入邮件列表页（空态：引导「让 AI 帮你发第一封信」）
+</td></tr></tbody></table>
+<p><strong>界面元素</strong>（<code>[官方]</code> 依据 + <code>[设计建议]</code> 补充）：</p>
+<table>
+<thead><tr><th>元素</th><th>内容</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>标题</td><td>开通 WorkBuddy Agent 邮箱</td><td><code>[官方]</code></td></tr>
+<tr><td>说明文案</td><td>为你的 WorkBuddy 开通专属邮箱，让它帮你收发邮件、处理邮件内容</td><td><code>[官方]</code></td></tr>
+<tr><td>协议勾选</td><td>☐ 同意《Agent Mail 服务协议》和《隐私保护指引》</td><td><code>[官方]</code></td></tr>
+<tr><td>主按钮</td><td>确认开通（手机号账号为「同意协议并发送验证码」）</td><td><code>[官方]</code></td></tr>
+<tr><td>价值说明</td><td>独立身份 / 看邮件不消耗积分 / 对外动作需确认 / 数据隔离</td><td><code>[设计建议]</code></td></tr>
+</tbody></table>
+<h2 id="section-9">3.3 方式 B · 对话指令触发</h2>
+<p><strong>触发条件（必须同时满足）</strong>：</p>
+<ol><li>账号为<strong>个人账号</strong>（企业账号直接判定不可用）</li><li>邮箱<strong>尚未开通</strong></li><li>助手<strong>实际尝试调用发信工具</strong>（仅讲解如何开通不会触发）</li></ol>
+<p class="quote"><strong>关键</strong>：第 3 条是硬条件。用户问「怎么开通邮箱」不会弹卡片； 用户说「帮我发这封邮件」才会。因为卡片是<strong>发信受阻时的补救路径</strong>，不是帮助入口。</p>
+<p><strong>流程</strong>：</p>
+<table class="code"><tbody><tr><td>
+用户在对话中说「帮我发邮件」（或「把 X 发给 Y」）<br>        ↓<br>助手解析意图 → 准备调用发信工具<br>        ↓<br>检查邮箱绑定状态<br>        ├─ 已开通 → 正常发信（无卡片）<br>        └─ 未开通 ↓<br>判断账号类型<br>        ├─ 企业账号 → 回复「企业版暂不支持，可改用 Agent Mail CLI 接入」<br>        │              + 给出 CLI 接入指令（不弹卡片）<br>        └─ 个人账号 ↓<br>在对话流中**内联插入开通卡片**<br>        ↓<br>用户勾选协议 → 点「确认开通」<br>        ↓<br>  ├─ 无验证码 → 后台开通<br>  └─ 需验证码 → 填码 → 开通<br>        ↓<br>**继续执行原发信任务**（不打断，不重来）<br>        ↓<br>助手展示完整邮件预览（收件人 / 主题 / 正文 / 附件）<br>        ↓<br>用户确认 → 真正发送
+</td></tr></tbody></table>
+<p><strong>卡片内容</strong>（对话内联，<code>[官方]</code> 依据）：</p>
+<table>
+<thead><tr><th>元素</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>卡片标题</td><td>开通 WorkBuddy Agent 邮箱</td></tr>
+<tr><td>说明</td><td>为你的 WorkBuddy 开通专属邮箱，让它帮你收发邮件、处理邮件内容</td></tr>
+<tr><td>协议</td><td>☐ 同意《Agent Mail 服务协议》和《隐私保护指引》</td></tr>
+<tr><td>主按钮</td><td>确认开通</td></tr>
+</tbody></table>
+<p><code>[设计建议]</code> <strong>卡片应额外显示"开通后将继续发送你刚才那封邮件"</strong>，</p>
+<p>让用户明确知道开通不是终点，当前任务不会被丢弃。这是降低放弃率的关键提示。</p>
+<h1 id="section-10">四、交互流程中的四条硬规则</h1>
+<h2 id="section-11">规则 1 · 开通不等于发信</h2>
+<p><strong>开通是授权动作，发信是对外行动，两者必须分开确认。</strong></p>
+<p><code>[官方]</code> 明确：回复、转发等对外动作<strong>不自动发送，必须经用户确认</strong>。</p>
+<p>因此方式 B 的流程里有两个确认点：</p>
+<table>
+<thead><tr><th>确认点</th><th>用户确认什么</th></tr></thead>
+<tbody>
+<tr><td>① 勾选协议 + 确认开通</td><td>授权 WorkBuddy 使用该邮箱身份</td></tr>
+<tr><td>② 审阅邮件预览 + 确认发送</td><td>这封信的内容与收件人无误</td></tr>
+</tbody></table>
+<p><strong>不能合并成一个「一步搞定」按钮</strong> —— 那会把授权和对外投递混为一谈。</p>
+<h2 id="section-12">规则 2 · 预填充但不自动发送</h2>
+<p>若对话中已有上下文（如刚生成的 PDF），助手可预填收件人/主题占位，但：</p>
+<ul><li>输入框停留，<strong>不自动发送</strong></li><li>用户若什么都没补充就发送 → 助手应询问「你想怎么回 / 发给谁」，<strong>不擅自拟全文</strong></li></ul>
+<h2 id="section-13">规则 3 · 个人版 / 企业版数据隔离</h2>
+<p><code>[官方]</code> 邮箱绑定到账号实例，个人版与企业版<strong>相互隔离</strong>。</p>
+<p>含义：切换账号实例时，邮箱身份不跟随。这满足企业审计要求，但也意味着</p>
+<p><strong>用户换账号后看不到原邮箱的邮件</strong> —— 需在帮助文档中明示，避免误判为数据丢失。</p>
+<h2 id="section-14">规则 4 · 一次性开通，多端可用</h2>
+<p><code>[官方]</code> 一次开通后多端可用，身份不随设备切换而丢失。</p>
+<p>因此<strong>卡片不应在任何端重复出现</strong>，除非状态变为已停用/封禁。</p>
+<h1 id="section-15">五、不满足条件时的处理</h1>
+<h2 id="section-16">5.1 分支矩阵</h2>
+<table>
+<thead><tr><th>场景</th><th>触发点</th><th>处理方式</th><th>用户看到什么</th></tr></thead>
+<tbody>
+<tr><td><strong>企业账号</strong></td><td>菜单</td><td>入口不显示</td><td>侧边栏无「我的邮箱」项</td></tr>
+<tr><td><strong>企业账号</strong></td><td>对话指令</td><td>不弹卡片，提示改用 CLI</td><td>「企业版暂不支持端内邮箱开通，可参考 Agent Mail CLI 接入」+ 接入指令</td></tr>
+<tr><td><strong>版本过低</strong></td><td>菜单/对话</td><td>不弹卡片，提示更新</td><td>「当前版本不支持，请升级至 v5.3.5 及以上」</td></tr>
+<tr><td><strong>未登录</strong></td><td>菜单</td><td>入口不显示</td><td>—</td></tr>
+<tr><td><strong>已停用</strong></td><td>菜单</td><td>显示状态 + 一键打开设置</td><td>「已停用」+ 设置按钮</td></tr>
+<tr><td><strong>已封禁/冻结</strong></td><td>菜单</td><td>显示错误码 + 原因 + 处理入口</td><td>「已封禁 · 错误码 XXX」+「前往邮箱处理」</td></tr>
+<tr><td><strong>开通请求失败</strong></td><td>两处</td><td>保留当前卡片，显示失败原因</td><td>「开通失败：XXX，请重试或前往邮箱管理」</td></tr>
+<tr><td><strong>授权失效</strong></td><td>对话指令</td><td>提示重新授权</td><td>「邮箱授权已失效，需重新授权」</td></tr>
+</tbody></table>
+<h2 id="section-17">5.2 处理原则</h2>
+<p><strong>原则 1 · 不假装成功</strong></p>
+<p>开通失败时绝不能显示「已开通」，也不能把用户邮件悄悄存成草稿而不告知。</p>
+<p><strong>原则 2 · 给出下一步，而不只是报错</strong></p>
+<p>每个失败分支都必须告诉用户「然后怎么办」：</p>
+<ul><li>企业账号 → 去哪用 CLI</li><li>版本过低 → 升到哪个版本</li><li>封禁冻结 → 点哪个入口处理</li></ul>
+<p><strong>原则 3 · 不阻断不相关任务</strong></p>
+<p>邮箱不可用时，用户的其他任务（写文档、跑分析）必须照常可用。</p>
+<p><strong>邮箱是可选能力，不是前置依赖</strong> —— 不能因为邮箱没开通就让整个会话降级。</p>
+<h1 id="section-18">六、状态机</h1>
+<table class="code"><tbody><tr><td>
+                    ┌──────────┐<br>                    │  未开通   │ ← 初始态<br>                    └────┬─────┘<br>         菜单开通 / 对话卡片开通<br>                         ↓<br>                    ┌──────────┐<br>              ┌─────│  运行中   │─────┐<br>              │     └────┬─────┘     │<br>     用户主动停用         │        平台封禁/冻结<br>              ↓           │           ↓<br>        ┌──────────┐      │     ┌──────────┐<br>        │  已停用   │      │     │ 封禁/冻结 │<br>        └────┬─────┘      │     └────┬─────┘<br>             │            │          │<br>        一键打开设置       │      前往邮箱管理<br>             │            │          │<br>             └────────────┴──────────┘<br>                          ↓<br>                     恢复运行中
+</td></tr></tbody></table>
+<p><strong>状态展示位置</strong>：邮箱页面顶部 <code>[官方]</code>。</p>
+<p><strong>状态异常时</strong>：展示错误码和原因，并提供「前往邮箱处理」入口 <code>[官方]</code>。</p>
+<h1 id="section-19">七、待确认事项</h1>
+<p>以下为本说明提出的建议，官方未明示，<strong>落地前需与产品确认</strong>：</p>
+<table>
+<thead><tr><th>#</th><th>建议</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>对话卡片显示"开通后将继续发送你刚才那封邮件"</td><td>降低用户对"任务被丢弃"的担忧</td></tr>
+<tr><td>2</td><td>方式 A 的开通引导页展示四项价值说明</td><td>用户在界面内更愿读长文案，对话内则要简短</td></tr>
+<tr><td>3</td><td>企业账号在对话中被要求发信时，主动给 CLI 指令</td><td>当前官方只说"不支持"，没说用户该怎么办</td></tr>
+<tr><td>4</td><td>开通失败时保留卡片、不清空上下文</td><td>重新走一遍流程会让用户重填收件人</td></tr>
+<tr><td>5</td><td>邮箱状态与「通知中心」联动提示</td><td>官方已有通知中心，封禁/冻结应同步推送</td></tr>
+</tbody></table>
+<h1 id="section-20">附：官方行为与本文档建议的边界</h1>
+<table>
+<thead><tr><th>内容</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td>入口在「发现」→「我的邮箱」</td><td><code>[官方]</code></td></tr>
+<tr><td>两个开通入口（界面 / 对话内联卡片）</td><td><code>[官方]</code></td></tr>
+<tr><td>对话开通"不打断当前任务，不弹外层窗口"</td><td><code>[官方]</code></td></tr>
+<tr><td>企业版暂不支持该入口</td><td><code>[官方]</code></td></tr>
+<tr><td>手机号账号需短信验证码</td><td><code>[官方]</code></td></tr>
+<tr><td>对外动作必须用户确认</td><td><code>[官方]</code></td></tr>
+<tr><td>个人版/企业版数据隔离</td><td><code>[官方]</code></td></tr>
+<tr><td>状态三态（运行中 / 已停用 / 封禁冻结）</td><td><code>[官方]</code></td></tr>
+<tr><td>卡片补充文案、失败分支话术、状态机图示</td><td><code>[设计建议]</code></td></tr>
+</tbody></table>
+<p class="quote">本文档描述的是<strong>产品行为设计</strong>，不是本项目（室内家装平台）的实现代码。 若需在本项目内落地类似的邮箱功能，需另行设计接口与权限模型。</p>
+</section>
+</body>
+</html>

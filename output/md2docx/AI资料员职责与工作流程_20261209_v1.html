@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 资料员职责范围与工作流程</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 资料员职责范围与工作流程</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、两条工作流总览</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、工作流 A · 周六工程例会</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">时间节点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">参与角色与职责</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">输入格式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">解析规则（严格）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">输出</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、工作流 B · 每天 08:30 推送周计划</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">时间节点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">输出内容（三部分）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">交付对象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">交付渠道</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、工作流 C · 每天 18:30 汇总归档</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">时间节点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">收集范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">输出与去处</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">空日处理</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">五、调度实现</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">为什么用进程内 setInterval</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">触发语义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">关闭方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">六、接口说明</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-23">查询执行记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">手动触发</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-25">七、前端页面</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">八、依赖关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">九、验证要点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-28">已覆盖的测试（32 项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">开发中发现的真实缺陷</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">建议补充的测试</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-31">十、明确未做</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档版本</td><td>v1 · 2026-12-09</td></tr>
+<tr><td>角色</td><td><code>AI_DOC</code>（AI 资料员）</td></tr>
+<tr><td>涉及模块</td><td><code>shared/ai_doc_workflow.js</code>（新增）、<code>shared/engine.js</code>、<code>server/index.js</code>、<code>public/app.js</code></td></tr>
+<tr><td>定时任务</td><td>每天 <strong>08:30</strong> 推送、每天 <strong>18:30</strong> 归档</td></tr>
+</tbody></table>
+<h1 id="section-1">一、两条工作流总览</h1>
+<table class="code"><tbody><tr><td>
+周六  工程例会<br>      ├ 参与：业主 + 项目管理员 + 监理员<br>      ├ 场所：交流窗口<br>      └ 产出：带 #周计划 标签的消息（含下周施工项）<br>&nbsp;<br>        ↓ AI 资料员读取并解析<br>&nbsp;<br>每天 08:30  推送周计划<br>      ├ 内容：周施工计划 + 周材料到场计划 + 需协调提示<br>      └ 对象：本组业主、项目管理员、监理、施工方<br>&nbsp;<br>每天 18:30  汇总归档<br>      ├ 内容：当日交流窗口的相片 + 文字<br>      └ 去处：工程资料库（archives, type=documents）
+</td></tr></tbody></table>
+<h1 id="section-2">二、工作流 A · 周六工程例会</h1>
+<h2 id="section-3">时间节点</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>周期</td><td>每周六</td></tr>
+<tr><td>协定窗口</td><td>上一个周六 00:00 → 本周六 23:59</td></tr>
+<tr><td>数据落点</td><td>交流窗口的定向消息</td></tr>
+</tbody></table>
+<h2 id="section-4">参与角色与职责</h2>
+<table>
+<thead><tr><th>角色</th><th>席位字段</th><th>职责</th></tr></thead>
+<tbody>
+<tr><td>业主</td><td><code>ownerId</code></td><td>确认投入预算范围、总价口径</td></tr>
+<tr><td>项目管理员</td><td><code>projectAdminId</code></td><td>协调席位、排定施工顺序</td></tr>
+<tr><td>监理员</td><td><code>supervisorId</code></td><td>按图监督、确认可行性与验收标准</td></tr>
+</tbody></table>
+<p class="quote"><strong>只有这三方发的 <code>#周计划</code> 消息才会被采纳</strong>。AI 自己、施工方、无关成员发的内容一律忽略（<code>MEETING_SEATS</code> 常量控制）。</p>
+<h2 id="section-5">输入格式</h2>
+<p>消息正文必须含标签 <code>#周计划</code>，其后每行一项，格式为：</p>
+<table class="code"><tbody><tr><td>
+工种 施工项 计划开始日 计划完成日
+</td></tr></tbody></table>
+<p><strong>示例</strong>：</p>
+<table class="code"><tbody><tr><td>
+#周计划<br>水电 开槽布线 2026-12-14 2026-12-16<br>泥瓦 地面找平 2026-12-15 2026-12-17<br>木工 吊顶基层 2026-12-16 2026-12-18
+</td></tr></tbody></table>
+<h2 id="section-6">解析规则（严格）</h2>
+<table>
+<thead><tr><th>规则</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>只认窗口内</td><td>上周六 00:00 ~ 本周六 23:59 之外的消息不采纳</td></tr>
+<tr><td>只认本组</td><td><code>projectId</code> 必须与目标组一致</td></tr>
+<tr><td>只认三方</td><td>发言人必须是 ownerId / projectAdminId / supervisorId</td></tr>
+<tr><td>必须带标签</td><td>正文不含 <code>#周计划</code> 直接跳过</td></tr>
+<tr><td>格式校验</td><td>不符合「工种 施工项 开始日 完成日」的行<strong>不丢弃</strong>，记入 <code>unparsed</code> 交人工复核</td></tr>
+<tr><td>日期校验</td><td>完成日早于开始日 → 拒绝并记 <code>unparsed</code></td></tr>
+</tbody></table>
+<p class="quote"><strong>为什么保留 unparsed 而不静默丢弃</strong>：解析失败若不留痕，与会人会以为「写进去了」，实际计划里没有这一项。留痕后可精确到「谁写的哪一行、为什么没生效」。</p>
+<h2 id="section-7">输出</h2>
+<p><code>parseWeeklyMeetingPlan()</code> 返回：</p>
+<table class="code"><tbody><tr><td>
+{<br>  groupCode: &#x27;PG-001&#x27;,<br>  meetingDate: &#x27;2026-12-12&#x27;,      // 本周六<br>  windowStart: &#x27;2026-12-05&#x27;,      // 解析窗口起点<br>  items: [ { trade, task, startDate, endDate, sourceMsgId, by } ],<br>  unparsed: [ { msgId, by, line, reason } ],<br>  contributors: [&#x27;ownerId&#x27;, &#x27;projectAdminId&#x27;]<br>}
+</td></tr></tbody></table>
+<h1 id="section-8">三、工作流 B · 每天 08:30 推送周计划</h1>
+<h2 id="section-9">时间节点</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>触发时刻</td><td><strong>每天 08:30</strong>（本地时区）</td></tr>
+<tr><td>补跑</td><td>服务若 08:30 未运行，启动后首次检查即补推</td></tr>
+<tr><td>去重</td><td>同一天同一组只成功推送一次（<code>aiWorkflowRuns</code> 记录）</td></tr>
+</tbody></table>
+<h2 id="section-10">输出内容（三部分）</h2>
+<p><strong>① 周施工计划</strong></p>
+<table class="code"><tbody><tr><td>
+一、施工计划（共 3 项，今日 0 项）<br>  · 水电｜开槽布线｜2026-12-14~2026-12-16｜临期<br>  · 泥瓦｜地面找平｜2026-12-15~2026-12-17｜正常<br>  · 木工｜吊顶基层｜2026-12-16~2026-12-18｜正常
+</td></tr></tbody></table>
+<p>灯色沿用 <code>engine.js</code> 的<strong>全平台唯一实现</strong> <code>trafficLightOf</code>：</p>
+<table>
+<thead><tr><th>灯色</th><th>含义</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>红（RED）</td><td>滞后</td><td>计划结束日已过且未完成</td></tr>
+<tr><td>黄（AMBER）</td><td>临期</td><td>距结束 ≤N 天且进度 &lt;80%（<strong>N 默认 7，可由 <code>policyFlags.amberWindowDays</code> 配置</strong>）</td></tr>
+<tr><td>绿（GREEN）</td><td>正常</td><td>其余</td></tr>
+<tr><td>灰（GREY）</td><td>已完成</td><td>进度 ≥100%</td></tr>
+</tbody></table>
+<p class="quote">临期窗口 N 的取值：代码默认 7 天（常量 <code>AMBER_WINDOW_DAYS_DEFAULT</code>），未配置时即为 7； 若需要调整，在 <code>policyFlags.amberWindowDays</code> 里配置（≥ 0 的数字），读取入口统一为 <code>amberWindowDaysOf(engine)</code>。</p>
+<p><strong>② 周材料到场计划</strong></p>
+<p>按工种的备料提前量倒推到场日：</p>
+<table>
+<thead><tr><th>工种</th><th>提前天数</th></tr></thead>
+<tbody>
+<tr><td>水电</td><td>3 天</td></tr>
+<tr><td>泥瓦</td><td>2 天</td></tr>
+<tr><td>木工</td><td>2 天</td></tr>
+<tr><td>油漆 / 安装 / 其他</td><td>1 天</td></tr>
+</tbody></table>
+<table class="code"><tbody><tr><td>
+二、材料到场计划（共 3 项，今日到场 0 项）<br>  · 水电｜开槽布线｜到场日 2026-12-11（提前 3 天）｜正常
+</td></tr></tbody></table>
+<p><strong>③ 需协调相关方（文字）</strong></p>
+<p>这是用户明确要求的「以文字方式提示」部分：</p>
+<table>
+<thead><tr><th>触发条件</th><th>提示内容</th></tr></thead>
+<tbody>
+<tr><td>今日有施工项</td><td>「今日施工 N 项（工种），请施工方确认人员与场地就绪」</td></tr>
+<tr><td>今日材料到场</td><td>「今日材料到场 N 项，请供应商按时送达，业主/监理现场签收」</td></tr>
+<tr><td>备料日已过</td><td>「备料日已过但未确认到场：…，请供应商立即反馈到货时间」</td></tr>
+<tr><td>施工项逾期</td><td>「施工项已逾期：…，请项目管理员核实并调整下周计划」</td></tr>
+<tr><td>无以上情况</td><td>「今日无待协调事项」</td></tr>
+</tbody></table>
+<h2 id="section-11">交付对象</h2>
+<p>按 <code>DEFAULT_PUSH_SEATS</code> 展开：</p>
+<table class="code"><tbody><tr><td>
+ownerId · projectAdminId · supervisorId · contractorIds
+</td></tr></tbody></table>
+<p>即：<strong>业主、项目管理员、监理员、施工方</strong>（施工方可能多人）。</p>
+<h2 id="section-12">交付渠道</h2>
+<table>
+<thead><tr><th>渠道</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>directMessages</code></td><td>定向消息，带 <code>systemGenerated: true</code> 标记，前端显示「来自 AI 资料员」</td></tr>
+<tr><td><code>notifications</code></td><td>通知中心，<code>type: 'AI_WORKFLOW'</code></td></tr>
+</tbody></table>
+<h1 id="section-13">四、工作流 C · 每天 18:30 汇总归档</h1>
+<h2 id="section-14">时间节点</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>触发时刻</td><td><strong>每天 18:30</strong>（本地时区）</td></tr>
+<tr><td>补跑</td><td>同 08:30</td></tr>
+<tr><td>去重</td><td>同一天同一组只归档一次</td></tr>
+</tbody></table>
+<h2 id="section-15">收集范围</h2>
+<table>
+<thead><tr><th>项</th><th>规则</th></tr></thead>
+<tbody>
+<tr><td>时间</td><td>消息 <code>createdAt</code> 的日期 == 当天</td></tr>
+<tr><td>项目组</td><td><code>projectId</code> == 目标组</td></tr>
+<tr><td>相片</td><td>附件 <code>kind='photo'</code> 或 <code>mime</code> 以 <code>image/</code> 开头</td></tr>
+<tr><td>文字</td><td>消息正文（非空）</td></tr>
+<tr><td>缺失附件</td><td>消息引用了附件 id 但 <code>attachments</code> 里查不到 → 记入 <code>missingAttachments</code></td></tr>
+</tbody></table>
+<h2 id="section-16">输出与去处</h2>
+<p><strong>归档目标</strong>：<code>archives</code> 集合，<code>type='documents'</code></p>
+<table>
+<thead><tr><th>字段</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>title</code></td><td><code>AI 资料员每日汇总 · 2026-12-09</code></td></tr>
+<tr><td><code>status</code></td><td><code>DRAFT</code>（不自动终态，留待人工确认）</td></tr>
+<tr><td><code>fileIds</code></td><td>当日所有相片 id</td></tr>
+<tr><td><code>note</code></td><td><code>由 AI 资料员于 2026-12-09 18:30 自动汇总当日交流窗口内容</code></td></tr>
+<tr><td><code>createdBy</code></td><td>该组 <code>aiDocIds[0]</code></td></tr>
+</tbody></table>
+<p><strong>汇总文字</strong>：写入 <code>dailyArchives</code> 集合</p>
+<table class="code"><tbody><tr><td>
+{<br>  projectId, date, texts: [&#x27;业主：…&#x27;, &#x27;项管：…&#x27;],<br>  photoFileIds: [...], archiveId, source: &#x27;AI_DOC_AUTO&#x27;<br>}
+</td></tr></tbody></table>
+<h2 id="section-17">空日处理</h2>
+<p>当日无任何消息时：</p>
+<ul><li><strong>仍然写一条执行记录</strong>（<code>detail.empty = true</code>），否则「今天没人说话」会被误判为「任务没跑」</li><li><strong>不创建空档案</strong>（避免资料库里堆一批无内容的档案）</li></ul>
+<h1 id="section-18">五、调度实现</h1>
+<h2 id="section-19">为什么用进程内 setInterval</h2>
+<table>
+<thead><tr><th>方案</th><th>取舍</th></tr></thead>
+<tbody>
+<tr><td><strong>选：进程内 setInterval</strong></td><td>零依赖、改完即生效；服务停止则不跑（可接受，服务本就是单实例常驻）</td></tr>
+<tr><td>cron 库</td><td>引入外部依赖，与项目零依赖原则冲突</td></tr>
+<tr><td>Windows 计划任务</td><td>只适合整点跑脚本，一个任务跑 30 组会串行很久；且不跨平台</td></tr>
+</tbody></table>
+<h2 id="section-20">触发语义</h2>
+<table class="code"><tbody><tr><td>
+每 60 秒检查一次<br>  ↓<br>当前时间 ≥ 08:30 且今天未推送 → 推送<br>当前时间 ≥ 18:30 且今天未归档 → 归档
+</td></tr></tbody></table>
+<p><strong>去重不依赖内存变量</strong>：靠 <code>aiWorkflowRuns</code> 里的 <code>dateKey</code> 判断。这样进程重启后即使内存丢了，也不会重复推送。</p>
+<p><strong>失败隔离</strong>：单个组失败不影响其他组，失败记入 <code>aiWorkflowRuns</code>（<code>ok: false</code> + <code>error</code>），继续处理下一组。</p>
+<h2 id="section-21">关闭方式</h2>
+<table class="code"><tbody><tr><td>
+OPS_DISABLE_AI_WORKFLOW=1 node server/index.js
+</td></tr></tbody></table>
+<h1 id="section-22">六、接口说明</h1>
+<h2 id="section-23">查询执行记录</h2>
+<table class="code"><tbody><tr><td>
+GET /api/v2/ai/workflow/runs?projectId=PG-001&amp;kind=daily_push&amp;limit=50<br>Authorization: Bearer 〈token〉
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>参数</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>projectId</code></td><td>可选，按组筛选</td></tr>
+<tr><td><code>kind</code></td><td>可选，<code>daily_push</code> / <code>daily_archive</code></td></tr>
+<tr><td><code>limit</code></td><td>可选，默认 50</td></tr>
+</tbody></table>
+<p><strong>权限</strong>：<code>ADMIN</code> / <code>OWNER</code> / <code>PROJECT_ADMIN</code> / <code>AI_DOC</code></p>
+<p><strong>返回</strong>：</p>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;ok&quot;: true,<br>  &quot;data&quot;: {<br>    &quot;items&quot;: [<br>      { &quot;id&quot;: &quot;airun-061&quot;, &quot;dateKey&quot;: &quot;2026-12-09&quot;, &quot;kind&quot;: &quot;daily_push&quot;,<br>        &quot;groupCode&quot;: &quot;PG-001&quot;, &quot;ok&quot;: true,<br>        &quot;detail&quot;: { &quot;recipients&quot;: 5, &quot;planItems&quot;: 3, &quot;materialItems&quot;: 3 } }<br>    ],<br>    &quot;total&quot;: 1,<br>    &quot;schedule&quot;: { &quot;push&quot;: &quot;08:30&quot;, &quot;archive&quot;: &quot;18:30&quot; }<br>  }<br>}
+</td></tr></tbody></table>
+<h2 id="section-24">手动触发</h2>
+<table class="code"><tbody><tr><td>
+POST /api/v2/ai/workflow/push     { &quot;projectId&quot;: &quot;PG-001&quot;, &quot;force&quot;: true }<br>POST /api/v2/ai/workflow/archive  { &quot;projectId&quot;: &quot;PG-001&quot;, &quot;force&quot;: true }
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>字段</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>projectId</code></td><td>可选，留空则跑全部组</td></tr>
+<tr><td><code>date</code></td><td>可选，指定日期 <code>YYYY-MM-DD</code>，默认今天</td></tr>
+<tr><td><code>force</code></td><td>可选，<code>true</code> 时忽略同日去重</td></tr>
+</tbody></table>
+<p><strong>权限</strong>：<code>ADMIN</code> / <code>PROJECT_ADMIN</code> / <code>AI_DOC</code></p>
+<p><strong>用途</strong>：定时器只在服务运行时有效。运维排查「今天为什么没推送」时需要能立即跑一次并看到结果。</p>
+<h1 id="section-25">七、前端页面</h1>
+<p><strong>入口</strong>：侧边栏「工程业务 → <strong>AI 工作流</strong>」（<code>#/app/aiworkflow</code>）</p>
+<table>
+<thead><tr><th>区块</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>提示条</td><td>说明 08:30 推送、18:30 归档、推送对象</td></tr>
+<tr><td>指标卡</td><td>执行记录数 / 成功 / 失败 / 推送次数 / 归档次数</td></tr>
+<tr><td>执行记录表</td><td>日期、类型、项目组、结果、明细、错误（时间倒序）</td></tr>
+<tr><td>手动触发</td><td>操作类型 + 项目组 + 强制开关 + 执行按钮</td></tr>
+</tbody></table>
+<h1 id="section-26">八、依赖关系</h1>
+<table class="code"><tbody><tr><td>
+工作流 A（推送）<br>  ├ 依赖：designatedMembers（席位）→ directMessages（例会协定）<br>  ├ 调用：engine.trafficLightOf（灯色，全平台唯一实现）<br>  └ 写入：directMessages + notifications + aiWorkflowRuns<br>&nbsp;<br>工作流 B（归档）<br>  ├ 依赖：directMessages（当日消息）→ attachments（相片）<br>  ├ 写入：archives（type=documents）+ dailyArchives + aiWorkflowRuns<br>  └ 空日：只写 aiWorkflowRuns（empty=true），不建空档案
+</td></tr></tbody></table>
+<h1 id="section-27">九、验证要点</h1>
+<h2 id="section-28">已覆盖的测试（32 项）</h2>
+<table>
+<thead><tr><th>组</th><th>项数</th><th>覆盖</th></tr></thead>
+<tbody>
+<tr><td>例会协定解析</td><td>7</td><td>三方限定、标签、格式校验、跨组隔离、时间窗口</td></tr>
+<tr><td>周施工计划</td><td>4</td><td>周区间、三种状态、灯色、汇总</td></tr>
+<tr><td>材料到场计划</td><td>4</td><td>提前量、未知工种回落、逾期、当日</td></tr>
+<tr><td>协调提示</td><td>3</td><td>今日施工、材料到场、无事项</td></tr>
+<tr><td>每日汇总</td><td>4</td><td>只收当天本组、相片文字分离、缺失附件、空</td></tr>
+<tr><td>端到端</td><td>7</td><td>推送写库、幂等、force、归档建档案、失败记录</td></tr>
+<tr><td>时间判定</td><td>3</td><td>isDue 三种情况</td></tr>
+</tbody></table>
+<h2 id="section-29">开发中发现的真实缺陷</h2>
+<p><strong>过期项被误判为「已完成」</strong></p>
+<p>初版用「已过天数 / 总天数」当进度百分比。一个 <code>2026-12-01~12-03</code> 的项，今天 <code>12-09</code> 算出 <code>percent = 100</code>，被 <code>trafficLightOf</code> 判为 <code>DONE/GREY</code>——<strong>显示灰色"已完成"，而它实际上还没做</strong>。</p>
+<p>修正：例会生成的是<strong>计划</strong>，没有实际完成度可依。只对「计划结束日已过」的项给 <code>percent = 50</code>（触发 RED 逾期），其余保持 0，由 <code>planEnd</code> 决定灯色。</p>
+<p class="quote">这个缺陷如果没写测试会长期存在——它不报错，只是颜色错了。</p>
+<h2 id="section-30">建议补充的测试</h2>
+<ol><li>相片上传后归档，验证 <code>fileIds</code> 真的挂到档案上</li><li>跨日边界（23:59 的消息算当天，00:01 算次日）</li><li>调度器补跑：服务在 10:00 启动，应立即补推一次</li></ol>
+<h1 id="section-31">十、明确未做</h1>
+<table>
+<thead><tr><th>未做</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>未接真实 AI 模型生成合同条款</td><td>当前「拟稿」= 创建空白草稿。真实生成需接入模型，属另一项需求</td></tr>
+<tr><td>未做推送失败重试</td><td>单次失败只记录，不自动重试。若要重试，应在调度器里加，而不是每次检查都重跑（会重复推送部分组）</td></tr>
+<tr><td>未做推送内容的多语言</td><td>项目无 i18n 机制</td></tr>
+<tr><td>未实现「周计划变更时重新推送」</td><td>当前每天推一次。若例会中途改计划，需等次日 08:30 或手动触发</td></tr>
+<tr><td>未做相片 OCR / 图像识别</td><td>只做归集，不解析图片内容</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

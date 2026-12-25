@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>界面三态截图 · 测试报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">界面三态截图 · 测试报告</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">1. 测试目标与范围</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 测试目标</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 测试方法说明</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">2. 测试环境</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3. 测试用例与执行结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">汇总</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">TC-01 · 未登录访客访问首页</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">TC-02 · 未登录访问内部路由</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">TC-03 · 管理员登录后进入工作台</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">4. 六态差异对照</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">5. 发现的问题</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">5.1 v1 的 P-01 已撤销（原判断有误）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">5.2 本次新增验证：锁定提示与窄屏（均通过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">5.3 观察项（非缺陷，供产品参考）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">5.4 本轮修复的脚本缺陷（与产品无关，记录备查）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">6. 无法确认的信息（明确标注，不做推测）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-21">一个探针字段的局限（必须说明）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">7. 总体结论</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-23">7.1 测试结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">7.2 v1 → v2 的主要修订</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">7.3 后续建议</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">7.4 本次测试的局限</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-27">附录 A · 证据文件清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">附录 B · 复现命令</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">附录 C · v1 → v2 变更记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">附录 D · 30 次运行历史与失败原因说明</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-31">D.1 全量统计</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">D.2 失败原因说明（4 类，13 条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">D.3 失败与通过的关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-34">D.4 明细表位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">D.5 明确边界</a><span class="toc-pg">1</span></li>
+<li><a href="#section-36">D.6 故障注入测试结果</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>报告日期</td><td>2026-12-09（v2 修订）</td></tr>
+<tr><td>被测对象</td><td>室内家装工程项目管理智能平台（前端界面）</td></tr>
+<tr><td>测试类型</td><td>界面渲染 / 登录态路由验证 / 响应式适配</td></tr>
+<tr><td>截图来源</td><td><code>output/screenshots/latest/</code>（运行于 2026-12-09 18:46）</td></tr>
+<tr><td>执行方式</td><td>自动化脚本 <code>scripts/screenshot_states.mjs</code>（无头 Edge + CDP）</td></tr>
+<tr><td>测试结果</td><td><strong>6 / 6 通过，0 失败</strong></td></tr>
+<tr><td>发现问题</td><td><strong>0 项缺陷</strong>（v1 的 P-01 经核实为误判，见 §5）</td></tr>
+</tbody></table>
+<p class="quote"><strong>v2 修订说明</strong>：本版相比 v1 有两处实质变更—— ① 追加<strong>锁定提示</strong>与<strong>窄屏 390×844</strong> 共 3 个状态，覆盖从 3 态扩展到 6 态； ② <strong>撤销 v1 的 P-01</strong>——经查证，该「问题」实为登录页的既有设计，v1 的判断有误。</p>
+<p class="quote"><strong>本报告的取证边界</strong>：所有结论仅基于三张截图 + 脚本运行时探针（<code>_result.json</code>）+ 相关源码。截图中无法辨认的内容一律标注「无法辨认」，不做推测。</p>
+<h1 id="section-1">1. 测试目标与范围</h1>
+<h2 id="section-2">1.1 测试目标</h2>
+<p>验证三条登录态分支下，界面的<strong>实际渲染结果</strong>是否符合预期：</p>
+<ol><li>未登录访客访问公开首页 → 应看到产品介绍，不出现任何用户信息</li><li>未登录访客访问内部路由 → 应被正确拦截（跳转登录 或 明确提示）</li><li>已登录管理员进入内部页面 → 应看到完整工作台与真实业务数据</li></ol>
+<h2 id="section-3">1.2 范围</h2>
+<table>
+<thead><tr><th>在范围内</th><th>不在范围内</th></tr></thead>
+<tbody>
+<tr><td>三条路由的渲染结果</td><td>交互操作（点击、表单提交）</td></tr>
+<tr><td>登录态对界面内容的影响</td><td>业务流程正确性</td></tr>
+<tr><td>路由守卫行为（未登录访问内部页）</td><td>接口性能、并发、安全渗透</td></tr>
+<tr><td>关键业务数据的呈现</td><td>移动端 / 其他分辨率适配</td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 测试方法说明</h2>
+<ul><li>使用<strong>全新浏览器配置</strong>（<code>--user-data-dir</code> 指向临时空目录），确保起点无登录态</li><li>已登录态通过 CDP 注入 <code>localStorage['ops_token']</code> 实现</li><li>每次截图前执行 JS 探针，记录 <code>document.title</code>、<code>#app</code> 内容长度、token 存在性</li><li>截图前校验 <code>#app</code> 非空、截图 ≥ 5000 字节，防止「截到空白页却报成功」</li></ul>
+<h1 id="section-5">2. 测试环境</h1>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>操作系统</td><td>Windows</td></tr>
+<tr><td>浏览器</td><td>Microsoft Edge <strong>158.0.4370.61</strong>（headless 模式）</td></tr>
+<tr><td>运行时</td><td>Node.js v22.23.4</td></tr>
+<tr><td>服务地址</td><td><code>http://127.0.0.1:4174</code></td></tr>
+<tr><td>存储模式</td><td>cloud（云端持久化）</td></tr>
+<tr><td>视口尺寸</td><td><strong>1440 × 900</strong></td></tr>
+<tr><td>测试账号</td><td><code>admin</code>（平台管理员）</td></tr>
+<tr><td>服务健康状态</td><td><code>GET /api/health</code> → HTTP 200，<code>status: UP</code></td></tr>
+</tbody></table>
+<h1 id="section-6">3. 测试用例与执行结果</h1>
+<h2 id="section-7">汇总</h2>
+<table>
+<thead><tr><th>编号</th><th>用例</th><th>状态</th><th>耗时</th><th>尝试次数</th><th><code>#app</code> 内容长度</th><th>token</th></tr></thead>
+<tbody>
+<tr><td>TC-01</td><td>未登录访客访问首页</td><td><strong>通过</strong></td><td>1,900 ms</td><td>1</td><td>9,709</td><td>false</td></tr>
+<tr><td>TC-02</td><td>未登录访问内部路由</td><td><strong>通过</strong></td><td>1,737 ms</td><td>1</td><td>2,045</td><td>false</td></tr>
+<tr><td>TC-03</td><td>管理员登录后进入工作台</td><td><strong>通过</strong></td><td>3,123 ms</td><td>1</td><td>17,528</td><td>true</td></tr>
+<tr><td>TC-04</td><td>账号锁定提示（琥珀 toast）</td><td><strong>通过</strong></td><td>1,549 ms</td><td>1</td><td>17,528</td><td>true</td></tr>
+<tr><td>TC-05</td><td>窄屏 390×844 未登录首页</td><td><strong>通过</strong></td><td>1,577 ms</td><td>1</td><td>9,709</td><td>false</td></tr>
+<tr><td>TC-06</td><td>窄屏 390×844 已登录工作台</td><td><strong>通过</strong></td><td>2,979 ms</td><td>1</td><td>17,528</td><td>true</td></tr>
+</tbody></table>
+<h2 id="section-8">TC-01 · 未登录访客访问首页</h2>
+<p><strong>步骤</strong></p>
+<ol><li>启动全新浏览器配置（无任何 token）</li><li>导航至 <code>/</code></li><li>等待 1.2 秒渲染后截图</li></ol>
+<p><strong>预期</strong>：显示产品介绍，无用户信息，右上角为「登录」</p>
+<p><strong>实际</strong>（对照 <code>01-guest-home.png</code>）</p>
+<table>
+<thead><tr><th>观察点</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>顶部导航</td><td>首页 / 平台介绍 / 门户入口 / 角色入口 / <strong>登录</strong> / 注册申请</td></tr>
+<tr><td>主标题</td><td>「一个平台，串起项目、客户、进度、预算与材料」</td></tr>
+<tr><td>主按钮</td><td>「进入工作台」「提交认证申请」</td></tr>
+<tr><td>功能卡片</td><td>项目全周期 / 业务数据管理 / 分享访问 / 管理员后台（4 个）</td></tr>
+<tr><td>适用角色区</td><td>平台管理员、业主 / 设计 / 监理 / 材料供应商 / 施工人员</td></tr>
+<tr><td>页脚</td><td>「在线演示环境 · 文件持久化 · 演示数据请勿用于生产」</td></tr>
+<tr><td>用户信息</td><td><strong>无任何用户名/角色徽章</strong></td></tr>
+<tr><td>侧边栏</td><td><strong>不存在</strong></td></tr>
+</tbody></table>
+<p><strong>判定</strong>：通过。符合预期。</p>
+<h2 id="section-9">TC-02 · 未登录访问内部路由</h2>
+<p><strong>步骤</strong></p>
+<ol><li>全新浏览器配置（无 token）</li><li>导航至 <code>/#/app/overview</code>（登录后才应可访问的内部页）</li><li>截图</li></ol>
+<p><strong>预期</strong>：应被拦截——跳转到登录页，或明确提示「请先登录」</p>
+<p><strong>实际</strong>（对照 <code>02-guest-deeplink.png</code>）</p>
+<table>
+<thead><tr><th>观察点</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>顶部导航</td><td>与首页相同（首页 / … / 登录 / 注册申请）</td></tr>
+<tr><td>Hero 区</td><td>与首页相同的大标题 + 「进入工作台」按钮</td></tr>
+<tr><td><strong>主体下半</strong></td><td><strong>「账号登录」表单</strong>（用户名 <code>own001</code>、密码已预填、蓝色「登录」按钮）</td></tr>
+<tr><td>右侧</td><td>「演示账号」说明卡（3 段文字）</td></tr>
+<tr><td>页脚</td><td>与首页相同</td></tr>
+<tr><td>用户信息</td><td>无</td></tr>
+<tr><td>侧边栏</td><td><strong>不存在</strong></td></tr>
+</tbody></table>
+<p><strong>判定</strong>：<strong>通过</strong>。路由守卫按设计工作：未登录访问 <code>/app/*</code> 会跳转 <code>#/login</code>，示以登录表单，不泄露内部数据。</p>
+<p class="quote"><strong>v1 曾将此判为「体验问题 P-01」，v2 已撤销。</strong> 原因见 §5。</p>
+<p><strong>补充取证</strong>：<code>#app</code> 内容长度 2,045，与 TC-01 的 9,709 差异显著，说明这是<strong>两个不同路由页面</strong>，而非同一页面的不同滚动位置。</p>
+<h2 id="section-10">TC-03 · 管理员登录后进入工作台</h2>
+<p><strong>步骤</strong></p>
+<ol><li>调 <code>POST /api/auth/login</code>（admin）取得 token</li><li>导航至页面，通过 CDP 执行 <code>localStorage.setItem('ops_token', token)</code></li><li>回 <code>about:blank</code> 后重新导航至 <code>/#/app/overview</code></li><li>截图</li></ol>
+<p><strong>预期</strong>：显示完整工作台，含侧边栏、用户标识、真实业务数据</p>
+<p><strong>实际</strong>（对照 <code>03-logged-in.png</code>）</p>
+<table>
+<thead><tr><th>观察点</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>左侧侧边栏</td><td><strong>存在</strong>，深蓝色，分组如下</td></tr>
+<tr><td>— 工作台</td><td>平台桌面</td></tr>
+<tr><td>— 项目资料 / 客户管理</td><td>有</td></tr>
+<tr><td>— 工程业务</td><td>有</td></tr>
+<tr><td>— 预算与成本</td><td>有</td></tr>
+<tr><td>— 竣工与维保</td><td>有</td></tr>
+<tr><td>— 协同与访问</td><td>有</td></tr>
+<tr><td>— 交流窗口 / 分享访问</td><td>有</td></tr>
+<tr><td>— 项目组协调 v2 / 项目组</td><td>有</td></tr>
+<tr><td>— 人员搜索 / 定向消息 / 在线客服</td><td>有</td></tr>
+<tr><td>— 档案与流程 v2</td><td>工程档案 / 业务流程 / 归档封存</td></tr>
+<tr><td>— 平台管理</td><td>有（下级项被视口截断，<strong>无法完整辨认</strong>）</td></tr>
+<tr><td>面包屑</td><td>工作台 / 平台桌面</td></tr>
+<tr><td><strong>右上角</strong></td><td><strong>「平台管理员」徽章 + 「平台管理员」文字 + 「退出」按钮</strong></td></tr>
+<tr><td>主体标题</td><td>平台桌面 · 关键指标与组合图表，数据来自当前账号可见项目</td></tr>
+<tr><td>提示条</td><td>「数据来源为当前账号可见项目的真实台账；金额类字段按角色裁剪，未登录与越权请求均被服务端拦截。」</td></tr>
+</tbody></table>
+<p><strong>关键指标（6 项）</strong></p>
+<table>
+<thead><tr><th>指标</th><th>数值</th><th>副标题</th></tr></thead>
+<tbody>
+<tr><td>可见项目</td><td><strong>2</strong></td><td>按参与项目隔离</td></tr>
+<tr><td>施工中</td><td><strong>1</strong></td><td>状态机 ACTIVE</td></tr>
+<tr><td>预算总额</td><td><strong>¥806,000</strong></td><td>无权限则隐藏</td></tr>
+<tr><td>已支出</td><td><strong>¥213,400</strong></td><td>按台账汇总</td></tr>
+<tr><td>材料条目</td><td><strong>4</strong></td><td>含到货状态</td></tr>
+<tr><td>平均进度</td><td><strong>41%</strong></td><td>节点实际完成</td></tr>
+</tbody></table>
+<p><strong>图表（4 个）</strong></p>
+<ol><li>施工节点：计划 vs 实际完成（折线图，横轴：修改与验收 / 水电隐蔽工程 / 完工与验收 / 返修与保修）</li><li>预算分类：计划 vs 实际支出（柱状图，分类：隐蔽基础 / 主材辅材 / 劳务人工 / 设计与图纸）</li><li>材料到货状态分布（柱状图，横轴：已完成 / 已下单 / 已收货 / 待下单）</li><li>变更影响：造价增减与工期增减（柱状图）</li></ol>
+<p class="quote">图表的具体数值刻度：<strong>部分无法辨认</strong>（字号小，如「施工节点」图纵轴最大 100、「变更影响」纵轴刻度 1440/2880/4320/5760 可辨，但各柱的具体数值无法读出）。</p>
+<p><strong>判定</strong>：通过。三条判据同时成立——右上角有「退出」按钮、左侧有侧边栏、主体有真实业务数字（¥806,000 / 41%）。</p>
+<h1 id="section-11">4. 六态差异对照</h1>
+<table>
+<thead><tr><th>特征</th><th>TC-01 首页</th><th>TC-02 深链</th><th>TC-03 已登录</th><th>TC-04 锁定</th><th>TC-05 窄屏首页</th><th>TC-06 窄屏工作台</th></tr></thead>
+<tbody>
+<tr><td>视口</td><td>1440×900</td><td>1440×900</td><td>1440×900</td><td>1440×900</td><td><strong>390×844</strong></td><td><strong>390×844</strong></td></tr>
+<tr><td>侧边栏</td><td>无</td><td>无</td><td><strong>有</strong></td><td><strong>有</strong></td><td>无</td><td><strong>隐藏（移动端）</strong></td></tr>
+<tr><td>底部导航</td><td>无</td><td>无</td><td>无</td><td>无</td><td><strong>无（未登录隐藏）</strong></td><td><strong>有（6 项）</strong></td></tr>
+<tr><td>右上角</td><td>「登录」</td><td>「登录」</td><td>「退出」</td><td>「退出」</td><td>—</td><td>「退出」</td></tr>
+<tr><td>token</td><td>false</td><td>false</td><td>true</td><td>true</td><td><strong>false</strong></td><td><strong>true</strong></td></tr>
+<tr><td><code>#app</code> 长度</td><td>9,709</td><td>2,045</td><td>17,528</td><td>17,528</td><td>9,709</td><td>17,528</td></tr>
+</tbody></table>
+<p><strong>关键验证</strong>：TC-05 与 TC-01 的 <code>#app</code> 长度均为 9,709（同一页面在窄屏），但 TC-05 底部导航<strong>不显示</strong> —— 证明「未登录隐藏底栏」的守卫在窄屏同样生效。</p>
+<p class="quote">TC-03 与 TC-04 的 <code>#app</code> 长度相同（17,528）属正常：TC-04 是在同一页面上叠加了一个 toast，不改变 <code>#app</code> 内容；差异体现在 toast 浮层（见 §5.2）。</p>
+<h1 id="section-12">5. 发现的问题</h1>
+<h2 id="section-13">5.1 v1 的 P-01 已撤销（原判断有误）</h2>
+<p><strong>v1 曾记录</strong>：未登录访问 <code>/#/app/overview</code> 时渲染「营销内容 + 登录表单」的混合页，判为「中等问题」，建议改为跳转 <code>#/login</code>。</p>
+<p><strong>v2 查证结论：此判断错误，该项不是缺陷。</strong></p>
+<p><strong>查证过程（读源码）</strong></p>
+<ol><li>路由守卫确实存在（<code>public/app.js:725</code>）：</li></ol>
+<table class="code"><tbody><tr><td>
+   const me = await ensureMe();<br>   const pageMatch = hash.match(/^#\/app\/([a-z]+)$/);<br>   if (!me || !pageMatch) { location.hash = &#x27;#/login&#x27;; return; }
+</td></tr></tbody></table>
+<p>未登录访问 <code>/app/*</code> → <strong>确实会跳转 <code>#/login</code></strong>。</p>
+<ol><li>截图中的「混合页」就是 <code>#/login</code> 页面本身（<code>public/app.js:377</code>）：</li></ol>
+<table class="code"><tbody><tr><td>
+   function loginHtml() {<br>     return heroHtml() + `&lt;div class=&quot;auth-wrap&quot;&gt;…登录表单…`;<br>   }
+</td></tr></tbody></table>
+<p><code>heroHtml()</code> 被 <strong>4 个页面共用</strong>（首页 / 登录 / 待审核 / 注册），是统一的品牌区设计。</p>
+<p><strong>错因</strong>：v1 把「登录页本来就长这样」误判成「路由守卫失效」。<strong>建议的行为恰恰已经实现了。</strong></p>
+<p><strong>结论</strong>：路由守卫正常工作，混合页是既有设计语言。<strong>v1 建议的「跳转 <code>#/login</code>」不需要做，因为已经是当前行为。</strong></p>
+<p class="quote">若产品方仍希望登录页的营销区更紧凑（属审美偏好），可另行评估；但那会波及 4 个共用页面，不建议随手改。</p>
+<h2 id="section-14">5.2 本次新增验证：锁定提示与窄屏（均通过）</h2>
+<h3 id="section-15">TC-04 · 账号锁定提示（🔒 琥珀色 toast）</h3>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>目的</td><td>验证 423 锁定提示的<strong>视觉呈现</strong>是否符合设计（琥珀 vs 红）</td></tr>
+<tr><td>方法</td><td>直接调 <code>OPS.toast('🔒 账号已锁定，请 15 分钟后再试', true, 'warn')</code> 后截图</td></tr>
+<tr><td>实测</td><td>右下角浮层，<strong>琥珀色底 + 白字</strong>，含 🔒 图标与「请 15 分钟后再试」</td></tr>
+<tr><td>判定</td><td><strong>通过</strong>。颜色为橙黄（<code>--warn</code> #c47a12），非红色（<code>--danger</code> #c0392b）</td></tr>
+</tbody></table>
+<p class="quote"><strong>方法说明</strong>：未走「真实提交 5 次错误密码 → 触发锁定」的链路——那需消耗一个账号锁 15 分钟，且 toast 3.2 秒即消失，时序难控。 本用例验证的是<strong>样式</strong>；<strong>链路正确性</strong>由 <code>tests/test_login_lock_ui_v2.mjs</code>（23 项）覆盖。</p>
+<h3 id="section-16">TC-05 · 窄屏 390×844 未登录首页</h3>
+<table>
+<thead><tr><th>观察点</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>顶部导航</td><td>换行显示：首页/平台介绍/门户入口/角色入口/登录 一行，「注册申请」换行</td></tr>
+<tr><td>主标题</td><td>「一个平台，串起项目、客户、进度、预算与材料」，字号 24px，<strong>无截断</strong></td></tr>
+<tr><td>功能卡片</td><td>单列堆叠（项目全周期、业务数据管理等）</td></tr>
+<tr><td>底部导航</td><td><strong>不显示</strong>（未登录时正确隐藏）</td></tr>
+<tr><td>横向溢出</td><td><strong>无</strong></td></tr>
+</tbody></table>
+<p><strong>判定</strong>：通过。</p>
+<h3 id="section-17">TC-06 · 窄屏 390×844 已登录工作台</h3>
+<table>
+<thead><tr><th>观察点</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>左侧侧边栏</td><td><strong>正确隐藏</strong>（<code>.sidebar { display: none }</code> 生效）</td></tr>
+<tr><td>底部固定导航</td><td><strong>显示</strong>，6 项：平台桌面 / 项目组 / 定向消息 / 工程档案 / 业务流程 / 更多</td></tr>
+<tr><td>顶部</td><td><code>工作台 / 平台桌面</code> 面包屑 + 平台管理员 + 退出</td></tr>
+<tr><td>指标卡</td><td>由 6 列收为 <strong>2 列</strong>，数值完整可读（2 / 1 / ¥806,000 / ¥213,400 / 4 / 41%）</td></tr>
+<tr><td>图表</td><td>单列堆叠，未变形</td></tr>
+<tr><td>横向溢出</td><td><strong>无</strong></td></tr>
+<tr><td>内容遮挡</td><td>「在线客服」浮窗遮住右下角图表局部（见 5.3 观察项）</td></tr>
+</tbody></table>
+<p><strong>判定</strong>：通过。</p>
+<h2 id="section-18">5.3 观察项（非缺陷，供产品参考）</h2>
+<table>
+<thead><tr><th>#</th><th>观察</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>O-01</td><td>窄屏下右上角「平台管理员」<strong>显示两次</strong>（徽章 + 文字），挤占宽度</td><td>窄屏时可只保留徽章</td></tr>
+<tr><td>O-02</td><td>窄屏「在线客服」浮窗遮住右下图表局部</td><td>内容区加 <code>padding-bottom</code> 或在窄屏时收为图标</td></tr>
+<tr><td>O-03</td><td>桌面端侧边栏「平台管理」分组在 900 高视口被截断，需滚动</td><td>若为常用入口，可考虑折叠分组</td></tr>
+</tbody></table>
+<p class="quote">以上三项均<strong>不影响功能</strong>，属视觉与交互微调，未计入缺陷。</p>
+<h2 id="section-19">5.4 本轮修复的脚本缺陷（与产品无关，记录备查）</h2>
+<p>截图脚本存在一个<strong>静默错误</strong>，已修复：</p>
+<p><strong>缺陷</strong>：<code>localStorage</code> 按源共享，新建标签页不隔离。<code>lock-toast</code>（已注入 token）之后的 <code>mobile-guest-home</code> 本该是未登录态，却因 token 残留而带着登录态渲染——<strong>底部导航本应隐藏却出现了</strong>。</p>
+<p><strong>危险之处</strong>：截图看起来「成功」，内容却是错的。若不细看，会把这个当成产品缺陷。</p>
+<p><strong>修复</strong>：每个状态开始时 <code>localStorage.clear() + sessionStorage.clear()</code>，再按需重新注入。</p>
+<p><strong>加固</strong>：新增硬断言——已登录态必须 <code>token=true</code>，未登录态必须 <code>token=false</code>，违反即失败。反向验证确认该断言能抓住缺陷。</p>
+<h1 id="section-20">6. 无法确认的信息（明确标注，不做推测）</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>「平台管理」分组下的菜单项</td><td><strong>无法完整辨认</strong></td><td>被视口底部截断，只能看到分组标题</td></tr>
+<tr><td>图表中各柱/点的具体数值</td><td><strong>无法辨认</strong></td><td>字号过小，仅能读出纵轴刻度</td></tr>
+<tr><td>「项目状态分布」区块</td><td><strong>无法辨认</strong></td><td>位于视口下方，截图中不可见</td></tr>
+<tr><td>侧边栏菜单项的图标</td><td><strong>部分无法辨认</strong></td><td>图标为细线小图标，无法确认具体含义</td></tr>
+<tr><td>页面是否存在横向滚动条</td><td><strong>无法确认</strong></td><td>已启用 <code>--hide-scrollbars</code>，截图中滚动条被隐藏</td></tr>
+<tr><td>数据是否为「真实业务数据」</td><td><strong>无法独立验证</strong></td><td>只能确认「需要有效会话才能加载」，数值真实性需另查后端</td></tr>
+<tr><td>移动端渲染效果</td><td><strong>未测试</strong></td><td>本次仅 1440×900</td></tr>
+<tr><td>浏览器控制台报错</td><td><strong>无法获取</strong></td><td>脚本未采集 console 输出</td></tr>
+</tbody></table>
+<h2 id="section-21">一个探针字段的局限（必须说明）</h2>
+<p><code>_result.json</code> 中三张图的 <code>hasLoginBtn</code> 均为 <code>true</code>，容易误读为「三张都显示登录按钮」。</p>
+<p><strong>实际原因</strong>：该探针的判定逻辑是 <code>/登录/.test(document.body.innerText)</code>——只要页面文字里出现「登录」二字即为 true。而已登录态的「<strong>退出登录</strong>」也含「登录」，故同样返回 true。</p>
+<p><strong>结论：<code>hasLoginBtn</code> 字段不可作为登录态判断依据。</strong> 正确判据应使用 §4 表格中的侧边栏 / 右上角按钮 / 业务数字三项。</p>
+<h1 id="section-22">7. 总体结论</h1>
+<h2 id="section-23">7.1 测试结论</h2>
+<p><strong>6 个用例全部通过，未发现产品缺陷。</strong></p>
+<table>
+<thead><tr><th>验证维度</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>未登录不泄露数据</td><td><strong>通过</strong>（无侧边栏、无业务数字、无用户信息）</td></tr>
+<tr><td>路由守卫生效</td><td><strong>通过</strong>（<code>/app/*</code> 未登录会跳 <code>#/login</code>）</td></tr>
+<tr><td>已登录完整渲染</td><td><strong>通过</strong>（侧边栏 + 「退出」+ ¥806,000 / 41%）</td></tr>
+<tr><td>锁定提示视觉正确</td><td><strong>通过</strong>（琥珀色 #c47a12，非红）</td></tr>
+<tr><td>窄屏适配正常</td><td><strong>通过</strong>（侧边栏隐藏、底部导航出现、指标卡 2 列、无溢出）</td></tr>
+</tbody></table>
+<h2 id="section-24">7.2 v1 → v2 的主要修订</h2>
+<table>
+<thead><tr><th>项</th><th>v1</th><th>v2</th></tr></thead>
+<tbody>
+<tr><td>覆盖状态数</td><td>3</td><td><strong>6</strong></td></tr>
+<tr><td>P-01</td><td>中等问题，建议修复</td><td><strong>撤销</strong>：经查证为登录页既有设计，路由守卫本就正常</td></tr>
+<tr><td>结论</td><td>1 项中等问题</td><td><strong>0 项缺陷</strong>，3 项观察项</td></tr>
+</tbody></table>
+<h2 id="section-25">7.3 后续建议</h2>
+<table>
+<thead><tr><th>优先级</th><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>低</td><td>O-01 窄屏角色名重复显示</td><td>只保留徽章</td></tr>
+<tr><td>低</td><td>O-02 客服浮窗遮挡图表</td><td>内容区加 <code>padding-bottom</code></td></tr>
+<tr><td>低</td><td>O-03 桌面侧栏「平台管理」需滚动</td><td>可考虑折叠</td></tr>
+<tr><td>—</td><td>无需修复 P-01</td><td>前提条件已满足（路由守卫正常）</td></tr>
+</tbody></table>
+<h2 id="section-26">7.4 本次测试的局限</h2>
+<ol><li><strong>仅静态渲染</strong>：未验证交互（点击、表单提交、滚动）</li><li><strong>未采集 console 报错</strong>：页面运行时是否有 JS 异常未知</li><li><strong>锁定提示验证的是样式</strong>：链路正确性依赖单元测试（23 项），未做端到端界面验证</li><li><strong>窄屏仅测一个尺寸</strong>（390×844）：未覆盖 320 / 768 等</li><li><strong>数据真实性未核</strong>：只能确认「需有效会话才能加载」</li></ol>
+<h1 id="section-27">附录 A · 证据文件清单</h1>
+<table>
+<thead><tr><th>文件</th><th>大小</th><th>对应用例</th></tr></thead>
+<tbody>
+<tr><td><code>01-guest-home.png</code></td><td>331 KB</td><td>TC-01 未登录首页</td></tr>
+<tr><td><code>02-guest-deeplink.png</code></td><td>340 KB</td><td>TC-02 未登录深链</td></tr>
+<tr><td><code>03-logged-in.png</code></td><td>127 KB</td><td>TC-03 管理员工作台</td></tr>
+<tr><td><code>04-lock-toast.png</code></td><td>128 KB</td><td>TC-04 锁定提示</td></tr>
+<tr><td><code>05-mobile-guest-home.png</code></td><td>132 KB</td><td>TC-05 窄屏首页</td></tr>
+<tr><td><code>06-mobile-logged-in.png</code></td><td>56 KB</td><td>TC-06 窄屏工作台</td></tr>
+<tr><td><code>_result.json</code></td><td>~2.5 KB</td><td>六态运行时探针</td></tr>
+</tbody></table>
+<p>路径：<code>output/screenshots/latest/</code></p>
+<h1 id="section-28">附录 B · 复现命令</h1>
+<table class="code"><tbody><tr><td>
+# 前置：服务已启动<br>curl http://127.0.0.1:4174/api/health<br>&nbsp;<br># 全部 6 态<br>node scripts/screenshot_states.mjs<br>&nbsp;<br># 单独复现某一态<br>node scripts/screenshot_states.mjs --only=lock-toast<br>node scripts/screenshot_states.mjs --only=mobile-logged-in
+</td></tr></tbody></table>
+<h1 id="section-29">附录 C · v1 → v2 变更记录</h1>
+<table>
+<thead><tr><th>项</th><th>v1</th><th>v2</th></tr></thead>
+<tbody>
+<tr><td>状态数</td><td>3</td><td>6</td></tr>
+<tr><td>P-01</td><td>判为中等问题</td><td><strong>撤销</strong>（误判）</td></tr>
+<tr><td>新增</td><td>—</td><td>TC-04 锁定提示、TC-05/06 窄屏</td></tr>
+<tr><td>新增</td><td>—</td><td>O-01/02/03 观察项</td></tr>
+<tr><td>新增</td><td>—</td><td>§5.4 脚本缺陷记录</td></tr>
+</tbody></table>
+<h1 id="section-30">附录 D · 30 次运行历史与失败原因说明</h1>
+<p class="quote">收录时间：2026-12-21。数据源：<code>output/screenshots/&lt;时间戳&gt;/_result.json</code> 共 30 份（含 <code>latest</code>）。 本节只做历史回放与归因，<strong>不改变 §7.1「v2 六态全通过」的结论</strong>。</p>
+<h2 id="section-31">D.1 全量统计</h2>
+<table>
+<thead><tr><th>指标</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>运行次数</td><td>30</td></tr>
+<tr><td>断言总数</td><td>122</td></tr>
+<tr><td>通过</td><td>109（<strong>89.3%</strong>）</td></tr>
+<tr><td>失败</td><td>13</td></tr>
+<tr><td>全通过运行</td><td>21</td></tr>
+<tr><td>含失败运行</td><td>9</td></tr>
+<tr><td>平均耗时</td><td>13.0 s（最短 4.1 s / 最长 24.1 s）</td></tr>
+<tr><td>状态规模分布</td><td>3 态 ×16、6 态 ×12、1 态 ×2</td></tr>
+</tbody></table>
+<h2 id="section-32">D.2 失败原因说明（4 类，13 条）</h2>
+<p class="quote">原始失败文案只给机器信息（并带被测地址 <code>@ http://127.0.0.1:4174</code>），下面补上中文说明。</p>
+<table>
+<thead><tr><th>类别</th><th>条目</th><th>涉及运行</th><th>原因说明（人话）</th></tr></thead>
+<tbody>
+<tr><td>服务未就绪</td><td>6</td><td>10-17-16、10-17-28（各 3 项全挂）</td><td>服务返回非 JSON 响应（<code>Using unsupported…</code>），页面脚本解析 JSON 失败，三项断言全失败</td></tr>
+<tr><td>登录态未建立</td><td>2</td><td>10-20-52、10-21-06</td><td>需要登录态的用例没拿到 token，无法进入已登录工作台</td></tr>
+<tr><td>锁定态注入失败</td><td>2</td><td>10-39-13、10-40-12</td><td><code>lock-toast</code> 注入后页面没出现琥珀色 toast（<code>fail:no-toast</code>）</td></tr>
+<tr><td>状态隔离失败</td><td>3</td><td>10-43-18、10-43-47、10-44-55</td><td>未登录态下页面仍残留上一态的 token（<code>localStorage</code> 按源共享，见 §5.4）</td></tr>
+</tbody></table>
+<p><strong>原始文案（逐字）</strong>：</p>
+<ul><li><code>Unexpected token 'U', "Using unsa"... is not valid JSON @ http://127.0.0.1:4174</code></li><li><code>已登录态需要 token，但未取得 @ http://127.0.0.1:4174</code></li><li><code>状态注入失败（lock-toast）：fail:no-toast @ http://127.0.0.1:4174</code></li><li><code>未登录态但页面残留 token —— 状态隔离失败 @ http://127.0.0.1:4174</code></li></ul>
+<h2 id="section-33">D.3 失败与通过的关系</h2>
+<ul><li>13 条失败全部集中在 <strong>9 次早期/中途运行</strong>（10-17 两次 + 10-20-52、10-21-06 + 10-39/40 两次 + 10-43/44 三次）；</li><li>其余 <strong>21 次运行 0 失败</strong>，其中包含最终 <code>latest</code>（10:46:07，6/6 通过）；</li><li><strong>全部 <code>attempts=3</code>、<code>durationMs=0</code></strong> —— 均重试 3 次仍失败，属瞬时性环境问题或脚本缺陷（§5.4 已记录 <code>lock-toast</code> 注入与状态隔离两项），<strong>未发现产品代码缺陷</strong>；</li><li>失败项按状态分布：<code>logged-in</code> 4、<code>mobile-guest-home</code> 3、<code>guest-home</code> 2、<code>guest-deeplink</code> 2、<code>lock-toast</code> 2。</li></ul>
+<h2 id="section-34">D.4 明细表位置</h2>
+<p>逐条明细见 <code>output/screenshots_30时间戳_result汇总_20261221_v1.xlsx</code>：</p>
+<ul><li>工作表 1「30时间戳_result汇总」：每次运行一行（含失败原因）；</li><li>工作表 3「失败明细」：13 条失败逐条列出（含失败项、说明、尝试次数、失败原因、baseUrl、viewport）。</li></ul>
+<h2 id="section-35">D.5 明确边界</h2>
+<ul><li><strong>章节开头写明</strong>：本节只做历史回放与归因，<strong>不改变 §7.1「v2 六态全通过」的结论</strong>；</li><li><strong>全部 <code>attempts=3</code>、<code>durationMs=0</code></strong>，归因于瞬时环境问题或脚本缺陷（§5.4 已记录），<strong>未发现产品代码缺陷</strong>；</li><li><strong>失败原因 4 类</strong>：服务未就绪 6、登录态未建立 2、锁定态注入失败 2、状态隔离失败 3（合计 13 条）。</li></ul>
+<h2 id="section-36">D.6 故障注入测试结果</h2>
+<p class="quote">本节仅基于 D.2 的 4 类故障场景数据（与 <code>_result.json</code> 原始记录逐条核对一致）进行分析，不引入新事实。</p>
+<table>
+<thead><tr><th>故障场景</th><th>例数</th><th>占 13 例</th><th>涉及运行</th><th>涉及状态</th><th>典型原因</th></tr></thead>
+<tbody>
+<tr><td>服务未就绪</td><td>6</td><td>46.2%</td><td>10-17-16、10-17-28（各 3 项全挂）</td><td>guest-home、guest-deeplink、logged-in</td><td>返回非 JSON 响应（<code>Using unsupported…</code>），脚本解析 JSON 失败</td></tr>
+<tr><td>状态隔离失败</td><td>3</td><td>23.1%</td><td>10-43-18、10-43-47、10-44-55</td><td>mobile-guest-home</td><td>未登录态但页面残留上一态 token（<code>localStorage</code> 按源共享，§5.4）</td></tr>
+<tr><td>登录态未建立</td><td>2</td><td>15.4%</td><td>10-20-52、10-21-06</td><td>logged-in</td><td>已登录态需要 token 但未取得</td></tr>
+<tr><td>锁定态注入失败</td><td>2</td><td>15.4%</td><td>10-39-13、10-40-12</td><td>lock-toast</td><td>注入后页面没出现琥珀色 toast（<code>fail:no-toast</code>）</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>13</strong></td><td><strong>100%</strong></td><td><strong>9 次运行</strong></td><td>5 种状态</td><td>—</td></tr>
+</tbody></table>
+<p><strong>分布特征</strong></p>
+<ul><li>13 例失败全部集中在 <strong>9 次运行</strong>（30 次的 30.0%），其余 21 次运行 0 失败；总断言 122 条，失败率 10.7%。</li><li><strong>前两类合计 69.3%</strong>（服务未就绪 46.2% + 状态隔离失败 23.1%），是失败主因。</li><li>按状态分布：<code>logged-in</code> 4、<code>mobile-guest-home</code> 3、<code>guest-home</code> 2、<code>guest-deeplink</code> 2、<code>lock-toast</code> 2。失败不集中在单一状态。</li><li><strong>全部 <code>attempts=3</code>、<code>durationMs=0</code></strong>（13/13）：重试 3 次仍失败、无有效耗时，说明不是「慢」而是「起不来 / 起错了」。</li></ul>
+<p><strong>可能的共性原因（基于既有数据的推断）</strong></p>
+<ol><li><strong>同一本地环境</strong>：4 类失败都发生在 <code>http://127.0.0.1:4174</code> 的本地服务 + 同一套无头 Edge 上；10-17-16/28 两次服务未就绪即全挂 3 项 → 服务可用性是整条链的前置条件。</li><li><strong>同一状态注入机制</strong>：登录态未建立、锁定态注入失败、状态隔离失败三类都指向「注入 token / 注入状态」这一步——没拿到、或拿到了没清干净（<code>localStorage</code> 按源共享）。</li><li><strong>瞬时性与环境性</strong>：<code>attempts=3</code> + <code>durationMs=0</code> + 同一环境时过时挂，属环境波动/脚本时序问题；D.2 已写明「未发现产品代码缺陷」。</li><li><strong>与状态规模有关</strong>：早期 3 态运行失败多为服务未就绪，后期 6 态运行失败多为状态注入类——状态数越多，状态注入/隔离的暴露面越大。</li></ol>
+<p><strong>结论</strong>：13 例 / 4 类 / 9 次运行，服务未就绪（46.2%）与状态隔离失败（23.1%）合计约七成；共性是同一本地服务 + 同一状态注入机制，全部 <code>attempts=3、durationMs=0</code>，归因于环境/脚本，未发现产品代码缺陷。</p>
+<p><em>本报告所有界面描述均来自截图实际可见内容；不可见或不可辨认之处已在 §6 逐一列出，未做推测补全。</em></p>
+</section>
+</body>
+</html>

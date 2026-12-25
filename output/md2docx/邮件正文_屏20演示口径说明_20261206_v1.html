@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>邮件正文 · 内部团队版（可直接复制发送）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">邮件正文 · 内部团队版（可直接复制发送）</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">版本 A · 简短版（推荐，团队群发）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">版本 B · 详述版（适合发给需要完整背景的同事）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">一、质保 7 条的成因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">二、这算不算 bug —— 是，已修</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">三、时区显示修复（已上线）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">四、当前状态</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">附：发送备忘</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>附件</strong>：<code>屏20演示口径说明_质保7条_20261206_v1.pdf</code>（<strong>v2</strong>，3 页）+ 同名 <code>.docx</code></p>
+<p class="quote"><strong>受众</strong>：内部团队（研发 / 测试 / 产品）。本版含技术缺口分析与修复建议， <strong>不要转发给客户或业主</strong> —— 对外沟通版请另拟，去掉第三节缺口细节。</p>
+<h1 id="section-1">版本 A · 简短版（推荐，团队群发）</h1>
+<p><strong>主题</strong>：【内部】屏 20 质保 7 条的来龙去脉 + 去重缺口已修</p>
+<p>各位，</p>
+<p>附件是我今天核屏 20 数据时整理的说明，两件事同步一下。</p>
+<p><strong>一、屏 20 质保显示 7 条，是两批数据叠加</strong></p>
+<table class="code"><tbody><tr><td>
+war-001  水电隐蔽工程  2031-11-03   ← seed 预置<br>war-002  防水工程      2031-11-03   ← seed 预置<br>war-003  水电隐蔽工程  2031-12-06   ← 签署生成<br>war-004  防水工程      2031-12-06   ← 签署生成<br>war-005  泥瓦工程      2031-12-06   ← 签署生成<br>war-006  木作工程      2031-12-06   ← 签署生成<br>war-007  油漆涂料工程  2031-12-06   ← 签署生成
+</td></tr></tbody></table>
+<p>到期日不同是因为起算日不同：<code>2031-11-03</code> = 种子按 2026-11-03 + 5 年；<code>2031-12-06</code> = 今天签署日 + 5 年。两个都对。</p>
+<p><strong>二、这个设计缺口已经修掉了</strong></p>
+<p>签署端点原本按固定清单 <code>WARRANTY_START_ITEMS</code>（5 项）<strong>无条件新建</strong>质保行，生成前不检查该组是否已有同名分项；读取端 <code>warrantyRowsOf</code> 又同时按 <code>legacyProjectId</code>（<code>prj-001</code>）和组编号（<code>PG-001</code>）匹配，于是两批都查出来了。</p>
+<p>真实业务遇不到（组生命周期是「施工中 → 竣工验收 → 质保起算」，验收前不会有质保记录），但 <strong>「重议后重新验收」一旦落地，重复必然再现</strong>——重议流程已经有了。</p>
+<p><strong>已修</strong>（commit <code>81947b8</code>）：签署生成前先取该存储口径下的已有分项名，只补缺失项。三个要点——</p>
+<ol><li>判据与读取端同口径（<code>storageProjectId = legacyProjectId || groupCode</code>），避免「判断说没有、读出来却有」；</li><li>已有条目<strong>只补不改</strong>，不覆盖到期日、不挂本次 <code>acceptanceId</code>；</li><li>响应 <code>warranties</code> 语义收窄为<strong>本次新建的分项</strong>。</li></ol>
+<p>验证：该组用例 18/18；全量 328 项 / 327 通过 / 0 失败。原先「18 项断言需同步调整」已落地，实际改为 3 条（seed 已有水电/防水）。</p>
+<p><strong>数据仍保持 7 条不清理</strong>：删 <code>war-003/004</code> 会让水电/防水退回 <code>2031-11-03</code>，与另三项 <code>2031-12-06</code> 起算日不一致；删 seed 的 <code>war-001/002</code> 会破坏 seed 数据模型和测试依赖。关键是——<strong>今后新签署不会再重复，问题不扩大</strong>。</p>
+<p>时区那边也顺手修了，细节见附件，重点：<strong>纯日期字段（planStart/planEnd/until）刻意没做偏移</strong>，因为偏移会把 <code>2026-11-02</code> 改成 <code>11-01</code>，属于把对的改错。这块有 12 项测试守着，别改回去。</p>
+<p>有问题随时找我。</p>
+<h1 id="section-2">版本 B · 详述版（适合发给需要完整背景的同事）</h1>
+<p><strong>主题</strong>：【内部】屏 20 数据核查结论：质保重复的成因、去重修复、时区修复</p>
+<p>各位，</p>
+<p>今天核屏 20（竣工验收 · 质保起算）的真实数据，顺手做完了它的时区验证，一并同步。</p>
+<h2 id="section-3">一、质保 7 条的成因</h2>
+<p>PG-001 现显示 7 条，分两批来源：</p>
+<table>
+<thead><tr><th>记录</th><th>分项</th><th>到期日</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>war-001 / war-002</td><td>水电、防水</td><td>2031-11-03</td><td>seed 预置（2026-11-03 + 5 年）</td></tr>
+<tr><td>war-003 ~ war-007</td><td>五个主要分项</td><td>2031-12-06</td><td>签署生成（2026-12-06 + 5 年）</td></tr>
+</tbody></table>
+<p><strong>技术原因两层：</strong></p>
+<ol><li><strong>写入端不去重</strong>：<code>routeWarrantyAcceptance</code> 里签署时按 <code>WARRANTY_START_ITEMS</code> 逐项 <code>push</code>，没有「该组是否已有同名分项」的判断。代码注释写的是「假设还没验收过的组自然没有质保」——这个假设在真实业务里成立，在演示库里被 seed 打破了。</li><li><strong>读取端双键匹配</strong>：<code>warrantyRowsOf(ref)</code> 用 <code>[legacyProjectId, groupCode]</code> 两个键去 filter <code>warranty</code> 集合。这是为兼容 v1 存量（<code>warranty.projectId = 'prj-001'</code>）而做的归一，但副作用是「seed 的老行」与「签署的新行」同时命中。</li></ol>
+<h2 id="section-4">二、这算不算 bug —— 是，已修</h2>
+<p><strong>严格说：不算线上缺陷，但确实是个缺口，已于今天修复。</strong></p>
+<ul><li>真实项目组不可能先有质保再验收 → 线上不会触发。</li><li>但 <code>重议（renegotiate）</code> 流程已经实现，未来支持「重议后重新验收」时重复必然发生：</li></ul>
+<p><code>warrantyRowsOf</code> 会把两批都返回，屏 20 质保条数翻倍、<code>daysLeft</code> 出现两个起算周期。</p>
+<p><strong>已实施的修复</strong>（commit <code>81947b8</code>）：</p>
+<table class="code"><tbody><tr><td>
+// 修前（engine.js:3807）：无条件全量新建<br>const warrantyRows = WARRANTY_START_ITEMS.map((item) =&gt; { /* 每个都 push */ });<br>&nbsp;<br>// 修后：先取已有分项名，只补缺失项<br>const existingItems = new Set(<br>  this.d.warranty<br>    .filter((x) =&gt; String(x.projectId) === String(storageProjectId))<br>    .map((x) =&gt; String(x.item || &#x27;&#x27;)),<br>);<br>const missingItems = WARRANTY_START_ITEMS.filter((item) =&gt; !existingItems.has(item));<br>const warrantyRows = missingItems.map((item) =&gt; { /* 只建缺的 */ });
+</td></tr></tbody></table>
+<p>三个设计要点：</p>
+<ol><li><strong>判据与读取端同口径</strong>：<code>storageProjectId = legacyProjectId || groupCode</code>，与 <code>warrantyRowsOf</code> 一致。若按组 code 判断而读取按 <code>prj-*</code>，会出现「判断说没有、读出来却有」的错位。</li><li><strong>只补不改</strong>：已有条目不覆盖到期日、不挂本次 <code>acceptanceId</code>，保留其原始来源。</li><li><strong>响应语义收窄</strong>：签署返回的 <code>warranties</code> 现在只含<strong>本次新建的分项</strong>，不再混入既有条目。</li></ol>
+<p><strong>验证</strong>：该组用例 18/18；全量 328 项 / 327 通过 / 0 失败 / 1 跳过。</p>
+<p>（原先这里写的是「18 项断言依赖恰好 5 条，需同步调整」——已同步完成，实际改为 3 条，因为 seed 已有水电/防水。）</p>
+<h2 id="section-5">三、时区显示修复（已上线）</h2>
+<p>顺带说明，这次修的问题比质保重复严重得多：</p>
+<ul><li><strong>现象</strong>：后端全部存 UTC，前端 <code>fmtDT</code> / <code>fmtDate</code> 做纯字符串切片，等于把 UTC 当本地时间显示。UTC+8 下 <code>fmtDT</code> 恒偏 8 小时；<strong><code>fmtDate</code> 每天本地 16:00 之后的记录日期错一天，跨年错一年</strong>。</li><li><strong>影响面</strong>：合同签署日、竣工验收日、质保起算日都在这个区间里，属于「会被当证据看」的字段。</li><li><strong>修法</strong>：新增 <code>fmtLocalDT</code> / <code>fmtLocalDate</code>，替换 42 处调用；<strong>5 处纯日期调用刻意保留 <code>fmtDate</code> 不动</strong>（<code>planStart</code> / <code>planEnd</code> / <code>until</code>），因为它们本身无时刻，偏移会把 <code>2026-11-02</code> 变成 <code>11-01</code>。</li><li><strong>测试</strong>：新增 <code>tests/test_timezone_fmt.mjs</code>（12 项），从 <code>skeleton.js</code> 里按大括号配对<strong>真实抽取</strong>函数来跑，不是复制；另有静态守卫防回退（<code>fmtDate</code> 若再接收 <code>*At</code> 字段会直接红）。</li><li><strong>实测</strong>：屏 22 / 屏 20 / 屏 47 三屏已用 Edge headless + CDP 跑过真实浏览器验证。</li></ul>
+<h2 id="section-6">四、当前状态</h2>
+<ul><li><strong>代码</strong>：时区修复 + 质保去重<strong>均已提交</strong>（去重为 <code>81947b8</code>）</li><li><strong>数据</strong>：演示库 7 条质保<strong>保持原样不清</strong>（用户裁定 A 方案）。理由是两种清理方式都有代价：</li></ul>
+<p>删 <code>war-003/004</code> 会让水电/防水退回 <code>2031-11-03</code>，与另三项 <code>2031-12-06</code> 起算日不一致；</p>
+<p>删 seed 的 <code>war-001/002</code> 会破坏 seed 数据模型与 3 处测试断言 + 1 处验收脚本依赖。</p>
+<ul><li><strong>关键</strong>：<strong>今后任何新签署都不会再产生重复</strong>，问题不扩大。</li><li>备份：<code>D:\backup\cloud-snapshot-20261206-171852</code>（双校验 PASS）</li></ul>
+<p>附件是给演示用的口径说明（对外措辞），内部技术细节以本邮件为准。</p>
+<h1 id="section-7">附：发送备忘</h1>
+<ul><li><strong>附件</strong>：<code>桌面\屏20演示口径说明_质保7条_20261206_v1.pdf</code></li></ul>
+<p>（仓库：<code>docs/屏20演示口径说明_质保7条_20261206_v1.pdf</code>）</p>
+<ul><li><strong>docx 版</strong>：<code>docs/屏20演示口径说明_质保7条_20261206_v1.docx</code></li><li><strong>SHA-256</strong>：<code>43c89b22f8f0727414cb7eff8b4e06825858c24f009953f59660aeb1a115ee58</code></li><li><strong>受众限制</strong>：⚠️ 本版含技术缺口与代码片段，<strong>仅限内部</strong>。对外请用去技术细节的版本。</li></ul>
+<p class="quote">注：本文件为邮件草稿，未被自动发送。Agent 邮箱已开通（eesy9230@agent.qq.com），发送前仍需用户确认。</p>
+</section>
+</body>
+</html>

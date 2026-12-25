@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>404 失败修复说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">404 失败修复说明</p>
+<p class="cover-meta">编制日期：2026-12-18</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、问题现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、影响范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、已定位原因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、具体修复措施</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、验证结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、临时脚本与契约测试</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">6.1 临时冒烟脚本（已删除，未入库）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">6.2 常驻契约测试（已入库）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">6.3 两者的分工与关系</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>FIX-404-20261218-01</td></tr>
+<tr><td>日期</td><td>2026-12-18</td></tr>
+<tr><td>关联需求</td><td>AI 资料员辅助（4 个只读端点）</td></tr>
+<tr><td>当前状态</td><td>已修复（证据已补全）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、问题现象</h1>
+<p>冒烟测试时，新增 4 个端点（<code>GET /api/v2/ai/doc/search</code>、<code>GET /api/v2/ai/doc/summary</code>、<code>GET /api/v2/ai/doc/validate</code>、<code>POST /api/v2/ai/doc/ask</code>）首次请求均返回 404（<code>NOT_FOUND</code>）；其余核心接口访问正常。</p>
+<h1 id="section-2">二、影响范围</h1>
+<ul><li>影响范围仅限上述 4 个新增端点的首次冒烟验证；未发现其他接口异常。</li><li>影响窗口：从服务启动（PID 11084）到重启修复完成之间。</li><li>数据面：无写入，无数据影响（cloud 模式，仅读）。</li></ul>
+<h1 id="section-3">三、已定位原因</h1>
+<p>服务进程未重启，仍在运行旧代码；新增端点未随进程加载，因此请求落到未匹配路由，返回 404。属于<strong>部署/加载时机问题，非代码缺陷</strong>。更细的进程启动时刻与代码写入时刻对照：</p>
+<ul><li><strong>旧进程（PID 11084）启动时刻</strong>：<code>2026-12-18T08:25:03.635Z</code>（UTC，本地 <strong>16:25</strong>）——见 <code>logs/service.out.log</code> 第 866 行 <code>[启动] 2026-12-18T08:25:03.635Z  PID(launcher)=21920  端口 4174  模式 cloud</code>；</li><li><strong>新代码写入时刻</strong>：<code>shared/ai_doc_assist.js</code> <strong>17:09:18</strong>、<code>shared/engine.js</code> <strong>17:13:05</strong>、<code>public/app.js</code> <strong>17:14:57</strong>（本地 UTC+8，文件 mtime）；</li><li><strong>新进程（PID 26352）启动时刻</strong>：<code>2026-12-18T09:17:30.159Z</code>（UTC，本地 <strong>17:17:30</strong>）——见 <code>service_status.mjs</code>「启动于」与 <code>logs/service.pid</code>。</li></ul>
+<p><strong>对照结论</strong>：代码写入（17:09–17:15）<strong>晚于</strong>旧进程启动（16:25），旧进程内存中不存在 <code>/api/v2/ai/doc/*</code> 路由；重启（17:17:30）<strong>晚于</strong>代码写入，新进程加载新代码后 404 消失。</p>
+<h1 id="section-4">四、具体修复措施</h1>
+<ol><li>停止旧服务进程（PID 11084）。</li><li>重启服务，使新代码生效（当前 PID 26352）。</li><li>重启后重跑冒烟，确认 4 个端点返回 200（<code>HTTP 200</code>）。</li></ol>
+<p class="quote">补充：本次仅做服务重启，未改动代码；相关临时冒烟脚本已删除（临时脚本 <code>.smoke_api.mjs</code>、<code>.smoke_detail.mjs</code>，已删除，未入库；常驻契约测试见 <code>tests/test_ai_doc_assist_v2.mjs</code>）。</p>
+<h1 id="section-5">五、验证结果</h1>
+<table>
+<thead><tr><th>端点</th><th>重启前</th><th>重启后</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/v2/ai/doc/search</code></td><td>404</td><td>200（检索 19 条）</td></tr>
+<tr><td><code>GET /api/v2/ai/doc/summary</code></td><td>404</td><td>200（摘要 8 类）</td></tr>
+<tr><td><code>GET /api/v2/ai/doc/validate</code></td><td>404</td><td>200（<code>ok:true</code>）</td></tr>
+<tr><td><code>POST /api/v2/ai/doc/ask</code></td><td>404</td><td>200（命中带理由；未命中返回 <code>null</code>）</td></tr>
+</tbody></table>
+<ul><li>其他关联校验：未登录 → 401；越权类型 → 403；全程无 5xx。</li><li>结论：重启后 4 个端点均返回 200（<code>HTTP 200</code>）、响应结构正确，问题已解决（复验责任人：<strong>QA 工程师</strong>；回归见 <code>tests/test_ai_doc_assist_v2.mjs</code> 23/23）。</li></ul>
+<h1 id="section-6">六、临时脚本与契约测试</h1>
+<h2 id="section-7">6.1 临时冒烟脚本（已删除，未入库）</h2>
+<table>
+<thead><tr><th>脚本</th><th>用途</th><th>覆盖的验证点</th></tr></thead>
+<tbody>
+<tr><td><code>.smoke_api.mjs</code></td><td>重启后对运行中的服务（<code>http://127.0.0.1:4174</code>）发一轮核心接口 + 新增 4 端点的冒烟，输出每项状态码与 <code>ok/errCode</code></td><td>① 健康 <code>GET /api/health</code>、元数据 <code>GET /api/meta</code>（匿名）；② 三个演示账号登录取 token；③ 核心只读 <code>GET /api/v2/groups</code>、<code>/api/v2/ai/workflow/runs</code>、<code>/api/v2/ai/skills</code>；④ 新增 4 端点 <code>search/summary/validate/ask</code>；⑤ 权限用例（未带 token 应 401、owner 可读、admin 可问）；⑥ <code>GET /api/archives</code>、<code>GET /api/v2/agents</code>；⑦ 汇总「5xx 数量 / ok:false 数量」</td></tr>
+<tr><td><code>.smoke_detail.mjs</code></td><td>逐项查看 4 端点响应明细（总数、字段键数、<code>checked</code>、<code>issues</code>、<code>routed.title</code> 与 <code>reason</code>），并核对异常分支</td><td>① <code>search</code> 的 <code>total</code> 与 <code>allowedTypes</code> 数、首条标题；② <code>summary</code> 的 <code>total</code> 与 <code>typeCounts</code> 键数；③ <code>validate</code> 的 <code>ok/checked/issues</code>；④ <code>ask</code> 命中时 <code>routed.title</code> 与 <code>reason</code>；⑤ <code>ask</code> 未命中 → <code>routed=null</code>；⑥ 未登录 → 401 及 <code>errCode</code>；⑦ <code>AI_DOC</code> 查 <code>acceptance</code> → 403 及 <code>errCode</code></td></tr>
+</tbody></table>
+<p>补充说明：</p>
+<ul><li>路径：仓库根目录（<code>D:\workbuddy\2026-11-13-19-31-51\.smoke_api.mjs</code>、<code>.smoke_detail.mjs</code>），均为一次性脚本，跑完即删（<code>.smoke_detail.mjs</code> 末尾执行 <code>rm -f .smoke_detail.mjs .smoke_api.mjs</code>）；当前仓库已无这两个文件（<code>ls -a</code> 与 <code>git log</code> 均无记录）。</li><li>用途：仅在本次「404 → 200」的复验窗口内使用，用于确认重启后 4 端点状态码与响应结构；不作为常驻测试。</li><li>与本次修复的关系：<strong>只读验证</strong>，不修改任何代码或数据；其结果即「五、验证结果」表的来源。脚本中的 401/403 用例与重启前的 404 形成对照，证明 404 来自「旧进程未加载新路由」而非路由缺失。</li></ul>
+<h2 id="section-8">6.2 常驻契约测试（已入库）</h2>
+<ul><li>文件/路径：<code>tests/test_ai_doc_assist_v2.mjs</code>（入库，随 <code>f67a81f</code> 提交）；<strong>运行</strong>：<code>node tests/test_ai_doc_assist_v2.mjs</code>。</li><li>用途：固化 4 个端点的<strong>契约</strong>（返回结构、权限、异常、只读性），防止后续改动回退；使用隔离引擎（临时目录），不触碰云端数据。</li><li>覆盖的验证点（23 项，分四组）：</li></ul>
+<table>
+<thead><tr><th>组</th><th>数量</th><th>验证点</th></tr></thead>
+<tbody>
+<tr><td>检索</td><td>6</td><td>按 <code>type</code> 过滤；关键词 <code>q</code>（title/note、不区分大小写、空结果）；日期区间 <code>from/to</code>（含边界）；排序（<code>createdAt</code> 降序）与分页；软删 <code>deletedAt</code> 不出现；空数组与非法入参不抛错</td></tr>
+<tr><td>摘要</td><td>2</td><td><code>typeCounts / statusCounts / dateRange / latest</code>；空数据时 <code>total=0</code>、counts 为空、<code>dateRange</code> 空串</td></tr>
+<tr><td>校验</td><td>2</td><td>干净数据 <code>ok=true</code>；脏数据逐项报 code（缺字段 / 未知类型 / 未知状态 / 日期非法 / 重复标题）</td></tr>
+<tr><td>问答</td><td>3</td><td>命中返回单一档案 + 命中词 + 理由、未命中返回 <code>null</code>；打分权重（标题 &gt; 备注 &gt; 类型，多词命中数优先）；全角与空白归一化</td></tr>
+<tr><td>常量</td><td>1</td><td>口径常量写明「无 LLM」</td></tr>
+<tr><td>端点（AI_DOC）</td><td>4</td><td>4 个端点均 200</td></tr>
+<tr><td>端点（权限）</td><td>2</td><td><code>SUPERVISOR</code> / <code>AI_BUDGET</code> 被拒 403</td></tr>
+<tr><td>端点（跨组）</td><td>1</td><td><code>own002</code> 查 <code>PG-001</code> → 403 <code>PROJECT_OUT_OF_SCOPE</code></td></tr>
+<tr><td>端点（参数）</td><td>1</td><td>缺 <code>projectId</code> → 400；无效组 → 400；未登录 → 401；空 <code>text</code> → 400</td></tr>
+<tr><td>端点（类型越权）</td><td>1</td><td><code>AI_DOC</code> 查 <code>acceptance</code>（不可见类型）→ 403</td></tr>
+<tr><td>端点（金额裁剪）</td><td>1</td><td><code>AI_DOC</code> 看不到 <code>budget</code> 类档案金额（<code>masked=true</code>）</td></tr>
+<tr><td>端点（空结果）</td><td>1</td><td><code>q</code> 无命中 → 200 且 <code>total=0</code>（不是 404）</td></tr>
+<tr><td>端点（只读）</td><td>1</td><td>4 个端点不写 <code>audit</code> / <code>agentCalls</code> / <code>aiWorkflowRuns</code></td></tr>
+<tr><td>幂等</td><td>1</td><td><code>/api/v2/ai/doc/ask</code> 列入 <code>IDEMPOTENCY_NO_STORE_PATHS</code>（纯函数不缓存）</td></tr>
+</tbody></table>
+<ul><li>与本次修复的关系：<strong>回归防线</strong>。临时脚本证明「重启后能用」，契约测试保证「以后改不坏」；两者互为补充，前者一次性、后者常驻 CI/本地。</li></ul>
+<h2 id="section-9">6.3 两者的分工与关系</h2>
+<table>
+<thead><tr><th>维度</th><th>临时冒烟脚本（<code>.smoke_api.mjs</code> / <code>.smoke_detail.mjs</code>）</th><th>契约测试（<code>tests/test_ai_doc_assist_v2.mjs</code>）</th></tr></thead>
+<tbody>
+<tr><td>运行对象</td><td>运行中的服务（真实端口 4174、cloud 模式）</td><td>隔离引擎（临时目录，不碰云端）</td></tr>
+<tr><td>生命周期</td><td>一次性，跑完即删</td><td>常驻，入库随提交走</td></tr>
+<tr><td>关注点</td><td>重启后状态码与响应结构、异常分支</td><td>返回契约、权限边界、只读性、边界条件</td></tr>
+<tr><td>与本次修复</td><td>直接用于确认 404 → 200 已解决</td><td>防止问题复发、支撑回归复验（23/23）</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

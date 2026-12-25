@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>待办追踪清单 · 权限体系</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">待办追踪清单 · 权限体系</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、当前状态一览</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、已完成 · 设计稿屏 46 改 3 格</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 待改内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 三格逐项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 改动位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 为什么供应商该是「写」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.5 三格改动 diff</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、产品确认结论（2026-12-07）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 确认事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 结论含义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 一个重要的确认</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 完成判定（已达成）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、已取消的待办</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">五、历史记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">六、收尾记录</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">6.1 设计稿改动明细</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">6.2 备份位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">6.3 脚本改进</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">6.4 当前状态</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>更新日期</td><td>2026-12-07（<strong>全部完成</strong>）</td></tr>
+<tr><td>用途</td><td><strong>只追踪待办状态</strong>，不含论证与代码细节</td></tr>
+<tr><td>剩余待办</td><td>✅ <strong>0 项，已全部清零</strong></td></tr>
+<tr><td>代码状态</td><td><strong>已定稿</strong>，不再改动（623 项测试 / 0 失败）</td></tr>
+<tr><td>体检结论</td><td>✅ <strong>PASS</strong>（10 项检查，0 失败 0 提醒）</td></tr>
+<tr><td>相关文档</td><td>交接单（整体说明）· 屏 46 修订建议（论证）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、当前状态一览</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>代码</td><td>✅ <strong>已定稿</strong></td><td>维持现状，无任何改动</td></tr>
+<tr><td>测试</td><td>✅ 623 项 / 失败 0</td><td></td></tr>
+<tr><td>体检</td><td>✅ <strong>PASS，10 项 / 0 失败 / 0 提醒</strong></td><td></td></tr>
+<tr><td>产品确认</td><td>✅ <strong>已完成：选 A（可回传）</strong></td><td>见第三节</td></tr>
+<tr><td>设计稿修订</td><td>✅ <strong>已完成（2026-12-07）</strong></td><td>3 格已改，屏 46 偏差归零</td></tr>
+<tr><td>比对脚本</td><td>✅ <strong>已改为实时解析</strong></td><td>设计稿是唯一真值源</td></tr>
+</tbody></table>
+<h1 id="section-2">二、已完成 · 设计稿屏 46 改 3 格</h1>
+<h2 id="section-3">2.1 待改内容</h2>
+<p>已实测（<code>node scripts/diff_screen46_20261207.mjs</code>）：</p>
+<table class="code"><tbody><tr><td>
+差异 PROJECT_ADMIN × mat_budget：设计稿=null(不可见)  代码=r(读)<br>差异 PROJECT_ADMIN × labor_budget：设计稿=null(不可见)  代码=r(读)<br>差异 SUPPLIER × labor_budget：设计稿=null(不可见)  代码=w(写)<br>&nbsp;<br>共 3 格不一致（总 40 格）
+</td></tr></tbody></table>
+<h2 id="section-4">2.2 三格逐项</h2>
+<table>
+<thead><tr><th>编号</th><th>格</th><th>设计稿现值</th><th>应改为</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td><strong>1</strong></td><td>项目管理员 × 材料窗口</td><td><code>—</code></td><td><strong>读</strong></td><td>Spec_B §六：PMA 对除验收外的 8 类档案可读</td></tr>
+<tr><td><strong>2</strong></td><td>项目管理员 × 劳务窗口</td><td><code>—</code></td><td><strong>读</strong></td><td>同上</td></tr>
+<tr><td><strong>3</strong></td><td>材料供应商 × 劳务窗口</td><td><code>—</code></td><td><strong>写</strong></td><td><strong>产品已确认 A（可回传）</strong></td></tr>
+</tbody></table>
+<h2 id="section-5">2.3 改动位置</h2>
+<p>文件：<code>temp_20261201_01/index.html</code> · 屏 46「角色权限矩阵」</p>
+<p>（三格的具体 diff 见 2.5）</p>
+<h2 id="section-6">2.4 为什么供应商该是「写」</h2>
+<p>产品确认的口径：<strong>材料供应商可回传本人物料结算</strong>。</p>
+<ul><li>结算档案归劳务窗口（<code>settlement → labor_budget</code>）</li><li>供应商能写结算 → 劳务窗口必须有写权限</li><li>否则「档案层允许写、窗口层拦住」，形成死授权</li></ul>
+<p>代码现状 <code>labor_budget: 'w'</code> 是对这个结论的正确实现。</p>
+<h2 id="section-7">2.5 三格改动 diff</h2>
+<table class="code"><tbody><tr><td>
+  角色 \ 窗口     工程预算  材料窗口  劳务窗口  图纸库  施工日志<br>- 项目管理员         写       —        —      读      写<br>+ 项目管理员         写       读       读      读      写<br>&nbsp;<br>- 材料供应商         —       写       —      读      读<br>+ 材料供应商         —       写       写      读      读
+</td></tr></tbody></table>
+<h1 id="section-8">三、产品确认结论（2026-12-07）</h1>
+<h2 id="section-9">3.1 确认事项</h2>
+<p><strong>材料供应商与工程结算的关系</strong>：选 <strong>A. 可回传</strong>（供应商可提交本人物料结算）。</p>
+<h2 id="section-10">3.2 结论含义</h2>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>供应商能否提交结算</td><td><strong>能</strong></td></tr>
+<tr><td>供应商能否查看结算</td><td><strong>能</strong></td></tr>
+<tr><td>代码是否需要改动</td><td><strong>不需要</strong>（现状即正确答案）</td></tr>
+<tr><td>设计稿第 3 格</td><td>由 <code>—</code> 改为 <strong>写</strong></td></tr>
+</tbody></table>
+<h2 id="section-11">3.3 一个重要的确认</h2>
+<p>选 A 意味着<strong>当前代码从一开始就是对的</strong>。此前设计稿标「—」，是设计稿滞后，不是代码有问题。</p>
+<p>因此：</p>
+<ul><li>没有代码返工</li><li>没有数据迁移</li><li>此前准备好的分支 B（只读方案）<strong>已删除，不再需要</strong></li></ul>
+<h2 id="section-12">3.4 完成判定（已达成）</h2>
+<table class="code"><tbody><tr><td>
+node scripts/diff_screen46_20261207.mjs<br>→ 共 0 格不一致（总 40 格）  ✅
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+npm run verify:quick<br>→ 结论：PASS　10 项检查　失败 0　提醒 0  ✅
+</td></tr></tbody></table>
+<h1 id="section-13">四、已取消的待办</h1>
+<table>
+<thead><tr><th>原待办</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>~~确认「供应商能否写工程结算」~~</td><td>✅ <strong>已确认：A</strong>，见第三节</td></tr>
+<tr><td>~~分支 B 代码改动~~</td><td>❌ <strong>删除</strong>。选 A 后无此需求</td></tr>
+</tbody></table>
+<p><strong>分支 B 的处置记录</strong>：曾开发完成（<code>feat/supplier-no-settlement-write</code>，623 项测试通过），产品确认选 A 后已删除。若将来业务口径变化需要「只读」，可从 git reflog 找回提交 <code>d436108</code>，或按 <code>供应商结算权限变更清单</code> 重新实施。</p>
+<h1 id="section-14">五、历史记录</h1>
+<table>
+<thead><tr><th>日期</th><th>事件</th></tr></thead>
+<tbody>
+<tr><td>2026-12-07 上午</td><td>体检发现屏 46 三格不一致</td></tr>
+<tr><td>2026-12-07 下午</td><td>产品确认选 A；分支 B 删除</td></tr>
+<tr><td>2026-12-07 下午</td><td>待办由 2 项降为 1 项（设计稿修订）</td></tr>
+<tr><td>2026-12-07 17:09</td><td>设计稿 3 格改完，屏 46 归零，体检 PASS，待办清零</td></tr>
+</tbody></table>
+<h1 id="section-15">六、收尾记录</h1>
+<h2 id="section-16">6.1 设计稿改动明细</h2>
+<table>
+<thead><tr><th>文件</th><th>行</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>temp_20261201_01/index.html</code></td><td>2853</td><td>项目管理员：第 2、3 格 <code>—</code> → <code>读</code></td></tr>
+<tr><td>同上</td><td>2856</td><td>材料供应商：第 3 格 <code>—</code> → <code>写</code></td></tr>
+</tbody></table>
+<p><strong>仅 2 行改动</strong>，与备份 diff 核对确认无误伤。48 屏结构完整。</p>
+<h2 id="section-17">6.2 备份位置</h2>
+<p>设计稿无版本控制，改动前已备份：</p>
+<table class="code"><tbody><tr><td>
+temp_20261201_01/index.html.bak_20261207_170943<br>temp_20261201_01/styles.css.bak_20261207_170943
+</td></tr></tbody></table>
+<p>备份与原文件 md5 一致（<code>7858bab8...</code>）。<strong>回滚方式</strong>：把 <code>.bak_</code> 文件覆盖回原名即可。</p>
+<h2 id="section-18">6.3 脚本改进</h2>
+<p><code>diff_screen46_20261207.mjs</code> 原为硬编码设计稿副本，改为<strong>实时解析 HTML</strong>。</p>
+<p>这样以后设计稿再改，跑脚本就能反映，不需要同步改脚本。</p>
+<h2 id="section-19">6.4 当前状态</h2>
+<table class="code"><tbody><tr><td>
+体检：PASS　10 项　失败 0　提醒 0<br>屏 46：0 格不一致<br>代码：未改动（WINDOW_MATRIX 仍 20/12/8）<br>测试：623 项 / 失败 0
+</td></tr></tbody></table>
+<p><strong>无需任何后续动作。</strong></p>
+<p><strong>相关文档</strong></p>
+<ul><li><code>屏46权限矩阵修订建议</code> — 3 格的完整论证</li><li><code>权限体系交付交接单</code> — 整体交付说明</li></ul>
+<p><strong>文档版本</strong>：v3 · 2026-12-07（全部完成，待办清零）</p>
+</section>
+</body>
+</html>

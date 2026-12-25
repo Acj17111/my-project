@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>项目体检 16 项检查清单</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">项目体检 16 项检查清单</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">速查表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">逐项说明</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">1. 同名定义一致性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2. 屏 46 设计稿与代码偏差</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3. 窗口矩阵规模</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">4. 菜单准入表覆盖</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">5. 回收站保留期</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">6. 文档三件套完整性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">7. 盖章版完整性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">8. 三件套时效性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">9. 文档图片引用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">10. 版本库干净度</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">11. v2 骨架完整性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">12. 依赖版本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">13. v2 接口存在性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">14. 规则抽查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">15. 脚本 key 规范</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">16. 全量测试</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">执行顺序的设计意图</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">结果解读</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>REF-20261209-01</td></tr>
+<tr><td>执行脚本</td><td><code>scripts/verify_all_20261207.mjs</code></td></tr>
+<tr><td>调用方式</td><td><code>npm run verify</code>（含全量测试）／<code>npm run verify:quick</code>（跳过测试）</td></tr>
+<tr><td>检查项数</td><td><strong>16 项</strong>（2026-12-09 新增「三件套时效性」）</td></tr>
+<tr><td>数据集</td><td>2026-12-09 实测</td></tr>
+</tbody></table>
+<h1 id="section-1">速查表</h1>
+<table>
+<thead><tr><th>#</th><th>检查项</th><th>主要检查内容</th><th>严重度</th><th>当前结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>同名定义一致性</td><td>同名常量在主源与兜底之间是否分叉</td><td>FAIL</td><td>✓ 12 组全部走主源</td></tr>
+<tr><td>2</td><td>屏 46 偏差</td><td>窗口权限矩阵与设计稿逐格比对</td><td>FAIL/WARN</td><td>✓ 0 格不一致</td></tr>
+<tr><td>3</td><td>窗口矩阵规模</td><td>角色 × 窗口是否等于 40 格</td><td>FAIL</td><td>✓ 40 格</td></tr>
+<tr><td>4</td><td>菜单准入表</td><td><code>SCREEN_ACL</code> 是否覆盖 48 屏</td><td>FAIL</td><td>✓ 48 屏全覆盖</td></tr>
+<tr><td>5</td><td>回收站保留期</td><td>常量是否为 90 天</td><td>WARN</td><td>✓ 90 天</td></tr>
+<tr><td>6</td><td>文档三件套</td><td>每份带版本文档是否 md/docx/pdf 齐全</td><td>WARN</td><td>✓ 83 份齐全</td></tr>
+<tr><td>7</td><td>盖章版完整性</td><td>需盖章的文档是否都有盖章版 pdf</td><td>WARN</td><td>✓ 2 份齐全</td></tr>
+<tr><td>8</td><td><strong>三件套时效性</strong></td><td><strong>docx/pdf 是否比源 md 旧</strong></td><td>WARN</td><td>✓ 172 件均不早于 md</td></tr>
+<tr><td>9</td><td>文档图片引用</td><td>md 里的图片路径是否断链</td><td>FAIL</td><td>✓ 无断链</td></tr>
+<tr><td>10</td><td>版本库干净度</td><td>是否有未提交改动</td><td>WARN</td><td>✓ 工作区干净</td></tr>
+<tr><td>11</td><td>v2 骨架完整性</td><td>48 屏结构契约与 <code>data-api</code> 纯接口</td><td>FAIL</td><td>✓ 48 屏齐全</td></tr>
+<tr><td>12</td><td>依赖版本</td><td>是否等于 dist-tags.latest 且三处一致</td><td>FAIL</td><td>✓ 1 个依赖一致</td></tr>
+<tr><td>13</td><td>v2 接口存在性</td><td>每屏声明的接口是否真有后端路由</td><td>WARN</td><td>✓ 75 个全部有</td></tr>
+<tr><td>14</td><td>规则抽查</td><td>无障碍与结构契约（JS「规则集）</td><td>FAIL</td><td>✓ 19 项通过</td></tr>
+<tr><td>15</td><td>脚本 key 规范</td><td>Python 脚本是否含非 ASCII dict key</td><td>FAIL</td><td>✓ 16 个文件</td></tr>
+<tr><td>16</td><td>全量测试</td><td><code>npm test</code> 是否全绿</td><td>FAIL</td><td>— 本次跳过</td></tr>
+</tbody></table>
+<p><strong>严重度说明</strong>：FAIL = 失败即阻断；WARN = 仅提醒不阻断；SKIP = 主动跳过。</p>
+<h1 id="section-2">逐项说明</h1>
+<h2 id="section-3">1. 同名定义一致性</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>扫描 12 组同名常量（如 <code>MATRIX</code>、<code>ROLES</code>），比对 <code>shared/auth.js</code> 主源与兜底常量的值是否一致。调用 <code>scripts/check_same_defs_20261207.mjs</code></td></tr>
+<tr><td><strong>判定</strong></td><td>退出码 0 全一致 → PASS；1 内容分叉 → FAIL；2 走了兜底 → WARN</td></tr>
+<tr><td><strong>目的</strong></td><td>防止主源改了、兜底没改，导致不同调用路径拿到不同权限结果</td></tr>
+<tr><td><strong>关联文档</strong></td><td><code>docs/对照表_flow与auth同名定义_20261207_v1.md</code></td></tr>
+</tbody></table>
+<h2 id="section-4">2. 屏 46 设计稿与代码偏差</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>把 <code>WINDOW_MATRIX</code>（8 角色 × 5 窗口）与设计稿屏 46 逐格比对，统计不一致格数。调用 <code>scripts/diff_screen46_20261207.mjs --strict</code></td></tr>
+<tr><td><strong>判定</strong></td><td>0 格 → PASS；1~3 格 → WARN（已知待设计稿侧修订）；超过 3 格 → FAIL</td></tr>
+<tr><td><strong>目的</strong></td><td>权限矩阵是安全边界，任何偏离设计稿的改动都需显式暴露</td></tr>
+<tr><td><strong>关联文档</strong></td><td><code>docs/屏46权限矩阵修订建议_20261207_v1.md</code></td></tr>
+</tbody></table>
+<h2 id="section-5">3. 窗口矩阵规模</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>直接 import <code>shared/window_acl.js</code>，计算 <code>WINDOW_ROLES.length × MATRIX_COLS.length</code>，并统计 w / r / null 三类的格数</td></tr>
+<tr><td><strong>判定</strong></td><td>总数 = 40 → PASS；否则 FAIL</td></tr>
+<tr><td><strong>目的</strong></td><td>角色或窗口数量一旦变动，<code>SCREEN_ACL</code> 与文档必须同步；规模不对说明漏改</td></tr>
+<tr><td><strong>当前数据</strong></td><td>40 格（w=20 / r=12 / null=8）</td></tr>
+</tbody></table>
+<h2 id="section-6">4. 菜单准入表覆盖</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>import <code>shared/screen_acl.js</code>，统计 <code>SCREEN_ACL</code> 的键数量</td></tr>
+<tr><td><strong>判定</strong></td><td>= 48 → PASS；否则 FAIL</td></tr>
+<tr><td><strong>目的</strong></td><td>菜单准入表按屏配置，缺一屏意味着该屏的角色边界未定义</td></tr>
+<tr><td><strong>当前数据</strong></td><td>48 屏全覆盖</td></tr>
+</tbody></table>
+<h2 id="section-7">5. 回收站保留期</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>import <code>shared/engine.js</code>，读取 <code>ARCHIVE_TRASH_RETENTION_DAYS</code> 常量</td></tr>
+<tr><td><strong>判定</strong></td><td>= 90 → PASS；否则 WARN</td></tr>
+<tr><td><strong>目的</strong></td><td>软删除档案的保留期是业务约定，被环境变量意外覆盖会导致数据过早清理</td></tr>
+<tr><td><strong>当前数据</strong></td><td>90 天</td></tr>
+</tbody></table>
+<h2 id="section-8">6. 文档三件套完整性</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>按模式「base_YYYYMMDD_vN」扫描 <code>docs/</code> 下所有 md，逐个要求同名 <code>.docx</code> 与 <code>.pdf</code> 存在</td></tr>
+<tr><td><strong>判定</strong></td><td>全部齐全 → PASS；有缺件 → WARN</td></tr>
+<tr><td><strong>目的</strong></td><td>对外交付物要求三格式并存；漏件会导致某场景无法提供正确格式</td></tr>
+<tr><td><strong>历史教训</strong></td><td>原先硬编码 <code>endsWith('_20261207_v1.md')</code> 只覆盖 24 份，而实有 65 份——<strong>其余 41 份从未被检查</strong>。2026-12-08 改为模式匹配</td></tr>
+<tr><td><strong>当前数据</strong></td><td>83 份 × 3 格式齐全</td></tr>
+</tbody></table>
+<h2 id="section-9">7. 盖章版完整性</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>① 扫描所有 「_盖章版_日期_vN.pdf」；② 判定哪些 md「需要盖章」；③ 双向比对（缺件 / 多余）</td></tr>
+<tr><td><strong>判定</strong></td><td>缺件与多余均为 0 → PASS；否则 WARN</td></tr>
+<tr><td><strong>目的</strong></td><td>盖章版命名与三件套不同，第 6 项扫不到，曾因此漏过一份缺件</td></tr>
+<tr><td><strong>判定逻辑演进</strong></td><td>经六次修正才稳定。最终判据：<strong>取文中最后一处 <code>[[STAMP|</code>，其后剩余实质字符 ≤ 80 才算需要盖章</strong>；备用判据为文末 20% 内出现独立「签发」标题</td></tr>
+<tr><td><strong>为什么要「最后一处」</strong></td><td>若按第一处算，签发标题与表格会被算进剩余内容，导致漏判（实测踩到）</td></tr>
+<tr><td><strong>当前数据</strong></td><td>2 份盖章版齐全</td></tr>
+</tbody></table>
+<h2 id="section-10">8. 三件套时效性</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>对 <code>pickLatest</code> 选中的每份 md，取其同名 <code>.docx</code> / <code>.pdf</code>，比较三者 mtime</td></tr>
+<tr><td><strong>判定标准</strong></td><td>docx 与 pdf 的 mtime 必须 <strong>≥ md 的 mtime</strong>（留 2 秒容差，避免同批生成时文件系统时间戳精度造成的假阳性）</td></tr>
+<tr><td><strong>过期处理</strong></td><td><strong>WARN，不阻断</strong>。报告里列出滞后最久的 3 个文件及滞后时长，并给出重建命令</td></tr>
+<tr><td><strong>目的</strong></td><td>第 6 项只证明「文件在」，证明不了「内容是最新的」</td></tr>
+<tr><td><strong>为何必须加这一项</strong></td><td><code>phase1_architecture_20261205_v1.pdf</code> 曾因长代码块超出单页<strong>长期无法生成</strong>，而旧 PDF 一直在目录里，第 6 项始终 PASS —— 存在性检查对「内容陈旧」完全无感</td></tr>
+<tr><td><strong>当前数据</strong></td><td>172 个交付件均不早于源 md</td></tr>
+<tr><td><strong>人工处置建议</strong></td><td>见到 WARN 先判断：① 忘了重生成 → 补跑 md2docx_batch / md2pdf；② 改 md 但未影响交付物内容 → 可接受，需在提交说明里注明</td></tr>
+</tbody></table>
+<p><strong>滞后时长的可读化</strong>：小于 90 秒显示「N 秒」，小于 1.5 小时显示「N 分钟」，更长显示「N 小时」。</p>
+<h2 id="section-11">9. 文档图片引用</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>扫描 <code>docs/*.md</code> 中的 <code>![alt](path)</code> 引用，剔除代码块与行内代码后，检查相对路径是否存在</td></tr>
+<tr><td><strong>判定</strong></td><td>无断链 → PASS；有断链 → FAIL</td></tr>
+<tr><td><strong>目的</strong></td><td>md 引用的图片被删或改名后，转出的 docx/pdf 会缺图</td></tr>
+<tr><td><strong>为何剔除代码块</strong></td><td>说明文档里常把 <code>![alt](path)</code> 当示例文字写，那是被引用的字符串，不是真实引用</td></tr>
+</tbody></table>
+<h2 id="section-12">10. 版本库干净度</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>执行 <code>git status --porcelain</code>，统计未提交改动行数</td></tr>
+<tr><td><strong>判定</strong></td><td>0 行 → PASS；否则 WARN</td></tr>
+<tr><td><strong>目的</strong></td><td>体检应在干净基线上进行；有未提交改动说明留档结论对应的不是某个确定状态</td></tr>
+</tbody></table>
+<h2 id="section-13">11. v2 骨架完整性</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>① 48 个 <code>section.unit</code> 是否齐全；② 每屏的 <code>unit-no</code> / <code>unit-title</code> / <code>unit-role</code> / <code>data-api</code> 四要素；③ <code>data-api</code> 是否为纯接口（不得混入括号或分号说明）</td></tr>
+<tr><td><strong>判定</strong></td><td>全部满足 → PASS；任一不符 → FAIL</td></tr>
+<tr><td><strong>目的</strong></td><td><code>public/v2/</code> 有 19,024 行、48 屏，此前 11 项体检<strong>一项都没覆盖它</strong>——前端坏了体检照样 PASS</td></tr>
+<tr><td><strong>为何只查结构不查渲染</strong></td><td>渲染需浏览器，慢且脆；结构契约才是机器可静态校验的部分</td></tr>
+<tr><td><strong>检查器自身踩的坑</strong></td><td>初版只匹配 section 开标签判断 <code>unit-no</code>，而 <code>unit-no</code> 是 section <strong>内部</strong>的 div——结果 48 屏全被误报「缺屏号」。必须用完整 section 段（含闭合标签）判断</td></tr>
+<tr><td><strong>当前数据</strong></td><td>48 屏齐全，5 屏带补充说明</td></tr>
+</tbody></table>
+<h2 id="section-14">12. 依赖版本</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>调用 <code>scripts/check_deps_version.mjs</code>，查 npm dist-tags 并比对 <code>package.json</code> / lock / <code>node_modules</code> 三处一致性。退出码 0 健康 / 1 需处理 / 2 检查没跑起来</td></tr>
+<tr><td><strong>判定</strong></td><td>退出码 0 → PASS；1 → FAIL（需处理）；2 → WARN（环境问题，非依赖问题）</td></tr>
+<tr><td><strong>目的</strong></td><td>本项目曾因「看 <code>package.json</code> 推断」误判有没有正式版，把待办挂成「阻塞在外部」。此检查把「判断版本必须先查 dist-tags」变成每次体检的固定动作</td></tr>
+<tr><td><strong>当前数据</strong></td><td>1 个依赖，等于 <code>dist-tags.latest</code> 且三处一致</td></tr>
+</tbody></table>
+<h2 id="section-15">13. v2 接口存在性</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>静态提取 <code>public/v2/index.html</code> 每屏 <code>data-api</code> 声明的路径，校验后端源码里是否有对应路由。调用 <code>scripts/check_v2_api_20261207.mjs</code></td></tr>
+<tr><td><strong>判定</strong></td><td>全部有对应路由 → PASS；有缺失 → WARN</td></tr>
+<tr><td><strong>目的</strong></td><td>声明写错（写了后端没有的路径）不会让测试变红——测试不读 HTML 声明</td></tr>
+<tr><td><strong>为何用静态提取而非发请求</strong></td><td>黑盒探测无法区分「路由不存在」与「占位符换成探针值后查无资源」。实测 89 个请求里 10 个 404 <strong>全是假阳性</strong></td></tr>
+<tr><td><strong>后端路由的四种来源</strong></td><td>字符串字面量、正则字面量、<code>RESOURCES</code> 循环生成、<code>endsWith</code> 后缀。且分散在 <code>engine.js</code> / <code>flow.js</code> / <code>window_acl.js</code> / <code>index.js</code>——**只扫 engine.js 会漏掉全部 <code>/api/flow/*</code>**</td></tr>
+<tr><td><strong>当前数据</strong></td><td>75 个声明路径全部有对应路由</td></tr>
+</tbody></table>
+<h2 id="section-16">14. 规则抽查</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>调用 <code>scripts/check_rules.py --rules scripts/rules/html_a11y.json</code>，按 JSON 规则集校验无障碍与结构契约（19 条规则）</td></tr>
+<tr><td><strong>判定</strong></td><td>退出码 0 且无 warn → PASS；有 warn → WARN；退出码 1 → FAIL；其他 → WARN（检查未跑起来）</td></tr>
+<tr><td><strong>目的</strong></td><td>替代手写 Bash 抽查。<strong>查什么写在 JSON 里，怎么查是固定的</strong>，可复现、可审计、可扩展</td></tr>
+<tr><td><strong>覆盖范围</strong></td><td>容器数=5、全部 <code>tabindex="0"</code>、无负 tabindex、全部 <code>role="region"</code>、全部有 <code>aria-label</code>、<code>:focus-visible</code> 与 <code>outline</code>、<code>user-select</code> 分级、<code>nowrap</code> + <code>keep-all</code>、零 script / onclick / 外链 / <code>@import</code>、标签配平、单 h1</td></tr>
+<tr><td><strong>当前数据</strong></td><td>19 项规则全部通过</td></tr>
+<tr><td><strong>关联文档</strong></td><td><code>docs/验证脚本使用说明_20261205_v1_规则驱动抽查_20261209_v1.md</code></td></tr>
+</tbody></table>
+<h2 id="section-17">15. 脚本 key 规范</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>调用 <code>scripts/lint_no_cjk_keys.py</code>，用 AST 遍历 <code>scripts/*.py</code> 的所有 dict 节点，检查 key 是否为 ASCII</td></tr>
+<tr><td><strong>判定</strong></td><td>0 处违规 → PASS；有违规 → FAIL</td></tr>
+<tr><td><strong>目的</strong></td><td>dict key 是结构性的，会经序列化与协议边界传输。曾因中文 key 在 CDP 传输中被破坏，导致探测脚本返回 <code>None</code>，<strong>被误判为页面缺陷</strong></td></tr>
+<tr><td><strong>允许的例外</strong></td><td>非 ASCII 的 value、注释、文档字符串。符号表类（如 emoji → 文本映射）可显式标注 <code># lint: allow-nonascii-keys</code> 豁免</td></tr>
+<tr><td><strong>当前数据</strong></td><td>16 个文件，无非 ASCII key</td></tr>
+</tbody></table>
+<h2 id="section-18">16. 全量测试</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>检查内容</strong></td><td>执行 <code>npm test</code>（<code>node --test</code>），解析 <code># tests / # pass / # fail</code> 三段计数</td></tr>
+<tr><td><strong>判定</strong></td><td>fail 计数为 0 → PASS；大于 0 → FAIL（附前 3 个失败用例名与首个错误内容）；输出无法解析 → FAIL</td></tr>
+<tr><td><strong>目的</strong></td><td>前三层检查都是静态的；只有全量测试能验证运行时行为</td></tr>
+<tr><td><strong>为何记录失败用例名</strong></td><td>2026-12-07 曾出现一次偶发失败，复跑两次都通过，但留档没记名字，<strong>无法定位是哪个用例不稳</strong></td></tr>
+<tr><td><strong>可跳过</strong></td><td><code>npm run verify:quick</code> 或 <code>--skip-tests</code> 会标记为 SKIP</td></tr>
+</tbody></table>
+<h1 id="section-19">执行顺序的设计意图</h1>
+<table class="code"><tbody><tr><td>
+1~5    代码与常量一致性     ← 秒级，纯静态<br>6~10   文档与仓库卫生       ← 秒级，文件系统（含第 8 项时效性）<br>11~13  前端与依赖          ← 秒级到十几秒<br>14~15  规则与规范          ← 秒级，静态<br>16     全量测试            ← 数百秒
+</td></tr></tbody></table>
+<p><strong>静态检查全部前置</strong>：从第 1 项到第 15 项都是秒级完成。先跑它们，能在几十秒内发现低级错误，不必等几百秒的测试。</p>
+<p>第 8 项（时效性）放在文档检查组内，因为它与第 6 项共用同一批 md 清单，同组执行可避免二次扫描目录。</p>
+<p>只有第 16 项（全量测试）耗时最长，且可独立跳过。</p>
+<h1 id="section-20">结果解读</h1>
+<table>
+<thead><tr><th>结论</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><strong>PASS</strong></td><td>16 项全部通过</td></tr>
+<tr><td><strong>WARN</strong></td><td>无失败，但有提醒项（如未提交改动、文档缺件）</td></tr>
+<tr><td><strong>FAIL</strong></td><td>至少一项失败，需处理</td></tr>
+</tbody></table>
+<p>结果自动留档到 <code>output/verify/</code>，保留最近 30 份：</p>
+<table class="code"><tbody><tr><td>
+npm run verify:last          # 看最近一次摘要<br>npm run verify:last -- --all # 含通过项<br>npm run verify:last -- --history  # 看时间线
+</td></tr></tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：<code>node scripts/verify_all_20261207.mjs --skip-tests --no-save</code> 实测</p>
+</section>
+</body>
+</html>

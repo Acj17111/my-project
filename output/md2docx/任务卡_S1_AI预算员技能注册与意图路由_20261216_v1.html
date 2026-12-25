@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>任务卡 · S1 AI 预算员技能注册表 + 预算问题意图路由（无 LLM 版）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">任务卡 · S1 AI 预算员技能注册表 + 预算问题意图路由（无 LLM 版）</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、任务目标</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 为什么现在要建（已实测事实，不是推测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 本卡做什么（3 件事）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 明确的能力边界（必须写进实现注释与文档）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、范围界定（只做这些，不扩大）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 在范围内（必须改）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 明确不做（越界即打回）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.3 需要产品/负责人裁决的两点（已裁决：2026-12-16 负责人回复「按推荐」）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">三、实现要点（给工程师的最小指引）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">3.1 技能注册表（4 条，数据来自本机实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.2 意图路由纯函数</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.3 端点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.4 检查器联动（别踩坑）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">四、交付物</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">五、验收标准（必须全部满足）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">六、依赖项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">七、风险与注意事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">八、反例测试清单（QA 逐条验证用）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">8.1 注册表（GET /api/v2/ai/skills）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">8.2 路由（POST /api/v2/ai/skills/route）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">8.3 非回归（改完必须仍通过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">8.4 反向验证记录表（交付时填写）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">九、开工前检查清单（工程师勾选）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>任务卡编号</strong></td><td>TC-S1-20261216-01</td></tr>
+<tr><td><strong>来源</strong></td><td>用户 2026-12-16 需求：将 4 个技能（造价稽核官 / 施工图纸审查与算量 / dsh 插件开发 / AI 员工公司）应用于 AI 预算员，默认启用为 AI 预算员基础能力，<strong>预算相关问题自动调用</strong>；团队评估后选 <strong>方案 A</strong>（无 LLM 的技能路由层）</td></tr>
+<tr><td><strong>任务性质</strong></td><td>纯规则注册表 + 意图路由（<strong>不接 LLM / 不改金额算法 / 不改权限矩阵 / 不改前端</strong>）</td></tr>
+<tr><td><strong>负责任务执行</strong></td><td>工程师</td></tr>
+<tr><td><strong>独立验证</strong></td><td>QA 工程师（按本卡第八节反例清单逐条验）</td></tr>
+<tr><td><strong>项目根目录</strong></td><td><code>D:\workbuddy\2026-11-13-19-31-51</code></td></tr>
+<tr><td><strong>基线</strong></td><td>HEAD <code>74ce076</code>，工作区干净</td></tr>
+<tr><td><strong>服务</strong></td><td>端口 4174（改 <code>shared/engine.js</code> 后需重启加载新代码）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、任务目标</h1>
+<p><strong>一句话</strong>：让「AI 预算员」拥有 4 个<strong>已登记的技能</strong>，并在任何一方问出<strong>预算相关问题</strong>时，由服务端<strong>确定性路由</strong>（纯规则匹配）返回「应调用哪个技能 + 调用参数/命令行」；<strong>没有 LLM 就不假装回答</strong> —— 本卡不生成自然语言答案，只做可测试、可回归的路由层。</p>
+<h2 id="section-2">1.1 为什么现在要建（已实测事实，不是推测）</h2>
+<ul><li>本项目 <code>shared/</code> + <code>server/</code> 全仓 <strong>零 LLM / 零 prompt / 零对话入口</strong>（<code>grep</code> 验证：唯一「AI 应答」是 <code>engine.js:4467</code> 的规则式客服，注释原文「<strong>规则式应答，未调用大模型</strong>」）。</li><li>AI 预算员（<code>AI_BUDGET</code>）是一个<strong>角色账号</strong> + 席位判定（<code>dm.aiBudgetIds</code>），目前只有 5 个确定性端点：<code>/estimate</code>、<code>/iterations</code>、<code>/books</code>、<code>/split</code>、<code>/unsplit</code>（<code>docs/AI预算员职责对照表_产品确认_20261210.md</code>）。</li><li><code>docs/48屏与API对照表_阶段0_20261204_v1.md:89</code>：「整个 AI 域 0→1」。</li><li>4 个技能装在 <code>C:\Users\Administrator\.workbuddy\skills\</code>（本机），是<strong>WorkBuddy 智能体技能</strong>，不是 <code>package.json</code> 依赖，<strong>不能被 <code>shared/engine.js</code> require</strong>。</li><li>所以「自动调用技能」在当前实现上<strong>没有挂载点</strong>；方案 A = 给它们建挂载点：<strong>技能注册表 + 意图路由</strong>，真正执行仍由外部（WorkBuddy / OpenOPC）完成。</li></ul>
+<h2 id="section-3">1.2 本卡做什么（3 件事）</h2>
+<ol><li><strong>技能注册表</strong>：一个模块登记 4 个技能（id / 显示名 / 用途 / 触发关键词 / 调用方式），供路由与查询使用。</li><li><strong>预算问题意图路由</strong>：纯函数 <code>routeBudgetSkill(text)</code> → 命中时返回结构化结果（<code>skillId</code> + 置信依据 + 调用提示），<strong>不命中返回 null（不瞎猜）</strong>。</li><li><strong>可查询端点</strong>：<code>GET /api/v2/ai/skills</code>（列出已登记技能，含 <code>AI_BUDGET</code> 默认启用标记）与一个 <code>POST</code> 路由端点（见 §2.3 裁决）。</li></ol>
+<h2 id="section-4">1.3 明确的能力边界（必须写进实现注释与文档）</h2>
+<ul><li><strong>没有 LLM</strong>：本卡<strong>不回答问题</strong>，只回答「该用哪个技能」。</li><li><strong>不执行技能</strong>：路由结果只含 <code>command</code>（命令行示例字符串）与 <code>params</code>（从文本中解析出的字段，能解析多少算多少），<strong>不 spawn、不写盘、不联网</strong>。</li><li><strong>默认启用不是自动执行</strong>：<code>AI_BUDGET</code> 的 <code>defaultSkills</code> 只是「已登记可用」；真正的调用动作由外部触发。</li></ul>
+<h1 id="section-5">二、范围界定（只做这些，不扩大）</h1>
+<h2 id="section-6">2.1 在范围内（必须改）</h2>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>改什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>新文件 <code>shared/ai_budget_skills.js</code></td><td><strong>新建</strong>：技能注册表常量 + 意图路由纯函数（不 import engine，避免循环依赖；风格照 <code>budget_window.js</code>）</td></tr>
+<tr><td>2</td><td><code>shared/engine.js</code></td><td><strong>挂端点</strong>：<code>GET /api/v2/ai/skills</code>（注册表只读）与路由端点（<code>POST</code> 或 <code>GET</code>，见 2.3 裁决）；权限照已有 AI 端点惯例</td></tr>
+<tr><td>3</td><td>测试</td><td>新增 <code>tests/test_ai_budget_skills_v2.mjs</code>（纯函数 + 端点两层）；按 §八 清单逐条落断言</td></tr>
+<tr><td>4</td><td>文档</td><td><code>docs/AI预算员默认技能清单_20261216_v1.md</code>（简短登记表，见 §四 交付物 4）</td></tr>
+</tbody></table>
+<h2 id="section-7">2.2 明确不做（越界即打回）</h2>
+<ul><li><strong>不接 LLM</strong>（不加模型依赖、不调外部 API、不写 prompt 文件）。</li><li><strong>不改金额算法 / 拆分算法 / 档位常量</strong>（<code>TIERS</code>、<code>splitAmounts</code>、<code>splitChecks</code> 一字不动）。</li><li><strong>不改权限矩阵</strong>（<code>WINDOW_MATRIX</code> / <code>canWindow</code> / <code>canMoneyArchive</code> / <code>SCREEN_ACL</code> 不碰）。</li><li><strong>不改前端</strong> <code>public/</code>（屏 22 已有展示位不在本卡；如发现必须改，记录给 team-lead，不顺手改）。</li><li><strong>不复制技能包进仓库</strong>（4 个技能在 <code>C:\Users\Administrator\.workbuddy\skills\</code> 本机，<strong>只登记路径，不复制 4.3M 内容入库</strong>）。</li><li><strong>不新增 npm 依赖</strong>；不改 <code>.gitattributes</code>；不 commit（提交由 team-lead 安排）。</li><li><strong>不改写端点</strong>（<code>POST /books</code> 等）。</li></ul>
+<h2 id="section-8">2.3 需要产品/负责人裁决的两点（已裁决：2026-12-16 负责人回复「按推荐」）</h2>
+<p><strong>裁决结果</strong>：两点均按推荐执行 ——</p>
+<ul><li>路由端点 = <code>POST /api/v2/ai/skills/route</code>（<code>body: { text }</code>）</li><li>权限 = 沿用 <code>AGENT_ROSTER_ROLES</code>（OWNER / PROJECT_ADMIN / ADMIN / AI_BUDGET / AI_DOC）+ <code>authorizeV2(requireProject:false)</code>，不新增角色、不放宽到全员</li></ul>
+<p>下文为原始候选说明（留档）：</p>
+<ol><li><strong>路由端点用 GET 还是 POST？</strong></li><li>推荐 <strong><code>POST /api/v2/ai/skills/route</code></strong>（<code>body: { text }</code>）：既有 AI 端点 <code>POST /api/v2/ai/workflow/push</code> 先例；且 <code>GET</code> 带长文本做 query 易超长。</li><li>若选 GET：<code>GET /api/v2/ai/skills/route?text=...</code>，需在注释注明长度上限。</li><li><strong>权限给谁？</strong> 推荐沿用 <code>GET /api/v2/agents</code> 的 <code>AGENT_ROSTER_ROLES</code>（OWNER / PROJECT_ADMIN / ADMIN / AI_BUDGET / AI_DOC）+ 登录校验 <code>authorizeV2(requireProject:false)</code>。<strong>不新增角色、不放宽到全员</strong>。</li></ol>
+<p>若两点裁决与本卡不同，<strong>以裁决为准</strong>，判据逻辑不变。</p>
+<h1 id="section-9">三、实现要点（给工程师的最小指引）</h1>
+<h2 id="section-10">3.1 技能注册表（4 条，数据来自本机实测）</h2>
+<table>
+<thead><tr><th>id</th><th>显示名</th><th>用途（一句话）</th><th>触发关键词（示例，可调）</th></tr></thead>
+<tbody>
+<tr><td><code>cost-auditor</code></td><td>造价稽核官 CostAuditor（免费版）</td><td>识图·套额·组价·审价核减·结算·索赔 九项能力本地免费调用</td><td>造价、稽核、套额、组价、核减、结算、索赔、审价、单价分析</td></tr>
+<tr><td><code>drawing-takeoff-budget</code></td><td>施工图纸审查与工程量计算及预算清单编制</td><td>读图纸→审图→算量→出清单（GB 50857-2013 / GB 50500-2013），输出 xlsx/csv/md</td><td>图纸、算量、工程量、清单、分部分项、项目特征、计量单位、GB 50857、GB 50500、清单编制</td></tr>
+<tr><td><code>dsh-plugin-developer</code></td><td>DeepSeek Harness 插件开发</td><td>指导/编写 dsh 插件与功能（Tool/Skill/systemPrompt/双端打包）</td><td>dsh、DeepSeek Harness、插件、SkillProvider、defineTool、cordis</td></tr>
+<tr><td><code>openopc-ai-company</code></td><td>AI 员工公司 · 287 开源员工免费编排</td><td>287 个开源 AI 员工编排（agency-agents / OpenOPC / Octop）</td><td>AI 员工、OpenOPC、agency-agents、Octop、员工编排</td></tr>
+</tbody></table>
+<p><strong>注意</strong>：<code>dsh-plugin-developer</code> 与 <code>openopc-ai-company</code> 是<strong>开发/平台类</strong>技能，不是家装预算本行 —— 登记进注册表可以，但<strong>路由默认不优先</strong>（权重低于前两个），且需记录「非预算本行、低优先级」。</p>
+<p><strong>登记字段建议</strong>（至少）：</p>
+<table class="code"><tbody><tr><td>
+{ id, name, summary, keywords: [], priority, command, note }
+</td></tr></tbody></table>
+<ul><li><code>command</code>：调用示例字符串（仅展示，不执行），如</li><li><code>python &lt;skills&gt;/cn-cost-ref__skillhub/scripts/ca.py --help</code></li><li><code>python &lt;skills&gt;/drawing-takeoff-budget/scripts/takeoff.py '{"type":"rect_volume","L":120,"W":8,"H":1.8}'</code></li><li><strong>路径</strong>：不要在源码里硬编码本机绝对路径（会随机器变）。建议：<code>skillDir</code> 只写到技能 id，路径前缀由使用方（WorkBuddy）拼；或放一个常量前缀并注释「本机路径在 WorkBuddy 环境，后端不直接访问」。</li></ul>
+<h2 id="section-11">3.2 意图路由纯函数</h2>
+<table class="code"><tbody><tr><td>
+// 输入：用户问题文本（string）<br>// 输出：null（不是预算问题 / 无法判断）或<br>//   { skillId, skillName, matched: [...关键词], confidence: &#x27;high&#x27;|&#x27;low&#x27;, command, params, note }<br>// 规则（纯函数，可单测）：<br>//   1. 命中 skill 的 keywords → 计分（命中数多的优先；同分按 priority）<br>//   2. 包含“造价/预算/清单/算量/图纸”等预算强信号词 → 视为高置信；否则 low<br>//   3. 空文本 / 非字符串 → null（不抛错）<br>//   4. 命中多个 → 取分数最高；仍并列 → 取 priority 高者；不返回多个候选（保持确定）
+</td></tr></tbody></table>
+<ul><li><strong>必须</strong>：纯函数、不读时间/不读环境/不写盘（<code>check_script_sideeffects</code> 会扫）。</li><li><strong>必须</strong>：<code>null</code> 是合法结果（「不是预算问题」不瞎猜、不返回兜底技能）。</li><li>路由结果<strong>不含自然语言答案</strong>（没有 LLM）；<code>note</code> 固定一句「本结果仅路由，不回答问题」。</li></ul>
+<h2 id="section-12">3.3 端点</h2>
+<ul><li><code>GET /api/v2/ai/skills</code>：</li><li>权限：同 2.3-2（<code>AGENT_ROSTER_ROLES</code>）</li><li>返回：<code>items</code>（注册表，含 <code>defaultForRoles: ['AI_BUDGET']</code> 之类标记）+ <code>total</code> + <code>note</code>（说明「无 LLM，只登记不执行」）</li><li><code>POST /api/v2/ai/skills/route</code>：</li><li>body：<code>{ text }</code>；<code>text</code> 空/非字符串 → 400 <code>INVALID_PARAM</code>（或按裁决）</li><li>返回：<code>{ routed: routeBudgetSkill(text) }</code>（<code>routed</code> 为 null 时也 200，不是 404）</li><li><strong>不写审计、不写 agentCalls</strong>（本卡不改调用记录口径；如要记，另立裁决）</li></ul>
+<h2 id="section-13">3.4 检查器联动（别踩坑）</h2>
+<ul><li><code>check_comment_api</code> 会扫源码注释里出现的 <code>/api/...</code> 路径：新端点注释写法要与真实路由一致（<code>GET /api/v2/ai/skills</code> 等）。</li><li><code>check_v2_api</code> 只扫前端 <code>data-api</code> 与后端路由：<strong>本卡不改前端，所以不需要在 <code>index.html</code> 补 <code>data-api</code></strong>。</li><li>新模块不要被 <code>check_same_defs</code> 抓到同名常量分叉（关键词表是字符串数组，不是 <code>*_ROLES</code> 名单类，但**避免命名 <code>*_ROLES</code>**）。</li><li>行尾：文本文件 CRLF（<code>.gitattributes</code> 要求）。</li></ul>
+<h1 id="section-14">四、交付物</h1>
+<table>
+<thead><tr><th>#</th><th>交付物</th><th>路径</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>技能注册表 + 路由纯函数</td><td><code>shared/ai_budget_skills.js</code>（新建）</td><td>按 §三；改动量预期 +120~180 行</td></tr>
+<tr><td>2</td><td>端点</td><td><code>shared/engine.js</code></td><td>2 个端点（<code>/ai/skills</code> + 路由）；权限照 2.3-2</td></tr>
+<tr><td>3</td><td>测试</td><td><code>tests/test_ai_budget_skills_v2.mjs</code>（新建）</td><td>按 §八 清单</td></tr>
+<tr><td>4</td><td>技能登记文档</td><td><code>docs/AI预算员默认技能清单_20261216_v1.md</code>（新建）</td><td>一张表：技能 id / 用途 / 触发词 / 命令行 / 优先级；一句「无 LLM、只路由不回答」</td></tr>
+<tr><td>5</td><td>反向验证证据</td><td>提交说明或本卡附录</td><td>至少 3 条「命中 → 返回 skillId」与 2 条「不命中 → null」</td></tr>
+</tbody></table>
+<h1 id="section-15">五、验收标准（必须全部满足）</h1>
+<table>
+<thead><tr><th>#</th><th>验收项</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td><code>GET /api/v2/ai/skills</code> 返回 4 个技能</td><td><code>items.length === 4</code>，每个含 <code>id/name/summary/keywords/priority</code></td></tr>
+<tr><td>A2</td><td>注册表含 <code>AI_BUDGET</code> 默认启用标记</td><td>每个技能有「默认启用角色含 AI_BUDGET」或端点显式声明</td></tr>
+<tr><td>A3</td><td>路由命中：<code>«这个图纸要算一下工程量»</code></td><td>返回 <code>drawing-takeoff-budget</code></td></tr>
+<tr><td>A4</td><td>路由命中：<code>«帮我审一下这份造价报价，核减多少»</code></td><td>返回 <code>cost-auditor</code></td></tr>
+<tr><td>A5</td><td>路由不命中：<code>«今天天气怎么样»</code> / 空文本</td><td>返回 <code>null</code>（不是兜底技能）</td></tr>
+<tr><td>A6</td><td>路由对非预算问题不误报</td><td>无预算关键词时 <code>confidence</code> 不虚报 high</td></tr>
+<tr><td>A7</td><td>路由纯函数无副作用</td><td>不写盘、不读环境、不调网络（review + <code>check_script_sideeffects</code> 通过）</td></tr>
+<tr><td>A8</td><td>权限：非 <code>AGENT_ROSTER_ROLES</code> 角色调路由端点</td><td>403 <code>PERMISSION_DENIED</code></td></tr>
+<tr><td>A9</td><td>权限：AI_BUDGET 可调</td><td>200</td></tr>
+<tr><td>A10</td><td>2.3 裁决执行一致</td><td>端点方法 / 权限与裁决一致</td></tr>
+<tr><td>A11</td><td>反向验证证据齐全</td><td>交付物 5</td></tr>
+</tbody></table>
+<h1 id="section-16">六、依赖项</h1>
+<table>
+<thead><tr><th>依赖</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>HEAD <code>74ce076</code> 工作区干净</td><td>✅ 已确认</td><td>开工前再 <code>git status</code> 一次</td></tr>
+<tr><td>4 个技能本机可读</td><td>✅ <code>C:\Users\Administrator\.workbuddy\skills\</code>（实查 4.3M/96K/112K/2.4M）</td><td>只登记，不复制</td></tr>
+<tr><td>2.3 两点裁决</td><td>⏳ <strong>待确认</strong></td><td>见 §2.3</td></tr>
+<tr><td>服务重启（改 engine.js 后）</td><td>需执行</td><td>端口 4174</td></tr>
+</tbody></table>
+<h1 id="section-17">七、风险与注意事项</h1>
+<ol><li><strong>别把「路由」写成「回答」</strong>：没有 LLM 时输出自然语言答案会变成幻觉；<code>note</code> 必须写清「仅路由」。</li><li><strong>不要把本机绝对路径写死进源码</strong>：路径前缀只在文档/命令行示例里出现，且注明「WorkBuddy 环境」。</li><li><strong><code>shared/ai_budget_skills.js</code> 不得 import engine</strong>（避免循环依赖，照 <code>budget_window.js</code> 的既有约定）。</li><li><strong>关键词表要做成可调</strong>：预算关键词（<code>预算/造价/清单/算量/图纸/单价/核减...</code>）放常量，便于后续扩词；但<strong>不要</strong>把单个「钱」「价」这类泛词当强信号，否则会把无关问题路由到预算技能。</li><li><strong>不改 <code>AGENT_CALL_ACTIONS</code></strong>（那是调用记录口径，本卡不新增动作键；若将来要记「技能调用」，另立裁决）。</li></ol>
+<h1 id="section-18">八、反例测试清单（QA 逐条验证用）</h1>
+<p class="quote">每条都要<strong>先确认「改前不存在 / 会 404」→ 改后按预期</strong>，这是反向验证的核心。</p>
+<h2 id="section-19">8.1 注册表（GET /api/v2/ai/skills）</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>B1</td><td>ADMIN 调</td><td>200，<code>items.length === 4</code></td></tr>
+<tr><td>B2</td><td>AI_BUDGET 调</td><td>200，能读到注册表（含默认启用标记）</td></tr>
+<tr><td>B3</td><td>SUPPLIER（非 <code>AGENT_ROSTER_ROLES</code>）调</td><td>403 <code>PERMISSION_DENIED</code></td></tr>
+<tr><td>B4</td><td>每个 skill 都有 <code>id/name/summary/keywords/priority</code></td><td>断言字段齐全（防漏字段）</td></tr>
+<tr><td>B5</td><td>未登录调</td><td>401（<code>authorizeV2</code> 既有行为）</td></tr>
+</tbody></table>
+<h2 id="section-20">8.2 路由（POST /api/v2/ai/skills/route）</h2>
+<table>
+<thead><tr><th>#</th><th>输入 <code>text</code></th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td><code>这个图纸要算一下工程量</code></td><td><code>skillId === 'drawing-takeoff-budget'</code></td></tr>
+<tr><td>C2</td><td><code>帮我审一下造价报价，核减多少</code></td><td><code>skillId === 'cost-auditor'</code></td></tr>
+<tr><td>C3</td><td><code>今天天气怎么样</code></td><td><code>routed === null</code></td></tr>
+<tr><td>C4</td><td>空字符串 / 非字符串（数字、null）</td><td>400 <code>INVALID_PARAM</code>（或按裁决；不得 500）</td></tr>
+<tr><td>C5</td><td>同时命中两个技能（如「图纸 + 造价」）</td><td>只返回一个（按 priority/命中数，确定性的），不返回数组</td></tr>
+<tr><td>C6</td><td>很长的文本（如 1000 字）</td><td>不报错，不 500</td></tr>
+<tr><td>C7</td><td>大小写/全角符号</td><td>不崩（仍按关键词匹配）</td></tr>
+</tbody></table>
+<h2 id="section-21">8.3 非回归（改完必须仍通过）</h2>
+<table>
+<thead><tr><th>#</th><th>用例</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>E1</td><td>现有 <code>tests/test_agent_calls_v2.mjs</code>（屏 22 调用记录）</td><td>全绿</td></tr>
+<tr><td>E2</td><td><code>tests/test_budget_*.mjs</code></td><td>全绿</td></tr>
+<tr><td>E3</td><td><code>node scripts/check_v2_api_20261207.mjs</code></td><td>75/75（新端点若不进前端 data-api 则不影响）</td></tr>
+<tr><td>E4</td><td><code>node scripts/check_comment_api_20261207.mjs</code></td><td>70/70</td></tr>
+<tr><td>E5</td><td><code>node scripts/check_same_defs_20261207.mjs</code></td><td>仅既有 WARN，无 FAIL</td></tr>
+<tr><td>E6</td><td><code>node scripts/check_eol_convention.mjs</code></td><td>✓ 全部符合</td></tr>
+<tr><td>E7</td><td><code>node scripts/check_script_sideeffects_20261210.mjs</code></td><td>通过（新模块只读）</td></tr>
+</tbody></table>
+<h2 id="section-22">8.4 反向验证记录表（交付时填写）</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td><code>GET /api/v2/ai/skills</code></td><td>404（端点不存在）</td><td>200，4 个技能</td></tr>
+<tr><td>R2</td><td><code>POST /api/v2/ai/skills/route</code>（图纸算量）</td><td>404</td><td>200，<code>drawing-takeoff-budget</code></td></tr>
+<tr><td>R3</td><td>同上（造价核减）</td><td>404</td><td>200，<code>cost-auditor</code></td></tr>
+<tr><td>R4</td><td>同上（天气）</td><td>404</td><td>200，<code>routed:null</code></td></tr>
+</tbody></table>
+<h1 id="section-23">九、开工前检查清单（工程师勾选）</h1>
+<ul><li>[ ] <code>git status</code> 干净，HEAD = <code>74ce076</code> 或更新</li><li>[ ] 已确认 2.3 的两点裁决（端点方法 / 权限）</li><li>[ ] 已读 <code>shared/budget_window.js</code> 顶部（纯函数模块不 import engine 的约定）</li><li>[ ] 已读 <code>shared/engine.js:5864-5975</code>（AI 端点注册与权限写法）</li><li>[ ] 已读 <code>scripts/check_v2_api_20261207.mjs</code>、<code>check_comment_api_20261207.mjs</code> 的路径提取规则</li><li>[ ] 已确认 4 个技能的本机路径（只登记，不复制）</li></ul>
+<p>（本任务卡由 team-lead 依据用户 2026-12-16 需求 + 方案 A 裁决整理。范围严格限定「技能注册表 + 意图路由」，不含 LLM 问答、不含前端、不含技能包入库。）</p>
+</section>
+</body>
+</html>

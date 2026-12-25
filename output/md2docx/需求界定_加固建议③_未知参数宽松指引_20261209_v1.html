@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>需求界定 · 加固建议 ③「未知参数报错放宽指引」</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">需求界定 · 加固建议 ③「未知参数报错放宽指引」</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">1. 需求定义（用户原话）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">2. 准确范围：只对「未知参数」这一类，不覆盖全部校验错误</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">In scope（唯一改动点）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">3. 建议的最终文案（可直接采用）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">4. 不做（Out of scope）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">④-文案：hint 与新增指引指向重复（备好的改法，④ 启动时直接采用）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">4.5 ④ 落实记录（2026-12-10）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">5. 验收标准（可检验）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">6. 是否需要自测：需要</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">7. 复盘规则（本轮产出，建议纳入最终汇总）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<ul><li>日期：2026-12-09</li><li>关联脚本：<code>scripts/dryrun_judgement_probe_20261209.mjs</code></li><li>关联建议：用户加固建议 ①~④ 中的 <strong>③</strong>（④ 明确延后）</li><li>性质：增量需求澄清，<strong>不改判定逻辑</strong>（代码由主理人落地，见 L10 实施者记录；本文只界定边界与文案）</li></ul>
+<p class="quote"><strong>实施状态（截至本文 v1.6）：已落地，与 §3 一致。</strong> 脚本第 330 行为标题、331–335 为正文 5 行，均为定稿版；<code>rejectArgs()</code> 312–363、<code>可用参数：</code> 344、<code>printHelp()</code> 366–391、<code>resolveBaseUrl()</code> 报错 845 全部未漂移，文件总行数 1542 与改动前一致，标题全文仅出现 1 次（未重复）。<strong>验收以 §3 文本块为基准；若代码输出与 §3 措辞有差异，按 §3 判措辞错，不得以代码现状反推文案。</strong>  <strong>实施情况（v1.15 定案）：并发写入覆盖。</strong> software-engineer 按其收到的<strong>首版文本块</strong>（<code>→</code> 行内、含两处断词）完成替换并跑通 6 组自测；<strong>PM 后来发出的 5 行清单（<code>→</code> 行尾）无执行证据——该版推定未落地</strong>（0 位观测者、<code>git log -S</code> 命中 0、无人认领），仅见于清单文本。主理人判断继续等待风险更大，也对同一处执行了替换（B 版，<code>→</code> 落续行行首），最终入库（<code>38b9929</code>，23:16:32；文件 mtime 23:15:02）。工程师随后 <code>git commit</code> 报 <code>no changes added to commit</code>。<strong>未入库的原因是并发覆盖，不是工作缺失；同时其交付版确含两处断词缺陷——两件事独立，不互相抵消。</strong>  <strong>工程师交付版的形状（v1.14 定案：三版分布如下，依据为 git 反向证明 + 宽度指纹 + 主理人直接观察）</strong>  | 版本 | 箭头 | 断点 | 是否真实存在过 | 落地者 | 入库 | |---|---|---|---|---|---| | 行内＋断词 | 行内 | <code>跑</code>／<code>它</code>／<code>的</code> | <strong>是·已证</strong>（工程师工作区；2 个独立观测 ＋ 1 次复算） | software-engineer | 否（被并发覆盖） | | <code>→</code> 行尾 | 行尾 | 句读 | <strong>推定未落地</strong>（0 位观测者＋<code>-S</code> 命中 0＋无人认领，属推定非机械证明） | 无 | 否 | | 行首（B 版） | 续行行首 | 句读 | <strong>是</strong> | 主理人 | <strong>是</strong>（<code>38b9929</code>） |  <strong>定案依据（三条独立证据，可复验）</strong>  1. <strong>主理人直接观察</strong>：23:15:02 执行 <code>Edit</code> 前用 <code>awk 'NR&gt;=326 &amp;&amp; NR&lt;=342'</code> 读取该文件，当时的 <code>guidance</code> 是<strong>行内箭头 + 以 <code>改，</code>／<code>行为，</code> 开头的续行</strong>（即行内＋断词版）。此为直接观察，非推断。 2. <strong>宽度指纹唯一匹配</strong>：本轮架构师报缺陷时实测为 <strong>77/79/76 列</strong>，与行内＋断词版逐项吻合；入库 B 版为 54/48/47/72/68，两集合不重叠、无交集。 3. <strong>git 反向证明</strong>：断词版独有串 <code>就照它',</code> 与 <code>想要的',</code> 在 <code>git log --all -S</code> 下命中 <strong>0 次</strong>；B 版对照串 <code>找一个。',</code> 命中 <strong>1 次</strong>；行尾版独有串 <code>并不需要它 →</code> 命中 <strong>0 次</strong>，而同位置的 B 型对照 <code>并不需要它',</code> 命中 <strong>1 次</strong>（排除检索失灵）。<strong>这证明的是「没进过任何提交」，不证明「没在任何工作区存在过」。</strong>  <strong>证据强度的分界线是「有没有人独立观测到」，不是 git</strong>：  - <strong>2 个独立观测</strong>：①工程师的原始 stderr；②主理人在 <code>Edit</code> 前用 <code>awk</code> 读到的文件内容。 - <strong>1 次复算（v1.17 澄清）：署名待确认「一次还是两次独立复算」。</strong> 原始读数确定归<strong>架构师</strong>（第二轮评审时按 CJK=2 测得 <code>77／26／79／76／32</code>）；主理人自述「实测 77/79/76 逐项吻合」，<strong>若确为其独立复算，则为第 2 次独立复算；若系引用架构师的数，则属转述</strong>——文档不替他定这一层。</p>
+<p>即便如此，<strong>「唯一匹配」的论证不依赖次数</strong>：它依赖的是「该组 5 个宽度与 A 型逐项吻合、且与 B 型 <code>54/48/47/72/68</code> 集合完全不重叠」这一事实。一次独立测量即足以支撑「与 A 型唯一匹配」，第二次只加强、不改变结论。</p>
+<p class="quote">- 行尾版 <strong>0 个独立观测</strong>，故只能标<strong>「推定未落地」</strong>。  <strong>把转述者算成观测者，本身就是本轮反复出错的那个动作</strong>，此处按「观测 / 复算 / 转述」三级分列。  <strong>本节此前的两次错误陈述在此留痕</strong>：v1.11 写「工程师版 <code>→</code> 在行尾、与 §3 v1.1 逐字一致」（错：行尾版推定未落地、且无观测者，不能说他遵守了它）；v1.13 写「不能确认工程师交付形状」（在拿到上述三条证据后已可确认）。<strong>工程师交付的是行内＋断词版，且该版存在两处断词缺陷——这与「被覆盖」是两件独立的事，不应互相抵消。</strong>  <strong>无论哪种成立，以下恒定</strong>：①工程师版本<strong>未入库</strong>，入库版为主理人版；②<code>→</code> 跨行会改变 2 行的字符串内容（首行少一个 <code>→</code>、次行多一个 <code>→</code>），<strong>两版不是「字符完全相同」</strong>，属 §5.7 已声明「不在判错范围」的断行差异；③<strong>不得据此判定工程师未执行</strong>。  <strong>来源等级：直接观察</strong>（文件 mtime 23:15:02、提交时间 23:16:32、<code>38b9929</code> 内容）＋ <strong>转述</strong>（工程师本人报告「commit 报 no changes added」「已跑 6 组自测」，经主理人转述，未见其终端输出）。  <strong>留痕更正（v1.9）</strong>：本文 v1.6 曾写「工程师在收到三条互相矛盾的指令后停在原地、代码长时间保持 v1.0」——<strong>该表述不成立，现更正</strong>。该说法由主理人告知 PM、PM 据以入档，现由主理人依据工程师报告与时间线自行更正。错因：把「入库版本不是他的」误读为「他没有做」——两者之间隔着「做了但被覆盖」这一可能，而当时的证据（文件内容变了）并不足以排除它。  三条矛盾指令的成因（保留）：①PM 首版清单误把标题行计入替换范围，得出「5 换 6、下移 1 行」；②该错指令与架构师独立复核结论（6 元素、不漂移）冲突；③撤回与重发之间工程侧已无法判定哪版为准。  注（v1.4 更正，保留）：本文曾误记为「块内 6 行文案（第 331–335 行）」，并据此外发指令称「5 行换 6 行、第 336 行之后整体下移 1 行」——<strong>该指令是错的，已撤回</strong>。错因是把第 330 行的标题也计入替换范围，会导致标题重复。正确计数：标题 1 + 正文 5 = 6 个元素，标题不在替换范围，<strong>5 换 5，行号零漂移</strong>。  归因更正（v1.5）：该错误指令是 <strong>PM 自查发现并撤回</strong>的，触发点是架构师一条<strong>独立</strong>的复核结论（其确认「6 个元素、不漂移」与本文 L8 一致），他并未收到、也未审阅过那条指令。<strong>不得记为「架构师抓出指令层错误」</strong>——那会虚构一道实际不存在的二次校验。特此留痕。</p>
+<h1 id="section-1">1. 需求定义（用户原话）</h1>
+<p>当前报错只列可用参数。需追加「如需宽松处理」的指引：<strong>如果这个参数是从别处复制来的、你并不需要，删掉它重跑即可</strong>。目标是为「习惯性命令」场景提供直接解法——不需要查文档，删除就对了。</p>
+<h1 id="section-2">2. 准确范围：只对「未知参数」这一类，不覆盖全部校验错误</h1>
+<p><strong>判定：按错误类型区分，不给所有校验错误都加这句。</strong> 依据是脚本的参数校验共有 6 种拒绝原因（<code>validateArgs()</code>，第 226–309 行）：</p>
+<table>
+<thead><tr><th>拒绝原因</th><th>触发示例</th><th>「删掉即可」是否成立</th></tr></thead>
+<tbody>
+<tr><td><strong>未知参数</strong></td><td><code>--foo</code>、<code>--no-require-sample</code></td><td>✅ 成立，本次唯一目标</td></tr>
+<tr><td>不接受位置参数</td><td><code>somesnapshot.json</code></td><td>⚠️ 删掉说得通，但语义不是「从别处复制来的参数」，不纳入</td></tr>
+<tr><td>缺少值（<code>--base</code> 裸名 / <code>--base=</code> 空）</td><td><code>--base 127.0.0.1:4174</code></td><td>❌ 用户要的是<strong>补值</strong>（还要补 <code>http://</code>），删掉只是放弃自定义地址</td></tr>
+<tr><td>值不是合法 URL</td><td><code>--base=127.0.0.1:4174</code></td><td>❌ 同上，正确修法是补协议头</td></tr>
+<tr><td>布尔开关不接受 <code>=值</code></td><td><code>--verbose=true</code></td><td>❌ <strong>最危险</strong>：删掉后 verbose 也一并消失，正确修法是改写 <code>--verbose</code></td></tr>
+</tbody></table>
+<p>后三类若也印「删掉它」，等于给出<strong>错误建议</strong>，后果正是脚本注释第 164–167 行记录的 bug 类别：参数静默失效 → 按默认行为跑完 → 输出一个看起来「正常」的结论。</p>
+<p><strong>即使在「未知参数」这一档内，也必须条件式表述</strong>：拼错（如 <code>--no-require-sample</code> 少个 s）时 <code>suggestParam()</code> 已给出「是否想写 <code>--no-require-samples</code>」，此时应<strong>改名而非删除</strong>——删掉会退回默认「要求样本」，结果从 PASS 变 FAIL，用户更困惑。</p>
+<h2 id="section-3">In scope（唯一改动点）</h2>
+<p><code>rejectArgs()</code>，第 312–363 行；在<strong>错误清单循环之后</strong>（第 322 行后、原第 324 行 <code>可用参数：</code> 之前，该行现为 <strong>344</strong>，因插入后整体下移 20 行），插入一段条件渲染的指引：</p>
+<ul><li>触发条件：<code>errors</code> 中至少一条 <code>reason === '未知参数'</code></li><li>出现次数：整段<strong>只出现一次</strong>，不随错误条数重复</li><li>仅由非未知参数错误构成时：本段不出现</li></ul>
+<p><code>validateArgs()</code> 内各条 <code>reason</code> / <code>hint</code> 文案保持不变（只加统一段落，逐条输出零变化，天然满足回归要求）。</p>
+<h1 id="section-4">3. 建议的最终文案（可直接采用）</h1>
+<table class="code"><tbody><tr><td>
+关于「未知参数」的宽松处理：<br>  · 如果这个参数是从别处命令复制来的、本脚本并不需要它<br>    → 直接删掉它、原样重跑即可，不需要先查文档。<br>  · 如果只是拼错了 → 请改成正确的参数名后重跑：<br>    上面有「是否想写 …」的建议就照它改，没有就看下方「可用参数」找一个。<br>    不要直接删——删掉等于放弃你本来想要的行为，脚本会按默认行为跑完。
+</td></tr></tbody></table>
+<p class="quote">注（v1.5 定稿）：以上<strong>已按线上实际输出对齐</strong>——<code>→</code> 落在续行<strong>行首</strong>（第 332 行），不是初稿的行尾。裁定接受代码现状、改文档，理由三条：①§3 本就允许在句读处按列宽重排；②§5.7 的「一致」指<strong>措辞逐字</strong>，不应把断行位置也作为判错依据；③让工程侧再动一次只为挪一个箭头，收益低于成本。同时删掉 §5.7 的字面比对歧义（见该条括注），避免 QA 逐行 diff 误判工程侧错。</p>
+<p class="quote"><strong>归属说明（v1.15 定案）：本次 §3 改为行首，是为对齐「入库版（主理人版 B 型）」，不是因工程侧交付版合规。</strong> 事实：工程师交付的是<strong>行内＋断词版（A 型）</strong>，与 §3 v1.1（<code>→</code> 行尾）<strong>不符</strong>，且含两处断词；而 §3 v1.1 那版（行尾）<strong>推定未落地</strong>（0 位独立观测者、<code>-S</code> 命中 0、无人认领）——它只存在于 PM 的 5 行清单文本中。故正确顺序是：<strong>A 型交付（不合规）→ 主理人 B 型写入并入库 → §3 为对齐入库版改为行首</strong>；不得写成「v1.1 是落地基准、执行方偏离了它」，也不得写成「工程师完全合规、只是被覆盖」。两句恒定成立：①工程师版本<strong>未入库</strong>，入库版为主理人版；②<strong>不得据此判定工程师未执行</strong>——他执行了，且其版本有缺陷，两件事独立。</p>
+<p><strong>v1.1 修订（架构师核对代码后）</strong>：第 2 条原写「上面给出了『是否想写 …』的建议」，但 <code>suggestParam()</code> 仅在编辑距离 ≤ 2 时返回建议（第 201 行），距离远的名字（<code>--whatever</code>，恰是「从别处复制来的」最典型场景）根本没有该行建议——原表述对用户是假陈述。现改为<strong>不承诺建议一定存在</strong>的双分支表述，且去掉「那个」这一悬空指代。</p>
+<p>同时删除原第 3 条「或运行 --help」。理由是<strong>避免假承诺</strong>：该句暗示 <code>printHelp()</code> 里也有这条宽松处理说明，而 help 里并没有（已实测 <code>--help</code> 24 行、无「宽松」字样）。删除后报错路径不再指向 help 承载该指引，本轮因此<strong>不需要</strong>改 <code>printHelp()</code>。</p>
+<p class="quote">注（v1.2 更正）：初稿把删除理由写成「每条错误 hint 已含 --help，属重复」，此说法<strong>不成立</strong>，已更正。事实是：<code>--help</code> 只出现在<strong>「未知参数」且无近似建议</strong>这一条分支的 hint 里（第 283 行），其余 5 类错误（位置参数 / 缺值 / <code>--base=</code> 空 / 非法 URL / 布尔 <code>=值</code>）的 hint 均不含 <code>--help</code>。留此更正记录，防止后人据此误改第 283 行。</p>
+<p>排版建议：与错误清单空一行，沿用现有「·」列表风格，输出到 stderr。上面三处断行只是为了让文本块可读，落地时可按实际列宽重排，但必须在 <code>→</code>、<code>：</code>、<code>。</code> 这类句读处断，<strong>不得在词或短语中间切断</strong>（初版曾切出「就照它 / 改」「想要的 / 行为」，架构师已单独提给工程侧修正）。</p>
+<p class="quote">注（v1.3 更正）：<strong>74 列不是内容行的硬约束，不得写进验收标准。</strong> 架构师初版把「77/79/76 列超过 74」列为缺陷，该论据<strong>不成立</strong>并已由其本人撤回：74 只是 <code>'─'.repeat(74)</code> 分隔线的宽度，既有内容行早已超出——第 283 行那条 hint（<code>提示：运行 node scripts/… --help 查看全部可用参数</code>）实测 <strong>89 列</strong>，改动前就如此。断词才是真缺陷，超宽不是。特此留痕：防止后人把「≤74 列」当作依据去改那条 89 列的 hint。</p>
+<h1 id="section-5">4. 不做（Out of scope）</h1>
+<ul><li>~~<strong>④ 文档措辞加强</strong>：用户明确「待 ④ 相关文档修改完成后再行处理」~~</li></ul>
+<p><strong>→ 已于 2026-12-10 处理，见 §4.5「④ 落实记录」。</strong> ③ 范围内的其余 out-of-scope 项维持不变。</p>
+<ul><li>不改判定/断言逻辑与退出码语义（0 通过 / 1 失败或中止 / 2 参数或环境错误，全部不变）</li><li>不改校验规则本身（<code>PARAM_SPEC</code>、位置参数、<code>--base</code> 规则、布尔开关规则）</li><li>不改已有 <code>reason</code> / <code>hint</code> 文案、错误清单顺序与分组</li><li>不改 <code>--help</code>（<code>printHelp()</code>，第 366–391 行）</li><li>不改 <code>resolveBaseUrl()</code> 第 845 行那处 <code>--base</code> 报错——该校验已被前置拦截，实际不可达，属另一件事</li><li>不新增任何 IO / 网络 / 文件读取：报错路径必须仍然早于任何实际动作</li></ul>
+<p><strong>发现但本轮不处理的文案债（归入 ④ 清单）</strong>：<code>--whatever</code> 这类「无近似建议」的未知参数，hint 本身是「运行 … --help 查看全部可用参数」（第 283 行），紧邻其下的新增指引又说「没有就看下方『可用参数』找一个」——同屏两条指令指向同一份列表，其中一条还要多跑一次命令。两者不矛盾，属可读性瑕疵。</p>
+<p><strong>处置决定（team-lead 拍板，2026-12-09）：不提前改，归 ④ 统一收口。</strong> 理由：</p>
+<ol><li><strong>这是冗余不是错误</strong>：两条路径都通向同一份列表，用户按任一条都能找到答案，代价只是「多跑一次命令」。③ 的目标是「不需要查文档就能处理多余参数」，已 100% 达成，冗余不影响达成。</li><li><strong>真要改，方向应该反过来</strong>：让 hint 也指向下方列表（把「运行 --help」改成「见下方可用参数」），因为列表就在紧邻的下一屏，比让用户再跑一条命令更直接。</li><li><strong>该方向必须独立评估，不借 ③ 的顺风车</strong>：它改变的是 5 类错误在「是否给列表指路」上的<strong>一致性口径</strong>——其余 hint 各自给具体修法（如「正确写法为 …」「只需写 --x 本身即可」）、均不指列表。统一口径属对既有输出的改动，超出 ③「纯文案追加」的边界。</li></ol>
+<p class="quote">事实校正（v1.6）：team-lead 提出理由时曾表述「改 hint 会波及 5 类错误，那个 <code>if</code> 之后还有别的分支共用同一句 hint 文案」。<strong>改动量层面不成立</strong>——实测全文「查看全部可用参数」仅第 283 行一处，单独替换该行只动 1 个字符串。真正的成本在理由 3 所述「口径一致性」，不在代码行数。按同一把尺子，此处不留错误论据。team-lead 已复核并确认该表述不成立。</p>
+<h2 id="section-6">④-文案：hint 与新增指引指向重复（备好的改法，④ 启动时直接采用）</h2>
+<p><strong>位置</strong>：<code>scripts/dryrun_judgement_probe_20261209.mjs</code> 第 283 行（2026-12-09 <code>38b9929</code> 时点；该 commit 即 ③ 落地提交，已核）</p>
+<p><strong>现状</strong>：</p>
+<table class="code"><tbody><tr><td>
+: &#x27;运行 node scripts/dryrun_judgement_probe_20261209.mjs --help 查看全部可用参数&#x27;),
+</td></tr></tbody></table>
+<p><strong>改为</strong>：</p>
+<table class="code"><tbody><tr><td>
+: &#x27;见下方「可用参数」列表&#x27;),
+</td></tr></tbody></table>
+<p><strong>依据</strong>：这句 hint 打印时，可用参数表就在同一次输出的紧邻下方（③ 指引段止于第 341 行，<code>可用参数：</code> 在第 344 行，相隔 3 行）。让用户为此再跑一次 <code>--help</code> 是多余动作。③ 的新增指引已明确「看下方『可用参数』找一个」，hint 同步指向列表后，两条指令合并为一条，不再需要多跑一次命令。</p>
+<p><strong>为什么不在 ③ 做</strong>：</p>
+<ul><li>③ 的边界是「纯文案追加」，不碰既有 hint（§4 首条「不改已有 <code>reason</code> / <code>hint</code> 文案」）</li><li>该改动涉及<strong>口径一致性</strong>：其余 5 类错误的 hint 各自给具体修法（「正确写法为 …」「只需写 --x 本身即可」，见第 235/247/254/270/293/303 行），均不指列表。单独改这一处，会让「未知参数且无建议」这一档成为唯一指列表的例外。是否统一口径，应在 ④ 连同其它 hint 一起判断，而不是在 ③ 里孤立地改一处</li></ul>
+<p><strong>改动量</strong>：1 个字符串字面量，无分支、无逻辑、不影响退出码</p>
+<p><strong>验证</strong>：改后跑 <code>--whatever</code>，确认 hint 变成「见下方『可用参数』列表」，且 ③ 指引段与可用参数表仍按原顺序出现、指引仍只出现 1 次</p>
+<p><strong>附带收益（已实测）</strong>：该 hint 目前是全文最长输出行，实测 <strong>89 列</strong>——也正是 §3 v1.3 那条「74 列不是硬约束」取证所指的那一行。④ 落地后此超宽行自然消失，无需另行处理。</p>
+<h2 id="section-7">4.5 ④ 落实记录（2026-12-10）</h2>
+<p>④ 在本项目里指两块内容，均已落地：</p>
+<table>
+<thead><tr><th>编号</th><th>内容</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>④-文案</td><td>第 283 行 hint 改为指向下方列表</td><td><strong>已完成</strong></td></tr>
+<tr><td>④-判据</td><td>体检「三件套时效性」补内容判据</td><td><strong>已完成</strong></td></tr>
+</tbody></table>
+<h3 id="section-8">④-文案</h3>
+<p><code>scripts/dryrun_judgement_probe_20261209.mjs</code> 第 283 行，按本文 §4「④-文案」备好的改法原样落地：</p>
+<table class="code"><tbody><tr><td>
+// 改前<br>: &#x27;运行 node scripts/dryrun_judgement_probe_20261209.mjs --help 查看全部可用参数&#x27;<br>// 改后<br>: &#x27;见下方「可用参数」列表&#x27;
+</td></tr></tbody></table>
+<p><strong>口径一致性判断（本文要求「在 ④ 连同其它 hint 一起判断」）</strong>：核查了全部 6 条 hint</p>
+<p>（第 235 / 247 / 254 / 270 / 293 / 303 行），它们各自给出<strong>具体修法</strong></p>
+<p>（「所有参数都必须以 -- 开头」「写法为 --base=http://host:port」</p>
+<p>「正确写法为 〈placeholder〉」「只需写 --x 本身即可」），<strong>均不指向列表</strong>。</p>
+<p>结论：<strong>不统一改那 5 条</strong>。它们给的修法比「去看列表」更具体，改成指向列表反而是降级。</p>
+<p>唯一该改的是第 283 行 —— 它的现状是「让用户再跑一次命令」，而列表就在下方 3 行处，</p>
+<p>纯属多余动作。改后两条指令（hint 与 ③ 指引）合并为一条。</p>
+<p><strong>实测</strong>：<code>--whatever</code> 的 hint 变为「见下方『可用参数』列表」；</p>
+<p>指引段仍只出现 1 次；非未知参数错误仍 0 次；退出码全部 2 不变。</p>
+<p><strong>附带收益兑现</strong>：该行原为全文最长输出行（89 列），改后为 <strong>35 列</strong>，</p>
+<p>全文最长行降为 <strong>74 列</strong>（即分隔线本身），输出版式完全对齐。</p>
+<h3 id="section-9">④-判据</h3>
+<p><code>scripts/verify_all_20261207.mjs</code> 新增第 18 项「三件套内容一致性」，</p>
+<p>并新增两个配套文件：</p>
+<table>
+<thead><tr><th>文件</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>shared/doc_content_check.js</code></td><td>锚点抽取 + 归一化 + 存在性判定</td></tr>
+<tr><td><code>scripts/extract_docx_text.py</code></td><td>docx（按 <code>&lt;/w:p&gt;</code> 聚合）与 pdf（pypdf）纯文本抽取</td></tr>
+</tbody></table>
+<p><strong>为什么不替换原有的 mtime 检查</strong>：mtime 检查能抓住「真 FAIL」，两者结论互补、并存。</p>
+<p>新增项专责「内容是否同源」。</p>
+<p><strong>已按本文 §7 规则落地的红线</strong>：</p>
+<ol><li><strong>只判存在性，不判次数</strong> —— 表格合并、PDF 页眉重复会让次数天然对不上</li><li><strong>归一化去空白与 <code>#</code> <code>&gt;</code> <code>|</code> <code>-</code> <code></strong></code> 反引号与链接语法** —— 漏剥 <code>&gt;</code> 会把 blockquote 判成缺失</li><li><strong>docx 按 <code>&lt;/w:p&gt;</code> 聚合再去标签</strong> —— 裸 grep 会把「并发覆盖」数成 1 次（实际 11 次）</li><li><strong>锚点取本次 diff 新增行</strong>，取不到时退化为标题并<strong>标记为弱锚点</strong></li><li><strong>弱锚点不报 PASS</strong> —— 标题在旧产物里也存在，用它检查等于没检查；</li></ol>
+<p>此时报 WARN「未验证」。把「未验证」写成「通过」正是本轮反复踩的坑</p>
+<p><strong>性能约束（实测得出）</strong>：单份文档约 1.7 秒（起 python 抽 docx+pdf），</p>
+<p>全量 120+ 份要 3 分钟以上。故只检查<strong>本次 git 有改动的 md</strong>；</p>
+<p>无改动时记 SKIP（mtime 检查已覆盖存量）。</p>
+<p class="quote"><strong>实现踩坑</strong>：<code>git diff --name-only</code> 输出的中文路径默认被转义成 <code>"\346\234\252..."</code>，<code>endsWith('.md')</code> 会全部失配、判据静默失效。 必须带 <code>-c core.quotepath=false</code>。这一点在首次实测时确实发生了—— 判据报「本次无改动」，而文件明明改过。</p>
+<h3 id="section-10">正负对照验证（本文 §7 规则 5 的硬要求）</h3>
+<table>
+<thead><tr><th>对照</th><th>构造方式</th><th>期望</th><th>实际</th></tr></thead>
+<tbody>
+<tr><td><strong>阳性</strong></td><td>向 md 追加一段独有内容，不重生成产物</td><td>必须报缺失</td><td><strong>FAIL</strong>，精确指出「缺于 docx/pdf」</td></tr>
+<tr><td><strong>阴性</strong></td><td>重生成产物后重跑</td><td>必须报通过</td><td><strong>PASS</strong>，「1 份已验证同源」</td></tr>
+</tbody></table>
+<p>缺阳性对照，「<code>return "一致"</code> 的恒等判定器」能 100% 通过校准。</p>
+<p>本轮已实测两半，判据具备分辨力。</p>
+<p><strong>行为差异须知</strong>：第 18 项是新增检查，首次启用后可能抓到此前被 mtime 检查漏掉的</p>
+<p>真实缺失。若出现此类 FAIL，应<strong>先按提示重生成</strong>，而不是把它当成判据误报关闭。</p>
+<h1 id="section-11">5. 验收标准（可检验）</h1>
+<ol><li>参数错误输出中<strong>新增且仅新增</strong>这一段指引；一次报多处错误时只出现一次；单一非未知参数错误时完全不出现</li><li>错误清单零变化：<code>✗ token</code> / <code>原因</code> / <code>提示</code> 逐行与改动前一致</li><li>既有 10 项「拒绝场景」全部仍 exit 2，且以下片段仍存在：「参数错误：共 N 处问题，已中止（未执行任何步骤）」、「可用参数：」、<code>（新）/（旧名，仍兼容）/（通用）</code> 三组标题、「参数校验发生在任何实际动作之前：未连接服务、未读取数据、未写任何文件。」</li><li>退出码仍为 2，输出走 stderr</li><li>无参数运行、<code>--help</code>、正常参数运行的输出与退出码完全不变</li><li>报错路径无任何副作用（不连服务、不读快照、不写文件）</li><li>落地文案与本文第 3 节<strong>措辞逐字</strong>一致（不允许自由发挥措辞）；<strong>断行位置不在判错范围</strong>——§3 允许按实际列宽在 <code>→</code>、<code>：</code>、<code>。</code> 处重排，故不得因箭头位于续行行首而判不一致</li><li>实跑基线（<strong>数据来源：本轮由 PM 与架构师各自独立实跑，非同一批数据复用</strong>）：PM 自跑 <code>--whatever</code>（6 行、标题 1 次、箭头行首、exit 2）并抽查 3 组；架构师跑满 12 组。<code>--foo</code>、<code>--no-require-sample</code>、<code>--whatever</code> → exit 2、指引 1 次；<code>--whatever --no_such2</code>（双未知）与 <code>--base 127.0.0.1:4174 --foo</code>（混合）→ 指引仍只 1 次；<code>--verbose=true</code>、<code>--strict=1</code>、<code>--base</code>、<code>--base=</code>、<code>--base=nope</code>、<code>positional</code> → 指引 0 次</li></ol>
+<h1 id="section-12">6. 是否需要自测：需要</h1>
+<p>理由：</p>
+<ul><li>改动点是<strong>所有参数错误的唯一公共出口</strong>，影响面 = 全部拒绝场景。文案类改动的风险不在逻辑而在<strong>位置与触发条件</strong>——多行字符串一旦漏掉 <code>if</code>，每次参数错误都会变噪声，而这个脚本的价值恰恰建立在「报错清晰、可一次改完」上。</li><li>必须双向验证：「有未知参数 → 出现」「无未知参数 → 不出现」，否则极易写成无条件打印。</li><li>最小用例集（5 组）：</li><li><code>--foo</code>（纯未知）→ 出现</li><li><code>--no-require-sample</code>（拼错，有近似建议）→ 出现，且「是否想写 …」建议仍在</li><li><code>--whatever</code>（远距离名，<strong>无</strong>近似建议，hint 指向 <code>--help</code>）→ 出现；确认第 2 条分支落到「没有就看下方『可用参数』找一个」</li><li><code>--verbose=true</code>（布尔开关赋值）→ <strong>不出现</strong></li><li><code>--base 127.0.0.1:4174 --foo</code>（用法错 + 未知参数混合）→ 出现且仅一次</li><li>每组断言：退出码 2、stderr 含/不含目标段落、第 5 节第 3 条所列原有片段仍在。</li><li>另跑一次无参数 <code>node scripts/dryrun_judgement_probe_20261209.mjs</code>，确认正常路径输出未被误伤。</li></ul>
+<p>自测成本约 5 分钟，远低于「报错给出错误建议 → 用户误删参数 → 静默改变行为」的排查成本。</p>
+<h1 id="section-13">7. 复盘规则（本轮产出，建议纳入最终汇总）</h1>
+<p>本轮共出现 9 处需要更正的说法，<strong>没有一处是判定逻辑错</strong>——错的全在「依据 / 指令 / 归属 / 事实 / 方法」这几层，不在「结论」层：</p>
+<table>
+<thead><tr><th>错误</th><th>谁提出</th><th>性质</th><th>处置</th></tr></thead>
+<tbody>
+<tr><td>「删除理由是每条 hint 都含 --help」</td><td>PM 提出</td><td>依据错（「每条」不成立，只有 1 条分支）</td><td>已更正并留痕（§3 v1.2）</td></tr>
+<tr><td>「超过 74 列算缺陷」</td><td>架构师提出</td><td>依据错（74 只是分隔线宽度，既有行早已 89 列）</td><td>已由其本人撤回并留痕（§3 v1.3）</td></tr>
+<tr><td>「5 换 6、下方下移 1 行」</td><td>PM 提出</td><td><strong>指令错</strong>（把标题行计入替换范围）</td><td>已撤回并留痕（L8 v1.4）；使工程侧无从判定哪版为准，主理人亦对同一处执行替换，最终并发覆盖（见 L10）</td></tr>
+<tr><td>「engineering 侧已完成替换」</td><td>架构师提出</td><td><strong>归属错</strong>（从「文件变了」跳到「谁改的」，作为旁路结论发给工程侧）</td><td>已由其本人更正并向工程侧撤回误告。污染记录与工程师认知，未导致改错代码。<strong>补正（v1.9）</strong>：该表述仍不准确，但理由需分层——<strong>入库归属确错</strong>（入库版为主理人版），而<strong>工作归属并不错</strong>（工程师确实执行过替换，只是被并发覆盖）。原「归属错」判定维持，依据改为前者；不可据此推断工程师未工作</td></tr>
+<tr><td>「工程师停在原地、代码长时间保持 v1.0」</td><td>主理人提出，PM 据以入档</td><td><strong>事实错</strong>（把「入库版本不是他的」误读为「他没做」，漏掉「做了但被覆盖」这一可能）</td><td>已由主理人依据工程师报告与时间线更正并留痕（L10 v1.9）</td></tr>
+<tr><td>「停摆发生 / 停摆结束」六步时序框架（v1.8 注）</td><td>架构师提出</td><td><strong>依据错</strong>（把主理人转述的「工程师停在原地」当事实、未核实；实际为并发覆盖）</td><td><strong>由本人认领</strong>。其结论「消息晚于提交、不可能造成覆盖」仍成立，依据作废；该注已于 v1.9 重写为 7 步时序</td></tr>
+<tr><td>「用 <code>git diff --stat</code> 行数增量检测覆盖」</td><td>架构师提出 → 工程师指出本场景失效（同量异内容、<code>20 0</code> 恒等）→ 双方同意删除</td><td><strong>方法错（会造假通过）</strong>：两版均 5 换 5、6 元素、<code>20 0</code>、总行 1542，同位置同量替换时恒为 PASS</td><td>已删除（v1.13）。替代：<code>git show HEAD:〈file〉</code> 核<strong>独有字面量</strong>＋<code>commit</code> 报 <code>no changes added</code>。<strong>「方法失败」与「发现方法失败」分开署，不合并成一个人的贡献</strong></td></tr>
+<tr><td>「工程师交付版 <code>→</code> 在行尾、<strong>逐字遵守 §3 v1.1</strong>」</td><td>架构师提出（为纠正自己的误指控）</td><td><strong>归属错·反向（误豁免）</strong>：为纠正「你破坏了 §3」，造出了「你完全合规」——事实是其版本与 §3 v1.1 不符、且带两处断词</td><td><strong>由本人认领、已恢复记录</strong>（v1.15）。<strong>误豁免比误指控更危险：它会让人放弃本该修的东西</strong>——本轮断词缺陷一度因这句变成「无责任人、无需修复」</td></tr>
+<tr><td>「PM 的 5 行清单（行尾）已被工程师落地」</td><td>PM 采信后入档</td><td><strong>事实错</strong>：该版<strong>推定未落地</strong>（0 位观测者、<code>-S</code> 命中 0、无人认领）；工程师实现的是首版文本块（行内＋断词）</td><td>已更正（L10 v1.14/v1.15）。工程侧落笔依据是主理人首版任务消息内嵌的文本块，<strong>非 PM 的 5 行清单</strong></td></tr>
+</tbody></table>
+<p><strong>撤回正确判断（v1.22 定案，取代此前的「自查拦截」与「未决」两种写法）：架构师一度撤回了一个正确判断——「docx 落后」。</strong> 经过：他看到 docx 计数偏低（<code>误豁免</code> 4/3、<code>推定未落地</code> 7/6），本已准备报「docx 才是过期那个」；逐处定位后发现<strong>自己的归一化漏剥 <code>&gt;</code></strong>，补全后 4/4、7/7 对齐，遂撤回该结论。</p>
+<p><strong>为什么这次撤回是错的</strong>：①撤回时 <code>docx 23:30:44 &lt; md 23:31:16</code>，<strong>mtime 与内容计数两类证据同向</strong>，docx 确实更旧；②漏剥 <code>&gt;</code> 只解释 <strong>1 处</strong>缺失，而两处差值<strong>各是 1</strong>——<strong>用一处瑕疵推翻整体结论，是把「一处证据有问题」扩写成「结论不成立」。</strong> ③后续 <code>0c88975</code> 又出现同型真缺陷（整段 v1.20 内容缺失），证明「docx 会真的落后」这件事当时就该被保留。</p>
+<p><strong>该条留在档里的价值</strong>：它给出第三种失误形态——<strong>误豁免（把该保留的怀疑撤掉）与误指控（把不该有的结论加上）同源</strong>，都源于「用一个点上的证据去推翻或确立一个整体判断」。<strong>且撤回看起来总是稳妥的，所以几乎不被复核——这正是它危险的地方。</strong></p>
+<p><strong>贯穿性错误形态（v1.16 收束，比上表更重要）</strong>：上表 9 处里至少 6 处、跨 4 名成员（PM／架构师／主理人／软件工程师），形态完全一致——<strong>「把我观察到的，写成『事实是』」</strong>：</p>
+<table>
+<thead><tr><th>观察到的</th><th>写成了</th><th>差在哪一步</th></tr></thead>
+<tbody>
+<tr><td>文件内容变了</td><td>「engineering 侧已完成替换」</td><td>「变了」推不出「谁改的」</td></tr>
+<tr><td>两版抹掉空白后等价</td><td>「字符完全相同」</td><td>「等价」推不出「逐元素相等」</td></tr>
+<tr><td>我只读到过行内版</td><td>「那正是他交付的版本」</td><td>「我读到」推不出「他交付」</td></tr>
+<tr><td>我只用过行内版</td><td>「行尾版从未存在过」</td><td>「我没落地」推不出「不存在」</td></tr>
+<tr><td>主理人转述过一次数据</td><td>计入「三个观测者」</td><td>「转述」推不出「独立观测」</td></tr>
+<tr><td>文件已是新版</td><td>「主理人直接执行」</td><td>「已执行」推不出「谁执行」</td></tr>
+</tbody></table>
+<p><strong>这不是六次偶发，是一次系统性替换</strong>：把「来源等级较低的观察」直接升格为「事实陈述」。故不分散挂在各人自认下，单独立此一条收束——<strong>修法就是规则 2（标来源等级）与规则 4（指令须可回引），不是让每个人更小心。</strong></p>
+<p><strong>代价不对等，但不是「一个在执行面、一个在陈述面」这么干净</strong>：PM 的指令错让工程侧失去判断依据（两版互斥 → 并发覆盖 → 主理人版入库）；架构师的归属错虽未造成改错码，却已作为旁路消息进入工程侧认知，属<strong>下游认知污染</strong>，不能仅记为「说说而已」。</p>
+<p>由此定五条规则，<strong>建议与 ④ 一并执行</strong>：</p>
+<ol><li><strong>同一变更只允许一个权威指令源（本文 §3），其余消息一律降级为引用。</strong> 本轮两版互斥的根因是一个<strong>错版指令源</strong>（PM 的「5 换 6、下移 1 行」）与文档 L8／架构师的正确版并存，工程侧无仲裁依据。<strong>责任不对等</strong>：一条是错的、一条是对的，不是「两个权威打架」。</li></ol>
+<p><strong>前提：权威源须同时承载文案与操作范围</strong>（如本次「替换涉及哪 3 个行号、标题行是否在内」）。当时 §3 只有文案、没有替换范围，操作性事实缺失才是工程侧无从判断的根因；L8 自 v1.4 起写明「330 不动、只换 331–335」，这个位才补上。否则本条只是「应该有个权威源」的愿景，不可执行。</p>
+<ol><li><strong>凡「谁做了什么」的陈述，必须标注来源等级：直接观察 / 转述 / 推断；推断不得用肯定句。</strong> 本轮九处错误的共同点都是<strong>用「看起来合理」替代「查证过」</strong>。本文 L10 的实施者记录即按此规则标注（v1.15 起为「直接观察＋转述」双标，见该条）。<strong>并注意：<code>git -S</code> 命中 0 只证明「没进过提交」，不证明「没存在过」</strong>——证据强度的分界线是「有没有人观测到」，不是 git。</li><li><strong>多 agent 并发修改同一文件时，用两条并列信号，缺一不可：</strong></li><li><strong>①提交中的异常返回</strong>：<code>commit</code> 报 <code>no changes added to commit</code> 即为执行链异常，不得当成「已提过」，立即回查。<strong>它只能抓「覆盖发生在提交时」</strong>。</li><li><strong>②提交后回读内容</strong>：<code>git show HEAD:〈file〉</code> 取出实际入库内容，与自稿<strong>逐字比对</strong>，确认本次写入的独有字面量／断点存在。<strong>若对方在你 <code>git add</code> 之后改了已 staged 的内容，<code>commit</code> 会正常成功、不返回 empty——此时只有回读能发现。</strong></li><li><strong>提交后回读的锚文字，必须取自本次 diff 新增的行，不得复用历史锚点。</strong> 历史锚点在旧产物里通常已存在，会给出<strong>假 PASS</strong>——<code>0c88975</code> 就是这样漏过的：回读用了“自查拦截”，而它在 md 3／docx 2／pdf 2 次都存在（判 PASS），但整段新增的「三种机制必须并列」在两件产物中<strong>全为 0</strong>。<strong>一秒能发现的缺失，因为选错锚点而入库。</strong></li><li><strong>主信号 <code>no changes added to commit</code></strong>（提交中异常返回）＋ <strong>提交后 <code>git show HEAD:〈file〉</code> 逐字回读</strong>（抓「staged 后被改」），缺一不可；<strong>禁止</strong> <code>git add -A</code> 盲提；</li><li><strong>禁止</strong> <code>git checkout --</code> / <code>git restore</code> <strong>无声还原共享文件</strong>——回退前须先说明「我将撤掉哪一笔、为什么」，回退后须告知结果。本次即发生过：主理人基于推断改了 md 后自行 <code>git checkout --</code> 撤回，未告知，旁观方看到的是「文件被第三方改了」。<strong>同一动作，执行方知道原因、旁观方不知道，与并发覆盖是同一类问题。</strong></li><li>**<code>docs/</code> 下出现 <code><em>.chkbak</code>／<code></em>.bak</code>／<code>*.tmp</code> 时，冻结前必须清理或移出**：本次冻结窗口内 <code>docs/…_v1.docx.chkbak</code> 真实存在于工作区，文件名与内容都像交付物——任何一次盲提都会把它永久写进历史。这不是假设场景，是规则 3 第一条的真实诱因。</li><li><strong>不得以行数增量作为覆盖检测依据</strong>：同位置同量替换时它恒为 PASS（本次两版均 5 换 5、6 元素、<code>20 0</code>、总行 1542），假通过比不检查更危险；同理 <strong>mtime 只能证明生成顺序，不能证明内容同批</strong>。</li><li>署名：①与②均由<strong>软件工程师</strong>提出；行数核对是 PM 采纳后又经证据否证的错误方法，已撤回。</li><li><strong>并发覆盖最危险之处不是丢改动，是丢得没有痕迹</strong>——被覆盖方看到的是「提交成功但无事可提交」，旁观者看到的是「文件已变」，双方都不会怀疑中间有人被抹掉。</li><li><strong>下游收到的操作指令，必须能回引到权威源的具体位置（某个行号 / 某句话）；回引不出的，先求证再执行。</strong> 本次的形状正是：PM 的「5 换 6」没写依据文档哪一段，而文档 L8 写着「330 不动、只换 331–335」——若要求指令自带回引，接收端对一眼就能发现对不上，<strong>不必判断谁的职级高，也不必多方会签，成本是一句话</strong>。规则 1 管来源，本条管<strong>传递</strong>：本轮九处错误里，「5 换 6」（指令错）与「engineering 侧已完成替换」（归属错）都发生在传递环节；其中<strong>前者在上游触发了实际损失</strong>（误导 → 并发写入 → 覆盖），<strong>后者造成记录与认知污染、未造成功能损失</strong>——两者都在传递环节，但代价不同层，不可合并计。规则 4 拦的正是<strong>传递失真</strong>，而失真有两种代价：功能的与记录的。（本条由架构师提出）</li></ol>
+<ol><li><strong>冻结 = 一次提交 + 前后各一次体检，缺一不算冻结。</strong> ①md 改完<strong>立即重生成</strong> docx/pdf（<code>docx/pdf ≥ md</code>）；②显式列路径 <code>add</code>，不用 <code>-A</code>；③提交后复核：<code>git status --porcelain</code> <strong>必须为空</strong> 且体检「PASS／失败 0／<strong>待办 0</strong>」。<strong>第③步是关键</strong>：「待办 0」才证明冻结已落库；若仍显示 N 个未提交改动，说明冻结只落在工作区——本次已被反复误认两次（工作区 PASS、HEAD 里却是旧产物，任何人从 HEAD 检出都拿不到该 PASS）。（本条由软件工程师提出）</li></ol>
+<p><strong>⚠ 已知缺陷（v1.16，单独立项，不阻塞 ③）</strong>：「三件套时效性」这项体检<strong>只能证明生成顺序，不能证明内容同批</strong>。<strong>真实判据见 <code>verify_all_20261207.mjs</code> L466–474：<code>docx/pdf.mtime &gt;= md.mtime - 2000ms</code>（<code>TOLERANCE_MS = 2000</code>，非纯 <code>&gt;=</code>）。</strong> 但<strong>容差只解释 ≤2 秒的假 PASS</strong>，不能解释全程跳变——此处曾误写「这个 2 秒容差解释了全程的读数跳变」，<strong>该句与算术矛盾，已更正</strong>（v1.21）：实测跳变幅度为 <strong>95 秒</strong>与 <strong>30 秒</strong>，分别是容差的 47 倍与 15 倍，2 秒容差一秒都抵不掉；且这两个读数出现在<strong>同一条 shell 命令内</strong>——先 <code>stat</code> 读到 pdf 落后 95 秒，毫秒后 <code>verify_all</code> 报 PASS，毫秒级窗口内 mtime 从「落后 95 秒」变为「容差内」，<strong>只能由另一路并发重写文件解释</strong>，不可能由容差解释。另「早 30 秒→FAIL」也不是容差在起作用，那是<strong>检查越过容差后正常工作</strong>的结果。</p>
+<p><strong>三种机制必须并列，不得合并</strong>：①偏差 <strong>≤2 秒</strong>仍 PASS → 容差屏蔽（L474／L490）；②同一运行内先见 95s／30s 落后、随后 PASS → <strong>并发重写</strong>（远超容差）；③clone／<code>git archive</code> 全绿 → mtime 全等于提交时间，判据恒真。<strong>合并的后果是让下一个人以为「调大容差就没事了」，而真问题是并发写入。</strong></p>
+<p><strong>定性（v1.22 收紧）：「FAIL 值得逐条核查；PASS 不能作为同源证明。」</strong> 此前写「无判定力，仅作提示」<strong>过强，已更正</strong>——因为本轮随后就出现了一次<strong>真 FAIL</strong>：<code>0c88975</code> 中 docx 早 9 秒、pdf 早 7 秒报 FAIL，而内容<strong>确实</strong>缺了整段「三种机制必须并列」（6 个边界探针在两件产物中全为 0）。<strong>「无判定力」会让下一个人把这种真 FAIL 一并放掉，而我们刚刚就差点放掉。</strong></p>
+<p>四向分布：①假 PASS（clone/archive 恒真）；②假 PASS（工作区偏差 ≤2 秒）；③<strong>假 FAIL</strong>（md touch 但内容未变、超 2 秒）；④<strong>真 FAIL</strong>（生成后 md 又改——本次实例）。<strong>四种都存在，故 PASS 不可作证明，FAIL 必须逐条核查。</strong></p>
+<p><strong>替代方案（任选或叠加，属立项级改动）</strong>：md 的 <code>##</code> 标题须出现在 docx 正文；或每次修订留一句独有锚文字（如本次「自查拦截」）在 docx 中断言；或把 md 的 sha256 写入 docx 属性后比对。&gt; <strong>实现注意（实测踩坑）</strong>：①必须按 <code>〈w:p〉</code> 聚合去标签抽取段落文本，不能裸 <code>unzip -p | grep</code>（Word 把一句拆成多个 run，会大幅少计——「并发覆盖」md 命中 6 次、docx 只 1 次）；②必须先归一化 markdown 标记（<code><strong></code>、`<code> </code> `<code>、</code>[..](..)<code>），否则 </code></strong>需要**<code> 与 </code>需要` 会被误判缺失。</p>
+<p class="quote"> <strong>⑤量具校准必须有正负对照（v1.22，架构师与工程师共同提出，优先级高于替代方案本身）：</strong> - <strong>阴性对照</strong>：同一 md 一次性生成、构造性一致的三件套 → 探针应报「一致」；报不一致即探针 bug，先修探针，不得据此判文档。 - <strong>阳性对照（关键的一半）</strong>：人为删掉 docx/pdf 里一个已知句子 → 探针<strong>必须报不一致</strong>。<strong>缺这一半，「<code>return "一致"</code> 的恒等判定器」能 100% 通过校准并拿到合格证</strong>，随后对任何真实缺口一律报一致。  理由是可核验的歧义：<strong>「docx 真的缺内容」与「我的抽取漏了字符」表现完全相同</strong>（都是计数差 1），没有校准样本时不可解。<strong>本轮已有实例</strong>：架构师因归一化漏剥 <code>&gt;</code> 一度判 <code>推定未落地</code> 缺失，补全后 7/7 对齐；而 <code>0c88975</code> 的整段缺失恰好说明另一半——<strong>没有阳性对照，就分不清「探针太钝」与「文档真缺」</strong>。</p>
+<p><strong>在替代方案落地前，禁止使用「时效性检查通过 ⇒ docx/pdf 与 md 同源」这一推理。</strong> 一句话概括：<strong>工作区 PASS ≠ 内容一致（可能 mtime 恰好有序）；clone PASS ≠ 内容一致（判据恒真）。两条路都没有内容判据——「时效性 FAIL」至少会喊，恒 PASS 不会喊。</strong></p>
+<p><strong>⚠ 判据设计红线（v1.18，④ 落地前必读）：锚文字只能断言「存在（≥1）」，禁止断言「次数相等」。</strong> 实测证据（架构师在同一份<strong>同源</strong>文档上跑出）：<code>误豁免</code> md=2／docx=3、<code>推定未落地</code> md=6／docx=3——5 个锚点里 2 个次数不等，文档却是同源的。原因：md 的表格、粗体、列表在 docx 渲染时会合并或拆分同一字符串的出现位置，次数天然对不上。同理<strong>标题覆盖判据也只判「存在」，不判「标题数量相等」</strong>。第三类陷阱：<strong>PDF 页眉/封面会重复标题</strong>——「加固建议③」在 md 里 1 次、pdf 里 <strong>9 次</strong>（8 页 + 封面），按计数判会把正常版式判成不一致。</p>
+<p><strong>本检查双向都不可信，已各有一例实测</strong>：假 PASS（clone 下三件 mtime 全等；工作区偏差 ≤2 秒也照样 PASS）／假 FAIL（内容已一致、仅 mtime 落后 30 秒——工程师用 13 个探针验证 pdf 内容与 md 一致，体检仍报 FAIL）。故 <strong>体检 FAIL 也不能证明交付件过期</strong>，追 mtime 是无底洞；真判据只有内容比对。</p>
+<p><strong>归一化清单必须显式列全</strong>（否则实现者必踩，架构师在提醒工程师之后自己又踩了一次）：去 <code>#</code>、<code>&gt;</code>、<code>|</code>、<code>-</code>、<code>**</code>、反引号、<code>[..](..)</code> 链接语法。漏剥 <code>&gt;</code> 会直接把 blockquote 内容判成缺失；未剥标记时「md 每行前 25 字」探测得 99/174 行 MISS，几乎全为假阴性。另：抽取须按 <code>&lt;/w:p&gt;</code> 聚合（Word 拆 run，「并发覆盖」不聚合时 docx 只数到 1，实际 10）；PDF 用 <code>pypdf</code> 抽文本，不要查二进制。</p>
+<p class="quote">时序更正（v1.8，v1.9/v1.13 再修）：本文 v1.7 曾把「三个版本」并列为「停摆原因」，<strong>因果与时序均不成立</strong>，且其中「停摆」一节本身已被证伪（见 L10：工程师并未停摆，其写入被并发覆盖）。可确证的时序为：①架构师发「5 换 5」（源一，正确）→ ②PM 发「5 换 6」（源二，错）→ ③PM 撤回并重发「5 换 5」→ ④工程师按其收到的版本完成替换并自测（<strong>行内箭头＋两处断词</strong>，宽度 77/79/76，据其原始 stderr；见 L10 定案）→ ⑤主理人对同一处也执行替换（<code>→</code> 在续行行首）并提交 <code>38b9929</code>（mtime 23:15:02 / commit 23:16:32）→ ⑥工程师 <code>commit</code> 报 <code>no changes added</code>（其改动被覆盖）→ ⑦架构师发「你的替换已落地且正确」。因此架构师的旁路误归属<strong>既非停摆原因、也不在任何停摆之后</strong>（停摆不存在），它污染的是<strong>记录</strong>（谁做的）与工程侧认知，不是<strong>流程</strong>。时序号由架构师本人提出、并经主理人证伪「停摆」后一并修订；第 ④ 步形状已于 v1.14 定案（行内＋断词，三份独立证据：工程师原始 stderr／git pickax</p>
+</section>
+</body>
+</html>

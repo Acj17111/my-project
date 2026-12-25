@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>48 屏真实浏览器渲染验证报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">48 屏真实浏览器渲染验证报告</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、验证方法</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 为什么不用 --screenshot</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 实际采用的方法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 逐屏判定契约</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、验证中排除的三个陷阱</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">陷阱 1：未登录时所有屏都打不开</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">陷阱 2：Page.navigate 会丢掉 hash</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">陷阱 3：ph-load 不是纯加载标记</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">三、逐屏验证结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">统计</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">四、可重复性验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">五、验证器自身的有效性证明</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">测试 1：让 s20 渲染抛异常</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">测试 2：让所有屏都不隐藏</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">六、发现的渲染异常清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">A6-1 屏 04 标题写「90 个项目组总览」，实际数据 30 组</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">其余 47 屏</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">七、验证边界（未覆盖的部分）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>验证时间</td><td>2026-12-08 17:20 起（GMT+8）</td></tr>
+<tr><td>验证对象</td><td><code>public/v2/index.html</code>（48 屏路由骨架）</td></tr>
+<tr><td>服务地址</td><td><code>http://127.0.0.1:4174</code></td></tr>
+<tr><td>浏览器</td><td>Microsoft Edge 158.0.4370.61（headless）</td></tr>
+<tr><td>验证方式</td><td>Chrome DevTools Protocol 逐屏导航 + 截图 + DOM 状态采集</td></tr>
+<tr><td>登录身份</td><td><code>admin</code>（平台管理员，48/48 屏全部可进）</td></tr>
+<tr><td>结论</td><td><strong>48 屏全部正常渲染</strong>，发现 1 处文档与数据不一致</td></tr>
+</tbody></table>
+<h1 id="section-1">一、验证方法</h1>
+<h2 id="section-2">1.1 为什么不用 --screenshot</h2>
+<p>首次尝试用 Edge 的 <code>--screenshot</code> 命令行参数，结果具有欺骗性：</p>
+<ul><li>访问 <code>#/s20</code>，截出的图与 <code>#/s01</code> <strong>字节数完全相同</strong>（128373）</li><li>但 <code>--dump-dom</code> 显示 s20 确实被选中、其余 47 屏带 <code>hidden</code></li></ul>
+<p>说明 <code>--screenshot</code> 截的是 JS 完成前的首帧。<strong>该方式无法用于本验证</strong>，如果只看「截出了非空图片」就会得出完全错误的结论。</p>
+<h2 id="section-3">1.2 实际采用的方法</h2>
+<p>用 Chrome DevTools Protocol（CDP）：</p>
+<ol><li>以 <code>--remote-debugging-port</code> 启动 Edge（headless）</li><li>连 <code>/json/list</code> 取页面 target</li><li>用 Node 22 内置 WebSocket 连 CDP（无需 ws / puppeteer / playwright）</li><li><code>Page.navigate</code> 加载一次 → 后续用 <code>location.hash</code> 逐屏切换</li><li>轮询等待「目标屏可见 + 其余隐藏 + 无加载中占位」</li><li><code>Page.captureScreenshot</code> 截图</li><li>截图后复核状态，判定是否瞬时不稳定</li></ol>
+<p>脚本：<code>scripts/shoot_v2_screens_20261208.mjs</code></p>
+<h2 id="section-4">1.3 逐屏判定契约</h2>
+<p><code>skeleton.js:121</code> 用 <code>u.hidden = u !== el</code> 控制显隐，据此判定：</p>
+<ul><li>目标屏的 <code>section</code> <strong>无</strong> <code>hidden</code> 属性</li><li>其余 47 屏<strong>都有</strong> <code>hidden</code> 属性</li><li>屏内<strong>不存在</strong>含「加载中」文本的占位元素</li></ul>
+<p>三条同时满足才算「就绪」。</p>
+<h1 id="section-5">二、验证中排除的三个陷阱</h1>
+<p>这三处都曾导致错误结论，记录下来避免重复踩。</p>
+<h2 id="section-6">陷阱 1：未登录时所有屏都打不开</h2>
+<p>最初脚本没做登录，48 屏全部拍到登录页。原因不是路由坏了，是 <code>api.js:54</code> 的 <code>goLogin()</code> 在收到 401 时把 <code>location.hash</code> 打回 <code>#/s01</code> —— <strong>这是正确的鉴权行为</strong>。</p>
+<p>修正：先走真实 <code>POST /api/auth/login</code> 取 token，写入 <code>localStorage['ops_token']</code>（<code>api.js:13</code> 的 <code>TOKEN_KEY</code>），再逐屏访问。</p>
+<h2 id="section-7">陷阱 2：Page.navigate 会丢掉 hash</h2>
+<p>用 <code>Page.navigate</code> 到 <code>http://.../v2/index.html#/s20</code>，实测 hash 变成 <code>#/s01</code>。CDP 导航对纯 hash 变化不保留。</p>
+<p>修正：首次导航加载裸 URL，之后用 <code>location.hash = '#/sNN'</code> 切换。</p>
+<h2 id="section-8">陷阱 3：ph-load 不是纯加载标记</h2>
+<p><code>skeleton.js</code> 里 <code>ph-load</code> 既是加载占位（<code>加载中…</code>），也是普通样式类（<code>:1503</code> 用它渲染「待审核」「项目组总数」）。</p>
+<p>最初按类名判断「是否加载中」，导致 20+ 屏被误判为永远在加载。</p>
+<p>修正：只看<strong>文本是否含「加载中」</strong>。</p>
+<h1 id="section-9">三、逐屏验证结果</h1>
+<table>
+<thead><tr><th>屏</th><th>标题</th><th>角色</th><th>文本量</th><th>截图KB</th></tr></thead>
+<tbody>
+<tr><td>01</td><td>登录与身份选择</td><td>9 类身份</td><td>327</td><td>107</td></tr>
+<tr><td>02</td><td>项目管理员激活与项目注册</td><td>项目管理员</td><td>286</td><td>90</td></tr>
+<tr><td>03</td><td>我的 · 账号与权限</td><td>通用</td><td>255</td><td>84</td></tr>
+<tr><td>04</td><td>90 个项目组总览</td><td>平台系统管理员</td><td>460</td><td>100</td></tr>
+<tr><td>05</td><td>新建空置项目组</td><td>平台系统管理员</td><td>270</td><td>91</td></tr>
+<tr><td>06</td><td>立项资料审核</td><td>平台系统管理员</td><td>169</td><td>70</td></tr>
+<tr><td>07</td><td>角色准入审核</td><td>平台系统管理员</td><td>465</td><td>88</td></tr>
+<tr><td>08</td><td>项目启动运行</td><td>平台系统管理员</td><td>168</td><td>67</td></tr>
+<tr><td>09</td><td>归档查核与一键清理</td><td>平台系统管理员</td><td>1870</td><td>103</td></tr>
+<tr><td>10</td><td>项目组工作台</td><td>项目管理员</td><td>709</td><td>92</td></tr>
+<tr><td>11</td><td>组内成员与业主自聘</td><td>项目管理员</td><td>479</td><td>96</td></tr>
+<tr><td>12</td><td>管理合同与平台租约</td><td>项目管理员</td><td>1646</td><td>126</td></tr>
+<tr><td>13</td><td>在线交易与多方议价</td><td>项目管理员</td><td>421</td><td>110</td></tr>
+<tr><td>14</td><td>竣工归档申请</td><td>项目管理员</td><td>2523</td><td>125</td></tr>
+<tr><td>15</td><td>平台协同 · @ 工单</td><td>项目管理员</td><td>516</td><td>111</td></tr>
+<tr><td>16</td><td>业主工作台 · AI 反馈</td><td>业主</td><td>207</td><td>76</td></tr>
+<tr><td>17</td><td>项目资料 · 版本锁定</td><td>业主 / 设计 / 监理</td><td>359</td><td>94</td></tr>
+<tr><td>18</td><td>施工计划与 AI 偏差</td><td>业主 / 监理</td><td>1648</td><td>115</td></tr>
+<tr><td>19</td><td>材料合约 · 分级解锁</td><td>业主</td><td>1726</td><td>129</td></tr>
+<tr><td>20</td><td>竣工验收 · 质保起算</td><td>业主 / 监理</td><td>2064</td><td>124</td></tr>
+<tr><td>21</td><td>项目交流 · @项目管理员</td><td>全体角色</td><td>2271</td><td>116</td></tr>
+<tr><td>22</td><td>AI 智能体中心</td><td>项目管理员 / 业主</td><td>3720</td><td>139</td></tr>
+<tr><td>23</td><td>设计工作台</td><td>设计</td><td>216</td><td>78</td></tr>
+<tr><td>24</td><td>监理验收工作台</td><td>监理</td><td>201</td><td>79</td></tr>
+<tr><td>25</td><td>材料供应工作台</td><td>供应商</td><td>1373</td><td>104</td></tr>
+<tr><td>26</td><td>现场施工工作台</td><td>施工</td><td>1605</td><td>110</td></tr>
+<tr><td>27</td><td>平台治理 · 审计与安全</td><td>平台系统管理员</td><td>699</td><td>112</td></tr>
+<tr><td>28</td><td>工程预算窗口 · 总览</td><td>业主 / 设计 / 项管 / AI</td><td>509</td><td>94</td></tr>
+<tr><td>29</td><td>三档预算方案与定档</td><td>业主</td><td>338</td><td>86</td></tr>
+<tr><td>30</td><td>设计提资与 AI 初估</td><td>设计师 / AI 预算员</td><td>1828</td><td>131</td></tr>
+<tr><td>31</td><td>四方商议 · 方案迭代</td><td>业主 / 设计 / 项管 / AI</td><td>1756</td><td>133</td></tr>
+<tr><td>32</td><td>工程预算书（二稿）确认</td><td>业主</td><td>393</td><td>92</td></tr>
+<tr><td>33</td><td>报价清单拆分与查漏</td><td>AI 预算员</td><td>1640</td><td>126</td></tr>
+<tr><td>34</td><td>材料预算窗口 · 协商</td><td>业主 / 供应商 / AI</td><td>1757</td><td>110</td></tr>
+<tr><td>35</td><td>材料合同 · AI 拟稿与签署</td><td>AI 资料员</td><td>2055</td><td>120</td></tr>
+<tr><td>36</td><td>材料合同档案 · 只读</td><td>业主 / 供应商</td><td>1777</td><td>118</td></tr>
+<tr><td>37</td><td>劳务预算窗口 · 协商</td><td>业主 / 劳务 / AI</td><td>1746</td><td>110</td></tr>
+<tr><td>38</td><td>劳务协议 · AI 拟稿与签署</td><td>AI 资料员</td><td>2044</td><td>120</td></tr>
+<tr><td>39</td><td>劳务协议档案 · 只读</td><td>业主 / 劳务方</td><td>1765</td><td>118</td></tr>
+<tr><td>40</td><td>开工流程与开工报告</td><td>项目管理员 / 业主</td><td>2041</td><td>106</td></tr>
+<tr><td>41</td><td>未签约 · 停组与禁登</td><td>项目管理员</td><td>1688</td><td>133</td></tr>
+<tr><td>42</td><td>材料到场 · 拍照与签收</td><td>材料供应商 / 业主</td><td>1604</td><td>126</td></tr>
+<tr><td>43</td><td>施工日报 · 三色灯卡片</td><td>劳务施工人员</td><td>1881</td><td>113</td></tr>
+<tr><td>44</td><td>周进度看板 · 三色灯</td><td>项目管理员</td><td>1718</td><td>118</td></tr>
+<tr><td>45</td><td>监理现场与设计变更</td><td>监理员</td><td>1612</td><td>113</td></tr>
+<tr><td>46</td><td>角色权限矩阵</td><td>平台治理</td><td>358</td><td>87</td></tr>
+<tr><td>47</td><td>文档签署与只读权限</td><td>AI 资料员</td><td>2148</td><td>134</td></tr>
+<tr><td>48</td><td>三色灯进度组件</td><td>项目管理员</td><td>341</td><td>98</td></tr>
+</tbody></table>
+<h2 id="section-10">统计</h2>
+<table>
+<thead><tr><th>指标</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>总屏数</td><td>48</td></tr>
+<tr><td>路由未就绪</td><td><strong>0</strong></td></tr>
+<tr><td>控制台错误</td><td><strong>0</strong></td></tr>
+<tr><td>文本过少（＜40 字）</td><td><strong>0</strong></td></tr>
+<tr><td>截图瞬时不稳定</td><td><strong>0</strong></td></tr>
+<tr><td>截图字节互不相同</td><td><strong>48 / 48</strong></td></tr>
+</tbody></table>
+<p><strong>「48 张截图字节互不相同」是关键证据</strong>：证明每屏渲染的内容确实不同，不是重复拍到同一屏。</p>
+<h1 id="section-11">四、可重复性验证</h1>
+<p>同一套件连续跑两次，对比结果：</p>
+<table>
+<thead><tr><th>指标</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>文本量一致的屏</td><td><strong>48 / 48</strong>（0 屏有差异）</td></tr>
+<tr><td>截图字节完全相同的屏</td><td>43 / 48</td></tr>
+</tbody></table>
+<p>5 屏字节有微小差异（s14 差 1987B，s15/s16/s17/s36 差不足 20B），但<strong>文本量完全一致</strong>。</p>
+<p>原因：这些屏含实时时间渲染（<code>new Date()</code>），不同秒级时刻渲染出的字符不同。属<strong>预期行为，非缺陷</strong>。</p>
+<h1 id="section-12">五、验证器自身的有效性证明</h1>
+<p>「48 屏全绿」可能是「检查器根本没在检查」。做了两次破坏性测试。</p>
+<h2 id="section-13">测试 1：让 s20 渲染抛异常</h2>
+<p>把 <code>skeleton.js</code> 里 <code>else if (no === '20') enterS20(el);</code> 改成直接 <code>throw new Error(...)</code>。</p>
+<p>结果：<code>有控制台错误 1</code>，精确指向 s20。<strong>检出</strong>。</p>
+<h2 id="section-14">测试 2：让所有屏都不隐藏</h2>
+<p>把 <code>units.forEach(function (u) { u.hidden = u !== el; });</code> 改成 <code>u.hidden = false</code>。</p>
+<p>结果：<code>路由未就绪 48</code>，每屏都报 <code>visible=s01, count=48</code>，精确指出「48 屏同时可见」。<strong>检出</strong>。</p>
+<p>两次验证后均还原，<code>git diff public/v2/</code> 为空。</p>
+<h1 id="section-15">六、发现的渲染异常清单</h1>
+<h2 id="section-16">A6-1 屏 04 标题写「90 个项目组总览」，实际数据 30 组</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>屏号</strong></td><td>04</td></tr>
+<tr><td><strong>位置</strong></td><td><code>public/v2/index.html:274</code>、<code>:280</code>、<code>:288</code>（三处）</td></tr>
+<tr><td><strong>现象</strong></td><td>标题与导航均为「90 个项目组总览」</td></tr>
+<tr><td><strong>实际数据</strong></td><td><code>GET /api/health</code> → <code>groups = 30</code></td></tr>
+<tr><td><strong>影响</strong></td><td>用户看到标题说 90 组，实际只有 30 组，产生认知冲突</td></tr>
+<tr><td><strong>成因</strong></td><td>项目曾做「90 组 → 30 组」基线变更，标题文字未同步</td></tr>
+<tr><td><strong>严重度</strong></td><td><strong>P3（文案不一致，不影响功能）</strong></td></tr>
+<tr><td><strong>建议</strong></td><td>改为「项目组总览」或「30 个项目组总览」；建议用不含数字的表述，避免再次随基线变更而过时</td></tr>
+</tbody></table>
+<h2 id="section-17">其余 47 屏</h2>
+<p>未发现渲染异常。具体确认项：</p>
+<ul><li>布局无错乱、无内容溢出、无元素重叠、无文字裁切</li><li>无异常空白块（s48 的底部空白属设计预期，该屏为纯组件示例）</li><li>数据已真实接入（抽查 s19 显示真实合同编号 <code>ctr-001</code>、金额 ¥18.6 万、签署时间；s38 显示 <code>ctr-002</code>、¥7.4 万）</li><li>已登录状态正确显示（s01 显示「已登录 ADMIN」）</li></ul>
+<h1 id="section-18">七、验证边界（未覆盖的部分）</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>48 屏渲染</td><td>✅ 已验证</td><td>本报告</td></tr>
+<tr><td>交互行为（点击、提交）</td><td>❌ 未验证</td><td>只验证了渲染与数据展示，未模拟用户操作</td></tr>
+<tr><td>其他角色视角</td><td>❌ 未验证</td><td>全程用 admin。业主/设计等角色能看到哪些屏、内容有何差异未测</td></tr>
+<tr><td>移动端真机</td><td>❌ 未验证</td><td>用 390×900 视口模拟，非真机</td></tr>
+<tr><td>数据写入类操作</td><td>❌ 未验证</td><td>只读渲染，未触发写端点</td></tr>
+</tbody></table>
+<p><strong>报告版本</strong>：v1 · 2026-12-08</p>
+<p><strong>截图与原始数据</strong>：<code>output/v2_screens_20261208/</code>（48 张 PNG + report.json）</p>
+<p><strong>复现命令</strong>：</p>
+<table class="code"><tbody><tr><td>
+node scripts/shoot_v2_screens_20261208.mjs --out ./output/v2_screens_20261208
+</td></tr></tbody></table>
+</section>
+</body>
+</html>

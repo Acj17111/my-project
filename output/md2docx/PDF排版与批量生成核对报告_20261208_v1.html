@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>PDF 排版与批量生成 · 核对报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">PDF 排版与批量生成 · 核对报告</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、核对对象与范围</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 核对对象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 范围边界</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、核对方法</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">2.1 四类核对手法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 为什么必须做反向验证</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、核对结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">3.1 sect_diff 逐节比对：完好（4 处）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 配套写入修复：完好</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 版面顺序与间距（实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 全局一致性状态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.5 后续调整入口</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">四、风险与问题清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">4.1 已闭环的历史风险</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">4.2 需持续关注的风险</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">4.3 已知未验证项（如实记录）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">五、最终结论</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">5.1 核对结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">5.2 关于 sect_diff 的专门说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">5.3 后续建议</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">六、原始核对细节附录</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-23">6.1 sect_diff 完整代码片段</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">6.2 反向验证完整过程</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">6.3 md2pdf.py 页脚常量区（第 26~33 行原文）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">6.4 实测输出原文</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">6.5 环境信息</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">核对日期：2026-12-08 基线提交：<code>97c9b19</code>（revert: 撤销 14.37mm 那轮改动） 核对执行：在项目目录 <code>D:\workbuddy\2026-11-13-19-31-51</code> 实际运行检查脚本与 PDF 解析，非代码阅读</p>
+<h1 id="section-1">一、核对对象与范围</h1>
+<h2 id="section-2">1.1 核对对象</h2>
+<table>
+<thead><tr><th>类别</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>检查器</td><td><code>scripts/check_margins_20261207.mjs</code></td></tr>
+<tr><td>生成器（PDF）</td><td><code>scripts/md2pdf.py</code></td></tr>
+<tr><td>生成器（DOCX）</td><td><code>scripts/md2docx_batch.py</code></td></tr>
+<tr><td>批量修正器</td><td><code>scripts/fix_docx_margin.py</code></td></tr>
+<tr><td>产出文档</td><td><code>docs/</code> 下 70 份 docx、66 份 pdf（三件套）</td></tr>
+</tbody></table>
+<h2 id="section-3">1.2 范围边界</h2>
+<table>
+<thead><tr><th>项</th><th>数量</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>docx（边距检查）</strong></td><td>70 份</td><td>含 66 份带版本号 + 4 份无版本号</td></tr>
+<tr><td><strong>PDF（页码核查）</strong></td><td>66 份</td><td>三件套体系内文档</td></tr>
+<tr><td><strong>盖章版</strong></td><td>2 份</td><td>单独完整性校验</td></tr>
+<tr><td>排除</td><td>盖章版 PDF</td><td>不含在内</td></tr>
+</tbody></table>
+<p><strong>文档普遍为 3 节</strong>：实测 70 份 docx 全部为多节文档，每节各有一份 <code>&lt;w:pgMar&gt;</code>。这是本次核对的重点关注点。</p>
+<h1 id="section-4">二、核对方法</h1>
+<h2 id="section-5">2.1 四类核对手法</h2>
+<table>
+<thead><tr><th>手法</th><th>用途</th><th>具体做法</th></tr></thead>
+<tbody>
+<tr><td><strong>静态代码定位</strong></td><td>确认逻辑存在</td><td><code>grep -n</code> 定位关键标识符与行号</td></tr>
+<tr><td><strong>实测脚本运行</strong></td><td>确认判定结果</td><td>实际执行 <code>check_margins</code> / <code>verify_all</code></td></tr>
+<tr><td><strong>PDF 字形测量</strong></td><td>确认版面落点</td><td><code>pypdfium2</code> 读 <code>charbox</code>，取距页底距离</td></tr>
+<tr><td><strong>反向验证</strong></td><td>确认检查真有效</td><td>故意改坏一处，看是否被检出；再还原</td></tr>
+</tbody></table>
+<h2 id="section-6">2.2 为什么必须做反向验证</h2>
+<p>检查器「报一致」有两种可能：</p>
+<ol><li>文件真的合规</li><li>检查器根本没在检查</li></ol>
+<p><strong>仅看「全部通过」无法区分这两者。</strong> 因此本次对关键检查项做了破坏性测试：</p>
+<table class="code"><tbody><tr><td>
+改坏第 2 节的 footer（709 → 992）<br>  → 观察检查器是否报错<br>  → 还原<br>  → 观察是否恢复
+</td></tr></tbody></table>
+<h1 id="section-7">三、核对结果</h1>
+<h2 id="section-8">3.1 sect_diff 逐节比对：完好（4 处）</h2>
+<p><code>sect_diff</code> 是检测「多节文档中某一节与第一节不一致」的机制。</p>
+<table>
+<thead><tr><th>行号</th><th>代码</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>:43</code></td><td><code>sect_diff = [x for x in sects if any(...)]</code></td><td>逐节收集差异</td></tr>
+<tr><td><code>:51</code></td><td><code>out['sect_diff'] = len(sect_diff)</code></td><td>输出差异节数</td></tr>
+<tr><td><code>:177</code></td><td><code>const sectOk = (w.sect_diff || 0) === 0;</code></td><td>并入判定</td></tr>
+<tr><td><code>:189</code></td><td><code>sectDiff: w.sect_diff || 0,</code></td><td>传给展示层</td></tr>
+</tbody></table>
+<p><strong>计数确认</strong>：<code>grep -c 'sect_diff'</code> = <strong>4</strong>，与预期一致。</p>
+<h3 id="section-9">反向验证结果</h3>
+<table>
+<thead><tr><th>步骤</th><th>操作</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>只把 <code>Spec_A_窗口划分裁决_20261204_v1.docx</code> 第 2 节的 <code>w:footer</code> 从 709 改为 992</td><td>✗ 报出该文件</td></tr>
+<tr><td>2</td><td>读取整体结论</td><td><strong>69 份一致，1 份不一致</strong></td></tr>
+<tr><td>3</td><td>还原</td><td><strong>70 份一致，0 份不一致</strong></td></tr>
+</tbody></table>
+<p><strong>结论</strong>：逐节比对真实有效，能抓到单节不一致。</p>
+<h2 id="section-10">3.2 配套写入修复：完好</h2>
+<p>只检查不修复同样有问题——如果修复脚本退回成只改第一节，检查器会持续报错但永远改不到位。</p>
+<table>
+<thead><tr><th>文件</th><th>关键标识</th><th>实测计数</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><code>fix_docx_margin.py</code></td><td><code>finditer</code> / <code>read_margins</code></td><td>3 处</td><td>✓</td></tr>
+<tr><td><code>md2docx_batch.py</code></td><td><code>w:footer</code> 强制替换（<code>:572</code>）</td><td>1 处</td><td>✓</td></tr>
+</tbody></table>
+<p><strong>两侧同时完好</strong>，形成「写入全节 → 检查全节」的闭环。</p>
+<h2 id="section-11">3.3 版面顺序与间距（实测）</h2>
+<p><strong>版面顺序</strong>：<code>正文 | 分隔线 | 页码</code></p>
+<table>
+<thead><tr><th>元素</th><th>位置</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>正文下沿</td><td><strong>17.00mm</strong></td><td><code>PAGE_MARGIN = 17 * mm</code></td></tr>
+<tr><td>分隔线</td><td><strong>12.50mm</strong></td><td><code>FOOTER_RULE_Y</code>（<code>md2pdf.py:33</code>）</td></tr>
+<tr><td>页码基线</td><td><strong>9.00mm</strong></td><td><code>FOOTER_Y</code>（<code>md2pdf.py:32</code>）</td></tr>
+</tbody></table>
+<p><strong>间距实测</strong>：</p>
+<table>
+<thead><tr><th>区段</th><th>计算式</th><th>结果</th><th>与预期</th></tr></thead>
+<tbody>
+<tr><td>正文 → 分隔线</td><td>17.00 − 12.50</td><td><strong>4.50mm</strong></td><td>✓ 一致</td></tr>
+<tr><td>分隔线 → 页码</td><td>12.50 − 9.00</td><td><strong>3.50mm</strong></td><td>✓ 一致</td></tr>
+</tbody></table>
+<h2 id="section-12">3.4 全局一致性状态</h2>
+<table>
+<thead><tr><th>检查项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>check_margins</code></td><td><strong>70 份一致，0 份不一致</strong></td></tr>
+<tr><td>PDF 页码距底</td><td><strong>66 份符合 9mm，0 份不符</strong>（实测范围 8.97 ~ 9.00mm）</td></tr>
+<tr><td>docx 内 <code>w:footer</code> 取值</td><td>全部为 <code>709</code>，无其它残留值</td></tr>
+<tr><td>文档三件套</td><td><strong>66 份 × 3 格式齐全</strong></td></tr>
+<tr><td>盖章版完整性</td><td><strong>2 份齐全</strong></td></tr>
+<tr><td><code>npm run verify</code></td><td><strong>PASS，13 项，失败 0，提醒 0</strong></td></tr>
+</tbody></table>
+<h2 id="section-13">3.5 后续调整入口</h2>
+<p>修改 <code>scripts/md2pdf.py</code> <strong>第 32、33 行</strong>（行号与内容已实测核对）：</p>
+<table class="code"><tbody><tr><td>
+32: FOOTER_Y = 9 * mm          # 页码基线距页底<br>33: FOOTER_RULE_Y = 12.5 * mm  # 分隔线距页底
+</td></tr></tbody></table>
+<p>修改后<strong>必须</strong>批量重生成 PDF，否则代码与产物不一致：</p>
+<table class="code"><tbody><tr><td>
+for f in docs/*_2026*_v*.md; do<br>  case &quot;$f&quot; in *盖章版*) continue;; esac<br>  base=$(basename &quot;$f&quot; .md)<br>  python3 scripts/md2pdf.py &quot;$f&quot; &quot;docs/$base.pdf&quot; &quot;<span>$</span>{base%_2026*}&quot;<br>done
+</td></tr></tbody></table>
+<h1 id="section-14">四、风险与问题清单</h1>
+<h2 id="section-15">4.1 已闭环的历史风险</h2>
+<table>
+<thead><tr><th>#</th><th>风险描述</th><th>后果</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td><code>check_margins</code> 曾只读第一节 <code>pgMar</code></td><td>多节文档第 2~N 节的问题检查不到</td><td>✅ 已修（提交 <code>484fb6b</code>）</td></tr>
+<tr><td>R2</td><td><code>fix_docx_margin.py</code> 曾用 <code>re.search</code> 只改第一节</td><td>70 份文档只改了第 1 节，其余节仍是旧值</td><td>✅ 已修（提交 <code>484fb6b</code>）</td></tr>
+<tr><td>R3</td><td>R1 + R2 同时存在</td><td><strong>重现「70 份全部通过但实际有节未改动」的假象</strong></td><td>✅ 已修并反向验证</td></tr>
+<tr><td>R4</td><td><code>convert_doc.py</code> 写死页脚距 992</td><td>每次重新生成 docx 会冲掉 709</td><td>✅ 已修（提交 <code>6717350</code>，生成后强制替换）</td></tr>
+<tr><td>R5</td><td>检查器 <code>v = {}; v.update(...)</code> 后节覆盖前节</td><td>只要最后一节合规就报通过</td><td>✅ 已修（改为逐节比对）</td></tr>
+</tbody></table>
+<h2 id="section-16">4.2 需持续关注的风险</h2>
+<table>
+<thead><tr><th>#</th><th>风险</th><th>说明</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td><strong>R6</strong></td><td>代码改后未重生成 PDF</td><td>只改 <code>FOOTER_Y</code> 不跑批量，产物与代码脱节</td><td>改完立即跑第三节 3.5 的循环</td></tr>
+<tr><td><strong>R7</strong></td><td>新增 docx 未经转换链路</td><td>手工放入的 docx 可能仍带 992</td><td>放入后跑 <code>fix_docx_margin.py</code></td></tr>
+<tr><td><strong>R8</strong></td><td>Word 环境未验证</td><td>本机只有 WPS，<code>Word.Application</code> 实际指向 WPS</td><td>见第四节 4.3</td></tr>
+</tbody></table>
+<h2 id="section-17">4.3 已知未验证项（如实记录）</h2>
+<table>
+<thead><tr><th>项</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>Microsoft Word 下的页脚落点</strong></td><td>❌ <strong>未实测</strong></td><td>本机全盘无 <code>WINWORD.EXE</code>，<code>Word.Application</code> COM 的 Path 指向 <code>...\Kingsoft\WPSOFF~1\...</code>，注册表中的 <code>12.0X/15.0X/16.0X</code> 为 WPS 伪装项</td></tr>
+<tr><td>WPS 导出页码落点</td><td>✅ 已实测</td><td>14.37mm（9pt 字，距 FooterDistance 12.51mm 有 1.86mm 字形偏移）</td></tr>
+<tr><td>该偏移的物理构成</td><td>⚠️ 推算不自洽</td><td>按字体度量推算与实测差 0.91mm，未得定论</td></tr>
+</tbody></table>
+<p><strong>判定</strong>：14.37mm 依赖字号与字体度量，不适合作为版式基准。现固定按设计意图取 9.00mm，不追具体渲染器落点。</p>
+<h1 id="section-18">五、最终结论</h1>
+<h2 id="section-19">5.1 核对结论</h2>
+<table>
+<thead><tr><th>核对项</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td><code>sect_diff</code> 逐节比对（4 处）</td><td><strong>完好无损，反向验证有效</strong></td></tr>
+<tr><td>配套写入修复</td><td><strong>完好（2 处）</strong></td></tr>
+<tr><td>版面顺序</td><td><strong>正文 | 分隔线 | 页码</strong>，符合常规</td></tr>
+<tr><td>间距</td><td><strong>正文→分隔线 4.5mm，分隔线→页码 3.5mm</strong>，与预期一致</td></tr>
+<tr><td>全局一致性</td><td><strong>70 份 docx 一致，66 份 PDF 页码一致</strong></td></tr>
+<tr><td>整体体检</td><td><strong>PASS，13 项，失败 0</strong></td></tr>
+</tbody></table>
+<h2 id="section-20">5.2 关于 sect_diff 的专门说明</h2>
+<p><strong>已专门核对过</strong>，因为这条检查一旦被误退，会重现以下假象：</p>
+<p class="quote">70 份文档全部显示通过，但实际存在未被修改的节。</p>
+<p>该问题的成因是<strong>双重盲区</strong>：修复脚本与检查器同时只读第一节，两者互相掩盖，从外部完全看不出来。</p>
+<p>本次核对不只看代码是否存在，而是<strong>实际改坏一个节</strong>，确认能检出、能恢复。这是本次核对的关键动作。</p>
+<h2 id="section-21">5.3 后续建议</h2>
+<table>
+<thead><tr><th>优先级</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td><strong>高</strong></td><td>改动 <code>FOOTER_Y</code> / <code>FOOTER_RULE_Y</code> 后，<strong>必须</strong>批量重生成 PDF 并跑 <code>check_margins</code></td></tr>
+<tr><td><strong>高</strong></td><td>新增 docx 后，跑一次 <code>fix_docx_margin.py</code>（幂等，已合规的会跳过）</td></tr>
+<tr><td><strong>中</strong></td><td>如需 Word 下的精确落点，需在装有正版 Word 的机器上导出 PDF 后实测；本机无法完成</td></tr>
+<tr><td><strong>中</strong></td><td>若后续再调整页脚，建议<strong>一次性定稿</strong>，避免多轮反复（该项目页脚已历经 3 轮调整）</td></tr>
+<tr><td><strong>低</strong></td><td>可将本报告作为页脚版式的验收基线，与 <code>docs/文档版式参数对照表_20261208_v1.md</code> 配合查阅</td></tr>
+</tbody></table>
+<h1 id="section-22">六、原始核对细节附录</h1>
+<h2 id="section-23">6.1 sect_diff 完整代码片段</h2>
+<table class="code"><tbody><tr><td>
+// check_margins_20261207.mjs:43<br>sect_diff = [x for x in sects if any(x.get(k) != v.get(k)<br>             for k in (&#x27;top&#x27;,&#x27;right&#x27;,&#x27;bottom&#x27;,&#x27;left&#x27;,&#x27;footer&#x27;)<br>             if k in v or k in x)]
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+// check_margins_20261207.mjs:177<br>const sectOk = (w.sect_diff || 0) === 0;<br>const allOk = ok &amp;&amp; footerOk &amp;&amp; sectOk;
+</td></tr></tbody></table>
+<h2 id="section-24">6.2 反向验证完整过程</h2>
+<table class="code"><tbody><tr><td>
+$ # 1. 备份并改坏第 2 节<br>已只改第 2 节 footer 709→992<br>&nbsp;<br>$ node scripts/check_margins_20261207.mjs<br>✗ Spec_A_窗口划分裁决_20261204_v1      Word 16.99/16.99/16.99/16.99  176×263<br>结果：69 份一致，1 份不一致<br>&nbsp;<br>$ # 2. 还原<br>结果：70 份一致，0 份不一致
+</td></tr></tbody></table>
+<h2 id="section-25">6.3 md2pdf.py 页脚常量区（第 26~33 行原文）</h2>
+<table class="code"><tbody><tr><td>
+# 页脚布局（2026-12-08 定稿）：<br>#   页码基线 9mm，分隔线 12.5mm —— 分隔线在页码之上 3.5mm。<br># 分隔线位置是既有视觉基准，固定不动；页码让位于其下。<br># docx 侧 w:footer = 709 twips（12.51mm），与分隔线高度一致；<br># Word 在页脚框内自上而下排版，页码文字实际落点由行距决定，<br># 与 PDF 的 9mm 不保证逐点相同 —— 两者是各自的渲染约定。<br>FOOTER_Y = 9 * mm<br>FOOTER_RULE_Y = 12.5 * mm
+</td></tr></tbody></table>
+<h2 id="section-26">6.4 实测输出原文</h2>
+<table class="code"><tbody><tr><td>
+$ node scripts/check_margins_20261207.mjs<br>结果：70 份一致，0 份不一致<br>&nbsp;<br>$ node scripts/verify_all_20261207.mjs --skip-tests<br> ✓ 文档三件套                   66 份 × 3 格式齐全<br> ✓ 盖章版完整性                 2 份盖章版齐全（2 份需盖章的已全覆盖）<br> 结论：PASS   13 项检查   失败 0   提醒 0<br>&nbsp;<br>PDF 页码距底 9mm：符合 66 份，不符 0 份<br>实测值范围 8.97 ~ 9.00mm<br>&nbsp;<br>多节文档 70 份<br>docx 中所有 footer 取值：[&#x27;709&#x27;]
+</td></tr></tbody></table>
+<h2 id="section-27">6.5 环境信息</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>项目路径</td><td><code>D:\workbuddy\2026-11-13-19-31-51</code></td></tr>
+<tr><td>基线提交</td><td><code>97c9b19</code></td></tr>
+<tr><td>Node</td><td>v22.23.4</td></tr>
+<tr><td>PDF 解析</td><td><code>pypdfium2</code></td></tr>
+<tr><td>Office 环境</td><td>WPS Office 12.1.0.29670（<strong>无 Microsoft Word</strong>）</td></tr>
+</tbody></table>
+<p><strong>报告版本</strong>：v1 · 2026-12-08</p>
+<p><strong>关联文档</strong>：<code>docs/文档版式参数对照表_20261208_v1.md</code></p>
+</section>
+</body>
+</html>

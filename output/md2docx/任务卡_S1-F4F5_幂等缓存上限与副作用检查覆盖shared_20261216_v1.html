@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>任务卡 · S1-F4F5 幂等缓存容量治理 + 副作用检查覆盖 shared/</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">任务卡 · S1-F4F5 幂等缓存容量治理 + 副作用检查覆盖 shared/</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、F4 · 幂等缓存无上限（shared/engine.js:2819-2832）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 事实（已实测，不是推测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 改法（两件，缺一不可）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、F5 · 副作用检查器只扫 scripts/，不扫 shared/（scripts/check_script_sideeffects_20261210.mjs）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">2.1 事实（已实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 改法（三件）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、改动清单（在范围内）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">四、明确不做（越界即打回）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、顺手可做（非阻断，写入提交说明即可）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">六、反例清单（QA 逐条验）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>任务卡编号</strong></td><td>TC-S1-F4F5-20261216-01</td></tr>
+<tr><td><strong>来源</strong></td><td>S1（TC-S1-20261216-01）QA 复验遗留项 F4 / F5；用户 2026-12-16 指令「F5 和 F4 也一起改，按任务卡口径处理」</td></tr>
+<tr><td><strong>任务性质</strong></td><td>两处<strong>既有实现</strong>的收口：① 请求层幂等缓存加容量上限；② 副作用检查器覆盖 <code>shared/</code> 并接进体检门禁</td></tr>
+<tr><td><strong>负责任务执行</strong></td><td>工程师</td></tr>
+<tr><td><strong>独立验证</strong></td><td>QA 工程师（按第六节反例清单逐条验）</td></tr>
+<tr><td><strong>项目根目录</strong></td><td><code>D:\workbuddy\2026-11-13-19-31-51</code></td></tr>
+<tr><td><strong>基线</strong></td><td>HEAD <code>4b39fab</code>，工作区干净</td></tr>
+<tr><td><strong>服务</strong></td><td>端口 4174（改 <code>shared/engine.js</code> 后需重启加载新代码）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、F4 · 幂等缓存无上限（shared/engine.js:2819-2832）</h1>
+<h2 id="section-2">1.1 事实（已实测，不是推测）</h2>
+<ul><li><code>this.idempotency = new Map()</code>（<code>engine.js:1126</code>）<strong>无容量上限、无 TTL</strong>；只在 <code>/api/admin/reset</code>（<code>:8118</code>）里 <code>clear()</code> 一次。</li><li>幂等键对<strong>所有非 GET 方法</strong>生效（<code>:2819-2832</code>）：</li><li>命中：<code>return { status, body: { ...stored.body, idempotencyReplay: true, traceId } }</code></li><li>成功（<code>status &lt; 400</code>）：<code>this.idempotency.set(idemKey, clone(result))</code></li><li>因此任意客户端带不同 <code>Idempotency-Key</code> 连续 POST，Map 只增不减 —— 长期运行（cloud store 常驻）内存<strong>单调增长</strong>。</li><li><strong>S1 引入的 <code>POST /api/v2/ai/skills/route</code> 也被这条既有逻辑缓存</strong>：它是<strong>确定性纯函数</strong>（输入文本 → 固定路由结果，无任何状态），缓存它既无收益，又因「全量响应对象进 Map」放大了内存面。</li><li><strong>S1 的两条端点都不写 audit / agentCalls</strong>（<code>docs/AI预算员默认技能清单_20261216_v1.md</code> 第三节：「不记调用流水：路由不是一次 AI 动作」）。</li></ul>
+<h2 id="section-3">1.2 改法（两件，缺一不可）</h2>
+<table>
+<thead><tr><th>#</th><th>改什么</th><th>口径</th></tr></thead>
+<tbody>
+<tr><td>F4-a</td><td><strong>幂等缓存加容量上限</strong></td><td>常量 <code>IDEMPOTENCY_MAX</code>（<strong>建议 500</strong>，可调；必须 &lt; 1000）在 <code>engine.js</code> 顶部常量区声明；<code>set</code> 前若 <code>this.idempotency.size &gt;= IDEMPOTENCY_MAX</code>，按 <strong>FIFO（先入先出）淘汰最早插入的键</strong>（<code>Map</code> 插入序）：<code>this.idempotency.keys().next().value</code> → <code>delete</code>。<strong>只淘汰，不改变命中语义</strong>（未淘汰的键重放行为 100% 不变）。</td></tr>
+<tr><td>F4-b</td><td><strong>录制开关</strong> <code>IDEMPOTENCY_NO_STORE_PATHS</code></td><td>一个路径集合，命中时<strong>不写 Map、不参与重放短路</strong>（直接进路由），但<strong>响应体不变</strong>（不加 <code>idempotencyReplay</code>）。先放 <strong><code>['/api/v2/ai/skills/route']</code></strong> 一条，并在注释写明理由（确定性纯函数、不写流水、缓存无收益）。</td></tr>
+</tbody></table>
+<p><strong>验收判据</strong>：</p>
+<ul><li>A1：带同一个 <code>idempotency-key</code> 连调 <code>POST /api/v2/ai/skills/route</code> 两次 → 两次都 <code>idempotencyReplay</code> 缺失（不是 <code>true</code>），<code>engine.idempotency.size === 0</code>。</li><li>A2：其它写端点（如 <code>POST /api/v2/agent/calls</code> 或既有 <code>app.test.mjs</code> 的重放用例）<strong>重放语义不变</strong>：第二次 <code>idempotencyReplay === true</code>。</li><li>A3：往 Map 灌入 <code>IDEMPOTENCY_MAX + 50</code> 个不同键后，<code>engine.idempotency.size === IDEMPOTENCY_MAX</code>，且<strong>最早的那批键已不存在、最新的键仍可重放</strong>。</li><li>A4：<code>IDEMPOTENCY_MAX</code> 是<strong>可导出的常量/具名常量</strong>，不得写成魔法数字散落在代码里。</li></ul>
+<p><strong>明确不做</strong>：不加 TTL（避免引入时间依赖）、不改 <code>clone</code> 语义、不改 <code>status &lt; 400</code> 的缓存门槛、不动任何 reset/clear 行为。</p>
+<h1 id="section-4">二、F5 · 副作用检查器只扫 scripts/，不扫 shared/（scripts/check_script_sideeffects_20261210.mjs）</h1>
+<h2 id="section-5">2.1 事实（已实测）</h2>
+<ul><li><code>listScripts(dir)</code>（<code>:1393-1424</code>）<strong>只扁平读目录</strong>：子目录记为 <code>skipped: '子目录（不递归）'</code>；默认 <code>--dir</code> 是 <code>scripts/</code>（<code>parseArgs:1345</code>）。</li><li>所以 S1 的 <code>E7</code>「<code>check_script_sideeffects</code> 通过（新模块只读）」实际<strong>从未扫到 <code>shared/ai_budget_skills.js</code></strong> —— QA 是用源码静态审查替代的。<strong>绿灯不可信</strong>（检查器「少扫了谁」不可见）。</li><li>实测：<code>--dir shared</code> 扫出 <strong>20 个</strong>文件、<strong>6 个有副作用</strong>（<code>budget_window.js</code> / <code>cloud_store.js</code> / <code>engine.js</code> / <code>exit_alert.js</code> / <code>flow.js</code> / <code>store.js</code>），全部 <code>fail</code>，缺的是「效果警示 / 还原说明 / 目标范围」。</li><li><code>shared/ai_budget_skills.js</code> 本身判为 <code>clean</code>（无副作用）—— 这正是 F5 要证明的。</li></ul>
+<h2 id="section-6">2.2 改法（三件）</h2>
+<table>
+<thead><tr><th>#</th><th>改什么</th><th>口径</th></tr></thead>
+<tbody>
+<tr><td>F5-a</td><td><strong>检查器新增 <code>--shared</code> 模式</strong></td><td><code>check_script_sideeffects_20261210.mjs</code> 新增开关 <code>--shared</code>：扫描 <code>shared/</code> 目录（<strong>只扫顶层 .js</strong>，沿用 <code>listScripts</code> 的排除与报数规则）；<strong>只做「只读库模块」检查</strong>：一份文件若被判有侧效应，报 <code>fail</code> 并列出证据；若 <code>clean</code>（无写副作用）则通过。退出码沿用三态（0 全部 clean / 1 有副作用模块 / 2 自身异常）。</td></tr>
+<tr><td>F5-b</td><td><strong>体检门禁接入</strong></td><td><code>scripts/verify_all_20261207.mjs</code> 第 16 项（「脚本副作用标注」）<strong>追加</strong>对 <code>--shared</code> 的调用：<strong>hard 门禁</strong>，<code>exit 1</code> → <code>FAIL</code>（与 scripts/ 同口径）；<code>exit 2</code> → <code>SKIP</code>（同既有「没测不等于测出问题」口径）。<strong>允许的现状白名单</strong>见 F5-c。</td></tr>
+<tr><td>F5-c</td><td><strong><code>shared/</code> 已存在的 6 个有副作用模块予以登记（不是放宽判据）</strong></td><td>新增常量 <code>SHARED_ALLOWLIST</code>（含 <code>engine.js</code> / <code>flow.js</code> / <code>store.js</code> / <code>cloud_store.js</code> / <code>budget_window.js</code> / <code>exit_alert.js</code>），<strong>登记理由写明「库模块被 HTTP 入口调用，副作用由调用方承担；本检查器只验证它们是库而非脚本」</strong>。即：<code>--shared</code> 模式下，<strong>白名单内命中 = 报 <code>allowlisted</code>（不计 fail）</strong>，白名单外命中 = <code>fail</code>。⚠️ <strong>不是把 6 个都判 clean</strong> —— 判据（有没有写副作用）必须保持为真，只决定「是否阻断」。</td></tr>
+</tbody></table>
+<p><strong>验收判据</strong>：</p>
+<ul><li>B1：<code>node scripts/check_script_sideeffects_20261210.mjs --shared</code> → 退出码 0；输出里 <code>ai_budget_skills.js</code> 判 <code>clean</code>。</li><li>B2：<code>--shared</code> 输出可见「扫描 20 个脚本 / 有副作用 6 个 / 白名单 6 个」这类可自证的报数（<strong>跳过项与白名单项必须如实报数</strong>，沿用检查器原有 S9 精神）。</li><li>B3：<code>verify_all</code> 第 16 项 detail 同时含 <code>scripts</code> 与 <code>shared</code> 两段数字。</li><li>B4：<strong>反向验证</strong>：把 <code>shared/</code> 里任一<strong>不在白名单</strong>的文件临时塞入 <code>d.xxx.push(</code>（或加一个探针目录用 <code>--dir --shared</code>），<code>--shared</code> 必须 <code>exit 1</code>；恢复后 <code>exit 0</code>。</li><li>B5：既有 <code>npm run check:sideeffect</code>（无参数）输出<strong>逐字节不变</strong>（<code>脚本 89 / 有副作用 15 / 合规 15</code>）—— <code>--shared</code> 是<strong>增量模式</strong>，不得改变默认行为。</li></ul>
+<p><strong>明确不做</strong>：不改 <code>scripts/</code> 现有 89 个脚本的判定结果、不改 <code>listScripts</code> 的排除规则、不改 <code>checkCompliance</code> 的三条判据、不改 selftest 既有探针期望（若新增探针，放新 fixture 文件，别改旧断言）。</p>
+<h1 id="section-7">三、改动清单（在范围内）</h1>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>改什么</th><th>预估</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>shared/engine.js</code></td><td><code>IDEMPOTENCY_MAX</code> 常量 + FIFO 淘汰 + <code>IDEMPOTENCY_NO_STORE_PATHS</code></td><td>+15~25 行</td></tr>
+<tr><td>2</td><td><code>scripts/check_script_sideeffects_20261210.mjs</code></td><td><code>--shared</code> 模式 + <code>SHARED_ALLOWLIST</code> + 报数</td><td>+60~100 行</td></tr>
+<tr><td>3</td><td><code>scripts/verify_all_20261207.mjs</code></td><td>第 16 项追加 <code>--shared</code> 子检查</td><td>+15~25 行</td></tr>
+<tr><td>4</td><td><code>tests/test_ai_budget_skills_v2.mjs</code></td><td>追加 F4 断言（A1-A4）+ F5 断言（B1-B5 可测部分）</td><td>+60~90 行</td></tr>
+<tr><td>5</td><td><code>docs/AI预算员默认技能清单_20261216_v1.md</code></td><td>追加一节「F4/F5 收口」记录改法与验证</td><td>+20 行</td></tr>
+</tbody></table>
+<h1 id="section-8">四、明确不做（越界即打回）</h1>
+<ul><li><strong>不接 LLM</strong>、不新增 npm 依赖、不改 <code>.gitattributes</code>、不改前端 <code>public/</code>。</li><li><strong>不改金额算法 / 拆分算法 / 档位常量</strong>、<strong>不改权限矩阵</strong>（与 S1 同边界）。</li><li><strong>不改</strong> <code>idempotency</code> 的命中判定顺序、不改 <code>clone(result)</code> 的深拷贝语义、<strong>不加 TTL</strong>。</li><li><strong>不改</strong> <code>scripts/</code> 既有 89 个脚本的副作用判定结论。</li><li>不 commit / 不 push（提交由 team-lead 安排）。</li></ul>
+<h1 id="section-9">五、顺手可做（非阻断，写入提交说明即可）</h1>
+<ul><li><code>docs/任务卡_S1_..._v1.md</code> 的 §8.1 仍是 F2 之前的旧口径（<code>keywords</code> 含 <code>预算</code>/<code>清单</code>），可在清单文档里用一句「见 20261216 v2 调权」标注，<strong>不动原任务卡正文</strong>。</li></ul>
+<h1 id="section-10">六、反例清单（QA 逐条验）</h1>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>带 <code>idempotency-key</code> 连调 <code>POST /api/v2/ai/skills/route</code> 两次</td><td>两次都无 <code>idempotencyReplay</code>；<code>engine.idempotency.size === 0</code></td></tr>
+<tr><td>A2</td><td>既有重放用例（<code>tests/app.test.mjs</code>、<code>tests/test_agent_calls_v2.mjs</code> R2）</td><td>全绿，<code>idempotencyReplay === true</code> 不变</td></tr>
+<tr><td>A3</td><td>灌 <code>IDEMPOTENCY_MAX + 50</code> 个键</td><td><code>size === IDEMPOTENCY_MAX</code>；最早 50 个已淘汰；最新键可重放</td></tr>
+<tr><td>A4</td><td>常量可导出/具名</td><td>无魔法数字</td></tr>
+<tr><td>B1</td><td><code>--shared</code></td><td>退出码 0；<code>ai_budget_skills.js</code> 判 clean</td></tr>
+<tr><td>B2</td><td><code>--shared</code> 输出报数</td><td>扫描数 / 有副作用数 / 白名单数 三数可见</td></tr>
+<tr><td>B3</td><td><code>verify_all</code> 第 16 项</td><td>detail 含 scripts 与 shared 两段</td></tr>
+<tr><td>B4</td><td>白名单外文件塞写副作用</td><td><code>--shared</code> 退出码 1（反向验证）</td></tr>
+<tr><td>B5</td><td><code>npm run check:sideeffect</code> 默认输出</td><td>与改前逐字节一致</td></tr>
+<tr><td>C1</td><td>现有 <code>tests/test_ai_budget_skills_v2.mjs</code></td><td>全绿（不回归）</td></tr>
+<tr><td>C2</td><td>现有 <code>tests/test_budget_*.mjs</code> / <code>test_agent_calls_v2.mjs</code></td><td>全绿</td></tr>
+<tr><td>C3</td><td><code>check_v2_api</code> / <code>check_comment_api</code> / <code>check_same_defs</code> / <code>check_eol_convention</code></td><td>与改前一致（无新增 FAIL）</td></tr>
+</tbody></table>
+<p>（本任务卡由 team-lead 依据 S1 QA 复验遗留 F4/F5 + 用户 2026-12-16「F5 和 F4 也一起改，按任务卡口径处理」整理。范围严格限定「幂等缓存容量治理 + 副作用检查覆盖 shared」，不含 LLM 问答、不含前端、不含权限矩阵。）</p>
+</section>
+</body>
+</html>

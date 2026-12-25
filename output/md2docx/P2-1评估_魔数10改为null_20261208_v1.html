@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>P2-1 评估：auth.js:157 魔数 10 改为返回 null</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">P2-1 评估：auth.js:157 魔数 10 改为返回 null</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这行代码在做什么</a></li>
+<li><a href="#section-2">二、问题的实质</a></li>
+<li><a href="#section-3">三、三个方案对比</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">方案 A：直接改成 r.memberCount = r.memberCount ?? null</a></li>
+<li><a href="#section-5">方案 B（推荐）：改为实时计算，不再依赖存量字段</a></li>
+<li><a href="#section-6">方案 A′（最小风险）：保留 10，但把魔数抽成常量并加告警</a></li>
+</ol></li>
+<li><a href="#section-7">四、推荐路径</a></li>
+<li><a href="#section-8">五、无论选哪个方案，都必须补的测试</a></li>
+<li><a href="#section-9">六、附：前端对 null 的处理现状（实测核对）</a></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>评估时间</td><td>2026-12-08 18:35（GMT+8）</td></tr>
+<tr><td>评估对象</td><td><code>shared/auth.js:157</code> —— <code>r.memberCount = r.memberCount == null ? 10 : r.memberCount</code></td></tr>
+<tr><td>结论</td><td><strong>不建议直接改为 <code>null</code></strong>；建议改为<strong>实时计算</strong>（方案 B），或<strong>保留 10 但加告警</strong>（方案 A′）</td></tr>
+<tr><td>理由摘要</td><td>改 null 会改变非管理员接口契约，且前端虽能显示"—"、但<strong>业务语义从"10 人"退化为"未知"</strong>，属于对用户的负向交付；而问题的真正根因是"用默认值掩盖缺失"，不是"默认值取 10"</td></tr>
+</tbody></table>
+<h1 id="section-1">一、这行代码在做什么</h1>
+<table class="code"><tbody><tr><td>
+// shared/auth.js:157（在 shapeRecord 内，resource ∈ {groups, groupMembers, designatedMembers}）<br>if (role !== &#x27;ADMIN&#x27;) {<br>  ...<br>  r.memberCount = r.memberCount == null ? 10 : r.memberCount; // M3：席位 7 → 10<br>  r.membersVisible = false;<br>}
+</td></tr></tbody></table>
+<p><strong>触发条件</strong>：非 ADMIN 角色读 <code>/api/groups</code>（或 <code>groupMembers</code> / <code>designatedMembers</code>）时。</p>
+<p><strong>同时发生的事</strong>：该分支会 <code>delete</code> 掉 <code>designatedMembers</code>、<code>memberIds</code>、以及全部席位 userId，然后设 <code>membersVisible = false</code>。</p>
+<p><strong>所以非管理员的情况是</strong>：看不到任何成员明细，只能看到一个数字；而这个数字在数据缺失时会被<strong>硬填成 10</strong>。</p>
+<h1 id="section-2">二、问题的实质</h1>
+<table>
+<thead><tr><th>层面</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>表象</strong></td><td>数据缺失时显示 10</td></tr>
+<tr><td><strong>实质</strong></td><td>① <strong>魔数与规则解耦</strong>：席位数若改成 11 或 9，这行不会跟着变<br>② <strong>静默失败</strong>：缺失被伪装成正常值，监控与排查都无法发现<br>③ <strong>与 <code>engine.js:1114</code> 冲突</strong>：同一缺失值，那边用 <code>|| 0</code> 给 0，这边给 10<br>④ <strong>用户无法自查</strong>：<code>membersVisible=false</code>，非管理员没有第二条路验证这个数字</td></tr>
+</tbody></table>
+<p>第 ①②④ 是主问题，第 ③ 是加重因素。</p>
+<h1 id="section-3">三、三个方案对比</h1>
+<h2 id="section-4">方案 A：直接改成 r.memberCount = r.memberCount ?? null</h2>
+<p><strong>改动量</strong>：1 行。</p>
+<p><strong>接口契约影响</strong>：<code>/api/groups</code> 对非 ADMIN 的 <code>memberCount</code> 可能从 <code>number</code> 变成 <code>null</code>。</p>
+<table>
+<thead><tr><th>消费方</th><th>能否处理 null</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td><code>public/app.js:1826</code></td><td>✅ 能</td><td><code>(x.memberCount !== null &amp;&amp; x.memberCount !== undefined) ? ... : '仅数量'</code></td></tr>
+<tr><td><code>public/app.js:2436</code></td><td>⚠️ 部分</td><td>判的是 <code>=== undefined</code>，<code>null</code> 会走 <code>esc(null)</code> → 显示 "null"</td></tr>
+<tr><td><code>public/v2/skeleton.js:2501</code></td><td>✅ 能</td><td><code>(null || undefined) ? '席位—' : ...</code></td></tr>
+<tr><td><code>public/v2/skeleton.js:4127</code></td><td>❌ <strong>不能</strong></td><td><code>Number(mb.memberCount) || 0</code> → null 变 0，再显示"0 人"</td></tr>
+</tbody></table>
+<p><strong>必须做的兼容处理</strong>：</p>
+<ol><li>修 <code>app.js:2436</code>：<code>g.memberCount === undefined</code> → <code>g.memberCount == null</code></li><li>修 <code>skeleton.js:4127</code>：<code>Number(x) || 0</code> 改为显式判空，null 时显示"—"而非"0 人"</li><li>补充契约测试：非 ADMIN 在数据缺失时得到 <code>null</code></li></ol>
+<p><strong>风险</strong>：第三点最关键 —— <strong><code>null</code> 与 <code>0</code> 在业务上是两种不同含义</strong>（"未知"vs"确认为零"）。若下游有统计、排序、聚合逻辑把 null 当 0 处理，会静默产生错误合计。当前前端是逐条展示，暂无此风险，但接口一旦对外就难收。</p>
+<p><strong>结论</strong>：可行，但<strong>收益有限</strong> —— 只是把"错误地显示 10"换成"诚实地显示未知"。用户拿到的信息并没有变好，只是不再被骗。而且需要改 2 处前端 + 加契约测试。</p>
+<h2 id="section-5">方案 B（推荐）：改为实时计算，不再依赖存量字段</h2>
+<table class="code"><tbody><tr><td>
+// 非 ADMIN 分支内<br>const n = typeof ctx.designatedIds === &#x27;function&#x27;<br>  ? ctx.designatedIds(String(r.code || r.groupCode || r.projectId)).length<br>  : r.memberCount;<br>r.memberCount = n == null ? null : n;
+</td></tr></tbody></table>
+<p><strong>需要配合</strong>：<code>shapeRecord</code> 的 <code>ctx</code> 目前只传了 <code>{ principalRole: role }</code>（<code>engine.js:1047</code>），需要补 <code>designatedIds</code> 回调。</p>
+<p><strong>为什么更好</strong>：</p>
+<table>
+<thead><tr><th>对比项</th><th>方案 A（null）</th><th>方案 B（实时算）</th></tr></thead>
+<tbody>
+<tr><td>数据缺失时</td><td>显示"未知"</td><td><strong>显示正确的真实人数</strong></td></tr>
+<tr><td>魔数问题</td><td>消除</td><td>消除</td></tr>
+<tr><td>与 <code>engine.js:1114</code> 冲突</td><td>仍在（0 vs null）</td><td><strong>消除</strong>（两处都走同一口径）</td></tr>
+<tr><td>契约变更</td><td><code>number | null</code></td><td><strong>不变</strong>，始终是 <code>number</code></td></tr>
+<tr><td>前端改动</td><td>需改 2 处</td><td><strong>无需改动</strong></td></tr>
+<tr><td>是否会算错</td><td>不会（只是不显示）</td><td>不会（口径即 <code>designatedIds</code>）</td></tr>
+</tbody></table>
+<p><strong>代价</strong>：每个非管理员请求多算一次 <code>designatedIds()</code>（8 类席位字符串拼接 + 去重）。30 组 × 10 人的规模下开销可忽略；若将来单页 100 组 × 50 人，需加按请求的缓存。</p>
+<p><strong>这才是真正解决问题的方案</strong>：让"这个数字是多少"永远由席位数据算出来，而不是靠某个字段存着、缺失时猜一个。</p>
+<h2 id="section-6">方案 A′（最小风险）：保留 10，但把魔数抽成常量并加告警</h2>
+<table class="code"><tbody><tr><td>
+const LEGACY_MEMBER_FALLBACK = 10; // 仅在存量缺失时兜底<br>if (r.memberCount == null) {<br>  this?.audit?.(&#x27;MEMBER_COUNT_MISSING&#x27;, ...);  // 或 console.warn<br>  r.memberCount = LEGACY_MEMBER_FALLBACK;<br>}
+</td></tr></tbody></table>
+<p><strong>优点</strong>：零契约变更、零前端改动、立刻消除魔数、缺失不再是静默的。</p>
+<p><strong>缺点</strong>：数字仍可能是错的（只是变得可追踪）。</p>
+<p><strong>适用</strong>：如果短期内没有人力做方案 B，这是稳妥的过渡手段。</p>
+<h1 id="section-7">四、推荐路径</h1>
+<table class="code"><tbody><tr><td>
+第一步（本次）：方案 A′  —— 抽常量 + 加告警，消除魔数与静默失败<br>第二步（后续）：方案 B   —— 改为实时计算，彻底消除&quot;存量字段&quot;这一层<br>不推荐单独采用方案 A —— 它把问题从&quot;显示错数字&quot;换成&quot;不显示数字&quot;，<br>                        用户视角并未改善，却引入 number|null 契约与 2 处前端改动
+</td></tr></tbody></table>
+<p><strong>若必须立刻消除"显示错误的 10"</strong>（例如对外演示被质疑），则选方案 A，且必须同时完成那 3 项兼容处理，缺一不可。</p>
+<h1 id="section-8">五、无论选哪个方案，都必须补的测试</h1>
+<p>当前<strong>没有任何用例覆盖"非管理员 + memberCount 缺失"这一组合</strong>，所以这行代码错了很久没人发现。</p>
+<table class="code"><tbody><tr><td>
+test(&#x27;非 ADMIN 数据缺失时：memberCount 不得被硬填成魔数&#x27;, () =&gt; {<br>  // 清空某组 memberCount → 业主登录 → GET /api/groups<br>  // 断言：方案 A/B → 不等于 10（null 或真实值）<br>  //       方案 A′ → 等于常量，且产生 MEMBER_COUNT_MISSING 告警<br>});
+</td></tr></tbody></table>
+<h1 id="section-9">六、附：前端对 null 的处理现状（实测核对）</h1>
+<table>
+<thead><tr><th>位置</th><th>代码</th><th>处理 null</th><th>问题</th></tr></thead>
+<tbody>
+<tr><td><code>app.js:1826</code></td><td><code>(x.memberCount !== null &amp;&amp; x.memberCount !== undefined) ? ... : '仅数量'</code></td><td>✅</td><td>无</td></tr>
+<tr><td><code>app.js:2436</code></td><td><code>g.memberCount === undefined ? '—' : esc(g.memberCount)</code></td><td>⚠️</td><td><strong>只判 undefined，null 会渲染成 "null"</strong></td></tr>
+<tr><td><code>app.js:2187</code></td><td><code>g.memberCount !== undefined ? g.memberCount : (m.total || 0)</code></td><td>⚠️</td><td>同上，null 会被当作有效值</td></tr>
+<tr><td><code>skeleton.js:2501</code></td><td><code>(null || undefined) ? '席位—' : ...</code></td><td>✅</td><td>无</td></tr>
+<tr><td><code>skeleton.js:4127</code></td><td><code>Number(mb.memberCount) || 0</code></td><td>❌</td><td><strong>null → 0，再显示"0 人"</strong></td></tr>
+</tbody></table>
+<p><strong>这 2 处 ⚠️/❌ 必须在方案 A 之前修掉</strong>，否则改了后端反而让界面出现 "null" 字样或错误显示"0 人"。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-08</p>
+<p><strong>关联</strong>：<code>docs/memberCount字段排查报告_20261208_v1.md</code>（P2-1 原条目）</p>
+</section>
+</body>
+</html>

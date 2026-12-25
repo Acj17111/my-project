@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>项目护栏规则手册</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">项目护栏规则手册</p>
+<p class="cover-meta">📦 已归档（2026-12-09）：<strong>本版已被 <code>项目护栏规则手册_20261208_v2.md</code> 取代，请以 v2 为准。 保留原因：作为历史版本追溯，且《归档文档_护栏体系与偏差告警》清单引用本文件。</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、什么是本项目的「护栏」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、规则总览（速查表）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、运行时护栏（详细）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">G-01 档案权限护栏</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">G-02 窗口准入护栏</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">G-03 菜单准入护栏</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">G-04 流程闸门</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">G-05 停组禁登</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">G-06 迁移写入白名单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">G-07 组数可迁移性</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">四、开发期护栏（详细）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">G-08 告警链形状护栏</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">G-09 组数判定矩阵</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">G-10 权限矩阵契约</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">五、统一规则模板（新增护栏时照此填写）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">六、新增护栏的检查清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">七、按场景检索索引</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">八、已知边界（有意为之，不是缺陷）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>版本</td><td>v1 · 2026-12-08</td></tr>
+<tr><td>基线提交</td><td><code>cda5b18</code></td></tr>
+<tr><td>适用范围</td><td>「室内家装工程项目智能管理平台」全仓</td></tr>
+<tr><td>用途</td><td>护栏规则的统一登记与检索，便于复用、评审与新增时对照</td></tr>
+</tbody></table>
+<h1 id="section-1">一、什么是本项目的「护栏」</h1>
+<p>护栏是<strong>在错误发生之前拦住它</strong>的机制，区别于「发现错误后报告」的监控。</p>
+<p>本项目有两类，容易混淆，先分清楚：</p>
+<table>
+<thead><tr><th>类型</th><th>特征</th><th>举例</th></tr></thead>
+<tbody>
+<tr><td><strong>运行时护栏</strong></td><td>生产代码里，请求或操作进入时即时拦截</td><td>窗口权限拒绝、流程闸门拒绝、停组禁登</td></tr>
+<tr><td><strong>开发期护栏</strong></td><td>测试里，代码被改坏时测试变红</td><td>告警链形状检查、组数判定矩阵</td></tr>
+</tbody></table>
+<p><strong>两者的共同点</strong>：都要求「拦住而不是放过」。<strong>区别</strong>：前者拦业务操作，后者拦代码回退。</p>
+<h1 id="section-2">二、规则总览（速查表）</h1>
+<table>
+<thead><tr><th>编号</th><th>名称</th><th>类型</th><th>触发条件</th><th>处理方式</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td><strong>G-01</strong></td><td>档案权限护栏</td><td>运行时</td><td>角色对某类档案无权，却尝试访问</td><td>403 <code>PERMISSION_DENIED</code></td><td><code>auth.js:279</code> <code>ARCHIVE_MATRIX</code></td></tr>
+<tr><td><strong>G-02</strong></td><td>窗口准入护栏</td><td>运行时</td><td>角色不在该窗口/资源库的准入名单</td><td>403 <code>WINDOW_ACCESS_DENIED</code></td><td><code>window_acl.js:73</code> <code>WINDOW_MATRIX</code></td></tr>
+<tr><td><strong>G-03</strong></td><td>菜单准入护栏</td><td>运行时</td><td>当前角色无权进入某屏</td><td>该屏不出现在可进列表</td><td><code>screen_acl.js</code> + <code>GET /api/v2/meta/my-screens</code></td></tr>
+<tr><td><strong>G-04</strong></td><td>流程闸门</td><td>运行时</td><td>前置条件未满足（C1–C8）</td><td>拒绝迁移 + 审计 <code>FLOW_GUARD_REJECT</code></td><td><code>flow.js:708,988</code></td></tr>
+<tr><td><strong>G-05</strong></td><td>停组禁登</td><td>运行时</td><td>组状态为 <code>SUSPENDED</code></td><td>拒绝该组相关写操作</td><td><code>suspend_guard.js:29</code></td></tr>
+<tr><td><strong>G-06</strong></td><td>迁移写入白名单</td><td>运行时</td><td>迁移将改动白名单外的集合/字段</td><td>抛错中止，<strong>不写库</strong></td><td><code>migrate_m3_seats.mjs</code> <code>assertOnlyAllowedChanges</code></td></tr>
+<tr><td><strong>G-07</strong></td><td>组数可迁移性</td><td>运行时</td><td>存在 <code>memberCount ∉ {7,10}</code> 的组</td><td>抛错中止，零写入</td><td><code>migrate_m3_seats.mjs</code> <code>assertGroupMemberCountMigratable</code></td></tr>
+<tr><td><strong>G-08</strong></td><td>告警链形状</td><td>开发期</td><td><code>brief</code> 取值链混入 <code>detail</code> 或空串</td><td>测试变红</td><td><code>tests/test_exit_alert_guard.mjs</code></td></tr>
+<tr><td><strong>G-09</strong></td><td>组数判定矩阵</td><td>开发期</td><td>新增/减少/不变/换组/异常判定错误</td><td>测试变红</td><td><code>tests/test_group_count_guard.mjs</code></td></tr>
+<tr><td><strong>G-10</strong></td><td>权限矩阵契约</td><td>开发期</td><td>矩阵格数、角色数、默认值漂移</td><td>测试变红</td><td><code>tests/test_<em>_acl_</em>.mjs</code></td></tr>
+</tbody></table>
+<h1 id="section-3">三、运行时护栏（详细）</h1>
+<h2 id="section-4">G-01 档案权限护栏</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/auth.js:279</code> <code>ARCHIVE_MATRIX</code>；判定入口 <code>canArchive()</code></td></tr>
+<tr><td><strong>触发条件</strong></td><td>角色 <code>role</code> 对档案类型 <code>type</code> 的矩阵格不是 <code>'r'</code>（即 <code>null</code>），而请求该档案</td></tr>
+<tr><td><strong>适用范围</strong></td><td>所有档案类端点（9 类档案 × 9 角色）</td></tr>
+<tr><td><strong>处理方式</strong></td><td>返回 <code>403 PERMISSION_DENIED</code>，errCode 明确指向「档案层」</td></tr>
+<tr><td><strong>典型示例</strong></td><td>设计师读「结算」档案 → 矩阵格为 <code>null</code> → 403 <code>PERMISSION_DENIED</code></td></tr>
+<tr><td><strong>易混淆</strong></td><td>与 G-02 同为 403，但 errCode 不同。排查时先看 errCode：<code>PERMISSION_DENIED</code> 查本表，<code>WINDOW_ACCESS_DENIED</code> 查 G-02</td></tr>
+</tbody></table>
+<h2 id="section-5">G-02 窗口准入护栏</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/window_acl.js:73</code> <code>WINDOW_MATRIX</code></td></tr>
+<tr><td><strong>结构</strong></td><td>第一层键为<strong>角色</strong>（8 个：OWNER/PROJECT_ADMIN/DESIGN/SUPERVISOR/SUPPLIER/CONTRACTOR/AI_BUDGET/AI_DOC），第二层为 <strong>5 个窗口</strong>，合计 <strong>40 格</strong></td></tr>
+<tr><td><strong>触发条件</strong></td><td>角色对该窗口无 <code>'r'</code>/<code>'w'</code>，而端点携带了 <code>spec.window</code></td></tr>
+<tr><td><strong>适用范围</strong></td><td>3 个预算窗口 + 2 个资源窗口，及 15 个已接入端点</td></tr>
+<tr><td><strong>处理方式</strong></td><td>返回 <code>403 WINDOW_ACCESS_DENIED</code></td></tr>
+<tr><td><strong>典型示例</strong></td><td>监理员访问 <code>/api/materials</code> → <code>mat_budget</code> 格为 <code>null</code> → 403 <code>WINDOW_ACCESS_DENIED</code></td></tr>
+<tr><td><strong>叠加关系</strong></td><td><code>authorizeV2</code> 内 <strong>先档案层（G-01）后窗口层（G-02）</strong>。两层都过才放行</td></tr>
+<tr><td><strong>开关</strong></td><td><code>policyFlags.windowAcl</code>，代码默认 <code>false</code>，云端存量 <code>true</code></td></tr>
+</tbody></table>
+<h2 id="section-6">G-03 菜单准入护栏</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/screen_acl.js</code> <code>SCREEN_ACL</code>（48 屏 × 9 角色）；端点 <code>GET /api/v2/meta/my-screens</code></td></tr>
+<tr><td><strong>触发条件</strong></td><td>当前角色不在该屏的准入名单内</td></tr>
+<tr><td><strong>适用范围</strong></td><td>48 屏前端导航（jump 下拉、前进/后退）</td></tr>
+<tr><td><strong>处理方式</strong></td><td>该屏不出现在下发列表；前端不渲染入口</td></tr>
+<tr><td><strong>典型示例</strong></td><td>劳务施工角色登录 → 返回 13 屏（而非 48 屏）</td></tr>
+<tr><td><strong>设计原则</strong></td><td>菜单<strong>不得比后端更严</strong>；也<strong>不能用窗口宽泛判定</strong>（工作台必须显式白名单）</td></tr>
+<tr><td><strong>有意保留</strong></td><td><code>go()</code> 不做准入校验——手改 hash 仍会渲染，但后端 403。<strong>前端拦不住，也不该冒充安全边界</strong></td></tr>
+</tbody></table>
+<h2 id="section-7">G-04 流程闸门</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/flow.js</code>，共 <strong>8 道</strong>（C1–C8）</td></tr>
+<tr><td><strong>触发条件</strong></td><td>状态机迁移的前置条件未满足</td></tr>
+<tr><td><strong>适用范围</strong></td><td>合同签署、报价发送、结算回传、竣工验收等跨角色流程</td></tr>
+<tr><td><strong>处理方式</strong></td><td>拒绝迁移 + 审计 <code>FLOW_GUARD_REJECT</code>，detail 写明哪道闸门</td></tr>
+<tr><td><strong>典型示例</strong></td><td><code>C1 拒绝发送报价清单：业主总价确认未完成</code></td></tr>
+</tbody></table>
+<h2 id="section-8">G-05 停组禁登</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/suspend_guard.js:29</code> <code>isGroupSuspended()</code></td></tr>
+<tr><td><strong>触发条件</strong></td><td>材料合同或劳务协议任一未签约，到点自动 STOP → 组进入 <code>SUSPENDED</code></td></tr>
+<tr><td><strong>适用范围</strong></td><td>该组相关的全部业务写操作（<code>engine.js</code> 中 <strong>20 处</strong>调用校验）</td></tr>
+<tr><td><strong>处理方式</strong></td><td>拒绝操作</td></tr>
+<tr><td><strong>典型示例</strong></td><td>组 <code>PG-007</code> 材料合同超期未签 → 状态 <code>SUSPENDED</code> → 该组任何写入被拒</td></tr>
+</tbody></table>
+<h2 id="section-9">G-06 迁移写入白名单</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>scripts/migrate_m3_seats.mjs</code> <code>assertOnlyAllowedChanges()</code></td></tr>
+<tr><td><strong>触发条件</strong></td><td>迁移将改动白名单外的集合或字段；或存量行被删；或行数异常</td></tr>
+<tr><td><strong>白名单</strong></td><td><code>designatedMembers{projectAdminId,aiBudgetIds,aiDocIds,memberIds,memberCount}</code> / <code>groupMembers{designatedMembers,memberIds,memberCount}</code> / <code>groups{memberCount}</code></td></tr>
+<tr><td><strong>处理方式</strong></td><td><strong>抛错中止，尚未写库，云端零影响</strong></td></tr>
+<tr><td><strong>典型示例</strong></td><td>迁移误改 <code>archives</code> 某行 → 抛错 <code>[R3] 集合 archives 的存量行 xxx 被改动</code></td></tr>
+</tbody></table>
+<h2 id="section-10">G-07 组数可迁移性</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>scripts/migrate_m3_seats.mjs</code> <code>assertGroupMemberCountMigratable()</code></td></tr>
+<tr><td><strong>触发条件</strong></td><td>存在 <code>memberCount ∉ {7, 10}</code> 的组（含 <code>undefined</code>/<code>1</code>/<code>8</code>）</td></tr>
+<tr><td><strong>处理方式</strong></td><td><strong>在 <code>clone</code> / <code>planMigration</code> / 备份之前</strong>中止，零写入</td></tr>
+<tr><td><strong>典型示例</strong></td><td>M3 后新建的 1 人组 → 前置检查报「<code>PG-031=1</code>」并中止</td></tr>
+<tr><td><strong>为什么前置</strong></td><td>原逻辑埋在 ⑤ 步只「挑要改的行」，不判「能不能改」，导致 1 人组被改成 10</td></tr>
+</tbody></table>
+<h1 id="section-11">四、开发期护栏（详细）</h1>
+<h2 id="section-12">G-08 告警链形状护栏</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>tests/test_exit_alert_guard.mjs</code>（10 条）</td></tr>
+<tr><td><strong>触发条件</strong></td><td><code>brief</code> 取值链出现以下任一：混入 <code>def.detail</code>、以 <code>''</code> 收尾、缺 <code>summary</code>、缺 <code>title</code></td></tr>
+<tr><td><strong>处理方式</strong></td><td>测试变红，报错直接打印实际表达式</td></tr>
+<tr><td><strong>当前约定</strong></td><td><code>brief = stderr 真实错误行 → summary → title</code>（<strong>不含 detail，不含空串</strong>）</td></tr>
+<tr><td><strong>典型示例</strong></td><td>把 <code>|| def.title</code> 改成 <code>|| def.detail</code> → 4 条变红，报「取值链混入了 detail，实际：brief: brief || def.summary || def.detail,」</td></tr>
+<tr><td><strong>为什么需要</strong></td><td><code>node --check</code> 只查语法，这类语义回退语法全对，<strong>不会被发现</strong></td></tr>
+</tbody></table>
+<h2 id="section-13">G-09 组数判定矩阵</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>tests/test_group_count_guard.mjs</code>（17 条）</td></tr>
+<tr><td><strong>触发条件</strong></td><td>六种判定任一错：<code>FIRST_RUN</code> / <code>UNCHANGED</code> / <code>ADDED</code> / <code>REMOVED</code> / <code>REORDERED</code> / <code>ERROR</code></td></tr>
+<tr><td><strong>处理方式</strong></td><td>测试变红</td></tr>
+<tr><td><strong>专卡的错误实现</strong></td><td>「比较数组长度」——把 <code>PG-005</code> 换成 <code>PG-099</code> 时长度相同，那种实现会漏报</td></tr>
+<tr><td><strong>典型示例</strong></td><td>数量相同但集合变了 → 必须报 <code>REMOVED</code>，且措辞为「数量持平，但成员换了」</td></tr>
+</tbody></table>
+<h2 id="section-14">G-10 权限矩阵契约</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>tests/test_archive_matrix_v2.mjs</code>（7）/ <code>test_window_acl_contract_v2.mjs</code>（6）/ <code>test_window_acl_subpaths_v2.mjs</code>（10）/ <code>test_screen_acl_v2.mjs</code>（11）/ <code>test_flow_gates_v2.mjs</code>（8）</td></tr>
+<tr><td><strong>触发条件</strong></td><td>矩阵格数、角色数、默认值、子路径接入发生漂移</td></tr>
+<tr><td><strong>处理方式</strong></td><td>测试变红</td></tr>
+<tr><td><strong>关键手法</strong></td><td><strong>篡改矩阵法</strong>——临时把某格设 <code>null</code> 制造分歧，断言 <code>WINDOW_ACCESS_DENIED</code>。否则矩阵恰好一致时，测不出端点是否传了 <code>window</code></td></tr>
+</tbody></table>
+<h1 id="section-15">五、统一规则模板（新增护栏时照此填写）</h1>
+<p>复制下面这段填写，编号接续 G-11（模板里的标题层级按需调整，G-XX 处填实际编号）：</p>
+<table class="code"><tbody><tr><td>
+【标题】G-XX 名称<br>&nbsp;<br>| 项 | 内容 |<br>|---|---|<br>| **类型** | 运行时 / 开发期 |<br>| **位置** | &lt;文件:行号&gt; &lt;函数名&gt; |<br>| **触发条件** | &lt;什么输入/状态会命中&gt; |<br>| **适用范围** | &lt;覆盖哪些端点/模块/场景&gt; |<br>| **处理方式** | &lt;拒绝码 / 抛错 / 测试变红，以及是否留痕&gt; |<br>| **典型示例** | &lt;一条真实或构造的输入 → 实际结果&gt; |<br>| **易混淆** | &lt;与哪个规则容易混，如何区分&gt;（可选） |<br>| **验证方式** | &lt;如何证明它真的生效&gt; |
+</td></tr></tbody></table>
+<p><strong>必填项的判定标准</strong>：</p>
+<table>
+<thead><tr><th>字段</th><th>不合格的表现</th></tr></thead>
+<tbody>
+<tr><td>触发条件</td><td>写成「数据有问题时」——太模糊，无法据此写测试</td></tr>
+<tr><td>处理方式</td><td>只写「报错」——没说错误码、是否写库、是否留痕</td></tr>
+<tr><td>典型示例</td><td>只写「见代码」——应给出具体输入与具体输出</td></tr>
+<tr><td>验证方式</td><td>只写「测试通过」——应说明反向验证手法</td></tr>
+</tbody></table>
+<h1 id="section-16">六、新增护栏的检查清单</h1>
+<p>在提交新护栏前逐条确认：</p>
+<ul><li>[ ] 有<strong>明确的触发条件</strong>，可据此写出至少一条正例 + 一条反例</li><li>[ ] 处理方式是<strong>拦截</strong>而非「打印日志继续跑」</li><li>[ ] 若涉及写库，护栏必须在<strong>写入之前</strong>生效</li><li>[ ] 开发期护栏做过<strong>反向验证</strong>：故意破坏被测代码，确认测试真的会红</li><li>[ ] 若为权限类，已考虑「矩阵恰好一致时测不出」的问题（用篡改矩阵法）</li><li>[ ] 已登记到本文档，编号连续</li></ul>
+<h1 id="section-17">七、按场景检索索引</h1>
+<table>
+<thead><tr><th>我要……</th><th>查哪条</th></tr></thead>
+<tbody>
+<tr><td>排查 403 是什么原因</td><td>看 errCode：<code>PERMISSION_DENIED</code>→G-01；<code>WINDOW_ACCESS_DENIED</code>→G-02；<code>ADMIN_ONLY</code>→功能设计如此</td></tr>
+<tr><td>确认某人能不能看到某屏</td><td>G-03</td></tr>
+<tr><td>查某个流程为什么卡住不动</td><td>G-04（8 道闸门）</td></tr>
+<tr><td>某个组突然不能操作了</td><td>G-05（可能被停组）</td></tr>
+<tr><td>迁移报「白名单越界」</td><td>G-06</td></tr>
+<tr><td>迁移报「memberCount 前置检查未通过」</td><td>G-07</td></tr>
+<tr><td>改了告警代码想确认不会退化</td><td>G-08</td></tr>
+<tr><td>改了组数判定逻辑</td><td>G-09</td></tr>
+<tr><td>改了权限矩阵</td><td>G-10</td></tr>
+</tbody></table>
+<h1 id="section-18">八、已知边界（有意为之，不是缺陷）</h1>
+<table>
+<thead><tr><th>边界</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>go()</code> 不做屏准入校验</td><td>手改 hash 仍渲染该屏，后端 403。前端不冒充安全边界</td></tr>
+<tr><td>窗口矩阵代码默认 <code>false</code></td><td>6 个测试锁定「启用后要收紧」的行为，故默认值不动，只改云端存量</td></tr>
+<tr><td><code>ADMIN_ONLY</code> 与 403 不同源</td><td>前者是职责限制（功能设计），后者是权限问题。语义完全不同</td></tr>
+<tr><td>告警链护栏需同步改测试</td><td>若确需调整 <code>brief</code> 取值链，必须同时改 G-08 的测试——这是刻意的摩擦</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-08</p>
+<p><strong>数据核验</strong>：本文档中所有规模数字均经代码实测，非引用历史文档：</p>
+<table>
+<thead><tr><th>项</th><th>实测值</th><th>核验方式</th></tr></thead>
+<tbody>
+<tr><td>档案矩阵</td><td>9 类 × 9 角色 = <strong>81 格</strong></td><td>遍历 <code>ARCHIVE_MATRIX</code> 键</td></tr>
+<tr><td>窗口矩阵</td><td>8 角色 × 5 窗口 = <strong>40 格</strong>（第一层键为角色）</td><td>遍历 <code>WINDOW_MATRIX</code></td></tr>
+<tr><td>5 个窗口</td><td><code>eng_budget</code> / <code>mat_budget</code> / <code>labor_budget</code> / <code>drawings</code> / <code>build_log</code></td><td>取 <code>WINDOW_MATRIX.OWNER</code> 键</td></tr>
+<tr><td>屏数</td><td><strong>48</strong></td><td><code>Object.keys(SCREEN_ACL).length</code></td></tr>
+<tr><td>流程闸门</td><td><strong>8 道</strong>（C1–C8）</td><td><code>grep -c "key: 'C" flow.js</code></td></tr>
+<tr><td>停组调用点</td><td><strong>20 处</strong></td><td><code>grep -c "SuspendGuard.isGroupSuspended" engine.js</code></td></tr>
+<tr><td>告警链护栏</td><td><strong>10 条</strong></td><td><code>grep -c "^test(" test_exit_alert_guard.mjs</code></td></tr>
+<tr><td>组数判定护栏</td><td><strong>17 条</strong></td><td><code>test_group_count_guard.mjs</code></td></tr>
+</tbody></table>
+<p><strong>关联</strong>：</p>
+<ul><li><code>docs/memberCount字段排查报告_20261208_v1.md</code></li><li><code>docs/A-prime方案落地说明_memberCount告警_20261208_v1.md</code></li><li><code>docs/方案B落地说明_memberCount实时计算_20261208_v1.md</code></li><li><code>docs/groups-memberCount外部直读排查_20261208_v1.md</code></li></ul>
+</section>
+</body>
+</html>

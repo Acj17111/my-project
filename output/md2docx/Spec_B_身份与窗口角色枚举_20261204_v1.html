@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Spec B · 身份与角色枚举拆分（权威版）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Spec B · 身份与角色枚举拆分（权威版）</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、裁决核心：三个枚举，各司其职</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、IDENTITIES（9 类身份，屏 01 权威列表）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、WINDOW_ROLES（8 类窗口角色，屏 46 矩阵行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、ROLES 的兼容扩展（6 → 9）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、连带必改清单（acl-analyst 逐条核实，缺一即 bug）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、新增 3 角色在档案矩阵里的权限（关键裁决）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">金额可见性裁决（补 5，团队 lead 裁决）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">七、账号池（ROLE_SPECS 追加，acl-analyst 设计，字段名已核对 seed.js:163-169）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">八、本裁决解决的 3 个问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">九、与 Spec A 的衔接</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">十、角色中文名统一口径（2026-12-05 裁决）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">两层边界（2026-12-05 补充裁定）</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">阶段 1 地基。解决 screen-mapper C-03「9 类身份 vs 6 角色」与 C-09「屏 01 列 9 类、屏 46 矩阵 8 类」的矛盾。 <strong>本文件是唯一权威定义，后续 ROLES 扩展、WINDOW_ROLES、accountStats、账号池均以此为准。</strong></p>
+<h1 id="section-1">一、裁决核心：三个枚举，各司其职</h1>
+<p>现状只有一个 <code>ROLES</code>（6 个），把三件不同的事挤在一起。裁决后拆成<strong>三个</strong>：</p>
+<table>
+<thead><tr><th>枚举</th><th>数量</th><th>成员</th><th>用途</th><th>现有对应</th></tr></thead>
+<tbody>
+<tr><td><strong>IDENTITIES</strong>（身份）</td><td><strong>9</strong></td><td>含平台管理员</td><td>屏 01 列出的「谁在系统里」</td><td>无（现状 ROLES 缺 3）</td></tr>
+<tr><td><strong>WINDOW_ROLES</strong>（窗口角色）</td><td><strong>8</strong></td><td>不含平台管理员</td><td>屏 46 窗口权限矩阵的行</td><td>无</td></tr>
+<tr><td><strong>ROLES</strong>（现有业务角色，语义不变）</td><td><strong>6→9</strong></td><td>—</td><td>兼容旧端点，逐步扩展</td><td><code>auth.js:3</code></td></tr>
+</tbody></table>
+<p><strong>关键原则</strong>：平台管理员（ADMIN）是<strong>平台域主体</strong>，不进项目窗口矩阵。所以「9 类身份」去掉 ADMIN 才是「8 类窗口角色」。这不是 bug，是两个层级。</p>
+<h1 id="section-2">二、IDENTITIES（9 类身份，屏 01 权威列表）</h1>
+<table class="code"><tbody><tr><td>
+// shared/auth.js<br>export const IDENTITIES = [<br>  { key: &#x27;ADMIN&#x27;,          label: &#x27;平台管理员&#x27;, kind: &#x27;human&#x27; },<br>  { key: &#x27;PROJECT_ADMIN&#x27;,  label: &#x27;项目管理员&#x27;, kind: &#x27;human&#x27; },   // 新增<br>  { key: &#x27;OWNER&#x27;,          label: &#x27;业主&#x27;,       kind: &#x27;human&#x27; },<br>  { key: &#x27;DESIGN&#x27;,         label: &#x27;设计师&#x27;,     kind: &#x27;human&#x27; },<br>  { key: &#x27;SUPERVISOR&#x27;,     label: &#x27;监理员&#x27;,     kind: &#x27;human&#x27; },<br>  { key: &#x27;SUPPLIER&#x27;,       label: &#x27;材料供应商&#x27;, kind: &#x27;human&#x27; },<br>  { key: &#x27;CONTRACTOR&#x27;,     label: &#x27;施工劳务员&#x27;, kind: &#x27;human&#x27; },<br>  { key: &#x27;AI_BUDGET&#x27;,      label: &#x27;AI 预算员&#x27;,  kind: &#x27;ai&#x27; },      // 新增<br>  { key: &#x27;AI_DOC&#x27;,         label: &#x27;AI 资料员&#x27;,  kind: &#x27;ai&#x27; },      // 新增<br>];
+</td></tr></tbody></table>
+<p><strong>新增 3 个的定性</strong>：</p>
+<ul><li><code>PROJECT_ADMIN</code>：人工，1 组 1 席（锚定，同 OWNER）</li><li><code>AI_BUDGET</code> / <code>AI_DOC</code>：AI 智能体，<code>kind: 'ai'</code> —— 这是关键区分，AI 角色的写操作走 <code>pendingConfirm</code>（Spec 决策 D2）</li></ul>
+<h1 id="section-3">三、WINDOW_ROLES（8 类窗口角色，屏 46 矩阵行）</h1>
+<table class="code"><tbody><tr><td>
+export const WINDOW_ROLES = IDENTITIES.filter((i) =&gt; i.key !== &#x27;ADMIN&#x27;).map((i) =&gt; i.key);<br>// =&gt; [&#x27;PROJECT_ADMIN&#x27;,&#x27;OWNER&#x27;,&#x27;DESIGN&#x27;,&#x27;SUPERVISOR&#x27;,&#x27;SUPPLIER&#x27;,&#x27;CONTRACTOR&#x27;,&#x27;AI_BUDGET&#x27;,&#x27;AI_DOC&#x27;]（8 个）
+</td></tr></tbody></table>
+<p>对应 Spec A 的 <code>WINDOW_MATRIX</code> 行。</p>
+<h1 id="section-4">四、ROLES 的兼容扩展（6 → 9）</h1>
+<p><code>auth.js:3</code> 的 <code>ROLES</code> 直接扩展到 9 个（顺序：ADMIN 恒首位，其余按屏 01 顺序）：</p>
+<table class="code"><tbody><tr><td>
+export const ROLES = [<br>  &#x27;ADMIN&#x27;, &#x27;PROJECT_ADMIN&#x27;, &#x27;OWNER&#x27;, &#x27;DESIGN&#x27;, &#x27;SUPERVISOR&#x27;,<br>  &#x27;SUPPLIER&#x27;, &#x27;CONTRACTOR&#x27;, &#x27;AI_BUDGET&#x27;, &#x27;AI_DOC&#x27;,<br>];
+</td></tr></tbody></table>
+<p><strong>为什么 ROLES 也扩到 9</strong>：大量旧代码（<code>PUBLIC_ROLES</code>、<code>ROLE_LABELS</code>、<code>accountStats</code>、<code>ARCHIVE_MATRIX</code>）直接从 ROLES 派生，不扩会漏。但扩展<strong>必须连带</strong>改下面这些点（acl-analyst R2/R3/R5/R6 已逐个圈定）。</p>
+<h1 id="section-5">五、连带必改清单（acl-analyst 逐条核实，缺一即 bug）</h1>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>现状</th><th>改法</th><th>对应风险</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>auth.js:3</code> <code>ROLES</code></td><td>6 个</td><td>→ 9 个</td><td>—</td></tr>
+<tr><td>2</td><td><code>auth.js:4</code> <code>PUBLIC_ROLES</code></td><td><code>ROLES.filter(非ADMIN)</code></td><td>→ <strong>显式白名单</strong>：<code>['OWNER','DESIGN','SUPERVISOR','SUPPLIER','CONTRACTOR']</code>（<strong>不含 AI 和 PROJECT_ADMIN</strong>）</td><td><strong>R6</strong>：否则 AI 可自助注册</td></tr>
+<tr><td>3</td><td><code>auth.js:5-8</code> <code>ROLE_LABELS</code></td><td>6 键</td><td>→ 9 键</td><td>—</td></tr>
+<tr><td>4</td><td><code>auth.js:318-325</code> <code>ROLE_ENTRIES</code></td><td>6 条独立字面量</td><td>→ 9 条</td><td><strong>R3</strong>：否则 /api/portal/roles 仍 total=6</td></tr>
+<tr><td>5</td><td><code>auth.js:228-238</code> <code>ARCHIVE_MATRIX</code></td><td>6 角色列</td><td>→ 9 角色列</td><td><strong>R2</strong> 部分</td></tr>
+<tr><td>6</td><td><code>auth.js:253-263</code> <code>ARCHIVE_WRITE_ROLES</code></td><td>6 角色</td><td>→ 9 角色</td><td>—</td></tr>
+<tr><td>7</td><td><code>auth.js:266-273</code> <code>ARCHIVE_WRITE_BY_ROLE</code></td><td>6 角色</td><td>→ 9 角色</td><td>—</td></tr>
+<tr><td>8</td><td><code>auth.js:364-371</code> <code>selfGroupRoleOf</code></td><td>6 角色硬编码</td><td>→ 9 角色</td><td>承重墙</td></tr>
+<tr><td>9</td><td><code>auth.js:149-155</code> <code>memberCount 默认 7</code></td><td>7 写死</td><td>→ 座位数（见 Spec 决策 D3）</td><td>承重墙</td></tr>
+<tr><td>10</td><td><code>seed.js:353-356</code> <code>ROLE_SPECS</code></td><td>位置索引 [0..4]</td><td>末尾追加 3 条</td><td>账号池</td></tr>
+<tr><td>11</td><td><code>engine.js:449-459</code> <code>accountStats</code></td><td>硬编码 5+1</td><td>→ 9 角色</td><td><strong>R5</strong>：健康数据撒谎</td></tr>
+</tbody></table>
+<p class="quote"><strong>承重墙的完整数据流（补 2 新增，共 5 处，缺一即新角色席位进不了 designatedMembers、isDesignated 恒 false）</strong>： - <code>seed.js:266</code> <code>const dm = { ownerId, designId, supervisorId, supplierIds, contractorIds }</code> → 需加 <code>projectAdminId / aiBudgetIds / aiDocIds</code> - <code>engine.js:370-376</code> buildRuntimeIndex 兜底解析 designatedMembers 形态 → 需解析 3 个新字段 - <code>engine.js:409-415</code> designatedIds() 从 5 个字段 push 成员 → 需 push 3 个新席位 - <code>auth.js:149-155</code> 成员形态解析 → 同步 - <code>auth.js:364-371</code> selfGroupRoleOf → 同步  这 3 处数据流（seed.js:266 / engine.js:370 / engine.js:409）是我此前的 11 处清单里遗漏的，属 M1 席位扩展。</p>
+<p><strong>另两处遗漏（补 3 / 补 4）</strong>：</p>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>现状</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>12</td><td><code>flow.js:25-27</code></td><td><code>ROLE_LABELS</code> 兜底 6 键硬编码</td><td>死代码兜底（仅 Auth 缺失时激活），低优先级，一并改或注明「以 Auth 真实导出为准」</td></tr>
+<tr><td>13</td><td><code>public/app.js:151-153</code> <code>WRITABLE</code></td><td>6 角色→模块映射</td><td><strong>转 frontend-engineer</strong></td></tr>
+<tr><td>14</td><td><code>public/app.js:951</code> <code>V2_ROLE_LABELS</code></td><td>6 角色硬编码</td><td><strong>转 frontend-engineer</strong></td></tr>
+</tbody></table>
+<h1 id="section-6">六、新增 3 角色在档案矩阵里的权限（关键裁决）</h1>
+<p><code>ARCHIVE_MATRIX</code> 扩到 9 列时，新 3 角色的<strong>默认权限</strong>：</p>
+<table>
+<thead><tr><th>档案 type</th><th>PROJECT_ADMIN</th><th>AI_BUDGET</th><th>AI_DOC</th></tr></thead>
+<tbody>
+<tr><td>acceptance（仅 ADMIN）</td><td>null</td><td>null</td><td>null（<strong>保持仅 ADMIN</strong>）</td></tr>
+<tr><td>其余 8 类</td><td>读 <code>r</code></td><td>读 <code>r</code></td><td>读 <code>r</code></td></tr>
+</tbody></table>
+<p><strong>写权限</strong>（<code>ARCHIVE_WRITE_ROLES</code>）新角色<strong>默认不进</strong>，因为：</p>
+<ol><li>AI 角色的写走 <code>pendingConfirm</code>（D2），不是直接走 <code>ARCHIVE_WRITE_ROLES</code></li><li>PROJECT_ADMIN 的写权限范围需在决策 D5 落地后单独界定</li></ol>
+<p class="quote">⚠️ <strong>R2 的根因</strong>：<code>canWriteArchive</code> 首行强制「写 ⊆ 读」。若 <code>ARCHIVE_READ_ROLES</code> 没先扩列，新角色读=空数组 → 写必 403。所以<strong>读矩阵（上面 3 行）必须与 ROLES 扩展同批提交</strong>，顺序不能错。</p>
+<h2 id="section-7">金额可见性裁决（补 5，团队 lead 裁决）</h2>
+<p><code>auth.js:361 canMoneyArchive(role) = canArchive(role, 'budget')</code>。若按 §六「3 新角色其余 8 类读 r（含 budget）」，则 3 新角色<strong>自动获得 5 类金额档案的金额可见性</strong>（budget/settlement/project_contract/material_contract/labor_agreement）。</p>
+<p><strong>裁决</strong>：AI_DOC（AI 资料员）<strong>不应</strong>看到全部金额，需单独收紧。最终矩阵：</p>
+<table>
+<thead><tr><th>角色</th><th>读（非金额档案）</th><th>金额可见（canMoneyArchive）</th></tr></thead>
+<tbody>
+<tr><td>PROJECT_ADMIN</td><td>8 类 <code>r</code></td><td>✅ 可见（项目管理员需看金额）</td></tr>
+<tr><td>AI_BUDGET</td><td>8 类 <code>r</code></td><td>✅ 可见（预算员本职）</td></tr>
+<tr><td>AI_DOC</td><td>8 类 <code>r</code></td><td>❌ <strong>不可见</strong>（资料员不管钱）</td></tr>
+</tbody></table>
+<p><strong>实现方式</strong>：<code>canMoneyArchive</code> 从「等于 canArchive(role,'budget')」改为<strong>显式角色白名单</strong>，使 AI_DOC 读得到档案元数据、但读不到金额字段。这是收紧，不是放宽。</p>
+<p><strong>最终白名单（M1 落地后修正版，含 DESIGN）</strong>：</p>
+<table class="code"><tbody><tr><td>
+function canMoneyArchive(role) {<br>  return [&#x27;ADMIN&#x27;, &#x27;OWNER&#x27;, &#x27;DESIGN&#x27;, &#x27;PROJECT_ADMIN&#x27;, &#x27;AI_BUDGET&#x27;].includes(role);<br>}
+</td></tr></tbody></table>
+<p class="quote">⚠️ <strong>修正记录（2026-12-05）</strong>：初版示例列表 <code>['ADMIN','OWNER','PROJECT_ADMIN','AI_BUDGET']</code> <strong>漏了 DESIGN</strong>。 真实代码架构 §6.4 注释明写「金额可见性：ADMIN / OWNER / DESIGN」，且原实现 <code>canArchive(role,'budget')</code> 使 DESIGN 可读预算金额（<code>ARCHIVE_MATRIX.budget.DESIGN='r'</code>）。<strong>DESIGN 的金额可见性是既有能力，不是本次要改的</strong>。 漏掉它会顺带砍掉 DESIGN 的既有权限（一次无关的回归）。M1 落地时已补回 DESIGN，此处同步修正，防止 M5/M6 照抄初版列表。</p>
+<h1 id="section-8">七、账号池（ROLE_SPECS 追加，acl-analyst 设计，字段名已核对 seed.js:163-169）</h1>
+<p class="quote">⚠️ <strong>字段名以 seed.js 真实 schema 为准</strong>（<code>label / code / idPrefix / userPrefix / count</code>）， 不能用 <code>prefix</code> / <code>short</code>（那是错误的简化，会产出 <code>undefined-001</code>）。</p>
+<table class="code"><tbody><tr><td>
+// seed.js ROLE_SPECS 末尾追加（必须在末尾，位置索引 [0..4] 不可动）<br>{ role: &#x27;PROJECT_ADMIN&#x27;, label: &#x27;项目管理员&#x27;, code: &#x27;PMA&#x27;, idPrefix: &#x27;gacct-pma&#x27;, userPrefix: &#x27;pma&#x27;, count: 30 },  // 1 组 1 席<br>{ role: &#x27;AI_BUDGET&#x27;,     label: &#x27;AI 预算员&#x27;, code: &#x27;AIB&#x27;, idPrefix: &#x27;gacct-aib&#x27;, userPrefix: &#x27;aib&#x27;, count: 5 },   // 6 组共用 1 席<br>{ role: &#x27;AI_DOC&#x27;,        label: &#x27;AI 资料员&#x27;, code: &#x27;AID&#x27;, idPrefix: &#x27;gacct-aid&#x27;, userPrefix: &#x27;aid&#x27;, count: 5 },
+</td></tr></tbody></table>
+<p>结果：66 业务 → <strong>106 业务</strong> + 1 管理员 = <strong>107 账号</strong>。</p>
+<h1 id="section-9">八、本裁决解决的 3 个问题</h1>
+<ol><li><strong>C-03</strong>：9 类身份落地为 <code>IDENTITIES</code> 枚举，AI 角色有了明确的 <code>kind:'ai'</code> 定性</li><li><strong>C-09</strong>：<code>IDENTITIES</code>（9）与 <code>WINDOW_ROLES</code>（8）两个枚举分离，混用一个数组的根源消除</li><li><strong>R6/R2/R3/R5</strong>：连带必改清单逐条圈定，避免「改了 ROLES 漏了派生点」的连锁 bug</li></ol>
+<h1 id="section-10">九、与 Spec A 的衔接</h1>
+<table>
+<thead><tr><th>Spec A</th><th>Spec B</th></tr></thead>
+<tbody>
+<tr><td>定义「窗口」（3 窗口 + 2 资源）</td><td>定义「身份」（9）+「窗口角色」（8）</td></tr>
+<tr><td><code>WINDOW_MATRIX</code> 的行 = 本 Spec 的 <code>WINDOW_ROLES</code></td><td><code>IDENTITIES = WINDOW_ROLES + ADMIN</code></td></tr>
+<tr><td>窗口的 <code>seats</code> 字段引用角色 key</td><td>角色 key 由本 Spec 定义</td></tr>
+</tbody></table>
+<p>两个 spec 共同构成阶段 1 M1/M2 的实现依据。</p>
+<h1 id="section-11">十、角色中文名统一口径（2026-12-05 裁决）</h1>
+<p>联调屏 46 时发现 <code>CONTRACTOR</code> 的中文名在项目里有 <strong>4 种变体</strong>：</p>
+<table>
+<thead><tr><th>出处</th><th>措辞</th></tr></thead>
+<tbody>
+<tr><td>48 屏套件 §1.1、本 Spec §二</td><td><strong>施工劳务员</strong></td></tr>
+<tr><td><code>shared/auth.js:8</code> <code>ROLE_LABELS</code>、<code>phase1_architecture_20261205_v1.md</code></td><td>施工人员</td></tr>
+<tr><td><code>架构调整方案 §3.3</code> 矩阵表</td><td>劳务施工（倒装）</td></tr>
+<tr><td><code>48屏与API对照表</code> 屏 43 角色标注</td><td>劳务施工人员</td></tr>
+</tbody></table>
+<p><strong>裁决：统一为「施工劳务员」</strong>。理由：</p>
+<ol><li><strong>48 屏套件是设计基准，其 §1.1 原文即「施工劳务员」</strong>——最高权威</li><li>「施工人员」丢失了"劳务"这一核心语义（该角色本质是劳务方，而非泛指施工岗）</li><li>「劳务施工」是「劳务+施工」倒装，作为角色名读着别扭</li><li>「劳务施工人员」是另一变体，一并不再使用</li></ol>
+<p><strong>落地要求</strong>：</p>
+<ul><li><strong>代码是唯一真源</strong>：<code>ROLE_LABELS</code> 与 <code>ROLE_ENTRIES</code> 两处必须同改（只改一处会导致 <code>/api/meta</code> 与 <code>/api/portal/roles</code> 不一致）</li><li><code>/api/meta</code> 的 <code>roles[].label</code>、<code>/api/portal/roles</code>、登录响应 <code>roleEntry.label</code>、<code>/api/groups/{code}/members</code> 的 <code>roleLabel</code>、<code>/api/admin/accounts</code> 的 <code>roleLabel</code> 全部从 <code>ROLE_LABELS</code> 派生，改一处即全生效</li><li><strong>前端不要硬编码角色中文名</strong>，一律用 API 返回的 <code>label</code>（<code>public/v2/</code> 已如此）</li><li>历史文档（架构方案、48屏对照表）中的旧措辞作历史记录保留，不追溯修改；以本裁决为准</li></ul>
+<h2 id="section-12">两层边界（2026-12-05 补充裁定）</h2>
+<p>统一口径<strong>只作用于「枚举值层」</strong>，不追溯「设计标注层」：</p>
+<table>
+<thead><tr><th>层</th><th>内容</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td><strong>枚举值层</strong></td><td><code>ROLE_LABELS</code> / <code>ROLE_ENTRIES</code> / 一切 API 返回的 <code>label</code></td><td><strong>统一「施工劳务员」</strong>（已改完）</td></tr>
+<tr><td><strong>设计标注层</strong></td><td>v2 骨架 <code>unit-role</code>、48 屏对照表原文</td><td><strong>保留套件原文，不追溯修改</strong></td></tr>
+</tbody></table>
+<p><strong>依据</strong>：<code>public/v2/index.html</code> 的 <code>unit-role</code> 字段本就不遵循 <code>ROLE_LABELS</code>——同页里它还写着「平台系统管理员」（规范值「平台管理员」）、「通用」（不是角色）、「9 类身份」（不是角色）。它是<strong>屏级设计标注</strong>（说明"这屏给谁看"），不是角色枚举值。若为枚举改名去追平它，逻辑上就得把「平台系统管理员」「通用」也一起改，无底洞。</p>
+<p><strong>结论</strong>：屏 46（运行时读 <code>roles[].label</code>）显示「施工劳务员」；屏 43（设计标注 <code>unit-role</code>）保留「劳务施工人员」。两层各司其职，不冲突。</p>
+<p><strong>影响面已核实安全</strong>：<code>tests/</code> 中「施工人员」仅出现在 4 处注释，无断言硬编码该词，改动不会导致测试失败。</p>
+<p><em>裁决人：团队 lead。依据：架构方案 §1.1/§3.3 + screen-mapper C-03/C-09 + acl-analyst R2/R3/R5/R6，2026-12-04。</em></p>
+<p><em>§十 追加于 2026-12-05（角色中文名统一口径）。</em></p>
+</section>
+</body>
+</html>

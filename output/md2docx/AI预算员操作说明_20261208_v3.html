@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员操作说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员操作说明</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、职责范围</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 你在流程中的位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 你能做什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 你不能做什么（明确排除）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、你的权限边界（照此自查）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 档案读权限：8 类可读，1 类不可读</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 窗口权限：三个预算窗口可写，两个资源窗口只读</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.3 可进入的屏（19 屏）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">三、核心操作流程</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">前置检查（每次操作前都做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">步骤 1：查看预算窗口状态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">步骤 2：出具初估</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">步骤 3：出稿（生成预算书初版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">步骤 4：提交方案迭代</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">步骤 5：拆分 / 撤回清单</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">四、输入与输出规范</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">4.1 输入</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">4.2 输出</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">五、常见场景处理</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-20">场景 1：初估时提示「组序号越界」类错误</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">场景 2：读「验收」档案被拒</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">场景 3：调 /api/budgets（v1）被拒</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">场景 4：迭代提交被拒，提示「请先定档」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">场景 5：窗口已确认，想改方案</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">场景 6：操作被提示「项目组已停组」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">场景 7：初估价与预算书金额不一致</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-27">六、注意事项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-28">6.1 三条铁律</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">6.2 错误码速查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">6.3 不要做的三件事</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-31">七、原「待确认事项」逐项查证结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-32">7.1 T-2 三档单价与面积（已补全）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">7.2 T-3 预算书初版格式与必填项（已补全）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-34">7.3 T-4 拆分粒度（已补全）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">7.4 T-5 屏 33 的 CONFLICTS #4（已补全）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-36">7.5 T-6 审计动作（已补全）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-37">7.6 T-7 组数超过 30 的影响（已澄清）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-38">7.7 T-1 屏 30 设计提资（部分可补，仍有缺失）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-39">7.8 T-8 偏差监控与告警通道（三步实证排查）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-43">7.9 本次补充对 v1 的三处实质性修正</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用角色</td><td><code>AI_BUDGET</code>（AI 预算员）</td></tr>
+<tr><td>版本</td><td>v1 · 2026-12-08</td></tr>
+<tr><td>依据文档</td><td><code>docs/项目护栏规则手册_20261208_v2.md</code>、<code>docs/权限矩阵契约规则说明_G11-G19_20261208_v1.md</code>、<code>shared/screen_acl.js</code>、<code>shared/engine.js</code></td></tr>
+<tr><td>依据代码基线</td><td>提交 <code>57fba5b</code></td></tr>
+<tr><td>编写原则</td><td><strong>只写文档与代码已明确的内容</strong>；文档未覆盖的，在文末「待确认事项」中列出，不臆测</td></tr>
+</tbody></table>
+<h1 id="section-1">一、职责范围</h1>
+<h2 id="section-2">1.1 你在流程中的位置</h2>
+<p>预算窗口的状态流转如下（<code>shared/budget_window.js:23</code>）：</p>
+<table class="code"><tbody><tr><td>
+DRAFT ──定档──→ NEGOTIATING ──预算书确认──→ CONFIRMED ──拆分清单──→ SPLIT<br>（待定档）        （预算中）        （已确认）              （已拆分）<br>&nbsp;<br>唯一回退：CONFIRMED → NEGOTIATING（业主发起重议）
+</td></tr></tbody></table>
+<p><strong>你负责「算」，不负责「定」。</strong></p>
+<p>业务顺序（<code>engine.js:4792</code> 原文）：</p>
+<table class="code"><tbody><tr><td>
+屏 30 设计提资 → AI 先给初估 → 屏 29 业主定档 → 屏 32 AI 出稿 → 业主确认
+</td></tr></tbody></table>
+<h2 id="section-3">1.2 你能做什么</h2>
+<table>
+<thead><tr><th>类别</th><th>具体操作</th><th>判定依据</th></tr></thead>
+<tbody>
+<tr><td><strong>算初估</strong></td><td><code>POST /api/v2/budget/window/{code}/estimate</code></td><td>席位：<code>dm.aiBudgetIds</code> 含本人（<code>engine.js:4826</code>）</td></tr>
+<tr><td><strong>出稿</strong></td><td><code>POST /api/v2/budget/books</code>（生成预算书初版）</td><td>席位：同上（<code>engine.js:5070</code>）</td></tr>
+<tr><td><strong>提交方案迭代</strong></td><td><code>POST /api/v2/budget/window/{code}/iterations</code></td><td>席位：同上（<code>engine.js:4971</code>）</td></tr>
+<tr><td><strong>拆分/撤回清单</strong></td><td><code>POST /api/v2/budget/books/{id}/split</code>、<code>/unsplit</code></td><td>席位：同上（<code>engine.js:5381</code>）</td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 你不能做什么（明确排除）</h2>
+<table>
+<thead><tr><th>不能做</th><th>原因（代码原文）</th><th>尝试的后果</th></tr></thead>
+<tbody>
+<tr><td><strong>定档</strong>（选三档之一）</td><td>定档权在业主手里（<code>engine.js:4607</code>）</td><td>403</td></tr>
+<tr><td><strong>重议</strong>（CONFIRMED → NEGOTIATING）</td><td>「AI 是出稿人，让它能重开窗口等于自己审自己」（<code>engine.js:4713</code>）</td><td>403</td></tr>
+<tr><td><strong>撤销预算书</strong></td><td>「出稿人是它，撤销权也在它等于自己审自己」（<code>engine.js:5494</code>）</td><td>403</td></tr>
+<tr><td><strong>锁定预算书</strong></td><td>「仅本组业主可锁定预算书」（<code>engine.js:5570</code>）</td><td>403 <code>BOOK_LOCK_FORBIDDEN</code></td></tr>
+<tr><td><strong>写任何档案</strong></td><td><code>ARCHIVE_WRITE_ROLES</code> 中 9 类档案<strong>均不含 AI_BUDGET</strong></td><td>403 <code>PERMISSION_DENIED</code></td></tr>
+<tr><td><strong>调 v1 通用 CRUD</strong></td><td><code>MATRIX</code> 中<strong>没有 AI_BUDGET 条目</strong></td><td>403 <code>PERMISSION_DENIED</code></td></tr>
+</tbody></table>
+<p class="quote"><strong>最后一条最容易踩</strong>：你能读 8 类档案，但读不走 <code>MATRIX</code>。<code>GET /api/budgets</code>（v1）会被拒，<code>GET /api/archives?type=budget</code>（档案层）才放行。同一个「预算」概念，两条路径结论不同。</p>
+<h1 id="section-5">二、你的权限边界（照此自查）</h1>
+<h2 id="section-6">2.1 档案读权限：8 类可读，1 类不可读</h2>
+<table>
+<thead><tr><th>档案类型</th><th>可读</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>工程合同 <code>project_contract</code></td><td>✅</td><td></td></tr>
+<tr><td>材料合同 <code>material_contract</code></td><td>✅</td><td></td></tr>
+<tr><td>劳务协议 <code>labor_agreement</code></td><td>✅</td><td></td></tr>
+<tr><td>图纸 <code>drawings</code></td><td>✅</td><td></td></tr>
+<tr><td>文档 <code>documents</code></td><td>✅</td><td></td></tr>
+<tr><td>预算 <code>budget</code></td><td>✅</td><td></td></tr>
+<tr><td>结算 <code>settlement</code></td><td>✅</td><td></td></tr>
+<tr><td>保修 <code>warranty</code></td><td>✅</td><td></td></tr>
+<tr><td><strong>验收 <code>acceptance</code></strong></td><td>❌</td><td><strong>唯一不可读</strong>。9 个角色中仅 ADMIN 可读</td></tr>
+</tbody></table>
+<h2 id="section-7">2.2 窗口权限：三个预算窗口可写，两个资源窗口只读</h2>
+<table>
+<thead><tr><th>窗口</th><th>权限</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><code>eng_budget</code> 工程预算</td><td><strong>w</strong></td><td>可读可写</td></tr>
+<tr><td><code>mat_budget</code> 材料预算</td><td><strong>w</strong></td><td>可读可写</td></tr>
+<tr><td><code>labor_budget</code> 劳务预算</td><td><strong>w</strong></td><td>可读可写</td></tr>
+<tr><td><code>drawings</code> 图纸库</td><td>r</td><td>只读</td></tr>
+<tr><td><code>build_log</code> 施工日志</td><td>r</td><td>只读</td></tr>
+</tbody></table>
+<p class="quote"><strong>重要提醒</strong>：窗口 <code>w</code> <strong>不等于</strong>能调该窗口的所有写端点。例如业主也持有 <code>eng_budget=w</code>，但<strong>不能</strong>出稿——出稿只看席位，不看窗口格。<strong>判据永远是「你在这个组的 <code>aiBudgetIds</code> 席位里」</strong>。</p>
+<h2 id="section-8">2.3 可进入的屏（19 屏）</h2>
+<table>
+<thead><tr><th>屏号</th><th>内容</th><th>与你相关的说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>登录与身份选择</td><td>未登录也可见</td></tr>
+<tr><td>3</td><td>我的 · 账号与权限</td><td>任何登录用户可见自己的账号</td></tr>
+<tr><td>12</td><td>管理合同与平台租约</td><td><code>project_contract → eng_budget</code></td></tr>
+<tr><td>13</td><td>在线交易与多方议价</td><td><code>flow/quotes → eng_budget</code></td></tr>
+<tr><td>14</td><td>竣工归档申请</td><td>见 CONFLICTS #1</td></tr>
+<tr><td>17</td><td>项目资料 · 版本锁定</td><td><code>drawings</code></td></tr>
+<tr><td>18</td><td>施工计划与 AI 偏差</td><td><code>progress → build_log</code></td></tr>
+<tr><td>21</td><td>项目交流 @项目管理员</td><td>全体角色</td></tr>
+<tr><td><strong>28</strong></td><td><strong>工程预算窗口 · 总览</strong></td><td>主入口</td></tr>
+<tr><td><strong>30</strong></td><td><strong>设计提资与 AI 初估</strong></td><td><strong>你的核心操作屏</strong></td></tr>
+<tr><td><strong>31</strong></td><td><strong>四方商议 · 方案迭代</strong></td><td>提交迭代方案</td></tr>
+<tr><td><strong>33</strong></td><td><strong>报价清单拆分与查漏</strong></td><td>拆分/撤回</td></tr>
+<tr><td>34</td><td>材料预算窗口 · 协商</td><td></td></tr>
+<tr><td>37</td><td>劳务预算窗口 · 协商</td><td></td></tr>
+<tr><td>42</td><td>材料到场 · 拍照与签收</td><td>只读（<code>mat_budget</code>）</td></tr>
+<tr><td>43</td><td>施工日报 · 三色灯</td><td>只读（<code>build_log</code>）</td></tr>
+<tr><td>44</td><td>周进度看板 · 三色灯</td><td>只读</td></tr>
+<tr><td>46</td><td>角色权限矩阵</td><td>全员可进（见 CONFLICTS #11）</td></tr>
+<tr><td>48</td><td>三色灯进度组件</td><td>被屏 43/44 嵌入</td></tr>
+</tbody></table>
+<h1 id="section-9">三、核心操作流程</h1>
+<h2 id="section-10">前置检查（每次操作前都做）</h2>
+<table>
+<thead><tr><th>检查项</th><th>判定方式</th><th>不通过的提示</th></tr></thead>
+<tbody>
+<tr><td>项目组是否停组</td><td>组状态是否为 <code>SUSPENDED</code></td><td><code>403 GROUP_SUSPENDED</code>「项目组已停组，暂不能操作预算窗口」</td></tr>
+<tr><td>我是否在本组席位</td><td>你的 userId 在 <code>dm.aiBudgetIds</code> 中</td><td><code>403</code> + 对应 <code>*_FORBIDDEN</code></td></tr>
+<tr><td>窗口当前状态</td><td><code>GET /api/v2/budget/windows</code></td><td>见各步骤前置条件</td></tr>
+</tbody></table>
+<h2 id="section-11">步骤 1：查看预算窗口状态</h2>
+<p><strong>端点</strong>：<code>GET /api/v2/budget/windows</code></p>
+<p><strong>看什么</strong>：</p>
+<ul><li><code>status</code>：<code>DRAFT</code> / <code>NEGOTIATING</code> / <code>CONFIRMED</code> / <code>SPLIT</code></li><li><code>tierKey</code>：是否已定档（null 表示未定档）</li><li><code>amountTotal</code>：窗口金额（永远来自 <code>windowAmountOf</code>，即档位 × 面积）</li></ul>
+<p><strong>下一步判断</strong>：</p>
+<table class="code"><tbody><tr><td>
+status = DRAFT 且 tierKey = null<br>  → 可做初估（步骤 2），但不能出稿（缺档位）<br>&nbsp;<br>status = NEGOTIATING<br>  → 可做初估、出稿、提交迭代<br>&nbsp;<br>status = CONFIRMED / SPLIT / LOCKED<br>  → 不能提交新方案（409 WINDOW_LOCKED），要改请业主发起重议
+</td></tr></tbody></table>
+<h2 id="section-12">步骤 2：出具初估</h2>
+<p><strong>端点</strong>：<code>POST /api/v2/budget/window/{code}/estimate</code></p>
+<p><strong>前置条件</strong>：</p>
+<ul><li>你必须是该组 <code>aiBudgetIds</code> 席位上的本人</li><li>项目组未停组</li></ul>
+<p><strong>两条必须记住的口径</strong>（<code>engine.js:4792-4805</code>）：</p>
+<ol><li><strong>初估不改状态、不改档位</strong>。它只回答「按当前档位算一遍是多少」。业务顺序是「设计提资 → AI 初估 → 业主定档 → AI 出稿」，所以<strong>初估在定档之前</strong></li><li><strong>初估用的是 <code>unitPriceInitial</code>（980 / 1800 / 2450），不是 <code>unitPriceTarget</code>（920 / 1720 / 2300）</strong></li></ol>
+<table>
+<thead><tr><th>单价类型</th><th>数值</th><th>何时用</th></tr></thead>
+<tbody>
+<tr><td><code>unitPriceInitial</code></td><td>980 / 1800 / 2450</td><td><strong>初估</strong>（还没谈过，先给业主一个上限感受）</td></tr>
+<tr><td><code>unitPriceTarget</code></td><td>920 / 1720 / 2300</td><td>定档与出稿（目标价）</td></tr>
+</tbody></table>
+<p class="quote">这两处曾写混过（文档写 980、实现用 920），代码现已显式传 <code>{ initial: true }</code> 区分。</p>
+<p><strong>窗口类型固定为 <code>eng_budget</code></strong>。材料/劳务窗口不做初估——它们的金额是拆分产物，在拆分前做初估等于把整屋初估价贴到材料窗口上，口径错。</p>
+<p><strong>典型错误</strong>：</p>
+<table>
+<thead><tr><th>错误</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td><code>404 GROUP_NOT_FOUND</code></td><td>组号不存在</td></tr>
+<tr><td><code>403 GROUP_SUSPENDED</code></td><td>组已停组</td></tr>
+<tr><td><code>403</code>（无具体码）</td><td>你不在本组 <code>aiBudgetIds</code></td></tr>
+</tbody></table>
+<h2 id="section-13">步骤 3：出稿（生成预算书初版）</h2>
+<p><strong>端点</strong>：<code>POST /api/v2/budget/books</code></p>
+<p><strong>前置条件</strong>：</p>
+<ul><li>你是本组 AI 预算员席位本人</li><li><strong>必须已定档</strong>（档位是单价与占比的唯一来源，未定档不能出稿）</li><li>组未停组</li></ul>
+<p><strong>权限原文</strong>（<code>engine.js:5073</code>）：</p>
+<p class="quote">「AI 出稿 → 设计复核 → 项管审核 → 业主确认」，业主在最后确认，不出稿，所以这里不给 OWNER。</p>
+<p><strong>出稿后</strong>：进入 <code>NEGOTIATING</code>（预算中），等待设计复核 → 项管审核 → 业主确认。</p>
+<p><strong>典型错误</strong>：</p>
+<table>
+<thead><tr><th>错误</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td><code>403 BOOK_CREATE_FORBIDDEN</code>「仅本组 AI 预算员可出稿」</td><td>你不是本组 AI 席位</td></tr>
+<tr><td>409 类错误</td><td>未定档（缺 <code>tierKey</code>）</td></tr>
+</tbody></table>
+<h2 id="section-14">步骤 4：提交方案迭代</h2>
+<p><strong>端点</strong>：<code>POST /api/v2/budget/window/{code}/iterations</code></p>
+<p><strong>前置条件</strong>：</p>
+<table>
+<thead><tr><th>条件</th><th>不满足时</th></tr></thead>
+<tbody>
+<tr><td>你是本组业主 / 设计 / 项管 / <strong>AI 预算员</strong>之一</td><td><code>403 ITERATION_FORBIDDEN</code></td></tr>
+<tr><td>窗口已存在</td><td><code>404 WINDOW_NOT_FOUND</code></td></tr>
+<tr><td>窗口状态<strong>不是</strong> <code>CONFIRMED</code>/<code>SPLIT</code>/<code>LOCKED</code></td><td><code>409 WINDOW_LOCKED</code></td></tr>
+<tr><td><strong>窗口已定档</strong>（<code>tierKey</code> 有效）</td><td><code>409 TIER_NOT_SET</code></td></tr>
+</tbody></table>
+<p><strong><code>TIER_NOT_SET</code> 的含义</strong>：「该窗口尚未定档，缺少档位目标价，无从比较迭代方案；请先定档」</p>
+<p><strong>一条必须记住的口径</strong>：</p>
+<p class="quote"><strong>迭代不改窗口金额。</strong> <code>amountTotal</code> 永远来自 <code>windowAmountOf</code>。迭代记录的是「提议改成多少」，不是最终金额。</p>
+<h2 id="section-15">步骤 5：拆分 / 撤回清单</h2>
+<p><strong>端点</strong>：</p>
+<ul><li>拆分：<code>POST /api/v2/budget/books/{id}/split</code></li><li>撤回：<code>POST /api/v2/budget/books/{id}/unsplit</code></li></ul>
+<p><strong>前置条件</strong>：你是本组 AI 预算员席位本人；组未停组。</p>
+<p><strong>权限原文</strong>（<code>engine.js:5383</code>）：「仅本组 AI 预算员可拆分/撤回清单」</p>
+<p><strong>典型错误</strong>：<code>403 BOOK_SPLIT_FORBIDDEN</code></p>
+<p><strong>对应屏</strong>：屏 33「报价清单拆分与查漏」（该屏存在 CONFLICTS #4，见文末）</p>
+<h1 id="section-16">四、输入与输出规范</h1>
+<h2 id="section-17">4.1 输入</h2>
+<table>
+<thead><tr><th>输入项</th><th>来源</th><th>格式要求</th></tr></thead>
+<tbody>
+<tr><td><code>{code}</code> 组号</td><td>项目组编号（如 <code>PG-001</code>）</td><td>字符串，路径参数</td></tr>
+<tr><td>定档档位</td><td>业主在屏 29 设定</td><td>三档之一，由业主写入，你只读</td></tr>
+<tr><td>房屋面积</td><td>组信息 / 出稿入参</td><td>数值（㎡），<strong>必须为正有限数</strong>。取项目实际面积，<strong>不是固定 128㎡</strong>（详见 8.2 / T-2 的补充说明）</td></tr>
+<tr><td>提资内容</td><td>设计在屏 30 提交</td><td>由设计提供</td></tr>
+</tbody></table>
+<h2 id="section-18">4.2 输出</h2>
+<table>
+<thead><tr><th>输出项</th><th>落点</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>初估价</td><td><code>w.estimate</code>（派生快照）</td><td><strong>不是合同金额</strong>。生效金额仍由 <code>windowAmountOf</code> 决定</td></tr>
+<tr><td>预算书初版</td><td><code>budgetBooks</code> 集合</td><td>进入 <code>NEGOTIATING</code> 待复核</td></tr>
+<tr><td>迭代方案</td><td>窗口迭代记录</td><td>不改金额</td></tr>
+<tr><td>拆分结果</td><td>预算书清单</td><td>材料/劳务窗口的金额从此拆分而来</td></tr>
+</tbody></table>
+<p><strong>关键区分</strong>：<code>estimate</code> 是参考数，<code>amountTotal</code> 是生效数，<strong>两者不可互相顶替</strong>。</p>
+<h1 id="section-19">五、常见场景处理</h1>
+<h2 id="section-20">场景 1：初估时提示「组序号越界」类错误</h2>
+<p><strong>先确认</strong>：组号是否在 <code>PG-001 ~ PG-030</code> 范围内。</p>
+<p><strong>原因</strong>：<code>migrate_m3_seats.mjs</code> 的 <code>groupIndex()</code> 对 <code>k &gt; 30</code> 直接抛错；且该脚本的规格常量按 30 组写死。</p>
+<p><strong>处理</strong>：确认组号正确。若平台已扩到 30 组以上，属规格常量待更新问题——见文末待确认项。</p>
+<h2 id="section-21">场景 2：读「验收」档案被拒</h2>
+<p><strong>现象</strong>：<code>403 PERMISSION_DENIED</code></p>
+<p><strong>原因</strong>：<code>ARCHIVE_MATRIX.acceptance.AI_BUDGET</code> 为 <code>null</code>。9 个角色中<strong>仅 ADMIN 可读验收</strong>。</p>
+<p><strong>这不是配置错误</strong>，是产品决策。需要看验收内容时，请通过项管或管理员协助。</p>
+<h2 id="section-22">场景 3：调 /api/budgets（v1）被拒</h2>
+<p><strong>现象</strong>：<code>403 PERMISSION_DENIED</code></p>
+<p><strong>原因</strong>：<code>MATRIX</code> 中无 <code>AI_BUDGET</code> 条目。</p>
+<p><strong>处理</strong>：改用档案层端点 <code>GET /api/archives?type=budget</code>。</p>
+<h2 id="section-23">场景 4：迭代提交被拒，提示「请先定档」</h2>
+<p><strong>现象</strong>：<code>409 TIER_NOT_SET</code></p>
+<p><strong>原因</strong>：窗口 <code>tierKey</code> 为空。定档是<strong>业主</strong>的操作（屏 29），你无此权限。</p>
+<p><strong>处理</strong>：等待或提示业主先定档。</p>
+<h2 id="section-24">场景 5：窗口已确认，想改方案</h2>
+<p><strong>现象</strong>：<code>409 WINDOW_LOCKED</code>「窗口已确认/拆分/锁定，不能提交新方案；如需调整请由业主发起重议」</p>
+<p><strong>原因</strong>：<code>CONFIRMED</code> 之后业主已认了金额并出了预算书。此时再录一轮「我提议改成 X」会变成永远无法落地、却看起来像待办的历史记录。</p>
+<p><strong>处理</strong>：<strong>不能自己改</strong>。必须由<strong>业主</strong>发起重议（<code>POST /api/v2/budget/books/{id}/renegotiate</code>）—— 你的角色<strong>没有</strong>重议权。</p>
+<h2 id="section-25">场景 6：操作被提示「项目组已停组」</h2>
+<p><strong>现象</strong>：<code>403 GROUP_SUSPENDED</code></p>
+<p><strong>原因</strong>：材料合同或劳务协议任一未签约，到点自动 STOP → 组进入 <code>SUSPENDED</code>。</p>
+<p><strong>处理</strong>：停组期间<strong>所有预算窗口写操作都不可用</strong>，包括 ADMIN。需先解决签约问题、恢复组状态。</p>
+<h2 id="section-26">场景 7：初估价与预算书金额不一致</h2>
+<p><strong>这不是 bug。</strong></p>
+<table>
+<thead><tr><th></th><th>初估</th><th>预算书</th></tr></thead>
+<tbody>
+<tr><td>单价</td><td><code>unitPriceInitial</code>（980/1800/2450）</td><td><code>unitPriceTarget</code>（920/1720/2300）</td></tr>
+<tr><td>用途</td><td>给业主一个上限感受</td><td>合同目标价</td></tr>
+</tbody></table>
+<p>前者高于后者是设计使然。</p>
+<h1 id="section-27">六、注意事项</h1>
+<h2 id="section-28">6.1 三条铁律</h2>
+<p><strong>① 判据是席位，不是角色</strong></p>
+<p>所有预算写端点的权限判定都是「你的 userId 是否在 <code>dm.aiBudgetIds</code> 里」，<strong>不是</strong>看 <code>role === 'AI_BUDGET'</code>。</p>
+<p>后果：<strong>角色对但席位不在本组，一样被拒</strong>。你有 6 个组（<code>gacct-aib-{k}</code> 轮转服务 6 组），超出这 6 组的操作会被挡。</p>
+<p><strong>② 窗口 <code>w</code> ≠ 能调该窗口所有端点</strong></p>
+<p>业主对 <code>eng_budget</code> 也是 <code>w</code>，但不能出稿。<strong>窗口格只管「能不能进这个库」，具体动作看各自的席位判定</strong>。</p>
+<p><strong>③ 你不写档案，任何一类都不行</strong></p>
+<p><code>ARCHIVE_WRITE_ROLES</code> 9 类里<strong>没有 AI_BUDGET</strong>。你的产出走预算窗口与预算书，不走档案写接口。</p>
+<h2 id="section-29">6.2 错误码速查</h2>
+<table>
+<thead><tr><th>errCode</th><th>含义</th><th>该查什么</th></tr></thead>
+<tbody>
+<tr><td><code>GROUP_SUSPENDED</code></td><td>组已停组</td><td>签约状态，非权限问题</td></tr>
+<tr><td><code>WINDOW_LOCKED</code></td><td>窗口已确认/拆分/锁定</td><td>需业主发起重议</td></tr>
+<tr><td><code>TIER_NOT_SET</code></td><td>未定档</td><td>等业主定档</td></tr>
+<tr><td><code>WINDOW_NOT_FOUND</code></td><td>窗口未创建</td><td>首次操作会惰性创建</td></tr>
+<tr><td><code>GROUP_NOT_FOUND</code></td><td>组号不存在</td><td>核对组号</td></tr>
+<tr><td><code>PERMISSION_DENIED</code></td><td>档案层无权</td><td>查档案类型是否在 8 类内</td></tr>
+<tr><td><code>ITERATION_FORBIDDEN</code></td><td>迭代无权</td><td>检查席位</td></tr>
+<tr><td><code>BOOK_CREATE_FORBIDDEN</code></td><td>出稿无权</td><td>检查席位</td></tr>
+<tr><td><code>BOOK_SPLIT_FORBIDDEN</code></td><td>拆分无权</td><td>检查席位</td></tr>
+</tbody></table>
+<h2 id="section-30">6.3 不要做的三件事</h2>
+<table>
+<thead><tr><th>不要</th><th>为什么</th></tr></thead>
+<tbody>
+<tr><td>不要试图绕过 <code>TIER_NOT_SET</code> 直接出稿</td><td>档位是单价与占比的唯一来源，缺档出的稿金额无依据</td></tr>
+<tr><td>不要用 <code>estimate</code> 的金额去签合同</td><td>初估是参考数，生效金额由 <code>windowAmountOf</code> 决定</td></tr>
+<tr><td>不要假设「能读档案 = 能调档案列表接口」</td><td>档案层与 v1 CRUD 是两套矩阵，AI 角色只在前者里有条目</td></tr>
+</tbody></table>
+<h1 id="section-31">七、原「待确认事项」逐项查证结果</h1>
+<p>v1 曾列出 8 项待确认。本次已逐项回到代码与文档查证，结果如下：</p>
+<table>
+<thead><tr><th>编号</th><th>结论</th><th>依据位置</th></tr></thead>
+<tbody>
+<tr><td>T-1</td><td>⚠️ <strong>部分可补</strong>（提资无独立字段清单，实为「设计调用初估端点」）</td><td><code>engine.js:4819-4831</code></td></tr>
+<tr><td>T-2</td><td>✅ <strong>已补全</strong>（并修正 v1 关于 128㎡ 的错误理解）</td><td><code>budget_tiers.js:13-15,30</code></td></tr>
+<tr><td>T-3</td><td>✅ <strong>已补全</strong>（入参 + 落库结构完整）</td><td><code>engine.js:5046-5148</code></td></tr>
+<tr><td>T-4</td><td>✅ <strong>已补全</strong>（并修正 v1 的档位键名错误）</td><td><code>budget_tiers.js:187-216</code></td></tr>
+<tr><td>T-5</td><td>✅ <strong>已补全</strong></td><td><code>screen_acl.js:132-136</code></td></tr>
+<tr><td>T-6</td><td>✅ <strong>已补全</strong>（3 个审计动作）</td><td><code>engine.js:5148</code> 等</td></tr>
+<tr><td>T-7</td><td>✅ <strong>已澄清</strong>（生产路径不受该限制）</td><td><code>engine.js</code> 无 <code>groupIndex</code> 调用</td></tr>
+<tr><td>T-8</td><td>❌ <strong>仍待确认</strong>（代码中确实不存在该机制）</td><td>全仓检索无结果</td></tr>
+</tbody></table>
+<h2 id="section-32">7.1 T-2 三档单价与面积（已补全）</h2>
+<p class="quote">⚠️ <strong>本节修正 v1 的一处错误</strong>：v1 写「<code>budget_tiers.js</code> 中按 128㎡ 计算」，<strong>不对</strong>。</p>
+<p><strong>面积口径</strong>（<code>budget_tiers.js:13-15</code>，原文）：</p>
+<p class="quote">全部严格等于「单价 × 128」——说明 128㎡ 只是基准面积的展示口径， <strong>真实算价一律 <code>unitPrice × area</code>（area 取项目实际面积）</strong>。 <code>baseArea</code> 只用于界面提示「参考面积 128㎡」，<strong>不参与计算</strong>。</p>
+<p><strong>结论</strong>：</p>
+<table>
+<thead><tr><th>项</th><th>值</th><th>是否参与计算</th></tr></thead>
+<tbody>
+<tr><td><code>baseArea</code></td><td>128 ㎡（三档相同）</td><td><strong>否</strong>，仅界面提示</td></tr>
+<tr><td><code>area</code>（项目实际面积）</td><td>由出稿/初估入参传入，须为正有限数</td><td><strong>是</strong></td></tr>
+</tbody></table>
+<p><strong>三档完整参数</strong>（实测导出，<code>TIER_KEYS = standard / deluxe / luxury</code>）：</p>
+<table>
+<thead><tr><th>档位键</th><th>名称</th><th><code>unitPriceInitial</code>（初估）</th><th><code>unitPriceTarget</code>（目标价）</th></tr></thead>
+<tbody>
+<tr><td><code>standard</code></td><td>标准</td><td>980</td><td>920</td></tr>
+<tr><td><code>deluxe</code></td><td>豪华</td><td>1800</td><td>1720</td></tr>
+<tr><td><code>luxury</code></td><td>奢享</td><td>2450</td><td>2300</td></tr>
+</tbody></table>
+<p class="quote">⚠️ <strong>再修正 v1 一处</strong>：v1 写的是 <code>premium</code>，<strong>实际键名是 <code>deluxe</code></strong>（<code>budget_tiers.js</code> 的 <code>TIER_KEYS</code>）。</p>
+<h2 id="section-33">7.2 T-3 预算书初版格式与必填项（已补全）</h2>
+<p><strong>出稿入参</strong>（<code>POST /api/v2/budget/books</code>，<code>engine.js:5051-5085</code>）：</p>
+<table>
+<thead><tr><th>参数</th><th>必填</th><th>校验</th><th>不合法时</th></tr></thead>
+<tbody>
+<tr><td><code>projectId</code></td><td><strong>是</strong></td><td>非空</td><td><code>400 INVALID_PARAM</code>「缺少 projectId」</td></tr>
+<tr><td><code>windowType</code></td><td><strong>是</strong></td><td>须在 <code>WINDOW_TYPES</code> 内</td><td><code>400 INVALID_WINDOW_TYPE</code></td></tr>
+<tr><td><code>area</code></td><td><strong>是</strong></td><td>有限正数（㎡）</td><td><code>400 INVALID_AREA</code>「area 必须为正数」</td></tr>
+</tbody></table>
+<p><strong>两项前置</strong>（都在权限通过之后）：</p>
+<table>
+<thead><tr><th>前置</th><th>不满足时</th></tr></thead>
+<tbody>
+<tr><td>窗口已定档（<code>tierKey != null</code>）</td><td><code>409 TIER_NOT_DECIDED</code>「该窗口尚未定档，不能生成预算书」</td></tr>
+<tr><td>窗口状态为 <code>NEGOTIATING</code></td><td><code>409 WINDOW_NOT_NEGOTIATING</code> 或 <code>409 WINDOW_SPLIT</code></td></tr>
+</tbody></table>
+<p><strong>落库结构</strong>（<code>engine.js:5114-5148</code>，出稿时自动生成）：</p>
+<table>
+<thead><tr><th>字段</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>bb-{groupCode}-{windowType}-{version}</code></td></tr>
+<tr><td><code>bookNo</code></td><td><code>YS-{年份}-{组序号3位}-v{version}</code>，如 <code>YS-2026-001-v1</code></td></tr>
+<tr><td><code>groupId</code> / <code>groupCode</code> / <code>windowType</code></td><td>归属</td></tr>
+<tr><td><code>version</code></td><td><code>max(已有版本) + 1</code>（不存自增计数器，避免并发撞号）</td></tr>
+<tr><td><code>status</code></td><td>固定从 <code>DRAFT</code> 起</td></tr>
+<tr><td><code>area</code></td><td>本次传入的实际面积</td></tr>
+<tr><td><code>tierKey</code> / <code>unitPrice</code></td><td>档位与<strong>目标价</strong></td></tr>
+<tr><td><code>amountTotal</code></td><td><code>round(unitPriceTarget × area)</code></td></tr>
+<tr><td><code>segments</code></td><td>按档位占比切分的四段（basic/material/labor/other）</td></tr>
+<tr><td><code>approval</code></td><td>四步审批位：<code>ai</code> 自动记为出稿人，<code>design</code>/<code>manager</code>/<code>owner</code> 初始为 null</td></tr>
+<tr><td><code>createdAt</code> / <code>createdBy</code></td><td>创建信息</td></tr>
+<tr><td><code>confirmedAt</code> / <code>lockedAt</code> / <code>lockedBy</code></td><td>初始 null</td></tr>
+</tbody></table>
+<p><strong>一条重要副作用</strong>：出稿会回填 <code>win.area = area</code>（窗口级「最近一次测量值」），但<strong>不改 <code>win.currentBookId</code></strong>。指针只在业主签通过时切换。</p>
+<h2 id="section-34">7.3 T-4 拆分粒度（已补全）</h2>
+<p class="quote">⚠️ <strong>本节修正 v1 的档位键名错误</strong>：<code>premium</code> → <code>deluxe</code>。</p>
+<p><strong>这不是「按材料/工序/房间」三种可选口径，而是固定三段切分</strong>（<code>budget_tiers.js:187-216</code>）：</p>
+<table class="code"><tbody><tr><td>
+amountTotal ─┬─ material   按 split.material 占比<br>             ├─ labor      按 split.labor 占比<br>             └─ auxiliary  差额补齐（不用占比硬乘，避免四舍五入后不闭合）
+</td></tr></tbody></table>
+<p><strong>三档切分数值</strong>（实测导出）：</p>
+<table>
+<thead><tr><th>档位</th><th>material 占比 / 条数</th><th>labor 占比 / 条数</th><th>auxiliary 占比 / 条数</th></tr></thead>
+<tbody>
+<tr><td><code>standard</code></td><td>50% / 38 条</td><td>43% / 16 条</td><td>7% / 6 条</td></tr>
+<tr><td><code>deluxe</code></td><td>55% / 42 条</td><td>38% / 18 条</td><td>7% / 6 条</td></tr>
+<tr><td><code>luxury</code></td><td>55% / 46 条</td><td>38% / 20 条</td><td>7% / 8 条</td></tr>
+</tbody></table>
+<p><strong><code>auxiliary</code> 为何用差额补齐</strong>：若三段都按占比四舍五入，三者之和可能不等于总额。代码取 <code>total - material - labor</code>，保证恒等式成立。</p>
+<p><strong>拆分前置</strong>（<code>engine.js:5396</code>）：预算书状态必须是 <code>CONFIRMED</code>，否则 <code>409 BOOK_NOT_CONFIRMED</code>「预算书尚未确认，不能拆分；请先完成四步审批」。</p>
+<p><strong>幂等行为</strong>：窗口已 <code>SPLIT</code> 且 <code>book.split</code> 已存在时，重复调用返回 <code>changed: false</code>，不重复拆。</p>
+<h2 id="section-35">7.4 T-5 屏 33 的 CONFLICTS #4（已补全）</h2>
+<p><strong>原文</strong>（<code>screen_acl.js:132-136</code>）：</p>
+<table class="code"><tbody><tr><td>
+{<br>  no: 33, design: &#x27;AI 预算员&#x27;, chosen: &#x27;roles:[AI_BUDGET, OWNER]&#x27;,<br>  why: &#x27;预算书拆分与拆分确认需 OWNER 终审（books/{id}/confirm）。&#x27;<br>     + &#x27;只给 AI_BUDGET 会让业主看不到自己该确认的东西。&#x27;,<br>}
+</td></tr></tbody></table>
+<p><strong>解读</strong>：</p>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>设计稿标注</td><td>仅「AI 预算员」</td></tr>
+<tr><td>实际裁决</td><td><code>AI_BUDGET</code> + <code>OWNER</code></td></tr>
+<tr><td>原因</td><td>屏 33 含「拆分<strong>确认</strong>」动作，该动作需业主终审。若菜单只给 AI，业主看不到自己要确认的东西</td></tr>
+<tr><td>对你的影响</td><td>你能<strong>发起</strong>拆分，但<strong>确认</strong>由业主做</td></tr>
+</tbody></table>
+<p><strong>注意</strong>：<code>CONFLICTS</code> 数组的键是 <code>no</code> 字段，编号与屏号对应，不是数组下标。</p>
+<h2 id="section-36">7.5 T-6 审计动作（已补全）</h2>
+<p><strong>计入审计，且动作名明确。</strong></p>
+<p>与 AI 预算员直接相关的 3 个动作：</p>
+<table>
+<thead><tr><th>审计动作名</th><th>触发时机</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td><code>BUDGET_ESTIMATE</code></td><td>出具初估</td><td>初估端点</td></tr>
+<tr><td><code>BUDGET_BOOK_CREATED</code></td><td>出稿</td><td><code>engine.js:5148</code></td></tr>
+<tr><td><code>BUDGET_BOOK_SPLIT</code></td><td>拆分清单</td><td>拆分端点</td></tr>
+</tbody></table>
+<p><strong>全部预算域审计动作</strong>（供对照，共 12 个）：</p>
+<table class="code"><tbody><tr><td>
+BUDGET_ESTIMATE          BUDGET_BOOK_CREATED<br>BUDGET_ITERATION         BUDGET_BOOK_APPROVED<br>BUDGET_TIER_DECIDED      BUDGET_BOOK_CONFIRMED<br>BUDGET_WINDOW_REOPENED   BUDGET_BOOK_SPLIT<br>                         BUDGET_BOOK_UNSPLIT<br>                         BUDGET_BOOK_LOCKED<br>                         BUDGET_BOOK_VOIDED<br>                         BUDGET_BOOK_SUPERSEDED
+</td></tr></tbody></table>
+<p><strong>你无权触发的</strong>（对照用）：<code>BUDGET_TIER_DECIDED</code>（定档）、<code>BUDGET_WINDOW_REOPENED</code>（重议）、<code>BUDGET_BOOK_VOIDED</code>（撤销）、<code>BUDGET_BOOK_LOCKED</code>（锁定）。</p>
+<p><strong><code>BUDGET_BOOK_CREATED</code> 附带字段</strong>：<code>groupCode / windowType / version / bookNo / tierKey / area / amountTotal / byAdmin</code>。其中 <code>byAdmin</code> 区分「AI 本人出稿」与「管理员代出稿」。</p>
+<h2 id="section-37">7.6 T-7 组数超过 30 的影响（已澄清）</h2>
+<p><strong>结论：生产路径不受影响。</strong></p>
+<p><code>groupIndex()</code> 函数<strong>只存在于</strong> <code>scripts/migrate_m3_seats.mjs</code>（迁移脚本，一次性归档工具）。</p>
+<p>生产代码 <code>shared/engine.js</code> <strong>不调用它</strong>。全仓检索 <code>groupIndex</code> 的 5 处命中全部在迁移脚本内。</p>
+<p>因此：</p>
+<table>
+<thead><tr><th>场景</th><th>是否受 <code>k &gt; 30</code> 限制</th></tr></thead>
+<tbody>
+<tr><td>迁移脚本执行</td><td>是（且受 E-1 前置检查保护）</td></tr>
+<tr><td><strong>生产环境预算操作</strong></td><td><strong>否</strong></td></tr>
+</tbody></table>
+<p>组数超过 30 时，生产侧无需担心此限制；但<strong>迁移脚本</strong>会拒绝执行，这是设计使然。</p>
+<h2 id="section-38">7.7 T-1 屏 30 设计提资（部分可补，仍有缺失）</h2>
+<p><strong>已查明的部分</strong>：</p>
+<p>「设计提资」<strong>不是</strong>一个独立的字段结构或端点，而是<strong>设计角色调用初估端点</strong>这一行为。</p>
+<p>证据（<code>engine.js:4819-4831</code>）：</p>
+<table class="code"><tbody><tr><td>
+// 权限：本组 AI 预算员（算的人）+ 本组设计（提资的人）+ ADMIN。<br>const isSeatedAi = ctx.p.role === &#x27;AI_BUDGET&#x27; &amp;&amp; ...;<br>const isSeatedDesign = ctx.p.role === &#x27;DESIGN&#x27; &amp;&amp; ...;<br>if (!isAdmin &amp;&amp; !isSeatedAi &amp;&amp; !isSeatedDesign) {<br>  return ctx.fail(403, &#x27;ESTIMATE_FORBIDDEN&#x27;,<br>    &#x27;仅本组 AI 预算员或设计可发起初估（AI 算价 / 设计提资）&#x27;);<br>}
+</td></tr></tbody></table>
+<p>即：<strong>设计与 AI 调的是同一个 <code>POST /estimate</code> 端点</strong>，区别只在发起人身份。</p>
+<p><strong>初估的实际入参</strong>（<code>engine.js:4864-4868</code>）：</p>
+<table>
+<thead><tr><th>参数</th><th>必填</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>组号</td><td><strong>是</strong></td><td>路径参数</td></tr>
+<tr><td><code>area</code></td><td><strong>否</strong></td><td>不传时取窗口既有面积（<code>w.area</code>）；两者都为空才报 <code>400 INVALID_AREA</code></td></tr>
+<tr><td>窗口类型</td><td>—</td><td>代码内固定 <code>eng_budget</code>，不开放</td></tr>
+</tbody></table>
+<p><strong>没有设计稿、材料清单等独立输入字段。</strong> 唯一可传的量是面积，且可省略。</p>
+<p class="quote"><strong>与出稿的关键区别</strong>：初估的 <code>area</code> <strong>可选</strong>，出稿的 <code>area</code> <strong>必填</strong>。初估不传面积时沿用窗口上次记录值。</p>
+<p><strong>仍缺失的点</strong>：</p>
+<table>
+<thead><tr><th>缺失内容</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>「提资」的业务内容物</td><td>设计在界面上提交了什么（图纸？面积？需求说明？）文档未定义</td></tr>
+<tr><td>提资是否落库</td><td>未查到「提资记录」集合</td></tr>
+<tr><td>提资与初估的先后强约束</td><td>代码未强制「必须先提资才能初估」</td></tr>
+</tbody></table>
+<p><strong>建议</strong>：这三项需产品明确。当前实现下，AI 可以不依赖任何「提资记录」直接初估。</p>
+<h2 id="section-39">7.8 T-8 偏差监控与告警通道（三步实证排查）</h2>
+<p>本节按 <strong>T-8a（是否存在偏差监控）→ 告警通道排查</strong> 的顺序逐项检查，每步给出实际结果与下一步方向。</p>
+<h3 id="section-40">第一步 · T-8a：是否存在「初估 vs 预算书」偏差监控</h3>
+<p><strong>检查动作 1：关键词全仓检索</strong></p>
+<p>检索 <code>deviation</code> / <code>variance</code> / <code>threshold</code> / <code>偏差</code> / <code>容忍</code> / <code>超出</code>，范围 <code>shared/</code>、<code>server/</code>、<code>scripts/</code>。</p>
+<p><strong>结果：命中 8 处，全部与预算金额无关。</strong></p>
+<table>
+<thead><tr><th>命中位置</th><th>实际语境</th></tr></thead>
+<tbody>
+<tr><td><code>engine.js:3128</code></td><td>回收站保留期「超出」</td></tr>
+<tr><td><code>engine.js:3938</code></td><td>日期计算「必有偏差」（注释）</td></tr>
+<tr><td><code>screen_acl.js:69</code></td><td>屏 18「施工计划与 AI 偏差」（业务概念，非金额）</td></tr>
+<tr><td><code>check_deps_version.mjs:27</code></td><td>依赖版本「存在偏差」</td></tr>
+<tr><td><code>diff_screen46_20261207.mjs:4</code></td><td>屏 46 权限矩阵「3 格偏差」</td></tr>
+<tr><td><code>verify_all_20261207.mjs:95,102-106</code></td><td>屏 46 偏差检查（体检项）</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：无一处涉及预算金额偏差。屏 18 的「AI 偏差」是施工计划的实际进度 vs 计划进度，与初估金额无关。</p>
+<p><strong>检查动作 2：预算域内的金额比对</strong></p>
+<p>在 <code>shared/engine.js</code> 中检索 <code>estimate</code> 与 <code>amountTotal</code> 的交叉比较。</p>
+<p><strong>结果：零命中。</strong></p>
+<table class="code"><tbody><tr><td>
+grep -nE &quot;estimate.*amountTotal|amountTotal.*estimate&quot; shared/engine.js<br># → 无输出
+</td></tr></tbody></table>
+<p><strong>检查动作 3：<code>w.estimate</code> 的读写点全量确认</strong></p>
+<p><code>w.estimate</code> 在全仓只有 <strong>1 处写入、1 处读取</strong>：</p>
+<table>
+<thead><tr><th>位置</th><th>代码</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>engine.js:4877</code></td><td><code>const prev = w.estimate &amp;&amp; typeof w.estimate === 'object' ? w.estimate : null;</code></td><td>读取上次值</td></tr>
+<tr><td><code>engine.js:4916</code></td><td><code>w.estimate = est;</code></td><td>写入本次值</td></tr>
+</tbody></table>
+<p><strong>这两处的作用是幂等去重，不是偏差监控</strong>。原文注释（<code>engine.js:4874-4876</code>）：</p>
+<p class="quote">同一个 tierKey + area 重复算，结果必然一模一样， 每次都写一条 <code>BUDGET_ESTIMATE</code> 只会把审计记录变成点击日志。</p>
+<p>去重条件是 <code>prev.tierKey === tierKey &amp;&amp; prev.area === area</code> —— <strong>比较的是「算的依据是否相同」</strong>，目的是避免重复审计，与「金额偏差是否超标」无关。</p>
+<p><strong>检查动作 4：<code>est</code> 快照的字段结构</strong></p>
+<p><code>engine.js:4908-4915</code>，<code>w.estimate</code> 落库内容：</p>
+<table>
+<thead><tr><th>字段</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><code>unitPrice</code></td><td>初估单价（980 / 1800 / 2450）</td></tr>
+<tr><td><code>amountTotal</code></td><td>初估总额 = <code>round(初估单价 × area)</code></td></tr>
+<tr><td><code>segments</code></td><td>初估四段（差额补齐，和恒等于 <code>amountTotal</code>）</td></tr>
+<tr><td><code>area</code> / <code>tierKey</code> / <code>at</code> / <code>by</code></td><td>面积、档位、时间、发起人</td></tr>
+</tbody></table>
+<p><strong>关键</strong>：<code>est.amountTotal</code> 与预算书的 <code>book.amountTotal</code> 是<strong>两个独立字段</strong>，分别落在 <code>budgetWindows</code> 和 <code>budgetBooks</code> 两个集合，<strong>代码中从未做过比较</strong>。</p>
+<p><strong>T-8a 结论</strong></p>
+<table>
+<thead><tr><th>问题</th><th>实测答案</th></tr></thead>
+<tbody>
+<tr><td>是否存在「初估 vs 实稿」偏差计算？</td><td><strong>不存在</strong></td></tr>
+<tr><td>是否有阈值判定？</td><td><strong>不存在</strong></td></tr>
+<tr><td>超出是否产生告警？</td><td><strong>不存在</strong></td></tr>
+<tr><td>两者数据是否至少可比对？</td><td><strong>可以</strong>（同组、同窗口、同语义的金额，结构上可算差）</td></tr>
+</tbody></table>
+<p><strong>这不是缺陷，是设计使然</strong>：两者用不同单价口径（初估 980/1800/2450，目标价 920/1720/2300），差额天然存在，不是异常信号。</p>
+<h3 id="section-41">第二步 · 告警通道排查：现有两个模块，哪个能接</h3>
+<p><strong>检查动作 5：盘点现有告警模块</strong></p>
+<table>
+<thead><tr><th>模块</th><th>定位</th><th>触发维度</th></tr></thead>
+<tbody>
+<tr><td><code>shared/exit_alert.js</code></td><td>按<strong>进程退出码</strong>告警</td><td>批处理脚本（迁移、监测）</td></tr>
+<tr><td><code>shared/member_count_warn.js</code></td><td>按<strong>业务数据缺失</strong>告警</td><td>运行时业务请求</td></tr>
+</tbody></table>
+<p><strong>检查动作 6：<code>exit_alert.js</code> 是否适配 T-8</strong></p>
+<p><strong>结果：不适配。</strong></p>
+<table>
+<thead><tr><th>维度</th><th><code>exit_alert.js</code> 的设计</th><th>T-8 需要</th></tr></thead>
+<tbody>
+<tr><td>触发</td><td>进程退出时的退出码</td><td>单次业务请求内的金额判定</td></tr>
+<tr><td>粒度</td><td>一次进程运行一条</td><td>一个组一个窗口一条</td></tr>
+<tr><td>载体</td><td>批处理脚本</td><td>Web 请求热路径</td></tr>
+</tbody></table>
+<p><code>exit_alert</code> 的 <code>buildExitAlert({ scriptName, code, stderrTail })</code> 以退出码为核心入参，<strong>无法表达「某组某窗口偏差 12%」这类业务事件</strong>。</p>
+<p><strong>检查动作 7：<code>member_count_warn.js</code> 是否适配 T-8</strong></p>
+<p><strong>结果：高度适配，是现成范式。</strong></p>
+<p>它的设计恰好覆盖 T-8 的三项需求：</p>
+<table>
+<thead><tr><th>T-8 需求</th><th><code>member_count_warn.js</code> 的现成能力</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>结构化告警载荷</td><td><code>buildWarning()</code> 返回 action / level / 组 / 资源 / 角色 / 实际值 / 来源</td><td><code>:66</code></td></tr>
+<tr><td>去重（防刷屏）</td><td><code>shouldWarn(groupKey, scene)</code> → 按「组 + 场景」为 key</td><td><code>:47</code></td></tr>
+<tr><td>节流</td><td><code>WARN_TTL_MS = 10 分钟</code></td><td><code>:27</code></td></tr>
+<tr><td>审计动作名</td><td><code>WARN_ACTION = 'MEMBER_COUNT_MISSING'</code></td><td><code>:30</code></td></tr>
+<tr><td>投递可插拔</td><td><code>emitWarning(warning, onWarn)</code> —— 传回调则用回调，否则降级 <code>console.warn</code></td><td><code>:100</code></td></tr>
+<tr><td>投递失败不影响主流程</td><td><code>catch { /<em> 投递失败不得影响主流程 </em>/ }</code></td><td><code>:102</code></td></tr>
+</tbody></table>
+<p><strong>它的 key 设计正好对应 T-8 的粒度</strong>：</p>
+<table class="code"><tbody><tr><td>
+const key = `<span>$</span>{groupKey}::<span>$</span>{scene}`;   // 组编号 :: 场景
+</td></tr></tbody></table>
+<p>T-8 只需把 <code>scene</code> 定为 <code>'estimate_deviation'</code>，即得到「同组同窗口的偏差告警 10 分钟内只报一次」。</p>
+<p><strong>检查动作 8：现有告警是否真的投递出去了</strong></p>
+<p><code>shared/auth.js:189-196</code> 的实际调用：</p>
+<table class="code"><tbody><tr><td>
+warnIfMissing({<br>  groupKey, resource, role,<br>  actualValue: LEGACY_MEMBER_FALLBACK,<br>  source: &#x27;shared/auth.js:shapeRecord(no liveMemberCount)&#x27;,<br>  onWarn: ctx &amp;&amp; ctx.onMemberCountMissing,   // ← 回调来自调用方<br>});
+</td></tr></tbody></table>
+<p><strong>结果：<code>onWarn</code> 由 <code>ctx.onMemberCountMissing</code> 提供。</strong> 若调用方未传该回调，<code>emitWarning</code> 降级为 <code>console.warn</code>（<code>:106</code>）。</p>
+<p><strong>这意味着</strong>：现有 memberCount 告警在未接回调时<strong>只打控制台日志，不进审计、不外发</strong>。这既是限制也是便利 —— T-8 可沿用同一模式，先落日志，后续再接外部通道。</p>
+<p><strong>T-8b 结论</strong></p>
+<table>
+<thead><tr><th>问题</th><th>实测答案</th></tr></thead>
+<tbody>
+<tr><td>复用 <code>exit_alert.js</code>？</td><td><strong>不建议</strong>，维度不匹配（退出码 vs 业务事件）</td></tr>
+<tr><td>复用 <code>member_count_warn.js</code>？</td><td><strong>推荐</strong>，去重/节流/投递范式可直接套用</td></tr>
+<tr><td>需要新建模块？</td><td><strong>不需要</strong>，可仿 <code>member_count_warn.js</code> 增加一个 <code>scene</code></td></tr>
+</tbody></table>
+<p><strong>推荐落地路径</strong>（三步，均可独立验证）：</p>
+<ol><li><strong>新增 <code>shared/estimate_deviation_warn.js</code></strong> —— 仿 <code>member_count_warn.js</code>，<code>WARN_ACTION = 'BUDGET_ESTIMATE_DEVIATION'</code>，<code>scene = 'estimate_deviation'</code></li><li><strong>在出稿端点接入</strong>（<code>engine.js:5114</code> 附近，生成 <code>book</code> 之前）—— 取 <code>w.estimate.amountTotal</code> 与本次 <code>amountTotal</code> 比较，超阈则 <code>warnIfMissing({ groupKey, scene: 'estimate_deviation' })</code></li><li><strong>先落审计与控制台，暂不外发</strong> —— 与现有 memberCount 告警同口径，观察一段时间后再决定是否接 webhook</li></ol>
+<h3 id="section-42">第三步 · T-8 仍未确认的部分（需产品决策）</h3>
+<p>代码层面已查清「不存在」，但<strong>要不要做</strong>属产品决策，不是技术能定的：</p>
+<table>
+<thead><tr><th>编号</th><th>待决策内容</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td><strong>T-8a</strong></td><td>是否需要偏差监控？</td><td>若需要，建议阈值按档位差异化：初估与目标价固有差距约 6.5%（980→920）、4.4%（1800→1720）、6.1%（2450→2300），阈值应高于此基线</td></tr>
+<tr><td><strong>T-8b</strong></td><td>告警走哪条通道？</td><td>建议先落审计（<code>BUDGET_ESTIMATE_DEVIATION</code>），复用 <code>member_count_warn.js</code> 的去重范式，不新建外部通道</td></tr>
+<tr><td><strong>T-8c</strong></td><td>偏差按什么口径算？</td><td>三种可选：① <code>(实稿 - 初估) / 初估</code>；② <code>(实稿 - 初估) / 实稿</code>；③ 绝对差额。<strong>需产品指定</strong></td></tr>
+</tbody></table>
+<p><strong>固有差距测算</strong>（按 128㎡ 示例）：</p>
+<table>
+<thead><tr><th>档位</th><th>初估</th><th>目标价</th><th>差额</th><th>占比（对初估）</th></tr></thead>
+<tbody>
+<tr><td>standard</td><td>980</td><td>920</td><td>-60</td><td>-6.1%</td></tr>
+<tr><td>deluxe</td><td>1800</td><td>1720</td><td>-80</td><td>-4.4%</td></tr>
+<tr><td>luxury</td><td>2450</td><td>2300</td><td>-150</td><td>-6.1%</td></tr>
+</tbody></table>
+<p class="quote">阈值若设为 5%，standard 与 luxury 会在<strong>完全正常</strong>的情况下报警。<strong>建议阈值不低于 8%</strong>，或改用「只看实稿是否低于初估」这类单向判定。</p>
+<h2 id="section-43">7.9 本次补充对 v1 的三处实质性修正</h2>
+<table>
+<thead><tr><th>#</th><th>v1 写法</th><th>v2 更正</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>「按 128㎡ 计算」</td><td>128㎡ 是 <code>baseArea</code>，<strong>仅展示、不参与计算</strong>；真实算价用项目实际面积</td><td><code>budget_tiers.js:13-15</code></td></tr>
+<tr><td>2</td><td>档位 <code>premium</code></td><td>实际为 <strong><code>deluxe</code></strong>（<code>TIER_KEYS = standard / deluxe / luxury</code>）</td><td><code>budget_tiers.js</code> 实测</td></tr>
+<tr><td>3</td><td>面积在「输入规范」中未标必填</td><td>出稿的 <code>area</code> 是<strong>必填正数</strong>，缺失返回 <code>400 INVALID_AREA</code></td><td><code>engine.js:5082-5085</code></td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v3 · 2026-12-08（T-8 完成三步实证排查，其余同 v2）</p>
+<p><strong>事实来源核验</strong>（全部来自代码与文档，非推测）：</p>
+<table>
+<thead><tr><th>事实</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>四个可写操作端点及其席位判定</td><td><code>engine.js:4826</code>(estimate) / <code>5070</code>(books) / <code>4971</code>(iterations) / <code>5381</code>(split)</td></tr>
+<tr><td>明确排除：定档/重议/撤销/锁定</td><td><code>engine.js:4607</code> / <code>4713</code> / <code>5494</code> / <code>5570</code></td></tr>
+<tr><td>档案读 8 类（验收除外）</td><td><code>ARCHIVE_MATRIX</code>（实测导出）</td></tr>
+<tr><td>档案写 0 类</td><td><code>ARCHIVE_WRITE_ROLES</code>（9 类均不含 AI_BUDGET）</td></tr>
+<tr><td>窗口 3 写 2 读</td><td><code>WINDOW_MATRIX.AI_BUDGET</code>（实测）</td></tr>
+<tr><td>旧 MATRIX 无条目</td><td>实测 <code>MATRIX.AI_BUDGET === undefined</code></td></tr>
+<tr><td>19 屏可进</td><td><code>canEnterScreen(i, 'AI_BUDGET')</code> 遍历 1~48</td></tr>
+<tr><td>状态机与回退边</td><td><code>budget_window.js:23-24</code></td></tr>
+<tr><td>单价两套口径</td><td><code>engine.js:4800-4805</code></td></tr>
+</tbody></table>
+<p><strong>关联文档</strong>：</p>
+<ul><li><code>docs/权限矩阵契约规则说明_G11-G19_20261208_v1.md</code></li><li><code>docs/项目护栏规则手册_20261208_v2.md</code></li></ul>
+</section>
+</body>
+</html>

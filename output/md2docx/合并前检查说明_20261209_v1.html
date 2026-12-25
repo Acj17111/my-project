@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>合并前检查说明（--base 基线）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">合并前检查说明（--base 基线）</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、先说明基线为什么不是硬编码 origin/main</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、基线怎么用：对比分叉点，不是基线顶端</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">坑 1：直接对基线做 git diff 会漏掉已提交的改动</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">坑 2：merge-base 在同分支时退化成 HEAD</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">最终做法</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、Hook 方案</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">装了三个</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">为什么必须三个，缺一个就有漏</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">不装 pre-commit</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">四、未通过时的提示</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">五、安装与自检</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">六、单独跑检查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">七、验证记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">八、已知限制</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">八·补、实现中的一个静默失败</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-09</td></tr>
+<tr><td>目标</td><td>合并前以基线对比，检查未通过则阻止合并</td></tr>
+<tr><td>基线策略</td><td><code>origin/main</code> → <code>origin/master</code> → <code>master</code> → <code>main</code>，自动探测</td></tr>
+<tr><td>Hook</td><td>pre-merge-commit + pre-push + post-merge</td></tr>
+<tr><td>当前环境</td><td><strong>无远端，分支 master</strong>，实际生效基线为 master</td></tr>
+</tbody></table>
+<h1 id="section-1">一、先说明基线为什么不是硬编码 origin/main</h1>
+<p>你要求用 <code>--base origin/main</code>。实测当前仓库状态：</p>
+<table class="code"><tbody><tr><td>
+git remote -v        → （空，没有任何远端）<br>git branch -a        → * master<br>git rev-parse origin/main → fatal: Needed a single revision
+</td></tr></tbody></table>
+<p><strong><code>origin/main</code> 不存在。</strong> 若硬编码，每次检查都会因</p>
+<p><code>fatal: Needed a single revision</code> 失败，流程永远跑不通。</p>
+<p>所以改为<strong>探测式</strong>，按优先级寻找可用基线：</p>
+<table>
+<thead><tr><th>顺序</th><th>候选</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>origin/main</code></td><td>有远端时的首选</td></tr>
+<tr><td>2</td><td><code>origin/master</code></td><td>远端用 master 命名时</td></tr>
+<tr><td>3</td><td><code>master</code></td><td>本仓库当前实况</td></tr>
+<tr><td>4</td><td><code>main</code></td><td>本地用 main 命名时</td></tr>
+</tbody></table>
+<p>命中第一个可用的即用，并在输出里<strong>说明选了什么、为什么降级</strong>：</p>
+<table class="code"><tbody><tr><td>
+[基线] 无可用远端基线，降级为本地分支 master（对比分叉点 xxx，覆盖已提交未合并的改动）
+</td></tr></tbody></table>
+<p>将来加了远端并 <code>git fetch</code>，「<code>origin/main</code>」会自动成为首选，无需改代码。</p>
+<h1 id="section-2">二、基线怎么用：对比分叉点，不是基线顶端</h1>
+<p>这是实现中最关键的一点，踩过两次坑。</p>
+<h2 id="section-3">坑 1：直接对基线做 git diff 会漏掉已提交的改动</h2>
+<p>若当前分支就是 <code>master</code>，对 master 做 git diff <strong>恒为空</strong>（自己在跟自己比）。</p>
+<p>实测：commit 了一份含问题的 md，检查仍报「无改动」。</p>
+<h2 id="section-4">坑 2：merge-base 在同分支时退化成 HEAD</h2>
+<table class="code"><tbody><tr><td>
+merge-base HEAD master = d82cc9b9<br>HEAD                   = d82cc9b9   ← 同一个提交
+</td></tr></tbody></table>
+<p>此时 <code>diff 分叉点..HEAD</code> 仍为空，还是漏。</p>
+<h2 id="section-5">最终做法</h2>
+<table class="code"><tbody><tr><td>
+if 分叉点 == HEAD:<br>    基线 = HEAD~1        # 同分支，退回上一个提交，覆盖「刚 commit 那一批」<br>else:<br>    基线 = 分叉点         # 不同分支，用共同祖先
+</td></tr></tbody></table>
+<p>这样才能覆盖三种改动来源：<strong>已提交未合并 + 已暂存 + 工作区</strong>。</p>
+<h1 id="section-6">三、Hook 方案</h1>
+<h2 id="section-7">装了三个</h2>
+<table>
+<thead><tr><th>hook</th><th>触发时机</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>pre-merge-commit</code></td><td><code>git merge</code> 产生合并提交前</td><td><strong>拦合并</strong>（主力）</td></tr>
+<tr><td><code>pre-push</code></td><td><code>git push</code> 前</td><td>拦推送（最后一道闸）</td></tr>
+<tr><td><code>post-merge</code></td><td>合并完成后（含 fast-forward）</td><td>兜底报出</td></tr>
+</tbody></table>
+<h2 id="section-8">为什么必须三个，缺一个就有漏</h2>
+<p><strong>实测发现的硬限制</strong>：git 在 <strong>fast-forward 合并时不产生合并提交</strong>，</p>
+<p><code>pre-merge-commit</code> 根本不会被调用。</p>
+<table class="code"><tbody><tr><td>
+git merge test-bad            → Fast-forward，hook 静默放过   ❌<br>git merge test-bad --no-ff    → hook 拦住并中止               ✅
+</td></tr></tbody></table>
+<p><code>post-merge</code> 补这个缺口：无法阻止本次合并（工作区已更新），但会立刻</p>
+<p>用醒目的红框报出，避免问题继续往下游走。</p>
+<p><code>pre-push</code> 是最后一道：万一前两道都漏了，推送前还能拦。</p>
+<h2 id="section-9">不装 pre-commit</h2>
+<p>提交时就检查会打断「先提交再修」的节奏。本次只要求「合并前」，</p>
+<p>所以有意不装 —— 不做得比要求更严。</p>
+<h1 id="section-10">四、未通过时的提示</h1>
+<p>实测输出：</p>
+<table class="code"><tbody><tr><td>
+✗ 合并前检查未通过，已阻止本次操作。<br>&nbsp;<br>  原因：改动过的 md 转换后丢内容（多为裸尖括号被当 HTML 标签吞掉）。<br>  处理：<br>    1) 看上面列出的文件与「缺失 N」<br>    2) 把可疑尖括号改全角（＜ ＞）或改文字描述<br>    3) 重建三件套：python3 scripts/md2docx_batch.py &lt;md&gt;<br>    4) 重新提交后重试合并<br>&nbsp;<br>  临时跳过（不建议）：SKIP_DOC_MERGE_CHECK=1 git merge ...
+</td></tr></tbody></table>
+<p>上方还会列出具体文件与缺失数：</p>
+<table class="code"><tbody><tr><td>
+[  FAIL ] docs/需求纪要_20261205_v1.md  缺失 1（且有小于号+字母的可疑位置）
+</td></tr></tbody></table>
+<h1 id="section-11">五、安装与自检</h1>
+<p><code>.git/hooks/</code> 不进版本库，所以 hook 真实内容放在 <code>scripts/hooks/</code>（可追踪），</p>
+<p>由安装脚本复制到 <code>.git/hooks/</code>。</p>
+<table class="code"><tbody><tr><td>
+npm run install:hooks     # 安装（幂等，已是当前版本会跳过）<br>npm run hooks:status      # 检查是否已装、是否为最新<br>python3 scripts/install_merge_hook.py --remove   # 卸载
+</td></tr></tbody></table>
+<p><strong>新环境拉下代码后要跑一次 <code>npm run install:hooks</code></strong>，否则 hook 不生效。</p>
+<h1 id="section-12">六、单独跑检查</h1>
+<table class="code"><tbody><tr><td>
+npm run check:docs-merge    # 等价于 --merge-check<br>python3 scripts/check_changed_docs_content.py --merge-check --list   # 只看会查哪些
+</td></tr></tbody></table>
+<h1 id="section-13">七、验证记录</h1>
+<table>
+<thead><tr><th>场景</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>基线探测（无远端）</td><td>降级为 master，输出说明 ✅</td></tr>
+<tr><td>工作区改动</td><td>检出，退出码 1 ✅</td></tr>
+<tr><td>已 commit 未合并</td><td><strong>检出</strong>（修了退化 bug 后）✅</td></tr>
+<tr><td><code>--no-ff</code> 合并含问题分支</td><td><strong>被拦截，合并中止</strong> ✅</td></tr>
+<tr><td>fast-forward 合并含问题分支</td><td>post-merge 报出（无法阻止，已说明）✅</td></tr>
+<tr><td>无问题时</td><td>PASS，退出码 0 ✅</td></tr>
+<tr><td>hook 幂等安装</td><td>重复安装跳过已是最新的 ✅</td></tr>
+</tbody></table>
+<h1 id="section-14">八、已知限制</h1>
+<h1 id="section-15">八·补、实现中的一个静默失败</h1>
+<p>首版 <code>install_merge_hook.py</code> 里，<code>HOOK_SRC</code> 字典的替换<strong>没有匹配上</strong>，</p>
+<p>但脚本不报错，残留旧的 <code>SRC</code> 变量与只含两项的 <code>HOOKS</code> 列表。</p>
+<p>后果：</p>
+<ul><li><code>post-merge</code> 文件被装进了 <code>.git/hooks/</code>（物理存在）</li><li>但 <code>--check</code> 只列出两项，不会列出它</li><li>也不会在更新时覆写它</li></ul>
+<p><strong>这类「看着装好了、实际没纳入管理」的问题最危险</strong> ——</p>
+<p><code>ls .git/hooks</code> 能看到文件，很容易以为没问题。</p>
+<p>发现方式：跑 <code>--check</code> 发现只列两项，与 <code>ls</code> 结果不符，才追查出来。</p>
+<p>已修：改为三键字典 + 三元素列表，其余三处 <code>SRC</code> 引用同步更新。</p>
+<p>验证：<code>--check</code> 列出三项；卸载重装正常；<code>--no-ff</code> 拦截仍生效。</p>
+<table>
+<thead><tr><th>限制</th><th>影响</th><th>缓解</th></tr></thead>
+<tbody>
+<tr><td>fast-forward 无法阻止</td><td>只能事后报出</td><td>建议用 <code>--no-ff</code> 合并</td></tr>
+<tr><td>无远端时 pre-push 不触发</td><td>该闸门在本地环境失效</td><td>有远端后自动生效</td></tr>
+<tr><td>未跑 <code>install:hooks</code></td><td>完全无保护</td><td><code>npm run hooks:status</code> 可自检</td></tr>
+<tr><td>hook 只查文档内容</td><td>不查代码质量</td><td>代码由 <code>npm test</code> 与体检负责</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：git 实测（含 fast-forward 与 --no-ff 对照）、hook 实际拦截输出</p>
+</section>
+</body>
+</html>

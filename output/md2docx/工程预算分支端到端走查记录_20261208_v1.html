@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>工程预算分支端到端走查记录</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">工程预算分支端到端走查记录</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景与目标</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 为什么做这次走查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 本次目标</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、分支定义</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">2.1 起点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 途经步骤</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.3 「到达预算」的判定标准</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、执行结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 环境选择</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 测试对象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 执行记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 判据验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.5 数据变化</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.6 本地与云端一致性</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">四、约束与注意事项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">4.1 数据安全</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">4.2 权限约束</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">4.3 已知行为（非缺陷）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">4.4 执行顺序建议</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">五、后续待办</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-21">5.1 本分支收尾</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">5.2 待验证的其他分支</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">5.3 判定标准的推广</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-24">附录：复跑命令</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">范围：业主定档 → AI 出稿 → 三步审批 → 锁定归档 环境：本地 file 模式 + 云端 PG-002 双轮验证 日期：2026-12-08</p>
+<h1 id="section-1">一、背景与目标</h1>
+<h2 id="section-2">1.1 为什么做这次走查</h2>
+<p>项目此前有 13 项体检、623 项测试全绿，但<strong>没有一次真实的端到端业务走查</strong>。</p>
+<p>两者的差别在于：</p>
+<table>
+<thead><tr><th>已验证的</th><th>未验证的</th></tr></thead>
+<tbody>
+<tr><td>接口是否存在、测试用例是否通过</td><td>数据能否从起点正确流转到结果</td></tr>
+<tr><td>单个端点的入参校验</td><td>跨角色的多步协作能否串起来</td></tr>
+<tr><td>权限门禁是否拦截越权</td><td>正常路径能否一路走通</td></tr>
+</tbody></table>
+<p>历史验收报告 <code>phase5_online_acceptance_20261205_v1.md</code>（2026-11-13）也写明：其“真人路径仿真”只验了首屏接口返回 200，未覆盖业务闭环；且该报告基于旧版数据（90 组 / 72 项测试），与当前基线（30 组 / 623 项测试）不符。</p>
+<h2 id="section-3">1.2 本次目标</h2>
+<p>选取<strong>工程预算</strong>单一分支，端到端跑通至产出预算结果，回答一个问题：</p>
+<p class="quote">数据能否正确流转到预算结果？</p>
+<p>其他分支（报价、签约、施工、验收）本次不处理。</p>
+<h1 id="section-4">二、分支定义</h1>
+<h2 id="section-5">2.1 起点</h2>
+<p>起点<strong>不是“开组”</strong>，而是“组已存在且已排定席位”。</p>
+<p>依据：预算窗口为<strong>惰性创建</strong>（<code>shared/budget_window.js:133</code> <code>ensureWindow</code>），仅在第一次写入时生成。</p>
+<table>
+<thead><tr><th>前置条件</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>项目组存在</td><td><code>resolveProjectId</code> 返回非空</td></tr>
+<tr><td>组未停组</td><td><code>isGroupSuspended() === false</code></td></tr>
+<tr><td>业主席位列</td><td><code>designatedMembers.ownerId</code> 非空</td></tr>
+<tr><td>AI 预算员席位列</td><td><code>designatedMembers.aiBudgetIds</code> 非空</td></tr>
+</tbody></table>
+<h2 id="section-6">2.2 途经步骤</h2>
+<table>
+<thead><tr><th>#</th><th>步骤</th><th>端点</th><th>角色限制</th><th>关键约束</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>定档</td><td><code>POST /api/v2/budget/window/{code}/tier</code></td><td>仅本组 <code>ownerId</code> 或 ADMIN</td><td>同事务写 3 个窗口；已 <code>CONFIRMED</code>/<code>SPLIT</code> 时 409 <code>WINDOW_LOCKED</code></td></tr>
+<tr><td>2</td><td>出稿</td><td><code>POST /api/v2/budget/books</code></td><td>仅本组 <code>aiBudgetIds</code> 席位或 ADMIN</td><td>需 <code>tierKey != null</code> 且窗口状态为 <code>NEGOTIATING</code></td></tr>
+<tr><td>3</td><td>设计复核</td><td><code>POST /api/v2/budget/books/{id}/approve</code> 且 <code>step=design</code></td><td>本组 <code>designId</code></td><td>四步顺序不可跳</td></tr>
+<tr><td>4</td><td>项管审核</td><td>同上，<code>step=manager</code></td><td>本组 <code>projectAdminId</code></td><td>—</td></tr>
+<tr><td>5</td><td>业主确认</td><td>同上，<code>step=owner</code></td><td>本组 <code>ownerId</code></td><td>四步齐 → 书与窗口同步 <code>CONFIRMED</code></td></tr>
+<tr><td>6</td><td>锁定归档</td><td><code>POST /api/v2/budget/books/{id}/lock</code></td><td>本组 <code>ownerId</code> 或 ADMIN</td><td>书须先 <code>CONFIRMED</code>；锁定后生成档案</td></tr>
+</tbody></table>
+<p class="quote"><code>ai</code> 步不通过审批端点补签 —— 它在创建预算书时自动记录。</p>
+<h2 id="section-7">2.3 「到达预算」的判定标准</h2>
+<p><strong>重要修正：判定应分两层，不可混为一谈。</strong></p>
+<table>
+<thead><tr><th>层</th><th>判据</th><th>性质</th></tr></thead>
+<tbody>
+<tr><td><strong>预算确认</strong>（主判据）</td><td>窗口 <code>CONFIRMED</code> + 预算书 <code>CONFIRMED</code> + 金额校验</td><td>真正的“到达预算”</td></tr>
+<tr><td>预算归档（可选）</td><td>预算书 <code>LOCKED</code> + 生成档案</td><td>归档环节，不属于预算确认</td></tr>
+</tbody></table>
+<p>初版判定把 <code>LOCKED</code> 写进主判据，是<strong>错误的</strong> —— 经代码核查，<code>CONFIRMED → LOCKED</code> 是独立动作（锁定即归档）。</p>
+<p><strong>完整判据（四项）：</strong></p>
+<table>
+<thead><tr><th>#</th><th>判据</th><th>检查方式</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>窗口 <code>status === 'CONFIRMED'</code></td><td><code>GET /api/v2/budget/windows?projectId={code}</code></td></tr>
+<tr><td>②</td><td>存在 <code>status === 'LOCKED'</code>（或 <code>CONFIRMED</code>）的预算书</td><td><code>GET /api/v2/budget/books?projectId={code}&amp;windowType=eng_budget</code></td></tr>
+<tr><td>③</td><td><code>amountTotal === round(unitPriceTarget × area)</code></td><td>920 × 128 = 117,760</td></tr>
+<tr><td>④</td><td>四段之和 === <code>amountTotal</code></td><td>见下表</td></tr>
+</tbody></table>
+<p>第 ④ 条为补充项。三档占比为 14% / 20% / 39%，<code>other</code> 段以<strong>差额补齐</strong>；若差额算错，总额正确但分段错误，表面看不出来，到材料/劳务清单阶段才暴露。</p>
+<p><strong>基准值（standard 档 / 128㎡）：</strong></p>
+<table>
+<thead><tr><th>段</th><th>金额</th><th>占比</th></tr></thead>
+<tbody>
+<tr><td>basic</td><td>16,486</td><td>14%</td></tr>
+<tr><td>material</td><td>23,552</td><td>20%</td></tr>
+<tr><td>labor</td><td>45,926</td><td>39%</td></tr>
+<tr><td>other</td><td>31,796</td><td>27%（差额补齐）</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>117,760</strong></td><td>100%</td></tr>
+</tbody></table>
+<h1 id="section-8">三、执行结果</h1>
+<h2 id="section-9">3.1 环境选择</h2>
+<p>采用两段式执行，理由：</p>
+<table>
+<thead><tr><th>环境</th><th>可恢复性</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>本地 file 模式</td><td>可（备份即恢复）</td><td>先验证流程与权限</td></tr>
+<tr><td>云端</td><td>不可简单回滚</td><td>验证真实数据下行为</td></tr>
+</tbody></table>
+<p><strong>本地演练通过后，再切换云端</strong>，避免直接在生产库上试错。</p>
+<h2 id="section-10">3.2 测试对象</h2>
+<p>选 <strong>PG-002</strong>，不触碰 PG-001。</p>
+<table>
+<thead><tr><th>组</th><th>执行前状态</th><th>能否用于测试</th></tr></thead>
+<tbody>
+<tr><td>PG-001</td><td><code>CONFIRMED</code>，已有 LOCKED 预算书</td><td>✗ 改档会 409</td></tr>
+<tr><td><strong>PG-002</strong></td><td><code>DRAFT</code> / <code>tierKey=null</code> / <code>exists=false</code></td><td>✓ 干净</td></tr>
+</tbody></table>
+<h2 id="section-11">3.3 执行记录</h2>
+<p>四账号：<code>own002</code>（业主）/ <code>aib002</code>（AI 预算员）/ <code>des002</code>（设计）/ <code>pma002</code>（项管）。</p>
+<table>
+<thead><tr><th>步</th><th>角色</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1 定档</td><td><code>own002</code></td><td><code>DRAFT</code> → <code>NEGOTIATING</code>，standard / 128㎡，117,760</td></tr>
+<tr><td>2 出稿</td><td><code>aib002</code></td><td>预算书 v1，<code>DRAFT</code>，四段与基准一致</td></tr>
+<tr><td>3 设计复核</td><td><code>des002</code></td><td><code>DRAFT</code> → <code>PENDING</code></td></tr>
+<tr><td>4 项管审核</td><td><code>pma002</code></td><td><code>PENDING</code></td></tr>
+<tr><td>5 业主确认</td><td><code>own002</code></td><td>→ <code>CONFIRMED</code>，窗口同步 <code>CONFIRMED</code></td></tr>
+<tr><td>6 锁定归档</td><td><code>own002</code></td><td>→ <code>LOCKED</code>，生成档案</td></tr>
+</tbody></table>
+<h2 id="section-12">3.4 判据验证</h2>
+<p><strong>本地：</strong></p>
+<table>
+<thead><tr><th>#</th><th>判据</th><th>实测</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>窗口 <code>CONFIRMED</code></td><td><code>CONFIRMED</code></td><td>✓</td></tr>
+<tr><td>②</td><td>预算书 <code>LOCKED</code></td><td><code>LOCKED</code></td><td>✓</td></tr>
+<tr><td>③</td><td>总额 = 920×128</td><td>117,760</td><td>✓</td></tr>
+<tr><td>④</td><td>四段和 = 总额</td><td>117,760</td><td>✓</td></tr>
+</tbody></table>
+<p><strong>云端：</strong> 同上四项全 ✓，另加第 ⑤ 项“三段同档”（<code>{standard}</code>）✓。</p>
+<h2 id="section-13">3.5 数据变化</h2>
+<p><strong>本地</strong>（演练后已完全恢复，md5 与备份一致）：</p>
+<table class="code"><tbody><tr><td>
+budgetWindows   0 → 3   (PG-002 三个窗口)<br>budgetBooks     0 → 1   (bb-PG-002-eng_budget-1)<br>archives      270 → 271 (+1)<br>audit           1 → 17  (+16，本次操作审计)
+</td></tr></tbody></table>
+<p><strong>云端</strong>（保留为真实业务数据）：</p>
+<table class="code"><tbody><tr><td>
+archives      274 → 275 (+1，arc-275，amount=117760)<br>PG-001        完全未变
+</td></tr></tbody></table>
+<p>档案内容仅存摘要，<strong>不含 <code>segments</code></strong> —— 符合设计（四段明细通过 <code>bookRef</code> 回查 <code>budgetBooks</code>，不存两份）。</p>
+<h2 id="section-14">3.6 本地与云端一致性</h2>
+<table>
+<thead><tr><th>项</th><th>本地</th><th>云端</th><th>一致</th></tr></thead>
+<tbody>
+<tr><td>走通步骤</td><td>6 步</td><td>6 步</td><td>✓</td></tr>
+<tr><td>金额</td><td>117,760</td><td>117,760</td><td>✓</td></tr>
+<tr><td>四段明细</td><td>相同</td><td>相同</td><td>✓</td></tr>
+<tr><td>报错/重试</td><td>无</td><td>无</td><td>✓</td></tr>
+</tbody></table>
+<p><strong>结论：同一份代码在两种存储模式下行为一致，未发现环境差异。</strong></p>
+<h1 id="section-15">四、约束与注意事项</h1>
+<h2 id="section-16">4.1 数据安全</h2>
+<table>
+<thead><tr><th>约束</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>data/store.json</code> 不受版本控制</td><td>已在 <code>.gitignore</code>，演练前须手工备份</td></tr>
+<tr><td>云端写操作不可简单回滚</td><td>执行前须明确授权</td></tr>
+<tr><td>演练应选干净组</td><td>用 <code>exists=false</code> 的组，避免污染已有业务数据</td></tr>
+<tr><td>PG-001 不可用于测试</td><td>已 <code>CONFIRMED</code>，改档返回 409</td></tr>
+</tbody></table>
+<h2 id="section-17">4.2 权限约束</h2>
+<ul><li>定档、锁定仅业主本人；出稿仅 AI 预算员席位；审批按 <code>design → manager → owner</code> 顺序</li><li>席位判定基于 <code>designatedMembers</code>，<strong>不是</strong> 角色全局判定 —— 跨组不通用</li><li>停组拦截优先于权限校验，<code>ADMIN</code> 同样被拦</li></ul>
+<h2 id="section-18">4.3 已知行为（非缺陷）</h2>
+<table>
+<thead><tr><th>现象</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>定档写 3 个窗口</td><td>“三档是整屋档次”的单一事实，三窗口必须同档</td></tr>
+<tr><td>定档后另两个窗口为 <code>NEGOTIATING</code> 且 <code>bookId=null</code></td><td>已定档待出稿，属正常中间态</td></tr>
+<tr><td>档案不含四段明细</td><td>有意为之，避免同一事实存两处</td></tr>
+</tbody></table>
+<h2 id="section-19">4.4 执行顺序建议</h2>
+<p><strong>必须先本地、后云端。</strong> 本地能验证流程与权限，这些与存储位置无关；本地通过可排除大部分问题，云端只需验证真实数据下是否一致。</p>
+<h1 id="section-20">五、后续待办</h1>
+<h2 id="section-21">5.1 本分支收尾</h2>
+<table>
+<thead><tr><th>#</th><th>事项</th><th>优先级</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>明确 PG-002 云端数据是保留还是清理（现为真实业务数据）</td><td>高</td></tr>
+<tr><td>2</td><td>把本次走查步骤整理为可复跑的脚本或清单</td><td>中</td></tr>
+</tbody></table>
+<h2 id="section-22">5.2 待验证的其他分支</h2>
+<p>本次仅覆盖工程预算。以下链路<strong>尚无端到端验证</strong>：</p>
+<table>
+<thead><tr><th>分支</th><th>现状</th></tr></thead>
+<tbody>
+<tr><td>报价（清单 → 回复 → 确定）</td><td>仅门禁测试，无完整串联</td></tr>
+<tr><td>签约（签署 → 回传结算）</td><td>仅门禁测试</td></tr>
+<tr><td>施工（计划 → 日报 → 进度）</td><td>无端到端验证</td></tr>
+<tr><td>验收</td><td>仅 ADMIN 权限验证，业务角色未走通</td></tr>
+</tbody></table>
+<h2 id="section-23">5.3 判定标准的推广</h2>
+<p>本分支的“两层判定”（确认 / 归档）可推广到其他窗口：</p>
+<ul><li>材料预算、劳务预算的“到达预算”应同样以 <code>CONFIRMED</code> 为准</li><li><code>LOCKED</code> 统一视为归档完成，不与“到达”混淆</li></ul>
+<h1 id="section-24">附录：复跑命令</h1>
+<table class="code"><tbody><tr><td>
+# 本地演练（隔离，不碰云端）<br># 1. 备份<br>cp data/store.json data/store.pre-e2e.json<br># 2. 以 file 模式起服务（4175 端口，避开云端 4174）<br>#    PowerShell: $env:OPS_STORE=&quot;file&quot;; $env:PORT=&quot;4175&quot;<br># 3. 按 2.2 节步骤依次调用<br># 4. 验证 2.3 节四项判据<br># 5. 恢复<br>cp data/store.pre-e2e.json data/store.json
+</td></tr></tbody></table>
+<p><strong>注意</strong>：<code>npm test</code> 中的自起服务默认走 file 模式（<code>NODE_TEST_CONTEXT</code> 判定），不会写入云端。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-08</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>抽查记录 · 三个含 4174 的 verify_screen 脚本检出准确性</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">抽查记录 · 三个含 4174 的 verify_screen 脚本检出准确性</p>
+<p class="cover-meta">编制日期：2026-12-11</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、抽查脚本的用途</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 为什么要抽查这三个脚本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 抽查脚本的定位</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、核心逻辑：四项判据</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">F1 · 强隔离标记是代码真调用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">F2 · 4174 窗口内无写动词</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">F2b · 4174 请求行内无 method:</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">F3 · 检查器的最终判定</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">F4 · 隔离端口与源码一致</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">三、抽查范围与执行方式</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">3.1 范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.2 执行</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、抽查结果（正常态）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">4.1 verify_screen_20_warranty_acceptance.mjs</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">4.2 verify_screen_22_agents.mjs</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">4.3 verify_screens_18_25_26_42_45.mjs</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">4.4 三条 4174 的实际内容</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">五、反向验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">5.1 验证方法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">5.2 实际结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">5.3 三个判据同时正确报警</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">六、发现的问题及原因分析</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-23">6.1 抽查脚本自身的一个 bug（已修）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">6.2 一个设计上的注意点（非问题）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">6.3 抽查覆盖不到的部分</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-26">七、结论</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-27">7.1 抽查结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">7.2 一个副作用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">7.3 改进建议</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>SPOT-CHECK-20261211-01</td></tr>
+<tr><td>抽查对象</td><td><code>verify_screen_20_warranty_acceptance.mjs</code> / <code>verify_screen_22_agents.mjs</code> / <code>verify_screens_18_25_26_42_45.mjs</code></td></tr>
+<tr><td>抽查脚本</td><td><code>scripts/spotcheck_iso4174_20261211.mjs</code></td></tr>
+<tr><td>关联提交</td><td><code>3520326</code></td></tr>
+<tr><td>抽查日期</td><td>2026-12-11 11:05</td></tr>
+<tr><td>结论</td><td><strong>3/3 符合预期，无问题</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、抽查脚本的用途</h1>
+<h2 id="section-2">1.1 为什么要抽查这三个脚本</h2>
+<p>它们是「隔离豁免」判据里<strong>最容易判错的一类</strong>——三个条件同时存在：</p>
+<table>
+<thead><tr><th>#</th><th>条件</th><th>对判据的影响</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>真有 <code>mkdtemp</code> + 临时 <code>dataDir</code></td><td>应该豁免（写的是临时库）</td></tr>
+<tr><td>②</td><td>文件里出现 <code>127.0.0.1:4174</code></td><td>反向保护可能让豁免<strong>失效</strong></td></tr>
+<tr><td>③</td><td>但那处 4174 只是 <code>GET /api/health</code></td><td>不该让豁免失效</td></tr>
+</tbody></table>
+<p><strong>判据必须同时满足「有强标记」且「4174 上没有写动词」才豁免。任何一环判错，结果都会错：</strong></p>
+<table>
+<thead><tr><th>判错方向</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td>把只读当写</td><td>三个脚本从 <code>⊘ 豁免</code> 变 <code>✗ 不合规</code>（<strong>误报</strong>，逼作者给不需要还原的脚本写还原说明）</td></tr>
+<tr><td>把写当只读</td><td>反过来——真写线上的脚本被豁免（<strong>漏判</strong>，更危险）</td></tr>
+</tbody></table>
+<p>所以需要一条独立于检查器本身的验证链，确认它对这三个脚本的判定是对的。</p>
+<h2 id="section-3">1.2 抽查脚本的定位</h2>
+<p><strong>只读</strong>——不执行那三个 <code>verify_screen</code> 脚本（它们会起隔离服务、跑无头浏览器，耗时几分钟），只调检查器 <code>--json</code> 读判定，再对源码做静态核对。</p>
+<p><strong>与自检（<code>check:sideeffect:selftest</code>）的分工</strong>：</p>
+<table>
+<thead><tr><th></th><th>自检</th><th>本抽查</th></tr></thead>
+<tbody>
+<tr><td>对象</td><td>检查器<strong>自己</strong>的判据有没有坏</td><td><strong>真实在库脚本</strong>的判定对不对</td></tr>
+<tr><td>方式</td><td>造 10 个探针脚本</td><td>读 3 个真实脚本</td></tr>
+<tr><td>时机</td><td>检查器改动后</td><td>判据稳定后定期 / 交付前</td></tr>
+</tbody></table>
+<h1 id="section-4">二、核心逻辑：四项判据</h1>
+<h2 id="section-5">F1 · 强隔离标记是代码真调用</h2>
+<p><strong>查什么</strong>：源码里（**跳过 <code>//</code> 行注释与 <code>/<em> </em>/</code> 块注释**）能否找到 <code>mkdtemp(</code> / <code>makeEngine(</code> / <code>tmpdir()</code>。</p>
+<p><strong>为什么单独查</strong>：判据 X-6 规定「强标记必须在去注释、去字符串的源码上匹配」。如果这三个脚本的强标记只出现在注释或字符串里，那豁免就是假的。</p>
+<p><strong>历史上真出过这事</strong>：</p>
+<table class="code"><tbody><tr><td>
+// 注释写「本文件没有任何 mkdtemp」→ 否命题被当成证据<br>const msg = &#x27;mkdtemp( 建临时目录&#x27;;    // → 一句日志文案买到豁免
+</td></tr></tbody></table>
+<h2 id="section-6">F2 · 4174 窗口内无写动词</h2>
+<p><strong>查什么</strong>：找到所有<strong>代码行</strong>里的 <code>4174</code>（注释里的「不碰 4174」不算），对每一处取 ±6 行窗口，看里面有没有写动词字面量（<code>'POST'</code> / <code>'PUT'</code> / <code>'PATCH'</code> / <code>'DELETE'</code>）。</p>
+<p><strong>为什么</strong>：这是 X-8 反向保护的核心。<strong>「见 4174 就失效豁免」会误伤这三个脚本</strong>，所以判据加了限定——<strong>只有 4174 上有写动词才失效</strong>。</p>
+<h2 id="section-7">F2b · 4174 请求行内无 method:</h2>
+<p><strong>查什么</strong>：4174 那几行本身是否带 <code>method:</code>。</p>
+<p><strong>为什么是 F2 的佐证</strong>：<code>fetch(url)</code> 不带 <code>method</code> 默认就是 GET。行内没有 <code>method:</code> 是「这是只读请求」最直接的证据。</p>
+<p><strong>为什么要两条（F2 + F2b）</strong>：F2 查窗口、F2b 查行内，覆盖两种错法——「4174 行本身是写」和「4174 行附近有写」。</p>
+<h2 id="section-8">F3 · 检查器的最终判定</h2>
+<p><strong>查什么</strong>：调 <code>check_script_sideeffects_20261210.mjs --json</code>，取该文件的记录，要求：</p>
+<table class="code"><tbody><tr><td>
+status === &#x27;exempt&#x27;      ← 判为豁免<br>hasSideEffect === true   ← 但确实识别出了写动作<br>isolated === true        ← 隔离标记生效<br>liveHits.length === 0    ← 没有任何 4174 写证据
+</td></tr></tbody></table>
+<p><strong>为什么四项都要</strong>：</p>
+<ul><li>只看 <code>status === 'exempt'</code> 不够——如果一个纯只读脚本被误标成 <code>exempt</code> 也会过</li><li><code>hasSideEffect === true</code> 确保它<strong>确实有写动作</strong>（否则豁免没意义）</li><li><code>liveHits.length === 0</code> 是 F2 的端到端确认</li></ul>
+<h2 id="section-9">F4 · 隔离端口与源码一致</h2>
+<p><strong>查什么</strong>：源码 <code>const PORT = 4176</code>（或 4177）是否落在判据 X-5 认的 <code>:4175</code>~<code>:4179</code> 范围内。</p>
+<p><strong>为什么</strong>：<code>verify_screen_22_agents</code> 用的是 <strong>4177</strong> 而不是 4176。判据从 <code>:4176</code> 放宽到 <code>:4175~:4179</code> 正是因为它。<strong>若将来有人把端口改成 4180，豁免会静默失效</strong>，这条能提前发现。</p>
+<h1 id="section-10">三、抽查范围与执行方式</h1>
+<h2 id="section-11">3.1 范围</h2>
+<table>
+<thead><tr><th>脚本</th><th>隔离端口</th><th>4174 出现位置</th><th>被豁免的写动作</th></tr></thead>
+<tbody>
+<tr><td><code>verify_screen_20_warranty_acceptance.mjs</code></td><td>4176</td><td>430、432、437 行</td><td><code>POST /api/v2/acceptance/sign</code></td></tr>
+<tr><td><code>verify_screen_22_agents.mjs</code></td><td><strong>4177</strong></td><td>500、502、507 行</td><td><code>POST /api/v2/agents/{id}/confirm</code></td></tr>
+<tr><td><code>verify_screens_18_25_26_42_45.mjs</code></td><td>4176</td><td>426、428、433 行</td><td><code>PUT /api/progress/prg-002</code> 等</td></tr>
+</tbody></table>
+<h2 id="section-12">3.2 执行</h2>
+<table class="code"><tbody><tr><td>
+node scripts/spotcheck_iso4174_20261211.mjs
+</td></tr></tbody></table>
+<p><strong>退出码三态</strong>：</p>
+<table>
+<thead><tr><th>码</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><code>0</code></td><td>全部符合预期</td></tr>
+<tr><td><code>1</code></td><td>有不符合项</td></tr>
+<tr><td><code>2</code></td><td>脚本自身异常</td></tr>
+</tbody></table>
+<p><strong>无副作用</strong>：只 <code>readFileSync</code> 三个文件 + 调一次检查器，不写盘、不发网络请求。所以它自己被副作用检查器判为 <code>clean</code>。</p>
+<h1 id="section-13">四、抽查结果（正常态）</h1>
+<table class="code"><tbody><tr><td>
+抽查 3 个脚本：符合预期 3 / 不符合 0      EXIT=0
+</td></tr></tbody></table>
+<h2 id="section-14">4.1 verify_screen_20_warranty_acceptance.mjs</h2>
+<table>
+<thead><tr><th>判据</th><th>实际</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td><code>mkdtemp(@218</code>、<code>tmpdir()@218</code>、<code>mkdtemp(@449</code>、<code>tmpdir()@449</code></td><td>✅ 代码真调用，两处</td></tr>
+<tr><td>F2</td><td>4174 出现 3 处（430/432/437），<strong>窗口内无写动词</strong></td><td>✅</td></tr>
+<tr><td>F2b</td><td>430/432/437 均<strong>无 <code>method:</code></strong></td><td>✅ 只读</td></tr>
+<tr><td>F3</td><td><code>status=exempt hasSideEffect=true isolated=true liveBase=false liveHits=[]</code></td><td>✅</td></tr>
+<tr><td>F4</td><td><code>const PORT = 4176</code>，在 <code>:4175~:4179</code> 内</td><td>✅</td></tr>
+</tbody></table>
+<h2 id="section-15">4.2 verify_screen_22_agents.mjs</h2>
+<table>
+<thead><tr><th>判据</th><th>实际</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td><code>mkdtemp(@262</code>、<code>tmpdir()@262</code>、<code>mkdtemp(@519</code>、<code>tmpdir()@519</code></td><td>✅</td></tr>
+<tr><td>F2</td><td>4174 出现 3 处（500/502/507），无写动词</td><td>✅</td></tr>
+<tr><td>F2b</td><td>500/502/507 均无 <code>method:</code></td><td>✅</td></tr>
+<tr><td>F3</td><td><code>status=exempt hasSideEffect=true isolated=true liveBase=false liveHits=[]</code></td><td>✅</td></tr>
+<tr><td>F4</td><td><code>const PORT = 4177</code>，在范围内</td><td>✅ <strong>这条最容易漏</strong>——判据若只认 4176 它会失效</td></tr>
+</tbody></table>
+<h2 id="section-16">4.3 verify_screens_18_25_26_42_45.mjs</h2>
+<table>
+<thead><tr><th>判据</th><th>实际</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td><code>mkdtemp(@445</code>、<code>tmpdir()@445</code></td><td>✅</td></tr>
+<tr><td>F2</td><td>4174 出现 3 处（426/428/433），无写动词</td><td>✅</td></tr>
+<tr><td>F2b</td><td>426/428/433 均无 <code>method:</code></td><td>✅</td></tr>
+<tr><td>F3</td><td><code>status=exempt hasSideEffect=true isolated=true liveBase=false liveHits=[]</code></td><td>✅</td></tr>
+<tr><td>F4</td><td><code>const PORT = 4176</code>，在范围内</td><td>✅</td></tr>
+</tbody></table>
+<h2 id="section-17">4.4 三条 4174 的实际内容</h2>
+<p>全部是同一个调用：</p>
+<table class="code"><tbody><tr><td>
+res = await fetch(&#x27;http://127.0.0.1:4174/api/health&#x27;);
+</td></tr></tbody></table>
+<p><strong>无 <code>method:</code> 参数 → 默认 GET → 只读。</strong> 这是豁免能成立的关键事实。</p>
+<h1 id="section-18">五、反向验证</h1>
+<h2 id="section-19">5.1 验证方法</h2>
+<p>在第 430 行（<code>verify_screen_20</code> 的 4174 调用）后插入一行真写：</p>
+<table class="code"><tbody><tr><td>
+await fetch(&#x27;http://127.0.0.1:4174/api/v2/agents&#x27;, { method: &#x27;POST&#x27; });
+</td></tr></tbody></table>
+<p><strong>期望</strong>：只有 <code>verify_screen_20</code> 变红，另两个仍绿；退出码 <code>1</code>。测完立刻 <code>cp</code> 恢复。</p>
+<h2 id="section-20">5.2 实际结果</h2>
+<table class="code"><tbody><tr><td>
+✗ verify_screen_20_warranty_acceptance.mjs<br>   ✗ [F2] 4174@430 附近 431 行有写动词；<br>          4174@431 附近 431 行有写动词；<br>          4174@433 附近 431 行有写动词<br>   ✗ [F2b] 430:无 method、431:带 method、433:无 method、438:无 method<br>   ✗ [F3] status=fail hasSideEffect=true isolated=false liveBase=true<br>          liveHits=[{&quot;line&quot;:430,&quot;verbLine&quot;:431},{&quot;line&quot;:431,&quot;verbLine&quot;:431}]<br>&nbsp;<br>✓ verify_screen_22_agents.mjs<br>✓ verify_screens_18_25_26_42_45.mjs<br>&nbsp;<br>抽查 3 个脚本：符合预期 2 / 不符合 1      EXIT=1
+</td></tr></tbody></table>
+<p><strong>恢复后</strong>：<code>3/3 通过</code>、<code>EXIT=0</code>、<code>git status</code> 干净。</p>
+<h2 id="section-21">5.3 三个判据同时正确报警</h2>
+<table>
+<thead><tr><th>判据</th><th>报出来的信息</th><th>价值</th></tr></thead>
+<tbody>
+<tr><td>F2</td><td>指出 <strong>431 行</strong>有写动词</td><td>定位到插入位置</td></tr>
+<tr><td>F2b</td><td>指出 431 行<strong>带 <code>method:</code></strong></td><td>确认是写不是读</td></tr>
+<tr><td>F3</td><td><code>liveHits=[{line:430,verbLine:431}]</code></td><td>端到端，给出行号对</td></tr>
+</tbody></table>
+<p><strong>三处独立指向同一行 431 —— 这是判据可信的证据。</strong></p>
+<h1 id="section-22">六、发现的问题及原因分析</h1>
+<h2 id="section-23">6.1 抽查脚本自身的一个 bug（已修）</h2>
+<p><strong>现象</strong>：初版破坏任意一个脚本时，<strong>三个全部变红</strong>，无法定位。</p>
+<table class="code"><tbody><tr><td>
+✗ verify_screen_20_warranty_acceptance.mjs<br>   ✗ [F3] 检查器可运行 —— 调用失败：Command failed: node ... --json<br>✗ verify_screen_22_agents.mjs<br>   ✗ [F3] 检查器可运行 —— 调用失败：...<br>✗ verify_screens_18_25_26_42_45.mjs<br>   ✗ [F3] 检查器可运行 —— 调用失败：...
+</td></tr></tbody></table>
+<p><strong>根因</strong>：初版用 <code>execFileSync</code> 调检查器。而检查器的退出码是<strong>语义化</strong>的：</p>
+<table class="code"><tbody><tr><td>
+0 = 全部合规<br>1 = 有不合规        ← execFileSync 遇到非 0 会抛异常<br>2 = 自身异常
+</td></tr></tbody></table>
+<p>于是「<strong>检查器正确报了不合规</strong>」被我的脚本误判成「<strong>检查器坏了</strong>」，F3 三项全挂。</p>
+<p><strong>修法</strong>：改用 <code>spawnSync</code>，分别读 <code>status</code> 与 <code>stdout</code>：</p>
+<table class="code"><tbody><tr><td>
+const r = spawnSync(&#x27;node&#x27;, [CHECKER, &#x27;--json&#x27;], { ... });<br>if (r.status === 2 || r.status === null) { /* 检查器自身异常 */ }<br>checker = JSON.parse(r.stdout);   // status 1 也正常解析
+</td></tr></tbody></table>
+<p><strong>修后</strong>：破坏第 1 个 → 只红第 1 个，另两个绿。</p>
+<p><strong>这个 bug 的教训</strong>：<strong>正常态下它 3/3 通过，看起来完全正常。</strong> 只有做反向验证才会暴露。</p>
+<p class="quote"><strong>一个从不失败的检查，和一个永远说 OK 的橡皮图章没有区别。</strong></p>
+<h2 id="section-24">6.2 一个设计上的注意点（非问题）</h2>
+<p>F2 的窗口是 <strong>±6 行</strong>，与检查器 X-8 的口径一致。这意味着：</p>
+<ul><li>若将来有人在这三个脚本的 4174 行 ±6 行内新增写动词 → 它们会从 <code>exempt</code> 变 <code>fail</code></li><li><strong>那时应该补标注，不要去调窗口</strong>（检查器文件头已写明这条指引）</li></ul>
+<p>当前三个脚本的 4174 与最近写动词的距离分别是 <strong>57 / 27 / 16 行</strong>，余量充足。</p>
+<h2 id="section-25">6.3 抽查覆盖不到的部分</h2>
+<table>
+<thead><tr><th>未覆盖</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>三个脚本<strong>实际运行</strong>时的行为</td><td>本抽查只读；运行会起隔离服务 + 无头浏览器，耗时几分钟</td></tr>
+<tr><td>隔离实例内部数据是否真的写到临时目录</td><td>需要运行时观测（<code>dataDir</code> 指向已由 F1 静态确认）</td></tr>
+<tr><td><code>public/v2/</code> 下的前端角色常量</td><td>不在副作用检查范围（已知盲区）</td></tr>
+</tbody></table>
+<h1 id="section-26">七、结论</h1>
+<h2 id="section-27">7.1 抽查结论</h2>
+<p><strong>三个脚本的豁免判定全部正确，无误报也无漏判。</strong></p>
+<p>支撑证据三条：</p>
+<ol><li><strong>强标记是真的</strong> —— 都是 <code>mkdtemp</code> 代码调用（行 218/449、262/519、445），不是注释或字符串骗过</li><li><strong>4174 确实只读</strong> —— 三处全是 <code>GET /api/health</code>，行内无 <code>method:</code>，±6 行内无写动词</li><li><strong>检查器判得对</strong> —— <code>status=exempt</code>、<code>liveHits=[]</code>，与静态核对一致</li></ol>
+<h2 id="section-28">7.2 一个副作用</h2>
+<p><strong>这三个脚本不该被要求写「还原说明」</strong>，因为它们没有需要还原的线上数据。抽查确认了这一点，也确认了判据没有把它们误伤。</p>
+<h2 id="section-29">7.3 改进建议</h2>
+<table>
+<thead><tr><th>#</th><th>建议</th><th>优先级</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>把本抽查加入交付前清单</strong></td><td>中</td><td>判据改动后自检能防「检查器坏了」，但防不了「对真实脚本判错了」。两者互补</td></tr>
+<tr><td>2</td><td>抽查脚本可扩展到<strong>全部 7 个豁免脚本</strong></td><td>低</td><td>现在只覆盖含 4174 的 3 个（最易错的），另 4 个风险较低</td></tr>
+<tr><td>3</td><td>若三个脚本的 4174 附近要新增写动词，<strong>先补标注</strong></td><td>—</td><td>不要调窗口。当前余量 57/27/16 行，还算充足</td></tr>
+<tr><td>4</td><td><strong>反向验证要成为写检查脚本的固定动作</strong></td><td><strong>高</strong></td><td>6.1 那个 bug 只在反向验证时暴露。<strong>不做反向验证的检查脚本，可信度等于零</strong></td></tr>
+</tbody></table>
+<p><strong>文档生成</strong>：2026-12-11 11:05</p>
+<p><strong>抽查脚本</strong>：<code>scripts/spotcheck_iso4174_20261211.mjs</code>（提交 <code>3520326</code>）</p>
+<p><strong>关联</strong>：<code>docs/副作用检查_误报排除规则清单_20261211.md</code>（X-5 / X-6 / X-8 三条判据的定义）</p>
+</section>
+</body>
+</html>

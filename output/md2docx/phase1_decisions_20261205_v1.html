@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Phase 1 主理人裁决记录 · v2 平台升级</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Phase 1 主理人裁决记录 · v2 平台升级</p>
+<p class="cover-meta">编制日期：2026-12-05</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">已生效裁决</a></li>
+<li><a href="#section-2">D-01 补裁（架构侧回传后生效）</a></li>
+<li><a href="#section-3">T-xx 待定项主理人裁决（Phase 2 按此执行）</a></li>
+<li><a href="#section-4">主理人核验补充（架构侧抽样）</a></li>
+<li><a href="#section-5">架构侧二次修订确认（集成阶段必查）</a></li>
+<li><a href="#section-6">Phase 1 二次复核补裁（产品侧 v1.1 发现的三项）</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">Q-17 / N-02 裁决：封存扫描主体必须是 90 个 v2 项目组（修订 §5.5 ④ 与 §4.10）</a></li>
+<li><a href="#section-8">Q-16 / N-01 裁决：报价清单是定向流程单据，不是 budget 档案（修订 D-06 的归类）</a></li>
+<li><a href="#section-9">T-04 补充裁决</a></li>
+<li><a href="#section-10">产品侧三条提醒的处理</a></li>
+<li><a href="#section-11">执行安排</a></li>
+</ol></li>
+<li><a href="#section-12">D-09 裁决：越权返回码的场景级二分规则（N-03 收口）</a></li>
+<li><a href="#section-13">A+ 接受条件（产品侧 §12.5 提出，主理人采纳）</a></li>
+<li><a href="#section-14">Phase 1 收口声明</a></li>
+<li><a href="#section-15">D-09 最终裁决：否决「按端点形态二分」，维持「按权限层级二分」</a></li>
+<li><a href="#section-16">补记：架构侧 EP-86 与 Q-16 的确认</a></li>
+<li><a href="#section-17">D-10 裁决：封存扫描主体与计时真值源（最终收口，消除「两个字段」歧义）</a></li>
+<li><a href="#section-18">主理人核验记录（抽样，防止成员自报偏差）</a></li>
+<li><a href="#section-19">集成硬约束（主理人实测补充，非成员产出）</a></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote"><strong>⚠️ 历史快照说明（2026-12-09 补注）</strong> 本文记录的是成文时点的状态，其中「90 组 / 201 账号 / 810 档案」等数字为<strong>当时基线，现已过时</strong>。 当前真实基线：<strong>30 组 · 67 业务账号 · 275 档案</strong>（端口 4174）。 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。</p>
+<p class="quote">裁决人：高屋建（首席交付架构师）。裁决优先于成员专业产出原文；冲突时以本文件为准。 状态：D-01（兼容方向）待 system-architect 回传后补裁；其余裁决已生效，Phase 2 可据此开工。</p>
+<h1 id="section-1">已生效裁决</h1>
+<table>
+<thead><tr><th>编号</th><th>冲突点</th><th>裁决</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>D-02</td><td>纪要第 14 条只定义「查看」，第 13 条却要求大量产出物，写权限口径缺失</td><td><strong>采纳产品侧 W1~W5 最小集</strong>：① ADMIN 对 9 类档案读写；② <strong>写 ⊆ 读</strong>，任何角色不得写入自己读=无的档案；③ 业务角色写需同时满足「业务归口角色 + 本项目组 <code>designatedMembers</code> 成员 + 携带正确 <code>projectId</code>」；④ 写操作沿用既有 <code>Idempotency-Key</code> + 审计 fail-closed；⑤ <code>acceptance</code> 生成/签署归 ADMIN 域。映射保持可配置，不写死在前端。</td><td>用户未给写口径时，最小权限原则是唯一不会破坏第 14 条读边界的解读；「写 ⊆ 读」保证任何写动作都不可能把无权限档案塞进可见链路。标【待确认 Q-04】。</td></tr>
+<tr><td>D-03</td><td>竣工验收单 <code>acceptance</code> 是否业主可见（业务直觉 vs 用户给定口径）</td><td><strong>维持仅 ADMIN 可读，不放宽</strong>；业主只见「项目已竣工」状态，不见单据。同时在交付方案标【待确认】，注明若用户后续要求开放给业主，需单点改动矩阵 + 回归用例。</td><td>用户第 14 条逐角色列举时业主清单明确只有 8 类、不含竣工验收单；产品侧「不放宽」是唯一符合原文的解读。专家团不得替用户改需求。</td></tr>
+<tr><td>D-04</td><td>「12 步流程」与纪要第 13 条 10 个编号步骤的口径差</td><td><strong>采用「10 主步 + 12 个可验收子状态」双层口径</strong>：10 主步严格逐条对应用户原文语义，12 子状态用于状态机与验收断言；文档中必须给出两层映射表，不得丢任何原文动作。</td><td>用户原文是一段连续流程描述，编号是主理人转录时的切分，不是用户给定的步数硬指标；双层既保语义完整又给可测节点。</td></tr>
+<tr><td>D-05</td><td>90 项目组与账号池口径</td><td><strong>采纳产品侧数字</strong>：项目组 90（<code>PG-001~090</code>）、材料供应 25、施工人员 25、业主 90、设计 30、监理 30、内置管理员 1，合计 201 账号；每组 7 名指定成员（1 业主 + 1 设计 + 1 监理 + 2 材料 + 2 施工），<code>designatedMembers</code> <strong>显式持久化落盘</strong>而非运行时现算。</td><td>90 / 25 / 25 是用户硬指标，精确满足；其余账号数为产品侧在 A5 授权下的假设，1:1 业主便于「总价确认」唯一判定，30/30/25/25 轮转复用可验证「同账号跨组但组内隔离」。标【待确认 Q-03/Q-07】。</td></tr>
+<tr><td>D-06</td><td>首页「公司 Code / 验证入口」语义、报价清单档案归类、S-08~S-10 发起角色</td><td><strong>采纳产品侧默认假设</strong>，全部标【待确认】并在交付方案列出：公司 Code 为平台运营主体标识 + 项目组关联校验码；验证入口做「项目组编号 + 公司 Code」双因子只读核验（不暴露敏感字段）；报价清单归入定向消息 + <code>documents</code> 归档；S-08/S-09 由 CONTRACTOR 发起、SUPERVISOR/ADMIN 审核，S-10 由 ADMIN 推进（沿用既有「项目状态仅管理员推进」契约）。</td><td>用户未给这些细节，采纳可验证的默认实现比停工等待更合适；均需显式标注，不得伪装成用户确认过的需求。</td></tr>
+<tr><td>D-07</td><td>A4 真实云凭证 / A6 上线时间、团队规模、预算、合规等级缺失</td><td><strong>按「可插拔备份适配器 + 本地真实落盘 + 配置位」实现，文档明确标注未实际上云</strong>；排期只给相对里程碑与人力假设，不给绝对日期。</td><td>不得虚构已上云、不得拍绝对工期。标【待确认】。</td></tr>
+<tr><td>D-08</td><td>管理员能否在普通消息列表看到他人私信</td><td><strong>不能</strong>。管理员「全部资料与全部流程」不等于「全部私信内容」；普通 <code>/api/messages</code> 列表对 ADMIN 同样只返回与本人收发相关的记录，他人私信仅以元数据形式进审计端点。</td><td>用户第 9 条「屏蔽第三方和非指定人员」是硬约束；A8 已在 Phase 0 冻结此口径。若把管理员设为可见方，隔离断言必然失败。</td></tr>
+</tbody></table>
+<h1 id="section-2">D-01 补裁（架构侧回传后生效）</h1>
+<p><strong>裁决：采纳架构师建议「A+」= 方向 A（双层并存）+ 方向 C 的物理隔离思想 + <code>authorizeV2</code> 统一判定收口；否决方向 B（替换+映射），否决纯方向 C（全量复制）。</strong></p>
+<ul><li>L0 冻结：v1 <code>MATRIX</code>、8 资源通用 CRUD、<code>shapeRecord</code> 旧分支、<code>scoped()</code> 一字不改，仅服务老端点 → 17 项回归零改动。</li><li>L1 新增：v2 端点走新集合与 <code>ARCHIVE_MATRIX</code>（54 格单点实现），不新增 <code>/api/v2/*</code> 前缀。</li><li>L2 叠加：仅 <code>POST /api/messages</code> 带 <code>toUserId</code>、<code>GET /api/messages?box=...</code>、单条命中 <code>directMessages</code> 三种触发条件，且<strong>必须置于 <code>RESOURCES</code> 通用 CRUD 循环之前</strong>；不带 <code>toUserId</code> 原样落 v1 留言板。</li><li>隔离：定向私信物理写入 <code>directMessages</code>，不进 v1 <code>messages</code> → D-08 由数据结构天然保证。</li><li>收口：所有 L1 端点强制经 <code>authorizeV2(engine, ctx, spec)</code>，禁止端点内散写可见性判断。</li></ul>
+<p><strong>理由</strong>：方向 B 会推翻 17 项回归的路径/errCode/字段裁剪断言，须重写既有测试，违背硬约束；纯 C 需复制统一响应、幂等、审计 fail-closed、脱敏、认证门禁五套机制，与「单一 <code>engine.route()</code> 分发链」既有资产相悖。A+ 同时满足产品侧 5.6 五条不可让渡约束，且把「两套判定易漏放」这一核心风险收敛到单点。</p>
+<h1 id="section-3">T-xx 待定项主理人裁决（Phase 2 按此执行）</h1>
+<table>
+<thead><tr><th>编号</th><th>裁决</th></tr></thead>
+<tbody>
+<tr><td>T-03</td><td><strong>禁用 <code>application/zip</code></strong>（架构 §4.7 白名单含 zip 与 T-03 默认假设「zip 暂不允许」矛盾，以本裁决为准，安全优先，避免可执行/压缩包绕过）。单文件 ≤6MB 二进制 / base64 ≤8MB；MIME 白名单 = <code>image/png|jpeg|webp|gif</code>、<code>application/pdf</code>、<code>application/msword</code>、<code>application/vnd.openxmlformats-officedocument.*</code>、<code>application/vnd.ms-excel</code>、<code>text/plain</code>；本期不引入 multipart。</td></tr>
+<tr><td>T-05</td><td>v1 <code>projects</code> 两个演示项目保持 L0 冻结；90 组为 v2 独立业务上下文。<code>legacyProjectId</code> 仅建立 <code>PG-001 → prj-001</code>、<code>PG-002 → prj-002</code> 两条演示映射，其余为空。<strong>封存计时以组级 <code>flowStates.completedAt</code> 为准，不得依赖 v1 <code>projects.status</code></strong>（否则 90 组共享 2 个状态会导致封存误触发）。</td></tr>
+<tr><td>T-09</td><td><code>/api/health.users</code> 保持 v1 语义 = 6；201 账号统计放新增 <code>accounts.total=201</code>。QA 按 <code>accounts</code> 断言，不按 <code>users</code>。</td></tr>
+<tr><td>T-10</td><td><strong>非 ADMIN 不下发他人 userId 全量</strong>：<code>GET /api/groups</code> 的 <code>items[].designatedMembers</code> 对非 ADMIN 必须省略或为 <code>null</code>，只给 <code>memberCount</code> + 本人角色摘要；成员明细只走 EP-15 且限本组指定成员。§4.5 EP-13 契约表中的 <code>designatedMembers:{...}</code> 仅对 ADMIN 成立。QA 须断言此点。</td></tr>
+<tr><td>T-13</td><td>采纳 D-02 W1~W5，并把 <code>ARCHIVE_WRITE_ROLES</code> 落为配置化常量，具体映射冻结如下（均满足「写 ⊆ 读」）：<code>ADMIN</code> 9 类全写；<code>OWNER</code> 仅 <code>project_contract</code>/<code>material_contract</code>/<code>labor_agreement</code>（签署）；<code>DESIGN</code> 仅 <code>drawings</code>/<code>documents</code>/<code>budget</code>；<code>SUPERVISOR</code> 仅 <code>documents</code>/<code>warranty</code>；<code>SUPPLIER</code> 仅 <code>material_contract</code>/<code>settlement</code>（回传）；<code>CONTRACTOR</code> 仅 <code>labor_agreement</code>/<code>settlement</code>（回传）；<code>acceptance</code> <strong>仅 ADMIN</strong> 可写。所有写另需满足「本组指定成员 + 正确 projectId + Idempotency-Key + 审计」。</td></tr>
+<tr><td>T-02</td><td>验证入口 = 公司 Code + 项目组编号双因子只读核验，短时效票据（300s）仅可用于脱敏摘要白名单，<strong>不发放会话、不替代登录、不返回业务资料</strong>；<code>shareToken</code> 为可选第三因子。</td></tr>
+<tr><td>T-04</td><td>200 个内置指定成员账号默认 <code>APPROVED</code>、不可自助注册（自助注册仍写 <code>users</code> 且 <code>PENDING</code>）；本期不提供改密；停用仅作用于 v1 <code>users</code> 演示账号。</td></tr>
+<tr><td>T-12</td><td>9 类档案每类至少 1 条演示数据，<strong>含仅 ADMIN 可见的 <code>acceptance</code></strong>，以支撑 54 格参数化断言。</td></tr>
+<tr><td>T-15</td><td>QA 报告须记录压测机配置（CPU/内存/Node 版本/并发模型）后给实测 P95，不得给无基线的绝对值承诺。</td></tr>
+<tr><td>T-16</td><td><strong>本期不新增 CSP 响应头</strong>（避免 <code>style-src</code> 误伤前端内联样式、破坏 6 项 UI 回归）；登记为后续安全加固项，写进交付方案风险清单。</td></tr>
+<tr><td>T-18</td><td>EP-06 / EP-17 / EP-30 / EP-66 四个可选端点<strong>纳入本期</strong>。</td></tr>
+<tr><td>T-01/T-06/T-07/T-08/T-11/T-14/T-17</td><td>采纳架构侧默认假设：本地模拟备份且 <code>uploadedToCloud:false</code>、<code>lang='zh-CN'</code> 不支持即手动输入、5s 短轮询、本期禁止 LLM、客服工单并入 <code>serviceChats</code>、仅追加 <code>viewport-fit=cover</code> 不做 PWA、文档按 D-04 双层口径统一措辞。</td></tr>
+</tbody></table>
+<h1 id="section-4">主理人核验补充（架构侧抽样）</h1>
+<ul><li>§0.2 文件边界冻结表与 Phase 0 冻结口径一致；§0.3 依赖方向单向无环（<code>flow.js</code> 不 import <code>engine.js</code>）。✅</li><li>§附录 C 跨文件导出契约给出 12 条硬约定，<code>store.js</code> 必须再导出 <code>createSeed</code>（否则 <code>engine.js</code> 现有 import 解析失败、17 项回归全挂）——已列为 Phase 2 第一优先级。✅</li><li>§4.3~4.7 API 契约逐条给出 method/path/入参/出参/权限/错误码/幂等，可直接编码。✅</li><li>发现并裁决 1 处文档内部矛盾（T-03 zip 白名单，见上表）。⚠️</li><li>发现 1 处契约表述含糊（EP-13 非 ADMIN 的 <code>designatedMembers</code> 下发范围，已由 T-10 裁决收口）。⚠️</li></ul>
+<h1 id="section-5">架构侧二次修订确认（集成阶段必查）</h1>
+<p>架构师在回传后主动修订了 <code>docs/phase1_architecture_20261205_v1.md</code>（1441 → 1443 行），主理人已抽样核验改净，以下三条并入集成验收清单：</p>
+<table>
+<thead><tr><th>编号</th><th>修订</th><th>集成核验项</th></tr></thead>
+<tbody>
+<tr><td>C-01</td><td><strong>越权 errCode 收口</strong>：54 格「无」格统一 403 <code>PERMISSION_DENIED</code>，<code>ARCHIVE_TYPE_FORBIDDEN</code> 废弃、细分原因仅可放 <code>data.reason</code></td><td>grep 全库确认 <code>ARCHIVE_TYPE_FORBIDDEN</code> 不作为 errCode 下发；54 格参数化断言只认 <code>PERMISSION_DENIED</code></td></tr>
+<tr><td>C-02</td><td><strong>能搜索 ⊆ 能查看</strong>：EP-16 人员搜索结果只含成员身份信息（<code>userId/name/role/roleLabel/phone(masked)</code>），<strong>不得携带任何档案内容或档案引用</strong>，避免成为绕过 54 格的旁路</td><td>断言 EP-16 响应体不含 <code>archives</code>/<code>fileIds</code>/<code>archiveRef</code> 等键</td></tr>
+<tr><td>C-03</td><td><strong>V-06 资源映射</strong>：<code>progress → flowSteps</code>、<code>changes → plans + archives.type='documents'</code>、<code>customers → groups + groupMembers</code>；<strong>不重命名/不替换 v1 资源</strong></td><td>确认 <code>/api/{progress,changes,customers}</code> 旧端点仍可用且 17 项回归全绿</td></tr>
+</tbody></table>
+<p><strong>主理人确认</strong>：D-01 已在本文档「D-01 补裁」章节生效（采纳 A+），T-01~T-18 全部裁决完毕写入「T-xx 待定项主理人裁决」，Phase 2 派发单已按裁决下发，架构侧无需再等待补裁。</p>
+<h1 id="section-6">Phase 1 二次复核补裁（产品侧 v1.1 发现的三项）</h1>
+<p class="quote">来源：<code>scenario-product-manager</code> 精读架构文档后的 N-01/N-02/N-03。主理人已逐条对照架构原文核验，N-01 / N-02 属实且<strong>会让用户硬需求失效</strong>，必须裁决；N-03 已由架构师自行收口（见 C-01）。</p>
+<h2 id="section-7">Q-17 / N-02 裁决：封存扫描主体必须是 90 个 v2 项目组（修订 §5.5 ④ 与 §4.10）</h2>
+<p><strong>事实</strong>：<code>docs/phase1_architecture_20261205_v1.md</code> §5.5 ④ 的伪代码为</p>
+<p><code>scanSealCandidates(d, now) { return d.projects.filter(p =＞ p.status === 'COMPLETED' &amp;&amp; monthsSince(p.completedAt, now) ＞= 3).map(p =＞ p.id); }</code>；</p>
+<p>§4.10 也写「计时起点 = 项目主状态进入 <code>COMPLETED</code> 的时间戳」。但 v1 <code>d.projects</code> 只有 2 条演示记录、<strong>种子里没有 <code>completedAt</code> 字段</strong>，90 个 v2 项目组根本不在这个集合里。照抄将导致「竣工三个月后封存归档」对 90 组全部不可触发，用户第 12 条完全落空。</p>
+<p><strong>裁决</strong>（T-05 的强制细化，优先于架构 §4.10 与 §5.5 ④ 的 v1 表述）：</p>
+<ol><li><code>scanSealCandidates(d, now)</code> <strong>必须遍历 <code>d.groups</code>（90 条 <code>PG-001~PG-090</code>）</strong>，以每条组对应的 <code>flowStates.completedAt</code>（<strong>组级独立计时</strong>）判定 <code>monthsSince(completedAt, now) ＞= 3</code>，返回组 code 列表；</li><li><code>sealProject</code> 的资格校验、<code>POST /api/archive/seal/preview</code> 的 <code>eligible/completedAt/eligibleAt</code> 同样取组级 <code>completedAt</code>，<strong>不得依赖 v1 <code>d.projects.status</code></strong>（90 组共享 2 个演示项目状态会误触发 / 漏触发）；</li><li>清空动作按 <code>projectId</code>（组 code）隔离，只清<strong>该组</strong>的 v2 集合，不动其他 89 组、不动 v1 冻结集合；</li><li>封存顺序事务（先写包 → 审计 → 再清空 → 写索引，失败不清空）与 append-only 语义不变。</li></ol>
+<h2 id="section-8">Q-16 / N-01 裁决：报价清单是定向流程单据，不是 budget 档案（修订 D-06 的归类）</h2>
+<p><strong>事实</strong>：架构 §5.1 把 <code>quotes</code> 标为「金额按 <code>budget</code> 读矩阵裁剪」、§6.4 写「9 类档案金额类按 <code>budget</code> 读矩阵置 <code>null</code>」；若套到 <code>quotes</code>，材料供应 / 施工人员对 <code>budget</code> 恰为「无」，被指定的收件人读不到 <code>unitPrice</code>，用户第 13 条 S-05「发送工程量报价清单」与 S-06「回复业主 / 互相议价 / 报价确定」直接断链。此外 EP-46 的 <code>archiveRef:{type:'documents', id}</code> 把清单归档进 <code>documents</code>（9 类档案中<strong>全员可读</strong>的一类），会把单价泄露给设计 / 监理等第三方，反而违反第 9 条「屏蔽第三方」。</p>
+<p><strong>裁决</strong>：</p>
+<ol><li><strong><code>quotes</code> 是定向流程单据，不属于 <code>budget</code> 档案，不受 54 格读矩阵裁剪</strong>。其 <code>items[].unitPrice</code> / <code>totalAmount</code> 仅对「该报价单的<strong>指定收发双方</strong> + 本组 OWNER + ADMIN」可见；非参与方、同组其他成员、跨组成员一律不下发（保持第 9 条单向隔离）。金额裁剪不得调用 <code>canArchive(role,'budget')</code>。</li><li><strong>显式修订 D-06 中「报价清单归入定向消息 + <code>documents</code> 归档」的归类</strong>：完整清单（含单价）<strong>只保留在 <code>quotes</code> 定向上下文</strong>，<strong>不进 9 类档案库的 <code>documents</code></strong>。EP-46 的 <code>archiveRef:{type:'documents', id}</code> 只允许写入<strong>脱敏摘要</strong>（清单名称、条目数量、版本、生成时间；<strong>禁止含 <code>unitPrice</code>、<code>totalAmount</code>、收件人明细</strong>），用于流程留痕，不构成绕过 54 格或定向隔离的旁路。</li><li><code>GET /api/flow/quotes</code>、<code>POST /api/flow/quotes/{id}/reply|negotiate|finalize</code> 一律按上述口径；<code>shapeRecord</code> 的 v2 分支对 <code>resource==='quotes'</code> 只做手机号/证件号脱敏，不做金额置空。</li><li><strong>54 格矩阵本身一格不改</strong>（D-03 仍生效，<code>budget</code> 仍仅 ADMIN/OWNER/DESIGN 可读）；本裁决只是把「定向流程单据」与「9 类档案库」两个不同作用域切开，不是放宽权限。</li></ol>
+<h2 id="section-9">T-04 补充裁决</h2>
+<p><code>accounts.total === 201</code> <strong>只统计 <code>groupAccounts</code> 中的内置指定成员账号</strong>；自助注册写入 v1 <code>users</code> 的 <code>PENDING</code> 账号<strong>不计入</strong>该硬指标池（否则 QA 断言会随测试注册行为漂移）。若确需限定"每个项目组最多 1 名业主"，由 <code>designatedMembers</code> 的 1:1 绑定保证（D-05），不引入额外全局唯一约束以免影响跨组复用场景。</p>
+<h2 id="section-10">产品侧三条提醒的处理</h2>
+<ul><li>「T-10 不得借 AC-03 验收之名对非 ADMIN 下发全量成员列表」→ <strong>维持 T-10 原裁决</strong>，AC-03 的 201 账号断言由 <code>GET /api/health</code> + ADMIN 域的 <code>/api/admin/accounts</code> 满足，不放宽。</li><li>「T-12 夹具必须 9 类齐全含 <code>acceptance</code>」→ 已在 T-12 裁决内，并写入 data-engineer 派发单。</li><li>「N-03 errCode 分裂」→ 架构师已统一为 403 <code>PERMISSION_DENIED</code>，主理人核验见 C-01。</li></ul>
+<h2 id="section-11">执行安排</h2>
+<p>这两条修正<strong>已在主理人集成核验清单中置顶</strong>。为避免打断 Phase 2 三名成员正在进行的编码（唤醒后可能丢失原任务上下文），修正指令将在各成员回报完成、进入 idle 后由主理人精确下发（附文件路径、函数名、错误原文与裁决口径），并在集成阶段逐项实测：① 90 组均能进入封存候选且按组隔离清空；② 指定供应商/施工人员能读到报价单价，第三方读不到；③ <code>documents</code> 归档摘要不含任何金额字段。</p>
+<h1 id="section-12">D-09 裁决：越权返回码的场景级二分规则（N-03 收口）</h1>
+<p><strong>冲突事实</strong>（主理人已逐行核验）：<code>docs/phase1_architecture_20261205_v1.md</code> §6.5 同一张表中，第一行写「角色无权限 / 54 格『无』格 / <strong>下载 ⊆ 查看失败</strong> → 403 <code>PERMISSION_DENIED</code>」，第四行写「<strong>越权读单条私信 / 附件 / 档案</strong> → 404 <code>NOT_FOUND</code>」。同一个「无」格档案的附件下载同时命中两行，Phase 3 参数化用例（尤其 R-13「对 23 个『无』格档案附件逐一断言」）会在 403 与 404 之间分裂。C-01 只解决了 errCode <strong>名称</strong>收口，未解决 <strong>场景</strong>分工。</p>
+<p><strong>裁决（采纳产品侧 AC-06 定稿，升格为主理人裁决，优先于架构 §6.5 现有表述）</strong>：</p>
+<table>
+<thead><tr><th>层级</th><th>判定内容</th><th>返回</th><th>典型场景</th></tr></thead>
+<tbody>
+<tr><td><strong>类型级</strong>（54 格 ACL）</td><td><code>canArchive(role, type)</code> 不通过</td><td><strong>403 <code>PERMISSION_DENIED</code></strong></td><td><code>GET /api/archives?type=acceptance</code> 由业务角色发起；业务角色下载 <code>acceptance</code> 类型附件；列表/搜索/下载的类型前置判定</td></tr>
+<tr><td><strong>实例级</strong>（具体 id / 收发方 / 附件实例）</td><td>类型权限通过，但该实例不在本人可见范围</td><td><strong>404 <code>NOT_FOUND</code></strong>（不泄露存在性）</td><td>非收发方读单条私信 <code>dm-011</code>；他人 <code>fileId</code> 的实例归属校验；记录 id 不存在</td></tr>
+<tr><td>跨项目组 / 越出可见范围</td><td>组上下文不通过</td><td><code>403 PROJECT_OUT_OF_SCOPE</code> / <code>NOT_GROUP_MEMBER</code></td><td>沿用 v1，不变</td></tr>
+<tr><td>已封存项目资料</td><td>封存后普通端点读取</td><td><code>410 SEALED</code> 或 <code>404 NOT_FOUND</code></td><td>不变</td></tr>
+</tbody></table>
+<p><strong>执行顺序（硬约束）</strong>：附件下载 / 单条读取必须<strong>先做类型级 <code>canArchive</code> 判定（不通过即 403）→ 再做实例级归属判定（不通过 404）</strong>，不得颠倒，否则「无」格会被误报成 404，让 23 个「无」格的参数化断言假通过或分裂。</p>
+<p><strong>反向对照（防假通过，写入 Phase 3 用例）</strong>：对每个「无」格，先以 ADMIN 用同一 <code>id</code> 读到该记录（证明数据确实存在），再以业务角色读同一 <code>id</code> 得到 <strong>403</strong>；排除「因夹具无数据而 404」被误判为权限生效。R-13 对 23 个「无」格档案附件<strong>逐一断言 403</strong>（不是 404）。夹具必须 9 类齐全含 <code>acceptance</code>（T-12）。</p>
+<h1 id="section-13">A+ 接受条件（产品侧 §12.5 提出，主理人采纳）</h1>
+<ol><li>六角色 <strong>F-12 定向发送界面必须强制携带 <code>toUserId</code></strong>；v1 广播留言板（<code>/api/messages</code> 不带 <code>toUserId</code> 的 L2 回落）<strong>仅作为 17 项回归的 L0 兼容路径保留，不得成为私信旁路</strong>；S-05 工程量报价清单<strong>必须走定向通道</strong>（EP-46 <code>toUserIds</code> 指定收件人）。</li><li><strong>广播能力不进六角色新私信界面 / 客服浮窗，也不进本期验收范围</strong>；前端不得提供群发、抄送、全组广播入口。</li><li>与既有 L2 叠加裁决不冲突：兼容端点保留 ≠ 新界面暴露；集成核验时须断言「新前端无任何不带 <code>toUserId</code> 的发送入口」。</li></ol>
+<h1 id="section-14">Phase 1 收口声明</h1>
+<ul><li><strong>D-01 已补裁并生效</strong>（采纳 A+，见本文档「D-01 补裁」章节）；<strong>N-01 / N-02 已裁决</strong>（见「Phase 1 二次复核补裁」）；<strong>N-03 已由 D-09 收口</strong>；T-01~T-18 已全部裁决。产品侧与架构侧无需再等待补裁，也不必再为这三项重复发出提醒。</li><li>架构文档中残留的旧表述（§5.1 <code>quotes</code> 金额裁剪、§5.5 ④ 扫描伪代码、§4.10 计时口径、§6.5 403/404 场景）由 system-architect 按本裁决统一修订；<strong>以 <code>docs/phase1_decisions_20261205_v1.md</code> 为准</strong>，Phase 2 实现与 Phase 3 用例一律按裁决执行。</li><li>产品侧 §12.5 的三项遗留（D-01 补裁、N-01、N-02/N-03）至此全部闭环，Phase 4 汇编时以本裁决文件为唯一裁决索引。</li></ul>
+<h1 id="section-15">D-09 最终裁决：否决「按端点形态二分」，维持「按权限层级二分」</h1>
+<p><strong>冲突事实</strong>：system-architect 在 N-03 修订中把越权码统一为「<strong>集合 / 列表 / 搜索越权 → 403；单条 / 下载越权 → 404，且与『记录不存在』响应完全一致</strong>」，并写入 §6.4、EP-33、§7.3、R-13、§附录 B。这与已生效的 <strong>D-09（类型级 403 / 实例级 404）</strong> 及产品侧已定稿的 <strong>AC-06</strong> 直接冲突：同一个业务角色下载 <code>acceptance</code> 类型附件，架构新稿要求 404，D-09 / AC-06 要求 403，Phase 3 参数化用例无法同时成立。</p>
+<p><strong>裁决：维持 D-09，否决「按端点形态二分」</strong>。附件下载 / 单条读取必须按<strong>权限层级</strong>分两步判定：</p>
+<ol><li><strong>先做类型级 <code>canArchive(role, archive.type)</code></strong>：54 格「无」格不通过 → <strong>403 <code>PERMISSION_DENIED</code></strong>，响应体不含该档案任何字段；</li><li>类型级通过后，<strong>再做实例级归属判定</strong>（具体 id 不存在、非收发方、附件实例不属于本人可见范围）→ <strong>404 <code>NOT_FOUND</code></strong>（不泄露存在性）；</li><li>跨组 / 越出可见范围仍 <code>403 PROJECT_OUT_OF_SCOPE</code> / <code>NOT_GROUP_MEMBER</code>；已封存资料 <code>410 SEALED</code> 或 404。</li></ol>
+<p><strong>理由（含被否决方案及代价）</strong>：</p>
+<ul><li>按端点形态二分会让<strong>同一个类型级权限</strong>在 <code>/api/archives?type=acceptance</code>（403）与 <code>/api/files/{id}/download</code>（404）返回不同码，前端错误提示与 QA 断言都要按端点分别分支，语义不自洽；</li><li>一律 404 时，若 T-12 夹具漏了某类档案，业务角色请求同样返回 404，容易被误判为「权限生效」，虽可用反向对照补救，但把「权限不足」与「夹具缺数据」混成同一响应，可观测性差；</li><li>产品 §8 AC-06 已按 D-09 定稿（含「档案附件下载须先做类型级判定」与「ADMIN 同 id 读到的反向对照」），<code>docs/phase1_decisions_20261205_v1.md</code> 的 D-09 已生效；改回 404 需同时推翻产品文档、裁决文件与 Phase 3 用例三处，改动面与返工风险更大；</li><li>本平台是内部工程协同系统（非公网高对抗场景），类型级 403 不会泄露具体文件是否存在，只表明「该角色无权访问此类档案」，不违背不泄露实例存在性的初衷。</li></ul>
+<p><strong>执行要求</strong>：<code>docs/phase1_architecture_20261205_v1.md</code> 中 §6.4「9 类档案『无』格（单条 / 下载）→ 404」、EP-33 错误码列、§7.3 安全口径、R-13、§附录 B 检查清单，一律改为「<strong>类型级 403 → 实例级 404</strong>」两步口径；R-13 明确「qa 对 23 个『无』格档案附件逐一断言 <strong>403</strong>，并用 ADMIN 同 id 反向对照」。<code>GET /api/files/{他人id}/download</code>（类型权限通过、实例不属本人）仍断言 404，两者不矛盾。</p>
+<p><strong>裁决链</strong>：D-09 ＞ 架构文档任何表述 ＞ 成员默认假设。<code>authorizeFileDownload(fileId, token)</code> 内部必须先按 <code>attachments.refType</code> 找到档案类型并跑 <code>canArchive</code>，再判实例归属。</p>
+<h1 id="section-16">补记：架构侧 EP-86 与 Q-16 的确认</h1>
+<ul><li><strong>EP-86 <code>POST /api/admin/groups/{id}/transition</code></strong>（仅 ADMIN，复用 v1 <code>PROJECT_TRANSITIONS</code>，写 <code>groups.completedAt</code>）<strong>予以采纳</strong>，API 契约由 85 条增至 86 条。它把「组级独立计时」落成可执行端点，是 Q-17 / N-02 裁决的正确落地形式；主理人 Q-17 裁决中「<code>flowStates.completedAt</code>」的表述<strong>统一更正为 <code>groups.completedAt</code></strong>（同一语义：组级、每组独立、不依赖 v1 <code>projects</code>），以架构 EP-86 为唯一判据，避免 Phase 3 按两个字段断言。</li><li><strong>Q-16 / T-19</strong>：报价清单 <code>unitPrice</code> <strong>不受 <code>budget</code> 读矩阵裁剪</strong>，见「Q-16 / N-01 裁决」；架构侧「流程单据 vs 静态档案库两条独立可见性通道」的表述与该裁决一致，予以确认。<code>quotes/contracts/plans</code> 对定向参与方不裁剪金额，<code>archives</code> 归档后仍按 54 格，SUPPLIER/CONTRACTOR 仍不可读 <code>budget</code> 档案。</li><li><strong>D-01 早已补裁生效</strong>（A+），Q-16 已裁，架构侧无需再等待主理人补裁。</li></ul>
+<h1 id="section-17">D-10 裁决：封存扫描主体与计时真值源（最终收口，消除「两个字段」歧义）</h1>
+<p><strong>背景</strong>：Q-17 原文写「遍历 <code>d.groups</code>」、补记写「<code>groups.completedAt</code> 唯一判据」，而 backend 实现是「<code>flowStates</code> 90 条主源 + EP-86 双写 <code>groups.completedAt</code> fallback」。<code>flowStates</code> 与 <code>groups</code> 各 90 条一一对应、结果等价，但「双真值源」正是补记要避免的——Phase 3 会按两个字段写断言造成分裂。</p>
+<p><strong>裁决（采纳架构师 A 路径 + 精度放宽）</strong>：</p>
+<ol><li><strong>扫描主体 = <code>d.groups</code>（90 条）</strong>；判定链与 Phase 3 断言<strong>唯一</strong>使用 <code>groups.completedAt</code>；</li><li>EP-86 组级推进到 <code>COMPLETED</code> 时<strong>双写</strong> <code>groups.completedAt</code> 与 <code>flowStates.completedAt</code> 被允许保留（值一致），但 <code>flowStates.completedAt</code> 只是<strong>兼容落点，不参与任何判定与断言</strong>；强制移除双写属过度约束，不做；</li><li><code>getCompletedAt</code> / <code>scanSealCandidates</code> 主源切换为 <code>groups.completedAt</code>，<code>flowStates.completedAt</code> 仅作 fallback（不删除，防旧数据）；</li><li>Phase 3 断言口径：① <code>scanned===90</code> 只证明遍历，必须另有「至少 1 组竣工满 3 个月成为候选」的断言（如把 PG-001 的 <code>completedAt</code> 置为 130 天前，断言 <code>candidates=['PG-001']</code> 且不串组）；② 计时字段只断 <code>groups.completedAt</code>。</li><li><strong>补充定论（2026-11-13，消除派发歧义）</strong>：第 3 点的 fallback 语义 = <strong>groups.completedAt 为空时，flowStates.completedAt 满期的组仍进候选</strong>（防 EP-86 双写上线前的存量数据漏扫）。这是特性不是缺陷，Phase 3 应按三分支写断言：① groups 主源满期 → 候选；② 仅 flowStates 满期（groups 无值）→ 仍候选（fallback 正向断言）；③ 两字段皆无 → 不入候选（唯一负向对照）。</li></ol>
+<p><strong>同时确认（D-09 单条读取）</strong>：<code>GET /api/archives/{id}</code> 对 54 格「无」格（如业务角色读 <code>acceptance</code> 单条、记录确实存在）必须返回 <strong>403 <code>PERMISSION_DENIED</code></strong>（类型级前置）；404 仅用于「类型级已通过后的实例级」（id 不存在、非本组、非收发方）。backend 报的「单条 404」是其 <code>spec.single</code> 分支沿用了架构旧表述，已认领修正，修正后 Phase 3 按 D-09 四分支写用例：</p>
+<ul><li>业务角色读「无」格类型<strong>列表/搜索/单条</strong> → 403 <code>PERMISSION_DENIED</code></li><li>业务角色<strong>下载「无」格类型附件</strong> → 403 <code>PERMISSION_DENIED</code></li><li>类型级通过但 id 不存在 / 他人实例 / 非收发方 → 404 <code>NOT_FOUND</code></li><li>类型级通过且属本人 → 200</li></ul>
+<h1 id="section-18">主理人核验记录（抽样，防止成员自报偏差）</h1>
+<ul><li>已逐格核对 <code>docs/phase1_product_20261205_v1.md</code> §5.2 的 9×6=54 格：与需求纪要_20261205_v1第 14 条原文逐行一致，31 <code>r</code> / 23 <code>—</code>，<code>acceptance</code> 5 个业务角色全为 <code>—</code>，未放宽。✅</li><li>已核对 §4.1 硬指标：项目组 90、材料 25、施工 25 精确；账号合计 201 的算术为 90+30+30+25+25=200 +1 管理员 = 201。✅</li><li>已核对 §0.2 需求追溯表：第 3~15 条均映射到 F-xx / AC-xx，无缩减。✅</li><li>已核对 §4.3 判定链 7 步与 §4.4「账号跨组复用 ≠ 跨组可见」边界：与 A8 一致，且显式指出「按 <code>projectIds</code> 取并集」是常见实现错误，Phase 2/3 须重点断言。✅</li></ul>
+<h1 id="section-19">集成硬约束（主理人实测补充，非成员产出）</h1>
+<ol><li>既有 <code>tests/ui.test.mjs</code> 用 <code>vm</code> 沙箱加载 <code>public/app.js</code>，沙箱仅提供有限 DOM/全局对象（console、setTimeout、URL、Blob、FormData、Event、Date、Math、JSON、encodeURIComponent、confirm、fetch、document.getElementById/querySelector/querySelectorAll/createElement/addEventListener、window.addEventListener、location、localStorage、navigator.clipboard）。</li><li>因此新增的语音识别（<code>SpeechRecognition</code>/<code>webkitSpeechRecognition</code>）、铃声（<code>Audio</code>/<code>AudioContext</code>）、通知（<code>Notification</code>）、照片上传（<code>FileReader</code>/<code>camera</code>）、<code>matchMedia</code> 等浏览器能力，<strong>必须做 <code>typeof X !== 'undefined'</code> 能力守卫并保留文字输入/静音降级</strong>，否则 6 项前端回归会直接抛 <code>ReferenceError</code>。</li><li>既有测试依赖的端点与 errCode 已被提取为兼容清单（<code>/api/health</code>、<code>/api/meta</code>、<code>/api/auth/<em></code>、<code>/api/overview</code>、<code>/api/{projects,customers,budgets,materials,messages,changes,warranty}</code>、<code>/api/projects/{id}/transition</code>、<code>/api/shares</code>、<code>/api/public/share/</em></code>、<code>/api/admin/*</code>；<code>CERTIFICATION_REQUIRED</code>、<code>AUDIT_WRITE_FAILED</code>、<code>PERMISSION_DENIED</code>、<code>INVALID_TRANSITION</code> 等），Phase 2 不得改写其语义。</li></ol>
+</section>
+</body>
+</html>

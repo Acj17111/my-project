@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>对照表 · flow.js 与 auth.js 的同名定义</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">对照表 · flow.js 与 auth.js 的同名定义</p>
+<p class="cover-meta">用途：<strong>改权限、流程、档案类型之前，先查这张表。 <code>flow.js</code> 里这些导出值是<strong>「主源优先、否则兜底」</strong>算出来的，<code>auth.js</code> 才是主源。 <strong>改一处不改另一处，运行时看不出变化</strong> —— 因为默认走的是 auth 那份。</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、核心机制</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、12 组对照表</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">按性质分组</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、兜底常量的物理位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">四、一键核对脚本</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">更省事的方式：一键全量体检</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">五、改动时的检查清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">六、为什么容易漏</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>核对日期</td><td>2026-12-07</td></tr>
+<tr><td>核对方式</td><td>逐条比对 <code>JSON.stringify(Auth[x])</code> 与 <code>JSON.stringify(Flow[export])</code></td></tr>
+<tr><td>组数</td><td><strong>12 组</strong>，当前<strong>全部一致</strong></td></tr>
+<tr><td>取值逻辑位置</td><td><code>shared/flow.js:113-125</code></td></tr>
+</tbody></table>
+<h1 id="section-1">一、核心机制</h1>
+<table class="code"><tbody><tr><td>
+// shared/flow.js:113<br>const pickArray = (v, fb) =&gt; (Array.isArray(v) &amp;&amp; v.length ? v : fb);
+</td></tr></tbody></table>
+<p>两种分支写法，<strong>语义不同</strong>：</p>
+<table>
+<thead><tr><th>分支</th><th>写法</th><th>什么时候退兜底</th></tr></thead>
+<tbody>
+<tr><td><strong>pickArray</strong></td><td><code>pickArray(Auth.X, FALLBACK_X)</code></td><td>Auth 里<strong>不是数组，或空数组</strong></td></tr>
+<tr><td><strong>typeof 对象判断</strong></td><td><code>(Auth.X &amp;&amp; typeof Auth.X === 'object') ? Auth.X : FALLBACK_X</code></td><td>Auth 里<strong>不是对象</strong>（空对象 <code>{}</code> 仍算有效，会用 Auth 的）</td></tr>
+</tbody></table>
+<p><strong>关键差异</strong>：若 <code>Auth.ARCHIVE_TYPES = []</code>（空数组），会退兜底；</p>
+<p>但若 <code>Auth.ARCHIVE_LABELS = {}</code>（空对象），<strong>不会退兜底</strong>，得到空对象。</p>
+<h1 id="section-2">二、12 组对照表</h1>
+<table>
+<thead><tr><th>#</th><th><code>flow.js</code> 导出</th><th><code>auth.js</code> 主源</th><th><code>flow.js</code> 兜底</th><th>分支</th><th>规模</th><th>当前状态</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>ARCHIVE_TYPES</code></td><td><code>ARCHIVE_TYPES</code></td><td><code>FALLBACK_ARCHIVE_TYPES</code></td><td>pickArray</td><td>9 项</td><td>✅ 一致</td></tr>
+<tr><td>2</td><td><code>ARCHIVE_LABELS</code></td><td><code>ARCHIVE_LABELS</code></td><td><code>FALLBACK_ARCHIVE_LABELS</code></td><td>typeof</td><td>9 键</td><td>✅ 一致</td></tr>
+<tr><td>3</td><td><code>ARCHIVE_MATRIX</code></td><td><code>ARCHIVE_MATRIX</code></td><td><code>FALLBACK_ARCHIVE_MATRIX</code></td><td>typeof</td><td>9 键</td><td>✅ 一致</td></tr>
+<tr><td>4</td><td><code>ARCHIVE_WRITE_ROLES</code></td><td><code>ARCHIVE_WRITE_ROLES</code></td><td><code>FALLBACK_WRITE_ROLES</code></td><td>typeof</td><td>9 键</td><td>✅ 一致</td></tr>
+<tr><td>5</td><td><code>MAIN_STEPS</code></td><td><code>FLOW_MAIN_STEPS</code></td><td><code>FALLBACK_MAIN_STEPS</code></td><td>pickArray</td><td>10 项</td><td>✅ 一致</td></tr>
+<tr><td>6</td><td><code>SUB_STAGES</code></td><td><code>FLOW_SUB_STAGES</code></td><td><code>FALLBACK_SUB_STAGES</code></td><td>pickArray</td><td>12 项</td><td>✅ 一致</td></tr>
+<tr><td>7</td><td><code>GUARDS</code></td><td><code>FLOW_GUARDS</code></td><td><code>FALLBACK_GUARDS</code></td><td>pickArray</td><td>8 项</td><td>✅ 一致</td></tr>
+<tr><td>8</td><td><code>ROLE_ENTRIES</code></td><td><code>ROLE_ENTRIES</code></td><td><code>FALLBACK_ROLE_ENTRIES</code></td><td>pickArray</td><td>9 项</td><td>✅ 一致</td></tr>
+<tr><td>9</td><td><code>NOTIFICATION_TYPES</code></td><td><code>NOTIFICATION_TYPES</code></td><td>内联数组（6 项）</td><td>pickArray</td><td>6 项</td><td>✅ 一致</td></tr>
+<tr><td>10</td><td><code>ATTACHMENT_CATEGORIES</code></td><td><code>ATTACHMENT_CATEGORIES</code></td><td>内联数组（5 项）</td><td>pickArray</td><td>5 项</td><td>✅ 一致</td></tr>
+<tr><td>11</td><td><code>PLAN_KINDS</code></td><td><code>PLAN_KINDS</code></td><td>内联数组（4 项）</td><td>pickArray</td><td>4 项</td><td>✅ 一致</td></tr>
+<tr><td>12</td><td><code>CONTRACT_TYPES</code></td><td><code>CONTRACT_TYPES</code></td><td>内联数组（4 项）</td><td>pickArray</td><td>4 项</td><td>✅ 一致</td></tr>
+</tbody></table>
+<h2 id="section-3">按性质分组</h2>
+<table>
+<thead><tr><th>组别</th><th>组号</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>档案相关</strong></td><td>1–4</td><td>类型、标签、读矩阵、写角色。改权限必查</td></tr>
+<tr><td><strong>流程相关</strong></td><td>5–7</td><td>主步骤、子阶段、守卫条件</td></tr>
+<tr><td><strong>角色</strong></td><td>8</td><td>角色清单</td></tr>
+<tr><td><strong>枚举类</strong></td><td>9–12</td><td>通知类型、附件分类、计划种类、合同类型</td></tr>
+</tbody></table>
+<p><strong>前 8 组的兜底是具名常量</strong>（<code>FALLBACK_*</code>，有明确位置）；</p>
+<p><strong>后 4 组的兜底是内联数组</strong>（直接写在取值表达式里，容易漏看）。</p>
+<h1 id="section-4">三、兜底常量的物理位置</h1>
+<p>前 8 组的兜底定义在 <code>flow.js</code> 里各有位置，改的时候要跳到这些行：</p>
+<table>
+<thead><tr><th>兜底常量</th><th>定义位置</th></tr></thead>
+<tbody>
+<tr><td><code>FALLBACK_ARCHIVE_TYPES</code></td><td><code>shared/flow.js:41</code></td></tr>
+<tr><td><code>FALLBACK_ARCHIVE_LABELS</code></td><td><code>shared/flow.js:45</code></td></tr>
+<tr><td><code>FALLBACK_ARCHIVE_MATRIX</code></td><td><code>shared/flow.js:51</code></td></tr>
+<tr><td><code>FALLBACK_WRITE_ROLES</code></td><td><code>shared/flow.js:59</code></td></tr>
+<tr><td><code>FALLBACK_MAIN_STEPS</code></td><td><code>shared/flow.js:67</code></td></tr>
+<tr><td><code>FALLBACK_SUB_STAGES</code></td><td><code>shared/flow.js:79</code></td></tr>
+<tr><td><code>FALLBACK_GUARDS</code></td><td><code>shared/flow.js:93</code></td></tr>
+<tr><td><code>FALLBACK_ROLE_ENTRIES</code></td><td><code>shared/flow.js:110</code></td></tr>
+</tbody></table>
+<p>第 9–12 组没有具名常量，兜底值就写在 <code>flow.js:122-125</code> 的取值表达式里。</p>
+<h1 id="section-5">四、一键核对脚本</h1>
+<p>已随本次改动提供：<strong><code>scripts/check_same_defs_20261207.mjs</code></strong></p>
+<table class="code"><tbody><tr><td>
+node scripts/check_same_defs_20261207.mjs
+</td></tr></tbody></table>
+<p><strong>当前实测输出</strong>（12 组全部一致）：</p>
+<table class="code"><tbody><tr><td>
+一致    ARCHIVE_TYPES            ← ARCHIVE_TYPES<br>一致    ARCHIVE_LABELS           ← ARCHIVE_LABELS<br>一致    ARCHIVE_MATRIX           ← ARCHIVE_MATRIX<br>一致    ARCHIVE_WRITE_ROLES      ← ARCHIVE_WRITE_ROLES<br>一致    MAIN_STEPS               ← FLOW_MAIN_STEPS<br>一致    SUB_STAGES               ← FLOW_SUB_STAGES<br>一致    GUARDS                   ← FLOW_GUARDS<br>一致    ROLE_ENTRIES             ← ROLE_ENTRIES<br>一致    NOTIFICATION_TYPES       ← NOTIFICATION_TYPES<br>一致    ATTACHMENT_CATEGORIES    ← ATTACHMENT_CATEGORIES<br>一致    PLAN_KINDS               ← PLAN_KINDS<br>一致    CONTRACT_TYPES           ← CONTRACT_TYPES<br>&nbsp;<br>12 组，0 组不一致
+</td></tr></tbody></table>
+<p>脚本在有不一致时 <strong>exitCode 非 0</strong>，可直接挂进 CI 或 pre-commit。</p>
+<h2 id="section-6">更省事的方式：一键全量体检</h2>
+<p>不用逐个跑脚本，一条命令覆盖 9 项：</p>
+<table class="code"><tbody><tr><td>
+npm run verify          # 全量（含测试，约 3.5 分钟）<br>npm run verify:quick    # 快速体检（跳过测试，约 3 秒）<br>npm run verify:defs     # 只查本文这 12 组
+</td></tr></tbody></table>
+<p>体检项包括：同名定义一致性 · 屏 46 偏差 · 窗口矩阵规模 · 菜单准入表 ·</p>
+<p>回收站保留期 · 文档三件套 · 文档图片引用 · 版本库干净度 · 全量测试。</p>
+<p>输出示例：</p>
+<table class="code"><tbody><tr><td>
+ ✓ 同名定义一致性　　　　　　　 12 组全部一致<br> ! 屏 46 偏差　　　　　　　 3 格不一致（待设计稿侧修订）<br> ✓ 窗口矩阵规模　　　　　　　　 40 格（w=20 / r=12 / null=8）<br> ...<br> 结论：WARN　9 项检查　失败 0　提醒 2
+</td></tr></tbody></table>
+<p><strong>结论分三级</strong>：PASS / WARN / FAIL。</p>
+<p>WARN 是已知待办（如屏 46 那 3 格），<strong>不阻塞交付</strong>，所以只有 FAIL 才让命令返回非零。</p>
+<h1 id="section-7">五、改动时的检查清单</h1>
+<p>改以下任一项时，<strong>必须同时改 <code>auth.js</code> 主源和 <code>flow.js</code> 兜底</strong>：</p>
+<ul><li>[ ] <code>ARCHIVE_TYPES</code> — 档案类型清单</li><li>[ ] <code>ARCHIVE_LABELS</code> — 档案类型中文名</li><li>[ ] <code>ARCHIVE_MATRIX</code> — 54 格读矩阵</li><li>[ ] <code>ARCHIVE_WRITE_ROLES</code> — 9 类档案的写角色</li><li>[ ] <code>MAIN_STEPS</code> — 流程主步骤（S-01…S-11）</li><li>[ ] <code>SUB_STAGES</code> — 流程子阶段（WF_01…WF_12）</li><li>[ ] <code>GUARDS</code> — 守卫条件（C1…C8）</li><li>[ ] <code>ROLE_ENTRIES</code> — 角色清单</li><li>[ ] <code>NOTIFICATION_TYPES</code> — 通知类型（内联兜底）</li><li>[ ] <code>ATTACHMENT_CATEGORIES</code> — 附件分类（内联兜底）</li><li>[ ] <code>PLAN_KINDS</code> — 计划种类（内联兜底）</li><li>[ ] <code>CONTRACT_TYPES</code> — 合同类型（内联兜底）</li></ul>
+<p>改完跑第四节的脚本，确认 0 组不一致。</p>
+<h1 id="section-8">六、为什么容易漏</h1>
+<table>
+<thead><tr><th>原因</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>命名不像兜底</strong></td><td><code>FALLBACK_ARCHIVE_TYPES</code> 尚可辨认，但 <code>MAIN_STEPS</code> / <code>GUARDS</code> 这种名字看不出是算出来的</td></tr>
+<tr><td><strong>主从关系反直觉</strong></td><td>直觉以为 <code>flow.js</code> 是流程定义、<code>auth.js</code> 是鉴权；实际主源在 auth</td></tr>
+<tr><td><strong>后 4 组无具名兜底</strong></td><td>内联数组写在表达式里，搜索 <code>FALLBACK_</code> 搜不到</td></tr>
+<tr><td><strong>失败是静默的</strong></td><td>只改一处时，运行时走的是另一份，结果「看起来正常」</td></tr>
+</tbody></table>
+<p><strong>相关文档</strong>：<code>docs/交接备注_三个易踩的坑_20261207_v1.md</code> 坑 ①</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

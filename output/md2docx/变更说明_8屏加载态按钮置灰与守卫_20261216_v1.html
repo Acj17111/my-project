@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 8 屏加载态按钮置灰 + 动作函数 mode 守卫</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 8 屏加载态按钮置灰 + 动作函数 mode 守卫</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、改了什么（一句话）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、逐屏改动</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">公共助手</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">修正一处检查器判据</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、为什么这么改（与 S33 同口径）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">四、验证</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261216-02</td></tr>
+<tr><td>日期</td><td>2026-12-16</td></tr>
+<tr><td>关联排查</td><td><code>docs/排查_按钮禁用态_加载中与空数据_20261216_v1.md</code>（<code>c69b11a</code>）</td></tr>
+<tr><td>变更类型</td><td>前端加载态保护（<strong>不改任何业务逻辑 / 接口 / 数据模型</strong>）</td></tr>
+<tr><td>涉及文件</td><td><code>public/v2/skeleton.js</code>、<code>tests/test_skeleton_pure.mjs</code>、<code>scripts/check_loading_button_disabled_20261216.mjs</code>、<code>scripts/selftest_loading_button_disabled_20261216.mjs</code></td></tr>
+<tr><td>改动量</td><td>见 <code>git show --stat</code>（skeleton.js 约 +60 行）</td></tr>
+<tr><td>需重启服务</td><td>否（纯前端静态文件）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、改了什么（一句话）</h1>
+<p>给排查报告列出的 <strong>8 个高风险屏</strong> 补上两步保护：</p>
+<ol><li><strong>loading 函数置灰动作按钮</strong>（新增公共助手 <code>loadingBtnsSet(el, sels)</code>，照 <code>s33Loading</code> 的写法抽出）</li><li><strong>动作函数入口加 <code>Sx.mode !== 'ok'</code> 守卫</strong>（兜底，防键盘/脚本触发或按钮状态未刷新）</li></ol>
+<p>顺带修正：<strong>S26 / S42 / S45 的 loading 原来没有设 <code>mode = 'loading'</code></strong>，导致重载时 <code>mode</code> 停留在上次的 <code>'ok'</code>、<code>render</code> 的 <code>mode !== 'ok'</code> 守卫不生效；本次一并补上。</p>
+<h1 id="section-2">二、逐屏改动</h1>
+<table>
+<thead><tr><th>屏</th><th>loading 置灰（<code>loadingBtnsSet</code>）</th><th>动作函数加 mode 守卫</th><th>补 <code>mode = 'loading'</code></th></tr></thead>
+<tbody>
+<tr><td><strong>S12</strong> 项目合同</td><td><code>#s12-create</code></td><td><code>createContract</code>、<code>signContract</code></td><td>原有</td></tr>
+<tr><td><strong>S13</strong> 报价清单</td><td><code>#s13-reply</code> <code>#s13-nego</code> <code>#s13-final</code> <code>#s13-send</code></td><td><code>quoteAction</code>、<code>sendQuote</code></td><td>原有</td></tr>
+<tr><td><strong>S14</strong> 档案管理</td><td><code>#s14-create</code> <code>#s14-close</code></td><td><code>createArchive</code>、<code>doClose</code>、<code>archiveOne</code></td><td>原有</td></tr>
+<tr><td><strong>S21</strong> 沟通公告</td><td><code>#s21-board-send</code> <code>#s21-dm-dir</code> <code>#s21-dm-send</code> <code>#s21-call-dir</code> <code>#s21-call-send</code></td><td><code>sendBoard</code>、<code>sendDm</code>、<code>sendCall</code></td><td>原有</td></tr>
+<tr><td><strong>S26</strong> 施工进度</td><td><code>#s26-submit</code></td><td><code>submitS26</code></td><td><strong>本次补</strong></td></tr>
+<tr><td><strong>S40</strong> 项目开工</td><td><code>#s40-report</code> <code>#s40-draw</code> <code>#s40-start</code></td><td><code>submitReport</code>、<code>uploadDrawing</code>、<code>startProject</code></td><td>原有</td></tr>
+<tr><td><strong>S42</strong> 现场照片</td><td><code>#s42-upload</code></td><td><code>uploadS42</code></td><td><strong>本次补</strong></td></tr>
+<tr><td><strong>S45</strong> 变更单</td><td><code>#s45-create</code> <code>#s45-cancel</code> <code>#s45-approve</code> <code>#s45-reject</code></td><td><code>saveS45</code>、<code>decideS45</code></td><td><strong>本次补</strong></td></tr>
+</tbody></table>
+<h2 id="section-3">公共助手</h2>
+<table class="code"><tbody><tr><td>
+// 加载中把一组动作按钮置灰（与 s33Loading 同口径）<br>function loadingBtnsSet(el, sels) {<br>  (sels || []).forEach(function (sel) {<br>    const b = $(sel, el);<br>    if (!b) return;<br>    b.disabled = true;<br>    b.className = (b.className || &#x27;&#x27;).replace(/\s*disabled/g, &#x27;&#x27;) + &#x27; disabled&#x27;;<br>  });<br>}
+</td></tr></tbody></table>
+<h2 id="section-4">修正一处检查器判据</h2>
+<p><code>check_loading_button_disabled_20261216.mjs</code> 原来只认 loading 函数体里出现 <code>.disabled =</code> 字样；本次改用 <code>loadingBtnsSet(...)</code> 调用后，判据补充：<strong>出现 <code>loadingBtnsSet(</code> 调用也算已置灰</strong>。自检同步加一条 fixture（验证 helper 写法也被识别）。</p>
+<h1 id="section-5">三、为什么这么改（与 S33 同口径）</h1>
+<ul><li>屏的 <code>render</code> 在 <code>mode !== 'ok'</code> 时早退，<strong>不重算按钮禁用</strong>；</li><li>若 <code>loading</code> 不把按钮置灰，按钮会<strong>保留上次渲染的「可点」</strong>（stale）；</li><li>换组/重拉数据时，用户能在加载窗口点到 → 动作函数拿旧数据发 POST；</li><li>因此：①<code>loading</code> 置灰（按钮层面）+ ②动作函数入口 <code>mode !== 'ok'</code> 返回（逻辑层面），缺一不可。</li></ul>
+<h1 id="section-6">四、验证</h1>
+<table>
+<thead><tr><th>项</th><th>命令</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>检查器高风险数</td><td><code>node scripts/check_loading_button_disabled_20261216.mjs</code></td><td><strong>8 → 0</strong>（12 屏全部已处理/低风险）</td></tr>
+<tr><td>检查器自检</td><td><code>node scripts/selftest_loading_button_disabled_20261216.mjs</code></td><td><strong>7/7 通过</strong>（新增 loadingBtnsSet 用例）</td></tr>
+<tr><td>8 屏静态断言</td><td><code>node --test tests/test_skeleton_pure.mjs</code></td><td><strong>35/35 通过</strong>（新增 3 条：8 屏置灰 / mode='loading' / 动作守卫）</td></tr>
+<tr><td>skeleton 相关测试</td><td><code>test_skeleton_*.mjs</code>（7 个文件）</td><td><strong>219/219 通过</strong></td></tr>
+<tr><td>屏 22 端到端验收</td><td><code>scripts/verify_screen_22_agents.mjs</code></td><td>179/179</td></tr>
+<tr><td>屏 18/25/26/42/45 验收</td><td><code>scripts/verify_screens_18_25_26_42_45.mjs</code></td><td><strong>191/191</strong></td></tr>
+<tr><td>屏级 UI CDP</td><td><code>scripts/verify_screens_ui_cdp.mjs</code></td><td>56/56</td></tr>
+<tr><td>空态扫描 47 屏</td><td><code>scripts/verify_screens_empty_state.mjs</code></td><td>47 屏次全部通过</td></tr>
+<tr><td>全量自检</td><td><code>scripts/run_all_selftests_20261211.mjs</code></td><td>13/13 通过</td></tr>
+<tr><td>API 声明/注释</td><td><code>check_v2_api</code> / <code>check_comment_api</code></td><td>75/75、70/70</td></tr>
+<tr><td>EOL</td><td><code>check_eol_convention.mjs</code></td><td>✓ 全部符合</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

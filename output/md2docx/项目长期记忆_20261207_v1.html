@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>项目长期记忆</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">项目长期记忆</p>
+<p class="cover-meta">这份文件是什么：<strong>跨会话必须记住的约定、事实与陷阱，供接手的人（或 AI 助手）快速对齐当前状态。</strong><br>来源：从 <code>.workbuddy/memory/MEMORY.md</code> 备份而来。<code>.workbuddy/</code> 在 <code>.gitignore</code> 里（本地工作目录）， 不进版本库，故在此留一份可追溯的副本。<strong>两份内容应保持同步</strong>；若要改，改 <code>.workbuddy</code> 那份再拷过来。<br>详细过程：每个结论背后的踩坑与失败尝试，见对应日期的 git commit message （<code>git log --oneline --since="2026-12-07 00:00"</code>，该日共 44 个提交）。<br>最后同步：2026-12-07（含菜单级准入、档案软删除与保留期清理、屏 46 零偏差收尾）</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、当前数据基准（易被历史文档误导）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一·补、依赖版本（2026-12-07 已升级）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">判断包版本：强制检查顺序（2026-12-07 立规）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">二、服务运维</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">三、权限体系：三套矩阵 + 一条开关</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">四、端点接入窗口准入的完整清单（15 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">五、错误码语义（前端与排查都要区分）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">六、测试方法论：两条踩过的坑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">七、菜单级准入（48 屏 × 角色，2026-12-07 已落地）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">7.1 三层结构</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">7.2 准入表设计原则（三条，踩过坑）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">7.3 当前分布</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">7.4 11 条冲突裁决（SCREEN_ACL 同文件的 CONFLICTS 常量）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">7.5 有意保留的边界</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">八、档案软删除与回收站（2026-12-07 已落地）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-21">8.1 改动</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">8.2 核心机制：单一读取入口</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">8.3 两个踩过的坑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">8.4 新增端点（都 ADMIN_ONLY，与删除同权）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">8.5 语义细节</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">8.6 ⚠️ 保留期 90 天与物理清理（3ca768c）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-32">九、已知欠账</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">十、脚本清单（scripts/，按用途）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<h1 id="section-1">一、当前数据基准（易被历史文档误导）</h1>
+<p><strong>服务是 cloud 模式</strong>（<code>config/cloud.json</code>），权威数据在云端，<strong>不是</strong> <code>data/store.json</code>。</p>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>groups</code></td><td>30（PG-001~PG-030）</td></tr>
+<tr><td><code>groupAccounts</code></td><td>107</td></tr>
+<tr><td><code>archives</code></td><td>274</td></tr>
+<tr><td><code>users</code></td><td>6</td></tr>
+<tr><td><code>sealedPackages</code></td><td>0</td></tr>
+</tbody></table>
+<p><strong><code>data/store.json</code> 是 527 行的种子态</strong>，与云端差约 1390 行，其中 98% 是 <code>audit</code>（1363）与 <code>sessions</code>（259）等运行时痕迹，业务差异仅 13 行。</p>
+<p>→ <strong>切回 file 模式会「看不到」这 13 行业务数据</strong>（不是损坏）。对比工具：<code>scripts/diff_cloud_vs_local_20261207.mjs</code>。</p>
+<p>历史文档里的「90 组 / 201 账号 / 810 档案」<strong>全部过时</strong>，不要采信。</p>
+<h1 id="section-2">一·补、依赖版本（2026-12-07 已升级）</h1>
+<p>唯一依赖 <code>@tencent-ai/workbuddy-cloud-sdk</code>，<strong>当前锁定 <code>0.1.4</code>（正式版）</strong>。</p>
+<p><strong>为什么从 dev 升到正式版</strong>：原先锁的 <code>0.1.4-dev.ca27990.202610161713</code></p>
+<p>与正式版 <code>0.1.4</code> <strong>代码逐字节相同</strong>（16 个文件 md5 全一致，仅 package.json 的</p>
+<p>version 不同）。升级是纯元数据变更，实测 623 项测试失败 0、云端实连正常。</p>
+<p><strong>两条仍然有效的约束</strong>：</p>
+<ul><li><strong>不要用 <code>^0.1.4</code> 这类 range</strong> —— 托管 SDK 锁精确版本，避免自动跳到未验证构建</li><li><strong>不要升到 <code>dev</code> 标签</strong> —— <code>latest</code>=0.1.4（正式），<code>dev</code>=每日构建</li></ul>
+<h2 id="section-3">判断包版本：强制检查顺序（2026-12-07 立规）</h2>
+<p><strong>任何涉及「这个包有哪些版本 / 该用哪个版本 / 有没有新版」的判断，第一步必须是查 dist-tags。</strong></p>
+<p>不得依据 <code>package.json</code> 里的声明、已安装的 <code>node_modules</code> 版本、或历史记忆来推断。</p>
+<p><strong>一键检查（已封装成脚本，升级前先跑它）</strong>：</p>
+<table class="code"><tbody><tr><td>
+npm run check:deps            # 在线：查 dist-tags + 比对三处一致性<br>npm run check:deps:offline    # 离线：只核对 package.json / lock / node_modules<br>node scripts/check_deps_version.mjs --pkg &lt;包名&gt;   # 只查某个包
+</td></tr></tbody></table>
+<p>退出码三档：<code>0</code> 健康 / <code>1</code> 需处理 / <code>2</code> 检查没跑起来（环境问题，不是依赖问题）。</p>
+<p><strong>该检查已并入 <code>npm run verify</code></strong>，每次体检都会跑，不依赖人记得。</p>
+<h3 id="section-4">v2 前端的覆盖盲区（2026-12-07 已补）</h3>
+<p><code>public/v2/</code> 是第二套前端，<strong>19,024 行 / 48 屏 / 全部已接真实数据</strong>，比旧 <code>app.js</code>（2,596 行）大 7 倍。</p>
+<p>但此前 11 项体检<strong>一项都没覆盖它</strong> —— 前端结构坏了体检照样 PASS。</p>
+<p>已加第 9 项「v2 骨架完整性」，只查结构契约（不查渲染，那需要浏览器）：</p>
+<ul><li>48 个 section.unit 是否齐全</li><li>每屏 unit-no / unit-title / unit-role / data-api 是否都有</li><li><strong><code>data-api</code> 必须是纯接口</strong>，说明文字放 <code>data-api-note</code></li></ul>
+<p><strong><code>data-api</code> 的约定</strong>：它是机器可读的接口契约，混入「（GET，不是 POST）」这类说明</p>
+<p>会让所有自动校验失效。2026-12-07 曾混入 5 处，已全部迁到 <code>data-api-note</code>。</p>
+<p><strong>写检查器时踩的坑</strong>：初版只匹配 <code>＜section ...＞</code> 开标签来判断 unit-no，</p>
+<p>而 unit-no 是 section <strong>内部</strong>的 div —— 结果 48 屏全被误报「缺屏号」。</p>
+<p>必须用完整 section 段（含闭合标签）判断。已写进脚本注释。</p>
+<h3 id="section-5">v2 接口存在性（第 10b 项，2026-12-07 已落地）</h3>
+<p><code>npm run check:v2api</code> —— 校验 <code>public/v2/index.html</code> 每屏 <code>data-api</code> 声明的路径</p>
+<p>能否在后端源码里找到对应路由。已并入 <code>npm run verify</code>。</p>
+<p><strong>用静态提取，不发请求</strong>：黑盒探测无法区分「路由不存在」与「占位符 <code>{id}</code></p>
+<p>换成探针值后查无资源」——实测 89 个请求里 10 个 404 全是假阳性。</p>
+<p><strong>后端路由有四类来源，漏一类就大批误报</strong>：</p>
+<ul><li>字符串字面量 <code>p === '/api/xxx'</code></li><li>正则字面量 <code>m(/^\/api…/)</code> 与 <code>p.match(/^\/api…/)</code></li><li><code>RESOURCES</code> 循环生成 <code>/api/{r}</code> 与 <code>/api/{r}/{id}</code></li><li><code>endsWith</code> 后缀 <code>p.endsWith('/api/xxx/yyy')</code></li></ul>
+<p><strong>刻意不支持 <code>startsWith</code></strong> —— 它是前缀委派（交给子模块），不是完整路由；</p>
+<p>当成路由会放行任意 <code>/api/flow/xxx</code>，反而漏报缺失。</p>
+<p>且分散在 <code>engine.js</code> / <code>flow.js</code> / <code>window_acl.js</code> / <code>index.js</code>。</p>
+<p>**只扫 engine.js 会漏掉全部 <code>/api/flow/*</code>。**</p>
+<p><strong>实现时踩的坑</strong>（脚本注释里都写了）：</p>
+<ul><li>正则末尾 <code>$$</code>：原文自带 <code>$</code>，再拼一个就全部失配</li><li>用 <code>{X}</code> 当占位符：<code>{X}</code> 不是合法量词，被当字面量，全部失配</li><li>必须保留 <code>[A-Za-z0-9_-]+</code> 这样的真正则片段</li></ul>
+<p><strong>首次上线时修了 2 处声明错误</strong>：屏 17 的 <code>/api/files/{id}/download</code>（后端无此子路径）、</p>
+<p>屏 32 的 <code>books/{id}/confirm</code>（后端是 <code>approve</code>）。两处都是声明写错，实现本就正确。</p>
+<h3 id="section-6">体检结果自动留档（2026-12-07 起）</h3>
+<p>每次跑 <code>verify</code> / <code>verify:quick</code> 会往 <code>output/verify/</code> 写三份文件：</p>
+<table>
+<thead><tr><th>文件</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>verify-＜时间戳＞.json</code></td><td>本次 11 项明细 + 环境信息（node 版本、是否跳过测试）</td></tr>
+<tr><td><code>verify-＜时间戳＞.txt</code></td><td>人读版</td></tr>
+<tr><td><code>latest.json</code></td><td>固定名，始终是最近一次</td></tr>
+</tbody></table>
+<p>上限 30 份，超出删最旧的；<code>latest.json</code> 不删。</p>
+<p><strong>抽查用</strong>：<code>npm run verify:last</code>（摘要）、<code>--all</code>（含通过项）、<code>--history</code>（时间线）。</p>
+<p><strong>为什么要留档</strong>：终端输出关窗即失，出问题时无法证明当时的基线状态。</p>
+<p><code>output/</code> 在 gitignore 内，不污染仓库。</p>
+<p>若确需手工查底层数据：</p>
+<table class="code"><tbody><tr><td>
+# 步骤 1（强制，不可跳过）：看真实发布的标签<br>npm view ＜pkg＞ dist-tags<br>&nbsp;<br># 步骤 2：需要具体版本时间时，读 time 映射（不是 time.created）<br>npm view ＜pkg＞ time --json
+</td></tr></tbody></table>
+<p><strong><code>time.created</code> 是该包首次发布的时间，不是某个版本的时间</strong> —— 查单版本发布时间要用</p>
+<p><code>time</code> 映射里对应版本键的值，或 <code>npm view ＜pkg＞@＜version＞ time</code> 后核对。</p>
+<h3 id="section-7">对照 latest 定目标版本</h3>
+<table>
+<thead><tr><th>标签</th><th>含义</th><th>选取规则</th></tr></thead>
+<tbody>
+<tr><td><code>latest</code></td><td>当前的正式稳定版</td><td>生产依赖<strong>默认选它</strong></td></tr>
+<tr><td><code>dev</code></td><td>每日构建</td><td>仅在有明确理由并验证过时选它</td></tr>
+<tr><td><code>next</code> / <code>beta</code> 等</td><td>预发布</td><td>需先验证，不可直接用于生产</td></tr>
+</tbody></table>
+<p>选定后必须说明依据：<strong>凭 <code>latest</code> 指向 X 版本，而不是凭「已安装是 X」</strong>。</p>
+<h3 id="section-8">本次误判的具体环节</h3>
+<table>
+<thead><tr><th>环节</th><th>当时做法</th><th>问题</th><th>正确做法</th></tr></thead>
+<tbody>
+<tr><td>① 判断有无正式版</td><td>看 <code>package.json</code> 里锁的是 <code>0.1.4-dev.*</code>，据此认定「平台还没发正式版」</td><td><strong>把「我们锁的」当成「平台上有的」</strong>，两者无关</td><td>执行 <code>npm view ＜pkg＞ dist-tags</code> → <code>latest: 0.1.4</code>，立刻可见正式版存在</td></tr>
+<tr><td>② 得出结论</td><td>「需等平台发布正式版，暂不升级」</td><td>前提错误，结论失效；把待办挂成了「阻塞在外部」</td><td>查 dist-tags 后应转为「可立即升级」</td></tr>
+<tr><td>③ 事后发现</td><td>执行 <code>npm view versions</code> 才看到 <code>0.1.4</code> 早在 10-16 就发布，比锁的 dev 版<strong>早 8 分钟</strong></td><td>白挂了一轮待办</td><td>一开始就查，省掉整个误判</td></tr>
+</tbody></table>
+<p><strong>根因</strong>：把「项目当前状态」（<code>package.json</code> / <code>node_modules</code>）误当作「上游发布状态」。</p>
+<p>这两个是不同的事实来源。<code>package.json</code> 只说明我们锁了什么，不说明仓库里有什么。</p>
+<p><strong>同类风险</strong>：凭记忆里的版本号、凭上次查的缓存结果、凭文档里写的版本 —— 都不算依据，</p>
+<p>下游状态可能已变。每次判断都重新查。</p>
+<h1 id="section-9">二、服务运维</h1>
+<p><strong>启动方式</strong>：用 <code>PowerShell Start-Process</code>，不要在 Bash 用 <code>(node ... &amp;)</code> —— 后者会在会话结束时被回收。</p>
+<p><code>$env:HTTPS_PROXY=$null; $env:https_proxy=$null; $env:HTTP_PROXY=$null; $env:http_proxy=$null</code></p>
+<p><code>Start-Process -FilePath "node" -ArgumentList "server/index.js" -WorkingDirectory "D:\workbuddy\2026-11-13-19-31-51" -PassThru -WindowStyle Hidden</code></p>
+<p><strong>代理变量大小写并存会让 <code>Start-Process</code> 抛错</strong>（<code>已添加项。字典中的关键字...</code>），必须四个全清。</p>
+<p><strong>服务是启动时一次性 load 进内存的</strong> —— 改云端数据后必须<strong>重启服务</strong>才生效。</p>
+<p>（曾因此误判「修复失败」，实际是内存没刷新。）</p>
+<p><strong>账号口令</strong>：<code>admin</code> / <code>Admin@12345</code>；业务账号（own001/des001/sup001/mat001/con001/pma001 等）/ <code>Demo@12345</code>。</p>
+<p>均在 <code>shared/seed.js</code>。</p>
+<h1 id="section-10">三、权限体系：三套矩阵 + 一条开关</h1>
+<table>
+<thead><tr><th>组件</th><th>位置</th><th>角色数</th><th>作用端点</th></tr></thead>
+<tbody>
+<tr><td><code>MATRIX</code>（旧资源矩阵）</td><td><code>auth.js:23</code></td><td><strong>5</strong></td><td><code>RESOURCES</code> 通用 CRUD（<code>/api/{resource}</code>，<code>engine.js:5329</code> 起 5 处 <code>requireAuth</code>）</td></tr>
+<tr><td><code>ARCHIVE_MATRIX</code>（档案 81 格）</td><td><code>auth.js:236</code></td><td>9</td><td>所有档案类端点（<code>authorizeV2</code> 第 ⑦ 步）</td></tr>
+<tr><td><code>WINDOW_MATRIX</code>（窗口 40 格）</td><td><code>window_acl.js:73</code></td><td>8</td><td>3 窗口 + 2 资源（第 ⑧ 步，需 <code>spec.window</code>）</td></tr>
+</tbody></table>
+<p><strong>旧 <code>MATRIX</code> 与 <code>WINDOW_MATRIX</code> 不叠加</strong> —— 前者只作用于 <code>RESOURCES</code> 通用 CRUD 循环（<code>/api/projects</code>、<code>/api/budgets</code> 等 v1 资源，<code>engine.js:5329</code>），后者作用于传了 <code>spec.window</code> 的档案/业务端点，两者无交集。</p>
+<p>真正的叠加是 <code>authorizeV2</code> 内部：<strong><code>canWindow</code> ∧ <code>canArchive</code></strong>（第 ⑦ 步先于第 ⑧ 步）。</p>
+<p><strong><code>policyFlags.windowAcl</code></strong>（开关）：</p>
+<ul><li><strong>代码默认 <code>false</code></strong>（<code>engine.js:757</code>）。曾试过改 <code>true</code>，6 个测试立即变红（它们锁定「监理/设计可读材料清单」这类启用后要被收紧的行为）。<strong>决定：默认值不动，只改云端存量值</strong>。</li><li>云端当前 <strong><code>true</code></strong>（已启用）。</li><li>启停：<code>node scripts/enable_window_acl_20261207.mjs [--apply|--disable]</code>（默认 dry-run）。</li></ul>
+<p><strong>窗口矩阵现状</strong>：<code>w=20 / r=12 / null=8</code>（40 格）。</p>
+<p>与屏 46 设计稿 <strong>0 格不一致</strong> —— 3 格偏差已于 2026-12-07 修订设计稿解决</p>
+<p>（PMA 材料/劳务 <code>—→r</code>、供应商劳务 <code>—→w</code>，产品确认为「供应商可回传结算」）。</p>
+<p>设计稿在 <code>temp_20261201_01/index.html</code>，<strong>已于 2026-12-07 纳入独立 git 仓库</strong></p>
+<p>（<code>C:/Users/Administrator/Documents/Trae-CN/temp_20261201_01</code>，只跟踪 <code>index.html</code> + <code>styles.css</code>，</p>
+<p><code>.gitattributes</code> 统一 LF）。改动请在该目录 <code>git commit</code>，勿再手工 <code>cp</code> 备份。</p>
+<p><strong>启用窗口后实际新增的 403 只有 3 处</strong>：设计师 / 监理员 / 劳务施工 失去 <code>/api/materials</code>（<code>mat_budget</code> 为 <code>null</code>）。</p>
+<h1 id="section-11">四、端点接入窗口准入的完整清单（15 个）</h1>
+<p>改动 commit：<code>949be14</code>（8 主）+ <code>624b424</code>（6 子路径 + 1 签署回传）。</p>
+<p><strong>按路径固定列</strong>（<code>windowOf</code>）：materials→<code>mat_budget</code>、progress/archive.daily/flow.plans→<code>build_log</code>、flow.quotes→<code>eng_budget</code>。</p>
+<p><strong>按 type 动态取列</strong>（<code>windowForArchiveType</code>）：<code>/api/archives</code>、<code>/api/flow/contracts</code>、<code>/api/v2/contracts/{id}/*</code>。</p>
+<p><strong>子路径端点</strong>（不在映射表 key 里，靠 grep 扫「传 type 无 window」发现）：</p>
+<table class="code"><tbody><tr><td>
+POST /api/archives/{id}/files      挂附件<br>POST /api/archives/{id}/archive    归档<br>GET|DELETE /api/archives/{id}      单条读/删<br>GET  /api/v2/contracts/{id}/readonly   ← 注意是 /api/v2/ 不是 /api/flow/<br>POST /api/v2/contracts/{id}/signature  ← 三个 action 共用正则，hit[2] 分流<br>POST /api/v2/contracts/{id}/unlock<br>POST /api/flow/contracts/{id}/(sign|return)
+</td></tr></tbody></table>
+<p><strong>新增端点时必须检查</strong>：传了 <code>type</code> 就要配对传 <code>window</code>（用 <code>windowForArchiveType</code>），</p>
+<p>否则档案层先拦、窗口层被跳过，errCode 会因角色不同而不一致。</p>
+<h1 id="section-12">五、错误码语义（前端与排查都要区分）</h1>
+<table>
+<thead><tr><th>errCode</th><th>含义</th><th>排查方向</th></tr></thead>
+<tbody>
+<tr><td><code>PERMISSION_DENIED</code></td><td><strong>档案层</strong>：角色对这类档案无权限</td><td>查 <code>ARCHIVE_MATRIX</code></td></tr>
+<tr><td><code>WINDOW_ACCESS_DENIED</code></td><td><strong>窗口层</strong>：角色进不了这个窗口/资源库</td><td>查 <code>WINDOW_MATRIX</code></td></tr>
+<tr><td><code>ADMIN_ONLY</code></td><td><strong>职责限制</strong>：该操作本就只给管理员</td><td>功能设计如此，不是权限问题</td></tr>
+<tr><td><code>SCOPE_REQUIRED</code></td><td>缺 <code>projectId</code> 组上下文</td><td>调用方漏传</td></tr>
+</tbody></table>
+<p><code>ADMIN_ONLY</code> 与 <code>PERMISSION_DENIED</code> 都是 403 但<strong>语义完全不同</strong>。</p>
+<p><code>DELETE /api/archives/{id}</code> 是 <code>ADMIN_ONLY</code>（<code>phase1_architecture_20261205_v1.md:754</code> EP-41 契约「仅 ADMIN」），</p>
+<p>且有 <code>ADMIN_ONLY</code> 前置导致<strong>窗口层在该分支不可达</strong>——<code>windowAction</code> 必须保持三元 <code>method==='GET'?'r':'w'</code>，</p>
+<p>不可简化为常量（放开 EP-41 后它会是第二道闸门）。</p>
+<h1 id="section-13">六、测试方法论：两条踩过的坑</h1>
+<p><strong>① 权限类测试要能区分「代码写没写」</strong>。</p>
+<p>本项目的矩阵经多次修正后，窗口层与档案层可能完全一致（分歧组合 0 个），</p>
+<p>此时「有权 200 / 无权 403」的断言<strong>无法区分端点是否传了 <code>window</code></strong>。</p>
+<p>→ 用<strong>篡改矩阵法</strong>：临时把 <code>WINDOW_MATRIX</code> 某格设 <code>null</code>，制造分歧，断言 <code>WINDOW_ACCESS_DENIED</code>。</p>
+<p>参考 <code>tests/test_window_acl_subpaths_v2.mjs</code>。</p>
+<p><strong>② 写完测试必须做「反向验证」</strong>：临时破坏被测代码，确认测试真的会红。</p>
+<p>本次两次返工（第一版子路径测试、第一版 DELETE 测试）都是因为<strong>没做这步</strong>，测试看起来通过但实际无效。</p>
+<h1 id="section-14">七、菜单级准入（48 屏 × 角色，2026-12-07 已落地）</h1>
+<p>窗口准入只管「数据能不能读」，不管「菜单要不要显示该入口」。</p>
+<p>两者都要，否则用户看到的是「点进去报错」而不是「菜单里没有」。</p>
+<h2 id="section-15">7.1 三层结构</h2>
+<table>
+<thead><tr><th>文件</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>shared/screen_acl.js</code></td><td>48 屏准入表 + <code>canEnterScreen</code> / <code>screensOf</code></td></tr>
+<tr><td><code>GET /api/v2/meta/my-screens</code></td><td>按当前登录角色下发可进屏列表（<code>engine.js</code>）</td></tr>
+<tr><td><code>public/v2/skeleton.js</code></td><td>按白名单过滤 jump 下拉、跳过无权屏的前进/后退</td></tr>
+</tbody></table>
+<p><strong>为什么准入表放服务端</strong>：它按 <code>WINDOW_MATRIX</code> 推导。前端各存一份必然与后端漂移——</p>
+<p>菜单放行的屏后端未必放行。由服务端计算下发，保证「菜单能进」与「后端能过」同源。</p>
+<p><strong>为什么只返回自己角色的</strong>：不暴露别人的菜单边界（也少一处信息泄露面）。</p>
+<p>屏 46「角色权限矩阵」另有端点展示完整矩阵，那是产品明确要展示的。</p>
+<h2 id="section-16">7.2 准入表设计原则（三条，踩过坑）</h2>
+<p><strong>① 工作台不能用窗口宽判</strong>。屏 10/23/24/25/26 初版都写成 <code>window:xxx</code>，结果明显过宽：</p>
+<table class="code"><tbody><tr><td>
+屏 25 材料供应工作台 → 业主/PM/供应商/AI预/AI资 共 5 个角色<br>屏 26 现场施工工作台 → 供应商也在里面（labor_budget=w 的副作用）<br>屏 10 PM 工作台     → 8 个角色全进（build_log 除监理外都有读）
+</td></tr></tbody></table>
+<p><strong>工作台 = 该角色的操作首页，不是数据窗口</strong>，必须用显式白名单。</p>
+<p><strong>② 角色合法性先于 grant 判定</strong>。原先 <code>{ all: true }</code> 直接放行任意字符串 →</p>
+<p><code>canEnterScreen(1, 'NO_SUCH_ROLE')</code> 返回 true。测试第一次跑就抓到了。</p>
+<p><strong>③ 菜单不得比后端更严</strong>。屏 46 设计稿标「平台治理」（暗示仅 ADMIN），</p>
+<p>但 <code>GET /api/v2/meta/permission-matrix</code> <strong>没有任何 <code>authorizeV2</code></strong>（<code>engine.js:4150</code>）。</p>
+<p>选了全员可进；若产品意图确实是仅管理员，<strong>应改后端加鉴权而不是只改菜单</strong>。</p>
+<h2 id="section-17">7.3 当前分布</h2>
+<table class="code"><tbody><tr><td>
+业主 32/48 · 项管 27/48 · 供应商 17/48 · 设计师 17/48<br>劳务施工 13/48 · 监理员 12/48 · AI预算员 19/48 · AI资料员 20/48<br>平台管理员 48/48
+</td></tr></tbody></table>
+<p>各角色落地屏均在白名单内：`ADMIN→4 / PM→10 / OWNER→16 / DESIGN→23 /</p>
+<p>SUPERVISOR→24 / SUPPLIER→25 / CONTRACTOR→26`；AI 角色落屏 3。</p>
+<h2 id="section-18">7.4 11 条冲突裁决（SCREEN_ACL 同文件的 CONFLICTS 常量）</h2>
+<p>与设计稿 <code>unit-role</code> 文字标注的差异，逐条记录「设计稿标什么 / 代码选什么 / 为什么」。</p>
+<p>最值得看的三条：</p>
+<ul><li><strong>屏 36 / 39</strong>：PM 该不该读材料/劳务合同。设计稿漏了 PM，但 Spec_B §六 说 PM 对 8 类档案全可读 → 加 PM</li><li><strong>屏 46</strong>：见上文原则 ③</li><li><strong>屏 26</strong>：供应商因 <code>labor_budget=w</code>（结算写授权）本可进施工台 → 靠菜单层排掉</li></ul>
+<h2 id="section-19">7.5 有意保留的边界</h2>
+<p><code>go()</code> <strong>不做准入校验</strong>——手改 hash 仍会渲染该屏（后端 403，屏内已有「无权限 · ＜角色＞」文案）。</p>
+<p>这是故意的：<strong>前端拦不住，也不该冒充安全边界</strong>，真正的门禁在 <code>authorizeV2</code>。</p>
+<h1 id="section-20">八、档案软删除与回收站（2026-12-07 已落地）</h1>
+<h2 id="section-21">8.1 改动</h2>
+<p>原 <code>DELETE /api/archives/{id}</code> 是物理删除</p>
+<p>（<code>this.d.archives = (d.archives || []).filter(x =&gt; x.id !== arc.id)</code>）。</p>
+<p>档案含合同、结算、验收单等法律凭证，误删不可恢复，且附件</p>
+<p>（<code>attachments.refType='archives'</code>）与审计记录里的 <code>archiveId</code> 会指向不存在的对象。</p>
+<p>改为打标记：<code>arc.deletedAt</code> / <code>arc.deletedBy</code>，不物理移除。</p>
+<h2 id="section-22">8.2 核心机制：单一读取入口</h2>
+<p><strong>软删除最大的风险是漏掉某个读取点 → 已删档案重新出现。</strong></p>
+<p>本项目有 14 处读取 <code>d.archives</code>。没有逐个加条件（极易漏，且新增读取点时没人会记得加），</p>
+<p>而是收敛到一个方法：</p>
+<table class="code"><tbody><tr><td>
+activeArchives() {<br>  const rows = Array.isArray(this.d.archives) ? this.d.archives : [];<br>  return rows.filter((x) =&gt; x &amp;&amp; !x.deletedAt);<br>}
+</td></tr></tbody></table>
+<p><strong>新增任何读档案的代码，一律走 <code>this.activeArchives()</code>，不要直接 filter <code>d.archives</code>。</strong></p>
+<p>已改的点：列表查询、重复判定、<code>acceptanceOf</code>、<code>bookRef</code> 两处（解锁 / 预算书建档）、health 统计。</p>
+<p>按 id 直取的三处业务端点（挂附件 / 归档 / 单条读写删）补 <code>arc.deletedAt</code> 判断。</p>
+<h2 id="section-23">8.3 两个踩过的坑</h2>
+<p><strong>① 不要建在 <code>idx</code> 上</strong>。最初写成 <code>idx.activeArchives</code>（在 <code>buildRuntimeIndex</code> 里算好），</p>
+<p>2 个测试变红——有的调用路径 <code>new OpsEngine</code> 后立刻查询，尚未跑过 <code>buildRuntimeIndex</code>，</p>
+<p><code>idx</code> 上是 <code>undefined</code> → 查到空列表。<strong>方法每次按需计算，不依赖索引时序。</strong></p>
+<p><strong>② 路由顺序</strong>。<code>GET /api/archives/trash</code> 必须早于</p>
+<p><code>aone = m(/^\/api\/archives\/([A-Za-z0-9_-]+)$/)</code>，否则 <code>trash</code> 被当成档案 id。</p>
+<p><strong>③ 附件判定故意不加 <code>deletedAt</code> 判断</strong>（<code>engine.js:1019/1052</code>）。</p>
+<p>已删档案的附件仍需正确归属，否则附件失配。这也是 <code>idx.archivesById</code> 保留全部记录的原因。</p>
+<h2 id="section-24">8.4 新增端点（都 ADMIN_ONLY，与删除同权）</h2>
+<table>
+<thead><tr><th>端点</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/archives/trash?projectId=</code></td><td>回收站列表（按删除时间倒序）</td></tr>
+<tr><td><code>POST /api/archives/{id}/restore</code></td><td>恢复</td></tr>
+</tbody></table>
+<p><strong>为什么恢复也要 ADMIN_ONLY</strong>：否则出现「业务角色能恢复、却不能删除」的不对称。</p>
+<h2 id="section-25">8.5 语义细节</h2>
+<table>
+<thead><tr><th>场景</th><th>行为</th></tr></thead>
+<tbody>
+<tr><td>读已删档案</td><td><strong>404</strong>（不是 403 —— 对调用方而言「不存在」）</td></tr>
+<tr><td>删后重建同名档案</td><td><strong>成功</strong>（已删的不占「同类同版本」唯一性）</td></tr>
+<tr><td>恢复未删档案</td><td><strong>409 <code>NOT_DELETED</code></strong>（不静默成功）</td></tr>
+<tr><td>恢复超保留期档案</td><td><strong>410 <code>RETENTION_EXPIRED</code></strong>（见 8.6）</td></tr>
+<tr><td>health 统计</td><td><code>archives</code> 只算活跃，新增 <code>trashArchives</code></td></tr>
+</tbody></table>
+<h2 id="section-26">8.6 ⚠️ 保留期 90 天与物理清理（3ca768c）</h2>
+<p><strong>这一节单独列出，因为它有三处必须同时成立的判定 —— 少一处就会口径分裂。</strong></p>
+<h3 id="section-27">保留期 = 90 天</h3>
+<p>常量 <code>ARCHIVE_TRASH_RETENTION_DAYS</code>（<code>engine.js:78</code>），可用环境变量覆盖。</p>
+<p>依据：档案是法律凭证，删除后需保留可找回的窗口；90 天覆盖「误删后过一阵才发现」，又不让 <code>d.archives</code> 无限膨胀。</p>
+<h3 id="section-28">三处判定必须口径一致</h3>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>行为</th><th>若缺失的后果</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><code>Engine.purgeExpiredArchives(days)</code></td><td>物理清除已删超期档案</td><td>集合只增不减，内存与 load 成本持续上涨</td></tr>
+<tr><td>②</td><td><code>GET /api/archives/trash</code> 列表</td><td><strong>过滤掉</strong>超期记录（即使尚未清理）</td><td>列表里出现「已过保留期却还能看见」的档案</td></tr>
+<tr><td>③</td><td><code>POST /api/archives/{id}/restore</code></td><td>超期返回 <strong>410 <code>RETENTION_EXPIRED</code></strong></td><td>出现「列表看不到、却能靠 id 恢复」的漏洞</td></tr>
+</tbody></table>
+<p>②③ 都不依赖①是否已执行 —— 判定基于 <code>deletedAt</code> 与当前时间实时计算，而不是「是否已被物理删除」。</p>
+<h3 id="section-29">清理时的两件级联动作</h3>
+<table class="code"><tbody><tr><td>
+① 删除 attachments 里 refType=&#x27;archives&#x27; 且 refId 指向它的记录<br>   —— 否则附件成孤儿；且 engine.js:1007/1040 的附件归属判定会指向不存在的档案<br>② 写 ARCHIVE_PURGE 审计（含条数与全部 id）<br>   —— 审计本身不随档案删除，这是追查「什么被清掉了」的唯一依据
+</td></tr></tbody></table>
+<h3 id="section-30">触发方式：无常驻定时器，两条路并行</h3>
+<p>本项目<strong>没有定时任务机制</strong>，且服务是「启动时一次性 load 进内存」的模型。</p>
+<table>
+<thead><tr><th>方式</th><th>位置</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>启动时清理</strong></td><td><code>server/index.js</code> 的 <code>start()</code>，在 <code>listen</code> 之前</td><td>先清再 listen，保证对外服务时索引已是清理后状态。<strong>清理失败不阻止启动</strong>——回收站是次要功能，因它导致平台起不来是本末倒置</td></tr>
+<tr><td><strong>独立脚本</strong></td><td><code>scripts/purge_archive_trash_20261207.mjs</code></td><td>供外部定时器调用，无需重启。默认 dry-run，<code>--apply</code> 才写</td></tr>
+</tbody></table>
+<p><strong>脚本的并发风险</strong>（写在脚本头部）：脚本与服务各持一份内存，服务在跑且有写操作时，脚本 <code>flush</code> 会覆盖服务未落盘的改动。<strong>优先在停服时执行，或直接依赖启动清理。</strong></p>
+<h3 id="section-31">一个诚实的边界</h3>
+<p>启动清理<strong>依赖重启</strong>。生产上若长期不重启，过期记录会一直占着空间 —— 但<strong>不会重新变成可见档案</strong>（<code>activeArchives()</code> 仍按 <code>deletedAt</code> 过滤，回收站列表也按保留期过滤）。</p>
+<p><strong>最坏情况是「占空间」，不是「数据泄漏」。</strong> 要彻底解决需外部定时器调脚本。</p>
+<h1 id="section-32">九、已知欠账</h1>
+<ol><li>~~前端菜单不按角色隐藏~~ → <strong>已完成</strong>，见第七节（<code>61fdbca</code> 准入表 + <code>8cfe394</code> 菜单过滤）。</li></ol>
+<ol><li>~~删档是物理删除~~ → <strong>已完成</strong>，见第八节（<code>e7e377a</code> 软删除 + 回收站 + 恢复）。</li></ol>
+<ol><li>~~设计稿屏 46 与 <code>WINDOW_MATRIX</code> 有 3 格偏差~~ → <strong>已完成（2026-12-07）</strong>。</li></ol>
+<p>设计稿 3 格已改，<code>diff_screen46</code> 显示 0 格不一致。</p>
+<p><strong><code>diff_screen46_20261207.mjs</code> 已改为实时解析设计稿 HTML</strong>（原为硬编码副本），</p>
+<p>设计稿再改无需同步脚本。可用 <code>SCREEN46_HTML</code> 环境变量指定其他路径。</p>
+<p>注：这与第七节 7.2 原则 ③「屏 46 权限矩阵是否仅管理员」是两件不同的事。</p>
+<ol><li>~~回收站前端入口未做~~ → <strong>已完成</strong>（<code>b4051da</code>），挂在屏 9「归档查核」的「档案回收站」卡片。</li></ol>
+<ol><li><strong>回收站保留期的清理依赖重启</strong>：启动时会清一次，无常驻定时器。</li></ol>
+<p>长期不重启则过期记录只占空间（不泄漏可见性）。需要时用</p>
+<p><code>scripts/purge_archive_trash_20261207.mjs</code> 由外部定时器补跑（注意脚本头部写的并发风险）。</p>
+<ol><li><strong>回收站无「永久删除」与「批量恢复」按钮</strong>：<code>purgeExpiredArchives</code> 只在启动/脚本时跑，</li></ol>
+<p>界面上没有「立即清空回收站」入口。若产品需要手动清理，需加端点 + 按钮。</p>
+<h1 id="section-33">十、脚本清单（scripts/，按用途）</h1>
+<table>
+<thead><tr><th>脚本</th><th>用途</th><th>安全</th></tr></thead>
+<tbody>
+<tr><td><code>diff_cloud_vs_local_20261207.mjs</code></td><td>云端 vs 本地逐集合差异</td><td>只读</td></tr>
+<tr><td><code>enable_window_acl_20261207.mjs</code></td><td>启停 <code>policyFlags.windowAcl</code></td><td>默认 dry-run，<code>--apply</code> 才写</td></tr>
+<tr><td><code>purge_archive_trash_20261207.mjs</code></td><td>物理清除超保留期的已删档案</td><td>默认 dry-run；<strong>服务在跑时有覆盖未落盘数据的风险</strong>，见脚本头部</td></tr>
+<tr><td><code>fix_cloud_project_ids_20261207.mjs</code></td><td>云端补清 <code>projectIds</code> 悬空引用</td><td>默认 dry-run</td></tr>
+<tr><td><code>_oneoff/fix_project_ids_20261207.mjs</code></td><td><strong>本地</strong>版同类修复（已归档）</td><td>默认 dry-run；见 <code>_oneoff/README.md</code></td></tr>
+<tr><td><code>cleanup_test_groups_20261205.mjs</code></td><td>删测试组（已修：同时清 <code>groupIds</code> 与 <code>projectIds</code>）</td><td>默认 dry-run，目标不存在时主动中止</td></tr>
+</tbody></table>
+<p><strong>动云端数据的姿势</strong>：用 <code>CloudStore</code> 直连 + <code>flush()</code> + 新建连接复核。</p>
+<p><strong>不要用 <code>/api/admin/import</code></strong> —— 它走 <code>store.replace()</code> 全量重写，实测提交 412KB 会静默杀进程。</p>
+</section>
+</body>
+</html>

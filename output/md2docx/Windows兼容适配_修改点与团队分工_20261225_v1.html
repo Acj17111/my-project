@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Windows 兼容适配 · 修改点与团队分工</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Windows 兼容适配 · 修改点与团队分工</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、总原则</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、修改点清单（A–H 八类，按责任团队分组）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">A. 文件路径与文件系统（推荐团队：炫佑 / 木奇；属底层或自有后端）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">B. 行尾、编码与字符（推荐团队：自有工程效率组，底层复核）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">C. 字体渲染与排版（推荐团队：木奇 Qt 组、炫佑）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">D. DPI 缩放与多屏（推荐团队：炫佑、木奇 Qt 组）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">E. 注册表、环境变量、权限与安全（推荐团队：笛可、炫佑）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">F. 驱动与外设（推荐团队：笛可、炫佑）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">G. 旧版运行时兼容（推荐团队：PhyxLabs、CodeWeavers）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">H. 系统工程与构建（推荐团队：木奇 CI 组 / 自有）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">三、按团队汇总职责边界</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">四、验证体系（与修改点一一对应）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">五、交接时必须带的资料</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">六、改写记录</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-25</td></tr>
+<tr><td>适用对象</td><td>需要把「Windows 上出问题、macOS 正常」的兼容问题拆成<strong>可派工、可验收</strong>的修改项</td></tr>
+<tr><td>分工原则</td><td>DPI 缩放 / 字体渲染 / 注册表 / 文件路径 / 驱动或外设 → 底层或 Qt 团队（炫佑、木奇、笛可等）；旧版运行时兼容 / 三系统移植 → PhyxLabs、CodeWeavers</td></tr>
+<tr><td>来源</td><td>2026-12-25 对话整理（前一版只存在于对话，本文件是首次落盘）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、总原则</h1>
+<ol><li><strong>先定位再改</strong>：没有双平台最小复现记录，不进入修改——先拿到「Windows 失败、macOS 成功」的最小输入与命令。</li><li><strong>单份代码</strong>：靠编译期分支 / 运行时探测处理差异，不维护两份代码。</li><li><strong>差异可测</strong>：每个修改点配一个双平台都能跑的验证（脚本或断言），能进 CI 就进 CI。</li><li><strong>一次只改一类</strong>：不要同时改 DPI + 字体 + 路径，否则回滚时无法归因。</li><li><strong>回滚点明确</strong>：每项修改用开关 / 封装函数包住，可单独回退。</li></ol>
+<h1 id="section-2">二、修改点清单（A–H 八类，按责任团队分组）</h1>
+<h2 id="section-3">A. 文件路径与文件系统（推荐团队：炫佑 / 木奇；属底层或自有后端）</h2>
+<table>
+<thead><tr><th>编号</th><th>修改点</th><th>涉及系统组件</th><th>责任团队</th><th>建议验证方式</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>路径拼接统一用 <code>path.join</code> / <code>os.path.join</code>，禁止硬编码 <code>/</code> 或 <code>\</code></td><td>运行库文件系统 API、Win32 文件 API</td><td>炫佑 / 木奇（底层）</td><td>单测：含中文、空格、<code>:</code> 文件名；双平台各跑一遍</td></tr>
+<tr><td>A2</td><td>绝对路径不写盘符，改为配置项 / 环境变量</td><td>Win32 文件 API、注册表 / 环境变量</td><td>同上</td><td>换盘符启动、环境变量覆盖路径</td></tr>
+<tr><td>A3</td><td>大小写敏感：统一 <code>lowercase</code> 比较或探测文件系统</td><td><code>fsutil file queryCaseSensitiveInfo</code>、NTFS 默认不敏感</td><td>底层团队</td><td>建 <code>Foo.txt</code> 查 <code>foo.txt</code>，Windows / macOS 结果对照</td></tr>
+<tr><td>A4</td><td>长路径支持：超过 260 字符报错时启用 <code>\\?\</code> 前缀或长路径策略</td><td>Win32 <code>CreateFile</code>、<code>LongPathsEnabled</code></td><td>底层团队（笛可 / 木奇）</td><td>320 字符路径的打开 / 写入 / 删除</td></tr>
+<tr><td>A5</td><td>临时目录统一用 <code>os.tmpdir()</code> / <code>GetTempPath2</code>，不写 <code>C:\temp</code></td><td>Win32 临时目录 API、<code>TEMP</code>/<code>TMP</code></td><td>底层 / 自有</td><td>临时目录写入后清理，无残留</td></tr>
+<tr><td>A6</td><td>文件锁与改名：Windows 不允许打开状态下重命名 / 删除</td><td>Win32 共享模式、文件句柄</td><td>底层团队</td><td>打开时改名应失败、关闭后重试应成功</td></tr>
+<tr><td>A7</td><td>保留名与保留字符检查（<code>CON</code>、<code>NUL</code>、<code>COM1</code>、<code>&lt;&gt;:"/|?*</code>）</td><td>Win32 文件命名规则</td><td>底层 / 自有</td><td>非法文件名返回明确错误、不崩溃</td></tr>
+<tr><td>A8</td><td>路径分隔符展示统一：日志用 <code>\</code>，接口传 <code>/</code></td><td>各层边界</td><td>自有 / 底层</td><td>日志检查 + 接口 JSON 断言</td></tr>
+</tbody></table>
+<h2 id="section-4">B. 行尾、编码与字符（推荐团队：自有工程效率组，底层复核）</h2>
+<table>
+<thead><tr><th>编号</th><th>修改点</th><th>涉及系统组件</th><th>责任团队</th><th>建议验证方式</th></tr></thead>
+<tbody>
+<tr><td>B1</td><td>文本文件统一 <code>LF</code> 入库，工作区按 <code>.gitattributes</code> 管理</td><td>Git 属性</td><td>工程效率组，底层复核</td><td><code>git ls-files --eol</code> 全部与属性一致</td></tr>
+<tr><td>B2</td><td>读写显式指定 <code>utf-8</code>（必要时 <code>utf-8-sig</code> 处理 BOM）</td><td>Win32 控制台代码页（CP936）</td><td>后端自持 / 底层</td><td>中文读写、终端输出无乱码</td></tr>
+<tr><td>B3</td><td>控制台 <code>chcp 65001</code> 或应用内设 UTF-8；脚本开头声明</td><td>Windows 控制台 API</td><td>底层团队</td><td>Node / Python 中文输出断言</td></tr>
+<tr><td>B4</td><td>换行输出统一 <code>\n</code>，仅导出文件时按目标平台决定</td><td>文本 I/O</td><td>自有</td><td>生成文件与 expected 字节一致</td></tr>
+<tr><td>B5</td><td>比较前统一 <code>normalize()</code>：忽略 BOM 与 CRLF</td><td>字符串工具</td><td>自有</td><td>单测对比用例</td></tr>
+<tr><td>B6</td><td>路径中的中文：UTF-8 传参；批处理 <code>chcp 65001</code> 或 PowerShell</td><td>Win32 ANSI / Unicode API</td><td>底层 / 自有</td><td>含中文目录的创建 / 读写 / 删除</td></tr>
+</tbody></table>
+<h2 id="section-5">C. 字体渲染与排版（推荐团队：木奇 Qt 组、炫佑）</h2>
+<table>
+<thead><tr><th>编号</th><th>修改点</th><th>涉及系统组件</th><th>责任团队</th><th>建议验证方式</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td>字体回退：Windows 与 macOS 默认字体都映射到固定字体，不依赖系统字体名</td><td>DirectWrite / GDI、FreeType / CoreText</td><td>木奇 Qt 组、炫佑</td><td>双平台截图对比 + 缺字检测</td></tr>
+<tr><td>C2</td><td><code>Microsoft YaHei</code> / <code>SimSun</code> 作 Windows 回退，但文档使用可嵌入字体</td><td>字体嵌入机制</td><td>木奇（Qt）/ 笛可</td><td><code>pdffonts</code> 显示嵌入字体；缺字为 0</td></tr>
+<tr><td>C3</td><td>行高 / 字宽随 font metrics 变化：避免固定像素高度</td><td>文本布局引擎</td><td>木奇 Qt 组</td><td>双平台文本框溢出、重复数对比</td></tr>
+<tr><td>C4</td><td>DPI 感知单独处理（见 D1–D5）</td><td>Win32 DPI API</td><td>木奇 / 炫佑</td><td>见 D 组验证</td></tr>
+<tr><td>C5</td><td>文档导出 PDF 用同一渲染器（LibreOffice headless）</td><td>Office 渲染 / 打印引擎</td><td>文档组或木奇</td><td>双平台导出后哈希对比</td></tr>
+</tbody></table>
+<h2 id="section-6">D. DPI 缩放与多屏（推荐团队：炫佑、木奇 Qt 组）</h2>
+<table>
+<thead><tr><th>编号</th><th>修改点</th><th>涉及系统组件</th><th>责任团队</th><th>建议验证方式</th></tr></thead>
+<tbody>
+<tr><td>D1</td><td>声明 Per-Monitor V2 DPI 感知（清单 / <code>SetProcessDpiAwarenessContext</code>）</td><td>Win32 <code>user32</code> / 清单</td><td>炫佑（系统层）、木奇（Qt）</td><td>100%/125%/150%/200% 下断言</td></tr>
+<tr><td>D2</td><td>Qt6 设 <code>setHighDpiScaleFactorRoundingPolicy</code>；Qt5 设 <code>AA_EnableHighDpiScaling</code></td><td>Qt 平台插件</td><td>木奇 Qt 组</td><td>截图对比 + 控件坐标断言</td></tr>
+<tr><td>D3</td><td>外接屏不同 DPI 拖动窗口不模糊、不跳位</td><td>多显示器 API</td><td>木奇 / 炫佑</td><td>两台不同缩放的显示器并排拖拽</td></tr>
+<tr><td>D4</td><td>滚动条与布局自适应：不出现横向滚动条、不用固定像素宽度</td><td>布局引擎</td><td>木奇</td><td>125% 缩放 + 1366×768 下检查横向滚动条</td></tr>
+<tr><td>D5</td><td>图标 / 图片按 DPI 选 1x / 2x 资源，不拉伸模糊</td><td>图像缩放</td><td>前端 / 木奇</td><td>双倍屏清晰度目检、像素尺寸比对</td></tr>
+</tbody></table>
+<h2 id="section-7">E. 注册表、环境变量、权限与安全（推荐团队：笛可、炫佑）</h2>
+<table>
+<thead><tr><th>编号</th><th>修改点</th><th>涉及系统组件</th><th>责任团队</th><th>建议验证方式</th></tr></thead>
+<tbody>
+<tr><td>E1</td><td>配置优先写 <code>%APPDATA%</code> 或程序目录，不写 HKCU / HKLM（要写须用户确认）</td><td>Win32 注册表、<code>SHGetKnownFolderPath</code></td><td>笛可 / 炫佑</td><td>无管理员权限下可读写配置</td></tr>
+<tr><td>E2</td><td>不依赖安装残留的注册表；首次运行自建配置</td><td>注册表 / 配置</td><td>笛可</td><td>干净系统 / 新用户首次启动正常</td></tr>
+<tr><td>E3</td><td>权限最小化：不要求管理员权限，能写才提示</td><td>Windows UAC</td><td>炫佑</td><td>非管理员账户可用；提权才弹窗</td></tr>
+<tr><td>E4</td><td>环境变量默认值容错（<code>PATH</code>、<code>TEMP</code>、<code>USERPROFILE</code>）</td><td>进程环境</td><td>底层 / 自有</td><td>清空或覆盖环境变量后仍可用</td></tr>
+<tr><td>E5</td><td>读写权限检查：先探测可写再写，失败给可读错误</td><td>Win32 ACL</td><td>底层 / 自有</td><td>只读目录 → 明确报错不崩溃</td></tr>
+<tr><td>E6</td><td>SmartScreen / 杀毒误报：签名、版本号、安装源处理</td><td>Authenticode 签名</td><td>笛可（EV 证书）</td><td>干净 Windows 安装无拦截警告</td></tr>
+</tbody></table>
+<h2 id="section-8">F. 驱动与外设（推荐团队：笛可、炫佑）</h2>
+<table>
+<thead><tr><th>编号</th><th>修改点</th><th>涉及系统组件</th><th>责任团队</th><th>建议验证方式</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td>驱动签名走 EV 证书 + WHQL / HCK 流程</td><td>Win32 驱动签名、<code>signtool</code></td><td>笛可</td><td><code>signtool verify /pa</code> 通过，目标版本无未签名提示</td></tr>
+<tr><td>F2</td><td>外设兼容矩阵：USB / 串口 / 并口 / 打印机在 Win10 / Win11 实测</td><td>WinUSB / SetupAPI、厂商驱动</td><td>笛可 / 炫佑</td><td>每类外设「识别—读写—断开—重连」四项用例</td></tr>
+<tr><td>F3</td><td>串口读写：<code>CreateFile("\\\\.\\COM3")</code> + <code>SetCommState</code>，设备名不写死</td><td>Win32 串口 API</td><td>炫佑（系统层）</td><td>换 COM 口 / 换 USB 口后枚举正确</td></tr>
+<tr><td>F4</td><td>热插拔监听：<code>WM_DEVICECHANGE</code> / <code>RegisterDeviceNotification</code></td><td>Win32 设备通知</td><td>炫佑 / 木奇</td><td>使用中拔插不崩溃、自动恢复</td></tr>
+<tr><td>F5</td><td>打印驱动 / 打印任务隔离</td><td>打印假脱机（Spooler）</td><td>笛可</td><td>多打印机切换、离线 / 全默认打印机场景</td></tr>
+</tbody></table>
+<h2 id="section-9">G. 旧版运行时兼容（推荐团队：PhyxLabs、CodeWeavers）</h2>
+<table>
+<thead><tr><th>编号</th><th>修改点</th><th>涉及系统组件</th><th>责任团队</th><th>建议验证方式</th></tr></thead>
+<tbody>
+<tr><td>G1</td><td><code>.NET Framework</code> / VB6 / Delphi 运行时封装与升级路径评估</td><td>.NET CLR、VB6 运行时</td><td>PhyxLabs</td><td>旧运行时在新机安装与运行验证</td></tr>
+<tr><td>G2</td><td>32 位 / 64 位（WOW64）：DLL 位数一致、P/Invoke 声明用 <code>IntPtr</code></td><td>Win32 组件模型</td><td>PhyxLabs + 炫佑</td><td>32/64 位构建各自测「调用 DLL」</td></tr>
+<tr><td>G3</td><td>macOS 上运行 Windows 应用（CrossOver）或 Wine 层适配</td><td>Wine、CrossOver</td><td>CodeWeavers</td><td>macOS 侧 CrossOver 运行并列出失败点</td></tr>
+<tr><td>G4</td><td>三系统（Windows / macOS / Linux）统一安装包与 CI</td><td>CMake / MSI / dmg / AppImage</td><td>PhyxLabs、CodeWeavers</td><td>三系统同一 commit 构建成功</td></tr>
+<tr><td>G5</td><td>旧依赖与 API 替换（如 <code>RegOpenKeyEx</code> → 配置读取、<code>wsprintf</code> → 安全函数）</td><td>Win32 API</td><td>PhyxLabs</td><td>干净 Windows 环境下运行</td></tr>
+<tr><td>G6</td><td>证书过期、comdlg 等旧控件兼容</td><td>Windows 公共控件</td><td>PhyxLabs</td><td>新 Windows 版本上打开 / 另存为对话框</td></tr>
+</tbody></table>
+<h2 id="section-10">H. 系统工程与构建（推荐团队：木奇 CI 组 / 自有）</h2>
+<table>
+<thead><tr><th>编号</th><th>修改点</th><th>涉及系统组件</th><th>责任团队</th><th>建议验证方式</th></tr></thead>
+<tbody>
+<tr><td>H1</td><td>CI 加 Windows runner（GitHub Actions windows-latest 或自建）</td><td>构建 CI</td><td>木奇 / 自有</td><td>同一 PR 在 Windows 与 macOS 都跑测试</td></tr>
+<tr><td>H2</td><td>固定构建链版本（Node / Python / MSVC / Qt / CMake）</td><td>工具链</td><td>木奇</td><td>锁定版本文件 + <code>--version</code> 输出</td></tr>
+<tr><td>H3</td><td>测试在含空格路径下通过</td><td>构建 / 测试</td><td>木奇</td><td>工作目录放在 <code>C:\Users\...\My Project</code></td></tr>
+<tr><td>H4</td><td>PowerShell 执行策略与 <code>-ExecutionPolicy Bypass</code> 说明</td><td>PowerShell</td><td>木奇 / 自有</td><td>新用户执行安装脚本成功</td></tr>
+<tr><td>H5</td><td>安装器签名 + 静默安装参数</td><td>MSI / NSIS</td><td>笛可 / 木奇</td><td>干净系统 <code>/S</code> 或 <code>/quiet</code> 安装与卸载</td></tr>
+<tr><td>H6</td><td>卸载残留清理（注册表项、服务、驱动）</td><td>Windows Installer</td><td>笛可</td><td>卸载前后注册表与文件差异</td></tr>
+</tbody></table>
+<h1 id="section-11">三、按团队汇总职责边界</h1>
+<table>
+<thead><tr><th>团队</th><th>覆盖</th><th>主要职责</th><th>不负责</th></tr></thead>
+<tbody>
+<tr><td>炫佑科技（杭州）</td><td>DPI（D）、路径 / 权限（A / E）、串口外设（F）、CI（H）</td><td>Windows 系统层 API、外设、安装</td><td>业务逻辑</td></tr>
+<tr><td>北京木奇移动</td><td>字体渲染（C）、Qt DPI（D2 / D3）、布局（C3）</td><td>UI 跨平台渲染、Qt 适配</td><td>驱动</td></tr>
+<tr><td>上海笛可 / 方也</td><td>注册表与权限（E）、驱动与外设（F）、签名（E6 / H5 / H6）</td><td>驱动签名、WHQL 流程、安装器</td><td>UI 代码</td></tr>
+<tr><td>PhyxLabs</td><td>旧运行时（G1 / G2 / G5）、移植（G4）</td><td>32/64 位、旧 .NET / VB6 / Delphi、三系统构建</td><td>DPI / 字体</td></tr>
+<tr><td>CodeWeavers</td><td>跨平台运行与移植（G3 / G4）</td><td>Wine / CrossOver 方案、Mac 侧兼容层</td><td>Windows 驱动</td></tr>
+<tr><td>自有研发</td><td>业务层编码（B）、路径调用检查（A）、CI（H）</td><td>单测、接口约定、回归</td><td>系统级 API</td></tr>
+</tbody></table>
+<p><strong>一句话分工</strong>：</p>
+<ul><li>文件、编码、DPI、字体、注册表、外设 → 炫佑、木奇（Qt 和字体）、笛可（驱动、注册表和签名）。</li><li>旧运行时、32 位与 64 位、三系统构建、Mac 侧兼容层 → PhyxLabs、CodeWeavers。</li><li>业务层单测、路径统一写法、CI 双平台 → 自有研发。</li><li>每项修改都按「复现、修改、双平台验证、回归门禁」四步走；缺少任何一步都不算完成。</li></ul>
+<h1 id="section-12">四、验证体系（与修改点一一对应）</h1>
+<table>
+<thead><tr><th>层级</th><th>验证内容</th><th>工具 / 方式</th><th>执行时点</th></tr></thead>
+<tbody>
+<tr><td>1. 环境一致性</td><td>OS、Node/Python、字体、DPI</td><td><code>winver</code>、<code>node -v</code>、<code>py -0</code>、<code>Get-ChildItem env:</code></td><td>每次验收前存档</td></tr>
+<tr><td>2. 最小复现</td><td>每次只变一个变量</td><td>复现脚本 + 输入文件</td><td>开单必做</td></tr>
+<tr><td>3. 单元测试</td><td>路径、编码、行尾、边界字符</td><td>Node <code>--test</code> / pytest</td><td>每个 PR</td></tr>
+<tr><td>4. 集成测试</td><td>双平台同一条命令、同一输入</td><td>GitHub Actions Windows + macOS</td><td>每个 PR</td></tr>
+<tr><td>5. 视觉回归</td><td>字体、DPI、截图像素差</td><td>Playwright 截图对比、像素阈值</td><td>发布前</td></tr>
+<tr><td>6. 外设 / 权限</td><td>串口、USB、非管理员、只读目录</td><td>手工用例 + 脚本断言</td><td>对外设 / 权限相关改动</td></tr>
+<tr><td>7. 干净机器</td><td>首次启动、安装、卸载</td><td>Windows Sandbox、VM</td><td>每次发布候选</td></tr>
+<tr><td>8. 回归门禁</td><td>失败就阻止合并</td><td>CI 门禁（与 8 组 pre-push 同类）</td><td>每次推送</td></tr>
+</tbody></table>
+<p><strong>可执行验证命令样例</strong>：</p>
+<table class="code"><tbody><tr><td>
+# 环境快照<br>winver<br>node -v; py -0<br>Get-ChildItem Env: | Sort-Object Name | Out-File &quot;$env:USERPROFILE\Desktop\env-win.txt&quot;<br>&nbsp;<br># 编码 / 行尾 / 路径<br>[System.IO.File]::ReadAllBytes(&#x27;example.txt&#x27;)[0..2]<br>git ls-files --eol -- &lt;file&gt;<br>fsutil file queryCaseSensitiveInfo &quot;D:\你的项目&quot;<br>certutil -hashfile example.pdf SHA256
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+# macOS 对照<br>sw_vers; uname -a; node -v; python3 -V<br>env | sort &gt; ~/Desktop/env-macos.txt<br>pdffonts a.pdf
+</td></tr></tbody></table>
+<h1 id="section-13">五、交接时必须带的资料</h1>
+<table>
+<thead><tr><th>资料</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>复现包</td><td>最小输入文件、复现命令、双平台输出差异</td></tr>
+<tr><td>环境快照</td><td>系统、版本、DPI、字体、编码、行尾</td></tr>
+<tr><td>修改点编号</td><td>对应本文 A–H 编号</td></tr>
+<tr><td>验收标准</td><td>每项对应的「通过」条件，能自动化就自动化</td></tr>
+<tr><td>回归范围</td><td>已排除项 + 关联模块</td></tr>
+</tbody></table>
+<h1 id="section-14">六、改写记录</h1>
+<ul><li>2026-12-25 v1：首次落盘。此前该分工只存在于对话（未成文件）；本版按 A–H 八类补全「修改点 / 系统组件 / 责任团队 / 验证方式」四列对照表，并保留「按团队汇总职责边界」「验证体系」「可执行命令」。</li></ul>
+</section>
+</body>
+</html>

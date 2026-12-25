@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>memberCount 字段全部代码路径排查报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">memberCount 字段全部代码路径排查报告</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、memberCount 的数据结构全景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、问题清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">【P1-1】groupMembers.designatedMembers 缺少 memberIds 字段</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">【P1-2】建组后若席位变更，groups.memberCount 不会同步更新</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">【P2-1】auth.js 对缺失 memberCount 默认填 10，会掩盖数据缺失</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">【P3-1】engine.js:1114 用 || 0 吞掉 undefined</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">【P3-2】engine.js:1287 三重兜底链语义模糊</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、汇总表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">四、当前数据状态（重要前提）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">五、复现命令</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">六、排查边界</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>排查时间</td><td>2026-12-08 18:22（GMT+8）</td></tr>
+<tr><td>排查范围</td><td>全仓 <code>memberCount</code> 出现位置（<code>shared/</code>、<code>server/</code>、<code>public/</code>、<code>scripts/</code>、<code>tests/</code>）</td></tr>
+<tr><td>排查方法</td><td>静态定位 + 构造实例实测复现</td></tr>
+<tr><td>结论</td><td>发现 <strong>5 处需关注</strong>，其中 <strong>2 处为实质缺陷</strong>（可复现），<strong>1 处为设计风险</strong>，<strong>2 处为语义模糊</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、memberCount 的数据结构全景</h1>
+<p>理解下面的问题，必须先看清 <code>memberCount</code> <strong>不是单一字段</strong>，而是在 4 个位置各存一份：</p>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>写入者</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><code>groups[].memberCount</code></td><td>建组端点 / 迁移脚本</td><td>列表页展示（API 直接下发）</td></tr>
+<tr><td>②</td><td><code>designatedMembers[].memberCount</code></td><td>建组端点 / 迁移脚本</td><td>组级席位快照</td></tr>
+<tr><td>③</td><td><code>groupMembers[].memberCount</code></td><td>建组端点 / 迁移脚本</td><td>成员视图快照</td></tr>
+<tr><td>④</td><td><code>groupMembers[].designatedMembers</code>（内嵌对象）</td><td>建组端点 / 迁移脚本</td><td><strong>运行时索引的真实来源</strong></td></tr>
+</tbody></table>
+<p><strong>运行时计算规则</strong>（<code>engine.js:905</code> <code>designatedIds()</code>）：</p>
+<p>对 8 类席位字段计数并去重 —— <code>ownerId</code> / <code>designId</code> / <code>supervisorId</code> / <code>projectAdminId</code> 各 1，<code>supplierIds</code> / <code>contractorIds</code> / <code>aiBudgetIds</code> / <code>aiDocIds</code> 为数组计数，末尾对 <code>userId</code> 去重。</p>
+<p><strong>当前 30 组实测</strong>：①②③④ 四处<strong>完全一致</strong>（0/30 不一致），<code>memberCount</code> 恒为 10。</p>
+<h1 id="section-2">二、问题清单</h1>
+<h2 id="section-3">【P1-1】groupMembers.designatedMembers 缺少 memberIds 字段</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/engine.js:2124-2128</code>（<code>gmRow.designatedMembers</code> 对象字面量）</td></tr>
+<tr><td><strong>现象</strong></td><td>该对象有 <code>ownerId</code>/<code>designId</code>/<code>supervisorId</code>/<code>supplierIds</code>/<code>contractorIds</code>/<code>projectAdminId</code>/<code>aiBudgetIds</code>/<code>aiDocIds</code>，<strong>唯独没有 <code>memberIds</code></strong>。而同级 <code>dmRow</code>（<code>:2117</code>）有 <code>memberIds</code></td></tr>
+<tr><td><strong>为何严重</strong></td><td><code>engine.js:796</code> 把 <code>gm.designatedMembers</code> 存入 <code>idx.membersByProjectId</code>，它是 <code>designatedIds()</code> 的<strong>首选数据源</strong>。<code>designatedIds()</code> 在无 <code>_flat</code> 时读 <code>dm.memberIds</code>（<code>:918</code>），字段缺失即读不到</td></tr>
+<tr><td><strong>实测复现</strong></td><td>新建组 PG-031（<code>pma001</code>）→ <code>gm.designatedMembers 有 memberIds? = false</code></td></tr>
+<tr><td><strong>实际影响</strong></td><td>当前之所以没出错，是因为 8 类席位字段仍能算出人数。但<strong>一旦后续按 <code>memberIds</code> 增删成员</strong>（该字段是成员快照的权威载体），运行时计数就会与 <code>memberIds</code> 脱节</td></tr>
+<tr><td><strong>为什么现有测试没抓到</strong></td><td><code>test_group_lifecycle_v2.mjs:125</code> 只断言 <code>g.memberCount === 1</code>（读的是 <code>groups</code> 上的值），没有校验 <code>gmRow.designatedMembers</code> 的键完整性</td></tr>
+<tr><td><strong>建议</strong></td><td>在 <code>gmRow.designatedMembers</code> 内补 <code>memberIds: memberIds.slice()</code>；或改为 <code>designatedMembers: { ...dmRow }</code> 直接复用，避免两处结构各自维护</td></tr>
+</tbody></table>
+<h2 id="section-4">【P1-2】建组后若席位变更，groups.memberCount 不会同步更新</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/engine.js:2093</code>（建组时写 <code>memberCount: memberIds.length</code>）</td></tr>
+<tr><td><strong>现象</strong></td><td>建组时按 <code>memberIds.length</code> 写入，但<strong>代码库中不存在任何"席位变更后回写 <code>groups.memberCount</code>"的路径</strong></td></tr>
+<tr><td><strong>证据</strong></td><td>全仓搜 <code>supplierIds =</code> / <code>contractorIds =</code> / <code>designId =</code> / <code>aiBudgetIds =</code> 均<strong>无命中</strong> —— 即席位分配写入端点尚不存在</td></tr>
+<tr><td><strong>实测复现</strong></td><td>建组得 <code>memberCount=1</code>；手动给 <code>gm.designatedMembers</code> 补 owner + design 后：<br><code>运行时 designatedIds = 3</code>，但 <code>groups.memberCount 仍为 1</code></td></tr>
+<tr><td><strong>实际影响</strong></td><td>① 30 组因迁移脚本一次性对齐，问题被掩盖；② 组一旦扩容，API 列表页（读 <code>groups.memberCount</code>）与运行时计数（读席位字段）<strong>会给出不同数字</strong>；③ 新增"席位分配"功能时会立刻踩中</td></tr>
+<tr><td><strong>建议</strong></td><td>抽出唯一的 <code>recalcMemberCount(groupCode)</code> 函数，所有席位写操作结束时调用；或把 <code>groups.memberCount</code> 降级为纯缓存，读取时一律走 <code>designatedIds().length</code></td></tr>
+</tbody></table>
+<h2 id="section-5">【P2-1】auth.js 对缺失 memberCount 默认填 10，会掩盖数据缺失</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/auth.js:157</code> —— <code>r.memberCount = r.memberCount == null ? 10 : r.memberCount;</code></td></tr>
+<tr><td><strong>现象</strong></td><td>非 ADMIN 角色读 <code>/api/groups</code> 时，若该组 <code>memberCount</code> 为 <code>null</code>/<code>undefined</code>，<strong>直接填 10</strong>（注释写"M3：席位 7 → 10"）</td></tr>
+<tr><td><strong>实测复现</strong></td><td>清空 PG-001 的 <code>memberCount</code> 后，业主视角读到 <strong><code>memberCount = 10</code></strong>（而非缺失或 0）</td></tr>
+<tr><td><strong>实际影响</strong></td><td>① 数据缺失被伪装成正常值，<strong>监控与排查无法发现</strong>；② 该默认值是硬编码 10，<strong>与席位规则解耦</strong> —— 若将来席位改成 11 或 9，这里不会随之变化，非管理员会长期看到错误的 10；③ 非管理员同时 <code>membersVisible=false</code>，<strong>无法自行校验</strong>这个数字</td></tr>
+<tr><td><strong>加重因素</strong></td><td><code>engine.js:1114</code> 对同一缺失值用的是 `</td></tr>
+<tr><td><strong>建议</strong></td><td>不要给魔数兜底。缺失时应显式返回 <code>null</code> 并在前端显示"—"，或直接按 <code>designatedIds().length</code> 实时计算后再下发</td></tr>
+</tbody></table>
+<h2 id="section-6">【P3-1】engine.js:1114 用 || 0 吞掉 undefined</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/engine.js:1114</code> —— `memberCount: g.memberCount</td></tr>
+<tr><td><strong>现象</strong></td><td><code>undefined</code> / <code>null</code> / <code>0</code> 三种情况都被折叠为 <code>0</code></td></tr>
+<tr><td><strong>影响</strong></td><td>语义丢失。"该组确实 0 人"与"该组人数未记录"在返回中无法区分</td></tr>
+<tr><td><strong>与 P2-1 的冲突</strong></td><td>同是缺失，建组流程视图给 <code>0</code>，<code>/api/groups</code> 给 <code>10</code></td></tr>
+<tr><td><strong>建议</strong></td><td>改为 <code>memberCount: g.memberCount ?? null</code>，或统一改为实时计算</td></tr>
+</tbody></table>
+<h2 id="section-7">【P3-2】engine.js:1287 三重兜底链语义模糊</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>位置</strong></td><td><code>shared/engine.js:1287</code>（只读核验票据返回）—— <code>memberCount: this.designatedIds(code).length || g.memberCount || 0</code></td></tr>
+<tr><td><strong>现象</strong></td><td><code>designatedIds().length</code> 为 0 时会静默落到 <code>g.memberCount</code>，再落到 <code>0</code></td></tr>
+<tr><td><strong>影响</strong></td><td>若该组<strong>真的 0 人</strong>，会去读可能过期的 <code>g.memberCount</code>；若两者都有值但不同，<strong>优先用运行时值</strong>（方向是对的），但读者无法从代码看出这是有意为之</td></tr>
+<tr><td><strong>建议</strong></td><td>去掉 `</td></tr>
+</tbody></table>
+<h1 id="section-8">三、汇总表</h1>
+<table>
+<thead><tr><th>编号</th><th>位置</th><th>类型</th><th>严重度</th><th>是否可复现</th></tr></thead>
+<tbody>
+<tr><td>P1-1</td><td><code>engine.js:2124-2128</code></td><td>结构缺失（<code>gmRow.designatedMembers</code> 无 <code>memberIds</code>）</td><td><strong>P1</strong></td><td>是</td></tr>
+<tr><td>P1-2</td><td><code>engine.js:2093</code></td><td>写入路径缺失（席位变更不回写）</td><td><strong>P1</strong></td><td>是（构造后）</td></tr>
+<tr><td>P2-1</td><td><code>auth.js:157</code></td><td>魔数默认值掩盖缺失，且与 <code>engine.js:1114</code> 相反</td><td><strong>P2</strong></td><td>是</td></tr>
+<tr><td>P3-1</td><td><code>engine.js:1114</code></td><td><code>|| 0</code> 吞掉 undefined，语义丢失</td><td>P3</td><td>是</td></tr>
+<tr><td>P3-2</td><td><code>engine.js:1287</code></td><td>三重兜底链语义模糊</td><td>P3</td><td>代码可读性</td></tr>
+</tbody></table>
+<h1 id="section-9">四、当前数据状态（重要前提）</h1>
+<p><strong>现有 30 组没有问题。</strong> 实测 ①②③④ 四处完全一致：</p>
+<table class="code"><tbody><tr><td>
+graphs.memberCount = designatedMembers.memberCount<br>                   = groupMembers.memberCount<br>                   = groupMembers.designatedMembers 计算值<br>                   = 10（全部 30 组）<br>不一致组数：0 / 30
+</td></tr></tbody></table>
+<p>原因：<code>scripts/migrate_m3_seats.mjs</code> 以白名单方式<strong>一次性对齐</strong>了 <code>groups</code> / <code>designatedMembers</code> / <code>groupMembers</code> 三处（<code>:85-87</code>）。</p>
+<p><strong>所以这些问题目前是"潜在缺陷"，不是"现存错误"。</strong> 它们会在以下场景被触发：</p>
+<ol><li>新增"席位分配 / 成员增删"端点时（直接命中 P1-2）</li><li>新建组后扩容时（命中 P1-1 + P1-2）</li><li>数据迁移或洗数据导致某组 <code>memberCount</code> 丢失时（命中 P2-1，会静默显示 10）</li></ol>
+<h1 id="section-10">五、复现命令</h1>
+<p>三处问题已封装为一个可重复运行的脚本，全部在临时目录内构造，不触碰 <code>data/store.json</code> 与云端数据：</p>
+<table class="code"><tbody><tr><td>
+node scripts/verify_membercount_20261208.mjs
+</td></tr></tbody></table>
+<p>实测输出（2026-12-08 18:25）：</p>
+<table class="code"><tbody><tr><td>
+=== P1-1：新建组的 groupMembers.designatedMembers 缺少 memberIds ===<br>  新组 PG-031｜groups.memberCount=1<br>  gm.designatedMembers 键: ownerId,designId,supervisorId,supplierIds,contractorIds,projectAdminId,aiBudgetIds,aiDocIds<br>  [确认] dmRow 有 memberIds<br>  [确认] gmRow.designatedMembers 缺 memberIds（缺陷）<br>&nbsp;<br>=== P1-2：席位变更后 groups.memberCount 不跟随 ===<br>  建组时 groups.memberCount = 1<br>  补 2 个席位后：运行时 designatedIds = 3，groups.memberCount 仍 = 1<br>  [确认] 运行时计数随席位变化<br>  [确认] groups.memberCount 未跟随（缺陷）<br>&nbsp;<br>=== P2-1：auth.js 对缺失 memberCount 默认填 10 ===<br>  原 memberCount = 10，已清空<br>  业主视角读到 memberCount = 10<br>  业主视角 membersVisible = false<br>  [确认] 清空后业主仍读到 10（掩盖缺失）<br>  [确认] 业主无法自查（membersVisible=false）<br>&nbsp;<br>=== 结果：确认 6 项，未复现 0 项 ===
+</td></tr></tbody></table>
+<p><strong>6 项全部确认，0 项未复现。</strong> 三处问题均可稳定重现。</p>
+<h1 id="section-11">六、排查边界</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><code>shared/</code> 与 <code>server/</code> 内全部 <code>memberCount</code> 路径</td><td>✅ 已逐一核对</td></tr>
+<tr><td><code>public/</code> 前端读取点</td><td>✅ 已核对（3 处，均为展示，不写入）</td></tr>
+<tr><td><code>scripts/migrate_m3_seats.mjs</code></td><td>✅ 已核对（迁移脚本，一次性对齐，正确）</td></tr>
+<tr><td>席位分配端点</td><td>⚠️ <strong>尚不存在</strong>，故 P1-2 无法在当前 API 上完整复现，靠构造数据验证</td></tr>
+</tbody></table>
+<p><strong>报告版本</strong>：v1 · 2026-12-08</p>
+<p><strong>相关文件</strong>：<code>shared/auth.js</code>、<code>shared/engine.js</code>、<code>scripts/migrate_m3_seats.mjs</code>、<code>tests/test_group_lifecycle_v2.mjs</code></p>
+</section>
+</body>
+</html>

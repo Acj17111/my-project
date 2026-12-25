@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>预算书审批流转 · 契约裁决</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">预算书审批流转 · 契约裁决</p>
+<p class="cover-meta">编制日期：2026-12-05</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、端点形态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、四步映射（角色 + 席位双重校验）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、顺序校验（链式，不是「前序任一步」）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、幂等</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、三个歧义的裁决</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">① DRAFT → PENDING 触发点 —— 选 (a)：第一步 design 签完自动转 PENDING</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">② 多版本 CONFIRMED 不变式 —— 本步选 (c)：显式拒绝，不动状态枚举</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">③ 四步齐时的连带写入 —— 按下列范围，全部认可</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">六、错误码</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">七、响应契约</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">八、验收断言（写进测试）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">九、状态映射补充</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">补充 <code>docs/预算窗口数据模型设计_20261205_v1.md</code> §3.4/§3.5 未定义的部分。 起因：实现前发现三处歧义（PENDING 触发点 / 多版本不变式 / 连带写入范围），本文逐条裁决。</p>
+<h1 id="section-1">一、端点形态</h1>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/books/{bookId}/approve<br>Body: { &quot;step&quot;: &quot;design&quot; | &quot;manager&quot; | &quot;owner&quot; }
+</td></tr></tbody></table>
+<p><strong><code>step</code> 白名单严格三值。<code>step: "ai"</code> 必须 400 <code>INVALID_STEP</code>。</strong></p>
+<p>理由：<code>ai</code> 步在创建预算书时自动填入（<code>approval.ai.by = 创建者</code>）。如果允许通过这个端点补签/改签 <code>ai</code> 步，任何人都能把 <code>ai.at</code> 改成自己，再走后面三步——<strong>审批链的第一环就失去可信度</strong>。</p>
+<p><strong>不从调用者角色推断 step。</strong> 虽然当前角色与 step 一一对应，但 ADMIN 可代签任意步，推断会产生歧义。显式 step + 严格映射对审计更友好。</p>
+<h1 id="section-2">二、四步映射（角色 + 席位双重校验）</h1>
+<table>
+<thead><tr><th>step</th><th>要求角色</th><th>席位来源</th><th>校验失败</th></tr></thead>
+<tbody>
+<tr><td><code>design</code></td><td>DESIGN</td><td><code>dm.designId</code></td><td>403 <code>APPROVAL_STEP_FORBIDDEN</code></td></tr>
+<tr><td><code>manager</code></td><td>PROJECT_ADMIN</td><td><code>dm.projectAdminId</code></td><td>403 <code>APPROVAL_STEP_FORBIDDEN</code></td></tr>
+<tr><td><code>owner</code></td><td>OWNER</td><td><code>dm.ownerId</code></td><td>403 <code>APPROVAL_STEP_FORBIDDEN</code></td></tr>
+</tbody></table>
+<p><strong>必须是席位级判断</strong>（<code>dm.xxxId === 本人</code>），不是 <code>role === 'DESIGN'</code>。理由与定档/出稿端点一致：</p>
+<ul><li><code>des001</code> 服务 PG-001/011/021，它能签这三个组的 design 步</li><li>但它签 PG-002 → 403</li></ul>
+<p><strong>席级判断 = 跨组隔离</strong>。若只判角色，任意设计能签任意组的预算书，30 组隔离失效。</p>
+<p><strong>ADMIN 豁免</strong>，审计记 <code>byAdmin: true</code>（与定档/出稿同口径）。</p>
+<h1 id="section-3">三、顺序校验（链式，不是「前序任一步」）</h1>
+<table class="code"><tbody><tr><td>
+design  ← ai.at 非空<br>manager ← design.at 非空<br>owner   ← manager.at 非空
+</td></tr></tbody></table>
+<p>不满足 → <strong>409 <code>APPROVAL_OUT_OF_ORDER</code></strong>，message 带「当前待签步骤」（如「请先完成设计复核」），便于前端高亮正确按钮。</p>
+<h1 id="section-4">四、幂等</h1>
+<table>
+<thead><tr><th>情况</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>该步 <code>at</code> 已非 null，<strong>同一人</strong>重复签</td><td>200 + <code>changed: false</code>，<strong>不写审计、不刷 updatedAt</strong></td></tr>
+<tr><td>该步已签，<strong>换人</strong>签（ADMIN 代签）</td><td>200 + <code>changed: false</code>，<strong>不覆盖原签字人</strong></td></tr>
+</tbody></table>
+<p>第二条的理由：<code>approval[x].by</code> 的语义是「<strong>谁签的</strong>」。如果 ADMIN 代签能覆盖，原始签字人就丢了，审计链断裂。</p>
+<h1 id="section-5">五、三个歧义的裁决</h1>
+<h2 id="section-6">① DRAFT → PENDING 触发点 —— 选 (a)：第一步 design 签完自动转 PENDING</h2>
+<table class="code"><tbody><tr><td>
+DRAFT ──design 签完──→ PENDING ──manager 签完──→ （仍 PENDING）──owner 签完──→ CONFIRMED
+</td></tr></tbody></table>
+<p>理由：</p>
+<ul><li>不新增端点，少一个权限面（<code>POST .../submit</code> 需要额外设计"谁能提交"）</li><li>语义顺畅：设计开始复核 = 进入审批中</li><li>DRAFT 期间的准确含义是「AI 已出稿，待设计复核」</li></ul>
+<p><strong>否决 (c)（创建即 PENDING）</strong>：书刚出稿还没人看就标"审批中"，语义不实。</p>
+<h2 id="section-7">② 多版本 CONFIRMED 不变式 —— 本步选 (c)：显式拒绝，不动状态枚举</h2>
+<p><strong>场景</strong>：v1 已 CONFIRMED，业主重议后 v2 走到 owner 确认。</p>
+<p><strong>裁决</strong>：窗口已有 <code>CONFIRMED</code> 或 <code>LOCKED</code> 版本时，新版本走到 owner 确认 → <strong>409 <code>WINDOW_LOCKED</code></strong>，提示「当前已有确认版本，重议需先解锁」。</p>
+<p>理由：</p>
+<ul><li><strong>(a) 两个 CONFIRMED 并存</strong> → 破坏不变式，报表会算两份金额。<strong>绝不采用。</strong></li><li><strong>(b) 加第五态 <code>SUPERSEDED</code></strong> → 语义最干净，但要改状态枚举 + 映射表 + 前端徽标，属扩设计</li><li><strong>(c) 显式拒绝</strong> → 不破坏不变式，不改枚举，本步可安全落地</li></ul>
+<p><strong>代价</strong>：「重议」流程暂时走不通。</p>
+<p><strong>记为独立待办（P1）</strong>：<code>SUPERSEDED</code> 状态 + <code>CONFIRMED → NEGOTIATING</code> 状态机改造，作为独立一步做。理由：「重议」本身是状态机改动，混进审批流转会让问题定位变难。</p>
+<h2 id="section-8">③ 四步齐时的连带写入 —— 按下列范围，全部认可</h2>
+<table class="code"><tbody><tr><td>
+book.status        = &#x27;CONFIRMED&#x27;<br>book.confirmedAt   = now()<br>window.status      = &#x27;CONFIRMED&#x27;<br>window.updatedAt   = now()<br>flowStates.percent = 80          ← §2.5 映射<br>flowStates.updatedAt = now()<br>审计 BUDGET_BOOK_CONFIRMED        ← 与 BUDGET_BOOK_APPROVED 分开两条
+</td></tr></tbody></table>
+<p><strong><code>flowStates</code> 只写 <code>percent</code> + <code>updatedAt</code></strong>，<code>currentStage</code> / <code>nextStage</code> / <code>currentOrder</code> 一律不碰（那是 <code>flow.js</code> 的地盘）。</p>
+<p><strong>两条审计分开</strong>（<code>APPROVED</code> 记每步、<code>CONFIRMED</code> 记终态），便于按动作筛选。</p>
+<p><strong>闭环确认</strong>：<code>window</code> 一旦 <code>CONFIRMED</code>，再定档就是已有的 <strong>409 <code>WINDOW_LOCKED</code></strong> —— 上一轮已实现，正好衔接。</p>
+<h1 id="section-9">六、错误码</h1>
+<table>
+<thead><tr><th>情况</th><th>状态码</th><th>code</th></tr></thead>
+<tbody>
+<tr><td>未登录</td><td>401</td><td><code>AUTH_REQUIRED</code></td></tr>
+<tr><td>book 不存在</td><td>404</td><td><code>BOOK_NOT_FOUND</code></td></tr>
+<tr><td>step 非法 / 为 <code>ai</code></td><td>400</td><td><code>INVALID_STEP</code></td></tr>
+<tr><td>非本步角色或非席位</td><td>403</td><td><code>APPROVAL_STEP_FORBIDDEN</code></td></tr>
+<tr><td>前序步未签</td><td>409</td><td><code>APPROVAL_OUT_OF_ORDER</code></td></tr>
+<tr><td>书已 <code>CONFIRMED</code> 再签</td><td>409</td><td><code>BOOK_CONFIRMED</code></td></tr>
+<tr><td>书已 <code>LOCKED</code></td><td>409</td><td><code>BOOK_LOCKED</code></td></tr>
+<tr><td>窗口已有 CONFIRMED/LOCKED 版本（owner 步）</td><td>409</td><td><code>WINDOW_LOCKED</code></td></tr>
+<tr><td>停组</td><td>403</td><td><code>GROUP_SUSPENDED</code></td></tr>
+</tbody></table>
+<p><strong>停组拦截放在最前</strong>（与定档/出稿同口径，ADMIN 同样拦）。</p>
+<h1 id="section-10">七、响应契约</h1>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;book&quot;: { ...完整预算书... },<br>  &quot;window&quot;: { ...完整窗口... } | null,<br>  &quot;step&quot;: &quot;design&quot;,<br>  &quot;changed&quot;: true,<br>  &quot;status&quot;: &quot;PENDING&quot;,<br>  &quot;nextStep&quot;: &quot;manager&quot;<br>}
+</td></tr></tbody></table>
+<ul><li><code>nextStep</code>：下一步该谁签，四步齐时为 <code>null</code> —— 前端据此设按钮态</li><li><code>window</code>：<strong>只在最终确认（owner 步）时返回对象</strong>，其余步骤返回 <code>null</code>。避免前端误以为窗口状态变了。</li><li><code>status</code>：本步完成后的 book.status</li></ul>
+<h1 id="section-11">八、验收断言（写进测试）</h1>
+<ol><li><code>step: "ai"</code> → 400 <code>INVALID_STEP</code></li><li>design 未签就 manager 签 → 409 <code>APPROVAL_OUT_OF_ORDER</code></li><li><code>des001</code> 签 PG-002 的 design → 403（跨组席位隔离）</li><li><code>own001</code> 签 design 步 → 403（角色不符）</li><li>同一人重复签 → <code>changed:false</code> + 审计条数不增</li><li>ADMIN 代签已签的步 → <code>changed:false</code> + <code>approval[x].by</code> <strong>仍是原签字人</strong></li><li>design 签完 → book.status 变 <code>PENDING</code></li><li>四步齐 → book <code>CONFIRMED</code> + window <code>CONFIRMED</code> + <code>flowStates.percent=80</code> + <code>currentStage</code> 未变</li><li>四步齐后再定档 → 409 <code>WINDOW_LOCKED</code>（闭环）</li><li>窗口已有 CONFIRMED 版本时，新书 owner 步 → 409 <code>WINDOW_LOCKED</code></li></ol>
+<h1 id="section-12">九、状态映射补充</h1>
+<table class="code"><tbody><tr><td>
+DRAFT → 草稿 / PENDING → 审批中 / CONFIRMED → 已确认 / LOCKED → 已锁定
+</td></tr></tbody></table>
+<p>（无 <code>SUPERSEDED</code>，见 §5② 的待办）</p>
+<p><em>裁决：团队 lead。2026-12-05。依据：实现前发现的三个歧义 + 定档/出稿端点的既有口径。</em></p>
+</section>
+</body>
+</html>

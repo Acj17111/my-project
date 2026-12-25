@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>--only 用法说明（pre-push 检查 · 按组执行）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">--only 用法说明（pre-push 检查 · 按组执行）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、--only 是什么</a></li>
+<li><a href="#section-2">命令合集（整段复制）</a></li>
+<li><a href="#section-3">二、7 个组 id（可直接复制）</a></li>
+<li><a href="#section-4">三、四种写法（直接照抄）</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">组合参数一览</a></li>
+</ol></li>
+<li><a href="#section-6">四、常用组合（按场景挑）</a></li>
+<li><a href="#section-7">五、边界与坑（实测确认）</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">五·附：边界写法速查表（照着跑）</a></li>
+</ol></li>
+<li><a href="#section-9">六、退出码</a></li>
+<li><a href="#section-10">七、和 8 组门禁的关系</a></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-25</td></tr>
+<tr><td>适用对象</td><td>需要<strong>单独跑某一组</strong>检查的同事（预检、排错、CI 复跑）</td></tr>
+<tr><td>脚本</td><td><code>scripts/ci_post_push_check.mjs</code>（统一入口）</td></tr>
+<tr><td>相关</td><td><code>scripts/hooks/pre-push-check.sh</code>（8 组门禁）、<code>scripts/verify_injection_20261224.mjs</code>（第 8 组，独立入口）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、--only 是什么</h1>
+<p><code>--only</code> 用来<strong>只跑指定的一组或几组</strong>检查，不跑全部 7 组。</p>
+<table class="code"><tbody><tr><td>
+node scripts/ci_post_push_check.mjs --only eol
+</td></tr></tbody></table>
+<ul><li>不写 <code>--only</code> 时：7 组全跑（默认行为）。</li><li>写了 <code>--only</code> 时：只跑你列的组，其余组不执行、不出现在输出里。</li><li>语法：<code>--only &lt;id&gt;</code> 或 <code>--only &lt;id1&gt;,&lt;id2&gt;,...</code>（<strong>逗号分隔，不能有空格</strong>）。</li></ul>
+<h1 id="section-2">命令合集（整段复制）</h1>
+<p class="quote">下面这一整段就是本文档里出现的全部命令，按用途分好组。 复制时<strong>整段带走</strong>即可，不必先读正文；每条命令单独一行、可逐条单独执行。</p>
+<table class="code"><tbody><tr><td>
+# ─── 0. 先看帮助（不确定参数时） ───<br>node scripts/ci_post_push_check.mjs --help<br>&nbsp;<br># ─── 1. `--only` 四种写法 ───<br>node scripts/ci_post_push_check.mjs --only eol<br>node scripts/ci_post_push_check.mjs --only pushstate,eol<br>node scripts/ci_post_push_check.mjs --only eol --no-report<br>./scripts/pre-push-check-manual.sh --only eol,docs<br>&nbsp;<br># ─── 2. 7 个组 id 单组直跑 ───<br>node scripts/ci_post_push_check.mjs --only pushstate<br>node scripts/ci_post_push_check.mjs --only eol<br>node scripts/ci_post_push_check.mjs --only docs<br>node scripts/ci_post_push_check.mjs --only defs<br>node scripts/ci_post_push_check.mjs --only v2api<br>node scripts/ci_post_push_check.mjs --only comment<br>node scripts/ci_post_push_check.mjs --only sideeffect<br>&nbsp;<br># ─── 3. 常用组合（按场景） ───<br>node scripts/ci_post_push_check.mjs --only v2api,comment<br>node scripts/ci_post_push_check.mjs --no-report --only pushstate,eol,defs,v2api,comment,sideeffect<br>node scripts/ci_post_push_check.mjs --only eol --quiet<br>node scripts/ci_post_push_check.mjs --only eol --json<br>&nbsp;<br># ─── 4. 边界情况验证（结果看后面的「五、边界与坑」） ───<br>node scripts/ci_post_push_check.mjs --only eoll --no-report<br>node scripts/ci_post_push_check.mjs --only EOL --no-report<br>node scripts/ci_post_push_check.mjs --only --no-report<br>node scripts/ci_post_push_check.mjs --only eol,eol --no-report<br>node scripts/ci_post_push_check.mjs --only eol, docs --no-report<br>node scripts/ci_post_push_check.mjs --only &quot;eol, docs&quot; --no-report<br>node scripts/ci_post_push_check.mjs --only sideeffect,eol,comment --no-report<br>&nbsp;<br># ─── 5. 8 组门禁（前 7 组 + 第 8 组 injection） ───<br>node scripts/ci_post_push_check.mjs --no-report<br>node scripts/verify_injection_20261224.mjs<br>node scripts/ci_post_push_check.mjs --no-report &amp;&amp; node scripts/verify_injection_20261224.mjs<br>&nbsp;<br># ─── 6. 排错流程：先单查失败组，修好跑全套 ───<br>node scripts/ci_post_push_check.mjs --only eol<br>node scripts/ci_post_push_check.mjs --no-report &amp;&amp; node scripts/verify_injection_20261224.mjs<br>&nbsp;<br># ─── 7. 补齐遗漏的组（docs 的 6 组写法、其它组合） ───<br>node scripts/ci_post_push_check.mjs --only pushstate,eol,defs,v2api,comment,sideeffect
+</td></tr></tbody></table>
+<h1 id="section-3">二、7 个组 id（可直接复制）</h1>
+<table>
+<thead><tr><th>组 id</th><th>检查什么</th><th>实际执行的脚本</th><th>本次无改动/缺脚本时</th></tr></thead>
+<tbody>
+<tr><td><code>pushstate</code></td><td>推送状态：<code>git rev-parse HEAD</code>、当前分支、工作区是否干净</td><td>无（脚本自己跑 git 命令）</td><td>读不到 HEAD → FAIL</td></tr>
+<tr><td><code>eol</code></td><td>行尾约定（<strong>增量</strong>：本次改动的文本文件是否符合 <code>.gitattributes</code>）</td><td>无（脚本自己跑 <code>git ls-files --eol</code>）</td><td>本次无文本改动 → SKIP</td></tr>
+<tr><td><code>docs</code></td><td>文档内容：<code>docs/*.md</code> 转换后是否丢内容</td><td><code>scripts/check_changed_docs_content.py</code></td><td>未改 <code>docs/*.md</code>（或只改 <code>.docx</code>/<code>.pdf</code>）→ SKIP</td></tr>
+<tr><td><code>defs</code></td><td>定义一致性：同名常量是否分叉</td><td><code>scripts/check_same_defs_20261207.mjs</code></td><td>脚本缺失 → SKIP</td></tr>
+<tr><td><code>v2api</code></td><td>v2 接口存在性：前端声明 ↔ 后端路由</td><td><code>scripts/check_v2_api_20261207.mjs</code></td><td>脚本缺失 → SKIP</td></tr>
+<tr><td><code>comment</code></td><td>注释与实现一致性：注释里的接口路径 ↔ 实际代码</td><td><code>scripts/check_comment_api_20261207.mjs</code></td><td>脚本缺失 → SKIP</td></tr>
+<tr><td><code>sideeffect</code></td><td>脚本副作用声明是否齐全</td><td><code>scripts/check_script_sideeffects_20261210.mjs</code></td><td>脚本缺失 → SKIP</td></tr>
+</tbody></table>
+<p class="quote"><strong>第 8 组 <code>injection</code> 不在 <code>--only</code> 里。</strong> 它是独立脚本，直接跑： <code>node scripts/verify_injection_20261224.mjs</code>（或 <code>npm run verify:injection</code>）。</p>
+<h1 id="section-4">三、四种写法（直接照抄）</h1>
+<table class="code"><tbody><tr><td>
+# 1) 只跑单组<br>node scripts/ci_post_push_check.mjs --only eol<br>&nbsp;<br># 2) 多组（逗号分隔，不能有空格）<br>node scripts/ci_post_push_check.mjs --only pushstate,eol<br>&nbsp;<br># 3) 加 --no-report：不写 output/post_push/*.json 报告，不脏工作区<br>node scripts/ci_post_push_check.mjs --only eol --no-report<br>&nbsp;<br># 4) 透传到手动入口（脚本本身也支持 --only）<br>./scripts/pre-push-check-manual.sh --only eol,docs
+</td></tr></tbody></table>
+<h2 id="section-5">组合参数一览</h2>
+<table>
+<thead><tr><th>参数</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>--only &lt;id,...&gt;</code></td><td>只跑指定组</td></tr>
+<tr><td><code>--no-report</code></td><td>不写报告文件（钩子里用的就是它，避免脏工作区）</td></tr>
+<tr><td><code>--json</code></td><td>输出机器可读 JSON（含 <code>results</code> 数组）</td></tr>
+<tr><td><code>--quiet</code></td><td>只出结论行，不打印每组明细</td></tr>
+<tr><td><code>--base &lt;sha&gt;</code></td><td>指定比较基线（默认 <code>HEAD~1</code>）</td></tr>
+<tr><td><code>--after &lt;sha&gt;</code></td><td>指定「被描述提交」（配合 <code>--base</code>，用于补录历史提交的报告）</td></tr>
+<tr><td><code>--help</code> / <code>-h</code></td><td>打印脚本头注里的完整用法</td></tr>
+</tbody></table>
+<h1 id="section-6">四、常用组合（按场景挑）</h1>
+<table>
+<thead><tr><th>场景</th><th>命令</th></tr></thead>
+<tbody>
+<tr><td>只查行尾</td><td><code>node scripts/ci_post_push_check.mjs --only eol</code></td></tr>
+<tr><td>只查文档</td><td><code>node scripts/ci_post_push_check.mjs --only docs</code></td></tr>
+<tr><td>只查接口</td><td><code>node scripts/ci_post_push_check.mjs --only v2api</code></td></tr>
+<tr><td>只查接口 + 注释</td><td><code>node scripts/ci_post_push_check.mjs --only v2api,comment</code></td></tr>
+<tr><td>跳过 docs 的其余 6 组（等价 <code>SKIP_DOC_MERGE_CHECK=1</code>）</td><td><code>node scripts/ci_post_push_check.mjs --no-report --only pushstate,eol,defs,v2api,comment,sideeffect</code></td></tr>
+<tr><td>什么都不想细看，只要最终结论</td><td><code>node scripts/ci_post_push_check.mjs --only eol --quiet</code></td></tr>
+<tr><td>只要 JSON（给别的脚本吃）</td><td><code>node scripts/ci_post_push_check.mjs --only eol --json</code></td></tr>
+</tbody></table>
+<h1 id="section-7">五、边界与坑（实测确认）</h1>
+<table>
+<thead><tr><th>情况</th><th>实际行为</th></tr></thead>
+<tbody>
+<tr><td>id 写错（如 <code>--only eoll</code>）</td><td><strong>不报错、退出码 0</strong>，但输出「通过 0 / 失败 0 / 跳过 0」——只跑 0 组，看起来像通过，<strong>必须看 results 条数</strong></td></tr>
+<tr><td>id 大小写写错（如 <code>--only EOL</code>）</td><td>同上（id 区分大小写，不匹配即 0 组）</td></tr>
+<tr><td><code>--only</code> 后没跟值（<code>--only</code> 在命令末尾）</td><td><code>[FAIL] --only 后需要跟一个值</code>，退出码 <strong>2</strong></td></tr>
+<tr><td>id 重复（<code>--only eol,eol</code>）</td><td>去重，只跑 1 次</td></tr>
+<tr><td>多个 id</td><td><strong>按脚本内固定顺序</strong>输出（pushstate→eol→docs→defs→v2api→comment→sideeffect），<strong>不按你写的顺序</strong></td></tr>
+<tr><td>逗号后带空格且不加引号（<code>--only eol, docs</code>）</td><td><code>docs</code> 变成多余参数 → 未知参数报错，退出码 2</td></tr>
+<tr><td>逗号后带空格但加引号（<code>--only "eol, docs"</code>）</td><td>可用，脚本会 trim（<strong>推荐直接不加空格</strong>）</td></tr>
+</tbody></table>
+<p class="quote">⚠ <strong>最容易踩的坑</strong>：id 拼错不会报错，而是「0 组全过」。跑完请核对输出里的「通过 N」，N 应等于你列的组数。</p>
+<h2 id="section-8">五·附：边界写法速查表（照着跑）</h2>
+<p class="quote">下面 7 条是本节表格对应的<strong>可复制命令</strong>，按「怎么写 → 预期退出码 → 预期输出 → 是否正常」排好。 依序跑一遍，输出应当与「预期输出」列一致；不一致就说明脚本行为变了，需要回头验证。</p>
+<table>
+<thead><tr><th>#</th><th>命 令（直接复制）</th><th>退出码</th><th>预期输出（只看结论行）</th><th>是否正常</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>node scripts/ci_post_push_check.mjs --only eoll --no-report</code></td><td><strong>0</strong></td><td><code>通过 0 / 失败 0 / 跳过 0</code></td><td>⚠ 异常但正常退出</td><td>id 拼错<strong>不报错</strong>，等价「0 组全过」→ 必须看「通过 N」</td></tr>
+<tr><td>2</td><td><code>node scripts/ci_post_push_check.mjs --only EOL --no-report</code></td><td><strong>0</strong></td><td><code>通过 0 / 失败 0 / 跳过 0</code></td><td>⚠ 异常但正常退出</td><td>id 区分大小写，<code>EOL</code> ≠ <code>eol</code></td></tr>
+<tr><td>3</td><td><code>node scripts/ci_post_push_check.mjs --only --no-report</code></td><td><strong>2</strong></td><td><code>[FAIL] --only 后需要跟一个值</code></td><td>✓ 预期报错</td><td><code>--only</code> 在命令末尾、无值</td></tr>
+<tr><td>4</td><td><code>node scripts/ci_post_push_check.mjs --only eol,eol --no-report</code></td><td><strong>0</strong></td><td><code>通过 1 / 失败 0 / 跳过 0</code></td><td>✓ 正常</td><td>重复 id 自动去重，只跑 1 次</td></tr>
+<tr><td>5</td><td><code>node scripts/ci_post_push_check.mjs --only eol, docs --no-report</code></td><td><strong>2</strong></td><td><code>[FAIL] 未知参数：docs</code></td><td>✓ 预期报错</td><td>逗号后空格未加引号 → <code>docs</code> 成多余参数</td></tr>
+<tr><td>6</td><td><code>node scripts/ci_post_push_check.mjs --only "eol, docs" --no-report</code></td><td><strong>0</strong></td><td><code>通过 1 / 失败 0 / 跳过 1</code>（eol PASS，docs SKIP）</td><td>✓ 正常</td><td>加引号后空格被 trim；<strong>建议直接不加空格</strong></td></tr>
+<tr><td>7</td><td><code>node scripts/ci_post_push_check.mjs --only sideeffect,eol,comment --no-report</code></td><td><strong>0</strong></td><td><code>通过 3 / 失败 0 / 跳过 0</code>，顺序 <code>eol → comment → sideeffect</code></td><td>✓ 正常</td><td>输出<strong>固定按脚本顺序</strong>，不按书写顺序</td></tr>
+</tbody></table>
+<p><strong>结果判读速查</strong></p>
+<table>
+<thead><tr><th>看到的输出</th><th>含义</th><th>下一步</th></tr></thead>
+<tbody>
+<tr><td><code>通过 0 / 失败 0 / 跳过 0</code></td><td>0 组被执行（id 没匹配上）</td><td>核对 id 拼写与大小写（见「二、7 个组 id」）</td></tr>
+<tr><td><code>通过 1 / 失败 0 / 跳过 1</code></td><td>1 组实际跑且 PASS，另 1 组 SKIP</td><td>SKIP 是预期（如 docs 没改），正常</td></tr>
+<tr><td><code>[FAIL] --only 后需要跟一个值</code></td><td><code>--only</code> 缺参数</td><td>在 <code>--only</code> 后补上组 id</td></tr>
+<tr><td><code>[FAIL] 未知参数：xxx</code></td><td>有参数没被识别（多半是空格或拼写）</td><td>去掉多余参数，或给整个 <code>--only</code> 值加引号</td></tr>
+<tr><td>退出码 2</td><td>参数/环境问题</td><td>按提示修正后重跑</td></tr>
+</tbody></table>
+<p class="quote">第 1、2 条是<strong>故意写错</strong>的：跑出来是退出码 0 且「通过 0」，属于预期内的陷阱演示，不代表脚本坏了。 日常只需跑正常写法（<code>--only eol</code>、<code>--only v2api,comment</code> 这类）。</p>
+<h1 id="section-9">六、退出码</h1>
+<table>
+<thead><tr><th>退出码</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>所选组全部通过（含 SKIP）</td></tr>
+<tr><td>1</td><td>所选组里有 FAIL（阻断项）</td></tr>
+<tr><td>2</td><td>参数/环境问题（未知参数、<code>--only</code> 缺值、无 node、不在 git 仓库）</td></tr>
+</tbody></table>
+<h1 id="section-10">七、和 8 组门禁的关系</h1>
+<p><code>--only</code> 只作用于前 7 组（<code>ci_post_push_check.mjs</code>）。完整的 8 组门禁（推送时自动跑）是：</p>
+<table class="code"><tbody><tr><td>
+# 前 7 组<br>node scripts/ci_post_push_check.mjs --no-report<br># 第 8 组 injection（完整模式 S1–S7）<br>node scripts/verify_injection_20261224.mjs
+</td></tr></tbody></table>
+<p>两者串起来：</p>
+<table class="code"><tbody><tr><td>
+node scripts/ci_post_push_check.mjs --no-report &amp;&amp; node scripts/verify_injection_20261224.mjs
+</td></tr></tbody></table>
+<p><code>--only</code> 的典型用途是<strong>排错时只跑失败的那一组</strong>，确认修好了再跑全套：</p>
+<table class="code"><tbody><tr><td>
+# 先单查，失败的那组<br>node scripts/ci_post_push_check.mjs --only eol<br># 修好后跑全套，再收尾<br>node scripts/ci_post_push_check.mjs --no-report &amp;&amp; node scripts/verify_injection_20261224.mjs
+</td></tr></tbody></table>
+<p><strong>参考</strong>：<code>scripts/ci_post_push_check.mjs</code>（头注 66 行含 <code>--only</code> 说明）、<code>scripts/hooks/pre-push-check.sh</code>（8 组门禁）、<code>scripts/verify_injection_20261224.mjs</code></p>
+<p><strong>生成时间</strong>：2026-12-25</p>
+</section>
+</body>
+</html>

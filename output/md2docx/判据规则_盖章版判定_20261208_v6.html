@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>盖章版判定规则</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">盖章版判定规则</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、判定规则</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么这样判</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、两个关键限定</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 必须取「最后一处」标记，不是第一处</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3.2 规则② 的区间必须是文末 20%，不能更窄</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.3 已知限制：极短文档可能漏判</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.4 必须有「之后几乎无内容」的限制</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">四、文档需要盖章版时怎么写</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">写法 A：签发小节 + 表格</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">写法 B：签发标注 + 占位标记</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">五、什么写法不会被误判</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">六、改动本规则时的验证清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">七、修正历史（供理解，不必照搬）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">适用于：判断一份 Markdown 文档是否需要配套盖章版 PDF。 用途：贴进文档即用，无需改动。</p>
+<h1 id="section-1">一、判定规则</h1>
+<p>取文档中<strong>最后一处</strong> <code>[[STAMP|</code> 标记，若其后的实质内容<strong>不超过 80 个字符</strong>，则判为「需盖章版」。</p>
+<p>命中以下任一条，即需盖章版：</p>
+<table>
+<thead><tr><th>#</th><th>命中条件</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>文档中<strong>最后一处</strong> `[[STAMP</td></tr>
+<tr><td>②</td><td>文末 20% 区间内，有独立的签发标题：<code>## 签发信息</code> / <code>## 签发</code> / <code><strong>签发</strong></code></td></tr>
+</tbody></table>
+<p>两条都不命中，则<strong>不需要</strong>盖章版。</p>
+<p><strong>「实质内容」的计算方式</strong>：取标记之后的全部文本，剔除空白字符与括号类收尾符（<code>[</code> <code>]</code> <code>(</code> <code>)</code> <code>（</code> <code>）</code>）后计字符数。</p>
+<h1 id="section-2">二、为什么这样判</h1>
+<p>签发栏是文档的<strong>收尾</strong>。真签发栏之后不会再有正文；而文中讨论这条规则的段落，标记后面必然还接着别的内容。</p>
+<p>实测对照：</p>
+<table>
+<thead><tr><th>文档类型</th><th>最后一处标记之后</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>真盖章版 A</td><td>12 字符（只剩「（此处加盖公章」）</td><td>需盖章</td></tr>
+<tr><td>真盖章版 B</td><td>12 字符（同上）</td><td>需盖章</td></tr>
+<tr><td>讨论本规则的文档</td><td>1002 ~ 2060 字符（后文继续讲别的）</td><td>不需盖章</td></tr>
+</tbody></table>
+<p>80 字符这个阈值有充足余量：真盖章版只用到 12 字符，讨论规则的文档是它的 80 倍以上。</p>
+<h1 id="section-3">三、两个关键限定</h1>
+<p>规则里有两处限定，缺任何一个都会判错。</p>
+<h2 id="section-4">3.1 必须取「最后一处」标记，不是第一处</h2>
+<p>文档可能在正文演示标记写法，之后才在文末放真签发栏。</p>
+<p>若按「第一处标记」起算，会把中间的演示内容和表格都算进「剩余内容」，把真盖章版判成不需要。</p>
+<p><strong>已实测踩过</strong>：某文档的标记在文末，但前面有约 400 字的签发表格，按第一处算直接漏判。</p>
+<h2 id="section-5">3.2 规则② 的区间必须是文末 20%，不能更窄</h2>
+<p>只写签发标题、不写占位标记的文档（写法 A），标题后面还要跟一张表格。表格本身占掉文末相当一段，标题因此落在 <strong>89% 附近</strong>。</p>
+<ul><li>用文末 5%：标题盖不到，漏判</li><li>用文末 20%：能覆盖，且对现有文档实测零误判</li></ul>
+<p class="quote">实测：<code>对外沟通话术8版</code> 的签发标题在 <strong>89.7%</strong> 位置。 说明「文末 5%」这条规则此前<strong>从未真正生效</strong>——该文档一直靠规则①（末尾的占位标记）判中。 一旦某份文档只写标题不写标记，5% 阈值会直接漏判。</p>
+<h2 id="section-6">3.3 已知限制：极短文档可能漏判</h2>
+<p>规则②按「文末 20%」判断。若文档很短（如不足 300 字），签发栏占全文比例会超过 20%，标题可能落在 68%~70% 位置，从而漏判。</p>
+<p><strong>规避办法</strong>：短文档直接用<strong>写法 B</strong>（<code><strong>签发</strong></code> + <code>[[STAMP|</code> 标记）。规则①对长度不敏感，只要标记在末尾即可判中。</p>
+<p>本项目所有文档都在数千字以上，暂不涉及此问题，但规则若移植到别处需留意。</p>
+<h2 id="section-7">3.4 必须有「之后几乎无内容」的限制</h2>
+<p>只判「文中有没有标记」是不够的。</p>
+<p>任何文档只要<strong>完整写出这条规则本身</strong>，正文里就会包含 <code>[[STAMP|</code>，等于自己给自己发了盖章要求。</p>
+<p><strong>已实测踩过</strong>：把本规则写进一份手册后，该手册立刻被判为「需盖章版」。</p>
+<h1 id="section-8">四、文档需要盖章版时怎么写</h1>
+<p>在文末加任一种写法，判定即会命中。</p>
+<h2 id="section-9">写法 A：签发小节 + 表格</h2>
+<table class="code"><tbody><tr><td>
+## 签发信息<br>&nbsp;<br>| 项 | 内容 |<br>|---|---|<br>| 编制单位 | ××× |<br>| 编制日期 | 2026-12-08 |
+</td></tr></tbody></table>
+<h2 id="section-10">写法 B：签发标注 + 占位标记</h2>
+<table class="code"><tbody><tr><td>
+**签发**<br>&nbsp;<br>[[STAMP|（此处加盖公章）]]
+</td></tr></tbody></table>
+<p>两种写法都已实测可被正确识别。</p>
+<p>随后用 PDF 工具生成，文件名加 <code>_盖章版</code> 后缀，例如：</p>
+<table class="code"><tbody><tr><td>
+原文档：说明文档_20261208_v1.md<br>盖章版：说明文档_盖章版_20261208_v1.pdf
+</td></tr></tbody></table>
+<h1 id="section-11">五、什么写法不会被误判</h1>
+<p>以下写法已实测确认<strong>安全</strong>，正文里可以放心写：</p>
+<table>
+<thead><tr><th>写法</th><th>为什么安全</th></tr></thead>
+<tbody>
+<tr><td><code>强特征（签发信息 / [[STAMP / 加盖公章）</code></td><td>标记无竖线，不构成完整标记</td></tr>
+<tr><td><code>签发日期：2026-12-08</code></td><td>不是独立标题行</td></tr>
+<tr><td><code>### 关于签发栏的说明</code></td><td>标题文字是「签发栏的说明」，不等于「签发」或「签发信息」</td></tr>
+<tr><td><code>| 签发信息 | 说明 |</code></td><td>表格行，不被当作标题</td></tr>
+<tr><td>正文段落中任意提到「签发」二字</td><td>只认 <code>##</code> / <code>###</code> 开头的独立标题行</td></tr>
+</tbody></table>
+<p><strong>边界</strong>：只要不写出「完整标记」或「独立标题行」这两样，正文里怎么讨论这条规则都不会误判。</p>
+<h1 id="section-12">六、改动本规则时的验证清单</h1>
+<p>改判定逻辑后，必须<strong>双向</strong>验证。只验一边会漏掉另一类错误。</p>
+<table>
+<thead><tr><th>#</th><th>验证项</th><th>做法</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>不误判</td><td>现有全部文档跑一遍</td><td>判定结果与既有盖章版文件集合完全一致</td></tr>
+<tr><td>②</td><td>不漏判</td><td>给一份无签发栏的文档追加写法 A 或 B</td><td>正确判为「需盖章」</td></tr>
+<tr><td>③</td><td>恢复</td><td>删掉追加内容</td><td>回到原判定</td></tr>
+<tr><td>④</td><td>自指</td><td>把本规则完整写入一份文档</td><td>该文档<strong>不应</strong>被判为需盖章</td></tr>
+</tbody></table>
+<p>其中 ④ 最容易漏。<strong>写「自我描述型」检查规则时，判据里必须带一个「只有被检查对象才具备、而描述规则本身不会具备」的特征</strong>——本规则里就是「位于文末」这一位置约束。</p>
+<h1 id="section-13">七、修正历史（供理解，不必照搬）</h1>
+<table>
+<thead><tr><th>版本</th><th>做法</th><th>结果</th><th>失败原因</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>只搜「签发信息」关键词</td><td>漏判</td><td>有文档用「编制日期」，无此词</td></tr>
+<tr><td>2</td><td>加上「编制日期」等弱特征</td><td>误判</td><td>正文举例提到该词</td></tr>
+<tr><td>3</td><td>限定文末区间 + 强特征</td><td>误判</td><td>讲规则的段落被推到文末，整段被当成签发栏</td></tr>
+<tr><td>4</td><td>先剥代码块/表格/引用再判</td><td>仍误判</td><td>规则说明是普通段落，剥离不到</td></tr>
+<tr><td>5</td><td>只认完整标记或签发标题</td><td>仍误判</td><td>写规则的文档自己触发</td></tr>
+<tr><td><strong>6</strong></td><td><strong>最后一处标记 + 其后 ≤80 字符</strong></td><td>正确</td><td>—</td></tr>
+</tbody></table>
+<p>前五轮共同的错：都在「找更准的关键词」上打转。关键词本身是不可靠信号——讨论规则的文字必然包含这些词。</p>
+<p><strong>规则版本</strong>：v6 · 2026-12-08</p>
+</section>
+</body>
+</html>

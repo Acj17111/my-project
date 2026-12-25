@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明：文档体系纠错与体检机制强化</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明：文档体系纠错与体检机制强化</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、变更背景与目的</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 起点问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 排查中发现的四类问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 本次目标</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、主要修改内容</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">组一 · 文档审计（46ca9bd）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">组二 · P0 文档纠错（b2a0c1a、58a7026）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">组三 · 7 项跟进 + 裸尖括号修复（68a3a86）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">组四 · md2pdf 修复（01e5323）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">组五 · 体检机制强化（c92d13b、f8588a9、c516e10、6b9c84b）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">组六 · 3b 验证手册与导出（eb62e0e、9207007、61cc7ab）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">组七 · 清理（e196026）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">三、受影响的模块与文件</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">业务代码：零变更</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">脚本（3 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">文档（约 30 份）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">新增工具脚本（3 个）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">四、可能的影响与兼容性风险</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">4.1 已识别的行为变化（有意的）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">4.2 兼容性保障</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">4.3 未解决的已知风险</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">五、验证要点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-23">5.1 快速验证（约 5 秒）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">5.2 关键功能验证</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">5.3 全量验证（约 4 分钟）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-26">六、回滚要点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-27">6.1 分级回滚</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">6.2 回滚后必做</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">6.3 不可回滚的部分</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-30">七、评审关注点</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>CHG-20261209-01</td></tr>
+<tr><td>变更日期</td><td>2026-12-09</td></tr>
+<tr><td>提交范围</td><td><code>46ca9bd</code> ~ <code>e196026</code>，共 <strong>13 次提交</strong></td></tr>
+<tr><td>改动规模</td><td>约 2,600 行（新增为主）</td></tr>
+<tr><td>性质</td><td><strong>全部为文档与工具脚本改动，业务代码零变更</strong></td></tr>
+<tr><td>当前状态</td><td>体检 16 项全 PASS，三件套 87 份齐全</td></tr>
+</tbody></table>
+<h1 id="section-1">一、变更背景与目的</h1>
+<h2 id="section-2">1.1 起点问题</h2>
+<p>项目体检（<code>verify_all_20261207.mjs</code>）此前只覆盖 24 份<strong>硬编码名单</strong>内的文档。实际 <code>docs/</code> 下有 65 份 md，<strong>其余 41 份从未被检查过</strong>——包括架构主文档、需求纪要_20261205_v1、使用说明_20261205_v1等核心文件。</p>
+<h2 id="section-3">1.2 排查中发现的四类问题</h2>
+<table>
+<thead><tr><th>类别</th><th>具体表现</th></tr></thead>
+<tbody>
+<tr><td><strong>内容与代码不符</strong></td><td><code>使用说明_20261205_v1</code> 写 <code>cd webapp</code>（无此目录）；AI 预算员说明断言「偏差告警机制代码中不存在」，而该模块已落地</td></tr>
+<tr><td><strong>命名不合规</strong></td><td><code>判据规则_盖章版判定_v6.md</code> 缺日期段，<code>pickLatest</code> 扫不到，是<strong>在用文档却从不被检查</strong></td></tr>
+<tr><td><strong>检查口径太松</strong></td><td>PASS/WARN/FAIL 三级下，提醒不影响退出码，「41 份未检查」长期显示为 PASS</td></tr>
+<tr><td><strong>工具缺陷</strong></td><td><code>md2pdf.py</code> 遇长代码块抛 <code>LayoutError</code>，<code>phase1_architecture_20261205_v1.pdf</code> 从未成功生成过</td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 本次目标</h2>
+<ol><li>把未覆盖的文档全部纳入检查，并修正已确认的内容错误</li><li>体检增加「交付件是否过期」这项此前完全缺失的维度</li><li>取消 WARN 中间态，让偏差无法被无视</li><li>为最关键的检查项（时效性）建立可复现的验证手册</li></ol>
+<h1 id="section-5">二、主要修改内容</h1>
+<p>按主题分为五组，共 13 次提交。</p>
+<h2 id="section-6">组一 · 文档审计（46ca9bd）</h2>
+<p>新增 <code>docs/未覆盖文档审计报告_14份_20261209_v1.md</code>（188 行，含三件套）。</p>
+<p><strong>范围澄清</strong>：历史记录的「41 份未检查」是 2026-12-08 旧快照。当前实测 98 份 md 中覆盖 84 份、未覆盖 <strong>14 份</strong>（11 份命名不合规 + 3 份旧版本）。</p>
+<p><strong>结果</strong>：严重 5 份 / 需修正 5 份 / 通过 4 份。所有 P0 问题均用命令独立核实（读源码行、<code>ls</code> 验文件、接口取数）。</p>
+<h2 id="section-7">组二 · P0 文档纠错（b2a0c1a、58a7026）</h2>
+<table>
+<thead><tr><th>文件</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>使用说明_20261205_v1.md</code></td><td>6 处：<code>cd webapp</code> → <code>cd /path/to/repo</code>；<code>webapp/data/store.json</code> → <code>data/store.json</code>；目录树根目录名；「非 Git 仓库」→「已是 Git 仓库」；17 项测试 → <strong>797 项</strong>；6 类角色 → <strong>9 类</strong></td></tr>
+<tr><td><code>AI预算员操作说明_20261208_v4.md</code></td><td>新增版本，改 91 行。T-8 由「代码中确实不存在」→「已实现」；初估前置条件由「定档之前」→「<strong>必须先定档</strong>」（<code>engine.js:4859</code> 返回 409 <code>TIER_NOT_SET</code>）；前置条件 2 条扩为 4 条并补错误码</td></tr>
+<tr><td>引用同步</td><td><code>变更说明_初估实稿偏差告警</code>、<code>归档文档_护栏体系与偏差告警</code> 各补 v3→v4 指针</td></tr>
+</tbody></table>
+<h2 id="section-8">组三 · 7 项跟进 + 裸尖括号修复（68a3a86）</h2>
+<table>
+<thead><tr><th>项</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td>P1 组合Skill清单_20261205_v1</td><td>补全 <code>项目交付方案_20261204_v1.md</code> 路径（<strong>审计报告此处判断有误，文件实为存在</strong>）；顺带修「非 Git」「90 组」</td></tr>
+<tr><td>P1 phase5</td><td><code>users 6→7</code> → <code>6→8</code>（与同文 L252/L267 一致）</td></tr>
+<tr><td>P1 判据规则改名</td><td><code>git mv</code> 加日期段，<strong>体检覆盖 85 → 86 份</strong></td></tr>
+<tr><td>P2 verify_all 注释</td><td>「文末 5%」→「20%」</td></tr>
+<tr><td>P2 phase1_architecture_20261205_v1</td><td>L1446「200 账号」→「201」（90+30+30+25+25+1）</td></tr>
+<tr><td>P2 历史提示</td><td>5 份文档加「历史快照」声明</td></tr>
+<tr><td>P3 旧版归档</td><td>3 份改为<strong>保留 + 加归档标记</strong>（原计划删除，扫描发现《归档文档》引用它们，删则断链）</td></tr>
+</tbody></table>
+<p><strong>附带</strong>：修复 4 份文档的裸尖括号（共 47 处），此前被当 HTML 标签吞掉导致 docx 丢内容。</p>
+<h2 id="section-9">组四 · md2pdf 修复（01e5323）</h2>
+<p><code>scripts/md2pdf.py</code> 两处修复：</p>
+<ol><li><strong>长代码块切片</strong>：<code>Preformatted</code> 不可跨页，67 行代码块装进单格 Table 后行高 787pt，超过页面 733pt，抛 <code>LayoutError</code>。改为按 40 行切片，片间无缝、仅首尾画边框。</li><li><strong>引用块去表格</strong>：同样改段落渲染，可自动跨页。</li></ol>
+<p><strong>结果</strong>：<code>phase1_architecture_20261205_v1.pdf</code> 首次成功生成，62 页 / 952 KB。</p>
+<h2 id="section-10">组五 · 体检机制强化（c92d13b、f8588a9、c516e10、6b9c84b）</h2>
+<p><strong>① 新增第 8 项「三件套时效性」</strong></p>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>检查对象</td><td><code>pickLatest</code> 选中的每份 md 及其同名 docx/pdf（当前 174 个交付件）</td></tr>
+<tr><td>判定标准</td><td>docx/pdf 的 mtime <strong>≥ md 的 mtime</strong>，留 2 秒容差</td></tr>
+<tr><td>为何需要</td><td>第 6 项只查文件存在。<code>phase1_architecture_20261205_v1.pdf</code> 长期无法生成，旧 PDF 一直在，第 6 项始终 PASS</td></tr>
+</tbody></table>
+<p><strong>② 取消 WARN 级别</strong></p>
+<p>18 处 <code>record(...,'WARN',...)</code> → <code>'FAIL'</code>；汇总逻辑改为二值 <code>PASS / FAIL</code>；<code>--json</code> 输出移除 <code>warns</code> 键。</p>
+<p>理由：三级体系下提醒不影响退出码，「41 份未检查」长期显示 PASS 即为证。</p>
+<p><strong>③ 旧留档兼容</strong></p>
+<p>历史留档 28 份 <code>level: "WARN"</code>。新增 <code>normalizeArchive()</code> 读取时归一化：<code>WARN → FAIL</code>，<code>failCount += warnCount</code>，显示加「旧口径」标注。<strong>不改写磁盘文件</strong>（28 份原样保留）。</p>
+<p><strong>④ 环境故障标记（未实施）</strong></p>
+<p>9 处「检查未跑起来 / 无法读取」加 <code>[ENV-FAILURE]</code> 标记，注明拟降级为 SKIP。<strong>仅注释，逻辑零改动</strong>（<code>git diff</code> 非注释行为 0）。</p>
+<h2 id="section-11">组六 · 3b 验证手册与导出（eb62e0e、9207007、61cc7ab）</h2>
+<table>
+<thead><tr><th>产物</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>操作手册_三件套时效性验证3b_20261209_v1.md</code></td><td>370 行，11 章，每条命令实测可用</td></tr>
+<tr><td><code>三件套时效性验证3b_命令清单_20261209_v1.xlsx</code></td><td>2 工作表：20 条命令（9 字段）+ 4 段输出示例</td></tr>
+<tr><td><code>操作手册_..._v1.txt</code></td><td>370 行，与 md 逐行一致，5 处 echo 双大于号 恢复字面写法</td></tr>
+<tr><td><code>export_3b_commands_excel.py</code> / <code>md_to_txt_3b.py</code></td><td>可复现的导出脚本</td></tr>
+</tbody></table>
+<h2 id="section-12">组七 · 清理（e196026）</h2>
+<p>删除 <code>docs/orig.docx</code> —— 验证 docx 转换时生成的临时副本，误随 <code>68a3a86</code> 提交，全仓无引用。</p>
+<h1 id="section-13">三、受影响的模块与文件</h1>
+<h2 id="section-14">业务代码：零变更</h2>
+<p><code>server/</code>、<code>shared/</code>、<code>public/</code>、<code>tests/</code> 下<strong>没有任何改动</strong>。全部变更集中在 <code>docs/</code> 与 <code>scripts/</code>。</p>
+<h2 id="section-15">脚本（3 个）</h2>
+<table>
+<thead><tr><th>文件</th><th>改动性质</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/verify_all_20261207.mjs</code></td><td>新增第 8 项、取消 WARN、加 9 处标记</td></tr>
+<tr><td><code>scripts/verify_last.mjs</code></td><td>新增 <code>normalizeArchive()</code>、去掉 WARN 显示</td></tr>
+<tr><td><code>scripts/md2pdf.py</code></td><td>长代码块切片、引用块去表格</td></tr>
+</tbody></table>
+<h2 id="section-16">文档（约 30 份）</h2>
+<p>新增 6 份（审计报告、AI预算员 v4、3b 手册 + txt、体检清单 16 项）；修正约 15 份；加提示约 8 份；改名 1 份；删除 1 份。</p>
+<h2 id="section-17">新增工具脚本（3 个）</h2>
+<p><code>fix_bare_angles.py</code>、<code>export_3b_commands_excel.py</code>、<code>md_to_txt_3b.py</code></p>
+<h1 id="section-18">四、可能的影响与兼容性风险</h1>
+<h2 id="section-19">4.1 已识别的行为变化（有意的）</h2>
+<table>
+<thead><tr><th>变化</th><th>影响</th><th>缓解</th></tr></thead>
+<tbody>
+<tr><td>体检不再有 WARN</td><td>任何偏差都使退出码为 1</td><td>属预期；已确认口径</td></tr>
+<tr><td>未提交改动即 FAIL</td><td>开发中跑体检必然先失败一次</td><td>提交后再跑，或 <code>git stash</code></td></tr>
+<tr><td>断网 / 工具故障即 FAIL</td><td>离线环境体检必然失败</td><td>已标记 9 处待降级为 SKIP，<strong>尚未实施</strong></td></tr>
+<tr><td>旧留档显示为 FAIL</td><td>28 份历史记录结论改变</td><td>已加「旧口径」标注，文件未改写</td></tr>
+</tbody></table>
+<h2 id="section-20">4.2 兼容性保障</h2>
+<ul><li><strong>留档字段兼容</strong>：<code>warnCount</code> 字段保留（恒为 0），<code>verify_last</code> 读旧 JSON 不报错</li><li><strong>脚本接口不变</strong>：<code>npm run verify</code> / <code>verify:quick</code> / <code>verify:last</code> 参数与退出码语义未变</li><li><strong>docx/pdf 格式不变</strong>：仅修复生成缺陷，不改变排版约定</li></ul>
+<h2 id="section-21">4.3 未解决的已知风险</h2>
+<table>
+<thead><tr><th>风险</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>WARN 消失后判断变粗</strong></td><td>原本「已确认待修订」的情况（如屏 46 的 3 格）现在也阻断。若后续觉得太严，需重新引入分级</td></tr>
+<tr><td><strong>环境故障与真缺陷混同</strong></td><td>断网导致的失败与代码问题在输出上无法区分。已标记待改，未实施</td></tr>
+<tr><td><strong>docx 写字面双大于号会丢段</strong></td><td>已实测：echo 双大于号 在 docx 转换时被当标签吞掉（缺失 3 段）。故 md/docx 用改写表述、txt 用字面写法</td></tr>
+</tbody></table>
+<h1 id="section-22">五、验证要点</h1>
+<h2 id="section-23">5.1 快速验证（约 5 秒）</h2>
+<table class="code"><tbody><tr><td>
+node --check scripts/verify_all_20261207.mjs<br>node --check scripts/verify_last.mjs<br>npm run verify:quick
+</td></tr></tbody></table>
+<p><strong>通过标准</strong>：语法无输出；体检 <code>PASS</code>、16 项、失败 0、退出码 0。</p>
+<h2 id="section-24">5.2 关键功能验证</h2>
+<p><strong>① 第 8 项确实生效</strong>（不能是永远绿的摆设）</p>
+<table class="code"><tbody><tr><td>
+touch &quot;docs/判据规则_盖章版判定_20261208_v6.md&quot;<br>npm run verify:quick 2&gt;&amp;1 | grep 三件套时效<br># 预期：✗ ... 早于源 md，退出码 1<br>git checkout -- docs/
+</td></tr></tbody></table>
+<p><strong>② WARN 已彻底消失</strong></p>
+<table class="code"><tbody><tr><td>
+grep -c &quot;record(.*&#x27;WARN&#x27;&quot; scripts/verify_all_20261207.mjs   # 应为 0<br>node scripts/verify_all_20261207.mjs --skip-tests --no-save --json 2&gt;/dev/null \<br>  | python3 -c &quot;import sys,json;print(list(json.load(sys.stdin).keys()))&quot;  # 应为 [&#x27;results&#x27;,&#x27;fails&#x27;]
+</td></tr></tbody></table>
+<p><strong>③ 旧留档兼容</strong></p>
+<table class="code"><tbody><tr><td>
+npm run verify:last -- --history 2&gt;&amp;1 | grep 旧口径   # 应见「[旧口径 WARN，已按现规则折算]」
+</td></tr></tbody></table>
+<p><strong>④ PDF 生成</strong></p>
+<table class="code"><tbody><tr><td>
+python3 scripts/md2pdf.py docs/phase1_architecture_20261205_v1.md output/t.pdf test &amp;&amp; rm output/t.pdf<br># 预期：生成成功（此前必抛 LayoutError）
+</td></tr></tbody></table>
+<h2 id="section-25">5.3 全量验证（约 4 分钟）</h2>
+<table class="code"><tbody><tr><td>
+npm run verify
+</td></tr></tbody></table>
+<p><strong>实测基线</strong>（2026-12-09）：797 项测试失败 0；16 项检查全 PASS；耗时 233 秒。</p>
+<h1 id="section-26">六、回滚要点</h1>
+<h2 id="section-27">6.1 分级回滚</h2>
+<p><strong>① 只回滚某次提交</strong>（推荐，保留历史）</p>
+<table class="code"><tbody><tr><td>
+git revert --no-commit &lt;hash&gt;<br>git commit -m &quot;revert: 回滚 &lt;hash&gt;&quot;
+</td></tr></tbody></table>
+<p><strong>② 回滚到体检改造之前</strong>（若认为取消 WARN 太严）</p>
+<table class="code"><tbody><tr><td>
+git revert --no-commit 01e5323..61cc7ab   # 仅回滚组四之后
+</td></tr></tbody></table>
+<p><strong>③ 完全回到会话起点</strong></p>
+<table class="code"><tbody><tr><td>
+git reset --hard 46ca9bd~1
+</td></tr></tbody></table>
+<p class="quote"><strong>注意</strong>：<code>reset --hard</code> 会丢弃未提交工作，执行前先 <code>git stash</code>。</p>
+<h2 id="section-28">6.2 回滚后必做</h2>
+<table class="code"><tbody><tr><td>
+git status --short      # 应为空<br>npm run verify:quick    # 应仍能跑通
+</td></tr></tbody></table>
+<h2 id="section-29">6.3 不可回滚的部分</h2>
+<p><code>output/verify/</code> 下的历史留档<strong>不在版本控制内</strong>（<code>.gitignore</code>）。回滚代码不会恢复旧留档，但它们本身也未被改写——<code>normalizeArchive()</code> 只在读取时生效。</p>
+<h1 id="section-30">七、评审关注点</h1>
+<p>建议重点看这三处决策，它们是本次最容易有分歧的地方：</p>
+<table>
+<thead><tr><th>决策</th><th>理由</th><th>若不同意</th></tr></thead>
+<tbody>
+<tr><td><strong>取消 WARN</strong></td><td>三级体系下提醒被无视，「41 份未检查」长期 PASS 即证</td><td>回滚 <code>f8588a9</code>，恢复三级</td></tr>
+<tr><td><strong>P3 改为保留而非删除</strong></td><td>《归档文档》引用这 3 份旧版，删除会造成断链</td><td>改为 <code>git rm</code>，同时改那份清单</td></tr>
+<tr><td><strong>环境故障暂不降级</strong></td><td>与「18 处全改 FAIL」的决定冲突，需单独确认</td><td>按 <code>[ENV-FAILURE]</code> 标记处改为 SKIP</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：本说明所有数字均来自 <code>git show --stat</code>、<code>git log</code>、体检脚本实跑输出，未估算。</p>
+</section>
+</body>
+</html>

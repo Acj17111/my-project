@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>A3 任务负责人与截止时间查证</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">A3 任务负责人与截止时间查证</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、先澄清：项目里有四个不同的「A3」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、行动项 A3 的查证结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 任务定义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 负责人：信息缺失</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 截止时间：有值，但来源单一</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、信息缺失与版本差异汇总</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">四、逐项核对表（供你确认）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">五、要补齐 A3，需要你提供的一项信息</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>查证日期</td><td>2026-12-09</td></tr>
+<tr><td>查证范围</td><td><code>docs/</code> 全部文档、<code>git log</code>、仓库根目录</td></tr>
+<tr><td>查证方法</td><td>全文检索 + 配置目录检查，非记忆</td></tr>
+<tr><td>结论</td><td><strong>负责人信息缺失；截止时间仅一处定义，且在本文档体系内</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、先澄清：项目里有四个不同的「A3」</h1>
+<p>检索发现「A3」在项目中至少有 <strong>4 种互不相同的含义</strong>。核对前必须先确认指哪个，否则会查错对象。</p>
+<table>
+<thead><tr><th>编号出处</th><th>A3 的含义</th><th>文件与行号</th><th>与「负责人」有关吗</th></tr></thead>
+<tbody>
+<tr><td>① <strong>决策编号</strong></td><td>本期不做公网发布，本地单端口交付</td><td><code>需求纪要_20261205_v1.md:56</code></td><td>否</td></tr>
+<tr><td>② <strong>体检项编号</strong></td><td>存储路径硬编码问题</td><td><code>平台全面体检报告_20261204_v1.md:230</code></td><td>否</td></tr>
+<tr><td>③ <strong>验证项编号</strong></td><td>云端直查 <code>projects</code> 对照实验</td><td><code>cloud_integration_report_20261205_v1.md:89</code></td><td>否</td></tr>
+<tr><td>④ <strong>行动项编号</strong></td><td>CI 流程加入 <code>npm run hooks:status</code> 判定</td><td><code>环境准入说明_团队分发版_20261209_v2.md:253</code></td><td><strong>是（本次查的对象）</strong></td></tr>
+</tbody></table>
+<p class="quote">①②③ 是历史文档里的既有编号，与本文要查的「行动项 A3」<strong>无关</strong>。 如果之前有人按 ① 去理解，会得出「A3 是产品决策、没有负责人」的错误结论。</p>
+<h1 id="section-2">二、行动项 A3 的查证结果</h1>
+<h2 id="section-3">2.1 任务定义</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>编号</td><td>A3</td></tr>
+<tr><td>任务</td><td>CI 流程加入 <code>npm run hooks:status</code> 判定</td></tr>
+<tr><td>验收标准</td><td>CI 中该项失败会阻断</td></tr>
+<tr><td>定义位置</td><td><code>docs/环境准入说明_团队分发版_20261209_v2.md:253</code></td></tr>
+</tbody></table>
+<h2 id="section-4">2.2 负责人：信息缺失</h2>
+<table>
+<thead><tr><th>查证角度</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>文档中的负责人字段</td><td>「CI 维护人（<strong>待指派</strong>）」—— 未填姓名</td></tr>
+<tr><td>说明表 L263</td><td>「具体维护人姓名<strong>待指派</strong>」—— 同为未填</td></tr>
+<tr><td>是否存在 CI 配置文件</td><td><strong>无</strong>（无 <code>.github/</code>、无 <code>.gitlab-ci.yml</code>、无 <code>Jenkinsfile</code>）</td></tr>
+<tr><td>文档中是否记录 CI 维护人</td><td><strong>无任何记录</strong></td></tr>
+<tr><td><code>git log</code> 作者</td><td>仅 陈超强（1368104238@qq.com），356 次提交，<strong>单一作者</strong></td></tr>
+<tr><td>团队名单/分工文档</td><td><strong>不存在</strong></td></tr>
+</tbody></table>
+<p><strong>结论</strong>：项目现有资料中<strong>没有任何字段或文档指明 A3 的 CI 维护人姓名</strong>。</p>
+<p>唯一能确认的人员信息是：<code>陈超强</code> 是本仓库唯一提交者。但<strong>单一提交者不等于 CI 维护人</strong> —— 不能据此推定。</p>
+<h2 id="section-5">2.3 截止时间：有值，但来源单一</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>值</td><td><strong>2026-12-11（周五）</strong></td></tr>
+<tr><td>来源</td><td><code>环境准入说明_团队分发版_20261209_v2.md:253</code></td></tr>
+<tr><td>依据</td><td>该文档顶部声明「时间节点均以 2026-12-09（周三）为起点，按工作日计算，不含周末」</td></tr>
+<tr><td>是否有多版本</td><td><strong>否</strong>。全项目仅此一处定义 A3 的行动项时间</td></tr>
+</tbody></table>
+<p><strong>校验</strong>：2026-12-09 为周三，按工作日推 2 天 → 12-10 周四、12-11 周五。与文档一致。</p>
+<h1 id="section-6">三、信息缺失与版本差异汇总</h1>
+<table>
+<thead><tr><th>检查项</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>A3 负责人姓名</td><td>❌ <strong>缺失</strong></td><td>所有资料均为「待指派」</td></tr>
+<tr><td>A3 截止时间</td><td>✅ 有值</td><td>2026-12-11（周五），单一定义</td></tr>
+<tr><td>是否存在多个版本的 A3 时间</td><td>✅ 无冲突</td><td>仅一处</td></tr>
+<tr><td>是否存在多个「A3」含义</td><td>⚠️ <strong>有 4 个</strong></td><td>见第一节，需按上下文区分</td></tr>
+<tr><td>CI 配置文件是否存在</td><td>❌ 无</td><td>说明该 CI 尚未落地，A3 是「从无到有」的任务</td></tr>
+</tbody></table>
+<h1 id="section-7">四、逐项核对表（供你确认）</h1>
+<table>
+<thead><tr><th>#</th><th>待核对项</th><th>查得值</th><th>来源</th><th>你的确认</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>A3 指哪个任务</td><td>CI 流程加入 hooks:status 判定</td><td>分发版 L253</td><td>☐</td></tr>
+<tr><td>2</td><td>A3 负责人</td><td><strong>无（待指派）</strong></td><td>分发版 L253 / L263</td><td>☐</td></tr>
+<tr><td>3</td><td>A3 截止时间</td><td>2026-12-11（周五）</td><td>分发版 L253</td><td>☐</td></tr>
+<tr><td>4</td><td>时间计算基准</td><td>2026-12-09 起算，按工作日</td><td>分发版 L247</td><td>☐</td></tr>
+<tr><td>5</td><td>是否有其他 A3 定义</td><td>有 3 个同名异义项</td><td>见第一节</td><td>☐</td></tr>
+<tr><td>6</td><td>CI 配置是否已存在</td><td>否</td><td>仓库根目录检查</td><td>☐</td></tr>
+</tbody></table>
+<h1 id="section-8">五、要补齐 A3，需要你提供的一项信息</h1>
+<p>只有一个空位：<strong>CI 维护人的姓名或角色</strong>。</p>
+<p>补齐方式（任选）：</p>
+<table>
+<thead><tr><th>方式</th><th>补什么</th><th>适合</th></tr></thead>
+<tbody>
+<tr><td>指定具体人</td><td>如「张三」</td><td>已明确谁负责流水线</td></tr>
+<tr><td>指定角色</td><td>如「运维负责人」</td><td>人员可能变动</td></tr>
+<tr><td>暂不指派</td><td>保持「待指派」，A3 挂起</td><td>CI 尚未启动时</td></tr>
+</tbody></table>
+<p class="quote">若暂不指派，建议在 A3 验收标准里注明「本项待 CI 落地后启动」，避免被误读为「已排期但未做」。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：全库 <code>grep</code> 检索、<code>git log --format="%an"</code>、仓库根目录配置检查</p>
+</section>
+</body>
+</html>

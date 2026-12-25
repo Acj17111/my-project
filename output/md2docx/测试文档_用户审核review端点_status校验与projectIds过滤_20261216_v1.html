@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>测试文档 · 用户审核端点 POST /api/admin/users/{id}/review（status 校验 + projectIds 过滤）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">测试文档 · 用户审核端点 POST /api/admin/users/{id}/review（status 校验 + projectIds 过滤）</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">1. 测试目的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">2. 测试范围</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 在范围内</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 不在范围内</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">3. 测试环境与执行方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">4. 测试用例与预期结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">4.1 一、status 校验（L7790–L7792）— 7 条</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">4.2 二、projectIds 过滤（L7794）— 10 条</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">4.3 汇总</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">5. 维护说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">附录 A · 文件清单</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>TD-20261216-01</td></tr>
+<tr><td>创建日期</td><td>2026-12-16</td></tr>
+<tr><td>测试文件</td><td><code>tests/test_user_review_v2.mjs</code>（17 条，<code>node --test</code> 格式）</td></tr>
+<tr><td>被测对象</td><td><code>shared/engine.js</code> 用户审核端点 <code>POST /api/admin/users/{id}/review</code> 的 <code>status</code> 校验（L7790–L7792）与 <code>projectIds</code> 过滤（L7794）</td></tr>
+<tr><td>测试类型</td><td>单元测试 · API 行为（隔离引擎直连，不经 HTTP 网关）</td></tr>
+<tr><td>用例数</td><td>17 条（status 校验 7 条 + projectIds 过滤 10 条）</td></tr>
+<tr><td>测试结果</td><td><strong>17 / 17 通过，0 失败</strong></td></tr>
+<tr><td>运行命令</td><td><code>node --test --test-concurrency=1 tests/test_user_review_v2.mjs</code></td></tr>
+<tr><td>纳入套件</td><td>已纳入 <code>npm test</code>（<code>tests/test_*.mjs</code> glob）；全量 1149 条中占 <code>ok 1064–1080</code></td></tr>
+</tbody></table>
+<h1 id="section-1">1. 测试目的</h1>
+<p>用单元测试把 <code>POST /api/admin/users/{id}/review</code>（管理员审核用户注册申请）的两处核心逻辑固定下来，防止后续改动回归：</p>
+<ol><li><strong>status 校验</strong>（<code>shared/engine.js</code> L7790–L7792）：审核结果只接受 <code>APPROVED</code> / <code>REJECTED</code>（<code>toUpperCase</code> 归一化、大小写不敏感），其余一律 <code>400 INVALID_STATUS</code> 且不写任何字段。</li><li><strong>projectIds 过滤</strong>（<code>shared/engine.js</code> L7794）：仅当「<code>status === 'APPROVED'</code> 且 <code>body.projectIds</code> 是数组」时，用 <code>d.projects</code> 过滤保留存在的项目 id（不存在的丢弃）；不满足前提则保持原 <code>projectIds</code> 不变。</li></ol>
+<p>被测代码原文：</p>
+<table class="code"><tbody><tr><td>
+// shared/engine.js · POST /api/admin/users/{id}/review<br>const status = String(body.status || &#x27;&#x27;).toUpperCase();<br>if (![&#x27;APPROVED&#x27;, &#x27;REJECTED&#x27;].includes(status)) return ctx.fail(400, &#x27;INVALID_STATUS&#x27;, &#x27;审核结果仅支持 APPROVED / REJECTED&#x27;);<br>if (status === &#x27;APPROVED&#x27; &amp;&amp; Array.isArray(body.projectIds)) u.projectIds = body.projectIds.filter((x) =&gt; this.d.projects.some((p2) =&gt; p2.id === x));
+</td></tr></tbody></table>
+<h1 id="section-2">2. 测试范围</h1>
+<h2 id="section-3">2.1 在范围内</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>status</code> 校验</td><td>合法值 <code>APPROVED</code>/<code>REJECTED</code>、大小写归一化、非法值、空/缺失/null/undefined/0</td></tr>
+<tr><td>前置判定顺序</td><td>非 ADMIN → 403 <code>ADMIN_ONLY</code>；不存在用户 → 404 <code>NOT_FOUND</code>（均在 status 校验之前）</td></tr>
+<tr><td><code>projectIds</code> 过滤</td><td>合法 id 保留、不存在 id 过滤、混合、全不存在、空数组、非数组、重复 id、<code>REJECTED</code> 不写、前提组合、响应对象带 <code>projectIds</code></td></tr>
+</tbody></table>
+<h2 id="section-4">2.2 不在范围内</h2>
+<ul><li>HTTP 层（网关、Header、路由解析、请求体大小限制）</li><li>注册/登录流程（<code>/api/auth/register</code>、<code>/api/auth/login</code>）</li><li>其他 <code>/api/admin/*</code> 端点（<code>GET /api/admin/users</code>、<code>/users/{id}/suspend</code> 等）</li><li>前端展示（<code>public/app.js</code>、<code>public/v2/skeleton.js</code> 的审核交互）</li></ul>
+<h1 id="section-5">3. 测试环境与执行方式</h1>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>运行时</td><td>Node.js v22.23.4（项目 <code>&gt;=18</code>）</td></tr>
+<tr><td>测试框架</td><td><code>node:test</code> + <code>node:assert/strict</code></td></tr>
+<tr><td>隔离方式</td><td><code>makeEngine('user_review_')</code> 建独立临时 <code>dataDir</code>（<code>OpsEngine</code> 自动 seed），<strong>不碰 <code>data/store.json</code> 与工作区</strong></td></tr>
+<tr><td>身份</td><td><code>mint(engine,'admin').token</code>（ADMIN）、<code>mint(engine,'owner').token</code>（非 ADMIN 对照）</td></tr>
+<tr><td>夹具</td><td><code>d.users</code> 中的 <code>usr-design</code>（<code>designer</code>）作为被审核用户；<code>d.projects</code> 中 <code>prj-001</code>/<code>prj-002</code> 为合法 id</td></tr>
+<tr><td>清理</td><td><code>before</code> 与 <code>after</code> 用 <code>artifactSnapshot</code> / <code>artifactRestore</code> 兜住工作区落盘产物</td></tr>
+</tbody></table>
+<p><strong>执行命令</strong></p>
+<table class="code"><tbody><tr><td>
+# 单独运行本文件<br>node --test --test-concurrency=1 tests/test_user_review_v2.mjs<br>&nbsp;<br># 全量（含本文件）<br>npm test
+</td></tr></tbody></table>
+<h1 id="section-6">4. 测试用例与预期结果</h1>
+<h2 id="section-7">4.1 一、status 校验（L7790–L7792）— 7 条</h2>
+<table>
+<thead><tr><th>编号</th><th>测试名称</th><th>输入 / 操作</th><th>预期结果</th><th>行号</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>status 校验 · APPROVED 通过：200，状态写入 APPROVED</td><td><code>status:'APPROVED'</code>（先把 <code>u.status='PENDING'</code>）</td><td>200；<code>u.status='APPROVED'</code>；响应 <code>user.status='APPROVED'</code></td><td>L55</td></tr>
+<tr><td>②</td><td>status 校验 · REJECTED 通过：200，状态写入 REJECTED</td><td><code>status:'REJECTED'</code></td><td>200；<code>u.status='REJECTED'</code></td><td>L64</td></tr>
+<tr><td>③</td><td>status 校验 · 小写 approved / rejected 被 toUpperCase 归一化后放行</td><td><code>approved</code> / <code>rejected</code> / <code>Approved</code> / <code>rEjected</code></td><td>4/4 均 200；<code>u.status</code> 归一化为 <code>APPROVED</code>/<code>REJECTED</code></td><td>L72</td></tr>
+<tr><td>④</td><td>status 校验 · 非法值（PENDING/DELETE/数字等）→ 400 INVALID_STATUS，且不写状态</td><td><code>'PENDING'</code>/<code>'DELETE'</code>/<code>'APPROVE'</code>/<code>'1'</code>/<code>123</code>/<code>true</code>/<code>'APPROVED '</code></td><td>每个 → 400 <code>INVALID_STATUS</code>；<code>u.status</code> 保持 <code>PENDING</code> 不被改写</td><td>L81</td></tr>
+<tr><td>⑤</td><td>status 校验 · 空 / 缺失 / null / undefined → 400 INVALID_STATUS</td><td><code>{}</code> / <code>{status:''}</code> / <code>{status:null}</code> / <code>{status:undefined}</code> / <code>{status:0}</code></td><td>5/5 均 400 <code>INVALID_STATUS</code>；<code>u.status</code> 保持 <code>PENDING</code></td><td>L92</td></tr>
+<tr><td>⑥</td><td>status 校验 · 非 ADMIN 调 review → 403 ADMIN_ONLY（前置权限先于 status 判定）</td><td>用 OWNER 的 token 调 review</td><td>403 <code>ADMIN_ONLY</code>；<code>u.status</code> 保持 <code>PENDING</code></td><td>L107</td></tr>
+<tr><td>⑦</td><td>status 校验 · 不存在的用户 → 404 NOT_FOUND（在 status 校验之前）</td><td>用户 id = <code>usr-not-exist</code></td><td>404 <code>NOT_FOUND</code></td><td>L116</td></tr>
+</tbody></table>
+<h2 id="section-8">4.2 二、projectIds 过滤（L7794）— 10 条</h2>
+<table>
+<thead><tr><th>编号</th><th>测试名称</th><th>输入 / 操作</th><th>预期结果</th><th>行号</th></tr></thead>
+<tbody>
+<tr><td>⑧</td><td>filter · APPROVED + 合法 id：保留在 d.projects 里的 id</td><td><code>projectIds: ['prj-001']</code></td><td>200；<code>u.projectIds=['prj-001']</code>；响应 <code>user.projectIds</code> 一致</td><td>L126</td></tr>
+<tr><td>⑨</td><td>filter · 不存在的 id 被过滤掉：projectIds 只保留 d.projects 中有的</td><td><code>projectIds: ['prj-001','prj-not-exist','PG-999']</code></td><td>200；只留 <code>['prj-001']</code></td><td>L135</td></tr>
+<tr><td>⑩</td><td>filter · 混合存在/不存在：存在的保留、不存在的删除</td><td><code>projectIds: ['prj-001','nope-1','prj-002','nope-2']</code></td><td>200；只留 <code>['prj-001','prj-002']</code></td><td>L143</td></tr>
+<tr><td>⑪</td><td>filter · 全部不存在 → projectIds 变空数组</td><td><code>projectIds: ['nope-1','nope-2']</code></td><td>200；<code>u.projectIds=[]</code></td><td>L150</td></tr>
+<tr><td>⑫</td><td>filter · 空数组 → projectIds 置空（APPROVED + 是数组 → 执行 filter，结果 []）</td><td><code>projectIds: []</code></td><td>200；<code>u.projectIds=[]</code></td><td>L158</td></tr>
+<tr><td>⑬</td><td>filter · 非数组（字符串/null/缺省）→ 不执行 filter，projectIds 保持原值</td><td><code>'prj-001'</code> / <code>null</code> / 缺省 / <code>123</code> / <code>{a:1}</code></td><td>每个 200；<code>u.projectIds</code> 保持原值 <code>['prj-001']</code></td><td>L166</td></tr>
+<tr><td>⑭</td><td>filter · 重复 id：filter 不去重，重复项保留</td><td><code>projectIds: ['prj-001','prj-001']</code></td><td>200；<code>u.projectIds=['prj-001','prj-001']</code>（不去重）</td><td>L178</td></tr>
+<tr><td>⑮</td><td>filter · REJECTED + projectIds → 不执行 filter，projectIds 不变</td><td><code>status:'REJECTED'</code> + <code>projectIds:['prj-002','nope-x']</code></td><td>200；<code>u.projectIds</code> 保持原值 <code>['prj-001']</code></td><td>L185</td></tr>
+<tr><td>⑯</td><td>filter · 执行 filter 的前提：status=APPROVED 且 projectIds 为数组（缺任一不写）</td><td>①<code>REJECTED</code>+数组；②<code>APPROVED</code>+字符串；③<code>APPROVED</code>+数组</td><td>①不写（<code>['prj-001']</code>）②不写（<code>['prj-001']</code>）③写 <code>['prj-002']</code></td><td>L193</td></tr>
+<tr><td>⑰</td><td>filter · 返回的 user 对象带 projectIds（publicUser 展开）</td><td><code>APPROVED</code> + <code>projectIds:['prj-002']</code></td><td>200；<code>body.data.user.projectIds === ['prj-002']</code></td><td>L214</td></tr>
+</tbody></table>
+<h2 id="section-9">4.3 汇总</h2>
+<table>
+<thead><tr><th>分类</th><th>条数</th><th>通过</th></tr></thead>
+<tbody>
+<tr><td>一、status 校验</td><td>7</td><td>7</td></tr>
+<tr><td>二、projectIds 过滤</td><td>10</td><td>10</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>17</strong></td><td><strong>17</strong></td></tr>
+</tbody></table>
+<h1 id="section-10">5. 维护说明</h1>
+<ul><li><strong>改动被测逻辑时</strong>：同步更新本文件第 4 节的用例表与 <code>tests/test_user_review_v2.mjs</code> 对应断言；两处编号 ①–⑰ 一一对应。</li><li><strong>新增用例</strong>：在对应分类下追加（status 校验归第一类、projectIds 过滤归第二类），编号顺延，并补到本表。</li><li><strong>断言消息可区分性</strong>：第 ⑤ 条对 <code>{ status: undefined }</code> 的断言消息用 <code>body={} (status=undefined)</code> 标注（<code>JSON.stringify</code> 会丢弃 undefined 键，与 <code>{}</code> 显示相同），便于失败时定位。</li><li><strong>隔离性</strong>：所有用例跑在 <code>makeEngine</code> 临时 <code>dataDir</code>，不会改 <code>data/store.json</code>；<code>artifactSnapshot/Restore</code> 兜住工作区落盘。</li><li><strong>纳入测试范围</strong>：本文件命名 <code>tests/test_user_review_v2.mjs</code> 命中 <code>npm test</code> 的 <code>tests/test_*.mjs</code> glob，全量执行时自动纳入（当前全量 1149 条，本文件 17 条位于 <code>ok 1064–1080</code>）。</li></ul>
+<h1 id="section-11">附录 A · 文件清单</h1>
+<table>
+<thead><tr><th>文件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>tests/test_user_review_v2.mjs</code></td><td>本测试文档对应的 17 条单元测试</td></tr>
+<tr><td><code>shared/engine.js</code></td><td>被测实现（L7790–L7792 status 校验、L7794 projectIds 过滤）</td></tr>
+<tr><td><code>tests/helpers_v2.mjs</code></td><td>测试辅助（<code>makeEngine</code> / <code>req</code> / <code>mint</code> / <code>artifactSnapshot</code> / <code>artifactRestore</code>）</td></tr>
+<tr><td><code>docs/测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1.md</code></td><td>本文件</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

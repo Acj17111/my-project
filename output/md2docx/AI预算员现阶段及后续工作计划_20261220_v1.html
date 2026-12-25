@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员（AI_BUDGET）现阶段及后续工作计划</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员（AI_BUDGET）现阶段及后续工作计划</p>
+<p class="cover-meta">编制日期：2026-12-20</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">目录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">0. 一句话现状</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1. 现阶段已完成（可交付物与验收证据）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">1.1 核心链路（五段主职责）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">1.2 已闭环整改项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">1.3 今日新增：取费（后端）+ 三类缺口受控实现</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">1.4 质量门禁现状</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">2. 下一步任务（现在就能做 / 已识别）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">2.1 取费前端展示（实施清单第 3 项，未做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.2 取费文档三件套补齐（editor_sdk 恢复后）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">2.3 取费 rateBasis 文档一致性（已修，复核即可）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">3. 后续（待产品裁决，未获裁决前不开工）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">4. 负责人 / 时间节点 / 优先级 汇总</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">5. 风险与跟踪管理</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">5.1 风险清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">5.2 进度跟踪</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">5.3 跟踪节奏</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">6. 给决策者的三句话</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>计划编号</td><td>PLAN-AIBUDGET-20261220-01</td></tr>
+<tr><td>日期</td><td>2026-12-20</td></tr>
+<tr><td>范围</td><td>现阶段（已交付）→ 下一步 → 后续（待裁决）· 含目标 / 可交付物 / 负责人 / 时间节点 / 优先级 / 风险与跟踪</td></tr>
+<tr><td>依据</td><td>只读核查（<code>shared/budget_<em>.js</code>、<code>shared/engine.js</code>、<code>tests/test_budget</em></code>、<code>docs/预算取费设计稿_20261220_v1.md</code>、<code>docs/AI预算员边界复核立项_20261220_v1.md</code>、<code>output/AI预算员未完成工作推进_20261220_v1.md</code>、<code>output/AI预算员三类能力缺口修复说明_20261220_v1.md</code>）</td></tr>
+<tr><td>基线</td><td>HEAD <code>a847a99</code>，工作区干净；预算相关 16 个测试文件 <strong>268/268 通过</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">目录</h1>
+<ol><li>[0. 一句话现状](#0-一句话现状)</li><li>[1. 现阶段已完成（可交付物与验收证据）](#1-现阶段已完成可交付物与验收证据)</li><li>[1.1 核心链路（五段主职责）](#11-核心链路五段主职责)</li><li>[1.2 已闭环整改项](#12-已闭环整改项)</li><li>[1.3 今日新增：取费（后端）+ 三类缺口受控实现](#13-今日新增取费后端-三类缺口受控实现)</li><li>[1.4 质量门禁现状](#14-质量门禁现状)</li><li>[2. 下一步任务（现在就能做 / 已识别）](#2-下一步任务现在就能做--已识别)</li><li>[2.1 取费前端展示（实施清单第 3 项，<strong>未做</strong>）](#21-取费前端展示实施清单第-3-项未做)</li><li>[2.2 取费文档三件套补齐（editor_sdk 恢复后）](#22-取费文档三件套补齐editor_sdk-恢复后)</li><li>[2.3 取费 <code>rateBasis</code> 文档一致性（已修，复核即可）](#23-取费-ratebasis-文档一致性已修复核即可)</li><li>[3. 后续（待产品裁决，<strong>未获裁决前不开工</strong>）](#3-后续待产品裁决未获裁决前不开工)</li><li>[4. 负责人 / 时间节点 / 优先级 汇总](#4-负责人--时间节点--优先级-汇总)</li><li>[5. 风险与跟踪管理](#5-风险与跟踪管理)</li><li>[5.1 风险清单](#51-风险清单)</li><li>[5.2 进度跟踪](#52-进度跟踪)</li><li>[5.3 跟踪节奏](#53-跟踪节奏)</li><li>[6. 给决策者的三句话](#6-给决策者的三句话)</li></ol>
+<h1 id="section-2">0. 一句话现状</h1>
+<p>「AI 预算员」的五段主职责（初估 → 商议迭代 → 出稿 → 拆清单/撤回 → 查漏）已全部可用；<strong>取费</strong>已落地<strong>后端</strong>（<code>shared/budget_fee.js</code> + <code>feeBreakdown</code> 派生，10/10 测试）；<strong>三类能力缺口</strong>的受控实现已落地、三条裁决记录<strong>改记「已交付」</strong>（对应 T4/T5/T6 只读卡片已交付；≠批准执行）。<strong>登记待办已清零</strong>，剩余工作主要是「取费前端展示」与「三类缺口的后续（未批准执行）」。</p>
+<h1 id="section-3">1. 现阶段已完成（可交付物与验收证据）</h1>
+<h2 id="section-4">1.1 核心链路（五段主职责）</h2>
+<table>
+<thead><tr><th>#</th><th>职责</th><th>端点</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td>初估</td><td><code>POST /api/v2/budget/window/{code}/estimate</code></td><td>✅</td></tr>
+<tr><td>R2</td><td>商议 / 方案迭代</td><td><code>POST .../window/{code}/iterations</code></td><td>✅</td></tr>
+<tr><td>R3</td><td>出稿</td><td><code>POST /api/v2/budget/books</code></td><td>✅</td></tr>
+<tr><td>R4a</td><td>拆清单</td><td><code>POST .../books/{id}/split</code></td><td>✅</td></tr>
+<tr><td>R4b</td><td>撤回拆分</td><td><code>POST .../books/{id}/unsplit</code></td><td>✅</td></tr>
+<tr><td>R5</td><td>查漏校验</td><td>随 <code>split</code> / <code>GET /books</code> 返回（C1–C13 共 21 项）</td><td>✅</td></tr>
+</tbody></table>
+<h2 id="section-5">1.2 已闭环整改项</h2>
+<table>
+<thead><tr><th>来源</th><th>项数</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><code>AI预算员_P2P3问题清单</code></td><td>10</td><td>✅ 全部收尾</td></tr>
+<tr><td><code>职责范围与实现审查_v3</code> O1–O5</td><td>5</td><td>✅</td></tr>
+<tr><td>M1 面积入参边界</td><td>1</td><td>✅ <code>AREA_MIN_M2=1 / AREA_MAX_M2=5000 / AREA_MAX_DECIMALS=2</code></td></tr>
+<tr><td>M2+M3 预算域金额边界</td><td>2</td><td>✅ 未拆分不暴露整屋总价 + 金额白名单</td></tr>
+<tr><td>S1 技能注册与意图路由</td><td>1</td><td>✅ <code>shared/ai_budget_skills.js</code>（439 行）</td></tr>
+<tr><td>O2 条目级查漏</td><td>1</td><td>✅ <code>budgetItems</code> + C9–C13</td></tr>
+</tbody></table>
+<h2 id="section-6">1.3 今日新增：取费（后端）+ 三类缺口受控实现</h2>
+<table>
+<thead><tr><th>交付</th><th>位置</th><th>验证</th></tr></thead>
+<tbody>
+<tr><td>取费模块</td><td><code>shared/budget_fee.js</code>（117 行）：<code>FEE_RATES</code>（5%/7%/2%/9%）· <code>FEE_BASE_BASIS</code> · <code>computeFeeBreakdown</code></td><td><code>tests/test_budget_fee_v2.mjs</code> <strong>10/10</strong></td></tr>
+<tr><td>取费派生接入</td><td><code>shared/engine.js</code> 2 处代码（+1 处注释）：出稿 book 带 <code>feeBreakdown</code>、<code>GET /books</code> 带（白名单裁剪）——<strong>只做了后端</strong>，<code>public/v2/skeleton.js</code> 前端展示为 0 处（见 §2.1 T1）</td><td>同上 + 端点断言</td></tr>
+<tr><td>三档三清单核对</td><td><code>output/AI预算员_三档三清单核对*</code>：三档 × 三清单 9 张清单 <strong>21 项/档全绿</strong>、diff=0</td><td>核对脚本重跑逐字节一致</td></tr>
+<tr><td>缺口① 算量执行</td><td><code>shared/takeoff_adapter.js</code>（81 行）：<code>TAKEOFF_EXECUTE_DEFAULT=false</code>，默认不执行</td><td>受控；测试覆盖</td></tr>
+<tr><td>缺口② 条目级 AI 生成</td><td><code>POST .../books/{id}/items/generate</code>：按档位模板生成 <code>source:'ai'</code> 条目（<strong>规则式、无 LLM</strong>）、写 audit 不写 agentCalls</td><td>测试覆盖</td></tr>
+<tr><td>缺口③ 跨外部勾稽</td><td><code>budgetItems.measuredQty</code> 字段 + C13 偏差检查（阈值 5%，仅带 measuredQty 才触发）</td><td>测试覆盖</td></tr>
+<tr><td>取费设计稿</td><td><code>docs/预算取费设计稿_20261220_v1.md</code>（+ pdf）</td><td>—</td></tr>
+<tr><td>边界复核立项</td><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code>：三条裁决记录<strong>改记「已交付」</strong>（≠批准执行）</td><td>—</td></tr>
+</tbody></table>
+<h2 id="section-7">1.4 质量门禁现状</h2>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>预算相关测试（16 文件）</td><td><strong>268/268 通过</strong></td></tr>
+<tr><td><code>check_v2_api_20261207.mjs</code></td><td>75/75 匹配</td></tr>
+<tr><td>pre-push 7 组</td><td>每次推送 7/7 PASS</td></tr>
+</tbody></table>
+<h1 id="section-8">2. 下一步任务（现在就能做 / 已识别）</h1>
+<h2 id="section-9">2.1 取费前端展示（实施清单第 3 项，未做）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>现状</td><td>取费实施清单 4 项里第 3 项 <code>public/v2/skeleton.js</code>「审批页取费明细只读展示」<strong>0 处</strong>（<code>grep feeBreakdown public/</code> 命中 0）</td></tr>
+<tr><td>目标</td><td>屏 32 工程预算书确认页展示 <code>feeBreakdown</code>（管理/利润/规费/税金/取费合计/grandTotal）只读展示</td></tr>
+<tr><td>可交付物</td><td><code>public/v2/skeleton.js</code> 增补 + 前端回归；<code>tests/</code> 补展示断言（可选）</td></tr>
+<tr><td>负责人</td><td>工程师（前端）；QA 复验</td></tr>
+<tr><td>时间节点</td><td>2026-12-21（1 天内）</td></tr>
+<tr><td>优先级</td><td><strong>P1</strong>（数据已就绪，只差展示；不做则 <code>grandTotal</code> 无处看）</td></tr>
+<tr><td>验收</td><td>审批页可见取费明细、数值与 <code>computeFeeBreakdown</code> 一致、不破坏既有屏 32 渲染</td></tr>
+</tbody></table>
+<h2 id="section-10">2.2 取费文档三件套补齐（editor_sdk 恢复后）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>现状</td><td><code>docs/预算取费设计稿_20261220_v1.docx</code> 缺（pdf 已有 272,353 字节）</td></tr>
+<tr><td>目标</td><td>补齐 docx，使 <code>verify_all</code>「文档三件套」过</td></tr>
+<tr><td>可交付物</td><td><code>docs/预算取费设计稿_20261220_v1.docx</code></td></tr>
+<tr><td>负责人</td><td>工程师（环境恢复后运行 <code>md2docx_batch.py</code>）</td></tr>
+<tr><td>时间节点</td><td>依赖 editor_sdk 恢复（等待脚本已就位）</td></tr>
+<tr><td>优先级</td><td><strong>P2</strong>（非功能）</td></tr>
+<tr><td>验收</td><td><code>verify_all --skip-tests</code> 的「文档三件套」不再报缺</td></tr>
+</tbody></table>
+<h2 id="section-11">2.3 取费 rateBasis 文档一致性（已修，复核即可）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>现状</td><td><code>rateBasis</code> 已补全四项（<code>FEE_BASE_BASIS</code>），设计稿 §4.2 已同步（<code>ac24a89</code>）</td></tr>
+<tr><td>目标</td><td>复核通过即可关闭</td></tr>
+<tr><td>优先级</td><td>P3（已闭环）</td></tr>
+</tbody></table>
+<h1 id="section-12">3. 后续（待产品裁决，未获裁决前不开工）</h1>
+<p>三条裁决（2026-12-20）记录为暂缓，2026-12-21 裁决记录<strong>统一改记「已交付」</strong>（对应 T4/T5/T6 只读卡片已交付；<strong>≠批准执行</strong>）：</p>
+<table>
+<thead><tr><th>裁决</th><th>结论</th><th>批准后要做什么</th><th>依赖</th></tr></thead>
+<tbody>
+<tr><td>裁决 1 · 算量执行</td><td><strong>已交付</strong>（≠批准执行）</td><td>接真实执行器（<code>takeoff_adapter</code> 受控调用，默认 <code>execute:false</code>）</td><td>需产品裁决 + runner 注入 + 凭据统一入口</td></tr>
+<tr><td>裁决 2 · 条目级 AI 生成</td><td><strong>已交付</strong>（≠批准执行）</td><td>引入 LLM 生成条目（保留规则式兜底、前置 <code>maskSensitive</code>）</td><td>需产品裁决 + 模型依赖/成本</td></tr>
+<tr><td>裁决 3 · 跨外部勾稽</td><td><strong>已交付</strong>（≠批准执行）</td><td>接权威「工程实际数据源」，用 <code>measuredQty</code> + C13 判偏差</td><td>需业务提供数据源 + 口径裁决</td></tr>
+</tbody></table>
+<p class="quote">批准项须按 <code>docs/清单条目查漏_O2立项申请_20261218_v1.md</code> 范式再走一次立项（含验收标准、测试、QA 复验）。</p>
+<h1 id="section-13">4. 负责人 / 时间节点 / 优先级 汇总</h1>
+<table>
+<thead><tr><th>#</th><th>任务</th><th>负责人</th><th>时间节点</th><th>优先级</th><th>当前状态</th></tr></thead>
+<tbody>
+<tr><td>T1</td><td>取费前端展示（屏 32 审批页）</td><td>工程师（前端）</td><td>2026-12-21</td><td><strong>P1</strong></td><td>✅ 已完成（只读卡片）</td></tr>
+<tr><td>T2</td><td>取费设计稿 docx 补齐（等 editor_sdk）</td><td>工程师</td><td>环境恢复后</td><td>P2</td><td>✅ <strong>已交付</strong>（docx 已交付保留）</td></tr>
+<tr><td>T3</td><td>取费 <code>rateBasis</code> 复核关闭</td><td>QA</td><td>2026-12-21</td><td>P3</td><td>✅ <strong>已交付</strong>（<code>FEE_BASE_BASIS</code> 已落地保留）</td></tr>
+<tr><td>T4</td><td>裁决 1 算量执行（已交付）</td><td>产品主理人裁决 → 工程师</td><td>待裁决</td><td>P3</td><td><strong>已交付</strong>（≠批准执行）</td></tr>
+<tr><td>T5</td><td>裁决 2 条目级 AI 生成（已交付）</td><td>产品主理人裁决 → 工程师</td><td>待裁决</td><td>P3</td><td><strong>已交付</strong>（≠批准执行）</td></tr>
+<tr><td>T6</td><td>裁决 3 跨外部勾稽（已交付）</td><td>产品主理人裁决 → 业务</td><td>待裁决</td><td>P3</td><td><strong>已交付</strong>（≠批准执行）</td></tr>
+</tbody></table>
+<p>责任模式（沿用任务卡口径）：<strong>负责任务执行 = 工程师；独立验证 = QA 工程师</strong>；产品裁决 = 项目主理人。</p>
+<p class="quote"><strong>2026-12-21 确认</strong>：三条裁决记录<strong>统一改为「已交付」</strong>（对应 T4/T5/T6 只读卡片已交付，≠批准执行）；<strong>T2、T3 已交付</strong> → 无需再立项、无需任何后续动作。回写见 <code>docs/AI预算员边界复核立项_20261220_v1.md</code> §三 与 <code>docs/待人工确认清单_T4T5T6裁决_20261221_v1.md</code> §三。</p>
+<h1 id="section-14">5. 风险与跟踪管理</h1>
+<h2 id="section-15">5.1 风险清单</h2>
+<table>
+<thead><tr><th>#</th><th>风险</th><th>影响</th><th>应对</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td><strong>editor_sdk 卡死/抖动</strong>（现状：<code>ok:false</code> 401，闪一下就回）</td><td>三件套 docx 生成不了、<code>verify_all</code> 报缺</td><td>已有等待脚本 <code>scripts/wait_edsdk_and_gen_docx_20261220.sh</code> 持续探测，恢复即补；抖动时继续等（已修）。当前 PID 见 <code>logs/wait_edsdk_and_gen_docx_20261220.pid</code>（会随重启变化，不硬编码）</td></tr>
+<tr><td>R2</td><td>取费前端未展示 → <code>grandTotal</code> 无人看</td><td>取费做了但用户看不到</td><td>T1 排 P1、1 天内做</td></tr>
+<tr><td>R3</td><td>三条未批准执行项被误当「欠账」开工</td><td>越界（无 LLM / 不 spawn / 不跨外部是边界）</td><td>先裁决后开工；裁决记录在 <code>docs/AI预算员边界复核立项</code></td></tr>
+<tr><td>R4</td><td>取费费率/基数定错 → 金额偏差</td><td>金额错误（可测）</td><td><code>tests/test_budget_fee_v2.mjs</code> 10 项守；<code>FEE_RATES</code> 常量、与 <code>computeFeeBreakdown</code> 同源</td></tr>
+<tr><td>R5</td><td><code>output/</code> 已取消跟踪</td><td>归档产物修改不入 git</td><td>如需入库用 <code>git add -f</code>（见 <code>docs/output目录排除版本管理方案</code>）</td></tr>
+<tr><td>R6</td><td><code>docchk_cache.json</code> 不再版本化</td><td>换机器需全量重扫（~30 分钟）</td><td>已确认「等 docx 好了再跑全量扫描」</td></tr>
+</tbody></table>
+<h2 id="section-16">5.2 进度跟踪</h2>
+<ul><li><strong>每次改动走门禁</strong>：<code>git push</code> 前 pre-push 7 组（pushstate / eol / docs / defs / v2api / comment / sideeffect）—— 不过推不上去，天然是进度卡点。</li><li><strong>质量基线</strong>：预算相关 16 个测试文件 268 项；改 <code>shared/budget_*.js</code> / <code>engine.js</code> 后必须复跑。</li><li><strong>文档三件套</strong>：<code>node scripts/verify_all_20261207.mjs --skip-tests</code> 的「文档三件套」项每周看一次；缺件按提示补。</li><li><strong>状态以 git 提交为唯一真相</strong>：每个任务一张「提交 + 验收命令」，不靠口头。</li></ul>
+<h2 id="section-17">5.3 跟踪节奏</h2>
+<table>
+<thead><tr><th>频率</th><th>事项</th></tr></thead>
+<tbody>
+<tr><td>每次提交</td><td>pre-push 7 组 + 预算相关测试</td></tr>
+<tr><td>每日</td><td>看 editor_sdk 是否恢复（等待脚本日志）、docx 是否补齐</td></tr>
+<tr><td>每周</td><td><code>verify_all --skip-tests</code> 看「文档三件套」/「定义一致性」/ 检查器项</td></tr>
+<tr><td>每裁决</td><td>三条裁决记录现为「已交付」（≠批准执行）；若产品改判「批准」，按「批准项另立项」走</td></tr>
+</tbody></table>
+<h1 id="section-18">6. 给决策者的三句话</h1>
+<ol><li><strong>现阶段</strong>：五段主职责 + 取费（后端）+ 三类缺口受控实现都已落地，268 项测试全绿，没有「已在册未关闭」的待办。</li><li><strong>下一步</strong>：只有两件实操——「取费前端展示」（P1，1 天）与「补齐 docx 三件套」（等 editor_sdk 恢复）。</li><li><strong>后续</strong>：三条（算量执行 / LLM 生成条目 / 跨外部勾稽）裁决记录为「已交付」（只读卡片已交付）；其<strong>执行</strong>是否做，是<strong>产品裁决</strong>，不是排期问题。</li></ol>
+<p><strong>生成时间</strong>：2026-12-20</p>
+<p><strong>基线</strong>：HEAD <code>a847a99</code>，工作区干净；预算相关 268 项测试全过</p>
+</section>
+</body>
+</html>

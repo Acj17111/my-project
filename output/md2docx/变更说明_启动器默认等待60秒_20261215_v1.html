@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 服务启动器默认健康检查等待 20s → 60s</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 服务启动器默认健康检查等待 20s → 60s</p>
+<p class="cover-meta">编制日期：2026-12-15</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景与目的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、涉及的功能或模块</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、主要变更点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、对现有行为和接口的影响</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、兼容性或迁移注意事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、建议的验证方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、后续安排</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-15</p>
+<p><strong>改动文件</strong>：<code>scripts/start_service.mjs</code>（+11 / −5）</p>
+<p><strong>提交</strong>：<code>b4113e1</code>（<code>fix(scripts): 启动器默认健康检查等待 20s → 60s</code>）</p>
+<p><strong>影响范围</strong>：仅启动器脚本；不影响业务代码、接口与数据</p>
+<h1 id="section-1">一、背景与目的</h1>
+<ul><li><strong>背景</strong>：服务运行在 <strong>cloud（云端）存储模式</strong>，启动时要先把云端集合数据 <code>store.load()</code> 到内存，完成之后才会监听端口、<code>/api/health</code> 返回 <code>ok=true</code>。最近一次启动时，云端数据量已增至约 <strong>15699 行 / 36 个集合</strong>，加载耗时超过了启动器默认的 <strong>20 秒</strong> 等待窗口。</li><li><strong>现象</strong>：启动器报出「启动异常：进程在但未响应」并以退出码 1 结束，但服务进程其实仍然活着、稍后会自行就绪——造成「服务是好的但启动器说失败」的误报。</li><li><strong>目的</strong>：把默认等待窗口从 <strong>20000ms</strong> 提到 <strong>60000ms</strong>，消除误报；对真正起不来的情况仍会明确报错，只是多等一段时间。</li></ul>
+<h1 id="section-2">二、涉及的功能或模块</h1>
+<table>
+<thead><tr><th>模块</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/start_service.mjs</code></td><td><strong>唯一改动文件</strong>。负责环境自检、配置读取、依赖检查、派生进程、健康检查与失败归因</td></tr>
+<tr><td><code>npm run serve</code></td><td>直接调用该启动器，自动继承新默认值</td></tr>
+<tr><td><code>start-backend-via-launcher.ps1</code>（开机自启）</td><td>调用同一启动器，但<strong>显式传 <code>--timeout 90000</code></strong>，本次<strong>未改</strong>、不受默认值影响</td></tr>
+<tr><td><code>server/index.js</code>、<code>package.json</code>、其他脚本</td><td><strong>未改动</strong></td></tr>
+</tbody></table>
+<h1 id="section-3">三、主要变更点</h1>
+<table>
+<thead><tr><th>变更</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>默认等待值</td><td>硬编码 <code>20000</code> 改为新增常量 <code>DEFAULT_TIMEOUT = 60000</code></td></tr>
+<tr><td>取值逻辑</td><td><code>resolveTimeout()</code> 仍按 <code>--timeout</code> / 环境变量 <code>START_TIMEOUT</code> 优先取值，都没有时回落到 <code>DEFAULT_TIMEOUT</code></td></tr>
+<tr><td>新增 <code>TIMEOUT_FROM_DEFAULT</code></td><td>判断「本次等待是否完全来自默认值」，仅用于日志展示</td></tr>
+<tr><td>就绪等待日志</td><td>打印 <code>最长等待 60000ms（默认）</code>；人工指定时只显示数值带不带「（默认）」</td></tr>
+<tr><td>帮助与注释</td><td><code>--help</code> 的 <code>--timeout</code> 参数说明补「默认 60000」；<code>START_TIMEOUT</code> 的注释与帮助行默认值改 60000</td></tr>
+</tbody></table>
+<p><strong>未做</strong>：未在 <code>package.json</code> 或任何包装脚本追加 <code>--timeout 60000</code>，避免重复设置与参数互相覆盖。</p>
+<h1 id="section-4">四、对现有行为和接口的影响</h1>
+<table>
+<thead><tr><th>维度</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>启动成功率</td><td>提升：云端加载慢时不再被 20 秒误判为失败</td></tr>
+<tr><td>启动耗时</td><td>正常时秒级返回；<strong>若真的起不来</strong>，启动器会等满 60 秒才报失败（比此前多约 40 秒）</td></tr>
+<tr><td>参数兼容性</td><td><code>--timeout &lt;毫秒&gt;</code> 仍有效且<strong>优先于</strong>默认值；<code>START_TIMEOUT</code> 仍优先于默认值</td></tr>
+<tr><td>退出码 / 日志字段 / 接口</td><td>均不变；<code>--json</code> 产物字段未增删</td></tr>
+</tbody></table>
+<p><strong>取值优先级（未变）</strong>：<code>--timeout</code> &gt; <code>START_TIMEOUT</code> &gt; <code>DEFAULT_TIMEOUT(60000)</code></p>
+<h1 id="section-5">五、兼容性或迁移注意事项</h1>
+<ol><li><strong><code>START_TIMEOUT</code> 环境变量仍会覆盖默认值</strong>：若某机器/CI 设过 <code>START_TIMEOUT=20000</code>，需删除该变量才会用 60000。</li><li><strong>开机自启路径不受影响</strong>：<code>start-backend-via-launcher.ps1</code> 会显式传 <code>--timeout 90000</code>，实际等待 90 秒；若想它也用 60 秒需改 <code>-TimeoutSeconds</code>（本次未动）。</li><li><strong>其他脚本的 <code>--timeout</code> 不相关</strong>：<code>service_heartbeat.mjs</code>（默认 1500ms）、<code>push_to_github.mjs</code>（默认 300s）各有独立超时，本次未触碰。</li><li><strong>日志解析</strong>：使用默认值时 <code>最长等待</code> 行末会多「（默认）」后缀；按数字前缀解析的脚本仍可用。</li><li><strong>未新增/修改其他文档</strong>：本次只新增本变更说明一份。</li></ol>
+<h1 id="section-6">六、建议的验证方式</h1>
+<table>
+<thead><tr><th>步</th><th>命令</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>node --check scripts/start_service.mjs</code></td><td>无输出、退出码 0</td></tr>
+<tr><td>2</td><td><code>npm run serve:check</code></td><td>12 项通过 / 0 失败</td></tr>
+<tr><td>3</td><td><code>npm run serve --force</code></td><td>日志显示 <code>最长等待 60000ms（默认）</code> → 启动成功、健康 UP</td></tr>
+<tr><td>4</td><td><code>node scripts/start_service.mjs --force --timeout 30000</code></td><td>显示 <code>最长等待 30000ms</code>（不带「默认」）</td></tr>
+<tr><td>5</td><td><code>START_TIMEOUT=45000 node scripts/start_service.mjs --force</code></td><td>显示 <code>最长等待 45000ms</code></td></tr>
+<tr><td>6</td><td><code>npm run smoke:serve</code></td><td>PASS 9 项 / 失败 0</td></tr>
+</tbody></table>
+<h1 id="section-7">七、后续安排</h1>
+<ul><li>[ ] 上线前在目标机器执行第六节第 1–3 步确认生效。</li><li>[ ] 可选：将开机自启的 90 秒收敛到 60 秒（单独调整 <code>start-backend-via-launcher.ps1</code>，本次未动）。</li><li>[ ] 可选：如需正式对外沉淀，本文件已按规范命名，可随仓入库。</li></ul>
+</section>
+</body>
+</html>

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>检查器自检 · 使用说明与本次改动说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">检查器自检 · 使用说明与本次改动说明</p>
+<p class="cover-meta">编制日期：2026-12-11</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、运行环境与依赖</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 必需的运行时</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 项目内依赖</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 环境变量（都可选）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、执行命令</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 一键跑全部（推荐先跑这个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 逐条单跑（排查用）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.3 完整体检（确认没被改动搞坏）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.4 传入参数</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-10">三、预期输出与判定标准</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">3.1 通过的标准（npm run selftest）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.2 单跑时的通过标准</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.3 失败时的三种退出码 —— 必须区分</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.4 体检的通过标准</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">四、本次改了什么（对应提交 5c5ff6b）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">4.1 改动一：注入点保留 + 四道防护</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">4.2 改动二：修复自检中间产物自我污染</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">五、修了哪些问题（汇总）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">六、你自己跑一遍的步骤</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-25">6.1 基本验证（约 2 分钟）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">6.2 验证防护①真的有效（关键，建议必做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">6.3 验证自愈能力（改动二）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">6.4 验证反向能力（可选，最严谨）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-29">七、常见问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">八、文件清单（本次涉及）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">编号：MANUAL-SELFTEST-20261211-01 适用提交：<code>5c5ff6b</code>（本轮两处改动）及其前置 <code>acb14b5</code>（六检查器自检补齐） 本文目的：让你能自己完整跑一遍验证，并清楚知道「什么样的输出算通过」。</p>
+<h1 id="section-1">一、运行环境与依赖</h1>
+<h2 id="section-2">1.1 必需的运行时</h2>
+<table>
+<thead><tr><th>项</th><th>版本要求</th><th>用途</th><th>本机实测版本</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>18 及以上（用到 <code>node:</code> 前缀导入、ESM、<code>spawnSync</code>）</td><td>跑 5 个 JS 自检</td><td>v22.23.4</td></tr>
+<tr><td>Python 3</td><td>3.8 及以上（用到 f-string、<code>subprocess.run(capture_output=)</code>）</td><td>跑 2 个 Python 自检 + 体检脚本</td><td>3.13.12</td></tr>
+</tbody></table>
+<h2 id="section-3">1.2 项目内依赖</h2>
+<table>
+<thead><tr><th>依赖</th><th>是否必需</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>node_modules/</code> 已安装</td><td>部分自检需要</td><td><code>check:deps</code> 自检要在沙箱里铺包目录下的 package.json；真实仓库检查也要读它。跑 <code>npm install</code> 即可</td></tr>
+<tr><td><code>archiver</code> 等 docx 转换依赖</td><td><code>check:docs-diff</code> 自检需要</td><td>该自检的 3 个慢例<strong>跑真实转换</strong>，依赖 <code>md2docx_batch.py</code> 及其插件的 Python 包。若缺失会以 <strong>退出码 2</strong> 报「检查器不可用」，不是判据问题</td></tr>
+<tr><td>网络</td><td><strong>不需要</strong></td><td>所有自检都刻意不联网。<code>check:deps</code> 自检用注入文件代替 <code>npm view</code></td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 环境变量（都可选）</h2>
+<table>
+<thead><tr><th>变量</th><th>何时设</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>检查器大写名加 <code>_CHECKER</code> 后缀</td><td><strong>仅反向验证时</strong></td><td>指向一份改坏的副本，验证自检会红。CI 不要设</td></tr>
+<tr><td><code>WB_SELFTEST_DEPS_VIEW_INJECT</code></td><td><strong>禁止手工设</strong></td><td><code>check:deps</code> 的注入点。自检内部自己设；手工设会让脚本输出伪造的 <code>npm view</code> 结果（会打井号框警告）</td></tr>
+<tr><td><code>NO_COLOR</code></td><td>可选</td><td>关掉 <code>md:check</code> 的彩色输出</td></tr>
+</tbody></table>
+<p>各检查器的环境变量名：</p>
+<table class="code"><tbody><tr><td>
+SIDEEFFECT_CHECKER      → check:sideeffect:selftest<br>MD_WATCH_CHECKER        → md:check:selftest<br>DOCS_CONTENT_CHECKER    → check:docs-diff:selftest<br>V2API_CHECKER           → check:v2api:selftest<br>COMMENT_API_CHECKER     → check:comment:selftest<br>SAME_DEFS_CHECKER       → verify:defs:selftest<br>DEPS_CHECKER            → check:deps:selftest
+</td></tr></tbody></table>
+<h1 id="section-5">二、执行命令</h1>
+<h2 id="section-6">2.1 一键跑全部（推荐先跑这个）</h2>
+<table class="code"><tbody><tr><td>
+npm run selftest
+</td></tr></tbody></table>
+<h2 id="section-7">2.2 逐条单跑（排查用）</h2>
+<table class="code"><tbody><tr><td>
+npm run check:docs-diff:selftest     # 本次改动之二（Python）<br>npm run check:deps:selftest          # 本次改动之一（JS）<br>npm run verify:defs:selftest<br>npm run check:v2api:selftest<br>npm run check:comment:selftest<br>npm run md:check:selftest<br>npm run check:sideeffect:selftest
+</td></tr></tbody></table>
+<h2 id="section-8">2.3 完整体检（确认没被改动搞坏）</h2>
+<table class="code"><tbody><tr><td>
+npm run verify:quick     # 跳过测试，约 1-2 分钟<br>npm run verify           # 含全量测试，更久
+</td></tr></tbody></table>
+<h2 id="section-9">2.4 传入参数</h2>
+<p><strong>所有自检脚本都不接收命令行参数</strong> —— 设计如此：参数会让「跑的是哪套夹具」变得不确定。</p>
+<p>需要改行为时只有两个途径：</p>
+<ul><li>环境变量（见 1.3），且仅用于反向验证</li><li>改 <code>tests/fixtures/*.json</code> 夹具</li></ul>
+<h1 id="section-10">三、预期输出与判定标准</h1>
+<h2 id="section-11">3.1 通过的标准（npm run selftest）</h2>
+<p><strong>必须同时满足这三条</strong>：</p>
+<table class="code"><tbody><tr><td>
+① 自检 11 个：通过 11 / 失败 0 / 自身异常 0<br>② 检查器共 11 个，有自检 11 个（覆盖率 100%）<br>③ 退出码为 0（echo $? 或 echo %ERRORLEVEL% 确认）
+</td></tr></tbody></table>
+<p>完整预期输出：</p>
+<table class="code"><tbody><tr><td>
+检查器自检总跑<br>======================================================================<br>· check:sideeffect:selftest    PASS（退出码 0）<br>· selftest:aclclaim            PASS（退出码 0）<br>· check:rules:self             PASS（退出码 0）<br>· check:remotes:self           PASS（退出码 0）<br>· lint:keys:selftest           PASS（退出码 0）<br>· check:v2api:selftest         PASS（退出码 0）<br>· check:comment:selftest       PASS（退出码 0）<br>· md:check:selftest            PASS（退出码 0）<br>· check:docs-diff:selftest     PASS（退出码 0）<br>· verify:defs:selftest         PASS（退出码 0）<br>· check:deps:selftest          PASS（退出码 0）<br>======================================================================<br>自检 11 个：通过 11 / 失败 0 / 自身异常 0<br>&nbsp;<br>检查器共 11 个，有自检 11 个（覆盖率 100%）
+</td></tr></tbody></table>
+<h2 id="section-12">3.2 单跑时的通过标准</h2>
+<p>每个自检末行应形如：</p>
+<table class="code"><tbody><tr><td>
+[selftest] PASS 若干 个夹具 / 若干 条断言 / 5 层<br>[selftest] 检查器 md5: 32位十六进制  文件大小: 若干 字节<br>[selftest] 被测文件：scripts/ 下检查器文件名
+</td></tr></tbody></table>
+<p><strong>判定</strong>：末行有 <code>PASS</code> + 退出码 <code>0</code>。</p>
+<p>各检查器的基准数字（可用于核对是否跑的是完整套件）：</p>
+<table>
+<thead><tr><th>自检</th><th>夹具</th><th>断言</th></tr></thead>
+<tbody>
+<tr><td><code>check:deps:selftest</code></td><td>14</td><td>103</td></tr>
+<tr><td><code>check:docs-diff:selftest</code></td><td>37</td><td>79</td></tr>
+<tr><td><code>verify:defs:selftest</code></td><td>19</td><td>197</td></tr>
+<tr><td><code>check:v2api:selftest</code></td><td>9</td><td>80</td></tr>
+<tr><td><code>check:comment:selftest</code></td><td>11</td><td>90</td></tr>
+<tr><td><code>md:check:selftest</code></td><td>27</td><td>81</td></tr>
+<tr><td><code>check:sideeffect:selftest</code></td><td>10</td><td>51</td></tr>
+</tbody></table>
+<h2 id="section-13">3.3 失败时的三种退出码 —— 必须区分</h2>
+<table>
+<thead><tr><th>退出码</th><th>输出特征</th><th>含义</th><th>该做什么</th></tr></thead>
+<tbody>
+<tr><td><code>0</code></td><td><code>PASS ...</code></td><td>全部通过</td><td>不用管</td></tr>
+<tr><td><code>1</code></td><td><code>FAIL</code> 加不通过条数、括号里给「通过若干条 / 若干夹具」，后跟 <code>✗ ...</code> 列表</td><td><strong>判据或行为与期望不符</strong></td><td>去看是被测检查器的判据变了，还是夹具期望该更新</td></tr>
+<tr><td><code>2</code></td><td><code>没有结论（检查器自身不可用，未执行任何判据比对）</code></td><td><strong>检查器不可用或环境缺失</strong></td><td><strong>别改夹具</strong>，先修检查器或环境</td></tr>
+</tbody></table>
+<p><strong><code>1</code> 与 <code>2</code> 绝不能混为一谈</strong>：把「跑不起来」当「判据有问题」会让人去改判据；</p>
+<p>反过来把「判据有问题」当「跑不起来」，真问题就永远沉底。</p>
+<h2 id="section-14">3.4 体检的通过标准</h2>
+<table class="code"><tbody><tr><td>
+结论：PASS　24 项检查　失败 0
+</td></tr></tbody></table>
+<p>允许出现的非失败状态：</p>
+<ul><li><code>跳过 1</code> —— 通常是 <code>--skip-tests</code> 跳过的全量测试，或网络相关项</li><li><code>已知待办 1</code> —— 产品已确认的偏差（如屏 46 待设计稿修订），不阻断</li><li><code>三件套内容一致性</code> 显示 <code>-</code> 或 <code>?</code> —— 工作区无改动 md 时的正常表现</li></ul>
+<h1 id="section-15">四、本次改了什么（对应提交 5c5ff6b）</h1>
+<h2 id="section-16">4.1 改动一：注入点保留 + 四道防护</h2>
+<p><strong>背景</strong>：评审时实测发现注入点能伪造体检结果 —— 设了变量后 <code>latest</code> 显示 <code>9.9.9</code>，</p>
+<p>而真实值是 <code>0.1.4</code>；而 <code>verify_all</code> 第 14 项正是<strong>联网</strong>调用该脚本 → 会报假 PASS。</p>
+<p><strong>决定</strong>：保留注入点（删掉会失去 5 个核心判定的验证，verdict 覆盖从 7/7 掉到 2/7），</p>
+<p>但加四道防护。</p>
+<h3 id="section-17">改动 1：scripts/verify_all_20261207.mjs — run() 新增 stripEnv</h3>
+<table class="code"><tbody><tr><td>
+function run(cmd, args, opts = {}) {<br>  const env = { ...process.env, HTTPS_PROXY: &#x27;&#x27;, HTTP_PROXY: &#x27;&#x27;, https_proxy: &#x27;&#x27;, http_proxy: &#x27;&#x27; };<br>  for (const k of opts.stripEnv || []) delete env[k];<br>  try {<br>    const out = execFileSync(cmd, args, {<br>      cwd: ROOT,<br>      encoding: &#x27;utf8&#x27;,<br>      stdio: [&#x27;ignore&#x27;, &#x27;pipe&#x27;, &#x27;pipe&#x27;],<br>      timeout: opts.timeout || 60000,<br>      shell: !!opts.shell,<br>      env,<br>    });<br>    return { code: 0, out };<br>  } catch (e) {<br>    return { code: e.status == null ? -1 : e.status, out: (e.stdout || &#x27;&#x27;) + (e.stderr || &#x27;&#x27;) };<br>  }<br>}
+</td></tr></tbody></table>
+<p>第 14 项调用处：</p>
+<table class="code"><tbody><tr><td>
+const r = run(&#x27;node&#x27;, [&#x27;scripts/check_deps_version.mjs&#x27;],<br>  { timeout: 120000, stripEnv: [&#x27;WB_SELFTEST_DEPS_VIEW_INJECT&#x27;, &#x27;DEPS_VIEW_INJECT&#x27;] });
+</td></tr></tbody></table>
+<h3 id="section-18">改动 2：scripts/check_deps_version.mjs — 改名 + 标记</h3>
+<p>变量解析（支持新名优先、旧名兼容）：</p>
+<table class="code"><tbody><tr><td>
+function resolveInjectPath() {<br>  const cur = process.env.WB_SELFTEST_DEPS_VIEW_INJECT;<br>  if (cur) return { path: cur, legacy: false };<br>  const old = process.env.DEPS_VIEW_INJECT;<br>  if (old) return { path: old, legacy: true };<br>  return { path: null, legacy: false };<br>}<br>&nbsp;<br>const INJECT = resolveInjectPath();<br>let VIEW_INJECT = null;<br>if (INJECT.path) {<br>  try {<br>    VIEW_INJECT = JSON.parse(fs.readFileSync(INJECT.path, &#x27;utf8&#x27;));<br>  } catch (e) {<br>    console.error(`[deps] DEPS_VIEW_INJECT 读取失败：<span>$</span>{e &amp;&amp; e.message ? e.message : e}`);<br>    process.exit(EXIT_UNEXPECTED);<br>  }<br>}
+</td></tr></tbody></table>
+<p><code>main()</code> 头部的显著标记：</p>
+<table class="code"><tbody><tr><td>
+if (VIEW_INJECT) {<br>  console.log(&#x27;&#x27;);<br>  console.log(&#x27;#&#x27;.repeat(62));<br>  console.log(&#x27;## ⚠ 使用注入数据（WB_SELFTEST_DEPS_VIEW_INJECT），不是真实上游状态&#x27;);<br>  console.log(`## 注入文件：<span>$</span>{INJECT.path}`);<br>  if (INJECT.legacy) {<br>    console.log(&#x27;## ⚠ 你用的是旧变量名 DEPS_VIEW_INJECT，请改用 WB_SELFTEST_DEPS_VIEW_INJECT&#x27;);<br>  }<br>  console.log(&#x27;## 本输出仅用于自检；CI / 生产环境看到这几行即为配置错误。&#x27;);<br>  console.log(&#x27;#&#x27;.repeat(62));<br>  console.log(&#x27;&#x27;);<br>}
+</td></tr></tbody></table>
+<p>进入主流程仍只有一行：<code>if (VIEW_INJECT) return injectedView(args);</code></p>
+<h3 id="section-19">改动 3：scripts/selftest_deps_version_20261211.mjs — 新增 2 条断言</h3>
+<table class="code"><tbody><tr><td>
+const INJECT_VAR = &#x27;WB_SELFTEST_DEPS_VIEW_INJECT&#x27;;<br>&nbsp;<br>function childEnv(injectPath) {<br>  const env = { ...process.env };<br>  for (const k of [&#x27;HTTP_PROXY&#x27;, &#x27;HTTPS_PROXY&#x27;, &#x27;http_proxy&#x27;, &#x27;https_proxy&#x27;, &#x27;ALL_PROXY&#x27;, &#x27;all_proxy&#x27;]) {<br>    delete env[k];<br>  }<br>  delete env[INJECT_VAR];<br>  delete env.DEPS_VIEW_INJECT;   // 旧名：被测脚本仍兼容接受，必须一并删掉<br>  if (injectPath) env[INJECT_VAR] = injectPath;<br>  return env;<br>}
+</td></tr></tbody></table>
+<p>新增的双向断言：</p>
+<table class="code"><tbody><tr><td>
+const injProbe = probes.find((x) =&gt; x.id === &#x27;ok_online&#x27;);<br>const noInjProbe = probes.find((x) =&gt; x.id === &#x27;offline_consistent&#x27;);<br>if (injProbe &amp;&amp; noInjProbe) {<br>  const rInj = runProbe(injProbe);<br>  const rNo = runProbe(noInjProbe);<br>  check(<br>    rInj.stdout.includes(&#x27;使用注入数据&#x27;) &amp;&amp; rInj.stdout.includes(INJECT_VAR),<br>    &#x27;L3 注入生效时输出带显著标记&#x27;,<br>    `注入探针 ok_online 的输出里没有注入标记。stdout 前 300 字：\n<span>$</span>{(rInj.stdout || &#x27;&#x27;).slice(0, 300)}`,<br>  );<br>  check(<br>    !rNo.stdout.includes(&#x27;使用注入数据&#x27;),<br>    &#x27;L3 未注入时输出不带标记（真实数据不得被误标）&#x27;,<br>    &#x27;未注入探针 offline_consistent 的输出里出现了注入标记 —— 说明标记条件写反了（判的是「有没有注入」而不是「变量是否被设」）。&#x27;,<br>  );<br>}
+</td></tr></tbody></table>
+<p><strong>为什么必须双向</strong>：只测「有标记」时，条件写成恒真（<code>if (true)</code>）也能通过，</p>
+<p>那样真实数据会被误标，人开始怀疑自己的环境。</p>
+<h2 id="section-20">4.2 改动二：修复自检中间产物自我污染</h2>
+<p><strong>现象</strong>：</p>
+<table class="code"><tbody><tr><td>
+✗ 检查器自检  1 个自检失败（共 11 个）<br>  └ check:docs-diff:selftest  FAIL（退出码 1）<br>具体：L3 慢例没有在 output/md2docx 留下 HTML 中间产物 [残留：[&#x27;_selftest_docchk_plain.html&#x27;]]
+</td></tr></tbody></table>
+<p><strong>根因</strong>（实测确认）：两处判据缺陷叠加</p>
+<table>
+<thead><tr><th>#</th><th>缺陷</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>清理用 <code>not html_preexisting</code> —— 跑之前已存在就<strong>永远不删</strong></td><td><code>layer2_slow_probes</code> 的 <code>to_clean</code> 收集</td></tr>
+<tr><td>②</td><td>断言用「目录里有没有这个前缀」—— <strong>不区分是不是本次产生的</strong></td><td>两条 <code>L3 慢例没有在...</code> 断言</td></tr>
+</tbody></table>
+<p>后果：<strong>一次残留永久污染之后每一次运行，自检无法自愈</strong>，只能 <code>rm</code> 手工解决。</p>
+<p>实测证据：</p>
+<table>
+<thead><tr><th>实验</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>目录干净时连跑 3 次</td><td>全 PASS，残留 0（自检本身是对的）</td></tr>
+<tr><td>手工放 stale 文件再跑</td><td>立刻红，且跑完该文件<strong>仍在</strong></td></tr>
+<tr><td>清空 stale 再跑</td><td>恢复 PASS</td></tr>
+</tbody></table>
+<h3 id="section-21">修复 1：新增 sweep_stale_artifacts()</h3>
+<table class="code"><tbody><tr><td>
+STALE_PREFIX = &#x27;_selftest_docchk_&#x27;<br>&nbsp;<br>def sweep_stale_artifacts():<br>    &quot;&quot;&quot;<br>    清掉**上次运行遗留**的本自检产物，返回被删的文件名列表（用于打印）。<br>    &quot;&quot;&quot;<br>    removed = []<br>    targets = [<br>        (os.path.join(ROOT, &#x27;output&#x27;, &#x27;md2docx&#x27;), &#x27;.html&#x27;),<br>        (os.path.join(ROOT, &#x27;docs&#x27;), &#x27;.docx&#x27;),<br>    ]<br>    for d, ext in targets:<br>        if not os.path.isdir(d):<br>            continue<br>        try:<br>            names = os.listdir(d)<br>        except Exception:<br>            continue<br>        for n in names:<br>            if not n.startswith(STALE_PREFIX) or not n.endswith(ext):<br>                continue<br>            try:<br>                os.remove(os.path.join(d, n))<br>                removed.append(n)<br>            except Exception:<br>                pass<br>    return sorted(removed)
+</td></tr></tbody></table>
+<p>调用位置（<code>layer2_slow_probes</code> 开头，<strong>在快照之前</strong>）：</p>
+<table class="code"><tbody><tr><td>
+swept = sweep_stale_artifacts()<br>if swept:<br>    print(&#x27;  ※ 清掉了上次遗留的 %d 个中间产物：%s&#x27;<br>          % (len(swept), &#x27;、&#x27;.join(swept)))<br>else:<br>    print(&#x27;  上次无遗留中间产物（正常）&#x27;)<br>&nbsp;<br>before = snapshot_docs_docx()<br>before_docx_names = {n for n in before if n.startswith(STALE_PREFIX)}<br>before_html_names = set()<br>_out_dir0 = os.path.join(ROOT, &#x27;output&#x27;, &#x27;md2docx&#x27;)<br>if os.path.isdir(_out_dir0):<br>    try:<br>        before_html_names = {n for n in os.listdir(_out_dir0)<br>                             if n.startswith(STALE_PREFIX)}<br>    except Exception:<br>        before_html_names = set()
+</td></tr></tbody></table>
+<h3 id="section-22">修复 2：两条断言改为「比开跑多出来的」</h3>
+<table class="code"><tbody><tr><td>
+docx_new = sorted(set(after) - set(before_docx_names))<br>docx_new_stale = [n for n in docx_new if n.startswith(STALE_PREFIX)]<br>check(&#x27;L3 慢例没有在 docs/ 留下临时 docx&#x27;, not docx_new_stale,<br>      &#x27;本次新增残留：%s（开跑前已 sweep 掉上次遗留 %d 个）&#x27;<br>      % (docx_new_stale, len(swept)))<br>&nbsp;<br>out_dir = os.path.join(ROOT, &#x27;output&#x27;, &#x27;md2docx&#x27;)<br>html_now = set()<br>if os.path.isdir(out_dir):<br>    try:<br>        html_now = {n for n in os.listdir(out_dir) if n.startswith(STALE_PREFIX)}<br>    except Exception:<br>        html_now = set()<br>html_new = sorted(html_now - before_html_names)<br>check(&#x27;L3 慢例没有在 output/md2docx 留下 HTML 中间产物&#x27;, not html_new,<br>      &#x27;本次新增残留：%s（开跑前已 sweep 掉上次遗留 %d 个）&#x27;<br>      % (html_new, len(swept)))
+</td></tr></tbody></table>
+<h1 id="section-23">五、修了哪些问题（汇总）</h1>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>严重度</th><th>修复方式</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>注入点能伪造体检结果 → 假 PASS</td><td><strong>高</strong></td><td><code>verify_all</code> 主动剥离变量（结构上保证）</td></tr>
+<tr><td>2</td><td>注入触发时无任何提示，数据假而不自知</td><td>中</td><td>井号框标记 + 旧名警告</td></tr>
+<tr><td>3</td><td>变量名过于通用，易与外部环境撞名</td><td>低</td><td>改名加 <code>WB_SELFTEST_</code> 前缀</td></tr>
+<tr><td>4</td><td>标记逻辑被删掉不会有任何功能退化（最容易被删的防护）</td><td>中</td><td>自检加 2 条<strong>双向</strong>断言锁住</td></tr>
+<tr><td>5</td><td>自检残留永久污染，无法自愈，只能手工 rm</td><td><strong>高</strong></td><td>开跑前 <code>sweep_stale_artifacts()</code></td></tr>
+<tr><td>6</td><td>残留断言不区分归属 → 误报本次</td><td><strong>高</strong></td><td>改为与开跑前快照比较</td></tr>
+<tr><td>7</td><td>我自己一度写成空断言（<code>or</code> 导致恒真）</td><td>—</td><td>反向验证时发现「该红却没红」，已改</td></tr>
+<tr><td>8</td><td>自检文件头注释残留旧变量名，与代码不一致</td><td>低</td><td>本次一并修正</td></tr>
+</tbody></table>
+<h1 id="section-24">六、你自己跑一遍的步骤</h1>
+<h2 id="section-25">6.1 基本验证（约 2 分钟）</h2>
+<table class="code"><tbody><tr><td>
+cd D:/workbuddy/2026-11-13-19-31-51<br>&nbsp;<br># 1. 确认改动已提交、工作区干净<br>git log --oneline -2<br>git status --short          # 应无输出<br>&nbsp;<br># 2. 全部自检<br>npm run selftest<br># 期望末两行：<br>#   自检 11 个：通过 11 / 失败 0 / 自身异常 0<br>#   检查器共 11 个，有自检 11 个（覆盖率 100%）<br>&nbsp;<br># 3. 完整体检<br>npm run verify:quick<br># 期望：结论：PASS　24 项检查　失败 0
+</td></tr></tbody></table>
+<h2 id="section-26">6.2 验证防护①真的有效（关键，建议必做）</h2>
+<p>这条最能证明「注入点不会污染体检」：</p>
+<table class="code"><tbody><tr><td>
+# 造一份伪造数据：谎称最新版是 9.9.9<br>cat &gt; /tmp/fake.json &lt;&lt;&#x27;EOF&#x27;<br>{ &quot;@tencent-ai/workbuddy-cloud-sdk&quot;: { &quot;distTags&quot;: { &quot;latest&quot;: &quot;9.9.9&quot; }, &quot;time&quot;: {}, &quot;unpackedSize&quot;: 1 } }<br>EOF<br>&nbsp;<br># A. 直接跑脚本 → 应该被伪造<br>WB_SELFTEST_DEPS_VIEW_INJECT=/tmp/fake.json node scripts/check_deps_version.mjs<br># 期望：能看到井号框警告 + dist-tags: latest=9.9.9 + 结论：1 / 1 个依赖需要处理<br>&nbsp;<br># B. 跑体检 → 必须拿真实数据<br>WB_SELFTEST_DEPS_VIEW_INJECT=/tmp/fake.json npm run verify:quick<br># 期望：✓ 依赖版本  1 个依赖均等于 dist-tags.latest 且三处一致<br>#       （即注入被剥离，体检没被骗）
+</td></tr></tbody></table>
+<p><strong>如果 B 显示 <code>FAIL 依赖版本</code>，说明防护①失效了。</strong></p>
+<p class="quote">Windows Git Bash 下 <code>/tmp/</code> 对本机 Node 不可见，请改用项目内路径： <code>output/fake.json</code>。</p>
+<h2 id="section-27">6.3 验证自愈能力（改动二）</h2>
+<table class="code"><tbody><tr><td>
+# 1. 人为制造「上次遗留」<br>echo &#x27;stale artifact&#x27; &gt; output/md2docx/_selftest_docchk_plain.html<br>&nbsp;<br># 2. 跑自检 → 应该自动清掉并通过<br>npm run check:docs-diff:selftest<br># 期望看到：※ 清掉了上次遗留的 1 个中间产物：_selftest_docchk_plain.html<br>#           [selftest] PASS 37 个夹具 / 79 条断言 / 5 层<br>&nbsp;<br># 3. 确认残留已消失<br>ls output/md2docx/ | grep selftest    # 应无输出
+</td></tr></tbody></table>
+<h2 id="section-28">6.4 验证反向能力（可选，最严谨）</h2>
+<p>证明自检「真的在看」，而不是永远返回成功：</p>
+<table class="code"><tbody><tr><td>
+# 1. 复制一份检查器并改坏<br>cp scripts/check_deps_version.mjs output/broken.mjs<br># 用编辑器把 `if (row.verdict !== &#x27;UNKNOWN&#x27;)` 改成 `if (row.verdict === &#x27;OK&#x27;)`<br>&nbsp;<br># 2. 指向坏副本跑自检<br>DEPS_CHECKER=output/broken.mjs npm run check:deps:selftest<br>echo &quot;退出码: $?&quot;<br>&nbsp;<br># 期望：退出码 1，且输出里有<br>#   ✗ L2 offline_lock_mismatch 不得说「全部健康」<br>#   ✗ L2 offline_lock_mismatch pkg-a verdict —— 期望 LOCK_MISMATCH，实际 LOCAL_ONLY<br>&nbsp;<br># 3. 清理<br>rm output/broken.mjs
+</td></tr></tbody></table>
+<h1 id="section-29">七、常见问题</h1>
+<table>
+<thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td><code>自检 11 个：通过 10 / 失败 1</code>，且是 <code>selftest:aclclaim</code></td><td>它依赖 <code>127.0.0.1:4174</code> 在线服务</td><td>启动服务后复跑；与本轮改动无关</td></tr>
+<tr><td><code>check:docs-diff:selftest</code> 报残留</td><td>上次运行被中断留下了文件</td><td>新代码会自动清；若仍报，手工 <code>rm output/md2docx/_selftest_docchk_*.html</code></td></tr>
+<tr><td><code>check:deps:selftest</code> 报 <code>没有注入点</code>（退出码 2）</td><td>有人删了注入点</td><td>恢复 <code>check_deps_version.mjs</code> 的注入段，或接受该自检退化</td></tr>
+<tr><td><code>check:docs-diff:selftest</code> 报转换失败（退出码 2）</td><td>缺 Python docx 转换依赖</td><td><code>pip install</code> 对应依赖；这是环境问题，不是判据问题</td></tr>
+<tr><td>中文路径的检查报「无改动」</td><td>git 未带 <code>-c core.quotepath=false</code></td><td>本项目脚本都已带；手动跑 git 命令时注意</td></tr>
+</tbody></table>
+<h1 id="section-30">八、文件清单（本次涉及）</h1>
+<table>
+<thead><tr><th>文件</th><th>状态</th><th>行数</th><th>md5</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/test_changed_docs_content.py</code></td><td>改</td><td>1119</td><td><code>311d31ce57838e60b9d62ac6d331a6db</code></td></tr>
+<tr><td><code>scripts/selftest_deps_version_20261211.mjs</code></td><td>改</td><td>471</td><td>见运行输出</td></tr>
+<tr><td><code>scripts/check_deps_version.mjs</code></td><td>改</td><td>392</td><td><code>e3f87447322354d91686a6d750417e87</code></td></tr>
+<tr><td><code>scripts/verify_all_20261207.mjs</code></td><td>改</td><td>1375</td><td>见运行输出</td></tr>
+<tr><td><code>scripts/run_all_selftests_20261211.mjs</code></td><td>改（上轮）</td><td>200+</td><td>—</td></tr>
+<tr><td><code>tests/fixtures/deps_version_probes.json</code></td><td>上轮新增</td><td>—</td><td>—</td></tr>
+<tr><td><code>tests/fixtures/docs_content_probes.json</code></td><td>上轮新增</td><td>—</td><td>—</td></tr>
+</tbody></table>
+<p>完整原文见同目录打包件 <code>output/selftest_bundle/</code>。</p>
+</section>
+</body>
+</html>

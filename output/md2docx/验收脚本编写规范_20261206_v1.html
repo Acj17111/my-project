@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>验收脚本编写规范</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">验收脚本编写规范</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么需要这份规范</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、核心判据：这个数会不会因为正常业务操作而变化？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、B 类数据的三种正确写法</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">写法 1 · 量级校验（最简单，适合「只关心健康」）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">写法 2 · 按规格求和（最健壮，适合有明确构成的数据）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">写法 3 · 相对基线（适合「本次操作只应改变 N」）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">四、绝对不能写死的东西（黑名单）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">关于「具体账号/组编号」的特别说明</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">五、可以写死的东西（白名单）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">六、验收脚本的必备结构</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">七、失败时的判断流程</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">八、定期巡检建议</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">九、今日修复对照（可作范例）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">附：一页速查</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>版本</strong>：v1 ｜ <strong>日期</strong>：2026-12-06 ｜ <strong>适用</strong>：<code>scripts/verify_*.mjs</code> 全部验收脚本</p>
+<p class="quote"><strong>演示口令提醒</strong>：本文出现的口令均为<strong>演示口令</strong>，仅供本地与演示环境使用；<strong>生产环境必须改密</strong>。口令唯一权威值见 <code>shared/seed.js:147-148</code>。</p>
+<h1 id="section-1">一、为什么需要这份规范</h1>
+<p><strong>2026-12-06 一天之内，5 个验收脚本因这个问题失修。</strong></p>
+<p>其中前 3 个是<strong>同一份模板复制出来的</strong>，所以同一个缺陷被复制了三份；第 4 个是发布门禁，第 5 个直接崩在启动。</p>
+<table>
+<thead><tr><th>#</th><th>脚本</th><th>写死的值</th><th>实际值</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>verify_screen_22_agents</code></td><td><code>archives = 271</code></td><td>272</td><td>签 1 份验收单即误报</td></tr>
+<tr><td>2</td><td><code>verify_screen_20_warranty_acceptance</code></td><td><code>archives = 271</code></td><td>274</td><td>同上</td></tr>
+<tr><td>3</td><td><code>verify_screens_18_25_26_42_45</code></td><td><code>archives = 271</code></td><td>274</td><td>同上</td></tr>
+<tr><td>4</td><td><code>verify_release</code></td><td>账号池 <code>67</code> / 供应 <code>25</code> / 施工 <code>25</code> / 角色 <code>6</code></td><td><code>107</code> / <code>8</code> / <code>8</code> / <code>9</code></td><td>5 条假失败</td></tr>
+<tr><td>5</td><td><code>verify_qa_fixes</code></td><td>账号 <code>own090</code>、组 <code>PG-090</code></td><td>不存在（只有 own030/PG-030）</td><td><strong>启动即崩</strong></td></tr>
+</tbody></table>
+<p><strong>共同特征</strong>：把「某一时刻的数据快照」当成了「系统不变量」。</p>
+<p><strong>危害不是「跑不过」，而是「狼来了」</strong> —— 每次业务正常推进都报假失败，久了就没人看验收结果，真问题反而沉下去。</p>
+<h1 id="section-2">二、核心判据：这个数会不会因为正常业务操作而变化？</h1>
+<p>写任何断言前，先给被测数字归类：</p>
+<table>
+<thead><tr><th>类型</th><th>定义</th><th>例子</th><th>怎么验</th></tr></thead>
+<tbody>
+<tr><td><strong>A · 编制事实</strong></td><td>不会因业务操作变化的常量</td><td><code>groups = 30</code>、<code>roles = 9</code>、席位槽 <code>60</code>、字段名、枚举值</td><td>✅ <strong>可写精确值</strong></td></tr>
+<tr><td><strong>B · 业务活数据</strong></td><td>会随正常操作增减</td><td><code>archives</code>、<code>contracts</code>、<code>warranty</code>、<code>agentCalls</code>、账号池</td><td>✅ <strong>验「可读 + 量级」或「按规格求和」</strong></td></tr>
+<tr><td><strong>C · 派生结果</strong></td><td>由其他数据算出</td><td>金额合计、百分比、比率</td><td>✅ <strong>验自洽关系</strong>，不验绝对值</td></tr>
+</tbody></table>
+<p><strong>判据一句话</strong>：<strong>问自己「明天做一笔正常业务，这个数会变吗？」会变 → 不能写死。</strong></p>
+<h1 id="section-3">三、B 类数据的三种正确写法</h1>
+<h2 id="section-4">写法 1 · 量级校验（最简单，适合「只关心健康」）</h2>
+<table class="code"><tbody><tr><td>
+// ✗ 错误：写死精确值<br>eq(S, d.archives, 271, &#x27;云端 archives = 271&#x27;);<br>&nbsp;<br>// ✓ 正确：可读 + 在合理量级<br>ok(S, Number.isFinite(d.archives) &amp;&amp; d.archives &gt;= 271 &amp;&amp; d.archives &lt; 1000,<br>  `云端 archives 可读且在合理量级（≥271），实际 <span>$</span>{d.archives}`, d.archives);
+</td></tr></tbody></table>
+<p><strong>适用</strong>：只想确认「云端实例可读、数据没被清空或灌爆」。</p>
+<p><strong>下界取「已知历史最低值」</strong>，上界取一个明显不合理的值（防止数据被灌爆）。</p>
+<h2 id="section-5">写法 2 · 按规格求和（最健壮，适合有明确构成的数据）</h2>
+<table class="code"><tbody><tr><td>
+// ✗ 错误：写死总数<br>ck(&#x27;账号池 total = 67&#x27;, h.data?.accounts?.total === 67, ...);<br>&nbsp;<br>// ✓ 正确：按角色规格求和，扩容自动跟随<br>const ROLE_SPEC_COUNTS = { owner: 30, design: 10, supervisor: 10, supplier: 8,<br>  contractor: 8, project_admin: 30, ai_budget: 5, ai_doc: 5, admin: 1 };<br>const expectedPoolTotal = Object.values(ROLE_SPEC_COUNTS).reduce((a, b) =&gt; a + b, 0);<br>ck(`账号池 total = <span>$</span>{expectedPoolTotal}（各角色求和）`,<br>  h.data?.accounts?.total === expectedPoolTotal, ...);
+</td></tr></tbody></table>
+<p><strong>优势</strong>：角色扩容时只要同步改规格表，<strong>断言自动跟随</strong>；若实现与规格不一致，立刻红。</p>
+<p><strong>这是首选写法</strong> —— 它把「期望值」变成可维护的数据，而不是散落的魔数。</p>
+<h2 id="section-6">写法 3 · 相对基线（适合「本次操作只应改变 N」）</h2>
+<table class="code"><tbody><tr><td>
+// ✓ 正确：只验增量，不验总量<br>const before = engine.d.warranty.length;<br>// ... 执行操作 ...<br>assert.equal(engine.d.warranty.length, before + 3, &#x27;只应新增 3 条&#x27;);
+</td></tr></tbody></table>
+<p><strong>优势</strong>：不依赖绝对值，换个 seed 也照样成立。</p>
+<h1 id="section-7">四、绝对不能写死的东西（黑名单）</h1>
+<table>
+<thead><tr><th>项目</th><th>为什么</th></tr></thead>
+<tbody>
+<tr><td>账号池总数 / 各角色账号数</td><td>角色扩展、容量调整都会变</td></tr>
+<tr><td><code>archives</code> / <code>contracts</code> / <code>warranty</code> / <code>agentCalls</code> 等集合条数</td><td>业务操作随时增减</td></tr>
+<tr><td>具体账号名（<code>own090</code>）、具体组编号（<code>PG-090</code>）</td><td>容量调整后不存在，<strong>直接崩</strong></td></tr>
+<tr><td>角色数量</td><td>M1 已从 6 扩到 9</td></tr>
+<tr><td>具体 ID（<code>war-001</code>）</td><td>除非该 ID 由 seed 固定且永不清理</td></tr>
+</tbody></table>
+<h2 id="section-8">关于「具体账号/组编号」的特别说明</h2>
+<table class="code"><tbody><tr><td>
+// 口令一律写作占位符 &lt;演示口令&gt;：实际脚本请引用 shared/demo_credentials.mjs 的统一入口常量，<br>// 不要把口令字面量写进脚本。<br>&nbsp;<br>// ✗ 危险：账号名写死，容量调整后直接崩<br>const tOwner = login(engine, &#x27;own090&#x27;, &#x27;&lt;演示口令&gt;&#x27;);<br>&nbsp;<br>// ✓ 安全：从实际数据里动态取<br>const ownerAcc = engine.d.groupAccounts.find(a =&gt; a.role === &#x27;OWNER&#x27;);<br>const tOwner = login(engine, ownerAcc.username, &#x27;&lt;演示口令&gt;&#x27;);
+</td></tr></tbody></table>
+<p>或者至少<strong>在脚本头部声明依赖的规模</strong>，并在前置断言里检查：</p>
+<table class="code"><tbody><tr><td>
+const OWNER = &#x27;own029&#x27;;   // 依赖：30 组规模（own001~own030）<br>assert.ok(engine.d.groupAccounts.some(a =&gt; a.username === OWNER),<br>  `本脚本依赖账号 <span>$</span>{OWNER}，当前 seed 规模已变化，请同步更新`);
+</td></tr></tbody></table>
+<h1 id="section-9">五、可以写死的东西（白名单）</h1>
+<table>
+<thead><tr><th>项目</th><th>例子</th><th>条件</th></tr></thead>
+<tbody>
+<tr><td>组数、角色数（编制）</td><td><code>groups = 30</code>、<code>roles = 9</code></td><td>✅ 编制调整时须同步改</td></tr>
+<tr><td>字段名与枚举值</td><td><code>status = 'COMPLETED'</code></td><td>✅ 契约</td></tr>
+<tr><td>精确的 API 契约字段</td><td>响应必须含 <code>items/total/note</code></td><td>✅ 契约</td></tr>
+<tr><td>状态机迁移结果</td><td><code>ACTIVE → COMPLETED</code></td><td>✅ 规则</td></tr>
+<tr><td>seed 固定 ID</td><td><code>war-001</code>（若 seed 永不删）</td><td>⚠️ 需在注释里写明「seed 固定」</td></tr>
+</tbody></table>
+<h1 id="section-10">六、验收脚本的必备结构</h1>
+<table class="code"><tbody><tr><td>
+scripts/verify_xxx.mjs<br>│<br>├─ ① 文件头注释<br>│    · 被测对象（哪几屏 / 哪几个端点）<br>│    · 守的是哪几条硬约束（编号列出，如 R1/R2/R3）<br>│    · 【依赖声明】依赖的 seed 规模、账号、组编号<br>│    · 用法（是否需参数）<br>│<br>├─ ② 前置断言：确认依赖存在<br>│    · 账号能登录（否则给出「seed 规模已变」的明确提示）<br>│    · 目标组存在且状态符合预期<br>│<br>├─ ③ 分层断言<br>│    · 静态断言（读源码，验结构）<br>│    · HTTP/引擎断言（验行为）<br>│    · 云端只读（仅验可读 + 量级）<br>│<br>├─ ④ 工程卫生<br>│    · 隔离实例用临时目录，结束即清<br>│    · 不写云端（除显式声明）<br>│<br>└─ ⑤ 汇总输出<br>     · PASS / FAIL 计数<br>     · 失败项逐条列出（带实际值，便于判断是回归还是失修）
+</td></tr></tbody></table>
+<h1 id="section-11">七、失败时的判断流程</h1>
+<p>验收脚本报 FAIL 时，<strong>先分清是「回归」还是「失修」</strong>：</p>
+<table class="code"><tbody><tr><td>
+验收脚本报 FAIL<br>      ↓<br>看失败项的期望值 vs 实际值<br>      ↓<br>期望值是硬编码的魔数（67 / 271 / own090）？<br>      ├─ 是 → 大概率「失修」：业务推进了，断言没跟上<br>      │        → 核实当前真实值 → 改成自校验写法（写法 1/2/3）<br>      └─ 否 → 大概率「回归」：代码真出问题了<br>               → 查最近提交、跑相关单元测试
+</td></tr></tbody></table>
+<p><strong>关键</strong>：不要直接把期望值改成实际值。那是<strong>把 bug 掩盖成通过</strong>。</p>
+<p>正确做法是改成<strong>不依赖具体数值的校验方式</strong>。</p>
+<h1 id="section-12">八、定期巡检建议</h1>
+<table>
+<thead><tr><th>频率</th><th>动作</th></tr></thead>
+<tbody>
+<tr><td>每次业务数据变化后</td><td>跑一遍全部 <code>verify_*.mjs</code>，看有无 FAIL</td></tr>
+<tr><td>每次角色/容量调整后</td><td>重点检查写死了账号池、角色数的脚本</td></tr>
+<tr><td>每月</td><td>全量巡检，把「长期没跑过」的脚本逐个跑通</td></tr>
+</tbody></table>
+<p><strong>巡检命令</strong>（Windows Git Bash）：</p>
+<table class="code"><tbody><tr><td>
+for f in scripts/verify_*.mjs; do<br>  echo &quot;=== $f ===&quot;<br>  timeout 300 node &quot;$f&quot; 2&gt;&amp;1 | tail -5<br>done
+</td></tr></tbody></table>
+<p class="quote">注意：<code>verify_cloud_online.mjs</code> 是工具类（需 <code>A|B|C|D</code> 参数），不属于验收脚本，巡检时跳过或单独处理。</p>
+<h1 id="section-13">九、今日修复对照（可作范例）</h1>
+<table>
+<thead><tr><th>脚本</th><th>修复前</th><th>修复后</th><th>用了哪种写法</th></tr></thead>
+<tbody>
+<tr><td><code>verify_screen_22_agents</code></td><td>173 中 1 失败</td><td>173 / 0</td><td>写法 1（量级）</td></tr>
+<tr><td><code>verify_screen_20_warranty_acceptance</code></td><td>118 中 1 失败</td><td>119 / 0</td><td>写法 1（量级）</td></tr>
+<tr><td><code>verify_screens_18_25_26_42_45</code></td><td>未跑（同源缺陷）</td><td>191 / 0</td><td>写法 1（量级）</td></tr>
+<tr><td><code>verify_release</code></td><td>41 PASS / 5 FAIL</td><td>46 / 0</td><td>写法 2（规格求和）</td></tr>
+<tr><td><code>verify_qa_fixes</code></td><td>启动即崩</td><td>22 / 0</td><td>动态替换 + 依赖声明</td></tr>
+</tbody></table>
+<h1 id="section-14">附：一页速查</h1>
+<table class="code"><tbody><tr><td>
+┌─────────────────────────────────────────────┐<br>│  写断言前问一句：                             │<br>│  「明天做一笔正常业务，这个数会变吗？」          │<br>├─────────────────────────────────────────────┤<br>│  会变  → B 类，不能写死                       │<br>│          · 只关心健康   → 验量级区间           │<br>│          · 有明确构成   → 按规格求和           │<br>│          · 只关心增量   → 验相对基线           │<br>│                                             │<br>│  不会变 → A 类，可以写死                       │<br>│          · 编制事实 / 契约字段 / 状态机         │<br>├─────────────────────────────────────────────┤<br>│  FAIL 时先分辨：是回归，还是失修？              │<br>│  失修 → 改自校验写法，不要把期望值改成实际值     │<br>└─────────────────────────────────────────────┘
+</td></tr></tbody></table>
+<p class="quote">本文档源于 2026-12-06 的实际踩坑。若后续再出现同类问题，请在本文件补一条案例， 让规范跟着真实问题成长，而不是凭想象扩充。</p>
+</section>
+</body>
+</html>

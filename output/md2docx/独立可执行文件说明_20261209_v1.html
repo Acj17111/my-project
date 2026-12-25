@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>独立可执行文件说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">独立可执行文件说明</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、生成了什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、运行命令</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">最简</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">常用参数</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">定时执行</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、依赖</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">四、配置的三级优先级</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">内嵌配置长什么样</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">五、重新打包</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">五·补、--exe 参数</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">作用与取值方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">兼容性：不传时行为完全不变</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">前置条件与平台限制</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">失败语义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">帮助信息</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">参数校验（新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">实测记录</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">六、为了「独立」改了什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">七、实现中修掉的 6 个缺陷</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-20">① 内嵌配置用了 JSON 的 true，Python 不认</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">② banner 插错位置，切断了 docstring</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">③ 提示信息重复打印两次</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">④ --config 相对路径按错基准解析</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">⑤ --exe 缺依赖时静默跳过，退出码 0</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">⑥ exe 在 Windows 控制台因 GBK 编码崩溃</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-26">八、验证记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">九、分发建议</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>源脚本</td><td><code>scripts/check_remotes.py</code></td></tr>
+<tr><td>打包工具</td><td><code>scripts/build_standalone.py</code></td></tr>
+<tr><td><strong>产物</strong></td><td><code>dist/check-remotes</code>（可执行，无扩展名）<br><code>dist/check-remotes.py</code>（通用）</td></tr>
+<tr><td>体积</td><td>约 19 KB（单文件）</td></tr>
+<tr><td>外部依赖</td><td><strong>无</strong>（配置已内嵌）</td></tr>
+<tr><td>运行依赖</td><td>Python 3.6+ 与 git</td></tr>
+</tbody></table>
+<h1 id="section-1">一、生成了什么</h1>
+<table class="code"><tbody><tr><td>
+dist/<br>├── check-remotes        # Linux / macOS：chmod +x 后可直接 ./check-remotes<br>└── check-remotes.py     # 任意平台：python3 check-remotes.py
+</td></tr></tbody></table>
+<p>两个文件内容相同（19,291 字节），只是命名习惯不同：</p>
+<ul><li>无扩展名符合 POSIX 可执行文件惯例</li><li><code>.py</code> 在 Windows 上更直观，也方便编辑器识别</li></ul>
+<p><strong>为什么不做 .exe</strong>：PyInstaller 打出来 6–10 MB，且必须匹配目标平台架构。</p>
+<p>本脚本的使用场景（运维机、CI 容器）通常已有 python3，不值得为此付出体积代价。</p>
+<p>需要时加 <code>--exe</code> 参数即可生成。</p>
+<h1 id="section-2">二、运行命令</h1>
+<h2 id="section-3">最简</h2>
+<table class="code"><tbody><tr><td>
+# Linux / macOS<br>./dist/check-remotes<br>&nbsp;<br># 任意平台<br>python3 dist/check-remotes.py
+</td></tr></tbody></table>
+<p>无需任何参数，无需配置文件，<strong>直接就能跑</strong>（配置已内嵌）。</p>
+<h2 id="section-4">常用参数</h2>
+<table class="code"><tbody><tr><td>
+# 用外部配置（优先级最高）<br>python3 dist/check-remotes.py --config /etc/remotes.json<br>&nbsp;<br># 只查本仓库 git remote<br>python3 dist/check-remotes.py --only-git<br>&nbsp;<br># 只看失败项<br>python3 dist/check-remotes.py --quiet<br>&nbsp;<br># 调超时<br>python3 dist/check-remotes.py --timeout 30
+</td></tr></tbody></table>
+<h2 id="section-5">定时执行</h2>
+<table class="code"><tbody><tr><td>
+# Linux / macOS（每天 09:00）<br>0 9 * * * /opt/bin/check-remotes --quiet &gt;&gt; /var/log/remotes.log 2&gt;&amp;1<br>&nbsp;<br># Windows 任务计划程序<br>schtasks /create /tn &quot;CheckRemotes&quot; /tr &quot;python3 D:\bin\check-remotes.py --quiet&quot; /sc daily /st 09:00
+</td></tr></tbody></table>
+<h1 id="section-6">三、依赖</h1>
+<table>
+<thead><tr><th>依赖</th><th>是否必需</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>Python 3.6+</td><td>✅ 必需</td><td>只用标准库，无需 pip install</td></tr>
+<tr><td>git</td><td>✅ 必需</td><td>用 <code>git ls-remote</code> 做可达性检测</td></tr>
+<tr><td>配置文件</td><td>❌ 可选</td><td>已内嵌默认配置</td></tr>
+</tbody></table>
+<p><strong>没有第三方包依赖</strong>。不需要 <code>pip install</code> 任何东西。</p>
+<p>确认环境：</p>
+<table class="code"><tbody><tr><td>
+python3 --version    # 需 &gt;= 3.6<br>git --version
+</td></tr></tbody></table>
+<h1 id="section-7">四、配置的三级优先级</h1>
+<p>打包后的文件内嵌了一份配置，同时仍支持外部覆盖：</p>
+<table>
+<thead><tr><th>优先级</th><th>来源</th><th>适用场景</th></tr></thead>
+<tbody>
+<tr><td>1（最高）</td><td><code>--config</code> 加路径</td><td>临时换配置、CI 传参</td></tr>
+<tr><td>2</td><td>同级目录的 <code>remotes.json</code></td><td>同一份脚本用于多个项目</td></tr>
+<tr><td>3（最低）</td><td>内嵌配置</td><td>拿到就用，零配置</td></tr>
+</tbody></table>
+<p>实测验证：</p>
+<table class="code"><tbody><tr><td>
+同级 remotes.json 存在 → 用它（&quot;外部覆盖测试&quot; 被检查到）<br>--config 指定        → 覆盖同级（&quot;--config 指定&quot; 被检查到）<br>两者都没有           → 用内嵌（检查到内嵌的示例项）
+</td></tr></tbody></table>
+<h2 id="section-8">内嵌配置长什么样</h2>
+<p>在产物脚本第 146 行附近：</p>
+<table class="code"><tbody><tr><td>
+EMBEDDED_CFG = {<br>    &#x27;timeoutSeconds&#x27;: 15,<br>    &#x27;useGitRemotes&#x27;: True,<br>    &#x27;excludeGitRemotes&#x27;: [],<br>    &#x27;remotes&#x27;: [<br>        {<br>            &#x27;name&#x27;: &#x27;说明示例-可删除&#x27;,<br>            &#x27;url&#x27;: &#x27;file:///D:/tmp/example-remote.git&#x27;,<br>            &#x27;required&#x27;: False<br>        }<br>    ]<br>}
+</td></tr></tbody></table>
+<p><strong>要改内嵌配置</strong>：改源配置后重新打包，不要手改产物（下次打包会被覆盖）。</p>
+<table class="code"><tbody><tr><td>
+python3 scripts/build_standalone.py --config config/remotes.json
+</td></tr></tbody></table>
+<h1 id="section-9">五、重新打包</h1>
+<table class="code"><tbody><tr><td>
+# 用示例配置<br>python3 scripts/build_standalone.py<br>&nbsp;<br># 用实际配置<br>python3 scripts/build_standalone.py --config config/remotes.json<br>&nbsp;<br># 额外尝试生成 .exe（需先 pip install pyinstaller）<br>python3 scripts/build_standalone.py --exe
+</td></tr></tbody></table>
+<p>输出会告知内嵌了几个远端、超时多少、是否并入 git remote。</p>
+<h1 id="section-10">五·补、--exe 参数</h1>
+<h2 id="section-11">作用与取值方式</h2>
+<p><strong>类型：布尔开关，不带值。</strong> 写了就是开启，不写就是关闭。</p>
+<table class="code"><tbody><tr><td>
+python3 scripts/build_standalone.py            # 关闭（默认）<br>python3 scripts/build_standalone.py --exe      # 开启
+</td></tr></tbody></table>
+<p><strong>作用</strong>：在脚本版产物之外，额外用 PyInstaller 打一个 Windows 单文件 exe。</p>
+<table>
+<thead><tr><th>命令</th><th>产物</th></tr></thead>
+<tbody>
+<tr><td>不带 <code>--exe</code></td><td><code>dist/check-remotes</code>、<code>dist/check-remotes.py</code></td></tr>
+<tr><td>带 <code>--exe</code></td><td>上述两个 + <code>dist/check-remotes.exe</code>（约 7.1 MB）</td></tr>
+</tbody></table>
+<h2 id="section-12">兼容性：不传时行为完全不变</h2>
+<p>不传 <code>--exe</code> 时，exe 相关代码<strong>一行都不执行</strong>。实测对照：</p>
+<table>
+<thead><tr><th>项</th><th>加参数前</th><th>加参数后（不带 --exe）</th></tr></thead>
+<tbody>
+<tr><td>产物文件数</td><td>2</td><td><strong>2</strong></td></tr>
+<tr><td>产物大小</td><td>19,291 字节</td><td><strong>19,291 字节</strong></td></tr>
+<tr><td>退出码</td><td>0</td><td><strong>0</strong></td></tr>
+</tbody></table>
+<h2 id="section-13">前置条件与平台限制</h2>
+<table class="code"><tbody><tr><td>
+python3 -m pip install pyinstaller
+</td></tr></tbody></table>
+<p><strong>只能在 Windows 上打 exe</strong> —— PyInstaller 不支持跨平台编译。</p>
+<p>在 Linux/macOS 上带 <code>--exe</code> 会明确报错并给出建议，而不是产出一个没用的文件。</p>
+<h2 id="section-14">失败语义</h2>
+<p><strong>传了 <code>--exe</code> 但打不出来时，退出码为 1</strong>，并说明原因。</p>
+<p>这一点是本次重点修的：原实现缺依赖时会"跳过"并返回 0，</p>
+<p>用户会以为拿到了 exe，实际没有 —— 比直接报错更误导。</p>
+<p>now 的检查链：</p>
+<table>
+<thead><tr><th>检查</th><th>失败输出</th></tr></thead>
+<tbody>
+<tr><td>平台是否 Windows</td><td>明确说明不支持跨平台，建议用脚本版</td></tr>
+<tr><td>PyInstaller 是否可用</td><td>给出两条安装命令 + 「不装也可以」的替代方案</td></tr>
+<tr><td>旧 exe 能否删除</td><td>提示「可能被占用，先关闭正在运行的 exe」</td></tr>
+<tr><td>打包是否成功</td><td>打印 PyInstaller 最后 12 行错误 + 3 条常见原因</td></tr>
+<tr><td>产物是否存在</td><td>提示 <code>--distpath</code> 可能被覆盖</td></tr>
+<tr><td>产物是否合理</td><td>小于 1 MB 判为异常（正常 6–10 MB）</td></tr>
+<tr><td>产物能否运行</td><td>跑一次 <code>--help</code> 冒烟测试</td></tr>
+</tbody></table>
+<h2 id="section-15">帮助信息</h2>
+<table class="code"><tbody><tr><td>
+python3 scripts/build_standalone.py --help
+</td></tr></tbody></table>
+<p>会列出 <code>--exe</code>、<code>--no-exe</code>、<code>--config</code>、<code>--help</code> 及各自的退出码说明。</p>
+<h2 id="section-16">参数校验（新增）</h2>
+<table>
+<thead><tr><th>输入</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>--exe --no-exe</code></td><td>报错「互斥，只能选一个」，退出码 2</td></tr>
+<tr><td><code>--EXE</code>（大小写错）</td><td>报错「未知参数 --EXE」，退出码 2</td></tr>
+<tr><td><code>--config</code> 不跟路径</td><td>报错，退出码 2</td></tr>
+<tr><td><code>--config --exe</code></td><td>报错「看起来又是个参数」，退出码 2</td></tr>
+</tbody></table>
+<p><strong>为什么校验未知参数</strong>：拼错的参数若被静默忽略，用户会以为跑过了、</p>
+<p>实际用的是默认设置 —— 比直接报错更危险。<code>--EXE</code> 就是典型例子。</p>
+<h2 id="section-17">实测记录</h2>
+<table class="code"><tbody><tr><td>
+$ python3 scripts/build_standalone.py --exe<br>&nbsp;<br>  PyInstaller 版本：6.22.3<br>  调用方式：...python3.exe -m PyInstaller<br>  正在打包（首次约 1-2 分钟）...<br>  D://workbuddy//...//dist//check-remotes.exe  (7.1 MB)<br>  验证产物可运行（--help）...<br>  ✓ 产物可正常运行<br>&nbsp;<br>exe 打包完成。
+</td></tr></tbody></table>
+<table class="code"><tbody><tr><td>
+$ ./dist/check-remotes.exe --help<br>用法：check-remotes [选项]<br>...<br>退出码 = 0
+</td></tr></tbody></table>
+<p>退出码三方对照（源脚本 / 打包 py / exe）：</p>
+<table>
+<thead><tr><th>场景</th><th>源</th><th>打包 py</th><th>exe</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>可达 + required</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>不可达 + required</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>空配置</td><td>3</td><td>3</td><td>3</td><td>3</td></tr>
+</tbody></table>
+<p><strong>三者完全一致。</strong></p>
+<h1 id="section-18">六、为了「独立」改了什么</h1>
+<p>原始脚本有一处硬依赖：<code>ROOT = 脚本上级目录</code>，即必须放在仓库的 <code>scripts/</code> 下才能找到 <code>config/remotes.json</code>。</p>
+<p>实测：把脚本拷到 <code>/tmp</code> 直接跑，报「配置文件不存在」并退出——<strong>不算真正独立</strong>。</p>
+<p>改动三处：</p>
+<table>
+<thead><tr><th>#</th><th>改动</th><th>解决什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>_find_repo_root()</code> 向上探测 <code>.git</code></td><td>脚本被拷到任意深度都能找到仓库根</td></tr>
+<tr><td>2</td><td><code>_cfg_candidates()</code> 多级查找配置</td><td>同级 / 当前目录 / 仓库 config 依次尝试</td></tr>
+<tr><td>3</td><td><code>EMBEDDED_CFG</code> 常量</td><td>完全没有外部文件时也能启动，并给明确指引</td></tr>
+</tbody></table>
+<h1 id="section-19">七、实现中修掉的 6 个缺陷</h1>
+<p>这六个都是我自己写出来的，靠实际运行产物才发现 —— 其中两个<strong>只有 exe 才暴露</strong>。</p>
+<h2 id="section-20">① 内嵌配置用了 JSON 的 true，Python 不认</h2>
+<table class="code"><tbody><tr><td>
+NameError: name &#x27;true&#x27; is not defined
+</td></tr></tbody></table>
+<p>打包时用 <code>json.dumps()</code> 生成配置块，写出来的是 <code>true</code> / <code>false</code> / <code>null</code>，</p>
+<p>而 Python 需要 <code>True</code> / <code>False</code> / <code>None</code>。</p>
+<p><strong>这是最严重的一个</strong>——产物一运行就崩，等于打包完全失败。</p>
+<p>已改用自写的 <code>_py_literal()</code> 生成 Python 字面量。</p>
+<p class="quote">教训：把配置"嵌进代码"和"写成 JSON 文件"是两件事， 前者要用目标语言的字面量语法。</p>
+<h2 id="section-21">② banner 插错位置，切断了 docstring</h2>
+<p>产物头部变成：</p>
+<table class="code"><tbody><tr><td>
+#!/usr/bin/env python3<br># -*- coding: utf-8 -*-<br># 本文件由 ... 生成<br>&quot;&quot;&quot;<br>远端仓库可达性检查。
+</td></tr></tbody></table>
+<p>注释插在 <code>"""</code> 前后之间，把开头的 docstring 拆成非法结构。</p>
+<p>已改为跳过 shebang 与 coding 声明、找到 docstring <strong>闭合处</strong>再插入。</p>
+<h2 id="section-22">③ 提示信息重复打印两次</h2>
+<p>改 <code>load_config</code> 时，<code>main()</code> 里已有的打印逻辑没删，导致同样的提示出现两行。</p>
+<p>已去重。</p>
+<h2 id="section-23">④ --config 相对路径按错基准解析</h2>
+<p>在非仓库目录运行时，<code>--config other.json</code> 被解析成 <code>D:\tmp\other.json</code>（脚本上级），</p>
+<p>而文件实际在当前目录。已改为<strong>优先按当前工作目录</strong>解析，不存在再退回仓库根。</p>
+<p class="quote">这个只有把产物拷到外部目录、用相对路径传参才会暴露。 在仓库内测试永远不会遇到。</p>
+<h2 id="section-24">⑤ --exe 缺依赖时静默跳过，退出码 0</h2>
+<p>用户明确要求 exe，但环境没装 PyInstaller，脚本打印「[跳过]」后<strong>返回 0</strong>。</p>
+<p>后果：CI 里判成功、用户以为拿到了 exe、实际只有两个脚本文件。</p>
+<p>已改为退出码 1，并给两条安装命令 + 「不装也可以，脚本版已足够独立」的替代方案。</p>
+<h2 id="section-25">⑥ exe 在 Windows 控制台因 GBK 编码崩溃</h2>
+<table class="code"><tbody><tr><td>
+UnicodeEncodeError: &#x27;gbk&#x27; codec can&#x27;t encode character &#x27;\u26a0&#x27;
+</td></tr></tbody></table>
+<p>脚本输出含 <code>⚠ ✓ ✗ · →</code>，PyInstaller 打的 exe 不继承 Python 的 UTF-8 环境，</p>
+<p>走 Windows 默认 GBK 就编不出来，<strong>直接崩</strong>。</p>
+<p><strong>这个问题只在 exe 下暴露</strong> —— 开发时用 <code>python3</code> 跑，继承的是 UTF-8，测不出来。</p>
+<p>修法：启动时 <code>sys.stdout.reconfigure(encoding='utf-8', errors='replace')</code>，</p>
+<p>并用 try/except 兜住老版本 Python 没有 <code>reconfigure</code> 的情况。</p>
+<p class="quote">如果没做「打完必须跑一次冒烟测试」这一步，这个 bug 会一路带到用户手上。</p>
+<h1 id="section-26">八、验证记录</h1>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>产物语法</td><td>4 个文件全部 <code>ast.parse</code> 通过</td></tr>
+<tr><td>单文件自包含（无配置、无 .git）</td><td>✅ 启动并读内嵌配置</td></tr>
+<tr><td>同级 <code>remotes.json</code> 覆盖</td><td>✅ 生效</td></tr>
+<tr><td><code>--config</code> 覆盖同级</td><td>✅ 生效</td></tr>
+<tr><td>无扩展名直接 <code>./check-remotes</code></td><td>✅ 可执行</td></tr>
+<tr><td>退出码矩阵（源 vs 打包）</td><td>✅ 4/4 完全一致</td></tr>
+<tr><td>仓库内原有行为</td><td>✅ 未回归</td></tr>
+</tbody></table>
+<p>退出码矩阵对照：</p>
+<table>
+<thead><tr><th>场景</th><th>源脚本</th><th>打包产物</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>可达 + required</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>不可达 + required</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>不可达 + optional</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>空配置</td><td>3</td><td>3</td><td>3</td></tr>
+</tbody></table>
+<h1 id="section-27">九、分发建议</h1>
+<p>把 <code>dist/check-remotes</code> 单个文件拷到目标机器即可：</p>
+<table class="code"><tbody><tr><td>
+scp dist/check-remotes user@host:/opt/bin/<br>ssh user@host &#x27;chmod +x /opt/bin/check-remotes &amp;&amp; /opt/bin/check-remotes&#x27;
+</td></tr></tbody></table>
+<p>目标机器只需有 python3 与 git，<strong>不需要本项目代码</strong>。</p>
+<p>若要检查的目标机器需要不同远端清单，放一个 <code>remotes.json</code> 到 <code>/opt/bin/</code> 旁边即可，</p>
+<p>不用重新打包。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：产物实际运行输出、退出码对照矩阵、外部目录独立运行测试</p>
+</section>
+</body>
+</html>

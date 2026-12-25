@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · M-3 现有体检项补强与统一接入</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · M-3 现有体检项补强与统一接入</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 改动背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 目的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 影响范围</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、详细变更清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 scripts/check_same_defs_20261207.mjs（+506/−3 行）— 交付物 1</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.2 scripts/check_changed_docs_content.py（+133 行）— 交付物 2</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">2.3 scripts/verify_all_20261207.mjs（+95 行）— 交付物 3 + 主表联动</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">三、上线与回滚说明</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">3.1 上线步骤</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">3.2 验证步骤（验收判据）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">3.3 回滚步骤</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">3.4 风险提示</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-21">四、已知限制（刻意不修，避免被当成缺陷）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-22">4.1 开发要遵守的写法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">4.2 交付物 1 的三类盲区</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">4.3 交付物 2 的三类已知限制</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">4.4 一个必须记下来的事实：flow.js 的兜底常量是死代码</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-26">五、过程中的两次方法论教训</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-27">5.1 「WARN 不进主表 = 做了等于没做」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">5.2 我（主理人）在规格上错了三次</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-29">六、各相关方行动项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-30">开发</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">运维</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">前端</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-33">七、定位</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261210-08</td></tr>
+<tr><td>提交</td><td><code>be8ef86</code> / <code>35ce9cc</code> / <code>22a3a05</code> / <code>2cd88a8</code> / <code>00bbbdc</code> / <code>61a796f</code>（6 个）</td></tr>
+<tr><td>日期</td><td>2026-12-10 22:35</td></tr>
+<tr><td>变更类型</td><td>校验能力补强（<strong>不改业务逻辑</strong>）</td></tr>
+<tr><td>影响范围</td><td><code>npm run verify</code> 的 2 个既有检查项；体检项数不变（23 项）</td></tr>
+<tr><td>向后兼容</td><td>✅ <strong>退出码语义完全不变</strong>。新增结论均为 WARN，不阻断</td></tr>
+<tr><td>需团队做什么</td><td>开发：文档里写权限结论必须附实测证据。运维：WARN 是提示不是故障</td></tr>
+</tbody></table>
+<h1 id="section-1">一、变更概述</h1>
+<h2 id="section-2">1.1 改动背景</h2>
+<p>本次整改（<code>RECT-20261210-01</code>）源于一个具体事故——<strong>P-1</strong>：有人凭读代码断言「<code>GET /api/v2/agents</code> 端点无鉴权」，实际有 <code>AGENT_ROSTER_ROLES</code> 白名单。这个错误结论<strong>先写进了两份文档</strong>，然后才被代码实测推翻，引发了整轮返工。</p>
+<p>事后复盘出两个根因：</p>
+<table>
+<thead><tr><th>根因</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>权限真源分散且不可枚举</strong></td><td>全仓有 7 个角色名单常量散在 4 个文件里，命名还各不相同（<code>_ROLES</code> / <code>PUBLIC_ROLES</code> / <code>ROLE_ENTRIES</code>）。检索 <code>authorizeV2</code> 有没有调用，当然找不到 <code>AGENT_ROSTER_ROLES</code></td></tr>
+<tr><td><strong>文档也是错误传播载体</strong></td><td>只校验代码不够。错误的权限结论先在文档里扩散，再被当成"依据"去改代码</td></tr>
+</tbody></table>
+<p>M-3 就是针对这两个根因。</p>
+<h2 id="section-3">1.2 目的</h2>
+<ol><li><strong>把「有哪些角色真源」从不可枚举变成可枚举</strong> —— 交付物 1</li><li><strong>文档里下了权限结论就必须给实测证据</strong> —— 交付物 2</li><li>把 M-1/M-2 的新检查统一接入 <code>npm run verify</code> —— 交付物 3</li></ol>
+<h2 id="section-4">1.3 影响范围</h2>
+<table>
+<thead><tr><th>受影响</th><th>不变</th></tr></thead>
+<tbody>
+<tr><td><code>check_same_defs_20261207.mjs</code> 的输出增加「角色常量扫描」段</td><td>原有 12 组判定的<strong>判定逻辑、输出文案、退出码语义全部逐字未变</strong></td></tr>
+<tr><td><code>check_changed_docs_content.py</code> 的输出增加 <code>[WARN]</code> 段</td><td>原有内容丢失校验的判定与退出码不变</td></tr>
+<tr><td><code>verify_all</code> 里 2 项的 detail 文案变长</td><td>体检项数仍是 23，<code>verify:quick</code> 仍 PASS</td></tr>
+<tr><td>——</td><td><code>shared/</code> <code>public/</code> <code>server/</code> <strong>未改动一个字节</strong></td></tr>
+</tbody></table>
+<h1 id="section-5">二、详细变更清单</h1>
+<h2 id="section-6">2.1 scripts/check_same_defs_20261207.mjs（+506/−3 行）— 交付物 1</h2>
+<h3 id="section-7">新增常量与函数</h3>
+<table>
+<thead><tr><th>位置</th><th>名称</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>:137</code></td><td><code>SCAN_DIRS = ['shared', 'server']</code></td><td>扫描范围（不递归子目录，不扫 <code>public/v2/</code>）</td></tr>
+<tr><td><code>:156</code></td><td><code>DECL_RE</code></td><td>角色常量声明匹配。<strong>两处刻意偏离任务卡</strong>，见下</td></tr>
+<tr><td><code>:159</code></td><td><code>STRING_LITERAL_RE</code></td><td>单个数组元素是否纯字符串字面量</td></tr>
+<tr><td><code>:217</code></td><td><code>stripComments()</code></td><td>把注释替换成<strong>等长空白</strong>（保留换行），偏移与行号不变</td></tr>
+<tr><td><code>:337</code></td><td><code>collectDecls()</code></td><td>从单文件收集角色常量声明</td></tr>
+<tr><td><code>:408</code></td><td><code>listJsFiles()</code></td><td>列目录下 <code>.js</code>（<strong>不含 <code>.mjs</code></strong>）</td></tr>
+<tr><td><code>:427</code></td><td><code>scanRoleConstDups()</code></td><td>按变量名分组判重复，产出 WARN / FAIL / 跳过 / 略过</td></tr>
+</tbody></table>
+<h3 id="section-8">三处关键判据（改之前必读）</h3>
+<p><strong>① 匹配模式放宽了两次，都是实测逼出来的</strong></p>
+<table class="code"><tbody><tr><td>
+// 任务卡原文：[A-Z_]+   → 会漏 V2_SEED_KEYS / V2_COLLECTION_KEYS 这类带数字的名字<br>// 实际实现：[A-Z][A-Z0-9_]*<br>//<br>// 另外放行无后缀的两个确切名字：<br>|| ROLES || IDENTITIES
+</td></tr></tbody></table>
+<p><strong>为什么要放行 <code>ROLES</code></strong>：<code>shared/auth.js:4</code> 的 <code>export const ROLES = [...9 角色]</code> 是<strong>整个权限体系的总表</strong>。早先要求 <code>XXX_ROLES</code> 后缀，这个总表一个字都扫不到——而「把 ROLES 复制一份到别的文件」是最典型的重复真源形态。（QA 复验发现，<code>61a796f</code> 修）</p>
+<p><strong>修完之后扫描数从 18 涨到 19</strong>，多出来的那个就是 <code>ROLES</code> 本身。它只有 1 处，所以不产生 WARN——但从此「复制一份 ROLES」会被抓到并判 <code>FAIL</code>。</p>
+<p><strong>② 必须在「注释已抹白」的文本上匹配</strong></p>
+<table class="code"><tbody><tr><td>
+const scrubbed = stripComments(text);<br>let m = DECL_RE.exec(scrubbed);    // 不是 exec(text)
+</td></tr></tbody></table>
+<p><code>DECL_RE</code> 只靠 <code>^[ \t]<em></code> 卡行首：<code>//</code> 单行注释天然安全，但 <code>/</em> */</code> 块注释里的 <code>const X_ROLES = [...]</code> 照样命中。实测把一段被注释掉的旧 <code>WINDOW_ROLES</code> 放进 <code>shared/</code> → 判「内容不同」→ <strong>FAIL → verify 直接红</strong>。（QA 复验发现，<code>61a796f</code> 修）</p>
+<p><strong>③ 支持跨行数组</strong></p>
+<table class="code"><tbody><tr><td>
+export const SCREEN_ROLES = [<br>  &#x27;OWNER&#x27;, &#x27;PROJECT_ADMIN&#x27;, &#x27;DESIGN&#x27;, &#x27;SUPERVISOR&#x27;,<br>  &#x27;SUPPLIER&#x27;, &#x27;CONTRACTOR&#x27;, &#x27;AI_BUDGET&#x27;, &#x27;AI_DOC&#x27;, &#x27;ADMIN&#x27;,<br>];
+</td></tr></tbody></table>
+<p><strong>第一版不支持跨行</strong>，结果把 <code>SCREEN_ROLES</code>（48 屏菜单准入）和 <code>WINDOW_ROLES</code>（40 格窗口矩阵）<strong>静默跳过了</strong>——恰恰是权限体系的两大真源。（<code>35ce9cc</code> 修）</p>
+<h3 id="section-9">四档输出</h3>
+<table>
+<thead><tr><th>档</th><th>含义</th><th>是否需人看</th><th>影响退出码</th></tr></thead>
+<tbody>
+<tr><td><code>WARN</code></td><td>同名 ≥2 处、内容相同</td><td>建议合并到单一真源</td><td>❌ 否</td></tr>
+<tr><td><code>FAIL</code></td><td>同名 ≥2 处、内容不同</td><td><strong>权限真源已分叉，必须处理</strong></td><td>✅ 是（→1）</td></tr>
+<tr><td><code>跳过</code></td><td>是权限真源但本判据校验不了（对象映射 / 含变量展开）</td><td><strong>需要人工确认</strong></td><td>❌ 否</td></tr>
+<tr><td><code>略过</code></td><td>名字像名单但不是声明（<code>Object.keys()</code> / <code>reduce()</code> / 三元 / 别名）</td><td>可忽略</td><td>❌ 否</td></tr>
+</tbody></table>
+<p><strong>为什么要把「跳过」和「略过」分开</strong>：不分档的话运维每次都得重新判断哪个该管。<strong>把"需要人看"的信号和"可以忽略"的噪音分开，是这类工具能不能长期使用的前提。</strong></p>
+<h2 id="section-10">2.2 scripts/check_changed_docs_content.py（+133 行）— 交付物 2</h2>
+<h3 id="section-11">新增常量与函数</h3>
+<table>
+<thead><tr><th>位置</th><th>名称</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>:170</code></td><td><code>ASSERT_WORDS</code></td><td>触发词：<code>无鉴权</code> / <code>无角色限制</code> / <code>登录即可</code> / <code>返回 200</code> / <code>返回 403</code></td></tr>
+<tr><td><code>:173</code></td><td><code>EVIDENCE_RE</code></td><td>证据词正则（见下）</td></tr>
+<tr><td><code>:184</code></td><td><code>CORRECTION_RE</code></td><td>非断言语境排除词</td></tr>
+<tr><td><code>:203</code></td><td><code>EVIDENCE_WINDOW = 2</code></td><td>证据就近窗口（±2 行）</td></tr>
+<tr><td><code>:206</code></td><td><code>_is_wordlist_row()</code></td><td>识别「列举规则」的表格行</td></tr>
+<tr><td><code>:222</code></td><td><code>scan_assertions_without_evidence()</code></td><td>主函数，返回命中行列表</td></tr>
+</tbody></table>
+<h3 id="section-12">判定链（四步，任一步不满足就跳过）</h3>
+<table class="code"><tbody><tr><td>
+① 命中触发词？<br>     ↓ 是<br>② 是纠正性 / 规则陈述 / 转述 / 指标定义 / 词表行？  → 是则跳过<br>     ↓ 否<br>③ 命中行 ±2 行内有证据词？                        → 有则跳过<br>     ↓ 没有<br>④ 记为 WARN
+</td></tr></tbody></table>
+<p><strong>证据词清单</strong>（任一命中即视为已附证据）：</p>
+<table class="code"><tbody><tr><td>
+HTTP 2xx/4xx/5xx · errCode · PERMISSION_DENIED 等本项目错误码 ·<br>其他全大写错误码（READONLY_FORBIDDEN）· 实测 · 「2/2 返回 200」这类已给结果 ·<br>curl 命令 · 「403 · PERMISSION_DENIED」紧凑写法
+</td></tr></tbody></table>
+<p><strong>非断言语境清单</strong>（这些不排除会天天误报）：</p>
+<table>
+<thead><tr><th>类型</th><th>例子</th></tr></thead>
+<tbody>
+<tr><td>纠正性</td><td>「与事实相反」「作废」「~~删除线~~」「当初…误套」「复盘」</td></tr>
+<tr><td>规则陈述</td><td>「断言 X 之前<strong>必须</strong>实测」「<strong>才能说</strong>无鉴权」</td></tr>
+<tr><td>转述</td><td>「报告<strong>写明</strong>…」</td></tr>
+<tr><td>指标定义</td><td>「返回 200 的<strong>次数</strong>」</td></tr>
+<tr><td>词表行</td><td>任务卡里列举触发词的表格本身</td></tr>
+</tbody></table>
+<h3 id="section-13">为什么按「句 + 就近 2 行」判，不按全文</h3>
+<table>
+<thead><tr><th>方案</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td>按全文判证据</td><td>一份文档某处贴了状态码 → 全篇放行，<strong>漏报最多</strong></td></tr>
+<tr><td>不判证据</td><td>145 份里 17 份命中触发词，<strong>天天红，等于没有</strong></td></tr>
+<tr><td><strong>按句 + 就近 2 行</strong></td><td>抓住真问题，不罚已写对证据的句子</td></tr>
+</tbody></table>
+<p><strong>取舍原则：宁可漏报（人还会看图），不要误报（人会关掉这个检查）。</strong></p>
+<h2 id="section-14">2.3 scripts/verify_all_20261207.mjs（+95 行）— 交付物 3 + 主表联动</h2>
+<table>
+<thead><tr><th>位置</th><th>改动</th><th>属于</th></tr></thead>
+<tbody>
+<tr><td><code>:1076-1092</code></td><td>第 23 项「脚本副作用标注」从占位注释转为正式接入</td><td>M-2 / 交付物 3</td></tr>
+<tr><td><code>:205-220</code></td><td>第 1 项 detail 拼上「角色常量 N 条 WARN（名称…）」；FAIL 分支区分两个来源</td><td><code>2cd88a8</code></td></tr>
+<tr><td><code>:378-379</code></td><td>第 6 项 detail 拼上「另 N 处断言类措辞未附实测证据」</td><td><code>61a796f</code></td></tr>
+</tbody></table>
+<h3 id="section-15">修掉的一个坑（2cd88a8）</h3>
+<p>退出码 1 现在有<strong>两个来源</strong>：12 组内容分叉、或角色常量分叉。早先只写：</p>
+<table class="code"><tbody><tr><td>
+record(&#x27;同名定义一致性&#x27;, &#x27;FAIL&#x27;, `<span>$</span>{m[4]} 组内容分叉`, ...)
+</td></tr></tbody></table>
+<p>角色常量分叉时 <code>m[4]</code> 仍是 <strong>0</strong> → <strong>明明红着，文字却说「0 组内容分叉」</strong>，运维会当误报忽略。现在分别列出两个来源。</p>
+<h1 id="section-16">三、上线与回滚说明</h1>
+<h2 id="section-17">3.1 上线步骤</h2>
+<table class="code"><tbody><tr><td>
+# 1. 确认基线<br>git log --oneline -1          # 应为 61a796f 或其后<br>git status --short            # 应为空<br>&nbsp;<br># 2. 跑体检（这一步就是上线验证）<br>npm run verify:quick<br>&nbsp;<br># 3. 单独确认两个改动的项<br>node scripts/check_same_defs_20261207.mjs        # 退出码 0<br>python3 scripts/check_changed_docs_content.py    # 退出码 0
+</td></tr></tbody></table>
+<p><strong>本变更不需要重启服务</strong>——它只改体检脚本，不碰 <code>shared/</code> <code>server/</code> 的运行时逻辑。</p>
+<h2 id="section-18">3.2 验证步骤（验收判据）</h2>
+<table>
+<thead><tr><th>#</th><th>检查</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>npm run verify:quick</code></td><td><code>PASS 23 项 失败 0</code></td></tr>
+<tr><td>2</td><td>第 1 项（同名定义一致性）</td><td>显示 <code>12 组全部走主源；角色常量 2 条 WARN（LIST_KEYS、SIGNER_ROLES）</code></td></tr>
+<tr><td>3</td><td><code>node scripts/check_same_defs_20261207.mjs</code></td><td>退出码 <strong>0</strong>；12 行 <code>一致 …（主源）</code> <strong>逐字未变</strong>；<code>扫 19 个文件 / 找到 19 个角色名单常量</code>、2 条 WARN、2 条跳过、3 条略过</td></tr>
+<tr><td>4</td><td><code>npm test</code></td><td>958 项 / 0 失败（本变更不影响测试）</td></tr>
+<tr><td>5</td><td><code>git diff shared/ public/ server/</code></td><td><strong>空</strong></td></tr>
+</tbody></table>
+<h2 id="section-19">3.3 回滚步骤</h2>
+<table class="code"><tbody><tr><td>
+git revert --no-commit 61a796f 00bbbdc 2cd88a8 22a3a05 35ce9cc be8ef86<br>git commit -m &quot;revert: M-3 体检项补强&quot;
+</td></tr></tbody></table>
+<p><strong>回滚后必须确认</strong>：<code>npm run verify:quick</code> 仍 PASS 23 项（因为 <code>285bd43</code> 的 M-2 接入不在回滚范围内）。</p>
+<h2 id="section-20">3.4 风险提示</h2>
+<table>
+<thead><tr><th>风险</th><th>说明</th><th>缓解</th></tr></thead>
+<tbody>
+<tr><td><strong>硬阻断路径</strong></td><td>角色常量内容分叉 → <code>FAIL</code> → 体检红</td><td>这是设计意图。真分叉时必须先确认哪个是真源，<strong>不要两处各改一半</strong></td></tr>
+<tr><td><strong>块注释误报</strong>（已修）</td><td>修复前 <code>/<em> </em>/</code> 里的 <code>const X_ROLES</code> 会误报 FAIL</td><td><code>61a796f</code> 已用 <code>stripComments</code> 修掉</td></tr>
+<tr><td><strong>断言 WARN 会变多</strong></td><td>新写文档若下权限结论不给证据，会报 WARN</td><td>WARN 不阻断，不阻断交付。要求见 4.1</td></tr>
+<tr><td><strong>误报率</strong></td><td>存量 145 份文档扫出 5 处，QA 逐条判定<strong>均为误报</strong>（语料里已无「下结论不给证据」的句子）</td><td>检测力由场景测试证明存在（断言无证据 → 报）。误报原因见 4.3</td></tr>
+<tr><td><strong>它扫实时文件</strong></td><td><code>check_same_defs</code> 扫实时 <code>shared/</code>+<code>server/</code>；别人正在改时结果会变</td><td>排查"偶发不一致"时先看文件有没有在动</td></tr>
+</tbody></table>
+<h1 id="section-21">四、已知限制（刻意不修，避免被当成缺陷）</h1>
+<h2 id="section-22">4.1 开发要遵守的写法</h2>
+<p>新写有写副作用的脚本、或在文档里下权限结论时：</p>
+<table class="code"><tbody><tr><td>
+文档里写「无鉴权 / 无角色限制 / 登录即可 / 返回 200 / 返回 403」<br>→ 必须就近（±2 行内）附实测结果，例如：<br>&nbsp;<br>    该端点无鉴权（实测 HTTP 200 · total=30）。<br>    或下一行写：实测：curl … → HTTP 403 · PERMISSION_DENIED
+</td></tr></tbody></table>
+<p><strong>写成「规则」不会被报</strong>（含「必须」「不得」「才能说」这类元话语），写成「结论」才会。</p>
+<h2 id="section-23">4.2 交付物 1 的三类盲区</h2>
+<table>
+<thead><tr><th>盲区</th><th>现状</th><th>为什么不做</th></tr></thead>
+<tbody>
+<tr><td><strong>改名后的镜像常量</strong></td><td><code>public/v2/skeleton.js:12732</code> 的 <code>S22_ROLES</code> 注释自称「镜像后端 <code>AGENT_ROSTER_ROLES</code>」，与 <code>shared/engine.js:310</code> 内容相同，但<strong>改了名 → 同名分组规则永远抓不到</strong></td><td>需要「内容指纹」判据（同内容不同名也报），误报面大幅上升。<strong>这是「同一真源、两份拷贝、一份改名」的最危险形态</strong>，另立一项再议</td></tr>
+<tr><td><strong>对象映射形态</strong></td><td><code>ARCHIVE_WRITE_ROLES</code>（<code>{档案类型: [角色]}</code>）只记「跳过」，无任何校验</td><td>需要新判据，本轮不做</td></tr>
+<tr><td><strong>扫描范围不含 <code>public/v2/</code></strong></td><td>前端还有 <code>S02_ROLES</code> / <code>S10_ROLES</code> / <code>GROUP_TRANSITION_ROLES</code> 等</td><td>会引入大量前端常量，需先定判据</td></tr>
+</tbody></table>
+<h2 id="section-24">4.3 交付物 2 的三类已知限制</h2>
+<table>
+<thead><tr><th>限制</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>不跳过 fenced code block</strong></td><td>```js 代码块里的注释含触发词会被报。存量 5 条误报里有 1 条因此</td></tr>
+<tr><td><strong>±2 行窗口把 3 行外的证据当没有</strong></td><td>已知取舍，见 2.2</td></tr>
+<tr><td><strong><code>EXCLUDE_HINT</code> 的 4 份手工精排件永久豁免</strong></td><td>那 4 份不做转换校验也不做断言扫描</td></tr>
+</tbody></table>
+<h2 id="section-25">4.4 一个必须记下来的事实：flow.js 的兜底常量是死代码</h2>
+<p><code>flow.js</code> 里 400+ 行 <code>FALLBACK_*</code> <strong>永远不会生效</strong>：取值条件 <code>Auth.X &amp;&amp; typeof Auth.X === 'object'</code> 对对象映射恒为真。实测 <code>flow.ARCHIVE_WRITE_ROLES === auth.ARCHIVE_WRITE_ROLES</code> 为 <code>true</code>。</p>
+<p>所以：</p>
+<ul><li><code>FALLBACK_WRITE_ROLES</code> 比主源少 4 处 <code>AI_DOC</code> → <strong>死代码内部不一致，不需要修</strong>（改了零运行时效果）</li><li><code>FALLBACK_ARCHIVE_MATRIX</code> 形状与主源完全不同（主源 <code>[type][role]</code>，兜底 <code>[role]=[type]</code>，启用必崩）→ 同样死代码</li><li><strong>不要</strong>立「主源 vs 兜底」比对 → 会每天报 8 组假差异，纯噪音</li></ul>
+<p><strong>清理建议</strong>：这 400+ 行是历史负担，读者以为有用实际没用。若要删，先确认没人拿它当"历史快照"文档用（<code>S22_ROLES</code> 那种"镜像用于屏上说明"的用法说明这个仓库有先例）。</p>
+<h1 id="section-26">五、过程中的两次方法论教训</h1>
+<h2 id="section-27">5.1 「WARN 不进主表 = 做了等于没做」</h2>
+<p>补强做完后 <code>verify:quick</code> 仍显示「12 组全部走主源」，<strong>2 条 WARN 完全看不见</strong>。</p>
+<p>这正是「账面完成」的成因——验收时无法区分"做了"和"没做"。<strong>M-3 最初就是因此被误判成完成</strong>（交付物 3 接入成功给了明确外部信号 22→23，而交付物 1、2 是往既有脚本加检查，加没加 <code>verify:quick</code> 都 PASS）。</p>
+<p><strong>已修</strong>：两处 WARN 都拼进主表 detail。</p>
+<h2 id="section-28">5.2 我（主理人）在规格上错了三次</h2>
+<table>
+<thead><tr><th>#</th><th>我给的规格</th><th>实际</th><th>谁发现的</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>「当前仓库所有角色常量都是单行字面量数组」</td><td><code>SCREEN_ROLES</code> / <code>WINDOW_ROLES</code> 是跨行，且是权限体系两大真源</td><td>工程师</td></tr>
+<tr><td>2</td><td>「改 <code>auth.js</code> 的 <code>ARCHIVE_TYPES</code> 可造分叉」</td><td>会直接崩（矩阵键错位）；且单改 auth 永远造不出分叉（<code>pickArray</code> 返回同一引用）</td><td>QA</td></tr>
+<tr><td>3</td><td>「<code>git show 2cd88a8^</code> 是加扫描前的旧版」</td><td>那是 <code>22a3a05</code>，真正旧版是 <code>be8ef86^</code></td><td>QA</td></tr>
+</tbody></table>
+<p><strong>教训</strong>：给规格前先验证前提，尤其是"当前仓库都是 X"这类全称判断。</p>
+<h1 id="section-29">六、各相关方行动项</h1>
+<h2 id="section-30">开发</h2>
+<ul><li>文档里写权限结论 → <strong>就近附实测结果</strong>（4.1）</li><li>角色常量若必须重复，<strong>内容要一致</strong>；不一致会 <code>FAIL</code> 阻断体检</li><li>改 <code>check_same_defs</code> 的判据前，<strong>先读文件头 ⑧⑨ 节</strong>（那里写了每处排除的理由）</li></ul>
+<h2 id="section-31">运维</h2>
+<ul><li>「同名定义一致性」出现 WARN → <strong>不是故障</strong>，是提示合并到单一真源</li><li>出现 FAIL → 真分叉，先去 <code>node scripts/check_same_defs_20261207.mjs</code> 看是哪两处</li><li>「改动文档内容」出现「另 N 处断言类措辞未附实测证据」→ 去补证据，不是改判据</li></ul>
+<h2 id="section-32">前端</h2>
+<ul><li>无影响（本变更不碰 <code>public/</code>）</li><li>但注意：<code>public/v2/skeleton.js</code> 的 <code>S22_ROLES</code> 是<strong>已知未覆盖的镜像常量</strong>（4.2）</li></ul>
+<h1 id="section-33">七、定位</h1>
+<p><strong>这不是"让脚本更规范"的工具，是给「权限结论」加一道证据门槛。</strong></p>
+<p>它做成了两件事：把角色真源变成可枚举清单、让文档里的权限结论必须给证据。</p>
+<p><strong>但它也有明确的边界</strong>：三类盲区（改名镜像 / 对象映射 / 前端常量）、三类限制（代码块 / 窗口 / 精排件），以及最要紧的一条——<strong>「检查器做了」和「体检报告看得见」是两件事</strong>，后者本轮的实现质量决定了前者有没有价值。</p>
+<p><strong>变更生成</strong>：2026-12-10 22:35</p>
+<p><strong>关联</strong>：<code>docs/变更说明_脚本副作用检查M2_20261210.md</code>（CHG-20261210-07）、<code>docs/任务卡_TC-RECT-20261210-01.md</code>、<code>docs/整改通知_RECT-20261210-01.md</code></p>
+<p><strong>代码改动</strong>：3 个脚本 +737/−26 · <code>check_same_defs</code> +506/−3 · <code>check_changed_docs_content</code> +133 · <code>verify_all</code> +95/−23</p>
+</section>
+</body>
+</html>

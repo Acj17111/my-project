@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>M-3 交付物 3 · 任务状态说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">M-3 交付物 3 · 任务状态说明</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论摘要</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、阻断项 · M-2 未实现（项数 22 → 待 23）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 事实</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 已预留占位位</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 为什么 record 未登记</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 M-2 落地后的达标准则</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.5 当前状态</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、非阻断项 · QA 低优先建议（4 条）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 建议 1 · 摘要行格式无测试守护</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 建议 2 · code 1 与「失败 0」的文案矛盾</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 建议 3 · incomplete / incompleteCount 键名不统一</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 建议 4 · code 2 + 失败 &gt; 0 的矛盾未显式告警</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、四项建议汇总表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">五、本次接入的完整状态</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">5.1 已落实（用户明确要求的两条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">5.2 三态判定的实际行为矩阵</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">5.3 验证基线</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">六、后续处理计划</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>ST-M3-20261210-01</td></tr>
+<tr><td>日期</td><td>2026-12-10 15:55</td></tr>
+<tr><td>上位文件</td><td><code>docs/任务卡_TC-RECT-20261210-01.md</code> M-3 交付物 3</td></tr>
+<tr><td>关联提交</td><td><code>bbb9516</code>（三态接入）· <code>dfc5297</code>（自检脚本 + M-1 骨架）</td></tr>
+<tr><td>当前体检</td><td><strong>22 项 · PASS · 失败 0 · 跳过 1 · 已知待办 0</strong></td></tr>
+<tr><td>任务卡要求</td><td>「接入后 <code>npm run verify</code> 总项数 ≥ <strong>23</strong>」</td></tr>
+</tbody></table>
+<h1 id="section-1">一、结论摘要</h1>
+<table>
+<thead><tr><th>类别</th><th>项数</th><th>是否阻断交付</th></tr></thead>
+<tbody>
+<tr><td><strong>阻断项</strong></td><td><strong>1</strong></td><td>M-2 未实现导致项数 22 &lt; 23</td></tr>
+<tr><td><strong>非阻断项</strong></td><td><strong>4</strong></td><td>QA 低优先建议，均不影响正确性</td></tr>
+</tbody></table>
+<p><strong>一句话</strong>：三态判定与遗留问题覆盖已全部落实并通过独立复验；项数差 1 的<strong>唯一原因</strong>是 M-2 尚未开工，不是本次接入的缺陷。M-2 落地后取消 5 行注释即达 23 项。</p>
+<h1 id="section-2">二、阻断项 · M-2 未实现（项数 22 → 待 23）</h1>
+<h2 id="section-3">2.1 事实</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>任务卡要求</td><td>≥ 23 项</td></tr>
+<tr><td>当前实际</td><td><strong>22 项</strong></td></tr>
+<tr><td>差额</td><td>1 项</td></tr>
+<tr><td>原因</td><td><code>scripts/check_script_sideeffects_20261210.mjs</code>（M-2 交付物）<strong>尚未实现</strong></td></tr>
+<tr><td>是否本次接入的缺陷</td><td><strong>否</strong></td></tr>
+</tbody></table>
+<p>M-3 交付物 3 原本要求接入<strong>两个</strong>检查（M-1 权限断言 + M-2 脚本副作用）。M-2 是独立里程碑，未开工，因此只有 M-1 可接入。</p>
+<h2 id="section-4">2.2 已预留占位位</h2>
+<p><strong>位置</strong>：<code>scripts/verify_all_20261207.mjs:1076-1091</code></p>
+<p>占位代码保留了完整的接入位置与判定口径：</p>
+<table class="code"><tbody><tr><td>
+// ── 16. 脚本副作用标注（M-2，暂未启用） ────────────────────<br>//<br>// 【占位，不登记任何结果】scripts/check_script_sideeffects_20261210.mjs 属任务卡 M-2，<br>// 尚未开工。这里只留下接入位置与判定口径，避免 M-2 落地后又要重新设计一遍：<br>//   · 同样**只认退出码三态**（0 合规 / 1 有缺失 / 2 没跑起来），不解析数字；<br>//   · 部分对象无法判定时同样记 SKIP-BLOCKING（而不是 SKIP），与第 15 项口径统一。<br>//<br>// 为什么现在不 record 一条 SKIP：SKIP 会计入「跳过 N」，让汇总看起来像「环境有问题」；<br>// 而真相是「这项还不存在」。凭空登记一个占位项等于虚增项数，也会掩盖 M-2 的进度。<br>// 故此处只留注释，M-2 落地后把下面 5 行取消注释，项数自然 22 → 23。<br>//<br>// const se = run(&#x27;node&#x27;, [&#x27;scripts/check_script_sideeffects_20261210.mjs&#x27;], { timeout: 120000 });<br>// if (se.code === 0) record(&#x27;脚本副作用标注&#x27;, &#x27;PASS&#x27;, &#x27;全部脚本均标注副作用等级&#x27;);<br>// else if (se.code === 1) record(&#x27;脚本副作用标注&#x27;, &#x27;FAIL&#x27;, &#x27;存在未标注副作用的脚本&#x27;,<br>//   &#x27;node scripts/check_script_sideeffects_20261210.mjs 看缺失清单&#x27;);<br>// else record(&#x27;脚本副作用标注&#x27;, &#x27;SKIP&#x27;, `检查未跑起来（退出码 <span>$</span>{se.code}）`);
+</td></tr></tbody></table>
+<h2 id="section-5">2.3 为什么 record 未登记</h2>
+<p><strong>如果现在就 <code>record('脚本副作用标注', 'SKIP', ...)</code>，会有三个后果</strong>：</p>
+<table>
+<thead><tr><th>后果</th><th>具体表现</th></tr></thead>
+<tbody>
+<tr><td>① 虚增项数</td><td>项数变成 23，<strong>表面上满足任务卡要求</strong>，但那是假达标</td></tr>
+<tr><td>② 虚增跳过数</td><td>汇总显示「跳过 2」，读的人会以为环境有问题，实际是「这项还不存在」</td></tr>
+<tr><td>③ 掩盖进度</td><td>M-2 的真实完成情况被一条 SKIP 抹平，后人对账时看不出它还欠着</td></tr>
+</tbody></table>
+<p><strong>当前状态已核实</strong>：洁净基线 <code>skips=2</code>（三件套内容一致性 + 全量测试），<code>results</code> 里<strong>无</strong>「脚本副作用标注」项。占位未污染任何统计。</p>
+<h2 id="section-6">2.4 M-2 落地后的达标准则</h2>
+<table>
+<thead><tr><th>步骤</th><th>操作</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>实现 <code>scripts/check_script_sideeffects_20261210.mjs</code>（M-2 交付物 1）</td><td>—</td></tr>
+<tr><td>2</td><td>在 <code>package.json</code> 加 <code>check:sideeffect</code> 入口</td><td>—</td></tr>
+<tr><td>3</td><td>取消 <code>verify_all_20261207.mjs:1087-1091</code> 的 5 行注释</td><td>—</td></tr>
+<tr><td>4</td><td>跑 <code>npm run verify:quick</code></td><td>项数 <strong>22 → 23</strong>，该项 PASS</td></tr>
+<tr><td>5</td><td>反向验证（删掉某脚本的 <code>⚠️</code> → 应报 FAIL → 恢复）</td><td>证明接入有效</td></tr>
+</tbody></table>
+<p><strong>关键</strong>：占位里的 5 行接入代码<strong>已按三态口径写好</strong>，M-2 落地时无需重新设计判定逻辑，只需取消注释。</p>
+<h2 id="section-7">2.5 当前状态</h2>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>占位位</td><td>✅ 已预留（<code>verify_all_20261207.mjs:1076-1091</code>）</td></tr>
+<tr><td><code>record</code> 登记</td><td>✅ 未登记（避免虚增，已实测确认 <code>skips</code> 未受影响）</td></tr>
+<tr><td>接入代码</td><td>✅ 已按三态口径预写（5 行，注释态）</td></tr>
+<tr><td>M-2 脚本本身</td><td>⬜ 未开工</td></tr>
+<tr><td>项数</td><td><strong>22 / 待 23</strong></td></tr>
+</tbody></table>
+<h1 id="section-8">三、非阻断项 · QA 低优先建议（4 条）</h1>
+<p class="quote"><strong>共同结论</strong>：4 条<strong>均不影响判定正确性</strong>，不阻断本次交付，可后续处理。 下面逐条说明现状、影响面与建议时机，并按优先级排序。</p>
+<h2 id="section-9">3.1 建议 1 · 摘要行格式无测试守护</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>当前状态</strong></td><td>⬜ <strong>未处理</strong></td></tr>
+<tr><td><strong>严重度</strong></td><td>低</td></tr>
+<tr><td><strong>是否阻断</strong></td><td>否</td></tr>
+</tbody></table>
+<p><strong>问题</strong></p>
+<p><code>verify_all</code> 里 <code>SKIP-BLOCKING</code> 的唯一输入是这条正则：</p>
+<table class="code"><tbody><tr><td>
+r.out.match(/<span>\</span>[acl-claim\]\s*断言\s*(\d+)\s*条\s*\/\s*通过\s*(\d+)\s*\/\s*失败\s*(\d+)\s*\/\s*无法实测\s*(\d+)/)
+</td></tr></tbody></table>
+<p><strong>校验器的摘要行格式一旦变化</strong>（改词、改空格、改分隔符），保护会<strong>静默失效</strong> —— 正则匹配不到，<code>m</code> 为 null，会落到 <code>code===0</code> 但 <code>m</code> 为假的 SKIP 分支，不阻断。</p>
+<p><strong>实测确认</strong>：<code>grep -rln "verify_all" tests/</code> 与 <code>grep -rln "check_acl_claim" tests/</code> <strong>均无命中</strong> —— 当前<strong>没有任何测试守护</strong>这条契约。</p>
+<p><strong>影响面</strong>：只在有人改校验器输出格式时触发，属「未来改动会踩」的隐患。当前格式稳定。</p>
+<p><strong>建议</strong>：新增 <code>tests/test_verify_acl_integration.mjs</code>，断言两件事：</p>
+<ol><li>校验器的摘要行能被 <code>verify_all</code> 的正则解析</li><li>构造 <code>失败 0 / 无法实测 2</code> 时，<code>verify_all</code> 判 <code>SKIP-BLOCKING</code></li></ol>
+<p><strong>建议时机</strong>：与 M-2 同批做（两者都在动 <code>verify_all</code>）。</p>
+<h2 id="section-10">3.2 建议 2 · code 1 与「失败 0」的文案矛盾</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>当前状态</strong></td><td>✅ <strong>已修复</strong>（<code>bbb9516</code>）</td></tr>
+<tr><td><strong>严重度</strong></td><td>低（已消除）</td></tr>
+<tr><td><strong>是否阻断</strong></td><td>否</td></tr>
+</tbody></table>
+<p><strong>原问题</strong></p>
+<p><code>code === 1</code> 且摘要 <code>失败 0</code> 时，detail 输出「断言不符 <strong>0</strong> 条」，与 <code>level=FAIL</code> 自相矛盾。</p>
+<p><strong>修复</strong></p>
+<p><code>scripts/verify_all_20261207.mjs:1049</code>：</p>
+<table class="code"><tbody><tr><td>
+(failN &gt; 0 ? `断言不符 <span>$</span>{failN} 条` : &#x27;存在不一致（明细见子脚本输出）&#x27;)
+</td></tr></tbody></table>
+<p><code>failN === 0</code> 时不再输出「0 条」，改为指向子脚本输出。</p>
+<p><strong>当前状态</strong>：已生效，无需后续处理。</p>
+<h2 id="section-11">3.3 建议 3 · incomplete / incompleteCount 键名不统一</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>当前状态</strong></td><td>⬜ <strong>未处理</strong></td></tr>
+<tr><td><strong>严重度</strong></td><td>低</td></tr>
+<tr><td><strong>是否阻断</strong></td><td>否</td></tr>
+</tbody></table>
+<p><strong>问题</strong></p>
+<p>同一概念两套键名，<strong>实测确认</strong>：</p>
+<table>
+<thead><tr><th>输出</th><th>键名</th><th>类型</th></tr></thead>
+<tbody>
+<tr><td><code>npm run verify -- --json</code></td><td><code>incomplete</code></td><td>number</td></tr>
+<tr><td><code>output/verify/latest.json</code></td><td><code>incompleteCount</code></td><td>number</td></tr>
+</tbody></table>
+<p><code>latest.json</code> 顶层键实测：</p>
+<p><code>generatedAt, generatedAtLocal, level, total, failCount, warnCount, skipCount, knownCount, <strong>incompleteCount</strong>, strict, blockingCount, skippedTests, node, platform, cwd, results</code></p>
+<p><code>--json</code> 汇总键实测：<code>level, strict, fails, skips, knowns, <strong>incomplete</strong>, blocking</code></p>
+<p><strong>注意</strong>：<code>fails</code> vs <code>failCount</code>、<code>skips</code> vs <code>skipCount</code> 也存在同类差异，<strong>属既有设计</strong>（<code>--json</code> 是紧凑汇总，<code>latest.json</code> 是完整留档），本次未新增不一致。</p>
+<p><strong>影响面</strong>：消费方（脚本/CI）需要同时知道两套键名。当前无程序消费 <code>incomplete</code>/<code>incompleteCount</code>，故无实际故障。</p>
+<p><strong>建议</strong>：若要统一，倾向「两边都出」而非改名（改名会破坏既有 <code>failCount</code> 等键的消费方）。</p>
+<p><strong>建议时机</strong>：等到真有程序消费这个字段时再做，现在改属过度设计。</p>
+<h2 id="section-12">3.4 建议 4 · code 2 + 失败 &gt; 0 的矛盾未显式告警</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>当前状态</strong></td><td>✅ <strong>已修复</strong>（<code>bbb9516</code>）</td></tr>
+<tr><td><strong>严重度</strong></td><td>低（已消除）</td></tr>
+<tr><td><strong>是否阻断</strong></td><td>否</td></tr>
+</tbody></table>
+<p><strong>原问题</strong></p>
+<p>QA 实测：<code>code 2</code>（「没跑起来」）但摘要记 <code>失败 5</code> → 原逻辑记 <code>SKIP</code>，等于放过了矛盾数据。</p>
+<p><strong>修复</strong></p>
+<p><code>scripts/verify_all_20261207.mjs:1062-1068</code>：</p>
+<table class="code"><tbody><tr><td>
+if (m &amp;&amp; failN &gt; 0) {<br>  record(&#x27;权限断言实测&#x27;, &#x27;SKIP-BLOCKING&#x27;,<br>    `退出码与明细矛盾：退出码 2（应为「没跑起来」）但摘要记 <span>$</span>{failN} 条失败`, ...);<br>} else {<br>  record(&#x27;权限断言实测&#x27;, &#x27;SKIP&#x27;, &#x27;检查未跑起来（退出码 2）&#x27;, tail);<br>}
+</td></tr></tbody></table>
+<p><strong>修复理由</strong>：校验器判 2 的三种原因（服务不可达 / 凭据失效 / 依赖加载失败）都不该产生失败项。若出现，说明它的分类也错了。</p>
+<p><strong>当前状态</strong>：已生效，无需后续处理。</p>
+<h1 id="section-13">四、四项建议汇总表</h1>
+<table>
+<thead><tr><th>#</th><th>建议</th><th>严重度</th><th>当前状态</th><th>阻断</th><th>建议时机</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>摘要行格式无测试守护</td><td>低</td><td>⬜ <strong>未处理</strong></td><td>否</td><td>与 M-2 同批</td></tr>
+<tr><td>2</td><td><code>code 1</code> + 失败 0 文案矛盾</td><td>低</td><td>✅ 已修复</td><td>否</td><td>—</td></tr>
+<tr><td>3</td><td><code>incomplete</code> / <code>incompleteCount</code> 键名</td><td>低</td><td>⬜ <strong>未处理</strong></td><td>否</td><td>等到有消费方时</td></tr>
+<tr><td>4</td><td><code>code 2</code> + 失败 &gt; 0 矛盾未告警</td><td>低</td><td>✅ 已修复</td><td>否</td><td>—</td></tr>
+</tbody></table>
+<p><strong>待处理 2 条</strong>（建议 1、3），均为「未来改动会踩」的隐患，无一影响当前判定正确性。</p>
+<h1 id="section-14">五、本次接入的完整状态</h1>
+<h2 id="section-15">5.1 已落实（用户明确要求的两条）</h2>
+<table>
+<thead><tr><th>要求</th><th>落实方式</th><th>实测证据</th></tr></thead>
+<tbody>
+<tr><td><strong>必须用退出码三态，不得只解析失败数</strong></td><td><code>r.code</code> 为第一判据，数字只写文案</td><td>「完全没跑」场景摘要写「无法实测 12」（数字更大）却记 <code>SKIP</code> + exit 0，证明判定看退出码不看数字</td></tr>
+<tr><td><strong>遗留问题必须标记为未通过</strong></td><td><code>code 0 + skipN&gt;0</code> → <code>SKIP-BLOCKING</code></td><td><code>失败 0 / 无法实测 2</code> → 结论 FAIL / exit 1；恢复后回 PASS / exit 0</td></tr>
+</tbody></table>
+<h2 id="section-16">5.2 三态判定的实际行为矩阵</h2>
+<table>
+<thead><tr><th>校验器退出码</th><th>摘要</th><th>聚合层等级</th><th>verify 退出码</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>失败 0 / 无法实测 0</td><td><code>PASS</code></td><td>0</td></tr>
+<tr><td>0</td><td>失败 0 / 无法实测 <strong>&gt;0</strong></td><td><strong><code>SKIP-BLOCKING</code></strong></td><td><strong>1</strong></td></tr>
+<tr><td>0</td><td>失败 <strong>&gt;0</strong></td><td><strong><code>SKIP-BLOCKING</code></strong>（矛盾）</td><td><strong>1</strong></td></tr>
+<tr><td>1</td><td>失败 &gt;0</td><td><code>FAIL</code></td><td>1</td></tr>
+<tr><td>1</td><td>失败 0</td><td><code>FAIL</code>（文案指向子脚本）</td><td>1</td></tr>
+<tr><td>2</td><td>失败 0</td><td><code>SKIP</code></td><td>0</td></tr>
+<tr><td>2</td><td>失败 <strong>&gt;0</strong></td><td><strong><code>SKIP-BLOCKING</code></strong>（矛盾）</td><td><strong>1</strong></td></tr>
+<tr><td>其它（-1 等）</td><td>—</td><td><code>SKIP</code></td><td>0</td></tr>
+</tbody></table>
+<h2 id="section-17">5.3 验证基线</h2>
+<table class="code"><tbody><tr><td>
+npm run verify        22 项 PASS　失败 0　跳过 1　已知待办 0<br>npm run verify:quick  22 项 PASS　失败 0　跳过 1<br>npm run check:v2api   75 / 75<br>全量测试              950 项全绿<br>工作区                 干净
+</td></tr></tbody></table>
+<h1 id="section-18">六、后续处理计划</h1>
+<table>
+<thead><tr><th>顺序</th><th>事项</th><th>前置</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>M-2 实现</strong>（<code>check_script_sideeffects_20261210.mjs</code>）</td><td>无</td><td>阻断项，唯一影响「≥23 项」达标</td></tr>
+<tr><td>2</td><td>取消 <code>verify_all:1087-1091</code> 注释 + 加 <code>package.json</code> 入口</td><td>1 完成</td><td>项数 22 → 23</td></tr>
+<tr><td>3</td><td>建议 1（摘要行测试守护）</td><td>可与 2 同批</td><td>建议一并做，因都在动 verify_all</td></tr>
+<tr><td>4</td><td>建议 3（键名统一）</td><td>有程序消费时</td><td>暂不处理，避免过度设计</td></tr>
+<tr><td>5</td><td>任务卡 M-3-C 第 1 条「≥23 项」复验</td><td>2 完成</td><td>达标后本条关闭</td></tr>
+</tbody></table>
+<p><strong>文档生成于 2026-12-10 15:55</strong></p>
+<p><strong>关联提交</strong>：<code>bbb9516</code>（三态接入）· <code>dfc5297</code>（自检脚本 + M-1 骨架）</p>
+<p><strong>当前阻断项</strong>：1 个（M-2 未实现）· <strong>非阻断项</strong>：4 个（2 已修复，2 待处理）</p>
+</section>
+</body>
+</html>

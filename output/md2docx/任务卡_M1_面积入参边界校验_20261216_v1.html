@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>任务卡 · M1 面积入参边界校验（预算域）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">任务卡 · M1 面积入参边界校验（预算域）</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、任务目标</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 为什么现在要修（审查结论原文要点）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 当前缺陷（已用隔离引擎探针复核，不是推测）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、范围界定（只做这些，不扩大）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">2.1 在范围内（必须改）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 明确不做（越界即打回）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.3 需要产品/负责人裁决的两点（开工前先确认，不要自行拍板）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、实现要点（给工程师的最小指引）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 严格数字类型</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 区间 + 小数位</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 舍入修正（L1）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.4 amountTotal &gt; 0 断言</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、交付物</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">五、验收标准（必须全部满足）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">六、依赖项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">七、风险与注意事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">八、反例测试清单（QA 逐条验证用）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-18">8.1 边界场景（/books、/estimate、/tier 三入口各跑一遍）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">8.2 异常输入（类型 / 形态）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">8.3 预期不会通过（必须失败 / 必须抛错）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">8.4 非回归（改完必须仍通过）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">8.5 反向验证记录表（交付时填写）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">九、开工前检查清单（工程师勾选）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>任务卡编号</strong></td><td>TC-M1-20261216-01</td></tr>
+<tr><td><strong>来源</strong></td><td><code>AI 预算员审查意见</code>（ai-budget-auditor，2026-12-16）·【中】M1</td></tr>
+<tr><td><strong>任务性质</strong></td><td>预算域面积入参边界校验 + 舍入修正（<strong>不改金额算法 / 不改拆分算法 / 不改权限</strong>）</td></tr>
+<tr><td><strong>负责任务执行</strong></td><td>工程师</td></tr>
+<tr><td><strong>独立验证</strong></td><td>QA 工程师（按本卡第八节反例清单逐条验）</td></tr>
+<tr><td><strong>项目根目录</strong></td><td><code>D:\workbuddy\2026-11-13-19-31-51</code></td></tr>
+<tr><td><strong>基线</strong></td><td>HEAD <code>a66d7d8</code>，工作区干净；仓库现状已由 team-lead 探针复核（见第二节）</td></tr>
+<tr><td><strong>服务</strong></td><td>端口 4174；改 <code>shared/engine.js</code> 后需重启服务加载新代码</td></tr>
+</tbody></table>
+<h1 id="section-1">一、任务目标</h1>
+<p><strong>一句话</strong>：在预算域的<strong>全部面积入口</strong>加「业务区间 + 严格数字类型 + 小数位」校验，堵住「0 元预算书」「布尔当 1㎡」「9,200 万合同」这几条路，并把 3 位小数面积的 1 元舍入偏差顺手修掉。</p>
+<h2 id="section-2">1.1 为什么现在要修（审查结论原文要点）</h2>
+<ul><li><code>tierOf()</code> 的设计初衷是「绝不静默把预算算成 0 一路写进合同」（<code>shared/budget_tiers.js:99-100</code> 注释），但<strong>入口这一层把这条路又打开了</strong>：<code>amountOfTier</code> 只判 <code>area &gt; 0</code>，入口只判 <code>Number.isFinite(area) &amp;&amp; area &gt; 0</code>。</li><li>0 元预算书能被四步签成 CONFIRMED 并归档；0 元辅材清单还能带着 <code>ratio=0.07</code> 的标签被发出去。</li><li>面积是<strong>合同金额的唯一乘数</strong>（<code>amountTotal = round(unitPrice × area)</code>），收入端完全没有上界就等于「合同金额没有上界」。</li></ul>
+<h2 id="section-3">1.2 当前缺陷（已用隔离引擎探针复核，不是推测）</h2>
+<p>探针：<code>makeIsolatedEngine</code> + <code>mint</code>，standard 档，PG-001：</p>
+<table>
+<thead><tr><th>入口</th><th>入参</th><th>当前结果</th></tr></thead>
+<tbody>
+<tr><td><code>POST /api/v2/budget/books</code></td><td><code>area: 0.0001</code></td><td><strong>200</strong>，<code>amountTotal = 0</code>，<code>segments = {0,0,0,0}</code></td></tr>
+<tr><td>同上</td><td><code>area: 0.01</code></td><td><strong>200</strong>，<code>amountTotal = 9</code>，拆分后辅材 = 0（C6 红但 <code>/split</code> 仍 200 且落库）</td></tr>
+<tr><td>同上</td><td><code>area: true</code></td><td><strong>200</strong>，<code>area = 1</code>，<code>amountTotal = 920</code>（布尔被当 1㎡）</td></tr>
+<tr><td>同上</td><td><code>area: "128"</code></td><td><strong>200</strong>，按 128㎡ 出稿（宽松转换）</td></tr>
+<tr><td>同上</td><td><code>area: 100000</code></td><td><strong>200</strong>，<code>amountTotal = 92,000,000</code> 写进 <code>book.amountTotal</code>（合同依据）</td></tr>
+<tr><td><code>POST /api/v2/budget/window/PG-001/estimate</code></td><td><code>area: 0.0001</code></td><td><strong>200</strong>，<code>amountTotal = 0</code></td></tr>
+<tr><td><code>POST /api/v2/budget/window/PG-001/tier</code></td><td><code>area: 100000</code></td><td><strong>200</strong>，窗口面积被写成 100000</td></tr>
+<tr><td>纯函数 <code>amountOfTier('luxury', 1.005)</code></td><td>3 位小数</td><td>得 <strong>2311</strong>，精确值 2311.5，应为 2312</td></tr>
+</tbody></table>
+<p class="quote">注：<code>/tier</code> 端点实测对非法面积（<code>-5</code>、<code>0</code>、<code>'abc'</code>、<code>null</code>）<strong>不报 400，而是静默回落到窗口旧值</strong>（<code>engine.js:6334-6337</code> 的 <code>areaToSet</code> 逻辑）。这是另一条「静默」路径，见第三节范围界定。</p>
+<h1 id="section-4">二、范围界定（只做这些，不扩大）</h1>
+<h2 id="section-5">2.1 在范围内（必须改）</h2>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>改什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>shared/engine.js</code> <code>POST /api/v2/budget/books</code>（约 :6798）</td><td>面积校验从「<code>&gt; 0</code>」升级为「<strong>严格 number 类型 + 区间 [1, 5000] + 最多 2 位小数</strong>」，非法返回 400 <code>INVALID_AREA</code> 并在 message 里写明区间</td></tr>
+<tr><td>2</td><td><code>shared/engine.js</code> <code>POST /api/v2/budget/window/{code}/estimate</code>（约 :6544-6548）</td><td>同上；注意「不传 area 取窗口既有面积」的语义保留，只校验最终参与计算的 <code>area</code> 值</td></tr>
+<tr><td>3</td><td><code>shared/engine.js</code> <code>POST /api/v2/budget/window/{code}/tier</code>（约 :6334-6337）</td><td>入参带 <code>area</code> 时：<strong>非法必须 400 <code>INVALID_AREA</code></strong>，不再静默回落旧值；不带 <code>area</code> 时保持原语义（沿用已有值/留 null）</td></tr>
+<tr><td>4</td><td><code>shared/budget_tiers.js</code> <code>amountOfTier</code>（:121-127）</td><td>① 区间与小数位校验（纯函数层兜底，供所有调用方）；② 舍入改 <code>Math.round(unitPrice * area + 1e-9)</code>（或等效的整数化写法），修掉 3 位小数半元边界的 1 元误差</td></tr>
+<tr><td>5</td><td><code>shared/budget_tiers.js</code> <code>splitSegments</code> / <code>splitAmounts</code></td><td>在 <code>amountOfTier</code> 产出的 <code>amountTotal &gt; 0</code> 处补断言：<code>amountTotal &lt;= 0</code> 时抛错（防「0 元预算书」从其它路径流入）</td></tr>
+<tr><td>6</td><td>测试</td><td>按第八节反例清单补测试</td></tr>
+</tbody></table>
+<h2 id="section-6">2.2 明确不做（越界即打回）</h2>
+<ul><li>不改 <strong>拆分算法</strong>（<code>splitAmounts</code> 的比例/取整/差额补齐逻辑一字不改，只加防御断言）。</li><li>不改 <strong>档位常量</strong>（<code>TIERS</code> 的单价、占比、<code>counts</code>、<code>auxCount</code> 一律不动）。</li><li>不改 <strong>权限/可见性</strong>（<code>WINDOW_MATRIX</code>、<code>canWindow</code>、<code>canMoneyArchive</code> 不碰；这两项属 M2/M3，另立任务卡）。</li><li>不改 <strong>面积上下限之外的口径</strong>（如「未拆分时材料/劳务窗口显示整屋总价」= M2，<strong>不在本卡</strong>）。</li><li>不新增 npm 依赖；不改 <code>public/</code>；不改 <code>.gitattributes</code>；不 commit（提交由 team-lead 安排）。</li><li>不新增/修改任何<strong>写路径</strong>（本卡只收紧入参校验，不新增端点、不新增落库字段）。</li></ul>
+<h2 id="section-7">2.3 需要产品/负责人裁决的两点（开工前先确认，不要自行拍板）</h2>
+<ol><li><strong>上限 5000㎡ 是否接受</strong>。理由：家装单体项目极少超过 5000㎡；若担心别墅/自建房，可放宽到 10000。本卡默认 <strong>≤ 5000</strong>，写成常量 <code>AREA_MAX_M2 = 5000</code> 便于后续调整。</li><li><strong>小数位 ≤ 2 是否接受</strong>。理由：面积是测量值，通常到 0.1㎡；3 位小数是精度噪声来源（L1）。本卡默认 <strong>≤ 2 位</strong>，写入 <code>AREA_MAX_DECIMALS = 2</code>。</li></ol>
+<p>若两点裁决与本卡不同，<strong>以裁决为准改常量，判据逻辑不变</strong>。</p>
+<h1 id="section-8">三、实现要点（给工程师的最小指引）</h1>
+<h2 id="section-9">3.1 严格数字类型</h2>
+<table class="code"><tbody><tr><td>
+// 错：Number(true) === 1、Number(&#x27;128&#x27;) === 128、Number(&#x27;&#x27;) === 0<br>const area = Number(body.area);<br>&nbsp;<br>// 对：必须是 number 类型且有限<br>if (typeof body.area !== &#x27;number&#x27; || !Number.isFinite(body.area)) → 400 INVALID_AREA
+</td></tr></tbody></table>
+<p><strong>但注意兼容</strong>：现有测试与前端可能传字符串数字（<code>test_budget_book_v2.mjs</code> 里有 <code>'abc'</code> 应 400 的断言；前端 <code>skeleton.js:932</code> 用 <code>Number(areaRaw)</code> 后传 number）。<strong>不要为了类型严格把合法前端打挂</strong> —— 先 grep 全部调用点确认传参形态，再决定「number only」还是「number 或纯数字字符串」。建议：<strong>number only</strong>，并在 message 里明确「area 必须为数字类型」。</p>
+<h2 id="section-10">3.2 区间 + 小数位</h2>
+<p>建议在 <code>shared/budget_tiers.js</code> 导出一个纯函数，engine 层复用（单一真源，避免三处各写一遍漂移 —— 本项目已有「同一口径两处算法吃两次亏」的教训）：</p>
+<table class="code"><tbody><tr><td>
+export const AREA_MIN_M2 = 1;<br>export const AREA_MAX_M2 = 5000;<br>export const AREA_MAX_DECIMALS = 2;<br>&nbsp;<br>/** 面积校验：返回 null 表示合法，否则返回中文错误原因 */<br>export function invalidAreaReason(area) {<br>  if (typeof area !== &#x27;number&#x27; || !Number.isFinite(area)) return &#x27;area 必须为数字类型&#x27;;<br>  if (area &lt; AREA_MIN_M2 || area &gt; AREA_MAX_M2) return `area 须在 <span>$</span>{AREA_MIN_M2}~<span>$</span>{AREA_MAX_M2} ㎡ 之间`;<br>  const s = String(area);<br>  const dot = s.indexOf(&#x27;.&#x27;);<br>  if (dot &gt;= 0 &amp;&amp; s.length - dot - 1 &gt; AREA_MAX_DECIMALS) return `area 最多 <span>$</span>{AREA_MAX_DECIMALS} 位小数`;<br>  return null;<br>}
+</td></tr></tbody></table>
+<p class="quote"><code>amountOfTier</code> 内部也调用 <code>invalidAreaReason</code> 并 <code>throw new Error(...)</code>（保持「纯函数层抛错」既有风格）。 engine 层先调 <code>invalidAreaReason</code> → 返回 400；这样两层都有兜底，且错误文案只有一份。</p>
+<h2 id="section-11">3.3 舍入修正（L1）</h2>
+<table class="code"><tbody><tr><td>
+// 现状：luxury 1.005 → 2300*1.005 = 2311.4999999999995 → Math.round = 2311（少 1 元）<br>// 修正：加极小量补偿 IEEE754 误差<br>return Math.round(unitPrice * area + 1e-9);
+</td></tr></tbody></table>
+<p>注意：<code>+1e-9</code> 只对「精确值恰为 .5 但浮点略小」的边界生效，不改变普通值的四舍五入结果。<strong>修完要跑 <code>tests/test_budget_tiers_v2.mjs</code> 确认全区间的既有断言没被打破</strong>（如果原测试里断言了「115,440 各自四舍五入多 1 元」那类行为，要逐一核对是否仍成立）。</p>
+<h2 id="section-12">3.4 amountTotal &gt; 0 断言</h2>
+<p>在 <code>splitSegments</code> / <code>splitAmounts</code> 入口处（或 <code>amountOfTier</code> 之后紧邻）补：</p>
+<table class="code"><tbody><tr><td>
+if (amountTotal &lt;= 0) throw new Error(`总额非法：<span>$</span>{amountTotal}（必须为正）`);
+</td></tr></tbody></table>
+<p>这样即使有别的路径把 0 塞进来，也会在拆分层当场失败，不会产出 0 元辅材清单。</p>
+<h1 id="section-13">四、交付物</h1>
+<table>
+<thead><tr><th>#</th><th>交付物</th><th>路径</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>代码改动</td><td><code>shared/budget_tiers.js</code>、<code>shared/engine.js</code></td><td>按第三节；改动量预期 +60~90 行</td></tr>
+<tr><td>2</td><td>测试</td><td>新增或补充到 <code>tests/test_budget_book_v2.mjs</code> / <code>tests/test_budget_estimate_iter_v2.mjs</code> / <code>tests/test_budget_tier_v2.mjs</code> / <code>tests/test_budget_tiers_v2.mjs</code></td><td>按第八节清单逐条落断言</td></tr>
+<tr><td>3</td><td>反向验证证据</td><td>输出在提交说明或本卡末尾附录</td><td>至少 3 条「改前 200 → 改后 400」的对比（0.0001 / true / 100000）</td></tr>
+<tr><td>4</td><td>测试运行结果</td><td>stdout</td><td><code>node --test tests/test_budget_*.mjs</code> 全绿；<code>npm run verify:quick</code>（如有）不受影响</td></tr>
+<tr><td>5</td><td>变更说明</td><td>可选：<code>docs/变更说明_M1面积入参校验_20261216_v1.md</code></td><td>如需三件套由 team-lead 决定，本卡不强制</td></tr>
+</tbody></table>
+<h1 id="section-14">五、验收标准（必须全部满足）</h1>
+<table>
+<thead><tr><th>#</th><th>验收项</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td><code>/books</code> 拒绝 0.0001</td><td>返回 400 <code>INVALID_AREA</code>，且 <code>engine.d.budgetBooks</code> 无新增</td></tr>
+<tr><td>A2</td><td><code>/books</code> 拒绝 0.01</td><td>400 <code>INVALID_AREA</code>，无新增预算书</td></tr>
+<tr><td>A3</td><td><code>/books</code> 拒绝 <code>true</code></td><td>400 <code>INVALID_AREA</code>（不再当 1㎡）</td></tr>
+<tr><td>A4</td><td><code>/books</code> 拒绝 <code>100000</code></td><td>400 <code>INVALID_AREA</code></td></tr>
+<tr><td>A5</td><td><code>/books</code> 拒绝 <code>"128"</code>（若裁决 number only）</td><td>400 <code>INVALID_AREA</code></td></tr>
+<tr><td>A6</td><td><code>/books</code> 接受 <code>128</code>、<code>1</code>、<code>5000</code></td><td>200，金额分别为 117,760 / 920 / 4,600,000</td></tr>
+<tr><td>A7</td><td><code>/estimate</code> 同 A1-A6</td><td>同上</td></tr>
+<tr><td>A8</td><td><code>/tier</code> 带非法 area 必须 400</td><td>不得再静默回落旧值（<code>win.area</code> 保持原样）</td></tr>
+<tr><td>A9</td><td><code>/tier</code> 不带 area 语义不变</td><td>沿用已有值或 null，不报错</td></tr>
+<tr><td>A10</td><td><code>amountOfTier('luxury', 1.005) === 2312</code></td><td>1.255→2887，1.505→3462</td></tr>
+<tr><td>A11</td><td><code>amountOfTier</code> 对 <code>&lt;= 0</code> / 非 number / 超区间抛错</td><td>抛 <code>Error</code>，不是返回 0</td></tr>
+<tr><td>A12</td><td>既有测试零回归</td><td><code>node --test tests/test_budget_*.mjs</code> 全部通过（含原有 <code>INVALID_AREA</code> 断言）</td></tr>
+<tr><td>A13</td><td>错误文案含区间信息</td><td>message 里能看到「1~5000」或常量值</td></tr>
+<tr><td>A14</td><td>反向验证证据齐全</td><td>交付物 3</td></tr>
+</tbody></table>
+<h1 id="section-15">六、依赖项</h1>
+<table>
+<thead><tr><th>依赖</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>HEAD <code>a66d7d8</code> 工作区干净</td><td>✅ 已确认</td><td>开工前再 <code>git status</code> 一次</td></tr>
+<tr><td>可用隔离引擎测试夹具</td><td>✅ <code>tests/helpers_v2.mjs</code> 的 <code>makeIsolatedEngine</code> / <code>mint</code></td><td>已在探针中验证可用</td></tr>
+<tr><td>产品裁决（上限 5000 / 小数 2 位 / number only）</td><td>⏳ <strong>待确认</strong></td><td>见 2.3；不阻塞写代码，阻塞定稿</td></tr>
+<tr><td>服务重启（改 engine.js 后）</td><td>需执行</td><td>端口 4174</td></tr>
+<tr><td><strong>无依赖项</strong></td><td>M2（未拆分暴露总价）、M3（AI_DOC 金额白名单）<strong>不在本卡</strong></td><td>另立任务卡，不要顺手改</td></tr>
+</tbody></table>
+<h1 id="section-16">七、风险与注意事项</h1>
+<ol><li><strong><code>/tier</code> 改为拒绝非法 area 是行为变更</strong>：如果前端或脚本传 <code>area: null</code> 依赖旧回落逻辑，会被打断。开工前 grep 全部 <code>/tier</code> 调用点（前端 <code>skeleton.js:4705</code>、测试、<code>scripts/</code>）。</li><li><strong><code>amountOfTier</code> 加区间校验会波及 <code>budget_window.js</code></strong>：<code>windowAmountOf</code> 用 <code>window.area</code>（可能来自旧数据/手工数据）调它。旧数据里若存在 <code>area = 0.0001</code> / <code>100000</code>，改后 <code>windowAmountOf</code> 会抛错 —— 需要确认它不会让 <code>GET /windows</code> 500（要么 catch 降级，要么确认库里无此类数据）。<strong>这是本卡最容易被忽略的回归点</strong>。</li><li><strong><code>+1e-9</code> 舍入修正</strong>要在 <code>tests/test_budget_tiers_v2.mjs</code> 的「各自四舍五入多 1 元」那组边界断言上逐条核对，不能改坏原有契约。</li><li><code>String(area)</code> 判小数位对 <code>1e-7</code> 这类科学计数法会失真；已用 <code>Number.isFinite</code> + 区间先行挡住（<code>1e-7 &lt; 1</code> 直接拒），无需额外处理。</li></ol>
+<h1 id="section-17">八、反例测试清单（QA 逐条验证用）</h1>
+<p class="quote">每条都要<strong>先确认「改前会通过（即缺陷存在）」→ 改后变 400/抛错</strong>，这是反向验证的核心。</p>
+<h2 id="section-18">8.1 边界场景（/books、/estimate、/tier 三入口各跑一遍）</h2>
+<table>
+<thead><tr><th>#</th><th>入参 <code>area</code></th><th>预期（改后）</th><th>预期说明</th></tr></thead>
+<tbody>
+<tr><td>B1</td><td><code>0.0001</code></td><td>400 <code>INVALID_AREA</code></td><td>极小正数，原产 0 元书</td></tr>
+<tr><td>B2</td><td><code>0.01</code></td><td>400 <code>INVALID_AREA</code></td><td>原产 0 元辅材清单</td></tr>
+<tr><td>B3</td><td><code>0.5</code></td><td>400 <code>INVALID_AREA</code></td><td>低于下限 1㎡</td></tr>
+<tr><td>B4</td><td><code>1</code></td><td>200（下边界）</td><td>金额 920</td></tr>
+<tr><td>B5</td><td><code>1.01</code></td><td>200</td><td>1 位小数 OK</td></tr>
+<tr><td>B6</td><td><code>1.234</code></td><td>400 <code>INVALID_AREA</code></td><td>3 位小数超上限</td></tr>
+<tr><td>B7</td><td><code>5000</code></td><td>200（上边界）</td><td>金额 4,600,000</td></tr>
+<tr><td>B8</td><td><code>5000.01</code></td><td>400 <code>INVALID_AREA</code></td><td>超上限</td></tr>
+<tr><td>B9</td><td><code>100000</code></td><td>400 <code>INVALID_AREA</code></td><td>原产 9200 万合同</td></tr>
+<tr><td>B10</td><td><code>1.005</code></td><td>取决于小数位裁决：≤2 位则 400；若放宽则金额须为 2312（不是 2311）</td><td>同时验证 L1 舍入</td></tr>
+</tbody></table>
+<h2 id="section-19">8.2 异常输入（类型 / 形态）</h2>
+<table>
+<thead><tr><th>#</th><th>入参 <code>area</code></th><th>预期（改后）</th><th>预期说明</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td><code>true</code> / <code>false</code></td><td>400 <code>INVALID_AREA</code></td><td>原被当 1/0㎡</td></tr>
+<tr><td>C2</td><td><code>"128"</code>（字符串数字）</td><td>400（若裁决 number only）；否则 200 且 area=128</td><td>需与 2.3 裁决一致</td></tr>
+<tr><td>C3</td><td><code>"abc"</code></td><td>400 <code>INVALID_AREA</code></td><td>已有断言，保持</td></tr>
+<tr><td>C4</td><td><code>null</code></td><td>400 <code>INVALID_AREA</code></td><td>注意 <code>/estimate</code> 的「不传 = 取窗口既有面积」语义：<strong>不传（undefined）≠ 传 null</strong></td></tr>
+<tr><td>C5</td><td><code>undefined</code>（不传）</td><td><code>/books</code> 400；<code>/estimate</code> 沿用窗口面积（若窗口有）</td><td>区分「缺省」与「非法」</td></tr>
+<tr><td>C6</td><td><code>[]</code> / <code>{}</code></td><td>400 <code>INVALID_AREA</code></td><td>原 <code>Number([])=0</code>、<code>Number({})=NaN</code></td></tr>
+<tr><td>C7</td><td><code>Number.NaN</code> / <code>Infinity</code> / <code>-Infinity</code></td><td>400 <code>INVALID_AREA</code></td><td><code>Number.isFinite</code> 已挡，保持</td></tr>
+<tr><td>C8</td><td><code>-5</code> / <code>0</code></td><td>400 <code>INVALID_AREA</code></td><td>已有断言，保持</td></tr>
+</tbody></table>
+<h2 id="section-20">8.3 预期不会通过（必须失败 / 必须抛错）</h2>
+<table>
+<thead><tr><th>#</th><th>调用</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>D1</td><td><code>amountOfTier('standard', 0.0001)</code></td><td>抛 <code>Error</code>（不是返回 0）</td></tr>
+<tr><td>D2</td><td><code>amountOfTier('standard', 100000)</code></td><td>抛 <code>Error</code></td></tr>
+<tr><td>D3</td><td><code>amountOfTier('standard', true)</code></td><td>抛 <code>Error</code></td></tr>
+<tr><td>D4</td><td><code>splitSegments(0, ...)</code>（绕过入口直接传 0）</td><td>抛 <code>Error</code>（防御断言）</td></tr>
+<tr><td>D5</td><td><code>splitAmounts(0, 'standard')</code></td><td>抛 <code>Error</code></td></tr>
+<tr><td>D6</td><td><code>POST /tier { area: 100000 }</code></td><td>400 <code>INVALID_AREA</code>，且 <code>win.area</code> 未被改成 100000</td></tr>
+<tr><td>D7</td><td><code>POST /tier { area: -5 }</code></td><td>400，不得静默回落旧值</td></tr>
+</tbody></table>
+<h2 id="section-21">8.4 非回归（改完必须仍通过）</h2>
+<table>
+<thead><tr><th>#</th><th>用例</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>E1</td><td><code>area: 128</code> standard</td><td>117,760，四段 16486/23552/45926/31796 不变</td></tr>
+<tr><td>E2</td><td>现有 <code>tests/test_budget_book_v2.mjs</code> 全部断言</td><td>全绿</td></tr>
+<tr><td>E3</td><td>现有 <code>tests/test_budget_estimate_iter_v2.mjs</code> 全部断言</td><td>全绿</td></tr>
+<tr><td>E4</td><td><code>tests/test_budget_tiers_v2.mjs</code> 的整数总额穷举（1~2,000,000 无偏差）</td><td>仍无偏差；检查 <code>+1e-9</code> 没破坏</td></tr>
+<tr><td>E5</td><td>三档 × 整数面积（如 128）金额</td><td>standard 117760 / deluxe 220160 / luxury 294400，与改前逐位一致</td></tr>
+<tr><td>E6</td><td><code>GET /windows</code> 在旧数据 <code>area=null</code> 时</td><td>不 500（走 baseArea 展示逻辑）</td></tr>
+</tbody></table>
+<h2 id="section-22">8.5 反向验证记录表（交付时填写）</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td><code>/books</code> area=0.0001</td><td>200 / amount 0</td><td>400 <code>INVALID_AREA</code></td></tr>
+<tr><td>R2</td><td><code>/books</code> area=true</td><td>200 / amount 920</td><td>400 <code>INVALID_AREA</code></td></tr>
+<tr><td>R3</td><td><code>/books</code> area=100000</td><td>200 / amount 92000000</td><td>400 <code>INVALID_AREA</code></td></tr>
+<tr><td>R4</td><td><code>amountOfTier('luxury', 1.005)</code></td><td>2311</td><td>2312</td></tr>
+</tbody></table>
+<h1 id="section-23">九、开工前检查清单（工程师勾选）</h1>
+<ul><li>[ ] <code>git status</code> 干净，HEAD = <code>a66d7d8</code> 或更新</li><li>[ ] 已确认 2.3 的两个裁决（上限、小数位、number only）</li><li>[ ] 已 grep 所有 <code>/budget/books</code>、<code>/estimate</code>、<code>/tier</code> 调用点</li><li>[ ] 已确认 <code>windowAmountOf</code> 调用 <code>amountOfTier</code> 后的异常路径不会让 <code>GET /windows</code> 500</li><li>[ ] 已看完 <code>tests/test_budget_tiers_v2.mjs</code> 的既有边界断言</li><li>[ ] 已读完 <code>shared/engine.js:6334-6337</code>（tier 的 areaToSet 回落逻辑）</li></ul>
+<p>（本任务卡由 team-lead 依据 AI 预算员审查报告 + 2026-12-16 隔离引擎探针复核结果整理。范围严格对应审查报告的 M1 一条，不含 M2/M3/L1 以外的项——L1 舍入因同属「面积入参」链路，一并纳入。）</p>
+</section>
+</body>
+</html>

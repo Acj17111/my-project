@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>文档命名规范化对照表</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">文档命名规范化对照表</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、改名目的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、原名 → 新名 对照</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、执行顺序（不可颠倒）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、引用处理的分类原则</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、实际更新的 13 个文档</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、校验结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">七、附带修复：两处原文裸尖括号</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、注意事项</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>NORM-20261209-01</td></tr>
+<tr><td>变更日期</td><td>2026-12-09</td></tr>
+<tr><td>范围</td><td>9 份无版本在建文档 → 统一命名</td></tr>
+<tr><td>涉及文件</td><td>27 个（9 份 × md/docx/pdf）</td></tr>
+<tr><td>引用更新</td><td>87 处（13 个文档）</td></tr>
+<tr><td>脚本同步</td><td>2 个（7 处硬编码）</td></tr>
+<tr><td>当前状态</td><td>体检 16 项 PASS，三件套 97 份齐全</td></tr>
+</tbody></table>
+<h1 id="section-1">一、改名目的</h1>
+<p>统一命名规则为 base_年月日_vN 格式，使 <code>doc_pattern.js</code> 的 <code>pickLatest</code></p>
+<p>能按标准路径识别。此前这 9 份因缺日期段而长期不在体检覆盖内，</p>
+<p>上一批虽已通过「无版本文件兜底」纳入，但命名本身仍不规范。</p>
+<p>日期段取该文档<strong>首次 git 提交日</strong>（均为 20261205），版本号记 v1。</p>
+<h1 id="section-2">二、原名 → 新名 对照</h1>
+<table>
+<thead><tr><th>#</th><th>原名</th><th>新名</th><th>行数</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>cloud_integration_report.md</code></td><td><code>cloud_integration_report_20261205_v1.md</code></td><td>279</td></tr>
+<tr><td>2</td><td><code>phase1_architecture.md</code></td><td><code>phase1_architecture_20261205_v1.md</code></td><td>1493</td></tr>
+<tr><td>3</td><td><code>phase1_decisions.md</code></td><td><code>phase1_decisions_20261205_v1.md</code></td><td>189</td></tr>
+<tr><td>4</td><td><code>phase1_product.md</code></td><td><code>phase1_product_20261205_v1.md</code></td><td>615</td></tr>
+<tr><td>5</td><td><code>phase3_test_report.md</code></td><td><code>phase3_test_report_20261205_v1.md</code></td><td>225</td></tr>
+<tr><td>6</td><td><code>phase5_online_acceptance.md</code></td><td><code>phase5_online_acceptance_20261205_v1.md</code></td><td>374</td></tr>
+<tr><td>7</td><td><code>使用说明.md</code></td><td><code>使用说明_20261205_v1.md</code></td><td>101</td></tr>
+<tr><td>8</td><td><code>组合Skill清单.md</code></td><td><code>组合Skill清单_20261205_v1.md</code></td><td>135</td></tr>
+<tr><td>9</td><td><code>需求纪要.md</code></td><td><code>需求纪要_20261205_v1.md</code></td><td>94</td></tr>
+</tbody></table>
+<p>每份的 <code>.docx</code> / <code>.pdf</code> 同名同步改名，均用 <code>git mv</code> 保留文件历史。</p>
+<h1 id="section-3">三、执行顺序（不可颠倒）</h1>
+<table>
+<thead><tr><th>步</th><th>动作</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>改 <code>md2docx_batch.py</code> 的 EXCLUDE 黑名单（6 处）</td><td>该名单是「批量模式要跳过的文件」。若先改名，旧名失效，<code>--all-a-b</code> 会把这 6 份的<strong>手工精排三件套覆盖掉</strong></td></tr>
+<tr><td>2</td><td>改 <code>find_bare_angles.py</code> 的 FILES（4 处）</td><td>硬编码路径，不改则脚本报文件不存在</td></tr>
+<tr><td>3</td><td><code>git mv</code> 27 个文件</td><td>保留历史，不产生删除+新增</td></tr>
+<tr><td>4</td><td>更新在用文档的 87 处引用</td><td>13 个文档</td></tr>
+<tr><td>5</td><td>重建受影响的 docx / pdf</td><td>改了 md 内容，交付件会过期</td></tr>
+</tbody></table>
+<h1 id="section-4">四、引用处理的分类原则</h1>
+<p>140 处引用点分为两类，<strong>处理方式不同</strong>：</p>
+<table>
+<thead><tr><th>类型</th><th>处数</th><th>处理</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td><strong>在用文档</strong></td><td>87</td><td><strong>全部更新</strong></td><td>保持链接有效，否则点开是死链</td></tr>
+<tr><td><strong>历史快照</strong></td><td>53</td><td><strong>不改</strong></td><td>它们是当时的记录，改了反而失真</td></tr>
+</tbody></table>
+<p>历史快照清单（已加「历史快照」声明）：</p>
+<ul><li><code>未覆盖文档审计报告_14份_20261209_v1.md</code></li><li><code>变更说明_文档纠错与体检强化_20261209_v1.md</code></li><li><code>项目长期记忆_20261207_v1.md</code></li><li><code>体检清单_16项检查说明_20261209_v1.md</code></li></ul>
+<h1 id="section-5">五、实际更新的 13 个文档</h1>
+<table>
+<thead><tr><th>文档</th><th>更新处数</th></tr></thead>
+<tbody>
+<tr><td><code>phase1_architecture_20261205_v1.md</code></td><td>23</td></tr>
+<tr><td><code>项目交付方案_20261204_v1.md</code></td><td>10</td></tr>
+<tr><td><code>文档版式参数对照表_20261208_v1.md</code></td><td>4</td></tr>
+<tr><td><code>phase1_decisions_20261205_v1.md</code></td><td>8</td></tr>
+<tr><td><code>phase1_product_20261205_v1.md</code></td><td>9</td></tr>
+<tr><td><code>组合Skill清单_20261205_v1.md</code></td><td>6</td></tr>
+<tr><td><code>phase3_test_report_20261205_v1.md</code></td><td>4</td></tr>
+<tr><td><code>需求纪要_20261205_v1.md</code></td><td>3</td></tr>
+<tr><td><code>cloud_integration_report_20261205_v1.md</code></td><td>1</td></tr>
+<tr><td><code>30个项目组清单_20261208_v1.md</code></td><td>1</td></tr>
+<tr><td><code>Spec_B_身份与窗口角色枚举_20261204_v1.md</code></td><td>1</td></tr>
+<tr><td><code>v1界面时区漏洞清单_20261206_v1.md</code></td><td>1</td></tr>
+<tr><td><code>工程预算分支端到端走查记录_20261208_v1.md</code></td><td>1</td></tr>
+</tbody></table>
+<h1 id="section-6">六、校验结果</h1>
+<table>
+<thead><tr><th>检查项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>双重后缀（<code>_20261205_v1_20261205_v1</code>）</td><td><strong>0 处</strong></td></tr>
+<tr><td>在用文档中的无版本残留引用</td><td><strong>0 处</strong></td></tr>
+<tr><td>三件套覆盖</td><td><strong>97 份齐全</strong>（改名前后一致）</td></tr>
+<tr><td>三件套时效性</td><td><strong>194 个交付件均不早于源 md</strong></td></tr>
+<tr><td>体检结论</td><td><strong>PASS / 16 项 / 失败 0</strong></td></tr>
+<tr><td>全量测试</td><td><strong>0 失败</strong></td></tr>
+</tbody></table>
+<h1 id="section-7">七、附带修复：两处原文裸尖括号</h1>
+<p>重建交付件时暴露了原文既有的尖括号问题（与改名无关）：</p>
+<table>
+<thead><tr><th>文件</th><th>问题</th><th>修法</th></tr></thead>
+<tbody>
+<tr><td><code>文档版式参数对照表_20261208_v1.md</code></td><td>7 处尖括号（如 w:pgMar 标签、小于 0.1mm 的比较）被当 HTML 标签吞掉</td><td>改全角 <code>＜ ＞</code></td></tr>
+<tr><td><code>项目交付方案_20261204_v1.md</code></td><td><code>users/</code> 后接 uid 的尖括号被吞</td><td>改全角</td></tr>
+</tbody></table>
+<p>修正后两份 docx 缺失归零。</p>
+<h1 id="section-8">八、注意事项</h1>
+<p><strong>① 历史快照里的引用已失效</strong></p>
+<p>53 处指向旧名的引用未改。若有人翻看 <code>未覆盖文档审计报告</code>，其中</p>
+<p>「<code>phase1_architecture.md</code>」点开后不存在。</p>
+<p>这是<strong>有意的取舍</strong>：历史文档记录的是当时状态，改名即失真。</p>
+<p>它们都已加「历史快照」声明，读者应知其中的文件名是旧形态。</p>
+<p><strong>② 若后续新增文档</strong></p>
+<p>必须遵循 base_年月日_vN 格式，否则会退回「无版本兜底」路径</p>
+<p>（仍能覆盖，但不规范）。<code>doc_pattern.js</code> 的 <code>UNVERSIONED_EXCLUDE</code></p>
+<p>只放了 README / CHANGELOG / LICENSE 三个非交付文件。</p>
+<p><strong>③ 脚本注释未改</strong></p>
+<p><code>verify_all_20261207.mjs</code> 第 79、407 行的注释仍写旧名</p>
+<p>（<code>phase1_architecture.md</code> / <code>phase1_architecture.pdf</code>）。</p>
+<p>它们是<strong>历史说明</strong>（解释当初踩的坑），保留原样更准确。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：改名清单由 <code>git mv</code> 实际执行记录导出，引用数由脚本统计</p>
+</section>
+</body>
+</html>

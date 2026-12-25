@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>环境准入说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">环境准入说明</p>
+<p class="cover-meta">一句话摘要：<strong>新环境必须先跑 <code>npm run install:hooks</code> 才有合并前保护；<code>npm run verify</code> 报「改动文档内容」FAIL 通常是预期行为而非故障。</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景与目标</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">目标</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、适用范围与前提条件</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">适用范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">前提条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">平台说明</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、核心内容</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 准入项一：新环境必须执行 npm run install:hooks</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.2 准入项二：verify 报 FAIL 时，先判断是不是这一类</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">3.3 三条不要做的事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">3.4 快速自查清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">3.5 命令速查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">3.6 当前状态（2026-12-09）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-25">四、行动项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-26">行动项说明</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-27">五、常见问题</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-28">Q1：我 clone 了代码，为什么合并时没有任何检查？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">Q2：hooks:status 显示"已安装但内容已过期"，要紧吗？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">Q3：装了几次会有副作用吗？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">Q4：verify 报 FAIL，是不是我环境坏了？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">Q5：我确实需要写尖括号怎么办？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">Q6：改完 md 后为什么又报"交付件早于源 md"？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-34">Q7：git commit --no-verify 能绕过合并前检查吗？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">Q8：python3 命令找不到怎么办？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-36">Q9：三件套份数这个数字会变吗？</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-37">六、格式与语气规范（本文档遵循的写法）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>ENV-ONBOARD-20261209</td></tr>
+<tr><td>版本</td><td>v2（结构化成可分发版）</td></tr>
+<tr><td>生效日期</td><td>2026-12-09</td></tr>
+<tr><td>适用对象</td><td>所有在本仓库工作的人（含新成员、换机、CI 环境）</td></tr>
+<tr><td>阅读时长</td><td>约 5 分钟</td></tr>
+<tr><td>基准数据</td><td>2026-12-09 实测</td></tr>
+</tbody></table>
+<h1 id="section-1">一、背景与目标</h1>
+<h2 id="section-2">背景</h2>
+<p>本仓库在文档交付链路中加了两道保护：</p>
+<ol><li><strong>合并前检查</strong>：通过 git 钩子，在合并时校验改动的 md 转换成 docx 后是否丢内容。</li><li><strong>体检中的内容检查</strong>：<code>npm run verify</code> 里新增「改动文档内容」一项。</li></ol>
+<p>这两项机制带来一个新人容易踩的坑：<strong>钩子必须手动安装才生效</strong>，而装了之后 <code>verify</code> 又可能在特定情况下报 FAIL。如果不提前说明，会被误判成"环境有问题"。</p>
+<h2 id="section-3">目标</h2>
+<p>读完本文档，团队成员应当能够：</p>
+<table>
+<thead><tr><th>#</th><th>目标</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>知道新环境第一件事是装钩子，以及为什么</td></tr>
+<tr><td>2</td><td>能自行判断 <code>verify</code> 的 FAIL 是"预期行为"还是"真故障"</td></tr>
+<tr><td>3</td><td>知道 FAIL 时的正确修法，以及三条不要做的事</td></tr>
+<tr><td>4</td><td>有一条可照着跑的自查命令序列</td></tr>
+</tbody></table>
+<h1 id="section-4">二、适用范围与前提条件</h1>
+<h2 id="section-5">适用范围</h2>
+<table>
+<thead><tr><th>场景</th><th>是否适用</th></tr></thead>
+<tbody>
+<tr><td>新成员首次 clone</td><td>✅ 必须执行</td></tr>
+<tr><td>换一台机器</td><td>✅ 必须执行</td></tr>
+<tr><td>已有环境但脚本更新过</td><td>✅ 需重跑（状态会显示"已过期"）</td></tr>
+<tr><td>CI 环境</td><td>✅ 建议纳入流程</td></tr>
+<tr><td>只读浏览代码、不提交</td><td>⚠️ 可不装，但装了无害</td></tr>
+</tbody></table>
+<h2 id="section-6">前提条件</h2>
+<table>
+<thead><tr><th>依赖</th><th>要求</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td><strong>&gt;= 18</strong></td><td><code>package.json</code> 的 <code>engines</code> 字段声明；实测环境 v22.23.4</td></tr>
+<tr><td>npm</td><td>随 Node 附带</td><td>实测 10.9.9</td></tr>
+<tr><td><strong>Python 3</strong></td><td><strong>需可用 <code>python3</code> 命令</strong></td><td>⚠️ 见下方说明</td></tr>
+<tr><td>git</td><td>需支持 hook 机制</td><td>任意较新版本</td></tr>
+</tbody></table>
+<p class="quote"><strong>Python 是必需项</strong>：<code>package.json</code> 的 <code>engines</code> 已声明 <code>python: &gt;=3.6</code>。22 个 npm 脚本里有 <strong>11 个</strong>调用 <code>python3</code>，包括本文档要用的 <code>install:hooks</code>、<code>hooks:status</code>、<code>verify</code>、<code>check:docs-diff</code>。  实测环境为 Python 3.13.14。若你的机器上 <code>python3</code> 不可用（Windows 上常见的是只有 <code>python</code>），这些命令会失败。<strong>最低版本 3.6</strong>（由 f-string 语法决定，已写入 <code>engines</code>）。</p>
+<h2 id="section-7">平台说明</h2>
+<p>Windows 下 <code>python3</code> 可能需确认命令可用；本文档所有命令均在 Windows + Git Bash 环境实测通过。</p>
+<h1 id="section-8">三、核心内容</h1>
+<h2 id="section-9">3.1 准入项一：新环境必须执行 npm run install:hooks</h2>
+<table class="code"><tbody><tr><td>
+npm run install:hooks
+</td></tr></tbody></table>
+<h3 id="section-10">为什么必须做</h3>
+<p><code>.git/hooks/</code> <strong>不纳入版本库</strong>。<code>git clone</code> 或换一台机器之后，这个目录里只有 git 自带的 <code>.sample</code> 示例文件，<strong>没有任何保护</strong>。</p>
+<p class="quote">钩子脚本写在仓库里（<code>scripts/hooks/</code>，可 review），但真正生效的那份必须被"装"进 <code>.git/hooks/</code>。<strong>跳过这一步，合并前检查等于不存在。</strong></p>
+<h3 id="section-11">装了会得到什么</h3>
+<p>三个钩子各管一个时机：</p>
+<table>
+<thead><tr><th>钩子</th><th>触发时机</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>pre-merge-commit</code></td><td><code>git merge</code> 产生合并提交前</td><td><strong>拦住</strong>内容有问题的合并</td></tr>
+<tr><td><code>post-merge</code></td><td>合并完成后（含 fast-forward）</td><td>兜底报出（fast-forward 时前置钩子不触发）</td></tr>
+<tr><td><code>pre-push</code></td><td><code>git push</code> 前</td><td>最后一道闸</td></tr>
+</tbody></table>
+<h3 id="section-12">怎么确认装好了</h3>
+<table class="code"><tbody><tr><td>
+npm run hooks:status
+</td></tr></tbody></table>
+<p>正常输出：</p>
+<table class="code"><tbody><tr><td>
+hook 目录: ＜仓库＞/.git/hooks<br>  pre-merge-commit     已安装且为最新<br>  pre-push             已安装且为最新<br>  post-merge           已安装且为最新
+</td></tr></tbody></table>
+<p><strong>三种状态都要能区分，别把后两种当成"装好了"</strong>：</p>
+<table>
+<thead><tr><th><code>hooks:status</code> 显示</th><th>含义</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>已安装且为最新</td><td>正常</td><td>无需动作</td></tr>
+<tr><td><strong>未安装</strong></td><td>完全没装</td><td>跑 <code>npm run install:hooks</code></td></tr>
+<tr><td><strong>已安装但内容已过期</strong></td><td>装的是旧版，脚本改过</td><td>重跑 <code>npm run install:hooks</code> 覆写</td></tr>
+</tbody></table>
+<p>命令退出码可直接用于 CI 判定：<strong>都已装且最新为 0，否则为 1</strong>。</p>
+<table class="code"><tbody><tr><td>
+npm run hooks:status || echo &quot;钩子未就绪，请先 npm run install:hooks&quot;
+</td></tr></tbody></table>
+<h3 id="section-13">安装是幂等的</h3>
+<p>重复执行不会出问题 —— 已经是最新的会跳过，过期或缺失的才写入。</p>
+<table class="code"><tbody><tr><td>
+$ npm run install:hooks<br>  pre-merge-commit     已是当前版本，跳过<br>  pre-push             已是当前版本，跳过<br>  post-merge           已安装
+</td></tr></tbody></table>
+<h3 id="section-14">当前目录还不是 git 仓库时</h3>
+<p><code>npm run install:hooks</code> 会先判断是否 git 仓库（<code>git rev-parse --is-inside-work-tree</code>）：不是则先 <code>git init</code> 再装。</p>
+<p><code>npm run hooks:status</code> 与 <code>--remove</code> 不触发 <code>git init</code>（非 git 仓库时报 <code>[FAIL] 不在 git 仓库内</code>，退出码 2）。</p>
+<h2 id="section-15">3.2 准入项二：verify 报 FAIL 时，先判断是不是这一类</h2>
+<h3 id="section-16">结论先行：这是预期行为，不是故障</h3>
+<p><code>npm run verify</code> 里有一项「改动文档内容」检查：<strong>只校验本次改动过的 md</strong>，确认它们转换成 docx 后是否有内容被吞掉。</p>
+<p>如果你刚改过 md，而里面存在<strong>裸尖括号</strong>（<code>&lt;</code> 后面紧跟字母，形如标签起始），这一项就会 <strong>FAIL</strong>。</p>
+<h3 id="section-17">实际长什么样</h3>
+<table class="code"><tbody><tr><td>
+$ npm run verify<br> ✗ 改动文档内容        1 份转换后丢内容（共校验 1 份改动）<br>        └ docs/需求纪要_20261205_v1.md  缺失 1（且有小于号+字母的可疑位置）<br>结论：FAIL　17 项检查　失败 2　已知待办 1
+</td></tr></tbody></table>
+<p><strong>这是检查按设计工作了，说明它拦下了一个真实问题。</strong> 不是环境坏了，也不是检查写错了。</p>
+<h3 id="section-18">为什么要拦</h3>
+<p>转换器遇到小于号会当成 HTML 标签起始，把后面的内容一起吞掉。但 docx 文件仍然正常生成、体积正常 —— 光看"文件在不在"根本发现不了。所以才单独加了这个内容级检查。</p>
+<h3 id="section-19">怎么修（两种，任选）</h3>
+<table>
+<thead><tr><th>方式</th><th>做法</th><th>适用</th></tr></thead>
+<tbody>
+<tr><td>改成全角</td><td>尖括号换成全角字符</td><td>想让读者看到尖括号本身</td></tr>
+<tr><td>改成文字描述</td><td>如「pkg 占位符」</td><td>只是举例说明用</td></tr>
+</tbody></table>
+<p><strong>两种都能通过检查（已实测）。</strong></p>
+<h3 id="section-20">修完必须重建交付件</h3>
+<p>否则「三件套时效性」那一项会报"交付件早于源 md"：</p>
+<table class="code"><tbody><tr><td>
+python3 scripts/md2docx_batch.py docs/&lt;你的文件&gt;.md<br>python3 scripts/md2pdf.py docs/&lt;你的文件&gt;.md docs/&lt;你的文件&gt;.pdf &quot;文档标题&quot;
+</td></tr></tbody></table>
+<p>只想先快速确认问题有没有修掉（比跑全量体检快）：</p>
+<table class="code"><tbody><tr><td>
+npm run check:docs-diff
+</td></tr></tbody></table>
+<h2 id="section-21">3.3 三条不要做的事</h2>
+<table>
+<thead><tr><th>#</th><th>不要做</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>把这一项当故障去排查环境</td><td>它是检查在正常工作，排查环境是浪费时间</td></tr>
+<tr><td>2</td><td>直接改 <code>verify_all</code> 让它不报</td><td>掩盖问题，下次真丢内容也发现不了</td></tr>
+<tr><td>3</td><td>用 <code>git commit --no-verify</code> 试图绕过</td><td><strong>它只跳过 pre-commit 类钩子，不影响合并前检查</strong></td></tr>
+</tbody></table>
+<h2 id="section-22">3.4 快速自查清单</h2>
+<p>新人或换机后，按顺序跑一遍：</p>
+<table class="code"><tbody><tr><td>
+# 1. 钩子是否就绪（必须全部&quot;已安装且为最新&quot;）<br>npm run hooks:status<br>&nbsp;<br># 2. 没装就装<br>npm run install:hooks<br>&nbsp;<br># 3. 体检<br>npm run verify
+</td></tr></tbody></table>
+<p><strong>期望结果</strong>：第 1 步退出码 0，第 3 步 <code>结论：PASS</code>。</p>
+<p>若第 3 步报「改动文档内容」FAIL，按 3.2 处理，处理完重跑即可。</p>
+<h2 id="section-23">3.5 命令速查</h2>
+<table>
+<thead><tr><th>命令</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>npm run install:hooks</code></td><td>安装三个 git 钩子（幂等）</td></tr>
+<tr><td><code>npm run hooks:status</code></td><td>检查钩子是否已装、是否最新</td></tr>
+<tr><td><code>npm run verify</code></td><td>全量体检（17 项）</td></tr>
+<tr><td><code>npm run verify:quick</code></td><td>跳过测试的快速体检</td></tr>
+<tr><td><code>npm run check:docs-diff</code></td><td>只校验本次改动的 md</td></tr>
+<tr><td><code>npm run check:docs-merge</code></td><td>合并前检查（自动选基线）</td></tr>
+</tbody></table>
+<h2 id="section-24">3.6 当前状态（2026-12-09）</h2>
+<p class="quote">三件套份数会随新增文档递增，以 <code>npm run verify</code> 的实时输出为准。下面的数字是本文档提交时的基线。</p>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>体检结论</td><td><strong>PASS</strong></td></tr>
+<tr><td>检查项数</td><td><strong>17 项</strong>（失败 0，已知待办 1）</td></tr>
+<tr><td>文档三件套</td><td><strong>110 份齐全</strong>（md / docx / pdf，含本说明）</td></tr>
+<tr><td>工作区</td><td><strong>干净</strong>（无未提交改动）</td></tr>
+<tr><td>钩子安装</td><td>三个均已安装且为最新</td></tr>
+</tbody></table>
+<h1 id="section-25">四、行动项</h1>
+<p class="quote">时间节点均以 2026-12-09（周三）为起点，按工作日计算，不含周末。 负责人采用「角色 + 姓名」格式，便于分发后按角色对应到具体的人。</p>
+<table>
+<thead><tr><th>#</th><th>行动项</th><th>负责人</th><th>时间节点</th><th>验收标准</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>全体成员执行 <code>npm run install:hooks</code></td><td>全体成员（含项目负责人 陈超强）</td><td><strong>2026-12-09（周三）当天</strong></td><td>① 三个钩子均为"已安装且为最新"；② <code>hooks:status</code> 退出码为 0</td></tr>
+<tr><td>A2</td><td>新成员将其纳入首次环境搭建清单</td><td>项目负责人 陈超强</td><td><strong>2026-12-10（周四）</strong></td><td>① onboarding 检查表已建且有此项；② 条目写明 <code>install:hooks</code> 与 <code>hooks:status</code> 两条命令</td></tr>
+<tr><td>A3</td><td>CI 流程加入 <code>npm run hooks:status</code> 判定</td><td>CI 维护人（待指派）</td><td><strong>2026-12-11（周五）</strong></td><td>① CI 中该项失败会阻断；② <strong>CI 维护人需保持待指派</strong></td></tr>
+<tr><td>A4</td><td>确认 Python 最低版本要求并补进 <code>engines</code></td><td>项目负责人 陈超强</td><td><strong>2026-12-11（周五）</strong></td><td>① <code>engines</code> 声明 Python 版本，或第二节写明版本；② 二者满足其一即可</td></tr>
+<tr><td>A5</td><td>成员遇到「改动文档内容」FAIL 时按 3.2 处理</td><td>各自（每位成员）</td><td><strong>即时生效（长期有效）</strong></td><td>① 不误判为故障、不改检查代码；② 按 3.2 修复并用 <code>check:docs-diff</code> 确认</td></tr>
+</tbody></table>
+<h2 id="section-26">行动项说明</h2>
+<table>
+<thead><tr><th>#</th><th>负责人依据</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>属于每个人本机环境的自检动作，无法由他人代做；项目负责人一并参与</td></tr>
+<tr><td>A2</td><td>属 onboarding 流程维护，由项目负责人负责</td></tr>
+<tr><td>A3</td><td>CI 配置涉及流水线权限，<strong>具体维护人姓名保持待指派</strong>（不指定具体负责人）</td></tr>
+<tr><td>A4</td><td>属工程配置项，由项目负责人负责</td></tr>
+<tr><td>A5</td><td>属每位成员的日常操作规范，自本文档生效起长期有效</td></tr>
+</tbody></table>
+<p><strong>A1 说明</strong>：全员动作，无单一责任人可代做。后续 A2–A4 以钩子已装为前提，故截止 2026-12-09 当天。</p>
+<p><strong>A2 说明</strong>：当前<strong>尚无 onboarding 清单文件</strong>，需新建后再写入条目，非补充一句。</p>
+<p><strong>A3 说明</strong>：git 记录仅有陈超强一位工程负责人，不足以认定 CI 维护人。<strong>故保持「待指派」</strong>，非遗漏。</p>
+<p><strong>A4 说明</strong>：<code>engines</code> 已声明 <code>python: &gt;=3.6</code>。<strong>本条已完成。</strong></p>
+<p><strong>A5 说明</strong>：全体成员日常规范。具体修法见 3.2 节。</p>
+<h1 id="section-27">五、常见问题</h1>
+<h2 id="section-28">Q1：我 clone 了代码，为什么合并时没有任何检查？</h2>
+<p>钩子没装。<code>.git/hooks/</code> 不进版本库，clone 后是空的。跑 <code>npm run install:hooks</code> 即可。</p>
+<h2 id="section-29">Q2：hooks:status 显示"已安装但内容已过期"，要紧吗？</h2>
+<p>要紧。说明 <code>scripts/hooks/</code> 里的脚本更新过，但 <code>.git/hooks/</code> 里还是旧的。重跑 <code>npm run install:hooks</code> 会覆写。</p>
+<h2 id="section-30">Q3：装了几次会有副作用吗？</h2>
+<p>没有。安装是幂等的，已经是最新的会跳过。</p>
+<h2 id="section-31">Q4：verify 报 FAIL，是不是我环境坏了？</h2>
+<p><strong>大概率不是。</strong> 先看失败项名称：如果是「改动文档内容」，按 3.2 处理；如果是其他项，再排查环境。</p>
+<h2 id="section-32">Q5：我确实需要写尖括号怎么办？</h2>
+<p>两种方式都行：换成全角字符，或改成文字描述（如「pkg 占位符」）。两种都能通过检查。</p>
+<h2 id="section-33">Q6：改完 md 后为什么又报"交付件早于源 md"？</h2>
+<p>md 改了但 docx/pdf 还是旧的。需要重建：</p>
+<table class="code"><tbody><tr><td>
+python3 scripts/md2docx_batch.py docs/&lt;你的文件&gt;.md<br>python3 scripts/md2pdf.py docs/&lt;你的文件&gt;.md docs/&lt;你的文件&gt;.pdf &quot;文档标题&quot;
+</td></tr></tbody></table>
+<h2 id="section-34">Q7：git commit --no-verify 能绕过合并前检查吗？</h2>
+<p><strong>不能。</strong> 它只跳过 pre-commit / commit-msg 类钩子，对 <code>pre-merge-commit</code>、<code>pre-push</code> 无效。</p>
+<h2 id="section-35">Q8：python3 命令找不到怎么办？</h2>
+<p>这是前置条件问题（见第二节）。本仓库 22 个 npm 脚本中 11 个依赖 <code>python3</code>，包括 <code>install:hooks</code> 和 <code>verify</code>。需确认 Python 3 已安装且 <code>python3</code> 命令可用。<strong>最低版本 3.6</strong>，已在 <code>engines</code> 中声明。</p>
+<h2 id="section-36">Q9：三件套份数这个数字会变吗？</h2>
+<p>会。每新增一份文档就 +1。以 <code>npm run verify</code> 的实时输出为准，本文档的数字只是提交时的基线。</p>
+<h1 id="section-37">六、格式与语气规范（本文档遵循的写法）</h1>
+<p>供后续维护本文档时参照：</p>
+<table>
+<thead><tr><th>项</th><th>规范</th></tr></thead>
+<tbody>
+<tr><td>标题层级</td><td><code>#</code> 文档标题 → <code>##</code> 一/二/三… → <code>###</code> 3.1/3.2…</td></tr>
+<tr><td>章节顺序</td><td>摘要 → 背景目标 → 适用范围前提 → 核心内容 → 行动项 → FAQ → 规范</td></tr>
+<tr><td>行动项</td><td>必须含「负责人 / 时间节点 / 验收标准」三列，缺失写「待确认」</td></tr>
+<tr><td>命令</td><td>一律用代码块，可直接复制；不写作叙述性文字</td></tr>
+<tr><td>预期输出</td><td>用代码块展示真实输出，不描述</td></tr>
+<tr><td>强调</td><td><strong>加粗</strong>用于"必须""不要""关键结论"；不用斜体</td></tr>
+<tr><td>表格</td><td>用于并列关系（对比、清单、状态）；不用于叙述</td></tr>
+<tr><td>措辞</td><td>直述事实，避免"可能""也许"；不确定的明确标注「待确认」</td></tr>
+<tr><td>字符</td><td>正文避免裸尖括号（会被转换器吞掉），用全角或文字描述</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v2 · 2026-12-09</p>
+<p><strong>基于</strong>：<code>环境准入说明_20261209_v1.md</code> 结构化重组，未新增事实</p>
+<p><strong>数据来源</strong>：<code>hooks:status</code> 三种状态实测、故意植入裸尖括号后的体检输出、两种修法验证、<code>package.json</code> 脚本依赖统计</p>
+</section>
+</body>
+</html>

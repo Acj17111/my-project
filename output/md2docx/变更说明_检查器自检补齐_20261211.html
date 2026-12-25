@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明：检查器自检覆盖率 45% → 100%</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明：检查器自检覆盖率 45% → 100%</p>
+<p class="cover-meta">编制日期：2026-12-11</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">目的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">影响范围</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、详细变更清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 新增：公共沙箱（2 个）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 新增：6 个自检 + 6 份夹具</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.3 每个自检的五层结构</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.4 修改：scripts/run_all_selftests_20261211.mjs</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.5 修改：package.json</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">三、对被测脚本的两处改动（须单独评审）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">3.1 check_same_defs_20261207.mjs:385 —— 修一个真实 bug</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.2 check_deps_version.mjs —— 加自检专用注入点 WB_SELFTEST_DEPS_VIEW_INJECT</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">三点五、注入点的防护（2026-12-11 追加，评审后定案）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">为什么加防护</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">最终决定：保留 + 四道防护</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">四道防护（均已实现并实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">防护①为什么是关键</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">防护④的反向验证（两条都必须会红）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">三点六、自检中间产物污染（2026-12-11 追加修复）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-21">现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">根因（实测确认，非推断）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">修复</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">反向验证（双向）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">结果</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-26">四、判据订正（本文档附带）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">五、上线与验证步骤</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-28">5.1 验证命令</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">5.2 逐项复核（建议）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">5.3 反向验证记录（全部在副本上做，跑完删副本）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-31">六、注意事项与风险提示</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-32">6.1 已知噪音</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">6.2 两条已记档的口径不一致</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">6.3 EXCLUDE_HINT 与 EXCLUDE 不相等</a><span class="toc-pg">1</span></li>
+<li><a href="#section-36">6.4 自检的临时目录</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-37">七、回滚</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">编号：CHG-20261211-01 日期：2026-12-11 范围：6 个检查器补齐自检；新增公共沙箱 2 个；修正 1 个检查器的真实 bug；给 1 个检查器加自检专用注入点</p>
+<h1 id="section-1">一、变更概述</h1>
+<h2 id="section-2">背景</h2>
+<p>2026-12-11 立规「写检查脚本必须同时写反向验证」，并落地了统一入口 <code>npm run selftest</code></p>
+<p>与 <code>verify_all</code> 第 24 项「检查器自检」。当时覆盖率是 <strong>5/11（45%）</strong>，余下 6 个检查器</p>
+<p>没有任何反向验证 —— 也就是说，<strong>这 6 个检查器改坏了不会有任何红灯</strong>。</p>
+<p>这不是理论风险。同一天就踩过三次：</p>
+<ul><li>检查器引用未定义标识符 → 每个被扫文件都报错，而 <code>node --check</code> 给 SYNTAX OK</li><li>首版子路径测试、首版 DELETE 测试<strong>两次返工</strong>，都是因为没做反向验证，</li></ul>
+<p>测试看起来通过但实际无效</p>
+<ul><li><code>execFileSync</code> 把退出码 1 当异常，<strong>只在反向验证时才暴露</strong></li></ul>
+<h2 id="section-3">目的</h2>
+<p>把剩下 6 个检查器的自检一次补齐到 100%，并保证每个自检都<strong>经过反向验证</strong>：</p>
+<p>故意改坏被测检查器的一条判据，确认自检真的会红。</p>
+<h2 id="section-4">影响范围</h2>
+<table>
+<thead><tr><th>类别</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>生产代码（<code>shared/</code>、<code>server/</code>、<code>public/</code>）</td><td><strong>零改动</strong></td></tr>
+<tr><td>被测检查器</td><td>2 个有改动，均已在第三节单列，且<strong>默认行为逐字节不变</strong>（已实测）</td></tr>
+<tr><td>体检项数</td><td>仍 24 项，不增不减</td></tr>
+<tr><td>体检结论</td><td>从「已知待办 1」不变；「检查器自检」项从 <code>·</code> KNOWN 变 <code>✓</code> PASS</td></tr>
+</tbody></table>
+<h1 id="section-5">二、详细变更清单</h1>
+<h2 id="section-6">2.1 新增：公共沙箱（2 个）</h2>
+<table>
+<thead><tr><th>文件</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>tests/helpers/sandbox_checker.mjs</code></td><td>导出 <code>makeSandbox(tag)</code> / <code>checkerFingerprint(absPath)</code>，另含 <code>copyFrom</code> / <code>read</code>。供 <code>md:check</code>、<code>docs-diff</code>、<code>same_defs</code>、<code>deps</code> 用</td></tr>
+<tr><td><code>tests/helpers/route_sandbox.mjs</code></td><td>同接口的精简版，供 <code>v2api</code> / <code>comment</code> 用（两条路由类检查器共享一套夹具铺法）</td></tr>
+</tbody></table>
+<p><strong>为什么需要沙箱</strong>：<code>check_v2_api</code> / <code>check_comment_api</code> / <code>check_same_defs</code> / <code>check_deps_version</code></p>
+<p>都把 <code>ROOT = fileURLToPath(new URL('../', import.meta.url))</code> 写成模块级常量，</p>
+<p><strong>无法用参数指定项目根</strong>。自检必须把检查器复制到临时目录、按同样相对路径铺夹具、再从那里执行。</p>
+<p>这一步顺带验证了「脚本不依赖固定 cwd」。</p>
+<h2 id="section-7">2.2 新增：6 个自检 + 6 份夹具</h2>
+<table>
+<thead><tr><th>自检脚本</th><th>npm 入口</th><th>夹具</th><th>规模</th><th>被测检查器</th></tr></thead>
+<tbody>
+<tr><td><code>selftest_same_defs_20261211.mjs</code></td><td><code>verify:defs:selftest</code></td><td><code>same_defs_probes.json</code></td><td>19 夹具 / 197 断言</td><td><code>check_same_defs_20261207.mjs</code></td></tr>
+<tr><td><code>selftest_v2_api_20261211.mjs</code></td><td><code>check:v2api:selftest</code></td><td><code>v2_api_probes.json</code></td><td>9 / 80</td><td><code>check_v2_api_20261207.mjs</code></td></tr>
+<tr><td><code>selftest_comment_api_20261211.mjs</code></td><td><code>check:comment:selftest</code></td><td><code>comment_api_probes.json</code></td><td>11 / 90</td><td><code>check_comment_api_20261207.mjs</code></td></tr>
+<tr><td><code>selftest_deps_version_20261211.mjs</code></td><td><code>check:deps:selftest</code></td><td><code>deps_version_probes.json</code></td><td>14 / 101</td><td><code>check_deps_version.mjs</code></td></tr>
+<tr><td><code>test_changed_docs_content.py</code></td><td><code>check:docs-diff:selftest</code></td><td><code>docs_content_probes.json</code></td><td>37 / 79</td><td><code>check_changed_docs_content.py</code></td></tr>
+<tr><td><code>selftest_md_watch_20261211.mjs</code></td><td><code>md:check:selftest</code></td><td><code>md_watch_probes.json</code></td><td>27 / 81</td><td><code>md_watch_check.mjs</code></td></tr>
+</tbody></table>
+<p><strong>合计 117 个夹具 / 628 条断言。</strong></p>
+<h2 id="section-8">2.3 每个自检的五层结构</h2>
+<p>统一照 <code>selftest_sideeffect_checker_20261210.mjs</code>：</p>
+<table>
+<thead><tr><th>层</th><th>判什么</th><th>失败后果</th></tr></thead>
+<tbody>
+<tr><td>L0 语法</td><td><code>node --check</code> / <code>py_compile</code></td><td>记失败，但<strong>不作为健康证明</strong></td></tr>
+<tr><td>L1 门禁</td><td>检查器能否启动、退出码是否在 {0,1}、有无崩溃特征</td><td><strong>短路</strong>，后续夹具一个不跑，打印「没有结论」</td></tr>
+<tr><td>L2 逐夹具</td><td>每个夹具的判定与期望逐项比对</td><td>指名哪条断言、期望什么、实际什么</td></tr>
+<tr><td>L3 汇总同源</td><td>汇总数字 = 夹具推导值；人读输出与机器输出一致</td><td>记失败</td></tr>
+<tr><td>L4 确定性</td><td>同输入连跑两次结果一致</td><td>记失败</td></tr>
+</tbody></table>
+<p><strong>退出码三态</strong>：<code>0</code> 全过 / <code>1</code> 判据或行为不符 / <code>2</code> 检查器自身不可用或环境缺失。</p>
+<h2 id="section-9">2.4 修改：scripts/run_all_selftests_20261211.mjs</h2>
+<ul><li><code>SELFTESTS</code> 从 5 条扩到 11 条</li><li><code>MISSING</code> 从 6 条缩到 <strong><code>[]</code></strong>（空数组）</li><li>覆盖率从 45% 变 100%，输出不再打印缺口提示</li></ul>
+<h2 id="section-10">2.5 修改：package.json</h2>
+<p>新增 6 个 npm 入口（均为 <code>cmd:selftest</code> 命名，符合判据说明第七节的推荐写法）：</p>
+<p><code>verify:defs:selftest</code>、<code>check:v2api:selftest</code>、<code>check:comment:selftest</code>、</p>
+<p><code>check:deps:selftest</code>、<code>check:docs-diff:selftest</code>、<code>md:check:selftest</code>。</p>
+<h1 id="section-11">三、对被测脚本的两处改动（须单独评审）</h1>
+<h2 id="section-12">3.1 check_same_defs_20261207.mjs:385 —— 修一个真实 bug</h2>
+<table class="code"><tbody><tr><td>
+-    m = DECL_RE.exec(text);<br>+    m = DECL_RE.exec(scrubbed);
+</td></tr></tbody></table>
+<p><strong>这是 M-3 阶段 P2 修复的残余缺口，是我自己漏的。</strong></p>
+<p><code>DECL_RE</code> 带 <code>g</code> 标志，<code>lastIndex</code> 会承接上一轮位置。原实现只在<strong>第一处</strong>改成 <code>scrubbed</code>，</p>
+<p>循环里仍用 <code>text</code> 继续往后找 —— 于是「同一文件里排在真声明<strong>之后</strong>的块注释声明」照样命中。</p>
+<p><strong>实测复现</strong>：</p>
+<table class="code"><tbody><tr><td>
+源文件：const GHOST_ROLES = [&#x27;A&#x27;,&#x27;B&#x27;];  /* const GHOST_ROLES = [&#x27;C&#x27;,&#x27;D&#x27;]; */  const OTHER_ROLES = [...]<br>旧写法 exec(text)     → [GHOST_ROLES, GHOST_ROLES, OTHER_ROLES]   ← 块注释里的被扫到<br>新写法 exec(scrubbed) → [GHOST_ROLES, OTHER_ROLES]                ← 正确
+</td></tr></tbody></table>
+<p>后果：块注释里的旧值被当成第二个同名常量 → 判「内容不同」→ <strong>假 FAIL</strong>，</p>
+<p>正是 P2 要修的那种误报，只是换了个出现顺序。</p>
+<p><strong>风险评估：零。</strong> 已实测真仓库输出<strong>逐字节相同</strong>（<code>diff</code> 为空、退出码同为 0）。</p>
+<h2 id="section-13">3.2 check_deps_version.mjs —— 加自检专用注入点 WB_SELFTEST_DEPS_VIEW_INJECT</h2>
+<p><strong>为什么必须加</strong>：我原本的判断是「<code>NOT_EXACT</code> 可以离线测」，<strong>这个判断是错的</strong>。</p>
+<p><code>--offline</code> 在取 <code>latest</code> 之前就短路成 <code>LOCAL_ONLY</code>，导致</p>
+<p><code>OK / NOT_EXACT / DRIFT / NO_LATEST / UNKNOWN</code> <strong>五个判定一个都触达不到</strong>。</p>
+<p>而「<code>NOT_EXACT</code> 优先于 <code>DRIFT</code>」恰恰是最容易写反的判据 —— 写反了，提示的处置动作就是错的</p>
+<p>（该去改 range，却让人去升版本）。</p>
+<p>本地假 registry 不可行（<code>npm view</code> 由 npm 自身实现），所以在「查上游」这一步开一个口子。</p>
+<p><strong>改动边界（刻意收紧）</strong>：</p>
+<ul><li>只替换「<code>npm view</code> 返回什么字符串」，<strong>判定逻辑一行都没动</strong></li><li>注入文件按包名索引：顶层 key 是包名，值形如含 distTags / time / unpackedSize / error 四个字段的对象</li><li><code>error</code> 非空即模拟查询失败，用于触达 <code>UNKNOWN</code></li><li>整个 feature 只由一行进入主流程：<code>if (VIEW_INJECT) return injectedView(args);</code></li><li>不设环境变量时，走的仍是原来那条 <code>execFileSync</code></li></ul>
+<p><strong>实测默认行为不变（两种模式都比对过）</strong>：</p>
+<table>
+<thead><tr><th>模式</th><th>原版</th><th>新版</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>--offline</code></td><td>exit 0</td><td>exit 0</td><td><code>diff</code> 为空，逐字节相同</td></tr>
+<tr><td>联网</td><td>exit 0</td><td>exit 0</td><td><code>diff</code> 为空，逐字节相同</td></tr>
+</tbody></table>
+<p><strong>要回退</strong>：删掉 <code>WB_SELFTEST_DEPS_VIEW_INJECT</code> 相关段落即可；此时自检 L1 会以 <code>exit 2</code> 报</p>
+<p>「没有注入点」，不会静默通过。</p>
+<h1 id="section-14">三点五、注入点的防护（2026-12-11 追加，评审后定案）</h1>
+<h2 id="section-15">为什么加防护</h2>
+<p>评审时的实测暴露了注入点的真实风险：</p>
+<table class="code"><tbody><tr><td>
+不设变量：  dist-tags: latest=0.1.4    ← 真实<br>设变量后：  dist-tags: latest=9.9.9    ← 完全伪造，脚本照信不误
+</td></tr></tbody></table>
+<p>而 <code>verify_all</code> 第 14 项正是<strong>联网</strong>调用这个脚本 —— 变量一旦被误设，体检会报出</p>
+<p><strong>假 PASS</strong>。这是必须处理的。</p>
+<h2 id="section-16">最终决定：保留 + 四道防护</h2>
+<p>放弃「删除注入点」的方案，理由是删除的代价是<strong>永久失去 5 个核心判定的验证能力</strong></p>
+<p>（<code>OK / NOT_EXACT / DRIFT / NO_LATEST / UNKNOWN</code>），实测 14 个夹具里 5 个依赖注入，</p>
+<p>删掉后 <code>verdict</code> 覆盖从 7/7 掉到 2/7；而 <code>--offline</code> 在取 <code>latest</code> 之前就短路成</p>
+<p><code>LOCAL_ONLY</code>，这 5 个救不回来。</p>
+<p>一句话概括取舍：**注入点的风险是「可能被误用」，1 行环境变量剥离就能降到零；</p>
+<p>删除的代价是「永久失去 36% 的覆盖」，不可恢复。**</p>
+<h2 id="section-17">四道防护（均已实现并实测）</h2>
+<table>
+<thead><tr><th>#</th><th>防护</th><th>实现位置</th><th>效果</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><strong>体检侧主动剥离变量</strong></td><td><code>verify_all_20261207.mjs</code> 的 <code>run()</code> 新增 <code>stripEnv</code> 选项；第 14 项调用时传入两个变量名</td><td>体检<strong>结构上</strong>永远拿真实数据，不依赖「没人会设这个变量」的假设</td></tr>
+<tr><td>②</td><td><strong>注入生效时输出显著标记</strong></td><td><code>check_deps_version.mjs</code> 的 <code>main()</code> 头部，用井号框打印四行说明</td><td>误触发时<strong>一眼可见</strong>，不用去比对 <code>latest=9.9.9</code> 这种可疑数字</td></tr>
+<tr><td>③</td><td><strong>变量名加项目前缀</strong></td><td><code>DEPS_VIEW_INJECT</code> → <code>WB_SELFTEST_DEPS_VIEW_INJECT</code>；旧名仍兼容但额外警告</td><td>撞名概率趋近于零；兼容保留避免历史文档立刻失效</td></tr>
+<tr><td>④</td><td><strong>自检锁住标记的可见性</strong></td><td><code>selftest_deps_version_20261211.mjs</code> 新增 2 条断言</td><td>防止有人「精简输出」时把标记顺手删掉（删了不会有功能退化，最容易被删的防护）</td></tr>
+</tbody></table>
+<h2 id="section-18">防护①为什么是关键</h2>
+<p><code>verify_all</code> 的 <code>run()</code> 原先是所有检查共用的，直接在里面删变量会波及所有子进程，</p>
+<p>语义不清。改为 <code>opts.stripEnv</code> 只对需要的调用生效：</p>
+<table class="code"><tbody><tr><td>
+const r = run(&#x27;node&#x27;, [&#x27;scripts/check_deps_version.mjs&#x27;],<br>  { timeout: 120000, stripEnv: [&#x27;WB_SELFTEST_DEPS_VIEW_INJECT&#x27;, &#x27;DEPS_VIEW_INJECT&#x27;] });
+</td></tr></tbody></table>
+<p><strong>实测验证</strong>（这是决定性的证据）：</p>
+<table class="code"><tbody><tr><td>
+设 WB_SELFTEST_DEPS_VIEW_INJECT=伪造值 后：<br>  直接跑脚本  → 结论：1 / 1 个依赖需要处理   ← 被伪造<br>  跑体检      → ✓ 依赖版本 1 个依赖均等于 dist-tags.latest 且三处一致  ← 真实数据
+</td></tr></tbody></table>
+<p>旧变量名同样被剥离，且脚本会额外打印「你用的是旧变量名」的警告。</p>
+<h2 id="section-19">防护④的反向验证（两条都必须会红）</h2>
+<table>
+<thead><tr><th>改坏点</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>把标记整段 <code>if (false)</code> 掉</td><td>退出码 0→<strong>1</strong>，<code>✗ 注入生效时输出带显著标记</code></td></tr>
+<tr><td>把条件改成 <code>if (true)</code>（未注入也打标记）</td><td>退出码 0→<strong>1</strong>，<code>✗ 未注入时输出不带标记</code></td></tr>
+</tbody></table>
+<p>第二条是刻意的：如果只测「有标记」，条件写反（恒真）也能通过 —— 那样真实数据会被误标，</p>
+<p>人会开始怀疑自己的环境。<strong>双向都测才算锁住。</strong></p>
+<h1 id="section-20">三点六、自检中间产物污染（2026-12-11 追加修复）</h1>
+<h2 id="section-21">现象</h2>
+<p>评审后跑体检出现：</p>
+<table class="code"><tbody><tr><td>
+✗ 检查器自检  1 个自检失败（共 11 个）<br>  └ check:docs-diff:selftest  FAIL（退出码 1）
+</td></tr></tbody></table>
+<p>具体是 <code>L3 慢例没有在 output/md2docx 留下 HTML 中间产物 [残留：['_selftest_docchk_plain.html']]</code>。</p>
+<h2 id="section-22">根因（实测确认，非推断）</h2>
+<p>转换器把中间 HTML 固定写到<strong>共享的</strong> <code>output/md2docx/</code>。自检有两处判据缺陷叠加：</p>
+<ol><li><strong>清理判据</strong> <code>not html_preexisting</code> —— 跑之前不存在才删。于是**上次留下的文件</li></ol>
+<p>永远进不了清理列表、永远删不掉**。</p>
+<ol><li><strong>断言判据</strong>「目录里有没有 <code>_selftest_docchk_</code> 前缀」—— <strong>不区分是不是本次产生的</strong>。</li></ol>
+<p>后果：<strong>一次残留会永久污染之后每一次运行，自检无法自愈</strong>，只能 <code>rm</code> 手工解决。</p>
+<p>比红更糟 —— 长期红灯会让人无视这个自检。</p>
+<p>实测证据：</p>
+<table>
+<thead><tr><th>实验</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>目录干净时连跑 3 次</td><td>3 次全 PASS，残留 0（<strong>自检本身是对的</strong>）</td></tr>
+<tr><td>手工放 stale 文件再跑</td><td>立刻 FAIL，且跑完该文件<strong>仍在</strong></td></tr>
+<tr><td>清空 stale 再跑</td><td>恢复 PASS</td></tr>
+</tbody></table>
+<h2 id="section-23">修复</h2>
+<table>
+<thead><tr><th>#</th><th>改动</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>慢例开跑前 <code>sweep_stale_artifacts()</code>：清掉 <code>docs/</code> 与 <code>output/md2docx/</code> 下所有 <code>_selftest_docchk_*</code>，打印清理数量</td><td><code>test_changed_docs_content.py</code> 新增函数 + <code>layer2_slow_probes</code> 开头调用</td></tr>
+<tr><td>②</td><td>两条残留断言改为「跑完比开跑<strong>多出来</strong>的残留」，snapshot 在 sweep <strong>之后</strong>拍</td><td>同上，断言段</td></tr>
+</tbody></table>
+<p><strong>为什么按前缀删是安全的</strong>：<code>_selftest_docchk_</code> 只由 <code>html_artifact()</code> 与 fixture 的</p>
+<p><code>fileName</code> 生成，真实文档不用这个前缀。且只删 <code>.html</code> / <code>.docx</code> 两种扩展名，</p>
+<p><code>output/md2docx/</code> 里别人正常转换的产物一律不碰。</p>
+<h2 id="section-24">反向验证（双向）</h2>
+<table>
+<thead><tr><th>场景</th><th>期望</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>造 2 个 stale 残留（<code>output/</code> + <code>docs/</code>）</td><td>自动清掉并 PASS</td><td>✓ <code>清掉了上次遗留的 2 个中间产物</code></td></tr>
+<tr><td><code>finally</code> 不清理</td><td>必须红，列出本次新增残留</td><td>✓ <code>本次新增残留：['_selftest_docchk_baretag.html', ...]</code>，退出码 1</td></tr>
+<tr><td>人为往 <code>docs/</code> 塞一个本次残留</td><td>必须红</td><td>✓ <code>本次新增残留：['_selftest_docchk_inject.docx']</code>，退出码 1</td></tr>
+</tbody></table>
+<p><strong>过程中我自己犯过一个错并修掉</strong>：<code>docs/</code> 那条最初写成</p>
+<p><code>not any(...) or not docx_left</code>，<code>or</code> 让它在「本来就没残留」时恒真 —— 是空断言。</p>
+<p>反向验证时发现它不红才暴露出来。</p>
+<h2 id="section-25">结果</h2>
+<p><code>npm run verify:quick</code> → <code>结论：PASS　24 项检查　失败 0</code>。</p>
+<h1 id="section-26">四、判据订正（本文档附带）</h1>
+<p><code>docs/检查器自检判据说明_六检查器_20261211.md</code> 里两处判据被自检<strong>实测推翻</strong>，已在 3.3 节加订正块：</p>
+<table>
+<thead><tr><th>#</th><th>原写</th><th>实测</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><code>endsWith</code> 的后缀匹配，<code>/prefix/api/x/y</code> 也算命中</td><td><strong>miss</strong>。实现是 <code>^[^/]<em></code> + 转义后缀，<code>[^/]</em></code> 不能跨斜杠，而绝对路径必以 <code>/</code> 开头 → 前缀恒为空，等价于<strong>精确匹配</strong></td><td>原判据过宽，实际更严格（好事）。自检按实测锁定</td></tr>
+<tr><td>②</td><td>正则末尾拼成 <code>$$</code> 会<strong>全部失配</strong></td><td><code>new RegExp('^a$$').test('a') === true</code>，<code>$$</code> 与 <code>$</code> <strong>完全等价</strong>，行为面不可观测</td><td>自检改用「<code>--verbose</code> 来源列原文逐字相等」来锁 <code>$</code> 剥离</td></tr>
+</tbody></table>
+<h1 id="section-27">五、上线与验证步骤</h1>
+<h2 id="section-28">5.1 验证命令</h2>
+<table class="code"><tbody><tr><td>
+npm run selftest      # 应输出：自检 11 个：通过 11 / 失败 0 / 自身异常 0<br>                      #         检查器共 11 个，有自检 11 个（覆盖率 100%）<br>npm run verify:quick  # 应输出：结论：PASS　24 项检查　失败 0
+</td></tr></tbody></table>
+<h2 id="section-29">5.2 逐项复核（建议）</h2>
+<table class="code"><tbody><tr><td>
+npm run verify:defs:selftest     # 19 夹具 / 197 断言<br>npm run check:v2api:selftest     #  9 / 80<br>npm run check:comment:selftest   # 11 / 90<br>npm run check:deps:selftest      # 14 / 101（含「分支覆盖 7/7」行）<br>npm run check:docs-diff:selftest # 37 / 79<br>npm run md:check:selftest        # 27 / 81
+</td></tr></tbody></table>
+<h2 id="section-30">5.3 反向验证记录（全部在副本上做，跑完删副本）</h2>
+<table>
+<thead><tr><th>改坏点</th><th>自检</th><th>退出码</th><th>变红断言</th></tr></thead>
+<tbody>
+<tr><td><code>ALLOW</code> 里删 <code>'br'</code></td><td>md:check</td><td>0→1</td><td><code>bare_angle_whitelist</code> code 集合</td></tr>
+<tr><td><code>TODO</code> 正则改宽</td><td>md:check</td><td>0→1</td><td><code>todo_discussion_tone</code></td></tr>
+<tr><td><code>if (isMain)</code> 去掉</td><td>md:check</td><td>0→<strong>2</strong></td><td>门禁拦下「import 时执行了 main」</td></tr>
+<tr><td><code>ANGLE_HINT</code> → <code>ZZZ</code></td><td>docs-diff</td><td>0→1</td><td>5 条，含慢例 suspect/分级全错</td></tr>
+<tr><td><code>EVIDENCE_WINDOW</code> 2→3</td><td>docs-diff</td><td>0→1</td><td>3 条，±3 行边界漏报</td></tr>
+<tr><td>删 <code>core.quotepath=false</code></td><td>docs-diff</td><td>0→1</td><td>3 条，中文路径全被转义</td></tr>
+<tr><td><code>suspect</code> 恒 <code>True</code></td><td>docs-diff</td><td>0→1</td><td>5 条，WARN 分支被吃掉</td></tr>
+<tr><td>删 endsWith 来源</td><td>v2api</td><td>0→1</td><td>16 条</td></tr>
+<tr><td>把 <code>startsWith</code> 当路由</td><td>v2api</td><td>0→1</td><td>5 条</td></tr>
+<tr><td>HTML 路径改错</td><td>v2api</td><td>0→<strong>2</strong></td><td>门禁短路，一个夹具都没跑</td></tr>
+<tr><td>删 <code>includes('*') continue</code></td><td>comment</td><td>0→1</td><td>5 条</td></tr>
+<tr><td>字符集去掉 <code>*</code></td><td>comment</td><td>0→1</td><td>抓到残段 <code>/api/v2/group/</code></td></tr>
+<tr><td><code>stripComments(text)</code>→<code>text</code></td><td>verify:defs</td><td>0→1</td><td>4 条，<code>block_comment_ignored</code></td></tr>
+<tr><td><code>exec(scrubbed)</code>→<code>exec(text)</code></td><td>verify:defs</td><td>0→1</td><td>同上（decls 4 vs 5）</td></tr>
+<tr><td>走兜底退出码改 0</td><td>verify:defs</td><td>0→1</td><td><code>fallback_used</code></td></tr>
+<tr><td><code>LOCK_MISMATCH</code> 只认 <code>OK</code></td><td>check:deps</td><td>0→1</td><td>6 条，含「不得说全部健康」</td></tr>
+<tr><td><code>NOT_EXACT</code> 改成 <code>DRIFT</code></td><td>check:deps</td><td>0→1</td><td>4 条，含分支覆盖 <code>[NOT_EXACT]</code></td></tr>
+</tbody></table>
+<p><strong>其中三条是复现真实历史回归</strong>：块注释假 FAIL（P2）、离线不一致报「全部健康」（2026-12-07）、</p>
+<p><code>startsWith</code> 被当路由（本来会漏报真实缺失）。</p>
+<h1 id="section-31">六、注意事项与风险提示</h1>
+<h2 id="section-32">6.1 已知噪音</h2>
+<p><code>selftest:aclclaim</code> 依赖 <code>127.0.0.1:4174</code> 在线服务，服务未起或正忙时会红一次，复跑即过。</p>
+<p><strong>与本轮改动无关</strong>，但会让 <code>npm run selftest</code> 偶发红 —— 看到它红时先确认服务状态。</p>
+<h2 id="section-33">6.2 两条已记档的口径不一致</h2>
+<ol><li><strong>br 标签的双重身份</strong> —— <strong>已于 2026-12-11 修复</strong>（见 §6.2.1）。</li></ol>
+<p>原状：<code>md_watch_check</code> 的白名单把 br 当合法 HTML（不报 <code>BARE-ANGLE</code>），</p>
+<p>但 <code>md2docx</code> 转换器把它的字面量算成「缺失内容」。</p>
+<p>当时记的是「目前没造成误报」——<strong>这个判断是错的</strong>，实测会误报，见下。</p>
+<ol><li><strong><code>ANGLE_HINT</code> 只匹配左尖括号后接 ASCII 字母</strong>：左尖括号加「对应 cmd」这种后接汉字的探测不到，</li></ol>
+<p>真丢内容只报 <code>WARN</code> 不报 <code>FAIL</code>。已在 <code>md:check</code> 与 <code>docs-diff</code> 两个自检里</p>
+<p><strong>锁住当前行为</strong>（有专门夹具），判据修正另立任务。<strong>仍未修</strong>。</p>
+<h3 id="section-34">6.2.1 br 标签：实测确认是误报，已修</h3>
+<p><strong>原记档说「目前没造成误报」，实测推翻了这个说法。</strong></p>
+<p>2026-12-11 用一份只含 <code>第一行<br>第二行</code> 的 md 跑 <code>check_one()</code>，结果：</p>
+<table class="code"><tbody><tr><td>
+missing: 1, suspect: True  →  判定 FAIL
+</td></tr></tbody></table>
+<p>而 <code>md_watch_check.mjs</code> 对同一份文档判「无问题」（<code><br></code> 在它的 <code>ALLOW</code> 白名单里）。</p>
+<p>两条判据给出相反结论 —— 12 份现有文档含 <code><br></code>，任何一份被改动都会踩到。</p>
+<p><strong>根因</strong>：<code>has_angle_suspect()</code> 只有一行 <code>bool(ANGLE_HINT.search(s))</code>，</p>
+<p>正则 <code>/&lt;[A-Za-z]/</code> 对 <code>&lt;br</code> 成立，于是把合法 HTML 判成了「会被转换器吞掉的伪标签」。</p>
+<p><strong>修法（只改判定层，不动转换器）</strong>：</p>
+<ul><li>挖掉围栏代码块与行内代码（与 <code>md_watch_check</code> 的 <code>maskCode()</code> 同口径）</li></ul>
+<p>—— 反引号里的是<strong>字面量示例</strong>，本来就不参与转换</p>
+<ul><li>排除 <code>ALLOW_HTML</code> 白名单（<code>br</code> / <code>b</code> / <code>span</code> / <code>div</code> / <code>figure</code> / <code>w:pgMar</code> 等真 HTML 与 Word XML）</li><li><strong>保留裸占位符的可疑性</strong>：<code>&lt;projectId&gt;</code> / <code>&lt;url&gt;</code> / <code>&lt;path&gt;</code> / <code>&lt;yyyy-mm-dd&gt;</code> 这类没包反引号的</li></ul>
+<p>仍是真问题（全库约 20 个），不能因为修 br 一起放过</p>
+<p><strong>效果</strong>：含 <code><br></code> 的文档从 <code>FAIL</code> 降为 <code>WARN</code>（missing 确实 &gt;0 —— 转换器仍然吞字面量，</p>
+<p>但不再当成「真丢内容」的强证据）。12 份现有文档全部不再误判。</p>
+<p><strong>为什么不改转换器</strong>：改 <code>md2docx_batch.py</code> 让 <code><br></code> 不算缺失，会牵动三件套全部重生成，</p>
+<p>影响面远大于修一个判定函数。转换器吞字面量这件事仍会以 <code>WARN</code> 呈现，不被隐藏。</p>
+<p><strong>新增 8 条断言锁住</strong>（<code>test_changed_docs_content.py</code> 的 <code>layer2_angle_suspect</code>）：</p>
+<p><code><br></code> 不可疑 / 反引号内不可疑 / 代码块内不可疑 / 裸 <code>&lt;url&gt;</code> 仍可疑 /</p>
+<p>裸 <code>&lt;projectId&gt;</code> 仍可疑 / <strong><code><br></code> 与裸 <code>&lt;projectId&gt;</code> 并存仍可疑</strong> / <code>&lt;span&gt;</code> 不可疑。</p>
+<p>另有慢例夹具 <code>br_tag_warn_not_fail</code> 锁端到端分级。</p>
+<p>反向验证两轮：删 <code>br</code> 白名单 → 3 条红；去掉代码挖空 → 1 条红。</p>
+<h2 id="section-35">6.3 EXCLUDE_HINT 与 EXCLUDE 不相等</h2>
+<p><code>check_changed_docs_content.py</code> 的 <code>EXCLUDE_HINT</code>（4 条）是 <code>md2docx_batch.py</code> 的</p>
+<p><code>EXCLUDE</code>（9 条）的<strong>真子集</strong>，不是相等。自检断言的是 <code>⊆</code>（必须成立），</p>
+<p>并把差集 5 条打成参考行。</p>
+<p><strong>为什么不直接断言相等</strong>：<code>check_one()</code> 是「显式传单个文件」调用，<code>EXCLUDE</code> 只在</p>
+<p><code>--all-a-b</code> 分支生效，所以那 5 条<strong>不会真的空跑</strong>，风险低于判据文档里的描述。</p>
+<p>若要严格对齐需另立任务补 5 条。</p>
+<h2 id="section-36">6.4 自检的临时目录</h2>
+<p>全部落 <code>os.tmpdir()</code>，<code>finally</code> 清理。<strong>不要改成 <code>/tmp/</code></strong> ——</p>
+<p>Windows 下那是 Git Bash 虚拟路径，Node 看不到（<code>path.isAbsolute</code> 返回 true 但文件不存在），</p>
+<p>已踩过。</p>
+<h1 id="section-37">七、回滚</h1>
+<table>
+<thead><tr><th>场景</th><th>操作</th></tr></thead>
+<tbody>
+<tr><td>只想回退某个注入点</td><td>删 <code>check_deps_version.mjs</code> 里 <code>WB_SELFTEST_DEPS_VIEW_INJECT</code> 段落；对应自检会 <code>exit 2</code> 报「没有注入点」</td></tr>
+<tr><td>只想回退 <code>check_same_defs</code> 那一行</td><td><code>git checkout</code> 该文件；<code>verify:defs:selftest</code> 会在 <code>block_comment_ignored</code> 夹具上红（<strong>这是预期的</strong>，因为它测的就是那个 bug）</td></tr>
+<tr><td>整体回退</td><td><code>git revert</code> 本次提交；<code>run_all_selftests</code> 的 <code>MISSING</code> 需手动补回 6 条</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

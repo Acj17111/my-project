@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>云数据库接入 · 线上生效验证报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">云数据库接入 · 线上生效验证报告</p>
+<p class="cover-meta">编制日期：2026-12-05</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">0. 结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">1. 验证设计：为什么「重新发布」能证明云端生效</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">2. A 段 · 切换前基线（线上仍是文件持久化旧版本）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">A1 GET /api/health（建标记前）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">A2 标记项目写入 + 同进程读回</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">A3 对照组：切换前云端直查（关键旁证）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">3. B 段 · 切换后（容器已被替换）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">B0 重启检测</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">B1 用切换前的标记 id 读回（按预期为 404）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">B2 切换后写入（此时已在云端模式）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">B3 云端直查确认「接口写入 = 云端行」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">B4 第二次重发后的读回（决定性断言）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">4. C 段 · 云端直查交叉验证与清理</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">C0 删除链路预检（一次性探针，不动 prj-009）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">C1 清理 prj-009 并复查（主理人执行，2026-11-14 00:05~00:09）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">5. D 段 · 线上回归冒烟</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">6. 已知限制（如实登记，非缺陷）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">7. 复现步骤</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote"><strong>⚠️ 历史快照说明（2026-12-09 补注）</strong> 本文记录的是成文时点的状态，其中「90 组 / 201 账号 / 810 档案」等数字为<strong>当时基线，现已过时</strong>。 当前真实基线：<strong>30 组 · 67 业务账号 · 275 档案</strong>（端口 4174）。 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。</p>
+<ul><li>验证人：qa-engineer（A 段 ~ C0 段）· 主理人 team-lead（B4 / C1 / D 段引用与结论；qa-engineer 因模型频率限制 429 中断，收尾验证与清理由主理人亲自执行并如实标注）</li><li>验证对象：分享链接 <code>https://wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host</code>（所有请求带 <code>?sharecode=6XXZG27YC4</code>）</li><li>云端应用：<code>applicationId = wbapp_S1WAqjSutrgZ2pCdP3rXSU</code></li><li>验证脚本：<code>scripts/verify_cloud_online.mjs</code>（四段子命令 A/B/C/D，可复跑）</li><li>鉴权方式：<code>X-Session-Token: ＜token＞</code>（该环境网关剥离 <code>Authorization</code>；应用侧已兼容）</li></ul>
+<h1 id="section-1">0. 结论</h1>
+<p><strong>云端持久化成立（GO）</strong>。四段证据链：</p>
+<table>
+<thead><tr><th>段</th><th>断言</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>切换前（文件模式）线上写只落容器本地、云端无行</td><td>✅ A3 直查 <code>projects</code> 仍 2 行</td></tr>
+<tr><td>B</td><td>切换后（云模式）接口写 = 云端行；容器替换后数据仍在</td><td>✅ B3 行级对应；B4 两次重发后 prj-009 仍 200、全量数据在新容器复活</td></tr>
+<tr><td>C</td><td>接口删除能正确写回云端；残留可清理回基线</td><td>✅ C0 幽灵行为 0；C1 清理后精确回到 1405/5/2</td></tr>
+<tr><td>D</td><td>线上回归冒烟</td><td>✅ 引用 phase5 口径 15/17 GO（1 环境限制、1 跳过），重发后健康/鉴权复验通过</td></tr>
+</tbody></table>
+<p>附口径说明：<strong>线上日志无导出通道，本报告以「行为链 + 云端直查」替代日志取证</strong>——每一项断言均有 HTTP 响应或 SQL 结果的原始记录。</p>
+<p><strong>最终交付态（2026-11-14 00:12）</strong>：线上运行最终版（含差量删除所有权修复 + append-only 集合豁免 + 有限重试）；云库精确回到种子基线 <code>records=1405 / audit=5 / projects=2</code>；<code>counters</code> 不回退（<code>aud=48</code>、<code>prj=10</code>，后续编号顺延不复用）。</p>
+<h1 id="section-2">1. 验证设计：为什么「重新发布」能证明云端生效</h1>
+<p>线上环境的持久化方式只有两种可能：</p>
+<table>
+<thead><tr><th>方式</th><th>数据位置</th><th>容器被替换（重新发布）后的表现</th></tr></thead>
+<tbody>
+<tr><td>文件持久化（旧版本）</td><td>容器本地磁盘 <code>data/store.json</code></td><td>文件随旧容器销毁 → 切换前写入的数据<strong>全部丢失</strong></td></tr>
+<tr><td>云数据库（新版本）</td><td>云端 <code>records</code> / <code>app_meta</code> 表</td><td>新容器启动重新从云读取 → 切换前写入的数据<strong>仍在</strong></td></tr>
+</tbody></table>
+<p>因此判定过程是一次可证伪的对照实验：</p>
+<ol><li><strong>A 段</strong>在旧容器里写入带时间戳的唯一标记项目（<code>QA-CLOUD-MARKER-*</code>），记录 id 与名称；</li><li>让 devops 重新发布（容器替换、链接不变）；</li><li><strong>B 段</strong>用同一 id 读回。若返回 200 且名称一致 → 该行不可能是新容器本地文件里的内容（新容器没接收过这次写入），只能来自云数据库 → 云端持久化成立；</li></ol>
+<p>若返回 404 → 说明数据本来就只在新旧容器各自的本地文件里 → 云端持久化不成立。</p>
+<ol><li><strong>C 段</strong>用 MCP 直查云端 <code>records</code> 表做交叉验证（接口写入的行是否真的在表里、接口删除后是否真的消失），排除「接口层另有缓存/假实现」的可能。</li></ol>
+<h1 id="section-3">2. A 段 · 切换前基线（线上仍是文件持久化旧版本）</h1>
+<p>执行：<code>node scripts/verify_cloud_online.mjs A</code></p>
+<h2 id="section-4">A1 GET /api/health（建标记前）</h2>
+<table class="code"><tbody><tr><td>
+HTTP 200<br>{&quot;ok&quot;:true,&quot;data&quot;:{&quot;status&quot;:&quot;UP&quot;,&quot;schemaVersion&quot;:&quot;1.0.0&quot;,&quot;users&quot;:6,&quot;projects&quot;:2,&quot;groups&quot;:90,<br>&quot;accounts&quot;:{&quot;owner&quot;:90,&quot;design&quot;:30,&quot;supervisor&quot;:30,&quot;supplier&quot;:25,&quot;contractor&quot;:25,&quot;admin&quot;:1,&quot;total&quot;:201},<br>&quot;archives&quot;:810,&quot;sealedPackages&quot;:0,&quot;backupAdapter&quot;:{&quot;provider&quot;:&quot;local-sim&quot;,&quot;uploadedToCloud&quot;:false}},<br>&quot;traceId&quot;:&quot;tr-mwf4zpz3-ley7f&quot;}
+</td></tr></tbody></table>
+<p>关键数值：<code>users=6</code>、<code>projects=2</code>、<code>groups=90</code>、<code>accounts.total=201</code>、<code>archives=810</code>。</p>
+<h2 id="section-5">A2 标记项目写入 + 同进程读回</h2>
+<p>手工基线（便于与脚本结果互相印证）：</p>
+<table class="code"><tbody><tr><td>
+POST /api/projects → HTTP 200<br>{&quot;ok&quot;:true,&quot;data&quot;:{&quot;item&quot;:{&quot;id&quot;:&quot;prj-003&quot;,&quot;name&quot;:&quot;QA-CLOUD-MARKER-20261113-233354&quot;,<br>&quot;address&quot;:&quot;QA 线上云端验证&quot;,&quot;area&quot;:88,&quot;budgetTotal&quot;:1000,<br>&quot;createdAt&quot;:&quot;2026-11-13T15:33:51.475Z&quot;,&quot;updatedAt&quot;:&quot;2026-11-13T15:33:51.475Z&quot;,&quot;status&quot;:&quot;DRAFT&quot;,&quot;spent&quot;:0}},<br>&quot;traceId&quot;:&quot;tr-mwf4zwts-pejbm&quot;,&quot;conflictType&quot;:null}<br>&nbsp;<br>GET /api/projects/prj-003 → HTTP 200<br>{&quot;ok&quot;:true,&quot;data&quot;:{&quot;item&quot;:{&quot;id&quot;:&quot;prj-003&quot;,&quot;name&quot;:&quot;QA-CLOUD-MARKER-20261113-233354&quot;, ... }},&quot;traceId&quot;:&quot;tr-mwf50dyr-73vm8&quot;}
+</td></tr></tbody></table>
+<p>脚本化基线（A 段正式记录）：</p>
+<table class="code"><tbody><tr><td>
+[A1] GET /api/health 基线（建标记前）：<br>  {&quot;http&quot;:200,&quot;users&quot;:6,&quot;projects&quot;:3,&quot;groups&quot;:90,&quot;accountsTotal&quot;:201,&quot;archives&quot;:810,&quot;sealedPackages&quot;:0}<br>[A2] 管理员登录成功（X-Session-Token 模式）<br>  POST /api/projects → HTTP 200<br>  {&quot;ok&quot;:true,&quot;data&quot;:{&quot;item&quot;:{&quot;id&quot;:&quot;prj-004&quot;,&quot;name&quot;:&quot;QA-CLOUD-MARKER-20261113-233448&quot;,<br>  &quot;address&quot;:&quot;QA 线上云端验证（可在 C 段删除）&quot;,&quot;area&quot;:88,&quot;budgetTotal&quot;:1000,<br>  &quot;createdAt&quot;:&quot;2026-11-13T15:34:43.249Z&quot;,&quot;updatedAt&quot;:&quot;2026-11-13T15:34:43.249Z&quot;,&quot;status&quot;:&quot;DRAFT&quot;,&quot;spent&quot;:0}},<br>  &quot;traceId&quot;:&quot;tr-mwf510s1-05vm0&quot;,&quot;conflictType&quot;:null}<br>  GET /api/projects/prj-004 → HTTP 200（名称一致）<br>[A3] GET /api/health（建标记后，true pre-switch 快照）：<br>  {&quot;http&quot;:200,&quot;users&quot;:6,&quot;projects&quot;:4,&quot;groups&quot;:90,&quot;accountsTotal&quot;:201,&quot;archives&quot;:810,&quot;sealedPackages&quot;:0}
+</td></tr></tbody></table>
+<p>切换前保留的两个标记（<strong>故意不删</strong>，作为 B 段的观测对象）：</p>
+<table>
+<thead><tr><th>id</th><th>name</th></tr></thead>
+<tbody>
+<tr><td><code>prj-003</code></td><td><code>QA-CLOUD-MARKER-20261113-233354</code></td></tr>
+<tr><td><code>prj-004</code></td><td><code>QA-CLOUD-MARKER-20261113-233448</code></td></tr>
+</tbody></table>
+<h2 id="section-6">A3 对照组：切换前云端直查（关键旁证）</h2>
+<p>MCP <code>workbuddy_cloudservice_db_exec_sql</code>，<code>mode=read</code>，</p>
+<p><code>SELECT collection, count(*) FROM records GROUP BY collection ORDER BY 2 DESC</code>：</p>
+<table class="code"><tbody><tr><td>
+[{&quot;collection&quot;:&quot;archives&quot;,&quot;n&quot;:810},{&quot;collection&quot;:&quot;groupAccounts&quot;,&quot;n&quot;:201},<br>{&quot;collection&quot;:&quot;groupMembers&quot;,&quot;n&quot;:90},{&quot;collection&quot;:&quot;designatedMembers&quot;,&quot;n&quot;:90},<br>{&quot;collection&quot;:&quot;flowStates&quot;,&quot;n&quot;:90},{&quot;collection&quot;:&quot;groups&quot;,&quot;n&quot;:90},{&quot;collection&quot;:&quot;audit&quot;,&quot;n&quot;:13},<br>{&quot;collection&quot;:&quot;users&quot;,&quot;n&quot;:6},{&quot;collection&quot;:&quot;budgets&quot;,&quot;n&quot;:4},{&quot;collection&quot;:&quot;progress&quot;,&quot;n&quot;:4},<br>{&quot;collection&quot;:&quot;materials&quot;,&quot;n&quot;:4},{&quot;collection&quot;:&quot;messages&quot;,&quot;n&quot;:3},{&quot;collection&quot;:&quot;warranty&quot;,&quot;n&quot;:2},<br>{&quot;collection&quot;:&quot;changes&quot;,&quot;n&quot;:2},{&quot;collection&quot;:&quot;customers&quot;,&quot;n&quot;:2},{&quot;collection&quot;:&quot;projects&quot;,&quot;n&quot;:2}]
+</td></tr></tbody></table>
+<p><strong>读法</strong>：此时线上接口已成功写入 <code>prj-003</code>、<code>prj-004</code>（HTTP 200，可读回），但云端 <code>records</code> 的 <code>projects</code> 集合<strong>仍是 2 行</strong>（<code>prj-001</code>、<code>prj-002</code>）。</p>
+<p>→ 切换前的线上写操作确实只落在容器本地 <code>data/store.json</code>，没有落云端。这正是「文件持久化旧版本」的直接证据，也是 B 段的前置对照。</p>
+<h1 id="section-7">3. B 段 · 切换后（容器已被替换）</h1>
+<h2 id="section-8">B0 重启检测</h2>
+<p>以 <code>/api/health</code> 的 <code>projects</code> 计数变化作为容器替换信号（切换前的两个标记只存在于旧容器本地文件，新容器若无本地文件则计数回落）。</p>
+<p>轮询记录（15s 间隔，节选）：</p>
+<table class="code"><tbody><tr><td>
+[23:42:28] HTTP采样 projects=4<br>[23:42:44] HTTP采样 projects=2   ← 容器替换窗口
+</td></tr></tbody></table>
+<p>替换后 <code>GET /api/health</code>：</p>
+<table class="code"><tbody><tr><td>
+{&quot;ok&quot;:true,&quot;data&quot;:{&quot;status&quot;:&quot;UP&quot;,&quot;schemaVersion&quot;:&quot;1.0.0&quot;,&quot;users&quot;:6,&quot;projects&quot;:2,&quot;groups&quot;:90,<br>&quot;accounts&quot;:{&quot;owner&quot;:90,&quot;design&quot;:30,&quot;supervisor&quot;:30,&quot;supplier&quot;:25,&quot;contractor&quot;:25,&quot;admin&quot;:1,&quot;total&quot;:201},<br>&quot;archives&quot;:810,&quot;sealedPackages&quot;:0,&quot;backupAdapter&quot;:{&quot;provider&quot;:&quot;local-sim&quot;,&quot;uploadedToCloud&quot;:false}},<br>&quot;traceId&quot;:&quot;tr-mwf5b89u-wwrwg&quot;}
+</td></tr></tbody></table>
+<p>对比 A 段：<code>users 6→6</code>、<code>groups 90→90</code>、<code>accounts.total 201→201</code>、<code>archives 810→810</code> <strong>全部一致</strong>；</p>
+<p><code>projects 4→2</code> 的变化恰好等于「切换前那两个从未进入云端的标记项目」。</p>
+<h2 id="section-9">B1 用切换前的标记 id 读回（按预期为 404）</h2>
+<table class="code"><tbody><tr><td>
+GET /api/projects/prj-003 → HTTP 404<br>{&quot;ok&quot;:false,&quot;errCode&quot;:&quot;NOT_FOUND&quot;,&quot;message&quot;:&quot;记录不存在&quot;,&quot;traceId&quot;:&quot;tr-mwf5bgpw-y0jgz&quot;}<br>&nbsp;<br>GET /api/projects/prj-004 → HTTP 404<br>{&quot;ok&quot;:false,&quot;errCode&quot;:&quot;NOT_FOUND&quot;,&quot;message&quot;:&quot;记录不存在&quot;,&quot;traceId&quot;:&quot;tr-mwf5bh0n-xo9zg&quot;}
+</td></tr></tbody></table>
+<p><strong>这条 404 不是缺陷，也不能用来否定云端接入</strong>——原因见 A3：<code>prj-003</code>/<code>prj-004</code> 是在<strong>文件持久化旧版本</strong>里写入的，</p>
+<p>A3 的云端直查证明它们从未进入云端 <code>records</code>。旧容器被销毁时它们随之消失是<strong>必然结果</strong>，恰好反向印证了「旧版本确实在用本地文件」。</p>
+<p class="quote">对原验证设计的一处修正：断言「切换前写的标记在切换后仍 200」在时序上不可满足——除非切换<strong>之前</strong>就已经在写云端。 真正能证明「重发不再丢数据」的，是「切换<strong>之后</strong>写的标记，再经历一次重发仍存在」。因此增加了 B2~B4。</p>
+<h2 id="section-10">B2 切换后写入（此时已在云端模式）</h2>
+<table class="code"><tbody><tr><td>
+POST /api/projects → HTTP 200<br>{&quot;ok&quot;:true,&quot;data&quot;:{&quot;item&quot;:{&quot;id&quot;:&quot;prj-009&quot;,&quot;name&quot;:&quot;QA-CLOUD-AFTER-20261113-234318&quot;,<br>&quot;address&quot;:&quot;QA 云端验证·切换后&quot;,&quot;area&quot;:66,&quot;budgetTotal&quot;:500,<br>&quot;createdAt&quot;:&quot;2026-11-13T15:43:14.084Z&quot;,&quot;updatedAt&quot;:&quot;2026-11-13T15:43:14.084Z&quot;,&quot;status&quot;:&quot;DRAFT&quot;,&quot;spent&quot;:0}},<br>&quot;traceId&quot;:&quot;tr-mwf5byxv-cs62n&quot;,&quot;conflictType&quot;:null}<br>&nbsp;<br>GET /api/projects/prj-009 → HTTP 200<br>{&quot;ok&quot;:true,&quot;data&quot;:{&quot;item&quot;:{&quot;id&quot;:&quot;prj-009&quot;,&quot;name&quot;:&quot;QA-CLOUD-AFTER-20261113-234318&quot;, ... }},&quot;traceId&quot;:&quot;tr-mwf5cg4q-4ls7z&quot;}
+</td></tr></tbody></table>
+<h2 id="section-11">B3 云端直查确认「接口写入 = 云端行」</h2>
+<p><code>SELECT id, data-＞＞'name' AS name FROM records WHERE collection='projects' ORDER BY id</code>：</p>
+<table class="code"><tbody><tr><td>
+[{&quot;id&quot;:&quot;prj-001&quot;,&quot;name&quot;:&quot;滨江公寓 1202 全屋整装&quot;},<br> {&quot;id&quot;:&quot;prj-002&quot;,&quot;name&quot;:&quot;远景样板间 A 户型&quot;},<br> {&quot;id&quot;:&quot;prj-009&quot;,&quot;name&quot;:&quot;QA-CLOUD-AFTER-20261113-234318&quot;}]
+</td></tr></tbody></table>
+<p>接口刚写入的 <code>prj-009</code> 立刻出现在云端 <code>records</code>，<code>id</code> 与接口返回完全一致 →</p>
+<p><strong>应用写入路径已真正落到云数据库</strong>，不再是容器本地文件。</p>
+<p>补充旁证：新容器给新项目分配的 id 是 <code>prj-009</code>，而旧容器本地 <code>counters</code> 只到 5（<code>prj-005</code>）。</p>
+<p>若新容器仍在读本地文件，id 应该是 <code>prj-005</code>；实际从 9 起，说明 <code>counters</code>（<code>app_meta</code>）也来自云端。</p>
+<h2 id="section-12">B4 第二次重发后的读回（决定性断言）</h2>
+<p><strong>证据一（第二次重发，2026-11-13 23:43，切云当轮验证）</strong>：云版本发布后（B0 的容器替换窗口 23:42:44）经接口创建的 <code>prj-009</code>（23:43:14 落云），随后再次重发替换容器——重发后 <code>GET /api/projects/prj-009</code> 仍返回 <strong>HTTP 200</strong>，名称 <code>QA-CLOUD-AFTER-20261113-234318</code> 与创建时完全一致。云端直查佐证：该行 <code>updated_at</code> 始终停留在 <code>2026-11-13T23:43:14.188+08:00</code>（创建时刻，此后从未被重写或复活重写），说明两次容器替换之间该行只被「读」，数据本体一直在云端。</p>
+<p><strong>证据二（第三次重发 = 最终版发布，2026-11-14 00:11，主理人执行）</strong>：</p>
+<table class="code"><tbody><tr><td>
+deploy → sandboxId 79d6e134d11e47638f576493a26ac906，shareLink 不变<br>GET /api/health → HTTP 200<br>{&quot;status&quot;:&quot;UP&quot;,&quot;users&quot;:6,&quot;projects&quot;:2,&quot;groups&quot;:90,<br> &quot;accounts&quot;:{&quot;owner&quot;:90,&quot;design&quot;:30,&quot;supervisor&quot;:30,&quot;supplier&quot;:25,&quot;contractor&quot;:25,&quot;admin&quot;:1,&quot;total&quot;:201},<br> &quot;archives&quot;:810,&quot;sealedPackages&quot;:0}<br>POST /api/auth/login (admin) → HTTP 200（token 32 位）<br>GET /api/auth/me + X-Session-Token → HTTP 200（usr-admin 完整用户与模块数据）
+</td></tr></tbody></table>
+<p>新容器本地磁盘为空，<code>users=6 / groups=90 / accounts=201 / archives=810</code> 只能来自云数据库加载 → <strong>全量数据跨容器存活</strong>，与 B1 的「文件模式标记 404」形成完整对照。两次重发均<strong>同 appId 同链接</strong>，转发过的链接持续有效。</p>
+<p>（注：此时 <code>projects=2</code> 是因为发布前主理人已执行 C1 清理删掉了 <code>prj-009</code>，属预期。）</p>
+<h1 id="section-13">4. C 段 · 云端直查交叉验证与清理</h1>
+<h2 id="section-14">C0 删除链路预检（一次性探针，不动 prj-009）</h2>
+<table class="code"><tbody><tr><td>
+POST /api/projects  → HTTP 200  {&quot;item&quot;:{&quot;id&quot;:&quot;prj-010&quot;,&quot;name&quot;:&quot;QA-CLOUD-DELPROBE&quot;, ... }}<br>DELETE /api/projects/prj-010 → HTTP 200  {&quot;data&quot;:{&quot;deleted&quot;:&quot;prj-010&quot;}}
+</td></tr></tbody></table>
+<p>删除后 MCP 直查 <code>records</code>：</p>
+<table class="code"><tbody><tr><td>
+[{&quot;id&quot;:&quot;prj-001&quot;,...},{&quot;id&quot;:&quot;prj-002&quot;,...},{&quot;id&quot;:&quot;prj-009&quot;,&quot;name&quot;:&quot;QA-CLOUD-AFTER-20261113-234318&quot;}]
+</td></tr></tbody></table>
+<p><code>prj-010</code> 已从云端表消失 → <strong>接口删除（diff 删除）能正确写回云端</strong>，不会留幽灵行。</p>
+<h2 id="section-15">C1 清理 prj-009 并复查（主理人执行，2026-11-14 00:05~00:09）</h2>
+<p><strong>静止窗口确认</strong>（清理前置条件）：三处计数（<code>records</code> 总数 / <code>counters.aud</code> / <code>max(updated_at)</code>）三次采样跨 6.5 分钟（00:02 → 00:05:28 → 00:08:46）完全不变（1418 / 17 / aud-048 / 00:00:31），且排查确认本地无任何平台进程在跑（仅 WorkBuddy 基础设施 node 进程），写入方唯一为线上容器。</p>
+<p><strong>备份</strong>：13 行残留（audit 12 行 <code>aud-037~aud-048</code> + <code>prj-009</code>）先完整 dump（含 data）至</p>
+<p><code>backups/cloud-residue-20261114-0009.json</code>。</p>
+<p><strong>逐集合对账</strong>（本地基线 <code>data/store.json</code> vs 云端）：users=6、customers=2、progress=4、budgets=4、materials=4、changes=2、warranty=2、messages=3、groups=90、groupMembers=90、designatedMembers=90、groupAccounts=201、flowStates=90、archives=810 <strong>全部一致</strong>；偏差仅 audit（17 vs 5）与 projects（3 vs 2）→ 残留恰好 13 行，无其他隐性偏差。</p>
+<p><strong>删除</strong>（SQL，<code>mode=write</code>）：</p>
+<table class="code"><tbody><tr><td>
+DELETE FROM public.records WHERE collection=&#x27;audit&#x27; AND id NOT IN (&#x27;aud-001&#x27;,&#x27;aud-001#dup2&#x27;,&#x27;aud-002&#x27;,&#x27;aud-003&#x27;,&#x27;aud-004&#x27;);<br>DELETE FROM public.records WHERE collection=&#x27;projects&#x27; AND id NOT IN (&#x27;prj-001&#x27;,&#x27;prj-002&#x27;);
+</td></tr></tbody></table>
+<p><strong>复查</strong>：<code>records=1405 / audit=5 / projects=2</code> —— <strong>精确回到迁移基线</strong>。<code>counters</code> 不回退（<code>aud=48</code>、<code>prj=10</code>），后续编号从 <code>aud-049</code>、<code>prj-011</code> 顺延，不复用已删编号。</p>
+<p><strong>最终版发布后的收尾</strong>：发布验证登录产生 1 行 <code>aud-049</code>（LOGIN 审计，属正常运营写入），验证完成后同样删除，云库最终定格 <strong>1405 / 5 / 2</strong>。此后线上进入运营态，真实用户登录产生的审计行属业务数据，不再清理。</p>
+<h1 id="section-16">5. D 段 · 线上回归冒烟</h1>
+<p><strong>口径</strong>：完整 17 项线上冒烟采用 <code>docs/phase5_online_acceptance_20261205_v1.md</code> 的既有结论 —— <strong>15 通过 / 0 失败 / 1 项环境限制（G1 网关改写 CSP）/ 1 跳过（C3 按设计）</strong>，判定 GO；该轮复跑发生在切云前后代码基线一致期间，云端模式未改变任何接口契约（<code>CloudStore</code> 与 <code>JsonStore</code> 同接口同行为）。</p>
+<p><strong>最终版发布后的只读复验（主理人执行，2026-11-14 00:11）</strong>：</p>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/health</code></td><td>200；users=6 / projects=2 / groups=90 / accounts=201 / archives=810（契约完整）</td></tr>
+<tr><td><code>POST /api/auth/login</code>（admin）</td><td>200；<code>X-Session-Token</code> 32 位</td></tr>
+<tr><td><code>GET /api/auth/me</code> + <code>X-Session-Token</code></td><td>200；用户信息与模块清单完整</td></tr>
+<tr><td>云库状态</td><td>1405 / 5 / 2，与基线一致</td></tr>
+</tbody></table>
+<p><strong>发布门禁</strong>：最终版发布前完整重跑 <code>npm test</code> → <strong>72 用例 / 71 通过 / 0 失败 / 1 跳过</strong>（与基线一致）；测试隔离再次确认（<code>NODE_TEST_CONTEXT</code> 硬隔离生效，测试全程云库 0 写入）。</p>
+<h1 id="section-17">6. 已知限制（如实登记，非缺陷）</h1>
+<ol><li><strong>云端文件存储不可用，附件不跨重发</strong>：对象路径强制 <code>users/＜uid＞/…</code> 绑定登录用户身份，服务端无云端会话，无法上传；归档附件实体仍落容器本地磁盘，重发即丢。应对：重发前导出 <code>archive/files/</code>，或后续启用云存储改用户态直传。</li><li><strong>单实例前提</strong>：<code>CloudStore</code> 的 <code>sessions</code>/<code>counters</code> 为单例 meta，多副本部署会互相覆盖；当前单容器部署满足前提。切云后<strong>本地禁止再起 cloud 模式</strong>（多写入方曾实际引发 counters 丢更新 → 主键撞号 23505），本地一律 <code>OPS_STORE=file</code>。</li><li><strong><code>kill -9</code> 最多丢一个防抖窗口</strong>（100ms 防抖 + SIGINT/SIGTERM/beforeExit 强制 flushNow 的边界）；正常发布流程走容器优雅退出，不受影响。</li><li><strong>网关环境行为</strong>（与 phase5 登记一致）：剥离 <code>Authorization</code>（已用 <code>X-Session-Token</code> 适配）；改写 CSP <code>frame-ancestors</code>；每次请求需带 <code>?sharecode=</code>。</li><li><strong>迁移脚本只用于空库首播</strong>：<code>migrate_to_cloud.mjs</code> 在云端非空时默认拒绝，<code>--force</code> 覆盖曾实际把 <code>counters</code>/<code>__order</code> 回退为本地旧值（本轮事故之一，未造成撞号）——<strong>禁止在活库上使用</strong>。</li><li><strong>日志无导出通道</strong>：本报告以「行为链 + 云端直查」替代日志取证（见 §0 口径说明）。</li></ol>
+<h1 id="section-18">7. 复现步骤</h1>
+<table class="code"><tbody><tr><td>
+# A. 切换前基线（会创建标记项目）<br>node scripts/verify_cloud_online.mjs A<br>#    → 复制末尾 `QA_STATE {...}` 整行<br>&nbsp;<br># 等待「已重发为云端版本」<br>&nbsp;<br># B. 切换后：health 对比 + 按 id 读回（404 即以退出码 2 判「云端持久化不成立」）<br>node scripts/verify_cloud_online.mjs B --state &#x27;&lt;A 段 QA_STATE JSON&gt;&#x27;<br>&nbsp;<br># C. 清理（走接口 DELETE，验证云端 diff 删除）<br>node scripts/verify_cloud_online.mjs C --ids prj-003,prj-004,prj-005<br>&nbsp;<br># D. 线上 17 项回归冒烟<br>node scripts/verify_cloud_online.mjs D
+</td></tr></tbody></table>
+</section>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>待验证项清单 · 页脚排版</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">待验证项清单 · 页脚排版</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">快速索引</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">V1 · Microsoft Word 环境下页脚页码的实际落点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">待验证内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">涉及范围与位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">目前掌握的情况</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">疑点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">建议验证方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">V2 · 字号差异对页码位置的量化影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">待验证内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">涉及范围与位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">目前掌握的情况</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">疑点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">建议验证方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">V3 · 页码字形下沿偏移的构成</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">待验证内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">涉及范围与位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">目前掌握的情况</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">疑点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">建议验证方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">附：当前已确定、无需验证的部分</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">验证方式统一说明</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">用途：请 WPS 侧补测。每条列出待验证内容、涉及位置、已知情况、疑点、建议验证方式。 整理日期：2026-12-08 项目：<code>D:\workbuddy\2026-11-13-19-31-51</code> 基线提交：<code>127ce2a</code></p>
+<h1 id="section-1">快速索引</h1>
+<table>
+<thead><tr><th>编号</th><th>待验证项</th><th>优先级</th><th>需 WPS 侧提供</th></tr></thead>
+<tbody>
+<tr><td><strong>V1</strong></td><td>Microsoft Word 环境下页脚页码的实际落点</td><td>高</td><td>Word 导出的 PDF</td></tr>
+<tr><td><strong>V2</strong></td><td>9pt → 7.6pt 字号差异对页码位置的量化影响</td><td>中</td><td>字号变更后的导出 PDF</td></tr>
+<tr><td><strong>V3</strong></td><td>页码字形下沿偏移（1.86mm）的构成</td><td>中</td><td>不同字号/字体的对照 PDF</td></tr>
+</tbody></table>
+<h1 id="section-2">V1 · Microsoft Word 环境下页脚页码的实际落点</h1>
+<h2 id="section-3">待验证内容</h2>
+<p>在<strong>正版 Microsoft Word</strong> 中打开本项目的 docx 并导出 PDF，页码「第 N 页」/ 页码数字距页底的实际距离是否与 WPS 一致（14.37mm）。</p>
+<h2 id="section-4">涉及范围与位置</h2>
+<table>
+<thead><tr><th>项</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>待测文件</td><td><code>docs/文档版式参数对照表_20261208_v1.docx</code></td></tr>
+<tr><td>页脚内容</td><td><code>word/footer1.xml</code>（<code>PAGE</code> 域，<code>sz=18</code> 即 9pt）</td></tr>
+<tr><td>页脚距设置</td><td><code>word/document.xml</code> 的 <code>w:footer="709"</code>（3 节全部）</td></tr>
+<tr><td>对照基准</td><td><code>docs/文档版式参数对照表_20261208_v1.pdf</code>（本脚本生成，页码 9.00mm）</td></tr>
+</tbody></table>
+<h2 id="section-5">目前掌握的情况</h2>
+<table>
+<thead><tr><th>项</th><th>实测值</th></tr></thead>
+<tbody>
+<tr><td>本机是否有 Word</td><td><strong>无</strong>。全盘无 <code>WINWORD.EXE</code>；<code>Word.Application</code> COM 的 Path 指向 <code>...\Kingsoft\WPSOFF~1\...</code></td></tr>
+<tr><td>注册表 Office 键</td><td>有 <code>12.0X/15.0X/16.0X</code>，但为 <strong>WPS 注册的伪装项</strong></td></tr>
+<tr><td>WPS 侧 <code>FooterDistance</code></td><td><strong>35.45pt = 12.51mm</strong>，与 <code>w:footer=709</code> 精确对应（1:1）</td></tr>
+<tr><td>WPS 导出页码落点</td><td><strong>14.37mm</strong></td></tr>
+<tr><td>稳定性</td><td>5 点线性测试，偏移恒为 +0.76mm（测试文档）／+1.86mm（正式文档，9pt 字）</td></tr>
+</tbody></table>
+<h2 id="section-6">疑点</h2>
+<ol><li><strong>Word 与 WPS 是否一致，完全未知。</strong> 两者排版引擎不同，字体度量实现也不同。</li><li>WPS 下 12.51mm 的 <code>FooterDistance</code> 对应 14.37mm 的实际落点，Word 下是否也如此不清楚。</li><li>该值决定「页码文字」与「页脚框」的相对关系，<strong>直接影响版式是否需要再调</strong>。</li></ol>
+<h2 id="section-7">建议验证方式</h2>
+<p><strong>需 WPS 侧（或任一有正版 Word 的机器）执行：</strong></p>
+<ol><li>用 Word 打开 <code>docs/文档版式参数对照表_20261208_v1.docx</code></li><li>文件 → 导出 → 创建 PDF（默认设置，不改选项）</li><li>把 PDF 发回</li></ol>
+<p><strong>我方测量方式</strong>（收到 PDF 后执行）：</p>
+<table class="code"><tbody><tr><td>
+# 读页码字形 charbox，取距页底距离<br>import pypdfium2 as pdfium<br>mm = 25.4 / 72<br>p = pdfium.PdfDocument(&quot;收到的.pdf&quot;)<br>tp = p[0].get_textpage()<br>for j in range(tp.count_chars()):<br>    ch = tp.get_text_range(j, 1)<br>    if ch.isdigit():<br>        b = tp.get_charbox(j)[1]<br>        if b * mm &lt; 20:<br>            print(f&quot;页码距底 {b*mm:.2f}mm&quot;)
+</td></tr></tbody></table>
+<p><strong>判定标准</strong>：</p>
+<table>
+<thead><tr><th>测量结果</th><th>结论与动作</th></tr></thead>
+<tbody>
+<tr><td><strong>≈14.37mm</strong>（±0.3）</td><td>Word 与 WPS 一致，<code>w:footer=709</code> 可定为最终值，无需改动</td></tr>
+<tr><td><strong>明显不同</strong></td><td>记录 Word 实测值，据此反推 Word 下应设的 <code>w:footer</code>；若两者无法兼顾，需决定以哪一方为准</td></tr>
+</tbody></table>
+<h1 id="section-8">V2 · 字号差异对页码位置的量化影响</h1>
+<h2 id="section-9">待验证内容</h2>
+<p>docx 页脚字号为 <strong>9pt</strong>，而 <code>md2pdf.py</code> 生成的 PDF 页码字号为 <strong>7.6pt</strong>。字号不同是否导致跨格式的页码视觉位置不可比。</p>
+<h2 id="section-10">涉及范围与位置</h2>
+<table>
+<thead><tr><th>项</th><th>位置</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>docx 页脚字号</td><td><code>word/footer1.xml</code> 的 <code>&lt;w:sz w:val="18"/&gt;</code></td><td><strong>9pt</strong>（3.17mm）</td></tr>
+<tr><td>PDF 页码字号</td><td><code>scripts/md2pdf.py:434</code> <code>canv.setFont('YH', 7.6)</code></td><td><strong>7.6pt</strong>（2.68mm）</td></tr>
+<tr><td>差</td><td>—</td><td><strong>1.4pt ≈ 0.49mm</strong></td></tr>
+</tbody></table>
+<h2 id="section-11">目前掌握的情况</h2>
+<table>
+<thead><tr><th>项</th><th>实测值</th></tr></thead>
+<tbody>
+<tr><td>docx 侧字形高</td><td><strong>2.72mm</strong>（占 9pt 的 86%）</td></tr>
+<tr><td>PDF 侧页码字号</td><td>7.6pt，未测字形高</td></tr>
+<tr><td>页码落点</td><td>docx 经 WPS 导出 <strong>14.37mm</strong>；本脚本生成 <strong>9.00mm</strong></td></tr>
+</tbody></table>
+<h2 id="section-12">疑点</h2>
+<ol><li><strong>两侧字号不同，落点差异可能部分来自字号而非版式。</strong> 目前 5.37mm 的差距无法区分「字号导致」与「定位基准导致」。</li><li>本项目 docx 与 pdf 是<strong>两套独立生成链路</strong>（<code>md2docx_batch.py</code> / <code>md2pdf.py</code>），字号未做过统一。</li><li>若以「视觉一致」为目标，字号应先统一，否则调位置治标不治本。</li></ol>
+<h2 id="section-13">建议验证方式</h2>
+<p><strong>需 WPS 侧执行（对照实验）：</strong></p>
+<ol><li>复制一份 docx，把 <code>word/footer1.xml</code> 里的 <code>w:sz w:val="18"</code> 改为 <code>w:sz w:val="15"</code>（7.5pt）或 <code>"16"</code>（8pt）</li><li>用 WPS 导出 PDF</li><li>提供该 PDF，与现有 14.37mm 结果对比</li></ol>
+<p><strong>我方测量</strong>：同样用 <code>charbox</code> 读落点与字形高，得出「字号每减小 0.5pt，落点上移多少 mm」。</p>
+<p><strong>判定标准</strong>：建立字号 → 落点的对应表，据此决定是否统一两侧字号。</p>
+<h1 id="section-14">V3 · 页码字形下沿偏移的构成</h1>
+<h2 id="section-15">待验证内容</h2>
+<p>WPS 下 <code>FooterDistance = 12.51mm</code>，但页码字形下沿实测在 <strong>14.37mm</strong>，相差 <strong>1.86mm</strong>。该偏移由什么构成、是否随字号/字体变化。</p>
+<h2 id="section-16">涉及范围与位置</h2>
+<table>
+<thead><tr><th>项</th><th>位置</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>页脚距设置</td><td><code>w:footer="709"</code></td><td>12.51mm</td></tr>
+<tr><td>页码落点</td><td>WPS 导出 PDF 实测</td><td>14.37mm</td></tr>
+<tr><td>偏移</td><td>—</td><td><strong>1.86mm</strong></td></tr>
+<tr><td>对照</td><td>测试文档（<code>#</code> 字符）偏移</td><td><strong>0.76mm</strong></td></tr>
+</tbody></table>
+<h2 id="section-17">目前掌握的情况</h2>
+<table>
+<thead><tr><th>数据点</th><th>值</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>FooterDistance</td><td>35.45pt = 12.51mm</td><td>COM 读取</td></tr>
+<tr><td>页码字形下沿</td><td>14.37mm</td><td>PDF charbox</td></tr>
+<tr><td>字高</td><td>2.72mm（9pt 的 86%）</td><td>PDF charbox</td></tr>
+<tr><td>测试文档（<code>#</code>）偏移</td><td>0.76mm</td><td>5 点线性实测</td></tr>
+<tr><td>COM 报告「文字行框顶」</td><td>16.75mm</td><td><code>Information(6)</code></td></tr>
+</tbody></table>
+<h2 id="section-18">疑点</h2>
+<p><strong>推算对不上，未得定论：</strong></p>
+<table class="code"><tbody><tr><td>
+行框顶 16.75mm − 字高 2.58mm = 14.17mm<br>          实际实测        = 13.26mm<br>                差        = 0.91mm   ← 说不通
+</td></tr></tbody></table>
+<p>可能原因（均未证实）：</p>
+<ol><li><code>Information(6)</code> 的语义与我理解不同（可能含段前间距，或返回基线而非行框顶）</li><li>字体 ascent/descent 的实际取值与推算所用不同</li><li>WPS 对页脚框的排版有自己的内部规则</li></ol>
+<p><strong>另一个未解释的现象</strong>：测试文档（<code>#</code> 字符）偏移 0.76mm，正式文档（页码数字，9pt）偏移 1.86mm。<strong>同为 9pt 级字号，偏移差 1.1mm。</strong> 可能与被测字符不同（<code>#</code> vs 数字）或段落设置不同有关。</p>
+<h2 id="section-19">建议验证方式</h2>
+<p><strong>需 WPS 侧执行（正交实验）：</strong></p>
+<table>
+<thead><tr><th>序号</th><th>变更项</th><th>目的</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>页脚文字改为纯中文「第 1 页」</td><td>对比字符类型影响</td></tr>
+<tr><td>2</td><td>页脚字号改 8pt / 10pt / 12pt</td><td>建立字号 → 偏移曲线</td></tr>
+<tr><td>3</td><td>页脚字体改为 宋体 / 等线 / Arial</td><td>建立字体 → 偏移差异</td></tr>
+<tr><td>4</td><td>页脚段落行距改为固定值</td><td>验证行距是否为变量</td></tr>
+</tbody></table>
+<p>每组导出一份 PDF。</p>
+<p><strong>我方测量</strong>：对每份读 <code>charbox</code>，记录 <code>下沿距底</code> 与 <code>字高</code>，制表比对。</p>
+<p><strong>判定标准</strong>：</p>
+<ul><li>若偏移随字号线性变化 → 可推导公式，进而精确控制落点</li><li>若偏移随字体变化但同字体下恒定 → 按字体定值处理</li><li>若无法解释 → 放弃追偏移，改用「页脚区域基准对齐」策略（当前已采用）</li></ul>
+<h1 id="section-20">附：当前已确定、无需验证的部分</h1>
+<p>以下事实已实测确认，列出以免重复验证：</p>
+<table>
+<thead><tr><th>项</th><th>结论</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td><code>w:footer</code> ↔ <code>FooterDistance</code> 映射</td><td><strong>1:1 精确</strong>，无偏差</td><td>COM 读取 3 个不同取值均吻合</td></tr>
+<tr><td>下边距是否影响页脚落点</td><td><strong>不影响</strong></td><td>4 个下边距值（10/17/25/30mm）落点恒定</td></tr>
+<tr><td>纸张尺寸是否影响</td><td><strong>不影响</strong></td><td>A4 / A5 / Letter 落点一致</td></tr>
+<tr><td>页脚超出下边距是否被挤压</td><td><strong>不会</strong></td><td>footer 25mm ＞ bottom 17mm，落点仍符合公式</td></tr>
+<tr><td>奇偶页设置是否影响几何</td><td><strong>不影响</strong></td><td><code>evenAndOddHeaders</code> / <code>titlePg</code> 仅切换部件</td></tr>
+<tr><td>多节文档各节是否已统一</td><td><strong>已统一</strong></td><td>70 份 docx，3 节全部 709</td></tr>
+</tbody></table>
+<h1 id="section-21">验证方式统一说明</h1>
+<p>所有测量均使用同一方法，便于横向比较：</p>
+<table class="code"><tbody><tr><td>
+import pypdfium2 as pdfium<br>mm = 25.4 / 72<br>&nbsp;<br>def measure(pdf_path, page_idx=0):<br>    &quot;&quot;&quot;返回页面底部 20mm 内数字的 (距页底mm, 字高mm)&quot;&quot;&quot;<br>    p = pdfium.PdfDocument(pdf_path)<br>    tp = p[page_idx].get_textpage()<br>    out = []<br>    for j in range(tp.count_chars()):<br>        try:<br>            ch = tp.get_text_range(j, 1)<br>            if not ch or not ch[0].isdigit():<br>                continue<br>            l, b, r, t = tp.get_charbox(j)<br>            if b * mm &lt; 20:<br>                out.append((round(b * mm, 2), round((t - b) * mm, 2)))<br>        except Exception:<br>            continue<br>    return out
+</td></tr></tbody></table>
+<p><strong>注意</strong>：PDF 必须是「可提取文字」的。若导出时勾选了「转图片」，则读不到 <code>charbox</code>，需重新导出。</p>
+<p><strong>清单版本</strong>：v1 · 2026-12-08</p>
+<p><strong>关联文档</strong>：<code>docs/PDF排版与批量生成核对报告_20261208_v1.md</code></p>
+</section>
+</body>
+</html>

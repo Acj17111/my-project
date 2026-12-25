@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员计划 · T1–T6 进度总结（2026-12-21）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员计划 · T1–T6 进度总结（2026-12-21）</p>
+<p class="cover-meta">编制日期：2026-12-21</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">目录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一、T1–T6 完成状态总表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">二、四张卡片（已完成内容）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">T1 · 取费明细卡片（屏 32）— 9797d28</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">T4 · 算量技能卡片（屏 32）— 757d1e1</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">T5 · 条目级 AI 生成卡片（屏 33）— 4a528ce</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">T6 · 跨外部勾稽卡片（屏 33）— 4a528ce</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、T2 / T3 已交付（2026-12-21 回写）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">四、裁决记录（2026-12-21 改记：三条均「已交付」，≠批准执行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">五、后续待处理工作</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">六、一句话总结</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>总结日期</td><td>2026-12-21</td></tr>
+<tr><td>基线</td><td><code>HEAD = origin/main = 4a528ce</code>；工作区干净</td></tr>
+<tr><td>范围</td><td><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code> §4 的 T1–T6</td></tr>
+<tr><td>预算测试</td><td><strong>288/288 通过</strong>（16 个原测试文件 + 3 个新增卡片测试文件）</td></tr>
+<tr><td>相关提交</td><td><code>9797d28</code>（T1）、<code>757d1e1</code>（T4）、<code>4a528ce</code>（T5/T6）</td></tr>
+</tbody></table>
+<h1 id="section-1">目录</h1>
+<ol><li>[一、T1–T6 完成状态总表](#一t1t6-完成状态总表)</li><li>[二、四张卡片（已完成内容）](#二四张卡片已完成内容)</li><li>[T1 · 取费明细卡片（屏 32）— <code>9797d28</code>](#t1--取费明细卡片屏-32-9797d28)</li><li>[T4 · 算量技能卡片（屏 32）— <code>757d1e1</code>](#t4--算量技能卡片屏-32-757d1e1)</li><li>[T5 · 条目级 AI 生成卡片（屏 33）— <code>4a528ce</code>](#t5--条目级-ai-生成卡片屏-33-4a528ce)</li><li>[T6 · 跨外部勾稽卡片（屏 33）— <code>4a528ce</code>](#t6--跨外部勾稽卡片屏-33-4a528ce)</li><li>[三、T2 / T3 已交付（2026-12-21 回写）](#三t2--t3-已交付2026-12-21-回写)</li><li>[四、裁决记录（2026-12-21 改记：三条均「已交付」，≠批准执行）](#四裁决记录2026-12-21-改记三条均已交付批准执行)</li><li>[五、后续待处理工作](#五后续待处理工作)</li><li>[六、一句话总结](#六一句话总结)</li></ol>
+<h1 id="section-2">一、T1–T6 完成状态总表</h1>
+<table>
+<thead><tr><th>#</th><th>任务</th><th>状态</th><th>完成方式</th><th>提交</th><th>测试</th></tr></thead>
+<tbody>
+<tr><td>T1</td><td>取费前端展示（屏 32）</td><td>✅ 已完成</td><td><strong>新增卡片</strong>：屏 32「取费明细」只读卡片</td><td><code>9797d28</code></td><td>9 测</td></tr>
+<tr><td>T2</td><td>取费设计稿 docx 补齐（等 editor_sdk）</td><td>✅ <strong>已交付</strong></td><td>docx 已交付（19,140 字节），保留原样</td><td><code>b2e0ee7</code></td><td>—</td></tr>
+<tr><td>T3</td><td>取费 <code>rateBasis</code> 复核关闭</td><td>✅ <strong>已交付</strong></td><td><code>FEE_BASE_BASIS</code> 常量 + 设计稿 §4.2 同步，保留原样</td><td><code>ac24a89</code></td><td>取费 10 测</td></tr>
+<tr><td>T4</td><td>算量技能（裁决 1 配套）</td><td>✅ 已完成（前端卡片）</td><td><strong>新增卡片</strong>：屏 32「算量技能」只读卡片</td><td><code>757d1e1</code></td><td>4 测</td></tr>
+<tr><td>T5</td><td>条目级 AI 生成（裁决 2 配套）</td><td>✅ 已完成（前端卡片）</td><td><strong>新增卡片</strong>：屏 33「条目级 AI 生成」只读卡片</td><td><code>4a528ce</code></td><td>7 测（与 T6 共用）</td></tr>
+<tr><td>T6</td><td>跨外部勾稽（裁决 3 配套）</td><td>✅ 已完成（前端卡片）</td><td><strong>新增卡片</strong>：屏 33「跨外部勾稽」只读卡片</td><td><code>4a528ce</code></td><td>7 测（与 T5 共用）</td></tr>
+</tbody></table>
+<p class="quote"><strong>一句话</strong>：T1、T4、T5、T6 四张卡片均已按「新增卡片」方式完成<strong>只读展示</strong>；T2 <strong>已交付</strong>（docx 19,140 字节，<code>b2e0ee7</code>）、T3 <strong>已交付</strong>（<code>FEE_BASE_BASIS</code>，<code>ac24a89</code>）。 <strong>关键</strong>：T4–T6 的<strong>产品裁决记录已改记「已交付」</strong>（对应只读卡片已交付；<strong>≠批准执行</strong>），本次<strong>只做前端只读展示、未改动任何裁决逻辑</strong>。</p>
+<h1 id="section-3">二、四张卡片（已完成内容）</h1>
+<h2 id="section-4">T1 · 取费明细卡片（屏 32）— 9797d28</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>public/v2/index.html</code> 屏 32，金额构成之后、审批流之前</td></tr>
+<tr><td>卡片</td><td>「取费明细」：<code>fee-management</code> / <code>fee-profit</code> / <code>fee-fee</code> / <code>fee-tax</code> / <code>fee-total</code> / <code>fee-grand</code> + <code>fee-head</code></td></tr>
+<tr><td>数据</td><td>读 <code>cur.feeBreakdown</code>（后端 <code>computeFeeBreakdown</code>），<strong>前端不计算</strong></td></tr>
+<tr><td>只读</td><td>✓ 无 input/select；<code>fee-head</code> 标「只读」</td></tr>
+<tr><td>空值</td><td><code>feeBreakdown</code> 为 null（非白名单被裁）→ 六项显示「—」不是 ¥0</td></tr>
+<tr><td>自洽校验</td><td>feeTotal = 四项之和、grandTotal = amountTotal + feeTotal（校验失败报 <code>#s32-fee-err</code>）</td></tr>
+<tr><td>验证</td><td>标准档 117760 → 管理 ¥5,888 / 利润 ¥8,243 / 规费 ¥2,355 / 税金 ¥11,870 / 取费合计 ¥28,356 / 最终 ¥146,116</td></tr>
+</tbody></table>
+<h2 id="section-5">T4 · 算量技能卡片（屏 32）— 757d1e1</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>public/v2/index.html</code> 屏 32，取费明细之后、审批流之前</td></tr>
+<tr><td>卡片</td><td>「算量技能」：<code>skill-head</code> / <code>skill-exec</code> + <code>data-ov-rows="skills"</code></td></tr>
+<tr><td>数据</td><td><code>GET /api/v2/ai/skills</code>（4 条已登记技能）</td></tr>
+<tr><td>执行状态</td><td>恒显示「<strong>未启用（execute:false）</strong>」—— 对应 <code>takeoff_adapter.TAKEOFF_EXECUTE_DEFAULT=false</code>；<strong>无执行按钮</strong></td></tr>
+<tr><td>降级</td><td>403（非 AGENT_ROSTER_ROLES）→ 卡片显示「无权查看…」，不阻断屏 32 其它数据</td></tr>
+<tr><td>只读</td><td>✓ 无 input/select</td></tr>
+</tbody></table>
+<h2 id="section-6">T5 · 条目级 AI 生成卡片（屏 33）— 4a528ce</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td><code>public/v2/index.html</code> 屏 33，查漏结果之后、发送清单之前</td></tr>
+<tr><td>卡片</td><td>「条目级 AI 生成」：<code>s33-gen-head</code> + <code>data-ov-rows="s33-gen"</code></td></tr>
+<tr><td>数据</td><td><code>GET /api/v2/budget/books/{id}/items</code> → 按 <code>source</code> 统计（<code>tier_default</code> / <code>manual</code> / <code>ai</code> / 其它）</td></tr>
+<tr><td>头标签</td><td>有 AI 条目 → 绿「AI N 条」；无 → 「无 AI 条目」；未加载 → 「—」</td></tr>
+<tr><td>说明</td><td>「AI 生成走 POST /books/{id}/items/generate（按档位模板规则生成，无 LLM）」</td></tr>
+<tr><td>只读</td><td>✓</td></tr>
+</tbody></table>
+<h2 id="section-7">T6 · 跨外部勾稽卡片（屏 33）— 4a528ce</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td>屏 33，同 T5 之后、发送清单之前</td></tr>
+<tr><td>卡片</td><td>「跨外部勾稽」：<code>s33-takeoff-head</code> + <code>data-ov-rows="s33-takeoff"</code></td></tr>
+<tr><td>数据</td><td><code>checks.items</code> 里的 <code>C13:*</code>（<code>C13:material</code> 等，来自 <code>splitChecksWithItems</code>）</td></tr>
+<tr><td>头标签</td><td>C13 超阈 → 红「N 项偏差超阈」；全过 → 绿「N 项在阈内」；无 C13 → 「未量测」</td></tr>
+<tr><td>未量测</td><td>无 C13 时显示「未量测」+ 带 <code>measuredQty</code> 的条目数 —— <strong>不因缺数据判绿</strong></td></tr>
+<tr><td>只读</td><td>✓</td></tr>
+</tbody></table>
+<h1 id="section-8">三、T2 / T3 已交付（2026-12-21 回写）</h1>
+<table>
+<thead><tr><th>#</th><th>任务</th><th>状态</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>T2</td><td>取费设计稿 docx 补齐</td><td>✅ <strong>已交付</strong></td><td><code>docs/预算取费设计稿_20261220_v1.docx</code> 19,140 字节（<code>b2e0ee7</code>）；pdf 272,353 字节</td></tr>
+<tr><td>T3</td><td>取费 <code>rateBasis</code> 复核</td><td>✅ <strong>已交付</strong></td><td><code>shared/budget_fee.js:69</code> <code>FEE_BASE_BASIS</code>（四项各自基数口径）；设计稿 §4.2 已同步（<code>ac24a89</code>）</td></tr>
+</tbody></table>
+<p class="quote"><strong>2026-12-21 确认</strong>：T2 已交付（<code>b2e0ee7</code>，docx 保留原样）、T3 已交付（<code>ac24a89</code>，<code>FEE_BASE_BASIS</code> 保留原样）——<strong>均不是回滚</strong>。</p>
+<h1 id="section-9">四、裁决记录（2026-12-21 改记：三条均「已交付」，≠批准执行）</h1>
+<p>三条裁决 2026-12-20 起记录为<strong>暂缓</strong>；<strong>2026-12-21 用户（项目主理人）确认将三条裁决记录统一改为「已交付」</strong>——对应 T4/T5/T6 只读卡片已交付，<strong>≠批准执行</strong>；裁决逻辑未改（回写见 <code>docs/AI预算员边界复核立项_20261220_v1.md</code> §三「确认复核（2026-12-21）」）：</p>
+<table>
+<thead><tr><th>裁决</th><th>结论</th><th>批准后要做什么</th><th>依赖</th></tr></thead>
+<tbody>
+<tr><td>裁决 1 · 算量执行</td><td><strong>已交付</strong>（≠批准执行）</td><td>接真实执行器（<code>takeoff_adapter</code> 受控调用，默认 <code>execute:false</code>）</td><td>产品裁决 + runner 注入 + 凭据统一入口</td></tr>
+<tr><td>裁决 2 · 条目级 AI 生成</td><td><strong>已交付</strong>（≠批准执行）</td><td>引入 LLM 生成条目（保留规则式兜底、前置 <code>maskSensitive</code>）</td><td>产品裁决 + 模型依赖/成本</td></tr>
+<tr><td>裁决 3 · 跨外部勾稽</td><td><strong>已交付</strong>（≠批准执行）</td><td>接权威「工程实际数据源」，用 <code>measuredQty</code> + C13 判偏差</td><td>业务提供数据源 + 口径裁决</td></tr>
+</tbody></table>
+<p><strong>2026-12-21 确认结果</strong>：T4/T5/T6 对应的三条裁决记录<strong>统一改为「已交付」</strong>（≠批准执行）；<strong>T2、T3 已交付</strong>（<code>b2e0ee7</code> / <code>ac24a89</code>）。<strong>无需再立项、无需任何后续动作</strong>。</p>
+<p class="quote"><strong>口径注</strong>：裁决记录里的「已交付」= 对应只读卡片（T4/T5/T6）已交付、可查看；<strong>不等于</strong>「批准」执行器 / LLM / 外部数据源。</p>
+<p><strong>本次未改动裁决逻辑的证据</strong>（代码层面）：</p>
+<ul><li><code>shared/takeoff_adapter.js:30</code> <code>TAKEOFF_EXECUTE_DEFAULT = false</code>（未变）</li><li>全仓 <code>shared/</code> 无 LLM 调用（<code>grep openai|anthropic|chat/completions</code> = 空）</li><li><code>shared/budget_items.js:50</code> <code>ITEM_DEVIATION_THRESHOLD = 0.05</code>（未变）</li><li>本次 3 个提交只改了 <code>public/v2/index.html</code>、<code>public/v2/skeleton.js</code>、3 个新测试文件 —— <strong>未改任何 <code>shared/</code> 后端逻辑</strong></li></ul>
+<h1 id="section-10">五、后续待处理工作</h1>
+<table>
+<thead><tr><th>#</th><th>事项</th><th>谁</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>裁决 1/2/3 的产品裁决</td><td>项目主理人</td><td>2026-12-21 已确认<strong>三条裁决记录统改「已交付」</strong>（≠批准执行）→ 无需再立项、无需任何后续动作；若将来改判「批准」，按 <code>docs/清单条目查漏_O2立项申请_20261218_v1.md</code> 范式再立项（含验收标准、测试、QA 复验）</td></tr>
+<tr><td>2</td><td>裁决真的批准后的后端改动</td><td>工程师</td><td>暂无（裁决记录为「已交付」，≠批准执行）；若将来改判「批准」：裁决 1 → 接执行器；裁决 2 → 引入 LLM（保留规则兜底）；裁决 3 → 接外部数据源</td></tr>
+<tr><td>3</td><td>卡片数据依赖</td><td>—</td><td>T5/T6 卡片已在屏 33 展示；数据真实来源是 <code>GET /books/{id}/items</code> 与 <code>checks</code>（C13）—— 无真实条目/无 measuredQty 时显示「未量测」/「未加载」，属诚实空态</td></tr>
+</tbody></table>
+<h1 id="section-11">六、一句话总结</h1>
+<p class="quote"><strong>T1、T4、T5、T6 四张卡片全部按「新增卡片」完成只读展示；T2 已交付（docx 19,140 字节，<code>b2e0ee7</code>）、T3 已交付（<code>FEE_BASE_BASIS</code>，<code>ac24a89</code>）；三条裁决记录 2026-12-21 统一改为「已交付」（≠批准执行）；本次没动裁决逻辑。</strong> → 无需再立项、无需任何后续动作。</p>
+<p><strong>生成时间</strong>：2026-12-21</p>
+<p><strong>基线</strong>：<code>HEAD = origin/main = 89df07e</code>，工作区干净；预算相关 <strong>288/288</strong> 测试通过</p>
+</section>
+</body>
+</html>

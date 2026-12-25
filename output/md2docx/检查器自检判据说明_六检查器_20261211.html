@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>检查器自检判据说明（六个检查器）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">检查器自检判据说明（六个检查器）</p>
+<p class="cover-meta">编制日期：2026-12-11</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、统一结构（六个检查器都遵循）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 五个断言层</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 退出码三态（与 run_all_selftests_20261211.mjs 同口径）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 命名与文件约定</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">1.4 输出格式契约（三个固定字段）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">1.5 反向验证要求（本规格的验收方式）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">二、check_deps_version.mjs（check:deps）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">2.1 判定范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.2 现有判据（读代码得出，不是猜的）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.3 通过条件 / 失败条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">2.4 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">2.5 夹具设计</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">三、check_v2_api_20261207.mjs（check:v2api）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">3.1 判定范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">3.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">3.4 夹具设计</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">四、check_comment_api_20261207.mjs（check:comment）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">4.1 判定范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">4.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">4.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">4.4 夹具设计</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">五、check_same_defs_20261207.mjs（verify:defs）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-24">5.1 判定范围（两部分，都要测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">5.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">5.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">5.4 夹具设计</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-28">六、check_changed_docs_content.py（check:docs-diff）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-29">6.1 判定范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">6.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">6.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">6.4 夹具设计</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-33">七、md_watch_check.mjs（md:check）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-34">7.1 判定范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">7.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-36">7.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-37">7.4 夹具设计</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-38">八、六个自检的落地顺序与依赖</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">编号：SPEC-SELFTEST-20261211-01 本文是「检查器自检」的<strong>判据真源</strong>：每个检查器的判定范围、通过条件、失败条件、边界情况都写在这里， 自检脚本按本文实现，反向验证按本文核对。 结构参照 <code>scripts/selftest_sideeffect_checker_20261210.mjs</code>（五层 L0-L4）。</p>
+<h1 id="section-1">一、统一结构（六个检查器都遵循）</h1>
+<h2 id="section-2">1.1 五个断言层</h2>
+<table>
+<thead><tr><th>层</th><th>名称</th><th>判什么</th><th>独立成败</th></tr></thead>
+<tbody>
+<tr><td><strong>L0</strong></td><td>语法</td><td>被测脚本能否被解析（<code>node --check</code> / <code>python3 -m py_compile</code>）</td><td>是</td></tr>
+<tr><td><strong>L1</strong></td><td>门禁与健康</td><td>被测脚本能否正常启动、退出码是否落在 {0,1}、有无崩溃特征</td><td>是·<strong>门禁失败后续全不跑</strong></td></tr>
+<tr><td><strong>L2</strong></td><td>逐探针</td><td>每个夹具的判定与期望逐项比对</td><td>是</td></tr>
+<tr><td><strong>L3</strong></td><td>汇总与同源</td><td>汇总数字与夹具推导值一致；人读输出与机器输出同源；固定格式行可被解析</td><td>是</td></tr>
+<tr><td><strong>L4</strong></td><td>确定性</td><td>同输入连跑两次结果一致；内容相同的两份夹具判定一致</td><td>是</td></tr>
+</tbody></table>
+<p><strong>为什么必须五层</strong>：只做 L2 会让「检查器跑不起来」伪装成「探针不符合期望」——</p>
+<p>20 条判据不符会把根因埋掉。L1 失败即短路，正是防这个。</p>
+<h2 id="section-3">1.2 退出码三态（与 run_all_selftests_20261211.mjs 同口径）</h2>
+<table>
+<thead><tr><th>码</th><th>含义</th><th>谁去修</th></tr></thead>
+<tbody>
+<tr><td><code>0</code></td><td>全部断言通过</td><td>—</td></tr>
+<tr><td><code>1</code></td><td>判据 / 行为与期望不符</td><td>看是判据变了，还是期望该改</td></tr>
+<tr><td><code>2</code></td><td><strong>检查器自身不可用</strong>（门禁失败、脚本崩、夹具读不到、环境缺失）</td><td>修检查器 / 修环境，<strong>别改期望</strong></td></tr>
+</tbody></table>
+<p><strong>1 与 2 必须分开</strong>：把「跑不起来」当「判据有问题」会让人去改判据；反过来会让真问题沉底。</p>
+<h2 id="section-4">1.3 命名与文件约定</h2>
+<table>
+<thead><tr><th>项</th><th>约定</th></tr></thead>
+<tbody>
+<tr><td>脚本名</td><td><code>selftest_</code> + 检查器短名 + <code>_20261211.mjs</code>（JS）；<code>test_</code> + 检查器短名 + <code>.py</code>（Python，沿用既有命名）</td></tr>
+<tr><td>npm 入口</td><td><code>cmd:selftest</code>（推荐）；既有 <code>cmd:self</code> / <code>selftest:cmd</code> 保留不改</td></tr>
+<tr><td>夹具位置</td><td><code>tests/fixtures/</code> 下的「检查器短名 + <code>_probes.json</code>」，<strong>不写成脚本里的字符串字面量</strong></td></tr>
+<tr><td>被测文件可用环境变量覆盖</td><td>环境变量名 = 检查器大写短名加 <code>_CHECKER</code> 后缀（如 <code>V2API_CHECKER</code>），值给路径；仅用于反向验证，CI 不设</td></tr>
+<tr><td>输出末行</td><td>必须打印被测脚本的 <strong>md5 + 字节数</strong>，并给出 <code>PASS</code> / <code>FAIL</code> / <code>没有结论</code> 三选一</td></tr>
+</tbody></table>
+<p><strong>为什么夹具放 json</strong>：夹具正文必然包含「坏代码」样本（未闭合括号、假路由、伪标签），</p>
+<p>写成脚本里的字面量会被<strong>同一个仓库里的其他检查器</strong>扫到并误判。json 不在多数检查器的扫描范围内，</p>
+<p>且夹具是「数据」不是「代码」，加一条只改 json。</p>
+<p><strong>为什么打印 md5</strong>：2026-12-10 出过「四个人手里四个版本」的事故，谁也不知道对方跑的是哪一份。</p>
+<h2 id="section-5">1.4 输出格式契约（三个固定字段）</h2>
+<p>每个自检脚本的输出必须包含：</p>
+<table class="code"><tbody><tr><td>
+[selftest] PASS 若干 个夹具 / 若干 条断言 / 5 层<br>[selftest] 检查器 md5: 32 位十六进制  文件大小: 若干 字节<br>[selftest] 被测文件：相对路径
+</td></tr></tbody></table>
+<p>失败时用 <code>FAIL</code> 加不通过条数，括号里给「通过若干条 / 若干夹具」，逐条列 <code>✗ 断言名 —— 期望 vs 实际</code>。</p>
+<p>门禁失败时用 <code>没有结论（检查器自身不可用，未执行任何判据比对）</code>，<strong>绝不写 PASS/FAIL</strong>。</p>
+<h2 id="section-6">1.5 反向验证要求（本规格的验收方式）</h2>
+<p>每个自检脚本写完后必须做<strong>反向验证</strong>：在<strong>副本</strong>上故意改坏被测检查器的一条判据，</p>
+<p>确认自检会从 <code>0</code> 变 <code>1</code>（或从 <code>0</code> 变 <code>2</code>）。改坏用副本 + <code>XXX_CHECKER</code> 环境变量，</p>
+<p>不改真文件（可能有人同时在改）。</p>
+<h1 id="section-7">二、check_deps_version.mjs（check:deps）</h1>
+<h2 id="section-8">2.1 判定范围</h2>
+<p><code>readLocalState()</code> 的四路读取 + <code>main()</code> 的版本判定与三处一致性比对。</p>
+<p><strong>不判</strong>：<code>npm view</code> 本身是否正确（那是上游的事）；<code>node_modules</code> 内容是否可用（那是 install 的事）。</p>
+<h2 id="section-9">2.2 现有判据（读代码得出，不是猜的）</h2>
+<table>
+<thead><tr><th>verdict</th><th>触发条件（<code>main()</code> 内顺序判定）</th></tr></thead>
+<tbody>
+<tr><td><code>UNKNOWN</code></td><td><code>npm view</code> 抛错（仅联网模式）</td></tr>
+<tr><td><code>NO_LATEST</code></td><td>联网模式且 <code>distTags.latest</code> 为空</td></tr>
+<tr><td><code>LOCAL_ONLY</code></td><td>离线模式（<code>--offline</code>）且未进入上面的分支</td></tr>
+<tr><td><code>NOT_EXACT</code></td><td>声明值不是精确语义化版本（<code>isExactSemver</code> 假）</td></tr>
+<tr><td><code>DRIFT</code></td><td>声明值 ≠ <code>latest</code></td></tr>
+<tr><td><code>OK</code></td><td>声明值 === <code>latest</code></td></tr>
+<tr><td><code>LOCK_MISMATCH</code></td><td>声明 / lock / 实装 三者去空后集合 size &gt; 1，且原 verdict ≠ <code>UNKNOWN</code>（<strong>覆盖前六种</strong>）</td></tr>
+</tbody></table>
+<p>退出码：<code>0</code> 全部健康（<code>OK</code> 或「离线且一致」）/ <code>1</code> 有需处理项 / <code>2</code> 环境异常。</p>
+<h2 id="section-10">2.3 通过条件 / 失败条件</h2>
+<table>
+<thead><tr><th>断言</th><th>通过条件</th><th>失败条件</th></tr></thead>
+<tbody>
+<tr><td>健康仓库</td><td><code>--offline</code> 跑真仓库 → 退出码 0 且输出含「全部健康」</td><td>退出码 ≠ 0</td></tr>
+<tr><td><code>OK</code> 路径</td><td>声明 = latest = lock = 实装 → 该包 badge 为「✓ 健康」</td><td>出现其他 badge</td></tr>
+<tr><td><code>DRIFT</code> 路径</td><td>声明 ≠ latest → badge「⚠ 落后」且退出码 1</td><td>报成健康</td></tr>
+<tr><td><code>NOT_EXACT</code> 路径</td><td>声明为 <code>^1.2.3</code> → badge「⚠ 非精确」，<strong>优先级高于 DRIFT</strong></td><td>报成 <code>DRIFT</code> 或 <code>OK</code></td></tr>
+<tr><td><code>LOCK_MISMATCH</code> 路径</td><td>三者不一致 → 退出码 1，<strong>且离线模式也判</strong>（这是 2026-12-07 修过的回归）</td><td>离线时报「全部健康」</td></tr>
+<tr><td><code>NO_LATEST</code></td><td>latest 缺失 → 不报健康</td><td>报健康</td></tr>
+<tr><td>无依赖</td><td><code>package.json</code> 无 deps → 退出码 0 +「无需检查」</td><td>崩</td></tr>
+<tr><td><code>--pkg</code> 不存在</td><td>退出码 2 + 列出已有依赖</td><td>退出码 0 或 1</td></tr>
+<tr><td>网络失败</td><td>联网但查询失败 → 退出码 2 +「不是依赖有问题」</td><td>退出码 1（会被误当依赖问题）</td></tr>
+</tbody></table>
+<h2 id="section-11">2.4 边界情况（必须覆盖）</h2>
+<ol><li><strong>离线 + 不一致 → 必须 <code>LOCK_MISMATCH</code></strong>。原实现只处理 <code>OK</code> 分支，离线时漏判并报「全部健康」，</li></ol>
+<p>是踩过的真实回归，自检必须锁住。</p>
+<ol><li><strong><code>NOT_EXACT</code> 优先于 <code>DRIFT</code></strong>：<code>^0.1.4</code> 既非精确也不等 latest，应报「非精确」而不是「落后」，</li></ol>
+<p>否则提示的处置动作是错的（该去改 range，不是去升版本）。</p>
+<ol><li><strong><code>UNKNOWN</code> 不被 <code>LOCK_MISMATCH</code> 覆盖</strong>：查询失败时不该再叠加「三处不一致」，否则根因混乱。</li><li><strong>无 <code>--pkg</code> 参数值</strong>（<code>argv[idx+1]</code> 为 <code>undefined</code>）→ 应按「过滤为 undefined」处理，</li></ol>
+<p>不得把 <code>undefined</code> 当包名去查、也不得静默变成「检查全部」。</p>
+<ol><li><strong><code>package.json</code> 缺 <code>devDependencies</code></strong> → 不崩，只查 <code>dependencies</code>。</li></ol>
+<h2 id="section-12">2.5 夹具设计</h2>
+<p><code>tests/fixtures/deps_version_probes.json</code>，每条给一个「迷你项目」：</p>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;probes&quot;: [<br>    {<br>      &quot;id&quot;: &quot;ok&quot;,<br>      &quot;files&quot;: {<br>        &quot;package.json&quot;: {&quot;dependencies&quot;: {&quot;pkg-a&quot;: &quot;1.0.0&quot;}},<br>        &quot;package-lock.json&quot;: {&quot;packages&quot;: {&quot;node_modules/pkg-a&quot;: {&quot;version&quot;: &quot;1.0.0&quot;}}},<br>        &quot;node_modules/pkg-a/package.json&quot;: {&quot;version&quot;: &quot;1.0.0&quot;}<br>      },<br>      &quot;expect&quot;: {&quot;offlineExit&quot;: 0, &quot;badge&quot;: &quot;健康&quot;, &quot;verdict&quot;: &quot;OK&quot;}<br>    },<br>    {<br>      &quot;id&quot;: &quot;drift&quot;,<br>      &quot;files&quot;: {&quot;package.json&quot;: {&quot;dependencies&quot;: {&quot;pkg-a&quot;: &quot;0.9.0&quot;}}, &quot;...&quot;: &quot;...&quot;},<br>      &quot;expect&quot;: {&quot;offlineExit&quot;: 0, &quot;badge&quot;: &quot;仅本地&quot;, &quot;verdict&quot;: &quot;LOCAL_ONLY&quot;}<br>    }<br>  ]<br>}
+</td></tr></tbody></table>
+<p><strong>关键实现要求</strong>：被测脚本的 <code>ROOT</code> 硬编码为 <code>fileURLToPath(new URL('../', import.meta.url))</code>，</p>
+<p><strong>无法用参数指定项目根</strong>。因此自检<strong>必须把检查器复制到临时目录</strong>，与夹具 <code>package.json</code> 同级布局，</p>
+<p>再从那里执行。这一步同时验证「脚本不依赖固定 cwd」。</p>
+<p>联网类分支（<code>DRIFT</code> 真判、<code>NO_LATEST</code>）不联网测 —— 用<strong>本地假 registry 不可行</strong>（<code>npm view</code> 由 npm 实现）。</p>
+<p>退路：<code>DRIFT</code> / <code>NO_LATEST</code> 用 <code>--offline</code> 不可达，改为<strong>给检查器加一个仅供自检的注入点</strong></p>
+<p>（环境变量 <code>WB_SELFTEST_DEPS_VIEW_INJECT</code> 给一个 JSON 路径：存在时用该 JSON 代替 <code>npm view</code> 结果）。</p>
+<p><strong>这是对被测脚本的改动，须在变更清单中单列</strong>，且默认不生效（不设环境变量时行为完全不变）。</p>
+<h1 id="section-13">三、check_v2_api_20261207.mjs（check:v2api）</h1>
+<h2 id="section-14">3.1 判定范围</h2>
+<p><code>extractRoutes()</code>（四类来源：字符串字面量 / 正则字面量 / <code>RESOURCES</code> 循环 / <code>endsWith</code> 后缀）</p>
+<p>与 <code>extractDeclared()</code>（解析 <code>public/v2/index.html</code> 的 <code>data-api</code>），以及两者的匹配。</p>
+<p><strong>不判</strong>：HTTP 层行为；声明里的 HTTP 方法是否与后端一致（只判路径存在性）。</p>
+<h2 id="section-15">3.2 通过 / 失败条件</h2>
+<table>
+<thead><tr><th>断言</th><th>通过</th><th>失败</th></tr></thead>
+<tbody>
+<tr><td>真仓库</td><td>75 个声明路径全部有对应路由 → 退出码 0 +「全部匹配」</td><td>有未匹配 → 退出码 1</td></tr>
+<tr><td>精确匹配</td><td>声明路径在 <code>staticSet</code> 里 → 计为命中，来源标 <code>static</code></td><td>—</td></tr>
+<tr><td>正则匹配</td><td><code>{id}</code> 归一为 <code>X</code> 后能被某条正则整串匹配 → 命中</td><td>不能 → 记 miss</td></tr>
+<tr><td><code>RESOURCES</code> 展开</td><td>夹具里 <code>const RESOURCES = {\n  foo: {...}\n};</code> → <code>/api/foo</code> 与 <code>/api/foo/{id}</code> 都被识别</td><td>只识别其中一个</td></tr>
+<tr><td><code>endsWith</code> 后缀</td><td><code>p.endsWith('/api/x/y')</code> → <code>/api/x/y</code> 命中；<strong>带前缀的 <code>/prefix/api/x/y</code> 实测是 miss</strong>（见下方订正）</td><td>若将来改成能跨斜杠匹配，则 <code>startsWith</code> 那类前缀委派风险会重新出现</td></tr>
+<tr><td>四类合并</td><td>一类夹具单独存在时都能被提取（漏一类就大批误报）</td><td>任一类漏</td></tr>
+<tr><td>HTML 缺失</td><td><code>public/v2/index.html</code> 不存在 → 退出码 2 +「找不到」</td><td>退出码 0（静默通过是最危险的）</td></tr>
+<tr><td>后端文件缺失</td><td><code>ROUTE_FILES</code> 里某文件不存在 → 跳过该文件，不崩</td><td>崩</td></tr>
+</tbody></table>
+<h2 id="section-16">3.3 边界情况（必须覆盖）</h2>
+<p class="quote"><strong>订正（2026-12-11，由自检实测推翻本文件原判据）</strong>  ① <strong><code>endsWith</code> 的实际语义比本文原先写的窄</strong>。原写「<code>/prefix/api/x/y</code> 也算命中」是<strong>错的</strong>。 实现里该正则片段是 <code>^[^/]<em></code> + 转义后的后缀：<code>[^/]</em></code> <strong>不能跨斜杠</strong>，而绝对路径必以 <code>/</code> 开头， 所以前缀恒为空 —— 实际等价于<strong>精确匹配</strong>（<code>/a/b/api/x/y</code> 同样 miss）。 实测：<code>^[^/]*\/api\/x\/y$</code> 对 <code>/api/x/y</code> 为 true，对 <code>/prefix/api/x/y</code> 为 false。 自检按<strong>实测（窄语义）</strong>锁定，因为放宽会逼近「前缀委派即路由」的风险面。  ② <strong>原写「正则末尾拼成 <code>$$</code> 会全部失配」也是错的</strong>。JS 里 <code>^x$$</code> 与 <code>^x$</code> 等价 （<code>new RegExp('^a$$').test('a') === true</code>），行为面不可观测。 因此自检改用「<code>--verbose</code> 里列出的正则来源原文逐字相等」来锁 <code>$</code> 剥离， 这是唯一可观测的信号。</p>
+<ol><li><strong><code>startsWith</code> 不得被当成路由</strong>。<code>p.startsWith('/api/flow/')</code> 是前缀委派，</li></ol>
+<p>若当路由，任意 <code>/api/flow/xxx</code> 都会通过 → 漏报真实缺失。自检要放一条</p>
+<p>「只写了 <code>startsWith</code>、声明 <code>/api/flow/ghost</code>」的夹具，<strong>必须报 miss</strong>。</p>
+<ol><li><strong>正则末尾 <code>$</code> 只能有一个</strong>。原文自带 <code>$</code>，再拼一个变成 <code>$$</code>。⚠️ 行为上二者等价（见上方订正②），</li></ol>
+<p>所以这一条只能靠「来源原文逐字相等」来锁，不能靠「是否匹配得上」来判。</p>
+<ol><li><strong>占位符必须是真正的正则片段</strong>。用 <code>{X}</code> 当占位符会因 <code>{X}</code> 不是合法量词而全部失配（实测踩过）。</li><li><strong><code>data-api</code> 混入说明文字</strong>导致方法名匹配不上时，该条应被<strong>跳过而不是报 miss</strong> ——</li></ol>
+<p>但要能通过 L3 的「声明数」发现漏解析（声明数应与夹具里 <code>方法名 + 路径</code> 的条数相等）。</p>
+<ol><li><strong>同一路径出现在多屏</strong> → <code>declared</code> 的 value 是 Set，屏号去重但路径只算一条。</li><li><strong><code>GET/POST</code> 写法</strong>（<code>data-api</code> 里形如 <code>GET/POST /api/x</code>）应被识别，方法名不影响判定。</li></ol>
+<h2 id="section-17">3.4 夹具设计</h2>
+<p><code>tests/fixtures/v2_api_probes.json</code>，每个探针是一组「迷你仓库」：</p>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;probes&quot;: [<br>    {<br>      &quot;id&quot;: &quot;four_sources&quot;,<br>      &quot;files&quot;: {<br>        &quot;shared/engine.js&quot;: &quot;if (p === &#x27;/api/aaa&#x27;) {}\nconst m = (re) =&gt; {};\nm(/^\\/api\\/bbb\\/([A-Za-z0-9_-]+)$/);\nconst RESOURCES = {\n  ccc: { prefix: &#x27;c&#x27; },\n};\n&quot;,<br>        &quot;shared/flow.js&quot;: &quot;if (p.endsWith(&#x27;/api/ddd/eee&#x27;)) {}\n&quot;,<br>        &quot;shared/window_acl.js&quot;: &quot;&quot;,<br>        &quot;server/index.js&quot;: &quot;&quot;<br>      },<br>      &quot;html&quot;: &quot;&lt;section class=\&quot;unit\&quot; data-screen=\&quot;01\&quot; data-api=\&quot;GET /api/aaa、GET /api/bbb/X、GET /api/ccc、DELETE /api/ccc/X、POST /api/ddd/eee\&quot;&gt;&quot;,<br>      &quot;expect&quot;: {&quot;exit&quot;: 0, &quot;missCount&quot;: 0, &quot;declaredCount&quot;: 5}<br>    },<br>    {<br>      &quot;id&quot;: &quot;startswith_is_not_route&quot;,<br>      &quot;files&quot;: {&quot;shared/engine.js&quot;: &quot;if (p.startsWith(&#x27;/api/flow/&#x27;)) routeFlow();&quot;},<br>      &quot;html&quot;: &quot;&lt;section class=\&quot;unit\&quot; data-screen=\&quot;01\&quot; data-api=\&quot;GET /api/flow/ghost\&quot;&gt;&quot;,<br>      &quot;expect&quot;: {&quot;exit&quot;: 1, &quot;missCount&quot;: 1}<br>    }<br>  ]<br>}
+</td></tr></tbody></table>
+<p><strong>关键实现要求</strong>：<code>ROOT</code> 与 <code>ROUTE_FILES</code> / <code>V2_HTML</code> 都是模块级常量，不可注入。</p>
+<p>→ 自检<strong>把检查器复制到临时目录</strong>，按同样的相对路径铺夹具，再执行副本。</p>
+<h1 id="section-18">四、check_comment_api_20261207.mjs（check:comment）</h1>
+<h2 id="section-19">4.1 判定范围</h2>
+<p><code>commentScanner()</code>（行注释 / 块注释状态机）+ <code>extractCommentApis()</code>（从注释行抠带方法名的路径）</p>
+<ul><li>与后端路由比对。<strong>不判</strong>语义（「已接数据」这类描述无法机器判定，脚本头部已写明）。</li></ul>
+<h2 id="section-20">4.2 通过 / 失败条件</h2>
+<table>
+<thead><tr><th>断言</th><th>通过</th><th>失败</th></tr></thead>
+<tbody>
+<tr><td>真仓库</td><td>70 处引用全部一致 → 退出码 0</td><td>有 miss → 1</td></tr>
+<tr><td>行注释</td><td><code>// GET /api/x</code> → 被扫到并判定</td><td>漏扫</td></tr>
+<tr><td>块注释起止</td><td><code>/<em></code> 开头到含 <code></em>/</code> 的行都算注释；<code>/<em></code> 行自带 <code></em>/</code> 时立即结束</td><td>块注释后续行被漏</td></tr>
+<tr><td>块注释结束后</td><td>紧随其后的代码行<strong>不得</strong>被当注释</td><td>被误判为注释</td></tr>
+<tr><td>通配符跳过</td><td><code>POST /api/v2/group/*</code> → 不计入（不是具体路径）</td><td>计入后大量误报</td></tr>
+<tr><td>无方法的裸路径</td><td><code>/api/flow</code>（不带方法）→ 不计入</td><td>计入后大量误报</td></tr>
+<tr><td>尾部中文/标点</td><td><code>POST /api/files/upload（category=PHOTO）</code> → 路径为 <code>/api/files/upload</code></td><td>路径吞入全角括号 → 误报</td></tr>
+</tbody></table>
+<h2 id="section-21">4.3 边界情况（必须覆盖）</h2>
+<ol><li>**<code>*</code> 必须在字符集内**。若字符集不含 <code><em></code>，正则停在 <code></em></code> 前，抓到 <code>/api/v2/group/</code> 残段，</li></ol>
+<p><code>includes('*')</code> 永远不成立 → 通配符守卫失效（实测踩过）。</p>
+<ol><li><strong>块注释续行识别</strong>：<code>inBlock</code> 状态必须跨行保持；只按 <code>startsWith('/*')</code> 判定会漏掉续行。</li><li><strong>代码行里的注释字样</strong>：<code>const url = '/api/x'; // GET /api/y</code> —— 整行不是注释行</li></ol>
+<p>（行首不是 <code>//</code>），当前实现按「行首」判定 → <code>/api/y</code> 会被漏。这是<strong>已知取舍</strong>，</p>
+<p>自检要锁住「本行不算注释」这个行为，避免有人误改成 <code>includes('//')</code> 而引入误报。</p>
+<ol><li><strong><code>COMMENT_TARGETS</code> 文件不存在</strong> → 返回空数组，不崩；整体「未发现引用」时退出码 0。</li></ol>
+<h2 id="section-22">4.4 夹具设计</h2>
+<p><code>tests/fixtures/comment_api_probes.json</code>，每个探针给一份 <code>public/v2/skeleton.js</code> 正文 +</p>
+<p>后端路由文件，断言「扫到几处、几处 miss」。</p>
+<h1 id="section-23">五、check_same_defs_20261207.mjs（verify:defs）</h1>
+<h2 id="section-24">5.1 判定范围（两部分，都要测）</h2>
+<p><strong>第一项</strong>：12 组 <code>[flowKey, authKey]</code> 的引用同一性判定 —— <code>一致 / 兜底 / 分叉</code> 三态。</p>
+<p><strong>第二项</strong>：角色名单类常量扫描 —— <code>FAIL</code>（同名不同内容）/ <code>WARN</code>（同名同内容）/</p>
+<p><code>跳过</code>（是权限真源但校验不了）/ <code>略过</code>（名字像但不是名单）。</p>
+<h2 id="section-25">5.2 通过 / 失败条件</h2>
+<table>
+<thead><tr><th>断言</th><th>通过</th><th>失败</th></tr></thead>
+<tbody>
+<tr><td>12 组全部同一引用</td><td>摘要行 <code>12 组：主源 12，走兜底 0，内容分叉 0</code>，退出码 0</td><td>数字不符</td></tr>
+<tr><td>摘要行格式</td><td>逐字匹配 <code>scripts/verify_all_20261207.mjs</code> 的解析正则</td><td>格式漂移（体检会解析不到）</td></tr>
+<tr><td>走兜底</td><td>值同引用不同 → 计入兜底，退出码 <strong>2</strong></td><td>计入一致，或退出码 1</td></tr>
+<tr><td>内容分叉</td><td>值不同 → 计入分叉，退出码 <strong>1</strong>，并列出分叉项</td><td>退出码 0</td></tr>
+<tr><td>1 与 2 同时命中</td><td><strong>取 1</strong>（代码问题优先于环境异常）</td><td>取 2（分叉被盖掉）</td></tr>
+<tr><td>角色常量：同名不同内容</td><td>报 <code>FAIL</code>，退出码 1</td><td>报 WARN 或静默</td></tr>
+<tr><td>角色常量：同名同内容</td><td>报 <code>WARN</code>，<strong>退出码不变</strong></td><td>退出码被抬到 1</td></tr>
+<tr><td>角色常量：仅 1 处</td><td>不报</td><td>报重复</td></tr>
+<tr><td>块注释里的声明</td><td><strong>不得</strong>被判为声明（注释已抹白后再匹配）</td><td>被扫到 → 假 FAIL</td></tr>
+<tr><td>跨行数组</td><td><code>SCREEN_ROLES</code> / <code>WINDOW_ROLES</code> 这类跨行数组能被解析</td><td>判成「无法解析」</td></tr>
+<tr><td>含变量/展开的数组</td><td>判 <code>跳过</code>（<code>kind='map'</code>），<strong>不猜内容</strong></td><td>硬解析出错误内容</td></tr>
+<tr><td><code>ROLES</code> / <code>IDENTITIES</code></td><td>无后缀的两个确切名字也被扫到</td><td>漏扫（P-1 根因之一）</td></tr>
+<tr><td>对象映射</td><td><code>{type: [roles]}</code> 判 <code>跳过</code></td><td>判 <code>略过</code>（会让人以为可忽略）</td></tr>
+</tbody></table>
+<h2 id="section-26">5.3 边界情况（必须覆盖）</h2>
+<ol><li><strong><code>DECL_RE.lastIndex</code> 重置</strong>。共享正则带 <code>g</code>，跨文件不重置会漏扫（已在 <code>collectDecls()</code> 开头修）。</li><li><strong>必须在 <code>stripComments()</code> 后的文本上 <code>exec</code></strong>，但<strong>用原文取数组内容</strong> —— 两者下标一一对应。</li></ol>
+<p>用 <code>exec(text)</code> 会命中块注释里的假声明（QA 复验 P2 修的就是这个）。</p>
+<ol><li><strong><code>=</code> 与 <code>[</code> 之间可有换行</strong>（<code>const X = \n [</code>），已用 <code>while (/\s/.test)</code> 跳过。</li><li><strong>行尾逗号</strong>：<code>['A', 'B',]</code> 最后一段为空，只允许「最后一段为空」，中间为空判无法解析。</li><li><strong>数组未闭合</strong>（文件被截断）→ 判 <code>跳过</code>，不得当 0 个元素。</li><li><strong>模块导入失败</strong> → 退出码 2，<strong>不得</strong>报成「定义不一致」。</li></ol>
+<h2 id="section-27">5.4 夹具设计</h2>
+<p><code>tests/fixtures/same_defs_probes.json</code>，每个探针一组完整的 <code>shared/auth.js</code> + <code>shared/flow.js</code> +</p>
+<p><code>shared/*.js</code>（角色常量），断言摘要行数字与 FAIL/WARN/跳过/略过 条数。</p>
+<p><strong><code>ROOT</code> 硬编码</strong> → 复制检查器到临时目录跑。</p>
+<h1 id="section-28">六、check_changed_docs_content.py（check:docs-diff）</h1>
+<h2 id="section-29">6.1 判定范围</h2>
+<p>三块，<strong>都要测</strong>：</p>
+<ol><li><code>changed_md()</code> —— 三路 git 收集 + <code>docs/</code> + <code>.md</code> 过滤 + <code>EXCLUDE_HINT</code> 排除</li><li><code>scan_assertions_without_evidence()</code> —— 断言措辞触发词匹配（M-3 交付物 2）</li><li><code>check_one()</code> —— 跑真实转换并读 <code>缺失 N</code>，按 <code>suspect</code> 分 <code>PASS / FAIL / WARN</code></li></ol>
+<h2 id="section-30">6.2 通过 / 失败条件</h2>
+<table>
+<thead><tr><th>断言</th><th>通过</th><th>失败</th></tr></thead>
+<tbody>
+<tr><td><code>missing=0</code></td><td><code>[ PASS ]</code>，退出码 0</td><td>报 FAIL</td></tr>
+<tr><td>缺失数大于 0 且有可疑尖括号</td><td><code>[ FAIL ]</code>，退出码 1</td><td>报 WARN（真丢内容被放过）</td></tr>
+<tr><td>缺失数大于 0 但无尖括号</td><td><code>[ WARN ]</code>，退出码 0</td><td>报 FAIL（实体误报被当失败）</td></tr>
+<tr><td>触发词 + 无证据</td><td>WARN 提示，<strong>退出码不变</strong></td><td>退出码被抬到 1</td></tr>
+<tr><td>触发词 + ±2 行内有证据</td><td>不报</td><td>报（误报）</td></tr>
+<tr><td>纠正性语境</td><td>不报</td><td>报（淹没真问题）</td></tr>
+<tr><td>词表行（多触发词并列 + <code>/|、</code> ≥2）</td><td>不报</td><td>报</td></tr>
+<tr><td><code>--list</code></td><td>只列文件，退出码 0</td><td>真的跑转换</td></tr>
+<tr><td>无改动 md</td><td>退出码 0 +「跳过内容校验」</td><td>报 FAIL</td></tr>
+<tr><td><code>EXCLUDE_HINT</code> 里的文件</td><td>不纳入</td><td>纳入后误报</td></tr>
+</tbody></table>
+<h2 id="section-31">6.3 边界情况（必须覆盖）</h2>
+<ol><li><strong><code>ANGLE_HINT</code> 只匹配左尖括号后接 ASCII 字母</strong> —— 「左尖括号 + 对应 cmd」这种后接汉字的探测不到，</li></ol>
+<p>真实丢内容只报 WARN。2026-12-11 踩到。自检要锁住<strong>当前行为</strong>，</p>
+<p>并单独记一条「已知缺口」（判据修正另立任务，不在本轮）。</p>
+<ol><li><strong>中文路径</strong>：git 必须带 <code>-c core.quotepath=false</code>，否则 <code>startswith('docs/')</code> 全失配。</li><li><strong><code>EXCLUDE_HINT</code> 与 <code>md2docx_batch.py</code> 的 <code>EXCLUDE</code> 必须一致</strong> —— 不一致会出现</li></ol>
+<p>「转换器不生成、检查器却要查」的空跑。</p>
+<ol><li><strong>转换超时（300s）</strong> → 记 WARN「校验未完成」，不记 FAIL。</li><li><strong>临时 docx 的备份与还原</strong>：<code>check_one()</code> 会先备份正式 docx，跑完还原；</li></ol>
+<p>原本无 docx 时删除临时产物。自检要验证「跑完之后 <code>docs/</code> 里的 docx 与跑之前逐字节相同」。</p>
+<ol><li><strong>证据窗口 ±2 行</strong>：证据写在更远处会漏报，这是刻意取舍，自检锁住这个边界</li></ol>
+<p>（±2 行内 → 不报；±3 行 → 报）。</p>
+<ol><li><strong>中间产物是共享目录里的残留，断言必须区分归属</strong>（2026-12-11 踩到并修正）。</li></ol>
+<p><code>md2docx_batch.py</code> 把中间 HTML 固定写到 <code>output/md2docx/</code>，这是<strong>共享目录</strong>。</p>
+<p>自检的慢例跑真实转换，产物就落在那里。</p>
+<p><strong>原始写法的两个缺陷</strong>：</p>
+<ul><li>清理判据是 <code>not html_preexisting</code>（跑之前不存在才删）→ 上次运行留下的文件</li></ul>
+<p><strong>永远进不了清理列表、永远删不掉</strong>；</p>
+<ul><li>断言判据是「目录里有没有 <code>_selftest_docchk_</code> 前缀」→ <strong>不区分是不是本次产生的</strong>。</li></ul>
+<p>两者叠加的后果：<strong>一次残留会永久污染之后每一次运行，自检无法自愈</strong>，</p>
+<p>只能靠 <code>rm</code> 手工解决。实测证实（放一个 stale 文件 → 立刻红 → 跑完该文件仍在）。</p>
+<p>这比红更糟 —— 长期红灯会让人开始无视这个自检，真问题也跟着被无视。</p>
+<p><strong>修正后的判据（两条）</strong>：</p>
+<table>
+<thead><tr><th>#</th><th>做法</th><th>为什么</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>慢例开跑前先 <code>sweep_stale_artifacts()</code>：删掉 <code>docs/</code> 与 <code>output/md2docx/</code> 下所有 <code>_selftest_docchk_*</code>，并打印清理数量</td><td>让自检能自愈。前缀是本自检专用（fixture 的 <code>fileName</code> 生成），真实文档不会用，误删风险为零。清理数非 0 时值得查上游是否有进程被中断</td></tr>
+<tr><td>②</td><td>断言改为「跑完比开跑<strong>多出来</strong>的残留」，snapshot 在 sweep <strong>之后</strong>拍</td><td>「跑之前就有」不该算在本次头上；「跑完多出来」才是真没清理干净</td></tr>
+</tbody></table>
+<p><strong>反向验证必须双向都做</strong>（只做一边等于什么都没证明）：</p>
+<ul><li>造 stale 残留 → 自检应<strong>自动清掉并 PASS</strong>（证明能自愈）</li><li>让 <code>finally</code> 不清理 → 自检必须<strong>红</strong>，并列出本次新增的残留文件名</li></ul>
+<p>（证明断言没被改成永远通过）</p>
+<p>第 ② 条尤其容易写错：曾经写成 <code>not any(...) or not docx_left</code>，</p>
+<p><code>or</code> 让它在「本来就没残留」时恒真 —— 是空断言。已改为只判 <code>本次新增且带前缀</code>。</p>
+<h2 id="section-32">6.4 夹具设计</h2>
+<p><code>tests/fixtures/docs_content_probes.json</code>：</p>
+<ul><li><strong>断言类</strong>（纯文本，不走转换，快）：每条给 <code>lines</code> 数组 + <code>expect</code>（是否命中、命中哪些词）</li><li><strong>转换类</strong>（走真实转换，慢）：每条给一份最小 md + 期望 <code>{missing, suspect, level}</code></li></ul>
+<p><strong>关键实现要求</strong>：<code>check_one()</code> 与 <code>changed_md()</code> 都硬编码 <code>ROOT</code> / <code>DOCS</code>。</p>
+<p>→ 转换类夹具<strong>必须复制整个 <code>scripts/</code> 与最小 <code>docs/</code> 到临时目录</strong>，或给检查器加</p>
+<p><code>--root</code> 加目录参数的写法（<strong>对被测脚本的改动，单列变更清单</strong>）。</p>
+<p>断言类可直接 <code>import</code> 函数测（模块无副作用）。</p>
+<h1 id="section-33">七、md_watch_check.mjs（md:check）</h1>
+<h2 id="section-34">7.1 判定范围</h2>
+<p><code>checkFile()</code> 的七类检查：<code>BARE-ANGLE</code> / <code>FENCE</code> / <code>HEADING</code> / <code>TABLE</code> / <code>LINK</code> /</p>
+<p><code>EMPTY-LINK</code> / <code>TODO</code>，以及 <code>maskCode()</code> 的挖空逻辑与行号对齐。</p>
+<h2 id="section-35">7.2 通过 / 失败条件</h2>
+<table>
+<thead><tr><th>检查</th><th>通过（不报）</th><th>失败（报）</th></tr></thead>
+<tbody>
+<tr><td><code>BARE-ANGLE</code></td><td><code>br</code>、<code>b</code>、<code>code</code> 等白名单标签；代码块/行内代码里的 div 标签</td><td>正文里的 url、file、对应 这类伪标签</td></tr>
+<tr><td><code>FENCE</code></td><td>成对闭合；<code> </code>`<code> </code> 与 <code>~~~</code> 交替</td><td>未闭合（报未闭合那行的行号）</td></tr>
+<tr><td><code>HEADING</code></td><td>不深于上一层 +1；首个标题为 <code>##</code> 合法</td><td><code>##</code> 直接到 <code>####</code></td></tr>
+<tr><td><code>TABLE</code></td><td>列数与表头一致；<code>|</code> 不被当分隔符</td><td>多一列（报表头行号）</td></tr>
+<tr><td><code>LINK</code></td><td>外链 / 锚点 / <code>mailto:</code>；存在的相对路径</td><td>指向不存在文件</td></tr>
+<tr><td><code>EMPTY-LINK</code></td><td>—</td><td><code>![]()</code> / <code>[文字]()</code></td></tr>
+<tr><td><code>TODO</code></td><td>反引号包裹、标题行、讨论语气</td><td><code>- TODO: xxx</code>、<code>TODO：xxx</code></td></tr>
+</tbody></table>
+<h2 id="section-36">7.3 边界情况（必须覆盖）</h2>
+<ol><li><strong><code>maskCode()</code> 必须保持行号</strong>（等量换行占位），否则报的行号全错。</li><li><strong>表格行尾多一个空格</strong>会被算成多 1 列（假阳性）—— 必须先 <code>trim()</code>。</li><li><strong>转义竖线 <code>\|</code></strong> 必须先换占位符再数列，否则 4 列被数成 5 列。</li><li><strong>围栏要查原文</strong>（<code>maskCode</code> 已把它挖空），标题/表格/链接查挖空后的文本。</li><li><strong><code>TODO</code> 窄判据</strong>：宽判据在中文文档里 6 条全是误报，已收紧。自检要锁住</li></ol>
+<p>「标题行不报」「反引号里不报」「讨论语气不报」三条。</p>
+<ol><li><strong><code>--json</code> 输出结构</strong>：<code>{results, errs, warns}</code>，<code>results[].issues[]</code> 每项含</li></ol>
+<p><code>line/col/code/level/msg/fix</code>。</p>
+<ol><li><strong><code>main()</code> 的 <code>isMain</code> 守卫</strong>：被 <code>import</code> 时不得执行。自检靠这个做单测。</li></ol>
+<h2 id="section-37">7.4 夹具设计</h2>
+<p><code>tests/fixtures/md_watch_probes.json</code>，每条给 <code>md</code> 正文 + <code>expect</code>：</p>
+<p><code>{codes: ['BARE-ANGLE'], line: 3, level: 'ERROR'}</code>，以及「不报」的负例。</p>
+<p><strong>可直接 <code>import { checkFile }</code></strong>（模块已 export 且有 <code>isMain</code> 守卫），零副作用，最快。</p>
+<h1 id="section-38">八、六个自检的落地顺序与依赖</h1>
+<table>
+<thead><tr><th>顺序</th><th>检查器</th><th>复杂度</th><th>依赖</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>md:check</code></td><td>低（纯函数已 export）</td><td>无</td></tr>
+<tr><td>2</td><td><code>check:docs-diff</code></td><td>低-中（断言类纯函数 / 转换类需临时根）</td><td>无</td></tr>
+<tr><td>3</td><td><code>check:comment</code></td><td>中（复制检查器到临时目录）</td><td>无</td></tr>
+<tr><td>4</td><td><code>check:v2api</code></td><td>中（同上，四类来源夹具）</td><td>与 3 共用「复制检查器」套路</td></tr>
+<tr><td>5</td><td><code>verify:defs</code></td><td>中（同上，两份模块 + 角色常量）</td><td>无</td></tr>
+<tr><td>6</td><td><code>check:deps</code></td><td>中-高（需给被测脚本加注入点）</td><td>无</td></tr>
+</tbody></table>
+<p><strong>第 3-5 共用一个公共模块</strong>：<code>tests/helpers/sandbox_checker.mjs</code></p>
+<p>（复制检查器到临时目录、铺夹具、执行、返回 <code>{status, stdout, stderr}</code>、清理）。</p>
+<p><strong>为什么抽公共模块</strong>：三个检查器都硬编码 <code>ROOT</code>，复制 + 铺目录的逻辑一样，</p>
+<p>各写一遍必然有一份漏清理临时目录。</p>
+<p><strong>第 6 的注入点是对被测脚本的改动</strong>，须在变更清单单列，并满足：</p>
+<p>默认不生效（不设环境变量时行为逐字节不变），且注入只替换「<code>npm view</code> 的返回」，不替换判定逻辑。</p>
+</section>
+</body>
+</html>

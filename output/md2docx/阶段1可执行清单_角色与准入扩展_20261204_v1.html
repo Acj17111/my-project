@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>阶段 1 可执行清单 · 角色与准入扩展</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">阶段 1 可执行清单 · 角色与准入扩展</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">〇、两个前置矛盾 —— 已裁决 ✅</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">一、阶段 1 目标与范围（已由方案定死，不会变）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">二、技术方案（acl-analyst 已对比并推荐）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">三、分里程碑执行清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">M1：角色扩展（9 类身份）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">M2：窗口矩阵与准入</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">M3：席位编制（依赖 D3 决策）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">M4：停组禁登</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">M5：AI 占位与确认状态机（依赖 D1/D2 决策）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">M6：测试与账单同步</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">四、必读风险清单（acl-analyst 出品，按严重度）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">五、决策点（已由用户最终确定，2026-12-04 22:41）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">D1「先占位」对 M1 的具体影响（关键变化）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">D2「需确认」对 M1 的具体影响</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">六、云端数据迁移（阶段 1 收尾时）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">基于两份阶段 0 调研综合：<code>docs/48屏与API对照表_阶段0_20261204_v1.md</code> + <code>docs/权限模型改造影响面分析_20261204_v1.md</code> 目标：6 类角色 → 9 类角色 + 窗口权限矩阵，与现有矩阵<strong>并存</strong>，不改动现有业务语义。</p>
+<h1 id="section-1">〇、两个前置矛盾 —— 已裁决 ✅</h1>
+<p class="quote"><strong>2026-12-04 已由团队 lead 裁决，产出两份权威 spec。后续实现必须以此为准，不再返工。</strong></p>
+<table>
+<thead><tr><th>前置矛盾</th><th>裁决结果</th><th>权威文档</th></tr></thead>
+<tbody>
+<tr><td>窗口定义自相矛盾（R1）</td><td>3 窗口 + 2 资源，两个正交维度</td><td><strong><code>docs/Spec_A_窗口划分裁决_20261204_v1.md</code></strong></td></tr>
+<tr><td>9 类身份 vs 8 类窗口角色（C-09/C-03）</td><td>拆 3 个枚举：IDENTITIES(9) / WINDOW_ROLES(8) / ROLES(6→9)</td><td><strong><code>docs/Spec_B_身份与窗口角色枚举_20261204_v1.md</code></strong></td></tr>
+</tbody></table>
+<p><strong>要点</strong>：</p>
+<ul><li>Spec A：窗口 = 3 个预算窗口（有席位隔离）+ 2 个资源库（图纸库/施工日志，无席位）；屏 46 矩阵「5 列」= 二者并集</li><li>Spec B：平台管理员是平台域主体，不进窗口矩阵；「9 类身份」去掉 ADMIN 才是「8 类窗口角色」</li></ul>
+<h1 id="section-2">一、阶段 1 目标与范围（已由方案定死，不会变）</h1>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>角色</td><td>ROLES 6 → 9（+ <code>PROJECT_ADMIN</code> / <code>AI_BUDGET</code> / <code>AI_DOC</code>）</td></tr>
+<tr><td>权限模型</td><td>新增 <code>WINDOW_MATRIX</code>（窗口 × 操作），与旧 <code>MATRIX</code> 并存</td></tr>
+<tr><td>并存策略</td><td>旧端点走 <code>MATRIX</code>，新端点走 <code>WINDOW_MATRIX</code>，feature flag 默认关</td></tr>
+<tr><td>席位</td><td>新增 <code>seat</code> 集合（57 席，见前置决策 D3）</td></tr>
+<tr><td>停组禁登</td><td><code>suspend-guard</code> 中间件</td></tr>
+</tbody></table>
+<h1 id="section-3">二、技术方案（acl-analyst 已对比并推荐）</h1>
+<p><strong>推荐：方案 C —— 并存 + <code>authorizeV2</code> 收口第 8 步 + feature flag</strong></p>
+<p>理由（已分析，附否决理由）：</p>
+<ul><li>❌ A 路径分流 <code>/api/v1 vs /api/v2</code>：重写全部前端 + 全部测试，且粒度只能到端点、不能到字段级（无法区分 <code>POST /api/archives</code> 里 <code>type=budget</code> vs <code>material_contract</code>）</li><li>❌ B <code>scoped()</code> 内聚：只覆盖 v1 读，漏 v2 写/档案/流程</li><li>✅ C：新增 <code>shared/window_acl.js</code>，在 <code>authorizeV2</code> 尾部按 <code>spec.window</code> 判定，flag 默认 false。旧端点不传 window → 行为零变化、72 项测试零影响、回滚一行。</li></ul>
+<p><strong>关键事实</strong>：MATRIX 全库唯一消费点是 <code>engine.js:753 requireAuth</code>（+ <code>engine.js:1467</code> 金额可见性）。改 MATRIX 影响面被单点收住——这是能做并存的前提。</p>
+<h1 id="section-4">三、分里程碑执行清单</h1>
+<h2 id="section-5">M1：角色扩展（9 类身份）</h2>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>改动</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>shared/auth.js:3</code></td><td><code>ROLES</code> 追加 3 项</td><td>C-03</td></tr>
+<tr><td>2</td><td><code>shared/auth.js:5-8</code></td><td><code>ROLE_LABELS</code> 补 3 键</td><td>—</td></tr>
+<tr><td>3</td><td><code>shared/auth.js:318-325</code></td><td><code>ROLE_ENTRIES</code> 补 3 条</td><td><strong>R3</strong> 独立字面量，漏了就 /api/portal/roles 仍 total=6</td></tr>
+<tr><td>4</td><td><code>shared/auth.js:4</code></td><td><code>PUBLIC_ROLES</code> 改显式白名单</td><td><strong>R6</strong> 否则 AI 角色可自助注册</td></tr>
+<tr><td>5</td><td><code>shared/seed.js:353-356</code></td><td><code>ROLE_SPECS</code> 末尾追加 3 条</td><td>位置索引 [0..4]，必须追加末尾</td></tr>
+</tbody></table>
+<p><strong>新增角色账号池</strong>（acl-analyst 设计）：</p>
+<table>
+<thead><tr><th>角色</th><th>id 前缀</th><th>简称</th><th>count</th><th>分配</th></tr></thead>
+<tbody>
+<tr><td>PROJECT_ADMIN</td><td><code>gacct-pma</code></td><td>pma</td><td>30</td><td>1 组 1 席（锚定，同 OWNER）</td></tr>
+<tr><td>AI_BUDGET</td><td><code>gacct-aib</code></td><td>aib</td><td>5</td><td>6 组共用 1 席轮转</td></tr>
+<tr><td>AI_DOC</td><td><code>gacct-aid</code></td><td>aid</td><td>5</td><td>同上</td></tr>
+</tbody></table>
+<p>合计 106 业务账号 + 1 管理员 = <strong>107</strong>。</p>
+<h2 id="section-6">M2：窗口矩阵与准入</h2>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>改动</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>6</td><td>新建 <code>shared/window_acl.js</code></td><td><code>WINDOW_MATRIX</code>（8×窗口）+ <code>canInWindow()</code></td><td>方案 C</td></tr>
+<tr><td>7</td><td><code>shared/engine.js:131-177</code></td><td><code>authorizeV2</code> 尾部加第 8 步，<code>spec.window</code> 判定，flag 默认 false</td><td>—</td></tr>
+<tr><td>8</td><td>裁决窗口划分（前置矛盾 1 / 2）</td><td>拆 <code>IDENTITIES</code> / <code>WINDOW_ROLES</code> 两枚举</td><td>C-09 / R1</td></tr>
+</tbody></table>
+<h2 id="section-7">M3：席位编制（依赖 D3 决策）</h2>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>9</td><td><code>shared/seed.js</code></td><td>新增 <code>seat</code> 集合</td></tr>
+<tr><td>10</td><td><code>shared/engine.js:370-415</code> + <code>auth.js:149-155</code></td><td>承重墙 5 处同步（designatedMembers 加 3 席位字段）</td></tr>
+</tbody></table>
+<p><strong>⚠️ 承重墙</strong>：<code>designatedMembers</code> 对象形态被 5 处硬编码引用（<code>seed.js:266</code> / <code>engine.js:370-376</code> / <code>engine.js:409-415</code> / <code>auth.js:149-155</code> / <code>auth.js:364-371</code>），加 3 席位要 5 处同步；<code>auth.js:155</code> 的 <code>memberCount</code> 默认 <strong>7</strong> 写死，扩到 10 要同步。</p>
+<h2 id="section-8">M4：停组禁登</h2>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td>11</td><td>新建 <code>shared/suspend_guard.js</code></td><td>停组禁登中间件</td></tr>
+<tr><td>12</td><td><code>shared/auth.js:10</code></td><td><code>PROJECT_STATES</code> 加 <code>SUSPENDED</code>（<strong>C-05</strong>）</td></tr>
+</tbody></table>
+<h2 id="section-9">M5：AI 占位与确认状态机（依赖 D1/D2 决策）</h2>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>17</td><td>新建 <code>shared/llm.js</code></td><td><code>llm.complete()</code> 抽象，mock 实现（D1 占位，阶段 3 换真模型）</td></tr>
+<tr><td>18</td><td>新建 <code>pendingConfirm</code> 集合</td><td>AI 写操作挂起记录（D2 需确认）</td></tr>
+<tr><td>19</td><td><code>shared/engine.js</code> 新路由</td><td><code>POST /api/v2/ai/confirm</code> 人工确认接口，确认后才真正写入</td></tr>
+</tbody></table>
+<h2 id="section-10">M6：测试与账单同步</h2>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>20</td><td><code>tests/app.test.mjs:57</code></td><td>硬断言 6 角色 → 必红，需改</td></tr>
+<tr><td>21</td><td><code>tests/test_online_smoke.mjs:515</code></td><td>同上</td></tr>
+<tr><td>22</td><td><code>shared/engine.js:449-459</code></td><td><code>accountStats</code> 硬编码 5+1 → R5，否则健康数据撒谎</td></tr>
+<tr><td>23</td><td><code>shared/auth.js:228-273</code></td><td><code>ARCHIVE_MATRIX</code> / <code>ARCHIVE_READ_ROLES</code> / <code>ARCHIVE_WRITE_ROLES</code> 扩 3 列（<strong>R2</strong>，否则 AI 角色权限归零）</td></tr>
+</tbody></table>
+<h1 id="section-11">四、必读风险清单（acl-analyst 出品，按严重度）</h1>
+<table>
+<thead><tr><th>#</th><th>严重度</th><th>风险</th><th>一句话</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td>阻断</td><td>窗口定义自相矛盾</td><td>前置矛盾 1</td></tr>
+<tr><td>R2</td><td>严重</td><td><strong>写⊆读 让 AI 角色写权限归零</strong></td><td><code>auth.js:351</code> 强制写⊆读 + <code>ARCHIVE_READ_ROLES</code> 对新角色产空数组 → 直接 403。必须与矩阵扩列同批提交</td></tr>
+<tr><td>R3</td><td>高</td><td><code>ROLE_ENTRIES</code> 不随 ROLES 扩张</td><td>/api/portal/roles 仍 total=6</td></tr>
+<tr><td>R4</td><td>高</td><td>2 处测试硬断言 6 会红</td><td>app.test.mjs:57 + test_online_smoke.mjs:515</td></tr>
+<tr><td>R5</td><td>高</td><td><code>accountStats</code> 硬编码角色</td><td>健康数据撒谎</td></tr>
+<tr><td>R6</td><td>高</td><td><strong>AI 角色可自助注册</strong></td><td>PUBLIC_ROLES 是 filter，AI 自动进池</td></tr>
+<tr><td>R7</td><td>高</td><td>共享口令</td><td>66 账号同一 hash，AI 角色放大平台级风险</td></tr>
+<tr><td>R8</td><td>高</td><td>v1/v2 键混用数据黑洞</td><td>池账号写 v1 会产孤儿行</td></tr>
+<tr><td>R9</td><td>中</td><td><code>/api/shares</code> 无登录可访问</td><td>最宽窗口外泄通道</td></tr>
+<tr><td>R10</td><td>中</td><td>每日归档 GET 漏删 diskKey</td><td>数据泄露</td></tr>
+</tbody></table>
+<h1 id="section-12">五、决策点（已由用户最终确定，2026-12-04 22:41）</h1>
+<table>
+<thead><tr><th>决策</th><th><strong>最终定论</strong></th><th>对阶段 1 的影响</th></tr></thead>
+<tbody>
+<tr><td><strong>D1</strong> AI 角色</td><td><strong>先占位，阶段 3 再接真模型</strong></td><td>阶段 1 只加角色枚举 + <code>llm</code> 接口抽象 + mock 实现；真实 LLM 调用推迟</td></tr>
+<tr><td><strong>D2</strong> AI 写操作</td><td><strong>需人工确认</strong></td><td>加 <code>pendingConfirm</code> 状态机（AI 写 → 挂起 → 人工确认后落盘）</td></tr>
+<tr><td><strong>D3</strong> 57 席</td><td><strong>固定编制，先落地</strong></td><td><code>seat</code> 集合按固定编制建模，后续再演进浮动</td></tr>
+<tr><td><strong>D5</strong> 演进 vs 替代</td><td><strong>演进</strong></td><td>不推倒重建，8 限界上下文 + 窗口矩阵并存共进</td></tr>
+</tbody></table>
+<h2 id="section-13">D1「先占位」对 M1 的具体影响（关键变化）</h2>
+<p>D1 选占位，让 AI 角色从「0→1 的 AI 域」<strong>退化为阶段 1 的一个可延后项</strong>：</p>
+<ul><li>M1 仍加 <code>AI_BUDGET</code> / <code>AI_DOC</code> 两个角色枚举（骨架）</li><li>新增一个 <code>shared/llm.js</code> 抽象层：<code>llm.complete(prompt, ctx)</code> 返回 mock 结果</li><li><strong>真实 LLM 调用不进阶段 1</strong>，<code>llm.js</code> 留好接口，阶段 3 再替换实现</li><li>因此阶段 1 <strong>不需要</strong>评估成本 / 超时 / 幻觉治理（这些推迟到阶段 3）</li></ul>
+<h2 id="section-14">D2「需确认」对 M1 的具体影响</h2>
+<p>AI 角色的写操作不是直接落盘，而是：</p>
+<table class="code"><tbody><tr><td>
+AI 写请求 → 生成 pendingConfirm 记录 → 对应人工角色确认 → 才真正写入
+</td></tr></tbody></table>
+<p>需要在 <code>shared/engine.js</code> 的新路由里加一个 <code>pendingConfirm</code> 集合与确认接口。这是阶段 1 唯一新增的<strong>状态机</strong>，其余都是枚举/矩阵扩展。</p>
+<h1 id="section-15">六、云端数据迁移（阶段 1 收尾时）</h1>
+<p><code>seed.js</code> 只对<strong>空库</strong>生效。云端已是 30 组库，需补插 3 类席位账号。这个到 M1 代码落地后、切 flag 之前做，走 <code>scripts/migrate_to_cloud.mjs</code> 或一条受控脚本。</p>
+<p><em>本清单由团队 lead 综合两份调研产出，2026-12-04。所有文件:行号均已核实。</em></p>
+</section>
+</body>
+</html>

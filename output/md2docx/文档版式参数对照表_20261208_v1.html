@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>文档版式参数对照表</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">文档版式参数对照表</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、九项版式参数</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、原始 XML（可直接对照）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、单位换算</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、与 PDF 侧的关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、核对清单（逐项打勾）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">页脚距与页码位置</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">六、批量修正方法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">七、检查范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">八、历史沿革</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">用途：核对 docx / pdf 版式是否一致时，直接逐项对照本表。 适用范围：<code>docs/</code> 下全部对外文档（69 份 docx）。 当前状态：<strong>69 份全部一致</strong>（2026-12-08 实测）。</p>
+<h1 id="section-1">一、九项版式参数</h1>
+<table>
+<thead><tr><th>#</th><th>参数名</th><th>XML 属性</th><th>取值（twips）</th><th>换算（mm）</th><th>说明</th><th>是否要求统一</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>上边距</td><td><code>w:top</code></td><td><strong>963</strong></td><td>16.99</td><td>正文版心上边界</td><td>✅ 必须</td></tr>
+<tr><td>2</td><td>右边距</td><td><code>w:right</code></td><td><strong>963</strong></td><td>16.99</td><td>正文版心右边界</td><td>✅ 必须</td></tr>
+<tr><td>3</td><td>下边距</td><td><code>w:bottom</code></td><td><strong>963</strong></td><td>16.99</td><td>正文版心下边界</td><td>✅ 必须</td></tr>
+<tr><td>4</td><td>左边距</td><td><code>w:left</code></td><td><strong>963</strong></td><td>16.99</td><td>正文版心左边界</td><td>✅ 必须</td></tr>
+<tr><td>5</td><td>页眉距</td><td><code>w:header</code></td><td>851</td><td>15.01</td><td>页眉文字距页顶。<strong>无需统一</strong>：只影响页眉定位，与正文版心无关</td><td>⬜ 无需统一</td></tr>
+<tr><td>6</td><td>页脚距</td><td><code>w:footer</code></td><td><strong>709</strong></td><td>12.51</td><td>页脚框距页底。<strong>必须统一</strong>：决定页脚元素的纵向基准，不统一则 Word 与其他工具下页码位置不同</td><td>✅ 必须</td></tr>
+<tr><td>7</td><td>装订线</td><td><code>w:gutter</code></td><td>0</td><td>0.00</td><td>装订侧预留宽度。<strong>无需统一</strong>：本项目不装订，恒为 0</td><td>⬜ 无需统一</td></tr>
+<tr><td>8</td><td>纸张宽</td><td><code>w:pgSz@w</code></td><td>11906</td><td>210.01</td><td>A4 宽度（标准 210）</td><td>✅ 必须</td></tr>
+<tr><td>9</td><td>纸张高</td><td><code>w:pgSz@h</code></td><td>16838</td><td>297.0</td><td>A4 高度</td><td>✅ 必须</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：第 1~4 项（正文版心）、第 6 项（页脚距）、第 8~9 项（纸张）必须统一；第 5、7 项（页眉距、装订线）无需统一。</p>
+<h1 id="section-2">二、原始 XML（可直接对照）</h1>
+<p>任何合规 docx 的页面设置节点应等同于此：</p>
+<table class="code"><tbody><tr><td>
+＜w:pgMar w:top=&quot;963&quot; w:right=&quot;963&quot; w:bottom=&quot;963&quot; w:left=&quot;963&quot;<br>         w:header=&quot;851&quot; w:footer=&quot;709&quot; w:gutter=&quot;0&quot;/&gt;<br>＜w:pgSz w:w=&quot;11906&quot; w:h=&quot;16838&quot;/&gt;
+</td></tr></tbody></table>
+<p>查看方式（任一）：</p>
+<table class="code"><tbody><tr><td>
+# 方式一：看 XML 原文<br>python3 -c &quot;<br>import zipfile,re<br>z=zipfile.ZipFile(&#x27;docs/&lt;文件名&gt;.docx&#x27;)<br>xml=z.read(&#x27;word/document.xml&#x27;).decode(&#x27;utf-8&#x27;)<br>print(re.search(r&#x27;＜w:pgMar[^/]*/&gt;&#x27;,xml).group(0))<br>print(re.search(r&#x27;＜w:pgSz[^/]*/&gt;&#x27;,xml).group(0))<br>&quot;<br>&nbsp;<br># 方式二：跑一致性检查（会逐份列出 Word/PDF 两边数值）<br>node scripts/check_margins_20261207.mjs
+</td></tr></tbody></table>
+<h1 id="section-3">三、单位换算</h1>
+<p>Word 内部以 <strong>twips</strong>（缇）计量：1 twip = 1/1440 英寸 = 1/567 厘米。</p>
+<table>
+<thead><tr><th>twips</th><th>英寸</th><th>毫米</th><th>对应本表</th></tr></thead>
+<tbody>
+<tr><td>963</td><td>0.669</td><td><strong>16.99</strong></td><td>正文四边</td></tr>
+<tr><td>851</td><td>0.591</td><td>15.01</td><td>页眉距</td></tr>
+<tr><td>709</td><td>0.492</td><td>12.51</td><td>页脚距</td></tr>
+<tr><td>11906</td><td>8.268</td><td>210.01</td><td>纸张宽</td></tr>
+<tr><td>16838</td><td>11.693</td><td>297.0</td><td>纸张高</td></tr>
+</tbody></table>
+<p><strong>为什么是 963 而不是 964</strong>：目标值 17mm = 963.8 twips。取 963（向下取整），与项目既有文档一致；与 17mm 相差 0.014mm，远小于检查器 0.1mm 容差。</p>
+<h1 id="section-4">四、与 PDF 侧的关系</h1>
+<p>docx 与 pdf 的边距来源不同，需分别核对：</p>
+<table>
+<thead><tr><th>格式</th><th>边距来源</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>docx</td><td><code>word/document.xml</code> 的 <code>＜w:pgMar＞</code></td><td>963 twips（16.99mm）</td></tr>
+<tr><td>pdf</td><td><code>scripts/md2pdf.py</code> 的 <code>PAGE_MARGIN</code></td><td><code>17 * mm</code>（17mm）</td></tr>
+</tbody></table>
+<p><code>scripts/check_margins_20261207.mjs</code> 的判定逻辑：</p>
+<ul><li>取 PDF 的 <code>PAGE_MARGIN</code> 作为基准（17mm）</li><li>读 docx 的 <code>＜w:pgMar＞</code> 换算为 mm</li><li>两者差值 <strong>＜ 0.1mm</strong> 即判一致</li></ul>
+<p>因此 963（16.99mm）与 17mm 相差约 0.01mm，远小于 0.1mm 容差，判为一致。</p>
+<h1 id="section-5">五、核对清单（逐项打勾）</h1>
+<p>核对任一份文档时，按此顺序打勾：</p>
+<ul><li>[ ] 1. 上边距 = 963 twips（16.99mm）</li><li>[ ] 2. 右边距 = 963 twips（16.99mm）</li><li>[ ] 3. 下边距 = 963 twips（16.99mm）</li><li>[ ] 4. 左边距 = 963 twips（16.99mm）</li><li>[ ] 6. 页脚距 = 709 twips（12.51mm），保证页码位置一致</li><li>[ ] 8. 纸张宽 = 11906 twips（210mm）</li><li>[ ] 9. 纸张高 = 16838 twips（297mm）</li></ul>
+<p><strong>第 5、7 项（页眉距 851 / 装订线 0）无需核对</strong>，存在即可。</p>
+<p>全部打勾 → 版式合规。</p>
+<h2 id="section-6">页脚距与页码位置</h2>
+<p><strong>第 6 项（页脚距 709 twips = 12.51mm）必须填写，不能留空。</strong></p>
+<p>原因：本项目文档的页脚含页码（<code>word/footer1.xml</code> 内 <code>PAGE</code> 域）。页脚距决定页脚区域的纵向基准，进而影响页码出现在页面多低的位置：</p>
+<table>
+<thead><tr><th>情形</th><th>页码位置</th></tr></thead>
+<tbody>
+<tr><td>填 709（12.51mm）</td><td>页脚框下沿在 12.5mm，页码在框内排版，纵向基准稳定</td></tr>
+<tr><td>留空不填</td><td>由编辑软件用内置默认值，<strong>规范未规定具体数值</strong>，Word / WPS / LibreOffice 可能不同 → 页码漂移</td></tr>
+</tbody></table>
+<p><strong>与 PDF 侧的对齐口径</strong>：</p>
+<table>
+<thead><tr><th>格式</th><th>参数</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>docx</td><td><code>w:footer</code></td><td>709 twips（12.51mm，页脚框距页底）</td></tr>
+<tr><td>pdf</td><td><code>md2pdf.py</code> 的 <code>FOOTER_Y</code> / <code>FOOTER_RULE_Y</code></td><td>页码 9mm / 分隔线 12.5mm</td></tr>
+</tbody></table>
+<p><strong>PDF 页脚纵向布局</strong>：</p>
+<table class="code"><tbody><tr><td>
+正文下沿   17.00mm<br>分隔线     12.50mm   距正文下沿 4.50mm<br>页码基线    9.00mm   距分隔线 3.50mm，距页底 9.00mm
+</td></tr></tbody></table>
+<p>顺序为「正文 | 分隔线 | 页码」。</p>
+<p>两者语义不同（框距 vs 文字基线），<strong>不保证逐点相同</strong>：</p>
+<ul><li>docx 页脚框下沿在 12.51mm，页码在框内按行距排版</li><li>本脚本生成的 PDF 页码基线在 9.00mm</li></ul>
+<p>对齐的是<strong>页脚区域基准</strong>（分隔线 12.5mm ≈ docx 的 w:footer 12.51mm），不是页码文字的绝对落点。</p>
+<p><strong>第 5 项（页眉距 851）仍可留空</strong>：本项目文档无页眉内容，该值不影响任何可见元素。</p>
+<p><strong>页码起始页</strong>：全部文档已设 <code>＜w:pgNumType w:start="1"/&gt;</code>，页码从第 1 页开始。2026-12-08 实测 70 份全部满足。</p>
+<h1 id="section-7">六、批量修正方法</h1>
+<p>若发现某份 docx 边距不符：</p>
+<table class="code"><tbody><tr><td>
+# 只报告，不修改<br>python3 scripts/fix_docx_margin.py --dry<br>&nbsp;<br># 修正全部不符的<br>python3 scripts/fix_docx_margin.py<br>&nbsp;<br># 修正指定文件<br>python3 scripts/fix_docx_margin.py docs/xxx_20261208_v1.docx
+</td></tr></tbody></table>
+<p>脚本只改 <code>top/right/bottom/left</code> 四项，保留 <code>header/footer/gutter</code> 原值 —— 与本表「第 5~7 项无需统一」的口径一致。</p>
+<h1 id="section-8">七、检查范围</h1>
+<p><code>check_margins</code> 当前覆盖 <strong>69 份 docx</strong>：</p>
+<table>
+<thead><tr><th>类别</th><th>份数</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>带版本号（<code>_YYYYMMDD_vN</code>）</td><td>65</td><td>三件套体系内文档</td></tr>
+<tr><td>无版本号</td><td>4</td><td><code>cloud_integration_report_20261205_v1</code>、<code>phase3_test_report_20261205_v1</code>、<code>phase5_online_acceptance_20261205_v1</code>、<code>使用说明_20261205_v1</code></td></tr>
+</tbody></table>
+<p>两类都要求边距一致，但只有前者纳入三件套完整性统计。</p>
+<h1 id="section-9">八、历史沿革</h1>
+<table>
+<thead><tr><th>日期</th><th>事件</th></tr></thead>
+<tbody>
+<tr><td>2026-12-08 前</td><td>边距从未统一。32 份为 python-docx 默认值 1440/1800 twips（25.4/31.75mm），与 PDF 的 17mm 不符</td></tr>
+<tr><td>2026-12-08</td><td>统一 34 份为 963 twips；同时修掉 <code>check_margins</code> 单页误判（<code>range(1, len)</code> 跳过封面导致 1 页文档报「no text」）</td></tr>
+<tr><td>2026-12-08</td><td>另 4 份无版本号 docx 一并统一，检查范围扩至 69 份</td></tr>
+</tbody></table>
+<p><strong>根因与现状</strong>：</p>
+<ul><li>2026-12-07 之前，<code>md2docx_batch.py</code> 的 <code>@page</code> 未接入 <code>--margin-page</code>，生成的 docx 沿用 python-docx 默认值（1440/1800 twips）。上述 32 份即此阶段产物。</li><li>2026-12-07 提交 <code>5c13ad6</code> 把 <code>@page</code> 接到 <code>--margin-page</code>（17mm），<strong>此后新生成的 docx 自带 963 twips，无需手工修</strong>。</li><li>实测确认：2026-12-08 新生成的 <code>文档版式参数对照表</code> docx，边距开箱即 963。</li></ul>
+<p><strong>因此</strong>：<code>fix_docx_margin.py</code> 用于补救历史文档或人工改动后的 docx，<strong>不是每次生成文档的必要步骤</strong>。</p>
+<p><strong>文档版本</strong>：v1 · 2026-12-08</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 权限体系收尾与交付文档</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 权限体系收尾与交付文档</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话概览</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、代码变更（4 个提交）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 档案软删除（e7e377a）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 回收站界面（b4051da）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 保留期 90 天与物理清理（3ca768c）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 比对脚本（a2dd127）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、文档体系（13 个提交）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">3.1 对外文档的三个演进（值得记录）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.2 一处数字反复（f9902d1）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">四、交付物清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">4.1 代码</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">4.2 脚本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">4.3 文档</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">五、修复过程：三个坑</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-18">坑 ① 兜底副本与主表必须同改（最容易漏）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">坑 ② 软删除方法不能建在 idx 上</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">坑 ③ 转换脚本不支持图片（本次新修）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-21">六、过程中的两次自我纠正</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-22">① 否掉了一条本想用的依据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">② 展开对比时发现多了一种结局</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-24">七、当前状态</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-25">7.1 已完成</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">7.2 待对方处理（2 项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">7.3 已知边界（不影响交付）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-28">八、经验沉淀</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更时间</td><td>2026-12-07 12:15–13:40（GMT+8）</td></tr>
+<tr><td>变更范围</td><td>档案软删除 → 回收站 → 保留期清理 → 交付文档体系</td></tr>
+<tr><td>提交数</td><td><strong>19 个</strong>（代码 4 / 文档 13 / 脚本 2）</td></tr>
+<tr><td>代码量</td><td><strong>772 行新增</strong>（9 个文件）</td></tr>
+<tr><td>文档量</td><td><strong>1,168 行</strong>（4 份文档 × md/docx/pdf/xlsx）</td></tr>
+<tr><td>测试</td><td>新增 14 项；全量 <strong>623 项 / 622 过 / 1 跳过 / 0 失败</strong></td></tr>
+<tr><td>工作区</td><td>干净，全部已入库</td></tr>
+</tbody></table>
+<h1 id="section-1">一、一句话概览</h1>
+<p>本次把「档案删除」从<strong>物理抹除</strong>改为<strong>软删除 + 回收站 + 90 天保留期</strong>，</p>
+<p>并补齐了这条链路的全部对外文档与待办追踪机制。</p>
+<p>同时修出两个<strong>隐藏问题</strong>（下文第五节），其中一个若不修，交付给对方的文档会缺图。</p>
+<h1 id="section-2">二、代码变更（4 个提交）</h1>
+<h2 id="section-3">2.1 档案软删除（e7e377a）</h2>
+<p><strong>问题</strong>：原 <code>DELETE /api/archives/{id}</code> 是物理删除：</p>
+<table class="code"><tbody><tr><td>
+this.d.archives = (d.archives || []).filter((x) =&gt; x.id !== arc.id);
+</td></tr></tbody></table>
+<p>档案含合同、结算、验收单等法律凭证，误删不可恢复；附件与审计记录里的 <code>archiveId</code></p>
+<p>会指向不存在的对象。</p>
+<p><strong>改法</strong>：打 <code>deletedAt</code> / <code>deletedBy</code> 标记，不物理移除。</p>
+<p><strong>核心机制：单一读取入口</strong></p>
+<table class="code"><tbody><tr><td>
+activeArchives() {<br>  const rows = Array.isArray(this.d.archives) ? this.d.archives : [];<br>  return rows.filter((x) =&gt; x &amp;&amp; !x.deletedAt);<br>}
+</td></tr></tbody></table>
+<p>全项目有 14 处读取 <code>d.archives</code>。没有逐个加条件（极易漏，且新增读取点没人会记得加），</p>
+<p>而是收敛成一个方法，业务查询一律走它。</p>
+<p><strong>新增两个端点</strong>（都 <code>ADMIN_ONLY</code>，与删除同权）：</p>
+<table>
+<thead><tr><th>端点</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/archives/trash?projectId=</code></td><td>回收站列表</td></tr>
+<tr><td><code>POST /api/archives/{id}/restore</code></td><td>恢复</td></tr>
+</tbody></table>
+<h2 id="section-4">2.2 回收站界面（b4051da）</h2>
+<p>屏 9「归档查核与一键清理」新增「档案回收站」卡片：</p>
+<ul><li>KPI 两格：已删档案数 / 当前组</li><li>每行 <code>类型 · 标题</code> + 恢复按钮</li><li>跟随同一个组选择器切换</li><li><strong>档案标题用 <code>textContent</code> 渲染</strong>，不拼进 <code>innerHTML</code>（标题是用户输入）</li></ul>
+<p>选择挂在屏 9 而非新增第 49 屏：屏 9 本就是 ADMIN 视角的档案治理页，且已有组选择器。</p>
+<h2 id="section-5">2.3 保留期 90 天与物理清理（3ca768c）</h2>
+<p><strong>三处判定必须口径一致</strong>——缺一处就会分裂：</p>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>行为</th><th>缺失后果</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><code>purgeExpiredArchives()</code></td><td>物理清除超期档案</td><td>集合只增不减</td></tr>
+<tr><td>②</td><td>回收站列表</td><td>过滤超期记录（即使未清理）</td><td>列表出现「过期却还能看见」</td></tr>
+<tr><td>③</td><td>恢复端点</td><td>超期返回 <strong>410 <code>RETENTION_EXPIRED</code></strong></td><td>「列表看不到、却能靠 id 恢复」</td></tr>
+</tbody></table>
+<p><strong>清理时两件级联动作</strong>：删附件（避免孤儿）+ 写 <code>ARCHIVE_PURGE</code> 审计。</p>
+<p><strong>触发方式两条路</strong>（无常驻定时器）：</p>
+<ul><li>服务启动时清理（<code>listen</code> 之前，失败不阻止启动）</li><li>独立脚本供外部定时器，默认 dry-run</li></ul>
+<h2 id="section-6">2.4 比对脚本（a2dd127）</h2>
+<p><code>scripts/diff_screen46_20261207.mjs</code>：只读比对设计稿屏 46 与 <code>WINDOW_MATRIX</code>，</p>
+<p>输出不一致的格子。供设计方改完后自行复验。</p>
+<h1 id="section-7">三、文档体系（13 个提交）</h1>
+<p>四份文档，各司其职，互相引用不重复：</p>
+<table>
+<thead><tr><th>文档</th><th>行数</th><th>谁看</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><strong>待办追踪清单</strong></td><td>278</td><td>项目协调人</td><td>看进度，判断卡在哪</td></tr>
+<tr><td><strong>权限体系交付交接单</strong></td><td>278</td><td>对方负责人</td><td>整体交付说明</td></tr>
+<tr><td><strong>屏 46 修订建议</strong></td><td>257</td><td>设计稿维护方</td><td>为什么改这 3 格</td></tr>
+<tr><td><strong>供应商结算变更清单</strong></td><td>294</td><td>研发</td><td>若走分支 B 的执行手册（含 Excel 勾选版）</td></tr>
+</tbody></table>
+<h2 id="section-8">3.1 对外文档的三个演进（值得记录）</h2>
+<p>这三轮修改都是因为<strong>第一版读起来有问题</strong>，不是内容错。</p>
+<h3 id="section-9">① 「依赖关系」写显眼了（4aad486）</h3>
+<p>第一版在第二节第 3 格只写了一句「见第三节前置确认」。对方按清单往下改时容易漏看，</p>
+<p>直接把 3 格全改了——而若产品结论是「不该写」，改设计稿反而是错的。</p>
+<p>改为在第二节<strong>开头加醒目框</strong>，把 3 格分成 A（可直接改）/ B（等确认）两类，</p>
+<p>diff 代码块里也逐行标注。</p>
+<h3 id="section-10">② 第三节改为「带推荐的待确认项」（268b379）</h3>
+<p>第一版是「需要确认的问题 + 两种结论并列」，读起来像一张提问单——对方会觉得</p>
+<p>「你们查到了冲突，但结论要我来定，我怎么知道哪个对」。</p>
+<p>改为<strong>先给建议，再给分支</strong>：</p>
+<table class="code"><tbody><tr><td>
+【醒目框】我们的建议：应当（供应商可写结算）<br>         这不是五五开的判断……请确认或推翻<br>3.2 支持「应当」的三条依据<br>3.4 若产品不认可，怎么改<br>3.5 不阻塞交付   ← 直接消掉「没进展」的观感
+</td></tr></tbody></table>
+<h3 id="section-11">③ 3.4 改成逐处改动清单（e960f25）</h3>
+<p>第一版只写「改哪些文件」（4 项）。逐层排查后发现是 <strong>13 条 / 约 18 行</strong>，</p>
+<p>且其中两处不明显的必须一起改（见第五节坑 ①）。</p>
+<h2 id="section-12">3.2 一处数字反复（f9902d1）</h2>
+<p>md 写「13 条」，实际是 <strong>14 条</strong>——原把「第四批测试」整体算作 1 条，</p>
+<p>它实际含「期望值表」与「新增断言」两项。</p>
+<p><strong>这个差异是在做 Excel 版时才暴露的</strong>：Excel 有「条目数」列需要精确加总，</p>
+<p>才发现对不上。做表格的过程本身起到了一次核对作用。</p>
+<h1 id="section-13">四、交付物清单</h1>
+<h2 id="section-14">4.1 代码</h2>
+<table>
+<thead><tr><th>文件</th><th>变更</th></tr></thead>
+<tbody>
+<tr><td><code>shared/engine.js</code></td><td>+173 行（<code>activeArchives</code>、<code>purgeExpiredArchives</code>、两个端点）</td></tr>
+<tr><td><code>server/index.js</code></td><td>+21 行（启动时清理）</td></tr>
+<tr><td><code>public/v2/skeleton.js</code></td><td>+101 行（回收站前端逻辑）</td></tr>
+<tr><td><code>public/v2/index.html</code></td><td>+16 行（回收站卡片）</td></tr>
+<tr><td><code>tests/test_archive_soft_delete_v2.mjs</code></td><td>+275 行（14 项测试）</td></tr>
+</tbody></table>
+<h2 id="section-15">4.2 脚本</h2>
+<table>
+<thead><tr><th>文件</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/purge_archive_trash_20261207.mjs</code></td><td>保留期清理（dry-run 默认）</td></tr>
+<tr><td><code>scripts/diff_screen46_20261207.mjs</code></td><td>屏 46 偏差比对（只读）</td></tr>
+</tbody></table>
+<h2 id="section-16">4.3 文档</h2>
+<table class="code"><tbody><tr><td>
+docs/待办追踪清单_权限体系_20261207_v1.{md,docx,pdf}<br>docs/权限体系交付交接单_20261207_v1.{md,docx,pdf}<br>docs/屏46权限矩阵修订建议_20261207_v1.{md,docx,pdf}<br>docs/供应商结算权限变更清单_20261207_v1.{md,docx,pdf,xlsx}<br>docs/images/a3_three_endings.png<br>docs/项目长期记忆_20261207_v1.md   ← 补第八节 + 8.6
+</td></tr></tbody></table>
+<h1 id="section-17">五、修复过程：三个坑</h1>
+<p>这一节是本次变更最值得留档的部分。</p>
+<h2 id="section-18">坑 ① 兜底副本与主表必须同改（最容易漏）</h2>
+<p><code>flow.js</code> 里有几处与 <code>auth.js</code> <strong>同名的定义</strong>，容易误判成主源：</p>
+<table class="code"><tbody><tr><td>
+// flow.js:113-120<br>const pickArray = (v, fb) =&gt; (Array.isArray(v) &amp;&amp; v.length ? v : fb);<br>export const MAIN_STEPS  = pickArray(Auth.FLOW_MAIN_STEPS, FALLBACK_MAIN_STEPS);<br>export const SUB_STAGES  = pickArray(Auth.FLOW_SUB_STAGES, FALLBACK_SUB_STAGES);<br>export const ARCHIVE_WRITE_ROLES = (Auth.ARCHIVE_WRITE_ROLES &amp;&amp; ...)<br>  ? Auth.ARCHIVE_WRITE_ROLES : FALLBACK_WRITE_ROLES;
+</td></tr></tbody></table>
+<p><strong>主从关系是反的</strong>：<code>auth.js</code> 才是主源，<code>flow.js</code> 里同名的是<strong>兜底</strong>。</p>
+<p>只改 <code>flow.js</code> 不改 <code>auth.js</code>，运行时<strong>看不出任何变化</strong>（走的是 auth 那份）。</p>
+<p>这类 bug 只在导入异常时才暴露，最难排查。</p>
+<h2 id="section-19">坑 ② 软删除方法不能建在 idx 上</h2>
+<p>第一版写 <code>idx.activeArchives</code>（在 <code>buildRuntimeIndex</code> 里算好），2 个旧测试变红：</p>
+<p>有的调用路径 <code>new OpsEngine</code> 后立刻查询，<strong>尚未跑过 <code>buildRuntimeIndex</code></strong>，</p>
+<p><code>idx</code> 上是 <code>undefined</code> → 查到空列表。</p>
+<p>改为<strong>方法</strong>每次按需计算，不依赖索引构建时序。</p>
+<h2 id="section-20">坑 ③ 转换脚本不支持图片（本次新修）</h2>
+<p>把 A-3 对比图插进文档时发现：<code>md2pdf.py</code> 与 <code>md2docx_batch.py</code></p>
+<p><strong>都没有任何图片处理代码</strong>。直接插 <code>![alt](path)</code> 只会输出一行字面文本。</p>
+<p>补上：</p>
+<table>
+<thead><tr><th>脚本</th><th>补了什么</th></tr></thead>
+<tbody>
+<tr><td><code>md2pdf.py</code></td><td><code>base_dir</code> 参数定位相对路径；<code>RLImage</code> 嵌入；宽度自适应，超 190mm 高则等比缩放</td></tr>
+<tr><td><code>md2docx_batch.py</code></td><td><code>_resolve_img()</code> 转 <strong>data URI 内嵌</strong>（中间 HTML 移动也不丢图）；<code>&lt;figure&gt;/&lt;figcaption&gt;</code> 渲染；CSS 加 <code>page-break-inside: avoid</code></td></tr>
+</tbody></table>
+<p><strong>找不到图片时输出「[图片缺失]」而非静默跳过</strong>——静默跳过会让人以为图本来就不存在。</p>
+<p><strong>回归验证</strong>：用交接单做对照重转，docx 二进制无 diff，说明脚本改动未影响既有产物。</p>
+<h1 id="section-21">六、过程中的两次自我纠正</h1>
+<h2 id="section-22">① 否掉了一条本想用的依据</h2>
+<p>写「为什么建议供应商可写结算」时，原打算加一条：</p>
+<p>「S-07 早于窗口矩阵存在，窗口矩阵只是没覆盖它」。</p>
+<p><strong>查证后发现站不住</strong>：<code>flow.js</code> 与 <code>window_acl.js</code> 都在同一个初始提交 <code>27420e5</code> 里，</p>
+<p>无法证明先后顺序。若写进文档，对方一查就会戳破，反而损害整份文档的可信度。</p>
+<p>改用真正有力的依据：<code>flow.js:98-103</code> 的 C5 注释明确写了供应商在 S-07 中的产出物，</p>
+<p>还专门解释了「为什么供应商不该写劳务协议」——说明职责边界是经过认真划分的。</p>
+<h2 id="section-23">② 展开对比时发现多了一种结局</h2>
+<p>原 A.3 只有「应当 / 不应当」两种。实测每种做法后发现，</p>
+<p>「不应当」内部还有两种子方案，效果差别很大：</p>
+<table>
+<thead><tr><th>子方案</th><th>供应商读结算</th><th>供应商写结算</th></tr></thead>
+<tbody>
+<tr><td>2a 窗口收紧为 <code>null</code></td><td>❌ <strong>403</strong></td><td>❌</td></tr>
+<tr><td>2b 窗口收紧为 <code>r</code></td><td>✅ <strong>200</strong></td><td>❌</td></tr>
+</tbody></table>
+<p><strong>原文档只写了 <code>null</code>，会连带砍掉读权限</strong>——供应商无法核对材料款，业务上可能不可接受。</p>
+<p><strong>教训</strong>：写「两种选择」时，值得验证每个选项的实际副作用，而不只是描述改什么。</p>
+<h1 id="section-24">七、当前状态</h1>
+<h2 id="section-25">7.1 已完成</h2>
+<table>
+<thead><tr><th>能力</th><th>验证方式</th></tr></thead>
+<tbody>
+<tr><td>档案软删除</td><td>自动化测试 8 项</td></tr>
+<tr><td>回收站界面</td><td>DOM 实测 + 恢复验证</td></tr>
+<tr><td>保留期清理</td><td>自动化测试 6 项</td></tr>
+<tr><td>四份交付文档</td><td>docx 门禁全 PASS，pdf 字体已嵌入</td></tr>
+</tbody></table>
+<h2 id="section-26">7.2 待对方处理（2 项）</h2>
+<table>
+<thead><tr><th>#</th><th>待办</th><th>负责方</th><th>是否阻塞</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>设计稿屏 46 改 3 个单元格</td><td>设计稿维护方</td><td>否</td></tr>
+<tr><td>B</td><td>确认「供应商与工程结算是什么关系」</td><td>产品侧</td><td><strong>是</strong>（决定 A 的第 3 格）</td></tr>
+</tbody></table>
+<p><strong>实测差异</strong>：<code>diff_screen46</code> 显示 3 格不一致，云端 <code>windowAcl=true</code>，差异已实际生效。</p>
+<h2 id="section-27">7.3 已知边界（不影响交付）</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>保留期清理依赖重启</td><td>长期不重启则过期记录占空间，但<strong>不会泄漏可见性</strong></td></tr>
+<tr><td>回收站无「永久删除/批量恢复」按钮</td><td>需要时再加</td></tr>
+<tr><td>AI 两角色无专属落地页</td><td>落在屏 3</td></tr>
+</tbody></table>
+<h1 id="section-28">八、经验沉淀</h1>
+<table>
+<thead><tr><th>#</th><th>经验</th><th>来源</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>软删除要收敛单一读取入口</strong>，不要逐个加条件</td><td>14 处读取点，逐个改必漏</td></tr>
+<tr><td>2</td><td><strong>兜底副本必须与主表同改</strong>，否则异常时行为分裂</td><td>坑 ①</td></tr>
+<tr><td>3</td><td><strong>不依赖索引时序</strong>，方法比 <code>idx</code> 上算好更稳</td><td>坑 ②</td></tr>
+<tr><td>4</td><td><strong>交付文档要先给推荐再给分支</strong>，只有分支像推责任</td><td>文档演进 ②</td></tr>
+<tr><td>5</td><td><strong>反直觉的分支要单独标出</strong>（A-3 结论不同改的地方完全不同）</td><td>文档演进 ①</td></tr>
+<tr><td>6</td><td><strong>做表格时暴露计数错误</strong>，加总过程本身就是核对</td><td>13 vs 14 条</td></tr>
+<tr><td>7</td><td><strong>写「N 种选择」要实测每种副作用</strong></td><td>发现第三种结局</td></tr>
+<tr><td>8</td><td><strong>站不住的依据宁可不写</strong>，被戳破会毁掉整份文档可信度</td><td>否掉 S-07 时序论</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+<p><strong>对应提交范围</strong>：<code>e7e377a</code> … <code>d2bb2f3</code>（19 个提交）</p>
+</section>
+</body>
+</html>

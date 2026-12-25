@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T2 / T3 原文与证据核对清单（2026-12-21）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T2 / T3 原文与证据核对清单（2026-12-21）</p>
+<p class="cover-meta">编制日期：2026-12-21</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、总览</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、T2 · 取费设计稿 docx 补齐</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 回写原文（逐条摘录）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 落地证据</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、T3 · 取费 rateBasis 复核关闭</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">3.1 回写原文（逐条摘录）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.2 落地证据</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">四、结论</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>清单日期</td><td>2026-12-21</td></tr>
+<tr><td>基线</td><td><code>HEAD = origin/main = 221c13c</code>；工作区干净</td></tr>
+<tr><td>核对范围</td><td><strong>T2</strong>（取费设计稿 docx 补齐）+ <strong>T3</strong>（取费 <code>rateBasis</code> 复核关闭）两项「交付保留」的回写原文与落地证据</td></tr>
+<tr><td>核对结论</td><td>原文表述与仓库实物一致；docx（<code>b2e0ee7</code>）与 <code>FEE_BASE_BASIS</code>（<code>ac24a89</code>）均未改动 → <strong>不是回滚</strong></td></tr>
+<tr><td>核对方式</td><td>只读：grep / git show / git log / 文件字节数 / 单测运行；<strong>未修改任何文件、未产生新提交</strong></td></tr>
+</tbody></table>
+<p class="quote">口径统一：<strong>「维持暂缓」= 交付保留、不改动、不再推进（不是回滚）</strong>。</p>
+<h1 id="section-1">一、总览</h1>
+<table>
+<thead><tr><th>#</th><th>任务</th><th>交付物</th><th>落地提交</th><th>现状</th><th>核对结果</th></tr></thead>
+<tbody>
+<tr><td>T2</td><td>取费设计稿 docx 补齐</td><td><code>docs/预算取费设计稿_20261220_v1.docx</code>（19,140 字节）</td><td><code>b2e0ee7</code></td><td>文件在、字节数对得上、自该提交后未改动</td><td>✅ 一致</td></tr>
+<tr><td>T3</td><td>取费 <code>rateBasis</code> 复核关闭</td><td><code>FEE_BASE_BASIS</code> 常量 + <code>rateBasis</code> 四项回传 + 设计稿 §4.2 同步</td><td><code>ac24a89</code></td><td>代码在（<code>shared/budget_fee.js:69</code>）、测试 10/10 通过、自该提交后未改动</td><td>✅ 一致</td></tr>
+</tbody></table>
+<h1 id="section-2">二、T2 · 取费设计稿 docx 补齐</h1>
+<h2 id="section-3">2.1 回写原文（逐条摘录）</h2>
+<table>
+<thead><tr><th>文档</th><th>位置</th><th>原文</th></tr></thead>
+<tbody>
+<tr><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code></td><td>§三 裁决记录「补充（2026-12-21）」表</td><td><code>| T2 | 取费设计稿 docx 补齐 | 已提前闭环（b2e0ee7）| <strong>维持暂缓</strong>（已完成的交付保留、不改动）| 用户（项目主理人）|</code></td></tr>
+<tr><td>同上</td><td>§三 表下注</td><td>「T2/T3 的『维持暂缓』<strong>不是回滚</strong>：已交付的 docx（<code>b2e0ee7</code>）与 <code>FEE_BASE_BASIS</code>（<code>ac24a89</code>）保持原样，只是不再推进后续动作、不改判为新的最终状态。」</td></tr>
+<tr><td><code>docs/待人工确认清单_T4T5T6裁决_20261221_v1.md</code></td><td>§三 补充确认表</td><td><code>| T2 | 取费设计稿 docx 补齐 | 已提前闭环（b2e0ee7）| <strong>维持暂缓</strong> | … | docx 19,140 字节已交付，保留原样 |</code></td></tr>
+<tr><td>同上</td><td>§四 变更边界</td><td><code>| T2 取费设计稿 docx | ⏸ 已按「维持暂缓」回写 | 上一阶段已闭环（b2e0ee7）；交付保留、不再推进 |</code></td></tr>
+<tr><td><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code></td><td>§4 汇总表</td><td>T2 当前状态：<code>⏸ <strong>维持暂缓</strong>（2026-12-21 回写；docx 已交付保留）</code></td></tr>
+<tr><td><code>docs/AI预算员计划_进度总结_T1-T6_20261221_v1.md</code></td><td>§一 总表 / §三</td><td>T2 状态：<code>⏸ <strong>维持暂缓</strong>（原 ✅ 闭环）</code>；§三 注「T2、T3 亦按『维持暂缓』一并回写——<strong>交付保留、不改动、不再推进</strong>（不是回滚）」</td></tr>
+</tbody></table>
+<h2 id="section-4">2.2 落地证据</h2>
+<table>
+<thead><tr><th>证据</th><th>命令/来源</th><th>实测结果</th></tr></thead>
+<tbody>
+<tr><td>docx 存在与大小</td><td><code>ls -la docs/预算取费设计稿_20261220_v1.docx</code></td><td><strong>19,140 字节</strong>（与文档写的 19,140 一致）</td></tr>
+<tr><td>配套两件</td><td><code>ls -la …md / …pdf</code></td><td>md 10,760 字节；pdf 272,353 字节（三件套齐）</td></tr>
+<tr><td>落地提交</td><td><code>git log --oneline -1 -- docs/预算取费设计稿_20261220_v1.docx</code></td><td><code>b2e0ee7 docs: 补 3 个 docx（editor_sdk 恢复后由等待脚本自动生成…）</code></td></tr>
+<tr><td>提交内容</td><td><code>git show --stat b2e0ee7</code></td><td>仅 3 个 docx 新增（含本件 19,140 字节），<strong>无任何删除/改动既有文件</strong></td></tr>
+<tr><td>之后未再改动</td><td><code>git status --porcelain</code>（当前）</td><td>输出为空 → 工作区干净，docx 未被修改</td></tr>
+<tr><td>与 git 一致</td><td><code>git log -1</code></td><td><code>HEAD = origin/main = 221c13c</code>，该 docx 自 <code>b2e0ee7</code> 起无新提交涉及</td></tr>
+</tbody></table>
+<h1 id="section-5">三、T3 · 取费 rateBasis 复核关闭</h1>
+<h2 id="section-6">3.1 回写原文（逐条摘录）</h2>
+<table>
+<thead><tr><th>文档</th><th>位置</th><th>原文</th></tr></thead>
+<tbody>
+<tr><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code></td><td>§三「补充（2026-12-21）」表</td><td><code>| T3 | 取费 rateBasis 复核关闭 | 已提前闭环（ac24a89）| <strong>维持暂缓</strong>（已完成的交付保留、不改动）| 用户（项目主理人）|</code></td></tr>
+<tr><td>同上</td><td>§三 表下注</td><td>「…<code>FEE_BASE_BASIS</code>（<code>ac24a89</code>）保持原样，只是不再推进后续动作、不改判为新的最终状态。」</td></tr>
+<tr><td><code>docs/待人工确认清单_T4T5T6裁决_20261221_v1.md</code></td><td>§三 补充确认表</td><td><code>| T3 | 取费 rateBasis 复核关闭 | 已提前闭环（ac24a89）| <strong>维持暂缓</strong> | … | FEE_BASE_BASIS 已落地，保留原样 |</code></td></tr>
+<tr><td>同上</td><td>§四 变更边界</td><td><code>| T3 取费 rateBasis | ⏸ 已按「维持暂缓」回写 | 上一阶段已闭环（ac24a89）；交付保留、不再推进 |</code></td></tr>
+<tr><td><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code></td><td>§4 汇总表</td><td>T3 当前状态：<code>⏸ <strong>维持暂缓</strong>（2026-12-21 回写；FEE_BASE_BASIS 已落地保留）</code></td></tr>
+<tr><td><code>docs/AI预算员计划_进度总结_T1-T6_20261221_v1.md</code></td><td>§一 总表 / §三</td><td>T3 状态：<code>⏸ <strong>维持暂缓</strong>（原 ✅ 闭环）</code>；§三 注同上「不是回滚」</td></tr>
+</tbody></table>
+<h2 id="section-7">3.2 落地证据</h2>
+<table>
+<thead><tr><th>证据</th><th>命令/来源</th><th>实测结果</th></tr></thead>
+<tbody>
+<tr><td>常量定义</td><td><code>grep -n FEE_BASE_BASIS shared/budget_fee.js</code></td><td><strong>L69</strong>：<code>export const FEE_BASE_BASIS = { management:'direct_cost', profit:'direct_cost', fee:'direct_cost', tax:'direct_plus_overhead' }</code>；文件 117 行</td></tr>
+<tr><td><code>rateBasis</code> 四项回传</td><td><code>shared/budget_fee.js:110-115</code></td><td><code>rateBasis: { management: FEE_BASE_BASIS.management, profit: …, fee: …, tax: … }</code>（注释：值取自 <code>FEE_BASE_BASIS</code>，与计算逻辑同源）</td></tr>
+<tr><td>设计稿 §4.2 同步</td><td><code>grep -n rateBasis docs/预算取费设计稿_20261220_v1.md</code></td><td>L118：<code>feeBreakdown.rateBasis</code> 为 object 四项标注；L122：「<code>rateBasis</code> 的四个值来自常量 <code>FEE_BASE_BASIS</code>（<code>shared/budget_fee.js</code>）」</td></tr>
+<tr><td>测试断言</td><td><code>grep -n FEE_BASE_BASIS tests/test_budget_fee_v2.mjs</code></td><td>L104：<code>assert.deepEqual(r.rateBasis, FEE_BASE_BASIS)</code></td></tr>
+<tr><td>测试结果</td><td><code>node tests/test_budget_fee_v2.mjs</code></td><td><strong>pass 10 / fail 0</strong>（含 <code>rateBasis</code> 值与常量同源的断言）</td></tr>
+<tr><td>落地提交</td><td><code>git show --stat ac24a89</code></td><td>仅 3 个文件：设计稿 md 3 行 + <code>shared/budget_fee.js</code> 26 行 + <code>tests/test_budget_fee_v2.mjs</code> 20 行（+44/-5）</td></tr>
+<tr><td>之后未再改动</td><td><code>git log --oneline -1 -- shared/budget_fee.js</code></td><td>最新仍是 <code>ac24a89</code> → 此后无改动</td></tr>
+<tr><td>工作区</td><td><code>git status --porcelain</code></td><td>输出为空 → 干净</td></tr>
+</tbody></table>
+<h1 id="section-8">四、结论</h1>
+<ol><li><strong>T2</strong>：docx 19,140 字节在 <code>b2e0ee7</code> 入库，此后未被改动；四份文档的「维持暂缓（交付保留）」表述与实物一致。</li><li><strong>T3</strong>：<code>FEE_BASE_BASIS</code>（<code>shared/budget_fee.js:69</code>）与 <code>rateBasis</code> 四项回传（<code>:110-115</code>）均在 <code>ac24a89</code> 落地，测试 10/10 通过，此后未被改动。</li><li><strong>口径</strong>：两处的「维持暂缓」均为「交付保留、不改动、不再推进」，<strong>不是回滚</strong>——已在立项 §三、清单 §三 两处显式写明。</li><li>本次核对<strong>只读</strong>：未修改任何文件、未产生新提交；<code>HEAD = origin/main = 221c13c</code>，工作区干净。</li></ol>
+<p><strong>生成时间</strong>：2026-12-21</p>
+<p><strong>基线</strong>：<code>HEAD = origin/main = 221c13c</code>，工作区干净</p>
+</section>
+</body>
+</html>

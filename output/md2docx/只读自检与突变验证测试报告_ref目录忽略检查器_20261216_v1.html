@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>.ref 忽略检查器 · 只读自检与突变验证测试报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">.ref 忽略检查器 · 只读自检与突变验证测试报告</p>
+<p class="cover-meta">编制日期：2026-12-16</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、测试目标与范围</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 目标</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 为什么要有这份自检</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">二、测试环境与方法</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 环境</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 方法</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、自检项目及结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 执行结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.2 断言清单（10 条）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.3 检查器在真实仓库的当前行为（对照）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">四、突变验证的突变设计与执行情况</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">4.1 突变设计（5 组）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">4.2 执行结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">4.3 突变后可恢复性核对</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">五、发现的问题与定位分析</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-17">5.1 过程中发现 / 遇到的问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">5.2 已知边界（诚实记录）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-19">六、测试结论与后续改进建议</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-20">6.1 结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">6.2 后续改进建议</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">附录：相关提交与命令</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-16</td></tr>
+<tr><td>被测对象</td><td><code>scripts/check_ref_ignore_20261216.mjs</code>（<code>.ref</code> 目录忽略原因检查器，只读）</td></tr>
+<tr><td>被测对象指纹</td><td>md5 <code>87aaf58d191c5eac14eb1d0af4f04a48</code>，9188 字节</td></tr>
+<tr><td>自检脚本</td><td><code>scripts/selftest_ref_ignore_readonly_20261216.mjs</code>（只读不变式自检，md5 <code>e512c946543e90943b0cd04740bad65a</code>，16712 字节）</td></tr>
+<tr><td>关联提交</td><td><code>dd8bba2</code>（自检+登记）、<code>f46b2bb</code>（检查器本体）</td></tr>
+<tr><td>结论</td><td>✅ 自检 PASS（10 条断言）；5 组突变全部被捕获（退出码 1）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、测试目标与范围</h1>
+<h2 id="section-2">1.1 目标</h2>
+<p>守 <code>check_ref_ignore_20261216.mjs</code> 的<strong>只读承诺</strong>（这是该检查器的设计约束）：</p>
+<p class="quote">「仅读取：不修改任何文件、不写云端、不执行任何写操作。」</p>
+<p>验证三件事，缺一不可：</p>
+<ol><li><strong>静态</strong>：源码里<strong>没有</strong>任何写文件 API、写类 git 子命令、写类开关；且确实有只读 API（防空脚本）。</li><li><strong>运行时</strong>：真跑一遍（含 git 夹具），工作区<strong>零文件变化</strong>（不新增/删除/修改）。</li><li><strong>判据健全</strong>：检查器仍按期望判定（没被「只读」要求弄坏）。</li></ol>
+<h2 id="section-3">1.2 范围</h2>
+<table>
+<thead><tr><th>在范围内</th><th>不在范围内</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/check_ref_ignore_20261216.mjs</code> 的静态源码（去注释后）</td><td>其它检查器</td></tr>
+<tr><td>在沙箱（<code>os.tmpdir()</code>）里执行检查器的运行时行为</td><td>真实仓库 <code>.ref</code> 目录内容本身</td></tr>
+<tr><td>检查器单次运行的输出与退出码、<code>--json</code> 结构</td><td>云端 / 网络行为（本检查器不发请求）</td></tr>
+<tr><td>自检本身的可重复性（确定性）</td><td>对检查器功能正确性的新断言（由自检 L2 夹具覆盖）</td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 为什么要有这份自检</h2>
+<ul><li>该检查器最初被 <code>run_all_selftests</code> 报为「<strong>未归类</strong>」（既不在 <code>STATIC_CHECKERS</code> 也不在 <code>ONLINE_ONLY</code>），覆盖率分母缺它；</li><li>「只读」是<strong>口头/注释级承诺</strong>，无机器强制：任何人往里加一句 <code>writeFileSync</code> / <code>mkdirSync</code> / <code>git add</code>，<code>node --check</code> 照样放行；</li><li>项目 2026-12-11 立规「写检查脚本必须同时写反向验证」，此前该检查器无自检。</li></ul>
+<h1 id="section-5">二、测试环境与方法</h1>
+<h2 id="section-6">2.1 环境</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>仓库根</td><td><code>D:\workbuddy\2026-11-13-19-31-51</code></td></tr>
+<tr><td>分支 / HEAD</td><td><code>master</code> @ <code>dd8bba2</code>（<code>2026-12-16 09:42:43 +0800</code>）</td></tr>
+<tr><td>Node.js</td><td>v22.23.4</td></tr>
+<tr><td>git</td><td>2.55.0.windows.3</td></tr>
+<tr><td>运行方式</td><td><code>node scripts/selftest_ref_ignore_readonly_20261216.mjs</code>（或 <code>npm run check:refignore:selftest</code>）</td></tr>
+<tr><td>沙箱</td><td><code>os.tmpdir()</code> 下 <code>ref_ignore_ro_selftest_*</code>，<code>finally</code> 自删</td></tr>
+</tbody></table>
+<h2 id="section-7">2.2 方法</h2>
+<p><strong>自检结构</strong>（照 <code>selftest_sideeffect_checker_20261210.mjs</code> 五层 L0–L4 范式，本自检实际用到 L0–L3）：</p>
+<table>
+<thead><tr><th>层</th><th>做法</th></tr></thead>
+<tbody>
+<tr><td><strong>L0 语法</strong></td><td><code>node --check scripts/check_ref_ignore_20261216.mjs</code></td></tr>
+<tr><td><strong>L1 静态闸</strong></td><td>对源码<strong>去注释</strong>后：① 黑名单扫描写文件 API（<code>writeFile</code>/<code>appendFile</code>/<code>mkdir</code>/<code>rm</code>/<code>unlink</code>/<code>rename</code>/<code>copyFile</code>/<code>truncate</code>/<code>chmod</code>/<code>symlink</code>/<code>openSync</code>/<code>fs.write</code>）；② 扫写类 git 子命令（<code>add/commit/rm/mv/reset/checkout/clean/apply/init/...</code>）；③ 扫写类开关（<code>--fix/--write/--apply/--repair</code>）；④ 正向断言 <code>readdirSync</code>/<code>statSync</code>/<code>readFileSync</code> 各出现 ≥ 1 次</td></tr>
+<tr><td><strong>L2 运行时闸</strong></td><td>用 <code>git init -q</code> 在沙箱建仓库 → 写 <code>.gitignore</code>（<code>*.ref/</code>）+ <code>.probe.ref/</code>（含 a.txt、b.txt）+ <code>plain.txt</code> → 复制检查器到沙箱 <code>scripts/</code> 下 → 运行 <code>--json</code> → 对沙箱内<strong>全部文件</strong>（排除 <code>.git</code> 内部）做 <strong>sha256 + mtime</strong> 快照，比对前后 → 断言 <code>ok=true</code> 且全部对象 <code>ignored</code></td></tr>
+<tr><td><strong>L3 确定性</strong></td><td>同一沙箱连续两次 <code>--json</code>，输出必须逐字一致（防跨次状态泄漏，如正则 <code>lastIndex</code>）</td></tr>
+</tbody></table>
+<p><strong>mutation 验证方法（反向验证）</strong>：在<strong>副本</strong>上故意改坏检查器，用环境变量 <code>REF_IGNORE_CHECKER=&lt;副本路径&gt;</code> 指向副本跑自检，确认自检从 <code>0</code> 变 <code>1</code>。<strong>不改真文件</strong>。副本放 <code>output/_tmp_selftest/</code>（已忽略、不入库），验证后删除。</p>
+<p><strong>三态退出码</strong>：<code>0</code> 全过 / <code>1</code> 有断言不通过 / <code>2</code> 检查器自身不可用（沙箱建不了、git 不可用、语法不过）。</p>
+<h1 id="section-8">三、自检项目及结果</h1>
+<h2 id="section-9">3.1 执行结果</h2>
+<table class="code"><tbody><tr><td>
+node scripts/selftest_ref_ignore_readonly_20261216.mjs<br>→ [selftest-refignore-readonly] PASS 10 条断言<br>→ 检查器：scripts/check_ref_ignore_20261216.mjs<br>→ 结论：检查器只读（无写 API + 运行时零文件变化）<br>退出码：0
+</td></tr></tbody></table>
+<h2 id="section-10">3.2 断言清单（10 条）</h2>
+<table>
+<thead><tr><th>#</th><th>层</th><th>断言</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>L0</td><td>检查器语法可解析（<code>node --check</code>）</td><td>✅</td></tr>
+<tr><td>2</td><td>L1</td><td>检查器不含任何写文件 API / 写类 git 子命令 / 写类开关</td><td>✅</td></tr>
+<tr><td>3</td><td>L1</td><td>只读 API 至少各出现 1 次（防空脚本）</td><td>✅</td></tr>
+<tr><td>4</td><td>L2</td><td>沙箱内检查器正常运行（退出码 0/1）</td><td>✅</td></tr>
+<tr><td>5</td><td>L2</td><td>运行时只读：未新增任何文件</td><td>✅</td></tr>
+<tr><td>6</td><td>L2</td><td>运行时只读：未删除任何文件</td><td>✅</td></tr>
+<tr><td>7</td><td>L2</td><td>运行时只读：未修改任何文件（内容 md5 + mtime 均不变）</td><td>✅</td></tr>
+<tr><td>8</td><td>L2</td><td>沙箱夹具判定：<code>ok=true</code>（<code>.probe.ref</code> 被 <code>*.ref/</code> 忽略）</td><td>✅</td></tr>
+<tr><td>9</td><td>L2</td><td>沙箱夹具判定：所有对象均被忽略</td><td>✅</td></tr>
+<tr><td>10</td><td>L3</td><td>确定性：同夹具连跑两次 <code>--json</code> 输出一致</td><td>✅</td></tr>
+</tbody></table>
+<h2 id="section-11">3.3 检查器在真实仓库的当前行为（对照）</h2>
+<table>
+<thead><tr><th>指标</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>检查对象</td><td>28 个（9 目录 + 19 文件）</td></tr>
+<tr><td>已忽略 / 未忽略</td><td>28 / 0</td></tr>
+<tr><td>命中规则</td><td><code>.gitignore:84</code> → 模式 <code><em>.ref/</code>，原文 <code></em>.ref/</code></td></tr>
+<tr><td>退出码</td><td>0</td></tr>
+<tr><td>运行前快照对比（20 个文件：19 <code>.ref</code> + <code>.gitignore</code>）</td><td><code>changed=0 missing=0</code>（md5+mtime 均一致）</td></tr>
+</tbody></table>
+<h1 id="section-12">四、突变验证的突变设计与执行情况</h1>
+<h2 id="section-13">4.1 突变设计（5 组）</h2>
+<p>每次只注入<strong>一处</strong>违背「只读」或「判据健全」的改动，观察自检能否定位到具体断言。</p>
+<table>
+<thead><tr><th>编号</th><th>突变设计</th><th>注入方式</th><th>期望自检行为</th></tr></thead>
+<tbody>
+<tr><td>M1</td><td>注入写文件 API</td><td>在 <code>main()</code> 开头插 <code>fs.writeFileSync('probe_write.txt','x')</code></td><td>L1 抓 <code>writeFile</code>；L2 抓「新增 probe_write.txt」</td></tr>
+<tr><td>M2</td><td>注入写类 git 子命令</td><td>插 <code>git(['add', '.gitignore'])</code></td><td>L1 抓「写类 git 子命令 <code>add</code>」</td></tr>
+<tr><td>M3</td><td>去掉所有只读 API（空脚本）</td><td>整体替换为 <code>console.log('noop')</code></td><td>L1 抓「缺少 readdirSync/statSync/readFileSync」；L2 抓 <code>--json</code> 不可解析</td></tr>
+<tr><td>M4</td><td>加写类开关</td><td>插 <code>const APPLY = argv.includes('--apply')</code></td><td>L1 抓「写类开关 <code>--apply</code>」</td></tr>
+<tr><td>M5</td><td>弄坏 <code>--json</code> 输出</td><td>关掉 <code>if (AS_JSON)</code> 分支（输出变 <code>broken</code>）</td><td>L2 抓「<code>--json</code> 不可解析」</td></tr>
+</tbody></table>
+<h2 id="section-14">4.2 执行结果</h2>
+<table>
+<thead><tr><th>编号</th><th>退出码</th><th>自检是否报红</th><th>命中断言（自检输出）</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>M1</td><td>1</td><td>✅ 红</td><td><code>L1 静态闸 —— 出现写文件 API writeFile（约第 77 行）</code> + <code>L2 运行时只读 —— 新增：probe_write.txt</code>（双红，静态+运行时都抓到）</td><td>符合预期</td></tr>
+<tr><td>M2</td><td>1</td><td>✅ 红</td><td><code>L1 静态闸 —— 出现写类 git 子命令 add（形如 'add'）</code></td><td>符合预期</td></tr>
+<tr><td>M3</td><td>1</td><td>✅ 红</td><td><code>L1 静态闸 —— 缺少：readdirSync, statSync, readFileSync</code> + <code>L2 —— --json 不可解析</code></td><td>符合预期</td></tr>
+<tr><td>M4</td><td>1</td><td>✅ 红</td><td><code>L1 静态闸 —— 出现写类开关 --apply</code></td><td>符合预期</td></tr>
+<tr><td>M5</td><td>1</td><td>✅ 红</td><td><code>L2 沙箱夹具判定 —— 无法解析检查器 --json 输出</code></td><td>符合预期</td></tr>
+</tbody></table>
+<p class="quote">注：M1 的设计刻意同时触发两层（写 API 被静态抓住 + 运行后果被运行时快照抓住），用来验证<strong>两层互相独立</strong>；M2–M5 各验证单一维度。全部 5 组中，自检均在首次运行即报红，<strong>无一漏报</strong>。</p>
+<h2 id="section-15">4.3 突变后可恢复性核对</h2>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>原检查器 <code>md5</code> 是否变化</td><td>未变化（<code>87aaf58d…</code>，突变只在副本上）</td></tr>
+<tr><td>突变副本是否已删除</td><td>是（<code>output/_tmp_selftest/</code> 已删）</td></tr>
+<tr><td>删副本后原自检是否仍 PASS</td><td>是（退出码 0）</td></tr>
+<tr><td>原检查器是否仍 PASS（真仓库）</td><td>是（退出码 0，命中 <code>.gitignore:84</code>）</td></tr>
+</tbody></table>
+<h1 id="section-16">五、发现的问题与定位分析</h1>
+<h2 id="section-17">5.1 过程中发现 / 遇到的问题</h2>
+<table>
+<thead><tr><th>#</th><th>现象</th><th>定位</th><th>处置</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>自检最初在 <code>run_all_selftests</code> 报「<strong>未归类脚本</strong>」（既不在 <code>STATIC_CHECKERS</code> 也不在 <code>ONLINE_ONLY</code>）</td><td><code>scripts/run_all_selftests_20261211.mjs</code> 的两份手写清单未含新检查器</td><td>把 <code>check_ref_ignore_20261216.mjs</code> 加进 <code>STATIC_CHECKERS</code>、把 <code>check:refignore:selftest</code> 加进 <code>SELFTESTS</code>；覆盖率 85%→86%</td></tr>
+<tr><td>2</td><td>沙箱内 <code>git check-ignore</code> 报 <code>fatal: not a git repository</code>（退出码 128）</td><td><code>git check-ignore</code> 只能在 git 仓库内运行；<code>os.tmpdir()</code> 下新建的目录不是仓库</td><td>自检 L2 改为 <code>git init -q</code> + 写 <code>.gitignore</code> 夹具后再跑</td></tr>
+<tr><td>3</td><td>首次直接跑突变副本时，Node 报 <code>ENOENT: D:\tmp\...</code></td><td>Bash 的 <code>/tmp</code> 是 Git Bash 虚拟路径（映射到 Git 安装目录），Node 原生程序不认</td><td>突变副本改放仓库内 <code>output/_tmp_selftest/</code>（已忽略）</td></tr>
+<tr><td>4</td><td><code>check:eol</code> 对 <code>run_all_selftests_20261211.mjs</code> 报 <code>[MIXED]</code></td><td>编辑脚本时插入的新行用了 LF、其余文件是 CRLF</td><td>统一转为纯 CRLF 后复检通过</td></tr>
+<tr><td>5</td><td><code>sideeffect</code> 自检不把本自检列为「有副作用」</td><td>本自检只在 <code>os.tmpdir()</code> 写沙箱、不写仓库；且其自身以 <code>selftest_</code> 前缀被排除出扫描清单</td><td>这是<strong>预期行为</strong>，与同类 <code>selftest_*</code> 脚本一致，无需处置</td></tr>
+</tbody></table>
+<h2 id="section-18">5.2 已知边界（诚实记录）</h2>
+<table>
+<thead><tr><th>边界</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>静态闸是<strong>正则匹配</strong>，不是 AST 解析</td><td>极端混淆写法（如 <code>fs['write'+'FileSync']</code>）可绕过；但项目约定禁此类写法，且 L2 运行时快照兜底「结果层面」</td></tr>
+<tr><td>L2 不检查 <code>.git</code> 内部</td><td><code>git init</code> / <code>check-ignore</code> 可能触碰 <code>.git/index</code> 等，快照刻意排除 <code>.git</code> 目录，避免把 git 自身行为误判为「检查器写了文件」</td></tr>
+<tr><td>运行时快照只覆盖<strong>沙箱</strong></td><td>不覆盖真实仓库；这是设计选择（沙箱隔离是验证「脚本代码不写」的正确边界，真实仓库是否被改由 <code>git status</code> 另行证明）</td></tr>
+<tr><td>误报风险</td><td>若检查器源码的<strong>注释</strong>里出现 <code>writeFile</code> 字样，因先 <code>stripComments</code> 不会命中；反之若代码里出现同名变量（如 <code>const writeFile = ...</code> 但未调用）可能误伤 —— 当前检查器无此情况</td></tr>
+</tbody></table>
+<h1 id="section-19">六、测试结论与后续改进建议</h1>
+<h2 id="section-20">6.1 结论</h2>
+<ol><li><strong>自检 PASS</strong>：10 条断言全过，退出码 0；检查器确认「无写 API + 运行时零文件变化」。</li><li><strong>突变验证全部有效</strong>：5 组突变（写 API / 写 git 子命令 / 空脚本 / 写开关 / 坏 <code>--json</code>）均被自检捕获并报红（退出码 1），无漏报；证明自检不是「恒绿」的摆设。</li><li><strong>可重复、可回退</strong>：突变只在副本上进行，原检查器 md5 未变；副本已清理。</li><li><strong>登记完成</strong>：已进入 <code>run_all_selftests</code> 的 <code>SELFTESTS</code> 与 <code>STATIC_CHECKERS</code>，覆盖率 85% → 86%；<code>verify:quick</code> 24 项检查 PASS（失败 0）。</li><li><strong>结论</strong>：<code>check_ref_ignore_20261216.mjs</code> 满足「只读」设计承诺；其自检可作为后续任何改动（谁再往里加写 API）的机器门禁。</li></ol>
+<h2 id="section-21">6.2 后续改进建议</h2>
+<table>
+<thead><tr><th>#</th><th>建议</th><th>收益</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>把静态闸的<strong>正则匹配</strong>升级为（或叠加）简单 AST 解析，堵住 <code>fs['writeFileSync']</code> 这类字符串拼接绕过</td><td>提高静态闸的完备性</td></tr>
+<tr><td>2</td><td>把自检接入 CI（<code>run_all_selftests</code> 已在体检链里，确认流水线每次执行）</td><td>防止回归不被发现</td></tr>
+<tr><td>3</td><td>补 <code>check_eol_convention.mjs</code> / <code>check_margins_20261207.mjs</code> 的自检（当前仍是覆盖率缺口）</td><td>覆盖率向 100% 推进</td></tr>
+<tr><td>4</td><td>为「只读」类检查器建立<strong>统一的黑名单常量</strong>（放公共模块），避免每份自检各写一份</td><td>一处维护、口径一致</td></tr>
+<tr><td>5</td><td>如需更强保证，可在 L2 沙箱加「读前/读后 <code>git status --porcelain</code> 必须为空」断言</td><td>从快照层再补一层</td></tr>
+</tbody></table>
+<h1 id="section-22">附录：相关提交与命令</h1>
+<table>
+<thead><tr><th>提交</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>f46b2bb</code></td><td>新增检查器 <code>scripts/check_ref_ignore_20261216.mjs</code>（只读）</td></tr>
+<tr><td><code>dd8bba2</code></td><td>新增只读不变式自检 + 登记 <code>run_all_selftests</code> / <code>package.json</code></td></tr>
+</tbody></table>
+<table class="code"><tbody><tr><td>
+# 跑自检<br>node scripts/selftest_ref_ignore_readonly_20261216.mjs<br>npm run check:refignore:selftest<br>&nbsp;<br># 跑检查器本体<br>node scripts/check_ref_ignore_20261216.mjs<br>npm run check:refignore<br>&nbsp;<br># 全量自检聚合（含覆盖率）<br>node scripts/run_all_selftests_20261211.mjs
+</td></tr></tbody></table>
+</section>
+</body>
+</html>

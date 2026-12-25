@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员 · P2 / P3 问题清单（待审阅）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员 · P2 / P3 问题清单（待审阅）</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><ol class="toc-list">
+<li><a href="#section-1">说明：怎么读这份清单</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-2">P2 级（5 项）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">P2-1 · AGENT_CALL_ACTION 是常量，AI 调用只记「初估」一种动作</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">P2-2 · recordAgentCall 的 amountTotal 用 || 0，会把 null 吞成 0</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">P2-3 · agentWeekCalls 静默跳过非法时间戳，无计数</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">P2-4 · 初估幂等判定用 Number(prev.area) === area，隐性依赖 NaN !== NaN</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">P2-5 · 屏 30 前端 gate 未覆盖「窗口面积为空」这一拦截条件【已实测确认】</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">P3 级（5 项）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">P3-1 · 窗口 4 态枚举与代码判断不一致（LOCKED 不在枚举里）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">P3-2 · ~~屏 22 菜单准入不含 AI_BUDGET / DESIGN，但后端不拦~~ 【本条结论已作废】</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">P3-3 · agentSeatSnapshot 一次请求内可能重复全量计算</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">P3-4 · 初估 changed:false 仍写 agentCalls，记录膨胀且易误读</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">P3-5 · split 缺少「已发出清单」的显式保护（靠幂等间接保证）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">汇总</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-15">如果要做，建议的打包方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">执行状态（2026-12-17 更新）</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-10</td></tr>
+<tr><td>来源</td><td><code>docs/AI预算员职责边界与实现审查_20261210_v1.md</code> §3.2</td></tr>
+<tr><td>状态</td><td><strong>仅列出，未动手修改</strong> —— 等审阅后决定改哪些</td></tr>
+<tr><td>前置</td><td>P1 两项已修复（提交 <code>b995337</code>）</td></tr>
+</tbody></table>
+<h2 id="section-1">说明：怎么读这份清单</h2>
+<p>每条给三样东西：<strong>位置</strong>（文件:行号，可直达）、<strong>问题描述</strong>（是什么、为什么算问题）、<strong>影响范围</strong>（谁会受影响、影响多大）。</p>
+<p>另加一列 <strong>「改的代价」</strong>，因为这几项性质差别很大 —— 有的是一行注释，有的要动接口契约。</p>
+<h1 id="section-2">P2 级（5 项）</h1>
+<h2 id="section-3">P2-1 · AGENT_CALL_ACTION 是常量，AI 调用只记「初估」一种动作</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:319-320</code></p>
+<table class="code"><tbody><tr><td>
+const AGENT_CALL_ACTION = &#x27;BUDGET_ESTIMATE&#x27;;<br>const AGENT_CALL_ACTION_LABEL = &#x27;AI 初估&#x27;;
+</td></tr></tbody></table>
+<p><strong>问题描述</strong></p>
+<p>常量只有一个值。AI 预算员实际有四类动作（初估 / 商议迭代 / 出稿 / 拆清单），但<strong>只有初估会落 <code>agentCalls</code></strong>。出稿、拆分、迭代都不记。</p>
+<p><code>recordAgentCall</code> 被调用 2 次，都在 estimate 端点内（<code>engine.js:5970</code>、<code>6004</code>）。</p>
+<p><strong>影响范围</strong></p>
+<table>
+<thead><tr><th>受影响面</th><th>具体表现</th></tr></thead>
+<tbody>
+<tr><td>屏 22「AI 智能体中心」</td><td>「本周调用」KPI 把「算出稿一次」和「只按了下初估」算成同一件事，无法衡量 AI 真实工作量</td></tr>
+<tr><td>审计 vs 调用记录</td><td>审计有 <code>BUDGET_BOOK_CREATED</code>/<code>BUDGET_BOOK_SPLIT</code>/<code>BUDGET_ITERATION</code>，但调用记录没有对应项，两套账对不上</td></tr>
+<tr><td>实测佐证</td><td>当前 9 条调用记录里 8 条是 <code>changed:false</code> 的重复初估</td></tr>
+</tbody></table>
+<p><strong>改的代价</strong>：中等。要把常量改成按端点传值，<code>agentWeekCalls</code> 按 <code>action</code> 分组，屏 22 展示也要跟着改。<strong>建议先确认产品要不要这个口径。</strong></p>
+<h2 id="section-4">P2-2 · recordAgentCall 的 amountTotal 用 || 0，会把 null 吞成 0</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:2833</code></p>
+<table class="code"><tbody><tr><td>
+amountTotal: Number(spec.amountTotal) || 0,
+</td></tr></tbody></table>
+<p><strong>问题描述</strong></p>
+<p><code>Number(null) || 0</code> → <code>0</code>。若将来有「金额未知的调用」，会被记成 0 元，与「真的算了 0 元」无法区分。</p>
+<p>同段 <code>area: Number(spec.area) || 0</code> 同理。</p>
+<p><strong>影响范围</strong></p>
+<p>当前<strong>未触发</strong> —— 所有调用都带金额。属将来隐患：一旦接入「金额计算失败但调用发生」的场景，报表会出现假的 0 元记录。</p>
+<p><strong>改的代价</strong>：小。改成 <code>spec.amountTotal == null ? null : Number(spec.amountTotal)</code>，但下游消费方（屏 22）要能处理 <code>null</code>。</p>
+<h2 id="section-5">P2-3 · agentWeekCalls 静默跳过非法时间戳，无计数</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:2886-2888</code></p>
+<table class="code"><tbody><tr><td>
+const t = Date.parse(String(c.at || &#x27;&#x27;));<br>if (!Number.isFinite(t) || t &lt; ws) continue;
+</td></tr></tbody></table>
+<p><strong>问题描述</strong></p>
+<p>注释说「如实跳过，不误判为本周」—— <strong>这个选择是对的</strong>。但跳过的条数<strong>没有任何计数</strong>。若数据被手改过留下非 ISO 时间，统计会静默少算，外部完全无从察觉。</p>
+<p><strong>影响范围</strong></p>
+<p>只影响屏 22 的「本周调用」数字。数据正常时无影响；数据异常时会出现「明明有 10 条记录，KPI 显示 7 次」且无法解释。</p>
+<p><strong>改的代价</strong>：很小。返回值加一个 <code>skipped: n</code> 字段即可，前端可选展示。</p>
+<h2 id="section-6">P2-4 · 初估幂等判定用 Number(prev.area) === area，隐性依赖 NaN !== NaN</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:5956-5958</code></p>
+<table class="code"><tbody><tr><td>
+const sameBasis = !!prev<br>  &amp;&amp; String(prev.tierKey) === tierKey<br>  &amp;&amp; Number(prev.area) === area;
+</td></tr></tbody></table>
+<p><strong>问题描述</strong></p>
+<p><code>area</code> 在上文已校验过是正数，所以安全。但 <code>prev.area</code> 若为 <code>undefined</code>，<code>Number(undefined)</code> 是 <code>NaN</code>，<code>NaN === area</code> 恒为 <code>false</code> → 判为「不同基准」→ 走重算。</p>
+<p><strong>行为是正确的</strong>（宁可多算一次），但正确性依赖了 <code>NaN !== NaN</code> 这个语言特性，而代码里没有任何说明。将来若有人把比较改成 <code>Object.is</code> 或加 <code>??</code> 兜底，就会静默改变语义。</p>
+<p><strong>影响范围</strong></p>
+<p><strong>零功能影响</strong>。纯可读性/可维护性问题 —— 属于「下一手改的人会踩」的那类。</p>
+<p><strong>改的代价</strong>：极小。加一行注释说明即可，不必改代码。</p>
+<h2 id="section-7">P2-5 · 屏 30 前端 gate 未覆盖「窗口面积为空」这一拦截条件【已实测确认】</h2>
+<p><strong>位置</strong>：<code>public/v2/skeleton.js:10944</code> <code>s30Gate()</code></p>
+<p><strong>问题描述</strong></p>
+<p><code>s30Gate</code> 只拦三种情况：无窗口 / 未定档 / 已确认（含 SPLIT、LOCKED）。但后端还有<strong>第四个</strong>拦截：<code>400 INVALID_AREA</code>（入参 area 无效且窗口 area 为空，<code>engine.js:5945</code>）。</p>
+<p><strong>实测确认</strong>（本次为验证专门造了该状态）：</p>
+<ol><li>业主对 PG-006 定档但<strong>不传面积</strong> → <code>OK area=null tier=standard status=NEGOTIATING</code></li></ol>
+<p>（说明「已定档但面积为空」是真实可达状态，不是理论假设）</p>
+<ol><li>AI 不传 area 发起初估 → <code>400 INVALID_AREA · area 必须为正数（单位 ㎡）；未传时取窗口既有面积，当前窗口面积为空</code></li><li>按 <code>s30Gate</code> 的代码逻辑，此时三个 <code>if</code> 都不命中 → <code>blocked:false</code> → <strong>按钮可点</strong></li></ol>
+<p><strong>影响范围</strong></p>
+<p>用户体验瑕疵，不是功能缺陷。用户会看到按钮能点、点了报错，而不是「按钮禁用 + 提示去填面积」。</p>
+<p><strong>注</strong>：本次验证结束后已用 128㎡ 补全 PG-006 面积，现场已恢复。</p>
+<p><strong>改的代价</strong>：小。gate 加一条分支，提示「面积待填写」并聚焦面积输入框。</p>
+<h1 id="section-8">P3 级（5 项）</h1>
+<h2 id="section-9">P3-1 · 窗口 4 态枚举与代码判断不一致（LOCKED 不在枚举里）</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:5928</code>、<code>6065</code>（两处相同写法）</p>
+<table class="code"><tbody><tr><td>
+if ([&#x27;CONFIRMED&#x27;, &#x27;SPLIT&#x27;, &#x27;LOCKED&#x27;].includes(String(w.status || &#x27;&#x27;))) {
+</td></tr></tbody></table>
+<p>对比 <code>shared/budget_window.js:41</code>：</p>
+<table class="code"><tbody><tr><td>
+export const WINDOW_STATUSES = [&#x27;DRAFT&#x27;, &#x27;NEGOTIATING&#x27;, &#x27;CONFIRMED&#x27;, &#x27;SPLIT&#x27;];
+</td></tr></tbody></table>
+<p><strong>问题描述</strong></p>
+<p><code>LOCKED</code> 是<strong>预算书</strong>的状态（在 <code>BUDGET_BOOK_STATUS_LABELS</code> 里），<strong>不是窗口状态</strong>。窗口永远不会被赋值为 LOCKED —— 全文件 <code>w.status=</code> 只有 NEGOTIATING / CONFIRMED / SPLIT 三个值。</p>
+<p><strong>性质：不是 bug，是防御性冗余。</strong> 保留判断本身无害（防手改数据）。</p>
+<p>但会造成误读 —— 我审查时就先按「窗口有 5 态」理解，回查所有赋值语句才确认只有 4 态。</p>
+<p><strong>影响范围</strong>：零功能影响。纯认知成本。</p>
+<p><strong>改的代价</strong>：极小。加一行注释说「LOCKED 不属窗口态，此处为防御手改数据」。</p>
+<h2 id="section-10">P3-2 · ~~屏 22 菜单准入不含 AI_BUDGET / DESIGN，但后端不拦~~ 【本条结论已作废】</h2>
+<p class="quote">### ⚠️ 此条作废 · 2026-12-10 14:40 更正  <strong>本条的整个前提是错的，请勿据以下描述去改代码。</strong>  原文称「<code>GET /api/v2/agents</code> 端点无角色限制（登录即可访问）」——<strong>与事实相反</strong>。 后端有显式白名单门禁：  ``<code>js // shared/engine.js:310 const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; // shared/engine.js:5345（/agents 与 /agents/actions 共用一个 if） if (!AGENT_ROSTER_ROLES.includes(ctx.p.role)) {   return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员可查看智能体名册'); } </code>`<code>  实测（aib001 身份）：</code>GET /api/v2/agents<code> → <strong>403 PERMISSION_DENIED</strong>。  <strong>所以后端与旧菜单准入（PM/OWNER）本来就一致，不存在「菜单比后端更严」的问题。</strong> 我当初把屏 46「权限矩阵端点确实无鉴权」的情况误套到了屏 22 上，两个是不同端点。  <strong>曾经误按此条执行过</strong>：菜单一度被改成含 </code>AI_BUDGET<code> / </code>AI_DOC<code>，那会导致 「菜单能看到入口、点进去 403」，违反项目铁律。已于同日回退（提交 </code>f8cc382<code>）。  <strong>若将来真要放开 AI 角色看名册</strong>，必须<strong>同时</strong>改两处，缺一不可： ① </code>AGENT_ROSTER_ROLES<code> 加 </code>AI_BUDGET<code>（根据产品意图决定是否加 </code>AI_DOC<code>）； ② </code>screen_acl.js<code> 屏 22 的 </code>roles<code> 同步加上。 同时补一条 </code>CONFLICTS<code> 说明理由。  详细根因分析见 </code>docs/复盘_三次规格与判断错误_20261210.md` 错误 1。</p>
+<p><strong>位置</strong>：<code>shared/screen_acl.js:73</code>（仅供参考，勿据此修改）</p>
+<table class="code"><tbody><tr><td>
+22: { grant: { roles: [&#x27;PROJECT_ADMIN&#x27;, &#x27;OWNER&#x27;] }, note: &#x27;AI 智能体中心&#x27; },
+</td></tr></tbody></table>
+<p><strong>以下为原文，保留作错误记录，内容不成立</strong></p>
+<p>~~<code>GET /api/v2/agents</code> 端点无角色限制（登录即可访问）。所以 AI_BUDGET / DESIGN 改 URL 能进，只是菜单里没入口。~~</p>
+<p>~~<strong>这符合项目既定原则「菜单不得比后端更严」</strong>（同 <code>CONFLICTS #46</code> 的理由），所以不算违背约定。~~</p>
+<p>~~问题在于：<strong>无法从代码判断这是有意还是遗漏</strong>。note 只写了「AI 智能体中心」，没说明为什么限这两个角色。~~</p>
+<p>~~<strong>影响范围</strong>：无功能影响。属于「产品意图不明」的记录。~~</p>
+<p>~~<strong>改的代价</strong>：极小（补 note 说明）。但<strong>需要你先回答</strong>：AI 名册该不该让全员看？~~</p>
+<p><strong>实际状态</strong>：已改为如实 note（说明「与后端 <code>AGENT_ROSTER_ROLES</code> 同口径」），grant 保持 <code>PM</code>/<code>OWNER</code> 不变。</p>
+<h2 id="section-11">P3-3 · agentSeatSnapshot 一次请求内可能重复全量计算</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:2852</code></p>
+<p><strong>问题描述</strong></p>
+<p>注释已说明「开销可忽略，故不做缓存（缓存要处理失效，得不偿失）」—— <strong>这个判断合理</strong>。</p>
+<p>但 <code>agentRosterView</code> 里 <code>agentWeekCalls</code> 与 <code>agentSeatSnapshot</code> 各调一次，<code>GET /api/v2/agents</code> 单次请求内可能重复计算 30 组的成员归一化。</p>
+<p><strong>影响范围</strong>：性能微优化级别。30 组 × 全内存，实际耗时可忽略。</p>
+<p><strong>改的代价</strong>：小。加请求内局部 memo（不是全局缓存，不涉及失效问题）。</p>
+<h2 id="section-12">P3-4 · 初估 changed:false 仍写 agentCalls，记录膨胀且易误读</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:5970</code></p>
+<p><strong>问题描述</strong></p>
+<p>注释明确写「结果没变也算一次真实调用 —— AI 确实又执行了一遍」。<strong>这个判断是对的</strong>，不该改写入逻辑。</p>
+<p>副作用：实测 9 条记录里 8 条是 <code>changed:false</code>。屏 22 显示「本周调用 2 次」，读起来像 AI 很闲，实际可能只是有人点了两次按钮。</p>
+<p><strong>影响范围</strong>：只影响展示可读性。数据本身是准确的（<code>result.changed</code> 字段如实记录）。</p>
+<p><strong>改的代价</strong>：小，但是<strong>展示层改动</strong>：屏 22 拆分「有效变更 N 次 / 重复计算 M 次」。</p>
+<h2 id="section-13">P3-5 · split 缺少「已发出清单」的显式保护（靠幂等间接保证）</h2>
+<p><strong>位置</strong>：<code>shared/engine.js:6534</code>（刚修完 P1 的位置）</p>
+<p><strong>问题描述</strong></p>
+<p><code>unsplit</code> 有 <code>SPLIT_ALREADY_SENT</code> 守卫（清单已发出不能撤回），但 <code>split</code> 本身<strong>没有</strong>「重复拆分且清单已发出」的显式守卫。</p>
+<p><strong>实际是安全的</strong> —— 因为 split 幂等分支先命中，直接返回 <code>changed:false</code>，不会覆盖已发出的 <code>sentQuoteIds</code>。</p>
+<p>但这份安全性是<strong>靠幂等间接保证的，不是显式声明的</strong>。将来若有人改动幂等逻辑（比如改成「允许强制重拆」），就会静默失去这层保护。</p>
+<p><strong>影响范围</strong>：当前零风险。属「未来改动会踩」的隐患。</p>
+<p><strong>改的代价</strong>：极小。加一行注释说明「安全性由上面的幂等分支保证」。</p>
+<h1 id="section-14">汇总</h1>
+<table>
+<thead><tr><th>级别</th><th>编号</th><th>主题</th><th>改的代价</th><th>是否需要你先决策</th></tr></thead>
+<tbody>
+<tr><td>P2</td><td>P2-1</td><td><code>agentCalls</code> 只记初估一种动作</td><td>中</td><td><strong>是</strong>（要产品确认口径）</td></tr>
+<tr><td>P2</td><td>P2-2</td><td><code>amountTotal || 0</code> 吞 null</td><td>小</td><td>否</td></tr>
+<tr><td>P2</td><td>P2-3</td><td>静默跳过非法时间戳无计数</td><td>很小</td><td>否</td></tr>
+<tr><td>P2</td><td>P2-4</td><td>隐性依赖 <code>NaN !== NaN</code></td><td>极小（注释）</td><td>否</td></tr>
+<tr><td>P2</td><td>P2-5</td><td>前端 gate 未覆盖面积为空</td><td>小</td><td>否</td></tr>
+<tr><td>P3</td><td>P3-1</td><td><code>LOCKED</code> 不在窗口 4 态枚举</td><td>极小（注释）</td><td>否</td></tr>
+<tr><td>P3</td><td>P3-2</td><td>~~屏 22 准入意图不明~~ <strong>【已作废，前提错误】</strong></td><td>—</td><td>否（已解决：后端本就有门禁）</td></tr>
+<tr><td>P3</td><td>P3-3</td><td><code>agentSeatSnapshot</code> 重复计算</td><td>小</td><td>否</td></tr>
+<tr><td>P3</td><td>P3-4</td><td><code>changed:false</code> 仍记调用致误读</td><td>小（展示层）</td><td>否</td></tr>
+<tr><td>P3</td><td>P3-5</td><td>split 缺显式保护</td><td>极小（注释）</td><td>否</td></tr>
+</tbody></table>
+<p><strong>需要你决策的两项</strong>：~~P2-1（<code>agentCalls</code> 要不要扩多动作）、P3-2（AI 名册该不该全员可见）~~</p>
+<p>→ <strong>两项均已于 2026-12-10 定案</strong>：P2-1 已实施（提交 <code>f8cc382</code>）；</p>
+<p>P3-2 <strong>作废</strong>——其前提「后端无鉴权」与事实相反，后端本就有 <code>AGENT_ROSTER_ROLES</code> 门禁，</p>
+<p>与旧菜单一致，无需改动。详见本文件 P3-2 条目的更正说明。</p>
+<p><strong>其余 8 项都是小改动</strong>，合并起来工作量不大，但性质分散（3 项只是加注释、2 项展示层、2 项防御性、1 项性能微优化）。</p>
+<h2 id="section-15">如果要做，建议的打包方式</h2>
+<table>
+<thead><tr><th>包</th><th>内容</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td><strong>A · 文档化三件</strong></td><td>P2-4、P3-1、P3-5（都只是加注释）</td><td>零风险、零行为变更，可随时做</td></tr>
+<tr><td><strong>B · 健壮性两件</strong></td><td>P2-2、P2-3（一个防 null、一个加计数）</td><td>都动 <code>agentCalls</code> 相关，一起改一起测</td></tr>
+<tr><td><strong>C · 体验一件</strong></td><td>P2-5（前端 gate 补分支）</td><td>独立，纯前端</td></tr>
+<tr><td><strong>D · 需决策</strong></td><td>~~P2-1、P3-2~~ → <strong>已定案</strong>：P2-1 已实施，P3-2 作废</td><td>—</td></tr>
+<tr><td><strong>E · 可选</strong></td><td>P3-3、P3-4</td><td>收益最小，可长期搁置</td></tr>
+</tbody></table>
+<h2 id="section-16">执行状态（2026-12-17 更新）</h2>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>P2-1</td><td>✅ 已实施（<code>f8cc382</code>）：四类动作埋点 + <code>byAction</code> + 三桶 <code>skipped</code></td></tr>
+<tr><td>P2-2</td><td>✅ 已实施：<code>numOrNull</code> 替代 <code>|| 0</code>，空串/布尔也给 null</td></tr>
+<tr><td>P2-3</td><td>✅ 已实施：<code>scanned</code> 循环自增，恒等式成立</td></tr>
+<tr><td>P2-4</td><td>✅ 已加注释</td></tr>
+<tr><td>P2-5</td><td>✅ 已实施：<code>s30Gate(win, el)</code> + <code>applyS30Gate</code> + <code>input</code> 监听 + 收尾刷门禁</td></tr>
+<tr><td>P3-1</td><td>✅ 已加注释</td></tr>
+<tr><td>P3-2</td><td>❌ <strong>作废</strong>（前提错误，见该条更正）</td></tr>
+<tr><td>P3-3</td><td>✅ 已实施（<code>1416f06</code>）：<code>agentRosterView</code> 建「席位账号 → 服务组」反向索引，取代 O(accounts × groups) 扫描</td></tr>
+<tr><td>P3-4</td><td>✅ 已实施（<code>1416f06</code>）：<code>agentWeekCalls</code> 拆出 <code>changedTrue</code> / <code>changedFalse</code>，屏 22 显示「有效变更 N 次 / 重复计算 M 次」</td></tr>
+<tr><td>P3-5</td><td>✅ 已加注释</td></tr>
+</tbody></table>
+<p class="quote">注：2026-12-18 另补一条测试（<strong>不属于本清单 P2/P3 条目</strong>）：审查 v3 §3.7 指出 C2 的 catch 分支零覆盖，已在 <code>tests/test_budget_split_v2.mjs</code> 追加「未知档位 → C2 红」用例（含反向验证）。</p>
+<p class="quote"><strong>2026-12-17 复核</strong>：上表最后两项 P3-3 / P3-4 在 2026-12-10 时点为 ⬜，其后已随 <code>1416f06</code> 一并落地（证据见 <code>shared/engine.js</code> 中 <code>P3-3</code> 注释与 <code>changedTrue/changedFalse</code> 字段、<code>public/v2/skeleton.js</code> 中「有效变更 / 重复计算」展示）。至此本清单 P2 / P3 共 9 项<strong>已全部收尾（无遗留待办）</strong>（P3-2 为作废，无需实施）。</p>
+<p><strong>生成于 2026-12-10 13:55</strong></p>
+<p><strong>本清单仅为列举，未修改任何代码</strong></p>
+</section>
+</body>
+</html>

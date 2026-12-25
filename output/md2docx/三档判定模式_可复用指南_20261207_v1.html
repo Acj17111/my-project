@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>三档判定模式 · 可复用指南</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">三档判定模式 · 可复用指南</p>
+<p class="cover-meta">这份文档解决一个问题：<strong>写检查脚本时，只有「通过 / 失败」两档常常不够用。 三档模式能区分「查出了问题」和「检查本身没跑起来」——这两件事的处理方式完全不同。</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么两档不够</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">一个真实后果</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-3">二、三档的定义</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">三、实现骨架</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">3.1 把「可能抛异常的部分」全部包进 try</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.2 循环体也要包，且区分「数据异常」与「结论异常」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.3 一个容易踩的坑：管道里取 $?</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">四、如果需要「中间状态」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、调用方怎么消费</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">5.1 CI / 上层脚本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">5.2 映射到三级结论（PASS / WARN / FAIL）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">六、检查逻辑本身也要能「为假」</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">6.1 问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">6.2 怎么发现</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">6.3 改法：换成能「为假」的判据</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">七、反向验证清单（写完检查后必做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">八、本次案例的完整清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">九、套用到新场景时改哪里</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">十、一句话总结</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用</td><td>任何退出码驱动的检查脚本（lint、比对、一致性校验、数据校验）</td></tr>
+<tr><td>核心</td><td>0 通过 / 1 发现问题 / 2 <strong>没能完成检查</strong></td></tr>
+<tr><td>来源</td><td><code>scripts/check_same_defs_20261207.mjs</code> 的实际改造</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么两档不够</h1>
+<p>最常见的写法是：</p>
+<table class="code"><tbody><tr><td>
+process.exitCode = ok ? 0 : 1;
+</td></tr></tbody></table>
+<p>问题在于 <strong>1 同时承担了两种完全不同的情况</strong>：</p>
+<table>
+<thead><tr><th>实际情况</th><th>含义</th><th>该做什么</th></tr></thead>
+<tbody>
+<tr><td>检查跑完了，发现了问题</td><td><strong>代码/数据问题</strong></td><td>去改被检查的东西</td></tr>
+<tr><td>检查根本没跑起来</td><td><strong>环境问题</strong></td><td>去修环境、修脚本</td></tr>
+</tbody></table>
+<p>两者报同一个退出码，CI 和人都会误判：看到 1 就去查业务代码，实际是依赖没装。</p>
+<h2 id="section-2">一个真实后果</h2>
+<p>本次改造前，<code>auth.js</code> 有语法错误时：</p>
+<table class="code"><tbody><tr><td>
+$ node scripts/check_same_defs.mjs<br>[verify:defs] 无法加载模块，检查环境：<br>  Unexpected token &#x27;:&#x27;<br>$ echo $?<br>1                          ← 和「定义不一致」完全一样的退出码
+</td></tr></tbody></table>
+<p>于是 <code>verify_all</code> 报出「2 组不一致」——<strong>但根本没有比对到任何一组</strong>，纯粹是模块加载失败。</p>
+<h1 id="section-3">二、三档的定义</h1>
+<table>
+<thead><tr><th>退出码</th><th>语义</th><th>判断依据</th><th>责任人</th></tr></thead>
+<tbody>
+<tr><td><strong>0</strong></td><td>通过</td><td>检查完整跑完，结论 OK</td><td>无</td></tr>
+<tr><td><strong>1</strong></td><td>发现问题</td><td>检查完整跑完，结论不 OK</td><td>改被检查的对象</td></tr>
+<tr><td><strong>2</strong></td><td>无法完成检查</td><td>中途异常 / 前置条件不满足</td><td>修环境或修脚本</td></tr>
+</tbody></table>
+<p><strong>关键区别</strong>：0 和 1 都表示「检查真的执行了」，2 表示「检查没执行完」。</p>
+<p class="quote"><strong>约定</strong>：2 不要挪作他用。如果还有「需要人工确认」这类中间状态， 用 0 + 标准输出里的标记表达（见第四节），别占用 2。</p>
+<h1 id="section-4">三、实现骨架</h1>
+<h2 id="section-5">3.1 把「可能抛异常的部分」全部包进 try</h2>
+<p>最容易漏的是<strong>顶层代码</strong>（import、常量初始化），它们一旦失败会直接抛栈退出 1。</p>
+<table class="code"><tbody><tr><td>
+const EXIT_UNEXPECTED = 2;<br>&nbsp;<br>let A, F;<br>try {<br>  A = await import(&#x27;../shared/auth.js&#x27;);   // 顶层 await 也要包进来<br>  F = await import(&#x27;../shared/flow.js&#x27;);<br>} catch (e) {<br>  console.error(&#x27;[check] 无法加载模块：&#x27; + (e?.message ?? e));<br>  process.exit(EXIT_UNEXPECTED);           // 注意用 exit，不是 exitCode<br>}
+</td></tr></tbody></table>
+<p><strong>为什么用 <code>process.exit</code></strong>：这里已经确定无法继续，立刻退出比让后续代码在</p>
+<p><code>A</code> 为 <code>undefined</code> 的状态下运行更安全。</p>
+<h2 id="section-6">3.2 循环体也要包，且区分「数据异常」与「结论异常」</h2>
+<table class="code"><tbody><tr><td>
+let bad = 0;            // 内容不一致的项数<br>const broken = [];      // 分叉项名，便于汇总输出<br>const fallbacks = [];   // 走兜底但内容相同的项名<br>&nbsp;<br>try {<br>  for (const key of KEYS) {<br>    // ① 导出缺失 → 数据异常（配置坏了），不是「结论为否」<br>    if (A[key] === undefined) {<br>      throw new Error(`导出缺失：auth.js 中找不到 <span>$</span>{key}`);<br>    }<br>&nbsp;<br>    // ② 真正的检查逻辑<br>    const ok = compare(A[key], F[key]);<br>    if (!ok) bad += 1;<br>&nbsp;<br>    console.log(`<span>$</span>{ok ? &#x27;PASS&#x27; : &#x27;FAIL&#x27;}  <span>$</span>{key}`);<br>  }<br>} catch (e) {<br>  console.error(&#x27;[check] 核对过程异常：&#x27; + (e?.message ?? e));<br>  process.exit(EXIT_UNEXPECTED);<br>}<br>&nbsp;<br>// ③ 检查完整跑完，才按结论定退出码<br>if (bad &gt; 0) {<br>  console.log(`不一致项：<span>$</span>{broken.join(&#x27;、&#x27;)}`);<br>  process.exitCode = 1;<br>} else if (fallbacks.length &gt; 0) {<br>  process.exitCode = EXIT_UNEXPECTED;   // 需人工确认<br>} else {<br>  process.exitCode = 0;<br>}
+</td></tr></tbody></table>
+<p><strong>用 <code>process.exitCode</code> 而非 <code>process.exit</code></strong>：这里还有输出缓冲区未刷完，</p>
+<p><code>process.exit</code> 可能截断日志。前面 3.1 那处已经在错误路径上、无后续输出，用 <code>exit</code> 更直接。</p>
+<p><strong>第 ① 处的判断很重要</strong>：「找不到某个键」不能算「检查结果是不通过」——</p>
+<p>它是<strong>检查本身出了问题</strong>（键名写错、导出被删），应归 2。</p>
+<h2 id="section-7">3.3 一个容易踩的坑：管道里取 $?</h2>
+<table class="code"><tbody><tr><td>
+node check.mjs | tail -3<br>echo $?        # ← 取到的是 tail 的退出码，永远是 0
+</td></tr></tbody></table>
+<p><strong>调试退出码时不要接管道</strong>，或用 <code>${PIPESTATUS[0]}</code>（仅 bash）：</p>
+<table class="code"><tbody><tr><td>
+node check.mjs | tail -3<br>echo <span>$</span>{PIPESTATUS[0]}      # 真正的退出码
+</td></tr></tbody></table>
+<h1 id="section-8">四、如果需要「中间状态」</h1>
+<p>有时会有「不算失败、但要让注意」的情况（如本次的「走了兜底」）。</p>
+<p><strong>不要给它分配新的退出码</strong>，而是：</p>
+<table>
+<thead><tr><th>做法</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>退出码用 2</td><td>归入「需人工确认」，因为确实不是正常状态</td></tr>
+<tr><td>标准输出里用不同标记</td><td>如 <code>一致 / 兜底 / 分叉</code> 三态，人一看就知道</td></tr>
+<tr><td>汇总行说明原因</td><td><code>12 组：主源 11，走兜底 1，内容分叉 0</code></td></tr>
+</tbody></table>
+<p>这样 CI 只看退出码，人看输出细节，两边都够用。</p>
+<h1 id="section-9">五、调用方怎么消费</h1>
+<h2 id="section-10">5.1 CI / 上层脚本</h2>
+<table class="code"><tbody><tr><td>
+const r = run(&#x27;node&#x27;, [&#x27;scripts/check.mjs&#x27;]);<br>&nbsp;<br>if (r.code === 0) {<br>  // 通过<br>} else if (r.code === 1) {<br>  // 被测对象有问题 → 提示去改哪里<br>} else if (r.code === 2) {<br>  // 检查没跑起来 → 提示查环境<br>}
+</td></tr></tbody></table>
+<p><strong>一定要按三个分支写</strong>。写成 <code>if (code === 0) else 失败</code> 就等于退回两档，</p>
+<p>丢掉区分能力。</p>
+<h2 id="section-11">5.2 映射到三级结论（PASS / WARN / FAIL）</h2>
+<p>本次 <code>verify_all</code> 的映射：</p>
+<table>
+<thead><tr><th>子脚本退出码</th><th>附加条件</th><th>映射为</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>能解析输出</td><td>PASS</td></tr>
+<tr><td>1</td><td>能解析输出</td><td>FAIL（被测对象有问题）</td></tr>
+<tr><td>2</td><td>能解析输出（有明确原因）</td><td>WARN（需人工确认）</td></tr>
+<tr><td>2</td><td>不能解析输出</td><td>FAIL（检查异常）</td></tr>
+</tbody></table>
+<p><strong>注意最后两行</strong>：同样是 2，能说明原因的是「已知的中间状态」，</p>
+<p>说不出原因的就是「脚本坏了」，处理不同。</p>
+<h1 id="section-12">六、检查逻辑本身也要能「为假」</h1>
+<p>这是本次最重要的教训。</p>
+<h2 id="section-13">6.1 问题</h2>
+<p>原来的检查是：</p>
+<table class="code"><tbody><tr><td>
+const same = JSON.stringify(A[key]) === JSON.stringify(F[key]);
+</td></tr></tbody></table>
+<p>看起来合理。但实际发现 <code>F[key]</code> <strong>就是</strong> <code>A[key]</code> 的同一对象引用：</p>
+<table class="code"><tbody><tr><td>
+A.ARCHIVE_WRITE_ROLES === F.ARCHIVE_WRITE_ROLES   // true
+</td></tr></tbody></table>
+<p>两个变量指向同一块内存，<code>JSON.stringify</code> 结果必然相同。<strong>这个断言永远为真。</strong></p>
+<p>「12 组全部一致」这个结论，实际上是<strong>恒真命题</strong>，没有任何验证价值。</p>
+<h2 id="section-14">6.2 怎么发现</h2>
+<p><strong>反向验证</strong>：故意制造一个应该失败的情况，看它会不会红。</p>
+<p>本次的做法是把主源改掉，期望检查报错——结果<strong>怎么改都报不出来</strong>，</p>
+<p>这才发现断言无效。</p>
+<p class="quote"><strong>写完检查必须做反向验证</strong>：造一个已知错误，确认检查会失败。 红不了，就说明这条检查是假的。</p>
+<h2 id="section-15">6.3 改法：换成能「为假」的判据</h2>
+<table>
+<thead><tr><th>判据</th><th>能否为假</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>两个同引用变量比 JSON</td><td>❌ <strong>永远相等</strong></td><td>无效</td></tr>
+<tr><td>比<strong>引用</strong>是否相同</td><td>✅</td><td>能发现「是否退回了兜底常量」</td></tr>
+<tr><td>比引用 + 比值</td><td>✅</td><td>还能区分「退回且内容不同」</td></tr>
+</tbody></table>
+<p>改后：</p>
+<table class="code"><tbody><tr><td>
+const sameRef = A[key] === F[key];               // 同一引用 = 用的是主源<br>const sameVal = JSON.stringify(A[key]) === JSON.stringify(F[key]);<br>&nbsp;<br>if (sameRef)          → 主源（正常）<br>else if (sameVal)     → 兜底（退回但内容恰好相同）<br>else                  → 分叉（退回且内容已不同，真问题）
+</td></tr></tbody></table>
+<p>现在的检查<strong>真的能发现问题</strong>了。</p>
+<h1 id="section-16">七、反向验证清单（写完检查后必做）</h1>
+<table>
+<thead><tr><th>#</th><th>造什么</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>不动任何东西</td><td>退出 0</td></tr>
+<tr><td>2</td><td>制造一个「应失败」的情况</td><td>退出 1</td></tr>
+<tr><td>3</td><td>让前置条件失效（删文件 / 写语法错）</td><td>退出 2</td></tr>
+<tr><td>4</td><td>恢复原状</td><td>退出 0</td></tr>
+</tbody></table>
+<p>四条都过，检查才算有效。</p>
+<p><strong>本次实测（四条全过）</strong>：</p>
+<table class="code"><tbody><tr><td>
+正常状态                    → 0<br>主源与兜底内容不同          → 1<br>auth.js 语法错误（导入失败）→ 2<br>auth.js 主源置 null         → 2
+</td></tr></tbody></table>
+<h1 id="section-17">八、本次案例的完整清单</h1>
+<p>脚本：<code>scripts/check_same_defs_20261207.mjs</code></p>
+<table>
+<thead><tr><th>退出码</th><th>触发条件</th><th>输出标记</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>12 组全部走主源</td><td>每组后标「（主源）」</td></tr>
+<tr><td>1</td><td>有组内容分叉</td><td>标「分叉」+ 列出分叉项 + 处理指引</td></tr>
+<tr><td>2</td><td>走了兜底 / 导入失败 / 导出缺失</td><td>标「兜底」或打印异常原因</td></tr>
+</tbody></table>
+<p><strong>当前真实输出</strong>（12 组全部走主源，退出 0）：</p>
+<table class="code"><tbody><tr><td>
+一致    ARCHIVE_TYPES            ← ARCHIVE_TYPES（主源）<br>...<br>一致    CONTRACT_TYPES           ← CONTRACT_TYPES（主源）<br>&nbsp;<br>12 组：主源 12，走兜底 0，内容分叉 0
+</td></tr></tbody></table>
+<p><strong>出问题时长这样</strong>（下例为<strong>构造的示意</strong>，非当前真实状态，</p>
+<p>用于说明兜底与分叉两种标记怎么显示）：</p>
+<table class="code"><tbody><tr><td>
+兜底    ARCHIVE_LABELS           ← ARCHIVE_LABELS（内容同、引用不同，已走兜底）<br>分叉    ARCHIVE_WRITE_ROLES      ← ARCHIVE_WRITE_ROLES（主源与兜底内容不同）<br>&nbsp;<br>12 组：主源 10，走兜底 1，内容分叉 1<br>分叉项：ARCHIVE_WRITE_ROLES<br>处理：主源与兜底两处同改，见 docs/对照表_flow与auth同名定义_20261207_v1.md
+</td></tr></tbody></table>
+<h1 id="section-18">九、套用到新场景时改哪里</h1>
+<table>
+<thead><tr><th>步骤</th><th>改什么</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>PAIRS</code>（或你的待检查项列表）</td></tr>
+<tr><td>2</td><td>中间的检查逻辑（<code>compare</code>）</td></tr>
+<tr><td>3</td><td>三态标记的名称（主源/兜底/分叉 → 换成你场景的词）</td></tr>
+<tr><td>4</td><td>「发现问题」时的处理指引（<code>hint</code> 文案）</td></tr>
+<tr><td>5</td><td>同步更新 <code>verify_all</code> 里的解析正则与映射分支</td></tr>
+</tbody></table>
+<p><strong>不要改的</strong>：退出码语义（0/1/2）、try 的范围、反向验证要求。</p>
+<h1 id="section-19">十、一句话总结</h1>
+<p class="quote"><strong>0 和 1 都表示「检查执行了」，2 表示「检查没执行完」。</strong> 分不清这两者，CI 就会把环境问题报成业务问题。  <strong>另外，检查必须能为假</strong> —— 写完做反向验证，红不了就是假检查。</p>
+<p><strong>相关文档</strong></p>
+<ul><li><code>docs/体检命令手册_20261207_v1.md</code> 4.2.1 节 — 本次三档在体检体系里的位置</li><li><code>docs/交接备注_三个易踩的坑_20261207_v1.md</code> — 坑 ① 讲的同名定义背景</li><li><code>docs/对照表_flow与auth同名定义_20261207_v1.md</code> — 12 组明细</li></ul>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

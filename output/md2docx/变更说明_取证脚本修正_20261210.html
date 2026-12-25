@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 服务进程消失排查：取证脚本修正与服务终止匹配重做</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 服务进程消失排查：取证脚本修正与服务终止匹配重做</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、改动的三个文件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、核心问题：为什么命令行解析是错的</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">根因：一行正则同时踩了两个坑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">修法</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">四、顺带发现：我的验证断言本身也是错的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">五、重做匹配的结果：919 条里 0 条配上</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">新的判定规则（三条全中才算）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">为什么是 0 —— 两个客观限制，不是脚本问题</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">六、必须通知团队的一件事：原报告的 6 次死亡结论作废</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">原报告写了什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">为什么作废</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">结论本身还成立吗</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">七、一条高价值的新线索（建议重点关注）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">八、各相关方的行动项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-18">开发同学</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">运维 / 值守同学</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">需要评审 / 知悉</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-21">九、当前状态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">十、附：验证方式（供复核）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-10</p>
+<p><strong>提交</strong>：<code>e1cbbed</code>（本次）· 关联 <code>b7e1cc8</code>（同日计划任务修复）</p>
+<p><strong>影响范围</strong>：仅运维排查脚本与文档，<strong>不含业务代码、不含线上服务配置</strong></p>
+<p><strong>需要团队做什么</strong>：无需立即行动。只需知悉「报告里原 6 次死亡的结论已作废」，以及下次服务异常时按文末流程提供日志。</p>
+<h1 id="section-1">一、这次改了什么（一句话版）</h1>
+<p>修好了取证脚本里一个<strong>导致命令行完全解析错误</strong>的 bug，并借助修正后的数据重做了「哪些服务进程是被外部杀掉的」这项匹配 —— 结果是<strong>一条都配不上</strong>，同时<strong>发现原报告的结论证据不成立，已作废重写</strong>。</p>
+<h1 id="section-2">二、改动的三个文件</h1>
+<table>
+<thead><tr><th>文件</th><th>类型</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>watch-service-death.ps1</code></td><td>新增</td><td>服务死亡瞬间三路取证脚本（本次修的是其中 <code>Parse-4688</code>）</td></tr>
+<tr><td><code>verify-parse-4688.ps1</code></td><td>新增</td><td>上述解析逻辑的独立校验脚本</td></tr>
+<tr><td><code>docs/服务进程反复消失排查报告_20261210_v1.md</code></td><td>重写第三节</td><td>排查报告，作废原 6 次死亡表，补记错误 4</td></tr>
+</tbody></table>
+<p>共 +957 行，全部是新增文件与文档，<strong>没有修改任何已有代码路径</strong>。</p>
+<h1 id="section-3">三、核心问题：为什么命令行解析是错的</h1>
+<h2 id="section-4">现象</h2>
+<p>取证脚本要判断「某个 PID 是不是我们的服务进程」，唯一的办法是看它的命令行里有没有 <code>server\index.js</code>。但这个判断<strong>一直失效</strong>，映射出来的命令行全是下面这种内容：</p>
+<table class="code"><tbody><tr><td>
+命令行 = &quot;令牌提升类型&quot;表示根据用户帐户控制策略分配给新进程的令牌类型。
+</td></tr></tbody></table>
+<h2 id="section-5">根因：一行正则同时踩了两个坑</h2>
+<p>原实现只有一行：</p>
+<table class="code"><tbody><tr><td>
+[regex]::Match($m, &#x27;进程命令行:\s*(.+)&#x27;)
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>缺陷</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td><code>.+</code> <strong>不跨行</strong></td><td>事件消息里命令行会<strong>按字符宽度折行</strong>，只能取到第一段，后面全丢</td></tr>
+<tr><td><code>\s*</code> <strong>反而能跨行</strong></td><td>命令行本身很短时，它跨过换行把后面那段中文说明文字整段吞进来</td></tr>
+</tbody></table>
+<p>两个缺陷方向相反，正好造成「短命令行拿到错误内容、长命令行拿到残缺内容」，两头都不对。</p>
+<h2 id="section-6">修法</h2>
+<p>改为<strong>逐行解析</strong>：定位 <code>进程命令行:</code> 那一行，逐行拼接折行的续行，遇到以下任一情况即停止拼接：</p>
+<ol><li>空行</li><li>以中文引号开头的说明段</li><li>下一个已知字段名（<code>令牌提升类型:</code> 等）</li></ol>
+<h1 id="section-7">四、顺带发现：我的验证断言本身也是错的</h1>
+<p>修完跑校验，结果是 <code>OK=6 / FAIL=2</code>。两条失败都是 <code>bash.exe</code>。</p>
+<p>导出真实命令行一看：</p>
+<table class="code"><tbody><tr><td>
+&quot;C:\Users\Administrator\...\PortableGit\bin\bash.exe&quot; -c &quot;...&quot;
+</td></tr></tbody></table>
+<p><strong>这是合法的带引号可执行路径。</strong> 当时的断言写的是「命令行不得以引号开头」，把正常数据判成了错误。</p>
+<p>改法：换成能真正区分两者的判据 —— 命令行里是否含「令牌提升类型」「根据用户帐户控制策略」这两个<strong>说明文字独有的标志串</strong>，再加「非空」与「形似命令」两条。</p>
+<p class="quote"><strong>给团队的提醒</strong>：这个项目里已经不止一次出现「看到 FAIL 先以为代码坏了，实际是断言写错」。出现断言失败时，先导出原始数据核对一遍再改代码。</p>
+<h1 id="section-8">五、重做匹配的结果：919 条里 0 条配上</h1>
+<h2 id="section-9">新的判定规则（三条全中才算）</h2>
+<ol><li>4689 的进程名必须是 <code>node.exe</code></li><li>该 PID 要有一条<strong>时间更早</strong>的 4688，且其进程名是 <code>node.exe</code>、命令行含 <code>server\index.js</code></li><li>死亡时刻晚于启动时刻</li></ol>
+<p>第 2 条的「时间更早」是关键，用来规避 PID 复用。</p>
+<h2 id="section-10">结果</h2>
+<table>
+<thead><tr><th>指标</th><th>数值</th></tr></thead>
+<tbody>
+<tr><td>6 小时内 node.exe 终止（4689）</td><td><strong>919 条</strong></td></tr>
+<tr><td>能配上一条时间更早的 4688</td><td>919 条（100%）</td></tr>
+<tr><td>配上后 <code>exe = node.exe</code></td><td>919 条（100%）</td></tr>
+<tr><td><strong>配上后命令行含 <code>server\index.js</code></strong></td><td><strong>0 条</strong></td></tr>
+<tr><td>其中命令行为空</td><td><strong>897 条（97.6%）</strong></td></tr>
+</tbody></table>
+<h2 id="section-11">为什么是 0 —— 两个客观限制，不是脚本问题</h2>
+<ol><li><strong>命令行审计是今天 11:00 之后才开的。</strong> 之前启动的进程，其 4688 里命令行为空 → 这解释了那 97.6%。</li><li><strong>审计开启之后服务没再死过。</strong> 服务 11:22:47 启动，一直跑到 13:19，116 分钟无终止。</li></ol>
+<p>两者叠加，恰好构成一个盲区：<strong>有命令行记录的时间窗内，没有发生过一次服务死亡。</strong></p>
+<h1 id="section-12">六、必须通知团队的一件事：原报告的 6 次死亡结论作废</h1>
+<h2 id="section-13">原报告写了什么</h2>
+<p>原报告第三节列了一张表，声称 4689 实证了 6 次服务进程被外部强制终止（PID 7308 / 11620 / 12272 / 18216 / 1532 / 5672）。</p>
+<h2 id="section-14">为什么作废</h2>
+<p>这个方法用「心跳日志里的服务 PID」去 4689 里找终止记录。看似严谨，实际踩了 <strong>Windows PID 复用</strong>：</p>
+<table>
+<thead><tr><th>PID</th><th>6 小时内被多少个不同进程使用过</th></tr></thead>
+<tbody>
+<tr><td>1532</td><td><strong>15 个</strong></td></tr>
+<tr><td>11620</td><td><strong>10 个</strong></td></tr>
+<tr><td>5672</td><td><strong>9 个</strong></td></tr>
+</tbody></table>
+<p>整体规模：<strong>6 小时内 10,963 条创建记录只覆盖 2,387 个 PID，平均每个 PID 被复用 4.6 次。</strong></p>
+<p>所以「PID 1532 在 10:16:58 有一条 4689」<strong>推不出「服务 1532 在那一刻死了」</strong> —— 死的可能完全是复用这个 pid 的另一个进程。原表 6 行每一行都有这个风险，且<strong>无法区分</strong>。</p>
+<p>原来那条「12272 秒级吻合」也一样：秒级吻合只能证明「有个 pid 12272 在那一秒死了」，不证明它就是服务。</p>
+<h2 id="section-15">结论本身还成立吗</h2>
+<p><strong>成立，但证据换了一条。</strong> 有一条不依赖 PID 匹配的独立证据：</p>
+<p>代码里唯一的 <code>process.exit(0)</code> 在 <code>server/index.js:529</code> 的 <code>bye()</code>，它会打一行日志：</p>
+<table class="code"><tbody><tr><td>
+[家装平台] SIGINT/SIGTERM · 已落盘退出
+</td></tr></tbody></table>
+<p><strong>这行在 <code>service.out.log</code> 里出现 0 次</strong>（全天 27 次启动，无一留下该行）。</p>
+<p>所以那些 <code>0x0</code> 退出不可能是进程自己走正常退出路径，只能是外部 <code>TerminateProcess(exitCode=0)</code>（WMI <code>Win32_Process.Terminate</code> 缺省即 0）。</p>
+<p><strong>准确的说法是</strong>：「确实存在外部强制终止」成立；「一共有 6 次、分别是哪 6 个 PID」<strong>不成立</strong>。</p>
+<h1 id="section-16">七、一条高价值的新线索（建议重点关注）</h1>
+<p>用服务自己打的 <code>[启动]</code> 标记统计重启次数（这个标记不受 PID 复用影响，可靠）：</p>
+<table>
+<thead><tr><th>本地时段</th><th>启动次数</th></tr></thead>
+<tbody>
+<tr><td>08:00–08:59</td><td>8</td></tr>
+<tr><td>09:00–09:59</td><td>5</td></tr>
+<tr><td>10:00–10:59</td><td>4</td></tr>
+<tr><td>11:00 之后</td><td>1（11:22:47）</td></tr>
+</tbody></table>
+<p><strong>11:22 之后 116 分钟零重启，而之前平均 10 分钟一次。</strong> 这段时间 4689 里仍有 88 条 node 终止，说明环境并没有变安静，但服务一次都没死。</p>
+<p>最可能的解释：同日修复计划任务后（<code>b7e1cc8</code>），服务改由 <code>start-backend-via-launcher.ps1</code> 间接派生，<strong>进程祖谱变了</strong>。如果终止源是按祖谱、父进程或命令行特征匹配的，换路径后就匹配不上了。</p>
+<p><strong>如果这个推断成立，反推终止源的线索就在这里。</strong> 建议后续排查围绕「两种启动路径的进程祖谱差异」展开。</p>
+<h1 id="section-17">八、各相关方的行动项</h1>
+<h2 id="section-18">开发同学</h2>
+<ul><li>无需改业务代码。</li><li>提醒：<code>server/index.js:529</code> 那行「已落盘退出」日志是本次判断「是否自退」的唯一依据，<strong>不要删改它的措辞</strong>。</li></ul>
+<h2 id="section-19">运维 / 值守同学</h2>
+<ul><li>保持服务走 <code>npm run serve</code>，<strong>不要再手工执行 <code>start_service.mjs --force</code></strong>。<code>--force</code> 里 <code>taskkill /T /F</code> 会连带杀进程树，会污染死亡样本。</li><li>服务异常时，请保留这三个文件后再动手处理：</li><li><code>logs/service.out.log</code></li><li><code>logs/service.err.log</code></li><li><code>logs/service.pid</code></li><li>实时监控（每 5 秒轮询）目前运行中，下次死亡会自动取证到 <code>logs/service-death-forensics.log</code>。</li></ul>
+<h2 id="section-20">需要评审 / 知悉</h2>
+<ul><li>排查报告的结论口径变化（第 6 节），涉及对外表述时请以新版为准，不要沿用「6 次」这个数字。</li></ul>
+<h1 id="section-21">九、当前状态</h1>
+<table class="code"><tbody><tr><td>
+服务        PID 17488，11:22:47 启动，健康运行 116 分钟<br>计划任务    LastRun 12:17:17，Next 12:22:22，Result 0（正常）<br>实时监控    运行中（5 秒轮询）<br>命令行审计  已开启（ProcessCreationIncludeCmdLine_Enabled = 1）
+</td></tr></tbody></table>
+<p><strong>当前的取证条件是史上最好的</strong>：两个盲区（审计未开、窗口内无死亡）都已消除。下次服务死亡发生时，理论上可以直接抓到 <code>server\index.js</code> 的真实命令行与配对记录。</p>
+<h1 id="section-22">十、附：验证方式（供复核）</h1>
+<p>解析层 —— 独立校验脚本：</p>
+<table class="code"><tbody><tr><td>
+powershell -NoProfile -ExecutionPolicy Bypass -File .\verify-parse-4688.ps1<br># 期望输出：=== 结果: OK=30 FAIL=0 ===
+</td></tr></tbody></table>
+<p>它做三件事：从主脚本抽出 <code>Parse-4688</code> 函数 → 喂真实 4688 事件 → 断言三条（不含说明文字标志串、非空、形似命令）。</p>
+<p>此外做过一次离线核对：导出 60 条事件的解析结果逐条比对，含说明文字 <strong>0 条</strong>，折行的 <code>conhost.exe</code> 命令行被正确拼回完整内容。</p>
+<p>匹配层 —— 用不受 PID 复用影响的启动日志交叉验证（见第七节表格）。</p>
+</section>
+</body>
+</html>

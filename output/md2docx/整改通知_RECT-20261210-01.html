@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>整改通知</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">整改通知</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、总则</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 本通知的性质</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 适用范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 生效时间</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">1.4 术语</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">二、问题描述</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">2.1 问题清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.2 问题详述</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">三、具体整改要求</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">3.1 R-1 · 权限类事实断言须实测（对应 P-1）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.2 R-2 · 规格交付前须做跨项冲突回读（对应 P-2）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.3 R-3 · 验证脚本须分类并声明副作用（对应 P-3）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">3.4 R-4 · 规格末尾须含「冲突上报」指令（对应 P-2）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">3.5 R-5 · 主理人产出纳入验收范围（对应 P-3）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">四、机制类整改（自动化，脱离人工记忆）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">4.1 M-1 · 新增体检项：权限断言实测校验</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">4.2 M-2 · 新增体检项：验证脚本副作用标注</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">4.3 M-3 · 现有体检项补强</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-22">五、责任分工</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">六、完成时限</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">七、验收标准</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-25">7.1 流程类（R-1 ~ R-5）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">7.2 机制类（M-1 ~ M-3）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">7.3 整体验收</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-28">八、附则</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-29">8.1 本通知的复查机制</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">8.2 执行方异议权</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">8.3 与既有规范的关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">8.4 生效确认</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>编号</strong>：RECT-20261210-01</p>
+<p><strong>签发</strong>：主理人（交付总监）</p>
+<p><strong>签发日期</strong>：2026-12-10</p>
+<p><strong>整改对象</strong>：主理人本人（规格编写与判断流程）</p>
+<p><strong>抄送</strong>：工程师、QA 工程师</p>
+<p><strong>依据</strong>：<code>docs/复盘_三次规格与判断错误_20261210.md</code></p>
+<p><strong>事由</strong>：AI 预算员 P2/P3 修复任务（提交 <code>f8cc382</code>）期间，主理人发生三次规格/判断错误，均由执行方发现并纠正。</p>
+<h1 id="section-1">一、总则</h1>
+<h2 id="section-2">1.1 本通知的性质</h2>
+<p><strong>整改对象是流程，不是某个人的失误。</strong> 三次错误全部源于主理人的规格与判断，执行方实现正确且三次都主动纠正。因此本通知约束的对象是<strong>规格产出与判断环节</strong>，执行方（工程师、QA）在其中的角色是<strong>校验方与见证方</strong>。</p>
+<h2 id="section-3">1.2 适用范围</h2>
+<p>适用于<strong>所有由主理人向执行方下发的任务规格</strong>，以及<strong>主理人自行撰写并执行的一切脚本</strong>。不限于 AI 预算员模块。</p>
+<h2 id="section-4">1.3 生效时间</h2>
+<p>签发即生效。其中「机制类」整改项（第四章）将在完成后自动进入 <code>npm run verify</code> 校验链，此后不再依赖人工记忆。</p>
+<h2 id="section-5">1.4 术语</h2>
+<table>
+<thead><tr><th>术语</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><strong>规格</strong></td><td>主理人下发给执行方的任务说明，含要求、示例代码、验收标准</td></tr>
+<tr><td><strong>执行方</strong></td><td>接收规格并实现的角色（工程师 / QA）</td></tr>
+<tr><td><strong>校验方</strong></td><td>负责验收的执行方，有权对规格本身提出异议</td></tr>
+<tr><td><strong>事实性断言</strong></td><td>「系统当前是什么样」的陈述，如「后端无鉴权」「字段为 null」</td></tr>
+<tr><td><strong>规格性要求</strong></td><td>「应该改成什么样」的指令，如「改这里为 X」</td></tr>
+</tbody></table>
+<h1 id="section-6">二、问题描述</h1>
+<h2 id="section-7">2.1 问题清单</h2>
+<table>
+<thead><tr><th>编号</th><th>问题</th><th>等级</th><th>后果</th><th>是否已被执行方发现</th></tr></thead>
+<tbody>
+<tr><td><strong>P-1</strong></td><td>P3-2 断言「后端 <code>GET /api/v2/agents</code> 无角色限制」，与事实相反</td><td><strong>严重</strong></td><td>若照此执行会造成「菜单能见、点进去 403」，违反项目铁律</td><td>主理人自行撞见（侥幸）</td></tr>
+<tr><td><strong>P-2</strong></td><td>同一份规格内两处要求互相冲突（P2-1 要求 <code>|| 0</code>，P2-2 立意「未知≠0」）</td><td>中等</td><td>若照此执行会让 null 修复被自己人破功，且两处代码各自"符合规格"、极难查</td><td><strong>执行方主动上报</strong></td></tr>
+<tr><td><strong>P-3</strong></td><td>验证脚本修改线上数据（PG-006 → SPLIT）未作任何说明</td><td>中等</td><td>后续他人验出稿会撞 409，误判为「P2-1 把出稿改坏了」</td><td><strong>QA 在职责外发现</strong></td></tr>
+</tbody></table>
+<h2 id="section-8">2.2 问题详述</h2>
+<h3 id="section-9">P-1 · 事实性断言未经验证</h3>
+<p><strong>事实</strong>：<code>shared/engine.js:310</code> 定义 <code>AGENT_ROSTER_ROLES = ['OWNER','PROJECT_ADMIN','ADMIN']</code>，<code>engine.js:5345</code> 用它拦截两个端点。实测非授权角色返回 403。</p>
+<p><strong>错误来源</strong>：将<strong>屏 46</strong>（<code>GET /api/v2/meta/permission-matrix</code>，确实无鉴权）的情况误套到<strong>屏 22</strong>。两个是不同端点、不同实现。</p>
+<p><strong>检索盲区</strong>：门禁写法为 <code>if (!AGENT_ROSTER_ROLES.includes(ctx.p.role))</code>，<strong>未调用 <code>authorizeV2</code></strong>。用函数名作关键词检索，扫不到「间接常量名单」这种门禁形态。</p>
+<p><strong>直接成本</strong>：一次返工（约 10 分钟）、一个已删除的 CONFLICTS 条目、原计划「补菜单」工作全部作废。</p>
+<h3 id="section-10">P-2 · 规格内部一致性失守</h3>
+<p><strong>事实</strong>：规格含 8 项、约 3000 字，采用逐项追加撰写。写 P2-1 时 P2-2 尚未撰写；写 P2-2 时只改了目标函数（<code>recordAgentCall</code> 内部），未回头修订 P2-1 中已写下的调用示例。</p>
+<p><strong>冲突点</strong>：</p>
+<table class="code"><tbody><tr><td>
+// 规格 P2-1 段给出的示例<br>area: Number(win.area) || 0,      // 面积未知 → 记成 0 ㎡<br>&nbsp;<br>// 规格 P2-2 段的原则<br>「未传/非有限数时给 null 而不是 0」  // 面积未知 → 记成 null
+</td></tr></tbody></table>
+<p><strong>执行方处置</strong>：工程师未照抄，改传原值 <code>area: win.area</code>，并在报告中列为「与规格的偏差」主动上报。</p>
+<p><strong>潜在后果</strong>：若执行方严格照规格执行，将出现同一字段「一处 null 安全、一处吞成 0」，且线上屏 22 会出现「清单拆分 · 面积 0 ㎡」这类记录。</p>
+<h3 id="section-11">P-3 · 验证动作的副作用未声明</h3>
+<p><strong>事实</strong>：为验证 P2-1 的埋点，主理人撰写 <code>scripts/verify_p21_agent_actions_live_20261210.mjs</code> 并在运行实例上执行完整链路（定档 → 出稿 → 四步审批 → 拆分 → 重复拆分），PG-006 窗口被置为 <code>SPLIT</code>。汇报时仅报「11 条 → 15 条，四类动作各落一条」，未提及数据变更。</p>
+<p><strong>根因</strong>：默认「验证 = 只读」。但该类验证<strong>必须</strong>改变系统状态才能观察到目标现象。</p>
+<p><strong>发现方</strong>：QA 工程师在验收阶段发现未声明的新文件，并推算出完整后果链。</p>
+<h1 id="section-12">三、具体整改要求</h1>
+<p class="quote"><strong>说明</strong>：以下每项均给出「要求」「落地方式」「证据」。证据须可复核，不接受「已注意」「已知悉」这类无法验证的表述。</p>
+<h2 id="section-13">3.1 R-1 · 权限类事实断言须实测（对应 P-1）</h2>
+<p><strong>要求</strong></p>
+<p>任何关于「鉴权 / 权限 / 门禁 / 角色可见性」的事实性断言，<strong>必须附带一次真实请求的结果</strong>。禁止以「检索了某个函数名未发现」作为依据。</p>
+<p><strong>落地方式</strong></p>
+<ol><li>断言前，用<strong>非授权角色</strong>的真实 token 请求目标端点，记录 <code>HTTP 状态码 + errCode</code>。</li><li>检索门禁时，不得只搜 <code>authorizeV2</code>。至少覆盖以下检索词：</li></ol>
+<table>
+<thead><tr><th>检索词</th><th>覆盖的门禁形态</th></tr></thead>
+<tbody>
+<tr><td><code>PERMISSION_DENIED</code></td><td><strong>最有效</strong> —— 门禁拒绝必用错误码</td></tr>
+<tr><td><code>_ROLES</code></td><td>间接常量名单（如 <code>AGENT_ROSTER_ROLES</code>）</td></tr>
+<tr><td><code>includes(ctx.p.role)</code></td><td>内联名单判断</td></tr>
+<tr><td><code>fail(403</code></td><td>直接拒绝</td></tr>
+<tr><td><code>ctx.p.role ===</code></td><td>内联角色判断</td></tr>
+</tbody></table>
+<ol><li>跨屏 / 跨模块引用结论时，<strong>不得因「外观相似」而类推</strong>。屏 46 与屏 22 同属治理类，但鉴权实现完全不同。</li></ol>
+<p><strong>证据格式</strong></p>
+<p>在报告 / 清单中，权限类断言须写成：</p>
+<table class="code"><tbody><tr><td>
+断言：GET /api/v2/agents 对 AI_BUDGET 无权限<br>实测：HTTP 403 · PERMISSION_DENIED · 仅业主/项目管理员/平台管理员可查看智能体名册<br>命令：curl -H &quot;x-session-token: &lt;aib001 token&gt;&quot; http://127.0.0.1:4174/api/v2/agents
+</td></tr></tbody></table>
+<h2 id="section-14">3.2 R-2 · 规格交付前须做跨项冲突回读（对应 P-2）</h2>
+<p><strong>要求</strong></p>
+<p>规格含 <strong>3 项及以上</strong>时，撰写完成后必须<strong>通读全文一遍</strong>，只做一件事：查找 A 项的要求或示例代码是否违反 B 项的原则。</p>
+<p><strong>落地方式</strong></p>
+<ol><li>回读时按此清单逐项核对：</li></ol>
+<table>
+<thead><tr><th>检查点</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>数值兜底</td><td><code>|| 0</code>、<code>?? 0</code>、<code>Number(x) || 0</code> 等写法，是否与「未知 ≠ 0」类原则冲突</td></tr>
+<tr><td>字段语义</td><td>同一字段在不同条目里的定义是否一致（如 <code>agentId</code> 在两条里是否都指「席位 AI」）</td></tr>
+<tr><td>错误码 / 状态码</td><td>不同条目的示例是否用了同一个码表示不同含义</td></tr>
+<tr><td>职责边界</td><td>是否有一条授权了另一条禁止的操作</td></tr>
+</tbody></table>
+<ol><li><strong>数值兜底专项规则</strong>：写出 <code>|| 0</code> 前必须先回答「该字段无值时，业务上是 0 还是未知」。答案涉及「未知」的，一律禁用 <code>|| 0</code>。</li></ol>
+<ol><li>规格末尾必须附一句冲突回读指令（模板见 3.4 R-3 第 3 条）。</li></ol>
+<p><strong>证据格式</strong></p>
+<p>规格文件末尾追加快照：</p>
+<table class="code"><tbody><tr><td>
+【冲突回读】已通读全文，检查 4 个检查点，未发现跨项冲突 / 已修正 N 处冲突（列明）
+</td></tr></tbody></table>
+<h2 id="section-15">3.3 R-3 · 验证脚本须分类并声明副作用（对应 P-3）</h2>
+<p><strong>要求</strong></p>
+<p>撰写任何脚本前，必须先判定其是否<strong>有写副作用</strong>。判定标准：</p>
+<p class="quote"><strong>该脚本要验证的现象，是否需要改变系统状态才能观察到？</strong> 需要 → 有写副作用，按本条规定执行。</p>
+<p><strong>落地方式——四件必做</strong></p>
+<table>
+<thead><tr><th>#</th><th>事项</th><th>具体要求</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><strong>文件头警示</strong></td><td>首行注释块加 <code>⚠️⚠️ 本脚本会修改线上数据</code>，写明会动哪个集合 / 哪条记录</td></tr>
+<tr><td>②</td><td><strong>还原步骤</strong></td><td>写明如何退回原状；<strong>顺序敏感的必须注明顺序及原因</strong>（例：先 <code>unsplit</code> 再 <code>renegotiate</code>，反了会 409 <code>WINDOW_SPLIT</code>）</td></tr>
+<tr><td>③</td><td><strong>跑完核对</strong></td><td>执行后必须查询一次目标对象状态（如 <code>GET /budget/windows?projectId=X</code>），确认「留下了什么」，据此决定是否还原</td></tr>
+<tr><td>④</td><td><strong>汇报声明</strong></td><td>汇报验证结果时，<strong>同一段落内</strong>必须说明副作用与还原状态。只报通过数不报副作用，视为不合格</td></tr>
+</tbody></table>
+<p><strong>优先方案</strong>：默认使用自带清理的写法，中途抛错也不留脏数据。</p>
+<table class="code"><tbody><tr><td>
+try {<br>  // 验证逻辑<br>} finally {<br>  // 无论成败都还原<br>}
+</td></tr></tbody></table>
+<p><strong>证据格式</strong></p>
+<table class="code"><tbody><tr><td>
+# 副作用声明<br>本脚本修改：budgetWindows(PG-006)、budgetBooks(bb-PG-006-eng_budget-1)、agentCalls<br>还原状态：已还原（unsplit + renegotiate）→ status=NEGOTIATING<br>核验命令：curl -s &quot;.../api/v2/budget/windows?projectId=PG-006&quot; | jq &#x27;.data.items[].status&#x27;
+</td></tr></tbody></table>
+<h2 id="section-16">3.4 R-4 · 规格末尾须含「冲突上报」指令（对应 P-2）</h2>
+<p><strong>要求</strong></p>
+<p>所有规格末尾必须附以下指令（可原样复制）：</p>
+<p class="quote"><strong>开始实现前，先通读全篇。如果发现任意两项要求互相冲突，或某条事实前提与代码不符，先报给我，不要自行选一个执行。</strong>  <strong>若你认为规格有误，请附上你的依据（文件:行号 / 实测结果）并说明你建议的做法。照抄错误规格不算尽责。</strong></p>
+<p><strong>理由</strong>：本次 P-2 由工程师主动上报、P-1 由主理人自己撞见 —— <strong>两次都依赖个人自觉</strong>。将其写入规格，可不依赖执行方状态。</p>
+<h2 id="section-17">3.5 R-5 · 主理人产出纳入验收范围（对应 P-3）</h2>
+<p><strong>要求</strong></p>
+<p>交付前检查清单须包含<strong>主理人自己产出的一次性脚本、验证脚本、临时工具</strong>。检查项：</p>
+<table>
+<thead><tr><th>检查项</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td>是否声明写副作用</td><td>有副作用的须有文件头警示</td></tr>
+<tr><td>是否有还原路径</td><td>有副作用的须写明还原步骤</td></tr>
+<tr><td>是否已被执行过</td><td>若已执行，当前环境状态是否干净</td></tr>
+<tr><td>是否入库</td><td>未入库的临时文件须说明用途与去留</td></tr>
+</tbody></table>
+<p><strong>理由</strong>：本次 P-3 是 QA 在<strong>职责外</strong>发现的。不把主理人产出纳入验收范围，等于依赖他人越界发现。</p>
+<h1 id="section-18">四、机制类整改（自动化，脱离人工记忆）</h1>
+<p class="quote">前三章是流程约束，依赖执行者自觉。本章将关键约束<strong>代码化</strong>，接入现有 <code>npm run verify</code> 校验链（当前 21 项）。完成后不再依赖人工记忆。</p>
+<h2 id="section-19">4.1 M-1 · 新增体检项：权限断言实测校验</h2>
+<p><strong>目标</strong>：把 R-1 落成机器检查。</p>
+<p><strong>做法</strong>（接入 <code>scripts/verify_all_20261207.mjs</code>，沿用 <code>record(name, level, detail, hint)</code> 签名）：</p>
+<table>
+<thead><tr><th>检查内容</th><th>通过判据</th></tr></thead>
+<tbody>
+<tr><td>权限矩阵端点清单与实测结果一致</td><td>每个声明「无鉴权」的端点，用最低权限角色实测返回 2xx</td></tr>
+<tr><td>菜单准入与后端门禁逐格对齐</td><td>对 48 屏 × 9 角色，<code>canEnterScreen</code> 为 true 的角色，其对应端点在实测中不返回 403</td></tr>
+</tbody></table>
+<p><strong>落地建议</strong>：新建 <code>scripts/check_acl_claim_20261210.mjs</code>，从文档中提取「无鉴权」类断言，逐条实测。无法实测的断言报 <code>WARN</code> 并要求补实测证据。</p>
+<h2 id="section-20">4.2 M-2 · 新增体检项：验证脚本副作用标注</h2>
+<p><strong>目标</strong>：把 R-3 ①② 落成机器检查。</p>
+<p><strong>做法</strong>：扫描 <code>scripts/</code> 下所有含写操作（<code>POST</code> / <code>PUT</code> / <code>DELETE</code> / <code>.push(</code> / <code>store.flush</code>）的脚本，检查文件头是否含 <code>⚠️</code> 与「还原」字样。缺失则 <code>FAIL</code>。</p>
+<p><strong>落地建议</strong>：新建 <code>scripts/check_script_sideeffects_20261210.mjs</code>。</p>
+<h2 id="section-21">4.3 M-3 · 现有体检项补强</h2>
+<p><strong>目标</strong>：把本次踩到的两个盲区补进现有检查。</p>
+<table>
+<thead><tr><th>现有项</th><th>补强内容</th></tr></thead>
+<tbody>
+<tr><td>「同名定义一致性」</td><td>增加对「间接常量名单」（<code>_ROLES</code> / <code>_LIST</code> 后缀）的扫描，确保权限名单只有一个真源</td></tr>
+<tr><td>「改动文档内容」</td><td>md 改动后若正文含「无鉴权」「无角色限制」等断言，提示须附实测证据</td></tr>
+</tbody></table>
+<p><strong>理由</strong>：本次 P-1 的错误结论已写进两份文档，说明<strong>文档也是错误传播载体</strong>。仅校验代码不够。</p>
+<h1 id="section-22">五、责任分工</h1>
+<table>
+<thead><tr><th>编号</th><th>事项</th><th>责任人</th><th>校验方 / 见证方</th></tr></thead>
+<tbody>
+<tr><td>R-1</td><td>权限断言须实测</td><td><strong>主理人</strong></td><td>QA（抽查断言是否附实测证据）</td></tr>
+<tr><td>R-2</td><td>规格跨项冲突回读</td><td><strong>主理人</strong></td><td>工程师（收到规格后发现冲突须上报）</td></tr>
+<tr><td>R-3</td><td>脚本副作用声明四件套</td><td><strong>主理人</strong></td><td>QA（验收时核查声明与还原状态）</td></tr>
+<tr><td>R-4</td><td>规格末尾冲突上报指令</td><td><strong>主理人</strong></td><td>工程师（执行前通读并反馈）</td></tr>
+<tr><td>R-5</td><td>主理人产出纳入验收</td><td><strong>QA</strong></td><td>主理人（配合提供脚本清单）</td></tr>
+<tr><td>M-1</td><td>权限断言实测校验器</td><td><strong>工程师</strong></td><td>QA（独立验证器本身有效，含反向验证）</td></tr>
+<tr><td>M-2</td><td>脚本副作用标注检查器</td><td><strong>工程师</strong></td><td>QA（同上）</td></tr>
+<tr><td>M-3</td><td>现有体检项补强</td><td><strong>工程师</strong></td><td>QA（同上）</td></tr>
+</tbody></table>
+<p><strong>说明</strong></p>
+<ul><li>R-1 ~ R-4 是主理人自身的流程约束，<strong>由主理人自行执行</strong>，执行方负责监督与举证。</li><li>R-5 的执行人是 QA：验收时主动检查主理人产出，<strong>该检查属职责范围内</strong>，此前因未明示而成为「职责外行为」，本通知予以明确。</li><li>M-1 ~ M-3 是开发任务，由工程师实现、QA 独立验证。<strong>校验器的验证必须做反向验证</strong>（故意让被测对象违规，确认校验器会报红），否则不得算完成。此项依据本项目既有教训：曾两次因未做反向验证而写出「看起来通过但实际无效」的测试。</li></ul>
+<h1 id="section-23">六、完成时限</h1>
+<p>以工作项为单位，按依赖顺序排列。时限按<strong>工作日</strong>计。</p>
+<table>
+<thead><tr><th>编号</th><th>事项</th><th>完成时限</th><th>前置依赖</th></tr></thead>
+<tbody>
+<tr><td>R-4</td><td>规格末尾冲突上报指令</td><td><strong>即时生效</strong>（下一份规格起）</td><td>无</td></tr>
+<tr><td>R-2</td><td>规格跨项冲突回读</td><td><strong>即时生效</strong>（下一份规格起）</td><td>无</td></tr>
+<tr><td>R-1</td><td>权限断言须实测</td><td><strong>即时生效</strong></td><td>无</td></tr>
+<tr><td>R-3</td><td>脚本副作用声明四件套</td><td><strong>即时生效</strong></td><td>无</td></tr>
+<tr><td>R-5</td><td>主理人产出纳入验收</td><td><strong>下一轮交付起生效</strong></td><td>无</td></tr>
+<tr><td>M-2</td><td>脚本副作用标注检查器</td><td><strong>3 个工作日</strong></td><td>无</td></tr>
+<tr><td>M-1</td><td>权限断言实测校验器</td><td><strong>5 个工作日</strong></td><td>R-1 已明确断言格式</td></tr>
+<tr><td>M-3</td><td>现有体检项补强</td><td><strong>5 个工作日</strong></td><td>可与 M-1 / M-2 并行</td></tr>
+</tbody></table>
+<p><strong>说明</strong></p>
+<ul><li>前 5 项为流程约束，<strong>无需开发，签发即生效</strong>。</li><li>后 3 项为开发任务，需实现 + 独立验证 + 反向验证，故给到 3~5 个工作日。</li><li>三项机制项完成后，须<strong>全部并入 <code>npm run verify</code></strong>，此后每次体检自动执行。</li></ul>
+<h1 id="section-24">七、验收标准</h1>
+<h2 id="section-25">7.1 流程类（R-1 ~ R-5）</h2>
+<table>
+<thead><tr><th>编号</th><th>验收标准</th><th>验收方式</th></tr></thead>
+<tbody>
+<tr><td>R-1</td><td>报告中每条权限类断言均附 <code>HTTP 状态码 + errCode + 请求命令</code></td><td>QA 抽查最近一份报告，逐条核对</td></tr>
+<tr><td>R-2</td><td>规格文件末尾存在【冲突回读】快照，且列明检查了 4 个检查点</td><td>抽查最近 3 份规格</td></tr>
+<tr><td>R-3</td><td>所有新增 / 修改的写操作脚本，文件头含 <code>⚠️</code> 与还原步骤；汇报中副作用与还原状态同段出现</td><td>QA 扫描 <code>scripts/</code> 全部脚本 + 核对最近汇报</td></tr>
+<tr><td>R-4</td><td>规格末尾含冲突上报指令原文</td><td>抽查最近 3 份规格</td></tr>
+<tr><td>R-5</td><td>交付前检查清单中可见「主理人产出」一节</td><td>核对下一轮交付记录</td></tr>
+</tbody></table>
+<p><strong>R-1 ~ R-5 的验收判据是「可复核」，不是「已注意」。</strong> 缺证据即判不合格。</p>
+<h2 id="section-26">7.2 机制类（M-1 ~ M-3）</h2>
+<table>
+<thead><tr><th>编号</th><th>验收标准</th></tr></thead>
+<tbody>
+<tr><td>M-1</td><td>① 已接入 <code>npm run verify</code>；② 对当前代码全绿；③ <strong>反向验证通过</strong>：将某个菜单准入改宽于后端门禁，校验器必须报 <code>FAIL</code>；④ 恢复后被绿</td></tr>
+<tr><td>M-2</td><td>① 已接入 <code>npm run verify</code>；② 对现有脚本全绿；③ <strong>反向验证通过</strong>：临时删掉某个脚本的 <code>⚠️</code> 警示行，校验器必须报 <code>FAIL</code>；④ 恢复后报绿</td></tr>
+<tr><td>M-3</td><td>三项补强各自可独立验证，且<strong>不得让现有 21 项体检出现回归</strong></td></tr>
+</tbody></table>
+<h2 id="section-27">7.3 整体验收</h2>
+<table>
+<thead><tr><th>条件</th><th>要求</th></tr></thead>
+<tbody>
+<tr><td><code>npm run verify</code></td><td>全部通过。当前基线 <strong>21 项</strong>（2026-12-10 实测）；M-1 与 M-2 各至少新增 1 项，故完成后不少于 <strong>23 项</strong>。M-3 为现有项补强，不强制新增条数</td></tr>
+<tr><td><code>npm run check:v2api</code></td><td>维持 75/75</td></tr>
+<tr><td>反向验证</td><td>M-1 / M-2 各至少 1 轮，记录「故意违规 → 报红 → 恢复 → 报绿」的完整证据</td></tr>
+<tr><td>文档更新</td><td><code>docs/复盘_三次规格与判断错误_20261210.md</code> 中「改进措施」章节标注「已落地为 RECT-20261210-01」</td></tr>
+</tbody></table>
+<h1 id="section-28">八、附则</h1>
+<h2 id="section-29">8.1 本通知的复查机制</h2>
+<p>签发后<strong>两轮任务</strong>内复查一次，判据：</p>
+<ul><li>该两轮中是否再次发生同类错误（P-1 / P-2 / P-3 任一类）</li><li>若发生，说明流程约束无效，须升级为机制约束（即提前 M-1 ~ M-3 的优先级或新增机制项）</li></ul>
+<h2 id="section-30">8.2 执行方异议权</h2>
+<p>执行方对本通知任一条款有异议，可在<strong>收到后 1 个工作日内</strong>书面提出，附理由与替代方案。无异议视为接受。</p>
+<p><strong>特别说明</strong>：本次三次错误中，执行方<strong>每次都做出了正确判断</strong>（P-2 主动上报、P-3 职责外发现、P-1 后补实测数据）。本通知不构成对执行方的追责，反而是对其判断力的确认。<strong>执行方在规格有误时拒绝照抄并上报，是应当被鼓励的行为，不应被视为不服从。</strong></p>
+<h2 id="section-31">8.3 与既有规范的关系</h2>
+<p>本通知不替代既有项目规范（<code>docs/</code> 下的开发约定、体检链、hooks）。冲突时以既有规范为准，并将冲突反馈至主理人统一裁决。</p>
+<h2 id="section-32">8.4 生效确认</h2>
+<table>
+<thead><tr><th>角色</th><th>姓名</th><th>确认方式</th></tr></thead>
+<tbody>
+<tr><td>主理人（签发）</td><td>交付总监</td><td>本通知签发即视为确认</td></tr>
+<tr><td>工程师</td><td>寇豆码</td><td>回复确认，或按 8.2 提出异议</td></tr>
+<tr><td>QA 工程师</td><td>严过关</td><td>同上</td></tr>
+</tbody></table>
+<p><strong>签发日期</strong>：2026-12-10</p>
+<p><strong>通知编号</strong>：RECT-20261210-01</p>
+<p><strong>关联提交</strong>：<code>f8cc382</code>（触发本整改的任务）· <code>e7d131a</code>（复盘依据）</p>
+<p><strong>关联文档</strong>：<code>docs/复盘_三次规格与判断错误_20261210.md</code></p>
+</section>
+</body>
+</html>

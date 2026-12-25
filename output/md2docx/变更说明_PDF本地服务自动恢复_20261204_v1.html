@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明：PDF 本地服务「停止后自动恢复」上线</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明：PDF 本地服务「停止后自动恢复」上线</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">0. 一句话摘要 / 我需要做什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">1. 背景与问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">2. 变更内容</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">2.1 新增：自愈脚本 output/pdf-serve/serve_guard.py</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.2 代码微调（本轮唯一代码改动）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.3 新增：Windows 计划任务 PDF-LocalServe-Guard</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.4 其它新增文件</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">3. 影响范围与边界</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">4. 验证结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">5. 运维操作（PowerShell）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">6. 回退方案</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">7. 已知限制与注意事项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">8. 文件清单与校验值</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更日期</td><td>2026-12-04</td></tr>
+<tr><td>变更类型</td><td>运维配置新增（本地服务自愈），非业务功能改动</td></tr>
+<tr><td>变更状态</td><td>已上线，端到端验证通过</td></tr>
+<tr><td>影响范围</td><td>仅本机 <code>CHINAMI-B1HLN66</code>；项目目录 <code>output/pdf-serve/</code>；新增 1 条 Windows 计划任务</td></tr>
+<tr><td>关联交付物</td><td><code>口径说明舍入敏感性_示例数字清单_20261204_v1.xlsx</code>（16 条「来源链接」）</td></tr>
+</tbody></table>
+<h1 id="section-1">0. 一句话摘要 / 我需要做什么</h1>
+<p>Excel 清单里「来源链接」指向的本地 PDF 服务，原先会随会话结束而停止、导致链接失效。本次为它增加了系统级自愈：<strong>服务停了 ≤5 分钟自动拉起，电脑重启并登录后自动拉起</strong>，无需人工干预。</p>
+<p class="quote"><strong>如果你只是在本机使用这份 Excel：无需任何操作，链接照常点击即可。</strong>  <strong>如果要把 Excel 转发给其它同事／其它电脑：链接是 <code>127.0.0.1</code> 本机回环地址，在别人机器上打不开。</strong> 需要另行改为云端 HTTPS 链接或共享路径，本次变更不解决跨设备访问问题。</p>
+<h1 id="section-2">1. 背景与问题</h1>
+<ol><li>示例数字清单 Excel 的第 6 列「来源链接」共 16 条，统一指向 <code>http://127.0.0.1:8901/rounding-sensitivity_20261204_v1.pdf</code>，要求点击后在浏览器直接打开 PDF（而非预览页或空白页）。</li><li>该 PDF 由 <code>python -m http.server 8901 --bind 127.0.0.1</code> 提供，最初以<strong>会话内后台任务</strong>方式启动。</li><li>实测该方式不可靠：后台任务随会话／进程回收而消失，先后两次在约 37 分钟、约 13 分钟后被回收，链接随即失效；即使改为脱离父进程的独立进程，仍会被清理。</li><li>目标：在<strong>不改动 Excel 链接、不改动原 PDF／Word／交付包</strong>的前提下，让服务具备「停了自动起」的能力。</li></ol>
+<h1 id="section-3">2. 变更内容</h1>
+<h2 id="section-4">2.1 新增：自愈脚本 output/pdf-serve/serve_guard.py</h2>
+<p>仅使用 Python 标准库，提供三种模式：</p>
+<table>
+<thead><tr><th>命令</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>python serve_guard.py --status</code></td><td>只读查看状态，不做任何改动</td></tr>
+<tr><td><code>python serve_guard.py --once</code></td><td>检查一次，服务停止则拉起（供计划任务调用）</td></tr>
+<tr><td><code>python serve_guard.py --watch 30</code></td><td>常驻守护，每 30 秒自检自拉</td></tr>
+</tbody></table>
+<ul><li><strong>健康检查</strong>：GET 请求校验 <code>HTTP 200</code> + <code>Content-Type</code> 含 <code>pdf</code> + 文件头 <code>%PDF</code>，避免端口被其它进程占位时误判为健康。</li><li><strong>拉起方式</strong>：<code>sys.executable -m http.server 8901 --bind 127.0.0.1</code>，Windows 下带 <code>DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP</code>，父进程退出后服务仍存活。</li><li><strong>幂等</strong>：服务健康时直接退出，不会重复启动。</li><li><strong>日志</strong>：<code>output/pdf-serve/serve-watchdog.log</code>（自动追加）。</li></ul>
+<h2 id="section-5">2.2 代码微调（本轮唯一代码改动）</h2>
+<p><code>serve_guard.py</code> 的 <code>log()</code> 函数，把 <code>print(line, flush=True)</code> 包入 <code>try/except Exception: pass</code>。</p>
+<p>原因：计划任务使用 <code>pythonw.exe</code>（无控制台，<code>sys.stdout</code> 为 <code>None</code>），不处理会导致任务崩溃。<strong>脚本其余逻辑未改。</strong></p>
+<h2 id="section-6">2.3 新增：Windows 计划任务 PDF-LocalServe-Guard</h2>
+<table>
+<thead><tr><th>配置项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>位置</td><td>任务计划程序库根 <code>\</code>，State = <code>Ready</code></td></tr>
+<tr><td>触发器 1</td><td><code>LogonTrigger</code> — 当前用户登录时自启</td></tr>
+<tr><td>触发器 2</td><td><code>TimeTrigger</code> — 每 5 分钟重复（<code>PT5M</code>），持续约 10 年</td></tr>
+<tr><td>动作</td><td><code>pythonw.exe "…\output\pdf-serve\serve_guard.py" --once</code></td></tr>
+<tr><td>工作目录</td><td><code>output\pdf-serve</code></td></tr>
+<tr><td>运行账户</td><td><code>CHINAMI-B1HLN66\Administrator</code>，<code>Interactive</code> 登录类型</td></tr>
+<tr><td>权限级别</td><td><code>Limited</code>（普通权限，不提权、不存储密码）</td></tr>
+<tr><td>并发策略</td><td><code>IgnoreNew</code>（防止重复拉起）</td></tr>
+<tr><td>超时</td><td>2 分钟</td></tr>
+</tbody></table>
+<p>使用 <code>pythonw.exe</code> 而非 <code>python.exe</code>，是为避免每 5 分钟弹出控制台黑窗。</p>
+<h2 id="section-7">2.4 其它新增文件</h2>
+<ul><li><code>output/pdf-serve/rounding-sensitivity_20261204_v1.pdf</code> — 源 PDF 的托管副本，<strong>SHA-256 与源 PDF 完全一致</strong>。</li><li><code>output/pdf-serve/serve-watchdog.log</code> — 运行日志。</li></ul>
+<h1 id="section-8">3. 影响范围与边界</h1>
+<p><strong>涉及</strong></p>
+<ul><li>本机新增 1 条用户级计划任务。</li><li>项目内新增 2 个文件（脚本、日志）、1 个 PDF 托管副本。</li><li>Excel 中链接的可用性由「依赖会话」变为「系统级自愈」。</li></ul>
+<p class="quote"><strong>明确不涉及（请重点确认）</strong>  - <strong>未执行 <code>sc.exe</code></strong>； - <strong>未注册／修改任何 Windows 服务</strong>，未改变服务控制管理器状态； - <strong>未改动防火墙、安全策略、程序黑名单</strong>； - <strong>与 G0-S2C（<code>sc.exe</code> 管理员放行审批）交付包、MANIFEST、C1/C2 哈希材料完全无关</strong>，不影响该审批流程的任何结论； - 未修改原 PDF、Word 文档、Excel 的数据内容与样式、交付包、MANIFEST。  说明：本次确实通过系统标准「任务计划程序」新增了一条<strong>用户级</strong>任务（会写入系统任务定义），但它不是服务注册、不依赖管理员提权，也不触碰安全策略配置。</p>
+<h1 id="section-9">4. 验证结果</h1>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>任务注册</td><td><code>State=Ready</code>，XML 确认双触发器、<code>IgnoreNew</code>、Limited 权限</td></tr>
+<tr><td>任务执行</td><td><code>LastTaskResult = 0</code>（成功）；自动周期已运行过一次（17:37:37），下次 17:42:42</td></tr>
+<tr><td>端到端自愈</td><td>服务处于<strong>停止状态</strong>时触发任务 → 日志 <code>WARN 服务不可用，尝试重新拉起…</code> → <code>OK 重启成功，新进程 PID=7524</code></td></tr>
+<tr><td>端口监听</td><td><code>127.0.0.1:8901</code> LISTENING (PID 7524)</td></tr>
+<tr><td>链接可用性</td><td>curl 返回 <code>HTTP 200</code> / <code>application/pdf</code> / <code>163800 bytes</code></td></tr>
+<tr><td>脚本状态</td><td><code>--status</code> 报「运行中」</td></tr>
+</tbody></table>
+<p>结论：<strong>「服务停止 → 自动拉起 → 链接恢复」链路已验证通过。</strong></p>
+<h1 id="section-10">5. 运维操作（PowerShell）</h1>
+<table>
+<thead><tr><th>用途</th><th>命令</th></tr></thead>
+<tbody>
+<tr><td>查看状态</td><td><code>Get-ScheduledTask -TaskName PDF-LocalServe-Guard</code></td></tr>
+<tr><td>立即自检一次</td><td><code>Start-ScheduledTask -TaskName PDF-LocalServe-Guard</code></td></tr>
+<tr><td>暂停 / 恢复</td><td><code>Disable-ScheduledTask</code> / <code>Enable-ScheduledTask -TaskName PDF-LocalServe-Guard</code></td></tr>
+<tr><td>查看最近结果</td><td><code>Get-ScheduledTaskInfo -TaskName PDF-LocalServe-Guard</code></td></tr>
+<tr><td>彻底删除任务</td><td><code>Unregister-ScheduledTask -TaskName PDF-LocalServe-Guard -Confirm:$false</code></td></tr>
+</tbody></table>
+<p>查看日志：<code>Get-Content output\pdf-serve\serve-watchdog.log -Tail 20 -Encoding UTF8</code></p>
+<h1 id="section-11">6. 回退方案</h1>
+<ol><li><strong>仅暂停</strong>（保留配置）：<code>Disable-ScheduledTask -TaskName PDF-LocalServe-Guard</code></li><li><strong>彻底移除</strong>：</li><li><code>Unregister-ScheduledTask -TaskName PDF-LocalServe-Guard -Confirm:$false</code></li><li>按需结束服务进程（先用 <code>netstat -ano | findstr 8901</code> 查 PID，再 <code>Stop-Process -Id &lt;PID&gt;</code>）</li><li>删除 <code>output/pdf-serve/serve_guard.py</code> 与 <code>serve-watchdog.log</code></li><li><strong>回退影响</strong>：移除后服务不再自动恢复；若同时结束服务进程，<strong>Excel 的 16 条来源链接将失效</strong>。如需保留链接可用，请维持服务运行或改用其它托管方式。原 PDF、Word、Excel 数据本身不受回退影响。</li></ol>
+<h1 id="section-12">7. 已知限制与注意事项</h1>
+<ul><li>任务为 <code>Interactive</code> 登录类型，<strong>需要用户登录态</strong>；注销期间若服务进程仍存活则链接可用，重启后登录自启会拉起。</li><li>自动恢复延迟最长 <strong>5 分钟</strong>；需立即恢复可手动执行 <code>Start-ScheduledTask</code>。</li><li>重复触发有效期约 10 年（<code>StopAtDurationEnd=true</code>），到期后重新注册即可。</li><li>链接为 <code>127.0.0.1</code> 本机回环地址，<strong>仅本机可访问</strong>，其它设备／远程会话不可用（见第 0 节）。</li><li>每次自检会下载 163,800 字节（本地回环），开销可忽略。</li><li>自检依赖 Python 路径 <code>C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\pythonw.exe</code>；若该 Python 环境被移动或卸载，任务会失败，需更新任务动作中的路径。</li></ul>
+<h1 id="section-13">8. 文件清单与校验值</h1>
+<table>
+<thead><tr><th>文件</th><th>大小</th><th>SHA-256</th></tr></thead>
+<tbody>
+<tr><td><code>口径说明：舍入敏感性_20261204_v1.pdf</code>（源，未改动）</td><td>163,800 B</td><td><code>C98500734F1CE79A1932642724F5B1BEA15EDA7BCD26D5533166F39A2D7205A3</code></td></tr>
+<tr><td><code>output/pdf-serve/rounding-sensitivity_20261204_v1.pdf</code>（副本）</td><td>163,800 B</td><td><code>C98500734F1CE79A1932642724F5B1BEA15EDA7BCD26D5533166F39A2D7205A3</code></td></tr>
+<tr><td><code>output/pdf-serve/serve_guard.py</code>（自愈脚本）</td><td>4,823 B</td><td><code>CE31414D12E345177320849B3B0AFACD7D4604A9109A82395EB79BCFE609824A</code></td></tr>
+<tr><td><code>口径说明舍入敏感性_示例数字清单_20261204_v1.xlsx</code>（未改动）</td><td>7,335 B</td><td><code>18B10EB8D4C2B3572A39707968CAAC272B7671131AE62410DD096FAA1ED02B87</code></td></tr>
+</tbody></table>
+<p><em>本说明对应 2026-12-04 变更；如需核对执行细节，见 <code>output/pdf-serve/serve-watchdog.log</code> 与项目工作日志。</em></p>
+</section>
+</body>
+</html>

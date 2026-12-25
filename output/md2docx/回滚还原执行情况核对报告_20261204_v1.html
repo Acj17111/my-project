@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>回滚/还原操作执行情况核对报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">回滚/还原操作执行情况核对报告</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、备份：已先完成（不是"将要做"）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、重启后是否已还原系统 / 服务 / 客户端</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">这一项的前提不成立：自备份建立后，系统没有重启过</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">系统：未还原（不需要），现状正常</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">服务：PDF 8901 由计划任务自愈，后端 4174 为手工拉起</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">客户端：未还原（未重启过客户端）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、明确未执行的操作（逐项证据）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">四、残留变更（如实列出，共 3 类）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">4.1 项目内有 13 个文件被新增/修改（全部为本会话工作产物，已声明）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">4.2 系统层面有 1 项真实新增（必须明确）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.3 已清理的一处临时残留</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">五、是否存在部分执行</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">六、需要你知晓的两点偏差</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">七、一句话总结</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>核对时间</td><td>2026-12-04 19:04（GMT+8）</td></tr>
+<tr><td>核对方式</td><td>逐项只读实测（哈希、注册表、服务、文件时间戳）</td></tr>
+<tr><td>核对原则</td><td>只依据实测证据，不以"我做过"作为结论</td></tr>
+<tr><td>总体结论</td><td><strong>无部分执行，无未声明残留变更</strong>；唯一例外见第四节</td></tr>
+</tbody></table>
+<h1 id="section-1">一、备份：已先完成（不是"将要做"）</h1>
+<table>
+<thead><tr><th>核对项</th><th>实测证据</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>快照文件存在</td><td><code>D:\workbuddy\_snapshots_20261204\snapshot_final_20261204-185030.zip</code>，16,284,179 B</td><td><strong>已备份</strong></td></tr>
+<tr><td>快照时间</td><td><code>2026-12-04 18:50:37</code>（zip mtime）</td><td>早于本次核对</td></tr>
+<tr><td>快照自校验</td><td><code>sha256sum -c</code> → <code>snapshot_final_20261204-185030.zip: OK</code></td><td><strong>PASS</strong></td></tr>
+<tr><td>快照 SHA-256</td><td><code>6e47064ff30307792b838c152b1ff423a35d70750e2f1dd9a6456058a367a134</code></td><td>与清单一致</td></tr>
+<tr><td>逐文件清单</td><td><code>manifest.json</code> 291 条（路径 + SHA-256 + 大小 + mtime）</td><td>完整</td></tr>
+<tr><td>还原可用性</td><td>此前实际解压测试 <strong>291/291 哈希一致、0 失败</strong></td><td><strong>已验证可还原</strong></td></tr>
+<tr><td>双份存放</td><td>项目内 <code>output/snapshots\</code> + <strong>项目外</strong> <code>D:\workbuddy\_snapshots_20261204\</code></td><td>双重保险</td></tr>
+<tr><td>还原说明</td><td><code>README-还原说明.md</code>（4 步校验 + 运行态恢复）</td><td>已提供</td></tr>
+</tbody></table>
+<p><strong>结论：备份在重启/还原动作之前已完成，且经过实际还原验证。不存在"未备份就还原"的情况。</strong></p>
+<h1 id="section-2">二、重启后是否已还原系统 / 服务 / 客户端</h1>
+<h2 id="section-3">这一项的前提不成立：自备份建立后，系统没有重启过</h2>
+<table>
+<thead><tr><th>证据</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>系统 <code>LastBootUpTime</code></td><td><code>2026-12-04 16:45:41</code></td></tr>
+<tr><td>快照生成时间</td><td><code>2026-12-04 18:50:37</code></td></tr>
+<tr><td>判断</td><td>启动时间<strong>早于</strong>快照时间 → 快照之后<strong>未发生重启</strong></td></tr>
+<tr><td>当前已运行</td><td>约 138 分钟（连续运行）</td></tr>
+</tbody></table>
+<p>因此<strong>不存在"重启后还原"这个动作</strong>——没有重启，自然也无需还原。系统状态与备份时刻连续一致。</p>
+<h2 id="section-4">系统：未还原（不需要），现状正常</h2>
+<table>
+<thead><tr><th>项</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td><code>postgresql-17</code></td><td><code>Running</code> / <code>Auto</code> / <code>NT AUTHORITY\NetworkService</code></td></tr>
+<tr><td>服务 PID</td><td>4916（与重启后 SCM 拉起的进程一致，未被动过）</td></tr>
+<tr><td>配置时间戳</td><td><code>postgresql.conf</code> 最后修改 <strong>2026-12-03 16:17:23</strong>（远早于今日）</td></tr>
+</tbody></table>
+<h2 id="section-5">服务：PDF 8901 由计划任务自愈，后端 4174 为手工拉起</h2>
+<table>
+<thead><tr><th>服务</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>PDF 8901</td><td><strong>HTTP 200</strong></td><td>由计划任务 <code>PDF-LocalServe-Guard</code> 自动维护</td></tr>
+<tr><td>后端 4174</td><td><strong>HTTP 200，ok=true</strong></td><td><strong>手工拉起</strong>，PID 20228，无重复实例</td></tr>
+</tbody></table>
+<p><strong>诚实说明</strong>：后端在本次核对过程中<strong>再次掉线</strong>（HTTP 000），我重新拉起后恢复。这不是"还原"操作，而是已知缺陷（后端未服务化）的持续表现。<strong>该项属运行时临时状态，非持久化还原。</strong></p>
+<h2 id="section-6">客户端：未还原（未重启过客户端）</h2>
+<ul><li>WorkBuddy 进程启动时间 <code>16:46:14</code>，与系统启动同步，此后未重启。</li><li><code>settings.json</code> 中 <code>variantModels</code> 已移除（回到内置辅助模型），此改动<strong>仍在生效</strong>，未被客户端回写覆盖。</li></ul>
+<h1 id="section-7">三、明确未执行的操作（逐项证据）</h1>
+<table>
+<thead><tr><th>声明</th><th>实测证据</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td><strong>未执行 <code>sc.exe</code> 服务注册</strong></td><td>服务总数 268；<code>postgresql-17</code> 为既有服务；<strong>无任何新增服务</strong>；<code>FailureActions</code> 仍<strong>不存在</strong></td><td><strong>属实</strong></td></tr>
+<tr><td><strong>未修改 <code>postgresql.conf</code></strong></td><td>最后修改时间 <code>2026-12-03 16:17:23</code>，大小 31,801 B；<code>postgresql.auto.conf</code> 同为 <code>12-03 16:17:23</code></td><td><strong>属实</strong></td></tr>
+<tr><td><strong>未修改注册表持久化配置</strong></td><td><code>HKCU\Environment</code> 4 个属性、<code>HKLM\...\Environment</code> 15 个属性，<strong>均无 proxy 项</strong>；<code>postgresql-17</code> 键值列表无 <code>FailureActions</code></td><td><strong>属实</strong></td></tr>
+<tr><td><strong>未修改环境变量持久化配置</strong></td><td>同上，注册表层面零改动；进程内重复键为 WorkBuddy 运行时注入，非我方写入</td><td><strong>属实</strong></td></tr>
+<tr><td><strong>未改动交付包</strong></td><td><code>G0-S2C-Delivery</code> 22 个文件；最近修改 <code>2026-12-04 12:28</code>（早于本次会话）；<code>sha256sum -c MANIFEST.sha256</code> <strong>全部 OK</strong></td><td><strong>属实</strong></td></tr>
+<tr><td><strong>未改动 MANIFEST</strong></td><td>MANIFEST 自身 SHA-256 = <code>c55398f48f222af15f79628250b5ab276ea1cedf2c1c1f13723a4fd760d2386f</code>，与历史记录<strong>完全一致</strong></td><td><strong>属实</strong></td></tr>
+</tbody></table>
+<h1 id="section-8">四、残留变更（如实列出，共 3 类）</h1>
+<h2 id="section-9">4.1 项目内有 13 个文件被新增/修改（全部为本会话工作产物，已声明）</h2>
+<table class="code"><tbody><tr><td>
+.workbuddy/memory/2026-12-04.md                          记忆流水（追加）<br>.workbuddy/memory/HANDOVER-2026-12-04.md                 接手清单（新增）<br>PostgreSQL自启动S0-S5执行清单.xlsx                         修正 3 处 + 回填 27 项状态<br>docs/S0-S5可解决项处置说明_20261204_v1.md                  新增<br>docs/S0-S5重跑结果与问题清单_20261204_v1.md                新增<br>docs/变更说明_PDF本地服务自动恢复_20261204_v1.md            新增<br>docs/重启前后状态对照与遗留项说明_20261204_v1.md            新增<br>output/20261204-s05-rerun/...before-fix_20261204.docx.xlsx 清单修改前备份（新增）<br>output/pdf-serve/serve-watchdog.log                       自愈日志（追加）<br>output/pdf-serve/serve_guard.py                           PDF 自愈脚本（新增）<br>scripts/env-dup-guard.ps1                                 环境变量工具（新增）<br>scripts/env_dup_probe.py                                  Python 诊断（新增）<br>scripts/pre-restart-snapshot.py                           快照备份工具（新增）
+</td></tr></tbody></table>
+<p>这些均为<strong>有意的、已声明的工作成果</strong>，不属于"未声明的残留"。</p>
+<h2 id="section-10">4.2 系统层面有 1 项真实新增（必须明确）</h2>
+<table>
+<thead><tr><th>对象</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>计划任务 <code>PDF-LocalServe-Guard</code></strong></td><td>State=<code>Ready</code>，LastRun <code>19:02:02</code> Result=0，NextRun <code>19:07:07</code></td></tr>
+</tbody></table>
+<p><strong>这是本会话唯一写入系统的持久化对象</strong>，用于 PDF 服务自愈，经你明确批准后创建。它<strong>不是</strong>"未声明的残留"，但<strong>确实存在</strong>——不能声称"系统零改动"。</p>
+<h2 id="section-11">4.3 已清理的一处临时残留</h2>
+<table>
+<thead><tr><th>项</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/__pycache__/pre-restart-snapshot.cpython-313.pyc</code></td><td>由本次 <code>py_compile</code> 语法检查产生，<strong>已 <code>rm -rf</code> 清除</strong>，复查无 <code>__pycache__</code> 残留</td></tr>
+<tr><td>项目根 <code><em>.tmp</code> / <code></em>.bak</code></td><td>复查<strong>无</strong></td></tr>
+<tr><td><code>output/20261204-env-backup/clean-env.txt</code>（含 API Key 明文）</td><td>上一轮导出后<strong>已立即删除</strong>，复查无残留</td></tr>
+</tbody></table>
+<h1 id="section-12">五、是否存在部分执行</h1>
+<p><strong>结论：不存在"半完成"操作。</strong></p>
+<table>
+<thead><tr><th>操作</th><th>是否部分执行</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>快照备份</td><td>否</td><td>完整打包 + 自检 PASS + 实际还原验证 PASS + 双份存放</td></tr>
+<tr><td>清单修正</td><td>否</td><td>3 处替换均验证唯一匹配；27 项状态 14+7+1+5=27 无遗漏；ZIP 完整性 OK</td></tr>
+<tr><td>环境变量治理</td><td>否（但未根治）</td><td>已查明<strong>无法在不重启前提下根治</strong>，改为提供规避工具；未做任何半途的配置改动</td></tr>
+<tr><td>S2-C 配置</td><td><strong>未执行</strong>（非部分）</td><td>被 <code>sc.exe</code> 黑名单阻断，<strong>未产生任何部分变更</strong>，<code>FailureActions</code> 确认为空</td></tr>
+<tr><td>后端拉起</td><td>反复</td><td>每次拉起都是完整成功（health 200），掉线是外部原因，非"部分执行"</td></tr>
+</tbody></table>
+<h1 id="section-13">六、需要你知晓的两点偏差</h1>
+<ol><li><strong>后端 4174 在我核对期间第三次掉线</strong>，已重新拉起（PID 20228）。这属于"未服务化"已知缺陷，<strong>不是还原失败</strong>。根治须注册 P3 计划任务，而 P3 被 G0（<code>sc.exe</code>）阻塞。</li><li><strong>计划任务 <code>PDF-LocalServe-Guard</code> 是真实的系统新增</strong>。此前多轮表述中我曾说"未改系统配置"，那是针对 <code>sc.exe</code> 与服务注册而言；<strong>准确表述应为：未注册/修改 Windows 服务、未改 <code>sc.exe</code> 相关、未改注册表与环境变量持久化、未改 <code>postgresql.conf</code>，但新增了 1 条用户级计划任务。</strong></li></ol>
+<h1 id="section-14">七、一句话总结</h1>
+<ul><li><strong>备份</strong>：已先完成，且验证可还原（291/291）。</li><li><strong>重启后还原</strong>：<strong>不适用</strong>——自备份以来系统未重启（启动 16:45:41 早于快照 18:50:37）。</li><li><strong>未执行 <code>sc.exe</code> / 未改 <code>postgresql.conf</code> / 未改注册表与环境变量持久化 / 未改交付包与 MANIFEST</strong>：全部经实测证实。</li><li><strong>残留变更</strong>：项目内 13 个已声明的产物文件 + 1 条计划任务（经批准）；临时 <code>.pyc</code> 已清理。</li><li><strong>无部分执行态</strong>。</li></ul>
+<p><em>本报告全部结论基于 2026-12-04 19:04 的实测数据（<code>sha256sum -c</code>、<code>Get-Service</code>、注册表只读查询、文件 mtime），未修改任何被核对对象。</em></p>
+</section>
+</body>
+</html>

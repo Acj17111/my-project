@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>门禁检查汇报（2026-12-25）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">门禁检查汇报（2026-12-25）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">结论一句话</a></li>
+<li><a href="#section-2">一、推送检查（pre-push，8 组）</a></li>
+<li><a href="#section-3">二、补录结果</a></li>
+<li><a href="#section-4">三、复核结论</a></li>
+<li><a href="#section-5">四、结论</a></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>汇报日期</td><td>2026-12-25</td></tr>
+<tr><td>检查对象</td><td><code>6dea9a1</code>（重新生成 Windows 兼容适配 docx）</td></tr>
+<tr><td>仓库位点</td><td><code>HEAD == origin/main == e1fb729</code>，工作区干净</td></tr>
+</tbody></table>
+<h1 id="section-1">结论一句话</h1>
+<p>本次推送的 pre-push 8 组门禁检查全部通过（injection 组 7 项全 PASS）；补录报告 <code>ci-6dea9a1.json</code> 已转 CRLF 入库、5 PASS / 2 SKIP 属预期；<code>--all</code> 复核 35/35 合规。</p>
+<h1 id="section-2">一、推送检查（pre-push，8 组）</h1>
+<table>
+<thead><tr><th>#</th><th>组</th><th>结果</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>pushstate</td><td>PASS</td><td>推送状态正常</td></tr>
+<tr><td>2</td><td>eol</td><td>SKIP</td><td>本次改动是 <code>.docx</code> 二进制，无文本行尾可查（属预期）</td></tr>
+<tr><td>3</td><td>docs</td><td>SKIP</td><td>改动 <code>.docx</code> 非 <code>docs/*.md</code>，文档源未变（属预期）</td></tr>
+<tr><td>4</td><td>defs</td><td>PASS</td><td>定义一致性：无分叉</td></tr>
+<tr><td>5</td><td>v2api</td><td>PASS</td><td>75/75 匹配</td></tr>
+<tr><td>6</td><td>comment</td><td>PASS</td><td>72/72 一致</td></tr>
+<tr><td>7</td><td>sideeffect</td><td>PASS</td><td>15 个有副作用，15 个合规</td></tr>
+<tr><td>8</td><td>injection</td><td>PASS</td><td>7 项全 PASS（S1/S2 注入成功、S3/S4 异步端点真 await、S5 rejected 不崩、S7 异步陷阱、S6 回滚）</td></tr>
+</tbody></table>
+<p><strong>通过 6 / 失败 0 / 跳过 2（SKIP 均为预期）。</strong></p>
+<h1 id="section-3">二、补录结果</h1>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>报告文件</td><td><code>output/post_push/ci-6dea9a1.json</code></td></tr>
+<tr><td>行尾</td><td>已转为 CRLF</td></tr>
+<tr><td>入库</td><td>已随补录提交入库并推送</td></tr>
+<tr><td>校验结果</td><td>5 PASS / 2 SKIP，失败 0</td></tr>
+</tbody></table>
+<p>两个 SKIP 的原因：</p>
+<ul><li>docs 组：本次改动是 <code>.docx</code>（非 <code>.md</code>），文档源未变，预期跳过；</li><li>eol 组：本次改动是二进制文件，无文本行尾可查，预期跳过。</li></ul>
+<h1 id="section-4">三、复核结论</h1>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>verify_ci_backfill --all</code></td><td>35/35 合规</td></tr>
+<tr><td><code>HEAD</code></td><td><code>e1fb729</code></td></tr>
+<tr><td><code>origin/main</code></td><td><code>e1fb729</code></td></tr>
+<tr><td>工作区</td><td>干净</td></tr>
+</tbody></table>
+<h1 id="section-5">四、结论</h1>
+<p>本次门禁与补录链路全绿：8 组门禁全部通过、injection 组 7 项全 PASS；补录报告已转 CRLF 入库；两个 SKIP 属预期，非质量问题；<code>--all</code> 复核 35/35 合规，本地与远端同步在 <code>e1fb729</code>，无遗留待处理项。</p>
+</section>
+</body>
+</html>

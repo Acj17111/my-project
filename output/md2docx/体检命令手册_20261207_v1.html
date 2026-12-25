@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>体检命令手册 · 怎么跑、怎么看结果</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">体检命令手册 · 怎么跑、怎么看结果</p>
+<p class="cover-meta">编制日期：2026-12-07</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、先看这张速查表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么要有 --strict</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">实测对照</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、三种用法详解</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">3.1 npm run verify:quick — 日常用这个</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.2 npm run verify — 提交前用这个</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.3 --strict 的具体用法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.4 npm run check:deps — 升级依赖前必跑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.6 npm run check:comment — 可选工具，刻意不并入体检</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.5 结果留档 — 每次体检自动存文件</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">四、怎么读结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">4.1 三级结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">4.2 退出码</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">4.2.1 verify:defs 的三档退出码（与其他命令不同）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">4.3 屏 46 偏差的分级规则</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">五、完整检查项清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-18">关于第 6b 项（盖章版完整性）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-24">六、输出示例</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-25">正常情况（当前仓库）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">有问题时</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-27">七、机器可读模式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">八、常见问题</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-29">Q：跑出来 WARN 要不要修？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">Q：为什么 diff_screen46 默认不返回非 0？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">Q：verify 太慢，能不能只跑一部分？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">Q：新增了检查项怎么加进去？</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-33">九、一句话总结</a><span class="toc-pg">1</span></li>
+<li><a href="#section-34">十、md 检查为什么不挂 pre-commit</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-35">10.1 它太快了，没必要为了省时间做优化</a><span class="toc-pg">1</span></li>
+<li><a href="#section-36">10.2 pre-commit 的代价不在这个检查，在 verify 整体</a><span class="toc-pg">1</span></li>
+<li><a href="#section-37">10.3 结构问题不该阻断提交</a><span class="toc-pg">1</span></li>
+<li><a href="#section-38">10.4 分层用法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-39">10.5 如果确实要挂 hook</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote"><strong>照着这一页跑就行。</strong> 所有命令都已实测，退出码与输出为准，不是照抄注释。 遇到结果看不懂，先查第四节「怎么读结果」。</p>
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>适用</td><td>改完鉴权 / 流程 / 档案 / 窗口 / 菜单 / 文档之后的例行检查</td></tr>
+<tr><td>前提</td><td>Node ≥ 18，在项目根目录执行</td></tr>
+<tr><td>命令总数</td><td>3 个入口，5 种用法</td></tr>
+</tbody></table>
+<h1 id="section-1">一、先看这张速查表</h1>
+<table>
+<thead><tr><th>我想做什么</th><th>命令</th><th>耗时</th><th>有差异时退出码</th></tr></thead>
+<tbody>
+<tr><td><strong>快速体检</strong>（改完代码，看有没有低级错误）</td><td><code>npm run verify:quick</code></td><td>~3 秒</td><td>0（有 FAIL 才 1）</td></tr>
+<tr><td><strong>提交前全量体检</strong>（含测试）</td><td><code>npm run verify</code></td><td>~3.5 分钟</td><td>0（有 FAIL 才 1）</td></tr>
+<tr><td><strong>只看 12 组同名定义</strong></td><td><code>npm run verify:defs</code></td><td>~1 秒</td><td><strong>0 / 1 / 2 三档</strong></td></tr>
+<tr><td><strong>升级依赖前查版本</strong>（已并入体检）</td><td><code>npm run check:deps</code></td><td>~2 秒</td><td><strong>0 / 1 / 2 三档</strong></td></tr>
+<tr><td>同上但无网络</td><td><code>npm run check:deps:offline</code></td><td>~0.3 秒</td><td><strong>0 / 1 两档</strong></td></tr>
+<tr><td><strong>查 v2 声明的接口是否存在</strong></td><td><code>npm run check:v2api</code></td><td>~0.2 秒</td><td><strong>0 / 1 / 2 三档</strong></td></tr>
+<tr><td><strong>看上次体检结果</strong>（不重跑）</td><td><code>npm run verify:last</code></td><td>~0.2 秒</td><td><strong>0 / 1 / 2 三档</strong></td></tr>
+<tr><td><strong>改完 md 查结构问题</strong>（伪标签/表格列数/断链）</td><td><code>npm run md:check</code></td><td>~0.25 秒</td><td>0（有错误才 1）</td></tr>
+<tr><td>同上但查全部 127 份</td><td><code>npm run md:check:all</code></td><td>~0.26 秒</td><td>同上</td></tr>
+<tr><td><strong>边改 md 边实时看</strong>（监听保存）</td><td><code>npm run md:watch</code></td><td>—</td><td>—</td></tr>
+<tr><td><strong>查注释里的接口是否存在</strong>（可选工具，<strong>未并入体检</strong>）</td><td><code>npm run check:comment</code></td><td>~0.2 秒</td><td><strong>0 / 1 / 2 三档</strong></td></tr>
+<tr><td><strong>只看屏 46 偏差</strong>（日常查看）</td><td><code>node scripts/diff_screen46_20261207.mjs</code></td><td>~1 秒</td><td><strong>恒 0</strong></td></tr>
+<tr><td><strong>屏 46 偏差做门禁</strong>（CI 用）</td><td><code>node scripts/diff_screen46_20261207.mjs --strict</code></td><td>~1 秒</td><td><strong>有差异即 1</strong></td></tr>
+</tbody></table>
+<p><strong>记住一句话</strong>：<code>--strict</code> 只影响<strong>退出码</strong>，不影响输出内容。</p>
+<h1 id="section-2">二、为什么要有 --strict</h1>
+<p>同一条屏 46 比对命令，在两种场景下需要<strong>相反的退出码语义</strong>：</p>
+<table>
+<thead><tr><th>场景</th><th>期望</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>人看一眼</td><td><strong>恒返回 0</strong></td><td>当前有 3 格差异是<strong>已知待对方修订</strong>的，不该让日常命令显示为「失败」</td></tr>
+<tr><td>CI / 统一体检挂载</td><td><strong>有差异即返回 1</strong></td><td>否则自动化无法判断「这次比上次更差了吗」</td></tr>
+</tbody></table>
+<p>所以默认恒 0（对人友好），<code>--strict</code> 才启用严格退出码（对机器友好）。</p>
+<h2 id="section-3">实测对照</h2>
+<p>当前仓库有 3 格差异，两种模式的实际表现：</p>
+<table class="code"><tbody><tr><td>
+$ node scripts/diff_screen46_20261207.mjs<br>差异 PROJECT_ADMIN × mat_budget：设计稿=null(不可见)  代码=r(读)<br>差异 PROJECT_ADMIN × labor_budget：设计稿=null(不可见)  代码=r(读)<br>差异 SUPPLIER × labor_budget：设计稿=null(不可见)  代码=w(写)<br>&nbsp;<br>共 3 格不一致（总 40 格）<br>$ echo $?<br>0                          ← 默认恒 0<br>&nbsp;<br>$ node scripts/diff_screen46_20261207.mjs --strict<br>（同样的输出）<br>$ echo $?<br>1                          ← 严格模式：有差异即 1
+</td></tr></tbody></table>
+<p><strong>输出完全一样，只有退出码不同。</strong></p>
+<h1 id="section-4">三、三种用法详解</h1>
+<h2 id="section-5">3.1 npm run verify:quick — 日常用这个</h2>
+<table class="code"><tbody><tr><td>
+npm run verify:quick
+</td></tr></tbody></table>
+<p>跳过全量测试，只跑 8 项静态检查，约 3 秒。</p>
+<p><strong>什么时候跑</strong>：改完一小块代码，想确认没把别的地方弄坏。</p>
+<h2 id="section-6">3.2 npm run verify — 提交前用这个</h2>
+<table class="code"><tbody><tr><td>
+npm run verify
+</td></tr></tbody></table>
+<p>包含 <code>verify:quick</code> 的全部 8 项，<strong>外加全量测试</strong>（623 项，约 3.5 分钟）。</p>
+<p><strong>什么时候跑</strong>：准备提交、或想让 CI 跑完整检查。</p>
+<h2 id="section-7">3.3 --strict 的具体用法</h2>
+<p><code>--strict</code> 目前只存在于 <code>diff_screen46_20261207.mjs</code>，有两种调用方式：</p>
+<p><strong>方式一：直接跑脚本</strong>（给自己写 CI 时用）</p>
+<table class="code"><tbody><tr><td>
+node scripts/diff_screen46_20261207.mjs --strict<br>if [ $? -ne 0 ]; then echo &quot;屏 46 出现偏差&quot;; fi
+</td></tr></tbody></table>
+<p><strong>方式二：<code>verify_all</code> 内部已自动使用</strong>（无需手动加）</p>
+<p><code>scripts/verify_all_20261207.mjs</code> 在调用屏 46 比对时<strong>已经带上 <code>--strict</code></strong>，</p>
+<p>所以你跑 <code>npm run verify</code> / <code>verify:quick</code> 时不需要额外做什么。</p>
+<h2 id="section-8">3.4 npm run check:deps — 升级依赖前必跑</h2>
+<p><strong>为什么单独有这条</strong>：本项目曾因「看 <code>package.json</code> 里锁的是 dev 版」，</p>
+<p>推断出「平台还没发正式版」，把待办挂成了「阻塞在外部」。</p>
+<p>实际正式版早就发布了，比锁的 dev 版还早 8 分钟。</p>
+<p><strong>它检查什么</strong>：</p>
+<table>
+<thead><tr><th>步骤</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><code>npm view ＜pkg＞ dist-tags</code> —— <strong>上游发布状态</strong>（第一手依据）</td></tr>
+<tr><td>②</td><td><code>npm view ＜pkg＞ time --json</code> —— 各版本发布时间</td></tr>
+<tr><td>③</td><td>读 <code>package.json</code> / <code>lock</code> / <code>node_modules</code> —— <strong>项目当前状态</strong>，仅用于对比</td></tr>
+<tr><td>④</td><td>判定：是否等于 <code>latest</code>、是否精确锁定、三处是否一致</td></tr>
+</tbody></table>
+<p><strong>判定结果的含义</strong>：</p>
+<table>
+<thead><tr><th>输出</th><th>含义</th><th>怎么办</th></tr></thead>
+<tbody>
+<tr><td>✓ 健康</td><td>等于 latest 且三处一致</td><td>无需动作</td></tr>
+<tr><td>⚠ 落后</td><td>声明版本 ≠ latest</td><td>确认可升后改版本号</td></tr>
+<tr><td>⚠ 非精确</td><td>用了 <code>^</code> / <code>~</code> 等 range</td><td>托管依赖改精确版本</td></tr>
+<tr><td>⚠ 不一致</td><td>声明 / lock / 实装三者不同</td><td><code>npm install</code> 对齐</td></tr>
+<tr><td>✗ 查询失败</td><td>网络或 npm 不可用</td><td>用 <code>--offline</code> 只核对本地</td></tr>
+</tbody></table>
+<p><strong>升级前还要做一步</strong>：确认新旧版本<strong>代码是否真的不同</strong>。</p>
+<p><code>npm pack</code> 下载后逐文件比 md5 —— 本项目上次升级就是「16 个文件全相同，只差版本号」，</p>
+<p>所以零风险。只看版本号变化就升级，是另一类误判。</p>
+<h2 id="section-9">3.6 npm run check:comment — 可选工具，刻意不并入体检</h2>
+<p><strong>查什么</strong>：源码注释里提到的接口路径（如 <code>// 走 POST /api/files/upload</code>），</p>
+<p>是否真实存在于后端路由表。</p>
+<p><strong>为什么不并入 <code>npm run verify</code></strong>（2026-12-07 实测结论）：</p>
+<table>
+<thead><tr><th>原因</th><th>实测依据</th></tr></thead>
+<tbody>
+<tr><td>当前零发现</td><td>首次跑 70 处引用全部一致，加进去不产生信息</td></tr>
+<tr><td>管不了真问题</td><td>把 <code>skeleton.js</code> 头部注释改回错误旧版（称只有 2 屏接数据），本检查仍报「全部一致」</td></tr>
+<tr><td>会制造错觉</td><td>并进体检会让人以为「注释有人守着」，比不查更危险</td></tr>
+</tbody></table>
+<p>它只判<strong>路径存在性</strong>，不判<strong>语义是否属实</strong>。而注释过时的根源在语义。</p>
+<p>所以定位是「接口改名、整理注释时手动跑一次」的工具。</p>
+<p><strong>用法要点</strong>：脚本只认「带方法名」的写法（<code>POST /api/xxx</code>）。</p>
+<p>若某个接口确实还没实现、又想在注释里提一句，去掉方法名即可避免误报</p>
+<p>（写成 <code>/api/xxx（本期未实现）</code>）。</p>
+<h2 id="section-10">3.5 结果留档 — 每次体检自动存文件</h2>
+<p><strong>为什么</strong>：体检结论需要能被事后抽查 —— 「上次什么时候跑的、当时什么状态」。</p>
+<p>只留在终端里，关掉窗口就没了，出问题时无法证明当时的基线。</p>
+<p><strong>存放位置</strong>：<code>output/verify/</code>（<code>output/</code> 已在 <code>.gitignore</code>，不污染仓库）</p>
+<p>每次跑 <code>verify</code> / <code>verify:quick</code> 会生成：</p>
+<table>
+<thead><tr><th>文件</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>verify-YYYYMMDD-HHMMSS.json</code></td><td>本次明细（完整 13 项结果 + 环境信息）</td></tr>
+<tr><td><code>verify-YYYYMMDD-HHMMSS.txt</code></td><td>人读版，一屏看完</td></tr>
+<tr><td><code>latest.json</code></td><td>固定名，始终指向<strong>最近一次</strong>，供程序读取</td></tr>
+</tbody></table>
+<p><strong>保留策略</strong>：带时间戳的记录最多留 <strong>30 份</strong>，超出自动删最旧的；<code>latest.json</code> 永不删。</p>
+<p><strong>JSON 里的字段</strong>：</p>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;generatedAtLocal&quot;: &quot;2026-12-07 19:41:23&quot;,   // 本地时间，便于对照<br>  &quot;level&quot;: &quot;PASS&quot;,                              // PASS / WARN / FAIL<br>  &quot;total&quot;: 11, &quot;failCount&quot;: 0, &quot;warnCount&quot;: 0,<br>  &quot;skippedTests&quot;: false,                        // 是否跳过了全量测试<br>  &quot;node&quot;: &quot;v22.23.4&quot;, &quot;platform&quot;: &quot;win32&quot;,<br>  &quot;results&quot;: [ { &quot;name&quot;: &quot;…&quot;, &quot;level&quot;: &quot;…&quot;, &quot;detail&quot;: &quot;…&quot;, &quot;hint&quot;: &quot;…&quot; } ]<br>}
+</td></tr></tbody></table>
+<p><strong>怎么抽查</strong>：</p>
+<table class="code"><tbody><tr><td>
+npm run verify:last                    # 上次结论 + 只看异常项<br>node scripts/verify_last.mjs --all     # 连通过项一起列<br>node scripts/verify_last.mjs --history # 最近 30 次的时间线
+</td></tr></tbody></table>
+<p><code>--history</code> 输出示例：</p>
+<table class="code"><tbody><tr><td>
+历史留档：3 次（最近在前）<br>&nbsp;<br>  ✓ 2026-12-07 19:45:02  PASS  11 项  失败 0  提醒 0<br>  ! 2026-12-07 19:41:23  WARN  11 项  失败 0  提醒 1  （跳过测试）<br>  ! 2026-12-07 19:40:59  WARN  11 项  失败 0  提醒 1  （跳过测试）
+</td></tr></tbody></table>
+<p><strong>关闭留档</strong>：<code>node scripts/verify_all_20261207.mjs --no-save</code></p>
+<p><strong>换目录</strong>：<code>--save-dir ＜path＞</code></p>
+<h3 id="section-11">全量测试失败时，留档会记什么</h3>
+<p>只记「失败 1」是没用的 —— 复跑又通过时，无从判断是哪个用例不稳。</p>
+<p>从 2026-12-08 起，失败记录带三层信息：</p>
+<table>
+<thead><tr><th>层级</th><th>内容</th><th>示例</th></tr></thead>
+<tbody>
+<tr><td>数量</td><td>失败项数</td><td><code>失败 2</code></td></tr>
+<tr><td>用例名</td><td><code>not ok</code> 行的用例标题（最多 3 个）</td><td><code>预算书审批：四步流转、合同签署…</code></td></tr>
+<tr><td>错误内容</td><td>首个 <code>error:</code> 块的第一行</td><td><code>｜expected 200, got 403</code></td></tr>
+</tbody></table>
+<p>实际输出：</p>
+<table class="code"><tbody><tr><td>
+✗ 全量测试  623 项，失败 2：预算书审批：四步流转、合同签署：鉴权…<br>   └ node --test tests/… 定位失败项；偶发失败请连跑 2~3 次确认｜expected 200, got 403
+</td></tr></tbody></table>
+<p><strong>为什么要有错误内容</strong>：断言不符、超时、进程崩溃三者的排查方向完全不同。</p>
+<p>只有用例名时，得重跑一遍才能知道是哪一类。</p>
+<p><strong>它是怎么取的</strong>：从测试输出里抓 <code>error: |-</code> 之后的第一行非空文本。</p>
+<p>超时或崩溃没有这一行，此时 hint 退回原样，不影响判定 —— 属已知局限，不是 bug。</p>
+<p><strong>验证方式</strong>（改动时必须做）：</p>
+<ol><li>造一个必失败的临时测试，如 <code>assert.equal(1, 2, '预期不等')</code></li><li>跑 <code>node scripts/verify_all_20261207.mjs</code>（不要加 <code>--skip-tests</code>）</li><li>检查 <code>output/verify/latest.json</code> 里「全量测试」的 <code>hint</code> 是否带 <code>｜预期不等</code></li><li>删掉临时测试，跑一次 <code>npm run verify:quick</code> 确认恢复</li></ol>
+<p class="quote">注意：终端输出会被截断，<code>｜预期不等</code> 往往看不到 —— <strong>必须查 JSON</strong>，不要凭终端判断。</p>
+<p>2026-12-08 实测结果：<code>hint</code> 末尾出现 <code>｜预期不等</code>，验证通过。</p>
+<h1 id="section-12">四、怎么读结果</h1>
+<h2 id="section-13">4.1 三级结论</h2>
+<table>
+<thead><tr><th>图标</th><th>级别</th><th>含义</th><th>该做什么</th></tr></thead>
+<tbody>
+<tr><td><code>✓</code></td><td>PASS</td><td>通过</td><td>无</td></tr>
+<tr><td><code>!</code></td><td>WARN</td><td><strong>已知待办</strong>，不阻塞</td><td>看提示，确认是否仍属预期</td></tr>
+<tr><td><code>✗</code></td><td>FAIL</td><td><strong>必须修</strong></td><td>按提示定位</td></tr>
+</tbody></table>
+<h2 id="section-14">4.2 退出码</h2>
+<table>
+<thead><tr><th>情况</th><th>退出码</th></tr></thead>
+<tbody>
+<tr><td>全部 PASS</td><td>0</td></tr>
+<tr><td>有 WARN 但无 FAIL</td><td><strong>0</strong>（WARN 不阻塞）</td></tr>
+<tr><td>有任何 FAIL</td><td><strong>1</strong></td></tr>
+</tbody></table>
+<p><strong>这是刻意的</strong>：屏 46 那 3 格差异是待对方修订的，如果按 FAIL 处理，</p>
+<p>每次体检都会红，久而久之大家就不看了。</p>
+<h2 id="section-15">4.2.1 verify:defs 的三档退出码（与其他命令不同）</h2>
+<p>这个命令不用 WARN/FAIL 分级，而是<strong>按「问题出在哪」分成三档</strong>：</p>
+<table>
+<thead><tr><th>退出码</th><th>含义</th><th>现象</th><th>该做什么</th></tr></thead>
+<tbody>
+<tr><td><strong>0</strong></td><td>全部一致</td><td>12 组都标「（主源）」</td><td>无需处理</td></tr>
+<tr><td><strong>1</strong></td><td>内容分叉</td><td>某组标「分叉（主源与兜底内容不同）」</td><td><strong>代码问题</strong>：主源与兜底不同步</td></tr>
+<tr><td><strong>2</strong></td><td>走了兜底</td><td>某组标「兜底（内容同、引用不同）」</td><td><strong>配置问题</strong>：auth 里主源为空/null，已回退</td></tr>
+</tbody></table>
+<p><strong>为什么区分 1 和 2</strong>：若把「主源失效」也报成 1，CI 会误判为「定义不一致」，</p>
+<p>让人去查权限表，实际只是 auth 里某个导出被写坏了。</p>
+<p class="quote"><strong>实测</strong>：三档均已验证可触发 —— 正常 → 0；主源与兜底内容不同 → 1；主源置 <code>null</code> 走兜底 → 2。</p>
+<h2 id="section-16">4.3 屏 46 偏差的分级规则</h2>
+<table>
+<thead><tr><th>偏差格数</th><th>判定</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>0 格</td><td>PASS</td><td>完全对齐</td></tr>
+<tr><td>1–3 格</td><td><strong>WARN</strong></td><td>已知待对方修订的范围</td></tr>
+<tr><td><strong>＞ 3 格</strong></td><td><strong>FAIL</strong></td><td>超出已知范围，必是误改 <code>WINDOW_MATRIX</code></td></tr>
+</tbody></table>
+<p>第三条是安全网。已实测：临时改 5 格后偏差变 7 格，判定升为 FAIL。</p>
+<p class="quote">### 补充：<code>verify:defs</code> 查的是什么  它<strong>不是</strong>比较「两个变量的值是否相等」—— 因为正常情况下 <code>flow.js</code> 直接 导出 <code>auth.js</code> 的同一个对象引用（<code>A.X === F.Y</code> 为 true），比 JSON 必然相等， 那种断言永远成立、没有验证价值。  它实际查的是 <strong>「导出值有没有静默退回兜底常量」</strong>：  | 判定 | 依据 | 含义 | |---|---|---| | 主源 | 引用相同 | 用的就是 <code>auth.js</code> 那份，正常 | | 兜底 | 引用不同、值相同 | auth 里主源为空/null，回退了，但内容恰好一致 | | 分叉 | 引用不同、值不同 | 已回退且内容已不同 —— 真问题 |  兜底常量（<code>FALLBACK_*</code>）在正常情况下是<strong>死代码</strong>，只在 auth 导出失效时才被用到。</p>
+<h1 id="section-17">五、完整检查项清单</h1>
+<p><code>npm run verify</code> 覆盖 13 项（编号里的 6b / 10b 是后来插入的，不影响顺序）：</p>
+<table>
+<thead><tr><th>#</th><th>检查项</th><th>查什么</th><th>失败含义</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>同名定义一致性</td><td><code>flow.js</code> 与 <code>auth.js</code> 的 12 组定义是否同步</td><td>改权限漏改主源或兜底</td></tr>
+<tr><td>2</td><td>屏 46 偏差</td><td>设计稿与 <code>WINDOW_MATRIX</code> 差几格</td><td>＞3 格说明误改</td></tr>
+<tr><td>3</td><td>窗口矩阵规模</td><td>是否仍 40 格（8 角色 × 5 窗口）</td><td>角色或窗口数变了</td></tr>
+<tr><td>4</td><td>菜单准入表</td><td>是否覆盖 48 屏</td><td><code>SCREEN_ACL</code> 屏数变了</td></tr>
+<tr><td>5</td><td>回收站保留期</td><td>是否 90 天</td><td>环境变量被覆盖</td></tr>
+<tr><td>6</td><td>文档三件套</td><td>扫描 <code>docs/*_20261207_v1.md</code>，逐个要求同名 docx/pdf 存在</td><td>转换漏了或没入库</td></tr>
+<tr><td>6b</td><td>盖章版完整性</td><td>有签发栏的文档是否都有 <code>_盖章版_</code> pdf；有无多余盖章版</td><td>漏生成，或正文删了签发栏但 pdf 还在</td></tr>
+<tr><td>7</td><td>文档图片引用</td><td>md 里的图是否断链</td><td>图片被移动或删除</td></tr>
+<tr><td>8</td><td>版本库干净度</td><td>有无未提交改动</td><td>忘记提交</td></tr>
+<tr><td>9</td><td><strong>v2 骨架完整性</strong></td><td><code>public/v2/index.html</code> 的 48 屏是否有屏号/标题/角色/接口声明；<code>data-api</code> 是否为纯接口</td><td>前端结构被破坏，或说明文字混进 <code>data-api</code></td></tr>
+<tr><td>10</td><td>依赖版本</td><td>声明版本是否等于 <code>dist-tags.latest</code>，三处是否一致</td><td>版本落后 / 用了 range / lock 与实装不符</td></tr>
+<tr><td>10b</td><td><strong>v2 接口存在性</strong></td><td><code>data-api</code> 声明的路径能否在后端源码里找到对应路由</td><td>前端声明写错，或后端新增了第四种路由写法</td></tr>
+<tr><td>11</td><td>全量测试</td><td>623 项是否全绿</td><td>有代码缺陷</td></tr>
+</tbody></table>
+<p class="quote">第 11 项可用 <code>--skip-tests</code> 跳过（即 <code>verify:quick</code>）。  第 9 项只查<strong>结构契约</strong>，不查渲染效果 —— 后者需要浏览器，慢且脆。 它补齐了一个真实盲区：<code>public/v2/</code> 有 19,024 行、48 屏、全部已接真实数据， 此前 11 项体检一项都没覆盖，前端坏了照样 PASS。  第 6 项的份数不写死，脚本自动扫 md 文件数；第 6b 项判定见下节说明。</p>
+<h2 id="section-18">关于第 6b 项（盖章版完整性）</h2>
+<h3 id="section-19">现在的判定规则（照此执行）</h3>
+<p><strong>一句话</strong>：取文档中<strong>最后一处</strong> <code>[[STAMP|</code> 标记，其后几乎不能有别的正文。</p>
+<table>
+<thead><tr><th>#</th><th>命中条件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>最后一处 <code>[[STAMP|</code> 之后剩余实质内容 <strong>≤ 80 字符</strong></td><td>签发栏是收尾，标记后面不该再写别的</td></tr>
+<tr><td>②</td><td>或：文末 <strong>20%</strong> 区间内有独立标题 <code>## 签发信息</code> / <code>## 签发</code> / <code><strong>签发</strong></code></td><td>兼容只写标题不写标记的文档</td></tr>
+</tbody></table>
+<p>两项任一命中即判「需盖章版」。</p>
+<p><strong>为什么规则② 是 20% 而不是更窄</strong>：</p>
+<p><code>对外沟通话术8版</code> 的签发标题落在全文 <strong>89.7%</strong> 位置 —— 后面还跟着一张表格。</p>
+<p>用「文末 5%」根本盖不到它，该文档一直是靠规则①（末尾占位标记）判中的。</p>
+<p><strong>若某份文档只写标题、不写标记，5% 会直接漏判。</strong></p>
+<p><strong>关键在于「签发栏占全文的比例」</strong>，不是阈值本身。</p>
+<p>签发栏（标题 + 表格）字数基本固定，文档越短，它占的比例越大。</p>
+<p>本仓库实测（有签发标题的文档）：</p>
+<table>
+<thead><tr><th>文档</th><th>长度</th><th>签发栏占比</th><th>5% 是否够</th></tr></thead>
+<tbody>
+<tr><td>权限体系体检报告</td><td>3,680 字符</td><td>3.2%</td><td>✓ 够</td></tr>
+<tr><td>对外沟通话术8版</td><td>5,107 字符</td><td>10.3%</td><td>✗ 不够</td></tr>
+<tr><td>体检命令手册（含规则演示）</td><td>12,247 字符</td><td>25.5%</td><td>✗ 不够（但非真签发栏）</td></tr>
+</tbody></table>
+<p>可见 5% 在 3,680 字符时勉强够，到 5,107 字符就不够了 —— <strong>并非长文档一定安全</strong>。</p>
+<p>20% 能覆盖到 3,680 字符这一档；对现有 24 份文档整体实测零误判。</p>
+<p><strong>为什么这样能区分</strong>：</p>
+<table>
+<thead><tr><th>文档类型</th><th>最后一处标记之后</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>真盖章版（对外沟通话术8版）</td><td>只剩 12 字符（「（此处加盖公章」）</td><td>✓ 需盖章</td></tr>
+<tr><td>真盖章版（权限体系体检报告）</td><td>只剩 12 字符（同上）</td><td>✓ 需盖章</td></tr>
+<tr><td>讨论规则的文档（本文档）</td><td>还有 <strong>2060</strong> 字符（后文继续讲别的）</td><td>✓ 不误判</td></tr>
+</tbody></table>
+<p>关键在「<strong>最后一处</strong>」和「<strong>之后几乎无内容</strong>」这两个限定。</p>
+<p>只看「文中有没有标记」是不够的 —— 任何文档只要完整写出这条规则，</p>
+<p>正文里就会出现标记，等于自己给自己发盖章要求。本文档就踩过这个坑。</p>
+<h3 id="section-20">六轮修正记录（前五轮都是被误判逼出来的）</h3>
+<table>
+<thead><tr><th>#</th><th>做法</th><th>结果</th><th>失败原因</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>只搜「签发信息」</td><td>漏判</td><td>体检报告写的是「编制日期」</td></tr>
+<tr><td>2</td><td>加上「编制日期」等弱特征</td><td>误判</td><td>CSS 速查表正文提到该词</td></tr>
+<tr><td>3</td><td>文末 30% 区间 + 强特征</td><td>误判</td><td>讲规则的文字被推到文末，整段被当成签发栏</td></tr>
+<tr><td>4</td><td>先剥代码块/表格/引用，再判</td><td>仍误判</td><td>那段规则说明是<strong>普通段落</strong>，剥离管不到</td></tr>
+<tr><td>5</td><td>只认 <code>[[STAMP|</code> 或签发标题</td><td>仍误判</td><td><strong>写这份文档时自己触发了</strong> —— 正文里演示了完整标记</td></tr>
+<tr><td><strong>6</strong></td><td><strong>最后一处标记 + 其后 ≤80 字符</strong></td><td>正确</td><td>—</td></tr>
+</tbody></table>
+<p><strong>前五轮共同的错</strong>：都在「找更准的关键词」上打转。</p>
+<p>问题是任何判据都会被「描述这条规则的文档」误触发 —— 除非加上「位置/收尾」约束。</p>
+<p><strong>可推广的经验</strong>：写「自我描述型」的检查规则时，</p>
+<p>判据里必须带一个<strong>只有被检查对象才具备、描述规则本身不会具备</strong>的特征</p>
+<p>（这里是「位于文档末尾」），否则规则文档一定误报自己。</p>
+<h3 id="section-21">如果将来有文档需要盖章版</h3>
+<p>在文末加上任一种，检查即会识别：</p>
+<table class="code"><tbody><tr><td>
+## 签发信息<br>&nbsp;<br>| 项 | 内容 |<br>|---|---|<br>| 编制单位 | ××× |<br>| 编制日期 | 2026-12-08 |
+</td></tr></tbody></table>
+<p>或：</p>
+<table class="code"><tbody><tr><td>
+**签发**<br>&nbsp;<br>[[STAMP|（此处加盖公章）]]
+</td></tr></tbody></table>
+<p>然后用 <code>md2pdf.py</code> 生成 PDF，改名加 <code>_盖章版</code> 后缀。</p>
+<h3 id="section-22">什么写法不会被误判（文档里可以放心写）</h3>
+<p>以下是实测确认不会触发误判的写法：</p>
+<table>
+<thead><tr><th>写法</th><th>为什么安全</th></tr></thead>
+<tbody>
+<tr><td><code>强特征（签发信息 / [[STAMP / 加盖公章）</code></td><td><code>[[STAMP</code> 无竖线，不是完整标记</td></tr>
+<tr><td><code>签发日期：2026-12-08</code></td><td>不是独立标题行</td></tr>
+<tr><td><code>### 关于签发栏的说明</code></td><td>标题词是「签发栏的说明」，非「签发」或「签发信息」</td></tr>
+<tr><td><code>| 签发信息 | 说明 |</code></td><td>表格行，非标题</td></tr>
+<tr><td>任何在正文段落里提到「签发」二字</td><td>只认 <code>##</code>/<code>###</code> 开头的独立标题</td></tr>
+</tbody></table>
+<p><strong>边界在哪</strong>：判据是「完整标记 <code>[[STAMP|</code>」或「独立标题行」。</p>
+<p>只要不写出这两样，正文里怎么讨论这条规则都不会被误判。</p>
+<h3 id="section-23">反向验证（改判据时必须做）</h3>
+<p>只验「原来的误判消失了」不够 —— 那可能只是因为检测被改瞎了。</p>
+<p>必须同时验证两件事：</p>
+<table>
+<thead><tr><th>验证</th><th>做法</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>不误判</td><td>现有全部 md 跑一遍</td><td>判定数 = 实际盖章版文件数</td></tr>
+<tr><td>不漏判</td><td>给无签发栏的文档追加 <code>[[STAMP|（此处加盖公章）]]</code></td><td>正确报「缺 1 份」</td></tr>
+<tr><td>恢复</td><td>删掉追加内容</td><td>回到 PASS</td></tr>
+</tbody></table>
+<p>2026-12-07 最后一次改动三项都验过：判定 2 份、文件 2 份、集合完全相等。</p>
+<h1 id="section-24">六、输出示例</h1>
+<h2 id="section-25">正常情况（当前仓库）</h2>
+<table class="code"><tbody><tr><td>
+权限体系统一体检<br>────────────────────────────────────────────────────────────────<br> ✓ 同名定义一致性　　　　　　　 12 组全部一致<br> ! 屏 46 偏差　　　　　　　 3 格不一致（待设计稿侧修订）<br>                 └ node scripts/diff_screen46_20261207.mjs 查看明细；见 docs/屏46权限矩阵修订建议_20261207_v1.md<br> ✓ 窗口矩阵规模　　　　　　　　 40 格（w=20 / r=12 / null=8）<br> ✓ 菜单准入表　　　　　　　　　 48 屏全覆盖<br> ✓ 回收站保留期　　　　　　　　 90 天<br> ✓ 文档三件套　　　　　　　　　 16 份 × 3 格式齐全<br> ✓ 盖章版完整性　　　　　　　　 2 份盖章版齐全（2 份需盖章的已全覆盖）<br> ✓ 文档图片引用　　　　　　　　 无断链<br> ✓ 版本库干净度　　　　　　　　 工作区干净<br> ✓ 全量测试　　　　　　　　　　 623 项，失败 0，通过 622<br>────────────────────────────────────────────────────────────────<br> 结论：WARN　10 项检查　失败 0　提醒 1<br> 提醒项属已知待办（如屏 46 待设计稿修订），不阻塞交付。
+</td></tr></tbody></table>
+<p><strong>这个状态是健康的</strong>：0 失败，唯一提醒是待对方处理的事项。</p>
+<h2 id="section-26">有问题时</h2>
+<table class="code"><tbody><tr><td>
+ ✗ 同名定义一致性　　　　　　　 2 组不一致<br>   └ 改权限/流程时漏改主源或兜底，见 docs/对照表_flow与auth同名定义_20261207_v1.md<br>...<br> 结论：FAIL　10 项检查　失败 1　提醒 0
+</td></tr></tbody></table>
+<p>每个 FAIL 后面都跟一行 <code>└ 提示</code>，告诉你去哪查。</p>
+<h1 id="section-27">七、机器可读模式</h1>
+<p>CI 里想解析结果时用 <code>--json</code>：</p>
+<table class="code"><tbody><tr><td>
+node scripts/verify_all_20261207.mjs --skip-tests --json
+</td></tr></tbody></table>
+<p>输出结构：</p>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;results&quot;: [<br>    { &quot;name&quot;: &quot;同名定义一致性&quot;, &quot;level&quot;: &quot;PASS&quot;, &quot;detail&quot;: &quot;12 组全部一致&quot;, &quot;hint&quot;: &quot;&quot; },<br>    { &quot;name&quot;: &quot;屏 46 偏差&quot;, &quot;level&quot;: &quot;WARN&quot;, &quot;detail&quot;: &quot;3 格不一致（待设计稿侧修订）&quot;, &quot;hint&quot;: &quot;...&quot; }<br>  ],<br>  &quot;fails&quot;: 0,<br>  &quot;warns&quot;: 2<br>}
+</td></tr></tbody></table>
+<p>可直接 <code>jq '.fails'</code> 取值判断。</p>
+<h1 id="section-28">八、常见问题</h1>
+<h2 id="section-29">Q：跑出来 WARN 要不要修？</h2>
+<p><strong>先看提示</strong>。目前唯一的常态 WARN 是「屏 46 偏差 3 格」——</p>
+<p>那是<strong>等对方改设计稿</strong>的，不该由我们改代码迁就。</p>
+<p>若 WARN 的内容变了（比如变成 5 格），说明有人误改了代码，要看。</p>
+<h2 id="section-30">Q：为什么 diff_screen46 默认不返回非 0？</h2>
+<p>因为它既是<strong>给人看的查看命令</strong>，也是<strong>给 <code>verify_all</code> 调用的检查项</strong>。</p>
+<p>两种用途需要相反的退出码语义，用 <code>--strict</code> 区分。</p>
+<h2 id="section-31">Q：verify 太慢，能不能只跑一部分？</h2>
+<table class="code"><tbody><tr><td>
+npm run verify:quick    # 跳过测试，3 秒<br>npm run verify:defs     # 只查 12 组定义，1 秒
+</td></tr></tbody></table>
+<p>单跑某一项也可以直接调对应脚本，见第一节速查表。</p>
+<h2 id="section-32">Q：新增了检查项怎么加进去？</h2>
+<p>编辑 <code>scripts/verify_all_20261207.mjs</code>，在输出段之前追加：</p>
+<table class="code"><tbody><tr><td>
+{<br>  const r = run(&#x27;node&#x27;, [&#x27;scripts/your_check.mjs&#x27;]);<br>  if (r.code === 0) record(&#x27;你的检查名&#x27;, &#x27;PASS&#x27;, &#x27;通过&#x27;);<br>  else record(&#x27;你的检查名&#x27;, &#x27;FAIL&#x27;, &#x27;未通过&#x27;, &#x27;排查提示&#x27;);<br>}
+</td></tr></tbody></table>
+<p>分级建议：<strong>能修的问题用 FAIL，已知待办的用 WARN</strong>。</p>
+<h1 id="section-33">九、一句话总结</h1>
+<table class="code"><tbody><tr><td>
+日常改完          → npm run verify:quick<br>提交前            → npm run verify<br>改的是文档        → npm run md:check<br>边写边看          → npm run md:watch<br>只想看屏 46 偏差  → node scripts/diff_screen46_20261207.mjs        （恒 0）<br>要让 CI 拦住      → node scripts/diff_screen46_20261207.mjs --strict（有差异即 1）
+</td></tr></tbody></table>
+<p><strong><code>--strict</code> 是给机器用的开关，人看结果不需要加。</strong></p>
+<h1 id="section-34">十、md 检查为什么不挂 pre-commit</h1>
+<p><code>npm run md:check</code> 已列为<strong>提交前手动检查项</strong>，但<strong>故意不挂 git hook</strong>。理由三条，都有实测数据支撑：</p>
+<h2 id="section-35">10.1 它太快了，没必要为了省时间做优化</h2>
+<table>
+<thead><tr><th>检查</th><th>实测耗时</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>md:check</code>（只查改动）</td><td>0.24 秒</td><td>读 md 文本 + 纯正则</td></tr>
+<tr><td><code>md:check:all</code>（127 份全量）</td><td>0.26 秒</td><td>全量与增量几乎无差</td></tr>
+<tr><td><code>verify --skip-tests</code>（全量体检）</td><td>22.77 秒</td><td>慢项在其他检查（测试、v2 接口等）</td></tr>
+</tbody></table>
+<p><strong>注意区分两个容易混淆的检查</strong>：</p>
+<ul><li><code>md_watch_check</code> —— 只读 md，<strong>0.26 秒/全量</strong></li><li><code>doc_content_check</code> —— 要起 python 抽 docx/pdf，<strong>1.67 秒/单份</strong></li></ul>
+<p>两者相差两个数量级。判断接入耗时影响时不要混为一谈。</p>
+<h2 id="section-36">10.2 pre-commit 的代价不在这个检查，在 verify 整体</h2>
+<p><code>scripts/install_merge_hook.py:26</code> 已写明项目决策：</p>
+<p class="quote">## 不装 pre-commit 提交时就检查会打断「先提交再修」的节奏。本次只要求「合并前」，所以不装 pre-commit —— 故意不做得更严。</p>
+<p>若把 <code>verify</code>（22.77 秒）挂到 pre-commit，每次 commit 要等 20 多秒，<strong>正是该决策要避免的</strong>。</p>
+<h2 id="section-37">10.3 结构问题不该阻断提交</h2>
+<p>Markdown 结构问题（表格列数、断链、标题跳级）<strong>不破坏功能</strong>，属文档质量。</p>
+<p>用 hook 硬拦会让人为了提交而 <code>--no-verify</code>，反而让<strong>所有</strong> hook 失效——</p>
+<p>这是用严格换来的假安全。</p>
+<h2 id="section-38">10.4 分层用法</h2>
+<table class="code"><tbody><tr><td>
+编辑时    npm run md:watch        0.26 秒   立刻知道哪里写坏了<br>提交前    npm run md:check        0.24 秒   改了哪些查哪些（写进清单，靠自觉）<br>体检时    npm run verify:quick    ~23 秒    全项目 19 项，已含本检查<br>合并前    pre-merge-commit hook   已有      拦内容丢失
+</td></tr></tbody></table>
+<p><strong><code>md:check</code> 已并进 <code>verify</code> 第 13 项</strong>，所以真正的兜底在体检那一层，不依赖人的自觉。</p>
+<h2 id="section-39">10.5 如果确实要挂 hook</h2>
+<p>只挂这个 0.26 秒的检查，不挂整个 verify：</p>
+<table class="code"><tbody><tr><td>
+cat &gt; .git/hooks/pre-commit &lt;&lt;&#x27;HOOK&#x27;<br>#!/bin/sh<br>cd &quot;$(git rev-parse --show-toplevel)&quot; || exit 0<br>[ -f scripts/md_watch_check.mjs ] || exit 0<br>node scripts/md_watch_check.mjs --quiet<br>HOOK<br>chmod +x .git/hooks/pre-commit
+</td></tr></tbody></table>
+<p>卸载：<code>rm .git/hooks/pre-commit</code></p>
+<p>注意 <code>.git/hooks/</code> 不进版本库，换机器就没了。要可追踪得像 <code>install_merge_hook.py</code></p>
+<p>那样把内容放 <code>scripts/hooks/</code> 再安装——但为此再增加一套安装机制，收益不抵成本。</p>
+<p><strong>相关文档</strong></p>
+<ul><li><code>docs/对照表_flow与auth同名定义_20261207_v1.md</code> — 12 组定义明细</li><li><code>docs/屏46权限矩阵修订建议_20261207_v1.md</code> — 那 3 格为什么差</li><li><code>docs/交接备注_三个易踩的坑_20261207_v1.md</code> — 为什么要这些检查</li></ul>
+<p><strong>文档版本</strong>：v1 · 2026-12-07</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>数据清理判据的两条教训 · 可复用说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">数据清理判据的两条教训 · 可复用说明</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">教训一：抽象规则在各集合上不成立，判据必须按集合适配</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">问题原因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">根因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">正确做法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">验证方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">教训二：前缀匹配不带分隔符，会误删同名人工数据</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">问题原因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">根因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">正确做法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">验证方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">两条教训的共同点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">可直接复用的检查清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">相关文件</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>来源</td><td>2026-12-09 AI 工作流演示数据清理（删除 433 条）</td></tr>
+<tr><td>适用场景</td><td>任何「按标记批量删除数据」的脚本、迁移、脱敏、归档任务</td></tr>
+<tr><td>一句话结论</td><td><strong>判据不能从需求原话直接翻译成代码，必须回到真实数据上验证一遍</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">教训一：抽象规则在各集合上不成立，判据必须按集合适配</h1>
+<h2 id="section-2">问题原因</h2>
+<p>需求原话是：</p>
+<p class="quote">仅删除<strong>同时满足</strong> <code>source: 'AI_DOC_AUTO'</code> 和 <code>systemGenerated: true</code> 的记录。</p>
+<p>这句话在写成代码之前看起来完全合理——它表达的是「只要有 AI 自动生成的标记就删」。</p>
+<p>但把它套到真实数据上，情况是：</p>
+<table>
+<thead><tr><th>集合</th><th>有 <code>source</code></th><th>有 <code>systemGenerated</code></th><th>有无其他标记</th><th>严格按字面执行的结果</th></tr></thead>
+<tbody>
+<tr><td><code>directMessages</code></td><td>无</td><td><strong>有</strong></td><td>—</td><td>0 条命中</td></tr>
+<tr><td><code>notifications</code></td><td>无</td><td>无</td><td><code>type === 'AI_WORKFLOW'</code></td><td>0 条命中</td></tr>
+<tr><td><code>dailyArchives</code></td><td><strong>有</strong></td><td>无</td><td>—</td><td>0 条命中</td></tr>
+<tr><td><code>archives</code></td><td>无</td><td>无</td><td>只有 <code>title</code> / <code>createdBy</code></td><td>0 条命中</td></tr>
+<tr><td><code>aiWorkflowRuns</code></td><td>无</td><td>无</td><td>本身就是执行记录</td><td>0 条命中</td></tr>
+</tbody></table>
+<p><strong>结果：严格按字面执行会删 0 条，清理完全失效，而脚本会「正常退出并报告成功」。</strong></p>
+<p>这是最危险的一类失败——不是报错，而是静默地什么都没做。</p>
+<p>如果只做「跑通了就算完」的验收，这个 bug 会一路带进正式环境。</p>
+<h2 id="section-3">根因</h2>
+<p>这个需求是在<strong>五张不同结构的表</strong>上表达同一条业务意图：</p>
+<p class="quote">「删掉 AI 定时任务产生的数据，保留人工数据。」</p>
+<p>而每张表的作者当初埋标记字段时，各自选了自己方便的字段名——</p>
+<p><code>directMessages</code> 用布尔位，<code>notifications</code> 用枚举类型，</p>
+<p><code>dailyArchives</code> 用来源字符串，<code>archives</code> 压根没埋标记，只能从标题推。</p>
+<p><strong>「同一意图、不同字段」是数据存储的常态，不是异常。</strong></p>
+<p>需求方看到的是业务语义（「AI 生成的」），脚本要操作的是物理字段（<code>systemGenerated</code> / <code>type</code> / <code>source</code> / <code>title</code>）。</p>
+<p>这两层之间不存在一对一映射，必须显式翻译一次。</p>
+<h2 id="section-4">正确做法</h2>
+<p><strong>① 先普查字段，再写判据——顺序不能颠倒。</strong></p>
+<p>在写任何一行删除逻辑之前，先跑一次字段普查：把每个待清理集合取一条样本，打印全部 key。</p>
+<p>本项目的普查结论写进了脚本头部注释（<code>scripts/cleanup_ai_workflow_20261209.mjs</code> 第二节），</p>
+<p>任何人读脚本都能第一时间看到「为什么不用统一规则」。</p>
+<p><strong>② 一条判据一个函数，一个函数只服务一个集合。</strong></p>
+<table class="code"><tbody><tr><td>
+// scripts/cleanup_ai_workflow_20261209.mjs:147<br>export function isAiPushedMessage(row) {<br>  return !!row &amp;&amp; row.systemGenerated === true;<br>}<br>&nbsp;<br>// :155<br>export function isAiWorkflowNotification(row) {<br>  return !!row &amp;&amp; row.type === &#x27;AI_WORKFLOW&#x27;;<br>}<br>&nbsp;<br>// :163<br>export function isAiAutoDailyArchive(row) {<br>  return !!row &amp;&amp; row.source === &#x27;AI_DOC_AUTO&#x27;;<br>}<br>&nbsp;<br>// :175  没有标记字段，只能双重校验（详见教训二）<br>export function isAiSummaryArchive(row, aiAccountIds) {<br>  ...<br>}
+</td></tr></tbody></table>
+<p><strong>为什么不写成一个 <code>isAiGenerated(row)</code> 加 switch 分支</strong>：</p>
+<p>拆成独立命名函数后，每个函数可以被单独单元测试、单独被业务方审阅、</p>
+<p>单独在未来的任务里复用。合并成一个函数会把「哪个集合用哪个字段」藏进分支里，</p>
+<p>下一个维护者还是得读实现才能知道判据是什么。</p>
+<p><strong>③ 每个判据只认「机器可判」的标记，不靠模糊文本匹配。</strong></p>
+<p>标记字段（布尔位、枚举值、来源字符串）是生成端写死的，稳定；</p>
+<p>文本匹配（标题包含某词）会随文案改版而失效。能用标记字段的就不要用文本。</p>
+<p><strong>④ 判据缺失时，直说「没有标记字段」，不要编一个差不多的。</strong></p>
+<p><code>archives</code> 是唯一没有标记字段的集合。这里没有退路，只能靠标题 + 创建者双重校验，</p>
+<p>但它仍属于「结构化字段 + 精确匹配」，不是自由文本搜索。判据的可靠性差异必须在文档里写明。</p>
+<h2 id="section-5">验证方式</h2>
+<p><strong>① 删除前先看「命中数」，命中 0 就是判据错了。</strong></p>
+<p>dry-run 的第一件事不是打印「将删除 N 条」，而是<strong>把 N 和预期值对照</strong>。</p>
+<p>本次预期 433 条、dry-run 报 433 条，两者一致才继续。</p>
+<p>如果 dry-run 报 0 条而你又确信数据存在，那一定是判据写错了——不要怀疑数据。</p>
+<p><strong>② 每个判据必须有正例和反例两组单元测试。</strong></p>
+<p>见 <code>tests/test_cleanup_judgement_v2.mjs</code>，16 项：</p>
+<table>
+<thead><tr><th>组</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>组1</td><td><code>isAiPushedMessage</code> 正例（<code>true</code>）/ 反例（<code>false</code> / 缺字段 / <code>'true'</code> 字符串）</td></tr>
+<tr><td>组2</td><td><code>isAiWorkflowNotification</code> 正例 / 反例（其他 <code>type</code>）</td></tr>
+<tr><td>组3</td><td><code>isAiAutoDailyArchive</code> 正例 / 反例（其他 <code>source</code>）</td></tr>
+<tr><td>组4</td><td><code>isAiSummaryArchive</code> 正例 / 5 类反例（见教训二）</td></tr>
+</tbody></table>
+<p><strong>只有正例的测试等于没测。</strong> 反例才能证明判据「不会多删」，</p>
+<p>而多删比少删严重得多——少删可以补，多删不可逆。</p>
+<p><strong>③ 删完必须核对「保留侧」的条数，不只看「删除侧」。</strong></p>
+<p>本次删除后核对：AI 消息应剩 1 条（实际 1）、非 AI 档案应剩 275 条（实际 275）。</p>
+<p>只核对删除条数无法发现「删多了」——删 156 条和删 155 条在删除侧只差 1，</p>
+<p>但在保留侧就是「人工数据没了」。</p>
+<h1 id="section-6">教训二：前缀匹配不带分隔符，会误删同名人工数据</h1>
+<h2 id="section-7">问题原因</h2>
+<p>AI 每日汇总档案的标题格式是：</p>
+<table class="code"><tbody><tr><td>
+AI 资料员每日汇总 · 2026-12-09<br>                ↑ 中间固定有「空格 + · + 空格」
+</td></tr></tbody></table>
+<p>初版判据写的是：</p>
+<table class="code"><tbody><tr><td>
+if (!title.startsWith(&#x27;AI 资料员每日汇总&#x27;)) return false;   // ✗ 有缺陷
+</td></tr></tbody></table>
+<p>这个写法会命中标题为 <strong>「AI 资料员每日汇总表」</strong> 的人工档案——</p>
+<p>某人手工建了一个叫「AI 资料员每日汇总表」的表格类档案，</p>
+<p>它的前 9 个字恰好和 AI 生成的前缀完全相同。</p>
+<p>同理还会命中「前置 AI 资料员每日汇总」之外的任何以该串开头的标题。</p>
+<h2 id="section-8">根因</h2>
+<p>**前缀匹配本质上是在回答「这个字符串以 X 开头吗」，</p>
+<p>而业务要问的是「这条记录是不是 AI 生成的那一类」。**</p>
+<p>这两个问题在「X 恰好是另一类数据名字的前缀」时给出的答案不同。</p>
+<p>中文命名天然容易撞前缀：「汇总」和「汇总表」、「合同」和「合同附件」、</p>
+<p>「日报」和「日报统计」——加一个字就变成另一类东西，而前缀判断看不见这个字。</p>
+<p><strong>这是所有前缀/包含匹配的共性风险，不是这一个字段的特例。</strong></p>
+<h2 id="section-9">正确做法</h2>
+<p><strong>① 判据取「生成端实际写出的完整格式」，而不是它的一部分。</strong></p>
+<table class="code"><tbody><tr><td>
+// scripts/cleanup_ai_workflow_20261209.mjs:126<br>export const AI_SUMMARY_TITLE_PREFIX = &#x27;AI 资料员每日汇总 · &#x27;;
+</td></tr></tbody></table>
+<p>生成端固定写 `<code> </code>${PREFIX} · ${date}<code> </code><code>，所以前缀带上分隔符 </code>· ` 之后，</p>
+<p>既精确（「汇总表」不含 <code>·</code>，不会命中），又稳定（日期变化不影响判断）。</p>
+<p><strong>判据的精确度上限由生成端的确定性决定。</strong> 如果生成端格式不固定（比如有时带日期有时不带），</p>
+<p>就不能用前缀，必须改用标记字段。这里能用前缀，是因为生成端是唯一的且格式固定。</p>
+<p><strong>② 纯文本判据必须搭配第二条独立校验。</strong></p>
+<p>即使前缀带上了分隔符，也不是百分之百安全——万一有人手工把标题写成</p>
+<p>「AI 资料员每日汇总 · 我的版本」呢？名字和格式都对上了，但它是人工档案。</p>
+<p>所以加了第二道闸：</p>
+<table class="code"><tbody><tr><td>
+// :175-185<br>export function isAiSummaryArchive(row, aiAccountIds) {<br>  if (!row) return false;<br>  const title = String(row.title || &#x27;&#x27;);<br>  if (!title.startsWith(AI_SUMMARY_TITLE_PREFIX)) return false;   // 闸1：标题格式<br>  const by = String(row.createdBy || &#x27;&#x27;);<br>  if (!by) return false;<br>  return aiAccountIds instanceof Set ? aiAccountIds.has(by) : false;  // 闸2：创建者身份<br>}
+</td></tr></tbody></table>
+<p><code>aiAccountIds</code> 来自 <code>designatedMembers</code> 的 <code>aiDocIds</code> / <code>aiBudgetIds</code>，</p>
+<p>是<strong>数据里真实存在的账号集合</strong>，不是硬编码白名单。</p>
+<p><strong>③ 类型不对时保守返回 <code>false</code>。</strong></p>
+<table class="code"><tbody><tr><td>
+return aiAccountIds instanceof Set ? aiAccountIds.has(by) : false;
+</td></tr></tbody></table>
+<p>传了数组、<code>null</code>、<code>undefined</code> —— 一律不删。</p>
+<p><strong>清理脚本的默认行为必须是「宁可少删，不可误删」</strong>：</p>
+<p>少删可以再跑一次，误删只能靠备份回滚。</p>
+<h2 id="section-10">验证方式</h2>
+<p><strong>① 这条缺陷只能靠单元测试发现，dry-run 结构上无法暴露。</strong></p>
+<p>原因很直接：dry-run 打印的是「数据库里现在有什么」。</p>
+<p>如果库里此刻<strong>没有</strong>「AI 资料员每日汇总表」这条档案，dry-run 就看不到它，</p>
+<p>也就看不出判据会误伤它。dry-run 只能验证「实际数据下的结果」，</p>
+<p>不能验证「判据本身的正确性」——后者需要构造不存在于当前库中的反例。</p>
+<p>本次正是这样：单元测试里手工构造了三条反例标题</p>
+<table class="code"><tbody><tr><td>
+// tests/test_cleanup_judgement_v2.mjs:97<br>for (const title of [&#x27;项目合同 · PG-001&#x27;, &#x27;AI 资料员每日汇总表&#x27;, &#x27;前置 AI 资料员每日汇总&#x27;]) {<br>  assert.equal(isAiSummaryArchive({ title, createdBy: &#x27;gacct-aid-001&#x27; }, AI_IDS), false,<br>    `title=<span>$</span>{title} 不应命中`);<br>}
+</td></tr></tbody></table>
+<p><strong>关键在于 <code>createdBy</code> 故意设成 AI 账号</strong>——这样第二道闸是放行的，</p>
+<p>测试就精确地只考察「前缀判断对不对」，不会被身份校验掩盖问题。</p>
+<p>如果 <code>createdBy</code> 随便填个人工账号，这条测试会因为身份不符而通过，</p>
+<p><strong>看起来绿了但什么都没测到</strong>。这是写反例时最容易犯的错：</p>
+<p>多个校验条件是「与」关系时，要让其他条件全部通过，才能测出被测条件是否有效。</p>
+<p><strong>② 反例标题要专门构造「前缀碰撞」样本。</strong></p>
+<p>不是随便写几个不像的标题，而是写「和正确前缀只差一两个字」的：</p>
+<p><code>汇总表</code>（多一字）、<code>前置 …</code>（前面多词）、<code>汇总</code>（少了尾部空格和日期）。</p>
+<p>这类样本才是真正能暴露前缀缺陷的。</p>
+<p><strong>③ 判据改了之后，用单元测试做反向验证。</strong></p>
+<p>把代码临时改回 <code>startsWith('AI 资料员每日汇总')</code>（去掉分隔符），</p>
+<p>确认组4-4 变成红色。<strong>如果测试还绿着，说明这条测试是无效的。</strong></p>
+<h1 id="section-11">两条教训的共同点</h1>
+<p>这两条看起来是不同层面的问题（一个关于字段，一个关于字符串），</p>
+<p>但根因是同一个：</p>
+<p class="quote"><strong>判据是「业务意图」和「物理数据」之间的翻译，而翻译必须对着真实数据做一次校验。</strong></p>
+<table>
+<thead><tr><th></th><th>教训一</th><th>教训二</th></tr></thead>
+<tbody>
+<tr><td>错在哪</td><td>把需求原话当代码</td><td>把字段格式的一部分当全部</td></tr>
+<tr><td>后果</td><td>删 0 条（静默失效）</td><td>删多了（误删人工数据）</td></tr>
+<tr><td>谁能发现</td><td>dry-run 命中数与预期对照</td><td><strong>只有单元测试</strong></td></tr>
+<tr><td>防住的办法</td><td>先普查字段，一集合一判据</td><td>用完整格式 + 第二条校验</td></tr>
+</tbody></table>
+<p>两条都指向同一个操作纪律：</p>
+<p><strong>写完判据，先看「命中多少」是否符合预期，再看「不该命中的有没有命中」。</strong></p>
+<p>前者靠 dry-run，后者只能靠构造样本的单元测试。两者缺一不可。</p>
+<h1 id="section-12">可直接复用的检查清单</h1>
+<p>写任何批量删除/迁移脚本时，逐项过一遍：</p>
+<ul><li>[ ] <strong>字段普查</strong>：每个待清理集合打印一条样本的全部 key，确认标记字段真实存在</li><li>[ ] <strong>意图翻译表</strong>：把「业务意图 → 各集合的物理判据」列成表，写进脚本注释</li><li>[ ] <strong>一判据一函数</strong>：每个集合一个具名函数，不合并成大 switch</li><li>[ ] <strong>标记优先</strong>：能用布尔位/枚举就不用文本匹配</li><li>[ ] <strong>文本判据加第二道闸</strong>：前缀/包含匹配必须再校验一个独立字段</li><li>[ ] <strong>保守默认</strong>：类型不对、字段缺失、集合为空 → 返回 <code>false</code>（不删）</li><li>[ ] <strong>正例 + 反例</strong>：每个判据至少一个反例，反例要专门构造「只差一点」的样本</li><li>[ ] <strong>多条件测试技巧</strong>：判据是「与」关系时，让其他条件全部通过，只考察被侧条件</li><li>[ ] <strong>dry-run 对照预期</strong>：命中数 ≠ 预期数时，先怀疑判据，不要怀疑数据</li><li>[ ] <strong>保留侧核对</strong>：删完不只看删了多少，还要看该留的还剩多少</li><li>[ ] <strong>反向验证</strong>：临时破坏判据，确认测试真的会红</li></ul>
+<h1 id="section-13">相关文件</h1>
+<table>
+<thead><tr><th>文件</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/cleanup_ai_workflow_20261209.mjs</code></td><td>判据实现 + 头部第二节说明「为什么不用统一规则」</td></tr>
+<tr><td><code>tests/test_cleanup_judgement_v2.mjs</code></td><td>16 项判据测试（4 组正例 + 反例）</td></tr>
+<tr><td><code>docs/AI工作流清理执行记录_20261209_v1.md</code></td><td>本次实际执行结果</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

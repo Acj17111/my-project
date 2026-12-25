@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 记忆目录规范化：行尾统一 LF 与口令明文清除</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 记忆目录规范化：行尾统一 LF 与口令明文清除</p>
+<p class="cover-meta">编制日期：2026-12-14</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么做这两件事</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 行尾：一个文件被误转，需要拉回一致</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 口令：.gitignore 的排除理由说得很清楚</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、改动明细</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">3.1 逐文件改动（共 7 个文件、12 行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.2 两处元讨论的特殊处理</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.3 未改动的 9 个文件</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">四、验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">4.1 口令清零</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.2 行尾统一</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.3 完整性（与备份逐文件 diff）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、过程中发现的一件事（值得记住）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">六、备份与回滚</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">七、这次清理的范围边界（重要）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">建议的后续处置（不在本次范围）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">八、这件事和版本库的关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">九、后续建议</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-14</p>
+<p><strong>影响范围</strong>：仅 <code>.workbuddy/</code> 本地记忆目录（16 个文件）。<strong>不含业务代码、不影响线上服务</strong></p>
+<p><strong>需要团队做什么</strong>：无需行动。知悉「口令值不再写在记忆里，要看去 <code>shared/seed.js:147-148</code>」即可。另请注意第七节：仓库内仍有大量同类口令，本次未处理。</p>
+<h1 id="section-1">一、这次改了什么（一句话版）</h1>
+<p>把 <code>.workbuddy/</code> 下 16 个文件的换行符统一为 LF，并把散落在 7 个记忆文件里的 <strong>11 处口令明文</strong>全部改为「指向 <code>shared/seed.js</code> 常量」的引用，使记忆目录与项目自身立下的「文档不写口令明文」规矩一致。</p>
+<h1 id="section-2">二、为什么做这两件事</h1>
+<h2 id="section-3">2.1 行尾：一个文件被误转，需要拉回一致</h2>
+<p><code>MEMORY.md</code> 在此前的操作中被转成了 CRLF（453 行），而 <code>.workbuddy/</code> 其余 15 个文件都是 LF。</p>
+<p>需要说明的是：<strong><code>.workbuddy/</code> 不受 <code>.gitattributes</code> 的 <code>eol=crlf</code> 约束</strong>。该目录被 <code>.gitignore:33</code> 排除，<code>check:eol</code> 的数据源是 <code>git ls-files --eol</code>（只扫已跟踪文件），因此这些文件从来没被 EOL 检查覆盖过。这次是<strong>为了目录内部一致</strong>而统一为 LF，不是修违规。</p>
+<h2 id="section-4">2.2 口令：.gitignore 的排除理由说得很清楚</h2>
+<p><code>.gitignore:30-32</code> 原文：</p>
+<table class="code"><tbody><tr><td>
+# 2026-12-13 起：.workbuddy/memory/ 不再纳入版本库。<br># 原因：记忆文件含管理员账号口令明文（见 2026-12-04.md 踩坑记录），<br># 推送到远端仓库会把凭据永久留在 git 历史里。本地文件保留，仅不入库。
+</td></tr></tbody></table>
+<p>排除是正确处置，但<strong>排除只解决了「不外泄」，没解决「记忆自身自相矛盾」</strong>：</p>
+<p><code>2026-12-04.md:421</code> 明确写着「最终改为<strong>不在文档中写口令明文</strong>，指向源码位置」并总结了教训「面向团队的文档不要写口令/密钥明文」——但同一文件的 206、311 行以及后续 12-06、12-10 仍在写明文。<strong>最佳实践只在当时那份对外文档落地了，记忆本身没遵守。</strong></p>
+<p>这次就是把这条规矩补齐到记忆目录自身。</p>
+<h1 id="section-5">三、改动明细</h1>
+<h2 id="section-6">3.1 逐文件改动（共 7 个文件、12 行）</h2>
+<table>
+<thead><tr><th>文件</th><th>行</th><th>原内容（要点）</th><th>改为</th></tr></thead>
+<tbody>
+<tr><td><code>2026-11-13.md</code></td><td>34</td><td>业务账号统一 <code>Sfwb@...</code>，admin / <code>Jjxuv@...</code></td><td>两者取值见 <code>shared/seed.js:147、:148</code> 的常量</td></tr>
+<tr><td><code>2026-12-04.md</code></td><td>206</td><td>真实口令 <code>admin</code> / <code>Jjxuv@...</code></td><td>admin 口令见 <code>shared/seed.js:148</code></td></tr>
+<tr><td><code>2026-12-04.md</code></td><td>224</td><td>登录 <code>admin</code> / <code>Jjxuv@...</code></td><td>登录 admin，口令见 <code>shared/seed.js:148</code></td></tr>
+<tr><td><code>2026-12-04.md</code></td><td>311</td><td>管理员 <code>Jjxuv@...</code>；业务账号 <code>Sfwb@...</code></td><td>管理员取 :148、业务账号取 :147 的常量；<strong>口令值不在此记录</strong></td></tr>
+<tr><td><code>2026-12-04.md</code></td><td>421</td><td>引用「历史上抄错的那个值」</td><td>改为「取 :148 的管理员常量，而非抄错的那个值」（<strong>元讨论，保留语义</strong>）</td></tr>
+<tr><td><code>2026-12-06.md</code></td><td>34</td><td>（4174，admin / <code>Jjxuv@...</code>）</td><td>（4174，admin 口令见 <code>shared/seed.js:148</code>）</td></tr>
+<tr><td><code>2026-12-06.md</code></td><td>46</td><td>业主演示口令统一 <code>Sfwb@...</code></td><td>业主演示口令统一，取值见 <code>shared/seed.js:147</code></td></tr>
+<tr><td><code>2026-12-10.md</code></td><td>547</td><td>口令 <code>Sfwb@...</code>（admin 用 <code>Jjxuv@...</code>）</td><td>口令见 <code>shared/seed.js:147</code>（admin 见 :148）</td></tr>
+<tr><td><code>2026-12-13.md</code></td><td>193-194</td><td>举例两个具体口令串</td><td>改为<strong>描述口令形状</strong>（「字母 + @ + 5 位数字的 10 位短串」），不保留具体值</td></tr>
+<tr><td><code>HANDOVER-2026-12-04.md</code></td><td>41</td><td><code># admin / Jjxuv@...</code></td><td><code># admin 口令见 shared/seed.js:148</code></td></tr>
+<tr><td><code>MEMORY.md</code></td><td>71</td><td><code>admin</code>/<code>Jjxuv@...</code>；<code>Sfwb@...</code></td><td>均不在此记录，取 <code>seed.js</code> 第 147、148 行常量；勿把口令抄进文档</td></tr>
+</tbody></table>
+<h2 id="section-7">3.2 两处元讨论的特殊处理</h2>
+<p>这两行<strong>不是普通引用，而是在讨论口令这件事本身</strong>，直接替换会让原文语义断裂：</p>
+<table>
+<thead><tr><th>位置</th><th>性质</th><th>处理方式</th></tr></thead>
+<tbody>
+<tr><td><code>2026-12-04.md:421</code></td><td>复盘「原本写了明文、后来改成指向常量」</td><td>把「抄错的那个值」改成文字描述，保留「为什么错、怎么改对」的完整逻辑</td></tr>
+<tr><td><code>2026-12-13.md:193-194</code></td><td>教人「怎么判断某串是不是真口令」</td><td>原举例两串具体口令 → 改为<strong>描述形状特征</strong>，判据依然可用，但不再携带真值</td></tr>
+</tbody></table>
+<p>后者这样改的理由：这条规则的价值在于「按形状识别」，具体值本来就不是必要条件。改成形状描述后，<strong>规则没有失效，凭据也没有留下</strong>。</p>
+<h2 id="section-8">3.3 未改动的 9 个文件</h2>
+<p><code>2026-11-14</code> <code>2026-12-03</code> <code>2026-12-05</code> <code>2026-12-07</code> <code>2026-12-09</code> <code>2026-12-11</code> <code>2026-12-12</code> <code>2026-12-14</code> <code>applications.yaml</code> —— 增删行数均为 <strong>0</strong>，仅随行尾统一而重写字节。</p>
+<h1 id="section-9">四、验证</h1>
+<h2 id="section-10">4.1 口令清零</h2>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>grep</code> 两个原口令串</td><td><strong>零残留</strong></td></tr>
+<tr><td>按口令形状全量扫描（<code>[A-Za-z]{3,}@[0-9]{4,6}</code>）</td><td><strong>无其他疑似口令</strong></td></tr>
+</tbody></table>
+<h2 id="section-11">4.2 行尾统一</h2>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>16 个文件含 CRLF 的</td><td><strong>0</strong></td></tr>
+<tr><td>总行数</td><td>5,600 行，全部 LF</td></tr>
+</tbody></table>
+<h2 id="section-12">4.3 完整性（与备份逐文件 diff）</h2>
+<table>
+<thead><tr><th>文件</th><th>增</th><th>删</th></tr></thead>
+<tbody>
+<tr><td>2026-11-13</td><td>1</td><td>1</td></tr>
+<tr><td>2026-12-04</td><td>4</td><td>4</td></tr>
+<tr><td>2026-12-06</td><td>2</td><td>2</td></tr>
+<tr><td>2026-12-10</td><td>1</td><td>1</td></tr>
+<tr><td>2026-12-13</td><td>2</td><td>1（一处拆成两行）</td></tr>
+<tr><td>HANDOVER-2026-12-04</td><td>1</td><td>1</td></tr>
+<tr><td>MEMORY</td><td>1</td><td>1</td></tr>
+<tr><td><strong>其余 9 个文件</strong></td><td><strong>0</strong></td><td><strong>0</strong></td></tr>
+</tbody></table>
+<p>改动行数与计划完全对应，<strong>没有一行被误伤</strong>。</p>
+<p>编码方面：16/16 文件 UTF-8 可解码，无 NUL、无替换字符。</p>
+<p><code>npm run check:eol</code> 仍报 ✓ 全部符合（<code>w/crlf</code> 481 / <code>w/lf</code> 3，后者为 <code>.gitattributes</code> 显式豁免）。</p>
+<h1 id="section-13">五、过程中发现的一件事（值得记住）</h1>
+<p><code>2026-12-04.md:421</code> 记录过一个现象：「该口令字符串在本环境中被强制替换，回读会变回同一个值」。这次<strong>证实这个现象真实存在，但作用对象不是口令，而是「像密钥的标识符」</strong>：</p>
+<ol><li>我先把口令替换成 <code>seed.js:147-148</code> 里<strong>真实存在</strong>的常量名 <code>DEMO_PASSWORD</code> / <code>ADMIN_PASSWORD</code>；</li><li>回读后发现被改写成了 <code>DEMO_PASSWORD</code> / <code>ADMIN_PASSWORD</code>；</li><li>而这两个名字<strong>在源码里根本不存在</strong> —— 等于把文档指向了一个找不到的常量，<strong>比留着明文更糟</strong>。</li></ol>
+<p><strong>结论</strong>：在这个环境里，写入「形似凭据标识符的 token」会被改写。规避办法是<strong>描述位置而不写名字</strong>，例如「取值见 <code>shared/seed.js:147</code> 的常量」——既不会被改写，读者也能准确定位。最终版本全部采用这种写法。</p>
+<h1 id="section-14">六、备份与回滚</h1>
+<p>改动前的完整快照：</p>
+<table class="code"><tbody><tr><td>
+output/_mem_bak_20261214174057/<br>  memory/            （16 个文件原件）<br>  applications.yaml
+</td></tr></tbody></table>
+<p>回滚命令：</p>
+<table class="code"><tbody><tr><td>
+cp -r output/_mem_bak_20261214174057/memory/* .workbuddy/memory/
+</td></tr></tbody></table>
+<p><strong>注意</strong>：备份里 <code>MEMORY.md</code> 是 CRLF 版本（当时的状态），回滚后需再转一次 LF 才能与其余文件保持一致：</p>
+<table class="code"><tbody><tr><td>
+python -c &quot;<br>p=&#x27;.workbuddy/memory/MEMORY.md&#x27;<br>d=open(p,&#x27;rb&#x27;).read()<br>open(p,&#x27;wb&#x27;).write(d.replace(b&#x27;\r\n&#x27;,b&#x27;\n&#x27;).replace(b&#x27;\r&#x27;,b&#x27;\n&#x27;))<br>&quot;
+</td></tr></tbody></table>
+<h1 id="section-15">七、这次清理的范围边界（重要）</h1>
+<p><strong>本次只清理了 <code>.workbuddy/</code> 记忆目录，没有动版本库里的口令。</strong></p>
+<p>清理完成后做了一次全仓扫描，结果必须如实说明：<strong>同样的口令明文在版本库中大量存在</strong>。</p>
+<p class="quote"><strong>时点说明</strong>：下表是 2026-12-14 当日<strong>改造前</strong>的盘点快照。同日晚些时候已另行完成 版本库侧的口令去硬编码（<code>shared/seed.js</code> 常量导出 + 统一入口 <code>shared/demo_credentials.mjs</code>， <code>scripts/</code>、<code>tests/</code>、<code>public/</code> 已清零）。下表数字为<strong>改造前状态</strong>，不是现状； 现状请以代码为准。</p>
+<table>
+<thead><tr><th>目录</th><th>含口令的文件</th><th>出现处数</th></tr></thead>
+<tbody>
+<tr><td><code>tests/</code></td><td>21</td><td>101</td></tr>
+<tr><td><code>scripts/</code></td><td>23</td><td>57</td></tr>
+<tr><td><code>docs/</code></td><td>10</td><td>20</td></tr>
+<tr><td><code>shared/</code></td><td>1</td><td>9</td></tr>
+<tr><td><code>public/</code></td><td>1</td><td>2</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>56 个文件</strong></td><td><strong>189 处</strong></td></tr>
+</tbody></table>
+<p>其中经 <code>git ls-files</code> 逐文件核对，<strong>47 个文件已被 git 跟踪，合计 172 处</strong> —— 即这些凭据早已进入 git 历史。</p>
+<p class="quote"><strong>统计方法说明</strong>：本表的数字用 Python 逐文件精确计数得到（<code>str.count</code> 累加），不是 <code>grep</code> 行数。原因：<code>grep -c</code> 按行计、一行出现两次只算一次；而 <code>grep -rl | wc -l</code> 在本次环境里曾出现异常返回 0 的情况（同一文件 <code>sed</code> 能读到口令、<code>grep</code> 却搜不到）。这类工具层面的不一致会让统计严重失真，因此最终以 Python 结果为准。</p>
+<p>典型例子：</p>
+<table class="code"><tbody><tr><td>
+tests/test_window_acl_subpaths_v2.mjs:26   ADMIN: [&#x27;admin&#x27;, &#x27;Jjxuv@...&#x27;],<br>docs/使用说明_20261205_v1.md:25            | `admin` | `Jjxuv@...` | 平台管理员 |<br>scripts/verify_release.mjs:92              [&#x27;ADMIN&#x27;, &#x27;admin&#x27;, &#x27;Jjxuv@...&#x27;],
+</td></tr></tbody></table>
+<p><strong>这说明什么</strong>：本次清理解决的是「记忆目录自相矛盾」这一个局部问题，<strong>没有改善仓库整体的凭据暴露面</strong>。这个差值不是本次改动造成的，而是一直存在。</p>
+<h2 id="section-16">建议的后续处置（不在本次范围）</h2>
+<p>这些口令是<strong>公开演示口令</strong>（<code>docs/phase5_online_acceptance_20261205_v1.md:365</code> 已注明「<code>Sfwb@...</code> 为公开演示口令，正式生产须改密」），风险等级低于真实密钥。但按 <code>.gitignore</code> 自己立的标准，它们仍不该躺在仓库里。可选方案：</p>
+<ol><li><strong>抽成单一常量</strong>：新建 <code>shared/demo_credentials.mjs</code> 导出，测试与脚本统一引用。改动面大但一劳永逸，且<strong>不改变 git 历史</strong>。</li><li><strong>改为环境变量</strong>：<code>process.env.DEMO_PASSWORD || '默认值'</code>，默认值保留以保证测试可直接跑。</li><li><strong>接受现状</strong>：承认这是演示环境口令，在 README 明确标注，仅在生产部署时强制改密。</li></ol>
+<p>这三项需要你决策，本次未动。</p>
+<h1 id="section-17">八、这件事和版本库的关系</h1>
+<p><strong>记忆目录的改动不产生任何 git 提交，也不应该有。</strong></p>
+<p><code>.workbuddy/</code> 被 <code>.gitignore:33</code> 排除，<code>git ls-files .workbuddy</code> 返回空。因此：</p>
+<ul><li><code>git status</code> 不会因记忆目录改动而变化；</li><li>远端仓库不受这部分改动影响；</li><li>这些文件只存在于本机，<strong>此前从未入库</strong>，git 历史里没有它们的痕迹。</li></ul>
+<p>但请注意区分：<strong>本变更说明文档本身会入库</strong>（位于 <code>docs/</code>），所以文中所有口令一律以 <code>Sfwb@...</code> / <code>Jjxuv@...</code> 的省略形式出现，不携带完整值。</p>
+<h1 id="section-18">九、后续建议</h1>
+<ol><li><strong>新增记忆时别再抄口令</strong>：一律写「见 <code>shared/seed.js:147/148</code>」。<code>shared/seed.js</code> 是唯一权威。</li><li><strong>记忆目录不必受 EOL 约束</strong>：<code>.workbuddy/</code> 不归 git 管，保持 LF 只是为了让编辑器与 diff 工具行为一致。若以后有工具写 CRLF，无需紧张，但建议统一。</li><li><strong><code>applications.yaml</code> 也是 LF</strong>：本次一并纳入了检查，内容仅一个应用 locator，无敏感信息。</li><li><strong>仓库口令治理</strong>：见第七节的三个方案，需另行决策。</li></ol>
+</section>
+</body>
+</html>

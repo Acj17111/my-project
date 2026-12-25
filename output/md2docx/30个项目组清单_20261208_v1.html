@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>30 个项目组清单（最终输出基准）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">30 个项目组清单（最终输出基准）</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、数量校验</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、30 组明细（按编号排序，便于逐条核对）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、状态分布</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、席位构成说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、历史数据说明（重要）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">六、核对方式</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>生成时间</td><td>2026-12-08 18:06（GMT+8）</td></tr>
+<tr><td>数量标准</td><td><strong>30 组</strong>（PG-001 ~ PG-030）</td></tr>
+<tr><td>数据来源</td><td><code>GET /api/groups</code> 实时拉取（admin 身份，分 2 页取全）</td></tr>
+<tr><td>校验结果</td><td>编号严格等于 PG-001~PG-030，<strong>无缺号、无重复、无多余</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、数量校验</h1>
+<table>
+<thead><tr><th>校验项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>接口返回 <code>total</code></td><td><strong>30</strong></td></tr>
+<tr><td>实际拉取条目</td><td>30</td></tr>
+<tr><td>去重后条目</td><td>30</td></tr>
+<tr><td>编号序列是否等于 PG-001~PG-030</td><td><strong>是</strong></td></tr>
+<tr><td>是否存在重复编号</td><td>否</td></tr>
+<tr><td>最大编号</td><td>PG-030（无 PG-031 及以后）</td></tr>
+</tbody></table>
+<h1 id="section-2">二、30 组明细（按编号排序，便于逐条核对）</h1>
+<table>
+<thead><tr><th>#</th><th>编号</th><th>名称</th><th>区域</th><th>状态</th><th>成员数</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>PG-001</strong></td><td>PG-001 杭州·滨江 全屋整装项目组</td><td>杭州·滨江</td><td>已竣工</td><td>10</td></tr>
+<tr><td>2</td><td><strong>PG-002</strong></td><td>PG-002 杭州·余杭 全屋整装项目组</td><td>杭州·余杭</td><td>筹备中</td><td>10</td></tr>
+<tr><td>3</td><td><strong>PG-003</strong></td><td>PG-003 杭州·西湖 全屋整装项目组</td><td>杭州·西湖</td><td>筹备中</td><td>10</td></tr>
+<tr><td>4</td><td><strong>PG-004</strong></td><td>PG-004 杭州·拱墅 全屋整装项目组</td><td>杭州·拱墅</td><td>施工中</td><td>10</td></tr>
+<tr><td>5</td><td><strong>PG-005</strong></td><td>PG-005 杭州·上城 全屋整装项目组</td><td>杭州·上城</td><td>施工中</td><td>10</td></tr>
+<tr><td>6</td><td><strong>PG-006</strong></td><td>PG-006 杭州·萧山 全屋整装项目组</td><td>杭州·萧山</td><td>已竣工</td><td>10</td></tr>
+<tr><td>7</td><td><strong>PG-007</strong></td><td>PG-007 杭州·临平 全屋整装项目组</td><td>杭州·临平</td><td>施工中</td><td>10</td></tr>
+<tr><td>8</td><td><strong>PG-008</strong></td><td>PG-008 杭州·钱塘 全屋整装项目组</td><td>杭州·钱塘</td><td>维保中</td><td>10</td></tr>
+<tr><td>9</td><td><strong>PG-009</strong></td><td>PG-009 杭州·富阳 全屋整装项目组</td><td>杭州·富阳</td><td>筹备中</td><td>10</td></tr>
+<tr><td>10</td><td><strong>PG-010</strong></td><td>PG-010 杭州·临安 全屋整装项目组</td><td>杭州·临安</td><td>施工中</td><td>10</td></tr>
+<tr><td>11</td><td><strong>PG-011</strong></td><td>PG-011 杭州·滨江 全屋整装项目组</td><td>杭州·滨江</td><td>已归档</td><td>10</td></tr>
+<tr><td>12</td><td><strong>PG-012</strong></td><td>PG-012 杭州·余杭 全屋整装项目组</td><td>杭州·余杭</td><td>已竣工</td><td>10</td></tr>
+<tr><td>13</td><td><strong>PG-013</strong></td><td>PG-013 杭州·西湖 全屋整装项目组</td><td>杭州·西湖</td><td>施工中</td><td>10</td></tr>
+<tr><td>14</td><td><strong>PG-014</strong></td><td>PG-014 杭州·拱墅 全屋整装项目组</td><td>杭州·拱墅</td><td>施工中</td><td>10</td></tr>
+<tr><td>15</td><td><strong>PG-015</strong></td><td>PG-015 杭州·上城 全屋整装项目组</td><td>杭州·上城</td><td>筹备中</td><td>10</td></tr>
+<tr><td>16</td><td><strong>PG-016</strong></td><td>PG-016 杭州·萧山 全屋整装项目组</td><td>杭州·萧山</td><td>维保中</td><td>10</td></tr>
+<tr><td>17</td><td><strong>PG-017</strong></td><td>PG-017 杭州·临平 全屋整装项目组</td><td>杭州·临平</td><td>施工中</td><td>10</td></tr>
+<tr><td>18</td><td><strong>PG-018</strong></td><td>PG-018 杭州·钱塘 全屋整装项目组</td><td>杭州·钱塘</td><td>已竣工</td><td>10</td></tr>
+<tr><td>19</td><td><strong>PG-019</strong></td><td>PG-019 杭州·富阳 全屋整装项目组</td><td>杭州·富阳</td><td>施工中</td><td>10</td></tr>
+<tr><td>20</td><td><strong>PG-020</strong></td><td>PG-020 杭州·临安 全屋整装项目组</td><td>杭州·临安</td><td>施工中</td><td>10</td></tr>
+<tr><td>21</td><td><strong>PG-021</strong></td><td>PG-021 杭州·滨江 全屋整装项目组</td><td>杭州·滨江</td><td>筹备中</td><td>10</td></tr>
+<tr><td>22</td><td><strong>PG-022</strong></td><td>PG-022 杭州·余杭 全屋整装项目组</td><td>杭州·余杭</td><td>已归档</td><td>10</td></tr>
+<tr><td>23</td><td><strong>PG-023</strong></td><td>PG-023 杭州·西湖 全屋整装项目组</td><td>杭州·西湖</td><td>施工中</td><td>10</td></tr>
+<tr><td>24</td><td><strong>PG-024</strong></td><td>PG-024 杭州·拱墅 全屋整装项目组</td><td>杭州·拱墅</td><td>维保中</td><td>10</td></tr>
+<tr><td>25</td><td><strong>PG-025</strong></td><td>PG-025 杭州·上城 全屋整装项目组</td><td>杭州·上城</td><td>施工中</td><td>10</td></tr>
+<tr><td>26</td><td><strong>PG-026</strong></td><td>PG-026 杭州·萧山 全屋整装项目组</td><td>杭州·萧山</td><td>施工中</td><td>10</td></tr>
+<tr><td>27</td><td><strong>PG-027</strong></td><td>PG-027 杭州·临平 全屋整装项目组</td><td>杭州·临平</td><td>筹备中</td><td>10</td></tr>
+<tr><td>28</td><td><strong>PG-028</strong></td><td>PG-028 杭州·钱塘 全屋整装项目组</td><td>杭州·钱塘</td><td>施工中</td><td>10</td></tr>
+<tr><td>29</td><td><strong>PG-029</strong></td><td>PG-029 杭州·富阳 全屋整装项目组</td><td>杭州·富阳</td><td>施工中</td><td>10</td></tr>
+<tr><td>30</td><td><strong>PG-030</strong></td><td>PG-030 杭州·临安 全屋整装项目组</td><td>杭州·临安</td><td>已竣工</td><td>10</td></tr>
+</tbody></table>
+<h1 id="section-3">三、状态分布</h1>
+<table>
+<thead><tr><th>状态</th><th>组数</th></tr></thead>
+<tbody>
+<tr><td>施工中</td><td>14</td></tr>
+<tr><td>筹备中</td><td>6</td></tr>
+<tr><td>已竣工</td><td>5</td></tr>
+<tr><td>维保中</td><td>3</td></tr>
+<tr><td>已归档</td><td>2</td></tr>
+</tbody></table>
+<p>合计：<strong>30 组</strong></p>
+<h1 id="section-4">四、席位构成说明</h1>
+<p>每组 <code>memberCount</code> 均为 <strong>10</strong>，与 <code>designatedMembers</code> 字段逐项对应：</p>
+<table>
+<thead><tr><th>席位</th><th>字段</th><th>人数</th></tr></thead>
+<tbody>
+<tr><td>业主</td><td><code>ownerId</code></td><td>1</td></tr>
+<tr><td>项目管理员</td><td><code>projectAdminId</code></td><td>1</td></tr>
+<tr><td>设计师</td><td><code>designId</code></td><td>1</td></tr>
+<tr><td>监理</td><td><code>supervisorId</code></td><td>1</td></tr>
+<tr><td>供应商</td><td><code>supplierIds</code></td><td>2</td></tr>
+<tr><td>施工方</td><td><code>contractorIds</code></td><td>2</td></tr>
+<tr><td>AI 预算员</td><td><code>aiBudgetIds</code></td><td>1</td></tr>
+<tr><td>AI 资料员</td><td><code>aiDocIds</code></td><td>1</td></tr>
+<tr><td><strong>合计</strong></td><td></td><td><strong>10</strong></td></tr>
+</tbody></table>
+<p class="quote"><code>memberCount=10</code> 为准确值，非占位。</p>
+<h1 id="section-5">五、历史数据说明（重要）</h1>
+<p>本项目曾于 2026-12-04 完成「<strong>90 组 → 30 组</strong>」基线迁移。</p>
+<p>下列位置仍可能残留「90 组」的表述，<strong>均属历史记录，不应作为当前数量依据</strong>：</p>
+<table>
+<thead><tr><th>位置</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>docs/云端迁移报告_90组转30组_20261204_v1.md</code></td><td>迁移过程记录，90 是迁移前状态</td></tr>
+<tr><td><code>docs/phase1_architecture_20261205_v1.md</code> 等阶段文档</td><td>迁移前编写</td></tr>
+<tr><td><code>temp_20261201_01</code>（UI 套件）徽标</td><td>设计稿上的过时数字</td></tr>
+<tr><td><code>temp_20261202_01</code>（演示系统）</td><td><strong>独立系统，90 组（G-001~G-090），与本项目无关</strong></td></tr>
+</tbody></table>
+<p><strong>当前唯一有效的数量基准：30 组，PG-001 ~ PG-030。</strong></p>
+<h1 id="section-6">六、核对方式</h1>
+<table class="code"><tbody><tr><td>
+# 直接查总数<br>curl -s http://127.0.0.1:4174/api/health | jq &#x27;.data.groups&#x27;      # 期望 30<br>&nbsp;<br># 拉取完整清单（需先登录取 token）<br>curl -s &quot;http://127.0.0.1:4174/api/groups?page=1&amp;size=20&quot; -H &quot;Authorization: Bearer $TOKEN&quot;<br>curl -s &quot;http://127.0.0.1:4174/api/groups?page=2&amp;size=20&quot; -H &quot;Authorization: Bearer $TOKEN&quot;
+</td></tr></tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-08</p>
+</section>
+</body>
+</html>

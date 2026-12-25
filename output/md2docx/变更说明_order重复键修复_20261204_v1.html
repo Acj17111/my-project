@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 云端 __order 重复键修复（BUG-2026-1204-01）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 云端 __order 重复键修复（BUG-2026-1204-01）</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一句话</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">故障现象</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">根因</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">改动清单（4 个文件）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">① shared/cloud_store.js — 核心修复</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">② scripts/backup_cloud_snapshot.mjs — 消除产物的触发条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">③ scripts/restore_cloud_snapshot.mjs — 双格式兼容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">④ shared/engine.js — 移除冗余修复</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">验证结果</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">对团队的影响</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-11">✅ 不需要改的</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">⚠️ 需要注意的</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">两条值得记住的经验</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">相关文件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">当前线上状态</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote"><strong>给团队的一页速览</strong>。完整分析见 <code>docs/缺陷修复报告_order重复键21000_20261204_v1.md</code></p>
+<table>
+<tbody>
+<tr><td><strong>日期</strong></td><td>2026-12-04</td></tr>
+<tr><td><strong>严重度</strong></td><td>P1 —— 数据恢复链路不可用</td></tr>
+<tr><td><strong>状态</strong></td><td>✅ 已修复，端到端验证通过，已上云端</td></tr>
+<tr><td><strong>影响范围</strong></td><td>云端还原、<code>/api/admin/import</code>、<code>reset()</code>、备份文件格式</td></tr>
+<tr><td><strong>需要谁注意</strong></td><td>所有涉及数据导入/导出/备份还原的同学</td></tr>
+</tbody></table>
+<h1 id="section-1">一句话</h1>
+<p>云端 <code>app_meta</code> 的 <code>__order</code> 键在写入时被<strong>重复提交两次</strong>，触发 Postgres 唯一约束报错，导致<strong>备份还原和"导出→导入"失败</strong>。现已从<strong>生产侧 + 消费侧双向根治</strong>。</p>
+<h1 id="section-2">故障现象</h1>
+<p>执行云端还原时最后一步报错：</p>
+<table class="code"><tbody><tr><td>
+DATABASE_21000: ON CONFLICT DO UPDATE command cannot affect row a second time
+</td></tr></tbody></table>
+<p>此时 <code>records</code> 已全部写入成功，但 <code>app_meta</code> 仍是旧值 → <strong>数据与元数据不一致</strong>。</p>
+<h1 id="section-3">根因</h1>
+<p><code>shared/cloud_store.js</code> 的 <code>_drain()</code> 有<strong>两处</strong>向 <code>metaUpserts</code> 推送，当文档本身含 <code>__order</code> 时会<strong>重复</strong>：</p>
+<table>
+<thead><tr><th>行</th><th>行为</th></tr></thead>
+<tbody>
+<tr><td><code>:499</code></td><td>遍历文档非数组键，把 <code>__order</code> 当普通元数据收进第 1 份</td></tr>
+<tr><td><code>:540</code></td><td>依数组顺序<strong>自动重建</strong> <code>__order</code>，再 push 第 2 份</td></tr>
+</tbody></table>
+<p><strong>同一个 key 在一条 upsert 里出现两次 → 21000。</strong></p>
+<p><strong>为什么平时不报</strong>：<code>load()</code> 会把 <code>__order</code> 合并进数组顺序后<strong>从文档剥离</strong>，正常业务路径不会带它。只有<strong>含 <code>__order</code> 的快照</strong>（备份文件、旧版导出、手工构造）才会触发。</p>
+<h1 id="section-4">改动清单（4 个文件）</h1>
+<h2 id="section-5">① shared/cloud_store.js — 核心修复</h2>
+<p><code>replace()</code> 和 <code>reset()</code> 在入口处统一剔除：</p>
+<table class="code"><tbody><tr><td>
+replace(next) {<br>  const doc = clone(next);<br>  if (doc &amp;&amp; typeof doc === &#x27;object&#x27; &amp;&amp; !Array.isArray(doc)) {<br>    delete doc[META_ORDER_KEY];   // ← 由 _drain 重建，不需外部传入<br>    delete doc.__meta;            // ← 备份脚本的元信息容器，非真实业务键<br>  }<br>  this.data = ensureV2Collections(doc);<br>  ...<br>}
+</td></tr></tbody></table>
+<p class="quote"><strong>修在这里而非各调用方</strong>：所有调用方（含未来新增）自动免疫。<code>clone()</code> 是深拷贝，不影响调用方原始对象。</p>
+<h2 id="section-6">② scripts/backup_cloud_snapshot.mjs — 消除产物的触发条件</h2>
+<p><strong>改前</strong>：<code>doc.__order = rawOrder</code>（混进顶层业务键，备份文件"自带雷"）</p>
+<p><strong>改后</strong>：<code>doc.__meta.__order = rawOrder</code>（放进独立容器）</p>
+<p><strong>效果</strong>：顶层不再有 <code>__order</code>，<strong>任何消费方（含未修复的旧工具）拿到这份备份都不会炸</strong>。</p>
+<h2 id="section-7">③ scripts/restore_cloud_snapshot.mjs — 双格式兼容</h2>
+<p>同时识别两种快照形态，日志会明确提示：</p>
+<table>
+<thead><tr><th>格式</th><th>来源</th><th>日志</th></tr></thead>
+<tbody>
+<tr><td>顶层 <code>__order</code></td><td>旧备份</td><td><code>已剔除 __order（顶层旧格式）</code></td></tr>
+<tr><td><code>__meta.__order</code></td><td>新备份</td><td><code>已剔除 __order（__meta 新格式）</code></td></tr>
+</tbody></table>
+<p><strong>旧备份无需迁移，直接可用。</strong></p>
+<h2 id="section-8">④ shared/engine.js — 移除冗余修复</h2>
+<p><code>/api/admin/import</code> 恢复为 <code>this.store.replace(snap)</code>（剔除已在 <code>replace()</code> 内统一处理，避免两处维护）。</p>
+<h1 id="section-9">验证结果</h1>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>真实"导出→导入"闭环（注入 <code>__order</code>）</td><td>✅ <strong>HTTP 200</strong>，无 21000</td></tr>
+<tr><td>新格式备份还原</td><td>✅ 2.8s 成功，<strong>行数 613 vs 快照 613 完全一致</strong></td></tr>
+<tr><td>旧格式备份还原（向后兼容）</td><td>✅ 6.3s 成功，无 21000</td></tr>
+<tr><td>"未修复消费方"朴素调用新备份</td><td>✅ 重复 key <strong>无</strong> → 天然安全</td></tr>
+<tr><td>云端 <code>app_meta</code> 键数</td><td>✅ 仍 8 个，<strong>无 <code>__meta</code> 污染</strong></td></tr>
+<tr><td><code>npm test</code></td><td>✅ <strong>72 项 / 71 通过 / 0 失败 / 1 跳过</strong></td></tr>
+<tr><td>语法检查（4 文件）</td><td>✅ 全部通过</td></tr>
+</tbody></table>
+<h1 id="section-10">对团队的影响</h1>
+<h2 id="section-11">✅ 不需要改的</h2>
+<ul><li><strong>旧备份文件可直接用</strong>，不用重新生成</li><li><strong>业务 API 无任何变化</strong>，前端无需改动</li><li><strong>数据不变</strong>：云端仍是 30 组 / 67 账号 / 270 档案</li></ul>
+<h2 id="section-12">⚠️ 需要注意的</h2>
+<table>
+<thead><tr><th>场景</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>还原前必须停写</strong></td><td>否则停写期间别人写入的行不会被清理（所有权删除机制）</td></tr>
+<tr><td><strong><code>audit</code> / <code>sealedPackages</code> 不会被删</strong></td><td>append-only 设计，回滚后审计会保留并累积</td></tr>
+<tr><td><strong>新备份多了 <code>__meta</code> 容器</strong></td><td>这是有意的，用于隔离 <code>__order</code>；不要手动删除</td></tr>
+</tbody></table>
+<h1 id="section-13">两条值得记住的经验</h1>
+<p><strong>1. 空跑通过 ≠ 写入可用</strong></p>
+<p><code>21000</code> 只在<strong>真实写入</strong>时触发。我最初只做了干跑验证，问题直到实际 <code>--apply</code> 才暴露。</p>
+<p>👉 <strong>脚本开发完要拿真实数据跑一次 <code>--apply</code>，不能只测只读路径。</strong></p>
+<p><strong>2. 防御要做在两侧</strong></p>
+<p>只修消费侧 = 把责任推给下游（备份文件仍是"危险品"）。</p>
+<table>
+<thead><tr><th>只有消费侧</th><th>只有生产侧</th><th><strong>两侧都做（本次）</strong></th></tr></thead>
+<tbody>
+<tr><td>旧备份、第三方快照仍会炸</td><td>历史文件仍危险</td><td>✅ 新旧输入都安全</td></tr>
+</tbody></table>
+<p>👉 <strong>判据：如果文件/数据格式本身携带触发条件，修复必须包含"改变这个格式"，而不只是"改变读取它的代码"。</strong></p>
+<h1 id="section-14">相关文件</h1>
+<table>
+<thead><tr><th>文件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>docs/缺陷修复报告_order重复键21000_20261204_v1.md</code></td><td>完整分析与验证记录</td></tr>
+<tr><td><code>docs/云端全量备份说明_20261204_v1.md</code></td><td>备份/还原操作手册</td></tr>
+<tr><td><code>shared/cloud_store.js</code></td><td>核心修复点（<code>replace()</code> / <code>reset()</code>）</td></tr>
+<tr><td><code>scripts/backup_cloud_snapshot.mjs</code></td><td>备份脚本（新格式）</td></tr>
+<tr><td><code>scripts/restore_cloud_snapshot.mjs</code></td><td>还原脚本（兼容双格式）</td></tr>
+</tbody></table>
+<h1 id="section-15">当前线上状态</h1>
+<table class="code"><tbody><tr><td>
+store: cloud  |  groups=30  accounts=67  archives=270  status=UP
+</td></tr></tbody></table>
+<p>服务运行于 <code>http://127.0.0.1:4174</code>，管理员账号 <code>admin</code>（口令见源码 <code>shared/seed.js:148</code> 的 <code>ADMIN_PASSWORD</code>）。</p>
+<p><em>变更人：团队 lead ｜ 2026-12-04 21:02 ｜ 所有验证均为实测</em></p>
+</section>
+</body>
+</html>

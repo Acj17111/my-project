@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T6 阻塞说明 · P2 / P4（跨外部勾稽）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T6 阻塞说明 · P2 / P4（跨外部勾稽）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论一句话</a></li>
+<li><a href="#section-2">二、P2 / P4 是什么（立项文档 §七 原表）</a></li>
+<li><a href="#section-3">三、阻塞发生的具体条件</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 触发条件</a></li>
+<li><a href="#section-5">3.2 当前状态判定</a></li>
+<li><a href="#section-6">3.3 不阻塞的部分</a></li>
+</ol></li>
+<li><a href="#section-7">四、触发原因（为什么会卡住）</a></li>
+<li><a href="#section-8">五、执行流程（逐环）</a></li>
+<li><a href="#section-9">六、对并发与吞吐的影响（推导，文档无记载）</a></li>
+<li><a href="#section-10">七、解除阻塞的方式</a></li>
+<li><a href="#section-11">八、典型场景示例</a></li>
+<li><a href="#section-12">九、P2 / P4 口径解释（拿去确认用）</a></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">9.1 P2（权威数据源）—— 问「实测工程量从哪来」</a></li>
+<li><a href="#section-14">9.2 P4（谁填 measuredQty）—— 问「谁负责填、谁校验」</a></li>
+<li><a href="#section-15">9.3 一句话问法（可直接发业务方）</a></li>
+<li><a href="#section-16">9.4 确认记录表（填完回写 T6跨外部勾稽立项申请 §七）</a></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">范围：T6「跨外部勾稽」（裁决 3 · 缺口③）立项瓶颈 P2（权威数据源）与 P4（谁填 <code>measuredQty</code>）的<strong>阻塞机制</strong>说明。 依据：<code>docs/T6跨外部勾稽立项申请_20261222_v1.md</code>（§三 第 9 条、§七 审批记录）、<code>docs/AI预算员计划_进度总结_T1-T6_20261221_v1.md</code>、<code>shared/budget_items.js</code>（<code>measuredQty</code>、<code>C13</code>、<code>ITEM_DEVIATION_THRESHOLD</code>）。 口径：本文是<strong>分析文档</strong>，不改代码、不改立项结论；文中「推导」部分为设计层推论，已显式标注。</p>
+<h1 id="section-1">一、结论一句话</h1>
+<p>T6 <strong>审批已过（2026-12-23）、实施未开始</strong>；卡点是 <strong>P2（权威数据源）+ P4（谁填 measuredQty）两项业务前置尚未有书面结论</strong>。</p>
+<p class="quote">⚠ 这是<strong>开工前的前置门（立项等待）</strong>，不是运行时并发阻塞：<code>C13</code> 是同步纯函数，不排队、不持锁、不 I/O、不等待外部数据源。</p>
+<h1 id="section-2">二、P2 / P4 是什么（立项文档 §七 原表）</h1>
+<table>
+<thead><tr><th>编号</th><th>问题</th><th>现状</th><th>影响</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td><strong>P2</strong></td><td>权威数据源是哪个（图纸工程量 / 现场实测 / 结算回传）</td><td>⬜ 仍待确认（业务前置，<strong>缺它不开工</strong>）</td><td>前置依赖，缺它不开工</td><td>§七 第 161 行、§三 第 9 条</td></tr>
+<tr><td><strong>P3</strong></td><td>口径谁定（偏差公式/阈值）</td><td>✅ 按建议采纳（沿用 <code>C13</code> 5%、可覆盖）</td><td>影响 §二 ④</td><td>§七 第 162 行</td></tr>
+<tr><td><strong>P4</strong></td><td>谁填 <code>measuredQty</code></td><td>⬜ 仍待确认（业务前置）</td><td>影响 §二 ①</td><td>§七 第 163 行</td></tr>
+<tr><td><strong>P1</strong></td><td>是否批准立项</td><td>✅ 批准（2026-12-23）</td><td>决定是否进入实施</td><td>§七 第 160 行</td></tr>
+<tr><td><strong>P5</strong></td><td>负责人（谁批、谁验收）</td><td>✅ 用户批 + 用户验收</td><td>流程完整性</td><td>§七 第 164 行</td></tr>
+</tbody></table>
+<p><strong>卡住的只有 P2、P4</strong>；P1/P3/P5 均已通过，不构成阻碍。</p>
+<h1 id="section-3">三、阻塞发生的具体条件</h1>
+<h2 id="section-4">3.1 触发条件</h2>
+<p>进入 <strong>④ → ⑤（实施）</strong> 这道门之前，必须同时满足：</p>
+<ol><li><strong>P2 有结论</strong>：指定了权威数据源（图纸工程量 / 现场实测 / 结算回传，或其他明确系统/接口）；</li><li><strong>P4 有结论</strong>：明确了谁填 <code>measuredQty</code>、谁校验、怎么回传。</li></ol>
+<p><strong>任一未定 → ⑤ 实施不启动</strong>（=「缺它不开工」）。</p>
+<h2 id="section-5">3.2 当前状态判定</h2>
+<table>
+<thead><tr><th>步骤</th><th>状态</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>① 需求提出</td><td>✅ 已完成</td><td><code>AI预算员边界复核立项_20261220_v1.md</code> §二 裁决 3</td></tr>
+<tr><td>② 设计稿</td><td>✅ 已完成（轻量）</td><td>T6 立项申请 §二</td></tr>
+<tr><td>③ 立项申请</td><td>✅ 已完成</td><td><code>T6跨外部勾稽立项申请_20261222_v1.md</code></td></tr>
+<tr><td>④ 立项审批</td><td>✅ <strong>已批准</strong>（2026-12-23）</td><td>§七 审批记录</td></tr>
+<tr><td>⑤ 实施</td><td>⬜ <strong>未开始</strong></td><td>卡在 P2/P4</td></tr>
+<tr><td>⑥ 验收</td><td>⬜ 未开始</td><td>—</td></tr>
+</tbody></table>
+<h2 id="section-6">3.3 不阻塞的部分</h2>
+<ul><li>只读卡片 <strong>T6「跨外部勾稽」</strong> 已在屏 33 展示（已交付）；</li><li><code>budgetItems.measuredQty</code> 字段、<code>C13</code> 偏差检查、阈值 5%（可覆盖）<strong>均已就绪</strong>，不受 P2/P4 影响；</li><li>T4 的 <code>backfill:true</code> <strong>只改 <code>measuredQty</code></strong>（不动 <code>quantity/unitPrice/amount</code>），已提供回填通道。</li></ul>
+<h1 id="section-7">四、触发原因（为什么会卡住）</h1>
+<table>
+<thead><tr><th>#</th><th>原因</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>数据源未指定（P2）</strong></td><td>不知道实测值来自图纸、现场实测还是结算回传，对应哪个系统、格式、字段都对不上</td></tr>
+<tr><td>2</td><td><strong>责任人未定（P4）</strong></td><td>不知道谁填、谁校验、谁负责口径——数据源契约与导入接口没有输入</td></tr>
+<tr><td>3</td><td><strong>不允许自造数据源</strong></td><td>T6 硬约束：外部取数经<strong>受控适配层</strong>，不联网、不硬编码；不能自己造一个源顶上</td></tr>
+<tr><td>4</td><td><strong>口径/权责属业务决策</strong></td><td>数据源与口径是业务口径，不是技术层能单方面决定的，只能等业务方拍板</td></tr>
+</tbody></table>
+<h1 id="section-8">五、执行流程（逐环）</h1>
+<table class="code"><tbody><tr><td>
+P2/P4 未定<br>  └→ ⑤ 实施不能开工（缺「数据源契约 + 受控导入适配层」的输入）<br>       └→ T6 不做代码改动<br>            └→ C13 没有真实 measuredQty 来源<br>                 └→ 屏 33 的 T6 卡片永远「未量测」（诚实空态）<br>                      └→ 跨外部勾稽能力保持：有字段、有判据、无数据
+</td></tr></tbody></table>
+<p class="quote">诚实空态口径：无 <code>measuredQty</code> → 不追加 <code>C13</code>（既有 21 项不变）；卡片显示「未量测」+ 带 <code>measuredQty</code> 条目数——<strong>不因缺数据判绿</strong>。</p>
+<h1 id="section-9">六、对并发与吞吐的影响（推导，文档无记载）</h1>
+<p><strong>结论：P2/P4 未定不会让系统变慢，不造成线程阻塞、队列积压或请求排队。</strong></p>
+<table>
+<thead><tr><th>维度</th><th>影响</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>请求并发</td><td>无影响</td><td><code>C13</code> 纯函数、同步、无 I/O、不等待外部源；P2/P4 没定 = 这条链路<strong>不存在</strong>，不占并发槽位</td></tr>
+<tr><td>系统吞吐</td><td>无影响</td><td>没有外部数据源就没有导入流量；<code>measuredQty</code> 只能靠 T4 回填或人工录入，量很小</td></tr>
+<tr><td>性能</td><td>无影响</td><td>空数据时直接不追加检查，无额外计算</td></tr>
+<tr><td><strong>业务交付吞吐</strong></td><td><strong>降为 0</strong></td><td>「跨外部勾稽」的业务吞吐 = 0：没有实测值 → <code>C13</code> 永远不触发 → 对账能力等于没有</td></tr>
+<tr><td>将来 P2/P4 定下后</td><td>需评估</td><td>批量导入（十万行级）、接口并发/限流/超时、批量回填是否持锁或锁定预算书——<strong>这才是真正影响并发与吞吐的地方</strong></td></tr>
+</tbody></table>
+<p class="quote">一句话：当前影响只落在「业务功能没上线」上，不落在「并发/性能」上。</p>
+<h1 id="section-10">七、解除阻塞的方式</h1>
+<table>
+<thead><tr><th>步</th><th>动作</th><th>产出</th><th>谁</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>业务方拍板 <strong>P2</strong>：指定权威数据源（三选一或指定系统/接口/字段）</td><td>数据源契约：键 → <code>budgetItems</code> 行映射</td><td>业务方</td></tr>
+<tr><td>2</td><td>业务方拍板 <strong>P4</strong>：明确谁填 <code>measuredQty</code>、谁校验、回传方式（导入/接口/人工）</td><td>责任人与操作口径</td><td>业务方</td></tr>
+<tr><td>3</td><td>（已有）P3 口径 5% 可覆盖、P5 用户批验收</td><td>已定</td><td>—</td></tr>
+<tr><td>4</td><td>回写 T6 立项申请 §七：P2/P4 结论 + 审批日期</td><td>文档同步</td><td>主理人</td></tr>
+<tr><td>5</td><td>进入 ⑤ 实施：数据源契约 + 受控导入适配层 + 测试（A1–A7）</td><td>代码 + 测试</td><td>工程师 + QA</td></tr>
+<tr><td>6</td><td>⑥ 验收：有 <code>measuredQty</code> → <code>C13</code> 生效；无 → 不触发</td><td>验收结论</td><td>用户</td></tr>
+</tbody></table>
+<p><strong>最小充分条件</strong>：<code>P2 + P4 有书面结论</code>（谁、从哪个源、怎么进系统）。</p>
+<h1 id="section-11">八、典型场景示例</h1>
+<table>
+<thead><tr><th>场景</th><th>P2 结论</th><th>P4 结论</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><strong>A. 图纸工程量</strong></td><td>图纸工程量（设计/预算系统导出 CSV/XLSX）</td><td>造价工程师按预算书导入</td><td>实施受控导入适配层 → 条目有 <code>measuredQty</code> → <code>C13</code> 判偏差</td></tr>
+<tr><td><strong>B. 现场实测</strong></td><td>现场实测（施工员上报，移动端）</td><td>施工员填报、监理复核</td><td>需先定上报接口/表结构，再导入</td></tr>
+<tr><td><strong>C. 结算回传</strong></td><td>结算回传（结算审核系统）</td><td>结算员回传</td><td>时间点在结算后，只能做事后偏差对账</td></tr>
+<tr><td><strong>D. 仍无结论</strong></td><td>业务未定</td><td>业务未定</td><td>维持现状：<code>C13</code> 永远「未量测」，只读卡片显示未量测 + 带 <code>measuredQty</code> 条目数</td></tr>
+</tbody></table>
+<h1 id="section-12">九、P2 / P4 口径解释（拿去确认用）</h1>
+<p class="quote">这一节写清「我问的是什么」，拿去给业务方确认时可以直接照着回答。 每项给出：<strong>问什么 / 选项 / 建议默认 / 需要谁拍板 / 定了之后怎么填</strong>。</p>
+<h2 id="section-13">9.1 P2（权威数据源）—— 问「实测工程量从哪来」</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>问什么</strong></td><td>T6 判偏差用的实测工程量 <code>measuredQty</code>，<strong>权威来源是哪个</strong>？（图纸工程量 / 现场实测 / 结算回传 / 其他系统或接口）</td></tr>
+<tr><td><strong>候选选项</strong></td><td>A. 图纸工程量（设计/预算系统导出） / B. 现场实测（施工员上报） / C. 结算回传（结算审核系统） / D. 其他（选 D 时直接在后面写明：来源系统 + 接口/文件 + 字段）</td></tr>
+<tr><td><strong>交付物</strong></td><td>数据源契约：源字段 → <code>budgetItems</code> 行键（<code>bookId</code>/<code>listKey</code>/<code>seq</code>/<code>itemId</code>）的映射（<strong>开工最小输入</strong>）；文件格式或接口文档</td></tr>
+<tr><td><strong>需要谁拍板</strong></td><td>业务方 / 项目主理人</td></tr>
+<tr><td><strong>建议默认</strong></td><td>无默认（必须业务指定）</td></tr>
+<tr><td><strong>注意</strong></td><td>必须是<strong>权威</strong>源；不能自造、不能联网抓、不能硬编码（T6 硬约束「受控适配层」）</td></tr>
+</tbody></table>
+<h2 id="section-14">9.2 P4（谁填 measuredQty）—— 问「谁负责填、谁校验」</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>问什么</strong></td><td><code>measuredQty</code> <strong>由谁填</strong>？谁校验？用什么方式回传（导入文件 / 接口 / 人工录入）？</td></tr>
+<tr><td><strong>候选选项</strong></td><td>A. 造价工程师按预算书导入（图纸源）/ B. 施工员填报、监理复核（实测源）/ C. 结算员回传（结算源）/ D. 其他（选 D 时写明：角色 + 回传方式）</td></tr>
+<tr><td><strong>交付物</strong></td><td>责任人 + 校验人 + 回传方式（导入/接口/人工）（<strong>开工最小输入</strong>）</td></tr>
+<tr><td><strong>需要谁拍板</strong></td><td>业务方 / 项目主理人</td></tr>
+<tr><td><strong>建议默认</strong></td><td>无默认（必须业务指定）</td></tr>
+</tbody></table>
+<h2 id="section-15">9.3 一句话问法（可直接发业务方）</h2>
+<p class="quote">T6（跨外部勾稽）立项已批、实施未开工，卡在两项业务前置：<strong>① 权威数据源是哪个（图纸工程量/现场实测/结算回传）？② 谁填 <code>measuredQty</code>、谁校验、怎么回传？</strong> 两项有书面结论即可开工。</p>
+<h2 id="section-16">9.4 确认记录表（填完回写 T6跨外部勾稽立项申请 §七）</h2>
+<table>
+<thead><tr><th>编号</th><th>待确认项</th><th>我的回答</th><th>确认人</th><th>日期</th></tr></thead>
+<tbody>
+<tr><td>P2</td><td>权威数据源是哪个</td><td></td><td></td><td></td></tr>
+<tr><td>P4</td><td>谁填 <code>measuredQty</code>（谁校验、怎么回传）</td><td></td><td></td><td></td></tr>
+</tbody></table>
+<p class="quote">口径基准：本文的 P2/P4 解释以 <code>docs/T6跨外部勾稽立项申请_20261222_v1.md</code> §七 为准（P2 权威数据源、P4 谁填 <code>measuredQty</code>）；若确认时指的是其他含义（如某执行器优先级），请在本表「我的回答」处写明，我按新口径重写本文。</p>
+<p><strong>状态（记录时）</strong>：<code>HEAD == origin/main == 4208abd</code>，工作区干净；T6 实施状态：未开始（审批已通过，待 P2/P4 结论）。</p>
+</section>
+</body>
+</html>

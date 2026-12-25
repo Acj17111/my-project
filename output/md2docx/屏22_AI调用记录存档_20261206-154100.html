@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>屏 22 · AI 调用记录存档</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">屏 22 · AI 调用记录存档</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、调用口径</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、时区口径（本存档的关键说明）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、调用明细（按时间倒序，与屏 22 页面顺序一致）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、逐条详情</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">1. acall-007 · PG-026</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2. acall-006 · PG-026</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3. acall-005 · PG-005</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">4. acall-004 · PG-005</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">5. acall-003 · PG-026</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">6. acall-002 · PG-026</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">7. acall-001 · PG-005</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">五、本周统计（导出时）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">六、自洽校验</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">导出时间：2026-12-06 15:41:00（北京时间 UTC+8） 数据来源：<code>GET http://127.0.0.1:4174/api/v2/agents/actions</code> · <code>GET /api/v2/agents</code> 记录条数：<strong>7</strong>（接口 total = 7）</p>
+<h1 id="section-1">一、调用口径</h1>
+<ul><li><strong>一次 AI 初估 = 一次调用</strong>。埋点在 <code>POST /api/v2/budget/window/{code}/estimate</code> 的<strong>成功</strong>路径。</li><li>失败路径（停组 / 无权限 / 未定档 / 面积非法）<strong>不记</strong>：AI 没算成，不占调用次数。</li><li><code>changed:false</code> 的<strong>重算也记</strong>：AI 确实又执行了一遍。审计 <code>BUDGET_ESTIMATE</code> 按内容去重防刷屏，调用记录按次数如实计，两者<strong>故意不同步</strong>。</li><li><strong>执行者 ≠ 触发者</strong>：<code>agentId</code> 取本组 <code>aiBudgetIds</code> 席位上的 AI 预算员，触发人单独记 <code>triggeredBy</code> / <code>triggeredByRole</code>；席位空缺记 null 并计入 <code>unattributed</code>。</li><li><strong>本周</strong> = UTC 周一 00:00 起至今。</li></ul>
+<h1 id="section-2">二、时区口径（本存档的关键说明）</h1>
+<p>接口 <code>at</code> 字段是 <strong>UTC</strong>。屏 22 前端用 <code>fmtDT</code> 直接截取字符串，实际显示的是 <strong>UTC 时间</strong>，比北京时间早 8 小时。</p>
+<p>本存档<strong>同时给两列</strong>，避免「下午 3 点造的记录，屏上写 07:37」这类误读：</p>
+<table>
+<thead><tr><th>列</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><strong>北京时间（UTC+8）</strong></td><td>给人看，与操作者手表一致</td></tr>
+<tr><td><strong>UTC</strong></td><td>给机器对，与接口 / 日志 / 审计原文一致</td></tr>
+</tbody></table>
+<p>转换方式：显式 +8 小时后格式化，<strong>不依赖运行机器的本地时区</strong>。</p>
+<h1 id="section-3">三、调用明细（按时间倒序，与屏 22 页面顺序一致）</h1>
+<table>
+<thead><tr><th>#</th><th>记录 ID</th><th>项目组</th><th>执行智能体</th><th>触发人</th><th>结果</th><th>金额</th><th>面积</th><th>北京时间（UTC+8）</th><th>UTC</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>acall-007</td><td>PG-026</td><td>AIB-001 AI 预算员 001</td><td>AI 预算员</td><td>重算（值未变，仍计一次调用）</td><td>¥125,440</td><td>128㎡</td><td>2026-12-06 15:37:47</td><td>2026-12-06 07:37:47</td></tr>
+<tr><td>2</td><td>acall-006</td><td>PG-026</td><td>AIB-001 AI 预算员 001</td><td>设计</td><td>重算（值未变，仍计一次调用）</td><td>¥125,440</td><td>128㎡</td><td>2026-12-06 15:37:47</td><td>2026-12-06 07:37:47</td></tr>
+<tr><td>3</td><td>acall-005</td><td>PG-005</td><td>AIB-005 AI 预算员 005</td><td>设计</td><td>重算（值未变，仍计一次调用）</td><td>¥98,000</td><td>100㎡</td><td>2026-12-06 15:37:47</td><td>2026-12-06 07:37:47</td></tr>
+<tr><td>4</td><td>acall-004</td><td>PG-005</td><td>AIB-005 AI 预算员 005</td><td>设计</td><td>重算（值未变，仍计一次调用）</td><td>¥98,000</td><td>100㎡</td><td>2026-12-06 15:37:47</td><td>2026-12-06 07:37:47</td></tr>
+<tr><td>5</td><td>acall-003</td><td>PG-026</td><td>AIB-001 AI 预算员 001</td><td>平台管理员</td><td>新算（写入 estimate）</td><td>¥125,440</td><td>128㎡</td><td>2026-12-06 15:37:38</td><td>2026-12-06 07:37:38</td></tr>
+<tr><td>6</td><td>acall-002</td><td>PG-026</td><td>AIB-001 AI 预算员 001</td><td>平台管理员</td><td>新算（写入 estimate）</td><td>¥98,000</td><td>100㎡</td><td>2026-12-06 15:37:38</td><td>2026-12-06 07:37:38</td></tr>
+<tr><td>7</td><td>acall-001</td><td>PG-005</td><td>AIB-005 AI 预算员 005</td><td>平台管理员</td><td>新算（写入 estimate）</td><td>¥98,000</td><td>100㎡</td><td>2026-12-06 15:37:38</td><td>2026-12-06 07:37:38</td></tr>
+</tbody></table>
+<h1 id="section-4">四、逐条详情</h1>
+<h2 id="section-5">1. acall-007 · PG-026</h2>
+<ul><li>动作：AI 初估（<code>BUDGET_ESTIMATE</code>）</li><li>执行智能体：<strong>AIB-001 AI 预算员 001</strong> [AI_BUDGET] · 6 个组在任</li><li>触发人：AI 预算员（<code>gacct-aib-001</code>）</li><li>执行者 ≠ 触发者：—（AI 自助，两者同为本人）</li><li>结果：重算（值未变，仍计一次调用）</li><li>金额：¥125,440 ／ 面积：128㎡ ／ 档位：standard</li><li>北京时间：2026-12-06 15:37:47（UTC+8）</li><li>UTC：2026-12-06 07:37:47</li><li>traceId：<code>tr-mxbj49w2-grczh</code></li></ul>
+<h2 id="section-6">2. acall-006 · PG-026</h2>
+<ul><li>动作：AI 初估（<code>BUDGET_ESTIMATE</code>）</li><li>执行智能体：<strong>AIB-001 AI 预算员 001</strong> [AI_BUDGET] · 6 个组在任</li><li>触发人：设计（<code>gacct-des-006</code>）</li><li>执行者 ≠ 触发者：<strong>成立</strong>（触发者在别的角色上，执行者是 AI）</li><li>结果：重算（值未变，仍计一次调用）</li><li>金额：¥125,440 ／ 面积：128㎡ ／ 档位：standard</li><li>北京时间：2026-12-06 15:37:47（UTC+8）</li><li>UTC：2026-12-06 07:37:47</li><li>traceId：<code>tr-mxbj49to-y5l69</code></li></ul>
+<h2 id="section-7">3. acall-005 · PG-005</h2>
+<ul><li>动作：AI 初估（<code>BUDGET_ESTIMATE</code>）</li><li>执行智能体：<strong>AIB-005 AI 预算员 005</strong> [AI_BUDGET] · 6 个组在任</li><li>触发人：设计（<code>gacct-des-005</code>）</li><li>执行者 ≠ 触发者：<strong>成立</strong>（触发者在别的角色上，执行者是 AI）</li><li>结果：重算（值未变，仍计一次调用）</li><li>金额：¥98,000 ／ 面积：100㎡ ／ 档位：standard</li><li>北京时间：2026-12-06 15:37:47（UTC+8）</li><li>UTC：2026-12-06 07:37:47</li><li>traceId：<code>tr-mxbj49qz-rsl1d</code></li></ul>
+<h2 id="section-8">4. acall-004 · PG-005</h2>
+<ul><li>动作：AI 初估（<code>BUDGET_ESTIMATE</code>）</li><li>执行智能体：<strong>AIB-005 AI 预算员 005</strong> [AI_BUDGET] · 6 个组在任</li><li>触发人：设计（<code>gacct-des-005</code>）</li><li>执行者 ≠ 触发者：<strong>成立</strong>（触发者在别的角色上，执行者是 AI）</li><li>结果：重算（值未变，仍计一次调用）</li><li>金额：¥98,000 ／ 面积：100㎡ ／ 档位：standard</li><li>北京时间：2026-12-06 15:37:47（UTC+8）</li><li>UTC：2026-12-06 07:37:47</li><li>traceId：<code>tr-mxbj49qv-yq2ee</code></li></ul>
+<h2 id="section-9">5. acall-003 · PG-026</h2>
+<ul><li>动作：AI 初估（<code>BUDGET_ESTIMATE</code>）</li><li>执行智能体：<strong>AIB-001 AI 预算员 001</strong> [AI_BUDGET] · 6 个组在任</li><li>触发人：平台管理员（<code>usr-admin</code>）</li><li>执行者 ≠ 触发者：<strong>成立</strong>（触发者在别的角色上，执行者是 AI）</li><li>结果：新算（写入 estimate）</li><li>金额：¥125,440 ／ 面积：128㎡ ／ 档位：standard</li><li>北京时间：2026-12-06 15:37:38（UTC+8）</li><li>UTC：2026-12-06 07:37:38</li><li>traceId：<code>tr-mxbj437m-iv875</code></li></ul>
+<h2 id="section-10">6. acall-002 · PG-026</h2>
+<ul><li>动作：AI 初估（<code>BUDGET_ESTIMATE</code>）</li><li>执行智能体：<strong>AIB-001 AI 预算员 001</strong> [AI_BUDGET] · 6 个组在任</li><li>触发人：平台管理员（<code>usr-admin</code>）</li><li>执行者 ≠ 触发者：<strong>成立</strong>（触发者在别的角色上，执行者是 AI）</li><li>结果：新算（写入 estimate）</li><li>金额：¥98,000 ／ 面积：100㎡ ／ 档位：standard</li><li>北京时间：2026-12-06 15:37:38（UTC+8）</li><li>UTC：2026-12-06 07:37:38</li><li>traceId：<code>tr-mxbj437g-6aia2</code></li></ul>
+<h2 id="section-11">7. acall-001 · PG-005</h2>
+<ul><li>动作：AI 初估（<code>BUDGET_ESTIMATE</code>）</li><li>执行智能体：<strong>AIB-005 AI 预算员 005</strong> [AI_BUDGET] · 6 个组在任</li><li>触发人：平台管理员（<code>usr-admin</code>）</li><li>执行者 ≠ 触发者：<strong>成立</strong>（触发者在别的角色上，执行者是 AI）</li><li>结果：新算（写入 estimate）</li><li>金额：¥98,000 ／ 面积：100㎡ ／ 档位：standard</li><li>北京时间：2026-12-06 15:37:38（UTC+8）</li><li>UTC：2026-12-06 07:37:38</li><li>traceId：<code>tr-mxbj4370-6hw2d</code></li></ul>
+<h1 id="section-12">五、本周统计（导出时）</h1>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;weekStartsAt&quot;: &quot;2026-11-30T00:00:00.000Z&quot;,<br>  &quot;total&quot;: 7,<br>  &quot;byAgent&quot;: {<br>    &quot;gacct-aib-005&quot;: 3,<br>    &quot;gacct-aib-001&quot;: 4<br>  },<br>  &quot;unattributed&quot;: 0,<br>  &quot;note&quot;: &quot;一次 AI 初估计为一次调用；本周 = 周一 00:00（UTC）起至今。&quot;<br>}
+</td></tr></tbody></table>
+<h1 id="section-13">六、自洽校验</h1>
+<ul><li>记录条数 = 7，接口 total = 7 → ✅ 一致</li><li>逐条合计 = 7，weekCalls.total = 7 → ✅ 一致</li><li>按执行智能体汇总：AIB-001=4，AIB-005=3</li><li>无主记录（agentId 为 null）：0</li></ul>
+<p class="quote">本文件由 <code>scripts/export_agent_calls.mjs</code> 生成，只读导出，不修改任何业务数据。</p>
+</section>
+</body>
+</html>

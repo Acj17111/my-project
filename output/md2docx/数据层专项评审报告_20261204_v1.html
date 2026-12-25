@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>数据层专项评审报告</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">数据层专项评审报告</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、核心结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、最关键的一条：countersV2 零自愈是事故放大器</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">故障链（已核实，非推测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">核实证据</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">✅ 已修复</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、第二关键：21000 的根因此前只修了症状</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">评审的批评（成立）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">✅ 已修复</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">四、第三关键：备份目录混有两代快照（一条命令可回滚基线）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">风险（已核实）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">✅ 已修复（两件事）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">五、audit 重复与缺失（已核实，需人工 SQL）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-13">实测数据（云端 30 组快照）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">为什么修不掉</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">⚠️ 待你决定</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-16">六、其余发现（已登记，本次未修）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">七、本次改动汇总</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">八、待你确认的 6 个问题（评审提出）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">九、明确"可以接受现状"的项</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>评审时间</td><td>2026-12-04 21:13–21:20</td></tr>
+<tr><td>评审基准</td><td><strong>30 组</strong>（PG-001~030）/ 67 账号 / 270 档案 / 506 行本地、613 行云端</td></tr>
+<tr><td>评审范围</td><td><strong>(A)</strong> 存储引擎与一致性　<strong>(B)</strong> 数据模型与完整性</td></tr>
+<tr><td>结论</td><td>数据本身干净（0 孤儿引用），风险集中在<strong>存储层的部分写入</strong>与<strong>模型层的语义混用</strong></td></tr>
+</tbody></table>
+<p class="quote">完整评审正文（约 1.2 万字，含逐条实测证据）由数据建模工程师产出，此处为主报告与已验证的实施结果。</p>
+<h1 id="section-1">一、核心结论</h1>
+<p><strong>问题不在"数据烂"，在"没有机制保证它一直好"。</strong></p>
+<ul><li>✅ 引用完整性实测：<strong>孤儿引用 0 条</strong>（12 项检查全覆盖）</li><li>✅ 派生字段一致：<code>memberCount</code> 100% 一致（30/30）</li><li>✅ 此前修复的 <code>gacct-des-011</code> 类缺陷已确认根除</li><li>❌ 但存储层存在<strong>静默数据覆盖</strong>链路，且<strong>测试对存储层零覆盖</strong></li></ul>
+<h1 id="section-2">二、最关键的一条：countersV2 零自愈是事故放大器</h1>
+<h2 id="section-3">故障链（已核实，非推测）</h2>
+<table class="code"><tbody><tr><td>
+① 部分写入：records 成功、app_meta 失败（如 21000）→ countersV2 停在旧值<br>② 进程重启 → newV2Id(&#x27;arc&#x27;) 从旧值发号 → 重发已存在的 arc-N<br>③ upsert onConflict(collection,id) 静默覆盖 → 先前的行被无声销毁
+</td></tr></tbody></table>
+<p><strong>为什么危险</strong>：全程<strong>无报错、无日志、无校验</strong>。审计里只会看到一条新的创建记录。</p>
+<h2 id="section-4">核实证据</h2>
+<table>
+<thead><tr><th>项</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>v1 有自愈</td><td><code>engine.js:187</code> <code>liftLegacyCounters()</code>，扫描既有 id 抬高计数器</td></tr>
+<tr><td>v2 无自愈</td><td><code>engine.js:181</code> 注释明写「<strong>不触碰 v2 的 countersV2</strong>」</td></tr>
+<tr><td>测试零覆盖</td><td>10 个测试文件 grep <code>countersV2|CloudStore|JsonStore</code> → <strong>0 命中</strong></td></tr>
+<tr><td>就是事故受害点</td><td><code>app_meta</code> 正是存放 <code>countersV2</code> 的地方</td></tr>
+</tbody></table>
+<h2 id="section-5">✅ 已修复</h2>
+<p>在 <code>engine.js</code> 新增 <code>liftV2Counters()</code>，接入 <code>rebuildV2()</code>（与 <code>liftLegacyCounters</code> 同构）。</p>
+<p><strong>实现中踩到的两个坑（都实测过）</strong>：</p>
+<table>
+<thead><tr><th>坑</th><th>现象</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td><code>archives</code> 用 <code>arc-001-001</code> 格式</td><td>简单正则算出 1，而非 270</td><td>折算为 <code>(组号-1)*9+类别序号</code></td></tr>
+<tr><td><code>groupAccounts</code> 多角色独立编号</td><td>取最大序号得 <strong>30</strong>（业主数），真实池是 <strong>67</strong></td><td>改用<strong>行数</strong>（池只增不删）</td></tr>
+</tbody></table>
+<p><strong>实测验证</strong>：人为把 <code>countersV2</code> 全部归零，引擎启动后自愈为</p>
+<p><code>grp=30 gacct=67 arc=270 flow=30 grpmem=30 desig=30</code> → <strong>PASS</strong></p>
+<h1 id="section-6">三、第二关键：21000 的根因此前只修了症状</h1>
+<h2 id="section-7">评审的批评（成立）</h2>
+<p>我此前在三个<strong>调用方</strong>各自剥离 <code>__order</code>（<code>replace()</code> / 备份 / 还原），但<strong>根因仍在</strong>：<code>_drain()</code> 会为同一 key 生成两条 <code>metaUpserts</code>（<code>cloud_store.js:499</code> 与 <code>:540</code>）。第 4 个调用点出现时必炸。</p>
+<p class="quote">评审原话：「这是把根因推到三个地方各挡一次，第四个调用点出现时必炸。」</p>
+<h2 id="section-8">✅ 已修复</h2>
+<p>在 <code>_drain()</code> 的 meta upsert 前按 key 去重：</p>
+<table class="code"><tbody><tr><td>
+const metaFinal = metaUpserts.length ? [...new Map(metaUpserts.map((m) =&gt; [m.key, m])).values()] : [];
+</td></tr></tbody></table>
+<p><strong>实测</strong>：构造含重复 <code>__order</code> 的场景 → 去重前 3 条（<code>counters,__order,__order</code>）→ 去重后 2 条 → <strong>无重复，PASS</strong>。</p>
+<p>调用方的三处剥离保留作纵深防御。</p>
+<h1 id="section-9">四、第三关键：备份目录混有两代快照（一条命令可回滚基线）</h1>
+<h2 id="section-10">风险（已核实）</h2>
+<table>
+<thead><tr><th>目录</th><th>groups</th><th>行数</th></tr></thead>
+<tbody>
+<tr><td><code>20261204-202812</code></td><td><strong>90</strong></td><td>1501</td></tr>
+<tr><td><code>20261204-205811</code></td><td><strong>30</strong></td><td>613</td></tr>
+</tbody></table>
+<p>按目录名<strong>字母序 90 组恰好排在前面</strong>。选错执行 <code>--apply</code>：会把 30 组回滚成 90 组、删掉当前全部 groups/accounts/archives 行，而 <code>audit</code> 永不删除 → <strong>90 组数据与 30 组时代审计混在一起，无法回滚</strong>。</p>
+<h2 id="section-11">✅ 已修复（两件事）</h2>
+<p><strong>① 归档旧快照</strong></p>
+<p><code>output/cloud-backup/20261204-202812</code> → <code>output/cloud-backup/_archive-90groups/</code></p>
+<p>现在默认目录只剩当前基线（30 组）。</p>
+<p><strong>② 还原脚本加基线守卫</strong></p>
+<table class="code"><tbody><tr><td>
+[基线守卫] 快照与当前云端的项目组数不同：<br>  快照 groups = 90<br>  云端 groups = 30<br>[拒绝执行] 这是「基线变更」类操作，不是常规还原。<br>  如确实要做基线变更，请追加：--allow-baseline-change
+</td></tr></tbody></table>
+<p><strong>实测三种路径</strong>：</p>
+<table>
+<thead><tr><th>场景</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>90 组旧快照</td><td><strong>拒绝</strong>，退出码 1 ✓</td></tr>
+<tr><td>30 组当前快照</td><td>放行「groups 一致（30），常规还原」✓</td></tr>
+<tr><td>90 组 + <code>--allow-baseline-change</code></td><td>放行「已显式允许基线变更」✓</td></tr>
+</tbody></table>
+<p class="quote">实现踩坑：守卫最初用了尚未声明的变量 <code>d</code>（TDZ 错误，<code>node --check</code> 查不出），改用 <code>summarize()</code> 后修复。</p>
+<h1 id="section-12">五、audit 重复与缺失（已核实，需人工 SQL）</h1>
+<h2 id="section-13">实测数据（云端 30 组快照）</h2>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>audit</code> 行数</td><td><strong>127</strong></td></tr>
+<tr><td>唯一 id</td><td>126</td></tr>
+<tr><td><strong>重复 id</strong></td><td><strong><code>aud-001</code> × 2</strong>（至今仍在云端）</td></tr>
+<tr><td><code>counters.aud</code></td><td><strong>155</strong></td></tr>
+<tr><td>序号缺口</td><td><strong>29 个</strong>（<code>aud-021</code> ~ <code>aud-049</code>）→ <strong>28 条审计永久缺失</strong></td></tr>
+</tbody></table>
+<h2 id="section-14">为什么修不掉</h2>
+<ol><li><code>rowKeys()</code>（<code>cloud_store.js:82-90</code>）遇到重复 id <strong>静默加 <code>#dup2</code> 后缀</strong>，把两行都写进云端</li><li><code>load()</code> 时 <code>#dup2</code> 被剥掉 → 两行又变回重复</li><li><code>audit</code> 属 <code>APPEND_ONLY_COLLECTIONS</code> → <strong>应用层无任何路径能删</strong></li></ol>
+<p>于是备份→还原→迁移一圈，<code>#dup2</code> 循环回来，重复永久存活。<strong>这是「只增不减 + 重复容忍」两个设计的合成缺陷。</strong></p>
+<h2 id="section-15">⚠️ 待你决定</h2>
+<p>需<strong>人工执行 SQL</strong> 清理（应用层做不到）：</p>
+<table class="code"><tbody><tr><td>
+DELETE FROM records a USING records b<br>WHERE a.collection=&#x27;audit&#x27; AND b.collection=&#x27;audit&#x27;<br>  AND a.id=b.id AND a.id=&#x27;aud-001&#x27; AND a.ctid &gt; b.ctid;
+</td></tr></tbody></table>
+<p><strong>是否执行？</strong> 涉及删审计记录，我不会擅自操作。</p>
+<h1 id="section-16">六、其余发现（已登记，本次未修）</h1>
+<table>
+<thead><tr><th>编号</th><th>问题</th><th>严重度</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>P1-1</td><td><code>JsonStore</code> 全量刷盘</td><td>P1</td><td>实测：<strong>444 B 业务变更 → 590 KB 写入（1,360 倍放大）</strong>，单次 flush 阻塞 <strong>10.97 ms</strong>。GET 请求也会触发（<code>ARCHIVE_VIEW</code> 后 flush）。<strong>云端模式不受影响</strong></td></tr>
+<tr><td>P1-2</td><td>多实例并发覆盖</td><td>P1</td><td><code>app_meta</code> 整块覆盖无 CAS，两个实例会发出同一 id 并静默覆盖。<strong>当前单实例部署不触发</strong></td></tr>
+<tr><td>P2-1</td><td><code>projectId</code> 双命名空间</td><td>P2</td><td>同一字段名：v1 指 <code>projects.id</code>，v2 指 <code>groups.code</code>。导致<strong>池账号读 v1 资源永远 0 行</strong></td></tr>
+<tr><td>P2-2</td><td><code>archives.amount</code> 语义混用</td><td>P2</td><td>一个列承载 5 种互斥语义，<strong>跨类型求和会 5 倍虚高</strong>（实测比值 5.0001）。已确认后端/前端<strong>均无跨类型求和</strong>，风险未触发</td></tr>
+<tr><td>P2-3</td><td><code>flowStates</code> 与 <code>groups.status</code> 矛盾</td><td>P2</td><td>30 个 flowState 全是 <code>percent=0 / stage=null</code>，但有 15 组「施工中」、4 组「已竣工」→ <strong>30 组无一满足封存资格</strong></td></tr>
+<tr><td>P2-4</td><td>三份同源成员数据</td><td>P2</td><td><code>groupMembers</code> / <code>designatedMembers</code> / <code>groupAccounts.groupIds</code>，无主副本。当前 100% 一致但无同步机制</td></tr>
+<tr><td>P2-5</td><td><code>reset()</code> 不调 <code>ensureV2Collections</code></td><td>P2</td><td><code>npm run reset:demo</code> 会打出<strong>残缺库</strong>（groups 键消失），需重启服务才重建</td></tr>
+<tr><td>P3-3</td><td><code>reportStoreParity</code> 必然误报</td><td>P3</td><td>用 <code>Math.abs()</code> 抹掉方向，云模式每次启动必 WARN，真告警会被淹没</td></tr>
+</tbody></table>
+<h1 id="section-17">七、本次改动汇总</h1>
+<table>
+<thead><tr><th>文件</th><th>改动</th><th>验证</th></tr></thead>
+<tbody>
+<tr><td><code>shared/engine.js</code></td><td>新增 <code>liftV2Counters()</code> + 接入 <code>rebuildV2()</code></td><td>归零实测自愈正确 PASS</td></tr>
+<tr><td><code>shared/cloud_store.js</code></td><td><code>_drain()</code> meta upsert 按 key 去重</td><td>重复场景实测 PASS</td></tr>
+<tr><td><code>scripts/restore_cloud_snapshot.mjs</code></td><td>新增基线守卫 <code>--allow-baseline-change</code></td><td>三条路径实测 PASS</td></tr>
+<tr><td><code>output/cloud-backup/</code></td><td>90 组快照归档至 <code>_archive-90groups/</code></td><td>目录已整理</td></tr>
+</tbody></table>
+<p><strong>回归测试</strong>：<code>npm test</code> → <strong>72 项 / 71 通过 / 0 失败 / 1 跳过</strong>（与基线一致）</p>
+<p><strong>云端状态</strong>：<code>store: cloud</code> / groups=30 / accounts=67 / archives=270 / UP</p>
+<h1 id="section-18">八、待你确认的 6 个问题（评审提出）</h1>
+<ol><li><strong>前端有无对 <code>archives.amount</code> 跨类型求和？</strong> 已初查：无。若将来加「合同总额」看板，P2-2 需升 P1。</li><li><strong>是否确认单实例部署？</strong> 能确认则 P1-2 降 P3；不能则升 <strong>P0</strong>。</li><li><strong><code>audit</code> 是否属交付验收项（合规留痕）？</strong> 若是，28 条缺失必须在交付说明中显式披露。</li><li><strong>封存功能本次是否演示？</strong> 若是，P2-3 与「备份不含磁盘资产」是硬阻塞。</li><li><strong><code>users</code> 与 <code>groupAccounts</code> 是否合并？</strong> 决定 P2-1 是重命名字段还是统一主数据（工作量差一个数量级）。</li><li><strong><code>data/store.json</code> 还是权威源吗？</strong> 若云端是唯一真源，本地文件应标为只读快照并停用 <code>reportStoreParity</code>。</li></ol>
+<h1 id="section-19">九、明确"可以接受现状"的项</h1>
+<p>评审明确指出以下<strong>不是问题，不要改</strong>：</p>
+<ul><li><strong><code>records(collection,id,data jsonb)</code> 文档式存储</strong>：30 组 613 行的量级，全内存加载合理。为"像关系库"去拆表会把复杂度放大十倍。</li><li><strong>16 个空集合</strong>：正确做法，<code>__order</code> 保证结构一致性，不要清理。</li><li><strong><code>audit</code> append-only</strong>：正确。审计若可回滚就失去价值。</li><li><strong>引用完整性现状</strong>：0 孤儿，很好，不需要动。</li></ul>
+<p><em>本报告基于 2026-12-04 21:20 实测。所有"已修复"项均附实测验证结果。</em></p>
+</section>
+</body>
+</html>

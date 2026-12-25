@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>CI 补录核对清单（一键核对约定）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">CI 补录核对清单（一键核对约定）</p>
+<p class="cover-meta">编制日期：2026-12-24</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景</a></li>
+<li><a href="#section-2">二、核对项（6 步，脚本逐项判 PASS/FAIL）</a></li>
+<li><a href="#section-3">三、三条硬要求（补录前先做）</a></li>
+<li><a href="#section-4">四、用法</a></li>
+<li><a href="#section-5">五、已核对样本（2026-12-24）</a></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<ul><li>日期：2026-12-24</li><li>适用范围：每次 <code>ci_post_push_check</code> 生成报告后，把 <code>output/post_push/ci-&lt;sha&gt;.json</code></li></ul>
+<p>补录为独立提交（例：<code>d02af58</code>、<code>853f5e3</code>）时的核对。</p>
+<h1 id="section-1">一、背景</h1>
+<p>push 之后 <code>node scripts/ci_post_push_check.mjs</code> 会留下 <code>output/post_push/ci-&lt;sha&gt;.json</code>。</p>
+<p>仓库规则里 <code>output/post_push/<em>.json</code> 是<strong>要入库</strong>的（<code>.gitignore</code> 的 <code>!output/post_push/</em>.json</code> 例外），</p>
+<p>所以每次 push 后要把它<strong>补录</strong>提交一次（一键脚本：</p>
+<table class="code"><tbody><tr><td>
+node scripts/verify_ci_backfill.mjs [--commit &lt;补录提交&gt; | --all] [--json]
+</td></tr></tbody></table>
+<p class="quote"><code>--all</code> 覆盖两种标题前缀：<code>ci: 补录</code>（历史手工补录）与 <code>ci: 入库</code>（报告链 <code>ci_report_loop</code> 批处理产出，一次可入库多份）。</p>
+<h1 id="section-2">二、核对项（6 步，脚本逐项判 PASS/FAIL）</h1>
+<table>
+<thead><tr><th>#</th><th>核对项</th><th>通过标准</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>新增 1..N 个 ci 报告文件</td><td><code>A output/post_push/ci-&lt;S&gt;.json</code>（可多份，一次入库多份）；<strong>新增项须全为 ci 报告</strong></td></tr>
+<tr><td>②</td><td>父提交 / 报告名 sha 自洽</td><td>补录提交的父 = <code>S</code>；报告名 <code>ci-&lt;S&gt;.json</code> 的 sha 可解析成提交 <code>S</code></td></tr>
+<tr><td>③</td><td>报告 <code>files</code> 与 <code>S</code> 实际改动一致</td><td><code>report.files</code> == <code>git show --name-status S</code> 的非删除文件</td></tr>
+<tr><td>④</td><td>报告 <code>pushstate.detail</code> 的 sha 与 <code>S</code> 一致</td><td><code>main @ &lt;S&gt;；工作区干净</code></td></tr>
+<tr><td>⑤</td><td>summary 0 fail 且 7 项全 PASS/SKIP(可条件 SKIP)</td><td><code>fail==0 &amp;&amp; blockingFail==0</code>；5 项无条件 PASS（pushstate/defs/v2api/comment/sideeffect）；eol 仅「S 无文本改动」时可 SKIP；docs 仅「未改 docs/*.md」时可 SKIP（只改 docs 下 .docx/.pdf 渲染产物不算改文档源）</td></tr>
+<tr><td>⑥</td><td>补录提交已在 <code>origin/main</code> 历史里</td><td><code>git merge-base --is-ancestor &lt;补录&gt; origin/main</code> ✓</td></tr>
+</tbody></table>
+<p class="quote">第 ⑤ 条对历史补录（如 <code>e56c33d</code> / <code>ci-282b2c9.json</code>，summary = 6 PASS / 1 SKIP）也成立： 那 1 个 SKIP 是 docs 组因改动不在 docs/ 下而跳过，属预期，不算失败。 只改 docs 下 .docx/.pdf（如 <code>16b4b49</code> / <code>ci-16b4b49.json</code>，summary = 5 PASS / 2 SKIP）同样成立： eol（二进制，无文本改动）+ docs（文档源未动）两个 SKIP 均为 <code>ci_post_push_check</code> 的预期行为。  第 ① 条已放宽（2026-12-25）：允许<strong>一次入库多份</strong>的报告（A 1..N 个 ci 报告，且新增项全为报告）， 与 <code>ci_report_loop</code> 批处理对齐——此前「一次入库 2 份」会被 ① 误判 FAIL（<code>023146e</code>、<code>3e2d461</code>、<code>36c09d1</code>、<code>e9a9884</code>）。</p>
+<h1 id="section-3">三、三条硬要求（补录前先做）</h1>
+<ol><li><strong>行尾 = CRLF</strong>：<code>ci-&lt;sha&gt;.json</code> 必须为 CRLF（<code>package.json</code> 的 <code>ci:postpush</code> 生成的是 LF，</li></ol>
+<p><code>git add</code> 前要转 CRLF；否则 pre-push 的 eol 组会 FAIL，实测见 <code>ci-17e2d6e</code> 首推被拦）。</p>
+<ol><li><strong>报告必须入库</strong>：<code>output/post_push/*.json</code> 受 <code>!</code> 例外规则允许入库，漏了工作区就不干净。</li><li><strong>补录前先 <code>git fetch</code></strong>：第 ⑥ 项判据是 <code>git merge-base --is-ancestor &lt;补录&gt; origin/main</code>，</li></ol>
+<p>依赖本地 <code>origin/main</code> 引用为最新；不 <code>fetch</code> 可能基于旧远端历史误判（未推送→FAIL 或已更新→漏判）。</p>
+<h1 id="section-4">四、用法</h1>
+<table class="code"><tbody><tr><td>
+# 核对最近一次补录（默 HEAD）<br>node scripts/verify_ci_backfill.mjs<br>&nbsp;<br># 核对指定补录提交<br>node scripts/verify_ci_backfill.mjs --commit 853f5e3<br>&nbsp;<br># 批量核对所有 ci: 补录 / ci: 入库 提交（标题前缀须以它开头）<br>node scripts/verify_ci_backfill.mjs --all<br>&nbsp;<br># 机器可读<br>node scripts/verify_ci_backfill.mjs --all --json
+</td></tr></tbody></table>
+<p>退出码：<code>0</code> 全通过 / <code>1</code> 有 FAIL / <code>2</code> 环境问题（不在 git 仓库、找不到提交等）。</p>
+<h1 id="section-5">五、已核对样本（2026-12-24）</h1>
+<table>
+<thead><tr><th>补录提交</th><th>被补录</th><th>报告</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>d02af58</code></td><td><code>17e2d6e</code></td><td><code>ci-17e2d6e.json</code></td><td>✓ 合规（7/7）</td></tr>
+<tr><td><code>853f5e3</code></td><td><code>67c07e7</code></td><td><code>ci-67c07e7.json</code></td><td>✓ 合规（7/7）</td></tr>
+<tr><td><code>e56c33d</code></td><td><code>282b2c9</code></td><td><code>ci-282b2c9.json</code></td><td>✓ 合规（6 PASS / 1 SKIP-docs，历史样本）</td></tr>
+<tr><td><code>a908032</code></td><td><code>ffcf64a</code></td><td><code>ci-ffcf64a.json</code></td><td>✓ 合规（7/7）</td></tr>
+<tr><td><code>b926fff</code></td><td><code>7a34b90</code></td><td><code>ci-7a34b90.json</code></td><td>✓ 合规（7/7）</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

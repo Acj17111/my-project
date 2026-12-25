@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>预算重议流程 · 契约裁决</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">预算重议流程 · 契约裁决</p>
+<p class="cover-meta">编制日期：2026-12-05</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论速览</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、状态机全图</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 两层分工（先说清楚，否则图看不懂）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 预算书级状态机</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 窗口级状态机</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 不变式（实现时必须能一一断言的）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.5 四种「看起来矛盾但合法」的组合——先立此存照</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、六个裁决逐条论证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">3.1 裁决一：SUPERSEDED 由谁产生、在什么时机产生</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.2 裁决二：窗口要不要加 NEGOTIATING、谁有权限拉回</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">3.3 裁决三：currentBookId 的更新时机</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">3.4 裁决四：LOCKED 与 archives 的 1:N 关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-33">3.5 裁决五：出稿端点 :1763 的一句改法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-38">3.6 裁决六：现有脏数据 v2 怎么处置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-43">3.7 补充：材料/劳务窗口「无档位、无金额」（审查补入，原文归因有误）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-48">四、迁移与脏数据处理</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-49">4.1 处置原则（三条，不可协商）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-50">4.2 PG-001 现状诊断</a><span class="toc-pg">1</span></li>
+<li><a href="#section-51">4.3 步骤 1：指针修复脚本（P0，代码上线后立刻执行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-53">4.4 步骤 2：作废 v2（P1，走 API，不碰文件）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-54">4.5 后续重议演练（P1，验收用，不在本次执行）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-55">五、待实施清单（按依赖排序）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-56">六、对既有文档的修订（口径变更登记）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-57">七、架构风险与待确认</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-58">7.1 待用户拍板的分歧（已于 2026-12-05 全部拍板，见下方结论行）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-59">7.2 技术风险</a><span class="toc-pg">1</span></li>
+<li><a href="#section-60">7.3 我无法核验的部分（必须先确认再实施）</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>版本</td><td>v1 · 2026-12-05</td></tr>
+<tr><td>起因</td><td>① PG-001 <code>eng_budget</code> 窗口出现「CONFIRMED 窗口 + PENDING 僵尸 v2」的自相矛盾数据；② <code>docs/预算窗口数据模型设计_20261205_v1.md</code> §3.4「LOCKED 后任何修改须新建版本」与出稿端点 <code>:1759-1764</code> 的 409 拦截字面冲突</td></tr>
+<tr><td>依据</td><td><code>shared/engine.js</code> 实测行号、<code>shared/budget_window.js</code> 实测枚举、<code>public/v2/skeleton.js</code> 屏 28/32/17 实测渲染、<code>docs/预算书审批流转_契约裁决_20261205_v1.md</code> §5② 的未完成待办、云端正测数据</td></tr>
+<tr><td>范围</td><td><strong>只出契约裁决，不改代码、不改云端数据、不跑测试</strong></td></tr>
+<tr><td>取代</td><td>本文 §3.1 取代 <code>预算书审批流转_契约裁决_20261205_v1.md</code> §5② 的「(c) 显式拒绝」临时裁决；本文 §3.4 修订 <code>预算窗口数据模型设计_20261205_v1.md</code> §3.4「LOCKED 是终态」的口径</td></tr>
+</tbody></table>
+<p class="quote"><strong>【实现核对 · 2026-12-06 追加｜作废端点的错误码与本文裁决有 2 处偏离】</strong>  本文 §3.6「推荐 (b)，并给出端点契约」的错误码清单列出 <code>409 BOOK_ALREADY_VOID</code>，但代码实现（<code>shared/engine.js</code> void 分支）选择了另一套语义，<strong>且理由成立</strong>：  | 场景 | 本文裁决 | 代码实现 | 说明 | |---|---|---|---| | 重复作废 | <code>409 BOOK_ALREADY_VOID</code>（视作前端状态陈旧） | <strong><code>200 {changed:false}</code></strong> | 代码按幂等处理，注释写明「幂等：已作废 → changed:false，不重复写审计（先于理由校验）」 | | 已确认 / 已锁定 | 分别 <code>BOOK_CONFIRMED</code> / <code>BOOK_LOCKED</code> | <strong>合并为 <code>409 BOOK_NOT_VOIDABLE</code></strong> | 两者处置动作相同（都要走重议产生后继版本），合并后前端分支更少 |  <strong>判定：以代码为准，本文错误码清单按历史裁决保留。</strong> 差异不影响状态机与不变式，仅影响调用方处理 409 的分支粒度。 若将来要让前端区分「已作废」与「已锁定」，需同时改 <code>shared/engine.js</code> 与该处错误码，并同步更新本文。</p>
+<h1 id="section-1">一、结论速览</h1>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>裁决（一句话）</th><th>影响文件 / 端点 / 行号</th><th>优先级</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>SUPERSEDED</code> 谁产生、何时</td><td><strong>不是任何端点能直接置的状态，而是「同窗口新版本 owner 签通过」这一事实的副作用</strong>，在同一事务内把旧 active 版本置 <code>SUPERSEDED</code>；同窗口允许多条 <code>SUPERSEDED</code>（无上限）</td><td><code>shared/engine.js:1935-1944</code>（替换 409 分支）、<code>:82-88</code>（标签表）</td><td>P0</td></tr>
+<tr><td>2</td><td>窗口是否加 <code>NEGOTIATING</code></td><td><strong>不需要加——它已经在 <code>WINDOW_STATUSES</code> 里</strong>（<code>budget_window.js:40</code>），缺的是「CONFIRMED → NEGOTIATING」这条<strong>回退边及其守卫</strong>；回退权只给本组业主（ADMIN 代操作留 <code>byAdmin</code>）</td><td>新增 <code>POST /api/v2/budget/window/{code}/renegotiate</code>（插入 <code>:1711</code> 之后）</td><td>P0</td></tr>
+<tr><td>3</td><td><code>currentBookId</code> 更新时机</td><td><strong>只在 owner 签通过时更新，且与窗口状态同一事务</strong>；出稿 / 定档 / 非 owner 签署 / lock / void <strong>一律不动</strong>。现有 PG-001 数据必须修（指回 v1）</td><td><code>shared/engine.js:1807-1811</code>（删）、<code>:1955-1975</code>（加）、<code>:1959-1962</code>（窗口定位改用 <code>findWindow</code>）</td><td>P0</td></tr>
+<tr><td>4</td><td><code>LOCKED</code> 与 <code>archives</code> 的 1:N</td><td><strong>允许同一 <code>projectId + type=budget</code> 多条档案，1 书 1 档，永不覆盖</strong>；旧档案<strong>不改 <code>status</code></strong>，只用新增字段 <code>supersededBy</code>（值 = 后继<strong>书</strong> id）+ <code>supersededAt</code> 打血缘标记</td><td><code>shared/engine.js:2052-2072</code>（lock 归档段，只加不改）、<code>public/v2/skeleton.js:641-648</code>（档案行展示）</td><td>P0</td></tr>
+<tr><td>5</td><td>出稿端点 <code>:1763</code> 怎么改</td><td><strong>删掉 <code>lockedBook</code> 整段 409，改为「窗口必须是 <code>NEGOTIATING</code> 才可出稿」</strong>；取代动作移到 owner 步，不在出稿时取代</td><td><code>shared/engine.js:1753-1764</code></td><td>P0</td></tr>
+<tr><td>6</td><td>脏数据 v2 怎么处置</td><td><strong>推荐 (b)：新增 <code>POST /books/{id}/void</code>（仅 DRAFT/PENDING 可作废），通过 API 作废 v2 并写审计</strong>；禁止手工改云端、禁止删除行</td><td>新增 void 端点（插入 <code>:2005</code> 前）、<code>scripts/repair_budget_currentbook_20261205.mjs</code></td><td>P1（数据修复 P0）</td></tr>
+<tr><td>7</td><td>材料/劳务窗口无档位、无金额（审查补入）</td><td><strong>定档同事务写三个窗口的 <code>tierKey</code>；<code>GET /windows</code> 补 <code>amountTotal</code> + 四段，未定档给 <code>null</code> 不给 0</strong>。原文「34–39 屏是死的」归因错误，详见 §3.7</td><td><code>shared/engine.js:1660</code>、<code>:1569-1612</code></td><td>P0</td></tr>
+</tbody></table>
+<p class="quote"><strong>审查更正（2026-12-05，团队负责人）</strong>：本文 v1 初版有三处与实测不符，已就地更正 —— ① §4.3 脚本原设计改 <code>data/store.json</code>，但真源在云端（<code>store: cloud</code>），改本地文件属<strong>假成功</strong>，已改为 <code>CloudStore + flushNow + dirty 断言</code>（§4.3.1）； ② §3.3 原称 <code>:1959-1962</code> 会「永远不命中」，实为挂在 <code>book</code> 上的鬼字段死代码，靠 fallback 兜住，功能正常（§3.3 已改述）； ③ 原 P1-5「34–39 屏是死的」归因错误，真缺陷是 <code>mat/labor_budget</code> 的 <code>tierKey</code> 恒 <code>null</code> 且 <code>GET /windows</code> 无金额字段（§3.7 已补）。</p>
+<p><strong>一句话总纲</strong>：窗口状态回答「业务走到哪一步」，预算书状态回答「这一版的版本生命周期」；<strong>二者不是函数关系</strong>。过去所有 bug 都出自「把窗口状态当书状态用」（出稿即改窗口指针、owner 步用窗口状态挡版本演进）。</p>
+<h1 id="section-2">二、状态机全图</h1>
+<h2 id="section-3">2.1 两层分工（先说清楚，否则图看不懂）</h2>
+<table>
+<thead><tr><th>层</th><th>回答的问题</th><th>取值</th><th>谁写</th></tr></thead>
+<tbody>
+<tr><td><code>budgetBooks.status</code></td><td>这一版<strong>书</strong>的生命周期</td><td><code>DRAFT</code> <code>PENDING</code> <code>CONFIRMED</code> <code>LOCKED</code> <code>SUPERSEDED</code> <code>VOID</code>（后两个<strong>新增</strong>）</td><td>出稿 / 签署 / lock / void 端点</td></tr>
+<tr><td><code>budgetWindows.status</code></td><td>这个<strong>窗口</strong>的业务阶段</td><td><code>DRAFT</code> <code>NEGOTIATING</code> <code>CONFIRMED</code> <code>SPLIT</code>（<strong>不变，一个都不加</strong>）</td><td>定档 / owner 签署 / renegotiate / 拆分端点</td></tr>
+</tbody></table>
+<p><strong>已有的枚举值一个都不删、一个都不改名</strong>——只给书层加 2 个旁支终态。理由：<code>WINDOW_STATUS_LABELS</code> / <code>WINDOW_STATUSES</code> 已被屏 28、测试 <code>test_budget_window_v2.mjs:71</code> 断言锁定；书层枚举只有 <code>BUDGET_BOOK_STATUS_LABELS</code>（<code>:82-88</code>）一处映射表需要补两行。</p>
+<h2 id="section-4">2.2 预算书级状态机</h2>
+<table class="code"><tbody><tr><td>
+                        ┌──────────────┐<br>          ① 出稿 ──────→ │    DRAFT     │ ────────⑥ void ─────────┐<br>        (:1712)         └──────────────┘                        │<br>                               │ ② design 签                     │<br>                               ↓                                │<br>                        ┌──────────────┐                        │<br>                        │   PENDING    │ ────────⑥ void ─────────┤<br>                        └──────────────┘                        │<br>                               │                                 ↓<br>                               │ ④ owner 签                ┌──────────┐<br>                               │ (③ manager 签不改状态)     │   VOID   │ 终态·只读<br>                               ↓                           └──────────┘<br>                        ┌──────────────┐<br>                        │  CONFIRMED   │ ───⑦ 被后继版本取代 ──→ ┌────────────┐<br>                        └──────────────┘                        │ SUPERSEDED │ 终态·只读<br>                               │ ⑤ lock                         └────────────┘<br>                               ↓                                       ↑<br>                        ┌──────────────┐                               │<br>                        │    LOCKED    │ ───⑦ 被后继版本取代 ──────────┘<br>                        └──────────────┘
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>边</th><th>触发</th><th>实现位置</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>① DRAFT</td><td>AI 出稿</td><td><code>:1712-1818</code></td><td>窗口必须 <code>NEGOTIATING</code>（见裁决 5）</td></tr>
+<tr><td>② DRAFT→PENDING</td><td>design 签</td><td><code>:1952-1954</code></td><td>契约 §5① 已定，不改</td></tr>
+<tr><td>③ PENDING→PENDING</td><td>manager 签</td><td>同上 else 分支</td><td>不改状态，只写 <code>approval.manager</code></td></tr>
+<tr><td>④ PENDING→CONFIRMED</td><td>owner 签</td><td><code>:1955-1975</code></td><td><strong>新增</strong>：同事务取代旧 active 版本</td></tr>
+<tr><td>⑤ CONFIRMED→LOCKED</td><td>lock</td><td><code>:2047</code></td><td>不改窗口状态（现有测试 <code>test_budget_lock_v2.mjs:196</code> 已按此断言）</td></tr>
+<tr><td>⑥ →VOID</td><td>作废端点</td><td><strong>新增</strong>，插在 <code>:2005</code> 前</td><td>仅 <code>DRAFT</code>/<code>PENDING</code>；<code>CONFIRMED</code>/<code>LOCKED</code> 拒绝</td></tr>
+<tr><td>⑦ →SUPERSEDED</td><td><strong>无独立端点</strong></td><td>④ 内联</td><td>只有后继版本 owner 签通过才能产生，人不能直接置</td></tr>
+</tbody></table>
+<p><strong><code>SUPERSEDED</code> 与 <code>VOID</code> 必须是两个值，不能合并</strong>：</p>
+<ul><li><code>VOID</code> = <strong>从未生效过</strong>就被放弃（误出稿、参数填错、AI 重试重复稿）→ 与合同无关，是「废纸」</li><li><code>SUPERSEDED</code> = <strong>曾经生效过</strong>、被后继版本替换（合同改签）→ 是「旧合同」，有法律意义</li></ul>
+<p>合并成一个值的反例：甲方三年后要查「这份 ¥117,760 的合同是被改签了、还是从来没签过？」——合并后答不出来，而这两种情况的举证责任完全不同。</p>
+<h2 id="section-5">2.3 窗口级状态机</h2>
+<table class="code"><tbody><tr><td>
+   (首次访问某组某窗口，惰性创建 :ensureWindow)<br>                     │<br>                     ↓<br>              ┌─────────────┐<br>              │    DRAFT    │  待定档<br>              └─────────────┘<br>                     │ 定档（业主 / ADMIN）  :1662-1692<br>                     ↓<br>              ┌─────────────┐<br>              │ NEGOTIATING │  预算中（可反复改档、可出稿）<br>              └─────────────┘<br>                     │ ④ owner 签通过  :1955-1975<br>                     ↓<br>              ┌─────────────┐<br>              │  CONFIRMED  │  已确认<br>              └─────────────┘<br>                     │ 拆分清单（材料/劳务）<br>                     ↓<br>              ┌─────────────┐<br>              │    SPLIT    │  已拆分<br>              └─────────────┘<br>&nbsp;<br>    唯一回退边（本次新增）：<br>       CONFIRMED ──── 重议（业主 / ADMIN）────→ NEGOTIATING<br>              POST /api/v2/budget/window/{code}/renegotiate<br>&nbsp;<br>    明确拒绝的边（不实现，但要正确报错，不能静默）：<br>       DRAFT       → CONFIRMED   ：不可能（未定档不能出稿、未出稿不能签）<br>       NEGOTIATING → SPLIT       ：不可能（拆分以 CONFIRMED 为前置）<br>       SPLIT       → *           ：本期禁止迁出 → 409 WINDOW_SPLIT
+</td></tr></tbody></table>
+<p><strong>定档端点 <code>:1662-1664</code> 一行都不用改</strong>：它挡的是 <code>CONFIRMED || SPLIT</code>，重议把状态拉回 <code>NEGOTIATING</code> 后自然放行。这正是「复用已有枚举 + 只加一条回退边」的收益。</p>
+<h2 id="section-6">2.4 不变式（实现时必须能一一断言的）</h2>
+<table>
+<thead><tr><th>#</th><th>不变式</th><th>违反后的表现</th></tr></thead>
+<tbody>
+<tr><td>I1</td><td>同 <code>(groupCode, windowType)</code> 下 <strong><code>CONFIRMED</code> + <code>LOCKED</code> 合计至多 1 条</strong></td><td>报表跨版本求和翻倍（本项目已因同类问题吃过亏）</td></tr>
+<tr><td>I2</td><td><code>SUPERSEDED</code> / <code>VOID</code> <strong>条数不限</strong></td><td>重议第 3 次时无处放历史</td></tr>
+<tr><td>I3</td><td><code>SUPERSEDED</code> / <code>VOID</code> 的书，<code>amountTotal</code> / <code>segments</code> / <code>approval</code> <strong>永不再变</strong>（只追加 <code>supersededBy</code>/<code>supersededAt</code>）</td><td>已签字的金额被改写，审计失效</td></tr>
+<tr><td>I4</td><td><code>window.currentBookId</code> <strong>=== 唯一 active 版本的 id</strong>；无 active 版本时为 <code>null</code></td><td>指针撒谎（当前 PG-001 就是这种）</td></tr>
+<tr><td>I5</td><td><code>window.status === 'CONFIRMED'</code> ⟹ <strong>恰有 1 个</strong> active 版本；<code>NEGOTIATING</code> ⟹ 0 或 1 个</td><td>「已确认」的窗口没有可引用的合同金额</td></tr>
+<tr><td>I6</td><td>同窗口 <code>version</code> 唯一且单调，新建 = <code>max(所有版本，含 VOID/SUPERSEDED) + 1</code></td><td>复用已作废版本号，审计指向串号</td></tr>
+<tr><td>I7</td><td>同一 <code>bookRef</code> 至多 1 条 <code>archives</code>；档案创建后 <code>status</code>/<code>sealed</code>/<code>amount</code> 永不变</td><td>封存件被改，档案失去证据力</td></tr>
+</tbody></table>
+<p class="quote">I6 现有实现已满足：<code>:1774</code> 用 <code>Math.max(...existing.map(version)) + 1</code>，<code>existing</code> 是全量（不过滤状态）。<strong>不要「优化」成只过滤 active</strong>，否则作废 v2 后新一轮出稿会重新生成 <code>bb-...-2</code>，撞上已存在的 id。</p>
+<h2 id="section-7">2.5 四种「看起来矛盾但合法」的组合——先立此存照</h2>
+<table>
+<thead><tr><th>组合</th><th>何时成立</th><th>正确读法</th></tr></thead>
+<tbody>
+<tr><td>窗口 <code>CONFIRMED</code> + 存在 <code>SUPERSEDED</code> 书</td><td>重议完成后的<strong>常规态</strong></td><td>窗口按最新版确认；旧版只是历史</td></tr>
+<tr><td>窗口 <code>NEGOTIATING</code> + 存在 <code>LOCKED</code> 书</td><td><strong>重议进行中</strong></td><td>合同仍按 <code>LOCKED</code> 那版执行，双方在谈下一版——<strong>不能解读为「合同失效」</strong></td></tr>
+<tr><td>窗口 <code>NEGOTIATING</code> + 0 本 0 条</td><td>首次定档后还没出稿</td><td>无合同</td></tr>
+<tr><td>窗口 <code>CONFIRMED</code> + 存在 <code>PENDING</code> 书</td><td><strong>非法</strong></td><td>就是本次要修的 bug（见 §3.3）</td></tr>
+</tbody></table>
+<p>第二条最容易被误判成 bug，必须在屏 28 上加提示（§5 P1-4）。</p>
+<h1 id="section-8">三、六个裁决逐条论证</h1>
+<h2 id="section-9">3.1 裁决一：SUPERSEDED 由谁产生、在什么时机产生</h2>
+<h3 id="section-10">裁决</h3>
+<ol><li><strong>产生者</strong>：不是任何端点、不是任何角色，而是「同窗口另一版本 owner 签通过」这一<strong>事实</strong>的副作用。</li><li><strong>时机</strong>：在 owner 签署的<strong>同一个事务内</strong>（同一个 <code>this.d</code> 内存态 + 一次 <code>flush()</code>），顺序为「先置旧版 <code>SUPERSEDED</code> → 再置新版 <code>CONFIRMED</code> → 再改 <code>window.status</code>/<code>currentBookId</code>」。单进程内存引擎下三步对读方原子可见。</li><li><strong>数量</strong>：同窗口<strong>允许 N 条 <code>SUPERSEDED</code></strong>，无上限。</li><li><strong>自愈</strong>：若历史脏数据里同窗口竟有 2 条以上 active（I1 已被违反），<strong>全部取代</strong>并各记一条审计，不要把第一条留着不处理，也不要因此报 500。</li><li><strong>禁止</strong>：任何端点都不得提供「把某版本手动置 <code>SUPERSEDED</code>」的能力（见 §3.6 —— 这正是 v2 只能走 <code>VOID</code> 而不能走 <code>SUPERSEDED</code> 的原因）。</li></ol>
+<h3 id="section-11">为什么不是「出稿时取代」</h3>
+<p>出稿即取代的反例：v2 出稿瞬间 v1 变 <code>SUPERSEDED</code>，此时窗口进入「无 active 版本」状态；接着 v2 的 design 复核被驳回、或双方谈崩不再签——<strong>合同凭空消失了</strong>，而 v1 其实一直在正常执行。要恢复只能再手动改数据结构，本项目已明确禁止手工改云端。</p>
+<h3 id="section-12">为什么不是「lock 时取代」</h3>
+<p>如果等新版 lock 才置换，从 owner 签到 lock 之间就存在<strong>两个 <code>CONFIRMED</code></strong>（v1 + v2），违反 I1，报表按 <code>CONFIRMED</code> 求和直接翻倍。<code>lock</code> 是<strong>归档动作</strong>，不是业务生效动作；生效点是 owner 签字。</p>
+<h3 id="section-13">为什么允许多条 SUPERSEDED</h3>
+<p>反例：若限制「同窗口只能一条 <code>SUPERSEDED</code>」，重议到第 2 次时，第 1 条 <code>SUPERSEDED</code> 该改成什么？删掉？——书中删除会让 <code>BUDGET_BOOK_*</code> 审计行（<code>targetId</code> 指向该书）变成悬空引用，屏 32 版本历史也会少一行，甲方看到的版本链出现断代。</p>
+<h3 id="section-14">边界</h3>
+<ul><li>只取代<strong>同类窗口</strong>内的书：<code>b.groupCode === book.groupCode &amp;&amp; b.windowType === book.windowType</code>（现有代码已按此过滤，不要改成只按 groupCode）。</li><li>取代 <code>LOCKED</code> 版时，<strong>顺带给它的归档件打血缘标记</strong>（见 §3.4），这是同一事务内的第二件事。</li><li>审计：每次取代记一条 <code>BUDGET_BOOK_SUPERSEDED</code>，<code>detail</code> 含 <code>{bookId, supersededByBook, version, wasLocked, byOperator, byAdmin}</code>。<strong><code>byOperator</code> 记的是签新版的业主</strong>——因为取代不是他「主动做的」，而是他签字的后果，必须能从审计里还原这一因果。</li></ul>
+<h2 id="section-15">3.2 裁决二：窗口要不要加 NEGOTIATING、谁有权限拉回</h2>
+<h3 id="section-16">裁决</h3>
+<ol><li><strong>不加。</strong> <code>NEGOTIATING</code> 早已在 <code>shared/budget_window.js:40</code> 的 <code>WINDOW_STATUSES</code> 里，定档端点 <code>:1679</code> 就在写它。任务描述里「是否要加」这个提法源于设计文档 §2.3 与实现在不同批次落地造成的错觉。<strong>本次不新增任何窗口枚举值。</strong></li><li><strong>新增一条回退边</strong>：<code>CONFIRMED → NEGOTIATING</code>，由新端点承载：</li></ol>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/window/{code}/renegotiate<br>Body: { &quot;windowType&quot;: &quot;eng_budget&quot;, &quot;reason&quot;: &quot;业主对主材配置提出调整&quot; }<br>&nbsp;<br>200 → { window:{...}, activeBookId, previousTierKey, changed:true }<br>403 → RENEGOTIATE_FORBIDDEN   （非本组业主、非 ADMIN）<br>403 → GROUP_SUSPENDED         （停组，先于身份判定，与定档/出稿/签署同口径）<br>404 → GROUP_NOT_FOUND / WINDOW_NOT_FOUND<br>409 → WINDOW_NOT_CONFIRMED    （当前是 DRAFT / NEGOTIATING，无需重议）<br>409 → WINDOW_SPLIT            （已拆分，本期不支持撤销清单）<br>400 → INVALID_PARAM           （windowType 非法 / reason 空或超 200 字）
+</td></tr></tbody></table>
+<ol><li><strong>权限：本组业主（<code>dm.ownerId === 本人</code>）+ ADMIN 豁免（审计记 <code>byAdmin: true</code>）。</strong></li><li><strong>不新增 <code>window.previousTierKey</code> 之类字段。</strong> 旧档位从 <code>BUDGET_BOOK_SUPERSEDED</code>/<code>BUDGET_WINDOW_REOPENED</code> 审计与历史书的 <code>tierKey</code> 里还原。窗口表<strong>不加任何派生字段</strong>（这是 §2.4 R2「不存副本」的延伸）。</li><li><strong><code>flowStates.percent</code> 必须回退写 40</strong>（80 → 40），同时刷 <code>updatedAt</code>。</li></ol>
+<h3 id="section-17">为什么只给业主 + ADMIN</h3>
+<ul><li>定档权已经在业主手里（<code>:1653</code> 的 <code>TIER_DECIDE_FORBIDDEN</code>）。重议的实质是「撤回定档同意」，撤回权必须与同意权同主体——否则设计或项管可以单方面把一份已确认的合同拉回谈判，而金额损失由业主承担。</li><li>不给 <code>AI_BUDGET</code>：AI 是出稿人，让它能重开窗口等于「自己审自己」。</li><li>ADMIN 代操作必须留 <code>byAdmin</code>（与定档/出稿/签署同口径），否则事后无法区分「业主自己反悔」和「平台运维介入」。</li></ul>
+<h3 id="section-18">flowStates.percent 回退是否违反设计文档 §2.5「单向回写」</h3>
+<p><strong>不违反，但必须在文档里把话改准。</strong> §2.5 的「单向」指的是<strong>写入方向单向</strong>（只由预算窗口模块写、别的模块不许写），不是「数值只增不减」。<code>percent</code> 是窗口状态的<strong>投影</strong>，状态回退它就必须跟着回退，否则三色灯（屏 48）显示「已确认 80%」而窗口实际在重议——投影片和事实打架，比不写更糟。</p>
+<h3 id="section-19">拉回后三件事怎么办</h3>
+<table>
+<thead><tr><th>对象</th><th>处理</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td><code>tiers</code> 定档</td><td><strong>可以改</strong>（<code>:1662</code> 的 409 自然放行，因为状态已非 <code>CONFIRMED</code>）</td><td>重议的目的就是改档</td></tr>
+<tr><td>已归档 <code>archives</code></td><td><strong>完全不动</strong>：不删、不改 <code>status</code>、不打 <code>supersededBy</code></td><td>见下方反例</td></tr>
+<tr><td>旧 <code>LOCKED</code> 书</td><td><strong>仍是 active</strong>，<code>currentBookId</code> 不变，仍是合同依据</td><td>见 §2.5 第二条组合</td></tr>
+</tbody></table>
+<h3 id="section-20">反例：拉回时就把档案标记「作废」</h3>
+<p>业主只是问了句「主材能不能换成 XX」，窗口一拉回，arc-271 立刻被打上「已作废」——甲方法务拿到的档案状态是「作废」，可实际合同还在执行。更糟的是重议若谈崩、双方决定按原合同执行，还要再手工把「作废」撤掉：<strong>状态反复横跳且不可回滚</strong>。作废标记只能在「真的被后继版本取代」那一刻打，不能在「开始谈」时打。</p>
+<h3 id="section-21">待确认（需用户拍板）</h3>
+<p><code>SPLIT → NEGOTIATING</code> 是否也允许？本期裁决<strong>禁止</strong>（<code>409 WINDOW_SPLIT</code>），因为拆分已生成材料/劳务清单并可能已发供应商，撤销清单不在本次范围。如果业务上「拆完发现档位选错」是常态，需要单开一个「撤销拆分」议题，不要塞进重议。</p>
+<h2 id="section-22">3.3 裁决三：currentBookId 的更新时机</h2>
+<h3 id="section-23">裁决（唯一规则）</h3>
+<p class="quote"><strong><code>currentBookId</code> 只在 owner 签通过时被改写，且与 <code>window.status</code> 同一事务写入；其余所有写路径（出稿、定档、design/manager 签署、lock、void、renegotiate）一律不动它。</strong></p>
+<p>配套两条：</p>
+<ol><li><strong><code>currentBookId</code> 的地位是「缓存」，不是真源。</strong> 真源是「哪本书是 <code>CONFIRMED</code>/<code>LOCKED</code>」。任何读路径若发现二者不一致，以书为准修正指针并记审计（§四的修复脚本就是这条规则的批量化执行者）。</li><li><strong>owner 步定位窗口不得再用 <code>currentBookId</code>。</strong> 现 <code>:1959-1962</code> 写的是 <code>x.id === String(book.currentBookId || '')</code> —— 注意挂在<strong>预算书</strong> <code>book</code> 上，而 <code>currentBookId</code> 是<strong>窗口</strong>字段，书没有它，所以这个值恒 <code>undefined</code>，<strong>第一段是死代码</strong>，实际一直靠后面 <code>groupCode + windowType</code> 兜底命中。功能目前正常（死分支不影响），但它误导性强，且在新规则下会诱使人「修好它」——方向正好错。改为直接 <code>BudgetWindow.findWindow(this.d, book.groupCode, book.windowType)</code>，返回 null 则 <code>500 DATA_INTEGRITY</code>（窗口是书的父对象，不存在即数据损坏，不能静默兜底）。</li></ol>
+<h3 id="section-24">反例：出稿时就更新指针（现状）</h3>
+<p>现状 <code>:1809</code> 在出稿时就把 <code>currentBookId</code> 指向新草稿。于是出现云端正测到的那种状态：</p>
+<table class="code"><tbody><tr><td>
+窗口 status = CONFIRMED       ← 说「已确认」<br>窗口 currentBookId = v2       ← 指向一本 PENDING 的书<br>v1 = LOCKED（已归档 arc-271）← 真正生效的合同
+</td></tr></tbody></table>
+<p>三处互相矛盾。任何「按 <code>currentBookId</code> 回查金额」的读路径（付款、决算、对屏 32 顶栏）拿到的都是一本<strong>还没签完的草稿</strong>的金额。这不是显示 bug，是<strong>金额来源 bug</strong>——同一笔合同，从窗口读是 v2、从档案读是 v1，两者现在金额恰好相同（¥117,760），将来一旦重议改了档位就会直接对不上。</p>
+<h3 id="section-25">为什么不在出稿时更新但另设一个 latestDraftId</h3>
+<p>没必要：「最新草稿」是<strong>可推导的</strong>（<code>max(version)</code> 且状态属 <code>DRAFT/PENDING</code>），存下来就是第二份事实。屏 32 本来就自己 <code>sort</code> 后取第一条（<code>skeleton.js:2159</code>），不依赖窗口字段。</p>
+<h3 id="section-26">现有数据要不要修</h3>
+<p><strong>要修，且必须通过脚本修，不许手工改云端。</strong> PG-001 期望值：</p>
+<table>
+<thead><tr><th>字段</th><th>现值（云端实测）</th><th>期望值</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td><code>status</code></td><td><code>CONFIRMED</code></td><td><code>CONFIRMED</code></td><td>不变（v1 已锁、已归档）</td></tr>
+<tr><td><code>currentBookId</code></td><td><code>bb-PG-001-eng_budget-2</code>（PENDING）</td><td><code>bb-PG-001-eng_budget-1</code>（LOCKED）</td><td>I4：指向唯一 active 版本</td></tr>
+<tr><td><code>tierKey</code></td><td><code>standard</code></td><td><code>standard</code></td><td>不变</td></tr>
+<tr><td><code>area</code></td><td>128</td><td>128</td><td>不变</td></tr>
+</tbody></table>
+<p>脚本规格见 §4.3。</p>
+<h3 id="section-27">顺带澄清：window.area 与 book.area 允许不同</h3>
+<p>出稿时会回填 <code>win.area = area</code>（<code>:1810</code>）。裁决：<strong><code>window.area</code> = 最近一次测量值；<code>book.area</code> = 该版采用的面积；合同以 <code>book.area</code> 为准</strong>。重议时重新测量（面积变了）就应产生不同的 <code>book.area</code>，此时窗口值刷新而历史书保持原值——这是正确的，不是不一致。屏 32 顶栏显示的是 <code>book.area</code>（<code>skeleton.js:2168</code>），正确。</p>
+<h2 id="section-28">3.4 裁决四：LOCKED 与 archives 的 1:N 关系</h2>
+<h3 id="section-29">裁决</h3>
+<ol><li><strong>允许同一 <code>projectId + type=budget</code> 存在多条档案，1 本 LOCKED 书 = 1 条档案。</strong> 重议 3 次 = 4 条档案（arc-271、arc-2xx…），全部保留。</li><li><strong>新档案永不覆盖旧档案</strong>：不删行、不改 <code>status</code>、不改 <code>amount</code>、不改 <code>sealed</code>。</li><li><strong>作废标记用新增字段，不动 <code>status</code>：</strong></li></ol>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;id&quot;: &quot;arc-271&quot;,<br>  &quot;bookRef&quot;: &quot;bb-PG-001-eng_budget-1&quot;,<br>  &quot;status&quot;: &quot;ARCHIVED&quot;,                                  // ← 保持不变<br>  &quot;supersededBy&quot;: &quot;bb-PG-001-eng_budget-3&quot;,              // ← 新增：后继【书】id<br>  &quot;supersededAt&quot;: &quot;2026-12-08T10:12:00.000Z&quot;             // ← 新增<br>}
+</td></tr></tbody></table>
+<p><strong><code>supersededBy</code> 存的是「书 id」不是「档案 id」</strong>，这是个必须说清的点：取代发生时，后继版本可能还没 lock、<strong>它的档案根本还不存在</strong>，存档案 id 就只能是前向悬空引用；存书 id 则永远可解析，档案侧的「旧档 → 新档」链路由 <code>bookRef</code> 自动闭合（旧档 <code>supersededBy</code> = 新书 id，新档 <code>bookRef</code> = 新书 id，两者天然对上）。<code>bb-</code> / <code>arc-</code> 前缀自带类型判别，不存在歧义。</p>
+<h3 id="section-30">为什么不能改 status</h3>
+<p>三处现存代码依赖 <code>status === 'ARCHIVED'</code> 的语义：</p>
+<table>
+<thead><tr><th>依赖点</th><th>位置</th><th>改成 <code>SUPERSEDED</code> 的后果</th></tr></thead>
+<tbody>
+<tr><td>档案状态过滤</td><td><code>engine.js:1181</code> <code>?status=ARCHIVED</code></td><td>重议后旧合同从「已归档」筛选里消失</td></tr>
+<tr><td>屏 17 状态文案</td><td><code>skeleton.js:641-648</code> <code>arcState()</code></td><td>映射表里没有 <code>SUPERSEDED</code> → 兜底打印<strong>英文原文</strong>「SUPERSEDED」给业主看</td></tr>
+<tr><td>齐备度统计</td><td><code>skeleton.js:884-889</code> 按 <code>type</code> 去重算 <code>have</code></td><td>不影响（按类型去重，与条数无关）——<strong>这条是唯一安全的地方</strong>，不能推广到前两条</td></tr>
+</tbody></table>
+<p>更根本的理由：<code>status</code> 在 <code>archives</code> 上的既定语义是<strong>档案自身的生命周期</strong>（<code>DRAFT</code>/<code>ACTIVE</code>/<code>ARCHIVED</code>/<code>SEALED</code>），「被后继版本取代」是<strong>档案之间的血缘关系</strong>，两者是不同维度。把血缘压进状态字段，就是本项目反复栽跟头的「一个字段承载多种语义」。</p>
+<h3 id="section-31">对屏 32 / 档案页的展示影响</h3>
+<table>
+<thead><tr><th>展示面</th><th>现状</th><th>重议后的影响</th><th>需要的改动</th></tr></thead>
+<tbody>
+<tr><td><strong>屏 32 版本历史</strong>（<code>skeleton.js:2207-2218</code>）</td><td>倒序列出 <code>v{version} · {bookNo}</code> + <code>statusLabel</code>，最高版标「当前」</td><td>出现 <code>SUPERSEDED</code>/<code>VOID</code> 行</td><td>后端 <code>BUDGET_BOOK_STATUS_LABELS</code> 补 <code>SUPERSEDED:'已被取代'</code>、<code>VOID:'已作废'</code>；前端<strong>不做任何状态判断</strong>（已用 <code>statusLabel</code>，天然兼容）。但「当前」标记不能再用 <code>books[0]</code>，改用 §5 P0-6 的有效版本规则</td></tr>
+<tr><td><strong>屏 32 顶栏徽标</strong>（<code>:2160</code>）</td><td><code>cur.status === 'CONFIRMED' ? green : amber</code></td><td><code>SUPERSEDED</code> 会显示成 amber（黄色告警色），语义错</td><td>三态改为 `LOCKED</td></tr>
+<tr><td><strong>屏 17 档案清单</strong>（<code>renderArchive</code>，<code>skeleton.js:901</code>）</td><td><code>rows</code> 升序（<code>engine.js:1183</code> <code>localeCompare</code> 升序）+ <code>slice(0, 9)</code> → <strong>永远显示该组最早的 9 条</strong></td><td>重议产生的新档案排在末尾，<strong>页面上根本看不到</strong></td><td>见下方「既有缺陷」</td></tr>
+<tr><td><strong>屏 46 权限矩阵</strong></td><td>9 类档案 × 6 角色的<strong>类型级</strong>矩阵</td><td>与实例条数无关，<strong>无影响</strong></td><td>无</td></tr>
+<tr><td><strong>齐备度</strong>（屏 17 <code>coverage</code>/<code>gap</code>）</td><td>已有类型数 / 可见类型数</td><td>多条 budget 只算 1 类，<strong>无影响</strong></td><td>无</td></tr>
+</tbody></table>
+<p><strong>必须登记的既有缺陷（与本次裁决正交，但会被误判）</strong>：屏 17 用「升序 + <code>slice(0,9)</code>」，30 组各 9 类档案刚好 9 条，一旦某类出现第 2 条（正是重议场景），新档案永远挤不进前 9。届时业主会报「归档了但档案页看不见」。修法（P1-3）：<code>GET /api/archives</code> 增加 <code>sort=desc</code> 参数或前端改为「按类取最新一条」，<strong>不要</strong>在本次改动里顺手改排序——排序是全局行为，会影响屏 06/17/23/24 四处。</p>
+<h3 id="section-32">反例：新档案覆盖旧档案 status</h3>
+<p>甲方起诉时要求确认「2026-12 的合同金额」。旧档 <code>status</code> 已被改成 <code>SUPERSEDED</code>，且 <code>sealed</code> 曾被改写，档案的证据链断裂——而 <code>archives</code> 是本项目「9 类工程档案」的法定封存入口，封存件不可变是这套模型的地基（<code>sealed</code> 字段的存在就是为了这个）。为了省一条记录而动摇地基，不划算。</p>
+<h2 id="section-33">3.5 裁决五：出稿端点 :1763 的一句改法</h2>
+<h3 id="section-34">裁决</h3>
+<p>删掉 <code>:1753-1764</code> 整段（两段注释 + <code>lockedBook</code> 查找 + 409），替换为：</p>
+<table class="code"><tbody><tr><td>
+// 重议裁决 20261205 §3.5：出稿前置条件从「无 LOCKED 版本」改为「窗口处于 NEGOTIATING」。<br>// 旧拦截（窗口有 LOCKED 版 → 409）与设计文档 §3.4 冲突且会造僵尸版本；<br>// 新口径：重议必须先由业主 renegotiate 把窗口拉回 NEGOTIATING，AI 不能单方面在已确认窗口上造版本。<br>if (win.status !== &#x27;NEGOTIATING&#x27;) {<br>  return ctx.fail(409,<br>    win.status === &#x27;SPLIT&#x27; ? &#x27;WINDOW_SPLIT&#x27; : &#x27;WINDOW_NOT_NEGOTIATING&#x27;,<br>    win.status === &#x27;SPLIT&#x27;<br>      ? &#x27;窗口已拆分为材料/劳务清单，重出预算书需先撤销清单&#x27;<br>      : &#x27;窗口当前不在预算中：首次出稿请先定档；重议请由业主发起重议后再出稿&#x27;);<br>}
+</td></tr></tbody></table>
+<p>同时把 <code>:1809</code> 的 <code>win.currentBookId = id;</code> <strong>删掉</strong>（保留 <code>win.area = area;</code> 与 <code>win.updatedAt</code>），落实裁决 3。</p>
+<h3 id="section-35">为什么不是「只删 409、什么都不加」</h3>
+<p>只删的最直接后果：AI 预算员可以在任何时刻、在已确认的窗口上无限造版本。而屏 32 的「当前预算书」取的是 <code>books[0]</code>（最高版本）——<strong>一本随手造的草稿会立刻顶替掉已确认版本显示在顶栏</strong>，业主看到的是一个没签过字的金额。这和当前 <code>currentBookId</code> 的 bug 是同一类病：<strong>没有权威版本概念，谁新谁就是当前</strong>。</p>
+<h3 id="section-36">为什么门禁放在 NEGOTIATING 而不是「CONFIRMED 也放行」</h3>
+<p>「<code>CONFIRMED</code> 也放行」等于把「重议」这个动作<strong>取消掉</strong>：没有 renegotiate 端点，<code>BUDGET_WINDOW_REOPENED</code> 审计就不会有，事后无法回答「v1 是谁、什么时候决定要改的」。重议是<strong>有主体、有理由、有审计</strong>的治理动作，不是「再出一版」这个技术动作的同义词。</p>
+<h3 id="section-37">副作用（必须同步处理，不能只改一行就跑）</h3>
+<p>现有测试按旧口径断言，必须<strong>改写断言而不是删除断言</strong>：</p>
+<table>
+<thead><tr><th>测试</th><th>断言</th><th>处置</th></tr></thead>
+<tbody>
+<tr><td><code>test_budget_lock_v2.mjs:198-206</code></td><td>锁定后出稿 → 409 <code>WINDOW_LOCKED</code>，<code>budgetBooks.length === 1</code></td><td>改为 409 <code>WINDOW_NOT_NEGOTIATING</code>（窗口因 lock 后仍为 <code>CONFIRMED</code>），条数断言保持不变</td></tr>
+<tr><td><code>test_budget_approval_v2.mjs:269-293</code> §8.10</td><td>新版本 owner 步 → 409 <code>WINDOW_LOCKED</code></td><td>整条重写为 §8.10′「新版本 owner 步 → 旧版 <code>SUPERSEDED</code> + 窗口指针切换」</td></tr>
+<tr><td><code>test_budget_approval_v2.mjs:377-400</code></td><td>「v2 停在 PENDING，owner 被 409 挡住」</td><td>该场景在新契约下不存在，重写为「v2 owner 签通过 → v1 <code>SUPERSEDED</code>，<code>nextStep === null</code>」</td></tr>
+<tr><td><code>test_budget_approval_v2.mjs:251-266</code> §8.9</td><td>四步齐后定档 409</td><td><strong>保留原样</strong>（窗口仍 <code>CONFIRMED</code>，<code>:1663</code> 未改）</td></tr>
+</tbody></table>
+<h2 id="section-38">3.6 裁决六：现有脏数据 v2 怎么处置</h2>
+<h3 id="section-39">三个方案对比</h3>
+<table>
+<thead><tr><th>方案</th><th>做法</th><th>优点</th><th>致命问题</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td><strong>(a) 手工改云端</strong></td><td>直接改 <code>data/store.json</code> 把 v2 置 <code>SUPERSEDED</code> 或删行</td><td>5 分钟搞定</td><td>① 违反「绝不手工改云端」铁律，本项目已因手工改数据吃过亏；② <strong>语义就是错的</strong>——v2 从未生效过，它不可能是「被取代」，只能是「作废」；③ 删行会让 4 条 <code>BUDGET_BOOK_*</code> 审计行的 <code>targetId</code> 悬空；④ 无审计、无回滚</td><td><strong>否决</strong></td></tr>
+<tr><td><strong>(b) 新增作废端点</strong></td><td><code>POST /books/{id}/void</code>，仅 <code>DRAFT</code>/<code>PENDING</code> 可作废，<code>status → VOID</code>，写审计</td><td>① 完全走业务规则；② 一次投入长期可用——AI 误出稿会反复发生（area 填错、重试重复稿）；③ 保留行与版本号，审计链完整；④ 与 <code>SUPERSEDED</code> 语义严格分离</td><td>多一个端点 + 一个枚举值</td><td><strong>推荐</strong></td></tr>
+<tr><td><strong>(c) 什么都不做</strong></td><td>等重议上线后自然被取代</td><td>零代码</td><td>① 它<strong>永远不会</strong>被自然取代——<code>SUPERSEDED</code> 只作用于 active 版本，v2 是 <code>PENDING</code>，不满足条件；② 修完裁决 5 后 v2 的 owner 步<strong>会真的签通</strong>，于是 ¥117,760 的同一金额会产生第 2 个 <code>CONFIRMED</code> + 第 2 条档案，人为制造「一合同两档」；③ 屏 32 顶栏继续显示这本僵尸草稿</td><td><strong>否决</strong></td></tr>
+</tbody></table>
+<h3 id="section-40">推荐 (b)，并给出端点契约</h3>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/books/{bookId}/void<br>Body: { &quot;reason&quot;: &quot;误出稿：v1 已锁定且金额一致，历史 409 导致的僵尸版本&quot; }<br>&nbsp;<br>200 → { book, changed:true, voidedSignedSteps:2 }<br>403 → BOOK_VOID_FORBIDDEN   （非本组业主、非 ADMIN）<br>403 → GROUP_SUSPENDED<br>404 → BOOK_NOT_FOUND<br>409 → BOOK_LOCKED           （LOCKED 不可作废，只能被后继版本取代）<br>409 → BOOK_CONFIRMED        （已确认的书不能作废；若要撤销请走重议 + 新版本取代）<br>409 → BOOK_ALREADY_VOID     （幂等语义：已作废返回 409 而不是静默 200，因为「作废两次」说明前端状态陈旧）<br>400 → INVALID_PARAM         （reason 空或超 200 字）
+</td></tr></tbody></table>
+<p>四条硬约束：</p>
+<ol><li><strong>只 <code>DRAFT</code>/<code>PENDING</code> 可作废。</strong> <code>CONFIRMED</code>/<code>LOCKED</code> 是「已生效」，只能被后继版本取代（§3.1），不能被抹掉。</li><li><strong>只改状态 + 三个字段</strong>：<code>status='VOID'</code>、<code>voidedAt</code>、<code>voidedBy</code>、<code>voidReason</code>（<code>maskSensitive</code> 后存）。<code>approval</code>/<code>amountTotal</code>/<code>segments</code> <strong>一动不动</strong>（I3）。</li><li><strong>保留行、保留版本号。</strong> 下一个新版本是 v3，不是复用 v2（I6）。</li><li><strong>审计必须记「作废时已有几步签字」。</strong> v2 的 <code>approval.design</code>/<code>approval.manager</code> 都已有签字——「有人签过字的东西被作废」这件事本身必须可追溯，否则将来两个签署人问「我签的那版呢」，答不上来。审计动作 <code>BUDGET_BOOK_VOIDED</code>，<code>detail</code> 含 <code>{bookId, version, amountTotal, voidReason, signedSteps:['design','manager'], byAdmin}</code>。</li></ol>
+<h3 id="section-41">权限：本组业主 + ADMIN（不含 AI_BUDGET）</h3>
+<ul><li><strong>不给 AI_BUDGET</strong>：出稿人是它，撤销权也在它，等于让它自己审自己。而且 AI 是服务账号，误操作概率最高。</li><li><strong>给业主</strong>：金额承受方，误出稿的代价归他。</li><li><strong>给 ADMIN</strong>：留 <code>byAdmin</code> 标记。</li></ul>
+<h3 id="section-42">反例：允许作废 CONFIRMED 书</h3>
+<p>一旦允许，业主可以在合同执行到一半时「作废」掉已确认的版本，窗口变成「<code>CONFIRMED</code> 窗口 + 0 个 active 版本」，违反 I5；同时档案里那条 <code>ARCHIVED</code> 记录还在，档案与书的状态对不上。撤销已生效合同只能通过重议产生后继版本，让旧版本变 <code>SUPERSEDED</code>——这条路径天然留下两条档案和完整审计链。</p>
+<h2 id="section-43">3.7 补充：材料/劳务窗口「无档位、无金额」（审查补入，原文归因有误）</h2>
+<p>本节由架构裁决的审查方补入，<strong>修正本文 v1 初版 P1-5 的错误归因</strong>。</p>
+<h3 id="section-44">初版写的是什么（错的）</h3>
+<p class="quote">「定档端点现硬编码 <code>'eng_budget'</code>，材料/劳务窗口无法定档（<strong>34–39 屏是死的</strong>）」</p>
+<h3 id="section-45">实测事实</h3>
+<ol><li><strong>34–39 屏不调定档端点。</strong> 按 <code>public/v2/index.html</code> 的 <code>data-api</code> 标注：屏 34/37 是 <code>GET /api/v2/budget/windows</code> + <code>GET/POST /api/flow/quotes</code>；屏 35/36 与 38/39 是 <code>POST /api/v2/contracts/{id}/signature</code> / <code>GET .../readonly</code> 与合同创建。定档（<code>POST /api/v2/budget/window/{code}/tier</code>）<strong>只有屏 29 调用</strong>。所以「屏是死的」不成立。</li><li><strong>真缺陷在两处，与屏无关：</strong></li><li><code>shared/budget_window.js:153</code> 建窗口时 <code>tierKey: null</code>，而定档端点 <code>:1660</code> 只对 <code>eng_budget</code> 调 <code>ensureWindow</code>，<strong><code>mat_budget</code> / <code>labor_budget</code> 的 <code>tierKey</code> 永远是 <code>null</code></strong>——三个窗口的档次无法自洽，而四段占比里 material 20% / labor 39% 恰恰是从这三档派生出来的。</li><li><code>GET /api/v2/budget/windows</code>（<code>:1569-1612</code>）返回的 item 只有 <code>tierKey / currentBookId / area / status / 席位口径</code>，<strong>一个金额字段都没有</strong>。屏 34/37 即便拿到窗口对象，也无钱可显。</li></ol>
+<h3 id="section-46">裁决</h3>
+<table>
+<thead><tr><th>项</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>定档写几个窗口</td><td><strong>三个都写</strong>：<code>eng_budget</code> / <code>mat_budget</code> / <code>labor_budget</code> 同一事务写入同一 <code>tierKey</code>，<code>updatedAt</code> 同步</td></tr>
+<tr><td>可否窗口级差异化档次</td><td><strong>不可以</strong>。三档是「整屋档次」这一单一事实（标装/精装/豪装 × 128㎡），若允许材料窗口单独定豪装、工程窗口标装，则四段占比的基本盘自相矛盾，且屏 29 的单选交互无法表达</td></tr>
+<tr><td><code>GET /windows</code> 补什么</td><td><code>amountTotal</code>（= <code>round(unitPriceTarget × area)</code>）+ 四段 <code>segments</code>（basic/material/labor/other）。<strong>只对 <code>exists &amp;&amp; tierKey</code> 的窗口返回数值，否则给 <code>null</code></strong>——未定档的窗口给 0 会让屏 28/34 显示「¥0」，比空更误导</td></tr>
+<tr><td>权限</td><td>与现定档一致：本组业主 + ADMIN（<code>byAdmin</code>），写一次三窗口同档，审计一条 <code>BUDGET_TIER_DECIDED</code> 记 <code>windowTypes: ['eng_budget','mat_budget','labor_budget']</code></td></tr>
+</tbody></table>
+<h3 id="section-47">反例：只给 eng_budget 补金额、不管另两个</h3>
+<p>屏 34「材料合同」页要显示「本合同占材料预算的比例」，分母就是 <code>mat_budget</code> 的 <code>amountTotal</code>。若分母始终 <code>null</code>，前端只能显示「占比 —」，或退化成拿 <code>eng_budget × 20%</code> 在前端硬算——<strong>同一口径存两处算法，正是本项目已吃过两次亏的失败模式</strong>。</p>
+<h1 id="section-48">四、迁移与脏数据处理</h1>
+<h2 id="section-49">4.1 处置原则（三条，不可协商）</h2>
+<ol><li><strong>禁止手工改云端数据</strong>：所有数据结构变更走脚本、所有业务状态变更走 API。</li><li><strong>每一步都要能在事后回答「谁、什么时候、为什么」。</strong> 脚本写审计行，端点写审计行，二者格式一致。</li><li><strong>顺序不可颠倒</strong>：先落代码能力，再跑数据修复。若先修数据后改代码，中间任何一次出稿都会把指针重新指回撒谎状态。</li></ol>
+<h2 id="section-50">4.2 PG-001 现状诊断</h2>
+<table>
+<thead><tr><th>对象</th><th>云端现值</th><th>是否符合新契约</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>窗口 <code>bw-PG-001-eng_budget</code></td><td><code>status=CONFIRMED</code>, <code>tierKey=standard</code>, <code>currentBookId=bb-...-2</code></td><td>❌ 违反 I4</td><td>修指针（§4.3）</td></tr>
+<tr><td><code>bb-PG-001-eng_budget-1</code></td><td><code>LOCKED</code>, <code>YS-2026-001-v1</code>, ¥117,760, 四步齐</td><td>✅ 唯一 active 版本</td><td>不动</td></tr>
+<tr><td><code>bb-PG-001-eng_budget-2</code></td><td><code>PENDING</code>, <code>YS-2026-001-v2</code>, ¥117,760, 3/4（owner 被 409 挡）</td><td>❌ 僵尸版本</td><td>作废（§4.4）</td></tr>
+<tr><td><code>arc-271</code></td><td><code>bookRef=bb-...-1</code>, <code>status=ARCHIVED</code></td><td>✅</td><td><strong>不动</strong>（不打 <code>supersededBy</code>——它仍是 active 版本的档案）</td></tr>
+<tr><td><code>archives</code> 总数</td><td>271</td><td>✅</td><td>修复全程必须保持 271，<strong>一条都不许增删</strong></td></tr>
+</tbody></table>
+<h2 id="section-51">4.3 步骤 1：指针修复脚本（P0，代码上线后立刻执行）</h2>
+<p>文件：<code>scripts/repair_budget_currentbook_20261205.mjs</code>（新建，不改任何现有脚本）</p>
+<table class="code"><tbody><tr><td>
+用法：<br>  node scripts/repair_budget_currentbook_20261205.mjs              # 默认 dry-run，只打印差异<br>  node scripts/repair_budget_currentbook_20261205.mjs --apply      # 执行写盘<br>&nbsp;<br>算法（对每个 budgetWindow）：<br>  1. actives = budgetBooks 中 (groupCode, windowType) 相同且 status ∈ {CONFIRMED, LOCKED}<br>  2. |actives| &gt; 1  →  记录冲突、跳过该窗口、**退出码 2**（不猜，交人工裁决）<br>  3. |actives| === 1 →  期望 currentBookId = actives[0].id<br>  4. |actives| === 0 →  期望 currentBookId = null<br>                        （若当前指向 DRAFT/PENDING 书，正是本次要清掉的情况）<br>  5. 期望值 ≠ 现值 → 在 --apply 下改写，并 push 一条审计：<br>       action: &#x27;BUDGET_WINDOW_POINTER_REPAIRED&#x27;<br>       detail: { windowId, oldBookId, newBookId, activeBookStatus, reason:&#x27;I4 指针一致性修复&#x27; }<br>       principal: { userId:&#x27;system-migration&#x27;, role:&#x27;ADMIN&#x27; }<br>  6. --apply 前先用 scripts/backup_cloud_snapshot.mjs 导出云端全量快照（见 §4.3.1）<br>  7. 退出码：0 = 无变更；1 = 有变更已应用；2 = 发现冲突未处理
+</td></tr></tbody></table>
+<h3 id="section-52">4.3.1 存储层：必须走 CloudStore，不能改 data/store.json</h3>
+<p><strong>本文 v1 初版在这里写错了</strong>，此处更正。服务启动日志为 <code>store: cloud</code>，<strong>真源在云端</strong>；本地 <code>data/store.json</code> 是 2026-12-04 的旧快照（506 行，云端已 949 行）。</p>
+<p>若照初版写法（改 <code>data/store.json</code> + 备份该文件），脚本会打印「修复 1 处」、退出码 1，而<strong>云端一个字节都不会变</strong>——制造「以为修好了其实没修」的假象。这是本项目最需要防的失败模式：假成功比报错更危险。</p>
+<p>正确写法照 <code>scripts/migrate_m3_seats.mjs:63,117-122,631-636</code> 已跑通的模式：</p>
+<table class="code"><tbody><tr><td>
+import { CloudStore } from &#x27;../shared/cloud_store.js&#x27;;<br>const store = new CloudStore({ ..., debounceMs: 0 });   // 不留防抖窗口<br>await store.load();<br>// …改正 d.budgetWindows[i].currentBookId、push 审计行…<br>await store.flush();          // 触发落盘<br>await store.flushNow();       // 取消防抖、等在途写完成<br>if (store.dirty !== false) {  // 必须断言，否则可能静默丢写<br>  console.error(&#x27;[R] flushNow 后仍为 dirty，写入未完成，请重跑&#x27;);<br>  process.exit(3);<br>}
+</td></tr></tbody></table>
+<p>备份与回滚也用云端快照，不用 <code>data/store.json</code>：</p>
+<ul><li>备份：<code>node scripts/backup_cloud_snapshot.mjs</code>（产出 <code>output/cloud-backup/&lt;ts&gt;/cloud-full.json</code>）</li><li>回滚：<code>scripts/backup_cloud_snapshot.mjs</code> 同族的还原路径（<code>CloudStore.replace()</code>，按所有权删多余行）</li><li><strong>注意</strong>：快照含 <code>passwordHash</code> / <code>sessions</code> 明文，用完即销毁，禁止提交仓库（本次审查时导出一次核对后已 <code>rm -rf</code>，可作为流程示范）。</li></ul>
+<p><strong>必须验证的四件事</strong>：</p>
+<ul><li>幂等：连跑两次，第二次输出 <code>0 处变更</code>；</li><li>不多写：除 <code>budgetWindows[].currentBookId</code> / <code>updatedAt</code> 与新增审计行外，<strong>云端全量快照</strong>的其余集合逐键 diff 为空（拿修复前后两份 <code>cloud-full.json</code> 对比，不是比本地文件）；</li><li>可回滚：修复前云端快照可直接还原；</li><li>不碰 <code>budgetBooks</code> / <code>archives</code>（脚本里对这两个集合只读）；修复前后 <code>archives</code> 必须都是 <strong>271</strong> 条。</li></ul>
+<h2 id="section-53">4.4 步骤 2：作废 v2（P1，走 API，不碰文件）</h2>
+<p>前置：void 端点已上线。</p>
+<table class="code"><tbody><tr><td>
+① 以 PG-001 业主账号登录（或 ADMIN，审计会记 byAdmin）<br>② POST /api/v2/budget/books/bb-PG-001-eng_budget-2/void<br>   { &quot;reason&quot;: &quot;误出稿：v1 已锁定且金额一致（¥117,760），本版为历史 WINDOW_LOCKED 409 产生的僵尸版本，从未生效&quot; }<br>③ 断言（用 GET 接口读，不读文件）：<br>   - book v2.status === &#x27;VOID&#x27;，voidedBy/voidedAt/voidReason 非空，amountTotal 仍 117760<br>   - book v1.status === &#x27;LOCKED&#x27; 不变<br>   - window.status === &#x27;CONFIRMED&#x27;，currentBookId === &#x27;bb-PG-001-eng_budget-1&#x27;<br>   - GET /api/v2/budget/books?projectId=PG-001&amp;windowType=eng_budget 返回 2 条（v2 VOID / v1 LOCKED），<br>     v1.nextStep === null，v2.nextStep === null<br>   - GET /api/archives?projectId=PG-001&amp;type=budget 条数不变，arc-271 无 supersededBy<br>   - 审计新增：1 条 BUDGET_BOOK_VOIDED、1 条 BUDGET_WINDOW_POINTER_REPAIRED<br>④ 再跑一次 §4.3 脚本 → 必须 0 处变更（证明数据已收敛）
+</td></tr></tbody></table>
+<h2 id="section-54">4.5 后续重议演练（P1，验收用，不在本次执行）</h2>
+<p>数据修好后应做一次完整的重议演练，证明确实闭环：</p>
+<table class="code"><tbody><tr><td>
+业主 renegotiate（窗口 CONFIRMED → NEGOTIATING，percent 80→40，active 版本仍是 v1）<br>  → 业主定档调成 luxury（NEGOTIATING 内允许改档）<br>  → AI 出稿 v3（窗口 NEGOTIATING 允许出稿，金额按 luxury 重算）<br>  → design 签、manager 签（v3 PENDING）<br>  → owner 签（v3 CONFIRMED；**同一事务**：v1 LOCKED → SUPERSEDED；<br>              arc-271.supersededBy = bb-...-3；窗口 currentBookId = bb-...-3，status = CONFIRMED，percent 80）<br>  → 业主 lock v3（写 arc-27x，bookRef = bb-...-3）<br>断言：active 版本恒为 1；SUPERSEDED 1 条；archives 272 条；两份档案都可通过 bookRef 回查明细
+</td></tr></tbody></table>
+<h1 id="section-55">五、待实施清单（按依赖排序）</h1>
+<table>
+<thead><tr><th>#</th><th>P</th><th>事项</th><th>文件</th><th>位置</th><th>依赖</th><th>验收断言</th></tr></thead>
+<tbody>
+<tr><td>P0-1</td><td>P0</td><td>新增 <code>POST /window/{code}/renegotiate</code>（回退边 + percent 40 + 审计 <code>BUDGET_WINDOW_REOPENED</code>）</td><td><code>shared/engine.js</code></td><td>插入 <code>:1711</code> 之后（出稿端点之前）</td><td>无</td><td>CONFIRMED→NEGOTIATING 成功；NEGOTIATING/DRAFT → 409 <code>WINDOW_NOT_CONFIRMED</code>；SPLIT → 409 <code>WINDOW_SPLIT</code>；非业主 403；ADMIN 可代并记 <code>byAdmin</code></td></tr>
+<tr><td>P0-2</td><td>P0</td><td>书层加 <code>SUPERSEDED</code> 枚举 + 标签；owner 步把 409 分支改为「取代全部 active 版本」，并给旧 LOCKED 书的档案打 <code>supersededBy</code>/<code>supersededAt</code></td><td><code>shared/engine.js</code></td><td><code>:82-88</code>；<code>:1935-1944</code></td><td>P0-1（否则窗口进不了 NEGOTIATING，取代无从发生）</td><td>取代后 active 恒 1 条；<code>SUPERSEDED</code> 可多条；档案 <code>status</code> 不变、<code>amount</code> 不变；<code>BUDGET_BOOK_SUPERSEDED</code> 审计含 <code>supersededByBook</code> + <code>byOperator</code></td></tr>
+<tr><td>P0-3</td><td>P0</td><td>出稿门禁：删 <code>lockedBook</code> 409，改「必须 NEGOTIATING」</td><td><code>shared/engine.js</code></td><td><code>:1753-1764</code></td><td>P0-1</td><td>已确认窗口出稿 → 409 <code>WINDOW_NOT_NEGOTIATING</code>；SPLIT → 409 <code>WINDOW_SPLIT</code>；不再产生僵尸版本</td></tr>
+<tr><td>P0-4</td><td>P0</td><td>删 <code>win.currentBookId = id</code>；owner 步写指针；owner 步窗口定位改 <code>findWindow</code></td><td><code>shared/engine.js</code></td><td>删 <code>:1809</code>；加在 <code>:1955-1975</code>；改 <code>:1959-1962</code></td><td>P0-2（同一事务）</td><td>出稿后指针不变；owner 签后指针指向新书；指针永不为 <code>DRAFT/PENDING/VOID/SUPERSEDED</code></td></tr>
+<tr><td>P0-5</td><td>P0</td><td>指针修复脚本 + 跑一次</td><td><code>scripts/repair_budget_currentbook_20261205.mjs</code>（新建）</td><td>—</td><td>P0-4 上线</td><td>dry-run 列出 PG-001 一处差异；<code>--apply</code> 后幂等；<code>archives</code>/<code>budgetBooks</code> 零变更</td></tr>
+<tr><td>P0-6</td><td>P0</td><td>屏 32「当前版本」规则改为「有效版本优先（<code>CONFIRMED</code>/<code>LOCKED</code>），无则最新草稿」；徽标三态配色；补 <code>SUPERSEDED</code>/<code>VOID</code> 标签</td><td><code>public/v2/skeleton.js</code></td><td><code>:2159</code>、<code>:2272</code>、<code>:2160</code>、<code>:2207-2218</code></td><td>P0-2</td><td>v2 为 <code>PENDING</code>、v1 为 <code>LOCKED</code> 时，顶栏显示 v1 而非 v2；<code>SUPERSEDED</code> 显示「已被取代」且为灰色</td></tr>
+<tr><td>P1-1</td><td>P1</td><td>新增 <code>POST /books/{id}/void</code>（仅 DRAFT/PENDING，写审计含 <code>signedSteps</code>）</td><td><code>shared/engine.js</code></td><td>插入 <code>:2005</code> 之前（lock 端点之前）</td><td>P0-2（枚举）</td><td><code>CONFIRMED</code>/<code>LOCKED</code> → 409；<code>reason</code> 必填；金额不变；版本号不复用</td></tr>
+<tr><td>P1-2</td><td>P1</td><td>用 void 端点作废 v2 + 完整断言</td><td>云端 API</td><td>—</td><td>P1-1</td><td>见 §4.4 全部断言；<code>archives</code> 仍 271</td></tr>
+<tr><td>P1-3</td><td>P1</td><td>屏 17 档案清单「升序 slice(0,9)」缺陷（新档案看不见）</td><td><code>shared/engine.js:1183</code> 排序 / <code>skeleton.js:901</code></td><td>—</td><td>无</td><td>重议后新档案可见；屏 06/17/23/24 四处不回归</td></tr>
+<tr><td>P1-4</td><td>P1</td><td>屏 28 增加「合同仍按 vN 生效，重议中」提示（<code>NEGOTIATING</code> + 存在 <code>LOCKED</code> 书时）</td><td><code>public/v2/skeleton.js</code></td><td>屏 28 渲染段（<code>:1620-1790</code>）</td><td>P0-1</td><td>该组合下不显示为「无合同」</td></tr>
+<tr><td>P0-7</td><td><strong>P0</strong></td><td>材料/劳务窗口无档位、无金额来源（详见 §3.7 补充）</td><td><code>shared/engine.js:1660</code>、<code>:1569-1612</code></td><td>—</td><td>无</td><td>三窗口 <code>tierKey</code> 同步；<code>GET /windows</code> 返回 <code>amountTotal</code> + 四段</td></tr>
+<tr><td>P1-6</td><td>P1</td><td>文档口径修订：数据模型 §3.4「LOCKED 是终态」→「LOCKED <strong>内容</strong>不可改，<strong>生命周期</strong>可被后继版本取代」；审批裁决 §5② 标注「已由本文取代」</td><td><code>docs/预算窗口数据模型设计_20261205_v1.md</code>、<code>docs/预算书审批流转_契约裁决_20261205_v1.md</code></td><td>§3.4、§5②</td><td>无</td><td>两份文档与本裁决无字面冲突</td></tr>
+<tr><td>P1-7</td><td>P1</td><td>测试改写（<strong>改断言，不删断言</strong>）</td><td><code>tests/test_budget_approval_v2.mjs:269-300</code>、<code>:377-400</code>；<code>tests/test_budget_lock_v2.mjs:198-206</code></td><td>—</td><td>P0-2/P0-3</td><td>新增：取代计数、指针切换、多 <code>SUPERSEDED</code> 并存、<code>VOID</code> 幂等性</td></tr>
+</tbody></table>
+<p><strong>P0 全部完成前不要让「重议」进入任何对外演示脚本</strong>——P0-1..P0-4 是一个不可分割的事务，缺任何一条都会把状态机拆成半截（尤其单独上线 P0-3 而不上线 P0-1，会让已确认窗口<strong>彻底无法产生新版本</strong>，比现状更死）。</p>
+<h1 id="section-56">六、对既有文档的修订（口径变更登记）</h1>
+<table>
+<thead><tr><th>文档</th><th>原口径</th><th>新口径</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td><code>预算窗口数据模型设计</code> §3.4</td><td>「<code>LOCKED</code> 是终态，任何修改都必须新建版本」</td><td>「<code>LOCKED</code> 的<strong>内容</strong>不可修改（金额/审批/明细只读）；<code>LOCKED</code> 的<strong>生命周期</strong>可被后继版本取代（→ <code>SUPERSEDED</code>）。『新建版本』仍是唯一的内容变更方式，但新建版本不再要求先解锁」</td><td>原文把「内容不可变」和「状态不可变」混为一谈，字面上否定了重议</td></tr>
+<tr><td><code>预算窗口数据模型设计</code> §3.4 枚举</td><td>4 态</td><td>6 态（+ <code>SUPERSEDED</code>、<code>VOID</code>）</td><td>版本链需要两个语义不同的旁支终态</td></tr>
+<tr><td><code>预算书审批流转_契约裁决</code> §5②</td><td>「(c) 显式拒绝，不改状态枚举」，代价「重议流程走不通」</td><td>该临时裁决<strong>作废</strong>，按本文 §3.1 执行</td><td>当时的前提（重议未实现）已不成立</td></tr>
+<tr><td><code>预算窗口数据模型设计</code> §2.3 约束</td><td>「唯一例外是 <code>CONFIRMED → NEGOTIATING</code>（业主发起）」</td><td>保留，并补齐守卫：单列端点、<code>reason</code> 必填、<code>SPLIT</code> 不可回退、<code>percent</code> 回退写</td><td>原文只说「业主发起」，没说走哪个端点、没有 <code>reason</code>、没说 <code>percent</code> 怎么办</td></tr>
+<tr><td><code>预算窗口数据模型设计</code> §2.5</td><td>「单向回写 <code>percent</code>」</td><td>「写<strong>方向</strong>单向（只由窗口模块写），数值随状态双向变化」</td><td>避免把重议回退误判为违规</td></tr>
+</tbody></table>
+<h1 id="section-57">七、架构风险与待确认</h1>
+<h2 id="section-58">7.1 待用户拍板的分歧（已于 2026-12-05 全部拍板，见下方结论行）</h2>
+<table>
+<thead><tr><th>#</th><th>分歧</th><th>我推荐的选项</th><th>另一选项与代价</th><th><strong>用户结论</strong></th></tr></thead>
+<tbody>
+<tr><td>A</td><td><strong>出稿是否必须以「业主发起重议」为前提</strong>（裁决 5 的门禁强度）</td><td><strong>是</strong>：窗口必须 <code>NEGOTIATING</code>。理由：重议需有主体、有理由、有审计；否则 AI 可单方面造版本，屏 32 顶栏被草稿顶替</td><td>宽松版（只删 409，不限状态）：改动更小、测试更少，但「重议」退化为「再出一版」，无审计主体，且必须额外加屏 32 的有效版本规则来兜显示——<strong>净收益更低</strong></td><td><strong>采纳严格版</strong>（窗口须 <code>NEGOTIATING</code>）</td></tr>
+<tr><td>B</td><td><strong>v2 是否走 <code>VOID</code> 作废</strong>（裁决 6）</td><td><strong>是</strong>：新增 void 端点，通过 API 作废，保留行与版本号</td><td>留着（方案 c）：省一个端点，但 <code>P0</code> 上线后 v2 的 owner 步会<strong>真的签通</strong>，制造「同金额两版两档」；且 void 能力对「AI 误出稿」这个高频场景长期有用</td><td><strong>采纳 void 端点</strong></td></tr>
+<tr><td>C</td><td><strong>重议权是否只给业主</strong>（裁决 2）</td><td><strong>业主 + ADMIN 代操作</strong>。不给设计/项管/AI</td><td>若业务上项管也需要发起重议（贴近实际：项管最先发现超支），则要放开到 <code>PROJECT_ADMIN</code>，并接受「非金额承受方也能把合同拉回谈判」的治理风险</td><td><strong>仅业主 + ADMIN</strong>，不放开 <code>PROJECT_ADMIN</code></td></tr>
+<tr><td>D</td><td>材料/劳务「无档位、无金额」（§3.7，审查补入）</td><td><strong>本次一并修</strong>：定档写三个窗口 + <code>GET /windows</code> 补金额</td><td>排队到接屏 34/37 时再做：范围更可控，但屏 34/37 之前一直是空壳</td><td><strong>本次一并修</strong>（P0-7）</td></tr>
+</tbody></table>
+<h2 id="section-59">7.2 技术风险</h2>
+<table>
+<thead><tr><th>#</th><th>风险</th><th>概率</th><th>影响</th><th>应对</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td>P0 四条改动未同批上线，状态机半截</td><td>中</td><td>已确认窗口彻底无法出新版（比现状更死）</td><td>发布包按 P0-1→P0-4 顺序在同一 commit 内，测试 P1-7 同步</td></tr>
+<tr><td>R2</td><td>修数据脚本被执行两次或误连生产</td><td>低</td><td>覆盖线上数据</td><td>默认 dry-run；<code>--apply</code> 前自动备份；退出码 2 时拒绝写入</td></tr>
+<tr><td>R3</td><td>历史 <code>archives</code> 里存在「一条 bookRef 两档」的脏数据</td><td>低</td><td>取代时打标记找错档</td><td>取代逻辑用 <code>find</code>（取第一条）并在审计里记 <code>archiveMatchCount</code>，＞1 时告警不阻断</td></tr>
+<tr><td>R4</td><td>多 <code>SUPERSEDED</code> 后屏 32 版本历史过长（重议 10 次 = 11 行）</td><td>中</td><td>页面拥挤</td><td>前端折叠「只显示最近 3 版 + 展开」；纯展示问题，不涉及契约</td></tr>
+<tr><td>R5</td><td>屏 17 升序排序使新档案不可见（既有缺陷）被误判为「归档失败」</td><td><strong>高</strong></td><td>误报故障、返工排查</td><td>提前登记（P1-3）；作废/归档验收改用 <code>GET /api/archives/{id}</code> 直查，不依赖列表首屏</td></tr>
+<tr><td>R6</td><td><code>SPLIT</code> 状态不可重议，业务上「拆完才发现档位错」无出路</td><td>中</td><td>只能新建组重来</td><td>本期明确不支持；若高频则单独立项「撤销拆分」</td></tr>
+</tbody></table>
+<h2 id="section-60">7.3 我无法核验的部分（必须先确认再实施）</h2>
+<table>
+<thead><tr><th>#</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>U1</td><td><code>tests/test_archive_matrix_v2.mjs</code> 的断言内容</td><td>读取时被安全策略拦截（用户拒绝共享该文件内容），因此「档案矩阵页」的精确展示契约我<strong>没有看到</strong>。本文对档案展示的影响分析仅基于 <code>skeleton.js:901 renderArchive</code> + <code>engine.js:1170-1188 GET /api/archives</code>。实施 P0-2 / P1-3 前必须由该测试的属主确认：多条 <code>type=budget</code> 档案是否会破坏其断言</td></tr>
+<tr><td>U2</td><td>「档案矩阵页」具体指哪一屏</td><td>48 屏里我确认的是屏 17（项目资料·版本锁定，含「档案清单 + 齐备度」）；屏 46 是<strong>权限矩阵</strong>（9 类型 × 6 角色，与实例条数无关）。若用户指的是另一屏，展示影响需重出一节</td></tr>
+<tr><td>U3</td><td>云端 <code>archives</code> 是否存在 <code>bookRef</code> 重复</td><td>本文假设「一 bookRef 一档」。修复脚本会顺带只读统计并打印重复数，但不能在此预判</td></tr>
+<tr><td>U4</td><td><code>budgetWindows</code> 在云端是否还有其他组的脏指针</td><td>目前只实测了 PG-001。修复脚本天然覆盖全部 30 组，dry-run 输出即为答案</td></tr>
+<tr><td>U5</td><td>屏 32 前端注释「GET 不返回 nextStep」已过时（<code>:2272</code> 附近）</td><td>后端 <code>:1854</code> 已返回 <code>nextStep</code>。属小瑕疵，建议并入 P0-6 顺手清理注释，不改逻辑</td></tr>
+</tbody></table>
+<p><em>裁决：系统架构师（arch-supersede）。依据：<code>shared/engine.js</code> 实测行号（<code>:82-88</code> / <code>:1660-1694</code> / <code>:1712-1818</code> / <code>:1867-2000</code> / <code>:2007-2073</code>）、<code>shared/budget_window.js:40-48</code>、<code>public/v2/skeleton.js:641-648/2159/2207-2218</code>、<code>shared/engine.js:1170-1188</code> 档案读路径、云端正测的 PG-001 窗口/预算书/档案现状。</em></p>
+<p><em>本文只定契约，不改代码。实施前请先就 §7.1 的 A/B/C 三点拍板。</em></p>
+</section>
+</body>
+</html>

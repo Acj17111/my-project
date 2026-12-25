@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员（AI_BUDGET）职责对照表 · 产品确认用</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员（AI_BUDGET）职责对照表 · 产品确认用</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、角色定位（一句话）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、四段主职责对照表</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">补充说明</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、明确"不做"的 5 件事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">四、权限判据对照（关键：不用角色层，用席位层）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">五、完整权限矩阵（AI 预算员视角）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">六、可进入的 19 屏</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">七、原「待产品确认的 3 件事」（均已于 2026-12-15 前后定案）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">待确认 #1 · AI 预算员要不要能看自己的调用记录？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">待确认 #2 · 屏 33 的「查漏」要不要做？</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">待确认 #3 · 撤回拆分（unsplit）要不要记入调用记录？</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">八、当前实现状态（供参考，非职责问题）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>版本</strong>：v2 · 2026-12-10 16:25</p>
+<p><strong>用途</strong>：产品确认职责边界。每行一个职责动作，含屏号、端点、权限判据、边界。</p>
+<p><strong>依据</strong>：<code>docs/AI预算员职责范围清单_v2_重跑_20261210.md</code>（本次全部实测）</p>
+<h1 id="section-1">一、角色定位（一句话）</h1>
+<p class="quote"><strong>AI 预算员是「算钱的角色」，不是「签字拍板的角色」。</strong> 8 个业务角色中独一份：既非常人、又能看全部金额。</p>
+<h1 id="section-2">二、四段主职责对照表</h1>
+<table>
+<thead><tr><th>#</th><th>职责</th><th>屏号</th><th>屏标题</th><th>端点</th><th>方法</th><th>谁可操作</th><th>改什么</th><th>不改什么</th></tr></thead>
+<tbody>
+<tr><td><strong>R1</strong></td><td>初估</td><td><strong>30</strong></td><td>设计提资与 AI 初估</td><td><code>/api/v2/budget/window/{code}/estimate</code></td><td>POST</td><td>本组 AI 预算员（<strong>+ 本组设计</strong>、+ ADMIN）</td><td>仅 <code>w.estimate</code>（派生快照）</td><td>不改 status、不改 tierKey、不改生效金额</td></tr>
+<tr><td><strong>R2</strong></td><td>商议</td><td><strong>31</strong></td><td>四方商议 · 方案迭代</td><td><code>/api/v2/budget/window/{code}/iterations</code></td><td>POST</td><td>本组 <strong>业主/设计/项管/AI</strong>（+ ADMIN）</td><td><code>w.iterations[]</code>（只追加）</td><td><strong>不改窗口金额</strong>、不改历史轮次</td></tr>
+<tr><td><strong>R3</strong></td><td>出稿</td><td><strong>32</strong></td><td>工程预算书（二稿）确认</td><td><code>/api/v2/budget/books</code></td><td>POST</td><td>本组 AI 预算员（+ ADMIN）</td><td>新增 <code>budgetBooks</code> 一行（+ 回填 <code>win.area</code>）</td><td><strong>不改 <code>currentBookId</code></strong>、不推进审批</td></tr>
+<tr><td><strong>R4a</strong></td><td>拆清单</td><td><strong>33</strong></td><td>报价清单拆分与查漏</td><td><code>/api/v2/budget/books/{id}/split</code></td><td>POST</td><td>本组 AI 预算员（+ ADMIN）</td><td><code>book.split</code>（+ <code>win.status=SPLIT</code>）</td><td>不建 quotes、不自动发送</td></tr>
+<tr><td><strong>R4b</strong></td><td>撤回拆分</td><td><strong>33</strong></td><td>同上</td><td><code>/api/v2/budget/books/{id}/unsplit</code></td><td>POST</td><td>本组 AI 预算员（+ ADMIN）</td><td>删 <code>book.split</code>（<code>win.status=CONFIRMED</code>）</td><td><strong>已发出清单不能撤</strong></td></tr>
+</tbody></table>
+<h2 id="section-3">补充说明</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>R1 单价</strong></td><td><code>unitPriceInitial</code> = <strong>980 / 1800 / 2450</strong>（初估价，给业主上限感受）</td></tr>
+<tr><td><strong>R3 单价</strong></td><td><code>unitPriceTarget</code> = <strong>920 / 1720 / 2300</strong>（目标价，与合同一致）</td></tr>
+<tr><td><strong>两者不同但都对</strong></td><td>初估是「还没谈」，出稿是「谈定了」。本项目曾因写混被用户抓出</td></tr>
+<tr><td><strong>R1 为何给设计</strong></td><td>设计提资后需要立刻看到初估，不必等 AI 单独跑一趟</td></tr>
+<tr><td><strong>R2 只给四方</strong></td><td>供应商/施工谈的是拆分后的清单（屏34/37），不是整屋档次</td></tr>
+</tbody></table>
+<h1 id="section-4">三、明确"不做"的 5 件事</h1>
+<table>
+<thead><tr><th>#</th><th>不做</th><th>端点</th><th>错误码</th><th>实测结果</th><th>为什么</th></tr></thead>
+<tbody>
+<tr><td><strong>N1</strong></td><td>定档（选哪档）</td><td><code>/window/{code}/tier</code></td><td><code>TIER_DECIDE_FORBIDDEN</code></td><td>✅ 403</td><td>选档是业主的钱包决策，AI 只算不选</td></tr>
+<tr><td><strong>N2</strong></td><td>业主确认步</td><td><code>/books/{id}/approve</code></td><td><code>APPROVAL_STEP_FORBIDDEN</code></td><td>✅ 403</td><td>最终签字是业主，AI 出稿只是第一环</td></tr>
+<tr><td><strong>N3</strong></td><td>作废预算书</td><td><code>/books/{id}/void</code></td><td><code>BOOK_VOID_FORBIDDEN</code></td><td>✅ 403</td><td><strong>出稿人是它，撤销权也在它 = 自己审自己</strong></td></tr>
+<tr><td><strong>N4</strong></td><td>锁定预算书</td><td><code>/books/{id}/lock</code></td><td><code>BOOK_LOCK_FORBIDDEN</code></td><td>✅ 403</td><td>锁定 = 合同生效，须业主</td></tr>
+<tr><td><strong>N5</strong></td><td>发起重议</td><td><code>/window/{code}/renegotiate</code></td><td><code>RENEGOTIATE_FORBIDDEN</code></td><td>✅ 403</td><td>撤回同意权必须与同意权同主体（业主）</td></tr>
+</tbody></table>
+<p class="quote"><strong>5 条全部本次实测确认</strong>（用 aib001 真实 token 打真实服务）</p>
+<h1 id="section-5">四、权限判据对照（关键：不用角色层，用席位层）</h1>
+<table>
+<thead><tr><th>端点</th><th>判据写法</th><th>为什么不用 <code>canWindow</code></th></tr></thead>
+<tbody>
+<tr><td>estimate</td><td><code>dm.aiBudgetIds</code> 含本人 <strong>∨</strong> <code>dm.designId</code> 是本人 <strong>∨</strong> ADMIN</td><td>—</td></tr>
+<tr><td>iterations</td><td>四方席位之一 <strong>∨</strong> ADMIN</td><td>—</td></tr>
+<tr><td>books</td><td><code>dm.aiBudgetIds</code> 含本人 <strong>∨</strong> ADMIN</td><td>—</td></tr>
+<tr><td>split / unsplit</td><td><code>dm.aiBudgetIds</code> 含本人 <strong>∨</strong> ADMIN</td><td>—</td></tr>
+</tbody></table>
+<p><strong>一句话解释</strong>：<code>canWindow('AI_BUDGET','eng_budget','w')</code> 返回 <code>w</code>，但对<strong>全部 30 组</strong>都成立。角色层回答不了「<strong>这个人</strong>是不是<strong>这个组</strong>的」。AIB-001 服务 6 个组，用角色层判定它能对 30 组算价。</p>
+<h1 id="section-6">五、完整权限矩阵（AI 预算员视角）</h1>
+<table>
+<thead><tr><th>动作</th><th>能做</th><th>不能做</th></tr></thead>
+<tbody>
+<tr><td>读档位表</td><td>✅</td><td></td></tr>
+<tr><td>读预算窗口</td><td>✅</td><td></td></tr>
+<tr><td><strong>初估</strong></td><td>✅</td><td></td></tr>
+<tr><td><strong>方案迭代</strong></td><td>✅</td><td></td></tr>
+<tr><td><strong>出稿</strong></td><td>✅</td><td></td></tr>
+<tr><td><strong>拆清单 / 撤回</strong></td><td>✅</td><td></td></tr>
+<tr><td>定档</td><td></td><td>❌</td></tr>
+<tr><td>业主确认</td><td></td><td>❌</td></tr>
+<tr><td>作废 / 锁定</td><td></td><td>❌</td></tr>
+<tr><td>发起重议</td><td></td><td>❌</td></tr>
+<tr><td>读自己调用记录</td><td>✅ 只读自己</td><td>读别人的调用记录（服务端强制 <code>agentId = 本人</code>）</td></tr>
+</tbody></table>
+<h1 id="section-7">六、可进入的 19 屏</h1>
+<table>
+<thead><tr><th>类别</th><th>屏号</th></tr></thead>
+<tbody>
+<tr><td><strong>核心业务（6 屏）</strong></td><td>28 窗口总览 · 30 初估 · 31 商议 · 33 拆分 · 34 材料协商 · 37 劳务协商</td></tr>
+<tr><td>通用（13 屏）</td><td>1 登录 · 3 注册 · 12 合同 · 13 交易 · 14 归档申请 · 17 资料 · 18 施工计划 · 21 交流 · 42 材料到场 · 43 计划 · 44 验收 · 46 权限矩阵 · 48</td></tr>
+</tbody></table>
+<h1 id="section-8">七、原「待产品确认的 3 件事」（均已于 2026-12-15 前后定案）</h1>
+<h2 id="section-9">待确认 #1 · AI 预算员要不要能看自己的调用记录？</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>现状</strong></td><td>~~<code>GET /api/v2/agents</code> 对 AI_BUDGET 返回 403~~ → <strong>已放开（方案 B，<code>34df8ea</code>）</strong>：<code>AGENT_ROSTER_ROLES</code> 含 <code>AI_BUDGET</code>/<code>AI_DOC</code>，<code>screen_acl.js</code> 屏 22 roles 同步加</td></tr>
+<tr><td><strong>依据</strong></td><td><code>AGENT_ROSTER_ROLES = ['OWNER','PROJECT_ADMIN','ADMIN','AI_BUDGET','AI_DOC']</code>（<code>engine.js:347</code>）</td></tr>
+<tr><td><strong>收窄</strong></td><td>服务端强制 <code>agentId = ctx.p.userId</code>（<code>/agents/actions</code>，传别人的也不生效）；名册仍只显示本人那一行</td></tr>
+<tr><td><strong>结论</strong></td><td><strong>已定案：放开 + 服务端收窄</strong>（AI 只能看自己，不泄露全平台名册/他组数据）</td></tr>
+</tbody></table>
+<h2 id="section-10">待确认 #2 · 屏 33 的「查漏」要不要做？</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>现状</strong></td><td>原「只有拆分、无漏项检测」→ <strong>已做（轻量版）</strong>：<code>splitChecks(split, book)</code> 共 <strong>9 项</strong>（C1/C2/C2b/C3/C4/C5/C6/C7/C8），<code>budgetHealth</code> 健康卡已接</td></tr>
+<tr><td><strong>口径</strong></td><td>只对账「本书三清单 ↔ 本档单价×面积」，不跨图纸/工程量交叉比对（条目级查漏属独立立项，见 O2）</td></tr>
+<tr><td><strong>结论</strong></td><td><strong>已定案：轻量版已落地</strong></td></tr>
+</tbody></table>
+<h2 id="section-11">待确认 #3 · 撤回拆分（unsplit）要不要记入调用记录？</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>现状</strong></td><td>~~<code>unsplit</code> 不记~~ → <strong>已补记（<code>0babb5c</code>）</strong>：<code>recordAgentCall</code>，<code>action: 'BUDGET_BOOK_UNSPLIT'</code></td></tr>
+<tr><td><strong>结论</strong></td><td><strong>已定案：补记</strong>。屏 22 能看出「拆了又撤」</td></tr>
+</tbody></table>
+<h1 id="section-12">八、当前实现状态（供参考，非职责问题）</h1>
+<p class="quote"><strong>2026-12-17 复核</strong>：原表多处为 2026-12-10 时点状态，已更新为当前代码事实。</p>
+<table>
+<thead><tr><th>项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>四段职责</td><td>✅ 全部可用</td></tr>
+<tr><td>5 条边界</td><td>✅ 全部生效（实测 5/5 拒绝）</td></tr>
+<tr><td>查漏功能</td><td>✅ <strong>已实现</strong>：<code>splitChecks</code> 9 项 + <code>budgetHealth</code> 健康卡（见待确认 #2）</td></tr>
+<tr><td>读自己调用记录</td><td>✅ 只读自己（服务端强制 <code>agentId = 本人</code>，见待确认 #1）</td></tr>
+<tr><td>调用记录</td><td>✅ 五类动作齐全（含 <code>BUDGET_BOOK_UNSPLIT</code> 撤回）</td></tr>
+<tr><td>屏级准入</td><td>✅ 19 屏</td></tr>
+<tr><td>条目级查漏（O2）</td><td>✅ <strong>已实现</strong>（2026-12-18）：<code>budgetItems</code> 集合 + 模板 + C9-C12 条目级查漏 + 条目 CRUD；checks 21 项（9 基础 + 3 清单×4），云端实测通过</td></tr>
+</tbody></table>
+<p><strong>生成时间</strong>：2026-12-10 16:25（<strong>2026-12-17 复核更新</strong>：第七章 3 项已定案、第八章状态已按代码事实刷新；<strong>2026-12-18 更新</strong>：O2 条目级查漏已实施）</p>
+<p><strong>实测环境</strong>：服务 PID 4312 · cloud 模式 · 预算测试 106 项全绿</p>
+</section>
+</body>
+</html>

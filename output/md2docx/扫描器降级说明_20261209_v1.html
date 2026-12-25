@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>扫描器降级说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">扫描器降级说明</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、先澄清一个事实</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、涉及的具体模块与调用关系</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">改动前后对比</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">当前调用关系图</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、职责边界</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">做什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">不做什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">退出码约定</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">四、接口兼容性</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">命令行参数</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">Python 接口</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">唯一的破坏性变更</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、改动后的行为变化</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">六、需要同步更新的相关逻辑</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">七、遗留的盲区（重要）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">可行的折中（供后续决策）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">八、验证</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-09</td></tr>
+<tr><td>改动对象</td><td><code>scripts/scan_bare_angles_md.py</code></td></tr>
+<tr><td>改动性质</td><td>从「疑似判据」降为「辅助提示」</td></tr>
+<tr><td>接口兼容</td><td><strong>完全兼容</strong>，旧调用方式行为可通过开关还原</td></tr>
+<tr><td>影响的主流程</td><td>无（扫描器本就不在主流程内）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、先澄清一个事实</h1>
+<p>动手前查了调用关系，结果是：<strong>扫描器此前没有任何调用方</strong>。</p>
+<table class="code"><tbody><tr><td>
+grep -rn &quot;scan_bare_angles&quot; scripts/ package.json tests/<br>→ 0 处（除自身）
+</td></tr></tbody></table>
+<p>它没进 <code>package.json</code> 的 npm 脚本，也不在 <code>verify_all</code> 里。</p>
+<p>所以「降级」不是把某个流程里的组件摘掉，而是<strong>明确它的定位并防止被误用</strong>。</p>
+<h1 id="section-2">二、涉及的具体模块与调用关系</h1>
+<h2 id="section-3">改动前后对比</h2>
+<table>
+<thead><tr><th>模块</th><th>改动前</th><th>改动后</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/scan_bare_angles_md.py</code></td><td>孤立脚本，退出码 0/1 表达「有无命中」</td><td>孤立脚本，<strong>默认退出码恒 0</strong>，<code>--exit-code</code> 显式开启旧行为</td></tr>
+<tr><td><code>scripts/verify_all_20261207.mjs</code></td><td>第 6 项只查文件存在</td><td>同左，<strong>新增注释说明这是文件级检查</strong></td></tr>
+<tr><td><code>scripts/md2docx_batch.py</code></td><td>转换并报「缺失 N」</td><td><strong>不变</strong>（它才是内容级判据）</td></tr>
+<tr><td><code>package.json</code></td><td>无相关脚本</td><td><strong>不变</strong>（不把扫描器接进 npm）</td></tr>
+</tbody></table>
+<h2 id="section-4">当前调用关系图</h2>
+<table class="code"><tbody><tr><td>
+verify_all_20261207.mjs  ← npm run verify / verify:quick<br>  └─ 第 6 项「文档三件套」<br>       └─ 判据：docx / pdf 文件是否存在<br>       └─ 盲区：不检查内容是否被吞<br>&nbsp;<br>md2docx_batch.py  ← 手工调用，或补齐交付件时调用<br>  └─ 输出「缺失 N」<br>  └─ 这才是内容级的唯一判据<br>&nbsp;<br>scan_bare_angles_md.py  ← 无调用方，只能手工运行<br>  └─ 粗筛，误报率约 87%<br>  └─ 不参与任何决策
+</td></tr></tbody></table>
+<p><strong>三者关系</strong>：主流程走 <code>verify_all</code>；<code>md2docx_batch</code> 是内容级真相来源；</p>
+<p>扫描器只是「想快速看一眼哪里可能有问题」时的辅助工具。</p>
+<h1 id="section-5">三、职责边界</h1>
+<h2 id="section-6">做什么</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>粗筛</td><td>列出「可能被转换器当标签」的位置，带行号与原文</td></tr>
+<tr><td>供人读</td><td>输出可直接定位到文件与行</td></tr>
+<tr><td>可被复用</td><td><code>scan_file()</code> / <code>scan_line()</code> 可被其他脚本引用作为参考信息</td></tr>
+</tbody></table>
+<h2 id="section-7">不做什么</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>不参与主流程决策</strong></td><td>不决定体检 PASS/FAIL</td></tr>
+<tr><td><strong>不作为门禁</strong></td><td>默认退出码恒 0</td></tr>
+<tr><td><strong>不产生缺陷结论</strong></td><td>报出的是「可疑」，不是「有问题」</td></tr>
+</tbody></table>
+<h2 id="section-8">退出码约定</h2>
+<table>
+<thead><tr><th>调用方式</th><th>退出码</th><th>适用场景</th></tr></thead>
+<tbody>
+<tr><td>默认</td><td><strong>恒为 0</strong></td><td>日常查看，不阻断任何流程</td></tr>
+<tr><td><code>--exit-code</code></td><td>有命中返回 1</td><td>显式用于「我就是要它当门禁」</td></tr>
+</tbody></table>
+<p><strong>为什么默认恒 0</strong>：误报率 87% 的工具不该决定流程成败。</p>
+<p>若被误接入 CI 当门禁，会因大量误报导致流程常年红，最终被无视——</p>
+<p>这正是当初 WARN 级别被无视的老路。</p>
+<h1 id="section-9">四、接口兼容性</h1>
+<h2 id="section-10">命令行参数</h2>
+<table>
+<thead><tr><th>参数</th><th>改动前</th><th>改动后</th><th>兼容</th></tr></thead>
+<tbody>
+<tr><td>无参数</td><td>退出码 0/1</td><td>退出码 <strong>恒 0</strong></td><td>⚠ 退出码变，输出不变</td></tr>
+<tr><td><code>--all</code></td><td>含根目录 md</td><td>同</td><td>✅</td></tr>
+<tr><td><code>--stats</code></td><td>只统计</td><td>同</td><td>✅</td></tr>
+<tr><td><code>--exit-code</code></td><td>不存在</td><td>新增，还原旧退出码</td><td>✅ 新增</td></tr>
+</tbody></table>
+<h2 id="section-11">Python 接口</h2>
+<table class="code"><tbody><tr><td>
+scan_file(path)      # 签名不变，返回 [(lineno, snippet)]<br>scan_line(line)      # 签名不变，返回 [snippet]
+</td></tr></tbody></table>
+<p>外部若引用这两个函数，行为不变。</p>
+<h2 id="section-12">唯一的破坏性变更</h2>
+<p><strong>默认退出码从 0/1 改为恒 0。</strong></p>
+<p>若某处已有脚本依赖「扫描器返回 1 表示有问题」，需改成加 <code>--exit-code</code>。</p>
+<p>经查证，仓库内没有任何此类调用方，所以实际影响为零。</p>
+<h1 id="section-13">五、改动后的行为变化</h1>
+<table>
+<thead><tr><th>场景</th><th>改动前</th><th>改动后</th></tr></thead>
+<tbody>
+<tr><td>手工跑，有命中</td><td>打印 47 处，退出码 1</td><td>打印 43 处 + <strong>明确提示「不是缺陷清单」</strong>，退出码 0</td></tr>
+<tr><td>手工跑，无命中</td><td>退出码 0</td><td>退出码 0</td></tr>
+<tr><td>接入 CI</td><td>会因误报常年失败</td><td><strong>默认不会阻断</strong>，需显式 <code>--exit-code</code></td></tr>
+<tr><td>输出措辞</td><td>「裸尖括号 N 处」</td><td>「可疑位置 N 处」+ 误报率说明 + 指向正确做法</td></tr>
+</tbody></table>
+<h1 id="section-14">六、需要同步更新的相关逻辑</h1>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>是否已改</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>scan_bare_angles_md.py</code> 文件头</td><td>✅ 已改</td><td>新增「职责边界」章节，写明做什么/不做什么</td></tr>
+<tr><td>2</td><td><code>scan_bare_angles_md.py</code> main()</td><td>✅ 已改</td><td>退出码逻辑、提示文案</td></tr>
+<tr><td>3</td><td><code>verify_all_20261207.mjs</code> 第 6 项</td><td>✅ 已加注释</td><td>说明这是文件级检查，记录内容级盲区</td></tr>
+<tr><td>4</td><td><code>package.json</code></td><td><strong>未改（有意）</strong></td><td>不把扫描器接进 npm，避免被当门禁</td></tr>
+<tr><td>5</td><td>裸尖括号处理明细文档</td><td>未改</td><td>其中「暴露的工具缺陷」一节内容仍准确</td></tr>
+</tbody></table>
+<h1 id="section-15">七、遗留的盲区（重要）</h1>
+<p><code>verify_all</code> 第 6 项是<strong>文件级</strong>检查，不检查 docx 内容是否被吞。</p>
+<p>实测证据：</p>
+<table class="code"><tbody><tr><td>
+md 里有 npm view 加 pkg 占位符（会被吞）<br>→ docx 正常生成、文件存在<br>→ 体检第 6 项 PASS<br>→ 结论 PASS / 失败 0
+</td></tr></tbody></table>
+<p><strong>这是当前的真实盲区。</strong> 补上需要：</p>
+<table class="code"><tbody><tr><td>
+对每份 md 跑一次 md2docx_batch.py，比对「缺失 N」<br>成本：约 3 秒 × 101 份 ≈ 5 分钟
+</td></tr></tbody></table>
+<p>这个成本不适合放进每次体检，所以本次<strong>不处理，只记录</strong>。</p>
+<h2 id="section-16">可行的折中（供后续决策）</h2>
+<table>
+<thead><tr><th>方案</th><th>成本</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>A 全量内容校验</td><td>5 分钟</td><td>塞进 <code>npm run verify</code>（非 quick）</td></tr>
+<tr><td>B 只校验本次改动过的 md</td><td>秒级</td><td>用 <code>git diff --name-only</code> 过滤</td></tr>
+<tr><td>C 维持现状</td><td>零</td><td>靠人工发现</td></tr>
+</tbody></table>
+<p><strong>倾向 B</strong>：成本可接受，且能覆盖「刚改完的文档是否有问题」这个最常见场景。</p>
+<h1 id="section-17">八、验证</h1>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>默认退出码</td><td>0（有命中时也为 0）✅</td></tr>
+<tr><td><code>--exit-code</code> 退出码</td><td>1（有命中）✅</td></tr>
+<tr><td><code>--stats</code> / <code>--all</code></td><td>行为不变 ✅</td></tr>
+<tr><td><code>scan_file</code> / <code>scan_line</code> 签名</td><td>未变 ✅</td></tr>
+<tr><td>体检</td><td>PASS / 16 项 / 失败 0 ✅</td></tr>
+<tr><td>全量测试</td><td><strong>801 通过 / 0 失败</strong> ✅</td></tr>
+<tr><td>仓库内其他调用方</td><td>0 处，无破坏 ✅</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：<code>grep</code> 调用关系、<code>npm test</code> 实测、脚本实际运行</p>
+</section>
+</body>
+</html>

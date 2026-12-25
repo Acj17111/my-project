@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>验证脚本使用说明：规则驱动的文件抽查</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">验证脚本使用说明：规则驱动的文件抽查</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么要固化</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、文件与位置</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、使用方式</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 命令行调用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3.2 npm 快捷方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.3 命令行参数</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.4 环境变量</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.5 前置条件</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">四、校验内容</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">4.1 引擎支持的 7 种检查操作</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.2 当前规则集覆盖的 19 项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.3 规则定义格式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、执行时机</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">六、可重复运行与幂等性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">七、错误提示与退出码</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">具体错误场景与提示</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">输出示例</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">八、自测覆盖（55 项）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">九、维护约定</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>TOOL-20261209-01</td></tr>
+<tr><td>建立日期</td><td>2026-12-09</td></tr>
+<tr><td>首次提交</td><td><code>fcaf34f</code>（引擎与规则集）、本提交（环境变量 + 流程接入）</td></tr>
+<tr><td>目的</td><td>替代每次手写 Bash 抽查命令，使验证可复现、可审计、可扩展</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么要固化</h1>
+<p>此前每次抽查都是临时写一段 Bash/Python，各写各的，问题有三：</p>
+<table>
+<thead><tr><th>问题</th><th>表现</th></tr></thead>
+<tbody>
+<tr><td>不可复用</td><td>换一个文件、换一条规则，又要重写一遍</td></tr>
+<tr><td>容易写错</td><td>子串匹配、shell 变量污染、退出码取值都踩过坑</td></tr>
+<tr><td>无记录</td><td>查过什么、结论如何，事后无从复查</td></tr>
+</tbody></table>
+<p>固化后：<strong>查什么写在 JSON 里，怎么查是固定的</strong>。</p>
+<h1 id="section-2">二、文件与位置</h1>
+<table>
+<thead><tr><th>文件</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/check_rules.py</code></td><td>引擎：读规则 → 执行 → 报告</td></tr>
+<tr><td><code>scripts/rules/html_a11y.json</code></td><td>规则集：19 条无障碍契约检查</td></tr>
+<tr><td><code>scripts/test_check_rules.py</code></td><td>引擎自身的回归测试（55 项）</td></tr>
+<tr><td><code>scripts/lint_no_cjk_keys.py</code></td><td>配套规则：禁止非 ASCII dict key</td></tr>
+</tbody></table>
+<p>新增规则只需在 <code>scripts/rules/</code> 下加 JSON 文件，<strong>不必改引擎</strong>。</p>
+<h1 id="section-3">三、使用方式</h1>
+<h2 id="section-4">3.1 命令行调用</h2>
+<table class="code"><tbody><tr><td>
+# 指定规则文件（最常用）<br>python3 scripts/check_rules.py --rules scripts/rules/html_a11y.json<br>&nbsp;<br># 多个规则集一起跑<br>python3 scripts/check_rules.py --rules a.json b.json<br>&nbsp;<br># 机器可读输出<br>python3 scripts/check_rules.py --rules scripts/rules/html_a11y.json --json<br>&nbsp;<br># 只校验规则文件本身，不执行<br>python3 scripts/check_rules.py --dry-run --rules scripts/rules/html_a11y.json<br>&nbsp;<br># 查看支持哪些检查操作<br>python3 scripts/check_rules.py --list-ops
+</td></tr></tbody></table>
+<h2 id="section-5">3.2 npm 快捷方式</h2>
+<table class="code"><tbody><tr><td>
+npm run check:rules          # 跑内置无障碍规则集<br>npm run check:rules:self     # 跑引擎自测（55 项）
+</td></tr></tbody></table>
+<h2 id="section-6">3.3 命令行参数</h2>
+<table>
+<thead><tr><th>参数</th><th>必填</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>--rules</code> 后跟路径列表</td><td>条件</td><td>一个或多个规则文件；与以下环境变量二选一</td></tr>
+<tr><td><code>--json</code></td><td>否</td><td>输出 JSON 结构而非表格</td></tr>
+<tr><td><code>--dry-run</code></td><td>否</td><td>只校验规则文件合法性</td></tr>
+<tr><td><code>--list-ops</code></td><td>否</td><td>列出支持的 op 及说明</td></tr>
+</tbody></table>
+<h2 id="section-7">3.4 环境变量</h2>
+<table>
+<thead><tr><th>变量</th><th>作用</th><th>生效条件</th></tr></thead>
+<tbody>
+<tr><td><code>CHECK_RULES_FILES</code></td><td>冒号分隔的规则文件列表</td><td><code>--rules</code> 未提供时</td></tr>
+<tr><td><code>CHECK_RULES_DIR</code></td><td>扫描该目录下所有 <code>*.json</code></td><td>上两者均未提供时</td></tr>
+<tr><td><code>CHECK_RULES_ROOT</code></td><td>覆盖仓库根目录，用于解析规则里的相对路径</td><td>始终</td></tr>
+</tbody></table>
+<p><strong>优先级</strong>：命令行参数优先于 <code>CHECK_RULES_FILES</code>，后者优先于 <code>CHECK_RULES_DIR</code>。</p>
+<p>这样运维可以随时用命令行覆盖 CI 里的默认值。</p>
+<p>示例：</p>
+<table class="code"><tbody><tr><td>
+# 用环境变量指定规则（便于 CI 配置）<br>CHECK_RULES_FILES=scripts/rules/html_a11y.json npm run check:rules<br>&nbsp;<br># 扫描整个规则目录<br>CHECK_RULES_DIR=scripts/rules python3 scripts/check_rules.py
+</td></tr></tbody></table>
+<h2 id="section-8">3.5 前置条件</h2>
+<table>
+<thead><tr><th>项</th><th>要求</th></tr></thead>
+<tbody>
+<tr><td>Python</td><td>3.8 及以上</td></tr>
+<tr><td>第三方依赖</td><td><strong>无</strong>（仅标准库）</td></tr>
+<tr><td>规则文件编码</td><td>UTF-8 JSON</td></tr>
+<tr><td>操作系统</td><td>不限（Windows / macOS / Linux 均可）</td></tr>
+</tbody></table>
+<h1 id="section-9">四、校验内容</h1>
+<h2 id="section-10">4.1 引擎支持的 7 种检查操作</h2>
+<table>
+<thead><tr><th>op</th><th>判断规则</th><th>典型用途</th></tr></thead>
+<tbody>
+<tr><td><code>count</code></td><td>正则匹配数<strong>等于</strong> <code>expect.count</code></td><td>容器数必须为 5</td></tr>
+<tr><td><code>present</code></td><td><strong>至少一处</strong>匹配</td><td>某条 CSS 规则必须存在</td></tr>
+<tr><td><code>absent</code></td><td><strong>必须零匹配</strong></td><td>不允许出现 script 标签</td></tr>
+<tr><td><code>unique</code></td><td>匹配值<strong>互不相同</strong>（取分组 1 或整体）</td><td>锚点 id 不得重复</td></tr>
+<tr><td><code>equals</code></td><td>字面量<strong>原样存在</strong></td><td>精确字符串核对</td></tr>
+<tr><td><code>balanced_tags</code></td><td>指定标签集嵌套<strong>配平</strong>（忽略 void 元素）</td><td>检查 <code>div</code>/<code>table</code> 是否漏闭合</td></tr>
+<tr><td><code>ratio</code></td><td>两文件去空白后<strong>文本保留率</strong> ≥ 阈值</td><td>docx 是否丢内容</td></tr>
+</tbody></table>
+<p>每条规则可设 <code>severity</code>：<code>error</code>（默认，导致失败）或 <code>warn</code>（仅标注，不影响退出码）。</p>
+<p>可选 <code>flags</code>：<code>I</code>（忽略大小写）/ <code>M</code>（多行）/ <code>S</code>（点号匹配换行）。</p>
+<h2 id="section-11">4.2 当前规则集覆盖的 19 项</h2>
+<p><code>scripts/rules/html_a11y.json</code> 针对 <code>docs/工作汇总_护栏体系与偏差告警_20261208.html</code>：</p>
+<table>
+<thead><tr><th>分组</th><th>检查项</th></tr></thead>
+<tbody>
+<tr><td>容器属性</td><td>容器数=5；5 个都带 <code>tabindex="0"</code>；无负 tabindex；5 个都有 <code>role="region"</code>；5 个都有非空 <code>aria-label</code></td></tr>
+<tr><td>焦点样式</td><td><code>:focus-visible</code> 规则存在；<code>outline: 2px</code> 未被抹除；无 <code>outline: none</code></td></tr>
+<tr><td>文字选择</td><td>标准 <code>user-select:none</code> 存在（词边界匹配，防 <code>-webkit-</code> 冒充）；<code>-webkit-</code> 前缀存在（warn）；<code>code</code> 恢复 <code>user-select:text</code></td></tr>
+<tr><td>标识符</td><td><code>white-space:nowrap</code> 存在；<code>word-break:keep-all</code> 存在</td></tr>
+<tr><td>零依赖</td><td>零 script 标签；零 onclick；零外链样式；零 @import</td></tr>
+<tr><td>结构</td><td><code>html/head/body/style/section/table/div</code> 标签配平；单 <code>h1</code>（warn）</td></tr>
+</tbody></table>
+<p><strong>每条规则都对应一个真实修过的缺陷</strong>，不是凭空写的检查。</p>
+<h2 id="section-12">4.3 规则定义格式</h2>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;rules&quot;: [<br>    {<br>      &quot;name&quot;: &quot;scroll_container_count&quot;,<br>      &quot;op&quot;: &quot;count&quot;,<br>      &quot;file&quot;: &quot;docs/page.html&quot;,<br>      &quot;pattern&quot;: &quot;&lt;div class=\&quot;tbl-wrap\&quot;&quot;,<br>      &quot;expect&quot;: { &quot;count&quot;: 5 },<br>      &quot;severity&quot;: &quot;error&quot;<br>    }<br>  ]<br>}
+</td></tr></tbody></table>
+<p>字段说明：</p>
+<table>
+<thead><tr><th>字段</th><th>必填</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>name</code></td><td>建议</td><td>检查项名称，出现在报告里</td></tr>
+<tr><td><code>op</code></td><td>是</td><td>七种操作之一</td></tr>
+<tr><td><code>file</code></td><td>是</td><td>目标文件，相对路径按仓库根解析</td></tr>
+<tr><td><code>pattern</code></td><td>视 op</td><td>正则或字面量</td></tr>
+<tr><td><code>expect</code></td><td>视 op</td><td>期望值，结构随 op 而定</td></tr>
+<tr><td><code>severity</code></td><td>否</td><td><code>error</code>（默认）/ <code>warn</code></td></tr>
+<tr><td><code>flags</code></td><td>否</td><td><code>I</code> / <code>M</code> / <code>S</code> 列表</td></tr>
+</tbody></table>
+<h1 id="section-13">五、执行时机</h1>
+<table>
+<thead><tr><th>场景</th><th>触发方式</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>日常抽查</strong></td><td><code>npm run check:rules</code></td><td>改完文件立刻核对</td></tr>
+<tr><td><strong>项目体检</strong></td><td><code>npm run verify</code></td><td>作为第 <strong>11</strong> 项，位于「依赖版本」之后、「全量测试」之前</td></tr>
+<tr><td><strong>快速体检</strong></td><td><code>npm run verify:quick</code></td><td>同上，跳过全量测试</td></tr>
+<tr><td><strong>CI</strong></td><td>同两个入口</td><td>非零退出码即构建失败</td></tr>
+<tr><td><strong>引擎自测</strong></td><td><code>npm run check:rules:self</code></td><td>改动引擎后必跑</td></tr>
+</tbody></table>
+<p><strong>为什么放在全量测试之前</strong>：规则抽查是静态检查、秒级完成。先跑它能在几十秒内发现低级错误，不必等几百秒的测试跑完。</p>
+<p>体检结果会随 <code>output/verify/</code> 一起留档，可事后复查。</p>
+<h1 id="section-14">六、可重复运行与幂等性</h1>
+<table>
+<thead><tr><th>特性</th><th>说明</th><th>验证方式</th></tr></thead>
+<tbody>
+<tr><td><strong>只读</strong></td><td>不修改任何目标文件</td><td>连跑 3 次后比对 md5，确认未变</td></tr>
+<tr><td><strong>幂等</strong></td><td>同一输入多次运行结论一致</td><td>3 次退出码均为 0</td></tr>
+<tr><td><strong>无状态</strong></td><td>不写缓存、不改配置</td><td>无副作用</td></tr>
+<tr><td><strong>顺序无关</strong></td><td>规则间无依赖，可任意排列</td><td>—</td></tr>
+</tbody></table>
+<h1 id="section-15">七、错误提示与退出码</h1>
+<table>
+<thead><tr><th>退出码</th><th>含义</th><th>触发场景</th></tr></thead>
+<tbody>
+<tr><td><strong>0</strong></td><td>全部通过（warn 不算失败）</td><td>所有 error 级规则通过</td></tr>
+<tr><td><strong>1</strong></td><td>有检查未通过</td><td>规则失败 / 目标文件缺失 / 规则本身非法</td></tr>
+<tr><td><strong>2</strong></td><td>无法运行</td><td>规则文件不存在 / JSON 语法错误 / 未提供任何规则来源</td></tr>
+</tbody></table>
+<h2 id="section-16">具体错误场景与提示</h2>
+<table>
+<thead><tr><th>场景</th><th>退出码</th><th>提示信息</th></tr></thead>
+<tbody>
+<tr><td>规则文件不存在</td><td>2</td><td><code>[ERROR] rule file not found: 路径</code></td></tr>
+<tr><td>JSON 语法错误</td><td>2</td><td><code>[ERROR] invalid JSON in 文件: line N: 原因</code></td></tr>
+<tr><td>未提供规则来源</td><td>2</td><td><code>[ERROR] no rule files: pass --rules, or set CHECK_RULES_FILES / CHECK_RULES_DIR</code></td></tr>
+<tr><td><code>CHECK_RULES_DIR</code> 非目录</td><td>2</td><td><code>[ERROR] CHECK_RULES_DIR is not a directory: 路径</code></td></tr>
+<tr><td>未知 op</td><td>1</td><td>报告标 <code>ERROR</code>，<code>unknown op: 名称</code></td></tr>
+<tr><td>目标文件不存在</td><td>1</td><td>报告标 <code>MISSING</code>，<code>file not found: 路径</code></td></tr>
+<tr><td>正则非法</td><td>1</td><td>报告标 <code>ERROR</code>，<code>bad regex: 原因</code></td></tr>
+<tr><td>规则缺少必填字段</td><td>1</td><td>报告标 <code>ERROR</code>，<code>KeyError</code>/<code>TypeError</code> 说明</td></tr>
+</tbody></table>
+<p><strong>关键设计</strong>：任何 op 内部异常都被捕获为 <code>ERROR</code> 结果，<strong>不会中断整轮</strong>，剩余规则照常执行。这样一次运行能看到全部问题，而不是修一个跑一次。</p>
+<h2 id="section-17">输出示例</h2>
+<p>正常：</p>
+<table class="code"><tbody><tr><td>
+  [ PASS  ] scroll_container_count           count    found 5, expected 5<br>  [ PASS  ] no_negative_tabindex             absent   none found<br>&nbsp;<br>  passed=19 failed=0 warned=0 missing=0 errors=0
+</td></tr></tbody></table>
+<p>异常：</p>
+<table class="code"><tbody><tr><td>
+  [MISSING] ghost_rule                       present  file not found: x.html<br>  [ ERROR  ] bad_op                          nope     unknown op: &#x27;nope&#x27;<br>&nbsp;<br>  passed=0 failed=0 warned=0 missing=1 errors=1
+</td></tr></tbody></table>
+<h1 id="section-18">八、自测覆盖（55 项）</h1>
+<p><code>python3 scripts/test_check_rules.py</code> 覆盖 13 组场景：</p>
+<table>
+<thead><tr><th>组</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>--list-ops</code> 列出 7 个 op 且各有说明</td></tr>
+<tr><td>2</td><td>真实规则集跑真实文件，19 项通过，汇总行不崩</td></tr>
+<tr><td>3–8</td><td>六种异常路径的退出码与标注</td></tr>
+<tr><td>9</td><td><code>--dry-run</code> 合法/非法两种结论</td></tr>
+<tr><td>10</td><td><code>--json</code> 输出结构完整性</td></tr>
+<tr><td>11</td><td>三个环境变量各自生效、优先级、缺source时报错</td></tr>
+<tr><td>12</td><td>幂等性（3 次一致）与只读性（文件未变）</td></tr>
+<tr><td>13</td><td>脚本与规则文件无非 ASCII dict key</td></tr>
+</tbody></table>
+<h1 id="section-19">九、维护约定</h1>
+<table>
+<thead><tr><th>场景</th><th>操作</th></tr></thead>
+<tbody>
+<tr><td>新增检查项</td><td>在 <code>scripts/rules/*.json</code> 加一条规则，<strong>不改引擎</strong></td></tr>
+<tr><td>目标文件改名</td><td>修改规则里所有 <code>file</code> 字段（或设 <code>CHECK_RULES_ROOT</code>）</td></tr>
+<tr><td>引擎新增 op</td><td>在 <code>check_rules.py</code> 用 <code>@op("名字")</code> 注册，并在 <code>test_check_rules.py</code> 补测试</td></tr>
+<tr><td>改动引擎</td><td>必跑 <code>npm run check:rules:self</code>，并做反向验证（故意破坏确认测试能红）</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>相关文档</strong>：<code>docs/无障碍修复说明_表格滚动区域_20261209_v1.md</code>（规则集所验证的改动来源）</p>
+</section>
+</body>
+</html>

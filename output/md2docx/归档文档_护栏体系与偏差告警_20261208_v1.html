@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>归档文档：护栏规则体系与初估偏差告警</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">归档文档：护栏规则体系与初估偏差告警</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">第一章 背景与目标</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 项目背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 待解决的三个问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 工作目标</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">第二章 关键决策与结论</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">2.1 决策总览</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 决策 D-03：告警 brief 取值链</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.3 决策 D-04：偏差告警的实现方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.4 决策 D-05：阈值为 8%</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.5 决策 D-07：偏差口径对比</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">2.6 决策 D-08：T-8 四项整体锁定</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-15">第三章 具体方案与实施要点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-16">3.1 交付物清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">3.2 护栏规则体系结构</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">3.3 偏差告警方案</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">3.4 对现有系统的影响</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-33">第四章 遗留问题及后续计划</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-34">4.1 遗留问题</a><span class="toc-pg">1</span></li>
+<li><a href="#section-39">4.2 后续计划</a><span class="toc-pg">1</span></li>
+<li><a href="#section-43">4.3 回滚方案</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-44">第五章 验证记录</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-45">5.1 测试统计</a><span class="toc-pg">1</span></li>
+<li><a href="#section-46">5.2 关键验证项</a><span class="toc-pg">1</span></li>
+<li><a href="#section-50">5.3 实施过程中发生并修复的缺陷</a><span class="toc-pg">1</span></li>
+<li><a href="#section-51">5.4 体检结果</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-52">附录 A：术语表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-53">附录 B：提交索引</a><span class="toc-pg">1</span></li>
+<li><a href="#section-54">附录 C：关联文档</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>归档编号</td><td>ARC-20261208-01</td></tr>
+<tr><td>归档日期</td><td>2026-12-08</td></tr>
+<tr><td>适用系统</td><td>室内家装工程项目智能管理平台</td></tr>
+<tr><td>代码基线</td><td><code>3569f66</code></td></tr>
+<tr><td>归档范围</td><td>护栏规则体系文档化（G-01~G-19）· 初估 vs 实稿偏差告警（含 T-8 决策）</td></tr>
+<tr><td>涉及提交</td><td><code>9038a6c</code> <code>23e3625</code> <code>57fba5b</code> <code>75d85da</code> <code>f7f4e87</code> <code>7bc206e</code> <code>15ed5cc</code> <code>c4718a9</code> <code>3569f66</code></td></tr>
+<tr><td>文档性质</td><td>长期存档 · 供后续查阅与审计</td></tr>
+<tr><td>术语基准</td><td>本文档术语与代码、<code>docs/项目护栏规则手册_20261208_v2.md</code> 保持一致</td></tr>
+</tbody></table>
+<h1 id="section-1">第一章 背景与目标</h1>
+<h2 id="section-2">1.1 项目背景</h2>
+<p>「室内家装工程项目智能管理平台」为 Node.js ESM 原生 http 服务，无框架、无构建工具，仅 1 个生产依赖（<code>@tencent-ai/workbuddy-cloud-sdk@0.1.4</code>）。</p>
+<p>系统权限体系由<strong>四套矩阵</strong>并行构成，各自管辖不同范围且互不叠加：</p>
+<table>
+<thead><tr><th>矩阵</th><th>位置</th><th>维度</th><th>管辖范围</th></tr></thead>
+<tbody>
+<tr><td><code>MATRIX</code>（旧·资源 CRUD）</td><td><code>shared/auth.js:23</code></td><td>5 角色 × 8 资源</td><td>v1 通用 CRUD</td></tr>
+<tr><td><code>ARCHIVE_MATRIX</code></td><td><code>shared/auth.js:279</code></td><td>9 档案 × 9 角色（81 格）</td><td>档案类端点的<strong>读</strong></td></tr>
+<tr><td><code>ARCHIVE_WRITE_ROLES</code></td><td><code>shared/auth.js:312</code></td><td>9 档案 → 可写角色</td><td>档案类端点的<strong>写</strong></td></tr>
+<tr><td><code>WINDOW_MATRIX</code></td><td><code>shared/window_acl.js:73</code></td><td>8 角色 × 5 窗口（40 格）</td><td>带 <code>spec.window</code> 的端点</td></tr>
+</tbody></table>
+<h2 id="section-3">1.2 待解决的三个问题</h2>
+<table>
+<thead><tr><th>编号</th><th>问题</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>P-1</td><td>护栏机制分散在 10 余个位置，无统一登记</td><td>排查时需反复翻代码；新人无从入手</td></tr>
+<tr><td>P-2</td><td>权限矩阵规则隐含在实现中，无契约化表述</td><td>「去错矩阵查权限」是常见误判</td></tr>
+<tr><td>P-3</td><td>初估金额与实稿金额从不比较</td><td>金额异常偏离完全不可见（T-8 排查证实零实现）</td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 工作目标</h2>
+<table>
+<thead><tr><th>目标</th><th>交付物</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>护栏规则统一登记</td><td><code>项目护栏规则手册</code> v1 / v2</td><td>✅</td></tr>
+<tr><td>权限矩阵契约化</td><td><code>权限矩阵契约规则说明 G-11~G-19</code></td><td>✅</td></tr>
+<tr><td>角色操作指引</td><td><code>AI预算员操作说明</code> v1 / v2 / v3</td><td>✅</td></tr>
+<tr><td>初估偏差监控落地</td><td><code>estimate_deviation_warn.js</code> + 端点接入</td><td>✅</td></tr>
+<tr><td>变更留痕</td><td><code>变更说明_初估实稿偏差告警</code></td><td>✅</td></tr>
+</tbody></table>
+<h1 id="section-5">第二章 关键决策与结论</h1>
+<h2 id="section-6">2.1 决策总览</h2>
+<table>
+<thead><tr><th>编号</th><th>决策事项</th><th>结论</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>D-01</td><td>护栏分几类</td><td><strong>两类</strong>：运行时护栏、开发期护栏</td><td>前者拦业务操作，后者拦代码回退</td></tr>
+<tr><td>D-02</td><td>权限契约分几个维度</td><td><strong>9 条</strong>（G-11~G-19），分三组</td><td>基础判定 / 数据视图 / 一致性与冲突</td></tr>
+<tr><td>D-03</td><td><code>brief</code> 取值链是否回退 <code>detail</code></td><td><strong>不回退</strong>，用 <code>summary → title</code></td><td>回退会导致 <code>brief === detail</code>，信息层级丢失</td></tr>
+<tr><td>D-04</td><td>是否新增偏差告警模块</td><td><strong>新增</strong>，不改 <code>member_count_warn</code> 常量</td><td>该模块无百分比阈值，硬改会破坏原逻辑</td></tr>
+<tr><td>D-05</td><td>偏差告警阈值</td><td><strong>8%</strong></td><td>高于三档固有差距（最大 6.12%）</td></tr>
+<tr><td>D-06</td><td>告警是否阻断出稿</td><td><strong>不阻断</strong></td><td>初估与实稿本就不同口径，差距是常态</td></tr>
+<tr><td>D-07</td><td>偏差口径</td><td><strong><code>(实稿 - 初估) / 初估</code></strong></td><td>以「承诺基数」为分母，符合业务语义</td></tr>
+<tr><td>D-08</td><td>T-8 四项整体处置</td><td><strong>保留现状，不改代码</strong></td><td>已实现版本经 34 条测试验证</td></tr>
+</tbody></table>
+<h2 id="section-7">2.2 决策 D-03：告警 brief 取值链</h2>
+<p><strong>背景</strong>：退出码 2（组数已变化）走正常业务分支、不写 stderr，导致 <code>brief</code> 回退到 <code>detail</code> 后两者完全相同。</p>
+<p><strong>结论</strong>：取值链固定为三档，无空字符串兜底。</p>
+<table class="code"><tbody><tr><td>
+brief = stderr 真实错误行 → 该退出码 summary → title
+</td></tr></tbody></table>
+<p><strong>为什么不回退 <code>detail</code></strong>：两者职责不同——<code>summary</code> 是一句话要点（≤20 字），<code>detail</code> 是展开说明（百余字）。回退 <code>detail</code> 等于让一个字段承担两种职责，读者得不到分层信息。</p>
+<p><strong>为什么不以空字符串收尾</strong>：空值是「无信息」兜底。下游若以 <code>brief</code> 做去重 key，两条不同告警会退化成同一 key。</p>
+<p><strong>护栏措施</strong>：<code>tests/test_exit_alert_guard.mjs</code>（10 条）用源码静态检查禁止该写法回归。</p>
+<h2 id="section-8">2.3 决策 D-04：偏差告警的实现方式</h2>
+<p><strong>背景</strong>：需求为「将 <code>member_count_warn</code> 阈值改为 8%」。核查发现该模块<strong>没有百分比阈值</strong>：</p>
+<table>
+<thead><tr><th>常量</th><th>值</th><th>真实语义</th><th>改成 8 的后果</th></tr></thead>
+<tbody>
+<tr><td><code>LEGACY_MEMBER_FALLBACK</code></td><td>10</td><td>席位缺失时的兜底<strong>人数</strong></td><td>数据错误（M3 目标为 10 席）</td></tr>
+<tr><td><code>WARN_TTL_MS</code></td><td>600000</td><td>告警静默期（<strong>毫秒</strong>）</td><td>8 毫秒，去重完全失效</td></tr>
+</tbody></table>
+<p><strong>结论</strong>：新建 <code>shared/estimate_deviation_warn.js</code>，结构与范式模块对齐，<code>member_count_warn.js</code> 不作任何改动。</p>
+<p><strong>两处刻意差异</strong>：</p>
+<table>
+<thead><tr><th>差异</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>去重 key 增加 <code>windowType</code>：<code>${组}::${窗口}::${场景}</code></td><td>同组三个预算窗口独立初估，混用 key 会互相压制</td></tr>
+<tr><td>新增 <code>calcDeviation()</code></td><td>偏差口径独立可测</td></tr>
+</tbody></table>
+<h2 id="section-9">2.4 决策 D-05：阈值为 8%</h2>
+<p>三档的初估单价与目标价存在<strong>固有差距</strong>，属设计使然而非异常：</p>
+<table>
+<thead><tr><th>档位</th><th>初估单价</th><th>目标价</th><th>固有差距</th></tr></thead>
+<tbody>
+<tr><td><code>standard</code></td><td>980</td><td>920</td><td><strong>-6.12%</strong></td></tr>
+<tr><td><code>deluxe</code></td><td>1800</td><td>1720</td><td>-4.44%</td></tr>
+<tr><td><code>luxury</code></td><td>2450</td><td>2300</td><td><strong>-6.12%</strong></td></tr>
+</tbody></table>
+<p><strong>结论</strong>：阈值取 8%，高于最大固有差距 1.88 个百分点。</p>
+<p><strong>若降至 5%</strong>：<code>standard</code> 与 <code>luxury</code> 会在完全正常出稿时误报。此判断已固化为测试断言。</p>
+<h2 id="section-10">2.5 决策 D-07：偏差口径对比</h2>
+<p>三种候选口径在三档固有差距下的实测表现：</p>
+<table>
+<thead><tr><th>档位</th><th>初估</th><th>实稿</th><th>①<code>/初估</code></th><th>②<code>/实稿</code></th><th>③绝对差额</th></tr></thead>
+<tbody>
+<tr><td>standard</td><td>125440</td><td>117760</td><td><strong>-6.12%</strong></td><td>-6.52%</td><td>-7680</td></tr>
+<tr><td>deluxe</td><td>230400</td><td>220160</td><td>-4.44%</td><td>-4.65%</td><td>-10240</td></tr>
+<tr><td>luxury</td><td>313600</td><td>294400</td><td><strong>-6.12%</strong></td><td>-6.52%</td><td>-19200</td></tr>
+</tbody></table>
+<table>
+<thead><tr><th>口径</th><th>优点</th><th>缺点</th><th>采纳</th></tr></thead>
+<tbody>
+<tr><td>① <code>/初估</code></td><td>分母是「承诺过的数」，语义清晰；已有测试锁定</td><td>初估偏小时放大偏差</td><td><strong>采纳</strong></td></tr>
+<tr><td>② <code>/实稿</code></td><td>不受小分母放大</td><td>语义反直觉；三档差距反而变大</td><td>否</td></tr>
+<tr><td>③ 绝对差额</td><td>直观</td><td><strong>无法跨档位比较</strong>（luxury 差 19200 可能正常，standard 差 19200 是灾难）</td><td>否</td></tr>
+</tbody></table>
+<p><strong>须知的边界</strong>：分母小时会放大偏差。例：初估 10000、实稿 10800 → ①=8.00%（告警），②=7.41%（不告警）。<strong>同一场景结论会反转</strong>，故换口径必须重新校准阈值。</p>
+<h2 id="section-11">2.6 决策 D-08：T-8 四项整体锁定</h2>
+<h3 id="section-12">2.6.1 四项并非互斥方案</h3>
+<p>T-8a~d 是同一功能的四个<strong>不同维度</strong>，各自独立决策，合起来构成完整方案。</p>
+<table>
+<thead><tr><th>编号</th><th>事项</th><th>决策</th><th>锁定状态</th></tr></thead>
+<tbody>
+<tr><td><strong>T-8a</strong></td><td>是否保留偏差监控</td><td><strong>保留</strong></td><td>✅ 已落地，无需改动</td></tr>
+<tr><td><strong>T-8b</strong></td><td>告警是否外发</td><td><strong>暂不外发</strong>，先观察</td><td>🔒 锁定：不接 webhook / IM</td></tr>
+<tr><td><strong>T-8c</strong></td><td>偏差口径</td><td><strong>维持</strong> <code>/初估</code></td><td>🔒 锁定：不改 <code>calcDeviation</code></td></tr>
+<tr><td><strong>T-8d</strong></td><td>8% 阈值</td><td><strong>维持</strong> 8%，后续用数据校准</td><td>🔒 锁定：不改 <code>DEVIATION_THRESHOLD</code></td></tr>
+</tbody></table>
+<p><strong>整体结论</strong>：保留现状，不改代码，先行积累审计数据。</p>
+<h3 id="section-13">2.6.2 T-8b 不立即外发的技术原因</h3>
+<p>实测发现一处硬约束：</p>
+<table class="code"><tbody><tr><td>
+emitWarning  →  同步函数（shared/estimate_deviation_warn.js:147）<br>deliverAlert →  异步函数（shared/exit_alert.js:240）
+</td></tr></tbody></table>
+<p>若在 <code>onWarn</code> 中直接调用异步投递而不 <code>await</code>：</p>
+<table class="code"><tbody><tr><td>
+onWarn: 直接调用 fetch(url, options)      ← 返回的 Promise 未被 await
+</td></tr></tbody></table>
+<p><strong>后果</strong>：出稿请求不等告警发完即返回，进程可能在 Promise 完成前结束 → <strong>告警静默丢失，且无任何报错</strong>。</p>
+<p><strong>正确方向</strong>：进程内队列 + 异步消费（<code>onWarn</code> 同步入队，独立 worker 发送），非一行代码可解决。</p>
+<h3 id="section-14">2.6.3 锁定不等于永久禁止</h3>
+<p>触发重新评估的信号：</p>
+<table>
+<thead><tr><th>信号</th><th>应对</th></tr></thead>
+<tbody>
+<tr><td>审计中 8~9% 告警占比超过 50%</td><td>阈值偏低，考虑上调</td></tr>
+<tr><td>连续一个月零告警</td><td>阈值可能偏高，或初估已废弃</td></tr>
+<tr><td>产品明确要求 IM 通知</td><td>重启 T-8b，须先设计异步投递</td></tr>
+</tbody></table>
+<h1 id="section-15">第三章 具体方案与实施要点</h1>
+<h2 id="section-16">3.1 交付物清单</h2>
+<h3 id="section-17">3.1.1 文档类</h3>
+<table>
+<thead><tr><th>文档</th><th>版本</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>项目护栏规则手册_20261208_v1.md</code></td><td>v1</td><td>10 条规则（G-01~G-10）</td></tr>
+<tr><td><code>项目护栏规则手册_20261208_v2.md</code></td><td>v2</td><td>增至 19 条（新增 G-11~G-19 权限契约）</td></tr>
+<tr><td><code>权限矩阵契约规则说明_G11-G19_20261208_v1.md</code></td><td>v1</td><td>团队分发件，含四套矩阵全表</td></tr>
+<tr><td><code>AI预算员操作说明_20261208_v1.md</code></td><td>v1</td><td>职责、流程、8 项待确认</td></tr>
+<tr><td><code>AI预算员操作说明_20261208_v2.md</code></td><td>v2</td><td>8 项逐项查证，修正 v1 三处错误</td></tr>
+<tr><td><code>AI预算员操作说明_20261208_v3.md</code></td><td>v3</td><td>T-8 三步实证排查（v4 已更正结论，见 <code>_v4.md</code>）</td></tr>
+<tr><td><code>变更说明_初估实稿偏差告警_20261208_v1.md</code></td><td>v1</td><td>CHG-20261208-01 完整变更记录</td></tr>
+</tbody></table>
+<h3 id="section-18">3.1.2 代码类</h3>
+<table>
+<thead><tr><th>文件</th><th>类型</th><th>行数</th></tr></thead>
+<tbody>
+<tr><td><code>shared/estimate_deviation_warn.js</code></td><td>新增</td><td>188</td></tr>
+<tr><td><code>shared/engine.js</code></td><td>修改</td><td>+39</td></tr>
+<tr><td><code>tests/test_estimate_deviation_warn.mjs</code></td><td>新增</td><td>226（21 条）</td></tr>
+<tr><td><code>tests/test_estimate_deviation_integration.mjs</code></td><td>新增</td><td>173（13 条）</td></tr>
+</tbody></table>
+<p><strong>合计 626 行，全部新增，零删除。</strong></p>
+<h2 id="section-19">3.2 护栏规则体系结构</h2>
+<h3 id="section-20">3.2.1 分类原则</h3>
+<table>
+<thead><tr><th>类型</th><th>特征</th><th>覆盖规则</th></tr></thead>
+<tbody>
+<tr><td><strong>运行时护栏</strong></td><td>生产代码中拦截业务操作</td><td>G-01 ~ G-07</td></tr>
+<tr><td><strong>开发期护栏</strong></td><td>测试中拦截代码回退</td><td>G-08 ~ G-10</td></tr>
+<tr><td><strong>权限矩阵契约</strong></td><td>三套矩阵的统一判定原则</td><td>G-11 ~ G-19</td></tr>
+</tbody></table>
+<h3 id="section-21">3.2.2 运行时护栏（G-01 ~ G-07）</h3>
+<table>
+<thead><tr><th>编号</th><th>名称</th><th>触发条件</th><th>处理方式</th></tr></thead>
+<tbody>
+<tr><td>G-01</td><td>档案权限护栏</td><td>角色对某类档案无权</td><td><code>403 PERMISSION_DENIED</code></td></tr>
+<tr><td>G-02</td><td>窗口准入护栏</td><td>角色不在窗口准入名单</td><td><code>403 WINDOW_ACCESS_DENIED</code></td></tr>
+<tr><td>G-03</td><td>菜单准入护栏</td><td>角色无权进入某屏</td><td>该屏不出现在下发列表</td></tr>
+<tr><td>G-04</td><td>流程闸门</td><td>前置条件未满足（C1–C8，共 8 道）</td><td>拒绝迁移 + 审计 <code>FLOW_GUARD_REJECT</code></td></tr>
+<tr><td>G-05</td><td>停组禁登</td><td>组状态为 <code>SUSPENDED</code></td><td>拒绝该组写操作（20 处调用）</td></tr>
+<tr><td>G-06</td><td>迁移写入白名单</td><td>将改动白名单外的集合/字段</td><td>抛错中止，不写库</td></tr>
+<tr><td>G-07</td><td>组数可迁移性</td><td><code>memberCount ∉ {7,10}</code></td><td>前置中止，零写入</td></tr>
+</tbody></table>
+<h3 id="section-22">3.2.3 开发期护栏（G-08 ~ G-10）</h3>
+<table>
+<thead><tr><th>编号</th><th>名称</th><th>触发条件</th><th>处理方式</th></tr></thead>
+<tbody>
+<tr><td>G-08</td><td>告警链形状</td><td><code>brief</code> 取值链混入 <code>detail</code> 或空串</td><td>测试变红</td></tr>
+<tr><td>G-09</td><td>组数判定矩阵</td><td>六态判定错误</td><td>测试变红</td></tr>
+<tr><td>G-10</td><td>权限矩阵契约</td><td>矩阵格数/角色数/默认值漂移</td><td>测试变红</td></tr>
+</tbody></table>
+<h3 id="section-23">3.2.4 权限矩阵契约（G-11 ~ G-19）</h3>
+<p>按性质分三组：</p>
+<table>
+<thead><tr><th>组别</th><th>规则</th><th>关注点</th></tr></thead>
+<tbody>
+<tr><td><strong>A 基础判定原则</strong></td><td>G-11 默认拒绝 / G-12 ADMIN 全域短路 / G-13 写权限包含读权限</td><td>默认怎么办、管理员怎么办、读写关系</td></tr>
+<tr><td><strong>B 数据视图</strong></td><td>G-14 档案读全表 / G-15 窗口全表 / G-16 旧矩阵仅 5 角色</td><td>四套矩阵的实际内容</td></tr>
+<tr><td><strong>C 一致性与冲突</strong></td><td>G-17 ADMIN 短路三处同存 / G-18 档案层先于窗口层 / G-19 菜单不得严于后端</td><td>多套矩阵如何共存不打架</td></tr>
+</tbody></table>
+<h2 id="section-24">3.3 偏差告警方案</h2>
+<h3 id="section-25">3.3.1 端点与参数</h3>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/books<br>body: { projectId, windowType, area }<br>权限：本组 AI 预算员席位本人（或 ADMIN）<br>前置：窗口已定档 + status = NEGOTIATING
+</td></tr></tbody></table>
+<h3 id="section-26">3.3.2 数据流向</h3>
+<table class="code"><tbody><tr><td>
+win.estimate.amountTotal          初估（单价 980/1800/2450）<br>        │<br>        ├─→ calcDeviation → |偏差| 超过 8% ?<br>        │                      │<br>        │              否 ─────┴───── 是 → shouldWarn 去重 → onWarn → audit<br>        │<br>amountOfTier(...) = amountTotal   实稿（920/1720/2300）<br>        │<br>        └─→ 继续生成 book   ← 告警不阻断
+</td></tr></tbody></table>
+<h3 id="section-27">3.3.3 接入位置与理由</h3>
+<table>
+<thead><tr><th>改动</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>新增 import</td><td><code>shared/engine.js:26</code></td></tr>
+<tr><td>新增调用块</td><td><code>shared/engine.js:5125</code></td></tr>
+</tbody></table>
+<p><strong>位置选择的三条理由</strong>：</p>
+<table>
+<thead><tr><th>位置</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>在 <code>amountTotal</code> 算出<strong>之后</strong></td><td>金额已确定，判断有依据</td></tr>
+<tr><td>在 <code>book</code> 入库<strong>之前</strong></td><td>纯读判断，回滚无需撤销告警</td></tr>
+<tr><td>在权限判定<strong>之后</strong></td><td>无权用户触发不了告警</td></tr>
+</tbody></table>
+<h3 id="section-28">3.3.4 配置项</h3>
+<table>
+<thead><tr><th>常量</th><th>值</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td><code>DEVIATION_THRESHOLD</code></td><td><code>0.08</code></td><td><code>shared/estimate_deviation_warn.js:30</code></td></tr>
+<tr><td><code>WARN_TTL_MS</code></td><td><code>10 <em> 60 </em> 1000</code></td><td>同文件 <code>:33</code></td></tr>
+<tr><td><code>WARN_ACTION</code></td><td><code>'BUDGET_ESTIMATE_DEVIATION'</code></td><td>同文件 <code>:36</code></td></tr>
+</tbody></table>
+<h3 id="section-29">3.3.5 模块接口</h3>
+<table>
+<thead><tr><th>导出</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>calcDeviation(e, b)</code></td><td>算偏差比例，保留正负号；非法入参返回 <code>null</code></td></tr>
+<tr><td><code>shouldWarn(groupKey, windowType, now)</code></td><td>去重判定</td></tr>
+<tr><td><code>buildWarning(p)</code></td><td>组装告警载荷</td></tr>
+<tr><td><code>emitWarning(w, onWarn)</code></td><td>投递（回调优先，降级 <code>console.warn</code>）</td></tr>
+<tr><td><code>warnIfDeviation(p)</code></td><td>一步完成全流程</td></tr>
+<tr><td><code>_resetWarnState()</code></td><td>仅供测试</td></tr>
+</tbody></table>
+<h2 id="section-30">3.4 对现有系统的影响</h2>
+<h3 id="section-31">3.4.1 接口契约：零变更</h3>
+<table>
+<thead><tr><th>项</th><th>是否变化</th></tr></thead>
+<tbody>
+<tr><td>端点路径、请求参数、响应结构</td><td>否</td></tr>
+<tr><td>错误码、权限判定</td><td>否</td></tr>
+<tr><td>数据库字段、配置</td><td>否</td></tr>
+</tbody></table>
+<p><strong>实证</strong>：新增代码不含任何 <code>return ctx.ok/fail</code>，不含任何写库赋值。</p>
+<h3 id="section-32">3.4.2 行为影响</h3>
+<table>
+<thead><tr><th>场景</th><th>变化</th></tr></thead>
+<tbody>
+<tr><td>正常出稿（偏差 ≤ 8%）</td><td>与改动前完全一致</td></tr>
+<tr><td>偏离出稿（偏差大于 8%）</td><td>出稿照常 200，额外写一条审计</td></tr>
+<tr><td>窗口无初估</td><td>跳过判断，行为不变</td></tr>
+</tbody></table>
+<h1 id="section-33">第四章 遗留问题及后续计划</h1>
+<h2 id="section-34">4.1 遗留问题</h2>
+<h3 id="section-35">4.1.1 产品决策类</h3>
+<table>
+<thead><tr><th>编号</th><th>事项</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>T-8b</td><td>告警是否外发</td><td><strong>锁定为暂不</strong>，待审计数据积累后评估</td></tr>
+<tr><td>T-8d</td><td>8% 阈值是否适合真实分布</td><td><strong>锁定为维持</strong>，待数据校准</td></tr>
+</tbody></table>
+<h3 id="section-36">4.1.2 技术局限类</h3>
+<table>
+<thead><tr><th>编号</th><th>局限</th><th>影响</th><th>触发条件</th></tr></thead>
+<tbody>
+<tr><td>L-1</td><td>去重表为<strong>进程内 <code>Map</code></strong></td><td>多实例时同一告警各报一次（N 实例 = 最多 N 条）</td><td>当前单实例，无影响；水平扩展前需改共享存储</td></tr>
+<tr><td>L-2</td><td>无白名单机制</td><td>特殊户型等合理大偏差无法豁免</td><td>出现长期噪音时需增补</td></tr>
+<tr><td>L-3</td><td><code>emitWarning</code> 同步 / <code>deliverAlert</code> 异步</td><td>直接外发会静默丢失告警</td><td>重启 T-8b 时必须先设计异步投递</td></tr>
+</tbody></table>
+<h3 id="section-37">4.1.3 功能空缺类</h3>
+<table>
+<thead><tr><th>编号</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>N-1</td><td>前置提示</td><td>当前仅在<strong>出稿后</strong>告警，未在初估阶段预警</td></tr>
+<tr><td>N-2</td><td>前端展示</td><td>仅写审计，未在屏 30/31/32 展示偏差提示</td></tr>
+</tbody></table>
+<h3 id="section-38">4.1.4 AI 预算员操作说明中的待确认项</h3>
+<table>
+<thead><tr><th>编号</th><th>内容</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>T-1</td><td>设计提资的字段内容物、是否落库、与初估的先后约束</td><td><strong>部分可补</strong>（已查明提资 = 设计调初估端点）</td></tr>
+<tr><td>T-8</td><td>偏差容忍度</td><td><strong>确认代码未实现</strong>，已由本次变更补齐</td></tr>
+</tbody></table>
+<h2 id="section-39">4.2 后续计划</h2>
+<h3 id="section-40">4.2.1 短期（数据积累期）</h3>
+<table>
+<thead><tr><th>序号</th><th>行动</th><th>验收标准</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>运行现有实现，观察审计中 <code>BUDGET_ESTIMATE_DEVIATION</code> 的实际分布</td><td>累积至少 30 条样本</td></tr>
+<tr><td>2</td><td>统计 8~9% 区间的告警占比</td><td>若超过 50%，触发 T-8d 重评估</td></tr>
+<tr><td>3</td><td>确认是否存在连续零告警周期</td><td>若超过一个月，触发阈值复核</td></tr>
+</tbody></table>
+<h3 id="section-41">4.2.2 中期（视数据结果）</h3>
+<table>
+<thead><tr><th>序号</th><th>行动</th><th>前置条件</th></tr></thead>
+<tbody>
+<tr><td>4</td><td>重新校准 <code>DEVIATION_THRESHOLD</code></td><td>短期数据支持</td></tr>
+<tr><td>5</td><td>若需外发，设计进程内队列 + 异步消费</td><td>解决 L-3</td></tr>
+<tr><td>6</td><td>若有特殊户型，增加白名单机制</td><td>出现长期噪音</td></tr>
+</tbody></table>
+<h3 id="section-42">4.2.3 变更口径或阈值时的强制约束</h3>
+<table>
+<thead><tr><th>约束</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>必须同步修改测试</td><td>现有测试硬编码 8% 断言（<code>DEVIATION_THRESHOLD === 0.08</code>、8.001% 报 / 7.99% 不报、三档不误报），改值必红</td></tr>
+<tr><td>必须重新校准</td><td>换口径后阈值语义变化，不可沿用 8%</td></tr>
+<tr><td>必须更新本文档</td><td>归档文档与实际实现保持一致</td></tr>
+</tbody></table>
+<h2 id="section-43">4.3 回滚方案</h2>
+<table>
+<thead><tr><th>场景</th><th>操作</th><th>后置处理</th></tr></thead>
+<tbody>
+<tr><td>仅回滚接入</td><td><code>git revert c4718a9</code></td><td>模块保留但告警不生效</td></tr>
+<tr><td>完全回滚</td><td><code>git revert c4718a9 15ed5cc</code></td><td>无</td></tr>
+<tr><td>数据清理</td><td><strong>不需要</strong></td><td>本次改动零写入</td></tr>
+</tbody></table>
+<h1 id="section-44">第五章 验证记录</h1>
+<h2 id="section-45">5.1 测试统计</h2>
+<table>
+<thead><tr><th>项</th><th>数值</th></tr></thead>
+<tbody>
+<tr><td>改动前测试总数</td><td>763</td></tr>
+<tr><td>新增（单元 21 + 集成 13 + 护栏 10）</td><td>44</td></tr>
+<tr><td>最终总数</td><td><strong>797，失败 0</strong></td></tr>
+<tr><td>既有测试</td><td><strong>零失败</strong></td></tr>
+</tbody></table>
+<h2 id="section-46">5.2 关键验证项</h2>
+<h3 id="section-47">5.2.1 阈值边界</h3>
+<table>
+<thead><tr><th>输入</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>正好 8.0%</td><td>不告警 ✓</td></tr>
+<tr><td>8.001%</td><td>告警 ✓</td></tr>
+<tr><td>-8.0%</td><td>不告警 ✓</td></tr>
+<tr><td>-8.001%</td><td>告警 ✓</td></tr>
+<tr><td>7.9%</td><td>不告警 ✓</td></tr>
+<tr><td>-6.12%（固有差距）</td><td>不告警 ✓</td></tr>
+</tbody></table>
+<h3 id="section-48">5.2.2 端到端四场景</h3>
+<table>
+<thead><tr><th>偏差</th><th>出稿</th><th>告警</th></tr></thead>
+<tbody>
+<tr><td>6.12%</td><td>200</td><td>0 ✓</td></tr>
+<tr><td>7.99%</td><td>200</td><td>0 ✓</td></tr>
+<tr><td>8.01%</td><td>200</td><td>1 ✓</td></tr>
+<tr><td>20%</td><td>200</td><td>1 ✓</td></tr>
+<tr><td>-15%</td><td>200</td><td>1 ✓</td></tr>
+</tbody></table>
+<h3 id="section-49">5.2.3 反向验证</h3>
+<table>
+<thead><tr><th>破坏方式</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>阈值改为 5%</td><td>6 条单元测试变红</td></tr>
+<tr><td>接入改为 <code>if (false)</code></td><td>6 条集成测试变红</td></tr>
+<tr><td><code>brief</code> 改回 <code>|| def.detail</code></td><td>3 条护栏测试变红</td></tr>
+</tbody></table>
+<h2 id="section-50">5.3 实施过程中发生并修复的缺陷</h2>
+<table>
+<thead><tr><th>编号</th><th>现象</th><th>根因</th><th>防回归措施</th></tr></thead>
+<tbody>
+<tr><td>B-1</td><td>出稿接口 500 <code>groupKey is not defined</code></td><td>参数写成 <code>groupKey</code>，端点内实际为 <code>groupCode</code></td><td>集成测试断言「不应出现 <code>INTERNAL_ERROR</code>」</td></tr>
+<tr><td>B-2</td><td><code>message</code> 中动作名重复</td><td><code>emitWarning</code> 已加 <code>[action]</code> 前缀</td><td>测试断言 <code>message</code> 内动作名出现 0 次</td></tr>
+<tr><td>B-3</td><td>docx 生成「缺失 3 段」</td><td>表格单元格内裸大于号被当作标签结束符</td><td>改为文字表述（大于/小于）</td></tr>
+</tbody></table>
+<h2 id="section-51">5.4 体检结果</h2>
+<table class="code"><tbody><tr><td>
+13 项检查，失败 0
+</td></tr></tbody></table>
+<h1 id="section-52">附录 A：术语表</h1>
+<table>
+<thead><tr><th>术语</th><th>含义</th><th>代码对应</th></tr></thead>
+<tbody>
+<tr><td>档案层</td><td>按档案类型判权</td><td><code>canArchive</code> / <code>canWriteArchive</code></td></tr>
+<tr><td>窗口层</td><td>按业务窗口判权</td><td><code>canWindow</code></td></tr>
+<tr><td>旧矩阵 / 资源矩阵</td><td>v1 通用 CRUD 判权</td><td><code>MATRIX</code></td></tr>
+<tr><td>默认拒绝 / fail-closed</td><td>未知即拒</td><td>G-11</td></tr>
+<tr><td>全域短路</td><td>ADMIN 跳过查表</td><td>G-12</td></tr>
+<tr><td>写 ⊆ 读</td><td>可写必可读</td><td>G-13（窗口）、<code>canWriteArchive</code> 首行（档案）</td></tr>
+<tr><td>叠加</td><td>两层 AND 判定</td><td>G-18</td></tr>
+<tr><td>初估</td><td>出稿前的参考金额</td><td><code>w.estimate.amountTotal</code></td></tr>
+<tr><td>实稿</td><td>预算书生效金额</td><td><code>book.amountTotal</code></td></tr>
+</tbody></table>
+<p><strong>避免使用的模糊表述</strong>：</p>
+<table>
+<thead><tr><th>不建议</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>「有权限」</td><td>明确说「可读 / 可写 / 可进窗口」</td></tr>
+<tr><td>「管理员权限」</td><td>明确说「ADMIN 短路放行」或「ADMIN_ONLY 限制」</td></tr>
+<tr><td>「档案权限」</td><td>明确说「档案层读权」或「档案层写权」</td></tr>
+</tbody></table>
+<h1 id="section-53">附录 B：提交索引</h1>
+<table>
+<thead><tr><th>提交</th><th>类型</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>9038a6c</code></td><td>docs</td><td>护栏规则手册 v1（10 条）</td></tr>
+<tr><td><code>23e3625</code></td><td>docs</td><td>护栏规则手册 v2（新增 G-11~G-19）</td></tr>
+<tr><td><code>57fba5b</code></td><td>docs</td><td>权限矩阵契约说明（团队分发件）</td></tr>
+<tr><td><code>75d85da</code></td><td>docs</td><td>AI 预算员操作说明 v1</td></tr>
+<tr><td><code>f7f4e87</code></td><td>docs</td><td>AI 预算员操作说明 v2（补 8 项 + 修正 3 处）</td></tr>
+<tr><td><code>7bc206e</code></td><td>docs</td><td>T-8 三步实证排查</td></tr>
+<tr><td><code>15ed5cc</code></td><td>feat</td><td>新增偏差告警模块（21 条测试）</td></tr>
+<tr><td><code>c4718a9</code></td><td>feat</td><td>出稿端点接入（13 条集成测试）</td></tr>
+<tr><td><code>3569f66</code></td><td>docs</td><td>变更说明 CHG-20261208-01</td></tr>
+</tbody></table>
+<h1 id="section-54">附录 C：关联文档</h1>
+<table>
+<thead><tr><th>文档</th><th>关系</th></tr></thead>
+<tbody>
+<tr><td><code>docs/项目护栏规则手册_20261208_v2.md</code></td><td>规则全集（19 条）</td></tr>
+<tr><td><code>docs/权限矩阵契约规则说明_G11-G19_20261208_v1.md</code></td><td>权限契约分发件</td></tr>
+<tr><td><code>docs/AI预算员操作说明_20261208_v4.md</code></td><td>角色操作指引（当前版；T-8 已更正为「已实现」）</td></tr>
+<tr><td><code>docs/变更说明_初估实稿偏差告警_20261208_v1.md</code></td><td>变更明细</td></tr>
+</tbody></table>
+<p><strong>归档版本</strong>：v1 · 2026-12-08</p>
+<p><strong>维护约定</strong>：代码变更涉及本归档内容时，须同步更新本文档并递增版本号。</p>
+</section>
+</body>
+</html>

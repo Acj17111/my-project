@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>v1 变更 / 材料表单下线方案</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">v1 变更 / 材料表单下线方案</p>
+<p class="cover-meta">编制日期：2026-12-06</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、结论先行</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、现状盘点</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 v1 后端：通用 CRUD</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 v1 前端：菜单 + 通用渲染</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 三处 v1 兼容 shim</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 测试依赖</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">三、下线范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">四、四阶段方案</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、每阶段详细操作</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">阶段 1：关入口（零业务风险）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">阶段 2：观察</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">阶段 3：删 shim</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">阶段 4：删 v1 路由（建议缓做）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-14">六、测试改造方案（阶段 3 的核心）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">七、风险与回滚</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">八、决策记录</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">九、本方案不做什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">附：相关文件索引</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<ul><li>版本：v1</li><li>日期：2026-12-06</li><li>状态：待执行（本文只定方案，尚未改动任何代码）</li><li>前置：48 屏迁移进度 <strong>40 / 48</strong></li></ul>
+<h1 id="section-1">一、结论先行</h1>
+<ol><li><strong>v1 那套不是「两个独立表单」，是通用 CRUD 引擎</strong>。<code>engine.js</code> 的 <code>RESOURCES</code> 用一张表驱动 8 个资源的增删改查，其中 4 个与 v2 屏重叠。所以「下线变更/材料表单」实际是「从通用 CRUD 里摘掉资源」，不能理解为删两个页面。</li><li><strong>不能现在就删 shim</strong>。删掉后 v1 列表页会立刻白屏（不是渐变，是断崖），必须先在阶段 2 观察。</li><li><strong><code>warranty</code> 别漏</strong>。它同样在 <code>RESOURCES</code> 里，且和屏 20 共用 <code>/api/warranty</code> 路径。屏 20 未接入前，下线 v1 的 warranty 会造成功能空白。</li><li><strong>建议走 1 → 2 → 3，阶段 4 缓</strong>。阶段 4 收益只是「少几条死代码」，风险却是「v1 整个后台的回归面」，在当前节点不划算。</li><li><strong>治标与治本</strong>：逐个资源下线是治标。真正的解法是整体废弃 v1 前端（<code>public/app.js</code> 2512 行），届时 shim 与 <code>RESOURCES</code> 会一起消失。这一点应记入路线图，但不在 40/48 的节点上谈。</li></ol>
+<h1 id="section-2">二、现状盘点</h1>
+<h2 id="section-3">2.1 v1 后端：通用 CRUD</h2>
+<p><code>shared/engine.js:45-54</code></p>
+<table class="code"><tbody><tr><td>
+const RESOURCES = {<br>  projects, customers, progress, budgets,<br>  materials, changes, warranty, messages,<br>};
+</td></tr></tbody></table>
+<p>每个资源一条 <code>{ prefix, fields, required }</code>，由同一段路由循环处理 <code>GET/POST/PUT/DELETE /api/{key}</code>。</p>
+<p><strong>与 v2 屏重叠的 4 个</strong>：<code>progress</code>（屏 18/26）、<code>materials</code>（屏 25/42）、<code>changes</code>（屏 18/45）、<code>warranty</code>（屏 20）。</p>
+<h2 id="section-4">2.2 v1 前端：菜单 + 通用渲染</h2>
+<table>
+<thead><tr><th>位置</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>public/app.js:149-150</code></td><td>角色可见菜单：<code>OWNER: ['changes','messages']</code>、<code>SUPPLIER: ['materials','messages']</code>、<code>CONTRACTOR: ['progress','messages']</code></td></tr>
+<tr><td><code>public/app.js:415</code></td><td>「工程业务」导航组，含 progress / budgets / materials / changes / warranty</td></tr>
+<tr><td><code>public/app.js:565-566</code></td><td>页面定义：<code>materials → resourceHtml('materials')</code>、<code>changes → resourceHtml('changes')</code></td></tr>
+</tbody></table>
+<p><code>resourceHtml(key)</code> 是通用渲染函数，按 <code>RESOURCES</code> 的字段表自动出表格与表单。<strong>没有专门为变更/材料写的页面</strong>。</p>
+<h2 id="section-5">2.3 三处 v1 兼容 shim</h2>
+<p><code>shared/engine.js:2688-2700</code> 注释，实现散在三个 v2 端点内：</p>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>条件</th><th>行为</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><code>GET /api/progress</code>、<code>GET /api/materials</code>、<code>GET /api/changes</code></td><td><strong>v1 演示账号（<code>d.users</code>）且不带 <code>projectId</code></strong></td><td>交回 v1 通用 CRUD</td></tr>
+<tr><td>②</td><td><code>GET /api/materials</code></td><td>同一路径的 v1 列表契约</td><td>承担 <code>total</code> / <code>q</code> 模糊搜索 / 按角色裁单价</td></tr>
+<tr><td>③</td><td><code>PUT /api/materials/{id}</code></td><td><strong>ADMIN + 提交中文状态</strong></td><td>交回 v1 CRUD</td></tr>
+</tbody></table>
+<p class="quote">③ 只放 ADMIN 是有原因的：若对任意角色放开，供应商用中文「已验收」就能绕开 <code>ACCEPT_ONLY_BY_OWNER</code>。</p>
+<h2 id="section-6">2.4 测试依赖</h2>
+<table>
+<thead><tr><th>文件</th><th>相关断言</th><th>覆盖内容</th></tr></thead>
+<tbody>
+<tr><td><code>tests/app.test.mjs</code></td><td>16 处</td><td>v1 后台「待下单 → 已验收」直写等</td></tr>
+<tr><td><code>tests/ui.test.mjs</code></td><td>3 处</td><td>v1 列表页渲染</td></tr>
+</tbody></table>
+<h1 id="section-7">三、下线范围</h1>
+<table>
+<thead><tr><th>资源</th><th>是否下线</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td><code>progress</code></td><td>是（阶段 3~4）</td><td>屏 18 / 26 已接真实数据</td></tr>
+<tr><td><code>materials</code></td><td>是（阶段 3~4）</td><td>屏 25 / 42 已接真实数据</td></tr>
+<tr><td><code>changes</code></td><td>是（阶段 3~4）</td><td>屏 18 / 45 已接真实数据</td></tr>
+<tr><td><code>warranty</code></td><td><strong>否，等屏 20</strong></td><td>屏 20 未接入，下线会造成功能空白</td></tr>
+<tr><td><code>projects</code> / <code>customers</code> / <code>budgets</code> / <code>messages</code></td><td>否</td><td>v2 无对应屏或 v1 仍在使用</td></tr>
+</tbody></table>
+<h1 id="section-8">四、四阶段方案</h1>
+<table>
+<thead><tr><th>阶段</th><th>做什么</th><th>改动量</th><th>验收标准</th><th>回滚方式</th></tr></thead>
+<tbody>
+<tr><td><strong>0 前置</strong></td><td>接完屏 20（warranty 端点 + 前端）</td><td>中</td><td>屏 20 可正常使用</td><td>—</td></tr>
+<tr><td><strong>1 关入口</strong></td><td><code>public/app.js:149-150</code> 摘掉 materials/changes；<code>:415</code> 导航项改为「已迁移至新版」</td><td>2~3 行</td><td>v1 菜单不再出现这两个入口；v2 屏无回归</td><td>还原该几行</td></tr>
+<tr><td><strong>2 观察</strong></td><td>不改代码</td><td>0</td><td>一个观察周期内无人反馈「找不到变更/材料」</td><td>—</td></tr>
+<tr><td><strong>3 删 shim</strong></td><td>删 <code>engine.js</code> 三处分流 + 改造 19 处测试断言</td><td>约 40 行</td><td><code>npm test</code> 全绿 + 屏 18/25/26/42/45 回归通过</td><td>按 commit 回滚</td></tr>
+<tr><td><strong>4 删 v1 路由</strong></td><td><code>RESOURCES</code> 移除 4 个资源 + 删前端页面定义</td><td>大</td><td>v1 后台只剩 projects/customers/budgets/messages</td><td>按 commit 回滚</td></tr>
+</tbody></table>
+<h1 id="section-9">五、每阶段详细操作</h1>
+<h2 id="section-10">阶段 1：关入口（零业务风险）</h2>
+<ol><li><code>public/app.js:149-150</code> 的 <code>ROLE_MENU</code> 中移除 <code>materials</code> / <code>changes</code> / <code>progress</code> 三项。</li><li><code>public/app.js:415</code> 导航组保留条目但改标签为「变更（已迁移至新版）」并置为不可点，避免老用户直接撞 404。</li><li><strong>不动后端</strong>。shim 全部保留，<code>resourceHtml</code> 仍可通过直接 URL 访问。</li></ol>
+<p class="quote">这一步的目的不是删功能，是<strong>停止新流量进入 v1 页面</strong>，为阶段 2 的观察制造干净样本。</p>
+<h2 id="section-11">阶段 2：观察</h2>
+<ul><li>观察期内如有反馈，说明仍有真实使用，<strong>回阶段 1 恢复入口</strong>并重新评估。</li><li>建议同时把 v1 的访问日志（<code>GET /api/{progress|materials|changes}</code> 且无 <code>projectId</code>）作为量化依据：观察期内若持续为 0，才进入阶段 3。</li></ul>
+<h2 id="section-12">阶段 3：删 shim</h2>
+<p>按顺序：</p>
+<ol><li>删 <code>GET</code> 三端点的 v1 分流分支（改成一律 400 <code>SCOPE_REQUIRED</code>）。</li><li>删 <code>GET /api/materials</code> 的 v1 列表契约分支（<code>total</code> / <code>q</code> / 裁单价回到 v2 统一口径）。</li><li>删 <code>PUT /api/materials/{id}</code> 的「ADMIN + 中文状态」分支。</li><li>同步改造测试（见第六节）。</li></ol>
+<p><strong>这一阶段完成后，v1 的这三个资源页面会立刻不可用</strong>——这是预期行为，不是 bug。</p>
+<h2 id="section-13">阶段 4：删 v1 路由（建议缓做）</h2>
+<ol><li><code>RESOURCES</code> 移除 <code>progress</code> / <code>materials</code> / <code>changes</code>（<code>warranty</code> 视屏 20 情况）。</li><li>删 <code>public/app.js</code> 对应页面定义与导航。</li><li>全量回归 v1 剩余资源。</li></ol>
+<h1 id="section-14">六、测试改造方案（阶段 3 的核心）</h1>
+<p><strong>不能只删断言，要改成「断言它现在被拒」。</strong></p>
+<table>
+<thead><tr><th>原断言</th><th>改造后</th></tr></thead>
+<tbody>
+<tr><td><code>PUT /api/materials/{id}</code> 用中文「已验收」成功</td><td>断言 <strong>409 / 403</strong>，并注明「v1 直写已于 2026-12 下线，见下线方案」</td></tr>
+<tr><td><code>GET /api/materials</code> 返回 <code>total</code> 字段</td><td>断言改为 v2 契约（<code>summary</code>），或该用例转为 v2 端点用例</td></tr>
+<tr><td>v1 列表页渲染出表格</td><td>转为断言「页面提示已迁移」</td></tr>
+</tbody></table>
+<p>理由：这些断言记录的是「曾经有过这条路径」。直接删掉，将来没人知道这里曾有一个能绕过 <code>ACCEPT_ONLY_BY_OWNER</code> 的口子；改成反向断言则把「为什么关掉」固化在测试里。</p>
+<h1 id="section-15">七、风险与回滚</h1>
+<table>
+<thead><tr><th>风险</th><th>概率</th><th>影响</th><th>应对</th></tr></thead>
+<tbody>
+<tr><td>仍有真实用户在用 v1 页面</td><td>中</td><td>阶段 3 后立刻不可用</td><td>阶段 2 观察期 + 访问日志量化</td></tr>
+<tr><td>测试改造遗漏，掩盖真实回归</td><td>中</td><td>假绿</td><td>阶段 3 逐条 review 19 处断言，禁止批量删</td></tr>
+<tr><td><code>warranty</code> 提前下线</td><td>低</td><td>屏 20 功能空白</td><td>明确排除在本次范围外</td></tr>
+<tr><td>阶段 4 误伤 v1 其他资源</td><td>中</td><td>v1 后台整体不可用</td><td>阶段 4 单独提交，可整体回滚</td></tr>
+<tr><td>shim 删除后 <code>ADMIN 中文状态跳格</code> 的老洞被误以为「已修」</td><td>低</td><td>认知偏差</td><td>阶段 3 的 commit message 明确写「该路径已封死」</td></tr>
+</tbody></table>
+<p><strong>回滚原则</strong>：四个阶段各自独立提交，任一阶段出问题只回滚该阶段 commit，不影响其他阶段。</p>
+<h1 id="section-16">八、决策记录</h1>
+<table>
+<thead><tr><th>决策</th><th>结论</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>是否现在删 shim</td><td><strong>否</strong></td><td>会立即打断 v1 页面，需先观察</td></tr>
+<tr><td>是否做阶段 4</td><td><strong>缓</strong></td><td>收益仅「少几条死代码」，风险是 v1 整体回归面</td></tr>
+<tr><td><code>warranty</code> 是否一起下线</td><td><strong>否</strong></td><td>屏 20 未接入，会造成功能空白</td></tr>
+<tr><td>测试断言怎么处理</td><td><strong>改为反向断言</strong></td><td>保留「这里曾有个洞」的信息，而不是抹掉</td></tr>
+<tr><td>长期方向</td><td>整体废弃 v1 前端</td><td>逐个资源下线是治标</td></tr>
+</tbody></table>
+<h1 id="section-17">九、本方案不做什么</h1>
+<ul><li>不改动任何 v2 屏的现有实现</li><li>不删除 v1 的 <code>projects</code> / <code>customers</code> / <code>budgets</code> / <code>messages</code></li><li>不在本方案内处理 <code>warranty</code>（等屏 20）</li><li>不做 v1 前端的代码重构（那是「整体废弃」范畴）</li></ul>
+<h1 id="section-18">附：相关文件索引</h1>
+<table>
+<thead><tr><th>文件</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>shared/engine.js:45-54</code></td><td>v1 <code>RESOURCES</code> 定义</td></tr>
+<tr><td><code>shared/engine.js:2688-2700</code></td><td>三处 shim 的说明注释</td></tr>
+<tr><td><code>shared/suspend_guard.js</code></td><td>停组判定（纯读，与本次无关但同属 v1/v2 交界）</td></tr>
+<tr><td><code>public/app.js:149-150, 415, 565-566</code></td><td>v1 前端菜单与页面</td></tr>
+<tr><td><code>tests/app.test.mjs</code> / <code>tests/ui.test.mjs</code></td><td>待改造的 19 处断言</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

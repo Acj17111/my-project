@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 对照原稿回写对齐：与导出 Excel 逐格一致</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 对照原稿回写对齐：与导出 Excel 逐格一致</p>
+<p class="cover-meta">编制日期：2026-12-15</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、为什么做</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 两份东西本是一份，出现了分叉</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 并排对比发现了 3 处差异</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-5">三、改动明细</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">3.1 三处回写</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">3.2 未改动的内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.3 行尾与 git 状态</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">四、验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">4.1 逐格对比（ALL MATCH）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.2 残留检查</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.3 未触碰的检查项</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">五、过程发现</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">六、备份与回滚</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">七、后续建议</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">八、补记 · .sheet-materials/ 已入库（2026-12-15 07:50）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p><strong>日期</strong>：2026-12-15</p>
+<p><strong>影响范围</strong>：仅 <code>.sheet-materials/20261215_073000/对照全文_59ef456.md</code> 一个素材文件（本地、未入库）。<strong>不含业务代码、不改已交付的 xlsx</strong></p>
+<p><strong>需要团队做什么</strong>：无需行动。知悉「对照数据以 xlsx 为准，md 原稿已回写对齐；两者任何一个再改都要同步另一份」。</p>
+<h1 id="section-1">一、这次改了什么（一句话版）</h1>
+<p>把「提交 59ef456 前后对照」的 Markdown 原稿按导出件（<code>output/59ef456_预算健康卡_前后对照_20261215.xlsx</code>）<strong>逐格回写</strong>，修掉 3 处表述与结构差异——§1 表头措辞、§3 与一句话总结两张表由 3 列改为 2 列——使原稿与导出件在所有单元格上完全一致。</p>
+<h1 id="section-2">二、为什么做</h1>
+<h2 id="section-3">2.1 两份东西本是一份，出现了分叉</h2>
+<p>对照数据先在会话里以 Markdown 给出（原稿），之后导出为 xlsx（交付件）。导出时为了版面可读做了两处处理：</p>
+<table>
+<thead><tr><th>处理</th><th>原稿</th><th>导出件</th></tr></thead>
+<tbody>
+<tr><td>§1 表头首格措辞</td><td><code>对照项</code></td><td><code>对照项</code></td></tr>
+<tr><td>§3 / 一句话总结</td><td>3 列</td><td>2 列（合并说明列）</td></tr>
+</tbody></table>
+<p>差异本身很小，但<strong>同一份数据存在两个版本</strong>是核对时最容易出问题的形态：以后谁引用其中一份、另一份没跟上，就会对不上。</p>
+<h2 id="section-4">2.2 并排对比发现了 3 处差异</h2>
+<p>逐格 diff 后确认 3 处：</p>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>差异</th><th>性质</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>§1 表头</td><td>原稿 <code>对照项 / 前 / 后</code>；导出版同为三列，首格作 <code>对照项</code></td><td>措辞差，非错字</td></tr>
+<tr><td>2</td><td>§3 整表</td><td>原稿 <code>位置 / 前 / 后</code> 3 列；导出版 <code>阶段 / 内容</code> 2 列，内容是原三列拼接</td><td>版面合并</td></tr>
+<tr><td>3</td><td>一句话总结</td><td>同上，3 列 → 2 列</td><td>版面合并</td></tr>
+</tbody></table>
+<p>第 1 条极易被误判为「错字」，这里明确一句：<strong>原稿写的就是 <code>对照项</code>，与导出版 <code>对照项</code> 只差一个措辞</strong>，不是笔误；回写时为与 xlsx 逐格一致，采用了 <code>对照项</code>。</p>
+<h1 id="section-5">三、改动明细</h1>
+<h2 id="section-6">3.1 三处回写</h2>
+<table>
+<thead><tr><th>#</th><th>位置（行）</th><th>原稿（前）</th><th>回写后</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>§1 表头，第 16 行</td><td>三列，首格作 <code>对照项</code>（非笔误）</td><td>首格措辞改为 <code>对照项</code>，其余两格不动</td></tr>
+<tr><td>2</td><td>§3，第 38-41 行</td><td>3 列表：<code>阶段 | 位置 | 前 | 后</code>（表头 4 格）</td><td>2 列表：<code>阶段 | 内容</code>，两行分别为 <code>前</code> / <code>后</code></td></tr>
+<tr><td>3</td><td>一句话总结，第 65-68 行</td><td>3 列表：<code>阶段 | 位置 | 前 | 后</code></td><td>2 列表：<code>阶段 | 内容</code>，两行分别为 <code>前</code> / <code>后</code></td></tr>
+</tbody></table>
+<p>§3 回写后的内容（保留原文全部信息，只合并列）：</p>
+<table>
+<thead><tr><th>阶段</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>前</td><td>卡 / cross-check card：card / 交叉比对查漏 / 后端未建模 / 缺项·重复项·单价异常 三行 + 说明</td></tr>
+<tr><td>后</td><td>card#s33-health-card / 预算健康卡 / s33-health-head / s33-health / s33-health-note</td></tr>
+</tbody></table>
+<h2 id="section-7">3.2 未改动的内容</h2>
+<ul><li>未动：文件标题（36 行中的第 1 行）、总览表、§1 表体（其中表头首格的措辞已按导出件写成 <code>对照项</code>）、§2、§4、§5 各表。</li><li>已交付的 <code>output/59ef456_预算健康卡_前后对照_20261215.xlsx</code>（2026-12-15 07:34，9830 字节）<strong>未改</strong>：1 个工作表「前后对照」，53 行（46 行有内容）× 3 列，116 个非空单元格，0 公式。</li><li><code>03_ok.txt</code>（摘要说明）、<code>index.md</code>（素材索引）<strong>未改</strong>——它们不含表行。</li></ul>
+<h2 id="section-8">3.3 行尾与 git 状态</h2>
+<table>
+<thead><tr><th>项目</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>原稿行尾</td><td>改动当时为 <strong>LF</strong>（68 行全是 LF，0 处 CRLF）；<strong>2026-12-15 入库时为过 <code>check:eol</code> 已转 CRLF</strong>，详见第八节</td></tr>
+<tr><td>是否 git 跟踪</td><td>改动当时<strong>否</strong>；<strong>2026-12-15 已入库</strong>（提交 <code>80881cd</code>），详见第八节</td></tr>
+<tr><td>是否受 <code>check:eol</code> 约束</td><td>改动当时<strong>否</strong>（该检查只扫 <code>git ls-files --eol</code>，未跟踪文件不参与）；<strong>入库后是</strong>，已随之转 CRLF</td></tr>
+</tbody></table>
+<p class="quote">注意：<code>npm run verify</code> 的「文档三件套」检查只认 <code>docs/</code> 下 <code>&lt;base&gt;_&lt;YYYYMMDD&gt;_v&lt;N&gt;.md</code> 的同名 <code>.docx</code> / <code>.pdf</code>。<code>.sheet-materials/</code> 不在该命名规则内，本目录不参与三件套检查；本文档本身按该规则命名并会入库。</p>
+<h1 id="section-9">四、验证</h1>
+<h2 id="section-10">4.1 逐格对比（ALL MATCH）</h2>
+<p>用 Python 读取 xlsx 全部单元格与 md 重建的表，按行、按列逐格比较：</p>
+<table>
+<thead><tr><th>区块</th><th>行范围（xlsx）</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>标题</td><td>1</td><td>一致</td></tr>
+<tr><td>总览</td><td>3-10</td><td>一致</td></tr>
+<tr><td>§1</td><td>12-19</td><td>一致</td></tr>
+<tr><td>§2</td><td>21-28</td><td>一致</td></tr>
+<tr><td>§3</td><td>30-33</td><td>一致（本次回写）</td></tr>
+<tr><td>§4</td><td>35-44</td><td>一致</td></tr>
+<tr><td>§5</td><td>46-49</td><td>一致</td></tr>
+<tr><td>一句话总结</td><td>51-53</td><td>一致（本次回写）</td></tr>
+</tbody></table>
+<p>结论：<strong>ALL MATCH</strong>——7 张表、53 行、全部非空单元格一致。</p>
+<h2 id="section-11">4.2 残留检查</h2>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>md 中残留的 4 列表头（<code>| 阶段 | 位置 | 前 | 后 |</code>）</td><td><strong>0 处</strong></td></tr>
+<tr><td>两处 2 列表的表头均为「阶段 / 内容」</td><td>两表都是 2 列</td></tr>
+<tr><td>md 编码</td><td>UTF-8 可解码，无 NUL、无替换字符</td></tr>
+</tbody></table>
+<h2 id="section-12">4.3 未触碰的检查项</h2>
+<ul><li><code>npm run check:eol</code>：本次不新增文本改动（本文档为 CRLF），检查照常通过。</li><li>全量 <code>npm run verify</code>：与本次无关（无代码改动），未重跑；如需可另行执行。</li></ul>
+<h1 id="section-13">五、过程发现</h1>
+<ol><li><strong>「对照项 → 对照项」的措辞差</strong>：不是笔误、也不是显示层改写——逐字符解码后，md 首格与 xlsx 的 A13 都是三个汉字（对照项），只在「对照」与「对照」之间差一个词。对齐时按导出件采用 <code>对照项</code>。</li><li><strong>素材是最容易分叉的一类文件</strong>：一次「原稿 → 导出件 → 回写」的往返，如果不做逐格 diff，两个版本会悄悄分叉。建议以后凡「导出后回写」，都保留同一套逐格对比脚本。</li><li><strong><code>.sheet-materials/</code> 原为未跟踪目录</strong>：<code>git status</code> 显示 <code>??</code>，即既未被 <code>.gitignore</code> 排除、也未被跟踪。<strong>后于 2026-12-15 决定入库</strong>，见第八节。</li></ol>
+<h1 id="section-14">六、备份与回滚</h1>
+<p>截至 2026-12-15 07:48，本次改动只涉及 1 个未入库的素材文件，当时没有可回退的 git 提交；同日 07:50 该目录已随 <code>80881cd</code> 入库，回滚方式见第八节。</p>
+<table>
+<thead><tr><th>项目</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>改动文件</td><td><code>.sheet-materials/20261215_073000/对照全文_59ef456.md</code></td></tr>
+<tr><td>改前 / 改后行数</td><td>均为 68 行（只改单元格文字与列数，未增删段落行）</td></tr>
+<tr><td>是否已入库</td><td>改动当时否；<strong>2026-12-15 已入库</strong>（<code>80881cd</code>），详见第八节</td></tr>
+</tbody></table>
+<p>回滚办法：把三处回写反向操作（§1 表头 <code>对照项</code> 改回 <code>对照项</code>；§3 与总结两表由 2 列恢复为 3 列），或者以 <code>output/59ef456_预算健康卡_前后对照_20261215.xlsx</code> 为准重新生成一份 md。<strong>已交付的 xlsx 无需回滚</strong>——它自始至终未被修改。</p>
+<h1 id="section-15">七、后续建议</h1>
+<ol><li><strong>以 xlsx 为单一真源</strong>：对照数据如有更新，先改 xlsx，再回写 md，再跑一次逐格 diff。</li><li><strong>把逐格对比脚本留下</strong>：本次是一次性脚本；若还会再做「回写」，建议固化到 <code>scripts/</code>。本次未做，因为脚本只为本文件服务，且不涉及代码改动。</li><li><strong><code>.sheet-materials/</code> 的去留</strong>：已于 2026-12-15 拍板入库（<code>80881cd</code>），不再待决；详情见第八节。</li></ol>
+<h1 id="section-16">八、补记 · .sheet-materials/ 已入库（2026-12-15 07:50）</h1>
+<p>本文档提交（<code>b143b81</code>）时，<code>.sheet-materials/</code> 尚未入库；同日 07:50 经确认后<strong>已将其整体纳入版本控制</strong>，提交为 <code>80881cd</code>：</p>
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>提交</td><td><code>80881cd</code> <code>chore(assets): 将 .sheet-materials 素材目录纳入版本控制</code></td></tr>
+<tr><td>新增跟踪</td><td><code>03_ok.txt</code>（5 行）、<code>index.md</code>（4 行）、<code>对照全文_59ef456.md</code>（68 行），共 77 行</td></tr>
+<tr><td>忽略规则</td><td><strong>无需改动</strong>：<code>.gitignore</code> 里本就没有 <code>.sheet-materials/</code> 这一条（入库前 <code>??</code> 即未被排除）；未新增或修改任何忽略规则</td></tr>
+<tr><td>行尾</td><td>三个素材文件原为 LF；入库后受 <code>.gitattributes</code> 的 <code>eol=crlf</code> 约束，<code>check:eol</code> 报 3 处 <code>EOL_MISMATCH</code> → 已统一转为 CRLF（476→481 / 516→520 / 4994→5062 字节）</td></tr>
+<tr><td><code>check:eol</code></td><td>通过：文本文件 496 个，<code>w/crlf 493</code>、<code>w/lf 3</code>（3 个 LF 为 <code>.gitattributes</code> 显式豁免项）</td></tr>
+<tr><td><code>verify:quick</code></td><td>结论 PASS，24 项检查失败 0</td></tr>
+</tbody></table>
+<p>因此，本文第三节 3.3 与第六节中「未入库」「不受 <code>check:eol</code> 约束」<strong>是 07:48 之前的状态</strong>；现状以本节为准：<code>.sheet-materials/</code> 已被跟踪，<code>git ls-files .sheet-materials</code> 返回 3 个文件，<code>git check-ignore .sheet-materials/</code> 不再命中。</p>
+<p>回滚：若需退回未入库状态，执行 <code>git revert 80881cd</code>（或 <code>git rm --cached -r .sheet-materials/</code>）。注意 <code>80881cd</code> 之前的提交里没有这些文件（当时未跟踪），因此原 LF 版本无法从 git 历史取回，只能从工作区或备份还原；需要时把 CRLF 再转回 LF 即可。</p>
+</section>
+</body>
+</html>

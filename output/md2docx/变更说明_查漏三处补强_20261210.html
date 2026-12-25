@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 屏 33 查漏补强（C2b / C5 / C6）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 屏 33 查漏补强（C2b / C5 / C6）</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、三个盲区分别是什么</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 盲区一 · 单清单条数（由 C2b 堵）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 盲区二 · 金额不是正数（由 C6 堵）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 盲区三 · 比例从未被校验（由 C5 堵）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、⚠️ 初版设计有误，已修正（这是本次最值得记的部分）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-7">3.1 初版写成「比例之和 = 1」，被 QA 复验打回</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.2 实测复现（QA 发现，我复核确认）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.3 修正：逐项比对</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.4 这个错误的性质</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">四、最终 7 项清单</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">五、一个实现细节：TDZ 陷阱</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">六、验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">6.1 测试</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">6.2 反向验证（4 次）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">6.3 全量与线上</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">6.4 边界（QA 逐项实测）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-18">七、各相关方行动项</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-19">运维</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">前端</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">开发</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">遗留（不阻断）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-23">八、这条变更的定位</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261210-06</td></tr>
+<tr><td>提交</td><td><code>ae46b82</code>（初版）+ <code>ea3c179</code>（C5 判据修正）</td></tr>
+<tr><td>日期</td><td>2026-12-10 18:40</td></tr>
+<tr><td>变更类型</td><td>校验补强（<strong>不改任何金额计算</strong>）</td></tr>
+<tr><td>影响范围</td><td><code>POST /api/v2/budget/books/{id}/split</code> 与 <code>GET /api/v2/budget/books</code> 响应里的 <code>checks.items</code></td></tr>
+<tr><td>向后兼容</td><td>⚠️ <strong>数组长度 4 → 7</strong>。按 <code>code</code> 取值不受影响；按 <code>items.length</code> 断言或写死 4 项的下游需同步</td></tr>
+<tr><td>需重启服务</td><td>✅ <strong>必须</strong>。服务启动时一次性把模块 load 进内存</td></tr>
+<tr><td>需团队做什么</td><td>前端无需改代码（已核实不写死项数）；若有监控按 <code>checks.ok</code> 判红绿，行为不变</td></tr>
+</tbody></table>
+<h1 id="section-1">一、这次改了什么（一句话版）</h1>
+<p>屏 33「报价清单拆分与查漏」的校验项从 <strong>4 项扩到 7 项</strong>，补上三个原本会静默逃逸的盲区。</p>
+<p><strong>不改任何金额计算，只在原有纯函数里加断言。</strong></p>
+<h1 id="section-2">二、三个盲区分别是什么</h1>
+<p><code>splitChecks(split, book)</code> 原本有 C1/C2/C3/C4 四项。三个盲区都出在「检查了，但检查得不完整」：</p>
+<h2 id="section-3">2.1 盲区一 · 单清单条数（由 C2b 堵）</h2>
+<p>C2 校验的是<strong>三项之和</strong>：</p>
+<table class="code"><tbody><tr><td>
+const cs = num(L.material.count) + num(L.labor.count) + num(L.auxiliary.count);<br>const ct = cnt.material + cnt.labor + cnt.auxiliary;<br>c2ok = cs === ct;
+</td></tr></tbody></table>
+<p><strong>材料少 1、辅材多 1，总和不变</strong> → C2 通过、C1 通过（金额没动）、C3 通过 → <strong>全部检查全部通过，问题整体逃逸</strong>。</p>
+<h2 id="section-4">2.2 盲区二 · 金额不是正数（由 C6 堵）</h2>
+<p>原来没有任何「金额必须为正」的断言。</p>
+<p><strong>触发概率最低</strong>：前置有 <code>area &gt; 0</code>（<code>engine.js:6047</code>、<code>:6284</code>）与恒正 <code>unitPrice</code>（920/1720/2300）双保险，API 层造不出负数。实际路径只有「手改 store」与「档位常量被改坏」。</p>
+<h2 id="section-5">2.3 盲区三 · 比例从未被校验（由 C5 堵）</h2>
+<p><code>lists[*].ratio</code> 存下来是给屏 33 显示「占比 X%」的（<code>skeleton.js:7193</code>、<code>:7739</code>），但<strong>从未被任何校验读过</strong>。</p>
+<p>这是唯一会「<strong>把错误数字显示给用户</strong>」的盲区：金额按当前算法算，占比却按旧比例显示。</p>
+<p>触发场景<strong>不需要手改数据，改一个常量就够了</strong>：档位常量 <code>tier.split</code> 历史上改过，改完之后所有已有 split 的 ratio 不会跟着变。</p>
+<h1 id="section-6">三、⚠️ 初版设计有误，已修正（这是本次最值得记的部分）</h1>
+<h2 id="section-7">3.1 初版写成「比例之和 = 1」，被 QA 复验打回</h2>
+<p>我最初给工程师的规格是：</p>
+<table class="code"><tbody><tr><td>
+const rSum = m.ratio + l.ratio + a.ratio;<br>const c5ok = Math.abs(rSum - 1) &lt;= 1e-9;     // ← 必要条件，不是充分条件
+</td></tr></tbody></table>
+<p><strong>这条判据无法覆盖它自己声称要堵的场景。</strong> 原因是一个容易被忽略的事实：</p>
+<table>
+<thead><tr><th>档位</th><th>material</th><th>labor</th><th>auxiliary</th><th>和</th></tr></thead>
+<tbody>
+<tr><td>standard</td><td>0.50</td><td>0.43</td><td>0.07</td><td><strong>1</strong></td></tr>
+<tr><td>deluxe</td><td>0.55</td><td>0.38</td><td>0.07</td><td><strong>1</strong></td></tr>
+<tr><td>luxury</td><td>0.55</td><td>0.38</td><td>0.07</td><td><strong>1</strong></td></tr>
+</tbody></table>
+<p><strong>三档的比例各自之和恒为 1。</strong> 所以「比例被换成另一档的比例」「档位漂移」这类错法，<strong>和仍然是 1</strong> → 初版必然放行。</p>
+<h2 id="section-8">3.2 实测复现（QA 发现，我复核确认）</h2>
+<p>构造：ratio 换成 deluxe 的 0.55/0.38/0.07，金额仍是 standard 算出的 58880/50637/8243。</p>
+<p><strong>初版判据下：</strong></p>
+<table class="code"><tbody><tr><td>
+整体 ok: true          ← 7 项全绿<br>✓ C1 ✓ C2 ✓ C2b ✓ C3 ✓ C4 ✓ C5 ✓ C6<br>                        ↑ 显示「比例之和 1」，看不出任何问题
+</td></tr></tbody></table>
+<p>而屏 33 会显示「材料占比 <strong>55%</strong>」，金额实际是 <strong>50%</strong> 算出来的。<strong>这正是 commit message 里说的那个盲区，仍然存在。</strong></p>
+<h2 id="section-9">3.3 修正：逐项比对</h2>
+<table class="code"><tbody><tr><td>
+const want = tierOf(book.tierKey).split;<br>for (const k of LIST_KEYS) {<br>  const got = num(L[k] &amp;&amp; L[k].ratio);<br>  const exp = num(want[k]);<br>  if (Math.abs(got - exp) &gt; 1e-9) {<br>    c5Parts.push(`<span>$</span>{LIST_LABELS[k]} <span>$</span>{Number(got.toFixed(6))}，应为 <span>$</span>{Number(exp.toFixed(6))}`);<br>  }<br>}
+</td></tr></tbody></table>
+<p><strong>修正后</strong>（同样场景）：</p>
+<table class="code"><tbody><tr><td>
+整体 ok: false<br>✗ C5 各清单比例 = 档位配置 — 材料 0.55，应为 0.5；劳务 0.38，应为 0.43
+</td></tr></tbody></table>
+<p><code>label</code> 也从「三清单比例之和 = 1」改成「<strong>各清单比例 = 档位配置</strong>」——名字要说清它在验什么。</p>
+<h2 id="section-10">3.4 这个错误的性质</h2>
+<p><strong>是我给工程师的规格写错了，不是他实现错了。</strong> 我在派工说明里明确写的就是「新增 C5：三个 ratio 之和必须为 1」。</p>
+<p><strong>它被发现的路径值得记录</strong>：工程师按规格实现、自己做了反向验证（把 <code>c5ok</code> 改成恒真 → 测试变红 → 恢复），验证完全有效——<strong>但他的测试也只测了「和不为 1」这一半</strong>，所以反向验证通过并不代表判据正确。QA 独立复验时想到了「和仍为 1 但逐项不符」，才把问题挖出来。</p>
+<p class="quote"><strong>教训</strong>：反向验证只能证明「测试能抓住它想抓的东西」，不能证明「它想抓的东西是对的」。判据本身的正确性需要另一个视角。</p>
+<h1 id="section-11">四、最终 7 项清单</h1>
+<table>
+<thead><tr><th>code</th><th>label</th><th>验什么</th><th>谁新增</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td>三清单金额之和 = 整档总额</td><td>金额不丢</td><td>原有</td></tr>
+<tr><td>C2</td><td>三清单项数之和 = 档位配置</td><td>总项数不丢</td><td>原有</td></tr>
+<tr><td><strong>C2b</strong></td><td><strong>各清单项数 = 档位配置</strong></td><td><strong>逐清单项数</strong></td><td><strong>本次</strong></td></tr>
+<tr><td>C3</td><td>各清单金额与当前算法一致</td><td>存量数据与算法不漂移</td><td>原有</td></tr>
+<tr><td>C4</td><td>清单数量恰为 3 张</td><td>不多不少</td><td>原有</td></tr>
+<tr><td><strong>C5</strong></td><td><strong>各清单比例 = 档位配置</strong></td><td><strong>占比显示是否可信</strong></td><td><strong>本次</strong></td></tr>
+<tr><td><strong>C6</strong></td><td><strong>各清单金额均为正数</strong></td><td>金额为正</td><td><strong>本次</strong></td></tr>
+</tbody></table>
+<p><strong>C1~C4 的 label 与 detail 一个字没改</strong>（QA 用 28 组场景逐字比对确认）。</p>
+<h1 id="section-12">五、一个实现细节：TDZ 陷阱</h1>
+<p><code>LIST_KEYS</code> 原本在 C4 处声明。C2b 排在 C4 <strong>之前</strong>执行：</p>
+<table class="code"><tbody><tr><td>
+const LIST_KEYS = [...];   // ← 在 C4（后面）<br>// C2b 在前面用了它 → ReferenceError
+</td></tr></tbody></table>
+<p><code>const</code> 的 TDZ 会让 C2b 抛 <code>Cannot access 'LIST_KEYS' before initialization</code> → <strong>整个 <code>splitChecks</code> 抛错</strong> → 屏 33 只显示「复算失败」。</p>
+<p><strong>这比漏检更糟</strong>：漏检是没发现，抛错是页面直接坏掉。</p>
+<p>工程师把声明上移到 <code>splitChecks</code> 顶部（C2b 之前），C4 原位改为复用。</p>
+<p class="quote">这个坑<strong>是我派工说明里没预料到的</strong> —— 我写的是「<code>LIST_KEYS</code> 在 C4 里已定义，直接复用」，照我说的做正好会踩中。工程师发现并处理了。</p>
+<h1 id="section-13">六、验证</h1>
+<h2 id="section-14">6.1 测试</h2>
+<p><code>tests/test_budget_split_v2.mjs</code>：<strong>18 → 21 项</strong></p>
+<table>
+<thead><tr><th>用例</th><th>断言要点</th></tr></thead>
+<tbody>
+<tr><td>C5</td><td>① 和变化（0.07→0.1）→ C5 红，其余 6 项仍绿<br>② <strong>和仍为 1 但逐项不符</strong>（换 deluxe 比例）→ C5 红，其余 6 项仍绿<br>③ <strong>档位漂移</strong>（书改为 luxury、比例仍是 standard）→ C5 红</td></tr>
+<tr><td>C2b</td><td>材料 -1 / 辅材 +1 → <strong>C2 仍绿而 C2b 红</strong>（核心断言）</td></tr>
+<tr><td>C6</td><td>金额 0 / 负数 / null / 字段缺失，四类文案互不混淆</td></tr>
+</tbody></table>
+<p>用例 ② 里显式加了前置断言：</p>
+<table class="code"><tbody><tr><td>
+assert.equal(Math.abs(sum - 1) &lt;= 1e-9, true,<br>  &#x27;前置条件：本例比例之和必须仍为 1，否则测不到「和不变」的漏检&#x27;);
+</td></tr></tbody></table>
+<p><strong>防止将来有人以为这条用例和用例 ① 重复而删掉它。</strong></p>
+<h2 id="section-15">6.2 反向验证（4 次）</h2>
+<table>
+<thead><tr><th>#</th><th>篡改</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>C2b 判据改恒真</td><td>第 20 条变红</td></tr>
+<tr><td>2</td><td>C5 判据改恒真</td><td>第 19 条变红</td></tr>
+<tr><td>3</td><td>C6 判据改恒真</td><td>第 21 条变红</td></tr>
+<tr><td>4</td><td><strong>C5 退回初版「只查和 = 1」</strong></td><td><strong>第 19 条变红</strong>（证明修正后的用例能抓住旧判据的漏检）</td></tr>
+</tbody></table>
+<p>第 4 次是关键：它证明的不只是「测试有效」，而是「<strong>旧判据确实是错的</strong>」。</p>
+<h2 id="section-16">6.3 全量与线上</h2>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>npm test</code></td><td><strong>958 项 / 通过 957 / 失败 0 / 跳过 1</strong></td></tr>
+<tr><td><code>npm run verify:quick</code></td><td><strong>PASS 22 项 / 失败 0</strong></td></tr>
+<tr><td>线上实测（<code>bb-PG-026-eng_budget-1</code>）</td><td><strong>7 项全绿</strong>，<code>C5 — 材料 0.5 / 劳务 0.43 / 辅材 0.07</code></td></tr>
+<tr><td>服务</td><td>PID 19176，健康 UP</td></tr>
+</tbody></table>
+<h2 id="section-17">6.4 边界（QA 逐项实测）</h2>
+<table>
+<thead><tr><th>场景</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>split</code> / <code>book</code> / <code>lists</code> 为 null</td><td>返回单条 C0，不抛错 ✓</td></tr>
+<tr><td><code>tierKey</code> 非法 / undefined</td><td>返回 7 项，C2/C2b/C3/C5 各自报「无法取配置」，<strong>不抛错</strong> ✓</td></tr>
+<tr><td>缺某张清单</td><td>7 项合理报失败，不抛错 ✓</td></tr>
+<tr><td><code>ratio = 'x'</code>、<code>amount = null</code>、<code>count = NaN</code></td><td>对应项报失败，不抛错 ✓</td></tr>
+</tbody></table>
+<p><strong>「不抛错」这一点是特意验的</strong>：抛错会让整屏显示「复算失败」，比漏检糟。</p>
+<h1 id="section-18">七、各相关方行动项</h1>
+<h2 id="section-19">运维</h2>
+<ul><li><strong>必须重启服务</strong>才能生效。重启前屏 33 仍显示旧的 4 项。</li></ul>
+<h2 id="section-20">前端</h2>
+<ul><li><strong>无需改代码。</strong> 已核实 <code>skeleton.js</code> 不写死项数：无 <code>items.length === 4</code>、无硬编码 code 列表，直接 <code>map</code> 渲染，头部文案用 <code>ckItems.length + ' 项全部一致'</code> → 自动显示「7 项全部一致」。</li></ul>
+<h2 id="section-21">开发</h2>
+<ul><li>新增校验项时注意 <code>const</code> 的 TDZ（见第五章）。</li><li>若将来还要加项，<code>items.length</code> 相关断言在 <code>test_budget_split_v2.mjs:513</code>、<code>:602</code> 两处，需同步更新。</li></ul>
+<h2 id="section-22">遗留（不阻断）</h2>
+<table>
+<thead><tr><th>#</th><th>内容</th><th>严重度</th></tr></thead>
+<tbody>
+<tr><td>P2</td><td><code>skeleton.js:7257-7259</code> 的 <code>s33-checks-note</code> 文案仍写「只查 4 项」，与实际 7 项不符</td><td>低（用户可见，建议下次更新）</td></tr>
+<tr><td>P5</td><td><code>budget_tiers.js</code> C2b 的兜底分支「逐清单项数与档位配置一致」不可达（死代码）</td><td>提示（无害）</td></tr>
+<tr><td>—</td><td>C2b/C5/C6 只在纯函数层有测试，端点层无 E2E</td><td>低（纯函数是端点唯一入口）</td></tr>
+</tbody></table>
+<h1 id="section-23">八、这条变更的定位</h1>
+<p><strong>不是修 bug，是补仪表的覆盖范围。</strong></p>
+<p>三个盲区都真实存在，但当前数据一条都没触发（线上 7 项全绿）。改动的价值在于：<strong>下次真出问题时，屏 33 会告诉你是哪张清单、差多少</strong>，而不是全部通过。</p>
+<p>不过这次也暴露了一个更值得记的事实：<strong>我第一版设计的 C5 本身就是个漏检</strong>。补仪表的人，自己的仪表也得被人验一遍。</p>
+<p><strong>变更生成</strong>：2026-12-10 18:40</p>
+<p><strong>关联</strong>：<code>docs/变更说明_seatMismatch自检_20261210.md</code>（同一天的上一条变更）</p>
+<p><strong>代码改动</strong>：<code>shared/budget_tiers.js</code> +59/−19 · <code>tests/test_budget_split_v2.mjs</code> +46/−13</p>
+<p><strong>提交</strong>：<code>ae46b82</code>（初版 3 项）· <code>ea3c179</code>（C5 判据修正 + 3 条低优先项）</p>
+</section>
+</body>
+</html>

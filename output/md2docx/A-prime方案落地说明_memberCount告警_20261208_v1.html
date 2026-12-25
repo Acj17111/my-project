@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>A-prime（A′）方案落地说明：memberCount 缺失告警</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">A-prime（A′）方案落地说明：memberCount 缺失告警</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、A-prime 要解决什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、告警三要素</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">2.1 触发条件</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 告警内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 触发后的处理方式</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、实现结构</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">四、为什么不返回 null（A-prime 与方案 A 的分界）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">五、排查中修正的一个认知</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">六、验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">6.1 新增 11 条测试</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">6.2 反向验证（两次，均已还原）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">6.3 全量</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">七、A-prime 的遗留（下一步）</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>落地时间</td><td>2026-12-08 18:50（GMT+8）</td></tr>
+<tr><td>提交</td><td><code>b6efb07</code></td></tr>
+<tr><td>方案</td><td>A-prime —— 保留兜底值，抽常量 + 加告警</td></tr>
+<tr><td>改动文件</td><td>新增 <code>shared/member_count_warn.js</code>；改 <code>shared/auth.js</code>、<code>shared/engine.js</code></td></tr>
+<tr><td>新增测试</td><td><code>tests/test_member_count_warn_v2.mjs</code>（11 条）</td></tr>
+<tr><td>测试结果</td><td>全量 670 项，失败 0</td></tr>
+</tbody></table>
+<h1 id="section-1">一、A-prime 要解决什么</h1>
+<p>原代码（<code>shared/auth.js:157</code>）：</p>
+<table class="code"><tbody><tr><td>
+r.memberCount = r.memberCount == null ? 10 : r.memberCount; // M3：席位 7 → 10
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>问题</th><th>A-prime 的处理</th></tr></thead>
+<tbody>
+<tr><td>① 10 是散落魔数，席位改 11 时不会跟着变</td><td>收为 <code>LEGACY_MEMBER_FALLBACK</code> 常量，一处定义</td></tr>
+<tr><td>② 缺失被静默伪装成正常值，无法监控</td><td>缺失时<strong>必发告警</strong>，进日志 + 进审计</td></tr>
+<tr><td>③ 与 <code>engine.js:1114</code> 的 <code>|| 0</code> 口径冲突</td><td>告警内容记录 <code>fallback</code> 与 <code>actualValue</code>，差异在日志里可见</td></tr>
+</tbody></table>
+<p><strong>A-prime 刻意不改返回值类型</strong> —— 仍是 <code>number 10</code>。原因见第四节。</p>
+<h1 id="section-2">二、告警三要素</h1>
+<h2 id="section-3">2.1 触发条件</h2>
+<table class="code"><tbody><tr><td>
+if (r.memberCount == null) { ... }   // shared/auth.js
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>情况</th><th>是否告警</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>memberCount === null</code></td><td>✅ 告警</td><td>显式清空</td></tr>
+<tr><td><code>memberCount === undefined</code></td><td>✅ 告警</td><td>字段缺失（迁移漏写）</td></tr>
+<tr><td><code>memberCount === 0</code></td><td>❌ 不告警</td><td>0 是合法值（空组），不是缺失</td></tr>
+<tr><td><code>memberCount === 10</code></td><td>❌ 不告警</td><td>正常数据</td></tr>
+</tbody></table>
+<p><strong>去重规则</strong>：同一「组编号 + 场景」在 <strong>10 分钟</strong>内只投递一次。</p>
+<table class="code"><tbody><tr><td>
+key = `<span>$</span>{groupKey}::<span>$</span>{scene}`，Map 存在进程内存
+</td></tr></tbody></table>
+<p><strong>为什么必须去重</strong>：一次列表请求处理 30 行，若每行都报，一次请求就是 30 条审计，把有效记录挤掉（<code>audit</code> 上限 500 条，<code>engine.js:1375</code>）。按组去重后，30 组各报一次仍可能偏多，但这是"首次必报"与"不刷屏"的折中——且实际只有<strong>数据真缺失的组</strong>才会报。</p>
+<h2 id="section-4">2.2 告警内容</h2>
+<p><code>buildWarning()</code> 返回的结构：</p>
+<table>
+<thead><tr><th>字段</th><th>示例值</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>action</code></td><td><code>MEMBER_COUNT_MISSING</code></td><td>日志/审计检索键</td></tr>
+<tr><td><code>level</code></td><td><code>WARN</code></td><td>分级</td></tr>
+<tr><td><code>groupKey</code></td><td><code>PG-001</code> / <code>(unknown)</code></td><td>定位到组；缺失时安全回退</td></tr>
+<tr><td><code>resource</code></td><td><code>groups</code></td><td>哪个资源触发</td></tr>
+<tr><td><code>role</code></td><td><code>OWNER</code></td><td>请求者角色</td></tr>
+<tr><td><code>scene</code></td><td><code>shapeRecord</code></td><td>触发场景</td></tr>
+<tr><td><code>fallback</code></td><td><code>10</code></td><td>实际兜底值（来自常量）</td></tr>
+<tr><td><code>actualValue</code></td><td><code>10</code></td><td>返回给调用方的值</td></tr>
+<tr><td><code>source</code></td><td><code>shared/auth.js:shapeRecord</code></td><td><strong>可追到代码位置</strong></td></tr>
+<tr><td><code>message</code></td><td>见下</td><td>人读</td></tr>
+<tr><td><code>hint</code></td><td>见下</td><td>排查指引</td></tr>
+<tr><td><code>at</code></td><td>ISO 时间戳</td><td>何时发生</td></tr>
+</tbody></table>
+<p><strong>message 示例</strong>：</p>
+<table class="code"><tbody><tr><td>
+MEMBER_COUNT_MISSING：组 PG-001 的 memberCount 缺失，已按常量兜底为 10<br>（resource=groups role=OWNER）。兜底值不是真实人数，请检查该组的<br>groups / designatedMembers / groupMembers 三处数据。
+</td></tr></tbody></table>
+<p><strong>hint 内容</strong>（排查顺序 + 修复动作）：</p>
+<table class="code"><tbody><tr><td>
+排查顺序：① 该组记录是否存在；② groups.memberCount 是否被某次迁移清空；<br>③ 该组席位字段（ownerId/designId/...）是否齐全。<br>修复后调用 engine.recalcMemberCount(code) 回填。
+</td></tr></tbody></table>
+<h2 id="section-5">2.3 触发后的处理方式</h2>
+<table>
+<thead><tr><th>处理</th><th>实现</th></tr></thead>
+<tbody>
+<tr><td><strong>返回值</strong></td><td>仍为 <code>number 10</code>（来自常量），契约不变</td></tr>
+<tr><td><strong>兜底标记</strong></td><td>额外加 <code>memberCountFallback = true</code>，让调用方区分「真实 10」与「兜底 10」</td></tr>
+<tr><td><strong>投递 1：审计</strong></td><td><code>engine.js:shapeV2</code> 注入 <code>onMemberCountMissing</code> → <code>audit('MEMBER_COUNT_MISSING', null, groupKey, detail)</code></td></tr>
+<tr><td><strong>投递 2：日志</strong></td><td>未注入回调时默认 <code>console.warn</code></td></tr>
+<tr><td><strong>容错</strong></td><td>回调抛错被 <code>emitWarning</code> 内 try/catch 吞掉，不影响主流程</td></tr>
+</tbody></table>
+<p><strong>审计为什么 <code>principal</code> 传 <code>null</code></strong>：这是<strong>系统自身发现数据异常</strong>，不是某个用户做的动作。传 null 后审计记为 <code>anonymous/PUBLIC</code>，<code>detail</code> 里写明 <code>resource</code>/<code>role</code>，避免污染「谁改了什么」的语义。</p>
+<p><strong>审计 detail 只写精简信息</strong>，不写整包 message：</p>
+<table class="code"><tbody><tr><td>
+resource=groups role=OWNER fallback=10 source=shared/auth.js:shapeRecord
+</td></tr></tbody></table>
+<p>原因：<code>detail</code> 过大会挤掉有效审计记录。</p>
+<h1 id="section-6">三、实现结构</h1>
+<table class="code"><tbody><tr><td>
+shared/member_count_warn.js        （新增，约 140 行）<br>  LEGACY_MEMBER_FALLBACK = 10<br>  WARN_ACTION / WARN_TTL_MS<br>  shouldWarn()      去重判断<br>  buildWarning()    组装载荷<br>  emitWarning()     投递（回调优先，否则 console.warn）<br>  warnIfMissing()   一步完成<br>  _resetWarnState() 测试用清空<br>&nbsp;<br>shared/auth.js:shapeRecord<br>  if (r.memberCount == null) {<br>    warnIfMissing({...onWarn: ctx.onMemberCountMissing})<br>    r.memberCount = LEGACY_MEMBER_FALLBACK<br>    r.memberCountFallback = true<br>  }<br>&nbsp;<br>shared/engine.js:shapeV2<br>  注入 onMemberCountMissing → this.audit(...)
+</td></tr></tbody></table>
+<p><strong>为什么把告警抽成独立模块</strong>：<code>shapeRecord</code> 是纯脱敏函数，逐行调用的热路径，不该持有 <code>engine</code>、也不该直接写审计。抽出去后，<code>auth.js</code> 只负责「发现 + 按常量兜底」，告警的去重/投递/节流集中管。</p>
+<h1 id="section-7">四、为什么不返回 null（A-prime 与方案 A 的分界）</h1>
+<p>排查时逐行核对了前端消费点：</p>
+<table>
+<thead><tr><th>位置</th><th>代码</th><th>遇 null 的行为</th></tr></thead>
+<tbody>
+<tr><td><code>public/app.js:2436</code></td><td><code>g.memberCount === undefined ? '—' : esc(...)</code></td><td>判的是 <code>undefined</code>，<strong>null 会渲染成 "null" 字样</strong></td></tr>
+<tr><td><code>public/v2/skeleton.js:4127</code></td><td><code>Number(mb.memberCount) || 0</code></td><td><strong>null → 0，显示「0 人」</strong></td></tr>
+</tbody></table>
+<p>后者尤其严重：把「未知」错报成「确认为零」，<strong>比显示 10 更糟</strong>。</p>
+<p>A-prime 保持 <code>number</code> 类型，前端零改动、契约零变更。若将来要改为 <code>null</code>（方案 A）或实时计算（方案 B），必须先把这两处前端修掉。</p>
+<h1 id="section-8">五、排查中修正的一个认知</h1>
+<p><strong>原先判断</strong>：<code>/api/groups</code> 列表会走 <code>auth.js</code> 的兜底分支。</p>
+<p><strong>实测不是</strong>：<code>engine.js:2807</code> 的 <code>memberCount</code> 取自 <code>designatedIds().length || g.memberCount || 0</code>，数据缺失时会被<strong>席位算出的真值覆盖</strong>，根本进不到兜底。</p>
+<p><strong>真正会走兜底的路径</strong>：EP-14 <strong>单条详情</strong> <code>GET /api/groups/{code}</code>（<code>engine.js:2851</code>），它把整个组记录展开传给 <code>shapeV2</code>。</p>
+<p>实测确认：</p>
+<table class="code"><tbody><tr><td>
+GET /api/groups/PG-001（业主，已清空 memberCount）<br>  memberCount = 10<br>  memberCountFallback = true<br>  审计告警 = 1 条
+</td></tr></tbody></table>
+<p>测试已改为打单条详情端点。</p>
+<p><strong>这也意味着 P2-1 的实际影响面比原报告判断的小</strong> —— 列表页不受影响，只有详情页会暴露兜底值。</p>
+<h1 id="section-9">六、验证</h1>
+<h2 id="section-10">6.1 新增 11 条测试</h2>
+<table>
+<thead><tr><th>类别</th><th>用例</th></tr></thead>
+<tbody>
+<tr><td><strong>触发条件</strong></td><td>常量与动作名固定</td></tr>
+<tr><td></td><td>缺失才报（用 <code>warnIfMissing</code> 语义验证）</td></tr>
+<tr><td></td><td>去重：TTL 内不重复、不同组各自报、超 TTL 重报</td></tr>
+<tr><td><strong>告警内容</strong></td><td>message/hint/source/fallback/组编号齐全</td></tr>
+<tr><td></td><td>缺失组编号安全回退为 <code>(unknown)</code></td></tr>
+<tr><td><strong>处理方式</strong></td><td>回调调用一次，且回调抛错不影响主流程</td></tr>
+<tr><td></td><td>兜底值保持 <code>number 10</code> + 带 <code>memberCountFallback</code></td></tr>
+<tr><td></td><td><strong>数据正常时不误报</strong>（列表 30 行 + 详情逐条检查）</td></tr>
+<tr><td></td><td>缺失时写审计，两次请求只 1 条（去重）</td></tr>
+<tr><td></td><td>ADMIN 不受影响（看到缺失本身，不触发告警）</td></tr>
+<tr><td><strong>真实 HTTP</strong></td><td>业主请求详情，返回 10 + 兜底标记</td></tr>
+</tbody></table>
+<p><strong>「不误报」这条最关键</strong>：30 组数据正常，若判断条件写成 <code>!== 10</code>，每次请求都会刷 30 条告警——<strong>比没有告警更糟</strong>。</p>
+<h2 id="section-11">6.2 反向验证（两次，均已还原）</h2>
+<table>
+<thead><tr><th>破坏</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>回退成旧写法（无告警、无标记）</td><td><strong>3 项红</strong>（7/9/11）</td></tr>
+<tr><td>去掉去重判断</td><td><strong>2 项红</strong>（3/9）</td></tr>
+</tbody></table>
+<h2 id="section-12">6.3 全量</h2>
+<table class="code"><tbody><tr><td>
+npm test：670 项，失败 0（原 659 + 11）
+</td></tr></tbody></table>
+<h1 id="section-13">七、A-prime 的遗留（下一步）</h1>
+<p>A-prime 是<strong>过渡方案</strong>，它让问题「可见」，但兜底值仍可能不等于真实人数。</p>
+<table>
+<thead><tr><th>遗留项</th><th>后续动作</th></tr></thead>
+<tbody>
+<tr><td>兜底值可能不等于真实值</td><td>转方案 B：改为 <code>designatedIds().length</code> 实时计算</td></tr>
+<tr><td>与 <code>engine.js:1114</code> 的 <code>|| 0</code> 仍不一致</td><td>方案 B 一并消除（两处都走同一口径）</td></tr>
+<tr><td>去重表在进程内存，重启即清空</td><td>可接受（重启后首次必报）；若需跨重启可落盘</td></tr>
+</tbody></table>
+<p><strong>文档版本</strong>：v1 · 2026-12-08</p>
+<p><strong>关联</strong>：<code>docs/memberCount字段排查报告_20261208_v1.md</code>、<code>docs/P2-1评估_魔数10改为null_20261208_v1.md</code></p>
+</section>
+</body>
+</html>

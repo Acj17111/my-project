@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>AI 预算员（AI_BUDGET）· 职责边界、实现审查与运行验证</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">AI 预算员（AI_BUDGET）· 职责边界、实现审查与运行验证</p>
+<p class="cover-meta">编制日期：2026-12-10</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、职责范围：AI 预算员该覆盖什么</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 一句话定性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 职责拆成四段（对应预算全生命周期）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 边界：四件明确不给它的事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">1.4 权限判据的特殊之处：不用 canWindow，用席位</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">1.5 一个必须说清的口径：初估 ≠ 金额</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">二、当前实现评估</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">2.1 已完成且质量较高的部分</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.2 功能空间评估：三块明显没做</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">2.3 可优化方向（按性价比排序）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-11">三、代码全面检查</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-12">3.1 做得对的地方（先说，避免误伤）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.2 潜在问题清单（12 项）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-26">四、实际运行验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-27">4.1 验证方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">4.2 权限矩阵实测（9 项，全部符合预期）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-29">4.3 正向功能实测（3 项，全部成功）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-30">4.4 AI 调用记录实测</a><span class="toc-pg">1</span></li>
+<li><a href="#section-31">4.5 AI 名册实测</a><span class="toc-pg">1</span></li>
+<li><a href="#section-32">4.6 测试套件</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-33">五、实测发现的两个数据层问题</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-34">5.1 store.json 与云端差 12 个预算窗口</a><span class="toc-pg">1</span></li>
+<li><a href="#section-35">5.2 PG-001 出现「窗口 CONFIRMED 但无 CONFIRMED 书」</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-36">六、结论</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-37">6.1 功能是否正常</a><span class="toc-pg">1</span></li>
+<li><a href="#section-38">6.2 最值得注意的三点</a><span class="toc-pg">1</span></li>
+<li><a href="#section-39">6.3 建议的修复优先级</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档版本</td><td>v1 · 2026-12-10，<strong>14:40 修订</strong>（P3-2 作废，详见文内更正与复盘文档）</td></tr>
+<tr><td>审查对象</td><td><code>AI_BUDGET</code> 角色（AI 预算员）</td></tr>
+<tr><td>涉及文件</td><td><code>shared/auth.js</code>、<code>shared/window_acl.js</code>、<code>shared/screen_acl.js</code>、<code>shared/budget_window.js</code>、<code>shared/budget_tiers.js</code>、<code>shared/engine.js</code>、<code>public/v2/skeleton.js</code></td></tr>
+<tr><td>验证环境</td><td>服务 PID 17488 · <code>http://127.0.0.1:4174</code> · cloud 模式</td></tr>
+<tr><td>结论摘要</td><td><strong>功能可用，权限边界正确，10 项预算测试全绿</strong>；发现 <strong>12 个问题</strong>（3 个值得修，9 个记录待议），另有 <strong>1 处文档与实现不一致</strong></td></tr>
+</tbody></table>
+<p class="quote"><strong>演示口令提醒</strong>：本文出现的口令均为<strong>演示口令</strong>，仅供本地与演示环境使用；<strong>生产环境必须改密</strong>。口令唯一权威值见 <code>shared/seed.js:147-148</code>。</p>
+<p class="quote"><strong>⚠ 修订说明（2026-12-10 14:40）</strong>  本报告 §3.2 的 P3-2 一条<strong>结论有误，已作废</strong>：我称「<code>GET /api/v2/agents</code> 无角色限制」 与事实相反 —— 后端有 <code>AGENT_ROSTER_ROLES</code> 白名单门禁，实测非授权角色返回 403。 我把屏 46（权限矩阵端点确实无鉴权）的情况误套到了屏 22。  <strong>其他 11 条结论不受影响</strong>，已逐条复核。12 条的实际处置情况：  | 状态 | 条数 | 明细 | |---|---|---| | 已修复 | <strong>9</strong> | 拆分幂等判据、<code>AGENT_CALL_ACTION</code> 常量、<code>\|\| 0</code> 吞 null、静默跳过无计数、<code>NaN</code> 幂等注释、屏 30 gate、文档 423/409、<code>LOCKED</code> 非窗口态注释、<code>split</code> 保护注释 | | 作废 | <strong>1</strong> | P3-2 屏 22 准入（前提错误，非问题） | | 待议未做 | <strong>2</strong> | <code>agentSeatSnapshot</code> 重复计算、<code>changed:false</code> 仍记调用（展示层） |  <strong>2026-12-17 复核</strong>：上表「待议未做 2 条」随后已随 <code>1416f06</code> 落地——<code>agentSeatSnapshot</code> 改为请求内反向索引（不再重复全量扫描）；<code>changed:false</code> 在 <code>agentWeekCalls</code> 拆出 <code>changedTrue / changedFalse</code>，屏 22 展示「有效变更 N 次 / 重复计算 M 次」。至此本节 12 条<strong>全部清零</strong>（9 修 + 1 作废 + 2 已补）。  完整根因分析见 <code>docs/复盘_三次规格与判断错误_20261210.md</code>。</p>
+<h1 id="section-1">一、职责范围：AI 预算员该覆盖什么</h1>
+<h2 id="section-2">1.1 一句话定性</h2>
+<p><strong>AI 预算员是「算钱的角色」，不是「签字拍板的角色」。</strong></p>
+<p>它在 8 个业务角色中独一份：唯一一个<strong>既非常人、又能看全部金额</strong>的角色。这条定位同时决定了它能做什么和不能做什么。</p>
+<h2 id="section-3">1.2 职责拆成四段（对应预算全生命周期）</h2>
+<table>
+<thead><tr><th>#</th><th>职责段</th><th>关键动作</th><th>端点</th><th>归属屏</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>初估</strong></td><td>按档位算一遍参考价，给业主一个上限感受</td><td><code>POST /api/v2/budget/window/{code}/estimate</code></td><td>屏 30</td></tr>
+<tr><td>2</td><td><strong>商议</strong></td><td>提交方案迭代（第几轮提了多少钱、改了什么）</td><td><code>POST /api/v2/budget/window/{code}/iterations</code></td><td>屏 31</td></tr>
+<tr><td>3</td><td><strong>出稿</strong></td><td>生成一版正式预算书（触发四步审批链第一环）</td><td><code>POST /api/v2/budget/books</code></td><td>屏 32</td></tr>
+<tr><td>4</td><td><strong>拆清单</strong></td><td>把已确认预算书拆成材料/劳务/辅材三张清单</td><td><code>POST .../split</code>、<code>POST .../unsplit</code></td><td>屏 33</td></tr>
+</tbody></table>
+<p>另有一项<strong>被建模但未计入职责</strong>的能力：读取 9 类档案（<code>ARCHIVE_MATRIX</code> 中 AI_BUDGET 对 8 类为 <code>r</code>）。这是权限副产品，不构成业务职责 —— 见 §四问题 7。</p>
+<h2 id="section-4">1.3 边界：四件明确不给它的事</h2>
+<table>
+<thead><tr><th>不给的能力</th><th>为什么</th><th>实现位置</th></tr></thead>
+<tbody>
+<tr><td><strong>定档</strong> <code>/tier</code></td><td>选哪档是业主的钱包决策，AI 只算不选</td><td><code>engine.js:5715</code> <code>TIER_DECIDE_FORBIDDEN</code></td></tr>
+<tr><td><strong>确认</strong> <code>/approve</code> 的 owner 步</td><td>最终签字是业主，AI 出稿只是第一环</td><td><code>engine.js:6343</code> <code>STEP_ROLE</code> 表无 AI</td></tr>
+<tr><td><strong>作废</strong> <code>/void</code></td><td>「出稿人是它，撤销权也在它 = 自己审自己」</td><td><code>engine.js:6610</code> 注释 · 实测 403</td></tr>
+<tr><td><strong>锁定</strong> <code>/lock</code></td><td>锁定=合同生效，须业主</td><td><code>engine.js:6680</code> 注释 · 实测 403</td></tr>
+</tbody></table>
+<p>还有一项<strong>部分不给</strong>：<strong>重议</strong> <code>/renegotiate</code> —— AI 不能发起，但<strong>能参与商议</strong>（iterations 端点给了它）。</p>
+<h2 id="section-5">1.4 权限判据的特殊之处：不用 canWindow，用席位</h2>
+<p>这是 AI 预算员最容易误判的一处。<code>canWindow('AI_BUDGET','eng_budget','w')</code> 返回 <code>w</code>，看似可以放行，但<strong>四个写端点全部不这么判</strong>：</p>
+<table class="code"><tbody><tr><td>
+// engine.js:5904（estimate）等 4 处，形状一致<br>const isSeatedAi = ctx.p.role === &#x27;AI_BUDGET&#x27; &amp;&amp; !!dm<br>  &amp;&amp; (Array.isArray(dm.aiBudgetIds) ? dm.aiBudgetIds : []).map(String).includes(String(ctx.p.userId));
+</td></tr></tbody></table>
+<p><strong>为什么要落到席位层</strong>：<code>canWindow</code> 只回答「这类角色能不能进这类窗口」，答不了「<strong>这个人</strong>在这个组里吗」。一个 AI 账号服务 6 个组（实测 AIB-001 服务 PG-001/006/011/016/021/026），若用角色层判定，它可以对全部 30 组算价。</p>
+<p><strong>实测已确认有效</strong>：AIB-001 对 PG-002（非其席位）发起初估 → <code>403 ESTIMATE_FORBIDDEN</code>。</p>
+<h2 id="section-6">1.5 一个必须说清的口径：初估 ≠ 金额</h2>
+<table>
+<thead><tr><th>动作</th><th>改什么</th><th>改状态吗</th><th>用哪个单价</th></tr></thead>
+<tbody>
+<tr><td>定档 <code>/tier</code></td><td><code>w.tierKey</code></td><td><strong>是</strong>（DRAFT→NEGOTIATING）</td><td>—</td></tr>
+<tr><td>初估 <code>/estimate</code></td><td>只写 <code>w.estimate</code>（派生快照）</td><td><strong>否</strong></td><td><code>unitPriceInitial</code> 980/1800/2450</td></tr>
+<tr><td>出稿 <code>/books</code></td><td>新建 <code>budgetBooks</code> 一行</td><td>否（但推进审批链）</td><td><code>unitPriceTarget</code> 920/1720/2300</td></tr>
+</tbody></table>
+<p><strong>生效金额永远由 <code>windowAmountOf</code> 唯一决定</strong>（档位目标价 × 面积），初估快照不能顶替它。这条口径在代码里有明确注释（<code>engine.js:5868-5878</code>），也是为了修一个历史 bug：文档曾写 980、实现用 920。</p>
+<h1 id="section-7">二、当前实现评估</h1>
+<h2 id="section-8">2.1 已完成且质量较高的部分</h2>
+<table>
+<thead><tr><th>项</th><th>评价</th></tr></thead>
+<tbody>
+<tr><td><strong>权限判据的精确度</strong></td><td>高。四个写端点全部落到席位层，不是靠角色层「差不多放行」</td></tr>
+<tr><td><strong>金额口径单一真源</strong></td><td>高。<code>windowAmountOf</code> 是唯一实现，engine 与 repair 脚本共用，避免了「同一口径两处算法」</td></tr>
+<tr><td><strong>幂等设计</strong></td><td>中上。初估允许反复算但审计按内容去重；拆分幂等返回 <code>changed:false</code> 不重复生成</td></tr>
+<tr><td><strong>审计粒度</strong></td><td>高。<code>BUDGET_ESTIMATE</code> / <code>BUDGET_ITERATION</code> / <code>BUDGET_BOOK_*</code> 各有独立动作名</td></tr>
+<tr><td><strong>AI 调用记录的双口径</strong></td><td>高。执行者（<code>agentId</code>=席位AI）与触发者（<code>triggeredBy</code>=点按钮的人）分开存，席位空袭时记 <code>null</code> 而不拿触发者顶替</td></tr>
+<tr><td><strong>防自己审自己</strong></td><td>高。作废权明确不给 AI，并在注释里写明理由</td></tr>
+<tr><td><strong>四段占比与拆分口径不混用</strong></td><td>高。拆分后 mat/labor 的 <code>segments</code> 返回 <code>null</code>，避免「材料窗口里主材只占 20%」这种双重口径套用</td></tr>
+</tbody></table>
+<h2 id="section-9">2.2 功能空间评估：三块明显没做</h2>
+<table>
+<thead><tr><th>#</th><th>缺口</th><th>现状</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td><strong>A</strong></td><td><strong>「查漏」完全没做</strong></td><td>屏 33 设计稿写「报价清单拆分与查漏」，实现只有 <code>split</code>/<code>unsplit</code>，无交叉比对、无漏项检测</td><td>这是 AI 预算员最该有「AI 味」的能力，现在只是纯算式拆分</td></tr>
+<tr><td><strong>B</strong></td><td><strong><code>agentCalls</code> 只记初估一种动作</strong></td><td><code>AGENT_CALL_ACTION</code> 常量只有一个值 <code>BUDGET_ESTIMATE</code>（<code>engine.js:319</code>），出稿/拆分/迭代都不记</td><td>屏 22「本周调用」KPI 把「算出稿一次」和「只按了下初估」算成同一件事，无法衡量 AI 真实工作量</td></tr>
+<tr><td><strong>C</strong></td><td><strong>预算窗口与审批链的冲突无法自愈</strong></td><td>见 §四问题 1：窗口与书状态可能不同步，且无修复端点</td><td>当前 PG-001 已出现该状态（见 §五实测）</td></tr>
+</tbody></table>
+<h2 id="section-10">2.3 可优化方向（按性价比排序）</h2>
+<ol><li><strong>补「查漏」能力</strong> —— 在 <code>split</code> 响应里增加 <code>checks</code> 段：三张清单的项数/金额是否与 <code>counts</code>/<code>amounts</code> 对得上，缺项列出来。已有 <code>splitAmounts</code>/<code>splitCounts</code> 可用，工作量小。</li><li><strong><code>agentCalls</code> 扩成多动作</strong> —— 把 <code>AGENT_CALL_ACTION</code> 从常量改成按端点传值，<code>agentWeekCalls</code> 按 <code>action</code> 分组。屏 22 才能真正区分「AI 算了几次 vs 出了几稿」。</li><li><strong>拆分的幂等判据加 <code>book.id</code></strong> —— 见问题 2。</li><li><strong>文档错误码对齐</strong> —— 见问题 12。</li></ol>
+<h1 id="section-11">三、代码全面检查</h1>
+<h2 id="section-12">3.1 做得对的地方（先说，避免误伤）</h2>
+<ul><li><code>budget_window.js</code> 的三条硬边界（不存成员副本、确定性 id、纯函数不 import engine）执行得很干净，全文件无一处违规。</li><li><code>windowAmountOf</code> 的注释把「未拆 / 已拆」「四段 / 清单」两套口径解释得比多数设计文档清楚，且明确写了「本项目已因这类重复吃过两次亏」。</li><li>审批顺序常量 <code>BUDGET_APPROVAL_STEPS</code> 是唯一真源，<code>approve</code> 与 <code>GET /books</code> 的 <code>nextStep</code> 都取自它，不各算一遍。</li></ul>
+<h2 id="section-13">3.2 潜在问题清单（12 项）</h2>
+<h3 id="section-14">【值得修】P1 · 拆分幂等判据用全局窗口状态，而非本书状态</h3>
+<p><strong>位置</strong>：<code>shared/engine.js:6520</code></p>
+<table class="code"><tbody><tr><td>
+if (win.status === &#x27;SPLIT&#x27; &amp;&amp; book.split) {<br>  return ctx.ok({ book, window: { ...win }, split: book.split, changed: false });<br>}
+</td></tr></tbody></table>
+<p><strong>问题</strong>：<code>win.status</code> 是<strong>窗口级</strong>状态，而 <code>book.split</code> 是<strong>书级</strong>数据。判据混用两个层级。</p>
+<p><strong>后果</strong>：若窗口已 SPLIT（因 v1 书拆过），此时对<strong>另一本书</strong>（例如 v2）调用 split，只要 v2 恰好也有 <code>split</code> 字段，就会直接返回 <code>changed:false</code>，不校验两本书的拆分内容是否一致。</p>
+<p><strong>修法</strong>：判据改为 <code>book.status === 'CONFIRMED' &amp;&amp; book.split</code>，与下文 6513 行的前置校验同口径。</p>
+<h3 id="section-15">P3 · 窗口 4 态枚举与代码实际判断不一致（LOCKED 不属窗口态）</h3>
+<p><strong>位置</strong>：<code>shared/budget_window.js:41</code> vs <code>shared/engine.js:5928</code> / <code>6065</code></p>
+<table class="code"><tbody><tr><td>
+// budget_window.js<br>export const WINDOW_STATUSES = [&#x27;DRAFT&#x27;, &#x27;NEGOTIATING&#x27;, &#x27;CONFIRMED&#x27;, &#x27;SPLIT&#x27;];<br>&nbsp;<br>// engine.js:5928 —— 多了一个 LOCKED<br>if ([&#x27;CONFIRMED&#x27;, &#x27;SPLIT&#x27;, &#x27;LOCKED&#x27;].includes(String(w.status || &#x27;&#x27;))) {
+</td></tr></tbody></table>
+<p><strong>问题</strong>：<code>LOCKED</code> 不在窗口 4 态里（它是<strong>预算书</strong>的状态，<code>BUDGET_BOOK_STATUS_LABELS</code> 才有）。窗口永远不会被赋值为 LOCKED（全文件 <code>w.status=</code> 赋值只有 NEGOTIATING/CONFIRMED/SPLIT 三个值）。</p>
+<p><strong>性质</strong>：防御性冗余，<strong>不是 bug</strong>。但会造成「窗口到底有几种状态」的误读 —— 我审查时也先按 5 态理解，回查赋值语句才确认只有 4 态。</p>
+<p><strong>建议</strong>：保留判断（防御手改数据无害），但加一行注释说明「LOCKED 不属窗口态，此处为防御手改数据」。</p>
+<h3 id="section-16">【值得修】P2 · AGENT_CALL_ACTION 是常量，限制多动作扩展</h3>
+<p><strong>位置</strong>：<code>shared/engine.js:319</code></p>
+<table class="code"><tbody><tr><td>
+const AGENT_CALL_ACTION = &#x27;BUDGET_ESTIMATE&#x27;;<br>const AGENT_CALL_ACTION_LABEL = &#x27;AI 初估&#x27;;
+</td></tr></tbody></table>
+<p><strong>问题</strong>：出稿、拆分、迭代都不落 <code>agentCalls</code>。屏 22 的「本周调用」把不同量级的动作算成同一件事。</p>
+<p><strong>影响面</strong>：仅统计口径，不影响业务。但会让「AI 到底干了多少活」这个 KPI 失真 —— 实测 9 条调用记录里 8 条是 <code>changed:false</code> 的重复初估。</p>
+<h3 id="section-17">P2 · recordAgentCall 的 amountTotal 用 Number(x) || 0，会吞掉 null</h3>
+<p><strong>位置</strong>：<code>shared/engine.js:2833</code></p>
+<table class="code"><tbody><tr><td>
+amountTotal: Number(spec.amountTotal) || 0,
+</td></tr></tbody></table>
+<p><strong>问题</strong>：<code>Number(null) || 0</code> → <code>0</code>。若将来有「金额未知的调用」，会被记成 0 元，与「真的算了 0 元」无法区分。</p>
+<p><strong>现状</strong>：当前所有调用都带金额，未触发。属将来隐患。</p>
+<h3 id="section-18">P2 · agentWeekCalls 用 Date.parse 判周界，非 ISO 时间静默跳过</h3>
+<p><strong>位置</strong>：<code>shared/engine.js:2886</code></p>
+<table class="code"><tbody><tr><td>
+const t = Date.parse(String(c.at || &#x27;&#x27;));<br>if (!Number.isFinite(t) || t &lt; ws) continue;
+</td></tr></tbody></table>
+<p><strong>问题</strong>：注释说是「如实跳过，不误判为本周」——这个选择是对的。但<strong>跳过的条数没有任何计数</strong>，若数据被手改过，统计会静默少算，外部无从察觉。</p>
+<p><strong>建议</strong>：返回值加 <code>skipped: n</code>，让「本周调用 total」旁边能看到「另有 N 条时间戳非法已跳过」。</p>
+<h3 id="section-19">P2 · 初估算幂等时用 Number(prev.area) === area，未防 NaN</h3>
+<p><strong>位置</strong>：<code>shared/engine.js:5956-5958</code></p>
+<table class="code"><tbody><tr><td>
+const sameBasis = !!prev<br>  &amp;&amp; String(prev.tierKey) === tierKey<br>  &amp;&amp; Number(prev.area) === area;
+</td></tr></tbody></table>
+<p><strong>问题</strong>：<code>area</code> 在上文已用 <code>Number.isFinite(area) &amp;&amp; area &gt; 0</code> 校验过，所以安全。但 <code>prev.area</code> 若为 <code>undefined</code>，<code>Number(undefined) === NaN</code>，<code>NaN === area</code> 恒 false → 判为「不同基准」→ 走重算。行为正确（宁可多算），只是隐性依赖了 <code>NaN !== NaN</code> 这个特性。<strong>属可读性问题，不是 bug。</strong></p>
+<h3 id="section-20">P2 · 屏 30 前端 gate 未覆盖「窗口 area 为空」这一拦截条件</h3>
+<p><strong>位置</strong>：<code>public/v2/skeleton.js:10944</code> <code>s30Gate()</code></p>
+<p><strong>问题</strong>：gate 只拦三种情况（无窗口、未定档、已确认/拆分/锁定）。但后端还有第四种拦截：<code>400 INVALID_AREA</code>（入参 area 无效<strong>且</strong>窗口 area 为空）。</p>
+<p><strong>实际影响</strong>：很轻。前端若留空面积框，传 <code>{}</code>，后端会用窗口既有 area；窗口 area 也为空才 400。此时用户看到的是错误提示而非按钮禁用。<strong>用户体验小瑕疵，不是功能缺陷。</strong></p>
+<p><strong>建议</strong>：gate 加一条 <code>if (win.tierKey &amp;&amp; win.area == null) → 提示「面积待填写」并聚焦面积输入框</code>。</p>
+<h3 id="section-21">P3 · 文档 423 WINDOW_LOCKED 与实现 409 WINDOW_LOCKED 不一致</h3>
+<p><strong>位置</strong>：<code>docs/AI角色职责边界与实现说明_20261209_v1.md</code> §2.3、§2.4</p>
+<p><strong>实测</strong>：</p>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/window/PG-001/estimate  →  HTTP 409 · errCode=WINDOW_LOCKED
+</td></tr></tbody></table>
+<p><strong>问题</strong>：文档两处都写 <code>423 WINDOW_LOCKED</code>。<code>423</code> 在本项目里是 <code>ACCOUNT_LOCKED</code>（登录锁定）专用，预算窗口锁定用的是 <code>409</code>。</p>
+<p><strong>影响</strong>：前端若按文档写 <code>if (status === 423)</code> 判断，永远走不到。<strong>实际前端用的是 errCode，所以没出问题</strong> —— 但这属于「文档误导后来人」的隐患。</p>
+<p><strong>建议</strong>：改文档（2 处），不必改代码 —— 409 Conflict 对状态冲突是正确语义。</p>
+<h3 id="section-22">~~P3 · 屏 22 菜单准入不含 AI_BUDGET / DESIGN，但后端不拦~~ 【本项作废】</h3>
+<p class="quote">### ⚠️ 本项结论有误 · 2026-12-10 14:40 更正  下面「<code>GET /api/v2/agents</code> 端点无角色限制（登录即可）」<strong>与事实相反</strong>。  后端有显式白名单门禁（<code>shared/engine.js:310</code>、<code>5345</code>）： ``<code>js const AGENT_ROSTER_ROLES = ['OWNER', 'PROJECT_ADMIN', 'ADMIN']; if (!AGENT_ROSTER_ROLES.includes(ctx.p.role)) {   return fail(403, 'PERMISSION_DENIED', '仅业主 / 项目管理员 / 平台管理员可查看智能体名册'); } </code>`<code> 实测（aib001 身份）→ <strong>403 PERMISSION_DENIED</strong>。  <strong>根因</strong>：我把<strong>屏 46</strong>「权限矩阵端点 </code>GET /api/v2/meta/permission-matrix<code> 确实无鉴权」 的情况误套到了<strong>屏 22</strong>。两个是不同端点，鉴权实现完全不同。  <strong>本项不是问题</strong>：后端与旧菜单准入（PM/OWNER）本来就一致。 误按本项执行会造出「菜单能见、点进去 403」，违反「菜单不得比后端更严」的反面。  详细复盘见 </code>docs/复盘_三次规格与判断错误_20261210.md` 错误 1。</p>
+<p><strong>位置</strong>：<code>shared/screen_acl.js:73</code>（仅供参考）</p>
+<table class="code"><tbody><tr><td>
+22: { grant: { roles: [&#x27;PROJECT_ADMIN&#x27;, &#x27;OWNER&#x27;] }, note: &#x27;AI 智能体中心&#x27; },
+</td></tr></tbody></table>
+<p><strong>以下为原文，保留作错误记录，内容不成立</strong></p>
+<p>~~<strong>观察</strong>：<code>GET /api/v2/agents</code> 端点无角色限制（登录即可）。所以 AI_BUDGET / DESIGN 改 URL 能进，菜单里没有入口。~~</p>
+<p>~~<strong>判断</strong>：这符合项目既定原则「菜单不得比后端更严」（同 <code>CONFLICTS #46</code> 的理由）。但会让「谁该看 AI 名册」变得模糊 —— 我审查时无法从代码判断这是有意还是遗漏。~~</p>
+<p>~~<strong>建议</strong>：确认产品意图；若确实该全员可见，把 note 补上说明。~~</p>
+<h3 id="section-23">P3 · agentSeatSnapshot 每次全量重算，30 组 × 一次成员归一化</h3>
+<p><strong>位置</strong>：<code>shared/engine.js:2852</code></p>
+<p><strong>问题</strong>：注释已说明「开销可忽略，故不做缓存（缓存要处理失效，得不偿失）」——这个判断合理。但 <code>agentRosterView</code> 与 <code>byAgent</code> 统计都会调用它，<code>GET /api/v2/agents</code> 一次请求内可能重复计算。</p>
+<p><strong>建议</strong>：在同一请求内加局部 memo（不是全局缓存），改动极小。</p>
+<h3 id="section-24">P3 · 初估 changed:false 分支仍写 agentCalls，导致调用记录膨胀</h3>
+<p><strong>位置</strong>：<code>shared/engine.js:5970</code></p>
+<p><strong>设计意图</strong>：注释明确写「结果没变也算一次真实调用」。<strong>这个判断是对的</strong> —— AI 确实又执行了一遍。</p>
+<p><strong>副作用</strong>：实测 9 条记录里 8 条是 <code>changed:false</code>，屏 22 显示「本周调用 2 次」但实际可能只是点了两次按钮。<strong>信息是真的，但读的人容易误解。</strong></p>
+<p><strong>建议</strong>：不改写入逻辑，改展示 —— 屏 22 拆分「有效变更 N 次 / 重复计算 M 次」。</p>
+<h3 id="section-25">P3 · split 端点无「已发出清单」保护的反向缺口</h3>
+<p><strong>位置</strong>：<code>shared/engine.js:6505</code></p>
+<p><strong>观察</strong>：<code>unsplit</code> 有 <code>SPLIT_ALREADY_SENT</code> 保护（清单已发出不能撤回），但 <code>split</code> 本身没有「重复拆分且清单已发出」的保护。</p>
+<p><strong>实际影响</strong>：因 split 幂等（<code>changed:false</code> 直接返回），重复调用不会覆盖已发出清单的 <code>sentQuoteIds</code>。<strong>所以是安全的</strong>，只是靠幂等间接保护，不是显式守卫。</p>
+<p><strong>建议</strong>：加一行注释说明「安全性由上面的幂等分支保证」，否则后来改幂等逻辑会踩雷。</p>
+<h1 id="section-26">四、实际运行验证</h1>
+<h2 id="section-27">4.1 验证方式</h2>
+<p>以 <strong>AI 预算员真实账号登录</strong>（<code>aib001</code> / <code>Demo@12345</code>），对运行中的服务（PID 17488）发起真实 HTTP 请求，不复用测试桩。</p>
+<p class="quote">说明：<code>AIB-001</code> 不是登录名 —— <code>username</code> 字段是 <code>aib001</code>（无连字符）。这一点第一次尝试时踩到了，<code>code</code>（AIB-001）与 <code>username</code>（aib001）是两个字段。</p>
+<h2 id="section-28">4.2 权限矩阵实测（9 项，全部符合预期）</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>预期</th><th>实测</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>读档位表 <code>GET /budget/tiers</code></td><td>200</td><td>200，三档齐全（980/1800/2450 初估，920/1720/2300 目标）</td><td>✓</td></tr>
+<tr><td>2</td><td>读本组窗口 <code>?projectId=PG-001</code></td><td>200，3 个窗口</td><td>200，eng/mat/labor 各 1</td><td>✓</td></tr>
+<tr><td>3</td><td>读<strong>非</strong>本组窗口 <code>?projectId=PG-002</code></td><td>空列表（不 403）</td><td>200，<code>items:[] totalAll:3 hiddenCount:3</code></td><td>✓</td></tr>
+<tr><td>4</td><td>对非本组发起初估</td><td>403</td><td><code>ESTIMATE_FORBIDDEN</code></td><td>✓</td></tr>
+<tr><td>5</td><td>对已确认窗口初估</td><td>409</td><td><code>WINDOW_LOCKED</code>（409）</td><td>✓</td></tr>
+<tr><td>6</td><td>对已确认窗口出稿</td><td>409</td><td><code>WINDOW_NOT_NEGOTIATING</code></td><td>✓</td></tr>
+<tr><td>7</td><td>尝试<strong>定档</strong>（业主专属）</td><td>403</td><td><code>TIER_DECIDE_FORBIDDEN</code></td><td>✓</td></tr>
+<tr><td>8</td><td>尝试<strong>作废</strong>（业主专属）</td><td>403</td><td><code>BOOK_VOID_FORBIDDEN</code></td><td>✓</td></tr>
+<tr><td>9</td><td>尝试<strong>锁定</strong>（业主专属）</td><td>403</td><td><code>BOOK_LOCK_FORBIDDEN</code></td><td>✓</td></tr>
+<tr><td>10</td><td>尝试<strong>代设计签复核</strong></td><td>403</td><td><code>APPROVAL_STEP_FORBIDDEN</code></td><td>✓</td></tr>
+</tbody></table>
+<p><strong>跨组隔离是关键验证点</strong>：#3 返回空列表而<strong>不是 403</strong> —— 这是刻意的（403 会暴露「该组存在但你看不到」）。前端屏 28 据此显示「你在此项目无预算窗口席位（本项目共 3 个窗口）」，实测 <code>hiddenCount:3</code> 正确。</p>
+<h2 id="section-29">4.3 正向功能实测（3 项，全部成功）</h2>
+<p><strong>① 初估（PG-026 eng_budget，NEGOTIATING + 已定档）</strong></p>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/window/PG-026/estimate  {&quot;area&quot;:150}<br>→ 200 · changed:true · est.area=150 · amountTotal=147000
+</td></tr></tbody></table>
+<p>计算核对：<code>980（初估单价）× 150 = 147,000</code> ✓</p>
+<p>四段核对：<code>20580 + 29400 + 57330 + 39690 = 147,000</code> ✓（差额补齐策略生效）</p>
+<p><strong>幂等验证</strong>：同面积重算 → <code>changed:false</code>，未刷审计，但仍落一条 <code>agentCalls</code>（符合设计意图）。</p>
+<p><strong>② 出稿（PG-001 mat_budget）</strong></p>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/books  {&quot;projectId&quot;:&quot;PG-001&quot;,&quot;windowType&quot;:&quot;mat_budget&quot;,&quot;area&quot;:128}<br>→ 200 · book bb-PG-001-mat_budget-1 · v1 · DRAFT
+</td></tr></tbody></table>
+<p>核对：<code>unitPrice=920（目标价）</code>、<code>amountTotal=117760</code>、<code>approval.ai</code> 自动记为 <code>gacct-aib-001</code> ✓</p>
+<p><strong>③ 方案迭代（PG-026）</strong></p>
+<table class="code"><tbody><tr><td>
+POST /api/v2/budget/window/PG-026/iterations  {&quot;unitPrice&quot;:950,&quot;note&quot;:&quot;材料规格下调一档&quot;}<br>→ 200 · 窗口金额未变（仍 92,000）
+</td></tr></tbody></table>
+<p><strong>这条验证了一个重要设计</strong>：迭代<strong>不改</strong>窗口生效金额。写完后 <code>GET windows</code> 仍返回 <code>amountTotal=92000</code>（= 920 × 100），迭代只存在于 <code>w.iterations</code> 里。设计意图（<code>engine.js:6017</code>）与实现一致。</p>
+<h2 id="section-30">4.4 AI 调用记录实测</h2>
+<table class="code"><tbody><tr><td>
+GET /api/v2/agents/actions  →  total=9
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>时间</th><th>执行 AI</th><th>触发者</th><th>金额</th><th>changed</th></tr></thead>
+<tbody>
+<tr><td>05:34:41</td><td>AIB-001</td><td>gacct-aib-001 / AI_BUDGET</td><td>125,440</td><td>false</td></tr>
+<tr><td>05:34:38</td><td>AIB-001</td><td>gacct-aib-001 / AI_BUDGET</td><td>125,440</td><td>false</td></tr>
+<tr><td>... 6 条历史 ...</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>07:37:38</td><td>AIB-001</td><td>usr-admin / ADMIN</td><td>125,440</td><td><strong>true</strong></td></tr>
+</tbody></table>
+<p><strong>验证到双口径生效</strong>：DESIGN 触发的两条记录里 <code>agentId</code> 是 <code>AIB-001/005</code>（执行者），<code>triggeredBy</code> 是 <code>gacct-des-00x</code>（点按钮的人）—— <strong>没有混成一个字段</strong>，符合 <code>engine.js:2807</code> 的设计。</p>
+<h2 id="section-31">4.5 AI 名册实测</h2>
+<table class="code"><tbody><tr><td>
+GET /api/v2/agents<br>summary: {&quot;total&quot;:10,&quot;byRole&quot;:{&quot;AI_BUDGET&quot;:5,&quot;AI_DOC&quot;:5},&quot;groupsWithSeat&quot;:30,&quot;totalSeatSlots&quot;:60}<br>weekCalls: {&quot;total&quot;:2,&quot;unattributed&quot;:0}<br>notModeled: [&quot;自动反馈率&quot;,&quot;待确认建议&quot;]
+</td></tr></tbody></table>
+<p>核对：5 个 AIB × 6 组 = 30 组全覆盖 ✓；AIB-001 的 <code>weekCalls=2</code> 正是我刚刚发起的两次初估 ✓</p>
+<h2 id="section-32">4.6 测试套件</h2>
+<table>
+<thead><tr><th>测试文件</th><th>通过</th><th>失败</th></tr></thead>
+<tbody>
+<tr><td><code>test_budget_tiers_v2.mjs</code></td><td>7</td><td>0</td></tr>
+<tr><td><code>test_budget_window_v2.mjs</code></td><td>11</td><td>0</td></tr>
+<tr><td><code>test_budget_api_v2.mjs</code></td><td>9</td><td>0</td></tr>
+<tr><td><code>test_budget_tier_v2.mjs</code></td><td>10</td><td>0</td></tr>
+<tr><td><code>test_budget_estimate_iter_v2.mjs</code></td><td>12</td><td>0</td></tr>
+<tr><td><code>test_budget_book_v2.mjs</code></td><td>8</td><td>0</td></tr>
+<tr><td><code>test_budget_approval_v2.mjs</code></td><td>14</td><td>0</td></tr>
+<tr><td><code>test_budget_split_v2.mjs</code></td><td>12</td><td>0</td></tr>
+<tr><td><code>test_budget_lock_v2.mjs</code></td><td>8</td><td>0</td></tr>
+<tr><td><code>test_budget_renegotiate_v2.mjs</code></td><td>14</td><td>0</td></tr>
+<tr><td><strong>小计（预算）</strong></td><td><strong>105</strong></td><td><strong>0</strong></td></tr>
+<tr><td><code>test_agents_roster_v2.mjs</code></td><td>16</td><td>0</td></tr>
+<tr><td><code>test_agent_calls_v2.mjs</code></td><td>20</td><td>0</td></tr>
+<tr><td><code>test_ai_doc_scope_v2.mjs</code></td><td>16</td><td>0</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>157</strong></td><td><strong>0</strong></td></tr>
+</tbody></table>
+<p><strong><code>npm run check:v2api</code></strong>：75 个前端声明路径，全部有对应后端路由（100%）。</p>
+<h1 id="section-33">五、实测发现的两个数据层问题</h1>
+<h2 id="section-34">5.1 store.json 与云端差 12 个预算窗口</h2>
+<table>
+<thead><tr><th>数据源</th><th><code>budgetWindows</code></th><th><code>budgetBooks</code></th></tr></thead>
+<tbody>
+<tr><td><code>data/store.json</code>（本地种子态）</td><td><strong>0</strong></td><td><strong>0</strong></td></tr>
+<tr><td>服务内存（云端权威）</td><td><strong>12</strong></td><td><strong>3</strong></td></tr>
+</tbody></table>
+<p><strong>这不是 bug</strong>，是项目的既定架构（cloud 模式，本地 store.json 是种子态）。但它意味着：<strong>任何基于 <code>store.json</code> 做的预算数据分析都会得出「预算模块没被用过」的错误结论</strong>。本次审查一开始就踩到了这一点，改用 API 查云端才拿到真实数据。</p>
+<p><strong>建议</strong>：在相关脚本与文档里显式标注「预算数据必须查云端，store.json 为 0」。</p>
+<h2 id="section-35">5.2 PG-001 出现「窗口 CONFIRMED 但无 CONFIRMED 书」</h2>
+<p>实测 <code>GET /api/v2/budget/books?projectId=PG-001&amp;windowType=eng_budget</code>：</p>
+<table class="code"><tbody><tr><td>
+YS-2026-001-v2  VOID      （审批 3/4，owner 未签）<br>YS-2026-001-v1  LOCKED    （审批 4/4 全签）
+</td></tr></tbody></table>
+<p><strong>窗口 status = CONFIRMED，但没有任何一本书 status = CONFIRMED</strong>（一本 VOID、一本 LOCKED）。</p>
+<p>这构成与 <code>budget_window.js</code> 状态机注释的不一致 —— 该注释写 <code>SPLIT</code> 只能从 <code>CONFIRMED</code> 来。</p>
+<p><strong>成因推测</strong>（未证实）：v1 走完四步审批 → CONFIRMED → 被 LOCKED；v2 建后走 3 步 → 被 void 设为 VOID。窗口停留在 CONFIRMED 是 v1 时期的遗留。</p>
+<p><strong>这条不判定为 bug</strong>，因为 <code>bookRef</code> 血缘完整可追溯（LOCKED 的 v1 就是那份生效合同）。但它说明：<strong>窗口状态是投影，不是真源</strong>（代码注释里已承认这点），依赖 <code>win.status</code> 做判断的地方都要小心 —— 正好也是 §三问题 1 的根源。</p>
+<h1 id="section-36">六、结论</h1>
+<h2 id="section-37">6.1 功能是否正常</h2>
+<p><strong>是。</strong> 157 项测试全绿，10 项权限矩阵实测全部符合预期，3 项正向功能实测全部成功且金额可手工复核。没有发现功能级缺陷。</p>
+<h2 id="section-38">6.2 最值得注意的三点</h2>
+<ol><li><strong>权限判据比预想的严谨</strong>。四个写端点全部落到席位层而非角色层，跨组隔离经实测有效。这一点做得比多数同类系统好。</li><li><strong>「查漏」是最大的功能缺口</strong>。屏 33 名义上是「拆分与查漏」，实现只有拆分。这是 AI 预算员最能体现 AI 价值的地方，目前完全没有。</li><li><strong><code>agentCalls</code> 只记一种动作，KPI 会失真</strong>。9 条记录里 8 条是重复初估，「本周调用 2 次」读起来像 AI 很闲，实际可能只是有人点了两次按钮。</li></ol>
+<h2 id="section-39">6.3 建议的修复优先级</h2>
+<table>
+<thead><tr><th>优先级</th><th>事项</th><th>工作量</th></tr></thead>
+<tbody>
+<tr><td><strong>P1</strong></td><td>拆分幂等判据改用 <code>book.status</code>（§3.2 问题 1）</td><td>1 行</td></tr>
+<tr><td><strong>P1</strong></td><td>文档 2 处 <code>423</code> 改 <code>409</code>（§3.2 问题 12）</td><td>2 行</td></tr>
+<tr><td><strong>P2</strong></td><td>补「查漏」能力：split 响应加 <code>checks</code> 段</td><td>中等</td></tr>
+<tr><td><strong>P2</strong></td><td><code>agentCalls</code> 扩成多动作 + 屏 22 拆分「变更/重复」</td><td>中等</td></tr>
+<tr><td><strong>P3</strong></td><td>其余 8 项，按需处理</td><td>小</td></tr>
+</tbody></table>
+<p><strong>是否立即修</strong>：P1 两项建议修（都是少改、收益明确）。P2 两项需要产品确认需求边界后再动。</p>
+<p><strong>报告生成于 2026-12-10 13:40</strong></p>
+<p><strong>实测环境</strong>：服务 PID 17488 · cloud 模式 · 12 个预算窗口 / 3 本预算书 / 9 条 AI 调用</p>
+<p><strong>测试基线</strong>：157 项全通过 · <code>check:v2api</code> 75/75</p>
+</section>
+</body>
+</html>

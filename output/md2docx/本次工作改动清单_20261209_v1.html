@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>本次工作改动清单</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">本次工作改动清单</p>
+<p class="cover-meta">编制日期：2026-12-09</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、新增脚本（7 个）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1. scripts/fix_bare_angles_15.py（121 行，新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">2. scripts/check_changed_docs_content.py（327 行，新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">3. scripts/hooks/merge-check.sh（54 行，新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">4. scripts/hooks/post-merge-check.sh（42 行，新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">5. scripts/install_merge_hook.py（140 行，新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">6. scripts/check_remotes.py（558 行，新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">7. scripts/build_standalone.py（462 行，新增）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-9">二、修改的既有脚本（2 个）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-10">8. scripts/scan_bare_angles_md.py（+165 / −65）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">9. scripts/verify_all_20261207.mjs（+51 / −0）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">三、打包产物（3 个文件，新增）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">四、配置文件（3 个）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">10. package.json（+8 / −2）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">11. .gitignore（+3）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">12. config/remotes.example.json（22 行，新增）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-17">五、文档变更</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-18">新增 7 份（每份含 md / docx / pdf 三件套）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">修改 16 份（裸尖括号清理）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-20">六、改动之间的依赖关系</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">七、影响范围汇总</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">八、需要留意的两个操作</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>范围</td><td>提交 <code>2143a0c</code> 之后到 <code>224c4d6</code>（共 11 个提交）</td></tr>
+<tr><td>文件总数</td><td>38 个（不含同名 docx/pdf 交付件）</td></tr>
+<tr><td>代码</td><td>新增 4 个脚本 + 修改 2 个 + 新增 2 个 hook + 1 个打包产物目录</td></tr>
+<tr><td>文档</td><td>新增 7 份 + 修改 16 份</td></tr>
+<tr><td>配置</td><td><code>package.json</code>、<code>.gitignore</code>、新增 <code>config/remotes.example.json</code></td></tr>
+</tbody></table>
+<h1 id="section-1">一、新增脚本（7 个）</h1>
+<h2 id="section-2">1. scripts/fix_bare_angles_15.py（121 行，新增）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>作用</td><td>把文档里的裸尖括号批量改为全角，逐处精确匹配</td></tr>
+<tr><td>关键设计</td><td><code>TARGETS</code> 清单逐条指定（文件、行号、原文、替换值），只替换首个匹配</td></tr>
+<tr><td>两种模式</td><td>默认预演（只报告），<code>--apply</code> 才写入</td></tr>
+<tr><td>为什么这么做</td><td>只换字符不改措辞，保证 <code>git diff</code> 增删对称（+19/−19），可验证没误伤</td></tr>
+<tr><td>影响范围</td><td>10 份文档共 15 处</td></tr>
+</tbody></table>
+<h2 id="section-3">2. scripts/check_changed_docs_content.py（327 行，新增）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>作用</td><td>只校验 git 改动过的 md，转换后是否丢内容（方案 B）</td></tr>
+<tr><td>核心函数</td><td><code>changed_md()</code> 三路并集取改动文件；<code>resolve_base()</code> 探测基线；<code>check_one()</code> 跑转换读缺失数</td></tr>
+<tr><td>关键参数</td><td><code>--merge-check</code>（合并前检查）、<code>--base</code>、<code>--list</code>、<code>--config</code></td></tr>
+<tr><td>基线候选</td><td><code>BASE_CANDIDATES = ['origin/main','origin/master','master','main']</code></td></tr>
+<tr><td>退出码</td><td>0 通过 / 1 有真丢内容 / 2 git 不可用</td></tr>
+<tr><td>为什么需要</td><td>体检第 6 项只查文件在不在，内容被吞也 PASS</td></tr>
+<tr><td>踩过的坑</td><td>git 默认转义中文路径，必须加 <code>-c core.quotepath=false</code>，否则「改了文件检出 0 个」</td></tr>
+</tbody></table>
+<h2 id="section-4">3. scripts/hooks/merge-check.sh（54 行，新增）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>作用</td><td>pre-merge-commit 与 pre-push 共用的检查入口</td></tr>
+<tr><td>关键逻辑</td><td>调 <code>check_changed_docs_content.py --merge-check</code>，失败时输出四步修复指引</td></tr>
+<tr><td>逃生口</td><td><code>SKIP_DOC_MERGE_CHECK=1</code> 可临时跳过</td></tr>
+<tr><td>退出码</td><td>非 0 时 git 中止合并</td></tr>
+</tbody></table>
+<h2 id="section-5">4. scripts/hooks/post-merge-check.sh（42 行，新增）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>作用</td><td>合并<strong>后</strong>兜底检查</td></tr>
+<tr><td>为什么必须有</td><td>git 在 fast-forward 时不产生合并提交，<code>pre-merge-commit</code> 根本不触发（实测确认）</td></tr>
+<tr><td>能力边界</td><td>无法阻止本次合并（工作区已更新），只能红框报出</td></tr>
+<tr><td>影响范围</td><td>补上 fast-forward 盲区</td></tr>
+</tbody></table>
+<h2 id="section-6">5. scripts/install_merge_hook.py（140 行，新增）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>作用</td><td>把 <code>scripts/hooks/*.sh</code> 安装到 <code>.git/hooks/</code></td></tr>
+<tr><td>为什么需要安装脚本</td><td><code>.git/hooks/</code> 不进版本库，手工丢文件别人拿不到</td></tr>
+<tr><td><code>HOOK_SRC</code> 映射</td><td>pre-merge-commit / pre-push / post-merge 三个</td></tr>
+<tr><td>参数</td><td><code>--check</code>（自检）、<code>--remove</code>（卸载）、默认安装（幂等）</td></tr>
+<tr><td>踩过的坑</td><td><code>HOOK_SRC</code> 替换静默失败，导致 post-merge 装了却不在管理范围（<code>fee324e</code> 修复）</td></tr>
+</tbody></table>
+<h2 id="section-7">6. scripts/check_remotes.py（558 行，新增）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>作用</td><td>检查远端仓库是否可达</td></tr>
+<tr><td>检查方式</td><td><code>git ls-remote</code> 真实协议握手（非 ping / curl）</td></tr>
+<tr><td>配置来源</td><td>配置文件 + <code>git remote -v</code> 合并</td></tr>
+<tr><td>配置查找</td><td>三级：<code>--config</code> ＞ 同级 <code>remotes.json</code> ＞ 当前目录 ＞ 仓库 config</td></tr>
+<tr><td>关键常量</td><td><code>EMBEDDED_CFG</code>（内嵌默认配置）、<code>CLEAN_ENV</code>（保留代理，与仓库其他脚本相反）</td></tr>
+<tr><td>退出码</td><td>0 正常 / 1 必达失败 / 2 配置错误 / 3 无可检查远端</td></tr>
+<tr><td>失败分类</td><td>10 类（DNS、地址无效、认证、连接拒绝、超时、代理隧道失败等）</td></tr>
+<tr><td>修的缺陷</td><td>①加 <code>--exit-code</code> 让空仓库误判 ②清代理方向搞反 ③JSON 报错用 <code>%</code> 拼接导致脚本崩 ④<code>--only-config</code> 仍回退</td></tr>
+<tr><td>用途</td><td>补上「无远端 / 远端不可达」的可见性</td></tr>
+</tbody></table>
+<h2 id="section-8">7. scripts/build_standalone.py（462 行，新增）</h2>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>作用</td><td>把 check_remotes.py 打包成单个自包含可执行文件</td></tr>
+<tr><td>默认产物</td><td><code>dist/check-remotes</code>、<code>dist/check-remotes.py</code></td></tr>
+<tr><td><code>--exe</code> 参数</td><td>布尔开关，额外打 Windows exe（需 PyInstaller）</td></tr>
+<tr><td>关键函数</td><td><code>_py_literal()</code>（生成 Python 字面量）、<code>_which_pyinstaller()</code>、<code>_build_exe()</code></td></tr>
+<tr><td>兼容性保证</td><td>不传 <code>--exe</code> 时 exe 代码一行不执行，产物与大小完全不变</td></tr>
+<tr><td>参数校验</td><td><code>--exe</code> 与 <code>--no-exe</code> 互斥；未知参数报错（防 <code>--EXE</code> 拼错被忽略）</td></tr>
+<tr><td>修的缺陷</td><td>①<code>json.dumps</code> 写出 <code>true</code> 导致产物崩 ②banner 切断 docstring ③提示重复 ④相对路径基准错 ⑤缺依赖静默返回 0 ⑥exe 因 GBK 编码崩溃</td></tr>
+</tbody></table>
+<h1 id="section-9">二、修改的既有脚本（2 个）</h1>
+<h2 id="section-10">8. scripts/scan_bare_angles_md.py（+165 / −65）</h2>
+<table>
+<thead><tr><th>改动</th><th>原因</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>移除「代码围栏内」「行内代码」两条排除规则</td><td>实测转换器不区分代码内外，看见 ＜ 就吞；排除后会「扫描 0 处但转换缺失 N」</td><td>扫描范围扩大到全文档</td></tr>
+<tr><td>精确化为「小于号后接字母」才报</td><td>初版报 222 处，实测 87% 误报（<code>a =&gt; b</code> 这类箭头函数转换并不受影响）</td><td>降到 43-47 处</td></tr>
+<tr><td>默认退出码改为<strong>恒 0</strong>，新增 <code>--exit-code</code></td><td>误报率 87% 的工具不该决定流程成败</td><td>不会被误接进 CI 当门禁</td></tr>
+<tr><td>文件头新增「职责边界」章节</td><td>明确它只做粗筛，不做判决</td><td>后来者不会误用</td></tr>
+<tr><td>输出措辞改为「可疑位置」</td><td>与「缺陷」区分</td><td>提示误报率并指向正确做法</td></tr>
+</tbody></table>
+<p><strong>降级为辅助角色的核心结论</strong>：唯一可信判据是 <code>md2docx_batch.py</code> 的「缺失 N」。</p>
+<h2 id="section-11">9. scripts/verify_all_20261207.mjs（+51 / −0）</h2>
+<table>
+<thead><tr><th>改动</th><th>位置</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>新增第 17 项「改动文档内容」（编号 6c）</td><td>第 6 项之后</td><td>补上「docx 存在但内容被吞」的盲区</td></tr>
+<tr><td>第 6 项加注释说明是<strong>文件级</strong>检查</td><td>三件套代码后</td><td>记录已知盲区，避免误以为它验了内容</td></tr>
+</tbody></table>
+<p>新检查的级别映射：无改动 PASS / 全部通过 PASS / 有真丢内容 <strong>FAIL</strong> / 有缺失无尖括号 KNOWN / git 不可用 SKIP。</p>
+<h1 id="section-12">三、打包产物（3 个文件，新增）</h1>
+<table>
+<thead><tr><th>文件</th><th>大小</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>dist/check-remotes</code></td><td>22 KB</td><td>无扩展名，POSIX 可执行，<code>chmod +x</code> 后直接跑</td></tr>
+<tr><td><code>dist/check-remotes.py</code></td><td>22 KB</td><td>通用，<code>python3</code> 调用</td></tr>
+<tr><td><code>dist/check-remotes.exe</code></td><td>7.1 MB</td><td>Windows 单文件，PyInstaller 打包，冒烟测试通过</td></tr>
+</tbody></table>
+<p>三者内容等价（exe 是 py 的二进制封装），内嵌同一份配置。</p>
+<h1 id="section-13">四、配置文件（3 个）</h1>
+<h2 id="section-14">10. package.json（+8 / −2）</h2>
+<p>新增 6 个 npm 脚本：</p>
+<table>
+<thead><tr><th>脚本</th><th>命令</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>check:docs-diff</code></td><td><code>check_changed_docs_content.py</code></td><td>检查本次改动文档</td></tr>
+<tr><td><code>check:docs-merge</code></td><td>同上 <code>--merge-check</code></td><td>合并前检查</td></tr>
+<tr><td><code>install:hooks</code></td><td><code>install_merge_hook.py</code></td><td>安装三个 hook</td></tr>
+<tr><td><code>hooks:status</code></td><td><code>install_merge_hook.py --check</code></td><td>检查 hook 是否最新</td></tr>
+<tr><td><code>check:remotes</code></td><td><code>check_remotes.py</code></td><td>远端可达性检查</td></tr>
+<tr><td><code>build:standalone</code></td><td><code>build_standalone.py</code></td><td>重新打包</td></tr>
+</tbody></table>
+<p><strong>影响</strong>：<code>npm run verify</code> 的检查项从 16 项变为 <strong>17 项</strong>。</p>
+<h2 id="section-15">11. .gitignore（+3）</h2>
+<table class="code"><tbody><tr><td>
+dist/_build/
+</td></tr></tbody></table>
+<p>PyInstaller 中间产物 9.8 MB，可重现，不入库。</p>
+<h2 id="section-16">12. config/remotes.example.json（22 行，新增）</h2>
+<p>远端检查的配置模板，含字段说明与一个可删除的示例项。</p>
+<h1 id="section-17">五、文档变更</h1>
+<h2 id="section-18">新增 7 份（每份含 md / docx / pdf 三件套）</h2>
+<table>
+<thead><tr><th>文档</th><th>行数</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>裸尖括号处理明细_20处_20261209_v1.md</code></td><td>141</td><td>20 处逐条对照（15 处原有 + 5 处新发现）</td></tr>
+<tr><td><code>扫描器降级说明_20261209_v1.md</code></td><td>193</td><td>调用关系、职责边界、接口兼容</td></tr>
+<tr><td><code>改动文档内容校验说明_20261209_v1.md</code></td><td>210</td><td>方案 B 的触发范围与判据</td></tr>
+<tr><td><code>合并前检查说明_20261209_v1.md</code></td><td>203</td><td>基线策略、三 hook 分工</td></tr>
+<tr><td><code>Git合并拦截的两个固有限制_20261209_v1.md</code></td><td>211</td><td>fast-forward 与无远端 pre-push 的成因</td></tr>
+<tr><td><code>远端可达性检查说明_20261209_v1.md</code></td><td>250</td><td>检查目标、方式、周期、退出码</td></tr>
+<tr><td><code>独立可执行文件说明_20261209_v1.md</code></td><td>393</td><td>打包方式、<code>--exe</code> 参数、6 个缺陷记录</td></tr>
+</tbody></table>
+<h2 id="section-19">修改 16 份（裸尖括号清理）</h2>
+<table>
+<thead><tr><th>文档</th><th>改动量</th></tr></thead>
+<tbody>
+<tr><td><code>体检命令手册_20261207_v1.md</code></td><td>5+/5−</td></tr>
+<tr><td><code>平台全面体检报告_20261204_v1.md</code></td><td>4+/4−</td></tr>
+<tr><td><code>57席编制明细_从48屏反推_20261207_v1.md</code></td><td>2+/2−</td></tr>
+<tr><td><code>项目收尾报告_20261207_v1.md</code></td><td>2+/2−</td></tr>
+<tr><td><code>说明_行尾LF统一与验证_20261207_v1.md</code></td><td>2+/1−</td></tr>
+<tr><td>其余 11 份</td><td>各 1+/1−</td></tr>
+</tbody></table>
+<p><strong>共性</strong>：只替换裸尖括号为全角，或把含尖括号的代码示例改为文字描述。措辞与行号不动。</p>
+<p>每份都同步重建了 docx / pdf。</p>
+<h1 id="section-20">六、改动之间的依赖关系</h1>
+<table class="code"><tbody><tr><td>
+裸尖括号清理（15 处）<br>  └─ 暴露「扫描器有盲区」<br>       └─ 扫描器修规则 + 降级为辅助<br>            └─ 需要真正的判据<br>                 └─ 方案 B：只校验改动文档<br>                      └─ 接入体检第 17 项<br>                           └─ 想在合并前拦住<br>                                └─ 三个 hook + 基线探测<br>                                     └─ 基线依赖远端存在<br>                                          └─ 远端可达性检查脚本<br>                                               └─ 打包成独立可执行
+</td></tr></tbody></table>
+<p>每一步都是上一步暴露的问题推出来的，不是预先规划好的。</p>
+<h1 id="section-21">七、影响范围汇总</h1>
+<table>
+<thead><tr><th>维度</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>体检项</td><td>16 → <strong>17 项</strong></td></tr>
+<tr><td>新增 npm 脚本</td><td>6 个</td></tr>
+<tr><td>新增 git hook</td><td>3 个（需 <code>npm run install:hooks</code> 才生效）</td></tr>
+<tr><td>文档数量</td><td>100 → <strong>107 份</strong></td></tr>
+<tr><td>仓库体积</td><td>+7.1 MB（exe 产物）</td></tr>
+<tr><td>运行时行为</td><td>合并前多一道检查；缺依赖/失败时退出码非 0</td></tr>
+<tr><td>对既有功能</td><td>无破坏性变更；全量测试 <strong>801 通过 / 0 失败</strong></td></tr>
+</tbody></table>
+<h1 id="section-22">八、需要留意的两个操作</h1>
+<ol><li><strong>新环境必须跑一次 <code>npm run install:hooks</code></strong> —— <code>.git/hooks/</code> 不进版本库，不装等于没有合并前保护。</li><li><strong><code>npm run verify</code> 会跑改动文档检查</strong> —— 若刚改了 md 且有裸尖括号，会 FAIL。这是预期行为。</li></ol>
+<p><strong>文档版本</strong>：v1 · 2026-12-09</p>
+<p><strong>数据来源</strong>：<code>git diff --numstat 2143a0c..HEAD</code>、各提交 message、脚本实际内容</p>
+</section>
+</body>
+</html>

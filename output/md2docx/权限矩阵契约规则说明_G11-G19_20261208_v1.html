@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>权限矩阵契约规则说明（G-11 ~ G-19）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">权限矩阵契约规则说明（G-11 ~ G-19）</p>
+<p class="cover-meta">编制日期：2026-12-08</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><ol class="toc-list">
+<li><a href="#section-1">一、先读这段：为什么需要这份文档</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">二、规则按性质分组</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">A 组 · 基础判定原则</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-5">G-11 默认拒绝（fail-closed）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">G-12 ADMIN 全域短路</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">G-13 写权限包含读权限</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">B 组 · 数据视图（查表用）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">G-14 档案 × 角色：读权限全表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">G-15 窗口 × 角色：读写权限全表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">G-16 旧 MATRIX：仅 5 角色，只管通用 CRUD</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-13">C 组 · 一致性与冲突</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-14">G-17 ADMIN 短路必须三处同存</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">G-18 跨矩阵冲突：档案层先于窗口层</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">G-19 菜单层不得严于后端</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">三、场景速查（按「我要做什么」查）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">四、术语统一表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">五、与其他规则的关系</a><span class="toc-pg">1</span></li>
+</ol></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档性质</td><td>团队分发件 · 可直接引用</td></tr>
+<tr><td>版本</td><td>v1 · 2026-12-08</td></tr>
+<tr><td>对应基线</td><td>提交 <code>23e3625</code>（护栏手册 v2）</td></tr>
+<tr><td>规则来源</td><td><code>docs/项目护栏规则手册_20261208_v2.md</code> 第三章「三·补」</td></tr>
+<tr><td>阅读对象</td><td>后端开发、前端开发、测试、产品</td></tr>
+<tr><td>前置阅读</td><td>无（本文自包含）</td></tr>
+</tbody></table>
+<h2 id="section-1">一、先读这段：为什么需要这份文档</h2>
+<p>平台有三套（实际是<strong>四套</strong>）权限矩阵并行存在。它们各自管不同的地方，<strong>互不叠加</strong>。</p>
+<p>最容易出的错，是「去错了矩阵查权限」，得出错误结论。例如：</p>
+<p class="quote">「AI 预算员能读全部 9 类档案，为什么调 <code>/api/budgets</code> 还是 403？」 —— 因为它读档案走 <code>ARCHIVE_MATRIX</code>，调 v1 CRUD 走 <code>MATRIX</code>，而后者里<strong>根本没有 AI 预算员这一项</strong>。</p>
+<p>所以下面先给一张分工表，再逐条讲规则。</p>
+<h3 id="section-2">四套矩阵的分工</h3>
+<table>
+<thead><tr><th>矩阵</th><th>位置</th><th>维度</th><th>管辖范围</th><th>不适用</th></tr></thead>
+<tbody>
+<tr><td><strong>MATRIX</strong>（旧·资源 CRUD）</td><td><code>auth.js:23</code></td><td>5 角色 × 8 资源</td><td>v1 通用 CRUD（<code>/api/projects</code>、<code>/api/budgets</code> 等）</td><td>档案类、窗口类端点</td></tr>
+<tr><td><strong>ARCHIVE_MATRIX</strong></td><td><code>auth.js:279</code></td><td>9 档案 × 9 角色（81 格）</td><td>所有档案类端点的<strong>读</strong></td><td>通用 CRUD</td></tr>
+<tr><td><strong>ARCHIVE_WRITE_ROLES</strong></td><td><code>auth.js:312</code></td><td>9 档案 → 可写角色列表</td><td>档案类端点的<strong>写</strong></td><td>通用 CRUD</td></tr>
+<tr><td><strong>WINDOW_MATRIX</strong></td><td><code>window_acl.js:73</code></td><td>8 角色 × 5 窗口（40 格）</td><td>带 <code>spec.window</code> 的端点（15 个）</td><td>无 <code>spec.window</code> 的端点</td></tr>
+</tbody></table>
+<p><strong>三套矩阵（MATRIX / ARCHIVE / WINDOW）互不叠加。</strong></p>
+<p>真正的叠加只发生在 <code>authorizeV2</code> 内部：<strong>先档案层，后窗口层</strong>（详见 G-18）。</p>
+<p><strong>判读顺序</strong>（按请求类型对号入座）：</p>
+<table class="code"><tbody><tr><td>
+请求进来<br>  ├─ 带 spec.type？ → 查 ARCHIVE_MATRIX（读）+ ARCHIVE_WRITE_ROLES（写）→ 档案层<br>  ├─ 带 spec.window？→ 查 WINDOW_MATRIX → 窗口层（且须档案层先过）<br>  └─ 走 v1 通用 CRUD → 查 MATRIX
+</td></tr></tbody></table>
+<h2 id="section-3">二、规则按性质分组</h2>
+<table>
+<thead><tr><th>组别</th><th>规则</th><th>关注点</th></tr></thead>
+<tbody>
+<tr><td><strong>A. 基础判定原则</strong></td><td>G-11、G-12、G-13</td><td>默认怎么办、管理员怎么办、读写关系</td></tr>
+<tr><td><strong>B. 数据视图（查表用）</strong></td><td>G-14、G-15、G-16</td><td>四套矩阵的实际内容</td></tr>
+<tr><td><strong>C. 一致性与冲突</strong></td><td>G-17、G-18、G-19</td><td>多套矩阵如何共存不打架</td></tr>
+</tbody></table>
+<h1 id="section-4">A 组 · 基础判定原则</h1>
+<h2 id="section-5">G-11 默认拒绝（fail-closed）</h2>
+<p><strong>核心内容</strong></p>
+<p>角色、资源、窗口列——<strong>任何一项未知，一律拒绝</strong>。</p>
+<p><strong>适用范围</strong></p>
+<p>全部三套矩阵的判定函数：<code>can()</code>、<code>canArchive()</code>、<code>canWindow()</code>。</p>
+<p><strong>判定条件</strong></p>
+<table>
+<thead><tr><th>情况</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>角色不在矩阵里</td><td>拒</td></tr>
+<tr><td>资源 / 档案类型未知</td><td>拒</td></tr>
+<tr><td>窗口列名未知</td><td>拒</td></tr>
+<tr><td>传 <code>null</code> / 空字符串 / 非字符串</td><td>拒</td></tr>
+</tbody></table>
+<p><strong>实现（三处均靠「取不到就是假」）</strong></p>
+<table class="code"><tbody><tr><td>
+// auth.js:32  can()<br>const rule = MATRIX[role] &amp;&amp; MATRIX[role][resource];<br>return !!rule &amp;&amp; rule.includes(action);<br>&nbsp;<br>// auth.js:410  canArchive()<br>if (!type || !ARCHIVE_TYPES.includes(type)) return false;<br>const row = ARCHIVE_MATRIX[type];<br>return !!row &amp;&amp; row[role] === &#x27;r&#x27;;<br>&nbsp;<br>// window_acl.js:108  canWindow()<br>if (!MATRIX_COLS.includes(String(col))) return false; // 未知列 fail-closed
+</td></tr></tbody></table>
+<p><strong>执行说明</strong></p>
+<ul><li>预期结果：返回 <code>false</code> → 上层返回 403（HTTP 403 · PERMISSION_DENIED；见 shared/engine.js:651-652）</li><li><strong>不抛异常</strong>。未知输入是「拒绝」不是「崩溃」，避免把越权尝试变成 500</li><li>新增角色 / 资源 / 窗口时，<strong>默认无权</strong>，必须显式授权才能进入</li></ul>
+<p><strong>为什么这么设计</strong></p>
+<p>白名单优于黑名单。默认放行的情况下，漏配一格就是越权漏洞；默认拒绝时，漏配只是功能不可用——<strong>前者是安全问题，后者是体验问题</strong>。</p>
+<p><strong>典型示例</strong></p>
+<table class="code"><tbody><tr><td>
+canArchive(&#x27;NO_SUCH_ROLE&#x27;, &#x27;drawings&#x27;)   // → false（不抛错、不放行）<br>canWindow(&#x27;DESIGN&#x27;, &#x27;not_a_window&#x27;)      // → false<br>canArchive(&#x27;DESIGN&#x27;, undefined)          // → false
+</td></tr></tbody></table>
+<h2 id="section-6">G-12 ADMIN 全域短路</h2>
+<p><strong>核心内容</strong></p>
+<p>平台管理员（<code>ADMIN</code>）在查任何矩阵<strong>之前</strong>直接放行。</p>
+<p><strong>适用范围</strong></p>
+<p><code>can()</code>（<code>auth.js:33</code>）、<code>canArchive()</code>（<code>auth.js:412</code>）、<code>canWindow()</code>（<code>window_acl.js:110</code>）——<strong>三处</strong>。</p>
+<p><strong>判定条件</strong></p>
+<table class="code"><tbody><tr><td>
+if (role === &#x27;ADMIN&#x27;) return true;
+</td></tr></tbody></table>
+<p><strong>执行说明</strong></p>
+<ul><li>预期结果：放行，<strong>不查表</strong></li><li>短路必须位于查表逻辑<strong>之前</strong>。若写在后面，ADMIN 会被空矩阵挡住</li><li>与 G-17 强相关：三处必须同存</li></ul>
+<p><strong>易混淆（务必区分）</strong></p>
+<table>
+<thead><tr><th></th><th>G-12</th><th><code>ADMIN_ONLY</code></th></tr></thead>
+<tbody>
+<tr><td>含义</td><td>ADMIN <strong>什么都能做</strong></td><td>某操作<strong>只给</strong> ADMIN</td></tr>
+<tr><td>方向</td><td>管理员权限最大化</td><td>操作权限最小化</td></tr>
+<tr><td>例子</td><td>ADMIN 读任意档案</td><td><code>DELETE /api/archives/{id}</code>（EP-41 契约「仅 ADMIN」）</td></tr>
+</tbody></table>
+<p>两者都涉及 ADMIN，但结论相反：G-12 是「ADMIN 全放行」，<code>ADMIN_ONLY</code> 是「除 ADMIN 外全拒」。</p>
+<h2 id="section-7">G-13 写权限包含读权限</h2>
+<p><strong>核心内容</strong></p>
+<p>有写权限的角色，必然能读。反之不然。</p>
+<p><strong>适用范围</strong></p>
+<p><strong>仅窗口矩阵</strong>（<code>WINDOW_MATRIX</code>）。档案矩阵只有 <code>'r'</code> / <code>null</code> 两种值，不存在窗口这种 <code>'r'</code>/<code>'w'</code> 三态。</p>
+<p><strong>判定条件</strong></p>
+<table>
+<thead><tr><th>操作</th><th>单元格需为</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>op = 'w'</code></td><td>必须 <code>'w'</code></td><td><code>'r'</code> 不放行</td></tr>
+<tr><td><code>op = 'r'</code></td><td><code>'r'</code> 或 <code>'w'</code></td><td>写者可读</td></tr>
+</tbody></table>
+<p><strong>实现</strong></p>
+<table class="code"><tbody><tr><td>
+// window_acl.js:108<br>export function canWindow(role, col, op = &#x27;r&#x27;) {<br>  if (role === &#x27;ADMIN&#x27;) return true;<br>  if (!MATRIX_COLS.includes(String(col))) return false;<br>  const cell = WINDOW_MATRIX[role] &amp;&amp; WINDOW_MATRIX[role][col];<br>  if (op === &#x27;w&#x27;) return cell === &#x27;w&#x27;;<br>  return cell === &#x27;r&#x27; || cell === &#x27;w&#x27;; // 写 ⊇ 读<br>}
+</td></tr></tbody></table>
+<p><strong>执行说明</strong></p>
+<ul><li><code>op</code> 的<strong>默认值是 <code>'r'</code></strong>。漏传 <code>op</code> 时按读处理——这是有意的宽松，因为读的代价小</li><li>调用方若要判写，<strong>必须显式传 <code>'w'</code></strong>。在 <code>authorizeV2</code> 里取值是 <code>spec.windowAction || spec.action || 'r'</code></li><li>常见错误：把 <code>op === 'w'</code> 写成「<code>'r'</code> 或 <code>'w'</code> 都行」——后果是<strong>只读角色能写</strong>，属越权</li></ul>
+<p><strong>典型示例</strong></p>
+<table>
+<thead><tr><th>角色</th><th>窗口</th><th>格值</th><th>读</th><th>写</th></tr></thead>
+<tbody>
+<tr><td>OWNER</td><td><code>eng_budget</code></td><td><code>w</code></td><td>✅</td><td>✅</td></tr>
+<tr><td>DESIGN</td><td><code>drawings</code></td><td><code>w</code></td><td>✅</td><td>✅</td></tr>
+<tr><td>SUPERVISOR</td><td><code>drawings</code></td><td><code>r</code></td><td>✅</td><td>❌</td></tr>
+<tr><td>SUPERVISOR</td><td><code>mat_budget</code></td><td><code>—</code></td><td>❌</td><td>❌</td></tr>
+</tbody></table>
+<h1 id="section-8">B 组 · 数据视图（查表用）</h1>
+<h2 id="section-9">G-14 档案 × 角色：读权限全表</h2>
+<p><strong>核心内容</strong></p>
+<p>9 类档案 × 9 角色 = <strong>81 格</strong>。<code>r</code> = 可读，<code>—</code> = 403 <code>PERMISSION_DENIED</code>。</p>
+<p><strong>适用范围</strong></p>
+<p>所有档案类端点的<strong>读</strong>判定。</p>
+<p><strong>判定条件</strong></p>
+<table class="code"><tbody><tr><td>
+ARCHIVE_MATRIX[type][role] === &#x27;r&#x27;
+</td></tr></tbody></table>
+<p><strong>实测全表</strong></p>
+<table>
+<thead><tr><th>角色 \ 档案</th><th>工程合同</th><th>材料合同</th><th>劳务协议</th><th>图纸</th><th>文档</th><th>预算</th><th>结算</th><th>保修</th><th>验收</th></tr></thead>
+<tbody>
+<tr><td>ADMIN</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td></tr>
+<tr><td>PROJECT_ADMIN</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>—</td></tr>
+<tr><td>OWNER</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>—</td></tr>
+<tr><td>DESIGN</td><td>—</td><td>—</td><td>—</td><td>r</td><td>r</td><td>r</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>SUPERVISOR</td><td>—</td><td>—</td><td>—</td><td>r</td><td>r</td><td>—</td><td>—</td><td>r</td><td>—</td></tr>
+<tr><td>SUPPLIER</td><td>—</td><td>r</td><td>—</td><td>r</td><td>r</td><td>—</td><td>r</td><td>—</td><td>—</td></tr>
+<tr><td>CONTRACTOR</td><td>—</td><td>—</td><td>r</td><td>r</td><td>r</td><td>—</td><td>r</td><td>—</td><td>—</td></tr>
+<tr><td>AI_BUDGET</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>—</td></tr>
+<tr><td>AI_DOC</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>—</td></tr>
+</tbody></table>
+<p><strong>三条必须记住的边界</strong></p>
+<ol><li><strong>「验收」仅 ADMIN 可读</strong>——含 OWNER、PROJECT_ADMIN、全部 AI 角色在内共 8 个角色为 <code>—</code></li><li><strong>AI_BUDGET / AI_DOC 读权限宽于 DESIGN / SUPERVISOR</strong>——各 8 类可读，但这是「只读」，不代表能写（见 G-16 补充）</li><li><strong>SUPPLIER 与 CONTRACTOR 都能读「结算」</strong>，但各自读不到对方的主合同</li></ol>
+<p><strong>典型示例</strong></p>
+<p>设计师请求 <code>/api/archives</code> 且筛 <code>settlement</code> → <code>ARCHIVE_MATRIX.settlement.DESIGN</code> 为 <code>null</code> → <strong>403 <code>PERMISSION_DENIED</code></strong></p>
+<h2 id="section-10">G-15 窗口 × 角色：读写权限全表</h2>
+<p><strong>核心内容</strong></p>
+<p>8 角色 × 5 窗口 = <strong>40 格</strong>。<code>w</code> = 读写，<code>r</code> = 只读，<code>—</code> = 不可访问。</p>
+<p><strong>适用范围</strong></p>
+<p>带 <code>spec.window</code> 的 15 个端点；且须 <code>policyFlags.windowAcl === true</code> 才生效。</p>
+<p><strong>判定条件</strong></p>
+<p>见 G-13（写必须 <code>'w'</code>，读接受 <code>'r'</code> / <code>'w'</code>）。</p>
+<p><strong>实测全表</strong></p>
+<table>
+<thead><tr><th>角色 \ 窗口</th><th>eng_budget<br>工程预算</th><th>mat_budget<br>材料预算</th><th>labor_budget<br>劳务预算</th><th>drawings<br>图纸库</th><th>build_log<br>施工日志</th></tr></thead>
+<tbody>
+<tr><td>OWNER</td><td>w</td><td>w</td><td>w</td><td>r</td><td>r</td></tr>
+<tr><td>PROJECT_ADMIN</td><td>w</td><td>r</td><td>r</td><td>r</td><td>w</td></tr>
+<tr><td>DESIGN</td><td>w</td><td>—</td><td>—</td><td>w</td><td>r</td></tr>
+<tr><td>SUPERVISOR</td><td>—</td><td>—</td><td>—</td><td>r</td><td>w</td></tr>
+<tr><td>SUPPLIER</td><td>—</td><td>w</td><td>w</td><td>r</td><td>r</td></tr>
+<tr><td>CONTRACTOR</td><td>—</td><td>—</td><td>w</td><td>r</td><td>w</td></tr>
+<tr><td>AI_BUDGET</td><td>w</td><td>w</td><td>w</td><td>r</td><td>r</td></tr>
+<tr><td>AI_DOC</td><td>w</td><td>w</td><td>w</td><td>w</td><td>w</td></tr>
+</tbody></table>
+<p><strong>四个必须理解的边界</strong></p>
+<ol><li><strong>DESIGN 对图纸是 <code>w</code> 不是 <code>r</code></strong>——设计师要上传图纸，只读不够用</li><li><strong>CONTRACTOR 对图纸只有 <code>r</code></strong>——施工方看得到但改不了</li><li><strong>SUPERVISOR 在三个预算窗口全部 <code>—</code></strong>——监理不参与预算，是产品决策而非遗漏</li><li><strong>AI_DOC 是唯一对 <code>build_log</code> 有 <code>w</code> 的非人类角色</strong>——资料员需归档施工记录</li></ol>
+<p><strong>典型示例</strong></p>
+<p>监理员请求 <code>/api/materials</code> → 该端点映射到 <code>mat_budget</code> → 监理格为 <code>null</code> → <strong>403 <code>WINDOW_ACCESS_DENIED</code></strong></p>
+<p><strong>执行说明</strong></p>
+<p>窗口层受开关控制，代码默认 <code>false</code>、云端存量 <code>true</code>。开关关闭时该层不生效，只走档案层。</p>
+<h2 id="section-11">G-16 旧 MATRIX：仅 5 角色，只管通用 CRUD</h2>
+<p><strong>核心内容</strong></p>
+<p><code>MATRIX</code> 只覆盖 <strong>5 个角色</strong>，且只管 v1 通用 CRUD。三类新角色在其中<strong>没有任何条目</strong>。</p>
+<p><strong>适用范围</strong></p>
+<p><code>RESOURCES</code> 通用 CRUD（<code>/api/projects</code>、<code>/api/customers</code>、<code>/api/progress</code>、<code>/api/budgets</code>、<code>/api/materials</code>、<code>/api/changes</code>、<code>/api/warranty</code>、<code>/api/messages</code>）。</p>
+<p><strong>判定条件</strong></p>
+<table class="code"><tbody><tr><td>
+MATRIX[role][resource].includes(action)   // action 为 &#x27;r&#x27; 或 &#x27;w&#x27;
+</td></tr></tbody></table>
+<p><strong>实测全表</strong></p>
+<table>
+<thead><tr><th>角色</th><th>projects</th><th>customers</th><th>progress</th><th>budgets</th><th>materials</th><th>changes</th><th>warranty</th><th>messages</th></tr></thead>
+<tbody>
+<tr><td>OWNER</td><td>r</td><td>r</td><td>r</td><td>r</td><td>r</td><td>rw</td><td>r</td><td>rw</td></tr>
+<tr><td>DESIGN</td><td>r</td><td>—</td><td>r</td><td>—</td><td>r</td><td>r</td><td>—</td><td>rw</td></tr>
+<tr><td>SUPERVISOR</td><td>r</td><td>—</td><td>r</td><td>—</td><td>r</td><td>r</td><td>—</td><td>rw</td></tr>
+<tr><td>SUPPLIER</td><td>r</td><td>—</td><td>—</td><td>—</td><td>rw</td><td>r</td><td>—</td><td>rw</td></tr>
+<tr><td>CONTRACTOR</td><td>r</td><td>—</td><td>rw</td><td>—</td><td>—</td><td>r</td><td>—</td><td>rw</td></tr>
+</tbody></table>
+<p><strong>未覆盖的角色</strong></p>
+<table>
+<thead><tr><th>角色</th><th>在 MATRIX 中的状态</th><th>后果</th></tr></thead>
+<tbody>
+<tr><td>ADMIN</td><td>无条目</td><td>走 G-12 短路，不受影响</td></tr>
+<tr><td>PROJECT_ADMIN</td><td><strong>无条目</strong></td><td>调 v1 CRUD → 403</td></tr>
+<tr><td>AI_BUDGET</td><td><strong>无条目</strong></td><td>调 v1 CRUD → 403</td></tr>
+<tr><td>AI_DOC</td><td><strong>无条目</strong></td><td>调 v1 CRUD → 403</td></tr>
+</tbody></table>
+<p><strong>执行说明</strong></p>
+<ul><li>预期结果：未覆盖角色访问 v1 通用 CRUD → <code>!!rule</code> 为 <code>false</code> → 403</li><li><strong>这不是 bug</strong>。是旧矩阵未随角色扩展同步的遗留边界</li><li>新增端点时若误以为「AI 角色权限很宽」，会写出错误的测试预期</li></ul>
+<p><strong>典型示例</strong></p>
+<table class="code"><tbody><tr><td>
+GET /api/budgets  with AI_BUDGET token<br>→ MATRIX.AI_BUDGET 不存在<br>→ 403 PERMISSION_DENIED<br>&nbsp;<br>但：GET /api/archives?type=budget  with AI_BUDGET token<br>→ ARCHIVE_MATRIX.budget.AI_BUDGET === &#x27;r&#x27;<br>→ 200 放行
+</td></tr></tbody></table>
+<p>同一个「预算」概念，两条路径结论不同——因为走的是两套矩阵。</p>
+<h3 id="section-12">G-16 补充：档案的写权限还有第四套表</h3>
+<p class="quote">这是 v2 手册未单独立条、但分发时必须交代的内容。</p>
+<p><strong>ARCHIVE_WRITE_ROLES</strong>（<code>auth.js:312</code>）——9 类档案各自的可写角色白名单。</p>
+<p><strong>判定条件</strong></p>
+<table class="code"><tbody><tr><td>
+// auth.js:423<br>export function canWriteArchive(role, type) {<br>  if (!canArchive(role, type)) return false;      // ← 首行强制「写 ⊆ 读」<br>  const allowed = ARCHIVE_WRITE_ROLES[type] || [];<br>  return allowed.includes(role);<br>}
+</td></tr></tbody></table>
+<p><strong>实测全表</strong></p>
+<table>
+<thead><tr><th>档案类型</th><th>可写角色</th></tr></thead>
+<tbody>
+<tr><td>工程合同 <code>project_contract</code></td><td>ADMIN, OWNER</td></tr>
+<tr><td>材料合同 <code>material_contract</code></td><td>ADMIN, OWNER, SUPPLIER</td></tr>
+<tr><td>劳务协议 <code>labor_agreement</code></td><td>ADMIN, OWNER, CONTRACTOR</td></tr>
+<tr><td>图纸 <code>drawings</code></td><td>ADMIN, DESIGN</td></tr>
+<tr><td>文档 <code>documents</code></td><td>ADMIN, DESIGN, SUPERVISOR</td></tr>
+<tr><td>预算 <code>budget</code></td><td>ADMIN, DESIGN</td></tr>
+<tr><td>结算 <code>settlement</code></td><td>ADMIN, SUPPLIER, CONTRACTOR</td></tr>
+<tr><td>保修 <code>warranty</code></td><td>ADMIN, SUPERVISOR</td></tr>
+<tr><td>验收 <code>acceptance</code></td><td>ADMIN</td></tr>
+</tbody></table>
+<p><strong>三条执行要点</strong></p>
+<ol><li><strong>「写 ⊆ 读」是硬约束</strong>——<code>canWriteArchive</code> 首行先调 <code>canArchive</code>，不可读就必不可写。已实测：9 类档案的可写角色<strong>全部同时可读</strong>，无例外</li><li><strong>不要直接查 <code>ARCHIVE_WRITE_ROLES</code></strong>，必须走 <code>canWriteArchive</code>。直接查会绕过「写 ⊆ 读」的前置校验</li><li>该表保留的价值是「九类档案一眼可见谁可写」——便于人工核对，不用于运行时判定</li></ol>
+<p><strong>典型示例</strong></p>
+<table class="code"><tbody><tr><td>
+POST /api/archives/{id}/files  with SUPERVISOR token, type=drawings<br>→ canArchive(SUPERVISOR, drawings) = true（可读）<br>→ ARCHIVE_WRITE_ROLES.drawings = [&#x27;ADMIN&#x27;,&#x27;DESIGN&#x27;]<br>→ SUPERVISOR 不在列<br>→ 403 PERMISSION_DENIED「无权写入该类档案」
+</td></tr></tbody></table>
+<h1 id="section-13">C 组 · 一致性与冲突</h1>
+<h2 id="section-14">G-17 ADMIN 短路必须三处同存</h2>
+<p><strong>核心内容</strong></p>
+<p>三套矩阵的判定函数开头，都<strong>必须</strong>有 ADMIN 短路，且位置在查表之前。</p>
+<p><strong>适用范围</strong></p>
+<table>
+<thead><tr><th>文件</th><th>行号</th><th>函数</th></tr></thead>
+<tbody>
+<tr><td><code>auth.js</code></td><td>33</td><td><code>can()</code></td></tr>
+<tr><td><code>auth.js</code></td><td>412</td><td><code>canArchive()</code></td></tr>
+<tr><td><code>window_acl.js</code></td><td>110</td><td><code>canWindow()</code></td></tr>
+</tbody></table>
+<p><strong>判定条件</strong></p>
+<p>三处函数体内均存在 <code>if (role === 'ADMIN') return true;</code>，且位于任何查表语句之前。</p>
+<p><strong>执行说明</strong></p>
+<ul><li>预期结果：ADMIN 在三层表现一致</li><li><strong>验证方式</strong>：<code>grep -c "role === 'ADMIN') return true"</code> 在 <code>auth.js</code> 应为 <strong>2</strong>、<code>window_acl.js</code> 应为 <strong>1</strong>，合计 3</li></ul>
+<p><strong>不一致的后果</strong></p>
+<table>
+<thead><tr><th>漏掉哪处</th><th>表现</th></tr></thead>
+<tbody>
+<tr><td>窗口层（<code>canWindow</code>）</td><td>ADMIN 能读全部档案，但打不开预算窗口</td></tr>
+<tr><td>档案层（<code>canArchive</code>）</td><td>ADMIN 进得了窗口，但窗口里是空的</td></tr>
+<tr><td>旧矩阵（<code>can</code>）</td><td>ADMIN 调 v1 CRUD 被拒</td></tr>
+</tbody></table>
+<p>三种都是「管理员做不了管理员该做的事」，且<strong>症状分散在不同界面</strong>，极难定位。</p>
+<p><strong>典型示例</strong></p>
+<p>若 <code>canWindow</code> 漏掉短路，ADMIN 请求 <code>/api/materials</code>（映射 <code>mat_budget</code>）时：</p>
+<p><code>WINDOW_MATRIX.ADMIN</code> 不存在 → 403 <code>WINDOW_ACCESS_DENIED</code></p>
+<h2 id="section-15">G-18 跨矩阵冲突：档案层先于窗口层</h2>
+<p><strong>核心内容</strong></p>
+<p>同一请求同时涉及档案类型与窗口时，两层是 <strong>AND</strong> 关系（都过才放行），且<strong>档案层先判</strong>。</p>
+<p><strong>适用范围</strong></p>
+<p><code>authorizeV2</code>（<code>engine.js:296-320</code>）的第 ⑦ 步（档案层）与第 ⑧ 步（窗口层）。</p>
+<p><strong>判定条件</strong></p>
+<table class="code"><tbody><tr><td>
+canArchive(role, type) ∧ canWriteArchive(role, type)[仅写] ∧ canWindow(role, col, op)
+</td></tr></tbody></table>
+<p><strong>执行说明</strong></p>
+<ul><li>预期结果：任一层不过即 403</li><li><strong>错误码按层归属</strong>：</li></ul>
+<table>
+<thead><tr><th>不过的是</th><th>errCode</th></tr></thead>
+<tbody>
+<tr><td>档案层</td><td><code>PERMISSION_DENIED</code></td></tr>
+<tr><td>窗口层</td><td><code>WINDOW_ACCESS_DENIED</code></td></tr>
+</tbody></table>
+<ul><li><strong>先拒先报</strong>：档案层不过时直接返回，<strong>不会</strong>继续判窗口层</li><li>新增端点时，传了 <code>type</code> 就必须配对传 <code>window</code>（用 <code>windowForArchiveType</code>）。否则档案层先拦、窗口层被跳过，errCode 会因角色不同而不一致</li></ul>
+<p><strong>冲突处理原则</strong></p>
+<p>不做「任一通过即放行」。那等于取并集，两层都会被削弱。<strong>AND 才是安全的方向</strong>。</p>
+<p><strong>典型示例</strong></p>
+<p>DESIGN 请求「工程合同」档案：</p>
+<table class="code"><tbody><tr><td>
+第⑦步：canArchive(DESIGN, &#x27;project_contract&#x27;)<br>       → ARCHIVE_MATRIX.project_contract.DESIGN === null<br>       → 403 PERMISSION_DENIED   ← 到此结束<br>第⑧步：不执行
+</td></tr></tbody></table>
+<p>此时<strong>不会</strong>返回 <code>WINDOW_ACCESS_DENIED</code>——因为没走到窗口层。排查时看到哪个 errCode，就知道卡在哪一层。</p>
+<h2 id="section-16">G-19 菜单层不得严于后端</h2>
+<p><strong>核心内容</strong></p>
+<p>菜单（48 屏准入表）是<strong>入口过滤</strong>，不是第二道安全闸门。它不应比后端更严，也不应比后端更宽。</p>
+<p><strong>适用范围</strong></p>
+<p><code>screen_acl.js</code> 的 <code>SCREEN_ACL</code> 与后端 <code>authorizeV2</code> 的关系。</p>
+<p><strong>判定条件</strong></p>
+<table>
+<thead><tr><th>情形</th><th>是否正确</th></tr></thead>
+<tbody>
+<tr><td>后端放行 + 菜单放行</td><td>✅ 正确</td></tr>
+<tr><td>后端拒绝 + 菜单拒绝</td><td>✅ 正确</td></tr>
+<tr><td><strong>后端放行 + 菜单拒绝</strong></td><td>❌ 菜单过严，用户「看不到本该能用的功能」</td></tr>
+<tr><td><strong>后端拒绝 + 菜单放行</strong></td><td>❌ 菜单过宽，用户「点进去报错」</td></tr>
+</tbody></table>
+<p><strong>执行说明</strong></p>
+<ul><li>发现不一致时，<strong>先确认产品意图</strong>，再决定改哪一侧</li><li>若产品意图是「仅管理员可进」→ 应改<strong>后端加鉴权</strong>，而不是只改菜单</li><li>菜单层解决的是「不要显示进不去的入口」，不是「拦住不该进的人」</li></ul>
+<p><strong>真实案例（已发生）</strong></p>
+<p>屏 46「角色权限矩阵」：</p>
+<ul><li>设计稿标注「平台治理」，暗示仅 ADMIN</li><li>但 <code>GET /api/v2/meta/permission-matrix</code> <strong>没有任何 <code>authorizeV2</code></strong>，实际全员可进</li><li>当时选择「全员可进」以与后端一致</li><li><strong>若产品确实要求仅管理员，正确做法是给该端点加鉴权，而非修改菜单</strong></li></ul>
+<p><strong>另一条边界（有意保留）</strong></p>
+<p>前端 <code>go()</code> <strong>不做</strong>准入校验——手改 hash 仍会渲染该屏，但后端返回 403（后端口径：HTTP 403 · PERMISSION_DENIED；见 shared/engine.js:651-652）。</p>
+<p>这是故意的：<strong>前端拦不住，也不该冒充安全边界</strong>。真正的门禁在 <code>authorizeV2</code>。</p>
+<h2 id="section-17">三、场景速查（按「我要做什么」查）</h2>
+<table>
+<thead><tr><th>我要……</th><th>查哪套矩阵</th><th>允许条件</th><th>拒绝时 errCode</th><th>规则</th></tr></thead>
+<tbody>
+<tr><td>读某类档案</td><td><code>ARCHIVE_MATRIX</code></td><td>格值为 <code>'r'</code></td><td><code>PERMISSION_DENIED</code></td><td>G-14</td></tr>
+<tr><td>写某类档案</td><td><code>ARCHIVE_WRITE_ROLES</code></td><td>在可写列表 <strong>且</strong> 可读</td><td><code>PERMISSION_DENIED</code></td><td>G-16 补充</td></tr>
+<tr><td>进窗口（读）</td><td><code>WINDOW_MATRIX</code></td><td>格值为 <code>'r'</code> 或 <code>'w'</code></td><td><code>WINDOW_ACCESS_DENIED</code></td><td>G-15 + G-13</td></tr>
+<tr><td>在窗口内写</td><td><code>WINDOW_MATRIX</code></td><td>格值为 <code>'w'</code></td><td><code>WINDOW_ACCESS_DENIED</code></td><td>G-15 + G-13</td></tr>
+<tr><td>调 v1 通用 CRUD</td><td><code>MATRIX</code></td><td>值为 <code>'r'</code>/<code>'rw'</code> 且含所需 action</td><td><code>PERMISSION_DENIED</code></td><td>G-16</td></tr>
+<tr><td>判断某操作是否仅管理员</td><td>不查矩阵</td><td>走 <code>ADMIN_ONLY</code> 分支</td><td><code>ADMIN_ONLY</code></td><td>见下</td></tr>
+<tr><td>遇到未知角色/资源</td><td>全部</td><td>一律拒</td><td>403</td><td>G-11</td></tr>
+<tr><td>ADMIN 做任何事</td><td>不查矩阵</td><td>全域放行</td><td>—</td><td>G-12 + G-17</td></tr>
+</tbody></table>
+<h3 id="section-18">四种 403 的区分（排查必备）</h3>
+<table>
+<thead><tr><th>errCode</th><th>归属层</th><th>含义</th><th>是 bug 吗</th></tr></thead>
+<tbody>
+<tr><td><code>PERMISSION_DENIED</code></td><td>档案层 / 旧矩阵</td><td>角色对这类档案无权限</td><td>通常是配置</td></tr>
+<tr><td><code>WINDOW_ACCESS_DENIED</code></td><td>窗口层</td><td>角色进不了这个窗口</td><td>通常是配置</td></tr>
+<tr><td><code>ADMIN_ONLY</code></td><td>职责限制</td><td>该操作<strong>设计上</strong>只给管理员</td><td><strong>不是</strong>，功能设计如此</td></tr>
+<tr><td><code>SCOPE_REQUIRED</code></td><td>上下文</td><td>缺 <code>projectId</code> 组上下文</td><td>调用方漏传</td></tr>
+</tbody></table>
+<p><strong>排查口诀</strong>：先看 errCode 判层，再查对应矩阵。看到 <code>ADMIN_ONLY</code> 就不用查矩阵了。</p>
+<h2 id="section-19">四、术语统一表</h2>
+<p>本文档与代码保持一致，团队沟通请沿用：</p>
+<table>
+<thead><tr><th>术语</th><th>含义</th><th>代码对应</th></tr></thead>
+<tbody>
+<tr><td>档案层</td><td>按档案类型判权</td><td><code>canArchive</code> / <code>canWriteArchive</code></td></tr>
+<tr><td>窗口层</td><td>按业务窗口判权</td><td><code>canWindow</code></td></tr>
+<tr><td>旧矩阵 / 资源矩阵</td><td>v1 通用 CRUD 判权</td><td><code>MATRIX</code></td></tr>
+<tr><td>默认拒绝 / fail-closed</td><td>未知即拒</td><td>G-11</td></tr>
+<tr><td>全域短路</td><td>ADMIN 跳过查表</td><td>G-12</td></tr>
+<tr><td>写 ⊆ 读</td><td>可写必可读</td><td>G-13（窗口）、<code>canWriteArchive</code> 首行（档案）</td></tr>
+<tr><td>格</td><td>矩阵交叉点的一个值</td><td>如 <code>ARCHIVE_MATRIX.drawings.DESIGN</code></td></tr>
+<tr><td>叠加</td><td>两层 AND 判定</td><td>G-18</td></tr>
+</tbody></table>
+<p><strong>避免使用的模糊说法</strong>：</p>
+<ul><li>❌「有权限」→ ✅ 明确说「可读 / 可写 / 可进窗口」</li><li>❌「管理员权限」→ ✅ 明确说「ADMIN 短路放行」或「ADMIN_ONLY 限制」</li><li>❌「档案权限」→ ✅ 明确说「档案层读权」或「档案层写权」</li></ul>
+<h2 id="section-20">五、与其他规则的关系</h2>
+<p>本文 9 条是<strong>权限域</strong>规则。同一手册中还有：</p>
+<table>
+<thead><tr><th>规则</th><th>关系</th></tr></thead>
+<tbody>
+<tr><td>G-01 ~ G-05</td><td>运行时护栏（档案/窗口/菜单/流程/停组）。G-01 即 G-14 的落地，G-02 即 G-15 的落地</td></tr>
+<tr><td>G-06 ~ G-07</td><td>迁移域护栏，与权限无关</td></tr>
+<tr><td>G-08 ~ G-10</td><td>开发期护栏。G-10 即本组规则的契约测试</td></tr>
+</tbody></table>
+<p><strong>新增权限规则时的检查清单</strong>：</p>
+<ul><li>[ ] 三套矩阵中该改哪一套？是否漏了第四套（<code>ARCHIVE_WRITE_ROLES</code>）？</li><li>[ ] 是否保持了 <code>ADMIN</code> 短路（G-12/G-17）？</li><li>[ ] 未知输入是否默认拒绝（G-11）？</li><li>[ ] 若是窗口，<code>op='w'</code> 是否严格要求 <code>'w'</code>（G-13）？</li><li>[ ] 档案写权是否满足「写 ⊆ 读」（G-16 补充）？</li><li>[ ] 端点若传了 <code>type</code>，是否配对传了 <code>window</code>（G-18）？</li><li>[ ] 菜单层是否需要同步（G-19）？</li><li>[ ] 是否补充了矩阵契约测试（G-10）？</li></ul>
+<p><strong>文档版本</strong>：v1 · 2026-12-08</p>
+<p><strong>数据核验</strong>：本文所有矩阵全表均从代码导出后<strong>逐格比对</strong>，非人工抄录：</p>
+<table>
+<thead><tr><th>项</th><th>实测</th><th>核验方式</th></tr></thead>
+<tbody>
+<tr><td>档案读矩阵</td><td>9 × 9 = 81 格</td><td>逐格比对文档表格与 <code>ARCHIVE_MATRIX</code> → PASS</td></tr>
+<tr><td>窗口矩阵</td><td>8 × 5 = 40 格</td><td>逐格比对文档表格与 <code>WINDOW_MATRIX</code> → PASS</td></tr>
+<tr><td>旧 MATRIX</td><td>5 角色 × 8 资源</td><td>遍历 <code>MATRIX</code></td></tr>
+<tr><td>档案写权表</td><td>9 类</td><td>遍历 <code>ARCHIVE_WRITE_ROLES</code></td></tr>
+<tr><td>写 ⊆ 读一致性</td><td>9 类全部满足</td><td>逐条检查可写角色是否同时可读 → PASS</td></tr>
+<tr><td>ADMIN 短路</td><td>3 处（2 + 1）</td><td><code>grep -c</code> 计数</td></tr>
+</tbody></table>
+<p><strong>关联文档</strong>：<code>docs/项目护栏规则手册_20261208_v2.md</code>（完整手册，含 G-01 ~ G-19）</p>
+</section>
+</body>
+</html>
