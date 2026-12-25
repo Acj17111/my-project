@@ -307,7 +307,9 @@ function main() {
   if (ALL) {
     // 从 git log 里找所有 ci: 补录 / ci: 入库 提交
     const log = (git(['log', '--format=%H %s']) || '').split('\n').filter(Boolean);
-    const targets = log.filter((l) => /ci: (补录|入库)/.test(l)).map((l) => l.split(' ')[0]);
+    // 只匹配「提交标题以 ci: 补录 / ci: 入库 开头」的提交（行格式 '%H %s'）：
+    // 否则 feat(ci): ... 覆盖 ci: 入库 提交 这类标题里带关键字的普通提交会被误抓进来
+    const targets = log.filter((l) => /^[0-9a-f]{40} ci: (补录|入库)/.test(l)).map((l) => l.split(' ')[0]);
     if (targets.length === 0) { console.log('（没有找到 ci: 补录 / ci: 入库 提交）'); process.exit(0); }
     const results = targets.map((t) => verifyOne(t));
     if (JSON_OUT) console.log(JSON.stringify(results, null, 2));
