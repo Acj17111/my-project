@@ -108,10 +108,88 @@ def _col_widths_dxa(header, data, total_dxa):
     s = sum(widths)
     return [int(w * total_dxa / s) for w in widths]
 
+def _add_hyperlink(par, anchor, text, size=10, color="1F2328", bold=False):
+    """在段落里插入内部超链接（跳转到书签 anchor）。"""
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("w:anchor"), anchor)
+    r = OxmlElement("w:r")
+    rPr = OxmlElement("w:rPr")
+    if bold:
+        rPr.append(OxmlElement("w:b"))
+    c = OxmlElement("w:color"); c.set(qn("w:val"), color); rPr.append(c)
+    sz = OxmlElement("w:sz"); sz.set(qn("w:val"), str(int(size * 2))); rPr.append(sz)
+    szCs = OxmlElement("w:szCs"); szCs.set(qn("w:val"), str(int(size * 2))); rPr.append(szCs)
+    r.append(rPr)
+    t = OxmlElement("w:t"); t.set(qn("xml:space"), "preserve"); t.text = text; r.append(t)
+    link.append(r)
+    par._p.append(link)
+    return link
+
+def _bookmark_name(idx):
+    return "toc_bm_%d" % idx
+
+def _add_bookmark(par, name, bid):
+    """在标题段落开头加书签，供目录超链接跳转。"""
+    bs = OxmlElement("w:bookmarkStart"); bs.set(qn("w:id"), str(bid)); bs.set(qn("w:name"), name)
+    be = OxmlElement("w:bookmarkEnd"); be.set(qn("w:id"), str(bid))
+    # OOXML 要求 <w:pPr> 是 <w:p> 的第一个子元素：书签要插在 pPr 之后
+    pPr = par._p.find(qn("w:pPr"))
+    idx = list(par._p).index(pPr) + 1 if pPr is not None else 0
+    par._p.insert(idx, bs)
+    par._p.append(be)
+
+def build_toc_page(headings):
+    """生成目录页：标题「目录」+ 每个条目一行（带书签超链接、页码右对齐占位）。
+    headings = [(level, text)]，level 1/2/3 对应 h1/h2/h3。
+    目录条目做成 Word 里可点击跳转／右键「切换域代码」的 TOC 域结构：
+    简化起见这里用「域外壳 + 条目」的组合——
+      · 外层：TOC 域（begin/instr/separate）→ Word 可识别为目录域；
+      · 条目本身是 hyperlink(anchor) + 制表符 + 页码占位文本。
+    Word 打开后按 Ctrl+A 再 F9 可重新生成页码；不按也能看到条目与占位页码。"""
+    p = doc.add_paragraph()
+    r = p.add_run("目录"); r.bold = True; r.font.size = Pt(15)
+    r.font.color.rgb = RGBColor(0x1F, 0x23, 0x28)
+    r.font.name = "Microsoft YaHei"; r.element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
+    hp = doc.add_paragraph()
+    hpr = hp.add_run("（在 Word 中右键目录 →「更新域」/ 全选后按 F9 可刷新页码；条目可点击跳转）")
+    hpr.font.size = Pt(8)
+    hpr.font.color.rgb = RGBColor(0x6B, 0x72, 0x80)
+    # TOC 域 begin + instr
+    r1 = p.add_run(); fc = OxmlElement("w:fldChar"); fc.set(qn("w:fldCharType"), "begin"); r1._r.append(fc)
+    r2 = p.add_run(); it = OxmlElement("w:instrText"); it.set(qn("xml:space"), "preserve")
+    it.text = r' TOC \o "1-3" \h \z \u '
+    r2._r.append(it)
+    r3 = p.add_run(); fc2 = OxmlElement("w:fldChar"); fc2.set(qn("w:fldCharType"), "separate"); r3._r.append(fc2)
+    # 条目
+    for idx, (lv, txt) in enumerate(headings):
+        lp = doc.add_paragraph()
+        pf = lp.paragraph_format
+        pf.space_before = Pt(4 if lv == 1 else 2)
+        pf.space_after = Pt(2)
+        pf.left_indent = Mm(0 if lv == 1 else (6 if lv == 2 else 12))
+        # 右对齐制表位用于页码
+        pf.tab_stops.add_tab_stop(CONTENT_W_DXA * 635, WD_TAB_ALIGNMENT.RIGHT)
+        size = 11 if lv == 1 else 10
+        _add_hyperlink(lp, _bookmark_name(idx), txt, size=size, bold=(lv == 1))
+        rt = lp.add_run("\t"); rt.font.size = Pt(size)
+        rp = lp.add_run("—"); rp.font.size = Pt(9); rp.font.color.rgb = RGBColor(0x6B, 0x72, 0x80)
+    # TOC 域 end
+    pe = doc.add_paragraph()
+    re_ = pe.add_run(); fc3 = OxmlElement("w:fldChar"); fc3.set(qn("w:fldCharType"), "end"); re_._r.append(fc3)
+    # 目录页末尾分页
+    doc.add_page_break()
+
+_TOC_HEADINGS = []   # [(level, text)] 收集顺序
+_BM_ID = [1000]
+
 def add_heading(text, level, size):
     """标题段落：用 Word 内置 Heading 1/2/3 样式 —— 导航窗格/书签/目录域都靠样式识别，
-    只设字号不算标题。字号按 md 规格覆盖（18/14/12pt），颜色深色，保持「看起来一样」。"""
+    只设字号不算标题。字号按 md 规格覆盖（18/14/12pt），颜色深色，保持「看起来一样」。
+    同时挂书签，目录页的超链接跳过来。"""
     p = doc.add_paragraph(style="Heading %d" % level)
+    _BM_ID[0] += 1
+    _add_bookmark(p, _bookmark_name(len(_TOC_HEADINGS)), _BM_ID[0])
+    _TOC_HEADINGS.append((level, text))
     r = p.add_run(text)
     r.font.size = Pt(size)
     r.font.bold = True
@@ -196,6 +274,43 @@ while i < len(lines):
 # 页脚：标题取文档第一个 "# " 行（没有则留空，只放页码）
 _title = next((ln[2:].strip() for ln in lines if ln.startswith("# ")), "")
 _setup_footer(doc, _title)
+
+# ── 目录页：把正文 body 挪到新 doc，目录插到最前 ──
+if _TOC_HEADINGS:
+    body_children = list(doc.element.body)
+    new_doc = Document()
+    # 同步页面/样式设置
+    nsec = new_doc.sections[0]
+    nsec.page_width, nsec.page_height = sec.page_width, sec.page_height
+    for a in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
+        setattr(nsec, a, getattr(sec, a))
+    # 把旧 doc 的样式表整体搬过去：styles part 的 root 就是 styles element，直接 deepcopy 替换
+    from copy import deepcopy as _dc
+    sp_new = new_doc.part._styles_part
+    sp_old = doc.part._styles_part
+    sp_new._element = _dc(sp_old._element)
+    # 样式元素换掉后需要让 doc.styles 重新绑定（懒加载）——直接赋值新 doc 的 styles 缓存
+    new_doc.__dict__.pop('_styles', None)
+    # 新 doc 的 body 清空（保留它自己的 sectPr），然后先放目录，再放旧 body 子元素
+    _own_sect = new_doc.element.body.find(qn("w:sectPr"))
+    for child in list(new_doc.element.body):
+        if child is _own_sect:
+            continue
+        new_doc.element.body.remove(child)
+    globals()["doc"] = new_doc          # build_toc_page 用全局 doc
+    build_toc_page(_TOC_HEADINGS)       # 目录页 + page break 插在 new_doc 最前（sectPr 之前）
+    # 旧的正文元素按顺序插到 sectPr 之前
+    _sect = new_doc.element.body.find(qn("w:sectPr"))
+    for child in body_children:
+        if child.tag == qn("w:sectPr"):
+            continue                    # 旧 sectPr 带旧 footer rId，丢弃
+        if _sect is not None:
+            _sect.addprevious(child)
+        else:
+            new_doc.element.body.append(child)
+    # 页脚：新 doc 的 section 需要重新挂页脚（旧 doc 的 footer 关系不在新包里，要重建）
+    _setup_footer(new_doc, _title)
+    doc = new_doc
 
 doc.save(DST)
 print("saved:", DST)
