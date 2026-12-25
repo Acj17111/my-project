@@ -1,8 +1,8 @@
 # 项目长期记忆
 
 > 过程细节见 `.workbuddy/memory/YYYY-MM-DD.md`。本文件只放**跨会话必须记住**的约定、事实与陷阱。
-> 2026-12-12 首次精简（24796 → 22941）；2026-12-14 二次精简（27523 → 约 15KB）；2026-12-25 三次精简（29344 → 16.3KB）：16 条已闭环欠账压成 3 行「仍未闭环」、GitHub/行尾两节去冗。
-> 本文件有注入上限，**新增内容前先想能否替换而非追加**；超出会被静默截断。
+> 精简史：2026-12-12 → 2026-12-14 → 2026-12-25（29344 → 16.7KB）：欠账压成 5 行、删 GitHub 已闭环节、行尾节去冗。
+> **本文件有注入上限（约 16.7KB 即会被截断）**，新增前先想能否替换而非追加。
 
 ---
 
@@ -264,7 +264,7 @@ POST /api/flow/contracts/{id}/(sign|return)
 ## 九、脚本副作用检查（M-2，verify_all 第 23 项）
 
 `npm run check:sideeffect`（定稿 md5 `225b1753`）+ `npm run check:sideeffect:selftest`。
-当前：脚本 61 / 有副作用 13 / 合规 13 / 缺失 0。
+当前：脚本 103 / 有副作用 15 / 合规 15 / 缺失 0（2026-12-25）。
 
 ### 判据要点（改之前必读文件头 ⑧⑨ 节）
 
@@ -352,23 +352,8 @@ npm run selftest      # 反向验证统一入口
 
 **新增/整篇改写文本文件后，提交前必须确认工作区是 CRLF**（Write 工具产出 LF；`git add --renormalize` 后无法通过提交纠正，只能写入时写对）。
 
-一键规范（先归一为 LF 再去重转 CRLF，避免 `\r\r\n`）：
-
-```bash
-python -c "
-import sys
-for f in sys.argv[1:]:
-    d=open(f,'rb').read().replace(b'\r\n',b'\n').replace(b'\r',b'\n')
-    open(f,'wb').write(d.replace(b'\n',b'\r\n'))
-"  <文件...>
-```
-
-判定（`w/crlf` 才算对，`attr/` 是声明不算数）：
-
-```bash
-git -c core.quotepath=false ls-files --eol <文件>   # 看第 2 列 w/
-npm run check:eol                                    # 收尾必跑
-```
+一键规范：读入 → `.replace(b'\r\n',b'\n').replace(b'\r',b'\n')` → 写回 `.replace(b'\n',b'\r\n')`（先归一为 LF 再转 CRLF，避免 `\r\r\n`）。
+判定 `git -c core.quotepath=false ls-files --eol <文件>` 看第 2 列 **w/crlf**（`attr/` 只是声明不算数）；收尾必跑 `npm run check:eol`。
 
 **配套**：`scripts/check_eol_convention.mjs`（只读，`--json/--list/--strict`）、`scripts/ci_check_eol.sh`、
 `.github/workflows/eol.yml`（**刻意不加 paths 过滤**）。`npm run check:eol[:strict|:json]`。当前 `w/crlf 470 / w/lf 3 / 0 mixed`。
@@ -393,18 +378,7 @@ npm run check:eol                                    # 收尾必跑
 
 ---
 
-## 十四、GitHub 现状（2026-12-15 已闭环）
-
-已闭环：推送与默认分支链路已打通，不再重查。
-
-- gh CLI 在 C:/Program Files/GitHub CLI/gh.exe；会话 PATH 常不含，调用用完整路径。
-- 登录用 PAT（device flow 走不通）；token 只行内使用。
-- 默认分支曾由 main 改 master（2026-12-15）；实际分支以 git branch --show-current 为准。
-- 历史结论：剪贴板与用户共享；用户跑命令、助手读结果无效的根因是进程与文件系统视图隔离。
-
----
-
-## 十五、配置项模式：`policyFlags`（只增不覆盖）
+## 十四、配置项模式：`policyFlags`（只增不覆盖）
 
 **约定**：新增可配置业务阈值一律挂 `store.data.policyFlags.<name>`，**不覆盖、不迁移历史数据**；
 读取侧给默认值，写入侧只做合法性校验（不写默认值，保持「未配置」可区分）。
@@ -425,7 +399,7 @@ npm run check:eol                                    # 收尾必跑
 
 ---
 
-## 十六、已知欠账（只列仍未闭环）
+## 十五、已知欠账（只列仍未闭环）
 
 | # | 项 | 状态 |
 |---|---|---|
@@ -440,7 +414,7 @@ npm run check:eol                                    # 收尾必跑
 
 ---
 
-## 十七、WPS 迁移兼容检查（2026-12-25 全部完成）
+## 十六、WPS 迁移兼容检查（2026-12-25 全部完成）
 
 **背景**：219 份 docx 要迁到 WPS，先做兼容检查与清理。
 
