@@ -3,7 +3,7 @@
 import re, sys
 from docx import Document
 from docx.shared import Pt, RGBColor, Cm, Mm
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
@@ -19,6 +19,48 @@ for attr in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
     setattr(sec, attr, Mm(17))
 # 可用正文宽度（twips）：A4 11906 - 2*17mm(963*2) ≈ 9980
 CONTENT_W_DXA = int((sec.page_width - sec.left_margin - sec.right_margin) / 635)  # EMU->twips: 1 twip=635 EMU
+
+# ═══════════ 页脚 + 页码 ═══════════
+# 版式（与 md2pdf 的页脚约定对齐）：
+#   页脚分左右两段：左侧文档标题（小号灰字），右侧「第 N 页 / 共 M 页」。
+#   用「右对齐制表位」把页码推到右边缘；页码是 Word 域（PAGE / NUMPAGES），
+#   在 Word 里打开会自动更新，不是写死的数字。
+def _add_field(par, instr, size=8.5, color=None):
+    """在段落里插入一个 Word 域（如 PAGE / NUMPAGES）。"""
+    r1 = par.add_run(); fc1 = OxmlElement("w:fldChar"); fc1.set(qn("w:fldCharType"), "begin"); r1._r.append(fc1)
+    r2 = par.add_run(); it = OxmlElement("w:instrText"); it.set(qn("xml:space"), "preserve"); it.text = " %s " % instr; r2._r.append(it)
+    r3 = par.add_run(); fc2 = OxmlElement("w:fldChar"); fc2.set(qn("w:fldCharType"), "separate"); r3._r.append(fc2)
+    r4 = par.add_run("1")
+    r5 = par.add_run(); fc3 = OxmlElement("w:fldChar"); fc3.set(qn("w:fldCharType"), "end"); r5._r.append(fc3)
+    for r in (r1, r2, r3, r4, r5):
+        r.font.size = Pt(size)
+        if color:
+            r.font.color.rgb = RGBColor.from_string(color)
+    return par
+
+def _setup_footer(doc, title):
+    """配置页脚：左侧标题 + 右侧「第 N 页 / 共 M 页」（Word 域）。"""
+    sec = doc.sections[0]
+    f = sec.footer
+    f.is_linked_to_previous = False
+    par = f.paragraphs[0]
+    par.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    # 右对齐制表位 = 正文宽度（页脚可用宽度），让页码贴右边缘
+    par.paragraph_format.tab_stops.add_tab_stop(sec.page_width - sec.left_margin - sec.right_margin, WD_TAB_ALIGNMENT.RIGHT)
+    if title:
+        r = par.add_run(title + "\t")
+        r.font.size = Pt(8.5)
+        r.font.color.rgb = RGBColor.from_string("6B7280")
+    else:
+        r = par.add_run("\t"); r.font.size = Pt(8.5)
+    r = par.add_run("第 "); r.font.size = Pt(8.5); r.font.color.rgb = RGBColor.from_string("6B7280")
+    _add_field(par, "PAGE", size=8.5, color="6B7280")
+    r = par.add_run(" 页 / 共 "); r.font.size = Pt(8.5); r.font.color.rgb = RGBColor.from_string("6B7280")
+    _add_field(par, "NUMPAGES", size=8.5, color="6B7280")
+    r = par.add_run(" 页"); r.font.size = Pt(8.5); r.font.color.rgb = RGBColor.from_string("6B7280")
+    # 页脚与正文留一点间距
+    sec.footer_distance = Mm(12.5)
+    return f
 # 基础字体（中文）
 st = doc.styles["Normal"]
 st.font.name = "Microsoft YaHei"
@@ -137,6 +179,10 @@ while i < len(lines):
     if ln.startswith(">"):
         add_para(ln.lstrip("> ").strip(), color="57606A"); i += 1; continue
     add_para(ln); i += 1
+
+# 页脚：标题取文档第一个 "# " 行（没有则留空，只放页码）
+_title = next((ln[2:].strip() for ln in lines if ln.startswith("# ")), "")
+_setup_footer(doc, _title)
 
 doc.save(DST)
 print("saved:", DST)
