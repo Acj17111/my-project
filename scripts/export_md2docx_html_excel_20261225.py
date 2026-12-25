@@ -36,9 +36,18 @@ KEYS = ['变更说明', '变更摘要', '变更对比', '变更材料', '变更'
 
 
 def classify(name):
-    """从文件名归类；去掉日期/版本尾巴后按关键词首次出现位置取类型。"""
+    """从文件名归类；去掉日期/版本尾巴后按关键词首次出现位置取类型。
+
+    2026-12-25 补两条显式规则（原归「其他」）：
+      · `*_diff展开`（如 47d5dea_推送diff展开、78514eb_diff展开、cc19d7b_diff展开）→ 「diff展开」
+      · `T4T5*` 前缀（如 T4T5宿主注入接入验收步骤、T4T5注入验证…）→ 「T4T5」
+    """
     base = re.sub(r'_?\d{8}(?:_v\d+)?$', '', name.replace('.html', ''))
     base = re.sub(r'_?\d{8}-\d+$', '', base)
+    if 'diff展开' in base:
+        return 'diff展开'
+    if base.startswith('T4T5'):
+        return 'T4T5'
     hits = [k for k in KEYS if k in base]
     if not hits:
         return '其他'
