@@ -36,7 +36,7 @@
  *
  * ============ 核对项（6 步） ============
  *
- *   1  补录提交存在、且只新增 1 个 ci 报告文件（A output/post_push/ci-<S>.json）
+ *   1  补录提交存在、且新增 1..N 个 ci 报告文件（A output/post_push/ci-<S>.json，全部为报告）
  *   2  补录提交的父提交是「被补录提交」S（即它补录的是哪一次 push）
  *   3  报告内 files 与 S 实际改动的文件一致
  *   4  报告内 pushstate.detail 的 main @ <sha> 与 S 一致
@@ -183,12 +183,15 @@ function verifyOne(backfillSha) {
   const adds = files.filter((f) => f.status === 'A');
   const ciAdds = adds.filter((f) => /^output\/post_push\/ci-[0-9a-f]+\.json$/.test(f.file));
 
-  push('① 只新增 1 个 ci 报告文件', adds.length === 1 && ciAdds.length === 1,
-    adds.length === 1 && ciAdds.length === 1
-      ? `A ${ciAdds[0].file}`
+  // ① 新增 1..N 个 ci 报告（一次入库多份）；要求「新增的全部是 ci 报告」
+  const allAreCiReports = adds.length >= 1 && ciAdds.length === adds.length;
+  push('① 新增 1..N 个 ci 报告文件（新增项须全为报告）', allAreCiReports,
+    allAreCiReports
+      ? `A ${ciAdds.map((f) => f.file).join(', ')}`
       : `实际新增 ${adds.length} 个（其中 ci 报告 ${ciAdds.length} 个）：${adds.map((f) => f.file).join(', ') || '(无)'}`);
 
   res.reportFile = ciAdds[0] ? ciAdds[0].file : null;
+  res.reportFiles = ciAdds.map((f) => f.file);
 
   // ② 父提交
   const par = parentOf(full);
@@ -302,10 +305,10 @@ function main() {
   }
 
   if (ALL) {
-    // 从 git log 里找所有 ci: 补录 提交
+    // 从 git log 里找所有 ci: 补录 / ci: 入库 提交
     const log = (git(['log', '--format=%H %s']) || '').split('\n').filter(Boolean);
-    const targets = log.filter((l) => /ci: 补录/.test(l)).map((l) => l.split(' ')[0]);
-    if (targets.length === 0) { console.log('（没有找到 ci: 补录 提交）'); process.exit(0); }
+    const targets = log.filter((l) => /ci: (补录|入库)/.test(l)).map((l) => l.split(' ')[0]);
+    if (targets.length === 0) { console.log('（没有找到 ci: 补录 / ci: 入库 提交）'); process.exit(0); }
     const results = targets.map((t) => verifyOne(t));
     if (JSON_OUT) console.log(JSON.stringify(results, null, 2));
     else for (const r of results) printHuman(r);
