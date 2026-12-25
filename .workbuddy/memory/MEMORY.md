@@ -1,7 +1,7 @@
 # 项目长期记忆
 
 > 过程细节见 `.workbuddy/memory/YYYY-MM-DD.md`。本文件只放**跨会话必须记住**的约定、事实与陷阱。
-> 2026-12-12 首次精简（24796 → 22941 字节）；2026-12-14 二次精简（27523 → 约 15KB）。
+> 2026-12-12 首次精简（24796 → 22941）；2026-12-14 二次精简（27523 → 约 15KB）；2026-12-25 三次精简（29344 → 16.3KB）：16 条已闭环欠账压成 3 行「仍未闭环」、GitHub/行尾两节去冗。
 > 本文件有注入上限，**新增内容前先想能否替换而非追加**；超出会被静默截断。
 
 ---
@@ -345,16 +345,12 @@ npm run selftest      # 反向验证统一入口
 3. **`git ls-files --eol` 前两列带 `i/` `w/` 前缀**，解析必须剥掉，否则全量误报。
 4. **`.gitattributes` 必须给自己开 eol=lf 例外**，否则在 `autocrlf=true` 机器上被转 CRLF。
 5. **`git clone /本地路径` 不走属性过滤器**，本地验证必须 `git clone "file:///绝对路径"`。
-6. **git 不会把「新写入的文件」转成 CRLF，只转「检出」**。实测：`printf 'a\nb\nc\n' > x.txt`
-   后仍是 3 个裸 LF；而 `rm README.md && git checkout -- README.md` 得到 229 行全 CRLF。
-   ⇒ **工作区行尾由写入方决定，不是 git 决定**。`core.autocrlf=true` 已在
-   `PortableGit/etc/gitconfig` 系统级开启，它只保证检出/提交时的归一化，不替新文件补 `\r`。
+6. **git 不替新写入的文件补 CRLF，只转检出**（`core.autocrlf=true` 已系统级开启，仅做检出/提交归一化）。
+   ⇒ **工作区行尾由写入方决定**。
 
 ### 写入侧铁律（2026-12-14 立规）
 
-**新增或整篇改写任何文本文件后，提交前必须确认工作区为 CRLF。**
-Write 工具产出 LF，`git add --renormalize` 之后再撤销不了（因为 blob 归一化后哈希不变、
-`git status` 变空，等于无法通过提交纠正），所以**只能在写入时就写对**。
+**新增/整篇改写文本文件后，提交前必须确认工作区是 CRLF**（Write 工具产出 LF；`git add --renormalize` 后无法通过提交纠正，只能写入时写对）。
 
 一键规范（先归一为 LF 再去重转 CRLF，避免 `\r\r\n`）：
 
@@ -399,18 +395,12 @@ npm run check:eol                                    # 收尾必跑
 
 ## 十四、GitHub 现状（2026-12-15 已闭环）
 
-**已修完（不再重查）**：推送与默认分支链路已打通。
+已闭环：推送与默认分支链路已打通，不再重查。
 
-- `gh` CLI 已装：`C:\Program Files\GitHub CLI\gh.exe` 2.106.1，用户级+系统级 PATH 均有；
-  会话 PATH 不含才是常态（进程启动快照问题），**调用一律用完整路径** `& 'C:\Program Files\GitHub CLI\gh.exe' …`。
-- 兜底：`$PROFILE`（纯 ASCII！）+ `~/.bashrc` 各写一份 PATH 补丁；PowerShell `CurrentUser=RemoteSigned`。
-- 登录：**device flow 走不通**（`github.com` 不稳定，`unexpected EOF`）→ 用 **PAT**。
-- **仓库默认分支已改：`main` → `master`**（2026-12-15，PATCH `default_branch=master`，三方验证一致）。
-  本地 `origin/HEAD` 已指 `origin/master`，当前工作分支 = `master`，`main`/`master` 同指 `9bb90aa`。
-- token 只行内使用（`export GH_TOKEN=…`），未落盘；`gh auth status` 仍为未登录（未做交互登录）。
-
-**历史结论（仍有效）**：助手在隔离沙箱里，**剪贴板（PowerShell `Get-Clipboard` 可读）与用户共享**是例外；
-「用户跑命令、助手读结果」模式无效的根因是进程/文件系统视图隔离，不是剪贴板。
+- gh CLI 在 C:/Program Files/GitHub CLI/gh.exe；会话 PATH 常不含，调用用完整路径。
+- 登录用 PAT（device flow 走不通）；token 只行内使用。
+- 默认分支曾由 main 改 master（2026-12-15）；实际分支以 git branch --show-current 为准。
+- 历史结论：剪贴板与用户共享；用户跑命令、助手读结果无效的根因是进程与文件系统视图隔离。
 
 ---
 
@@ -435,28 +425,27 @@ npm run check:eol                                    # 收尾必跑
 
 ---
 
-## 十六、已知欠账
+## 十六、已知欠账（只列仍未闭环）
 
 | # | 项 | 状态 |
 |---|---|---|
-| 1 | 前端菜单不按角色隐藏 | ✅ `61fdbca` + `8cfe394` |
-| 2 | 删档是物理删除 | ✅ `e7e377a` |
-| 3 | 屏 46 与 `WINDOW_MATRIX` 3 格偏差 | ✅ `diff_screen46` 改为实时解析设计稿 HTML |
-| 4 | 两套启动机制并存 | ✅ 2026-12-11 `02f52a1`，端到端实测通过 |
 | 5 | 回收站清理依赖重启 | ⚠ 无常驻定时器，需外部调脚本补跑 |
 | 6 | 回收站无「永久删除」与「批量恢复」按钮 | ⚠ 需产品确认 |
-| 7 | 6 个检查器缺自检 | ✅ `acb14b5`，覆盖率 100% |
-| 8 | `skeleton.js` 的 `S22_ROLES` 镜像常量 | ✅ 改名 `AGENT_ROSTER_ROLES`，`SCAN_DIRS` 扩到 `public`。**教训：只改名不够，扫描范围不含 public 时改了也看不见** |
-| 9 | `ARCHIVE_WRITE_ROLES` 形态校验 | ✅ `1ccb900`，4 条不变式。**不校验具体值**（业务裁决，写死可绕过） |
-| 10 | `flow.js` 死兜底清理 | ✅ `b876532`，1029→985 行。⚠ 删后 `check_same_defs` 第一项 12 组比对**退化为恒真**，只剩「导出缺失」有效。要恢复降级能力**不要重抄常量**，应启动即失败 |
-| 11 | M-1 案例表补「该放的放」 | ✅ 20 条，放行侧 0→4 条 |
-| 12 | QA 48 条 fixture 并入 CI | ✅ `8f864b0`，10→49 条探针 |
-| 13 | br 标签双重身份 | ✅ `has_angle_suspect` 挖代码块 + `ALLOW_HTML` 白名单 |
-| 14 | `ANGLE_HINT` 漏汉字尖括号 | ✅ `RE_ANY_TAG` 拆两支 |
-| 15 | GitHub 推送未完成 | ✅ 2026-12-15 已推送并改默认分支，见 §十四 |
-| 16 | `gh` CLI | ✅ 已装，完整路径 `C:\Program Files\GitHub CLI\gh.exe`，见 §十四 |
 | 17 | `PUT /archives/{id}`、`POST sign`、`POST signature` 缺**判别性**断言 | ⚠ 现只有「有权/无权」二分，无法区分端点是否真传了 `window` |
-| 18 | `docs/48屏与API对照表` L115/190/293 仍写「无任何落点」 | ✅ 有意保留为历史陈述；L116 新增「当前实现见 `engine.js`」备注行（`01789c6`） |
 | 19 | 非 Windows 实测未做 | ⚠ `wsl.exe` 双重拦截、docker/podman 未装 |
 | 20 | `docs/GitHub推送排查记录_20261212.docx` 有未提交改动 | ⚠ 双方约定不动 |
-- 改动 `.mjs`/`.js`/`.md` 等文本文件时，**保存/写入必须保持 CRLF**（`.gitattributes` 里 `*.mjs text eol=crlf`；`.gitattributes` 自身、`scripts/ci_check_eol.sh`、`dist/check-remotes` 为 LF 豁免）。落盘 LF 会被 `npm run check:eol` 拦截（exit 1）。批量写文件用 `newline='\r\n'` 或在写后跑 `npm run check:eol` 确认。
+
+> 其余 15 条（1–4、7–16、18）已 ✅ 闭环，细节见 git 历史与当日日志，不再占篇幅。
+> 教训摘要：`check_same_defs` 的 12 组比对已退化为恒真（`b876532`）——要恢复降级能力不要重抄常量，应启动即失败。
+
+---
+
+## 十七、WPS 迁移兼容检查（2026-12-25 全部完成）
+
+**背景**：219 份 docx 要迁到 WPS，先做兼容检查与清理。
+
+- **检查器**：`scripts/check_wps_compat_20261225.mjs`（只读、零依赖，8 项 C1–C8：文件完整性 / A4 / 页边距 / 字体 / 表格固定列宽 / TOC+PAGE+NUMPAGES+书签 / Heading 样式 / 图片）。用法：全量无参、--list、--json、或传文件；退出码 0 通过 / 1 FAIL / 2 环境。
+- **结果**：219 PASS / 0 WARN / 0 FAIL（初检 3 PASS / 216 WARN）。
+- **关键做法**：md_to_docx_simple_20261222.py 重生成（A4 + 17mm + 浅灰表头 + 按内容列宽 + 目录页 TOC 域 + 页脚 PAGE/NUMPAGES + Heading 1/2/3）；C5 判据放宽为「tblLayout=fixed 也算固定列宽」（原只认 tblGrid 非均分，2 列表格内容等宽被误报）；两个无 md 的测试 docx（_angtest/_at）直接改 XML 加 Heading 1。
+- **报告**：docs/WPS迁移兼容检查报告_20261225_v1.*、docs/WPS迁移兼容检查_复跑命令与提交链_20261225_v1.*（三件套）。
+- **提交链**：71a5e82（脚本）→ a4cb1a9（试转3）→ 299c107（批量210）→ ce867c9（C5 放宽）→ 61b2dd2（P3-14）→ 69ef341（测试docx）→ 959a159（报告）→ 341fd1e（复跑命令与提交链）；每步都有 ci: 补录。
