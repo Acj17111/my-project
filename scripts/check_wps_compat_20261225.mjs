@@ -11,7 +11,7 @@
  *   C3 页边距           四边 17mm 左右（窄边距在 WPS 里易与默认冲突）
  *   C4 字体             文档用到的字体是否在 WPS 常见内置集里（微软雅黑/黑体/等线等）；
  *                      不在 → WARN（WPS 会做字体替换，需人工确认）
- *   C5 表格              表数 + 是否用固定列宽（tblGrid 非均分）；固定列宽 → WPS 不易被自动压缩
+ *   C5 表格              表数 + 是否用固定列宽（tblLayout=fixed 或 tblGrid 非均分）；固定列宽 → WPS 不易被自动压缩
  *   C6 目录/域          是否有 TOC 域（`TOC \o`）、PAGE/NUMPAGES、bookmarkStart（跳转依赖）
  *   C7 导航样式          是否用 Heading 1/2/3（WPS 导航窗格 / 自动目录靠它）
  *   C8 图片              有图片则提示「建议嵌入型，不用浮动」（WPS 浮动定位与 Word 有差异）
@@ -172,22 +172,33 @@ function checkOne(file) {
       '本机装该字体，或在 WPS 里确认替换后样式');
   }
 
-  // C5 表格
-  const tblCount = pick(doc, /<w:tbl>/g).length;
+  // C5 表格（2026-12-25 放宽：`<w:tblLayout w:type="fixed">` 即固定布局 = 按内容定过列宽）
+  //   判据（任一满足即视为固定列宽，PASS）：
+  //     ① 该表 tblPr 里有 `w:tblLayout w:type="fixed"`（Word/WPS 均按 tblGrid 固定排版，不自动压缩）
+  //     ② tblGrid 存在且列宽非均分（按内容分配过）
+  //   均分（列宽全等）但 tblLayout 是 fixed 的：是「内容本身等宽」的合理结果（2 列表格两列
+  //   宽度相近），不算问题 —— 之前判 WARN 太严，2026-12-25 放宽。
+  const tbls = [...doc.matchAll(/<w:tbl>([\s\S]*?)<\/w:tbl>/g)].map((m) => m[1]);
+  const tblCount = tbls.length;
   if (tblCount === 0) {
     push('C5 表格', 'PASS', '无表格', '');
   } else {
-    const grids = [...doc.matchAll(/<w:tblGrid>(.*?)<\/w:tblGrid>/g)].map((m) => m[1]);
-    const fixed = grids.filter((g) => {
-      const ws = [...g.matchAll(/w:w="(\d+)"/g)].map((m) => Number(m[1]));
-      if (ws.length < 2) return false;
-      return !ws.every((v) => v === ws[0]); // 非均分 = 按内容分配过
-    }).length;
+    let fixed = 0;
+    for (const t of tbls) {
+      const isFixedLayout = /<w:tblLayout w:type="fixed"/.test(t);
+      const grid = t.match(/<w:tblGrid>(.*?)<\/w:tblGrid>/);
+      let contentWidth = false;
+      if (grid) {
+        const ws = [...grid[1].matchAll(/w:w="(\d+)"/g)].map((m) => Number(m[1]));
+        contentWidth = ws.length >= 2 && !ws.every((v) => v === ws[0]);
+      }
+      if (isFixedLayout || contentWidth) fixed++;
+    }
     // 表格文字用的字体大小是否过小（<8pt）
     const small = pick(doc, /<w:sz w:val="(1[0-5])"/g).length;
-    push('C5 表格', fixed === grids.length ? 'PASS' : 'WARN',
-      `${tblCount} 张表，${fixed}/${grids.length} 张为固定列宽${small ? `（有小字号 ${small} 处）` : ''}`,
-      fixed === grids.length ? '' : 'WPS 可能压缩均分列宽；打开后右键表格→取消自动调整');
+    push('C5 表格', fixed === tblCount ? 'PASS' : 'WARN',
+      `${tblCount} 张表，${fixed}/${tblCount} 张为固定列宽（tblLayout=fixed 或按内容分配）${small ? `（有小字号 ${small} 处）` : ''}`,
+      fixed === tblCount ? '' : 'WPS 可能压缩均分列宽；打开后右键表格→取消自动调整');
   }
 
   // C6 目录 / 域 / 书签
