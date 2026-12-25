@@ -99,6 +99,13 @@
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Status       # 只看当前状态
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Loop -Restart -IntervalSec 60
 #   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -Probe -Restart -IgnoreTids 24340   # 把已知空转噪声线程排除在主判据外
+#   powershell -NoProfile -File scripts/guard_editor_sdk.ps1 -SeedToken    # 把当前会话的 EDITOR_SDK_TOKEN + 端口落盘到 logs/engine-mcp.json
+#
+#   2026-12-25 · 计划任务环境（SYSTEM/S4U）跑不了探针的修法：
+#     · node 不在 PATH → 按 %USERPROFILE%\.workbuddy\binaries\node\versions\<ver>\node.exe 找；
+#     · EDITOR_SDK_TOKEN 只在 WorkBuddy 会话进程里 → 用 -SeedToken（或任何带 token 的运行）落盘到
+#       logs/engine-mcp.json，探针优先读它；端口同理（tencent-docs-engine.port / recent-port）。
+#     · -Probe 且 probe=unavailable 时，线程忙需「连续 2 轮」才判命中（busy-pending 首轮只记不杀）。
 #
 #   退出码：0 正常（无需重启/已重启成功） / 1 判定命中但未执行（DryRun） / 2 环境问题
 # ============================================================================
@@ -113,7 +120,9 @@ param(
   [int]$MaxRestarts = 3,  # 单次运行内最多重启次数（防死循环）
   [int]$WaitSec = 60,     # 杀后等新 PID 出现的秒数（2026-12-22: 20→60。实测杀到新 PID 37s，20s 必误判 restart-failed）
   [switch]$Probe,         # 启用探针判据（辅判据）+ 误命中抑制：探针失败判命中；线程忙但探针 ok 时抑制命中（仅当 node 可用）
-  [string[]]$IgnoreTids   # 白名单：逗号分隔的 TID 列表（如 "24340" 或 "24340,3300"）；命中的这些线程从主判据剔除（2026-12-22 加）
+  [string[]]$IgnoreTids,  # 白名单：逗号分隔的 TID 列表（如 "24340" 或 "24340,3300"）；命中的这些线程从主判据剔除（2026-12-22 加）
+  [int]$Port = 0,         # 探针端口显式覆盖（0=自动：持久化文件 → tencent-docs-engine.port → recent-port → 39099）
+  [switch]$SeedToken      # 只做一件事：把当前会话的 EDITOR_SDK_TOKEN + 端口写入 logs/engine-mcp.json，供计划任务用（2026-12-25 加）
 )
 
 $ErrorActionPreference = 'Stop'
@@ -197,28 +206,126 @@ function Append-Jsonl {
   try { ($obj | ConvertTo-Json -Depth 6 -Compress) | Add-Content $JSONL -Encoding UTF8 } catch { }
 }
 
+# ── 探针运行时（2026-12-25 加）：SYSTEM / S4U / 计划任务等非交互环境里，
+#    ① node 不在 PATH（装在 ~\.workbuddy\binaries\node\versions\<ver>\node.exe）；
+#    ② 鉴权 token 只存在于 WorkBuddy 会话进程的环境变量（User/Machine 级都没有）。
+#    所以探针要自带「node 绝对路径回退」和「从持久化文件读 port/token」；
+#    持久化文件由 guard 自己写（见 Persist-EngineInfo）：guard 在带 token 的会话里跑一次就落盘一次。
+#    文件位置在 logs/（.gitignore 已忽略 logs/，不进版本库）。
+$PORT_FILE_DEFAULT = Join-Path $env:USERPROFILE '.workbuddy\tencent-docs-engine.port'
+$MCP_FILE          = Join-Path $LOGS 'engine-mcp.json'   # 由 -SeedToken / 带 token 运行时写入
+
+function Resolve-NodeExe {
+  # 先 PATH（交互会话里直接可用）；找不到则扫 %USERPROFILE%\.workbuddy\binaries\node\versions\*\node.exe。
+  $c = Get-Command node -ErrorAction SilentlyContinue
+  if ($c) { return $c.Source }
+  $base = Join-Path $env:USERPROFILE '.workbuddy\binaries\node\versions'
+  if (-not (Test-Path $base)) { return $null }
+  $cands = Get-ChildItem -Path $base -Directory -ErrorAction SilentlyContinue |
+    Where-Object { Test-Path (Join-Path $_.FullName 'node.exe') }
+  $cur = 'current'
+  $curPtr = Join-Path $base 'current'
+  if (Test-Path $curPtr) {
+    try { $v = (Get-Content $curPtr -Raw -Encoding ASCII).Trim(); if ($v) { $cur = $v } } catch { }
+  }
+  $pref = $cands | Where-Object { $_.Name -eq $cur } | Select-Object -First 1
+  if ($pref) { return (Join-Path $pref.FullName 'node.exe') }
+  $any = $cands | Sort-Object Name -Descending | Select-Object -First 1
+  if ($any) { return (Join-Path $any.FullName 'node.exe') }
+  return $null
+}
+
+function Get-EngineEndpoint {
+  # 返回 @{ port=; token= }；port 至少能读 tencent-docs-engine.port 或 recent-port；
+  # token 读 logs/engine-mcp.json（guard 落盘的）→ 环境变量兜底。
+  $port = $null; $token = ''
+  try {
+    if (Test-Path $MCP_FILE) {
+      $j = Get-Content $MCP_FILE -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($j.port) { $port = [int]$j.port }
+      if ($j.token) { $token = [string]$j.token }
+    }
+  } catch { }
+  if (-not $port) {
+    $pf = $env:TENCENT_DOCS_ENGINE_PORT_FILE
+    if (-not $pf) { $pf = $PORT_FILE_DEFAULT }
+    if ($pf -and (Test-Path $pf)) {
+      try { $v = (Get-Content $pf -Raw).Trim(); if ($v) { $port = [int]$v } } catch { }
+    }
+  }
+  if (-not $port) {
+    $rp = Join-Path $env:USERPROFILE '.workbuddy\.editor-sdk-recent-port.json'
+    if (Test-Path $rp) {
+      try { $j = Get-Content $rp -Raw -Encoding UTF8 | ConvertFrom-Json; if ($j.port) { $port = [int]$j.port } } catch { }
+    }
+  }
+  if (-not $token) {
+    $token = $env:EDITOR_SDK_TOKEN
+    if (-not $token) { $token = $env:editor_sdk_token }
+  }
+  if (-not $port) { $port = 39099 }
+  return @{ port = $port; token = [string]$token }
+}
+
+function Persist-EngineInfo {
+  # 把当前会话能看到的 port/token 落盘到 logs/engine-mcp.json（guard 自己用、下次计划任务可读）。
+  # 只在能拿到 token 时写（否则写空 token 没意义）。文件在 logs/ 下（git 忽略）。
+  $port = $null; $token = ''
+  if ($env:EDITOR_SDK_TOKEN) { $token = $env:EDITOR_SDK_TOKEN }
+  if ($env:editor_sdk_token) { $token = $env:editor_sdk_token }
+  if ($env:EDITOR_SDK_PORT) { try { $port = [int]$env:EDITOR_SDK_PORT } catch { } }
+  if (-not $port) {
+    $pf = $env:TENCENT_DOCS_ENGINE_PORT_FILE
+    if (-not $pf) { $pf = $PORT_FILE_DEFAULT }
+    try { if ($pf -and (Test-Path $pf)) { $v = (Get-Content $pf -Raw).Trim(); if ($v) { $port = [int]$v } } } catch { }
+  }
+  if (-not $token) { return $false }
+  if (-not $port) { $port = 39099 }
+  try {
+    (@{ port = $port; token = $token; updatedAt = (Get-Date).ToString('o') } | ConvertTo-Json -Compress) |
+      Set-Content -Path $MCP_FILE -Encoding UTF8
+    return $true
+  } catch { return $false }
+}
+
 function Probe-Sdk {
   # 走 node check_editor_sdk.mjs，只读；返回 {ok, reason}；探针跑不了（无 node/无脚本/输出不可解析）返回 $null。
   # ⚠️ 探针失败时脚本会把重试日志写 stderr 并以非 0 退出：全局 $ErrorActionPreference='Stop' 下
   #    原生命令的 stderr 会变成终止错误（NativeCommandError），被 catch 吃掉 → 误判成 unavailable。
   #    所以这里局部降为 Continue，只认 stdout 的 JSON（stdout 为空/非 JSON 才返回 $null）。
-  $node = Get-Command node -ErrorAction SilentlyContinue
+  $node = Resolve-NodeExe
   if (-not $node) { return $null }
   $probe = Join-Path $HERE 'check_editor_sdk.mjs'
   if (-not (Test-Path $probe)) { return $null }
+  # 端口/token：以持久化文件为准（计划任务环境里环境变量是空的）；并可通过 -Port 显式覆盖。
+  $ep = Get-EngineEndpoint
   $raw = ''
   $eap = $ErrorActionPreference
   $prevEnc = $null
+  $prevPort = $env:EDITOR_SDK_PORT
+  $prevPort2 = $env:editor_sdk_port
+  $prevTok = $env:EDITOR_SDK_TOKEN
+  $prevTok2 = $env:editor_sdk_token
   try {
     $ErrorActionPreference = 'Continue'
     # node 输出 UTF-8；PS 5.1 默认按控制台代码页（GBK）解码会把 JSON 的中文拆坏导致引号被吞 → 解析失败。
     # 临时把控制台输出编码设为 UTF-8，读完即恢复。
     try { $prevEnc = [Console]::OutputEncoding; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
-    $raw = (& node $probe --json 2>$null | Out-String)
+    $wantPort = if ($Port -gt 0) { $Port } else { $ep.port }
+    $env:EDITOR_SDK_PORT = [string]$wantPort
+    if ($ep.token) { $env:EDITOR_SDK_TOKEN = $ep.token }
+    $env:editor_sdk_port = [string]$wantPort
+    if ($ep.token) { $env:editor_sdk_token = $ep.token }
+    $raw = (& $node $probe --json 2>$null | Out-String)
   } catch { return $null }
   finally {
     $ErrorActionPreference = $eap
     if ($null -ne $prevEnc) { try { [Console]::OutputEncoding = $prevEnc } catch { } }
+    # 恢复环境变量（不要把探针用的 port/token 泄漏给后续代码）
+    $env:EDITOR_SDK_PORT = $prevPort
+    $env:editor_sdk_port = $prevPort2
+    $env:EDITOR_SDK_TOKEN = $prevTok
+    $env:editor_sdk_token = $prevTok2
   }
   $raw = ($raw -as [string]).Trim()
   if (-not $raw) { return $null }
@@ -314,6 +421,11 @@ function Invoke-Round {
 
   $hitThread = $busy.Count -gt 0
   $ignoredConsole = if ($ignoredField.Count -gt 0) { " ignoredTids=$($ignoredDesc -join '; ')" } else { '' }
+  # 本轮 healthy（不忙）→ 清掉 pending 计数（连续计数要求「中间不中断」）
+  if (-not $hitThread) {
+    $st0 = Read-State
+    if (($st0.pendingBusyCount -as [int]) -gt 0) { $st0.pendingBusyCount = 0; $st0.pendingBusyPid = 0; Write-State $st0 }
+  }
   if (-not $hitThread -and -not $hitProbe) {
     $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'healthy'; pid = $proc.ProcessId; busy = @(); probe = $probeField }
     if (@($ignoredField).Count -gt 0) { Add-Member -InputObject $row -NotePropertyName ignoredTids -NotePropertyValue @($ignoredField) }
@@ -335,6 +447,34 @@ function Invoke-Round {
     Append-Jsonl $row
     Write-Host "[guard] $(Now-Local) 抑制命中：线程高占用（$($busyDesc -join '; ')）但探针 ok —— 视为正常重负载，不判命中$probeConsole$ignoredConsole"
     return 0
+  }
+
+  # 【兜底 · 探针 unavailable 时防误判】（2026-12-25 加，方案 C）
+  #   背景：计划任务（SYSTEM）环境里扫不到 node / 没有 token → 探针恒 unavailable。此前这会
+  #   让「抑制分支」永远失效，于是任何短时高 CPU（文档转换/排版）都被当 busy-detected 并重启。
+  #   规则：当 -Probe 开启且 probe 为 unavailable 时，线程忙**不立即判命中**，要求**连续 2 轮**
+  #   （同一 PID）都检出忙线程才判命中；中间一轮 healthy 就清零。首次命中只记 busy-pending、
+  #   不重启；连续命中时沿用原有 by/result 流程（busy-detected → 重启）。
+  #   注意：探针能跑（ok / FAIL）时本兜底不生效，行为与原来完全一致。
+  if ($Probe -and ($probeField -eq 'unavailable') -and $hitThread) {
+    $st = Read-State
+    $prevPid = if ($null -ne $st.pendingBusyPid) { [int]$st.pendingBusyPid } else { 0 }
+    $prevCnt = if ($null -ne $st.pendingBusyCount) { [int]$st.pendingBusyCount } else { 0 }
+    if ($prevPid -eq $proc.ProcessId) { $prevCnt += 1 } else { $prevCnt = 1 }
+    $st | Add-Member -NotePropertyName pendingBusyPid -NotePropertyValue $proc.ProcessId -Force
+    $st | Add-Member -NotePropertyName pendingBusyCount -NotePropertyValue $prevCnt -Force
+    Write-State $st
+    if ($prevCnt -lt 2) {
+      $row = [pscustomobject]@{ ts = (Now-Iso); local = (Now-Local); result = 'busy-pending'; pid = $proc.ProcessId; by = 'thread'; busy = $busy; probe = $probeField; pendingCount = $prevCnt }
+      if (@($ignoredField).Count -gt 0) { Add-Member -InputObject $row -NotePropertyName ignoredTids -NotePropertyValue @($ignoredField) }
+      Append-Jsonl $row
+      Write-Host "[guard] $(Now-Local) 线程忙但探针 unavailable（第 $prevCnt/2 轮）—— 不立即判命中，继续观察$probeConsole$ignoredConsole"
+      return 0
+    }
+    # 连续 2 轮命中 → 清零计数后按正常命中流程处理
+    $st.pendingBusyCount = 0
+    $st.pendingBusyPid = 0
+    Write-State $st
   }
 
   # 命中（主判据或辅判据任一）：by = 命中来源，result 沿用既有枚举
@@ -400,6 +540,22 @@ function Invoke-Round {
 
 # ── 入口 ──────────────────────────────────────────────────────────────────
 $script:runId = [guid]::NewGuid().ToString('N').Substring(0, 8)
+
+# -SeedToken：只把当前会话的 EDITOR_SDK_TOKEN + 端口落盘，不跑检测、不杀进程。
+if ($SeedToken) {
+  $ok = Persist-EngineInfo
+  if ($ok) {
+    $ep0 = Get-EngineEndpoint
+    Write-Host ("[guard] 已写入 " + $MCP_FILE + "（port=" + $ep0.port + "，token 长度 " + $ep0.token.Length + "）")
+    exit 0
+  }
+  Write-Host "[guard] 当前会话没有 EDITOR_SDK_TOKEN，无法落盘（-SeedToken 需在带 token 的会话里跑）"
+  exit 2
+}
+
+# 带 token 的会话（例如手动跑、或 -Loop 从用户会话启动）顺手落盘一次；
+# 计划任务环境里没有 token，此调用直接返回 false，不影响主流程。
+$null = Persist-EngineInfo
 
 if ($Status) {
   $procs = Get-EditorSdk
