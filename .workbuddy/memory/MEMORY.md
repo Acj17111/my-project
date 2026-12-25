@@ -232,6 +232,8 @@ POST /api/flow/contracts/{id}/(sign|return)
 | 33/36 文件都「挂死」在 118s | 是**我自己 `timeout` 命令**的截断，不是死锁，见下 |
 | U 盘「未检测到」 | `Win32_LogicalDisk DriveType==2` 不可靠（本机四盘全报 `Network`）。**正确判据**：`Get-Disk | Where BusType -eq 'USB'` 找物理盘 → `Get-Partition` 取盘符。`F:` 是 SSK SHE088 移动硬盘分区 |
 
+**补录报告范围取错（2026-12-25）**：多提交推送后用 `--base <上次补录提交> --after <S>` 生成报告，range 会横跨前面提交（本次多带出 `c1c1bf5` 改的 `docs/5条未决…md`），`verify_ci_backfill` ③ 报 `报告 files 与 S 实际改动一致` FAIL。**规则：`--base` 取被补录提交的父（`<S>^`，或直接不带参数走默认 `HEAD~1..HEAD`），不要用上一个 `ci:` 补录提交当 base**；报告 `files` 必须与 `git show --name-status <S>` 完全一致。
+
 **把外部超时当成程序挂死（2026-12-14 重要事故）**：为「`test_online_smoke` 挂死」做了 40+ 次二分，全错。
 三个判据错误：① 不同规模都整齐停在**同一时间点** = 超时上限特征，真死锁耗时会参差 —— **先怀疑超时，再怀疑死锁**；
 ② 「CPU 停滞 2.1s」可能是**子进程**的累计 CPU，不是 runner 的；③ 文件顺序推错（见 §六），二分从根上不成立。
