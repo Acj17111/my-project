@@ -805,6 +805,19 @@ def build(md_path, do_convert=True, use_cache=None):
         except Exception as e:
             print('      页脚距修正失败:', type(e).__name__, e)
 
+    # 【2026-12-25】修 WPS 兼容 C5/C7：convert_doc 的 heading styleId 是 Hex 化的
+    #   （000005 等，Word/WPS 按 w:name 认但检查器认字面量 Heading1），表格全为
+    #   tblLayout=autofit。转后统一把 heading 1/2/3 改成 Heading1/2/3（按 styles.xml 的
+    #   w:name 反查，不写死 id）、tblLayout 改成 fixed。不修的话 check_wps_compat 报 WARN。
+    if _conv_ok and os.path.exists(docx_path):
+        try:
+            from fix_docx_wps_layout_20261225 import rewrite as _fix_wps
+            _st_wps, _msg_wps = _fix_wps(docx_path)
+            if _st_wps == 'fixed':
+                print('      WPS C5/C7 规范:', _msg_wps)
+        except Exception as e:
+            print('      WPS C5/C7 规范失败:', type(e).__name__, e)
+
     # 解析转换器自带的 verify，拿到「标题样式绑定 / 目录域 / 内容缺失」
     verify = {}
     try:
