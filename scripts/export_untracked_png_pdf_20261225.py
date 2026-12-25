@@ -95,8 +95,9 @@ def main():
             Paragraph(str(r[4] or ''), S_TD),
             Paragraph(str(r[5] or ''), S_TD),
         ])
-    data.append([Paragraph('合计', S_TH), Paragraph('', S_TH), Paragraph(f'{total:,}', S_TH),
-                 Paragraph('', S_TH), Paragraph('', S_TH), Paragraph(f'{n} 个文件', S_TH)])
+    S_TOTAL = ParagraphStyle('tot', fontName='YHB', fontSize=7.4, leading=10, textColor=colors.HexColor('#1F3864'))
+    data.append([Paragraph('合计', S_TOTAL), Paragraph('', S_TOTAL), Paragraph(f'{total:,}', S_TOTAL),
+                 Paragraph('', S_TOTAL), Paragraph('', S_TOTAL), Paragraph(f'{n} 个文件', S_TOTAL)])
 
     col_w = [10 * mm, 101 * mm, 16 * mm, 55 * mm, 32 * mm, 71 * mm]
     if sum(col_w) > (W - 2 * margin):
