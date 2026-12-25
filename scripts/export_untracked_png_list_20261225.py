@@ -32,7 +32,7 @@ OUT_XLSX = BASE + '.xlsx'
 OUT_CSV = BASE + '.csv'
 OUT_TXT = BASE + '.txt'
 
-HEADERS = ['序号', '路径', '大小(B)', '分组', '忽略规则', '备注']
+HEADERS = ['排名', '序号', '路径', '大小(B)', '分组', '忽略规则', '备注']
 
 # 备注映射：按路径前缀/目录给一句说明用途（无匹配用默认）
 def note_of(path, group, rule):
@@ -88,7 +88,12 @@ def collect():
             group = '/'.join(segs[:2])
         rule = ignored_rule(p)
         rows.append([i, p, size, group, rule, note_of(p, group, rule)])
-    return rows
+    # 按大小降序重排（大在前），排名 = 第几名；序号保留原字典序编号
+    rows.sort(key=lambda r: (-r[2], r[1]))
+    out = []
+    for rank, r in enumerate(rows, 1):
+        out.append([rank] + r)
+    return out
 
 
 def write_xlsx(rows):
@@ -115,14 +120,14 @@ def write_xlsx(rows):
     n = len(rows)
     total_row = n + 2  # 表头 1 行 + 数据
     ws.cell(row=total_row, column=1, value='合计')
-    ws.cell(row=total_row, column=3, value=f'=SUM(C2:C{n + 1})')
-    ws.cell(row=total_row, column=6, value=f'=COUNTA(A2:A{n + 1})&" 个文件 · 共 "&TEXT(C{total_row},"#,##0")&" B"')
+    ws.cell(row=total_row, column=4, value=f'=SUM(D2:D{n + 1})')
+    ws.cell(row=total_row, column=7, value=f'=COUNTA(A2:A{n + 1})&" 个文件 · 共 "&TEXT(D{total_row},"#,##0")&" B"')
     for c in range(1, len(HEADERS) + 1):
         cell = ws.cell(row=total_row, column=c)
         cell.font = Font(bold=True, color='2F5597')
         cell.fill = PatternFill('solid', fgColor='D9E2F3')
         cell.border = border
-        cell.alignment = right if c == 3 else Alignment(vertical='center')
+        cell.alignment = right if c == 4 else Alignment(vertical='center')
 
     note_row = total_row + 1
     note = ('17 个 PNG 全部位于 docs/ 之外，被 .gitignore 忽略，按设计不入库：'
@@ -139,14 +144,14 @@ def write_xlsx(rows):
         for c in range(1, len(HEADERS) + 1):
             cell = ws.cell(row=r, column=c)
             cell.border = border
-            if c in (1,):
+            if c in (1, 2):
                 cell.alignment = center
-            elif c == 3:
+            elif c == 4:
                 cell.alignment = right; cell.number_format = '#,##0'
             else:
                 cell.alignment = wrap
 
-    for col, w in zip('ABCDEF', [6, 78, 11, 40, 20, 40]):
+    for col, w in zip('ABCDEFG', [6, 6, 78, 11, 40, 20, 40]):
         ws.column_dimensions[col].width = w
     ws.freeze_panes = 'A2'
     ws.auto_filter.ref = f'A1:{get_column_letter(len(HEADERS))}{n + 1}'
@@ -167,7 +172,7 @@ def write_txt(rows):
         f.write('\t'.join(HEADERS) + '\n')
         for r in rows:
             f.write('\t'.join(str(x) for x in r) + '\n')
-        f.write('\t'.join(['合计', '', str(sum(r[2] for r in rows)), '', '', str(len(rows)) + ' 个文件']) + '\n')
+        f.write('\t'.join(['合计', '', '', str(sum(r[3] for r in rows)), '', '', str(len(rows)) + ' 个文件']) + '\n')
 
 
 def main():
@@ -176,7 +181,7 @@ def main():
     write_xlsx(rows)
     write_csv(rows)
     write_txt(rows)
-    total = sum(r[2] for r in rows)
+    total = sum(r[3] for r in rows)
     print(f'saved: {os.path.basename(OUT_XLSX)} / {os.path.basename(OUT_CSV)} / {os.path.basename(OUT_TXT)}')
     print(f'rows={len(rows)} total_bytes={total}')
 
