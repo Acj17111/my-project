@@ -172,20 +172,20 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、--only 是什么</a></li>
-<li><a href="#section-2">命令合集（整段复制）</a></li>
-<li><a href="#section-3">二、7 个组 id（可直接复制）</a></li>
-<li><a href="#section-4">三、四种写法（直接照抄）</a></li>
+<li><a href="#section-1">一、--only 是什么</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">命令合集（整段复制）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">二、7 个组 id（可直接复制）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">三、四种写法（直接照抄）</a><span class="toc-pg">1</span></li>
 <li><ol class="toc-list">
-<li><a href="#section-5">组合参数一览</a></li>
+<li><a href="#section-5">组合参数一览</a><span class="toc-pg">1</span></li>
 </ol></li>
-<li><a href="#section-6">四、常用组合（按场景挑）</a></li>
-<li><a href="#section-7">五、边界与坑（实测确认）</a></li>
+<li><a href="#section-6">四、常用组合（按场景挑）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">五、边界与坑（实测确认）</a><span class="toc-pg">1</span></li>
 <li><ol class="toc-list">
-<li><a href="#section-8">五·附：边界写法速查表（照着跑）</a></li>
+<li><a href="#section-8">五·附：边界写法速查表（照着跑）</a><span class="toc-pg">1</span></li>
 </ol></li>
-<li><a href="#section-9">六、退出码</a></li>
-<li><a href="#section-10">七、和 8 组门禁的关系</a></li>
+<li><a href="#section-9">六、退出码</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">七、和 8 组门禁的关系</a><span class="toc-pg">1</span></li>
 </ol>
 </nav>
 </section>
@@ -234,7 +234,7 @@ node scripts/ci_post_push_check.mjs --only eol
 <tr><td><code>--no-report</code></td><td>不写报告文件（钩子里用的就是它，避免脏工作区）</td></tr>
 <tr><td><code>--json</code></td><td>输出机器可读 JSON（含 <code>results</code> 数组）</td></tr>
 <tr><td><code>--quiet</code></td><td>只出结论行，不打印每组明细</td></tr>
-<tr><td><code>--base &lt;sha&gt;</code></td><td>指定比较基线（默认 <code>HEAD~1</code>）</td></tr>
+<tr><td><code>--base &lt;sha&gt;</code></td><td>指定比较基线（默认 <code>HEAD~1</code>）；补录报告时取<strong>被补录提交的父</strong>（<code>&lt;S&gt;^</code>），不要用上一个 <code>ci:</code> 补录提交</td></tr>
 <tr><td><code>--after &lt;sha&gt;</code></td><td>指定「被描述提交」（配合 <code>--base</code>，用于补录历史提交的报告）</td></tr>
 <tr><td><code>--help</code> / <code>-h</code></td><td>打印脚本头注里的完整用法</td></tr>
 </tbody></table>

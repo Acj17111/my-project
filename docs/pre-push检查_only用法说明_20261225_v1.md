@@ -118,7 +118,7 @@ node scripts/ci_post_push_check.mjs --only eol --no-report
 | `--no-report` | 不写报告文件（钩子里用的就是它，避免脏工作区） |
 | `--json` | 输出机器可读 JSON（含 `results` 数组） |
 | `--quiet` | 只出结论行，不打印每组明细 |
-| `--base <sha>` | 指定比较基线（默认 `HEAD~1`） |
+| `--base <sha>` | 指定比较基线（默认 `HEAD~1`）；补录报告时取**被补录提交的父**（`<S>^`），不要用上一个 `ci:` 补录提交 |
 | `--after <sha>` | 指定「被描述提交」（配合 `--base`，用于补录历史提交的报告） |
 | `--help` / `-h` | 打印脚本头注里的完整用法 |
 

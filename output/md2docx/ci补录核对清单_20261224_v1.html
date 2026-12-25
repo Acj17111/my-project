@@ -172,11 +172,11 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、背景</a></li>
-<li><a href="#section-2">二、核对项（6 步，脚本逐项判 PASS/FAIL）</a></li>
-<li><a href="#section-3">三、三条硬要求（补录前先做）</a></li>
-<li><a href="#section-4">四、用法</a></li>
-<li><a href="#section-5">五、已核对样本（2026-12-24）</a></li>
+<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、核对项（6 步，脚本逐项判 PASS/FAIL）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、三条硬要求（补录前先做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、用法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、已核对样本（2026-12-24）</a><span class="toc-pg">1</span></li>
 </ol>
 </nav>
 </section>
@@ -197,7 +197,7 @@ node scripts/verify_ci_backfill.mjs [--commit &lt;补录提交&gt; | --all] [--j
 <tbody>
 <tr><td>①</td><td>新增 1..N 个 ci 报告文件</td><td><code>A output/post_push/ci-&lt;S&gt;.json</code>（可多份，一次入库多份）；<strong>新增项须全为 ci 报告</strong></td></tr>
 <tr><td>②</td><td>父提交 / 报告名 sha 自洽</td><td>补录提交的父 = <code>S</code>；报告名 <code>ci-&lt;S&gt;.json</code> 的 sha 可解析成提交 <code>S</code></td></tr>
-<tr><td>③</td><td>报告 <code>files</code> 与 <code>S</code> 实际改动一致</td><td><code>report.files</code> == <code>git show --name-status S</code> 的非删除文件</td></tr>
+<tr><td>③</td><td>报告 <code>files</code> 与 <code>S</code> 实际改动一致</td><td><code>report.files</code> == <code>git show --name-status S</code> 的非删除文件；<strong>生成报告时 <code>--base</code> 取 <code>S</code> 的父（<code>&lt;S&gt;^</code>），不要用上一个 <code>ci:</code> 补录提交</strong>（否则 range 横跨多笔提交，③ FAIL）</td></tr>
 <tr><td>④</td><td>报告 <code>pushstate.detail</code> 的 sha 与 <code>S</code> 一致</td><td><code>main @ &lt;S&gt;；工作区干净</code></td></tr>
 <tr><td>⑤</td><td>summary 0 fail 且 7 项全 PASS/SKIP(可条件 SKIP)</td><td><code>fail==0 &amp;&amp; blockingFail==0</code>；5 项无条件 PASS（pushstate/defs/v2api/comment/sideeffect）；eol 仅「S 无文本改动」时可 SKIP；docs 仅「未改 docs/*.md」时可 SKIP（只改 docs 下 .docx/.pdf 渲染产物不算改文档源）</td></tr>
 <tr><td>⑥</td><td>补录提交已在 <code>origin/main</code> 历史里</td><td><code>git merge-base --is-ancestor &lt;补录&gt; origin/main</code> ✓</td></tr>

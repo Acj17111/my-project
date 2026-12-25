@@ -13,7 +13,9 @@
  *   0. 补录前先 `git fetch origin`（硬要求 #3；失败仅 WARN 不阻断）
  *   1. 扫描 output/post_push/ 下未跟踪（git status ??）的 ci-*.json，**一次性**全部
  *   2. 单个 commit（"ci: 入库 <sha…> 推送后校验报告（N 份）"）→ git push origin main
- *   3. 推送成功后自动执行 node scripts/ci_post_push_check.mjs --base HEAD~1 生成下一份报告
+ *   3. 推送成功后自动执行 node scripts/ci_post_push_check.mjs --base <S>^ --after <S> 生成下一份报告
+ *      （<S> = 刚推送的提交；--base 取被补录提交的父，不是上一个 ci: 补录提交——
+ *      这样 report.files 只含 S 自身改动，verify_ci_backfill ③ 才会一致）
  *      ci-<新HEAD>.json（转 CRLF）。新报告留给**下一次**批处理，不单开链条；
  *      循环不会自我生出无限提交，只有你再次运行本脚本才会入库它。
  *   4. 报告全部转为 CRLF（.gitattributes: *.json text eol=crlf）
@@ -123,7 +125,10 @@ function main() {
     // 3) 默认自动生成下一份报告（ci-<新HEAD>.json，转 CRLF），留给下一次批处理入库；
     //    新报告不自动提交，链条不会自我生出无限提交。--no-check 可关掉这一步。
     if (CHECK) {
-      const chk = sh('node', ['scripts/ci_post_push_check.mjs', '--base', 'HEAD~1'], { timeout: 240000 });
+      // --base 取被补录提交 S 的父（<S>^ = HEAD^，单提交范围），而不是上一个 ci: 补录提交；
+      //   否则 range 横跨多笔提交，report.files 会多出前面提交的文件，verify_ci_backfill ③ FAIL。
+      const pushedSha = sh('git', ['rev-parse', '--short', 'HEAD']).out;
+      const chk = sh('node', ['scripts/ci_post_push_check.mjs', '--base', `${pushedSha}^`, '--after', pushedSha], { timeout: 240000 });
       const saved = (chk.out.match(/报告已保存：(.+)/) || [])[1];
       const head = sh('git', ['rev-parse', '--short', 'HEAD']).out;
       if (chk.code !== 0) { console.error('[ERR] 推送后校验失败：\n' + (chk.out + chk.err).slice(-500)); process.exit(1); }
