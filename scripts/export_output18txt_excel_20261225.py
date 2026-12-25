@@ -146,6 +146,8 @@ def main():
         ws.column_dimensions[col].width = w
     ws.freeze_panes = 'A2'
     ws.auto_filter.ref = f'A1:{get_column_letter(len(headers))}{total_row - 1}'
+    # 打开时强制重算：合计行的 SUM/COUNTA 公式在 WPS/Excel 里自动刷新（否则部分查看器显示公式原文）
+    wb.calculation.fullCalcOnLoad = True
 
     wb.save(OUT)
     print(f'saved: {OUT} ({len(files)} 行)')
