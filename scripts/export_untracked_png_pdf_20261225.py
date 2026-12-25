@@ -96,10 +96,11 @@ def main():
             Paragraph(str(r[5] or ''), S_TD),
         ])
     S_TOTAL = ParagraphStyle('tot', fontName='YHB', fontSize=7.4, leading=10, textColor=colors.HexColor('#1F3864'))
-    data.append([Paragraph('合计', S_TOTAL), Paragraph('', S_TOTAL), Paragraph(f'{total:,}', S_TOTAL),
+    S_TOTAL_NUM = ParagraphStyle('totn', parent=S_TOTAL, alignment=2, wordWrap=None)
+    data.append([Paragraph('合计', S_TOTAL), Paragraph('', S_TOTAL), Paragraph(f'{total:,}', S_TOTAL_NUM),
                  Paragraph('', S_TOTAL), Paragraph('', S_TOTAL), Paragraph(f'{n} 个文件', S_TOTAL)])
 
-    col_w = [10 * mm, 101 * mm, 16 * mm, 55 * mm, 32 * mm, 71 * mm]
+    col_w = [9 * mm, 121 * mm, 18 * mm, 46 * mm, 29 * mm, 60 * mm]
     if sum(col_w) > (W - 2 * margin):
         scale = (W - 2 * margin) / sum(col_w)
         col_w = [w * scale for w in col_w]
