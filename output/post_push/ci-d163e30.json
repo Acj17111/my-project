@@ -1,0 +1,91 @@
+{
+  "ok": true,
+  "range": {
+    "before": "d163e30^",
+    "after": "d163e30",
+    "note": "--base d163e30^ --after d163e30",
+    "mode": "explicit"
+  },
+  "elapsedSec": 2.4,
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    ".gitignore",
+    ".workbuddy/memory/MEMORY.md",
+    "output/post_push/archive/ci-3f4675f.json",
+    "output/post_push/archive/ci-49e3534.json",
+    "output/post_push/archive/ci-b2b7089.json",
+    "output/post_push/archive/ci-bd76bc1.20261223-225640.json",
+    "output/post_push/archive/ci-e337083.json",
+    "scripts/ci_report_loop.mjs"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ d163e30；被描述提交 d163e30；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "7 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "本次改动不在 docs/ 下（8 个非文档目录文件）：文档目录内容未动，文档内容检查跳过（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
