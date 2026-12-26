@@ -82,115 +82,37 @@ PID 统一 `logs/service.pid`。计划任务 `Backend-HTTP-Autostart-Ensure` →
 
 ## 三、权限体系：三套矩阵 + 一条开关
 
-| 组件 | 位置 | 角色数 | 作用端点 |
-|---|---|---|---|
-| `MATRIX`（旧资源矩阵） | `auth.js:23` | 5 | `RESOURCES` 通用 CRUD（`engine.js:5329` 起） |
-| `ARCHIVE_MATRIX`（档案 81 格） | `auth.js:236` | 9 | 所有档案类端点（`authorizeV2` 第 ⑦ 步） |
-| `WINDOW_MATRIX`（窗口 40 格） | `window_acl.js:73` | 8 | 3 窗口 + 2 资源（第 ⑧ 步，需 `spec.window`） |
-
-旧 `MATRIX` 与 `WINDOW_MATRIX` **不叠加**（无交集）。真正叠加在 `authorizeV2` 内：**`canWindow` ∧ `canArchive`**。
-
-**`policyFlags.windowAcl`**：代码默认 `false`（`engine.js:757`），改 `true` 会让 6 个测试变红
-（它们锁定「监理/设计可读材料清单」这类启用后被收紧的行为）。**决定：默认值不动，只改云端值。** 云端当前 `true`。
-启停 `node scripts/enable_window_acl_20261207.mjs [--apply|--disable]`。
-
-窗口矩阵现状 `w=20 / r=12 / null=8`，与屏 46 设计稿 0 格不一致；启用后实际新增 403 仅 3 处
-（设计师/监理员/劳务施工 失去 `/api/materials`）。
-
-设计稿在 `temp_20261201_01/index.html`，**已纳入独立 git 仓库**
-（`C:/Users/Administrator/Documents/Trae-CN/temp_20261201_01`，只跟踪 index.html + styles.css，LF）。
-
-### 3.1 接入窗口准入的端点（15 个）
-
-`949be14`（8 主）+ `624b424`（6 子路径 + 1 签署回传）。
-
-- **按路径固定列**（`windowOf`）：materials→`mat_budget`、progress/archive.daily/flow.plans→`build_log`、flow.quotes→`eng_budget`
-- **按 type 动态**（`windowForArchiveType`）：`/api/archives`、`/api/flow/contracts`、`/api/v2/contracts/{id}/*`
-- **子路径端点**：
-
-```
-POST /api/archives/{id}/files          挂附件
-POST /api/archives/{id}/archive        归档
-GET|DELETE /api/archives/{id}          单条读/删
-GET  /api/v2/contracts/{id}/readonly   ← 是 /api/v2/ 不是 /api/flow/
-POST /api/v2/contracts/{id}/signature  ← 三个 action 共用正则，hit[2] 分流
-POST /api/v2/contracts/{id}/unlock
-POST /api/flow/contracts/{id}/(sign|return)
-```
-
-**新增端点必查**：传了 `type` 就必须配对传 `window`，否则档案层先拦、窗口层跳过，errCode 会因角色不同而不一致。
-
-### 3.2 错误码语义
-
-| errCode | 含义 | 排查方向 |
+| 组件 | 位置 | 作用端点 |
 |---|---|---|
-| `PERMISSION_DENIED` | **档案层**无权限 | `ARCHIVE_MATRIX` |
-| `WINDOW_ACCESS_DENIED` | **窗口层**进不了 | `WINDOW_MATRIX` |
-| `ADMIN_ONLY` | **职责限制**，设计如此 | 不是权限问题 |
-| `SCOPE_REQUIRED` | 缺 `projectId` | 调用方漏传 |
+| `MATRIX`（旧资源矩阵，5 角色） | `auth.js:23` | `RESOURCES` 通用 CRUD |
+| `ARCHIVE_MATRIX`（档案 81 格，9 角色） | `auth.js:236` | 所有档案类端点（authorizeV2 第 ⑦ 步） |
+| `WINDOW_MATRIX`（窗口 40 格，8 角色） | `window_acl.js:73` | 3 窗口 + 2 资源（第 ⑧ 步，需 `spec.window`） |
 
-`DELETE /api/archives/{id}` 是 `ADMIN_ONLY`（EP-41），前置使窗口层在该分支不可达 ——
-`windowAction` 必须保持三元 `method==='GET'?'r':'w'`，不可简化为常量。
+旧 `MATRIX` 与 `WINDOW_MATRIX` 不叠加；真正叠加的是 `canWindow ∧ canArchive`。
+**开关 `policyFlags.windowAcl`**：代码默认 `false`（`engine.js:757`，改 true 会让 6 个测试变红）；**默认值不动、只改云端值**（云端当前 true）。启停：`node scripts/enable_window_acl_20261207.mjs [--apply|--disable]`。
+**新增端点必查**：传了 `type` 就必须配对传 `window`（否则档案层先拦、窗口层跳过，errCode 因角色而异）。
+**错误码语义**：`PERMISSION_DENIED`=档案层、`WINDOW_ACCESS_DENIED`=窗口层、`ADMIN_ONLY`=职责限制、`SCOPE_REQUIRED`=缺 projectId。
+`DELETE /api/archives/{id}` 是 `ADMIN_ONLY` → `windowAction` 必须保持三元 `method==='GET'?'r':'w'`（不可简化为常量）。
+> 窗口矩阵现状 `w=20 / r=12 / null=8`；设计稿在独立仓库 `C:/Users/Administrator/Documents/Trae-CN/temp_20261201_01`。端点清单与 11 条裁决差异见 git 历史（`949be14`/`624b424`/`CONFLICTS`）。
 
 ---
 
 ## 四、菜单级准入（48 屏 × 角色）
 
-| 文件 | 作用 |
-|---|---|
-| `shared/screen_acl.js` | 48 屏准入表 + `canEnterScreen` / `screensOf` |
-| `GET /api/v2/meta/my-screens` | 按当前角色下发可进屏列表 |
-| `public/v2/skeleton.js` | 按白名单过滤 jump 下拉、跳过无权屏前进/后退 |
-
-**准入表放服务端**：按 `WINDOW_MATRIX` 推导，前端各存一份必然漂移。**只返回自己角色的**。
-
-### 三条设计原则（均踩过坑）
-
-① **工作台不能用窗口宽判**。屏 10/23/24/25/26 初版写 `window:xxx` 过宽（屏 10 八个角色全进）。
-工作台 = 该角色操作首页，不是数据窗口，必须显式白名单。
-② **角色合法性先于 grant 判定**（`{all:true}` 曾放行任意字符串）。
-③ **菜单不得比后端更严**。屏 46 设计稿标「平台治理」，但 `GET /api/v2/meta/permission-matrix`
-无任何 `authorizeV2`（`engine.js:4150`）→ 选全员可进。若确需仅管理员，**应改后端而不是只改菜单**。
-
+**准入表放服务端**（`shared/screen_acl.js` → `GET /api/v2/meta/my-screens`，按当前角色下发），前端各存一份必漂移；**只返回自己角色的**。
+**三条原则**：① 工作台不能用窗口宽判（必须显式白名单）② 角色合法性先于 grant 判定 ③ 菜单不得比后端更严（屏 46 标「平台治理」但无 `authorizeV2` → 全员可进；要收紧须改后端）。
 **分布**：业主 32 / 项管 27 / 供应商 17 / 设计师 17 / 劳务施工 13 / 监理员 12 / AI预算员 19 / AI资料员 20 / 管理员 48。
-
-`CONFLICTS` 记 11 条与设计稿差异的裁决（屏 36/39 依 Spec_B §六 加 PM、屏 26 靠菜单排掉供应商、屏 23 由 `window:drawings` 改为 `roles:[DESIGN]`）。
-
-**`go()` 不做准入校验** —— 手改 hash 仍渲染（后端 403）。**故意如此：前端拦不住，也不该冒充安全边界。**
+**`go()` 不做准入校验**（手改 hash 仍渲染，后端 403）——前端拦不住、也不该冒充安全边界。
 
 ---
 
 ## 五、档案软删除与回收站
 
-**单一读取入口**：新增任何读档案的代码一律走 `this.activeArchives()`（filter `!x.deletedAt`），不要直接 filter `d.archives`。
-
-**三个坑**：
-① **不要建在 `idx` 上** —— 有路径 `new OpsEngine` 后立刻查询，尚未 `buildRuntimeIndex`，`idx` 上 `undefined` → 查空。每次按需计算。
-② **路由顺序** —— `GET /api/archives/trash` 必须早于 `^/api/archives/([\w-]+)$`，否则 `trash` 被当 id。
-③ **附件判定故意不加 `deletedAt`**（`engine.js:1019/1052`）—— 已删档案的附件仍需正确归属。
-
-| 端点 | 用途 |
-|---|---|
-| `GET /api/archives/trash?projectId=` | 回收站（按删除时间倒序） |
-| `POST /api/archives/{id}/restore` | 恢复（ADMIN_ONLY，否则「能恢复不能删」不对称） |
-
-| 场景 | 行为 |
-|---|---|
-| 读已删档案 | **404**（对调用方「不存在」，不是 403） |
-| 删后重建同名 | **成功**（已删的不占唯一性） |
-| 恢复未删档案 | **409 `NOT_DELETED`** |
-| 恢复超保留期 | **410 `RETENTION_EXPIRED`** |
-| health 统计 | `archives` 只算活跃，另有 `trashArchives` |
-
-**保留期 90 天三处判定必须同口径**（`ARCHIVE_TRASH_RETENTION_DAYS`，`engine.js:78`，可环境变量覆盖）：
-① `purgeExpiredArchives` 否则集合只增不减；② `GET /trash` 过滤超期，否则「已过期却还能看见」；
-③ `restore` 超期返 410，否则「列表看不到、却能靠 id 恢复」。②③ 实时计算，不依赖①是否执行。
-
-**清理时两件级联**：删 `attachments` 里 `refType='archives'` 的关联（否则孤儿）+ 写 `ARCHIVE_PURGE` 审计（含条数与全部 id，是唯一追查依据）。
-
-**触发**（无常驻定时器）：启动时清理（`server/index.js` 的 `start()`，`listen` 之前，失败不阻止启动）
-+ `purge_archive_trash_20261207.mjs`（默认 dry-run）。**服务在跑时有覆盖风险，优先停服执行**。
-**诚实边界**：长期不重启则过期记录占空间，但**不会重新变成可见档案**。
+**单一读取入口**：读档案一律 `this.activeArchives()`（filter `!x.deletedAt`），不直接 filter `d.archives`。
+**三个坑**：① 不要在 `idx` 上建（`new OpsEngine` 后立刻查，`idx` 未 build → 查空）② `GET /api/archives/trash` 路由须早于 `^/api/archives/([\w-]+)$` ③ 附件判定故意不加 `deletedAt`。
+**行为**：读已删 404；删后重建同名成功；恢复未删 409 `NOT_DELETED`；恢复超期 410 `RETENTION_EXPIRED`；health `archives` 只算活跃另有 `trashArchives`。
+**保留期 90 天**（`ARCHIVE_TRASH_RETENTION_DAYS`，`engine.js:78`）三处同口径：`purgeExpiredArchives` / `GET /trash` 过滤 / `restore` 返 410（②③ 实时算，不依赖①是否执行）。
+**清理级联**：删 `attachments` 中 `refType='archives'` 关联 + 写 `ARCHIVE_PURGE` 审计。**触发**：启动时清理（`server/index.js` 的 `start()`，失败不阻止启动）+ `purge_archive_trash_20261207.mjs`（默认 dry-run，**服务在跑时有覆盖风险，优先停服执行**）。长期不重启只占空间、不会重新可见。
 
 ---
 
@@ -296,25 +218,14 @@ POST /api/flow/contracts/{id}/(sign|return)
 
 ## 十、文档三件套与转换陷阱
 
-所有 `docs/*.md` 都要配 `.docx` + `.pdf`，`verify_all` 检查齐全性、时效性、内容一致性。
-
+所有 `docs/*.md` 都要配 `.docx` + `.pdf`（`verify_all` 查齐全性/时效性/内容一致性）。
 ```bash
-python3 scripts/md2docx_batch.py docs/xxx.md                # 生成 docx（门禁 + 内容校验）
-python3 scripts/md2pdf.py docs/xxx.md docs/xxx.pdf "标题"    # 必须三个参数，漏传 IndexError
+python3 scripts/md2docx_batch.py docs/xxx.md                # 生成 docx
+python3 scripts/md2pdf.py docs/xxx.md docs/xxx.pdf "标题"    # 必须三个参数
 ```
-
-Python 必须用真解释器 `C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe`
-（`node scripts/xxx.py` 会报 `ERR_UNKNOWN_FILE_EXTENSION`）。
-
-**转换丢内容两个根因**：
-1. **`<br>` 被当 HTML 标签剥掉** → 表格内换行改用全角 `｜`
-2. **尖括号占位符**（`<对应 cmd>`）被当标签剥掉。体检只报 `缺失 N` 时先查这个。
-   - ⚠ **真正生效的是 `RE_ANY_TAG`，`ANGLE_HINT` 已是孤儿常量**
-   - 最稳写法：**占位符一律包反引号**（`` `<对应 cmd>` ``）
-   - `RE_ANY_TAG` ASCII 分支不收空格（否则 `<div class="x">` 绕过白名单），汉字分支允许空格
-
-**时效性检查**（`verify_all:547`）只比 mtime，改文件刷新 mtime 会打翻。
-正确策略：**`mtime = min(git 最后提交时间, 交付件 mtime)`**（用 `max()` 会造出新偏差）。
+Python 用真解释器 `C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe`（`node xxx.py` 会 `ERR_UNKNOWN_FILE_EXTENSION`）。
+**丢内容两因**：① `<br>` 被当 HTML 剥 → 表格内换行改用全角 `｜`；② 尖括号占位符（`<对应 cmd>`）被当标签剥 → **占位符一律包反引号**。真正生效的是 `RE_ANY_TAG`（`ANGLE_HINT` 是孤儿常量）。
+**时效性**（`verify_all:547`）只比 mtime → 正确策略 **`mtime = min(git 最后提交时间, 交付件 mtime)`**（用 max() 会造新偏差）。
 
 ---
 
@@ -336,72 +247,31 @@ npm run selftest      # 反向验证统一入口
 
 ## 十二、行尾（EOL）约定
 
-**约定：文本文件检出时用 CRLF，`.gitattributes` 自身与 Linux 可执行脚本保持 LF。**
-共 37 条：20 crlf / 3 lf / 12 binary / 2 linguist。
-
-- **3 条 `eol=lf` 例外**（**必须放在所有 crlf 规则之后**，后者覆盖前者）：
-  `dist/check-remotes`、`scripts/ci_check_eol.sh`、`.gitattributes`
-- **12 条 `binary`**：docx pdf xlsx xls png jpg jpeg gif ico zip genie exe
-
-### 关键事实
-
-1. **`eol` 只影响检出落盘，不改仓库 blob（永远 LF）**。461 文件转 CRLF 后 `git add -A` 只暂存 1 个文件，**不是漏提交**。
-2. **shebang + CRLF 陷阱**：`#!/bin/sh\r` 在原生 Linux 报 `bad interpreter`，
-   但 **Git Bash(MSYS) 有容错，本机测不出来** —— 唯一未实测的风险点。
-3. **`git ls-files --eol` 前两列带 `i/` `w/` 前缀**，解析必须剥掉，否则全量误报。
-4. **`.gitattributes` 必须给自己开 eol=lf 例外**，否则在 `autocrlf=true` 机器上被转 CRLF。
-5. **`git clone /本地路径` 不走属性过滤器**，本地验证必须 `git clone "file:///绝对路径"`。
-6. **git 不替新写入的文件补 CRLF，只转检出**（`core.autocrlf=true` 已系统级开启，仅做检出/提交归一化）。
-   ⇒ **工作区行尾由写入方决定**。
-
-### 写入侧铁律（2026-12-14 立规）
-
-**新增/整篇改写文本文件后，提交前必须确认工作区是 CRLF**（Write 工具产出 LF；`git add --renormalize` 后无法通过提交纠正，只能写入时写对）。
-
-一键规范：读入 → `.replace(b'\r\n',b'\n').replace(b'\r',b'\n')` → 写回 `.replace(b'\n',b'\r\n')`（先归一为 LF 再转 CRLF，避免 `\r\r\n`）。
-判定 `git -c core.quotepath=false ls-files --eol <文件>` 看第 2 列 **w/crlf**（`attr/` 只是声明不算数）；收尾必跑 `npm run check:eol`。
-
-**配套**：`scripts/check_eol_convention.mjs`（只读，`--json/--list/--strict`）、`scripts/ci_check_eol.sh`、
-`.github/workflows/eol.yml`（**刻意不加 paths 过滤**）。`npm run check:eol[:strict|:json]`。当前 `w/crlf 470 / w/lf 3 / 0 mixed`。
-
-**行尾敏感源码**（17 文件 24 处，`dfc23bd`）：一批检查器 `readFileSync` 后按 `/,\n/`、`split('\n')` 验证形状，CRLF 必失配。
-**修法：读入点统一 `.replace(/\r\n/g, '\n')`**，不要逐个改正则。新增同类检查器必须照此处理。
+**约定：文本文件检出时 CRLF；`.gitattributes` 自身与 Linux 可执行脚本保持 LF。**
+- 3 条 `eol=lf` 例外（**必须放在所有 crlf 规则之后**）：`dist/check-remotes`、`scripts/ci_check_eol.sh`、`.gitattributes`；12 条 `binary`：docx pdf xlsx xls png jpg jpeg gif ico zip genie exe
+- **`eol` 只影响检出落盘，不改 blob（永远 LF）**；`git ls-files --eol` 前两列带 `i/` `w/` 前缀（解析要剥掉）
+- **shebang+CRLF 陷阱**：Linux 报 bad interpreter，但 Git Bash 有容错、本机测不出（唯一未实测风险点）
+- 本地验证必须 `git clone "file:///绝对路径"`；**git 不替新写入文件补 CRLF**（工作区行尾由写入方决定）
+- **写入侧铁律**：新增/整篇改写后提交前必须确认工作区 **w/crlf**（Write 产出 LF；`git add --renormalize` 纠正不了，只能写入时写对）。一键规范：先归一 LF 再转 CRLF（避免 `\\r\\r\\n`）；收尾跑 `npm run check:eol`
+- **行尾敏感源码**（17 文件 24 处）：`readFileSync` 后按 `\\n` 验证形状的检查器，读入点统一 `.replace(/\\r\\n/g, '\\n')`
+- 配套：`scripts/check_eol_convention.mjs`、`scripts/ci_check_eol.sh`、`.github/workflows/eol.yml`
 
 ---
 
 ## 十三、Git 与工具环境陷阱
 
-- **PowerShell 5.1 中文编码**：UTF-8 **无 BOM** 会被按 GBK 解析 → 乱码 + 假语法错误。
-  含中文的 `.ps1` **必须先加 UTF-8 BOM，再检查语法**，顺序不能反。
-- **从 Bash 调 `powershell.exe` 被安全规则拦截**；应用 PowerShell 工具。
-- **`wsl.exe` 被双重拦截**（Program Blacklist + command safety deny），不得重试或规避。
-- **代理**：`http_proxy=http://127.0.0.1:1663` 转发 GitHub 报 `CONNECT tunnel failed 502`；绕过代理直连正常。
-- **`git status` 假脏**：索引 stat 缓存陈旧 + 沙箱 `dev/ino` 为 0 → 用 `git update-index --add --remove -- <file>`。
-- **`git add --renormalize --dry-run` 不能用于统计**（列出全部已跟踪文件）。
-- **`git log --pretty=format:%h` 不能放进 Bash 的 `node -e` 字符串**（`%` 被吃）→ 用 `execFileSync` + arg 数组。
-- **Windows 进程树**：`shell:true` 时 `child.pid` 是 `cmd.exe` 壳（`threads=1`、`cpu≈0`），
-  杀树要 `taskkill /T /F`，且必须**先杀树再抛错**，否则孙进程变孤儿。
+- **PowerShell 5.1 中文编码**：UTF-8 无 BOM 被按 GBK 解析 → 含中文 `.ps1` 先加 UTF-8 BOM 再检查语法；从 Bash 调 `powershell.exe` 被拦 → 用 PowerShell 工具；`wsl.exe` 被双重拦截不得重试
+- **代理**：`http_proxy=127.0.0.1:1663` 转发 GitHub 报 `CONNECT tunnel failed 502` → 绕过直连正常
+- **`git status` 假脏**：索引 stat 缓存陈旧 + dev/ino 为 0 → `git update-index --add --remove -- <file>`
+- `git add --renormalize --dry-run` 不能用于统计；`git log --pretty=format:%h` 不能放进 Bash 的 `node -e`（`%` 被吃）→ 用 execFileSync
+- **Windows 进程树**：`shell:true` 时 `child.pid` 是 `cmd.exe` 壳，杀树用 `taskkill /T /F` 且须先杀树再抛错
 
 ---
 
 ## 十四、配置项模式：`policyFlags`（只增不覆盖）
 
-**约定**：新增可配置业务阈值一律挂 `store.data.policyFlags.<name>`，**不覆盖、不迁移历史数据**；
-读取侧给默认值，写入侧只做合法性校验（不写默认值，保持「未配置」可区分）。
-
-**范例 `amberWindowDays`**（临期预警窗口天数，默认 7）：
-
-| 层 | 位置 | 行为 |
-|---|---|---|
-| 常量 | `engine.js:782` | `AMBER_WINDOW_DAYS_DEFAULT = 7` |
-| 写入校验 | `engine.js:1038-1043`（`rebuildV2`） | `!Number.isFinite(v) \|\| v < 0` → **throw**；不写默认值 |
-| 读取 | `engine.js:796` `amberWindowDaysOf(engine)` | 非法/缺失 → 回落默认，**不抛** |
-| 注入 | `engine.js:2212/2213/3793/3843` | 作为 `amberWindowDays` 参数 / `opts` 传入 |
-| 传递 | `ai_doc_workflow.js:251/343` → `:278/:374` | 透传给 `trafficLightOf` |
-| 消费 | `engine.js:~843` | `left <= amberDays`（`left = daysBetween(today, end)`） |
-
-**为什么读、判分离**：`trafficLightOf` 保持纯函数（不读 `this`、不读模块状态），配置通过 `opts` 注入 → 可独立单测。
-**0 表示关闭预警**（`left <= 0` 只在当天命中），是合法值，不是「未配置」。
+**约定**：新增可配置业务阈值一律挂 `store.data.policyFlags.<name>`，**不覆盖、不迁移历史数据**；读取侧给默认值，写入侧只校验合法性（不写默认值）。**0 是合法值**（如 `amberWindowDays=0` 表示关闭预警，不是「未配置」）。
+**范例 `amberWindowDays`**：常量 `engine.js:782` → 写入校验 `rebuildV2`（非法 throw）→ 读取 `amberWindowDaysOf`（非法/缺失回落默认不抛）→ 注入 `amberWindowDays` 参数 → 消费 `left <= amberDays`。**读、判分离**：`trafficLightOf` 保持纯函数，配置经 `opts` 注入可独立单测。
 
 ---
 

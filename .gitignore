@@ -28,6 +28,8 @@ output/*
 !output/post_push/
 output/post_push/*
 !output/post_push/*.json
+!output/post_push/archive/
+!output/post_push/archive/*.json
 # 收尾（2026-12-26）：--no-check 收尾不生成下一份 ci-<新HEAD>.json（待入库 0 份）
 #   规则与用法见 docs/操作手册_CI报告循环重启_20261226_v1.md 与 .workbuddy/memory/MEMORY.md 第七节
 # 例外（2026-12-23）：docx 排版预览 PDF（HTML→Edge headless 渲染，用于核对排版）入库

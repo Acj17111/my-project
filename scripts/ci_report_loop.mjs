@@ -5,9 +5,17 @@
  * 用法：
  *   node scripts/ci_report_loop.mjs              # 一次性入库全部待处理报告，并自动生成下一份（默认续链）
  *   node scripts/ci_report_loop.mjs --no-check   # 只入库+推送，不生成下一份报告（停链收尾）
+ *   node scripts/ci_report_loop.mjs --requests f # 批量入库：按请求列表文件（JSON）逐条校验→原子入库
  *   node scripts/ci_report_loop.mjs --dry-run    # 只列出将入库的报告，不动 git
  *   node scripts/ci_report_loop.mjs --max N      # 本次最多入库 N 份（默认不限）
  *   node scripts/ci_report_loop.mjs --json       # 机器可读输出（合并自 backfill_auto）
+ *
+ * --requests 请求文件格式（两种均可，可多个 --requests 合并去重）：
+ *   1) ["output/post_push/ci-aaa.json", "output/post_push/ci-bbb.json"]
+ *   2) { "requests": [ {"report":"output/post_push/ci-aaa.json"}, … ] }
+ * 原子性策略：先逐条预校验（路径合法 / 存在 / 未跟踪 ?? / 不重复）；任一条失败 → 整批拒绝
+ *   （不做任何 git 写），逐条给出失败原因；全部通过才 toCrlf → 一次 git add -f → 单 commit
+ *   → 单 push。push 失败时打印 [ERR] 并 exit 1，给出恢复命令（git reset --soft HEAD~1）。
  *
  * 注：默认行为是「入库 + 推送 → 自动生成下一份报告」（续链）；要入库即停链时加 `--no-check`。
  *
@@ -47,6 +55,12 @@ const val = (f, d) => {
   return i >= 0 && ARGS[i + 1] && !ARGS[i + 1].startsWith('--') ? ARGS[i + 1] : d;
 };
 const MAX = Number(val('--max', '0')) || 0;
+// --requests f（可多次出现）：批量入库的请求列表文件（JSON）。
+const REQ_FILES = [];
+for (let i = 0; i < ARGS.length; i++) {
+  if (ARGS[i] === '--requests' && ARGS[i + 1] && !ARGS[i + 1].startsWith('--')) REQ_FILES.push(ARGS[i + 1]);
+}
+const CI_REPORT_RE = /^output\/post_push\/ci-[0-9a-f]{7}.*\.json$/;
 
 const log = [];
 const say = (s) => { log.push(s); if (!JSON_OUT) console.log(s); };
@@ -84,26 +98,80 @@ function main() {
 
   // 1) 待入库的 ci-*.json（只认未跟踪 ?? 状态）
   const st = sh('git', ['status', '--porcelain', '--', 'output/post_push']);
-  const pending = st.out
+  const pendingUntracked = st.out
     .split(/\r?\n/)
     .filter((l) => l.startsWith('?? '))
     .map((l) => l.slice(3).trim())
-    .filter((f) => /^output\/post_push\/ci-[0-9a-f]{7}.*\.json$/.test(f))
+    .filter((f) => CI_REPORT_RE.test(f))
     .sort();
+
+  // 1r) --requests 批量模式：按请求列表逐条校验（原子：任一条失败 → 整批拒绝、不做 git 写）
+  let pending = pendingUntracked;
+  let requestMode = false;
+  let requestResults = null;
+  if (REQ_FILES.length) {
+    requestMode = true;
+    const requested = [];
+    const seen = new Set();
+    const failed = [];
+    const untrackedSet = new Set(pendingUntracked);
+    for (const rf of REQ_FILES) {
+      let text;
+      try {
+        text = fs.readFileSync(path.resolve(ROOT, rf), 'utf8').replace(/^\uFEFF/, '');
+      } catch (e) {
+        failed.push({ report: rf, reason: '请求文件读取失败：' + (e.message || e) });
+        continue;
+      }
+      let parsed;
+      try { parsed = JSON.parse(text); } catch (e) {
+        failed.push({ report: rf, reason: '请求文件 JSON 解析失败：' + (e.message || e) });
+        continue;
+      }
+      const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.requests) ? parsed.requests : null);
+      if (!list) { failed.push({ report: rf, reason: '请求文件格式错误：应为数组或 {requests:[...]}' }); continue; }
+      for (const item of list) {
+        const rep = (typeof item === 'string') ? item : (item && typeof item.report === 'string' ? item.report : null);
+        if (!rep) { failed.push({ report: String(item), reason: '请求项缺少 report 字段' }); continue; }
+        const norm = rep.replace(/\\/g, '/');
+        if (!CI_REPORT_RE.test(norm)) { failed.push({ report: rep, reason: '路径非法：必须是 output/post_push/ci-<7位SHA>*.json' }); continue; }
+        if (seen.has(norm)) { failed.push({ report: rep, reason: '重复请求（同一文件出现多次）' }); continue; }
+        seen.add(norm);
+        if (!fs.existsSync(path.join(ROOT, norm))) { failed.push({ report: rep, reason: '文件不存在' }); continue; }
+        if (!untrackedSet.has(norm)) { failed.push({ report: rep, reason: '不是未跟踪的待入库报告（已跟踪或不在 pending）' }); continue; }
+        requested.push(norm);
+      }
+    }
+    requestResults = {
+      total: requested.length + failed.length,
+      succeeded: [],
+      failed,
+    };
+    say(`批量续链入库请求（${requestResults.total} 条）：`);
+    for (const f of requested) say(`  ✓ ${f}  待入库`);
+    for (const x of failed) say(`  ✗ ${x.report}  失败：${x.reason}`);
+    if (failed.length) {
+      say('结论：✗ 有失败项 → 整批未入库（原子性：预校验未通过，不做任何 git 写）');
+      out({ ok: false, mode: 'requests', total: requestResults.total, succeeded: [], failed, commit: null, pushed: false });
+      process.exit(1);
+    }
+    pending = requested;
+  }
 
   say(`待入库报告（${pending.length} 份）：`);
   for (const f of pending) say(`  - ${f}`);
 
   if (!pending.length) {
     say('没有待入库报告，结束。');
-    out({ ok: true, pending: 0 });
+    out({ ok: true, pending: 0, mode: requestMode ? 'requests' : 'scan' });
     process.exit(0);
   }
   if (DRY) {
     say('--dry-run：不动 git。');
-    out({ ok: true, dryRun: true, pending });
+    out({ ok: true, dryRun: true, pending, mode: requestMode ? 'requests' : 'scan' });
     process.exit(0);
   }
+  for (const f of pending) if (requestResults) requestResults.succeeded.push(f);
 
   const batches = MAX > 0 ? [pending.slice(0, MAX)] : [pending];
   const committed = [];
@@ -161,7 +229,12 @@ function main() {
   const after = sh('git', ['status', '--porcelain', '--', 'output/post_push']).out;
   say('\n批处理完成。当前待入库：');
   say(after ? after.split(/\r?\n/).map((l) => '  ' + l).join('\n') : '  （无）');
-  out({ ok: true, pending: pending.length, committed, message: `ci: 入库 … 推送后校验报告（${committed.length} 份）` });
+  if (requestMode && requestResults) {
+    const newSha = sh('git', ['rev-parse', '--short', 'HEAD']).out;
+    out({ ok: true, mode: 'requests', total: requestResults.total, succeeded: requestResults.succeeded, failed: [], commit: newSha, pushed: true });
+  } else {
+    out({ ok: true, pending: pending.length, committed, message: `ci: 入库 … 推送后校验报告（${committed.length} 份）` });
+  }
 }
 
 main();
