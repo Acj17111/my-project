@@ -21,9 +21,8 @@
 # 环境变量：
 #   SKIP_POST_PUSH_CHECK=1 / SKIP_INJECTION_CHECK=1 / SKIP_DOC_MERGE_CHECK=1
 #   SKIP_AUTO_REPORT=1    —— 透传给 pre-push 钩子（跳过自动生成报告）
-#   PB_NO_VERIFY=1        —— 透传：ci_auto_backfill 用 --no-verify（默认也跳过核对，
-#                            因为第 3 步会另做六步核对）
-#   PB_BASE=<ref>         —— 手动指定比较基线（罕见需要）
+#   PB_BASE=<ref>         —— 透传给 ci_auto_backfill --base：指定比较基线（被描述提交的父）。
+#                            有值时先按该基线重生成报告，再入库；默认不用（=扫描到什么入库什么）
 #
 # 退出码：0 全部成功；1 push 失败或补录失败；2 用法/环境错误
 #
@@ -52,7 +51,11 @@ fi
 # ── 2. 自动补录（ci_auto_backfill 扫描 → 入库 → push）──
 echo ""
 echo "[push_auto] 自动补录 ci 报告……"
-node scripts/ci_auto_backfill.mjs --no-verify --quiet
+if [ -n "${PB_BASE:-}" ]; then
+  node scripts/ci_auto_backfill.mjs --no-verify --quiet --base "$PB_BASE"
+else
+  node scripts/ci_auto_backfill.mjs --no-verify --quiet
+fi
 BF_CODE=$?
 if [ "$BF_CODE" -ne 0 ]; then
   echo "[push_auto] ci_auto_backfill 失败（退出码 $BF_CODE）。" >&2

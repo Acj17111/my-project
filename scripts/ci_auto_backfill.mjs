@@ -55,6 +55,10 @@ const ARGS = process.argv.slice(2);
 const DRY = ARGS.includes('--dry-run');
 const JSON_OUT = ARGS.includes('--json');
 const NO_VERIFY = ARGS.includes('--no-verify');
+// --base <ref>：手动指定比较基线（PB_BASE 透传）：指明「被描述提交的父」。
+//   默认 '' = 不启用（行为与旧版一致：扫描到啥就入库啥）。
+//   有值时在入库前 re-generate：以 --base <ref> --after <HEAD> 重跑 ci_post_push_check → 报告会按指定基线刷新。
+const BASE = (() => { const i = ARGS.indexOf('--base'); return i >= 0 && ARGS[i+1] && !ARGS[i+1].startsWith('--') ? ARGS[i+1] : ''; })();
 const CI_REPORT_RE = /^output\/post_push\/ci-[0-9a-f]{7}.*\.json$/;
 
 const log = [];
@@ -128,6 +132,17 @@ function main() {
     say('--dry-run：不动 git。');
     out({ ok: true, mode: 'auto', dryRun: true, pending });
     process.exit(0);
+  }
+
+  // 2.5) --base <ref>：按指定基线重生成报告（PB_BASE 透传）
+  //      用 ci_post_push_check --base <ref> --after <HEAD> 重生成 output/post_push/ci-<HEAD>.json
+  //      （报告名仍取 after=HEAD，只换 before 基线；pushstate/files 判据不受影响）。
+  //      不带 --base 时不做任何动作，与旧版行为一致。
+  if (BASE) {
+    const headSha = sh('git', ['rev-parse', '--short', 'HEAD']).out;
+    const chk = sh('node', ['scripts/ci_post_push_check.mjs', '--base', BASE, '--after', headSha], { timeout: 240000 });
+    say('✓ 已按 --base ' + BASE + ' --after ' + headSha + ' 重生成 ci-' + headSha + '.json');
+    if (chk.code !== 0) say('[WARN] 重生成校验退出码 ' + chk.code + '（继续入库）');
   }
 
   // 3) 转 CRLF（eol 组会检查本次改动的文本文件）
