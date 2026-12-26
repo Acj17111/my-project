@@ -244,9 +244,13 @@ const CHECKS = [
       const br = git(['rev-parse', '--abbrev-ref', 'HEAD']).out.trim();
       if (!sha) return { level: 'FAIL', detail: '无法读取 HEAD', fix: '检查 git 仓库是否完整' };
 
-      // 工作区是否干净：脏不影响已推内容，但提示
+      // 工作区是否干净：脏不影响已推内容，但提示。
+      // 【不进报告 body】未提交改动数每次运行都可能变（首次生成的报告本身就留在工作区，
+      //  让下次的 N 变 N+1），写进 detail 会让报告内容随过程漂移 → 同一 --after 重复跑时
+      //  pick() 判「内容不同」而另存带时间戳的新文件。故只把「是否干净」这一确定性事实
+      //  写进 detail，具体个数留给控制台一行提示（非报告内容）。
       const st = git(['status', '--porcelain']).out.split('\n').filter(Boolean);
-      const dirtyNote = st.length ? `；工作区有 ${st.length} 个未提交改动（属过程状态，不阻断）` : '；工作区干净';
+      const dirtyNote = st.length ? '；工作区有未提交改动（仅提示，不计入报告指纹）' : '；工作区干净';
       // --after 补录历史提交时，把「被描述提交」也写进 detail（否则只说 HEAD 会误导）
       const afterNote = (RANGE.mode === 'explicit' && RANGE.after && RANGE.after !== 'HEAD')
         ? `；被描述提交 ${git(['rev-parse', '--short', RANGE.after]).out.trim() || RANGE.after}`
@@ -467,6 +471,9 @@ async function main() {
       results,
     }, null, 2));
   } else if (!QUIET) {
+    // 过程状态只打到控制台，不进报告 body（避免报告内容随工作区脏数漂移）
+    { const n = git(['status', '--porcelain']).out.split('\n').filter(Boolean).length;
+      if (n) console.log(`ℹ 当前工作区有 ${n} 个未提交改动（过程状态，只提示、不计入报告正文）`); }
     console.log('');
     console.log('='.repeat(66));
     console.log('推送后校验 · ci_post_push_check');
@@ -529,11 +536,17 @@ async function main() {
       if (RANGE.mode === 'explicit' && RANGE.after) key = hashOf(RANGE.after) || sha;
       else if (RANGE.mode === 'event' && RANGE.after) key = hashOf(RANGE.after) || sha;
 
-      const payload = JSON.stringify({
+      // 【报告 body 确定化 · B 版】不再把实测耗时 elapsedSec 写进落盘报告：
+      //   耗时每次运行都不同（1.8 / 1.9 / 2.1…），留着它 → 同一 --after 重复跑时
+      //   pick() 必然判「内容不同」而另存 <stem>.<stamp>.json。
+      //   耗时仍照常出现在 `--json` stdout 与 step summary 里（见上方），不影响查看。
+      //   报告 schema 与 verify_ci_backfill 的判据都不依赖 elapsedSec（已核对：无引用）。
+      const { elapsedSec: _omitElapsed, ...body } = {
         ok, version: repoVersion(), range: RANGE, elapsedSec: Number(elapsed),
         summary: { pass: passN, fail: failN, skip: skipN, blockingFail: blockingFailN },
         files, results,
-      }, null, 2);
+      };
+      const payload = JSON.stringify(body, null, 2);
       // 报告落盘一律不写 LF：按 .gitattributes 的 *.json text eol=crlf 约定写成 CRLF。
       // 不这么做的话，脚本写出的工作区文件是 LF，push 时 eol 组会 FAIL 拦截（2026-12-26 连踩两次）。
       const crlfPayload = payload.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
