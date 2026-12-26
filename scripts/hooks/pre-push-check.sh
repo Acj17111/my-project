@@ -96,6 +96,7 @@
 #   SKIP_POST_PUSH_CHECK=1   跳过本文件这 8 组检查
 #   SKIP_INJECTION_CHECK=1   只跳过第 8 组 injection（其余 7 组照拦）
 # 例：SKIP_POST_PUSH_CHECK=1 git push
+#   SKIP_AUTO_REPORT=1       跳过「推送前自动生成 ci 报告」那一步（其余 8 组照跑）
 #
 # 说明：本脚本由 install_merge_hook.py 以 newline='\n' 写入 .git/hooks/pre-push，
 # 因此磁盘上是 LF。源文件按 .gitattributes 的 *.sh 规则是 CRLF，属预期，
@@ -167,6 +168,37 @@ fi
 if [ $CODE -eq 0 ] && [ $INJ_CODE -eq 0 ]; then
   echo "✓ pre-push 检查通过"
   echo ""
+  # ── 推送前自动生成 ci 报告（2026-12-26 新增 · A 方案）──
+  #   git 没有 post-push 钩子，这里在「8 组全 PASS、即将放行推送」时
+  #   生成这次提交的 output/post_push/ci-<S>.json；只生成、不入库（写库另走确认）。
+  #   自指保护：若 HEAD 的改动全为 output/post_push/ci-*.json（只是在入库上一份
+  #   ci 报告），跳过生成，避免「入库→生成→再入库」无限滚。
+  #   SKIP_AUTO_REPORT=1 可跳过本步。
+  if [ "$SKIP_AUTO_REPORT" != "1" ] && [ -f scripts/ci_post_push_check.mjs ]; then
+    AUTO_SHA=$(git rev-parse --short HEAD 2>/dev/null || true)
+    if [ -n "$AUTO_SHA" ]; then
+      AUTO_TOUCHED=$(git show --name-only --format= HEAD 2>/dev/null)
+      AUTO_SELFREF=1
+      if [ -z "$AUTO_TOUCHED" ]; then
+        AUTO_SELFREF=0
+      else
+        for _f in $AUTO_TOUCHED; do
+          case "$_f" in
+            output/post_push/ci-*.json) ;;
+            *) AUTO_SELFREF=0; break ;;
+          esac
+        done
+      fi
+      if [ "$AUTO_SELFREF" = "1" ]; then
+        echo "✓ 自指轮（仅入库 ci 报告）→ 跳过自动生成 ci-${AUTO_SHA}.json"
+      else
+        node scripts/ci_post_push_check.mjs --base "${AUTO_SHA}^" --after "$AUTO_SHA" >/dev/null 2>&1 || true
+        if [ -f "output/post_push/ci-${AUTO_SHA}.json" ]; then
+          echo "✓ 已自动生成 output/post_push/ci-${AUTO_SHA}.json（推送前，幂等）"
+        fi
+      fi
+    fi
+  fi
   exit 0
 fi
 

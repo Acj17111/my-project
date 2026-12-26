@@ -106,6 +106,7 @@ npm run serve / serve:status / serve:stop / serve:check / smoke:serve
 
 - **补录报告 `--base` 取被补录提交的父 `<S>^`**（2026-12-25）：取错会跨提交 → `verify_ci_backfill` ③ FAIL；`files` 必须与 `git show --name-status <S>` 一致。
 - **CI 报告循环默认续链 + `--no-check` 停链 + 自指保护（2026-12-26）**：`CHECK = !ARGS.includes('--no-check')`；若本轮入库提交的改动**只有** `output/post_push/ci-*.json`（自指轮）→ 跳过生成下一份、链条自动停；业务提交仍续链。**重启三步**：`ci_post_push_check.mjs` → `ci_report_loop.mjs` → `verify_ci_backfill.mjs --commit <入库提交>`。详见 `docs/操作手册_CI报告循环重启_20261226_v1.md`。
+- **推送前自动生成 ci 报告**：`pre-push-check.sh` 8组PASS后 `ci_post_push_check --base HEAD^ --after HEAD` → `ci-<HEAD>.json`（不入库；自指轮跳；`SKIP_AUTO_REPORT=1`；改源 `install_merge_hook.py`）。
 - **同一 `--after` 重复跑不再另存（报告 body 确定化，2026-12-26）**：落盘报告**不写 `elapsedSec`**（`--json`/step summary 仍保留）；`pushstate.detail` 只写「工作区干净 / 工作区有未提交改动（仅提示，不计入报告指纹）」、不写未提交改动个数。二者都是每次运行会变的噪声，留着会让 `pick()` 判「内容不同」而另存 `ci-<sha>.<stamp>.json`。
 - **把外部超时当成程序挂死（2026-12-14 事故）**：整齐停在同一时间点 = 超时特征（先怀疑超时）；「CPU 停滞」可能是子进程累计；**疑似挂死先给足时间跑一次再二分**；写了注释也不等于成立。
 
