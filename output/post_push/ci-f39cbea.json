@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "f39cbea^",
+    "after": "f39cbea",
+    "note": "--base f39cbea^ --after f39cbea",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ f39cbea；被描述提交 f39cbea；工作区有未提交改动（仅提示，不计入报告指纹）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "SKIP",
+      "title": "行尾约定（增量）",
+      "detail": "本次改动无文本文件：改动文件均为二进制，行尾约定不适用（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "PASS",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "通过 274，失败 0，需人工看 0",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
