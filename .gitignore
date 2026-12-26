@@ -38,6 +38,10 @@ output/post_push/*
 !output/预览_*.png
 # 例外（2026-12-23）：预览类表格 xlsx（清单/对照表等，入库便于溯源）入库
 !output/预览_*.xlsx
+# 例外（2026-12-26）：预览类 HTML（单文件预览页/说明页，入库便于溯源）入库；
+#   此前被 output/* 通配忽略、需 git add -f 才能入库；加此例外后不再需要 git add -f。
+#   注意：本规则只放行 output/预览_*.html，不影响 output/md2docx/*.html 的显式忽略
+!output/预览_*.html
 # 【2026-12-26 规则】output/md2docx/*.html 一律忽略：md2docx 生成的 HTML 报告
 #   （md→html→docx 的中间层）及同类报告相关 HTML 输出，不再被 Git 跟踪/提交。
 #   说明：output/* 已于第 26 行通配忽略；此处显式忽略，确保新增报告 HTML 不会
