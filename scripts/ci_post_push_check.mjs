@@ -82,6 +82,18 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IS_CI = process.env.GITHUB_ACTIONS === 'true';
 
+// 报告版本号：与父仓库 package.json 的 version 保持一致（读不到则回退 null，不阻断）
+function repoVersion() {
+  try {
+    const p = path.join(ROOT, 'package.json');
+    if (!fs.existsSync(p)) return null;
+    const v = JSON.parse(fs.readFileSync(p, 'utf8')).version;
+    return typeof v === 'string' && v ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- 参数 ----------
 const ARGS = process.argv.slice(2);
 const has = (f) => ARGS.includes(f);
@@ -447,6 +459,7 @@ async function main() {
   if (JSON_OUT) {
     console.log(JSON.stringify({
       ok,
+      version: repoVersion(),
       range: RANGE,
       elapsedSec: Number(elapsed),
       summary: { pass: passN, fail: failN, skip: skipN, total: results.length, blockingFail: blockingFailN },
@@ -516,7 +529,7 @@ async function main() {
       else if (RANGE.mode === 'event' && RANGE.after) key = hashOf(RANGE.after) || sha;
 
       const payload = JSON.stringify({
-        ok, range: RANGE, elapsedSec: Number(elapsed),
+        ok, version: repoVersion(), range: RANGE, elapsedSec: Number(elapsed),
         summary: { pass: passN, fail: failN, skip: skipN, blockingFail: blockingFailN },
         files, results,
       }, null, 2);
