@@ -72,6 +72,22 @@ function sh(cmd, args, opts = {}) {
   return { code: r.status === null ? 1 : r.status, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
 }
 
+// push 重试（2026-12-26）：网络抖动（exit 128 / timed out / Connection reset）→ 自动重试。
+// 钩子/门禁拦截（pre-push exit 1，stderr 含「阻断」「FAIL」等）不重试——重试无意义。
+function pushWithRetry(args, { retries = 3, waitMs = 2000 } = {}) {
+  let last = null;
+  for (let i = 0; i <= retries; i++) {
+    if (i) { say(`[WARN] git push 网络失败（退出码 ${last ? last.code : '?'}），${waitMs / 1000}s 后第 ${i}/${retries} 次重试……`); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs); }
+    last = sh('git', ['push', ...args], { timeout: 180000 });
+    if (last.code === 0) return last;
+    const msg = (last.err || '') + (last.out || '');
+    // 只看 stderr 网络关键词；仅凭 exit 128 不判网络（权限/remote rejected 也会 128）
+    const network = /timed out|Connection reset|Could not resolve host|Connection refused|unable to connect|remote end hung up|early EOF|RPC failed/i.test(msg);
+    if (!network) return last; // 钩子/门禁拦截 → 不重试
+  }
+  return last;
+}
+
 function toCrlf(file) {
   const b = fs.readFileSync(file);
   const n = b.toString('utf8').replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
@@ -168,7 +184,7 @@ function main() {
   const commitSha = sh('git', ['rev-parse', '--short', 'HEAD']).out;
 
   // 5) push（会触发 pre-push 8 组 + 钩子自指判断：入库提交只改 ci-*.json → 跳过自动生成）
-  const push = sh('git', ['push', 'origin', 'main'], { timeout: 180000 });
+  const push = pushWithRetry(['origin', 'main']);
   if (push.code !== 0) {
     console.error('[ERR] git push 失败：\n' + push.err);
     console.error('恢复：git reset --soft HEAD~1（撤销本地入库提交，未推送前有效）');

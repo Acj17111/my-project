@@ -40,13 +40,35 @@ fi
 cd "$REPO_ROOT" || exit 2
 
 # ── 1. 先执行真正的 git push（触发 pre-push 8 组 + 钩子自动生成报告）──
-echo "[push_auto] git push $*"
-git push "$@"
-PUSH_CODE=$?
-if [ "$PUSH_CODE" -ne 0 ]; then
+#   2026-12-26：网络类失败（exit 128 / timed out / Connection reset）自动重试，
+#   钩子/门禁拦截（pre-push exit 1）不重试。次数可用 PB_PUSH_RETRY 覆盖（默认 3）。
+PUSH_RETRY="${PB_PUSH_RETRY:-3}"
+PUSH_TRY=0
+while :; do
+  echo "[push_auto] git push $*"
+  git push "$@" 2>/tmp/push_auto_err.log
+  PUSH_CODE=$?
+  PUSH_ERR="$(cat /tmp/push_auto_err.log 2>/dev/null || true)"
+  rm -f /tmp/push_auto_err.log
+  if [ "$PUSH_CODE" -eq 0 ]; then
+    break
+  fi
+  # 判断是否网络类失败（否则为门禁/钩子拦截 → 不重试）
+  # 只看 stderr 网络关键词；仅凭 exit 128 不判网络（权限/remote rejected 也会 128，误重试无意义）
+  IS_NET=0
+  case "$PUSH_ERR" in
+    *"timed out"*|*"timed out"*|*"Connection reset"*|*"Could not resolve host"*|*"Connection refused"*|*"unable to connect"*|*"remote end hung up"*|*"early EOF"*|*"RPC failed"*) IS_NET=1 ;;
+  esac
+  if [ "$IS_NET" -eq 1 ] && [ "$PUSH_TRY" -lt "$PUSH_RETRY" ]; then
+    PUSH_TRY=$((PUSH_TRY + 1))
+    echo "[push_auto] git push 网络失败（退出码 $PUSH_CODE），2s 后第 $PUSH_TRY/$PUSH_RETRY 次重试……" >&2
+    sleep 2
+    continue
+  fi
   echo "[push_auto] git push 失败（退出码 $PUSH_CODE），不补录。" >&2
+  if [ -n "$PUSH_ERR" ]; then echo "$PUSH_ERR" >&2; fi
   exit 1
-fi
+done
 
 # ── 2. 自动补录（ci_auto_backfill 扫描 → 入库 → push）──
 echo ""
