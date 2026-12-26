@@ -336,7 +336,7 @@ async function run(cmd, args, opts = {}) {
       });
     } catch (e) {
       // spawn 本身同步抛错（如 ENOENT），与 execFile 的语义保持一致
-      resolve({ code: e.code ?? 1, out: '', err: String(e.message || e), timeout: false });
+      resolve({ code: e.code === null ? 1 : e.code, out: '', err: String(e.message || e), timeout: false });
       return;
     }
 
@@ -412,7 +412,7 @@ async function run(cmd, args, opts = {}) {
     // spawn 失败（命令不存在、权限不足等）走 'error'，不会触发 'close'
     child.on('error', (e) => {
       resolve({
-        code: e.code ?? 1,
+        code: e.code === null ? 1 : e.code,
         out: stdoutBuf,
         err: stderrBuf || String(e.message || e),
         timeout: timedOut,
