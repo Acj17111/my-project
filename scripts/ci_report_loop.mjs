@@ -9,8 +9,7 @@
  *   node scripts/ci_report_loop.mjs --max N      # 本次最多入库 N 份（默认不限）
  *   node scripts/ci_report_loop.mjs --json       # 机器可读输出（合并自 backfill_auto）
  *
- * 注：`--no-check` 仍可用（语义同现在的默认：只入库+推送，不生成下一份）；默认行为已改为
- *   「入库后自动跳过报告生成」，不需要手动加 `--no-check`。
+ * 注：默认行为是「入库后自动跳过报告生成」（入库即停链）；需要续链时加 `--check`。
  *
  * 行为：
  *   0. 补录前先 `git fetch origin`（硬要求 #3；失败仅 WARN 不阻断）
