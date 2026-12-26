@@ -128,7 +128,16 @@ function main() {
 
     // 3) 默认自动生成下一份报告（ci-<新HEAD>.json，转 CRLF），留给下一次批处理入库；
     //    新报告不自动提交，链条不会自我生出无限提交。`--no-check` 可跳过这一步（停链）。
+    //    自指保护：若本次入库提交的改动只有 output/post_push/ci-*.json（即本轮只是「入库上一份 ci 报告」，
+    //    非业务改动），再生成下一份只会无限自指滚动 → 跳过生成、链条在此自动停止。
     if (CHECK) {
+      const touched = sh('git', ['show', '--name-only', '--format=', 'HEAD']).out
+        .split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const isSelfRef = touched.length > 0 && touched.every((f) => /^output\/post_push\/ci-[0-9a-f]{7}.*\.json$/.test(f));
+      if (isSelfRef) {
+        say('✓ 检测到本轮仅入库 ci 报告（自指轮），已跳过生成下一份报告，链条自动停止');
+        continue;
+      }
       // --base 取被补录提交 S 的父（<S>^ = HEAD^，单提交范围），而不是上一个 ci: 补录提交；
       //   否则 range 横跨多笔提交，report.files 会多出前面提交的文件，verify_ci_backfill ③ FAIL。
       const pushedSha = sh('git', ['rev-parse', '--short', 'HEAD']).out;
