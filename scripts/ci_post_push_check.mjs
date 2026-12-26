@@ -125,7 +125,7 @@ const NO_SUMMARY = has('--no-summary');
 const QUIET = has('--quiet');
 const ONLY = (val('--only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
 
-const KNOWN = new Set(['--json', '--no-report', '--no-summary', '--quiet', '--base', '--after', '--only', '--help', '-h']);
+const KNOWN = new Set(['--json', '--no-report', '--no-summary', '--quiet', '--base', '--after', '--only', '--force-replace', '--help', '-h']);
 {
   let skip = false;
   for (const a of ARGS) {
