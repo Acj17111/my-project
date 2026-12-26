@@ -165,6 +165,7 @@ npm run selftest      # 反向验证统一入口
 - **写入侧铁律**：新写/整篇改写后提交前确认工作区 w/crlf（先归一 LF 再转 CRLF，避免 `\r\r\n`）；收尾跑 `npm run check:eol`。
 - **行尾敏感源码**（17 文件 24 处）：readFileSync 后按 `\n` 验证的，读入点统一 `.replace(/\r\n/g,'\n')`。
 - 配套：`scripts/check_eol_convention.mjs`、`scripts/ci_check_eol.sh`、`.github/workflows/eol.yml`。
+- **改 `.gitignore` 后重新导出本地副本（2026-12-26 约定）**：改完 `.gitignore` 立即 `cp .gitignore output/预览_gitignore完整内容_20261226_v1.txt` 覆盖同名文件（与 `.gitignore` 逐字节一致；被 `output/*` 忽略、不进版本库，仅本地下载副本）。
 
 ---
 
