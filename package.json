@@ -112,6 +112,7 @@
     "ci:backfill:dry": "node scripts/ci_report_loop.mjs --dry-run",
     "ci:auto": "node scripts/ci_auto_backfill.mjs",
     "ci:auto:dry": "node scripts/ci_auto_backfill.mjs --dry-run",
+    "ci:auto:fast": "node scripts/ci_auto_backfill.mjs --no-verify",
     "gate:all": "node scripts/gate_all_20261225.mjs",
     "gate:all:json": "node scripts/gate_all_20261225.mjs --json"
   },
