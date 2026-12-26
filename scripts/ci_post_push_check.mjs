@@ -5,6 +5,7 @@
  * ============ 副作用声明 ============
  * 本脚本**只读**：不写云端、不改代码、不提交、不推送、不安装依赖。
  * 唯一写入是报告文件（默认 output/post_push/ci-<sha>.json），可用 --no-report 关闭。
+ * 报告按仓库行尾约定（.gitattributes: *.json text eol=crlf）写成 CRLF，入库时不再被 eol 组拦截。
  *
  * ============ 为什么需要这个入口 ============
  * 仓库里已有一个本地自检 `scripts/post_push_check.mjs`，但它：
@@ -48,7 +49,7 @@
  *   · 控制台：分组打印每组结论与修复指引
  *   · STEP_SUMMARY：若设置了 $GITHUB_STEP_SUMMARY，把 Markdown 摘要追加进去
  *                   （Actions 页面该次运行顶部直接可见）
- *   · JSON 报告：output/post_push/ci-<sha>.json，供 upload-artifact 上传
+ *   · JSON 报告：output/post_push/ci-<sha>.json，供 upload-artifact 上传（按 .gitattributes 写成 CRLF）
  *
  * ============ 退出码 ============
  *   0  全部通过（含 SKIP）
@@ -533,18 +534,22 @@ async function main() {
         summary: { pass: passN, fail: failN, skip: skipN, blockingFail: blockingFailN },
         files, results,
       }, null, 2);
+      // 报告落盘一律不写 LF：按 .gitattributes 的 *.json text eol=crlf 约定写成 CRLF。
+      // 不这么做的话，脚本写出的工作区文件是 LF，push 时 eol 组会 FAIL 拦截（2026-12-26 连踩两次）。
+      const crlfPayload = payload.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
 
       const pick = () => {
         const base = path.join(dir, `ci-${key}.json`);
         if (!fs.existsSync(base)) return base;
         let cur = '';
         try { cur = fs.readFileSync(base, 'utf8'); } catch { /* 读不了当不同处理 */ }
-        if (cur === payload) return base;          // 完全一致：幂等重跑，原位返回
+        // 兼容历史遗留的 LF 报告：两者内容等价时也算幂等，原位返回不另存新文件
+        if (cur === payload || cur === crlfPayload) return base;
         const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
         return path.join(dir, `ci-${key}.${stamp}.json`);
       };
       const file = pick();
-      fs.writeFileSync(file, payload, 'utf8');
+      fs.writeFileSync(file, crlfPayload, 'utf8');
       if (!QUIET) console.log(`报告已保存：${path.relative(ROOT, file)}`);
     } catch { /* 写失败不影响结论 */ }
   }
