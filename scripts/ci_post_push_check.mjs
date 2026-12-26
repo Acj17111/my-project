@@ -118,6 +118,9 @@ if (has('--help') || has('-h')) {
 
 const JSON_OUT = has('--json');
 const NO_REPORT = has('--no-report');
+// --force-replace：同名报告内容不同时 → 原位覆盖 ci-<key>.json（不另存时间戳文件）。
+//   仅用于「按指定 --base 重生成」场景（PB_BASE 透传）；默认 false = 历史行为（另存不覆盖）。
+const FORCE_REPLACE = has('--force-replace');
 const NO_SUMMARY = has('--no-summary');
 const QUIET = has('--quiet');
 const ONLY = (val('--only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -558,6 +561,8 @@ async function main() {
         try { cur = fs.readFileSync(base, 'utf8'); } catch { /* 读不了当不同处理 */ }
         // 兼容历史遗留的 LF 报告：两者内容等价时也算幂等，原位返回不另存新文件
         if (cur === payload || cur === crlfPayload) return base;
+        // --force-replace：显式要求原位覆盖（用于 --base 基线重生成，避免另存时间戳文件）
+        if (FORCE_REPLACE) return base;
         const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
         return path.join(dir, `ci-${key}.${stamp}.json`);
       };

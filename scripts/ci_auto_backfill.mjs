@@ -60,6 +60,9 @@ const NO_VERIFY = ARGS.includes('--no-verify');
 //   有值时在入库前 re-generate：以 --base <ref> --after <HEAD> 重跑 ci_post_push_check → 报告会按指定基线刷新。
 const BASE = (() => { const i = ARGS.indexOf('--base'); return i >= 0 && ARGS[i+1] && !ARGS[i+1].startsWith('--') ? ARGS[i+1] : ''; })();
 const CI_REPORT_RE = /^output\/post_push\/ci-[0-9a-f]{7}.*\.json$/;
+// 规范报告名：ci-<sha>.json（不含 .<时间戳> 后缀）；带时间戳的是 pick() 的另存产物，不入库。
+const CANON_REPORT_RE = /^output\/post_push\/ci-[0-9a-f]+.*\.json$/;
+const isCanonReport = (f) => CANON_REPORT_RE.test(f) && !/\.[0-9]{8}-[0-9]{6}\.json$/.test(f);
 
 const log = [];
 const say = (s) => { log.push(s); if (!JSON_OUT) console.log(s); };
@@ -100,7 +103,7 @@ function main() {
     .split(/\r?\n/)
     .filter((l) => l.startsWith('?? '))
     .map((l) => l.slice(3).trim())
-    .filter((f) => CI_REPORT_RE.test(f))
+    .filter((f) => CI_REPORT_RE.test(f) && isCanonReport(f))
     .sort();
 
   say(`待入库报告（${pending.length} 份）：`);
@@ -140,7 +143,7 @@ function main() {
   //      不带 --base 时不做任何动作，与旧版行为一致。
   if (BASE) {
     const headSha = sh('git', ['rev-parse', '--short', 'HEAD']).out;
-    const chk = sh('node', ['scripts/ci_post_push_check.mjs', '--base', BASE, '--after', headSha], { timeout: 240000 });
+    const chk = sh('node', ['scripts/ci_post_push_check.mjs', '--base', BASE, '--after', headSha, '--force-replace'], { timeout: 240000 });
     say('✓ 已按 --base ' + BASE + ' --after ' + headSha + ' 重生成 ci-' + headSha + '.json');
     if (chk.code !== 0) say('[WARN] 重生成校验退出码 ' + chk.code + '（继续入库）');
   }
