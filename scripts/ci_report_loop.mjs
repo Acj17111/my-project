@@ -3,17 +3,21 @@
  * scripts/ci_report_loop.mjs · 报告链批处理（入库全部待处理报告 → 提交 → 推送 → 自动生成下一份）
  *
  * 用法：
- *   node scripts/ci_report_loop.mjs              # 一次性入库全部待处理报告，并自动生成下一份（推荐）
+ *   node scripts/ci_report_loop.mjs              # 一次性入库全部待处理报告（默认不生成下一份，入库即停链）
+ *   node scripts/ci_report_loop.mjs --check      # 入库+推送后自动生成下一份报告（续链，显式开启）
  *   node scripts/ci_report_loop.mjs --dry-run    # 只列出将入库的报告，不动 git
- *   node scripts/ci_report_loop.mjs --no-check   # 只入库+推送，不生成下一份报告
  *   node scripts/ci_report_loop.mjs --max N      # 本次最多入库 N 份（默认不限）
  *   node scripts/ci_report_loop.mjs --json       # 机器可读输出（合并自 backfill_auto）
+ *
+ * 注：`--no-check` 仍可用（语义同现在的默认：只入库+推送，不生成下一份）；默认行为已改为
+ *   「入库后自动跳过报告生成」，不需要手动加 `--no-check`。
  *
  * 行为：
  *   0. 补录前先 `git fetch origin`（硬要求 #3；失败仅 WARN 不阻断）
  *   1. 扫描 output/post_push/ 下未跟踪（git status ??）的 ci-*.json，**一次性**全部
  *   2. 单个 commit（"ci: 入库 <sha…> 推送后校验报告（N 份）"）→ git push origin main
- *   3. 推送成功后自动执行 node scripts/ci_post_push_check.mjs --base <S>^ --after <S> 生成下一份报告
+ *   3. 【默认跳过】不生成下一份报告；传入 `--check` 才在推送成功后执行
+ *      node scripts/ci_post_push_check.mjs --base <S>^ --after <S> 生成下一份报告
  *      （<S> = 刚推送的提交；--base 取被补录提交的父，不是上一个 ci: 补录提交——
  *      这样 report.files 只含 S 自身改动，verify_ci_backfill ③ 才会一致）
  *      ci-<新HEAD>.json（转 CRLF）。新报告留给**下一次**批处理，不单开链条；
@@ -37,7 +41,7 @@ const POST_PUSH = path.join(ROOT, 'output', 'post_push');
 const ARGS = process.argv.slice(2);
 const DRY = ARGS.includes('--dry-run');
 const JSON_OUT = ARGS.includes('--json');
-const CHECK = !ARGS.includes('--no-check'); // 默认自动生成下一份报告
+const CHECK = ARGS.includes('--check'); // 默认跳过下一份报告生成；--check 显式续链
 const val = (f, d) => {
   const i = ARGS.indexOf(f);
   return i >= 0 && ARGS[i + 1] && !ARGS[i + 1].startsWith('--') ? ARGS[i + 1] : d;
@@ -122,8 +126,9 @@ function main() {
     const pushed = push.out.split(/\r?\n/).filter((l) => l.includes('->')).join(' | ');
     say('✓ push: ' + (pushed || '(ok)'));
 
-    // 3) 默认自动生成下一份报告（ci-<新HEAD>.json，转 CRLF），留给下一次批处理入库；
-    //    新报告不自动提交，链条不会自我生出无限提交。--no-check 可关掉这一步。
+    // 3) 默认跳过下一份报告生成（入库即停链）；仅 `--check` 时自动生成下一份报告
+    //    （ci-<新HEAD>.json，转 CRLF），留给下一次批处理入库；
+    //    新报告不自动提交，链条不会自我生出无限提交。
     if (CHECK) {
       // --base 取被补录提交 S 的父（<S>^ = HEAD^，单提交范围），而不是上一个 ci: 补录提交；
       //   否则 range 横跨多笔提交，report.files 会多出前面提交的文件，verify_ci_backfill ③ FAIL。
@@ -140,7 +145,7 @@ function main() {
         say(`✓ 校验通过（HEAD ${head}），未找到报告输出行`);
       }
     } else {
-      say('✓ 已入库并推送；已按 --no-check 跳过下一份报告生成');
+      say('✓ 已入库并推送；已按默认（无 --check）跳过下一份报告生成');
     }
   }
 

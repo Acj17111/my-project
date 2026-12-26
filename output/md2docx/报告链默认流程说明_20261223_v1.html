@@ -188,12 +188,12 @@ code {
 <tbody>
 <tr><td>适用脚本</td><td><code>scripts/ci_report_loop.mjs</code>（报告链批处理）＋ <code>scripts/ci_post_push_check.mjs</code>（推送后校验）</td></tr>
 <tr><td>形成日期</td><td>2026-12-23</td></tr>
-<tr><td>当前默认</td><td><code>CHECK = !ARGS.includes('--no-check')</code> —— 入库 + 推送 + <strong>自动生成下一份</strong></td></tr>
-<tr><td>一句话结论</td><td>一条命令完成「扫待入库报告 → 一次性入库 → 提交 → 推送 → 生成下一份报告（CRLF）」，新报告留给下一次批处理，不再按回合人工追链</td></tr>
+<tr><td>当前默认</td><td><code>CHECK = ARGS.includes('--check')</code> —— 入库 + 推送，<strong>默认跳过下一份</strong>（2026-12-26 起；<code>--check</code> 显式续链）</td></tr>
+<tr><td>一句话结论</td><td>一条命令完成「扫待入库报告 → 一次性入库 → 提交 → 推送」，<strong>默认入库即停链</strong>；需要续链时加 <code>--check</code> 才会生成下一份报告（CRLF）</td></tr>
 </tbody></table>
 <h1 id="section-1">一、流程总览</h1>
 <table class="code"><tbody><tr><td>
-node scripts/ci_report_loop.mjs<br>  │<br>  ├─ 1. 扫描 output/post_push/ 下未跟踪的 ci-*.json（git status --porcelain ??）<br>  │     └─ 0 份 → 打印「没有待入库报告，结束」并退出 0<br>  ├─ 2. 一次性 git add 全部待入库报告<br>  ├─ 3. git commit -m &quot;ci: 入库 &lt;短SHA…&gt; 推送后校验报告（N 份）&quot;<br>  ├─ 4. git push origin main（失败 → 打印 stderr，退出 1）<br>  ├─ 5. 自动执行 node scripts/ci_post_push_check.mjs --base &lt;S&gt;^ --after &lt;S&gt;<br>  │     └─ 生成 output/post_push/ci-&lt;新HEAD&gt;.json，并转 CRLF<br>  └─ 6. 收尾打印：当前待入库清单（即第 5 步生成的那一份，留给下次）
+node scripts/ci_report_loop.mjs              # 默认：入库即停链（不生成下一份）<br>node scripts/ci_report_loop.mjs --check      # 续链：入库后再生成下一份<br>  │<br>  ├─ 1. 扫描 output/post_push/ 下未跟踪的 ci-*.json（git status --porcelain ??）<br>  │     └─ 0 份 → 打印「没有待入库报告，结束」并退出 0<br>  ├─ 2. 一次性 git add 全部待入库报告<br>  ├─ 3. git commit -m &quot;ci: 入库 &lt;短SHA…&gt; 推送后校验报告（N 份）&quot;<br>  ├─ 4. git push origin main（失败 → 打印 stderr，退出 1）<br>  ├─ 5. 【仅 --check】执行 node scripts/ci_post_push_check.mjs --base &lt;S&gt;^ --after &lt;S&gt;<br>  │     └─ 生成 output/post_push/ci-&lt;新HEAD&gt;.json，并转 CRLF<br>  └─ 6. 收尾打印：当前待入库清单（默认「（无）」，--check 时为第 5 步生成的那一份）
 </td></tr></tbody></table>
 <h1 id="section-2">二、逐步骤做的事与关键点</h1>
 <table>
@@ -205,18 +205,19 @@ node scripts/ci_report_loop.mjs<br>  │<br>  ├─ 1. 扫描 output/post_push/
 <tr><td>2</td><td><strong>暂存</strong></td><td><code>git add -- &lt;全部待处理报告&gt;</code></td><td><strong>一次性</strong>处理整批，不逐个回合</td></tr>
 <tr><td>3</td><td><strong>提交</strong></td><td>单个 commit，标题 <code>ci: 入库 &lt;sha…&gt; 推送后校验报告（N 份）</code></td><td>多份合并为一个提交</td></tr>
 <tr><td>4</td><td><strong>推送</strong></td><td><code>git push origin main</code></td><td>触发 pre-push 七组检查；失败即退出 1，<strong>不再往下走</strong></td></tr>
-<tr><td>5</td><td><strong>生成下一份</strong></td><td><code>node scripts/ci_post_push_check.mjs --base &lt;S&gt;^ --after &lt;S&gt;</code>（<code>&lt;S&gt;</code> = 刚推送的提交）</td><td><code>--base</code> 取<strong>被补录提交的父</strong>（单提交范围），<strong>不是</strong>上一个 <code>ci:</code> 补录提交——否则 range 横跨多笔提交，<code>report.files</code> 多出前面提交的文件，<code>verify_ci_backfill</code> ③ FAIL；报告名按<strong>被描述提交</strong>（<code>RANGE.after</code>）取短 SHA，同名异内容另存 <code>&lt;stem&gt;.&lt;stamp&gt;.json</code>，不覆盖历史</td></tr>
+<tr><td>5</td><td><strong>生成下一份（仅 <code>--check</code>）</strong></td><td><code>node scripts/ci_post_push_check.mjs --base &lt;S&gt;^ --after &lt;S&gt;</code>（<code>&lt;S&gt;</code> = 刚推送的提交）</td><td><strong>默认跳过</strong>（2026-12-26 起）；只有加 <code>--check</code> 才执行。<code>--base</code> 取<strong>被补录提交的父</strong>（单提交范围），<strong>不是</strong>上一个 <code>ci:</code> 补录提交——否则 range 横跨多笔提交，<code>report.files</code> 多出前面提交的文件，<code>verify_ci_backfill</code> ③ FAIL；报告名按<strong>被描述提交</strong>（<code>RANGE.after</code>）取短 SHA，同名异内容另存 <code>&lt;stem&gt;.&lt;stamp&gt;.json</code>，不覆盖历史</td></tr>
 <tr><td>6</td><td><strong>行尾</strong></td><td>所有生成的报告转 CRLF</td><td><code>.gitattributes: *.json text eol=crlf</code>；不改会触发 eol 组 FAIL</td></tr>
 </tbody></table>
 <h1 id="section-3">三、报告命名与“为什么不会无限链”</h1>
-<ul><li>报告名为 <code>ci-&lt;被描述提交的短SHA&gt;.json</code>：<code>--base &lt;S&gt;^ --after &lt;S&gt;</code> 时取 <code>RANGE.after</code> 解析出的提交（<code>scripts/ci_post_push_check.mjs</code> 的 <code>hashOf(RANGE.after)</code>）。</li><li>新报告<strong>不自动提交</strong>：它留在工作区，等<strong>下一次</strong>运行 <code>ci_report_loop.mjs</code> 才入库。</li><li>因此链条是「你说一次 → 跑一次 → 生成恰好一份下一份」，不会在一次运行里自我生出无限提交。</li><li>若同一 SHA 被重跑且内容一致 → 原位幂等；内容不同 → 时间戳后缀另存，历史报告不被覆盖。</li></ul>
+<ul><li>报告名为 <code>ci-&lt;被描述提交的短SHA&gt;.json</code>：<code>--base &lt;S&gt;^ --after &lt;S&gt;</code> 时取 <code>RANGE.after</code> 解析出的提交（<code>scripts/ci_post_push_check.mjs</code> 的 <code>hashOf(RANGE.after)</code>）。</li><li>新报告<strong>不自动提交</strong>：它留在工作区，等<strong>下一次</strong>运行 <code>ci_report_loop.mjs</code> 才入库。</li><li><strong>默认（无 <code>--check</code>）入库即停链</strong>，不生成下一份 → 待入库 0 份、工作区干净；要续链才加 <code>--check</code>。</li><li>即便带 <code>--check</code>，链条也是「你说一次 → 跑一次 → 生成恰好一份下一份」，不会在一次运行里自我生出无限提交。</li><li>若同一 SHA 被重跑且内容一致 → 原位幂等；内容不同 → 时间戳后缀另存，历史报告不被覆盖。</li></ul>
 <h1 id="section-4">四、参数一览</h1>
 <table>
 <thead><tr><th>参数</th><th>行为</th></tr></thead>
 <tbody>
-<tr><td>（无参数）</td><td>入库 + 推送 + <strong>自动生成下一份</strong>（默认）</td></tr>
+<tr><td>（无参数）</td><td>入库 + 推送，<strong>默认跳过下一份</strong>（2026-12-26 起，入库即停链）</td></tr>
+<tr><td><code>--check</code></td><td>入库 + 推送 + <strong>自动生成下一份</strong>（续链，显式开启）</td></tr>
 <tr><td><code>--dry-run</code></td><td>只列待入库清单，不动 git</td></tr>
-<tr><td><code>--no-check</code></td><td>入库 + 推送，但<strong>不</strong>生成下一份（只入库不生成）</td></tr>
+<tr><td><code>--no-check</code></td><td>旧参数，语义同默认（仅入库 + 推送）；保留兼容，可不用</td></tr>
 <tr><td><code>--max N</code></td><td>本次最多入库 N 份（默认不限）</td></tr>
 </tbody></table>
 <h1 id="section-5">四·附、验证命令（一键复核）</h1>
@@ -244,7 +245,7 @@ node scripts/ci_report_loop.mjs<br>  │<br>  ├─ 1. 扫描 output/post_push/
 </td></tr></tbody></table>
 <ol><li>结果核对：<code>ci-26de5c6.json</code> <code>ok=true</code>，<code>summary={pass:6, fail:0, skip:1}</code>，<code>files=['output/post_push/ci-3e2d461.json']</code>，pushstate <code>main @ 26de5c6；工作区干净</code>，83 行 CRLF；<code>HEAD = origin/main = 26de5c6</code>；工作区仅剩这一份待入库报告。</li></ol>
 <h1 id="section-7">六、例外与注意</h1>
-<ul><li><strong>pre-push 失败</strong>（如行尾不符）：脚本打印 stderr 并退出 1，不会进入第 5 步；修好后重跑即可。</li><li><strong>无待入库报告</strong>：直接结束，不会生成新报告——生成动作依附于“入库+推送”这一次提交。</li><li><strong>报告链已断的旧记录</strong>：此前有一版默认“只入库不生成”（<code>--no-check</code> 之前），现已恢复为默认生成；历史提交不影响本说明。</li><li>定期清理：<code>output/post_push/</code> 下报告会持续累积；如需归档可按日期移动，不影响本流程。</li></ul>
+<ul><li><strong>pre-push 失败</strong>（如行尾不符）：脚本打印 stderr 并退出 1，不会进入第 5 步；修好后重跑即可。</li><li><strong>无待入库报告</strong>：直接结束，不会生成新报告——生成动作依附于“入库+推送”这一次提交。</li><li><strong>默认不生成下一份（2026-12-26 起）</strong>：不带参数即「入库 + 推送 → 停链」，待入库 0 份、工作区干净；只有 <code>--check</code> 才续链。此前一版默认「自动生成下一份」，历史提交不影响本说明。</li><li>定期清理：<code>output/post_push/</code> 下报告会持续累积；如需归档可按日期移动，不影响本流程。</li></ul>
 </section>
 </body>
 </html>
