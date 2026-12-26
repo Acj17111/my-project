@@ -188,9 +188,9 @@ function verifyOne(backfillSha) {
   // 规范命名：ci-<sha>.json；另接受时间戳另存名 ci-<sha>.<YYYYMMDD-HHMMSS>.json
   //（pick() 对「同名异内容」的另存产物，2026-12-26 起 --base 重生成已改 --force-replace，
   // 但历史入库（如 d6b7a87）仍含此类文件，放宽后 --all 可全绿）
-  const ciAdds = adds.filter((f) => /^output\/post_push\/ci-[0-9a-f]+(\.[0-9]{8}-[0-9]{6})?\.json$/.test(f.file));
+  const ciAdds = adds.filter((f) => /^output\/post_push\/ci-[0-9a-f]+\.json$/.test(f.file));
   // 报告文件名 → 被补录提交 sha（两种命名都取开头的 ci-<sha>）
-  const reportShaOf = (f) => { const m = f.match(/\/ci-([0-9a-f]+)(?:\.[0-9]{8}-[0-9]{6})?\.json$/); return m ? fullSha(m[1]) : null; };
+  const reportShaOf = (f) => { const m = f.match(/\/ci-([0-9a-f]+)\.json$/); return m ? fullSha(m[1]) : null; };
 
   // ① 新增 1..N 个 ci 报告（一次入库多份）；要求「新增的全部是 ci 报告」
   const allAreCiReports = adds.length >= 1 && ciAdds.length === adds.length;
