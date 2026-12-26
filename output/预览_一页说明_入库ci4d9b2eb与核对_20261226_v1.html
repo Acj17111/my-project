@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>一页说明 · 入库与核对</title>
+  <style>
+    :root{--bg:#f4f6f8;--panel:#fff;--text:#1f2933;--muted:#64748b;--line:#dbe3ea;--brand:#1f4e79;--pass:#1a7f37;--pass-bg:#e8f5ec;--accent-bg:#f0f5fa;--radius:10px}
+    *{box-sizing:border-box}
+    body{margin:0;padding:32px 16px;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;line-height:1.65}
+    .report{max-width:860px;margin:0 auto}
+    .report-header{margin-bottom:20px}
+    .eyebrow{margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:var(--muted)}
+    h1{margin:0 0 10px;font-size:26px;color:var(--brand)}
+    .summary{margin:0;color:#334155}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin-bottom:16px}
+    .panel h2{margin:0 0 12px;font-size:16px;color:var(--brand)}
+    .panel-accent{background:var(--accent-bg);border-left:4px solid var(--brand)}
+    .kv{margin:0;display:grid;gap:10px}
+    .kv>div{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:baseline}
+    .kv dt{color:var(--muted);font-size:13px}
+    .kv dd{margin:0;word-break:break-word}
+    code{font-family:"Cascadia Code",Consolas,monospace;font-size:.92em;background:#eef2f6;border-radius:4px;padding:1px 5px}
+    .checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+    .checks li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+    .badge{flex:0 0 auto;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+    .badge.pass{color:var(--pass);background:var(--pass-bg)}
+    .checks .name{flex:1}
+    .checks .detail{color:var(--muted);font-size:13px}
+    .verdict{margin:0;font-size:15px;font-weight:600}
+    .report-footer{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;padding:4px 2px}
+    .btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer}
+    .btn:hover{background:#f8fafc}
+    @media (max-width:560px){.kv>div{grid-template-columns:1fr;gap:2px}.checks .detail{display:none}}
+  </style>
+</head>
+<body>
+  <main class="report">
+    <header class="report-header">
+      <p class="eyebrow">CI REPORT · 2026-12-26</p>
+      <h1>入库 <code>ci-4d9b2eb</code> 与六步核对</h1>
+      <p class="summary"><code>4d9b2eb</code> → pre-push 7 项全 PASS → 生成 <code>ci-4d9b2eb.json</code> → 入库 <code>39b2e8d</code> → 六步核对 <strong>补录合规</strong>。</p>
+    </header>
+
+    <section class="panel">
+      <h2>提交信息</h2>
+      <dl class="kv">
+        <div><dt>被入库提交</dt><dd><code>4d9b2eb</code> 新增入库记录三件套（3 files，+64）</dd></div>
+        <div><dt>入库提交</dt><dd><code>39b2e8d</code> <code>ci: 入库 4d9b2eb 推送后校验报告（1 份）</code></dd></div>
+        <div><dt>报告文件</dt><dd><code>output/post_push/ci-4d9b2eb.json</code></dd></div>
+        <div><dt>当前状态</dt><dd><code>HEAD = origin/main = 39b2e8d</code> · 工作区干净 · 待入库 0 份</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>门禁与核对</h2>
+      <ul class="checks" id="checks"></ul>
+    </section>
+
+    <section class="panel panel-accent">
+      <h2>结论</h2>
+      <p class="verdict" id="verdict">加载中…</p>
+    </section>
+
+    <footer class="report-footer">
+      <span>来源：<code>verify_ci_backfill</code> / <code>ci_post_push_check</code></span>
+      <button type="button" id="toggleChecks" class="btn">隐藏明细</button>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      var CHECKS = [
+        { name: "pre-push 7 组（4d9b2eb）", status: "PASS", detail: "docs 组真跑：通过 1 / 失败 0" },
+        { name: "推送", status: "PASS", detail: "f0d47b9..4d9b2eb · injection S1–S7 全 PASS" },
+        { name: "报告 summary", status: "PASS", detail: "7/0/0 · files = 入库记录三件套 3 个" },
+        { name: "入库推送（39b2e8d）", status: "PASS", detail: "4d9b2eb..39b2e8d · docs 预期 SKIP" },
+        { name: "verify_ci_backfill 六步", status: "PASS", detail: "①–⑥ 全部通过 · files 一致（3 个）" },
+        { name: "自指保护", status: "PASS", detail: "仅改 ci 报告 → 未再生成下一份，链条收尾" }
+      ];
+      var list = document.getElementById("checks");
+      var verdict = document.getElementById("verdict");
+      var toggle = document.getElementById("toggleChecks");
+      function render() {
+        if (!list) return;
+        list.innerHTML = CHECKS.map(function (c) {
+          return '<li><span class="badge ' + c.status.toLowerCase() + '">' + c.status + '</span><span class="name">' + c.name + '</span><span class="detail">' + c.detail + '</span></li>';
+        }).join("");
+        var allPass = CHECKS.every(function (c) { return c.status === "PASS"; });
+        if (verdict) verdict.textContent = allPass ? "✓ 补录合规：⑥ 步全过，入库提交 39b2e8d 已推送到 origin/main。" : "存在未通过项，请查看明细。";
+      }
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          var details = list ? list.querySelectorAll(".detail") : [];
+          var hide = toggle.textContent === "隐藏明细";
+          details.forEach(function (el) { el.style.display = hide ? "none" : ""; });
+          toggle.textContent = hide ? "显示明细" : "隐藏明细";
+        });
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
