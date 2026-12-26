@@ -1,5 +1,6 @@
 {
   "ok": true,
+  "commitNote": "chore: 导出 ci-be21c7d 与 ci-bd3ddf7 核对结果对比 Excel（1 个文件）",
   "version": "1.0.0",
   "range": {
     "before": "43ba7fc^",
