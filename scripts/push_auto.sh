@@ -1,0 +1,82 @@
+#!/bin/sh
+# ============================================================================
+# scripts/push_auto.sh · git push 包装：push → 自动补录 ci 报告 → 六步核对
+# ============================================================================
+#
+# 用法（由 git alias 调用，不动 git push 本身）：
+#   git config alias.pb '!sh scripts/push_auto.sh'   # 在仓库里注册一次（本地 .git/config）
+#   git pb origin main                               # = git push origin main + 自动补录
+#   git pb                                           # 等价 git push（无参数）
+#
+# 行为：
+#   1. git push "$@"            —— 正常触发 pre-push 8 组；8 组 PASS 后钩子自动生成
+#                                  output/post_push/ci-<SHA>.json；push 失败 → 直接退出（不补录）
+#   2. node ci_auto_backfill.mjs --no-verify --quiet
+#                               —— 扫描刚生成的报告 → 原子预校验 → 入库 commit
+#                                  `ci: 入库 <sha> 推送后校验报告（1 份）` → push
+#                                  （该 submission 只改 ci-*.json → 自指轮，钩子跳过自动生成）
+#   3. node scripts/verify_ci_backfill.mjs --commit <入库提交>
+#                               —— 六步核对，打印结论（失败只标 ✗，不阻断——已推送不可回滚）
+#
+# 环境变量：
+#   SKIP_POST_PUSH_CHECK=1 / SKIP_INJECTION_CHECK=1 / SKIP_DOC_MERGE_CHECK=1
+#   SKIP_AUTO_REPORT=1    —— 透传给 pre-push 钩子（跳过自动生成报告）
+#   PB_NO_VERIFY=1        —— 透传：ci_auto_backfill 用 --no-verify（默认也跳过核对，
+#                            因为第 3 步会另做六步核对）
+#   PB_BASE=<ref>         —— 手动指定比较基线（罕见需要）
+#
+# 退出码：0 全部成功；1 push 失败或补录失败；2 用法/环境错误
+#
+# 注：本脚本**不是** git 钩子（hooks/ 下那三个才是）；它只是被 `git pb` 别名调用。
+# ============================================================================
+
+set -u
+
+# 脚本可能在任意 cwd 被调用（git alias 由 git 在仓库根执行），统一跳到仓库根
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -z "$REPO_ROOT" ]; then
+  echo "[push_auto] 不在 git 仓库内" >&2
+  exit 2
+fi
+cd "$REPO_ROOT" || exit 2
+
+# ── 1. 先执行真正的 git push（触发 pre-push 8 组 + 钩子自动生成报告）──
+echo "[push_auto] git push $*"
+git push "$@"
+PUSH_CODE=$?
+if [ "$PUSH_CODE" -ne 0 ]; then
+  echo "[push_auto] git push 失败（退出码 $PUSH_CODE），不补录。" >&2
+  exit 1
+fi
+
+# ── 2. 自动补录（ci_auto_backfill 扫描 → 入库 → push）──
+echo ""
+echo "[push_auto] 自动补录 ci 报告……"
+node scripts/ci_auto_backfill.mjs --no-verify --quiet
+BF_CODE=$?
+if [ "$BF_CODE" -ne 0 ]; then
+  echo "[push_auto] ci_auto_backfill 失败（退出码 $BF_CODE）。" >&2
+  exit 1
+fi
+
+# 取最近一次入库提交（若有）
+AUTO_HEAD="$(git rev-parse --short HEAD)"
+LAST_MSG="$(git log -1 --format=%s)"
+case "$LAST_MSG" in
+  "ci: 入库 "*)
+    echo ""
+    echo "[push_auto] 六步核对：$LAST_MSG（$AUTO_HEAD）"
+    node scripts/verify_ci_backfill.mjs --commit "$AUTO_HEAD"
+    VERIFY_CODE=$?
+    if [ "$VERIFY_CODE" -ne 0 ]; then
+      echo "[push_auto] 六步核对未通过（退出码 $VERIFY_CODE），请查看上方输出。" >&2
+    fi
+    ;;
+  *)
+    echo "[push_auto] 本次没有产生入库提交（可能没有待入库报告），跳过核对。"
+    ;;
+esac
+
+echo ""
+echo "[push_auto] 完成。"
+exit 0
