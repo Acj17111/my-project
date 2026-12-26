@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "range": {
+    "before": "7281a44^",
+    "after": "7281a44",
+    "note": "--base 7281a44^ --after 7281a44",
+    "mode": "explicit"
+  },
+  "elapsedSec": 3,
+  "summary": {
+    "pass": 7,
+    "fail": 0,
+    "skip": 0,
+    "blockingFail": 0
+  },
+  "files": [
+    ".workbuddy/memory/MEMORY.md",
+    "docs/变更说明_补录报告base取被补录提交父_20261225_v1.docx",
+    "docs/变更说明_补录报告base取被补录提交父_20261225_v1.md",
+    "docs/变更说明_补录报告base取被补录提交父_20261225_v1.pdf",
+    "docs/报告链默认流程说明_20261223_v1.docx",
+    "docs/报告链默认流程说明_20261223_v1.md",
+    "docs/报告链默认流程说明_20261223_v1.pdf",
+    "docs/操作手册_CI报告循环重启_20261226_v1.docx",
+    "docs/操作手册_CI报告循环重启_20261226_v1.md",
+    "docs/操作手册_CI报告循环重启_20261226_v1.pdf",
+    "output/md2docx/报告链默认流程说明_20261223_v1.html",
+    "package.json",
+    "scripts/ci_report_loop.mjs"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 7281a44；被描述提交 7281a44；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "7 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "PASS",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "通过 3，失败 0，需人工看 0",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
