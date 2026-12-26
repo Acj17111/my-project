@@ -108,7 +108,7 @@
     "eol:autofix:dry": "bash scripts/eol_autofix_commit.sh --dry-run",
     "check:margins:selftest": "node scripts/selftest_margins_20261218.mjs",
     "ci:backfill": "node scripts/ci_report_loop.mjs",
-    "ci:backfill:gen": "node scripts/ci_report_loop.mjs --check",
+    "ci:backfill:gen": "node scripts/ci_report_loop.mjs",
     "ci:backfill:dry": "node scripts/ci_report_loop.mjs --dry-run",
     "gate:all": "node scripts/gate_all_20261225.mjs",
     "gate:all:json": "node scripts/gate_all_20261225.mjs --json"
