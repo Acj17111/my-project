@@ -180,6 +180,9 @@ code {
 <li><a href="#section-6">四·附、验证命令（一键复核）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">五、本次实测记录（2026-12-23 13:05）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">六、例外与注意</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">文档类任务（docs 组）处理约定（2026-12-26）</a><span class="toc-pg">1</span></li>
+</ol></li>
 </ol>
 </nav>
 </section>
@@ -261,6 +264,8 @@ node scripts/ci_auto_backfill.mjs             # 扫描待入库 → 预校验 �
 </td></tr></tbody></table>
 <ol><li>结果核对：<code>ci-26de5c6.json</code> <code>ok=true</code>，<code>summary={pass:6, fail:0, skip:1}</code>，<code>files=['output/post_push/ci-3e2d461.json']</code>，pushstate <code>main @ 26de5c6；工作区干净</code>，83 行 CRLF；<code>HEAD = origin/main = 26de5c6</code>；工作区仅剩这一份待入库报告。</li></ol>
 <h1 id="section-8">六、例外与注意</h1>
+<h2 id="section-9">文档类任务（docs 组）处理约定（2026-12-26）</h2>
+<ul><li><strong>触发</strong>：本次推送改了 <code>docs/*.md</code> → pre-push 的 docs 组会真跑 <code>scripts/check_changed_docs_content.py</code>，<strong>必须 PASS</strong>；只改 docs 下非 md（docx/pdf 等）或改动不在 docs 下 → SKIP（预期，非失败）。</li><li><strong>可疑尖括号被拦</strong>：push 输出 docs 组 <code>✗ [FAIL]</code> 会指出文件与行 → 按提示改 md：表格内换行不用 <code><br></code> 改全角 <code>｜</code>；占位符/尖括号用反引号包住（如 `<code> </code>&lt;占位符&gt;<code> </code><code>）或写全角 </code>＜＞<code>；只改 md 源、不手改 docx。改后 </code>node scripts/md_watch_check.mjs &lt;md&gt;<code> → </code>python scripts/md2docx_batch.py &lt;md&gt;<code> → </code>md2pdf.py<code>（三参数）→ </code>checkTriplet<code>（</code>missing: []`）→ 重新 add/commit/push。</li><li><strong>editor_sdk 偶发超时</strong>：<code>md2docx_batch.py</code> 报 <code>busy-detected</code>、连接 127.0.0.1:39099 超时或长时间无响应 → 判定编辑器挂起，执行 <code>guard_editor_sdk.ps1 -Probe -Restart</code> 重启后重跑 <code>md2docx_batch.py</code>（可重试 1–2 次）；恢复后继续 <code>md2pdf.py</code> → <code>checkTriplet</code> → 提交。</li><li><strong>三件套不一致</strong>：<code>checkTriplet</code> 的 <code>missing</code> 非空 → 重生成 docx/pdf 直至 <code>missing: []</code>。</li><li><strong>速查</strong>：push 被拦 docs FAIL → 改 md 重生成；<code>busy-detected</code>/超时 → 重启 editor_sdk 重跑；docs SKIP → 正常。</li></ul>
 <ul><li><strong>pre-push 失败</strong>（如行尾不符）：脚本打印 stderr 并退出 1，不会进入第 5 步；修好后重跑即可。</li><li><strong>无待入库报告</strong>：直接结束，不会生成新报告——生成动作依附于“入库+推送”这一次提交。</li><li><strong>停链用 <code>--no-check</code></strong>：不带参数默认「入库 + 推送 → 生成下一份」，链条会继续滚；要收尾就加 <code>--no-check</code>（待入库 0 份、工作区干净）。</li><li><strong>推送前自动生成报告（2026-12-26 起，A 方案）</strong>：<code>scripts/hooks/pre-push-check.sh</code> 在「8 组全 PASS、即将放行推送」时自动执行 <code>node scripts/ci_post_push_check.mjs --base &lt;HEAD&gt;^ --after &lt;HEAD&gt;</code>，生成 <code>output/post_push/ci-&lt;HEAD&gt;.json</code>（只生成、不入库；写库另走确认）。自指保护：若 <code>HEAD</code> 的改动全为 <code>output/post_push/ci-*.json</code> → 跳过生成；<code>SKIP_AUTO_REPORT=1</code> 可跳过。改钩子源文件后必须重跑 <code>python3 scripts/install_merge_hook.py</code> 才生效。</li><li><strong>报告确定性（2026-12-26 起）</strong>：同一 <code>--after</code> 重复跑不再另存新文件——报告 body 不含 <code>elapsedSec</code>，<code>pushstate.detail</code> 不写未提交改动个数（只写「工作区有未提交改动（仅提示，不计入报告指纹）」）；耗时仍出现在 <code>--json</code> 输出与 step summary。</li><li><strong>自指保护（2026-12-26 起）</strong>：若本轮入库提交的改动<strong>只有</strong> <code>output/post_push/ci-*.json</code>（即只是在「入库上一份 ci 报告」，非业务改动），脚本会跳过生成下一份并打印「检测到本轮仅入库 ci 报告（自指轮），已跳过生成下一份报告，链条自动停止」；正常业务提交（改代码/文档等）仍照常续链。</li><li><strong>判定口径（易错点）</strong>：看的是<strong>刚入库后的 <code>HEAD</code></strong>（即本次入库提交本身）的 <code>git show --name-only --format= HEAD</code> 文件列表，不是「上一笔业务提交」。「本次入库提交只改了 <code>output/post_push/ci-*.json</code>」→ 自指 → 停链（<strong>不生成</strong> <code>?? ci-&lt;新HEAD&gt;.json</code>）；只有当入库后 <code>HEAD</code> 的改动含非 ci 报告文件时才生成下一份。</li><li>定期清理：<code>output/post_push/</code> 下报告会持续累积；如需归档可按日期移动，不影响本流程。</li></ul>
 </section>
 </body>
