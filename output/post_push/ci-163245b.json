@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "163245b^",
+    "after": "163245b",
+    "note": "--base 163245b^ --after 163245b",
+    "mode": "explicit"
+  },
+  "elapsedSec": 2.3,
+  "summary": {
+    "pass": 7,
+    "fail": 0,
+    "skip": 0,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/提交与入库完整步骤_version字段_20261226_v1.docx",
+    "docs/提交与入库完整步骤_version字段_20261226_v1.md",
+    "docs/提交与入库完整步骤_version字段_20261226_v1.pdf"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 163245b；被描述提交 163245b；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "1 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "PASS",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "通过 1，失败 0，需人工看 0",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
