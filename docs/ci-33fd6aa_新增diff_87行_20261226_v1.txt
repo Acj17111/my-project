@@ -1,0 +1,100 @@
+commit e74bc3a623f30b6ee6b0aa890abbdbdc5edad743
+Author: 陈超强 <1368104238@qq.com>
+Date:   Sat Dec 26 19:00:13 2026 +0800
+
+    ci: 入库 33fd6aa 推送后校验报告（1 份）
+
+diff --git a/output/post_push/ci-33fd6aa.json b/output/post_push/ci-33fd6aa.json
+new file mode 100644
+index 0000000..386ce9a
+--- /dev/null
++++ b/output/post_push/ci-33fd6aa.json
+@@ -0,0 +1,87 @@
++{
++  "ok": true,
++  "version": "1.0.0",
++  "range": {
++    "before": "33fd6aa^",
++    "after": "33fd6aa",
++    "note": "--base 33fd6aa^ --after 33fd6aa",
++    "mode": "explicit"
++  },
++  "elapsedSec": 2.5,
++  "summary": {
++    "pass": 7,
++    "fail": 0,
++    "skip": 0,
++    "blockingFail": 0
++  },
++  "files": [
++    "docs/验证报告_injection第8组_20261226_v1.docx",
++    "docs/验证报告_injection第8组_20261226_v1.md",
++    "docs/验证报告_injection第8组_20261226_v1.pdf"
++  ],
++  "results": [
++    {
++      "group": "",
++      "id": "pushstate",
++      "level": "PASS",
++      "title": "推送状态",
++      "detail": "main @ 33fd6aa；被描述提交 33fd6aa；工作区干净",
++      "fix": "",
++      "blocking": true
++    },
++    {
++      "group": "",
++      "id": "eol",
++      "level": "PASS",
++      "title": "行尾约定（增量）",
++      "detail": "1 个本次改动文本文件全部符合",
++      "fix": "",
++      "blocking": true
++    },
++    {
++      "group": "",
++      "id": "docs",
++      "level": "PASS",
++      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
++      "detail": "通过 1，失败 0，需人工看 0",
++      "fix": "",
++      "blocking": true
++    },
++    {
++      "group": "",
++      "id": "defs",
++      "level": "PASS",
++      "title": "定义一致性",
++      "detail": "无分叉",
++      "fix": "",
++      "blocking": true
++    },
++    {
++      "group": "",
++      "id": "v2api",
++      "level": "PASS",
++      "title": "v2 接口存在性",
++      "detail": "75/75 匹配",
++      "fix": "",
++      "blocking": true
++    },
++    {
++      "group": "",
++      "id": "comment",
++      "level": "PASS",
++      "title": "注释与实现一致性",
++      "detail": "72/72 一致",
++      "fix": "",
++      "blocking": true
++    },
++    {
++      "group": "",
++      "id": "sideeffect",
++      "level": "PASS",
++      "title": "脚本副作用声明",
++      "detail": "15 个有副作用，15 个合规",
++      "fix": "",
++      "blocking": true
++    }
++  ]
++}
+\ No newline at end of file
