@@ -4,26 +4,28 @@
 #   .pyc / __pycache__ 是 Python 字节码缓存，可随时删除、删了会自动重建，
 #   清理项目、打包、换机器前用它一键扫一遍，看看有没有残留。
 #
-# 默认「只报告、不删除」；加 -Delete 才会动手。
+# 【2026-12-27 改】默认「发现即自动删」；只想看看不想删 → 加 -DryRun。
 #
 # 用法：
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/find_pycache_20261227.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/find_pycache_20261227.ps1 -DryRun        # 只报告、不删
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/find_pycache_20261227.ps1 -Roots "D:\cache","D:\workbuddy"
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/find_pycache_20261227.ps1 -Delete
 #
 # 参数：
 #   -Roots    要扫的根目录（默认：仓库根 D:\workbuddy\2026-11-13-19-31-51 + D:\cache）；
 #             传 "." 表示当前目录。
 #   -MaxDepth 最大递归深度（默认 8）。
-#   -Delete   真正删除（默认只列不删）。
+#   -DryRun   只列不删（等价旧版无 -Delete 的行为）。
+#   -Delete   保留兼容：显式写 -Delete 也是删（与默认一致）。
 #   -Quiet    只输出汇总行。
 #
-# 退出码：0 = 没发现残留；1 = 发现残留（未删除）；2 = 有残留且已删除；3 = 环境问题。
+# 退出码：0 = 没发现残留；1 = 发现残留且未删（-DryRun）；2 = 有残留且已删除；3 = 环境问题。
 
 [CmdletBinding()]
 param(
     [string[]]$Roots = @(),
     [int]$MaxDepth = 8,
+    [switch]$DryRun,
     [switch]$Delete,
     [switch]$Quiet
 )
@@ -85,9 +87,10 @@ if (-not $Quiet) {
     foreach ($d in $pycacheDirs) { $j++; Write-Output ("  [目录 {0}] {1}" -f $j, $d) }
 }
 
-if (-not $Delete) {
+# 默认即删除；只有 -DryRun 才只报告（-Delete 保留兼容，等价默认）
+if ($DryRun -and -not $Delete) {
     Write-Output ''
-    Write-Output '[find_pycache] 只报告未删除。加 -Delete 才会真正删（可安全删除，Python 会按需重建）。'
+    Write-Output '[find_pycache] -DryRun：只报告未删除。去掉 -DryRun 即自动删除（可安全删除，Python 会按需重建）。'
     exit 1
 }
 
