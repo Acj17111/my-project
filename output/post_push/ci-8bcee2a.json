@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "8bcee2a^",
+    "after": "8bcee2a",
+    "note": "--base 8bcee2a^ --after 8bcee2a",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    "output/md2docx/48屏真实浏览器渲染验证报告_20261208_v1.html",
+    "output/md2docx/57席编制明细_从48屏反推_20261207_v1.html",
+    "output/md2docx/P2-1评估_魔数10改为null_20261208_v1.html",
+    "output/md2docx/phase1_decisions_20261205_v1.html",
+    "output/md2docx/反向验证_固定动作与检查清单_20261211.html"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 8bcee2a；被描述提交 8bcee2a；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "5 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "本次改动不在 docs/ 下（5 个非文档目录文件）：文档目录内容未动，文档内容检查跳过（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
