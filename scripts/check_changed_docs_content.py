@@ -931,21 +931,40 @@ def _acquire_lock():
 
 # ── md2docx 内容哈希缓存（2026-12-23 起，docs 组兜底接上 md2docx_batch 的缓存）──
 # md2docx_batch.py 的 build() 按「md 内容 sha1 + 脚本自身 sha1」缓存转换结果
-# （output/md2docx/cache.json，值含 docx_sha1 / missing / heading / toc / cover）。
+# （值含 docx_sha1 / missing / heading / toc / cover）。
+# 缓存位置（2026-12-27 改）：
+#   md2docx_batch.py 现在默认把缓存写到仓库外 <系统临时目录>/md2docx_cache.json
+#   （可用环境变量 MD2DOCX_CACHE_PATH 覆盖），不再落 output/md2docx/。
+#   这里按同样规则找缓存：环境变量 → 临时目录默认路径 → 旧位置 output/md2docx/cache.json
+#   （旧位置只为兼容历史缓存；都没有就跳过这一层，照常 check_one）。
 # 这里在 docchk 自己的缓存未命中时，再查一层 md2docx 缓存：
 #   · 命中且 missing == 0 → 直接当 PASS（不用起 python 子进程、不备份/还原 docx）
 #   · 命中但 missing > 0  → 仍走原 check_one（entity 豁免要 entity_* 原料，缓存里没有）
 #   · 未命中 / 缓存缺失   → 照常 check_one
 # 这样 --all 兜底（无 docs 改动时全量）能复用上次转换结果，秒级完成。
+def _md2docx_cache_candidates():
+    """按优先级返回 md2docx 缓存候选路径：env → 临时目录默认 → 旧位置。"""
+    cands = []
+    env_p = os.environ.get('MD2DOCX_CACHE_PATH')
+    if env_p:
+        cands.append(os.path.abspath(env_p))
+    cands.append(os.path.join(tempfile.gettempdir(), 'md2docx_cache.json'))
+    cands.append(os.path.join(ROOT, 'output', 'md2docx', 'cache.json'))
+    return cands
+
+
 def _md2docx_cache_hit(rel_path):
     """md2docx 缓存命中则返回其条目 dict，否则 None（只读，不写）。"""
-    cache_f = os.path.join(ROOT, 'output', 'md2docx', 'cache.json')
-    if not os.path.exists(cache_f):
-        return None
-    try:
-        with open(cache_f, 'r', encoding='utf-8') as f:
-            c = json.load(f) or {}
-    except Exception:
+    c = None
+    for cache_f in _md2docx_cache_candidates():
+        if os.path.exists(cache_f):
+            try:
+                with open(cache_f, 'r', encoding='utf-8') as f:
+                    c = json.load(f) or {}
+                break
+            except Exception:
+                c = None
+    if c is None:
         return None
     name = os.path.splitext(os.path.basename(rel_path))[0]
     ent = c.get(name)
