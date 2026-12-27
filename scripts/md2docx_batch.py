@@ -15,6 +15,14 @@ Markdown → DOCX 批量转换（走 workbuddy-docx 的 HTML 链路）
     python3 scripts/md2docx_batch.py --all-a-b          # docs/ 下全部 md 减去 EXCLUDE
     python3 scripts/md2docx_batch.py --dry <文件...>    # 只生成 HTML 并过门禁，不转 docx
 
+缓存开关（2026-12-27 新增，缓存默认写到仓库外，不再落 output/md2docx/）：
+    --no-cache                 关闭内容哈希缓存（强制重转）
+    --cache-path <文件>         指定缓存文件【优先于环境变量】
+    --cache-dir  <目录>         写到 <目录>/cache.json
+    --cache-legacy             回到旧位置 output/md2docx/cache.json
+    环境变量 MD2DOCX_CACHE_PATH 指定缓存文件
+    默认：<系统临时目录>/md2docx_cache.json
+
 产物：
     docs/<同名>.docx          （与 md 同目录）
     output/md2docx/<同名>.html（中间产物，便于排查）
@@ -41,7 +49,16 @@ CONVERT_RETRY_WAIT = 3.0
 # 转换结果缓存（2026-12-23 新增）：key = 内容 sha1（md 原字节 + 本脚本自身 sha1）
 #   value = {docx_sha1, heading, toc, missing, cover, fixed, gate}。命中条件：
 #   同名 docx 存在且其 sha1 == 缓存值 → 跳过 convert_doc（秒级）。--no-cache 关闭。
-CACHE_PATH = os.path.join(OUT, 'cache.json')
+# 【2026-12-27】缓存默认写到仓库外的临时目录，不再落在 output/md2docx/（那里现在只放 html）：
+#   · 环境变量 MD2DOCX_CACHE_PATH 指定路径；--cache-path <路径> 优先于环境变量；
+#   · --cache-dir <目录> 写到该目录下的 cache.json；
+#   · --cache-legacy 回到旧位置 output/md2docx/cache.json；
+#   · --no-cache 仍关闭读取/写入缓存。
+#   缓存只是加速层：缺失/损坏/路径不可写都自动降级为「照常转换」。
+#   注：docs 组检查（check_changed_docs_content.py）兜底读的仍是旧位置，找不到会自动跳过该层。
+import tempfile as _tempfile
+CACHE_LEGACY_PATH = os.path.join(OUT, 'cache.json')
+CACHE_PATH = os.path.join(_tempfile.gettempdir(), 'md2docx_cache.json')
 CACHE_VERSION = 1
 USE_CACHE = True
 
@@ -925,6 +942,24 @@ if __name__ == '__main__':
         if _a == '--retry-wait' and _i + 1 < len(args):
             try: globals()['CONVERT_RETRY_WAIT'] = float(args[_i + 1])
             except ValueError: pass
+
+    # 【2026-12-27】缓存路径开关：缓存默认写仓库外（系统临时目录），不再落 output/md2docx/。
+    #   --cache-path <文件>   指定缓存文件（优先于环境变量）
+    #   --cache-dir  <目录>   写到 <目录>/cache.json
+    #   --cache-legacy        回到旧位置 output/md2docx/cache.json
+    #   MD2DOCX_CACHE_PATH    环境变量指定缓存文件
+    _cp = None
+    for _i, _a in enumerate(args):
+        if _a == '--cache-path' and _i + 1 < len(args):
+            _cp = os.path.abspath(args[_i + 1])
+        elif _a == '--cache-dir' and _i + 1 < len(args):
+            _cp = os.path.join(os.path.abspath(args[_i + 1]), 'cache.json')
+    if _cp is None and os.environ.get('MD2DOCX_CACHE_PATH'):
+        _cp = os.path.abspath(os.environ['MD2DOCX_CACHE_PATH'])
+    if _cp is None and '--cache-legacy' in args:
+        _cp = CACHE_LEGACY_PATH
+    if _cp is not None:
+        globals()['CACHE_PATH'] = _cp
 
     # 【2026-12-23】缓存开关：--no-cache 关闭内容哈希缓存（强制重转）；默认开。
     if '--no-cache' in args:
