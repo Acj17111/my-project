@@ -39,15 +39,18 @@
  *   1  有 WARN/FAIL（注入没生效 / 端点没 await / 崩了）
  *   2  环境问题（缺依赖、脚本异常）
  *
- * ============ 检查项（6 项） ============
+ * ============ 检查项（7 项） ============
  *
  *   S1 注入成功         setTakeoffRunner(fn,{async:true}) → {ok:true,async:true}；getTakeoffRunner() 非 null；isTakeoffRunnerAsync() true
  *   S2 注入成功 (T5)    setAiItemGenerator(fn,{async:true}) → {ok:true,async:true}；getAiItemGenerator() 非 null；isAiItemGeneratorAsync() true
  *   S3 异步端点真 await  POST /api/v2/ai/skills/route (execute:true) 返回 Promise，await 后 status 200 + execution.executed:true
  *   S4 异步端点真 await  POST /api/v2/budget/books/{id}/items/generate (llm:true) 返回 Promise，await 后 status 200 + generated:true
  *   S5 rejected 不崩     runner/generator 抛错 → 200 + RUNNER_THREW / GENERATOR_THREW，且不落库、不写审计
- *   S7 注入 async 却忘声明  注入了 async 函数但没传 {async:true} → 告警（真实异步执行器会拿到 *_ASYNC_UNSUPPORTED）
  *   S6 回滚              setTakeoffRunner(null) / setAiItemGenerator(null) → 回到 NO_RUNNER / NO_GENERATOR
+ *   S7 注入 async 却忘声明  注入了 async 函数但没传 {async:true} → 告警（真实异步执行器会拿到 *_ASYNC_UNSUPPORTED）
+ *                        —— 本项含**反例自检**：临时注入「async 函数 + 不声明」，确认陷阱能被识别
+ *                        （否则 S7 只查 S1/S2 自己注入的代码，永远 PASS，等于自证）。
+ *                        输出顺序按 S1→S2→S3→S4→S5→S6→S7（先回滚再查陷阱）。
  */
 
 import fs from 'node:fs';
@@ -186,24 +189,6 @@ async function main() {
     ok5 ? `runner 抛错 → status=200 / reason=RUNNER_THREW；audit 未变`
         : `异常路径不符合预期：status=${res5 && res5.status}；reason=${ex5 && ex5.reason}；auditChanged=${after5 !== before5}`);
 
-  /* S7 常见陷阱检查：已注入的函数本身是 async（返回 Promise），但没声明 {async:true} */
-  {
-    const runner = engine.getTakeoffRunner();
-    const gen = engine.getAiItemGenerator();
-    const runnerIsAsyncFn = typeof runner === 'function' && runner.constructor && runner.constructor.name === 'AsyncFunction';
-    const genIsAsyncFn = typeof gen === 'function' && gen.constructor && gen.constructor.name === 'AsyncFunction';
-    const runnerDeclared = engine.isTakeoffRunnerAsync() === true;
-    const genDeclared = engine.isAiItemGeneratorAsync() === true;
-    // 只有「是 async 函数 且 没声明」才算陷阱（这是最常见的一句疏忽）
-    const trapR = runnerIsAsyncFn && !runnerDeclared;
-    const trapG = genIsAsyncFn && !genDeclared;
-    const ok7 = !(trapR || trapG);
-    rec('S7 注入 async 却忘声明（陷阱）', ok7 ? 'PASS' : 'WARN',
-      ok7
-        ? `注入的 runner/generator 与声明一致（runner asyncFn=${runnerIsAsyncFn} 声明=${runnerDeclared}；gen asyncFn=${genIsAsyncFn} 声明=${genDeclared}）`
-        : `发现陷阱：注入了 async 函数但没传 {async:true}（runner asyncFn=${runnerIsAsyncFn}/声明=${runnerDeclared}；gen asyncFn=${genIsAsyncFn}/声明=${genDeclared}）→ 真实异步执行器会拿到 *_ASYNC_UNSUPPORTED。修复：setXxxFn(fn, { async:true })`);
-  }
-
   /* S6 回滚 */
   engine.setTakeoffRunner(null);
   engine.setAiItemGenerator(null);
@@ -212,6 +197,49 @@ async function main() {
   rec('S6 回滚（清空注入）', ok6 ? 'PASS' : 'FAIL',
     ok6 ? `setXxx(null) → get 为 null、isAsync=false（回到 NO_RUNNER / NO_GENERATOR）`
         : `回滚未彻底：getRunner=${engine.getTakeoffRunner() !== null}；getGen=${engine.getAiItemGenerator() !== null}；isAsync=${engine.isTakeoffRunnerAsync()}`);
+
+  /* S7 常见陷阱检查：已注入的函数本身是 async（返回 Promise），但没声明 {async:true}。
+   *   两段：
+   *   ① 对 S1/S2 的注入做一次核对（正常应一致）；
+   *   ② 反例自检：临时注入「async 函数 + 不传 {async:true}」，确认陷阱**真的能被识别**
+   *      （不能识别 → 检查器坏了 → FAIL）。没有 ② 的话，① 只查自己注入的代码，永远 PASS。
+   *   顺序上放在 S6 回滚之后：S6 已 setXxx(null)，这里从干净态重新注入，用完再释放。 */
+  {
+    // ① 一致性核对（注入点 = S1/S2 用过的，至今仍是它们）
+    const runner = engine.getTakeoffRunner();
+    const gen = engine.getAiItemGenerator();
+    const isAsyncFn = (fn) => typeof fn === 'function' && fn.constructor && fn.constructor.name === 'AsyncFunction';
+    // S6 之后注入槽已清空（null）→ 这里拿到的就是 null，不是「不一致」；
+    // 只有「有函数且是 async 且没声明」才算陷阱（最常见的一句疏忽）。
+    const trapR1 = isAsyncFn(runner) && engine.isTakeoffRunnerAsync() !== true;
+    const trapG1 = isAsyncFn(gen) && engine.isAiItemGeneratorAsync() !== true;
+
+    // ② 反例自检：临时注入一个「async 函数 + 不声明」，看引擎是否如实落到「未声明」状态
+    const probeR = engine.setTakeoffRunner(async () => ({ ok: true, output: { items: [] } })); // 故意不传 {async:true}
+    const probeG = engine.setAiItemGenerator(async () => []);                               // 故意不传 {async:true}
+    const probeTrapR = isAsyncFn(engine.getTakeoffRunner()) && engine.isTakeoffRunnerAsync() !== true;
+    const probeTrapG = isAsyncFn(engine.getAiItemGenerator()) && engine.isAiItemGeneratorAsync() !== true;
+    // 收尾：把探针清掉，避免污染后续（本脚本到这里就该结束了）
+    engine.setTakeoffRunner(null);
+    engine.setAiItemGenerator(null);
+
+    const selfCheckOk = probeR && probeR.ok === true && probeG && probeG.ok === true && probeTrapR && probeTrapG;
+    const ok7 = !(trapR1 || trapG1) && selfCheckOk;
+    let detail;
+    if (!selfCheckOk) {
+      detail = `检查器失效（反例自检 FAIL）：临时注入 async 函数但没传 {async:true} 时，引擎未如实落到「未声明」状态`
+        + `（runner 注入返回=${JSON.stringify(probeR)} 陷阱可识别=${probeTrapR}；gen 注入返回=${JSON.stringify(probeG)} 陷阱可识别=${probeTrapG}）`
+        + ` —— 当前 S7 无法发现「注入 async 却忘声明」，必须修 setTakeoffRunner/setAiItemGenerator 的声明语义`;
+    } else if (trapR1 || trapG1) {
+      detail = `发现陷阱：注入了 async 函数但没传 {async:true}（runner asyncFn=${isAsyncFn(runner)}/声明=${engine.isTakeoffRunnerAsync()}；`
+        + `gen asyncFn=${isAsyncFn(gen)}/声明=${engine.isAiItemGeneratorAsync()}）→ 真实异步执行器会拿到 *_ASYNC_UNSUPPORTED。`
+        + `修复：setXxxFn(fn, { async:true })；反例自检 OK（陷阱可识别）`;
+    } else {
+      detail = `注入的 runner/generator 与声明一致（runner asyncFn=${isAsyncFn(runner)} 声明=${engine.isTakeoffRunnerAsync()}；`
+        + `gen asyncFn=${isAsyncFn(gen)} 声明=${engine.isAiItemGeneratorAsync()}）；反例自检 OK（陷阱可识别）`;
+    }
+    rec('S7 注入 async 却忘声明（陷阱）', ok7 ? 'PASS' : 'FAIL', detail);
+  }
 
   cleanup();
   finish();
