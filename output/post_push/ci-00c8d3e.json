@@ -1,0 +1,91 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "00c8d3e^",
+    "after": "00c8d3e",
+    "note": "--base 00c8d3e^ --after 00c8d3e",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/00_交付文档总目录_20261207_v1.docx",
+    "docs/30个项目组清单_20261208_v1.docx",
+    "docs/404失败修复说明_20261218_v1.docx",
+    "docs/47d5dea_推送diff展开_20261222_v1.docx",
+    "docs/48屏真实浏览器渲染验证报告_20261208_v1.docx",
+    "docs/57席编制明细_从48屏反推_20261207_v1.docx",
+    "docs/5条未决文档_插件方验收步骤_20261222_v1.docx",
+    "output/md2docx/5条未决文档清单_20261222_v1.html"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 00c8d3e；被描述提交 00c8d3e；工作区有未提交改动（仅提示，不计入报告指纹）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "1 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "仅 docs/ 下非 .md 文件改动（7 个，如 .docx/.pdf 渲染产物）：文档源未变，文档内容检查跳过（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
