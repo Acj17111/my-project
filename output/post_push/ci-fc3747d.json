@@ -1,0 +1,132 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "fc3747d^",
+    "after": "fc3747d",
+    "note": "--base fc3747d^ --after fc3747d",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    "output/md2docx/CI报告_files清单说明_276份_20261226_v1.html",
+    "output/md2docx/Skill评审报告_cn-cost-ref_20261226_v1.html",
+    "output/md2docx/Skill评审报告_drawing-takeoff-budget_20261226_v1.html",
+    "output/md2docx/Skill评审报告_dsh-plugin-developer_20261225_v1.html",
+    "output/md2docx/Skill评审报告_indoor-decoration-platform_20261226_v1.html",
+    "output/md2docx/Skill评审报告_wps-office_20261225_v1.html",
+    "output/md2docx/ci报告_历史存档说明_20261226_v1.html",
+    "output/md2docx/一页说明_docs组真跑验证_20261226_v1.html",
+    "output/md2docx/一页说明_推送fa89bb7与补录473b718_20261226_v1.html",
+    "output/md2docx/入库与核对记录_ci0400e4e_00b13c3_20261227_v1.html",
+    "output/md2docx/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.html",
+    "output/md2docx/入库与核对记录_ci163245b_d26d6d7_20261226_v1.html",
+    "output/md2docx/入库与核对记录_ci28a8c51_10e0d3c_20261226_v1.html",
+    "output/md2docx/入库与核对记录_ci48aa51d_19df64e_20261226_v1.html",
+    "output/md2docx/入库与核对记录_cia6cacc6_8aa377c_20261226_v1.html",
+    "output/md2docx/入库与核对记录_cib21c7d_4ecb163_20261226_v1.html",
+    "output/md2docx/入库与核对记录_cic75c808_2b89a29_20261226_v1.html",
+    "output/md2docx/入库提交信息_671f68c_20261226_v1.html",
+    "output/md2docx/入库提交信息_955f92b_20261226_v1.html",
+    "output/md2docx/入库记录_ci769fede_f0d47b9_20261226_v1.html",
+    "output/md2docx/入库验证记录_ci2c5e604六步核对_20261226_v1.html",
+    "output/md2docx/入库验证记录_报告链恢复_20261225_v1.html",
+    "output/md2docx/全量补录核对_248条_20261226_v1.html",
+    "output/md2docx/变更说明_核对记录与提交说明入库_20261227_v1.html",
+    "output/md2docx/变更说明_自指轮清单导出与push工具链_20261227_v1.html",
+    "output/md2docx/变更说明_补录ci2c26521_7dcb5ed_20261226_v1.html",
+    "output/md2docx/变更说明_补录报告base取被补录提交父_20261225_v1.html",
+    "output/md2docx/复现与六步核对_ci2c26521_7dcb5ed_20261226_v1.html",
+    "output/md2docx/执行记录_清理d6b7a87时间戳报告_20261226_v1.html",
+    "output/md2docx/提交与入库完整步骤_version字段_20261226_v1.html",
+    "output/md2docx/提交说明_2728ec7到74374b4_入库与核对记录三件套_20261226_v1.html",
+    "output/md2docx/提交说明_3539c95_ci-fbcd2d8入库与核对_20261226_v1.html",
+    "output/md2docx/提交说明_3841972到32edd79_output已跟踪文件清单交叉表_20261226_v1.html",
+    "output/md2docx/提交说明_4a9c5f7到2928871_六文件diff按类型分组Excel_20261226_v1.html",
+    "output/md2docx/提交说明_88f7ce0_0013cca_ci-fd52466核对记录入库_20261227_v1.html",
+    "output/md2docx/提交说明_MEMORY二次压缩b71b4eb与入库f7d31c9_20261226_v1.html",
+    "output/md2docx/提交说明_b91e8f5_ci-cd01119入库与核对_20261227_v1.html",
+    "output/md2docx/提交说明_e453b36到72ba833_三件套入库与核对_20261226_v1.html",
+    "output/md2docx/操作手册_CI报告循环重启_20261226_v1.html",
+    "output/md2docx/构建记录_md2docx清单Excel_字节稳定_20261225_v1.html",
+    "output/md2docx/核对记录_ci-fd52466两份报告_20261227_v1.html",
+    "output/md2docx/测试报告_dsh-plugin-developer三套测试_20261226_v1.html",
+    "output/md2docx/补录与全量复核报告_111e073_20261226_v1.html",
+    "output/md2docx/补推记录_ff36f42_20261226_v1.html",
+    "output/md2docx/门禁检查记录_gate_all6项_0fc760e_20261226_v1.html",
+    "output/md2docx/门禁检查记录_pre-push8组_c03180b_20261226_v1.html",
+    "output/md2docx/门禁检查记录_示例_20261226_v1.html",
+    "output/md2docx/门禁检查记录_验证_20261226_v1.html",
+    "output/md2docx/验证报告_injection第8组_20261226_v1.html"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ fc3747d；被描述提交 fc3747d；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "49 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "本次改动不在 docs/ 下（49 个非文档目录文件）：文档目录内容未动，文档内容检查跳过（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
