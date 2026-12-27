@@ -138,7 +138,7 @@ npm run serve / serve:status / serve:stop / serve:check / smoke:serve
 
 ## 十、文档三件套与转换陷阱
 
-`docs/*.md` 必须配 `.docx` + `.pdf`：`python3 scripts/md2docx_batch.py docs/xxx.md`；`python3 scripts/md2pdf.py docs/xxx.md docs/xxx.pdf "标题"`（三参数）。Python 用 `C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe`。
+`docs/*.md` 必须配 `.docx`+`.pdf`：`md2docx_batch.py docs/xxx.md`；`md2pdf.py docs/xxx.md docs/xxx.pdf "标题"`。Python 用 `C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe`。
 **丢内容两因**：`<br>` 被当 HTML 剥 → 表格内换行用全角 `｜`；尖括号占位符被当标签剥 → **占位符包反引号**（生效的是 `RE_ANY_TAG`）。时效性只比 mtime → 策略 `mtime = min(git 最后提交时间, 交付件 mtime)`。
 
 ---
@@ -156,6 +156,7 @@ npm run selftest      # 反向验证统一入口
 
 结果留档 `output/verify/`（`verify-<ts>.json/.txt` + `latest.json`，上限 30 份，`latest.json` 不删）。
 **为什么留档**：终端输出关窗即失，出问题无法证明当时基线。工作区干净时「三件套内容一致性」显示 `-`，属正常。
+**三件套提交走两步**：①md→`git pb`，②docx/pdf→`git pb`；其他不拆
 
 ---
 
