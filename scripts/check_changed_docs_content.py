@@ -1172,8 +1172,12 @@ def main():
     # 而 pre-push 的 spawnSync 超时只给 1800s → 每次都撞线被杀，锁/chkbak 残留、
     # 而且什么都没查出来。缓存按「md 的内容 sha1 + 检查器自身版本」命中（CACHE_VERSION）：
     # 同一份 md 没改过 → 直接复用上次的结果；改过的才重跑转换。
-    # 缓存文件放 output/docchk_cache.json（不进 docs/，不污染仓库）。
-    cache_path = os.path.join(ROOT, 'output', 'docchk_cache.json')
+    # 缓存文件放仓库外（2026-12-27 改；此前放 output/docchk_cache.json，会落进仓库工作区）：
+    #   DOCCHK_CACHE_PATH 环境变量可覆盖；默认 <系统临时目录>/docchk_cache.json。
+    #   该文件只是加速层（缓存缺失/损坏 → 照常全量跑），不进 docs/、不进版本库。
+    cache_path = os.environ.get('DOCCHK_CACHE_PATH') or os.path.join(
+        tempfile.gettempdir(), 'docchk_cache.json')
+    cache_path = os.path.abspath(cache_path)
     cache = {}
     # 【2026-12-20 改】--base 模式（有 docs 改动时）也读/写这份缓存：
     #   原实现只在 scan_all 时读写，导致「改了 docs → 走 --base → 不写缓存」。
