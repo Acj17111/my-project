@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>构建记录 · md2docx html 清单 Excel 时间戳固定与字节稳定（2026-12-25）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">构建记录 · md2docx html 清单 Excel 时间戳固定与字节稳定（2026-12-25）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、为什么做这件事</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、根因（实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、修复步骤（三次提交，逐层收敛）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">3.1 第一步 f0995a3：写入前比对内容哈希</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">3.2 第二步 09af266：固定 core.xml 与 zip 时间戳（根治）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3.3 第三步 16581ad：改用「首次构建时间」</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-7">四、验证</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-8">4.1 连续运行两次</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">4.2 手动复跑（21:29 第三次）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">4.3 产物内容核对</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.4 门禁与落库</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-12">五、以后怎么用</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">六、注意事项</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-25 20:57 ~ 21:31（GMT+8）</td></tr>
+<tr><td>对象</td><td><code>scripts/export_md2docx_html_excel_20261225.py</code>、<code>docs/md2docx_html清单_20261225_v1.xlsx</code></td></tr>
+<tr><td>提交</td><td><code>10402c4</code>（首次构建）→ <code>f0995a3</code>（内容哈希）→ <code>09af266</code>（固定时间戳）→ <code>16581ad</code>（改用首次构建时间）→ <code>14638de</code>（ci 补录）</td></tr>
+<tr><td>结论</td><td>✅ <strong>已达成</strong>：同一份内容重复运行输出字节完全一致；<code>FIXED_TS/FIXED_ISO</code> 已改用首次构建时间；手动复跑输出 <code>unchanged</code>，文件未重写</td></tr>
+</tbody></table>
+<h1 id="section-1">一、为什么做这件事</h1>
+<p>导出脚本每次重跑都会重写 xlsx，即使 237 行数据一个字节都没变，也产生一次 <code>git diff</code>（「内容一致、仅重打包」的伪 diff）。目标是：</p>
+<ol><li>内容没变 → 不重写文件、不产生提交；</li><li>真的重写时，文件元数据也不带「本次运行时刻」，而是<strong>首次构建时间</strong>；</li><li>每次手动跑一遍即可判定 <code>unchanged</code> 还是 <code>saved</code>。</li></ol>
+<h1 id="section-2">二、根因（实测）</h1>
+<p>openpyxl 保存 xlsx 时有三个地方写入「当前时刻」：</p>
+<table>
+<thead><tr><th>#</th><th>位置</th><th>表现</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><code>docProps/core.xml</code> 的 <code>&lt;dcterms:modified&gt;</code></td><td><code>save_workbook</code> 强制设为 <code>datetime.now()</code></td></tr>
+<tr><td>②</td><td><code>docProps/core.xml</code> 的 <code>&lt;dcterms:created&gt;</code></td><td><code>DocumentProperties.created</code> 默认也是 <code>now()</code></td></tr>
+<tr><td>③</td><td>zip 各条目的 <code>date_time</code></td><td><code>zipfile.writestr</code> 默认用保存那一刻的本地时间</td></tr>
+</tbody></table>
+<p>因此「先算内容哈希、再决定是否写盘」在 ① 未处理前仍会误判：内容没变但 core.xml 变了。</p>
+<h1 id="section-3">三、修复步骤（三次提交，逐层收敛）</h1>
+<h2 id="section-4">3.1 第一步 f0995a3：写入前比对内容哈希</h2>
+<p>新增 <code>_content_hash(path)</code>：解压全部条目，<strong>跳过 <code>docProps/core.xml</code></strong>，只按「条目名 + 内容字节」算 SHA-1；与内存中重新打包的结果比较，一致就打印 <code>unchanged</code> 并返回，不写盘。</p>
+<h2 id="section-5">3.2 第二步 09af266：固定 core.xml 与 zip 时间戳（根治）</h2>
+<p>不再靠「跳过」规避，而是让输出本身稳定：<code>wb.save()</code> 只写到内存 <code>BytesIO</code>，随后 <code>_rebuild_stable_zips()</code> 重打包：</p>
+<ul><li><code>docProps/core.xml</code> 的 <code>created</code> / <code>modified</code> 用正则替换成固定 ISO 串 <code>FIXED_ISO</code>；</li><li>每个 zip 条目用 <code>zipfile.ZipInfo(n, date_time=FIXED_TS)</code> 写入；</li><li>之后直接做<strong>字节比对</strong> <code>new_bytes == 旧文件</code>，一致即 <code>unchanged</code>。</li></ul>
+<p>此版先把 <code>FIXED_TS = (2026,1,1,0,0,0)</code>、<code>FIXED_ISO = '2026-01-01T00:00:00Z'</code> 当一次性基准。</p>
+<h2 id="section-6">3.3 第三步 16581ad：改用「首次构建时间」</h2>
+<p>一次性基准不够准确，改为这份清单<strong>首次生成那一刻</strong>（提交 <code>10402c4</code>，本地 <code>2026-12-25 20:57:18 +0800</code> = UTC <code>12:57:18Z</code>）：</p>
+<table class="code"><tbody><tr><td>
+FIXED_TS  = (2026, 12, 25, 20, 57, 18)   # zip 条目 date_time（本地时间）<br>FIXED_ISO = &#x27;2026-12-25T12:57:18Z&#x27;        # core.xml 的 created/modified（UTC ISO）
+</td></tr></tbody></table>
+<p>两者表示同一时刻（本地时间 vs UTC），xlsx 同步重出（36093 → 36097 B）。</p>
+<h1 id="section-7">四、验证</h1>
+<h2 id="section-8">4.1 连续运行两次</h2>
+<table>
+<thead><tr><th>次序</th><th>输出</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>首次</td><td><code>saved: ... (237 行，37 个类型)</code></td><td>重出写入（36097 B）</td></tr>
+<tr><td>再次</td><td><code>unchanged: ... — 字节一致，未重写</code></td><td>字节完全相同，未写盘</td></tr>
+</tbody></table>
+<h2 id="section-9">4.2 手动复跑（21:29 第三次）</h2>
+<table class="code"><tbody><tr><td>
+$ python scripts/export_md2docx_html_excel_20261225.py<br>unchanged: D:\workbuddy\2026-11-13-19-31-51\docs\md2docx_html清单_20261225_v1.xlsx  (237 行，37 个类型) — 字节一致，未重写
+</td></tr></tbody></table>
+<h2 id="section-10">4.3 产物内容核对</h2>
+<ul><li>大小 36097 B，sha256 前 16 位 <code>9dfc0c28ddde6cb2</code>，10 个 zip 条目，<code>testzip()</code> 返回 <code>None</code>（CRC 全部通过）；</li><li><code>core.xml</code>：<code>dcterms:created</code> 与 <code>dcterms:modified</code> 均为 <code>2026-12-25T12:57:18Z</code>；</li><li>所有 zip 条目 <code>date_time</code> 集合 = <code>{(2026, 12, 25, 20, 57, 18)}</code>；</li><li>两个工作表：<code>总览</code>（240 行 × 9 列，A2 冻结）、<code>按类型分列</code>（45 行 × 37 列，A2 冻结）；前几行为 <code>00_交付文档总目录…</code>、<code>30个项目组清单…</code> 等，与 237 个 html 一致。</li></ul>
+<h2 id="section-11">4.4 门禁与落库</h2>
+<ul><li>推送后门禁 <code>gate_all</code> 6/6 全过（补录合规 141 条 / 0 有问题）；</li><li><code>HEAD == origin/main == 14638de</code>，工作区干净；每次推送后均生成 <code>output/post_push/ci-&lt;sha&gt;.json</code> 并入库。</li></ul>
+<h1 id="section-12">五、以后怎么用</h1>
+<table class="code"><tbody><tr><td>
+cd /d/workbuddy/2026-11-13-19-31-51<br>python scripts/export_md2docx_html_excel_20261225.py
+</td></tr></tbody></table>
+<ul><li>输出 <code>unchanged</code> → 字节一致，未重写，<strong>无需提交</strong>；</li><li>输出 <code>saved</code> → 内容确实变化，按正常流程 <code>git add</code> 该 xlsx（如同时改了脚本一并加）→ <code>git commit</code> → <code>git push</code>，推送后照常跑 <code>ci_post_push_check</code> 与 <code>ci_report_loop</code> 补录报告。</li></ul>
+<h1 id="section-13">六、注意事项</h1>
+<ul><li>固定值是写死在导出脚本里的常量，只对这份清单生效；<strong>新建别的 xlsx 清单</strong>要在各自脚本里另行固定首次构建时间，不会自动沿用。</li><li><code>md2docx_batch.py</code> 的 docx 产物另有一套兼容/固定逻辑（C5/C7 后处理等），与本事无关，互不影响。</li><li><code>output/</code> 被 <code>.gitignore</code> 忽略；补录产物 <code>output/post_push/ci-*.json</code> 用 <code>git add -f</code> 入库。</li><li><code>core.xml</code> 时间永远是首次构建时间 <code>2026-12-25T12:57:18Z</code>，不会随提交时间变化，这是预期行为。</li></ul>
+</section>
+</body>
+</html>

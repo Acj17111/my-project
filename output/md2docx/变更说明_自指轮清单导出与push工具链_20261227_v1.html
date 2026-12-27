@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 自指轮清单导出、推送检查工具与文档入库（2026-12-27）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 自指轮清单导出、推送检查工具与文档入库（2026-12-27）</p>
+<p class="cover-meta">编制日期：2026-12-27</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次做了什么（一句话版）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、提交链（按时间）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、按类型看改动</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-4">1. 数据导出（自指轮清单）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2. 新增脚本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">3. 文档</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">4. 报告入库（6 份 ci-.json）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">四、验证与门禁</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">五、注意事项与回滚</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261227-01</td></tr>
+<tr><td>提交</td><td>11 个提交，<code>65c3b20..997ab92</code>（已推送 <code>origin/main</code>，HEAD = <code>997ab92</code>）</td></tr>
+<tr><td>日期</td><td>2026-12-27（11:27–12:20）</td></tr>
+<tr><td>变更类型</td><td>数据导出 + 新增 1 个脚本 + 文档/报告入库（<strong>不调 pre-push 钩子本身、不改业务代码</strong>）</td></tr>
+<tr><td>涉及文件</td><td>22 个文件，+1256 / −24</td></tr>
+<tr><td>关联脚本</td><td>新增 <code>scripts/skip_pre_push_check.sh</code>（一键跳过指定几组检查）</td></tr>
+<tr><td>验证状态</td><td>每次 push 的 pre-push 8 组全过；6 份 <code>ci-*.json</code> 入库后 <code>verify_ci_backfill</code> 6 步全绿（✓ 补录合规）</td></tr>
+<tr><td>当前状态</td><td><code>HEAD = origin/main = 997ab92</code>；工作区干净；待入库 0 份</td></tr>
+</tbody></table>
+<h1 id="section-1">一、这次做了什么（一句话版）</h1>
+<p>把 <code>origin/main</code> 上的 307 条「自指轮」提交（只改 <code>output/post_push/ci-<em>.json</code> 的提交）导出为 Excel + TSV；配套产出入库记录三件套与该清单的 7 组测试结果 Word；新增 <code>skip_pre_push_check.sh</code> 用于一键跳过指定几组 pre-push 检查；并把全部产物与各次推送的 <code>ci-</em>.json</code> 报告入库，逐次通过六步核对。</p>
+<h1 id="section-2">二、提交链（按时间）</h1>
+<table>
+<thead><tr><th>#</th><th>提交</th><th>时间</th><th>标题</th><th>文件</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>159c1ff</code></td><td>11:27:29</td><td>chore: 导出自指轮清单 Excel（origin/main 307 条，4 个 sheet）</td><td><code>output/预览_自指轮清单_origin-main_20261227_v1.xlsx</code></td></tr>
+<tr><td>2</td><td><code>336b5d4</code></td><td>11:32:26</td><td>ci: 入库 159c1ff 推送后校验报告（1 份）</td><td><code>output/post_push/ci-159c1ff.json</code></td></tr>
+<tr><td>3</td><td><code>51a68f9</code></td><td>11:36:30</td><td>docs: 新增入库与核对记录 ci-159c1ff（336b5d4）三件套</td><td><code>docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.{md,docx,pdf}</code></td></tr>
+<tr><td>4</td><td><code>00c8d3e</code></td><td>11:43:14</td><td>docs: 重导 7 份 docx 版式并更新 5条未决文档清单 html</td><td>7 个 <code>docs/*.docx</code> + <code>output/md2docx/5条未决文档清单_20261222_v1.html</code></td></tr>
+<tr><td>5</td><td><code>ff72719</code></td><td>11:46:27</td><td>ci: 入库 51a68f9、00c8d3e 推送后校验报告（2 份）</td><td><code>ci-00c8d3e.json</code>、<code>ci-51a68f9.json</code></td></tr>
+<tr><td>6</td><td><code>579b776</code></td><td>12:07:28</td><td>feat(scripts): 新增 skip_pre_push_check.sh 一键跳过指定几组检查</td><td><code>scripts/skip_pre_push_check.sh</code></td></tr>
+<tr><td>7</td><td><code>f26b3f0</code></td><td>12:11:26</td><td>ci: 入库 579b776 推送后校验报告（1 份）</td><td><code>output/post_push/ci-579b776.json</code></td></tr>
+<tr><td>8</td><td><code>c86ea6a</code></td><td>12:12:59</td><td>docs: 入库 ci-51a68f9 7组测试结果汇总 Word 与其源 HTML</td><td><code>output/ci-51a68f9_7组测试结果汇总_20261227_v1.docx</code>、<code>output/brief-compose/…html</code></td></tr>
+<tr><td>9</td><td><code>f36f5da</code></td><td>12:14:37</td><td>ci: 入库 c86ea6a 推送后校验报告（1 份）</td><td><code>output/post_push/ci-c86ea6a.json</code></td></tr>
+<tr><td>10</td><td><code>0d40679</code></td><td>12:19:31</td><td>docs: 入库自指轮清单 TSV（origin/main 307 条，Excel 同源数据）</td><td><code>output/预览_自指轮清单_origin-main_20261227_v1.tsv</code></td></tr>
+<tr><td>11</td><td><code>997ab92</code></td><td>12:20:33</td><td>ci: 入库 0d40679 推送后校验报告（1 份）</td><td><code>output/post_push/ci-0d40679.json</code></td></tr>
+</tbody></table>
+<h1 id="section-3">三、按类型看改动</h1>
+<h2 id="section-4">1. 数据导出（自指轮清单）</h2>
+<ul><li><code>output/预览_自指轮清单_origin-main_20261227_v1.xlsx</code>（33,950 B）：4 个 sheet —— <code>明细</code>（307 条，含公式「改的文件数」与合计，冻结首行+筛选）、<code>按类型汇总</code>（7 种提交类型的数量/占比/最早最晚）、<code>按天汇总</code>（5 天数量/占比/累计 + 柱形图）、<code>概览</code>。</li><li><code>output/预览_自指轮清单_origin-main_20261227_v1.tsv</code>（37,106 B）：同源 307 条 TSV，被 <code>.gitignore</code> 的 <code>output/*</code> 忽略，用 <code>git add -f</code> 入库。</li></ul>
+<h2 id="section-5">2. 新增脚本</h2>
+<ul><li><code>scripts/skip_pre_push_check.sh</code>（214 行，LF）：<code>git push</code> 包装，按 <code>--skip &lt;组id,...&gt;</code> 跳过指定 pre-push 检查。</li><li>钩子有专用开关的：<code>injection</code> → <code>SKIP_INJECTION_CHECK=1</code>；<code>docs</code> → <code>SKIP_DOC_MERGE_CHECK=1</code>；<code>all</code> → <code>SKIP_POST_PUSH_CHECK=1</code>。</li><li>其余组（<code>pushstate/eol/defs/v2api/comment/sideeffect</code>）：先手动预跑剩余组（<code>ci_post_push_check --no-report --base &lt;base&gt; --only &lt;剩余组&gt;</code>），FAIL 就阻止推送；通过后再以 SKIP 环境变量放行。</li><li>支持 <code>--list</code>、<code>--dry-run</code>、<code>--base &lt;ref&gt;</code>、<code>-h</code>。</li></ul>
+<h2 id="section-6">3. 文档</h2>
+<ul><li><code>docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.{md,docx,pdf}</code>：记录 <code>ci-159c1ff</code> 入库与六步核对的三件套（md 67 行 CRLF，docx 标题绑定 7/7，pdf 148,791 B）。</li><li><code>docs/*.docx</code> 7 份重导（<code>00c8d3e</code>）：<code>00_交付文档总目录</code>、<code>30个项目组清单</code>、<code>404失败修复说明</code>、<code>47d5dea_推送diff展开</code>、<code>48屏真实浏览器渲染验证报告</code>、<code>57席编制明细_从48屏反推</code>、<code>5条未决文档_插件方验收步骤</code>；配套 <code>output/md2docx/5条未决文档清单_20261222_v1.html</code>（转 CRLF 后入库）。</li><li><code>output/ci-51a68f9_7组测试结果汇总_20261227_v1.docx</code>（10,153 B）与其源 HTML <code>output/brief-compose/ci-51a68f9_7组测试结果汇总_20261227_v1.html</code>（134 行 CRLF）：<code>ci-51a68f9</code> 的 7 组检查结果汇总。</li></ul>
+<h2 id="section-7">4. 报告入库（6 份 ci-.json）</h2>
+<p><code>ci-159c1ff.json</code>（5 PASS / 2 SKIP）、<code>ci-51a68f9.json</code>（7 / 0 / 0）、<code>ci-00c8d3e.json</code>（6 / 0 / 1）、<code>ci-579b776.json</code>（6 / 0 / 1）、<code>ci-c86ea6a.json</code>（6 / 0 / 1）、<code>ci-0d40679.json</code>（5 / 0 / 2）。均 <code>ok:true</code>、<code>fail 0</code>、<code>blockingFail 0</code>。</p>
+<h1 id="section-8">四、验证与门禁</h1>
+<ul><li><strong>pre-push 8 组</strong>：11 次 push 全部通过（前 7 组 + injection S1–S7）。个别次 eol/docs 按预期 SKIP（改二进制或非 docs 目录）。</li><li>一次真实拦截：<code>00c8d3e</code> 首次 push 被 eol 组拦（<code>5条未决文档清单_20261222_v1.html</code> 属性 <code>eol=crlf</code> 但 <code>w/lf</code>），转 CRLF 后 amend 重推通过。</li><li><strong>自指保护</strong>：仅入库 <code>ci-*.json</code> 的提交（<code>336b5d4</code>、<code>ff72719</code>、<code>f26b3f0</code>、<code>f36f5da</code>、<code>997ab92</code>）均命中「跳过自动生成报告」，链条不滚。</li><li><strong>六步核对</strong>：<code>verify_ci_backfill --commit</code> 对 6 份报告入库提交逐次运行，全部 <code>✓ 补录合规</code>。</li></ul>
+<h1 id="section-9">五、注意事项与回滚</h1>
+<ul><li>回滚单个提交：<code>git revert &lt;sha&gt; &amp;&amp; git push</code>（保留历史，不 force）。</li><li>回滚整段：<code>git reset --hard 65c3b20 &amp;&amp; git push --force origin main</code>（会丢弃本轮 11 个提交，本地文件可重新生成）。</li><li>被 <code>.gitignore</code> 忽略的产物（<code>output/md2docx/5条未决文档清单_20261222_v1.html</code>、<code>output/预览_…tsv</code>、<code>output/ci-51a68f9_…docx</code>、<code>output/brief-compose/…html</code>）是用 <code>git add -f</code> 入库的：日后若重新生成，需再次 <code>-f</code>；或按需给 <code>.gitignore</code> 加例外。</li><li>未改动 pre-push 钩子本身（<code>scripts/hooks/pre-push-check.sh</code> 与 <code>.git/hooks/pre-push</code> 未改）；<code>skip_pre_push_check.sh</code> 只是 push 包装。</li></ul>
+</section>
+</body>
+</html>

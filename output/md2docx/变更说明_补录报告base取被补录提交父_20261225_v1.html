@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 补录报告 --base 取被补录提交的父（&lt;S&gt;^）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 补录报告 --base 取被补录提交的父（&lt;S&gt;^）</p>
+<p class="cover-meta">编制日期：2026-12-25</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、改了什么</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-2">1.1 scripts/ci_report_loop.mjs（唯一的逻辑改动，+7 / −2）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 三份说明文档（md，docx/pdf 同步重出）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">二、为什么改</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">三、范围外（明确不动，已核验零 diff）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">四、校验与实测</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">五、对团队的影响与使用提示</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">六、回滚</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">七、相关文件</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更日期</td><td>2026-12-25</td></tr>
+<tr><td>提交</td><td><code>e699e0b</code> · <code>docs(ci): 补录报告 --base 取被补录提交父（&lt;S&gt;^）写进 report_loop 与三份说明（防 verify_ci_backfill ③ 跨提交 FAIL）</code></td></tr>
+<tr><td>补录</td><td><code>47ad79e</code> · <code>ci: 入库 e699e0b 推送后校验报告（1 份）</code></td></tr>
+<tr><td>推送</td><td><code>f28d752..e699e0b  main -&gt; main</code>（origin/main 已同步）</td></tr>
+<tr><td>变更类型</td><td><strong>CI 脚本修复（1 处）+ 说明文档补约定（3 份）</strong>；范围外文件零改动</td></tr>
+<tr><td>变更规模</td><td>13 个文件，+39 / −34 行（逻辑改动仅 1 个脚本 7 增 2 删；其余为文档与配套产物）</td></tr>
+<tr><td>向后兼容</td><td>✅ 不改参数语义、不改判据、不影响 pre-push / GitHub Actions 既有行为</td></tr>
+<tr><td>一句话结论</td><td><code>ci_report_loop</code> 生成下一份报告时，<code>--base</code> 从隐含的 <code>HEAD~1</code> 改为显式 <code>--base &lt;S&gt;^ --after &lt;S&gt;</code>（S = 刚推送的提交），使 <code>report.files</code> 只含 S 自身改动，避免 <code>verify_ci_backfill</code> ③「报告 files 与 S 实际改动一致」跨提交误判 FAIL</td></tr>
+</tbody></table>
+<h1 id="section-1">一、改了什么</h1>
+<h2 id="section-2">1.1 scripts/ci_report_loop.mjs（唯一的逻辑改动，+7 / −2）</h2>
+<table class="code"><tbody><tr><td>
+- *   3. 推送成功后自动执行 node scripts/ci_post_push_check.mjs --base HEAD~1 生成下一份报告<br>+ *   3. 推送成功后自动执行 node scripts/ci_post_push_check.mjs --base &lt;S&gt;^ --after &lt;S&gt; 生成下一份报告<br>+ *      （&lt;S&gt; = 刚推送的提交；--base 取被补录提交的父，不是上一个 ci: 补录提交——<br>+ *      这样 report.files 只含 S 自身改动，verify_ci_backfill ③ 才会一致）<br>&nbsp;<br>- const chk = sh(&#x27;node&#x27;, [&#x27;scripts/ci_post_push_check.mjs&#x27;, &#x27;--base&#x27;, &#x27;HEAD~1&#x27;], { timeout: 240000 });<br>+ // --base 取被补录提交 S 的父（&lt;S&gt;^ = HEAD^，单提交范围），而不是上一个 ci: 补录提交；<br>+ //   否则 range 横跨多笔提交，report.files 会多出前面提交的文件，verify_ci_backfill ③ FAIL。<br>+ const pushedSha = sh(&#x27;git&#x27;, [&#x27;rev-parse&#x27;, &#x27;--short&#x27;, &#x27;HEAD&#x27;]).out;<br>+ const chk = sh(&#x27;node&#x27;, [&#x27;scripts/ci_post_push_check.mjs&#x27;, &#x27;--base&#x27;, `<span>$</span>{pushedSha}^`, &#x27;--after&#x27;, pushedSha], { timeout: 240000 });
+</td></tr></tbody></table>
+<h2 id="section-3">1.2 三份说明文档（md，docx/pdf 同步重出）</h2>
+<table>
+<thead><tr><th>文档</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>docs/报告链默认流程说明_20261223_v1.md</code></td><td>流程总览第 5 步、逐步骤表第 5 行、「报告命名」小节：<code>--base HEAD~1</code> → <code>--base &lt;S&gt;^ --after &lt;S&gt;</code>，并说明为何不能拿上一个 <code>ci:</code> 补录提交当 base</td></tr>
+<tr><td><code>docs/ci补录核对清单_20261224_v1.md</code></td><td>核对项 ③ 补判据：「生成报告时 <code>--base</code> 取 <code>S</code> 的父（<code>&lt;S&gt;^</code>），不要用上一个 <code>ci:</code> 补录提交」</td></tr>
+<tr><td><code>docs/pre-push检查_only用法说明_20261225_v1.md</code></td><td>参数表 <code>--base &lt;sha&gt;</code> 注明「补录报告时取被补录提交的父（<code>&lt;S&gt;^</code>）」</td></tr>
+</tbody></table>
+<p>配套：三份 <code>.docx</code> / <code>.pdf</code> 重新生成；<code>output/md2docx/</code> 对应 3 个 <code>.html</code> 中间产物同步更新（CRLF）。</p>
+<h1 id="section-4">二、为什么改</h1>
+<p><strong>问题</strong>（2026-12-25 22:26 补录 <code>2da8f2b</code> 时暴露）：多提交推送后生成报告用了 <code>--base 51987ac --after 2da8f2b</code>，range 横跨了两笔提交（<code>c1c1bf5</code> + <code>2da8f2b</code>），报告 <code>files</code> 写了 8 个文件，而被补录提交 <code>2da8f2b</code> 实际只改 7 个 → <code>verify_ci_backfill</code> ③ 报：</p>
+<table class="code"><tbody><tr><td>
+✗ ③ 报告 files 与 S 实际改动一致 — 报告=[8 个] / S=[7 个]
+</td></tr></tbody></table>
+<p><strong>根因</strong>：<code>ci_report_loop</code> 生成报告时 <code>--base</code> 由调用方/隐含决定，容易被错误地取成「上一次补录的 <code>ci:</code> 提交」或跨提交范围；而 <code>verify_ci_backfill</code> ③ 的比较对象固定是<strong>被补录提交 S 自身</strong>的 <code>git show --name-status</code>。</p>
+<p><strong>修法</strong>：把调用方（<code>ci_report_loop</code>）固定成 <code>--base &lt;S&gt;^ --after &lt;S&gt;</code>（S = 刚推送提交），范围恒为单提交，<code>report.files</code> 与 S 天然一致。</p>
+<h1 id="section-5">三、范围外（明确不动，已核验零 diff）</h1>
+<table>
+<thead><tr><th>文件 / 逻辑</th><th>为什么不用改</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/ci_post_push_check.mjs</code> 的 <code>--base/--after</code> 解析</td><td>早已支持「<code>--base &lt;S&gt;^ --after &lt;S&gt;</code> = 补录历史提交」这一组合；本次只是调用方改为正确传参</td></tr>
+<tr><td><code>scripts/verify_ci_backfill.mjs</code></td><td>③ 是纯读判定，比较对象固定 <code>git show --name-status &lt;S&gt;</code>；报告产出正确即 PASS（实测 ③「一致（13 个）」）</td></tr>
+<tr><td><code>scripts/hooks/pre-push-check.sh</code></td><td>调 <code>ci_post_push_check --no-report</code>，走本地兜底 <code>HEAD~1..HEAD</code>，不生成/不消费报告，与报告链解耦</td></tr>
+<tr><td><code>scripts/pre-push-check-manual.sh</code></td><td>手动预跑，同上</td></tr>
+<tr><td><code>.github/workflows/post-push.yml</code></td><td>走 GitHub push 事件 <code>before/after</code>，服务端按「本次推送」判定，与本地 <code>ci_report_loop</code> 传什么无关</td></tr>
+<tr><td><code>.github/workflows/eol.yml</code></td><td>全量行尾校验，与 <code>--base</code> 无关</td></tr>
+<tr><td><code>scripts/gate_all_20261225.mjs</code></td><td>仅调度（<code>--dry-run</code> / <code>--no-report</code> / <code>--all</code>），调用签名未变</td></tr>
+</tbody></table>
+<h1 id="section-6">四、校验与实测</h1>
+<table>
+<thead><tr><th>校验</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>推送前 pre-push 8 组</td><td>全部通过（<code>f28d752..e699e0b  main -&gt; main</code>）</td></tr>
+<tr><td><code>ci_post_push_check</code>（范围 <code>e699e0b^..e699e0b</code>）</td><td>7 项全 PASS：pushstate / eol（7 个文本文件）/ docs（通过 3）/ defs / v2api（75/75）/ comment（72/72）/ sideeffect（15/15）</td></tr>
+<tr><td>改动 md 内容校验（<code>check_changed_docs_content.py</code>）</td><td>3 份通过 / 0 失败 / 0 需人工看</td></tr>
+<tr><td>Markdown 结构（<code>md_watch_check</code>）</td><td>3 份全部通过</td></tr>
+<tr><td><code>ci_report_loop</code> 实跑（新逻辑）</td><td>入库 <code>47ad79e</code>；新报告 <code>range={"before":"47ad79e^","after":"47ad79e"}</code>、<code>files=["output/post_push/ci-e699e0b.json"]</code>（仅 1 个）</td></tr>
+<tr><td><code>verify_ci_backfill --commit 47ad79e</code></td><td>六步全 ✓：③「一致（13 个）」、summary <code>7 PASS / 0 fail / 0 skip</code></td></tr>
+</tbody></table>
+<h1 id="section-7">五、对团队的影响与使用提示</h1>
+<ul><li><strong>正常用</strong>：<code>node scripts/ci_report_loop.mjs</code> 无需任何参数变化；行为仍是「入库 → 推送 → 生成下一份（留给下次入库）」（停链用 <code>--no-check</code>）。</li><li><strong>手动补录历史提交时</strong>：<code>node scripts/ci_post_push_check.mjs --base &lt;S&gt;^ --after &lt;S&gt;</code>，<strong>不要</strong>用上一个 <code>ci:</code> 补录提交当 <code>--base</code>。</li><li><strong>pre-push / GitHub Actions 不受影响</strong>，照常运行。</li><li>教训已写入 <code>.workbuddy/memory/MEMORY.md</code> 第七节（补录报告范围取错，含本次补录提交 <code>0e8489b</code> / <code>6f02822</code> 记录）。</li></ul>
+<h1 id="section-8">六、回滚</h1>
+<table>
+<thead><tr><th>范围</th><th>命令</th></tr></thead>
+<tbody>
+<tr><td>撤回本次改动</td><td><code>git revert e699e0b</code>（回退脚本与三份说明文档；<code>47ad79e</code> 补录报告可一并 revert）</td></tr>
+</tbody></table>
+<h1 id="section-9">七、相关文件</h1>
+<table>
+<thead><tr><th>路径</th><th>角色</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/ci_report_loop.mjs</code></td><td>本次修改的报告链批处理脚本</td></tr>
+<tr><td><code>docs/报告链默认流程说明_20261223_v1.{md,docx,pdf}</code></td><td>流程说明（含 <code>--base &lt;S&gt;^</code>）</td></tr>
+<tr><td><code>docs/ci补录核对清单_20261224_v1.{md,docx,pdf}</code></td><td>补录核对项 ③ 判据</td></tr>
+<tr><td><code>docs/pre-push检查_only用法说明_20261225_v1.{md,docx,pdf}</code></td><td><code>--base</code> 参数说明</td></tr>
+<tr><td><code>output/md2docx/</code> 对应 3 个 <code>.html</code></td><td>md→docx 中间产物（已更新）</td></tr>
+<tr><td><code>output/post_push/ci-e699e0b.json</code></td><td>本次推送报告（<code>47ad79e</code> 入库）</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

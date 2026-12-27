@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>核对记录 · ci-fd52466 两份报告与 pushstate 第④项</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">核对记录 · ci-fd52466 两份报告与 pushstate 第④项</p>
+<p class="cover-meta">编制日期：2026-12-27</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、两份报告对比</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">唯一差异</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-4">三、为什么 main @ 不一样</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">四、六步核对结果</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-6">规范名版（b888c29，补录 fd52466）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">时间戳版（d6557ff，补录 fd52466）</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">五、处理决定与现状</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">六、遗留与建议</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>记录日期</td><td>2026-12-27</td></tr>
+<tr><td>涉及提交</td><td><code>b888c29</code>（规范名版入库）、<code>d6557ff</code>（时间戳版入库）、<code>3b57706</code>（清理逻辑）、<code>a01ffdd</code>、<code>026f2af</code></td></tr>
+<tr><td>被描述提交</td><td><code>fd52466</code> — <code>docs(memory): 默认 git pb 推送，补记 ci 报告生成/入库两条路径</code></td></tr>
+<tr><td>一句话结论</td><td>两份 <code>ci-fd52466</code> 报告 60 个字段中仅 1 个不同（<code>pushstate.detail</code> 的 <code>main @</code> 值）；规范名版第④ ✓、时间戳版第④ ✗，原因是「运行时 HEAD ≠ 被描述提交」</td></tr>
+<tr><td>当前状态</td><td><code>HEAD = origin/main = 026f2af</code>，工作区干净</td></tr>
+</tbody></table>
+<h1 id="section-1">一、背景</h1>
+<p><code>fd52466</code> 改动 <code>.workbuddy/memory/MEMORY.md</code>（补记 ci 报告生成/入库两条路径）。它推送时 pre-push 8 组 PASS 后，钩子自动生成 <code>output/post_push/ci-fd52466.json</code>（12:43），随后我手动入库为 <code>b888c29</code>（12:45）。</p>
+<p>之后在 12:53、13:18 又各运行一次 <code>node scripts/ci_post_push_check.mjs --base fd52466^ --after fd52466</code>，因 HEAD 已前进、<code>pick()</code> 判内容不同 → 另存为带时间戳副本；其中 12:53 那份（<code>ci-fd52466.20261227-045336.json</code>）入库为 <code>d6557ff</code>（12:54），13:18 那份（<code>...-051814.json</code>）验证后已删除。</p>
+<h1 id="section-2">二、两份报告对比</h1>
+<table>
+<thead><tr><th>项</th><th>规范名版 <code>ci-fd52466.json</code></th><th>时间戳版 <code>ci-fd52466.20261227-045336.json</code></th></tr></thead>
+<tbody>
+<tr><td>入库提交</td><td><code>b888c29</code>（12:45）</td><td><code>d6557ff</code>（12:54）</td></tr>
+<tr><td>生成时间</td><td>12:43</td><td>12:53</td></tr>
+<tr><td>大小 / 行数</td><td>1,996 B / 83 行</td><td>1,996 B / 83 行</td></tr>
+<tr><td><code>ok</code></td><td>true</td><td>true</td></tr>
+<tr><td><code>range</code></td><td><code>fd52466^ .. fd52466</code></td><td>同</td></tr>
+<tr><td><code>summary</code></td><td>pass 6 / fail 0 / skip 1 / blockingFail 0</td><td>同</td></tr>
+<tr><td><code>files</code></td><td><code>.workbuddy/memory/MEMORY.md</code></td><td>同</td></tr>
+<tr><td>字段总数 / 差异数</td><td>60 个字段，仅 1 个不同</td><td>—</td></tr>
+</tbody></table>
+<h2 id="section-3">唯一差异</h2>
+<table>
+<thead><tr><th>字段</th><th>规范名版</th><th>时间戳版</th></tr></thead>
+<tbody>
+<tr><td><code>results[0].detail</code>（pushstate）</td><td><code>main @ fd52466；被描述提交 fd52466；工作区干净</code></td><td><code>main @ a01ffdd；被描述提交 fd52466；工作区干净</code></td></tr>
+</tbody></table>
+<p>diff 已另存：<code>docs/ci-fd52466_两份报告diff_1行_20261227_v1.txt</code>（入库提交 <code>0a3a688</code>）。</p>
+<h1 id="section-4">三、为什么 main @ 不一样</h1>
+<p><code>pushstate.detail</code> 的 <code>main @ &lt;sha&gt;</code> 取自 <strong>运行时 HEAD</strong>（<code>ci_post_push_check.mjs</code> 用 <code>git rev-parse HEAD</code>），不是被描述提交（<code>--after</code> 的 <code>fd52466</code>）。因此：</p>
+<table>
+<thead><tr><th>生成时刻的 HEAD</th><th>pushstate 记录</th><th>六步核对第④</th></tr></thead>
+<tbody>
+<tr><td><code>fd52466</code>（12:43，规范名版）</td><td><code>main @ fd52466</code></td><td>✓</td></tr>
+<tr><td><code>a01ffdd</code>（12:53，时间戳版）</td><td><code>main @ a01ffdd</code></td><td>✗</td></tr>
+<tr><td><code>026f2af</code>（13:18 重跑验证，已删）</td><td><code>main @ 026f2af</code></td><td>✗（若入库）</td></tr>
+</tbody></table>
+<p>结论：<strong>在 HEAD 不在 <code>fd52466</code> 时重跑，<code>pushstate</code> 必然对不上 <code>S=fd52466</code></strong>，第④项就红；文件本身内容没有错。</p>
+<h1 id="section-5">四、六步核对结果</h1>
+<h2 id="section-6">规范名版（b888c29，补录 fd52466）</h2>
+<table class="code"><tbody><tr><td>
+✓ ① 新增项全为报告 — ci-fd52466.json<br>✓ ② 父提交 fd52466；ci-fd52466.json → fd52466<br>✓ ③ JSON 可读；files 一致（1 个：.workbuddy/memory/MEMORY.md）<br>✓ ④ pushstate main @ fd52466；被描述提交 fd52466；工作区干净<br>✓ ⑤ pass 6 / fail 0 / skip 1（docs 预期）<br>✓ ⑥ 已在 origin/main 历史<br>结论：✓ 补录合规
+</td></tr></tbody></table>
+<h2 id="section-7">时间戳版（d6557ff，补录 fd52466）</h2>
+<table class="code"><tbody><tr><td>
+✓ ① 新增项全为报告 — A output/post_push/ci-fd52466.20261227-045336.json<br>✓ ② 父提交 a01ffdd；ci-fd52466.20261227-045336.json → fd52466<br>✓ ③ JSON 可读；files 一致（1 个）<br>✗ ④ pushstate 的 sha 与 S 一致 — main @ a01ffdd；被描述提交 fd52466<br>✓ ⑤ pass 6 / fail 0 / skip 1<br>✓ ⑥ 已在 origin/main 历史<br>结论：✗ 有问题（仅第④项）
+</td></tr></tbody></table>
+<p><code>verify_ci_backfill.mjs --all</code> 扫描中，仅此一条第④项红，其余均 ✓ 补录合规。</p>
+<h1 id="section-8">五、处理决定与现状</h1>
+<ul><li>按用户决定：<strong>保持现状</strong>（<code>d6557ff</code> 不撤回），第④项红「不影响」。</li><li>13:18 重跑生成的第三份 <code>ci-fd52466.20261227-051814.json</code> 已删除（验证后不留）。</li><li>磁盘/库中 <code>fd52466</code> 报告现存 2 份：规范名 <code>ci-fd52466.json</code>（第④ ✓）与时间戳版 <code>ci-fd52466.20261227-045336.json</code>（第④ ✗）。</li><li><code>3b57706</code> 新增的清理逻辑（<code>isStampReport</code> + 只删未跟踪副本）对已跟踪的这份无影响；它保留在库。</li></ul>
+<h1 id="section-9">六、遗留与建议</h1>
+<ul><li>若要让时间戳版也合规，只能回到 HEAD=<code>fd52466</code> 的环境重生成，或改 <code>verify_ci_backfill</code> 第④判据（不建议），或改 <code>pushstate</code> 记 <code>--after</code> 值而非运行时 HEAD（属改判据语义，需评估）。</li><li>时间戳副本的根因是 <code>pick()</code> 在「同一 <code>--after</code>、内容不同」时另存；若希望不再产生，需让报告 body 完全确定化（当前仅剩 <code>pushstate.detail</code> 的 <code>main @</code> 会随 HEAD 变）。</li></ul>
+</section>
+</body>
+</html>

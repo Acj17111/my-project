@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>提交说明 · MEMORY.md 二次压缩（b71b4eb）与报告入库（f7d31c9）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">提交说明 · MEMORY.md 二次压缩（b71b4eb）与报告入库（f7d31c9）</p>
+<p class="cover-meta">编制日期：2026-12-26</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、本次改动内容</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、提交信息</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">三、8 组（对照 / 测试组）说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">四、入库情况</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">五、当前状态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">附：复现命令</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">目的：一句话交代本轮改了什么、怎么推的、报告如何入库、现在停在哪。关联文档：<code>docs/报告链默认流程说明_20261223_v1.md</code>、<code>docs/操作手册_CI报告循环重启_20261226_v1.md</code>。</p>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-26（GMT+8）</td></tr>
+<tr><td>仓库 / 分支</td><td><code>D:\workbuddy\2026-11-13-19-31-51</code>（<code>Acj17111/my-project</code>，<code>main</code>）</td></tr>
+<tr><td>改动提交</td><td><code>b71b4eb</code>（<code>docs(memory): MEMORY.md 二次压缩 24.2KB→15.7KB（各节压到要点，低于 16.7KB 注入上限）</code>）</td></tr>
+<tr><td>入库提交</td><td><code>f7d31c9</code>（<code>ci: 入库 b71b4eb 推送后校验报告（1 份）</code>）</td></tr>
+<tr><td>报告文件</td><td><code>output/post_push/ci-b71b4eb.json</code></td></tr>
+<tr><td>结论</td><td><strong>✓ 补录合规</strong>（六步全过）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、本次改动内容</h1>
+<ul><li>仅改 1 个文件：<code>.workbuddy/memory/MEMORY.md</code>（<code>+63 / −157</code> 行），体积 <strong>24,236 B → 15,739 B</strong>，已低于头部声明的 <strong>16.7KB</strong> 注入上限。</li><li>压缩对象：<strong>三、四、五、六、七、八、九、十、十二、十三、十四、十五、十六</strong> 共 13 节，各节压到要点；删去过程叙述与冗余细节。</li><li>关键铁律保留：改动即提交、<strong>每步写操作先出执行报告并经用户确认「可以」再执行</strong>、提交前 <code>verify:injection</code>、CI 报告循环与<strong>自指保护</strong>（仅入库 ci 报告的轮次自动停链）、脚本副作用声明判据、EOL 写入侧铁律、已知欠账表、WPS 迁移兼容检查。</li><li>头部「精简史」一行更新为 <code>2026-12-26（29846 → 15673 B）</code>。</li><li>行尾保持 CRLF（207 行 CRLF / 0 行 LF-only），符合仓库 <code>.gitattributes</code> 约定。</li></ul>
+<h1 id="section-2">二、提交信息</h1>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>改动提交</td><td><code>b71b4eb</code> — <code>docs(memory): MEMORY.md 二次压缩 24.2KB→15.7KB（各节压到要点，低于 16.7KB 注入上限）</code>（1 file，+63 / −157）</td></tr>
+<tr><td>推送范围</td><td><code>2bb8b27..b71b4eb  main -&gt; main</code></td></tr>
+<tr><td>入库提交</td><td><code>f7d31c9</code> — <code>ci: 入库 b71b4eb 推送后校验报告（1 份）</code></td></tr>
+<tr><td>推送后状态</td><td><code>## main...origin/main</code> 同步</td></tr>
+</tbody></table>
+<h1 id="section-3">三、8 组（对照 / 测试组）说明</h1>
+<p>pre-push 钩子共 8 组：前 7 组为推送后校验 7 组，第 8 组为宿主注入验证。</p>
+<table>
+<thead><tr><th>组</th><th>名称</th><th>结果</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>推送状态 pushstate</td><td>✓ PASS</td><td><code>main @ b71b4eb</code>，工作区干净</td></tr>
+<tr><td>2</td><td>行尾约定（增量）eol</td><td>✓ PASS</td><td>1 个本次改动文本文件全部符合</td></tr>
+<tr><td>3</td><td>文档内容 docs</td><td>⊘ SKIP</td><td>改动不在 <code>docs/</code> 下（1 个非文档目录文件），<strong>预期行为、非失败</strong></td></tr>
+<tr><td>4</td><td>定义一致性 defs</td><td>✓ PASS</td><td>无分叉</td></tr>
+<tr><td>5</td><td>v2 接口存在性 v2api</td><td>✓ PASS</td><td>75/75 匹配</td></tr>
+<tr><td>6</td><td>注释与实现一致性 comment</td><td>✓ PASS</td><td>72/72 一致</td></tr>
+<tr><td>7</td><td>脚本副作用声明 sideeffect</td><td>✓ PASS</td><td>15 个有副作用、15 个合规</td></tr>
+<tr><td>8</td><td>宿主注入验证 injection</td><td>✓ PASS</td><td>S1–S7 全 PASS（注入/异步 await/拒绝不崩/陷阱/回滚）</td></tr>
+</tbody></table>
+<ul><li>前 7 组结论：<strong>通过 6 / 失败 0 / 跳过 1</strong>（1.9s）。</li><li>docs 组为 <code>blocking: true</code>，但 <strong>SKIP 不是 FAIL</strong>：不进入 <code>blockingFail</code>、不阻断流水线；只有真的改了 <code>docs/*.md</code> 却转换失败或内容丢失时才判 FAIL。</li><li>第 8 组 <code>verify_injection_20261224.mjs</code>：S1–S7 <strong>全部 PASS</strong>，注入已生效。</li></ul>
+<h1 id="section-4">四、入库情况</h1>
+<ul><li>报告生成：<code>node scripts/ci_post_push_check.mjs --base b71b4eb^ --after b71b4eb</code> → <code>output/post_push/ci-b71b4eb.json</code></li><li><code>ok: true</code>、<code>range: b71b4eb^..b71b4eb</code>（explicit）、<code>elapsedSec: 1.9</code></li><li><code>summary: { pass: 6, fail: 0, skip: 1, blockingFail: 0 }</code></li><li><code>files: [".workbuddy/memory/MEMORY.md"]</code>（1 个）</li><li>入库：<code>node scripts/ci_report_loop.mjs</code>（默认续链）→ <code>[main f7d31c9] ci: 入库 b71b4eb 推送后校验报告（1 份）</code>，<code>✓ push: (ok)</code></li><li><strong>自指保护触发</strong>：入库提交 <code>f7d31c9</code> 的改动只有 <code>output/post_push/ci-b71b4eb.json</code> → 判定为自指轮 → <strong>未生成下一份 <code>ci-f7d31c9.json</code></strong>，链条自动停止。</li><li>六步核对（<code>node scripts/verify_ci_backfill.mjs --commit f7d31c9</code>）<strong>✓ 补录合规</strong>：</li><li>① 新增 <code>A output/post_push/ci-b71b4eb.json</code></li><li>② 父提交 <code>b71b4eb</code>；报告名 sha 可解析成提交</li><li>③ JSON 可读；<code>files</code> 与 S 实际改动一致（1 个）</li><li>④ pushstate <code>main @ b71b4eb</code> 一致</li><li>⑤ summary <code>pass 6 / fail 0 / skip 1 / blockingFail 0</code>，含预期 SKIP（docs）</li><li>⑥ 已在 origin/main 历史</li></ul>
+<h1 id="section-5">五、当前状态</h1>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>HEAD</code></td><td><code>f7d31c9</code>（与 <code>origin/main</code> 同步）</td></tr>
+<tr><td>工作区</td><td>干净（无 <code>??</code>、无 <code>M</code>）</td></tr>
+<tr><td>待入库报告</td><td>0 份（自指保护已使链条停止）</td></tr>
+<tr><td>链条</td><td><code>b71b4eb</code>（MEMORY 二次压缩）→ <code>f7d31c9</code>（入库其报告，自指保护停链）</td></tr>
+<tr><td>MEMORY.md</td><td>15,739 B，低于 16.7KB 注入上限</td></tr>
+</tbody></table>
+<h1 id="section-6">附：复现命令</h1>
+<table class="code"><tbody><tr><td>
+cd /d/workbuddy/2026-11-13-19-31-51<br>&nbsp;<br># 生成该提交的推送后校验报告<br>node scripts/ci_post_push_check.mjs --base b71b4eb^ --after b71b4eb<br>&nbsp;<br># 入库报告（默认续链；本轮会触发自指保护自动停链）<br>node scripts/ci_report_loop.mjs<br>&nbsp;<br># 六步合规核对<br>node scripts/verify_ci_backfill.mjs --commit f7d31c9
+</td></tr></tbody></table>
+</section>
+</body>
+</html>

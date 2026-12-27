@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Skill 质量评审报告 · drawing-takeoff-budget（施工图纸审查与工程量计算及预算清单编制）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Skill 质量评审报告 · drawing-takeoff-budget（施工图纸审查与工程量计算及预算清单编制）</p>
+<p class="cover-meta">编制日期：2026-12-26</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、分维评分</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、关键问题（按严重度）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">P0 · references 无「何时读 / 不读」约束（D5）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">P1 · 无自检脚本 / 无成果体检</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">P1 · description 边界自相矛盾</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">P2 · 无 NEVER 清单与反幻觉红线</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">P2 · 流程步骤无编号勾选</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-8">三、Top 3 改进建议</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">四、预期收益</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">评审框架：<code>skill-judge</code> 八维 120 分（原作者设计评价框架，<strong>非平台认证、非运行时成功率</strong>）。评审基于材料静态审读 + 两条脚本实跑冒烟，未改动该技能任何文件。</p>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>评审对象</td><td><code>C:\Users\Administrator\.workbuddy\skills\drawing-takeoff-budget</code>（version 1.1.0）</td></tr>
+<tr><td>材料</td><td><code>SKILL.md</code>（189 行 / 6,935 字符）、<code>references/*.md</code> 4 份（409 行）、<code>scripts/takeoff.py</code>（80 行）、<code>scripts/build_boq.py</code>（523 行）、<code>assets/sample_boq_input.json</code>（119 行）</td></tr>
+<tr><td>评审日期</td><td>2026-12-26</td></tr>
+<tr><td>总分</td><td><strong>91 / 120（76%）— 等级 B</strong></td></tr>
+<tr><td>知识比例 E:A:R</td><td>≈ 25 : 45 : 30</td></tr>
+<tr><td>一句话结论</td><td>结构专业、三道防漏闸（质量自检 / 数量表强制 / 范围覆盖）是真知识增量，脚本可跑；主要短板是<strong>引用无「不读」约束（渐进披露弱）</strong>、<strong>单体描述过宽抢触发</strong>、<strong>无自检脚本</strong>、<strong>无成果体检/反幻觉红线</strong></td></tr>
+</tbody></table>
+<h1 id="section-1">一、分维评分</h1>
+<table>
+<thead><tr><th>维度</th><th>得分</th><th>满分</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>D1 知识增量</td><td>17</td><td>20</td><td>三道防漏闸（步骤 1.1 图纸质量与覆盖率自检、步骤 2.1 工程数量表强制提取 + 缺表替代算量、步骤 5.1/5.2 专业范围覆盖 + 措施项目强制编制）是教科书里没有的实操经验；矛盾项「包络取值」规则（取较大值、注明原图矛盾）很具体。扣分点：细则与 <code>municipal-quantity-rules.md</code> 有少量重复，且「暂估项」的判定标准仍偏定性。</td></tr>
+<tr><td>D2 思维模式与流程</td><td>13</td><td>15</td><td>六步流水线 + 三个 <code>.1</code> 子步骤（自检/替代算量/包络取值）构成完整决策树，先审后算的次序明确；扣分：无「何时不该用本技能」的反向分支（只写了不适用专业），也无用户确认闸（步骤 3 说「高/中风险须先与用户确认」但没有给出确认模板/阻塞点）。</td></tr>
+<tr><td>D3 反模式质量</td><td>11</td><td>15</td><td>有「禁止拍脑袋暂估」「不得伪造价格」「清单量≠施工实量」等具体禁令，质量高；但<strong>无 NEVER 清单</strong>（散落在正文），且缺少提示模型常见翻车点（如把放坡算进清单量、把措施费漏掉、把暂估说成确定值）。</td></tr>
+<tr><td>D4 规范合规（description）</td><td>11</td><td>15</td><td>触发词（图纸审查/算量/出工程量清单/做预算清单/编制工程量清单）清晰；但 description 只写「市政工程」而正文又写「其它专业可参照」，边界说法不一致；description长度适中但含 <code>description_zh/en</code> 重复三份，冗余。</td></tr>
+<tr><td>D5 渐进披露</td><td>10</td><td>15</td><td>SKILL.md 用「<code>references/xxx.md</code> — 说明」列表引用 4 份参考，<strong>全文 0 处「何时读 / 不读」</strong>（<code>grep 不读|Do NOT</code> 命中 0），读者只能全读；4 份 references 合计 409 行，无分场景决策表。</td></tr>
+<tr><td>D6 自由度校准</td><td>12</td><td>15</td><td>几何量交给 <code>takeoff.py</code> 确定性计算（低自由度），审查意见表/清单编制留给判断（高自由度），校准合理；扣分：<code>build_boq.py</code> 输入 JSON 结构复杂（分部分项 + 单价措施 + 总价措施 + 其他项目 + 规费税金 + 汇总 6 段），没有校验/补全脚本，写错字段只会静默忽略或退化。</td></tr>
+<tr><td>D7 模式匹配</td><td>8</td><td>10</td><td>属 Process + Tool 混合型：流程可执行、脚本可调用，Agent 拿到能直接干活；扣分：流程步骤未编号为可勾选清单，难追踪执行完整性。</td></tr>
+<tr><td>D8 实用可用性</td><td>9</td><td>15</td><td>两个脚本都实跑通过：<code>takeoff.py '{"type":"rect_volume","L":150,"W":10,"H":1.6}'</code> → <code>2400.0000</code>；<code>build_boq.py --help</code> 正常；样例 JSON 结构完整。扣分：<strong>无一键自检脚本</strong>（无法验证技能本身健康）、<strong>无成果体检</strong>（输出清单是否符合五要素/编码 12 位/合计自洽没有校验器）。</td></tr>
+</tbody></table>
+<h1 id="section-2">二、关键问题（按严重度）</h1>
+<h2 id="section-3">P0 · references 无「何时读 / 不读」约束（D5）</h2>
+<p>实测：在 SKILL.md 中检索关键词「不读」或「Do NOT」的命中数为 <strong>0</strong>。SKILL.md 只列出 4 份参考与一句话说明：</p>
+<table class="code"><tbody><tr><td>
+- `references/municipal-quantity-rules.md` — 市政工程量计算规则（GB 50857-2013）摘要。<br>- `references/boq-spec.md` — 清单编码、项目特征、综合单价组成、措施项目模板库与计价程序（GB 50500-2013）。<br>- `references/drawing-review-checklist.md` — 图纸审查维度、分专业要点、矛盾包络处置、审查意见表模板。<br>- `references/scope-coverage-checklist.md` — 市政预算全范围防漏项检查表（组价前必核）。
+</td></tr></tbody></table>
+<p>Agent 每次使用都会倾向把 4 份（409 行）全读，违背渐进披露；且步骤 3 写「载入 references/drawing-review-checklist.md」是对的，但<strong>步骤 4、步骤 5 之间没有触发说明</strong>，容易整包读完。</p>
+<h2 id="section-4">P1 · 无自检脚本 / 无成果体检</h2>
+<p>技能包有 <code>takeoff.py</code>、<code>build_boq.py</code> 两个计算脚本，但没有任何脚本能回答「这份技能当前是否完整可用」（引用断链、脚本可导入、样例 JSON 合法、编码 12 位校验）。对比 <code>dsh-plugin-developer</code> 已有 <code>verify_plugin.py</code>（我今晚刚补），本技能缺同类。</p>
+<h2 id="section-5">P1 · description 边界自相矛盾</h2>
+<p>description 写「适用专业<strong>以市政工程为主</strong>；其它专业可参照同一流程」——前半句说只有市政，后半句说其它专业也行。而引用列表里 <code>boq-spec</code> / <code>municipal-quantity-rules</code> 全是市政专用（GB 50857 附录 04xx 编码）。「其它专业」时这些参考会误导。</p>
+<h2 id="section-6">P2 · 无 NEVER 清单与反幻觉红线</h2>
+<p>「不得伪造价格」只在段落里出现，没有集中 NEVER 列表；无「图纸看不清时的原话模板」「暂估项必须显著标注」的强制格式。对比 <code>cn-cost-ref</code> 有 17 条红线，本技能明显缺。</p>
+<h2 id="section-7">P2 · 流程步骤无编号勾选</h2>
+<p>六步 + 三个 <code>.1</code> 子步骤是散文式编号，没有「[ ] 步骤 1「…」「[ ] 步骤 2」的勾选清单格式，长任务容易跳步（尤其步骤 1.1 图纸质量自检这种必做前置）。</p>
+<h1 id="section-8">三、Top 3 改进建议</h1>
+<ol><li><strong>加「场景 → 必读 / 不读」决策表</strong>（P0）：把资源索引改为表格，新增「不读」列（如「只做算量不出清单 → 不读 <code>boq-spec.md</code>」「图纸无问题 → 不读 <code>drawing-review-checklist.md</code>」），并在 4 份 references 开头加一行「何时读」。</li><li><strong>加 <code>scripts/verify_skill.py</code></strong>（P1）：检查引用无断链、<code>takeoff.py</code>/<code>build_boq.py</code> 可 <code>--help</code>、<code>assets/sample_boq_input.json</code> 可 JSON 解析、示例编码均为 12 位；输出 PASS/FAIL 退出码 0/1。</li><li><strong>集中 NEVER 清单 + description 收窄</strong>（P1/P2）：把散落的禁令收成 8–10 条 NEVER；description 明确「仅市政专业（GB 50857 附录 04xx）」，把「其它专业可参照」移到正文并标注「需替换规则文件」。</li></ol>
+<h1 id="section-9">四、预期收益</h1>
+<table>
+<thead><tr><th>指标</th><th>现状</th><th>目标</th></tr></thead>
+<tbody>
+<tr><td>references 有「不读」约束</td><td>0 处</td><td>4 份全覆盖</td></tr>
+<tr><td>技能自检</td><td>无</td><td><code>verify_skill.py</code> 1 条命令（≤2s）</td></tr>
+<tr><td>NEVER 清单</td><td>0 条集中</td><td>≥8 条</td></tr>
+<tr><td>description 边界清晰度</td><td>自相矛盾</td><td>明确仅市政</td></tr>
+</tbody></table>
+<p class="quote">备注：本报告仅基于材料评审 + 两条脚本冒烟；分数是设计质量参考，不代表上线后效果。</p>
+</section>
+</body>
+</html>
