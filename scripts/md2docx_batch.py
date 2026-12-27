@@ -49,16 +49,16 @@ CONVERT_RETRY_WAIT = 3.0
 # 转换结果缓存（2026-12-23 新增）：key = 内容 sha1（md 原字节 + 本脚本自身 sha1）
 #   value = {docx_sha1, heading, toc, missing, cover, fixed, gate}。命中条件：
 #   同名 docx 存在且其 sha1 == 缓存值 → 跳过 convert_doc（秒级）。--no-cache 关闭。
-# 【2026-12-27】缓存默认写到仓库外的临时目录，不再落在 output/md2docx/（那里现在只放 html）：
+# 【2026-12-27】缓存默认写到仓库外：D:\cache（不再落在 output/md2docx/，那里现在只放 html）：
 #   · 环境变量 MD2DOCX_CACHE_PATH 指定路径；--cache-path <路径> 优先于环境变量；
 #   · --cache-dir <目录> 写到该目录下的 cache.json；
 #   · --cache-legacy 回到旧位置 output/md2docx/cache.json；
 #   · --no-cache 仍关闭读取/写入缓存。
 #   缓存只是加速层：缺失/损坏/路径不可写都自动降级为「照常转换」。
-#   注：docs 组检查（check_changed_docs_content.py）兜底读的仍是旧位置，找不到会自动跳过该层。
-import tempfile as _tempfile
+#   注：docs 组检查（check_changed_docs_content.py）按同一默认路径找缓存。
+CACHE_DIR = r'D:\cache'
 CACHE_LEGACY_PATH = os.path.join(OUT, 'cache.json')
-CACHE_PATH = os.path.join(_tempfile.gettempdir(), 'md2docx_cache.json')
+CACHE_PATH = os.path.join(CACHE_DIR, 'md2docx_cache.json')
 CACHE_VERSION = 1
 USE_CACHE = True
 

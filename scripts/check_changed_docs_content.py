@@ -943,12 +943,12 @@ def _acquire_lock():
 #   · 未命中 / 缓存缺失   → 照常 check_one
 # 这样 --all 兜底（无 docs 改动时全量）能复用上次转换结果，秒级完成。
 def _md2docx_cache_candidates():
-    """按优先级返回 md2docx 缓存候选路径：env → 临时目录默认 → 旧位置。"""
+    """按优先级返回 md2docx 缓存候选路径：env → D:\\cache 默认 → 旧位置。"""
     cands = []
     env_p = os.environ.get('MD2DOCX_CACHE_PATH')
     if env_p:
         cands.append(os.path.abspath(env_p))
-    cands.append(os.path.join(tempfile.gettempdir(), 'md2docx_cache.json'))
+    cands.append(r'D:\cache\md2docx_cache.json')
     cands.append(os.path.join(ROOT, 'output', 'md2docx', 'cache.json'))
     return cands
 
@@ -1173,10 +1173,9 @@ def main():
     # 而且什么都没查出来。缓存按「md 的内容 sha1 + 检查器自身版本」命中（CACHE_VERSION）：
     # 同一份 md 没改过 → 直接复用上次的结果；改过的才重跑转换。
     # 缓存文件放仓库外（2026-12-27 改；此前放 output/docchk_cache.json，会落进仓库工作区）：
-    #   DOCCHK_CACHE_PATH 环境变量可覆盖；默认 <系统临时目录>/docchk_cache.json。
+    #   DOCCHK_CACHE_PATH 环境变量可覆盖；默认 D:\cache\docchk_cache.json。
     #   该文件只是加速层（缓存缺失/损坏 → 照常全量跑），不进 docs/、不进版本库。
-    cache_path = os.environ.get('DOCCHK_CACHE_PATH') or os.path.join(
-        tempfile.gettempdir(), 'docchk_cache.json')
+    cache_path = os.environ.get('DOCCHK_CACHE_PATH') or r'D:\cache\docchk_cache.json'
     cache_path = os.path.abspath(cache_path)
     cache = {}
     # 【2026-12-20 改】--base 模式（有 docs 改动时）也读/写这份缓存：

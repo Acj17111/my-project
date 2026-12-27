@@ -4,12 +4,11 @@ import json, io, os
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
-# 【2026-12-27】缓存已移出仓库：优先 DOCCHK_CACHE_PATH 环境变量，否则 <系统临时目录>/docchk_cache.json；
+# 【2026-12-27】缓存已移出仓库：优先 DOCCHK_CACHE_PATH 环境变量，否则默认 D:\cache\docchk_cache.json；
 #   旧位置 output/docchk_cache.json 仅作历史兼容（存在时仍可读）。
-import tempfile as _tempfile
 _CANDS = [
     os.environ.get("DOCCHK_CACHE_PATH"),
-    os.path.join(_tempfile.gettempdir(), "docchk_cache.json"),
+    r"D:\cache\docchk_cache.json",
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", "docchk_cache.json"),
 ]
 SRC = next((p for p in _CANDS if p and os.path.exists(p)), _CANDS[-1])
