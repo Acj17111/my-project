@@ -63,6 +63,8 @@ const CI_REPORT_RE = /^output\/post_push\/ci-[0-9a-f]{7}.*\.json$/;
 // 规范报告名：ci-<sha>.json（不含 .<时间戳> 后缀）；带时间戳的是 pick() 的另存产物，不入库。
 const CANON_REPORT_RE = /^output\/post_push\/ci-[0-9a-f]+.*\.json$/;
 const isCanonReport = (f) => CANON_REPORT_RE.test(f) && !/\.[0-9]{8}-[0-9]{6}\.json$/.test(f);
+// 时间戳副本：ci-<sha>.<YYYYMMDD-HHMMSS>.json（pick() 另存的产物；不入库，入库后清理）
+const isStampReport = (f) => /\.\d{8}-\d{6}\.json$/.test(f);
 
 const log = [];
 const say = (s) => { log.push(s); if (!JSON_OUT) console.log(s); };
@@ -208,12 +210,37 @@ function main() {
   }
 
   // 7) 收尾
+  // 7.5) 清理同 sha 的时间戳副本（未跟踪的 ci-<sha>.<stamp>.json）
+  //      规范名报告已入库；时间戳副本只是「工作区状态」不同的重复件，留着会长期占一行 ??。
+  //      只删「同 sha 前缀 + 未跟踪 + 磁盘存在」的；已跟踪的绝不删。
+  const cleaned = [];
+  for (const f of pending) {
+    const m = f.match(/ci-([0-9a-f]{7,40})\.json$/);
+    if (!m) continue;
+    const prefix = `output/post_push/ci-${m[1]}.`;
+    let entries = [];
+    try { entries = fs.readdirSync(POST_PUSH); } catch { /* 目录不可读则跳过 */ }
+    for (const g of entries) {
+      const rel = `output/post_push/${g}`;
+      if (rel === f || !isStampReport(rel) || !rel.startsWith(prefix)) continue;
+      const tracked = sh('git', ['ls-files', '--error-unmatch', '--', rel]).code === 0;
+      if (!tracked) { fs.rmSync(path.join(ROOT, rel), { force: true }); cleaned.push(rel); }
+    }
+  }
+  if (cleaned.length) say('✓ 已清理时间戳副本：' + cleaned.join('、'));
+
   const after = sh('git', ['status', '--porcelain', '--', 'output/post_push']).out;
+  const afterCanon = after
+    ? after.split(/\r?\n/).filter((l) => {
+        const p = l.slice(3).trim();
+        return isCanonReport(p);
+      }).map((l) => '  ' + l).join('\n')
+    : '';
   say('\n批处理完成。当前待入库：');
-  say(after ? after.split(/\r?\n/).map((l) => '  ' + l).join('\n') : '  （无）');
+  say(afterCanon || '  （无）');
 
   const ok = verifyOk !== false;
-  out({ ok, mode: 'auto', committed: commitSha, pushed: true, pending: pending.length, verify: verifyOk });
+  out({ ok, mode: 'auto', committed: commitSha, pushed: true, pending: pending.length, verify: verifyOk, cleaned });
   process.exit(ok ? 0 : 1);
 }
 
