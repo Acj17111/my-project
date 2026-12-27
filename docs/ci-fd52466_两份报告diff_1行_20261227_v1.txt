@@ -1,0 +1,16 @@
+# diff：ci-fd52466.json（规范名，b888c29 入库） vs ci-fd52466.20261227-045336.json（时间戳版，d6557ff 入库）
+# 生成命令：diff -u output/post_push/ci-fd52466.json output/post_push/ci-fd52466.20261227-045336.json
+# 结论：仅 1 行不同 —— pushstate.detail 的 main @ 值（fd52466 → a01ffdd），原因：两次运行的 HEAD 不同
+# 其余字段（range/summary/files/results 其余 6 项）完全一致
+
+--- a/output/post_push/ci-fd52466.json
++++ b/output/post_push/ci-fd52466.20261227-045336.json
+@@ -22,7 +22,7 @@
+       "id": "pushstate",
+       "level": "PASS",
+       "title": "推送状态",
+-      "detail": "main @ fd52466；被描述提交 fd52466；工作区干净",
++      "detail": "main @ a01ffdd；被描述提交 fd52466；工作区干净",
+       "fix": "",
+       "blocking": true
+     },
