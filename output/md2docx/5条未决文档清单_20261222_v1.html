@@ -168,41 +168,36 @@ code {
 <p class="cover-title">5 条未决文档清单（等插件方修复引擎转写后复验）</p>
 <p class="cover-meta">编制日期：2026-12-22</p>
 </section>
-<section role="cover">
-<nav class="doc-toc" aria-label="文档目录">
-<p class="toc-title">目录</p>
-<ol class="toc-list">
-<li><a href="#section-1">清单（5 条）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">复现（插件方可独立验）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">对照</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">期望（插件方）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-5">关联</a><span class="toc-pg">1</span></li>
-</ol>
-</nav>
-</section>
 <section role="body" data-page-restart="1">
 <ul><li>日期：2026-12-22</li><li>状态基线：<code>main @ 5dbb11a</code>（已回滚豁免 <code>113d0ee</code>）</li><li>全量扫描结果：<strong>通过 187 / 失败 0 / 需人工看 5</strong></li><li>成因：workbuddy-docx <code>5.13.2</code>（<code>5.13.2-wb.46730741.g396a5079.h9939c5411d88</code>）转换引擎在转写时改写了两类文本——<code>${...}</code> 模板变量丢了 <code>$</code>、<code>}</code> 变 <code>−</code>；<code>\[...\]</code> 反斜杠转义被吞、<code>]</code> 变 <code>−</code>。<code>verify_output.py</code> 的特征串因此在 docx 里匹配不到，报 <code>[C-1] 内容缺失</code>，<code>convert_doc</code> 退出码 1；这 5 条因此处于「ERROR/未决」态（未写入 <code>output/docchk_cache.json</code>），不是文档真丢内容。</li></ul>
-<h1 id="section-1">清单（5 条）</h1>
+<h2 id="section-1">清单（5 条）</h2>
 <table>
 <thead><tr><th>#</th><th>文档</th><th>missing</th><th>缺失特征串（verify 报的）</th><th>开转换后 docx 里的实际样子</th></tr></thead>
 <tbody>
-<tr><td>1</td><td><code>docs/A-prime方案落地说明_memberCount告警_20261208_v1.md</code></td><td>1</td><td><code>key=\</code>${groupKey}`</td><td><code>key = \</code>groupKey::${scene}<code>（</code>$` 丢）</td></tr>
-<tr><td>2</td><td><code>docs/AI预算员操作说明_20261208_v4.md</code></td><td>1</td><td><code>constkey=\</code>${grou`</td><td><code>constkey=${groupCode}</code>（<code>$</code> 丢、<code>}</code> 变 <code>−</code>）</td></tr>
-<tr><td>3</td><td><code>docs/AI预算员操作说明_20261208_v3.md</code></td><td>1</td><td><code>constkey=\</code>${grou`</td><td>同 v4（v3 版本）</td></tr>
+<tr><td>1</td><td><code>docs/A-prime方案落地说明_memberCount告警_20261208_v1.md</code></td><td>1</td><td><code>key=|${groupKey}</code></td><td><code>key = |groupKey::${scene}</code>（<code>$</code> 丢）</td></tr>
+<tr><td>2</td><td><code>docs/AI预算员操作说明_20261208_v4.md</code></td><td>1</td><td><code>constkey=|${grou</code></td><td><code>constkey=${groupCode}</code>（<code>$</code> 丢、<code>}</code> 变 <code>−</code>）</td></tr>
+<tr><td>3</td><td><code>docs/AI预算员操作说明_20261208_v3.md</code></td><td>1</td><td><code>constkey=|${grou</code></td><td>同 v4（v3 版本）</td></tr>
 <tr><td>4</td><td><code>docs/任务状态说明_M3交付物3_20261210.md</code></td><td>1</td><td><code>r.out.match(/\[a</code></td><td><code>r.out.match(/acl−claim\s*…)</code>（<code>\[</code> 吞、<code>]</code>→<code>−</code>）</td></tr>
-<tr><td>5</td><td><code>docs/预算窗口数据模型设计_20261205_v1.md</code></td><td>3</td><td><code>id=\</code>bw-${groupCo<code> / </code>id=\<code>bb-${groupCo</code> / <code>bookNo=\</code>YS-${yea`</td><td><code>id = \</code>bw-groupCode−{windowType}<code>、</code>id = \<code>bb-groupCode−{windowType}</code>、<code>bookNo = \</code>YS-yearSeq−{v}`</td></tr>
+<tr><td>5</td><td><code>docs/预算窗口数据模型设计_20261205_v1.md</code></td><td>3</td><td><code>id=|bw-${groupCo</code> / <code>id=|bb-${groupCo</code> / <code>bookNo=|YS-${yea</code></td><td><code>id = |bw-groupCode−{windowType}</code>、<code>id = |bb-groupCode−{windowType}</code>、<code>bookNo = |YS-yearSeq−{v}</code></td></tr>
 </tbody></table>
-<h1 id="section-2">复现（插件方可独立验）</h1>
-<table class="code"><tbody><tr><td>
-# 源 Markdown（例，预算窗口 第154/259/334 行）<br>id = `bw-<span>$</span>{groupCode}-<span>$</span>{windowType}`<br>id = `bb-<span>$</span>{groupCode}-<span>$</span>{windowType}-<span>$</span>{version}`<br>bookNo = `YS-<span>$</span>{year}-<span>$</span>{groupSeq3}-v<span>$</span>{version}`<br>&nbsp;<br># 5.13.2 的 convert_doc 转出来（docx 正文实际文本）<br>id = `bw-groupCode−{windowType}`        # $ 丢、} → −<br>id = `bb-groupCode−{windowType}−{version}`<br>bookNo = `YS-yearSeq−{v}`
-</td></tr></tbody></table>
+<h2 id="section-2">复现（插件方可独立验）</h2>
+<p>``</p>
+<h1 id="section-3">源 Markdown（例，预算窗口 第154/259/334 行）</h1>
+<p>id = <code>bw-${groupCode}-${windowType}</code></p>
+<p>id = <code>bb-${groupCode}-${windowType}-${version}</code></p>
+<p>bookNo = <code>YS-${year}-${groupSeq3}-v${version}</code></p>
+<h1 id="section-4">5.13.2 的 convert_doc 转出来（docx 正文实际文本）</h1>
+<p>id = <code>bw-groupCode−{windowType}</code>        # $ 丢、} → −</p>
+<p>id = <code>bb-groupCode−{windowType}−{version}</code></p>
+<p>bookNo = <code>YS-yearSeq−{v}</code></p>
+<p>``</p>
 <p><code>convert_doc.py --html &lt;对应 HTML&gt; --output x.docx --require-page-furniture</code> 会返回：</p>
 <p><code>[C-1] 内容缺失 3/286 段（转换丢段）：id=\</code>bw-${groupCo; id=\<code>bb-${groupCo; bookNo=\</code>YS-${yea`</p>
-<h1 id="section-3">对照</h1>
+<h2 id="section-5">对照</h2>
 <ul><li>同一份 <code>verify_output.py</code>（5.13.2）对<strong>旧版引擎生成的 docx</strong> 校验：5 份全部 <code>missing_count: 0</code>。</li><li>5.13.2 新生成的 docx 才 missing → 问题在引擎的文本转写环节，不在校验逻辑。</li><li>5.12.3 下这些文档的当前检查状态：<code>--all</code> 报 5 条「需人工看」（转换失败 ERROR），其余 187 通过。</li></ul>
-<h1 id="section-4">期望（插件方）</h1>
+<h2 id="section-6">期望（插件方）</h2>
 <ul><li>5.13.x 引擎在转写 Markdown 文本/行内代码时保留 <code>${...}</code> 与 <code>\[...\]</code> 原样（至少不吞 <code>$</code> 和 <code>\</code>、不把 <code>}</code>/<code>]</code> 改成 <code>−</code>）。</li><li>修复后我方会：重跑 <code>check_changed_docs_content.py --all</code>，确认这 5 条 missing 归 0、转为 PASS，并回补缓存（回到 192 条）。</li></ul>
-<h1 id="section-5">关联</h1>
+<h2 id="section-7">关联</h2>
 <ul><li>相关提交：<code>113d0ee</code>（曾加的临时豁免，已于 <code>5dbb11a</code> 回滚）</li><li>记忆：<code>.workbuddy/memory/2026-12-22.md</code></li></ul>
 </section>
 </body>
