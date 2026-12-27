@@ -1,0 +1,1133 @@
+diff --git a/docs/00_交付文档总目录_20261207_v1.docx b/docs/00_交付文档总目录_20261207_v1.docx
+index ed60ebd..83d82ac 100644
+Binary files a/docs/00_交付文档总目录_20261207_v1.docx and b/docs/00_交付文档总目录_20261207_v1.docx differ
+diff --git a/docs/30个项目组清单_20261208_v1.docx b/docs/30个项目组清单_20261208_v1.docx
+index 0b7c627..91f7f8e 100644
+Binary files a/docs/30个项目组清单_20261208_v1.docx and b/docs/30个项目组清单_20261208_v1.docx differ
+diff --git a/docs/404失败修复说明_20261218_v1.docx b/docs/404失败修复说明_20261218_v1.docx
+index 494389d..61875a8 100644
+Binary files a/docs/404失败修复说明_20261218_v1.docx and b/docs/404失败修复说明_20261218_v1.docx differ
+diff --git a/docs/47d5dea_推送diff展开_20261222_v1.docx b/docs/47d5dea_推送diff展开_20261222_v1.docx
+index 5d5459a..00eae67 100644
+Binary files a/docs/47d5dea_推送diff展开_20261222_v1.docx and b/docs/47d5dea_推送diff展开_20261222_v1.docx differ
+diff --git a/docs/48屏真实浏览器渲染验证报告_20261208_v1.docx b/docs/48屏真实浏览器渲染验证报告_20261208_v1.docx
+index 10ee43a..1dd97fb 100644
+Binary files a/docs/48屏真实浏览器渲染验证报告_20261208_v1.docx and b/docs/48屏真实浏览器渲染验证报告_20261208_v1.docx differ
+diff --git a/docs/57席编制明细_从48屏反推_20261207_v1.docx b/docs/57席编制明细_从48屏反推_20261207_v1.docx
+index dbc7a78..473352e 100644
+Binary files a/docs/57席编制明细_从48屏反推_20261207_v1.docx and b/docs/57席编制明细_从48屏反推_20261207_v1.docx differ
+diff --git a/docs/5条未决文档_插件方验收步骤_20261222_v1.docx b/docs/5条未决文档_插件方验收步骤_20261222_v1.docx
+index 1e0c019..9f2cb88 100644
+Binary files a/docs/5条未决文档_插件方验收步骤_20261222_v1.docx and b/docs/5条未决文档_插件方验收步骤_20261222_v1.docx differ
+diff --git a/docs/5条未决文档清单_20261222_v1.docx b/docs/5条未决文档清单_20261222_v1.docx
+index 9f5e0c0..27f6b56 100644
+Binary files a/docs/5条未决文档清单_20261222_v1.docx and b/docs/5条未决文档清单_20261222_v1.docx differ
+diff --git a/docs/78514eb_diff展开_20261222_v1.docx b/docs/78514eb_diff展开_20261222_v1.docx
+index 89e7055..c279857 100644
+Binary files a/docs/78514eb_diff展开_20261222_v1.docx and b/docs/78514eb_diff展开_20261222_v1.docx differ
+diff --git a/docs/A-prime方案落地说明_memberCount告警_20261208_v1.docx b/docs/A-prime方案落地说明_memberCount告警_20261208_v1.docx
+index 950d26b..f7a9d08 100644
+Binary files a/docs/A-prime方案落地说明_memberCount告警_20261208_v1.docx and b/docs/A-prime方案落地说明_memberCount告警_20261208_v1.docx differ
+diff --git a/docs/A3负责人与时间查证_20261209_v1.docx b/docs/A3负责人与时间查证_20261209_v1.docx
+index cd551ab..37234ea 100644
+Binary files a/docs/A3负责人与时间查证_20261209_v1.docx and b/docs/A3负责人与时间查证_20261209_v1.docx differ
+diff --git a/docs/AI工作流清理执行记录_20261209_v1.docx b/docs/AI工作流清理执行记录_20261209_v1.docx
+index e6bb1c4..225ef53 100644
+Binary files a/docs/AI工作流清理执行记录_20261209_v1.docx and b/docs/AI工作流清理执行记录_20261209_v1.docx differ
+diff --git a/docs/AI工作流演示数据清理说明_20261209_v1.docx b/docs/AI工作流演示数据清理说明_20261209_v1.docx
+index 5e53e28..ad63bda 100644
+Binary files a/docs/AI工作流演示数据清理说明_20261209_v1.docx and b/docs/AI工作流演示数据清理说明_20261209_v1.docx differ
+diff --git a/docs/AI角色职责边界与实现说明_20261209_v1.docx b/docs/AI角色职责边界与实现说明_20261209_v1.docx
+index 585b87f..06e54d5 100644
+Binary files a/docs/AI角色职责边界与实现说明_20261209_v1.docx and b/docs/AI角色职责边界与实现说明_20261209_v1.docx differ
+diff --git a/docs/AI资料员岗位说明书_20261210_v1.docx b/docs/AI资料员岗位说明书_20261210_v1.docx
+index 1aaf51d..8cb748b 100644
+Binary files a/docs/AI资料员岗位说明书_20261210_v1.docx and b/docs/AI资料员岗位说明书_20261210_v1.docx differ
+diff --git a/docs/AI资料员职责与工作流程_20261209_v1.docx b/docs/AI资料员职责与工作流程_20261209_v1.docx
+index bd47a13..f7c1134 100644
+Binary files a/docs/AI资料员职责与工作流程_20261209_v1.docx and b/docs/AI资料员职责与工作流程_20261209_v1.docx differ
+diff --git a/docs/AI资料员辅助能力说明_20261218_v1.docx b/docs/AI资料员辅助能力说明_20261218_v1.docx
+index 23f03ca..91bbd8c 100644
+Binary files a/docs/AI资料员辅助能力说明_20261218_v1.docx and b/docs/AI资料员辅助能力说明_20261218_v1.docx differ
+diff --git a/docs/AI预算员_P2P3问题清单_20261210.docx b/docs/AI预算员_P2P3问题清单_20261210.docx
+index 4b7e97a..c07c0a6 100644
+Binary files a/docs/AI预算员_P2P3问题清单_20261210.docx and b/docs/AI预算员_P2P3问题清单_20261210.docx differ
+diff --git a/docs/AI预算员后续工作范围与目标说明_20261222_v1.docx b/docs/AI预算员后续工作范围与目标说明_20261222_v1.docx
+index 7171202..351bcc3 100644
+Binary files a/docs/AI预算员后续工作范围与目标说明_20261222_v1.docx and b/docs/AI预算员后续工作范围与目标说明_20261222_v1.docx differ
+diff --git a/docs/AI预算员操作说明_20261208_v1.docx b/docs/AI预算员操作说明_20261208_v1.docx
+index 63d2a94..23b7142 100644
+Binary files a/docs/AI预算员操作说明_20261208_v1.docx and b/docs/AI预算员操作说明_20261208_v1.docx differ
+diff --git a/docs/AI预算员操作说明_20261208_v2.docx b/docs/AI预算员操作说明_20261208_v2.docx
+index 6e104fa..8f2558b 100644
+Binary files a/docs/AI预算员操作说明_20261208_v2.docx and b/docs/AI预算员操作说明_20261208_v2.docx differ
+diff --git a/docs/AI预算员操作说明_20261208_v3.docx b/docs/AI预算员操作说明_20261208_v3.docx
+index 825c883..f5940a8 100644
+Binary files a/docs/AI预算员操作说明_20261208_v3.docx and b/docs/AI预算员操作说明_20261208_v3.docx differ
+diff --git a/docs/AI预算员操作说明_20261208_v4.docx b/docs/AI预算员操作说明_20261208_v4.docx
+index b6fc35d..dcf0b05 100644
+Binary files a/docs/AI预算员操作说明_20261208_v4.docx and b/docs/AI预算员操作说明_20261208_v4.docx differ
+diff --git a/docs/AI预算员操作说明_v3-v4合并_20261222_v1.docx b/docs/AI预算员操作说明_v3-v4合并_20261222_v1.docx
+index a573d67..e4ef953 100644
+Binary files a/docs/AI预算员操作说明_v3-v4合并_20261222_v1.docx and b/docs/AI预算员操作说明_v3-v4合并_20261222_v1.docx differ
+diff --git a/docs/AI预算员现阶段及后续工作计划_20261220_v1.docx b/docs/AI预算员现阶段及后续工作计划_20261220_v1.docx
+index 30b4f81..ebbf54b 100644
+Binary files a/docs/AI预算员现阶段及后续工作计划_20261220_v1.docx and b/docs/AI预算员现阶段及后续工作计划_20261220_v1.docx differ
+diff --git a/docs/AI预算员职责对照表_产品确认_20261210.docx b/docs/AI预算员职责对照表_产品确认_20261210.docx
+index 0860e65..7588524 100644
+Binary files a/docs/AI预算员职责对照表_产品确认_20261210.docx and b/docs/AI预算员职责对照表_产品确认_20261210.docx differ
+diff --git a/docs/AI预算员职责范围与实现审查_v3_20261210.docx b/docs/AI预算员职责范围与实现审查_v3_20261210.docx
+index bea2dd1..89e2e0a 100644
+Binary files a/docs/AI预算员职责范围与实现审查_v3_20261210.docx and b/docs/AI预算员职责范围与实现审查_v3_20261210.docx differ
+diff --git a/docs/AI预算员职责范围清单_v2_重跑_20261210.docx b/docs/AI预算员职责范围清单_v2_重跑_20261210.docx
+index d4ad111..a25abdc 100644
+Binary files a/docs/AI预算员职责范围清单_v2_重跑_20261210.docx and b/docs/AI预算员职责范围清单_v2_重跑_20261210.docx differ
+diff --git a/docs/AI预算员职责边界与实现审查_20261210_v1.docx b/docs/AI预算员职责边界与实现审查_20261210_v1.docx
+index 724a6eb..6c516c9 100644
+Binary files a/docs/AI预算员职责边界与实现审查_20261210_v1.docx and b/docs/AI预算员职责边界与实现审查_20261210_v1.docx differ
+diff --git a/docs/AI预算员计划_进度总结_T1-T6_20261221_v1.docx b/docs/AI预算员计划_进度总结_T1-T6_20261221_v1.docx
+index 3417f05..651a3e6 100644
+Binary files a/docs/AI预算员计划_进度总结_T1-T6_20261221_v1.docx and b/docs/AI预算员计划_进度总结_T1-T6_20261221_v1.docx differ
+diff --git a/docs/AI预算员边界复核立项_20261220_v1.docx b/docs/AI预算员边界复核立项_20261220_v1.docx
+index 628ff84..0837535 100644
+Binary files a/docs/AI预算员边界复核立项_20261220_v1.docx and b/docs/AI预算员边界复核立项_20261220_v1.docx differ
+diff --git a/docs/AI预算员默认技能清单_20261216_v1.docx b/docs/AI预算员默认技能清单_20261216_v1.docx
+index e00ae7f..041f25a 100644
+Binary files a/docs/AI预算员默认技能清单_20261216_v1.docx and b/docs/AI预算员默认技能清单_20261216_v1.docx differ
+diff --git a/docs/CI报告_files清单说明_276份_20261226_v1.docx b/docs/CI报告_files清单说明_276份_20261226_v1.docx
+index c294082..a662ed5 100644
+Binary files a/docs/CI报告_files清单说明_276份_20261226_v1.docx and b/docs/CI报告_files清单说明_276份_20261226_v1.docx differ
+diff --git a/docs/CSS变量速查表_20261207_v1.docx b/docs/CSS变量速查表_20261207_v1.docx
+index b593b88..feabd58 100644
+Binary files a/docs/CSS变量速查表_20261207_v1.docx and b/docs/CSS变量速查表_20261207_v1.docx differ
+diff --git a/docs/GitHub推送排查记录_20261212.docx b/docs/GitHub推送排查记录_20261212.docx
+index 1ed2847..9625005 100644
+Binary files a/docs/GitHub推送排查记录_20261212.docx and b/docs/GitHub推送排查记录_20261212.docx differ
+diff --git a/docs/GitHub直查快照_issue与Actions_20261224_v1.docx b/docs/GitHub直查快照_issue与Actions_20261224_v1.docx
+index 3b7c1bc..de853e4 100644
+Binary files a/docs/GitHub直查快照_issue与Actions_20261224_v1.docx and b/docs/GitHub直查快照_issue与Actions_20261224_v1.docx differ
+diff --git a/docs/GitHub默认分支切换与推送记录_20261215_v1.docx b/docs/GitHub默认分支切换与推送记录_20261215_v1.docx
+index 0353b1c..0db1661 100644
+Binary files a/docs/GitHub默认分支切换与推送记录_20261215_v1.docx and b/docs/GitHub默认分支切换与推送记录_20261215_v1.docx differ
+diff --git a/docs/Git合并拦截的两个固有限制_20261209_v1.docx b/docs/Git合并拦截的两个固有限制_20261209_v1.docx
+index 85e525c..059e26b 100644
+Binary files a/docs/Git合并拦截的两个固有限制_20261209_v1.docx and b/docs/Git合并拦截的两个固有限制_20261209_v1.docx differ
+diff --git a/docs/MEMORY_精简后_20261225_v1.docx b/docs/MEMORY_精简后_20261225_v1.docx
+index 30e2c8e..9933d17 100644
+Binary files a/docs/MEMORY_精简后_20261225_v1.docx and b/docs/MEMORY_精简后_20261225_v1.docx differ
+diff --git a/docs/P2-1评估_魔数10改为null_20261208_v1.docx b/docs/P2-1评估_魔数10改为null_20261208_v1.docx
+index cee7123..8a75b12 100644
+Binary files a/docs/P2-1评估_魔数10改为null_20261208_v1.docx and b/docs/P2-1评估_魔数10改为null_20261208_v1.docx differ
+diff --git a/docs/P3-14_背景段_20261209_v1.docx b/docs/P3-14_背景段_20261209_v1.docx
+index 7cfb50f..292b8c5 100644
+Binary files a/docs/P3-14_背景段_20261209_v1.docx and b/docs/P3-14_背景段_20261209_v1.docx differ
+diff --git a/docs/PDF排版与批量生成核对报告_20261208_v1.docx b/docs/PDF排版与批量生成核对报告_20261208_v1.docx
+index 413d9cb..1ec2994 100644
+Binary files a/docs/PDF排版与批量生成核对报告_20261208_v1.docx and b/docs/PDF排版与批量生成核对报告_20261208_v1.docx differ
+diff --git a/docs/S0-S5可解决项处置说明_20261204_v1.docx b/docs/S0-S5可解决项处置说明_20261204_v1.docx
+index 78e3754..e447aa0 100644
+Binary files a/docs/S0-S5可解决项处置说明_20261204_v1.docx and b/docs/S0-S5可解决项处置说明_20261204_v1.docx differ
+diff --git a/docs/S0-S5重跑结果与问题清单_20261204_v1.docx b/docs/S0-S5重跑结果与问题清单_20261204_v1.docx
+index 9babf8b..9a28e13 100644
+Binary files a/docs/S0-S5重跑结果与问题清单_20261204_v1.docx and b/docs/S0-S5重跑结果与问题清单_20261204_v1.docx differ
+diff --git a/docs/Skill评审报告_cn-cost-ref_20261226_v1.docx b/docs/Skill评审报告_cn-cost-ref_20261226_v1.docx
+index 92ddfdf..e26b007 100644
+Binary files a/docs/Skill评审报告_cn-cost-ref_20261226_v1.docx and b/docs/Skill评审报告_cn-cost-ref_20261226_v1.docx differ
+diff --git a/docs/Skill评审报告_drawing-takeoff-budget_20261226_v1.docx b/docs/Skill评审报告_drawing-takeoff-budget_20261226_v1.docx
+index cd14f34..22c8a65 100644
+Binary files a/docs/Skill评审报告_drawing-takeoff-budget_20261226_v1.docx and b/docs/Skill评审报告_drawing-takeoff-budget_20261226_v1.docx differ
+diff --git a/docs/Skill评审报告_dsh-plugin-developer_20261225_v1.docx b/docs/Skill评审报告_dsh-plugin-developer_20261225_v1.docx
+index b725150..a968cd5 100644
+Binary files a/docs/Skill评审报告_dsh-plugin-developer_20261225_v1.docx and b/docs/Skill评审报告_dsh-plugin-developer_20261225_v1.docx differ
+diff --git a/docs/Skill评审报告_indoor-decoration-platform_20261226_v1.docx b/docs/Skill评审报告_indoor-decoration-platform_20261226_v1.docx
+index 043af1e..5f70d34 100644
+Binary files a/docs/Skill评审报告_indoor-decoration-platform_20261226_v1.docx and b/docs/Skill评审报告_indoor-decoration-platform_20261226_v1.docx differ
+diff --git a/docs/Skill评审报告_wps-office_20261225_v1.docx b/docs/Skill评审报告_wps-office_20261225_v1.docx
+index 2b5be74..0d095e0 100644
+Binary files a/docs/Skill评审报告_wps-office_20261225_v1.docx and b/docs/Skill评审报告_wps-office_20261225_v1.docx differ
+diff --git a/docs/Spec_A_窗口划分裁决_20261204_v1.docx b/docs/Spec_A_窗口划分裁决_20261204_v1.docx
+index 4fd2270..447d1d4 100644
+Binary files a/docs/Spec_A_窗口划分裁决_20261204_v1.docx and b/docs/Spec_A_窗口划分裁决_20261204_v1.docx differ
+diff --git a/docs/Spec_B_身份与窗口角色枚举_20261204_v1.docx b/docs/Spec_B_身份与窗口角色枚举_20261204_v1.docx
+index cdfe4b7..391f96e 100644
+Binary files a/docs/Spec_B_身份与窗口角色枚举_20261204_v1.docx and b/docs/Spec_B_身份与窗口角色枚举_20261204_v1.docx differ
+diff --git a/docs/T2T3原文与证据核对清单_20261221_v1.docx b/docs/T2T3原文与证据核对清单_20261221_v1.docx
+index b4af27f..559727b 100644
+Binary files a/docs/T2T3原文与证据核对清单_20261221_v1.docx and b/docs/T2T3原文与证据核对清单_20261221_v1.docx differ
+diff --git a/docs/T4T5受控异步通道补注_20261224_v1.docx b/docs/T4T5受控异步通道补注_20261224_v1.docx
+index 72d6ec5..5584d20 100644
+Binary files a/docs/T4T5受控异步通道补注_20261224_v1.docx and b/docs/T4T5受控异步通道补注_20261224_v1.docx differ
+diff --git a/docs/T4T5宿主注入_接入验收步骤_20261225_v1.docx b/docs/T4T5宿主注入_接入验收步骤_20261225_v1.docx
+index 334df9d..692015d 100644
+Binary files a/docs/T4T5宿主注入_接入验收步骤_20261225_v1.docx and b/docs/T4T5宿主注入_接入验收步骤_20261225_v1.docx differ
+diff --git a/docs/T4T5宿主注入接入清单_20261224_v1.docx b/docs/T4T5宿主注入接入清单_20261224_v1.docx
+index e172243..94eaced 100644
+Binary files a/docs/T4T5宿主注入接入清单_20261224_v1.docx and b/docs/T4T5宿主注入接入清单_20261224_v1.docx differ
+diff --git a/docs/T4T5注入验证_quick与完整模式对比报告_20261224_v1.docx b/docs/T4T5注入验证_quick与完整模式对比报告_20261224_v1.docx
+index ec379e6..cbfbc28 100644
+Binary files a/docs/T4T5注入验证_quick与完整模式对比报告_20261224_v1.docx and b/docs/T4T5注入验证_quick与完整模式对比报告_20261224_v1.docx differ
+diff --git a/docs/T4T5注入验证_quick与完整模式输出对照_20261224_v1.docx b/docs/T4T5注入验证_quick与完整模式输出对照_20261224_v1.docx
+index ae34755..287d96a 100644
+Binary files a/docs/T4T5注入验证_quick与完整模式输出对照_20261224_v1.docx and b/docs/T4T5注入验证_quick与完整模式输出对照_20261224_v1.docx differ
+diff --git a/docs/T4T5注入验证_quick快速参考_20261224_v1.docx b/docs/T4T5注入验证_quick快速参考_20261224_v1.docx
+index 4d93385..b2ffcd7 100644
+Binary files a/docs/T4T5注入验证_quick快速参考_20261224_v1.docx and b/docs/T4T5注入验证_quick快速参考_20261224_v1.docx differ
+diff --git a/docs/T4算量执行立项申请_20261222_v1.docx b/docs/T4算量执行立项申请_20261222_v1.docx
+index df48b5e..15900d7 100644
+Binary files a/docs/T4算量执行立项申请_20261222_v1.docx and b/docs/T4算量执行立项申请_20261222_v1.docx differ
+diff --git a/docs/T5条目级AI生成立项申请_20261222_v1.docx b/docs/T5条目级AI生成立项申请_20261222_v1.docx
+index 448f772..d80d873 100644
+Binary files a/docs/T5条目级AI生成立项申请_20261222_v1.docx and b/docs/T5条目级AI生成立项申请_20261222_v1.docx differ
+diff --git a/docs/T6跨外部勾稽立项申请_20261222_v1.docx b/docs/T6跨外部勾稽立项申请_20261222_v1.docx
+index 1f90363..e2687a0 100644
+Binary files a/docs/T6跨外部勾稽立项申请_20261222_v1.docx and b/docs/T6跨外部勾稽立项申请_20261222_v1.docx differ
+diff --git a/docs/T6阻塞说明_P2P4_20261225_v1.docx b/docs/T6阻塞说明_P2P4_20261225_v1.docx
+index e6a1eee..aeb2276 100644
+Binary files a/docs/T6阻塞说明_P2P4_20261225_v1.docx and b/docs/T6阻塞说明_P2P4_20261225_v1.docx differ
+diff --git a/docs/Trae-CN两份材料核查报告_20261208_v1.docx b/docs/Trae-CN两份材料核查报告_20261208_v1.docx
+index 5415000..320fafe 100644
+Binary files a/docs/Trae-CN两份材料核查报告_20261208_v1.docx and b/docs/Trae-CN两份材料核查报告_20261208_v1.docx differ
+diff --git a/docs/WPS219份docx章节清单_20261225_v1.docx b/docs/WPS219份docx章节清单_20261225_v1.docx
+index 05c3da2..0dc928f 100644
+Binary files a/docs/WPS219份docx章节清单_20261225_v1.docx and b/docs/WPS219份docx章节清单_20261225_v1.docx differ
+diff --git a/docs/WPS主链8提交清单_20261225_v1.docx b/docs/WPS主链8提交清单_20261225_v1.docx
+index 18855d8..7369665 100644
+Binary files a/docs/WPS主链8提交清单_20261225_v1.docx and b/docs/WPS主链8提交清单_20261225_v1.docx differ
+diff --git a/docs/WPS迁移兼容检查_复跑命令与提交链_20261225_v1.docx b/docs/WPS迁移兼容检查_复跑命令与提交链_20261225_v1.docx
+index 9351f59..561d1c7 100644
+Binary files a/docs/WPS迁移兼容检查_复跑命令与提交链_20261225_v1.docx and b/docs/WPS迁移兼容检查_复跑命令与提交链_20261225_v1.docx differ
+diff --git a/docs/WPS迁移兼容检查报告_20261225_v1.docx b/docs/WPS迁移兼容检查报告_20261225_v1.docx
+index 2007536..89d6d71 100644
+Binary files a/docs/WPS迁移兼容检查报告_20261225_v1.docx and b/docs/WPS迁移兼容检查报告_20261225_v1.docx differ
+diff --git a/docs/Windows兼容适配_修改点与团队分工_20261225_v1.docx b/docs/Windows兼容适配_修改点与团队分工_20261225_v1.docx
+index 197209e..90bba89 100644
+Binary files a/docs/Windows兼容适配_修改点与团队分工_20261225_v1.docx and b/docs/Windows兼容适配_修改点与团队分工_20261225_v1.docx differ
+diff --git a/docs/cc19d7b_diff展开_20261222_v1.docx b/docs/cc19d7b_diff展开_20261222_v1.docx
+index 3ce8543..5e1a42d 100644
+Binary files a/docs/cc19d7b_diff展开_20261222_v1.docx and b/docs/cc19d7b_diff展开_20261222_v1.docx differ
+diff --git a/docs/ci报告_历史存档说明_20261226_v1.docx b/docs/ci报告_历史存档说明_20261226_v1.docx
+index e0c5de4..3eb1005 100644
+Binary files a/docs/ci报告_历史存档说明_20261226_v1.docx and b/docs/ci报告_历史存档说明_20261226_v1.docx differ
+diff --git a/docs/ci补录核对清单_20261224_v1.docx b/docs/ci补录核对清单_20261224_v1.docx
+index 0e1603a..9ef6204 100644
+Binary files a/docs/ci补录核对清单_20261224_v1.docx and b/docs/ci补录核对清单_20261224_v1.docx differ
+diff --git a/docs/cloud_integration_report_20261205_v1.docx b/docs/cloud_integration_report_20261205_v1.docx
+index 2db0af1..4f0f56d 100644
+Binary files a/docs/cloud_integration_report_20261205_v1.docx and b/docs/cloud_integration_report_20261205_v1.docx differ
+diff --git a/docs/docx重建逐条明细_34处_20261209_v1.docx b/docs/docx重建逐条明细_34处_20261209_v1.docx
+index df00e56..5c2f44b 100644
+Binary files a/docs/docx重建逐条明细_34处_20261209_v1.docx and b/docs/docx重建逐条明细_34处_20261209_v1.docx differ
+diff --git a/docs/groups-memberCount外部直读排查_20261208_v1.docx b/docs/groups-memberCount外部直读排查_20261208_v1.docx
+index 930dc40..3f00290 100644
+Binary files a/docs/groups-memberCount外部直读排查_20261208_v1.docx and b/docs/groups-memberCount外部直读排查_20261208_v1.docx differ
+diff --git a/docs/guard_editor_sdk空转看门狗_20261219_v1.docx b/docs/guard_editor_sdk空转看门狗_20261219_v1.docx
+index 34695da..f44fc8f 100644
+Binary files a/docs/guard_editor_sdk空转看门狗_20261219_v1.docx and b/docs/guard_editor_sdk空转看门狗_20261219_v1.docx differ
+diff --git a/docs/md与pdf内容对比_一页摘要_20261221_v1.docx b/docs/md与pdf内容对比_一页摘要_20261221_v1.docx
+index 77739a2..05229ff 100644
+Binary files a/docs/md与pdf内容对比_一页摘要_20261221_v1.docx and b/docs/md与pdf内容对比_一页摘要_20261221_v1.docx differ
+diff --git a/docs/memberCount字段排查报告_20261208_v1.docx b/docs/memberCount字段排查报告_20261208_v1.docx
+index 8a38b24..457e960 100644
+Binary files a/docs/memberCount字段排查报告_20261208_v1.docx and b/docs/memberCount字段排查报告_20261208_v1.docx differ
+diff --git a/docs/output目录排除版本管理方案_20261220_v1.docx b/docs/output目录排除版本管理方案_20261220_v1.docx
+index b396da5..406251e 100644
+Binary files a/docs/output目录排除版本管理方案_20261220_v1.docx and b/docs/output目录排除版本管理方案_20261220_v1.docx differ
+diff --git a/docs/phase3_test_report_20261205_v1.docx b/docs/phase3_test_report_20261205_v1.docx
+index 3a9096b..1461077 100644
+Binary files a/docs/phase3_test_report_20261205_v1.docx and b/docs/phase3_test_report_20261205_v1.docx differ
+diff --git a/docs/phase5_online_acceptance_20261205_v1.docx b/docs/phase5_online_acceptance_20261205_v1.docx
+index c9b67b4..204f86f 100644
+Binary files a/docs/phase5_online_acceptance_20261205_v1.docx and b/docs/phase5_online_acceptance_20261205_v1.docx differ
+diff --git a/docs/pre-push检查_only用法说明_20261225_v1.docx b/docs/pre-push检查_only用法说明_20261225_v1.docx
+index b2226b2..e0809aa 100644
+Binary files a/docs/pre-push检查_only用法说明_20261225_v1.docx and b/docs/pre-push检查_only用法说明_20261225_v1.docx differ
+diff --git a/docs/pre-push检查说明_20261220_v1.docx b/docs/pre-push检查说明_20261220_v1.docx
+index 935139c..ea0cefd 100644
+Binary files a/docs/pre-push检查说明_20261220_v1.docx and b/docs/pre-push检查说明_20261220_v1.docx differ
+diff --git a/docs/pre_push检查摘要_20261222_v1.docx b/docs/pre_push检查摘要_20261222_v1.docx
+index 81ea115..1ec2012 100644
+Binary files a/docs/pre_push检查摘要_20261222_v1.docx and b/docs/pre_push检查摘要_20261222_v1.docx differ
+diff --git a/docs/v1变更材料表单下线方案_20261206_v1.docx b/docs/v1变更材料表单下线方案_20261206_v1.docx
+index f17dfd7..b5a085a 100644
+Binary files a/docs/v1变更材料表单下线方案_20261206_v1.docx and b/docs/v1变更材料表单下线方案_20261206_v1.docx differ
+diff --git a/docs/v1界面时区漏洞清单_20261206_v1.docx b/docs/v1界面时区漏洞清单_20261206_v1.docx
+index eb50a18..95b6a67 100644
+Binary files a/docs/v1界面时区漏洞清单_20261206_v1.docx and b/docs/v1界面时区漏洞清单_20261206_v1.docx differ
+diff --git a/docs/v2接口存在性校验评估_20261207_v1.docx b/docs/v2接口存在性校验评估_20261207_v1.docx
+index e0825da..3a21de9 100644
+Binary files a/docs/v2接口存在性校验评估_20261207_v1.docx and b/docs/v2接口存在性校验评估_20261207_v1.docx differ
+diff --git a/docs/一页说明_docs组真跑验证_20261226_v1.docx b/docs/一页说明_docs组真跑验证_20261226_v1.docx
+index 9f07dcb..2683552 100644
+Binary files a/docs/一页说明_docs组真跑验证_20261226_v1.docx and b/docs/一页说明_docs组真跑验证_20261226_v1.docx differ
+diff --git a/docs/一页说明_推送fa89bb7与补录473b718_20261226_v1.docx b/docs/一页说明_推送fa89bb7与补录473b718_20261226_v1.docx
+index 25ec0f9..d3ff7f0 100644
+Binary files a/docs/一页说明_推送fa89bb7与补录473b718_20261226_v1.docx and b/docs/一页说明_推送fa89bb7与补录473b718_20261226_v1.docx differ
+diff --git a/docs/三档判定模式_可复用指南_20261207_v1.docx b/docs/三档判定模式_可复用指南_20261207_v1.docx
+index 47808be..a0c9eae 100644
+Binary files a/docs/三档判定模式_可复用指南_20261207_v1.docx and b/docs/三档判定模式_可复用指南_20261207_v1.docx differ
+diff --git a/docs/三项待确认_实现建议_20261210.docx b/docs/三项待确认_实现建议_20261210.docx
+index e6915da..5fd924e 100644
+Binary files a/docs/三项待确认_实现建议_20261210.docx and b/docs/三项待确认_实现建议_20261210.docx differ
+diff --git a/docs/云端全量备份说明_20261204_v1.docx b/docs/云端全量备份说明_20261204_v1.docx
+index 6fa36b0..57ec2b9 100644
+Binary files a/docs/云端全量备份说明_20261204_v1.docx and b/docs/云端全量备份说明_20261204_v1.docx differ
+diff --git a/docs/云端备份核对xlsx复核结果_20261223_v1.docx b/docs/云端备份核对xlsx复核结果_20261223_v1.docx
+index d30e094..af33e41 100644
+Binary files a/docs/云端备份核对xlsx复核结果_20261223_v1.docx and b/docs/云端备份核对xlsx复核结果_20261223_v1.docx differ
+diff --git a/docs/云端迁移报告_90组转30组_20261204_v1.docx b/docs/云端迁移报告_90组转30组_20261204_v1.docx
+index a671400..a95d8fe 100644
+Binary files a/docs/云端迁移报告_90组转30组_20261204_v1.docx and b/docs/云端迁移报告_90组转30组_20261204_v1.docx differ
+diff --git a/docs/交接备注_三个易踩的坑_20261207_v1.docx b/docs/交接备注_三个易踩的坑_20261207_v1.docx
+index f6fe26f..a474f8d 100644
+Binary files a/docs/交接备注_三个易踩的坑_20261207_v1.docx and b/docs/交接备注_三个易踩的坑_20261207_v1.docx differ
+diff --git a/docs/产品确认催办包_20261207_v1.docx b/docs/产品确认催办包_20261207_v1.docx
+index 5faa0a2..60e8170 100644
+Binary files a/docs/产品确认催办包_20261207_v1.docx and b/docs/产品确认催办包_20261207_v1.docx differ
+diff --git a/docs/任务卡_M1_面积入参边界校验_20261216_v1.docx b/docs/任务卡_M1_面积入参边界校验_20261216_v1.docx
+index 216d2a1..4298070 100644
+Binary files a/docs/任务卡_M1_面积入参边界校验_20261216_v1.docx and b/docs/任务卡_M1_面积入参边界校验_20261216_v1.docx differ
+diff --git a/docs/任务卡_M2M3_未拆分暴露总价与金额白名单_20261216_v1.docx b/docs/任务卡_M2M3_未拆分暴露总价与金额白名单_20261216_v1.docx
+index 4745a05..b4abe62 100644
+Binary files a/docs/任务卡_M2M3_未拆分暴露总价与金额白名单_20261216_v1.docx and b/docs/任务卡_M2M3_未拆分暴露总价与金额白名单_20261216_v1.docx differ
+diff --git a/docs/任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1.docx b/docs/任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1.docx
+index 9680d3a..5854fa9 100644
+Binary files a/docs/任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1.docx and b/docs/任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖shared_20261216_v1.docx differ
+diff --git a/docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx b/docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx
+index e70de10..d4d09a5 100644
+Binary files a/docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx and b/docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx differ
+diff --git a/docs/任务卡_TC-RECT-20261210-01.docx b/docs/任务卡_TC-RECT-20261210-01.docx
+index 65023d9..b3a2369 100644
+Binary files a/docs/任务卡_TC-RECT-20261210-01.docx and b/docs/任务卡_TC-RECT-20261210-01.docx differ
+diff --git a/docs/任务状态说明_M3交付物3_20261210.docx b/docs/任务状态说明_M3交付物3_20261210.docx
+index c59d30d..8553de4 100644
+Binary files a/docs/任务状态说明_M3交付物3_20261210.docx and b/docs/任务状态说明_M3交付物3_20261210.docx differ
+diff --git a/docs/体检命令手册_20261207_v1.docx b/docs/体检命令手册_20261207_v1.docx
+index 4103c2e..d7aec65 100644
+Binary files a/docs/体检命令手册_20261207_v1.docx and b/docs/体检命令手册_20261207_v1.docx differ
+diff --git a/docs/体检清单_16项检查说明_20261209_v1.docx b/docs/体检清单_16项检查说明_20261209_v1.docx
+index 75080ee..cc6b720 100644
+Binary files a/docs/体检清单_16项检查说明_20261209_v1.docx and b/docs/体检清单_16项检查说明_20261209_v1.docx differ
+diff --git a/docs/体检结论摘要_20261207_v1.docx b/docs/体检结论摘要_20261207_v1.docx
+index 5355b75..b8be89c 100644
+Binary files a/docs/体检结论摘要_20261207_v1.docx and b/docs/体检结论摘要_20261207_v1.docx differ
+diff --git a/docs/使用说明_20261205_v1.docx b/docs/使用说明_20261205_v1.docx
+index ef15aa0..e9443a0 100644
+Binary files a/docs/使用说明_20261205_v1.docx and b/docs/使用说明_20261205_v1.docx differ
+diff --git a/docs/使用说明_检查器自检与本次改动_20261211.docx b/docs/使用说明_检查器自检与本次改动_20261211.docx
+index acad9b7..a0211d3 100644
+Binary files a/docs/使用说明_检查器自检与本次改动_20261211.docx and b/docs/使用说明_检查器自检与本次改动_20261211.docx differ
+diff --git a/docs/供应商结算权限变更清单_20261207_v1.docx b/docs/供应商结算权限变更清单_20261207_v1.docx
+index 70207df..926de1c 100644
+Binary files a/docs/供应商结算权限变更清单_20261207_v1.docx and b/docs/供应商结算权限变更清单_20261207_v1.docx differ
+diff --git a/docs/修复报告_guard计划任务探针可用_20261225_v1.docx b/docs/修复报告_guard计划任务探针可用_20261225_v1.docx
+index 0c63dba..fb47e31 100644
+Binary files a/docs/修复报告_guard计划任务探针可用_20261225_v1.docx and b/docs/修复报告_guard计划任务探针可用_20261225_v1.docx differ
+diff --git a/docs/入库与核对记录_ci0400e4e_00b13c3_20261227_v1.docx b/docs/入库与核对记录_ci0400e4e_00b13c3_20261227_v1.docx
+index 0752342..495f3c4 100644
+Binary files a/docs/入库与核对记录_ci0400e4e_00b13c3_20261227_v1.docx and b/docs/入库与核对记录_ci0400e4e_00b13c3_20261227_v1.docx differ
+diff --git a/docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.docx b/docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.docx
+index 86dd425..f976f22 100644
+Binary files a/docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.docx and b/docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.docx differ
+diff --git a/docs/入库与核对记录_ci163245b_d26d6d7_20261226_v1.docx b/docs/入库与核对记录_ci163245b_d26d6d7_20261226_v1.docx
+index d65c294..b57df21 100644
+Binary files a/docs/入库与核对记录_ci163245b_d26d6d7_20261226_v1.docx and b/docs/入库与核对记录_ci163245b_d26d6d7_20261226_v1.docx differ
+diff --git a/docs/入库与核对记录_ci28a8c51_10e0d3c_20261226_v1.docx b/docs/入库与核对记录_ci28a8c51_10e0d3c_20261226_v1.docx
+index 17ea381..65d9a5b 100644
+Binary files a/docs/入库与核对记录_ci28a8c51_10e0d3c_20261226_v1.docx and b/docs/入库与核对记录_ci28a8c51_10e0d3c_20261226_v1.docx differ
+diff --git a/docs/入库与核对记录_ci48aa51d_19df64e_20261226_v1.docx b/docs/入库与核对记录_ci48aa51d_19df64e_20261226_v1.docx
+index e520e38..5291c40 100644
+Binary files a/docs/入库与核对记录_ci48aa51d_19df64e_20261226_v1.docx and b/docs/入库与核对记录_ci48aa51d_19df64e_20261226_v1.docx differ
+diff --git a/docs/入库与核对记录_cia6cacc6_8aa377c_20261226_v1.docx b/docs/入库与核对记录_cia6cacc6_8aa377c_20261226_v1.docx
+index 5b86252..fcfefeb 100644
+Binary files a/docs/入库与核对记录_cia6cacc6_8aa377c_20261226_v1.docx and b/docs/入库与核对记录_cia6cacc6_8aa377c_20261226_v1.docx differ
+diff --git a/docs/入库与核对记录_cib21c7d_4ecb163_20261226_v1.docx b/docs/入库与核对记录_cib21c7d_4ecb163_20261226_v1.docx
+index 819b45e..e570702 100644
+Binary files a/docs/入库与核对记录_cib21c7d_4ecb163_20261226_v1.docx and b/docs/入库与核对记录_cib21c7d_4ecb163_20261226_v1.docx differ
+diff --git a/docs/入库与核对记录_cic75c808_2b89a29_20261226_v1.docx b/docs/入库与核对记录_cic75c808_2b89a29_20261226_v1.docx
+index 27ef180..ada239c 100644
+Binary files a/docs/入库与核对记录_cic75c808_2b89a29_20261226_v1.docx and b/docs/入库与核对记录_cic75c808_2b89a29_20261226_v1.docx differ
+diff --git a/docs/入库提交信息_671f68c_20261226_v1.docx b/docs/入库提交信息_671f68c_20261226_v1.docx
+index a3d2548..27b23c5 100644
+Binary files a/docs/入库提交信息_671f68c_20261226_v1.docx and b/docs/入库提交信息_671f68c_20261226_v1.docx differ
+diff --git a/docs/入库提交信息_955f92b_20261226_v1.docx b/docs/入库提交信息_955f92b_20261226_v1.docx
+index b491fe0..6695e60 100644
+Binary files a/docs/入库提交信息_955f92b_20261226_v1.docx and b/docs/入库提交信息_955f92b_20261226_v1.docx differ
+diff --git a/docs/入库记录_ci769fede_f0d47b9_20261226_v1.docx b/docs/入库记录_ci769fede_f0d47b9_20261226_v1.docx
+index 6bbba26..6d2ca7a 100644
+Binary files a/docs/入库记录_ci769fede_f0d47b9_20261226_v1.docx and b/docs/入库记录_ci769fede_f0d47b9_20261226_v1.docx differ
+diff --git a/docs/入库验证记录_ci2c5e604六步核对_20261226_v1.docx b/docs/入库验证记录_ci2c5e604六步核对_20261226_v1.docx
+index 7e853b1..5ef4bb0 100644
+Binary files a/docs/入库验证记录_ci2c5e604六步核对_20261226_v1.docx and b/docs/入库验证记录_ci2c5e604六步核对_20261226_v1.docx differ
+diff --git a/docs/入库验证记录_报告链恢复_20261225_v1.docx b/docs/入库验证记录_报告链恢复_20261225_v1.docx
+index d2a7840..5e7d790 100644
+Binary files a/docs/入库验证记录_报告链恢复_20261225_v1.docx and b/docs/入库验证记录_报告链恢复_20261225_v1.docx differ
+diff --git a/docs/全量补录核对_248条_20261226_v1.docx b/docs/全量补录核对_248条_20261226_v1.docx
+index 77cf923..9031d33 100644
+Binary files a/docs/全量补录核对_248条_20261226_v1.docx and b/docs/全量补录核对_248条_20261226_v1.docx differ
+diff --git a/docs/分支上游追踪配置说明_20261216_v1.docx b/docs/分支上游追踪配置说明_20261216_v1.docx
+index 3edc40e..88ca3e5 100644
+Binary files a/docs/分支上游追踪配置说明_20261216_v1.docx and b/docs/分支上游追踪配置说明_20261216_v1.docx differ
+diff --git a/docs/分析_agentRosterView口径_20261210.docx b/docs/分析_agentRosterView口径_20261210.docx
+index 3da24be..103bf35 100644
+Binary files a/docs/分析_agentRosterView口径_20261210.docx and b/docs/分析_agentRosterView口径_20261210.docx differ
+diff --git a/docs/判据规则_盖章版判定_20261208_v6.docx b/docs/判据规则_盖章版判定_20261208_v6.docx
+index 5bcd5e1..e788e65 100644
+Binary files a/docs/判据规则_盖章版判定_20261208_v6.docx and b/docs/判据规则_盖章版判定_20261208_v6.docx differ
+diff --git a/docs/副作用检查_误报排除规则清单_20261211.docx b/docs/副作用检查_误报排除规则清单_20261211.docx
+index 9f36351..d337405 100644
+Binary files a/docs/副作用检查_误报排除规则清单_20261211.docx and b/docs/副作用检查_误报排除规则清单_20261211.docx differ
+diff --git a/docs/反向验证_固定动作与检查清单_20261211.docx b/docs/反向验证_固定动作与检查清单_20261211.docx
+index a385481..957df2d 100644
+Binary files a/docs/反向验证_固定动作与检查清单_20261211.docx and b/docs/反向验证_固定动作与检查清单_20261211.docx differ
+diff --git a/docs/变更对比_行尾校验固化CI_d40c6ee_e419e76_20261215_v1.docx b/docs/变更对比_行尾校验固化CI_d40c6ee_e419e76_20261215_v1.docx
+index 5eabfb0..ef5eb0a 100644
+Binary files a/docs/变更对比_行尾校验固化CI_d40c6ee_e419e76_20261215_v1.docx and b/docs/变更对比_行尾校验固化CI_d40c6ee_e419e76_20261215_v1.docx differ
+diff --git a/docs/变更摘要_时区全链路收尾_20261206_v1.docx b/docs/变更摘要_时区全链路收尾_20261206_v1.docx
+index d70b59c..d1f21db 100644
+Binary files a/docs/变更摘要_时区全链路收尾_20261206_v1.docx and b/docs/变更摘要_时区全链路收尾_20261206_v1.docx differ
+diff --git a/docs/变更说明_2026-12-23工作日志备忘入库_20261223_v1.docx b/docs/变更说明_2026-12-23工作日志备忘入库_20261223_v1.docx
+index 5b3736a..3e0c393 100644
+Binary files a/docs/变更说明_2026-12-23工作日志备忘入库_20261223_v1.docx and b/docs/变更说明_2026-12-23工作日志备忘入库_20261223_v1.docx differ
+diff --git a/docs/变更说明_8屏加载态按钮置灰与守卫_20261216_v1.docx b/docs/变更说明_8屏加载态按钮置灰与守卫_20261216_v1.docx
+index 8b74910..9a88037 100644
+Binary files a/docs/变更说明_8屏加载态按钮置灰与守卫_20261216_v1.docx and b/docs/变更说明_8屏加载态按钮置灰与守卫_20261216_v1.docx differ
+diff --git a/docs/变更说明_AI预算员操作说明_v3到v4_20261222_v1.docx b/docs/变更说明_AI预算员操作说明_v3到v4_20261222_v1.docx
+index 2d09aaa..5c238d5 100644
+Binary files a/docs/变更说明_AI预算员操作说明_v3到v4_20261222_v1.docx and b/docs/变更说明_AI预算员操作说明_v3到v4_20261222_v1.docx differ
+diff --git a/docs/变更说明_M3体检补强_20261210.docx b/docs/变更说明_M3体检补强_20261210.docx
+index ed10a06..bfebd5a 100644
+Binary files a/docs/变更说明_M3体检补强_20261210.docx and b/docs/变更说明_M3体检补强_20261210.docx differ
+diff --git a/docs/变更说明_PDF本地服务自动恢复_20261204_v1.docx b/docs/变更说明_PDF本地服务自动恢复_20261204_v1.docx
+index e02d4e3..20d735e 100644
+Binary files a/docs/变更说明_PDF本地服务自动恢复_20261204_v1.docx and b/docs/变更说明_PDF本地服务自动恢复_20261204_v1.docx differ
+diff --git a/docs/变更说明_amend行尾修正与WARN明细_20261222_v1.docx b/docs/变更说明_amend行尾修正与WARN明细_20261222_v1.docx
+index 6421736..a8c0376 100644
+Binary files a/docs/变更说明_amend行尾修正与WARN明细_20261222_v1.docx and b/docs/变更说明_amend行尾修正与WARN明细_20261222_v1.docx differ
+diff --git a/docs/变更说明_docs全量扫描缓存入库与超时调整_20261217_v1.docx b/docs/变更说明_docs全量扫描缓存入库与超时调整_20261217_v1.docx
+index b644dd6..5cc7a6a 100644
+Binary files a/docs/变更说明_docs全量扫描缓存入库与超时调整_20261217_v1.docx and b/docs/变更说明_docs全量扫描缓存入库与超时调整_20261217_v1.docx differ
+diff --git a/docs/变更说明_endsWith路由支持_20261207_v1.docx b/docs/变更说明_endsWith路由支持_20261207_v1.docx
+index bc60798..701ee19 100644
+Binary files a/docs/变更说明_endsWith路由支持_20261207_v1.docx and b/docs/变更说明_endsWith路由支持_20261207_v1.docx differ
+diff --git a/docs/变更说明_md2docx目录回填页码_20261223_v1.docx b/docs/变更说明_md2docx目录回填页码_20261223_v1.docx
+index 0fa5147..022b476 100644
+Binary files a/docs/变更说明_md2docx目录回填页码_20261223_v1.docx and b/docs/变更说明_md2docx目录回填页码_20261223_v1.docx differ
+diff --git a/docs/变更说明_md2pdf实体还原_20261221_v1.docx b/docs/变更说明_md2pdf实体还原_20261221_v1.docx
+index 1534ad3..ffd230a 100644
+Binary files a/docs/变更说明_md2pdf实体还原_20261221_v1.docx and b/docs/变更说明_md2pdf实体还原_20261221_v1.docx differ
+diff --git a/docs/变更说明_order重复键修复_20261204_v1.docx b/docs/变更说明_order重复键修复_20261204_v1.docx
+index dacf9fa..e7416ef 100644
+Binary files a/docs/变更说明_order重复键修复_20261204_v1.docx and b/docs/变更说明_order重复键修复_20261204_v1.docx differ
+diff --git a/docs/变更说明_seatMismatch自检_20261210.docx b/docs/变更说明_seatMismatch自检_20261210.docx
+index 2b6b1e0..890ed9d 100644
+Binary files a/docs/变更说明_seatMismatch自检_20261210.docx and b/docs/变更说明_seatMismatch自检_20261210.docx differ
+diff --git a/docs/变更说明_v1变更材料进度入口下线_20261206_v1.docx b/docs/变更说明_v1变更材料进度入口下线_20261206_v1.docx
+index 71ae5e7..245dfc6 100644
+Binary files a/docs/变更说明_v1变更材料进度入口下线_20261206_v1.docx and b/docs/变更说明_v1变更材料进度入口下线_20261206_v1.docx differ
+diff --git a/docs/变更说明_初估实稿偏差告警_20261208_v1.docx b/docs/变更说明_初估实稿偏差告警_20261208_v1.docx
+index 4dba243..c84d373 100644
+Binary files a/docs/变更说明_初估实稿偏差告警_20261208_v1.docx and b/docs/变更说明_初估实稿偏差告警_20261208_v1.docx differ
+diff --git a/docs/变更说明_前端单测与时区修复_20261206_v1.docx b/docs/变更说明_前端单测与时区修复_20261206_v1.docx
+index 48e8488..c92a8f3 100644
+Binary files a/docs/变更说明_前端单测与时区修复_20261206_v1.docx and b/docs/变更说明_前端单测与时区修复_20261206_v1.docx differ
+diff --git a/docs/变更说明_原稿回写对齐前后对照_20261215_v1.docx b/docs/变更说明_原稿回写对齐前后对照_20261215_v1.docx
+index d8d04e0..bed5064 100644
+Binary files a/docs/变更说明_原稿回写对齐前后对照_20261215_v1.docx and b/docs/变更说明_原稿回写对齐前后对照_20261215_v1.docx differ
+diff --git a/docs/变更说明_取证脚本修正_20261210.docx b/docs/变更说明_取证脚本修正_20261210.docx
+index 115e8a5..cd65a88 100644
+Binary files a/docs/变更说明_取证脚本修正_20261210.docx and b/docs/变更说明_取证脚本修正_20261210.docx differ
+diff --git a/docs/变更说明_启动器默认等待60秒_20261215_v1.docx b/docs/变更说明_启动器默认等待60秒_20261215_v1.docx
+index 71e1c10..4101eb8 100644
+Binary files a/docs/变更说明_启动器默认等待60秒_20261215_v1.docx and b/docs/变更说明_启动器默认等待60秒_20261215_v1.docx differ
+diff --git a/docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.docx b/docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.docx
+index ca74b0d..8646eb5 100644
+Binary files a/docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.docx and b/docs/变更说明_屏22分项与屏33撤回禁用_20261216_v1.docx differ
+diff --git a/docs/变更说明_幂等缓存容量治理F4_20261216_v1.docx b/docs/变更说明_幂等缓存容量治理F4_20261216_v1.docx
+index 92c6924..feae9fe 100644
+Binary files a/docs/变更说明_幂等缓存容量治理F4_20261216_v1.docx and b/docs/变更说明_幂等缓存容量治理F4_20261216_v1.docx differ
+diff --git a/docs/变更说明_文档内容WARN归因说明_20261221_v1.docx b/docs/变更说明_文档内容WARN归因说明_20261221_v1.docx
+index bcd1daf..115b028 100644
+Binary files a/docs/变更说明_文档内容WARN归因说明_20261221_v1.docx and b/docs/变更说明_文档内容WARN归因说明_20261221_v1.docx differ
+diff --git a/docs/变更说明_文档纠错与体检强化_20261209_v1.docx b/docs/变更说明_文档纠错与体检强化_20261209_v1.docx
+index 626bcf9..d1b9d6c 100644
+Binary files a/docs/变更说明_文档纠错与体检强化_20261209_v1.docx and b/docs/变更说明_文档纠错与体检强化_20261209_v1.docx differ
+diff --git a/docs/变更说明_断言WARN消除_20261218_v1.docx b/docs/变更说明_断言WARN消除_20261218_v1.docx
+index 56f8194..244b74b 100644
+Binary files a/docs/变更说明_断言WARN消除_20261218_v1.docx and b/docs/变更说明_断言WARN消除_20261218_v1.docx differ
+diff --git a/docs/变更说明_时区守卫公用化_20261206_v1.docx b/docs/变更说明_时区守卫公用化_20261206_v1.docx
+index db2763f..b14136d 100644
+Binary files a/docs/变更说明_时区守卫公用化_20261206_v1.docx and b/docs/变更说明_时区守卫公用化_20261206_v1.docx differ
+diff --git a/docs/变更说明_权限体系收尾_20261207_v1.docx b/docs/变更说明_权限体系收尾_20261207_v1.docx
+index 6804ac1..c670cdf 100644
+Binary files a/docs/变更说明_权限体系收尾_20261207_v1.docx and b/docs/变更说明_权限体系收尾_20261207_v1.docx differ
+diff --git a/docs/变更说明_查漏三处补强_20261210.docx b/docs/变更说明_查漏三处补强_20261210.docx
+index 9c980e3..22f5485 100644
+Binary files a/docs/变更说明_查漏三处补强_20261210.docx and b/docs/变更说明_查漏三处补强_20261210.docx differ
+diff --git a/docs/变更说明_核对记录与提交说明入库_20261227_v1.docx b/docs/变更说明_核对记录与提交说明入库_20261227_v1.docx
+index 0b23aaa..1edf14c 100644
+Binary files a/docs/变更说明_核对记录与提交说明入库_20261227_v1.docx and b/docs/变更说明_核对记录与提交说明入库_20261227_v1.docx differ
+diff --git a/docs/变更说明_检查器自检补齐_20261211.docx b/docs/变更说明_检查器自检补齐_20261211.docx
+index 37f607c..b907b1c 100644
+Binary files a/docs/变更说明_检查器自检补齐_20261211.docx and b/docs/变更说明_检查器自检补齐_20261211.docx differ
+diff --git a/docs/变更说明_登录失败保护与审计改造_20261209_v1.docx b/docs/变更说明_登录失败保护与审计改造_20261209_v1.docx
+index 31af0da..9936bd7 100644
+Binary files a/docs/变更说明_登录失败保护与审计改造_20261209_v1.docx and b/docs/变更说明_登录失败保护与审计改造_20261209_v1.docx differ
+diff --git a/docs/变更说明_看门狗IgnoreTids白名单_20261222_v1.docx b/docs/变更说明_看门狗IgnoreTids白名单_20261222_v1.docx
+index e9e24d6..01abb29 100644
+Binary files a/docs/变更说明_看门狗IgnoreTids白名单_20261222_v1.docx and b/docs/变更说明_看门狗IgnoreTids白名单_20261222_v1.docx differ
+diff --git a/docs/变更说明_缓存移出仓库与pycache排查脚本_20261227_v1.docx b/docs/变更说明_缓存移出仓库与pycache排查脚本_20261227_v1.docx
+index d6d197c..772abc2 100644
+Binary files a/docs/变更说明_缓存移出仓库与pycache排查脚本_20261227_v1.docx and b/docs/变更说明_缓存移出仓库与pycache排查脚本_20261227_v1.docx differ
+diff --git a/docs/变更说明_脚本副作用检查M2_20261210.docx b/docs/变更说明_脚本副作用检查M2_20261210.docx
+index b206410..a9a1d1d 100644
+Binary files a/docs/变更说明_脚本副作用检查M2_20261210.docx and b/docs/变更说明_脚本副作用检查M2_20261210.docx differ
+diff --git a/docs/变更说明_自指轮清单导出与push工具链_20261227_v1.docx b/docs/变更说明_自指轮清单导出与push工具链_20261227_v1.docx
+index e75aabe..212cfd5 100644
+Binary files a/docs/变更说明_自指轮清单导出与push工具链_20261227_v1.docx and b/docs/变更说明_自指轮清单导出与push工具链_20261227_v1.docx differ
+diff --git a/docs/变更说明_补录ci2c26521_7dcb5ed_20261226_v1.docx b/docs/变更说明_补录ci2c26521_7dcb5ed_20261226_v1.docx
+index 180d86a..b7b8c66 100644
+Binary files a/docs/变更说明_补录ci2c26521_7dcb5ed_20261226_v1.docx and b/docs/变更说明_补录ci2c26521_7dcb5ed_20261226_v1.docx differ
+diff --git a/docs/变更说明_补录报告base取被补录提交父_20261225_v1.docx b/docs/变更说明_补录报告base取被补录提交父_20261225_v1.docx
+index 74c9a5d..1d3424a 100644
+Binary files a/docs/变更说明_补录报告base取被补录提交父_20261225_v1.docx and b/docs/变更说明_补录报告base取被补录提交父_20261225_v1.docx differ
+diff --git a/docs/变更说明_记忆目录行尾与口令清理_20261214_v1.docx b/docs/变更说明_记忆目录行尾与口令清理_20261214_v1.docx
+index c039c69..1a2f1a8 100644
+Binary files a/docs/变更说明_记忆目录行尾与口令清理_20261214_v1.docx and b/docs/变更说明_记忆目录行尾与口令清理_20261214_v1.docx differ
+diff --git a/docs/变更说明_项目长期记忆公式化修复_20261221_v1.docx b/docs/变更说明_项目长期记忆公式化修复_20261221_v1.docx
+index f39f3d7..cd9d3dd 100644
+Binary files a/docs/变更说明_项目长期记忆公式化修复_20261221_v1.docx and b/docs/变更说明_项目长期记忆公式化修复_20261221_v1.docx differ
+diff --git a/docs/只读自检与突变验证测试报告_ref目录忽略检查器_20261216_v1.docx b/docs/只读自检与突变验证测试报告_ref目录忽略检查器_20261216_v1.docx
+index 36f7fa8..ae52e8a 100644
+Binary files a/docs/只读自检与突变验证测试报告_ref目录忽略检查器_20261216_v1.docx and b/docs/只读自检与突变验证测试报告_ref目录忽略检查器_20261216_v1.docx differ
+diff --git a/docs/合并前检查说明_20261209_v1.docx b/docs/合并前检查说明_20261209_v1.docx
+index 31f4647..131b3f3 100644
+Binary files a/docs/合并前检查说明_20261209_v1.docx and b/docs/合并前检查说明_20261209_v1.docx differ
+diff --git a/docs/回滚还原执行情况核对报告_20261204_v1.docx b/docs/回滚还原执行情况核对报告_20261204_v1.docx
+index e027dd9..9e79398 100644
+Binary files a/docs/回滚还原执行情况核对报告_20261204_v1.docx and b/docs/回滚还原执行情况核对报告_20261204_v1.docx differ
+diff --git a/docs/复现与六步核对_ci2c26521_7dcb5ed_20261226_v1.docx b/docs/复现与六步核对_ci2c26521_7dcb5ed_20261226_v1.docx
+index 1b0b8a7..d2d9beb 100644
+Binary files a/docs/复现与六步核对_ci2c26521_7dcb5ed_20261226_v1.docx and b/docs/复现与六步核对_ci2c26521_7dcb5ed_20261226_v1.docx differ
+diff --git a/docs/复盘_三次规格与判断错误_20261210.docx b/docs/复盘_三次规格与判断错误_20261210.docx
+index 498165f..042a7e6 100644
+Binary files a/docs/复盘_三次规格与判断错误_20261210.docx and b/docs/复盘_三次规格与判断错误_20261210.docx differ
+diff --git a/docs/对外沟通话术8版_20261207_v1.docx b/docs/对外沟通话术8版_20261207_v1.docx
+index ac4da23..4acdbe5 100644
+Binary files a/docs/对外沟通话术8版_20261207_v1.docx and b/docs/对外沟通话术8版_20261207_v1.docx differ
+diff --git a/docs/对外沟通话术备查_20261207_v1.docx b/docs/对外沟通话术备查_20261207_v1.docx
+index 97f02f4..758bc19 100644
+Binary files a/docs/对外沟通话术备查_20261207_v1.docx and b/docs/对外沟通话术备查_20261207_v1.docx differ
+diff --git a/docs/对照表_flow与auth同名定义_20261207_v1.docx b/docs/对照表_flow与auth同名定义_20261207_v1.docx
+index eb7c8ee..3dcb012 100644
+Binary files a/docs/对照表_flow与auth同名定义_20261207_v1.docx and b/docs/对照表_flow与auth同名定义_20261207_v1.docx differ
+diff --git a/docs/屏20演示口径说明_质保7条_20261206_v1.docx b/docs/屏20演示口径说明_质保7条_20261206_v1.docx
+index 337383f..c644dc5 100644
+Binary files a/docs/屏20演示口径说明_质保7条_20261206_v1.docx and b/docs/屏20演示口径说明_质保7条_20261206_v1.docx differ
+diff --git a/docs/屏22_AI调用记录存档_20261206-154100.docx b/docs/屏22_AI调用记录存档_20261206-154100.docx
+index 371add7..7ca0f2d 100644
+Binary files a/docs/屏22_AI调用记录存档_20261206-154100.docx and b/docs/屏22_AI调用记录存档_20261206-154100.docx differ
+diff --git a/docs/屏46权限矩阵修订建议_20261207_v1.docx b/docs/屏46权限矩阵修订建议_20261207_v1.docx
+index 83fb9e9..bb2936c 100644
+Binary files a/docs/屏46权限矩阵修订建议_20261207_v1.docx and b/docs/屏46权限矩阵修订建议_20261207_v1.docx differ
+diff --git a/docs/工程预算分支端到端走查记录_20261208_v1.docx b/docs/工程预算分支端到端走查记录_20261208_v1.docx
+index 7743cdc..03ed24e 100644
+Binary files a/docs/工程预算分支端到端走查记录_20261208_v1.docx and b/docs/工程预算分支端到端走查记录_20261208_v1.docx differ
+diff --git a/docs/平台全面体检报告_20261204_v1.docx b/docs/平台全面体检报告_20261204_v1.docx
+index 5059cff..d523445 100644
+Binary files a/docs/平台全面体检报告_20261204_v1.docx and b/docs/平台全面体检报告_20261204_v1.docx differ
+diff --git a/docs/归档文档_护栏体系与偏差告警_20261208_v1.docx b/docs/归档文档_护栏体系与偏差告警_20261208_v1.docx
+index ae4a86d..02c1f43 100644
+Binary files a/docs/归档文档_护栏体系与偏差告警_20261208_v1.docx and b/docs/归档文档_护栏体系与偏差告警_20261208_v1.docx differ
+diff --git a/docs/待人工确认清单_T4T5T6裁决_20261221_v1.docx b/docs/待人工确认清单_T4T5T6裁决_20261221_v1.docx
+index d5d6ce3..f5aea3f 100644
+Binary files a/docs/待人工确认清单_T4T5T6裁决_20261221_v1.docx and b/docs/待人工确认清单_T4T5T6裁决_20261221_v1.docx differ
+diff --git a/docs/待办追踪清单_权限体系_20261207_v1.docx b/docs/待办追踪清单_权限体系_20261207_v1.docx
+index f9c80c4..99eff98 100644
+Binary files a/docs/待办追踪清单_权限体系_20261207_v1.docx and b/docs/待办追踪清单_权限体系_20261207_v1.docx differ
+diff --git a/docs/我的邮箱入口与触发逻辑设计_20261206_v1.docx b/docs/我的邮箱入口与触发逻辑设计_20261206_v1.docx
+index 9d88f22..556afeb 100644
+Binary files a/docs/我的邮箱入口与触发逻辑设计_20261206_v1.docx and b/docs/我的邮箱入口与触发逻辑设计_20261206_v1.docx differ
+diff --git a/docs/执行记录_清理d6b7a87时间戳报告_20261226_v1.docx b/docs/执行记录_清理d6b7a87时间戳报告_20261226_v1.docx
+index 3b47170..430f910 100644
+Binary files a/docs/执行记录_清理d6b7a87时间戳报告_20261226_v1.docx and b/docs/执行记录_清理d6b7a87时间戳报告_20261226_v1.docx differ
+diff --git a/docs/扫描器降级说明_20261209_v1.docx b/docs/扫描器降级说明_20261209_v1.docx
+index 35aca6a..b8c126d 100644
+Binary files a/docs/扫描器降级说明_20261209_v1.docx and b/docs/扫描器降级说明_20261209_v1.docx differ
+diff --git a/docs/报告对比_ci-282b2c9_手工版vs标准版.docx b/docs/报告对比_ci-282b2c9_手工版vs标准版.docx
+index f23054f..50fe34a 100644
+Binary files a/docs/报告对比_ci-282b2c9_手工版vs标准版.docx and b/docs/报告对比_ci-282b2c9_手工版vs标准版.docx differ
+diff --git a/docs/报告链默认流程说明_20261223_v1.docx b/docs/报告链默认流程说明_20261223_v1.docx
+index 0bfc814..69bc04d 100644
+Binary files a/docs/报告链默认流程说明_20261223_v1.docx and b/docs/报告链默认流程说明_20261223_v1.docx differ
+diff --git a/docs/抽查记录_三脚本4174检出_20261211.docx b/docs/抽查记录_三脚本4174检出_20261211.docx
+index f62aa57..92c3b68 100644
+Binary files a/docs/抽查记录_三脚本4174检出_20261211.docx and b/docs/抽查记录_三脚本4174检出_20261211.docx differ
+diff --git a/docs/排查_按钮禁用态_加载中与空数据_20261216_v1.docx b/docs/排查_按钮禁用态_加载中与空数据_20261216_v1.docx
+index f5e30a1..3dffe81 100644
+Binary files a/docs/排查_按钮禁用态_加载中与空数据_20261216_v1.docx and b/docs/排查_按钮禁用态_加载中与空数据_20261216_v1.docx differ
+diff --git a/docs/探针参数改名说明_20261209_v1.docx b/docs/探针参数改名说明_20261209_v1.docx
+index a016543..21051ea 100644
+Binary files a/docs/探针参数改名说明_20261209_v1.docx and b/docs/探针参数改名说明_20261209_v1.docx differ
+diff --git a/docs/推送内容归档_20261215_v1.docx b/docs/推送内容归档_20261215_v1.docx
+index 385c2be..551e56c 100644
+Binary files a/docs/推送内容归档_20261215_v1.docx and b/docs/推送内容归档_20261215_v1.docx differ
+diff --git a/docs/提交41d9d02_diff统计_20261223_v1.docx b/docs/提交41d9d02_diff统计_20261223_v1.docx
+index d71b512..b29b6ee 100644
+Binary files a/docs/提交41d9d02_diff统计_20261223_v1.docx and b/docs/提交41d9d02_diff统计_20261223_v1.docx differ
+diff --git a/docs/提交与入库完整步骤_version字段_20261226_v1.docx b/docs/提交与入库完整步骤_version字段_20261226_v1.docx
+index 9cc66d4..ee96102 100644
+Binary files a/docs/提交与入库完整步骤_version字段_20261226_v1.docx and b/docs/提交与入库完整步骤_version字段_20261226_v1.docx differ
+diff --git a/docs/提交说明_2728ec7到74374b4_入库与核对记录三件套_20261226_v1.docx b/docs/提交说明_2728ec7到74374b4_入库与核对记录三件套_20261226_v1.docx
+index 0737f3b..bee00ef 100644
+Binary files a/docs/提交说明_2728ec7到74374b4_入库与核对记录三件套_20261226_v1.docx and b/docs/提交说明_2728ec7到74374b4_入库与核对记录三件套_20261226_v1.docx differ
+diff --git a/docs/提交说明_3539c95_ci-fbcd2d8入库与核对_20261226_v1.docx b/docs/提交说明_3539c95_ci-fbcd2d8入库与核对_20261226_v1.docx
+index f2cf5f7..fef024e 100644
+Binary files a/docs/提交说明_3539c95_ci-fbcd2d8入库与核对_20261226_v1.docx and b/docs/提交说明_3539c95_ci-fbcd2d8入库与核对_20261226_v1.docx differ
+diff --git a/docs/提交说明_3841972到32edd79_output已跟踪文件清单交叉表_20261226_v1.docx b/docs/提交说明_3841972到32edd79_output已跟踪文件清单交叉表_20261226_v1.docx
+index ad1e125..7990df2 100644
+Binary files a/docs/提交说明_3841972到32edd79_output已跟踪文件清单交叉表_20261226_v1.docx and b/docs/提交说明_3841972到32edd79_output已跟踪文件清单交叉表_20261226_v1.docx differ
+diff --git a/docs/提交说明_4a9c5f7到2928871_六文件diff按类型分组Excel_20261226_v1.docx b/docs/提交说明_4a9c5f7到2928871_六文件diff按类型分组Excel_20261226_v1.docx
+index 3185f10..9fc0e9b 100644
+Binary files a/docs/提交说明_4a9c5f7到2928871_六文件diff按类型分组Excel_20261226_v1.docx and b/docs/提交说明_4a9c5f7到2928871_六文件diff按类型分组Excel_20261226_v1.docx differ
+diff --git a/docs/提交说明_88f7ce0_0013cca_ci-fd52466核对记录入库_20261227_v1.docx b/docs/提交说明_88f7ce0_0013cca_ci-fd52466核对记录入库_20261227_v1.docx
+index 900358e..5982ff3 100644
+Binary files a/docs/提交说明_88f7ce0_0013cca_ci-fd52466核对记录入库_20261227_v1.docx and b/docs/提交说明_88f7ce0_0013cca_ci-fd52466核对记录入库_20261227_v1.docx differ
+diff --git a/docs/提交说明_MEMORY二次压缩b71b4eb与入库f7d31c9_20261226_v1.docx b/docs/提交说明_MEMORY二次压缩b71b4eb与入库f7d31c9_20261226_v1.docx
+index ad00ddb..8d62bee 100644
+Binary files a/docs/提交说明_MEMORY二次压缩b71b4eb与入库f7d31c9_20261226_v1.docx and b/docs/提交说明_MEMORY二次压缩b71b4eb与入库f7d31c9_20261226_v1.docx differ
+diff --git a/docs/提交说明_b91e8f5_ci-cd01119入库与核对_20261227_v1.docx b/docs/提交说明_b91e8f5_ci-cd01119入库与核对_20261227_v1.docx
+index 9332512..056d532 100644
+Binary files a/docs/提交说明_b91e8f5_ci-cd01119入库与核对_20261227_v1.docx and b/docs/提交说明_b91e8f5_ci-cd01119入库与核对_20261227_v1.docx differ
+diff --git a/docs/提交说明_e453b36到72ba833_三件套入库与核对_20261226_v1.docx b/docs/提交说明_e453b36到72ba833_三件套入库与核对_20261226_v1.docx
+index 16f4f7e..0d6969d 100644
+Binary files a/docs/提交说明_e453b36到72ba833_三件套入库与核对_20261226_v1.docx and b/docs/提交说明_e453b36到72ba833_三件套入库与核对_20261226_v1.docx differ
+diff --git a/docs/操作手册_CI报告循环重启_20261226_v1.docx b/docs/操作手册_CI报告循环重启_20261226_v1.docx
+index 2d979af..9f58451 100644
+Binary files a/docs/操作手册_CI报告循环重启_20261226_v1.docx and b/docs/操作手册_CI报告循环重启_20261226_v1.docx differ
+diff --git a/docs/操作手册_三件套时效性验证3b_20261209_v1.docx b/docs/操作手册_三件套时效性验证3b_20261209_v1.docx
+index ce3f257..6fa7601 100644
+Binary files a/docs/操作手册_三件套时效性验证3b_20261209_v1.docx and b/docs/操作手册_三件套时效性验证3b_20261209_v1.docx differ
+diff --git a/docs/改动文档内容校验说明_20261209_v1.docx b/docs/改动文档内容校验说明_20261209_v1.docx
+index 6b59d46..3644041 100644
+Binary files a/docs/改动文档内容校验说明_20261209_v1.docx and b/docs/改动文档内容校验说明_20261209_v1.docx differ
+diff --git a/docs/改进说明_ci_post_push_docs组PDF-only触发全量_20261222_v1.docx b/docs/改进说明_ci_post_push_docs组PDF-only触发全量_20261222_v1.docx
+index 0b2a9a9..9ca395b 100644
+Binary files a/docs/改进说明_ci_post_push_docs组PDF-only触发全量_20261222_v1.docx and b/docs/改进说明_ci_post_push_docs组PDF-only触发全量_20261222_v1.docx differ
+diff --git a/docs/数据层专项评审报告_20261204_v1.docx b/docs/数据层专项评审报告_20261204_v1.docx
+index ae227aa..440f518 100644
+Binary files a/docs/数据层专项评审报告_20261204_v1.docx and b/docs/数据层专项评审报告_20261204_v1.docx differ
+diff --git a/docs/数据清理判据的两条教训_20261209_v1.docx b/docs/数据清理判据的两条教训_20261209_v1.docx
+index 84608f2..3f5b5cb 100644
+Binary files a/docs/数据清理判据的两条教训_20261209_v1.docx and b/docs/数据清理判据的两条教训_20261209_v1.docx differ
+diff --git a/docs/整改通知_RECT-20261210-01.docx b/docs/整改通知_RECT-20261210-01.docx
+index 4545b88..fdc313f 100644
+Binary files a/docs/整改通知_RECT-20261210-01.docx and b/docs/整改通知_RECT-20261210-01.docx differ
+diff --git a/docs/文档命名规范化对照表_20261209_v1.docx b/docs/文档命名规范化对照表_20261209_v1.docx
+index 3445897..d7da6ea 100644
+Binary files a/docs/文档命名规范化对照表_20261209_v1.docx and b/docs/文档命名规范化对照表_20261209_v1.docx differ
+diff --git a/docs/文档版式参数对照表_20261208_v1.docx b/docs/文档版式参数对照表_20261208_v1.docx
+index 96a92f9..e4f0ad7 100644
+Binary files a/docs/文档版式参数对照表_20261208_v1.docx and b/docs/文档版式参数对照表_20261208_v1.docx differ
+diff --git a/docs/方案A实施说明_本地30组_20261204_v1.docx b/docs/方案A实施说明_本地30组_20261204_v1.docx
+index f32078d..60d2ff3 100644
+Binary files a/docs/方案A实施说明_本地30组_20261204_v1.docx and b/docs/方案A实施说明_本地30组_20261204_v1.docx differ
+diff --git a/docs/方案B落地说明_memberCount实时计算_20261208_v1.docx b/docs/方案B落地说明_memberCount实时计算_20261208_v1.docx
+index f5ac9bf..0776238 100644
+Binary files a/docs/方案B落地说明_memberCount实时计算_20261208_v1.docx and b/docs/方案B落地说明_memberCount实时计算_20261208_v1.docx differ
+diff --git a/docs/无障碍修复说明_表格滚动区域_20261209_v1.docx b/docs/无障碍修复说明_表格滚动区域_20261209_v1.docx
+index cb32860..02c22d9 100644
+Binary files a/docs/无障碍修复说明_表格滚动区域_20261209_v1.docx and b/docs/无障碍修复说明_表格滚动区域_20261209_v1.docx differ
+diff --git a/docs/日志保留策略_backend日志_20261210_v2.docx b/docs/日志保留策略_backend日志_20261210_v2.docx
+index 887d203..1ee318f 100644
+Binary files a/docs/日志保留策略_backend日志_20261210_v2.docx and b/docs/日志保留策略_backend日志_20261210_v2.docx differ
+diff --git a/docs/服务进程反复消失排查报告_20261210_v1.docx b/docs/服务进程反复消失排查报告_20261210_v1.docx
+index 679c770..99d8bad 100644
+Binary files a/docs/服务进程反复消失排查报告_20261210_v1.docx and b/docs/服务进程反复消失排查报告_20261210_v1.docx differ
+diff --git a/docs/未覆盖文档审计报告_14份_20261209_v1.docx b/docs/未覆盖文档审计报告_14份_20261209_v1.docx
+index b9283d4..27bbab1 100644
+Binary files a/docs/未覆盖文档审计报告_14份_20261209_v1.docx and b/docs/未覆盖文档审计报告_14份_20261209_v1.docx differ
+diff --git a/docs/本次工作改动清单_20261209_v1.docx b/docs/本次工作改动清单_20261209_v1.docx
+index b05a4a8..c5455a2 100644
+Binary files a/docs/本次工作改动清单_20261209_v1.docx and b/docs/本次工作改动清单_20261209_v1.docx differ
+diff --git a/docs/权限体系交付交接单_20261207_v1.docx b/docs/权限体系交付交接单_20261207_v1.docx
+index 06e59a5..85a84ca 100644
+Binary files a/docs/权限体系交付交接单_20261207_v1.docx and b/docs/权限体系交付交接单_20261207_v1.docx differ
+diff --git a/docs/权限体系体检报告_20261207_v1.docx b/docs/权限体系体检报告_20261207_v1.docx
+index ca2c60f..40d65fc 100644
+Binary files a/docs/权限体系体检报告_20261207_v1.docx and b/docs/权限体系体检报告_20261207_v1.docx differ
+diff --git a/docs/权限模型改造影响面分析_20261204_v1.docx b/docs/权限模型改造影响面分析_20261204_v1.docx
+index a9dbc47..a4253af 100644
+Binary files a/docs/权限模型改造影响面分析_20261204_v1.docx and b/docs/权限模型改造影响面分析_20261204_v1.docx differ
+diff --git a/docs/权限矩阵契约规则说明_G11-G19_20261208_v1.docx b/docs/权限矩阵契约规则说明_G11-G19_20261208_v1.docx
+index 7516d63..08b500d 100644
+Binary files a/docs/权限矩阵契约规则说明_G11-G19_20261208_v1.docx and b/docs/权限矩阵契约规则说明_G11-G19_20261208_v1.docx differ
+diff --git a/docs/构建记录_md2docx清单Excel_字节稳定_20261225_v1.docx b/docs/构建记录_md2docx清单Excel_字节稳定_20261225_v1.docx
+index e9d41a8..6deaa52 100644
+Binary files a/docs/构建记录_md2docx清单Excel_字节稳定_20261225_v1.docx and b/docs/构建记录_md2docx清单Excel_字节稳定_20261225_v1.docx differ
+diff --git a/docs/架构调整方案_以48屏UI套件为基准_20261204_v1.docx b/docs/架构调整方案_以48屏UI套件为基准_20261204_v1.docx
+index 8645435..17a50ab 100644
+Binary files a/docs/架构调整方案_以48屏UI套件为基准_20261204_v1.docx and b/docs/架构调整方案_以48屏UI套件为基准_20261204_v1.docx differ
+diff --git a/docs/查漏补缺记录_O2条目级查漏_20261218_v1.docx b/docs/查漏补缺记录_O2条目级查漏_20261218_v1.docx
+index b99bb47..43edf47 100644
+Binary files a/docs/查漏补缺记录_O2条目级查漏_20261218_v1.docx and b/docs/查漏补缺记录_O2条目级查漏_20261218_v1.docx differ
+diff --git a/docs/核对记录_ci-fd52466两份报告_20261227_v1.docx b/docs/核对记录_ci-fd52466两份报告_20261227_v1.docx
+index 620e50f..b659df7 100644
+Binary files a/docs/核对记录_ci-fd52466两份报告_20261227_v1.docx and b/docs/核对记录_ci-fd52466两份报告_20261227_v1.docx differ
+diff --git a/docs/检查器自检判据说明_六检查器_20261211.docx b/docs/检查器自检判据说明_六检查器_20261211.docx
+index f11eb3a..f2226ff 100644
+Binary files a/docs/检查器自检判据说明_六检查器_20261211.docx and b/docs/检查器自检判据说明_六检查器_20261211.docx differ
+diff --git a/docs/派遣建议_404修复说明时间证据补全_20261218_v1.docx b/docs/派遣建议_404修复说明时间证据补全_20261218_v1.docx
+index 3346231..9747d99 100644
+Binary files a/docs/派遣建议_404修复说明时间证据补全_20261218_v1.docx and b/docs/派遣建议_404修复说明时间证据补全_20261218_v1.docx differ
+diff --git a/docs/测试报告_dsh-plugin-developer三套测试_20261226_v1.docx b/docs/测试报告_dsh-plugin-developer三套测试_20261226_v1.docx
+index 12c0064..198b950 100644
+Binary files a/docs/测试报告_dsh-plugin-developer三套测试_20261226_v1.docx and b/docs/测试报告_dsh-plugin-developer三套测试_20261226_v1.docx differ
+diff --git a/docs/测试报告_editor_sdk看门狗_newPid记录_20261222_v1.docx b/docs/测试报告_editor_sdk看门狗_newPid记录_20261222_v1.docx
+index f577513..4d6b8fb 100644
+Binary files a/docs/测试报告_editor_sdk看门狗_newPid记录_20261222_v1.docx and b/docs/测试报告_editor_sdk看门狗_newPid记录_20261222_v1.docx differ
+diff --git a/docs/测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1.docx b/docs/测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1.docx
+index 0e50c65..e923606 100644
+Binary files a/docs/测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1.docx and b/docs/测试文档_用户审核review端点_status校验与projectIds过滤_20261216_v1.docx differ
+diff --git a/docs/清单条目数据模型设计_O2_20261218_v1.docx b/docs/清单条目数据模型设计_O2_20261218_v1.docx
+index 2b86a45..6a9d61f 100644
+Binary files a/docs/清单条目数据模型设计_O2_20261218_v1.docx and b/docs/清单条目数据模型设计_O2_20261218_v1.docx differ
+diff --git a/docs/清单条目查漏_O2立项申请_20261218_v1.docx b/docs/清单条目查漏_O2立项申请_20261218_v1.docx
+index 2d1c179..03dfa70 100644
+Binary files a/docs/清单条目查漏_O2立项申请_20261218_v1.docx and b/docs/清单条目查漏_O2立项申请_20261218_v1.docx differ
+diff --git a/docs/清理临时产物脚本方案_还原与预览_20261223_v1.docx b/docs/清理临时产物脚本方案_还原与预览_20261223_v1.docx
+index 1ec74c1..40c8618 100644
+Binary files a/docs/清理临时产物脚本方案_还原与预览_20261223_v1.docx and b/docs/清理临时产物脚本方案_还原与预览_20261223_v1.docx differ
+diff --git a/docs/清理执行内容说明_20261207_v1.docx b/docs/清理执行内容说明_20261207_v1.docx
+index ec5f1cd..d454f59 100644
+Binary files a/docs/清理执行内容说明_20261207_v1.docx and b/docs/清理执行内容说明_20261207_v1.docx differ
+diff --git a/docs/独立可执行文件说明_20261209_v1.docx b/docs/独立可执行文件说明_20261209_v1.docx
+index 6683ccd..c7ff0fe 100644
+Binary files a/docs/独立可执行文件说明_20261209_v1.docx and b/docs/独立可执行文件说明_20261209_v1.docx differ
+diff --git a/docs/环境准入说明_20261209_v1.docx b/docs/环境准入说明_20261209_v1.docx
+index c487490..dac5daf 100644
+Binary files a/docs/环境准入说明_20261209_v1.docx and b/docs/环境准入说明_20261209_v1.docx differ
+diff --git a/docs/环境准入说明_团队分发版_20261209_v2.docx b/docs/环境准入说明_团队分发版_20261209_v2.docx
+index 18d7df9..fd8388b 100644
+Binary files a/docs/环境准入说明_团队分发版_20261209_v2.docx and b/docs/环境准入说明_团队分发版_20261209_v2.docx differ
+diff --git a/docs/界面三态截图测试报告_20261209_v1.docx b/docs/界面三态截图测试报告_20261209_v1.docx
+index a5f3eb8..f7c7e61 100644
+Binary files a/docs/界面三态截图测试报告_20261209_v1.docx and b/docs/界面三态截图测试报告_20261209_v1.docx differ
+diff --git a/docs/界面三态截图测试报告_20261209_v2.docx b/docs/界面三态截图测试报告_20261209_v2.docx
+index 81464f4..24c5cdd 100644
+Binary files a/docs/界面三态截图测试报告_20261209_v2.docx and b/docs/界面三态截图测试报告_20261209_v2.docx differ
+diff --git a/docs/目录清理说明_20261207_v1.docx b/docs/目录清理说明_20261207_v1.docx
+index c603bd4..f713296 100644
+Binary files a/docs/目录清理说明_20261207_v1.docx and b/docs/目录清理说明_20261207_v1.docx differ
+diff --git a/docs/硬编码数据清单_20261222_v1.docx b/docs/硬编码数据清单_20261222_v1.docx
+index 46b7ccf..7de1953 100644
+Binary files a/docs/硬编码数据清单_20261222_v1.docx and b/docs/硬编码数据清单_20261222_v1.docx differ
+diff --git a/docs/给插件方的修复落地核查总结_20261222_v1.docx b/docs/给插件方的修复落地核查总结_20261222_v1.docx
+index f04eeee..63fa525 100644
+Binary files a/docs/给插件方的修复落地核查总结_20261222_v1.docx and b/docs/给插件方的修复落地核查总结_20261222_v1.docx differ
+diff --git a/docs/缺陷修复报告_order重复键21000_20261204_v1.docx b/docs/缺陷修复报告_order重复键21000_20261204_v1.docx
+index 0d828c7..f91256b 100644
+Binary files a/docs/缺陷修复报告_order重复键21000_20261204_v1.docx and b/docs/缺陷修复报告_order重复键21000_20261204_v1.docx differ
+diff --git a/docs/补3个docx_推送命令与步骤_20261221_v1.docx b/docs/补3个docx_推送命令与步骤_20261221_v1.docx
+index 6985016..9bcee04 100644
+Binary files a/docs/补3个docx_推送命令与步骤_20261221_v1.docx and b/docs/补3个docx_推送命令与步骤_20261221_v1.docx differ
+diff --git a/docs/补录与全量复核报告_111e073_20261226_v1.docx b/docs/补录与全量复核报告_111e073_20261226_v1.docx
+index 3f99af7..d7b566e 100644
+Binary files a/docs/补录与全量复核报告_111e073_20261226_v1.docx and b/docs/补录与全量复核报告_111e073_20261226_v1.docx differ
+diff --git a/docs/补推记录_ff36f42_20261226_v1.docx b/docs/补推记录_ff36f42_20261226_v1.docx
+index 10cb37a..f75dc66 100644
+Binary files a/docs/补推记录_ff36f42_20261226_v1.docx and b/docs/补推记录_ff36f42_20261226_v1.docx differ
+diff --git a/docs/裸尖括号处理明细_20处_20261209_v1.docx b/docs/裸尖括号处理明细_20处_20261209_v1.docx
+index 526920d..e960a17 100644
+Binary files a/docs/裸尖括号处理明细_20处_20261209_v1.docx and b/docs/裸尖括号处理明细_20处_20261209_v1.docx differ
+diff --git a/docs/裸尖括号清单_18处_20261209_v1.docx b/docs/裸尖括号清单_18处_20261209_v1.docx
+index 0c17ecd..ef7f227 100644
+Binary files a/docs/裸尖括号清单_18处_20261209_v1.docx and b/docs/裸尖括号清单_18处_20261209_v1.docx differ
+diff --git a/docs/误报排查说明_PDF自检_20261206_v1.docx b/docs/误报排查说明_PDF自检_20261206_v1.docx
+index 268db8e..23d8c87 100644
+Binary files a/docs/误报排查说明_PDF自检_20261206_v1.docx and b/docs/误报排查说明_PDF自检_20261206_v1.docx differ
+diff --git a/docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.docx b/docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.docx
+index 927a946..6013736 100644
+Binary files a/docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.docx and b/docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.docx differ
+diff --git a/docs/说明_行尾LF统一与验证_20261207_v1.docx b/docs/说明_行尾LF统一与验证_20261207_v1.docx
+index 6bdd3ce..ac6382f 100644
+Binary files a/docs/说明_行尾LF统一与验证_20261207_v1.docx and b/docs/说明_行尾LF统一与验证_20261207_v1.docx differ
+diff --git a/docs/远端可达性检查说明_20261209_v1.docx b/docs/远端可达性检查说明_20261209_v1.docx
+index c420606..25b9449 100644
+Binary files a/docs/远端可达性检查说明_20261209_v1.docx and b/docs/远端可达性检查说明_20261209_v1.docx differ
+diff --git a/docs/邮件正文_屏20演示口径说明_20261206_v1.docx b/docs/邮件正文_屏20演示口径说明_20261206_v1.docx
+index 759183b..aad9224 100644
+Binary files a/docs/邮件正文_屏20演示口径说明_20261206_v1.docx and b/docs/邮件正文_屏20演示口径说明_20261206_v1.docx differ
+diff --git a/docs/配置链路_临期预警窗口amberWindowDays_20261214_v1.docx b/docs/配置链路_临期预警窗口amberWindowDays_20261214_v1.docx
+index 7df5e65..7e128b5 100644
+Binary files a/docs/配置链路_临期预警窗口amberWindowDays_20261214_v1.docx and b/docs/配置链路_临期预警窗口amberWindowDays_20261214_v1.docx differ
+diff --git a/docs/重启前后状态对照与遗留项说明_20261204_v1.docx b/docs/重启前后状态对照与遗留项说明_20261204_v1.docx
+index 0a82af6..34996fe 100644
+Binary files a/docs/重启前后状态对照与遗留项说明_20261204_v1.docx and b/docs/重启前后状态对照与遗留项说明_20261204_v1.docx differ
+diff --git a/docs/重启后三项检查报告_20261204_v1.docx b/docs/重启后三项检查报告_20261204_v1.docx
+index 854fa69..4b8c598 100644
+Binary files a/docs/重启后三项检查报告_20261204_v1.docx and b/docs/重启后三项检查报告_20261204_v1.docx differ
+diff --git a/docs/门禁检查摘要_20261225_v1.docx b/docs/门禁检查摘要_20261225_v1.docx
+index 139e352..66b7fa0 100644
+Binary files a/docs/门禁检查摘要_20261225_v1.docx and b/docs/门禁检查摘要_20261225_v1.docx differ
+diff --git a/docs/门禁检查汇报_20261225_v1.docx b/docs/门禁检查汇报_20261225_v1.docx
+index e4643f2..e029715 100644
+Binary files a/docs/门禁检查汇报_20261225_v1.docx and b/docs/门禁检查汇报_20261225_v1.docx differ
+diff --git a/docs/门禁检查记录_gate_all6项_0fc760e_20261226_v1.docx b/docs/门禁检查记录_gate_all6项_0fc760e_20261226_v1.docx
+index e8d6587..8e164da 100644
+Binary files a/docs/门禁检查记录_gate_all6项_0fc760e_20261226_v1.docx and b/docs/门禁检查记录_gate_all6项_0fc760e_20261226_v1.docx differ
+diff --git a/docs/门禁检查记录_pre-push8组_c03180b_20261226_v1.docx b/docs/门禁检查记录_pre-push8组_c03180b_20261226_v1.docx
+index 79bea41..29c7210 100644
+Binary files a/docs/门禁检查记录_pre-push8组_c03180b_20261226_v1.docx and b/docs/门禁检查记录_pre-push8组_c03180b_20261226_v1.docx differ
+diff --git a/docs/门禁检查记录_示例_20261226_v1.docx b/docs/门禁检查记录_示例_20261226_v1.docx
+index 397c5b6..d0ba388 100644
+Binary files a/docs/门禁检查记录_示例_20261226_v1.docx and b/docs/门禁检查记录_示例_20261226_v1.docx differ
+diff --git a/docs/门禁检查记录_验证_20261226_v1.docx b/docs/门禁检查记录_验证_20261226_v1.docx
+index c980951..0914044 100644
+Binary files a/docs/门禁检查记录_验证_20261226_v1.docx and b/docs/门禁检查记录_验证_20261226_v1.docx differ
+diff --git a/docs/阶段1可执行清单_角色与准入扩展_20261204_v1.docx b/docs/阶段1可执行清单_角色与准入扩展_20261204_v1.docx
+index f8f9a4e..45874b7 100644
+Binary files a/docs/阶段1可执行清单_角色与准入扩展_20261204_v1.docx and b/docs/阶段1可执行清单_角色与准入扩展_20261204_v1.docx differ
+diff --git a/docs/需求界定_加固建议③_未知参数宽松指引_20261209_v1.docx b/docs/需求界定_加固建议③_未知参数宽松指引_20261209_v1.docx
+index 3b8bf06..02911bf 100644
+Binary files a/docs/需求界定_加固建议③_未知参数宽松指引_20261209_v1.docx and b/docs/需求界定_加固建议③_未知参数宽松指引_20261209_v1.docx differ
+diff --git a/docs/页脚排版待验证项清单_20261208_v1.docx b/docs/页脚排版待验证项清单_20261208_v1.docx
+index 90fe1b7..913a22f 100644
+Binary files a/docs/页脚排版待验证项清单_20261208_v1.docx and b/docs/页脚排版待验证项清单_20261208_v1.docx differ
+diff --git a/docs/项目交付方案_20261204_v1.docx b/docs/项目交付方案_20261204_v1.docx
+index 9cf2c2d..eb31a84 100644
+Binary files a/docs/项目交付方案_20261204_v1.docx and b/docs/项目交付方案_20261204_v1.docx differ
+diff --git a/docs/项目护栏规则手册_20261208_v1.docx b/docs/项目护栏规则手册_20261208_v1.docx
+index 2003d84..9998a64 100644
+Binary files a/docs/项目护栏规则手册_20261208_v1.docx and b/docs/项目护栏规则手册_20261208_v1.docx differ
+diff --git a/docs/项目护栏规则手册_20261208_v2.docx b/docs/项目护栏规则手册_20261208_v2.docx
+index e611e7c..1eec8be 100644
+Binary files a/docs/项目护栏规则手册_20261208_v2.docx and b/docs/项目护栏规则手册_20261208_v2.docx differ
+diff --git a/docs/项目收尾报告_20261207_v1.docx b/docs/项目收尾报告_20261207_v1.docx
+index b9376fc..4173d18 100644
+Binary files a/docs/项目收尾报告_20261207_v1.docx and b/docs/项目收尾报告_20261207_v1.docx differ
+diff --git a/docs/项目立项与实施流程规范_20261218_v1.docx b/docs/项目立项与实施流程规范_20261218_v1.docx
+index 3a3474c..a804bf6 100644
+Binary files a/docs/项目立项与实施流程规范_20261218_v1.docx and b/docs/项目立项与实施流程规范_20261218_v1.docx differ
+diff --git a/docs/项目长期记忆_20261207_v1.docx b/docs/项目长期记忆_20261207_v1.docx
+index 570725b..bd054e4 100644
+Binary files a/docs/项目长期记忆_20261207_v1.docx and b/docs/项目长期记忆_20261207_v1.docx differ
+diff --git a/docs/预算书审批流转_契约裁决_20261205_v1.docx b/docs/预算书审批流转_契约裁决_20261205_v1.docx
+index 2e1f79b..09c0326 100644
+Binary files a/docs/预算书审批流转_契约裁决_20261205_v1.docx and b/docs/预算书审批流转_契约裁决_20261205_v1.docx differ
+diff --git a/docs/预算取费设计稿_20261220_v1.docx b/docs/预算取费设计稿_20261220_v1.docx
+index b7197a1..d0285ce 100644
+Binary files a/docs/预算取费设计稿_20261220_v1.docx and b/docs/预算取费设计稿_20261220_v1.docx differ
+diff --git a/docs/预算窗口数据模型设计_20261205_v1.docx b/docs/预算窗口数据模型设计_20261205_v1.docx
+index 25c3e8d..9be4844 100644
+Binary files a/docs/预算窗口数据模型设计_20261205_v1.docx and b/docs/预算窗口数据模型设计_20261205_v1.docx differ
+diff --git a/docs/预算窗口数据模型设计_评审要求书_20261205_v1.docx b/docs/预算窗口数据模型设计_评审要求书_20261205_v1.docx
+index 0e5e7a1..c8d3e76 100644
+Binary files a/docs/预算窗口数据模型设计_评审要求书_20261205_v1.docx and b/docs/预算窗口数据模型设计_评审要求书_20261205_v1.docx differ
+diff --git a/docs/预算窗口设计_预审结论_20261205_v1.docx b/docs/预算窗口设计_预审结论_20261205_v1.docx
+index 34c15be..ad00309 100644
+Binary files a/docs/预算窗口设计_预审结论_20261205_v1.docx and b/docs/预算窗口设计_预审结论_20261205_v1.docx differ
+diff --git a/docs/预算重议流程_契约裁决_20261205_v1.docx b/docs/预算重议流程_契约裁决_20261205_v1.docx
+index f07dc43..12e507a 100644
+Binary files a/docs/预算重议流程_契约裁决_20261205_v1.docx and b/docs/预算重议流程_契约裁决_20261205_v1.docx differ
+diff --git a/docs/验收脚本硬编码计数排查_20261206_v1.docx b/docs/验收脚本硬编码计数排查_20261206_v1.docx
+index 28b8fdd..a6dc7ec 100644
+Binary files a/docs/验收脚本硬编码计数排查_20261206_v1.docx and b/docs/验收脚本硬编码计数排查_20261206_v1.docx differ
+diff --git a/docs/验收脚本编写规范_20261206_v1.docx b/docs/验收脚本编写规范_20261206_v1.docx
+index 2213a4f..4fc55d5 100644
+Binary files a/docs/验收脚本编写规范_20261206_v1.docx and b/docs/验收脚本编写规范_20261206_v1.docx differ
+diff --git a/docs/验证报告_editor_sdk看门狗重启后确认_20261224_v1.docx b/docs/验证报告_editor_sdk看门狗重启后确认_20261224_v1.docx
+index 3065fb2..216d906 100644
+Binary files a/docs/验证报告_editor_sdk看门狗重启后确认_20261224_v1.docx and b/docs/验证报告_editor_sdk看门狗重启后确认_20261224_v1.docx differ
+diff --git a/docs/验证报告_injection第8组_20261226_v1.docx b/docs/验证报告_injection第8组_20261226_v1.docx
+index 706f6a3..75e7e5c 100644
+Binary files a/docs/验证报告_injection第8组_20261226_v1.docx and b/docs/验证报告_injection第8组_20261226_v1.docx differ
+diff --git a/docs/验证脚本使用说明_规则驱动抽查_20261209_v1.docx b/docs/验证脚本使用说明_规则驱动抽查_20261209_v1.docx
+index f35cf96..ef50080 100644
+Binary files a/docs/验证脚本使用说明_规则驱动抽查_20261209_v1.docx and b/docs/验证脚本使用说明_规则驱动抽查_20261209_v1.docx differ
+diff --git a/output/md2docx/48屏真实浏览器渲染验证报告_20261208_v1.html b/output/md2docx/48屏真实浏览器渲染验证报告_20261208_v1.html
+index 1488c87..cc3416d 100644
+--- a/output/md2docx/48屏真实浏览器渲染验证报告_20261208_v1.html
++++ b/output/md2docx/48屏真实浏览器渲染验证报告_20261208_v1.html
+@@ -172,34 +172,34 @@ code {
+ <nav class="doc-toc" aria-label="文档目录">
+ <p class="toc-title">目录</p>
+ <ol class="toc-list">
+-<li><a href="#section-1">一、验证方法</a></li>
++<li><a href="#section-1">一、验证方法</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-2">1.1 为什么不用 --screenshot</a></li>
+-<li><a href="#section-3">1.2 实际采用的方法</a></li>
+-<li><a href="#section-4">1.3 逐屏判定契约</a></li>
++<li><a href="#section-2">1.1 为什么不用 --screenshot</a><span class="toc-pg">1</span></li>
++<li><a href="#section-3">1.2 实际采用的方法</a><span class="toc-pg">1</span></li>
++<li><a href="#section-4">1.3 逐屏判定契约</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-5">二、验证中排除的三个陷阱</a></li>
++<li><a href="#section-5">二、验证中排除的三个陷阱</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-6">陷阱 1：未登录时所有屏都打不开</a></li>
+-<li><a href="#section-7">陷阱 2：Page.navigate 会丢掉 hash</a></li>
+-<li><a href="#section-8">陷阱 3：ph-load 不是纯加载标记</a></li>
++<li><a href="#section-6">陷阱 1：未登录时所有屏都打不开</a><span class="toc-pg">1</span></li>
++<li><a href="#section-7">陷阱 2：Page.navigate 会丢掉 hash</a><span class="toc-pg">1</span></li>
++<li><a href="#section-8">陷阱 3：ph-load 不是纯加载标记</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-9">三、逐屏验证结果</a></li>
++<li><a href="#section-9">三、逐屏验证结果</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-10">统计</a></li>
++<li><a href="#section-10">统计</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-11">四、可重复性验证</a></li>
+-<li><a href="#section-12">五、验证器自身的有效性证明</a></li>
++<li><a href="#section-11">四、可重复性验证</a><span class="toc-pg">1</span></li>
++<li><a href="#section-12">五、验证器自身的有效性证明</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-13">测试 1：让 s20 渲染抛异常</a></li>
+-<li><a href="#section-14">测试 2：让所有屏都不隐藏</a></li>
++<li><a href="#section-13">测试 1：让 s20 渲染抛异常</a><span class="toc-pg">1</span></li>
++<li><a href="#section-14">测试 2：让所有屏都不隐藏</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-15">六、发现的渲染异常清单</a></li>
++<li><a href="#section-15">六、发现的渲染异常清单</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-16">A6-1 屏 04 标题写「90 个项目组总览」，实际数据 30 组</a></li>
+-<li><a href="#section-17">其余 47 屏</a></li>
++<li><a href="#section-16">A6-1 屏 04 标题写「90 个项目组总览」，实际数据 30 组</a><span class="toc-pg">1</span></li>
++<li><a href="#section-17">其余 47 屏</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-18">七、验证边界（未覆盖的部分）</a></li>
++<li><a href="#section-18">七、验证边界（未覆盖的部分）</a><span class="toc-pg">1</span></li>
+ </ol>
+ </nav>
+ </section>
+diff --git a/output/md2docx/57席编制明细_从48屏反推_20261207_v1.html b/output/md2docx/57席编制明细_从48屏反推_20261207_v1.html
+index d044471..f1b6229 100644
+--- a/output/md2docx/57席编制明细_从48屏反推_20261207_v1.html
++++ b/output/md2docx/57席编制明细_从48屏反推_20261207_v1.html
+@@ -172,43 +172,43 @@ code {
+ <nav class="doc-toc" aria-label="文档目录">
+ <p class="toc-title">目录</p>
+ <ol class="toc-list">
+-<li><a href="#section-1">一、明细</a></li>
++<li><a href="#section-1">一、明细</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-2">原始 HTML</a></li>
++<li><a href="#section-2">原始 HTML</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-3">二、57 席在各屏的用法</a></li>
+-<li><a href="#section-4">三、与代码现状的关系（重要）</a></li>
++<li><a href="#section-3">二、57 席在各屏的用法</a><span class="toc-pg">1</span></li>
++<li><a href="#section-4">三、与代码现状的关系（重要）</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-5">3.1 57 席在代码里没有载体</a></li>
+-<li><a href="#section-6">3.2 三个数字不是一回事</a></li>
+-<li><a href="#section-7">3.3 若要做屏 10 的「57 / 到岗 54」</a></li>
++<li><a href="#section-5">3.1 57 席在代码里没有载体</a><span class="toc-pg">1</span></li>
++<li><a href="#section-6">3.2 三个数字不是一回事</a><span class="toc-pg">1</span></li>
++<li><a href="#section-7">3.3 若要做屏 10 的「57 / 到岗 54」</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-8">四、到岗明细（设计稿另有一处，此前漏收）</a></li>
+-<li><a href="#section-9">五、设计稿内部不一致：「2 席待补资格」只画了 1 个人</a></li>
++<li><a href="#section-8">四、到岗明细（设计稿另有一处，此前漏收）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-9">五、设计稿内部不一致：「2 席待补资格」只画了 1 个人</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-10">5.1 现象</a></li>
+-<li><a href="#section-11">5.2 判定：这是设计稿的填充不一致，不是数据缺失</a></li>
+-<li><a href="#section-12">5.3 落地口径：C（按缺员计，不指向具体人）</a></li>
++<li><a href="#section-10">5.1 现象</a><span class="toc-pg">1</span></li>
++<li><a href="#section-11">5.2 判定：这是设计稿的填充不一致，不是数据缺失</a><span class="toc-pg">1</span></li>
++<li><a href="#section-12">5.3 落地口径：C（按缺员计，不指向具体人）</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-13">六、countInPosition 判定标准（口径 C 的执行细则）</a></li>
++<li><a href="#section-13">六、countInPosition 判定标准（口径 C 的执行细则）</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-14">6.1 设计稿给出的证据</a></li>
+-<li><a href="#section-15">6.2 判定标准</a></li>
+-<li><a href="#section-16">6.3 三个层级的区分（不可混淆）</a></li>
+-<li><a href="#section-17">6.4 与沈禾那个「待复核」的关系</a></li>
+-<li><a href="#section-18">6.5 需要实现的字段</a></li>
++<li><a href="#section-14">6.1 设计稿给出的证据</a><span class="toc-pg">1</span></li>
++<li><a href="#section-15">6.2 判定标准</a><span class="toc-pg">1</span></li>
++<li><a href="#section-16">6.3 三个层级的区分（不可混淆）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-17">6.4 与沈禾那个「待复核」的关系</a><span class="toc-pg">1</span></li>
++<li><a href="#section-18">6.5 需要实现的字段</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-19">七、presence 是从零实现，不是整理既有代码</a></li>
++<li><a href="#section-19">七、presence 是从零实现，不是整理既有代码</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-20">7.1 实测：全链路无任何基础</a></li>
+-<li><a href="#section-21">7.2 要实现的四层（缺一不可）</a></li>
+-<li><a href="#section-22">7.3 落地建议</a></li>
+-<li><a href="#section-23">7.4 与口径 C 的关系</a></li>
+-<li><a href="#section-24">7.5 需要新增的端点</a></li>
+-<li><a href="#section-30">全量扫描：16 个索引中 6 个是死的</a></li>
+-<li><a href="#section-31">死索引明细（按死因分两类）</a></li>
++<li><a href="#section-20">7.1 实测：全链路无任何基础</a><span class="toc-pg">1</span></li>
++<li><a href="#section-21">7.2 要实现的四层（缺一不可）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-22">7.3 落地建议</a><span class="toc-pg">1</span></li>
++<li><a href="#section-23">7.4 与口径 C 的关系</a><span class="toc-pg">1</span></li>
++<li><a href="#section-24">7.5 需要新增的端点</a><span class="toc-pg">1</span></li>
++<li><a href="#section-30">全量扫描：16 个索引中 6 个是死的</a><span class="toc-pg">1</span></li>
++<li><a href="#section-31">死索引明细（按死因分两类）</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-32">八、待确认（剩余）</a></li>
++<li><a href="#section-32">八、待确认（剩余）</a><span class="toc-pg">1</span></li>
+ </ol>
+ </nav>
+ </section>
+diff --git a/output/md2docx/T6阻塞说明_P2P4_20261225_v1.html b/output/md2docx/T6阻塞说明_P2P4_20261225_v1.html
+index e42a29f..46b89d0 100644
+--- a/output/md2docx/T6阻塞说明_P2P4_20261225_v1.html
++++ b/output/md2docx/T6阻塞说明_P2P4_20261225_v1.html
+@@ -172,25 +172,25 @@ code {
+ <nav class="doc-toc" aria-label="文档目录">
+ <p class="toc-title">目录</p>
+ <ol class="toc-list">
+-<li><a href="#section-1">一、结论一句话</a></li>
+-<li><a href="#section-2">二、P2 / P4 是什么（立项文档 §七 原表）</a></li>
+-<li><a href="#section-3">三、阻塞发生的具体条件</a></li>
++<li><a href="#section-1">一、结论一句话</a><span class="toc-pg">1</span></li>
++<li><a href="#section-2">二、P2 / P4 是什么（立项文档 §七 原表）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-3">三、阻塞发生的具体条件</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-4">3.1 触发条件</a></li>
+-<li><a href="#section-5">3.2 当前状态判定</a></li>
+-<li><a href="#section-6">3.3 不阻塞的部分</a></li>
++<li><a href="#section-4">3.1 触发条件</a><span class="toc-pg">1</span></li>
++<li><a href="#section-5">3.2 当前状态判定</a><span class="toc-pg">1</span></li>
++<li><a href="#section-6">3.3 不阻塞的部分</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-7">四、触发原因（为什么会卡住）</a></li>
+-<li><a href="#section-8">五、执行流程（逐环）</a></li>
+-<li><a href="#section-9">六、对并发与吞吐的影响（推导，文档无记载）</a></li>
+-<li><a href="#section-10">七、解除阻塞的方式</a></li>
+-<li><a href="#section-11">八、典型场景示例</a></li>
+-<li><a href="#section-12">九、P2 / P4 口径解释（拿去确认用）</a></li>
++<li><a href="#section-7">四、触发原因（为什么会卡住）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-8">五、执行流程（逐环）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-9">六、对并发与吞吐的影响（推导，文档无记载）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-10">七、解除阻塞的方式</a><span class="toc-pg">1</span></li>
++<li><a href="#section-11">八、典型场景示例</a><span class="toc-pg">1</span></li>
++<li><a href="#section-12">九、P2 / P4 口径解释（拿去确认用）</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-13">9.1 P2（权威数据源）—— 问「实测工程量从哪来」</a></li>
+-<li><a href="#section-14">9.2 P4（谁填 measuredQty）—— 问「谁负责填、谁校验」</a></li>
+-<li><a href="#section-15">9.3 一句话问法（可直接发业务方）</a></li>
+-<li><a href="#section-16">9.4 确认记录表（填完回写 T6跨外部勾稽立项申请 §七）</a></li>
++<li><a href="#section-13">9.1 P2（权威数据源）—— 问「实测工程量从哪来」</a><span class="toc-pg">1</span></li>
++<li><a href="#section-14">9.2 P4（谁填 measuredQty）—— 问「谁负责填、谁校验」</a><span class="toc-pg">1</span></li>
++<li><a href="#section-15">9.3 一句话问法（可直接发业务方）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-16">9.4 确认记录表（填完回写 T6跨外部勾稽立项申请 §七）</a><span class="toc-pg">1</span></li>
+ </ol></li>
+ </ol>
+ </nav>
+diff --git a/output/md2docx/WPS主链8提交清单_20261225_v1.html b/output/md2docx/WPS主链8提交清单_20261225_v1.html
+index 01f2eb5..7821d76 100644
+--- a/output/md2docx/WPS主链8提交清单_20261225_v1.html
++++ b/output/md2docx/WPS主链8提交清单_20261225_v1.html
+@@ -172,11 +172,11 @@ code {
+ <nav class="doc-toc" aria-label="文档目录">
+ <p class="toc-title">目录</p>
+ <ol class="toc-list">
+-<li><a href="#section-1">一、8 个实质提交</a></li>
+-<li><a href="#section-2">二、对应的 CI 补录提交（8 条）</a></li>
+-<li><a href="#section-3">三、完整时间线</a></li>
+-<li><a href="#section-4">四、检查结果演进（全量 219 份）</a></li>
+-<li><a href="#section-5">五、证据与复跑</a></li>
++<li><a href="#section-1">一、8 个实质提交</a><span class="toc-pg">1</span></li>
++<li><a href="#section-2">二、对应的 CI 补录提交（8 条）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-3">三、完整时间线</a><span class="toc-pg">1</span></li>
++<li><a href="#section-4">四、检查结果演进（全量 219 份）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-5">五、证据与复跑</a><span class="toc-pg">1</span></li>
+ </ol>
+ </nav>
+ </section>
+diff --git a/output/md2docx/变更说明_md2docx目录回填页码_20261223_v1.html b/output/md2docx/变更说明_md2docx目录回填页码_20261223_v1.html
+index 9e4bdd0..dc37159 100644
+--- a/output/md2docx/变更说明_md2docx目录回填页码_20261223_v1.html
++++ b/output/md2docx/变更说明_md2docx目录回填页码_20261223_v1.html
+@@ -172,15 +172,15 @@ code {
+ <nav class="doc-toc" aria-label="文档目录">
+ <p class="toc-title">目录</p>
+ <ol class="toc-list">
+-<li><a href="#section-1">一、背景：第①份预览 PDF 的目录为什么没有页码</a></li>
+-<li><a href="#section-2">二、改了什么（scripts/md2docx_batch.py，+57 / −3）</a></li>
++<li><a href="#section-1">一、背景：第①份预览 PDF 的目录为什么没有页码</a><span class="toc-pg">1</span></li>
++<li><a href="#section-2">二、改了什么（scripts/md2docx_batch.py，+57 / −3）</a><span class="toc-pg">1</span></li>
+ <li><ol class="toc-list">
+-<li><a href="#section-3">关键设计点</a></li>
+-<li><a href="#section-4">产物同步</a></li>
++<li><a href="#section-3">关键设计点</a><span class="toc-pg">1</span></li>
++<li><a href="#section-4">产物同步</a><span class="toc-pg">1</span></li>
+ </ol></li>
+-<li><a href="#section-5">三、验证</a></li>
+-<li><a href="#section-6">四、回滚</a></li>
+-<li><a href="#section-7">五、相关文件</a></li>
++<li><a href="#section-5">三、验证</a><span class="toc-pg">1</span></li>
++<li><a href="#section-6">四、回滚</a><span class="toc-pg">1</span></li>
++<li><a href="#section-7">五、相关文件</a><span class="toc-pg">1</span></li>
+ </ol>
+ </nav>
+ </section>
+diff --git a/output/md2docx/补推记录_ff36f42_20261226_v1.html b/output/md2docx/补推记录_ff36f42_20261226_v1.html
+index 0bffa42..bce8c31 100644
+--- a/output/md2docx/补推记录_ff36f42_20261226_v1.html
++++ b/output/md2docx/补推记录_ff36f42_20261226_v1.html
+@@ -172,11 +172,11 @@ code {
+ <nav class="doc-toc" aria-label="文档目录">
+ <p class="toc-title">目录</p>
+ <ol class="toc-list">
+-<li><a href="#section-1">一、起因：入库后 push 超时</a></li>
+-<li><a href="#section-2">二、处理：直接重试 git push</a></li>
+-<li><a href="#section-3">三、核对：verify_ci_backfill --commit ff36f42</a></li>
+-<li><a href="#section-4">四、状态与教训</a></li>
+-<li><a href="#section-5">附：复现 / 重试命令</a></li>
++<li><a href="#section-1">一、起因：入库后 push 超时</a><span class="toc-pg">1</span></li>
++<li><a href="#section-2">二、处理：直接重试 git push</a><span class="toc-pg">1</span></li>
++<li><a href="#section-3">三、核对：verify_ci_backfill --commit ff36f42</a><span class="toc-pg">1</span></li>
++<li><a href="#section-4">四、状态与教训</a><span class="toc-pg">1</span></li>
++<li><a href="#section-5">附：复现 / 重试命令</a><span class="toc-pg">1</span></li>
+ </ol>
+ </nav>
+ </section>
+diff --git a/output/md2docx/门禁检查摘要_20261225_v1.html b/output/md2docx/门禁检查摘要_20261225_v1.html
+index f58e3f1..7847b75 100644
+--- a/output/md2docx/门禁检查摘要_20261225_v1.html
++++ b/output/md2docx/门禁检查摘要_20261225_v1.html
+@@ -172,10 +172,10 @@ code {
+ <nav class="doc-toc" aria-label="文档目录">
+ <p class="toc-title">目录</p>
+ <ol class="toc-list">
+-<li><a href="#section-1">一、推送检查（pre-push）</a></li>
+-<li><a href="#section-2">二、补录结果</a></li>
+-<li><a href="#section-3">三、复核结论</a></li>
+-<li><a href="#section-4">一句话结论</a></li>
++<li><a href="#section-1">一、推送检查（pre-push）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-2">二、补录结果</a><span class="toc-pg">1</span></li>
++<li><a href="#section-3">三、复核结论</a><span class="toc-pg">1</span></li>
++<li><a href="#section-4">一句话结论</a><span class="toc-pg">1</span></li>
+ </ol>
+ </nav>
+ </section>
+diff --git a/output/md2docx/门禁检查汇报_20261225_v1.html b/output/md2docx/门禁检查汇报_20261225_v1.html
+index 45cc83b..2882e4b 100644
+--- a/output/md2docx/门禁检查汇报_20261225_v1.html
++++ b/output/md2docx/门禁检查汇报_20261225_v1.html
+@@ -172,11 +172,11 @@ code {
+ <nav class="doc-toc" aria-label="文档目录">
+ <p class="toc-title">目录</p>
+ <ol class="toc-list">
+-<li><a href="#section-1">结论一句话</a></li>
+-<li><a href="#section-2">一、推送检查（pre-push，8 组）</a></li>
+-<li><a href="#section-3">二、补录结果</a></li>
+-<li><a href="#section-4">三、复核结论</a></li>
+-<li><a href="#section-5">四、结论</a></li>
++<li><a href="#section-1">结论一句话</a><span class="toc-pg">1</span></li>
++<li><a href="#section-2">一、推送检查（pre-push，8 组）</a><span class="toc-pg">1</span></li>
++<li><a href="#section-3">二、补录结果</a><span class="toc-pg">1</span></li>
++<li><a href="#section-4">三、复核结论</a><span class="toc-pg">1</span></li>
++<li><a href="#section-5">四、结论</a><span class="toc-pg">1</span></li>
+ </ol>
+ </nav>
+ </section>
