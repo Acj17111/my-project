@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>推送后校验结果汇总 · ci-51a68f9</title>
+<style>
+  @page { margin: 2cm 2cm 2cm 2cm; }
+  body { margin: 0; padding: 0; }
+  p.doc-p { font-family: SimSun, 宋体, serif; font-size: 12pt; line-height: 1.6; margin: 6pt 0 6pt 0; color: #1a1a1a; }
+  li.doc-li { font-family: SimSun, 宋体, serif; font-size: 12pt; line-height: 1.6; margin: 3pt 0; color: #1a1a1a; }
+  h1.doc-h1 { font-family: SimHei, 黑体, sans-serif; font-size: 20pt; font-weight: bold; color: #1f3864; text-align: center; margin: 0 0 10pt 0; line-height: 1.3; }
+  h2.doc-h2 { font-family: SimHei, 黑体, sans-serif; font-size: 15pt; font-weight: bold; color: #1f3864; margin: 16pt 0 6pt 0; line-height: 1.3; }
+  h3.doc-h3 { font-family: SimHei, 黑体, sans-serif; font-size: 12.5pt; font-weight: bold; color: #2f5597; margin: 12pt 0 4pt 0; line-height: 1.3; }
+  table.doc-table { border-collapse: collapse; width: 100%; margin: 8pt 0 8pt 0; }
+  td.doc-td { font-family: SimSun, 宋体, serif; font-size: 11pt; line-height: 1.5; border: 1px solid #8ea9db; padding: 5pt 7pt; vertical-align: top; color: #1a1a1a; }
+  th.doc-th { font-family: SimHei, 黑体, sans-serif; font-size: 11pt; font-weight: bold; text-align: center; vertical-align: middle; background-color: #4472C4; color: #ffffff; border: 1px solid #8ea9db; padding: 5pt 7pt; }
+  td.doc-th { font-family: SimHei, 黑体, sans-serif; font-size: 11pt; font-weight: bold; text-align: center; vertical-align: middle; background-color: #4472C4; color: #ffffff; border: 1px solid #8ea9db; padding: 5pt 7pt; }
+  td.doc-td-c { font-family: SimSun, 宋体, serif; font-size: 11pt; line-height: 1.5; border: 1px solid #8ea9db; padding: 5pt 7pt; text-align: center; vertical-align: middle; color: #1a1a1a; }
+  td.doc-td-b { font-family: SimSun, 宋体, serif; font-size: 11pt; line-height: 1.5; border: 1px solid #8ea9db; padding: 5pt 7pt; font-weight: bold; color: #1a1a1a; }
+  td.doc-sum { font-family: SimHei, 黑体, sans-serif; font-size: 11pt; font-weight: bold; line-height: 1.5; border: 1px solid #8ea9db; padding: 5pt 7pt; background-color: #D9E2F3; color: #1f3864; }
+  p.doc-note { font-family: SimSun, 宋体, serif; font-size: 10.5pt; line-height: 1.6; margin: 4pt 0; color: #444444; }
+  p.doc-pass { font-family: SimHei, 黑体, sans-serif; font-size: 12pt; font-weight: bold; line-height: 1.6; margin: 8pt 0; color: #375623; }
+</style>
+</head>
+<body>
+
+<h1 class="doc-h1">推送后校验结果汇总</h1>
+<p class="doc-note" style="text-align:center">报告文件：output/post_push/ci-51a68f9.json ｜ 检查对象：51a68f9（三件套文档入库提交）｜ 日期：2026-12-27</p>
+
+<h2 class="doc-h2">一、总体结论</h2>
+<table class="doc-table" width="100%">
+  <tr>
+    <td class="doc-th" width="22%">结论</td>
+    <td class="doc-th" width="26%">范围</td>
+    <td class="doc-th" width="26%">统计</td>
+    <td class="doc-th" width="26%">覆盖改动文件</td>
+  </tr>
+  <tr>
+    <td class="doc-td-c"><span style="font-family:SimHei,黑体,sans-serif;font-weight:bold;color:#375623">通过</span>（ok: true）</td>
+    <td class="doc-td-c">51a68f9^ .. 51a68f9</td>
+    <td class="doc-td-c">7 PASS / 0 FAIL / 0 SKIP<br>blockingFail 0</td>
+    <td class="doc-td-c">3 个</td>
+  </tr>
+</table>
+<p class="doc-pass">7 组测试全部 PASS，无 SKIP、无 FAIL；docs 组本次实际运行了 1 个 markdown 文件，通过 1 个。</p>
+
+<h2 class="doc-h2">二、7 组检查明细</h2>
+<table class="doc-table" width="100%">
+  <tr>
+    <td class="doc-th" width="6%">序号</td>
+    <td class="doc-th" width="24%">组名称（id）</td>
+    <td class="doc-th" width="12%">通过状态</td>
+    <td class="doc-th" width="14%">执行数量</td>
+    <td class="doc-th" width="12%">通过数量</td>
+    <td class="doc-th" width="32%">说明</td>
+  </tr>
+  <tr>
+    <td class="doc-td-c">1</td>
+    <td class="doc-td-b">推送状态（pushstate）</td>
+    <td class="doc-td-c">PASS</td>
+    <td class="doc-td-c">1（HEAD 检查）</td>
+    <td class="doc-td-c">1</td>
+    <td class="doc-td">main @ 51a68f9；工作区是否干净仅提示、不阻断</td>
+  </tr>
+  <tr>
+    <td class="doc-td-c">2</td>
+    <td class="doc-td-b">行尾约定（eol）</td>
+    <td class="doc-td-c">PASS</td>
+    <td class="doc-td-c">1 个改动文本文件</td>
+    <td class="doc-td-c">1</td>
+    <td class="doc-td">全部符合 .gitattributes</td>
+  </tr>
+  <tr>
+    <td class="doc-td-c">3</td>
+    <td class="doc-td-b">文档内容（docs）</td>
+    <td class="doc-td-c">PASS</td>
+    <td class="doc-td-c"><span style="font-family:SimHei,黑体,sans-serif;font-weight:bold;color:#375623">1 个 md</span></td>
+    <td class="doc-td-c"><span style="font-family:SimHei,黑体,sans-serif;font-weight:bold;color:#375623">1</span></td>
+    <td class="doc-td">通过 1 / 失败 0 / 需人工看 0</td>
+  </tr>
+  <tr>
+    <td class="doc-td-c">4</td>
+    <td class="doc-td-b">定义一致性（defs）</td>
+    <td class="doc-td-c">PASS</td>
+    <td class="doc-td-c">全仓扫描</td>
+    <td class="doc-td-c">—</td>
+    <td class="doc-td">无分叉</td>
+  </tr>
+  <tr>
+    <td class="doc-td-c">5</td>
+    <td class="doc-td-b">v2 接口存在性（v2api）</td>
+    <td class="doc-td-c">PASS</td>
+    <td class="doc-td-c">75</td>
+    <td class="doc-td-c">75</td>
+    <td class="doc-td">75/75 匹配</td>
+  </tr>
+  <tr>
+    <td class="doc-td-c">6</td>
+    <td class="doc-td-b">注释与实现一致性（comment）</td>
+    <td class="doc-td-c">PASS</td>
+    <td class="doc-td-c">72</td>
+    <td class="doc-td-c">72</td>
+    <td class="doc-td">72/72 一致</td>
+  </tr>
+  <tr>
+    <td class="doc-td-c">7</td>
+    <td class="doc-td-b">脚本副作用声明（sideeffect）</td>
+    <td class="doc-td-c">PASS</td>
+    <td class="doc-td-c">15</td>
+    <td class="doc-td-c">15</td>
+    <td class="doc-td">15 个有副作用、15 个合规</td>
+  </tr>
+  <tr>
+    <td class="doc-sum" colspan="2">合计</td>
+    <td class="doc-sum" style="text-align:center">7 PASS / 0 FAIL / 0 SKIP</td>
+    <td class="doc-sum" colspan="3">—</td>
+  </tr>
+</table>
+
+<h2 class="doc-h2">三、docs 组特别说明</h2>
+<p class="doc-p">本次改动包含 <span style="font-family:Consolas,monospace;font-size:11pt">docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.md</span>（三件套中的 md 文件），因此 docs 组<b>实际运行</b>，只校验这 <b>1 个 markdown 文件</b>的转换内容一致性（md ↔ docx 文本比对，检查裸尖括号是否被当作 HTML 标签吞掉等），结果为：<b>通过 1、失败 0、需人工看 0</b>。</p>
+<p class="doc-note">说明：不存在“跳过多份文档”的情况——本次改动的 markdown 就只有这 1 份；docs 组没有 SKIP。</p>
+
+<h2 class="doc-h2">四、组数界定与覆盖文件</h2>
+<p class="doc-p">以上 7 组是 <span style="font-family:Consolas,monospace;font-size:11pt">ci_post_push_check.mjs</span> 记录进报告的前 7 组；第 8 组 <b>injection</b>（T4/T5 宿主注入验证，完整模式 S1–S7）由 pre-push 钩子单独执行、<b>不写入 ci-*.json</b>，本次亦为 7/7 全 PASS。</p>
+<p class="doc-p">本报告覆盖的改动文件（3 个）：</p>
+<ul style="margin: 4pt 0 4pt 18pt; padding: 0;">
+  <li class="doc-li">docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.md</li>
+  <li class="doc-li">docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.docx</li>
+  <li class="doc-li">docs/入库与核对记录_ci159c1ff_336b5d4_20261227_v1.pdf</li>
+</ul>
+
+</body>
+</html>
