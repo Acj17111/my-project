@@ -1,7 +1,7 @@
 # 项目长期记忆
 
 > 过程细节见 `.workbuddy/memory/YYYY-MM-DD.md`。本文件只放**跨会话必须记住**的约定、事实与陷阱。
-> 精简史：2026-12-12 → 2026-12-14 → 2026-12-25 → 2026-12-26（29846 → 15673 B，二次压：三/四/五/六/七/八/九/十/十二/十三/十四/十五/十六 各压到要点，删冗余过程）。
+> 精简史：12-12→12-14→12-25→12-26（29846→15673B）。
 > **本文件有注入上限（约 16.7KB 即会被截断）**，新增前先想能否替换而非追加。
 
 ---
@@ -120,10 +120,11 @@ npm run serve / serve:status / serve:stop / serve:check / smoke:serve
 | `lib/service_pid.mjs` | **service.pid 唯一读取入口，纯只读禁止加写**（4 调用方） |
 | `smoke_service_preflight.mjs` | 启动器冒烟 9 项 |
 | `diff_cloud_vs_local_20261207.mjs` | 云端 vs 本地差异（只读） |
-| `enable_window_acl_20261207.mjs` / `purge_archive_trash_20261207.mjs` / `fix_cloud_project_ids_20261207.mjs` / `cleanup_test_groups_20261205.mjs` | 启停 windowAcl / 清超期已删 / 补 projectIds / 删测试组（均默认 dry-run） |
+| `enable_window_acl_20261207.mjs` / `purge_archive_trash_20261207.mjs` / `fix_cloud_project_ids_20261207.mjs` / `cleanup_test_groups_20261205.mjs` | 启停 windowAcl/清超期已删/补 projectIds/删测试组（均默认 dry-run） |
 | `push_to_github.mjs` | 推送 GitHub（--repo/--branch/--retries/--timeout/--dry-run/--ask/--force） |
+| `find_pycache_20261227.ps1` | 扫 `.pyc`/`__pycache__`：默认删，`-DryRun` 只列 |
 
-**动云端**：`CloudStore` 直连 + `flush()` + 新连接复核。**不要用 `/api/admin/import`**（`store.replace()` 全量重写，412KB 会静默杀进程）。
+**动云端**：`CloudStore` 直连+`flush()`+新连接复核；**不要用 `/api/admin/import`**（`store.replace()` 全量重写，412KB 静默杀进程）。
 
 ---
 
