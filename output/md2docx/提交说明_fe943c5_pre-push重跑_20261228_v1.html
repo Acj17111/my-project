@@ -179,6 +179,7 @@ code {
 <li><a href="#section-5">五、当时两次推送的 pre-push 记录（供对照）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">六、状态</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">七、复跑命令（参考）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">八、本轮提交说明（入库汇总）</a><span class="toc-pg">1</span></li>
 </ol>
 </nav>
 </section>
@@ -247,6 +248,10 @@ code {
 <table class="code"><tbody><tr><td>
 node scripts/ci_post_push_check.mjs --no-report<br>node scripts/verify_injection_20261224.mjs<br>node scripts/ci_post_push_check.mjs --only docs --base 062038a --after fe943c5 --no-report
 </td></tr></tbody></table>
+<h1 id="section-8">八、本轮提交说明（入库汇总）</h1>
+<p>本轮（<code>062038a</code> → <code>5dd30fe</code>，共 14 个提交）新增两份文档并入库：</p>
+<ul><li><strong>说明《8bcee2a 与 58bfa5e 同属 toc-pg 回填批次》</strong>：逐行核对两次提交的 html 改动，确认同为目录 <code>toc-pg</code> 页码回填（非 <code>toc-pg</code> 变化行 0）；不合并、不改写历史（两者均已推送、中间隔 26 个提交）；md <code>a21dce6</code>，docx/pdf/html <code>9c1030a</code>，ci 补录 <code>7205698</code> / <code>fe943c5</code>。</li><li><strong>提交说明《pre-push 重跑（fe943c5）》</strong>（本文）：<code>ci_post_push_check</code> 6 PASS / 0 FAIL / 1 SKIP（docs 因改动不在 <code>docs/</code> 下按预期跳过）；injection S1–S7 全 PASS；docs 组按整轮范围（<code>--base 062038a --after fe943c5</code>）补跑 PASS，无漏检；md <code>423323d</code>，docx/pdf <code>9e73b47</code>，html <code>d3ec3c5</code> / <code>3081e2d</code>；补「文档版本 v1 · 2026-12-28（对应 <code>3e5dfcf</code>）」于 <code>0cb3b2e</code>。</li></ul>
+<p>每次实质提交均由 <code>git pb origin main</code> 自动补录 <code>ci-*.json</code> 并经六步核对（✓ 补录合规）；<code>HEAD = origin/main = 5dd30fe</code>，工作区干净。</p>
 </section>
 </body>
 </html>
