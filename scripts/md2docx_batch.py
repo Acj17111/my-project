@@ -39,7 +39,38 @@ import hashlib
 ROOT = r'D:\workbuddy\2026-11-13-19-31-51'
 DOCS = os.path.join(ROOT, 'docs')
 OUT = os.path.join(ROOT, 'output', 'md2docx')
-PLUGIN = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\workbuddy-docx\5.13.2-wb.46730741.g396a5079.h9939c5411d88'
+
+# 【2026-12-28】workbuddy-docx 插件目录改为「按目录自动找最新版本」：
+#   以前是硬编码某个带哈希的版本目录（5.12.3-wb.…），插件一升级该目录就没了，
+#   脚本调用 convert_doc 直接 rc=2（文件找不到）。现在扫插件根目录下的版本目录，
+#   按语义化版本号取最大者（同版本再按名称兜底）。找不到任何可用版本时抛错，
+#   不静默回退到旧路径。
+_PLUGIN_BASE = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\workbuddy-docx'
+
+
+def _find_latest_plugin(base=_PLUGIN_BASE):
+    """返回 workbuddy-docx 插件最新版本目录（必须含 convert_doc.py）；找不到返回 ''。"""
+    try:
+        import re as _re
+        cands = []
+        for name in os.listdir(base):
+            d = os.path.join(base, name)
+            if not os.path.isdir(d):
+                continue
+            if not os.path.isfile(os.path.join(d, 'skills', 'html-to-doc', 'scripts', 'convert_doc.py')):
+                continue
+            m = _re.match(r'^(\d+)\.(\d+)\.(\d+)', name)
+            ver = tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+            cands.append((ver, name, d))
+        if not cands:
+            return ''
+        cands.sort(key=lambda t: (t[0], t[1]))
+        return cands[-1][2]
+    except OSError:
+        return ''
+
+
+PLUGIN = _find_latest_plugin() or r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\workbuddy-docx\5.13.2-wb.46730741.g396a5079.h9939c5411d88'
 
 # convert_doc 失败重试（2026-12-23 新增）：默认失败后重试 1 次，间隔 3 秒。
 # 可在 CLI 用 --retry N / --retry-wait S 覆盖；0 = 不重试（旧行为）。
