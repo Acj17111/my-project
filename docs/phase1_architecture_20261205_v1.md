@@ -5,26 +5,15 @@
 > 当前真实基线：**30 组 · 67 业务账号 · 275 档案**（端口 4174）。
 > 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。
 
-> **编制**：梁承宇（系统架构师） · 团队 `decor-platform-v2-delivery`
-> **状态**：Phase 1 架构侧定稿（v1.3 · 已按主理人裁决收口）。**唯一裁决索引为 `docs/phase1_decisions_20261205_v1.md`，裁决优先于本文任何原表述**；其中 **D-01 已补裁生效（采纳 A+）、D-09 最终裁决（否决「按端点形态二分」，维持类型级 403 / 实例级 404）、Q-16（报价清单归类）与 Q-17（组级封存计时）已补裁**；T-01~T-18 全部裁决完毕，架构侧无需再等待补裁。
-> **唯一裁决索引**：`docs/phase1_decisions_20261205_v1.md`。**裁决优先于本文任何原表述**——本文与裁决冲突时一律以裁决文件为准；本文 §9 的「【待确认 T-xx】」及所有「待裁决 / 裁决前默认」措辞均为架构侧历史默认假设的决策记录，**不再是待办项**。Phase 2 实现与 Phase 3 用例一律按裁决执行，裁决链：`D-09 ＞ 本文任何表述 ＞ 成员默认假设`。
-> **唯一权威输入**：`docs/需求纪要_20261205_v1.md`（用户原始需求 1~15 条 + Phase 0 假设 A1~A8 + 既有基线契约）
-> **对齐输入**：`docs/phase1_product_20261205_v1.md`（F-xx / S-xx / WF_xx / C-x / AC-xx / Q-xx / RK-xx；AC-06 已按 D-09 定稿）、`docs/phase1_decisions_20261205_v1.md`（D-01~D-09、T-xx 逐项裁决、Q-16/Q-17 补裁、A+ 接受条件、集成硬约束 1~3）
-> **代码基线实测**：`shared/auth.js`、`shared/store.js`、`shared/engine.js`、`server/index.js`、`public/app.js`、`tests/app.test.mjs`、`tests/ui.test.mjs`、`package.json`、`public/index.html`、`public/styles.css`
-> **文档定位**：本文是 Phase 2 三名工程成员（data / backend / frontend）与 Phase 3（qa）的**唯一共享输入**；§4 接口契约写到可直接编码粒度。
-> **纪律声明**：只做架构侧产出，不写实现代码（仅接口示例 JSON、伪代码、配置骨架），不改任何实现文件；不确定项一律标【待确认】并给默认假设；性能/工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。
->
-> **【现状提示 · 2026-12-06 追加：54 格已扩为 81 格】**
-> 本文全篇按「**6 角色 × 9 类档案 = 54 格**」描述权限矩阵，这是 Phase 1 编制时（6 角色）的口径。
-> 后续 **M1 角色扩展 6→9** 已实际落地（见 `docs/Spec_B_身份与窗口角色枚举_20261204_v1.md` 第 5 项
-> 「`ARCHIVE_MATRIX` 6 角色列 → 9 角色列」），因此权限矩阵现为 **9 角色 × 9 类档案 = 81 格**。
->
-> **已实测确认**（`import { ARCHIVE_MATRIX } from "shared/auth.js"`）：类型 9、角色 9、合计 **81 格**，
-> 其中可读 55 格、不可读（null）26 格。
->
-> 阅读时请注意：文中所有「54 格」「6 角色」「31 r / 23 —」均为**当时口径**；
-> 涉及权限判定实现时，一律以 `shared/auth.js` 的 `ARCHIVE_MATRIX` / `canArchive` / `authorizeV2` 为准。
-> 正文数字保持原样不改 —— 本文件是 Phase 1 的架构决策记录。
+> **编制**：梁承宇（系统架构师） · 团队 `decor-platform-v2-delivery` **状态**：Phase 1 架构侧定稿（v1.3 · 已按主理人裁决收口）。**唯一裁决索引为 `docs/phase1_decisions_20261205_v1.md`，裁决优先于本文任何原表述**；其中 **D-01 已补裁生效（采纳 A+）、D-09 最终裁决（否决「按端点形态二分」，维持类型级 403 / 实例级 404）、Q-16（报价清单归类）与 Q-17（组级封存计时）已补裁**；T-01~T-18 全部裁决完毕，架构侧无需再等待补裁。 **唯一裁决索引**：`docs/phase1_decisions_20261205_v1.md`。**裁决优先于本文任何原表述**——本文与裁决冲突时一律以裁决文件为准；本文 §9 的「【待确认 T-xx】」及所有「待裁决 / 裁决前默认」措辞均为架构侧历史默认假设的决策记录，**不再是待办项**。
+
+> Phase 2 实现与 Phase 3 用例一律按裁决执行，裁决链：`D-09 ＞ 本文任何表述 ＞ 成员默认假设`。 **唯一权威输入**：`docs/需求纪要_20261205_v1.md`（用户原始需求 1~15 条 + Phase 0 假设 A1~A8 + 既有基线契约） **对齐输入**：`docs/phase1_product_20261205_v1.md`（F-xx / S-xx / WF_xx / C-x / AC-xx / Q-xx / RK-xx；
+
+> AC-06 已按 D-09 定稿）、`docs/phase1_decisions_20261205_v1.md`（D-01~D-09、T-xx 逐项裁决、Q-16/Q-17 补裁、A+ 接受条件、集成硬约束 1~3） **代码基线实测**：`shared/auth.js`、`shared/store.js`、`shared/engine.js`、`server/index.js`、`public/app.js`、`tests/app.test.mjs`、`tests/ui.test.mjs`、`package.json`、`public/index.html`、`public/styles.css` **文档定位**：本文是 Phase 2 三名工程成员（data / backend / frontend）与 Phase 3（qa）的**唯一共享输入**；§4 接口契约写到可直接编码粒度。 **纪律声明**：只做架构侧产出，不写实现代码（仅接口示例 JSON、伪代码、配置骨架），不改任何实现文件；不确定项一律标【待确认】并给默认假设；
+
+> 性能/工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。 **【现状提示 · 2026-12-06 追加：54 格已扩为 81 格】** 本文全篇按「**6 角色 × 9 类档案 = 54 格**」描述权限矩阵，这是 Phase 1 编制时（6 角色）的口径。 后续 **M1 角色扩展 6→9** 已实际落地（见 `docs/Spec_B_身份与窗口角色枚举_20261204_v1.md` 第 5 项 「`ARCHIVE_MATRIX` 6 角色列 → 9 角色列」），因此权限矩阵现为 **9 角色 × 9 类档案 = 81 格**。 **已实测确认**（`import { ARCHIVE_MATRIX } from "shared/auth.js"`）：类型 9、角色 9、合计 **81 格**， 其中可读 55 格、不可读（null）26 格。 阅读时请注意：文中所有「54 格」「6 角色」「31 r / 23 —」均为**当时口径**；
+
+>  涉及权限判定实现时，一律以 `shared/auth.js` 的 `ARCHIVE_MATRIX` / `canArchive` / `authorizeV2` 为准。 正文数字保持原样不改 —— 本文件是 Phase 1 的架构决策记录。
 
 ---
 
@@ -251,7 +240,9 @@ flowchart TB
 
 **链路 4 · 九类档案**：`POST /api/archives`（写 ⊆ 读 + 归口角色 + 指定成员 + 正确 `projectId`）→ `POST /api/archives/{id}/files` 挂附件 → `POST /api/archives/{id}/archive` 归档动作 → 查询 `GET /api/archives?projectId=&type=` 先经 `canArchive(role, type)` 过滤 54 格，再经 `shapeRecord('archives', row, role)` 裁剪金额/联系方式/`diskKey` → 下载权限继承读矩阵（能下载 ⊆ 能查看）。`acceptance` 仅 ADMIN。
 
-**链路 5 · 业务流程与封存**：`GET /api/flow/stages` 取 10 主步 + 12 子状态 → `POST /api/flow/{projectId}/step` 按顺序迁移 WF_01→…→WF_12，`shared/flow.js` 校验 C1（WF_05 业主总价确认未达成不得 WF_06）、C2（WF_12 开工报告未形成不得 DRAFT→ACTIVE）等门禁 → 报价清单 `POST /api/flow/quotes` 定向发送 → 回复/议价/定价/签署/回传 → 计划与开工报告 → ADMIN 经 **EP-86** 推进**组级** `groups.groupStatus`（沿用 v1 迁移表、仅管理员）→ 竣工时把该组 `groupStatus` 推进到 `COMPLETED` 并写 `groups.completedAt`，**以此为唯一计时起点**（90 组各自独立，不读 L0 冻结的 `projects`）→ 启动扫描 `scanSealCandidates` 扫 90 个 `groups` 标记候选 → 管理员 `POST /api/archive/seal/preview` 预览 → `POST /api/archive/seal` 带 `confirm:'SEAL'` → **先写封存包并 flush → 写审计 → 再清空原集合并 flush**（任一步失败不清空）→ 普通端点读封存包返回 404/410。
+**链路 5 · 业务流程与封存**：`GET /api/flow/stages` 取 10 主步 + 12 子状态 → `POST /api/flow/{projectId}/step` 按顺序迁移 WF_01→…→WF_12，`shared/flow.js` 校验 C1（WF_05 业主总价确认未达成不得 WF_06）、C2（WF_12 开工报告未形成不得 DRAFT→ACTIVE）等门禁 → 报价清单 `POST /api/flow/quotes` 定向发送 → 回复/议价/定价/签署/回传 → 计划与开工报告 →
+
+ADMIN 经 **EP-86** 推进**组级** `groups.groupStatus`（沿用 v1 迁移表、仅管理员）→ 竣工时把该组 `groupStatus` 推进到 `COMPLETED` 并写 `groups.completedAt`，**以此为唯一计时起点**（90 组各自独立，不读 L0 冻结的 `projects`）→ 启动扫描 `scanSealCandidates` 扫 90 个 `groups` 标记候选 → 管理员 `POST /api/archive/seal/preview` 预览 → `POST /api/archive/seal` 带 `confirm:'SEAL'` → **先写封存包并 flush → 写审计 → 再清空原集合并 flush**（任一步失败不清空）→ 普通端点读封存包返回 404/410。
 
 ```mermaid
 sequenceDiagram
@@ -388,11 +379,9 @@ D:/workbuddy/2026-11-13-19-31-51/
 | **L1 新增** | `/api/portal/*`、`/api/groups/*`、`/api/people/*`、`/api/dm/*`、`/api/notifications`、`/api/calls`、`/api/service/*`、`/api/files/*`、`/api/archives/*`、`/api/flow/*`、`/api/archive/*`、`/api/admin/accounts|archive/scan|backup/jobs` | 新路径、新集合；**复用** L0 的统一响应/幂等/审计/脱敏/认证；判定一律经 `authorizeV2()` |
 | **L2 语义叠加** | 仅 `POST /api/messages`（带 `toUserId`）、`GET /api/messages?box=inbox|sent`、`GET /api/messages/{id}`（id 属 `directMessages` 时） | **只在满足触发条件时**于通用 CRUD 循环之前委派 v2；不满足触发条件时原样落 v1，保证 17 项回归 |
 
-> **L2 触发条件（backend-engineer 必须精确实现）**：
-> - `POST /api/messages`：`body.toUserId` 存在且非空 → 定向私信（写 `directMessages`，返回 `data.item` + `mode:'direct'`，`content` 经 `maskSensitive()` 打码）；否则落 v1 `RESOURCES.messages` 分支。
-> - `GET /api/messages`：`query.box ∈ {inbox, sent}` → 定向收发箱（严格 `from===me` 或 `to===me`）；否则落 v1 留言板。
-> - `GET /api/messages/{id}`：`id` 在 `directMessages` 中命中 → 走定向可见性（非收发双方返回 **404 `NOT_FOUND`**）；否则落 v1 单条。
-> - `PUT` / `DELETE /api/messages/{id}`：**不叠加**，保持 v1（定向私信 append-only，标已读走 `PATCH /api/dm/messages/{id}`）。
+> **L2 触发条件（backend-engineer 必须精确实现）**： - `POST /api/messages`：`body.toUserId` 存在且非空 → 定向私信（写 `directMessages`，返回 `data.item` + `mode:'direct'`，`content` 经 `maskSensitive()` 打码）；否则落 v1 `RESOURCES.messages` 分支。 - `GET /api/messages`：`query.box ∈ {inbox, sent}` → 定向收发箱（严格 `from===me` 或 `to===me`）；否则落 v1 留言板。 - `GET /api/messages/{id}`：`id` 在 `directMessages` 中命中 → 走定向可见性（非收发双方返回 **404 `NOT_FOUND`**）；否则落 v1 单条。
+
+>  - `PUT` / `DELETE /api/messages/{id}`：**不叠加**，保持 v1（定向私信 append-only，标已读走 `PATCH /api/dm/messages/{id}`）。
 
 ### 2.4 四处受控扩展点（逐文件逐函数，除此以外 L0 不得改）
 
@@ -675,8 +664,8 @@ constructor(...) {
 ### 4.6 定向消息 / 通知 / 召唤（EP-18 ~ EP-27）
 
 > **隔离硬判定（A-02 / A-08 / D-08 / 产品 §4.3 判定链 7 步）**：所有定向端点经 `authorizeV2` 顺序执行：① `projectId` 存在且属 90 组 → ② 发起者 `∈ designatedMembers(projectId)` → ③ `toUserId ∈ designatedMembers(projectId)` 且 ≠ 自己 → ④ 双方属**同一** `projectId`（跨组拒绝）→ ⑤ 单向唯一、不广播不抄送 → ⑥ 结果集过滤 `from===me` 或 `to===me`（**ADMIN 无例外**）→ ⑦ 审计留元数据（内容脱敏）。任一不满足 fail-closed 拒绝。**越权读单条私信属实例级 → 404 `NOT_FOUND`**（D-09，不泄露消息存在性）；若失败原因是类型级权限则仍按 403。
->
-> **A+ 接受条件（裁决文件「A+ 接受条件」，Phase 2 前端必守）**：① 六角色 **F-12 定向发送界面必须强制携带 `toUserId`**，不得提供「不带收件人」入口；② v1 广播留言板（`POST /api/messages` 不带 `toUserId` 的 L2 回落）**仅作为 17 项回归的 L0 兼容路径保留，不得成为私信旁路**；③ S-05 工程量报价清单等敏感件**必须走定向通道**（EP-46 `toUserIds` 指定收件人，C7），不得落留言板；④ **广播能力不进六角色新私信界面 / 客服浮窗、不进本期验收范围**，前端不得提供群发 / 抄送 / 全组广播入口；⑤ 集成核验须断言「新前端无任何不带 `toUserId` 的发送入口」。**兼容端点保留 ≠ 新界面暴露。**
+
+>  **A+ 接受条件（裁决文件「A+ 接受条件」，Phase 2 前端必守）**：① 六角色 **F-12 定向发送界面必须强制携带 `toUserId`**，不得提供「不带收件人」入口；② v1 广播留言板（`POST /api/messages` 不带 `toUserId` 的 L2 回落）**仅作为 17 项回归的 L0 兼容路径保留，不得成为私信旁路**；③ S-05 工程量报价清单等敏感件**必须走定向通道**（EP-46 `toUserIds` 指定收件人，C7），不得落留言板；④ **广播能力不进六角色新私信界面 / 客服浮窗、不进本期验收范围**，前端不得提供群发 / 抄送 / 全组广播入口；⑤ 集成核验须断言「新前端无任何不带 `toUserId` 的发送入口」。**兼容端点保留 ≠ 新界面暴露。**
 
 | # | API | 方法 | 入参 | 出参 `data` | 权限 | 同步/异步 | 错误码 | 幂等 |
 |---|---|---|---|---|---|---|---|---|
@@ -695,8 +684,11 @@ constructor(...) {
 
 ### 4.7 客服浮窗 / 附件上传下载（EP-28 ~ EP-33）
 
-> **上传设计口径（A-04）**：`POST /api/files/upload` 使用 **base64-in-JSON**，复用现有 `readBody` 的 `JSON.parse`；`server/index.js` 按路径白名单把该端点限额放宽到 **8MB**（≈6MB 二进制），其余 `/api/*` 仍 1MB。允许 MIME 白名单：`image/png|jpeg|webp|gif`、`application/pdf`、`application/msword`、`application/vnd.openxmlformats-officedocument.*`、`application/vnd.ms-excel`、`text/plain`；单文件 ≤6MB；`base64` 必须可通过 `Buffer.from(...,'base64')` 回环校验长度。**`application/zip` 已由 T-03 裁决禁用**（安全优先，避免可执行 / 压缩包绕过），不得加入白名单；白名单以 `phase1_decisions_20261205_v1.md` T-03 为准。
-> **下载权限（F-09 / D-09）**：`能下载 ⊆ 能查看`，且**必须先类型级、再实例级**（裁决链：`authorizeFileDownload` 内部先按 `attachments.refType` 找到档案类型并跑 `canArchive`，再判实例归属）。按 `refType` 分流：`archives` → `canArchive(role, archive.type)`（54 格，**不通过即 403**，含 `acceptance` 等业务角色「无」格的附件下载）；`directMessages` → 收发双方；`serviceChats` → 工单本人 / ADMIN；`dailyArchives` → 项目可见范围；`contracts|quotes|plans` → 流程参与方（定向判定，不套用档案 54 格）；已归档为 `archives` 记录的按 54 格。**类型级通过但实例归属不通过（他人 `fileId`、id 不存在）→ 404 `NOT_FOUND`**（与「文件不存在」响应一致，不泄露实例存在性）。两者不矛盾，顺序不得颠倒。
+> **上传设计口径（A-04）**：`POST /api/files/upload` 使用 **base64-in-JSON**，复用现有 `readBody` 的 `JSON.parse`；`server/index.js` 按路径白名单把该端点限额放宽到 **8MB**（≈6MB 二进制），其余 `/api/*` 仍 1MB。允许 MIME 白名单：`image/png|jpeg|webp|gif`、`application/pdf`、`application/msword`、`application/vnd.openxmlformats-officedocument.*`、`application/vnd.ms-excel`、`text/plain`；单文件 ≤6MB；`base64` 必须可通过 `Buffer.from(...,'base64')` 回环校验长度。**`application/zip` 已由 T-03 裁决禁用**（安全优先，避免可执行 / 压缩包绕过），不得加入白名单；
+
+> 白名单以 `phase1_decisions_20261205_v1.md` T-03 为准。 **下载权限（F-09 / D-09）**：`能下载 ⊆ 能查看`，且**必须先类型级、再实例级**（裁决链：`authorizeFileDownload` 内部先按 `attachments.refType` 找到档案类型并跑 `canArchive`，再判实例归属）。按 `refType` 分流：`archives` → `canArchive(role, archive.type)`（54 格，**不通过即 403**，含 `acceptance` 等业务角色「无」格的附件下载）；`directMessages` → 收发双方；`serviceChats` → 工单本人 / ADMIN；`dailyArchives` → 项目可见范围；`contracts|quotes|plans` → 流程参与方（定向判定，不套用档案 54 格）；已归档为 `archives` 记录的按 54 格。
+
+> **类型级通过但实例归属不通过（他人 `fileId`、id 不存在）→ 404 `NOT_FOUND`**（与「文件不存在」响应一致，不泄露实例存在性）。两者不矛盾，顺序不得颠倒。
 
 **server 层二进制分流骨架（伪代码，backend-engineer）**：
 
@@ -777,9 +769,9 @@ if (req.method === 'GET' && /^\/api\/files\/[A-Za-z0-9_-]+\/download$/.test(path
 | S-09 | 按施工计划表核实材料工程量并制定材料计划表 | `WF_11_MATERIAL_PLAN_READY` | C6（依赖 WF_10） |
 | S-10 | 形成项目开工报告后启动项目工程 | `WF_12_START_REPORT_READY` | **C2**（DRAFT→ACTIVE 仅 ADMIN） |
 
-> 项目主状态机（v1，冻结）`DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED` **不被子状态替代**；`WF_12` 达成后由 ADMIN 推进 `DRAFT→ACTIVE`（A-07）。子状态 `flowStates` 集合按 `projectId` 存一份，`flowSteps` 存逐步流水（含操作人、时间戳、产出物引用、审计 id）。门禁 C1~C8 在 `shared/flow.js` 内集中校验，违反时返回 `FLOW_STAGE_NOT_READY`(409) 并写审计拒绝留痕、状态不迁移。
->
-> **报价清单可见性（Q-16 / N-01 已裁决，见 `phase1_decisions_20261205_v1.md`）**：`quotes` **是定向流程单据、不属于 `budget` 档案、不受 54 格读矩阵裁剪**。EP-45~48 的 `items[].unitPrice` 与 `totalAmount` 仅对「**该报价单指定收发双方 + 本组 OWNER + ADMIN**」可见；非参与方 / 同组其他成员 / 跨组成员整单不可见（列表 0 条、单条按实例级 404）。`shapeRecord('quotes')` 只做脱敏、不做金额置空，**金额裁剪不得调用 `canArchive(role,'budget')`**。**EP-46 的 `archiveRef` 仅写脱敏摘要**（清单名称 / 条目数 / 版本 / 时间，禁止 `unitPrice`/`totalAmount`/收件人明细），完整清单只留 `quotes` 定向上下文、**不进 9 类档案库的 `documents`**（显式修订 D-06 归类，防止全员可读的 `documents` 把单价泄露给第三方、违反第 9 条）。SUPPLIER/CONTRACTOR 仍不能通过 `/api/archives?type=budget` 读工程预算档案；**54 格矩阵一格不改**。详见 §6.4 两条通道原则与 §5.1 `quotes` 行。
+> 项目主状态机（v1，冻结）`DRAFT→ACTIVE→COMPLETED→WARRANTY→CLOSED` **不被子状态替代**；`WF_12` 达成后由 ADMIN 推进 `DRAFT→ACTIVE`（A-07）。子状态 `flowStates` 集合按 `projectId` 存一份，`flowSteps` 存逐步流水（含操作人、时间戳、产出物引用、审计 id）。门禁 C1~C8 在 `shared/flow.js` 内集中校验，违反时返回 `FLOW_STAGE_NOT_READY`(409) 并写审计拒绝留痕、状态不迁移。 **报价清单可见性（Q-16 / N-01 已裁决，见 `phase1_decisions_20261205_v1.md`）**：`quotes` **是定向流程单据、不属于 `budget` 档案、不受 54 格读矩阵裁剪**。EP-45~48 的 `items[].unitPrice` 与 `totalAmount` 仅对「**该报价单指定收发双方 + 本组 OWNER + ADMIN**」可见；
+
+> 非参与方 / 同组其他成员 / 跨组成员整单不可见（列表 0 条、单条按实例级 404）。`shapeRecord('quotes')` 只做脱敏、不做金额置空，**金额裁剪不得调用 `canArchive(role,'budget')`**。**EP-46 的 `archiveRef` 仅写脱敏摘要**（清单名称 / 条目数 / 版本 / 时间，禁止 `unitPrice`/`totalAmount`/收件人明细），完整清单只留 `quotes` 定向上下文、**不进 9 类档案库的 `documents`**（显式修订 D-06 归类，防止全员可读的 `documents` 把单价泄露给第三方、违反第 9 条）。SUPPLIER/CONTRACTOR 仍不能通过 `/api/archives?type=budget` 读工程预算档案；**54 格矩阵一格不改**。详见 §6.4 两条通道原则与 §5.1 `quotes` 行。
 
 | # | API | 方法 | 入参 | 出参 `data` | 权限 | 同步/异步 | 错误码 | 幂等 |
 |---|---|---|---|---|---|---|---|---|
@@ -803,11 +795,12 @@ if (req.method === 'GET' && /^\/api\/files\/[A-Za-z0-9_-]+\/download$/.test(path
 ### 4.10 每日归档 / 封存 / 云端备份（EP-58 ~ EP-66、EP-86）
 
 > **每日归档覆盖率 100% 的实现保障（F-13 / AC-07）**：不依赖前端主动调用。后端在 `POST /api/service/chat`、`POST /api/messages`（含定向）、`POST /api/files/upload`（`category='PHOTO'|'DAILY'`）等写入路径**统一收口**调用 `flow.recordDaily(engine, ctx, {projectId, texts, photoFileIds})`，按 `projectId` + `date` 幂等追加到 `dailyArchives` 与 `archive/daily/＜projectId＞/＜yyyy-mm-dd＞/`（文字 JSON + 照片实体引用/复制），并触发 `BackupAdapter.put()`；EP-59 提供显式补归档与查询。
-> **封存顺序事务（A7 / D-07 / AC-08）**：`POST /api/archive/seal` 必须严格按 `① 校验资格+confirm → ② 生成 manifest + 写封存包到 archive/sealed/ 并 flush → ③ 写审计（失败即 422，且**不执行清空**）→ ④ 清空该项目原业务资料集合并 flush → ⑤ 写封存索引` 顺序；任一步异常立即中止且**不清空**。封存包 append-only，普通业务端点读取返回 `404 NOT_FOUND` 或 `410 SEALED`，仅 `/api/archive/index` 与审计端点可见。计时起点 = **组级 `groups.completedAt`**（管理员经 EP-86 把该组 `groupStatus` 推进到 `COMPLETED` 时写入），**每组独立、不因 `legacyProjectId` 复用而串组**；启动扫描 `scanSealCandidates(d, now)` + 管理员二次确认。
->
-> **N-02 修正（产品侧核对 / Q-17，Phase 2 必读）**：扫描主体是 **90 个 v2 `groups`**，**不是** L0 冻结的 `d.projects`（仅 2 条演示项目，且 v1 `RESOURCES.projects` 无 `completedAt` 字段，`monthsSince(undefined, now)` 为 NaN → 90 组永远不会被列为候选）。`projects` **仅作兼容演示映射，不作扫描 / 计时 / 清空源**。清空严格按 `projectId`（`PG-xxx`）隔离：只清 v2 集合中该组的数据，**绝不触碰 L0 冻结的 12 个键**（`users/sessions/customers/projects/progress/budgets/materials/changes/warranty/messages/shares/audit/counters），也不误伤其它 89 组。组级状态由 **EP-86**（仅 ADMIN）推进，复用 v1 `PROJECT_TRANSITIONS` 校验表，不新增状态机、不破坏 L0 契约。
->
-> **字段口径对齐（以裁决文件「补记」为准）**：`phase1_decisions_20261205_v1.md` Q-17 裁决早期的「`flowStates.completedAt`」表述，已由「补记：架构侧 EP-86 与 Q-16 的确认」**统一更正为 `groups.completedAt`**（同一语义：组级、每组独立、不依赖 v1 `projects`），**以 EP-86 为唯一判据**。`flowStates` 仅存 12 个流程子状态，`flowSteps.completedAt` 是流程步完成时间，二者**均不得**作为封存计时源，避免 Phase 3 按两个字段断言。
+
+>  **封存顺序事务（A7 / D-07 / AC-08）**：`POST /api/archive/seal` 必须严格按 `① 校验资格+confirm → ② 生成 manifest + 写封存包到 archive/sealed/ 并 flush → ③ 写审计（失败即 422，且**不执行清空**）→ ④ 清空该项目原业务资料集合并 flush → ⑤ 写封存索引` 顺序；任一步异常立即中止且**不清空**。封存包 append-only，普通业务端点读取返回 `404 NOT_FOUND` 或 `410 SEALED`，仅 `/api/archive/index` 与审计端点可见。计时起点 = **组级 `groups.completedAt`**（管理员经 EP-86 把该组 `groupStatus` 推进到 `COMPLETED` 时写入），**每组独立、不因 `legacyProjectId` 复用而串组**；启动扫描 `scanSealCandidates(d, now)` + 管理员二次确认。
+
+>  **N-02 修正（产品侧核对 / Q-17，Phase 2 必读）**：扫描主体是 **90 个 v2 `groups`**，**不是** L0 冻结的 `d.projects`（仅 2 条演示项目，且 v1 `RESOURCES.projects` 无 `completedAt` 字段，`monthsSince(undefined, now)` 为 NaN → 90 组永远不会被列为候选）。`projects` **仅作兼容演示映射，不作扫描 / 计时 / 清空源**。清空严格按 `projectId`（`PG-xxx`）隔离：只清 v2 集合中该组的数据，**绝不触碰 L0 冻结的 12 个键**（`users/sessions/customers/projects/progress/budgets/materials/changes/warranty/messages/shares/audit/counters），也不误伤其它 89 组。
+
+> 组级状态由 **EP-86**（仅 ADMIN）推进，复用 v1 `PROJECT_TRANSITIONS` 校验表，不新增状态机、不破坏 L0 契约。 **字段口径对齐（以裁决文件「补记」为准）**：`phase1_decisions_20261205_v1.md` Q-17 裁决早期的「`flowStates.completedAt`」表述，已由「补记：架构侧 EP-86 与 Q-16 的确认」**统一更正为 `groups.completedAt`**（同一语义：组级、每组独立、不依赖 v1 `projects`），**以 EP-86 为唯一判据**。`flowStates` 仅存 12 个流程子状态，`flowSteps.completedAt` 是流程步完成时间，二者**均不得**作为封存计时源，避免 Phase 3 按两个字段断言。
 
 | # | API | 方法 | 入参 | 出参 `data` | 权限 | 同步/异步 | 错误码 | 幂等 |
 |---|---|---|---|---|---|---|---|---|
@@ -1245,9 +1238,10 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 | 项目组 | 非 ADMIN 不下发他人 `userId` 全量（仅 `memberCount` + 本人角色摘要）【T-10】 | `shapeRecord('groups')`；成员明细走 EP-15/16 且限当前 `projectId` 上下文 |
 | 封存索引 | 非 ADMIN 仅摘要，不含内容 | `shapeRecord('sealedPackages')` |
 
-> **两条独立可见性通道（Q-16 / N-01 已裁决，见 `phase1_decisions_20261205_v1.md`）**：用户第 14 条约束的是**档案库里静态 `archives` 记录**的可见范围；`quotes` / `contracts` / `plans` 是**定向流程单据**，可见性由「定向收件人 / 参与方 + 本组 `projectId` 上下文」判定，**不受 54 格读矩阵裁剪**。二者不得互相套用：
-> ① **不得**用 54 格把被 `toUserIds` 指定的供应商 / 施工人员的报价 `unitPrice` 置 `null`（否则 S-05 / S-06 不可执行）；`shapeRecord('quotes')` 只做脱敏、不做金额置空，**金额裁剪不得调用 `canArchive(role,'budget')`**；单价仅「指定收发双方 + 本组 OWNER + ADMIN」可见；
+> **两条独立可见性通道（Q-16 / N-01 已裁决，见 `phase1_decisions_20261205_v1.md`）**：用户第 14 条约束的是**档案库里静态 `archives` 记录**的可见范围；`quotes` / `contracts` / `plans` 是**定向流程单据**，可见性由「定向收件人 / 参与方 + 本组 `projectId` 上下文」判定，**不受 54 格读矩阵裁剪**。二者不得互相套用： ① **不得**用 54 格把被 `toUserIds` 指定的供应商 / 施工人员的报价 `unitPrice` 置 `null`（否则 S-05 / S-06 不可执行）；`shapeRecord('quotes')` 只做脱敏、不做金额置空，**金额裁剪不得调用 `canArchive(role,'budget')`**；单价仅「指定收发双方 + 本组 OWNER + ADMIN」可见；
+
 > ② **不得**用「参与过流程」为由，让 SUPPLIER / CONTRACTOR 通过 `/api/archives?type=budget` 读到 `budget` 工程预算档案（该格仍为「无」，类型级 403）；
+
 > ③ **显式修订 D-06 归类**：完整清单（含单价）只保留在 `quotes` 定向上下文，**不进 9 类档案库的 `documents`**；EP-46 的 `archiveRef:{type:'documents'}` 仅允许写**脱敏摘要**（清单名称 / 条目数 / 版本 / 时间，**禁止 `unitPrice`、`totalAmount`、收件人明细**）用于流程留痕，不构成绕过 54 格或第 9 条定向隔离的旁路；
 > ④ 同一产出物**归档为 `archives` 记录后**才切换到 54 格判定；**54 格矩阵本身一格不改**（D-03 仍生效，`budget` 仍仅 ADMIN/OWNER/DESIGN 可读）。
 > 本原则为**已生效裁决**，非「裁决前默认」；`shapeRecord` 的 v2 分支对 `resource==='quotes'` 只做手机号 / 证件号脱敏。
@@ -1496,4 +1490,6 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 
 ---
 
-> **交付声明**：本文逐条承接 `docs/需求纪要_20261205_v1.md` 第 1~15 条与 A1~A8，并以 `docs/phase1_decisions_20261205_v1.md` 为**唯一裁决索引**（D-01 已补裁采纳 A+、D-02~D-09 生效、Q-16/Q-17 补裁、T-01~T-18 全部裁决、A+ 接受条件）。§4 共 86 条 API 行（含 Q-17 落地的 EP-86 组级状态推进端点），覆盖主理人清单全部端点与文件边界冻结表；§2 明确「扩展既有 `/api/*`、不新增 `/api/v2/*` 前缀」及 17 项回归不可破坏清单。已按裁决完成三项收口：**Q-17/N-02**（封存以 90 个 `groups` 为扫描 / 计时 / 清空主体，`groups.completedAt` 为唯一判据，按 `projectId` 隔离清空、不动 L0 冻结集合与其它 89 组）、**Q-16/N-01**（`quotes` 为定向流程单据不受 54 格裁剪，完整清单不进 `documents`，EP-46 `archiveRef` 仅脱敏摘要，54 格一格不改）、**D-09/N-03**（越权码按权限层级二分：类型级 403 / 实例级 404，先类型级再实例级，R-13 对 23 个「无」格附件断言 403）。本文 §9 的【待确认 T-xx】与所有「待裁决 / 裁决前默认」措辞均为架构侧历史默认假设的记录，**不再是待办项**，实现与用例一律按裁决执行。未写代码、未改任何实现文件、未引入外部依赖；性能与工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。
+> **交付声明**：本文逐条承接 `docs/需求纪要_20261205_v1.md` 第 1~15 条与 A1~A8，并以 `docs/phase1_decisions_20261205_v1.md` 为**唯一裁决索引**（D-01 已补裁采纳 A+、D-02~D-09 生效、Q-16/Q-17 补裁、T-01~T-18 全部裁决、A+ 接受条件）。§4 共 86 条 API 行（含 Q-17 落地的 EP-86 组级状态推进端点），覆盖主理人清单全部端点与文件边界冻结表；§2 明确「扩展既有 `/api/*`、不新增 `/api/v2/*` 前缀」及 17 项回归不可破坏清单。
+
+> 已按裁决完成三项收口：**Q-17/N-02**（封存以 90 个 `groups` 为扫描 / 计时 / 清空主体，`groups.completedAt` 为唯一判据，按 `projectId` 隔离清空、不动 L0 冻结集合与其它 89 组）、**Q-16/N-01**（`quotes` 为定向流程单据不受 54 格裁剪，完整清单不进 `documents`，EP-46 `archiveRef` 仅脱敏摘要，54 格一格不改）、**D-09/N-03**（越权码按权限层级二分：类型级 403 / 实例级 404，先类型级再实例级，R-13 对 23 个「无」格附件断言 403）。本文 §9 的【待确认 T-xx】与所有「待裁决 / 裁决前默认」措辞均为架构侧历史默认假设的记录，**不再是待办项**，实现与用例一律按裁决执行。未写代码、未改任何实现文件、未引入外部依赖；性能与工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。
