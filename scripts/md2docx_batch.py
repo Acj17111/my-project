@@ -93,6 +93,14 @@ CACHE_PATH = os.path.join(CACHE_DIR, 'md2docx_cache.json')
 CACHE_VERSION = 1
 USE_CACHE = True
 
+# 【2026-12-28 方案 B】转换逻辑版本号（取代「缓存 key 里的本脚本 sha1」）：
+#   以前 key = md_sha1:本脚本文件 sha1[:12]，改一行注释（甚至改插件路径）都会让
+#   291 条 key 全失配、要再一次性回写。现在 key = md_sha1:CACHE_CONV_VERSION：
+#     · 改注释/结构/路径等「不影响转换结果」的改动 → 版本号不变 → 缓存照常命中
+#     · 改了真正影响转换产物的逻辑 → 把版本号 +1，缓存自动整体失效重建
+#   check_changed_docs_content.py 的 _md2docx_cache_hit 也通过 import 读这个常量。
+CACHE_CONV_VERSION = '1-20261228'
+
 # 批量模式（--all-a-b）要**跳过**的文件：docs/ 下除这些之外的所有 *.md 都转。
 # 注意：这**不是**一份「A+B 名单」白名单，而是黑名单。历史命名沿用至今。
 EXCLUDE = {
@@ -703,12 +711,11 @@ def _sha1_file(path):
 
 
 def _cache_key(md_path):
-    """缓存键 = md 内容 sha1 + 本脚本自身 sha1（改脚本即失效，不返回旧结果）。"""
+    """缓存键 = md 内容 sha1 + CACHE_CONV_VERSION（改逻辑改版本号即失效）。"""
     md_sha = _sha1_file(md_path)
     if not md_sha:
         return None
-    self_sha = _sha1_file(os.path.abspath(__file__)) or '0'
-    return md_sha + ':' + self_sha[:12]
+    return md_sha + ':' + CACHE_CONV_VERSION
 
 
 def _load_cache():
@@ -763,8 +770,7 @@ def build(md_path, do_convert=True, use_cache=None):
     if use_cache is None:
         use_cache = USE_CACHE
     _md_sha = _sha1_file(md_path)
-    _self_sha = _sha1_file(os.path.abspath(__file__)) or '0'
-    _ckey = (_md_sha + ':' + _self_sha[:12]) if _md_sha else None
+    _ckey = (_md_sha + ':' + CACHE_CONV_VERSION) if _md_sha else None
     if use_cache and _ckey and os.path.exists(docx_path):
         _cache = _load_cache()
         _ent = _cache.get(name)

@@ -966,6 +966,20 @@ def _acquire_lock():
 #   · 命中但 missing > 0  → 仍走原 check_one（entity 豁免要 entity_* 原料，缓存里没有）
 #   · 未命中 / 缓存缺失   → 照常 check_one
 # 这样 --all 兜底（无 docs 改动时全量）能复用上次转换结果，秒级完成。
+def _conv_version():
+    """从 md2docx_batch.py 源码读 CACHE_CONV_VERSION（方案 B 的缓存引擎版本）。
+
+    与「key 里改用版本号取代脚本 sha1」配套：读 md2docx_batch.py 里的常量，
+    不 import（避免副作用）。读不到返回空串（该条不命中、走 check_one）。
+    """
+    try:
+        src = io.open(CONVERTER, encoding='utf-8', errors='replace').read()
+    except Exception:
+        return ''
+    m = re.search(r"^CACHE_CONV_VERSION\s*=\s*[\"']([^\"']+)[\"']", src, re.M)
+    return m.group(1) if m else ''
+
+
 def _md2docx_cache_candidates():
     """按优先级返回 md2docx 缓存候选路径：env → D:\\cache 默认 → 旧位置。"""
     cands = []
@@ -994,12 +1008,14 @@ def _md2docx_cache_hit(rel_path):
     ent = c.get(name)
     if not isinstance(ent, dict) or ent.get('v') != 1:
         return None
+    # 【2026-12-28 方案 B】key 的引擎段从「本脚本 sha1[:12]」改读 CACHE_CONV_VERSION
+    #   （md2docx_batch.py 里的常量）。不再按脚本文件哈希比，改注释/结构不影响缓存命中。
     try:
         md_sha = _file_sig(os.path.join(ROOT, rel_path)).split(':', 1)[1]
-        self_sha = hashlib.sha1(open(CONVERTER, 'rb').read()).hexdigest()[:12]
+        conv_ver = _conv_version()
     except Exception:
         return None
-    if ent.get('key') != md_sha + ':' + self_sha:
+    if ent.get('key') != md_sha + ':' + conv_ver:
         return None
     docx = os.path.join(DOCS, name + '.docx')
     if not os.path.exists(docx):
