@@ -791,6 +791,30 @@ def check_one(rel_path):
             # 原本没有 docx（未生成三件套），删掉本次临时产物
             os.remove(target_docx)
 
+        # 2026-12-28：还原 docx 后回写 md2docx 缓存 docx_sha1。
+        # 上面 convert 会把本次临时 docx 的 sha1 写进 md2docx 缓存，随后 shutil.move
+        # 把仓库版 docx 换回来 → 缓存 docx_sha1 与现 docx 天然失配（_md2docx_cache_hit
+        # 恒不命中、--all 每轮白跑几百份）。这里只把该字段改回还原后 docx 的 sha1，
+        # 不改 key（key 是 md_sha1:脚本sha，本次转换本就按它成功），原子写、异常吞掉。
+        if backup and os.path.exists(target_docx):
+            try:
+                _cur_sha = hashlib.sha1(open(target_docx, 'rb').read()).hexdigest()
+                for _cf in _md2docx_cache_candidates():
+                    if not os.path.exists(_cf):
+                        continue
+                    try:
+                        with open(_cf, 'r', encoding='utf-8') as _f:
+                            _mc = json.load(_f) or {}
+                    except Exception:
+                        continue
+                    _e = _mc.get(name)
+                    if isinstance(_e, dict) and _e.get('docx_sha1') != _cur_sha:
+                        _e['docx_sha1'] = _cur_sha
+                        _save_cache(_cf, _mc)
+                    break
+            except Exception:
+                pass
+
         return {
             'path': rel_path,
             'missing': missing,
