@@ -42,9 +42,11 @@ JSON=0
 SKIP_ALL=0
 COMMITS=""
 # ⑤ 全量复核白名单：这些补录提交的「有问题」是已知历史遗留（重跑第④项会随 HEAD 前进而变红），不计失败。
-#   默认：d6557ff —— ci-fd52466 时间戳副本报告（第④项 pushstate sha 与报告名 sha 不一致，用户已确认不处理）。
+#   默认两条已知历史遗留：
+#     · d6557ff —— ci-fd52466 时间戳副本报告（pushstate sha 与报告名 sha 不一致）
+#     · 6e5d673 —— ci-fb6e082 连推补生成报告（生成时 HEAD 已到 501b4ff，第④项 pushstate 记的是运行时 HEAD，必红）
 #   可用 --allow-bad <sha...> 覆盖；--no-allow-bad 清空（严格模式，任何「有问题」都判 FAIL）。
-ALLOW_BAD="d6557ff"
+ALLOW_BAD="d6557ff 6e5d673"
 ALLOW_BAD_SET=0
 
 while [ $# -gt 0 ]; do
