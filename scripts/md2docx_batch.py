@@ -835,6 +835,20 @@ def build(md_path, do_convert=True, use_cache=None):
         except Exception as e:
             print('      WPS C5/C7 规范失败:', type(e).__name__, e)
 
+    # 【2026-12-28】拆超长「代码块型」段落：md 里整段 JSON 之类代码块会被 convert_doc
+    #   写成一个 <w:p>（行间用 <w:br w:type="textWrapping"/> 换行，纯文本可达 1500+ 字）。
+    #   html-review 的 TQ-01 只查 <p> 不查 table.code 单元格，所以门禁不报；
+    #   但 docx 层面它是一个超长段落。这里按 <w:br/> 拆成多段（每段一行为 <w:p>，
+    #   继承原 pPr，视觉不变），让单段文本降到 ≤500 字。见 fix_docx_long_code_paragraphs_20261228.py。
+    if _conv_ok and os.path.exists(docx_path):
+        try:
+            from fix_docx_long_code_paragraphs_20261228 import rewrite as _fix_long
+            _st_long, _msg_long = _fix_long(docx_path)
+            if _st_long == 'fixed':
+                print('      超长代码段拆段:', _msg_long)
+        except Exception as e:
+            print('      超长代码段拆段失败:', type(e).__name__, e)
+
     # 解析转换器自带的 verify，拿到「标题样式绑定 / 目录域 / 内容缺失」
     verify = {}
     try:
