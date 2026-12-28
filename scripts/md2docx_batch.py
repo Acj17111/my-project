@@ -39,7 +39,7 @@ import hashlib
 ROOT = r'D:\workbuddy\2026-11-13-19-31-51'
 DOCS = os.path.join(ROOT, 'docs')
 OUT = os.path.join(ROOT, 'output', 'md2docx')
-PLUGIN = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\workbuddy-docx\5.12.3-wb.45538627.gecf7b820.hab444e380f8a'
+PLUGIN = r'C:\Users\Administrator\.workbuddy\plugins\cache\workbuddy-builtin\workbuddy-docx\5.13.2-wb.46730741.g396a5079.h9939c5411d88'
 
 # convert_doc 失败重试（2026-12-23 新增）：默认失败后重试 1 次，间隔 3 秒。
 # 可在 CLI 用 --retry N / --retry-wait S 覆盖；0 = 不重试（旧行为）。
@@ -154,8 +154,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -522,23 +522,34 @@ def convert(md_path, toc_pages=None):
         parts.append('<nav class="doc-toc" aria-label="文档目录">')
         parts.append('<p class="toc-title">目录</p>')
         parts.append('<ol class="toc-list">')
+        # 【2026-12-28】子条目（h2）放进父条目 <li> 内：<li><a>父</a><ol class="toc-list">
+        #   <li><a>子</a></li></ol></li>。两种老写法会被 verify_output 5.13.x 拦：
+        #   ① <li><ol class="toc-list"> 容器（无 href）当兄弟 → entries(7) > links(6) 报 S-2；
+        #   ② <li> 里带 <span class="toc-pg"> 页码 → 特征串「标题+页码」拼一起与 docx 对不上报 C-1。
+        #   父 li 内含子列表时 entries==links（父+子各 1 个 li 且都有 href），PAGEREF 也能全部生成。
         open_sub = False
+        open_li = False
         for lv, txt, anc in toc:
             tag = norm(lv)
             pg = (toc_pages or {}).get(anc)
             pg_html = f'<span class="toc-pg">{pg}</span>' if pg else ''
             if tag == 'h1':
                 if open_sub:
-                    parts.append('</ol></li>')
+                    parts.append('</ol>')
                     open_sub = False
-                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}</li>')
+                if open_li:
+                    parts.append('</li>')
+                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}')
+                open_li = True
             elif tag == 'h2':
                 if not open_sub:
-                    parts.append('<li><ol class="toc-list">')
+                    parts.append('<ol class="toc-list">')
                     open_sub = True
                 parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}</li>')
         if open_sub:
-            parts.append('</ol></li>')
+            parts.append('</ol>')
+        if open_li:
+            parts.append('</li>')
         parts.append('</ol>')
         parts.append('</nav>')
         parts.append('</section>')
