@@ -180,6 +180,9 @@ code {
 <li><a href="#section-6">六、状态</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">七、复跑命令（参考）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">八、本轮提交说明（入库汇总）</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-9">补记：第八节入库后的两次提交</a><span class="toc-pg">1</span></li>
+</ol></li>
 </ol>
 </nav>
 </section>
@@ -252,6 +255,14 @@ node scripts/ci_post_push_check.mjs --no-report<br>node scripts/verify_injection
 <p>本轮（<code>062038a</code> → <code>5dd30fe</code>，共 14 个提交）新增两份文档并入库：</p>
 <ul><li><strong>说明《8bcee2a 与 58bfa5e 同属 toc-pg 回填批次》</strong>：逐行核对两次提交的 html 改动，确认同为目录 <code>toc-pg</code> 页码回填（非 <code>toc-pg</code> 变化行 0）；不合并、不改写历史（两者均已推送、中间隔 26 个提交）；md <code>a21dce6</code>，docx/pdf/html <code>9c1030a</code>，ci 补录 <code>7205698</code> / <code>fe943c5</code>。</li><li><strong>提交说明《pre-push 重跑（fe943c5）》</strong>（本文）：<code>ci_post_push_check</code> 6 PASS / 0 FAIL / 1 SKIP（docs 因改动不在 <code>docs/</code> 下按预期跳过）；injection S1–S7 全 PASS；docs 组按整轮范围（<code>--base 062038a --after fe943c5</code>）补跑 PASS，无漏检；md <code>423323d</code>，docx/pdf <code>9e73b47</code>，html <code>d3ec3c5</code> / <code>3081e2d</code>；补「文档版本 v1 · 2026-12-28（对应 <code>3e5dfcf</code>）」于 <code>0cb3b2e</code>。</li></ul>
 <p>每次实质提交均由 <code>git pb origin main</code> 自动补录 <code>ci-*.json</code> 并经六步核对（✓ 补录合规）；<code>HEAD = origin/main = 5dd30fe</code>，工作区干净。</p>
+<h2 id="section-9">补记：第八节入库后的两次提交</h2>
+<table>
+<thead><tr><th>提交</th><th>时间</th><th>标题</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>ef321eb</code></td><td>08:57:06</td><td><code>docs: 提交说明补第八节「本轮提交说明（入库汇总）」</code></td><td>本 md +9 行（第八节）；pre-push 7 PASS / 0 FAIL / 0 SKIP；ci 补录 <code>f13b02d</code></td></tr>
+<tr><td><code>7acf81a</code></td><td>08:59:54</td><td><code>docs: 重转提交说明 docx/pdf/HTML（含第八节入库汇总，md ef321eb 同步）</code></td><td>同名 docx（13,561→14,311 B）、pdf（156,293→167,071 B）、md2docx html（+5 行，转 CRLF）；pre-push 6 PASS / 0 FAIL / 1 SKIP；ci 补录 <code>d7f35da</code></td></tr>
+</tbody></table>
+<p>至此 <code>HEAD = origin/main = d7f35da</code>，工作区干净，待入库 0 份。</p>
 </section>
 </body>
 </html>
