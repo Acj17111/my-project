@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>说明 · 8bcee2a 与 58bfa5e 同属 toc-pg 回填批次（2026-12-28）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol { padding-left: 1.6em; }
+.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">说明 · 8bcee2a 与 58bfa5e 同属 toc-pg 回填批次（2026-12-28）</p>
+<p class="cover-meta">编制日期：2026-12-28</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">二、两次提交的改动清单</a><span class="toc-pg">1</span></li>
+<li><ol class="toc-list">
+<li><a href="#section-3">8bcee2a（2026-12-27 15:28:25）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">58bfa5e（2026-12-28 06:34:06）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">交集与独有</a><span class="toc-pg">1</span></li>
+</ol></li>
+<li><a href="#section-6">三、验证（为什么说是同一批次）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">四、为什么不合并</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">五、状态与参考</a><span class="toc-pg">1</span></li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更日期</td><td>2026-12-28</td></tr>
+<tr><td>主题</td><td>两次已推送提交（<code>8bcee2a</code>、<code>58bfa5e</code>）的 html 改动同源：都是目录 <code>toc-pg</code> 页码回填</td></tr>
+<tr><td>结论</td><td><strong>两份提交同属 toc-pg 回填批次</strong>；性质相同、先后不同，不合并、不改写历史（方案 A）</td></tr>
+<tr><td>涉及提交</td><td><code>8bcee2a</code>（12-27 15:28）、<code>58bfa5e</code>（12-28 06:34）</td></tr>
+<tr><td>是否改 git 历史</td><td>否（两个提交都在 <code>origin/main</code>，中间隔 26 个提交；squash 需强推并改写 33 个提交 → 不做）</td></tr>
+<tr><td>当前状态</td><td><code>HEAD = origin/main = 062038a</code>；工作区干净；待入库 0 份</td></tr>
+</tbody></table>
+<h1 id="section-1">一、一句话结论</h1>
+<p><code>8bcee2a</code>（5 个 html）与 <code>58bfa5e</code>（8 个 html + 282 个 docx）里涉及 html 的改动<strong>是同一类</strong>：</p>
+<ul><li>改动内容都是目录条目末尾追加页码 span：<code>&lt;li&gt;&lt;a href="#section-N"&gt;标题&lt;/a&gt;</code> → <code>&lt;li&gt;&lt;a href="#section-N"&gt;标题&lt;/a&gt;&lt;span class="toc-pg"&gt;1&lt;/span&gt;&lt;/li&gt;</code>；</li><li>两份提交的 html 差异行逐条核对后，<strong>非 <code>toc-pg</code> 的变化行为 0</strong>（见 §三 验证）；</li><li>二者区别只在时间与范围：<code>8bcee2a</code> 是 12-27 的"补 5 份"，<code>58bfa5e</code> 是 12-28 的"全量重转 282 docx + 8 html"。</li></ul>
+<h1 id="section-2">二、两次提交的改动清单</h1>
+<h2 id="section-3">8bcee2a（2026-12-27 15:28:25）</h2>
+<p>标题：<code>docs: 补齐 5 份 md2docx 中间 HTML（toc-pg 页码，与 ad21591 docx 同源）</code></p>
+<table>
+<thead><tr><th>html</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>48屏真实浏览器渲染验证报告_20261208_v1.html</code></td><td>18+ / 18−</td></tr>
+<tr><td><code>57席编制明细_从48屏反推_20261207_v1.html</code></td><td>27+ / 27−</td></tr>
+<tr><td><code>P2-1评估_魔数10改为null_20261208_v1.html</code></td><td>9+ / 9−</td></tr>
+<tr><td><code>phase1_decisions_20261205_v1.html</code></td><td>19+ / 19−</td></tr>
+<tr><td><code>反向验证_固定动作与检查清单_20261211.html</code></td><td>18+ / 18−</td></tr>
+</tbody></table>
+<p>合计 5 个文件、+91 / −91。</p>
+<h2 id="section-4">58bfa5e（2026-12-28 06:34:06）</h2>
+<p>标题：<code>docs: 全量重转 282 份 docx 与 8 份 md2docx HTML（预热缓存对齐，B 方案）</code></p>
+<table>
+<thead><tr><th>html</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>48屏真实浏览器渲染验证报告_20261208_v1.html</code></td><td>18+ / 18−</td></tr>
+<tr><td><code>57席编制明细_从48屏反推_20261207_v1.html</code></td><td>27+ / 27−</td></tr>
+<tr><td><code>T6阻塞说明_P2P4_20261225_v1.html</code></td><td>16+ / 16−</td></tr>
+<tr><td><code>WPS主链8提交清单_20261225_v1.html</code></td><td>5+ / 5−</td></tr>
+<tr><td><code>变更说明_md2docx目录回填页码_20261223_v1.html</code></td><td>7+ / 7−</td></tr>
+<tr><td><code>补推记录_ff36f42_20261226_v1.html</code></td><td>5+ / 5−</td></tr>
+<tr><td><code>门禁检查摘要_20261225_v1.html</code></td><td>4+ / 4−</td></tr>
+<tr><td><code>门禁检查汇报_20261225_v1.html</code></td><td>5+ / 5−</td></tr>
+</tbody></table>
+<p>合计 290 个文件 = 282 个 <code>docs/<em>.docx</code> + 8 个 <code>output/md2docx/</em>.html</code>，+87 / −87（文本行全在 html）。</p>
+<h2 id="section-5">交集与独有</h2>
+<table>
+<thead><tr><th>类别</th><th>文件</th></tr></thead>
+<tbody>
+<tr><td>两次都改（2 份）</td><td><code>48屏真实浏览器渲染验证报告</code>、<code>57席编制明细_从48屏反推</code></td></tr>
+<tr><td>仅 <code>8bcee2a</code>（3 份）</td><td><code>P2-1评估_魔数10改为null</code>、<code>phase1_decisions</code>、<code>反向验证_固定动作与检查清单</code></td></tr>
+<tr><td>仅 <code>58bfa5e</code>（6 份 html）</td><td><code>T6阻塞说明_P2P4</code>、<code>WPS主链8提交清单</code>、<code>变更说明_md2docx目录回填页码</code>、<code>补推记录_ff36f42</code>、<code>门禁检查摘要</code>、<code>门禁检查汇报</code></td></tr>
+</tbody></table>
+<h1 id="section-6">三、验证（为什么说是同一批次）</h1>
+<table>
+<thead><tr><th>验证</th><th>方法</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>8bcee2a</code> html 改动性质</td><td><code>git show 8bcee2a -- 'output/md2docx/*.html'</code> 过滤非 toc-pg 行</td><td>无（除 <code>toc-pg</code> 与 <code>&lt;/li&gt;</code> 旧行外 0 行其它变化）</td></tr>
+<tr><td><code>58bfa5e</code> html 改动性质</td><td>同上</td><td>0 行其它变化</td></tr>
+<tr><td>逐提交行数</td><td><code>git show --numstat</code></td><td><code>8bcee2a</code> 5 文件 +91/−91；<code>58bfa5e</code> 290 文件 +87/−87</td></tr>
+<tr><td>对应补录报告</td><td><code>output/post_push/ci-8bcee2a.json</code>、<code>ci-58bfa5e.json</code></td><td>均为 <code>pass 6 / fail 0 / skip 1</code>（docs 组按预期 SKIP）</td></tr>
+<tr><td>拓扑关系</td><td><code>git merge-base --is-ancestor 8bcee2a 58bfa5e</code></td><td><code>8bcee2a</code> 为 <code>58bfa5e</code> 祖先（先 8bcee2a、后 58bfa5e）</td></tr>
+<tr><td>中间提交</td><td><code>git rev-list --count 8bcee2a..58bfa5e</code></td><td>26 个提交（到 HEAD 33 个，含 17 个 <code>ci:</code> 报告提交）</td></tr>
+</tbody></table>
+<h1 id="section-7">四、为什么不合并</h1>
+<ul><li>两个提交都已推送到 <code>origin/main</code>；git 无法把<strong>不相邻</strong>的两个已推送提交直接合成一个。</li><li>合并只能靠 <strong>squash + 强推</strong>：要改写 <code>8bcee2a..58bfa5e</code> 的 26 个提交（连同 8bcee2a 共 33 个到 HEAD），其中 17 个是 <code>ci-*.json</code> 报告提交（文件名里的 sha 也会全对不上）。</li><li>属于「改写已推送历史」的破坏性操作 → 按协作铁律须用户明确确认；本次用户选择 <strong>方案 A：不动历史</strong>。</li></ul>
+<h1 id="section-8">五、状态与参考</h1>
+<ul><li>当前：<code>HEAD = origin/main = 062038a</code>，工作区干净，待入库报告 0 份。</li><li>查看证据：</li><li><code>git show --numstat 8bcee2a -- 'output/md2docx/*.html'</code></li><li><code>git show --numstat 58bfa5e -- 'output/md2docx/*.html'</code></li><li><code>git merge-base --is-ancestor 8bcee2a 58bfa5e &amp;&amp; echo ancestor</code></li><li><code>git rev-list --count 8bcee2a..HEAD</code></li></ul>
+</section>
+</body>
+</html>
