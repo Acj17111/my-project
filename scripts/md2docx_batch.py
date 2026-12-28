@@ -99,7 +99,7 @@ USE_CACHE = True
 #     · 改注释/结构/路径等「不影响转换结果」的改动 → 版本号不变 → 缓存照常命中
 #     · 改了真正影响转换产物的逻辑 → 把版本号 +1，缓存自动整体失效重建
 #   check_changed_docs_content.py 的 _md2docx_cache_hit 也通过 import 读这个常量。
-CACHE_CONV_VERSION = '1-20261228'
+CACHE_CONV_VERSION = '2-20261228'
 
 # 批量模式（--all-a-b）要**跳过**的文件：docs/ 下除这些之外的所有 *.md 都转。
 # 注意：这**不是**一份「A+B 名单」白名单，而是黑名单。历史命名沿用至今。
@@ -289,9 +289,21 @@ def md_inline(s):
     # 而 verify 特征（unescape 一层）拿到的是 "&nbsp;" 字面 → 与 docx 的 \xa0 对不上，误报 C-1。
     # 这里把被转义的常见实体还原为真实体（&nbsp; 等），与源 md 意图一致。
     s = re.sub(r'&amp;(nbsp|amp|lt|gt|quot);', r'&\1;', s)
-    s = re.sub(r'`([^`]+)`', r'<code>\1</code>', s)
+    # 【2026-12-28 修星号 bug】行内代码 `<...>` 先转成 <code>，但后面的强调正则
+    #   不排除 <code>…</code> 内部：`docs/*.docx` 的星号会被当成 md 斜体标记配成一对
+    #   （docs/<em>.docx … output/md2docx/</em>.html，星号被吃掉）。
+    #   做法：先把 code 段换成占位符（\\x00n\x00），强调替换完再还原。
+    _codes = []
+
+    def _stash_code(m):
+        _codes.append(m.group(1))
+        return '\x00code%d\x00' % (len(_codes) - 1)
+
+    s = re.sub(r'`([^`]+)`', _stash_code, s)
     s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
     s = re.sub(r'(?<!\*)\*([^*\n]+)\*(?!\*)', r'<em>\1</em>', s)
+    for _i, _c in enumerate(_codes):
+        s = s.replace('\x00code%d\x00' % _i, '<code>%s</code>' % _c)
     return s
 
 

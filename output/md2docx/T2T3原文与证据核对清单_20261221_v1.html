@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,18 +172,22 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、总览</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、T2 · 取费设计稿 docx 补齐</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、总览</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、T2 · 取费设计稿 docx 补齐</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">2.1 回写原文（逐条摘录）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">2.2 落地证据</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-5">三、T3 · 取费 rateBasis 复核关闭</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-5">三、T3 · 取费 rateBasis 复核关闭</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">3.1 回写原文（逐条摘录）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">3.2 落地证据</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-8">四、结论</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-8">四、结论</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -210,12 +214,12 @@ code {
 <table>
 <thead><tr><th>文档</th><th>位置</th><th>原文</th></tr></thead>
 <tbody>
-<tr><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code></td><td>§三 裁决记录「补充（2026-12-21）」表</td><td><code>| T2 | 取费设计稿 docx 补齐 | 已提前闭环（b2e0ee7）| <strong>维持暂缓</strong>（已完成的交付保留、不改动）| 用户（项目主理人）|</code></td></tr>
+<tr><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code></td><td>§三 裁决记录「补充（2026-12-21）」表</td><td><code>| T2 | 取费设计稿 docx 补齐 | 已提前闭环（b2e0ee7）| **维持暂缓**（已完成的交付保留、不改动）| 用户（项目主理人）|</code></td></tr>
 <tr><td>同上</td><td>§三 表下注</td><td>「T2/T3 的『维持暂缓』<strong>不是回滚</strong>：已交付的 docx（<code>b2e0ee7</code>）与 <code>FEE_BASE_BASIS</code>（<code>ac24a89</code>）保持原样，只是不再推进后续动作、不改判为新的最终状态。」</td></tr>
-<tr><td><code>docs/待人工确认清单_T4T5T6裁决_20261221_v1.md</code></td><td>§三 补充确认表</td><td><code>| T2 | 取费设计稿 docx 补齐 | 已提前闭环（b2e0ee7）| <strong>维持暂缓</strong> | … | docx 19,140 字节已交付，保留原样 |</code></td></tr>
+<tr><td><code>docs/待人工确认清单_T4T5T6裁决_20261221_v1.md</code></td><td>§三 补充确认表</td><td><code>| T2 | 取费设计稿 docx 补齐 | 已提前闭环（b2e0ee7）| **维持暂缓** | … | docx 19,140 字节已交付，保留原样 |</code></td></tr>
 <tr><td>同上</td><td>§四 变更边界</td><td><code>| T2 取费设计稿 docx | ⏸ 已按「维持暂缓」回写 | 上一阶段已闭环（b2e0ee7）；交付保留、不再推进 |</code></td></tr>
-<tr><td><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code></td><td>§4 汇总表</td><td>T2 当前状态：<code>⏸ <strong>维持暂缓</strong>（2026-12-21 回写；docx 已交付保留）</code></td></tr>
-<tr><td><code>docs/AI预算员计划_进度总结_T1-T6_20261221_v1.md</code></td><td>§一 总表 / §三</td><td>T2 状态：<code>⏸ <strong>维持暂缓</strong>（原 ✅ 闭环）</code>；§三 注「T2、T3 亦按『维持暂缓』一并回写——<strong>交付保留、不改动、不再推进</strong>（不是回滚）」</td></tr>
+<tr><td><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code></td><td>§4 汇总表</td><td>T2 当前状态：<code>⏸ **维持暂缓**（2026-12-21 回写；docx 已交付保留）</code></td></tr>
+<tr><td><code>docs/AI预算员计划_进度总结_T1-T6_20261221_v1.md</code></td><td>§一 总表 / §三</td><td>T2 状态：<code>⏸ **维持暂缓**（原 ✅ 闭环）</code>；§三 注「T2、T3 亦按『维持暂缓』一并回写——<strong>交付保留、不改动、不再推进</strong>（不是回滚）」</td></tr>
 </tbody></table>
 <h2 id="section-4">2.2 落地证据</h2>
 <table>
@@ -233,12 +237,12 @@ code {
 <table>
 <thead><tr><th>文档</th><th>位置</th><th>原文</th></tr></thead>
 <tbody>
-<tr><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code></td><td>§三「补充（2026-12-21）」表</td><td><code>| T3 | 取费 rateBasis 复核关闭 | 已提前闭环（ac24a89）| <strong>维持暂缓</strong>（已完成的交付保留、不改动）| 用户（项目主理人）|</code></td></tr>
+<tr><td><code>docs/AI预算员边界复核立项_20261220_v1.md</code></td><td>§三「补充（2026-12-21）」表</td><td><code>| T3 | 取费 rateBasis 复核关闭 | 已提前闭环（ac24a89）| **维持暂缓**（已完成的交付保留、不改动）| 用户（项目主理人）|</code></td></tr>
 <tr><td>同上</td><td>§三 表下注</td><td>「…<code>FEE_BASE_BASIS</code>（<code>ac24a89</code>）保持原样，只是不再推进后续动作、不改判为新的最终状态。」</td></tr>
-<tr><td><code>docs/待人工确认清单_T4T5T6裁决_20261221_v1.md</code></td><td>§三 补充确认表</td><td><code>| T3 | 取费 rateBasis 复核关闭 | 已提前闭环（ac24a89）| <strong>维持暂缓</strong> | … | FEE_BASE_BASIS 已落地，保留原样 |</code></td></tr>
+<tr><td><code>docs/待人工确认清单_T4T5T6裁决_20261221_v1.md</code></td><td>§三 补充确认表</td><td><code>| T3 | 取费 rateBasis 复核关闭 | 已提前闭环（ac24a89）| **维持暂缓** | … | FEE_BASE_BASIS 已落地，保留原样 |</code></td></tr>
 <tr><td>同上</td><td>§四 变更边界</td><td><code>| T3 取费 rateBasis | ⏸ 已按「维持暂缓」回写 | 上一阶段已闭环（ac24a89）；交付保留、不再推进 |</code></td></tr>
-<tr><td><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code></td><td>§4 汇总表</td><td>T3 当前状态：<code>⏸ <strong>维持暂缓</strong>（2026-12-21 回写；FEE_BASE_BASIS 已落地保留）</code></td></tr>
-<tr><td><code>docs/AI预算员计划_进度总结_T1-T6_20261221_v1.md</code></td><td>§一 总表 / §三</td><td>T3 状态：<code>⏸ <strong>维持暂缓</strong>（原 ✅ 闭环）</code>；§三 注同上「不是回滚」</td></tr>
+<tr><td><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code></td><td>§4 汇总表</td><td>T3 当前状态：<code>⏸ **维持暂缓**（2026-12-21 回写；FEE_BASE_BASIS 已落地保留）</code></td></tr>
+<tr><td><code>docs/AI预算员计划_进度总结_T1-T6_20261221_v1.md</code></td><td>§一 总表 / §三</td><td>T3 状态：<code>⏸ **维持暂缓**（原 ✅ 闭环）</code>；§三 注同上「不是回滚」</td></tr>
 </tbody></table>
 <h2 id="section-7">3.2 落地证据</h2>
 <table>
