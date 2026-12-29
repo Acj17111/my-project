@@ -1,3 +1,12 @@
+﻿# ocr_winrt.ps1
+# OCR images in -Dir using Windows.Media.Ocr (WinRT), prints recognized text to stdout.
+#
+# Side effects declaration:
+#   - Read-only: opens *.png under -Dir for reading, prints OCR text; writes no files.
+#   - Does not modify docs/, data/, logs/, registry, or any process.
+#   Scope: local files under -Dir (default D:\workbuddy\2026-11-13-19-31-51\tmp_ocr), *.png only.
+#   Restore: none needed (read-only).
+
 param([string]$Dir = "D:\workbuddy\2026-11-13-19-31-51\tmp_ocr")
 
 Add-Type -AssemblyName System.Runtime.WindowsRuntime

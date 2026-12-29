@@ -23,6 +23,14 @@
 # 在自己脚本里启动子进程前去重：
 #   $psi.EnvironmentVariables.Clear()
 #   foreach ($kv in (Get-CleanEnv)) { $psi.EnvironmentVariables[$kv.Key] = $kv.Value }
+#
+# 副作用声明（只读；仅 -ExportPath 时会写一个文件）：
+#   - 默认只读：读当前进程环境变量并打印，不改注册表、不改环境变量、不启停任何进程。
+#   - ⚠️ 传 -ExportPath 时会把「去重后的完整环境变量」写到该文件（Set-Content -Encoding UTF8）；
+#     内容可能含 API Key / Token 等凭据 —— 仅供本机临时排查，用完立即删除，切勿提交或外发。
+#   目标范围：本机当前 PowerShell 进程环境变量（HTTP_PROXY/HTTPS_PROXY 大小写重复键）；
+#     只写 -ExportPath 指定的那个文件；不写 docs/、data/、日志。
+#   还原：无需还原（只读）；若用过 -ExportPath，手动删除该导出文件即可。
 
 [CmdletBinding()]
 param(
