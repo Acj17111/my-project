@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,31 +172,39 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、立项背景（为什么要做）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、立项背景（为什么要做）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">1.1 现在是什么样</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">1.2 能做什么、不能做什么</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">1.3 不做的后果（保留现状的成本）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-5">二、目标与范围</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-5">二、目标与范围</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">2.1 立项目标（一句话）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">2.2 在范围（必须做）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">2.3 不在范围（明确不做）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-9">三、立项条件（满足即立项）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-10">四、立项流程（标准 6 步，本次所处位置）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-9">三、立项条件（满足即立项）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-10">四、立项流程（标准 6 步，本次所处位置）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-11">4.1 各步「准入 / 准出」</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">4.2 审批方式（建议二选一）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-13">五、工作量评估与排期</a><span class="toc-pg">1</span></li>
-<li><a href="#section-14">六、验收标准</a><span class="toc-pg">1</span></li>
-<li><a href="#section-15">七、待确认（立项审批事项）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-13">五、工作量评估与排期</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-14">六、验收标准</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-15">七、待确认（立项审批事项）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-16">审批记录（立项结论落此处）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-17">八、相关文档</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-17">八、相关文档</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -346,10 +354,11 @@ code {
 <h2 id="section-16">审批记录（立项结论落此处）</h2>
 <p>（格式：日期｜结论｜审批人｜备注）</p>
 <ul><li>2026-12-23｜<strong>批准</strong>（TC-T5-20261222-01）｜用户（项目主理人）｜用户确认「T4/T5/T6 都批」；P3–P5 按建议采纳：默认关（无 LLM 基线不变）、source:'ai' + 审计区分、用户批 + 用户验收；<strong>P2（LLM 提供方/模型）尚待产品/成本确定</strong>，不阻塞立项。批准后进入 §四 第 ⑤ 步实施。</li></ul>
+<p class="quote"><strong>口径</strong>：本条「已批准」= <strong>P1 批准立项</strong>（进入实施）；P2–P5 中标为「按建议采纳」的按建议执行，标为「仍待确认」的<strong>不随批准自动视为已定</strong>，实施前/开工前仍需对应方给出结论。</p>
 <h1 id="section-17">八、相关文档</h1>
 <ul><li><code>docs/AI预算员边界复核立项_20261220_v1.md</code>（裁决 2 原始定义）</li><li><code>docs/AI预算员后续工作范围与目标说明_20261222_v1.md</code> §3.2（T5 状态）</li><li><code>docs/清单条目查漏_O2立项申请_20261218_v1.md</code>（立项申请范式）</li><li><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code> §3</li></ul>
 <p><strong>生成时间</strong>：2026-12-22</p>
-<p><strong>申请状态</strong>：✅ <strong>已批准</strong>（2026-12-23，见 §七 审批记录）</p>
+<p><strong>申请状态</strong>：✅ <strong>已批准</strong>（2026-12-23，见 §七 审批记录；「已批准」= P1 批准立项，P2–P5 的待确认项不随之自动视为已定）</p>
 <p><strong>实施状态</strong>：✅ 已完成（2026-12-24 默认关版本实施 + QA 独立验收：A1–A8 全 PASS；<code>shared/ai_item_generator.js</code> / <code>shared/engine.js</code> / <code>tests/test_budget_ai_generate_v2.mjs</code>；P2 LLM 提供方/模型仍待产品确定）</p>
 <p><strong>本文不含代码改动</strong>，仅为立项申请 + 流程定义</p>
 </section>
