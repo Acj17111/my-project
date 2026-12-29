@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>核对记录 · CI 报告 170 行入库核对（2026-12-29）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">核对记录 · CI 报告 170 行入库核对（2026-12-29）</p>
+<p class="cover-meta">编制日期：2026-12-29</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、核对背景</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、核对过程与结果</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-3">2.1 170 行完整性</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 与脚本重跑结果对照</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 全量入库核对</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-6">三、口径说明</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">四、状态口径与两类哈希规则</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">五、提交链</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-29</td></tr>
+<tr><td>核对对象</td><td><code>output/post_push/ci-1971b6f.json</code>（+84 行）、<code>output/post_push/ci-b13311d.json</code>（+86 行），合计 170 行</td></tr>
+<tr><td>入库提交</td><td><code>6051dc7</code>（<code>ci: 入库 1971b6f 与 b13311d 推送后校验报告（2 份）</code>）</td></tr>
+<tr><td>关联提交</td><td><code>1971b6f</code>（变更说明 md）、<code>b13311d</code>（docx + pdf + html）</td></tr>
+<tr><td>结论</td><td>170 行无遗漏，2/2 与生成结果一致；根目录 <code>ci-*.json</code> 435 = 433 + 2，既有历史快照内容保持不变</td></tr>
+</tbody></table>
+<h1 id="section-1">一、核对背景</h1>
+<p><code>ci-b13311d.json</code> 的 <code>pushstate.detail</code> 写有「工作区有未提交改动（仅提示，不计入报告指纹）」。核对确认该未提交改动正是 <code>1971b6f</code> 推送前自动生成的 <code>ci-1971b6f.json</code>，两份报告随后已在 <code>6051dc7</code> 一同入库，工作区干净，不存在漏入库或需补录的文件。按历史快照不回溯口径，<code>ci-b13311d.json</code> 中该时点描述保持原样。</p>
+<h1 id="section-2">二、核对过程与结果</h1>
+<h2 id="section-3">2.1 170 行完整性</h2>
+<table>
+<thead><tr><th>核对项</th><th>方法</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>行数</td><td><code>git show --numstat 6051dc7</code></td><td><code>ci-1971b6f.json</code> +84 / 0 删除，<code>ci-b13311d.json</code> +86 / 0 删除，合计 <strong>170 行</strong></td></tr>
+<tr><td>内容一致性</td><td>提交 blob 与磁盘文件归一化（CRLF→LF）后逐字节比对</td><td><strong>2/2 一致</strong>（blob 按 <code>.gitattributes</code> 存 LF，磁盘 83 / 85 行全 CRLF、0 纯 LF）</td></tr>
+<tr><td>JSON 与结论</td><td>逐份解析并检查 <code>ok</code> / <code>summary.blockingFail</code></td><td>2/2 解析正常，<code>ok: true</code>、<code>blockingFail: 0</code></td></tr>
+<tr><td>结构字段</td><td>检查 <code>ok / version / range / summary / files / results</code> 与 7 组 <code>blocking: true</code></td><td>2/2 齐全，<code>fix</code> 均为空串</td></tr>
+</tbody></table>
+<h2 id="section-4">2.2 与脚本重跑结果对照</h2>
+<p>以 <code>node scripts/ci_post_push_check.mjs --no-report --json --base &lt;sha&gt;^ --after &lt;sha&gt;</code> 重跑后逐字段比对：</p>
+<ul><li><code>summary</code>、<code>files</code>、<code>range</code>、<code>ok</code> 及 <code>docs</code>、<code>eol</code>、<code>defs</code>、<code>v2api</code>、<code>comment</code>、<code>sideeffect</code> 共 <strong>6 组完全一致</strong>。</li><li>仅 <code>pushstate.detail</code> 存在时点差异，属预期：</li><li><code>ci-1971b6f</code>：重跑为 <code>main @ 6051dc7；被描述提交 1971b6f；工作区干净</code>，入库快照为 <code>main @ 1971b6f；被描述提交 1971b6f；工作区干净</code>；</li><li><code>ci-b13311d</code>：重跑为 <code>main @ 6051dc7；被描述提交 b13311d；工作区干净</code>，入库快照为 <code>main @ b13311d；被描述提交 b13311d；工作区有未提交改动（仅提示，不计入报告指纹）</code>（当时 <code>ci-1971b6f.json</code> 尚未入库）。</li><li>报告是生成时点快照，且该字段明确「不计入报告指纹」，不影响结论。</li></ul>
+<h2 id="section-5">2.3 全量入库核对</h2>
+<table>
+<thead><tr><th>核对项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>根目录 <code>ci-*.json</code></td><td>磁盘 <strong>435</strong> = 已跟踪 <strong>435</strong>；未跟踪 0、已跟踪但缺失 0</td></tr>
+<tr><td>数量口径</td><td>435 = 截至 <code>a038f75</code> 时点的 433 份 + 本次新增 2 份</td></tr>
+<tr><td><code>output/post_push/</code> 全部已跟踪文件</td><td>472 个，磁盘缺失 0</td></tr>
+<tr><td>工作区</td><td><code>git status --porcelain</code> 为空，干净</td></tr>
+<tr><td>全量 <code>ok</code> 状态</td><td><code>ok != true</code> 的报告 0 份</td></tr>
+<tr><td>自指轮</td><td><code>6051dc7</code> 仅入库 ci 报告，按规则跳过生成新报告，链条正常收尾</td></tr>
+</tbody></table>
+<p>结论：无漏入库、无内容缺损，无需补录。</p>
+<h1 id="section-6">三、口径说明</h1>
+<p>EOL 组曾拦截一次中间 HTML 的 LF 行尾（未跳过门禁），转为 CRLF 后通过 amend 同一提交重推并成功通过。两份报告均为 CRLF 且 ok: true。文档第三节「433 份快照中 432 份历史内容不变」仅截至 a038f75 时点有效；本次入库新增 ci-1971b6f.json、ci-b13311d.json 两份新快照，既有历史快照内容保持不变。</p>
+<h1 id="section-7">四、状态口径与两类哈希规则</h1>
+<p>当前状态：<code>HEAD = origin/main</code>，工作区干净（状态声明用符号表达，不写死 hash）。</p>
+<p>本文哈希分两类：标题、元信息表与第五节提交链中的哈希为被记录范围的提交标识，属历史事实，固定不变；第四节的状态声明用符号表达，不写死 hash。</p>
+<h1 id="section-8">五、提交链</h1>
+<table>
+<thead><tr><th>笔次</th><th>提交</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>1971b6f</code></td><td>docs: 新增 docs 组 SKIP 口径统一变更说明 md</td></tr>
+<tr><td>2</td><td><code>b13311d</code></td><td>docs: 同步生成 docs 组 SKIP 口径统一变更说明 docx + pdf</td></tr>
+<tr><td>3</td><td><code>6051dc7</code></td><td>ci: 入库 1971b6f 与 b13311d 推送后校验报告（2 份）</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>
