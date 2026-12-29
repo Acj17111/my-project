@@ -65,6 +65,7 @@
 #      · 重启后必须观察到「新 PID 出现」才算成功（不过度确认忙线程是否消失）
 #      · DryRun = 不加 -Restart 的默认行为（脚本没有 -DryRun 参数；只打印判定不杀进程）
 #      · -MaxRestarts 只在同一次运行实例内生效（state.runId 必须等于本次 runId）
+#      · -MaxRestarts 用完不是永久锁死：距上次重启超过 -MaxRestartsCooldownMin（默认 30 分钟）后放行一次（2026-12-29 兜底）
 #
 # ============================================================================
 # 三、重启方式（重要：只杀 editor_sdk，不杀 WorkBuddy 主进程）
@@ -117,7 +118,8 @@ param(
   [int]$IntervalSec = 60, # 轮询间隔（秒）
   [int]$SampleMs = 1000,  # 线程 CPU 采样窗口（毫秒）
   [int]$CooldownMin = 10, # 同一 PID 两次重启的最小间隔（分钟）
-  [int]$MaxRestarts = 3,  # 单次运行内最多重启次数（防死循环）
+  [int]$MaxRestarts = 3,  # 单次运行内最多重启次数（防死循环；用完不是永久锁死，见 -MaxRestartsCooldownMin）
+  [int]$MaxRestartsCooldownMin = 30, # 额度用完后，距上次重启超过该分钟数允许再放行一次（防永久锁死；0=关闭兜底）
   [int]$WaitSec = 60,     # 杀后等新 PID 出现的秒数（2026-12-22: 20→60。实测杀到新 PID 37s，20s 必误判 restart-failed）
   [switch]$Probe,         # 启用探针判据（辅判据）+ 误命中抑制：探针失败判命中；线程忙但探针 ok 时抑制命中（仅当 node 可用）
   [string[]]$IgnoreTids,  # 白名单：逗号分隔的 TID 列表（如 "24340" 或 "24340,3300"）；命中的这些线程从主判据剔除（2026-12-22 加）
@@ -509,10 +511,26 @@ function Invoke-Round {
   #   runId=3fb2d2e5 启动后累计 20 ≥ 3，18:09~18:15 多次 busy-detected 全部「不再重启」）。
   #   改为「本次运行内新增的重启数」：state 记 runStartRestarts（本 runId 起始累计值），
   #   本次已重启数 = restarts - runStartRestarts。
+  # 【2026-12-29 兜底】2026-12-28 实测：额度（3 次）用完后整段运行被永久锁死——12-28 23:03
+  #   最后一次重启后，12-29 00:00~06:41 连续 8 次 busy-detected + 探针 FAIL 全都「不再重启」，
+  #   直到 06:41 人工发现（卡了 7 小时，54 份重转全部失败）。修复：额度用完不再永久锁死，
+  #   距上次重启超过 -MaxRestartsCooldownMin（默认 30 分钟）后放行一次（重新给一轮额度），
+  #   且仍受 -CooldownMin 冷却约束；-MaxRestartsCooldownMin 0 = 关闭兜底（恢复旧行为）。
   $runStart = if ($null -ne $state.runStartRestarts) { [int]$state.runStartRestarts } else { 0 }
   if ($state.runId -eq $script:runId -and (([int]$state.restarts - $runStart) -ge $MaxRestarts)) {
-    Write-Host "[guard] 本次运行已重启 $(([int]$state.restarts - $runStart)) 次（上限 $MaxRestarts），不再重启"
-    return 0
+    $overdue = $false
+    if ($MaxRestartsCooldownMin -gt 0) {
+      $last = $null
+      try { $last = [DateTime]::Parse($state.lastRestartAt) } catch { }
+      if ($last -and ((Get-Date) - $last).TotalMinutes -ge $MaxRestartsCooldownMin) { $overdue = $true }
+    }
+    if ($overdue) {
+      Write-Host "[guard] 本次运行已重启 $(([int]$state.restarts - $runStart)) 次（上限 $MaxRestarts），但距上次重启已超过 ${MaxRestartsCooldownMin} 分钟 —— 放行兜底重启（重新给一轮额度）"
+      $state | Add-Member -NotePropertyName runStartRestarts -NotePropertyValue ([int]$state.restarts) -Force
+    } else {
+      Write-Host "[guard] 本次运行已重启 $(([int]$state.restarts - $runStart)) 次（上限 $MaxRestarts），不再重启（${MaxRestartsCooldownMin} 分钟后再放行兜底）"
+      return 0
+    }
   }
 
   $newPid = Restart-EditorSdk -OldPid $proc.ProcessId
