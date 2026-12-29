@@ -593,10 +593,17 @@ def convert(md_path, toc_pages=None):
                 parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}')
                 open_li = True
             elif tag == 'h2':
-                if not open_sub:
+                if open_li and not open_sub:
+                    # 有父 li 才开子列表（父 li 内嵌 ol）
                     parts.append('<ol class="toc-list">')
                     open_sub = True
-                parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}</li>')
+                if open_sub:
+                    parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}</li>')
+                else:
+                    # 【2026-12-29 修】toc 以 h2 开头（无父 h1，如首个 # 被当文档标题跳过）：
+                    #   没有可嵌的父 li → h2 直接作一级条目，避免生成 <ol><ol> 非法嵌套
+                    #   （5.13.x html-review 报 SI-03，且会连带 verify 报错）。
+                    parts.append(f'<li><a href="#{anc}">{md_inline(txt)}</a>{pg_html}</li>')
         if open_sub:
             parts.append('</ol>')
         if open_li:
