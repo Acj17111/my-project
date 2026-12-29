@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,27 +172,41 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">已生效裁决</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">D-01 补裁（架构侧回传后生效）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">T-xx 待定项主理人裁决（Phase 2 按此执行）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">主理人核验补充（架构侧抽样）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-5">架构侧二次修订确认（集成阶段必查）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-6">Phase 1 二次复核补裁（产品侧 v1.1 发现的三项）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">已生效裁决</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">D-01 补裁（架构侧回传后生效）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">T-xx 待定项主理人裁决（Phase 2 按此执行）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">主理人核验补充（架构侧抽样）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">架构侧二次修订确认（集成阶段必查）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">Phase 1 二次复核补裁（产品侧 v1.1 发现的三项）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-7">Q-17 / N-02 裁决：封存扫描主体必须是 90 个 v2 项目组（修订 §5.5 ④ 与 §4.10）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">Q-16 / N-01 裁决：报价清单是定向流程单据，不是 budget 档案（修订 D-06 的归类）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">T-04 补充裁决</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">产品侧三条提醒的处理</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">执行安排</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-12">D-09 裁决：越权返回码的场景级二分规则（N-03 收口）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-13">A+ 接受条件（产品侧 §12.5 提出，主理人采纳）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-14">Phase 1 收口声明</a><span class="toc-pg">1</span></li>
-<li><a href="#section-15">D-09 最终裁决：否决「按端点形态二分」，维持「按权限层级二分」</a><span class="toc-pg">1</span></li>
-<li><a href="#section-16">补记：架构侧 EP-86 与 Q-16 的确认</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">D-10 裁决：封存扫描主体与计时真值源（最终收口，消除「两个字段」歧义）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-18">主理人核验记录（抽样，防止成员自报偏差）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-19">集成硬约束（主理人实测补充，非成员产出）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-12">D-09 裁决：越权返回码的场景级二分规则（N-03 收口）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-13">A+ 接受条件（产品侧 §12.5 提出，主理人采纳）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-14">Phase 1 收口声明</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-15">D-09 最终裁决：否决「按端点形态二分」，维持「按权限层级二分」</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-16">补记：架构侧 EP-86 与 Q-16 的确认</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">D-10 裁决：封存扫描主体与计时真值源（最终收口，消除「两个字段」歧义）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-18">主理人核验记录（抽样，防止成员自报偏差）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-19">集成硬约束（主理人实测补充，非成员产出）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -298,7 +312,7 @@ code {
 <h1 id="section-18">主理人核验记录（抽样，防止成员自报偏差）</h1>
 <ul><li>已逐格核对 <code>docs/phase1_product_20261205_v1.md</code> §5.2 的 9×6=54 格：与需求纪要_20261205_v1第 14 条原文逐行一致，31 <code>r</code> / 23 <code>—</code>，<code>acceptance</code> 5 个业务角色全为 <code>—</code>，未放宽。✅</li><li>已核对 §4.1 硬指标：项目组 90、材料 25、施工 25 精确；账号合计 201 的算术为 90+30+30+25+25=200 +1 管理员 = 201。✅</li><li>已核对 §0.2 需求追溯表：第 3~15 条均映射到 F-xx / AC-xx，无缩减。✅</li><li>已核对 §4.3 判定链 7 步与 §4.4「账号跨组复用 ≠ 跨组可见」边界：与 A8 一致，且显式指出「按 <code>projectIds</code> 取并集」是常见实现错误，Phase 2/3 须重点断言。✅</li></ul>
 <h1 id="section-19">集成硬约束（主理人实测补充，非成员产出）</h1>
-<ol><li>既有 <code>tests/ui.test.mjs</code> 用 <code>vm</code> 沙箱加载 <code>public/app.js</code>，沙箱仅提供有限 DOM/全局对象（console、setTimeout、URL、Blob、FormData、Event、Date、Math、JSON、encodeURIComponent、confirm、fetch、document.getElementById/querySelector/querySelectorAll/createElement/addEventListener、window.addEventListener、location、localStorage、navigator.clipboard）。</li><li>因此新增的语音识别（<code>SpeechRecognition</code>/<code>webkitSpeechRecognition</code>）、铃声（<code>Audio</code>/<code>AudioContext</code>）、通知（<code>Notification</code>）、照片上传（<code>FileReader</code>/<code>camera</code>）、<code>matchMedia</code> 等浏览器能力，<strong>必须做 <code>typeof X !== 'undefined'</code> 能力守卫并保留文字输入/静音降级</strong>，否则 6 项前端回归会直接抛 <code>ReferenceError</code>。</li><li>既有测试依赖的端点与 errCode 已被提取为兼容清单（<code>/api/health</code>、<code>/api/meta</code>、<code>/api/auth/<em></code>、<code>/api/overview</code>、<code>/api/{projects,customers,budgets,materials,messages,changes,warranty}</code>、<code>/api/projects/{id}/transition</code>、<code>/api/shares</code>、<code>/api/public/share/</em></code>、<code>/api/admin/*</code>；<code>CERTIFICATION_REQUIRED</code>、<code>AUDIT_WRITE_FAILED</code>、<code>PERMISSION_DENIED</code>、<code>INVALID_TRANSITION</code> 等），Phase 2 不得改写其语义。</li></ol>
+<ol><li>既有 <code>tests/ui.test.mjs</code> 用 <code>vm</code> 沙箱加载 <code>public/app.js</code>，沙箱仅提供有限 DOM/全局对象（console、setTimeout、URL、Blob、FormData、Event、Date、Math、JSON、encodeURIComponent、confirm、fetch、document.getElementById/querySelector/querySelectorAll/createElement/addEventListener、window.addEventListener、location、localStorage、navigator.clipboard）。</li><li>因此新增的语音识别（<code>SpeechRecognition</code>/<code>webkitSpeechRecognition</code>）、铃声（<code>Audio</code>/<code>AudioContext</code>）、通知（<code>Notification</code>）、照片上传（<code>FileReader</code>/<code>camera</code>）、<code>matchMedia</code> 等浏览器能力，<strong>必须做 <code>typeof X !== 'undefined'</code> 能力守卫并保留文字输入/静音降级</strong>，否则 6 项前端回归会直接抛 <code>ReferenceError</code>。</li><li>既有测试依赖的端点与 errCode 已被提取为兼容清单（<code>/api/health</code>、<code>/api/meta</code>、<code>/api/auth/*</code>、<code>/api/overview</code>、<code>/api/{projects,customers,budgets,materials,messages,changes,warranty}</code>、<code>/api/projects/{id}/transition</code>、<code>/api/shares</code>、<code>/api/public/share/*</code>、<code>/api/admin/*</code>；<code>CERTIFICATION_REQUIRED</code>、<code>AUDIT_WRITE_FAILED</code>、<code>PERMISSION_DENIED</code>、<code>INVALID_TRANSITION</code> 等），Phase 2 不得改写其语义。</li></ol>
 </section>
 </body>
 </html>

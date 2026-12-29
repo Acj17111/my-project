@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,44 +172,52 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">阅读方式</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">一、上下文归类（X-1 ~ X-4）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">阅读方式</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">一、上下文归类（X-1 ~ X-4）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">X-1 · CDP 调试端点</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">X-2 · 登录 / 刷新令牌</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">X-3 · 上下文窗口内找不到 URL → 保守算业务写</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">X-4 · 同一文件里既有 CDP/登录、又有业务写</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">二、隔离豁免（X-5 ~ X-8）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-7">二、隔离豁免（X-5 ~ X-8）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-8">X-5 · 强标记：真建了临时目录 / 真用测试 helper</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">X-6 · 强标记必须在「去注释 + 去字符串」的源码上匹配</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">X-7 · 弱标记不得单独成立</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">X-8 · 反向保护：真写 4174 则豁免失效</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-12">三、扫描范围跳过（X-9 ~ X-12）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-12">三、扫描范围跳过（X-9 ~ X-12）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-13">X-9 · 只扫 scripts/ 根目录的 .js / .mjs</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">X-10 · 不递归子目录</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">X-11 · 排除检查器自身</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">X-12 · 失败兜底：读不了文件就跳过，但计数</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-17">四、合规判定的宽松面（X-13 ~ X-17）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-17">四、合规判定的宽松面（X-13 ~ X-17）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-18">X-13 · 效果警示的四种等价写法</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">X-14 · 目标范围接受三类证据</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">X-15 · 集合名 + 中文「集合」词尾也算</a><span class="toc-pg">1</span></li>
 <li><a href="#section-21">X-16 · 否定判定按「分句」而不是「整行」</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">X-17 · 还原手段认这些（不认那些）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-23">五、已撤掉的两条规则（不要重新引入）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-24">六、已知边界（认不出来，故意不修）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-25">七、维护须知</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-23">五、已撤掉的两条规则（不要重新引入）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-24">六、已知边界（认不出来，故意不修）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-25">七、维护须知</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-26">加新规则前必须做的三件事</a><span class="toc-pg">1</span></li>
 <li><a href="#section-27">三条铁律</a><span class="toc-pg">1</span></li>
 <li><a href="#section-28">改完自检</a><span class="toc-pg">1</span></li>
-</ol></li>
+</ol>
+</li>
 </ol>
 </nav>
 </section>
@@ -409,7 +417,7 @@ code {
 <tr><td>B-4</td><td>端口从 <code>config/cloud.json</code> 读、全文无 4174 字面量</td><td>只能上「读 config 就强制标注」这类更宽规则，会误伤所有合法读配置的脚本</td><td>0 命中</td></tr>
 <tr><td>B-5</td><td><code>migrate_to_cloud.mjs</code> 走 <code>createWorkBuddyCloud()</code> 写云端</td><td>文件里既无写动词字面量、也无 <code>store.flush()</code>，A1/A2 全不命中</td><td><strong>在库的真实漏判</strong></td></tr>
 <tr><td>B-6</td><td><code>writeFileSync('output/store.json')</code></td><td>见 <code>store.json</code> 就命中，但那是<strong>备份副本</strong>，属误报方向</td><td>0 命中</td></tr>
-<tr><td>B-7</td><td><code>appendFileSync('data/store.json')</code></td><td>A2 只收 <code>writeFile<em></code>，不收 <code>appendFile</em></code></td><td>0 命中</td></tr>
+<tr><td>B-7</td><td><code>appendFileSync('data/store.json')</code></td><td>A2 只收 <code>writeFile*</code>，不收 <code>appendFile*</code></td><td>0 命中</td></tr>
 </tbody></table>
 <p><strong>B-5 是在库的真实漏判，不是理论缺口。</strong> 其余全部需要刻意构造才触发。</p>
 <p><strong>判据刻意停在这里不再收敛</strong>——继续追的代价是改坏已经堵住的 11 条（历史上真的坏过一次，d/e 两个真洞被打回）。</p>

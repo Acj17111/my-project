@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,10 +172,12 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、什么是本项目的「护栏」</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、规则总览（速查表）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">三、运行时护栏（详细）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、什么是本项目的「护栏」</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、规则总览（速查表）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、运行时护栏（详细）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-4">G-01 档案权限护栏</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">G-02 窗口准入护栏</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">G-03 菜单准入护栏</a><span class="toc-pg">1</span></li>
@@ -183,17 +185,23 @@ code {
 <li><a href="#section-8">G-05 停组禁登</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">G-06 迁移写入白名单</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">G-07 组数可迁移性</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-11">四、开发期护栏（详细）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-11">四、开发期护栏（详细）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-12">G-08 告警链形状护栏</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">G-09 组数判定矩阵</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">G-10 权限矩阵契约</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-15">五、统一规则模板（新增护栏时照此填写）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-16">六、新增护栏的检查清单</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">七、按场景检索索引</a><span class="toc-pg">1</span></li>
-<li><a href="#section-18">八、已知边界（有意为之，不是缺陷）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-15">五、统一规则模板（新增护栏时照此填写）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-16">六、新增护栏的检查清单</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">七、按场景检索索引</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-18">八、已知边界（有意为之，不是缺陷）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -229,7 +237,7 @@ code {
 <tr><td><strong>G-07</strong></td><td>组数可迁移性</td><td>运行时</td><td>存在 <code>memberCount ∉ {7,10}</code> 的组</td><td>抛错中止，零写入</td><td><code>migrate_m3_seats.mjs</code> <code>assertGroupMemberCountMigratable</code></td></tr>
 <tr><td><strong>G-08</strong></td><td>告警链形状</td><td>开发期</td><td><code>brief</code> 取值链混入 <code>detail</code> 或空串</td><td>测试变红</td><td><code>tests/test_exit_alert_guard.mjs</code></td></tr>
 <tr><td><strong>G-09</strong></td><td>组数判定矩阵</td><td>开发期</td><td>新增/减少/不变/换组/异常判定错误</td><td>测试变红</td><td><code>tests/test_group_count_guard.mjs</code></td></tr>
-<tr><td><strong>G-10</strong></td><td>权限矩阵契约</td><td>开发期</td><td>矩阵格数、角色数、默认值漂移</td><td>测试变红</td><td><code>tests/test_<em>_acl_</em>.mjs</code></td></tr>
+<tr><td><strong>G-10</strong></td><td>权限矩阵契约</td><td>开发期</td><td>矩阵格数、角色数、默认值漂移</td><td>测试变红</td><td><code>tests/test_*_acl_*.mjs</code></td></tr>
 </tbody></table>
 <h1 id="section-3">三、运行时护栏（详细）</h1>
 <h2 id="section-4">G-01 档案权限护栏</h2>

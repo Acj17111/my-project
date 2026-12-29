@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,25 +172,27 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">0. 给 Phase 2 的执行纪律</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">0. 给 Phase 2 的执行纪律</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">0.1 依据与裁决优先级</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">0.2 文件边界冻结表（主理人冻结，逐字遵守）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">0.3 契约优先级与依赖方向（禁止循环依赖）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">0.4 关键裁决速览（A-01 ~ A-09）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">0.5 D-01 兼容方向：架构论证（已由主理人补裁采纳 A+，见 phase1_decisions_20261205_v1.md）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">1. 架构总览</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-7">1. 架构总览</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-8">1.1 一句话架构结论</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">1.2 系统上下文图</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">1.3 分层架构图</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">1.4 模块划分表</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">1.5 核心链路说明</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">1.6 目录与落盘布局</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-14">2. v1 契约兼容策略（硬约束）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-14">2. v1 契约兼容策略（硬约束）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-15">2.1 决策：扩展既有 /api/，不新增 /api/v2/ 前缀</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">2.2 L0 冻结层清单（任何成员不得改写语义）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">2.3 L1 新增层 / L2 语义叠加层</a><span class="toc-pg">1</span></li>
@@ -200,15 +202,17 @@ code {
 <li><a href="#section-21">2.7 前端 vm 沙箱兼容硬约束（主理人集成硬约束 1/2 细化）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">2.8 种子数据双轨方案（A-03 详述 · 解决 201 账号 vs users===6）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">2.9 同名异义与物理隔离表</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-24">3. 技术选型</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-24">3. 技术选型</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-25">3.1 选型对比表</a><span class="toc-pg">1</span></li>
 <li><a href="#section-26">3.2 三个被否决方案的展开论证</a><span class="toc-pg">1</span></li>
 <li><a href="#section-27">3.3 大模型调用：本期 N/A 与未来闸门</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-28">4. 接口契约（唯一共享输入 · 可直接编码）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-28">4. 接口契约（唯一共享输入 · 可直接编码）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-29">4.1 通用约定</a><span class="toc-pg">1</span></li>
 <li><a href="#section-30">4.2 错误码字典（全表，v1 部分一字不改）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-31">4.3 首页三入口 + 六角色入口（EP-01 ~ EP-06）</a><span class="toc-pg">1</span></li>
@@ -222,42 +226,51 @@ code {
 <li><a href="#section-39">4.11 兼容保留端点（EP-67 ~ EP-85，L0 冻结，语义一字不改）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-40">4.12 关键端点示例 JSON</a><span class="toc-pg">1</span></li>
 <li><a href="#section-41">4.13 端点统计与索引</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-42">5. 数据模型概览</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-42">5. 数据模型概览</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-43">5.1 集合总表</a><span class="toc-pg">1</span></li>
 <li><a href="#section-44">5.2 90 组 / 201 账号种子口径（A-03 / D-05）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-45">5.3 运行时索引（不落盘，每次 load / reset / import / replace 后重建）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-46">5.4 shapeRecord 扩展到 9 类档案（伪代码骨架，data-engineer）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-47">5.5 关键判定与作业伪代码（backend-engineer）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-48">6. 角色权限实现口径</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-48">6. 角色权限实现口径</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-49">6.1 MATRIX v2 结构建议（shared/auth.js，data-engineer 落盘）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-50">6.2 ARCHIVE_MATRIX 54 格（照抄产品 §5.2 / 需求第 14 条 / D-03，禁止放宽）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-51">6.3 写权限 W1~W5（D-02，最小集，保持可配置）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-52">6.4 服务端字段裁剪口径</a><span class="toc-pg">1</span></li>
 <li><a href="#section-53">6.5 统一越权 errCode（D-09 场景级二分）与 404 不泄露实例存在性（D-08）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-54">7. 非功能性设计</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-54">7. 非功能性设计</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-55">7.1 响应式断点表（frontend-engineer）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-56">7.2 浏览器 / 视口兼容矩阵</a><span class="toc-pg">1</span></li>
 <li><a href="#section-57">7.3 非功能性目标表（性能 / 可用性 / 安全 / 成本 四项必填）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-58">7.4 可观测性（traceId / 审计）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-59">7.5 性能预算与 90 组分页口径补充</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-60">8. 演进路径、成本/工期假设与风险</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-60">8. 演进路径、成本/工期假设与风险</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-61">8.1 演进路径（现在 → 用户量/数据量翻 10 倍）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-62">8.2 成本 / 工期假设（只给相对顺序，不拍绝对日期）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-63">8.3 风险清单（风险 / 概率 / 影响 / 应对）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-64">8.4 技术债登记与重构优先级</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-65">9. 【待确认】事项的历史记录（已全部裁决）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-66">附录 A：枚举常量总表（供 data-engineer 落盘）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-67">附录 B：Phase 2 按成员交付检查清单</a><span class="toc-pg">1</span></li>
-<li><a href="#section-68">附录 C：跨文件导出契约（data ↔ backend ↔ frontend 硬约定）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-65">9. 【待确认】事项的历史记录（已全部裁决）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-66">附录 A：枚举常量总表（供 data-engineer 落盘）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-67">附录 B：Phase 2 按成员交付检查清单</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-68">附录 C：跨文件导出契约（data ↔ backend ↔ frontend 硬约定）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -292,7 +305,7 @@ server/index.js  ──→  shared/engine.js  ──→  shared/flow.js   ──
 <table>
 <thead><tr><th>编号</th><th>裁决</th><th>影响面</th></tr></thead>
 <tbody>
-<tr><td><strong>A-01</strong></td><td>**v1 契约兼容策略 = 扩展既有 <code>/api/<em></code>，不新增 <code>/api/v2/</em></code> 前缀**；采用「L0 冻结 + L1 新增 + L2 语义叠加 + 统一判定收口」</td><td>全部端点、17 项回归、三人并行</td></tr>
+<tr><td><strong>A-01</strong></td><td><strong>v1 契约兼容策略 = 扩展既有 <code>/api/*</code>，不新增 <code>/api/v2/*</code> 前缀</strong>；采用「L0 冻结 + L1 新增 + L2 语义叠加 + 统一判定收口」</td><td>全部端点、17 项回归、三人并行</td></tr>
 <tr><td><strong>A-02</strong></td><td><strong>定向私信物理隔离到新集合 <code>directMessages</code></strong>，不写进 v1 <code>messages</code>；<code>/api/messages</code> POST 带 <code>toUserId</code> 时在通用 CRUD 循环<strong>之前</strong>委派到 v2（L2 叠加），不带则原样落 v1 留言板</td><td>解决「发送必带 toUserId」与 17 项回归的直接冲突；D-08 由数据结构天然保证</td></tr>
 <tr><td><strong>A-03</strong></td><td><strong>种子数据双轨</strong>：<code>createSeed()</code> 的 v1 12 个键逐字节冻结（<code>users=6</code>、<code>materials=4</code>、<code>projects=2</code> 等被测试硬断言）；90 组 / 201 账号 / 7 名指定成员全部由新建 <code>shared/seed.js</code> 的 <code>createV2Seed()</code> 生成独立键，<code>engine</code> 构造与 <code>reset/import</code> 后经 <code>ensureV2Collections()</code> 幂等合并</td><td>解决「201 账号」与 <code>users.length===6</code> 的冲突；<code>/api/auth/login</code> + <code>principal()</code> 合并查找是唯一受控扩展点</td></tr>
 <tr><td><strong>A-04</strong></td><td><strong>附件上传 = base64-in-JSON + 路径白名单独立限额</strong>（<code>/api/files/upload</code> 放宽到 8MB，其余 <code>/api/*</code> 仍 1MB）；<strong>下载 = <code>server/index.js</code> 层二进制分流</strong>，先经引擎内部授权再 <code>fs</code> 直读，禁止把 <code>filePath</code> 下发客户端</td><td>绕开 1MB 请求体上限与 <code>JSON.stringify(result.body)</code> 只能返回 JSON 的限制，且零新依赖</td></tr>
@@ -369,7 +382,7 @@ D:/workbuddy/2026-11-13-19-31-51/<br>├── server/index.js              # ba
 </td></tr></tbody></table>
 <h1 id="section-14">2. v1 契约兼容策略（硬约束）</h1>
 <h2 id="section-15">2.1 决策：扩展既有 /api/，不新增 /api/v2/ 前缀</h2>
-<p><strong>结论</strong>：v2 全部能力落在<strong>同一个 <code>OpsEngine.route()</code> 分发链</strong>内，使用新资源路径（<code>/api/portal/<em></code>、<code>/api/groups/</em></code>、<code>/api/dm/<em></code>、<code>/api/notifications</code>、<code>/api/calls</code>、<code>/api/service/</em></code>、<code>/api/files/<em></code>、<code>/api/archives/</em></code>、<code>/api/flow/<em></code>、<code>/api/archive/</em></code>），**不引入 <code>/api/v2/*</code> 全量前缀**。</p>
+<p><strong>结论</strong>：v2 全部能力落在<strong>同一个 <code>OpsEngine.route()</code> 分发链</strong>内，使用新资源路径（<code>/api/portal/*</code>、<code>/api/groups/*</code>、<code>/api/dm/*</code>、<code>/api/notifications</code>、<code>/api/calls</code>、<code>/api/service/*</code>、<code>/api/files/*</code>、<code>/api/archives/*</code>、<code>/api/flow/*</code>、<code>/api/archive/*</code>），<strong>不引入 <code>/api/v2/*</code> 全量前缀</strong>。</p>
 <p>理由（五维）：</p>
 <ol><li><strong>回归安全</strong>：17 项既有测试全部硬编码 <code>/api/*</code> 路径、<code>errCode</code>、响应结构、种子条数；新前缀对它们既无益也无害，却要求再维护一套 <code>request → principal → idempotency → audit → shapeRecord</code> 入口。</li><li><strong>机制复用</strong>：统一 <code>{ok,data,traceId}</code>、<code>Idempotency-Key</code> 重放、审计 fail-closed 422、双打码、<code>shapeRecord</code> 裁剪、<code>public share</code> 白名单均已在 <code>engine.request()</code> / <code>server/index.js</code> 收口；同源扩展零复制，新前缀必然复制五套机制。</li><li><strong>语义一致</strong>：用户需求是「对既有平台进行调整、优化并实现」（第 1 条），是同一平台演进，不是并行两套 API；前端 <code>api(method,url)</code> 封装也无需感知版本前缀。</li><li><strong>运维与团队</strong>：1 名全栈 + 1 名测试（A6/Q-02）、单进程单端口、无网关；版本前缀带来的路由治理收益为零，成本为负。</li><li><strong>文件边界</strong>：<code>engine.js</code> 由 backend 独写，新增前缀需要额外路由注册机制，跨 data/frontend 联调面扩大；同源扩展只需在 <code>route()</code> 内追加分支。</li></ol>
 <p class="quote">与 D-01 的关系：本决策等价于「方向 A 双层并存 + 方向 C 物理隔离 + 统一判定收口」，详见 §0.5。产品侧 5.6 的 A/B/C 三方向中，<strong>否决 B、吸收 C 的隔离优点于 A</strong>。</p>
@@ -428,7 +441,7 @@ D:/workbuddy/2026-11-13-19-31-51/<br>├── server/index.js              # ba
 <thead><tr><th>层</th><th>范围</th><th>规则</th></tr></thead>
 <tbody>
 <tr><td><strong>L0 冻结</strong></td><td>§2.2 A/B/C/D</td><td>除 §2.4 列出的四处受控扩展外，<strong>一行不改</strong></td></tr>
-<tr><td><strong>L1 新增</strong></td><td><code>/api/portal/<em></code>、<code>/api/groups/</em></code>、<code>/api/people/<em></code>、<code>/api/dm/</em></code>、<code>/api/notifications</code>、<code>/api/calls</code>、<code>/api/service/<em></code>、<code>/api/files/</em></code>、<code>/api/archives/<em></code>、<code>/api/flow/</em></code>、<code>/api/archive/*</code>、`/api/admin/accounts</td><td>archive/scan</td></tr>
+<tr><td><strong>L1 新增</strong></td><td><code>/api/portal/*</code>、<code>/api/groups/*</code>、<code>/api/people/*</code>、<code>/api/dm/*</code>、<code>/api/notifications</code>、<code>/api/calls</code>、<code>/api/service/*</code>、<code>/api/files/*</code>、<code>/api/archives/*</code>、<code>/api/flow/*</code>、<code>/api/archive/*</code>、`/api/admin/accounts</td><td>archive/scan</td></tr>
 <tr><td><strong>L2 语义叠加</strong></td><td>仅 <code>POST /api/messages</code>（带 <code>toUserId</code>）、`GET /api/messages?box=inbox</td><td>sent<code>、</code>GET /api/messages/{id}<code>（id 属 </code>directMessages` 时）</td></tr>
 </tbody></table>
 <p class="quote"><strong>L2 触发条件（backend-engineer 必须精确实现）</strong>： - <code>POST /api/messages</code>：<code>body.toUserId</code> 存在且非空 → 定向私信（写 <code>directMessages</code>，返回 <code>data.item</code> + <code>mode:'direct'</code>，<code>content</code> 经 <code>maskSensitive()</code> 打码）；否则落 v1 <code>RESOURCES.messages</code> 分支。 - <code>GET /api/messages</code>：<code>query.box ∈ {inbox, sent}</code> → 定向收发箱（严格 <code>from===me</code> 或 <code>to===me</code>）；否则落 v1 留言板。 - <code>GET /api/messages/{id}</code>：<code>id</code> 在 <code>directMessages</code> 中命中 → 走定向可见性（非收发双方返回 <strong>404 <code>NOT_FOUND</code></strong>）；否则落 v1 单条。</p>
@@ -439,7 +452,7 @@ D:/workbuddy/2026-11-13-19-31-51/<br>├── server/index.js              # ba
 <tbody>
 <tr><td>X-01</td><td><code>shared/engine.js</code></td><td><code>POST /api/auth/login</code></td><td>在 <code>this.d.users.find(...)</code> <strong>未命中时</strong>追加 <code>groupAccounts</code> 回退查找（<strong>跳过 <code>isBuiltinMirror:true</code> 的管理员镜像</strong>，避免双管理员会话）；命中 v1 用户时逻辑<strong>完全不变</strong>。业务账号默认 <code>status:'APPROVED'</code>，会话写入可选 <code>accountSource:'pool'</code> 字段</td><td>不得改变 6 个 v1 演示账号的校验、<code>CERTIFICATION_REQUIRED</code> / <code>ACCOUNT_DISABLED</code> / <code>INVALID_CREDENTIALS</code> 行为与返回字段</td></tr>
 <tr><td>X-02</td><td><code>shared/engine.js</code></td><td><code>principal(ctx)</code></td><td><code>this.d.users.find(...)</code> 未命中时回退 <code>groupAccounts</code> 中的业务账号（<strong>跳过 <code>isBuiltinMirror</code> 管理员镜像</strong>）；会话过期 / <code>status!=='APPROVED'</code> 判定保持一致；返回对象追加 <code>groupIds</code>（由 <code>groupMembers</code> 派生）</td><td>不得放宽 token / 过期 / 状态校验；不得改变重建引擎后 <code>Bearer x</code> → 401 的行为</td></tr>
-<tr><td>X-03</td><td><code>shared/engine.js</code></td><td><code>route(ctx)</code></td><td>① 在 <code>// ---------- 以下均需登录 ----------</code> 之前插入<strong>公开</strong> v2 端点（portal / intro / roles / faq）；② 在 <code>for (const [resource, def] of Object.entries(RESOURCES))</code> <strong>循环之前</strong>插入 L2 叠加与所有 <code>/api/messages/<em></code>、<code>/api/dm/</em></code> 匹配；③ 在通用 CRUD 循环之后、状态机之前插入其余 L1 端点；④ 在末尾 <code>return ctx.fail(404,'NOT_FOUND',...)</code> 之前插入 <code>routeFlow(this, ctx)</code> 委派</td><td><strong>不得</strong>把新集合加入 <code>RESOURCES</code>（会污染 v1 通用 CRUD 与幂等行为）；不得调整既有分支顺序；不得改变末尾 404 兜底文案</td></tr>
+<tr><td>X-03</td><td><code>shared/engine.js</code></td><td><code>route(ctx)</code></td><td>① 在 <code>// ---------- 以下均需登录 ----------</code> 之前插入<strong>公开</strong> v2 端点（portal / intro / roles / faq）；② 在 <code>for (const [resource, def] of Object.entries(RESOURCES))</code> <strong>循环之前</strong>插入 L2 叠加与所有 <code>/api/messages/*</code>、<code>/api/dm/*</code> 匹配；③ 在通用 CRUD 循环之后、状态机之前插入其余 L1 端点；④ 在末尾 <code>return ctx.fail(404,'NOT_FOUND',...)</code> 之前插入 <code>routeFlow(this, ctx)</code> 委派</td><td><strong>不得</strong>把新集合加入 <code>RESOURCES</code>（会污染 v1 通用 CRUD 与幂等行为）；不得调整既有分支顺序；不得改变末尾 404 兜底文案</td></tr>
 <tr><td>X-04</td><td><code>server/index.js</code></td><td><code>readBody()</code> / <code>createAppServer()</code></td><td>① <code>readBody(req, limit)</code> 按 <code>pathname</code> 白名单传限额：<code>/api/files/upload</code> → 8MB，其余 1MB；② <code>MIME</code> 追加附件类型（<code>.pdf/.doc/.docx/.xls/.xlsx/.webp/.gif/.txt/.zip</code>）；③ 新增 <code>GET /api/files/{id}/download</code> 的<strong>二进制分流</strong>（见 §4.7 骨架）；④ <code>GET /api/health</code> 等响应头追加 <code>X-Trace-Id</code> 已存在，不改</td><td>不得移除 <code>safeStaticPath()</code> / SPA 回退 / 带扩展名 404；不得放宽非白名单端点的 1MB 上限；<strong>不得把服务端 <code>filePath</code> 下发客户端</strong></td></tr>
 </tbody></table>
 <p class="quote">另：<code>shared/store.js</code> 必须<strong>再导出</strong> <code>createSeed</code>（当前 <code>engine.js</code> 第 3 行 <code>import { JsonStore, createSeed, clone } from './store.js'</code>）。若 data-engineer 把 <code>createSeed</code> 实现迁至 <code>shared/seed.js</code>，<code>store.js</code> 必须 <code>export { createSeed } from './seed.js'</code>，否则 <strong>17 项回归全部因模块解析失败而挂</strong>。此为跨边界硬依赖，见 §附录 C。</p>
@@ -474,7 +487,7 @@ console, setTimeout, clearTimeout, URL, Blob, FormData, Event, Date, Math, JSON,
 </td></tr></tbody></table>
 <p><strong>未 mock 的能力（新增功能会用到）</strong>：<code>SpeechRecognition</code> / <code>webkitSpeechRecognition</code>、<code>Audio</code> / <code>AudioContext</code>、<code>Notification</code>、<code>FileReader</code>、<code>matchMedia</code>、<code>IntersectionObserver</code>、<code>ResizeObserver</code>、<code>canvas</code>、<code>navigator.mediaDevices</code>、<code>requestAnimationFrame</code>、<code>performance</code>、以及 <code>document.createElement()</code> 返回的 mock <strong>只有</strong> <code>{ click(), set href, set download, style:{} }</code>（无 <code>innerHTML</code> / <code>appendChild</code> / <code>classList</code> / <code>setAttribute</code>）。</p>
 <p><strong>强制规则（frontend-engineer）</strong>：</p>
-<ol><li>所有新增浏览器能力必须写成 <code>if (typeof X !== 'undefined' &amp;&amp; ...) { try { ... } catch { /<em> 降级 </em>/ } }</code>，<strong>禁止在 IIFE 顶层或 <code>render()</code> 首屏路径直接 <code>new X()</code></strong>；</li><li>语音按钮：无 <code>SpeechRecognition</code> → 隐藏/禁用并提示「当前浏览器不支持语音输入，请手动输入」，<strong>文字输入始终可用且不阻断发送</strong>；</li><li>铃声：无 <code>AudioContext</code>/<code>Audio</code> → 静音降级，但<strong>闪烁（CSS class + <code>document.title</code> 切换）仍可用</strong>；</li><li>照片上传：优先 <code>FormData</code>/<code>Blob</code>（沙箱已 mock）；<code>FileReader</code> 缺失时走 <code>input.files</code> 的 <code>arrayBuffer</code> 或提示手动选择，<strong>不得抛未捕获异常</strong>；</li><li><code>document.querySelector()</code> 恒返回 <code>null</code>、<code>querySelectorAll()</code> 恒返回 <code>[]</code>、<code>closest()</code> 恒返回 <code>null</code>、<code>getAttribute()</code> 恒返回 <code>null</code> —— 新增 DOM 代码必须做空值防御；</li><li><code>document.getElementById()</code> 返回的 mock 无 <code>classList</code> / <code>dataset</code> / <code>children</code>，新增代码用 <code>className</code> / <code>innerHTML</code> / <code>value</code> / <code>style</code> 这些<strong>既有 mock 已支持的属性</strong>；</li><li>不得引入 ESM <code>import</code> / <code>export</code>、<code>fetch</code> 以外的新全局依赖；<code>app.js</code> 保持单 IIFE；<code>__OPS__</code> 导出对象<strong>只增不删</strong>既有键；</li><li>首屏自启动 <code>render()</code> 在 <code>location.hash='#/home'</code> 下必须能纯字符串渲染完成，不触发任何新增能力初始化。</li></ol>
+<ol><li>所有新增浏览器能力必须写成 <code>if (typeof X !== 'undefined' &amp;&amp; ...) { try { ... } catch { /* 降级 */ } }</code>，<strong>禁止在 IIFE 顶层或 <code>render()</code> 首屏路径直接 <code>new X()</code></strong>；</li><li>语音按钮：无 <code>SpeechRecognition</code> → 隐藏/禁用并提示「当前浏览器不支持语音输入，请手动输入」，<strong>文字输入始终可用且不阻断发送</strong>；</li><li>铃声：无 <code>AudioContext</code>/<code>Audio</code> → 静音降级，但<strong>闪烁（CSS class + <code>document.title</code> 切换）仍可用</strong>；</li><li>照片上传：优先 <code>FormData</code>/<code>Blob</code>（沙箱已 mock）；<code>FileReader</code> 缺失时走 <code>input.files</code> 的 <code>arrayBuffer</code> 或提示手动选择，<strong>不得抛未捕获异常</strong>；</li><li><code>document.querySelector()</code> 恒返回 <code>null</code>、<code>querySelectorAll()</code> 恒返回 <code>[]</code>、<code>closest()</code> 恒返回 <code>null</code>、<code>getAttribute()</code> 恒返回 <code>null</code> —— 新增 DOM 代码必须做空值防御；</li><li><code>document.getElementById()</code> 返回的 mock 无 <code>classList</code> / <code>dataset</code> / <code>children</code>，新增代码用 <code>className</code> / <code>innerHTML</code> / <code>value</code> / <code>style</code> 这些<strong>既有 mock 已支持的属性</strong>；</li><li>不得引入 ESM <code>import</code> / <code>export</code>、<code>fetch</code> 以外的新全局依赖；<code>app.js</code> 保持单 IIFE；<code>__OPS__</code> 导出对象<strong>只增不删</strong>既有键；</li><li>首屏自启动 <code>render()</code> 在 <code>location.hash='#/home'</code> 下必须能纯字符串渲染完成，不触发任何新增能力初始化。</li></ol>
 <h2 id="section-22">2.8 种子数据双轨方案（A-03 详述 · 解决 201 账号 vs users===6）</h2>
 <p><strong>冲突事实</strong>：<code>app.test.mjs</code> 的 reset 用例直接断言 <code>e.d.users.length === 6</code> 与 <code>e.d.materials.length === 4</code>；而 D-05 要求 90 项目组 + 201 账号（业主 90 / 设计 30 / 监理 30 / 材料 25 / 施工 25 / 管理员 1）。若把 201 账号写进 <code>users</code>，17 项回归立即失败。</p>
 <p><strong>裁决</strong>：<code>createSeed()</code> 返回的 v1 12 个键（<code>users, sessions, customers, projects, progress, budgets, materials, changes, warranty, messages, shares, audit, counters</code>）<strong>逐字节冻结</strong>；v2 数据全部作为<strong>新增键</strong>由 <code>createV2Seed()</code> 生成，经 <code>ensureV2Collections(d)</code> 幂等合并（只增不覆盖）：</p>
@@ -592,7 +605,7 @@ console, setTimeout, clearTimeout, URL, Blob, FormData, Event, Date, Math, JSON,
 <tr><td><code>MODEL_BUDGET_EXCEEDED</code></td><td>429</td><td>未来模型闸门预留（本期不触发）</td><td>预留</td></tr>
 </tbody></table>
 <h2 id="section-31">4.3 首页三入口 + 六角色入口（EP-01 ~ EP-06）</h2>
-<p class="quote"><strong>验证入口设计口径（对齐 D-06 / Q-11）</strong>：验证入口 = <strong>「公司 Code + 项目组编号」双因子只读核验</strong>，<strong>不是登录、不发放会话、不替代 <code>/api/auth/login</code>、不返回任何业务资料</strong>。核验通过仅发放 <code>portalTickets</code> 中一条短时效（默认 300s）只读票据，<code>scope=['PORTAL_GROUP_READONLY']</code>，仅可用于 <code>GET /api/portal/company-code</code> / <code>GET /api/portal/projects/search</code> / <code>GET /api/groups/{id}</code> 的<strong>脱敏摘要</strong>白名单；**任何业务端点、<code>/api/auth/<em></code>、<code>/api/admin/</em></code> 均不接受该票据**。公司 Code = 平台运营主体标识 + 项目组关联校验码（D-06）。【待确认 T-02：公司 Code 取值、是否需要第三因子访问口令、验证通过后前端跳转目标】</p>
+<p class="quote"><strong>验证入口设计口径（对齐 D-06 / Q-11）</strong>：验证入口 = <strong>「公司 Code + 项目组编号」双因子只读核验</strong>，<strong>不是登录、不发放会话、不替代 <code>/api/auth/login</code>、不返回任何业务资料</strong>。核验通过仅发放 <code>portalTickets</code> 中一条短时效（默认 300s）只读票据，<code>scope=['PORTAL_GROUP_READONLY']</code>，仅可用于 <code>GET /api/portal/company-code</code> / <code>GET /api/portal/projects/search</code> / <code>GET /api/groups/{id}</code> 的<strong>脱敏摘要</strong>白名单；<strong>任何业务端点、<code>/api/auth/*</code>、<code>/api/admin/*</code> 均不接受该票据</strong>。公司 Code = 平台运营主体标识 + 项目组关联校验码（D-06）。【待确认 T-02：公司 Code 取值、是否需要第三因子访问口令、验证通过后前端跳转目标】</p>
 <table>
 <thead><tr><th>#</th><th>API</th><th>方法</th><th>入参</th><th>出参 <code>data</code></th><th>权限</th><th>同步/异步</th><th>错误码</th><th>幂等</th></tr></thead>
 <tbody>
@@ -648,7 +661,7 @@ console, setTimeout, clearTimeout, URL, Blob, FormData, Event, Date, Math, JSON,
 </tbody></table>
 <p class="quote"><strong>实现约束</strong>：EP-18/19/20 的 L2 分支与 EP-21/22/23 必须在 <code>RESOURCES</code> 通用 CRUD 循环<strong>之前</strong>匹配（§2.6）。EP-19 不带 <code>toUserId</code> 时<strong>必须</strong>原样落 v1 分支，否则 17 项回归的 <code>POST /api/messages</code>（手机号/证件号双打码断言）失败。召唤（EP-26）与闪烁铃声（EP-24 的 <code>flash</code>+<code>ring</code>）为同一通知链路两个动作，合并计 1 项但分别可测（产品 F-11）。</p>
 <h2 id="section-35">4.7 客服浮窗 / 附件上传下载（EP-28 ~ EP-33）</h2>
-<p class="quote"><strong>上传设计口径（A-04）</strong>：<code>POST /api/files/upload</code> 使用 <strong>base64-in-JSON</strong>，复用现有 <code>readBody</code> 的 <code>JSON.parse</code>；<code>server/index.js</code> 按路径白名单把该端点限额放宽到 <strong>8MB</strong>（≈6MB 二进制），其余 <code>/api/<em></code> 仍 1MB。允许 MIME 白名单：<code>image/png|jpeg|webp|gif</code>、<code>application/pdf</code>、<code>application/msword</code>、<code>application/vnd.openxmlformats-officedocument.</em></code>、<code>application/vnd.ms-excel</code>、<code>text/plain</code>；单文件 ≤6MB；<code>base64</code> 必须可通过 <code>Buffer.from(...,'base64')</code> 回环校验长度。<strong><code>application/zip</code> 已由 T-03 裁决禁用</strong>（安全优先，避免可执行 / 压缩包绕过），不得加入白名单；</p>
+<p class="quote"><strong>上传设计口径（A-04）</strong>：<code>POST /api/files/upload</code> 使用 <strong>base64-in-JSON</strong>，复用现有 <code>readBody</code> 的 <code>JSON.parse</code>；<code>server/index.js</code> 按路径白名单把该端点限额放宽到 <strong>8MB</strong>（≈6MB 二进制），其余 <code>/api/*</code> 仍 1MB。允许 MIME 白名单：<code>image/png|jpeg|webp|gif</code>、<code>application/pdf</code>、<code>application/msword</code>、<code>application/vnd.openxmlformats-officedocument.*</code>、<code>application/vnd.ms-excel</code>、<code>text/plain</code>；单文件 ≤6MB；<code>base64</code> 必须可通过 <code>Buffer.from(...,'base64')</code> 回环校验长度。<strong><code>application/zip</code> 已由 T-03 裁决禁用</strong>（安全优先，避免可执行 / 压缩包绕过），不得加入白名单；</p>
 <p class="quote">白名单以 <code>phase1_decisions_20261205_v1.md</code> T-03 为准。 <strong>下载权限（F-09 / D-09）</strong>：<code>能下载 ⊆ 能查看</code>，且<strong>必须先类型级、再实例级</strong>（裁决链：<code>authorizeFileDownload</code> 内部先按 <code>attachments.refType</code> 找到档案类型并跑 <code>canArchive</code>，再判实例归属）。按 <code>refType</code> 分流：<code>archives</code> → <code>canArchive(role, archive.type)</code>（54 格，<strong>不通过即 403</strong>，含 <code>acceptance</code> 等业务角色「无」格的附件下载）；<code>directMessages</code> → 收发双方；<code>serviceChats</code> → 工单本人 / ADMIN；<code>dailyArchives</code> → 项目可见范围；<code>contracts|quotes|plans</code> → 流程参与方（定向判定，不套用档案 54 格）；已归档为 <code>archives</code> 记录的按 54 格。</p>
 <p class="quote"><strong>类型级通过但实例归属不通过（他人 <code>fileId</code>、id 不存在）→ 404 <code>NOT_FOUND</code></strong>（与「文件不存在」响应一致，不泄露实例存在性）。两者不矛盾，顺序不得颠倒。</p>
 <p><strong>server 层二进制分流骨架（伪代码，backend-engineer）</strong>：</p>
@@ -735,7 +748,7 @@ console, setTimeout, clearTimeout, URL, Blob, FormData, Event, Date, Math, JSON,
 </tbody></table>
 <h2 id="section-38">4.10 每日归档 / 封存 / 云端备份（EP-58 ~ EP-66、EP-86）</h2>
 <p class="quote"><strong>每日归档覆盖率 100% 的实现保障（F-13 / AC-07）</strong>：不依赖前端主动调用。后端在 <code>POST /api/service/chat</code>、<code>POST /api/messages</code>（含定向）、<code>POST /api/files/upload</code>（<code>category='PHOTO'|'DAILY'</code>）等写入路径<strong>统一收口</strong>调用 <code>flow.recordDaily(engine, ctx, {projectId, texts, photoFileIds})</code>，按 <code>projectId</code> + <code>date</code> 幂等追加到 <code>dailyArchives</code> 与 <code>archive/daily/＜projectId＞/＜yyyy-mm-dd＞/</code>（文字 JSON + 照片实体引用/复制），并触发 <code>BackupAdapter.put()</code>；EP-59 提供显式补归档与查询。</p>
-<p class="quote"> <strong>封存顺序事务（A7 / D-07 / AC-08）</strong>：<code>POST /api/archive/seal</code> 必须严格按 <code>① 校验资格+confirm → ② 生成 manifest + 写封存包到 archive/sealed/ 并 flush → ③ 写审计（失败即 422，且<strong>不执行清空</strong>）→ ④ 清空该项目原业务资料集合并 flush → ⑤ 写封存索引</code> 顺序；任一步异常立即中止且<strong>不清空</strong>。封存包 append-only，普通业务端点读取返回 <code>404 NOT_FOUND</code> 或 <code>410 SEALED</code>，仅 <code>/api/archive/index</code> 与审计端点可见。计时起点 = <strong>组级 <code>groups.completedAt</code></strong>（管理员经 EP-86 把该组 <code>groupStatus</code> 推进到 <code>COMPLETED</code> 时写入），<strong>每组独立、不因 <code>legacyProjectId</code> 复用而串组</strong>；启动扫描 <code>scanSealCandidates(d, now)</code> + 管理员二次确认。</p>
+<p class="quote"> <strong>封存顺序事务（A7 / D-07 / AC-08）</strong>：<code>POST /api/archive/seal</code> 必须严格按 <code>① 校验资格+confirm → ② 生成 manifest + 写封存包到 archive/sealed/ 并 flush → ③ 写审计（失败即 422，且**不执行清空**）→ ④ 清空该项目原业务资料集合并 flush → ⑤ 写封存索引</code> 顺序；任一步异常立即中止且<strong>不清空</strong>。封存包 append-only，普通业务端点读取返回 <code>404 NOT_FOUND</code> 或 <code>410 SEALED</code>，仅 <code>/api/archive/index</code> 与审计端点可见。计时起点 = <strong>组级 <code>groups.completedAt</code></strong>（管理员经 EP-86 把该组 <code>groupStatus</code> 推进到 <code>COMPLETED</code> 时写入），<strong>每组独立、不因 <code>legacyProjectId</code> 复用而串组</strong>；启动扫描 <code>scanSealCandidates(d, now)</code> + 管理员二次确认。</p>
 <p class="quote"> <strong>N-02 修正（产品侧核对 / Q-17，Phase 2 必读）</strong>：扫描主体是 <strong>90 个 v2 <code>groups</code></strong>，<strong>不是</strong> L0 冻结的 <code>d.projects</code>（仅 2 条演示项目，且 v1 <code>RESOURCES.projects</code> 无 <code>completedAt</code> 字段，<code>monthsSince(undefined, now)</code> 为 NaN → 90 组永远不会被列为候选）。<code>projects</code> <strong>仅作兼容演示映射，不作扫描 / 计时 / 清空源</strong>。清空严格按 <code>projectId</code>（<code>PG-xxx</code>）隔离：只清 v2 集合中该组的数据，<strong>绝不触碰 L0 冻结的 12 个键</strong>（`users/sessions/customers/projects/progress/budgets/materials/changes/warranty/messages/shares/audit/counters），也不误伤其它 89 组。</p>
 <p class="quote">组级状态由 <strong>EP-86</strong>（仅 ADMIN）推进，复用 v1 <code>PROJECT_TRANSITIONS</code> 校验表，不新增状态机、不破坏 L0 契约。 <strong>字段口径对齐（以裁决文件「补记」为准）</strong>：<code>phase1_decisions_20261205_v1.md</code> Q-17 裁决早期的「<code>flowStates.completedAt</code>」表述，已由「补记：架构侧 EP-86 与 Q-16 的确认」<strong>统一更正为 <code>groups.completedAt</code></strong>（同一语义：组级、每组独立、不依赖 v1 <code>projects</code>），<strong>以 EP-86 为唯一判据</strong>。<code>flowStates</code> 仅存 12 个流程子状态，<code>flowSteps.completedAt</code> 是流程步完成时间，二者<strong>均不得</strong>作为封存计时源，避免 Phase 3 按两个字段断言。</p>
 <table>
@@ -743,7 +756,7 @@ console, setTimeout, clearTimeout, URL, Blob, FormData, Event, Date, Math, JSON,
 <tbody>
 <tr><td>EP-58</td><td><code>/api/archive/daily</code></td><td>GET</td><td><code>projectId,dateFrom?,dateTo?,page,size</code></td><td><code>{ items:[{ id,projectId,date,textCount,photoCount,diskKey,backupRef,createdAt }], total,page,size }</code></td><td>登录 + 项目可见范围</td><td>同步</td><td><code>SCOPE_REQUIRED</code> / <code>PROJECT_OUT_OF_SCOPE</code></td><td>—</td></tr>
 <tr><td>EP-59</td><td><code>/api/archive/daily</code></td><td>POST</td><td><code>{ projectId, date:'YYYY-MM-DD', texts:[{ content,at? }], photoFileIds:[], note? }</code></td><td><code>{ archive:{ id,projectId,date,textCount,photoCount }, backup:{ provider:'local-sim', uploadedToCloud:false, key, at, ok }, notice:'已本地真实落盘；未真实上云' }</code></td><td>登录 + 项目范围 + 指定成员</td><td>同步作业式</td><td><code>MISSING_FIELD</code> / <code>DAILY_ARCHIVE_EXISTS</code> / <code>FILE_TOO_LARGE</code> / <code>UNSUPPORTED_MEDIA_TYPE</code> / <code>AUDIT_WRITE_FAILED</code></td><td>是（<strong>强制</strong>，按 <code>projectId+date</code> 去重）</td></tr>
-<tr><td>EP-60</td><td><code>/api/archive/seal/preview</code></td><td>POST</td><td><code>{ projectId }</code></td><td><code>{ eligible, reason（ELIGIBLE / NOT_YET_3_MONTHS / NO_COMPLETED_AT / INVALID_COMPLETED_AT / SEAL_ALREADY_DONE）, groupStatus, completedAt（取自 groups.completedAt）, eligibleAt, wouldClear:{ archives,attachments,dailyArchives,quotes,contracts,plans,flowSteps,flowStates,directMessages }（<strong>仅 v2 集合、按 projectId 隔离</strong>）, untouchedL0Keys:['users','sessions','customers','projects','progress','budgets','materials','changes','warranty','messages','shares','audit','counters'], estimatedBytes, notice:'dry-run，不执行任何写操作；L0 冻结集合不在清空范围' }</code></td><td><strong>ADMIN</strong></td><td>同步（只读）</td><td><code>ADMIN_ONLY</code> / <code>NOT_FOUND</code> / <code>SEAL_NOT_ELIGIBLE</code></td><td>—</td></tr>
+<tr><td>EP-60</td><td><code>/api/archive/seal/preview</code></td><td>POST</td><td><code>{ projectId }</code></td><td><code>{ eligible, reason（ELIGIBLE / NOT_YET_3_MONTHS / NO_COMPLETED_AT / INVALID_COMPLETED_AT / SEAL_ALREADY_DONE）, groupStatus, completedAt（取自 groups.completedAt）, eligibleAt, wouldClear:{ archives,attachments,dailyArchives,quotes,contracts,plans,flowSteps,flowStates,directMessages }（**仅 v2 集合、按 projectId 隔离**）, untouchedL0Keys:['users','sessions','customers','projects','progress','budgets','materials','changes','warranty','messages','shares','audit','counters'], estimatedBytes, notice:'dry-run，不执行任何写操作；L0 冻结集合不在清空范围' }</code></td><td><strong>ADMIN</strong></td><td>同步（只读）</td><td><code>ADMIN_ONLY</code> / <code>NOT_FOUND</code> / <code>SEAL_NOT_ELIGIBLE</code></td><td>—</td></tr>
 <tr><td>EP-61</td><td><code>/api/archive/seal</code></td><td>POST</td><td><code>{ projectId, confirm:'SEAL' }</code></td><td><code>{ seal:{ id,projectId,sealedAt,manifestKey,packageBytes,itemCount,types:[9类] }, backup:{ provider:'local-sim', uploadedToCloud:false, key, at }, cleared:{...}, auditId, notice }</code></td><td><strong>ADMIN 仅</strong> + 二次确认</td><td>同步作业式</td><td><code>CONFIRM_REQUIRED</code> / <code>ADMIN_ONLY</code> / <code>NOT_FOUND</code> / <code>SEAL_NOT_ELIGIBLE</code> / <code>SEAL_ALREADY_DONE</code> / <code>SEAL_WRITE_FAILED</code> / <code>AUDIT_WRITE_FAILED</code></td><td>是（<strong>强制</strong>）</td></tr>
 <tr><td>EP-62</td><td><code>/api/archive/index</code></td><td>GET</td><td><code>projectId?,page,size</code></td><td><code>{ items:[{ sealId,projectId,projectCode,sealedAt,packageBytes,itemCount,types,backupRef,auditTrail }], total,page,size }</code>；非 ADMIN 仅返回本人组摘要、<strong>不含内容</strong></td><td>登录（ADMIN 全部 / 其余本组摘要）</td><td>同步</td><td><code>AUTH_REQUIRED</code> / <code>NOT_FOUND</code></td><td>—</td></tr>
 <tr><td>EP-63</td><td><code>/api/archive/backup/status</code></td><td>GET</td><td>—</td><td><code>{ provider:'local-sim', configured:false, uploadedToCloud:false, lastBackupAt, lastKey, pendingCount, note:'未配置真实对象存储凭证，本期未真实上云', configKeys:['BACKUP_ADAPTER','BACKUP_BUCKET','BACKUP_REGION'] }</code></td><td><strong>ADMIN</strong></td><td>同步</td><td><code>ADMIN_ONLY</code></td><td>—</td></tr>
@@ -834,9 +847,9 @@ console, setTimeout, clearTimeout, URL, Blob, FormData, Event, Date, Math, JSON,
 <tr><td><code>counters</code></td><td>data · 对象（<strong>非数组集合</strong>）</td><td><code>prefix → number</code></td><td>直接读写</td><td>否</td><td><code>newId(prefix, counters)</code> 用；v2 新前缀需在此登记</td></tr>
 <tr><td><code>audit</code></td><td>data · L0</td><td><code>id, action, principalId, role, target, detail(masked), createdAt</code></td><td>数组尾插，上限 500 条滚动</td><td>否</td><td>fail-closed；v2 追加 20+ action（§7.4）</td></tr>
 <tr><td><code>customers</code> / <code>projects</code> / <code>progress</code> / <code>budgets</code> / <code>materials</code> / <code>changes</code> / <code>warranty</code> / <code>messages</code> / <code>shares</code></td><td>data · <strong>L0 冻结</strong></td><td>沿用 v1 <code>RESOURCES</code> 定义</td><td><code>scoped()</code> 按 <code>projectIds</code> 过滤 + <code>q</code> 子串</td><td>是（v1 四分支）</td><td>条数 / 顺序 / 字段值不得变；v2 集合<strong>不得</strong>加入 <code>RESOURCES</code></td></tr>
-<tr><td><code>groups</code></td><td>data · v2</td><td><code>id, code('PG-001~090'), name, region, status, statusLabel, <strong>groupStatus</strong>(DRAFT/ACTIVE/COMPLETED/WARRANTY/CLOSED，组级主状态), <strong>completedAt</strong>(进入 COMPLETED 的时间戳), sealedAt?, sealedPackageId?, ownerGroupId?, legacyProjectId?, createdAt</code></td><td><code>idx.groupsByCode</code> / <code>idx.groupsByProjectId</code>（Map）；分页前按可见组收窄；<code>scanSealCandidates</code> 扫此集合</td><td>是（v2 摘要分支）</td><td><strong>恰好 90 条</strong>；不进 <code>projects</code> 集合；<strong>组级状态 / 竣工时间戳的权威源</strong>，每组独立计时；v1 <code>projects.status</code> 不作 90 组的扫描 / 计时源（N-02）</td></tr>
+<tr><td><code>groups</code></td><td>data · v2</td><td><code>id, code('PG-001~090'), name, region, status, statusLabel, **groupStatus**(DRAFT/ACTIVE/COMPLETED/WARRANTY/CLOSED，组级主状态), **completedAt**(进入 COMPLETED 的时间戳), sealedAt?, sealedPackageId?, ownerGroupId?, legacyProjectId?, createdAt</code></td><td><code>idx.groupsByCode</code> / <code>idx.groupsByProjectId</code>（Map）；分页前按可见组收窄；<code>scanSealCandidates</code> 扫此集合</td><td>是（v2 摘要分支）</td><td><strong>恰好 90 条</strong>；不进 <code>projects</code> 集合；<strong>组级状态 / 竣工时间戳的权威源</strong>，每组独立计时；v1 <code>projects.status</code> 不作 90 组的扫描 / 计时源（N-02）</td></tr>
 <tr><td><code>groupMembers</code></td><td>data · v2</td><td><code>id, groupId, projectId, designatedMembers:{ ownerId, designId, supervisorId, supplierIds:[2], contractorIds:[2] }, memberCount:7, createdAt</code></td><td><code>idx.membersByProjectId</code> / <code>idx.membersByUser: Map＜userId, projectId[]＞</code></td><td>是（非 ADMIN 不下发他人 userId 全量【T-10】）</td><td><strong><code>designatedMembers</code> 显式落盘</strong>（D-05），非运行时现算；隔离维度 = <code>projectId</code></td></tr>
-<tr><td><code>groupAccounts</code></td><td>data · v2</td><td><code>id, code('OWN-<em>'/'DES-</em>'/'SUP-<em>'/'MAT-</em>'/'CON-*'), username, passwordSalt, passwordHash, name, role, status:'APPROVED', phone(masked), credential(masked), groupIds[], source?, isBuiltinMirror?, createdAt</code></td><td><code>idx.accountsByUsername</code> / <code>idx.accountsByRole</code> / <code>idx.accountsByCode</code></td><td><code>publicUser()</code></td><td><strong>201 条</strong> = 200 业务账号（90+30+30+25+25）+ 1 条 <code>usr-admin</code> <strong>只读镜像</strong>（<code>id</code>/<code>username</code> 同 v1、<code>source:'users'</code>、<code>isBuiltinMirror:true</code>）；<strong>镜像不参与登录合并查找</strong>；<code>accounts.total===201</code> 硬指标不变，v1 <code>users</code> 仍 6 条</td></tr>
+<tr><td><code>groupAccounts</code></td><td>data · v2</td><td><code>id, code('OWN-*'/'DES-*'/'SUP-*'/'MAT-*'/'CON-*'), username, passwordSalt, passwordHash, name, role, status:'APPROVED', phone(masked), credential(masked), groupIds[], source?, isBuiltinMirror?, createdAt</code></td><td><code>idx.accountsByUsername</code> / <code>idx.accountsByRole</code> / <code>idx.accountsByCode</code></td><td><code>publicUser()</code></td><td><strong>201 条</strong> = 200 业务账号（90+30+30+25+25）+ 1 条 <code>usr-admin</code> <strong>只读镜像</strong>（<code>id</code>/<code>username</code> 同 v1、<code>source:'users'</code>、<code>isBuiltinMirror:true</code>）；<strong>镜像不参与登录合并查找</strong>；<code>accounts.total===201</code> 硬指标不变，v1 <code>users</code> 仍 6 条</td></tr>
 <tr><td><code>archives</code></td><td>data · v2</td><td><code>id, projectId, type(9枚举), title, version, status('DRAFT'/'ARCHIVED'/'SEALED'), fileIds[], effectiveDate, note, amount?, createdBy, createdAt, updatedAt</code></td><td><code>idx.archivesByProjectType: Map＜projectId|type, archives[]＞</code>；<code>q</code> 在 <code>canArchive</code> 过滤后</td><td><strong>是（v2 新增分支，见 §5.4）</strong></td><td>54 格读矩阵 + 写 ⊆ 读；<code>acceptance</code> 仅 ADMIN</td></tr>
 <tr><td><code>attachments</code></td><td>data · v2</td><td><code>id, fileName, mime, size, diskKey, ownerId, projectId, category, refType, refId, createdAt</code></td><td><code>idx.attachmentsById</code> / <code>idx.filesByOwner</code> / <code>idx.filesByRef</code></td><td>是（<strong>不下发 <code>diskKey</code></strong>）</td><td>元数据在 store，实体在 <code>archive/files/</code>（backend 落盘）</td></tr>
 <tr><td><code>directMessages</code></td><td>data · v2</td><td><code>id, from, to, fromName, toName, projectId, content(masked), attachmentIds[], createdAt, readAt, traceId</code></td><td><code>idx.dmByParticipants: Map＜from|to|projectId, dm[]＞</code>；列表按 <code>from===me</code> 或 <code>to===me</code> 过滤</td><td>是（沿用 <code>messages</code> 脱敏分支）</td><td><strong>物理隔离</strong>，不进 <code>messages</code>；append-only（仅 PATCH 标已读）</td></tr>
@@ -894,7 +907,7 @@ buildRuntimeIndex(d) → {<br>  usersByUsername, accountsByUsername, accountsByR
 <table class="code"><tbody><tr><td>
 // shared/auth.js<br>const MATRIX = { /* v1 5 角色 × 8 资源，一字不改；保持非导出，仅服务 L0 老端点 */ };<br>export function can(role, resource, action) { /* v1 实现不动 */ }<br>&nbsp;<br>// ---- v2 新增导出（独立于 MATRIX；所有 L1 端点经 authorizeV2() 调用，见附录 C）----<br>export const ARCHIVE_TYPES = [&#x27;project_contract&#x27;,&#x27;material_contract&#x27;,&#x27;labor_agreement&#x27;,&#x27;drawings&#x27;,&#x27;documents&#x27;,&#x27;budget&#x27;,&#x27;settlement&#x27;,&#x27;warranty&#x27;,&#x27;acceptance&#x27;];<br>export const ARCHIVE_LABELS = { project_contract:&#x27;项目合同&#x27;, /* ... */ acceptance:&#x27;竣工验收单&#x27; };<br>export const ARCHIVE_MATRIX = { /* 见 §6.2，54 格 */ };<br>export const FLOW_MAIN_STEPS = [ /* S-01..S-10 + 动作/角色/产物 */ ];<br>export const FLOW_SUB_STAGES = [ /* WF_01..WF_12 + order/guard/ownerRoles/requiredArtifacts */ ];<br>export const FLOW_GUARDS = [ /* C1..C8 */ ];<br>export const ROLE_ENTRIES = [ /* 六角色入口元数据，EP-05 */ ];<br>export function canArchive(role, type) { return role === &#x27;ADMIN&#x27; || (ARCHIVE_MATRIX[role]||[]).includes(type); }<br>export function visibleArchiveTypes(role) { return role === &#x27;ADMIN&#x27; ? ARCHIVE_TYPES : (ARCHIVE_MATRIX[role]||[]); }<br>export function canWriteArchive(role, type) { return canArchive(role,type) &amp;&amp; ARCHIVE_WRITE_ROLES[type].includes(role); } // 写 ⊆ 读
 </td></tr></tbody></table>
-<p class="quote"><strong>重要</strong>：<code>engine.js</code> 现有 <code>import { ROLES, PUBLIC_ROLES, ROLE_LABELS, PROJECT_STATES, PROJECT_STATE_LABELS, PROJECT_TRANSITIONS, can, hashPassword, verifyPassword, newToken, newId, maskSensitive, publicUser, shapeRecord } from './auth.js'</code> 的<strong>每一个导出必须继续存在且签名不变</strong>；v2 只允许新增 <code>ARCHIVE_<em></code> / <code>FLOW_</em></code> / <code>canArchive()</code> 等<strong>独立导出</strong>，<strong>不得把 <code>MATRIX</code> 改为导出或追加 v2 键</strong>（D-01 L0 冻结）。</p>
+<p class="quote"><strong>重要</strong>：<code>engine.js</code> 现有 <code>import { ROLES, PUBLIC_ROLES, ROLE_LABELS, PROJECT_STATES, PROJECT_STATE_LABELS, PROJECT_TRANSITIONS, can, hashPassword, verifyPassword, newToken, newId, maskSensitive, publicUser, shapeRecord } from './auth.js'</code> 的<strong>每一个导出必须继续存在且签名不变</strong>；v2 只允许新增 <code>ARCHIVE_*</code> / <code>FLOW_*</code> / <code>canArchive()</code> 等<strong>独立导出</strong>，<strong>不得把 <code>MATRIX</code> 改为导出或追加 v2 键</strong>（D-01 L0 冻结）。</p>
 <h2 id="section-50">6.2 ARCHIVE_MATRIX 54 格（照抄产品 §5.2 / 需求第 14 条 / D-03，禁止放宽）</h2>
 <table>
 <thead><tr><th><code>type</code> \ 角色</th><th>ADMIN</th><th>OWNER</th><th>DESIGN</th><th>SUPERVISOR</th><th>SUPPLIER</th><th>CONTRACTOR</th></tr></thead>
@@ -1135,7 +1148,7 @@ buildRuntimeIndex(d) → {<br>  usersByUsername, accountsByUsername, accountsByR
 <tr><td><code>public/app.js</code></td><td><code>globalThis.__OPS__</code></td><td><code>{ state, esc, fmtMoney, comboChart, RES, PAGES, tableHtml, formHtml, render, api }</code>，<strong>只增不删</strong></td><td><code>tests/ui.test.mjs</code>（vm 沙箱）</td><td>6 项前端回归全挂</td></tr>
 </tbody></table>
 <p class="quote"><strong>联调顺序硬约定</strong>：<code>data-engineer</code> 先按本表落盘并回传导出签名 → <code>backend-engineer</code> 才按签名编码；任何导出名/结构变更必须 <code>SendMessage</code> 通知 <code>team-lead</code> 与对方成员，不得单方面修改。<code>frontend-engineer</code> 仅依赖 §4 的 HTTP 契约（不 import <code>shared/</code>），<code>qa-engineer</code> 仅依赖 §4 + §2.2 的回归清单。</p>
-<p class="quote"><strong>交付声明</strong>：本文逐条承接 <code>docs/需求纪要_20261205_v1.md</code> 第 1~15 条与 A1~A8，并以 <code>docs/phase1_decisions_20261205_v1.md</code> 为<strong>唯一裁决索引</strong>（D-01 已补裁采纳 A+、D-02~D-09 生效、Q-16/Q-17 补裁、T-01~T-18 全部裁决、A+ 接受条件）。§4 共 86 条 API 行（含 Q-17 落地的 EP-86 组级状态推进端点），覆盖主理人清单全部端点与文件边界冻结表；§2 明确「扩展既有 <code>/api/<em></code>、不新增 <code>/api/v2/</em></code> 前缀」及 17 项回归不可破坏清单。</p>
+<p class="quote"><strong>交付声明</strong>：本文逐条承接 <code>docs/需求纪要_20261205_v1.md</code> 第 1~15 条与 A1~A8，并以 <code>docs/phase1_decisions_20261205_v1.md</code> 为<strong>唯一裁决索引</strong>（D-01 已补裁采纳 A+、D-02~D-09 生效、Q-16/Q-17 补裁、T-01~T-18 全部裁决、A+ 接受条件）。§4 共 86 条 API 行（含 Q-17 落地的 EP-86 组级状态推进端点），覆盖主理人清单全部端点与文件边界冻结表；§2 明确「扩展既有 <code>/api/*</code>、不新增 <code>/api/v2/*</code> 前缀」及 17 项回归不可破坏清单。</p>
 <p class="quote">已按裁决完成三项收口：<strong>Q-17/N-02</strong>（封存以 90 个 <code>groups</code> 为扫描 / 计时 / 清空主体，<code>groups.completedAt</code> 为唯一判据，按 <code>projectId</code> 隔离清空、不动 L0 冻结集合与其它 89 组）、<strong>Q-16/N-01</strong>（<code>quotes</code> 为定向流程单据不受 54 格裁剪，完整清单不进 <code>documents</code>，EP-46 <code>archiveRef</code> 仅脱敏摘要，54 格一格不改）、<strong>D-09/N-03</strong>（越权码按权限层级二分：类型级 403 / 实例级 404，先类型级再实例级，R-13 对 23 个「无」格附件断言 403）。本文 §9 的【待确认 T-xx】与所有「待裁决 / 裁决前默认」措辞均为架构侧历史默认假设的记录，<strong>不再是待办项</strong>，实现与用例一律按裁决执行。未写代码、未改任何实现文件、未引入外部依赖；性能与工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。</p>
 </section>
 </body>

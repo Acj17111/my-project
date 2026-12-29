@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,11 +172,14 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">0. 结论摘要</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">1. 运行方式</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">2. 环境矩阵</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">3. 验收清单（结果表）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">0. 结论摘要</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">1. 运行方式</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">2. 环境矩阵</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">3. 验收清单（结果表）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-5">A. 可达性</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">B. 账号与准入</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">C. 权限抽样</a><span class="toc-pg">1</span></li>
@@ -185,27 +188,34 @@ code {
 <li><a href="#section-10">F. 移动端（≤414px，静态走查）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">G. 安全冒烟</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">H. 前端运营/访客路径（资源级静态核查）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-13">4. 本地基线结果</a><span class="toc-pg">1</span></li>
-<li><a href="#section-14">5. 线上结果（重发后复跑，2026-11-13）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-13">4. 本地基线结果</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-14">5. 线上结果（重发后复跑，2026-11-13）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-15">5.1 登录后真人路径仿真（无浏览器环境下的最接近验证）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">5.2 复跑后的数据痕迹（清洁度）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">5.3 稳定性复验（同一链接第二次全套）+ 待审核页静态核查</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">5.4 交付时最终状态（重置后实测）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-19">6. 通过 / 失败 / 受环境限制 三张清单</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-19">6. 通过 / 失败 / 受环境限制 三张清单</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-20">6.1 通过清单（线上 15 项）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-21">6.2 失败清单（线上 0 项）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">6.3 受环境限制清单（线上 1 项 + 2 项不可观测）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-23">7. 缺陷登记（含历史闭环）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-23">7. 缺陷登记（含历史闭环）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-24">7.1 修复前后对比（关键证据）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-25">8. 发布后仍需人工确认</a><span class="toc-pg">1</span></li>
-<li><a href="#section-26">9. 附：测试资产与改动边界</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-25">8. 发布后仍需人工确认</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-26">9. 附：测试资产与改动边界</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -338,7 +348,7 @@ code {
 <tr><td>G3</td><td>请求体超限</td><td>413 + <code>BODY_TOO_LARGE</code></td><td>✅ + <code>Connection: close</code></td><td>✅ 413 + <code>BODY_TOO_LARGE</code>（<code>Connection</code> 由网关改写，见 §6.3）</td></tr>
 <tr><td>G3</td><td>413 后可用</td><td>后续请求 200 且 <code>status=UP</code></td><td>✅ 同连接</td><td>✅ 新连接 200</td></tr>
 </tbody></table>
-<p class="quote"><strong>G1 线上实测原值</strong>：<code>X-Frame-Options: (缺失)</code>；<code>Content-Security-Policy: frame-ancestors 'none' <em></code>。 按 CSP Level 3，同一指令内 <code>'none'</code> 与其他源表达式共存时 <code>'none'</code> 被<strong>忽略</strong> → 等效 <code>frame-ancestors </em></code>（允许任意祖先）→ 防点击劫持<strong>未生效</strong>。成因是网关给响应头追加了 <code><em></code>，属<strong>环境限制</strong>；本地直连时 XFO=<code>SAMEORIGIN</code> 与 CSP <code>frame-ancestors 'none'</code> 均有效。 本套件对该场景的处理：判定函数按规范解析 token 列表（含 <code></em></code> 或 <code>'none'</code> 多源共存即判失效）。<strong>属环境限制时如实报失败并署名原因，不判通过、也不判平台缺陷。</strong></p>
+<p class="quote"><strong>G1 线上实测原值</strong>：<code>X-Frame-Options: (缺失)</code>；<code>Content-Security-Policy: frame-ancestors 'none' *</code>。 按 CSP Level 3，同一指令内 <code>'none'</code> 与其他源表达式共存时 <code>'none'</code> 被<strong>忽略</strong> → 等效 <code>frame-ancestors *</code>（允许任意祖先）→ 防点击劫持<strong>未生效</strong>。成因是网关给响应头追加了 <code>*</code>，属<strong>环境限制</strong>；本地直连时 XFO=<code>SAMEORIGIN</code> 与 CSP <code>frame-ancestors 'none'</code> 均有效。 本套件对该场景的处理：判定函数按规范解析 token 列表（含 <code>*</code> 或 <code>'none'</code> 多源共存即判失效）。<strong>属环境限制时如实报失败并署名原因，不判通过、也不判平台缺陷。</strong></p>
 <h2 id="section-12">H. 前端运营/访客路径（资源级静态核查）</h2>
 <table>
 <thead><tr><th>编号</th><th>检查项</th><th>期望</th><th>本地</th><th>线上</th></tr></thead>
@@ -456,7 +466,7 @@ ONLINE_BASE_URL=&quot;https://wbapp-s1waqjsutrgz2pcdp3rxsu.app.workbuddy.host/?s
 <table>
 <thead><tr><th>#</th><th>项</th><th>限制说明</th><th>替代证据</th></tr></thead>
 <tbody>
-<tr><td>1</td><td><strong>G1 防点击劫持（线上）</strong></td><td><code>X-Frame-Options</code> 被网关剥离；<code>CSP: frame-ancestors 'none' <em></code> 因 <code>'none'</code> 与 <code></em></code> 共存被浏览器忽略 → 等效允许任意祖先。应用侧已正确设置，属<strong>网关改写</strong>；修复需网关放行响应头，不改应用代码。<strong>代码侧无解的技术依据（devops 复核）</strong>：换 <code>'self'</code> 或具体 origin 同样会被追加 <code><em></code>（变成允许任意祖先），改回 <code>X-Frame-Options</code> 则整条被剥离；只有平台方「不追加 <code></em></code>」或放行 XFO 才能生效，而一旦放行，现有代码无需改动即可生效</td><td>本地直连：XFO=<code>SAMEORIGIN</code> + CSP <code>frame-ancestors 'none'</code> 均生效，G1 通过</td></tr>
+<tr><td>1</td><td><strong>G1 防点击劫持（线上）</strong></td><td><code>X-Frame-Options</code> 被网关剥离；<code>CSP: frame-ancestors 'none' *</code> 因 <code>'none'</code> 与 <code>*</code> 共存被浏览器忽略 → 等效允许任意祖先。应用侧已正确设置，属<strong>网关改写</strong>；修复需网关放行响应头，不改应用代码。<strong>代码侧无解的技术依据（devops 复核）</strong>：换 <code>'self'</code> 或具体 origin 同样会被追加 <code>*</code>（变成允许任意祖先），改回 <code>X-Frame-Options</code> 则整条被剥离；只有平台方「不追加 <code>*</code>」或放行 XFO 才能生效，而一旦放行，现有代码无需改动即可生效</td><td>本地直连：XFO=<code>SAMEORIGIN</code> + CSP <code>frame-ancestors 'none'</code> 均生效，G1 通过</td></tr>
 <tr><td>2</td><td>G3 的 <code>Connection: close</code></td><td>逐跳头由网关接管（实测被改写为 <code>keep-alive</code> 并断开客户端连接），端到端不可观测。改用「拒绝后新连接请求 200」验证可用性</td><td>本地直连 413 + <code>Connection: close</code> 通过；<code>scripts/verify_qa_fixes.mjs</code> 22/22</td></tr>
 <tr><td>3</td><td>C3 定向私信写操作</td><td>按设计默认关闭（写操作会污染共享演示数据）</td><td>本地 <code>ONLINE_SMOKE_DM=1</code> 通过；<code>tests/test_direct_isolation_v2.mjs</code> 9/9</td></tr>
 </tbody></table>

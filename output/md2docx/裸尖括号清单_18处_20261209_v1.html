@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,9 +172,10 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、判定口径</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、逐条清单（18 处）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、判定口径</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、逐条清单（18 处）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">已修：48屏与API对照表_阶段0_20261204_v1.md · 3 处</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">待修 1：48屏真实浏览器渲染验证报告_20261208_v1.md · 1 处</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">待修 2：CSS变量速查表_20261207_v1.md · 1 处</a><span class="toc-pg">1</span></li>
@@ -188,10 +189,14 @@ code {
 <li><a href="#section-13">待修 10：页脚排版待验证项清单_20261208_v1.md · 1 处</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">待修 11：项目长期记忆_20261207_v1.md · 1 处</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">待修 12：预算重议流程_契约裁决_20261205_v1.md · 1 处</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-16">三、汇总统计</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">四、需要标注的不明确项</a><span class="toc-pg">1</span></li>
-<li><a href="#section-18">五、当前进度</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-16">三、汇总统计</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">四、需要标注的不明确项</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-18">五、当前进度</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -287,7 +292,7 @@ code {
 <table>
 <thead><tr><th>#</th><th>行号</th><th>原文</th><th>实测影响</th></tr></thead>
 <tbody>
-<tr><td><strong>15</strong></td><td>L213</td><td>`<code> </code>designatedIds().length<code> 恒 ＞ 0，</code>||<code> 右侧<strong>永远不被求值</strong> </code>`</td><td><strong>缺失 0</strong>（未吞内容）</td></tr>
+<tr><td><strong>15</strong></td><td>L213</td><td>`<code> </code>designatedIds().length<code> 恒 ＞ 0，</code>||<code> 右侧**永远不被求值** </code>`</td><td><strong>缺失 0</strong>（未吞内容）</td></tr>
 </tbody></table>
 <p class="quote">⚠️ 纯比较符号，后面跟空格。</p>
 <h2 id="section-13">待修 10：页脚排版待验证项清单_20261208_v1.md · 1 处</h2>

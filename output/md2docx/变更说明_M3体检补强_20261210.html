@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,44 +172,51 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">1.1 改动背景</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">1.2 目的</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">1.3 影响范围</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-5">二、详细变更清单</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-5">二、详细变更清单</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">2.1 scripts/check_same_defs_20261207.mjs（+506/−3 行）— 交付物 1</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">2.2 scripts/check_changed_docs_content.py（+133 行）— 交付物 2</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">2.3 scripts/verify_all_20261207.mjs（+95 行）— 交付物 3 + 主表联动</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-16">三、上线与回滚说明</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-16">三、上线与回滚说明</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-17">3.1 上线步骤</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">3.2 验证步骤（验收判据）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">3.3 回滚步骤</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">3.4 风险提示</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-21">四、已知限制（刻意不修，避免被当成缺陷）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-21">四、已知限制（刻意不修，避免被当成缺陷）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-22">4.1 开发要遵守的写法</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">4.2 交付物 1 的三类盲区</a><span class="toc-pg">1</span></li>
 <li><a href="#section-24">4.3 交付物 2 的三类已知限制</a><span class="toc-pg">1</span></li>
 <li><a href="#section-25">4.4 一个必须记下来的事实：flow.js 的兜底常量是死代码</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-26">五、过程中的两次方法论教训</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-26">五、过程中的两次方法论教训</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-27">5.1 「WARN 不进主表 = 做了等于没做」</a><span class="toc-pg">1</span></li>
 <li><a href="#section-28">5.2 我（主理人）在规格上错了三次</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-29">六、各相关方行动项</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-29">六、各相关方行动项</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-30">开发</a><span class="toc-pg">1</span></li>
 <li><a href="#section-31">运维</a><span class="toc-pg">1</span></li>
 <li><a href="#section-32">前端</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-33">七、定位</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-33">七、定位</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -272,7 +279,7 @@ code {
 <table class="code"><tbody><tr><td>
 const scrubbed = stripComments(text);<br>let m = DECL_RE.exec(scrubbed);    // 不是 exec(text)
 </td></tr></tbody></table>
-<p><code>DECL_RE</code> 只靠 <code>^[ \t]<em></code> 卡行首：<code>//</code> 单行注释天然安全，但 <code>/</em> */</code> 块注释里的 <code>const X_ROLES = [...]</code> 照样命中。实测把一段被注释掉的旧 <code>WINDOW_ROLES</code> 放进 <code>shared/</code> → 判「内容不同」→ <strong>FAIL → verify 直接红</strong>。（QA 复验发现，<code>61a796f</code> 修）</p>
+<p><code>DECL_RE</code> 只靠 <code>^[ \t]*</code> 卡行首：<code>//</code> 单行注释天然安全，但 <code>/* */</code> 块注释里的 <code>const X_ROLES = [...]</code> 照样命中。实测把一段被注释掉的旧 <code>WINDOW_ROLES</code> 放进 <code>shared/</code> → 判「内容不同」→ <strong>FAIL → verify 直接红</strong>。（QA 复验发现，<code>61a796f</code> 修）</p>
 <p><strong>③ 支持跨行数组</strong></p>
 <table class="code"><tbody><tr><td>
 export const SCREEN_ROLES = [<br>  &#x27;OWNER&#x27;, &#x27;PROJECT_ADMIN&#x27;, &#x27;DESIGN&#x27;, &#x27;SUPERVISOR&#x27;,<br>  &#x27;SUPPLIER&#x27;, &#x27;CONTRACTOR&#x27;, &#x27;AI_BUDGET&#x27;, &#x27;AI_DOC&#x27;, &#x27;ADMIN&#x27;,<br>];
@@ -367,7 +374,7 @@ git revert --no-commit 61a796f 00bbbdc 2cd88a8 22a3a05 35ce9cc be8ef86<br>git co
 <thead><tr><th>风险</th><th>说明</th><th>缓解</th></tr></thead>
 <tbody>
 <tr><td><strong>硬阻断路径</strong></td><td>角色常量内容分叉 → <code>FAIL</code> → 体检红</td><td>这是设计意图。真分叉时必须先确认哪个是真源，<strong>不要两处各改一半</strong></td></tr>
-<tr><td><strong>块注释误报</strong>（已修）</td><td>修复前 <code>/<em> </em>/</code> 里的 <code>const X_ROLES</code> 会误报 FAIL</td><td><code>61a796f</code> 已用 <code>stripComments</code> 修掉</td></tr>
+<tr><td><strong>块注释误报</strong>（已修）</td><td>修复前 <code>/* */</code> 里的 <code>const X_ROLES</code> 会误报 FAIL</td><td><code>61a796f</code> 已用 <code>stripComments</code> 修掉</td></tr>
 <tr><td><strong>断言 WARN 会变多</strong></td><td>新写文档若下权限结论不给证据，会报 WARN</td><td>WARN 不阻断，不阻断交付。要求见 4.1</td></tr>
 <tr><td><strong>误报率</strong></td><td>存量 145 份文档扫出 5 处，QA 逐条判定<strong>均为误报</strong>（语料里已无「下结论不给证据」的句子）</td><td>检测力由场景测试证明存在（断言无证据 → 报）。误报原因见 4.3</td></tr>
 <tr><td><strong>它扫实时文件</strong></td><td><code>check_same_defs</code> 扫实时 <code>shared/</code>+<code>server/</code>；别人正在改时结果会变</td><td>排查"偶发不一致"时先看文件有没有在动</td></tr>

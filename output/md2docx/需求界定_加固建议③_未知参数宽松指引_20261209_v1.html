@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,20 +172,27 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">1. 需求定义（用户原话）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">2. 准确范围：只对「未知参数」这一类，不覆盖全部校验错误</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">1. 需求定义（用户原话）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">2. 准确范围：只对「未知参数」这一类，不覆盖全部校验错误</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">In scope（唯一改动点）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-4">3. 建议的最终文案（可直接采用）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-5">4. 不做（Out of scope）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-4">3. 建议的最终文案（可直接采用）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">4. 不做（Out of scope）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">④-文案：hint 与新增指引指向重复（备好的改法，④ 启动时直接采用）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">4.5 ④ 落实记录（2026-12-10）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-11">5. 验收标准（可检验）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-12">6. 是否需要自测：需要</a><span class="toc-pg">1</span></li>
-<li><a href="#section-13">7. 复盘规则（本轮产出，建议纳入最终汇总）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-11">5. 验收标准（可检验）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-12">6. 是否需要自测：需要</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-13">7. 复盘规则（本轮产出，建议纳入最终汇总）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -284,7 +291,7 @@ code {
 <p><strong>为什么不替换原有的 mtime 检查</strong>：mtime 检查能抓住「真 FAIL」，两者结论互补、并存。</p>
 <p>新增项专责「内容是否同源」。</p>
 <p><strong>已按本文 §7 规则落地的红线</strong>：</p>
-<ol><li><strong>只判存在性，不判次数</strong> —— 表格合并、PDF 页眉重复会让次数天然对不上</li><li><strong>归一化去空白与 <code>#</code> <code>&gt;</code> <code>|</code> <code>-</code> <code></strong></code> 反引号与链接语法** —— 漏剥 <code>&gt;</code> 会把 blockquote 判成缺失</li><li><strong>docx 按 <code>&lt;/w:p&gt;</code> 聚合再去标签</strong> —— 裸 grep 会把「并发覆盖」数成 1 次（实际 11 次）</li><li><strong>锚点取本次 diff 新增行</strong>，取不到时退化为标题并<strong>标记为弱锚点</strong></li><li><strong>弱锚点不报 PASS</strong> —— 标题在旧产物里也存在，用它检查等于没检查；</li></ol>
+<ol><li><strong>只判存在性，不判次数</strong> —— 表格合并、PDF 页眉重复会让次数天然对不上</li><li><strong>归一化去空白与 <code>#</code> <code>&gt;</code> <code>|</code> <code>-</code> <code>**</code> 反引号与链接语法</strong> —— 漏剥 <code>&gt;</code> 会把 blockquote 判成缺失</li><li><strong>docx 按 <code>&lt;/w:p&gt;</code> 聚合再去标签</strong> —— 裸 grep 会把「并发覆盖」数成 1 次（实际 11 次）</li><li><strong>锚点取本次 diff 新增行</strong>，取不到时退化为标题并<strong>标记为弱锚点</strong></li><li><strong>弱锚点不报 PASS</strong> —— 标题在旧产物里也存在，用它检查等于没检查；</li></ol>
 <p>此时报 WARN「未验证」。把「未验证」写成「通过」正是本轮反复踩的坑</p>
 <p><strong>性能约束（实测得出）</strong>：单份文档约 1.7 秒（起 python 抽 docx+pdf），</p>
 <p>全量 120+ 份要 3 分钟以上。故只检查<strong>本次 git 有改动的 md</strong>；</p>
@@ -341,13 +348,13 @@ code {
 <p>由此定五条规则，<strong>建议与 ④ 一并执行</strong>：</p>
 <ol><li><strong>同一变更只允许一个权威指令源（本文 §3），其余消息一律降级为引用。</strong> 本轮两版互斥的根因是一个<strong>错版指令源</strong>（PM 的「5 换 6、下移 1 行」）与文档 L8／架构师的正确版并存，工程侧无仲裁依据。<strong>责任不对等</strong>：一条是错的、一条是对的，不是「两个权威打架」。</li></ol>
 <p><strong>前提：权威源须同时承载文案与操作范围</strong>（如本次「替换涉及哪 3 个行号、标题行是否在内」）。当时 §3 只有文案、没有替换范围，操作性事实缺失才是工程侧无从判断的根因；L8 自 v1.4 起写明「330 不动、只换 331–335」，这个位才补上。否则本条只是「应该有个权威源」的愿景，不可执行。</p>
-<ol><li><strong>凡「谁做了什么」的陈述，必须标注来源等级：直接观察 / 转述 / 推断；推断不得用肯定句。</strong> 本轮九处错误的共同点都是<strong>用「看起来合理」替代「查证过」</strong>。本文 L10 的实施者记录即按此规则标注（v1.15 起为「直接观察＋转述」双标，见该条）。<strong>并注意：<code>git -S</code> 命中 0 只证明「没进过提交」，不证明「没存在过」</strong>——证据强度的分界线是「有没有人观测到」，不是 git。</li><li><strong>多 agent 并发修改同一文件时，用两条并列信号，缺一不可：</strong></li><li><strong>①提交中的异常返回</strong>：<code>commit</code> 报 <code>no changes added to commit</code> 即为执行链异常，不得当成「已提过」，立即回查。<strong>它只能抓「覆盖发生在提交时」</strong>。</li><li><strong>②提交后回读内容</strong>：<code>git show HEAD:〈file〉</code> 取出实际入库内容，与自稿<strong>逐字比对</strong>，确认本次写入的独有字面量／断点存在。<strong>若对方在你 <code>git add</code> 之后改了已 staged 的内容，<code>commit</code> 会正常成功、不返回 empty——此时只有回读能发现。</strong></li><li><strong>提交后回读的锚文字，必须取自本次 diff 新增的行，不得复用历史锚点。</strong> 历史锚点在旧产物里通常已存在，会给出<strong>假 PASS</strong>——<code>0c88975</code> 就是这样漏过的：回读用了“自查拦截”，而它在 md 3／docx 2／pdf 2 次都存在（判 PASS），但整段新增的「三种机制必须并列」在两件产物中<strong>全为 0</strong>。<strong>一秒能发现的缺失，因为选错锚点而入库。</strong></li><li><strong>主信号 <code>no changes added to commit</code></strong>（提交中异常返回）＋ <strong>提交后 <code>git show HEAD:〈file〉</code> 逐字回读</strong>（抓「staged 后被改」），缺一不可；<strong>禁止</strong> <code>git add -A</code> 盲提；</li><li><strong>禁止</strong> <code>git checkout --</code> / <code>git restore</code> <strong>无声还原共享文件</strong>——回退前须先说明「我将撤掉哪一笔、为什么」，回退后须告知结果。本次即发生过：主理人基于推断改了 md 后自行 <code>git checkout --</code> 撤回，未告知，旁观方看到的是「文件被第三方改了」。<strong>同一动作，执行方知道原因、旁观方不知道，与并发覆盖是同一类问题。</strong></li><li>**<code>docs/</code> 下出现 <code><em>.chkbak</code>／<code></em>.bak</code>／<code>*.tmp</code> 时，冻结前必须清理或移出**：本次冻结窗口内 <code>docs/…_v1.docx.chkbak</code> 真实存在于工作区，文件名与内容都像交付物——任何一次盲提都会把它永久写进历史。这不是假设场景，是规则 3 第一条的真实诱因。</li><li><strong>不得以行数增量作为覆盖检测依据</strong>：同位置同量替换时它恒为 PASS（本次两版均 5 换 5、6 元素、<code>20 0</code>、总行 1542），假通过比不检查更危险；同理 <strong>mtime 只能证明生成顺序，不能证明内容同批</strong>。</li><li>署名：①与②均由<strong>软件工程师</strong>提出；行数核对是 PM 采纳后又经证据否证的错误方法，已撤回。</li><li><strong>并发覆盖最危险之处不是丢改动，是丢得没有痕迹</strong>——被覆盖方看到的是「提交成功但无事可提交」，旁观者看到的是「文件已变」，双方都不会怀疑中间有人被抹掉。</li><li><strong>下游收到的操作指令，必须能回引到权威源的具体位置（某个行号 / 某句话）；回引不出的，先求证再执行。</strong> 本次的形状正是：PM 的「5 换 6」没写依据文档哪一段，而文档 L8 写着「330 不动、只换 331–335」——若要求指令自带回引，接收端对一眼就能发现对不上，<strong>不必判断谁的职级高，也不必多方会签，成本是一句话</strong>。规则 1 管来源，本条管<strong>传递</strong>：本轮九处错误里，「5 换 6」（指令错）与「engineering 侧已完成替换」（归属错）都发生在传递环节；其中<strong>前者在上游触发了实际损失</strong>（误导 → 并发写入 → 覆盖），<strong>后者造成记录与认知污染、未造成功能损失</strong>——两者都在传递环节，但代价不同层，不可合并计。规则 4 拦的正是<strong>传递失真</strong>，而失真有两种代价：功能的与记录的。（本条由架构师提出）</li></ol>
+<ol><li><strong>凡「谁做了什么」的陈述，必须标注来源等级：直接观察 / 转述 / 推断；推断不得用肯定句。</strong> 本轮九处错误的共同点都是<strong>用「看起来合理」替代「查证过」</strong>。本文 L10 的实施者记录即按此规则标注（v1.15 起为「直接观察＋转述」双标，见该条）。<strong>并注意：<code>git -S</code> 命中 0 只证明「没进过提交」，不证明「没存在过」</strong>——证据强度的分界线是「有没有人观测到」，不是 git。</li><li><strong>多 agent 并发修改同一文件时，用两条并列信号，缺一不可：</strong></li><li><strong>①提交中的异常返回</strong>：<code>commit</code> 报 <code>no changes added to commit</code> 即为执行链异常，不得当成「已提过」，立即回查。<strong>它只能抓「覆盖发生在提交时」</strong>。</li><li><strong>②提交后回读内容</strong>：<code>git show HEAD:〈file〉</code> 取出实际入库内容，与自稿<strong>逐字比对</strong>，确认本次写入的独有字面量／断点存在。<strong>若对方在你 <code>git add</code> 之后改了已 staged 的内容，<code>commit</code> 会正常成功、不返回 empty——此时只有回读能发现。</strong></li><li><strong>提交后回读的锚文字，必须取自本次 diff 新增的行，不得复用历史锚点。</strong> 历史锚点在旧产物里通常已存在，会给出<strong>假 PASS</strong>——<code>0c88975</code> 就是这样漏过的：回读用了“自查拦截”，而它在 md 3／docx 2／pdf 2 次都存在（判 PASS），但整段新增的「三种机制必须并列」在两件产物中<strong>全为 0</strong>。<strong>一秒能发现的缺失，因为选错锚点而入库。</strong></li><li><strong>主信号 <code>no changes added to commit</code></strong>（提交中异常返回）＋ <strong>提交后 <code>git show HEAD:〈file〉</code> 逐字回读</strong>（抓「staged 后被改」），缺一不可；<strong>禁止</strong> <code>git add -A</code> 盲提；</li><li><strong>禁止</strong> <code>git checkout --</code> / <code>git restore</code> <strong>无声还原共享文件</strong>——回退前须先说明「我将撤掉哪一笔、为什么」，回退后须告知结果。本次即发生过：主理人基于推断改了 md 后自行 <code>git checkout --</code> 撤回，未告知，旁观方看到的是「文件被第三方改了」。<strong>同一动作，执行方知道原因、旁观方不知道，与并发覆盖是同一类问题。</strong></li><li><strong><code>docs/</code> 下出现 <code>*.chkbak</code>／<code>*.bak</code>／<code>*.tmp</code> 时，冻结前必须清理或移出</strong>：本次冻结窗口内 <code>docs/…_v1.docx.chkbak</code> 真实存在于工作区，文件名与内容都像交付物——任何一次盲提都会把它永久写进历史。这不是假设场景，是规则 3 第一条的真实诱因。</li><li><strong>不得以行数增量作为覆盖检测依据</strong>：同位置同量替换时它恒为 PASS（本次两版均 5 换 5、6 元素、<code>20 0</code>、总行 1542），假通过比不检查更危险；同理 <strong>mtime 只能证明生成顺序，不能证明内容同批</strong>。</li><li>署名：①与②均由<strong>软件工程师</strong>提出；行数核对是 PM 采纳后又经证据否证的错误方法，已撤回。</li><li><strong>并发覆盖最危险之处不是丢改动，是丢得没有痕迹</strong>——被覆盖方看到的是「提交成功但无事可提交」，旁观者看到的是「文件已变」，双方都不会怀疑中间有人被抹掉。</li><li><strong>下游收到的操作指令，必须能回引到权威源的具体位置（某个行号 / 某句话）；回引不出的，先求证再执行。</strong> 本次的形状正是：PM 的「5 换 6」没写依据文档哪一段，而文档 L8 写着「330 不动、只换 331–335」——若要求指令自带回引，接收端对一眼就能发现对不上，<strong>不必判断谁的职级高，也不必多方会签，成本是一句话</strong>。规则 1 管来源，本条管<strong>传递</strong>：本轮九处错误里，「5 换 6」（指令错）与「engineering 侧已完成替换」（归属错）都发生在传递环节；其中<strong>前者在上游触发了实际损失</strong>（误导 → 并发写入 → 覆盖），<strong>后者造成记录与认知污染、未造成功能损失</strong>——两者都在传递环节，但代价不同层，不可合并计。规则 4 拦的正是<strong>传递失真</strong>，而失真有两种代价：功能的与记录的。（本条由架构师提出）</li></ol>
 <ol><li><strong>冻结 = 一次提交 + 前后各一次体检，缺一不算冻结。</strong> ①md 改完<strong>立即重生成</strong> docx/pdf（<code>docx/pdf ≥ md</code>）；②显式列路径 <code>add</code>，不用 <code>-A</code>；③提交后复核：<code>git status --porcelain</code> <strong>必须为空</strong> 且体检「PASS／失败 0／<strong>待办 0</strong>」。<strong>第③步是关键</strong>：「待办 0」才证明冻结已落库；若仍显示 N 个未提交改动，说明冻结只落在工作区——本次已被反复误认两次（工作区 PASS、HEAD 里却是旧产物，任何人从 HEAD 检出都拿不到该 PASS）。（本条由软件工程师提出）</li></ol>
 <p><strong>⚠ 已知缺陷（v1.16，单独立项，不阻塞 ③）</strong>：「三件套时效性」这项体检<strong>只能证明生成顺序，不能证明内容同批</strong>。<strong>真实判据见 <code>verify_all_20261207.mjs</code> L466–474：<code>docx/pdf.mtime &gt;= md.mtime - 2000ms</code>（<code>TOLERANCE_MS = 2000</code>，非纯 <code>&gt;=</code>）。</strong> 但<strong>容差只解释 ≤2 秒的假 PASS</strong>，不能解释全程跳变——此处曾误写「这个 2 秒容差解释了全程的读数跳变」，<strong>该句与算术矛盾，已更正</strong>（v1.21）：实测跳变幅度为 <strong>95 秒</strong>与 <strong>30 秒</strong>，分别是容差的 47 倍与 15 倍，2 秒容差一秒都抵不掉；且这两个读数出现在<strong>同一条 shell 命令内</strong>——先 <code>stat</code> 读到 pdf 落后 95 秒，毫秒后 <code>verify_all</code> 报 PASS，毫秒级窗口内 mtime 从「落后 95 秒」变为「容差内」，<strong>只能由另一路并发重写文件解释</strong>，不可能由容差解释。另「早 30 秒→FAIL」也不是容差在起作用，那是<strong>检查越过容差后正常工作</strong>的结果。</p>
 <p><strong>三种机制必须并列，不得合并</strong>：①偏差 <strong>≤2 秒</strong>仍 PASS → 容差屏蔽（L474／L490）；②同一运行内先见 95s／30s 落后、随后 PASS → <strong>并发重写</strong>（远超容差）；③clone／<code>git archive</code> 全绿 → mtime 全等于提交时间，判据恒真。<strong>合并的后果是让下一个人以为「调大容差就没事了」，而真问题是并发写入。</strong></p>
 <p><strong>定性（v1.22 收紧）：「FAIL 值得逐条核查；PASS 不能作为同源证明。」</strong> 此前写「无判定力，仅作提示」<strong>过强，已更正</strong>——因为本轮随后就出现了一次<strong>真 FAIL</strong>：<code>0c88975</code> 中 docx 早 9 秒、pdf 早 7 秒报 FAIL，而内容<strong>确实</strong>缺了整段「三种机制必须并列」（6 个边界探针在两件产物中全为 0）。<strong>「无判定力」会让下一个人把这种真 FAIL 一并放掉，而我们刚刚就差点放掉。</strong></p>
 <p>四向分布：①假 PASS（clone/archive 恒真）；②假 PASS（工作区偏差 ≤2 秒）；③<strong>假 FAIL</strong>（md touch 但内容未变、超 2 秒）；④<strong>真 FAIL</strong>（生成后 md 又改——本次实例）。<strong>四种都存在，故 PASS 不可作证明，FAIL 必须逐条核查。</strong></p>
-<p><strong>替代方案（任选或叠加，属立项级改动）</strong>：md 的 <code>##</code> 标题须出现在 docx 正文；或每次修订留一句独有锚文字（如本次「自查拦截」）在 docx 中断言；或把 md 的 sha256 写入 docx 属性后比对。&gt; <strong>实现注意（实测踩坑）</strong>：①必须按 <code>〈w:p〉</code> 聚合去标签抽取段落文本，不能裸 <code>unzip -p | grep</code>（Word 把一句拆成多个 run，会大幅少计——「并发覆盖」md 命中 6 次、docx 只 1 次）；②必须先归一化 markdown 标记（<code><strong></code>、`<code> </code> `<code>、</code>[..](..)<code>），否则 </code></strong>需要**<code> 与 </code>需要` 会被误判缺失。</p>
+<p><strong>替代方案（任选或叠加，属立项级改动）</strong>：md 的 <code>##</code> 标题须出现在 docx 正文；或每次修订留一句独有锚文字（如本次「自查拦截」）在 docx 中断言；或把 md 的 sha256 写入 docx 属性后比对。&gt; <strong>实现注意（实测踩坑）</strong>：①必须按 <code>〈w:p〉</code> 聚合去标签抽取段落文本，不能裸 <code>unzip -p | grep</code>（Word 把一句拆成多个 run，会大幅少计——「并发覆盖」md 命中 6 次、docx 只 1 次）；②必须先归一化 markdown 标记（<code>**</code>、`<code> </code> `<code>、</code>[..](..)<code>），否则 </code><strong>需要</strong><code> 与 </code>需要` 会被误判缺失。</p>
 <p class="quote"> <strong>⑤量具校准必须有正负对照（v1.22，架构师与工程师共同提出，优先级高于替代方案本身）：</strong> - <strong>阴性对照</strong>：同一 md 一次性生成、构造性一致的三件套 → 探针应报「一致」；报不一致即探针 bug，先修探针，不得据此判文档。 - <strong>阳性对照（关键的一半）</strong>：人为删掉 docx/pdf 里一个已知句子 → 探针<strong>必须报不一致</strong>。<strong>缺这一半，「<code>return "一致"</code> 的恒等判定器」能 100% 通过校准并拿到合格证</strong>，随后对任何真实缺口一律报一致。  理由是可核验的歧义：<strong>「docx 真的缺内容」与「我的抽取漏了字符」表现完全相同</strong>（都是计数差 1），没有校准样本时不可解。<strong>本轮已有实例</strong>：架构师因归一化漏剥 <code>&gt;</code> 一度判 <code>推定未落地</code> 缺失，补全后 7/7 对齐；而 <code>0c88975</code> 的整段缺失恰好说明另一半——<strong>没有阳性对照，就分不清「探针太钝」与「文档真缺」</strong>。</p>
 <p><strong>在替代方案落地前，禁止使用「时效性检查通过 ⇒ docx/pdf 与 md 同源」这一推理。</strong> 一句话概括：<strong>工作区 PASS ≠ 内容一致（可能 mtime 恰好有序）；clone PASS ≠ 内容一致（判据恒真）。两条路都没有内容判据——「时效性 FAIL」至少会喊，恒 PASS 不会喊。</strong></p>
 <p><strong>⚠ 判据设计红线（v1.18，④ 落地前必读）：锚文字只能断言「存在（≥1）」，禁止断言「次数相等」。</strong> 实测证据（架构师在同一份<strong>同源</strong>文档上跑出）：<code>误豁免</code> md=2／docx=3、<code>推定未落地</code> md=6／docx=3——5 个锚点里 2 个次数不等，文档却是同源的。原因：md 的表格、粗体、列表在 docx 渲染时会合并或拆分同一字符串的出现位置，次数天然对不上。同理<strong>标题覆盖判据也只判「存在」，不判「标题数量相等」</strong>。第三类陷阱：<strong>PDF 页眉/封面会重复标题</strong>——「加固建议③」在 md 里 1 次、pdf 里 <strong>9 次</strong>（8 页 + 封面），按计数判会把正常版式判成不一致。</p>

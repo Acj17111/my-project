@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,47 +172,56 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、脚本用途：解决什么问题</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、脚本用途：解决什么问题</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">1.1 卡死形态与根因链（2026-12-19 实测）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">1.2 脚本职责</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-4">二、检测判据（以脚本实现为准）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-4">二、检测判据（以脚本实现为准）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-5">2.1 判据拆解</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">2.2 关于 ThreadState=Running</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">2.3 -Probe 辅判据（探针失败）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">2.4 误命中抑制：-Probe 下的「高 CPU 但探针 ok」</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">2.5 -IgnoreTids 白名单（2026-12-22 新增）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">2.6 判定与动作矩阵</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-11">三、参数与用法</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-11">三、参数与用法</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-12">3.1 参数表</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">3.2 常用命令</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">3.3 退出码</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">3.4 日志与状态文件</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-16">四、重启方式：只杀 editor_sdk，不杀 WorkBuddy 主进程</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">五、副作用与还原</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-16">四、重启方式：只杀 editor_sdk，不杀 WorkBuddy 主进程</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">五、副作用与还原</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-18">5.1 副作用</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">5.2 还原</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-20">六、验证结果（2026-12-19 实测）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-20">六、验证结果（2026-12-19 实测）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-21">6.1 总览</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">6.2 关键输出摘录</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">6.3 看门狗日志摘录（logs/editor-sdk-guard.jsonl，节选）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-24">6.4 连带结果：editor_sdk 恢复后 watch 连续成功、正式链路补出 docx</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-25">七、本次修复的 2 个坑</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-25">七、本次修复的 2 个坑</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-26">7.1 $Pid 是 PowerShell 只读自动变量</a><span class="toc-pg">1</span></li>
 <li><a href="#section-27">7.2 state 对象缺 runId 字段</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-28">八、已知限制与注意事项</a><span class="toc-pg">1</span></li>
-<li><a href="#section-29">九、相关文件清单</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-28">八、已知限制与注意事项</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-29">九、相关文件清单</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -555,7 +564,7 @@ editor_sdk PID 19272（父 21004，启动 12/19/2026 14:04:29）：TID 24088 104
 <tr><td><code>logs/md2docx-watch.jsonl</code>、<code>logs/md2docx-watch-state.json</code></td><td>watch 轮次日志与状态（第 660–663 轮证据，见 6.4）</td><td>本地，已忽略</td></tr>
 <tr><td><code>.workbuddy/memory/2026-12-18.md</code></td><td>排查记忆；含「2026-12-19 17:4x editor_sdk 空转定位（TID 24088）+ guard_editor_sdk.ps1 看门狗」小节</td><td>已入库（<code>bffba40</code>）</td></tr>
 <tr><td><code>docs/说明_docs_diff自检去editor_sdk依赖_20261219_v1.md</code></td><td>同日关联说明：第八节「watch 恢复后的完整流程」</td><td>已入库</td></tr>
-<tr><td><code>.gitattributes</code></td><td>行尾约定：<code><em>.md text eol=crlf</code>、<code></em>.ps1 text eol=crlf</code></td><td>已入库</td></tr>
+<tr><td><code>.gitattributes</code></td><td>行尾约定：<code>*.md text eol=crlf</code>、<code>*.ps1 text eol=crlf</code></td><td>已入库</td></tr>
 <tr><td><code>.gitignore</code></td><td>第 54 行 <code>logs/</code>，看门狗日志与状态文件不入库</td><td>已入库</td></tr>
 </tbody></table>
 <p class="quote">状态：已完成（md + docx + pdf 三件套）· 验证：V1–V26 如 6.1 所列 · 脚本提交：<code>bffba40</code>（新增）、<code>2d38582</code>（注释对齐）、<code>5731c43</code>（<code>-Probe</code> 纳入判据）、<code>9704227</code>（误命中抑制）、<code>278b0dd</code> / <code>2409d49</code> / <code>32df9f9</code>（看门狗修复）、2026-12-22（<code>-IgnoreTids</code> 白名单）</p>

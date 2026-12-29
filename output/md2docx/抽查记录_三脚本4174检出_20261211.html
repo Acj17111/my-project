@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,49 +172,56 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、抽查脚本的用途</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、抽查脚本的用途</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">1.1 为什么要抽查这三个脚本</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">1.2 抽查脚本的定位</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-4">二、核心逻辑：四项判据</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-4">二、核心逻辑：四项判据</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-5">F1 · 强隔离标记是代码真调用</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">F2 · 4174 窗口内无写动词</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">F2b · 4174 请求行内无 method:</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">F3 · 检查器的最终判定</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">F4 · 隔离端口与源码一致</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-10">三、抽查范围与执行方式</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-10">三、抽查范围与执行方式</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-11">3.1 范围</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">3.2 执行</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-13">四、抽查结果（正常态）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-13">四、抽查结果（正常态）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-14">4.1 verify_screen_20_warranty_acceptance.mjs</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">4.2 verify_screen_22_agents.mjs</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">4.3 verify_screens_18_25_26_42_45.mjs</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">4.4 三条 4174 的实际内容</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-18">五、反向验证</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-18">五、反向验证</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-19">5.1 验证方法</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">5.2 实际结果</a><span class="toc-pg">1</span></li>
 <li><a href="#section-21">5.3 三个判据同时正确报警</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-22">六、发现的问题及原因分析</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-22">六、发现的问题及原因分析</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-23">6.1 抽查脚本自身的一个 bug（已修）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-24">6.2 一个设计上的注意点（非问题）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-25">6.3 抽查覆盖不到的部分</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-26">七、结论</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-26">七、结论</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-27">7.1 抽查结论</a><span class="toc-pg">1</span></li>
 <li><a href="#section-28">7.2 一个副作用</a><span class="toc-pg">1</span></li>
 <li><a href="#section-29">7.3 改进建议</a><span class="toc-pg">1</span></li>
-</ol></li>
+</ol>
+</li>
 </ol>
 </nav>
 </section>
@@ -259,7 +266,7 @@ code {
 </tbody></table>
 <h1 id="section-4">二、核心逻辑：四项判据</h1>
 <h2 id="section-5">F1 · 强隔离标记是代码真调用</h2>
-<p><strong>查什么</strong>：源码里（**跳过 <code>//</code> 行注释与 <code>/<em> </em>/</code> 块注释**）能否找到 <code>mkdtemp(</code> / <code>makeEngine(</code> / <code>tmpdir()</code>。</p>
+<p><strong>查什么</strong>：源码里（<strong>跳过 <code>//</code> 行注释与 <code>/* */</code> 块注释</strong>）能否找到 <code>mkdtemp(</code> / <code>makeEngine(</code> / <code>tmpdir()</code>。</p>
 <p><strong>为什么单独查</strong>：判据 X-6 规定「强标记必须在去注释、去字符串的源码上匹配」。如果这三个脚本的强标记只出现在注释或字符串里，那豁免就是假的。</p>
 <p><strong>历史上真出过这事</strong>：</p>
 <table class="code"><tbody><tr><td>

@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,14 +172,22 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、为什么 pre-push 要有这一层</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、怎么跑</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">三、7 组检查一览（判据 + 失败判定 + 修复）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">四、本仓库实测基线（2026-12-20 快照）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-5">五、docs 组的三条特别约定</a><span class="toc-pg">1</span></li>
-<li><a href="#section-6">六、sideeffect 组的判据（三层，逐层收窄误报）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-7">七、扩展方式</a><span class="toc-pg">1</span></li>
-<li><a href="#section-8">八、怎么确认钩子装好了</a><span class="toc-pg">1</span></li>
+<li><a href="#section-1">一、为什么 pre-push 要有这一层</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、怎么跑</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、7 组检查一览（判据 + 失败判定 + 修复）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、本仓库实测基线（2026-12-20 快照）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、docs 组的三条特别约定</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">六、sideeffect 组的判据（三层，逐层收窄误报）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">七、扩展方式</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">八、怎么确认钩子装好了</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>

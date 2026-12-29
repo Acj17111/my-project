@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,23 +172,30 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、判定规则</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、为什么这样判</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">三、两个关键限定</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、判定规则</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、为什么这样判</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、两个关键限定</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-4">3.1 必须取「最后一处」标记，不是第一处</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">3.2 规则② 的区间必须是文末 20%，不能更窄</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">3.3 已知限制：极短文档可能漏判</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">3.4 必须有「之后几乎无内容」的限制</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-8">四、文档需要盖章版时怎么写</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-8">四、文档需要盖章版时怎么写</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-9">写法 A：签发小节 + 表格</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">写法 B：签发标注 + 占位标记</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-11">五、什么写法不会被误判</a><span class="toc-pg">1</span></li>
-<li><a href="#section-12">六、改动本规则时的验证清单</a><span class="toc-pg">1</span></li>
-<li><a href="#section-13">七、修正历史（供理解，不必照搬）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-11">五、什么写法不会被误判</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-12">六、改动本规则时的验证清单</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-13">七、修正历史（供理解，不必照搬）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -201,7 +208,7 @@ code {
 <thead><tr><th>#</th><th>命中条件</th></tr></thead>
 <tbody>
 <tr><td>①</td><td>文档中<strong>最后一处</strong> `[[STAMP</td></tr>
-<tr><td>②</td><td>文末 20% 区间内，有独立的签发标题：<code>## 签发信息</code> / <code>## 签发</code> / <code><strong>签发</strong></code></td></tr>
+<tr><td>②</td><td>文末 20% 区间内，有独立的签发标题：<code>## 签发信息</code> / <code>## 签发</code> / <code>**签发**</code></td></tr>
 </tbody></table>
 <p>两条都不命中，则<strong>不需要</strong>盖章版。</p>
 <p><strong>「实质内容」的计算方式</strong>：取标记之后的全部文本，剔除空白字符与括号类收尾符（<code>[</code> <code>]</code> <code>(</code> <code>)</code> <code>（</code> <code>）</code>）后计字符数。</p>
@@ -228,7 +235,7 @@ code {
 <p class="quote">实测：<code>对外沟通话术8版</code> 的签发标题在 <strong>89.7%</strong> 位置。 说明「文末 5%」这条规则此前<strong>从未真正生效</strong>——该文档一直靠规则①（末尾的占位标记）判中。 一旦某份文档只写标题不写标记，5% 阈值会直接漏判。</p>
 <h2 id="section-6">3.3 已知限制：极短文档可能漏判</h2>
 <p>规则②按「文末 20%」判断。若文档很短（如不足 300 字），签发栏占全文比例会超过 20%，标题可能落在 68%~70% 位置，从而漏判。</p>
-<p><strong>规避办法</strong>：短文档直接用<strong>写法 B</strong>（<code><strong>签发</strong></code> + <code>[[STAMP|</code> 标记）。规则①对长度不敏感，只要标记在末尾即可判中。</p>
+<p><strong>规避办法</strong>：短文档直接用<strong>写法 B</strong>（<code>**签发**</code> + <code>[[STAMP|</code> 标记）。规则①对长度不敏感，只要标记在末尾即可判中。</p>
 <p>本项目所有文档都在数千字以上，暂不涉及此问题，但规则若移植到别处需留意。</p>
 <h2 id="section-7">3.4 必须有「之后几乎无内容」的限制</h2>
 <p>只判「文中有没有标记」是不够的。</p>

@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,15 +172,20 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、提交链</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">三、完整步骤</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">四、门禁与核对</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、提交链</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、完整步骤</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、门禁与核对</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-5">pre-push 8 组（提交 336b5d4）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">verify_ci_backfill 六步核对（336b5d4 补录 159c1ff）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">五、结果</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-7">五、结果</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -205,7 +210,7 @@ code {
 <tr><td>2</td><td><code>336b5d4</code></td><td>2026-12-27 11:32:26</td><td><code>ci: 入库 159c1ff 推送后校验报告（1 份）</code></td><td>1 个（新增 json，84 行）</td></tr>
 </tbody></table>
 <h1 id="section-3">三、完整步骤</h1>
-<ol><li><strong>确认状态</strong>：<code>git status</code> 显示工作区仅有此前遗留的 15 个未暂存 <code>M</code>（7 个 <code>docs/<em>.docx</code> + 8 个 <code>output/md2docx/</em>.html</code>）与 1 个未跟踪文件 <code>output/post_push/ci-159c1ff.json</code>，暂存区为空。</li><li><strong>清理残留目录</strong>：删除验证期间留下的临时目录 <code>.tmp-push-sim/</code>，避免被误 <code>git add</code>。</li><li><strong>暂存</strong>：<code>git add "output/post_push/ci-159c1ff.json"</code>（该路径命中 <code>.gitignore</code> 的 <code>!output/post_push/*.json</code> 例外，无需 <code>-f</code>）；<code>git status</code> 确认 <code>Changes to be committed</code> 下只有这一行，15 个 <code>M</code> 仍在 <code>Changes not staged for commit</code>，未被带入。</li><li><strong>提交</strong>：<code>git commit -m "ci: 入库 159c1ff 推送后校验报告（1 份）"</code> → 生成 <code>336b5d4</code>，1 file / 84 insertions。</li><li><strong>推送</strong>：<code>git push origin main</code> → <code>159c1ff..336b5d4  main -&gt; main</code>。</li><li><strong>核对</strong>：<code>node scripts/verify_ci_backfill.mjs --commit 336b5d4</code> → 六步全绿，结论 ✓ 补录合规。</li></ol>
+<ol><li><strong>确认状态</strong>：<code>git status</code> 显示工作区仅有此前遗留的 15 个未暂存 <code>M</code>（7 个 <code>docs/*.docx</code> + 8 个 <code>output/md2docx/*.html</code>）与 1 个未跟踪文件 <code>output/post_push/ci-159c1ff.json</code>，暂存区为空。</li><li><strong>清理残留目录</strong>：删除验证期间留下的临时目录 <code>.tmp-push-sim/</code>，避免被误 <code>git add</code>。</li><li><strong>暂存</strong>：<code>git add "output/post_push/ci-159c1ff.json"</code>（该路径命中 <code>.gitignore</code> 的 <code>!output/post_push/*.json</code> 例外，无需 <code>-f</code>）；<code>git status</code> 确认 <code>Changes to be committed</code> 下只有这一行，15 个 <code>M</code> 仍在 <code>Changes not staged for commit</code>，未被带入。</li><li><strong>提交</strong>：<code>git commit -m "ci: 入库 159c1ff 推送后校验报告（1 份）"</code> → 生成 <code>336b5d4</code>，1 file / 84 insertions。</li><li><strong>推送</strong>：<code>git push origin main</code> → <code>159c1ff..336b5d4  main -&gt; main</code>。</li><li><strong>核对</strong>：<code>node scripts/verify_ci_backfill.mjs --commit 336b5d4</code> → 六步全绿，结论 ✓ 补录合规。</li></ol>
 <h1 id="section-4">四、门禁与核对</h1>
 <h2 id="section-5">pre-push 8 组（提交 336b5d4）</h2>
 <table>

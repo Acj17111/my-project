@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,29 +172,34 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、为什么做这两件事</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、为什么做这两件事</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">2.1 背景：全量扫描 168 份 md，较慢</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">2.2 建议 1：缓存不入库 → 会被清掉、要重跑 30 分钟</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">2.3 建议 3：120s 只够跑 4–10 份，一次改多份 md 会超时</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-6">三、改动明细（按文件）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-6">三、改动明细（按文件）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-7">3.1 .gitignore（+7 / −1）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">3.2 output/docchk_cache.json（新增，2354 行 / 约 81.7 KB）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">3.3 scripts/ci_post_push_check.mjs（+7 / −6，第 274–275 行）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-10">四、影响的现有功能与潜在风险</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-10">四、影响的现有功能与潜在风险</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-11">4.1 影响的现有功能</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">4.2 潜在风险 / 固有限制</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-13">五、注意事项与后续跟进</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-13">五、注意事项与后续跟进</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-14">注意事项</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">后续跟进建议</a><span class="toc-pg">1</span></li>
-</ol></li>
+</ol>
+</li>
 </ol>
 </nav>
 </section>
@@ -233,7 +238,7 @@ code {
 <table class="code"><tbody><tr><td>
 # 运行时产物与备份快照<br># 注意：写成 output/* 而不是 output/ —— 用 output/ 会把目录整体排除，<br># 后面 !output/docchk_cache.json 的例外规则就失效了（git 规则：被排除目录内的<br># 文件无法被 re-include）。建议 1：把 --all 结果缓存纳入版本管理，防 output/ 被清<br># 或 CACHE_VERSION bump / 换机器后 30 分钟全量重跑；它是纯 JSON、不含本机路径。<br>output/*<br>!output/docchk_cache.json
 </td></tr></tbody></table>
-<p>**为什么是 <code>output/*</code> 不是 <code>output/</code><strong>：git 规则规定，</strong>被排除的目录**内部的文件无法再用 <code>!</code> 重新包含（<code>git check-ignore</code> 实测确认 <code>!output/docchk_cache.json</code> 对 <code>output/</code> 写法无效）。改为 <code>output/*</code> 只排除目录内文件，才能让白名单生效。</p>
+<p><strong>为什么是 <code>output/*</code> 不是 <code>output/</code></strong>：git 规则规定，<strong>被排除的目录</strong>内部的文件无法再用 <code>!</code> 重新包含（<code>git check-ignore</code> 实测确认 <code>!output/docchk_cache.json</code> 对 <code>output/</code> 写法无效）。改为 <code>output/*</code> 只排除目录内文件，才能让白名单生效。</p>
 <p><strong>验证</strong>（<code>git check-ignore</code>）：</p>
 <ul><li><code>output/docchk_cache.json</code> → 命中 <code>!output/docchk_cache.json</code>（<strong>不再忽略</strong>）</li><li><code>output/some_other_file.bin</code> → 仍命中 <code>output/*</code>（<strong>继续忽略</strong>）</li></ul>
 <h2 id="section-8">3.2 output/docchk_cache.json（新增，2354 行 / 约 81.7 KB）</h2>
@@ -258,7 +263,7 @@ const timeoutSec = md.length ? 180 : 600;
 <tbody>
 <tr><td><strong>缓存签名是本机 <code>size:mtime</code></strong></td><td>换机器 / <code>git checkout</code> 后 md 的 mtime 变 → 缓存失效需重建（约 30 分钟）</td><td>已知固有限制；本次<strong>未改</strong>（后续可选改内容哈希）</td></tr>
 <tr><td><strong>600s 不是万能</strong></td><td>缓存全失效 + 一次改 &gt;40 份 md 仍会超时</td><td>走 <code>--budget</code> 优雅退出 + 逐份落盘，下次续跑</td></tr>
-<tr><td>**<code>.gitignore</code> 依赖 <code>output/*</code> 写法**</td><td>若有人改回 <code>output/</code>，白名单失效</td><td>已在注释里写明原因</td></tr>
+<tr><td><strong><code>.gitignore</code> 依赖 <code>output/*</code> 写法</strong></td><td>若有人改回 <code>output/</code>，白名单失效</td><td>已在注释里写明原因</td></tr>
 <tr><td><strong>缓存文件可被 checkout 覆盖</strong></td><td>属可重建数据</td><td>无需特别处理</td></tr>
 </tbody></table>
 <h1 id="section-13">五、注意事项与后续跟进</h1>

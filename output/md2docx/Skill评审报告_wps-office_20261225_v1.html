@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,16 +172,20 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、分维评分</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、关键问题（按严重度）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、分维评分</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、关键问题（按严重度）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">P0 · 6 份知识库是空占位</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">P1 · 触发词过宽，与通用 Office 技能抢触发</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">P1 · 参考资料引用方式未验证</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">P2 · 模板与脚本未闭环</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">三、Top 3 改进建议</a><span class="toc-pg">1</span></li>
-<li><a href="#section-8">四、预期收益</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-7">三、Top 3 改进建议</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">四、预期收益</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -191,7 +195,7 @@ code {
 <thead><tr><th>项</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td>评审对象</td><td><code>C:\Users\Administrator\.workbuddy\skills\wps-office</code>（v1.0.0，author 河南曜威信息科技有限公司）</td></tr>
-<tr><td>材料</td><td><code>SKILL.md</code>（55 行）、<code>references/<em>.md</code> 6 份（各 58 行）、<code>templates/</em>.md</code> 2 份、<code>scripts/new_office_project.py</code>（37 行）</td></tr>
+<tr><td>材料</td><td><code>SKILL.md</code>（55 行）、<code>references/*.md</code> 6 份（各 58 行）、<code>templates/*.md</code> 2 份、<code>scripts/new_office_project.py</code>（37 行）</td></tr>
 <tr><td>评审日期</td><td>2026-12-25</td></tr>
 <tr><td>总分</td><td><strong>52 / 120（43%）— 等级 F</strong></td></tr>
 <tr><td>知识比例 E:A:R</td><td>≈ 5 : 35 : 60</td></tr>

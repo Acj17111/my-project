@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,52 +172,64 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">0. 一句话结构</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">一、为什么需要这个模型（问题界定）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">0. 一句话结构</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">一、为什么需要这个模型（问题界定）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">1.1 现有 split 已有什么</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">1.2 现有 9 项查漏能查 / 查不了</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-5">二、模型总览：budgetItems 集合（新增）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-5">二、模型总览：budgetItems 集合（新增）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">2.1 集合命名与键</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">2.2 为什么单独建集合而不是塞进 split.lists[].items</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-8">三、字段定义（budgetItems 行）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-8">三、字段定义（budgetItems 行）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-9">3.1 字段表</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">3.2 source 取值含义</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">3.3 JSON 示例</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-12">四、档位默认条目模板（「应有条目」的参考集）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-12">四、档位默认条目模板（「应有条目」的参考集）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-13">4.1 模板结构（常量，不入库）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">4.2 模板与 budgetItems 的关系</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-15">五、约束条件</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-15">五、约束条件</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-16">5.1 硬约束（写入时校验）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">5.2 数据完整性约束</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">5.3 unsplit 与条目的级联关系（重要）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-19">六、关联关系</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-19">六、关联关系</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-20">6.1 关系图</a><span class="toc-pg">1</span></li>
 <li><a href="#section-21">6.2 外键与基数字</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">6.3 匹配规则（条目级查漏如何判定「漏了哪条」）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-23">七、新增的查漏项（与现有 9 项的关系）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-24">八、迁移与回滚</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-23">七、新增的查漏项（与现有 9 项的关系）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-24">八、迁移与回滚</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-25">8.1 新增集合的两处注册（与预算窗口同法）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-26">8.2 回滚</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-27">九、实施清单（确认后按此执行，本稿不含代码）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-27">九、实施清单（确认后按此执行，本稿不含代码）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-28">9.1 端点（建议，待实施评审）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-29">十、风险清单</a><span class="toc-pg">1</span></li>
-<li><a href="#section-30">十一、待确认（需你拍板）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-29">十、风险清单</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-30">十一、待确认（需你拍板）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>

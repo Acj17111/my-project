@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,37 +172,46 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、任务目标</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、任务目标</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">1.1 为什么现在要建（已实测事实，不是推测）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">1.2 本卡做什么（3 件事）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">1.3 明确的能力边界（必须写进实现注释与文档）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-5">二、范围界定（只做这些，不扩大）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-5">二、范围界定（只做这些，不扩大）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">2.1 在范围内（必须改）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">2.2 明确不做（越界即打回）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">2.3 需要产品/负责人裁决的两点（已裁决：2026-12-16 负责人回复「按推荐」）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-9">三、实现要点（给工程师的最小指引）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-9">三、实现要点（给工程师的最小指引）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-10">3.1 技能注册表（4 条，数据来自本机实测）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">3.2 意图路由纯函数</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">3.3 端点</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">3.4 检查器联动（别踩坑）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-14">四、交付物</a><span class="toc-pg">1</span></li>
-<li><a href="#section-15">五、验收标准（必须全部满足）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-16">六、依赖项</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">七、风险与注意事项</a><span class="toc-pg">1</span></li>
-<li><a href="#section-18">八、反例测试清单（QA 逐条验证用）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-14">四、交付物</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-15">五、验收标准（必须全部满足）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-16">六、依赖项</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">七、风险与注意事项</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-18">八、反例测试清单（QA 逐条验证用）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-19">8.1 注册表（GET /api/v2/ai/skills）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">8.2 路由（POST /api/v2/ai/skills/route）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-21">8.3 非回归（改完必须仍通过）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">8.4 反向验证记录表（交付时填写）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-23">九、开工前检查清单（工程师勾选）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-23">九、开工前检查清单（工程师勾选）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -269,7 +278,7 @@ code {
 <h2 id="section-12">3.3 端点</h2>
 <ul><li><code>GET /api/v2/ai/skills</code>：</li><li>权限：同 2.3-2（<code>AGENT_ROSTER_ROLES</code>）</li><li>返回：<code>items</code>（注册表，含 <code>defaultForRoles: ['AI_BUDGET']</code> 之类标记）+ <code>total</code> + <code>note</code>（说明「无 LLM，只登记不执行」）</li><li><code>POST /api/v2/ai/skills/route</code>：</li><li>body：<code>{ text }</code>；<code>text</code> 空/非字符串 → 400 <code>INVALID_PARAM</code>（或按裁决）</li><li>返回：<code>{ routed: routeBudgetSkill(text) }</code>（<code>routed</code> 为 null 时也 200，不是 404）</li><li><strong>不写审计、不写 agentCalls</strong>（本卡不改调用记录口径；如要记，另立裁决）</li></ul>
 <h2 id="section-13">3.4 检查器联动（别踩坑）</h2>
-<ul><li><code>check_comment_api</code> 会扫源码注释里出现的 <code>/api/...</code> 路径：新端点注释写法要与真实路由一致（<code>GET /api/v2/ai/skills</code> 等）。</li><li><code>check_v2_api</code> 只扫前端 <code>data-api</code> 与后端路由：<strong>本卡不改前端，所以不需要在 <code>index.html</code> 补 <code>data-api</code></strong>。</li><li>新模块不要被 <code>check_same_defs</code> 抓到同名常量分叉（关键词表是字符串数组，不是 <code>*_ROLES</code> 名单类，但**避免命名 <code>*_ROLES</code>**）。</li><li>行尾：文本文件 CRLF（<code>.gitattributes</code> 要求）。</li></ul>
+<ul><li><code>check_comment_api</code> 会扫源码注释里出现的 <code>/api/...</code> 路径：新端点注释写法要与真实路由一致（<code>GET /api/v2/ai/skills</code> 等）。</li><li><code>check_v2_api</code> 只扫前端 <code>data-api</code> 与后端路由：<strong>本卡不改前端，所以不需要在 <code>index.html</code> 补 <code>data-api</code></strong>。</li><li>新模块不要被 <code>check_same_defs</code> 抓到同名常量分叉（关键词表是字符串数组，不是 <code>*_ROLES</code> 名单类，但<strong>避免命名 <code>*_ROLES</code></strong>）。</li><li>行尾：文本文件 CRLF（<code>.gitattributes</code> 要求）。</li></ul>
 <h1 id="section-14">四、交付物</h1>
 <table>
 <thead><tr><th>#</th><th>交付物</th><th>路径</th><th>说明</th></tr></thead>

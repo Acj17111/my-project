@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,32 +172,41 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、范围澄清：为何是 14 份而非 41 份</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、检查项与判断标准</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">三、逐份结果</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">四、严重问题清单（已逐条独立核实）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、范围澄清：为何是 14 份而非 41 份</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、检查项与判断标准</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、逐份结果</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、严重问题清单（已逐条独立核实）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-5">P0-1 · 文档断言「代码不存在」，而代码已存在</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">P0-2 · 初估前置条件写反</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">P0-3 · 使用说明_20261205_v1.md 4 处事实错误（会直接跑不通）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">P0-4 · 同一事实两个数字</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">P0-5 · 失效引用</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-10">五、需修正（非阻断）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-11">六、验证通过（4 份）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-12">七、需跟进事项</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-10">五、需修正（非阻断）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-11">六、验证通过（4 份）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-12">七、需跟进事项</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-13">关于命名与体检覆盖</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-14">八、版本关系结论</a><span class="toc-pg">1</span></li>
-<li><a href="#section-15">九、处置结果（2026-12-09 执行完毕）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-14">八、版本关系结论</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-15">九、处置结果（2026-12-09 执行完毕）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-16">⚠️ 本报告的一处错误（P0-5 已更正）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">十项处置明细</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">P3 为何改为「保留 + 标记」</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">改名交叉引用核验</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">未做改名说明</a><span class="toc-pg">1</span></li>
-</ol></li>
+</ol>
+</li>
 </ol>
 </nav>
 </section>
@@ -262,7 +271,7 @@ docs/ 下 md 总数            98<br>体检覆盖（每个 base 取最新） 84<
 <thead><tr><th>项</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td>位置</td><td><code>AI预算员操作说明_20261208_v3.md:387</code>（及 v1/v2 同章节）</td></tr>
-<tr><td>原文</td><td><code>T-8 | ❌ <strong>仍待确认</strong>（代码中确实不存在该机制） | 全仓检索无结果</code></td></tr>
+<tr><td>原文</td><td><code>T-8 | ❌ **仍待确认**（代码中确实不存在该机制） | 全仓检索无结果</code></td></tr>
 <tr><td>实测</td><td><code>shared/estimate_deviation_warn.js</code> <strong>存在</strong>（12-08 21:36 建立）；<code>engine.js:26</code> 已 import，<code>:5105</code> 已调用</td></tr>
 <tr><td>影响</td><td><strong>文档与代码直接相反</strong>。读者会误以为偏差告警未实现</td></tr>
 <tr><td>根因</td><td>文档成稿（21:33）比代码落地（21:36）早 3 分钟</td></tr>

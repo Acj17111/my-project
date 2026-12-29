@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,30 +172,38 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、候选 1：--restore &lt;tar&gt; 还原</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、候选 1：--restore &lt;tar&gt; 还原</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">2.1 做法</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">2.2 优点</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">2.3 缺点</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">2.4 适用场景</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">2.5 实现成本</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">2.6 潜在风险</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-9">三、候选 2：手动预览 → 确认后 --apply</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-9">三、候选 2：手动预览 → 确认后 --apply</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-10">3.1 做法</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">3.2 优点</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">3.3 缺点</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">3.4 适用场景</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">3.5 实现成本</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">3.6 潜在风险</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-16">四、两候选的落地状态对照</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">五、使用步骤（日常）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-18">六、其他参数</a><span class="toc-pg">1</span></li>
-<li><a href="#section-19">七、实测记录（2026-12-23）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-20">八、注意</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-16">四、两候选的落地状态对照</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">五、使用步骤（日常）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-18">六、其他参数</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-19">七、实测记录（2026-12-23）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-20">八、注意</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -206,7 +214,7 @@ code {
 <tr><td>日期</td><td>2026-12-23</td></tr>
 <tr><td>状态</td><td>已实施（提交 <code>59adf19</code>，已推送 <code>origin/main</code>）</td></tr>
 <tr><td>脚本</td><td><code>scripts/clean_temp_with_backup_20261223.mjs</code>（237 行）</td></tr>
-<tr><td>清理对象</td><td><code><strong>/__pycache__/</code>（Python 字节码缓存）、<code></strong>/*.ref/</code>（表格生成规格目录）</td></tr>
+<tr><td>清理对象</td><td><code>**/__pycache__/</code>（Python 字节码缓存）、<code>**/*.ref/</code>（表格生成规格目录）</td></tr>
 <tr><td>依据</td><td>脚本默认 dry-run、<code>--apply</code> 才删；<code>--restore &lt;tar&gt;</code> 已实现并实测；<code>node scripts/ci_post_push_check.mjs</code> 七组全过</td></tr>
 </tbody></table>
 <h1 id="section-1">一、背景</h1>

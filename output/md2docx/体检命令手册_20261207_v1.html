@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,53 +172,63 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、先看这张速查表</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、为什么要有 --strict</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、先看这张速查表</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、为什么要有 --strict</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">实测对照</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-4">三、三种用法详解</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-4">三、三种用法详解</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-5">3.1 npm run verify:quick — 日常用这个</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">3.2 npm run verify — 提交前用这个</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">3.3 --strict 的具体用法</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">3.4 npm run check:deps — 升级依赖前必跑</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">3.6 npm run check:comment — 可选工具，刻意不并入体检</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">3.5 结果留档 — 每次体检自动存文件</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-12">四、怎么读结果</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-12">四、怎么读结果</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-13">4.1 三级结论</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">4.2 退出码</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">4.2.1 verify:defs 的三档退出码（与其他命令不同）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">4.3 屏 46 偏差的分级规则</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-17">五、完整检查项清单</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-17">五、完整检查项清单</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-18">关于第 6b 项（盖章版完整性）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-24">六、输出示例</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-24">六、输出示例</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-25">正常情况（当前仓库）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-26">有问题时</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-27">七、机器可读模式</a><span class="toc-pg">1</span></li>
-<li><a href="#section-28">八、常见问题</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-27">七、机器可读模式</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-28">八、常见问题</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-29">Q：跑出来 WARN 要不要修？</a><span class="toc-pg">1</span></li>
 <li><a href="#section-30">Q：为什么 diff_screen46 默认不返回非 0？</a><span class="toc-pg">1</span></li>
 <li><a href="#section-31">Q：verify 太慢，能不能只跑一部分？</a><span class="toc-pg">1</span></li>
 <li><a href="#section-32">Q：新增了检查项怎么加进去？</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-33">九、一句话总结</a><span class="toc-pg">1</span></li>
-<li><a href="#section-34">十、md 检查为什么不挂 pre-commit</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-33">九、一句话总结</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-34">十、md 检查为什么不挂 pre-commit</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-35">10.1 它太快了，没必要为了省时间做优化</a><span class="toc-pg">1</span></li>
 <li><a href="#section-36">10.2 pre-commit 的代价不在这个检查，在 verify 整体</a><span class="toc-pg">1</span></li>
 <li><a href="#section-37">10.3 结构问题不该阻断提交</a><span class="toc-pg">1</span></li>
 <li><a href="#section-38">10.4 分层用法</a><span class="toc-pg">1</span></li>
 <li><a href="#section-39">10.5 如果确实要挂 hook</a><span class="toc-pg">1</span></li>
-</ol></li>
+</ol>
+</li>
 </ol>
 </nav>
 </section>
@@ -446,7 +456,7 @@ npm run verify:last                    # 上次结论 + 只看异常项<br>node 
 <thead><tr><th>#</th><th>命中条件</th><th>说明</th></tr></thead>
 <tbody>
 <tr><td>①</td><td>最后一处 <code>[[STAMP|</code> 之后剩余实质内容 <strong>≤ 80 字符</strong></td><td>签发栏是收尾，标记后面不该再写别的</td></tr>
-<tr><td>②</td><td>或：文末 <strong>20%</strong> 区间内有独立标题 <code>## 签发信息</code> / <code>## 签发</code> / <code><strong>签发</strong></code></td><td>兼容只写标题不写标记的文档</td></tr>
+<tr><td>②</td><td>或：文末 <strong>20%</strong> 区间内有独立标题 <code>## 签发信息</code> / <code>## 签发</code> / <code>**签发**</code></td><td>兼容只写标题不写标记的文档</td></tr>
 </tbody></table>
 <p>两项任一命中即判「需盖章版」。</p>
 <p><strong>为什么规则② 是 20% 而不是更窄</strong>：</p>

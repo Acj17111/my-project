@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,11 +172,16 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、核对项（6 步，脚本逐项判 PASS/FAIL）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">三、三条硬要求（补录前先做）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">四、用法</a><span class="toc-pg">1</span></li>
-<li><a href="#section-5">五、已核对样本（2026-12-24）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-1">一、背景</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、核对项（6 步，脚本逐项判 PASS/FAIL）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、三条硬要求（补录前先做）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、用法</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、已核对样本（2026-12-24）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -185,7 +190,7 @@ code {
 <p>补录为独立提交（例：<code>d02af58</code>、<code>853f5e3</code>）时的核对。</p>
 <h1 id="section-1">一、背景</h1>
 <p>push 之后 <code>node scripts/ci_post_push_check.mjs</code> 会留下 <code>output/post_push/ci-&lt;sha&gt;.json</code>。</p>
-<p>仓库规则里 <code>output/post_push/<em>.json</code> 是<strong>要入库</strong>的（<code>.gitignore</code> 的 <code>!output/post_push/</em>.json</code> 例外），</p>
+<p>仓库规则里 <code>output/post_push/*.json</code> 是<strong>要入库</strong>的（<code>.gitignore</code> 的 <code>!output/post_push/*.json</code> 例外），</p>
 <p>所以每次 push 后要把它<strong>补录</strong>提交一次（一键脚本：</p>
 <table class="code"><tbody><tr><td>
 node scripts/verify_ci_backfill.mjs [--commit &lt;补录提交&gt; | --all] [--json]

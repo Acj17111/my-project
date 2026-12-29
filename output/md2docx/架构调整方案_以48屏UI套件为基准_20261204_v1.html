@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,32 +172,38 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、从 48 屏反推出的权威业务模型</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、从 48 屏反推出的权威业务模型</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">1.1 九类身份（第 1 屏明确列出）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">1.2 三个独立预算窗口（第 28–39 屏）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">1.3 三档预算（TIERS 实测数据，128㎡）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">1.4 三色灯进度判定（第 48 屏明写规则）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">1.5 三条硬业务规则（现平台完全没有）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">二、现有平台 vs UI 套件的量化差距</a><span class="toc-pg">1</span></li>
-<li><a href="#section-8">三、调整后的目标架构</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-7">二、现有平台 vs UI 套件的量化差距</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">三、调整后的目标架构</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-9">3.1 分层与限界上下文</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">3.2 八个限界上下文的职责</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">3.3 角色权限模型：改用「窗口准入」</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">3.4 核心状态机</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-13">四、渐进迁移路径（不推倒重来）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-13">四、渐进迁移路径（不推倒重来）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-14">阶段 0：并行共存（1 周，零风险）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">阶段 1：角色与准入扩展（2 周）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">阶段 2：窗口与预算域（3 周，最大工作量）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">阶段 3：AI 域与治理域（2 周）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">阶段 4：施工与归档域（2 周）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-19">五、必须先确认的 5 个决策点</a><span class="toc-pg">1</span></li>
-<li><a href="#section-20">六、一句话结论</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-19">五、必须先确认的 5 个决策点</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-20">六、一句话结论</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -341,7 +347,7 @@ stateDiagram-v2<br>    [*] --&gt; 待激活<br>    待激活 --&gt; 立项审核
 <tr><td>新增 <code>seat</code> 集合与 57 席编制</td><td><code>seed.js</code> + 新域</td></tr>
 <tr><td>停组禁登拦截（<code>suspend-guard</code>）</td><td><code>server/index.js</code> 中间层</td></tr>
 </tbody></table>
-<p class="quote"><strong>并存策略</strong>：旧端点继续走 <code>MATRIX</code>，新端点走 <code>WINDOW_MATRIX</code>，用路径前缀区分（<code>/api/v1/<em></code> vs <code>/api/v2/</em></code>）。避免一次性切换。</p>
+<p class="quote"><strong>并存策略</strong>：旧端点继续走 <code>MATRIX</code>，新端点走 <code>WINDOW_MATRIX</code>，用路径前缀区分（<code>/api/v1/*</code> vs <code>/api/v2/*</code>）。避免一次性切换。</p>
 <h2 id="section-16">阶段 2：窗口与预算域（3 周，最大工作量）</h2>
 <table>
 <thead><tr><th>动作</th><th>说明</th></tr></thead>

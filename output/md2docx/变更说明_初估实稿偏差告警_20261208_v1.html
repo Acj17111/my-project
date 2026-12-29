@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,51 +172,61 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、改动背景与目的</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、改动背景与目的</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">2.1 背景</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">2.2 目的</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">2.3 阈值为何是 8%</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-6">三、逐项变更明细</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-6">三、逐项变更明细</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-7">3.1 新增文件：shared/estimate_deviation_warn.js（188 行）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">3.2 修改文件：shared/engine.js（+39 行）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">3.3 新增文件：tests/test_estimate_deviation_warn.mjs（226 行，21 条）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">3.4 新增文件：tests/test_estimate_deviation_integration.mjs（173 行，13 条）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-11">四、对现有功能与接口的影响</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-11">四、对现有功能与接口的影响</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-12">4.1 接口契约：零变更</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">4.2 对出稿行为的影响</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">4.3 对数据的影响</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">4.4 对测试套件的影响</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-16">五、潜在风险与兼容性说明</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-16">五、潜在风险与兼容性说明</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-17">5.1 已识别风险与处置</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">5.2 接入过程中发生并已修复的缺陷</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">5.3 兼容性</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">5.4 回滚方式</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-21">六、验证与测试情况</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-21">六、验证与测试情况</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-22">6.1 单元测试（21 条，tests/test_estimate_deviation_warn.mjs）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">6.2 集成测试（13 条，tests/test_estimate_deviation_integration.mjs）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-24">6.3 反向验证</a><span class="toc-pg">1</span></li>
 <li><a href="#section-25">6.4 全量回归</a><span class="toc-pg">1</span></li>
 <li><a href="#section-26">6.5 体检结果</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-27">七、后续待办事项</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-27">七、后续待办事项</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-28">7.1 待产品决策（阻塞后续开发）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-29">7.2 已知未做事项</a><span class="toc-pg">1</span></li>
 <li><a href="#section-30">7.3 建议的下一步</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-31">附录 A：文件清单</a><span class="toc-pg">1</span></li>
-<li><a href="#section-32">附录 B：关键常量位置</a><span class="toc-pg">1</span></li>
-<li><a href="#section-33">附录 C：相关文档</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-31">附录 A：文件清单</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-32">附录 B：关键常量位置</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-33">附录 C：相关文档</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -283,7 +293,7 @@ budgetWindows[].estimate.amountTotal    初估（单价 980 / 1800 / 2450）<br>
 <thead><tr><th>导出</th><th>类型</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td><code>DEVIATION_THRESHOLD</code></td><td>常量</td><td><code>0.08</code> —— 阈值，<strong>配置项</strong></td></tr>
-<tr><td><code>WARN_TTL_MS</code></td><td>常量</td><td><code>10 <em> 60 </em> 1000</code> —— 去重窗口，<strong>配置项</strong></td></tr>
+<tr><td><code>WARN_TTL_MS</code></td><td>常量</td><td><code>10 * 60 * 1000</code> —— 去重窗口，<strong>配置项</strong></td></tr>
 <tr><td><code>WARN_ACTION</code></td><td>常量</td><td><code>'BUDGET_ESTIMATE_DEVIATION'</code> —— 审计动作名</td></tr>
 <tr><td><code>calcDeviation(e, b)</code></td><td>函数</td><td>算偏差比例，保留正负号</td></tr>
 <tr><td><code>shouldWarn(groupKey, windowType, now)</code></td><td>函数</td><td>去重判定</td></tr>
@@ -477,7 +487,7 @@ npm test  →  797 项，失败 0
 <thead><tr><th>常量</th><th>值</th><th>位置</th></tr></thead>
 <tbody>
 <tr><td><code>DEVIATION_THRESHOLD</code></td><td><code>0.08</code></td><td><code>shared/estimate_deviation_warn.js:30</code></td></tr>
-<tr><td><code>WARN_TTL_MS</code></td><td><code>10 <em> 60 </em> 1000</code></td><td><code>shared/estimate_deviation_warn.js:33</code></td></tr>
+<tr><td><code>WARN_TTL_MS</code></td><td><code>10 * 60 * 1000</code></td><td><code>shared/estimate_deviation_warn.js:33</code></td></tr>
 <tr><td><code>WARN_ACTION</code></td><td><code>'BUDGET_ESTIMATE_DEVIATION'</code></td><td><code>shared/estimate_deviation_warn.js:36</code></td></tr>
 </tbody></table>
 <h1 id="section-33">附录 C：相关文档</h1>

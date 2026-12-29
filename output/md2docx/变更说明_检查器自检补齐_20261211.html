@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,56 +172,65 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、变更概述</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">背景</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">目的</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">影响范围</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-5">二、详细变更清单</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-5">二、详细变更清单</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">2.1 新增：公共沙箱（2 个）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">2.2 新增：6 个自检 + 6 份夹具</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">2.3 每个自检的五层结构</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">2.4 修改：scripts/run_all_selftests_20261211.mjs</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">2.5 修改：package.json</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-11">三、对被测脚本的两处改动（须单独评审）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-11">三、对被测脚本的两处改动（须单独评审）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-12">3.1 check_same_defs_20261207.mjs:385 —— 修一个真实 bug</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">3.2 check_deps_version.mjs —— 加自检专用注入点 WB_SELFTEST_DEPS_VIEW_INJECT</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-14">三点五、注入点的防护（2026-12-11 追加，评审后定案）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-14">三点五、注入点的防护（2026-12-11 追加，评审后定案）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-15">为什么加防护</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">最终决定：保留 + 四道防护</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">四道防护（均已实现并实测）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">防护①为什么是关键</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">防护④的反向验证（两条都必须会红）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-20">三点六、自检中间产物污染（2026-12-11 追加修复）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-20">三点六、自检中间产物污染（2026-12-11 追加修复）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-21">现象</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">根因（实测确认，非推断）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">修复</a><span class="toc-pg">1</span></li>
 <li><a href="#section-24">反向验证（双向）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-25">结果</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-26">四、判据订正（本文档附带）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-27">五、上线与验证步骤</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-26">四、判据订正（本文档附带）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-27">五、上线与验证步骤</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-28">5.1 验证命令</a><span class="toc-pg">1</span></li>
 <li><a href="#section-29">5.2 逐项复核（建议）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-30">5.3 反向验证记录（全部在副本上做，跑完删副本）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-31">六、注意事项与风险提示</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-31">六、注意事项与风险提示</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-32">6.1 已知噪音</a><span class="toc-pg">1</span></li>
 <li><a href="#section-33">6.2 两条已记档的口径不一致</a><span class="toc-pg">1</span></li>
 <li><a href="#section-35">6.3 EXCLUDE_HINT 与 EXCLUDE 不相等</a><span class="toc-pg">1</span></li>
 <li><a href="#section-36">6.4 自检的临时目录</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-37">七、回滚</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-37">七、回滚</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -417,7 +426,7 @@ const r = run(&#x27;node&#x27;, [&#x27;scripts/check_deps_version.mjs&#x27;],<br
 <table>
 <thead><tr><th>#</th><th>原写</th><th>实测</th><th>影响</th></tr></thead>
 <tbody>
-<tr><td>①</td><td><code>endsWith</code> 的后缀匹配，<code>/prefix/api/x/y</code> 也算命中</td><td><strong>miss</strong>。实现是 <code>^[^/]<em></code> + 转义后缀，<code>[^/]</em></code> 不能跨斜杠，而绝对路径必以 <code>/</code> 开头 → 前缀恒为空，等价于<strong>精确匹配</strong></td><td>原判据过宽，实际更严格（好事）。自检按实测锁定</td></tr>
+<tr><td>①</td><td><code>endsWith</code> 的后缀匹配，<code>/prefix/api/x/y</code> 也算命中</td><td><strong>miss</strong>。实现是 <code>^[^/]*</code> + 转义后缀，<code>[^/]*</code> 不能跨斜杠，而绝对路径必以 <code>/</code> 开头 → 前缀恒为空，等价于<strong>精确匹配</strong></td><td>原判据过宽，实际更严格（好事）。自检按实测锁定</td></tr>
 <tr><td>②</td><td>正则末尾拼成 <code>$$</code> 会<strong>全部失配</strong></td><td><code>new RegExp('^a$$').test('a') === true</code>，<code>$$</code> 与 <code>$</code> <strong>完全等价</strong>，行为面不可观测</td><td>自检改用「<code>--verbose</code> 来源列原文逐字相等」来锁 <code>$</code> 剥离</td></tr>
 </tbody></table>
 <h1 id="section-27">五、上线与验证步骤</h1>

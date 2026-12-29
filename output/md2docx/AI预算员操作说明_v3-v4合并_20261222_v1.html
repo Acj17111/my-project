@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,35 +172,40 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">v4 修订说明</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">一、职责范围</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">v4 修订说明</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">一、职责范围</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">1.1 你在流程中的位置</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">1.2 你能做什么</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">1.3 你不能做什么（明确排除）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-6">二、你的权限边界（照此自查）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-6">二、你的权限边界（照此自查）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-7">2.1 档案读权限：8 类可读，1 类不可读</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">2.2 窗口权限：三个预算窗口可写，两个资源窗口只读</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">2.3 可进入的屏（19 屏）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-10">三、核心操作流程</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-10">三、核心操作流程</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-11">前置检查（每次操作前都做）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">步骤 1：查看预算窗口状态</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">步骤 2：出具初估</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">步骤 3：出稿（生成预算书初版）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">步骤 4：提交方案迭代</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">步骤 5：拆分 / 撤回清单</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-17">四、输入与输出规范</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-17">四、输入与输出规范</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-18">4.1 输入</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">4.2 输出</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-20">五、常见场景处理</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-20">五、常见场景处理</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-21">场景 1：初估时提示「组序号越界」类错误</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">场景 2：读「验收」档案被拒</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">场景 3：调 /api/budgets（v1）被拒</a><span class="toc-pg">1</span></li>
@@ -208,15 +213,17 @@ code {
 <li><a href="#section-25">场景 5：窗口已确认，想改方案</a><span class="toc-pg">1</span></li>
 <li><a href="#section-26">场景 6：操作被提示「项目组已停组」</a><span class="toc-pg">1</span></li>
 <li><a href="#section-27">场景 7：初估价与预算书金额不一致</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-28">六、注意事项</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-28">六、注意事项</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-29">6.1 三条铁律</a><span class="toc-pg">1</span></li>
 <li><a href="#section-30">6.2 错误码速查</a><span class="toc-pg">1</span></li>
 <li><a href="#section-31">6.3 不要做的三件事</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-32">七、原「待确认事项」逐项查证结果</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-32">七、原「待确认事项」逐项查证结果</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-33">7.1 T-2 三档单价与面积（已补全）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-34">7.2 T-3 预算书初版格式与必填项（已补全）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-35">7.3 T-4 拆分粒度（已补全）</a><span class="toc-pg">1</span></li>
@@ -226,8 +233,10 @@ code {
 <li><a href="#section-39">7.7 T-1 屏 30 设计提资（部分可补，仍有缺失）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-40">7.8 T-8 偏差监控与告警通道（v4 更正：该机制已实现）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-44">7.9 本次补充对 v1 的三处实质性修正</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-45">附：本合并版说明（v3 + v4 合并）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-45">附：本合并版说明（v3 + v4 合并）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -660,7 +669,7 @@ BUDGET_ESTIMATE          BUDGET_BOOK_CREATED<br>BUDGET_ITERATION         BUDGET_
 </tbody></table>
 <p><strong>建议</strong>：这三项需产品明确。当前实现下，AI 可以不依赖任何「提资记录」直接初估。</p>
 <h2 id="section-40">7.8 T-8 偏差监控与告警通道（v4 更正：该机制已实现）</h2>
-<p class="quote">## ⚠️ v4 重要更正  <strong>v3 的结论「代码中确实不存在该机制」已失效。</strong>  本节下方保留的三步排查记录写于 <strong>2026-12-08 21:33</strong>， 而 <code>shared/estimate_deviation_warn.js</code> 在 <strong>21:36</strong> 才落地 —— <strong>文档成稿比代码落地早 3 分钟</strong>，检索自然无结果。  ### 现状（2026-12-09 实测）  | 项 | 事实 | |---|---| | 模块 | <code>shared/estimate_deviation_warn.js</code>（7,741 字节，12-08 21:36） | | 接入 | <code>engine.js:26</code> <code>import <em> as EstimateDeviation</code>；<code>:5105</code> 出稿路径调用 | | 阈值 | <code>DEVIATION_THRESHOLD = 0.08</code>（8%） | | 审计动作 | <code>BUDGET_ESTIMATE_DEVIATION</code> | | 告警去重 | <code>WARN_TTL_MS = 10 </em> 60 * 1000</code>（同一组同窗口 10 分钟内不重复） | | 是否阻断出稿 | <strong>否</strong>，纯只读判断，只留痕不拦截 |  ### 对你的实际影响  出稿时若「实稿金额」相对「初估金额」偏离超过 8%，系统会自动记一条 <code>BUDGET_ESTIMATE_DEVIATION</code> 审计，并给相关人一个不阻断的提示。 <strong>你不需要做任何操作</strong>，但要知道：偏离过大时会被留痕，供业主与项管复核。  ### 为什么阈值是 8%  初估用 <code>unitPriceInitial</code>（980/1800/2450），出稿用 <code>unitPriceTarget</code>（920/1720/2300）， 两者本就有 <strong>-4.4% ~ -6.1%</strong> 的固有差距。阈值若低于 6.1%， standard 与 luxury 两档在<strong>完全正常出稿</strong>时就会误报。8% 留出约 1.9 个百分点余量。  ### 下方排查记录的价值  三步排查的方法与过程仍然成立，只是<strong>结论被后续代码推翻</strong>。 保留它是因为：它记录了「如何系统性证明一个机制不存在」， 以及「验证必须与代码落地时间对齐」这条教训。</p>
+<p class="quote">## ⚠️ v4 重要更正  <strong>v3 的结论「代码中确实不存在该机制」已失效。</strong>  本节下方保留的三步排查记录写于 <strong>2026-12-08 21:33</strong>， 而 <code>shared/estimate_deviation_warn.js</code> 在 <strong>21:36</strong> 才落地 —— <strong>文档成稿比代码落地早 3 分钟</strong>，检索自然无结果。  ### 现状（2026-12-09 实测）  | 项 | 事实 | |---|---| | 模块 | <code>shared/estimate_deviation_warn.js</code>（7,741 字节，12-08 21:36） | | 接入 | <code>engine.js:26</code> <code>import * as EstimateDeviation</code>；<code>:5105</code> 出稿路径调用 | | 阈值 | <code>DEVIATION_THRESHOLD = 0.08</code>（8%） | | 审计动作 | <code>BUDGET_ESTIMATE_DEVIATION</code> | | 告警去重 | <code>WARN_TTL_MS = 10 * 60 * 1000</code>（同一组同窗口 10 分钟内不重复） | | 是否阻断出稿 | <strong>否</strong>，纯只读判断，只留痕不拦截 |  ### 对你的实际影响  出稿时若「实稿金额」相对「初估金额」偏离超过 8%，系统会自动记一条 <code>BUDGET_ESTIMATE_DEVIATION</code> 审计，并给相关人一个不阻断的提示。 <strong>你不需要做任何操作</strong>，但要知道：偏离过大时会被留痕，供业主与项管复核。  ### 为什么阈值是 8%  初估用 <code>unitPriceInitial</code>（980/1800/2450），出稿用 <code>unitPriceTarget</code>（920/1720/2300）， 两者本就有 <strong>-4.4% ~ -6.1%</strong> 的固有差距。阈值若低于 6.1%， standard 与 luxury 两档在<strong>完全正常出稿</strong>时就会误报。8% 留出约 1.9 个百分点余量。  ### 下方排查记录的价值  三步排查的方法与过程仍然成立，只是<strong>结论被后续代码推翻</strong>。 保留它是因为：它记录了「如何系统性证明一个机制不存在」， 以及「验证必须与代码落地时间对齐」这条教训。</p>
 <p><strong>（以下为 2026-12-08 21:33 的原始排查记录，结论已被上方更正取代）</strong></p>
 <p>本节按 <strong>T-8a（是否存在偏差监控）→ 告警通道排查</strong> 的顺序逐项检查，每步给出实际结果与下一步方向。</p>
 <h3 id="section-41">第一步 · T-8a：是否存在「初估 vs 预算书」偏差监控</h3>
@@ -745,7 +754,7 @@ grep -nE &quot;estimate.*amountTotal|amountTotal.*estimate&quot; shared/engine.j
 <tr><td>节流</td><td><code>WARN_TTL_MS = 10 分钟</code></td><td><code>:27</code></td></tr>
 <tr><td>审计动作名</td><td><code>WARN_ACTION = 'MEMBER_COUNT_MISSING'</code></td><td><code>:30</code></td></tr>
 <tr><td>投递可插拔</td><td><code>emitWarning(warning, onWarn)</code> —— 传回调则用回调，否则降级 <code>console.warn</code></td><td><code>:100</code></td></tr>
-<tr><td>投递失败不影响主流程</td><td><code>catch { /<em> 投递失败不得影响主流程 </em>/ }</code></td><td><code>:102</code></td></tr>
+<tr><td>投递失败不影响主流程</td><td><code>catch { /* 投递失败不得影响主流程 */ }</code></td><td><code>:102</code></td></tr>
 </tbody></table>
 <p><strong>它的 key 设计正好对应 T-8 的粒度</strong>：</p>
 <table class="code"><tbody><tr><td>

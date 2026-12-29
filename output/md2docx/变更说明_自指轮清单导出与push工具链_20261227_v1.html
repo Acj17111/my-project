@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,17 +172,22 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、这次做了什么（一句话版）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、提交链（按时间）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">三、按类型看改动</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、这次做了什么（一句话版）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、提交链（按时间）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、按类型看改动</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-4">1. 数据导出（自指轮清单）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">2. 新增脚本</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">3. 文档</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">4. 报告入库（6 份 ci-.json）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-8">四、验证与门禁</a><span class="toc-pg">1</span></li>
-<li><a href="#section-9">五、注意事项与回滚</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-8">四、验证与门禁</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-9">五、注意事项与回滚</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -200,7 +205,7 @@ code {
 <tr><td>当前状态</td><td><code>HEAD = origin/main = 997ab92</code>；工作区干净；待入库 0 份</td></tr>
 </tbody></table>
 <h1 id="section-1">一、这次做了什么（一句话版）</h1>
-<p>把 <code>origin/main</code> 上的 307 条「自指轮」提交（只改 <code>output/post_push/ci-<em>.json</code> 的提交）导出为 Excel + TSV；配套产出入库记录三件套与该清单的 7 组测试结果 Word；新增 <code>skip_pre_push_check.sh</code> 用于一键跳过指定几组 pre-push 检查；并把全部产物与各次推送的 <code>ci-</em>.json</code> 报告入库，逐次通过六步核对。</p>
+<p>把 <code>origin/main</code> 上的 307 条「自指轮」提交（只改 <code>output/post_push/ci-*.json</code> 的提交）导出为 Excel + TSV；配套产出入库记录三件套与该清单的 7 组测试结果 Word；新增 <code>skip_pre_push_check.sh</code> 用于一键跳过指定几组 pre-push 检查；并把全部产物与各次推送的 <code>ci-*.json</code> 报告入库，逐次通过六步核对。</p>
 <h1 id="section-2">二、提交链（按时间）</h1>
 <table>
 <thead><tr><th>#</th><th>提交</th><th>时间</th><th>标题</th><th>文件</th></tr></thead>

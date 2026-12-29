@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,9 +172,10 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、结论先行</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、P0 级问题（7 项，其中 5 项已实测复现）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、结论先行</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、P0 级问题（7 项，其中 5 项已实测复现）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">🔴 P0-1 云端 publishableKey 可直读全部账号密码哈希【已实测复现】</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">🔴 P0-2 201 个账号仅用 2 个 salt，且演示口令明文在源码【已实测】</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">🔴 P0-3 登录无限流 + 同步 scrypt 阻塞事件循环【已实测】</a><span class="toc-pg">1</span></li>
@@ -182,9 +183,10 @@ code {
 <li><a href="#section-7">🔴 P0-4b 删除动作无脚本、无审批、无痕迹（治理缺失）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">🔴 P0-5 /api/admin/export 一把梭导出全部凭据【已实测复现】</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">🔴 P0-6 文件模式「静默数据摧毁」路径【已完整复现】</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-10">三、P1 级问题（按维度）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-10">三、P1 级问题（按维度）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-11">架构（4 项）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">后端（6 项）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">🔴 三个"一键操作"的阻塞成本（实测，可用性问题）</a><span class="toc-pg">1</span></li>
@@ -193,23 +195,30 @@ code {
 <li><a href="#section-16">🚨 数据层最重要的一条：备份真值源声明</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">测试运维（3 项 P0 → 建议按 P0 处置）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">新增 P1：flow.js 路径常量不可注入 → 测试必然污染真实归档</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-19">四、必须明确的"做得好的地方"</a><span class="toc-pg">1</span></li>
-<li><a href="#section-20">五、建议清单（按优先级排序）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-19">四、必须明确的"做得好的地方"</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-20">五、建议清单（按优先级排序）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-21">第一优先：止血（5-6 人日，本周）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">⭐ 唯一能挽回损失的动作：恢复 40 条审计</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">第二优先：可用性（5-6 人日，两周）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-24">第三优先：结构优化（按需，1 个月）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-25">五-补、两条补充 P1（架构师 v2 修订）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-25">五-补、两条补充 P1（架构师 v2 修订）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-26">补-P1-A projectId 双轨制是判定语义分叉，不是命名问题</a><span class="toc-pg">1</span></li>
 <li><a href="#section-27">补-P1-B 「拷 store.json 当备份」会静默丢 3 周数据</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-28">六、需你确认的 6 个问题</a><span class="toc-pg">1</span></li>
-<li><a href="#section-29">七、一句话总结</a><span class="toc-pg">1</span></li>
-<li><a href="#section-30">八、评审过程说明（透明化）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-28">六、需你确认的 6 个问题</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-29">七、一句话总结</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-30">八、评审过程说明（透明化）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -288,7 +297,7 @@ cloud-residue-20261114-0009.json:<br>  reason: &quot;云库测试残留清理：
 <tr><td>云端现存 distinct id</td><td><strong>75</strong>（001–004 + 050–120，另 1 个重复行 → 实存 76 行）</td></tr>
 <tr><td><strong>缺口</strong></td><td><strong>45 条</strong>（<code>aud-005 … aud-049</code>）</td></tr>
 <tr><td><strong>留痕可完整恢复</strong></td><td><strong>40 条</strong> —— 005–032（28 条）+ 037–048（12 条），<code>data</code> 字段完整</td></tr>
-<tr><td><strong>永久不可恢复</strong></td><td><strong>5 条</strong>：<code>aud-033, 034, 035, 036, <strong>049</strong></code></td></tr>
+<tr><td><strong>永久不可恢复</strong></td><td><strong>5 条</strong>：<code>aud-033, 034, 035, 036, **049**</code></td></tr>
 </tbody></table>
 <p><strong>三项校验全部平账</strong>：</p>
 <ul><li>75 现存 distinct + 45 缺口 = 120 已发号 ✓</li><li>40 可恢复 + 5 不可恢复 = 45 缺口 ✓</li></ul>
@@ -387,7 +396,7 @@ HTTP 200 | 659,069 B (643.6 KB)<br>groupAccounts: 201 | 含 passwordHash: 201 | 
 <thead><tr><th>#</th><th>问题</th><th>证据</th></tr></thead>
 <tbody>
 <tr><td>D1</td><td><strong>备份从未真正上云，且备份被自身覆盖</strong></td><td><code>backup-index.jsonl</code> 693 条记录<strong>只对应 2 个文件</strong>，单 key 被覆盖 <strong>683 次</strong>；<code>uploadedToCloud</code> 全 false</td></tr>
-<tr><td>D2</td><td><strong><code>projectId</code> 一名两义</strong></td><td><code>prj-<em></code>（旧项目域）与 <code>PG-</em></code>（项目组域），90 组只有 2 个有桥</td></tr>
+<tr><td>D2</td><td><strong><code>projectId</code> 一名两义</strong></td><td><code>prj-*</code>（旧项目域）与 <code>PG-*</code>（项目组域），90 组只有 2 个有桥</td></tr>
 <tr><td>D3</td><td><strong>删除零级联</strong></td><td>删 1 个项目留下 19 行孤儿</td></tr>
 <tr><td>D4</td><td><strong>无版本号/乐观锁</strong></td><td><code>Object.assign</code> 直接覆盖，无 <code>WHERE version=</code></td></tr>
 <tr><td>D5</td><td><strong>本地 <code>store.json</code> 是 11-13 陈旧副本</strong></td><td>云模式不写它，<strong>误还原会造成数据倒退</strong></td></tr>

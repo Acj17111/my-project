@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,13 +172,15 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、结论速览</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、受影响按钮清单（加载中未置灰）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、结论速览</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、受影响按钮清单（加载中未置灰）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">已处理 / 低风险（12 个 early-return 屏中排除）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-4">三、逐个屏的禁用逻辑与触发条件（细节）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-4">三、逐个屏的禁用逻辑与触发条件（细节）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-5">3.1 S12 · 项目合同（#s12-create）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">3.2 S13 · 报价清单（4 个按钮）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">3.3 S14 · 档案管理（#s14-create #s14-close）</a><span class="toc-pg">1</span></li>
@@ -187,10 +189,14 @@ code {
 <li><a href="#section-10">3.6 S40 · 项目开工（#s40-report #s40-draw #s40-start）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">3.7 S42 · 现场照片（#s42-upload）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">3.8 S45 · 变更单（#s45-create #s45-cancel #s45-approve #s45-reject）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-13">四、为什么空数据不会误禁用</a><span class="toc-pg">1</span></li>
-<li><a href="#section-14">五、修正建议（两步，缺一不可）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-15">六、检查工具说明</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-13">四、为什么空数据不会误禁用</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-14">五、修正建议（两步，缺一不可）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-15">六、检查工具说明</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -255,7 +261,7 @@ code {
 <h2 id="section-12">3.8 S45 · 变更单（#s45-create #s45-cancel #s45-approve #s45-reject）</h2>
 <ul><li><strong>禁用逻辑</strong>：<code>createBtn.disabled = !canSubmit</code>；<code>cancel</code>/<code>approve</code>/<code>reject</code> 按单状态与角色</li><li><strong>触发条件</strong>：<code>s45Loading</code>；切换项目组</li><li><strong>修正</strong>：<code>s45Loading</code> 置灰这些按钮；<code>do*</code> 入口加 mode 守卫</li></ul>
 <h1 id="section-13">四、为什么空数据不会误禁用</h1>
-<p>关键：所有按钮的 <code>disabled</code> 判定用的都是 **<code>meta</code> / <code>role</code> / <code>can*</code>（角色能力）**，而不是列表的长度。</p>
+<p>关键：所有按钮的 <code>disabled</code> 判定用的都是 <strong><code>meta</code> / <code>role</code> / <code>can*</code>（角色能力）</strong>，而不是列表的长度。</p>
 <table class="code"><tbody><tr><td>
 // S40 例<br>const canReport = stageRolesOf(S40.meta, &#x27;WF_12_START_REPORT_READY&#x27;).indexOf(S40.role) &gt;= 0;<br>repBtn.disabled = !canReport;
 </td></tr></tbody></table>

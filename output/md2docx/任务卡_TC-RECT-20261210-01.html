@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,36 +172,40 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><ol class="toc-list">
 <li><a href="#section-1">0. 开工前必读</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-5">里程碑 M-2 · 脚本副作用标注检查</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-5">里程碑 M-2 · 脚本副作用标注检查</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">M-2-A 任务目标</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">M-2-B 交付物</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">M-2-C 验收标准</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">M-2-D 完成时限</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">M-2-E 责任边界</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-14">里程碑 M-1 · 权限断言实测校验</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-14">里程碑 M-1 · 权限断言实测校验</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-15">M-1-A 任务目标</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">M-1-B 交付物</a><span class="toc-pg">1</span></li>
 <li><a href="#section-21">M-1-C 验收标准</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">M-1-D 完成时限</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">M-1-E 责任边界</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-24">里程碑 M-3 · 现有体检项补强与统一接入</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-24">里程碑 M-3 · 现有体检项补强与统一接入</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-25">M-3-A 任务目标</a><span class="toc-pg">1</span></li>
 <li><a href="#section-26">M-3-B 交付物</a><span class="toc-pg">1</span></li>
 <li><a href="#section-31">M-3-C 验收标准</a><span class="toc-pg">1</span></li>
 <li><a href="#section-32">M-3-D 完成时限</a><span class="toc-pg">1</span></li>
 <li><a href="#section-33">M-3-E 责任边界</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-34">附录 A · 三个里程碑的责任边界总表</a><span class="toc-pg">1</span></li>
-<li><a href="#section-35">附录 B · 交付报告模板</a><span class="toc-pg">1</span></li>
-<li><a href="#section-36">附录 C · 完成后的整体验收（由主理人执行）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-34">附录 A · 三个里程碑的责任边界总表</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-35">附录 B · 交付报告模板</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-36">附录 C · 完成后的整体验收（由主理人执行）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -401,8 +405,8 @@ M-2（副作用标注检查）  ←  无依赖，可立即开工<br>        │<
 <table>
 <thead><tr><th>匹配模式</th><th>说明</th></tr></thead>
 <tbody>
-<tr><td><code>const [A-Z_]+_ROLES\s<em>=\s</em>\[</code></td><td>角色数组常量</td></tr>
-<tr><td><code>const [A-Z_]+_(LIST|KEYS)\s<em>=\s</em>\[</code></td><td>角色键常量</td></tr>
+<tr><td><code>const [A-Z_]+_ROLES\s*=\s*\[</code></td><td>角色数组常量</td></tr>
+<tr><td><code>const [A-Z_]+_(LIST|KEYS)\s*=\s*\[</code></td><td>角色键常量</td></tr>
 </tbody></table>
 <p>判定规则：</p>
 <ul><li>同<strong>变量名</strong>出现 ≥2 处且<strong>内容不同</strong> → <code>FAIL</code></li><li>同<strong>变量名</strong>出现 ≥2 处且<strong>内容相同</strong> → <code>WARN</code>（提示「建议合并到单一真源」）</li><li>仅出现 1 处 → 不报</li></ul>

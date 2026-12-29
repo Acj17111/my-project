@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,58 +172,66 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、统一结构（六个检查器都遵循）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、统一结构（六个检查器都遵循）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">1.1 五个断言层</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">1.2 退出码三态（与 run_all_selftests_20261211.mjs 同口径）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">1.3 命名与文件约定</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">1.4 输出格式契约（三个固定字段）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">1.5 反向验证要求（本规格的验收方式）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">二、check_deps_version.mjs（check:deps）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-7">二、check_deps_version.mjs（check:deps）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-8">2.1 判定范围</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">2.2 现有判据（读代码得出，不是猜的）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">2.3 通过条件 / 失败条件</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">2.4 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">2.5 夹具设计</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-13">三、check_v2_api_20261207.mjs（check:v2api）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-13">三、check_v2_api_20261207.mjs（check:v2api）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-14">3.1 判定范围</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">3.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
 <li><a href="#section-16">3.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-17">3.4 夹具设计</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-18">四、check_comment_api_20261207.mjs（check:comment）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-18">四、check_comment_api_20261207.mjs（check:comment）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-19">4.1 判定范围</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">4.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
 <li><a href="#section-21">4.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-22">4.4 夹具设计</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-23">五、check_same_defs_20261207.mjs（verify:defs）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-23">五、check_same_defs_20261207.mjs（verify:defs）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-24">5.1 判定范围（两部分，都要测）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-25">5.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
 <li><a href="#section-26">5.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-27">5.4 夹具设计</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-28">六、check_changed_docs_content.py（check:docs-diff）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-28">六、check_changed_docs_content.py（check:docs-diff）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-29">6.1 判定范围</a><span class="toc-pg">1</span></li>
 <li><a href="#section-30">6.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
 <li><a href="#section-31">6.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-32">6.4 夹具设计</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-33">七、md_watch_check.mjs（md:check）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-33">七、md_watch_check.mjs（md:check）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-34">7.1 判定范围</a><span class="toc-pg">1</span></li>
 <li><a href="#section-35">7.2 通过 / 失败条件</a><span class="toc-pg">1</span></li>
 <li><a href="#section-36">7.3 边界情况（必须覆盖）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-37">7.4 夹具设计</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-38">八、六个自检的落地顺序与依赖</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-38">八、六个自检的落地顺序与依赖</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -346,7 +354,7 @@ code {
 <tr><td>后端文件缺失</td><td><code>ROUTE_FILES</code> 里某文件不存在 → 跳过该文件，不崩</td><td>崩</td></tr>
 </tbody></table>
 <h2 id="section-16">3.3 边界情况（必须覆盖）</h2>
-<p class="quote"><strong>订正（2026-12-11，由自检实测推翻本文件原判据）</strong>  ① <strong><code>endsWith</code> 的实际语义比本文原先写的窄</strong>。原写「<code>/prefix/api/x/y</code> 也算命中」是<strong>错的</strong>。 实现里该正则片段是 <code>^[^/]<em></code> + 转义后的后缀：<code>[^/]</em></code> <strong>不能跨斜杠</strong>，而绝对路径必以 <code>/</code> 开头， 所以前缀恒为空 —— 实际等价于<strong>精确匹配</strong>（<code>/a/b/api/x/y</code> 同样 miss）。 实测：<code>^[^/]*\/api\/x\/y$</code> 对 <code>/api/x/y</code> 为 true，对 <code>/prefix/api/x/y</code> 为 false。 自检按<strong>实测（窄语义）</strong>锁定，因为放宽会逼近「前缀委派即路由」的风险面。  ② <strong>原写「正则末尾拼成 <code>$$</code> 会全部失配」也是错的</strong>。JS 里 <code>^x$$</code> 与 <code>^x$</code> 等价 （<code>new RegExp('^a$$').test('a') === true</code>），行为面不可观测。 因此自检改用「<code>--verbose</code> 里列出的正则来源原文逐字相等」来锁 <code>$</code> 剥离， 这是唯一可观测的信号。</p>
+<p class="quote"><strong>订正（2026-12-11，由自检实测推翻本文件原判据）</strong>  ① <strong><code>endsWith</code> 的实际语义比本文原先写的窄</strong>。原写「<code>/prefix/api/x/y</code> 也算命中」是<strong>错的</strong>。 实现里该正则片段是 <code>^[^/]*</code> + 转义后的后缀：<code>[^/]*</code> <strong>不能跨斜杠</strong>，而绝对路径必以 <code>/</code> 开头， 所以前缀恒为空 —— 实际等价于<strong>精确匹配</strong>（<code>/a/b/api/x/y</code> 同样 miss）。 实测：<code>^[^/]*\/api\/x\/y$</code> 对 <code>/api/x/y</code> 为 true，对 <code>/prefix/api/x/y</code> 为 false。 自检按<strong>实测（窄语义）</strong>锁定，因为放宽会逼近「前缀委派即路由」的风险面。  ② <strong>原写「正则末尾拼成 <code>$$</code> 会全部失配」也是错的</strong>。JS 里 <code>^x$$</code> 与 <code>^x$</code> 等价 （<code>new RegExp('^a$$').test('a') === true</code>），行为面不可观测。 因此自检改用「<code>--verbose</code> 里列出的正则来源原文逐字相等」来锁 <code>$</code> 剥离， 这是唯一可观测的信号。</p>
 <ol><li><strong><code>startsWith</code> 不得被当成路由</strong>。<code>p.startsWith('/api/flow/')</code> 是前缀委派，</li></ol>
 <p>若当路由，任意 <code>/api/flow/xxx</code> 都会通过 → 漏报真实缺失。自检要放一条</p>
 <p>「只写了 <code>startsWith</code>、声明 <code>/api/flow/ghost</code>」的夹具，<strong>必须报 miss</strong>。</p>
@@ -372,14 +380,14 @@ code {
 <tbody>
 <tr><td>真仓库</td><td>70 处引用全部一致 → 退出码 0</td><td>有 miss → 1</td></tr>
 <tr><td>行注释</td><td><code>// GET /api/x</code> → 被扫到并判定</td><td>漏扫</td></tr>
-<tr><td>块注释起止</td><td><code>/<em></code> 开头到含 <code></em>/</code> 的行都算注释；<code>/<em></code> 行自带 <code></em>/</code> 时立即结束</td><td>块注释后续行被漏</td></tr>
+<tr><td>块注释起止</td><td><code>/*</code> 开头到含 <code>*/</code> 的行都算注释；<code>/*</code> 行自带 <code>*/</code> 时立即结束</td><td>块注释后续行被漏</td></tr>
 <tr><td>块注释结束后</td><td>紧随其后的代码行<strong>不得</strong>被当注释</td><td>被误判为注释</td></tr>
 <tr><td>通配符跳过</td><td><code>POST /api/v2/group/*</code> → 不计入（不是具体路径）</td><td>计入后大量误报</td></tr>
 <tr><td>无方法的裸路径</td><td><code>/api/flow</code>（不带方法）→ 不计入</td><td>计入后大量误报</td></tr>
 <tr><td>尾部中文/标点</td><td><code>POST /api/files/upload（category=PHOTO）</code> → 路径为 <code>/api/files/upload</code></td><td>路径吞入全角括号 → 误报</td></tr>
 </tbody></table>
 <h2 id="section-21">4.3 边界情况（必须覆盖）</h2>
-<ol><li>**<code>*</code> 必须在字符集内**。若字符集不含 <code><em></code>，正则停在 <code></em></code> 前，抓到 <code>/api/v2/group/</code> 残段，</li></ol>
+<ol><li><strong><code>*</code> 必须在字符集内</strong>。若字符集不含 <code>*</code>，正则停在 <code>*</code> 前，抓到 <code>/api/v2/group/</code> 残段，</li></ol>
 <p><code>includes('*')</code> 永远不成立 → 通配符守卫失效（实测踩过）。</p>
 <ol><li><strong>块注释续行识别</strong>：<code>inBlock</code> 状态必须跨行保持；只按 <code>startsWith('/*')</code> 判定会漏掉续行。</li><li><strong>代码行里的注释字样</strong>：<code>const url = '/api/x'; // GET /api/y</code> —— 整行不是注释行</li></ol>
 <p>（行首不是 <code>//</code>），当前实现按「行首」判定 → <code>/api/y</code> 会被漏。这是<strong>已知取舍</strong>，</p>

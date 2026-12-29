@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,24 +172,31 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、备份：已先完成（不是"将要做"）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、重启后是否已还原系统 / 服务 / 客户端</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、备份：已先完成（不是"将要做"）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、重启后是否已还原系统 / 服务 / 客户端</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">这一项的前提不成立：自备份建立后，系统没有重启过</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">系统：未还原（不需要），现状正常</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">服务：PDF 8901 由计划任务自愈，后端 4174 为手工拉起</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">客户端：未还原（未重启过客户端）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">三、明确未执行的操作（逐项证据）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-8">四、残留变更（如实列出，共 3 类）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-7">三、明确未执行的操作（逐项证据）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">四、残留变更（如实列出，共 3 类）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-9">4.1 项目内有 13 个文件被新增/修改（全部为本会话工作产物，已声明）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">4.2 系统层面有 1 项真实新增（必须明确）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">4.3 已清理的一处临时残留</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-12">五、是否存在部分执行</a><span class="toc-pg">1</span></li>
-<li><a href="#section-13">六、需要你知晓的两点偏差</a><span class="toc-pg">1</span></li>
-<li><a href="#section-14">七、一句话总结</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-12">五、是否存在部分执行</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-13">六、需要你知晓的两点偏差</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-14">七、一句话总结</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -274,7 +281,7 @@ code {
 <thead><tr><th>项</th><th>处理</th></tr></thead>
 <tbody>
 <tr><td><code>scripts/__pycache__/pre-restart-snapshot.cpython-313.pyc</code></td><td>由本次 <code>py_compile</code> 语法检查产生，<strong>已 <code>rm -rf</code> 清除</strong>，复查无 <code>__pycache__</code> 残留</td></tr>
-<tr><td>项目根 <code><em>.tmp</code> / <code></em>.bak</code></td><td>复查<strong>无</strong></td></tr>
+<tr><td>项目根 <code>*.tmp</code> / <code>*.bak</code></td><td>复查<strong>无</strong></td></tr>
 <tr><td><code>output/20261204-env-backup/clean-env.txt</code>（含 API Key 明文）</td><td>上一轮导出后<strong>已立即删除</strong>，复查无残留</td></tr>
 </tbody></table>
 <h1 id="section-12">五、是否存在部分执行</h1>

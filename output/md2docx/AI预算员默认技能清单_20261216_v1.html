@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,15 +172,20 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、默认技能清单（4 条）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、路由判定规则（确定性，无 LLM）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">三、边界（不在本卡范围）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">四、验证与反向证据</a><span class="toc-pg">1</span></li>
-<li><a href="#section-5">五、F4 / F5 收口（20261216 · TC-S1-F4F5-20261216-01）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、默认技能清单（4 条）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、路由判定规则（确定性，无 LLM）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、边界（不在本卡范围）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、验证与反向证据</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、F4 / F5 收口（20261216 · TC-S1-F4F5-20261216-01）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">F4 · 幂等缓存容量治理（shared/engine.js）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">F5 · 副作用检查器覆盖 shared/（scripts/check_script_sideeffects_20261210.mjs）</a><span class="toc-pg">1</span></li>
-</ol></li>
+</ol>
+</li>
 </ol>
 </nav>
 </section>
@@ -255,7 +260,7 @@ code {
 <p><code>data/</code> 或 <code>store.json</code> 字面量，而库模块的路径几乎都经变量中转 —— <code>group_count_guard.js</code></p>
 <p>的 <code>writeBaseline()</code>（<code>fs.writeFileSync(tmp, …)</code> 第 178 行）有真实落盘却被判 <code>clean</code>，</p>
 <p><code>--shared</code> 因此报过一句与事实不符的「✓ 只读库模块」。现在 <code>--shared</code> 注入</p>
-<p><code>SHARED_WRITE_PATTERNS</code>（任何 <code>writeFile<em></code> / <code>appendFile</em></code> / <code>rename<em></code> / <code>copyFile</em></code> /</p>
+<p><code>SHARED_WRITE_PATTERNS</code>（任何 <code>writeFile*</code> / <code>appendFile*</code> / <code>rename*</code> / <code>copyFile*</code> /</p>
 <p><code>createWriteStream</code> 调用都算写盘）；默认模式<strong>不加载</strong>这份判据，保证 B5 逐字节不变。</p>
 <p>该判据已知仍不覆盖 <code>fs.open('w')</code>（属检查器自陈的缺口 ①）。</p>
 <ul><li>实测：<code>--shared</code> → 退出码 0，<code>扫描 20 个 / 有副作用 7 个 / 白名单 7 个 / 白名单外 0 个 / 只读 13 个</code>，</li></ul>
