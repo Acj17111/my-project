@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,36 +172,42 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">错误 1 · P3-2 的前提判断有误</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">错误 1 · P3-2 的前提判断有误</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">具体表现</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">根因</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">对执行方的影响</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">他在这个错误里做对的事</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-6">错误 2 · 规格自相矛盾（area 那处）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-6">错误 2 · 规格自相矛盾（area 那处）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-7">具体表现</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">根因</a><span class="toc-pg">1</span></li>
 <li><a href="#section-9">对执行方的影响</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">他在这个错误里做对的事</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-11">错误 3 · 验证脚本修改线上数据时未作说明</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-11">错误 3 · 验证脚本修改线上数据时未作说明</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-12">具体表现</a><span class="toc-pg">1</span></li>
 <li><a href="#section-13">根因</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">对执行方的影响</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">QA 在这个错误里的价值</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-16">三次错误的共同根因</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">改进措施</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-16">三次错误的共同根因</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">改进措施</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-18">A. 规格编写流程（针对错误 2）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">B. 事实判断流程（针对错误 1）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">C. 验证动作流程（针对错误 3）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-21">D. 流程层面的护栏（针对三条的共同根因）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-22">附：三次错误中执行方做对的事（值得保留为正向清单）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-22">附：三次错误中执行方做对的事（值得保留为正向清单）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -332,7 +338,7 @@ this.recordAgentCall(ctx, {<br>  groupCode, agentId: String(ctx.p.userId), chang
 <ul><li>错误 1：我跑 P2-1 验证时撞上 403，自己发现（<strong>运气成分</strong>）</li><li>错误 2：工程师执行时发现冲突，主动上报（<strong>他的判断力</strong>）</li><li>错误 3：QA 验收时发现未声明副作用（<strong>他的职责外警觉</strong>）</li></ul>
 <p><strong>这三道关有两道是别人的。</strong> 如果执行方是「严格照规格执行、不多想」的类型，错误 1 和 2 都会进交付。</p>
 <h1 id="section-17">改进措施</h1>
-<p class="quote"><strong>本节已落地为正式整改通知</strong>：<code>docs/整改通知_RECT-20261210-01.md</code> （含责任分工、完成时限、验收标准、机制化改造计划）。 下表给出本复盘章节与整改通知条款的对应关系：</p>
+<p class="quote"><strong>本节已落地为正式整改通知</strong>：<code>docs/整改通知_RECT_20261210_v1.md</code> （含责任分工、完成时限、验收标准、机制化改造计划）。 下表给出本复盘章节与整改通知条款的对应关系：</p>
 <table>
 <thead><tr><th>本复盘章节</th><th>整改通知编号</th><th>性质</th></tr></thead>
 <tbody>

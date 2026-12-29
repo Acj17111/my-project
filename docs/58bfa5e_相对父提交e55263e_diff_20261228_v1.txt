@@ -295,9 +295,9 @@ Binary files a/docs/任务卡_S1-F4F5_幂等缓存上限与副作用检查覆盖
 diff --git a/docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx b/docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx
 index e70de10..d4d09a5 100644
 Binary files a/docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx and b/docs/任务卡_S1_AI预算员技能注册与意图路由_20261216_v1.docx differ
-diff --git a/docs/任务卡_TC-RECT-20261210-01.docx b/docs/任务卡_TC-RECT-20261210-01.docx
+diff --git a/docs/任务卡_TC-RECT_20261210_v1.docx b/docs/任务卡_TC-RECT_20261210_v1.docx
 index 65023d9..b3a2369 100644
-Binary files a/docs/任务卡_TC-RECT-20261210-01.docx and b/docs/任务卡_TC-RECT-20261210-01.docx differ
+Binary files a/docs/任务卡_TC-RECT_20261210_v1.docx and b/docs/任务卡_TC-RECT_20261210_v1.docx differ
 diff --git a/docs/任务状态说明_M3交付物3_20261210.docx b/docs/任务状态说明_M3交付物3_20261210.docx
 index c59d30d..8553de4 100644
 Binary files a/docs/任务状态说明_M3交付物3_20261210.docx and b/docs/任务状态说明_M3交付物3_20261210.docx differ
@@ -523,9 +523,9 @@ Binary files a/docs/对照表_flow与auth同名定义_20261207_v1.docx and b/doc
 diff --git a/docs/屏20演示口径说明_质保7条_20261206_v1.docx b/docs/屏20演示口径说明_质保7条_20261206_v1.docx
 index 337383f..c644dc5 100644
 Binary files a/docs/屏20演示口径说明_质保7条_20261206_v1.docx and b/docs/屏20演示口径说明_质保7条_20261206_v1.docx differ
-diff --git a/docs/屏22_AI调用记录存档_20261206-154100.docx b/docs/屏22_AI调用记录存档_20261206-154100.docx
+diff --git a/docs/屏22_AI调用记录存档_20261206_v1.docx b/docs/屏22_AI调用记录存档_20261206_v1.docx
 index 371add7..7ca0f2d 100644
-Binary files a/docs/屏22_AI调用记录存档_20261206-154100.docx and b/docs/屏22_AI调用记录存档_20261206-154100.docx differ
+Binary files a/docs/屏22_AI调用记录存档_20261206_v1.docx and b/docs/屏22_AI调用记录存档_20261206_v1.docx differ
 diff --git a/docs/屏46权限矩阵修订建议_20261207_v1.docx b/docs/屏46权限矩阵修订建议_20261207_v1.docx
 index 83fb9e9..bb2936c 100644
 Binary files a/docs/屏46权限矩阵修订建议_20261207_v1.docx and b/docs/屏46权限矩阵修订建议_20261207_v1.docx differ
@@ -553,9 +553,9 @@ Binary files a/docs/执行记录_清理d6b7a87时间戳报告_20261226_v1.docx a
 diff --git a/docs/扫描器降级说明_20261209_v1.docx b/docs/扫描器降级说明_20261209_v1.docx
 index 35aca6a..b8c126d 100644
 Binary files a/docs/扫描器降级说明_20261209_v1.docx and b/docs/扫描器降级说明_20261209_v1.docx differ
-diff --git a/docs/报告对比_ci-282b2c9_手工版vs标准版.docx b/docs/报告对比_ci-282b2c9_手工版vs标准版.docx
+diff --git a/docs/报告对比_ci-282b2c9_20261229_v1.docx b/docs/报告对比_ci-282b2c9_20261229_v1.docx
 index f23054f..50fe34a 100644
-Binary files a/docs/报告对比_ci-282b2c9_手工版vs标准版.docx and b/docs/报告对比_ci-282b2c9_手工版vs标准版.docx differ
+Binary files a/docs/报告对比_ci-282b2c9_20261229_v1.docx and b/docs/报告对比_ci-282b2c9_20261229_v1.docx differ
 diff --git a/docs/报告链默认流程说明_20261223_v1.docx b/docs/报告链默认流程说明_20261223_v1.docx
 index 0bfc814..69bc04d 100644
 Binary files a/docs/报告链默认流程说明_20261223_v1.docx and b/docs/报告链默认流程说明_20261223_v1.docx differ
@@ -619,9 +619,9 @@ Binary files a/docs/数据层专项评审报告_20261204_v1.docx and b/docs/数�
 diff --git a/docs/数据清理判据的两条教训_20261209_v1.docx b/docs/数据清理判据的两条教训_20261209_v1.docx
 index 84608f2..3f5b5cb 100644
 Binary files a/docs/数据清理判据的两条教训_20261209_v1.docx and b/docs/数据清理判据的两条教训_20261209_v1.docx differ
-diff --git a/docs/整改通知_RECT-20261210-01.docx b/docs/整改通知_RECT-20261210-01.docx
+diff --git a/docs/整改通知_RECT_20261210_v1.docx b/docs/整改通知_RECT_20261210_v1.docx
 index 4545b88..fdc313f 100644
-Binary files a/docs/整改通知_RECT-20261210-01.docx and b/docs/整改通知_RECT-20261210-01.docx differ
+Binary files a/docs/整改通知_RECT_20261210_v1.docx and b/docs/整改通知_RECT_20261210_v1.docx differ
 diff --git a/docs/文档命名规范化对照表_20261209_v1.docx b/docs/文档命名规范化对照表_20261209_v1.docx
 index 3445897..d7da6ea 100644
 Binary files a/docs/文档命名规范化对照表_20261209_v1.docx and b/docs/文档命名规范化对照表_20261209_v1.docx differ
