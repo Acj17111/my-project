@@ -758,8 +758,50 @@ def _save_cache(cache):
 
 def build(md_path, do_convert=True, use_cache=None):
     name = os.path.splitext(os.path.basename(md_path))[0]
-    html_path, title = convert(md_path)
     docx_path = os.path.join(DOCS, name + '.docx')
+    html_path = os.path.join(OUT, name + '.html')
+
+    # ── 内容哈希缓存（2026-12-23 新增；2026-12-29 缓存判断提前到 convert 之前）────
+    # 命中：md 内容 sha1 + CACHE_CONV_VERSION 都没变，且同名 docx 存在、其 sha1 == 缓存值。
+    #   命中则 **完全不碰文件系统**：不重写 html、不跑门禁、不调 convert_doc（editor_sdk），
+    #   直接返回缓存里的 gate/heading/toc/missing/cover/fixed。
+    #   【2026-12-29 为什么提前】旧实现在 convert(md_path) 之后才判命中——即使命中，
+    #   convert 也已经把 output/md2docx/<name>.html 重写（无 toc-pg、带新 CSS、LF），
+    #   等于「跑一次全量就污染 290 个已入库 html」。提前后命中路径不再写任何文件。
+    #   --no-cache 关闭（强制重转）；缓存缺失/损坏/条目缺失 → 照常转换。
+    #   为什么不把「门禁 gate」也当命中条件：TQ-03 是软性建议，写法变了不该让整个缓存失效。
+    if not do_convert:
+        html_path, title = convert(md_path)
+        rv = subprocess.run(
+            [sys.executable, os.path.join(PLUGIN, 'skills/html-review/scripts/review_html.py'),
+             '--html', html_path, '--genre', 'general', '--require-page-furniture'],
+            capture_output=True, text=True, encoding='utf-8', errors='replace')
+        gate = 'PASS' if rv.returncode == 0 else f'FAIL({rv.returncode})'
+        if rv.returncode != 0:
+            try:
+                fb = (json.loads(rv.stdout[rv.stdout.find('{'):]).get('actionable_feedback') or [])
+            except Exception:
+                fb = []
+            if fb and all(x.startswith('[TQ-03]') for x in fb):
+                gate = f'WARN({len(fb)}条TQ-03)'
+        return {'name': name, 'gate': gate, 'html': html_path, 'docx': None}
+
+    if use_cache is None:
+        use_cache = USE_CACHE
+    _md_sha = _sha1_file(md_path)
+    _ckey = (_md_sha + ':' + CACHE_CONV_VERSION) if _md_sha else None
+    if use_cache and _ckey and os.path.exists(docx_path):
+        _cache = _load_cache()
+        _ent = _cache.get(name)
+        if (isinstance(_ent, dict) and _ent.get('v') == CACHE_VERSION
+                and _ent.get('key') == _ckey and _ent.get('docx_sha1') == _sha1_file(docx_path)):
+            return {'name': name, 'gate': _ent.get('gate', 'PASS'), 'html': html_path,
+                    'docx': docx_path, 'cached': True,
+                    'heading': _ent.get('heading'), 'toc': _ent.get('toc'),
+                    'missing': _ent.get('missing'), 'cover': _ent.get('cover'),
+                    'fixed': _ent.get('fixed', 0), 'fixedDetail': None, 'err': None}
+
+    html_path, title = convert(md_path)
 
     # 门禁
     rv = subprocess.run(
@@ -777,29 +819,6 @@ def build(md_path, do_convert=True, use_cache=None):
             fb = []
         if fb and all(x.startswith('[TQ-03]') for x in fb):
             gate = f'WARN({len(fb)}条TQ-03)'
-
-    if not do_convert:
-        return {'name': name, 'gate': gate, 'html': html_path, 'docx': None}
-
-    # ── 内容哈希缓存（2026-12-23 新增）────────────────────────────────────
-    # 命中：md 内容 sha1 + 本脚本 sha1 都没变，且同名 docx 存在、其 sha1 == 缓存值。
-    #   命中则跳过 convert_doc（本次不调 editor_sdk），直接返回缓存里的
-    #   heading/toc/missing/cover/fixed。--no-cache 关闭；缓存缺失/损坏/条目缺失 → 照常转换。
-    #   为什么不把「门禁 gate」也当命中条件：TQ-03 是软性建议，写法变了不该让整个缓存失效。
-    if use_cache is None:
-        use_cache = USE_CACHE
-    _md_sha = _sha1_file(md_path)
-    _ckey = (_md_sha + ':' + CACHE_CONV_VERSION) if _md_sha else None
-    if use_cache and _ckey and os.path.exists(docx_path):
-        _cache = _load_cache()
-        _ent = _cache.get(name)
-        if (isinstance(_ent, dict) and _ent.get('v') == CACHE_VERSION
-                and _ent.get('key') == _ckey and _ent.get('docx_sha1') == _sha1_file(docx_path)):
-            return {'name': name, 'gate': gate, 'html': html_path,
-                    'docx': docx_path, 'cached': True,
-                    'heading': _ent.get('heading'), 'toc': _ent.get('toc'),
-                    'missing': _ent.get('missing'), 'cover': _ent.get('cover'),
-                    'fixed': _ent.get('fixed', 0), 'fixedDetail': None, 'err': None}
 
     # 转换前先拍旧 docx 的 (mtime,size) —— 用于判断「docx 是否本次新生成」
     _pre_docx = None
