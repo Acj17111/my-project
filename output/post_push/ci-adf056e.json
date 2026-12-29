@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "adf056e^",
+    "after": "adf056e",
+    "note": "--base adf056e^ --after adf056e",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/T4算量执行立项申请_20261222_v1.docx",
+    "docs/T4算量执行立项申请_20261222_v1.pdf",
+    "docs/T5条目级AI生成立项申请_20261222_v1.docx",
+    "docs/T5条目级AI生成立项申请_20261222_v1.pdf",
+    "docs/T6跨外部勾稽立项申请_20261222_v1.docx",
+    "docs/T6跨外部勾稽立项申请_20261222_v1.pdf",
+    "output/md2docx/T4算量执行立项申请_20261222_v1.html",
+    "output/md2docx/T5条目级AI生成立项申请_20261222_v1.html",
+    "output/md2docx/T6跨外部勾稽立项申请_20261222_v1.html"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ adf056e；被描述提交 adf056e；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "3 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "仅 docs/ 下非 .md 文件改动（6 个，如 .docx/.pdf 渲染产物）：文档源未变，文档内容检查跳过（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
