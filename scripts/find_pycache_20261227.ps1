@@ -20,6 +20,14 @@
 #   -Quiet    只输出汇总行。
 #
 # 退出码：0 = 没发现残留；1 = 发现残留且未删（-DryRun）；2 = 有残留且已删除；3 = 环境问题。
+#
+# 副作用声明：
+#   ⚠️ 默认即删除（有实质性写副作用）：不加 -DryRun 时会对发现的 .pyc / __pycache__
+#      执行 Remove-Item -Recurse -Force；-DryRun 只列表不删。
+#   目标范围：-Roots 指定根目录下的 .pyc 文件与 __pycache__ 目录（默认仓库根
+#      D:\workbuddy\2026-11-13-19-31-51 + D:\cache）；不碰源码/文档。
+#   还原：无需还原 —— .pyc/__pycache__ 是 Python 字节码缓存，删了下次导入会自动重建；
+#      未删时可先行备份目标目录（或先用 -DryRun 预览）。
 
 [CmdletBinding()]
 param(

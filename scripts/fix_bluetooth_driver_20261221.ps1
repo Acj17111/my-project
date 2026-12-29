@@ -41,6 +41,16 @@
 .PARAMETER NoRestart
     需要重启时不自动重启（默认只是提示）。
 
+副作用声明：
+    ⚠️ 会变更系统设备/驱动状态（仅在显式传 -UpdateDriver / -Reinstall / -Disable / -Enable 时）：
+       pnputil 导出/更新/删除驱动、禁用或启用蓝牙适配器、按需重启设备；默认无参数 = 只读检查。
+       操作前会打印计划并要求确认（-Yes 跳过）。
+    目标范围：本机 Realtek Bluetooth Adapter（USB\VID_1358&PID_C123\00E04C000001）驱动；
+       驱动备份写到 D:\drv-backup；不写 docs/、data/。
+    还原：驱动改动前已导出备份到 D:\drv-backup（pnputil /export-driver），
+       可用 -DriverPath D:\drv-backup -UpdateDriver 回滚；-Disable 可用 -Enable 恢复；
+       设备级改动可用「设备管理器 → 扫描硬件改动」恢复。
+
 .EXAMPLE
     # 只检查（默认，只读）
     powershell -ExecutionPolicy Bypass -File .\scripts\fix_bluetooth_driver_20261221.ps1

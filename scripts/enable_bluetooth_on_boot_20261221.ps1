@@ -30,6 +30,15 @@
 .PARAMETER Force
     强制重新注册（覆盖已有同名任务）。
 
+副作用声明：
+    ⚠️ 会变更系统计划任务：Register-ScheduledTask -Force 注册 SYSTEM 级计划任务
+       「Enable-Bluetooth-OnBoot」（开机触发 + 延迟 60s，调用 fix_bluetooth_driver -Enable -Yes）。
+       覆盖同名任务；不需要时会话外仍会在每次开机触发（-Show 只看、-Unregister 删除）。
+    目标范围：本机 Windows 任务计划程序（任务名 Enable-Bluetooth-OnBoot ≤ 默认名）；不碰蓝牙设备本身、
+       不写 docs/、data/。
+    还原：.\scripts\enable_bluetooth_on_boot_20261221.ps1 -Unregister（删除该任务）；
+       或 schtasks /Delete /TN "Enable-Bluetooth-OnBoot" /F。
+
 .EXAMPLE
     # 注册（只需一次）
     powershell -ExecutionPolicy Bypass -File .\scripts\enable_bluetooth_on_boot_20261221.ps1

@@ -9,6 +9,17 @@
 # Usage:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\post_restart_verify_20261229.ps1
 #   powershell ... -FixGuard
+#
+# Side effects declaration:
+#   WARNING: partially side-effecting.
+#   - With -FixGuard: Start-Process starts a new guard -Loop (guard_editor_sdk.ps1 -Loop -Restart -Probe).
+#   - Step 4 runs md2docx_batch.py on 1 doc (docs/48屏与API对照表_阶段0_20261204_v1.md): rewrites
+#     docs/<name>.docx, output/md2docx/<name>.html and D:\cache\md2docx_cache.json.
+#   - Without -FixGuard and without step 4 succeeding: read-only (probes + process list only).
+#   Scope: local editor_sdk / WorkBuddy-app processes, scripts/guard_editor_sdk.ps1, 1 sample doc
+#     under docs/ (48屏与API对照表_阶段0_20261204_v1); does not touch docs/*.md or data/.
+#   Restore: git checkout -- docs/48屏与API对照表_阶段0_20261204_v1.docx output/md2docx/48屏与API对照表_阶段0_20261204_v1.html
+#     (if step 4 changed them); stop the guard process if started (Stop-Process -Id <pid>).
 param(
   [switch]$FixGuard,
   [string]$Root = 'D:\workbuddy\2026-11-13-19-31-51'
