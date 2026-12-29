@@ -294,52 +294,32 @@ const CHECKS = [
   },
   {
     id: 'docs',
-    title: '文档内容（改动的 docs/*.md，无改动时全量扫描）',
+    title: '文档内容（改动的 docs/*.md，无源文件改动时跳过）',
     blocking: true,
     run: async ({ files }) => {
-      // 只要 docs/ 下有 .md 改动就必须跑，不许「没改动就跳过」；
-      // 一条都没有时退化为全量扫描（--all），把「本次没动文档」和
-      // 「文档内容一直没人查」区分开。真的扫描不到任何 md 才 SKIP。
+      // 【2026-12-29 统一 SKIP 口径】docs 组只在「本次改动涉及 docs/*.md 源文件」时执行内容校验。
+      // 原先按目录拆成两条 SKIP 分支（仅改 docs/ 非 .md / 改动完全不在 docs/ 下），文案与判据
+      // 不一致；现统一为一条规则：无 docs/*.md 源文件改动 → 统一 SKIP（预期行为，非失败）。
+      //   覆盖：仅改 .docx/.pdf/.chkbak 等渲染产物或备份、只改 scripts/ 与 output/、无文件改动。
+      // 不改用「无改动时跑 --all 全量」：当前 307 份 md × ~13s/份 ≫ 600s 超时上限，只会
+      // 超时 SKIP 白跑；需要全量核对时手动执行 scripts/check_changed_docs_content.py --all。
       const md = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md'));
-      // 2026-12-22 方案 A（改进说明_ci_post_push_docs组PDF-only触发全量_20261222_v1.md）：
-      // 仅改了 docs/ 下非 .md 文件（如 .pdf / .docx / .chkbak 等渲染产物或备份）时，
-      // 文档 md 源未动 → 内容未变 → 不跑全量（否则每份 ~13s × 199 份必超时 600s）。
-      // 只有「docs 完全没动」才走 --all 全量兜底（保持原行为）。
-      const docsNonMd = files.filter((f) => f.startsWith('docs/') && !f.endsWith('.md'));
-      if (!md.length && docsNonMd.length) {
+      if (!md.length) {
         return {
           level: 'SKIP',
-          detail: `仅 docs/ 下非 .md 文件改动（${docsNonMd.length} 个，如 .docx/.pdf 渲染产物）：文档源未变，文档内容检查跳过（预期行为，非失败）`,
-          fix: '',
-        };
-      }
-      // 2026-12-22 方案 A 扩展（用户确认）：
-      // 本次改动**不在 docs/ 下**（如只改了 scripts/）→ docs 内容未动 → 直接 SKIP，
-      // 不走 --all 全量。此前 scripts-only 改动会落入「docs 完全没动 → --all 全量兜底」
-      // （每份 ~13s × 200 份 ≈ 515s，纯白跑）。
-      const docsAny = files.filter((f) => f.startsWith('docs/'));
-      if (!md.length && !docsAny.length && files.length) {
-        return {
-          level: 'SKIP',
-          detail: `本次改动不在 docs/ 下（${files.length} 个非文档目录文件）：文档目录内容未动，文档内容检查跳过（预期行为，非失败）`,
+          detail: `本次未改动 docs/*.md 源文件（${files.length} 个非源文件改动）：文档源未变，文档内容检查跳过（预期行为，非失败）；需全量核对可手动跑 scripts/check_changed_docs_content.py --all`,
           fix: '',
         };
       }
       const base = RANGE.before || 'HEAD~1';
       const args = ['--base', base];
-      // 无 docs 改动时走全量扫描：每份 md 一次真实转换（~13s/份），168 份 ~30 分钟。
-      // 2026-12-17 调整：timeoutSec 从 1800 调小到 120，后来又调到 600（建议 3）——
-      // 120s 只够跑 ~4-10 份，一次改 10 份 md 就会超时；600s 可覆盖约 40 份（一次改
-      // 十几份也够）。同时保留两层兜底：缓存「逐份落盘」（超时被杀也不丢已完成的），
-      // --budget 到点优雅退出（走 finally 释放锁）。600s 仍远小于 1800s，不会白等
-      // 30 分钟。
-      const timeoutSec = md.length ? 180 : 600;
-      if (!md.length) args.push('--all');
+      // 180s 覆盖单次改动十几份 md（缓存逐份落盘，超时被杀也不丢已完成的部分）。
+      const timeoutSec = 180;
       const r = run('python3', ['scripts/check_changed_docs_content.py', ...args], { timeoutSec });
       if (r.timeout) {
         return {
           level: 'SKIP',
-          detail: `全量扫描超时（>${timeoutSec}s）—— 未跑完（缓存已逐份落盘，下次续跑），不当作通过也不阻断`,
+          detail: `文档内容校验超时（>${timeoutSec}s）—— 未跑完（缓存已逐份落盘，下次续跑），不当作通过也不阻断`,
           fix: '手动跑：python3 scripts/check_changed_docs_content.py --all',
         };
       }
@@ -348,13 +328,13 @@ const CHECKS = [
         const passLine = (r.out.match(/通过 (\d+)，失败 (\d+)，需人工看 (\d+)/) || []);
         const detail = passLine.length
           ? `通过 ${passLine[1]}，失败 ${passLine[2]}，需人工看 ${passLine[3]}`
-          : (md.length ? '校验通过' : '全量扫描通过');
+          : '校验通过';
         // WARN 不阻断：单独取出提示
         const warns = (r.out.match(/\[WARN\]/g) || []).length;
         return { level: 'PASS', detail: detail + (warns ? `（另有 ${warns} 处 WARN，不阻断）` : ''), fix: '' };
       }
       if (/无改动的 docs\/\*\.md|无改动的文档|跳过内容校验/.test(r.out || '')) {
-        return { level: 'SKIP', detail: '全量扫描未发现 docs/*.md', fix: '' };
+        return { level: 'SKIP', detail: '校验范围内未发现需检的 docs/*.md', fix: '' };
       }
       return {
         level: 'FAIL',
