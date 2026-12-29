@@ -134,8 +134,8 @@ test('无版本文件被纳入，日期取调用方提供的 mtime', () => {
   assert.ok(r.items.every((x) => x.ver === 0), '无版本文件 ver 应为 0');
 });
 
-test('含 8 位日期的无版本文件仍被排除（快照类）', () => {
-  // 屏22_..._20261206-154100 这类带时间戳的存档，不是在用交付文档
+test('快照留档（SNAPSHOT_PATTERNS 白名单）仍被排除', () => {
+  // 白名单形状：屏22_AI调用记录存档_<8位日期>-<时分秒>（历史导出的快照，非在用交付文档）
   const files = ['屏22_AI调用记录存档_20261206-154100.md', '正常文档.md'];
   const r = P.pickLatest(files, '.md', undefined, () => '20261205');
   assert.equal(r.items.length, 1);
