@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · docs 组 SKIP 口径统一（2026-12-29）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · docs 组 SKIP 口径统一（2026-12-29）</p>
+<p class="cover-meta">编制日期：2026-12-29</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、背景与问题</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、本次改动范围</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-3">2.1 统一判据与文案</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 文档章节落位</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-5">三、明确未改动的部分与影响</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">四、状态口径与两类哈希规则</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">五、实测验证</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">六、团队须知</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-9">七、提交链</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-29</td></tr>
+<tr><td>变更提交</td><td><code>2ea9636</code>（代码 + 说明 md）+ <code>253698a</code>（docx/pdf 重转）+ <code>a038f75</code>（CI 报告补录）</td></tr>
+<tr><td>主题</td><td>pre-push <code>docs</code> 组无 <code>docs/*.md</code> 源文件改动时的 SKIP 口径统一，同步更新说明文档 §五/§5.1/§5.2</td></tr>
+<tr><td>结论</td><td>判据由两条分支合并为一条；移除 <code>--all</code> 全量兜底；其余 6 组、injection、4 个开关与历史 CI 报告快照全部保持不变，门禁强度与阻断行为不受影响</td></tr>
+</tbody></table>
+<h1 id="section-1">一、背景与问题</h1>
+<p>此前 <code>scripts/ci_post_push_check.mjs</code> 的 <code>docs</code> 组把「无 <code>docs/*.md</code> 改动」按目录拆成两条 SKIP 分支：仅改 <code>docs/</code> 下非 <code>.md</code> 文件（<code>.docx</code>/<code>.pdf</code>/<code>.chkbak</code> 等渲染产物或备份）一条，改动完全不在 <code>docs/</code> 下（如只改 <code>scripts/</code>）另一条。两条分支判据与文案不一致，且与说明文档 §五旧表述「无 docs 改动时不跳过，退化为 <code>--all</code> 全量扫描」互相矛盾。</p>
+<p>全量扫描实际不可行：当前 <code>docs/*.md</code> 共 307 份，每份真实转换约 13s，全量约 66 分钟，远超 600s 超时上限，只会以超时 SKIP 收尾并白跑一轮。需要全量核对时应手动执行 <code>python3 scripts/check_changed_docs_content.py --all</code>（缓存逐份落盘，可续跑）。</p>
+<h1 id="section-2">二、本次改动范围</h1>
+<p>严格限定在以下 6 个文件（代码判据 + 说明文档 + 渲染产物 + 1 份新口径 CI 报告）：</p>
+<table>
+<thead><tr><th>文件</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>scripts/ci_post_push_check.mjs</code>（仅 <code>docs</code> 组，L296–345）</td><td>合并两条 SKIP 分支为一条判据；移除 <code>--all</code> 全量兜底；<code>timeoutSec</code> 固定为 180；组标题与收尾文案同步</td></tr>
+<tr><td><code>docs/pre-push检查说明_20261220_v1.md</code></td><td>§五第 1 条、§5.1 表格与要点同步新口径；新增 §5.2（L145–159）</td></tr>
+<tr><td>同名 <code>.docx</code> / <code>.pdf</code></td><td>按新 md 同步重转（保持 PDF 标题与正文一致的既定口径）</td></tr>
+<tr><td><code>output/md2docx/pre-push检查说明_20261220_v1.html</code></td><td>重转中间产物，随三件套同步入库</td></tr>
+<tr><td><code>output/post_push/ci-253698a.json</code></td><td>新增 1 份采用新口径的 CI 报告快照</td></tr>
+</tbody></table>
+<h2 id="section-3">2.1 统一判据与文案</h2>
+<p>仅当本次改动涉及 <code>docs/*.md</code> 源文件时执行增量内容校验（<code>--base HEAD~1</code>，<code>timeoutSec = 180</code>，缓存逐份落盘、超时 → SKIP 不阻断）；其余情形统一返回同一条 SKIP（预期行为，非失败）：</p>
+<table class="code"><tbody><tr><td>
+本次未改动 docs/*.md 源文件（N 个非源文件改动）：文档源未变，文档内容检查跳过（预期行为，非失败）；需全量核对可手动跑 scripts/check_changed_docs_content.py --all
+</td></tr></tbody></table>
+<p>覆盖范围：仅改 <code>.docx</code> / <code>.pdf</code> / <code>.chkbak</code> 等渲染产物或备份、仅改 <code>scripts/</code> 与 <code>output/</code>、无文件改动。异常类 SKIP（超时 / 校验脚本环境不可用 / 校验范围内无 md）仍保留独立文案与修复指引；<code>WARN</code> 仍不阻断。</p>
+<p>组标题同步：<code>文档内容（改动的 docs/*.md，无改动时全量扫描）</code> → <code>文档内容（改动的 docs/*.md，无源文件改动时跳过）</code>。</p>
+<h2 id="section-4">2.2 文档章节落位</h2>
+<ul><li>§五第 1 条（L101）：旧「无 docs 改动时退化为全量扫描」→ 新「无 <code>docs/*.md</code> 源文件改动时统一 SKIP」。</li><li>§5.1（L115、L133）：表格第 3 行与三条要点第 1 条统一引用 §5.2 口径。</li><li>新增 §5.2（L145–159）：统一判据、覆盖范围、不跑全量的原因、组标题同步，以及历史快照不回溯改写原则。</li></ul>
+<h1 id="section-5">三、明确未改动的部分与影响</h1>
+<table>
+<thead><tr><th>范围</th><th>未改动内容</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>其余 6 组</td><td><code>pushstate</code>、<code>eol</code>、<code>defs</code>、<code>v2api</code>、<code>comment</code>、<code>sideeffect</code> 按组名逐字节比对完全一致，均 <code>blocking: true</code></td><td>判定逻辑、退出码、FAIL 阻断行为全部保持；仅 <code>summary</code> 随 <code>docs</code> 组结果重算</td></tr>
+<tr><td>第 8 组 <code>injection</code></td><td>钩子侧独立 <code>node</code> 进程跑完整模式 S1–S7（<code>--quick</code> 不算数），非 0 拦 push</td><td>与 7 组独立判定（<code>CODE</code> / <code>INJ_CODE</code>）；不写入 <code>ci-*.json</code></td></tr>
+<tr><td>4 个开关</td><td><code>SKIP_POST_PUSH_CHECK</code>、<code>SKIP_INJECTION_CHECK</code>、<code>SKIP_DOC_MERGE_CHECK</code>、<code>SKIP_AUTO_REPORT</code></td><td>语义与向后兼容不变；<code>SKIP_DOC_MERGE_CHECK=1</code> 仍翻译成 <code>--only</code> 去掉 docs，无 <code>docs/*.md</code> 改动时为无操作</td></tr>
+<tr><td>历史 CI 快照</td><td>截至 <code>a038f75</code> 时点，<code>output/post_push/</code> 共 433 份快照，其中 432 份历史内容原样保留，仅新增 <code>ci-253698a.json</code> 1 份</td><td>旧标题与旧 SKIP 文案属被记录范围的历史事实，不回溯改写；新旧标题共存属预期</td></tr>
+</tbody></table>
+<p>阻断逻辑：<code>ok = blockingFailN === 0</code>，主流程 <code>process.exit(ok ? 0 : 1)</code>；任一 <code>blocking: true</code> 组 FAIL 仍阻断推送。</p>
+<h1 id="section-6">四、状态口径与两类哈希规则</h1>
+<p>当前状态：<code>HEAD = origin/main</code>，工作区干净（状态声明用符号表达，不写死 hash）。</p>
+<p>本文哈希分两类：标题、元信息表与第七节提交链中的哈希为被记录范围的提交标识，属历史事实，固定不变；本节状态声明用符号表达，不写死 hash。</p>
+<h1 id="section-7">五、实测验证</h1>
+<p>以 <code>--no-report --json --base &lt;base&gt; --after &lt;after&gt;</code> 实测三类改动场景与向后兼容命令：</p>
+<table>
+<thead><tr><th>场景</th><th>范围</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>仅改非 docs（<code>ci-*.json</code>）</td><td><code>a038f75^..a038f75</code></td><td>exit 0；6 PASS / 1 SKIP（<code>docs</code> 统一文案）</td></tr>
+<tr><td>仅改 docs 非 md 渲染产物</td><td><code>253698a^..253698a</code></td><td>exit 0；6 PASS / 1 SKIP（<code>docs</code> 统一文案）</td></tr>
+<tr><td>含 <code>docs/*.md</code> 源文件</td><td><code>2ea9636^..2ea9636</code></td><td>exit 0；7 PASS / 0 SKIP（<code>docs</code> 通过 1、失败 0、需人工看 0）</td></tr>
+<tr><td><code>--only</code> 6 组（等价 <code>SKIP_DOC_MERGE_CHECK=1</code>）</td><td><code>253698a^..253698a</code></td><td>exit 0；6 PASS / 0 SKIP，组 ID 顺序不变</td></tr>
+</tbody></table>
+<h1 id="section-8">六、团队须知</h1>
+<ol><li>看到 <code>docs</code> 组 <code>SKIP</code> 属<strong>预期行为、非失败</strong>，无需额外设置 <code>SKIP_DOC_MERGE_CHECK=1</code>。</li><li>需要全量核对时手动执行 <code>python3 scripts/check_changed_docs_content.py --all</code>（缓存逐份落盘，可续跑）。</li><li><code>output/post_push/</code> 中新标题与旧标题（「无改动时全量扫描」/「仅改动的 docs/*.md」）会共存，属历史事实，不回溯改写；按标题统计时需区分口径时点。</li></ol>
+<h1 id="section-9">七、提交链</h1>
+<table>
+<thead><tr><th>笔次</th><th>提交</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>2ea9636</code></td><td>fix(pre-push): 统一 docs 组 SKIP 口径，同步更新 §五/§5.1/§5.2</td></tr>
+<tr><td>2</td><td><code>253698a</code></td><td>docs: 同步重转 pre-push 检查说明 docx + pdf（§5.2 统一 SKIP 口径）</td></tr>
+<tr><td>3</td><td><code>a038f75</code></td><td>ci: 入库 253698a 推送后校验报告（1 份）</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>
