@@ -13,8 +13,11 @@
 # Side effects declaration:
 #   WARNING: partially side-effecting.
 #   - With -FixGuard: Start-Process starts a new guard -Loop (guard_editor_sdk.ps1 -Loop -Restart -Probe).
-#   - Step 4 runs md2docx_batch.py on 1 doc (docs/48屏与API对照表_阶段0_20261204_v1.md): rewrites
-#     docs/<name>.docx, output/md2docx/<name>.html and D:\cache\md2docx_cache.json.
+#   - Step 4 runs md2docx_batch.py --no-cache on 1 doc (docs/48屏与API对照表_阶段0_20261204_v1.md):
+#     FORCE re-converts (bypasses the md2docx cache) -> rewrites docs/48屏与API对照表_阶段0_20261204_v1.docx,
+#     output/md2docx/48屏与API对照表_阶段0_20261204_v1.html and D:\cache\md2docx_cache.json.
+#     NOTE: the .docx is git-tracked, so each run leaves a modified docx in the working tree
+#     (git diff shows it; commit or `git checkout -- <docx>` to discard).
 #   - Without -FixGuard and without step 4 succeeding: read-only (probes + process list only).
 #   Scope: local editor_sdk / WorkBuddy-app processes, scripts/guard_editor_sdk.ps1, 1 sample doc
 #     under docs/ (48屏与API对照表_阶段0_20261204_v1); does not touch docs/*.md or data/.
@@ -110,7 +113,7 @@ for m in mds:
         break
 if pick is None:
     pick = mds[0]
-r = subprocess.run([sys.executable, os.path.join(root, "scripts", "md2docx_batch.py"), pick],
+r = subprocess.run([sys.executable, os.path.join(root, "scripts", "md2docx_batch.py"), "--no-cache", pick],
                    capture_output=True, text=True, encoding="utf-8", errors="replace")
 out = (r.stdout or "") + (r.stderr or "")
 bad = ("\u8f6c\u6362\u5931\u8d25" in out) or ("convert_doc" in out and "\u5931\u8d25" in out)
