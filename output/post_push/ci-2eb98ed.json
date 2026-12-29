@@ -1,0 +1,97 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "2eb98ed^",
+    "after": "2eb98ed",
+    "note": "--base 2eb98ed^ --after 2eb98ed",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    ".sheet-materials/.check_changed_docs_content全量校验结果_20261228.ref/spec.mjs",
+    ".sheet-materials/20261225_151443/overview.json",
+    ".sheet-materials/20261225_151443/txt18.json",
+    ".sheet-materials/20261227_111000/build_categories.mjs",
+    ".sheet-materials/20261227_111000/categories.json",
+    ".sheet-materials/20261227_111000/categories.mjs",
+    ".sheet-materials/20261227_111000/conv.mjs",
+    ".sheet-materials/20261227_111000/records.json",
+    ".sheet-materials/20261228_185659/run_all_raw.txt",
+    ".sheet-materials/20261228_185659/run_all_rows.csv",
+    ".sheet-materials/20261228_185659/run_all_summary.json",
+    ".sheet-materials/20261228_1904_compare/.ref/spec.mjs",
+    ".sheet-materials/20261228_1904_compare/compare291.csv",
+    ".sheet-materials/20261228_1904_compare/summary.json"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 2eb98ed；被描述提交 2eb98ed；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "14 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无改动时全量扫描）",
+      "detail": "本次改动不在 docs/ 下（14 个非文档目录文件）：文档目录内容未动，文档内容检查跳过（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
