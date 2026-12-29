@@ -217,7 +217,7 @@ code {
 <h1 id="section-2">二、进行中 / 有明确前置未闭环</h1>
 <ol><li><strong>T5 · P2 LLM 提供方与模型</strong>：立项已批、默认关版本已实施验收，但「用哪家模型、成本如何」仍待产品/成本确定；当前走规则式生成（<code>source:'ai'</code>），<strong>不产生真实 LLM 调用</strong>。</li><li><strong>T6 · 跨外部勾稽实施</strong>：立项已批（P1 已批准立项、P3 按建议采纳「沿用 C13 5% 默认、可覆盖」、P5 用户批 + 用户验收），但<strong>实施未开始</strong>，卡在 P2（权威数据源）与 P4（谁填 <code>measuredQty</code>、谁校验、怎么回传）。代码侧 <code>measuredQty</code> 字段、C13 判据、T4 <code>backfill</code> 回填通道已就绪，屏 33 卡片现为「未量测」。</li></ol>
 <h1 id="section-3">三、尚未开始</h1>
-<ul><li><strong>T6 受控导入适配层 + A1–A7 测试 + ⑥ 验收</strong>：需 P2/P4 书面结论后才能开工，硬约束「不联网、不硬编码、不自造数据源」。</li><li><strong>T5 真实 LLM 生成接入</strong>：默认关开关打开前的模型选型、成本评估与脱敏复验。</li><li><strong>文档侧 5 条未决转换问题</strong>（12-22 记录，其中 3 条预算员相关：<code>AI预算员操作说明_v3/v4</code>、<code>预算窗口数据模型设计</code>）：workbuddy-docx 5.13.2 引擎吞 <code>${...}</code> 与 <code>\[...\]</code>，等插件方修复后复验；非功能缺陷。</li></ul>
+<ul><li><strong>T6 受控导入适配层 + A1–A7 测试 + ⑥ 验收</strong>：需 P2/P4 书面结论后才能开工，硬约束「不联网、不硬编码、不自造数据源」。</li><li><strong>T5 真实 LLM 生成接入</strong>：默认关开关打开前的模型选型、成本评估与脱敏复验。</li><li><strong>文档侧 5 条转换问题（12-22 记录，12-25 已闭环）</strong>：原为 workbuddy-docx 5.13.2 引擎吞 <code>${...}</code> 与 <code>\[...\]</code>（其中 3 条预算员相关：<code>AI预算员操作说明_v3/v4</code>、<code>预算窗口数据模型设计</code>）；12-25 WPS 迁移已按同源 md 用 <code>md_to_docx_simple_20261222.py</code> 批量重生成 219 份 docx，最终 219 PASS / 0 WARN / 0 FAIL，5 份正文特征串均完整保留，不再等待插件方修复，不计入当前未开始工作。</li></ul>
 <h1 id="section-4">四、主要瓶颈与风险</h1>
 <table>
 <thead><tr><th>级别</th><th>瓶颈 / 风险</th><th>说明</th></tr></thead>
@@ -226,7 +226,7 @@ code {
 <tr><td>P1</td><td>T5 模型与成本未定</td><td>长期挂起会让「默认关」变成事实上的永久关闭，AI 生成只停留在档位模板规则式</td></tr>
 <tr><td>P2</td><td>文档口径漂移</td><td>12-21「已交付≠批准执行」、12-23「P1 批准立项」、12-24「T4/T5 实施验收」三代口径并存；只看旧文档会误判 T4/T5 未开工。立项申请 §四 ⑤/⑥ 的未勾项与 T5/T6 未决 P 项也需同步</td></tr>
 <tr><td>P2</td><td>宿主注入链路回归风险</td><td>T4/T5 依赖外部 async runner/generator，<code>--quick</code> 只查 S1–S2 不算数；已靠 pre-push 第 8 组兜底，但任何注入/异步改动必须跑完整 S1–S7</td></tr>
-<tr><td>P3</td><td>质量基线与运维</td><td>改 <code>shared/budget_*.js</code> / <code>engine.js</code> 后必须复跑预算测试；服务为 cloud 模式，改云端数据后须重启才生效；5 条 docx 转换问题依赖外部插件</td></tr>
+<tr><td>P3</td><td>质量基线与运维</td><td>改 <code>shared/budget_*.js</code> / <code>engine.js</code> 后必须复跑预算测试；服务为 cloud 模式，改云端数据后须重启才生效；12-22 的 5 条 docx 转换问题已于 12-25 闭环，不再依赖外部插件</td></tr>
 </tbody></table>
 <h1 id="section-5">五、可操作建议</h1>
 <h2 id="section-6">5.1 任务优先级（先解阻塞，再扩能力）</h2>
