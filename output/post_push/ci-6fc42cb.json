@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "6fc42cb^",
+    "after": "6fc42cb",
+    "note": "--base 6fc42cb^ --after 6fc42cb",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/AI预算员进度梳理与推进建议_20261229_v1.docx",
+    "docs/AI预算员进度梳理与推进建议_20261229_v1.pdf",
+    "docs/T6跨外部勾稽_验收步骤与记录_20261229_v1.docx",
+    "docs/T6跨外部勾稽_验收步骤与记录_20261229_v1.pdf",
+    "docs/T6跨外部勾稽立项申请_20261222_v1.docx",
+    "docs/T6跨外部勾稽立项申请_20261222_v1.pdf",
+    "output/md2docx/AI预算员进度梳理与推进建议_20261229_v1.html",
+    "output/md2docx/T6跨外部勾稽_验收步骤与记录_20261229_v1.html",
+    "output/md2docx/T6跨外部勾稽立项申请_20261222_v1.html"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 6fc42cb；被描述提交 6fc42cb；工作区有未提交改动（仅提示，不计入报告指纹）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "3 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无源文件改动时跳过）",
+      "detail": "本次未改动 docs/*.md 源文件（9 个非源文件改动）：文档源未变，文档内容检查跳过（预期行为，非失败）；需全量核对可手动跑 scripts/check_changed_docs_content.py --all",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
