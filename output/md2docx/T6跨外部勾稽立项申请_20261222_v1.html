@@ -172,38 +172,41 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、立项背景（为什么要做）</a><span class="toc-pg">1</span>
+<li><a href="#section-1">一、立项背景（为什么要做）</a>
 <ol class="toc-list">
-<li><a href="#section-2">1.1 现在是什么样</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">1.2 能做什么、不能做什么</a><span class="toc-pg">1</span></li>
-<li><a href="#section-4">1.3 不做的后果（保留现状的成本）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-2">1.1 现在是什么样</a></li>
+<li><a href="#section-3">1.2 能做什么、不能做什么</a></li>
+<li><a href="#section-4">1.3 不做的后果（保留现状的成本）</a></li>
 </ol>
 </li>
-<li><a href="#section-5">二、目标与范围</a><span class="toc-pg">1</span>
+<li><a href="#section-5">二、目标与范围</a>
 <ol class="toc-list">
-<li><a href="#section-6">2.1 立项目标（一句话）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-7">2.2 在范围（必须做）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-8">2.3 不在范围（明确不做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.1 立项目标（一句话）</a></li>
+<li><a href="#section-7">2.2 在范围（必须做）</a></li>
+<li><a href="#section-8">2.3 不在范围（明确不做）</a></li>
 </ol>
 </li>
-<li><a href="#section-9">三、立项条件（满足即立项）</a><span class="toc-pg">1</span>
+<li><a href="#section-9">三、立项条件（满足即立项）</a>
 </li>
-<li><a href="#section-10">四、立项流程（标准 6 步，本次所处位置）</a><span class="toc-pg">1</span>
+<li><a href="#section-10">四、立项流程（标准 6 步，本次所处位置）</a>
 <ol class="toc-list">
-<li><a href="#section-11">4.1 各步「准入 / 准出」</a><span class="toc-pg">1</span></li>
-<li><a href="#section-12">4.2 审批方式（建议二选一）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.1 各步「准入 / 准出」</a></li>
+<li><a href="#section-12">4.2 审批方式（建议二选一）</a></li>
 </ol>
 </li>
-<li><a href="#section-13">五、工作量评估与排期</a><span class="toc-pg">1</span>
+<li><a href="#section-13">五、工作量评估与排期</a>
 </li>
-<li><a href="#section-14">六、验收标准</a><span class="toc-pg">1</span>
-</li>
-<li><a href="#section-15">七、待确认（立项审批事项）</a><span class="toc-pg">1</span>
+<li><a href="#section-14">六、验收标准</a>
 <ol class="toc-list">
-<li><a href="#section-16">审批记录（立项结论落此处）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">验收记录（2026-12-29）</a></li>
 </ol>
 </li>
-<li><a href="#section-17">八、相关文档</a><span class="toc-pg">1</span>
+<li><a href="#section-16">七、待确认（立项审批事项）</a>
+<ol class="toc-list">
+<li><a href="#section-17">审批记录（立项结论落此处）</a></li>
+</ol>
+</li>
+<li><a href="#section-18">八、相关文档</a>
 </li>
 </ol>
 </nav>
@@ -296,7 +299,7 @@ code {
 <tr><td>③ <strong>立项申请</strong></td><td>本文件</td><td><code>docs/T6跨外部勾稽立项申请_20261222_v1.md</code></td><td>✅ 本次完成</td></tr>
 <tr><td>④ <strong>立项审批</strong></td><td>用户/负责人拍板：批准 / 退回改 / 暂缓</td><td>审批结论</td><td>✅ <strong>已批准</strong>（2026-12-23，见 §七）</td></tr>
 <tr><td>⑤ 实施</td><td>按 §二 实施清单</td><td>代码 + 测试</td><td>✅ 已完成（<code>shared/budget_import_adapter.js</code>、<code>shared/engine.js</code> 受控导入端点、<code>tests/test_budget_import_v2.mjs</code>）</td></tr>
-<tr><td>⑥ 验收</td><td>按 §六 验收清单逐条过</td><td>验收结论</td><td>⬜ 待用户验收（A1–A7 自动化测试 7/7 PASS，预算相关 363/363 通过）</td></tr>
+<tr><td>⑥ 验收</td><td>按 §六 验收清单逐条过</td><td><code>docs/T6跨外部勾稽_验收步骤与记录_20261229_v1.md</code>、<code>scripts/verify_t6_acceptance_20261229.mjs</code></td><td>✅ 已通过（2026-12-29，A1–A7 7/7 PASS，见 §六 验收记录）</td></tr>
 </tbody></table>
 <h2 id="section-11">4.1 各步「准入 / 准出」</h2>
 <table>
@@ -340,7 +343,20 @@ code {
 <tr><td>A6</td><td>既有语义不回归</td><td>C1–C13 断言全绿</td></tr>
 <tr><td>A7</td><td>可回滚</td><td>不接数据源即回到「未量测」现状</td></tr>
 </tbody></table>
-<h1 id="section-15">七、待确认（立项审批事项）</h1>
+<h2 id="section-15">验收记录（2026-12-29）</h2>
+<p>一键复验：<code>node scripts/verify_t6_acceptance_20261229.mjs</code>（或加 <code>--json</code> 机器可读）；详细步骤见 <code>docs/T6跨外部勾稽_验收步骤与记录_20261229_v1.md</code>。在隔离引擎的真实预算书上用英文契约版 CSV 模板经受控导入端点逐条执行，结果 <strong>A1–A7 7/7 PASS</strong>：</p>
+<table>
+<thead><tr><th>#</th><th>判据</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>A1</td><td>有实测值 → C13 生效</td><td>PASS（<code>C13:material</code> 判红，超阈 2 条）</td></tr>
+<tr><td>A2</td><td>无实测值 → 不触发</td><td>PASS（空 <code>measuredQty</code> 全部 <code>UNMEASURED</code> 跳过，既有 21 项不变）</td></tr>
+<tr><td>A3</td><td>外部导入映射正确</td><td>PASS（行键映射正确；非法值/错表头/错主键被拒 400）</td></tr>
+<tr><td>A4</td><td>受控导入不越界</td><td>PASS（默认不执行 <code>IMPORT_DISABLED</code>；<code>--shared</code> 只读库检查 exit 0）</td></tr>
+<tr><td>A5</td><td>口径固化</td><td>PASS（默认 5%、可覆盖 1%；文档与实现一致）</td></tr>
+<tr><td>A6</td><td>既有语义不回归</td><td>PASS（只改 <code>measuredQty</code>，<code>quantity/unitPrice/amount</code> 不变；21 + C13 = 22 项）</td></tr>
+<tr><td>A7</td><td>可回滚</td><td>PASS（不接数据源即回到「未量测」现状，逐字节不变）</td></tr>
+</tbody></table>
+<h1 id="section-16">七、待确认（立项审批事项）</h1>
 <table>
 <thead><tr><th>#</th><th>待确认项</th><th>建议</th><th>结论</th><th>影响</th></tr></thead>
 <tbody>
@@ -350,15 +366,16 @@ code {
 <tr><td>P4</td><td>谁填 measuredQty</td><td>业务/外部回传</td><td>✅ <strong>造价工程师按预算书导入</strong>（受控导入端点 <code>POST /api/v2/budget/books/{id}/items/import-measured</code>，默认关）</td><td>影响 §二 ①</td></tr>
 <tr><td>P5</td><td>负责人（谁批、谁验收）</td><td>用户（你）</td><td>✅ 用户批 + 用户验收</td><td>流程完整性</td></tr>
 </tbody></table>
-<h2 id="section-16">审批记录（立项结论落此处）</h2>
+<h2 id="section-17">审批记录（立项结论落此处）</h2>
 <p>（格式：日期｜结论｜审批人｜备注）</p>
 <ul><li>2026-12-23｜<strong>批准</strong>（TC-T6-20261222-01）｜用户（项目主理人）｜用户确认「T4/T5/T6 都批」；P3 按建议采纳（沿用 C13 5% 默认、可覆盖）、P5 用户批 + 用户验收；<strong>P2（权威数据源）与 P4（谁填 measuredQty）为业务前置，仍待业务提供，缺它不开工</strong>（见 §三 第 9 条）。批准后进入 §四 第 ⑤ 步实施。</li><li>2026-12-29｜<strong>P2/P4 书面结论（试点方案 A）</strong>｜用户（项目主理人）｜P2 权威源＝图纸工程量（设计/预算系统导出 CSV/XLSX）；P4 填报人＝造价工程师按预算书导入，受控端点默认关、须显式 <code>execute:true</code> 且只写 <code>measuredQty</code>；不联网、不硬编码、不自造数据源。 §三 第 9 条转「已满足」，正式进入 §四 第 ⑤ 步实施。</li></ul>
 <p class="quote"><strong>口径</strong>：本条「已批准」= <strong>P1 批准立项</strong>（进入实施）；P2–P5 中标为「按建议采纳」的按建议执行，标为「仍待确认」的<strong>不随批准自动视为已定</strong>，实施前/开工前仍需对应方给出结论。</p>
-<h1 id="section-17">八、相关文档</h1>
+<h1 id="section-18">八、相关文档</h1>
 <ul><li><code>docs/AI预算员边界复核立项_20261220_v1.md</code>（裁决 3 原始定义）</li><li><code>docs/AI预算员后续工作范围与目标说明_20261222_v1.md</code> §3.2（T6 状态）</li><li><code>docs/清单条目查漏_O2立项申请_20261218_v1.md</code>（立项申请范式）</li><li><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code> §3</li></ul>
 <p><strong>生成时间</strong>：2026-12-22</p>
 <p><strong>申请状态</strong>：✅ <strong>已批准</strong>（2026-12-23 P1 批准立项；2026-12-29 P2/P4 书面结论落定，见 §七 审批记录）</p>
-<p><strong>实施状态</strong>：✅ ⑤ 已完成（2026-12-29：<code>shared/budget_import_adapter.js</code> 受控导入适配层 + <code>shared/engine.js</code> 端点 <code>POST /api/v2/budget/books/{id}/items/import-measured</code> + <code>tests/test_budget_import_v2.mjs</code> A1–A7 7/7 PASS）；⑥ 待用户验收</p>
+<p><strong>实施状态</strong>：✅ ⑤ 已完成（2026-12-29：<code>shared/budget_import_adapter.js</code> 受控导入适配层 + <code>shared/engine.js</code> 端点 <code>POST /api/v2/budget/books/{id}/items/import-measured</code> + <code>tests/test_budget_import_v2.mjs</code> A1–A7 7/7 PASS）</p>
+<p><strong>验收状态</strong>：✅ ⑥ 已通过（2026-12-29：<code>scripts/verify_t6_acceptance_20261229.mjs</code> A1–A7 7/7 PASS，预算相关 363/363、全量 1492/1492 通过）</p>
 <p><strong>本文不含代码改动</strong>，仅为立项申请 + 流程定义</p>
 </section>
 </body>
