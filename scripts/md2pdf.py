@@ -118,8 +118,10 @@ def _toc_flowables(entries, pages, avail_w):
 def _toc_entries(md, title):
     """从 markdown 文本里收集目录条目 [(level, text)]。
 
-    与 md2docx_batch.py 同一套口径：
-      · 文档标题（第一个 h1 且文本 == title）只做封面，不进目录；
+    与 md2docx_batch.py 同一套口径（2026-12-29 起 PDF 侧不再按 title 跳过标题）：
+      · title 参数保留兼容调用签名，但只用于元数据 /Title 与页脚文字，
+        不参与正文/目录取舍；传入 h1 文本时该 h1 照常渲染在 PDF 首页正文，
+        也不从目录归一化里剔除，否则 min_lv 抬到 2、h1n 虚增，会凭空多出一页目录；
       · 以**文档中最浅的标题级别**为 h1 归一化（该脚本的 min_lv 规则），
         因此全篇都是 ## 的文档，其 ## 会被当作目录的一级条目；
       · 归一化后只收 level 0/1（h3 及更深不进目录）。
@@ -144,8 +146,8 @@ def _toc_entries(md, title):
             continue
         lv = len(m.group(1))
         txt = re.sub(r'[`*]', '', m.group(2)).strip()
-        if lv == 1 and title and txt == title:
-            continue  # 文档标题只做封面
+        # 【2026-12-29】不再按 title 跳过「文档标题」：title 只影响元数据/页脚，
+        # 目录归一化必须与 md_to_flowables 的 _tocIdx 序号同源，否则下标错位。
         raw.append((lv, txt))
     if not raw:
         return [], 0
@@ -551,12 +553,10 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
         if m:
             lvl = len(m.group(1))
             txt = inline_md(m.group(2))
-            # 与 md2docx_batch.py 对齐：文档标题只做封面，正文不重复（也因此不进目录
-            # —— 不计 _tocIdx，否则目录下标会整体错位 1）。
-            _plain = re.sub(r'[`*]', '', m.group(2)).strip()
-            if lvl == 1 and title and _plain == title:
-                i += 1
-                continue
+            # 【2026-12-29】不再按 title 跳过「第一个 h1」：docx 把该标题印在首页封面，
+            # PDF 首页正文也须渲染它；title 只用于元数据 /Title 与页脚，
+            # 传文件名时正文完全不变。此处照常打 _tocIdx，与 _toc_entries 同源
+            # （_PageCollectDoc 按 _tocIdx 回填页码，_toc_flowables 按 entries 下标取页码）。
             if lvl == 1:
                 _p = Paragraph(txt, S['h1'])
                 _p._tocIdx = _mdIdx(lvl)
@@ -607,6 +607,10 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
 
 def main():
     src, dst = sys.argv[1], sys.argv[2]
+    # title 两种用法（2026-12-29）：
+    #   ① 传文档名/stem → 只写元数据 /Title 与页脚文字，正文标题不受影响；
+    #   ② 传 md 的第一个 h1 文本 → 元数据/页脚换成该标题，h1 仍渲染在 PDF 首页正文
+    #      （与 docx 封面标题一致）；title 不参与正文/目录取舍，正文与 ① 完全相同。
     title = sys.argv[3] if len(sys.argv) > 3 else '变更说明'
 
     md = open(src, encoding='utf-8').read()
