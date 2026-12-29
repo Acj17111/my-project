@@ -215,7 +215,7 @@ code {
 <tr><td>质量门禁</td><td>预算相关测试现 356/356；v2api 75/75、comment 72/72、pre-push 8 组每次全过</td><td>本次实测</td></tr>
 </tbody></table>
 <h1 id="section-2">二、进行中 / 有明确前置未闭环</h1>
-<ol><li><strong>T5 · P2 LLM 提供方与模型</strong>：立项已批、默认关版本已实施验收，但「用哪家模型、成本如何」仍待产品/成本确定；当前走规则式生成（<code>source:'ai'</code>），<strong>不产生真实 LLM 调用</strong>。</li><li><strong>T6 · 跨外部勾稽实施</strong>：立项已批（P1 批准✅、P3 沿用 C13 5% 默认可覆盖✅、P5 用户批验收✅），但<strong>实施未开始</strong>，卡在 P2（权威数据源）与 P4（谁填 <code>measuredQty</code>、谁校验、怎么回传）。代码侧 <code>measuredQty</code> 字段、C13 判据、T4 <code>backfill</code> 回填通道已就绪，屏 33 卡片现为「未量测」。</li></ol>
+<ol><li><strong>T5 · P2 LLM 提供方与模型</strong>：立项已批、默认关版本已实施验收，但「用哪家模型、成本如何」仍待产品/成本确定；当前走规则式生成（<code>source:'ai'</code>），<strong>不产生真实 LLM 调用</strong>。</li><li><strong>T6 · 跨外部勾稽实施</strong>：立项已批（P1 已批准立项、P3 按建议采纳「沿用 C13 5% 默认、可覆盖」、P5 用户批 + 用户验收），但<strong>实施未开始</strong>，卡在 P2（权威数据源）与 P4（谁填 <code>measuredQty</code>、谁校验、怎么回传）。代码侧 <code>measuredQty</code> 字段、C13 判据、T4 <code>backfill</code> 回填通道已就绪，屏 33 卡片现为「未量测」。</li></ol>
 <h1 id="section-3">三、尚未开始</h1>
 <ul><li><strong>T6 受控导入适配层 + A1–A7 测试 + ⑥ 验收</strong>：需 P2/P4 书面结论后才能开工，硬约束「不联网、不硬编码、不自造数据源」。</li><li><strong>T5 真实 LLM 生成接入</strong>：默认关开关打开前的模型选型、成本评估与脱敏复验。</li><li><strong>文档侧 5 条未决转换问题</strong>（12-22 记录，其中 3 条预算员相关：<code>AI预算员操作说明_v3/v4</code>、<code>预算窗口数据模型设计</code>）：workbuddy-docx 5.13.2 引擎吞 <code>${...}</code> 与 <code>\[...\]</code>，等插件方修复后复验；非功能缺陷。</li></ul>
 <h1 id="section-4">四、主要瓶颈与风险</h1>
