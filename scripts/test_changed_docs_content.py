@@ -502,8 +502,15 @@ def run_main(mod, repo, stub, args, stub_mode='zero'):
     mod.CONVERTER = stub
     old_argv = sys.argv
     old_mode = os.environ.get('DOCCHK_STUB_MODE')
+    old_cache = os.environ.get('DOCCHK_CACHE_PATH')
     sys.argv = ['check_changed_docs_content.py'] + list(args)
     os.environ['DOCCHK_STUB_MODE'] = stub_mode
+    # 自检隔离共享缓存（2026-12-29）：main() 首层缓存读 D:/cache/docchk_cache.json，
+    # 自检夹具一律用同名 docs/case.md，若共享缓存里恰有同 sig 的旧条目（内容相同的
+    # 夹具 md），main() 会直接命中旧 r（missing/entity_note 不一样）→ G3e 等断言假失败。
+    # 故自检期间把 DOCCHK_CACHE_PATH 指到一次性临时文件（用完即删），不读也不脏共享缓存。
+    _iso_cache = os.path.join(tempfile.mkdtemp(prefix='docchk_selftest_cache_'), 'cache.json')
+    os.environ['DOCCHK_CACHE_PATH'] = _iso_cache
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf):
@@ -516,6 +523,15 @@ def run_main(mod, repo, stub, args, stub_mode='zero'):
             os.environ.pop('DOCCHK_STUB_MODE', None)
         else:
             os.environ['DOCCHK_STUB_MODE'] = old_mode
+        if old_cache is None:
+            os.environ.pop('DOCCHK_CACHE_PATH', None)
+        else:
+            os.environ['DOCCHK_CACHE_PATH'] = old_cache
+        try:
+            os.remove(_iso_cache)
+            os.rmdir(os.path.dirname(_iso_cache))
+        except OSError:
+            pass
     return code, buf.getvalue()
 
 
