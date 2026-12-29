@@ -183,13 +183,14 @@ code {
 <li><a href="#section-5">五、docs 组的三条特别约定</a><span class="toc-pg">1</span>
 <ol class="toc-list">
 <li><a href="#section-6">5.1 仅改 scripts/ 时各组的预期状态（2026-12-29 固化）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">5.2 docs 组 SKIP 口径统一（2026-12-29）</a><span class="toc-pg">1</span></li>
 </ol>
 </li>
-<li><a href="#section-7">六、sideeffect 组的判据（三层，逐层收窄误报）</a><span class="toc-pg">1</span>
+<li><a href="#section-8">六、sideeffect 组的判据（三层，逐层收窄误报）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-8">七、扩展方式</a><span class="toc-pg">1</span>
+<li><a href="#section-9">七、扩展方式</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-9">八、怎么确认钩子装好了</a><span class="toc-pg">1</span>
+<li><a href="#section-10">八、怎么确认钩子装好了</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -258,7 +259,7 @@ code {
 <tr><td><code>sideeffect</code></td><td>15 个有副作用 / 15 个合规</td><td>另有 7 个隔离实例豁免（见下）</td></tr>
 </tbody></table>
 <h1 id="section-5">五、docs 组的三条特别约定</h1>
-<ol><li><strong>无 docs 改动时不跳过，退化为全量扫描</strong>（<code>--all</code>）：<code>timeoutSec = 600</code>（改了 1 份 md 的路径是 180s）。超时 → SKIP（不当作通过也不阻断，缓存已逐份落盘，下次续跑）。</li><li><strong>WARN 不阻断</strong>：<code>通过 174，失败 0，需人工看 7</code> 里的「需人工看」是 WARN 计数——提示「下了结论没给证据」这类，不影响退出码。</li><li><strong><code>SKIP_DOC_MERGE_CHECK=1</code></strong> 只跳过本组，其余 6 组照跑（向后兼容：这个开关原先只用于跳过「文档内容检查」，现在翻译成 <code>--only</code> 去掉 docs）。</li></ol>
+<ol><li><strong>无 <code>docs/*.md</code> 源文件改动时统一 SKIP（2026-12-29 统一口径，见 §5.2）</strong>：不再按「仅改 docs/ 非 .md」与「改动完全不在 docs/ 下」拆成两条分支，统一返回一条 SKIP（预期行为，非失败）；有 <code>.md</code> 改动时执行增量校验（<code>--base</code>，<code>timeoutSec = 180</code>，缓存逐份落盘、超时 → SKIP 不阻断）。全量核对可手动跑 <code>python3 scripts/check_changed_docs_content.py --all</code>。</li><li><strong>WARN 不阻断</strong>：<code>通过 174，失败 0，需人工看 7</code> 里的「需人工看」是 WARN 计数——提示「下了结论没给证据」这类，不影响退出码。</li><li><strong><code>SKIP_DOC_MERGE_CHECK=1</code></strong> 只跳过本组，其余 6 组照跑（向后兼容：这个开关原先只用于跳过「文档内容检查」，现在翻译成 <code>--only</code> 去掉 docs）。</li></ol>
 <h2 id="section-6">5.1 仅改 scripts/ 时各组的预期状态（2026-12-29 固化）</h2>
 <p class="quote">背景：2026-12-29 改 <code>scripts/md2docx_batch.py</code>（<code>7e8062e</code>）后，有人问「<code>scripts/</code> 改动是否要跳过 docs 组、要不要保留 eol / injection」。实测结论如下——<strong>不需要任何跳过配置</strong>，默认即可。</p>
 <p><strong>默认执行（不设任何 <code>SKIP_*</code>）时，<code>git push</code> 的预期状态</strong>：</p>
@@ -267,7 +268,7 @@ code {
 <tbody>
 <tr><td>1</td><td><code>pushstate</code></td><td>PASS</td><td>HEAD 可读 / 分支 / 工作区干净</td></tr>
 <tr><td>2</td><td><code>eol</code></td><td><strong>PASS（保留，必须通过）</strong></td><td>本次改动的 <code>.py</code> 需 <code>w/lf</code>（<code>.gitattributes:28 *.py text eol=lf</code>）；<strong>若 <code>md2docx_batch.py</code> 被存成 CRLF → eol 组 FAIL</strong></td></tr>
-<tr><td>3</td><td><code>docs</code></td><td><strong>SKIP（自然跳过）</strong></td><td>改动不在 <code>docs/</code> 下 → <code>ci_post_push_check.mjs</code> 直接 SKIP（不走 <code>--all</code> 全量），<strong>预期行为，非失败</strong></td></tr>
+<tr><td>3</td><td><code>docs</code></td><td><strong>SKIP（统一跳过）</strong></td><td>本次未改动 <code>docs/*.md</code> 源文件 → <code>ci_post_push_check.mjs</code> 按 §5.2 统一口径 SKIP（不走 <code>--all</code> 全量），<strong>预期行为，非失败</strong></td></tr>
 <tr><td>4</td><td><code>defs</code></td><td>PASS</td><td>全仓同名常量无分叉</td></tr>
 <tr><td>5</td><td><code>v2api</code></td><td>PASS</td><td>75/75</td></tr>
 <tr><td>6</td><td><code>comment</code></td><td>PASS</td><td>72/72</td></tr>
@@ -280,7 +281,7 @@ code {
 summary: { pass: 6, fail: 0, skip: 1, blockingFail: 0 }<br>pushstate PASS / eol PASS / docs SKIP / defs PASS / v2api PASS / comment PASS / sideeffect PASS
 </td></tr></tbody></table>
 <p><strong>三条要点</strong></p>
-<ol><li><strong>不需要跳过 docs 组</strong>：<code>scripts/</code> 改动时 docs 组本身就自然 SKIP（<code>ci_post_push_check.mjs</code>：「本次改动不在 docs/ 下 → 直接 SKIP，不走 --all 全量」）；<code>SKIP_DOC_MERGE_CHECK=1</code> 对这种情况是无操作。</li><li><strong>eol 与 injection 保持默认开启即可 = 「保留」</strong>：无需为它们做额外配置；<code>eol</code> 是增量检查，只看本次改动文件，<code>.py</code> 为 <code>eol=lf</code>。</li><li><strong>没有「按目录设跳过掩码」的配置</strong>：钩子只有 4 个环境变量 <code>SKIP_POST_PUSH_CHECK</code> / <code>SKIP_INJECTION_CHECK</code> / <code>SKIP_DOC_MERGE_CHECK</code> / <code>SKIP_AUTO_REPORT</code>；<code>scripts/skip_pre_push_check.sh --skip &lt;ids&gt;</code> 只是临时包装，不是常驻配置。</li></ol>
+<ol><li><strong>不需要跳过 docs 组</strong>：<code>scripts/</code> 改动时 docs 组本身就按 §5.2 统一口径自然 SKIP（「本次未改动 <code>docs/*.md</code> 源文件 → 直接 SKIP，不走 --all 全量」）；<code>SKIP_DOC_MERGE_CHECK=1</code> 对这种情况是无操作。</li><li><strong>eol 与 injection 保持默认开启即可 = 「保留」</strong>：无需为它们做额外配置；<code>eol</code> 是增量检查，只看本次改动文件，<code>.py</code> 为 <code>eol=lf</code>。</li><li><strong>没有「按目录设跳过掩码」的配置</strong>：钩子只有 4 个环境变量 <code>SKIP_POST_PUSH_CHECK</code> / <code>SKIP_INJECTION_CHECK</code> / <code>SKIP_DOC_MERGE_CHECK</code> / <code>SKIP_AUTO_REPORT</code>；<code>scripts/skip_pre_push_check.sh --skip &lt;ids&gt;</code> 只是临时包装，不是常驻配置。</li></ol>
 <p><strong>若确实要跳过（不推荐）</strong>：</p>
 <table>
 <thead><tr><th>场景</th><th>命令</th><th>影响</th></tr></thead>
@@ -289,17 +290,26 @@ summary: { pass: 6, fail: 0, skip: 1, blockingFail: 0 }<br>pushstate PASS / eol 
 <tr><td>跳任意组合</td><td><code>./scripts/skip_pre_push_check.sh --skip &lt;id,...&gt; git push origin main</code></td><td>预跑剩余组通过后再放行</td></tr>
 <tr><td>全跳（强烈不建议）</td><td><code>SKIP_POST_PUSH_CHECK=1 git push</code></td><td>8 组全跳过</td></tr>
 </tbody></table>
-<h1 id="section-7">六、sideeffect 组的判据（三层，逐层收窄误报）</h1>
+<h2 id="section-7">5.2 docs 组 SKIP 口径统一（2026-12-29）</h2>
+<p class="quote">改动：<code>scripts/ci_post_push_check.mjs</code>。此前 <code>docs</code> 组把「无 <code>docs/*.md</code> 改动」按目录拆成两条 SKIP 分支（仅改 <code>docs/</code> 下非 <code>.md</code> 文件 / 改动完全不在 <code>docs/</code> 下），判据与文案不一致，且与 §五旧表述「无 docs 改动时退化为全量扫描」互相矛盾。现统一为一条规则。</p>
+<p><strong>统一判据</strong>：仅当本次改动涉及 <code>docs/*.md</code> 源文件时执行增量内容校验（<code>--base HEAD~1</code>，<code>timeoutSec = 180</code>）；其余情形统一返回同一条 SKIP（预期行为，非失败）：</p>
+<table class="code"><tbody><tr><td>
+本次未改动 docs/*.md 源文件（N 个非源文件改动）：文档源未变，文档内容检查跳过（预期行为，非失败）；需全量核对可手动跑 scripts/check_changed_docs_content.py --all
+</td></tr></tbody></table>
+<p><strong>覆盖范围</strong>：仅改 <code>.docx</code> / <code>.pdf</code> / <code>.chkbak</code> 等渲染产物或备份、仅改 <code>scripts/</code> 与 <code>output/</code>、无文件改动。异常类 SKIP（超时 / 校验脚本环境不可用 / 校验范围内无 md）仍保留独立文案与修复指引。</p>
+<p><strong>为何不改成「无改动时跑 <code>--all</code> 全量」</strong>：当前 <code>docs/*.md</code> 共 307 份，每份真实转换约 13s，全量约 66 分钟，远超 600s 超时上限，只会以超时 SKIP 收尾并白跑一轮；需要全量核对时手动执行 <code>python3 scripts/check_changed_docs_content.py --all</code>（缓存逐份落盘，可续跑）。</p>
+<p><strong>组标题同步</strong>：<code>文档内容（改动的 docs/*.md，无改动时全量扫描）</code> → <code>文档内容（改动的 docs/*.md，无源文件改动时跳过）</code>。历史 ci 报告快照保留当时标题，属被记录范围的历史事实，不回溯改写。</p>
+<h1 id="section-8">六、sideeffect 组的判据（三层，逐层收窄误报）</h1>
 <p><strong>第一层 · 有没有写副作用</strong>（任一即算）：A1 源码出现 <code>'POST'|'PUT'|'PATCH'|'DELETE'</code> 且该调用 URL 不是 CDP 调试端点、不是登录端点；A2 直接写 store（<code>.flush(</code> / <code>d.&lt;集合&gt;.push(</code> / <code>store.reset(</code> 等）；A3 注释里显式写「会修改线上数据」。</p>
 <p><strong>第二层 · 误报过滤</strong>：① 上下文判定（按离写请求最近的 URL 区分 CDP / 登录 / 业务写）；② 隔离实例豁免（<code>mkdtemp</code> / <code>makeEngine(</code> / <code>tmpdir()</code> / <code>临时 dataDir</code> / <code>:4176</code> 等；豁免的脚本<strong>单独列出并注明理由</strong>，不静默跳过）。</p>
 <p><strong>第三层 · 合不合规</strong>（三条全中）：① 文件头 40 行内有 <code>⚠️</code> / <code>会修改</code> / <code>会变更</code>；② 全文件含「还原/回滚/rollback」<strong>且</strong>含具体手段（<code>unsplit|renegotiate|重置|恢复|还原命令</code>）；③ 文件头 40 行内有目标范围（<code>PG-\d{3}</code> / 集合名 / 文件路径）。</p>
-<h1 id="section-8">七、扩展方式</h1>
+<h1 id="section-9">七、扩展方式</h1>
 <p>新增一组检查：在 <code>scripts/ci_post_push_check.mjs</code> 的 <code>CHECKS</code> 数组里加一个对象</p>
 <table class="code"><tbody><tr><td>
 { id, title, blocking, run: async (ctx) =&gt; ({ level, detail, fix }) }
 </td></tr></tbody></table>
 <p>即可被主流程自动收集、汇总、写进 report 与 summary。不需要改主流程，也不需要改 workflow 文件（<code>--only</code> 的可选 id 也随之可用）。</p>
-<h1 id="section-9">八、怎么确认钩子装好了</h1>
+<h1 id="section-10">八、怎么确认钩子装好了</h1>
 <table class="code"><tbody><tr><td>
 npm run hooks:status
 </td></tr></tbody></table>
