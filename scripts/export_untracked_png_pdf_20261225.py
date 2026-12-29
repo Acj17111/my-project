@@ -25,6 +25,9 @@ from reportlab.platypus import (BaseDocTemplate, Frame, PageTemplate, Paragraph,
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 XLSX = os.path.join(ROOT, 'docs', '未跟踪PNG清单_20261225_v1.xlsx')
 OUT = os.path.join(ROOT, 'docs', '未跟踪PNG清单_20261225_v1.pdf')
+# 【2026-12-29】与 md2pdf.py 新口径一致：title 取正文标题，只用于元数据 /Title
+# 与页脚文字，正文不随 title 变化；元数据/页脚/正文大标题三处共用常量避免漂移。
+DOC_TITLE = '未跟踪 PNG 清单'
 
 FD = r'C:\Windows\Fonts'
 pdfmetrics.registerFont(TTFont('YH', os.path.join(FD, 'msyh.ttc')))
@@ -67,19 +70,19 @@ def main():
     doc = BaseDocTemplate(OUT, pagesize=(W, H),
                           leftMargin=margin, rightMargin=margin,
                           topMargin=margin, bottomMargin=margin,
-                          title='未跟踪 PNG 清单（2026-12-25 v1）', author='')
+                          title=DOC_TITLE, author='')
     frame = Frame(margin, margin, W - 2 * margin, H - 2 * margin, id='f')
 
     def footer(canv, doc_):
         canv.setFont('YH', 7.5)
         canv.setFillColor(MUTED)
-        canv.drawString(margin, 8 * mm, '未跟踪 PNG 清单（2026-12-25 v1）· 全部位于 docs/ 之外，被 .gitignore 忽略')
+        canv.drawString(margin, 8 * mm, DOC_TITLE)
         canv.drawRightString(W - margin, 8 * mm, f'第 {doc_.page} 页')
 
     doc.addPageTemplates([PageTemplate(id='p', frames=[frame], onPage=footer)])
 
     story = []
-    story.append(Paragraph('未跟踪 PNG 清单', S_TITLE))
+    story.append(Paragraph(DOC_TITLE, S_TITLE))
     story.append(Spacer(1, 2 * mm))
     story.append(Paragraph(
         f'共 {n} 个 PNG，合计 {total:,} B（约 {total / 1048576:.2f} MB）；'
