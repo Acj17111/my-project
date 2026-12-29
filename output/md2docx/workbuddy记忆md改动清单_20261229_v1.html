@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>.workbuddy 记忆目录 20 个 md 改动清单</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">.workbuddy 记忆目录 20 个 md 改动清单</p>
+<p class="cover-meta">编制日期：2026-12-29</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、总体结论</a>
+</li>
+<li><a href="#section-2">二、20 个 md 明细（按最近提交时间倒序）</a>
+</li>
+<li><a href="#section-3">三、按改动性质分组</a>
+<ol class="toc-list">
+<li><a href="#section-4">3.1 本会话改动（1 笔提交，2 个文件）</a></li>
+<li><a href="#section-5">3.2 集中入库（dd5f7a9，2026-12-15 16:41，18 个文件一次入库）</a></li>
+<li><a href="#section-6">3.3 后续增量（12-18 起）</a></li>
+</ol>
+</li>
+<li><a href="#section-7">四、复核结论</a>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>LST-20261229-01</td></tr>
+<tr><td>整理日期</td><td>2026-12-29</td></tr>
+<tr><td>范围</td><td><code>.workbuddy/memory/</code> 下 20 个 <code>.md</code>（全部已 git 跟踪）</td></tr>
+<tr><td>口径</td><td>每个文件的提交次数、累计增删行、当前行数、行尾、最近一次提交</td></tr>
+<tr><td>数据来源</td><td><code>git log --numstat</code> / <code>git log -1</code> / 磁盘实测</td></tr>
+</tbody></table>
+<h1 id="section-1">一、总体结论</h1>
+<table>
+<thead><tr><th>统计项</th><th>数值</th></tr></thead>
+<tbody>
+<tr><td>.md 文件数</td><td>20（全部 tracked）</td></tr>
+<tr><td>行尾约定</td><td>20/20 CRLF（0 异常）</td></tr>
+<tr><td>工作区状态</td><td>干净（无未提交改动）</td></tr>
+<tr><td>本会话改动</td><td>2 个文件（2026-12-06.md、2026-12-10.md，各 1 处旧名→新名，提交 <code>8e8943c</code>）</td></tr>
+<tr><td>总提交次数（20 文件合计）</td><td>145 次</td></tr>
+</tbody></table>
+<h1 id="section-2">二、20 个 md 明细（按最近提交时间倒序）</h1>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>当前行数</th><th>提交次数</th><th>累计增删</th><th>最近提交</th><th>最近提交时间</th><th>行尾</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>.workbuddy/memory/2026-12-06.md</code></td><td>416</td><td>4</td><td>+833/-417</td><td><code>8e8943c</code></td><td>2026-12-29 11:39</td><td>CRLF</td><td>本会话 8e8943c 改 1 处（整改通知旧名→_v1 新名）</td></tr>
+<tr><td>2</td><td><code>.workbuddy/memory/2026-12-10.md</code></td><td>1588</td><td>4</td><td>+3177/-1589</td><td><code>8e8943c</code></td><td>2026-12-29 11:39</td><td>CRLF</td><td>本会话 8e8943c 改 1 处（整改通知旧名→_v1 新名）</td></tr>
+<tr><td>3</td><td><code>.workbuddy/memory/MEMORY.md.md</code></td><td>212</td><td>25</td><td>+1083/-871</td><td><code>c1e4a79</code></td><td>2026-12-27 16:49</td><td>CRLF</td><td>最近：补记 find_pycache_20261227.ps1</td></tr>
+<tr><td>4</td><td><code>.workbuddy/memory/2026-12-25.md</code></td><td>59</td><td>6</td><td>+59/-0</td><td><code>5dc640c</code></td><td>2026-12-25 23:44</td><td>CRLF</td><td>最近：当日日志补记</td></tr>
+<tr><td>5</td><td><code>.workbuddy/memory/2026-12-23.md</code></td><td>135</td><td>14</td><td>+135/-0</td><td><code>9a7a0a5</code></td><td>2026-12-24 02:27</td><td>CRLF</td><td>最近：预热完成记录</td></tr>
+<tr><td>6</td><td><code>.workbuddy/memory/2026-12-22.md</code></td><td>99</td><td>4</td><td>+99/-0</td><td><code>5a84139</code></td><td>2026-12-23 11:26</td><td>CRLF</td><td>最近：PDF-only 改动说明</td></tr>
+<tr><td>7</td><td><code>.workbuddy/memory/2026-12-18.md</code></td><td>491</td><td>51</td><td>+491/-0</td><td><code>eb0a561</code></td><td>2026-12-23 11:25</td><td>CRLF</td><td>提交次数最多（51 次）；最近：ETW 报告记录</td></tr>
+<tr><td>8</td><td><code>.workbuddy/memory/2026-12-13.md</code></td><td>236</td><td>5</td><td>+398/-162</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 放开 .workbuddy 入库</td></tr>
+<tr><td>9</td><td><code>.workbuddy/memory/2026-12-12.md</code></td><td>315</td><td>3</td><td>+630/-315</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>10</td><td><code>.workbuddy/memory/2026-12-11.md</code></td><td>1009</td><td>3</td><td>+2018/-1009</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>11</td><td><code>.workbuddy/memory/2026-12-09.md</code></td><td>358</td><td>3</td><td>+716/-358</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>12</td><td><code>.workbuddy/memory/2026-12-07.md</code></td><td>163</td><td>3</td><td>+326/-163</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>13</td><td><code>.workbuddy/memory/2026-12-05.md</code></td><td>174</td><td>3</td><td>+348/-174</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>14</td><td><code>.workbuddy/memory/2026-12-04.md</code></td><td>564</td><td>3</td><td>+1128/-564</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>15</td><td><code>.workbuddy/memory/2026-12-03.md</code></td><td>36</td><td>3</td><td>+72/-36</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>16</td><td><code>.workbuddy/memory/2026-12-15.md</code></td><td>49</td><td>1</td><td>+49/-0</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>仅 1 次提交（dd5f7a9 入库）</td></tr>
+<tr><td>17</td><td><code>.workbuddy/memory/2026-12-14.md</code></td><td>64</td><td>1</td><td>+64/-0</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>仅 1 次提交（dd5f7a9 入库）</td></tr>
+<tr><td>18</td><td><code>.workbuddy/memory/2026-11-14.md</code></td><td>8</td><td>3</td><td>+16/-8</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>19</td><td><code>.workbuddy/memory/2026-11-13.md</code></td><td>82</td><td>3</td><td>+164/-82</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+<tr><td>20</td><td><code>.workbuddy/memory/HANDOVER-2026-12-04.md</code></td><td>132</td><td>3</td><td>+264/-132</td><td><code>dd5f7a9</code></td><td>2026-12-15 16:41</td><td>CRLF</td><td>最近：dd5f7a9 批量入库</td></tr>
+</tbody></table>
+<h1 id="section-3">三、按改动性质分组</h1>
+<h2 id="section-4">3.1 本会话改动（1 笔提交，2 个文件）</h2>
+<table>
+<thead><tr><th>文件</th><th>提交</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td><code>2026-12-06.md</code></td><td><code>8e8943c</code></td><td>1 处：整改通知旧文件名 → <code>整改通知_RECT_20261210_v1</code></td></tr>
+<tr><td><code>2026-12-10.md</code></td><td><code>8e8943c</code></td><td>1 处：整改通知旧文件名 → <code>整改通知_RECT_20261210_v1</code></td></tr>
+</tbody></table>
+<h2 id="section-5">3.2 集中入库（dd5f7a9，2026-12-15 16:41，18 个文件一次入库）</h2>
+<p>提交说明：<code>chore(git): 放开 .workbuddy 记忆目录入库并纳入历史记忆与今日日志</code>，</p>
+<p>一次 +5655 行，覆盖 16 个历史日期日志（2026-11-13 ~ 2026-12-15）+</p>
+<p><code>HANDOVER-2026-12-04.md</code> + <code>MEMORY.md</code>。</p>
+<h2 id="section-6">3.3 后续增量（12-18 起）</h2>
+<table>
+<thead><tr><th>文件</th><th>提交次数</th><th>最近提交</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>2026-12-18.md</code></td><td>51</td><td><code>eb0a561</code></td><td>提交最频繁；ETW 相关记录</td></tr>
+<tr><td><code>2026-12-23.md</code></td><td>14</td><td><code>9a7a0a5</code></td><td>预热 / guard 相关</td></tr>
+<tr><td><code>2026-12-25.md</code></td><td>6</td><td><code>5dc640c</code></td><td>当日日志</td></tr>
+<tr><td><code>2026-12-22.md</code></td><td>4</td><td><code>5a84139</code></td><td>PDF-only 改动说明</td></tr>
+<tr><td><code>MEMORY.md</code></td><td>25</td><td><code>c1e4a79</code></td><td>索引长期滚动更新</td></tr>
+</tbody></table>
+<h1 id="section-7">四、复核结论</h1>
+<ul><li>20 个 md <strong>全部已入库</strong>（<code>git ls-files</code> 可见），工作区 <strong>无未提交改动</strong></li><li>行尾 <strong>20/20 CRLF</strong>，符合 <code>.gitattributes</code>（<code>*.md text eol=crlf</code>）</li><li>本会话只改了 2 个文件（<code>8e8943c</code> 的旧名替换），属改名批次的预期改动</li><li>其余 18 个文件的最近改动均发生在 2026-12-27 及以前，不是本会话产物</li></ul>
+</section>
+</body>
+</html>

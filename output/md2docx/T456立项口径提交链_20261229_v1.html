@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T4/T5/T6 立项口径修改 · 提交链（354dede^..a591cdf）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T4/T5/T6 立项口径修改 · 提交链（354dede^..a591cdf）</p>
+<p class="cover-meta">编制日期：2026-12-29</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、提交链（按时间正序）</a>
+</li>
+<li><a href="#section-2">二、git log --oneline 354dede^..a591cdf 原样输出</a>
+</li>
+<li><a href="#section-3">三、每笔涉及文件</a>
+</li>
+<li><a href="#section-4">四、两笔正文改动（口径说明）</a>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2026-12-29</td></tr>
+<tr><td>范围</td><td><code>git log 354dede^..a591cdf</code>（共 5 笔，按时间倒序如下；表按正序列出）</td></tr>
+<tr><td>主题</td><td>T4/T5/T6 立项文档补「已批准」口径（P1 批准立项，待确认项不随批准视为已定）</td></tr>
+<tr><td>合并 diff</td><td><code>docs/T456立项口径diff_20261229_v1.diff</code>（3 份 md，67 行）</td></tr>
+<tr><td>结论</td><td>5 笔提交：3 笔正文 + 2 笔 ci 报告补录；工作区干净，已推送 <code>origin/main</code></td></tr>
+</tbody></table>
+<h1 id="section-1">一、提交链（按时间正序）</h1>
+<table>
+<thead><tr><th>顺序</th><th>提交</th><th>时间</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>354dede</code></td><td>13:37:45</td><td>docs: T4/T5/T6 立项补「已批准」口径——P1 批准立项，待确认项不随批准视为已定（3 份 md，+6/-3）</td></tr>
+<tr><td>2</td><td><code>adf056e</code></td><td>13:38:32</td><td>docs: T4/T5/T6 立项同步重转 docx + pdf + html（口径文字同步）（9 files，+84/-57）</td></tr>
+<tr><td>3</td><td><code>5a613eb</code></td><td>13:38:54</td><td>ci: 入库 adf056e 推送后校验报告（1 份）</td></tr>
+<tr><td>4</td><td><code>2247463</code></td><td>13:41:06</td><td>docs: 入库 T4/T5/T6 立项口径合并 diff（3 份 md）（+67）</td></tr>
+<tr><td>5</td><td><code>a591cdf</code></td><td>13:41:25</td><td>ci: 入库 2247463 推送后校验报告（1 份）（+84）</td></tr>
+</tbody></table>
+<h1 id="section-2">二、git log --oneline 354dede^..a591cdf 原样输出</h1>
+<table class="code"><tbody><tr><td>
+a591cdf ci: 入库 2247463 推送后校验报告（1 份）<br>2247463 docs: 入库 T4/T5/T6 立项口径合并 diff（3 份 md）<br>5a613eb ci: 入库 adf056e 推送后校验报告（1 份）<br>adf056e docs: T4/T5/T6 立项同步重转 docx + pdf + html（口径文字同步）<br>354dede docs: T4/T5/T6 立项补「已批准」口径——P1 批准立项，待确认项不随批准视为已定
+</td></tr></tbody></table>
+<h1 id="section-3">三、每笔涉及文件</h1>
+<table>
+<thead><tr><th>提交</th><th>涉及文件</th></tr></thead>
+<tbody>
+<tr><td><code>354dede</code></td><td><code>docs/T4算量执行立项申请_20261222_v1.md</code>、<code>docs/T5条目级AI生成立项申请_20261222_v1.md</code>、<code>docs/T6跨外部勾稽立项申请_20261222_v1.md</code></td></tr>
+<tr><td><code>adf056e</code></td><td>同名 3 份 <code>.docx</code> / <code>.pdf</code> + <code>output/md2docx/</code> 下 3 个 <code>.html</code></td></tr>
+<tr><td><code>5a613eb</code></td><td><code>output/post_push/ci-adf056e.json</code></td></tr>
+<tr><td><code>2247463</code></td><td><code>docs/T456立项口径diff_20261229_v1.diff</code></td></tr>
+<tr><td><code>a591cdf</code></td><td><code>output/post_push/ci-2247463.json</code></td></tr>
+</tbody></table>
+<h1 id="section-4">四、两笔正文改动（口径说明）</h1>
+<table>
+<thead><tr><th>文件</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td>3 份立项 md</td><td>每份 +2/-1：① §七 审批记录后加一行 <code>&gt; **口径**</code> 引用块（「已批准」= P1 批准立项；P2–P5 按建议采纳按建议执行，仍待确认的不随批准自动视为已定）② 文末「申请状态」行加括号说明</td></tr>
+</tbody></table>
+<p class="quote">口径补充不改原结论、不改流程表；只补「批准范围」的歧义说明。</p>
+</section>
+</body>
+</html>

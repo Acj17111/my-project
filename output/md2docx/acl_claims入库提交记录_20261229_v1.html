@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>acl_claims json 入库 · 提交记录（b0a0ef8..HEAD）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">acl_claims json 入库 · 提交记录（b0a0ef8..HEAD）</p>
+<p class="cover-meta">编制日期：2026-12-29</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、提交链（按时间正序）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、每笔提交详情</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-3">2.1 8b405de（正文入库）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 088c473（ci 报告补录）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 463a93c / 1600864 / b951be6（本记录自身入库，范围终点 HEAD 前）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-6">三、ci-8b405de.json 校验结果（8b405de 推送前生成）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">四、最终状态</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-29</td></tr>
+<tr><td>范围</td><td><code>git log b0a0ef8..HEAD</code>（生成时点 2026-12-29 16:10，HEAD = <code>b951be6</code>；5 笔提交）</td></tr>
+<tr><td>主题</td><td>入库 <code>output/acl_claims_20261211.json</code>（extract_acl_claims 产物）+ 补录 ci 报告</td></tr>
+<tr><td>结论</td><td>5 笔提交：1 笔正文入库 + 1 笔 ci 报告补录 + 3 笔本记录三件套入库与 ci 补录；工作区干净，已推送 <code>origin/main</code></td></tr>
+</tbody></table>
+<h1 id="section-1">一、提交链（按时间正序）</h1>
+<table>
+<thead><tr><th>顺序</th><th>提交</th><th>时间</th><th>类型</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>8b405de</code></td><td>15:45:53</td><td>正文</td><td>chore(output): 入库 acl_claims_20261211.json（extract_acl_claims 产物，CRLF）（1 file，+19,860）</td></tr>
+<tr><td>2</td><td><code>088c473</code></td><td>15:50:15</td><td>ci 补录</td><td>ci: 入库 8b405de 推送后校验报告（1 份）（1 file，+84）</td></tr>
+<tr><td>3</td><td><code>463a93c</code></td><td>16:02:09</td><td>正文</td><td>docs: 新增 acl_claims 入库提交记录 md（b0a0ef8..088c473 两笔）（1 file，+81）</td></tr>
+<tr><td>4</td><td><code>1600864</code></td><td>16:03:06</td><td>三件套</td><td>docs: 补 acl_claims 入库提交记录 docx + pdf（三件套补齐）（2 files，二进制）</td></tr>
+<tr><td>5</td><td><code>b951be6</code></td><td>16:04:10</td><td>ci 补录</td><td>ci: 入库 1600864 推送后校验报告（1 份）（1 file，+85）</td></tr>
+</tbody></table>
+<p class="quote">起点 <code>b0a0ef8</code>（上一轮 ci 报告提交），终点 <code>HEAD</code>（生成时点 = <code>b951be6</code>，即当前 HEAD）。范围以 HEAD 为终点并记录生成时点值；其后本记录自身的修改提交继续推进 HEAD，不回溯纳入本范围。</p>
+<h1 id="section-2">二、每笔提交详情</h1>
+<h2 id="section-3">2.1 8b405de（正文入库）</h2>
+<table class="code"><tbody><tr><td>
+commit 8b405de1c8dbd984db7ad50f95a62578fec33490<br>Author: 陈超强 &lt;1368104238@qq.com&gt;<br>Date:   2026-12-29 15:45:53 +0800<br>&nbsp;<br>    chore(output): 入库 acl_claims_20261211.json（extract_acl_claims 产物，CRLF）<br>&nbsp;<br> output/acl_claims_20261211.json | 19860 ++++++++++++++++++++++++++++++++++++++<br> 1 file changed, 19860 insertions(+)
+</td></tr></tbody></table>
+<ul><li>该文件被 <code>.gitignore:26</code> 的 <code>output/*</code> 规则忽略，本次用 <code>git add -f</code> 强制入库</li><li>入库前由 LF 转 CRLF（19,860/19,860），<code>json.loads</code> 校验合法</li></ul>
+<h2 id="section-4">2.2 088c473（ci 报告补录）</h2>
+<table class="code"><tbody><tr><td>
+commit 088c473d56dd98f545a0cbf04dca7eb241993050<br>Author: 陈超强 &lt;1368104238@qq.com&gt;<br>Date:   2026-12-29 15:50:15 +0800<br>&nbsp;<br>    ci: 入库 8b405de 推送后校验报告（1 份）<br>&nbsp;<br> output/post_push/ci-8b405de.json | 84 ++++++++++++++++++++++++++++++++++++++++<br> 1 file changed, 84 insertions(+)
+</td></tr></tbody></table>
+<ul><li>自指轮（仅入库 ci 报告）→ 钩子跳过自动生成新的 ci 报告（无 <code>ci-088c473.json</code>）</li></ul>
+<h2 id="section-5">2.3 463a93c / 1600864 / b951be6（本记录自身入库，范围终点 HEAD 前）</h2>
+<table class="code"><tbody><tr><td>
+commit 463a93c008c098b590438bf8ad83eae08c1bf4b8<br>Date:   2026-12-29 16:02:09 +0800<br>    docs: 新增 acl_claims 入库提交记录 md（b0a0ef8..088c473 两笔）<br> docs/acl_claims入库提交记录_20261229_v1.md | 81 ++++++++++++++++++++++++++<br> 1 file changed, 81 insertions(+)<br>&nbsp;<br>commit 1600864529b9ae2009b14443d205a257d1a9d6f6<br>Date:   2026-12-29 16:03:06 +0800<br>    docs: 补 acl_claims 入库提交记录 docx + pdf（三件套补齐）<br> docs/acl_claims入库提交记录_20261229_v1.docx | Bin 0 -&gt; 11625 bytes<br> docs/acl_claims入库提交记录_20261229_v1.pdf  | Bin 0 -&gt; 112288 bytes<br> 2 files changed, 0 insertions(+), 0 deletions(-)<br>&nbsp;<br>commit b951be6a28519c2f1ada0a9dad11c4b2509c31dc<br>Date:   2026-12-29 16:04:10 +0800<br>    ci: 入库 1600864 推送后校验报告（1 份）<br> output/post_push/ci-1600864.json | 85 ++++++++++++++++++++++++++++++++++++<br> 1 file changed, 85 insertions(+)
+</td></tr></tbody></table>
+<ul><li>三笔按「md 先 → docx/pdf 后 → push → 补录 ci 报告」流程落库；<code>ci-1600864.json</code> 结果：<code>{pass: 5, fail: 0, skip: 2, blockingFail: 0}</code>，<code>ok: true</code>（eol/docs 两组因改动均为二进制而 SKIP，属预期）。</li></ul>
+<h1 id="section-6">三、ci-8b405de.json 校验结果（8b405de 推送前生成）</h1>
+<table>
+<thead><tr><th>组</th><th>结果</th><th>详情</th></tr></thead>
+<tbody>
+<tr><td>pushstate</td><td>PASS</td><td>main @ 8b405de；被描述提交 8b405de；工作区干净</td></tr>
+<tr><td>eol</td><td>PASS</td><td>1 个本次改动文本文件全部符合</td></tr>
+<tr><td>docs</td><td>SKIP</td><td>本次改动不在 docs/ 下（1 个非文档目录文件）：文档目录内容未动，跳过（预期行为，非失败）</td></tr>
+<tr><td>defs</td><td>PASS</td><td>无分叉</td></tr>
+<tr><td>v2api</td><td>PASS</td><td>75/75 匹配</td></tr>
+<tr><td>comment</td><td>PASS</td><td>72/72 一致</td></tr>
+<tr><td>sideeffect</td><td>PASS</td><td>15 个有副作用，15 个合规</td></tr>
+<tr><td>injection（第 8 组，独立）</td><td>PASS</td><td>S1–S7 全过（T4/T5 注入）</td></tr>
+</tbody></table>
+<p>汇总：<code>{pass: 6, fail: 0, skip: 1, blockingFail: 0}</code>，<code>ok: true</code>；<code>files: [output/acl_claims_20261211.json]</code>。</p>
+<h1 id="section-7">四、最终状态</h1>
+<table class="code"><tbody><tr><td>
+HEAD = origin/main = b951be6（生成时点 2026-12-29 16:10）<br>工作区干净（git status 无输出）<br>最近提交：b951be6 ci → 1600864 三件套 → 463a93c md → 088c473 ci → 8b405de acl_claims 入库 → b0a0ef8 ci
+</td></tr></tbody></table>
+<p class="quote">时点说明：上表为生成时点（16:10）的状态，HEAD 以符号写入记录范围并同时标注该时点值 <code>b951be6</code>；本记录自身的修改提交会继续推进 HEAD，属正常自指轮，不改写本记录的范围口径。</p>
+</section>
+</body>
+</html>

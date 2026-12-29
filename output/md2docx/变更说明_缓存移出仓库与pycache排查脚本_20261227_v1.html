@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 缓存移出仓库与 pycache 排查脚本（2026-12-27）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 缓存移出仓库与 pycache 排查脚本（2026-12-27）</p>
+<p class="cover-meta">编制日期：2026-12-27</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、这次做了什么（一句话版）</a>
+</li>
+<li><a href="#section-2">二、提交链（按时间）</a>
+</li>
+<li><a href="#section-3">三、按类型看改动</a>
+<ol class="toc-list">
+<li><a href="#section-4">1. 缓存默认路径改到 D:\cache（cd62d54）</a></li>
+<li><a href="#section-5">2. find_pycache_20261227.ps1（b0f1c79 → b4f7a42）</a></li>
+<li><a href="#section-6">3. MEMORY 补记（c1e4a79）</a></li>
+<li><a href="#section-7">4. 报告入库（4 份 ci 报告）</a></li>
+</ol>
+</li>
+<li><a href="#section-8">四、验证与门禁</a>
+</li>
+<li><a href="#section-9">五、注意事项与回滚</a>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>变更编号</td><td>CHG-20261227-03</td></tr>
+<tr><td>提交</td><td>8 个提交，<code>43e0f83..e7d9e31</code>（已推送 <code>origin/main</code>，HEAD = <code>e7d9e31</code>）</td></tr>
+<tr><td>日期</td><td>2026-12-27（16:13–16:50）</td></tr>
+<tr><td>变更类型</td><td>缓存路径调整 + 新增排查脚本 + MEMORY 补记（<strong>不改业务代码 / 不改判据</strong>）</td></tr>
+<tr><td>涉及文件</td><td>9 个文件，+472 / −15 行（4 个源文件 + 1 个 MEMORY + 4 份 ci 报告）</td></tr>
+<tr><td>验证状态</td><td>4 次推送 pre-push 全过；4 份 <code>ci-*.json</code> 入库后六步核对全绿（✓ 补录合规）；<code>find_pycache</code> 实测：默认自动删、<code>-DryRun</code> 只列不删</td></tr>
+<tr><td>当前状态</td><td><code>HEAD = origin/main = e7d9e31</code>；工作区干净；待入库 0 份</td></tr>
+</tbody></table>
+<h1 id="section-1">一、这次做了什么（一句话版）</h1>
+<p>把 md2docx / docchk 两套缓存的<strong>代码默认路径统一到 <code>D:\cache</code></strong>（不再落仓库内），新增 <code>find_pycache_20261227.ps1</code> 一键排查/清理 <code>.pyc</code> 与 <code>__pycache__</code>（<strong>默认自动删</strong>、<code>-DryRun</code> 只列），并在 MEMORY 脚本清单里补记该脚本。</p>
+<h1 id="section-2">二、提交链（按时间）</h1>
+<table>
+<thead><tr><th>#</th><th>提交</th><th>时间</th><th>标题</th><th>文件</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>cd62d54</code></td><td>16:13:51</td><td>chore(cache): md2docx/docchk 缓存代码默认路径改到 <code>D:\cache</code></td><td>3 个 <code>.py</code>（+10 / −12）</td></tr>
+<tr><td>2</td><td><code>b5b9ac0</code></td><td>16:14:18</td><td>ci: 入库 cd62d54 推送后校验报告（1 份）</td><td><code>output/post_push/ci-cd62d54.json</code></td></tr>
+<tr><td>3</td><td><code>b0f1c79</code></td><td>16:41:53</td><td>chore(scripts): 新增 find_pycache_20261227.ps1</td><td><code>scripts/find_pycache_20261227.ps1</code>（+117）</td></tr>
+<tr><td>4</td><td><code>7c2dd59</code></td><td>16:42:16</td><td>ci: 入库 b0f1c79 推送后校验报告（1 份）</td><td><code>output/post_push/ci-b0f1c79.json</code></td></tr>
+<tr><td>5</td><td><code>b4f7a42</code></td><td>16:45:31</td><td>chore(scripts): find_pycache 默认改为自动删，新增 -DryRun</td><td>同名 ps1（+9 / −6）</td></tr>
+<tr><td>6</td><td><code>82f9fc6</code></td><td>16:45:52</td><td>ci: 入库 b4f7a42 推送后校验报告（1 份）</td><td><code>output/post_push/ci-b4f7a42.json</code></td></tr>
+<tr><td>7</td><td><code>c1e4a79</code></td><td>16:49:55</td><td>docs(memory): 脚本清单补记 find_pycache（默认删/-DryRun）</td><td><code>.workbuddy/memory/MEMORY.md</code>（+4 / −3）</td></tr>
+<tr><td>8</td><td><code>e7d9e31</code></td><td>16:50:16</td><td>ci: 入库 c1e4a79 推送后校验报告（1 份）</td><td><code>output/post_push/ci-c1e4a79.json</code></td></tr>
+</tbody></table>
+<h1 id="section-3">三、按类型看改动</h1>
+<h2 id="section-4">1. 缓存默认路径改到 D:\cache（cd62d54）</h2>
+<ul><li><code>scripts/md2docx_batch.py</code>：新增 <code>CACHE_DIR = r'D:\cache'</code>；<code>CACHE_PATH = D:\cache\md2docx_cache.json</code>（原先 <code>tempfile.gettempdir()/md2docx_cache.json</code>）；去掉 <code>_tempfile</code> 导入。</li><li><code>scripts/check_changed_docs_content.py</code>：<code>_md2docx_cache_candidates()</code> 第二候选改为 <code>D:\cache\md2docx_cache.json</code>；docchk 缓存默认改为 <code>D:\cache\docchk_cache.json</code>。</li><li><code>scripts/export_docchk_cache_xlsx_20261222.py</code>：<code>_CANDS</code> 第二项改为 <code>D:\cache\docchk_cache.json</code>。</li><li><strong>env 仍可覆盖</strong>：<code>MD2DOCX_CACHE_PATH</code> / <code>DOCCHK_CACHE_PATH</code> 优先级不变；<code>--cache-path</code> / <code>--cache-dir</code> / <code>--cache-legacy</code> 不变。</li></ul>
+<h2 id="section-5">2. find_pycache_20261227.ps1（b0f1c79 → b4f7a42）</h2>
+<ul><li>扫描 <code>.pyc</code> / <code>.pyo</code> 与 <code>__pycache__</code>（跳过 <code>.git</code>、<code>node_modules</code>）；默认根目录 = 仓库根 + <code>D:\cache</code>。</li><li>参数：<code>-Roots</code>（根目录）、<code>-MaxDepth</code>（默认 8）、<code>-DryRun</code>（只报告不删）、<code>-Delete</code>（兼容保留）、<code>-Quiet</code>（只看汇总）。</li><li><strong>默认行为</strong>：发现即自动删除；<code>-DryRun</code> 只列不删；退出码 <code>0</code> 无残留 / <code>1</code> 有残留未删 / <code>2</code> 已删干净 / <code>3</code> 环境问题。</li><li>文件为 UTF-8 BOM + CRLF（符合 <code>.gitattributes</code> 的 <code>*.ps1 text eol=crlf</code>）。</li></ul>
+<h2 id="section-6">3. MEMORY 补记（c1e4a79）</h2>
+<ul><li>第八节「脚本清单」新增一行：<code>| find_pycache_20261227.ps1 | 扫 .pyc/__pycache__：默认删，-DryRun 只列 |</code>；为压回 16.7KB 上限压缩了同节两句（语义不变）。MEMORY 现 16,677 B。</li></ul>
+<h2 id="section-7">4. 报告入库（4 份 ci 报告）</h2>
+<p><code>ci-cd62d54</code>、<code>ci-b0f1c79</code>、<code>ci-b4f7a42</code>、<code>ci-c1e4a79</code> 均 <code>ok:true</code>、<code>fail 0</code>；由 <code>git pb</code> 自动补录，入库提交为自指轮（不生成下一份报告）。</p>
+<h1 id="section-8">四、验证与门禁</h1>
+<table>
+<thead><tr><th>功能提交</th><th>pre-push 8 组</th><th>六步核对（入库提交）</th></tr></thead>
+<tbody>
+<tr><td><code>cd62d54</code>（3 个 py）</td><td>6 PASS / 0 FAIL / 1 SKIP（docs）；injection S1–S7 全 PASS</td><td>✓ 补录合规（<code>b5b9ac0</code>）</td></tr>
+<tr><td><code>b0f1c79</code>（ps1）</td><td>同上；injection 全 PASS</td><td>✓ 补录合规（<code>7c2dd59</code>）</td></tr>
+<tr><td><code>b4f7a42</code>（ps1）</td><td>同上；injection 全 PASS</td><td>✓ 补录合规（<code>82f9fc6</code>）</td></tr>
+<tr><td><code>c1e4a79</code>（MEMORY）</td><td>同上；injection 全 PASS</td><td>✓ 补录合规（<code>e7d9e31</code>）</td></tr>
+</tbody></table>
+<ul><li>缓存路径实测：无 env 时解析到 <code>D:\cache\md2docx_cache.json</code> / <code>D:\cache\docchk_cache.json</code>；带 env 时 env 优先；<code>test_md2docx_cache_20261223.py</code> 15/15 PASS。</li><li><code>find_pycache</code> 实测：现网无残留 <code>exit 0</code>；测试夹具（2 个 .pyc + 1 个 <code>__pycache__</code>）默认模式自动删 <code>exit 2</code>、<code>-DryRun</code> 只列 <code>exit 1</code>。</li><li>4 次推送均走 <code>git pb origin main</code>（push → 自动补录 → 六步核对）。</li></ul>
+<h1 id="section-9">五、注意事项与回滚</h1>
+<ul><li>回滚单个提交：<code>git revert &lt;sha&gt; &amp;&amp; git push</code>（保留历史，不 force）。</li><li>回滚整段：<code>git reset --hard 43e0f83 &amp;&amp; git push --force origin main</code>（丢弃本段 8 个提交）。</li><li>本机环境变量（User 级，<strong>不入代码</strong>）：<code>MD2DOCX_CACHE_PATH</code> / <code>DOCCHK_CACHE_PATH</code> 指向 <code>D:\cache\...</code>；<code>PYTHONDONTWRITEBYTECODE</code> / <code>PYTHONPYCACHEPREFIX</code> 已删除（恢复 Python 默认写字节码）。</li><li><code>output/</code> 旧位置（<code>output/md2docx/cache.json</code>、<code>output/docchk_cache.json</code>）不再生成，仍留兼容读取兜底。</li></ul>
+</section>
+</body>
+</html>

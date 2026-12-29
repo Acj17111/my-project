@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>md 与 docx 文本对比 · 重转 2 份（20261228）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">md 与 docx 文本对比 · 重转 2 份（20261228）</p>
+<p class="cover-meta">编制日期：2026-12-28</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话结论</a>
+</li>
+<li><a href="#section-2">二、对比对象与方法</a>
+</li>
+<li><a href="#section-3">三、比对结果</a>
+</li>
+<li><a href="#section-4">四、发现的真实缺陷（星号被吃）</a>
+</li>
+<li><a href="#section-5">五、结论</a>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p>编制日期：2026-12-28</p>
+<h1 id="section-1">一、一句话结论</h1>
+<p>2 份重转 docx 的正文内容与 md 基本一致（第 1 份 96 个比对单元缺失 0；第 2 份 99 个单元缺失 1），<strong>唯一差异是 md 里行内代码中的星号（<code>docs/*.docx</code>、<code>output/md2docx/*.html</code>）在 docx 里被当成 markdown 斜体标记吃掉</strong>，变成 <code>docs/.docx</code>、<code>output/md2docx/.html</code>。这是 md2docx_batch 的 <code>md_inline()</code> 中斜体正则误匹配 <code>&lt;code&gt;</code> 内容导致（见 §四）。</p>
+<h1 id="section-2">二、对比对象与方法</h1>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>对象 1</td><td><code>docs/同步说明_第八节补记ef321eb与7acf81a_20261228_v1.md</code> ↔ <code>.docx</code>（12217 B）</td></tr>
+<tr><td>对象 2</td><td><code>docs/说明_8bcee2a与58bfa5e同属toc-pg回填批次_20261228_v1.md</code> ↔ <code>.docx</code>（13176 B）</td></tr>
+<tr><td>方法</td><td><code>extract_docx_text.py</code> 同口径（按 <code>&lt;/w:p&gt;</code> 聚合段落 → 去标签）；md 逐行/表格单元格转成纯文本后，在 docx 全文中做归一化包含判断</td></tr>
+<tr><td>归一化</td><td>两边都去空白；md 侧去 <code>#</code> 标题前缀、<code>-</code>/<code>1.</code> 列表前缀、<code>**</code> 加粗、<code>\</code><code> 反引号（docx 行内代码无引号）；docx 侧还原 </code>&lt;<code>/</code>&gt;<code>/</code>&amp;`</td></tr>
+<tr><td>规模</td><td>对象 1：md 51 非空行 ↔ docx 88 非空段落（96 个比对单元）；对象 2：md 65 非空行 ↔ docx 109 非空段落（99 个单元）</td></tr>
+</tbody></table>
+<h1 id="section-3">三、比对结果</h1>
+<table>
+<thead><tr><th>对象</th><th>比对单元</th><th>缺失</th><th>缺失明细</th></tr></thead>
+<tbody>
+<tr><td>同步说明_第八节补记…_v1</td><td>96</td><td><strong>0</strong></td><td>无</td></tr>
+<tr><td>说明_8bcee2a与58bfa5e…_v1</td><td>99</td><td><strong>1</strong></td><td><code>合计 290 个文件 = 282 个 docs/*.docx + 8 个 output/md2docx/*.html，+87 / −87</code>（docx 里为 <code>docs/.docx</code>、<code>output/md2docx/.html</code>）</td></tr>
+</tbody></table>
+<p>补充说明：</p>
+<ul><li>上述「单元」= md 每行非空正文 + 表格每个单元格各算一个；代码块（```）围栏行与分隔行不参与。</li><li>除该 1 处外，两份 docx 的标题、正文、表格内容、代码块、目录项（TOC 域 + PAGEREF 页码）均能在 docx 文本中找到对应。</li><li>docx 的目录域结构正常：对象 1 为 HYPERLINK 6 / PAGEREF 6，对象 2 为 HYPERLINK 8 / PAGEREF 8，与 md 标题数一致。</li></ul>
+<h1 id="section-4">四、发现的真实缺陷（星号被吃）</h1>
+<p><strong>现象</strong>（对象 2）：</p>
+<ul><li>md：`<code> 合计 290 个文件 = 282 个 </code>docs/<em>.docx<code> + 8 个 </code>output/md2docx/</em>.html<code>，+87 / −87 </code>`</li><li>docx：<code>合计 290 个文件 = 282 个 docs/.docx + 8 个 output/md2docx/.html，+87 / −87（文本行全在 html）。</code></li></ul>
+<p><strong>根因</strong>：<code>scripts/md2docx_batch.py</code> 的 <code>md_inline()</code> 两步顺序：</p>
+<table class="code"><tbody><tr><td>
+s = re.sub(r&#x27;`([^`]+)`&#x27;, r&#x27;&lt;code&gt;\1&lt;/code&gt;&#x27;, s)<br>s = re.sub(r&#x27;(?&lt;!\*)\*([^*\n]+)\*(?!\*)&#x27;, r&#x27;&lt;em&gt;\1&lt;/em&gt;&#x27;, s)
+</td></tr></tbody></table>
+<p>先转 <code>&lt;code&gt;</code>，但斜体正则不排除 <code>&lt;code&gt;…&lt;/code&gt;</code> 内部：<code>docs/*.docx</code> 的 <code>*</code> 与 <code>output/md2docx/*.html</code> 的 <code>*</code> 被配成一对 → 生成 <code>&lt;code&gt;docs/&lt;em&gt;.docx&lt;/code&gt; … &lt;code&gt;output/md2docx/&lt;/em&gt;.html&lt;/code&gt;</code>，星号被吃掉。</p>
+<p>复现（Python）：</p>
+<table class="code"><tbody><tr><td>
+输入: 合计 290 个文件 = 282 个 `docs/*.docx` + 8 个 `output/md2docx/*.html`，+87 / −87<br>输出: 合计 290 个文件 = 282 个 &lt;code&gt;docs/&lt;em&gt;.docx&lt;/code&gt; + 8 个 &lt;code&gt;output/md2docx/&lt;/em&gt;.html&lt;/code&gt;，+87 / −87
+</td></tr></tbody></table>
+<p><strong>影响</strong>：只影响「行内代码里含 <code>*</code> 且同段落出现 2 个以上 <code>*</code>」的写法；本批 2 份中命中 1 处。</p>
+<p><strong>修法建议</strong>（未实施，等确认）：斜体/加粗正则先保护 <code>&lt;code&gt;…&lt;/code&gt;</code> 段，再处理强调；或改成单遍扫描（先切分出 <code>&lt;code&gt;</code> 区间，区间内不再做 <code>*</code> 替换）。</p>
+<h1 id="section-5">五、结论</h1>
+<ul><li>重转后的 2 份 docx 内容完整，<strong>没有漏段</strong>。</li><li>唯一的文本差异是 §四 的星号被吃，属 md2docx_batch 的既有 bug（与本次目录结构改造无关，其它含同样写法的 md 也会受影响）。</li></ul>
+</section>
+</body>
+</html>

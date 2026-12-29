@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 状态口径改稿与两类哈希规则（2026-12-29）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 状态口径改稿与两类哈希规则（2026-12-29）</p>
+<p class="cover-meta">编制日期：2026-12-29</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、本次改动范围</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-2">1.1 追加原句</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-3">二、改稿脉络（含本次）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">三、两类哈希记录规则</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">四、验证结论</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">五、状态确认</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">六、提交链（文档改稿，按时间正序）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2026-12-29</td></tr>
+<tr><td>变更提交</td><td><code>f77ffa9</code>（md）+ <code>1d6d89c</code>（docx/pdf）+ <code>3ef72c5</code>（ci 报告补录）</td></tr>
+<tr><td>主题</td><td>变更说明文档状态确认改为符号化 HEAD，并补充两类哈希记录规则</td></tr>
+<tr><td>结论</td><td>状态声明不绑定具体 hash；被记录范围的提交标识固定不变；三件套同步重转且与源 md 同源</td></tr>
+</tbody></table>
+<h1 id="section-1">一、本次改动范围</h1>
+<table>
+<thead><tr><th>文件</th><th>变化</th></tr></thead>
+<tbody>
+<tr><td><code>docs/变更说明_PDF标题口径统一收口_20261229_v1.md</code></td><td>状态口径注末尾追加 1 句（+1 / -1 行）</td></tr>
+<tr><td>同名 <code>.docx</code></td><td>12,404 → 12,516 B（重转）</td></tr>
+<tr><td>同名 <code>.pdf</code></td><td>172,438 → 177,257 B（重转，2 页）</td></tr>
+</tbody></table>
+<h2 id="section-2">1.1 追加原句</h2>
+<p class="quote">本文哈希分两类：标题、元信息表与提交链中的哈希为被记录范围的提交标识，属历史事实，固定不变；第四节的状态声明用符号表达，不写死 hash。</p>
+<p class="quote">落位：第四节「状态口径（2026-12-29 固化）」引用注末尾。标题、元信息表、第五节提交链中的 <code>1e2a8a5</code> / <code>82f985e</code> 均未改动。</p>
+<h1 id="section-3">二、改稿脉络（含本次）</h1>
+<table>
+<thead><tr><th>轮次</th><th>提交</th><th>改动</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>65762f5</code> / <code>4931778</code> / <code>6ee71e8</code></td><td>状态确认的 HEAD 更新为具体 hash</td></tr>
+<tr><td>2</td><td><code>d0a7ff5</code> / <code>85d194f</code> / <code>a6ae698</code></td><td>改为符号化 <code>HEAD = origin/main</code>，删除写死 hash，第五节注去掉 HEAD 绑定</td></tr>
+<tr><td>3</td><td><code>f77ffa9</code> / <code>1d6d89c</code> / <code>3ef72c5</code></td><td>本次：补充两类哈希记录规则说明</td></tr>
+</tbody></table>
+<p>每轮均按「md 先提交 → docx/pdf 后提交 → push → 补录 ci 报告」流程落库；自指轮跳过生成新的 ci 报告。</p>
+<h1 id="section-4">三、两类哈希记录规则</h1>
+<table>
+<thead><tr><th>类别</th><th>出现位置</th><th>性质</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>A 类·被记录范围的提交标识</td><td>标题、元信息表、提交链</td><td>已发生的历史事实，是文档要记录的对象</td><td>固定不变</td></tr>
+<tr><td>B 类·当前状态声明</td><td>第四节状态确认</td><td>任何后续提交都会推进 HEAD，写死值立即过时</td><td>用符号 <code>HEAD = origin/main</code> 表达</td></tr>
+</tbody></table>
+<p>该规则属<strong>文档内容口径</strong>，不改动既有流程规则（写操作顺序、三件套命名、pre-push 8 组、verify_all 等）。</p>
+<h1 id="section-5">四、验证结论</h1>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>三件套同源</td><td>追加句在 md / docx / pdf 均存在，三者均含 <code>HEAD = origin/main</code></td></tr>
+<tr><td>三件套命名</td><td>305 组，0 不符合（本文档入库前的时点值）</td></tr>
+<tr><td>verify_all</td><td>24 项 PASS / 0 失败 / 1 跳过</td></tr>
+<tr><td>pre-push</td><td>5 PASS / 2 SKIP / 0 FAIL；injection S1–S7 全过</td></tr>
+</tbody></table>
+<h1 id="section-6">五、状态确认</h1>
+<table class="code"><tbody><tr><td>
+HEAD = origin/main<br>git status --short 无输出，git status --porcelain 计数 0<br>main...origin/main 无 ahead/behind
+</td></tr></tbody></table>
+<p class="quote">状态口径：沿用符号表达，不绑定具体 hash；本文哈希同样分两类，标题、元信息表与提交链中的哈希为被记录范围的提交标识，属历史事实固定不变。本文档自身的入库与 ci 补录会继续推进 HEAD，不影响上表成立。</p>
+<h1 id="section-7">六、提交链（文档改稿，按时间正序）</h1>
+<table>
+<thead><tr><th>顺序</th><th>提交</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>0107e2a</code></td><td>新增 PDF 标题口径统一收口变更说明 md</td></tr>
+<tr><td>2</td><td><code>ae1f6c3</code></td><td>补 docx + pdf（三件套补齐）</td></tr>
+<tr><td>3</td><td><code>0343496</code></td><td>ci 补录（ae1f6c3）</td></tr>
+<tr><td>4</td><td><code>65762f5</code></td><td>状态确认更新 HEAD</td></tr>
+<tr><td>5</td><td><code>4931778</code></td><td>同步重转 docx + pdf</td></tr>
+<tr><td>6</td><td><code>6ee71e8</code></td><td>ci 补录（4931778）</td></tr>
+<tr><td>7</td><td><code>d0a7ff5</code></td><td>状态确认改为符号化 HEAD</td></tr>
+<tr><td>8</td><td><code>85d194f</code></td><td>同步重转 docx + pdf</td></tr>
+<tr><td>9</td><td><code>a6ae698</code></td><td>ci 补录（85d194f）</td></tr>
+<tr><td>10</td><td><code>f77ffa9</code></td><td>本次 md：补充两类哈希记录规则说明</td></tr>
+<tr><td>11</td><td><code>1d6d89c</code></td><td>本次：同步重转 docx + pdf</td></tr>
+<tr><td>12</td><td><code>3ef72c5</code></td><td>本次：ci 补录（1d6d89c）</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>

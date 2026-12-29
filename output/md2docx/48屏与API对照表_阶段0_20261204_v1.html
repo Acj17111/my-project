@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>48 屏 UI 套件 ↔ 现有 API 端点 对照表（阶段 0）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">48 屏 UI 套件 ↔ 现有 API 端点 对照表（阶段 0）</p>
+<p class="cover-meta">编制日期：2026-12-04</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">1. 总览：覆盖率统计</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-2">1.1 覆盖率</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 按屏组分布</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 现有端点盘点汇总（实测，非文档推断）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-5">2. 48 屏逐屏对照表</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">3. 未覆盖 / 关键部分屏的端点设计建议（按限界上下文分组）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-7">3.1 准入域 admit（屏 01/02/06/07/41）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">3.2 席位域 seat（屏 10/11/46）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.3 预算域 budget（屏 28/29/30/31/32/33）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.4 签约域 contract（屏 19/35/36/38/39/47）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.5 施工域 build（屏 43/44/45/48）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.6 归档域 archive（屏 09/14/20）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.7 AI 域 agent（屏 22/30/33/35/38/47，整体新建）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-14">4. 发现的关键矛盾</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-15">C-00 方案文档数字已过时（必须更正）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-16">C-01 90 组 vs 30 组（屏 01/04/05 硬编码 90）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">C-02 57 席/组 vs 实际 7 席/组</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">C-03 9 类身份 vs 6 角色（且 AI 是零实现）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">C-04 只读档案禁下载 vs 下载端点一律放行</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">C-05 停组禁登 vs PROJECT_STATES 无 SUSPENDED + suspend 只覆盖 users</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">C-06 12 类归档包 vs 9 类档案类型 + acceptance 权限冲突</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">C-07 三档预算 + 四段占比 vs 平铺 budgets</a><span class="toc-pg">1</span></li>
+<li><a href="#section-23">C-08 版本锁定 vs PUT 可覆盖版本</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">C-09 屏 01「9 类」与屏 46「8 类」自相矛盾</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">C-10 窗口席位隔离 vs 现有可见性模型</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-26">附：48 屏提取方法（可复核）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>目的</td><td>架构迁移<strong>阶段 0：并行共存</strong>的交付物——把 48 屏每一屏翻译成"要哪些端点、缺哪些字段、缺哪些权限"，作为阶段 1~4 的工作分解依据</td></tr>
+<tr><td>UI 基线</td><td><code>C:\Users\Administrator\Documents\Trae-CN\temp_20261201_01\index.html</code>（48 屏静态看板，<strong>只读，未改动任何字节</strong>）</td></tr>
+<tr><td>代码基线</td><td><code>D:\workbuddy\2026-11-13-19-31-51</code>（服务在 <code>http://127.0.0.1:4174</code>，<code>store: cloud</code>）</td></tr>
+<tr><td>端点来源</td><td><strong>逐行读代码</strong>：<code>server/index.js</code>（391 行）、<code>shared/engine.js</code>（1702 行）、<code>shared/flow.js</code>（907 行）、<code>shared/auth.js</code>（372 行），并用 <code>curl /api/health</code>、<code>/api/meta</code>、<code>/api/flow/stages</code> 对运行中服务做了实测校验</td></tr>
+<tr><td>数据基线</td><td><code>data/store.json</code> 实测：<strong>groups=30 / groupAccounts=67 / archives=270</strong>，32 集合 / 506 行 / 0.29 MB；accounts 角色分布 OWNER30/DESIGN10/SUPERVISOR10/SUPPLIER8/CONTRACTOR8/ADMIN1</td></tr>
+<tr><td>本次改动</td><td>仅新增本文件。<strong>未改动任何业务代码、未改动 UI 套件</strong></td></tr>
+<tr><td>结论一句话</td><td>48 屏中 <strong>3 屏可被现有端点直接满足（6.3%）、35 屏部分满足（72.9%）、10 屏完全无端点（20.8%）</strong>；缺口集中在「窗口」「AI 角色」「预算档位」「三色灯」「只读档案」五处</td></tr>
+</tbody></table>
+<h1 id="section-1">1. 总览：覆盖率统计</h1>
+<h2 id="section-2">1.1 覆盖率</h2>
+<table>
+<thead><tr><th>覆盖状态</th><th>屏数</th><th>占比</th><th>判定口径</th></tr></thead>
+<tbody>
+<tr><td><strong>已覆盖</strong></td><td><strong>3</strong></td><td><strong>6.3%</strong></td><td>现有端点的主链路能完整支撑该屏业务动作，只缺展示层字段或非阻断性增强</td></tr>
+<tr><td><strong>部分覆盖</strong></td><td><strong>35</strong></td><td><strong>72.9%</strong></td><td>有可复用端点，但缺字段 / 缺权限 / 缺状态机 / 缺聚合，联调会"能进页面但点不动"或"能点但数据不对"</td></tr>
+<tr><td><strong>未覆盖</strong></td><td><strong>10</strong></td><td><strong>20.8%</strong></td><td>没有任何端点能承担该屏的核心动作，必须新建</td></tr>
+<tr><td>合计</td><td>48</td><td>100%</td><td>—</td></tr>
+<tr><td>可用率（已覆盖+部分）</td><td>38</td><td>79.2%</td><td>这是"页面能打开"的比例，<strong>不是"业务能跑通"的比例</strong>；按主链路可跑通算只有 3/48</td></tr>
+</tbody></table>
+<ul><li>已覆盖的 3 屏：<strong>13（在线交易与多方议价）、21（项目交流 @项目管理员）、40（开工流程与开工报告）</strong>。</li><li>未覆盖的 10 屏：<strong>02、05、19、22、28、29、32、41、46、48</strong>。</li></ul>
+<h2 id="section-3">1.2 按屏组分布</h2>
+<table>
+<thead><tr><th>屏组</th><th>屏号</th><th>屏数</th><th>已覆盖</th><th>部分</th><th>未覆盖</th><th>该组主导缺口</th></tr></thead>
+<tbody>
+<tr><td>准入与登录</td><td>01–03</td><td>3</td><td>0</td><td>3</td><td>0</td><td>缺 3 类身份（项管/AI×2）、缺实名与自审计</td></tr>
+<tr><td>平台与项目组管理</td><td>04–15</td><td>12</td><td>1</td><td>9</td><td>2</td><td>缺组创建、57 席、12 类归档包、平台租约</td></tr>
+<tr><td>业主端</td><td>16–21</td><td>6</td><td>1</td><td>4</td><td>1</td><td>缺 AI 反馈、分级解锁、四方签认</td></tr>
+<tr><td>智能体与专业角色</td><td>22–27</td><td>6</td><td>0</td><td>5</td><td>1</td><td>缺整个 AI 域；各角色工作台有可用底座</td></tr>
+<tr><td>工程预算窗口</td><td>28–33</td><td>6</td><td>0</td><td>2</td><td>4</td><td>缺窗口、档位、预算书版本表</td></tr>
+<tr><td>材料/劳务预算窗口</td><td>34–39</td><td>6</td><td>0</td><td>6</td><td>0</td><td>议价链已通，缺窗口隔离与只读档案控制</td></tr>
+<tr><td>施工执行</td><td>40–45</td><td>6</td><td>1</td><td>5</td><td>0</td><td>缺三色灯、停组禁登、验收入口</td></tr>
+<tr><td>权限与组件</td><td>46–48</td><td>3</td><td>0</td><td>0</td><td>3</td><td>缺窗口矩阵端点、只读拦截、三色灯规则</td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 现有端点盘点汇总（实测，非文档推断）</h2>
+<table>
+<thead><tr><th>路由分组</th><th>端点条目</th><th>展开 HTTP 动词后</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>公共 / 认证 / 门户</td><td>15</td><td>15</td><td>含 6 个免登录门户端点</td></tr>
+<tr><td>消息·通知·召唤·客服工单</td><td>13</td><td>13</td><td>定向私信物理隔离，ADMIN 无例外</td></tr>
+<tr><td>项目组与人员</td><td>5</td><td>5</td><td><strong>全部只读（GET）</strong>，无任何写端点</td></tr>
+<tr><td>文件</td><td>3</td><td>3</td><td>base64 上传，MIME 白名单，禁用 zip</td></tr>
+<tr><td>9 类档案</td><td>6</td><td>8</td><td>54 格 ACL + 写⊆读</td></tr>
+<tr><td>每日归档 / 封存 / 备份</td><td>6</td><td>6</td><td>封存仅 ADMIN</td></tr>
+<tr><td>管理员（v2 扩展）</td><td>4</td><td>4</td><td>组状态推进、封存扫描、账号池、备份流水</td></tr>
+<tr><td>流程（flow）</td><td>15</td><td>15</td><td>10 主步骤 / 12 子状态 / 8 门禁</td></tr>
+<tr><td>v1 通用 CRUD + 状态机 + 分享 + 后台</td><td>15</td><td>54</td><td>8 资源 × 5 动词 = 40，其余 14</td></tr>
+<tr><td><strong>合计</strong></td><td><strong>82</strong></td><td><strong>123</strong></td><td><strong>123 个可调用端点</strong></td></tr>
+</tbody></table>
+<p class="quote">123 个端点里，能写入"预算/合约/档案以外业务对象"的专用端点只有 11 个（quotes 4、contracts 4、plans 3）。窗口、席位、档位、三色灯、停组——<strong>一个端点都没有</strong>。</p>
+<h1 id="section-5">2. 48 屏逐屏对照表</h1>
+<p class="quote">列说明：<strong>现有端点</strong>只写"能支撑该屏的那几个"，不是全部可调用端点；<strong>状态</strong>＝已覆盖/部分/未覆盖；<strong>缺口</strong>写具体缺什么。</p>
+<table>
+<thead><tr><th>屏号</th><th>标题</th><th>套件标注角色</th><th>该屏所需数据 / 操作</th><th>现有端点</th><th>状态</th><th>缺口说明</th></tr></thead>
+<tbody>
+<tr><td>01</td><td>登录与身份选择</td><td>9 类身份</td><td>9 类身份入口卡片；当前项目组上下文（运行中 / 57 席）；手机号+口令登录；"AI 随组自动部署、无需登录"</td><td><code>POST /api/auth/login</code>（users 未命中回退 groupAccounts，12h token）<br><code>GET /api/portal/roles</code><br><code>GET /api/meta</code></td><td>部分</td><td>只有 <strong>6 类角色</strong>（<code>auth.js:3</code>），缺 PROJECT_ADMIN / AI_BUDGET / AI_DOC；无"当前项目组+席位数"上下文端点（57 席口径见[明细文档](57席编制明细_从48屏反推_20261207_v1.md)）；<code>ROLE_ENTRIES</code> 硬编码 6 条</td></tr>
+<tr><td>02</td><td>项目管理员激活与项目注册</td><td>项目管理员</td><td>空置组分配、一次性激活验证码（剩余倒计时）、PM 填写项目全名/地址/楼层/面积、上传委托函+身份证+承诺书、手写签名+指纹 2 次、提交审核</td><td><code>POST /api/auth/register</code><br><code>POST /api/admin/users/{id}/review</code><br><code>POST /api/files/upload</code></td><td><strong>未覆盖</strong></td><td>①无 PROJECT_ADMIN 角色，注册枚举直接 400；②<strong>无创建项目组端点</strong>（<code>/api/groups</code> 只有 GET）；③无激活验证码/一次性凭证模型；④无立项资料逐项核验状态机（委托函/身份证/承诺书 4 份+待复核）</td></tr>
+<tr><td>03</td><td>我的 · 账号与权限</td><td>通用</td><td>实名认证状态、会话令牌 12h、敏感留痕开关、"我的项目与合约"、"我的审计记录 86 条"、退出</td><td><code>GET /api/auth/me</code>（含 groupIds / archiveTypes / roleEntry）<br><code>GET /api/notifications</code><br><code>POST /api/auth/logout</code></td><td>部分</td><td>缺"我的审计记录"端点（<code>GET /api/admin/audit</code> 仅 ADMIN）；缺"已用预算 %"聚合（需先拿 projectId 再打 overview）；无实名认证/敏感留痕开关字段（login 只有 status）</td></tr>
+<tr><td>04</td><td>90 个项目组总览</td><td>平台系统管理员</td><td>90 组状态矩阵（运行中/待立项/已归档/空置）、每组进度 %、席位数、空置天数、"一组一域跨组不可见"</td><td><code>GET /api/groups/stats</code><br><code>GET /api/groups</code>（q/status/region 过滤）</td><td>部分</td><td>实际 <strong>30 组</strong>（屏标题硬编码 90）；<code>groups</code> 无 <code>percent</code> 进度字段、无"空置天数"；状态分布可算但"待立项 9/已归档 19"这类数字来自套件演示，与 30 组 15 ACTIVE/6 DRAFT/4 COMPLETED/3 WARRANTY/2 CLOSED 不符</td></tr>
+<tr><td>05</td><td>新建空置项目组</td><td>平台系统管理员</td><td>自动编号、绑定 PM 姓名、生成一次性激活验证码（倒计时）、57 席编制预览、创建并下发验证码</td><td>—</td><td><strong>未覆盖</strong></td><td><strong>没有任何 POST /api/groups</strong>；无"空置组不占席位"状态；无验证码下发端点。需新建 <code>POST /api/admin/groups</code></td></tr>
+<tr><td>06</td><td>立项资料审核</td><td>平台系统管理员</td><td>4 份立项资料逐项核验（已核验/待复核）、审核意见、驳回补件 / 通过并正式立项（生成档案号、开放运行）</td><td><code>GET /api/groups/{code}</code><br><code>GET /api/archives?projectId&amp;type</code><br><code>POST /api/admin/groups/{code}/transition</code></td><td>部分</td><td>有组状态机（DRAFT→ACTIVE）与档案存在性，但<strong>无"逐项核验"子状态</strong>、无"审核意见/驳回补件"端点、无"预分配档案号 XM-2026-001"字段</td></tr>
+<tr><td>07</td><td>角色准入审核</td><td>平台系统管理员</td><td>资质材料（营业执照/经营许可证）在线预览、实名/有效期/经营范围/手机号 4 项核验、驳回或通过后发放 12h 令牌</td><td><code>GET /api/admin/users</code><br><code>POST /api/admin/users/{id}/review</code><br><code>POST /api/files/upload</code></td><td>部分</td><td>审核对象只覆盖 <code>users</code>（自助注册 6 条）；<strong>67 个 groupAccounts 池账号不在 <code>users</code> 里、走不了 review</strong>；无结构化核验项（营业执照有效期/经营范围/手机号一致性），只有单值 APPROVED/REJECTED</td></tr>
+<tr><td>08</td><td>项目启动运行</td><td>平台系统管理员</td><td>4/4 前置检查（管理合同、平台租约、57 席编制、图纸基线锁定）、点击启动后 57 席同步推送、2 个 AI 计量</td><td><code>POST /api/admin/groups/{code}/transition</code><br><code>GET /api/flow/{projectId}</code><br><code>GET /api/flow/contracts</code></td><td>部分</td><td>有状态推进与开工报告门禁（C2），但无"4 项前置检查"聚合端点；无"启动后全席推送"；无 AI 智能体；无 57 席编制表（见[明细](57席编制明细_从48屏反推_20261207_v1.md)）</td></tr>
+<tr><td>09</td><td>归档查核与一键清理</td><td>平台系统管理员</td><td>12 类归档包（11/12 缺四方签认单）、268 文件/1.4GB、打包核验、二次确认一键清理、未完成时清理返回 409</td><td><code>GET /api/archives</code>（9 类）<br><code>POST /api/admin/archive/scan</code><br><code>POST /api/archive/seal/preview</code></td><td>部分</td><td>归档类型 <strong>9 类 ≠ 12 类</strong>（缺"隐蔽工程验收记录"等 3 类独立类型）；无"归档包完整性 N/12"聚合；<strong>无"一键清理"端点</strong>（只有封存 seal，语义不同；<code>wouldClearCounts</code> 只做 dry-run 计数）</td></tr>
+<tr><td>10</td><td>项目组工作台 · 57 席</td><td>项目管理员</td><td>席位 57/到岗 54、整体进度 62%、今日待办 6 项、AI 反馈 12 条（3 待确认）、成员到岗状态</td><td><code>GET /api/groups/{code}</code><br><code>GET /api/groups/{code}/members</code><br><code>GET /api/notifications</code><br><code>GET /api/flow/{projectId}</code></td><td>部分</td><td>实际 <strong>10 席/组</strong>（<code>auth.js:157</code> memberCount=10，非 57；12-04 时为 7，已过时）；无 57 席编制表，见[明细](57席编制明细_从48屏反推_20261207_v1.md)；无"今日待办"聚合；无"AI 反馈"模型；成员无"到岗/在线/现场"状态字段</td></tr>
+<tr><td>11</td><td>组内成员与业主自聘</td><td>项目管理员</td><td>57 席编制、业主自聘（平台推荐候选人/协商价/到岗确认）、供应商 25 席/劳务 25 席到岗明细</td><td><code>GET /api/groups/{code}/members</code><br><code>GET /api/people/search</code></td><td>部分</td><td>members 只读；<strong>无"自聘/议价/到岗确认"写端点</strong>；<code>people/search</code> 候选集限定"本组已指定成员−自己"，<strong>不能搜平台候选人池</strong>（屏 11 要的是"平台资讯 3 位候选人"）</td></tr>
+<tr><td>12</td><td>管理合同与平台租约</td><td>项目管理员</td><td>业主↔项管管理合同（费率 6%）、项管↔平台租约（席位租用 1800/月、服务费 1.5%、本期应付 2410）、三方盖章</td><td><code>GET/POST /api/flow/contracts?type=project_contract</code><br><code>POST /api/flow/contracts/{id}/sign</code></td><td>部分</td><td>有 project_contract 类型可签署，但<strong>无"平台租约"这一合同主体</strong>（承约方是平台，不在项目组成员集合里）；无管理费率/席位租用费/交易服务费/本期应付等商务字段；无三方盖章</td></tr>
+<tr><td>13</td><td>在线交易与多方议价</td><td>项目管理员</td><td>25 席供应商同场报价、匿名比价、业主与供方直接议价、双方确认成交后生成合同</td><td><code>GET/POST /api/flow/quotes</code><br><code>POST /api/flow/quotes/{id}/reply</code><br><code>POST /api/flow/quotes/{id}/negotiate</code><br><code>POST /api/flow/quotes/{id}/finalize</code><br><code>POST /api/flow/contracts</code></td><td><strong>已覆盖</strong></td><td>主链路（报价→回复→议价轮→业主定价→建合同）完整可跑通。非阻断增强：无"匿名比价"（quote 带 fromName）、无"业主预算上限"字段、无"资金存管"（屏 13 尾注明资金进平台存管）</td></tr>
+<tr><td>14</td><td>竣工归档申请</td><td>项目管理员</td><td>实际工期 78 天/偏差 +5 天、结算金额、12 类归档包清单、一键打包上传、二次确认提交查核</td><td><code>POST /api/archives</code><br><code>POST /api/archives/{id}/archive</code><br><code>POST /api/admin/groups/{code}/transition</code></td><td>部分</td><td>有归档+封存动作，但无"12 类归档包清单聚合"、无"实际工期/结算金额"聚合（groups 无 endDate/结算字段）、无"二次确认打包"端点</td></tr>
+<tr><td>15</td><td>平台协同 · @ 工单</td><td>项目管理员</td><td>直属上下级双向互通、@平台系统管理员、工单 T-2291、SLA 2 小时倒计时、历史工单</td><td><code>GET/POST /api/service/chat</code><br><code>GET /api/notifications</code></td><td>部分</td><td>serviceChats 是"客服工单"（ticketId + AUTO_REPLIED/WAITING_HUMAN 状态），但无"直属上下级"关系字段、无 SLA 倒计时字段、无 @ 提及解析；规则应答明确"未调用大模型"</td></tr>
+<tr><td>16</td><td>业主工作台 · AI 反馈</td><td>业主</td><td>项目概览（进度 62%、已用预算 9.7/22.0 万）、在办变更、待验收节点、AI 反馈 12 条</td><td><code>GET /api/overview</code><br><code>GET /api/archive/daily</code><br><code>GET /api/flow/{projectId}</code><br><code>GET /api/notifications</code></td><td>部分</td><td>KPI/计划vs实际/预算分类/材料状态/变更影响均可聚合；<strong>AI 反馈 12 条无模型</strong>（屏 16 核心是 AI 自动反馈流）</td></tr>
+<tr><td>17</td><td>项目资料 · 版本锁定</td><td>业主/设计/监理</td><td>图纸版本锁定 DV-v3 不可覆盖、资料齐备度 5/7、图纸/方案/材料目录/样板版本清单、下载资料包</td><td><code>GET /api/archives?type=drawings</code><br><code>POST /api/archives</code><br><code>PUT /api/archives/{id}</code><br><code>GET /api/files/{id}/download</code></td><td>部分</td><td>archives 有 version/status 但<strong>无 locked 字段</strong>；<code>PUT /api/archives/{id}</code> 可直接改 version → <strong>锁定可被覆盖</strong>；无"5/7 齐备度"聚合；无"新版本须附变更单"门禁（建档只查 (projectId,type,title,version) 四元组去重，不查锁）</td></tr>
+<tr><td>18</td><td>施工计划与 AI 偏差</td><td>业主/监理</td><td>计划基线冻结（6 节点/78 天）、计划 vs 实际对比、AI 偏差归因（日志/变更单/复测）</td><td><code>GET /api/progress</code>（planStart/planEnd/actualStart/actualEnd/percent）<br><code>PUT /api/progress/{id}</code><br><code>GET/POST /api/flow/plans?kind=CONSTRUCTION_SCHEDULE</code><br><code>GET /api/changes</code><br><code>GET /api/overview</code>（planVsActual）</td><td>部分</td><td>计划/实际/偏差天数可算；无"基线冻结"字段；无 AI 偏差归因（偏差依据=AI 分析）；<code>planPercent</code> 是时间线性插值，非真实完成度</td></tr>
+<tr><td>19</td><td>材料合约 · 分级解锁</td><td>业主</td><td>联系信息分 3 级、合约生效后仅业主/管理员按次解锁、令牌 5 分钟有效、解锁强同步审计、未生效合约解锁返回 403</td><td><code>GET /api/flow/contracts?type=material_contract</code><br><code>GET /api/archives?type=material_contract</code></td><td><strong>未覆盖</strong></td><td><strong>无 unlockToken / 5 分钟 TTL / 分级字段</strong>；材料合同根本不存联系信息字段（无联系人/电话落库点）；无"按次解锁"审计动作。合同列表可复用，但分级解锁是 0→1 新建</td></tr>
+<tr><td>20</td><td>竣工验收 · 质保起算</td><td>业主/监理</td><td>5/6 必备资料、四方签认单（业主/设计/监理/施工 2/4 已签）、验收通过后质保 5 年自动起算</td><td><code>GET /api/archives?type=acceptance</code><br><code>POST /api/archives</code><br><code>GET /api/warranty</code><br><code>POST /api/admin/groups/{code}/transition</code>（COMPLETED）</td><td>部分</td><td><strong>硬冲突</strong>：<code>ARCHIVE_MATRIX</code> 中 acceptance 仅 ADMIN 可读（<code>auth.js:237</code> OWNER/SUPERVISOR 全为 null），但屏 20 标注角色是"业主/监理"且要签认；无"四方签认"子状态模型（谁已签谁待签）；无质保自动起算联动（warranty 是平铺集合）</td></tr>
+<tr><td>21</td><td>项目交流 · @项目管理员</td><td>全体角色</td><td>全角色聊天、@相关角色、消息中手机号/证件号自动打码并写审计</td><td><code>GET/POST /api/messages</code>（box/toUserId）<br><code>GET/POST /api/dm/messages</code><br><code>POST /api/calls</code></td><td><strong>已覆盖</strong></td><td>定向私信（from/to 过滤、内容 maskSensitive 双打码、audit 落 DM_SEND/DM_READ）完整覆盖"交流"主链路。增强：无 @ 提及解析、无按角色频道（全部/平台/项管/设计/监理/供应）</td></tr>
+<tr><td>22</td><td>AI 智能体中心</td><td>项目管理员/业主</td><td>2 个常驻智能体、本周调用 128 次、自动反馈 96%、待确认建议 3 条、智能体日志</td><td>—</td><td><strong>未覆盖</strong></td><td><strong>没有任何 AI 角色、agentAction/agentOutput 集合、大模型或规则编排</strong>。整个 AI 域 0→1</td></tr>
+<tr><td>23</td><td>设计工作台</td><td>设计</td><td>v3 锁定图纸、样板送审（V1.1 待业主确认）、发起变更、上传图纸/提交送审</td><td><code>GET/POST /api/archives?type=drawings</code>（DESIGN 可写 drawings）<br><code>POST /api/changes</code><br><code>GET/POST /api/flow/plans</code></td><td>部分</td><td>图纸/变更/计划底座有；缺"样板送审"模型（送审记录+业主确认态）；缺"发起变更"与锁定版本的联动门禁</td></tr>
+<tr><td>24</td><td>监理验收工作台</td><td>监理</td><td>验收节点（水电隐蔽 62%）、影像留证关联日志、退回整改/验收通过、前置节点未验收阻断后续排期</td><td><code>GET /api/archives?type=documents</code>（SUPERVISOR 可读）<br><code>POST /api/archives</code>（documents/warranty SUPERVISOR 可写）<br><code>GET /api/flow/plans</code><br><code>GET /api/progress</code></td><td>部分</td><td>无"验收单/退回整改"模型（acceptance 仅 ADMIN 可写，监理不能验收）；无"前置节点未验收→后续不可排期"门禁（现有 C6 是计划依赖，不是验收门禁）</td></tr>
+<tr><td>25</td><td>材料供应工作台</td><td>供应商</td><td>在供合约、待配送/待验收/待下单、配送与结算节点、检测报告上传、仅读自身相关商务字段</td><td><code>GET /api/flow/quotes</code>（toUserIds 含自己）<br><code>GET/POST /api/flow/contracts</code>（material_contract，SUPPLIER 可写）<br><code>GET /api/materials</code><br><code>POST /api/files/upload</code></td><td>部分</td><td>有合约/报价/上传底座；<code>materials.status</code> 是自由字符串，无"下单→配送→到场→验收→结算"节点状态机；无"本月结算"聚合</td></tr>
+<tr><td>26</td><td>现场施工工作台</td><td>施工</td><td>进场门禁（劳务协议生效+拆改验收合格）、今日任务、进度回填、出勤打卡、提交施工日志</td><td><code>GET /api/progress</code><br><code>PUT /api/progress/{id}</code><br><code>GET/POST /api/flow/plans</code><br><code>POST /api/archive/daily</code><br><code>POST /api/files/upload</code></td><td>部分</td><td>有进度回填+日报落库；<strong>无"进场门禁"校验</strong>（劳务协议未生效也能写 progress）；无出勤人数/工时/工序字段（dailyArchives 只存 texts/photos）</td></tr>
+<tr><td>27</td><td>平台治理 · 审计与安全</td><td>平台系统管理员</td><td>敏感读取/自动打码/按次解锁分类统计、审计写可用/fail-closed 开关、字段裁剪生效状态</td><td><code>GET /api/admin/audit</code><br><code>POST /api/admin/audit-toggle</code><br><code>GET /api/admin/accounts</code><br><code>GET /api/archive/backup/status</code></td><td>部分</td><td>有全量审计（最近 100）+ auditAvailable fail-closed 开关；但<strong>无"敏感读取/打码/解锁"分类统计端点</strong>（audit.action 有 DM_READ/ARCHIVE_VIEW 可近似，但打码是隐式的、无计数）</td></tr>
+<tr><td>28</td><td>工程预算窗口 · 总览</td><td>业主/设计/项管/AI</td><td>5 席窗口、仅成员可见、三档预算（标/精/豪）、预算书 v2 进度、图纸 12 张/清单 86 项</td><td><code>GET /api/flow/{projectId}</code><br><code>GET /api/budgets</code><br><code>GET /api/flow/quotes</code></td><td><strong>未覆盖</strong></td><td><strong>无窗口/席位概念</strong>；budgets 是平铺 category/planned/actual；无三档、无预算书版本</td></tr>
+<tr><td>29</td><td>三档预算方案与定档</td><td>业主</td><td>标/精/豪三档（单价区间+总价）、128㎡ 折算、档位确认、变更自动写入预算书版本</td><td><code>GET /api/budgets</code></td><td><strong>未覆盖</strong></td><td><strong>无 TIERS 常量/集合</strong>；budgets 无"档位"维度、无"单价×面积"结构</td></tr>
+<tr><td>30</td><td>设计提资与 AI 初估</td><td>设计师/AI 预算员</td><td>施工图 12 张+工程量清单初稿上传、AI 总价初估 v1、四段占比（14/20/39/27）</td><td><code>GET/POST /api/flow/plans</code><br><code>POST /api/files/upload</code><br><code>GET /api/archives?type=drawings</code></td><td>部分</td><td>提资（plans+files+drawings）有；<strong>AI 初估与四段占比无模型</strong>（无"初估 v1/已发布到窗口"状态）</td></tr>
+<tr><td>31</td><td>四方商议 · 方案迭代</td><td>业主/设计/项管/AI</td><td>目标档位 vs 当前初估（超支 80 元/㎡）、AI 迭代建议 3 项、四方意见记录、生成二稿预算书</td><td><code>POST /api/flow/quotes/{id}/negotiate</code><br><code>GET /api/changes</code></td><td>部分</td><td>有议价轮次（quoteNegotiations）可类比"迭代"，但非"四方对预算方案商议"；无目标单价/超支额计算、无四方意见模型、无"生成二稿预算书"动作</td></tr>
+<tr><td>32</td><td>工程预算书（二稿）确认</td><td>业主</td><td>预算书 v2（YS-2026-090-v2）、审批流（AI 出具/设计复核/项管审核/业主确认）、确认后锁定并拆分清单</td><td><code>GET /api/budgets</code><br><code>POST /api/archives?type=budget</code></td><td><strong>未覆盖</strong></td><td><strong>无 budgetBook 版本表 + 审批流</strong>；budgets 无版本、无"出具/复核/审核/确认"多级状态</td></tr>
+<tr><td>33</td><td>报价清单拆分与查漏</td><td>AI 预算员</td><td>二稿拆分为材料 42 项 55%/劳务 18 项 38%/辅材 6 项 7%、交叉比对查漏、生成材料/劳务清单 v3</td><td><code>POST /api/flow/quotes</code>（items[]）</td><td>部分</td><td>items[] 能表达清单项，但<strong>无材料/劳务/辅材三类拆分与占比</strong>、无清单版本（v3）、无交叉比对/查漏动作</td></tr>
+<tr><td>34</td><td>材料预算窗口 · 协商</td><td>业主/供应商/AI</td><td>仅 4 席可见、材料清单 v3（主材/定制设备/辅材）、协商条款（价格付款/品牌样板/检验报告/供货时间）</td><td><code>GET/POST /api/flow/quotes</code><br><code>POST /api/flow/quotes/{id}/negotiate</code><br><code>GET /api/flow/contracts?type=material_contract</code></td><td>部分</td><td>议价链有；<strong>无"仅窗口成员可见"隔离层</strong>（可见性靠 from/to/ADMIN/OWNER + archives type，不是席位）；无"协商条款"结构（付款比例/品牌样板/供货时间）</td></tr>
+<tr><td>35</td><td>材料合同 · AI 拟稿与签署</td><td>AI 资料员</td><td>合同金额/付款方式/供货时间/质保违约、AI 拟稿、电子签署、时间戳（CA 时间源）+ SHA-256 文件密钥</td><td><code>POST /api/flow/contracts</code>（material_contract）<br><code>POST /api/flow/contracts/{id}/sign</code></td><td>部分</td><td>合同创建+签署有（sign 写 signedAt/signerName/fileIds + 触发 WF_08）；<strong>无 AI 拟稿、无 CA 时间戳、无 SHA-256 文件密钥、无电子签章 PDF 生成</strong></td></tr>
+<tr><td>36</td><td>材料合同档案 · 只读</td><td>业主/供应商</td><td>只读、禁止下载/转发/截图、文件密钥、备份 3 副本、访问日志（设备/时间）</td><td><code>GET /api/flow/contracts?type=material_contract</code><br><code>GET /api/archives/{id}</code></td><td>部分</td><td>可读合同；<strong>无"只读冻结"态</strong>、无禁止下载（见 §4 C-04）、无水印、无设备级访问日志（只有 ARCHIVE_VIEW 元数据审计）</td></tr>
+<tr><td>37</td><td>劳务预算窗口 · 协商</td><td>业主/劳务/AI</td><td>仅 4 席可见、劳务清单 v3（工种占比）、协商条款（价格付款/技术交底/安全/验收）</td><td><code>GET/POST /api/flow/quotes</code><br><code>POST /api/flow/quotes/{id}/negotiate</code><br><code>GET /api/flow/contracts?type=labor_agreement</code></td><td>部分</td><td>同 34：议价链有，无窗口隔离层、无协商条款结构</td></tr>
+<tr><td>38</td><td>劳务协议 · AI 拟稿与签署</td><td>AI 资料员</td><td>协议金额/工期/付款/安全责任/验收标准、AI 拟稿、电子签署、"未签署劳务协议将停组禁登"</td><td><code>POST /api/flow/contracts</code>（labor_agreement）<br><code>POST /api/flow/contracts/{id}/sign</code></td><td>部分</td><td>同 35；额外缺<strong>"未签署→停组禁登"联动</strong>（见屏 41）</td></tr>
+<tr><td>39</td><td>劳务协议档案 · 只读</td><td>业主/劳务方</td><td>只读、禁止下载/转发/截图、水印含访问者身份、访问日志</td><td><code>GET /api/flow/contracts?type=labor_agreement</code><br><code>GET /api/archives/{id}</code></td><td>部分</td><td>同 36：无只读冻结、无水印、无设备日志</td></tr>
+<tr><td>40</td><td>开工流程与开工报告</td><td>项目管理员/业主</td><td>业主签署图纸→工期计划→开工报告批准→57 席进场通知</td><td><code>POST /api/flow/plans?kind=START_REPORT</code><br><code>POST /api/flow/start</code>（C2 门禁）<br><code>POST /api/archives?type=drawings</code><br><code>GET /api/flow/{projectId}</code></td><td><strong>已覆盖</strong></td><td>开工报告汇总（CONTRACTOR/ADMIN）→ flow/start（校验 C2 + ADMIN 推进 DRAFT→ACTIVE）主链路完整。增强：无"业主签署图纸"独立动作、无"AI 资料员上传图纸库"、无全席推送</td></tr>
+<tr><td>41</td><td>未签约 · 停组与禁登</td><td>项目管理员</td><td>存在未签署劳务协议→11-12 17:00 自动 STOP、未签约 12 人失去项目组+登录权限、补签后自动恢复</td><td><code>POST /api/admin/users/{id}/suspend</code><br><code>GET /api/flow/contracts?status</code></td><td><strong>未覆盖</strong></td><td><strong>无自动触发 STOP</strong>；PROJECT_STATES 无 SUSPENDED 状态（<code>auth.js:10</code>）；suspend 端点只作用于 <code>users</code>（6 条），<strong>67 个 pool 账号无法被停用/回收会话</strong>（principal 从 groupAccounts 登录）；无"停组期间禁止写日志/计量"的写入拦截</td></tr>
+<tr><td>42</td><td>材料到场 · 拍照与签收</td><td>材料供应商/业主</td><td>节点沟通（车牌/卸货时长）、到场拍照（外包装/批次/质检）、材料日志、收货单业主签收、签收后自动归档</td><td><code>POST /api/files/upload</code>（PHOTO）<br><code>POST /api/archive/daily</code><br><code>PUT /api/materials/{id}</code>（status）<br><code>GET /api/archives?type=material_contract</code></td><td>部分</td><td>有拍照+归档+状态字段；缺"节点沟通"结构、缺"签收单"（谁签收）、缺"签收→自动上传材料资料档案+作为付款/质保依据"的联动</td></tr>
+<tr><td>43</td><td>施工日报 · 三色灯卡片</td><td>劳务施工人员</td><td>今日上报（12 人/6 张照片/水电开槽/管线敷设）、周施工计划卡（AI 生成）、已完成卡片 15/18、超前/合理/滞后</td><td><code>POST /api/archive/daily</code>（texts/photoFileIds）<br><code>GET/POST /api/flow/plans</code><br><code>PUT /api/progress/{id}</code></td><td>部分</td><td>日报能落（dailyArchives）；<strong>三色灯判定与周计划卡完全没有</strong>（无 percent→颜色规则、无周卡集合）</td></tr>
+<tr><td>44</td><td>周进度看板 · 三色灯</td><td>项目管理员</td><td>本周计划 18/完成 15/完成率 83%、按工种三色灯（超前/合理/滞后）、周完成对比、AI 进度建议</td><td><code>GET /api/overview</code>（planVsActual）<br><code>GET /api/progress</code></td><td>部分</td><td><code>planPercent</code> 可近似"计划完成度"，但<strong>无周卡、无 80/100 阈值判定、无按工种聚合、无 AI 建议</strong></td></tr>
+<tr><td>45</td><td>监理现场与设计变更</td><td>监理员</td><td>现场监督节点（承重墙/放线/闭水）、材料品牌核对、技术/安全交底、监理发起设计变更单（业主确认→劳务议价→归档）</td><td><code>POST /api/changes</code><br><code>GET /api/changes</code><br><code>PUT /api/changes/{id}</code><br><code>POST /api/files/upload</code></td><td>部分</td><td>changes 有 title/reason/deltaAmount/deltaDays/status（默认"待审批"）；<strong>无"监理发起→业主确认→劳务议价→归档"审批链</strong>（status 只是自由 PUT，MATRIX 里 OWNER 可写 changes）、无"材料品牌核对/交底留痕"模型</td></tr>
+<tr><td>46</td><td>角色权限矩阵</td><td>平台治理</td><td>8 类角色 × 5 窗口（写/读/不可见）、窗口席位构成（5/4/4 席）、越权直接拒绝且不返回明文</td><td><code>GET /api/archives/types</code><br><code>GET /api/meta</code>（含 archiveWriteRoles）</td><td><strong>未覆盖</strong></td><td>现有矩阵是"资源 5×8 MATRIX + 档案 9×6 ARCHIVE_MATRIX"，<strong>不是"窗口 8×5"</strong>；无窗口维度、无"席位构成"、无矩阵查询端点</td></tr>
+<tr><td>47</td><td>文档签署与只读权限</td><td>AI 资料员</td><td>签署即冻结（仅可阅读）、禁止下载/转发/截图、水印绑定身份、截屏检测写审计、二次违规冻结账号</td><td><code>POST /api/flow/contracts/{id}/sign</code><br><code>GET /api/archives/{id}</code></td><td>部分</td><td>签署有；<strong>无只读冻结标记</strong>、无禁止下载（见 §4 C-04）、无截图检测/水印、无"二次违规冻结账号"联动（suspend 只覆盖 users）</td></tr>
+<tr><td>48</td><td>三色灯进度组件</td><td>项目管理员</td><td>周施工计划卡（超前绿/合理黄/滞后红）、判定规则（设计稿原述：≥100% 绿 / 80–99% 黄 / ＜80% 红）、AI 资料员自动计算人工不可改</td><td>—</td><td><strong>未覆盖</strong></td><td><strong>三色灯判定规则无任何落点</strong>（无颜色常量、无计算函数、无 weekCard 集合、无"AI 计算人工只读"约束）</td></tr>
+<tr><td>—</td><td><em>备注（非新增屏）</em></td><td>—</td><td>第 48 屏的<strong>当前实现见 <code>shared/engine.js</code></strong>：<code>trafficLightOf()</code>（约 L830）</td><td><code>GET /api/v2/progress/traffic-light</code><br><code>GET /api/v2/group/{code}/week-cards</code></td><td>已实现</td><td>与上行「设计稿原述」口径不同：现行规则为 <code>≥100% → GREY</code>、<code>已逾期 → RED</code>、<code>距结束 ≤N 天且 &lt;80% → AMBER</code>（N 由 <code>policyFlags.amberWindowDays</code> 配置，默认 7）、其余 <code>GREEN</code>。本行仅作口径指引，不改变上行对阶段 0 当时状态的记录</td></tr>
+</tbody></table>
+<h1 id="section-6">3. 未覆盖 / 关键部分屏的端点设计建议（按限界上下文分组）</h1>
+<p class="quote">签名仅给关键字段与权限/错误码，不写实现。路径前缀建议沿用架构方案 <code>/api/v2/*</code>，与现有 <code>/api/*</code>（v1）并存，避免一次性切换。</p>
+<p class="quote"><strong>【实现状态提示 · 2026-12-06 追加｜读本表前必看】</strong>  <strong>本章全部是「阶段 0 的设计建议」，不等于已实现。</strong> 后续落地时部分被采纳、部分被改名、部分未做。 若照本章直接调接口，会踩空。<strong>当前真实可用端点以 <code>public/v2/README.md</code> 逐屏表为准。</strong>  已知差异举例（2026-12-06 核对）：  | 本章建议 | 实际情况 | |---|---| | <code>POST /api/v2/archive/clean</code> | <strong>未实现</strong>。屏 09 的「一键清理」实际由 <code>POST /api/archive/seal</code>（封存 = 打包 + 清理）承担，另配合 <code>POST /api/archive/seal/preview</code> 预检与 <code>POST /api/admin/archive/scan</code> 扫描 | | <code>POST /api/v2/acceptance/sign</code>（四方签认） | 已实现，但<strong>不是四方</strong>：实际签署资格为业主 / 监理 / 平台管理员 | | <code>POST /api/v2/warranty/activate</code> | 未单独实现。质保由 <code>acceptance/sign</code> 成功后自动起算 | | <code>/api/v2/archive/packages/{code}</code> | 未按该形状实现；归档完整性由 <code>GET /api/archives/types</code> + <code>GET /api/archives?projectId=</code> 组合回答 | | 错误码 <code>CONTRACT_NOT_ACTIVE</code>（unlock 端点） | 代码实际用 <strong><code>CONTRACT_NOT_EFFECTIVE</code></strong>（未签署完成时 409）；<code>INVALID_LEVEL</code>（level≠2 时 400） | | 错误码 <code>READONLY_FORBIDDEN</code>（下载拦截） | 代码中<strong>无此码</strong>；冻结合同附件下载目前未单独设错误码（是阶段 2~3 待补的安全边界，见 §4 C-04） |  本表正文<strong>保持原样不改</strong> —— 它是阶段 0 的决策记录，改了就看不出当时的判断依据。</p>
+<h2 id="section-7">3.1 准入域 admit（屏 01/02/06/07/41）</h2>
+<table>
+<thead><tr><th>建议端点</th><th>方法</th><th>关键入参 / 出参</th><th>权限</th><th>覆盖屏</th><th>关键错误码</th></tr></thead>
+<tbody>
+<tr><td><code>/api/v2/admin/groups</code></td><td>POST</td><td><code>{ managerName, managerUserId }</code> → <code>{ group: {code,status:'VACANT'}, activationCode, codeExpiresAt }</code></td><td>ADMIN</td><td>05</td><td><code>MANAGER_REQUIRED</code></td></tr>
+<tr><td><code>/api/v2/group/activate</code></td><td>POST</td><td><code>{ groupCode, activationCode }</code> → 绑定 PM、置 status=PENDING_REG</td><td>一次性凭证</td><td>02</td><td><code>INVALID_CODE</code> / <code>CODE_USED</code></td></tr>
+<tr><td><code>/api/v2/group/registration</code></td><td>POST</td><td><code>{ groupCode, fullName, address, floor, area, files:[委托函,身份证,承诺书], signatureRef, fingerprint }</code></td><td>项目管理员</td><td>02</td><td><code>MISSING_DOC</code></td></tr>
+<tr><td><code>/api/v2/group/registration/{id}/review</code></td><td>POST</td><td><code>{ items:[{doc, verdict:PASS/REVIEW}], opinion }</code></td><td>ADMIN</td><td>06</td><td><code>DOC_NEEDS_REVIEW</code></td></tr>
+<tr><td><code>/api/v2/accounts/{id}/review</code></td><td>POST</td><td>复用并扩展到 groupAccounts 池账号</td><td>ADMIN</td><td>07</td><td>现有 <code>USER_REVIEW</code> 语义扩展到 pool</td></tr>
+<tr><td><code>/api/v2/group/{code}/suspend</code></td><td>POST</td><td>停组 STOP + 回收全席会话（<strong>必须覆盖 groupAccounts 的 sessions</strong>）</td><td>ADMIN/系统定时</td><td>41</td><td><code>SUSPENDED</code></td></tr>
+<tr><td><code>/api/v2/group/{code}/resume</code></td><td>POST</td><td>补签后恢复</td><td>ADMIN</td><td>41</td><td>—</td></tr>
+</tbody></table>
+<h2 id="section-8">3.2 席位域 seat（屏 10/11/46）</h2>
+<p class="quote"><strong>「57 席」的口径</strong>：这是<strong>一组的人员编制</strong>（7 个单席 + 供应商 25 + 劳务 25），不是 <code>window_acl.js</code> 里的窗口角色位（5+4+4=13）。两者不可互换。明细见 [<code>57席编制明细_从48屏反推_20261207_v1.md</code>](57席编制明细_从48屏反推_20261207_v1.md)。</p>
+<table>
+<thead><tr><th>建议端点</th><th>方法</th><th>关键入参 / 出参</th><th>权限</th><th>覆盖屏</th><th>关键错误码</th></tr></thead>
+<tbody>
+<tr><td><code>/api/v2/group/{code}/seats</code></td><td>GET</td><td>57 席编制 + 到岗状态</td><td>组内</td><td>10</td><td>—</td></tr>
+<tr><td><code>/api/v2/group/{code}/seats/hire</code></td><td>POST</td><td><code>{ role, candidateUserId, price, quoteRef }</code> → 自聘候选/到岗确认</td><td>业主</td><td>11</td><td><code>NOT_CANDIDATE</code></td></tr>
+<tr><td><code>/api/v2/meta/permission-matrix</code></td><td>GET</td><td>8×5 窗口矩阵 + 席位构成（屏 46 原文落库后可查）</td><td>登录</td><td>46</td><td>—</td></tr>
+</tbody></table>
+<h2 id="section-9">3.3 预算域 budget（屏 28/29/30/31/32/33）</h2>
+<table>
+<thead><tr><th>建议端点</th><th>方法</th><th>关键入参 / 出参</th><th>权限</th><th>覆盖屏</th><th>关键错误码</th></tr></thead>
+<tbody>
+<tr><td><code>/api/v2/budget/windows</code></td><td>GET</td><td>我的可见窗口列表（仅席位成员）</td><td>登录</td><td>28/34/37</td><td>—</td></tr>
+<tr><td><code>/api/v2/budget/tiers</code></td><td>GET</td><td>三档 TIERS（标/精/豪 单价区间+总价）</td><td>窗口成员</td><td>29</td><td>—</td></tr>
+<tr><td><code>/api/v2/budget/window/{code}/tier</code></td><td>POST</td><td><code>{ tier }</code> 定档</td><td>业主</td><td>29</td><td><code>INVALID_TIER</code></td></tr>
+<tr><td><code>/api/v2/budget/window/{code}/estimate</code></td><td>POST</td><td>设计提资 → AI 初估 v1（四段占比 14/20/39/27）</td><td>设计/AI</td><td>30</td><td><code>DESIGN_INPUT_REQUIRED</code></td></tr>
+<tr><td><code>/api/v2/budget/window/{code}/iterations</code></td><td>GET/POST</td><td>四方商议意见 + AI 建议（−¥）</td><td>四方席位</td><td>31</td><td>—</td></tr>
+<tr><td><code>/api/v2/budget/books</code></td><td>POST</td><td>生成预算书（v2 版本 + 审批流 出具/复核/审核/确认）</td><td>AI/业主</td><td>32</td><td><code>NOT_CONFIRMED</code></td></tr>
+<tr><td><code>/api/v2/budget/books/{id}/confirm</code></td><td>POST</td><td>业主确认并锁定 + 拆分为材料/劳务/辅材清单</td><td>业主</td><td>32/33</td><td>—</td></tr>
+<tr><td><code>/api/v2/budget/books/{id}/split</code></td><td>POST</td><td>清单拆分（材料 50–55%/劳务 38–43%/辅材 7%）+ 交叉比对查漏</td><td>AI 预算员</td><td>33</td><td><code>SPLIT_MISMATCH</code></td></tr>
+</tbody></table>
+<h2 id="section-10">3.4 签约域 contract（屏 19/35/36/38/39/47）</h2>
+<table>
+<thead><tr><th>建议端点</th><th>方法</th><th>关键入参 / 出参</th><th>权限</th><th>覆盖屏</th><th>关键错误码</th></tr></thead>
+<tbody>
+<tr><td><code>/api/v2/contracts/{id}/unlock</code></td><td>POST</td><td><code>{ level }</code> → 返回 5 分钟有效令牌，写强同步审计</td><td>业主/管理员</td><td>19</td><td><code>CONTRACT_NOT_ACTIVE</code> / <code>403</code></td></tr>
+<tr><td><code>/api/v2/contracts/{id}/signature</code></td><td>POST</td><td>电子签 + CA 时间戳 + SHA-256 文件密钥，生成 PDF</td><td>双方</td><td>35/38</td><td>—</td></tr>
+<tr><td><code>/api/v2/contracts/{id}/readonly</code></td><td>GET</td><td>只读档案（水印+访问日志，禁下载）</td><td>签署双方</td><td>36/39/47</td><td>—</td></tr>
+<tr><td>下载拦截</td><td>—</td><td><code>/api/files/{id}/download</code> 对已冻结合同附件返回 403（见 §4 C-04）</td><td>—</td><td>36/39/47</td><td><code>READONLY_FORBIDDEN</code></td></tr>
+</tbody></table>
+<h2 id="section-11">3.5 施工域 build（屏 43/44/45/48）</h2>
+<table>
+<thead><tr><th>建议端点</th><th>方法</th><th>关键入参 / 出参</th><th>权限</th><th>覆盖屏</th><th>关键错误码</th></tr></thead>
+<tbody>
+<tr><td><code>/api/v2/group/{code}/week-cards</code></td><td>GET/POST</td><td>周施工计划卡 + 完成项</td><td>项管/施工</td><td>43/44/48</td><td>—</td></tr>
+<tr><td><code>/api/v2/progress/traffic-light</code></td><td>GET</td><td>三色灯计算（设计稿原述：≥100% 绿 / 80–99% 黄 / ＜80% 红，AI 计算人工只读）</td><td>登录</td><td>48</td><td>—</td></tr>
+<tr><td><code>/api/v2/changes/{id}/flow</code></td><td>POST</td><td>监理发起→业主确认→劳务议价→归档</td><td>监理/业主</td><td>45</td><td><code>FLOW_STAGE_NOT_READY</code></td></tr>
+</tbody></table>
+<h2 id="section-12">3.6 归档域 archive（屏 09/14/20）</h2>
+<table>
+<thead><tr><th>建议端点</th><th>方法</th><th>关键入参 / 出参</th><th>权限</th><th>覆盖屏</th><th>关键错误码</th></tr></thead>
+<tbody>
+<tr><td><code>/api/v2/archive/packages/{code}</code></td><td>GET</td><td>12 类归档包完整性（N/12 + 缺哪类）</td><td>组内/ADMIN</td><td>09/14</td><td>—</td></tr>
+<tr><td><code>/api/v2/archive/clean</code></td><td>POST</td><td>一键清理（二次确认，未完成返回 409）</td><td>ADMIN</td><td>09</td><td><code>ARCHIVE_INCOMPLETE</code> / <code>409</code></td></tr>
+<tr><td><code>/api/v2/acceptance/sign</code></td><td>POST</td><td>四方签认（业主/设计/监理/施工，谁已签谁待签）</td><td>四方</td><td>20</td><td>—</td></tr>
+<tr><td><code>/api/v2/warranty/activate</code></td><td>POST</td><td>验收通过→质保 5 年自动起算</td><td>系统</td><td>20</td><td>—</td></tr>
+</tbody></table>
+<h2 id="section-13">3.7 AI 域 agent（屏 22/30/33/35/38/47，整体新建）</h2>
+<table>
+<thead><tr><th>建议端点</th><th>方法</th><th>关键入参 / 出参</th><th>权限</th><th>覆盖屏</th></tr></thead>
+<tbody>
+<tr><td><code>/api/v2/agents</code></td><td>GET</td><td>组内 2 个智能体状态/调用次数/待确认建议</td><td>项管/业主</td><td>22</td></tr>
+<tr><td><code>/api/v2/agents/actions</code></td><td>GET</td><td>agentAction 审计（输入/输出/人工确认态）</td><td>项管/ADMIN</td><td>22</td></tr>
+<tr><td><code>/api/v2/agents/{id}/confirm</code></td><td>POST</td><td>人工确认 AI 建议（pendingConfirm）</td><td>项管/业主</td><td>22</td></tr>
+</tbody></table>
+<p class="quote"><strong>架构决策提示</strong>：AI 角色是否真实接大模型（D1）、AI 写操作是否需人工确认（D2）直接决定上述端点是"编排真实模型"还是"规则引擎+模板"。阶段 0 只登记端点，不展开实现。</p>
+<h1 id="section-14">4. 发现的关键矛盾</h1>
+<p class="quote">每个矛盾都给出代码/数据证据，供技术负责人直接决策。</p>
+<h2 id="section-15">C-00 方案文档数字已过时（必须更正）</h2>
+<table>
+<thead><tr><th>方案文档原话（位置）</th><th>当前实测</th></tr></thead>
+<tbody>
+<tr><td>§四"现有平台有 2532 行测试、<strong>810 条档案、201 个账号</strong>"</td><td>测试 2534 行（接近）；<strong>档案 270 条</strong>、<strong>账号 67 个</strong>、<strong>项目组 30 个</strong></td></tr>
+<tr><td>§二"归档 810 条扁平档案"</td><td><code>archives=270</code>（30 组 × 9 类）</td></tr>
+<tr><td>§五 D4"现有 810 条档案如何归入 12 类"</td><td>同上，270 条</td></tr>
+</tbody></table>
+<p class="quote">该文档成文于 90 组时代，是<strong>90→30 基线变更前的历史数据</strong>。后续阶段引用"810/201"一律按 270/67/30 修正。</p>
+<h2 id="section-16">C-01 90 组 vs 30 组（屏 01/04/05 硬编码 90）</h2>
+<ul><li>屏 01 明写"90 组独立架构"、屏 04 标题"90 个项目组总览"、屏 05 显示"5,130 席 = 90 组 × 57"。</li><li>实测 <code>groups=30</code>（PG-001~PG-030），<code>/api/health</code> 返回 <code>groups:30</code>。</li><li><strong>结论</strong>：UI 套件的数字是演示数据的 90 组，与当前 30 组基线冲突。屏 04/05 的"总席位数""待立项 9 组/已归档 19 组"不能作为验收口径。</li></ul>
+<h2 id="section-17">C-02 57 席/组 vs 实际 7 席/组</h2>
+<ul><li>屏 05/10/11 反复出现"57 席/组"（1 管理员+1 项管+1 业主+1 设计+1 监理+1 AI 预算+1 AI 资料+25 供应商+25 劳务）。</li><li>实测 <code>groupMembers[0].memberCount=7</code>，席位字段是 ownerId/designId/supervisorId/supplierIds[2]/contractorIds[2]。</li><li><strong>且总账号 67 个（供应商仅 8、劳务仅 8）根本填不满 30 组 × 25 席</strong>——账号是跨组复用的。席位模型若要落地，必须先决策"D3 57 席固定还是浮动"以及"账号复用 vs 每组独立账号"。</li></ul>
+<p class="quote"><strong>57 席的完整明细与出处</strong>见 [<code>docs/57席编制明细_从48屏反推_20261207_v1.md</code>](57席编制明细_从48屏反推_20261207_v1.md)（2026-12-07 补）。该文列出 9 个角色的席位数、8 处引用行号，并厘清 57（人员编制）/ 13（三窗口角色位 5+4+4）/ 10（<code>memberCount</code> 当前值）三个易混数字。  <strong>D3 裁定已出</strong>（<code>阶段1可执行清单:136</code>）：<strong>固定编制，先落地</strong>；但代码尚未承载——<code>data/store.json</code> 42 键与 <code>V2_SEED_KEYS</code> 22 集合均无 <code>seat</code>。  <strong>⚠️ 修正上条 <code>memberCount=7</code></strong>：<code>auth.js:157</code> 已改为 <strong>10</strong>（M3 席位扩展 7→10）。此处 7 是 12-04 的实测值，现已过时。</p>
+<h2 id="section-18">C-03 9 类身份 vs 6 角色（且 AI 是零实现）</h2>
+<ul><li>屏 01 列出 9 类身份；<code>auth.js:3</code> <code>ROLES</code> 只有 6 个（ADMIN/OWNER/DESIGN/SUPERVISOR/SUPPLIER/CONTRACTOR）。</li><li>缺的 3 类：PROJECT_ADMIN（人工）、AI_BUDGET（AI）、AI_DOC（AI）。<strong>后两者不是加枚举能解决</strong>——需要 agentId 作为 principal 类型 + agentAction 审计 + 人工确认态。</li></ul>
+<h2 id="section-19">C-04 只读档案禁下载 vs 下载端点一律放行</h2>
+<ul><li>屏 36/39/47 明确"仅可阅读，禁止下载/转发/截图，<strong>接口层同步拦截</strong>"。</li><li>但 <code>server/index.js:130</code> 的 <code>GET /api/files/{id}/download</code> 只做可见性校验（<code>authorizeFileDownload</code> + 越权 404），<strong>对可见文件的下载一律放行</strong>，无"已冻结只读"分支。</li><li><strong>这是安全边界缺口，不只是展示缺口</strong>：阶段 2~3 落只读档案时必须在此下载端点加 <code>READONLY_FORBIDDEN</code> 分支。</li></ul>
+<h2 id="section-20">C-05 停组禁登 vs PROJECT_STATES 无 SUSPENDED + suspend 只覆盖 users</h2>
+<ul><li>屏 41 要求"未签署劳务协议→自动 STOP→未签约人员失去项目组+登录权限"。</li><li><code>auth.js:10</code> <code>PROJECT_STATES</code> 无 SUSPENDED；<code>POST /api/admin/users/{id}/suspend</code>（<code>engine.js:1645</code>）只查 <code>this.d.users</code>（6 条），<strong>67 个 groupAccounts 池账号无法被停用</strong>，且 <code>principal()</code> 从 groupAccounts 登录后不查 suspend 状态。</li><li>意味着当前"停组禁登"对 67 个业务账号<strong>完全无效</strong>。</li></ul>
+<h2 id="section-21">C-06 12 类归档包 vs 9 类档案类型 + acceptance 权限冲突</h2>
+<ul><li>屏 09/14 要求 12 类归档包；<code>ARCHIVE_TYPES</code> 只有 9 类（<code>auth.js:207</code>）。</li><li>更严重的权限冲突：<code>ARCHIVE_MATRIX</code> 中 <code>acceptance</code>（竣工验收单）<strong>仅 ADMIN 可读</strong>（<code>auth.js:237</code>，OWNER/SUPERVISOR 全 null），但屏 20 角色是"业主/监理"且要签认四方签认单、屏 09/14 项目管理员要查"缺四方签认单"。<strong>现有 ACL 与 48 屏要求直接矛盾</strong>，需要重定义 acceptance 的读写角色。</li></ul>
+<h2 id="section-22">C-07 三档预算 + 四段占比 vs 平铺 budgets</h2>
+<ul><li>屏 28/29/30/33 的三档 TIERS、四段占比（14/20/39/27）、拆分比例（材料 50–55/劳务 38–43/辅材 7%）——<code>budgets</code> 集合只有 <code>projectId/category/planned/actual/note</code>（<code>engine.js:44</code>），<strong>无档位、无占比、无拆分结构</strong>。</li></ul>
+<h2 id="section-23">C-08 版本锁定 vs PUT 可覆盖版本</h2>
+<ul><li>屏 17 要求"图纸锁定后 DV-v3 不可覆盖，新版本另起版本号"。</li><li>现有 <code>POST /api/archives</code> 只做 <code>(projectId,type,title,version)</code> 四元组去重（409 DUPLICATE_ARCHIVE），<strong><code>PUT /api/archives/{id}</code> 可直接改 <code>version</code> 字段覆盖</strong>，无 locked 字段。锁定规则无法保证。</li></ul>
+<h2 id="section-24">C-09 屏 01「9 类」与屏 46「8 类」自相矛盾</h2>
+<ul><li>屏 01 列 9 类身份（含平台管理员）；屏 46 矩阵是"8 类角色 × 5 窗口"（不含平台管理员）。</li><li>这是套件内部口径差异，映射时需明确：<strong>平台管理员是平台域主体，不进项目窗口矩阵</strong>；窗口矩阵 8 类 = 9 类去掉平台管理员。建议阶段 1 落库时把"9 类身份"与"8 类窗口角色"作为两个独立枚举，不要混成一个 ROLES。</li></ul>
+<h2 id="section-25">C-10 窗口席位隔离 vs 现有可见性模型</h2>
+<ul><li>屏 34/37 明写"仅 业主·供应商·AI 预算·AI 资料 可见，其他角色无权限"，是三窗口<strong>物理隔离</strong>。</li><li>现有可见性 = <code>designatedMembers</code>（本组指定成员）+ <code>archives type ACL</code>，SUPPLIER 能看到本组所有 material_contract（不限"对应供应商"），没有"窗口席位"这层。要落地窗口隔离需新增一层 window_acl。</li></ul>
+<h1 id="section-26">附：48 屏提取方法（可复核）</h1>
+<ul><li>UI 套件为单文件 <code>index.html</code>（247KB），每屏结构 <code>&lt;div class="unit-head"&gt;&lt;span class="unit-no"&gt;NN&lt;/span&gt;&lt;span class="unit-title"&gt;…&lt;/span&gt;&lt;span class="unit-role"&gt;…&lt;/span&gt;&lt;/div&gt;</code>。</li><li>用 <code>re.split('‹div class="unit-head"›')</code> 拆出 49 段（48 屏 + 头部），逐段提取 <code>unit-no/unit-title/unit-role</code> 与去标签文本，得到 48 条元数据与每屏正文。</li><li>屏号 01–48 连续无缺失；第 46 屏为 8 角色 × 5 窗口权限矩阵，第 48 屏为三色灯判定规则（设计稿原述：≥100% 绿 / 80–99% 黄 / ＜80% 红）。</li></ul>
+<p><em>本文件为阶段 0 交付物。端点清单全部来自逐行读代码 + 运行中服务实测，未据文档推断；文档中的过时数字已在上文 C-00 明确标注。未改动任何业务代码与 UI 套件文件。</em></p>
+</section>
+</body>
+</html>
