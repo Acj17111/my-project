@@ -32,6 +32,9 @@ import * as TakeoffAdapter from './takeoff_adapter.js';
 // 条目级 AI 生成受控适配层（T5 立项 TC-T5-20261222-01：开关默认关 + 注入契约 + 脱敏 + 规则校验兜底；
 // 纯函数只读库，不联网、不读 env、不 import engine；唯一 import 是 budget_items.js，无循环依赖）
 import * as AiItemGenerator from './ai_item_generator.js';
+// 图纸工程量受控导入适配层（T6 立项 TC-T6-20261222-01：默认不执行、不联网、不硬编码源；
+// 纯函数只读库，不 import engine，无循环依赖；只产出 measuredQty 更新清单）
+import * as BudgetImportAdapter from './budget_import_adapter.js';
 import * as BudgetFee from './budget_fee.js';
 // AI 资料员定时工作流（纯函数：解析例会协定 / 生成两张图表 / 生成协调提示）
 //
@@ -8523,6 +8526,56 @@ export class OpsEngine {  /**
       return ctx.ok({
         created: created.length, skipped: skipped.length, items: created, source: 'ai',
         note: 'AI 预算员按档位模板规则生成（无 LLM）；已存在的同名同 spec 条目跳过',
+      });
+    }
+
+    // POST /api/v2/budget/books/{id}/items/import-measured —— 图纸工程量受控导入（T6 · 试点方案 A）
+    //
+    // 【受控契约】默认关闭：必须显式 execute:true + 调用方注入 csvText（图纸工程量导出文本），
+    //   本端点不联网、不读文件、不硬编码数据源；解析与行映射由 BudgetImportAdapter 纯函数完成。
+    //   只就地改 measuredQty（+ updatedAt/updatedBy），不碰 quantity / unitPrice / amount；
+    //   可回滚：不调用本端点即回到「未量测」现状（无 measuredQty → 不追加 C13）。
+    //   【权限】与 split/items 同口径（budgetSplitGate）+ 只读边界（K9/K10）+ 审计
+    //   BUDGET_ITEMS_MEASURED_IMPORTED；不写 agentCalls（条目级数据导入，不是 AI 对话动作）。
+    let bwImportMeasured = m(/^\/api\/v2\/budget\/books\/([A-Za-z0-9_-]+)\/items\/import-measured$/);
+    if (bwImportMeasured && method === 'POST') {
+      const g = budgetSplitGate(bwImportMeasured[1]);
+      if (g.err) return g.err;
+      const { book } = g;
+      const ro = BudgetItems.bookItemsReadonly(book);
+      if (ro) return ctx.fail(409, ro.code, ro.message);
+      const body = ctx.body || {};
+      if (body.execute !== true) {
+        return ctx.fail(400, 'IMPORT_DISABLED', '受控导入默认关闭，须显式传 execute:true 与 csvText');
+      }
+      const items0 = Array.isArray(this.d.budgetItems) ? this.d.budgetItems : [];
+      const bookItems = items0.filter((x) => x && String(x.bookId) === String(book.id));
+      const r = BudgetImportAdapter.executeMeasuredImport({
+        csvText: body.csvText, items: bookItems, execute: body.execute, opts: body.opts || {},
+      });
+      if (!r.executed) {
+        return ctx.fail(400, r.reason, (r.errors || []).join('；') || '受控导入未执行');
+      }
+      const at = this.now();
+      const by = ctx.p.userId;
+      const byId = new Map();
+      for (const it of items0) if (it && it.id != null) byId.set(String(it.id), it);
+      const updated = [];
+      for (const u of r.updates) {
+        const pos = items0.indexOf(byId.get(u.itemId));
+        if (pos < 0) continue;
+        const cur = items0[pos];
+        items0[pos] = { ...cur, measuredQty: u.measuredQty, updatedAt: at, updatedBy: by };
+        updated.push({ itemId: u.itemId, measuredQty: u.measuredQty, beforeMeasuredQty: u.beforeMeasuredQty });
+      }
+      this.audit('BUDGET_ITEMS_MEASURED_IMPORTED', ctx.p, book.id, JSON.stringify({
+        bookId: book.id, updated: updated.length, skipped: r.skipped.length,
+        items: updated.map((u) => u.itemId),
+      }));
+      this.flush();
+      return ctx.ok({
+        applied: updated.length > 0, bookId: book.id, updated, skipped: r.skipped,
+        measuredCount: r.plan.measuredCount, threshold: r.plan.threshold, deviations: r.plan.deviations,
       });
     }
 
