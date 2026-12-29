@@ -281,9 +281,9 @@ code {
 <tr><td>6</td><td>可回滚</td><td>✅ 满足</td><td>不接数据源即回到「未量测」现状</td></tr>
 <tr><td>7</td><td>有验收标准</td><td>✅ 满足</td><td>本文 §六</td></tr>
 <tr><td>8</td><td>工作量评估</td><td>✅ 已估</td><td>本文 §五</td></tr>
-<tr><td>9</td><td><strong>数据源 + 口径 + 负责人</strong></td><td>⬜ <strong>数据源/口径待业务提供</strong>（审批已过，项目可启动但前置未齐）</td><td>见 §七 P2/P4</td></tr>
+<tr><td>9</td><td><strong>数据源 + 口径 + 负责人</strong></td><td>✅ <strong>已满足</strong>（2026-12-29 试点方案 A 书面结论）</td><td>见 §七 P2/P4 与审批记录</td></tr>
 </tbody></table>
-<p><strong>结论</strong>：技术就绪；<strong>前置依赖是「业务提供权威数据源 + 口径裁决」</strong>，缺它无法开工。</p>
+<p><strong>结论</strong>：技术就绪；P2/P4 已于 2026-12-29 按试点方案 A 给出书面结论，⑤ 实施已启动。</p>
 <h1 id="section-10">四、立项流程（标准 6 步，本次所处位置）</h1>
 <table class="code"><tbody><tr><td>
 ① 需求提出 ──→ ② 设计稿 ──→ ③ 立项申请（本文件） ──→ ④ 立项审批 ──→ ⑤ 实施 ──→ ⑥ 验收
@@ -295,8 +295,8 @@ code {
 <tr><td>② 设计稿</td><td>数据源契约 + 受控导入 + 口径</td><td>本文 §二 可视为最小设计</td><td>✅ 本次完成（轻量）</td></tr>
 <tr><td>③ <strong>立项申请</strong></td><td>本文件</td><td><code>docs/T6跨外部勾稽立项申请_20261222_v1.md</code></td><td>✅ 本次完成</td></tr>
 <tr><td>④ <strong>立项审批</strong></td><td>用户/负责人拍板：批准 / 退回改 / 暂缓</td><td>审批结论</td><td>✅ <strong>已批准</strong>（2026-12-23，见 §七）</td></tr>
-<tr><td>⑤ 实施</td><td>按 §二 实施清单</td><td>代码 + 测试</td><td>⬜ 未开始</td></tr>
-<tr><td>⑥ 验收</td><td>按 §六 验收清单逐条过</td><td>验收结论</td><td>⬜ 未开始</td></tr>
+<tr><td>⑤ 实施</td><td>按 §二 实施清单</td><td>代码 + 测试</td><td>✅ 已完成（<code>shared/budget_import_adapter.js</code>、<code>shared/engine.js</code> 受控导入端点、<code>tests/test_budget_import_v2.mjs</code>）</td></tr>
+<tr><td>⑥ 验收</td><td>按 §六 验收清单逐条过</td><td>验收结论</td><td>⬜ 待用户验收（A1–A7 自动化测试 7/7 PASS，预算相关 363/363 通过）</td></tr>
 </tbody></table>
 <h2 id="section-11">4.1 各步「准入 / 准出」</h2>
 <table>
@@ -345,20 +345,20 @@ code {
 <thead><tr><th>#</th><th>待确认项</th><th>建议</th><th>结论</th><th>影响</th></tr></thead>
 <tbody>
 <tr><td>P1</td><td><strong>是否批准立项</strong></td><td>批准</td><td>✅ <strong>批准</strong></td><td>决定是否进入实施</td></tr>
-<tr><td>P2</td><td>权威数据源是哪个</td><td>业务指定（图纸工程量 / 现场实测 / 结算回传）</td><td>⬜ 仍待确认（业务前置，缺它不开工）</td><td>前置依赖，缺它不开工</td></tr>
+<tr><td>P2</td><td>权威数据源是哪个</td><td>业务指定（图纸工程量 / 现场实测 / 结算回传）</td><td>✅ <strong>试点方案 A：图纸工程量</strong>（设计/预算系统导出 CSV/XLSX）</td><td>数据源契约：<code>itemId,bookId,listKey,seq,name,unit,quantity,measuredQty,remark</code></td></tr>
 <tr><td>P3</td><td>口径谁定（偏差公式/阈值）</td><td>沿用 <code>C13</code> 5% 默认、可覆盖</td><td>✅ 按建议采纳</td><td>影响 §二 ④</td></tr>
-<tr><td>P4</td><td>谁填 measuredQty</td><td>业务/外部回传</td><td>⬜ 仍待确认（业务前置）</td><td>影响 §二 ①</td></tr>
+<tr><td>P4</td><td>谁填 measuredQty</td><td>业务/外部回传</td><td>✅ <strong>造价工程师按预算书导入</strong>（受控导入端点 <code>POST /api/v2/budget/books/{id}/items/import-measured</code>，默认关）</td><td>影响 §二 ①</td></tr>
 <tr><td>P5</td><td>负责人（谁批、谁验收）</td><td>用户（你）</td><td>✅ 用户批 + 用户验收</td><td>流程完整性</td></tr>
 </tbody></table>
 <h2 id="section-16">审批记录（立项结论落此处）</h2>
 <p>（格式：日期｜结论｜审批人｜备注）</p>
-<ul><li>2026-12-23｜<strong>批准</strong>（TC-T6-20261222-01）｜用户（项目主理人）｜用户确认「T4/T5/T6 都批」；P3 按建议采纳（沿用 C13 5% 默认、可覆盖）、P5 用户批 + 用户验收；<strong>P2（权威数据源）与 P4（谁填 measuredQty）为业务前置，仍待业务提供，缺它不开工</strong>（见 §三 第 9 条）。批准后进入 §四 第 ⑤ 步实施。</li></ul>
+<ul><li>2026-12-23｜<strong>批准</strong>（TC-T6-20261222-01）｜用户（项目主理人）｜用户确认「T4/T5/T6 都批」；P3 按建议采纳（沿用 C13 5% 默认、可覆盖）、P5 用户批 + 用户验收；<strong>P2（权威数据源）与 P4（谁填 measuredQty）为业务前置，仍待业务提供，缺它不开工</strong>（见 §三 第 9 条）。批准后进入 §四 第 ⑤ 步实施。</li><li>2026-12-29｜<strong>P2/P4 书面结论（试点方案 A）</strong>｜用户（项目主理人）｜P2 权威源＝图纸工程量（设计/预算系统导出 CSV/XLSX）；P4 填报人＝造价工程师按预算书导入，受控端点默认关、须显式 <code>execute:true</code> 且只写 <code>measuredQty</code>；不联网、不硬编码、不自造数据源。 §三 第 9 条转「已满足」，正式进入 §四 第 ⑤ 步实施。</li></ul>
 <p class="quote"><strong>口径</strong>：本条「已批准」= <strong>P1 批准立项</strong>（进入实施）；P2–P5 中标为「按建议采纳」的按建议执行，标为「仍待确认」的<strong>不随批准自动视为已定</strong>，实施前/开工前仍需对应方给出结论。</p>
 <h1 id="section-17">八、相关文档</h1>
 <ul><li><code>docs/AI预算员边界复核立项_20261220_v1.md</code>（裁决 3 原始定义）</li><li><code>docs/AI预算员后续工作范围与目标说明_20261222_v1.md</code> §3.2（T6 状态）</li><li><code>docs/清单条目查漏_O2立项申请_20261218_v1.md</code>（立项申请范式）</li><li><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code> §3</li></ul>
 <p><strong>生成时间</strong>：2026-12-22</p>
-<p><strong>申请状态</strong>：✅ <strong>已批准</strong>（2026-12-23，见 §七 审批记录；「已批准」= P1 批准立项，P2–P5 的待确认项不随之自动视为已定）</p>
-<p><strong>实施状态</strong>：未开始（审批已通过，待进入 §四 第 ⑤ 步）</p>
+<p><strong>申请状态</strong>：✅ <strong>已批准</strong>（2026-12-23 P1 批准立项；2026-12-29 P2/P4 书面结论落定，见 §七 审批记录）</p>
+<p><strong>实施状态</strong>：✅ ⑤ 已完成（2026-12-29：<code>shared/budget_import_adapter.js</code> 受控导入适配层 + <code>shared/engine.js</code> 端点 <code>POST /api/v2/budget/books/{id}/items/import-measured</code> + <code>tests/test_budget_import_v2.mjs</code> A1–A7 7/7 PASS）；⑥ 待用户验收</p>
 <p><strong>本文不含代码改动</strong>，仅为立项申请 + 流程定义</p>
 </section>
 </body>

@@ -198,7 +198,7 @@ code {
 <tbody>
 <tr><td>文档日期</td><td>2026-12-29</td></tr>
 <tr><td>范围</td><td>AI 预算员（<code>AI_BUDGET</code>）已完成功能、进行中/待前置模块、尚未开始部分、主要瓶颈与风险、可执行推进建议</td></tr>
-<tr><td>核对基线</td><td><code>HEAD = origin/main</code>，工作区干净；预算相关测试 <strong>356/356 通过</strong></td></tr>
+<tr><td>核对基线</td><td><code>HEAD = origin/main</code>，工作区干净；预算相关测试 <strong>363/363 通过</strong>（含 T6 A1–A7 7 项）</td></tr>
 <tr><td>主要依据</td><td><code>docs/AI预算员现阶段及后续工作计划_20261220_v1.md</code>、<code>docs/AI预算员计划_进度总结_T1-T6_20261221_v1.md</code>、<code>docs/AI预算员后续工作范围与目标说明_20261222_v1.md</code>、<code>docs/T4算量执行立项申请_20261222_v1.md</code>、<code>docs/T5条目级AI生成立项申请_20261222_v1.md</code>、<code>docs/T6跨外部勾稽立项申请_20261222_v1.md</code>、<code>docs/T6阻塞说明_P2P4_20261225_v1.md</code>、<code>docs/MEMORY_精简后_20261225_v1.md</code></td></tr>
 </tbody></table>
 <h1 id="section-1">一、已完成的功能</h1>
@@ -215,26 +215,26 @@ code {
 <tr><td>质量门禁</td><td>预算相关测试现 356/356；v2api 75/75、comment 72/72、pre-push 8 组每次全过</td><td>本次实测</td></tr>
 </tbody></table>
 <h1 id="section-2">二、进行中 / 有明确前置未闭环</h1>
-<ol><li><strong>T5 · P2 LLM 提供方与模型</strong>：立项已批、默认关版本已实施验收，但「用哪家模型、成本如何」仍待产品/成本确定；当前走规则式生成（<code>source:'ai'</code>），<strong>不产生真实 LLM 调用</strong>。</li><li><strong>T6 · 跨外部勾稽实施</strong>：立项已批（P1 已批准立项、P3 按建议采纳「沿用 C13 5% 默认、可覆盖」、P5 用户批 + 用户验收），但<strong>实施未开始</strong>，卡在 P2（权威数据源）与 P4（谁填 <code>measuredQty</code>、谁校验、怎么回传）。代码侧 <code>measuredQty</code> 字段、C13 判据、T4 <code>backfill</code> 回填通道已就绪，屏 33 卡片现为「未量测」。</li></ol>
+<ol><li><strong>T5 · P2 LLM 提供方与模型</strong>：立项已批、默认关版本已实施验收，但「用哪家模型、成本如何」仍待产品/成本确定；当前走规则式生成（<code>source:'ai'</code>），<strong>不产生真实 LLM 调用</strong>。</li><li><strong>T6 · 跨外部勾稽实施</strong>：2026-12-29 已按<strong>试点方案 A</strong> 拿到 P2/P4 书面结论（P2 权威源＝图纸工程量 CSV/XLSX；P4 造价工程师按预算书导入），⑤ 实施已完成（<code>shared/budget_import_adapter.js</code> 受控导入适配层 + <code>POST /api/v2/budget/books/{id}/items/import-measured</code> 默认关端点 + <code>tests/test_budget_import_v2.mjs</code> A1–A7 7/7 PASS）；<strong>⑥ 待用户验收</strong>。</li></ol>
 <h1 id="section-3">三、尚未开始</h1>
-<ul><li><strong>T6 受控导入适配层 + A1–A7 测试 + ⑥ 验收</strong>：需 P2/P4 书面结论后才能开工，硬约束「不联网、不硬编码、不自造数据源」。</li><li><strong>T5 真实 LLM 生成接入</strong>：默认关开关打开前的模型选型、成本评估与脱敏复验。</li><li><strong>文档侧 5 条转换问题（12-22 记录，12-25 已闭环）</strong>：原为 workbuddy-docx 5.13.2 引擎吞 <code>${...}</code> 与 <code>\[...\]</code>（其中 3 条预算员相关：<code>AI预算员操作说明_v3/v4</code>、<code>预算窗口数据模型设计</code>）；12-25 WPS 迁移已按同源 md 用 <code>md_to_docx_simple_20261222.py</code> 批量重生成 219 份 docx，最终 219 PASS / 0 WARN / 0 FAIL，5 份正文特征串均完整保留，不再等待插件方修复，不计入当前未开始工作。</li></ul>
+<ul><li><strong>T6 ⑥ 用户验收</strong>：⑤ 实施与 A1–A7 自动化测试已完成；待用户在真实预算书上按试点方案 A 导入图纸工程量 CSV 并确认 C13 判红/阈内结果（端点默认关，须显式 <code>execute:true</code>，不联网、不硬编码、不自造数据源）。</li><li><strong>T5 真实 LLM 生成接入</strong>：默认关开关打开前的模型选型、成本评估与脱敏复验。</li><li><strong>文档侧 5 条转换问题（12-22 记录，12-25 已闭环）</strong>：原为 workbuddy-docx 5.13.2 引擎吞 <code>${...}</code> 与 <code>\[...\]</code>（其中 3 条预算员相关：<code>AI预算员操作说明_v3/v4</code>、<code>预算窗口数据模型设计</code>）；12-25 WPS 迁移已按同源 md 用 <code>md_to_docx_simple_20261222.py</code> 批量重生成 219 份 docx，最终 219 PASS / 0 WARN / 0 FAIL，5 份正文特征串均完整保留，不再等待插件方修复，不计入当前未开始工作。</li></ul>
 <h1 id="section-4">四、主要瓶颈与风险</h1>
 <table>
 <thead><tr><th>级别</th><th>瓶颈 / 风险</th><th>说明</th></tr></thead>
 <tbody>
-<tr><td>P0</td><td>T6 的 P2/P4 业务前置</td><td>数据源与填报责任属业务口径，技术不能单方拍板；结果：C13 永不触发、跨外部勾稽的<strong>业务吞吐 = 0</strong>（不是并发/性能问题，T6 阻塞说明已明确）。强行自造数据源会违反受控适配层硬约束</td></tr>
+<tr><td>P0</td><td>T6 ⑥ 用户验收与真实数据导入</td><td>P2/P4 已按试点方案 A 落定、⑤ 已实施；剩余风险是真实图纸工程量 CSV 的行键映射与 5% 边界口径需在真实预算书上确认（自动化测试 7/7 PASS，预算相关 363/363 通过）。端点默认关、不联网不硬编码</td></tr>
 <tr><td>P1</td><td>T5 模型与成本未定</td><td>长期挂起会让「默认关」变成事实上的永久关闭，AI 生成只停留在档位模板规则式</td></tr>
-<tr><td>P2</td><td>文档口径漂移</td><td>12-21「已交付≠批准执行」、12-23「P1 批准立项」、12-24「T4/T5 实施验收」三代口径并存；只看旧文档会误判 T4/T5 未开工。T4/T5 立项申请 §四 ⑤/⑥ 已勾选完成，仅 T6 §四 ⑤/⑥ 为未开始，连同 T5/T6 未决 P 项需按最新口径同步</td></tr>
+<tr><td>P2</td><td>文档口径漂移</td><td>12-21「已交付≠批准执行」、12-23「P1 批准立项」、12-24「T4/T5 实施验收」、12-29「T6 P2/P4 试点方案 A + ⑤ 实施完成」多代口径并存；只看旧文档会误判 T4/T5/T6 未开工。立项申请 §四 ⑤ 均已勾选完成，仅 T6 ⑥ 与 T5 P2 待定需按最新口径同步</td></tr>
 <tr><td>P2</td><td>宿主注入链路回归风险</td><td>T4/T5 依赖外部 async runner/generator，<code>--quick</code> 只查 S1–S2 不算数；已靠 pre-push 第 8 组兜底，但任何注入/异步改动必须跑完整 S1–S7</td></tr>
 <tr><td>P3</td><td>质量基线与运维</td><td>改 <code>shared/budget_*.js</code> / <code>engine.js</code> 后必须复跑预算测试；服务为 cloud 模式，改云端数据后须重启才生效；12-22 的 5 条 docx 转换问题已于 12-25 闭环，不再依赖外部插件</td></tr>
 </tbody></table>
 <h1 id="section-5">五、可操作建议</h1>
 <h2 id="section-6">5.1 任务优先级（先解阻塞，再扩能力）</h2>
-<ol><li><strong>P0｜闭合 T6 P2/P4</strong>：把 <code>docs/T6阻塞说明_P2P4_20261225_v1.md</code> §九「一句话问法」发业务方，用 A 图纸工程量 / B 现场实测 / C 结算回传三选一 + 责任人/校验人/回传方式，拿到书面结论后回写 <code>T6跨外部勾稽立项申请_20261222_v1.md</code> §七，再进 ⑤ 实施（数据源契约 → 受控导入适配层 → A1–A7 测试 → ⑥ 验收）。若业务短期无法拍板，建议明确选 A（图纸工程量 + 造价工程师按预算书导入）作为默认试点，最小输入只是一份带行键映射的 CSV/XLSX，可在不联网的前提下闭环。</li><li><strong>P1｜给 T5 P2 设决策截止</strong>：若近期无 LLM 预算/选型结论，正式把 T5 记为「维持规则式生成、LLM 暂不引入」，关闭悬置项，避免长期占用排期；有结论后再按 O2 范式补立项与 QA 复验。</li><li><strong>P2｜T4/T5 默认关版本做运营验收</strong>：验证外部 runner 注入与审计链路在真实预算书上可用，保持 <code>verify:injection</code> 完整模式为每次改动前置门禁。</li></ol>
+<ol><li><strong>P0｜T6 ⑥ 用户验收</strong>：按试点方案 A 用英文契约版 CSV 模板（<code>T6图纸工程量导入模板_20261229.csv</code>，表头 <code>itemId,bookId,listKey,seq,name,unit,quantity,measuredQty,remark</code>）在真实预算书上显式 <code>execute:true</code> 调用 <code>POST /api/v2/budget/books/{id}/items/import-measured</code>，核对 A1–A7（含 5% 边界口径）；验收通过后回写立项申请 §六/§四 ⑥ 与进度文档。</li><li><strong>P1｜给 T5 P2 设决策截止</strong>：若近期无 LLM 预算/选型结论，正式把 T5 记为「维持规则式生成、LLM 暂不引入」，关闭悬置项，避免长期占用排期；有结论后再按 O2 范式补立项与 QA 复验。</li><li><strong>P2｜T4/T5 默认关版本做运营验收</strong>：验证外部 runner 注入与审计链路在真实预算书上可用，保持 <code>verify:injection</code> 完整模式为每次改动前置门禁。</li></ol>
 <h2 id="section-7">5.2 协作流程优化</h2>
-<ul><li><strong>一张真相表</strong>：以「任务｜提交 hash｜验收命令｜QA 复验结论」为唯一状态口径（项目既有铁律「状态只认 git 提交」），把 12-21/12-23/12-24 三代口径在新表统一，消除文档漂移。</li><li><strong>拆开「立项批准」与「前置齐备」</strong>：T4/T5/T6 已验证「P1 批准 ≠ P2–P5 自动已定」；每个未决项固定写清「谁拍板 / 最小输入 / 验收标准」，避免再次出现「批了却不能开工」。</li><li><strong>门禁复用</strong>：改动 <code>shared/</code> 后固定跑「预算测试 356 项 + <code>verify:injection</code> 完整模式 + pre-push 8 组」，cloud 数据改动后重启服务再验。</li></ul>
+<ul><li><strong>一张真相表</strong>：以「任务｜提交 hash｜验收命令｜QA 复验结论」为唯一状态口径（项目既有铁律「状态只认 git 提交」），把 12-21/12-23/12-24 三代口径在新表统一，消除文档漂移。</li><li><strong>拆开「立项批准」与「前置齐备」</strong>：T4/T5/T6 已验证「P1 批准 ≠ P2–P5 自动已定」；每个未决项固定写清「谁拍板 / 最小输入 / 验收标准」，避免再次出现「批了却不能开工」。</li><li><strong>门禁复用</strong>：改动 <code>shared/</code> 后固定跑「预算测试 363 项 + <code>verify:injection</code> 完整模式 + pre-push 8 组」，cloud 数据改动后重启服务再验。</li></ul>
 <h2 id="section-8">5.3 消除阻塞的关键动作</h2>
-<p>当前唯一硬阻塞是 T6 的 P2/P4 一页纸确认，其余工程侧均已就绪；推动业务方书面回答这两个问题，即可把 T6 从「有字段、有判据、无数据」推进到可用状态。</p>
+<p>T6 的 P2/P4 前置已按试点方案 A 闭合、⑤ 实施与 A1–A7 自动化验证均已完成；当前剩余动作是用户在真实预算书上做 ⑥ 验收，T5 P2（LLM 提供方/模型）仍待产品成本决策。</p>
 <h1 id="section-9">六、状态口径与两类哈希规则</h1>
 <p>当前状态：<code>HEAD = origin/main</code>，工作区干净（状态声明用符号表达，不写死 hash）。</p>
 <p>本文哈希分两类：第一节中的提交哈希为被记录范围的提交标识，属历史事实，固定不变；第六节的状态声明用符号表达，不写死 hash。</p>
