@@ -182,6 +182,8 @@ code {
 </li>
 <li><a href="#section-5">四、二次补录核对（d65dec6，补录 8498e97）</a><span class="toc-pg">1</span>
 </li>
+<li><a href="#section-6">五、CI 状态口径差异说明（「无 SKIP」适用范围）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -223,6 +225,12 @@ code {
 <tr><td>⑥</td><td>已在 <code>origin/main</code> 历史</td><td>✓</td></tr>
 </tbody></table>
 <p class="quote">自指轮停链说明：本节记录 d65dec6 的补录结论后，本次追加与三件套同步所产生的新 CI 报告按仓库自指轮规则入库即止，不再递归记录其自身补录结论。</p>
+<h1 id="section-6">五、CI 状态口径差异说明（「无 SKIP」适用范围）</h1>
+<p>具体差异项与原因</p>
+<p>差异项：「无 SKIP」</p>
+<p>实测：ci-8bb599f.json 含 1 项 SKIP（docs 组，blocking: true、fix: ""）；ci_verify_all --skip-all 第③项「推送后校验（HEAD~1..HEAD）」亦为「通过 6 / 失败 0 / 跳过 1」</p>
+<p>原因：8bb599f 与 a86cea6 均只改 docx/pdf/中间 HTML 或 CI 报告，未改 docs/*.md 源文件；按仓库统一 docs 组 SKIP 口径为预期行为，非阻断。ci-8498e97.json 本身才是 7/0/0、无任何 SKIP</p>
+<p>结论：若「无 WARN、FAIL 或 SKIP」仅指 ci-8498e97.json 的 7 项，则完全成立；若指 d65dec6 的两份报告或当前 HEAD 校验，则存在上述 1 处预期 SKIP（docs 组），其余全部一致，无异常或遗漏。</p>
 </section>
 </body>
 </html>
