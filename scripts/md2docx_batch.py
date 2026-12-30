@@ -706,7 +706,7 @@ def _rewrite_html_toc_pages(html_path, pages):
     """
     if not pages:
         return 0
-    with open(html_path, encoding='utf-8', newline='') as f:
+    with open(html_path, encoding='utf-8', newline=None) as f:
         h = f.read()
     n = 0
     for anc, pg in pages.items():

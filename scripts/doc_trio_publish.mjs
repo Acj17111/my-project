@@ -91,11 +91,12 @@ if (!fs.existsSync(path.join(ROOT, pdf))) fail('md2pdf', `未生成 ${pdf}`);
 say('[3/5] HTML → CRLF');
 const hp = path.join(ROOT, html);
 if (fs.existsSync(hp)) {
-  const raw = fs.readFileSync(hp, 'utf8');
-  const norm = raw.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
-  if (norm !== raw) fs.writeFileSync(hp, norm, 'utf8');
+  // 行尾归一：先把所有 CR/LF 折叠成 LF，再统一为 CRLF（避免 \r\r\n 这种重复 CR）。
+  const raw = fs.readFileSync(hp, 'utf8').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const norm = raw.replace(/\n/g, '\r\n');
+  if (norm !== fs.readFileSync(hp, 'utf8')) fs.writeFileSync(hp, norm, 'utf8');
   const tail = fs.readFileSync(hp, 'utf8');
-  if (/\r\n/.test(tail) === false) fail('html-eol', 'HTML 行尾仍非 CRLF');
+  if (/\r\n/.test(tail) === false || /\r\r\n/.test(tail)) fail('html-eol', 'HTML 行尾归一失败（非 CRLF 或含 \\r\\r\\n）');
 } else {
   say(`[WARN] 未找到中间 HTML: ${html}`);
 }
@@ -114,9 +115,10 @@ const files = [docx, pdf, html].filter((f) => fs.existsSync(path.join(ROOT, f)))
 if (!DRY) {
   say('[5/5] git add');
   for (const f of files) {
-    const r = /^output\//.test(f)
-      ? sh('git', ['add', '-f', '--', f])
-      : sh('git', ['add', '--', f]);
+    const rel = f.split(path.sep).join('/');
+    const r = /^output\//.test(rel)
+      ? sh('git', ['add', '-f', '--', rel])
+      : sh('git', ['add', '--', rel]);
     if (r.code !== 0) fail('git add', r.err || r.out || f);
   }
   const st = sh('git', ['status', '--porcelain', '--', ...files]);
