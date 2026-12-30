@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>提交说明｜T5 P2 材料包示例清空与待补状态记录（2026-12-30）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">提交说明｜T5 P2 材料包示例清空与待补状态记录（2026-12-30）</p>
+<p class="cover-meta">编制日期：2026-12-30</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、提交链（共 3 笔）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、文档内容摘要</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、CI 报告明细</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、验证汇总</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">仓库：<code>D:/workbuddy/2026-11-13-19-31-51</code>（<code>main</code>） 本轮提交链末笔：<code>c92e5628319c4a13e08a07cb8cb2dc2d99757b68</code>（工作区干净、待入库报告 0 份）；本次说明入库后 HEAD 以当前 main 为准，不写死后续哈希。 说明：本次仅入库「示例清空与待补状态」的说明文档及三件套，未改动业务代码、默认关基线、确认表与仓库外材料。</p>
+<h1 id="section-1">一、提交链（共 3 笔）</h1>
+<table>
+<thead><tr><th>顺序</th><th>提交 SHA</th><th>提交信息</th><th>改动文件</th><th>行数</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>7cf4f1f456decf5e4d8ed98d27757ac62ee56c8d</code></td><td><code>docs(budget): 记录 T5 P2 材料包示例清空与待补状态</code></td><td><code>docs/T5_P2确认材料包_示例清空与待补状态_20261230_v1.md</code>（新增）</td><td>15+</td></tr>
+<tr><td>2</td><td><code>3decf585833a677a79952048bb451bdce1ac39e6</code></td><td><code>docs(budget): 同步示例清空与待补状态 docx/pdf/中间 HTML</code></td><td><code>docs/T5_P2确认材料包_示例清空与待补状态_20261230_v1.docx</code>、<code>...pdf</code>（新增，二进制）；<code>output/md2docx/T5_P2确认材料包_示例清空与待补状态_20261230_v1.html</code>（新增）</td><td>181+</td></tr>
+<tr><td>3</td><td><code>c92e5628319c4a13e08a07cb8cb2dc2d99757b68</code></td><td><code>ci: 入库 3decf58、7cf4f1f 推送后校验报告（2 份）</code></td><td><code>output/post_push/ci-3decf58.json</code>、<code>ci-7cf4f1f.json</code>（新增）</td><td>170+</td></tr>
+</tbody></table>
+<p>合计 6 个新增文件、0 修改、0 删除；严格遵循「先 md 提交 → 后 docx/pdf/中间 HTML → push → 补录 CI 报告」的自指轮停链。</p>
+<h1 id="section-2">二、文档内容摘要</h1>
+<p><code>docs/T5_P2确认材料包_示例清空与待补状态_20261230_v1.md</code>（及同名三件套）逐字保真记录：</p>
+<ul><li><code>T5_39处待填清单_20261230.xlsx</code>：F2、G3、H4 三格内容清空（不动样式与其余单元格）；汇总公式实测「合计 39 处；已填回答 0 处；示例标记 0」。</li><li><code>T5_P2-1至P2-7确认材料包_20261230.docx</code>：三处示例还原为原 <code>【待填：…】</code> 占位；<code>【待填】</code> 39 处、示例标记 0；14 张表、10 节、WPS 兼容 1 PASS / 0 WARN / 0 FAIL。</li><li>其余 36 行、表头、列宽、样式、筛选、冻结、汇总公式与占位原文/备注列均未变；仓库工作区干净，默认关基线不变。</li><li>说明：表格编辑子代理回读时遇「Document backup turn has ended」拦截，已通过只读文件校验独立确认三格为空与汇总值 0。</li></ul>
+<p>文首口径「HEAD 以当前 main 为准，不写死后续哈希」；正文中的 <code>45c136c</code> 为核对时点历史证据值。</p>
+<h1 id="section-3">三、CI 报告明细</h1>
+<table>
+<thead><tr><th>报告</th><th>对应提交</th><th>ok</th><th>summary</th><th>7 项结果</th></tr></thead>
+<tbody>
+<tr><td><code>ci-7cf4f1f.json</code>（84 行）</td><td><code>7cf4f1f</code></td><td>true</td><td><code>pass 7 / fail 0 / skip 0 / blockingFail 0</code></td><td>pushstate / eol / docs / defs / v2api / comment / sideeffect 全 PASS</td></tr>
+<tr><td><code>ci-3decf58.json</code>（86 行）</td><td><code>3decf58</code></td><td>true</td><td><code>pass 6 / fail 0 / skip 1 / blockingFail 0</code></td><td>docs 组 SKIP（未改 <code>docs/*.md</code> 源文件，预期非阻断），其余 6 项 PASS</td></tr>
+</tbody></table>
+<p>两份报告均纯 CRLF、JSON 合法、<code>blockingFail: 0</code>；<code>pushstate</code> 中的「工作区有未提交改动」系生成报告时新报告自身未入库的过程提示，不计入报告指纹。</p>
+<p><strong>补录六步核对（<code>node scripts/verify_ci_backfill.mjs --commit c92e562</code>）</strong>：① 新增项全为 ci 报告 ✓；② 父提交 <code>3decf58</code> 与报告名 sha 可解析 ✓；③ JSON 可读且 files 与 S 实际改动一致（3 个）✓；④ pushstate sha 与 S 一致 ✓；⑤ 5 项必须 PASS 且含预期 docs SKIP ✓；⑥ 已在 <code>origin/main</code> 历史 ✓。结论：<strong>✓ 补录合规</strong>；钩子判定自指轮 → 未再生成下一份报告。</p>
+<h1 id="section-4">四、验证汇总</h1>
+<ul><li><code>ci_verify_all --skip-all</code>：通过 5 / 失败 0；待入库报告 0、未跟踪 0、推送后校验 6 PASS/0 FAIL/1 SKIP、本地远端一致、工作区干净。</li><li><code>check_eol_convention --strict</code>：0 违规（md 15 行与中间 HTML 180 行均纯 CRLF）。</li><li>WPS 兼容：1 PASS / 0 WARN / 0 FAIL；PDF <code>/Title</code> == 正文 h1 == 每页页脚，NUL = 0；四格式（md/docx/html/pdf）关键串逐字保真一致。</li><li>T5 B 业务门禁仍为 <code>G0=false、G1=false</code>（7/7 阻断、39 处待填），代码默认关基线 <code>AI_ITEM_GENERATE_DEFAULT=false</code> 不变；本次提交不构成业务放行。</li></ul>
+</section>
+</body>
+</html>
