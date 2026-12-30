@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T5 P2 回填状态 · 7 行更新（2026-12-30）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T5 P2 回填状态 · 7 行更新（2026-12-30）</p>
+<p class="cover-meta">编制日期：2026-12-30</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、P2-1→P2-7 回填状态（7 行）</a>
+</li>
+<li><a href="#section-2">二、核对时点实测口径</a>
+</li>
+<li><a href="#section-3">三、后续动作</a>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">范围：仓库外 <code>D:/workbuddy/T5_39处待填清单_20261230.xlsx</code> 与 <code>D:/workbuddy/T5_P2-1至P2-7确认材料包_20261230.docx</code> 的逐项回填状态；HEAD 以当前 main 为准，不写死后续哈希；本文中的哈希均为核对时点历史证据值，非当前 HEAD。 口径：本文为只读状态记录，不构成业务放行结论；T5 B 审批门禁仍为 G0=false、G1=false，默认关基线 <code>AI_ITEM_GENERATE_DEFAULT=false</code> 不变。</p>
+<h1 id="section-1">一、P2-1→P2-7 回填状态（7 行）</h1>
+<p>1｜P2-1 是否引入 LLM｜Excel 空｜Word <code>【待填】×3</code>｜对话曾表达「选 B」，但无书面结论、勾选与双方签署 → 未回填</p>
+<p>2｜P2-2 提供方与模型｜Excel F5 已填「不允许多模型备选；备选明细 15 处（原清单序号 7–21）全部留空。提供方、模型 ID/版本、调用方式、接口文档与计费口径仍待产品负责人与技术负责人书面确认并签署。」｜Word 回答同句、确认人/日期 <code>【待填】×2</code>、备选 15 格全空｜已确认「不允许多模型备选、15 处备选全留空」；其余四要素仍待拍板 → 部分回填</p>
+<p>3｜P2-3 注入与凭据｜Excel 空｜Word <code>【待填】×6</code>｜无注入形态与凭据托管说明；已确认 R3 代码侧只读基线 PASS → 未回填</p>
+<p>4｜P2-4 成本上限｜Excel 空｜Word <code>【待填】×3</code>｜无数值上限/超限策略/归口 → 未回填</p>
+<p>5｜P2-5 合规与脱敏｜Excel 空｜Word <code>【待填】×3 + 12 字段未勾选</code>｜无出网许可/字段清单/日志口径；已确认 R1 冲突口径 → 未回填</p>
+<p>6｜P2-6 失败与回滚｜Excel 空｜Word <code>【待填】×3</code>｜无 B 路径 fail-closed 沿用确认 → 未回填</p>
+<p>7｜P2-7 责任人与截止｜Excel 空｜Word <code>【待填】×3</code>｜确认表仍为 A 结案口径，无新拍板人/截止日/逾期处置 → 未回填</p>
+<h1 id="section-2">二、核对时点实测口径</h1>
+<ul><li>Excel 清单 <code>T5_39处待填清单_20261230.xlsx</code>：汇总公式 <code>合计 39 处；已填回答 1 处</code>（唯一非空为 F5）；F8:F22 备选 15 格全空；表头、列宽、样式、筛选、冻结与汇总公式均未变。</li><li>Word 材料包 <code>T5_P2-1至P2-7确认材料包_20261230.docx</code>：<code>【待填】</code> 38 处、示例 0；14 张表、10 节；备选明细表 15 格全为 <code>【待填】</code>；WPS 兼容 1 PASS / 0 WARN / 0 FAIL。</li><li>核对时点 HEAD = origin/main = fba245b1c7635f7371a0074428daa7556d9485e7（历史证据值，非当前 HEAD），工作区干净。</li></ul>
+<h1 id="section-3">三、后续动作</h1>
+<p>待产品负责人与技术负责人补齐 P2-2 四要素（提供方、模型 ID/版本、调用方式、接口文档、计费口径）及其余 P2-1/P2-3～P2-7 书面结论与签署后，按 P2-1→P2-7 顺序同步回填两份材料并重跑 R1～R6；全部 PASS 且 A1–A8 各项均符合通过要求后，方可推进 S2 文档回写与 S3 宿主侧受控注入。</p>
+</section>
+</body>
+</html>
