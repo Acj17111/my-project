@@ -670,10 +670,12 @@ def convert(md_path, toc_pages=None):
 
     os.makedirs(OUT, exist_ok=True)
     html_path = os.path.join(OUT, name + '.html')
-    # newline='\n'：Windows 下文本模式默认把 \n 转成 \r\n，会让产物在 git diff 里
-    # 显示成整篇变更。仓库已用 .gitattributes 固定 LF（*.md text eol=lf），
-    # 脚本产出的中间 HTML 也应一致。
-    with open(html_path, 'w', encoding='utf-8', newline='\n') as f:
+    # 【2026-12-30】行尾与仓库约定对齐：.gitattributes 对 *.html 声明「text eol=crlf」，
+    #   而 ci_post_push_check 的 eol 组按「工作区」判 w/crlf —— 生成时写 LF 会让
+    #   「刚转完的 HTML」在 push 后的增量检查里被判 w/lf FAIL（CI 报告记 FAIL、
+    #   后续补录核对第⑤步永久不过）。故这里直接把中间 HTML 写成 CRLF。
+    #   注意：只是换行符，内容不变；_rewrite_html_toc_pages 回填后同样保持 CRLF。
+    with open(html_path, 'w', encoding='utf-8', newline='\r\n') as f:
         f.write('\n'.join(parts))
     return html_path, title
 
@@ -712,7 +714,8 @@ def _rewrite_html_toc_pages(html_path, pages):
         h, k = pat.subn(lambda m: m.group(1) + f'<span class="toc-pg">{pg}</span>', h, count=1)
         n += k
     if n:
-        with open(html_path, 'w', encoding='utf-8', newline='\n') as f:
+        # 【2026-12-30】保持 CRLF（与 * .html text eol=crlf 一致；见 convert() 的说明）
+        with open(html_path, 'w', encoding='utf-8', newline='\r\n') as f:
             f.write(h)
     return n
 
