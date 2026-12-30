@@ -38,6 +38,7 @@
 *.sha256   text eol=crlf
 *.body     text eol=crlf
 *.csv      text eol=crlf
+*.tsv      text eol=crlf
 *.sql      text eol=crlf
 *.svg      text eol=crlf
 *.diff     text eol=crlf
