@@ -33,7 +33,7 @@ FOOTER_Y = 9 * mm
 FOOTER_RULE_Y = 12.5 * mm
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
-    Preformatted, KeepTogether, HRFlowable, PageBreak,
+    Preformatted, XPreformatted, KeepTogether, HRFlowable, PageBreak,
 )
 
 FONT_DIR = r'C:\Windows\Fonts'
@@ -201,6 +201,11 @@ EMOJI_MAP = {
     '📋': '-',
     '🐛': '!',
     '⭐️': '*',
+    # 历史 md 中残留的下标/变体选择符/替换符：YH+HEI+SYM 三字体并集均无字形，
+    # 不替换会在 reportlab 抽文时落成 NUL（实测 74 份历史 PDF 残留 10 处）。
+    'ᵢ': 'i',
+    '\ufe0f': '',
+    '\ufffd': '?',
 }
 
 
@@ -264,6 +269,16 @@ def _footer_font_runs(title):
         else:
             runs.append((font, ch))
     return runs
+
+
+def _code_flowable(text):
+    """把代码块文本渲染为可解析 reportlab 标记的 XPreformatted。
+
+    Preformatted 不解析 <font> 标记，HEI 缺失的符号（如 ↔）会落成 NUL；
+    改用 XPreformatted 并在 esc 之后按 HEI cmap 接入 SYM 兜底。
+    先 esc 再 wrap：保证代码里的 `<` / `>` / `&` 以字面显示，不变成标记。
+    """
+    return XPreformatted(_wrap_missing_glyphs(esc(replace_emoji(text)), HEI_CMAP), S['code'])
 
 
 def inline_md(t):
@@ -474,7 +489,7 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
                 total = len(code_buf)
                 for start in range(0, total, CHUNK):
                     piece = code_buf[start:start + CHUNK]
-                    body = Preformatted(replace_emoji('\n'.join(piece)), S['code'])
+                    body = _code_flowable('\n'.join(piece))
                     tc = Table([[body]], colWidths=[avail_w], hAlign='LEFT')
                     is_first = start == 0
                     is_last = start + CHUNK >= total
@@ -654,7 +669,7 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
         i += 1
 
     if in_code and code_buf:
-        body = Preformatted(replace_emoji('\n'.join(code_buf)), S['code'])
+        body = _code_flowable('\n'.join(code_buf))
         out.append(body)
     if in_quote:
         flush_quote()
