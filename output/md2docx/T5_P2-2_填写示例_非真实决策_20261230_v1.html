@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T5 · P2-2（提供方与模型）填写示例（非真实决策）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T5 · P2-2（提供方与模型）填写示例（非真实决策）</p>
+<p class="cover-meta">重要声明：<strong>本文件中的名称、模型 ID、版本号、文档链接与价格<strong>全部为虚构示例</strong>，仅用于确认「格式与写法」，<strong>不得作为决策依据、不得抄入确认表 xlsx / 材料包 / 39 处清单</strong>。真实值须由产品负责人 + 技术负责人给出并签署。 口径：调用方式已定为 <strong>云 API</strong>（2026-12-30 业务确认）；其余四要素待给。</strong></p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、P2-2 主表（四要素 + 确认人/日期）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、15 处备选明细（逐行：提供方 ｜ 模型 ID/版本 ｜ 调用方式 ｜ 接口文档 ｜ 计费口径）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、落位对照（真实值到位后写这三处）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、禁止写法（会被判不合格）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<h1 id="section-1">一、P2-2 主表（四要素 + 确认人/日期）</h1>
+<table>
+<thead><tr><th>字段</th><th>示例写法</th></tr></thead>
+<tbody>
+<tr><td>提供方名称</td><td>示例云科技有限公司（Example Cloud）</td></tr>
+<tr><td>模型 ID / 版本</td><td><code>ex-pro-2026-08</code>（v1.2.0）</td></tr>
+<tr><td>调用方式</td><td>云 API</td></tr>
+<tr><td>接口文档</td><td>《Example Cloud 大模型 API 文档》v2.1，https://docs.example.com/llm/api/v2.1</td></tr>
+<tr><td>是否允许备选</td><td>允许（15 处逐格见下）</td></tr>
+<tr><td>计费口径</td><td>输入 ¥2.0 / 千 tokens，输出 ¥6.0 / 千 tokens（按量计费，币种 CNY）</td></tr>
+<tr><td>确认人</td><td>产品负责人、技术负责人（双方签署）</td></tr>
+<tr><td>日期</td><td>2026-12-30</td></tr>
+</tbody></table>
+<p class="quote">写成一句话（确认表 H 列「我的回答」的格式）： 「提供方=示例云科技有限公司（Example Cloud）；模型 ID/版本=ex-pro-2026-08（v1.2.0）；调用方式=云 API；接口文档=《Example Cloud 大模型 API 文档》v2.1（https://docs.example.com/llm/api/v2.1）；允许备选，15 处逐格列明；计费口径=输入 ¥2.0 / 千 tokens、输出 ¥6.0 / 千 tokens。」</p>
+<h1 id="section-2">二、15 处备选明细（逐行：提供方 ｜ 模型 ID/版本 ｜ 调用方式 ｜ 接口文档 ｜ 计费口径）</h1>
+<p class="quote">下表为示例值，15 行均填满，演示「每行 5 字段」的格式；真实值到位后按同一格式替换。</p>
+<table>
+<thead><tr><th>行</th><th>提供方</th><th>模型 ID / 版本</th><th>调用方式</th><th>接口文档</th><th>计费口径</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>示例云 A</td><td>ex-a-pro-2026-08 / v1.2.0</td><td>云 API</td><td>示例云 A 文档 v2.1</td><td>输入 ¥2.0 / 千 tokens，输出 ¥6.0 / 千 tokens</td></tr>
+<tr><td>2</td><td>示例云 A</td><td>ex-a-lite-2026-06 / v1.0.4</td><td>云 API</td><td>示例云 A 文档 v2.1</td><td>输入 ¥1.0 / 千 tokens，输出 ¥3.0 / 千 tokens</td></tr>
+<tr><td>3</td><td>示例云 B</td><td>ex-b-chat-2026-09 / v3.0.1</td><td>云 API</td><td>示例云 B 文档 v1.8</td><td>输入 ¥2.5 / 千 tokens，输出 ¥7.5 / 千 tokens</td></tr>
+<tr><td>4</td><td>示例云 B</td><td>ex-b-lite-2026-05 / v2.2.0</td><td>云 API</td><td>示例云 B 文档 v1.8</td><td>输入 ¥1.2 / 千 tokens，输出 ¥3.6 / 千 tokens</td></tr>
+<tr><td>5</td><td>示例云 C</td><td>ex-c-llm-2026-07 / v4.1.0</td><td>云 API</td><td>示例云 C 文档 v3.0</td><td>输入 ¥1.8 / 千 tokens，输出 ¥5.4 / 千 tokens</td></tr>
+<tr><td>6</td><td>示例云 C</td><td>ex-c-mini-2026-04 / v1.5.2</td><td>云 API</td><td>示例云 C 文档 v3.0</td><td>输入 ¥0.8 / 千 tokens，输出 ¥2.4 / 千 tokens</td></tr>
+<tr><td>7</td><td>示例云 D</td><td>ex-d-reason-2026-10 / v1.0.0</td><td>云 API</td><td>示例云 D 文档 v1.0</td><td>输入 ¥4.0 / 千 tokens，输出 ¥12.0 / 千 tokens</td></tr>
+<tr><td>8</td><td>示例云 D</td><td>ex-d-chat-2026-09 / v2.3.1</td><td>云 API</td><td>示例云 D 文档 v1.0</td><td>输入 ¥2.2 / 千 tokens，输出 ¥6.6 / 千 tokens</td></tr>
+<tr><td>9</td><td>示例云 E</td><td>ex-e-pro-2026-03 / v5.0.0</td><td>云 API</td><td>示例云 E 文档 v4.2</td><td>输入 ¥3.0 / 千 tokens，输出 ¥9.0 / 千 tokens</td></tr>
+<tr><td>10</td><td>示例云 E</td><td>ex-e-lite-2026-02 / v2.0.0</td><td>云 API</td><td>示例云 E 文档 v4.2</td><td>输入 ¥1.5 / 千 tokens，输出 ¥4.5 / 千 tokens</td></tr>
+<tr><td>11</td><td>示例云 F</td><td>ex-f-llm-2026-11 / v1.1.0</td><td>云 API</td><td>示例云 F 文档 v0.9</td><td>输入 ¥2.8 / 千 tokens，输出 ¥8.4 / 千 tokens</td></tr>
+<tr><td>12</td><td>示例云 F</td><td>ex-f-mini-2026-10 / v1.0.0</td><td>云 API</td><td>示例云 F 文档 v0.9</td><td>输入 ¥0.9 / 千 tokens，输出 ¥2.7 / 千 tokens</td></tr>
+<tr><td>13</td><td>示例云 G</td><td>ex-g-chat-2026-07 / v3.2.0</td><td>云 API</td><td>示例云 G 文档 v2.5</td><td>输入 ¥2.0 / 千 tokens，输出 ¥6.0 / 千 tokens</td></tr>
+<tr><td>14</td><td>示例云 G</td><td>ex-g-lite-2026-05 / v1.3.0</td><td>云 API</td><td>示例云 G 文档 v2.5</td><td>输入 ¥1.0 / 千 tokens，输出 ¥3.0 / 千 tokens</td></tr>
+<tr><td>15</td><td>示例云 H</td><td>ex-h-pro-2026-12 / v1.0.0</td><td>云 API</td><td>示例云 H 文档 v1.0</td><td>输入 ¥3.5 / 千 tokens，输出 ¥10.5 / 千 tokens</td></tr>
+</tbody></table>
+<p class="quote">说明：真实场景下 15 行可以是 15 个不同模型、或同一提供方多个模型版本；每行必须独立写全 5 个字段，禁止「同上」「见上行」。</p>
+<h1 id="section-3">三、落位对照（真实值到位后写这三处）</h1>
+<table>
+<thead><tr><th>载体</th><th>位置</th><th>写什么</th></tr></thead>
+<tbody>
+<tr><td>确认表 xlsx（<code>P2决策确认表</code>）</td><td>H6 / I6 / J6</td><td>四要素一句话（见上） / 产品负责人、技术负责人 / 2026-12-30</td></tr>
+<tr><td>39 处清单（<code>39处待填清单</code>）</td><td>F5 / G6 / H7</td><td>同上回答 / 确认人 / 日期</td></tr>
+<tr><td>39 处清单 备选 15 行</td><td>F8:F82（序号 7–81）</td><td>逐行 5 字段，与上表 15 行一一对应</td></tr>
+<tr><td>Word 材料包</td><td>表 1 的「我的回答 / 确认人 / 日期」</td><td>同上</td></tr>
+<tr><td>Word 材料包</td><td>表 2 备选明细 15 行（序号 1–15）</td><td>逐行 5 字段</td></tr>
+<tr><td>15 处映射表（<code>T5_15处备选明细_含逐格映射</code>）</td><td>H2:H76</td><td>同上 15 行逐格映射</td></tr>
+</tbody></table>
+<h1 id="section-4">四、禁止写法（会被判不合格）</h1>
+<ul><li>「最新版」「旗舰版」「某模型」「国内合规大模型」等不具体写法</li><li>「按量计费」「按实际」「控制成本」等无数值口径</li><li>调用方式写「API/私有化都行」「待定」</li><li>接口文档写「见官网」「以后补」</li><li>备选写「同上」「参考示例」「以后再补」</li><li>确认人单人代签、日期倒填</li></ul>
+</section>
+</body>
+</html>
