@@ -206,6 +206,10 @@ EMOJI_MAP = {
     'ᵢ': 'i',
     '\ufe0f': '',
     '\ufffd': '?',
+    # tab 在 YH/HEI/SYM 均无字形，reportlab 会映射成 NUL；统一折成 4 空格
+    '\t': '    ',
+    # 带圈数字 ㉗ 仅 YH/YHB 有字形、HEI 与 SYM 均无，行内代码用 HEI 会出 NUL
+    '㉗': '27',
 }
 
 
