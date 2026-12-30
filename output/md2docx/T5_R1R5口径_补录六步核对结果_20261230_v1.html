@@ -184,6 +184,8 @@ code {
 </li>
 <li><a href="#section-6">五、CI 状态口径差异说明（「无 SKIP」适用范围）</a><span class="toc-pg">1</span>
 </li>
+<li><a href="#section-7">六、补充说明与最终结论</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -231,6 +233,10 @@ code {
 <p>实测：ci-8bb599f.json 含 1 项 SKIP（docs 组，blocking: true、fix: ""）；ci_verify_all --skip-all 第③项「推送后校验（HEAD~1..HEAD）」亦为「通过 6 / 失败 0 / 跳过 1」</p>
 <p>原因：8bb599f 与 a86cea6 均只改 docx/pdf/中间 HTML 或 CI 报告，未改 docs/*.md 源文件；按仓库统一 docs 组 SKIP 口径为预期行为，非阻断。ci-8498e97.json 本身才是 7/0/0、无任何 SKIP</p>
 <p>结论：若「无 WARN、FAIL 或 SKIP」仅指 ci-8498e97.json 的 7 项，则完全成立；若指 d65dec6 的两份报告或当前 HEAD 校验，则存在上述 1 处预期 SKIP（docs 组），其余全部一致，无异常或遗漏。</p>
+<h1 id="section-7">六、补充说明与最终结论</h1>
+<p>补充说明：直接运行 verify_ci_backfill.mjs --all --json 时退出码为 1，仅因该原始模式不套用白名单、上述 2 条历史项判「有问题」；套用仓库既定白名单口径的 ci_verify_all 仍为「通过 6 / 失败 0」，两者不矛盾。</p>
+<p>最终结论</p>
+<p>确认各项数据一致、无遗漏、无新增异常。待入库 0 份、output/post_push/ 无未提交变更、477 份报告跟踪数与磁盘数一致；全量补录复核 434 条合规 + 2 条已知白名单，无其他异常。当前 HEAD = origin/main = d79fedc3c7dfcc45ca47aae6fa673d2cfba14e2e，工作区干净。</p>
 </section>
 </body>
 </html>
