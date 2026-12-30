@@ -180,6 +180,8 @@ code {
 </li>
 <li><a href="#section-4">相关终检</a><span class="toc-pg">1</span>
 </li>
+<li><a href="#section-5">四、二次补录核对（d65dec6，补录 8498e97）</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -208,6 +210,19 @@ code {
 </tbody></table>
 <h1 id="section-4">相关终检</h1>
 <ul><li><code>ci_verify_all --skip-all</code>：通过 5 / 失败 0（待入库报告 0、未跟踪报告 0、HEAD~1..HEAD 通过 6/失败 0/跳过 1、本地远端一致、工作区干净）。</li><li><code>check_eol_convention --strict</code>：0 违规。</li><li><code>check_wps_compat_20261225.mjs</code>：新增 docx 1 PASS / 0 WARN / 0 FAIL（C3 边距 963 twips、C7 Heading 1/2/3 = 3/2/0）。</li><li>PDF 口径：<code>/Title</code> == 正文 h1 == 每页页脚 == <code>T5 改选 B · R1 / R5 交叉校验口径（2026-12-30）</code>，NUL = 0。</li><li>四格式（md / docx / html / pdf）R1/R5 四条通过条件与冲突处置逐字保真一致。</li></ul>
+<h1 id="section-5">四、二次补录核对（d65dec6，补录 8498e97）</h1>
+<p class="quote">核对命令：<code>node scripts/verify_ci_backfill.mjs --commit d65dec6</code>（只读）；结论：<strong>✓ 补录合规</strong>。</p>
+<table>
+<thead><tr><th>步骤</th><th>判据</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>新增 1..N 个 ci 报告文件（新增项须全为报告）</td><td>✓ <code>A output/post_push/ci-8498e97.json</code>、<code>A output/post_push/ci-8bb599f.json</code></td></tr>
+<tr><td>②</td><td>父提交存在；报告名里的 sha 能解析成提交</td><td>✓ 父提交 <code>8bb599f</code>；<code>ci-8498e97.json → 8498e97</code></td></tr>
+<tr><td>③</td><td>报告可读为 JSON；报告 <code>files</code> 与 S 实际改动一致</td><td>✓ parse ok；一致（1 个文件：md）</td></tr>
+<tr><td>④</td><td><code>pushstate</code> 的 sha 与 S 一致</td><td>✓ <code>main @ 8498e97</code>；被描述提交 <code>8498e97</code>；工作区干净</td></tr>
+<tr><td>⑤</td><td>5 项必须 PASS；eol 无文本改动可 SKIP，docs 改 <code>docs/*.md</code> 时必须 PASS</td><td>✓ <code>summary={"pass":7,"fail":0,"skip":0,"blockingFail":0}</code>；results=7 项，7 项全 PASS</td></tr>
+<tr><td>⑥</td><td>已在 <code>origin/main</code> 历史</td><td>✓</td></tr>
+</tbody></table>
+<p class="quote">自指轮停链说明：本节记录 d65dec6 的补录结论后，本次追加与三件套同步所产生的新 CI 报告按仓库自指轮规则入库即止，不再递归记录其自身补录结论。</p>
 </section>
 </body>
 </html>
