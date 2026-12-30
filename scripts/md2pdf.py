@@ -40,6 +40,12 @@ FONT_DIR = r'C:\Windows\Fonts'
 pdfmetrics.registerFont(TTFont('YH', FONT_DIR + r'\msyh.ttc'))
 pdfmetrics.registerFont(TTFont('YHB', FONT_DIR + r'\msyhbd.ttc'))
 pdfmetrics.registerFont(TTFont('HEI', FONT_DIR + r'\simhei.ttf'))
+# 符号兜底字体：YH/YHB/HEI 均无 U+2194 ↔ 等符号字形，reportlab 会映射成 NUL（抽文为 \x00）。
+# seguisym.ttf 覆盖 ↔ ⊆ ⚠ ☐ ✅ ✓ 等符号，正文字体不变、仅对缺失字符切换。
+pdfmetrics.registerFont(TTFont('SYM', FONT_DIR + r'\seguisym.ttf'))
+YH_CMAP = set(pdfmetrics.getFont('YH').face.charToGlyph.keys())
+HEI_CMAP = set(pdfmetrics.getFont('HEI').face.charToGlyph.keys())
+SYM_CMAP = set(pdfmetrics.getFont('SYM').face.charToGlyph.keys())
 
 # ── 配色 ──
 C_TEXT = colors.HexColor('#1f2328')
@@ -212,6 +218,54 @@ def replace_emoji(t):
     return ''.join(out)
 
 
+# 只按 reportlab 段落标记与 HTML 实体切分，其余为纯文本段
+_MARKUP_SPLIT_RE = re.compile(
+    r'(<\s*/?\s*[A-Za-z][^>]*>|&(?:[A-Za-z][A-Za-z0-9]*|#\d+|#x[0-9A-Fa-f]+);)'
+)
+
+
+def _wrap_missing_glyphs(t, cmap=None):
+    """对「cmap（默认 YH）缺失且 SYM 具备」的字符用 <font name="SYM">…</font> 包裹。
+
+    只处理标签外的文本段，跳过 <b>/<i>/<font ...>/</font> 等 reportlab 标记与
+    &amp; / &nbsp; 等实体，避免破坏既有标记交叉与行内代码占位逻辑。
+    """
+    cmap = YH_CMAP if cmap is None else cmap
+    if not any(ord(ch) not in cmap for ch in t):
+        return t
+    out = []
+    for seg in _MARKUP_SPLIT_RE.split(t):
+        if not seg or (seg.startswith('<') and seg.endswith('>')) or (seg.startswith('&') and seg.endswith(';')):
+            out.append(seg)
+            continue
+        run = []
+        run_sym = False
+        for ch in seg:
+            o = ord(ch)
+            sym = (o not in cmap and o in SYM_CMAP)
+            if run and sym != run_sym:
+                out.append('<font name="SYM">' + ''.join(run) + '</font>' if run_sym else ''.join(run))
+                run = []
+            run_sym = sym
+            run.append(ch)
+        if run:
+            out.append('<font name="SYM">' + ''.join(run) + '</font>' if run_sym else ''.join(run))
+    return ''.join(out)
+
+
+def _footer_font_runs(title):
+    """把页脚标题按 YH/SYM 覆盖情况拆成 [(fontName, text), ...]。"""
+    runs = []
+    for ch in title:
+        o = ord(ch)
+        font = 'YH' if o in YH_CMAP else ('SYM' if o in SYM_CMAP else 'YH')
+        if runs and runs[-1][0] == font:
+            runs[-1] = (font, runs[-1][1] + ch)
+        else:
+            runs.append((font, ch))
+    return runs
+
+
 def inline_md(t):
     """处理行内 markdown：**粗体**、`代码`、[链接]() 
 
@@ -240,7 +294,9 @@ def inline_md(t):
     codes = []
 
     def code_stash(m):
-        codes.append(f'<font face="HEI" color="#953800">{m.group(1)}</font>')
+        # HEI 也缺 ‹ › ↔ 等符号，先按 HEI cmap 兜底再回填，避免行内代码出现 NUL
+        inner = _wrap_missing_glyphs(m.group(1), HEI_CMAP)
+        codes.append(f'<font face="HEI" color="#953800">{inner}</font>')
         return f'\x00CODE{len(codes) - 1}\x00'
 
     t = re.sub(r'`([^`]+)`', code_stash, t)
@@ -258,7 +314,8 @@ def inline_md(t):
     # 4) 链接 [x](url) → x
     t = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)
 
-    return t
+    # 5) YH 缺失符号（如 ↔）用 SYM 兜底，避免 reportlab 映射成 NUL
+    return _wrap_missing_glyphs(t)
 
 
 def _disp_len(s):
@@ -632,7 +689,13 @@ def main():
         canv.saveState()
         canv.setFont('YH', 7.6)
         canv.setFillColor(C_MUTED)
-        canv.drawString(PAGE_MARGIN, FOOTER_Y, title)
+        # 页脚按字形覆盖拆段：YH 正常字符用 YH，YH 缺失符号用 SYM，
+        # 以 pdfmetrics.stringWidth 推进 x，保证页脚文字与 /Title 逐字一致。
+        x = PAGE_MARGIN
+        for font, seg in _footer_font_runs(title):
+            canv.setFont(font, 7.6)
+            canv.drawString(x, FOOTER_Y, seg)
+            x += pdfmetrics.stringWidth(seg, font, 7.6)
         canv.drawRightString(A4[0] - PAGE_MARGIN, FOOTER_Y, f'第 {d.page} 页')
         canv.setStrokeColor(C_BORDER)
         canv.setLineWidth(0.4)
