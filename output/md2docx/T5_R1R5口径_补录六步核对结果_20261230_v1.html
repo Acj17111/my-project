@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T5 R1/R5 口径入库 · CI 补录六步核对结果（2026-12-30）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T5 R1/R5 口径入库 · CI 补录六步核对结果（2026-12-30）</p>
+<p class="cover-meta">编制日期：2026-12-30</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">结论</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">六步核对明细</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">对应提交链与报告口径</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">相关终检</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">核对命令：<code>node scripts/verify_ci_backfill.mjs --commit dbb6e47</code>（只读） 仓库：<code>D:/workbuddy/2026-11-13-19-31-51</code>；核对时工作区干净、本地与远端一致（HEAD 以当前 main 为准，不写死哈希）。</p>
+<h1 id="section-1">结论</h1>
+<p><strong>✓ 补录合规</strong></p>
+<h1 id="section-2">六步核对明细</h1>
+<table>
+<thead><tr><th>步骤</th><th>判据</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>新增 1..N 个 ci 报告文件（新增项须全为报告）</td><td>✓ <code>A output/post_push/ci-64b24a3.json</code>、<code>A output/post_push/ci-ca7efcf.json</code></td></tr>
+<tr><td>②</td><td>父提交存在；报告名里的 sha 能解析成提交</td><td>✓ 父提交 <code>64b24a3</code>；<code>ci-64b24a3.json → 64b24a3</code></td></tr>
+<tr><td>③</td><td>报告可读为 JSON；报告 <code>files</code> 与 S 实际改动一致</td><td>✓ parse ok；一致（3 个文件：docx / pdf / 中间 HTML）</td></tr>
+<tr><td>④</td><td><code>pushstate</code> 的 sha 与 S 一致</td><td>✓ <code>main @ 64b24a3</code>；被描述提交 <code>64b24a3</code>；「工作区有未提交改动」为生成报告时的过程提示，不计入报告指纹</td></tr>
+<tr><td>⑤</td><td>5 项必须 PASS；eol 无文本改动可 SKIP，docs 改 <code>docs/*.md</code> 时必须 PASS</td><td>✓ <code>summary={"pass":6,"fail":0,"skip":1,"blockingFail":0}</code>；results=7 项，含预期 SKIP（docs 组）</td></tr>
+<tr><td>⑥</td><td>已在 <code>origin/main</code> 历史</td><td>✓</td></tr>
+</tbody></table>
+<h1 id="section-3">对应提交链与报告口径</h1>
+<table>
+<thead><tr><th>提交</th><th>内容</th><th>CI 报告</th><th>摘要</th></tr></thead>
+<tbody>
+<tr><td><code>ca7efcf</code></td><td>新增 <code>docs/T5改选B_R1R5交叉校验口径_20261230_v1.md</code></td><td><code>ci-ca7efcf.json</code></td><td>7 PASS / 0 FAIL / 0 SKIP</td></tr>
+<tr><td><code>64b24a3</code></td><td>同步 docx / pdf / 中间 HTML 三件套</td><td><code>ci-64b24a3.json</code></td><td>6 PASS / 0 FAIL / 1 SKIP</td></tr>
+<tr><td><code>dbb6e47</code></td><td>补录上述 2 份 CI 报告</td><td>自指轮停链</td><td>六步全 ✓</td></tr>
+</tbody></table>
+<h1 id="section-4">相关终检</h1>
+<ul><li><code>ci_verify_all --skip-all</code>：通过 5 / 失败 0（待入库报告 0、未跟踪报告 0、HEAD~1..HEAD 通过 6/失败 0/跳过 1、本地远端一致、工作区干净）。</li><li><code>check_eol_convention --strict</code>：0 违规。</li><li><code>check_wps_compat_20261225.mjs</code>：新增 docx 1 PASS / 0 WARN / 0 FAIL（C3 边距 963 twips、C7 Heading 1/2/3 = 3/2/0）。</li><li>PDF 口径：<code>/Title</code> == 正文 h1 == 每页页脚 == <code>T5 改选 B · R1 / R5 交叉校验口径（2026-12-30）</code>，NUL = 0。</li><li>四格式（md / docx / html / pdf）R1/R5 四条通过条件与冲突处置逐字保真一致。</li></ul>
+</section>
+</body>
+</html>
