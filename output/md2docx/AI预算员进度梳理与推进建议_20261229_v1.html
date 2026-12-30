@@ -217,24 +217,24 @@ code {
 <h1 id="section-2">二、进行中 / 有明确前置未闭环</h1>
 <ol><li><strong>T5 · P2 LLM 提供方与模型（P2-1 按 A 正式结案）</strong>：2026-12-30 依 P2-7 决策截止 2026-12-31、逾期按 A 结案口径，经项目主理人确认提前执行，正式结案为「维持规则式生成、LLM 暂不引入」（见 <code>docs/T5条目级AI生成立项申请_20261222_v1.md</code> §七 2026-12-30 审批记录）；关闭模型选型/成本悬置项，继续按档位模板规则式生成（<code>source:'ai'</code>），<strong>不产生真实 LLM 调用、不引入新增成本</strong>。</li><li><strong>T6 · 跨外部勾稽实施</strong>：2026-12-29 已按<strong>试点方案 A</strong> 拿到 P2/P4 书面结论，⑤ 实施与 ⑥ 验收均已完成（<code>shared/budget_import_adapter.js</code> 受控导入适配层 + <code>POST /api/v2/budget/books/{id}/items/import-measured</code> 默认关端点 + <code>tests/test_budget_import_v2.mjs</code> 与 <code>scripts/verify_t6_acceptance_20261229.mjs</code> A1–A7 7/7 PASS）；详见 <code>docs/T6跨外部勾稽_验收步骤与记录_20261229_v1.md</code>。</li></ol>
 <h1 id="section-3">三、尚未开始</h1>
-<ul><li><strong>（已按 A 正式结案）T5 真实 LLM 生成接入</strong>：按 P2-1 选 A 正式结案，维持规则式生成、不引入 LLM；后续如改选 B 需重新立项并完成 A1–A8 复验。</li><li><strong>文档侧 5 条转换问题（12-22 记录，12-25 已闭环）</strong>：原为 workbuddy-docx 5.13.2 引擎吞 <code>${...}</code> 与 <code>\[...\]</code>（其中 3 条预算员相关：<code>AI预算员操作说明_v3/v4</code>、<code>预算窗口数据模型设计</code>）；12-25 WPS 迁移已按同源 md 用 <code>md_to_docx_simple_20261222.py</code> 批量重生成 219 份 docx，最终 219 PASS / 0 WARN / 0 FAIL，5 份正文特征串均完整保留，不再等待插件方修复，不计入当前未开始工作。</li></ul>
+<ul><li><strong>（已按 A 正式结案）T5 真实 LLM 生成接入</strong>：按 P2-1 选 A 正式结案，维持规则式生成、不引入 LLM；后续如改选 B 须按 O2 范式重新立项，补齐 P2-2/P2-4/P2-5 并通过 R1～R6 全部交叉校验，再完成 A1–A8 全部复验且均符合通过要求后方可推进。</li><li><strong>文档侧 5 条转换问题（12-22 记录，12-25 已闭环）</strong>：原为 workbuddy-docx 5.13.2 引擎吞 <code>${...}</code> 与 <code>\[...\]</code>（其中 3 条预算员相关：<code>AI预算员操作说明_v3/v4</code>、<code>预算窗口数据模型设计</code>）；12-25 WPS 迁移已按同源 md 用 <code>md_to_docx_simple_20261222.py</code> 批量重生成 219 份 docx，最终 219 PASS / 0 WARN / 0 FAIL，5 份正文特征串均完整保留，不再等待插件方修复，不计入当前未开始工作。</li></ul>
 <h1 id="section-4">四、主要瓶颈与风险</h1>
 <table>
 <thead><tr><th>级别</th><th>瓶颈 / 风险</th><th>说明</th></tr></thead>
 <tbody>
 <tr><td>P0</td><td>（已闭环）T6 ⑥ 验收</td><td>P2/P4 按试点方案 A 落定，⑤ 实施与 ⑥ 验收 2026-12-29 全部完成（A1–A7 7/7 PASS）；后续如切换 B/C 数据源或调整 5% 阈值口径需重新验收，端点保持默认关</td></tr>
-<tr><td>P1</td><td>（已闭环）T5 模型与成本未定</td><td>P2 按 A 正式结案（依 P2-7 逾期按 A 结案口径，2026-12-30 提前执行）：维持规则式生成、LLM 暂不引入，关闭悬置项；无真实 LLM 调用与新增模型成本，后续如业务改选 B 须按 O2 范式重新立项并完成 A1–A8 复验</td></tr>
+<tr><td>P1</td><td>（已闭环）T5 模型与成本未定</td><td>P2 按 A 正式结案（依 P2-7 逾期按 A 结案口径，2026-12-30 提前执行）：维持规则式生成、LLM 暂不引入，关闭悬置项；无真实 LLM 调用与新增模型成本，后续如业务改选 B 须按 O2 范式重新立项，补齐 P2-2/P2-4/P2-5 并通过 R1～R6 全部交叉校验，再完成 A1–A8 全部复验且均符合通过要求后方可推进</td></tr>
 <tr><td>P2</td><td>文档口径漂移</td><td>12-21「已交付≠批准执行」、12-23「P1 批准立项」、12-24「T4/T5 实施验收」、12-29「T6 P2/P4 试点方案 A + ⑤/⑥ 完成」多代口径并存；只看旧文档会误判 T4/T5/T6 未开工。立项申请 §四 ⑤/⑥ 均已勾选完成，T5 P2 已按 A 正式结案，多代口径需按最新文档统一</td></tr>
 <tr><td>P2</td><td>宿主注入链路回归风险</td><td>T4/T5 依赖外部 async runner/generator，<code>--quick</code> 只查 S1–S2 不算数；已靠 pre-push 第 8 组兜底，但任何注入/异步改动必须跑完整 S1–S7</td></tr>
 <tr><td>P3</td><td>质量基线与运维</td><td>改 <code>shared/budget_*.js</code> / <code>engine.js</code> 后必须复跑预算测试；服务为 cloud 模式，改云端数据后须重启才生效；12-22 的 5 条 docx 转换问题已于 12-25 闭环，不再依赖外部插件</td></tr>
 </tbody></table>
 <h1 id="section-5">五、可操作建议</h1>
 <h2 id="section-6">5.1 任务优先级（先解阻塞，再扩能力）</h2>
-<ol><li><strong>P0｜T6 ⑥ 验收（已完成）</strong>：按试点方案 A 用英文契约版 CSV 模板（<code>T6图纸工程量导入模板_20261229.csv</code>，表头 <code>itemId,bookId,listKey,seq,name,unit,quantity,measuredQty,remark</code>）在真实预算书上显式 <code>execute:true</code> 调用 <code>POST /api/v2/budget/books/{id}/items/import-measured</code>，一键复验 <code>node scripts/verify_t6_acceptance_20261229.mjs</code> → A1–A7 7/7 PASS；详见 <code>docs/T6跨外部勾稽_验收步骤与记录_20261229_v1.md</code>。</li><li><strong>P1｜T5 P2 已按 A 正式结案</strong>：维持规则式生成、LLM 暂不引入，关闭悬置项；后续如业务需要引入 LLM，按 O2 范式补立项与 QA 复验。</li><li><strong>P2｜T4/T5 默认关版本做运营验收</strong>：验证外部 runner 注入与审计链路在真实预算书上可用，保持 <code>verify:injection</code> 完整模式为每次改动前置门禁。</li></ol>
+<ol><li><strong>P0｜T6 ⑥ 验收（已完成）</strong>：按试点方案 A 用英文契约版 CSV 模板（<code>T6图纸工程量导入模板_20261229.csv</code>，表头 <code>itemId,bookId,listKey,seq,name,unit,quantity,measuredQty,remark</code>）在真实预算书上显式 <code>execute:true</code> 调用 <code>POST /api/v2/budget/books/{id}/items/import-measured</code>，一键复验 <code>node scripts/verify_t6_acceptance_20261229.mjs</code> → A1–A7 7/7 PASS；详见 <code>docs/T6跨外部勾稽_验收步骤与记录_20261229_v1.md</code>。</li><li><strong>P1｜T5 P2 已按 A 正式结案</strong>：维持规则式生成、LLM 暂不引入，关闭悬置项；后续如业务需要引入 LLM，按 O2 范式重新立项，补齐 P2-2/P2-4/P2-5 并通过 R1～R6 全部交叉校验，再完成 A1–A8 全部复验且均符合通过要求后方可推进。</li><li><strong>P2｜T4/T5 默认关版本做运营验收</strong>：验证外部 runner 注入与审计链路在真实预算书上可用，保持 <code>verify:injection</code> 完整模式为每次改动前置门禁。</li></ol>
 <h2 id="section-7">5.2 协作流程优化</h2>
 <ul><li><strong>一张真相表</strong>：以「任务｜提交 hash｜验收命令｜QA 复验结论」为唯一状态口径（项目既有铁律「状态只认 git 提交」），把 12-21/12-23/12-24 三代口径在新表统一，消除文档漂移。</li><li><strong>拆开「立项批准」与「前置齐备」</strong>：T4/T5/T6 已验证「P1 批准 ≠ P2–P5 自动已定」；每个未决项固定写清「谁拍板 / 最小输入 / 验收标准」，避免再次出现「批了却不能开工」。</li><li><strong>门禁复用</strong>：改动 <code>shared/</code> 后固定跑「预算测试 363 项 + <code>verify:injection</code> 完整模式 + pre-push 8 组」，cloud 数据改动后重启服务再验。</li></ul>
 <h2 id="section-8">5.3 消除阻塞的关键动作</h2>
-<p>T6 的 P2/P4 前置按试点方案 A 闭合、⑤ 实施与 ⑥ 验收（A1–A7 7/7 PASS）均已完成；T5 P2 已按 A 正式结案（维持规则式、不引入 LLM），当前无剩余待决策项，后续如改选 B 需重新立项与 A1–A8 复验。</p>
+<p>T6 的 P2/P4 前置按试点方案 A 闭合、⑤ 实施与 ⑥ 验收（A1–A7 7/7 PASS）均已完成；T5 P2 已按 A 正式结案（维持规则式、不引入 LLM），当前无剩余待决策项，后续如改选 B 须按 O2 范式重新立项，补齐 P2-2/P2-4/P2-5 并通过 R1～R6 全部交叉校验，再完成 A1–A8 全部复验且均符合通过要求后方可推进。</p>
 <h1 id="section-9">六、状态口径与两类哈希规则</h1>
 <p>当前状态：<code>HEAD = origin/main</code>，工作区干净（状态声明用符号表达，不写死 hash）。</p>
 <p>本文哈希分两类：第一节中的提交哈希为被记录范围的提交标识，属历史事实，固定不变；第六节的状态声明用符号表达，不写死 hash。</p>
