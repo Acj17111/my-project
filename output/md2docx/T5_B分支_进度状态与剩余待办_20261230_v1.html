@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T5 B 分支 · 进度状态与剩余待办（2026-12-30）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T5 B 分支 · 进度状态与剩余待办（2026-12-30）</p>
+<p class="cover-meta">编制日期：2026-12-30</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、仓库侧状态（已闭环，零待办）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、两份材料当前实测</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、各阻塞项：判定、缺失输入、责任拍板方</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、依赖关系</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、下一步行动建议</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">六、催办与核对材料</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">范围：仓库侧现状 + T5 改选 B 分支的阻塞项、依赖关系与下一步行动建议。 口径：本文为只读状态记录，不构成业务放行；HEAD 以当前 main 为准、不写死后续哈希；文中哈希与数值均为核对时点实测证据值。</p>
+<h1 id="section-1">一、仓库侧状态（已闭环，零待办）</h1>
+<table>
+<thead><tr><th>项</th><th>实测</th></tr></thead>
+<tbody>
+<tr><td>分支/提交</td><td><code>main</code>；核对时点 HEAD = origin/main = <code>10d0f5c1355f4c3da3927f8219a1a6005dba6264</code>，工作区干净</td></tr>
+<tr><td>最近提交</td><td><code>00565e2</code>（P2-2 回填状态同步为「允许多模型备选」口径）→ <code>939538c</code>（CI 补录）→ <code>10d0f5c</code>（CI 补录，自指轮停链）</td></tr>
+<tr><td>文档校验</td><td><code>md_watch_check --all</code> 320 份通过；<code>check_eol_convention --strict</code> 违规 0；<code>check_wps_compat</code> 322 通过 / 0 WARN / 0 FAIL；<code>check_trio_naming</code> 320/320 符合 <code>名称_YYYYMMDD_vN</code></td></tr>
+<tr><td>CI 复核</td><td><code>ci_verify_all --skip-all</code>：通过 5 / 失败 0 / 待入库 0；本地与远端一致、工作区干净</td></tr>
+<tr><td>默认关基线</td><td><code>shared/ai_item_generator.js</code>：<code>export const AI_ITEM_GENERATE_DEFAULT = false;</code> 未变；无 <code>setAiItemGenerateDefault</code> 覆盖接口；仅显式 <code>llm:true</code> 且宿主注入生成器时可用</td></tr>
+<tr><td>门禁</td><td>G0=false、G1=false；B 分支 7/7 仍阻断（2 FAIL：P2-1、P2-7；5 BLOCKED：P2-2～P2-6），未放行 S2/S3</td></tr>
+</tbody></table>
+<h1 id="section-2">二、两份材料当前实测</h1>
+<table>
+<thead><tr><th>材料</th><th>实测状态</th></tr></thead>
+<tbody>
+<tr><td><code>D:/workbuddy/T5_39处待填清单_20261230.xlsx</code></td><td>F5 已填「允许多模型备选；备选明细 15 处（原清单序号 7–21）按备选明细清单逐格填写。提供方、模型 ID/版本、调用方式、接口文档与计费口径仍待产品负责人与技术负责人书面确认并签署。」；F2、G3、H4 为空；F8:F22 为空；B41 显示「合计 39 处；已填回答 1 处」</td></tr>
+<tr><td><code>D:/workbuddy/T5_P2-1至P2-7确认材料包_20261230.docx</code></td><td>P2-2 章节为「允许多模型备选」新句；全文仍有 38 处 <code>【待填】</code>；15 处备选表逐行为 <code>【待填】</code></td></tr>
+<tr><td><code>D:/workbuddy/T5_P2_LLM提供方与模型决策确认表_20261230.xlsx</code></td><td>P2-1～P2-6 的 H/I/J 列全空；仅 P2-7 填写「拍板人：项目主理人；验收人：用户（P5）；决策截止日期：2026-12-31；逾期按 A 结案」（A 结案口径）</td></tr>
+<tr><td><code>D:/workbuddy/T5_15处备选明细_含逐格映射_20261230.xlsx</code></td><td>H2:H16 为示例试填（<code>【示例】</code>+<code>【试填·示例·非真实决策，待核对】</code>），真实值 0/15</td></tr>
+</tbody></table>
+<h1 id="section-3">三、各阻塞项：判定、缺失输入、责任拍板方</h1>
+<table>
+<thead><tr><th>项</th><th>关联规则</th><th>判定</th><th>缺失输入</th><th>责任拍板方</th><th>转 PASS 判据</th></tr></thead>
+<tbody>
+<tr><td>P2-1 是否引入真实 LLM</td><td>G0 / R6</td><td>FAIL</td><td>一句话选 B 结论 + 保留规则式兜底确认 + 唯一勾选 B（现仅勾 A 结案）</td><td>产品负责人 + 项目主理人</td><td>H/I/J 全非空且为具体值；P2-1 唯一选 B；确认人与各行拍板角色一致</td></tr>
+<tr><td>P2-2 提供方与模型</td><td>G1 / R1 / R2 / R3</td><td>BLOCKED</td><td>提供方、模型 ID/版本、调用方式（API/私有化）、接口文档、计费口径；15 处备选逐格真实值；确认人与签署</td><td>产品负责人 + 技术负责人（双方签署）</td><td>四要素与调用方式可核验、计费口径与 P2-4 同量纲；备选 15 格真实且可核验</td></tr>
+<tr><td>P2-3 调用与凭据注入方式</td><td>R3</td><td>BLOCKED</td><td>注入形态（宿主受控注入 / 宿主托管代理或内部网关）、同步/异步声明、凭据托管（不含密钥明文）</td><td>技术负责人</td><td>注入形态与 API/私有化一致；shared/ 只读扫描无 env/fetch/http/硬编码密钥、默认关恒定（代码侧已 PASS）</td></tr>
+<tr><td>P2-4 成本口径与预算上限</td><td>R2 / R5</td><td>BLOCKED</td><td>单次 / 每份预算书 / 月度可执行数值上限、超限策略（停止调用 / 回退规则式）、成本归口与审批人</td><td>产品负责人 + 成本/财务归口</td><td>数值可执行且与所选模型计费同量纲；禁「估算 / 控制成本 / 超了再说」</td></tr>
+<tr><td>P2-5 数据合规与脱敏口径</td><td>R1 / R4</td><td>BLOCKED</td><td>出网许可结论、rawContext 12 字段逐项允许/禁止清单、日志留存口径</td><td>安全/合规负责人（一票否决）+ 项目主理人</td><td>云 API ⇔ 仅脱敏后出网、私有化 ⇔ 不出网；禁止字段须收窄 rawContext 或改不出网，不得以「已过 maskSensitive」判合格</td></tr>
+<tr><td>P2-6 失败与回滚口径</td><td>R5 / R6</td><td>BLOCKED</td><td>针对 B 路径的 fail-closed 沿用确认或差异要求、验收人确认</td><td>项目主理人 + 用户（验收人）</td><td>超时/异常/空输出/未注入 → 不改库、不写审计、如实回报；默认关可回滚；与 P2-4 超限语义一致</td></tr>
+<tr><td>P2-7 责任人与决策截止</td><td>R6 / G0</td><td>FAIL</td><td>新决策截止日、唯一拍板人、验收人（＝P5）、覆盖全部拍板方的签署页与两版一致</td><td>项目主理人 + 用户（验收人）</td><td>H/I/J 非空率 100%、I 列覆盖各行全部拍板方、P2-6 验收人＝P2-7 验收人＝P5、审批链两版一致，不得倒填门禁前日期</td></tr>
+</tbody></table>
+<h1 id="section-4">四、依赖关系</h1>
+<ul><li>上游：P2-1（选 B）→ P2-2（提供方 / 模型 / 调用方式 / 计费口径）→ R1 / R2 / R3。</li><li>平行链：P2-2 → P2-3（注入形态 / 凭据）；P2-2 计费 → P2-4（数值上限 / 超限策略）；P2-4 超限策略 → P2-6（fail-closed 口径）；P2-2 调用方式 → P2-5（出网许可 / 字段清单）；P2-5 字段清单 ↔ 代码（maskSensitive / rawContext）。</li><li>汇总链：P2-7（责任人 / 截止 / 签署页）→ R6；R1～R6 全 PASS 且 P2-2 / P2-4 / P2-5 合格 → G1。</li><li>硬约束：<code>G1 = G0 ∧ P2-2 合格 ∧ P2-4 合格 ∧ P2-5 合格 ∧ R1～R6 全 PASS</code>；R5 任一子项 FAIL 即 G1=false，不得部分放行。</li><li>典型冲突：P2-4 若写「超限自动切便宜模型继续调」或 P2-6 选「超时跳过 / 自动降级不如实回报」，与 fail-closed 相悖 → R5 阻断；P2-2 选云 API 而 P2-5 选「仅内网不出网」→ R1 硬阻断并触发场景 D 重估。</li><li>阻断期间维持现状：默认关基线不变；不得启动 S2（文档回写 / 三件套 / CI）与 S3（代码 / 注入 / 凭据）。</li></ul>
+<h1 id="section-5">五、下一步行动建议</h1>
+<ol><li>先补 P2-1 与 P2-7（两项 FAIL，G0 核心）：项目主理人 + 产品负责人落「选 B」书面结论与签署，重定决策截止日、验收人（＝P5）与覆盖全部拍板方的签署页。</li><li>再补 P2-2 四要素与 15 处备选真实值：逐格写入 <code>T5_15处备选明细_含逐格映射_20261230.xlsx</code> H2:H16、Excel 清单 F8:F22、Word 备选表。</li><li>P2-3（技术负责人）与 P2-4（产品 + 成本/财务）并行：注入形态与凭据托管、数值上限与超限策略须成套。</li><li>P2-5（安全/合规一票否决）与 P2-6（项目主理人 + 验收人）：先定出网许可与逐字段清单，再统一 P2-4 超限策略与 P2-6 fail-closed 语义，避免 R5 冲突。</li><li>全量补齐后按 P2-1→P2-7 顺序回填两份材料 → 重跑 R1～R6 → 全 PASS 且 A1–A8 复验合格 → 方可推进 S2 / S3。</li></ol>
+<h1 id="section-6">六、催办与核对材料</h1>
+<ul><li><code>D:/workbuddy/T5_B分支_按P2顺序阻断问题清单_20261230_v2.xlsx</code></li><li><code>D:/workbuddy/T5_P2-1至P2-7确认材料包_20261230.docx</code></li><li><code>D:/workbuddy/T5_15处备选明细_含逐格映射_20261230.xlsx</code></li><li>仓库内：<code>docs/T5改选B_R1R5交叉校验口径_20261230_v1.md</code>、<code>docs/T5_P2回填状态_7行更新_20261230_v1.md</code></li></ul>
+</section>
+</body>
+</html>
