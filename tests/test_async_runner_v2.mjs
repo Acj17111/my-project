@@ -533,7 +533,9 @@ test('B5 · 声明异步后端点 await 异步生成器：候选落库（source:
     assert.equal(sent.includes(secret), false, `原始敏感值 ${secret} 不得出现在送生成器的入参里`);
     assert.equal(JSON.stringify(r.body.data).includes(secret), false, `原始敏感值 ${secret} 不得回吐在响应里`);
   }
-  assert.ok(sent.includes('138****8000'), '手机号已脱敏');
+  // P2-5 / R4 收窄：remark 已从 rawContext 移除 → 原始值不再进入入参（无「脱敏后手机号」可断言）；
+  //   改为断言禁止字段不在入参，脱敏链本身由 A3 单测（maskAiItemContext）覆盖。
+  assert.equal(sent.includes('138****8000'), false, 'remark 已移除：脱敏手机号也不应留在入参');
 
   const saved = (engine.d.budgetItems || []).filter((x) => String(x.bookId) === String(book.id));
   assert.equal(saved.length, 2);
