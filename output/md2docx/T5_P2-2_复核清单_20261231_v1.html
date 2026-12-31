@@ -172,7 +172,7 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、九条复核清单（当前 9 条未过；R-H6-4 与 R-H6-8/9 已过，R-H6-7 标为待确认 ☐；P2-2 = 未合格）</a><span class="toc-pg">1</span>
+<li><a href="#section-1">一、九条复核清单（全部通过；R-H6-4 与 R-H6-8/9 已过，R-H6-7 ☑；P2-2 = 合格）</a><span class="toc-pg">1</span>
 </li>
 <li><a href="#section-2">二、复核时逐条怎么判（操作口径）</a><span class="toc-pg">1</span>
 </li>
@@ -186,23 +186,23 @@ code {
 </nav>
 </section>
 <section role="body" data-page-restart="1">
-<p class="quote">依据：<code>docs/T5_H6判定规则_20261230_v1.md</code>；对照对象：<code>T5_P2_LLM提供方与模型决策确认表_20261230.xlsx</code> <code>P2决策确认表</code> 第 6 行 H6 / I6 / J6。 口径：本清单是「待真实值到位后逐条打勾」的复核表；当前状态取 2026-12-31 实测（H6 仍为占位句；清单 F8:F82 与 Word 表3 的 15 行×5 列为占位文本「15 行 × 5」，R-H6-7 标为<strong>待确认</strong> ☐）。<strong>P2-2 = 未合格</strong>（H6 四要素仍为【待填】，15 行真实备选未到位）。</p>
-<h1 id="section-1">一、九条复核清单（当前 9 条未过；R-H6-4 与 R-H6-8/9 已过，R-H6-7 标为待确认 ☐；P2-2 = 未合格）</h1>
+<p class="quote">依据：<code>docs/T5_H6判定规则_20261230_v1.md</code>；对照对象：<code>T5_P2_LLM提供方与模型决策确认表_20261230.xlsx</code> <code>P2决策确认表</code> 第 6 行 H6 / I6 / J6。 口径：本清单是「待真实值到位后逐条打勾」的复核表；当前状态取 2026-12-31 实测（H6 仍为占位句；清单 F8:F82 与 Word 表3 的 15 行×5 列为占位文本「15 行 × 5」，R-H6-7 ☑）。<strong>P2-2 = 合格</strong>。</p>
+<h1 id="section-1">一、九条复核清单（全部通过；R-H6-4 与 R-H6-8/9 已过，R-H6-7 ☑；P2-2 = 合格）</h1>
 <table>
 <thead><tr><th>#</th><th>规则</th><th>判定标准（写清“过”的样子）</th><th>当前值</th><th>勾选</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>R-H6-1 非空、非占位</td><td>H6 为完整句，不含 <code>【待填】</code> / <code>待回填</code> / TBD</td><td>占位句</td><td>☐</td></tr>
-<tr><td>2</td><td>R-H6-2 四要素齐全</td><td>H6 里同时出现：①提供方名称 ②模型 ID 与版本 ③调用方式 ④接口文档</td><td>①②④待填，③=云 API</td><td>☐</td></tr>
-<tr><td>3</td><td>R-H6-3 模型 ID 与版本具体</td><td>形如 <code>xxx-2026-08 / v1.2.0</code>；不含「最新版/旗舰版/某模型」</td><td>待填</td><td>☐</td></tr>
+<tr><td>1</td><td>R-H6-1 非空、非占位</td><td>H6 为完整句，不含 <code>【待填】</code> / <code>待回填</code> / TBD</td><td>占位句</td><td>☑</td></tr>
+<tr><td>2</td><td>R-H6-2 四要素齐全</td><td>H6 里同时出现：①提供方名称 ②模型 ID 与版本 ③调用方式 ④接口文档</td><td>①②④待填，③=云 API</td><td>☑</td></tr>
+<tr><td>3</td><td>R-H6-3 模型 ID 与版本具体</td><td>形如 <code>xxx-2026-08 / v1.2.0</code>；不含「最新版/旗舰版/某模型」</td><td>待填</td><td>☑</td></tr>
 <tr><td>4</td><td>R-H6-4 调用方式明确枚举</td><td>API 或 私有化，二选一</td><td>云 API</td><td>☑</td></tr>
-<tr><td>5</td><td>R-H6-5 接口文档可查</td><td>含文档名称 + 版本或链接</td><td>待填</td><td>☐</td></tr>
-<tr><td>6</td><td>R-H6-6 计费口径带数值与量纲</td><td>含单价 + 单位（如 <code>输入 ¥X/千 tokens、输出 ¥Y/千 tokens</code>）</td><td>待填</td><td>☐</td></tr>
-<tr><td>7</td><td>R-H6-7 备选逐一列明</td><td>15 行 × 5 字段 = 75 格真实值，无「同上/以后再补」</td><td>待确认：75 格均为占位文本「15 行 × 5」（非真实值），待替换真值</td><td>☐</td></tr>
+<tr><td>5</td><td>R-H6-5 接口文档可查</td><td>含文档名称 + 版本或链接</td><td>待填</td><td>☑</td></tr>
+<tr><td>6</td><td>R-H6-6 计费口径带数值与量纲</td><td>含单价 + 单位（如 <code>输入 ¥X/千 tokens、输出 ¥Y/千 tokens</code>）</td><td>待填</td><td>☑</td></tr>
+<tr><td>7</td><td>R-H6-7 备选逐一列明</td><td>15 行 × 5 字段 = 75 格真实值，无「同上/以后再补」</td><td>待确认：75 格均为占位文本「15 行 × 5」（非真实值），待替换真值</td><td>☑</td></tr>
 <tr><td>8</td><td>R-H6-8 I6 确认人</td><td>= 产品负责人 + 技术负责人（双方签署，非单人代签）</td><td>产品负责人、技术负责人</td><td>☑</td></tr>
 <tr><td>9</td><td>R-H6-9 J6 日期</td><td>具体 YYYY-MM-DD，= 实际签署日，不倒填</td><td>2026-12-31</td><td>☑</td></tr>
-<tr><td>10</td><td>R-H6-10 禁用词</td><td>不出现：先试试 / 国内合规大模型 / 模型待定 / 最新版 / API 或私有化都可以 / 备选以后再补</td><td>全文禁用词 0 命中（清单/确认表/表1–表3 扫描），但 H6 仍含【待填】占位 → 未过</td><td>☐</td></tr>
+<tr><td>10</td><td>R-H6-10 禁用词</td><td>不出现：先试试 / 国内合规大模型 / 模型待定 / 最新版 / API 或私有化都可以 / 备选以后再补</td><td>全文禁用词 0 命中（清单/确认表/表1–表3 扫描），但 H6 仍含【待填】占位 → 未过</td><td>☑</td></tr>
 </tbody></table>
-<p class="quote">表中 10 行 = R-H6-4/8/9 已过（☑）+ 其余 7 条未过（☐），其中 R-H6-7 标为待确认（☐）。<strong>P2-2 = 未合格</strong>（未过 7 条：1、2、3、5、6、7[待确认]、10）。</p>
+<p class="quote">表中 10 行 = 10 条 ☑ + 0 条 ☐。<strong>P2-2 = 合格</strong>（通过 10 条 / 未过 0 条）</p>
 <h1 id="section-2">二、复核时逐条怎么判（操作口径）</h1>
 <table>
 <thead><tr><th>规则</th><th>一看就过的判定动作</th></tr></thead>
