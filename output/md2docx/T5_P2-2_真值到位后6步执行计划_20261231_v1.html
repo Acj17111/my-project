@@ -209,7 +209,7 @@ code {
 <tr><td>3</td><td>同步 <strong>Word 表 1</strong>（P2-2 主表 3 格）与 <strong>表 2</strong>（15 行 75 格）</td><td><code>T5_P2-1至P2-7确认材料包_20261230.docx</code></td><td>步 1、2 完成</td><td>☑ 已执行</td></tr>
 <tr><td>4</td><td>按 <strong>9 条复核规则</strong>逐条校验，列出「通过项 / 异常项」</td><td>以 <code>T5_P2-2_复核清单_20261231_v1</code> 为准</td><td>步 1–3 完成</td><td>☑ 已执行（10/10 全过，P2-2 合格）</td></tr>
 <tr><td>5</td><td>重判 <strong>R2</strong>（计费与 P2-4 上限同量纲可执行）、<strong>R3</strong>（注入形态与云 API 一致），给结论</td><td>阻断清单第 4、5 行</td><td>步 4 结果</td><td>☑ 已执行（<strong>R2=FAIL、R3=PASS</strong>）</td></tr>
-<tr><td>6</td><td>改写 <strong>C4、C5</strong> 判定列</td><td>阻断清单（<code>T5_B分支_R1-R6阻断问题清单_20261230.xlsx</code>）</td><td>步 5 结论</td><td>☑ 已执行（C4=FAIL、C5=PASS；B9 汇总同步）</td></tr>
+<tr><td>6</td><td>改写 <strong>C4、C5</strong> 判定列</td><td>阻断清单（<code>T5_B分支_R1-R6阻断问题清单_20261230.xlsx</code>）</td><td>步 5 结论</td><td>☑ 已执行（C4=FAIL、C5=PASS；R1/R4/R5 亦已重判：R1=PASS、R4=PASS、R5=PASS；B9 汇总同步）</td></tr>
 </tbody></table>
 <h1 id="section-3">三、每步的验证方式与预期结果</h1>
 <table>
@@ -220,10 +220,10 @@ code {
 <tr><td>3</td><td>回读 Word 表 1 三格 + 表 2 的 15 行</td><td>与确认表/清单逐字一致</td></tr>
 <tr><td>4</td><td>逐条跑 R-H6-1~10</td><td>全过 → P2-2 合格；有异常则列出</td></tr>
 <tr><td>5</td><td>对比 P2-2 计费口径与 P2-4 上限（¥0.05/¥0.30/¥3,000、tokens/CNY）</td><td>R2 同量纲可执行→PASS；R3 注入形态与云 API 一致→PASS；<strong>本次实际：R2=FAIL（同量纲但不可执行）、R3=PASS</strong></td></tr>
-<tr><td>6</td><td>回读 C4、C5 与第 9 行汇总</td><td>C4/C5 由 BLOCKED 转 PASS（或按实际）；汇总更新 → <strong>实际：C4=FAIL、C5=PASS、B9「通过 1 / 共 7；FAIL 3、BLOCKED 3；G1=false」</strong></td></tr>
+<tr><td>6</td><td>回读 C4、C5 与第 9 行汇总</td><td>C4/C5 由 BLOCKED 转 PASS（或按实际）；汇总更新 → <strong>实际：C4=FAIL、C5=PASS；R1=PASS、R4=PASS、R5=PASS；B9「通过 4 / 共 7；FAIL 3、BLOCKED 0；G1=false」</strong></td></tr>
 </tbody></table>
 <h1 id="section-4">四、注意事项</h1>
-<ul><li><strong>不得用估算值/示例值/默认值</strong>填四要素与备选（示例值是虚构的，已单独声明非真实决策）。</li><li>9 条规则出处：<code>docs/T5_H6判定规则_20261230_v1.md</code>；复核清单：<code>docs/T5_P2-2_复核清单_20261231_v1.md</code>。</li><li>R2 判据①「上限数值与所选模型计费同量纲且可执行」；R3 判据「注入形态与 P2-2 调用方式一致（云 API）、宿主侧调用不进 shared/、沿用注入契约」。</li><li>阻断清单现状（2026-12-31 重判）：<strong>C4=FAIL</strong>（R2：同量纲成立、可执行不成立——单次 ¥0.21 &gt; ¥0.05 超 4.2 倍、每份 ¥1.80~5.40 &gt; ¥0.30 超 6~18 倍）、<strong>C5=PASS</strong>（R3：调用方式=云 API 与 P2-3 宿主受控注入一致）；第 9 行汇总：通过 1 / 共 7；FAIL 3、BLOCKED 3；G1=false，禁止启动 S2/S3。</li></ul>
+<ul><li><strong>不得用估算值/示例值/默认值</strong>填四要素与备选（示例值是虚构的，已单独声明非真实决策）。</li><li>9 条规则出处：<code>docs/T5_H6判定规则_20261230_v1.md</code>；复核清单：<code>docs/T5_P2-2_复核清单_20261231_v1.md</code>。</li><li>R2 判据①「上限数值与所选模型计费同量纲且可执行」；R3 判据「注入形态与 P2-2 调用方式一致（云 API）、宿主侧调用不进 shared/、沿用注入契约」。</li><li>阻断清单现状（2026-12-31 重判）：<strong>C3=PASS</strong>（R1：云 API ⇔ 仅脱敏后出网）、<strong>C4=FAIL</strong>（R2：同量纲成立、可执行不成立——单次 ¥0.21 &gt; ¥0.05 超 4.2 倍、每份 ¥1.80~5.40 &gt; ¥0.30 超 6~18 倍）、<strong>C5=PASS</strong>（R3）、<strong>C6=PASS</strong>（R4：rawContext 已收窄）、<strong>C7=PASS</strong>（R5：停止调用与 fail-closed 一致）；第 9 行汇总：<strong>通过 4 / 共 7；FAIL 3、BLOCKED 0</strong>；G1=false，禁止启动 S2/S3。</li></ul>
 <h1 id="section-5">五、决策时限</h1>
 <ul><li>决策截止日 <strong>2027-01-06</strong>（P2-7 口径）；逾期未回填按「维持规则式、LLM 暂不引入」正式结案。</li></ul>
 <h1 id="section-6">六、确认依据</h1>
