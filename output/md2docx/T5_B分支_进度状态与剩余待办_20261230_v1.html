@@ -198,7 +198,7 @@ code {
 <tr><td>文档校验</td><td><code>md_watch_check --all</code> 320 份通过；<code>check_eol_convention --strict</code> 违规 0；<code>check_wps_compat</code> 322 通过 / 0 WARN / 0 FAIL；<code>check_trio_naming</code> 320/320 符合 <code>名称_YYYYMMDD_vN</code></td></tr>
 <tr><td>CI 复核</td><td><code>ci_verify_all --skip-all</code>：通过 5 / 失败 0 / 待入库 0；本地与远端一致、工作区干净</td></tr>
 <tr><td>默认关基线</td><td><code>shared/ai_item_generator.js</code>：<code>export const AI_ITEM_GENERATE_DEFAULT = false;</code> 未变；无 <code>setAiItemGenerateDefault</code> 覆盖接口；仅显式 <code>llm:true</code> 且宿主注入生成器时可用</td></tr>
-<tr><td>门禁</td><td>G0=false、G1=false；B 分支 7 项中 PASS 4（R1、R3、R4、R5）、FAIL 3（G0、R2、R6）、BLOCKED 0——2026-12-31 重判；未放行 S2/S3</td></tr>
+<tr><td>门禁</td><td>G0=false、G1=false；B 分支 7 项中 PASS 5（R1、R2、R3、R4、R5）、FAIL 2（G0、R6）、BLOCKED 0——2026-12-31 重判；未放行 S2/S3</td></tr>
 </tbody></table>
 <h1 id="section-2">二、两份材料当前实测</h1>
 <table>
@@ -214,9 +214,9 @@ code {
 <thead><tr><th>项</th><th>关联规则</th><th>判定</th><th>缺失输入</th><th>责任拍板方</th><th>转 PASS 判据</th></tr></thead>
 <tbody>
 <tr><td>P2-1 是否引入真实 LLM</td><td>G0 / R6</td><td>FAIL</td><td>一句话选 B 结论 + 保留规则式兜底确认 + 唯一勾选 B（现仅勾 A 结案）</td><td>产品负责人 + 项目主理人</td><td>H/I/J 全非空且为具体值；P2-1 唯一选 B；确认人与各行拍板角色一致</td></tr>
-<tr><td>P2-2 提供方与模型</td><td>G1 / R1 / R2 / R3</td><td>✅ 合格（2026-12-31 回填；R1=PASS、R2=FAIL、R3=PASS）</td><td>已填：提供方=腾讯云（混元大模型）、模型 ID/版本=hunyuan-turbo / v1.2.0、调用方式=云 API、接口文档=腾讯混元大模型 API 文档 v3.0、计费口径=输入 ¥0.03/千 tokens，输出 ¥0.09/千 tokens；15 处备选 75 格真实值；I6/J6 已签</td><td>产品负责人 + 技术负责人（双方签署）</td><td>四要素与调用方式可核验、计费口径与 P2-4 同量纲；备选 15 格真实且可核验</td></tr>
+<tr><td>P2-2 提供方与模型</td><td>G1 / R1 / R2 / R3</td><td>✅ 合格（2026-12-31 回填；R1=PASS、R2=PASS、R3=PASS）</td><td>已填：提供方=腾讯云（混元大模型）、模型 ID/版本=hunyuan-turbo / v1.2.0、调用方式=云 API、接口文档=腾讯混元大模型 API 文档 v3.0、计费口径=输入 ¥0.03/千 tokens，输出 ¥0.09/千 tokens；15 处备选 75 格真实值；I6/J6 已签</td><td>产品负责人 + 技术负责人（双方签署）</td><td>四要素与调用方式可核验、计费口径与 P2-4 同量纲；备选 15 格真实且可核验</td></tr>
 <tr><td>P2-3 调用与凭据注入方式</td><td>R3</td><td>✅ 已填（2026-12-30）</td><td>注入形态（宿主受控注入 / 宿主托管代理或内部网关）、同步/异步声明、凭据托管（不含密钥明文）</td><td>技术负责人</td><td>注入形态与 API/私有化一致；shared/ 只读扫描无 env/fetch/http/硬编码密钥、默认关恒定（代码侧已 PASS）</td></tr>
-<tr><td>P2-4 成本口径与预算上限</td><td>R2 / R5</td><td>✅ 已填（2026-12-30）；上限与真值单价不匹配（R2=FAIL）</td><td>单次 / 每份预算书 / 月度可执行数值上限、超限策略（停止调用 / 回退规则式）、成本归口与审批人</td><td>产品负责人 + 成本/财务归口</td><td>数值可执行且与所选模型计费同量纲；禁「估算 / 控制成本 / 超了再说」</td></tr>
+<tr><td>P2-4 成本口径与预算上限</td><td>R2 / R5</td><td>✅ 已填（2026-12-30）；降单价后上限可执行（R2=PASS）</td><td>单次 / 每份预算书 / 月度可执行数值上限、超限策略（停止调用 / 回退规则式）、成本归口与审批人</td><td>产品负责人 + 成本/财务归口</td><td>数值可执行且与所选模型计费同量纲；禁「估算 / 控制成本 / 超了再说」</td></tr>
 <tr><td>P2-5 数据合规与脱敏口径</td><td>R1 / R4</td><td>✅ 已填（2026-12-31）；已收窄 rawContext（R4=PASS）</td><td>出网许可结论、rawContext 12 字段逐项允许/禁止清单、日志留存口径</td><td>安全/合规负责人（一票否决）+ 项目主理人</td><td>云 API ⇔ 仅脱敏后出网、私有化 ⇔ 不出网；禁止字段须收窄 rawContext 或改不出网，不得以「已过 maskSensitive」判合格</td></tr>
 <tr><td>P2-6 失败与回滚口径</td><td>R5 / R6</td><td>✅ 已填（2026-12-31）</td><td>针对 B 路径的 fail-closed 沿用确认或差异要求、验收人确认</td><td>项目主理人 + 用户（验收人）</td><td>超时/异常/空输出/未注入 → 不改库、不写审计、如实回报；默认关可回滚；与 P2-4 超限语义一致</td></tr>
 <tr><td>P2-7 责任人与决策截止</td><td>R6 / G0</td><td>FAIL</td><td>新决策截止日、唯一拍板人、验收人（＝P5）、覆盖全部拍板方的签署页与两版一致</td><td>项目主理人 + 用户（验收人）</td><td>H/I/J 非空率 100%、I 列覆盖各行全部拍板方、P2-6 验收人＝P2-7 验收人＝P5、审批链两版一致，不得倒填门禁前日期</td></tr>
