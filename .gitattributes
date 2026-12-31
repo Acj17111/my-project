@@ -130,3 +130,9 @@ scripts/classify_http_errors_20261216.sh text eol=lf
 #   同款先例：scripts/ci_check_eol.sh、scripts/classify_http_errors_20261216.sh、dist/check-remotes。
 #   平时经 .sh 包装 `python3 脚本` 调用不受影响，但可执行位在就必须按直接执行语义保守处理。
 scripts/classify_http_errors_20261216.py text eol=lf
+
+# 为什么 docs/.smoke/push_smoke.log 固定 LF：
+#   该文件由 .github/workflows/smoke.yml 的 smoke job 在 Ubuntu runner 上以 `>>` 追加生成，天然是 LF；
+#   若不显式声明，仓库默认 text eol=crlf 会让它被视为「未声明 eol」的文本文件，
+#   check_eol_convention --strict 报 NO_EOL_ATTR，并阻断 doc_trio_publish 的 eol 校验。
+docs/.smoke/push_smoke.log text eol=lf
