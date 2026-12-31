@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "95c944c^",
+    "after": "95c944c",
+    "note": "--base 95c944c^ --after 95c944c",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 1,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/T5_39处清单_状态与39至111对照_20261231_v1.docx",
+    "docs/T5_39处清单_状态与39至111对照_20261231_v1.md",
+    "docs/T5_39处清单_状态与39至111对照_20261231_v1.pdf",
+    "output/md2docx/T5_39处清单_状态与39至111对照_20261231_v1.html"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 95c944c；被描述提交 95c944c；工作区有未提交改动（仅提示，不计入报告指纹）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "2 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无源文件改动时跳过）",
+      "detail": "文档内容校验超时（>180s）—— 未跑完（缓存已逐份落盘，下次续跑），不当作通过也不阻断",
+      "fix": "手动跑：python3 scripts/check_changed_docs_content.py --all",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
