@@ -19,12 +19,12 @@ name: Issue Fill Status Check
 #        回填完成后自动提交 / 推送，并在 Issue 回帖汇报结果。
 #
 # 触发：issue_comment: created。仅当评论正文含「已回填」→ 校验；含「开始回填」→ 回填。
-# 凭据：使用仓库 Secret `ISSUE_PAT`（PAT，需 issues: write 权限）——
+# 凭据：使用仓库 Secret `ISSUE_PAT`（PAT，需 issues: write + contents: write）——
 #   不再用内置 github.token，也不在 workflow 里写死 read/write 权限声明。
 #   · 需要在仓库 Settings → Secrets and variables → Actions 新建 Secret：`ISSUE_PAT`
-#     （值 = 经典 PAT 勾 `repo`，或细粒度 PAT 勾 `Issues: Read and write`）。
-#   · 回填 job 还需要能推送到 main（PAT 授予 `contents: write` 即可；
-#     用 GITHUB_TOKEN 推送不会被触发其他 workflow，且受到 default workflow 权限约束）。
+#     （值 = 经典 PAT 勾 `repo`；或细粒度 PAT 勾 `Issues: Read and write` + `Contents: Read and write`）。
+#   · `issues: write` → 评论 / 关闭 Issue；`contents: write` → 回填 job 推 main（push 结果提交）。
+#   · 细粒度 PAT 需同时勾选 Issues 与 Contents 两个 Read and write。
 # 不影响现有 workflow：post-push.yml 是 on: push，本文件是 on: issue_comment，互不干扰。
 #
 # 维护提示：
