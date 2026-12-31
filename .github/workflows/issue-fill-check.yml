@@ -37,38 +37,8 @@ on:
   issue_comment:
     types: [created]
 
-  workflow_dispatch:   # 手动触发：冒烟 job（仅验证 git push 权限，不改真实数据）
 jobs:
   # ── ② 真值回填：评论「开始回填」触发（路径 A 的 1→6 步） ──
-  # ── 冒烟（workflow_dispatch 手动触发，仅验证 ISSUE_PAT 的 Contents: write 能否 git push） ──
-  smoke-push:
-    name: 冒烟（验证 git push 权限）
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ secrets.ISSUE_PAT }}
-      REPO: ${{ github.repository }}
-    steps:
-      - name: 检出（用 ISSUE_PAT 凭证）
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.ISSUE_PAT }}
-      - name: 设置 git 身份
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-      - name: 写入无害冒烟标记
-        run: |
-          mkdir -p docs/.smoke
-          echo "smoke-push run=${{ github.run_id }} n=${{ github.run_number }} $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> docs/.smoke/push_smoke.log
-      - name: 提交并推送（验证 Contents write）
-        run: |
-          git add docs/.smoke/push_smoke.log
-          git commit -m "chore(smoke): verify ISSUE_PAT git push (run ${{ github.run_id }})"
-          git push
-          echo "OK: git push 成功（Contents: write 生效）"
-
 
   backfill-truth:
     name: 真值回填（路径 A）
