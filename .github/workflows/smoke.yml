@@ -12,6 +12,7 @@ name: T5 Push Permission Smoke
 # 【2026-12-31 #6】取消 main 分支保护规则后复验 git push。
 # 【2026-12-31 #7】仓库 Workflow permissions 改为 Read and write 后复验 git push。
 # 【2026-12-31 #8】确认 Workflow permissions 已 Save 后复验 git push。
+# 【2026-12-31 #9】修复 .gitignore（*.log 曾忽略 push_smoke.log → git add 静默跳过 → commit nothing to commit → step5 失败）：加 !docs/.smoke/push_smoke.log 例外后复验。
 #   注：GITHUB_TOKEN 推送的提交不会触发其他 workflow（GitHub 有意设计），此处推送只是留记录，无影响。
 
 on:
