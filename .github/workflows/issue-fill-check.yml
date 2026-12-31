@@ -19,12 +19,12 @@ name: Issue Fill Status Check
 #        回填完成后自动提交 / 推送，并在 Issue 回帖汇报结果。
 #
 # 触发：issue_comment: created。仅当评论正文含「已回填」→ 校验；含「开始回填」→ 回填。
-# 凭据：使用仓库 Secret `ISSUE_PAT`（PAT，需 issues: write + contents: write）——
-#   不再用内置 github.token，也不在 workflow 里写死 read/write 权限声明。
-#   · 需要在仓库 Settings → Secrets and variables → Actions 新建 Secret：`ISSUE_PAT`
-#     （值 = 经典 PAT 勾 `repo`；或细粒度 PAT 勾 `Issues: Read and write` + `Contents: Read and write`）。
-#   · `issues: write` → 评论 / 关闭 Issue；`contents: write` → 回填 job 推 main（push 结果提交）。
-#   · 细粒度 PAT 需同时勾选 Issues 与 Contents 两个 Read and write。
+# 凭据：使用内置 `GITHUB_TOKEN`（`${{ github.token }}`）——无需任何 Secret / PAT。
+#   · 顶层声明 `permissions: contents: write + issues: write`：
+#       issues: write   → gh issue view / comment / close
+#       contents: write → backfill job 的 git push（回填结果推 main）
+#   · 注：GITHUB_TOKEN 推送的提交不会触发其他 workflow（post-push/eol）——回填后如需 CI 校验，可随后手工 push 一次。
+#   · 仓库 Settings → Actions → General → Workflow permissions 若为 Read-only，job 级 permissions 仍可申请 write；若组织策略完全禁止，则需改回 PAT。
 # 不影响现有 workflow：post-push.yml 是 on: push，本文件是 on: issue_comment，互不干扰。
 #
 # 维护提示：
@@ -37,6 +37,10 @@ on:
   issue_comment:
     types: [created]
 
+permissions:
+  contents: write
+  issues: write
+
 jobs:
   # ── ② 真值回填：评论「开始回填」触发（路径 A 的 1→6 步） ──
 
@@ -46,7 +50,7 @@ jobs:
     # 只处理带 t5 标签的 Issue，且评论正文包含「开始回填」
     if: contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, '开始回填')
     env:
-      GH_TOKEN: ${{ secrets.ISSUE_PAT }}
+      GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       ISSUE: ${{ github.event.issue.number }}
       COMMENT_ID: ${{ github.event.comment.id }}
@@ -109,7 +113,7 @@ jobs:
     # 只处理带 t5 标签的 Issue，且评论正文包含「已回填」
     if: contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, '已回填')
     env:
-      GH_TOKEN: ${{ secrets.ISSUE_PAT }}
+      GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       ISSUE: ${{ github.event.issue.number }}
       COMMENT_ID: ${{ github.event.comment.id }}

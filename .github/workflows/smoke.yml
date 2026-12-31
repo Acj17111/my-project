@@ -1,6 +1,6 @@
 name: T5 Push Permission Smoke
 
-# 冒烟：验证仓库 Secret `ISSUE_PAT` 的 Contents: Read and write 是否生效（能否 git push）。
+# 冒烟：验证 **内置 `GITHUB_TOKEN`** 能否 git push（不再使用 PAT / ISSUE_PAT Secret）。
 # 触发方式（三种）：
 #   ① issue_comment：带 `t5` 标签的 Issue 下评论含「smoke」→ 自动跑
 #   ② workflow_dispatch：Actions → T5 Push Permission Smoke → Run workflow（手动）
@@ -8,10 +8,8 @@ name: T5 Push Permission Smoke
 #        （只对这两个路径生效，日常 push 不会误触发；本机制用于「不依赖网页点击」的触发）
 # 做法：写一个无害文件 docs/.smoke/push_smoke.log → commit → push；不改任何真实数据/判定。
 # 验证成功后该文件可删除（收尾）或保留作为「push 权限已验证」的记录（默认保留）。
-# 【2026-12-31】Secret ISSUE_PAT 更新后重跑冒烟（token 轮换记录，不需每次改逻辑）。
-# 【2026-12-31 #2】新 Secret（Repository access 含 my-project + Contents/Issues 读写）生效验证。
-# 【2026-12-31 #3】token 作废重生成后（新 Secret）复验。
-# 【2026-12-31 #4】Secret 名更正为 ISSUE_PAT 后复验。
+# 【2026-12-31 #5】改用内置 GITHUB_TOKEN（PAT 已吊销；`permissions` 在 job 级声明 contents/issues write）。
+#   注：GITHUB_TOKEN 推送的提交不会触发其他 workflow（GitHub 有意设计），此处推送只是留记录，无影响。
 
 on:
   workflow_dispatch:
@@ -22,6 +20,10 @@ on:
       - .github/workflows/smoke.yml
       - docs/.smoke/**
 
+permissions:
+  contents: write
+  issues: write
+
 jobs:
   smoke-push:
     name: 冒烟（验证 git push 权限）
@@ -29,15 +31,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'issue_comment' && contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, 'smoke')) || (github.event_name == 'push')
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ secrets.ISSUE_PAT }}
+      GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       ISSUE: ${{ github.event.issue.number }}
     steps:
-      - name: 检出（用 ISSUE_PAT 凭证）
+      - name: 检出（用内置 GITHUB_TOKEN）
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.ISSUE_PAT }}
 
       - name: 设置 git 身份
         run: |
@@ -53,9 +54,9 @@ jobs:
         id: push
         run: |
           git add docs/.smoke/push_smoke.log
-          git commit -m "chore(smoke): verify ISSUE_PAT git push (run ${{ github.run_id }})"
+          git commit -m "chore(smoke): verify GITHUB_TOKEN git push (run ${{ github.run_id }})"
           git push
-          echo "OK: git push 成功（Contents write 生效）"
+          echo "OK: git push 成功（GITHUB_TOKEN contents write 生效）"
 
       - name: Issue 回帖汇报（仅评论触发时）
         if: always() && github.event_name == 'issue_comment'
@@ -63,7 +64,7 @@ jobs:
           PUSH_RESULT: ${{ steps.push.outcome }}
         run: |
           if [ "$PUSH_RESULT" = "success" ]; then
-            gh issue comment "$ISSUE" --repo "$REPO" --body "✅ 冒烟通过：ISSUE_PAT 的 git push 成功，记录已写入 docs/.smoke/push_smoke.log（Contents write 生效）。"
+            gh issue comment "$ISSUE" --repo "$REPO" --body "✅ 冒烟通过：GITHUB_TOKEN 的 git push 成功，记录已写入 docs/.smoke/push_smoke.log（Contents write 生效）。"
           else
             gh issue comment "$ISSUE" --repo "$REPO" --body "❌ 冒烟失败：见 Actions 日志（多为 Contents 写权限缺失 403）。"
           fi
