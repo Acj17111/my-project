@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T5 · P2-2 提供方与模型 · 确认事项与回填规范</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T5 · P2-2 提供方与模型 · 确认事项与回填规范</p>
+<p class="cover-meta">编制日期：2026-12-31</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、四项要素（H6 里四处【待填】）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、十五处备选（逐格）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、回填落位（三处对齐）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、判定与复核（按 T5_P2-2_复核清单_20261231_v1）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、连带重判</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">六、时限</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">七、依据</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">归档日期：2026-12-31 用途：配套《确认邮件（正式书信版）》使用，明确 P2-2 四项要素 + 15 处备选的填写规范、判定标准、落位与时限。</p>
+<h1 id="section-1">一、四项要素（H6 里四处【待填】）</h1>
+<table>
+<thead><tr><th>序</th><th>字段</th><th>要填什么</th><th>合格标准</th><th>确认方</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>提供方</td><td>正式全称</td><td>不接受「国内合规大模型」等笼统表述</td><td>产品负责人 + 技术负责人</td></tr>
+<tr><td>②</td><td>模型 ID / 版本</td><td>model id + 版本号</td><td>形如 <code>xxx-2026-08 / v1.2.0</code>；不接受「最新版」「旗舰版」</td><td>技术负责人</td></tr>
+<tr><td>③</td><td>接口文档</td><td>文档名 + 版本（或链接）</td><td>名称可查 +（版本或链接）</td><td>技术负责人</td></tr>
+<tr><td>④</td><td>计费口径</td><td>单价 + 量纲</td><td>如「输入 ¥X/千 tokens、输出 ¥Y/千 tokens」；须与 P2-4 上限同量纲可执行</td><td>技术负责人 + 成本/财务归口</td></tr>
+</tbody></table>
+<p><strong>H6 一句话句式</strong>（照着填）：</p>
+<p class="quote">提供方=〈全称〉；模型 ID/版本=〈id〉/〈版本〉；调用方式=云 API；接口文档=〈文档名〉〈版本〉（〈链接〉）；允许备选，15 处逐格列明；计费口径=输入 ¥〈X〉/千 tokens、输出 ¥〈Y〉/千 tokens。</p>
+<p><strong>禁用表述</strong>：先试试 / 国内合规大模型 / 模型待定 / 最新版 / API 或私有化都可以 / 备选以后再补。</p>
+<h1 id="section-2">二、十五处备选（逐格）</h1>
+<ul><li>位置：39 处清单 <strong>F8:F82</strong>（15 行 × 5 字段 = 75 格）、Word 表 2、15 处映射表 H2:H76。</li><li>每行 5 字段：<strong>提供方 | 模型 ID·版本 | 调用方式（云 API） | 接口文档 | 计费口径</strong>。</li><li><strong>每行须独立写全</strong>；不得写「同上」「见上行」「参考示例」；可重复同一提供方/模型。</li><li>例（格式示意）：<code>1 | 〈提供方〉 | 〈model-id〉/〈版本〉 | 云 API | 〈文档名 版本（链接）〉 | 输入 ¥〈X〉/千 tokens、输出 ¥〈Y〉/千 tokens</code>。</li></ul>
+<h1 id="section-3">三、回填落位（三处对齐）</h1>
+<table>
+<thead><tr><th>载体</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>确认表 <code>T5_P2_LLM提供方与模型决策确认表</code></td><td>sheet「P2决策确认表」第 6 行 <strong>H6</strong>（I6/J6 已签：产品负责人、技术负责人 / 2026-12-31）</td></tr>
+<tr><td><code>T5_39处待填清单</code></td><td><strong>F5</strong>（我的回答）+ <strong>F8:F82</strong>（15 行备选）+ G6、H7（确认人/日期）</td></tr>
+<tr><td><code>T5_P2-1至P2-7确认材料包</code>（docx）</td><td>表 1（P2-2 主表 3 格）+ 表 2（15 行 75 格）</td></tr>
+</tbody></table>
+<h1 id="section-4">四、判定与复核（按 T5_P2-2_复核清单_20261231_v1）</h1>
+<table>
+<thead><tr><th>规则</th><th>现状</th><th>真值到位后</th></tr></thead>
+<tbody>
+<tr><td>R-H6-1 非空非占位</td><td>❌</td><td>✅</td></tr>
+<tr><td>R-H6-2 四要素齐</td><td>❌</td><td>✅</td></tr>
+<tr><td>R-H6-3 模型 ID 与版本具体</td><td>❌</td><td>✅</td></tr>
+<tr><td>R-H6-4 调用方式=云 API</td><td>✅</td><td>✅</td></tr>
+<tr><td>R-H6-5 接口文档可查</td><td>❌</td><td>✅</td></tr>
+<tr><td>R-H6-6 计费口径带量纲</td><td>❌</td><td>✅</td></tr>
+<tr><td>R-H6-7 备选 75 格真实值</td><td>❌</td><td>需 15 行备选</td></tr>
+<tr><td>R-H6-8 I6 确认人</td><td>✅（产品负责人、技术负责人）</td><td>✅</td></tr>
+<tr><td>R-H6-9 J6 日期</td><td>✅（2026-12-31）</td><td>✅</td></tr>
+<tr><td>R-H6-10 无禁用词</td><td>❌</td><td>✅</td></tr>
+</tbody></table>
+<h1 id="section-5">五、连带重判</h1>
+<ul><li><strong>R2</strong>（P2-2→P2-4）：计费口径与 P2-4 上限（¥0.05/¥0.30/¥3,000，tokens/CNY）同量纲可执行 → C4 可转 PASS。</li><li><strong>R3</strong>（P2-2→P2-3）：注入形态（宿主受控注入）与云 API 一致 → C5 可转 PASS。</li></ul>
+<h1 id="section-6">六、时限</h1>
+<ul><li>决策截止日：<strong>2027-01-06</strong>（P2-7 口径）；逾期未回填，按「维持规则式、LLM 暂不引入」正式结案。</li></ul>
+<h1 id="section-7">七、依据</h1>
+<ul><li><code>docs/T5_H6判定规则_20261230_v1.md</code></li><li><code>docs/T5_P2-2_复核清单_20261231_v1.md</code></li><li><code>docs/T5_39处清单_汇总口径②_20261231_v1.md</code></li><li><code>docs/T5_B分支_门禁只读复核_20261230_v1.md</code></li></ul>
+</section>
+</body>
+</html>
