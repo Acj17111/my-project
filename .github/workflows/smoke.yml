@@ -1,20 +1,27 @@
 name: T5 Push Permission Smoke
 
 # 冒烟：验证仓库 Secret `ISSUE_PAT` 的 Contents: Read and write 是否生效（能否 git push）。
-# 仅手动触发（Actions → T5 Push Permission Smoke → Run workflow）。
+# 触发方式（两种）：
+#   ① issue_comment：带 `t5` 标签的 Issue 下评论含「smoke」→ 自动跑（推荐，与 verify/backfill 同一套机制）
+#   ② workflow_dispatch：Actions → T5 Push Permission Smoke → Run workflow（手动）
 # 做法：写一个无害文件 docs/.smoke/push_smoke.log → commit → push；不改任何真实数据/判定。
-# 验证成功后该文件可删除（收尾）或保留作为「push 权限已验证」的记录。
+# 验证成功后该文件可删除（收尾）或保留作为「push 权限已验证」的记录（默认保留）。
 
 on:
   workflow_dispatch:
+  issue_comment:
+    types: [created]
 
 jobs:
   smoke-push:
     name: 冒烟（验证 git push 权限）
+    # 触发条件：手动触发，或「带 t5 标签的 Issue 下评论含 smoke」
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'issue_comment' && contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, 'smoke'))
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.ISSUE_PAT }}
       REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
     steps:
       - name: 检出（用 ISSUE_PAT 凭证）
         uses: actions/checkout@v7
@@ -33,8 +40,20 @@ jobs:
           echo "smoke-push run=${{ github.run_id }} n=${{ github.run_number }} $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> docs/.smoke/push_smoke.log
 
       - name: 提交并推送（验证 contents write 权限）
+        id: push
         run: |
           git add docs/.smoke/push_smoke.log
           git commit -m "chore(smoke): verify ISSUE_PAT git push (run ${{ github.run_id }})"
           git push
           echo "OK: git push 成功（Contents write 生效）"
+
+      - name: Issue 回帖汇报（仅评论触发时）
+        if: always() && github.event_name == 'issue_comment'
+        env:
+          PUSH_RESULT: ${{ steps.push.outcome }}
+        run: |
+          if [ "$PUSH_RESULT" = "success" ]; then
+            gh issue comment "$ISSUE" --repo "$REPO" --body "✅ 冒烟通过：ISSUE_PAT 的 git push 成功，记录已写入 docs/.smoke/push_smoke.log（Contents write 生效）。"
+          else
+            gh issue comment "$ISSUE" --repo "$REPO" --body "❌ 冒烟失败：见 Actions 日志（多为 Contents 写权限缺失 403）。"
+          fi
