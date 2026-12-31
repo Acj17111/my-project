@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T5 · P2-2 提供方与模型 · 确认邮件（正式书信版）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T5 · P2-2 提供方与模型 · 确认邮件（正式书信版）</p>
+<p class="cover-meta">编制日期：2026-12-31</p>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">本文件为可直接发出的正式书信。发件前请填写抬头与落款中的「＿＿」处。</p>
+<p><strong>抬头</strong>：T5 项目组 · P2-2（提供方与模型）四项要素确认函</p>
+<p><strong>文号</strong>：T5-P2-2-CONFIRM-20261231-01</p>
+<p><strong>日期</strong>：2026 年 12 月 31 日</p>
+<p><strong>致</strong>：技术负责人、成本/财务归口，并请提供方联系人协助提供原始材料</p>
+<p><strong>抄送</strong>：产品负责人</p>
+<h1 id="section-1">尊敬的各位同仁：</h1>
+<p>兹就 T5 项目 P2-2（提供方与模型）确认事项函告如下，敬请协助办理。</p>
+<h2 id="section-2">一、事项背景</h2>
+<p>P2-2 项下需确认提供方、模型 ID 与版本、接口文档及计费口径四项要素。目前确认表 H6 仍为占位内容（四项均标注【待填】），除调用方式已确定为云 API 外，其余要素尚待补齐。前述要素缺失，已致 R2（P2-2 至 P2-4）、R3（P2-2 至 P2-3）两项交叉校验维持阻断状态，项目暂不具备进入后续阶段的条件。</p>
+<h2 id="section-3">二、需确认内容</h2>
+<p>现需请各方协助确认如下四项，并请尽量提供书面材料（官方文档、报价页或邮件确认均可）：</p>
+<p>（一）<strong>提供方</strong>：提供方正式全称，不接受笼统表述；</p>
+<p>（二）<strong>模型 ID 与版本</strong>：具体 model id 及版本号，不接受「最新版」「旗舰版」等模糊表述；</p>
+<p>（三）<strong>接口文档</strong>：文档名称及版本，或可查证的链接；</p>
+<p>（四）<strong>计费口径</strong>：单价与量纲，例如「输入 ¥X/千 tokens、输出 ¥Y/千 tokens」；该口径须与 P2-4 已确认的预算上限（单次 ≤¥0.05、每份 ≤¥0.30、月度 ¥3,000；量纲为 tokens / CNY）同量纲且可执行。</p>
+<p>另需一并提供<strong>十五处备选的逐项明细</strong>（每行五项：提供方、模型 ID 与版本、调用方式（云 API）、接口文档、计费口径），请勿以「同上」等方式省略。</p>
+<h2 id="section-4">三、分工与办理方式</h2>
+<p>请技术负责人牵头确认提供方、模型 ID 与版本、接口文档及计费口径；请成本/财务归核对计费口径的量纲（对照 P2-4 上限）予以核定；请产品负责人与技术负责人共同签署确认。</p>
+<p>确认后，请将结论回填至以下三处，并保持表述一致：</p>
+<ol><li>《T5_P2_LLM提供方与模型决策确认表》第 6 行 H6；</li><li>《T5_39处待填清单》F5 及备选 F8:F82；</li><li>《T5_P2-1至P2-7确认材料包》表 1、表 2。</li></ol>
+<h2 id="section-5">四、时限</h2>
+<p>依 P2-7 口径，决策截止日为 2027 年 1 月 6 日；逾期未完成回填的，按「维持规则式、LLM 暂不引入」正式结案。为避免影响项目进度，敬请于<strong>近日内</strong>（建议本日内）反馈上述内容。</p>
+<h2 id="section-6">五、我方后续安排</h2>
+<p>收到回复后，我方将依 H6 判定规则（R-H6-1 至 R-H6-10）逐项复核；全部通过后确认 P2-2 合格，并随即重判 R2、R3，更新阻断清单相应结论。</p>
+<p>如需进一步说明，请随时与我方联系。专此函达，敬请协助配合为盼。</p>
+<p>此致</p>
+<p>敬礼！</p>
+<p><strong>T5 项目组</strong></p>
+<p>联系人：＿＿＿＿＿＿</p>
+<p>联系电话/邮箱：＿＿＿＿＿＿</p>
+<p>2026 年 12 月 31 日</p>
+</section>
+</body>
+</html>
