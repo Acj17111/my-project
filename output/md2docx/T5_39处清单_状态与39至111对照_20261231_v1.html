@@ -193,26 +193,26 @@ code {
 <table>
 <thead><tr><th>状态类别</th><th>条目</th><th>数量</th><th>位置</th></tr></thead>
 <tbody>
-<tr><td>✅ 已填且完整</td><td>主表 22（6 回答 + 8 确认人 + 8 日期；不含 F5、H91）</td><td><strong>22</strong></td><td>行 2–4、6–7、83–94、107–112</td></tr>
-<tr><td>⚠️ 已填但含【待填】占位</td><td>F5（P2-2 回答，4 处【待填】：提供方 / 模型 ID·版本 / 接口文档 / 计费口径）</td><td><strong>1</strong></td><td>行 5</td></tr>
+<tr><td>✅ 已填且完整</td><td>主表 23（7 回答 + 8 确认人 + 8 日期；不含 H91）</td><td><strong>23</strong></td><td>行 2–7、83–94、107–112</td></tr>
+<tr><td>（已填，并入主表 23）</td><td>F5（P2-2 回答，四要素已到位）</td><td>—</td><td>行 5</td></tr>
 <tr><td>❌ 空白（未填）</td><td>H91（P2-4 日期）</td><td><strong>1</strong></td><td>行 91</td></tr>
 <tr><td>（已填）勾选</td><td>rawContext 12 字段（10 允许 / 2 禁止：title、remark）</td><td>12</td><td>行 95–106</td></tr>
-<tr><td>（已填）备选占位</td><td>备选 15 行 × 5 = 75 格（占位文本「15 行 × 5」，待替换真值）</td><td>75</td><td>行 8–82</td></tr>
+<tr><td>（已填）备选</td><td>备选 15 行 × 5 = 75 格（真实备选，已替换）</td><td>75</td><td>行 8–82</td></tr>
 <tr><td>🔒 判定（BLOCKED）</td><td>R2、R3</td><td>2</td><td>行 113–114</td></tr>
 </tbody></table>
-<p><strong>校验</strong>：22 + 1 + 1 = <strong>24 条主表</strong>；+ 勾选 12 + 备选 75 = <strong>111 条数据</strong>（与 B115「合计 113 处 = 数据 111 + R2/R3 判定 2」一致）。主表三类分列：回答 6+1+1=8、确认人 8、日期 8+0+1=9。</p>
+<p><strong>校验</strong>：23 + 0 + 1 = <strong>24 条主表</strong>；+ 勾选 12 + 备选 75 = <strong>111 条数据</strong>（与 B115「合计 113 处 = 数据 111 + R2/R3 判定 2」一致）。主表三类分列：回答 7、确认人 8、日期 8+0+1=9。</p>
 <h1 id="section-2">二、B115 汇总（当前显示）</h1>
-<p class="quote">合计 113 处；已填回答 8 处；已填确认人 8 处；已填日期 7 处；已填勾选 12 处；已填备选 75 处（占位文本「15 行 × 5」，非真值）</p>
+<p class="quote">合计 113 处；已填回答 8 处；已填确认人 8 处；已填日期 7 处；已填勾选 12 处；已填备选 75 处</p>
 <h1 id="section-3">三、原始 39 条 → 现有 111 条 逐条对照</h1>
 <p class="quote">原始 39 条＝扩表前（P2-1～P2-7 主表 24 + 备选 3 行 ×5=15）；现 111 条＝备选扩 15 行（+60）+ 后补 rawContext 12 字段（+12）。</p>
 <table>
 <thead><tr><th>原有序号</th><th>原内容</th><th>现序号</th><th>现行</th><th>映射 / 差异</th></tr></thead>
 <tbody>
 <tr><td>1–3</td><td>P2-1 回答 / 确认人 / 日期</td><td>1–3</td><td>行 2–4</td><td>✅ 一一对应</td></tr>
-<tr><td>4</td><td>P2-2 回答</td><td>4</td><td>行 5</td><td>⚠️ 结论口径 + 含 4 处【待填】</td></tr>
+<tr><td>4</td><td>P2-2 回答</td><td>4</td><td>行 5</td><td>✅ 四要素已到位</td></tr>
 <tr><td>5</td><td>P2-2 确认人</td><td>5</td><td>行 6</td><td>✅ 产品负责人、技术负责人</td></tr>
 <tr><td>6</td><td>P2-2 日期</td><td>6</td><td>行 7</td><td>✅ 2026-12-31</td></tr>
-<tr><td>7–21</td><td>备选 3 行 × 5（15 格）</td><td>7–81</td><td>行 8–82</td><td>⚠️ 扩成 15 行 × 5 = 75 格（+60），现为占位文本「15 行 × 5」</td></tr>
+<tr><td>7–21</td><td>备选 3 行 × 5（15 格）</td><td>7–81</td><td>行 8–82</td><td>✅ 扩成 15 行 × 5 = 75 格（+60），已替换为真实备选</td></tr>
 <tr><td>22–27</td><td>P2-3 × 6</td><td>82–87</td><td>行 83–88</td><td>✅（注入形态 + 凭据托管 / 技术负责人 / 2026-12-30）</td></tr>
 <tr><td>28–30</td><td>P2-4 × 3</td><td>88–90</td><td>行 89–91</td><td>⚠️ F89/G90 已填，H91（P2-4 日期）空白</td></tr>
 <tr><td>31–33</td><td>P2-5 主表 × 3</td><td>91–93</td><td>行 92–94</td><td>✅（H94＝2026-12-31）</td></tr>
@@ -238,10 +238,10 @@ code {
 <thead><tr><th>状态</th><th>条目</th><th>位置</th></tr></thead>
 <tbody>
 <tr><td>✅ 已填且完整（22）</td><td>6 回答 + 8 确认人 + 8 日期（不含 F5、H91）</td><td>见第一节</td></tr>
-<tr><td>⚠️ 已填但含占位</td><td>F5（P2-2 回答，4 处【待填】）</td><td>行 5</td></tr>
+<tr><td>✅ 已填且完整</td><td>F5（P2-2 回答，四要素已到位）</td><td>行 5</td></tr>
 <tr><td>❌ 空白未填</td><td>H91（P2-4 日期）</td><td>行 91</td></tr>
 <tr><td>🔒 判定 BLOCKED</td><td>R2、R3</td><td>113–114</td></tr>
-<tr><td>📌 占位文本待替换</td><td>备选 75 格（F8:F82，占位文本「15 行 × 5」）</td><td>8–82</td></tr>
+<tr><td>✅ 真实备选已替换</td><td>备选 75 格（F8:F82，15 行 × 5 列真实值）</td><td>8–82</td></tr>
 </tbody></table>
 <h1 id="section-6">六、说明与依据</h1>
 <ul><li><strong>原因</strong>：上版把 F5 同时算进「已填且完整」与「含占位」两行，导致 24 条口径重复；本版按 22/1/1 更正。文件未改动（数据本身正确）。</li><li><strong>数据文件</strong>：<code>D:\workbuddy\T5_39处待填清单_20261230.xlsx</code> · sheet「39处待填清单」</li><li><strong>依据</strong>：逐格回读 F/G/H 三列；回答行 8（F 非空 8，含【待填】1 = F5）；确认人行 8（全填）；日期行 8（H 非空 7，空 1 = H91）。</li><li><strong>相关文档</strong>：<code>docs/T5_39处清单_汇总口径②_20261231_v1.md</code>、<code>docs/T5_H6判定规则_20261230_v1.md</code>、<code>docs/T5_P2-2_复核清单_20261231_v1.md</code></li></ul>
