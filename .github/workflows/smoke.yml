@@ -11,6 +11,7 @@ name: T5 Push Permission Smoke
 # 【2026-12-31 #5】改用内置 GITHUB_TOKEN（PAT 已吊销；`permissions` 在 job 级声明 contents/issues write）。
 # 【2026-12-31 #6】取消 main 分支保护规则后复验 git push。
 # 【2026-12-31 #7】仓库 Workflow permissions 改为 Read and write 后复验 git push。
+# 【2026-12-31 #8】确认 Workflow permissions 已 Save 后复验 git push。
 #   注：GITHUB_TOKEN 推送的提交不会触发其他 workflow（GitHub 有意设计），此处推送只是留记录，无影响。
 
 on:
