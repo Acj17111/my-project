@@ -9,7 +9,11 @@ name: Issue Fill Status Check
 #     · 全部通过 → 评论「校验通过」并（可选）自动关闭本 Issue
 #
 # 触发：issue_comment: created。仅当评论正文包含「已回填」才跑；只对带 t5 标签的 Issue 生效。
-# 权限：issues: write（评论/关闭）、contents: read（检出脚本不需要，仅占位）。
+# 凭据：使用仓库 Secret `ISSUE_PAT`（PAT，需 issues: write 权限）——
+#   不再用内置 github.token，也不在 workflow 里写死 read/write 权限声明。
+#   · 需要在仓库 Settings → Secrets and variables → Actions 新建 Secret：`ISSUE_PAT`
+#     （值 = 经典 PAT，勾 `repo` 或细粒度 PAT 勾 `Issues: Read and write`）。
+#   · PAT 失效/缺失时 gh 调用会失败，日志会提示；先在仓库里建好 Secret 再跑。
 # 不影响现有 workflow：post-push.yml 是 on: push，本文件是 on: issue_comment，互不干扰。
 #
 # 维护提示：
@@ -20,10 +24,6 @@ on:
   issue_comment:
     types: [created]
 
-permissions:
-  issues: write
-  contents: read
-
 jobs:
   verify-fill-status:
     name: 回填状态必填校验
@@ -31,7 +31,7 @@ jobs:
     # 只处理带 t5 标签的 Issue，且评论正文包含「已回填」
     if: contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, '已回填')
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.ISSUE_PAT }}
       REPO: ${{ github.repository }}
       ISSUE: ${{ github.event.issue.number }}
       COMMENT_ID: ${{ github.event.comment.id }}
