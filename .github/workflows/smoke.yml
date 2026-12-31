@@ -9,6 +9,7 @@ name: T5 Push Permission Smoke
 # 做法：写一个无害文件 docs/.smoke/push_smoke.log → commit → push；不改任何真实数据/判定。
 # 验证成功后该文件可删除（收尾）或保留作为「push 权限已验证」的记录（默认保留）。
 # 【2026-12-31 #5】改用内置 GITHUB_TOKEN（PAT 已吊销；`permissions` 在 job 级声明 contents/issues write）。
+# 【2026-12-31 #6】取消 main 分支保护规则后复验 git push。
 #   注：GITHUB_TOKEN 推送的提交不会触发其他 workflow（GitHub 有意设计），此处推送只是留记录，无影响。
 
 on:
