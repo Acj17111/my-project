@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T5 · R4 rawContext 收窄 · 改动与复验记录（2026-12-31）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T5 · R4 rawContext 收窄 · 改动与复验记录（2026-12-31）</p>
+<p class="cover-meta">编制日期：2026-12-31</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、改动的位置与内容</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-2">1.1 代码改动（shared/engine.js）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 测试改动（tests/test_budget_ai_generate_v2.mjs，A3 端点用例）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-4">二、改动的原因与预期效果</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-5">2.1 原因（为什么必须改）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 预期效果</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-7">三、复验步骤与结果</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-8">3.1 复验中发现的一个坑（供后续参考）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-9">四、回退操作步骤（如何安全回退）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-10">4.1 场景 A：只回退代码（保留 R4 的判定与文档）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">4.2 场景 B：文档与判定一起回退（推荐与 A 同时做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">4.3 场景 C：只回退文档（代码保留收窄）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-13">五、回退注意事项</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-14">六、依据</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">归档日期：2026-12-31 用途：记录 R4（P2-5 ↔ 代码）复核发现问题 → 收窄 rawContext → 复验通过 → R4 改判 PASS 的全过程，含<strong>回退操作与注意事项</strong>，确保后续可安全回退。 结论：<strong>已修复并复验通过</strong>；提交 <code>d363d40</code>；R4 由 FAIL 改判 <strong>PASS</strong>；本轮未放行 S2/S3（G1 仍 false）。</p>
+<h1 id="section-1">一、改动的位置与内容</h1>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>涉及文件</td><td><code>shared/engine.js</code>（代码）、<code>tests/test_budget_ai_generate_v2.mjs</code>（测试）</td></tr>
+<tr><td>改动提交</td><td><strong><code>d363d40</code></strong>「feat(t5): narrow rawContext to P2-5 allowed fields (drop title/remark) + sync A3 test」</td></tr>
+<tr><td>改动规模</td><td>2 files，+8 / −4</td></tr>
+<tr><td>代码位置</td><td><code>shared/engine.js:8393</code> 的 <code>rawContext</code> 白名单（约 8390–8406 行）</td></tr>
+</tbody></table>
+<h2 id="section-2">1.1 代码改动（shared/engine.js）</h2>
+<p><strong>删掉的 2 个键</strong>（这是唯一实质改动）：</p>
+<table class="code"><tbody><tr><td>
+-          title: typeof book.title === &#x27;string&#x27; ? book.title : &#x27;&#x27;,<br>-          remark: typeof book.remark === &#x27;string&#x27; ? book.remark : (typeof book.note === &#x27;string&#x27; ? book.note : &#x27;&#x27;),
+</td></tr></tbody></table>
+<p><strong>新增 2 行注释</strong>（说明依据）：</p>
+<table class="code"><tbody><tr><td>
++        // 【P2-5 / R4 收窄】title（项目名称）与 remark（备注，可能含金额/单位）按 P2-5 列为禁止字段，<br>+        //   不放进取 LLM 的上下文（2026-12-31 R4 复核：rawContext 曾含两键 → 判 FAIL；此处移除）。
+</td></tr></tbody></table>
+<p><strong>改后 rawContext 的 10 个键</strong>（与 P2-5「10 允许」逐一对齐）：</p>
+<p><code>bookId</code>、<code>groupCode</code>、<code>tierKey</code>、<code>windowType</code>、<code>area</code>、<code>listKeys</code>、<code>existingItems[].listKey</code>、<code>existingItems[].name</code>、<code>existingItems[].spec</code>、<code>existingItems[].unit</code>。</p>
+<h2 id="section-3">1.2 测试改动（tests/test_budget_ai_generate_v2.mjs，A3 端点用例）</h2>
+<table>
+<thead><tr><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>断言 <code>s.includes('138****8000')</code> / <code>s.includes('4403**********1234')</code>（依赖 <code>bk.remark</code> 被 mask 后仍留在上下文 → 前提失效）</td><td>删除这两条断言</td></tr>
+<tr><td>未设 <code>bk.title</code></td><td>新增 <code>bk.title = '项目A-敏感标题'</code></td></tr>
+<tr><td>—</td><td>新增三条断言：<code>'title' in received === false</code>、<code>'remark' in received === false</code>、<code>s.includes('项目A-敏感标题') === false</code></td></tr>
+</tbody></table>
+<p class="quote">原有断言（<code>13800138000</code>/<code>13900139000</code>/<code>440301199001011234</code> 不出现在入参；<code>phone</code>/<code>contactPhone</code>/<code>idCard</code> 不在入参；白名单字段存在）<strong>保持不变</strong>。</p>
+<h1 id="section-4">二、改动的原因与预期效果</h1>
+<h2 id="section-5">2.1 原因（为什么必须改）</h2>
+<table>
+<thead><tr><th>依据</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><strong>P2-5 已定字段清单</strong>（2026-12-31，安全/合规负责人 + 项目主理人确认）</td><td>rawContext <strong>12 字段逐项勾选：10 允许 / 2 禁止</strong>；禁止 = <strong>title（项目名称）、remark（备注，可能含金额/单位）</strong>，并写明「<strong>已写收窄 rawContext</strong>」</td></tr>
+<tr><td><strong>R4 判据</strong>（P2-5 ↔ 代码）</td><td>「逐字段核对 rawContext；<strong>禁止字段须收窄 rawContext</strong> 或改不出网；<strong>不得以『已过 maskSensitive』判合格</strong>」</td></tr>
+<tr><td><strong>代码实测（改前）</strong></td><td>① <code>shared/engine.js:8393</code> rawContext <strong>仍含 <code>title</code>、<code>remark</code></strong>；② <code>shared/ai_item_generator.js</code> 的 <code>SENSITIVE_KEY_RE</code> 只匹配 phone/mobile/tel/idcard/…/password/token/credential/bankcard/email —— <strong>title、remark 不在内 → 不会被整键丢弃</strong>；③ 所有字符串值只过 <code>maskSensitive = maskId(maskPhone(text))</code>（<code>shared/auth.js:98</code>，仅脱敏手机号/证件号）→ <strong>项目名/备注原样送出</strong></td></tr>
+<tr><td><strong>结论</strong></td><td>P2-5 的禁止字段仍在被送出 → 逐字段核对不通过 → 2026-12-31 复核判 <strong>R4 = FAIL</strong>（阻断清单 C6）</td></tr>
+</tbody></table>
+<h2 id="section-6">2.2 预期效果</h2>
+<ol><li>送入 LLM 的 <code>rawContext</code> 只含 <strong>10 个允许字段</strong>；<code>title</code>、<code>remark</code> 不再被发送（不进上下文、不落库、不进审计 detail 的 llm 上下文）；</li><li>R4 判据「禁止字段须收窄 rawContext」<strong>满足</strong> → R4 可判 <strong>PASS</strong>；</li><li>既有行为不被破坏：默认关基线 <code>AI_ITEM_GENERATE_DEFAULT = false</code> 不变；脱敏链 <code>maskAiItemContext</code>（敏感键整键丢弃 + 字符串过 maskSensitive + 拿不到 mask → MASK_UNAVAILABLE fail-closed）不变；审计口径（仅写 <code>BUDGET_ITEM_GENERATED</code>、不写 <code>agentCalls</code>）不变。</li></ol>
+<h1 id="section-7">三、复验步骤与结果</h1>
+<table>
+<thead><tr><th>#</th><th>步骤</th><th>命令 / 动作</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>语法检查</td><td><code>node --check shared/engine.js</code></td><td>✅ 通过</td></tr>
+<tr><td>2</td><td>结构核对</td><td><code>sed -n '8393,8408p' shared/engine.js</code>（确认 rawContext 只剩 10 键、无 title/remark）</td><td>✅ 10 键 = 10 允许</td></tr>
+<tr><td>3</td><td>键名确认</td><td>运行 <code>grep -n "title|remark" shared/engine.js</code>（rawContext 块内无输出）</td><td>✅ 该块已无两键</td></tr>
+<tr><td>4</td><td>测试基线（改前）</td><td><code>node tests/test_budget_ai_generate_v2.mjs</code></td><td>17/17 通过（基线）</td></tr>
+<tr><td>5</td><td>测试（改后、未改用例）</td><td>同上</td><td>16 过 / 1 失败（A3 端点用例：断言 <code>s.includes('138****8000')</code> 失败 —— 因 remark 整键移除，前提失效；<strong>非回归</strong>）</td></tr>
+<tr><td>6</td><td>同步改 A3 用例</td><td>改 <code>tests/test_budget_ai_generate_v2.mjs</code>（见 1.2）</td><td>语法通过</td></tr>
+<tr><td>7</td><td><strong>测试（改后 + 新用例）</strong></td><td><code>node tests/test_budget_ai_generate_v2.mjs</code></td><td>✅ <strong><code># tests 17 / # pass 17 / # fail 0</code></strong></td></tr>
+<tr><td>8</td><td>行尾约定</td><td><code>node scripts/check_eol_convention.mjs --strict</code></td><td>✅ 全部符合</td></tr>
+<tr><td>9</td><td>手工验证（调试脚本）</td><td>复现端点调用：把手机号/证件号塞进 <code>bk.remark</code>、<code>bk.title</code> → 送生成器上下文键 = <code>bookId/groupCode/tierKey/windowType/area/listKeys/existingItems</code></td><td>✅ <code>title in ctx = false</code>、<code>remark in ctx = false</code>、原始手机号不泄露</td></tr>
+<tr><td>10</td><td>提交与推送</td><td><code>git commit</code> → <code>d363d40</code>；<code>git push origin main</code></td><td>✅ <code>016e512..d363d40</code></td></tr>
+<tr><td>11</td><td>CI 补录</td><td><code>node scripts/ci_auto_backfill.mjs</code></td><td>✅ <code>dcc13c1</code>，结论「✓ 补录合规」</td></tr>
+<tr><td>12</td><td>R4 重判</td><td>阻断清单 C6：FAIL → <strong>PASS</strong>；B9 汇总：通过 1 → <strong>通过 2</strong> / 共 7（FAIL 3、BLOCKED 2）</td><td>✅ 已写回</td></tr>
+<tr><td>13</td><td>文档同步</td><td><code>docs/T5_39处清单_状态与39至111对照_20261231_v1.md</code>（三件套 <code>a9a2c70</code> + md <code>7e2eed3</code>，CI <code>58cef6f</code>）</td><td>✅</td></tr>
+</tbody></table>
+<h2 id="section-8">3.1 复验中发现的一个坑（供后续参考）</h2>
+<p>最初想「把敏感值塞进允许字段 <code>windowType</code> 以保留脱敏断言」，结果该端点返回 <strong>400</strong>：<code>windowType</code> 在引擎里是<strong>枚举校验</strong>（<code>eng_budget</code> / <code>mat_budget</code> / <code>labor_budget</code>），塞手机号即非法值（<code>INVALID_WINDOW_TYPE</code>）。最终的处理：<strong>脱敏断言不依赖具体字段</strong>（保留「原始敏感值不得出现在入参」+ 敏感键不在入参），<strong>禁字段断言直接验 <code>title</code>/<code>remark</code> 两键不在上下文</strong>。</p>
+<h1 id="section-9">四、回退操作步骤（如何安全回退）</h1>
+<h2 id="section-10">4.1 场景 A：只回退代码（保留 R4 的判定与文档）</h2>
+<table class="code"><tbody><tr><td>
+cd D:/workbuddy/2026-11-13-19-31-51<br># ① 用 revert 生成反向提交（保留历史，不改写历史 —— 合规要求「历史记录不得伪造」）<br>git revert --no-edit d363d40<br># ② 此行会同时回退 shared/engine.js 与 tests/test_budget_ai_generate_v2.mjs（回归到 title/remark 在 rawContext 的状态）<br># ③ 复核<br>node --check shared/engine.js<br>node tests/test_budget_ai_generate_v2.mjs     # 期望：17/17（回到改动前的用例语义）<br>git push origin main<br>node scripts/ci_auto_backfill.mjs
+</td></tr></tbody></table>
+<p class="quote">⚠️ 回退代码后 <strong>R4 的判据再次不满足</strong>（title/remark 又会被送出）→ 必须把阻断清单 <strong>C6 从 PASS 改回 FAIL</strong>，并同步文档（见 4.2）。<strong>不可只回退代码不改 R4 结论</strong>。</p>
+<h2 id="section-11">4.2 场景 B：文档与判定一起回退（推荐与 A 同时做）</h2>
+<table>
+<thead><tr><th>对象</th><th>回退动作</th></tr></thead>
+<tbody>
+<tr><td><code>T5_B分支_R1-R6阻断问题清单_20261230.xlsx</code></td><td>C6 改回 <strong>FAIL</strong>、D6/E6/I6 换回 2026-12-31 复核时的 FAIL 文本；B9 汇总改回「通过 1 / 共 7；FAIL 4、BLOCKED 2；G1=false」</td></tr>
+<tr><td><code>docs/T5_39处清单_状态与39至111对照_20261231_v1.md</code></td><td>R4 判定行改回 <strong>FAIL</strong>；首节判定行备注改回 <code>R4=FAIL</code></td></tr>
+<tr><td>备份文件</td><td>该 xlsx 在用 <code>revert</code> 之前已留备份：<code>D:/workbuddy/T5_B分支_R1-R6阻断问题清单_20261230.xlsx.bak-20261231-1535</code>（<strong>回退前的状态</strong>，含 R4=FAIL 版本）</td></tr>
+<tr><td>文档三件套</td><td>改完 md 后跑 <code>node scripts/doc_trio_publish.mjs docs/T5_39处清单_状态与39至111对照_20261231_v1.md --commit</code> 重生成并提交</td></tr>
+</tbody></table>
+<h2 id="section-12">4.3 场景 C：只回退文档（代码保留收窄）</h2>
+<p>不建议（代码已收窄、判定写 FAIL 会与事实不符）；若必须，按 4.2 改判定文本，并在 E 列注明「代码已收窄，判定文本待复核」。</p>
+<h1 id="section-13">五、回退注意事项</h1>
+<ol><li><strong>用 <code>git revert d363d40</code>，不要 <code>git reset --hard</code> / 改历史</strong>——合规要求历史记录不可追溯修改；revert 会留下反向提交，谁在何时为何回退有据可查。</li><li><strong>回退后必须重跑测试</strong>：<code>node tests/test_budget_ai_generate_v2.mjs</code>；若回到改动前的测试（含 <code>138****8000</code> 断言），应 17/17 通过；若混用两版用例会失败。</li><li><strong>回退后 R4 必须同步改回 FAIL</strong>（阻断清单 C6 + 文档），否则出现「代码把禁止字段送出、判定却写 PASS」的事实不一致。</li><li><strong>回退不会改变门禁</strong>：G1 本就 false（G0/R1/R2/R5/R6 未过），回退只是让 R4 回到 FAIL；<strong>无论回退与否，都仍不得放行 S2/S3</strong>。</li><li><strong>禁止把 title/remark 加回 rawContext</strong>：R4 判据是「禁止字段须收窄 rawContext 或改不出网」；<code>maskSensitive</code> 只能掩手机号/证件号，<strong>不能替代字段禁止</strong>——若把禁止字段加回，R4 应回退为 FAIL（阻断清单已写此约束）。</li><li><strong>保留的记录</strong>：本次改动提交 <code>d363d40</code>、CI 报告 <code>dcc13c1</code>；文档提交 <code>a9a2c70</code> / <code>7e2eed3</code> / <code>58cef6f</code> 均在 git 历史中，回退时不删这些记录。</li><li><strong>若回退涉及已发布产物</strong>：代码回退后需按既定发布流程重新构建/部署，并通知技术负责人；默认关基线 <code>AI_ITEM_GENERATE_DEFAULT=false</code> 与「未注入即 fail-closed」不受本改动影响，回退后仍保持。</li></ol>
+<h1 id="section-14">六、依据</h1>
+<ul><li>P2-5 字段清单：<code>D:/workbuddy/T5_P2_LLM提供方与模型决策确认表_20261230.xlsx</code> <code>P2决策确认表</code> H9（10 允许 / 2 禁止：title、remark；「已写收窄 rawContext」）；清单 <code>T5_39处待填清单_20261230.xlsx</code> 行 95–106</li><li>判定规则：<code>docs/T5_H6判定规则_20261230_v1.md</code>（R4 口径见态「逐字段核对 rawContext…禁止字段须收窄 rawContext 或改不出网」）</li><li>阻断清单：<code>D:/workbuddy/T5_B分支_R1-R6阻断问题清单_20261230.xlsx</code> 第 6 行（R4）</li><li>代码：<code>shared/engine.js:8393</code>（rawContext）、<code>shared/ai_item_generator.js</code>（SENSITIVE_KEY_RE / maskAiItemContext）、<code>shared/auth.js:98</code>（maskSensitive）</li><li>测试：<code>tests/test_budget_ai_generate_v2.mjs</code>（A3 端点用例）</li><li>提交：<code>d363d40</code>（改动）、<code>dcc13c1</code>（CI）、<code>a9a2c70</code> / <code>7e2eed3</code> / <code>58cef6f</code>（文档同步）</li></ul>
+</section>
+</body>
+</html>
