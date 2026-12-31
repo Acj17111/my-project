@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "cdf0bac^",
+    "after": "cdf0bac",
+    "note": "--base cdf0bac^ --after cdf0bac",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 5,
+    "fail": 0,
+    "skip": 2,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/T5_R4_rawContext收窄_改动与复验记录_20261231_v1.docx",
+    "docs/T5_R4_rawContext收窄_改动与复验记录_20261231_v1.pdf"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ cdf0bac；被描述提交 cdf0bac；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "SKIP",
+      "title": "行尾约定（增量）",
+      "detail": "本次改动无文本文件：改动文件均为二进制，行尾约定不适用（预期行为，非失败）",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "SKIP",
+      "title": "文档内容（改动的 docs/*.md，无源文件改动时跳过）",
+      "detail": "本次未改动 docs/*.md 源文件（2 个非源文件改动）：文档源未变，文档内容检查跳过（预期行为，非失败）；需全量核对可手动跑 scripts/check_changed_docs_content.py --all",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "72/72 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
