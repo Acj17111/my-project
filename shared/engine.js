@@ -8390,14 +8390,14 @@ export class OpsEngine {  /**
         const existingItems = this.d.budgetItems.filter((x) => x && String(x.bookId) === String(book.id));
         // 白名单上下文：只放生成需要的业务字段 + 既有条目摘要（名称/规格/单位，便于去重）；
         // 不含联系人/手机号/证件号等敏感字段（那些键压根不复制进来）。
+        // 【P2-5 / R4 收窄】title（项目名称）与 remark（备注，可能含金额/单位）按 P2-5 列为禁止字段，
+        //   不放进取 LLM 的上下文（2026-12-31 R4 复核：rawContext 曾含两键 → 判 FAIL；此处移除）。
         const rawContext = {
           bookId: book.id,
           groupCode: book.groupCode || '',
           tierKey,
           windowType: book.windowType || '',
           area: (typeof book.area === 'number' && Number.isFinite(book.area)) ? book.area : null,
-          title: typeof book.title === 'string' ? book.title : '',
-          remark: typeof book.remark === 'string' ? book.remark : (typeof book.note === 'string' ? book.note : ''),
           listKeys: listKeys.slice(),
           existingItems: existingItems.map((x) => ({
             listKey: x.listKey,

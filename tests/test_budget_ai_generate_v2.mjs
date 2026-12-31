@@ -319,6 +319,7 @@ test('A3 · 端点送生成器的上下文：不传敏感字段、手机号/证�
   // 把敏感信息塞进书的可白名单字段与敏感字段里（模拟历史脏数据）
   const bk = engine.d.budgetBooks.find((b) => b.id === book.id);
   bk.remark = '联系人电话 13800138000，身份证 440301199001011234';
+  bk.title = '项目A-敏感标题';
   bk.contactPhone = '13900139000';
   bk.phone = '13900139000';
   bk.idCard = '440301199001011234';
@@ -338,8 +339,11 @@ test('A3 · 端点送生成器的上下文：不传敏感字段、手机号/证�
   for (const key of ['phone', 'contactPhone', 'idCard']) {
     assert.equal(key in received, false, `敏感键 ${key} 不得出现在送 LLM 的入参里`);
   }
-  assert.ok(s.includes('138****8000'), '手机号已脱敏');
-  assert.ok(s.includes('4403**********1234'), '证件号已脱敏');
+  // P2-5 / R4 收窄：title（项目名）、remark（备注）为禁止字段 → 不得出现在送 LLM 的上下文里
+  //   （maskSensitive 只能掩手机号/证件号，不能掩 title/remark，故按 P2-5 整键移除）
+  assert.equal('title' in received, false, 'title 必须从 rawContext 移除（P2-5 禁止字段）');
+  assert.equal('remark' in received, false, 'remark 必须从 rawContext 移除（P2-5 禁止字段）');
+  assert.equal(s.includes('项目A-敏感标题'), false, '项目名不得出现在送 LLM 的入参里');
 
   // 白名单字段 + 既有条目摘要（只有 listKey/name/spec/unit，不带金额/备注等）
   for (const k of ['bookId', 'groupCode', 'tierKey', 'windowType', 'listKeys', 'existingItems']) {
