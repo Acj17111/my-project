@@ -1,9 +1,11 @@
 name: T5 Push Permission Smoke
 
 # 冒烟：验证仓库 Secret `ISSUE_PAT` 的 Contents: Read and write 是否生效（能否 git push）。
-# 触发方式（两种）：
-#   ① issue_comment：带 `t5` 标签的 Issue 下评论含「smoke」→ 自动跑（推荐，与 verify/backfill 同一套机制）
+# 触发方式（三种）：
+#   ① issue_comment：带 `t5` 标签的 Issue 下评论含「smoke」→ 自动跑
 #   ② workflow_dispatch：Actions → T5 Push Permission Smoke → Run workflow（手动）
+#   ③ push（限定路径）：改 `.github/workflows/smoke.yml` 或 `docs/.smoke/**` 并推送 → 自动跑
+#        （只对这两个路径生效，日常 push 不会误触发；本机制用于「不依赖网页点击」的触发）
 # 做法：写一个无害文件 docs/.smoke/push_smoke.log → commit → push；不改任何真实数据/判定。
 # 验证成功后该文件可删除（收尾）或保留作为「push 权限已验证」的记录（默认保留）。
 
@@ -11,12 +13,16 @@ on:
   workflow_dispatch:
   issue_comment:
     types: [created]
+  push:
+    paths:
+      - .github/workflows/smoke.yml
+      - docs/.smoke/**
 
 jobs:
   smoke-push:
     name: 冒烟（验证 git push 权限）
-    # 触发条件：手动触发，或「带 t5 标签的 Issue 下评论含 smoke」
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'issue_comment' && contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, 'smoke'))
+    # 触发条件：手动触发；带 t5 标签的 Issue 下评论含 smoke；或改动 smoke.yml / docs/.smoke/** 的推送
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'issue_comment' && contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, 'smoke')) || (github.event_name == 'push')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.ISSUE_PAT }}
