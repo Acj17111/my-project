@@ -1,30 +1,107 @@
 name: Issue Fill Status Check
 
-# Issue 回填状态校验（issue_comment 触发）
+# Issue 回填状态校验 + 真值回填（issue_comment 触发）
 #
 # 目的：P2-2「真值回传」Issue 的「六、回填状态」各区段标了（必填），但 GitHub
 #   Issue 正文是自由文本，没有服务器端必填校验（表单/模板拦不住表格里的勾选）。
-#   本 workflow 作为流程层兜底：回填人评论「已回填」时，自动核对 11 项必填是否全 ☑：
-#     · 有缺项 → 评论「校验未通过 + 缺哪几项」并 exit 1（Issue 保持开启）
-#     · 全部通过 → 评论「校验通过」并（可选）自动关闭本 Issue
+#   本 workflow 作为流程层兜底：
+#   ① verify-fill-status（issue_comment → 评论「已回填」）：
+#        · 有缺项 → 评论「校验未通过 + 缺哪几项」并 exit 1（Issue 保持开启）
+#        · 全部通过 → 评论「校验通过」并（可选）自动关闭本 Issue
+#   ② backfill-truth（issue_comment → 评论「开始回填」）：
+#        按 docs/T5_P2-2_真值到位后6步执行计划_20261231_v1.md 的 1→6 步，
+#        调 scripts/t5_backfill_20261231.py 一次跑完回填：
+#          1. 写 H6（四要素真值）→ 同步 39 处清单 F5
+#          2. 替换 39 处清单 F8:F82（15 行×5 列）→ 同步 Word 材料包表3
+#          3. 重跑 R-H6-1～10，回写 docs/T5_P2-2_复核清单_20261231_v1.md
+#          4. 重算 B115（39 处清单的汇总公式）
+#          5. 回写状态对照文档；6. 重生成三件套（docx/pdf/html）
+#        回填完成后自动提交 / 推送，并在 Issue 回帖汇报结果。
 #
-# 触发：issue_comment: created。仅当评论正文包含「已回填」才跑；只对带 t5 标签的 Issue 生效。
+# 触发：issue_comment: created。仅当评论正文含「已回填」→ 校验；含「开始回填」→ 回填。
 # 凭据：使用仓库 Secret `ISSUE_PAT`（PAT，需 issues: write 权限）——
 #   不再用内置 github.token，也不在 workflow 里写死 read/write 权限声明。
 #   · 需要在仓库 Settings → Secrets and variables → Actions 新建 Secret：`ISSUE_PAT`
-#     （值 = 经典 PAT，勾 `repo` 或细粒度 PAT 勾 `Issues: Read and write`）。
-#   · PAT 失效/缺失时 gh 调用会失败，日志会提示；先在仓库里建好 Secret 再跑。
+#     （值 = 经典 PAT 勾 `repo`，或细粒度 PAT 勾 `Issues: Read and write`）。
+#   · 回填 job 还需要能推送到 main（PAT 授予 `contents: write` 即可；
+#     用 GITHUB_TOKEN 推送不会被触发其他 workflow，且受到 default workflow 权限约束）。
 # 不影响现有 workflow：post-push.yml 是 on: push，本文件是 on: issue_comment，互不干扰。
 #
 # 维护提示：
 #   · 若回填区表的文案改了（如「回填状态（必填）」），同步改本脚本的匹配串。
 #   · 想关闭自动关闭：把 AUTO_CLOSE 改成 '0'（或删掉最后一步）。
+#   · 回填数据口径：scripts/t5_true_backfill_inputs_20261231.json（真值先填进去，
+#     里面的【待填】=占位 → 脚本会 refuse，不会用示例值回填）。
 
 on:
   issue_comment:
     types: [created]
 
 jobs:
+  # ── ② 真值回填：评论「开始回填」触发（路径 A 的 1→6 步） ──
+  backfill-truth:
+    name: 真值回填（路径 A）
+    runs-on: ubuntu-latest
+    # 只处理带 t5 标签的 Issue，且评论正文包含「开始回填」
+    if: contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, '开始回填')
+    env:
+      GH_TOKEN: ${{ secrets.ISSUE_PAT }}
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+
+    steps:
+      - name: 检出（深度 0，便于提交后推回）
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 准备 Python（3.12）
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: pip install openpyxl python-docx
+
+      - name: 安装 Node（三件套/校验脚本用）
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      - name: 跑回填（scripts/t5_backfill_20261231.py）
+        id: bf
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python scripts/t5_backfill_20261231.py
+          echo "bf_rc=$?" >> "$GITHUB_OUTPUT"
+
+      - name: 行尾约定校验
+        run: node scripts/check_eol_convention.mjs --strict
+
+      - name: 提交并推送回填结果
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "docs(t5): backfill P2-2 truth data (H6/F5/F8:F82 + Word 表3 + review list)"
+          git push
+
+      - name: Issue 回帖汇报
+        if: always()
+        env:
+          BF_RC: ${{ steps.bf.outputs.bf_rc }}
+        run: |
+          if [ "$BF_RC" = "0" ]; then
+            gh issue comment "$ISSUE" --repo "$REPO" \
+              --body "回填完成：H6/F5/F8:F82 + Word 表3 + 复核清单 + 三件套已更新并推送。请评论「已回填」触发校验、通过后自动关闭。"
+          else
+            gh issue comment "$ISSUE" --repo "$REPO" \
+              --body "回填未完成（脚本拒绝或校验失败，见 Actions 日志）。常见原因：真值输入仍是【待填】/空，或真值含禁用词。请补全后重试。"
+          fi
+
+  # ── ① 回填状态必填校验：评论「已回填」触发 ──
   verify-fill-status:
     name: 回填状态必填校验
     runs-on: ubuntu-latest
