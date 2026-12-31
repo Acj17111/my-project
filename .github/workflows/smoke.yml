@@ -8,6 +8,7 @@ name: T5 Push Permission Smoke
 #        （只对这两个路径生效，日常 push 不会误触发；本机制用于「不依赖网页点击」的触发）
 # 做法：写一个无害文件 docs/.smoke/push_smoke.log → commit → push；不改任何真实数据/判定。
 # 验证成功后该文件可删除（收尾）或保留作为「push 权限已验证」的记录（默认保留）。
+# 【2026-12-31】Secret ISSUE_PAT 更新后重跑冒烟（token 轮换记录，不需每次改逻辑）。
 
 on:
   workflow_dispatch:
