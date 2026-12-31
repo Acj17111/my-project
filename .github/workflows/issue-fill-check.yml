@@ -1,0 +1,123 @@
+name: Issue Fill Status Check
+
+# Issue 回填状态校验（issue_comment 触发）
+#
+# 目的：P2-2「真值回传」Issue 的「六、回填状态」各区段标了（必填），但 GitHub
+#   Issue 正文是自由文本，没有服务器端必填校验（表单/模板拦不住表格里的勾选）。
+#   本 workflow 作为流程层兜底：回填人评论「已回填」时，自动核对 11 项必填是否全 ☑：
+#     · 有缺项 → 评论「校验未通过 + 缺哪几项」并 exit 1（Issue 保持开启）
+#     · 全部通过 → 评论「校验通过」并（可选）自动关闭本 Issue
+#
+# 触发：issue_comment: created。仅当评论正文包含「已回填」才跑；只对带 t5 标签的 Issue 生效。
+# 权限：issues: write（评论/关闭）、contents: read（检出脚本不需要，仅占位）。
+# 不影响现有 workflow：post-push.yml 是 on: push，本文件是 on: issue_comment，互不干扰。
+#
+# 维护提示：
+#   · 若回填区表的文案改了（如「回填状态（必填）」），同步改本脚本的匹配串。
+#   · 想关闭自动关闭：把 AUTO_CLOSE 改成 '0'（或删掉最后一步）。
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  verify-fill-status:
+    name: 回填状态必填校验
+    runs-on: ubuntu-latest
+    # 只处理带 t5 标签的 Issue，且评论正文包含「已回填」
+    if: contains(github.event.issue.labels.*.name, 't5') && contains(github.event.comment.body, '已回填')
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+      AUTO_CLOSE: '1'   # '1' = 通过后自动关闭；'0' = 只评论不关闭
+
+    steps:
+      - name: 读取 Issue 正文
+        id: fetch
+        run: |
+          gh issue view "$ISSUE" --repo "$REPO" --json body,title,state \
+            --jq '{title: .title, state: .state, body: .body}' > /tmp/issue.json
+          echo "已读取 Issue #$ISSUE（$(head -c 80 /tmp/issue.json)）"
+
+      - name: 逐项校验回填状态
+        id: check
+        run: |
+          python3 - <<'PY' > /tmp/result.txt
+          import json, re, sys
+
+          d = json.load(open('/tmp/issue.json', encoding='utf-8'))
+          body = d.get('body') or ''
+
+          def cell(prefix):
+              # 取表格里以 prefix 开头的行（整行：| 项 | 值 |）
+              pat = re.compile(r'^\|\s*' + re.escape(prefix) + r'[^|]*\|\s*(.*?)\s*\|\s*$', re.M)
+              m = pat.search(body)
+              return m.group(1) if m else ''
+
+          missing = []
+
+          # 1. 回填状态必须勾到「☑ 回填完成」
+          st = cell('回填状态（必填）')
+          if '☑ 回填完成' not in st:
+              missing.append('回填状态（必填）未勾「☑ 回填完成」')
+
+          # 2. 回填人 / 回填日期非空（不能只是下划线占位）
+          for k in ('回填人（必填）', '回填日期（必填）'):
+              v = cell(k)
+              vv = re.sub(r'[＿_\s]', '', v)
+              if len(vv) < 2:
+                  missing.append(k + '为空')
+
+          # 3. 其余 8 个（必填）勾选项必须为 ☑
+          items = [
+              'H6 写入完成（必填）',
+              'F5 同步完成（必填）',
+              'F8:F82（75 格）替换完成（必填）',
+              'Word 表3 同步完成（必填）',
+              'R-H6-1～10 重跑完成（必填）',
+              '复核清单更新（R-H6-7 ☑ / P2-2 合格）（必填）',
+              'B115 重算完成（必填）',
+              '三件套 + CI 补录完成（必填）',
+          ]
+          for it in items:
+              v = cell(it)
+              if '☑' not in v:
+                  missing.append(it.replace('（必填）', '') + ' 未勾 ☑')
+
+          print('MISSING=' + ('|'.join(missing) if missing else ''))
+          print('COUNT=' + str(len(missing)))
+          PY
+          cat /tmp/result.txt
+          MISSING=$(grep '^MISSING=' /tmp/result.txt | cut -d= -f2-)
+          echo "missing=$MISSING" >> "$GITHUB_OUTPUT"
+
+      - name: 校验结果分支 — 缺项打回
+        if: steps.check.outputs.missing != ''
+        run: |
+          MISSING="${{ steps.check.outputs.missing }}"
+          LIST=$(echo "$MISSING" | tr '|' '\n' | sed 's/^/  - /')
+          BODY=$(printf '❌ **回填状态校验未通过**（`%s`）\n\n缺 %s 项：\n%s\n\n请补全 Issue 正文「六、回填状态」后，再次评论「已回填」。\n\n本 Issue 保持 **开启**。' \
+            "$COMMENT_ID" "$(echo "$MISSING" | tr '|' '\n' | wc -l | tr -d ' ')" "$LIST")
+          gh issue comment "$ISSUE" --repo "$REPO" --body "$BODY"
+          echo "::error::回填状态未通过：$MISSING"
+          exit 1
+
+      - name: 校验结果分支 — 全部通过
+        if: steps.check.outputs.missing == ''
+        run: |
+          gh issue comment "$ISSUE" --repo "$REPO" \
+            --body "✅ **回填状态校验通过**（评论 \`$COMMENT_ID\`）：11 项必填全部 ☑，回填人/回填日期已填。"
+          echo "回填状态全部通过"
+
+      - name: 自动关闭（仅 AUTO_CLOSE='1' 时）
+        if: steps.check.outputs.missing == '' && env.AUTO_CLOSE == '1'
+        run: |
+          gh issue close "$ISSUE" --repo "$REPO" --reason completed \
+            --comment "🔒 回填状态必填项全部通过，自动关闭本 Issue（state_reason=completed）。"
+          echo "Issue #$ISSUE 已自动关闭"
