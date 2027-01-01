@@ -238,7 +238,7 @@ code {
 </li>
 <li><a href="#section-39">10. 人机边界（A2：本项目不涉及智能体）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-40">11. 【待确认】清单（逐条：影响面 + 默认假设）</a><span class="toc-pg">1</span>
+<li><a href="#section-40">11. 已裁决事项清单（逐条：影响面 + 默认假设）</a><span class="toc-pg">1</span>
 <ol class="toc-list">
 <li><a href="#section-41">11.0 Phase 1 裁决同步（优先于下表「默认假设」列）</a><span class="toc-pg">1</span></li>
 </ol>
@@ -266,7 +266,7 @@ code {
 <tr><td><code>WF_xx</code></td><td>流程子状态枚举（12 个可独立验收节点）</td><td>第 6.2 节</td></tr>
 <tr><td><code>C-x</code></td><td>流程硬性顺序约束 / 门禁</td><td>第 6.3 节</td></tr>
 <tr><td><code>AC-xx</code></td><td>可度量验收标准</td><td>第 8 章</td></tr>
-<tr><td><code>Q-xx</code></td><td>【待确认】事项</td><td>第 11 章</td></tr>
+<tr><td><code>Q-xx</code></td><td>【已裁决】事项</td><td>第 11 章</td></tr>
 <tr><td><code>RK-xx</code></td><td>9 类档案资源 key</td><td>第 5.1 节</td></tr>
 </tbody></table>
 <h2 id="section-3">0.2 需求条目 → 功能 → 验收 追溯表（证明不缩减任何一条用户需求）</h2>
@@ -609,7 +609,7 @@ designatedMembers(PG-k) = {<br>  ownerId:       OWN-k,                          
 <tr><td>封存作业（清空原资料）</td><td>自动化扫描标记 + <strong>人工（管理员）二次确认触发</strong></td><td>A7；不可逆清空需人工把关</td><td>缺二次确认不执行；封存包 append-only</td></tr>
 <tr><td>每日归档 / 备份调用</td><td>确定性作业</td><td>规则明确，无需推理</td><td>失败可重试，保留作业日志</td></tr>
 </tbody></table>
-<h1 id="section-40">11. 【待确认】清单（逐条：影响面 + 默认假设）</h1>
+<h1 id="section-40">11. 已裁决事项清单（逐条：影响面 + 默认假设）</h1>
 <h2 id="section-41">11.0 Phase 1 裁决同步（优先于下表「默认假设」列）</h2>
 <p class="quote"><code>docs/phase1_decisions_20261205_v1.md</code> 的 D-02~D-08 已生效。下表原「默认假设」列仅供追溯，<strong>与裁决冲突时一律以裁决为准</strong>；裁决内容不得伪装成用户已确认的需求，仍按 D-06 要求显式标注为假设。</p>
 <table>
@@ -656,7 +656,7 @@ designatedMembers(PG-k) = {<br>  ownerId:       OWN-k,                          
 <tr><td>3</td><td><code>acceptance</code> 仅 ADMIN（Q-05）</td><td>D-03 维持不放宽</td><td>✅ 已闭环</td></tr>
 <tr><td>4</td><td>「12 步」vs 10 步（Q-06）</td><td>D-04 双层口径 + 必须给两层映射表</td><td>✅ 已闭环</td></tr>
 <tr><td>5</td><td>90 组 / 账号池（Q-03/Q-07）</td><td>D-05 采纳 90/25/25 + 90/30/30/1 = 201，每组 7 名显式落盘</td><td>✅ 已闭环（数字仍标注为产品假设）</td></tr>
-<tr><td>6</td><td>首页语义 / 报价清单归类 / S-08~S-10 角色（Q-11/Q-13/Q-14）</td><td>D-06 采纳最小假设并逐项标【待确认】，不得伪装用户确认</td><td>✅ 已闭环</td></tr>
+<tr><td>6</td><td>首页语义 / 报价清单归类 / S-08~S-10 角色（Q-11/Q-13/Q-14）</td><td>D-06 采纳最小假设并逐项标注（现已按裁决回写）、不得伪装用户确认</td><td>✅ 已闭环（已裁决）</td></tr>
 <tr><td>7</td><td>A4/A6（Q-01/Q-02）、管理员私信（Q-08）、计时起点（Q-09）</td><td>D-07 / D-08 / D-06</td><td>✅ 已闭环</td></tr>
 </tbody></table>
 <h2 id="section-44">12.2 本轮新发现：需主理人裁决 / 架构师 Phase 2 开工前修正（3 项）</h2>
@@ -686,14 +686,14 @@ designatedMembers(PG-k) = {<br>  ownerId:       OWN-k,                          
 <h2 id="section-46">12.4 AC-03 端点口径修订（应 system-architect 请求）</h2>
 <p><code>users</code> 为 v1 L0 冻结的 6 个演示账号（<code>tests/app.test.mjs</code> 硬断言 <code>users.length === 6</code>、<code>materials.length === 4</code>），<strong>不得直接断言 <code>d.users.length === 201</code></strong>。AC-03 改查：</p>
 <ul><li><code>GET /api/health</code> → <code>groups: 90</code>、<code>accounts.total === 201</code>、<code>accounts.{owner:90, design:30, supervisor:30, supplier:25, contractor:25, admin:1}</code>；</li><li><code>GET /api/admin/accounts</code>（EP-65）→ <code>total: 201</code>、<code>byRole</code> 分项、<code>items[].source</code> 区分 <code>users</code> / <code>pool</code>；</li><li><code>/api/admin/users</code> 保持返回 6 条不变（仅可追加 <code>groupAccountCount</code>）。</li></ul>
-<p class="quote"><strong>关联架构侧待确认</strong>（已在本文 11.0 / Q-16 / Q-17 / 12.3 标注；请 Phase 4《项目交付方案》汇编时与 Q-03/Q-07 一并列为假设）：<strong>T-04</strong>（账号池自助注册）、<strong>T-05</strong>（90 组与 v1 <code>projects</code> 映射 / 封存计时）、<strong>T-09</strong>（<code>/api/health.users</code> 语义）、<strong>T-10</strong>（非 ADMIN 是否下发完整成员列表）、<strong>T-12</strong>（9 类档案演示数据每类条数）、<strong>T-13</strong>（写权限具体映射）。  产品侧对四项的补充立场：<strong>T-04</strong> 自助注册账号写 <code>users</code> 且 <code>PENDING</code>，须管理员审核并显式指派，<strong>不得自动成为任何组的指定成员、不得计入 <code>accounts.total===201</code> 硬指标池</strong>；<strong>T-05</strong> 封存按组独立计时与隔离清空（见 Q-17）；<strong>T-10</strong> 见 12.3 第 8 条，不放宽；<strong>T-12</strong> AC-06 夹具组必须 9 类齐全（含 <code>acceptance</code>），且 ADMIN 能读到 <code>acceptance</code> ≥1 条，否则「仅 ADMIN 可读」无法被证伪、越权断言可能假通过。</p>
+<p class="quote"><strong>关联架构侧已裁决事项</strong>（已在本文 11.0 / Q-16 / Q-17 / 12.3 标注；请 Phase 4《项目交付方案》汇编时与 Q-03/Q-07 一并列为假设）：<strong>T-04</strong>（账号池自助注册）、<strong>T-05</strong>（90 组与 v1 <code>projects</code> 映射 / 封存计时）、<strong>T-09</strong>（<code>/api/health.users</code> 语义）、<strong>T-10</strong>（非 ADMIN 是否下发完整成员列表）、<strong>T-12</strong>（9 类档案演示数据每类条数）、<strong>T-13</strong>（写权限具体映射）。  产品侧对四项的补充立场：<strong>T-04</strong> 自助注册账号写 <code>users</code> 且 <code>PENDING</code>，须管理员审核并显式指派，<strong>不得自动成为任何组的指定成员、不得计入 <code>accounts.total===201</code> 硬指标池</strong>；<strong>T-05</strong> 封存按组独立计时与隔离清空（见 Q-17）；<strong>T-10</strong> 见 12.3 第 8 条，不放宽；<strong>T-12</strong> AC-06 夹具组必须 9 类齐全（含 <code>acceptance</code>），且 ADMIN 能读到 <code>acceptance</code> ≥1 条，否则「仅 ADMIN 可读」无法被证伪、越权断言可能假通过。</p>
 <h2 id="section-47">12.5 D-01（A+）产品侧接受条件 与 二轮核对遗留</h2>
 <p><strong>接受条件（属需求边界，不属技术选型）</strong>：</p>
 <ol><li><strong>v1 <code>/api/messages</code> 留言板（不带 <code>toUserId</code> 的广播式）不得成为 v2 定向消息的旁路</strong>：L0 保留它仅为兼容 17 项回归；六角色 <strong>F-12 定向发送界面必须强制携带 <code>toUserId</code></strong>，不得提供「不带收件人」的发送入口；S-05 报价清单等敏感件必须走 <code>directMessages</code> / 定向通道（C7），不得落留言板。架构 §2.9「v1 <code>scoped('messages')</code> 永远不含私信」方向正确，请在<strong>前端交互层同样落实</strong>。</li><li><strong>广播能力不得出现在六角色新的私信 / 客服浮窗界面</strong>，避免用户误把敏感内容发到留言板；该能力仅作为 L0 兼容端点存在、<strong>不进本期功能验收</strong>（F-12 验收只认定向）。</li></ol>
 <p><strong>二轮核对遗留（架构师 D-01 回执后复查，均未修订，已二次提醒）</strong>：</p>
 <ul><li><strong>N-01 仍在</strong>：架构 §5.1 <code>quotes</code> 备注仍写「金额按 <code>budget</code> 读矩阵裁剪」（Q-16），与 EP-45~48 冲突，S-05 / S-06 存在跑不通风险，待主理人裁决。</li><li><strong>N-02 仍在</strong>：架构 §5.5 ④ <code>scanSealCandidates(d, now)</code> 仍为 <code>d.projects.filter(...)</code>（Q-17），90 组封存不可达，<strong>影响用户第 12 条硬需求与 AC-08</strong>。</li><li><strong>N-03 部分解决</strong>：见 12.2，errCode 名称已收口，403/404 场景划分仍待按「类型级 403 / 实例级 404」统一。</li></ul>
 <p><strong>架构师两项配合请求均已完成（无需重复）</strong>：① <strong>AC-03</strong> 已改查 <code>/api/health.accounts</code> + <code>/api/admin/accounts</code>（EP-65），见 12.4；② <strong>T-04 / T-05 / T-09 / T-10 / T-12 / T-13 与 Q-03 / Q-07</strong> 已在 11.0 / Q-16 / Q-17 / 12.4 标注为假设并给出产品侧立场，已请 team-lead 在 Phase 4《项目交付方案》汇编时纳入；<strong>Q-11 / Q-13 / Q-14 已按 D-06 裁决后口径表述</strong>（11.0 明确「原默认假设被取代」），不会沿用旧假设。</p>
-<p class="quote"><strong>交付声明</strong>：本文逐条覆盖 <code>docs/需求纪要_20261205_v1.md</code> 第 3~15 条全部用户需求，未缩减任何条目；第 14 条角色资料可见范围为硬约束、未放宽；涉及工期/人力仅给相对顺序与假设前提；未写代码、未改实现文件、未做技术选型。所有未决项已标【待确认】并给出默认假设与影响面。</p>
+<p class="quote"><strong>交付声明</strong>：本文逐条覆盖 <code>docs/需求纪要_20261205_v1.md</code> 第 3~15 条全部用户需求，未缩减任何条目；第 14 条角色资料可见范围为硬约束、未放宽；涉及工期/人力仅给相对顺序与假设前提；未写代码、未改实现文件、未做技术选型。所有曾标注的未决项均已按裁决回写（见 <code>phase1_decisions_20261205_v1.md</code>），并给出默认假设与影响面。</p>
 </section>
 </body>
 </html>
