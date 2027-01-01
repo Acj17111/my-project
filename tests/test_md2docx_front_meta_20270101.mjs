@@ -21,6 +21,16 @@
  *   · 封面元信息区（`<p class="cover-meta">`）仍只渲染 front_meta[:4] 的键值，**不承载
  *     非键值段**。若未来要让非键值内容从封面区显示，属另一种实现方式（改封面渲染分支），
  *     不在本次修改范围。
+ *   · **与封面渲染分支互不干扰（边界约定，2027-01-01 固定）**：
+ *     - 封面分支（`if front_meta:` 那段 `<section role="cover">`）只管 cover-meta，
+ *       只放 `front_meta[:4]`；本处只管「非键值内容不丢 → 正文 quote 块」。两者互不
+ *       调用、互不改写。
+ *     - 将来要「从封面元信息区显示」→ **独立任务**：只改封面渲染分支 + 补测试
+ *       （断言 cover 区出现该内容），**不得动本处的 rest_parts / quote 输出**；
+ *       否则会正文 quote 与封面重复，或把「不丢」偷换成「搬走」（语义变更）。
+ *     - 反向：修本处时**不要**把内容挪进 cover-meta（会让正文不再出现该段）。
+ *     - 该约定同时写在 `md2docx_batch.py` 的两个位置（封面分支 + 引用块分支），
+ *       并由本测试文件断言锁住（见「E · 互不干扰」）。
  *   · 限制：quote 块内多条 part 以 `' '.join` 拼成一段；part 切分口径为
  *     `\s*[｜|]\s*|\s{2,}`（与 front_meta 抽键值同源），单空格中文长句不会被误切。
  *
@@ -110,4 +120,41 @@ test('D · 真实文档 phase1_product 的「现状提示」段在 HTML 中可�
   const html = convertHtml(md);
   assert.ok(html.includes('现状提示'), 'phase1_product 的现状提示段必须在 HTML 中出现');
   assert.ok(html.includes('30 组 / 107 账号 / 270 档案'), 'D2 写的当前真实基线必须在 HTML 中出现');
+});
+
+test('E · 互不干扰：非键值内容出现在正文 quote，不出现于封面 cover-meta', () => {
+  // 边界约定（2027-01-01 固定）：quote 恢复逻辑与封面渲染分支互不干扰——
+  // 非键值内容只进正文 quote，封面 cover-meta 只放 front_meta[:4] 键值。
+  const md = [
+    '# 边界测试文档',
+    '',
+    '> **编制**：张三',
+    '> **辅助参考**：某文件',
+    '>',
+    '> **【现状提示】** 只能出现在正文 quote 块的标记句。',
+    '',
+    '正文。',
+    '',
+  ].join('\n');
+  const html = convertHtml(md);
+
+  // 1) 正文 quote 块里有它（恢复生效）
+  const quoteSeg = (html.match(/<p class="quote">[\s\S]*?<\/p>/g) || []).join('\n');
+  assert.ok(quoteSeg.includes('只能出现在正文 quote 块的标记句'), '非键值内容必须在正文 quote 块中出现');
+
+  // 2) 封面 cover-meta 里没有它（不越界到封面）
+  const coverSeg = (html.match(/<p class="cover-meta">[\s\S]*?<\/p>/g) || []).join('\n');
+  assert.ok(!coverSeg.includes('只能出现在正文 quote 块的标记句'), '非键值内容不得出现在 cover-meta（封面元信息区）');
+
+  // 3) 源码两个位置都记了边界约定（防注释被误删）
+  //    封面渲染段 = 从「# 封面」注释到 '</section>'（不含 TOC 的 cover）之间的那段
+  const coverStart = SRC.indexOf('# 封面');
+  const coverEnd = SRC.indexOf("parts.append('</section>')", coverStart);
+  const coverNote = SRC.slice(coverStart, coverEnd);
+  assert.ok(coverNote.length > 0, '封面渲染段必须可定位');
+  assert.ok(/互不干扰/.test(coverNote), '封面渲染分支必须保留「互不干扰」边界约定注释');
+  assert.ok(/独立任务/.test(coverNote), '封面渲染分支必须写明「从封面显示 = 独立任务」');
+  const quoteIdx = SRC.indexOf('rest_parts');
+  const quoteNote = SRC.slice(Math.max(0, quoteIdx - 3000), quoteIdx);
+  assert.ok(/互不干扰/.test(quoteNote), 'quote 恢复分支必须保留「互不干扰」边界约定注释');
 });
