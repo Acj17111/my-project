@@ -168,6 +168,17 @@ def _toc_entries(md, title):
 S['quote'] = ParagraphStyle('quote', parent=S['body'], leftIndent=13, rightIndent=6,
                             textColor=colors.HexColor('#5c4a00'), backColor=C_QUOTE_BG,
                             borderWidth=0, borderPadding=(3, 6, 3, 8), spaceBefore=3, spaceAfter=6)
+# ── 封面区样式（T-PDF-COVER-NONKEY-20270101）────────────────────────────
+# 【只新增，不改 S['quote']】对齐 md2docx 的 cover-meta（键值）/ cover-note（非键值段）：
+#   封面区是 PDF 侧**新加**的一个区块（此前 md2pdf 没有「封面」概念，文档头引用块
+#   只走 S['quote'] 输出一次）。加封面区后：封面（键值 + 非键值）与正文 quote **两处**
+#   都出现，与 html/docx 的语义一致。
+S['cover_title'] = ParagraphStyle('cover_title', fontName='YHB', fontSize=18, leading=26,
+                                  textColor=C_TEXT, spaceBefore=0, spaceAfter=10)
+S['cover_meta'] = ParagraphStyle('cover_meta', parent=S['body'], fontSize=9.3, leading=15,
+                                 textColor=C_TEXT, spaceBefore=4, spaceAfter=4)
+S['cover_note'] = ParagraphStyle('cover_note', parent=S['body'], fontSize=8.8, leading=14,
+                                 textColor=C_MUTED, spaceBefore=6, spaceAfter=6)
 S['th'] = ParagraphStyle('th', fontName='YHB', fontSize=8.7, leading=12.5, textColor=C_TEXT)
 S['td'] = ParagraphStyle('td', fontName='YH', fontSize=8.5, leading=12.5, textColor=C_TEXT)
 S['code'] = ParagraphStyle('code', fontName='HEI', fontSize=7.9, leading=11.6, textColor=colors.HexColor('#24292f'))
@@ -463,6 +474,33 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
     code_buf = []
     in_quote = False
     quote_buf = []
+    # 【T-PDF-COVER-NONKEY-20270101】封面区取数（文档头引用块）与 md2docx 的
+    #   front_meta / front_rest 同口径：键值→front_meta，非键值段→front_rest。
+    #   front_done=True 后不再取（只有文档头第一个引用块属于封面区）。
+    front_meta = []
+    front_rest = []
+    front_done = False
+    in_front = True   # 还没出现过「正文内容块」（h1 不算）→ 文档头区
+
+    def _extract_front(text):
+        """按 md2docx 口径把文档头引用块 text 拆成 键值 / 非键值段。
+
+        与 md2docx_batch.py 的 front_meta 提取完全同规则：
+          · part 切分 `\\s*[｜|]\\s*|\\s{2,}`；
+          · `**键**：值` → front_meta；
+          · 其余非空 part → front_rest（拼成文本）。
+        """
+        nonlocal front_done
+        front_done = True
+        rest_parts = []
+        for part in re.split(r'\s*[｜|]\s*|\s{2,}', text):
+            mm = re.match(r'\*\*([^*]+)\*\*[：:]\s*(.+)', part.strip())
+            if mm:
+                front_meta.append((mm.group(1), mm.group(2).strip()))
+            elif part.strip():
+                rest_parts.append(part.strip())
+        if rest_parts:
+            front_rest.append(' '.join(rest_parts))
 
     def flush_quote():
         nonlocal in_quote, quote_buf
@@ -481,6 +519,17 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
     while i < len(lines):
         ln = lines[i]
         s = ln.strip()
+
+        # 【T-PDF-COVER-NONKEY-20270101】对齐 md2docx 的 in_front 语义：
+        #   文档头区 =「尚未出现正文内容块」的那段。规则：
+        #     · 空行不改变 in_front；
+        #     · 一级标题（`# `）不算正文块（md 文档头常以 h1 开头）；
+        #     · 引用块（`>` 行）本身不置 False（它正在被收集，稍后由条件判断）；
+        #     · 其它任何内容（h2+ / 表格 / 列表 / 段落 / 代码 / 图片 / 印章 / 分隔线）→ False。
+        #   这样「文档头第一个引用块」才能与 md2docx 同口径取到；正文中后续的引用块
+        #   （如 AI预算员_P2P3 问题清单里那些 `曾经误按…` 的引用块）不会被误当元信息。
+        if s and not s.startswith('>') and not re.match(r'^#\s+', s) and not s.startswith('`'):
+            in_front = False
 
         # 代码块
         if s.startswith('```'):
@@ -534,6 +583,14 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
             i += 1
             continue
         elif in_quote:
+            # 【T-PDF-COVER-NONKEY-20270101】in_quote 结束（即一个引用块收尾）：
+            # 若这是**第一个引用块**（未取过 front）→ 按 md2docx 口径拆成 front_meta /
+            # front_rest（**只读 quote_buf，不改下面的 flush_quote 输出**）。
+            # 注：不能用 `not out` 判断文档头——h1 已经先入 out，见下面 h1 分支。
+            if in_front and not front_done:
+                # 与 md2docx 同口径：**不过滤空项**（`>` 空行 join 后成双空格 →
+                # re.split(r'\s{2,}') 才能切出 part；过滤掉会让非键值段并进键值里）
+                _extract_front(' '.join(x.strip() for x in quote_buf))
             flush_quote()
 
         # 图片（![alt](path)，路径相对 md 所在目录）
@@ -649,6 +706,8 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
                 _p = Paragraph(txt, S['h3'])
                 _p._tocIdx = _mdIdx(lvl)
                 out.append(_p)
+            if lvl > 1:
+                in_front = False
             i += 1
             continue
 
@@ -676,7 +735,34 @@ def md_to_flowables(md, avail_w, base_dir=None, title=None):
         body = _code_flowable('\n'.join(code_buf))
         out.append(body)
     if in_quote:
+        if in_front and not front_done:
+            _extract_front(' '.join(x.strip() for x in quote_buf))
         flush_quote()
+
+    # 【T-PDF-COVER-NONKEY-20270101】封面区 flowables（**只新增，不改正文 quote**）：
+    #   文档头引用块若含 键值(front_meta) / 非键值段(front_rest)，生成封面区的
+    #   「标题 + 键值段 + 非键值段 + PageBreak」放到**正文 flow 前面**。
+    #   正文 quote 仍原样保留（两处都出现，与 html/docx 语义一致）。
+    if front_meta or front_rest:
+        cover = []
+        # 封面标题（如果 md 有 h1，用 h1 文本；没有就用 title 参数）
+        _h1 = None
+        for _ln in lines:
+            _m = re.match(r'^#\s+(.+)$', _ln.strip())
+            if _m:
+                _h1 = re.sub(r'[`*]', '', _m.group(1)).strip()
+                break
+        cover.append(Paragraph(inline_md(_h1 or (title or '')), S['cover_title']))
+        cover.append(HRFlowable(width='100%', thickness=1.4, color=C_ACCENT, spaceAfter=9))
+        if front_meta:
+            # 封面元信息区：只放 front_meta[:4]（与 md2docx cover-meta 同口径，前 4 条）
+            meta_lines = [f'{k}：{inline_md(v)}' for k, v in front_meta[:4]]
+            cover.append(Paragraph('<br/>'.join(meta_lines), S['cover_meta']))
+        if front_rest:
+            # 封面非键值段（独立容器，不放 cover_meta 里）→ 对应 docx 的 cover-note
+            cover.append(Paragraph(inline_md(' '.join(front_rest)), S['cover_note']))
+        cover.append(PageBreak())
+        out = cover + out
 
     return out
 
@@ -738,6 +824,9 @@ def main():
                     onFirstPage=on_page, onLaterPages=on_page)
         pages = probe.toc_pages
         # 第二遍：正式文档（目录页占第 1 页 -> 正文页码整体 +1，所以页码列要加偏移）
+        # 【T-PDF-COVER-NONKEY-20270101】probe 的 flow 与 full 用同一份 md_to_flowables
+        #   （含封面区，若有）→ probe 的页码已把封面页算在内；再加目录页 1 页 = 正确。
+        #   ⚠ 将来若改 probe 的 flow（比如让它不含封面），这里要重新核对偏移。
         TOC_PAGES = 1
         pages = {k: v + TOC_PAGES for k, v in pages.items()}
         final_doc = SimpleDocTemplate(
