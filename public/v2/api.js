@@ -57,10 +57,166 @@ function goLogin() {
   }
 }
 
+// ---------- 超时 / 重试 / 幂等键 ----------
+// 默认超时 15s：本地服务正常响应是毫秒级，这个值只用来兜住「服务卡死 / 网络黑洞」。
+// 为什么不设超时不行：fetch 没有内置超时，连接挂住时 Promise 永远不 settle，
+// 调用方的按钮就永远停在「提交中…」，用户既看不到失败也没法重试。
+const DEFAULT_TIMEOUT_MS = 15000;
+
+/**
+ * 32 位 FNV-1a 字符串摘要 → base36。
+ * 【为什么自己写】不引入依赖、不用 crypto.subtle（异步，会打乱 api() 的同步建头流程）；
+ * FNV-1a 足够短、稳定、跨浏览器一致 —— 幂等键只需要「同内容同键」，不需要抗碰撞强度。
+ * @param {string} str
+ * @returns {string}
+ */
+function hashString(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    // 乘 FNV prime 16777619：拆成移位相加避免 32 位整数乘法丢精度
+    h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+  }
+  return h.toString(36);
+}
+
+/**
+ * 键序稳定的 JSON 序列化：{a:1,b:2} 与 {b:2,a:1} 视作同一份内容。
+ * 【为什么不用 JSON.stringify】对象键序由调用方书写顺序决定，同一份语义的 body
+ * 换个字面量顺序就会算出不同幂等键 —— 那就又退回「重试产生新键」的老问题。
+ * @param {any} value
+ * @returns {string}
+ */
+function stableStringify(value) {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value === undefined ? null : value);
+  }
+  if (typeof value.toJSON === 'function') return stableStringify(value.toJSON());
+  if (Array.isArray(value)) {
+    return '[' + value.map(function (x) { return stableStringify(x); }).join(',') + ']';
+  }
+  const keys = Object.keys(value).sort();
+  const parts = [];
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (value[k] === undefined) continue;
+    parts.push(JSON.stringify(k) + ':' + stableStringify(value[k]));
+  }
+  return '{' + parts.join(',') + '}';
+}
+
+/**
+ * 幂等键：同动作同键。
+ * 【为什么必须是确定性的】原先用 Date.now() + Math.random()，每次点击/重试都生成新键，
+ * 服务端幂等缓存（engine.js request() 按 Idempotency-Key 短路）根本命中不了 ——
+ * 双击「签署」就会真的提交两次。改成由 (method, url, body, 会话令牌) 推导后，
+ * 同一次动作（含重试、双击）键相同 → 服务端第二次直接回放并标 idempotencyReplay:true。
+ *
+ * 【为什么 hash 里要掺会话令牌】engine.js 的 this.idempotency 是**进程级全局 Map**，
+ * 键里没有用户维度：若键只由 method+url+body 决定，同组两个账号（如两个 AI 智能体账号）
+ * 发出同 method+url+body 时会撞到同一个键，后者会拿到前者的回放响应（跨用户回放）。
+ * 掺进令牌后「同令牌内确定性不变、换账号键就变」，既保住双击/重试复用，又不会串号。
+ * 键的形状仍是 v2-<METHOD>-<url>-<hash>，令牌只在 hash 里（不写进明文字段）。
+ * @param {string} method 大写方法名
+ * @param {string} url 含 query 的最终路径（query 不同即不同动作）
+ * @param {any} body 请求体
+ * @param {string} token 会话令牌（匿名请求传 ''）
+ * @returns {string}
+ */
+function idempotencyKeyFor(method, url, body, token) {
+  const payload = stableStringify(body === undefined || body === null ? {} : body);
+  return 'v2-' + method + '-' + url + '-' + hashString(payload + '|' + (token || ''));
+}
+
+/** 是否为 AbortController.abort() 造成的异常（浏览器 DOMException 与 Node 的写法都覆盖） */
+function isAbortError(e) {
+  if (!e) return false;
+  if (e.name === 'AbortError') return true;
+  return typeof DOMException !== 'undefined' && e instanceof DOMException && e.name === 'AbortError';
+}
+
+/**
+ * 单次请求：发 fetch 并读出 JSON，不重试。
+ * @param {string} url
+ * @param {object} init fetch 参数（超时由外层附加 signal）
+ * @param {function():boolean} cancelled 是否已因超时被放弃
+ * @returns {Promise<{res:Response, json:any}>}
+ */
+async function readJson(url, init, cancelled) {
+  let res;
+  try {
+    res = await fetch(url, init);
+  } catch (e) {
+    // 超时导致的 abort 必须报 TIMEOUT（可重试、文案不同），不能和普通网络错误混为一谈
+    if (cancelled() || isAbortError(e)) throw new ApiError('请求超时', 'TIMEOUT', 0);
+    throw new ApiError('网络不可用，请检查本地服务是否在运行', 'NETWORK_UNAVAILABLE', 0);
+  }
+  let json = null;
+  try {
+    json = await res.json();
+  } catch (e) {
+    if (cancelled() || isAbortError(e)) throw new ApiError('请求超时', 'TIMEOUT', 0);
+    throw new ApiError('服务端返回异常（非 JSON）', 'BAD_RESPONSE', res.status);
+  }
+  return { res, json };
+}
+
+/**
+ * 带超时的一次请求。
+ * 【为什么既 abort 又 Promise.race】abort 让真实 fetch 立刻断开省资源；race 是兜底 ——
+ * 某些环境（或被替换的 fetch 桩）不一定响应 signal，没有 race 就会永远挂着。
+ * @param {string} url
+ * @param {object} init
+ * @param {number} timeoutMs <=0 表示不超时
+ * @returns {Promise<{res:Response, json:any}>}
+ */
+async function fetchJsonOnce(url, init, timeoutMs) {
+  const useTimeout = Number(timeoutMs) > 0;
+  const controller = useTimeout && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const sendInit = controller ? Object.assign({}, init, { signal: controller.signal }) : init;
+
+  let timer = null;
+  let timedOut = false;
+  const cancelled = function () { return timedOut; };
+
+  if (!useTimeout) return readJson(url, sendInit, cancelled);
+
+  const timeoutPromise = new Promise(function (_resolve, reject) {
+    timer = setTimeout(function () {
+      timedOut = true;
+      try { if (controller) controller.abort(); } catch (e) { /* 已完成的请求 abort 可能抛，忽略 */ }
+      reject(new ApiError('请求超时', 'TIMEOUT', 0));
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([readJson(url, sendInit, cancelled), timeoutPromise]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);   // 请求先回来就掐掉定时器，别让 timeoutPromise 晚到
+  }
+}
+
+/**
+ * 哪些失败值得再试一次：网络错误 / 超时 / 5xx 是瞬时故障；
+ * 4xx 是「请求本身不对」（401 掉线、403 无权限、404 不存在、409 冲突、422 校验失败），
+ * 重试只会得到同一个答案，还会把 401 的清理逻辑多跑一遍，故一律不重试。
+ * @param {any} err
+ * @returns {boolean}
+ */
+function isRetryable(err) {
+  if (!err) return false;
+  if (err.code === 'TIMEOUT' || err.code === 'NETWORK_UNAVAILABLE') return true;
+  return Number(err.status) >= 500;
+}
+
 /**
  * 发起一次 API 调用并返回信封里的 data。
  * @param {string} path 形如 '/api/overview'
- * @param {{method?:string, body?:object, query?:object, auth?:boolean}} [opts]
+ * @param {{method?:string, body?:object, query?:object, auth?:boolean,
+ *          timeout?:number, retry?:boolean, idempotencyKey?:string}} [opts]
+ *   timeout       毫秒；默认 15000，0 表示不超时
+ *   retry         是否允许失败后再试 1 次；默认 GET/HEAD 为 true、写请求为 false
+ *   idempotencyKey 显式指定幂等键（不传则按 method + url + body 推导）
  * @returns {Promise<any>}
  */
 export async function api(path, opts) {
@@ -72,9 +228,6 @@ export async function api(path, opts) {
   if (token && o.auth !== false) {
     headers.Authorization = 'Bearer ' + token;
     headers['X-Session-Token'] = token;
-  }
-  if (method !== 'GET' && method !== 'HEAD') {
-    headers['Idempotency-Key'] = 'v2-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
   }
 
   let url = path;
@@ -88,39 +241,64 @@ export async function api(path, opts) {
     if (s) url += (url.indexOf('?') >= 0 ? '&' : '?') + s;
   }
 
-  let res;
-  try {
-    res = await fetch(url, {
-      method,
-      headers,
-      credentials: 'same-origin',
-      body: method === 'GET' || method === 'HEAD' ? undefined : JSON.stringify(o.body || {}),
-    });
-  } catch (e) {
-    throw new ApiError('网络不可用，请检查本地服务是否在运行', 'NETWORK_UNAVAILABLE', 0);
+  const isRead = method === 'GET' || method === 'HEAD';
+  const bodyText = isRead ? undefined : JSON.stringify(o.body || {});
+  if (!isRead) {
+    // 幂等键在重试循环**外**算一次：重试必须复用同一个键，否则服务端认不出是同一次提交。
+    // 令牌取函数开头那次 getToken() 的 token（不在循环/重试里重取）：两次尝试必须同键；
+    // 匿名请求（auth:false）根本没带凭据，键也不按当前登录态分区，否则同一匿名写请求
+    // 在不同账号下键不同，反而失去幂等去重。
+    // 调用方显式传了 idempotencyKey 就照用（不覆盖）。
+    headers['Idempotency-Key'] = (o.idempotencyKey !== undefined && o.idempotencyKey !== null && o.idempotencyKey !== '')
+      ? String(o.idempotencyKey)
+      : idempotencyKeyFor(method, url, o.body, o.auth === false ? '' : token);
   }
 
-  let json = null;
-  try {
-    json = await res.json();
-  } catch (e) {
-    throw new ApiError('服务端返回异常（非 JSON）', 'BAD_RESPONSE', res.status);
-  }
+  // timeout: 显式 0 → 不超时；未传 → 默认 15s
+  const timeoutMs = (o.timeout === undefined || o.timeout === null)
+    ? DEFAULT_TIMEOUT_MS
+    : Math.max(0, Number(o.timeout) || 0);
+  // 写操作默认不重试（重试可能有副作用 —— 即使带幂等键，也该由调用方明确决定）
+  const allowRetry = (o.retry === undefined || o.retry === null) ? isRead : !!o.retry;
+  const maxAttempts = allowRetry ? 2 : 1;
 
-  if (!res.ok || json.ok === false) {
-    const err = new ApiError(json.message || '请求失败', json.errCode, res.status);
-    // 只有「带令牌的请求」被判 401 才说明会话失效，才清 token 并回登录屏。
-    // 刻意排除两类：
-    //   1) 登录接口自身 401（密码错），要留给表单展示文案；
-    //   2) auth:false 的匿名请求（如 /api/meta）——它本来就没带令牌，401 不能当作掉线，
-    //      否则一个公开接口的权限配置变动就会把用户踢下线。
-    if (res.status === 401 && path !== LOGIN_PATH && o.auth !== false && getToken()) {
-      clearToken();
-      goLogin();
+  const init = {
+    method,
+    headers,
+    credentials: 'same-origin',
+    body: bodyText,
+  };
+
+  let lastErr = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const out = await fetchJsonOnce(url, init, timeoutMs);
+      const res = out.res;
+      const json = out.json;
+
+      if (!res.ok || (json && json.ok === false)) {
+        const err = new ApiError((json && json.message) || '请求失败', json && json.errCode, res.status);
+        // 只有「带令牌的请求」被判 401 才说明会话失效，才清 token 并回登录屏。
+        // 刻意排除两类：
+        //   1) 登录接口自身 401（密码错），要留给表单展示文案；
+        //   2) auth:false 的匿名请求（如 /api/meta）——它本来就没带令牌，401 不能当作掉线，
+        //      否则一个公开接口的权限配置变动就会把用户踢下线。
+        if (res.status === 401 && path !== LOGIN_PATH && o.auth !== false && getToken()) {
+          clearToken();
+          goLogin();
+        }
+        if (isRetryable(err) && attempt < maxAttempts) { lastErr = err; continue; }
+        throw err;
+      }
+      return json ? json.data : undefined;
+    } catch (e) {
+      lastErr = e;
+      // 重新发一次：同 headers（同 Idempotency-Key）、同 body；这里不 sleep，重试窗口只有一次
+      if (attempt < maxAttempts && isRetryable(e)) continue;
+      throw e;
     }
-    throw err;
   }
-  return json.data;
+  throw lastErr || new ApiError('请求失败', 'UNKNOWN', 0);
 }
 
 // ---------- 垂直切片用到的三个薄封装 ----------

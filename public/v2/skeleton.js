@@ -5208,9 +5208,17 @@ function renderSignButton(el, book) {
   }
 }
 
+// 写操作「进行中态」：doApprove 的 approve POST 在途时，按钮与说明区同时显示「提交中…」。
+// 【为什么要同时改 hint（data-ov="s32-hint"）而不只改按钮】
+//   · 只改按钮 → 用户只看到按钮变灰，看不出「请求已经发出、还在等」还是「点完没反应」；
+//   · #s32-err / #s32-seg-err 等 .sk-err 是错误语义（写红、role=alert），
+//     拿它显示进度会让屏幕阅读器把正常等待念成报错，所以清空它、进度只写 hint；
+//   · hint 本来就承载「当前待签步骤…」的说明文字，写「提交中…」语义最贴合；
+//     成功后 loadBooks 会重绘整个屏（renderSignButton 重新写 hint），无需手工复原。
 async function doApprove(el) {
   const sign = $('#s32-sign', el);
   const errBox = $('#s32-err', el);
+  const hint = $('[data-ov="s32-hint"]', el);
   const books = S32_BOOKS.slice().sort(function (a, b) { return (Number(b.version) || 0) - (Number(a.version) || 0); });
   const cur = books[0];
   if (!cur) return;
@@ -5220,8 +5228,10 @@ async function doApprove(el) {
   if (!next) { showErr(errBox, '当前没有待签步骤（可能已全部签署）'); return; }
 
   const oldText = sign.textContent;
+  const oldHint = hint ? hint.textContent : '';
   sign.disabled = true;
   sign.textContent = '提交中…';
+  if (hint) hint.textContent = '提交中…';
   showErr(errBox, '');
 
   try {
@@ -5235,9 +5245,15 @@ async function doApprove(el) {
     await loadBooks(el);   // 回读服务端状态，不靠本地推断
   } catch (e) {
     if (e && e.status === 401) return;
-    showErr(errBox, '签署失败：' + ((e && e.message) || errText(e)));
+    // 失败：先还原进行中态（按钮文案 + 说明区），错误由 errBox 单独呈现
     sign.disabled = false;
     sign.textContent = oldText;
+    if (hint) hint.textContent = oldHint;
+    showErr(errBox, '签署失败：' + ((e && e.message) || errText(e)));
+  } finally {
+    // 兜底清除进行中态：成功路径的 loadBooks 已把 hint 重绘成新步骤说明（不再等于「提交中…」），
+    // 这里只在「仍停留在提交中」时还原 —— 覆盖 401 早退、回读失败、异常抛出等没走到重绘的分支。
+    if (hint && hint.textContent === '提交中…') hint.textContent = oldHint;
   }
 }
 
