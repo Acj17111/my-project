@@ -13,6 +13,17 @@
  *   C · 修复后源码里不再有「抽到键值就整块丢」的旧逻辑（`if not front_meta:` 后不得只跟
  *       blocks.append 一项而无 rest_parts 分支）
  *
+ * 本次改动边界（只修「吞内容」一件事，不做别的）：
+ *   · 恢复位置 = 正文 quote 块（`<p class="quote">`），与 phase1_architecture 的头部
+ *     引用块展示逻辑一致：该文档头部没有 `**键**：值` 形式 → 走 `not front_meta` 分支
+ *     → 整块按正文 quote 输出；本修法让含键值对的文档（phase1_product）在正文里也
+ *     出现同样的 quote 块，两类文档头部呈现方式统一。
+ *   · 封面元信息区（`<p class="cover-meta">`）仍只渲染 front_meta[:4] 的键值，**不承载
+ *     非键值段**。若未来要让非键值内容从封面区显示，属另一种实现方式（改封面渲染分支），
+ *     不在本次修改范围。
+ *   · 限制：quote 块内多条 part 以 `' '.join` 拼成一段；part 切分口径为
+ *     `\s*[｜|]\s*|\s{2,}`（与 front_meta 抽键值同源），单空格中文长句不会被误切。
+ *
  * 运行：node --test tests/test_md2docx_front_meta_20270101.mjs
  */
 

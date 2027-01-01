@@ -510,12 +510,34 @@ def convert(md_path, toc_pages=None):
             text = ' '.join(buf)
             if in_front and not blocks:
                 # 文档头元信息：抽 "键：值"；**非键值部分仍按 quote 块输出，不得整段丢弃**。
-                # 【2027-01-01 修 · front_meta 吞段缺陷】旧实现只在 `not front_meta` 时
-                #   append quote：只要文档头引用块里抽到 ≥1 条 `**键**：值`，整块其余内容
-                #   （现状提示 / 纪律声明 / 对齐状态等）就既不进 front_meta 也不进 blocks
-                #   → 在 docx/HTML 里永久消失（实测 phase1_product 头部「现状提示」段改前
-                #   就丢）。这里改为逐 part 归类：命中的进 front_meta，未命中的按原样拼回
-                #   quote 块输出，信息不再丢失。
+                #
+                # 【2027-01-01 修 · front_meta 吞段缺陷】**本次改动只修「吞内容」一件事**。
+                #   旧实现只在 `not front_meta` 时 append quote：只要文档头引用块里抽到
+                #   ≥1 条 `**键**：值`，整块其余内容（现状提示 / 纪律声明 / 对齐状态等）
+                #   就既不进 front_meta 也不进 blocks → 在 docx/HTML 里永久消失
+                #   （实测 phase1_product 头部「现状提示」段改前就丢）。
+                #   现在逐 part 归类：命中的进 front_meta；未命中的拼回 **正文 quote 块**
+                #   输出（`blocks.append(('quote', ...))` 走 `<p class="quote">`，
+                #   与正文其它引用块同款），信息不再丢失。
+                #
+                # 【边界 · 恢复位置 = 正文 quote 块，不是封面元信息区】
+                #   这是刻意的选择，与 phase1_architecture 的头部展示逻辑保持一致：
+                #   phase1_architecture 的头部引用块里没有 `**键**：值` 形式 → 走
+                #   `not front_meta` 分支 → 整块按正文 quote 输出（`<p class="quote">`）。
+                #   本修法让「有键值对」的文档（如 phase1_product）在正文里也出现同样
+                #   的 quote 块，两类文档的头部呈现方式因此统一。
+                #
+                # 【不做的部分 · 封面元信息区只放 front_meta 前 4 条】
+                #   封面（`<section role="cover">` 的 `<p class="cover-meta">`）目前只渲染
+                #   front_meta[:4] 这几条键值，**不承载非键值段**。若将来希望非键值内容
+                #   也进封面区（例如把「现状提示」搬到封面），属于**另一种实现方式**：
+                #   要改的是封面渲染分支（`if front_meta:` 那段）加一条渲染路径，
+                #   不是本处 quote 输出。明确不在本次修改范围内。
+                #
+                # 【限制】quote 块里多条 part 会被 `' '.join` 拼成一段（与旧 quote 行为相同）；
+                #   part 的切分口径是 `\s*[｜|]\s*|\s{2,}`（与 front_meta 抽键值同一套），
+                #   因此单空格分隔的中文长句不会被误切；若原文有意用单空格排版，仍会被
+                #   合并成一段（可读性不受影响）。
                 rest_parts = []
                 for part in re.split(r'\s*[｜|]\s*|\s{2,}', text):
                     mm = re.match(r'\*\*([^*]+)\*\*[：:]\s*(.+)', part.strip())
