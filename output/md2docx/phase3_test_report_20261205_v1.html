@@ -201,7 +201,7 @@ code {
 </li>
 <li><a href="#section-15">7. 实测发现闭环记录（首轮登记 4 项，本轮全部闭环）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-16">8. 已知风险与【待确认】清单（自 docs/phase1_decisions_20261205_v1.md 摘录登记）</a><span class="toc-pg">1</span>
+<li><a href="#section-16">8. 已知风险与【待用户提供】清单（自 docs/phase1_decisions_20261205_v1.md 摘录登记）</a><span class="toc-pg">1</span>
 </li>
 <li><a href="#section-17">9. 结论</a><span class="toc-pg">1</span>
 </li>
@@ -221,7 +221,7 @@ code {
 <tr><td>兼容性</td><td>✅ 通过（静态核查 + 沙箱回归）</td><td>Node 依赖清单齐备；6 类浏览器能力全部有 typeof 守卫与降级路径；vm 沙箱回归 6 项全绿证明守卫有效</td></tr>
 <tr><td>用户体验</td><td>✅ 通过（静态走查）</td><td>客服浮窗 7 项能力逐条在码；首页三入口可达；六角色登录落地统一 + 角色化工作台</td></tr>
 </tbody></table>
-<p><strong>P0/P1 遗留 = 0</strong>。4 项实测发现全部闭环：QA-F01 已裁决（D-10 第 5 点，fallback 为特性）、QA-F02/F03/F04 已由 backend 修复并经本轮针对性验证；另登记 6 项【待确认】（源自裁决文件，非缺陷）。</p>
+<p><strong>P0/P1 遗留 = 0</strong>。4 项实测发现全部闭环：QA-F01 已裁决（D-10 第 5 点，fallback 为特性）、QA-F02/F03/F04 已由 backend 修复并经本轮针对性验证；另登记 6 项【待用户提供】（源自裁决文件，非缺陷）。</p>
 <p><strong>backend 裁决修正与缺陷修复落地状态</strong>：D-09（单条读取类型级 403 前置）与 D-10（扫描主体 = 90 组 + groups 主源 / flowStates fallback，见第 5 点定论）已落地并复验（<code>shared/engine.js</code> / <code>shared/flow.js</code>）；QA-F02（serviceChats 补 projectId）、QA-F03（每日归档 409 判定改直扫集合）、QA-F04（413 加 Connection: close）三修复经本轮新增断言实测通过，<strong>无「待复跑」挂起项</strong>。</p>
 <h1 id="section-2">1. 测试资产清单（本轮新增）</h1>
 <table>
@@ -332,7 +332,7 @@ npm test                                    # 55 项（17 既有 + 1 perf + 37 �
 </tbody></table>
 <p>守卫有效性有回归保障：<code>ui.test.mjs</code> 用仅含有限全局对象的 <code>vm</code> 沙箱加载 <code>public/app.js</code> 并渲染 6 项页面，无 <code>ReferenceError</code>（主理人集成硬约束 1/2 满足）。</p>
 <h2 id="section-11">5.3 局限声明</h2>
-<ul><li>双端（PC ≥1280px / 移动 ≤414px）与多浏览器 / WebView 的<strong>实机</strong>兼容性测试在本环境（无浏览器自动化设施、零外部依赖约束）下未执行，兼容性结论基于：①能力守卫静态核查；②vm 沙箱回归；③响应式为 CSS 媒体查询 + 移动端底部导航（app.js <code>v2RenderNav</code>）。登记为【待确认】，建议用户在交付验收时以真实 PC/移动浏览器过一遍六角色核心旅程（AC-10）。</li></ul>
+<ul><li>双端（PC ≥1280px / 移动 ≤414px）与多浏览器 / WebView 的<strong>实机</strong>兼容性测试在本环境（无浏览器自动化设施、零外部依赖约束）下未执行，兼容性结论基于：①能力守卫静态核查；②vm 沙箱回归；③响应式为 CSS 媒体查询 + 移动端底部导航（app.js <code>v2RenderNav</code>）。登记为【待用户提供】，建议用户在交付验收时以真实 PC/移动浏览器过一遍六角色核心旅程（AC-10）。</li></ul>
 <h1 id="section-12">6. 用户体验维（静态走查）</h1>
 <h2 id="section-13">6.1 客服浮窗 7 项能力逐条核对（第 8 条 / AC-04，六角色一致不裁剪）</h2>
 <table>
@@ -358,20 +358,20 @@ npm test                                    # 55 项（17 既有 + 1 perf + 37 �
 <tr><td>QA-F03</td><td>P3</td><td><code>/api/archive/daily</code> 409 幂等拒绝依赖运行时索引 <code>idx.dailyByProjectDate</code> 且写后不重建 → 同进程第二次显式归档返回 200 而非 409</td><td><strong>已修复 + 已验证</strong>：判定改为直接扫 <code>dailyArchives</code> 集合（engine.js:1082-1084）。验证：<code>test_misc_v2</code> 重复归档断言收紧为<strong>严格 409 <code>DAILY_ARCHIVE_EXISTS</code></strong>（不再接受 200）并跑通；性能复测 409 路径 P95=2.6ms 无回退（见 §3）</td><td>test_misc_v2 #1；perf_v2</td></tr>
 <tr><td>QA-F04</td><td>P3</td><td>HTTP 层 8MB 请求体提前 413 后未消费的 body 使 keep-alive 连接失效，同连接下一请求 ECONNRESET</td><td><strong>已修复 + 已验证</strong>：413 响应声明 <code>Connection: close</code> 并在响应刷出后销毁连接（server/index.js:141-155）。验证：<code>test_misc_v2</code> 断言 413 响应头含 <code>connection: close</code>，且 <strong>413 之后同客户端下一请求正常返回 404 业务响应（不再 ECONNRESET）</strong>；原「用例编排规避」注释已移除</td><td>test_misc_v2 #6</td></tr>
 </tbody></table>
-<h1 id="section-16">8. 已知风险与【待确认】清单（自 docs/phase1_decisions_20261205_v1.md 摘录登记）</h1>
+<h1 id="section-16">8. 已知风险与【待用户提供】清单（自 docs/phase1_decisions_20261205_v1.md 摘录登记）</h1>
 <table>
 <thead><tr><th>编号</th><th>事项</th><th>状态</th></tr></thead>
 <tbody>
-<tr><td>T-01 / Q-01</td><td>无真实云对象存储凭证：备份适配层 <code>provider:'local-sim'</code>、<code>uploadedToCloud:false</code>，本地真实落盘 + 调用留痕，<strong>未真实上云</strong>（D-07；实测 backup/status 与封存/归档响应均明示）</td><td>【待确认】真实凭证/桶/区域</td></tr>
-<tr><td>T-02 / Q-11</td><td>公司 Code = <code>DECOR-HZ-2026</code> 为演示值（seed 注释标注），语义=平台运营主体标识 + 项目组关联校验码</td><td>【待确认】正式取值</td></tr>
+<tr><td>T-01 / Q-01</td><td>无真实云对象存储凭证：备份适配层 <code>provider:'local-sim'</code>、<code>uploadedToCloud:false</code>，本地真实落盘 + 调用留痕，<strong>未真实上云</strong>（D-07；实测 backup/status 与封存/归档响应均明示）</td><td>【待用户提供】真实凭证/桶/区域</td></tr>
+<tr><td>T-02 / Q-11</td><td>公司 Code = <code>DECOR-HZ-2026</code> 为演示值（seed 注释标注），语义=平台运营主体标识 + 项目组关联校验码</td><td>【待用户提供】正式取值</td></tr>
 <tr><td>T-16</td><td>本期不新增 CSP 响应头（避免误伤内联样式/破坏 UI 回归）；其余安全头（nosniff/X-Frame-Options/Referrer-Policy/no-store）保持</td><td>登记为后续安全加固项</td></tr>
-<tr><td>A5 / D-05</td><td>业主 90 / 设计 30 / 监理 30 / 每组 7 名构成为产品侧假设（90 组 / 25+25 为用户硬指标）；账号池 200 业务账号共用演示口令 + 共享 scrypt 盐（seed 已声明工程权衡，<strong>生产必须独立盐</strong>）</td><td>【待确认】真实账号规模与口令策略</td></tr>
-<tr><td>A6 / Q-02</td><td>上线时间/团队/预算/合规等级未提供；排期仅相对里程碑</td><td>【待确认】</td></tr>
-<tr><td>5.3 / 6.2</td><td>多浏览器 / 移动实机双端测试未在本环境执行（静态走查 + 沙箱回归替代）</td><td>【待确认】交付验收时实机过 AC-10</td></tr>
+<tr><td>A5 / D-05</td><td>业主 90 / 设计 30 / 监理 30 / 每组 7 名构成为产品侧假设（90 组 / 25+25 为用户硬指标）；账号池 200 业务账号共用演示口令 + 共享 scrypt 盐（seed 已声明工程权衡，<strong>生产必须独立盐</strong>）</td><td>【待用户提供】真实账号规模与口令策略</td></tr>
+<tr><td>A6 / Q-02</td><td>上线时间/团队/预算/合规等级未提供；排期仅相对里程碑</td><td>【待用户提供】</td></tr>
+<tr><td>5.3 / 6.2</td><td>多浏览器 / 移动实机双端测试未在本环境执行（静态走查 + 沙箱回归替代）</td><td>【待用户提供】交付验收时实机过 AC-10</td></tr>
 <tr><td>§3</td><td>JSON 全量刷盘写放大（见性能维风险点 1~3）</td><td>建议后续迭代：集合分文件 / jsonl / 写合并</td></tr>
 </tbody></table>
 <h1 id="section-17">9. 结论</h1>
-<p>第 3~15 条用户需求对应的功能 / 权限 / 隔离 / 流程 / 归档 / 封存能力全部通过可执行断言验证（<code>npm test</code> 一条命令全量 55/55 + 发布门禁 46/46 + D-10 证据 13/13 + QA 修复证据 22/22，合计 136/136），既有 17 项回归与安全契约零破坏；D-09 / D-10 裁决修正已落地并按修正后口径（D-10 第 5 点三分支）跑通；首轮登记的 4 项实测发现全部闭环（QA-F01 已裁决、QA-F02/F03/F04 已修复并经针对性验证）。五维测试通过线（AC-11：全绿、P0/P1 遗留=0）达成。遗留 6 项【待确认】源自裁决文件既定口径，不伪装成已确认需求。</p>
+<p>第 3~15 条用户需求对应的功能 / 权限 / 隔离 / 流程 / 归档 / 封存能力全部通过可执行断言验证（<code>npm test</code> 一条命令全量 55/55 + 发布门禁 46/46 + D-10 证据 13/13 + QA 修复证据 22/22，合计 136/136），既有 17 项回归与安全契约零破坏；D-09 / D-10 裁决修正已落地并按修正后口径（D-10 第 5 点三分支）跑通；首轮登记的 4 项实测发现全部闭环（QA-F01 已裁决、QA-F02/F03/F04 已修复并经针对性验证）。五维测试通过线（AC-11：全绿、P0/P1 遗留=0）达成。遗留 6 项【待用户提供】源自裁决文件既定口径，不伪装成已确认需求。</p>
 <p class="quote">遗留工程事项（非阻断，已登记 §1）：<code>scripts/verify_release.mjs</code>、<code>verify_d10_evidence.mjs</code>、<code>verify_qa_fixes.mjs</code> 运行后向仓库根 <code>archive/</code> <code>backups/</code> 落盘且无清理机制，建议补与 <code>tests/helpers_v2.mjs</code> 相同的快照/恢复。</p>
 </section>
 </body>
