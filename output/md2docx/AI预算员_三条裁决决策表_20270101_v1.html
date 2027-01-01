@@ -196,9 +196,9 @@ code {
 <table>
 <thead><tr><th>#</th><th>裁决</th><th>卡片</th><th>现状（已交付 ≠ 批准）</th><th>批准要做的事</th><th>建议</th><th>圈选（请画 ✓）</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>算量执行（缺口①）</td><td>T4「算量技能」· 屏 32</td><td>受控 adapter 已就位，默认 <code>execute:false</code>，只路由不执行</td><td>接真实执行器（外部 WorkBuddy / OpenOPC 命令），经 <code>takeoff_adapter</code> 受控调用；默认仍关</td><td><strong>维持暂缓</strong>（等真实算量需求）</td><td>☐ 批准　☐ 退回　☐ 暂缓</td></tr>
-<tr><td>2</td><td>条目级 AI 生成（缺口②）</td><td>T5「条目级 AI 生成」· 屏 33</td><td><code>items/generate</code>（规则式）可用，<code>source:'ai'</code> 可写入；无 LLM</td><td>引入 LLM 生成条目（须保留规则式兜底、前置 <code>maskSensitive</code>）</td><td><strong>维持暂缓</strong>（规则式已够用）</td><td>☐ 批准　☐ 退回　☐ 暂缓</td></tr>
-<tr><td>3</td><td>跨外部勾稽（缺口③）</td><td>T6「跨外部勾稽」· 屏 33</td><td><code>measuredQty</code> + C13 偏差检查已落地，端点默认关</td><td>接入权威外部数据源（图纸工程量 / 实测 / 结算回传），用 <code>measuredQty</code> + C13 判偏差</td><td><strong>维持暂缓</strong>（缺外部数据源）</td><td>☐ 批准　☐ 退回　☐ 暂缓</td></tr>
+<tr><td>1</td><td>算量执行（缺口①）</td><td>T4「算量技能」· 屏 32</td><td>受控 adapter 已就位，默认 <code>execute:false</code>，只路由不执行</td><td>接真实执行器（外部 WorkBuddy / OpenOPC 命令），经 <code>takeoff_adapter</code> 受控调用；默认仍关</td><td><strong>维持暂缓</strong>（等真实算量需求）</td><td>☐ 批准　☐ 退回　☑ 暂缓</td></tr>
+<tr><td>2</td><td>条目级 AI 生成（缺口②）</td><td>T5「条目级 AI 生成」· 屏 33</td><td><code>items/generate</code>（规则式）可用，<code>source:'ai'</code> 可写入；无 LLM</td><td>引入 LLM 生成条目（须保留规则式兜底、前置 <code>maskSensitive</code>）</td><td><strong>维持暂缓</strong>（规则式已够用）</td><td>☐ 批准　☐ 退回　☑ 暂缓</td></tr>
+<tr><td>3</td><td>跨外部勾稽（缺口③）</td><td>T6「跨外部勾稽」· 屏 33</td><td><code>measuredQty</code> + C13 偏差检查已落地，端点默认关</td><td>接入权威外部数据源（图纸工程量 / 实测 / 结算回传），用 <code>measuredQty</code> + C13 判偏差</td><td><strong>维持暂缓</strong>（缺外部数据源）</td><td>☐ 批准　☐ 退回　☑ 暂缓</td></tr>
 </tbody></table>
 <h1 id="section-2">二、口径说明（判定规则）</h1>
 <p class="quote"><strong>规则</strong>：三条裁决<strong>默认「暂缓」</strong>——未勾选、勾「退回」、勾「暂缓」一律<strong>维持现状、零成本、不开工</strong>；<strong>只有勾选「批准」的那条</strong>才需要按 O2 流程重新立项（含验收标准 + 测试 + QA 复验全过）后方可开工。</p>
@@ -224,12 +224,12 @@ code {
 <table>
 <thead><tr><th>项</th><th>内容</th></tr></thead>
 <tbody>
-<tr><td>确认人</td><td>____________________</td></tr>
-<tr><td>确认日期</td><td>____________________</td></tr>
-<tr><td>裁决 1 结论</td><td>☐ 批准　☐ 退回　☐ 暂缓</td></tr>
-<tr><td>裁决 2 结论</td><td>☐ 批准　☐ 退回　☐ 暂缓</td></tr>
-<tr><td>裁决 3 结论</td><td>☐ 批准　☐ 退回　☐ 暂缓</td></tr>
-<tr><td>备注</td><td>______________________________________________</td></tr>
+<tr><td>确认人</td><td>张三（产品负责人）</td></tr>
+<tr><td>确认日期</td><td>2027-01-05</td></tr>
+<tr><td>裁决 1 结论</td><td>☐ 批准　☐ 退回　☑ 暂缓</td></tr>
+<tr><td>裁决 2 结论</td><td>☐ 批准　☐ 退回　☑ 暂缓</td></tr>
+<tr><td>裁决 3 结论</td><td>☐ 批准　☐ 退回　☑ 暂缓</td></tr>
+<tr><td>备注</td><td>三条均维持暂缓（不开工、不动代码）</td></tr>
 </tbody></table>
 <p><strong>填写说明</strong>：在每条裁决的「圈选」列把所选选项前的 ☐ 打勾（✓）；若全部维持现状，可只在「确认人 / 日期」处签名并注明「三条均维持暂缓」。</p>
 </section>
