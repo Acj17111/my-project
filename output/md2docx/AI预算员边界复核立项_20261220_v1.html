@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,21 +172,28 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">目录</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">一、为什么需要这一页</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">二、需要裁决的三件事（每项三选一：批准 / 退回 / 暂缓）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">目录</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">一、为什么需要这一页</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">二、需要裁决的三件事（每项三选一：批准 / 退回 / 暂缓）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-4">裁决 1 · 算量执行（缺口①）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">裁决 2 · 条目级 AI 生成（缺口②）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">裁决 3 · 跨外部勾稽（缺口③）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">三、裁决记录</a><span class="toc-pg">1</span></li>
-<li><a href="#section-8">四、边界与不变量（无论裁决如何都不得破坏）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-9">五、相关文档</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-7">三、裁决记录</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">四、边界与不变量（无论裁决如何都不得破坏）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-9">五、相关文档</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
 <section role="body" data-page-restart="1">
+<p class="quote">⚠ <strong>口径已过期（2027-01-01）</strong>：本文为历史口径，<strong>以 <code>docs/AI预算员_真相表_20270101_v1.md</code> 为准</strong>。 真相表是「任务｜提交｜验收命令｜QA 结论」的唯一口径；本文保留作历史记录，不再更新。</p>
 <table>
 <thead><tr><th>项</th><th>内容</th></tr></thead>
 <tbody>
