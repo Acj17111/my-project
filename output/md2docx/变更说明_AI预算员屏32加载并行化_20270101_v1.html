@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · AI 预算员屏 32 预算书加载并行化 + 技能清单缓存（7d46b3f）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · AI 预算员屏 32 预算书加载并行化 + 技能清单缓存（7d46b3f）</p>
+<p class="cover-meta">编制日期：2027-01-01</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、本次变更范围</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-2">1.1 代码改动摘要</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 新增状态与函数</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-4">二、变更原因</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">三、未变更项（回归保真）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">四、验证方式</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">五、提交链与过程处理</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">六、已知边界（不影响本次结论）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2027-01-01</td></tr>
+<tr><td>变更提交</td><td><code>7d46b3f</code>（perf）+ <code>d6f56c5</code>（memory）+ <code>f608557</code>（ci 报告补录）</td></tr>
+<tr><td>主题</td><td>屏 32「预算书」<code>loadBooks</code> 由四段串行改为三并发 + <code>GET /api/v2/ai/skills</code> 结果缓存</td></tr>
+<tr><td>结论</td><td>纯前端加载路径优化，无后端 / 无 shared 改动；首屏等待由「求和」降为「取最大值」，换窗口 / 二次进屏不再重拉技能清单</td></tr>
+</tbody></table>
+<h1 id="section-1">一、本次变更范围</h1>
+<table>
+<thead><tr><th>文件</th><th>变化</th></tr></thead>
+<tbody>
+<tr><td><code>public/v2/skeleton.js</code></td><td>+66 / -14（<code>loadBooks</code> 并行化 + 3 个模块级状态 + 2 个新函数）</td></tr>
+<tr><td><code>tests/test_budget_books_parallel_skills_v2.mjs</code></td><td>新增（246 行，6 条断言，CRLF）</td></tr>
+<tr><td><code>.workbuddy/memory/MEMORY.md</code></td><td>+10 / -25（长期记忆精简，16777B → 15514B）</td></tr>
+<tr><td><code>.workbuddy/memory/2027-01-01.md</code></td><td>新增 4 行（当日日志）</td></tr>
+<tr><td><code>output/post_push/ci-d6f56c5.json</code></td><td>新增 85 行（推送后校验报告，<code>f608557</code>）</td></tr>
+</tbody></table>
+<h2 id="section-2">1.1 代码改动摘要</h2>
+<p>改前（四段串行）：</p>
+<table class="code"><tbody><tr><td>
+getCtx()<br>  → Promise.all([windows, members])<br>  → books<br>  → ai/skills<br>  → renderTabs/renderBooks/renderSkills
+</td></tr></tbody></table>
+<p>改后（三并发 + 一发）：</p>
+<table class="code"><tbody><tr><td>
+getCtx()<br>  → Promise.all([windows, members, loadSkillsIfNeeded()])   ← 三者互不依赖，一起发<br>  → 由 windows 算默认 S32_WIN<br>  → books（依赖 windowType）<br>  → renderTabs/renderBooks/renderSkills
+</td></tr></tbody></table>
+<h2 id="section-3">1.2 新增状态与函数</h2>
+<table>
+<thead><tr><th>名称</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>S32_SKILLS_LOADED</code></td><td>技能清单已拿到「确定结果」（成功或 403）→ 不再重拉</td></tr>
+<tr><td><code>S32_SKILLS_TOKEN</code></td><td>缓存归属的会话令牌；令牌变化即作废（换账号后鉴权结论会变）</td></tr>
+<tr><td><code>s32SkillsPending</code></td><td>在途请求 Promise；并发进屏 / 连点 tab 共用，避免重复发</td></tr>
+<tr><td><code>loadSkillsIfNeeded()</code></td><td>缓存入口：命中 LOADED 直接返回；命中在途则 await；否则发一次</td></tr>
+<tr><td><code>fetchSkillsOnce()</code></td><td>真正发 <code>GET /api/v2/ai/skills</code> 并写 <code>S32_SKILLS</code> / <code>S32_SKILLS_ERR</code> / <code>LOADED</code></td></tr>
+</tbody></table>
+<h1 id="section-4">二、变更原因</h1>
+<ul><li>原实现每进一次屏、每换一次窗口 tab 都要重新串行跑 4 个请求（其中技能清单与窗口/成员互不依赖，却被排到最后）；</li><li>技能清单是<strong>全局登记表</strong>，不随项目、不随窗口变化，重复拉取纯属浪费；403 角色更是每次都被拒一次；</li><li>并行后首屏等待从「求和」变为「取最大值」，二次进屏不再为技能清单付费。</li></ul>
+<h1 id="section-5">三、未变更项（回归保真）</h1>
+<ul><li>后端 <code>shared/</code>、<code>server/</code> 零改动；<code>renderSkills()</code> 展示逻辑一行未动；</li><li>原有语义保留：<code>seq</code> 竞态丢弃、<code>e.status===401</code> 直接 return、<code>members</code> 失败静默吞成 <code>{ items: [] }</code>、默认窗口推导算法、<code>S32_BOOKS</code> 的 <code>.slice()</code> 拷贝、状态栏文案；</li><li>技能 403 文案与分支不变（「无权查看（仅业主 / 项目管理员 / 平台管理员 / AI 智能体可见）」）；</li><li>首次进屏请求总数不变（仍 4 个），只是前 3 个并发发出。</li></ul>
+<h1 id="section-6">四、验证方式</h1>
+<table>
+<thead><tr><th>检查</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>node tests/test_budget_books_parallel_skills_v2.mjs</code></td><td><strong>6/6 PASS</strong>（T1 三并发、T2 技能不重拉、T3 403 语义、T4 网络失败可重试、T5 换令牌作废、T6 在途去重）</td></tr>
+<tr><td>变异验证</td><td>把 <code>Promise.all</code> 改回串行 → T1 立即红（<code>calls</code> 只剩 windows），证明断言非空</td></tr>
+<tr><td><code>node tests/test_budget_skills_card_v2.mjs</code></td><td>4/4 PASS（未破）</td></tr>
+<tr><td><code>node --check public/v2/skeleton.js</code></td><td>语法通过</td></tr>
+<tr><td><code>npm run check:v2api</code></td><td>75 / 75 匹配</td></tr>
+<tr><td><code>npm run verify:injection</code></td><td>S1–S7 全部 PASS（完整模式）</td></tr>
+<tr><td><code>npm run check:eol</code></td><td>全部符合 <code>.gitattributes</code>（提交前把测试文件与日志文件转为 CRLF）</td></tr>
+<tr><td>pre-push 8 组</td><td>通过（含 injection 完整模式）</td></tr>
+<tr><td>CI 补录六步核对</td><td>全绿（<code>f608557</code> 合规）</td></tr>
+</tbody></table>
+<h1 id="section-7">五、提交链与过程处理</h1>
+<table class="code"><tbody><tr><td>
+f608557  ci: 入库 d6f56c5 推送后校验报告（1 份）<br>d6f56c5  chore(memory): 精简项目长期记忆 + 追加 2027-01-01 日志<br>7d46b3f  perf(ai-budget): 屏32 预算书加载并行化 + 技能清单缓存<br>c6c48fb  docs(t5): backfill P2-2 truth data ...   ← 远端原有（CI 自动回填）
+</td></tr></tbody></table>
+<ul><li>首次 push 被 pre-push 行尾检查拦下（<code>2027-01-01.md</code> 工作区为 LF，<code>.gitattributes</code> 要求 CRLF）→ 转 CRLF 后重试；</li><li>二次 push 被拒（远端已有 <code>c6c48fb</code>）→ <code>fetch</code> + <code>rebase origin/main</code>（无冲突），本地两笔 SHA 由 <code>fa05fa0</code> / <code>b7c8f43</code> 变为 <code>7d46b3f</code> / <code>d6f56c5</code>；</li><li>rebase 前残留的过期报告 <code>output/post_push/ci-b7c8f43.json</code> 已删除，避免误入库。</li></ul>
+<h1 id="section-8">六、已知边界（不影响本次结论）</h1>
+<ul><li>换账号后、新请求返回前，卡片可能短暂显示上一账号的技能清单；技能清单是全局登记表、不含租户数据，不构成越权。若后续清单出现按角色裁剪的字段，需在换令牌时一并清空 <code>S32_SKILLS</code>。</li><li><code>books</code> 仍与 <code>skills</code> 同批 <code>Promise.all</code>，首次加载且 <code>/ai/skills</code> 慢于 windows 时 books 会稍等；命中缓存时零开销。</li></ul>
+</section>
+</body>
+</html>
