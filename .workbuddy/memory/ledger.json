@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "created": "2027-01-02",
+  "updated": "2027-01-02",
+  "counters": {
+    "capture": 1,
+    "recall": 0,
+    "distill": 0,
+    "audit": 0
+  },
+  "saved_repeats": 0,
+  "conflicts": {
+    "found": 0,
+    "resolved": 0
+  },
+  "prefs": {},
+  "events": [
+    {
+      "date": "2027-01-02",
+      "action": "capture",
+      "n": 1,
+      "hit": false
+    }
+  ]
+}
