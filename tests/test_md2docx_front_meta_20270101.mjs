@@ -18,19 +18,19 @@
  *     引用块展示逻辑一致：该文档头部没有 `**键**：值` 形式 → 走 `not front_meta` 分支
  *     → 整块按正文 quote 输出；本修法让含键值对的文档（phase1_product）在正文里也
  *     出现同样的 quote 块，两类文档头部呈现方式统一。
- *   · 封面元信息区（`<p class="cover-meta">`）仍只渲染 front_meta[:4] 的键值，**不承载
- *     非键值段**。若未来要让非键值内容从封面区显示，属另一种实现方式（改封面渲染分支），
- *     不在本次修改范围。
+ *   · 封面元信息区（`<p class="cover-meta">`）只渲染 front_meta[:4] 的键值，**不承载
+ *     非键值段**；非键值段自 T-COVER-NONKEY-20270101 起另起独立容器 `<p class="cover-note">`
+ *     （读 front_rest，与 cover-meta 并列），见「F · 封面元信息区显示非键值内容」。
  *   · **与封面渲染分支互不干扰（边界约定，2027-01-01 固定）**：
- *     - 封面分支（`if front_meta:` 那段 `<section role="cover">`）只管 cover-meta，
- *       只放 `front_meta[:4]`；本处只管「非键值内容不丢 → 正文 quote 块」。两者互不
- *       调用、互不改写。
- *     - 将来要「从封面元信息区显示」→ **独立任务**：只改封面渲染分支 + 补测试
- *       （断言 cover 区出现该内容），**不得动本处的 rest_parts / quote 输出**；
- *       否则会正文 quote 与封面重复，或把「不丢」偷换成「搬走」（语义变更）。
- *     - 反向：修本处时**不要**把内容挪进 cover-meta（会让正文不再出现该段）。
+ *     - 封面分支（`if front_meta:` 那段 `<section role="cover">`）只管 cover-meta（键值）
+ *       与 cover-note（非键值，T-COVER-NONKEY 新增）；本处只管「非键值内容不丢 → 正文
+ *       quote 块」。两者互不调用、互不改写。
+ *     - 「从封面元信息区显示」已作为**独立任务**完成（T-COVER-NONKEY-20270101）：只改
+ *       封面渲染分支（新增 cover-note 读 front_rest）+ 补测试 F/G；**未动本处的
+ *       rest_parts / quote 输出**（指纹由测试 H 锁定）。
+ *     - 反向：修本处时**不要**把内容挪进 cover 或 cover-meta（会让正文不再出现该段）。
  *     - 该约定同时写在 `md2docx_batch.py` 的两个位置（封面分支 + 引用块分支），
- *       并由本测试文件断言锁住（见「E · 互不干扰」）。
+ *       并由本测试文件断言锁住（见「E · 互不干扰」+「H · quote 恢复逻辑指纹锁定」）。
  *   · 限制：quote 块内多条 part 以 `' '.join` 拼成一段；part 切分口径为
  *     `\s*[｜|]\s*|\s{2,}`（与 front_meta 抽键值同源），单空格中文长句不会被误切。
  *
@@ -44,6 +44,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -154,7 +155,73 @@ test('E · 互不干扰：非键值内容出现在正文 quote，不出现于封
   assert.ok(coverNote.length > 0, '封面渲染段必须可定位');
   assert.ok(/互不干扰/.test(coverNote), '封面渲染分支必须保留「互不干扰」边界约定注释');
   assert.ok(/独立任务/.test(coverNote), '封面渲染分支必须写明「从封面显示 = 独立任务」');
-  const quoteIdx = SRC.indexOf('rest_parts');
+  const quoteIdx = SRC.indexOf('rest_parts = []');   // 定位到真正的逻辑行（不是注释里提到的 rest_parts）
   const quoteNote = SRC.slice(Math.max(0, quoteIdx - 3000), quoteIdx);
   assert.ok(/互不干扰/.test(quoteNote), 'quote 恢复分支必须保留「互不干扰」边界约定注释');
+});
+
+test('F · 封面元信息区显示非键值内容（T-COVER-NONKEY-20270101）', () => {
+  // 独立任务：封面分支新增 cover-note 容器，读 front_rest 渲染非键值段。
+  const md = [
+    '# 封面显示测试',
+    '',
+    '> **编制**：张三',
+    '> **辅助参考**：某文件',
+    '>',
+    '> **【现状提示】** 这段内容要出现在封面 cover-note 容器里。',
+    '',
+    '正文。',
+    '',
+  ].join('\n');
+  const html = convertHtml(md);
+
+  // 1) 封面 section 里出现 cover-note，且含该文本
+  const coverSec = (html.match(/<section role="cover">[\s\S]*?<\/section>/) || [''])[0];
+  assert.ok(/class="cover-note"/.test(coverSec), '封面 section 必须渲染 <p class="cover-note">');
+  assert.ok(coverSec.includes('这段内容要出现在封面 cover-note 容器里'), '非键值内容必须出现在封面 cover-note 容器里');
+
+  // 2) 不得塞进 cover-meta（兼容既有断言 E · 互不干扰）
+  const metaM = coverSec.match(/<p class="cover-meta">[\s\S]*?<\/p>/);
+  if (metaM) {
+    assert.ok(!metaM[0].includes('这段内容要出现在封面 cover-note 容器里'), '非键值内容不得写进 cover-meta');
+  }
+});
+
+test('G · 正文 quote 仍在且不重复（封面显示 ≠ 搬走，互不干扰）', () => {
+  const md = [
+    '# 不重复测试',
+    '',
+    '> **编制**：张三',
+    '>',
+    '> **【现状提示】** 唯一标记句 ZZZ-QUOTE-ONLY。',
+    '',
+    '正文。',
+    '',
+  ].join('\n');
+  const html = convertHtml(md);
+
+  // 1) 正文 quote 里仍然有它（恢复未受影响）
+  const quoteSeg = (html.match(/<p class="quote">[\s\S]*?<\/p>/g) || []).join('\n');
+  assert.ok(quoteSeg.includes('ZZZ-QUOTE-ONLY'), '正文 quote 块必须仍然包含该内容（不得搬走）');
+
+  // 2) 出现在两个容器（封面 cover-note + 正文 quote）各一次 → 不丢、不重复
+  const coverCount = (html.match(/<p class="cover-note">[\s\S]*?<\/p>/g) || []).filter((s) => s.includes('ZZZ-QUOTE-ONLY')).length;
+  const quoteCount = (html.match(/<p class="quote">[\s\S]*?<\/p>/g) || []).filter((s) => s.includes('ZZZ-QUOTE-ONLY')).length;
+  assert.equal(coverCount, 1, 'cover-note 恰好 1 次');
+  assert.equal(quoteCount, 1, '正文 quote 恰好 1 次');
+  assert.equal(html.split('ZZZ-QUOTE-ONLY').length - 1, 2 + (html.match(/<p class="cover-note">/) ? 0 : 0), '全文该标记句共 2 处（cover-note + quote）');
+});
+
+test('H · quote 恢复逻辑指纹锁定（本任务不得改动引用块恢复段）', () => {
+  // 指纹区间：从 `rest_parts = []` 到 `blocks.append(('quote', ' '.join(rest_parts)))` 结尾
+  // 该区间一旦被改动（增删改 rest_parts 的收集/quote 输出）指纹即变；本任务（封面显示）
+  // 只读 rest_parts，不得触碰这一区间。
+  const KEY = '879fcd251b52cc0a02853247c19dce9b93f12f63';
+  const i1 = SRC.indexOf('rest_parts = []');
+  const marker = "blocks.append(('quote', ' '.join(rest_parts)))";
+  const i2 = SRC.indexOf(marker) + marker.length;
+  assert.ok(i1 > 0 && i2 > i1, '必须能定位 quote 恢复逻辑区间');
+  const seg = SRC.slice(i1, i2);
+  const actual = crypto.createHash('sha1').update(seg).digest('hex');
+  assert.equal(actual, KEY, 'quote 恢复逻辑区间（rest_parts 收集 + blocks.append quote）指纹必须与基线一致——本任务不得改动它');
 });

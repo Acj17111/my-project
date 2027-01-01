@@ -12,6 +12,7 @@
   --fs-cover-title: 28pt;
   --fs-cover-sub: 13pt;
   --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
   --fs-h1: 17pt;
   --fs-h2: 14pt;
   --fs-h3: 12.5pt;
@@ -72,6 +73,16 @@ body {
   line-height: 2; text-indent: 0;
 }
 .cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
 .toc-title {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -167,6 +178,7 @@ code {
 <section role="cover">
 <p class="cover-title">室内家装工程项目管理智能平台 v2 · Phase 1 产品需求定义</p>
 <p class="cover-meta">编制：<strong>许可研（场景产品策略师） · 团队 <code>decor-platform-v2-delivery</code> <strong>唯一权威输入</strong>：<code>docs/需求纪要_20261205_v1.md</code>（主理人高屋建 Phase 0 转录，用户原始需求逐条 + 技术假设 A1~A8 + 既有基线契约） <strong>辅助参考</strong>：<code>shared/auth.js</code>（v1 权限矩阵 MATRIX / shapeRecord）、<code>shared/engine.js</code>（OpsEngine 既有能力边界） <strong>文档定位</strong>：需求侧定义，供 Phase 2（数据/后端/前端）、Phase 3（五维测试）直接引用编号 F-xx / AC-xx / S-xx / C-x / Q-xx。</strong></p>
+<p class="cover-note"><strong>【现状提示 · 2026-12-06 追加】</strong> 本文件是 Phase 1 的产品需求快照，其中「材料供应恰好 25、施工工人恰好 25」「6 个角色」等硬指标<strong>已被后续变更取代</strong>： 当前真实基线：<strong>30 组 / 107 账号 / 270 档案</strong>（端口 4174；2027-01-01 复核，12-04 后 M1 新增角色结果）；<strong>9 个角色</strong>（M1 扩展）、6 个项目状态。 当前口径以 <code>GET /api/health</code>、<code>GET /api/meta</code> 与 <code>public/v2/README.md</code> 为准；正文数字保持原样不改。 <strong>纪律声明</strong>：本文只做产品侧定义，不写代码、不改动实现文件、不做技术选型（技术选型与兼容策略由 system-architect 裁决）。用户原始需求 3~15 条逐条覆盖、不缩减；第 14 条角色资料可见范围为<strong>硬约束</strong>，不为实现方便放宽。不确定项一律标【已裁决】并给出默认假设（裁决见 <code>docs/phase1_decisions_20261205_v1.md</code>），不编造事实；工期/人力只给相对顺序。 <strong>v1.1 对齐状态</strong>：已与 <code>docs/phase1_decisions_20261205_v1.md</code>（D-02~D-08 生效裁决）及 <code>docs/phase1_architecture_20261205_v1.md</code>（EP-* 接口契约）逐项核对；本文 AC-03 / AC-05 / AC-06 / §5.4 / 第 11 章 / 第 12 章已同步修订。<strong>裁决优先于本文原「默认假设」表述</strong>，映射见 11.0 节；与架构方案的核对结论见 12.3 节。</p>
 </section>
 <section role="cover">
 <nav class="doc-toc" aria-label="文档目录">

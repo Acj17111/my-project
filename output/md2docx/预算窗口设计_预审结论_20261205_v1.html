@@ -12,6 +12,7 @@
   --fs-cover-title: 28pt;
   --fs-cover-sub: 13pt;
   --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
   --fs-h1: 17pt;
   --fs-h2: 14pt;
   --fs-h3: 12.5pt;
@@ -72,6 +73,16 @@ body {
   line-height: 2; text-indent: 0;
 }
 .cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
 .toc-title {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -167,6 +178,7 @@ code {
 <section role="cover">
 <p class="cover-title">预算窗口数据模型 · 预审结论</p>
 <p class="cover-meta">状态说明：<strong>数据建模工程师的设计文档尚未落盘，本文件不是对设计的评审，而是<strong>基于现有代码结构的预审</strong>——把「新设计必须避开的坑」先用事实固定下来，设计回来后逐条对照，能对上的直接过，对不上的打回。</strong></p>
+<p class="cover-note">审查标准：四项（① 5 个设计问题的回答 ② 字段能否直接落代码 ③ 迁移对云端安全 ④ 是否与现有结构重复）</p>
 </section>
 <section role="cover">
 <nav class="doc-toc" aria-label="文档目录">

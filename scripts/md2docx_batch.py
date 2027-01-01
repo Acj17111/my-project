@@ -121,6 +121,7 @@ CSS = """
   --fs-cover-title: 28pt;
   --fs-cover-sub: 13pt;
   --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
   --fs-h1: 17pt;
   --fs-h2: 14pt;
   --fs-h3: 12.5pt;
@@ -181,6 +182,16 @@ body {
   line-height: 2; text-indent: 0;
 }
 .cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
 .toc-title {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -419,6 +430,13 @@ def convert(md_path, toc_pages=None):
     toc = []             # [(level, text, anchor)]
     used_anchors = set() # 已生成的锚点 id，供 make_anchor 去重
     front_meta = []      # 文档头引用块里的键值
+    # 【T-COVER-NONKEY-20270101】文档头引用块里的**非键值段**（现状提示 / 纪律声明 等），
+    #   供**封面元信息区**（<section role="cover"> 的 cover-note）读取。
+    #   为什么要在 convert() 外层声明：rest_parts 是 `# 引用块` 分支内的局部变量，
+    #   封面渲染段（后面）拿不到 → 这里开一个外层承接；引用块分支只**追加**一份，
+    #   rest_parts 的收集与 `blocks.append(('quote', ...))` 输出**一行不改**（只读）。
+    #   与 quote 恢复逻辑互不干扰：body quote 照旧输出，封面只是多一个显示位。
+    front_rest = []
     i = 0
     n = len(lines)
     in_front = True      # 是否为开头的元信息引用块
@@ -556,6 +574,10 @@ def convert(md_path, toc_pages=None):
                 # 一个键值都没抽到：整块按 quote 输出（与旧行为一致）
                 if not front_meta:
                     blocks.append(('quote', text))
+                # 【T-COVER-NONKEY-20270101】给封面元信息区留一份非键值段副本（**只读** rest_parts，
+                #   不改它的收集 / quote 输出；正文 quote 照旧出现）。封面段只读 front_rest。
+                if rest_parts:
+                    front_rest.append(' '.join(rest_parts))
             else:
                 blocks.append(('quote', text))
             continue
@@ -604,21 +626,30 @@ def convert(md_path, toc_pages=None):
         if dstr:
             parts.append(f'<p class="cover-meta">编制日期：{dstr}</p>')
 
+    # 【T-COVER-NONKEY-20270101】封面非键值段（独立任务）：
+    #   把 `# 引用块` 分支收集的 `front_rest`（现状提示 / 纪律声明 / 对齐状态 等）也渲染到
+    #   封面元信息区，放在 **独立容器 `<p class="cover-note">`**（不是 `.cover-meta`）。
+    #   - 用新容器而不是复用 cover-meta：不改既有 cover-meta 语义与样式（测试 E 仍锁
+    #     「非键值内容不得出现在 cover-meta」）；两者并列，视觉上区隔。
+    #   - 只读 front_rest；**不碰 rest_parts 与 blocks.append(('quote', ...))** —— 正文
+    #     quote 块照旧出现（两处都显示、不搬走，互不干扰）。
+    if front_rest:
+        parts.append('<p class="cover-note">' + md_inline(' '.join(front_rest)) + '</p>')
+
     # ── 【边界约定 · 封面元信息区 ≠ 正文 quote 恢复逻辑，两者互不干扰】──────────
     # ① 本段只负责「封面元信息区」的渲染：`<p class="cover-meta">` 仅承载
-    #    `front_meta[:4]` 这几条 **键：值**（外加「类型」键的 cover-sub）。
-    #    **不承载非键值段**（现状提示 / 纪律声明 / 对齐状态等）。
+    #    `front_meta[:4]` 这几条 **键：值**（外加「类型」键的 cover-sub）；
+    #    **非键值段放在独立的 `<p class="cover-note">`**（T-COVER-NONKEY-20270101
+    #    起，读 `front_rest`，与 cover-meta 并列，不改 cover-meta 既有语义/样式）。
     # ② 「非键值内容不丢」的恢复逻辑在**另一个分支**（见 `# 引用块` 处 ·
     #    `rest_parts` → `blocks.append(('quote', ...))` → 正文 `<p class="quote">`），
     #    2027-01-01 修，只做「不丢」一件事。→ **本段不得改它，它也不得改本段。**
-    # ③ 将来若要「把非键值内容从封面元信息区显示」，必须作为**独立任务**：
-    #    · 改的是【本段】—— 在 `if front_meta:` 里加一条渲染路径（或新增封面段），
-    #      把非键值 part 渲染到 cover 区；
-    #    · 同时补对应测试（断言 cover 区里出现该内容）；
-    #    · **不得动 quote 恢复逻辑**（否则正文 quote 会与封面重复，或把「不丢」
-    #      改成「搬走」——那是语义变更，不是本次范围）。
-    # ④ 反向同理：修 quote 恢复逻辑时，**不要**顺手把它挪进 cover-meta —— 那会让
-    #    正文不再出现该段（信息虽可见但位置变了），属越界改动。
+    # ③ 「从封面元信息区显示」已作为**独立任务**完成（T-COVER-NONKEY-20270101）：
+    #    · 只改【本段】—— 新增 cover-note 渲染（读 front_rest）；
+    #    · 同时补测试 F/G（断言 cover-note 出现该内容 + 正文 quote 仍在且不重复）；
+    #    · **未动 quote 恢复逻辑**（rest_parts / blocks.append(('quote', ...)) 只读）。
+    # ④ 反向同理：修 quote 恢复逻辑时，**不要**把内容挪出正文 quote 或塞进 cover-meta
+    #    —— 会让正文不再出现该段（属越界改动）。
     parts.append('</section>')
 
     # 目录

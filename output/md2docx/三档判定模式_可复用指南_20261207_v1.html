@@ -12,6 +12,7 @@
   --fs-cover-title: 28pt;
   --fs-cover-sub: 13pt;
   --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
   --fs-h1: 17pt;
   --fs-h2: 14pt;
   --fs-h3: 12.5pt;
@@ -72,6 +73,16 @@ body {
   line-height: 2; text-indent: 0;
 }
 .cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
 .toc-title {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -167,6 +178,7 @@ code {
 <section role="cover">
 <p class="cover-title">三档判定模式 · 可复用指南</p>
 <p class="cover-meta">这份文档解决一个问题：<strong>写检查脚本时，只有「通过 / 失败」两档常常不够用。 三档模式能区分「查出了问题」和「检查本身没跑起来」——这两件事的处理方式完全不同。</strong></p>
+<p class="cover-note">本文是<strong>可套用的模式</strong>，不是某一个脚本的说明。末尾给了本次的真实案例。</p>
 </section>
 <section role="cover">
 <nav class="doc-toc" aria-label="文档目录">
