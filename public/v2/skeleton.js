@@ -4801,6 +4801,9 @@ let S32_MEMBERS = [];
 let S32_CTX = null;
 let S32_SKILLS = null;      // T4：GET /api/v2/ai/skills 的 items（null=未加载/无权限）
 let S32_SKILLS_ERR = '';    // T4：技能清单加载失败原因（403 → 无权限）
+let S32_SKILLS_LOADED = false;   // T4：技能清单已拿到「确定结果」（成功或 403 权限态）→ 不再重拉
+let S32_SKILLS_TOKEN = '';       // T4：缓存归属的会话令牌（换账号后鉴权结论会变，缓存必须作废）
+let s32SkillsPending = null;     // T4：在途请求（并发进屏 / 换窗口时共用，避免重复发同一个请求）
 
 function enterBooks(el) {
   if (!el) return;
@@ -4831,10 +4834,21 @@ async function loadBooks(el) {
     const ctx = await getCtx();
     if (!ctx.code) throw new Error('当前账号没有可见项目组');
     S32_CTX = ctx;
-    const [winRes, memRes] = await Promise.all([
+
+    // 【为什么是「三并发 + 一发」而不是四段串行】
+    //   窗口表 / 成员表 / 技能清单三者互不依赖，一起发能把等待时间从「求和」压成「取最大值」。
+    //   只有预算书 books 必须等 windows —— 它的 windowType 参数取自 windows 算出的默认窗口，
+    //   但 members / skills 没必要跟着一起等。
+    //   skills 走带缓存的 loadSkillsIfNeeded()：命中后立即返回，不再发请求；
+    //   它内部已兜住所有失败（只记 S32_SKILLS_ERR），这里再加一层 catch 确保绝不阻断本屏渲染。
+    //   _sk 只是为了把第三个 Promise 显式接住：它的落点是模块级状态 S32_SKILLS / S32_SKILLS_ERR，
+    //   不是局部变量 —— loadSkillsIfNeeded 无返回值，这里不需要（也不应该）再读它。
+    const [winRes, memRes, _sk] = await Promise.all([
       api('/api/v2/budget/windows', { query: { projectId: ctx.code } }),
       api('/api/groups/' + encodeURIComponent(ctx.code) + '/members').catch(function () { return { items: [] }; }),
+      loadSkillsIfNeeded().catch(function () { return undefined; }),
     ]);
+    if (seq !== s32Seq) return;
     S32_WINS = (winRes && Array.isArray(winRes.items)) ? winRes.items : [];
     S32_MEMBERS = (memRes && Array.isArray(memRes.items)) ? memRes.items : [];
 
@@ -4845,19 +4859,6 @@ async function loadBooks(el) {
     const bookRes = await api('/api/v2/budget/books', { query: { projectId: ctx.code, windowType: S32_WIN } });
     if (seq !== s32Seq) return;
     S32_BOOKS = (bookRes && Array.isArray(bookRes.items)) ? bookRes.items.slice() : [];
-
-    // T4：算量技能清单（只读；GET /api/v2/ai/skills 对 AGENT_ROSTER_ROLES 开放，其它角色 403）
-    //   —— 拉不到就记原因、卡片显示「无权查看 / 加载失败」，不阻断本屏其它数据。
-    try {
-      const sk = await api('/api/v2/ai/skills');
-      S32_SKILLS = (sk && Array.isArray(sk.items)) ? sk.items.slice() : [];
-      S32_SKILLS_ERR = '';
-    } catch (skErr) {
-      S32_SKILLS = null;
-      S32_SKILLS_ERR = (skErr && skErr.status === 403) ? '无权查看（仅业主 / 项目管理员 / 平台管理员 / AI 智能体可见）'
-        : ('加载失败：' + (skErr && skErr.message ? skErr.message : errText(skErr)));
-    }
-    if (seq !== s32Seq) return;
 
     renderTabs(el);
     renderBooks(el);
@@ -4870,6 +4871,57 @@ async function loadBooks(el) {
     if (e && e.status === 401) return;
     if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
     s32Fail(el);
+  }
+}
+
+/**
+ * T4：算量技能清单的「按需加载 + 缓存」入口。
+ *
+ * 【为什么必须缓存】清单是全局登记表，不随项目、不随窗口变化；而本屏每次换窗口 tab、
+ * 每次重新进屏都会重跑 loadBooks。不缓存就会把同一个 GET /api/v2/ai/skills 重复打一遍，
+ * 403 角色更是每次都被拒一次。
+ * 【为什么 403 也要缓存】403 是权限态而不是瞬时故障，重试结论不会变，缓存住省掉无意义的请求。
+ * 【为什么网络 / 5xx 不缓存】那是可能自愈的故障，留着重试的机会（首次失败后换个时机进屏能恢复）。
+ *
+ * @returns {Promise<void>} 永不 reject —— 失败只体现在 S32_SKILLS / S32_SKILLS_ERR 上。
+ */
+async function loadSkillsIfNeeded() {
+  const tk = getToken();
+  // 令牌变了：上一个账号的鉴权结论不再可信，缓存作废（同一令牌内换窗口 / 二次进屏不重拉）
+  if (S32_SKILLS_TOKEN !== tk) {
+    S32_SKILLS_TOKEN = tk;
+    S32_SKILLS_LOADED = false;
+  }
+  if (S32_SKILLS_LOADED) return;
+  if (s32SkillsPending) { await s32SkillsPending; return; }
+  s32SkillsPending = fetchSkillsOnce();
+  try {
+    await s32SkillsPending;
+  } finally {
+    s32SkillsPending = null;
+  }
+}
+
+/**
+ * 真正发一次 GET /api/v2/ai/skills 并把结果写进 S32_SKILLS / S32_SKILLS_ERR / S32_SKILLS_LOADED。
+ * 独立出来是为了让 loadSkillsIfNeeded 的在途去重（s32SkillsPending）只包一层 Promise。
+ * @returns {Promise<void>}
+ */
+async function fetchSkillsOnce() {
+  const tk = getToken();
+  try {
+    const sk = await api('/api/v2/ai/skills');
+    if (tk !== getToken()) return;   // 请求期间换了账号：结果不属于当前会话，丢弃不写缓存
+    S32_SKILLS = (sk && Array.isArray(sk.items)) ? sk.items.slice() : [];
+    S32_SKILLS_ERR = '';
+    S32_SKILLS_LOADED = true;
+  } catch (skErr) {
+    if (tk !== getToken()) return;   // 同上：过期会话的失败不能污染当前会话的展示态
+    S32_SKILLS = null;
+    S32_SKILLS_ERR = (skErr && skErr.status === 403) ? '无权查看（仅业主 / 项目管理员 / 平台管理员 / AI 智能体可见）'
+      : ('加载失败：' + (skErr && skErr.message ? skErr.message : errText(skErr)));
+    // 403 = 权限态：结论不会再变，缓存住；网络 / 5xx 不置 LOADED，保留重试机会
+    if (skErr && skErr.status === 403) S32_SKILLS_LOADED = true;
   }
 }
 
