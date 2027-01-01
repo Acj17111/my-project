@@ -188,6 +188,7 @@ code {
 </nav>
 </section>
 <section role="body" data-page-restart="1">
+<p class="quote">⚠ <strong>口径已过期（2027-01-01）</strong>：本文为历史口径，<strong>以 <code>docs/AI预算员_真相表_20270101_v1.md</code> 为准</strong>。 真相表是「任务｜提交｜验收命令｜QA 结论」的唯一口径；本文保留作历史记录，不再更新。</p>
 <ul><li>日期：2026-12-24</li><li>适用范围：T4 算量执行（<code>shared/takeoff_adapter.js</code>）与 T5 条目级 AI 生成（<code>shared/ai_item_generator.js</code>）的「受控异步通道」</li><li>状态：<strong>已实现并验收</strong>（commit <code>5f1d771</code>，补录 <code>c2a7b3c</code>）；<strong>默认关</strong>（线上无人调用 <code>{async:true}</code>，生产行为与改前逐字节一致）</li></ul>
 <h1 id="section-1">一、为什么需要「显式声明 async」</h1>
 <p>T4/T5 原来的契约是<strong>同步</strong>的：runner / 生成器返回 Promise 时，如实返回</p>

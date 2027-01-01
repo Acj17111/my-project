@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,30 +172,39 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、一句话结论</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、现阶段已完成（可交付物与验收证据）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、一句话结论</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、现阶段已完成（可交付物与验收证据）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">2.1 五段主职责（核心链路）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">2.2 今日新增（2026-12-20 基线）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">2.3 质量门禁现状</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-6">三、后续需要完成的具体任务</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-6">三、后续需要完成的具体任务</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-7">3.1 下一步（现在就能做 / 已识别）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">3.2 后续（待产品裁决，未获裁决前不开工）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-9">四、交付成果形式</a><span class="toc-pg">1</span></li>
-<li><a href="#section-10">五、涉及的数据 / 输入来源</a><span class="toc-pg">1</span></li>
-<li><a href="#section-11">六、时间 / 流程约束</a><span class="toc-pg">1</span></li>
-<li><a href="#section-12">七、输出详细程度与格式</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-9">四、交付成果形式</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-10">五、涉及的数据 / 输入来源</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-11">六、时间 / 流程约束</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-12">七、输出详细程度与格式</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-13">汇总表</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-14">八、给决策者的三句话</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-14">八、给决策者的三句话</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
 <section role="body" data-page-restart="1">
+<p class="quote">⚠ <strong>口径已过期（2027-01-01）</strong>：本文为历史口径，<strong>以 <code>docs/AI预算员_真相表_20270101_v1.md</code> 为准</strong>。 真相表是「任务｜提交｜验收命令｜QA 结论」的唯一口径；本文保留作历史记录，不再更新。</p>
 <table>
 <thead><tr><th>项</th><th>内容</th></tr></thead>
 <tbody>
