@@ -160,6 +160,47 @@ function readFileAt(sha, file) {
   }
 }
 
+/** 同名报告文件「最新一次被改动」的提交（含初始新增） */
+function latestCommitTouching(file) {
+  return git(['log', '-1', '--format=%H', '--', file]) || null;
+}
+
+/**
+ * 取报告内容：默认用「补录提交内」的版本；只有满足【窄判据】时才改用同名报告的
+ * 「最新版本」（2027-01-01 原位重判的结果）：
+ *   ① 最新版与补录版不同；② 最新版 range.after === S（仍是给同一被描述提交的报告）；
+ *   ③ 最新版 files 与 S 的 changedFiles 逐一对应（排序后相等）——不含「改名同步」这类
+ *      仅改 path 字符串的版本（那会把 S 的旧路径变成新路径而不再对应）。
+ * 返回 { text, commit, version }；version = 'latest' | 'backfill'。
+ */
+function pickReport(file, backfillFull, S) {
+  const backfillTxt = readFileAt(backfillFull, file);
+  const latestSha = latestCommitTouching(file);
+  if (!latestSha || latestSha === backfillFull) {
+    return backfillTxt ? { text: backfillTxt, commit: backfillFull.slice(0, 7), version: 'backfill' } : null;
+  }
+  const latestTxt = readFileAt(latestSha, file);
+  if (!latestTxt) {
+    return backfillTxt ? { text: backfillTxt, commit: backfillFull.slice(0, 7), version: 'backfill' } : null;
+  }
+  let latestRep = null;
+  try { latestRep = JSON.parse(latestTxt); } catch (e) { latestRep = null; }
+  let matchesS = false;
+  if (latestRep && S && latestRep.range && latestRep.range.after) {
+    const sFiles = changedFiles(S).filter((f) => f.status !== 'D').map((f) => f.file).sort();
+    const rFiles = (latestRep.files || []).slice().sort();
+    const ps = (latestRep.results || []).find((r) => r.id === 'pushstate');
+    const pm = ps && (ps.detail || '').match(/main @ ([0-9a-f]+)/);
+    matchesS = JSON.stringify(sFiles) === JSON.stringify(rFiles)
+      && (fullSha(latestRep.range.after) || '') === S
+      && !!pm && (fullSha(pm[1]) || '') === S;
+  }
+  if (latestTxt !== backfillTxt && matchesS) {
+    return { text: latestTxt, commit: latestSha.slice(0, 7), version: 'latest' };
+  }
+  return backfillTxt ? { text: backfillTxt, commit: backfillFull.slice(0, 7), version: 'backfill' } : null;
+}
+
 /** 该提交是否在 origin/main 历史里 */
 function inOriginMain(sha) {
   try {
@@ -217,12 +258,22 @@ function verifyOne(backfillSha) {
   res.refersTo = S ? S.slice(0, 7) : null;
 
   // ③ 报告内 files 与 S 实际改动一致
+  //   报告内容优先取「补录提交内」的版本；仅当同名报告后来被原位重判（最新版仍描述同一 S、
+  //   files 与 S 逐一对应）时才改用最新版——见 pickReport() 的窄判据。
   let rep = null;
+  let reportVersion = 'backfill';
+  let reportCommit = null;
   if (res.reportFile) {
-    const txt = readFileAt(full, res.reportFile);
-    if (txt) { try { rep = JSON.parse(txt); } catch (e) { /* 下面判 */ } }
+    const picked = pickReport(res.reportFile, full, S);
+    if (picked) {
+      reportVersion = picked.version;
+      reportCommit = picked.commit;
+      try { rep = JSON.parse(picked.text); } catch (e) { /* 下面判 */ }
+    }
   }
-  push('③ 报告可读为 JSON', !!rep, rep ? 'parse ok' : '读不到或不是合法 JSON');
+  res.reportVersion = reportVersion;
+  res.reportCommit = reportCommit;
+  push('③ 报告可读为 JSON', !!rep, rep ? `parse ok（${reportVersion} 版，取自 ${reportCommit}）` : '读不到或不是合法 JSON');
 
   if (rep && S) {
     const sFiles = changedFiles(S).filter((f) => f.status !== 'D').map((f) => f.file).sort();
