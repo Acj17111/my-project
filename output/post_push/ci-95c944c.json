@@ -8,9 +8,9 @@
     "mode": "explicit"
   },
   "summary": {
-    "pass": 6,
+    "pass": 7,
     "fail": 0,
-    "skip": 1,
+    "skip": 0,
     "blockingFail": 0
   },
   "files": [
@@ -25,7 +25,7 @@
       "id": "pushstate",
       "level": "PASS",
       "title": "推送状态",
-      "detail": "main @ 95c944c；被描述提交 95c944c；工作区有未提交改动（仅提示，不计入报告指纹）",
+      "detail": "main @ 95c944c；被描述提交 95c944c；工作区干净",
       "fix": "",
       "blocking": true
     },
@@ -41,10 +41,10 @@
     {
       "group": "",
       "id": "docs",
-      "level": "SKIP",
+      "level": "PASS",
       "title": "文档内容（改动的 docs/*.md，无源文件改动时跳过）",
-      "detail": "文档内容校验超时（>180s）—— 未跑完（缓存已逐份落盘，下次续跑），不当作通过也不阻断",
-      "fix": "手动跑：python3 scripts/check_changed_docs_content.py --all",
+      "detail": "通过 36，失败 0，需人工看 0",
+      "fix": "",
       "blocking": true
     },
     {
@@ -70,7 +70,7 @@
       "id": "comment",
       "level": "PASS",
       "title": "注释与实现一致性",
-      "detail": "72/72 一致",
+      "detail": "74/74 一致",
       "fix": "",
       "blocking": true
     },

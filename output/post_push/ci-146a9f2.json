@@ -1,5 +1,5 @@
 {
-  "ok": false,
+  "ok": true,
   "version": "1.0.0",
   "range": {
     "before": "146a9f2^",
@@ -8,10 +8,10 @@
     "mode": "explicit"
   },
   "summary": {
-    "pass": 6,
-    "fail": 1,
+    "pass": 7,
+    "fail": 0,
     "skip": 0,
-    "blockingFail": 1
+    "blockingFail": 0
   },
   "files": [
     "docs/T5_B分支_进度状态与剩余待办_20261230_v1.docx",
@@ -25,17 +25,17 @@
       "id": "pushstate",
       "level": "PASS",
       "title": "推送状态",
-      "detail": "main @ 146a9f2；被描述提交 146a9f2；工作区有未提交改动（仅提示，不计入报告指纹）",
+      "detail": "main @ 146a9f2；被描述提交 146a9f2；工作区干净",
       "fix": "",
       "blocking": true
     },
     {
       "group": "",
       "id": "eol",
-      "level": "FAIL",
+      "level": "PASS",
       "title": "行尾约定（增量）",
-      "detail": "1 个文件行尾不符：\n  · output/md2docx/T5_B分支_进度状态与剩余待办_20261230_v1.html（期望 w/crlf 实为 w/lf）",
-      "fix": "修复：git add --renormalize <文件>，然后重新检出\n（注意：本项只查「本次推送改动」的文件；全量检查在 eol.yml）",
+      "detail": "2 个本次改动文本文件全部符合",
+      "fix": "",
       "blocking": true
     },
     {
@@ -43,7 +43,7 @@
       "id": "docs",
       "level": "PASS",
       "title": "文档内容（改动的 docs/*.md，无源文件改动时跳过）",
-      "detail": "通过 1，失败 0，需人工看 0",
+      "detail": "通过 52，失败 0，需人工看 0",
       "fix": "",
       "blocking": true
     },
@@ -70,7 +70,7 @@
       "id": "comment",
       "level": "PASS",
       "title": "注释与实现一致性",
-      "detail": "72/72 一致",
+      "detail": "74/74 一致",
       "fix": "",
       "blocking": true
     },
