@@ -79,7 +79,9 @@ test('lock / OWNER 锁定已确认书：book=LOCKED，archives 新增 1 条', ()
 });
 
 test('lock / 归档字段齐全且【不含 segments】（R1 硬约束）', () => {
-  const engine = makeEngine();
+  // 固定时钟：bookNo 的年份取自 createdAt（this.now()），不固定的话断言会随「今天是哪一年」翻转
+  // —— 2027-01-01 跨年后本用例曾因写死 2026 而红（YS-2027-001-v1 vs YS-2026-001-v1）。
+  const engine = makeEngine('2026-06-15T00:00:00.000Z');
   const { book, own } = bookAt(engine, 'CONFIRMED');
   const r = lock(engine, book.id, own.token);
   const arc = archivesOf(engine).find((a) => a.id === r.body.data.archive.id);
