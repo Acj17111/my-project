@@ -200,7 +200,7 @@ code {
 <tbody>
 <tr><td>日期 / 任务</td><td>2027-01-01 · T-PDF-COVER-NONKEY-20270101（md2pdf 封面区显示非键值段，独立任务）</td></tr>
 <tr><td>提交</td><td><code>1235181</code> → CI <code>6e34e41</code>；日志 <code>240d01f</code> → CI <code>3f0055e</code>；<code>HEAD = origin/main</code>，工作区干净</td></tr>
-<tr><td>范围</td><td>仅 <code>scripts/md2pdf.py</code> + 新测试 + 3 份 PDF 重生成；<code>md2docx_batch.py</code> 一行未动（指纹 <code>879fcd…</code> 自证）；<code>S['quote']</code> / <code>flush_quote()</code> 未改</td></tr>
+<tr><td>范围 / 边界</td><td>改 <code>scripts/md2pdf.py</code> + 新测试 + 3 份 PDF 重生成；<strong><code>md2docx_batch.py</code> 一行未动</strong>（指纹 <code>879fcd…</code> 自证）；<code>S['quote']</code> / <code>flush_quote()</code> 未改</td></tr>
 </tbody></table>
 <p><strong>结论：通过。</strong> 两处修复已落地（<code>_extract_front</code> 入参不过滤空项、<code>in_front</code> 循环头统一判定）；<strong>测试 5/5 + 8/8 全绿</strong>；截图 5 份文档的封面生成结果与实测逐行一致（3 有 / 2 无）→ 无遗留问题，无需再改。</p>
 <h1 id="section-1">截图 5 份文档实测对照</h1>
@@ -217,10 +217,10 @@ code {
 <table>
 <thead><tr><th>测试文件</th><th>通过</th><th>覆盖</th></tr></thead>
 <tbody>
-<tr><td><code>tests/test_md2pdf_cover_note_20270101.mjs</code></td><td><strong>5/5</strong></td><td>A 封面区出现 / B quote 仍在不重复 / C 键值只进 cover_meta / D md2docx quote 指纹未变 / E 正文引用块不被误当元信息</td></tr>
+<tr><td><code>tests/test_md2pdf_cover_note_20270101.mjs</code></td><td><strong>5/5</strong></td><td>A 封面出现 / B quote 仍在不重复 / C 键值只进 cover_meta / D md2docx 指纹未变 / E 正文引用块不误加</td></tr>
 <tr><td><code>tests/test_md2docx_front_meta_20270101.mjs</code></td><td><strong>8/8</strong></td><td>既有 A–E 回归（含 E 互不干扰、H 指纹锁定）</td></tr>
 </tbody></table>
-<p>反向验证：关掉封面区 → A/B/C 红；模拟「把 quote 搬走」→ B 红；恢复后 5/5 绿。</p>
+<p>反向验证：关封面区→A/B/C 红；模拟「搬走 quote」→B 红；恢复后 5/5 绿。</p>
 <h1 id="section-3">3 份 PDF 现状</h1>
 <table>
 <thead><tr><th>PDF</th><th>页数</th><th>封面 p1</th><th>内容</th></tr></thead>
@@ -230,7 +230,7 @@ code {
 <tr><td><code>预算窗口设计_预审结论_20261205_v1.pdf</code></td><td>4</td><td>✅</td><td>封面 cover_note + 正文 quote</td></tr>
 </tbody></table>
 <h1 id="section-4">两处修复要点（1235181 已含）</h1>
-<ol><li><strong><code>_extract_front</code> 入参不过滤空项</strong>：<code>' '.join(x.strip() for x in quote_buf)</code> → <code>&gt;</code> 空行 join 后成双空格，<code>\s{2,}</code> 才能切出 part（实测 <code>phase1_product</code> 头部：过滤空项 parts=1 错 / 不过滤 parts=2 对）。</li><li><strong><code>in_front</code> 循环头统一判定</strong>：非 <code>&gt;</code> / 非 <code># </code> / 非反引号行 → <code>in_front = False</code>；两处 <code>_extract_front</code> 调用都加 <code>in_front and not front_done</code>。</li></ol>
+<ol><li><strong><code>_extract_front</code> 入参不过滤空项</strong>：<code>' '.join(x.strip() for x in quote_buf)</code> → <code>&gt;</code> 空行 join 后成双空格，<code>\s{2,}</code> 才能切出 part（实测：过滤空项 parts=1 错 / 不过滤 parts=2 对）。</li><li><strong><code>in_front</code> 循环头统一判定</strong>：非 <code>&gt;</code> / 非 <code># </code> / 非反引号行 → <code>in_front = False</code>；两处 <code>_extract_front</code> 调用均加 <code>in_front and not front_done</code>。</li></ol>
 </section>
 </body>
 </html>
