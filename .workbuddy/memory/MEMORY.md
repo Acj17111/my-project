@@ -1,7 +1,7 @@
 # 项目长期记忆
 
 > 过程细节见 `.workbuddy/memory/YYYY-MM-DD.md`。本文件只放**跨会话必须记住**的约定、事实与陷阱。
-> 精简史：12-12→12-14→12-25→12-26（29846→15673B）。
+> 精简史：12-12→12-14→12-25→12-26→01-01（29846→15673→<14KB）。
 > **本文件有注入上限（约 16.7KB 即会被截断）**，新增前先想能否替换而非追加。
 
 ---
@@ -65,7 +65,6 @@ npm run serve / serve:status / serve:stop / serve:check / smoke:serve
 **准入表放服务端**（`shared/screen_acl.js` → `GET /api/v2/meta/my-screens`，按当前角色下发），前端各存一份必漂移；**只返回自己角色的**。
 **三条原则**：① 工作台不能用窗口宽判（必须显式白名单）② 角色合法性先于 grant 判定 ③ 菜单不得比后端更严（屏 46 标「平台治理」但无 `authorizeV2` → 全员可进；要收紧须改后端）。
 **分布**：业主 32 / 项管 27 / 供应商 17 / 设计师 17 / 劳务施工 13 / 监理员 12 / AI预算员 19 / AI资料员 20 / 管理员 48。
-**`go()` 不做准入校验**（手改 hash 仍渲染，后端 403）——前端拦不住、也不该冒充安全边界。
 
 ---
 
@@ -92,22 +91,12 @@ npm run serve / serve:status / serve:stop / serve:check / smoke:serve
 
 ## 七、判据陷阱：工具没报错 ≠ 结论成立
 
-**规则**：任何「查不到/输出为空/看起来卡住 → 判定某状态」必须先确认判据覆盖目标；**列全量再筛**。
-
-| 现象 | 真相 |
-|---|---|
-| `Get-ScheduledTask "*pg*"` 空 → 任务不存在 | 实名 `PostgreSQL17-Autostart-Ensure`（`pg` 不在末尾） |
-| `git diff --name-only` 中文路径失配 | 缺 `-c core.quotepath=false` |
-| `git status` 干净/显示 M | 假信号；看 blob hash |
-| 端口检测报「空闲」 | 只 bind 127.0.0.1 而服务 bind 0.0.0.0 |
-| `ls -1` 说「备份少 2 个」 | 不显示 `.` 开头文件 |
-| 33/36 文件「挂死」118s | 是我自己 `timeout` 截断，非死锁 |
-| U 盘「未检测到」 | `Win32_LogicalDisk DriveType==2` 不可靠 → 用 `Get-Disk \| Where BusType -eq 'USB'` |
+**规则**：任何「查不到/输出为空/看起来卡住 → 判定某状态」必须先确认判据覆盖目标；**列全量再筛**。常见坑：`Get-ScheduledTask "*pg*"` 查不到实测名 `PostgreSQL17-Autostart-Ensure`；`git diff --name-only` 中文路径缺 `-c core.quotepath=false` 失配；`git status` 干净是假信号看 blob hash；端口检测只 bind 127.0.0.1；`ls -1` 不显示 `.` 开头文件；U 盘用 `Get-Disk` 别用 `Win32_LogicalDisk`。
 
 - **补录报告 `--base` 取被补录提交的父 `<S>^`**（2026-12-25）：取错会跨提交 → `verify_ci_backfill` ③ FAIL；`files` 必须与 `git show --name-status <S>` 一致。
 - **CI 报告循环默认续链 + `--no-check` 停链 + 自指保护（2026-12-26）**：`CHECK = !ARGS.includes('--no-check')`；若本轮入库提交的改动**只有** `output/post_push/ci-*.json`（自指轮）→ 跳过生成下一份、链条自动停；业务提交仍续链。**重启三步**：`ci_post_push_check.mjs` → `ci_report_loop.mjs` → `verify_ci_backfill.mjs --commit <入库提交>`。详见 `docs/操作手册_CI报告循环重启_20261226_v1.md`。
-- **ci 报告：生成/入库两条路径**：生成=pre-push 钩子 → `ci-<HEAD>.json`（不入库）；入库=默认 **`git pb origin main`**（push+`ci_auto_backfill`+六步核对，`push_auto.sh`）或 `npm run ci:auto`。
-- **同一 `--after` 重复跑不再另存（报告 body 确定化，2026-12-26）**：落盘报告**不写 `elapsedSec`**（`--json`/step summary 仍保留）；`pushstate.detail` 只写「工作区干净 / 工作区有未提交改动（仅提示，不计入报告指纹）」、不写未提交改动个数。二者都是每次运行会变的噪声，留着会让 `pick()` 判「内容不同」而另存 `ci-<sha>.<stamp>.json`。
+- **ci 报告两条路径**：生成=pre-push 钩子 → `ci-<HEAD>.json`（不入库）；入库=默认 **`git pb origin main`**（push+`ci_auto_backfill`+六步核对，`push_auto.sh`）或 `npm run ci:auto`。
+- **同一 `--after` 重复跑不再另存（报告 body 确定化，2026-12-26）**：落盘报告**不写 `elapsedSec`**（`--json`/step summary 仍保留）；`pushstate.detail` 只写「工作区干净 / 有未提交改动（仅提示）」、不写个数。二者是噪声，留着会让 `pick()` 判「内容不同」而另存 `ci-<sha>.<stamp>.json`。
 - **把外部超时当成程序挂死（2026-12-14 事故）**：整齐停在同一时间点 = 超时特征（先怀疑超时）；「CPU 停滞」可能是子进程累计；**疑似挂死先给足时间跑一次再二分**；写了注释也不等于成立。
 
 ---
@@ -132,8 +121,8 @@ npm run serve / serve:status / serve:stop / serve:check / smoke:serve
 
 `npm run check:sideeffect`（md5 `225b1753`）+ `:selftest`；当前 脚本 103 / 有副作用 15 / 合规 15 / 缺失 0。
 **判据要点**（改前必读文件头⑧⑨）：写请求认任何写动词字面量；强隔离标记只在去注释+去字符串源码上匹配；`liveHits` 并入 evidence 不静默 clean；③ 目标范围用分句否定；② 不认元词只认具体还原动作。
-**明确不做**：同行 host 排除已撤（会被当挡箭牌）；已知缺口 5 条记档不修（`Number('4174')`、`4_174`/`0x104e`、URL 相距>6 行、`writeFileSync('output/store.json')` 误报、`appendFileSync` 漏判）；**判据已停止收敛**。
-**护栏在 CI**：QA 48 条 fixture 已并入（49 条探针），md5 变了不等于行为变了（实跑全吻合）。运维：新脚本有副作用不写声明→体检红是设计意图；扫实时 `scripts/` 排查偶发不一致先看文件有没有动。
+**明确不做**：已知缺口 5 条记档不修（`Number('4174')`、`4_174`/`0x104e`、URL 相距>6 行、`writeFileSync('output/store.json')` 误报、`appendFileSync` 漏判）；**判据已停止收敛**。
+**护栏在 CI**：QA 48 条 fixture 已并入（49 条探针）。运维：新脚本有副作用不写声明→体检红是设计意图。
 
 ---
 
@@ -168,13 +157,13 @@ npm run selftest      # 反向验证统一入口
 - **写入侧铁律**：新写/整篇改写后提交前确认工作区 w/crlf（先归一 LF 再转 CRLF，避免 `\r\r\n`）；收尾跑 `npm run check:eol`。
 - **行尾敏感源码**（17 文件 24 处）：readFileSync 后按 `\n` 验证的，读入点统一 `.replace(/\r\n/g,'\n')`。
 - 配套：`scripts/check_eol_convention.mjs`、`scripts/ci_check_eol.sh`、`.github/workflows/eol.yml`。
-- **改 `.gitignore` 后重新导出本地副本（2026-12-26 约定）**：改完 `.gitignore` 立即 `cp .gitignore output/预览_gitignore完整内容_20261226_v1.txt` 覆盖同名文件（与 `.gitignore` 逐字节一致；被 `output/*` 忽略、不进版本库，仅本地下载副本）。
+- **改 `.gitignore` 后重新导出本地副本（2026-12-26 约定）**：改完立即 `cp .gitignore output/预览_gitignore完整内容_20261226_v1.txt`。
 
 ---
 
 ## 十三、Git 与工具环境陷阱
 
-- **PowerShell 5.1 中文编码**：UTF-8 无 BOM 被按 GBK 解析 → 含中文 `.ps1` 先加 UTF-8 BOM 再检查语法；从 Bash 调 `powershell.exe` 被拦 → 用 PowerShell 工具；`wsl.exe` 被双重拦截不得重试
+- **PowerShell 5.1 中文编码**：UTF-8 无 BOM 被按 GBK 解析 → 含中文 `.ps1` 先加 UTF-8 BOM；从 Bash 调 `powershell.exe` 被拦 → 用 PowerShell 工具；`wsl.exe` 被双重拦截不得重试
 - **代理**：`http_proxy=127.0.0.1:1663` 转发 GitHub 报 `CONNECT tunnel failed 502` → 绕过直连正常
 - **`git status` 假脏**：索引 stat 缓存陈旧 + dev/ino 为 0 → `git update-index --add --remove -- <file>`
 - `git add --renormalize --dry-run` 不能用于统计；`git log --pretty=format:%h` 不能放进 Bash 的 `node -e`（`%` 被吃）→ 用 execFileSync
@@ -185,7 +174,7 @@ npm run selftest      # 反向验证统一入口
 ## 十四、配置项模式：`policyFlags`（只增不覆盖）
 
 **约定**：新增可配置业务阈值一律挂 `store.data.policyFlags.<name>`，**不覆盖、不迁移历史数据**；读取侧给默认值，写入侧只校验合法性（不写默认值）。**0 是合法值**（如 `amberWindowDays=0` 表示关闭预警，不是「未配置」）。
-**范例 `amberWindowDays`**：常量 `engine.js:782` → 写入校验 `rebuildV2`（非法 throw）→ 读取 `amberWindowDaysOf`（非法/缺失回落默认不抛）→ 注入 `amberWindowDays` 参数 → 消费 `left <= amberDays`。**读、判分离**：`trafficLightOf` 保持纯函数，配置经 `opts` 注入可独立单测。
+**范例 `amberWindowDays`**：常量 `engine.js:782` → 写入校验 `rebuildV2` → 读取 `amberWindowDaysOf`（非法/缺失回落默认不抛）→ 注入参数 → 消费 `left <= amberDays`。**读、判分离**：`trafficLightOf` 保持纯函数。
 
 ---
 
@@ -205,8 +194,4 @@ npm run selftest      # 反向验证统一入口
 
 ## 十六、WPS 迁移兼容检查（2026-12-25 全部完成）
 
-- **检查器** `scripts/check_wps_compat_20261225.mjs`（只读，C1–C8 8 项）。
-- **结果** 219 PASS / 0 WARN / 0 FAIL。**关键做法**：md_to_docx_simple_20261222.py 重生成 + C5 放宽（tblLayout=fixed 也算固定列宽）+ 两个测试 docx 改 XML 加 Heading 1。
-- **报告** `docs/WPS迁移兼容检查报告_20261225_v1.*`、`docs/WPS迁移兼容检查_复跑命令与提交链_20261225_v1.*`。
-
----
+**检查器** `scripts/check_wps_compat_20261225.mjs`（只读，C1–C8 8 项）→ 219 PASS / 0 WARN / 0 FAIL；报告 `docs/WPS迁移兼容检查报告_20261225_v1.*`。
