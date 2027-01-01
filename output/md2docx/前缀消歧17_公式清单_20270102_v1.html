@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>前缀消歧17 附页 · 公式清单（逐格原文）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">前缀消歧17 附页 · 公式清单（逐格原文）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、A 列 · 序号（17 格，同一公式）</a>
+</li>
+<li><a href="#section-2">二、B–H 列 · 取值公式（119 格，按行分组）</a>
+</li>
+<li><a href="#section-3">第 4 行 ｜ sheet=2026-11-13 ｜ F2:F3 ｜ 位次 j=1</a>
+</li>
+<li><a href="#section-4">第 5 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=1</a>
+</li>
+<li><a href="#section-5">第 6 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=2</a>
+</li>
+<li><a href="#section-6">第 7 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=3</a>
+</li>
+<li><a href="#section-7">第 8 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=4</a>
+</li>
+<li><a href="#section-8">第 9 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=5</a>
+</li>
+<li><a href="#section-9">第 10 行 ｜ sheet=2026-12-04 ｜ F2:F5 ｜ 位次 j=1</a>
+</li>
+<li><a href="#section-10">第 11 行 ｜ sheet=2026-12-04 ｜ F2:F5 ｜ 位次 j=2</a>
+</li>
+<li><a href="#section-11">第 12 行 ｜ sheet=2026-12-06 ｜ F2:F3 ｜ 位次 j=1</a>
+</li>
+<li><a href="#section-12">第 13 行 ｜ sheet=2026-12-10 ｜ F2:F3 ｜ 位次 j=1</a>
+</li>
+<li><a href="#section-13">第 14 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=1</a>
+</li>
+<li><a href="#section-14">第 15 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=2</a>
+</li>
+<li><a href="#section-15">第 16 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=3</a>
+</li>
+<li><a href="#section-16">第 17 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=4</a>
+</li>
+<li><a href="#section-17">第 18 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=5</a>
+</li>
+<li><a href="#section-18">第 19 行 ｜ sheet=2026-12-25 ｜ F2:F3 ｜ 位次 j=1</a>
+</li>
+<li><a href="#section-19">第 20 行 ｜ sheet=HANDOVER-2026-12-04 ｜ F2:F3 ｜ 位次 j=1</a>
+</li>
+<li><a href="#section-20">三、断言区 B22:B27 · 6 个公式（逐格原文）</a>
+</li>
+<li><a href="#section-21">四、核对要点</a>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>LST-20270102-03</td></tr>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>来源表格</td><td><code>docs/记忆近似重复合并与消歧对照表_20270102_v1.xlsx</code> · sheet「前缀消歧17」（第 11 个 sheet）</td></tr>
+<tr><td>依据提交</td><td><code>dbd9862</code>（AGGREGATE 实时联动版）；CI 报告 <code>0e8fdde</code></td></tr>
+<tr><td>统计</td><td>数据区 <code>A4:H20</code> = 136 格（A 列 17 格 + B–H 119 格）；断言区 <code>B22:B27</code> = 6 格；合计 142 格公式</td></tr>
+<tr><td>说明</td><td>文本中已省略 OOXML 兼容前缀 <code>_xlfn.</code>；在 Excel/WPS 中打开编辑栏显示为标准 <code>AGGREGATE</code></td></tr>
+<tr><td>配套</td><td><code>output/前缀消歧17_公式清单_20270102_v1.txt</code>（同源纯文本，供逐条核对）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、A 列 · 序号（17 格，同一公式）</h1>
+<table class="code"><tbody><tr><td>
+A4 =ROW()-3<br>A5 =ROW()-3<br>A6 =ROW()-3<br>A7 =ROW()-3<br>A8 =ROW()-3<br>A9 =ROW()-3<br>A10 =ROW()-3<br>A11 =ROW()-3<br>A12 =ROW()-3<br>A13 =ROW()-3<br>A14 =ROW()-3<br>A15 =ROW()-3<br>A16 =ROW()-3<br>A17 =ROW()-3<br>A18 =ROW()-3<br>A19 =ROW()-3<br>A20 =ROW()-3
+</td></tr></tbody></table>
+<h1 id="section-2">二、B–H 列 · 取值公式（119 格，按行分组）</h1>
+<h1 id="section-3">第 4 行 ｜ sheet=2026-11-13 ｜ F2:F3 ｜ 位次 j=1</h1>
+<table class="code"><tbody><tr><td>
+B4 =IFERROR(INDEX(&#x27;2026-11-13&#x27;!$B$2:$B$3,AGGREGATE(15,6,ROW(&#x27;2026-11-13&#x27;!$F$2:$F$3)/(&#x27;2026-11-13&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>C4 =IFERROR(INDEX(&#x27;2026-11-13&#x27;!$C$2:$C$3,AGGREGATE(15,6,ROW(&#x27;2026-11-13&#x27;!$F$2:$F$3)/(&#x27;2026-11-13&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>D4 =IFERROR(INDEX(&#x27;2026-11-13&#x27;!$D$2:$D$3,AGGREGATE(15,6,ROW(&#x27;2026-11-13&#x27;!$F$2:$F$3)/(&#x27;2026-11-13&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>E4 =IFERROR(INDEX(&#x27;2026-11-13&#x27;!$E$2:$E$3,AGGREGATE(15,6,ROW(&#x27;2026-11-13&#x27;!$F$2:$F$3)/(&#x27;2026-11-13&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>F4 =IFERROR(INDEX(&#x27;2026-11-13&#x27;!$F$2:$F$3,AGGREGATE(15,6,ROW(&#x27;2026-11-13&#x27;!$F$2:$F$3)/(&#x27;2026-11-13&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>G4 =IFERROR(INDEX(&#x27;2026-11-13&#x27;!$G$2:$G$3,AGGREGATE(15,6,ROW(&#x27;2026-11-13&#x27;!$F$2:$F$3)/(&#x27;2026-11-13&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>H4 =IFERROR(INDEX(&#x27;2026-11-13&#x27;!$H$2:$H$3,AGGREGATE(15,6,ROW(&#x27;2026-11-13&#x27;!$F$2:$F$3)/(&#x27;2026-11-13&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-4">第 5 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=1</h1>
+<table class="code"><tbody><tr><td>
+B5 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>C5 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>D5 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>E5 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>F5 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>G5 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>H5 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-5">第 6 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=2</h1>
+<table class="code"><tbody><tr><td>
+B6 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>C6 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>D6 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>E6 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>F6 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>G6 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>H6 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-6">第 7 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=3</h1>
+<table class="code"><tbody><tr><td>
+B7 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>C7 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>D7 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>E7 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>F7 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>G7 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>H7 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-7">第 8 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=4</h1>
+<table class="code"><tbody><tr><td>
+B8 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>C8 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>D8 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>E8 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>F8 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>G8 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>H8 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-8">第 9 行 ｜ sheet=2026-12-03 ｜ F2:F9 ｜ 位次 j=5</h1>
+<table class="code"><tbody><tr><td>
+B9 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>C9 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>D9 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>E9 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>F9 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>G9 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>H9 =IFERROR(INDEX(&#x27;2026-12-03&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-03&#x27;!$F$2:$F$9)/(&#x27;2026-12-03&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-9">第 10 行 ｜ sheet=2026-12-04 ｜ F2:F5 ｜ 位次 j=1</h1>
+<table class="code"><tbody><tr><td>
+B10 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$B$2:$B$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>C10 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$C$2:$C$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>D10 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$D$2:$D$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>E10 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$E$2:$E$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>F10 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$F$2:$F$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>G10 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$G$2:$G$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>H10 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$H$2:$H$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-10">第 11 行 ｜ sheet=2026-12-04 ｜ F2:F5 ｜ 位次 j=2</h1>
+<table class="code"><tbody><tr><td>
+B11 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$B$2:$B$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>C11 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$C$2:$C$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>D11 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$D$2:$D$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>E11 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$E$2:$E$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>F11 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$F$2:$F$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>G11 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$G$2:$G$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>H11 =IFERROR(INDEX(&#x27;2026-12-04&#x27;!$H$2:$H$5,AGGREGATE(15,6,ROW(&#x27;2026-12-04&#x27;!$F$2:$F$5)/(&#x27;2026-12-04&#x27;!$F$2:$F$5=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-11">第 12 行 ｜ sheet=2026-12-06 ｜ F2:F3 ｜ 位次 j=1</h1>
+<table class="code"><tbody><tr><td>
+B12 =IFERROR(INDEX(&#x27;2026-12-06&#x27;!$B$2:$B$3,AGGREGATE(15,6,ROW(&#x27;2026-12-06&#x27;!$F$2:$F$3)/(&#x27;2026-12-06&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>C12 =IFERROR(INDEX(&#x27;2026-12-06&#x27;!$C$2:$C$3,AGGREGATE(15,6,ROW(&#x27;2026-12-06&#x27;!$F$2:$F$3)/(&#x27;2026-12-06&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>D12 =IFERROR(INDEX(&#x27;2026-12-06&#x27;!$D$2:$D$3,AGGREGATE(15,6,ROW(&#x27;2026-12-06&#x27;!$F$2:$F$3)/(&#x27;2026-12-06&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>E12 =IFERROR(INDEX(&#x27;2026-12-06&#x27;!$E$2:$E$3,AGGREGATE(15,6,ROW(&#x27;2026-12-06&#x27;!$F$2:$F$3)/(&#x27;2026-12-06&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>F12 =IFERROR(INDEX(&#x27;2026-12-06&#x27;!$F$2:$F$3,AGGREGATE(15,6,ROW(&#x27;2026-12-06&#x27;!$F$2:$F$3)/(&#x27;2026-12-06&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>G12 =IFERROR(INDEX(&#x27;2026-12-06&#x27;!$G$2:$G$3,AGGREGATE(15,6,ROW(&#x27;2026-12-06&#x27;!$F$2:$F$3)/(&#x27;2026-12-06&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>H12 =IFERROR(INDEX(&#x27;2026-12-06&#x27;!$H$2:$H$3,AGGREGATE(15,6,ROW(&#x27;2026-12-06&#x27;!$F$2:$F$3)/(&#x27;2026-12-06&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-12">第 13 行 ｜ sheet=2026-12-10 ｜ F2:F3 ｜ 位次 j=1</h1>
+<table class="code"><tbody><tr><td>
+B13 =IFERROR(INDEX(&#x27;2026-12-10&#x27;!$B$2:$B$3,AGGREGATE(15,6,ROW(&#x27;2026-12-10&#x27;!$F$2:$F$3)/(&#x27;2026-12-10&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>C13 =IFERROR(INDEX(&#x27;2026-12-10&#x27;!$C$2:$C$3,AGGREGATE(15,6,ROW(&#x27;2026-12-10&#x27;!$F$2:$F$3)/(&#x27;2026-12-10&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>D13 =IFERROR(INDEX(&#x27;2026-12-10&#x27;!$D$2:$D$3,AGGREGATE(15,6,ROW(&#x27;2026-12-10&#x27;!$F$2:$F$3)/(&#x27;2026-12-10&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>E13 =IFERROR(INDEX(&#x27;2026-12-10&#x27;!$E$2:$E$3,AGGREGATE(15,6,ROW(&#x27;2026-12-10&#x27;!$F$2:$F$3)/(&#x27;2026-12-10&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>F13 =IFERROR(INDEX(&#x27;2026-12-10&#x27;!$F$2:$F$3,AGGREGATE(15,6,ROW(&#x27;2026-12-10&#x27;!$F$2:$F$3)/(&#x27;2026-12-10&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>G13 =IFERROR(INDEX(&#x27;2026-12-10&#x27;!$G$2:$G$3,AGGREGATE(15,6,ROW(&#x27;2026-12-10&#x27;!$F$2:$F$3)/(&#x27;2026-12-10&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>H13 =IFERROR(INDEX(&#x27;2026-12-10&#x27;!$H$2:$H$3,AGGREGATE(15,6,ROW(&#x27;2026-12-10&#x27;!$F$2:$F$3)/(&#x27;2026-12-10&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-13">第 14 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=1</h1>
+<table class="code"><tbody><tr><td>
+B14 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>C14 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>D14 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>E14 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>F14 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>G14 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>H14 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-14">第 15 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=2</h1>
+<table class="code"><tbody><tr><td>
+B15 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>C15 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>D15 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>E15 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>F15 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>G15 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)<br>H15 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),2)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-15">第 16 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=3</h1>
+<table class="code"><tbody><tr><td>
+B16 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>C16 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>D16 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>E16 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>F16 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>G16 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)<br>H16 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),3)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-16">第 17 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=4</h1>
+<table class="code"><tbody><tr><td>
+B17 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>C17 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>D17 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>E17 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>F17 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>G17 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)<br>H17 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),4)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-17">第 18 行 ｜ sheet=2026-12-18 ｜ F2:F9 ｜ 位次 j=5</h1>
+<table class="code"><tbody><tr><td>
+B18 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$B$2:$B$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>C18 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$C$2:$C$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>D18 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$D$2:$D$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>E18 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$E$2:$E$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>F18 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$F$2:$F$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>G18 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$G$2:$G$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)<br>H18 =IFERROR(INDEX(&#x27;2026-12-18&#x27;!$H$2:$H$9,AGGREGATE(15,6,ROW(&#x27;2026-12-18&#x27;!$F$2:$F$9)/(&#x27;2026-12-18&#x27;!$F$2:$F$9=&quot;前缀消歧&quot;),5)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-18">第 19 行 ｜ sheet=2026-12-25 ｜ F2:F3 ｜ 位次 j=1</h1>
+<table class="code"><tbody><tr><td>
+B19 =IFERROR(INDEX(&#x27;2026-12-25&#x27;!$B$2:$B$3,AGGREGATE(15,6,ROW(&#x27;2026-12-25&#x27;!$F$2:$F$3)/(&#x27;2026-12-25&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>C19 =IFERROR(INDEX(&#x27;2026-12-25&#x27;!$C$2:$C$3,AGGREGATE(15,6,ROW(&#x27;2026-12-25&#x27;!$F$2:$F$3)/(&#x27;2026-12-25&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>D19 =IFERROR(INDEX(&#x27;2026-12-25&#x27;!$D$2:$D$3,AGGREGATE(15,6,ROW(&#x27;2026-12-25&#x27;!$F$2:$F$3)/(&#x27;2026-12-25&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>E19 =IFERROR(INDEX(&#x27;2026-12-25&#x27;!$E$2:$E$3,AGGREGATE(15,6,ROW(&#x27;2026-12-25&#x27;!$F$2:$F$3)/(&#x27;2026-12-25&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>F19 =IFERROR(INDEX(&#x27;2026-12-25&#x27;!$F$2:$F$3,AGGREGATE(15,6,ROW(&#x27;2026-12-25&#x27;!$F$2:$F$3)/(&#x27;2026-12-25&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>G19 =IFERROR(INDEX(&#x27;2026-12-25&#x27;!$G$2:$G$3,AGGREGATE(15,6,ROW(&#x27;2026-12-25&#x27;!$F$2:$F$3)/(&#x27;2026-12-25&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>H19 =IFERROR(INDEX(&#x27;2026-12-25&#x27;!$H$2:$H$3,AGGREGATE(15,6,ROW(&#x27;2026-12-25&#x27;!$F$2:$F$3)/(&#x27;2026-12-25&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-19">第 20 行 ｜ sheet=HANDOVER-2026-12-04 ｜ F2:F3 ｜ 位次 j=1</h1>
+<table class="code"><tbody><tr><td>
+B20 =IFERROR(INDEX(&#x27;HANDOVER-2026-12-04&#x27;!$B$2:$B$3,AGGREGATE(15,6,ROW(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3)/(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>C20 =IFERROR(INDEX(&#x27;HANDOVER-2026-12-04&#x27;!$C$2:$C$3,AGGREGATE(15,6,ROW(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3)/(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>D20 =IFERROR(INDEX(&#x27;HANDOVER-2026-12-04&#x27;!$D$2:$D$3,AGGREGATE(15,6,ROW(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3)/(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>E20 =IFERROR(INDEX(&#x27;HANDOVER-2026-12-04&#x27;!$E$2:$E$3,AGGREGATE(15,6,ROW(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3)/(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>F20 =IFERROR(INDEX(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3,AGGREGATE(15,6,ROW(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3)/(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>G20 =IFERROR(INDEX(&#x27;HANDOVER-2026-12-04&#x27;!$G$2:$G$3,AGGREGATE(15,6,ROW(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3)/(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)<br>H20 =IFERROR(INDEX(&#x27;HANDOVER-2026-12-04&#x27;!$H$2:$H$3,AGGREGATE(15,6,ROW(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3)/(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$3=&quot;前缀消歧&quot;),1)-1),&quot;&quot;)
+</td></tr></tbody></table>
+<h1 id="section-20">三、断言区 B22:B27 · 6 个公式（逐格原文）</h1>
+<p class="quote">C22:C27 为「期望」数值（17、17、11、2、2、2），不是公式。</p>
+<table class="code"><tbody><tr><td>
+B22 =COUNTIF(&#x27;2026-11-13&#x27;!$F$2:$F$100,&quot;前缀消歧&quot;) +<br>  COUNTIF(&#x27;2026-12-03&#x27;!$F$2:$F$100,&quot;前缀消歧&quot;) +<br>  COUNTIF(&#x27;2026-12-04&#x27;!$F$2:$F$100,&quot;前缀消歧&quot;) +<br>  COUNTIF(&#x27;2026-12-06&#x27;!$F$2:$F$100,&quot;前缀消歧&quot;) +<br>  COUNTIF(&#x27;2026-12-10&#x27;!$F$2:$F$100,&quot;前缀消歧&quot;) +<br>  COUNTIF(&#x27;2026-12-18&#x27;!$F$2:$F$100,&quot;前缀消歧&quot;) +<br>  COUNTIF(&#x27;2026-12-25&#x27;!$F$2:$F$100,&quot;前缀消歧&quot;) +<br>  COUNTIF(&#x27;HANDOVER-2026-12-04&#x27;!$F$2:$F$100,&quot;前缀消歧&quot;)<br>B23 =COUNTIF($F$4:$F$20,&quot;前缀消歧&quot;) +<br>B24 =COUNTIF(&#x27;2026-11-13&#x27;!$E$2:$E$100,&quot;另：&quot;) +<br>  COUNTIF(&#x27;2026-12-03&#x27;!$E$2:$E$100,&quot;另：&quot;) +<br>  COUNTIF(&#x27;2026-12-04&#x27;!$E$2:$E$100,&quot;另：&quot;) +<br>  COUNTIF(&#x27;2026-12-06&#x27;!$E$2:$E$100,&quot;另：&quot;) +<br>  COUNTIF(&#x27;2026-12-10&#x27;!$E$2:$E$100,&quot;另：&quot;) +<br>  COUNTIF(&#x27;2026-12-18&#x27;!$E$2:$E$100,&quot;另：&quot;) +<br>  COUNTIF(&#x27;2026-12-25&#x27;!$E$2:$E$100,&quot;另：&quot;) +<br>  COUNTIF(&#x27;HANDOVER-2026-12-04&#x27;!$E$2:$E$100,&quot;另：&quot;)<br>B25 =COUNTIF(&#x27;2026-11-13&#x27;!$E$2:$E$100,&quot;其二：&quot;) +<br>  COUNTIF(&#x27;2026-12-03&#x27;!$E$2:$E$100,&quot;其二：&quot;) +<br>  COUNTIF(&#x27;2026-12-04&#x27;!$E$2:$E$100,&quot;其二：&quot;) +<br>  COUNTIF(&#x27;2026-12-06&#x27;!$E$2:$E$100,&quot;其二：&quot;) +<br>  COUNTIF(&#x27;2026-12-10&#x27;!$E$2:$E$100,&quot;其二：&quot;) +<br>  COUNTIF(&#x27;2026-12-18&#x27;!$E$2:$E$100,&quot;其二：&quot;) +<br>  COUNTIF(&#x27;2026-12-25&#x27;!$E$2:$E$100,&quot;其二：&quot;) +<br>  COUNTIF(&#x27;HANDOVER-2026-12-04&#x27;!$E$2:$E$100,&quot;其二：&quot;)<br>B26 =COUNTIF(&#x27;2026-11-13&#x27;!$E$2:$E$100,&quot;其三：&quot;) +<br>  COUNTIF(&#x27;2026-12-03&#x27;!$E$2:$E$100,&quot;其三：&quot;) +<br>  COUNTIF(&#x27;2026-12-04&#x27;!$E$2:$E$100,&quot;其三：&quot;) +<br>  COUNTIF(&#x27;2026-12-06&#x27;!$E$2:$E$100,&quot;其三：&quot;) +<br>  COUNTIF(&#x27;2026-12-10&#x27;!$E$2:$E$100,&quot;其三：&quot;) +<br>  COUNTIF(&#x27;2026-12-18&#x27;!$E$2:$E$100,&quot;其三：&quot;) +<br>  COUNTIF(&#x27;2026-12-25&#x27;!$E$2:$E$100,&quot;其三：&quot;) +<br>  COUNTIF(&#x27;HANDOVER-2026-12-04&#x27;!$E$2:$E$100,&quot;其三：&quot;)<br>B27 =COUNTIF(&#x27;2026-11-13&#x27;!$E$2:$E$100,&quot;其四：&quot;) +<br>  COUNTIF(&#x27;2026-12-03&#x27;!$E$2:$E$100,&quot;其四：&quot;) +<br>  COUNTIF(&#x27;2026-12-04&#x27;!$E$2:$E$100,&quot;其四：&quot;) +<br>  COUNTIF(&#x27;2026-12-06&#x27;!$E$2:$E$100,&quot;其四：&quot;) +<br>  COUNTIF(&#x27;2026-12-10&#x27;!$E$2:$E$100,&quot;其四：&quot;) +<br>  COUNTIF(&#x27;2026-12-18&#x27;!$E$2:$E$100,&quot;其四：&quot;) +<br>  COUNTIF(&#x27;2026-12-25&#x27;!$E$2:$E$100,&quot;其四：&quot;) +<br>  COUNTIF(&#x27;HANDOVER-2026-12-04&#x27;!$E$2:$E$100,&quot;其四：&quot;)
+</td></tr></tbody></table>
+<h1 id="section-21">四、核对要点</h1>
+<p>四、核对要点</p>
+<p>1) 源范围末行 = 该明细 sheet 的数据行数+1：11-13→3；12-03→9；12-04→5；12-06→3；12-10→3；12-18→9；12-25→3；HANDOVER→3。</p>
+<p>2) 位次 j 在该文件命中数内从 1 连续：12-03 为 1–5，12-18 为 1–5，其余为 1。</p>
+<p>3) ROW(…)-1：AGGREGATE 返回工作表绝对行号，INDEX 需要区域内的行序，故减 1。</p>
+<p>4) B22–B27 的 COUNTIF 只覆盖 8 个有前缀消歧的明细 sheet；12-22 无前缀消歧行，未纳入（若日后出现需各加一段 COUNTIF）。</p>
+<p>5) A 列序号为 =ROW()-3，数据从第 4 行起，故 4→1。</p>
+<p>6) 断言期望值：B22=17、B23=17、B24=11、B25=2、B26=2、B27=2。</p>
+<p>（本清单由 xlsx 工作表 XML 逐格导出，未手抄。）</p>
+</section>
+</body>
+</html>
