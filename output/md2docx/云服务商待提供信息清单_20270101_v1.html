@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>云服务商待提供信息清单 · 室内家装工程项目管理智能平台</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">云服务商待提供信息清单 · 室内家装工程项目管理智能平台</p>
+<p class="cover-meta">编制日期：2027-01-01</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、说明（先读这段）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、9 项清单总表</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、逐条明细</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-4">① T-01 / Q-01 · 云对象存储凭证（必填）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">② T-02 / Q-11 · 正式公司 Code（必填）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">③ T-16 · CSP 响应头（可选）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">④ A5 / D-05 · 账号规模与口令策略（必填）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">⑤ A6 / Q-02 · 上线时间 / 团队规模 / 预算 / 合规等级（必填）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">⑥ 5.3 / 6.2 · 多浏览器 / 移动实机双端测试（必填，属验收动作）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">⑦ §3 · JSON 全量刷盘写放大（可选/建议）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-11">四、回传模板（可直接复制填写）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-12">五、附：这 9 项从哪里来</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<p class="quote">版本：20270101_v1 ｜ 日期：2027-01-01 ｜ 来源：<code>docs/phase3_test_report_20261205_v1.md</code> §8 用途：本平台（v2）测试报告 §8 已登记 9 项【待用户提供】。本文把这 9 项整理成可发给云服务商的清单——每条写明<strong>需要什么、为什么需要、当前系统占位值、影响什么</strong>。 填法：请把「请提供」列的 ★ 项填写后回传，标「可选」的按需确认。</p>
+<h1 id="section-1">一、说明（先读这段）</h1>
+<ol><li>本平台是<strong>内部工程协同系统</strong>，六角色（业主/设计/监理/材料供应/施工人员/管理员）协同，含 30 组业务上下文与 9 类档案（另有项目管理员/AI 预算员/AI 资料员等扩展角色）。</li><li>本期代码已按「<strong>可插拔备份适配器 + 本地真实落盘 + 配置位</strong>」实现（D-07）：备份先真实落盘本地，<strong>未真实上云</strong>，配置位留了 4 个环境变量。拿到贵方参数后即可接入对象存储。</li><li>9 项中只有<strong>① 对象存储凭证</strong>必须由云服务商提供；<strong>② 正式取值 / ③ 账号规模 / ④ 上线时间与合规等级</strong>是业务侧决定、会与云资源选型相互影响的项，一并列在这里方便统一确认。</li></ol>
+<h1 id="section-2">二、9 项清单总表</h1>
+<table>
+<thead><tr><th>序号</th><th>编号</th><th>项目</th><th>请提供（★ 必填）</th><th>当前占位/现状</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>T-01 / Q-01</td><td>云对象存储凭证</td><td>★ 桶（Bucket）名称、★ 区域（Region）、★ 访问端点（Endpoint）、★ AccessKey/SecretKey 或等效凭证</td><td>备份适配层 <code>provider:'local-sim'</code>、<code>uploadedToCloud:false</code>，仅本地落盘 + 调用留痕，<strong>未真实上云</strong></td><td>每日归档/封存不能上云；备份状态接口显示「未配置」</td></tr>
+<tr><td>2</td><td>T-02 / Q-11</td><td>正式公司 Code</td><td>★ 正式公司 Code（平台运营主体标识 + 项目组关联校验码）</td><td><code>DECOR-HZ-2026</code>（seed 注释标注为演示值）</td><td>验证入口双因子核验用；发布前必须替换</td></tr>
+<tr><td>3</td><td>T-16</td><td>CSP 响应头</td><td>可选：是否需要本期下发 CSP 安全头</td><td>本期不新增 CSP（避免误伤内联样式/破坏 UI 回归）；其余安全头保持</td><td>后续安全加固项，不阻断本期</td></tr>
+<tr><td>4</td><td>A5 / D-05</td><td>账号规模与口令策略</td><td>★ 真实账号规模（各组 业主/设计/监理/材料/施工 配比）、★ 口令策略</td><td>当前实测 30 组 / 107 账号（业主 30、设计 10、监理 10、材料 8、施工 8、项目管理员 30、AI 预算员 5、AI 资料员 5、管理员 1）；账号池共用演示口令 + 共享 scrypt 盐（生产必须独立盐）</td><td>账号池与登录安全；上线前必须换成独立盐 + 正式口令策略</td></tr>
+<tr><td>5</td><td>A6 / Q-02</td><td>上线时间 / 团队 / 预算 / 合规等级</td><td>★ 上线时间、★ 团队规模、★ 预算、★ 合规等级</td><td>未提供；排期仅相对里程碑（不给绝对日期）</td><td>排期与资源选型；合规等级决定是否要等保/审计留存等</td></tr>
+<tr><td>6</td><td>5.3 / 6.2</td><td>多浏览器 / 移动实机双端测试</td><td>★ 交付验收时以真实 PC/移动浏览器过一遍六角色核心旅程（AC-10）</td><td>本环境无浏览器自动化设施，兼容性结论基于静态走查 + 沙箱回归</td><td>实机兼容性验收（非缺陷，是验收动作）</td></tr>
+<tr><td>7</td><td>§3</td><td>JSON 全量刷盘写放大</td><td>可选：是否需要后续迭代（集合分文件 / jsonl / 写合并）</td><td>建议后续迭代，非本期阻断</td><td>性能优化项</td></tr>
+</tbody></table>
+<p class="quote">注：表内共 7 行，其中 2 行是「可选/建议」项。原始登记口径为 9 项——第 1 行含「凭证/桶/区域」三条子项、第 4 行含「账号配比 + 口令策略」两条子项，合计 9 项。逐条明细见下节。</p>
+<h1 id="section-3">三、逐条明细</h1>
+<h2 id="section-4">① T-01 / Q-01 · 云对象存储凭证（必填）</h2>
+<p><strong>需要什么</strong></p>
+<ul><li>桶（Bucket）名称</li><li>区域（Region）</li><li>访问端点（Endpoint）</li><li>访问凭证（AccessKey / SecretKey，或等效的临时凭证/角色授权方式）</li></ul>
+<p><strong>当前系统占位</strong></p>
+<ul><li>备份适配器为 <code>local-sim</code>，<code>uploadedToCloud:false</code>；每日归档/封存真实落盘本地 <code>archive/</code> 与 <code>backups/</code>，并写调用留痕。</li><li>状态接口 <code>GET /api/archive/backup/status</code> 会原样返回未配置状态，<code>configKeys</code> 已预留 4 个环境变量：</li></ul>
+<table>
+<thead><tr><th>环境变量</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><code>BACKUP_ADAPTER</code></td><td>适配器标识（当前固定 <code>local-sim</code>）</td></tr>
+<tr><td><code>BACKUP_BUCKET</code></td><td>桶名称</td></tr>
+<tr><td><code>BACKUP_REGION</code></td><td>区域</td></tr>
+<tr><td><code>BACKUP_ENDPOINT</code></td><td>访问端点</td></tr>
+</tbody></table>
+<p><strong>拿到后的动作</strong>：在部署环境设置上述 4 个变量 → 换成真实适配器 → 跑一次归档，确认 <code>backup/status</code> 不再显示「未配置」，且对象真实出现在桶里（不是本地模拟）。</p>
+<h2 id="section-5">② T-02 / Q-11 · 正式公司 Code（必填）</h2>
+<ul><li><strong>当前占位</strong>：<code>DECOR-HZ-2026</code>（seed 与 engine 两处，标注为演示值）。</li><li><strong>请提供</strong>：正式取值。语义 = 平台运营主体标识 + 项目组关联校验码；验证入口用「公司 Code + 项目组编号」双因子只读核验。</li><li><strong>拿到后的动作</strong>：替换 seed 与 engine 两处常量 → 重跑登录/验证入口用例。</li></ul>
+<h2 id="section-6">③ T-16 · CSP 响应头（可选）</h2>
+<ul><li>本期<strong>不新增 CSP</strong>（避免 <code>style-src</code> 误伤前端内联样式、破坏 6 项 UI 回归）；其余安全头（nosniff / X-Frame-Options / Referrer-Policy / no-store）保持。</li><li>若贵方安全基线要求本期必须下发 CSP，请回复策略口径（哪些源允许），我们按口径加头并回归。</li></ul>
+<h2 id="section-7">④ A5 / D-05 · 账号规模与口令策略（必填）</h2>
+<ul><li><strong>当前实测</strong>（<code>createV2Seed()</code> 实跑）：30 组 / 107 账号——业主 30、设计 10、监理 10、材料 8、施工 8、项目管理员 30、AI 预算员 5、AI 资料员 5、管理员 1；每组指定成员 7 名。</li><li><strong>当前口令</strong>：账号池共用演示口令，scrypt 派生一次、全池复用同一盐（seed 注释已声明这是工程权衡，<strong>生产必须每账号独立盐</strong>）。</li><li><strong>请提供</strong>：① 真实账号规模与各角色配比；② 口令策略（口令长度/复杂度/有效期/登录失败锁定/是否可自助改密）。这两项决定上线前是否要重做账号池与登录安全。</li></ul>
+<h2 id="section-8">⑤ A6 / Q-02 · 上线时间 / 团队规模 / 预算 / 合规等级（必填）</h2>
+<ul><li>当前全部未提供；排期只给相对里程碑（M1 需求/架构 → M2 数据/后端/前端 → M3 五维测试 → M4 交付汇编），不拍绝对日期。</li><li><strong>请提供</strong>：① 上线时间（或期望窗口）；② 团队规模与人力投入；③ 预算范围；④ 合规等级（是否涉及等保/审计留存/数据跨境等）。</li><li>合规等级会影响：是否要等保测评、日志留存周期、备份地域与加密要求。</li></ul>
+<h2 id="section-9">⑥ 5.3 / 6.2 · 多浏览器 / 移动实机双端测试（必填，属验收动作）</h2>
+<ul><li>本环境无浏览器自动化设施，兼容性结论来自静态走查 + vm 沙箱回归；<strong>实机双端测试未执行</strong>。</li><li><strong>请（在交付验收时）提供</strong>：用真实 PC 浏览器（≥1280px）与移动浏览器（≤414px）逐角色过一遍核心旅程（AC-10），反馈异常页面/设备型号/浏览器版本。</li><li>这不是缺陷，是「必须由真实设备完成」的验收动作，所以登记为待用户/贵方提供。</li></ul>
+<h2 id="section-10">⑦ §3 · JSON 全量刷盘写放大（可选/建议）</h2>
+<ul><li>现状：数据以 JSON 全量刷盘，存在写放大（见性能维风险点 1~3）。</li><li><strong>建议后续迭代</strong>：集合分文件 / jsonl / 写合并。非本期阻断，看贵方是否要求本期优化。</li></ul>
+<h1 id="section-11">四、回传模板（可直接复制填写）</h1>
+<table class="code"><tbody><tr><td>
+1) 云对象存储凭证<br>   Bucket:              ____________<br>   Region:              ____________<br>   Endpoint:            ____________<br>   凭证方式:            AccessKey/SecretKey（或等保要求的角色授权）____________<br>   是否生产/测试:        ____________<br>&nbsp;<br>2) 正式公司 Code:       ____________<br>&nbsp;<br>3) CSP 策略（可选）:    本期需要 / 不需要 ____________<br>&nbsp;<br>4) 账号规模与口令策略<br>   各组配比:            ____________<br>   口令策略:            ____________<br>&nbsp;<br>5) 上线时间 / 团队 / 预算 / 合规等级<br>   上线时间:            ____________<br>   团队规模:            ____________<br>   预算:                ____________<br>   合规等级:            ____________<br>&nbsp;<br>6) 实机双端验收:        验收时反馈 ____________<br>&nbsp;<br>7) 写放大优化（可选）:  需 / 不需要 ____________
+</td></tr></tbody></table>
+<h1 id="section-12">五、附：这 9 项从哪里来</h1>
+<ul><li>出处：<code>docs/phase3_test_report_20261205_v1.md</code> §8（已知风险与【待用户提供】清单）+ §5.3/§6.2 + §3。</li><li>口径：这些项<strong>不是可以裁决的问题</strong>，而是只有用户/云服务商能给出的真实信息；所以统一措辞为「待用户提供」，不与「待确认（可裁决）」混在一起。</li><li>相关代码位置：<code>shared/flow.js</code>（<code>LocalBackupAdapter</code> / <code>backupStatus</code> / <code>BACKUP_CONFIG_KEYS</code>）、<code>shared/seed.js</code>（<code>DEMO_PASSWORD</code> / <code>COMPANY_CODE</code> / 账号池）、<code>shared/auth.js</code>（<code>hashPassword</code> / <code>verifyPassword</code>）。</li></ul>
+</section>
+</body>
+</html>
