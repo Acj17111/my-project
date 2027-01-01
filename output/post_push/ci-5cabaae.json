@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "5cabaae^",
+    "after": "5cabaae",
+    "note": "--base 5cabaae^ --after 5cabaae",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 7,
+    "fail": 0,
+    "skip": 0,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/变更说明_范围边界措辞统一_20270101_v1.docx",
+    "docs/变更说明_范围边界措辞统一_20270101_v1.md",
+    "docs/变更说明_范围边界措辞统一_20270101_v1.pdf",
+    "docs/无障碍修复说明_表格滚动区域_20261209_v1.docx",
+    "docs/无障碍修复说明_表格滚动区域_20261209_v1.md",
+    "docs/无障碍修复说明_表格滚动区域_20261209_v1.pdf",
+    "docs/权限体系体检报告_20261207_v1.docx",
+    "docs/权限体系体检报告_20261207_v1.md",
+    "docs/权限体系体检报告_20261207_v1.pdf",
+    "docs/项目立项与实施流程规范_20261218_v1.docx",
+    "docs/项目立项与实施流程规范_20261218_v1.md",
+    "docs/项目立项与实施流程规范_20261218_v1.pdf",
+    "output/md2docx/变更说明_范围边界措辞统一_20270101_v1.html",
+    "output/md2docx/无障碍修复说明_表格滚动区域_20261209_v1.html",
+    "output/md2docx/权限体系体检报告_20261207_v1.html",
+    "output/md2docx/项目立项与实施流程规范_20261218_v1.html"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 5cabaae；被描述提交 5cabaae；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "8 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "PASS",
+      "title": "文档内容（改动的 docs/*.md，无源文件改动时跳过）",
+      "detail": "通过 4，失败 0，需人工看 0",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "74/74 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
