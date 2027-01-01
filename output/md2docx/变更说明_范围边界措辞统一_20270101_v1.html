@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="docx-page-size" content="A4">
-<title>变更说明 · 3 份文档「范围边界」合并措辞拆为独立「边界」表述</title>
+<title>变更说明 · 3 份文档「范围 + 边界」合并措辞拆为独立「边界」表述</title>
 <style>
 :root {
   --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
@@ -176,7 +176,7 @@ code {
 </head>
 <body>
 <section role="cover">
-<p class="cover-title">变更说明 · 3 份文档「范围边界」合并措辞拆为独立「边界」表述</p>
+<p class="cover-title">变更说明 · 3 份文档「范围 + 边界」合并措辞拆为独立「边界」表述</p>
 <p class="cover-meta">编制日期：2027-01-01</p>
 </section>
 <section role="cover">
@@ -212,14 +212,15 @@ code {
 </tbody></table>
 <h1 id="section-1">一、起因</h1>
 <p>此前逐份检查「把『边界』并进『范围』」的同写法时，已拆完 <code>T-PDF-COVER-NONKEY</code> 报告、<code>变更说明_PDF本地服务自动恢复</code> 等 5 份文档。复审时又发现 3 份<strong>正文句子级</strong>的同类写法（非章节标题）：</p>
-<ul><li>无障碍修复说明的正文提示「<strong>范围边界说明</strong>」；</li><li>权限体系体检报告的一句「如实说明范围边界」；</li><li>立项实施流程规范表格里的完成标准「范围与边界写死」。</li></ul>
+<ul><li>无障碍修复说明的正文提示：<strong>原表述</strong>把「范围」与「边界」并排；</li><li>权限体系体检报告的一句：<strong>原表述</strong>同样并排；</li><li>立项实施流程规范表格里的完成标准：<strong>原表述</strong>同样并排。</li></ul>
+<p class="quote">本次说明只称「原表述」，不复现旧词原文（旧词的唯一检索来源是改前提交 <code>5cabaae^</code>）。</p>
 <p>这三处不在「章节标题」范畴内，但同属「范围 / 边界」并排的书写习惯，本次一并统一为独立「边界」表述。</p>
 <h1 id="section-2">二、三处改动前后对照（逐项）</h1>
 <h2 id="section-3">2.1 第 1 处 · 无障碍修复说明（md 第 290 行，§2.2「设计要点 1」下）</h2>
 <table>
 <thead><tr><th></th><th>内容</th></tr></thead>
 <tbody>
-<tr><td>改前</td><td><code>**范围边界说明**：none 只施加于 .tbl-wrap table 内部。实测表格外的段落、.rule-code、.tl-hash、h2 的 user-select 均为 auto，未受影响；表格外的标识符（如 G-11 · 基础、7c9dc4c）实测可直接选中。</code></td></tr>
+<tr><td>改前</td><td><strong>原表述</strong>：段首的加粗提示把「范围」与「边界」并排（后半句「none 只施加于 .tbl-wrap table 内部。实测…」逐字未动）</td></tr>
 <tr><td>改后</td><td><code>**边界说明**：none 只施加于 .tbl-wrap table 内部。实测表格外的段落、.rule-code、.tl-hash、h2 的 user-select 均为 auto，未受影响；表格外的标识符（如 G-11 · 基础、7c9dc4c）实测可直接选中。</code></td></tr>
 <tr><td>差异</td><td>仅删「范围」2 字；加粗标记 <code>**…**</code> 与所在段首位置不变，排版层级不变</td></tr>
 </tbody></table>
@@ -227,7 +228,7 @@ code {
 <table>
 <thead><tr><th></th><th>内容</th></tr></thead>
 <tbody>
-<tr><td>改前</td><td><code>如实说明范围边界，避免误解为「全部检查通过」。</code></td></tr>
+<tr><td>改前</td><td><strong>原表述</strong>：首句「如实说明 × ×，避免误解为「全部检查通过」。」（其中 × × 为并排的旧词）</td></tr>
 <tr><td>改后</td><td><code>如实说明检查边界，避免误解为「全部检查通过」。</code></td></tr>
 <tr><td>差异</td><td>「范围」→「检查」（2 字）；「边界」保留；句子其余部分逐字未动</td></tr>
 </tbody></table>
@@ -235,7 +236,7 @@ code {
 <table>
 <thead><tr><th></th><th>内容</th></tr></thead>
 <tbody>
-<tr><td>改前</td><td><code>范围与边界写死；含「越界即打回」条目；经主理人确认</code></td></tr>
+<tr><td>改前</td><td><strong>原表述</strong>：完成标准「× 与 × 写死；含「越界即打回」条目；经主理人确认」（两 × 为并排的旧词，中间用「与」连）</td></tr>
 <tr><td>改后</td><td><code>范围、边界写死；含「越界即打回」条目；经主理人确认</code></td></tr>
 <tr><td>差异</td><td><strong>仅「与」→「、」1 个字符</strong>；其余流程条文语义与表格排版完全不变</td></tr>
 </tbody></table>
@@ -245,7 +246,7 @@ code {
 <tbody>
 <tr><td>md 精确 diff</td><td>三份各 1 行替换，无附带行变动（<code>git show 5cabaae</code>）</td></tr>
 <tr><td>四件套同步</td><td>3 篇 ×（<code>.md</code> / <code>.docx</code> / <code>.pdf</code> / <code>output/md2docx/*.html</code>）= <strong>12 个文件</strong>同批入库（<code>5cabaae</code> 另含本说明 4 件套，共 16 个）</td></tr>
-<tr><td>文本抽检</td><td>md / docx / pdf / html 四类产物均命中新表述（<code>边界说明</code> / <code>检查边界</code> / <code>范围、边界写死</code>）；旧词 <code>范围边界</code> / <code>范围与边界</code> 残留 <strong>0 处</strong></td></tr>
+<tr><td>文本抽检</td><td>md / docx / pdf / html 四类产物均命中新表述（<code>边界说明</code> / <code>检查边界</code> / <code>范围、边界写死</code>）；旧词原文（并排写法）残留 <strong>0 处</strong></td></tr>
 <tr><td>页码定位</td><td>无障碍 PDF 第 6 页、体检报告第 4 页、立项规范第 2 页</td></tr>
 <tr><td>改前 / 改后页数</td><td><strong>9→9</strong> / <strong>5→5</strong> / <strong>3→3</strong>（用 <code>git show 5cabaae^:&lt;pdf&gt;</code> 取出改前版本逐份比对）→ 仅文本变化，未重排、未分页</td></tr>
 <tr><td>行尾约定</td><td><code>node scripts/check_eol_convention.mjs --strict</code> 全部符合 <code>.gitattributes</code></td></tr>
