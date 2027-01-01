@@ -5,11 +5,11 @@
 > 当前真实基线：**30 组 · 67 业务账号 · 275 档案**（端口 4174）。
 > 本文保留原文不改，仅作历史参考；如需现行口径请查阅最新文档。
 
-> **编制**：梁承宇（系统架构师） · 团队 `decor-platform-v2-delivery` **状态**：Phase 1 架构侧定稿（v1.3 · 已按主理人裁决收口）。**唯一裁决索引为 `docs/phase1_decisions_20261205_v1.md`，裁决优先于本文任何原表述**；其中 **D-01 已补裁生效（采纳 A+）、D-09 最终裁决（否决「按端点形态二分」，维持类型级 403 / 实例级 404）、Q-16（报价清单归类）与 Q-17（组级封存计时）已补裁**；T-01~T-18 全部裁决完毕，架构侧无需再等待补裁。 **唯一裁决索引**：`docs/phase1_decisions_20261205_v1.md`。**裁决优先于本文任何原表述**——本文与裁决冲突时一律以裁决文件为准；本文 §9 的「【待确认 T-xx】」及所有「裁决前默认」措辞均为架构侧历史默认假设的决策记录，**已全部裁决，不再是待办项**（见 `phase1_decisions_20261205_v1.md`）。
+> **编制**：梁承宇（系统架构师） · 团队 `decor-platform-v2-delivery` **状态**：Phase 1 架构侧定稿（v1.3 · 已按主理人裁决收口）。**唯一裁决索引为 `docs/phase1_decisions_20261205_v1.md`，裁决优先于本文任何原表述**；其中 **D-01 已补裁生效（采纳 A+）、D-09 最终裁决（否决「按端点形态二分」，维持类型级 403 / 实例级 404）、Q-16（报价清单归类）与 Q-17（组级封存计时）已补裁**；T-01~T-18 全部裁决完毕，架构侧无需再等待补裁。 **唯一裁决索引**：`docs/phase1_decisions_20261205_v1.md`。**裁决优先于本文任何原表述**——本文与裁决冲突时一律以裁决文件为准；本文 §9 的「已裁决 T-xx」及所有「裁决前默认」措辞均为架构侧历史默认假设的记录，**已全部裁决、不再是待办项**（裁决见 `phase1_decisions_20261205_v1.md`「T-xx 待定项主理人裁决」）。
 
 > Phase 2 实现与 Phase 3 用例一律按裁决执行，裁决链：`D-09 ＞ 本文任何表述 ＞ 成员默认假设`。 **唯一权威输入**：`docs/需求纪要_20261205_v1.md`（用户原始需求 1~15 条 + Phase 0 假设 A1~A8 + 既有基线契约） **对齐输入**：`docs/phase1_product_20261205_v1.md`（F-xx / S-xx / WF_xx / C-x / AC-xx / Q-xx / RK-xx；
 
-> AC-06 已按 D-09 定稿）、`docs/phase1_decisions_20261205_v1.md`（D-01~D-09、T-xx 逐项裁决、Q-16/Q-17 补裁、A+ 接受条件、集成硬约束 1~3） **代码基线实测**：`shared/auth.js`、`shared/store.js`、`shared/engine.js`、`server/index.js`、`public/app.js`、`tests/app.test.mjs`、`tests/ui.test.mjs`、`package.json`、`public/index.html`、`public/styles.css` **文档定位**：本文是 Phase 2 三名工程成员（data / backend / frontend）与 Phase 3（qa）的**唯一共享输入**；§4 接口契约写到可直接编码粒度。 **纪律声明**：只做架构侧产出，不写实现代码（仅接口示例 JSON、伪代码、配置骨架），不改任何实现文件；不确定项一律标【待确认】并给默认假设；
+> AC-06 已按 D-09 定稿）、`docs/phase1_decisions_20261205_v1.md`（D-01~D-09、T-xx 逐项裁决、Q-16/Q-17 补裁、A+ 接受条件、集成硬约束 1~3） **代码基线实测**：`shared/auth.js`、`shared/store.js`、`shared/engine.js`、`server/index.js`、`public/app.js`、`tests/app.test.mjs`、`tests/ui.test.mjs`、`package.json`、`public/index.html`、`public/styles.css` **文档定位**：本文是 Phase 2 三名工程成员（data / backend / frontend）与 Phase 3（qa）的**唯一共享输入**；§4 接口契约写到可直接编码粒度。 **纪律声明**：只做架构侧产出，不写实现代码（仅接口示例 JSON、伪代码、配置骨架），不改任何实现文件；不确定项一律标【已裁决】并给默认假设（裁决见 `phase1_decisions_20261205_v1.md`）；
 
 > 性能/工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。 **【现状提示 · 2026-12-06 追加：54 格已扩为 81 格】** 本文全篇按「**6 角色 × 9 类档案 = 54 格**」描述权限矩阵，这是 Phase 1 编制时（6 角色）的口径。 后续 **M1 角色扩展 6→9** 已实际落地（见 `docs/Spec_B_身份与窗口角色枚举_20261204_v1.md` 第 5 项 「`ARCHIVE_MATRIX` 6 角色列 → 9 角色列」），因此权限矩阵现为 **9 角色 × 9 类档案 = 81 格**。 **已实测确认**（`import { ARCHIVE_MATRIX } from "shared/auth.js"`）：类型 9、角色 9、合计 **81 格**， 其中可读 55 格、不可读（null）26 格。 阅读时请注意：文中所有「54 格」「6 角色」「31 r / 23 —」均为**当时口径**；
 
@@ -131,7 +131,7 @@ flowchart LR
     BACKUPS["backups/cloud-sim/ + backup-index.jsonl<br/>本地模拟云端备份"]
   end
 
-  EXT["真实对象存储 OSS/COS/S3<br/>【待确认 T-01】仅预留适配器配置位<br/>本期未接入 · 不得虚构已上云"]
+  EXT["真实对象存储 OSS/COS/S3<br/>【已裁决 T-01】仅预留适配器配置位<br/>本期未接入 · 不得虚构已上云"]
   LLM["大模型 / 智能体<br/>A2 明确禁止 · 架构上不调用"]
 
   V --> SPA
@@ -520,7 +520,7 @@ constructor(...) {
 | 样式 | 原生 CSS + CSS 变量 + media query 断点 | Tailwind / Sass / CSS-in-JS | 需构建链；`ui.test.mjs` 断言 `Microsoft YaHei` / `#eaf2fb` / `#1e4f86` 必须存在于 `styles.css` 源文本 | 一套代码适配 PC/移动 |
 | 认证会话 | 内存 `sessions` Map + 随 store 落盘、Bearer token、12h | JWT / Redis / cookie-session | 引入依赖；单进程本地运行无需分布式会话；v1 停用回收会话已被测试断言 | 单实例、无水平扩展 |
 | 通知推送 | 前端短轮询 `GET /api/notifications`（默认 5s） | SSE（`text/event-stream`）/ WebSocket(`ws`) | 需改造 `server/index.js` 的一次性 request→response 生命周期、连接管理、心跳与断线重连；零依赖下 WS 需自实现握手帧；本地低并发下 5s 延迟可接受 | 通知实时性要求 ≤5s、连接数 ≤50 |
-| 语音转文字 | 浏览器 Web Speech API（`webkitSpeechRecognition`）+ 手动输入降级 | 云端 ASR / Whisper / LLM | A2 明确禁止；需外部凭证与网络；成本与隐私不可控；方言支持【待确认 T-06】 | Chrome/Edge/Android 可用；Safari/FF 走降级 |
+| 语音转文字 | 浏览器 Web Speech API（`webkitSpeechRecognition`）+ 手动输入降级 | 云端 ASR / Whisper / LLM | A2 明确禁止；需外部凭证与网络；成本与隐私不可控；方言支持【已裁决 T-06】（采纳默认假设） | Chrome/Edge/Android 可用；Safari/FF 走降级 |
 | 在线客服 | 规则式工单 + 静态 FAQ 关键词匹配（`serviceChats` + `WAITING_HUMAN`） | LLM 智能体 / 第三方客服 SaaS | A2 明确禁止编排智能体；需外部调用与成本控制；零依赖可预测性优先 | 用户只要「在线客服浮窗」可收发 |
 | 文件上传 | **base64-in-JSON** + `/api/files/upload` 路径白名单放宽至 8MB（≈6MB 二进制） | multipart 自研解析器 / `formidable` | multipart 需自写边界解析（违背最小改动）、或引入 npm 依赖；base64 方案复用现有 `readBody` 的 `JSON.parse`，`engine.request()` 完全不改 | 单文件 ≤6MB、低频上传、本地磁盘 |
 | 文件下载 | `server/index.js` 二进制分流 + 引擎内部授权 + `safeStaticPath()` 二次校验 | 把 base64 塞进 `{ok,data}` JSON 返回 / 直链静态目录 | 大文件 JSON 膨胀 33% 且要整体驻留内存；直链静态目录会绕过权限校验（违反「下载 ⊆ 查看」） | 需按读矩阵逐次鉴权 |
@@ -544,13 +544,13 @@ constructor(...) {
 **否决方案 ③：接入真实对象存储 SDK + SSE 实时通知**
 - 收益：F-14 变成「真上云」、通知毫秒级。
 - 成本：真实云凭证/桶/区域未提供（Q-01 / T-01），D-07 明确「不得虚构已上云」；SDK 引入依赖；SSE 需把 `server/index.js` 从「一请求一响应」改造成长连接管理（心跳、断线、背压、连接表），并让 `engine.request()` 支持流式写出，改动面覆盖接入层与请求内核，回归风险高。
-- 结论：以 `BackupAdapter` 接口 + 本地真实落盘 + 配置位交付，保留未来一行替换的扩展点；通知用 5s 轮询，PM 的 AC-04 只要求「召唤能触发闪烁+铃声且仅投递指定成员」，不要求实时性。【待确认 T-07】
+- 结论：以 `BackupAdapter` 接口 + 本地真实落盘 + 配置位交付，保留未来一行替换的扩展点；通知用 5s 轮询，PM 的 AC-04 只要求「召唤能触发闪烁+铃声且仅投递指定成员」，不要求实时性。【已裁决 T-07】（采纳默认假设：5s 短轮询）
 
 ### 3.3 大模型调用：本期 N/A 与未来闸门
 
 **本期结论**：A2 / D-06 / 产品 §10 明确**不做 LLM 编排、不做服务端 ASR、不调 agent-app-engineer**；语音转文字是浏览器前端能力。因此**不存在模型调用的超时/重试/降级/成本控制需求**，架构上以「不引入任何外部 HTTP 客户端与模型 SDK」作为硬边界。
 
-**若未来引入（架构闸门，本期不实现）**：必须新增独立 `ModelAdapter`（可插拔、`timeout ≤ 8s`、指数退避重试 ≤2 次、熔断降级为规则式应答）、按 `traceId` 记录每次调用的 `promptTokens/completionTokens/估算费用` 到审计、设置日/月预算闸门（超限返回 429 `MODEL_BUDGET_EXCEEDED` 并降级）、密钥走环境变量而非 `store.json`、且**不得**让模型参与 §6 的权限判定与 §5.5 的封存清空决策（安全与合规动作必须确定性代码）。【待确认 T-08】
+**若未来引入（架构闸门，本期不实现）**：必须新增独立 `ModelAdapter`（可插拔、`timeout ≤ 8s`、指数退避重试 ≤2 次、熔断降级为规则式应答）、按 `traceId` 记录每次调用的 `promptTokens/completionTokens/估算费用` 到审计、设置日/月预算闸门（超限返回 429 `MODEL_BUDGET_EXCEEDED` 并降级）、密钥走环境变量而非 `store.json`、且**不得**让模型参与 §6 的权限判定与 §5.5 的封存清空决策（安全与合规动作必须确定性代码）。【已裁决 T-08】（本期禁止 LLM）
 
 ---
 
@@ -616,7 +616,7 @@ constructor(...) {
 
 ### 4.3 首页三入口 + 六角色入口（EP-01 ~ EP-06）
 
-> **验证入口设计口径（对齐 D-06 / Q-11）**：验证入口 = **「公司 Code + 项目组编号」双因子只读核验**，**不是登录、不发放会话、不替代 `/api/auth/login`、不返回任何业务资料**。核验通过仅发放 `portalTickets` 中一条短时效（默认 300s）只读票据，`scope=['PORTAL_GROUP_READONLY']`，仅可用于 `GET /api/portal/company-code` / `GET /api/portal/projects/search` / `GET /api/groups/{id}` 的**脱敏摘要**白名单；**任何业务端点、`/api/auth/*`、`/api/admin/*` 均不接受该票据**。公司 Code = 平台运营主体标识 + 项目组关联校验码（D-06）。【待确认 T-02：公司 Code 取值、是否需要第三因子访问口令、验证通过后前端跳转目标】
+> **验证入口设计口径（对齐 D-06 / Q-11）**：验证入口 = **「公司 Code + 项目组编号」双因子只读核验**，**不是登录、不发放会话、不替代 `/api/auth/login`、不返回任何业务资料**。核验通过仅发放 `portalTickets` 中一条短时效（默认 300s）只读票据，`scope=['PORTAL_GROUP_READONLY']`，仅可用于 `GET /api/portal/company-code` / `GET /api/portal/projects/search` / `GET /api/groups/{id}` 的**脱敏摘要**白名单；**任何业务端点、`/api/auth/*`、`/api/admin/*` 均不接受该票据**。公司 Code = 平台运营主体标识 + 项目组关联校验码（D-06）。【已裁决 T-02：公司 Code 校验 + 项目组编号双因子，shareToken 可选第三因子；不发放会话、不替代登录、不返回业务资料】
 
 | # | API | 方法 | 入参 | 出参 `data` | 权限 | 同步/异步 | 错误码 | 幂等 |
 |---|---|---|---|---|---|---|---|---|
@@ -640,7 +640,7 @@ constructor(...) {
 | EP-11 | `/api/health` | GET | — | v1 字段不变：`{ status:'UP', schemaVersion, users, projects }`；**追加** `groups:90`、`accounts:{owner:90,design:30,supervisor:30,supplier:25,contractor:25,admin:1,total:201}`、`archives`、`sealedPackages`、`backupAdapter:{provider,uploadedToCloud:false}` | 公开 | 同步 | — | — |
 | EP-12 | `/api/meta` | GET | — | v1 字段与长度不变（`roles.length===6`、`projectStates.length===5`）；**追加** `archiveTypes`(9)、`flowStages`(10 主步 + 12 子状态)、`groupCount:90`、`portalEntries` | 公开 | 同步 | — | — |
 
-> EP-11 / EP-12 只**追加键**，绝不可删改既有键或改变 `roles` / `projectStates` 数组长度（17 项回归断言）。`users` 字段仍为 v1 `d.users.length`（6），201 账号统计放 `accounts`，避免语义混淆【待确认 T-09】。
+> EP-11 / EP-12 只**追加键**，绝不可删改既有键或改变 `roles` / `projectStates` 数组长度（17 项回归断言）。`users` 字段仍为 v1 `d.users.length`（6），201 账号统计放 `accounts`，避免语义混淆【已裁决 T-09】（/api/health.users 保持 v1 语义=6；201 放 accounts）
 
 ### 4.5 项目组与人员搜索（EP-13 ~ EP-17，90 组分页口径）
 
@@ -829,7 +829,7 @@ interface BackupAdapter {
 // 本地模拟实现：真实写 backups/cloud-sim/<yyyy-mm-dd>/<key>，追加 backups/backup-index.jsonl
 // 配置位（环境变量 / store 配置键，不硬编码凭证）：
 //   BACKUP_ADAPTER=local-sim | s3 | oss | cos
-//   BACKUP_BUCKET / BACKUP_REGION / BACKUP_ENDPOINT   【待确认 T-01：真实凭证/桶/区域】
+//   BACKUP_BUCKET / BACKUP_REGION / BACKUP_ENDPOINT   【已裁决 T-01：本期不真实上云，provider:local-sim】
 // 所有返回体强制带 uploadedToCloud:false 与 provider:'local-sim'；禁止出现「已上云」表述
 // 备份失败不阻断主写入（沿用 store.js「备份失败不阻断」策略），但写 backupJobs 留痕并在 status 反映
 ```
@@ -986,7 +986,7 @@ interface BackupAdapter {
 | `directMessages` | data · v2 | `id, from, to, fromName, toName, projectId, content(masked), attachmentIds[], createdAt, readAt, traceId` | `idx.dmByParticipants: Map＜from\|to\|projectId, dm[]＞`；列表按 `from===me` 或 `to===me` 过滤 | 是（沿用 `messages` 脱敏分支） | **物理隔离**，不进 `messages`；append-only（仅 PATCH 标已读） |
 | `notifications` | data · v2 | `id, toUserId, type, title, body(masked), fromUserId, projectId, refId, flash, ring, createdAt, consumedAt` | `idx.notificationsByUser`；轮询按 `since` + `consumedAt` | 是（文本脱敏） | 前端 5s 轮询；`type=CALL` 同时 `flash+ring` |
 | `calls` | data · v2 | `id, from, to, projectId, kind, note, notificationId, createdAt` | `idx.callsByUser` | 否 | 仅本人收发可查 |
-| `serviceChats` | data · v2 | `id, ticketId, ownerId, role('USER'/'BOT'/'ADMIN'), content(masked), attachmentIds[], ruleKey?, createdAt` | `idx.chatByTicket` | 是（文本脱敏） | 规则式应答，无 LLM；工单 `status` 存 `serviceTickets`（或并入本集合首条）【待确认 T-11】 |
+| `serviceChats` | data · v2 | `id, ticketId, ownerId, role('USER'/'BOT'/'ADMIN'), content(masked), attachmentIds[], ruleKey?, createdAt` | `idx.chatByTicket` | 是（文本脱敏） | 规则式应答，无 LLM；工单 `status` 存 `serviceTickets`（或并入本集合首条）【已裁决 T-11】（客服工单并入 serviceChats） |
 | `flowStates` | data · v2 | `id, projectId, currentStage(WF_xx), currentOrder, percent, ownerPriceConfirmed:{by,at}, startReportId, updatedAt` | `idx.flowByProject` | 是（按 54 格裁剪产出物引用） | **仅存 12 个流程子状态**；组级主状态权威源是 `groups.groupStatus`（EP-86 推进）、`completedAt` 在 `groups` 上；v1 `projects.status` 仅作用于 2 条演示项目，**不作 90 组的扫描 / 计时源**（N-02） |
 | `flowSteps` | data · v2 | `id, projectId, stageKey, status, startedAt, completedAt, by, artifacts[], guardsChecked[], auditId, note` | `idx.flowStepsByProject` + 按 `createdAt` 排序 | 是 | 逐步流水，不可跳步（此处 `completedAt` 是流程步完成时间，**不是组级竣工时间**，不可混用） |
 | `quotes` | data · v2 | `id, projectId, from, toUserIds[], items:[{name,spec,unit,qty,unitPrice,note}], status, round, totalAmount?, ownerPriceConfirmed?, createdAt, finalizedAt` | `idx.quotesByProject` / `idx.quotesByParticipant` | **定向流程单据，不属于 `budget` 档案、不受 54 格读矩阵裁剪（Q-16 已裁决）**：`items[].unitPrice` 与 `totalAmount` 仅对「该报价单**指定收发双方** + 本组 OWNER + ADMIN」可见，非参与方 / 同组其他成员 / 跨组成员一律不下发；**金额裁剪不得调用 `canArchive(role,'budget')`**；`shapeRecord('quotes')` 只做手机号 / 证件号脱敏，**不做金额置空** | **完整清单（含单价）只留 `quotes` 定向上下文，不进 9 类档案库的 `documents`**（Q-16 显式修订 D-06 归类）；EP-46 `archiveRef` 仅写脱敏摘要；54 格矩阵一格不改 |
@@ -1027,7 +1027,7 @@ designatedMembers(PG-k) = {
 }
 ```
 
-**9 类档案演示数据**：每个项目组至少覆盖其角色可见的档案类型，全平台 9 类均有记录（含仅 ADMIN 可见的 `acceptance`），供 AC-06 的 54 格参数化测试直接断言【待确认 T-12：演示数据每类条数】。
+**9 类档案演示数据**：每个项目组至少覆盖其角色可见的档案类型，全平台 9 类均有记录（含仅 ADMIN 可见的 `acceptance`），供 AC-06 的 54 格参数化测试直接断言【已裁决 T-12：9 类每类至少 1 条，含仅 ADMIN 可见的 acceptance】。
 
 ### 5.3 运行时索引（不落盘，每次 load / reset / import / replace 后重建）
 
@@ -1275,7 +1275,7 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 | PC | `≥ 1025px`（AC-10 验证 `≥ 1280px`） | 侧栏 218px + 多列卡片 / `.chart-grid` | 常驻左侧栏（v1 既有） | 右下角固定气泡 | 完整表格 |
 
 - 保留 v1 CSS 变量与断言色值：`--blue-50:#eaf2fb`、`--blue-600:#1e4f86`、`Microsoft YaHei`（`ui.test.mjs` 断言源文本）。
-- `index.html` 已有 `＜meta name="viewport" content="width=device-width, initial-scale=1"＞`，不得删除；建议追加 `viewport-fit=cover` 处理刘海屏【待确认 T-14】。
+- `index.html` 已有 `＜meta name="viewport" content="width=device-width, initial-scale=1"＞`，不得删除；建议追加 `viewport-fit=cover` 处理刘海屏【已裁决 T-14：仅追加 viewport-fit=cover，不做 PWA】。
 - 新增媒体查询**只追加**，不改写既有规则，避免 6 项前端回归的 SVG / 文案断言受影响。
 
 ### 7.2 浏览器 / 视口兼容矩阵
@@ -1295,10 +1295,10 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 
 | 维度 | 目标 | 实现手段 | 验证方式 |
 |---|---|---|---|
-| **性能** | 首屏 FCP ≤ 1.0s（本机冷启动、零依赖资源 ≤ 300KB）；接口 P95 ≤ 50ms（本地单并发、store 常驻内存）；`GET /api/groups` 在 90 组满种子下 ≤ 30ms 且**分页切片**；20 并发无 5xx；附件上传 6MB ≤ 2s；归档/封存作业允许 ＞1s 但不占前台预算 | 运行时索引（§5.3）避免全表 `JSON.stringify` 扫描；「先按可见性收窄 → 再 `q` 过滤 → 再 `slice` 分页」；`JsonStore` 原子写 + 附件实体独立落盘（不进 `store.json`）；`fs.createReadStream` 流式下载；无构建链资源体积小 | qa-engineer 用 `node --test` + 原生 `fetch` 并发脚本测 P95 / 20 并发；`GET /api/groups?page=1&size=20` 断言 `items.length＜=20` 且 `total＜=90`；【待确认 T-15：压测机基线配置，本文不编造实测值】 |
+| **性能** | 首屏 FCP ≤ 1.0s（本机冷启动、零依赖资源 ≤ 300KB）；接口 P95 ≤ 50ms（本地单并发、store 常驻内存）；`GET /api/groups` 在 90 组满种子下 ≤ 30ms 且**分页切片**；20 并发无 5xx；附件上传 6MB ≤ 2s；归档/封存作业允许 ＞1s 但不占前台预算 | 运行时索引（§5.3）避免全表 `JSON.stringify` 扫描；「先按可见性收窄 → 再 `q` 过滤 → 再 `slice` 分页」；`JsonStore` 原子写 + 附件实体独立落盘（不进 `store.json`）；`fs.createReadStream` 流式下载；无构建链资源体积小 | qa-engineer 用 `node --test` + 原生 `fetch` 并发脚本测 P95 / 20 并发；`GET /api/groups?page=1&size=20` 断言 `items.length＜=20` 且 `total＜=90`；【已裁决 T-15：压测机基线配置，本文不编造实测值】 |
 | **可用性** | Web Speech 不支持/拒绝授权 → 手动输入且不阻断发送；断网/服务不可达 → 明确 toast 提示而非白屏；审计 fail-closed 时写操作 422 且读操作仍可用；备份适配器失败不阻断主写入；封存误操作可 `preview` dry-run 且在清空前中止 | A-09 能力守卫 + try/catch；前端 `api()` 统一 `catch` → toast「网络不可用，请检查本地服务」；`audit()` fail-closed 既有机制；`BackupAdapter.put()` 异常捕获并写 `backupJobs(ok:false)`；封存顺序事务（§5.5） | 兼容性测试模拟能力缺失；`audit-toggle(false)` 后断言 422 且 GET 仍 200；断网模拟；封存失败注入断言原集合未被清空 |
 | **安全** | 越权 0 漏放（54 格 23 个「无」格）；私信越界可见 0 条；注入 / XSS / 路径穿越 0 可利用；敏感字段入库+下发双打码；会话停用即时失效 | `authorizeV2` 统一收口 + `shapeRecord` 唯一边界；参数白名单 `pick()`（无 SQL/无 eval）；前端 `esc()` 转义 + `X-Content-Type-Options:nosniff`；下载 `safeStaticPath()` 二次校验 + `diskKey` 安全命名；`maskSensitive()` + `publicUser()`；`sessions` 停用回收；**D-09：类型级 403 / 实例级 404，先类型级再实例级** | AC-05 / AC-06 参数化越权（**23 个「无」格档案附件逐一断言 403**，含「先 ADMIN 同 id 读到 → 再业务角色被拒得 403」反向对照）；XSS 载荷断言被 `esc()`；`/%2e%2e%2f` 穿越断言 403/404；`GET /api/files/{他人id}/download`（类型级通过、实例不属本人）断言 **404**；脱敏断言（既有 17 项已覆盖） |
-| **成本** | 外部服务费用 = 0（无云、无 LLM、无 CDN、无 npm 付费依赖）；本地磁盘：演示数据 `store.json` ＜10MB（附件实体独立落盘）+ 附件/归档/封存/备份合计估计 ＜500MB | 零 npm 依赖；`LocalBackupAdapter` 本地模拟；附件实体不写 `store.json`；封存后清空原集合释放空间；`audit` 上限 500 条滚动、`idempotency` Map 定期清理（技术债 §8.4） | `package.json` `dependencies:{}` 断言；`du` 检查目录体积；`GET /api/archive/backup/status` 断言 `uploadedToCloud:false`（不虚构上云）；【待确认 T-01：若未来接真实对象存储/LLM，将产生按量费用，需另评估】 |
+| **成本** | 外部服务费用 = 0（无云、无 LLM、无 CDN、无 npm 付费依赖）；本地磁盘：演示数据 `store.json` ＜10MB（附件实体独立落盘）+ 附件/归档/封存/备份合计估计 ＜500MB | 零 npm 依赖；`LocalBackupAdapter` 本地模拟；附件实体不写 `store.json`；封存后清空原集合释放空间；`audit` 上限 500 条滚动、`idempotency` Map 定期清理（技术债 §8.4） | `package.json` `dependencies:{}` 断言；`du` 检查目录体积；`GET /api/archive/backup/status` 断言 `uploadedToCloud:false`（不虚构上云）；【已裁决 T-01：本期不真实上云（provider:local-sim）；未来接对象存储/LLM 另评估费用】 |
 
 ### 7.4 可观测性（traceId / 审计）
 
@@ -1392,7 +1392,7 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 
 ---
 
-## 9. 【待确认】事项的历史记录（已全部裁决）
+## 9. 裁决事项的历史记录（已全部裁决）
 
 > **本节不再是待办清单**：T-01~T-18 已由 `docs/phase1_decisions_20261205_v1.md`「T-xx 待定项主理人裁决」全部裁决，T-19 已由 Q-16/N-01 裁决，D-01 已补裁生效、N-03 已由 D-09 收口。下表「架构侧默认假设」与「裁决状态」列仅记录当时口径与最终索引，**实现与用例一律以裁决文件为准**；凡与裁决不一致处，裁决优先。编号 `T-xx` 与产品 `Q-xx` / 主理人 `D-xx` 的映射保留以备追溯。
 
@@ -1416,7 +1416,7 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 | T-16 | 是否新增 `Content-Security-Policy` 响应头 | §7.4 | 安全加固 / 前端内联脚本 | **本期不新增 CSP**（避免 `style-src` 误伤前端内联样式、破坏 6 项 UI 回归），登记为后续安全加固项；架构侧原「建议新增」表述作废 | **已裁决（T-16）** |
 | T-17 | 「10 主步 + 12 子状态」的正式文档表述 | Q-06 / **D-04 已裁决** | 交付方案措辞 | 按 D-04 双层口径，§4.9 已给映射表；仅需主理人在《项目交付方案》统一措辞，不需技术变更 | 主理人 |
 | T-18 | EP-06 / EP-17 / EP-30 / EP-66 四个「可选」端点是否纳入本期硬验收 | §4.13 | 工期 / 用例数 | **四个可选端点已裁决纳入本期**，不再作为可选；架构侧原「若不纳入则替代」表述作废 | **已裁决（T-18）** |
-| T-19 | 报价清单流程单据的 `unitPrice` / `totalAmount` 是否受 `budget` 读矩阵裁剪 | **Q-16 / N-01 已裁决**（`phase1_decisions_20261205_v1.md`） | S-05 / S-06、EP-45~48、54 格 | **已裁决，不再是待确认项（裁决优先于本文任何早期默认措辞）**：`quotes` 不受 54 格裁剪、不属于 `budget` 档案；单价仅「指定收发双方 + 本组 OWNER + ADMIN」可见；完整清单只留 `quotes` 定向上下文、**不进 9 类档案库 `documents`**；EP-46 `archiveRef` 仅脱敏摘要且禁含金额与收件人明细；`shapeRecord('quotes')` 只脱敏不置空；SUPPLIER/CONTRACTOR 仍不可读 `budget` 档案；**54 格矩阵一格不改**。本文 §5.1 / §4.9 / §6.4 / EP-46 已按裁决落地 | **已裁决（主理人）** |
+| T-19 | 报价清单流程单据的 `unitPrice` / `totalAmount` 是否受 `budget` 读矩阵裁剪 | **Q-16 / N-01 已裁决**（`phase1_decisions_20261205_v1.md`） | S-05 / S-06、EP-45~48、54 格 | **已裁决，不再是待办项（裁决优先于本文任何早期默认措辞）**：`quotes` 不受 54 格裁剪、不属于 `budget` 档案；单价仅「指定收发双方 + 本组 OWNER + ADMIN」可见；完整清单只留 `quotes` 定向上下文、**不进 9 类档案库 `documents`**；EP-46 `archiveRef` 仅脱敏摘要且禁含金额与收件人明细；`shapeRecord('quotes')` 只脱敏不置空；SUPPLIER/CONTRACTOR 仍不可读 `budget` 档案；**54 格矩阵一格不改**。本文 §5.1 / §4.9 / §6.4 / EP-46 已按裁决落地 | **已裁决（主理人）** |
 
 ---
 
@@ -1492,4 +1492,4 @@ export function canWriteArchive(role, type) { return canArchive(role,type) && AR
 
 > **交付声明**：本文逐条承接 `docs/需求纪要_20261205_v1.md` 第 1~15 条与 A1~A8，并以 `docs/phase1_decisions_20261205_v1.md` 为**唯一裁决索引**（D-01 已补裁采纳 A+、D-02~D-09 生效、Q-16/Q-17 补裁、T-01~T-18 全部裁决、A+ 接受条件）。§4 共 86 条 API 行（含 Q-17 落地的 EP-86 组级状态推进端点），覆盖主理人清单全部端点与文件边界冻结表；§2 明确「扩展既有 `/api/*`、不新增 `/api/v2/*` 前缀」及 17 项回归不可破坏清单。
 
-> 已按裁决完成三项收口：**Q-17/N-02**（封存以 90 个 `groups` 为扫描 / 计时 / 清空主体，`groups.completedAt` 为唯一判据，按 `projectId` 隔离清空、不动 L0 冻结集合与其它 89 组）、**Q-16/N-01**（`quotes` 为定向流程单据不受 54 格裁剪，完整清单不进 `documents`，EP-46 `archiveRef` 仅脱敏摘要，54 格一格不改）、**D-09/N-03**（越权码按权限层级二分：类型级 403 / 实例级 404，先类型级再实例级，R-13 对 23 个「无」格附件断言 403）。本文 §9 的【待确认 T-xx】与所有「裁决前默认」措辞均为架构侧历史默认假设的记录，**已全部裁决、不再是待办项**，实现与用例一律按裁决执行。未写代码、未改任何实现文件、未引入外部依赖；性能与工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。
+> 已按裁决完成三项收口：**Q-17/N-02**（封存以 90 个 `groups` 为扫描 / 计时 / 清空主体，`groups.completedAt` 为唯一判据，按 `projectId` 隔离清空、不动 L0 冻结集合与其它 89 组）、**Q-16/N-01**（`quotes` 为定向流程单据不受 54 格裁剪，完整清单不进 `documents`，EP-46 `archiveRef` 仅脱敏摘要，54 格一格不改）、**D-09/N-03**（越权码按权限层级二分：类型级 403 / 实例级 404，先类型级再实例级，R-13 对 23 个「无」格附件断言 403）。本文 §9 的【已裁决 T-xx】与所有「裁决前默认」措辞均为架构侧历史默认假设的记录，**已全部裁决、不再是待办项**，实现与用例一律按裁决执行。未写代码、未改任何实现文件、未引入外部依赖；性能与工期只给预算口径与相对顺序，不编造实测指标、不拍绝对日期。
