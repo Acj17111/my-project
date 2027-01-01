@@ -204,8 +204,8 @@ code {
 <thead><tr><th>项</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td>文档日期</td><td>2027-01-01</td></tr>
-<tr><td>变更提交</td><td><code>dd57e0d</code>（3 篇文档 × 4 件套 = 12 个文件）</td></tr>
-<tr><td>CI 报告</td><td><code>10aceb0</code>（补录 <code>dd57e0d</code>，六步核对全 PASS）</td></tr>
+<tr><td>变更提交</td><td><code>5cabaae</code>（3 篇文档 × 4 件套 + 本变更说明 4 件套 = 16 个文件）</td></tr>
+<tr><td>CI 报告</td><td><code>9807099</code>（补录 <code>5cabaae</code>，六步核对全 PASS）</td></tr>
 <tr><td>改动性质</td><td>纯措辞修改：共 3 处、每处只动 md 的 1 行；<strong>无代码 / 无逻辑 / 无排版改动</strong></td></tr>
 <tr><td>涉及文档</td><td><code>无障碍修复说明_表格滚动区域_20261209_v1</code>、<code>权限体系体检报告_20261207_v1</code>、<code>项目立项与实施流程规范_20261218_v1</code></td></tr>
 <tr><td>结论</td><td>3 处全部落地；四件套（md / docx / pdf / html）同步重生成；三份 PDF 页数 9 / 5 / 3 与改前一致，无重排</td></tr>
@@ -243,13 +243,13 @@ code {
 <table>
 <thead><tr><th>验证项</th><th>结果</th></tr></thead>
 <tbody>
-<tr><td>md 精确 diff</td><td>三份各 1 行替换，无附带行变动（<code>git show dd57e0d</code>）</td></tr>
-<tr><td>四件套同步</td><td>3 篇 ×（<code>.md</code> / <code>.docx</code> / <code>.pdf</code> / <code>output/md2docx/*.html</code>）= <strong>12 个文件</strong>同批入库</td></tr>
+<tr><td>md 精确 diff</td><td>三份各 1 行替换，无附带行变动（<code>git show 5cabaae</code>）</td></tr>
+<tr><td>四件套同步</td><td>3 篇 ×（<code>.md</code> / <code>.docx</code> / <code>.pdf</code> / <code>output/md2docx/*.html</code>）= <strong>12 个文件</strong>同批入库（<code>5cabaae</code> 另含本说明 4 件套，共 16 个）</td></tr>
 <tr><td>文本抽检</td><td>md / docx / pdf / html 四类产物均命中新表述（<code>边界说明</code> / <code>检查边界</code> / <code>范围、边界写死</code>）；旧词 <code>范围边界</code> / <code>范围与边界</code> 残留 <strong>0 处</strong></td></tr>
 <tr><td>页码定位</td><td>无障碍 PDF 第 6 页、体检报告第 4 页、立项规范第 2 页</td></tr>
-<tr><td>改前 / 改后页数</td><td><strong>9→9</strong> / <strong>5→5</strong> / <strong>3→3</strong>（用 <code>git show dd57e0d^:&lt;pdf&gt;</code> 取出改前版本逐份比对）→ 仅文本变化，未重排、未分页</td></tr>
+<tr><td>改前 / 改后页数</td><td><strong>9→9</strong> / <strong>5→5</strong> / <strong>3→3</strong>（用 <code>git show 5cabaae^:&lt;pdf&gt;</code> 取出改前版本逐份比对）→ 仅文本变化，未重排、未分页</td></tr>
 <tr><td>行尾约定</td><td><code>node scripts/check_eol_convention.mjs --strict</code> 全部符合 <code>.gitattributes</code></td></tr>
-<tr><td>提交链</td><td><code>dd57e0d</code> → CI <code>10aceb0</code>；推送后六步核对 7/7 PASS；后续提交（日志 <code>e3789fc</code>、CI <code>32c2f7c</code>）未再触碰这 3 篇</td></tr>
+<tr><td>提交链</td><td><code>5cabaae</code> → CI <code>9807099</code>；推送后六步核对 7/7 PASS；后续提交（日志 <code>09e98be</code>、CI <code>cad9439</code>）未再触碰这 3 篇</td></tr>
 </tbody></table>
 <h1 id="section-7">四、边界（本次不做的事）</h1>
 <ul><li>不动这 3 份文档的其它措辞、章节结构、编号；</li><li>不新增规则去全仓「统一改写」所有含「范围」「边界」并排的句子（本次只处理确认过的 3 处）；</li><li>不改生成器（md2docx / md2pdf）与任何代码。</li></ul>
