@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,29 +172,39 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">0. 结论摘要</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">1. 测试资产清单（本轮新增）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">2. 功能维</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">0. 结论摘要</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">1. 测试资产清单（本轮新增）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">2. 功能维</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-4">2.1 结果矩阵</a><span class="toc-pg">1</span></li>
 <li><a href="#section-5">2.2 硬指标与核心链路实测</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-6">3. 性能维（T-15：先报压测环境，再给实测值）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-7">4. 安全维</a><span class="toc-pg">1</span></li>
-<li><a href="#section-8">5. 兼容性维</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-6">3. 性能维（T-15：先报压测环境，再给实测值）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">4. 安全维</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">5. 兼容性维</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-9">5.1 Node 版本依赖清单（实测环境 v22.22.2，package.json engines ≥18）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">5.2 前端能力守卫降级路径清单（静态核查 public/app.js）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">5.3 局限声明</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-12">6. 用户体验维（静态走查）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-12">6. 用户体验维（静态走查）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-13">6.1 客服浮窗 7 项能力逐条核对（第 8 条 / AC-04，六角色一致不裁剪）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">6.2 首页三入口与六角色落地</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-15">7. 实测发现闭环记录（首轮登记 4 项，本轮全部闭环）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-16">8. 已知风险与【待确认】清单（自 docs/phase1_decisions_20261205_v1.md 摘录登记）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">9. 结论</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-15">7. 实测发现闭环记录（首轮登记 4 项，本轮全部闭环）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-16">8. 已知风险与【待确认】清单（自 docs/phase1_decisions_20261205_v1.md 摘录登记）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">9. 结论</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -343,7 +353,7 @@ npm test                                    # 55 项（17 既有 + 1 perf + 37 �
 <table>
 <thead><tr><th>编号</th><th>级别</th><th>首轮现象</th><th>状态</th><th>修复与验证证据</th></tr></thead>
 <tbody>
-<tr><td>QA-F01</td><td>P2（口径分歧，非代码缺陷）</td><td>D-10 第 1/2 条「断言唯一使用 groups.completedAt」与第 3 条「flowStates 仅作 fallback（防旧数据）」表述张力，纯 flowStates-only 组是否进候选待裁决</td><td><strong>已裁决</strong>：D-10 第 5 点（裁决文件已补充）——fallback 保留为特性（EP-86 双写上线前存量数据兜底），断言维持现状。<code>test_seal_v2</code> 三分支口径落地：① groups 满 3 月 → 进候选；② groups 空 + flowStates 满 3 月 → 仍进候选（fallback 正向）；③ 双无 → 不入候选；另保留冲突样例（groups 未满期 + flowStates 满 3 月 → 不扫出）证明主源优先，全部通过</td><td>test_seal_v2 #1/#2/#3</td></tr>
+<tr><td>QA-F01</td><td>P2（口径分歧，非代码缺陷）</td><td>D-10 第 1/2 条「断言唯一使用 groups.completedAt」与第 3 条「flowStates 仅作 fallback（防旧数据）」表述张力，纯 flowStates-only 组是否进候选 → <strong>已裁决</strong>（见第 5 列结论）</td><td><strong>已裁决</strong>：D-10 第 5 点（裁决文件已补充）——fallback 保留为特性（EP-86 双写上线前存量数据兜底），断言维持现状。<code>test_seal_v2</code> 三分支口径落地：① groups 满 3 月 → 进候选；② groups 空 + flowStates 满 3 月 → 仍进候选（fallback 正向）；③ 双无 → 不入候选；另保留冲突样例（groups 未满期 + flowStates 满 3 月 → 不扫出）证明主源优先，全部通过</td><td>test_seal_v2 #1/#2/#3</td></tr>
 <tr><td>QA-F02</td><td>P2</td><td><code>serviceChats</code> 落库行不带 <code>projectId</code>，封存清单含该集合但按 projectId 过滤永远清不掉 → 客服工单不计入封存包</td><td><strong>已修复 + 已验证</strong>：engine.js <code>/api/service/chat</code> msg/bot 两行均补 <code>projectId</code>（:915-926）；无 projectId 的存量行不强行补、封存自然跳过（不误清）；<code>typeCounts</code> 仅统计 9 类档案的既有 schema 语义未变。验证：<code>test_seal_v2</code> 封存事务断言 countsBefore.serviceChats===2（msg+bot）、<code>cleared.serviceChats===2</code>、manifest.collections.serviceChats 计入封存包、封存后该组工单清空且不串组（注：test_seal_v2.mjs:139-141 的断言翻转 0→2 由 backend 经主理人授权修改，QA 复核确认）；另 backend 证据脚本 verify_qa_fixes 22/22</td><td>test_seal_v2 #5；verify_qa_fixes</td></tr>
 <tr><td>QA-F03</td><td>P3</td><td><code>/api/archive/daily</code> 409 幂等拒绝依赖运行时索引 <code>idx.dailyByProjectDate</code> 且写后不重建 → 同进程第二次显式归档返回 200 而非 409</td><td><strong>已修复 + 已验证</strong>：判定改为直接扫 <code>dailyArchives</code> 集合（engine.js:1082-1084）。验证：<code>test_misc_v2</code> 重复归档断言收紧为<strong>严格 409 <code>DAILY_ARCHIVE_EXISTS</code></strong>（不再接受 200）并跑通；性能复测 409 路径 P95=2.6ms 无回退（见 §3）</td><td>test_misc_v2 #1；perf_v2</td></tr>
 <tr><td>QA-F04</td><td>P3</td><td>HTTP 层 8MB 请求体提前 413 后未消费的 body 使 keep-alive 连接失效，同连接下一请求 ECONNRESET</td><td><strong>已修复 + 已验证</strong>：413 响应声明 <code>Connection: close</code> 并在响应刷出后销毁连接（server/index.js:141-155）。验证：<code>test_misc_v2</code> 断言 413 响应头含 <code>connection: close</code>，且 <strong>413 之后同客户端下一请求正常返回 404 业务响应（不再 ECONNRESET）</strong>；原「用例编排规避」注释已移除</td><td>test_misc_v2 #6</td></tr>

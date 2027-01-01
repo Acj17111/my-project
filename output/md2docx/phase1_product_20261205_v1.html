@@ -84,8 +84,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,73 +172,86 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">0. 阅读指引与需求追溯</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">0. 阅读指引与需求追溯</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">0.1 编号体系（供跨阶段引用）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-3">0.2 需求条目 → 功能 → 验收 追溯表（证明不缩减任何一条用户需求）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-4">1. 项目定义与成功标准</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-4">1. 项目定义与成功标准</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-5">1.1 一句话项目定义</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">1.2 问题定义（5 问法收敛）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">1.3 成功标准（可度量，北极星 + 过程指标）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-8">2. 场景定义与六类用户画像</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-8">2. 场景定义与六类用户画像</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-9">2.1 核心场景（3 个）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-10">2.2 六类用户画像</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">2.3 用户故事地图（关键 Must 故事）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-12">3. 功能范围（F-xx）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-12">3. 功能范围（F-xx）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-13">3.1 MVP / 本期必做（V2.0，覆盖第 3~15 条全部）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-14">3.2 后续迭代（V2.1+，非本期用户要求，产品侧建议，不进本期验收）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-15">3.3 本期不做（Out of Scope，含代价说明）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-16">4. 90 项目组与账号池口径（确定数字 + 分配规则）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-16">4. 90 项目组与账号池口径（确定数字 + 分配规则）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-17">4.1 确定数字</a><span class="toc-pg">1</span></li>
 <li><a href="#section-18">4.2 分配规则：每组「指定成员」如何表示</a><span class="toc-pg">1</span></li>
 <li><a href="#section-19">4.3 「仅与本项目组指定成员协作」如何判定（判定链，服务端唯一边界）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-20">4.4 边界澄清：账号跨组复用 ≠ 跨组可见（易错点，供 Phase 2/3 重点核对）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-21">5. 角色权限矩阵（本轮最关键交付 · 硬约束）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-21">5. 角色权限矩阵（本轮最关键交付 · 硬约束）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-22">5.1 9 类档案资源 key 命名建议（RK）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-23">5.2 9 类档案 × 6 角色「读」矩阵（严格按纪要第 14 条，禁止放宽）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-24">5.3 「写 / 产出」权限：冲突、默认假设与待裁决</a><span class="toc-pg">1</span></li>
+<li><a href="#section-24">5.3 「写 / 产出」权限：冲突、默认假设与裁决结论</a><span class="toc-pg">1</span></li>
 <li><a href="#section-25">5.4 业务流程各步骤「谁可发起 / 谁可审批 / 谁可查看」矩阵</a><span class="toc-pg">1</span></li>
 <li><a href="#section-26">5.5 v1 口径 → v2 口径 变更点（对照 shared/auth.js 的 MATRIX，供架构师裁决兼容策略）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-27">5.6 兼容策略方向（交 system-architect 裁决，产品侧仅列约束与影响，不做选型）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-28">6. 业务流程（第 13 条）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-28">6. 业务流程（第 13 条）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-29">6.0 口径对齐说明：「12 步」与纪要 10 个编号步骤</a><span class="toc-pg">1</span></li>
 <li><a href="#section-30">6.1 阶段划分与 12 节点拆解表</a><span class="toc-pg">1</span></li>
 <li><a href="#section-31">6.2 流程状态枚举建议（两层，不破坏既有状态机）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-32">6.3 顺序约束与硬门禁（C-x）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-33">6.4 竣工三个月封存流程衔接（第 12 条 / A7）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-34">7. 优先级（MoSCoW + RICE）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-34">7. 优先级（MoSCoW + RICE）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-35">7.1 MoSCoW 四象限</a><span class="toc-pg">1</span></li>
 <li><a href="#section-36">7.2 RICE 打分（关键项排序，相对量纲）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-37">8. 可度量验收标准（AC-xx）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-38">9. 指标与埋点</a><span class="toc-pg">1</span></li>
-<li><a href="#section-39">10. 人机边界（A2：本项目不涉及智能体）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-40">11. 【待确认】清单（逐条：影响面 + 默认假设）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-37">8. 可度量验收标准（AC-xx）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-38">9. 指标与埋点</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-39">10. 人机边界（A2：本项目不涉及智能体）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-40">11. 【待确认】清单（逐条：影响面 + 默认假设）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-41">11.0 Phase 1 裁决同步（优先于下表「默认假设」列）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-42">12. 裁决闭环与架构对齐核对（v1.1）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-42">12. 裁决闭环与架构对齐核对（v1.1）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-43">12.1 原 7 项冲突点已闭环（docs/phase1_decisions_20261205_v1.md D-02~D-08 生效）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-44">12.2 本轮新发现：需主理人裁决 / 架构师 Phase 2 开工前修正（3 项）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-45">12.3 与 docs/phase1_architecture_20261205_v1.md 对齐核对结论（10 条）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-46">12.4 AC-03 端点口径修订（应 system-architect 请求）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-47">12.5 D-01（A+）产品侧接受条件 与 二轮核对遗留</a><span class="toc-pg">1</span></li>
-</ol></li>
+</ol>
+</li>
 </ol>
 </nav>
 </section>
@@ -433,7 +446,7 @@ designatedMembers(PG-k) = {<br>  ownerId:       OWN-k,                          
 <ul><li>业主「项目合同、材料合同、劳务协议、图纸、资料、预算、结算、维保」= 8 类 <code>r</code>，<strong>唯独无 <code>acceptance</code></strong> ✅</li><li>设计「图纸、资料、预算」= <code>drawings</code>/<code>documents</code>/<code>budget</code> 3 类 <code>r</code> ✅</li><li>监理「图纸、资料、维保」= <code>drawings</code>/<code>documents</code>/<code>warranty</code> 3 类 <code>r</code> ✅</li><li>材料供应「材料合同、图纸、资料、结算」= <code>material_contract</code>/<code>drawings</code>/<code>documents</code>/<code>settlement</code> 4 类 <code>r</code> ✅</li><li>施工人员「劳务协议、图纸、资料、结算」= <code>labor_agreement</code>/<code>drawings</code>/<code>documents</code>/<code>settlement</code> 4 类 <code>r</code> ✅</li><li>管理员「全部资料与全部流程」= 9 类全 <code>r</code> + 全流程可见 ✅</li></ul>
 <p><strong>硬约束要点（请 Phase 2/3 逐格实现与断言）</strong>：</p>
 <ol><li>共 <strong>9 × 6 = 54 格</strong>，其中 <code>r</code> = 31 格、<code>—</code> = 23 格；每个 <code>—</code> 格发起的读取/下载/搜索必须返回 403 <code>PERMISSION_DENIED</code>，且<strong>响应体不得包含该档案任何字段</strong>（前端隐藏只是体验层，服务端 <code>shapeRecord</code> 是唯一安全边界，既有契约）。</li><li><strong><code>acceptance</code> 竣工验收单仅 ADMIN 可读</strong>，5 个业务角色全部为 <code>—</code>。这是全表最易被「业务上应该给业主看」而误放宽的一格，<strong>不得放宽</strong>（Q-05）。</li><li><strong>流程参与 ≠ 资料可见</strong>：某角色即使参与了某流程步骤（如监理审核材料计划），也不能因此获得 <code>budget</code>/<code>settlement</code>/合同的查看权；第 6.4 节流程矩阵的「可查看」列已按本矩阵裁剪。</li><li>下载（F-09）、人员搜索（F-10）、归档件访问（F-13/F-15）均<strong>继承本读矩阵</strong>（能下载 ⊆ 能查看）。</li></ol>
-<h2 id="section-24">5.3 「写 / 产出」权限：冲突、默认假设与待裁决</h2>
+<h2 id="section-24">5.3 「写 / 产出」权限：冲突、默认假设与裁决结论</h2>
 <p><strong>冲突事实</strong>：纪要第 14 条只定义了「可查看资料」（读），<strong>未定义任何写权限</strong>；但第 13 条流程要求大量产出物（预算表、报价清单、合同协议、结算、施工计划、开工报告、9 类档案入库）。二者存在口径缺口。</p>
 <p><strong>产品侧默认假设（不放宽任何读边界）</strong>：</p>
 <ul><li><strong>W1</strong>：ADMIN 对 9 类档案具备读/写；</li><li><strong>W2</strong>：<strong>写 ⊆ 读</strong> —— 任何角色不得写入/新建自己「读 = 无」的档案（例如材料供应商不得写 <code>labor_agreement</code>，施工人员不得写 <code>material_contract</code>，任何业务角色不得写 <code>acceptance</code>）；</li><li><strong>W3</strong>：业务角色的写限定为「该档案的业务归口角色 + 本项目组 <code>designatedMembers</code> 成员 + 携带正确 <code>projectId</code>」三者同时成立，服务端校验；</li><li><strong>W4</strong>：写操作全部走既有的幂等 <code>Idempotency-Key</code> + 审计 fail-closed 契约，不新开旁路；</li><li><strong>W5</strong>：<code>acceptance</code> 的生成/签署归 ADMIN 域或流程自动归档，业务角色只见「项目已竣工」状态、不见单据。</li></ul>
@@ -470,7 +483,7 @@ designatedMembers(PG-k) = {<br>  ownerId:       OWN-k,                          
 <tr><td>V-08</td><td><strong><code>messages</code> 语义根本改变</strong></td><td>按 <code>projectId</code> 广播式，几乎所有角色 <code>rw</code>，同项目可见</td><td>定向 <code>toUserId</code> 单向、仅收发双方可见、屏蔽第三方/跨组/管理员普通列表（A8）</td><td><strong>语义级，权限位无法表达</strong></td></tr>
 <tr><td>V-09</td><td>可见范围判定维度</td><td><code>visibleProjects()</code> 按 <code>user.projectIds</code> 过滤（用户被分配的项目）</td><td>需引入 <code>designatedMembers(projectId)</code> 并做「同组上下文」判定（第 15 条）</td><td>判定维度细化</td></tr>
 <tr><td>V-10</td><td>字段裁剪规则</td><td><code>shapeRecord</code> 按 4 个旧资源裁剪（<code>customers</code> 打码、<code>budgets</code> 隐藏金额、<code>materials</code> 隐藏单价、<code>messages</code> 脱敏）</td><td>需按 9 类档案重写裁剪；<code>messages</code> 增加 <code>from/to</code> 隔离硬判定</td><td>需重写</td></tr>
-<tr><td>V-11</td><td>写权限方向</td><td>业务角色对 <code>changes</code>/<code>materials</code>/<code>progress</code>/<code>messages</code> 多有 <code>w</code></td><td>用户口径只定义「查看」，写被极大收紧（见 5.3）</td><td>收紧 + 待裁决</td></tr>
+<tr><td>V-11</td><td>写权限方向</td><td>业务角色对 <code>changes</code>/<code>materials</code>/<code>progress</code>/<code>messages</code> 多有 <code>w</code></td><td>用户口径只定义「查看」，写被极大收紧（见 5.3）</td><td>收紧 + <strong>已裁决</strong>（D-02 写权限 W1~W5 + T-13）</td></tr>
 <tr><td>V-12</td><td>管理员边界</td><td><code>ADMIN</code> 恒 <code>true</code>（可读写一切，含消息）</td><td>管理员「全部资料与全部流程」，但<strong>普通私信列表不可见他人消息</strong>（A8）</td><td>需新增例外</td></tr>
 </tbody></table>
 <p class="quote"><strong>给 system-architect 的关键结论</strong>：这不是「把 MATRIX 里 8 个 key 改成 9 个」的改名任务，而是<strong>资源模型 + 可见性判定 + 消息语义 + 字段裁剪</strong>四处的语义级变更；尤其 V-03（acceptance 仅 ADMIN）、V-08（定向消息）、V-09（同组上下文隔离）、V-12（管理员私信例外）无法用旧 <code>can()</code> 的二维权限位表达，须在设计层单独处理。既有 17 项回归对旧端点的断言须保持全绿。</p>
@@ -618,7 +631,7 @@ designatedMembers(PG-k) = {<br>  ownerId:       OWN-k,                          
 <tr><td><strong>Q-01</strong></td><td>真实云对象存储凭证 / 桶 / 区域未提供</td><td>A4</td><td>F-14「云端备份」能否真实上云；AC-07 判据</td><td>按可插拔适配器交付：本地归档<strong>真实落盘</strong> + 云适配层接口 + 本地模拟实现 + 配置位；UI/文档明示「未真实上云」，验收只验调用留痕，<strong>不虚构已上云</strong></td></tr>
 <tr><td><strong>Q-02</strong></td><td>上线时间 / 团队规模 / 预算 / 合规等级未提供</td><td>A6</td><td>里程碑、合规项、绝对日期</td><td>按「1 名全栈 + 1 名测试」给<strong>相对里程碑</strong>：M1 需求/架构 → M2 数据/后端/前端 → M3 五维测试 → M4 交付汇编；<strong>不拍绝对日期</strong>；合规延续既有基线（脱敏、审计 fail-closed、准入审核），不引入外部合规认证</td></tr>
 <tr><td><strong>Q-03</strong></td><td>业主/设计/监理账号数由 Phase 1 给出；管理员内置</td><td>A5</td><td>种子数据、越权判定、演示覆盖</td><td>业主 90（1 组 1 业主，假设不跨组）、设计 30、监理 30、管理员 1 内置；材料 25 / 施工 25 硬指标不变；若存在「一业主多工地」需改 1:N 并重定 <code>projectIds</code></td></tr>
-<tr><td><strong>Q-04</strong></td><td>第 14 条只定义「查看/读」，未定义「写/产出」；与第 13 条大量产出物冲突</td><td>纪要 14 vs 13</td><td>写权限矩阵、流程产出归属、S-05~S-10 可执行性</td><td>按 5.3 的 W1~W5：ADMIN 读写全部；<strong>写 ⊆ 读</strong>；业务角色写限「归口角色 + 本组指定成员 + 正确 projectId」；<strong>不放宽任何「无」格</strong>；保持可配置待裁决</td></tr>
+<tr><td><strong>Q-04</strong></td><td>第 14 条只定义「查看/读」，未定义「写/产出」；与第 13 条大量产出物冲突</td><td>纪要 14 vs 13</td><td>写权限矩阵、流程产出归属、S-05~S-10 可执行性</td><td>按 5.3 的 W1~W5：ADMIN 读写全部；<strong>写 ⊆ 读</strong>；业务角色写限「归口角色 + 本组指定成员 + 正确 projectId」；<strong>不放宽任何「无」格</strong>；保持可配置 + <strong>已裁决</strong>（D-02 写权限 W1~W5 + T-13）</td></tr>
 <tr><td><strong>Q-05</strong></td><td>竣工验收单 <code>acceptance</code> 未授予任何业务角色</td><td>纪要 14</td><td>竣工验收单由谁录入/谁能看、竣工确认由谁做</td><td><strong>仅 ADMIN 可读可写，5 类业务角色一律「无」，不放宽</strong>；生成/签署归 ADMIN 域或流程自动归档；业务角色只见「已竣工」状态不见单据；需用户变更口径才调整</td></tr>
 <tr><td><strong>Q-06</strong></td><td>「12 步」(主理人任务书) vs 纪要第 13 条 10 个编号步骤</td><td>任务书 vs 纪要 13</td><td>流程节点数、状态枚举、验收用例数</td><td>以<strong>权威纪要 10 个主步骤为准逐条不缩减</strong>；S-04/S-06 复合动作展开为 12 个可验收子状态 WF_01~WF_12 对齐「12 步」；是否正式重排为 12 主步请主理人裁决</td></tr>
 <tr><td><strong>Q-07</strong></td><td>「每组指定成员」的构成与数量未给定</td><td>纪要 15 / A5</td><td>种子数据、人员搜索候选集、AC-03/AC-05 断言</td><td>每组 1 业主 + 1 设计 + 1 监理 + 2 材料供应 + 2 施工人员 = 7 名；取模轮转、<strong>显式落盘</strong> <code>designatedMembers</code>；管理员不进普通协作成员表</td></tr>
@@ -627,7 +640,7 @@ designatedMembers(PG-k) = {<br>  ownerId:       OWN-k,                          
 <tr><td><strong>Q-10</strong></td><td>语音转文字浏览器兼容 / 方言</td><td>A2</td><td>兼容性维度、AC-04</td><td>用 Web Speech API；不支持或拒绝授权 → 降级手动文字输入、不阻断；<strong>不引入服务端 ASR / LLM</strong></td></tr>
 <tr><td><strong>Q-11</strong></td><td>首页「公司 Code」与「验证入口」的具体语义未定义</td><td>纪要 3</td><td>首页交互与 AC-02</td><td><strong>默认假设</strong>：公司 Code = 平台/企业标识只读展示（可复制）；项目搜索入口按项目 code/name 检索且受权限与指定成员约束；验证入口 = 只读分享链接/凭证校验入口（复用 v1 <code>share</code> 能力）。<strong>此为假设，需产品/主理人确认</strong>，不拍板</td></tr>
 <tr><td><strong>Q-12</strong></td><td>双端「覆盖」的深度（响应式 vs 独立应用）</td><td>A3 / 纪要 2</td><td>交付形态</td><td>依 A3：一套响应式单页适配 PC + 移动；不产出独立移动 App / 小程序</td></tr>
-<tr><td><strong>Q-13</strong></td><td>工程量报价清单（S-05）的档案归类未定</td><td>纪要 13</td><td>归档归类、读矩阵适用</td><td>默认作为<strong>定向消息附件/流程件</strong>处理，隔离优先于档案读矩阵；是否另归 <code>budget</code> 派生件或 <code>documents</code> 待裁决（不得因此放宽可见范围）</td></tr>
+<tr><td><strong>Q-13</strong></td><td>工程量报价清单（S-05）的档案归类未定</td><td>纪要 13</td><td>归档归类、读矩阵适用</td><td>默认作为<strong>定向消息附件/流程件</strong>处理，隔离优先于档案读矩阵；是否另归 <code>budget</code> 派生件或 <code>documents</code> → <strong>已裁决</strong>（Q-16 / N-01：报价清单是定向流程单据，不是 <code>budget</code> 档案；完整清单不进 <code>documents</code>；不得因此放宽可见范围）</td></tr>
 <tr><td><strong>Q-14</strong></td><td>S-08/S-09/S-10 的「发起角色」用户未指定</td><td>纪要 13</td><td>流程矩阵可发起列、AC-09</td><td>默认：S-08 施工计划/方案由 CONTRACTOR（或 DESIGN 协同）发起、SUPERVISOR/ADMIN 审；S-09 由 CONTRACTOR/SUPPLIER 发起；S-10 由 CONTRACTOR/ADMIN 汇总、ADMIN 推进状态。<strong>「可查看」列不受此假设影响</strong>，仍由第 14 条决定</td></tr>
 <tr><td><strong>Q-15</strong></td><td>v1→v2 兼容策略方向选择</td><td>5.5 / 5.6</td><td>数据模型、回归断言、联调量</td><td><strong>system-architect 已给出 A+ 建议</strong>（双层并存 + 物理隔离 + 统一判定收口，否决替换+映射），已提交主理人补裁 D-01；补裁前按 A+ 开工。产品侧只锁定 5.6 末尾 5 条不可让渡约束，不做技术选型；接受条件见 12.5</td></tr>
 <tr><td><strong>Q-16</strong></td><td><strong>报价清单（S-05）的金额 / 单价字段是否按 <code>budget</code> 读矩阵裁剪</strong></td><td>纪要 13(S-05/S-06) + 14、D-06、架构 §5.1 <code>quotes</code> 备注 vs EP-45~48</td><td>架构 §5.1 写「<code>quotes</code> 金额按 <code>budget</code> 读矩阵裁剪」，但 SUPPLIER/CONTRACTOR 对 <code>budget</code> 为「无」→ 若真裁剪，<strong>被指定的收件人读不到 <code>unitPrice</code>，S-05 报价清单与 S-06 议价 / 报价确定无法执行</strong>；且 EP-45 权限是「仅发送方 / 被指定收件方 / ADMIN / OWNER」、EP-48 允许 SUPPLIER/CONTRACTOR 传 <code>unitPrice</code> 议价，与 §5.1 备注自相矛盾</td><td><strong>产品侧立场</strong>：第 14 条约束的是「9 类档案中 <code>budget</code> 工程预算档案」的<strong>按角色静态可见范围</strong>；报价清单是定向发送给<strong>指定</strong>收件人的流程单据（D-06 归 <code>documents</code>），可见性由「定向收件人 + 本组上下文」（第 9/15 条）判定，<strong>工程量与单价不得对收件人置 null</strong>。未被指定的 SUPPLIER/CONTRACTOR 仍不得通过档案库读 <code>budget</code> 档案，两者不矛盾。请主理人裁决，并请 system-architect 修正 §5.1 备注与 EP-45~48 口径差异</td></tr>
