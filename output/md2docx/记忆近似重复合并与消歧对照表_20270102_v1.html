@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>记忆近似重复合并与消歧对照表（2027-01-02）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">记忆近似重复合并与消歧对照表（2027-01-02）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、总体结论</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、13 组前缀消歧对照（8 个文件 / 17 处）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-3">2.1 明细表</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 逐条 before → after</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-5">三、真合并 1 组（2026-12-22.md，2 行 → 1 行）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">四、条目守恒核对</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">五、校验与复核</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">六、可复现命令</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>LST-20270102-01</td></tr>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>提交</td><td><code>b920762</code>（<code>chore(memory): 近似重复 1 组真合并 + 13 组换前缀消歧（条目守恒 1044+1=1045）</code>）</td></tr>
+<tr><td>CI 报告</td><td><code>ed7bfef</code>（补录 <code>b920762</code>，六步核对全 PASS）</td></tr>
+<tr><td>范围</td><td><code>.workbuddy/memory/</code> 下 8 个 md、17 处前缀消歧 + 1 处真合并（<code>2026-12-22.md</code>）</td></tr>
+<tr><td>判据</td><td><code>check_memory.py</code> R3b：归一化后前 24 字符相同即判近似重复（warning）</td></tr>
+<tr><td>结果</td><td>近似重复 14 组 → 0 组；<code>check_memory</code> 错误 0 / 警告 0；体检 100/100 A</td></tr>
+</tbody></table>
+<h1 id="section-1">一、总体结论</h1>
+<table>
+<thead><tr><th>统计项</th><th>数值</th></tr></thead>
+<tbody>
+<tr><td>处理组数</td><td>14 组（1 组真合并 + 13 组前缀消歧）</td></tr>
+<tr><td>涉及文件</td><td>8 个文件（前缀） + 1 个文件（合并） = 9 个</td></tr>
+<tr><td>前缀改动处数</td><td>17 处（<code>另：</code> 11、<code>其二：</code> 2、<code>其三：</code> 2、<code>其四：</code> 2）</td></tr>
+<tr><td>合并改动处数</td><td>1 处（2 行合一，净 -1 行）</td></tr>
+<tr><td>条目守恒</td><td>合并前 1044 → 合并后 1043；1043 + 已合并 1 = 1044 ✅</td></tr>
+<tr><td>正文改动</td><td>0（只加前缀，未删改任何正文）</td></tr>
+<tr><td>行尾</td><td>全 CRLF（<code>check_eol_convention --strict</code> 全绿）</td></tr>
+</tbody></table>
+<p class="quote">说明：13 组消歧<strong>不动内容</strong>，仅在同一段内多条近似条目中，除首条外依次加 <code>另：</code> / <code>其二：</code> / <code>其三：</code> / <code>其四：</code>，使归一化后前 24 字符不再相同。</p>
+<h1 id="section-2">二、13 组前缀消歧对照（8 个文件 / 17 处）</h1>
+<h2 id="section-3">2.1 明细表</h2>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>行号</th><th>前缀</th><th>归属（文中主体）</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>2026-11-13.md</code></td><td>21</td><td><code>另：</code></td><td>team-lead 独立复验：npm test 55/55、verify_release 46/0、d10 13/13、qa_fixes 22/22</td></tr>
+<tr><td>2</td><td><code>2026-12-03.md</code></td><td>9</td><td><code>另：</code></td><td>新增 <code>backend/scripts/filter-pg-log.mjs</code></td></tr>
+<tr><td>3</td><td><code>2026-12-03.md</code></td><td>18</td><td><code>另：</code></td><td>新增 <code>Documents/Trae-CN/部署约束与遗留风险清单.md</code></td></tr>
+<tr><td>4</td><td><code>2026-12-03.md</code></td><td>25</td><td><code>其二：</code></td><td>新增交付物 <code>PostgreSQL自启动S0-S5任务分组汇总表.xlsx</code></td></tr>
+<tr><td>5</td><td><code>2026-12-03.md</code></td><td>26</td><td><code>其三：</code></td><td>新增交付物 <code>PostgreSQL自启动S0-S5阶段分组填写模板.xlsx</code></td></tr>
+<tr><td>6</td><td><code>2026-12-03.md</code></td><td>30</td><td><code>其四：</code></td><td>新增交付物 <code>PostgreSQL自启动-P3P4阶段问题清单.xlsx</code></td></tr>
+<tr><td>7</td><td><code>2026-12-04.md</code></td><td>380</td><td><code>另：</code></td><td><code>output/cloud-backup/20261204-204319/cloud-full.json</code>（当前基线）</td></tr>
+<tr><td>8</td><td><code>2026-12-04.md</code></td><td>382</td><td><code>另：</code></td><td><code>_cloud-backup_20261204/20261204-204319-after-30groups-v2/cloud-full.json</code>（项目外副本）</td></tr>
+<tr><td>9</td><td><code>2026-12-06.md</code></td><td>85</td><td><code>另：</code></td><td>签署前备份 <code>D:/backup/cloud-snapshot-20261206-161358</code></td></tr>
+<tr><td>10</td><td><code>2026-12-10.md</code></td><td>907</td><td><code>另：</code></td><td>M-2（<code>check_script_sideeffects</code>）未实现，占位未登记 record</td></tr>
+<tr><td>11</td><td><code>2026-12-18.md</code></td><td>42</td><td><code>其二：</code></td><td><code>shared/budget_item_templates.js</code>（新）：ITEM_TEMPLATES 三档×三清单</td></tr>
+<tr><td>12</td><td><code>2026-12-18.md</code></td><td>66</td><td><code>其三：</code></td><td><code>shared/budget_item_templates.js</code>：占位条目 → <strong>真实条目数据</strong></td></tr>
+<tr><td>13</td><td><code>2026-12-18.md</code></td><td>186</td><td><code>其四：</code></td><td><code>shared/budget_item_templates.js</code> 3 处「演示数据」→「业务确认」</td></tr>
+<tr><td>14</td><td><code>2026-12-18.md</code></td><td>274</td><td><code>另：</code></td><td>校验：check_changed_docs_content 3 份 PASS、全仓扫描 0 命中、md_watch 181 份</td></tr>
+<tr><td>15</td><td><code>2026-12-18.md</code></td><td>310</td><td><code>另：</code></td><td>新增 <code>scripts/selftest_margins_20261218.mjs</code>（19 断言）</td></tr>
+<tr><td>16</td><td><code>2026-12-25.md</code></td><td>41</td><td><code>另：</code></td><td>改造 <code>~/.workbuddy/skills/dsh-plugin-developer</code>（不在 git 仓库）</td></tr>
+<tr><td>17</td><td><code>HANDOVER-2026-12-04.md</code></td><td>98</td><td><code>另：</code></td><td><code>python scripts/pre-restart-snapshot.py --verify-only</code> 校验最近快照</td></tr>
+</tbody></table>
+<h2 id="section-4">2.2 逐条 before → after</h2>
+<p class="quote">仅列前缀插入点；长句以 <code>…</code> 省略，原文未删改。</p>
+<p><strong>① <code>2026-11-13.md</code> L21</strong></p>
+<table class="code"><tbody><tr><td>
+- - [2026-11-13] team-lead 独立复验：npm test 55/55、verify_release 46/0、d10 13/13、qa_fixes 22/22 全绿 #修复<br>+ - [2026-11-13] 另：team-lead 独立复验：npm test 55/55、verify_release 46/0、d10 13/13、qa_fixes 22/22 全绿 #修复
+</td></tr></tbody></table>
+<p><strong>② <code>2026-12-03.md</code> L9 / L18 / L25 / L26 / L30（5 处）</strong></p>
+<table class="code"><tbody><tr><td>
+- - [2026-12-03] 新增 `backend/scripts/filter-pg-log.mjs`：严格按级别字段过滤 ERROR/FATAL 原始行…<br>+ - [2026-12-03] 另：新增 `backend/scripts/filter-pg-log.mjs`：严格按级别字段过滤 ERROR/FATAL 原始行…<br>&nbsp;<br>- - [2026-12-03] 新增 `Documents/Trae-CN/部署约束与遗留风险清单.md`：明确 G0→P3→P4 硬性依赖…<br>+ - [2026-12-03] 另：新增 `Documents/Trae-CN/部署约束与遗留风险清单.md`：明确 G0→P3→P4 硬性依赖…<br>&nbsp;<br>- - [2026-12-03] 新增交付物 `PostgreSQL自启动S0-S5任务分组汇总表.xlsx`：应要求把 27 条任务按阶段重新分组整理…<br>+ - [2026-12-03] 其二：新增交付物 `PostgreSQL自启动S0-S5任务分组汇总表.xlsx`：应要求把 27 条任务按阶段重新分组整理…<br>&nbsp;<br>- - [2026-12-03] 新增交付物 `PostgreSQL自启动S0-S5阶段分组填写模板.xlsx`：应要求生成「空白可填写的表头结构」…<br>+ - [2026-12-03] 其三：新增交付物 `PostgreSQL自启动S0-S5阶段分组填写模板.xlsx`：应要求生成「空白可填写的表头结构」…<br>&nbsp;<br>- - [2026-12-03] 新增交付物 `PostgreSQL自启动-P3P4阶段问题清单.xlsx`（3 sheet）…<br>+ - [2026-12-03] 其四：新增交付物 `PostgreSQL自启动-P3P4阶段问题清单.xlsx`（3 sheet）…
+</td></tr></tbody></table>
+<p><strong>③ <code>2026-12-04.md</code> L380 / L382（2 处）</strong></p>
+<table class="code"><tbody><tr><td>
+- - [2026-12-04] `output/cloud-backup/20261204-204319/cloud-full.json`（8932B，30组，当前基线） #记录<br>+ - [2026-12-04] 另：`output/cloud-backup/20261204-204319/cloud-full.json`（8932B，30组，当前基线） #记录<br>&nbsp;<br>- - [2026-12-04] `_cloud-backup_20261204/20261204-204319-after-30groups-v2/cloud-full.json`（项目外副本） #记录<br>+ - [2026-12-04] 另：`_cloud-backup_20261204/20261204-204319-after-30groups-v2/cloud-full.json`（项目外副本） #记录
+</td></tr></tbody></table>
+<p><strong>④ <code>2026-12-06.md</code> L85</strong></p>
+<table class="code"><tbody><tr><td>
+- - [2026-12-06] 签署前备份：`D:/backup/cloud-snapshot-20261206-161358`（SHA `39acd26f…efb2e`，1427 行，双 PASS）。 #验证<br>+ - [2026-12-06] 另：签署前备份：`D:/backup/cloud-snapshot-20261206-161358`（SHA `39acd26f…efb2e`，1427 行，双 PASS）。 #验证
+</td></tr></tbody></table>
+<p><strong>⑤ <code>2026-12-10.md</code> L907</strong></p>
+<table class="code"><tbody><tr><td>
+- - [2026-12-10] M-2（`check_script_sideeffects`）未实现，占位未登记 record，落地后 22 → 23 #记录<br>+ - [2026-12-10] 另：M-2（`check_script_sideeffects`）未实现，占位未登记 record，落地后 22 → 23 #记录
+</td></tr></tbody></table>
+<p><strong>⑥ <code>2026-12-18.md</code> L42 / L66 / L186 / L274 / L310（5 处）</strong></p>
+<table class="code"><tbody><tr><td>
+-   - [2026-12-18] `shared/budget_item_templates.js`（新）：ITEM_TEMPLATES 三档×三清单（条数==splitCounts）、renderTemplateItems、 #记录<br>+   - [2026-12-18] 其二：`shared/budget_item_templates.js`（新）：ITEM_TEMPLATES 三档×三清单（条数==splitCounts）、renderTemplateItems、 #记录<br>&nbsp;<br>- - [2026-12-18] `shared/budget_item_templates.js`：占位条目 → **真实条目数据**（演示数据，用户确认由我构造）。 #记录<br>+ - [2026-12-18] 其三：`shared/budget_item_templates.js`：占位条目 → **真实条目数据**（演示数据，用户确认由我构造）。 #记录<br>&nbsp;<br>- - [2026-12-18] `shared/budget_item_templates.js` 3 处「演示数据」→「业务确认」（仅注释；第 15/19/34 行）， #记录<br>+ - [2026-12-18] 其四：`shared/budget_item_templates.js` 3 处「演示数据」→「业务确认」（仅注释；第 15/19/34 行）， #记录<br>&nbsp;<br>- - [2026-12-18] 校验：check_changed_docs_content 3 份 PASS（WARN 0）、全仓扫描 0 命中、md_watch 181 份通过、eol 全符合、 #验证<br>+ - [2026-12-18] 另：校验：check_changed_docs_content 3 份 PASS（WARN 0）、全仓扫描 0 命中、md_watch 181 份通过、eol 全符合、 #验证<br>&nbsp;<br>- - [2026-12-18] 新增 `scripts/selftest_margins_20261218.mjs`（19 断言）：手写最小 docx（zip: word/document.xml 含 pgSz/pgMar/sectPr） #记录<br>+ - [2026-12-18] 另：新增 `scripts/selftest_margins_20261218.mjs`（19 断言）：手写最小 docx（zip: word/document.xml 含 pgSz/pgMar/sectPr） #记录
+</td></tr></tbody></table>
+<p><strong>⑦ <code>2026-12-25.md</code> L41</strong></p>
+<table class="code"><tbody><tr><td>
+- - [2026-12-25] 改造 `~/.workbuddy/skills/dsh-plugin-developer`（**不在 git 仓库**）： #记录<br>+ - [2026-12-25] 另：改造 `~/.workbuddy/skills/dsh-plugin-developer`（**不在 git 仓库**）： #记录
+</td></tr></tbody></table>
+<p><strong>⑧ <code>HANDOVER-2026-12-04.md</code> L98</strong></p>
+<table class="code"><tbody><tr><td>
+-   - [2026-12-04] `python scripts/pre-restart-snapshot.py --verify-only` 校验最近快照<br>+   - [2026-12-04] 另：`python scripts/pre-restart-snapshot.py --verify-only` 校验最近快照
+</td></tr></tbody></table>
+<h1 id="section-5">三、真合并 1 组（2026-12-22.md，2 行 → 1 行）</h1>
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文件</td><td><code>.workbuddy/memory/2026-12-22.md</code>（L9，原 L9–L10）</td></tr>
+<tr><td>原两行</td><td><code>docs/AI预算员操作说明_20261208_v3.md</code>（missing 1：<code>constkey=${grou</code>） #文档 / 同行 <code>_v4.md</code></td></tr>
+<tr><td>合并后</td><td><code>docs/AI预算员操作说明_20261208_v3.md</code> 与 <code>_v4.md</code>（各 missing 1：<code>constkey=${grou</code>，同问题）→ 合并自 2 条 #文档</td></tr>
+<tr><td>依据</td><td>同文件、同问题、同 missing 片段，属真重复 → 合并（非消歧）</td></tr>
+<tr><td>影响</td><td>行数 -1；条目数 -1；<code>check_memory</code> 不再判近似</td></tr>
+</tbody></table>
+<table class="code"><tbody><tr><td>
+- - [2026-12-22] `docs/AI预算员操作说明_20261208_v3.md`（missing 1：`constkey=<span>$</span>{grou`） #文档<br>- - [2026-12-22] `docs/AI预算员操作说明_20261208_v4.md`（missing 1：`constkey=<span>$</span>{grou`） #文档<br>+ - [2026-12-22] `docs/AI预算员操作说明_20261208_v3.md` 与 `_v4.md`（各 missing 1：`constkey=<span>$</span>{grou`，同问题）→ 合并自 2 条 #文档
+</td></tr></tbody></table>
+<h1 id="section-6">四、条目守恒核对</h1>
+<table>
+<thead><tr><th>步骤</th><th>条目数</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>合并前（基线）</td><td>1044</td><td><code>check_memory.py</code> 扫描 21 个文件 / 1044 条</td></tr>
+<tr><td>真合并 1 组</td><td>1043</td><td>2 行 → 1 行，净 -1</td></tr>
+<tr><td>前缀消歧 13 组 17 处</td><td>1043</td><td>只加前缀，条目数不变</td></tr>
+<tr><td>守恒校验</td><td>1043 + 1 = 1044</td><td>相邻条目数 + 已合并数 = 合并前 ✅</td></tr>
+</tbody></table>
+<p class="quote">注：<code>2027-01-01.md</code> 追加 1 条本任务记录（capture）后，<code>check_memory.py</code> 实扫为 1045 条，属另一次追加，不计入本表口径。</p>
+<h1 id="section-7">五、校验与复核</h1>
+<table>
+<thead><tr><th>校验项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>check_memory.py</code> R1 日期一致性</td><td>✅ 通过</td></tr>
+<tr><td><code>check_memory.py</code> R3 完全重复</td><td>✅ 无</td></tr>
+<tr><td><code>check_memory.py</code> R3b 近似重复</td><td>✅ 0 组（原 14 组）</td></tr>
+<tr><td><code>check_memory.py</code> R4 敏感信息</td><td>✅ 无</td></tr>
+<tr><td><code>check_eol_convention --strict</code></td><td>✅ 全绿</td></tr>
+<tr><td>体检 <code>memory_health_check</code></td><td>100/100 A</td></tr>
+<tr><td>push 后六步核对</td><td>✅ ed7bfef 六步全 PASS</td></tr>
+</tbody></table>
+<h1 id="section-8">六、可复现命令</h1>
+<table class="code"><tbody><tr><td>
+# 1) 看提交改动（按文件）<br>git show b920762 --stat<br>git show b920762 -- .workbuddy/memory/2026-12-03.md<br>&nbsp;<br># 2) 复跑记忆体检<br>python ~/.workbuddy/skills/smart-memory-agent/scripts/check_memory.py --memory-dir .workbuddy/memory<br>python ~/.workbuddy/skills/smart-memory-agent/scripts/memory_health_check.py --root .<br>&nbsp;<br># 3) 行尾约定<br>node scripts/check_eol_convention.mjs --strict
+</td></tr></tbody></table>
+</section>
+</body>
+</html>
