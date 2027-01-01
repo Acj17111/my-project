@@ -118,6 +118,12 @@ function render(no, opts) {
   if (!el) return;
   const o = opts || {};
 
+  // A2：屏 32 的 30s 自动刷新定时器只跟「当前可见屏」绑定 —— 只要不是屏 32 就摘掉它。
+  // 【为什么在 render 这一层统一停】屏的切换入口只有 render()（go / hashchange / step 全走它），
+  //   在这里判断比在每个「离开屏 32」的分支里补 clearInterval 更可靠，不会漏。
+  //   回来时由 enterBooks() 里的 s32StartPoll 重新起，起之前同样会先清（绝不叠加多个定时器）。
+  if (no !== '32') s32StopPoll();
+
   units.forEach(function (u) { u.hidden = u !== el; });
 
   if (elCur) elCur.textContent = no;
@@ -4824,6 +4830,10 @@ function enterBooks(el) {
     if (sign) sign.addEventListener('click', function () { doApprove(el); });
   }
   loadBooks(el);
+  // A2：进屏即起 30s 静默自动刷新（与 render() 里的 s32StopPoll 成对）。
+  // 放在 loadBooks 之后而不是 await 它之后：定时器本身不依赖首屏数据，
+  // 首屏还在加载时计时就开始走；真到点那一刻数据还没回来的话，签名比较自然会判「无变化」。
+  s32StartPoll(el);
 }
 
 async function loadBooks(el) {
@@ -4871,6 +4881,125 @@ async function loadBooks(el) {
     if (e && e.status === 401) return;
     if (errBox) showErr(errBox, '加载失败：' + (e && e.message ? e.message : errText(e)));
     s32Fail(el);
+  }
+}
+
+// ------------------------------------------------------------
+// A2 · 屏 32 自动刷新（30s 静默只读轮询）
+// ------------------------------------------------------------
+// 【为什么要有轮询】屏 32 是「多人接力签署」的现场：这边签完，另一边的页面不会自己动，
+//   只能手动刷新。30s 一次的只读 GET 让人不必动手也能看到新版本。
+// 【为什么只在屏 32 可见时跑】轮询服务的是「正在看这一屏的人」。离开本屏还继续发请求，
+//   只是白烧服务端与移动端流量。生命周期由 render()（切屏 → s32StopPoll）与
+//   enterBooks()（进屏 → s32StartPoll）成对管理。
+// 【为什么只 GET、失败还不出声】自动刷新是锦上添花，不是用户发起的操作：
+//   静默失败（网络抖动 / 5xx / 401）不弹错、不占位、不动界面，下一拍自己会重试；
+//   401 的会话失效由 api() 按既有逻辑统一处理，这里不重复提示。
+// 【为什么绝不做写操作】轮询只读 —— 写（签署）只能由用户点按钮触发，见 doApprove()。
+const S32_POLL_MS = 30000;
+let s32PollTimer = 0;      // 定时器句柄；0 = 未启动
+let s32PollEl = null;      // 轮询目标屏元素（回调里要用，不依赖「当前屏」这种会变的外部状态）
+let s32PollSeq = 0;        // 在途序号（只增不减）：后发的一拍胜出，回来的旧结果直接丢弃
+
+/**
+ * 预算书版本签名：判据只用 `id:version`，排序后拼串。
+ * 【为什么用 id:version 而不是条数或下标】条数相同不代表内容相同（一本换一本），
+ *   下标更会因返回顺序漂移而误判。
+ * 【为什么忽略金额等其它字段】version 是服务端对「这一版预算书」的权威标识：
+ *   改金额 / 改档 / 重走审批都会新建或推进 version。只用 version 判等，
+ *   就不会被返回顺序、时间戳等无关差异触发无意义的重渲染。
+ * 【为什么排序】服务端返回顺序不做保证，排序后签名只与「有哪些版本」这个集合有关。
+ * @param {Array<Object>} books 预算书列表
+ * @returns {string} 稳定签名（空列表 → ''）
+ */
+function s32BooksSig(books) {
+  const list = Array.isArray(books) ? books : [];
+  return list.map(function (b) {
+    const id = (b && b.id !== undefined && b.id !== null) ? String(b.id) : '';
+    const ver = (b && b.version !== undefined && b.version !== null) ? String(b.version) : '';
+    return id + ':' + ver;
+  }).sort().join('|');
+}
+
+/**
+ * 启动 30s 自动刷新。重复进屏 / 二次进入会先停再起，绝不叠加多个定时器。
+ * @param {Element} el 屏 32 元素
+ * @returns {void}
+ */
+function s32StartPoll(el) {
+  if (!el) return;
+  s32StopPoll();
+  s32PollEl = el;
+  s32PollTimer = window.setInterval(function () {
+    // 回调里不读「当前屏」这类全局量，用启动时绑定的那一个；
+    // 万一屏已不可见，s32PollOnce 自己会让路。
+    s32PollOnce(s32PollEl);
+  }, S32_POLL_MS);
+}
+
+/**
+ * 停止自动刷新（切走屏 32 / 重进屏时调用）。在途那一拍的结果由 s32PollOnce 内的
+ * seq 与可见性判断丢弃，不会在离开后偷偷改界面。
+ * @returns {void}
+ */
+function s32StopPoll() {
+  if (s32PollTimer) {
+    window.clearInterval(s32PollTimer);
+    s32PollTimer = 0;
+  }
+  s32PollEl = null;
+}
+
+/**
+ * 自动刷新的一拍：只读 GET /api/v2/budget/books，版本签名没变就什么都不做。
+ * 【为什么不直接调 loadBooks】loadBooks 是「首屏加载」语义：置整屏「加载中…」占位、
+ *   并重拉 windows / members / skills。自动刷新要求「静默」——不闪、不占位、不打断
+ *   正在阅读或正在签署的人，所以只发一条 books 请求，且只在版本真变了才重绘。
+ * 【只读保证】整条链路只有一次 `api('/api/v2/budget/books', { query })`：不传 method 即 GET
+ *   （与 loadBooks 同源），全程没有任何 POST / PUT / DELETE。
+ * @param {Element} [el] 屏 32 元素；缺省用定时器绑定的那一个
+ * @returns {Promise<void>} 永不 reject —— 所有失败都在内部静默吞掉
+ */
+async function s32PollOnce(el) {
+  const target = el || s32PollEl;
+  if (!target) return;
+  if (target.hidden === true) return;   // 屏已不可见：结果没有读者，这一拍不做
+
+  const mySeq = ++s32PollSeq;
+  const win = S32_WIN;                  // 锁定本次请求归属的窗口，回来时若已换窗口则丢弃
+  try {
+    const ctx = S32_CTX || await getCtx();
+    const projectId = (ctx && ctx.code) || '';
+    if (!projectId) return;             // 没有可见项目组：与 loadBooks 同口径，静默跳过
+
+    const res = await api('/api/v2/budget/books', { query: { projectId: projectId, windowType: win } });
+    if (mySeq !== s32PollSeq) return;    // 已有更新的一拍在途：旧结果过期，丢弃
+    if (win !== S32_WIN) return;         // 请求期间用户切了窗口 tab：结果属于旧窗口，丢弃
+    if (target.hidden === true) return;  // 请求期间离开了屏 32：结果没有读者，丢弃
+
+    const books = (res && Array.isArray(res.items)) ? res.items : [];
+    // 版本集合与「当前已渲染的」S32_BOOKS 相同 → 不重渲染、不提示（绝大多数拍的结局就是这里）。
+    // 比的是 S32_BOOKS 而不是某个独立缓存：S32_BOOKS 就是屏幕上那份数据的真相源，
+    // 首屏加载 / 换窗口 tab / 签署后回读都会更新它，判据因此天然跟着走。
+    if (s32BooksSig(books) === s32BooksSig(S32_BOOKS)) return;
+
+    // 写操作在途让路：doApprove 提交期间按钮文案是「提交中…」，此刻重绘会把
+    // 按钮的 disabled 与说明区按角色复原（renderSignButton），可能造成重复提交或文案错乱。
+    const signBtn = $('#s32-sign', target);
+    if (signBtn && signBtn.textContent === '提交中…') return;
+
+    // 版本变了：先更新数据源（否则下一拍比较的仍是旧签名，会每 30s 重绘一次），再重绘三块。
+    // slice() 复制一份：不把服务端返回的数组直接挂到全局，避免与别处的引用互相牵连。
+    S32_BOOKS = books.slice();
+    renderTabs(target);
+    renderBooks(target);
+    renderSkills(target);
+    const st = $('.status .st-right', target);
+    if (st) st.textContent = '实时 · ' + projectId + ' 预算书';
+    toast('有新版本，已刷新');
+  } catch (e) {
+    // 静默失败：不弹错、不清屏、不改任何状态。自动刷新不是用户发起的操作，
+    // 失败提示反而会打断正在阅读的人；下一拍（30s 后）会重新尝试。
   }
 }
 
