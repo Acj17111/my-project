@@ -12,6 +12,7 @@
   --fs-cover-title: 28pt;
   --fs-cover-sub: 13pt;
   --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
   --fs-h1: 17pt;
   --fs-h2: 14pt;
   --fs-h3: 12.5pt;
@@ -72,6 +73,16 @@ body {
   line-height: 2; text-indent: 0;
 }
 .cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
 .toc-title {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -84,8 +95,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -167,53 +178,62 @@ code {
 <section role="cover">
 <p class="cover-title">PDF 排版与批量生成 · 核对报告</p>
 <p class="cover-meta">编制日期：2026-12-08</p>
+<p class="cover-note">核对日期：2026-12-08 基线提交：<code>97c9b19</code>（revert: 撤销 14.37mm 那轮改动） 核对执行：在项目目录 <code>D:\workbuddy\2026-11-13-19-31-51</code> 实际运行检查脚本与 PDF 解析，非代码阅读</p>
 </section>
 <section role="cover">
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、核对对象与范围</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、核对对象与范围</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-2">1.1 核对对象</a><span class="toc-pg">1</span></li>
-<li><a href="#section-3">1.2 范围边界</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-4">二、核对方法</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
-<li><a href="#section-5">2.1 四类核对手法</a><span class="toc-pg">1</span></li>
-<li><a href="#section-6">2.2 为什么必须做反向验证</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-7">三、核对结果</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
-<li><a href="#section-8">3.1 sect_diff 逐节比对：完好（4 处）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-10">3.2 配套写入修复：完好</a><span class="toc-pg">1</span></li>
-<li><a href="#section-11">3.3 版面顺序与间距（实测）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-12">3.4 全局一致性状态</a><span class="toc-pg">1</span></li>
-<li><a href="#section-13">3.5 后续调整入口</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-14">四、风险与问题清单</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
-<li><a href="#section-15">4.1 已闭环的历史风险</a><span class="toc-pg">1</span></li>
-<li><a href="#section-16">4.2 需持续关注的风险</a><span class="toc-pg">1</span></li>
-<li><a href="#section-17">4.3 已知未验证项（如实记录）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-18">五、最终结论</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
-<li><a href="#section-19">5.1 核对结论</a><span class="toc-pg">1</span></li>
-<li><a href="#section-20">5.2 关于 sect_diff 的专门说明</a><span class="toc-pg">1</span></li>
-<li><a href="#section-21">5.3 后续建议</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-22">六、原始核对细节附录</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
-<li><a href="#section-23">6.1 sect_diff 完整代码片段</a><span class="toc-pg">1</span></li>
-<li><a href="#section-24">6.2 反向验证完整过程</a><span class="toc-pg">1</span></li>
-<li><a href="#section-25">6.3 md2pdf.py 页脚常量区（第 26~33 行原文）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-26">6.4 实测输出原文</a><span class="toc-pg">1</span></li>
-<li><a href="#section-27">6.5 环境信息</a><span class="toc-pg">1</span></li>
-</ol></li>
+<li><a href="#section-3">1.2 范围</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">1.3 边界</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-5">二、核对方法</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-6">2.1 四类核对手法</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.2 为什么必须做反向验证</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-8">三、核对结果</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-9">3.1 sect_diff 逐节比对：完好（4 处）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.2 配套写入修复：完好</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.3 版面顺序与间距（实测）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.4 全局一致性状态</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.5 后续调整入口</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-15">四、风险与问题清单</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-16">4.1 已闭环的历史风险</a><span class="toc-pg">1</span></li>
+<li><a href="#section-17">4.2 需持续关注的风险</a><span class="toc-pg">1</span></li>
+<li><a href="#section-18">4.3 已知未验证项（如实记录）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-19">五、最终结论</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-20">5.1 核对结论</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">5.2 关于 sect_diff 的专门说明</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">5.3 后续建议</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-23">六、原始核对细节附录</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-24">6.1 sect_diff 完整代码片段</a><span class="toc-pg">1</span></li>
+<li><a href="#section-25">6.2 反向验证完整过程</a><span class="toc-pg">1</span></li>
+<li><a href="#section-26">6.3 md2pdf.py 页脚常量区（第 26~33 行原文）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-27">6.4 实测输出原文</a><span class="toc-pg">1</span></li>
+<li><a href="#section-28">6.5 环境信息</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
 </ol>
 </nav>
 </section>
 <section role="body" data-page-restart="1">
+<p class="quote">核对日期：2026-12-08 基线提交：<code>97c9b19</code>（revert: 撤销 14.37mm 那轮改动） 核对执行：在项目目录 <code>D:\workbuddy\2026-11-13-19-31-51</code> 实际运行检查脚本与 PDF 解析，非代码阅读</p>
 <p class="quote">核对日期：2026-12-08 基线提交：<code>97c9b19</code>（revert: 撤销 14.37mm 那轮改动） 核对执行：在项目目录 <code>D:\workbuddy\2026-11-13-19-31-51</code> 实际运行检查脚本与 PDF 解析，非代码阅读</p>
 <h1 id="section-1">一、核对对象与范围</h1>
 <h2 id="section-2">1.1 核对对象</h2>
@@ -226,18 +246,23 @@ code {
 <tr><td>批量修正器</td><td><code>scripts/fix_docx_margin.py</code></td></tr>
 <tr><td>产出文档</td><td><code>docs/</code> 下 70 份 docx、66 份 pdf（三件套）</td></tr>
 </tbody></table>
-<h2 id="section-3">1.2 范围边界</h2>
+<h2 id="section-3">1.2 范围</h2>
 <table>
 <thead><tr><th>项</th><th>数量</th><th>说明</th></tr></thead>
 <tbody>
 <tr><td><strong>docx（边距检查）</strong></td><td>70 份</td><td>含 66 份带版本号 + 4 份无版本号</td></tr>
 <tr><td><strong>PDF（页码核查）</strong></td><td>66 份</td><td>三件套体系内文档</td></tr>
 <tr><td><strong>盖章版</strong></td><td>2 份</td><td>单独完整性校验</td></tr>
-<tr><td>排除</td><td>盖章版 PDF</td><td>不含在内</td></tr>
+</tbody></table>
+<h2 id="section-4">1.3 边界</h2>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>排除</td><td>盖章版 PDF 不含在内</td></tr>
 </tbody></table>
 <p><strong>文档普遍为 3 节</strong>：实测 70 份 docx 全部为多节文档，每节各有一份 <code>&lt;w:pgMar&gt;</code>。这是本次核对的重点关注点。</p>
-<h1 id="section-4">二、核对方法</h1>
-<h2 id="section-5">2.1 四类核对手法</h2>
+<h1 id="section-5">二、核对方法</h1>
+<h2 id="section-6">2.1 四类核对手法</h2>
 <table>
 <thead><tr><th>手法</th><th>用途</th><th>具体做法</th></tr></thead>
 <tbody>
@@ -246,15 +271,15 @@ code {
 <tr><td><strong>PDF 字形测量</strong></td><td>确认版面落点</td><td><code>pypdfium2</code> 读 <code>charbox</code>，取距页底距离</td></tr>
 <tr><td><strong>反向验证</strong></td><td>确认检查真有效</td><td>故意改坏一处，看是否被检出；再还原</td></tr>
 </tbody></table>
-<h2 id="section-6">2.2 为什么必须做反向验证</h2>
+<h2 id="section-7">2.2 为什么必须做反向验证</h2>
 <p>检查器「报一致」有两种可能：</p>
 <ol><li>文件真的合规</li><li>检查器根本没在检查</li></ol>
 <p><strong>仅看「全部通过」无法区分这两者。</strong> 因此本次对关键检查项做了破坏性测试：</p>
 <table class="code"><tbody><tr><td>
 改坏第 2 节的 footer（709 → 992）<br>  → 观察检查器是否报错<br>  → 还原<br>  → 观察是否恢复
 </td></tr></tbody></table>
-<h1 id="section-7">三、核对结果</h1>
-<h2 id="section-8">3.1 sect_diff 逐节比对：完好（4 处）</h2>
+<h1 id="section-8">三、核对结果</h1>
+<h2 id="section-9">3.1 sect_diff 逐节比对：完好（4 处）</h2>
 <p><code>sect_diff</code> 是检测「多节文档中某一节与第一节不一致」的机制。</p>
 <table>
 <thead><tr><th>行号</th><th>代码</th><th>作用</th></tr></thead>
@@ -265,7 +290,7 @@ code {
 <tr><td><code>:189</code></td><td><code>sectDiff: w.sect_diff || 0,</code></td><td>传给展示层</td></tr>
 </tbody></table>
 <p><strong>计数确认</strong>：<code>grep -c 'sect_diff'</code> = <strong>4</strong>，与预期一致。</p>
-<h3 id="section-9">反向验证结果</h3>
+<h3 id="section-10">反向验证结果</h3>
 <table>
 <thead><tr><th>步骤</th><th>操作</th><th>结果</th></tr></thead>
 <tbody>
@@ -274,7 +299,7 @@ code {
 <tr><td>3</td><td>还原</td><td><strong>70 份一致，0 份不一致</strong></td></tr>
 </tbody></table>
 <p><strong>结论</strong>：逐节比对真实有效，能抓到单节不一致。</p>
-<h2 id="section-10">3.2 配套写入修复：完好</h2>
+<h2 id="section-11">3.2 配套写入修复：完好</h2>
 <p>只检查不修复同样有问题——如果修复脚本退回成只改第一节，检查器会持续报错但永远改不到位。</p>
 <table>
 <thead><tr><th>文件</th><th>关键标识</th><th>实测计数</th><th>状态</th></tr></thead>
@@ -283,7 +308,7 @@ code {
 <tr><td><code>md2docx_batch.py</code></td><td><code>w:footer</code> 强制替换（<code>:572</code>）</td><td>1 处</td><td>✓</td></tr>
 </tbody></table>
 <p><strong>两侧同时完好</strong>，形成「写入全节 → 检查全节」的闭环。</p>
-<h2 id="section-11">3.3 版面顺序与间距（实测）</h2>
+<h2 id="section-12">3.3 版面顺序与间距（实测）</h2>
 <p><strong>版面顺序</strong>：<code>正文 | 分隔线 | 页码</code></p>
 <table>
 <thead><tr><th>元素</th><th>位置</th><th>来源</th></tr></thead>
@@ -299,7 +324,7 @@ code {
 <tr><td>正文 → 分隔线</td><td>17.00 − 12.50</td><td><strong>4.50mm</strong></td><td>✓ 一致</td></tr>
 <tr><td>分隔线 → 页码</td><td>12.50 − 9.00</td><td><strong>3.50mm</strong></td><td>✓ 一致</td></tr>
 </tbody></table>
-<h2 id="section-12">3.4 全局一致性状态</h2>
+<h2 id="section-13">3.4 全局一致性状态</h2>
 <table>
 <thead><tr><th>检查项</th><th>结果</th></tr></thead>
 <tbody>
@@ -310,7 +335,7 @@ code {
 <tr><td>盖章版完整性</td><td><strong>2 份齐全</strong></td></tr>
 <tr><td><code>npm run verify</code></td><td><strong>PASS，13 项，失败 0，提醒 0</strong></td></tr>
 </tbody></table>
-<h2 id="section-13">3.5 后续调整入口</h2>
+<h2 id="section-14">3.5 后续调整入口</h2>
 <p>修改 <code>scripts/md2pdf.py</code> <strong>第 32、33 行</strong>（行号与内容已实测核对）：</p>
 <table class="code"><tbody><tr><td>
 32: FOOTER_Y = 9 * mm          # 页码基线距页底<br>33: FOOTER_RULE_Y = 12.5 * mm  # 分隔线距页底
@@ -319,8 +344,8 @@ code {
 <table class="code"><tbody><tr><td>
 for f in docs/*_2026*_v*.md; do<br>  case &quot;$f&quot; in *盖章版*) continue;; esac<br>  base=$(basename &quot;$f&quot; .md)<br>  python3 scripts/md2pdf.py &quot;$f&quot; &quot;docs/$base.pdf&quot; &quot;<span>$</span>{base%_2026*}&quot;<br>done
 </td></tr></tbody></table>
-<h1 id="section-14">四、风险与问题清单</h1>
-<h2 id="section-15">4.1 已闭环的历史风险</h2>
+<h1 id="section-15">四、风险与问题清单</h1>
+<h2 id="section-16">4.1 已闭环的历史风险</h2>
 <table>
 <thead><tr><th>#</th><th>风险描述</th><th>后果</th><th>状态</th></tr></thead>
 <tbody>
@@ -330,7 +355,7 @@ for f in docs/*_2026*_v*.md; do<br>  case &quot;$f&quot; in *盖章版*) continu
 <tr><td>R4</td><td><code>convert_doc.py</code> 写死页脚距 992</td><td>每次重新生成 docx 会冲掉 709</td><td>✅ 已修（提交 <code>6717350</code>，生成后强制替换）</td></tr>
 <tr><td>R5</td><td>检查器 <code>v = {}; v.update(...)</code> 后节覆盖前节</td><td>只要最后一节合规就报通过</td><td>✅ 已修（改为逐节比对）</td></tr>
 </tbody></table>
-<h2 id="section-16">4.2 需持续关注的风险</h2>
+<h2 id="section-17">4.2 需持续关注的风险</h2>
 <table>
 <thead><tr><th>#</th><th>风险</th><th>说明</th><th>建议</th></tr></thead>
 <tbody>
@@ -338,7 +363,7 @@ for f in docs/*_2026*_v*.md; do<br>  case &quot;$f&quot; in *盖章版*) continu
 <tr><td><strong>R7</strong></td><td>新增 docx 未经转换链路</td><td>手工放入的 docx 可能仍带 992</td><td>放入后跑 <code>fix_docx_margin.py</code></td></tr>
 <tr><td><strong>R8</strong></td><td>Word 环境未验证</td><td>本机只有 WPS，<code>Word.Application</code> 实际指向 WPS</td><td>见第四节 4.3</td></tr>
 </tbody></table>
-<h2 id="section-17">4.3 已知未验证项（如实记录）</h2>
+<h2 id="section-18">4.3 已知未验证项（如实记录）</h2>
 <table>
 <thead><tr><th>项</th><th>状态</th><th>说明</th></tr></thead>
 <tbody>
@@ -347,8 +372,8 @@ for f in docs/*_2026*_v*.md; do<br>  case &quot;$f&quot; in *盖章版*) continu
 <tr><td>该偏移的物理构成</td><td>⚠️ 推算不自洽</td><td>按字体度量推算与实测差 0.91mm，未得定论</td></tr>
 </tbody></table>
 <p><strong>判定</strong>：14.37mm 依赖字号与字体度量，不适合作为版式基准。现固定按设计意图取 9.00mm，不追具体渲染器落点。</p>
-<h1 id="section-18">五、最终结论</h1>
-<h2 id="section-19">5.1 核对结论</h2>
+<h1 id="section-19">五、最终结论</h1>
+<h2 id="section-20">5.1 核对结论</h2>
 <table>
 <thead><tr><th>核对项</th><th>结论</th></tr></thead>
 <tbody>
@@ -359,12 +384,12 @@ for f in docs/*_2026*_v*.md; do<br>  case &quot;$f&quot; in *盖章版*) continu
 <tr><td>全局一致性</td><td><strong>70 份 docx 一致，66 份 PDF 页码一致</strong></td></tr>
 <tr><td>整体体检</td><td><strong>PASS，13 项，失败 0</strong></td></tr>
 </tbody></table>
-<h2 id="section-20">5.2 关于 sect_diff 的专门说明</h2>
+<h2 id="section-21">5.2 关于 sect_diff 的专门说明</h2>
 <p><strong>已专门核对过</strong>，因为这条检查一旦被误退，会重现以下假象：</p>
 <p class="quote">70 份文档全部显示通过，但实际存在未被修改的节。</p>
 <p>该问题的成因是<strong>双重盲区</strong>：修复脚本与检查器同时只读第一节，两者互相掩盖，从外部完全看不出来。</p>
 <p>本次核对不只看代码是否存在，而是<strong>实际改坏一个节</strong>，确认能检出、能恢复。这是本次核对的关键动作。</p>
-<h2 id="section-21">5.3 后续建议</h2>
+<h2 id="section-22">5.3 后续建议</h2>
 <table>
 <thead><tr><th>优先级</th><th>建议</th></tr></thead>
 <tbody>
@@ -374,27 +399,27 @@ for f in docs/*_2026*_v*.md; do<br>  case &quot;$f&quot; in *盖章版*) continu
 <tr><td><strong>中</strong></td><td>若后续再调整页脚，建议<strong>一次性定稿</strong>，避免多轮反复（该项目页脚已历经 3 轮调整）</td></tr>
 <tr><td><strong>低</strong></td><td>可将本报告作为页脚版式的验收基线，与 <code>docs/文档版式参数对照表_20261208_v1.md</code> 配合查阅</td></tr>
 </tbody></table>
-<h1 id="section-22">六、原始核对细节附录</h1>
-<h2 id="section-23">6.1 sect_diff 完整代码片段</h2>
+<h1 id="section-23">六、原始核对细节附录</h1>
+<h2 id="section-24">6.1 sect_diff 完整代码片段</h2>
 <table class="code"><tbody><tr><td>
 // check_margins_20261207.mjs:43<br>sect_diff = [x for x in sects if any(x.get(k) != v.get(k)<br>             for k in (&#x27;top&#x27;,&#x27;right&#x27;,&#x27;bottom&#x27;,&#x27;left&#x27;,&#x27;footer&#x27;)<br>             if k in v or k in x)]
 </td></tr></tbody></table>
 <table class="code"><tbody><tr><td>
 // check_margins_20261207.mjs:177<br>const sectOk = (w.sect_diff || 0) === 0;<br>const allOk = ok &amp;&amp; footerOk &amp;&amp; sectOk;
 </td></tr></tbody></table>
-<h2 id="section-24">6.2 反向验证完整过程</h2>
+<h2 id="section-25">6.2 反向验证完整过程</h2>
 <table class="code"><tbody><tr><td>
 $ # 1. 备份并改坏第 2 节<br>已只改第 2 节 footer 709→992<br>&nbsp;<br>$ node scripts/check_margins_20261207.mjs<br>✗ Spec_A_窗口划分裁决_20261204_v1      Word 16.99/16.99/16.99/16.99  176×263<br>结果：69 份一致，1 份不一致<br>&nbsp;<br>$ # 2. 还原<br>结果：70 份一致，0 份不一致
 </td></tr></tbody></table>
-<h2 id="section-25">6.3 md2pdf.py 页脚常量区（第 26~33 行原文）</h2>
+<h2 id="section-26">6.3 md2pdf.py 页脚常量区（第 26~33 行原文）</h2>
 <table class="code"><tbody><tr><td>
 # 页脚布局（2026-12-08 定稿）：<br>#   页码基线 9mm，分隔线 12.5mm —— 分隔线在页码之上 3.5mm。<br># 分隔线位置是既有视觉基准，固定不动；页码让位于其下。<br># docx 侧 w:footer = 709 twips（12.51mm），与分隔线高度一致；<br># Word 在页脚框内自上而下排版，页码文字实际落点由行距决定，<br># 与 PDF 的 9mm 不保证逐点相同 —— 两者是各自的渲染约定。<br>FOOTER_Y = 9 * mm<br>FOOTER_RULE_Y = 12.5 * mm
 </td></tr></tbody></table>
-<h2 id="section-26">6.4 实测输出原文</h2>
+<h2 id="section-27">6.4 实测输出原文</h2>
 <table class="code"><tbody><tr><td>
 $ node scripts/check_margins_20261207.mjs<br>结果：70 份一致，0 份不一致<br>&nbsp;<br>$ node scripts/verify_all_20261207.mjs --skip-tests<br> ✓ 文档三件套                   66 份 × 3 格式齐全<br> ✓ 盖章版完整性                 2 份盖章版齐全（2 份需盖章的已全覆盖）<br> 结论：PASS   13 项检查   失败 0   提醒 0<br>&nbsp;<br>PDF 页码距底 9mm：符合 66 份，不符 0 份<br>实测值范围 8.97 ~ 9.00mm<br>&nbsp;<br>多节文档 70 份<br>docx 中所有 footer 取值：[&#x27;709&#x27;]
 </td></tr></tbody></table>
-<h2 id="section-27">6.5 环境信息</h2>
+<h2 id="section-28">6.5 环境信息</h2>
 <table>
 <thead><tr><th>项</th><th>值</th></tr></thead>
 <tbody>

@@ -12,6 +12,7 @@
   --fs-cover-title: 28pt;
   --fs-cover-sub: 13pt;
   --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
   --fs-h1: 17pt;
   --fs-h2: 14pt;
   --fs-h3: 12.5pt;
@@ -72,6 +73,16 @@ body {
   line-height: 2; text-indent: 0;
 }
 .cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
 .toc-title {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -84,8 +95,8 @@ body {
 }
 .toc-list a { color: var(--color-text); text-decoration: none; }
 .toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
-.toc-list ol { padding-left: 1.6em; }
-.toc-list ol li { font-size: var(--fs-small); line-height: 1.9; }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
 h1 {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -172,32 +183,43 @@ code {
 <nav class="doc-toc" aria-label="文档目录">
 <p class="toc-title">目录</p>
 <ol class="toc-list">
-<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-2">二、为什么做这两件事</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+<li><a href="#section-1">一、这次改了什么（一句话版）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、为什么做这两件事</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-3">2.1 行尾：一个文件被误转，需要拉回一致</a><span class="toc-pg">1</span></li>
 <li><a href="#section-4">2.2 口令：.gitignore 的排除理由说得很清楚</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-5">三、改动明细</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-5">三、改动明细</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-6">3.1 逐文件改动（共 7 个文件、12 行）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-7">3.2 两处元讨论的特殊处理</a><span class="toc-pg">1</span></li>
 <li><a href="#section-8">3.3 未改动的 9 个文件</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-9">四、验证</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
+</ol>
+</li>
+<li><a href="#section-9">四、验证</a><span class="toc-pg">1</span>
+<ol class="toc-list">
 <li><a href="#section-10">4.1 口令清零</a><span class="toc-pg">1</span></li>
 <li><a href="#section-11">4.2 行尾统一</a><span class="toc-pg">1</span></li>
 <li><a href="#section-12">4.3 完整性（与备份逐文件 diff）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-13">五、过程中发现的一件事（值得记住）</a><span class="toc-pg">1</span></li>
-<li><a href="#section-14">六、备份与回滚</a><span class="toc-pg">1</span></li>
-<li><a href="#section-15">七、这次清理的范围边界（重要）</a><span class="toc-pg">1</span></li>
-<li><ol class="toc-list">
-<li><a href="#section-16">建议的后续处置（不在本次范围）</a><span class="toc-pg">1</span></li>
-</ol></li>
-<li><a href="#section-17">八、这件事和版本库的关系</a><span class="toc-pg">1</span></li>
-<li><a href="#section-18">九、后续建议</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-13">五、过程中发现的一件事（值得记住）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-14">六、备份与回滚</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-15">七、这次清理的范围（重要）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-16">八、边界</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-17">8.1 建议的后续处置（不在本次范围）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-18">九、这件事和版本库的关系</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-19">十、后续建议</a><span class="toc-pg">1</span>
+</li>
 </ol>
 </nav>
 </section>
@@ -295,7 +317,7 @@ cp -r output/_mem_bak_20261214174057/memory/* .workbuddy/memory/
 <table class="code"><tbody><tr><td>
 python -c &quot;<br>p=&#x27;.workbuddy/memory/MEMORY.md&#x27;<br>d=open(p,&#x27;rb&#x27;).read()<br>open(p,&#x27;wb&#x27;).write(d.replace(b&#x27;\r\n&#x27;,b&#x27;\n&#x27;).replace(b&#x27;\r&#x27;,b&#x27;\n&#x27;))<br>&quot;
 </td></tr></tbody></table>
-<h1 id="section-15">七、这次清理的范围边界（重要）</h1>
+<h1 id="section-15">七、这次清理的范围（重要）</h1>
 <p><strong>本次只清理了 <code>.workbuddy/</code> 记忆目录，没有动版本库里的口令。</strong></p>
 <p>清理完成后做了一次全仓扫描，结果必须如实说明：<strong>同样的口令明文在版本库中大量存在</strong>。</p>
 <p class="quote"><strong>时点说明</strong>：下表是 2026-12-14 当日<strong>改造前</strong>的盘点快照。同日晚些时候已另行完成 版本库侧的口令去硬编码（<code>shared/seed.js</code> 常量导出 + 统一入口 <code>shared/demo_credentials.mjs</code>， <code>scripts/</code>、<code>tests/</code>、<code>public/</code> 已清零）。下表数字为<strong>改造前状态</strong>，不是现状； 现状请以代码为准。</p>
@@ -316,16 +338,18 @@ python -c &quot;<br>p=&#x27;.workbuddy/memory/MEMORY.md&#x27;<br>d=open(p,&#x27;
 tests/test_window_acl_subpaths_v2.mjs:26   ADMIN: [&#x27;admin&#x27;, &#x27;Jjxuv@...&#x27;],<br>docs/使用说明_20261205_v1.md:25            | `admin` | `Jjxuv@...` | 平台管理员 |<br>scripts/verify_release.mjs:92              [&#x27;ADMIN&#x27;, &#x27;admin&#x27;, &#x27;Jjxuv@...&#x27;],
 </td></tr></tbody></table>
 <p><strong>这说明什么</strong>：本次清理解决的是「记忆目录自相矛盾」这一个局部问题，<strong>没有改善仓库整体的凭据暴露面</strong>。这个差值不是本次改动造成的，而是一直存在。</p>
-<h2 id="section-16">建议的后续处置（不在本次范围）</h2>
+<h1 id="section-16">八、边界</h1>
+<ul><li>本次只清理了 <code>.workbuddy/</code> 记忆目录，<strong>没有动版本库里的口令</strong>（仓库整体凭据暴露面不在本次范围内）。</li><li>上表为 2026-12-14 改造前快照，其后版本库侧已另行去硬编码（见「时点说明」），二者不互相替代。</li></ul>
+<h2 id="section-17">8.1 建议的后续处置（不在本次范围）</h2>
 <p>这些口令是<strong>公开演示口令</strong>（<code>docs/phase5_online_acceptance_20261205_v1.md:365</code> 已注明「<code>Sfwb@...</code> 为公开演示口令，正式生产须改密」），风险等级低于真实密钥。但按 <code>.gitignore</code> 自己立的标准，它们仍不该躺在仓库里。可选方案：</p>
 <ol><li><strong>抽成单一常量</strong>：新建 <code>shared/demo_credentials.mjs</code> 导出，测试与脚本统一引用。改动面大但一劳永逸，且<strong>不改变 git 历史</strong>。</li><li><strong>改为环境变量</strong>：<code>process.env.DEMO_PASSWORD || '默认值'</code>，默认值保留以保证测试可直接跑。</li><li><strong>接受现状</strong>：承认这是演示环境口令，在 README 明确标注，仅在生产部署时强制改密。</li></ol>
 <p>这三项需要你决策，本次未动。</p>
-<h1 id="section-17">八、这件事和版本库的关系</h1>
+<h1 id="section-18">九、这件事和版本库的关系</h1>
 <p><strong>记忆目录的改动不产生任何 git 提交，也不应该有。</strong></p>
 <p><code>.workbuddy/</code> 被 <code>.gitignore:33</code> 排除，<code>git ls-files .workbuddy</code> 返回空。因此：</p>
 <ul><li><code>git status</code> 不会因记忆目录改动而变化；</li><li>远端仓库不受这部分改动影响；</li><li>这些文件只存在于本机，<strong>此前从未入库</strong>，git 历史里没有它们的痕迹。</li></ul>
 <p>但请注意区分：<strong>本变更说明文档本身会入库</strong>（位于 <code>docs/</code>），所以文中所有口令一律以 <code>Sfwb@...</code> / <code>Jjxuv@...</code> 的省略形式出现，不携带完整值。</p>
-<h1 id="section-18">九、后续建议</h1>
+<h1 id="section-19">十、后续建议</h1>
 <ol><li><strong>新增记忆时别再抄口令</strong>：一律写「见 <code>shared/seed.js:147/148</code>」。<code>shared/seed.js</code> 是唯一权威。</li><li><strong>记忆目录不必受 EOL 约束</strong>：<code>.workbuddy/</code> 不归 git 管，保持 LF 只是为了让编辑器与 diff 工具行为一致。若以后有工具写 CRLF，无需紧张，但建议统一。</li><li><strong><code>applications.yaml</code> 也是 LF</strong>：本次一并纳入了检查，内容仅一个应用 locator，无敏感信息。</li><li><strong>仓库口令治理</strong>：见第七节的三个方案，需另行决策。</li></ol>
 </section>
 </body>
