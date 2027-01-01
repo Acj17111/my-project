@@ -741,6 +741,16 @@ def check_one(rel_path):
             backup = target_docx + '.chkbak'
             shutil.copy2(target_docx, backup)
 
+        # 2027-01-01：转换器同时会重写中间 HTML（output/md2docx/<name>.html，无
+        #   toc-pg 页码）。只还原 docx 不还原 HTML 会让本次校验把已入库的正式 HTML
+        #   覆盖成无页码版 → push 后工作区多出脏改动（2026-11-13 实测踩中）。
+        #   这里一并备份/还原；原本没有 HTML 的，跑完删除本次临时产物。
+        target_html = os.path.join(ROOT, 'output', 'md2docx', name + '.html')
+        html_backup = None
+        if os.path.exists(target_html):
+            html_backup = target_html + '.chkbak'
+            shutil.copy2(target_html, html_backup)
+
         r = subprocess.run(
             [sys.executable, CONVERTER, md_abs],
             cwd=ROOT, capture_output=True, text=True,
@@ -790,6 +800,12 @@ def check_one(rel_path):
         elif not backup and os.path.exists(target_docx):
             # 原本没有 docx（未生成三件套），删掉本次临时产物
             os.remove(target_docx)
+
+        # 2027-01-01：同步还原中间 HTML（转换期间被重写为无页码临时版）
+        if html_backup and os.path.exists(html_backup):
+            shutil.move(html_backup, target_html)
+        elif not html_backup and os.path.exists(target_html):
+            os.remove(target_html)
 
         # 2026-12-28：还原 docx 后回写 md2docx 缓存 docx_sha1。
         # 上面 convert 会把本次临时 docx 的 sha1 写进 md2docx 缓存，随后 shutil.move
