@@ -509,11 +509,23 @@ def convert(md_path, toc_pages=None):
                 i += 1
             text = ' '.join(buf)
             if in_front and not blocks:
-                # 文档头元信息：抽 "键：值"
+                # 文档头元信息：抽 "键：值"；**非键值部分仍按 quote 块输出，不得整段丢弃**。
+                # 【2027-01-01 修 · front_meta 吞段缺陷】旧实现只在 `not front_meta` 时
+                #   append quote：只要文档头引用块里抽到 ≥1 条 `**键**：值`，整块其余内容
+                #   （现状提示 / 纪律声明 / 对齐状态等）就既不进 front_meta 也不进 blocks
+                #   → 在 docx/HTML 里永久消失（实测 phase1_product 头部「现状提示」段改前
+                #   就丢）。这里改为逐 part 归类：命中的进 front_meta，未命中的按原样拼回
+                #   quote 块输出，信息不再丢失。
+                rest_parts = []
                 for part in re.split(r'\s*[｜|]\s*|\s{2,}', text):
                     mm = re.match(r'\*\*([^*]+)\*\*[：:]\s*(.+)', part.strip())
                     if mm:
                         front_meta.append((mm.group(1), mm.group(2).strip()))
+                    elif part.strip():
+                        rest_parts.append(part.strip())
+                if rest_parts:
+                    blocks.append(('quote', ' '.join(rest_parts)))
+                # 一个键值都没抽到：整块按 quote 输出（与旧行为一致）
                 if not front_meta:
                     blocks.append(('quote', text))
             else:
