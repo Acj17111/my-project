@@ -17,7 +17,7 @@
                     <Text style={{ fontSize: 17, color: '#5F6368' }}>交付物</Text>
                     <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>任务卡文档（编号、范围、不做清单、验收清单）<br />代码变更、模块文档、配套测试</Text>
                     <Text style={{ fontSize: 17, color: '#5F6368', marginTop: 6 }}>完成标准</Text>
-                    <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>范围与边界写死，含「越界即打回」，经主理人确认<br />沿用命名规范、接口约定与数据模型，不重复实现</Text>
+                    <Text style={{ fontSize: 18, color: '#26282E', lineHeight: 1.55 }}>范围、边界写死，含「越界即打回」，经主理人确认<br />沿用命名规范、接口约定与数据模型，不重复实现</Text>
                 </Box>
             </Box>
 
