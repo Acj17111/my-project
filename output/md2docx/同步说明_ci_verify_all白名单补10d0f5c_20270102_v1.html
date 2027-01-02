@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>同步说明 · ci_verify_all 白名单补 10d0f5c（给开发）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">同步说明 · ci_verify_all 白名单补 10d0f5c（给开发）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、改了什么（就 1 个文件）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、3 笔白名单为什么是「判据不适用」而非真报错</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、验证（照抄可复跑）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、对开发的影响（要知道的 3 件事）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">六、边界</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>日期</td><td>2027-01-02</td></tr>
+<tr><td>主题</td><td>全量复核第⑤项白名单补 <code>10d0f5c</code>；3 笔「有问题」补录全部纳入白名单</td></tr>
+<tr><td>变更提交</td><td><code>0cf12b3</code>（1 文件 +6 / -4）→ CI <code>1017909</code></td></tr>
+<tr><td>配套文档</td><td><code>docs/变更说明_ci_verify_all白名单补10d0f5c_20270102_v1</code>（<code>de5920f</code> / CI <code>7bee8e5</code>）、<code>docs/核对记录_三笔补录有问题的手查_20270102_v1</code>（<code>7503c09</code>）</td></tr>
+<tr><td>当前状态</td><td>HEAD = origin/main；工作区干净</td></tr>
+</tbody></table>
+<h1 id="section-1">一、一句话</h1>
+<p>全量 ⑤ 从「607 合规 + 3 有问题 → FAIL」变「<strong>608 合规 + 3 条白名单 → PASS</strong>」；改动只在 <code>scripts/ci_verify_all_20261228.sh</code> 的白名单与注释，无逻辑改动。</p>
+<h1 id="section-2">二、改了什么（就 1 个文件）</h1>
+<table>
+<thead><tr><th>项</th><th>位置</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>白名单</td><td><code>scripts/ci_verify_all_20261228.sh:51</code></td><td><code>ALLOW_BAD="d6557ff 6e5d673"</code></td><td><code>ALLOW_BAD="d6557ff 6e5d673 10d0f5c"</code></td></tr>
+<tr><td>区块注释</td><td>第 43–50 行</td><td>两条说明</td><td>三条（新增 <code>10d0f5c</code> 一行）</td></tr>
+<tr><td>头部用法注释</td><td>第 25–27 行</td><td>只写 <code>d6557ff</code></td><td>三条概述</td></tr>
+</tbody></table>
+<h1 id="section-3">三、3 笔白名单为什么是「判据不适用」而非真报错</h1>
+<table>
+<thead><tr><th>白名单提交</th><th>补录对象</th><th>报告</th><th>红项</th><th>成因（一句话）</th></tr></thead>
+<tbody>
+<tr><td><code>d6557ff</code></td><td><code>fd52466</code></td><td><code>ci-fd52466.20261227-045336.json</code></td><td>④ pushstate</td><td>时间戳副本：重跑时 HEAD 已前进</td></tr>
+<tr><td><code>6e5d673</code></td><td><code>fb6e082</code></td><td><code>ci-fb6e082.json</code></td><td>④ pushstate</td><td>连推：pushstate 记的是生成时 HEAD</td></tr>
+<tr><td><code>10d0f5c</code></td><td><code>939538c</code></td><td><code>ci-939538c.json</code></td><td>③ + ⑤</td><td>单提交范围：<code>before</code> 空 → <code>files=[]</code></td></tr>
+</tbody></table>
+<p>三笔报告自身 7 项检查 <strong>fail 全为 0</strong>（仅预期 SKIP）。</p>
+<h1 id="section-4">四、验证（照抄可复跑）</h1>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>sh -n scripts/ci_verify_all_20261228.sh</code></td><td>通过</td></tr>
+<tr><td><code>node scripts/check_script_sideeffects_20261210.mjs</code></td><td>15/15 合规</td></tr>
+<tr><td><code>node scripts/check_eol_convention.mjs --strict</code></td><td>全绿</td></tr>
+<tr><td><code>sh scripts/ci_verify_all_20261228.sh</code>（含 ⑤ 全量，约 6 分半）</td><td><strong>通过 5 / 失败 0</strong>；⑤「608 条合规；3 条有问题均为已知白名单」</td></tr>
+<tr><td>CI <code>ci-0cf12b3.json</code></td><td>files 一致（1 个）；6 PASS / 1 SKIP（docs 预期）；六步 ✓</td></tr>
+</tbody></table>
+<h1 id="section-5">五、对开发的影响（要知道的 3 件事）</h1>
+<ol><li><strong>判据没改</strong>：<code>verify_ci_backfill.mjs</code> 一个字没动；白名单只是「已知历史遗留不计失败」，不改变任何比对语义。</li><li><strong>遇到同类别慌</strong>：报告自身 <code>fail 0</code>、仅因 <code>files</code>/<code>pushstate</code> 比对红的补录，按 <code>ALLOW_BAD</code> 加一行 + 注释即可（本次先例）。</li><li><strong>加白名单前先手查</strong>：确认「报告 fail 0」且属三类成因之一（单提交范围 / 连推 / 时间戳副本），再补，不要拿它掩盖真实失败。</li></ol>
+<h1 id="section-6">六、边界</h1>
+<ul><li>不动 <code>verify_ci_backfill.mjs</code> 判据；不重生成报告、不改历史；</li><li>未把三笔之外的任何条目纳入白名单（当前全量仅这三笔）。</li></ul>
+</section>
+</body>
+</html>
