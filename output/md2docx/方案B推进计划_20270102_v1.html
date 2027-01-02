@@ -272,6 +272,10 @@ HUNYUAN_ENDPOINT=https://tokenhub.tencentmaas.com/v1/chat/completions<br>HUNYUAN
 <p><code>hunyuan_env.txt</code>、<code>q5_env.env</code> 等 4 类写法），发现候选就在 P0-1 提示「发现疑似文件 …」；文件名确实对时仍照常读取。</p>
 <p>另外会顺带看一眼桌面/下载/文档，列出疑似 env 类文件名（只列名、不读内容、不打印值）。</p>
 <p><strong>局限</strong>：只扫项目根目录与这三个常见目录，不递归全盘；别处的文件请用 <code>--env-file &lt;path&gt;</code> 指定。</p>
+<p><strong>再补两个排查盲区（2027-01-02 第三次修）</strong>：① 只看 <code>git status</code> 会以为 q5_env.txt 不存在——它已被</p>
+<p><code>.gitignore</code> 忽略（用 <code>ls</code> 或本脚本）；② 只 grep 变量名会漏掉「值是 sk- 串但没写全名」的情况 →</p>
+<p>新增只读脚本 <code>scripts/find_hunyuan_env_20270102.mjs</code>（按名 + 按值 + 文件存在性 + 进程 env 四路合并，</p>
+<p>只打掩码/len、不回显全文；退出码 0 找到 / 1 没找到）。</p>
 <p>另：<code>.gitignore</code> 已加 <code>q5_env.txt</code> / <code>*.env.txt</code> / <code>q5_env.*</code>（此前未忽略 → 含 key 的文件可能被 <code>git add</code> 进版本库）。</p>
 <h1 id="section-6">三、交付物清单与验收标准</h1>
 <table>
