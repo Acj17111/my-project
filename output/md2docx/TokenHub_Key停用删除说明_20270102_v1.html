@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>TokenHub API Key 停用与删除说明（尾号 Y63H）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">TokenHub API Key 停用与删除说明（尾号 Y63H）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、先看清这把 key 的定位</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、四步操作（每步都带「怎么验」）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-3">第 1 步 · 停用（立即生效，可回滚）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">第 2 步 · 创建新 key（不要把旧 key 恢复）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">第 3 步 · 把新 key 写进本地并验链路</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">第 4 步 · 删除旧 key（不可恢复）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-7">三、验证清单（一表看完）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">四、几个别踩的坑</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-9">五、替代方案：不想建新 key 的话</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-10">六、善后与例行</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>适用对象</td><td>那把 <code>sk-tAb1…Y63H</code>（len=51，已用于 2 轮 Q5 真冒烟；<strong>2027-01-02 出现在对话正文里</strong>）</td></tr>
+<tr><td>目的</td><td>把「停用 → 删除」的分步操作与每一步的验证方式写成一份可照做的说明；删完/停完后的替代方案与善后</td></tr>
+<tr><td>依据</td><td><code>docs/Q4Q6实现方案_20270102_v1.md</code> §五；TokenHub 官方「API Key 管理」文档（<code>cloud.tencent.cn/document/api/1552/111006</code>）</td></tr>
+<tr><td>结论</td><td>有效 key 泄露 → <strong>先停用（立即生效、可回滚）→ 验 401 → 创建新 key → 验 200 → 删除旧 key（不可恢复）</strong>；每一步都有一个「怎么验」的判定</td></tr>
+<tr><td>三件套状态</td><td>md / docx / pdf 三件套齐全（eol --strict 全绿）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、先看清这把 key 的定位</h1>
+<table>
+<thead><tr><th>问题</th><th>回答</th></tr></thead>
+<tbody>
+<tr><td>这把 key 是什么</td><td>TokenHub（腾讯云大模型服务平台）<strong>广州地域</strong>的 API Key，<code>sk-tAb1…Y63H</code>，len=51；调用 <code>hy4-flash</code> 用的就是它</td></tr>
+<tr><td>为什么必须处理</td><td>官方说明：API Key <strong>长期有效</strong>、在请求头 Bearer 携带、请妥善保管、<strong>定期更新</strong>；出现在对话/日志里等于可能被看到 → 视为已泄露，轮换掉</td></tr>
+<tr><td>在哪管</td><td><code>https://console.cloud.tencent.com/tokenhub/apikey</code>（TokenHub 控制台 → <strong>API Key 管理</strong>），页面<strong>上方选「广州」</strong>（新加坡 key 不互通，别在错的站点找）</td></tr>
+<tr><td>确认是你那把</td><td>列表「Key」列是脱敏显示（前 5 位 + <code>***</code> + 后 4 位），找 <code>sk-tA…Y63H</code>；也可按你创建时的名称定位</td></tr>
+<tr><td>多久生效</td><td><strong>禁用</strong>：开关一拨即生效（该 key 所有请求立刻被拒）；<strong>删除</strong>：二次确认 + 账号身份验证，删除不可恢复、所有请求立刻失败</td></tr>
+</tbody></table>
+<p class="quote">⚠️ 先别急着删：走「<strong>先停用 → 验 → 换新 key → 再删</strong>」的顺序。停用可逆（开关拨回去就恢复），删除不可逆。</p>
+<h1 id="section-2">二、四步操作（每步都带「怎么验」）</h1>
+<h2 id="section-3">第 1 步 · 停用（立即生效，可回滚）</h2>
+<ol><li>打开 <code>https://console.cloud.tencent.com/tokenhub/apikey</code> → 上方选「<strong>广州</strong>」；</li><li>在列表定位 <code>sk-tA…Y63H</code>；</li><li>把该行「<strong>状态</strong>」开关拨到 <strong>禁用</strong>。</li></ol>
+<p><strong>怎么验</strong>：</p>
+<table class="code"><tbody><tr><td>
+curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; https://tokenhub.tencentmaas.com/v1/models \<br>  -H &quot;Authorization: Bearer &lt;这把key&gt;&quot;
+</td></tr></tbody></table>
+<ul><li>期望：<strong><code>401</code></strong>（可能是 401002，含义「Key 无效」）——<strong>不再 <code>200</code></strong>；</li><li>若仍是 <code>200</code>：说明地域选错/点错了别的 key，回到控制台核对。</li></ul>
+<h2 id="section-4">第 2 步 · 创建新 key（不要把旧 key 恢复）</h2>
+<ol><li>同一页面 → <strong>创建 API Key</strong>；</li><li>配置：</li><li>名称：<code>t5-hunyuan-q5</code>（或你习惯的名字）；</li><li>说明：<code>T5 真实 fetch 适配器</code>；</li><li>访问范围：<strong>限定范围</strong> → 勾 <code>hy4</code> / <code>hy4-flash</code>（最小权限，只给用到的模型）；或「全部」；</li><li>（可选）IP 白名单：填本机出口 IP；</li><li>确定后<strong>立刻复制完整 key</strong>（创建后只能复制这一次；名称与值不可修改）。</li></ol>
+<p><strong>怎么验</strong>：</p>
+<table class="code"><tbody><tr><td>
+curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; https://tokenhub.tencentmaas.com/v1/models \<br>  -H &quot;Authorization: Bearer &lt;新key&gt;&quot;
+</td></tr></tbody></table>
+<ul><li>期望：<strong><code>200</code></strong>（返回模型列表，含 <code>hy4</code> / <code>hy4-flash</code>）；</li><li>若 <code>401</code>：key 抄错/地域不对；若 <code>402xxx</code>：模型未开通或额度不足（去 TokenHub 控制台看模型广场/额度）。</li></ul>
+<h2 id="section-5">第 3 步 · 把新 key 写进本地并验链路</h2>
+<ol><li>写进 <code>%TEMP%\hun.env</code> 的 <code>HUNYUAN_API_KEY=</code> 一行（<strong>不写 <code>q5_env.txt</code>、不写仓库</strong>）；</li><li>只读校验（不打印 key，只回显 <code>SET(len=N) …末4</code>）：</li></ol>
+<table class="code"><tbody><tr><td>
+node scripts/fill_hun_env_20270102.mjs --check-only
+</td></tr></tbody></table>
+<ul><li>期望：<code>OK SET(len=51) …末4</code>（len 与新 key 一致）；✗ 时退出码 3；</li><li>体检 + 真冒烟（不打印 key）：</li></ul>
+<table class="code"><tbody><tr><td>
+node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env --no-call<br>node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env
+</td></tr></tbody></table>
+<ul><li>期望：P0-4 <code>verdict=OK</code>；P0-5 <code>created=3 / source:'ai' / 审计 BUDGET_ITEM_GENERATED=1</code>。</li></ul>
+<h2 id="section-6">第 4 步 · 删除旧 key（不可恢复）</h2>
+<ol><li>回到「API Key 管理」（广州）→ 定位 <code>sk-tA…Y63H</code>（此时仍是「禁用」状态）；</li><li>「操作 → <strong>删除</strong>」→ 按提示做<strong>二次确认</strong>（会触发账号身份验证）；</li><li>删除后该 key 的所有请求立即失败，<strong>不可恢复</strong>。</li></ol>
+<p><strong>怎么验</strong>：重复第 1 步的 curl，期望仍是 <code>401</code>（删除后与禁用一样拒）；</p>
+<p>再核对：控制台列表里「Key」列已不再出现 <code>sk-tA…Y63H</code>。</p>
+<h1 id="section-7">三、验证清单（一表看完）</h1>
+<table>
+<thead><tr><th>#</th><th>验什么</th><th>怎么验</th><th>期望</th><th>不通过怎么办</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>旧 key 已停用</td><td><code>curl …/v1/models -H "Authorization: Bearer &lt;旧key&gt;"</code></td><td><strong>401</strong></td><td>检查地域/是否点错行；仍 200 → 回控制台重禁</td></tr>
+<tr><td>2</td><td>新 key 可用</td><td>同上换新 key</td><td><strong>200</strong>（含 hy4 / hy4-flash）</td><td>401 抄错；402xxx 模型未开通</td></tr>
+<tr><td>3</td><td>本地配置对</td><td><code>node scripts/fill_hun_env_20270102.mjs --check-only</code></td><td>OK SET(len=N)</td><td>✗ 退出码 3 → 重写 <code>%TEMP%\hun.env</code></td></tr>
+<tr><td>4</td><td>链路仍通</td><td><code>node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env</code></td><td>P0-4 OK、P0-5 created=3</td><td>见 P0 输出里的 reason</td></tr>
+<tr><td>5</td><td>旧 key 已不存在</td><td>控制台列表</td><td>无 <code>sk-tA…Y63H</code></td><td>再点一次删除</td></tr>
+<tr><td>6</td><td>仓库里没有 key</td><td><code>node scripts/find_hunyuan_env_20270102.mjs</code></td><td>除文档示例外 0 命中</td><td>别 sed 掉，先看是不是 <code>.gitignore</code> 没盖住</td></tr>
+<tr><td>7</td><td>服务仍是干净态</td><td><code>node scripts/start_service.mjs --status</code>（或看 <code>logs/service.pid</code>）</td><td>PID 与 <code>startedAt</code> 对应、健康 UP</td><td>重看 service 日志</td></tr>
+</tbody></table>
+<p class="quote">提示：第 3 步的 <code>--check-only</code> 是<strong>只读校验</strong>；不要用 <code>--key &lt;当前值&gt;</code> 去「验」，那会把 key 打到命令行。</p>
+<h1 id="section-8">四、几个别踩的坑</h1>
+<table>
+<thead><tr><th>坑</th><th>说明</th><th>正确做法</th></tr></thead>
+<tbody>
+<tr><td>拿 <code>&lt;旧key&gt;</code> 直接跑 curl，把整串写进 shell 历史/聊天</td><td>历史记录、复制粘贴、终端截图都会再泄露一次</td><td>用变量：<code>OLD=$(...)</code> 或输入时带引号不回显；验完 <code>history -c</code>，别把整串贴回聊天</td></tr>
+<tr><td>在「新加坡」地域找这把 key</td><td>广州/新加坡 Key <strong>不互通</strong>，找错站点会以为「删了」其实没删</td><td>页面<strong>上方选「广州」</strong></td></tr>
+<tr><td>直接点删除（跳过禁用）</td><td>删除不可恢复；万一还有调用方在用（定时任务/CI），会瞬间 401 且无缓冲</td><td>按「禁用 → 验 401 → 换新 → 删除」顺序</td></tr>
+<tr><td>以为删完就完事</td><td>旧 key 在对话/日志里出现过，可能已被别处记录</td><td>删完确认 <code>%TEMP%\hun.env</code> 只剩新 key；仓库 grep 无 <code>sk-</code></td></tr>
+<tr><td>新 key 开着「全部模型」权限</td><td>权限过大，出问题影响面大</td><td>用「限定范围」只勾 <code>hy4</code> / <code>hy4-flash</code></td></tr>
+<tr><td>删完还用旧 <code>q5_env.txt</code></td><td><code>q5_env.txt</code> 若还留着旧 key，也会被 P0 脚本读到</td><td>用 <code>--env-file %TEMP%\hun.env</code>（脚本读进程 env/<code>--env-file</code>/<code>q5_env.txt</code>，按优先级）</td></tr>
+</tbody></table>
+<h1 id="section-9">五、替代方案：不想建新 key 的话</h1>
+<table>
+<thead><tr><th>方案</th><th>做法</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>只停用、不删（过渡）</td><td>第 1 步做完就停，先观察一周</td><td>旧 key 还在列表里（禁用态），不会生效；后续可随时删</td></tr>
+<tr><td>停用 + 换新（推荐）</td><td>第 1→2→3→4 步走完</td><td>链路不断，旧 key 彻底消失</td></tr>
+<tr><td>只删旧、不建新</td><td>第 1→4 步</td><td>之后 <code>llm:true</code> 会因无凭据被拒（NO_API_KEY / NOT_CONFIGURED），属「默认关」的预期行为</td></tr>
+</tbody></table>
+<h1 id="section-10">六、善后与例行</h1>
+<ol><li><code>%TEMP%\hun.env</code> 只留新 key；之前为真冒烟写入的旧值已换回占位串；</li><li>仓库内确认无 key：<code>node scripts/find_hunyuan_env_20270102.mjs</code>（只读、掩码输出）；</li><li>长期建议：<strong>每季度</strong>在 TokenHub 控制台做一次「创建新 key → 禁用旧 key → 观察一周 → 删除旧 key」；</li><li>记录：本文档作为执行记录留档；真正执行后可在 Q5 记录里补一行「key 轮换完成（旧 key 已删）」。</li></ol>
+</section>
+</body>
+</html>
