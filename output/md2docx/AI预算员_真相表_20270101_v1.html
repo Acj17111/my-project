@@ -12,6 +12,7 @@
   --fs-cover-title: 28pt;
   --fs-cover-sub: 13pt;
   --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
   --fs-h1: 17pt;
   --fs-h2: 14pt;
   --fs-h3: 12.5pt;
@@ -72,6 +73,16 @@ body {
   line-height: 2; text-indent: 0;
 }
 .cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
 .toc-title {
   font-family: var(--ff-heading); font-size: var(--fs-h1);
   font-weight: var(--fw-bold); color: var(--color-primary);
@@ -187,10 +198,10 @@ code {
 <table>
 <thead><tr><th>项</th><th>内容</th></tr></thead>
 <tbody>
-<tr><td>文档日期</td><td>2027-01-01</td></tr>
+<tr><td>文档日期</td><td>2027-01-01（初版）｜<strong>2027-01-02 刷新</strong>：补 T5 方案 B（LLM 接线）Q1–Q7 全链 + §三 裁决 2 状态</td></tr>
 <tr><td>用途</td><td>一眼看清「哪些做完、用哪条命令复验、结论是什么」，替代 12-21/12-23/12-24/12-29 多代口径</td></tr>
-<tr><td>状态基线</td><td><code>HEAD = origin/main</code>（记录时点 2027-01-01，<strong>不写死 hash</strong>，以 git 实况为准）；<strong>状态只认 git 提交</strong></td></tr>
-<tr><td>测试基线</td><td>预算相关 <strong>23 个文件全部通过</strong>；新增 A1/A2 2 个前端测试文件亦通过（见 §一）</td></tr>
+<tr><td>状态基线</td><td><code>HEAD = origin/main</code>（<strong>不写死 hash</strong>，以 git 实况为准）；<strong>状态只认 git 提交</strong></td></tr>
+<tr><td>测试基线</td><td>预算相关 <strong>23 个文件 274/274</strong>；预算 + T5 合计 <strong>406/406</strong>（2027-01-02 实测）；A1/A2 前端测试亦通过（见 §一）</td></tr>
 <tr><td>口径来源</td><td>本文件只列可复验的事实（提交 + 命令 + 结论）；未闭环/争议项单列 §三</td></tr>
 </tbody></table>
 <h1 id="section-1">一、已完成（可复验）</h1>
@@ -201,13 +212,18 @@ code {
 <tr><td>2</td><td>取费（后端 <code>budget_fee.js</code> + 前端屏 32 展示）</td><td><code>9797d28</code> / <code>b2e0ee7</code> / <code>ac24a89</code> 等</td><td><code>test_budget_fee_v2.mjs</code>（10）、<code>test_budget_fee_frontend_v2.mjs</code>（9）</td><td>✅ 全绿</td></tr>
 <tr><td>3</td><td>技能注册与意图路由（S1）</td><td><code>shared/ai_budget_skills.js</code></td><td><code>test_ai_budget_skills_v2.mjs</code>（52）</td><td>✅ 全绿</td></tr>
 <tr><td>4</td><td>T4 算量执行（受控，默认关）</td><td><code>6265d8c</code> / <code>5f1d771</code></td><td><code>test_budget_t5t6_card_v2.mjs</code>（7）、<code>verify:injection</code></td><td>✅ 全绿</td></tr>
-<tr><td>5</td><td>T5 条目级 AI 生成（规则式，无 LLM）</td><td><code>de1c947</code> / <code>5f1d771</code></td><td><code>test_budget_ai_generate_v2.mjs</code>（17）、<code>test_budget_mask_v2.mjs</code>（22）</td><td>✅ 全绿</td></tr>
+<tr><td>5</td><td>T5 条目级 AI 生成（<strong>规则式（默认）</strong> + <strong>方案 B LLM 接线</strong>（Q1–Q7，默认关））</td><td><code>de1c947</code> / <code>5f1d771</code>；方案 B：<code>7238d4c</code> / <code>755acd2</code> / <code>2c1f87c</code></td><td><code>test_budget_ai_generate_v2.mjs</code>（17）、<code>test_budget_mask_v2.mjs</code>（22）、<code>test_t5_host_cost_record_v2.mjs</code>（8）、<code>test_t5_*_v2.mjs</code> 全套（T5 97/97）</td><td>✅ 全绿</td></tr>
 <tr><td>6</td><td>T6 跨外部勾稽（试点方案 A，A1–A7 7/7）</td><td><code>budget_import_adapter.js</code> 等</td><td><code>test_budget_import_v2.mjs</code>（7）、<code>scripts/verify_t6_acceptance_20261229.mjs</code></td><td>✅ 全绿</td></tr>
 <tr><td>7</td><td><strong>A① 屏 32 加载并行化 + 技能清单缓存</strong></td><td><code>7d46b3f</code></td><td><code>node tests/test_budget_books_parallel_skills_v2.mjs</code>（6）</td><td>✅ 6/6</td></tr>
 <tr><td>8</td><td><strong>A1 api 超时/重试/幂等键 + 屏 32 提交中态</strong></td><td><code>d70415c</code> / <code>70d2576</code></td><td><code>node --test tests/test_api_timeout_retry_idem_v2.mjs tests/test_budget_approve_pending_state_v2.mjs</code>（13+8=21）</td><td>✅ 21/21</td></tr>
 <tr><td>9</td><td><strong>A2 屏 32 自动刷新（30s 静默只读，version 变才重渲染）</strong></td><td><code>8c559ea</code> / <code>b5503d5</code></td><td><code>node tests/test_s32_poll_autorefresh_v2.mjs</code>（16）</td><td>✅ 16/16</td></tr>
 <tr><td>10</td><td>变更说明三件套（屏 32 加载并行化）</td><td><code>b35ae9c</code> / <code>b64ce73</code></td><td>文件存在 + <code>npm run check:eol</code></td><td>✅</td></tr>
 <tr><td>11</td><td>屏 32 提交链长图（Issue #2）</td><td><code>24bbd64</code></td><td>文件存在</td><td>✅</td></tr>
+<tr><td>12</td><td><strong>T5 方案 B：真实 fetch 适配器 + 宿主注入接线</strong></td><td><code>7238d4c</code> / <code>0730591</code></td><td><code>test_t5_host_fetch_v2.mjs</code>（15）、<code>test_t5_adapter_offline_v2.mjs</code>（6）、<code>verify:injection</code> S1–S7</td><td>✅ 全绿（离线 6/6）</td></tr>
+<tr><td>13</td><td><strong>T5 Q5 真冒烟通过（P0-1→P0-5，连续 2 轮）</strong></td><td><code>755acd2</code> / <code>0044e460</code></td><td><code>docs/Q5冒烟记录_20270102_v1</code>；<code>test_t5_smoke_script_v2.mjs</code>（6）、<code>test_t5_p0_script_v2.mjs</code>（8）</td><td>✅ 通过（hy4-flash、¥0.0062~0.0076）</td></tr>
+<tr><td>14</td><td><strong>T5 Q4 计量落盘（落点 B：<code>d.aiCostRecords</code>）</strong></td><td><code>2c1f87c</code></td><td><code>test_t5_host_cost_record_v2.mjs</code>（8）；<code>--shared</code> 白名单外 0</td><td>✅ 全绿</td></tr>
+<tr><td>15</td><td><strong>T5 改完自动生效守护（<code>t5_autoapply</code>）</strong></td><td><code>705d76c</code></td><td><code>test_t5_autoapply_v2.mjs</code>（8）</td><td>✅ 8/8</td></tr>
+<tr><td>16</td><td><strong>T5 Q6 限流/重试/预出价 —— 先不做</strong>（方案留档）</td><td><code>a0bb3a5</code> / <code>2c1f87c</code></td><td><code>docs/Q4Q6实现方案_20270102_v1</code> §三</td><td>✅ 已拍板「先不做」</td></tr>
 </tbody></table>
 <p class="quote">预算相关全量回归（23 文件）：<strong>除下表 §三 的 1 条跨年日期失败外，其余全绿</strong>。</p>
 <h1 id="section-2">二、测试文件与通过数（2027-01-01 实测）</h1>
@@ -239,6 +255,16 @@ code {
 <tr><td><code>test_budget_window_v2.mjs</code></td><td>11</td><td>✅</td></tr>
 <tr><td><code>test_api_timeout_retry_idem_v2.mjs</code>（A1 新增）</td><td>13</td><td>✅</td></tr>
 <tr><td><code>test_s32_poll_autorefresh_v2.mjs</code>（A2 新增）</td><td>16</td><td>✅</td></tr>
+<tr><td><code>test_t5_host_fetch_v2.mjs</code>（T5 方案 B）</td><td>15</td><td>✅</td></tr>
+<tr><td><code>test_t5_host_cost_record_v2.mjs</code>（T5 Q4 落点 B）</td><td>8</td><td>✅</td></tr>
+<tr><td><code>test_t5_autoapply_v2.mjs</code>（T5 自动生效守护）</td><td>8</td><td>✅</td></tr>
+<tr><td><code>test_t5_p0_script_v2.mjs</code>（P0-1→P0-5 一键脚本）</td><td>8</td><td>✅</td></tr>
+<tr><td><code>test_t5_smoke_script_v2.mjs</code>（真冒烟脚本）</td><td>6</td><td>✅</td></tr>
+<tr><td><code>test_t5_adapter_offline_v2.mjs</code>（适配器离线）</td><td>6</td><td>✅</td></tr>
+<tr><td><code>test_t5_host_generator_v2.mjs</code>（生成器）</td><td>11</td><td>✅</td></tr>
+<tr><td><code>test_t5_host_meter_v2.mjs</code>（计量）</td><td>8</td><td>✅</td></tr>
+<tr><td><code>test_find_hunyuan_env_v2.mjs</code> / <code>test_fill_hun_env_v2.mjs</code>（排查/填 key）</td><td>4 / 6</td><td>✅</td></tr>
+<tr><td><strong>T5 小计</strong></td><td><strong>97</strong></td><td>✅</td></tr>
 </tbody></table>
 <h1 id="section-3">三、未闭环 / 已知问题（需处理）</h1>
 <table>
@@ -246,12 +272,13 @@ code {
 <tbody>
 <tr><td>1</td><td>~~<code>test_budget_lock_v2.mjs</code> 1 条失败~~</td><td>已修复（<code>2441ae6</code>）：固定时钟 2026-06-15 → 8/8</td><td>跨年日期硬编码（bookNo 取 <code>this.now()</code> 年份）</td><td>已闭环</td></tr>
 <tr><td>2</td><td>裁决 1 算量执行（真实 runner）</td><td>已交付受控版本，默认 <code>execute:false</code></td><td><strong>产品已确认：暂缓</strong>（2027-01-05，确认人 张三）</td><td>不开工；维持现状</td></tr>
-<tr><td>3</td><td>裁决 2 LLM 生成条目</td><td>已按 P2-1 选 A 结案（维持规则式）</td><td><strong>产品已确认：暂缓</strong>（2027-01-05，确认人 张三）</td><td>不开工；维持规则式</td></tr>
+<tr><td>3</td><td>裁决 2 LLM 生成条目</td><td><strong>方案 B（LLM 接线）已实现并验证</strong>（Q1–Q7 全链、真冒烟通过、计量落盘 <code>d.aiCostRecords</code>、默认关）；裁决仍<strong>产品已确认：暂缓</strong>（2027-01-05，张三）</td><td>暂缓（未开工）+ 能力已就绪</td><td>不开工；维持默认关；要启用需产品改裁决并配宿主 env</td></tr>
 <tr><td>4</td><td>裁决 3 跨外部勾稽（换数据源/改阈值）</td><td>试点方案 A 已通过，端点默认关</td><td><strong>产品已确认：暂缓</strong>（2027-01-05，确认人 张三）</td><td>不开工；维持现状</td></tr>
 <tr><td>5</td><td>多代口径文档并存</td><td>12-21/12-23/12-24/12-29 说法不一</td><td>文档漂移</td><td>已加「以本表为准」标注（<code>9920766</code>，7 份文档）</td></tr>
 </tbody></table>
 <h1 id="section-4">四、怎么用这张表</h1>
 <ol><li><strong>要复验某项</strong> → 看 §一 的「验收命令」列，直接跑；</li><li><strong>要看某次改动</strong> → 看「提交」列，<code>git show &lt;sha&gt;</code>；</li><li><strong>要看 QA 结论</strong> → 「QA 结论」列（全绿 = 当时实测 pass）；</li><li><strong>状态只认 git</strong>：本表声明用符号表达，不写死 hash（<code>HEAD = origin/main</code>）；</li><li>新增任务时<strong>必须在本表加一行</strong>（任务｜提交｜验收命令｜结论），否则视为未登记。</li></ol>
+<p class="quote"><strong>2027-01-02 补注</strong>：T5 方案 B（宿主侧混元注入 + 真实 fetch 适配器）Q1–Q7 已闭环（见 <code>docs/真实fetch适配器_20270102_v1.md</code>、<code>docs/Q5冒烟记录_20270102_v1.md</code>、<code>docs/Q4Q6实现方案_20270102_v1.md</code>）。默认关不变：宿主 env 未配置 → 不注入 → <code>items/generate</code> 走 <code>NO_GENERATOR</code>（符合预期）。</p>
 </section>
 </body>
 </html>
