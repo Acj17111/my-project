@@ -205,10 +205,10 @@ code {
 <thead><tr><th>项</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td>文档日期</td><td>2027-01-02</td></tr>
-<tr><td>主题</td><td>Q5 冒烟：按定稿的 Q1/Q3 口径，体检 env → 重启宿主 → 验证「注入开关默认关」</td></tr>
+<tr><td>主题</td><td>Q5 冒烟：按定稿的 Q1/Q3 口径，体检 env → 重启宿主 → 验证「注入开关默认关」→ 真冒烟（P0-1→P0-5）</td></tr>
 <tr><td>依据</td><td><code>docs/真实fetch适配器_20270102_v1.md</code>（Q5）、<code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>（4 条定稿）</td></tr>
-<tr><td>结论</td><td><strong>本机 env 未配置 → 不会注入、零真实调用</strong>（默认关，符合预期）；重启后服务健康；隔离引擎验证「env 齐备时注入成功」</td></tr>
-<tr><td>真实调用</td><td><strong>1 次成功</strong>（P0-4，hy4-flash；usage input 142 / output 1340-1544；¥0.006243～¥0.007161，≤¥0.05）；另有 1 次 P0-5 端点级调用（隔离引擎，created=3，¥0.016189～¥0.016927）</td></tr>
+<tr><td>结论</td><td><strong>真冒烟已通过</strong>（连续 2 轮：15:40、16:03，全链 P0-1→P0-5 ✓）；真实调用 1 次成功（<code>hy4-flash</code>，<code>cny=¥0.0062~0.0076</code>）；P0-5 端点级 <code>created=3 / source:'ai' 3 / 审计 1</code>。早前的体检轮（§一~§三）为「env 未配置 → 不注入、零调用」的默认关验证</td></tr>
+<tr><td>真实调用</td><td><strong>2 轮均成功</strong>（P0-4，hy4-flash；usage input 142 / output 1340~1652；¥0.006243～¥0.007647，≤¥0.05）；另有 2 次 P0-5 端点级调用（隔离引擎，created=3，¥0.016189～¥0.020276）</td></tr>
 <tr><td>离线验证</td><td>见第四节：本地 HTTP 假端点 + 真 fetch，6/6 通过（不碰真实地址）</td></tr>
 <tr><td>本次提交</td><td>见 <code>git log -1</code>（提交信息：<code>docs(t5): Q5 冒烟记录</code>）</td></tr>
 </tbody></table>
@@ -264,7 +264,7 @@ code {
 </tbody></table>
 <p>为什么「本地 HTTP」比 mock 更强：mock 只能验「我们发出的请求写法」；真 HTTP 服务能同时验</p>
 <p><strong>出网 + 序列化 + 解析 + 超时 + 非 2xx</strong>——是「适配器能跑通」的最小闭环，且不依赖任何外网。</p>
-<p><strong>T5 回归合计 55/55</strong>（发生器 11 + 计量 8 + fetch 13 + 离线 6 + budget_ai 17）。</p>
+<p><strong>T5 回归合计 81/81</strong>（发生器 11 + 计量 8 + fetch 15（含 10b/10c） + 离线 6 + 冒烟脚本 6 + P0 脚本 8 + 查找 4 + budget_ai 17）。</p>
 <h1 id="section-5">四·补、真 key 到手后的执行步骤（2027-01-02 补）</h1>
 <p class="quote">当前状态（13:59）：<code>%TEMP%\hun.env</code> 的 <code>HUNYUAN_API_KEY</code> 仍是占位串（<code>sk-PLACEHOLDER-hun-env</code>，len=22）； <code>q5_env.txt</code> 的 API_KEY 为空；4174 PID 18440 健康 UP、最新启动段 <code>[T5]</code> 1 行（占位 key）； 真实调用成功 0 次、消费 ¥0。</p>
 <table>
