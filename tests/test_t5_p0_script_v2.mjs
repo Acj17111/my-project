@@ -125,6 +125,17 @@ test('2b · 文件名糊了也能识别：q5_env.txt.txt / q5 env.txt / hunyuan_
   }
 });
 
+test('2c · q5_env.txt 里「写了键但值为空」→ UNSET 且提示空键，不算有值（修空值被跨行匹配的 bug）', async () => {
+  seedLog(false);
+  const p = path.join(SANDBOX, 'q5_env.txt');
+  fs.writeFileSync(p, 'HUNYUAN_ENDPOINT=https://x.invalid/v1/chat/completions\nHUNYUAN_API_KEY=\nHUNYUAN_MODEL=\n', 'utf8');
+  const r = await run({}, ['--no-call']);
+  assert.equal(r.status, 3);
+  assert.match(r.out, /API_KEY=UNSET/);
+  assert.match(r.out, /以下键写了但值为空.*HUNYUAN_API_KEY/);
+  fs.rmSync(p, { force: true });
+});
+
 test('3 · 只有 endpoint 没有 key → 退出码 3', async () => {
   seedLog(true);
   const r = await run({ HUNYUAN_ENDPOINT: 'https://example.invalid/v1/chat/completions' }, ['--stopped']);

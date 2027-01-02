@@ -56,6 +56,7 @@ function loadEnvSource() {
   const fromProc = {
     endpoint: (process.env[HUNYUAN_ENV_NAMES.endpoint] || '').trim(),
     apiKey: (process.env[HUNYUAN_ENV_NAMES.apiKey] || '').trim(),
+    model: (process.env[HUNYUAN_ENV_NAMES.model] || '').trim(),
   };
   if (fromProc.endpoint && fromProc.apiKey) return { source: 'process.env', ...fromProc };
   let file = ENV_FILE_ARG || Q5_FILE;
@@ -81,11 +82,21 @@ function loadEnvSource() {
     return { source: 'none', endpoint: '', apiKey: '', file, candidates: cands };
   }
   const txt = fs.readFileSync(file, 'utf8');
-  const pick = (name) => {
-    const m = txt.match(new RegExp('^\\s*' + name + '\\s*=\\s*(.+?)\\s*$', 'm'));
-    return m ? m[1].replace(/^["']|["']$/g, '').trim() : '';
+  // 逐行解析（不要用 `.+?` 跨行匹配：空值 `HUNYUAN_API_KEY=` 会匹配到下一行，被误判为有值）
+  const vals = {};
+  for (const ln of txt.split(/\r?\n/)) {
+    const m = ln.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (m) vals[m[1]] = m[2].replace(/^["']|["']$/g, '').trim();
+  }
+  const get = (k) => (Object.prototype.hasOwnProperty.call(vals, k) ? vals[k] : '');
+  return {
+    source: file,
+    endpoint: get(HUNYUAN_ENV_NAMES.endpoint),
+    apiKey: get(HUNYUAN_ENV_NAMES.apiKey),
+    model: get(HUNYUAN_ENV_NAMES.model),
+    file,
+    emptyKeys: Object.keys(vals).filter((k) => !vals[k]),
   };
-  return { source: file, endpoint: pick(HUNYUAN_ENV_NAMES.endpoint), apiKey: pick(HUNYUAN_ENV_NAMES.apiKey), file };
 }
 
 function runNode(args, env) {
@@ -99,13 +110,16 @@ async function main() {
 
   /* ============ P0-1 env ============ */
   const src = loadEnvSource();
-  const envForChild = { [HUNYUAN_ENV_NAMES.endpoint]: src.endpoint, [HUNYUAN_ENV_NAMES.apiKey]: src.apiKey };
+  const envForChild = { [HUNYUAN_ENV_NAMES.endpoint]: src.endpoint, [HUNYUAN_ENV_NAMES.apiKey]: src.apiKey, [HUNYUAN_ENV_NAMES.model]: src.model || '' };
   if (!src.endpoint || !src.apiKey) {
+    const emptyHint = (src.emptyKeys && src.emptyKeys.length)
+      ? `；以下键写了但值为空：${src.emptyKeys.join(', ')}（文件里有这一行，但等号右边是空的 → 请填真实值）`
+      : '';
     const candHint = (src.candidates && src.candidates.length)
       ? `；发现疑似文件 ${src.candidates.join(', ')}（可能文件名多了 .txt / 用了别的名字 / 存到了此处，改名成 q5_env.txt 或用 --env-file 指定）`
       : '';
     rec('P0-1', 'env 设置', false,
-      `未配置：ENDPOINT=${src.endpoint ? 'SET' : 'UNSET'}、API_KEY=${src.apiKey ? 'SET' : 'UNSET'}（来源 ${src.source}）；请贴两行或放 q5_env.txt 再跑${candHint}`);
+      `未配置：ENDPOINT=${src.endpoint ? 'SET' : 'UNSET'}、API_KEY=${src.apiKey ? 'SET' : 'UNSET'}（来源 ${src.source}）；请贴两行或放 q5_env.txt 再跑${emptyHint}${candHint}`);
     if (src.source === 'none' && src.file) {
       rec('P0-1·文件', 'q5_env.txt 检查', null,
         `文件不存在：${src.file}（Windows 下若用记事本保存，注意是否变成 q5_env.txt.txt、用了别的名字、或存到了桌面/下载/文档；本检查只在 ${path.dirname(src.file)} 内按名+按内容找）`);
