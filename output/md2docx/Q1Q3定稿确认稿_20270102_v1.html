@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Q1 / Q3 定稿确认稿 · 凭据托管 + 鉴权方式（2027-01-02）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Q1 / Q3 定稿确认稿 · 凭据托管 + 鉴权方式（2027-01-02）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、Q1 · 真实凭据托管：按常见做法定的这一版</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、Q3 · 鉴权方式：按常见做法定的这一版</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、对应的行为样例（已用 mock fetch 验证）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、需要您确认的（逐条打勾即可）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>用途</td><td>把「待确认项 Q1（真实凭据托管）/ Q3（鉴权方式）」按行业常见做法先定一版，交用户拍板</td></tr>
+<tr><td>涉及代码</td><td><code>server/hunyuan_fetch_adapter.mjs</code>（<code>HUNYUAN_AUTH_SCHEME='BEARER_API_KEY'</code>）；<code>shared/ai_item_generator_host.js</code>（<code>HUNYUAN_ENV_NAMES</code>、<code>readHunyuanCredentials</code>）；<code>server/index.js</code>（<code>applyHunyuanInjectionFromEnv</code>）</td></tr>
+<tr><td>状态</td><td><strong>提案（待确认）</strong>——未配真实凭据、未发起真实调用</td></tr>
+<tr><td>关联</td><td><code>docs/真实fetch适配器_20270102_v1.md</code> 六节 Q1/Q3；<code>docs/任务卡_S3_宿主侧混元注入_20270102_v1.md</code> §1.1（P2-3：凭据在生成器闭包内）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、Q1 · 真实凭据托管：按常见做法定的这一版</h1>
+<p><strong>方案：宿主进程环境变量 → 启动时读进闭包 → 生成器/适配器不读 env（P2-3 口径）。</strong></p>
+<table>
+<thead><tr><th>约定</th><th>值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>端点变量名</td><td><code>HUNYUAN_ENDPOINT</code></td><td>例：<code>https://&lt;region&gt;.hunyuan.tencentcloudapi.com/...</code> 的 OpenAI 兼容 <code>chat/completions</code> 地址</td></tr>
+<tr><td>密钥变量名</td><td><code>HUNYUAN_API_KEY</code></td><td>Bearer 用；<strong>唯一必填的凭据</strong></td></tr>
+<tr><td>备用变量名</td><td><code>HUNYUAN_SECRET_ID</code> / <code>HUNYUAN_SECRET_KEY</code></td><td>仅作只读备份（<code>readHunyuanCredentials</code> 会读出来），本适配器<strong>不用</strong></td></tr>
+<tr><td>注入时机</td><td><code>start()</code> → <code>applyHunyuanInjectionFromEnv(engine, { env: process.env })</code></td><td>env 齐备才注入；<strong>不齐 → 什么都不做</strong>（默认关，行为不变）</td></tr>
+<tr><td>落地位置</td><td>宿主进程环境（进程 env / 部署平台 secret 注入）</td><td><strong>不写进仓库、不写进 <code>config/*.json</code>、不落盘</strong></td></tr>
+<tr><td>不存仓库</td><td>代码/文档里零真实密钥（本轮已验：<code>grep</code> 全仓无 <code>HUNYUAN_API_KEY=</code> 等赋值）</td><td></td></tr>
+</tbody></table>
+<p><strong>为什么这么选（常见做法）</strong>：</p>
+<ol><li><strong>12-factor / 云托管常规</strong>：凭据走进程环境（或部署平台 secret 注入），代码只读变量名；</li><li><strong>P2-3 已定「凭据在生成器闭包内」</strong>：启动时读一次进闭包，之后运行期不再读 env，</li></ol>
+<p>避免「运行中被改环境变量/被日志打印」；</p>
+<ol><li><strong>fail-closed</strong>：env 不齐 → 不注入、<code>llm:true</code> 走 <code>NO_GENERATOR</code>，不会退化成规则式冒充 LLM；</li><li><strong>不提供 <code>config/hunyuan.json</code> 这类落盘凭据文件</strong>：多一处文件就多一处泄漏面。</li></ol>
+<p><strong>唯一需要回答的一件事</strong>：把这两个变量配到宿主的哪里（本机 <code>.env</code> / 启动脚本 / 部署平台 secret）？</p>
+<p>（配好后重启即可，注入日志会打 <code>[T5] 混元注入：已注入（async:true）</code>，<strong>不打凭据值</strong>。）</p>
+<h1 id="section-2">二、Q3 · 鉴权方式：按常见做法定的这一版</h1>
+<p><strong>结论：只用 Bearer apiKey（混合云 OpenAI 兼容端点），不做 secretId+secretKey 的 TC3 签名。</strong></p>
+<table class="code"><tbody><tr><td>
+export const HUNYUAN_AUTH_SCHEME = &#x27;BEARER_API_KEY&#x27;;<br>// Authorization: Bearer <span>$</span>{apiKey}
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>项</th><th>定稿值</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>主鉴权</td><td><code>Authorization: Bearer &lt;HUNYUAN_API_KEY&gt;</code></td><td>混元 <strong>OpenAI 兼容接口</strong>（<code>/v1/chat/completions</code> 形态）的常规鉴权就是 Bearer key；与本适配器「POST + messages + choices[0].message.content」的请求形状<strong>同源</strong></td></tr>
+<tr><td>签名式鉴权</td><td><strong>不做</strong></td><td>TC3-HMAC-SHA256 是混元 v1 原生接口的鉴权（另一套 URL 与签名算法），与本适配器的 OpenAI 兼容形状<strong>不匹配</strong>；做了等于两套鉴权混在一个 callFn 里</td></tr>
+<tr><td>同时给了 secretId+secretKey 但没有 apiKey</td><td><strong>fail-closed</strong>：<code>HUNYUAN_FETCH_BAD_CREDENTIALS</code>（不发请求）</td><td>避免「看起来有凭据→实际发不出去」的半配置状态</td></tr>
+<tr><td>日后要签名版</td><td>另加 <code>createHunyuanSignedCallFn</code>（仍只在 <code>server/</code>），不动本适配器</td><td>两条路分开，不互相牵连</td></tr>
+</tbody></table>
+<h1 id="section-3">三、对应的行为样例（已用 mock fetch 验证）</h1>
+<table>
+<thead><tr><th>场景</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>只要有 <code>HUNYUAN_API_KEY</code> + <code>HUNYUAN_ENDPOINT</code></td><td>注入成功（<code>async:true</code>），请求头 <code>Authorization: Bearer &lt;key&gt;</code></td></tr>
+<tr><td>只有 <code>HUNYUAN_SECRET_ID</code> + <code>HUNYUAN_SECRET_KEY</code></td><td>不发起请求，抛 <code>HUNYUAN_FETCH_BAD_CREDENTIALS</code>（fail-closed）</td></tr>
+<tr><td>env 不全</td><td>不注入；<code>llm:true</code> 仍走 <code>NO_GENERATOR</code>；规则式生成不变</td></tr>
+<tr><td>无凭据时</td><td>零网络请求（测试断言 <code>calls.length === 0</code>）</td></tr>
+</tbody></table>
+<h1 id="section-4">四、需要您确认的（逐条打勾即可）</h1>
+<ol><li><strong>Q1 变量名</strong>：<code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code>（可选备份 <code>HUNYUAN_SECRET_ID</code>/<code>HUNYUAN_SECRET_KEY</code>）——同意 / 要改；</li><li><strong>Q1 落地位置</strong>：宿主进程环境（部署平台 secret / 启动脚本），<strong>不落仓库</strong>——同意 / 要改；</li><li><strong>Q3 鉴权</strong>：只用 Bearer apiKey、不做 TC3 签名——同意 / 要做签名版；</li><li><strong>Q3 半配置</strong>：只有 secretId+secretKey 时 fail-closed——同意 / 要改。</li></ol>
+<p class="quote">确认后动作：配 env → 重启宿主 → 一条 <code>llm:true</code> 冒烟（预期生成 1 条候选 + 计量记账 ¥0.006 量级， 上限已按 P2-4 定稿：单次 ¥0.05 / 每份 ¥0.30 / 月度 ¥3,000）。</p>
+</section>
+</body>
+</html>

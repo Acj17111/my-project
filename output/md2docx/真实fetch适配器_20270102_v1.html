@@ -200,7 +200,7 @@ code {
 </li>
 <li><a href="#section-9">六、待确认项（还没做，等拍板）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-10">七、下一步（对应上表 Q1→Q5；Q2 已定稿，不再列为待确认）</a><span class="toc-pg">1</span>
+<li><a href="#section-10">七、下一步（对应上表 Q1→Q5；Q2 已定稿；Q1/Q3 为定稿提案待确认）</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -284,16 +284,16 @@ import { createHunyuanFetchCallFn, createHunyuanGeneratorFromEnv } from &#x27;./
 <table>
 <thead><tr><th>编号</th><th>待确认项</th><th>现状</th><th>需要谁拍板</th><th>确认后的动作</th></tr></thead>
 <tbody>
-<tr><td>Q1</td><td>真实凭据（<code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code>）</td><td>本机一个都没配；<code>start()</code> 因此不注入</td><td>运维 / 用户</td><td>配进宿主 env → 起服务 → 一条 <code>llm:true</code> 冒烟</td></tr>
+<tr><td>Q1</td><td>真实凭据：<strong>提案已定稿</strong>（宿主进程 env <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code>；可选只读备份 <code>HUNYUAN_SECRET_ID</code>/<code>HUNYUAN_SECRET_KEY</code>；启动时读进闭包，不落盘、不写仓库）</td><td>本机一个都没配；<code>start()</code> 因此不注入</td><td>用户确认（见 <code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>）</td><td>配进宿主 env（部署平台 secret / 启动脚本）→ 重启 → 一条 <code>llm:true</code> 冒烟</td></tr>
 <tr><td>Q2</td><td>费用上限：<strong>已定稿 = P2-4 口径</strong>（单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000；单价 输入 ¥0.0015/千、输出 ¥0.0045/千）</td><td>已固化为常量 <code>T5_BUDGET_LIMITS</code> + 来源标记 <code>T5_BUDGET_LIMITS_SOURCE='P2-4'</code>，<strong>不设 env 覆盖口子</strong>；测试 <code>test_t5_host_fetch_v2.mjs</code> 第 9 条锁定边界（0.05 过 / 0.06 拒 / 累计 0.30 过 / 再多拒）</td><td>用户（2027-01-02 已确认「按 P2-4 口径定死」）</td><td>无（已定稿）；日后要改只能改 <code>T5_BUDGET_LIMITS</code> 并全量重跑</td></tr>
-<tr><td>Q3</td><td>鉴权方式：只 Bearer apiKey，还是要 <code>secretId + secretKey</code> 签名</td><td>适配器只做 Bearer；<code>readHunyuanCredentials</code> 已能读这对凭据</td><td>用户</td><td>要签名 → 加 <code>createHunyuanSignedCallFn</code>（仍只在 <code>server/</code>）</td></tr>
+<tr><td>Q3</td><td>鉴权方式：<strong>提案已定稿 = 只用 Bearer apiKey</strong>（<code>HUNYUAN_AUTH_SCHEME='BEARER_API_KEY'</code>）；<strong>不做</strong> TC3 签名；只有 secretId+secretKey 时 fail-closed</td><td>适配器只做 Bearer；<code>readHunyuanCredentials</code> 能把这对凭据读出来（只读备份）</td><td>用户确认（见 <code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>）</td><td>同意则不动；要签名版 → 另加 <code>createHunyuanSignedCallFn</code>（仍只在 <code>server/</code>）</td></tr>
 <tr><td>Q4</td><td>计量器的落盘 / 审计位置</td><td>目前是内存 meter（<code>onCall</code> 回调留给宿主写）</td><td>用户 / 运维</td><td>指定落点（月度记账表 / 审计日志）→ 在 <code>onCall</code> 里接</td></tr>
 <tr><td>Q5</td><td>真实冒烟的时间窗口与费用预估</td><td>未做（本轮零真实调用）</td><td>用户</td><td>给窗口 → 跑 1 条，核对 usage 与记账金额</td></tr>
 <tr><td>Q6</td><td>限流 / 重试 / 成本预估出价（先算再调）</td><td>本轮刻意不做</td><td>用户</td><td>要 → 另开任务卡</td></tr>
 </tbody></table>
 <p><strong>当前状态一句话</strong>：接线已完成并用 mock 全绿（48/48、注入 S1–S7、<code>--shared</code> 白名单外 0），</p>
 <p><strong>Q2 已定稿</strong>（费用上限按 P2-4 口径定死）；<strong>卡在 Q1/Q3</strong> —— 没有真实凭据之前，不会发起任何真实调用。</p>
-<h1 id="section-10">七、下一步（对应上表 Q1→Q5；Q2 已定稿，不再列为待确认）</h1>
+<h1 id="section-10">七、下一步（对应上表 Q1→Q5；Q2 已定稿；Q1/Q3 为定稿提案待确认）</h1>
 <ol><li>用户提供真实凭据（Q1）；费用上限已定稿（Q2，P2-4 口径：¥0.05 / ¥0.30 / ¥3,000）；</li><li>在宿主 env 配 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 后，用一条真实请求做冒烟（预期生成 1 条候选 + 计量记账）；</li><li>如需 secretId/secretKey 签名版鉴权，另加 <code>createHunyuanSignedCallFn</code>（同样只在 <code>server/</code>）。</li></ol>
 </section>
 </body>

@@ -237,14 +237,32 @@ test('9 · P2-4 费用上限已定稿：单次 ¥0.05 / 每份 ¥0.30 / 月度 �
   assert.equal(m.record({ bookId: 'q1', monthKey: '2027-01', cny: 0.05 }).reason, 'T5_LIMIT_PER_BOOK');
 });
 
-test('10 · 静态：不读 process.env、不 import 网络/文件模块（只读库铁律）', () => {
+test('10 · Q3 鉴权定稿：Bearer apiKey；只有 secretId+secretKey → BAD_CREDENTIALS', async () => {
+  assert.equal(Adapter.HUNYUAN_AUTH_SCHEME, 'BEARER_API_KEY');
+  // 只有 secretId+secretKey（没有 apiKey）→ 适配器 fail-closed（不发起请求）
+  const f1 = mockFetch();
+  const c1 = Adapter.createHunyuanFetchCallFn({ endpoint: ENV.HUNYUAN_ENDPOINT, fetchFn: f1 });
+  await assert.rejects(
+    () => c1({ context: {} }, { credentials: { secretId: 'id-1', secretKey: 'sk-1' } }),
+    (e) => e.code === 'HUNYUAN_FETCH_BAD_CREDENTIALS');
+  assert.equal(f1.calls.length, 0, '无 apiKey 时不发起任何网络请求');
+  // apiKey → 走 Bearer（Authorization: Bearer k）
+  const f2 = mockFetch();
+  const c2 = Adapter.createHunyuanFetchCallFn({ endpoint: ENV.HUNYUAN_ENDPOINT, fetchFn: f2 });
+  await c2({ context: {} }, { credentials: { apiKey: 'k' } });
+  assert.equal(f2.calls[0].init.headers.Authorization, 'Bearer k');
+  // Q1 env 约定：HUNYUAN_ENDPOINT + HUNYUAN_API_KEY（readHunyuanCredentials 读同一组名字）
+  assert.deepEqual(Host.HUNYUAN_ENV_NAMES, { apiKey: 'HUNYUAN_API_KEY', secretId: 'HUNYUAN_SECRET_ID', secretKey: 'HUNYUAN_SECRET_KEY', endpoint: 'HUNYUAN_ENDPOINT' });
+});
+
+test('11 · 静态：不读 process.env、不 import 网络/文件模块（只读库铁律）', () => {
   assert.equal(/process\.env/.test(HOST_CODE), false, '不得读 process.env');
   assert.equal(/import\.meta\.env/.test(HOST_CODE), false, '不得读 import.meta.env');
   assert.equal(/node:(fs|http|https|net|child_process)/.test(HOST_CODE), false, '不得 import 网络/文件模块');
   assert.equal(/globalThis\.fetch/.test(HOST_CODE), false, '不得隐式取全局 fetch（只接受注入）');
 });
 
-test('11 · server/hunyuan_fetch_adapter.mjs：真实适配器同形状（mock fetch）+ 错误码口径', async () => {
+test('12 · server/hunyuan_fetch_adapter.mjs：真实适配器同形状（mock fetch）+ 错误码口径', async () => {
   const mod = await import('../server/hunyuan_fetch_adapter.mjs');
   const fetchFn = mockFetch({ content: '```json\n' + JSON.stringify([cand({ name: '独立适配器候选' })]) + '\n```' });
   const callFn = mod.createHunyuanFetchCallFn({ endpoint: ENV.HUNYUAN_ENDPOINT, fetchFn });
@@ -256,7 +274,7 @@ test('11 · server/hunyuan_fetch_adapter.mjs：真实适配器同形状（mock f
   assert.equal(typeof mod.default.createHunyuanFetchCallFn, 'function');
 });
 
-test('12 · server/index.js：env 齐备 → 注入成功且 isAiItemGeneratorAsync 为 true；缺 env → 不注入', async () => {
+test('13 · server/index.js：env 齐备 → 注入成功且 isAiItemGeneratorAsync 为 true；缺 env → 不注入', async () => {
   const mod = await import('../server/index.js');
   assert.equal(typeof mod.applyHunyuanInjectionFromEnv, 'function');
   const e1 = makeEngine();

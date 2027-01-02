@@ -62,6 +62,16 @@ function makeError(code, message) {
   return e;
 }
 
+/**
+ * 鉴权方案（Q3 定稿，2027-01-02）：**只用 Bearer apiKey**（混元 OpenAI 兼容端点）。
+ *   · HUNYUAN_AUTH_SCHEME = 'BEARER_API_KEY'；secretId/secretKey 的 TC3-HMAC-SHA256 签名端点
+ *     是另一种鉴权（v1/hunyuan 老式 API），**不适用**本适配器（本适配器打 OpenAI 兼容 /v1/chat/completions）。
+ *   · readHunyuanCredentials 仍会把 secretId/secretKey 读出来（只读备份，便于日后加签名版），
+ *     但本适配器**只用 apiKey**；凭据里只有 secretId+secretKey 而没有 apiKey 时 → BAD_CREDENTIALS（fail-closed）。
+ *   · 4 个 env 名统一加前缀 HUNYUAN_: HUNYUAN_ENDPOINT / HUNYUAN_API_KEY / HUNYUAN_SECRET_ID / HUNYUAN_SECRET_KEY。
+ */
+export const HUNYUAN_AUTH_SCHEME = 'BEARER_API_KEY';
+
 /** 只取凭据里的 apiKey（本适配器只用 Bearer 一种鉴权；secretId/secretKey 留给后续签名实现） */
 function pickApiKey(credentials) {
   if (!credentials || typeof credentials !== 'object') return '';
@@ -146,7 +156,7 @@ export function createHunyuanFetchCallFn(opts = {}) {
     const url = endpoint || (typeof cred.endpoint === 'string' ? cred.endpoint.trim() : '');
 
     // 1) 配置缺失 → fail-closed（不发起任何网络请求）
-    if (!apiKey) throw makeError(ERR.BAD_CREDENTIALS, 'missing apiKey');
+    if (!apiKey) throw makeError(ERR.BAD_CREDENTIALS, 'missing apiKey（Bearer 鉴权需 HUNYUAN_API_KEY）');
     if (!url) throw makeError(ERR.NOT_CONFIGURED, 'missing endpoint');
     if (typeof fetchFn !== 'function') throw makeError(ERR.NOT_CONFIGURED, 'fetch unavailable');
 
@@ -233,6 +243,7 @@ export function pickAdapterConfig(env, names) {
 
 export default {
   HUNYUAN_FETCH_ERRORS,
+  HUNYUAN_AUTH_SCHEME,
   DEFAULT_FETCH_TIMEOUT_MS,
   DEFAULT_SYSTEM_PROMPT,
   createHunyuanFetchCallFn,
