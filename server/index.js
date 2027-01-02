@@ -312,6 +312,8 @@ export function applyHunyuanInjectionFromEnv(engine, opts = {}, hostMod = null) 
     apiKey: typeof env[names.apiKey] === 'string' ? env[names.apiKey].trim() : '',
     secretId: typeof env[names.secretId] === 'string' ? env[names.secretId].trim() : '',
     secretKey: typeof env[names.secretKey] === 'string' ? env[names.secretKey].trim() : '',
+    // HUNYUAN_MODEL（可选）：TokenHub 的模型标识（如 hy4 / hy3 / hy4-flash）；缺省走适配器默认 hunyuan-turbo
+    model: typeof env[names.model] === 'string' ? env[names.model].trim() : '',
   };
   const gen = createMeteredHunyuanGenerator({
     credentials,

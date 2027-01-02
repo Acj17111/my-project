@@ -177,7 +177,7 @@ async function main() {
   const cnyM = smokeOut.match(/cny\s+¥([0-9.]+)/);
   const verdictM = smokeOut.match(/判定\s+(\S+)/);
   rec('P0-4', '真实冒烟', smoke.status === 0 && verdictM && verdictM[1] === 'OK',
-    smoke.status === 0 ? `verdict=${verdictM ? verdictM[1] : '?'}；usage=${usageM ? usageM[1] : '?'}；cny=¥${cnyM ? cnyM[1] : '?'}；candidates 见输出` : `失败 rc=${smoke.status}：${smokeOut.split('\n').slice(-4).join(' | ').slice(0, 240)}`);
+    smoke.status === 0 ? `verdict=${verdictM ? verdictM[1] : '?'}；model=${(process.env[HUNYUAN_ENV_NAMES.model] || 'hunyuan-turbo').trim()}；usage=${usageM ? usageM[1] : '?'}；cny=¥${cnyM ? cnyM[1] : '?'}；candidates 见输出` : `失败 rc=${smoke.status}：${smokeOut.split('\n').slice(-4).join(' | ').slice(0, 240)}`);
   if (smoke.status !== 0) { finish(5); return; }
 
   /* ============ P0-5 端点级（隔离引擎 + 真 fetch 生成器） ============ */
@@ -195,7 +195,9 @@ async function runP05({ endpoint, apiKey }) {
   try {
     const engine = new OpsEngine({ store: new JsonStore(dir) });
     const meter = createCostMeter();
-    const callFn = createHunyuanFetchCallFn({ endpoint, fetchFn: globalThis.fetch, model: 'hunyuan-turbo', timeoutMs: 60000 });
+    // 模型名：HUNYUAN_MODEL（TokenHub 的标识，如 hy4/hy3）缺省 hunyuan-turbo（老平台默认）
+    const model = (process.env[HUNYUAN_ENV_NAMES.model] || '').trim() || 'hunyuan-turbo';
+    const callFn = createHunyuanFetchCallFn({ endpoint, fetchFn: globalThis.fetch, model, timeoutMs: 60000 });
     const gen = createMeteredHunyuanGenerator({ credentials: { apiKey }, callFn, meter, monthKey: () => new Date().toISOString().slice(0, 7) });
     const inj = engine.setAiItemGenerator(gen, { async: true });
     if (!inj || !inj.ok) return { ok: false, detail: `注入失败：${JSON.stringify(inj)}` };

@@ -210,8 +210,9 @@ code {
 <table>
 <thead><tr><th>约定</th><th>值</th><th>说明</th></tr></thead>
 <tbody>
-<tr><td>端点变量名</td><td><code>HUNYUAN_ENDPOINT</code></td><td>例：<code>https://&lt;region&gt;.hunyuan.tencentcloudapi.com/...</code> 的 OpenAI 兼容 <code>chat/completions</code> 地址</td></tr>
-<tr><td>密钥变量名</td><td><code>HUNYUAN_API_KEY</code></td><td>Bearer 用；<strong>唯一必填的凭据</strong></td></tr>
+<tr><td>端点变量名</td><td><code>HUNYUAN_ENDPOINT</code></td><td><strong>TokenHub 广州</strong>：<code>https://tokenhub.tencentmaas.com/v1/chat/completions</code>（新加坡 <code>https://tokenhub-intl.tencentmaas.com/v1/...</code>，Key 不互通）；旧模板 <code>https://&lt;region&gt;.hunyuan.tencentcloudapi.com/...</code> 已过时</td></tr>
+<tr><td>密钥变量名</td><td><code>HUNYUAN_API_KEY</code></td><td>Bearer 用；<strong>唯一必填的凭据</strong>；TokenHub 控制台「API Key 管理」创建（<code>sk-</code> 开头）</td></tr>
+<tr><td>模型变量名（新增）</td><td><code>HUNYUAN_MODEL</code></td><td>TokenHub 的<strong>模型标识</strong>（如 <code>hy4</code> / <code>hy3</code> / <code>hy4-flash</code>）；缺省 <code>hunyuan-turbo</code>（老平台默认）。<strong>TokenHub 上要用控制台的 model 标识，别用 <code>hunyuan-turbo</code></strong></td></tr>
 <tr><td>备用变量名</td><td><code>HUNYUAN_SECRET_ID</code> / <code>HUNYUAN_SECRET_KEY</code></td><td>仅作只读备份（<code>readHunyuanCredentials</code> 会读出来），本适配器<strong>不用</strong></td></tr>
 <tr><td>注入时机</td><td><code>start()</code> → <code>applyHunyuanInjectionFromEnv(engine, { env: process.env })</code></td><td>env 齐备才注入；<strong>不齐 → 什么都不做</strong>（默认关，行为不变）</td></tr>
 <tr><td>落地位置</td><td>宿主进程环境（进程 env / 部署平台 secret 注入）</td><td><strong>不写进仓库、不写进 <code>config/*.json</code>、不落盘</strong></td></tr>

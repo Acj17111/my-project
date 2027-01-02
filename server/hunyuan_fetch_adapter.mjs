@@ -161,7 +161,12 @@ export function createHunyuanFetchCallFn(opts = {}) {
     if (typeof fetchFn !== 'function') throw makeError(ERR.NOT_CONFIGURED, 'fetch unavailable');
 
     // 2) 组装请求体（OpenAI 兼容 chat/completions 形状）
-    const model = (typeof p.model === 'string' && p.model) || o.model || 'hunyuan-turbo';
+    // 模型名优先级：payload.model > cred.model（来自 HUNYUAN_MODEL）> opts.model > 缺省 hunyuan-turbo
+    // —— TokenHub 的模型标识与老平台不同（如 hy4/hy3/hy4-flash），由 HUNYUAN_MODEL 指定
+    const model = (typeof p.model === 'string' && p.model)
+      || (typeof cred.model === 'string' && cred.model)
+      || o.model
+      || 'hunyuan-turbo';
     const body = {
       model,
       stream: false,

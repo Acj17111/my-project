@@ -252,7 +252,25 @@ test('10 · Q3 鉴权定稿：Bearer apiKey；只有 secretId+secretKey → BAD_
   await c2({ context: {} }, { credentials: { apiKey: 'k' } });
   assert.equal(f2.calls[0].init.headers.Authorization, 'Bearer k');
   // Q1 env 约定：HUNYUAN_ENDPOINT + HUNYUAN_API_KEY（readHunyuanCredentials 读同一组名字）
-  assert.deepEqual(Host.HUNYUAN_ENV_NAMES, { apiKey: 'HUNYUAN_API_KEY', secretId: 'HUNYUAN_SECRET_ID', secretKey: 'HUNYUAN_SECRET_KEY', endpoint: 'HUNYUAN_ENDPOINT' });
+  assert.deepEqual(Host.HUNYUAN_ENV_NAMES, { apiKey: 'HUNYUAN_API_KEY', secretId: 'HUNYUAN_SECRET_ID', secretKey: 'HUNYUAN_SECRET_KEY', endpoint: 'HUNYUAN_ENDPOINT', model: 'HUNYUAN_MODEL' });
+});
+
+test('10b · HUNYUAN_MODEL：model 进请求体（hy4），缺省仍是 hunyuan-turbo', async () => {
+  // 带 HUNYUAN_MODEL → 适配器用 cred.model；不带 → 缺省 hunyuan-turbo
+  const f1 = mockFetch();
+  const c1 = Adapter.createHunyuanFetchCallFn({ endpoint: ENV.HUNYUAN_ENDPOINT, fetchFn: f1 });
+  await c1({ context: {} }, { credentials: { apiKey: 'k', model: 'hy4' } });
+  assert.equal(JSON.parse(f1.calls[0].init.body).model, 'hy4');
+
+  const f2 = mockFetch();
+  const c2 = Adapter.createHunyuanFetchCallFn({ endpoint: ENV.HUNYUAN_ENDPOINT, fetchFn: f2 });
+  await c2({ context: {} }, { credentials: { apiKey: 'k' } });
+  assert.equal(JSON.parse(f2.calls[0].init.body).model, 'hunyuan-turbo');
+
+  // readHunyuanCredentials 会把 HUNYUAN_MODEL 读出来（可选、缺省不报 missing）
+  const r = Host.readHunyuanCredentials({ HUNYUAN_API_KEY: 'k', HUNYUAN_ENDPOINT: 'https://x', HUNYUAN_MODEL: 'hy4' });
+  assert.equal(r.credentials.model, 'hy4');
+  assert.ok(!r.missing.includes('HUNYUAN_MODEL'), 'model 可选，缺省不应算 missing');
 });
 
 test('11 · 静态：不读 process.env、不 import 网络/文件模块（只读库铁律）', () => {

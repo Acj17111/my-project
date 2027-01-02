@@ -154,6 +154,7 @@ export const HUNYUAN_ENV_NAMES = Object.freeze({
   secretId: 'HUNYUAN_SECRET_ID',
   secretKey: 'HUNYUAN_SECRET_KEY',
   endpoint: 'HUNYUAN_ENDPOINT',
+  model: 'HUNYUAN_MODEL',
 });
 
 /**
@@ -170,11 +171,11 @@ export function readHunyuanCredentials(env, opts = {}) {
   const names = { ...HUNYUAN_ENV_NAMES, ...((opts && opts.names) || {}) };
   const got = {};
   const missing = [];
-  for (const k of ['apiKey', 'secretId', 'secretKey', 'endpoint']) {
+  for (const k of ['apiKey', 'secretId', 'secretKey', 'endpoint', 'model']) {
     const key = names[k];
     const val = env[key];
     if (typeof val === 'string' && val.trim()) got[k] = val;
-    else missing.push(key);
+    else if (k !== 'model') missing.push(key); // model 可选：缺省走 HUNYUAN_DEFAULT_MODEL
   }
   const hasKey = !!got.apiKey;
   const hasPair = !!(got.secretId && got.secretKey);

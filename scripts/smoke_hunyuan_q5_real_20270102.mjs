@@ -63,6 +63,7 @@ const envState = {
   [HUNYUAN_ENV_NAMES.apiKey]: stateOf(apiKeyRaw),
   [HUNYUAN_ENV_NAMES.secretId]: stateOf(secretId),
   [HUNYUAN_ENV_NAMES.secretKey]: stateOf(secretKey),
+  [HUNYUAN_ENV_NAMES.model]: stateOf(raw(HUNYUAN_ENV_NAMES.model)),
 };
 
 // 占位 key：只在 --placeholder 且「没有真 key」时启用；用了占位就明确标 PLACEHOLDER（不冒充 SET(len)）
@@ -70,7 +71,7 @@ const usingPlaceholder = !!(PLACEHOLDER && !apiKeyRaw && endpoint);
 let apiKey = usingPlaceholder ? PLACEHOLDER_KEY : (typeof apiKeyRaw === 'string' ? apiKeyRaw : '');
 if (usingPlaceholder) envState[HUNYUAN_ENV_NAMES.apiKey] = 'PLACEHOLDER（未配真 key）';
 const reportMode = { placeholder: usingPlaceholder };
-const report = { env: envState, authScheme: HUNYUAN_AUTH_SCHEME, log: {}, call: null, verdict: '', notes: [] };
+const report = { env: envState, authScheme: HUNYUAN_AUTH_SCHEME, model: '', log: {}, call: null, verdict: '', notes: [] };
 if (quoteNote) report.notes.push(quoteNote);
 
 // 1) 日志里有没有本次启动的注入行
@@ -84,6 +85,10 @@ report.log = {
   injectLineCountAfterLastListening: injectLines.length,
   injectLines: injectLines.map((l) => l.slice(0, 200)),
 };
+
+// 模型名（HUNYUAN_MODEL 可选；缺省 hunyuan-turbo）——在早期 exit 分支之前算，任何分支都能显示
+const envModelRaw = typeof process.env[HUNYUAN_ENV_NAMES.model] === 'string' ? process.env[HUNYUAN_ENV_NAMES.model].trim() : '';
+report.model = (envModelRaw || 'hunyuan-turbo') + (envModelRaw ? '（来自 HUNYUAN_MODEL）' : '（缺省，未设 HUNYUAN_MODEL）');
 
 if (!apiKey || !endpoint) {
   report.verdict = 'NOT_CONFIGURED';
@@ -108,7 +113,7 @@ if (NO_CALL) {
 }
 
 const meter = createCostMeter();
-const model = 'hunyuan-turbo';
+const model = (process.env[HUNYUAN_ENV_NAMES.model] || '').trim() || 'hunyuan-turbo';
 const callFn = createHunyuanFetchCallFn({ endpoint, fetchFn: globalThis.fetch, model, timeoutMs: 60000 });
 const t0 = Date.now();
 try {
@@ -153,6 +158,7 @@ function emit() {
   console.log('Q5 真冒烟（B 法）');
   for (const [k, v] of Object.entries(report.env)) console.log('  ' + k.padEnd(20) + ' ' + v);
   console.log('  authScheme           ' + report.authScheme);
+  console.log('  model                ' + (report.model || ''));
   console.log('  log.injectLines      ' + report.log.injectLineCountAfterLastListening + (report.log.injectLines.length ? ' → ' + report.log.injectLines.join(' | ') : ''));
   if (report.hint) console.log('  hint                 ' + report.hint);
   for (const n of (report.notes || [])) console.log('  note                 ' + n);

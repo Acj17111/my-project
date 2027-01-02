@@ -250,7 +250,7 @@ code {
 <table>
 <thead><tr><th>步骤</th><th>脚本里的动作</th><th>判定</th></tr></thead>
 <tbody>
-<tr><td>P0-1</td><td>读进程 env（优先）或 <code>q5_env.txt</code>；<strong>只打印 SET(len=N)，不打印值</strong></td><td>缺任一 → 退出码 3</td></tr>
+<tr><td>P0-1</td><td>读进程 env（优先）或 <code>q5_env.txt</code>；<strong>只打印 SET(len=N)，不打印值</strong>；<code>HUNYUAN_MODEL</code> 可选（缺省 <code>hunyuan-turbo</code>）</td><td>缺 endpoint/apiKey → 退出码 3</td></tr>
 <tr><td>P0-2</td><td><code>node scripts/start_service.mjs --force</code></td><td>重启失败 → 退出码 4</td></tr>
 <tr><td>P0-3</td><td>读 <code>logs/service.out.log</code> 最后一段的 <code>[T5]</code> 行</td><td>无「已注入」→ 退出码 4</td></tr>
 <tr><td>P0-4</td><td><code>smoke_hunyuan_q5_real_20270102.mjs</code>（1 条真实调用）</td><td>非 OK → 退出码 5</td></tr>
@@ -258,6 +258,15 @@ code {
 </tbody></table>
 <ul><li><code>--stopped</code>：不重启 4174（只按现有日志判断 P0-3）；</li><li><code>--json</code>：机器可读；<code>--env-file &lt;path&gt;</code>：指定 env 文件（缺省 <code>q5_env.txt</code>）；</li><li>退出码：0 全过 / 3 未配置 / 4 注入日志缺失 / 5 冒烟失败 / 6 端点级失败 / 2 异常；</li><li>已用<strong>离线端到端</strong>验过（本地 127.0.0.1 假端点 + 假日志）：P0-1→P0-5 全过，<code>tests/test_t5_p0_script_v2.mjs</code> 4/4。</li></ul>
 <p class="quote">注：P0-5 写的是<strong>隔离引擎的临时库</strong>（不碰线上 <code>data/store.json</code>、不写 4174 云端）。</p>
+<p><strong>TokenHub 口径（2027-01-02 核实）</strong>：混元已迁到 TokenHub。广州是 <code>https://tokenhub.tencentmaas.com/v1/chat/completions</code></p>
+<p>（新加坡 <code>https://tokenhub-intl.tencentmaas.com/v1/...</code>，Key 不互通）；API Key 在 TokenHub 控制台</p>
+<p>「API Key 管理」（<code>console.cloud.tencent.com/tokenhub/apikey</code>，上方选广州）创建，<code>sk-</code> 开头；</p>
+<p>model 填 TokenHub 模型标识（<code>hy4</code>/<code>hy3</code>/<code>hy4-flash</code> 等，以模型广场为准），<strong>不是</strong> <code>hunyuan-turbo</code>。</p>
+<p><code>q5_env.txt</code> 三行示例：</p>
+<table class="code"><tbody><tr><td>
+HUNYUAN_ENDPOINT=https://tokenhub.tencentmaas.com/v1/chat/completions<br>HUNYUAN_API_KEY=sk-...<br>HUNYUAN_MODEL=hy4
+</td></tr></tbody></table>
+<p>排错：<code>401002</code> = Key 无效或与站点不匹配；<code>402xxx</code> = 模型未开通/额度不足；<code>429xxx</code> = 限流。</p>
 <p><strong>找不到 <code>q5_env.txt</code> 的排查（2027-01-02 修，第二版）</strong>：Windows 记事本默认隐藏扩展名，保存常变成 <code>q5_env.txt.txt</code>；</p>
 <p><code>t5_p0_run_20270102.mjs</code> 现在会在项目根目录<strong>按名 + 按内容</strong>扫候选（覆盖 <code>q5_env.txt.txt</code>、<code>q5 env.txt</code>、</p>
 <p><code>hunyuan_env.txt</code>、<code>q5_env.env</code> 等 4 类写法），发现候选就在 P0-1 提示「发现疑似文件 …」；文件名确实对时仍照常读取。</p>
