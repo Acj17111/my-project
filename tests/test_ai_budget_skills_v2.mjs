@@ -893,12 +893,13 @@ test('F5-B4 · --shared 反向验证：白名单外模块有 fs 写盘（路径�
   }
 });
 
-test('F5-B5 · 默认模式（无参数）汇总行为「有副作用 15 / 合规 15」不变（不锁脚本总数）', () => {
+test('F5-B5 · 默认模式（无参数）汇总行为「有副作用 16 / 合规 16」不变（不锁脚本总数）', () => {
   const { code, out } = runSideEffectChecker();
   assert.equal(code, 0, `默认模式应退出码 0，实际 ${code}\n${out.slice(0, 800)}`);
-  // 只断言「有副作用 15」与「合规 15」不变 —— 脚本总数随后续新增脚本变化，不纳入断言（2026-12-18 起）。
-  assert.ok(out.includes('有副作用 15'), `汇总行「有副作用 15」必须与改前一致：\n${out.slice(-300)}`);
-  assert.ok(out.includes('合规 15'), `汇总行「合规 15」必须与改前一致：\n${out.slice(-300)}`);
+  // 只断言「有副作用 16」与「合规 16」不变 —— 脚本总数随后续新增脚本变化，不纳入断言（2026-12-18 起）。
+  // 16 = 15 + t5_autoapply_20270102.mjs（2027-01-02 新增的自动生效守护，有副作用且声明合规）。
+  assert.ok(out.includes('有副作用 16'), `汇总行「有副作用 16」必须与改前一致：\n${out.slice(-300)}`);
+  assert.ok(out.includes('合规 16'), `汇总行「合规 16」必须与改前一致：\n${out.slice(-300)}`);
   assert.equal(out.includes('[sideeffect-shared]'), false, '默认模式不得混入 --shared 的输出');
 });
 
