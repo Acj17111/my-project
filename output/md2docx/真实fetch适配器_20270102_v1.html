@@ -297,7 +297,11 @@ import { createHunyuanFetchCallFn, createHunyuanGeneratorFromEnv } from &#x27;./
 <p><strong>Q4 已定稿并落地（落点 B：<code>d.aiCostRecords</code>）；Q6 已拍板先不做；Q1–Q5 全部定稿/通过。</strong></p>
 <h1 id="section-10">七、下一步（Q1–Q5 已定稿；Q4 落点 B 已接线；Q6 先不做）</h1>
 <p class="quote">📄 推进版：<strong>方案 B 推进计划</strong>（范围/步骤/优先级/交付物/验收/风险）见 <code>docs/方案B推进计划_20270102_v1.md</code>。</p>
-<ol><li>Q5 真冒烟已通过（key 经 <code>%TEMP%\hun.env</code> + <code>--env-file</code> 注入，模型 <code>hy4-flash</code>）；<code>q5_env.txt</code> 仍为空（未用它）—— 若要长期接入，按 Q1 把三行配到宿主 env 并 <code>--force</code> 重启即可；</li><li>在宿主 env 配 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 后，用一条真实请求做冒烟（预期生成 1 条候选 + 计量记账）；</li><li>如需 secretId/secretKey 签名版鉴权，另加 <code>createHunyuanSignedCallFn</code>（同样只在 <code>server/</code>）。</li><li>Q4 = B 已接线（<code>d.aiCostRecords</code>，宿主 <code>onCall</code> 落盘）；Q6 先不做（方案留档 §三）。</li></ol>
+<ol><li>Q5 真冒烟已通过（key 经 <code>%TEMP%\hun.env</code> + <code>--env-file</code> 注入，模型 <code>hy4-flash</code>）；<code>q5_env.txt</code> 仍为空（未用它）。</li></ol>
+<p><strong>长期接入（可选，非必做）</strong>：按 Q1 把三行（ENDPOINT / API_KEY / MODEL）配到宿主 env → <code>node scripts/start_service.mjs --force</code> 重启即可；</p>
+<p>改完自动生效可用 <code>node scripts/t5_autoapply_20270102.mjs</code>（轮询 env 文件 mtime，变化即自动跑 P0 链，见 <code>scripts/t5_autoapply_20270102.mjs</code> 头注）；</p>
+<p>不配就维持「默认关」——与今日状态一致、零调用；<strong>启用与否是产品决定</strong>，不影响已通过的口径。</p>
+<ol><li>Q4 = B 已接线（<code>d.aiCostRecords</code>，宿主 <code>onCall</code> 落盘）；Q6（限流/重试/预出价）先不做（方案留档 <code>docs/Q4Q6实现方案_20270102_v1.md</code> §三）—— Q4/Q6 不再有待确认项。</li><li><strong>运维动作（待执行，用户侧）</strong>：尾号 <code>Y63H</code> 的 TokenHub key 需在控制台<strong>停用 → 删除</strong>（步骤与验法见 <code>docs/TokenHub_Key停用删除_单页操作步骤_20270102_v1.md</code>；完整版 <code>docs/TokenHub_Key停用删除说明_20270102_v1.md</code>）。此动作由用户/运维执行，非工程待办；执行后在 <code>docs/Q5冒烟记录_20270102_v1.md</code> 补一行「key 轮换完成（旧 key 已删）」。</li><li>如需 secretId/secretKey 签名版鉴权，另加 <code>createHunyuanSignedCallFn</code>（同样只在 <code>server/</code>）。</li></ol>
 </section>
 </body>
 </html>
