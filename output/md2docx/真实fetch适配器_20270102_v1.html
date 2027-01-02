@@ -296,6 +296,7 @@ import { createHunyuanFetchCallFn, createHunyuanGeneratorFromEnv } from &#x27;./
 <p>Q5 已按「体检 → 重启 → 验证」跑过一轮（env 未配置 → 不注入、零真实调用，见 <code>docs/Q5冒烟记录_20270102_v1.md</code>）；</p>
 <p><strong>还差真实凭据配到宿主</strong>（Q1 落地）→ 重启 → 一条 <code>llm:true</code> 真冒烟。</p>
 <h1 id="section-10">七、下一步（Q1/Q2/Q3 均已定稿；剩余的是配置与冒烟）</h1>
+<p class="quote">📄 推进版：<strong>方案 B 推进计划</strong>（范围/步骤/优先级/交付物/验收/风险）见 <code>docs/方案B推进计划_20270102_v1.md</code>。</p>
 <ol><li>把 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 配到宿主 env（Q1 已定稿，只差落地）；费用上限已定稿（Q2，P2-4）；鉴权已定稿（Q3，Bearer）；</li><li>在宿主 env 配 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 后，用一条真实请求做冒烟（预期生成 1 条候选 + 计量记账）；</li><li>如需 secretId/secretKey 签名版鉴权，另加 <code>createHunyuanSignedCallFn</code>（同样只在 <code>server/</code>）。</li></ol>
 </section>
 </body>
