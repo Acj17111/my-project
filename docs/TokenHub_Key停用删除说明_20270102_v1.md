@@ -148,4 +148,4 @@ node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env
 1. `%TEMP%\hun.env` 只留新 key；之前为真冒烟写入的旧值已换回占位串；
 2. 仓库内确认无 key：`node scripts/find_hunyuan_env_20270102.mjs`（只读、掩码输出）；
 3. 长期建议：**每季度**在 TokenHub 控制台做一次「创建新 key → 禁用旧 key → 观察一周 → 删除旧 key」；
-4. 记录：本文档作为执行记录留档；真正执行后可在 Q5 记录里补一行「key 轮换完成（旧 key 已删）」。
+4. 记录：本文档作为执行记录留档；真正执行后可在 Q5 记录里补一行「key 轮换完成（旧 key 已停用）」。
