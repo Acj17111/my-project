@@ -8,6 +8,7 @@
  *
  * 用法：
  *   node scripts/fill_hun_env_20270102.mjs --key sk-xxxxx
+ *   node scripts/fill_hun_env_20270102.mjs --check-only   # 只读校验当前 hun.env 里的 key，不写
  *   cat key.txt | node scripts/fill_hun_env_20270102.mjs
  *   node scripts/fill_hun_env_20270102.mjs --file C:/path/to/hun.env --key sk-xxx
  *
@@ -32,12 +33,32 @@ const KEY_ARG = val('--key');
 function fail(code, msg) { console.error(msg); process.exit(code); }
 
 if (hasFlag('--help') || hasFlag('-h')) {
-  console.log('用法: node scripts/fill_hun_env_20270102.mjs [--key sk-xxx] [--file <hun.env>]');
+  console.log('用法: node scripts/fill_hun_env_20270102.mjs [--key sk-xxx] [--file <hun.env>] [--check-only]');
   console.log('  不给 --key 时从 stdin 读（如: cat key.txt | node ...）');
   process.exit(0);
 }
 
 if (!fs.existsSync(FILE)) fail(4, `文件不存在: ${FILE}`);
+
+// 0) --check-only：只读校验「文件里的 key 是否是真值形态」，不写文件、不回显全文
+if (hasFlag('--check-only')) {
+  const raw0 = fs.readFileSync(FILE, 'utf8');
+  const m = raw0.match(/^\s*HUNYUAN_API_KEY\s*=\s*(.*)$/m);
+  const cur = m ? m[1].replace(/^["']|["']$/g, '').trim() : '';
+  const problems = [];
+  if (!cur) problems.push('EMPTY（文件里没写值）');
+  else {
+    if (/PLACEHOLDER/i.test(cur)) problems.push('占位 key（含 PLACEHOLDER）');
+    if (cur.length < 16) problems.push(`太短（len=${cur.length}）`);
+    if (!/^sk-[A-Za-z0-9_-]{12,}$/.test(cur)) problems.push('形态不合法（应以 sk- 开头、只含字母数字_-）');
+  }
+  if (problems.length) {
+    console.error(`✗ ${FILE} 里的 HUNYUAN_API_KEY 不是真 key：${problems.join('；')}（len=${cur.length}）`);
+    process.exit(3);
+  }
+  console.log(`✓ ${FILE} 的 HUNYUAN_API_KEY 是真值形态：SET(len=${cur.length}) …${cur.slice(-4)}（不回显全文）`);
+  process.exit(0);
+}
 
 // 1) 拿 key：--key 优先，否则读 stdin
 let key = (KEY_ARG || '').trim();

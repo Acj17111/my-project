@@ -65,6 +65,22 @@ test('4 · 拒绝太短/非 sk- 形态', () => {
   assert.equal(run(['--file', p, '--key', 'not-a-key-at-all']).status, 3);
 });
 
+test('4b · --check-only：占位 key → 退出码 3 且不写文件；合法 key → 退出码 0', () => {
+  const p = makeEnvFile('co.env');
+  const before = fs.readFileSync(p, 'utf8');
+  const r1 = run(['--file', p, '--check-only']);
+  assert.equal(r1.status, 3);
+  assert.match(r1.out, /占位 key/);
+  assert.equal(fs.readFileSync(p, 'utf8'), before, '--check-only 不得改文件');
+
+  const ok = path.join(TMP, 'co2.env');
+  fs.writeFileSync(ok, 'HUNYUAN_API_KEY=sk-abcdefghijklmnop1234\n', 'utf8');
+  const r2 = run(['--file', ok, '--check-only']);
+  assert.equal(r2.status, 0);
+  assert.match(r2.out, /是真值形态/);
+  assert.doesNotMatch(r2.out, /abcdefghijklmnop1234/);
+});
+
 test('5 · 只改目标文件：同目录另一个 env 文件不受影响', () => {
   const p = makeEnvFile('e.env');
   const other = path.join(TMP, 'q5_env.txt');
