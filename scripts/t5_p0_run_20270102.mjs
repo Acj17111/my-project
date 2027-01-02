@@ -58,8 +58,21 @@ function loadEnvSource() {
     apiKey: (process.env[HUNYUAN_ENV_NAMES.apiKey] || '').trim(),
   };
   if (fromProc.endpoint && fromProc.apiKey) return { source: 'process.env', ...fromProc };
-  const file = ENV_FILE_ARG || Q5_FILE;
-  if (!fs.existsSync(file)) return { source: 'none', endpoint: '', apiKey: '', file };
+  let file = ENV_FILE_ARG || Q5_FILE;
+  if (!fs.existsSync(file)) {
+    // 常见坑：记事本把文件名存成 q5_env.txt.txt（Windows 隐藏扩展名）
+    // 这里模糊找一下同目录下「看起来像 env 文件」的候选，只提示、不自动改用（避免读错文件）
+    const cands = [];
+    try {
+      const dir = path.dirname(file);
+      for (const f of fs.readdirSync(dir)) {
+        if (/^q5_env.*\.txt$/i.test(f) || /^q5[_-]?env\.txt$/i.test(f) || /^q5_env\.txt\.txt$/i.test(f)) {
+          if (path.join(dir, f) !== file) cands.push(f);
+        }
+      }
+    } catch { /* ignore */ }
+    return { source: 'none', endpoint: '', apiKey: '', file, candidates: cands };
+  }
   const txt = fs.readFileSync(file, 'utf8');
   const pick = (name) => {
     const m = txt.match(new RegExp('^\\s*' + name + '\\s*=\\s*(.+?)\\s*$', 'm'));
@@ -81,8 +94,15 @@ async function main() {
   const src = loadEnvSource();
   const envForChild = { [HUNYUAN_ENV_NAMES.endpoint]: src.endpoint, [HUNYUAN_ENV_NAMES.apiKey]: src.apiKey };
   if (!src.endpoint || !src.apiKey) {
+    const candHint = (src.candidates && src.candidates.length)
+      ? `；发现疑似文件 ${src.candidates.join(', ')}（可能文件名多了 .txt，改名或用 --env-file 指定）`
+      : '';
     rec('P0-1', 'env 设置', false,
-      `未配置：ENDPOINT=${src.endpoint ? 'SET' : 'UNSET'}、API_KEY=${src.apiKey ? 'SET' : 'UNSET'}（来源 ${src.source}）；请贴两行或放 q5_env.txt 再跑`);
+      `未配置：ENDPOINT=${src.endpoint ? 'SET' : 'UNSET'}、API_KEY=${src.apiKey ? 'SET' : 'UNSET'}（来源 ${src.source}）；请贴两行或放 q5_env.txt 再跑${candHint}`);
+    if (src.source === 'none' && src.file) {
+      rec('P0-1·文件', 'q5_env.txt 检查', null,
+        `文件不存在：${src.file}（Windows 下若用记事本保存，注意是否变成 q5_env.txt.txt 或存到了别处）`);
+    }
     finish(3);
     return;
   }
