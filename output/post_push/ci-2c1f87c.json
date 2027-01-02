@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "range": {
+    "before": "2c1f87ce^",
+    "after": "2c1f87ce",
+    "note": "--base 2c1f87ce^ --after 2c1f87ce",
+    "mode": "explicit"
+  },
+  "summary": {
+    "pass": 7,
+    "fail": 0,
+    "skip": 0,
+    "blockingFail": 0
+  },
+  "files": [
+    "docs/Q4Q6实现方案_20270102_v1.docx",
+    "docs/Q4Q6实现方案_20270102_v1.md",
+    "docs/Q4Q6实现方案_20270102_v1.pdf",
+    "docs/真实fetch适配器_20270102_v1.docx",
+    "docs/真实fetch适配器_20270102_v1.md",
+    "docs/真实fetch适配器_20270102_v1.pdf",
+    "output/md2docx/Q4Q6实现方案_20270102_v1.html",
+    "output/md2docx/真实fetch适配器_20270102_v1.html",
+    "server/index.js",
+    "shared/ai_item_generator_host.js",
+    "shared/engine.js",
+    "shared/store.js",
+    "tests/test_t5_host_cost_record_v2.mjs"
+  ],
+  "results": [
+    {
+      "group": "",
+      "id": "pushstate",
+      "level": "PASS",
+      "title": "推送状态",
+      "detail": "main @ 2c1f87c；被描述提交 2c1f87ce；工作区干净",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "eol",
+      "level": "PASS",
+      "title": "行尾约定（增量）",
+      "detail": "9 个本次改动文本文件全部符合",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "docs",
+      "level": "PASS",
+      "title": "文档内容（改动的 docs/*.md，无源文件改动时跳过）",
+      "detail": "通过 2，失败 0，需人工看 0",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "defs",
+      "level": "PASS",
+      "title": "定义一致性",
+      "detail": "无分叉",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "v2api",
+      "level": "PASS",
+      "title": "v2 接口存在性",
+      "detail": "75/75 匹配",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "comment",
+      "level": "PASS",
+      "title": "注释与实现一致性",
+      "detail": "74/74 一致",
+      "fix": "",
+      "blocking": true
+    },
+    {
+      "group": "",
+      "id": "sideeffect",
+      "level": "PASS",
+      "title": "脚本副作用声明",
+      "detail": "15 个有副作用，15 个合规",
+      "fix": "",
+      "blocking": true
+    }
+  ]
+}
