@@ -189,7 +189,7 @@ code {
 </li>
 <li><a href="#section-3">三、对应的行为样例（已用 mock fetch 验证）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-4">四、需要您确认的（逐条打勾即可）</a><span class="toc-pg">1</span>
+<li><a href="#section-4">四、定稿确认（2027-01-02 用户：都按提案定）</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -201,8 +201,9 @@ code {
 <tr><td>文档日期</td><td>2027-01-02</td></tr>
 <tr><td>用途</td><td>把「待确认项 Q1（真实凭据托管）/ Q3（鉴权方式）」按行业常见做法先定一版，交用户拍板</td></tr>
 <tr><td>涉及代码</td><td><code>server/hunyuan_fetch_adapter.mjs</code>（<code>HUNYUAN_AUTH_SCHEME='BEARER_API_KEY'</code>）；<code>shared/ai_item_generator_host.js</code>（<code>HUNYUAN_ENV_NAMES</code>、<code>readHunyuanCredentials</code>）；<code>server/index.js</code>（<code>applyHunyuanInjectionFromEnv</code>）</td></tr>
-<tr><td>状态</td><td><strong>提案（待确认）</strong>——未配真实凭据、未发起真实调用</td></tr>
+<tr><td>状态</td><td><strong>已确认（2027-01-02 用户：4 条都按提案定稿）</strong>——代码与文档已按此固化；本机仍未配真实凭据、未发起真实调用</td></tr>
 <tr><td>关联</td><td><code>docs/真实fetch适配器_20270102_v1.md</code> 六节 Q1/Q3；<code>docs/任务卡_S3_宿主侧混元注入_20270102_v1.md</code> §1.1（P2-3：凭据在生成器闭包内）</td></tr>
+<tr><td>定稿结论</td><td>4 条全按本稿执行，无修改</td></tr>
 </tbody></table>
 <h1 id="section-1">一、Q1 · 真实凭据托管：按常见做法定的这一版</h1>
 <p><strong>方案：宿主进程环境变量 → 启动时读进闭包 → 生成器/适配器不读 env（P2-3 口径）。</strong></p>
@@ -244,9 +245,17 @@ export const HUNYUAN_AUTH_SCHEME = &#x27;BEARER_API_KEY&#x27;;<br>// Authorizati
 <tr><td>env 不全</td><td>不注入；<code>llm:true</code> 仍走 <code>NO_GENERATOR</code>；规则式生成不变</td></tr>
 <tr><td>无凭据时</td><td>零网络请求（测试断言 <code>calls.length === 0</code>）</td></tr>
 </tbody></table>
-<h1 id="section-4">四、需要您确认的（逐条打勾即可）</h1>
-<ol><li><strong>Q1 变量名</strong>：<code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code>（可选备份 <code>HUNYUAN_SECRET_ID</code>/<code>HUNYUAN_SECRET_KEY</code>）——同意 / 要改；</li><li><strong>Q1 落地位置</strong>：宿主进程环境（部署平台 secret / 启动脚本），<strong>不落仓库</strong>——同意 / 要改；</li><li><strong>Q3 鉴权</strong>：只用 Bearer apiKey、不做 TC3 签名——同意 / 要做签名版；</li><li><strong>Q3 半配置</strong>：只有 secretId+secretKey 时 fail-closed——同意 / 要改。</li></ol>
-<p class="quote">确认后动作：配 env → 重启宿主 → 一条 <code>llm:true</code> 冒烟（预期生成 1 条候选 + 计量记账 ¥0.006 量级， 上限已按 P2-4 定稿：单次 ¥0.05 / 每份 ¥0.30 / 月度 ¥3,000）。</p>
+<h1 id="section-4">四、定稿确认（2027-01-02 用户：都按提案定）</h1>
+<table>
+<thead><tr><th>#</th><th>确认项</th><th>定稿结论</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>Q1 变量名</strong>：<code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code>（可选只读备份 <code>HUNYUAN_SECRET_ID</code>/<code>HUNYUAN_SECRET_KEY</code>）</td><td>按提案</td><td>✅ 已确认</td></tr>
+<tr><td>2</td><td><strong>Q1 落地位置</strong>：宿主进程环境（部署平台 secret / 启动脚本），<strong>不落仓库</strong></td><td>按提案</td><td>✅ 已确认</td></tr>
+<tr><td>3</td><td><strong>Q3 鉴权</strong>：只用 Bearer apiKey、不做 TC3 签名（<code>HUNYUAN_AUTH_SCHEME='BEARER_API_KEY'</code>）</td><td>按提案</td><td>✅ 已确认</td></tr>
+<tr><td>4</td><td><strong>Q3 半配置</strong>：只有 secretId+secretKey 时 fail-closed（不发请求）</td><td>按提案</td><td>✅ 已确认</td></tr>
+</tbody></table>
+<p><strong>四条全部按提案定稿，无修改</strong>。下一步动作：配 env → 重启宿主 → 一条 <code>llm:true</code> 冒烟</p>
+<p>（预期生成 1 条候选 + 计量记账 ¥0.006 量级；上限按 P2-4 定稿：单次 ¥0.05 / 每份 ¥0.30 / 月度 ¥3,000）。</p>
 </section>
 </body>
 </html>
