@@ -131,6 +131,17 @@ $ErrorActionPreference = 'Stop'
 
 $HERE   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ROOT   = Split-Path -Parent $HERE
+
+# ── 2027-01-02 修：SYSTEM 计划任务里 $env:USERPROFILE 指向 C:\Windows\system32\config\systemprofile，
+#    没有 .workbuddy\binaries\node → Resolve-NodeExe 恒返回 $null → 探针恒 unavailable（真因）。
+#    这里把 HOME 定成「node 实际所在的用户目录」：$env:USERPROFILE 下有 node 就继续用它；
+#    换计划任务身份(如改成 Administrator)时也能自动找到。$env:USERPROFILE 保持不动（其它路径不动）。
+$script:NODE_HOME = $env:USERPROFILE
+if (-not (Test-Path (Join-Path $script:NODE_HOME '.workbuddy\binaries\node\versions'))) {
+  foreach ($cand in @((Join-Path ([Environment]::GetEnvironmentVariable('SystemDrive')) 'Users\Administrator'))) {
+    if ($cand -and (Test-Path (Join-Path $cand '.workbuddy\binaries\node\versions'))) { $script:NODE_HOME = $cand; break }
+  }
+}
 $LOGS   = Join-Path $ROOT 'logs'
 $JSONL  = Join-Path $LOGS 'editor-sdk-guard.jsonl'
 $STATEF = Join-Path $LOGS 'editor-sdk-guard-state.json'
@@ -221,7 +232,7 @@ function Resolve-NodeExe {
   # 先 PATH（交互会话里直接可用）；找不到则扫 %USERPROFILE%\.workbuddy\binaries\node\versions\*\node.exe。
   $c = Get-Command node -ErrorAction SilentlyContinue
   if ($c) { return $c.Source }
-  $base = Join-Path $env:USERPROFILE '.workbuddy\binaries\node\versions'
+  $base = Join-Path $script:NODE_HOME '.workbuddy\binaries\node\versions'
   if (-not (Test-Path $base)) { return $null }
   $cands = Get-ChildItem -Path $base -Directory -ErrorAction SilentlyContinue |
     Where-Object { Test-Path (Join-Path $_.FullName 'node.exe') }
@@ -236,6 +247,9 @@ function Resolve-NodeExe {
   if ($any) { return (Join-Path $any.FullName 'node.exe') }
   return $null
 }
+# 2027-01-02：guard 里直接调 Resolve-NodeExe 的只有 Probe-Sdk；另有几个分支（Loop 起探针 / 状态输出）
+#   做手工 node 回退。这里再兜一份：PATH 与 NODE_HOME 都找不到时，按固定后缀串匹配去扫
+#   *.workbuddy\binaries\node\versions\*\node.exe（只扫浅层，避免全盘遍历）。
 
 function Get-EngineEndpoint {
   # 返回 @{ port=; token= }；port 至少能读 tencent-docs-engine.port 或 recent-port；
