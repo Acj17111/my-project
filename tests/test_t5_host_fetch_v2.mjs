@@ -273,6 +273,20 @@ test('10b · HUNYUAN_MODEL：model 进请求体（hy4），缺省仍是 hunyuan-
   assert.ok(!r.missing.includes('HUNYUAN_MODEL'), 'model 可选，缺省不应算 missing');
 });
 
+test('10c · 只有 secretId+secretKey（无 apiKey）→ 不注入（NO_API_KEY），不再假通过', async () => {
+  // 适配器只 pick apiKey：只有 secret 时必抛 BAD_CREDENTIALS —— 所以注入层不能再判成功
+  const { applyHunyuanInjectionFromEnv } = await import('../server/index.js');
+  const e = makeEngine();
+  const r = applyHunyuanInjectionFromEnv(e, {
+    env: { HUNYUAN_ENDPOINT: 'https://x.invalid/v1/chat/completions', HUNYUAN_SECRET_ID: 'id', HUNYUAN_SECRET_KEY: 'sk' },
+    logger: { log() {} },
+  });
+  assert.equal(r.injected, false);
+  assert.equal(r.reason, 'NO_API_KEY');
+  assert.ok(r.missing.includes('HUNYUAN_API_KEY'));
+  assert.equal(e.getAiItemGenerator(), null, '不注入 → 生成器槽为空');
+});
+
 test('11 · 静态：不读 process.env、不 import 网络/文件模块（只读库铁律）', () => {
   assert.equal(/process\.env/.test(HOST_CODE), false, '不得读 process.env');
   assert.equal(/import\.meta\.env/.test(HOST_CODE), false, '不得读 import.meta.env');

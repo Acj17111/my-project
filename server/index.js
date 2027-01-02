@@ -303,6 +303,16 @@ export function applyHunyuanInjectionFromEnv(engine, opts = {}, hostMod = null) 
     if (!endpoint && !missing.includes('HUNYUAN_ENDPOINT')) missing.push('HUNYUAN_ENDPOINT');
     return { injected: false, reason: 'NOT_CONFIGURED', missing };
   }
+  // 【Q3 定稿：只用 Bearer apiKey】只有 secretId+secretKey 没有 apiKey 时，适配器会 100% 抛
+  // BAD_CREDENTIALS（它只 pick apiKey）→ 若这里仍判「注入成功」就是假通过（日志写已注入、
+  // 调一次就 GENERATOR_THREW）。修：apiKey 为空时直接不注入，并回报 missing 含 HUNYUAN_API_KEY。
+  const apiKeyName = (host.HUNYUAN_ENV_NAMES && host.HUNYUAN_ENV_NAMES.apiKey) || 'HUNYUAN_API_KEY';
+  const apiKeyVal = typeof env[apiKeyName] === 'string' ? env[apiKeyName].trim() : '';
+  if (!apiKeyVal) {
+    const missing = (got.missing ? got.missing.slice() : []);
+    if (!missing.includes(apiKeyName)) missing.unshift(apiKeyName);
+    return { injected: false, reason: 'NO_API_KEY', missing, hint: 'Q3 定稿：Bearer apiKey 是唯一可用凭据；secretId/secretKey 不会被适配器使用' };
+  }
   const fetchFn = typeof o.fetchFn === 'function' ? o.fetchFn : globalThis.fetch;
   const callFn = createHunyuanFetchCallFn({ endpoint, fetchFn, timeoutMs: o.timeoutMs, model: o.model });
   const createMeteredHunyuanGenerator = host.createMeteredHunyuanGenerator;
