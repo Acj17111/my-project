@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T5 收口 · 状态一览（2027-01-02）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T5 收口 · 状态一览（2027-01-02）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、Q1–Q6 定稿/拍板一览</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、验证到哪一步（分层看）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、代码在哪里（交接索引）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、口径与边界（容易误解的）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">六、还剩什么（待办 = 0；可选 = 2）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">七、复现与复验命令（一条条能跑）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">八、相关文档（按阅读顺序）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>用途</td><td>一页纸看清 T5（条目级 AI 生成）这条线的<strong>收口状态</strong>：Q1–Q6 定稿了什么、验证到什么程度、还剩什么（无）、口子在哪；给领导/交接用</td></tr>
+<tr><td>状态基线</td><td><code>HEAD = origin/main</code>（<strong>不写死 hash</strong>，以 git 实况为准）；<strong>状态只认 git 提交</strong></td></tr>
+<tr><td>测试基线</td><td>预算 <strong>274/274</strong>（23 文件）+ T5 <strong>80/80</strong>（10 文件）= <strong>354/354</strong>（2027-01-02 实测）</td></tr>
+<tr><td>依据</td><td><code>docs/真实fetch适配器_20270102_v1.md</code>、<code>docs/Q5冒烟记录_20270102_v1.md</code>、<code>docs/Q4Q6实现方案_20270102_v1.md</code>、<code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>、<code>docs/方案B推进计划_20270102_v1.md</code>、<code>docs/AI预算员_真相表_20270101_v1.md</code></td></tr>
+<tr><td>结论</td><td><strong>T5 方案 B（宿主侧混元注入）Q1–Q6 全部定稿或拍板；真冒烟 2 轮通过；无待确认项。</strong> 剩余仅「产品可选的长期接入」与 T4/T6（暂缓）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、一句话</h1>
+<p><strong>T5 的「方案 B：宿主受控注入 + 真实 fetch 适配器」已完成并验证</strong>——Q1/Q2/Q3/Q4 定稿、Q5 真冒烟 2 轮通过、Q6 明确先不做；<strong>默认关不变</strong>（宿主 env 未配 → 不注入 → <code>items/generate</code> 走 <code>NO_GENERATOR</code>），启用与否是产品决定。</p>
+<h1 id="section-2">二、Q1–Q6 定稿/拍板一览</h1>
+<table>
+<thead><tr><th>编号</th><th>问题</th><th>结论</th><th>证据（提交 / 文档 / 测试）</th></tr></thead>
+<tbody>
+<tr><td>Q1</td><td>真实凭据放哪</td><td><strong>定稿</strong>：宿主进程 env <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code>（可选 <code>HUNYUAN_MODEL</code>）；启动读进闭包，<strong>不落盘、不写仓库</strong></td><td><code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>；<code>test_t5_host_generator_v2.mjs</code>（11）</td></tr>
+<tr><td>Q2</td><td>费用上限</td><td><strong>定稿 = P2-4</strong>：单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000；单价 输入 ¥0.0015/千、输出 ¥0.0045/千（不设 env 覆盖）</td><td><code>T5_BUDGET_LIMITS</code> 常量；<code>test_t5_host_fetch_v2.mjs</code> 第 9 条（0.05 过 / 0.06 拒 / 累计 0.30 过）</td></tr>
+<tr><td>Q3</td><td>鉴权</td><td><strong>定稿 = 只用 Bearer apiKey</strong>（<code>HUNYUAN_AUTH_SCHEME='BEARER_API_KEY'</code>）；不做 TC3；只有 secretId+secretKey 时 fail-closed（<code>NO_API_KEY</code>）</td><td>同上；<code>test_t5_host_fetch_v2.mjs</code> 10c</td></tr>
+<tr><td>Q4</td><td>计量落盘 / 审计位置</td><td><strong>定稿 = 落点 B</strong>：<code>d.aiCostRecords</code>（行 <code>aicost-NNN</code>，随 <code>flush()</code> 进 store.json/云端，跨重启可查）；<code>onCall</code> 在宿主落盘；<code>shared/</code> 只加纯函数 <code>buildAiCostRecord</code></td><td><code>docs/Q4Q6实现方案_20270102_v1.md</code> §二；<code>test_t5_host_cost_record_v2.mjs</code>（8）</td></tr>
+<tr><td>Q5</td><td>真冒烟</td><td><strong>已通过</strong>：连续 2 轮（15:40、16:03）各 ✅；<code>hy4-flash</code>；usage {142, 1340~1652}；¥0.0062~0.0076；P0-5 <code>created=3 / source:'ai' 3 / 审计 1</code></td><td><code>docs/Q5冒烟记录_20270102_v1.md</code></td></tr>
+<tr><td>Q6</td><td>限流 / 重试 / 成本预出价</td><td><strong>先不做</strong>（2027-01-02 拍板）；方案留档（并发闸 / 429·5xx·超时 指数退避 / 预出价只做闸门不记账）</td><td><code>docs/Q4Q6实现方案_20270102_v1.md</code> §三</td></tr>
+</tbody></table>
+<h1 id="section-3">三、验证到哪一步（分层看）</h1>
+<table>
+<thead><tr><th>层</th><th>内容</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>单测（T5 专项）</td><td>10 文件：生成器/计量/fetch/离线/冒烟脚本/P0 脚本/查找/填 key/成本记录/自动生效</td><td><strong>80/80</strong></td></tr>
+<tr><td>单测（预算）</td><td>23 文件</td><td><strong>274/274</strong></td></tr>
+<tr><td>离线闭环</td><td>本地 127.0.0.1 假端点 + 真 fetch（出网+序列化+解析+超时+非 2xx）</td><td><strong>6/6</strong></td></tr>
+<tr><td>真冒烟</td><td>P0-1→P0-5 全链，连续 2 轮</td><td><strong>通过</strong>（<code>hy4-flash</code>，¥0.0062~0.0076）</td></tr>
+<tr><td>注入门禁</td><td><code>verify:injection</code> S1–S7</td><td><strong>全 PASS</strong></td></tr>
+<tr><td>只读铁律</td><td><code>check_script_sideeffects --shared</code>（28 模块）</td><td>白名单外 <strong>0</strong>、只读 21</td></tr>
+<tr><td>其他门禁</td><td><code>check_v2_api</code> 75/75、<code>check_comment_api</code> 74/74、<code>check_same_defs</code>、eol <code>--strict</code></td><td><strong>全绿</strong></td></tr>
+</tbody></table>
+<h1 id="section-4">四、代码在哪里（交接索引）</h1>
+<table>
+<thead><tr><th>角色</th><th>文件</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>宿主侧真实联网</td><td><code>server/hunyuan_fetch_adapter.mjs</code></td><td><code>createHunyuanFetchCallFn</code> → callFn <code>(payload,meta)=&gt;{candidates,usage}</code>；Bearer；超时/非 2xx/非法 JSON 均 fail-closed</td></tr>
+<tr><td>宿主注入入口</td><td><code>server/index.js</code></td><td><code>applyHunyuanInjectionFromEnv</code>（<code>start()</code> 调用，env 齐才注入，默认关）+ <code>onCall</code> 落 <code>d.aiCostRecords</code></td></tr>
+<tr><td>只读库</td><td><code>shared/ai_item_generator_host.js</code></td><td>凭据校验 / <code>computeCallCost</code> / <code>createCostMeter</code>（内存）/ <code>createMeteredHunyuanGenerator</code> / <code>buildAiCostRecord</code>；<strong>不读 env、不联网、不落盘</strong></td></tr>
+<tr><td>引擎</td><td><code>shared/engine.js</code></td><td>集合 <code>aiCostRecords</code> 注册（<code>V2_COLLECTION_KEYS</code> + <code>V2_COUNTER_COLLECTIONS</code> 的 <code>aicost</code>）+ 计数器自愈</td></tr>
+<tr><td>存储</td><td><code>shared/store.js</code></td><td><code>LAZY_V2_COLLECTIONS</code> 含 <code>aiCostRecords</code></td></tr>
+<tr><td>一键脚本</td><td><code>scripts/t5_p0_run_20270102.mjs</code></td><td>P0-1→P0-5（env → 重启 → 注入日志 → 真冒烟 → 端点级）</td></tr>
+<tr><td>自动生效</td><td><code>scripts/t5_autoapply_20270102.mjs</code></td><td>监听 env 文件 mtime，变化自动跑 P0 链（可选，默认不开）</td></tr>
+<tr><td>排查/填 key</td><td><code>scripts/find_hunyuan_env_20270102.mjs</code>、<code>scripts/fill_hun_env_20270102.mjs</code></td><td>只读排查 / 写 <code>%TEMP%\hun.env</code>（<code>--check-only</code> 只读校验）</td></tr>
+</tbody></table>
+<h1 id="section-5">五、口径与边界（容易误解的）</h1>
+<table>
+<thead><tr><th>容易误解</th><th>正确口径</th></tr></thead>
+<tbody>
+<tr><td>「已上线 LLM 了」</td><td><strong>没有</strong>：默认关。宿主 env 未配 → 不注入 → <code>llm:true</code> 走 <code>NO_GENERATOR</code>（fail-closed，不落库、不写审计）</td></tr>
+<tr><td>「LLM 生成取代了规则式」</td><td>不取代：规则式（档位模板）仍是默认；LLM 是<strong>显式 <code>llm:true</code> + 宿主注入</strong>时的第二来源</td></tr>
+<tr><td>「key 还在用旧的那把」</td><td>旧 key（尾号 <code>Y63H</code>）已于 <strong>2027-01-02 10:00</strong> 停用 → 删除；后续走新 key</td></tr>
+<tr><td>「T5 裁决也解冻了」</td><td>没有：裁决 2 仍<strong>产品确认暂缓</strong>；方案 B 是实现就绪、默认关，不等于启用</td></tr>
+<tr><td>「T4/T6 也一起做了」</td><td>没有：T4 等真实算量需求、T6 缺外部数据源——均<strong>暂缓</strong>（见 <code>docs/T4T6暂缓原因说明_20270102_v1.md</code>）</td></tr>
+</tbody></table>
+<h1 id="section-6">六、还剩什么（待办 = 0；可选 = 2）</h1>
+<table>
+<thead><tr><th>项</th><th>状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>运维动作（旧 key 停用→删除）</td><td>✅ 已完成（2027-01-02 10:00）</td><td>记录回填 Q5 记录；后续走新 key</td></tr>
+<tr><td>长期接入（配宿主 env 并让 LLM 长期开跑）</td><td>⏸ 可选，<strong>产品决定</strong></td><td>配三行 → <code>--force</code> 重启；或 <code>t5_autoapply</code> 常驻；不配就维持默认关、零调用</td></tr>
+<tr><td>T4 算量执行 / T6 跨外部勾稽</td><td>⏸ 暂缓（产品已确认）</td><td>需业务提供「真实算量需求」/「外部数据源 + 口径」后按 O2 重新立项</td></tr>
+<tr><td>Q6 限流/重试/预出价</td><td>⏸ 先不做</td><td>方案留档；要做另开任务卡</td></tr>
+</tbody></table>
+<p class="quote"><strong>没有新的工程待办</strong>：T5 这条线已收口；Q1–Q6 全部有结论。</p>
+<h1 id="section-7">七、复现与复验命令（一条条能跑）</h1>
+<table class="code"><tbody><tr><td>
+# 1) 全量回归（T5 + 预算）<br>node --test tests/test_t5_*.mjs tests/test_find_hunyuan_env_v2.mjs tests/test_fill_hun_env_v2.mjs<br>node --test tests/test_budget_*.mjs<br>&nbsp;<br># 2) 门禁<br>node scripts/verify_injection_20261224.mjs<br>node scripts/check_script_sideeffects_20261210.mjs --shared<br>node scripts/check_v2_api_20261207.mjs<br>node scripts/check_comment_api_20261207.mjs<br>&nbsp;<br># 3) 冒烟（需要宿主 env 齐备；不齐则走默认关）<br>node scripts/t5_p0_run_20270102.mjs --no-call        # 只体检（不花钱）<br>node scripts/t5_p0_run_20270102.mjs                  # 全链（含真调用，≤¥0.10/轮）
+</td></tr></tbody></table>
+<h1 id="section-8">八、相关文档（按阅读顺序）</h1>
+<ol><li><code>docs/真实fetch适配器_20270102_v1.md</code> —— 适配器 + 注入 + Q1–Q6 表 + 现状与收口</li><li><code>docs/Q5冒烟记录_20270102_v1.md</code> —— 2 轮真冒烟结果 + key 轮换记录</li><li><code>docs/Q4Q6实现方案_20270102_v1.md</code> —— Q4 落点 B 设计 + Q6 方案留档 + Key 轮换步骤</li><li><code>docs/Q1Q3定稿确认稿_20270102_v1.md</code> —— Q1/Q3 定稿确认</li><li><code>docs/方案B推进计划_20270102_v1.md</code> —— 范围/步骤/交付物/风险</li><li><code>docs/AI预算员_真相表_20270101_v1.md</code> —— 预算员全局真相表（T5 行为第 5 行 + 12–16 行）</li><li><code>docs/T4T6暂缓原因说明_20270102_v1.md</code> —— T4/T6 为何暂缓</li></ol>
+</section>
+</body>
+</html>
