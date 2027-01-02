@@ -44,7 +44,8 @@ param(
     [string]$NodePath = "",
     [switch]$Unregister,
     [switch]$Show,
-    [switch]$Force
+    [switch]$Force,
+    [bool]$NoCall = $true
 )
 
 $ErrorActionPreference = "Stop"
@@ -95,7 +96,7 @@ if (-not (Test-Path $EnvFile)) {
 }
 
 # ---------- 注册计划任务（当前用户，登录触发） ----------
-$argLine = '"' + $script + '" --env-file "' + $EnvFile + '"'
+$argLine = '"' + $script + '" --env-file "' + $EnvFile + '"' + $(if ($NoCall) { ' --no-call' } else { '' })
 $action = New-ScheduledTaskAction -Execute $NodePath -Argument $argLine -WorkingDirectory $root
 
 $trigger = New-ScheduledTaskTrigger -AtStartup
