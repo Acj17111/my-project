@@ -207,7 +207,7 @@ code {
 <tr><td>文档日期</td><td>2027-01-02</td></tr>
 <tr><td>主题</td><td>Q5 冒烟：按定稿的 Q1/Q3 口径，体检 env → 重启宿主 → 验证「注入开关默认关」→ 真冒烟（P0-1→P0-5）</td></tr>
 <tr><td>依据</td><td><code>docs/真实fetch适配器_20270102_v1.md</code>（Q5）、<code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>（4 条定稿）</td></tr>
-<tr><td>结论</td><td><strong>真冒烟已通过</strong>（连续 2 轮：15:40、16:03，全链 P0-1→P0-5 ✓）；真实调用 1 次成功（<code>hy4-flash</code>，<code>cny=¥0.0062~0.0076</code>）；P0-5 端点级 <code>created=3 / source:'ai' 3 / 审计 1</code>。早前的体检轮（§一~§三）为「env 未配置 → 不注入、零调用」的默认关验证</td></tr>
+<tr><td>结论</td><td><strong>真冒烟已通过</strong>（原 2 轮 15:40、16:03 + 新 key 19:28 一轮，全链 P0-1→P0-5 ✓）；真实调用成功（<code>hy4-flash</code>：原 ¥0.0062~0.0076、新 key ¥0.007219）；P0-5 端点级 <code>created=3 / source:'ai' 3 / 审计 1</code>。<strong>新 key 已长期接入</strong>（<code>%TEMP%\hun.env</code>，4174 已注入，PID 25252；<code>t5_autoapply</code> 守护常驻监听）。早前的体检轮（§一~§三）为「env 未配置 → 不注入、零调用」的默认关验证</td></tr>
 <tr><td>真实调用</td><td><strong>2 轮均成功</strong>（P0-4，hy4-flash；usage input 142 / output 1340~1652；¥0.006243～¥0.007647，≤¥0.05）；另有 2 次 P0-5 端点级调用（隔离引擎，created=3，¥0.016189～¥0.020276）</td></tr>
 <tr><td>离线验证</td><td>见第四节：本地 HTTP 假端点 + 真 fetch，6/6 通过（不碰真实地址）</td></tr>
 <tr><td>本次提交</td><td>见 <code>git log -1</code>（提交信息：<code>docs(t5): Q5 冒烟记录</code>）</td></tr>
@@ -309,7 +309,7 @@ code {
 <ul><li>找 <code>q5_env.txt</code> 的结果（2027-01-02）：项目深度 5、C 用户目录深度 4、桌面、下载、D 盘常见目录、</li></ul>
 <p>临时目录、项目 11:00 后新文件、grep <code>HUNYUAN_ENDPOINT</code> 的 txt/env/json/md —— <strong>均未找到</strong>；</p>
 <p>原因：文件未真正落下（或存到了扫不到的位置）。另：临时探针 <code>%TEMP%\q5_env_probe.mjs</code> 已清理。</p>
-<ul><li><strong>key 轮换完成（旧 key 已删）</strong>（2027-01-02 10:00）：尾号 <code>Y63H</code> 的 TokenHub key 已按「停用 → 删除」执行（见 <code>docs/TokenHub_Key停用删除_单页操作步骤_20270102_v1.md</code> 四步表）；旧 key 不再可用，后续统一走新 key。</li></ul>
+<ul><li><strong>key 轮换完成（旧 key 已删）</strong>（2027-01-02 10:00）：尾号 <code>Y63H</code> 的 TokenHub key 已按「停用 → 删除」执行（见 <code>docs/TokenHub_Key停用删除_单页操作步骤_20270102_v1.md</code> 四步表）；旧 key 不再可用，后续统一走新 key。</li><li><strong>新 key 长期接入验证通过</strong>（2027-01-02 19:28）：新 key（尾号 <code>jo0U</code>，len=51）写入 <code>%TEMP%\hun.env</code> → <code>fill_hun_env --check-only</code> 显示 <code>SET(len=51)</code>；<code>node scripts/t5_p0_run_20270102.mjs --env-file "%TEMP%\hun.env"</code> 全链 <strong>5/5 ✓</strong>：P0-1 env（API_KEY len=51）→ P0-2 重启 4174（新 <strong>PID 25252</strong>，健康 UP）→ P0-3 <code>[T5] 混元注入：已注入（async:true）</code> → P0-4 <code>verdict=OK</code>（model <code>hy4-flash</code>，usage <code>{142, 1557}</code>，<strong>¥0.007219</strong>）→ P0-5 <code>generated=true / created=3 / source:'ai' 3 条 / 审计 BUDGET_ITEM_GENERATED=1 / 审批 200·200·200</code>（隔离引擎，未写线上库）。另：<code>t5_autoapply</code> 守护常驻（监听 <code>%TEMP%\hun.env</code>，PID 24740），以后改 env 自动跑 P0 链。</li></ul>
 </section>
 </body>
 </html>
