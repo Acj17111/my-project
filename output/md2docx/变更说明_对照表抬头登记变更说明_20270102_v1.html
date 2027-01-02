@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>变更说明 · 对照表抬头登记变更说明一行（596c029 / af21c97）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">变更说明 · 对照表抬头登记变更说明一行（596c029 / af21c97）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、起因</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、改动前后对照（逐文件 · 完整 diff）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-3">2.1 md（+1 行，@@ -9,6 +9,7 @@）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 html（+1 行，@@ -213,6 +213,7 @@）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 docx（二进制；段落级展开，238 → 240 段）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 pdf（二进制；页文本展开，4 → 4 页）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-7">三、统计</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">四、验证与交付状态</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-9">五、边界（本次不做的事）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档编号</td><td>LST-20270102-05</td></tr>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>变更提交</td><td><code>596c029</code>（4 个文件，+2 行：md +1、html +1；docx / pdf 重生成）</td></tr>
+<tr><td>CI 报告</td><td><code>af21c97</code>（补录 <code>596c029</code>，1 个文件 +87 行；六步核对全 PASS）</td></tr>
+<tr><td>改动性质</td><td>纯文档登记行：抬头表新增 1 行；docx / pdf 随 md 重生成</td></tr>
+<tr><td>涉及文档</td><td><code>记忆近似重复合并与消歧对照表_20270102_v1</code>（md / docx / pdf / html）</td></tr>
+<tr><td>结论</td><td>抬头表「结果」行后新增「变更说明」1 行，指向变更说明三件套；其余零改动</td></tr>
+</tbody></table>
+<h1 id="section-1">一、起因</h1>
+<p>对照表抬头表原来只记录来源提交（<code>b920762</code>）与 CI 报告（<code>ed7bfef</code>）；而此前刚新增的</p>
+<p><code>变更说明_前缀消歧17公式清单登记本文件提交_20270102_v1</code> 三件套（提交 <code>b183b80</code> / CI <code>4a1cd5d</code>）</p>
+<p>在对照表里没有落点。用户要求把它登记进对照表抬头，便于归档时从对照表直接追到变更说明。</p>
+<h1 id="section-2">二、改动前后对照（逐文件 · 完整 diff）</h1>
+<h2 id="section-3">2.1 md（+1 行，@@ -9,6 +9,7 @@）</h2>
+<table class="code"><tbody><tr><td>
+diff --git a/docs/记忆近似重复合并与消歧对照表_20270102_v1.md b/docs/记忆近似重复合并与消歧对照表_20270102_v1.md<br>index 917547f..3e7c0b9 100644<br>--- a/docs/记忆近似重复合并与消歧对照表_20270102_v1.md<br>+++ b/docs/记忆近似重复合并与消歧对照表_20270102_v1.md<br>@@ -9,6 +9,7 @@<br> | 范围 | `.workbuddy/memory/` 下 8 个 md、17 处前缀消歧 + 1 处真合并（`2026-12-22.md`） |<br> | 判据 | `check_memory.py` R3b：归一化后前 24 字符相同即判近似重复（warning） |<br> | 结果 | 近似重复 14 组 → 0 组；`check_memory` 错误 0 / 警告 0；体检 100/100 A |<br>+| 变更说明 | `docs/变更说明_前缀消歧17公式清单登记本文件提交_20270102_v1.{md,docx,pdf}`（登记公式清单抬头新增「本文件提交」行：`be016aa` + CI `c52827e`；本说明自身提交 `b183b80` + CI `4a1cd5d`） |<br>&nbsp;<br> ---<br>&nbsp;
+</td></tr></tbody></table>
+<h2 id="section-4">2.2 html（+1 行，@@ -213,6 +213,7 @@）</h2>
+<table class="code"><tbody><tr><td>
+diff --git a/output/md2docx/记忆近似重复合并与消歧对照表_20270102_v1.html b/output/md2docx/记忆近似重复合并与消歧对照表_20270102_v1.html<br>index 0dbf777..8733db1 100644<br>--- a/output/md2docx/记忆近似重复合并与消歧对照表_20270102_v1.html<br>+++ b/output/md2docx/记忆近似重复合并与消歧对照表_20270102_v1.html<br>@@ -213,6 +213,7 @@ code {<br> &lt;tr&gt;&lt;td&gt;范围&lt;/td&gt;&lt;td&gt;&lt;code&gt;.workbuddy/memory/&lt;/code&gt; 下 8 个 md、17 处前缀消歧 + 1 处真合并（&lt;code&gt;2026-12-22.md&lt;/code&gt;）&lt;/td&gt;&lt;/tr&gt;<br> &lt;tr&gt;&lt;td&gt;判据&lt;/td&gt;&lt;td&gt;&lt;code&gt;check_memory.py&lt;/code&gt; R3b：归一化后前 24 字符相同即判近似重复（warning）&lt;/td&gt;&lt;/tr&gt;<br> &lt;tr&gt;&lt;td&gt;结果&lt;/td&gt;&lt;td&gt;近似重复 14 组 → 0 组；&lt;code&gt;check_memory&lt;/code&gt; 错误 0 / 警告 0；体检 100/100 A&lt;/td&gt;&lt;/tr&gt;<br>+&lt;tr&gt;&lt;td&gt;变更说明&lt;/td&gt;&lt;td&gt;&lt;code&gt;docs/变更说明_前缀消歧17公式清单登记本文件提交_20270102_v1.{md,docx,pdf}&lt;/code&gt;（登记公式清单抬头新增「本文件提交」行：&lt;code&gt;be016aa&lt;/code&gt; + CI &lt;code&gt;c52827e&lt;/code&gt;；本说明自身提交 &lt;code&gt;b183b80&lt;/code&gt; + CI &lt;code&gt;4a1cd5d&lt;/code&gt;）&lt;/td&gt;&lt;/tr&gt;<br> &lt;/tbody&gt;&lt;/table&gt;<br> &lt;h1 id=&quot;section-1&quot;&gt;一、总体结论&lt;/h1&gt;<br> &lt;table&gt;
+</td></tr></tbody></table>
+<h2 id="section-5">2.3 docx（二进制；段落级展开，238 → 240 段）</h2>
+<table class="code"><tbody><tr><td>
+diff --git a/docs/记忆近似重复合并与消歧对照表_20270102_v1.docx b/docs/记忆近似重复合并与消歧对照表_20270102_v1.docx<br>index 67d3503..4351f14 100644<br>Binary files ... differ   （17315 → 17520 bytes）<br>&nbsp;<br>+ 变更说明<br>+ docs/变更说明_前缀消歧17公式清单登记本文件提交_20270102_v1.{md,docx,pdf}（登记公式清单抬头新增「本文件提交」行：be016aa + CI c52827e；本说明自身提交 b183b80 + CI 4a1cd5d）<br>oMath：0 → 0；除新增 2 段外其余段落逐字相同
+</td></tr></tbody></table>
+<h2 id="section-6">2.4 pdf（二进制；页文本展开，4 → 4 页）</h2>
+<table class="code"><tbody><tr><td>
+diff --git a/docs/记忆近似重复合并与消歧对照表_20270102_v1.pdf b/docs/记忆近似重复合并与消歧对照表_20270102_v1.pdf<br>index 152e902..4dd4392 100644<br>Binary files ... differ   （196762 → 200058 bytes）<br>&nbsp;<br>页数 4 → 4；文本 7152 → 7282 字符（+130）<br>第 1 页（抬头表末尾新增）：<br>+ 变更说明 docs/变更说明_前缀消歧17公式清单登记本文件提交_20270102_v1.{md,docx,pdf}（登记公式清单抬头新增「本文件提交」行：be016aa + CI c52827e；本说明自身提交 b183b80 + CI 4a1cd5d）
+</td></tr></tbody></table>
+<p class="quote">页数不变但分页移动：新增 1 行把 2 个表格行推到下一页（第 1→2 页的「6 2026-12-03.md 30 其四」、第 2→3 页的 12-04 三行、第 3→4 页的 12-22 合并行与「四、条目守恒核对」）。扁平文本比对（剔除页码）只有 1 处新增，其余相同。</p>
+<h1 id="section-7">三、统计</h1>
+<table>
+<thead><tr><th>项</th><th>改前</th><th>改后</th></tr></thead>
+<tbody>
+<tr><td>md 行数</td><td>195</td><td>196</td></tr>
+<tr><td>抬头表行数</td><td>8</td><td>9</td></tr>
+<tr><td>docx 段落数</td><td>238</td><td>240</td></tr>
+<tr><td>docx 字节</td><td>17315</td><td>17520</td></tr>
+<tr><td>pdf 页数</td><td>4</td><td>4</td></tr>
+<tr><td>pdf 字符</td><td>7152</td><td>7282</td></tr>
+<tr><td>pdf 字节</td><td>196762</td><td>200058</td></tr>
+<tr><td>md 中「变更说明」出现</td><td>0</td><td>1</td></tr>
+</tbody></table>
+<h1 id="section-8">四、验证与交付状态</h1>
+<table>
+<thead><tr><th>验证项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>git show 596c029 --numstat</code></td><td>文本 +2（md 1 / html 1）；docx、pdf 为二进制替换</td></tr>
+<tr><td>行尾约定</td><td><code>node scripts/check_eol_convention.mjs --strict</code> 全绿</td></tr>
+<tr><td>三件套命名</td><td><code>check_trio_naming --check 记忆近似重复合并与消歧对照表_20270102_v1</code> → OK</td></tr>
+<tr><td>docx 内容</td><td>oMath 0；新增 2 段可检索「变更说明」</td></tr>
+<tr><td>pdf 内容</td><td>4 页；文本含「变更说明 / b183b80 / c52827e」</td></tr>
+<tr><td>CI 报告 <code>ci-596c029.json</code></td><td>files 与实际改动一致（4 个）；7 项全 PASS</td></tr>
+<tr><td>提交链</td><td><code>b183b80</code>（变更说明）→ <code>596c029</code>（本次）→ CI <code>af21c97</code></td></tr>
+</tbody></table>
+<h1 id="section-9">五、边界（本次不做的事）</h1>
+<ul><li>不动对照表其余抬头行、统计口径（14 组 / 17 处 / 条目守恒）与正文 32 行对照；</li><li>不改 <code>output/前缀消歧17_公式清单_20270102_v1.txt</code>（仍为原样）；</li><li>不改 md2docx 转换器；</li><li>不把本变更说明自身再登记回对照表（避免无限嵌套）。</li></ul>
+<p><em>本变更说明自身另行提交并补录 CI 报告。</em></p>
+</section>
+</body>
+</html>
