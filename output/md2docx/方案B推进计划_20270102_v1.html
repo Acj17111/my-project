@@ -191,11 +191,13 @@ code {
 </li>
 <li><a href="#section-4">二、执行步骤与优先级（P0 → P2）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-5">三、交付物清单与验收标准</a><span class="toc-pg">1</span>
+<li><a href="#section-5">二·补、一键脚本（P0-1 → P0-5 由脚本一条龙）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-6">四、依赖与风险</a><span class="toc-pg">1</span>
+<li><a href="#section-6">三、交付物清单与验收标准</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-7">五、一句话结论</a><span class="toc-pg">1</span>
+<li><a href="#section-7">四、依赖与风险</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">五、一句话结论</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -240,7 +242,23 @@ code {
 <tr><td><strong>P2-2</strong></td><td>签名版鉴权（可选）</td><td><code>createHunyuanSignedCallFn</code>（secretId+secretKey TC3）</td><td>另开任务卡</td><td>用户确认要做</td><td>单独验收</td></tr>
 </tbody></table>
 <p><strong>关键路径</strong>：P0-1 → P0-2 → P0-3 → P0-4 → P0-5 → P1-1；<strong>P1-2 与 P2 不阻塞 P0 链</strong>。</p>
-<h1 id="section-5">三、交付物清单与验收标准</h1>
+<h1 id="section-5">二·补、一键脚本（P0-1 → P0-5 由脚本一条龙）</h1>
+<p><strong><code>scripts/t5_p0_run_20270102.mjs</code></strong> —— 你配好 env（或把两行放进 <code>q5_env.txt</code>）后直接跑：</p>
+<table class="code"><tbody><tr><td>
+# 1) 先体检（不重启、不发真调用）—— 看 P0-1 / P0-3 是否通过<br>node scripts/t5_p0_run_20270102.mjs --no-call<br>&nbsp;<br># 2) 全链（会重启 4174 + 发 1 条真实调用 ≤¥0.05 + 隔离引擎端点级）<br>node scripts/t5_p0_run_20270102.mjs
+</td></tr></tbody></table>
+<table>
+<thead><tr><th>步骤</th><th>脚本里的动作</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>P0-1</td><td>读进程 env（优先）或 <code>q5_env.txt</code>；<strong>只打印 SET(len=N)，不打印值</strong></td><td>缺任一 → 退出码 3</td></tr>
+<tr><td>P0-2</td><td><code>node scripts/start_service.mjs --force</code></td><td>重启失败 → 退出码 4</td></tr>
+<tr><td>P0-3</td><td>读 <code>logs/service.out.log</code> 最后一段的 <code>[T5]</code> 行</td><td>无「已注入」→ 退出码 4</td></tr>
+<tr><td>P0-4</td><td><code>smoke_hunyuan_q5_real_20270102.mjs</code>（1 条真实调用）</td><td>非 OK → 退出码 5</td></tr>
+<tr><td>P0-5</td><td>隔离引擎（临时 JsonStore）：建书 → 三级审批 → <code>items/generate {llm:true}</code>（生成器=真实 fetch 适配器）</td><td>校 <code>generated:true</code> / <code>created≥1</code> / <code>source:'ai'</code> / 审计 <code>BUDGET_ITEM_GENERATED</code>；失败 → 退出码 6</td></tr>
+</tbody></table>
+<ul><li><code>--stopped</code>：不重启 4174（只按现有日志判断 P0-3）；</li><li><code>--json</code>：机器可读；<code>--env-file &lt;path&gt;</code>：指定 env 文件（缺省 <code>q5_env.txt</code>）；</li><li>退出码：0 全过 / 3 未配置 / 4 注入日志缺失 / 5 冒烟失败 / 6 端点级失败 / 2 异常；</li><li>已用<strong>离线端到端</strong>验过（本地 127.0.0.1 假端点 + 假日志）：P0-1→P0-5 全过，<code>tests/test_t5_p0_script_v2.mjs</code> 4/4。</li></ul>
+<p class="quote">注：P0-5 写的是<strong>隔离引擎的临时库</strong>（不碰线上 <code>data/store.json</code>、不写 4174 云端）。</p>
+<h1 id="section-6">三、交付物清单与验收标准</h1>
 <table>
 <thead><tr><th>#</th><th>交付物</th><th>路径</th><th>验收标准</th></tr></thead>
 <tbody>
@@ -252,8 +270,9 @@ code {
 <tr><td>D6</td><td>Q5 真冒烟记录</td><td><code>docs/Q5冒烟记录_20270102_v1.{md,docx,pdf}</code></td><td>含 1 条真实调用的 usage/金额/candidates；写「0 次/无凭据」时必须是事实；三件套齐</td></tr>
 <tr><td>D7</td><td>推进计划（本文件）</td><td><code>docs/方案B推进计划_20270102_v1.{md,docx,pdf}</code></td><td>范围/步骤/优先级/交付物/验收/风险齐全；三件套齐</td></tr>
 <tr><td>D8</td><td>提交链</td><td>git</td><td>每次改动 <code>git pb origin main</code> 六步核对全 PASS；记忆日志登记</td></tr>
+<tr><td>D9</td><td>一键脚本 P0-1→P0-5</td><td><code>scripts/t5_p0_run_20270102.mjs</code>、<code>tests/test_t5_p0_script_v2.mjs</code></td><td>未配置退出 3；本地假端点全链 4/4 通过；不打印 key；隔离引擎不写线上库</td></tr>
 </tbody></table>
-<h1 id="section-6">四、依赖与风险</h1>
+<h1 id="section-7">四、依赖与风险</h1>
 <table>
 <thead><tr><th>#</th><th>依赖 / 风险</th><th>影响</th><th>等级</th><th>缓解</th></tr></thead>
 <tbody>
@@ -266,7 +285,7 @@ code {
 <tr><td>R7</td><td>脱敏/合规（P2-5）</td><td>出网前必须只传 <code>maskedContext</code></td><td>低（已由契约保证）</td><td><code>maskAiItemContext</code> 已在 adapter 侧；适配器只收已脱敏 context</td></tr>
 <tr><td>R8</td><td>未做限流/重试/成本预出价（Q6）</td><td>高并发下费用/失败率不可控</td><td>低（当前单条手动触发）</td><td>P2 另开任务卡；当前靠单次/每份/月度三级上限兜底</td></tr>
 </tbody></table>
-<h1 id="section-7">五、一句话结论</h1>
+<h1 id="section-8">五、一句话结论</h1>
 <p><strong>B 方案的「代码 + 离线验证」已收口（61/61、注入 S1–S7、只读合规）；现在唯一的阻塞点是 R1 —— 拿到真实 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 后，按 P0-1→P0-5 一次跑完，再回填 D6/D7 即可交付。</strong></p>
 </section>
 </body>
