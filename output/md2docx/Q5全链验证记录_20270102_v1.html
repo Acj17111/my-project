@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Q5 全链验证记录 · P0-1→P0-5 复跑（2027-01-02 · 16:03）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Q5 全链验证记录 · P0-1→P0-5 复跑（2027-01-02 · 16:03）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、本次运行的输入</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、全链结果（16:03 实测）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-3">三、费用</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-4">四、与上一轮（15:40）对比</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、安全收尾（跑完立刻做）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">六、结论</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">七、提醒 / 待办</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>主题</td><td>用有效 key 复跑一次 P0 全链（P0-1→P0-5），记录结果并完成安全收尾</td></tr>
+<tr><td>依据</td><td><code>docs/Q5冒烟记录_20270102_v1.md</code>（四·二 真冒烟结果）、<code>docs/真实fetch适配器_20270102_v1.md</code>（Q5 行）</td></tr>
+<tr><td>结论</td><td><strong>✓ 全部通过</strong>（退出码 0）：P0-4 <code>verdict=OK</code>；P0-5 <code>generated=true / created=3 / source:'ai' 3 / 审计 1</code></td></tr>
+<tr><td>模型</td><td><code>hy4-flash</code>（TokenHub 广州；<code>hy4</code> 太慢，~46s，卡 60s 超时边界 → 改用 <code>hy4-flash</code> 7~10s）</td></tr>
+<tr><td>真实调用</td><td>P0-4 1 次成功（usage input 142 / output 1652；cny ¥0.007647 ≤ ¥0.05）；P0-5 端点级 1 次（隔离引擎，¥0.020276）</td></tr>
+<tr><td>收尾</td><td><code>hun.env</code> 换回占位串；<code>--force</code> 重启清内存（新 PID 1292，<code>[T5]</code> 0 行）；删 <code>.bak</code></td></tr>
+</tbody></table>
+<h1 id="section-1">一、本次运行的输入</h1>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>env 来源</td><td><code>%TEMP%\hun.env</code>（<code>--env-file</code>；<strong>不碰 <code>q5_env.txt</code></strong>）</td></tr>
+<tr><td>HUNYUAN_ENDPOINT</td><td><code>https://tokenhub.tencentmaas.com/v1/chat/completions</code>（广州，len=52）</td></tr>
+<tr><td>HUNYUAN_API_KEY</td><td>有效 key（len=51，不回显；尾部 4 位掩码见 <code>.env</code>（此处不写））</td></tr>
+<tr><td>HUNYUAN_MODEL</td><td><code>hy4-flash</code></td></tr>
+<tr><td>运行方式</td><td><code>node scripts/t5_p0_run_20270102.mjs --env-file "C:/Users/Administrator/AppData/Local/Temp/hun.env"</code></td></tr>
+</tbody></table>
+<h1 id="section-2">二、全链结果（16:03 实测）</h1>
+<table>
+<thead><tr><th>步骤</th><th>判定</th><th>关键输出</th></tr></thead>
+<tbody>
+<tr><td>P0-1 env 设置</td><td>✓</td><td>来源 hun.env；<code>ENDPOINT SET(len=52)</code>、<code>API_KEY SET(len=51)</code>（不打印值）；<code>auth=BEARER_API_KEY</code></td></tr>
+<tr><td>P0-1b --no-call 判定</td><td>✓</td><td><code>verdict=CONFIGURED_BUT_NO_INJECTION_LOG；injectLines=0</code>（首次运行前日志还没注入行）</td></tr>
+<tr><td>P0-2 重启 4174</td><td>✓</td><td>重启成功，新 <strong>PID=20700</strong></td></tr>
+<tr><td>P0-3 注入日志</td><td>✓</td><td><code>injectLines=1；[T5] 混元注入：已注入（async:true）</code></td></tr>
+<tr><td><strong>P0-4 真实冒烟</strong></td><td>✓</td><td><code>verdict=OK；model=hy4-flash；usage={"input":142,"output":1652}；cny=¥0.007647；candidates 见输出</code></td></tr>
+<tr><td><strong>P0-5 端点级测试书</strong></td><td>✓</td><td><code>status=200；generated=true；created=3；source:'ai' 条目=3；审计 BUDGET_ITEM_GENERATED=1；审批=200/200/200；meter calls=1 totalCny=¥0.020276</code>（隔离引擎，未写线上库）</td></tr>
+<tr><td>结论</td><td><strong>✓ 全部通过</strong>（退出码 0）</td><td></td></tr>
+</tbody></table>
+<h1 id="section-3">三、费用</h1>
+<table>
+<thead><tr><th>项</th><th>本次</th><th>上限（P2-4）</th></tr></thead>
+<tbody>
+<tr><td>P0-4 单次</td><td>¥0.007647</td><td>≤ ¥0.05 ✓</td></tr>
+<tr><td>P0-5 端点级</td><td>¥0.020276</td><td>每份 ≤ ¥0.30 ✓</td></tr>
+<tr><td>合计</td><td>≈ ¥0.028</td><td>月度 ≤ ¥3,000 ✓</td></tr>
+</tbody></table>
+<h1 id="section-4">四、与上一轮（15:40）对比</h1>
+<table>
+<thead><tr><th>项</th><th>上一轮</th><th>本轮（16:03）</th></tr></thead>
+<tbody>
+<tr><td>P0-4 usage</td><td>input 142 / output 1340~1544</td><td>input 142 / output 1652</td></tr>
+<tr><td>P0-4 cny</td><td>¥0.006243~¥0.007161</td><td>¥0.007647</td></tr>
+<tr><td>P0-5 created</td><td>3</td><td>3</td></tr>
+<tr><td>P0-5 totalCny</td><td>¥0.016189~¥0.016927</td><td>¥0.020276</td></tr>
+<tr><td>结果</td><td>✓ 全部通过（连续 2 次）</td><td>✓ 全部通过</td></tr>
+</tbody></table>
+<p class="quote">输出 token 有波动（模型生成有随机性），费用同量级；<code>input</code> 稳定 142。 另一件环境事实：上面两轮使用的是同一把 key（尾部 4 位掩码见 <code>.env</code>（此处不写），15:27 首次使用）——<strong>新 key 并未替换</strong>（详见第七节提醒）。</p>
+<h1 id="section-5">五、安全收尾（跑完立刻做）</h1>
+<table>
+<thead><tr><th>动作</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>hun.env</code> 换回占位串</td><td><code>HUNYUAN_API_KEY=sk-PLACEHOLDER-hun-env</code>；<code>--check-only</code> → <code>✗ 占位 key</code>（exit 3）✓</td></tr>
+<tr><td><code>--force</code> 重启清内存</td><td>新 <strong>PID=1292</strong>；最新启动段 <code>[T5]</code> <strong>0 行</strong>（不再带 key）</td></tr>
+<tr><td><code>hun.env.bak</code></td><td>已删（只剩 <code>hun.env</code>）</td></tr>
+<tr><td>健康</td><td>✓ UP（archives 929，users 8）</td></tr>
+<tr><td>当前 <code>hun.env</code></td><td><code>ENDPOINT</code> + <code>API_KEY=sk-PLACEHOLDER-hun-env</code> + <code>MODEL=hy4-flash</code></td></tr>
+<tr><td>4174</td><td>PID 1292 健康 UP，<code>[T5]</code> 0 行（干净、不注入）</td></tr>
+</tbody></table>
+<h1 id="section-6">六、结论</h1>
+<ol><li><strong>P0-1→P0-5 全链 ✓ 全部通过</strong>（连续两轮：15:40、16:03）；</li><li>P0-4 真冒烟 1 次成功：<code>usage={142, 1652}</code>、<code>cny=¥0.007647</code>（≤¥0.05）；</li><li>P0-5 端点级：<code>created=3</code>、<code>source:'ai'</code> 3 条、审计 <code>BUDGET_ITEM_GENERATED</code> 1 条、审批 200/200/200；</li><li>已按安全规范收尾（占位串、清内存、删备份），<strong>真 key 不在任何文件/进程内</strong>；</li><li>未改动仓库：Q5 记录与「真实fetch适配器」Q5 行此前已回填，本文件只作复跑留痕。</li></ol>
+<h1 id="section-7">七、提醒 / 待办</h1>
+<table>
+<thead><tr><th>#</th><th>事项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>旋转该 key</td><td>尾部 4 位掩码见 <code>.env</code>（此处不写） 这把 key 已在对话中明文出现过，建议到 TokenHub 控制台<strong>禁用/删除并新建</strong>；新建后用 <code>fill_hun_env --key</code> → <code>t5_p0_run --env-file</code> 即可重跑</td></tr>
+<tr><td>2</td><td><code>q5_env.txt</code> 仍为空</td><td>未使用（本次走 <code>--env-file</code>）；长期接入请按 Q1 把三行配到宿主 env</td></tr>
+<tr><td>3</td><td>Q4 / Q6</td><td>仍待确认：计量落盘位置（Q4）、限流/重试/成本预出价（Q6，可选）</td></tr>
+<tr><td>4</td><td>费用口径</td><td>当前 <code>hy4-flash</code> 单价未纳入 P2-2 单价表（T5_TOKEN_PRICES 仍按 0.0015/0.0045 估算），如要精确计费需更新</td></tr>
+</tbody></table>
+</section>
+</body>
+</html>
