@@ -200,7 +200,7 @@ code {
 </li>
 <li><a href="#section-9">六、待确认项（还没做，等拍板）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-10">七、下一步（Q1–Q5 已定稿；Q4 落点 B 已接线；Q6 先不做）</a><span class="toc-pg">1</span>
+<li><a href="#section-10">七、现状与收口（Q1–Q5 已定稿/通过；Q4 落点 B 已接线；Q6 先不做；key 轮换已完成）</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -213,7 +213,7 @@ code {
 <tr><td>主题</td><td>T5 宿主侧注入的真实 fetch 适配器：<code>callFn</code> 不再只是 mock，可由宿主真实联网</td></tr>
 <tr><td>涉及文件</td><td><code>server/hunyuan_fetch_adapter.mjs</code>（新）；<code>server/index.js</code>（注入入口）；<code>tests/test_t5_host_fetch_v2.mjs</code>（新，11 条）；<code>shared/ai_item_generator_host.js</code>（只补 <code>pickBookId</code> 等，不联网）</td></tr>
 <tr><td>依据</td><td><code>docs/任务卡_S3_宿主侧混元注入_20270102_v1.md</code>（TC-S3-20270102-01）；<code>docs/方案B骨架_凭据托管与费用计量_20270102_v1.md</code> 第五节</td></tr>
-<tr><td>结论</td><td>适配器 + 接线就绪，<strong>全程用 mock fetch 验证，未发起任何真实网络调用</strong>；真实凭据仍待用户提供；<strong>费用上限已按 P2-4 口径定稿</strong>（单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000）</td></tr>
+<tr><td>结论</td><td>适配器 + 接线就绪；<strong>真冒烟已通过（连续 2 轮 P0-1→P0-5，2027-01-02）</strong>，真实调用每轮成功（<code>hy4-flash</code>、合计 ¥0.0062~0.0076）；Q4 落点 B 计量落盘已接线（<code>d.aiCostRecords</code>）；Q6 先不做；key 已轮换（旧 key 已删，10:00）；<strong>费用上限已按 P2-4 口径定稿</strong>（单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000）</td></tr>
 <tr><td>三件套状态</td><td><strong>md / docx / pdf 三件套齐全</strong>（docx 15128 B，标题绑定 9/9、目录域 True、缺失 0；eol --strict 全绿）</td></tr>
 </tbody></table>
 <h1 id="section-1">一、为什么之前 callFn 是「断的」</h1>
@@ -288,20 +288,20 @@ import { createHunyuanFetchCallFn, createHunyuanGeneratorFromEnv } from &#x27;./
 <tr><td>Q2</td><td>费用上限：<strong>已定稿 = P2-4 口径</strong>（单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000；单价 输入 ¥0.0015/千、输出 ¥0.0045/千）</td><td>已固化为常量 <code>T5_BUDGET_LIMITS</code> + 来源标记 <code>T5_BUDGET_LIMITS_SOURCE='P2-4'</code>，<strong>不设 env 覆盖口子</strong>；测试 <code>test_t5_host_fetch_v2.mjs</code> 第 9 条锁定边界（0.05 过 / 0.06 拒 / 累计 0.30 过 / 再多拒）</td><td>用户（2027-01-02 已确认「按 P2-4 口径定死」）</td><td>无（已定稿）；日后要改只能改 <code>T5_BUDGET_LIMITS</code> 并全量重跑</td></tr>
 <tr><td>Q3</td><td>鉴权方式：<strong>已定稿 = 只用 Bearer apiKey</strong>（<code>HUNYUAN_AUTH_SCHEME='BEARER_API_KEY'</code>）；<strong>不做</strong> TC3 签名；只有 secretId+secretKey 时 fail-closed</td><td>适配器只做 Bearer；<code>readHunyuanCredentials</code> 能把这对凭据读出来（只读备份）</td><td>用户（2027-01-02 已确认 4 条全按提案）</td><td>同意则不动；要签名版 → 另加 <code>createHunyuanSignedCallFn</code>（仍只在 <code>server/</code>）</td></tr>
 <tr><td>Q4</td><td>计量器的落盘 / 审计位置</td><td><strong>已定稿 = 落点 B</strong>（用户 2027-01-02 拍板：引擎集合 <code>d.aiCostRecords</code>）；宿主 <code>onCall</code> 已接线落盘（<code>server/index.js</code>），行 <code>aicost-NNN</code>（随 flush 进 store.json/云端、跨重启可查）；<code>shared/</code> 只加纯函数 <code>buildAiCostRecord</code></td><td>用户（2027-01-02 拍板 B）</td><td>无需再定；测试 <code>test_t5_host_cost_record_v2.mjs</code> 8/8</td></tr>
-<tr><td>Q5</td><td>真实冒烟：<strong>已通过 —— 真实调用 1 次成功</strong>（P0-4 <code>verdict=OK</code>；模型 <code>hy4-flash</code>，TokenHub 广州）</td><td>见 <code>docs/Q5冒烟记录_20270102_v1.md</code>「四·二、真冒烟结果」：<code>usage={input:142, output:1340~1544}</code>、<code>cny=¥0.006243~¥0.007161</code>（≤¥0.05）；P0-5 端点级 <code>generated=true / created=3 / source:'ai' 3 条 / 审计 BUDGET_ITEM_GENERATED 1 条 / 审批 200·200·200</code>；连续 2 次全链 ✓ 全部通过。此前完成：离线验证 6/6（本地 HTTP+真 fetch）</td><td>已验收（key 由用户提供，经 <code>%TEMP%\hun.env</code> + <code>--env-file</code> 注入，不写仓库）</td><td>无需再配；如需轮换 key 用 <code>fill_hun_env</code> + 重跑即可</td></tr>
+<tr><td>Q5</td><td>真实冒烟：<strong>已通过 —— 连续 2 轮真实调用均成功</strong>（P0-4 <code>verdict=OK</code>；模型 <code>hy4-flash</code>，TokenHub 广州）</td><td>见 <code>docs/Q5冒烟记录_20270102_v1.md</code>「四·二、真冒烟结果」：<code>usage={input:142, output:1340~1652}</code>、<code>cny=¥0.006243~¥0.007647</code>（≤¥0.05）；P0-5 端点级 <code>generated=true / created=3 / source:'ai' 3 条 / 审计 BUDGET_ITEM_GENERATED 1 条 / 审批 200·200·200</code>；连续 2 轮全链 ✓ 全部通过（15:40、16:03）。此前完成：离线验证 6/6（本地 HTTP+真 fetch）</td><td>已验收（key 由用户提供，经 <code>%TEMP%\hun.env</code> + <code>--env-file</code> 注入，不写仓库）；<strong>key 已于 2027-01-02 10:00 轮换完成（旧 key 停用→删除）</strong></td><td>无需再配；新 key 已生效（本轮统一走新 key）</td></tr>
 <tr><td>Q6</td><td>限流 / 重试 / 成本预估出价（先算再调）</td><td><strong>已拍板：先不做</strong>（用户 2027-01-02）；方案留档 <code>docs/Q4Q6实现方案_20270102_v1.md</code> §三（并发闸 / 重试策略「429·5xx·超时」指数退避 / 预出价只做闸门不记账）</td><td>用户（2027-01-02 拍板先不做）</td><td>无需动作；日后要做 → 另开任务卡</td></tr>
 </tbody></table>
-<p><strong>当前状态一句话</strong>：<strong>Q5 真冒烟已通过</strong>（真实调用 1 次成功：<code>hy4-flash</code>、usage {142, 1340~1544}、¥0.0062~0.0072；</p>
-<p>P0-5 端点级 created=3 / source:'ai' / 审计 1 条；连续 2 次全链 ✓）；Q1/Q2/Q3 全部定稿；</p>
+<p><strong>当前状态一句话</strong>：<strong>Q5 真冒烟已通过</strong>（连续 2 轮真实调用成功：<code>hy4-flash</code>、usage {142, 1340~1652}、¥0.0062~0.0076；</p>
+<p>P0-5 端点级 created=3 / source:'ai' / 审计 1 条；连续 2 轮全链 ✓）；Q1/Q2/Q3 全部定稿；key 已轮换（旧 key 已删，2027-01-02 10:00）；</p>
 <p>T5 回归 <strong>81/81</strong>、注入 S1–S7 全 PASS、<code>--shared</code> 白名单外 0。</p>
 <p><strong>Q4 已定稿并落地（落点 B：<code>d.aiCostRecords</code>）；Q6 已拍板先不做；Q1–Q5 全部定稿/通过。</strong></p>
-<h1 id="section-10">七、下一步（Q1–Q5 已定稿；Q4 落点 B 已接线；Q6 先不做）</h1>
+<h1 id="section-10">七、现状与收口（Q1–Q5 已定稿/通过；Q4 落点 B 已接线；Q6 先不做；key 轮换已完成）</h1>
 <p class="quote">📄 推进版：<strong>方案 B 推进计划</strong>（范围/步骤/优先级/交付物/验收/风险）见 <code>docs/方案B推进计划_20270102_v1.md</code>。</p>
 <ol><li>Q5 真冒烟已通过（key 经 <code>%TEMP%\hun.env</code> + <code>--env-file</code> 注入，模型 <code>hy4-flash</code>）；<code>q5_env.txt</code> 仍为空（未用它）。</li></ol>
 <p><strong>长期接入（可选，非必做）</strong>：按 Q1 把三行（ENDPOINT / API_KEY / MODEL）配到宿主 env → <code>node scripts/start_service.mjs --force</code> 重启即可；</p>
 <p>改完自动生效可用 <code>node scripts/t5_autoapply_20270102.mjs</code>（轮询 env 文件 mtime，变化即自动跑 P0 链，见 <code>scripts/t5_autoapply_20270102.mjs</code> 头注）；</p>
 <p>不配就维持「默认关」——与今日状态一致、零调用；<strong>启用与否是产品决定</strong>，不影响已通过的口径。</p>
-<ol><li>Q4 = B 已接线（<code>d.aiCostRecords</code>，宿主 <code>onCall</code> 落盘）；Q6（限流/重试/预出价）先不做（方案留档 <code>docs/Q4Q6实现方案_20270102_v1.md</code> §三）—— Q4/Q6 不再有待确认项。</li><li><strong>运维动作（待执行，用户侧）</strong>：尾号 <code>Y63H</code> 的 TokenHub key 需在控制台<strong>停用 → 删除</strong>（步骤与验法见 <code>docs/TokenHub_Key停用删除_单页操作步骤_20270102_v1.md</code>；完整版 <code>docs/TokenHub_Key停用删除说明_20270102_v1.md</code>）。此动作由用户/运维执行，非工程待办；执行后在 <code>docs/Q5冒烟记录_20270102_v1.md</code> 补一行「key 轮换完成（旧 key 已删）」。</li><li>如需 secretId/secretKey 签名版鉴权，另加 <code>createHunyuanSignedCallFn</code>（同样只在 <code>server/</code>）。</li></ol>
+<ol><li>Q4 = B 已接线（<code>d.aiCostRecords</code>，宿主 <code>onCall</code> 落盘）；Q6（限流/重试/预出价）先不做（方案留档 <code>docs/Q4Q6实现方案_20270102_v1.md</code> §三）—— Q4/Q6 不再有待确认项。</li><li><strong>运维动作（已完成，2027-01-02 10:00）</strong>：尾号 <code>Y63H</code> 的 TokenHub key 已在控制台<strong>停用 → 删除</strong>（步骤与验法见 <code>docs/TokenHub_Key停用删除_单页操作步骤_20270102_v1.md</code>；完整版 <code>docs/TokenHub_Key停用删除说明_20270102_v1.md</code>）。执行记录已回填 <code>docs/Q5冒烟记录_20270102_v1.md</code>「五、结论与剩余」的「key 轮换完成（旧 key 已删）（2027-01-02 10:00）」一行；后续统一走新 key。</li><li>如需 secretId/secretKey 签名版鉴权，另加 <code>createHunyuanSignedCallFn</code>（同样只在 <code>server/</code>）。</li></ol>
 </section>
 </body>
 </html>

@@ -192,7 +192,7 @@ code {
 </li>
 <li><a href="#section-4">四、边界（骨架阶段不做的事）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-5">五、真实接线的下一步（待用户确认）</a><span class="toc-pg">1</span>
+<li><a href="#section-5">五、真实接线的下一步（已全部完成，2027-01-02）</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -206,7 +206,7 @@ code {
 <tr><td>文档日期</td><td>2027-01-02</td></tr>
 <tr><td>主题</td><td>在方案 A（cb80017）的宿主侧注入模块上，补「凭据托管 + 费用计量」的<strong>可测试骨架</strong>（不接真实凭据、不发起调用）</td></tr>
 <tr><td>涉及文件</td><td><code>shared/ai_item_generator_host.js</code>（追加导出）、<code>tests/test_t5_host_meter_v2.mjs</code>（新，8 条）</td></tr>
-<tr><td>结论</td><td>骨架可单测；真实接线（凭据、费用确认、真实 callFn）仍待用户后续提供</td></tr>
+<tr><td>结论</td><td>骨架可单测；<strong>真实接线已于 2027-01-02 完成</strong>（Q1–Q7 全链、真冒烟通过、Q4 落点 B、Q6 先不做）——见 <code>docs/真实fetch适配器_20270102_v1.md</code></td></tr>
 <tr><td>本次提交</td><td>见 <code>git log -1</code>（提交信息：<code>feat(t5): 方案 B 骨架 —— 凭据托管 + 费用计量</code>）</td></tr>
 </tbody></table>
 <h1 id="section-1">一、为什么先搭骨架</h1>
@@ -238,8 +238,16 @@ code {
 </tbody></table>
 <h1 id="section-4">四、边界（骨架阶段不做的事）</h1>
 <ul><li>不写任何真实密钥/环境变量名到代码或文档；<strong>不发起任何网络调用</strong>（不 import http/fetch）；</li><li>不读 <code>process.env</code>、不读文件（凭据只能由调用方传 env 或 credentials）；</li><li>不写库、不写审计、不落盘（<code>--shared</code> 必须判只读）；</li><li>不做真实扣费、不做月度落盘计数（meter 由宿主持有并注入）；</li><li>不改 <code>shared/ai_item_generator.js</code> / <code>engine.js</code> 的契约与默认关基线。</li></ul>
-<h1 id="section-5">五、真实接线的下一步（待用户确认）</h1>
-<ol><li>提供凭据托管方式（闭包环境变量名 / 宿主代理 URL 与令牌）与费用确认（沿用 P2-4 上限 ¥0.05 / ¥0.30 / ¥3,000）；</li><li>在 <code>createMeteredHunyuanGenerator</code> 的 <code>callFn</code> 里接真实 fetch 适配器（放在宿主侧，不进 <code>shared/</code>）；</li><li>月度记账需落盘/审计时，由宿主在 <code>onCall</code> 回调里写（本模块保持只读）。</li></ol>
+<h1 id="section-5">五、真实接线的下一步（已全部完成，2027-01-02）</h1>
+<p class="quote">本节原写「待用户确认」；截至 2027-01-02 三项均已落定并接线，见 <code>docs/真实fetch适配器_20270102_v1.md</code>、<code>docs/Q5冒烟记录_20270102_v1.md</code>、<code>docs/Q4Q6实现方案_20270102_v1.md</code>。</p>
+<table>
+<thead><tr><th>#</th><th>原待确认</th><th>结果</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>凭据托管方式 + 费用确认</td><td><strong>已定稿</strong>：宿主进程 env <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code>（+ 可选 <code>HUNYUAN_MODEL</code>）；费用沿用 P2-4 上限 ¥0.05 / ¥0.30 / ¥3,000</td><td><code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>；<code>docs/Q5冒烟记录_20270102_v1.md</code></td></tr>
+<tr><td>2</td><td><code>callFn</code> 接真实 fetch（放宿主侧，不进 <code>shared/</code>）</td><td><strong>已接线</strong>：<code>server/hunyuan_fetch_adapter.mjs</code>（<code>createHunyuanFetchCallFn</code>）；<code>server/index.js</code> 的 <code>applyHunyuanInjectionFromEnv</code> 在 <code>start()</code> 注入（默认关）</td><td><code>docs/真实fetch适配器_20270102_v1.md</code>；真冒烟 2 轮通过</td></tr>
+<tr><td>3</td><td>月度记账落盘/审计（宿主 <code>onCall</code> 写，本模块保持只读）</td><td><strong>已接线（Q4 落点 B）</strong>：<code>onCall</code> → <code>d.aiCostRecords</code>（<code>aicost-NNN</code>），<code>shared/</code> 只加纯函数 <code>buildAiCostRecord</code></td><td><code>docs/Q4Q6实现方案_20270102_v1.md</code> §二；<code>test_t5_host_cost_record_v2.mjs</code> 8/8</td></tr>
+</tbody></table>
+<p><strong>现状</strong>：本文件所述骨架（<code>shared/ai_item_generator_host.js</code>）仍是只读库；真实联网只在宿主侧。默认关不变（env 未配 → 不注入）。</p>
 </section>
 </body>
 </html>
