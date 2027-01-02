@@ -14,6 +14,7 @@
  * 用法：
  *   node scripts/smoke_hunyuan_q5_real_20270102.mjs              # 默认：只读日志 + 1 条真实调用
  *   node scripts/smoke_hunyuan_q5_real_20270102.mjs --no-call    # 只体检 env + 读日志，不发请求
+ *   node scripts/smoke_hunyuan_q5_real_20270102.mjs --placeholder  # 占位 key 试跑：走完整链路，只验证连通（预期 401）
  *   node scripts/smoke_hunyuan_q5_real_20270102.mjs --json       # 机器可读
  *
  * 退出码：0 成功；3 未配置（不能跑）；4 配置了但日志没有注入行；5 真实调用失败；2 脚本异常
@@ -28,11 +29,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARGV = process.argv.slice(2);
 const AS_JSON = ARGV.includes('--json');
 const NO_CALL = ARGV.includes('--no-call');
+const PLACEHOLDER = ARGV.includes('--placeholder');
+const PLACEHOLDER_KEY = 'sk-placeholder-q5';
 const OUT_LOG = path.join(ROOT, 'logs', 'service.out.log');
 
 const env = process.env;
 const pick = (k) => (typeof env[k] === 'string' ? env[k].trim() : '');
-const apiKey = pick(HUNYUAN_ENV_NAMES.apiKey);
+let apiKey = pick(HUNYUAN_ENV_NAMES.apiKey);
 const endpoint = pick(HUNYUAN_ENV_NAMES.endpoint);
 const secretId = pick(HUNYUAN_ENV_NAMES.secretId);
 const secretKey = pick(HUNYUAN_ENV_NAMES.secretKey);
@@ -43,6 +46,8 @@ const envState = {
   [HUNYUAN_ENV_NAMES.secretKey]: secretKey ? `SET(len=${secretKey.length})` : 'EMPTY',
 };
 
+if (PLACEHOLDER && !apiKey && endpoint) apiKey = PLACEHOLDER_KEY;
+const reportMode = { placeholder: !!PLACEHOLDER };
 const report = { env: envState, authScheme: HUNYUAN_AUTH_SCHEME, log: {}, call: null, verdict: '' };
 
 // 1) 日志里有没有本次启动的注入行
@@ -64,7 +69,8 @@ if (!apiKey || !endpoint) {
 }
 
 // 2) 已配置：日志里应有注入行（env 不齐时是静默的）
-if (injectLines.length === 0) {
+//    —— 占位模式跳过这条（占位 key 不会让注入生效；只验证「链路能到达端点」）
+if (injectLines.length === 0 && !PLACEHOLDER) {
   report.verdict = 'CONFIGURED_BUT_NO_INJECTION_LOG';
   report.hint = 'env 已配但本次启动日志没有 [T5] 行：确认服务是在配好 env 之后重启的（node scripts/start_service.mjs --force）';
   emit();
@@ -107,6 +113,12 @@ try {
   process.exit(0);
 } catch (e) {
   report.call = { ok: false, code: e && e.code, message: e && e.message };
+  if (PLACEHOLDER) {
+    // 占位 key：预期被拒（401/403 等）。只要能拿到 HTTP_ERROR / 超时以外的东西，就说明链路是通的
+    report.verdict = e && e.code === 'HUNYUAN_FETCH_HTTP_ERROR' ? 'PLACEHOLDER_REACHED_ENDPOINT' : 'PLACEHOLDER_LINK_FAILED';
+    emit();
+    process.exit(e && e.code === 'HUNYUAN_FETCH_HTTP_ERROR' ? 0 : 5);
+  }
   report.verdict = 'CALL_FAILED';
   emit();
   process.exit(5);
@@ -119,6 +131,7 @@ function emit() {
   console.log('  authScheme           ' + report.authScheme);
   console.log('  log.injectLines      ' + report.log.injectLineCountAfterLastListening + (report.log.injectLines.length ? ' → ' + report.log.injectLines.join(' | ') : ''));
   if (report.hint) console.log('  hint                 ' + report.hint);
+  if (reportMode.placeholder) console.log('  mode                 PLACEHOLDER_KEY（占位 key，只验证链路）');
   if (report.call) {
     console.log('  call.ok              ' + report.call.ok + (report.call.latencyMs ? '（' + report.call.latencyMs + 'ms）' : ''));
     if (report.call.ok) {

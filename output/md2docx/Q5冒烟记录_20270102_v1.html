@@ -189,7 +189,9 @@ code {
 </li>
 <li><a href="#section-3">三、第 3 步 · 现场验证「env 齐备时注入成功」（假 fetch，不联网）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-4">四、结论与剩余</a><span class="toc-pg">1</span>
+<li><a href="#section-4">四、离线验证（2027-01-02 加跑：不碰真实地址，把适配器跑通）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-5">五、结论与剩余</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -203,6 +205,7 @@ code {
 <tr><td>依据</td><td><code>docs/真实fetch适配器_20270102_v1.md</code>（Q5）、<code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>（4 条定稿）</td></tr>
 <tr><td>结论</td><td><strong>本机 env 未配置 → 不会注入、零真实调用</strong>（默认关，符合预期）；重启后服务健康；隔离引擎验证「env 齐备时注入成功」</td></tr>
 <tr><td>真实调用</td><td><strong>0 次</strong>（未产生任何费用；无真实凭据）</td></tr>
+<tr><td>离线验证</td><td>见第四节：本地 HTTP 假端点 + 真 fetch，6/6 通过（不碰真实地址）</td></tr>
 <tr><td>本次提交</td><td>见 <code>git log -1</code>（提交信息：<code>docs(t5): Q5 冒烟记录</code>）</td></tr>
 </tbody></table>
 <h1 id="section-1">一、第 1 步 · 体检 env（重启前）</h1>
@@ -240,7 +243,24 @@ code {
 <tr><td><code>getAiItemGenerator()</code> 非 null</td><td><code>true</code></td></tr>
 <tr><td>真实网络请求</td><td><strong>0 次</strong>（假 fetch）</td></tr>
 </tbody></table>
-<h1 id="section-4">四、结论与剩余</h1>
+<h1 id="section-4">四、离线验证（2027-01-02 加跑：不碰真实地址，把适配器跑通）</h1>
+<p>因为真实端点还没拿到，先用<strong>本地 HTTP 服务器</strong>（127.0.0.1 随机端口）当假混元端点，</p>
+<p>走<strong>真实 fetch</strong>（<code>globalThis.fetch</code>，不是 mock 对象）验证完整链路：</p>
+<p><code>tests/test_t5_adapter_offline_v2.mjs</code>，6/6 通过。</p>
+<table>
+<thead><tr><th>#</th><th>用例</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>正常链路：本地服务回 <code>choices[0].message.content</code>（``<code>json 包裹）→ 解析 candidates + usage；并断言服务端收到 </code>POST /v1/chat/completions<code>、</code>Authorization: Bearer k-local<code>、</code>Content-Type: application/json<code>、body 的 </code>model/stream:false/messages`</td><td>✓</td></tr>
+<tr><td>2</td><td>401 → <code>HUNYUAN_FETCH_HTTP_ERROR</code>（message 含 <code>HTTP 401</code>），不吞成空候选</td><td>✓</td></tr>
+<tr><td>3</td><td>服务不回 → <code>HUNYUAN_FETCH_TIMEOUT</code>（计时器兜底，不等服务端）</td><td>✓</td></tr>
+<tr><td>4</td><td>非法 JSON 响应 / content 非 JSON → <code>BAD_JSON</code>；content 非数组 → <code>BAD_RESULT</code></td><td>✓</td></tr>
+<tr><td>5</td><td>无 apiKey / 无 endpoint → fail-closed，本地服务<strong>一次都没被访问</strong>（<code>hits.length === 0</code>）</td><td>✓</td></tr>
+<tr><td>6</td><td>usage 两种形状（<code>prompt/completion</code>、<code>input/output</code>）都归一化</td><td>✓</td></tr>
+</tbody></table>
+<p>为什么「本地 HTTP」比 mock 更强：mock 只能验「我们发出的请求写法」；真 HTTP 服务能同时验</p>
+<p><strong>出网 + 序列化 + 解析 + 超时 + 非 2xx</strong>——是「适配器能跑通」的最小闭环，且不依赖任何外网。</p>
+<p><strong>T5 回归合计 55/55</strong>（发生器 11 + 计量 8 + fetch 13 + 离线 6 + budget_ai 17）。</p>
+<h1 id="section-5">五、结论与剩余</h1>
 <ul><li><strong>Q5 这一步的结论</strong>：接线是通的，但<strong>本机还没有真实凭据</strong> → 注入保持关闭、零真实调用；</li></ul>
 <p>这证明「env 不齐 → 不注入 → 不偷偷花钱」这条默认关路径是对的。</p>
 <ul><li><strong>要到「真冒烟」还差</strong>：把 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 配到宿主 env（部署平台</li></ul>
