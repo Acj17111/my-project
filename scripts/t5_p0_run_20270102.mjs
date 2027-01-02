@@ -60,15 +60,22 @@ function loadEnvSource() {
   if (fromProc.endpoint && fromProc.apiKey) return { source: 'process.env', ...fromProc };
   let file = ENV_FILE_ARG || Q5_FILE;
   if (!fs.existsSync(file)) {
-    // 常见坑：记事本把文件名存成 q5_env.txt.txt（Windows 隐藏扩展名）
-    // 这里模糊找一下同目录下「看起来像 env 文件」的候选，只提示、不自动改用（避免读错文件）
+    // 常见坑：记事本把文件名存成 q5_env.txt.txt（Windows 隐藏扩展名）、存到别处、
+    // 或用别的名字（hunyuan_env.txt / q5 env.txt / q5_env.env / 带「副本」后缀 等）。
+    // 这里**按名字模糊 + 按内容识别**两类线索，只提示、不自动改用（避免读错文件）。
     const cands = [];
     try {
       const dir = path.dirname(file);
       for (const f of fs.readdirSync(dir)) {
-        if (/^q5_env.*\.txt$/i.test(f) || /^q5[_-]?env\.txt$/i.test(f) || /^q5_env\.txt\.txt$/i.test(f)) {
-          if (path.join(dir, f) !== file) cands.push(f);
+        const full = path.join(dir, f);
+        if (full === file) continue;
+        if (!fs.statSync(full).isFile()) continue;
+        const byName = /^q5[\s._-]?env.*\.(txt|env)$/i.test(f) || /^(hunyuan|hunyuan_env|env)\.(txt|env)$/i.test(f);
+        let byContent = false;
+        if (!byName && /(\.txt|\.env|^env$|^q5)/i.test(f)) {
+          try { byContent = /HUNYUAN_ENDPOINT\s*=|HUNYUAN_API_KEY\s*=/.test(fs.readFileSync(full, 'utf8').slice(0, 4096)); } catch { /* 二进制/不可读 → 跳过 */ }
         }
+        if (byName || byContent) cands.push(f);
       }
     } catch { /* ignore */ }
     return { source: 'none', endpoint: '', apiKey: '', file, candidates: cands };
@@ -95,14 +102,30 @@ async function main() {
   const envForChild = { [HUNYUAN_ENV_NAMES.endpoint]: src.endpoint, [HUNYUAN_ENV_NAMES.apiKey]: src.apiKey };
   if (!src.endpoint || !src.apiKey) {
     const candHint = (src.candidates && src.candidates.length)
-      ? `；发现疑似文件 ${src.candidates.join(', ')}（可能文件名多了 .txt，改名或用 --env-file 指定）`
+      ? `；发现疑似文件 ${src.candidates.join(', ')}（可能文件名多了 .txt / 用了别的名字 / 存到了此处，改名成 q5_env.txt 或用 --env-file 指定）`
       : '';
     rec('P0-1', 'env 设置', false,
       `未配置：ENDPOINT=${src.endpoint ? 'SET' : 'UNSET'}、API_KEY=${src.apiKey ? 'SET' : 'UNSET'}（来源 ${src.source}）；请贴两行或放 q5_env.txt 再跑${candHint}`);
     if (src.source === 'none' && src.file) {
       rec('P0-1·文件', 'q5_env.txt 检查', null,
-        `文件不存在：${src.file}（Windows 下若用记事本保存，注意是否变成 q5_env.txt.txt 或存到了别处）`);
+        `文件不存在：${src.file}（Windows 下若用记事本保存，注意是否变成 q5_env.txt.txt、用了别的名字、或存到了桌面/下载/文档；本检查只在 ${path.dirname(src.file)} 内按名+按内容找）`);
     }
+    // 常见误存位置：桌面 / 下载 / 文档（只列文件名，不读内容、不打印值）
+    try {
+      const home = os.homedir();
+      const spots = [path.join(home, 'Desktop'), path.join(home, 'Downloads'), path.join(home, 'Documents')];
+      const hits = [];
+      for (const d of spots) {
+        try {
+          if (!fs.existsSync(d)) continue;
+          for (const f of fs.readdirSync(d)) {
+            if (/q5.*env|hunyuan.*env|\.env$|env\.txt$/i.test(f)) hits.push(path.join(d, f));
+          }
+        } catch { /* ignore */ }
+      }
+      if (hits.length) rec('P0-1·位置', '常见目录发现疑似文件', null, `在桌面/下载/文档发现：${hits.join('；')}（把它移到项目根目录并改名 q5_env.txt，或用 --env-file 指定）`);
+      else rec('P0-1·位置', '桌面/下载/文档', null, '未发现 env 类文件（桌面/下载/文档）');
+    } catch { /* ignore */ }
     finish(3);
     return;
   }

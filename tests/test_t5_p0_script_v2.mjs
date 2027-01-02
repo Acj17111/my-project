@@ -113,6 +113,18 @@ test('2 · 全链（本地假端点）：P0-1 → P0-3 → P0-4 → P0-5 全过'
   assert.doesNotMatch(r.out, /k-offline/, '不得打印 key 值');
 });
 
+test('2b · 文件名糊了也能识别：q5_env.txt.txt / q5 env.txt / hunyuan_env.txt / q5_env.env 都会在 P0-1 提示', async () => {
+  for (const name of ['q5_env.txt.txt', 'q5 env.txt', 'hunyuan_env.txt', 'q5_env.env']) {
+    seedLog(false);
+    const p = path.join(SANDBOX, name);
+    fs.writeFileSync(p, 'HUNYUAN_ENDPOINT=https://x.invalid/v1/chat/completions\nHUNYUAN_API_KEY=k\n', 'utf8');
+    const r = await run({}, ['--no-call']);
+    assert.equal(r.status, 3);
+    assert.match(r.out, new RegExp('发现疑似文件 ' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '应提示 ' + name);
+    fs.rmSync(p, { force: true });
+  }
+});
+
 test('3 · 只有 endpoint 没有 key → 退出码 3', async () => {
   seedLog(true);
   const r = await run({ HUNYUAN_ENDPOINT: 'https://example.invalid/v1/chat/completions' }, ['--stopped']);
