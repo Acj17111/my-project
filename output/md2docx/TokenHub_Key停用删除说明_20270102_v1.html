@@ -236,6 +236,17 @@ curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; https://tokenhub.tencentmaas.
 <ul><li>期望：<strong><code>401</code></strong>（可能是 401002，含义「Key 无效」）——<strong>不再 <code>200</code></strong>；</li><li>若仍是 <code>200</code>：说明地域选错/点错了别的 key，回到控制台核对。</li></ul>
 <h2 id="section-4">第 2 步 · 创建新 key（不要把旧 key 恢复）</h2>
 <ol><li>同一页面 → <strong>创建 API Key</strong>；</li><li>配置：</li><li>名称：<code>t5-hunyuan-q5</code>（或你习惯的名字）；</li><li>说明：<code>T5 真实 fetch 适配器</code>；</li><li>访问范围：<strong>限定范围</strong> → 勾 <code>hy4</code> / <code>hy4-flash</code>（最小权限，只给用到的模型）；或「全部」；</li><li>（可选）IP 白名单：填本机出口 IP；</li><li>确定后<strong>立刻复制完整 key</strong>（创建后只能复制这一次；名称与值不可修改）。</li></ol>
+<p><strong>有效期与额度（官方口径，2027-01-02 核实）</strong>：</p>
+<table>
+<thead><tr><th>项</th><th>官方口径</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>有效期</td><td><strong>长期有效（没有过期时间）</strong></td><td>TokenHub 的 API Key 没有「到期日」字段，创建后一直有效，直到你<strong>手动禁用/删除</strong>。官方原话：API Key 长期有效，请妥善保管、定期更新</td></tr>
+<tr><td>额度限制</td><td>默认<strong>不开启</strong>；开启后按 <strong>tokens</strong> 计，超限调用失败</td><td>支持 <strong>日 / 月 / 总额度</strong> 三种周期：日=每日 00:00 重置；月=按生效日统计、周期结束重置；总额度=持续累积不重置。<strong>切换周期或改月度生效日 → 历史用量清零</strong>；免费包不计入</td></tr>
+<tr><td>用量监控</td><td>每行有「用量监控」：token 消耗走势 / 模型消耗排行 / 请求调用量</td><td>看单个 Key 的消耗就点它</td></tr>
+<tr><td>IP 白名单</td><td>可选，最多 200 个（IPv4/CIDR）</td><td>生产可开</td></tr>
+<tr><td>创建后</td><td>名称与 Key 值<strong>不可修改</strong></td><td>要换只能新建一把 → 停用旧 → 删旧</td></tr>
+</tbody></table>
+<p class="quote">所以「有效期」这件事要分清：<strong>Key 本身不过期</strong>，但<strong>权限可以变</strong>——状态开关（启用/禁用）、访问范围、额度限制都是可改的；真正的「过期」只有你手动删掉它。建议靠<strong>季度轮换</strong>（见 §六）和<strong>额度限制</strong>，而不是等它过期。</p>
 <p><strong>怎么验</strong>：</p>
 <table class="code"><tbody><tr><td>
 curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; https://tokenhub.tencentmaas.com/v1/models \<br>  -H &quot;Authorization: Bearer &lt;新key&gt;&quot;

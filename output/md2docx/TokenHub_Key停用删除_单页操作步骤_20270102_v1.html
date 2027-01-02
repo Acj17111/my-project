@@ -188,7 +188,8 @@ code {
 <thead><tr><th>步</th><th>做什么</th><th>怎么验（期望）</th></tr></thead>
 <tbody>
 <tr><td>1 停用</td><td>该行「状态」开关拨到 <strong>禁用</strong></td><td><code>curl -s -o /dev/null -w '%{http_code}' https://tokenhub.tencentmaas.com/v1/models -H "Authorization: Bearer &lt;旧key&gt;"</code> → <strong>401</strong>（不再 200）</td></tr>
-<tr><td>2 建新 key</td><td>「创建 API Key」：名称 <code>t5-hunyuan-q5</code>；访问范围<strong>限定</strong>勾 <code>hy4</code> / <code>hy4-flash</code>；确认后<strong>立刻复制</strong></td><td>同上换新 key → <strong>200</strong>（模型列表含 hy4 / hy4-flash）</td></tr>
+<tr><td>2 建新 key</td><td>「创建 API Key」：名称 <code>t5-hunyuan-q5</code>；访问范围<strong>限定</strong>勾 <code>hy4</code> / <code>hy4-flash</code>；确认后<strong>立刻复制</strong>；额度限制<strong>默认不开启</strong>（要控成本就开，单位 tokens、日/月/总额度三选一）</td><td>同上换新 key → <strong>200</strong>（模型列表含 hy4 / hy4-flash）</td></tr>
+<tr><td>—</td><td><strong>有效期</strong>：Key <strong>长期有效、无过期时间</strong>（不会自己失效；只有手动禁用/删除才失效）；名称与 Key 值创建后不可改；<strong>用量看该行「用量监控」</strong></td><td>想「到期自动失效」做不到，只能季度轮换（见 <code>…说明…</code> §六）</td></tr>
 <tr><td>3 写入并跑通</td><td>新 key 写 <code>%TEMP%\hun.env</code> 的 <code>HUNYUAN_API_KEY=</code> 一行 → <code>node scripts/fill_hun_env_20270102.mjs --check-only</code> → <code>node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env</code></td><td>check-only：<code>OK SET(len=51) …末4</code>；P0-4 <code>verdict=OK</code>、P0-5 <code>created=3 / source:'ai' / 审计 1</code></td></tr>
 <tr><td>4 删除旧 key</td><td>回控制台定位 <code>sk-tA…Y63H</code> → 「操作 → 删除」→ <strong>二次确认 + 身份验证</strong>（不可恢复）</td><td>再 curl 旧 key 仍 <strong>401</strong>；列表里已无 <code>sk-tA…Y63H</code></td></tr>
 </tbody></table>
