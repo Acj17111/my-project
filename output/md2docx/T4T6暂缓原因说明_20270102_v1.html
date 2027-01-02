@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>T4 / T6 暂缓原因说明</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">T4 / T6 暂缓原因说明</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、一句话结论</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、T4（算量执行）为什么暂缓</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-3">2.1 现在是什么样（已交付的部分）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 为什么不「批准」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 暂缓期间保持的现状（不变量）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.4 什么情况下改判「批准」</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-7">三、T6（跨外部勾稽）为什么暂缓</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-8">3.1 现在是什么样（已交付的部分）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">3.2 为什么不「批准」</a><span class="toc-pg">1</span></li>
+<li><a href="#section-10">3.3 暂缓期间保持的现状（不变量）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-11">3.4 什么情况下改判「批准」</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-12">四、两条对比（一眼看清）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-13">五、口径澄清（避免误解）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-14">六、若要解冻，需要什么（清单）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>用途</td><td>说清 T4（裁决 1 · 算量执行）与 T6（裁决 3 · 跨外部勾稽）为什么「暂缓」——一份给产品/业务/工程对齐口径的材料</td></tr>
+<tr><td>依据</td><td><code>docs/AI预算员_三条裁决决策表_20270101_v1.md</code> §一/§四；<code>docs/AI预算员边界复核立项_20261220_v1.md</code> §二；<code>docs/AI预算员_真相表_20270101_v1.md</code> §三；<code>docs/T4算量执行立项申请_20261222_v1.md</code>、<code>docs/T6跨外部勾稽立项申请_20261222_v1.md</code></td></tr>
+<tr><td>结论</td><td>T4、T6 均为<strong>产品已确认「暂缓」（2027-01-05，确认人 张三）</strong>——不开工、不动代码、维持现状；<strong>暂缓 ≠ 退回 ≠ 欠账</strong>，能力已交付（只读卡片 + 受控实现），是「等前置条件到位」而不是「做坏了」</td></tr>
+</tbody></table>
+<h1 id="section-1">一、一句话结论</h1>
+<p><strong>两条都不是技术没做完，而是「产品还没拍板开工」：T4 缺「真实算量需求」，T6 缺「外部数据源 + 口径」——前置条件没到位，主动先不做。</strong></p>
+<table>
+<thead><tr><th>裁决</th><th>对应卡片</th><th>产品结论</th><th>一句话原因</th></tr></thead>
+<tbody>
+<tr><td>裁决 1 · 算量执行（缺口①）</td><td>T4「算量技能」· 屏 32</td><td><strong>☑ 暂缓</strong>（2027-01-05，张三）</td><td><strong>等真实算量需求</strong>：受控能力已就位，但还没有「图纸→算量→出清单」的真实业务需求来驱动接执行器</td></tr>
+<tr><td>裁决 3 · 跨外部勾稽（缺口③）</td><td>T6「跨外部勾稽」· 屏 33</td><td><strong>☑ 暂缓</strong>（2027-01-05，张三）</td><td><strong>缺外部数据源</strong>：字段和 C13 偏差检查都好了，但没人提供「实测/图纸工程量」数据源，也没有定口径的人</td></tr>
+</tbody></table>
+<h1 id="section-2">二、T4（算量执行）为什么暂缓</h1>
+<h2 id="section-3">2.1 现在是什么样（已交付的部分）</h2>
+<table>
+<thead><tr><th>层</th><th>现状</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>技能注册 / 意图路由</td><td>4 条技能已登记，<code>POST /api/v2/ai/skills/route</code> 纯函数路由</td><td><code>shared/ai_budget_skills.js</code></td></tr>
+<tr><td>受控执行适配层</td><td><code>executeTakeoff({ routed, execute, runner })</code> 已建，<strong>默认 <code>execute:false</code></strong></td><td><code>shared/takeoff_adapter.js</code></td></tr>
+<tr><td>实际执行</td><td>端点不注入 runner → 即使传 <code>execute:true</code> 也只回 <code>NO_RUNNER</code>（如实回报「未执行」）</td><td><code>shared/engine.js</code></td></tr>
+<tr><td>只读卡片</td><td>屏 32「算量技能」卡片（诚实空态）</td><td>2026-12-21 交付</td></tr>
+</tbody></table>
+<p><strong>能</strong>：路由到正确技能、返回「该用哪个技能」；<strong>不能</strong>：真正跑执行器（图纸→算量→清单）、返回任何工程量。</p>
+<h2 id="section-4">2.2 为什么不「批准」</h2>
+<table>
+<thead><tr><th>原因</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1. 缺「真实算量需求」</td><td>当前没有业务场景要求系统真跑算量；没有需求驱动就去接执行器，属于「为做而做」</td></tr>
+<tr><td>2. 前置依赖未定</td><td>接真实执行器（外部 WorkBuddy / OpenOPC 命令）需要 <strong>runner 注入方式 + 凭据统一入口</strong>（P2-3 类），这两项是新的依赖，未定就先不启</td></tr>
+<tr><td>3. 现状零成本可接受</td><td>决策表 §三：<strong>暂缓 = 现状不变、不动代码、零成本</strong>；等需求到位再议，不欠账</td></tr>
+<tr><td>4. 系统边界</td><td>全仓铁律：AI 预算员<strong>不 spawn、不联网</strong>——真执行只能发生在「注入的 runner」里，安全基线要先立住</td></tr>
+</tbody></table>
+<h2 id="section-5">2.3 暂缓期间保持的现状（不变量）</h2>
+<ul><li><code>TAKEOFF_EXECUTE_DEFAULT === false</code>（默认不执行）；</li><li>端点不注入 runner → 永远 <code>NO_RUNNER</code>；</li><li>不改金额算法、档位、权限矩阵、C13 语义。</li></ul>
+<h2 id="section-6">2.4 什么情况下改判「批准」</h2>
+<ul><li>有<strong>真实算量需求</strong>（业务提出：要真跑算量并回填）；</li><li>同时能定 <strong>runner 注入方式 + 凭据统一入口</strong>（谁注入、凭据放哪、默认仍关）；</li><li>走 O2 立项范式（验收标准 + 测试 + QA 独立复验）后才开工。</li></ul>
+<h1 id="section-7">三、T6（跨外部勾稽）为什么暂缓</h1>
+<h2 id="section-8">3.1 现在是什么样（已交付的部分）</h2>
+<table>
+<thead><tr><th>层</th><th>现状</th><th>证据</th></tr></thead>
+<tbody>
+<tr><td>字段</td><td><code>budgetItems.measuredQty</code>（可选，number ≥0）</td><td><code>shared/budget_items.js</code></td></tr>
+<tr><td>偏差检查</td><td><code>C13</code>：<code>deviation=(measuredQty-quantity)/quantity</code>，绝对值 &gt; 阈值（默认 5%）判红；<strong>无 measuredQty 不追加 C13</strong>（既有 21 项不变）</td><td><code>shared/budget_items.js</code></td></tr>
+<tr><td>受控导入</td><td><code>POST /books/{id}/items/import-measured</code>（试点方案 A），默认关，显式 <code>execute:true</code> 才执行</td><td><code>shared/budget_import_adapter.js</code> + <code>engine.js</code></td></tr>
+<tr><td>验收</td><td>试点方案 A <strong>A1–A7 7/7 PASS</strong></td><td><code>test_budget_import_v2.mjs</code>、<code>scripts/verify_t6_acceptance_20261229.mjs</code></td></tr>
+<tr><td>只读卡片</td><td>屏 33「跨外部勾稽」卡片（诚实空态）</td><td>2026-12-21 交付</td></tr>
+</tbody></table>
+<p><strong>能</strong>：条目录了 <code>measuredQty</code> 就自动判 C13 偏差；<strong>不能</strong>：从权威外部数据源取数、判断「谁该填实测值」「口径谁定」。</p>
+<h2 id="section-9">3.2 为什么不「批准」</h2>
+<table>
+<thead><tr><th>原因</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1. <strong>缺外部数据源</strong></td><td>「实测工程量 / 图纸工程量 / 结算回传」的数据源没有人提供（谁来填、从哪来），没数据源 C13 永远「未量测」</td></tr>
+<tr><td>2. <strong>口径未定</strong></td><td>偏差公式、阈值（默认 5% 可覆盖）、谁负责填 <code>measuredQty</code> — 属于业务裁决，不是工程能定的</td></tr>
+<tr><td>3. 现状零成本可接受</td><td>暂缓 = 现状不变、不动代码、零成本；<code>measuredQty</code> 与 C13 已就绪，等数据源到位即可启用</td></tr>
+<tr><td>4. 已做试点方案 A</td><td>导入链路（英文契约 CSV → <code>import-measured</code>）已按试点方案 A 打通并验收，<strong>缺的只是「真实数据源」</strong></td></tr>
+</tbody></table>
+<h2 id="section-10">3.3 暂缓期间保持的现状（不变量）</h2>
+<ul><li><code>ITEM_DEVIATION_THRESHOLD === 0.05</code>（默认 5%，可被 <code>opts.deviationThreshold</code> 覆盖）；</li><li><code>import-measured</code> 默认关（不带 <code>execute:true</code> → 400 <code>IMPORT_DISABLED</code>）；</li><li>「无 measuredQty 不追加 C13」的既有 21 项查漏语义不变。</li></ul>
+<h2 id="section-11">3.4 什么情况下改判「批准」</h2>
+<ul><li>业务<strong>提供权威数据源</strong>（图纸工程量 / 现场实测 / 结算回传，含格式与对接方式）；</li><li>业务<strong>定口径</strong>（谁填 measuredQty、阈值取多少、偏差怎么处置）；</li><li>走 O2 立项（换数据源或调阈值需重新验收）。</li></ul>
+<h1 id="section-12">四、两条对比（一眼看清）</h1>
+<table>
+<thead><tr><th>项</th><th>T4 算量执行</th><th>T6 跨外部勾稽</th></tr></thead>
+<tbody>
+<tr><td>缺口</td><td>图纸 → 算量 → 出清单（缺执行器）</td><td>清单 vs 实测（缺数据源）</td></tr>
+<tr><td>已就绪</td><td>技能注册 + 路由 + 受控 adapter（默认关）</td><td><code>measuredQty</code> 字段 + C13 + 受控导入（试点方案 A 7/7）</td></tr>
+<tr><td><strong>卡在哪</strong></td><td><strong>等真实算量需求</strong></td><td><strong>缺外部数据源 + 口径</strong></td></tr>
+<tr><td>谁拍板</td><td>产品主理人</td><td>产品 + 业务（数据源方）</td></tr>
+<tr><td>结论</td><td><strong>暂缓</strong>（2027-01-05，张三）</td><td><strong>暂缓</strong>（2027-01-05，张三）</td></tr>
+<tr><td>批准后第一步</td><td>定 runner 注入 + 凭据入口 → O2 立项</td><td>业务给数据源 + 定口径 → O2 立项</td></tr>
+<tr><td>不改的东西</td><td><code>TAKEOFF_EXECUTE_DEFAULT=false</code></td><td><code>ITEM_DEVIATION_THRESHOLD=0.05</code>、默认关端点</td></tr>
+</tbody></table>
+<h1 id="section-13">五、口径澄清（避免误解）</h1>
+<table>
+<thead><tr><th>容易误解的点</th><th>正确口径</th></tr></thead>
+<tbody>
+<tr><td>「暂缓 = 退回 = 不做」</td><td><strong>不同</strong>：暂缓 = 不做决定、现状不变、零成本、等条件；退回 = 明确不做；批准 = 才开工</td></tr>
+<tr><td>「暂缓 = 欠账、没做完」</td><td><strong>不是</strong>：能力已交付（只读卡片 + 受控实现），是「有前置条件未到位」的主动等待</td></tr>
+<tr><td>「已交付 = 批准执行」</td><td><strong>不是</strong>：已交付 = 只读卡片可看；执行器 / 外部数据源仍须「批准」</td></tr>
+<tr><td>「T5 也一样吗」</td><td>不同：T5 的方案 B（LLM 接线）已于 2027-01-02 实现并验证（默认关），裁决仍暂缓；T4/T6 没有对应的「实现」，因为前置条件（需求 / 数据源）没到位</td></tr>
+</tbody></table>
+<h1 id="section-14">六、若要解冻，需要什么（清单）</h1>
+<table>
+<thead><tr><th>裁决</th><th>解冻所需输入</th><th>谁提供</th></tr></thead>
+<tbody>
+<tr><td>T4</td><td>真实算量需求说明 + runner 注入方式 + 凭据统一入口</td><td>业务 / 产品 + 技术负责人</td></tr>
+<tr><td>T6</td><td>权威外部数据源（图纸工程量 / 实测 / 结算回传）+ 口径（谁填、阈值、处置）</td><td>业务（数据源方）+ 产品</td></tr>
+</tbody></table>
+<p class="quote">路径都一样：<strong>拿到输入 → 走 O2 立项（验收标准 + 测试 + QA 独立复验）→ 才能开工</strong>。</p>
+</section>
+</body>
+</html>
