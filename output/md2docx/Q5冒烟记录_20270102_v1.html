@@ -191,7 +191,9 @@ code {
 </li>
 <li><a href="#section-4">四、离线验证（2027-01-02 加跑：不碰真实地址，把适配器跑通）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-5">五、结论与剩余</a><span class="toc-pg">1</span>
+<li><a href="#section-5">四·补、真 key 到手后的执行步骤（2027-01-02 补）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-6">五、结论与剩余</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -261,7 +263,20 @@ code {
 <p>为什么「本地 HTTP」比 mock 更强：mock 只能验「我们发出的请求写法」；真 HTTP 服务能同时验</p>
 <p><strong>出网 + 序列化 + 解析 + 超时 + 非 2xx</strong>——是「适配器能跑通」的最小闭环，且不依赖任何外网。</p>
 <p><strong>T5 回归合计 55/55</strong>（发生器 11 + 计量 8 + fetch 13 + 离线 6 + budget_ai 17）。</p>
-<h1 id="section-5">五、结论与剩余</h1>
+<h1 id="section-5">四·补、真 key 到手后的执行步骤（2027-01-02 补）</h1>
+<p class="quote">当前状态（13:59）：<code>%TEMP%\hun.env</code> 的 <code>HUNYUAN_API_KEY</code> 仍是占位串（<code>sk-PLACEHOLDER-hun-env</code>，len=22）； <code>q5_env.txt</code> 的 API_KEY 为空；4174 PID 18440 健康 UP、最新启动段 <code>[T5]</code> 1 行（占位 key）； 真实调用成功 0 次、消费 ¥0。</p>
+<table>
+<thead><tr><th>步</th><th>输入</th><th>命令</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>真 key（<code>sk-</code> 开头，广州 TokenHub 控制台「API Key 管理」复制）</td><td><code>node scripts/fill_hun_env_20270102.mjs --key sk-你的Key</code></td><td><code>✓ 已写入 …\hun.env</code>；<code>HUNYUAN_API_KEY = SET(len=N) …末4</code>；生成 <code>hun.env.bak</code></td></tr>
+<tr><td>2</td><td>—</td><td><code>node scripts/fill_hun_env_20270102.mjs --check-only</code></td><td><code>✓ … 是真值形态：SET(len=N) …末4</code>（exit 0）；若仍是占位 → <code>✗ …占位 key</code>（exit 3）</td></tr>
+<tr><td>3</td><td>—</td><td><code>node scripts/t5_p0_run_20270102.mjs --env-file "%TEMP%\hun.env" --no-call</code></td><td>P0-1 ✓（apiKey SET）→ P0-2 重启新 PID → P0-3 <code>injectLines=1</code> <code>[T5] 混元注入：已注入（async:true）</code></td></tr>
+<tr><td>4</td><td>—</td><td><code>node scripts/t5_p0_run_20270102.mjs --env-file "%TEMP%\hun.env"</code></td><td>P0-4 <code>verdict=OK</code>（打印 <code>usage</code> / <code>cny ≤ ¥0.05</code>）；P0-5 <code>generated=true</code> <code>created≥1</code> <code>source:'ai'</code> 审计 <code>BUDGET_ITEM_GENERATED</code>；结论 <code>✓ 全部通过</code>（exit 0）</td></tr>
+<tr><td>5</td><td>—</td><td>把第 4 步输出（只贴数字/结论，不贴 key）回填本文件「五、结论与剩余」；重建三件套 <code>md2docx</code>/<code>md2pdf</code>；<code>git add</code> → <code>git commit</code> → <code>git pb origin main</code></td><td>提交链六步核对全 PASS</td></tr>
+</tbody></table>
+<p><strong>失败对照</strong>：<code>401002</code> = Key 与站点不匹配（广州地址要广州 Key）；<code>402xxx</code> = 模型未开通；<code>429xxx</code> = 限流。</p>
+<p><strong>注意</strong>：不要用 <code>--key</code> 去做「校验」（会落到命令行）；校验一律用 <code>--check-only</code>（只读、不回显全文）。</p>
+<h1 id="section-6">五、结论与剩余</h1>
 <ul><li><strong>Q5 这一步的结论</strong>：接线是通的，但<strong>本机还没有真实凭据</strong> → 注入保持关闭、零真实调用；</li></ul>
 <p>这证明「env 不齐 → 不注入 → 不偷偷花钱」这条默认关路径是对的。</p>
 <ul><li><strong>要到「真冒烟」还差</strong>：把 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 配到宿主 env（部署平台</li></ul>
