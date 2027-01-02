@@ -136,6 +136,24 @@ test('2c · q5_env.txt 里「写了键但值为空」→ UNSET 且提示空键�
   fs.rmSync(p, { force: true });
 });
 
+test('2d · [T5] 注入行在 listening 之前也要认（取 [启动] 与 listening 更早者作起点）', async () => {
+  // 真实服务日志的顺序：`[启动] …` → `[T5] 混元注入：已注入（async:true）` → `listening on 0.0.0.0:4174`
+  seedLog(false);
+  const lp = path.join(SANDBOX, 'logs', 'service.out.log');
+  fs.writeFileSync(lp,
+    '[启动] 2027-01-02T05:11:56.188Z  PID(launcher)=1  端口 4174  模式 cloud\n'
+    + '[T5] 混元注入：已注入（async:true）\n'
+    + '[家装平台] listening on 0.0.0.0:4174\n', 'utf8');
+  const p = path.join(SANDBOX, 'q5_env.txt');
+  fs.writeFileSync(p, 'HUNYUAN_ENDPOINT=https://x.invalid/v1/chat/completions\nHUNYUAN_API_KEY=sk-placeholder-q5\nHUNYUAN_MODEL=hy4\n', 'utf8');
+  const r = await run({}, ['--no-call']);
+  // --no-call 只到 P0-3；P0-3 应判 injectLines=1 通过（退出码 0）
+  assert.equal(r.status, 0);
+  assert.match(r.out, /injectLines=1/);
+  fs.rmSync(p, { force: true });
+  fs.rmSync(lp, { force: true });
+});
+
 test('3 · 只有 endpoint 没有 key → 退出码 3', async () => {
   seedLog(true);
   const r = await run({ HUNYUAN_ENDPOINT: 'https://example.invalid/v1/chat/completions' }, ['--stopped']);

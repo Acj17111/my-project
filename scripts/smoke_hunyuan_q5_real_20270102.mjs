@@ -77,8 +77,12 @@ if (quoteNote) report.notes.push(quoteNote);
 // 1) 日志里有没有本次启动的注入行
 let logText = '';
 try { logText = fs.readFileSync(OUT_LOG, 'utf8'); } catch { /* 无日志文件 */ }
+// 注意：`[T5] 混元注入` 行打在 `listening on` **之前**（applyHunyuanInjectionFromEnv 先做）→
+// 只从 listening 切会把它漏掉。取「最后一次 [启动] 行」与「最后一次 listening on」里更靠前的那个作起点。
 const lastListen = logText.lastIndexOf('listening on');
-const tail = lastListen >= 0 ? logText.slice(lastListen) : logText.slice(-4000);
+const lastBoot = logText.lastIndexOf('[启动]');
+const startIdx = Math.max(0, Math.min(lastBoot >= 0 ? lastBoot : logText.length, lastListen >= 0 ? lastListen : logText.length));
+const tail = logText.slice(startIdx);
 const injectLines = tail.split(/\r?\n/).filter((l) => l.includes('[T5]'));
 report.log = {
   tailHasListening: lastListen >= 0,

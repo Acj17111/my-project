@@ -171,8 +171,13 @@ async function main() {
   /* ============ P0-3 注入日志 ============ */
   let logText = '';
   try { logText = fs.readFileSync(OUT_LOG, 'utf8'); } catch { /* 无日志 */ }
+  // 注意：`[T5] 混元注入` 行打在 `listening on` **之前**（applyHunyuanInjectionFromEnv 在
+  // start() 里先做、listen 后做）→ 只从 listening 切会把它漏掉。取「最后一次 [启动] 行」
+  // 与「最后一次 listening on」里更靠前的那个作起点（同一轮启动的整段）。
   const lastListen = logText.lastIndexOf('listening on');
-  const tail = lastListen >= 0 ? logText.slice(lastListen) : logText.slice(-4000);
+  const lastBoot = logText.lastIndexOf('[启动]');
+  const startIdx = Math.max(0, Math.min(lastBoot >= 0 ? lastBoot : logText.length, lastListen >= 0 ? lastListen : logText.length));
+  const tail = logText.slice(startIdx);
   const injectLines = tail.split(/\r?\n/).filter((l) => l.includes('[T5]'));
   const hasInjected = injectLines.some((l) => l.includes('已注入'));
   rec('P0-3', '注入日志', hasInjected, `injectLines=${injectLines.length}；${injectLines.slice(0, 2).join(' | ').slice(0, 160) || '（无 [T5] 行）'}`);
