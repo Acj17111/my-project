@@ -201,7 +201,7 @@ code {
 <tr><td>文档日期</td><td>2027-01-01（初版）｜<strong>2027-01-02 刷新</strong>：补 T5 方案 B（LLM 接线）Q1–Q7 全链 + §三 裁决 2 状态</td></tr>
 <tr><td>用途</td><td>一眼看清「哪些做完、用哪条命令复验、结论是什么」，替代 12-21/12-23/12-24/12-29 多代口径</td></tr>
 <tr><td>状态基线</td><td><code>HEAD = origin/main</code>（<strong>不写死 hash</strong>，以 git 实况为准）；<strong>状态只认 git 提交</strong></td></tr>
-<tr><td>测试基线</td><td>预算相关 <strong>23 个文件 274/274</strong>；预算 + T5 合计 <strong>406/406</strong>（2027-01-02 实测）；A1/A2 前端测试亦通过（见 §一）</td></tr>
+<tr><td>测试基线</td><td>预算相关 <strong>23 个文件 274/274</strong>；T5 相关 <strong>10 个文件 80/80</strong>（见 §二 T5 小计）；合计 <strong>354/354</strong>（2027-01-02 实测）</td></tr>
 <tr><td>口径来源</td><td>本文件只列可复验的事实（提交 + 命令 + 结论）；未闭环/争议项单列 §三</td></tr>
 </tbody></table>
 <h1 id="section-1">一、已完成（可复验）</h1>
@@ -212,7 +212,7 @@ code {
 <tr><td>2</td><td>取费（后端 <code>budget_fee.js</code> + 前端屏 32 展示）</td><td><code>9797d28</code> / <code>b2e0ee7</code> / <code>ac24a89</code> 等</td><td><code>test_budget_fee_v2.mjs</code>（10）、<code>test_budget_fee_frontend_v2.mjs</code>（9）</td><td>✅ 全绿</td></tr>
 <tr><td>3</td><td>技能注册与意图路由（S1）</td><td><code>shared/ai_budget_skills.js</code></td><td><code>test_ai_budget_skills_v2.mjs</code>（52）</td><td>✅ 全绿</td></tr>
 <tr><td>4</td><td>T4 算量执行（受控，默认关）</td><td><code>6265d8c</code> / <code>5f1d771</code></td><td><code>test_budget_t5t6_card_v2.mjs</code>（7）、<code>verify:injection</code></td><td>✅ 全绿</td></tr>
-<tr><td>5</td><td>T5 条目级 AI 生成（<strong>规则式（默认）</strong> + <strong>方案 B LLM 接线</strong>（Q1–Q7，默认关））</td><td><code>de1c947</code> / <code>5f1d771</code>；方案 B：<code>7238d4c</code> / <code>755acd2</code> / <code>2c1f87c</code></td><td><code>test_budget_ai_generate_v2.mjs</code>（17）、<code>test_budget_mask_v2.mjs</code>（22）、<code>test_t5_host_cost_record_v2.mjs</code>（8）、<code>test_t5_*_v2.mjs</code> 全套（T5 97/97）</td><td>✅ 全绿</td></tr>
+<tr><td>5</td><td>T5 条目级 AI 生成（<strong>规则式（默认）</strong> + <strong>方案 B LLM 接线</strong>（Q1–Q7，默认关））</td><td><code>de1c947</code> / <code>5f1d771</code>；方案 B：<code>7238d4c</code> / <code>755acd2</code> / <code>2c1f87c</code></td><td><code>test_budget_ai_generate_v2.mjs</code>（17）、<code>test_budget_mask_v2.mjs</code>（22）、T5 专项 10 文件（80）</td><td>✅ 全绿</td></tr>
 <tr><td>6</td><td>T6 跨外部勾稽（试点方案 A，A1–A7 7/7）</td><td><code>budget_import_adapter.js</code> 等</td><td><code>test_budget_import_v2.mjs</code>（7）、<code>scripts/verify_t6_acceptance_20261229.mjs</code></td><td>✅ 全绿</td></tr>
 <tr><td>7</td><td><strong>A① 屏 32 加载并行化 + 技能清单缓存</strong></td><td><code>7d46b3f</code></td><td><code>node tests/test_budget_books_parallel_skills_v2.mjs</code>（6）</td><td>✅ 6/6</td></tr>
 <tr><td>8</td><td><strong>A1 api 超时/重试/幂等键 + 屏 32 提交中态</strong></td><td><code>d70415c</code> / <code>70d2576</code></td><td><code>node --test tests/test_api_timeout_retry_idem_v2.mjs tests/test_budget_approve_pending_state_v2.mjs</code>（13+8=21）</td><td>✅ 21/21</td></tr>
@@ -264,7 +264,7 @@ code {
 <tr><td><code>test_t5_host_generator_v2.mjs</code>（生成器）</td><td>11</td><td>✅</td></tr>
 <tr><td><code>test_t5_host_meter_v2.mjs</code>（计量）</td><td>8</td><td>✅</td></tr>
 <tr><td><code>test_find_hunyuan_env_v2.mjs</code> / <code>test_fill_hun_env_v2.mjs</code>（排查/填 key）</td><td>4 / 6</td><td>✅</td></tr>
-<tr><td><strong>T5 小计</strong></td><td><strong>97</strong></td><td>✅</td></tr>
+<tr><td><strong>T5 小计</strong></td><td><strong>80</strong>（10 个文件：6+8+8+15+11+8+8+6+4+6）</td><td>✅</td></tr>
 </tbody></table>
 <h1 id="section-3">三、未闭环 / 已知问题（需处理）</h1>
 <table>
