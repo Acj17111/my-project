@@ -117,12 +117,20 @@ export function isGeneratorInjected(engine) {
  *   超限 → 抛 T5_LIMIT_*（不回退、不自动降级）；真实调用仍由调用方传 callFn。
  * ========================================================================== */
 
-/** P2-4 口径的预算上限（CNY）——与 docs/T5_P2-2_确认邮件_README_20261231_v1.md 一致 */
+/**
+ * P2-4 口径的预算上限（CNY）——**已定稿（2027-01-02 用户确认：按 P2-4 口径定死）**。
+ *   单次 ≤ ¥0.05、每份 ≤ ¥0.30、月度 ≤ ¥3,000；
+ *   与 docs/T5_P2-2_确认邮件_README_20261231_v1.md、docs/任务卡_S3_宿主侧混元注入_20270102_v1.md §3.3 一致。
+ *   不设 env 覆盖口子：要改只能改这里（改一次即全量重跑测试），避免「同一口径两套数」。
+ */
 export const T5_BUDGET_LIMITS = Object.freeze({
   perCallCny: 0.05,
   perBookCny: 0.30,
   perMonthCny: 3000,
 });
+
+/** 上限口径已定稿的标记（文档/测试可断言） */
+export const T5_BUDGET_LIMITS_SOURCE = 'P2-4';
 
 /** P2-2 降单价后的计费口径（CNY per 1K tokens） */
 export const T5_TOKEN_PRICES = Object.freeze({
@@ -355,6 +363,7 @@ export default {
   createMockGenerator,
   isGeneratorInjected,
   T5_BUDGET_LIMITS,
+  T5_BUDGET_LIMITS_SOURCE,
   T5_TOKEN_PRICES,
   T5_METER_ERRORS,
   HUNYUAN_ENV_NAMES,

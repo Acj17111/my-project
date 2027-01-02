@@ -222,14 +222,29 @@ test('8 · 端点级：fetch 适配器 + metered 生成器注入 engine（async:
   assert.equal(snap.byBook.length, 1);
 });
 
-test('9 · 静态：不读 process.env、不 import 网络/文件模块（只读库铁律）', () => {
+test('9 · P2-4 费用上限已定稿：单次 ¥0.05 / 每份 ¥0.30 / 月度 ¥3,000；单价 ¥0.0015 / ¥0.0045（与任务卡 §3.3 一致）', () => {
+  assert.equal(Host.T5_BUDGET_LIMITS_SOURCE, 'P2-4', '口径来源标记');
+  assert.deepEqual(Host.T5_BUDGET_LIMITS, { perCallCny: 0.05, perBookCny: 0.3, perMonthCny: 3000 });
+  assert.deepEqual(Host.T5_TOKEN_PRICES, { inputPerKtokens: 0.0015, outputPerKtokens: 0.0045 });
+  // 计量器默认上限 = P2-4 定稿值（不是测试夹具里的临时值）
+  const m = Host.createCostMeter();
+  assert.deepEqual(m.limits, Host.T5_BUDGET_LIMITS);
+  assert.deepEqual(m.prices, Host.T5_TOKEN_PRICES);
+  // 定稿口径下的边界：单次 0.05 过、0.06 拒；每份累计到 0.30 过、再多拒
+  assert.equal(m.record({ bookId: 'q1', monthKey: '2027-01', cny: 0.05 }).ok, true);
+  assert.equal(m.record({ bookId: 'q1', monthKey: '2027-01', cny: 0.06 }).reason, 'T5_LIMIT_PER_CALL');
+  for (let i = 0; i < 5; i++) assert.equal(m.record({ bookId: 'q1', monthKey: '2027-01', cny: 0.05 }).ok, true);
+  assert.equal(m.record({ bookId: 'q1', monthKey: '2027-01', cny: 0.05 }).reason, 'T5_LIMIT_PER_BOOK');
+});
+
+test('10 · 静态：不读 process.env、不 import 网络/文件模块（只读库铁律）', () => {
   assert.equal(/process\.env/.test(HOST_CODE), false, '不得读 process.env');
   assert.equal(/import\.meta\.env/.test(HOST_CODE), false, '不得读 import.meta.env');
   assert.equal(/node:(fs|http|https|net|child_process)/.test(HOST_CODE), false, '不得 import 网络/文件模块');
   assert.equal(/globalThis\.fetch/.test(HOST_CODE), false, '不得隐式取全局 fetch（只接受注入）');
 });
 
-test('10 · server/hunyuan_fetch_adapter.mjs：真实适配器同形状（mock fetch）+ 错误码口径', async () => {
+test('11 · server/hunyuan_fetch_adapter.mjs：真实适配器同形状（mock fetch）+ 错误码口径', async () => {
   const mod = await import('../server/hunyuan_fetch_adapter.mjs');
   const fetchFn = mockFetch({ content: '```json\n' + JSON.stringify([cand({ name: '独立适配器候选' })]) + '\n```' });
   const callFn = mod.createHunyuanFetchCallFn({ endpoint: ENV.HUNYUAN_ENDPOINT, fetchFn });
@@ -241,7 +256,7 @@ test('10 · server/hunyuan_fetch_adapter.mjs：真实适配器同形状（mock f
   assert.equal(typeof mod.default.createHunyuanFetchCallFn, 'function');
 });
 
-test('11 · server/index.js：env 齐备 → 注入成功且 isAiItemGeneratorAsync 为 true；缺 env → 不注入', async () => {
+test('12 · server/index.js：env 齐备 → 注入成功且 isAiItemGeneratorAsync 为 true；缺 env → 不注入', async () => {
   const mod = await import('../server/index.js');
   assert.equal(typeof mod.applyHunyuanInjectionFromEnv, 'function');
   const e1 = makeEngine();
