@@ -200,7 +200,7 @@ code {
 </li>
 <li><a href="#section-9">六、待确认项（还没做，等拍板）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-10">七、下一步（Q5 已通过；剩余 Q4 / Q6）</a><span class="toc-pg">1</span>
+<li><a href="#section-10">七、下一步（Q5 已通过；剩余 Q4 / Q6 方案已给 · 待拍板）</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -287,17 +287,17 @@ import { createHunyuanFetchCallFn, createHunyuanGeneratorFromEnv } from &#x27;./
 <tr><td>Q1</td><td>真实凭据：<strong>已定稿</strong>（宿主进程 env <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code>；可选只读备份 <code>HUNYUAN_SECRET_ID</code>/<code>HUNYUAN_SECRET_KEY</code>；启动时读进闭包，不落盘、不写仓库）</td><td>本机一个都没配；<code>start()</code> 因此不注入</td><td>用户（2027-01-02 已确认 4 条全按提案）</td><td>配进宿主 env（部署平台 secret / 启动脚本）→ 重启 → 一条 <code>llm:true</code> 冒烟</td></tr>
 <tr><td>Q2</td><td>费用上限：<strong>已定稿 = P2-4 口径</strong>（单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000；单价 输入 ¥0.0015/千、输出 ¥0.0045/千）</td><td>已固化为常量 <code>T5_BUDGET_LIMITS</code> + 来源标记 <code>T5_BUDGET_LIMITS_SOURCE='P2-4'</code>，<strong>不设 env 覆盖口子</strong>；测试 <code>test_t5_host_fetch_v2.mjs</code> 第 9 条锁定边界（0.05 过 / 0.06 拒 / 累计 0.30 过 / 再多拒）</td><td>用户（2027-01-02 已确认「按 P2-4 口径定死」）</td><td>无（已定稿）；日后要改只能改 <code>T5_BUDGET_LIMITS</code> 并全量重跑</td></tr>
 <tr><td>Q3</td><td>鉴权方式：<strong>已定稿 = 只用 Bearer apiKey</strong>（<code>HUNYUAN_AUTH_SCHEME='BEARER_API_KEY'</code>）；<strong>不做</strong> TC3 签名；只有 secretId+secretKey 时 fail-closed</td><td>适配器只做 Bearer；<code>readHunyuanCredentials</code> 能把这对凭据读出来（只读备份）</td><td>用户（2027-01-02 已确认 4 条全按提案）</td><td>同意则不动；要签名版 → 另加 <code>createHunyuanSignedCallFn</code>（仍只在 <code>server/</code>）</td></tr>
-<tr><td>Q4</td><td>计量器的落盘 / 审计位置</td><td>目前是内存 meter（<code>onCall</code> 回调留给宿主写）</td><td>用户 / 运维</td><td>指定落点（月度记账表 / 审计日志）→ 在 <code>onCall</code> 里接</td></tr>
+<tr><td>Q4</td><td>计量器的落盘 / 审计位置</td><td>目前是内存 meter（<code>onCall</code> 回调留给宿主写）</td><td>用户 / 运维</td><td><strong>方案已给（Q4/Q6 实现方案文档 §二）</strong>：推荐落点 B = 引擎集合 <code>aiCostRecords</code>（随 <code>flush()</code> 进 <code>store.json</code>/云端，跨重启可查，宿主在 <code>onCall</code> 里写）；备选 A 日志文件 / C 独立 JSONL。<strong>等用户在 A/B/C 里选一个后照文档接线</strong></td></tr>
 <tr><td>Q5</td><td>真实冒烟：<strong>已通过 —— 真实调用 1 次成功</strong>（P0-4 <code>verdict=OK</code>；模型 <code>hy4-flash</code>，TokenHub 广州）</td><td>见 <code>docs/Q5冒烟记录_20270102_v1.md</code>「四·二、真冒烟结果」：<code>usage={input:142, output:1340~1544}</code>、<code>cny=¥0.006243~¥0.007161</code>（≤¥0.05）；P0-5 端点级 <code>generated=true / created=3 / source:'ai' 3 条 / 审计 BUDGET_ITEM_GENERATED 1 条 / 审批 200·200·200</code>；连续 2 次全链 ✓ 全部通过。此前完成：离线验证 6/6（本地 HTTP+真 fetch）</td><td>已验收（key 由用户提供，经 <code>%TEMP%\hun.env</code> + <code>--env-file</code> 注入，不写仓库）</td><td>无需再配；如需轮换 key 用 <code>fill_hun_env</code> + 重跑即可</td></tr>
-<tr><td>Q6</td><td>限流 / 重试 / 成本预估出价（先算再调）</td><td>本轮刻意不做</td><td>用户</td><td>要 → 另开任务卡</td></tr>
+<tr><td>Q6</td><td>限流 / 重试 / 成本预估出价（先算再调）</td><td>本轮刻意不做</td><td>用户</td><td><strong>方案已给（Q4/Q6 实现方案文档 §三）</strong>：默认不做；要做 → 另开任务卡（并发闸 / 重试策略「429·5xx·超时」指数退避 / 预出价只做闸门不记账）</td></tr>
 </tbody></table>
 <p><strong>当前状态一句话</strong>：<strong>Q5 真冒烟已通过</strong>（真实调用 1 次成功：<code>hy4-flash</code>、usage {142, 1340~1544}、¥0.0062~0.0072；</p>
 <p>P0-5 端点级 created=3 / source:'ai' / 审计 1 条；连续 2 次全链 ✓）；Q1/Q2/Q3 全部定稿；</p>
 <p>T5 回归 <strong>81/81</strong>、注入 S1–S7 全 PASS、<code>--shared</code> 白名单外 0。</p>
-<p><strong>剩余只有 Q4（计量落盘/审计位置）与 Q6（限流/重试/成本预出价，可选）。</strong></p>
-<h1 id="section-10">七、下一步（Q5 已通过；剩余 Q4 / Q6）</h1>
+<p><strong>剩余只有 Q4（计量落盘/审计位置）与 Q6（限流/重试/成本预出价，可选）——具体实现方案见 <code>docs/Q4Q6实现方案_20270102_v1.md</code>（含职责边界 / 数据流向 / 输出格式 / Key 轮换步骤）。</strong></p>
+<h1 id="section-10">七、下一步（Q5 已通过；剩余 Q4 / Q6 方案已给 · 待拍板）</h1>
 <p class="quote">📄 推进版：<strong>方案 B 推进计划</strong>（范围/步骤/优先级/交付物/验收/风险）见 <code>docs/方案B推进计划_20270102_v1.md</code>。</p>
-<ol><li>Q5 真冒烟已通过（key 经 <code>%TEMP%\hun.env</code> + <code>--env-file</code> 注入，模型 <code>hy4-flash</code>）；<code>q5_env.txt</code> 仍为空（未用它）—— 若要长期接入，按 Q1 把三行配到宿主 env 并 <code>--force</code> 重启即可；</li><li>在宿主 env 配 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 后，用一条真实请求做冒烟（预期生成 1 条候选 + 计量记账）；</li><li>如需 secretId/secretKey 签名版鉴权，另加 <code>createHunyuanSignedCallFn</code>（同样只在 <code>server/</code>）。</li></ol>
+<ol><li>Q5 真冒烟已通过（key 经 <code>%TEMP%\hun.env</code> + <code>--env-file</code> 注入，模型 <code>hy4-flash</code>）；<code>q5_env.txt</code> 仍为空（未用它）—— 若要长期接入，按 Q1 把三行配到宿主 env 并 <code>--force</code> 重启即可；</li><li>在宿主 env 配 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 后，用一条真实请求做冒烟（预期生成 1 条候选 + 计量记账）；</li><li>如需 secretId/secretKey 签名版鉴权，另加 <code>createHunyuanSignedCallFn</code>（同样只在 <code>server/</code>）。</li><li>Q4/Q6 按 <code>docs/Q4Q6实现方案_20270102_v1.md</code> 拍板（Q4 选落点 A/B/C；Q6 做不做）；拍板前线上保持「只内存计量、不做护栏」。</li></ol>
 </section>
 </body>
 </html>

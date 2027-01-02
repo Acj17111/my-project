@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>Q4/Q6 实现方案 · 计量落盘与护栏（2027-01-02）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">Q4/Q6 实现方案 · 计量落盘与护栏（2027-01-02）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、总览与职责边界</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-2">1.1 两条铁律（先定边界，再谈实现）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-3">1.2 Q4 与 Q6 的分工</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-4">二、Q4：计量落盘与审计位置（推荐方案）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-5">2.1 现状（差在哪）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-6">2.2 候选落点（三选一，建议 B）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-7">2.3 关键数据流向</a><span class="toc-pg">1</span></li>
+<li><a href="#section-8">2.4 输出格式（记录行 AiCostRecord）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-9">2.5 落点 B 的接线点（改动清单）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-10">三、Q6：限流 / 重试 / 成本预出价（可选，默认不做）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-11">3.1 现状（为什么现在可以不做）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-12">3.2 如果要做：三件事分开设计</a><span class="toc-pg">1</span></li>
+<li><a href="#section-13">3.3 关键数据流向</a><span class="toc-pg">1</span></li>
+<li><a href="#section-14">3.4 输出格式（若启用）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-15">3.5 边界（Q6 不做的事）</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-16">四、验收与测试口径（若 Q4/Q6 都做）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-17">五、Key 轮换与吊销（尾号 Y63H）</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-18">5.1 为什么要做</a><span class="toc-pg">1</span></li>
+<li><a href="#section-19">5.2 操作步骤（TokenHub 控制台）</a><span class="toc-pg">1</span></li>
+<li><a href="#section-20">5.3 新 key 的创建与写入</a><span class="toc-pg">1</span></li>
+<li><a href="#section-21">5.4 验证方式</a><span class="toc-pg">1</span></li>
+<li><a href="#section-22">5.5 顺带一提：%TEMP%\hun.env 的收尾</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-23">六、待确认（等用户拍板）</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>文档日期</td><td>2027-01-02</td></tr>
+<tr><td>主题</td><td>T5 真实 fetch 适配器接线后，剩余两项待确认（Q4 计量落盘/审计位置、Q6 限流/重试/成本预出价）的具体实现方案：职责边界、关键数据流向、输出格式</td></tr>
+<tr><td>依据</td><td><code>docs/真实fetch适配器_20270102_v1.md</code>（Q1–Q6 待确认项）、<code>docs/方案B推进计划_20270102_v1.md</code>（B4/B5、P1-2/P2-1）、<code>docs/Q5冒烟记录_20270102_v1.md</code>（真冒烟已通过）</td></tr>
+<tr><td>结论</td><td><strong>Q4 已有建议方案</strong>（等用户从 A/B/C 三选一后照本文接线）；<strong>Q6 已有可选方案</strong>（默认不做；要做按本文另开任务卡）</td></tr>
+<tr><td>三件套状态</td><td>md / docx / pdf 三件套齐全（eol --strict 全绿）</td></tr>
+</tbody></table>
+<h1 id="section-1">一、总览与职责边界</h1>
+<h2 id="section-2">1.1 两条铁律（先定边界，再谈实现）</h2>
+<table>
+<thead><tr><th>层</th><th>位置</th><th>允许做</th><th>不允许做</th><th>为什么</th></tr></thead>
+<tbody>
+<tr><td>只读库</td><td><code>shared/ai_item_generator_host.js</code></td><td>凭据校验、<code>computeCallCost</code>、<code>createCostMeter</code>（纯内存）、<code>createMeteredHunyuanGenerator</code></td><td>不 import 网络模块、不读 <code>process.env</code>、不落盘、不写库</td><td><code>check_script_sideeffects --shared</code> 的只读铁律；调用方（宿主）承担副作用</td></tr>
+<tr><td>宿主</td><td><code>server/index.js</code>、<code>server/hunyuan_fetch_adapter.mjs</code></td><td>读 env、发 fetch、在 <code>onCall</code> 里写桩（写库/写文件）、装卸护栏</td><td>不绕开引擎的校验/脱敏/审计口径（<code>source:'ai'</code>、<code>amount</code> 复算由引擎强制，K6/P4）</td><td>宿主是唯一副作用持有者</td></tr>
+<tr><td>引擎</td><td><code>shared/engine.js</code></td><td>落库、审计 <code>BUDGET_ITEM_GENERATED</code>、响应</td><td>不直接调 LLM、不知道 key</td><td>生成器只能由 <code>setAiItemGenerator(fn,{async:true})</code> 注入</td></tr>
+</tbody></table>
+<h2 id="section-3">1.2 Q4 与 Q6 的分工</h2>
+<table>
+<thead><tr><th>问题</th><th>回答什么</th><th>做在哪一层</th><th>默认</th></tr></thead>
+<tbody>
+<tr><td>Q4 计量落盘 / 审计位置</td><td>这次调用了多少 token、多少钱、哪本书、哪个月——<strong>落到哪</strong></td><td>宿主 <code>onCall</code> 回调（已留口子）+ 引擎既有审计 <code>BUDGET_ITEM_GENERATED</code></td><td>目前只内存（<code>meter</code>），重启归零</td></tr>
+<tr><td>Q6 限流 / 重试 / 成本预估出价</td><td>调用<strong>之前</strong>能不能调（额度够不够/会不会超）、<strong>并发</strong>怎么控、<strong>失败</strong>怎么退</td><td>宿主适配器层 + <code>createMeteredHunyuanGenerator</code>（预检）</td><td><strong>默认不做</strong>（单条手动触发）</td></tr>
+</tbody></table>
+<p class="quote">一句话：<strong>Q4 是「事后记账」，Q6 是「事前把关 + 失败处置」</strong>；两者都依赖同一个 <code>meter</code> 与 <code>T5_BUDGET_LIMITS</code>（P2-4 口径：单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000；单价输入 ¥0.0015/千、输出 ¥0.0045/千）。</p>
+<h1 id="section-4">二、Q4：计量落盘与审计位置（推荐方案）</h1>
+<h2 id="section-5">2.1 现状（差在哪）</h2>
+<ul><li><code>createCostMeter()</code> 是<strong>纯内存</strong>：<code>byBook</code> / <code>byMonth</code> / <code>calls</code> / <code>totalCny</code> 全在 Map 里；进程重启 → 归零，上限判定失效；</li><li><code>createMeteredHunyuanGenerator</code> 已有 <code>onCall({ bookId, monthKey, tokens, cny })</code> 回调口子，但 <code>server/index.js</code> 的 <code>applyHunyuanInjectionFromEnv</code> 目前<strong>没传</strong> <code>onCall</code>（<code>o.onCall</code> 原样透传，线上没人给）；</li><li>引擎审计只会记「条目生成」这一件事（<code>BUDGET_ITEM_GENERATED</code>，detail 只有 <code>created/skipped/mode</code>），<strong>不含 token/金额</strong>。</li></ul>
+<h2 id="section-6">2.2 候选落点（三选一，建议 B）</h2>
+<table>
+<thead><tr><th>方案</th><th>落点</th><th>改动</th><th>跨重启</th><th>审计关联</th><th>建议</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>只有进程日志（<code>logs/ai_cost.log</code> 追加 JSONL）</td><td>改宿主</td><td>要自己读回</td><td>无</td><td>仅作兜底</td></tr>
+<tr><td><strong>B</strong></td><td><strong>引擎集合 <code>aiCostRecords</code></strong>（<code>engine.d.aiCostRecords</code>，随 <code>flush()</code> 进 <code>data/store.json</code> / 云端）</td><td>只改宿主 <code>onCall</code></td><td><strong>是</strong>（随库持久化）</td><td><strong>是</strong>（引擎已有 <code>audit</code> 链；宿主不直接写库）</td><td><strong>推荐</strong></td></tr>
+<tr><td>C</td><td>独立文件 <code>data/ai_cost_ledger.jsonl</code>（宿主 <code>fs.appendFileSync</code>）</td><td>改宿主</td><td>是</td><td>否</td><td>备选（运维要单独看账时）</td></tr>
+</tbody></table>
+<p><strong>推荐 B 的理由</strong>：与现有 <code>d</code> 集合（<code>audit</code> / <code>agentCalls</code> / <code>budgetItems</code>）同库同事务、同 <code>flush()</code>；</p>
+<p>不新增文件格式；引擎重启加载 <code>store</code> 时天然把历史账带回来（跨重启即可做「月度累计」判定）。</p>
+<p><code>--shared</code> 只读不破：改的是 <code>server/</code>（<code>onCall</code>），<code>shared/</code> 只加<strong>纯函数</strong>（<code>buildAiCostRecord</code>）与</p>
+<p>新增<strong>集合名常量</strong>，不写盘、不读 env。</p>
+<h2 id="section-7">2.3 关键数据流向</h2>
+<table class="code"><tbody><tr><td>
+createMeteredHunyuanGenerator（shared，纯内存计量）<br>   │  after callFn 拿到 usage<br>   ▼<br>meter.record({bookId, monthKey, tokens})   ← 超限 → 抛 T5_LIMIT_*，不落库<br>   │  ok 后调用 onCall(record)<br>   ▼<br>server/hunyuan_fetch_adapter.mjs 的 onCall 实现<br>   │  buildAiCostRecord(...)（纯函数，只拼对象）<br>   ▼<br>engine.d.aiCostRecords.push(row) → engine.flush()   （随引擎落盘）<br>   │<br>   └─ 可选：console.log(&#x27;[T5] 计量 …&#x27;) 只打 cny/末4，不打 key
+</td></tr></tbody></table>
+<h2 id="section-8">2.4 输出格式（记录行 AiCostRecord）</h2>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;id&quot;: &quot;aicost-000123&quot;,<br>  &quot;at&quot;: &quot;2027-01-02T16:03:11.000Z&quot;,<br>  &quot;bookId&quot;: &quot;budget_book_xxx&quot;,<br>  &quot;monthKey&quot;: &quot;2027-01&quot;,<br>  &quot;groupCode&quot;: &quot;G001&quot;,<br>  &quot;triggeredBy&quot;: &quot;u_xxx&quot;,<br>  &quot;model&quot;: &quot;hy4-flash&quot;,<br>  &quot;endpointHost&quot;: &quot;tokenhub.tencentmaas.com&quot;,<br>  &quot;tokens&quot;: { &quot;input&quot;: 142, &quot;output&quot;: 1652 },<br>  &quot;cny&quot;: 0.007647,<br>  &quot;unitPrice&quot;: { &quot;inputPerKtokens&quot;: 0.0015, &quot;outputPerKtokens&quot;: 0.0045 },<br>  &quot;limit&quot;: { &quot;perCallCny&quot;: 0.05, &quot;perBookCny&quot;: 0.30, &quot;perMonthCny&quot;: 3000 },<br>  &quot;source&quot;: &quot;hunyuan&quot;<br>}
+</td></tr></tbody></table>
+<ul><li><strong>绝不含</strong>：apiKey / secretId / secretKey / endpoint 完整 URL（只留 host）；<code>triggeredBy</code> 是内部账号 id；</li><li><code>id</code>：<code>aicost-NNN</code>（<code>engine.newV2Id</code> 同类自增，避免重启后撞主键——与 <code>acall</code>/<code>aud</code> 同口径）；</li><li><code>cny</code> 保留 6 位小数（与 <code>computeCallCost</code> 一致），避免浮点误差；</li><li><code>monthKey</code> 用宿主注入的 <code>() =&gt; new Date().toISOString().slice(0,7)</code>（UTC 月，口径统一）；</li><li><strong>与审计的关系</strong>：<code>BUDGET_ITEM_GENERATED</code> 只记「这次生成的结果」（created/skipped/mode）；</li></ul>
+<p>Q4 记录记「这次调用的成本」。两条通过 <code>bookId + 时间窗</code> 对照，<strong>不互相替代</strong>；</p>
+<p>若宿主希望审计里也能看到金额，可在审计 detail 末尾加 <code>costCny</code>——但这会改动审计形状，<strong>建议不改</strong>（保持既有测试与前端字段稳定）。</p>
+<h2 id="section-9">2.5 落点 B 的接线点（改动清单）</h2>
+<table>
+<thead><tr><th>#</th><th>文件</th><th>改动</th><th>大小</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>shared/ai_item_generator_host.js</code></td><td>新增纯函数 <code>buildAiCostRecord({...})</code>（只拼对象、不写盘）</td><td>小</td></tr>
+<tr><td>2</td><td><code>server/index.js</code></td><td><code>applyHunyuanInjectionFromEnv</code> 传 <code>onCall</code>：把 <code>record</code> 落 <code>engine.d.aiCostRecords</code>（+<code>engine.flush()</code>），并 <code>console.log('[T5] 计量 …')</code></td><td>小</td></tr>
+<tr><td>3</td><td><code>shared/engine.js</code></td><td>新增集合注册 <code>aiCostRecords</code>（<code>REQUIRED_OBJECT_KEYS</code> 同类 + 自增 id <code>['aicost','aiCostRecords','aicost']</code>）</td><td>小</td></tr>
+<tr><td>4</td><td><code>tests/test_t5_host_meter_v2.mjs</code>（或新文件）</td><td>断言：调 1 次 → <code>d.aiCostRecords</code> 多 1 行、字段齐、无 key、超限不落</td><td>中</td></tr>
+<tr><td>5</td><td>文档</td><td>本文「Q4 已定稿」；真实fetch适配器 Q4 行 → 已定稿</td><td>小</td></tr>
+</tbody></table>
+<p><strong>边界</strong>：Q4 不做「月度对账页面」、不做「导出 Excel」、不做「和 TokenHub 账单对账」——那是报表任务，另开卡。</p>
+<h1 id="section-10">三、Q6：限流 / 重试 / 成本预出价（可选，默认不做）</h1>
+<h2 id="section-11">3.1 现状（为什么现在可以不做）</h2>
+<ul><li>触发方式：<code>POST /api/v2/budget/books/{id}/items/generate</code> <strong>手动单条</strong>（<code>llm:true</code>），没有并发压力；</li><li>已有兜底：单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000 三级硬上限（<code>meter.exceed</code> 在调用<strong>前</strong>查一次）；</li><li>真冒烟实测 <code>hy4-flash</code> 7~10s / 次，<code>hy4</code> ~46s（卡 60s 超时边界）→ 超时是已知风险，但<strong>超时即 fail-closed</strong>（不落库不写审计），不会写出脏数据。</li></ul>
+<h2 id="section-12">3.2 如果要做：三件事分开设计</h2>
+<table>
+<thead><tr><th>子项</th><th>回答什么</th><th>放在哪</th><th>失败时</th><th>优先级</th></tr></thead>
+<tbody>
+<tr><td>限流（并发闸）</td><td>同一时刻最多几次</td><td>宿主 <code>createHunyuanFetchCallFn</code> 外包一层信号量</td><td>排队/立即 <code>RATE_LIMITED</code></td><td>P2</td></tr>
+<tr><td>重试</td><td>哪些错可重试、退避多久</td><td>宿主适配器 <code>withRetry</code></td><td>用尽 → <code>HUNYUAN_FETCH_RETRY_EXHAUSTED</code></td><td>P2</td></tr>
+<tr><td>成本预出价（先算再调）</td><td>调用前给出「这次大概花多少」并查额度</td><td><code>createMeteredHunyuanGenerator</code> 预检（已有 <code>meter.exceed({cny:0})</code> 可扩）</td><td>超限 → <code>T5_LIMIT_*</code> 不发请求</td><td>P2</td></tr>
+</tbody></table>
+<h2 id="section-13">3.3 关键数据流向</h2>
+<table class="code"><tbody><tr><td>
+请求 items/generate {llm:true}<br>  │<br>  ▼<br>[Q6-预检] estimateCallCost(context)  ← 估算 input tokens（context 序列化长度的粗估）+ output 上限<br>  │        按 T5_TOKEN_PRICES 算预估 cny → meter.exceed({cny: 预估})  ← 已有三级上限<br>  │        超限 → 直接 T5_LIMIT_*，不发 HTTP<br>  ▼<br>[Q6-限流] 信号量 acquire（maxConcurrent，缺省 2）  ← 超过 → 排队 or RATE_LIMITED<br>  ▼<br>[Q6-重试] callFn（fetch） → 仅对「可重试」错误重试：<br>  │         429 / 5xx / 网络错误 / 超时（AbortError）→ 指数退避 + 抖动，最多 N=2，上限 30s<br>  │         401 / 400 / 402 / 非法 JSON / 4xx（除 429）→ 不重试（重试也不会好，白花钱）<br>  ▼<br>[Q4-记账] usage → meter.record → onCall → aiCostRecords
+</td></tr></tbody></table>
+<h2 id="section-14">3.4 输出格式（若启用）</h2>
+<p><strong>重试配置（常量，不改 <code>T5_BUDGET_LIMITS</code>）</strong>：</p>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;T5_RETRY_POLICY&quot;: {<br>    &quot;maxRetries&quot;: 2,<br>    &quot;baseDelayMs&quot;: 800,<br>    &quot;maxDelayMs&quot;: 30000,<br>    &quot;retryable&quot;: [&quot;RATE_LIMITED&quot;, &quot;HTTP_5XX&quot;, &quot;TIMEOUT&quot;, &quot;NETWORK&quot;],<br>    &quot;nonRetryable&quot;: [&quot;BAD_CREDENTIALS&quot;, &quot;HTTP_4XX&quot;, &quot;BAD_JSON&quot;, &quot;BAD_RESULT&quot;]<br>  }<br>}
+</td></tr></tbody></table>
+<p><strong>预出价结果（返回值，不入库）</strong>：</p>
+<table class="code"><tbody><tr><td>
+{<br>  &quot;ok&quot;: true,<br>  &quot;estimated&quot;: { &quot;inputTokens&quot;: 620, &quot;outputTokens&quot;: 1200, &quot;cny&quot;: 0.00633 },<br>  &quot;limit&quot;: { &quot;perCallCny&quot;: 0.05, &quot;perBookCny&quot;: 0.30, &quot;perMonthCny&quot;: 3000 },<br>  &quot;remaining&quot;: { &quot;perBook&quot;: 0.29367, &quot;perMonth&quot;: 2999.99 }<br>}
+</td></tr></tbody></table>
+<ul><li>预估 input tokens 用「序列化后的 context 字符串长度 ÷ 3」的粗估（中文与 JSON 混排，误差 ±30% 可接受）；</li><li><strong>预出价只用于「要不要发起」的闸门</strong>，<strong>不用于</strong>最终记账（记账仍以真实 usage 为准）；</li><li>估算失败（context 取不到）→ 不拦（fail-open 过闸），仍由三级上限在记账时兜底；</li><li>限流/重试<strong>不改 <code>meter</code> 的语义</strong>：重试消耗的真实 token 照常记账（重试成功那次才记；失败的不记）。</li></ul>
+<h2 id="section-15">3.5 边界（Q6 不做的事）</h2>
+<ul><li>不做「自动降级模型」（hy4 超时自动换 hy4-flash）—— 模型选择是业务决定，不藏在重试里；</li><li>不做「多 key 轮询/负载均衡」；</li><li>不做「全局令牌桶跨进程」（单进程内信号量足够；多进程先不做）；</li><li>不做「费用超限自动停止服务」（只拦本次调用，服务不自己停）。</li></ul>
+<h1 id="section-16">四、验收与测试口径（若 Q4/Q6 都做）</h1>
+<table>
+<thead><tr><th>项</th><th>断言</th><th>测试</th></tr></thead>
+<tbody>
+<tr><td>Q4 记账落盘</td><td>1 次成功调用 → <code>d.aiCostRecords</code> +1；字段齐；无 key/secret 字段</td><td>新增 2–3 条</td></tr>
+<tr><td>Q4 超限不落</td><td>累计超 <code>perBookCny</code> → 抛 <code>T5_LIMIT_*</code>，<code>aiCostRecords</code> 不增</td><td>复用 meter 测试</td></tr>
+<tr><td>Q4 跨重启</td><td>序列化 → 反序列化 → <code>byBook/byMonth</code> 或当月合计仍在</td><td>1 条</td></tr>
+<tr><td>Q4 只读合规</td><td><code>check_script_sideeffects --shared</code> 白名单外 0</td><td>既有门禁</td></tr>
+<tr><td>Q6 预检拦截</td><td>预估超 <code>perCallCny</code> → 不调 fetch（fetch 调用计数 0）</td><td>新增</td></tr>
+<tr><td>Q6 重试</td><td>429 → 重试 2 次后成功 → 记账 1 次；401 → 不重试</td><td>本地假端点</td></tr>
+<tr><td>Q6 限流</td><td>并发 3 &gt; 2 → 第 3 个排队或 <code>RATE_LIMITED</code></td><td>本地假端点</td></tr>
+</tbody></table>
+<h1 id="section-17">五、Key 轮换与吊销（尾号 Y63H）</h1>
+<h2 id="section-18">5.1 为什么要做</h2>
+<p>那把 <code>sk-tAb1…Y63H</code>（len=51）<strong>出现在对话正文里</strong>，且已用于 2 轮真冒烟。</p>
+<p>按 TokenHub 的官方提醒（API Key 长期有效，请妥善保管、定期更新），对话/日志暴露过的 key 应视为已泄露，<strong>轮换掉</strong>。</p>
+<h2 id="section-19">5.2 操作步骤（TokenHub 控制台）</h2>
+<ol><li>打开 <code>https://console.cloud.tencent.com/tokenhub/apikey</code>（TokenHub 控制台 → <strong>API Key 管理</strong>），页面<strong>上方地域选「广州」</strong>（本项目的 endpoint 是广州 <code>.com</code>；新加坡 key 不互通）；</li><li>在列表里按「Key」列的脱敏形态（<code>sk-tA…Y63H</code>）或你创建时的名称定位这把 key；</li><li><strong>先禁用，再删除</strong>（推荐两步，避免误删还在用的 key）：</li><li>点该行「状态」开关 → <strong>禁用</strong>（禁用后所有用该 key 的请求立即被拒）；</li><li>确认没有调用方还在用它后，点「操作 → 删除」→ <strong>二次确认</strong>（删除不可恢复，所有请求立即失败）；</li><li>若该 key 绑了额度包/访问范围，顺便在「编辑」里确认没有其他依赖（例如某个 CI 也用它）；</li><li>记住：<strong>删除会触发账号身份验证</strong>，按提示完成。</li></ol>
+<h2 id="section-20">5.3 新 key 的创建与写入</h2>
+<ol><li>在「API Key 管理」→ 上方选「广州」→ <strong>创建 API Key</strong>：</li><li>名称：如 <code>t5-hunyuan-q5</code>；说明：<code>T5 真实 fetch 适配器</code>；</li><li>访问范围：选「限定范围」勾 <code>hy4</code>/<code>hy4-flash</code>（只给用到的模型，最小权限）；或「全部」；</li><li>（可选）IP 白名单填本机出口 IP；</li><li>确认后<strong>立即复制</strong>完整 key（创建后只能复制一次，名称与值不可改）；</li><li>写进本地：<code>%TEMP%\hun.env</code> 的 <code>HUNYUAN_API_KEY=</code> 一行（不要写进 <code>q5_env.txt</code> 更不要写进仓库）；</li><li>只读校验：</li></ol>
+<table class="code"><tbody><tr><td>
+node scripts/fill_hun_env_20270102.mjs --check-only<br># 期望：OK SET(len=51) …末4
+</td></tr></tbody></table>
+<ol><li>冒烟（不打印 key）：</li></ol>
+<table class="code"><tbody><tr><td>
+node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env --no-call<br>node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env
+</td></tr></tbody></table>
+<h2 id="section-21">5.4 验证方式</h2>
+<table>
+<thead><tr><th>验什么</th><th>怎么验</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>旧 key 已失效</td><td><code>curl -s -o /dev/null -w '%{http_code}' https://tokenhub.tencentmaas.com/v1/models -H "Authorization: Bearer &lt;旧key&gt;"</code></td><td><code>401</code>（或 401002）——<strong>不再 200</strong></td></tr>
+<tr><td>新 key 可用</td><td>同上换新 key</td><td><code>200</code>（返回模型列表，含 <code>hy4</code>/<code>hy4-flash</code>）</td></tr>
+<tr><td>链路仍通</td><td><code>node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env</code></td><td>P0-4 <code>verdict=OK</code>、P0-5 <code>created=3 / source:'ai' / 审计 1</code></td></tr>
+<tr><td>仓库里无 key</td><td><code>git grep -n 'sk-' -- ':!*.md'</code>（或 <code>find_hunyuan_env_20270102.mjs</code>）</td><td>0 命中（除文档示例/占位）</td></tr>
+</tbody></table>
+<p class="quote">⚠️ 两个别踩的坑：① 验证命令里的 <code>&lt;旧key&gt;</code> 用完就替换成变量，别把整串写进 shell 历史/聊天；② 删 key 走「禁用 → 删除」两步，别直接删——万一某个定时任务还在用，你还有 10 分钟改配置。</p>
+<h2 id="section-22">5.5 顺带一提：%TEMP%\hun.env 的收尾</h2>
+<p>轮换完成后，<code>hun.env</code> 里应只剩新 key；之前为真冒烟写入的旧值已在 16:03 后换回占位串。</p>
+<p>建议每季度在 TokenHub 控制台做一次「创建新 key → 禁用旧 key → 观察一周 → 删除旧 key」。</p>
+<h1 id="section-23">六、待确认（等用户拍板）</h1>
+<table>
+<thead><tr><th>编号</th><th>问题</th><th>请用户回答</th></tr></thead>
+<tbody>
+<tr><td>Q4-a</td><td>落点选哪个</td><td><strong>B（引擎集合 <code>aiCostRecords</code>，推荐）</strong> / A（日志文件） / C（独立 JSONL）</td></tr>
+<tr><td>Q4-b</td><td>是否要在审计 detail 里也带金额</td><td>默认<strong>不带</strong>（保持审计形状稳定）；要带则说明</td></tr>
+<tr><td>Q6-a</td><td>做不做 Q6</td><td>默认<strong>不做</strong>；要做 → 另开任务卡（本文已给方案）</td></tr>
+<tr><td>Q6-b</td><td>若做：并发上限 / 重试次数</td><td>建议 <code>maxConcurrent=2</code>、<code>maxRetries=2</code></td></tr>
+</tbody></table>
+</section>
+</body>
+</html>
