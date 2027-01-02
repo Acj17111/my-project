@@ -257,7 +257,7 @@ code {
 <table>
 <thead><tr><th>#</th><th>依赖 / 风险</th><th>影响</th><th>等级</th><th>缓解</th></tr></thead>
 <tbody>
-<tr><td>R1</td><td><strong>真实 endpoint + key 未收到</strong>（本轮多轮均只有"要发"表述）</td><td>真冒烟(B3/Q5)无法开始；P0 链整体阻塞</td><td><strong>高</strong></td><td>二选一：① 消息正文贴两行；② 放到 <code>D:/workbuddy/2026-11-13-19-31-51/q5_env.txt</code>；我方随时可续</td></tr>
+<tr><td>R1</td><td><strong>真实 endpoint + key 未收到</strong>（本轮多轮均只有"要发"表述）</td><td>真冒烟(B3/Q5)无法开始；P0 链整体阻塞</td><td><strong>高</strong></td><td>二选一：① 消息正文贴两行；② 放到 <code>D:/workbuddy/2026-11-13-19-31-51/q5_env.txt</code>；我方随时可续。<strong>注（2027-01-02 澄清）：R1 是风险编号，与注入验证 S7、<code>--shared</code> 白名单无关</strong>——S7 查的是「注入 async 却忘声明」的陷阱（当前 PASS）；白名单指 <code>check_script_sideeffects --shared</code> 的 SHARED_ALLOWLIST</td></tr>
 <tr><td>R2</td><td>env 只在交互终端里设，<strong>服务进程读不到</strong>（进程 env 启动时一次性读取）</td><td>体检 CONFIGURED 但 <code>[T5]</code> 日志 0 行 → <code>CONFIGURED_BUT_NO_INJECTION_LOG</code></td><td>中</td><td>必须在同一环境里 <code>start_service.mjs --force</code>；用 <code>--no-call</code> 先验 <code>log.injectLines ≥ 1</code></td></tr>
 <tr><td>R3</td><td>重启后 PID 没变（被「已在运行」分支拦住）</td><td>配置不生效</td><td>中</td><td>重启后核对 <code>service.pid</code> 与 <code>startedAt</code>；不一致就见 <code>service_status</code></td></tr>
 <tr><td>R4</td><td>混元端点鉴权/路径与预期不符（如返回 404/400/非 OpenAI 形状）</td><td>真冒烟失败</td><td>中</td><td>先用 <code>--placeholder</code> 判 <code>REACHED/LINK_FAILED</code>；HTTP 错误消息里带状态码与 200 字响应体，便于定位</td></tr>
