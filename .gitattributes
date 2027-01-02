@@ -136,3 +136,8 @@ scripts/classify_http_errors_20261216.py text eol=lf
 #   若不显式声明，仓库默认 text eol=crlf 会让它被视为「未声明 eol」的文本文件，
 #   check_eol_convention --strict 报 NO_EOL_ATTR，并阻断 doc_trio_publish 的 eol 校验。
 docs/.smoke/push_smoke.log text eol=lf
+
+# 为什么 *.patch 固定 LF（2027-01-02）：
+#   git format-patch 输出给 `git am` 直接应用；CRLF 会让 hunk 行尾不匹配、am 失败。
+#   与 *.diff（text eol=crlf）区分：diff 只是给人看的对比文本，patch 是给 git 吃的。
+*.patch    text eol=lf
