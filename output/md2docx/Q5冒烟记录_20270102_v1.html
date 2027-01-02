@@ -195,9 +195,7 @@ code {
 </li>
 <li><a href="#section-6">四·二、真冒烟结果（2027-01-02 · HTTP 200）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-7">四·二·补、16:03 复跑（全链 P0-1→P0-5，同一把 key）</a><span class="toc-pg">1</span>
-</li>
-<li><a href="#section-8">五、结论与剩余</a><span class="toc-pg">1</span>
+<li><a href="#section-7">五、结论与剩余</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -281,35 +279,22 @@ code {
 <p><strong>失败对照</strong>：<code>401002</code> = Key 与站点不匹配（广州地址要广州 Key）；<code>402xxx</code> = 模型未开通；<code>429xxx</code> = 限流。</p>
 <p><strong>注意</strong>：不要用 <code>--key</code> 去做「校验」（会落到命令行）；校验一律用 <code>--check-only</code>（只读、不回显全文）。</p>
 <h1 id="section-6">四·二、真冒烟结果（2027-01-02 · HTTP 200）</h1>
+<p><strong>两轮全链均 ✓ 通过</strong>（15:40、16:03；模型 <code>hy4-flash</code>，TokenHub 广州，<code>--env-file %TEMP%\hun.env</code>）：</p>
 <table>
-<thead><tr><th>项</th><th>值</th></tr></thead>
+<thead><tr><th>项</th><th>15:40 轮</th><th>16:03 轮</th></tr></thead>
 <tbody>
-<tr><td>模型</td><td><code>hy4-flash</code>（TokenHub 广州）</td></tr>
-<tr><td>P0-4 冒烟</td><td><code>verdict=OK</code>；<code>usage = {input: 142, output: 1340~1544}</code>；<code>cny = ¥0.006243~¥0.007161</code>（≤¥0.05 单次上限）</td></tr>
-<tr><td>P0-5 端点级</td><td><code>generated=true</code>；<code>created=3</code>；<code>source:'ai'</code> 条目 3；审计 <code>BUDGET_ITEM_GENERATED</code> 1 条；审批 200/200/200；meter <code>calls=1 totalCny=¥0.016189~¥0.016927</code>（隔离引擎，未写线上库）</td></tr>
-<tr><td>结论</td><td><strong>✓ 全部通过</strong>（连续 2 次运行均通过）</td></tr>
+<tr><td>P0-2 重启 PID</td><td>—</td><td>20700</td></tr>
+<tr><td>P0-3 注入日志</td><td><code>injectLines=1</code></td><td><code>injectLines=1</code></td></tr>
+<tr><td><strong>P0-4 冒烟</strong></td><td><code>verdict=OK</code>；<code>usage={142, 1340~1544}</code>；<code>cny=¥0.006243~¥0.007161</code></td><td><code>verdict=OK</code>；<code>usage={142, 1652}</code>；<code>cny=¥0.007647</code></td></tr>
+<tr><td><strong>P0-5 端点级</strong></td><td><code>generated=true；created=3；source:'ai' 3；审计 1；审批 200/200/200；meter ¥0.016189~¥0.016927</code></td><td><code>generated=true；created=3；source:'ai' 3；审计 1；审批 200/200/200；meter ¥0.020276</code></td></tr>
+<tr><td>结论</td><td>✓ 全部通过</td><td>✓ 全部通过（退出码 0）</td></tr>
 </tbody></table>
-<p><strong>关键发现（本轮）</strong>：</p>
-<ul><li><code>hy4</code> 生成 1-3 条候选需要 ~46s 太慢，P0-4/P0-5 的 60s 超时卡在边界 → <strong>改用 <code>hy4-flash</code></strong>（7~10s），</li></ul>
-<p>稳定通过；</p>
-<ul><li>修了 P0 脚本两处 bug：P0-4/P0-5 的 <code>model</code> 从 <code>process.env</code> 读（<code>--env-file</code> 时为空 → 用了</li></ul>
-<p>默认 <code>hunyuan-turbo</code> → TokenHub 400 <code>400004</code>）；改为从 <code>src.model</code> 传。</p>
-<h1 id="section-7">四·二·补、16:03 复跑（全链 P0-1→P0-5，同一把 key）</h1>
-<table>
-<thead><tr><th>项</th><th>值</th></tr></thead>
-<tbody>
-<tr><td>env 来源</td><td><code>%TEMP%\hun.env</code>（<code>--env-file</code>，不碰 <code>q5_env.txt</code>）；<code>ENDPOINT SET(len=52)</code>、<code>API_KEY SET(len=51)</code>（不回显）</td></tr>
-<tr><td>模型</td><td><code>hy4-flash</code>（TokenHub 广州）</td></tr>
-<tr><td>P0-2 重启</td><td>新 <strong>PID=20700</strong></td></tr>
-<tr><td>P0-3 注入日志</td><td><code>injectLines=1；[T5] 混元注入：已注入（async:true）</code></td></tr>
-<tr><td>P0-4 冒烟</td><td><code>verdict=OK；usage={"input":142,"output":1652}；cny=¥0.007647</code>（≤¥0.05）</td></tr>
-<tr><td>P0-5 端点级</td><td><code>status=200；generated=true；created=3；source:'ai' 条目=3；审计 BUDGET_ITEM_GENERATED=1；审批=200/200/200；meter calls=1 totalCny=¥0.020276</code>（隔离引擎）</td></tr>
-<tr><td>结论</td><td><strong>✓ 全部通过</strong>（退出码 0）</td></tr>
-<tr><td>与 15:40 对比</td><td>output 有波动（1340~1544 → 1652）、input 稳定 142、费用同量级；两轮均 ✓</td></tr>
-</tbody></table>
-<p><strong>安全收尾（跑完立刻做）</strong>：<code>hun.env</code> 换回占位串（<code>--check-only</code> → ✗ 占位 exit 3）；<code>--force</code> 重启清内存（新 <strong>PID 1292</strong>，<code>[T5]</code> <strong>0 行</strong>）；删 <code>hun.env.bak</code>；4174 健康 UP（archives 929）；真 key 不在任何文件/进程里。</p>
-<p class="quote">复跑详情见独立留档 <code>docs/Q5全链验证记录_20270102_v1.md</code>（内容已并入本节）。</p>
-<h1 id="section-8">五、结论与剩余</h1>
+<ul><li>费用均在上限内：单次 ≤ ¥0.05、每份 ≤ ¥0.30、月度 ≤ ¥3,000（P2-4 定稿口径）。</li><li><code>hy4</code> 慢（~46s，卡 60s 超时边界）→ <strong>改用 <code>hy4-flash</code>（7~10s）</strong>。</li><li>修了 P0 脚本两处 model 传参 bug（P0-4 打印 / P0-5 <code>runP05</code> 从 <code>process.env</code> 读 → <code>--env-file</code> 时落到</li></ul>
+<p>默认 <code>hunyuan-turbo</code> → TokenHub 400 <code>400004</code>）；改传 <code>src.model</code>。</p>
+<ul><li><strong>安全收尾</strong>：<code>hun.env</code> 换回占位串（<code>--check-only</code> → ✗ 占位 exit 3）；<code>--force</code> 重启清内存</li></ul>
+<p>（新 <strong>PID 1292</strong>，<code>[T5]</code> <strong>0 行</strong>）；删 <code>hun.env.bak</code>；4174 健康 UP（archives 929）；</p>
+<p>真 key 不在任何文件/进程里。</p>
+<h1 id="section-7">五、结论与剩余</h1>
 <ul><li><strong>Q5 结论（已更新 2027-01-02 16:03）</strong>：<strong>真冒烟已通过</strong> —— 真实调用 1 次成功（<code>hy4-flash</code>；</li></ul>
 <p><code>usage={142,1340~1652}</code>、<code>cny=¥0.0062~0.0076</code>，≤¥0.05）；P0-5 端点级 `created=3 / source:'ai' 3 /</p>
 <p>审计 1`；<strong>连续 2 轮全链 ✓ 全部通过</strong>（15:40、16:03）。早前「无凭据、零调用」的状态只适用于</p>

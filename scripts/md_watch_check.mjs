@@ -369,7 +369,11 @@ function changedMd() {
   };
   const a = run(['diff', 'HEAD', '--name-only', '--', 'docs']);
   const b = run(['ls-files', '--others', '--exclude-standard', '--', 'docs']);
-  return [...new Set([...a, ...b])];
+  // 删除（或改名）的 md：git diff --name-only 仍会列出它，但工作区已无该文件 →
+  // 读它会 ENOENT（2027-01-02 实测，删掉 docs/Q5全链验证记录 后 md_watch 报错）。
+  // 这里按「工作区是否存在」过滤：已删的不参与体检（没有内容可检）。
+  const exists = (f) => { try { return fs.existsSync(path.join(ROOT, f)); } catch { return false; } };
+  return [...new Set([...a, ...b])].filter(exists);
 }
 
 function allMd() {
