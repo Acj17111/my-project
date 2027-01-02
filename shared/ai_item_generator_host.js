@@ -107,6 +107,220 @@ export function isGeneratorInjected(engine) {
 }
 
 /** 默认导出（便于 `import Host from '...'`）——只做聚合，不含状态 */
+
+/* ============================================================================
+ * 方案 B 骨架：凭据托管 + 费用计量（不接真实凭据、不发起调用）
+ *   依据 docs/任务卡_S3_宿主侧混元注入_20270102_v1.md 与 P2-2/P2-4 口径。
+ *   本机目前没有真实凭据（2027-01-02 全仓搜 API_KEY/SecretId/TENCENTCLOUD 0 命中），
+ *   故这里只落「可测试的骨架」：凭据从调用方传入的 env/credentials 读（**不读 process.env**），
+ *   费用按 P2-2 单价与 P2-4 三级上限计（单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000），
+ *   超限 → 抛 T5_LIMIT_*（不回退、不自动降级）；真实调用仍由调用方传 callFn。
+ * ========================================================================== */
+
+/** P2-4 口径的预算上限（CNY）——与 docs/T5_P2-2_确认邮件_README_20261231_v1.md 一致 */
+export const T5_BUDGET_LIMITS = Object.freeze({
+  perCallCny: 0.05,
+  perBookCny: 0.30,
+  perMonthCny: 3000,
+});
+
+/** P2-2 降单价后的计费口径（CNY per 1K tokens） */
+export const T5_TOKEN_PRICES = Object.freeze({
+  inputPerKtokens: 0.0015,
+  outputPerKtokens: 0.0045,
+});
+
+/** 凭据/计量错误码 */
+export const T5_METER_ERRORS = Object.freeze({
+  NO_CREDENTIALS: 'T5_NO_CREDENTIALS',
+  BAD_CREDENTIALS: 'T5_BAD_CREDENTIALS',
+  NOT_CONFIGURED: 'T5_NOT_CONFIGURED',
+  LIMIT_PER_CALL: 'T5_LIMIT_PER_CALL',
+  LIMIT_PER_BOOK: 'T5_LIMIT_PER_BOOK',
+  LIMIT_PER_MONTH: 'T5_LIMIT_PER_MONTH',
+});
+
+/** 默认环境变量名（缺省约定；只在调用方传入 env 对象时生效，本模块不读 process.env） */
+export const HUNYUAN_ENV_NAMES = Object.freeze({
+  apiKey: 'HUNYUAN_API_KEY',
+  secretId: 'HUNYUAN_SECRET_ID',
+  secretKey: 'HUNYUAN_SECRET_KEY',
+  endpoint: 'HUNYUAN_ENDPOINT',
+});
+
+/**
+ * 从调用方传入的 env 对象读取混元凭据（**不读 process.env**）。
+ *
+ * @param {object} [env] 调用方显式传入的 env 对象（如 `{ ...process.env }` 或测试夹具）
+ * @param {{names?:object}} [opts]
+ * @returns {{credentials:object|null, missing:string[]}}
+ */
+export function readHunyuanCredentials(env, opts = {}) {
+  if (!env || typeof env !== 'object') {
+    return { credentials: null, missing: ['env'] };
+  }
+  const names = { ...HUNYUAN_ENV_NAMES, ...((opts && opts.names) || {}) };
+  const got = {};
+  const missing = [];
+  for (const k of ['apiKey', 'secretId', 'secretKey', 'endpoint']) {
+    const key = names[k];
+    const val = env[key];
+    if (typeof val === 'string' && val.trim()) got[k] = val;
+    else missing.push(key);
+  }
+  const hasKey = !!got.apiKey;
+  const hasPair = !!(got.secretId && got.secretKey);
+  if (!hasKey && !hasPair) return { credentials: null, missing };
+  return { credentials: got, missing };
+}
+
+/** 校验凭据形状（不发起调用） */
+export function validateCredentials(credentials) {
+  if (!credentials || typeof credentials !== 'object' || Array.isArray(credentials)) {
+    return { ok: false, reason: T5_METER_ERRORS.BAD_CREDENTIALS };
+  }
+  if (Object.keys(credentials).length === 0) return { ok: false, reason: T5_METER_ERRORS.BAD_CREDENTIALS };
+  return { ok: true, reason: 'OK' };
+}
+
+/** 按 token 数算本次调用金额（CNY） */
+export function computeCallCost(tokens, prices = T5_TOKEN_PRICES) {
+  const tin = Math.max(0, Math.floor(Number((tokens && tokens.input) || 0)));
+  const tout = Math.max(0, Math.floor(Number((tokens && tokens.output) || 0)));
+  const pIn = Number((prices && prices.inputPerKtokens) ?? T5_TOKEN_PRICES.inputPerKtokens);
+  const pOut = Number((prices && prices.outputPerKtokens) ?? T5_TOKEN_PRICES.outputPerKtokens);
+  const cny = (tin / 1000) * pIn + (tout / 1000) * pOut;
+  return { tokens: { input: tin, output: tout }, cny: Math.round(cny * 1e6) / 1e6 };
+}
+
+/**
+ * 费用计量器（纯内存；宿主持有并注入；**不落盘**）。
+ * 三级上限：单次 ≤ perCallCny、每份书累计 ≤ perBookCny、月度累计 ≤ perMonthCny。
+ * 超限 → record 返回 {ok:false, reason}；不回退、不自动降级。
+ */
+export function createCostMeter(opts = {}) {
+  const limits = { ...T5_BUDGET_LIMITS, ...(opts.limits || {}) };
+  const prices = { ...T5_TOKEN_PRICES, ...(opts.prices || {}) };
+  const byBook = new Map();
+  const byMonth = new Map();
+  let calls = 0;
+  let totalCny = 0;
+
+  return {
+    limits,
+    prices,
+    /** 超限检查（不记账） */
+    exceed({ bookId, monthKey, cny } = {}) {
+      const EPS = 1e-9; // 浮点容差：0.05×6 累加会出现 0.30000000000000004
+      const c = Number(cny) || 0;
+      if (c > limits.perCallCny + EPS) return { ok: false, reason: T5_METER_ERRORS.LIMIT_PER_CALL, limit: limits.perCallCny, value: c };
+      const bk = String(bookId || '');
+      if (bk && (byBook.get(bk) || 0) + c > limits.perBookCny + EPS) {
+        return { ok: false, reason: T5_METER_ERRORS.LIMIT_PER_BOOK, limit: limits.perBookCny, value: (byBook.get(bk) || 0) + c };
+      }
+      const mk = String(monthKey || '1970-01');
+      if ((byMonth.get(mk) || 0) + c > limits.perMonthCny + EPS) {
+        return { ok: false, reason: T5_METER_ERRORS.LIMIT_PER_MONTH, limit: limits.perMonthCny, value: (byMonth.get(mk) || 0) + c };
+      }
+      return { ok: true, reason: 'OK' };
+    },
+    /** 记一笔（超限则不记，返回 ok:false） */
+    record({ bookId, monthKey, tokens, cny } = {}) {
+      const cost = cny != null ? Number(cny) : computeCallCost(tokens, prices).cny;
+      const ex = this.exceed({ bookId, monthKey, cny: cost });
+      if (!ex.ok) return { ok: false, reason: ex.reason, cny: cost };
+      const bk = String(bookId || '');
+      const mk = String(monthKey || '1970-01');
+      byBook.set(bk, (byBook.get(bk) || 0) + cost);
+      byMonth.set(mk, (byMonth.get(mk) || 0) + cost);
+      calls += 1;
+      totalCny += cost;
+      return { ok: true, reason: 'OK', cny: cost };
+    },
+    /** 只读快照 */
+    snapshot() {
+      return {
+        limits,
+        calls,
+        totalCny: Math.round(totalCny * 1e6) / 1e6,
+        byBook: [...byBook.entries()].map(([k, v]) => [k, Math.round(v * 1e6) / 1e6]),
+        byMonth: [...byMonth.entries()].map(([k, v]) => [k, Math.round(v * 1e6) / 1e6]),
+      };
+    },
+    reset() { byBook.clear(); byMonth.clear(); calls = 0; totalCny = 0; },
+  };
+}
+
+/**
+ * 把「本次调用 usage」的金额判定与记账分开（供宿主在 callFn 返回后调用）：
+ *   · 单次上限永远按本次金额判（不管之前累计多少）；
+ *   · 每份/月度上限按累计判；
+ *   · 超限返回 { ok:false, reason }，此时不记账。
+ */
+export function recordUsage(meter, { bookId, monthKey, tokens, cny } = {}) {
+  return meter.record({ bookId, monthKey, tokens, cny });
+}
+
+/**
+ * 把「凭据 + 计量 + 调用实现」合成一个可注入生成器（方案 B 接线骨架）。
+ * 本函数不发起任何网络调用：必须传 callFn（真实接入由宿主提供；测试用 mock）。
+ * 调用前先查已用额度，调用后按 usage.tokens 记账；超限 → 抛 T5_LIMIT_*。
+ *
+ * @param {object} opts
+ * @param {object} [opts.credentials] 凭据（闭包自带）
+ * @param {object} [opts.env]         或传 env 对象（readHunyuanCredentials 读）
+ * @param {Function} [opts.callFn]    (payload, meta) => Promise<candidates[] | {candidates, usage}>
+ * @param {object} [opts.meter]       createCostMeter() 返回的计量器
+ * @param {Function} [opts.onCall]    (record) => void
+ * @param {string} [opts.monthKey]    YYYY-MM
+ * @returns {(maskedContext:object) => Promise<object[]>}
+ */
+export function createMeteredHunyuanGenerator(opts = {}) {
+  const o = opts || {};
+  let cred = o.credentials;
+  if (!cred && o.env) cred = readHunyuanCredentials(o.env).credentials;
+  const meter = o.meter || createCostMeter();
+  const callFn = o.callFn;
+  const onCall = typeof o.onCall === 'function' ? o.onCall : null;
+  const monthKey = o.monthKey || '1970-01';
+
+  return async function meteredHunyuanGenerator(maskedContext) {
+    if (!validateCredentials(cred).ok) {
+      const err = new Error(T5_METER_ERRORS.NO_CREDENTIALS);
+      err.code = T5_METER_ERRORS.NO_CREDENTIALS;
+      throw err;
+    }
+    if (typeof callFn !== 'function') {
+      const err = new Error(T5_METER_ERRORS.NOT_CONFIGURED);
+      err.code = T5_METER_ERRORS.NOT_CONFIGURED;
+      throw err;
+    }
+    const pre = meter.exceed({ bookId: maskedContext && maskedContext.bookId, monthKey, cny: 0 });
+    if (!pre.ok) {
+      const err = new Error(pre.reason);
+      err.code = pre.reason;
+      throw err;
+    }
+    const res = await callFn({ context: maskedContext, credentials: cred }, { credentials: cred });
+    const candidates = Array.isArray(res) ? res : (res && Array.isArray(res.candidates) ? res.candidates : null);
+    if (!candidates) {
+      const err = new Error(T5_METER_ERRORS.NOT_CONFIGURED);
+      err.code = T5_METER_ERRORS.NOT_CONFIGURED;
+      throw err;
+    }
+    const usage = (res && res.usage) || {};
+    const rec = meter.record({ bookId: maskedContext && maskedContext.bookId, monthKey, tokens: usage });
+    if (!rec.ok) {
+      const err = new Error(rec.reason);
+      err.code = rec.reason;
+      throw err;
+    }
+    if (onCall) onCall({ bookId: maskedContext && maskedContext.bookId, monthKey, tokens: usage, cny: rec.cny });
+    return candidates;
+  };
+}
+
+/** 默认导出（聚合；放在文件末尾，避免引用尚未初始化的常量） */
 export default {
   HUNYUAN_ERRORS,
   HUNYUAN_DEFAULT_MODEL,
@@ -114,4 +328,14 @@ export default {
   createHunyuanGenerator,
   createMockGenerator,
   isGeneratorInjected,
+  T5_BUDGET_LIMITS,
+  T5_TOKEN_PRICES,
+  T5_METER_ERRORS,
+  HUNYUAN_ENV_NAMES,
+  readHunyuanCredentials,
+  validateCredentials,
+  computeCallCost,
+  createCostMeter,
+  recordUsage,
+  createMeteredHunyuanGenerator,
 };
