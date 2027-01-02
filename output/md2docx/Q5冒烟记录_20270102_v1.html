@@ -195,7 +195,9 @@ code {
 </li>
 <li><a href="#section-6">四·二、真冒烟结果（2027-01-02 · HTTP 200）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-7">五、结论与剩余</a><span class="toc-pg">1</span>
+<li><a href="#section-7">四·二·补、16:03 复跑（全链 P0-1→P0-5，同一把 key）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">五、结论与剩余</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -292,12 +294,29 @@ code {
 <p>稳定通过；</p>
 <ul><li>修了 P0 脚本两处 bug：P0-4/P0-5 的 <code>model</code> 从 <code>process.env</code> 读（<code>--env-file</code> 时为空 → 用了</li></ul>
 <p>默认 <code>hunyuan-turbo</code> → TokenHub 400 <code>400004</code>）；改为从 <code>src.model</code> 传。</p>
-<h1 id="section-7">五、结论与剩余</h1>
-<ul><li><strong>Q5 这一步的结论</strong>：接线是通的，但<strong>本机还没有真实凭据</strong> → 注入保持关闭、零真实调用；</li></ul>
-<p>这证明「env 不齐 → 不注入 → 不偷偷花钱」这条默认关路径是对的。</p>
-<ul><li><strong>要到「真冒烟」还差</strong>：把 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 配到宿主 env（部署平台</li></ul>
-<p>secret / 启动脚本）→ 重启（日志应出现 <code>[T5] 混元注入：已注入（async:true）</code>）→ 再用一条</p>
-<p><code>llm:true</code> 请求打一次，核对 usage 与记账（单次 ≤¥0.05、每份 ≤¥0.30，P2-4 定稿口径）。</p>
+<h1 id="section-7">四·二·补、16:03 复跑（全链 P0-1→P0-5，同一把 key）</h1>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>env 来源</td><td><code>%TEMP%\hun.env</code>（<code>--env-file</code>，不碰 <code>q5_env.txt</code>）；<code>ENDPOINT SET(len=52)</code>、<code>API_KEY SET(len=51)</code>（不回显）</td></tr>
+<tr><td>模型</td><td><code>hy4-flash</code>（TokenHub 广州）</td></tr>
+<tr><td>P0-2 重启</td><td>新 <strong>PID=20700</strong></td></tr>
+<tr><td>P0-3 注入日志</td><td><code>injectLines=1；[T5] 混元注入：已注入（async:true）</code></td></tr>
+<tr><td>P0-4 冒烟</td><td><code>verdict=OK；usage={"input":142,"output":1652}；cny=¥0.007647</code>（≤¥0.05）</td></tr>
+<tr><td>P0-5 端点级</td><td><code>status=200；generated=true；created=3；source:'ai' 条目=3；审计 BUDGET_ITEM_GENERATED=1；审批=200/200/200；meter calls=1 totalCny=¥0.020276</code>（隔离引擎）</td></tr>
+<tr><td>结论</td><td><strong>✓ 全部通过</strong>（退出码 0）</td></tr>
+<tr><td>与 15:40 对比</td><td>output 有波动（1340~1544 → 1652）、input 稳定 142、费用同量级；两轮均 ✓</td></tr>
+</tbody></table>
+<p><strong>安全收尾（跑完立刻做）</strong>：<code>hun.env</code> 换回占位串（<code>--check-only</code> → ✗ 占位 exit 3）；<code>--force</code> 重启清内存（新 <strong>PID 1292</strong>，<code>[T5]</code> <strong>0 行</strong>）；删 <code>hun.env.bak</code>；4174 健康 UP（archives 929）；真 key 不在任何文件/进程里。</p>
+<p class="quote">复跑详情见独立留档 <code>docs/Q5全链验证记录_20270102_v1.md</code>（内容已并入本节）。</p>
+<h1 id="section-8">五、结论与剩余</h1>
+<ul><li><strong>Q5 结论（已更新 2027-01-02 16:03）</strong>：<strong>真冒烟已通过</strong> —— 真实调用 1 次成功（<code>hy4-flash</code>；</li></ul>
+<p><code>usage={142,1340~1652}</code>、<code>cny=¥0.0062~0.0076</code>，≤¥0.05）；P0-5 端点级 `created=3 / source:'ai' 3 /</p>
+<p>审计 1`；<strong>连续 2 轮全链 ✓ 全部通过</strong>（15:40、16:03）。早前「无凭据、零调用」的状态只适用于</p>
+<p>最开始的体检轮（见 §一~§三）。</p>
+<ul><li><strong>怎么复现</strong>：<code>%TEMP%\hun.env</code> 三行（ENDPOINT / API_KEY / MODEL=hy4-flash）→</li></ul>
+<p><code>node scripts/t5_p0_run_20270102.mjs --env-file "%TEMP%\hun.env"</code>；跑完把 key 换回占位串并</p>
+<p><code>--force</code> 重启（清进程内存）。</p>
 <ul><li>冒烟命令：<code>node scripts/smoke_hunyuan_q5_20270102.mjs</code>（体检）、<code>--engine</code>（隔离演示）、</li></ul>
 <p><code>--require-configured</code>（未配置退出码 3）。</p>
 <ul><li>真冒烟命令：<code>node scripts/smoke_hunyuan_q5_real_20270102.mjs --placeholder</code>（占位 key 只验证链路，</li></ul>
