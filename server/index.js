@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { OpsEngine } from '../shared/engine.js';
 import { CloudStore } from '../shared/cloud_store.js';
 import { tokenCandidates, SESSION_COOKIE } from '../shared/auth.js';
+import { readHunyuanCredentials } from '../shared/ai_item_generator_host.js';
+import { createHunyuanFetchCallFn } from './hunyuan_fetch_adapter.mjs';
+import * as aiGenHost from '../shared/ai_item_generator_host.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC_DIR = path.resolve(ROOT, 'public');
@@ -267,6 +270,63 @@ export async function createEngine({ logger = console, env = process.env } = {})
 }
 
 /**
+ * T5 宿主侧混元注入（真实 fetch 适配器接线）—— 宿主进程启动时调用。
+ *
+ * 【为什么放在 server 层】
+ *   · `shared/` 只读库铁律：不得 import 网络模块、不得读 process.env；
+ *   · 真正的 fetch 与 env 读取只能发生在宿主进程（server/）；
+ *   · 凭据仍由 `shared/ai_item_generator_host.js` 的 readHunyuanCredentials 从**传入的 env**
+ *     读，不硬编码、不落盘。
+ *
+ * 【何时注入 / 何时不注入（默认关，不破坏现有行为）】
+ *   · env 里同时有 HUNYUAN_ENDPOINT 且有 HUNYUAN_API_KEY（或 HUNYUAN_SECRET_ID+SECRET_KEY）
+ *     → 注入 `createHunyuanGeneratorFromEnv(...)` 生成器（async:true）；
+ *   · 否则 → 不注入（`getAiItemGenerator()` 仍为 null，llm:true 请求仍走 NO_GENERATOR fail-closed）。
+ *
+ * @param {object} engine OpsEngine 实例
+ * @param {{env?:object, fetchFn?:Function, logger?:object}} [opts]
+ * @returns {{injected:boolean, reason:string, missing?:string[]}}
+ */
+export function applyHunyuanInjectionFromEnv(engine, opts = {}, hostMod = null) {
+  const o = opts || {};
+  const env = o.env || {};
+  const logger = o.logger || console;
+  if (!engine || typeof engine.setAiItemGenerator !== 'function') {
+    return { injected: false, reason: 'NO_ENGINE' };
+  }
+  const host = hostMod || aiGenHost;
+  const got = host.readHunyuanCredentials(env);
+  const endpoint = typeof env.HUNYUAN_ENDPOINT === 'string' ? env.HUNYUAN_ENDPOINT.trim() : '';
+  // 没凭据或没端点 → 不注入（默认关；不打印凭据内容）
+  if (!got.credentials || !endpoint) {
+    const missing = got.missing ? got.missing.slice() : [];
+    if (!endpoint && !missing.includes('HUNYUAN_ENDPOINT')) missing.push('HUNYUAN_ENDPOINT');
+    return { injected: false, reason: 'NOT_CONFIGURED', missing };
+  }
+  const fetchFn = typeof o.fetchFn === 'function' ? o.fetchFn : globalThis.fetch;
+  const callFn = createHunyuanFetchCallFn({ endpoint, fetchFn, timeoutMs: o.timeoutMs, model: o.model });
+  const createMeteredHunyuanGenerator = host.createMeteredHunyuanGenerator;
+  const HUNYUAN_ENV_NAMES = host.HUNYUAN_ENV_NAMES || { apiKey: 'HUNYUAN_API_KEY', secretId: 'HUNYUAN_SECRET_ID', secretKey: 'HUNYUAN_SECRET_KEY' };
+  const names = HUNYUAN_ENV_NAMES;
+  const credentials = {
+    apiKey: typeof env[names.apiKey] === 'string' ? env[names.apiKey].trim() : '',
+    secretId: typeof env[names.secretId] === 'string' ? env[names.secretId].trim() : '',
+    secretKey: typeof env[names.secretKey] === 'string' ? env[names.secretKey].trim() : '',
+  };
+  const gen = createMeteredHunyuanGenerator({
+    credentials,
+    callFn,
+    meter: o.meter,
+    onCall: o.onCall,
+    model: o.model,
+    monthKey: typeof o.monthKey === 'function' ? o.monthKey : () => new Date().toISOString().slice(0, 7),
+  });
+  const r = engine.setAiItemGenerator(gen, { async: true });
+  logger.log(`[T5] 混元注入：${r && r.ok ? '已注入（async:true）' : '失败 ' + JSON.stringify(r)}`);
+  return { injected: !!(r && r.ok), reason: (r && r.reason) || 'UNKNOWN', async: !!(r && r.async) };
+}
+
+/**
  * AI 资料员定时工作流调度器。
  *
  * ## 为什么用 setInterval 而不是 cron
@@ -517,6 +577,8 @@ export function reportStoreMatrix(store, logger = console) {
 // 需要只开回环时可显式 HOST=127.0.0.1 npm start。
 export function start({ port = Number(process.env.PORT) || 4174, host = process.env.HOST || '0.0.0.0', engine, storeMode } = {}) {
   const appEngine = engine || new OpsEngine();
+  // T5：宿主启动时尝试注入混元生成器（默认关：env 不全时什么都不做，不改变现有行为）
+  try { applyHunyuanInjectionFromEnv(appEngine, { env: process.env }); } catch (e) { console.error('[T5] 混元注入失败（不影响启动）：' + (e && e.message)); }
   const mode = storeMode || (appEngine.store && appEngine.store.mode) || 'file';
   // 回收站保留期清理：已删超过 N 天（默认 90）的档案物理清除。
   //

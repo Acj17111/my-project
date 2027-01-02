@@ -261,9 +261,27 @@ export function recordUsage(meter, { bookId, monthKey, tokens, cny } = {}) {
   return meter.record({ bookId, monthKey, tokens, cny });
 }
 
+/** 取 maskedContext 里的书号（maskedContext.bookId 或 maskedContext.book.id） */
+export function pickBookId(maskedContext) {
+  const c = maskedContext || {};
+  if (typeof c.bookId === 'string' && c.bookId) return c.bookId;
+  if (c.book && typeof c.book.id === 'string' && c.book.id) return c.book.id;
+  return '';
+}
+
 /**
  * 把「凭据 + 计量 + 调用实现」合成一个可注入生成器（方案 B 接线骨架）。
- * 本函数不发起任何网络调用：必须传 callFn（真实接入由宿主提供；测试用 mock）。
+ *
+ * 【真实接线的分工（2027-01-02 调整）】
+ *   · 本模块是**只读库**：不 import 网络模块、不读 process.env、不取全局 fetch；
+ *     `--shared` 副作用检查下必须判「只读库模块」。
+ *   · 真实联网的 fetch 适配器在宿主侧：`server/hunyuan_fetch_adapter.mjs`
+ *     的 `createHunyuanFetchCallFn({ endpoint, fetchFn })`（同 callFn 形状：返回 {candidates, usage}）。
+ *   · 宿主把它作为 `callFn` 传进来即可：
+ *       createMeteredHunyuanGenerator({ credentials, callFn: createHunyuanFetchCallFn({...}), meter })
+ *     （server/index.js 的 applyHunyuanInjectionFromEnv 已按此接线）。
+ *   · 不传 callFn → 生成器被调用时抛 T5_NOT_CONFIGURED（fail-closed）。
+ *
  * 调用前先查已用额度，调用后按 usage.tokens 记账；超限 → 抛 T5_LIMIT_*。
  *
  * @param {object} opts
@@ -272,7 +290,8 @@ export function recordUsage(meter, { bookId, monthKey, tokens, cny } = {}) {
  * @param {Function} [opts.callFn]    (payload, meta) => Promise<candidates[] | {candidates, usage}>
  * @param {object} [opts.meter]       createCostMeter() 返回的计量器
  * @param {Function} [opts.onCall]    (record) => void
- * @param {string} [opts.monthKey]    YYYY-MM
+ * @param {string|Function} [opts.monthKey] YYYY-MM（或函数 () => 'YYYY-MM'，按月滚动）
+ * @param {string} [opts.model]       模型名（缺省 hunyuan-turbo）
  * @returns {(maskedContext:object) => Promise<object[]>}
  */
 export function createMeteredHunyuanGenerator(opts = {}) {
@@ -280,9 +299,14 @@ export function createMeteredHunyuanGenerator(opts = {}) {
   let cred = o.credentials;
   if (!cred && o.env) cred = readHunyuanCredentials(o.env).credentials;
   const meter = o.meter || createCostMeter();
-  const callFn = o.callFn;
+  const callFn = typeof o.callFn === 'function' ? o.callFn : null;
   const onCall = typeof o.onCall === 'function' ? o.onCall : null;
-  const monthKey = o.monthKey || '1970-01';
+  const monthKeyOpt = o.monthKey;
+  const model = typeof o.model === 'string' && o.model ? o.model : HUNYUAN_DEFAULT_MODEL;
+  const resolveMonthKey = (maskedContext) => {
+    const base = typeof monthKeyOpt === 'function' ? monthKeyOpt(maskedContext) : monthKeyOpt;
+    return String(base || '1970-01');
+  };
 
   return async function meteredHunyuanGenerator(maskedContext) {
     if (!validateCredentials(cred).ok) {
@@ -295,13 +319,15 @@ export function createMeteredHunyuanGenerator(opts = {}) {
       err.code = T5_METER_ERRORS.NOT_CONFIGURED;
       throw err;
     }
-    const pre = meter.exceed({ bookId: maskedContext && maskedContext.bookId, monthKey, cny: 0 });
+    const monthKey = resolveMonthKey(maskedContext);
+    const bookId = pickBookId(maskedContext);
+    const pre = meter.exceed({ bookId, monthKey, cny: 0 });
     if (!pre.ok) {
       const err = new Error(pre.reason);
       err.code = pre.reason;
       throw err;
     }
-    const res = await callFn({ context: maskedContext, credentials: cred }, { credentials: cred });
+    const res = await callFn({ model, context: maskedContext, credentials: cred }, { credentials: cred });
     const candidates = Array.isArray(res) ? res : (res && Array.isArray(res.candidates) ? res.candidates : null);
     if (!candidates) {
       const err = new Error(T5_METER_ERRORS.NOT_CONFIGURED);
@@ -309,13 +335,13 @@ export function createMeteredHunyuanGenerator(opts = {}) {
       throw err;
     }
     const usage = (res && res.usage) || {};
-    const rec = meter.record({ bookId: maskedContext && maskedContext.bookId, monthKey, tokens: usage });
+    const rec = meter.record({ bookId, monthKey, tokens: usage });
     if (!rec.ok) {
       const err = new Error(rec.reason);
       err.code = rec.reason;
       throw err;
     }
-    if (onCall) onCall({ bookId: maskedContext && maskedContext.bookId, monthKey, tokens: usage, cny: rec.cny });
+    if (onCall) onCall({ bookId, monthKey, tokens: usage, cny: rec.cny });
     return candidates;
   };
 }
@@ -337,5 +363,6 @@ export default {
   computeCallCost,
   createCostMeter,
   recordUsage,
+  pickBookId,
   createMeteredHunyuanGenerator,
 };
