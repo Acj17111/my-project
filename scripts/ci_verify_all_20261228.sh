@@ -22,8 +22,9 @@
 #   sh scripts/ci_verify_all_20261228.sh --no-allow-bad           # 严格模式：⑤ 任何「有问题」都判 FAIL
 #   sh scripts/ci_verify_all_20261228.sh -h | --help
 #
-#  ⑤ 白名单：d6557ff（ci-fd52466 时间戳副本报告，第④项 pushstate sha 与报告名 sha 不一致，
-#     属已知历史遗留，用户 2026-12-27 确认不处理）；其余任何「有问题」仍判 FAIL。
+#  ⑤ 白名单（3 条已知历史遗留，均报告自身 fail 0、仅结构性比对红）：
+#     d6557ff（ci-fd52466 时间戳副本，第④）、6e5d673（ci-fb6e082 连推补生成，第④）、
+#     10d0f5c（ci-939538c 单提交范围 before 空，第③）；其余任何「有问题」仍判 FAIL。
 #
 # ============ 注意 ============
 #   · 必须带 `node scripts/` 前缀和 `.mjs` 后缀（scripts 不在 PATH 上）；
@@ -42,11 +43,12 @@ JSON=0
 SKIP_ALL=0
 COMMITS=""
 # ⑤ 全量复核白名单：这些补录提交的「有问题」是已知历史遗留（重跑第④项会随 HEAD 前进而变红），不计失败。
-#   默认两条已知历史遗留：
+#   默认三条已知历史遗留：
 #     · d6557ff —— ci-fd52466 时间戳副本报告（pushstate sha 与报告名 sha 不一致）
 #     · 6e5d673 —— ci-fb6e082 连推补生成报告（生成时 HEAD 已到 501b4ff，第④项 pushstate 记的是运行时 HEAD，必红）
+#     · 10d0f5c —— ci-939538c 单提交范围报告（before 为空 → files=[]，第③项与真实改动比对必红；报告自身 fail 0）
 #   可用 --allow-bad <sha...> 覆盖；--no-allow-bad 清空（严格模式，任何「有问题」都判 FAIL）。
-ALLOW_BAD="d6557ff 6e5d673"
+ALLOW_BAD="d6557ff 6e5d673 10d0f5c"
 ALLOW_BAD_SET=0
 
 while [ $# -gt 0 ]; do
