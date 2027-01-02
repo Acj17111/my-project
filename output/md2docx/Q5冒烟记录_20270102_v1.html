@@ -193,7 +193,9 @@ code {
 </li>
 <li><a href="#section-5">四·补、真 key 到手后的执行步骤（2027-01-02 补）</a><span class="toc-pg">1</span>
 </li>
-<li><a href="#section-6">五、结论与剩余</a><span class="toc-pg">1</span>
+<li><a href="#section-6">四·二、真冒烟结果（2027-01-02 · HTTP 200）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">五、结论与剩余</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -206,7 +208,7 @@ code {
 <tr><td>主题</td><td>Q5 冒烟：按定稿的 Q1/Q3 口径，体检 env → 重启宿主 → 验证「注入开关默认关」</td></tr>
 <tr><td>依据</td><td><code>docs/真实fetch适配器_20270102_v1.md</code>（Q5）、<code>docs/Q1Q3定稿确认稿_20270102_v1.md</code>（4 条定稿）</td></tr>
 <tr><td>结论</td><td><strong>本机 env 未配置 → 不会注入、零真实调用</strong>（默认关，符合预期）；重启后服务健康；隔离引擎验证「env 齐备时注入成功」</td></tr>
-<tr><td>真实调用</td><td><strong>0 次</strong>（未产生任何费用；无真实凭据）</td></tr>
+<tr><td>真实调用</td><td><strong>1 次成功</strong>（P0-4，hy4-flash；usage input 142 / output 1340-1544；¥0.006243～¥0.007161，≤¥0.05）；另有 1 次 P0-5 端点级调用（隔离引擎，created=3，¥0.016189～¥0.016927）</td></tr>
 <tr><td>离线验证</td><td>见第四节：本地 HTTP 假端点 + 真 fetch，6/6 通过（不碰真实地址）</td></tr>
 <tr><td>本次提交</td><td>见 <code>git log -1</code>（提交信息：<code>docs(t5): Q5 冒烟记录</code>）</td></tr>
 </tbody></table>
@@ -276,7 +278,21 @@ code {
 </tbody></table>
 <p><strong>失败对照</strong>：<code>401002</code> = Key 与站点不匹配（广州地址要广州 Key）；<code>402xxx</code> = 模型未开通；<code>429xxx</code> = 限流。</p>
 <p><strong>注意</strong>：不要用 <code>--key</code> 去做「校验」（会落到命令行）；校验一律用 <code>--check-only</code>（只读、不回显全文）。</p>
-<h1 id="section-6">五、结论与剩余</h1>
+<h1 id="section-6">四·二、真冒烟结果（2027-01-02 · HTTP 200）</h1>
+<table>
+<thead><tr><th>项</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>模型</td><td><code>hy4-flash</code>（TokenHub 广州）</td></tr>
+<tr><td>P0-4 冒烟</td><td><code>verdict=OK</code>；<code>usage = {input: 142, output: 1340~1544}</code>；<code>cny = ¥0.006243~¥0.007161</code>（≤¥0.05 单次上限）</td></tr>
+<tr><td>P0-5 端点级</td><td><code>generated=true</code>；<code>created=3</code>；<code>source:'ai'</code> 条目 3；审计 <code>BUDGET_ITEM_GENERATED</code> 1 条；审批 200/200/200；meter <code>calls=1 totalCny=¥0.016189~¥0.016927</code>（隔离引擎，未写线上库）</td></tr>
+<tr><td>结论</td><td><strong>✓ 全部通过</strong>（连续 2 次运行均通过）</td></tr>
+</tbody></table>
+<p><strong>关键发现（本轮）</strong>：</p>
+<ul><li><code>hy4</code> 生成 1-3 条候选需要 ~46s 太慢，P0-4/P0-5 的 60s 超时卡在边界 → <strong>改用 <code>hy4-flash</code></strong>（7~10s），</li></ul>
+<p>稳定通过；</p>
+<ul><li>修了 P0 脚本两处 bug：P0-4/P0-5 的 <code>model</code> 从 <code>process.env</code> 读（<code>--env-file</code> 时为空 → 用了</li></ul>
+<p>默认 <code>hunyuan-turbo</code> → TokenHub 400 <code>400004</code>）；改为从 <code>src.model</code> 传。</p>
+<h1 id="section-7">五、结论与剩余</h1>
 <ul><li><strong>Q5 这一步的结论</strong>：接线是通的，但<strong>本机还没有真实凭据</strong> → 注入保持关闭、零真实调用；</li></ul>
 <p>这证明「env 不齐 → 不注入 → 不偷偷花钱」这条默认关路径是对的。</p>
 <ul><li><strong>要到「真冒烟」还差</strong>：把 <code>HUNYUAN_ENDPOINT</code> + <code>HUNYUAN_API_KEY</code> 配到宿主 env（部署平台</li></ul>

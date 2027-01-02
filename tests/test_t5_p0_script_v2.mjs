@@ -154,6 +154,18 @@ test('2d · [T5] 注入行在 listening 之前也要认（取 [启动] 与 liste
   fs.rmSync(lp, { force: true });
 });
 
+test('2e · HUNYUAN_MODEL 从 --env-file 传进 P0-4/P0-5（不再落到默认 hunyuan-turbo）', async () => {
+  seedLog(true);
+  const ep = await startLocal(okHandler);
+  const p = path.join(SANDBOX, 'q5_env.txt');
+  fs.writeFileSync(p, `HUNYUAN_ENDPOINT=${ep}\nHUNYUAN_API_KEY=sk-placeholder-q5\nHUNYUAN_MODEL=hy4-flash\n`, 'utf8');
+  const r = await run({}, ['--stopped']);
+  assert.equal(r.status, 0);
+  assert.match(r.out, /model=hy4-flash/);
+  assert.doesNotMatch(r.out, /model=hunyuan-turbo/);
+  fs.rmSync(p, { force: true });
+});
+
 test('3 · 只有 endpoint 没有 key → 退出码 3', async () => {
   seedLog(true);
   const r = await run({ HUNYUAN_ENDPOINT: 'https://example.invalid/v1/chat/completions' }, ['--stopped']);

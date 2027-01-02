@@ -196,11 +196,11 @@ async function main() {
   const cnyM = smokeOut.match(/cny\s+¥([0-9.]+)/);
   const verdictM = smokeOut.match(/判定\s+(\S+)/);
   rec('P0-4', '真实冒烟', smoke.status === 0 && verdictM && verdictM[1] === 'OK',
-    smoke.status === 0 ? `verdict=${verdictM ? verdictM[1] : '?'}；model=${(process.env[HUNYUAN_ENV_NAMES.model] || 'hunyuan-turbo').trim()}；usage=${usageM ? usageM[1] : '?'}；cny=¥${cnyM ? cnyM[1] : '?'}；candidates 见输出` : `失败 rc=${smoke.status}：${smokeOut.split('\n').slice(-4).join(' | ').slice(0, 240)}`);
+    smoke.status === 0 ? `verdict=${verdictM ? verdictM[1] : '?'}；model=${(src.model || 'hunyuan-turbo').trim()}；usage=${usageM ? usageM[1] : '?'}；cny=¥${cnyM ? cnyM[1] : '?'}；candidates 见输出` : `失败 rc=${smoke.status}：${smokeOut.split('\n').slice(-4).join(' | ').slice(0, 240)}`);
   if (smoke.status !== 0) { finish(5); return; }
 
   /* ============ P0-5 端点级（隔离引擎 + 真 fetch 生成器） ============ */
-  const p5 = await runP05({ endpoint: src.endpoint, apiKey: src.apiKey });
+  const p5 = await runP05({ endpoint: src.endpoint, apiKey: src.apiKey, model: src.model });
   rec('P0-5', '端点级测试书', p5.ok, p5.detail);
   finish(p5.ok ? 0 : 6);
 }
@@ -209,15 +209,15 @@ async function main() {
  * P0-5：临时 JsonStore 起隔离 OpsEngine（不碰线上 data/store.json），注入 metered 生成器
  * （真实 fetch 适配器），建书 → 三级审批 → items/generate {llm:true}，核对落库与审计。
  */
-async function runP05({ endpoint, apiKey }) {
+async function runP05({ endpoint, apiKey, model: modelIn }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 't5_p0_'));
   try {
     const engine = new OpsEngine({ store: new JsonStore(dir) });
     const meter = createCostMeter();
     // 模型名：HUNYUAN_MODEL（TokenHub 的标识，如 hy4/hy3）缺省 hunyuan-turbo（老平台默认）
-    const model = (process.env[HUNYUAN_ENV_NAMES.model] || '').trim() || 'hunyuan-turbo';
+    const model = (modelIn || '').trim() || 'hunyuan-turbo';
     const callFn = createHunyuanFetchCallFn({ endpoint, fetchFn: globalThis.fetch, model, timeoutMs: 60000 });
-    const gen = createMeteredHunyuanGenerator({ credentials: { apiKey }, callFn, meter, monthKey: () => new Date().toISOString().slice(0, 7) });
+    const gen = createMeteredHunyuanGenerator({ credentials: { apiKey }, callFn, meter, model, monthKey: () => new Date().toISOString().slice(0, 7) });
     const inj = engine.setAiItemGenerator(gen, { async: true });
     if (!inj || !inj.ok) return { ok: false, detail: `注入失败：${JSON.stringify(inj)}` };
 
