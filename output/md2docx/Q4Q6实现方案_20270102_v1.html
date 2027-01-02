@@ -189,7 +189,7 @@ code {
 <li><a href="#section-3">1.2 Q4 与 Q6 的分工</a><span class="toc-pg">1</span></li>
 </ol>
 </li>
-<li><a href="#section-4">二、Q4：计量落盘与审计位置（推荐方案）</a><span class="toc-pg">1</span>
+<li><a href="#section-4">二、Q4：计量落盘与审计位置（已定稿 = 落点 B）</a><span class="toc-pg">1</span>
 <ol class="toc-list">
 <li><a href="#section-5">2.1 现状（差在哪）</a><span class="toc-pg">1</span></li>
 <li><a href="#section-6">2.2 候选落点（三选一，建议 B）</a><span class="toc-pg">1</span></li>
@@ -218,7 +218,7 @@ code {
 <li><a href="#section-22">5.5 顺带一提：%TEMP%\hun.env 的收尾</a><span class="toc-pg">1</span></li>
 </ol>
 </li>
-<li><a href="#section-23">六、待确认（等用户拍板）</a><span class="toc-pg">1</span>
+<li><a href="#section-23">六、拍板结果（2027-01-02 用户确认）</a><span class="toc-pg">1</span>
 </li>
 </ol>
 </nav>
@@ -230,7 +230,7 @@ code {
 <tr><td>文档日期</td><td>2027-01-02</td></tr>
 <tr><td>主题</td><td>T5 真实 fetch 适配器接线后，剩余两项待确认（Q4 计量落盘/审计位置、Q6 限流/重试/成本预出价）的具体实现方案：职责边界、关键数据流向、输出格式</td></tr>
 <tr><td>依据</td><td><code>docs/真实fetch适配器_20270102_v1.md</code>（Q1–Q6 待确认项）、<code>docs/方案B推进计划_20270102_v1.md</code>（B4/B5、P1-2/P2-1）、<code>docs/Q5冒烟记录_20270102_v1.md</code>（真冒烟已通过）</td></tr>
-<tr><td>结论</td><td><strong>Q4 已有建议方案</strong>（等用户从 A/B/C 三选一后照本文接线）；<strong>Q6 已有可选方案</strong>（默认不做；要做按本文另开任务卡）</td></tr>
+<tr><td>结论</td><td><strong>Q4 已定稿 = 落点 B</strong>（用户 2027-01-02 拍板：<code>d.aiCostRecords</code>）；<strong>Q6 决定先不做</strong>（用户 2027-01-02 拍板：暂不做，方案留档备查）</td></tr>
 <tr><td>三件套状态</td><td>md / docx / pdf 三件套齐全（eol --strict 全绿）</td></tr>
 </tbody></table>
 <h1 id="section-1">一、总览与职责边界</h1>
@@ -246,12 +246,13 @@ code {
 <table>
 <thead><tr><th>问题</th><th>回答什么</th><th>做在哪一层</th><th>默认</th></tr></thead>
 <tbody>
-<tr><td>Q4 计量落盘 / 审计位置</td><td>这次调用了多少 token、多少钱、哪本书、哪个月——<strong>落到哪</strong></td><td>宿主 <code>onCall</code> 回调（已留口子）+ 引擎既有审计 <code>BUDGET_ITEM_GENERATED</code></td><td>目前只内存（<code>meter</code>），重启归零</td></tr>
-<tr><td>Q6 限流 / 重试 / 成本预估出价</td><td>调用<strong>之前</strong>能不能调（额度够不够/会不会超）、<strong>并发</strong>怎么控、<strong>失败</strong>怎么退</td><td>宿主适配器层 + <code>createMeteredHunyuanGenerator</code>（预检）</td><td><strong>默认不做</strong>（单条手动触发）</td></tr>
+<tr><td>Q4 计量落盘 / 审计位置</td><td>这次调用了多少 token、多少钱、哪本书、哪个月——<strong>落到哪</strong></td><td>宿主 <code>onCall</code> 回调 + 引擎集合 <code>d.aiCostRecords</code>（+ 既有审计 <code>BUDGET_ITEM_GENERATED</code>）</td><td><strong>已落盘（落点 B，2027-01-02 拍板并接线）</strong></td></tr>
+<tr><td>Q6 限流 / 重试 / 成本预估出价</td><td>调用<strong>之前</strong>能不能调（额度够不够/会不会超）、<strong>并发</strong>怎么控、<strong>失败</strong>怎么退</td><td>宿主适配器层 + <code>createMeteredHunyuanGenerator</code>（预检）</td><td><strong>先不做</strong>（用户 2027-01-02 拍板；方案留档 §三）</td></tr>
 </tbody></table>
 <p class="quote">一句话：<strong>Q4 是「事后记账」，Q6 是「事前把关 + 失败处置」</strong>；两者都依赖同一个 <code>meter</code> 与 <code>T5_BUDGET_LIMITS</code>（P2-4 口径：单次 ≤¥0.05 / 每份 ≤¥0.30 / 月度 ≤¥3,000；单价输入 ¥0.0015/千、输出 ¥0.0045/千）。</p>
-<h1 id="section-4">二、Q4：计量落盘与审计位置（推荐方案）</h1>
+<h1 id="section-4">二、Q4：计量落盘与审计位置（已定稿 = 落点 B）</h1>
 <h2 id="section-5">2.1 现状（差在哪）</h2>
+<p class="quote"><strong>2027-01-02 已拍板并落地</strong>：用户选 <strong>B</strong>（<code>d.aiCostRecords</code>）。代码改动见 §2.5（已提交）； Q4 不再「待确认」，本节保留为设计说明。</p>
 <ul><li><code>createCostMeter()</code> 是<strong>纯内存</strong>：<code>byBook</code> / <code>byMonth</code> / <code>calls</code> / <code>totalCny</code> 全在 Map 里；进程重启 → 归零，上限判定失效；</li><li><code>createMeteredHunyuanGenerator</code> 已有 <code>onCall({ bookId, monthKey, tokens, cny })</code> 回调口子，但 <code>server/index.js</code> 的 <code>applyHunyuanInjectionFromEnv</code> 目前<strong>没传</strong> <code>onCall</code>（<code>o.onCall</code> 原样透传，线上没人给）；</li><li>引擎审计只会记「条目生成」这一件事（<code>BUDGET_ITEM_GENERATED</code>，detail 只有 <code>created/skipped/mode</code>），<strong>不含 token/金额</strong>。</li></ul>
 <h2 id="section-6">2.2 候选落点（三选一，建议 B）</h2>
 <table>
@@ -354,14 +355,16 @@ node scripts/t5_p0_run_20270102.mjs --env-file %TEMP%\hun.env --no-call<br>node 
 <h2 id="section-22">5.5 顺带一提：%TEMP%\hun.env 的收尾</h2>
 <p>轮换完成后，<code>hun.env</code> 里应只剩新 key；之前为真冒烟写入的旧值已在 16:03 后换回占位串。</p>
 <p>建议每季度在 TokenHub 控制台做一次「创建新 key → 禁用旧 key → 观察一周 → 删除旧 key」。</p>
-<h1 id="section-23">六、待确认（等用户拍板）</h1>
+<h1 id="section-23">六、拍板结果（2027-01-02 用户确认）</h1>
+<p><strong>Q4 = B（落点 B：引擎集合 <code>aiCostRecords</code>）</strong>；<strong>Q6 = 先不做</strong>（方案留档 §三，日后要做另开任务卡）。</p>
+<p>以下为原始待确认表（留档）：</p>
 <table>
 <thead><tr><th>编号</th><th>问题</th><th>请用户回答</th></tr></thead>
 <tbody>
-<tr><td>Q4-a</td><td>落点选哪个</td><td><strong>B（引擎集合 <code>aiCostRecords</code>，推荐）</strong> / A（日志文件） / C（独立 JSONL）</td></tr>
-<tr><td>Q4-b</td><td>是否要在审计 detail 里也带金额</td><td>默认<strong>不带</strong>（保持审计形状稳定）；要带则说明</td></tr>
-<tr><td>Q6-a</td><td>做不做 Q6</td><td>默认<strong>不做</strong>；要做 → 另开任务卡（本文已给方案）</td></tr>
-<tr><td>Q6-b</td><td>若做：并发上限 / 重试次数</td><td>建议 <code>maxConcurrent=2</code>、<code>maxRetries=2</code></td></tr>
+<tr><td>Q4-a</td><td>落点选哪个</td><td><strong>已拍板：B（引擎集合 <code>aiCostRecords</code>）</strong></td></tr>
+<tr><td>Q4-b</td><td>是否要在审计 detail 里也带金额</td><td><strong>未做</strong>（按建议不带，保持审计形状稳定）</td></tr>
+<tr><td>Q6-a</td><td>做不做 Q6</td><td><strong>已拍板：先不做</strong>（方案留档 §三）</td></tr>
+<tr><td>Q6-b</td><td>若做：并发上限 / 重试次数</td><td>未定（先不做；若将来做按 §3.4 建议值起）</td></tr>
 </tbody></table>
 </section>
 </body>

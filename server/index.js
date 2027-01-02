@@ -325,11 +325,39 @@ export function applyHunyuanInjectionFromEnv(engine, opts = {}, hostMod = null) 
     // HUNYUAN_MODEL（可选）：TokenHub 的模型标识（如 hy4 / hy3 / hy4-flash）；缺省走适配器默认 hunyuan-turbo
     model: typeof env[names.model] === 'string' ? env[names.model].trim() : '',
   };
+  // 【Q4 落点 B（2027-01-02 用户拍板）】计量落盘：onCall 落到引擎集合 `d.aiCostRecords`
+  //   · 写库在宿主（唯一副作用持有者）—— shared/ 只加纯函数 buildAiCostRecord（只读合规）；
+  //   · 行格式 aicost-NNN（engine.newV2Id 发号，防重启撞主键；已注册进 V2_COUNTER_COLLECTIONS）；
+  //   · 不含 key/secret/完整 endpoint，只留 host；
+  //   · 落盘失败只吞掉并打日志——记账失败不能把一次已成功的 LLM 调用变成 500。
+  const endpointHost = (() => { try { return new URL(endpoint).host; } catch { return ''; } })();
+  const hostOnCall = typeof o.onCall === 'function' ? o.onCall : (rec) => {
+    try {
+      const d = engine && engine.d;
+      if (!d) return;
+      if (!Array.isArray(d.aiCostRecords)) d.aiCostRecords = [];
+      const row = host.buildAiCostRecord({
+        id: typeof engine.newV2Id === 'function' ? engine.newV2Id('aicost') : '',
+        at: typeof engine.now === 'function' ? engine.now() : new Date().toISOString(),
+        bookId: rec && rec.bookId,
+        monthKey: rec && rec.monthKey,
+        model: credentials.model || o.model || '',
+        endpointHost,
+        tokens: (rec && rec.tokens) || {},
+        cny: rec && rec.cny,
+      });
+      d.aiCostRecords.push(row);
+      if (typeof engine.flush === 'function') engine.flush();
+      logger.log(`[T5] 计量 ${row.id} book=${row.bookId} tokens=${row.tokens.input}/${row.tokens.output} cny=¥${row.cny}`);
+    } catch (e) {
+      logger.error('[T5] 计量落盘失败（不影响本次调用）：' + (e && e.message));
+    }
+  };
   const gen = createMeteredHunyuanGenerator({
     credentials,
     callFn,
     meter: o.meter,
-    onCall: o.onCall,
+    onCall: hostOnCall,
     model: o.model,
     monthKey: typeof o.monthKey === 'function' ? o.monthKey : () => new Date().toISOString().slice(0, 7),
   });

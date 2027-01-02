@@ -270,6 +270,64 @@ export function recordUsage(meter, { bookId, monthKey, tokens, cny } = {}) {
   return meter.record({ bookId, monthKey, tokens, cny });
 }
 
+/**
+ * 拼一条「AI 调用成本记录」行（Q4 落点 B：`engine.d.aiCostRecords`）。
+ *
+ * 【纯函数】只拼对象，不写盘、不读 env、不联网（`--shared` 只读合规）。
+ * 真实写库由宿主在 `onCall` 里做（`server/index.js`）：`d.aiCostRecords.push(row)` + `flush()`。
+ *
+ * 【绝不含】apiKey / secretId / secretKey / 完整 endpoint URL（只留 host）。
+ * 【cny 6 位小数】与 computeCallCost 同口径，避免浮点误差。
+ *
+ * @param {object} p
+ * @param {string} p.id            行 id（宿主用 `newV2Id('aicost')` 发号，形如 aicost-001）
+ * @param {string} p.at            ISO 时间串（宿主 this.now()）
+ * @param {string} [p.bookId]
+ * @param {string} [p.monthKey]    YYYY-MM
+ * @param {string} [p.groupCode]
+ * @param {string} [p.triggeredBy] 触发人账号 id（内部 id，不是手机号/姓名）
+ * @param {string} [p.model]
+ * @param {string} [p.endpointHost] 只留 host（如 tokenhub.tencentmaas.com）
+ * @param {{input?:number,output?:number}} [p.tokens]
+ * @param {number} [p.cny]         本次金额（CNY，6 位小数）
+ * @param {object} [p.unitPrice]   { inputPerKtokens, outputPerKtokens }
+ * @param {object} [p.limit]       { perCallCny, perBookCny, perMonthCny }
+ * @param {string} [p.source]      缺省 'hunyuan'
+ * @returns {object}
+ */
+export function buildAiCostRecord(p = {}) {
+  const o = p || {};
+  const tokens = o.tokens || {};
+  const tin = Math.max(0, Math.floor(Number(tokens.input) || 0));
+  const tout = Math.max(0, Math.floor(Number(tokens.output) || 0));
+  const cnyRaw = Number(o.cny);
+  const cny = Number.isFinite(cnyRaw) ? Math.round(cnyRaw * 1e6) / 1e6 : 0;
+  const up = o.unitPrice || T5_TOKEN_PRICES;
+  const lim = o.limit || T5_BUDGET_LIMITS;
+  return {
+    id: String(o.id || ''),
+    at: String(o.at || ''),
+    bookId: String(o.bookId || ''),
+    monthKey: String(o.monthKey || ''),
+    groupCode: String(o.groupCode || ''),
+    triggeredBy: String(o.triggeredBy || ''),
+    model: String(o.model || ''),
+    endpointHost: String(o.endpointHost || ''),
+    tokens: { input: tin, output: tout },
+    cny,
+    unitPrice: {
+      inputPerKtokens: Number((up && up.inputPerKtokens) ?? T5_TOKEN_PRICES.inputPerKtokens),
+      outputPerKtokens: Number((up && up.outputPerKtokens) ?? T5_TOKEN_PRICES.outputPerKtokens),
+    },
+    limit: {
+      perCallCny: Number((lim && lim.perCallCny) ?? T5_BUDGET_LIMITS.perCallCny),
+      perBookCny: Number((lim && lim.perBookCny) ?? T5_BUDGET_LIMITS.perBookCny),
+      perMonthCny: Number((lim && lim.perMonthCny) ?? T5_BUDGET_LIMITS.perMonthCny),
+    },
+    source: String(o.source || 'hunyuan'),
+  };
+}
+
 /** 取 maskedContext 里的书号（maskedContext.bookId 或 maskedContext.book.id） */
 export function pickBookId(maskedContext) {
   const c = maskedContext || {};
@@ -373,6 +431,7 @@ export default {
   computeCallCost,
   createCostMeter,
   recordUsage,
+  buildAiCostRecord,
   pickBookId,
   createMeteredHunyuanGenerator,
 };

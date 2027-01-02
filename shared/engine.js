@@ -387,6 +387,9 @@ const V2_COLLECTION_KEYS = [
   // （bookId / listKey / seq / name / spec / unit / quantity / unitPrice / amount ...）。
   // 与 store.js 的 LAZY_V2_COLLECTIONS 必须成对出现；漏一处 data 侧会 undefined 崩溃。
   'budgetItems',
+  // Q4 落点 B：AI 调用成本记录（惰性创建，无初始行）：每行 = 一次混元调用。
+  // 与 store.js 的 LAZY_V2_COLLECTIONS 必须成对出现；漏一处 data 侧会 undefined 崩溃。
+  'aiCostRecords',
 ];
 
 /**
@@ -493,6 +496,8 @@ const REQUIRED_ARRAY_COLLECTIONS = [
   // AI 工作量与备份
   'agentCalls',
   'aiWorkflowRuns',
+  // Q4 落点 B：AI 调用成本记录（宿主 onCall 落；随 flush 进 store.json/云端）
+  'aiCostRecords',
   'backupJobs',
 ];
 
@@ -810,6 +815,8 @@ const V2_COUNTER_COLLECTIONS = [
   ['job', 'backupJobs', 'job'],
   // agentCalls 用 acall-NNN；不注册的话 countersV2.acall 只在内存里，重启会从 001 重发撞主键。
   ['acall', 'agentCalls', 'acall'],
+  // Q4 落点 B：aicost-NNN（与 acall 同因——不注册则重启从 001 重发撞主键）
+  ['aicost', 'aiCostRecords', 'aicost'],
 ];
 
 /** 从一行 v2 记录的 id 中解析出该集合的「已用最大序号」；无法解析返回 0 */
