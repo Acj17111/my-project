@@ -212,13 +212,14 @@ code {
 <table>
 <thead><tr><th>变量</th><th>值</th></tr></thead>
 <tbody>
-<tr><td>HUNYUAN_API_KEY</td><td>EMPTY</td></tr>
-<tr><td>HUNYUAN_SECRET_ID</td><td>EMPTY</td></tr>
-<tr><td>HUNYUAN_SECRET_KEY</td><td>EMPTY</td></tr>
-<tr><td>HUNYUAN_ENDPOINT</td><td>EMPTY</td></tr>
+<tr><td>HUNYUAN_API_KEY</td><td>UNSET（未设置；旧版脚本显示 EMPTY 不准确，已修）</td></tr>
+<tr><td>HUNYUAN_SECRET_ID</td><td>UNSET</td></tr>
+<tr><td>HUNYUAN_SECRET_KEY</td><td>UNSET</td></tr>
+<tr><td>HUNYUAN_ENDPOINT</td><td>UNSET</td></tr>
 </tbody></table>
 <p>判定：<strong>NOT_CONFIGURED</strong> → <code>start()</code> 里的 <code>applyHunyuanInjectionFromEnv()</code> 直接返回，不注入。</p>
 <p>（<code>--require-configured</code> 时退出码 3，表示「还不能冒烟」。）</p>
+<p class="quote">2027-01-02 修正：旧版脚本把「未设置」显示成 <code>EMPTY</code>，容易和「设置为空串」混淆； 现在三态显示 <code>UNSET</code> / <code>EMPTY</code> / <code>SET(len=N)</code>；<code>--placeholder</code> 时 apiKey 显示 <code>PLACEHOLDER（未配真 key）</code>，不冒充 <code>SET</code>。</p>
 <h1 id="section-2">二、第 2 步 · 重启宿主（4174）</h1>
 <table>
 <thead><tr><th>项</th><th>值</th></tr></thead>
@@ -268,6 +269,11 @@ code {
 <p><code>llm:true</code> 请求打一次，核对 usage 与记账（单次 ≤¥0.05、每份 ≤¥0.30，P2-4 定稿口径）。</p>
 <ul><li>冒烟命令：<code>node scripts/smoke_hunyuan_q5_20270102.mjs</code>（体检）、<code>--engine</code>（隔离演示）、</li></ul>
 <p><code>--require-configured</code>（未配置退出码 3）。</p>
+<ul><li>真冒烟命令：<code>node scripts/smoke_hunyuan_q5_real_20270102.mjs --placeholder</code>（占位 key 只验证链路，</li></ul>
+<p>收到 401/403 判 <code>PLACEHOLDER_REACHED_ENDPOINT</code>，本地假端点已验证）；拿到真 key 后去掉 <code>--placeholder</code>。</p>
+<ul><li>找 <code>q5_env.txt</code> 的结果（2027-01-02）：项目深度 5、C 用户目录深度 4、桌面、下载、D 盘常见目录、</li></ul>
+<p>临时目录、项目 11:00 后新文件、grep <code>HUNYUAN_ENDPOINT</code> 的 txt/env/json/md —— <strong>均未找到</strong>；</p>
+<p>原因：文件未真正落下（或存到了扫不到的位置）。另：临时探针 <code>%TEMP%\q5_env_probe.mjs</code> 已清理。</p>
 </section>
 </body>
 </html>

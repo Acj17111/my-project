@@ -34,21 +34,44 @@ const PLACEHOLDER_KEY = 'sk-placeholder-q5';
 const OUT_LOG = path.join(ROOT, 'logs', 'service.out.log');
 
 const env = process.env;
-const pick = (k) => (typeof env[k] === 'string' ? env[k].trim() : '');
-let apiKey = pick(HUNYUAN_ENV_NAMES.apiKey);
-const endpoint = pick(HUNYUAN_ENV_NAMES.endpoint);
-const secretId = pick(HUNYUAN_ENV_NAMES.secretId);
-const secretKey = pick(HUNYUAN_ENV_NAMES.secretKey);
+const raw = (k) => (Object.prototype.hasOwnProperty.call(env, k) ? env[k] : null);
+/** 三态：未设置 null / 空串 "" / 有值 → 'UNSET' | 'EMPTY' | 'SET(len=N)' */
+const stateOf = (v) => (v === null || v === undefined ? 'UNSET' : (typeof v === 'string' && v.trim() ? `SET(len=${v.trim().length})` : 'EMPTY'));
+const pick = (k) => {
+  const v = raw(k);
+  return typeof v === 'string' ? v.trim() : '';
+};
+let apiKeyRaw = raw(HUNYUAN_ENV_NAMES.apiKey);
+let endpointRaw = raw(HUNYUAN_ENV_NAMES.endpoint);
+let quoteNote = '';
+const deQuote = (v) => {
+  if (typeof v !== 'string') return v;
+  const t = v.trim();
+  if (t.length >= 2 && ((t[0] === '"' && t[t.length - 1] === '"') || (t[0] === "'" && t[t.length - 1] === "'"))) {
+    quoteNote = '⚠ 检测到 env 值带首尾引号，已自动去除（常见粘贴问题）';
+    return t.slice(1, -1).trim();
+  }
+  return t;
+};
+apiKeyRaw = deQuote(apiKeyRaw);
+endpointRaw = deQuote(endpointRaw);
+const secretId = deQuote(raw(HUNYUAN_ENV_NAMES.secretId));
+const secretKey = deQuote(raw(HUNYUAN_ENV_NAMES.secretKey));
+const endpoint = typeof endpointRaw === 'string' ? endpointRaw : '';
 const envState = {
-  [HUNYUAN_ENV_NAMES.endpoint]: endpoint ? `SET(len=${endpoint.length})` : 'EMPTY',
-  [HUNYUAN_ENV_NAMES.apiKey]: apiKey ? `SET(len=${apiKey.length})` : 'EMPTY',
-  [HUNYUAN_ENV_NAMES.secretId]: secretId ? `SET(len=${secretId.length})` : 'EMPTY',
-  [HUNYUAN_ENV_NAMES.secretKey]: secretKey ? `SET(len=${secretKey.length})` : 'EMPTY',
+  [HUNYUAN_ENV_NAMES.endpoint]: stateOf(endpointRaw),
+  [HUNYUAN_ENV_NAMES.apiKey]: stateOf(apiKeyRaw),
+  [HUNYUAN_ENV_NAMES.secretId]: stateOf(secretId),
+  [HUNYUAN_ENV_NAMES.secretKey]: stateOf(secretKey),
 };
 
-if (PLACEHOLDER && !apiKey && endpoint) apiKey = PLACEHOLDER_KEY;
-const reportMode = { placeholder: !!PLACEHOLDER };
-const report = { env: envState, authScheme: HUNYUAN_AUTH_SCHEME, log: {}, call: null, verdict: '' };
+// 占位 key：只在 --placeholder 且「没有真 key」时启用；用了占位就明确标 PLACEHOLDER（不冒充 SET(len)）
+const usingPlaceholder = !!(PLACEHOLDER && !apiKeyRaw && endpoint);
+let apiKey = usingPlaceholder ? PLACEHOLDER_KEY : (typeof apiKeyRaw === 'string' ? apiKeyRaw : '');
+if (usingPlaceholder) envState[HUNYUAN_ENV_NAMES.apiKey] = 'PLACEHOLDER（未配真 key）';
+const reportMode = { placeholder: usingPlaceholder };
+const report = { env: envState, authScheme: HUNYUAN_AUTH_SCHEME, log: {}, call: null, verdict: '', notes: [] };
+if (quoteNote) report.notes.push(quoteNote);
 
 // 1) 日志里有没有本次启动的注入行
 let logText = '';
@@ -102,6 +125,7 @@ try {
   const rec = meter.record({ bookId: 'Q5-SMOKE', monthKey: new Date().toISOString().slice(0, 7), tokens: res.usage });
   report.call = {
     ok: true,
+    placeholder: usingPlaceholder,
     latencyMs: Date.now() - t0,
     candidates: res.candidates,
     usage: res.usage,
@@ -112,9 +136,9 @@ try {
   emit();
   process.exit(0);
 } catch (e) {
-  report.call = { ok: false, code: e && e.code, message: e && e.message };
-  if (PLACEHOLDER) {
-    // 占位 key：预期被拒（401/403 等）。只要能拿到 HTTP_ERROR / 超时以外的东西，就说明链路是通的
+  report.call = { ok: false, placeholder: usingPlaceholder, code: e && e.code, message: e && e.message };
+  if (usingPlaceholder) {
+    // 占位 key：预期被服务端拒绝（401/403/429 等）→ 收到 2xx 反而说明端点没校验 key（异常，不判通）
     report.verdict = e && e.code === 'HUNYUAN_FETCH_HTTP_ERROR' ? 'PLACEHOLDER_REACHED_ENDPOINT' : 'PLACEHOLDER_LINK_FAILED';
     emit();
     process.exit(e && e.code === 'HUNYUAN_FETCH_HTTP_ERROR' ? 0 : 5);
@@ -131,7 +155,8 @@ function emit() {
   console.log('  authScheme           ' + report.authScheme);
   console.log('  log.injectLines      ' + report.log.injectLineCountAfterLastListening + (report.log.injectLines.length ? ' → ' + report.log.injectLines.join(' | ') : ''));
   if (report.hint) console.log('  hint                 ' + report.hint);
-  if (reportMode.placeholder) console.log('  mode                 PLACEHOLDER_KEY（占位 key，只验证链路）');
+  for (const n of (report.notes || [])) console.log('  note                 ' + n);
+  if (reportMode.placeholder) console.log('  mode                 PLACEHOLDER_KEY（占位 key，只验证链路；不代表已配真实 key）');
   if (report.call) {
     console.log('  call.ok              ' + report.call.ok + (report.call.latencyMs ? '（' + report.call.latencyMs + 'ms）' : ''));
     if (report.call.ok) {
