@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="docx-page-size" content="A4">
+<title>核对记录 · 三笔「有问题」补录的手工查证（10d0f5c / 6e5d673 / d6557ff）</title>
+<style>
+:root {
+  --ff-body: "宋体", "SimSun", "Microsoft YaHei", sans-serif;
+  --ff-heading: "黑体", "SimHei", "Microsoft YaHei", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 13pt;
+  --fs-cover-meta: 11pt;
+  --fs-cover-note: 10.5pt;
+  --fs-h1: 17pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-mono: 10pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.4;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1F4E79;
+  --color-text: #212121;
+  --color-muted: #5F6368;
+  --color-border: #D8DEE6;
+  --color-bg: #F4F6F9;
+  --color-code-bg: #F2F4F7;
+  --color-white: #FFFFFF;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.8em;
+  --spacing-block: 1em;
+  --spacing-figure: 12pt;
+  --spacing-figure-bottom: 14pt;
+  --spacing-caption: 4pt;
+  --spacing-stamp: 8pt;
+  --height-stamp: 96pt;
+  --pad-cell-v: 6pt;
+  --pad-cell-h: 8pt;
+  --pad-code-v: 8pt;
+  --pad-code-h: 10pt;
+  --pad-quote-v: 7pt;
+  --pad-quote-h: 10pt;
+  --margin-page: 17mm;
+  --page-content-width: 16cm;
+}
+@page { margin: var(--margin-page); @bottom-center { content: counter(page); } }
+@page cover { margin: var(--margin-page); @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto; margin-right: auto;
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+}
+.cover-title {
+  font-family: var(--ff-heading); font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; line-height: 1.5;
+  margin-top: 5.5cm; margin-bottom: 0.4cm; text-indent: 0;
+}
+.cover-sub {
+  font-family: var(--ff-body); font-size: var(--fs-cover-sub);
+  color: var(--color-muted); text-align: center;
+  margin-bottom: 3.2cm; text-indent: 0;
+}
+.cover-meta {
+  font-family: var(--ff-body); font-size: var(--fs-cover-meta);
+  color: var(--color-text); text-align: center;
+  line-height: 2; text-indent: 0;
+}
+.cover-meta strong { color: var(--color-primary); }
+/* 【T-COVER-NONKEY-20270101】封面非键值段（现状提示 / 纪律声明 等）——
+   与 .cover-meta 并列的独立容器，**只新增，不改 .cover-meta 既有样式**。
+   字号略小、灰色，与 cover-meta（键值）在视觉上区隔开。 */
+.cover-note {
+  font-family: var(--ff-body); font-size: var(--fs-cover-note);
+  color: var(--color-muted); text-align: center;
+  line-height: 1.8; text-indent: 0;
+  margin-top: 0.5cm;
+}
+.cover-note strong { color: var(--color-primary); }
+.toc-title {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  text-align: center; margin-top: 1cm; margin-bottom: 1.2cm; text-indent: 0;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; margin: 0; }
+.toc-list li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: 2.1; text-indent: 0;
+}
+.toc-list a { color: var(--color-text); text-decoration: none; }
+.toc-list .toc-pg { float: right; color: var(--color-muted); font-size: var(--fs-small); }
+.toc-list ol, .toc-list ul { padding-left: 1.6em; }
+.toc-list ol li, .toc-list ul li { font-size: var(--fs-small); line-height: 1.9; }
+h1 {
+  font-family: var(--ff-heading); font-size: var(--fs-h1);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section); margin-bottom: 0.5em; text-indent: 0;
+}
+h2 {
+  font-family: var(--ff-heading); font-size: var(--fs-h2);
+  font-weight: var(--fw-bold); color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: 1.2em; margin-bottom: 0.4em; text-indent: 0;
+}
+h3 {
+  font-family: var(--ff-heading); font-size: var(--fs-h3);
+  font-weight: var(--fw-bold); color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: 1em; margin-bottom: 0.35em; text-indent: 0;
+}
+p {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph);
+  text-align: justify;
+}
+p.plain { text-indent: 0; }
+table.stamp { width: 100%; border-collapse: collapse; margin: var(--spacing-stamp) 0 0; }
+table.stamp td { height: var(--height-stamp); border: 1px solid var(--color-border); }
+p.stamp-cap { text-align: center; font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); }
+figure { margin: var(--spacing-figure) 0 var(--spacing-figure-bottom); text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: var(--fs-small); color: var(--color-muted); margin-top: var(--spacing-caption); text-align: center; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+th {
+  font-family: var(--ff-heading); font-size: var(--fs-small);
+  font-weight: var(--fw-bold); color: var(--color-white);
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); text-align: left;
+}
+td {
+  font-size: var(--fs-small); color: var(--color-text);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-cell-v) var(--pad-cell-h); vertical-align: top; line-height: 1.6;
+}
+ul, ol { margin: 0.5em 0 var(--spacing-block) 0; padding-left: 2em; }
+ul li, ol li {
+  font-family: var(--ff-body); font-size: var(--fs-body);
+  line-height: var(--lh-body); color: var(--color-text);
+  margin-bottom: 0.4em; text-align: justify;
+}
+table.code {
+  width: 100%; border-collapse: collapse;
+  margin-top: var(--spacing-block); margin-bottom: var(--spacing-block);
+}
+table.code td {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--pad-code-v) var(--pad-code-h); line-height: 1.7; text-indent: 0;
+}
+p.quote {
+  font-family: var(--ff-body); font-size: var(--fs-small);
+  color: var(--color-muted);
+  border-left: 3px solid var(--color-border);
+  background-color: var(--color-bg);
+  padding: var(--pad-quote-v) var(--pad-quote-h); text-indent: 0; line-height: 1.7;
+}
+code {
+  font-family: var(--ff-mono); font-size: var(--fs-mono);
+  background-color: var(--color-code-bg);
+}
+</style>
+</head>
+<body>
+<section role="cover">
+<p class="cover-title">核对记录 · 三笔「有问题」补录的手工查证（10d0f5c / 6e5d673 / d6557ff）</p>
+<p class="cover-meta">编制日期：2027-01-02</p>
+</section>
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+<p class="toc-title">目录</p>
+<ol class="toc-list">
+<li><a href="#section-1">一、总判定表</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-2">二、逐笔查证</a><span class="toc-pg">1</span>
+<ol class="toc-list">
+<li><a href="#section-3">2.1 10d0f5c（补录 939538c）· 判红：③ + ⑤</a><span class="toc-pg">1</span></li>
+<li><a href="#section-4">2.2 6e5d673（补录 fb6e082）· 判红：④ pushstate</a><span class="toc-pg">1</span></li>
+<li><a href="#section-5">2.3 d6557ff（补录 fd52466）· 判红：④ pushstate</a><span class="toc-pg">1</span></li>
+</ol>
+</li>
+<li><a href="#section-6">三、为什么会「有问题」——三种成因归纳</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-7">四、处置建议（未执行，待确认）</a><span class="toc-pg">1</span>
+</li>
+<li><a href="#section-8">五、复核命令</a><span class="toc-pg">1</span>
+</li>
+</ol>
+</nav>
+</section>
+<section role="body" data-page-restart="1">
+<table>
+<thead><tr><th>项</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>记录日期</td><td>2027-01-02</td></tr>
+<tr><td>触发</td><td><code>verify_ci_backfill.mjs --all</code> 全量 610 笔：607 笔合规、3 笔「有问题」</td></tr>
+<tr><td>涉及补录提交</td><td><code>10d0f5c</code>（补录 <code>939538c</code>）、<code>6e5d673</code>（补录 <code>fb6e082</code>）、<code>d6557ff</code>（补录 <code>fd52466</code>）</td></tr>
+<tr><td>判红项</td><td>① <code>10d0f5c</code>：③ files 不一致 + ⑤ 非 PASS<br>② <code>6e5d673</code>：④ pushstate<br>③ <code>d6557ff</code>：④ pushstate</td></tr>
+<tr><td>一句话结论</td><td>三笔均<strong>不是真报错</strong>：报告本身 7 项检查 fail 全为 0；红的是「六步核对的结构性比对」——分别是报告范围不适用（单提交范围）、连推时序（pushstate 记生成时 HEAD）、时间戳副本（重跑时 HEAD 已前进）</td></tr>
+<tr><td>当前状态</td><td><code>HEAD = origin/main = 2a522e0</code>，工作区干净</td></tr>
+</tbody></table>
+<h1 id="section-1">一、总判定表</h1>
+<table>
+<thead><tr><th>补录提交</th><th>补录对象</th><th>报告文件</th><th>报告 size/行</th><th>报告 summary</th><th>红的项</th><th>真错？</th></tr></thead>
+<tbody>
+<tr><td><code>10d0f5c</code></td><td><code>939538c</code>（ci 入库 00565e2 报告）</td><td><code>ci-939538c.json</code></td><td>2096 B / 82 行</td><td>5 PASS / 0 FAIL / 2 SKIP</td><td>③ files + ⑤</td><td><strong>否</strong>（判据不适用）</td></tr>
+<tr><td><code>6e5d673</code></td><td><code>fb6e082</code>（chore(scripts): 新增 ci_verify_all）</td><td><code>ci-fb6e082.json</code></td><td>2000 B / 84 行</td><td>6 PASS / 0 FAIL / 1 SKIP</td><td>④ pushstate</td><td><strong>否</strong>（连推时序）</td></tr>
+<tr><td><code>d6557ff</code></td><td><code>fd52466</code>（docs(memory): 默认 git pb 推送）</td><td><code>ci-fd52466.20261227-045336.json</code></td><td>1996 B / 84 行</td><td>6 PASS / 0 FAIL / 1 SKIP</td><td>④ pushstate</td><td><strong>否</strong>（时间戳副本）</td></tr>
+</tbody></table>
+<p class="quote">「报告 summary」里 <strong>fail 一律为 0</strong>——报告没有说任何一项检查失败；判红只来自六步核对比对的是「报告 vs 提交改动 / 运行时 HEAD」，与报告自身的 pass/fail 是两回事。</p>
+<h1 id="section-2">二、逐笔查证</h1>
+<h2 id="section-3">2.1 10d0f5c（补录 939538c）· 判红：③ + ⑤</h2>
+<p><strong>六步核对输出（<code>node scripts/verify_ci_backfill.mjs --commit 10d0f5c</code>）</strong></p>
+<table class="code"><tbody><tr><td>
+  ✓ ① 新增 1..N 个 ci 报告文件 — A output/post_push/ci-939538c.json<br>  ✓ ② 父提交存在 — 939538c<br>  ✓ ② 报告名里的 sha 能解析成提交 — ci-939538c.json → 939538c<br>  ✓ ③ 报告可读为 JSON — parse ok（backfill 版，取自 10d0f5c）<br>  ✗ ③ 报告 files 与 S 实际改动一致 — 报告=[] / S=[&quot;output/post_push/ci-00565e2.json&quot;]<br>  ✓ ④ pushstate 的 sha 与 S 一致 — main @ 939538c；被描述提交 939538c；工作区干净<br>  ✗ ⑤ 5 项必须 PASS… — summary={&quot;pass&quot;:5,&quot;fail&quot;:0,&quot;skip&quot;:2,&quot;blockingFail&quot;:0} · 非 PASS：-<br>  ✓ ⑥ 已在 origin/main 历史 — ✓
+</td></tr></tbody></table>
+<p><strong>手查证据</strong></p>
+<table>
+<thead><tr><th>事实</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>939538c</code> 实际改动</td><td><code>output/post_push/ci-00565e2.json</code>（1 文件，+87 行）——它是「入库 00565e2 报告」的 CI 提交</td></tr>
+<tr><td>报告 <code>range</code></td><td><code>{before:"", after:"939538c", note:"--after 939538c（单提交范围）"}</code></td></tr>
+<tr><td>报告 <code>files</code></td><td><code>[]</code>（单提交范围、before 为空 → 生成时算不出 diff）</td></tr>
+<tr><td>报告 7 项</td><td>pushstate PASS / eol SKIP / docs SKIP / defs PASS / v2api PASS / comment PASS / sideeffect PASS，<strong>fail 0</strong></td></tr>
+</tbody></table>
+<p><strong>结论</strong>：报告本身无失败项。红的原因是判据不匹配——报告描述的是「<code>939538c</code> 这一条（单提交范围）」、<code>files</code> 天然为空；六步核对却把 <code>939538c</code> 当成「改了 <code>ci-00565e2.json</code> 的提交」去比，于是 ③ 必红；⑤ 的「非 PASS」也只是把 2 个预期 SKIP 计成了提示（<code>fail</code> 仍 0）。</p>
+<p class="quote">旁证：全量 610 笔里只有这 1 笔是 <code>before:""</code> 的单提交范围。</p>
+<h2 id="section-4">2.2 6e5d673（补录 fb6e082）· 判红：④ pushstate</h2>
+<p><strong>六步核对输出</strong></p>
+<table class="code"><tbody><tr><td>
+  ✓ ① A output/post_push/ci-fb6e082.json<br>  ✓ ② 父提交存在 — 501b4ff<br>  ✓ ② ci-fb6e082.json → fb6e082<br>  ✓ ③ files 一致（1 个）<br>  ✗ ④ pushstate 的 sha 与 S 一致 — main @ 501b4ff；被描述提交 fb6e082；工作区干净<br>  ✓ ⑤ summary={&quot;pass&quot;:6,&quot;fail&quot;:0,&quot;skip&quot;:1}（含预期 SKIP docs）<br>  ✓ ⑥ 已在 origin/main 历史
+</td></tr></tbody></table>
+<p><strong>手查证据</strong></p>
+<table>
+<thead><tr><th>事实</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>fb6e082</code>（被描述提交）</td><td><code>chore(scripts): 新增一键只读复核脚本 ci_verify_all_20261228.sh（含 --allow-bad 白名单）</code>，2026-12-28 09:45</td></tr>
+<tr><td>报告 <code>files</code></td><td><code>["scripts/ci_verify_all_20261228.sh"]</code> → 与真实改动一致 ✓（③ 通过）</td></tr>
+<tr><td>报告 pushstate</td><td><code>main @ 501b4ff；被描述提交 fb6e082</code></td></tr>
+<tr><td>时序</td><td><code>fb6e082</code>(09:45) → 紧接又推 <code>588d238</code> → <code>501b4ff</code>，报告生成时 HEAD 已前进到 501b4ff</td></tr>
+<tr><td>报告 7 项</td><td>6 PASS + 1 SKIP（docs），<strong>fail 0</strong></td></tr>
+</tbody></table>
+<p><strong>结论</strong>：不是真错。pushstate 记的是<strong>生成时的运行时 HEAD</strong>，不是被描述提交本身；第④项按定义必然红。仓库里已有定性：<code>10195f3</code> 把 <code>6e5d673</code> 加进 <code>ci_verify_all</code> 的 <code>--all</code> 白名单，注释原文「fb6e082 连推补生成报告，生成时 HEAD 已到 501b4ff，第④项 pushstate 记的是运行时 HEAD，必红」。</p>
+<h2 id="section-5">2.3 d6557ff（补录 fd52466）· 判红：④ pushstate</h2>
+<p><strong>六步核对输出</strong></p>
+<table class="code"><tbody><tr><td>
+  ✓ ① A output/post_push/ci-fd52466.20261227-045336.json<br>  ✓ ② 父提交存在 — a01ffdd<br>  ✓ ② ci-fd52466.20261227-045336.json → fd52466<br>  ✓ ③ files 一致（1 个）<br>  ✗ ④ pushstate 的 sha 与 S 一致 — main @ a01ffdd；被描述提交 fd52466；工作区干净<br>  ✓ ⑤ summary={&quot;pass&quot;:6,&quot;fail&quot;:0,&quot;skip&quot;:1}（含预期 SKIP docs）<br>  ✓ ⑥ 已在 origin/main 历史
+</td></tr></tbody></table>
+<p><strong>手查证据</strong></p>
+<table>
+<thead><tr><th>事实</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>fd52466</code>（被描述提交）</td><td><code>docs(memory): 默认 git pb 推送，补记 ci 报告生成/入库两条路径</code>，2026-12-27 12:43</td></tr>
+<tr><td>报告 <code>files</code></td><td><code>[".workbuddy/memory/MEMORY.md"]</code> → 一致 ✓</td></tr>
+<tr><td>报告 pushstate</td><td><code>main @ a01ffdd；被描述提交 fd52466</code></td></tr>
+<tr><td>首份（规范名）</td><td><code>ci-fd52466.json</code>（入库 <code>b888c29</code>）：pushstate = <code>main @ fd52466</code> → 第④ ✓</td></tr>
+<tr><td>本份（时间戳副本）</td><td>12:53 手动重跑 <code>ci_post_push_check --base fd52466^ --after fd52466</code>，此时 HEAD 已到 <code>a01ffdd</code>，<code>pick()</code> 判内容不同 → 另存 <code>ci-fd52466.20261227-045336.json</code> → 入库 <code>d6557ff</code></td></tr>
+<tr><td>报告 7 项</td><td>6 PASS + 1 SKIP（docs），<strong>fail 0</strong></td></tr>
+</tbody></table>
+<p><strong>结论</strong>：不是真错，是时间戳副本。既有正式核对写在 <code>docs/核对记录_ci-fd52466两份报告_20261227_v1.md</code>：两份报告 60 字段仅 1 个不同（pushstate 的 <code>main @</code> 值），并记「<strong>按用户决定：保持现状（<code>d6557ff</code> 不撤回），第④项红不影响</strong>」。</p>
+<h1 id="section-6">三、为什么会「有问题」——三种成因归纳</h1>
+<table>
+<thead><tr><th>类型</th><th>代表</th><th>成因</th><th>六步核对哪一步红</th><th>报告自身 fail</th></tr></thead>
+<tbody>
+<tr><td>报告范围不适用</td><td><code>10d0f5c</code></td><td>报告用 <code>--after</code> 单提交范围（<code>before:""</code>）→ <code>files=[]</code>；核对却拿它比「该提交的真实改动」</td><td>③ + ⑤（非 PASS 提示）</td><td>0</td></tr>
+<tr><td>连推时序</td><td><code>6e5d673</code></td><td>报告生成时 HEAD 已前进（<code>501b4ff</code>）→ pushstate 记的不是被描述提交</td><td>④</td><td>0</td></tr>
+<tr><td>时间戳副本</td><td><code>d6557ff</code></td><td>同一 <code>--after</code> 重跑、内容不同 → 另存时间戳副本，副本的 pushstate 记当时 HEAD</td><td>④</td><td>0</td></tr>
+</tbody></table>
+<h1 id="section-7">四、处置建议（未执行，待确认）</h1>
+<table>
+<thead><tr><th>选项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>A. 保持现状（建议）</td><td>与 12-27 的决定一致：<code>d6557ff</code> 不撤回；<code>6e5d673</code> 已在 <code>ci_verify_all</code> 白名单；<code>10d0f5c</code> 可补进白名单或写明「单提交范围报告不参与 ③ 比对」</td></tr>
+<tr><td>B. 改判据</td><td>不建议——会动 <code>verify_ci_backfill.mjs</code> 的比对语义</td></tr>
+<tr><td>C. 重生成报告</td><td>需重建 HEAD=被描述提交 的环境，成本高、无收益</td></tr>
+</tbody></table>
+<p class="quote">本记录为只读查证结论，不修改任何报告、不追溯改动历史。</p>
+<h1 id="section-8">五、复核命令</h1>
+<table class="code"><tbody><tr><td>
+git show 10d0f5c --stat   # 入库 ci-939538c.json<br>git show 939538c --stat   # 实际改了 ci-00565e2.json<br>node scripts/verify_ci_backfill.mjs --commit 10d0f5c<br>node scripts/verify_ci_backfill.mjs --commit 6e5d673<br>node scripts/verify_ci_backfill.mjs --commit d6557ff<br>git show 10195f3          # 6e5d673 进白名单的注释
+</td></tr></tbody></table>
+</section>
+</body>
+</html>
